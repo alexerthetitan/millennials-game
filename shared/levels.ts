@@ -1,4 +1,4 @@
-import heatLogo from './brand/logo-da-caldura.webp';
+const heatLogo = new URL('./brand/logo-da-caldura.webp', import.meta.url).href;
 import type { Destination, Snapshot } from './protocol.ts';
 import { monitor, ro } from './strings.ro.ts';
 
@@ -19,13 +19,11 @@ export function levelScreen(state: Snapshot, navigate: (target: Destination) => 
         ? `<strong>${ro.soon}</strong>`
         : `${lock}<strong>${ro.unknown}</strong><small>${ro.lock}</small>`}</button>`).join('')}
     </div>`;
-  {
-    section.querySelector('button')!.onclick = () => navigate(1);
-    const back = document.createElement('button');
-    back.textContent = ro.back;
-    back.onclick = () => navigate('lobby');
-    section.append(back);
-  }
+  section.querySelector('button')!.onclick = () => navigate(1);
+  const back = document.createElement('button');
+  back.textContent = ro.back;
+  back.onclick = () => navigate('lobby');
+  section.append(back);
   return section;
 }
 

@@ -24,8 +24,8 @@ LAN_IP=192.168.1.42 npm run dev
 1. Connect the laptop and phones to the same trusted Wi-Fi network.
 2. Open the printed host URL on the laptop (port **5173**).
 3. Scan the host's QR code with each phone, or open the printed phone URL (port **5174**) and enter the printed **four-letter room code**.
-4. Pick different characters on at least two phones or browser tabs. The first player to pick becomes the leader.
-5. Choose **Alege nivelul** on the leader's phone or the TV, then select **Dă Căldura!** on the phone.
+4. Pick a character on one to four phones. Phones wait for the TV to start the round.
+5. On the TV use **Start**, then **Dă Căldura!**. Click, or use the arrow keys and Enter. Esc goes back.
 
 Use the laptop's LAN address on phones, not `localhost`. The Socket.io server uses port **3000**. All three ports must be reachable on the local network.
 
@@ -33,7 +33,7 @@ Refreshing a player's existing tab resumes that player and their character. Keep
 
 ## Levels and heating
 
-**Niveluri** returns everyone to level selection. **Înapoi în hol** returns everyone to the lobby. Winning reveals level 2 as a disabled **În curând** card, with that unlock saved on the TV. Level 3 stays locked.
+The TV controls navigation. **Niveluri** returns everyone to level selection during play. After the round use **Joacă din nou**, **Alege nivelul** or **Înapoi în lobby**. Winning reveals level 2 as a disabled **În curând** card, with that unlock saved on the TV. Level 3 stays locked.
 
 In **Dă Căldura!**, move within reach of the red thermostat in Sebi's bedroom and use Interact to toggle the heating. Temperature starts at 0 °C. With heating on it rises by 1 °C every 3 seconds. With heating off it falls by 1 °C every 10 seconds, down to a minimum of 0 °C. Reach 23 °C and keep the heating on for 15 seconds to win. The round is lost after 8 minutes.
 
@@ -57,7 +57,7 @@ Hide, inventory and sabotage controls are inactive and reserved for later cards.
 
 ## Host view
 
-The host shows eight security cameras around a central HUD with temperature, round progress and watch alerts. Add `?debug` to the host URL to show NPC debug information.
+The host shows eight security cameras around a central HUD with temperature, round progress and watch alerts. Add `?debug` to the host URL to show NPC debug information. Use `?fps=1` on either display for frame rate, round-trip latency and time since the last snapshot.
 
 ## Checks
 
@@ -74,7 +74,7 @@ Run checks before committing. The build command generates the production bundles
 - **Page loads but the lobby does not connect.** Verify the server is running and port 3000 is reachable.
 - **Port already in use.** Stop the other process using 5173, 5174, or 3000, then restart `npm run dev`.
 - **Room code rejected after a restart.** Use the current code shown on the host and in the terminal.
-- **Start unavailable.** At least two players must pick different characters first.
+- **Start unavailable.** At least one connected player must pick a character first.
 - **Install or startup fails.** Check `node --version` is at least 22.18 and rerun `npm install` with internet access.
 
 ## Installing on a phone

@@ -3,10 +3,10 @@
 STATUS: IN_PROGRESS
 
 ## Done
-Install and M-014 done in code, TV FPS unverified. M-013 host-only menu and navigation, solo starts and phone waiting screen implemented.
+M-013 complete. TV-only controls, solo start, phone rejection, menu focus and replay paths tested. M-014 laptop FPS unverified.
 
 ## Next
-Verify mouse and keyboard paths and finish M-013 handoff.
+M-015 context-sensitive USE, temperature display, Sebi response and 20 simulations.
 
 ## Open issues
 iPhone checks stay with Xer. Original assets, package-lock.json and scripts/codex-loop.sh remain untracked and untouched. TV FPS unverified.
