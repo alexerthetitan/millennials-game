@@ -39,6 +39,7 @@ export const ro = {
   unknown: '???',
   soon: 'În curând',
   offline: 'Deconectat',
+  reconnecting: (s: number) => 'Se reconectează · ' + s + ' s',
   connecting: 'Se face legătura…',
   disconnected: 'Se reface legătura…',
   failed: 'Nu am găsit serverul. Verifică rețeaua și reîncarcă pagina.',

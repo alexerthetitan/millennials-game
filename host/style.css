@@ -14,6 +14,9 @@
 .seat b { font-size: 1.18em }
 .seat span { margin-left: auto; font-weight: 700; font-size: .8em }
 .seat.ready { border: 2px solid var(--ink); background: #c4f4db }
+.seat.reserved { border: 2px solid #998e78; background: #efe6cf }
+.seat.reserved .avatar, .seat.reserved b { opacity: .45; filter: grayscale(1) }
+.seat.reserved span { font-variant-numeric: tabular-nums; color: #b0304f }
 #message { margin-top: .75em; font-size: .8em; min-height: 1.6em; text-align: center }
 
 .monitor { position: fixed; inset: 0; overflow: hidden; background: #111e2c }

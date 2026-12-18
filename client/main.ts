@@ -15,8 +15,19 @@ const panel = document.querySelector('#panel')!;
 const error = document.querySelector('#error')!;
 
 const lobby = app.firstElementChild!;
+// localStorage survives closing the tab or the Home Screen app, so a relaunch rejoins the same seat.
+const saved = {
+  room: () => localStorage.getItem('room') ?? '',
+  token: (room: string) => localStorage.getItem('token-' + room),
+  keep(room: string, token: string) {
+    for (const key of Object.keys(localStorage)) if (key.startsWith('token-') && key !== 'token-' + room) localStorage.removeItem(key);
+    localStorage.setItem('room', room);
+    localStorage.setItem('token-' + room, token);
+  },
+  forget() { localStorage.removeItem('room'); },
+};
 connect((socket) => {
-  let code = sessionStorage.getItem('room') ?? '';
+  let code = saved.room();
   let me: Character | null = null;
   let receive: ReturnType<typeof play> | undefined;
   function showForm() {
@@ -35,21 +46,21 @@ connect((socket) => {
     };
   }
 
-  function join(value: string) {
-    socket.emit('join', value, sessionStorage.getItem('token-' + value), (result) => {
+  function join(value: string, remembered = false) {
+    socket.emit('join', value, saved.token(value), (result) => {
       if (!result.ok) {
-        if (receive) { sessionStorage.removeItem('room'); location.reload(); return; }
+        saved.forget();
+        if (receive) { location.reload(); return; }
         if (!app.contains(lobby)) app.replaceChildren(lobby);
         code = '';
-        sessionStorage.removeItem('room');
         showForm();
-        error.textContent = ro.errors[result.error];
+        // A remembered code from an old server is not the player's mistake.
+        error.textContent = remembered && result.error === 'wrongCode' ? '' : ro.errors[result.error];
         return;
       }
       me = result.character;
       code = value;
-      sessionStorage.setItem('room', code);
-      sessionStorage.setItem('token-' + code, result.token);
+      saved.keep(code, result.token);
       error.textContent = '';
     });
   }
@@ -68,7 +79,7 @@ connect((socket) => {
     }
   }
 
-  socket.on('connect', () => code ? join(code) : showForm());
+  socket.on('connect', () => code ? join(code, true) : showForm());
   socket.on('state', (state) => {
     if (!code) return;
     if (state.phase === 'playing') {

@@ -61,6 +61,6 @@ export function bind(io: Hub, room: Room, url: string, qr: string) {
     if (room.playing) {
       room.tick();
       publish();
-    }
+    } else if (room.sweep()) publish();
   };
 }

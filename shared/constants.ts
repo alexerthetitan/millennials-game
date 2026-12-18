@@ -6,6 +6,8 @@ export type Character = (typeof CHARACTERS)[number];
 export const COLORS = { alex: '#ff855b', rada: '#65e6c1', marica: '#c3a0ff', klax: '#ffd658' };
 export const WALK_SPEED = 2;
 export const EYE_HEIGHT = 1.53;
+/** Lobby and level select keep a dropped player's character this long. */
+export const RESERVE_MS = 15_000;
 
 export const ROUND = {
   start: 0, target: 23, degreesPerStep: 1,

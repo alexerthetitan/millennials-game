@@ -5,6 +5,8 @@ export interface Player extends Intent {
   ack?: number;
   character: Character;
   connected: boolean;
+  /** Seconds left before a dropped lobby player's character is freed. */
+  reconnect?: number;
 }
 
 export interface Snapshot {

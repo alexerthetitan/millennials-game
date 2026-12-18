@@ -1,6 +1,6 @@
 import { Sebi } from './sebi.ts';
 import { ThermalRound } from './thermal.ts';
-import { CHARACTERS, HZ, WALK_SPEED, type Character } from '../shared/constants.ts';
+import { CHARACTERS, HZ, RESERVE_MS, WALK_SPEED, type Character } from '../shared/constants.ts';
 import { doors, spawns } from '../shared/level/apartment.ts';
 import { distanceTo, move, nearby, RADIUS, targetInView } from '../shared/level/motion.ts';
 import type { Intent, JoinResult, Result, Snapshot, UseRequest } from '../shared/protocol.ts';
@@ -12,6 +12,9 @@ interface Session {
   input?: Intent & { seq?: number };
   ack?: number;
   lastInput?: number;
+  /** Set while a dropped player waits in the lobby or level select. */
+  droppedAt?: number;
+  shown?: number;
 }
 
 export class Room {
@@ -25,8 +28,44 @@ export class Room {
   private closed: string[] = [];
   private dark: string[] = [];
 
-  constructor(code: string) {
+  private readonly now: () => number;
+
+  constructor(code: string, now: () => number = Date.now) {
     this.code = code;
+    this.now = now;
+  }
+
+  /** Lobby and level select time out dropped players; a round and its result never do. */
+  private get waiting() { return this.phase === 'lobby' || this.phase === 'select'; }
+
+  private setPhase(next: Snapshot['phase']) {
+    const was = this.waiting;
+    this.phase = next;
+    if (this.waiting && !was) {
+      for (const session of this.sessions.values()) {
+        if (session.character && session.socket === null) session.droppedAt ??= this.now();
+      }
+    }
+    if (!this.waiting) for (const session of this.sessions.values()) session.droppedAt = undefined;
+  }
+
+  /** Frees characters whose 15 s ran out. True when the TV needs a fresh snapshot. */
+  sweep() {
+    if (!this.waiting) return false;
+    let changed = false;
+    for (const [token, session] of this.sessions) {
+      if (session.droppedAt === undefined) continue;
+      const left = RESERVE_MS - (this.now() - session.droppedAt);
+      if (left <= 0) {
+        this.sessions.delete(token);
+        changed = true;
+        continue;
+      }
+      const seconds = Math.ceil(left / 1000);
+      if (seconds !== session.shown) changed = true;
+      session.shown = seconds;
+    }
+    return changed;
   }
 
   private find(socket: string) {
@@ -41,6 +80,7 @@ export class Room {
     if (token && saved) {
       // A refresh can reconnect before the old transport times out.
       saved.socket = socket;
+      saved.droppedAt = saved.shown = undefined;
       if (this.playing && saved.character) this.participants.add(saved.character);
       saved.input = undefined;
       saved.ack = undefined;
@@ -69,8 +109,10 @@ export class Room {
     const match = this.find(socket);
     if (!match) return;
     match[1].input = undefined;
-    if (match[1].character) match[1].socket = null;
-    else this.sessions.delete(match[0]);
+    if (match[1].character) {
+      match[1].socket = null;
+      if (this.waiting) match[1].droppedAt = this.now();
+    } else this.sessions.delete(match[0]);
   }
 
   restore() { this.cleared = true; }
@@ -81,9 +123,9 @@ export class Room {
       if (this.phase === 'lobby' && !this.players().some((p) => p.connected)) {
         return { ok: false, error: 'needPlayer' };
       }
-      this.phase = 'select';
+      this.setPhase('select');
     } else if (target === 'lobby' && (result || this.phase === 'select')) {
-      this.phase = 'lobby';
+      this.setPhase('lobby');
     } else if ((target === 1 && this.phase === 'select') || (target === 'replay' && result)) {
       return this.start();
     } else return { ok: false, error: 'invalid' };
@@ -103,7 +145,7 @@ export class Room {
     this.round = new ThermalRound();
     this.participants = new Set(this.players().filter((p) => p.connected).map((p) => p.character));
     this.sebi = new Sebi();
-    this.phase = 'playing';
+    this.setPhase('playing');
     return { ok: true };
   }
 
@@ -167,8 +209,12 @@ export class Room {
   }
 
   private players() {
-    return [...this.sessions.values()].flatMap(({ character, socket, pose, ack }) =>
-      character ? [{ character, ack, connected: socket !== null, ...pose }] : []);
+    return [...this.sessions.values()].flatMap(({ character, socket, pose, ack, droppedAt }) => {
+      if (!character) return [];
+      const reconnect = droppedAt === undefined ? undefined
+        : Math.max(0, Math.ceil((RESERVE_MS - (this.now() - droppedAt)) / 1000));
+      return [{ character, ack, connected: socket !== null, ...pose, ...(reconnect === undefined ? {} : { reconnect }) }];
+    });
   }
 
   snapshot(): Snapshot {
