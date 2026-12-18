@@ -19,9 +19,13 @@ ACCENT = {  # (room, wall face at this plan z, facing -z) → colour: the TV wal
     ('living', 'N'): '#1f3d6e', ('sebi', 'N'): '#5b2c52',
 }
 # Tiled rooms: white marble-look wall tiles (bath ~25 x 33 cm, kitchen ~20 x 25 cm) and grey-veined floor tiles.
-TILED = {'kitchen': dict(cols=5, rows=4), 'bath': dict(cols=4, rows=3), 'bath2': dict(cols=4, rows=3)}
+# Kitchen: small square white tiles with a faint grey cloud (kitchen photos); bathrooms: larger marble tiles.
+TILED = {'kitchen': dict(cols=7, rows=7, vein=(.84, .84, .86), seed=3), 'bath': dict(cols=4, rows=3),
+         'bath2': dict(cols=4, rows=3)}
 GREY_FLOOR = dict(cols=3, rows=3, base=(.80, .80, .81), vein=(.36, .37, .40), grout=(.62, .62, .63), seed=11)
-FLOOR = {'living': 'rectangular_parquet', 'sebi': 'rectangular_parquet', 'andrei': 'rectangular_parquet',
+# The kitchen floor is a darker grey patterned stone tile (kitchen photos).
+KITCHEN_FLOOR = dict(cols=3, rows=3, base=(.60, .61, .64), vein=(.24, .25, .28), grout=(.50, .50, .51), seed=23)
+FLOOR = {'living': 'rectangular_parquet', 'sebi': 'rectangular_parquet', 'andrei': 'wood_floor',  # laminate planks
          'gaming': 'rectangular_parquet', 'hall': 'dark_wooden_planks'}
 
 
@@ -193,8 +197,12 @@ def build_shell(rooms=None):
     for room in LAYOUT['rooms']:
         rid = room['id']
         if rid not in wanted: continue
-        floor = image_material('floor_grey_marble', marble_tiles('floor_grey_marble', **GREY_FLOOR), .3) if rid not in FLOOR \
-            else pbr(f'floor_{FLOOR[rid]}', FLOOR[rid], normal_strength=.5)
+        if rid in FLOOR:
+            floor = pbr(f'floor_{FLOOR[rid]}', FLOOR[rid], normal_strength=.5)
+        elif rid == 'kitchen':
+            floor = image_material('floor_kitchen_stone', marble_tiles('floor_kitchen_stone', **KITCHEN_FLOOR), .35)
+        else:
+            floor = image_material('floor_grey_marble', marble_tiles('floor_grey_marble', **GREY_FLOOR), .3)
         for a in room['areas']:
             x, z, w, d = a['x'], a['z'], a['w'], a['d']
             b.add(rid, [bl(x, z + d, 0), bl(x + w, z + d, 0), bl(x + w, z, 0), bl(x, z, 0)], floor)
@@ -214,38 +222,23 @@ def build_shell(rooms=None):
             if top: b.add(room, top, skirting)
     b.flush('skirting', cols)
 
-    # Windows: frame, mullion, glass, inner sill, radiator below.
+    # Windows: white PVC units (outer frame, mullion, two sashes with handles, glass), inner sill, panel radiator.
     for i, win in enumerate(LAYOUT['windows']):
         room = win['room']
         if room not in wanted: continue
-        col = cols[room]
-        wb, s, t = win['box'], win['sill'], win['top']
+        wb = win['box']
         vertical = wb['w'] < wb['d']
         span = wb['d'] if vertical else wb['w']
+        depth = wb['w'] if vertical else wb['d']
+        cx, cz = wb['x'] + wb['w'] / 2, wb['z'] + wb['d'] / 2
         if vertical:
-            mid_x = wb['x'] + wb['w'] / 2
-            box(f'shell__{room}__window{i}_frame_lo', col, mid_x - .035, wb['z'], .07, wb['d'], s, .06, pvc)
-            box(f'shell__{room}__window{i}_frame_hi', col, mid_x - .035, wb['z'], .07, wb['d'], t - .06, .06, pvc)
-            for k, zz in enumerate((wb['z'], wb['z'] + span / 2 - .03, wb['z'] + span - .06)):
-                box(f'shell__{room}__window{i}_post{k}', col, mid_x - .035, zz, .07, .06, s, t - s, pvc)
-            box(f'shell__{room}__window{i}_glass', col, mid_x - .005, wb['z'], .01, wb['d'], s, t - s, glass)
-            inward = 1 if room_at(wb['x'] + wb['w'] + .1, wb['z'] + span / 2) == room else -1
-            sx = wb['x'] + wb['w'] if inward > 0 else wb['x'] - .22
-            box(f'shell__{room}__window{i}_sill', col, sx, wb['z'] - .03, .22, wb['d'] + .06, s - .025, .025, trim)
-            rx = wb['x'] + wb['w'] + .04 if inward > 0 else wb['x'] - .12
-            box(f'shell__{room}__window{i}_radiator', col, rx, wb['z'] + span * .1, .08, span * .8, .12, .55, radiator)
+            inward = 1 if room_at(wb['x'] + wb['w'] + .1, cz) == room else -1
+            normal = (inward, 0)
         else:
-            mid_z = wb['z'] + wb['d'] / 2
-            box(f'shell__{room}__window{i}_frame_lo', col, wb['x'], mid_z - .035, wb['w'], .07, s, .06, pvc)
-            box(f'shell__{room}__window{i}_frame_hi', col, wb['x'], mid_z - .035, wb['w'], .07, t - .06, .06, pvc)
-            for k, xx in enumerate((wb['x'], wb['x'] + span / 2 - .03, wb['x'] + span - .06)):
-                box(f'shell__{room}__window{i}_post{k}', col, xx, mid_z - .035, .06, .07, s, t - s, pvc)
-            box(f'shell__{room}__window{i}_glass', col, wb['x'], mid_z - .005, wb['w'], .01, s, t - s, glass)
-            inward = 1 if room_at(wb['x'] + span / 2, wb['z'] + wb['d'] + .1) == room else -1
-            sz = wb['z'] + wb['d'] if inward > 0 else wb['z'] - .22
-            box(f'shell__{room}__window{i}_sill', col, wb['x'] - .03, sz, wb['w'] + .06, .22, s - .025, .025, trim)
-            rz = wb['z'] + wb['d'] + .04 if inward > 0 else wb['z'] - .12
-            box(f'shell__{room}__window{i}_radiator', col, wb['x'] + span * .1, rz, span * .8, .08, .12, .55, radiator)
+            inward = 1 if room_at(cx, wb['z'] + wb['d'] + .1) == room else -1
+            normal = (0, inward)
+        window_unit(f'shell__{room}__window{i}', cols[room], cx, cz, span, depth, win['sill'], win['top'], normal,
+                    pvc, glass, trim, radiator)
 
     switches(wanted)
 
@@ -294,12 +287,103 @@ def build_shell(rooms=None):
     if 'hall' in wanted:
         arch = pbr('paint_hall', 'white_plaster_02', tint=hex_rgb(PAINT['hall']), normal_strength=.3)
         top = next(r for r in WALLS if abs(r['x'] - (511 - 73) / 66) < .01 and r['d'] > 3)
-        box('shell__hall__arch', cols['hall'], top['x'], (389 - 73) / 66, top['w'], top['z'] - (389 - 73) / 66, 2.15, H - 2.15, arch)
+        arch_header(cols['hall'], top['x'], top['w'], (389 - 73) / 66, top['z'], arch)
     return cols
 
 
+def window_unit(name, col, cx, cz, span, depth, sill, top, normal, pvc, glass, trim, radiator):
+    """One window as in the photos: bevelled white PVC frame in the middle of the wall, a mullion, two sashes
+    (slightly proud, with lever handles), glass; a bevelled sill on the room side and a ribbed panel radiator
+    under it. Local frame: X along the wall, Y toward the room, Z up; origin at the window centre."""
+    import math
+    from mathutils import Matrix, Vector
+    h = top - sill
+    hw = span / 2
+    f, fd = .065, .07          # outer frame profile width / depth
+    frame = Parts()
+    frame.box(-hw, hw, -fd / 2, fd / 2, 0, f, bevel=.006)
+    frame.box(-hw, hw, -fd / 2, fd / 2, h - f, h, bevel=.006)
+    frame.box(-hw, -hw + f, -fd / 2, fd / 2, f, h - f, bevel=.006)
+    frame.box(hw - f, hw, -fd / 2, fd / 2, f, h - f, bevel=.006)
+    frame.box(-.04, .04, -fd / 2, fd / 2, f, h - f, bevel=.006)              # mullion
+    sw = .055                                                                # sash profile
+    panes = []
+    for x0, x1 in ((-hw + f, -.04), (.04, hw - f)):
+        a, b = x0 + .004, x1 - .004
+        y0, y1 = -.01, fd / 2 + .012
+        frame.box(a, b, y0, y1, f + .004, f + .004 + sw, bevel=.007)
+        frame.box(a, b, y0, y1, h - f - .004 - sw, h - f - .004, bevel=.007)
+        frame.box(a, a + sw, y0, y1, f + .004, h - f - .004, bevel=.007)
+        frame.box(b - sw, b, y0, y1, f + .004, h - f - .004, bevel=.007)
+        panes.append((a + sw, b - sw, f + .004 + sw, h - f - .004 - sw))
+        hx = b - .03 if x1 < 0 else a + .03                                  # handle near the mullion
+        frame.box(hx - .012, hx + .012, y1, y1 + .012, h / 2 - .04, h / 2 + .04, bevel=.004, mat=1)
+        frame.box(hx - .008, hx + .008, y1 + .012, y1 + .03, h / 2 - .11, h / 2 + .005, bevel=.006, mat=1)
+    nx, nz = normal
+    v = Vector((nx, -nz, 0))                       # toward the room, Blender space
+    theta = math.atan2(-v.x, v.y)
+    m = Matrix.Translation(Vector((cx, -cz, sill))) @ Matrix.Rotation(theta, 4, 'Z')
+    handle = pbr('window_handle', colour=(.93, .93, .92), roughness=.35)
+    frame.build(f'{name}_frame', col, [pvc, handle], matrix=m)
+    g = Parts()
+    for x0, x1, z0, z1 in panes:
+        g.box(x0 - .005, x1 + .005, .008, .014, z0 - .005, z1 + .005, bevel=0)
+    g.build(f'{name}_glass', col, [glass], matrix=m)
+    # Sill on the room side, from the wall face, slightly wider than the opening.
+    sill_parts = Parts().box(-hw - .04, hw + .04, depth / 2 - .01, depth / 2 + .2, -.03, 0, bevel=.006, segments=2)
+    sill_parts.build(f'{name}_sill', col, [trim], matrix=m)
+    # Panel radiator: back plate, front plate with vertical ribs, brackets, valve.
+    rad = Parts()
+    rl, y0r = span * .8, depth / 2 + .04
+    zlo, zhi = .12 - sill, .67 - sill
+    rad.box(-rl / 2, rl / 2, y0r, y0r + .02, zlo, zhi, bevel=.006)
+    rad.box(-rl / 2, rl / 2, y0r + .05, y0r + .07, zlo, zhi, bevel=.006)
+    n = max(4, int(rl / .05))
+    for k in range(n):
+        x = -rl / 2 + (k + .5) * rl / n
+        rad.box(x - .012, x + .012, y0r + .02, y0r + .05, zlo + .02, zhi - .02, bevel=.004)
+    rad.box(-rl / 2, rl / 2, y0r + .02, y0r + .05, zhi - .03, zhi, bevel=.004)       # top grille
+    for x in (-rl / 2 + .1, rl / 2 - .1):
+        rad.box(x - .015, x + .015, depth / 2, y0r, zhi - .12, zhi - .06, bevel=.003)  # brackets
+    rad.cyl((rl / 2 + .03, y0r + .035, zlo + .05), .014, .07, axis='z', segments=14, mat=0)  # valve
+    rad.build(f'{name}_radiator', col, [radiator], matrix=m)
+
+
+def arch_header(col, x, w, z0, z1, mat, spring=2.0, rise=.32, n=24):
+    """The round plaster arch between the halls (hallway-4-views.jpg): a segmental arc from the spring line up to
+    spring + rise at the middle, filled up to the ceiling, across the wall thickness, with a curved soffit."""
+    import math
+    span = z1 - z0
+    radius = (span * span / 4 + rise * rise) / (2 * rise)
+    centre = spring + rise - radius
+    zs = [z0 + span * i / n for i in range(n + 1)]
+    ys = [centre + math.sqrt(max(0.0, radius * radius - (zz - (z0 + z1) / 2) ** 2)) for zz in zs]
+    ys[0] = ys[-1] = spring
+    H = WALL_HEIGHT
+    verts, faces = [], []
+    for xx in (x, x + w):
+        for zz, yy in zip(zs, ys):
+            verts += [(xx, -zz, yy), (xx, -zz, H)]
+    m = 2 * (n + 1)
+    for i in range(n):
+        a, b = 2 * i, 2 * (i + 1)
+        faces.append((a, b, b + 1, a + 1))              # west face column
+        faces.append((m + a, m + a + 1, m + b + 1, m + b))  # east face column
+        faces.append((a, m + a, m + b, b))              # soffit
+        faces.append((a + 1, b + 1, m + b + 1, m + a + 1))  # top (hidden by the ceiling; closed for the bake)
+    faces.append((0, 1, m + 1, m))                      # spring ends against the walls
+    faces.append((2 * n, m + 2 * n, m + 2 * n + 1, 2 * n + 1))
+    ob = mesh_object('shell__hall__arch', col, verts, faces, [mat])
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])   # closed solid: all faces point outward
+    bm.to_mesh(ob.data)
+    bm.free()
+
+
 def door_leaf(door, x, z, w, d, vertical, mat, frosted, col):
-    """A real door leaf: bevelled slab with two raised panels (or a glazed frame), lever handles with roses on
+    """A real door leaf: flush bevelled slab (or a glazed frame for the living door), lever handles with roses on
     both faces, three hinges; the front door adds a lock cylinder and a peephole. The object origin sits on the
     hinge line ('a' end of the opening), with open_kind='hinge' so it can swing later (M-019 inventory [open])."""
     import math
@@ -321,11 +405,8 @@ def door_leaf(door, x, z, w, d, vertical, mat, frosted, col):
             parts.box(.11, .13, s_ * t / 2 - .006, s_ * t / 2 + .006, .34, 1.86, bevel=.003)
             parts.box(width - .13, width - .11, s_ * t / 2 - .006, s_ * t / 2 + .006, .34, 1.86, bevel=.003)
     else:
-        parts.box(0, width, -t / 2, t / 2, .005, top, bevel=.005, segments=3)
-        # Two raised panels on each face.
-        for s_ in (-1, 1):
-            for z0, z1 in ((.18, .9), (1.08, top - .18)):
-                parts.box(.12, width - .12, s_ * t / 2 - .004, s_ * t / 2 + .004, z0, z1, bevel=.004, segments=2)
+        # Flush slab like the photos (hallway-4-views.jpg), rounded edges.
+        parts.box(0, width, -t / 2, t / 2, .005, top, bevel=.006, segments=3)
     hy = 1.02
     for s_ in (-1, 1):   # rose + lever on both faces
         parts.cyl((width - .07, s_ * (t / 2 + .006), hy), .026, .012, axis='y', segments=20, mat=1)

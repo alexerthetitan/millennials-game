@@ -4,17 +4,19 @@
 //   lightmaps/<room>-<on|off>.ktx2        TV, bake size
 //   lightmaps/<room>-<on|off>-lite.ktx2   phone, half size
 //   manifest.json         per room lightmap scale, byte sizes
+// The phone GLB is also simplified (meshopt, ½ triangles within 1 mm). Copies three's basis transcoder to
+// client/public/basis and host/public/basis.
 // Geometry: meshopt-compressed (EXT_meshopt_compression) with quantized attributes.
 // Run: node tools/gltf/pack.mjs   (needs `basisu` from Homebrew's basis_universal and `npm install` in tools/gltf)
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, EXTMeshoptCompression, KHRTextureBasisu } from '@gltf-transform/extensions';
-import { dedup, prune, quantize, reorder, weld } from '@gltf-transform/functions';
-import { MeshoptEncoder } from 'meshoptimizer';
+import { dedup, prune, quantize, reorder, simplify, weld } from '@gltf-transform/functions';
+import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..', '..');
@@ -62,7 +64,17 @@ async function pack(target, max, lite) {
       m.setNormalTexture(null).setMetallicRoughnessTexture(null).setOcclusionTexture(null).setEmissiveTexture(null);
     }
   }
+  // Textured BLEND materials (plant leaves, imported models) become alpha-tested MASK: no sorting, no flicker,
+  // and cheaper on phones. Untextured transparent ones (frosted glass) stay BLEND.
+  for (const m of root.listMaterials()) {
+    if (m.getAlphaMode() === 'BLEND' && m.getBaseColorTexture()) m.setAlphaMode('MASK').setAlphaCutoff(.5);
+  }
   await doc.transform(prune(), dedup(), weld());
+  if (lite) {
+    // Phone LOD: half the triangles where it stays within 1 mm of the original surface.
+    await MeshoptSimplifier.ready;
+    await doc.transform(simplify({ simplifier: MeshoptSimplifier, ratio: .5, error: .001 }));
+  }
   const kinds = new Map();
   for (const m of root.listMaterials()) {
     if (m.getBaseColorTexture()) kinds.set(m.getBaseColorTexture(), 'colour');
@@ -106,5 +118,11 @@ manifest.bytes.tvTotal = manifest.bytes.tv + tvMaps;
 manifest.bytes.phoneTotal = manifest.bytes.phone + phoneMaps;
 writeFileSync(join(dst, 'manifest.json'), JSON.stringify(manifest, null, 1) + '\n');
 rmSync(work, { recursive: true, force: true });
+// three's KTX2 transcoder, served from each app's public/basis/ (shared/level/sources.ts).
+const basisLib = join(root, 'node_modules', 'three', 'examples', 'jsm', 'libs', 'basis');
+for (const app of ['client', 'host']) {
+  mkdirSync(join(root, app, 'public', 'basis'), { recursive: true });
+  for (const file of ['basis_transcoder.js', 'basis_transcoder.wasm']) copyFileSync(join(basisLib, file), join(root, app, 'public', 'basis', file));
+}
 const mb = (b) => (b / 1e6).toFixed(1) + ' MB';
 console.log(`TV ${mb(manifest.bytes.tvTotal)} (glb ${mb(manifest.bytes.tv)} + lightmaps ${mb(tvMaps)}) · phone ${mb(manifest.bytes.phoneTotal)} (glb ${mb(manifest.bytes.phone)} + lightmaps ${mb(phoneMaps)})`);

@@ -66,7 +66,11 @@ def tag(objs, room):
 
 
 def lightmap_uv(objs, margin):
-    """Shared atlas for all objects of a room in UV1 ('lightmap'), texel density even across objects."""
+    """Shared atlas for all objects of a room in UV1 ('lightmap'), texel density even across objects.
+    Objects with a 'lightmap_from' property (e.g. thousands of rug tufts) take no atlas space: they reuse the
+    lightmap UV of the surface right under each vertex (see borrow_lightmap)."""
+    borrowers = [o for o in objs if o.get('lightmap_from')]
+    objs = [o for o in objs if not o.get('lightmap_from')]
     for o in objs:
         me = o.data
         lm = me.uv_layers.get('lightmap') or me.uv_layers.new(name='lightmap')
@@ -82,6 +86,37 @@ def lightmap_uv(objs, margin):
                              correct_aspect=True, scale_to_bounds=False)
     bpy.ops.uv.pack_islands(rotate=True, margin=margin)
     bpy.ops.object.mode_set(mode='OBJECT')
+    for o in borrowers:
+        borrow_lightmap(o, bpy.data.objects[o['lightmap_from']])
+
+
+def borrow_lightmap(ob, base):
+    """UV1 of each vertex of ob = UV1 of the nearest point on base (barycentric on the nearest triangle)."""
+    from mathutils.bvhtree import BVHTree
+    from mathutils.geometry import barycentric_transform
+    import bmesh as _bm
+    bm = _bm.new()
+    bm.from_mesh(base.data)
+    bm.transform(base.matrix_world)
+    _bm.ops.triangulate(bm, faces=bm.faces[:])
+    bm.faces.ensure_lookup_table()
+    layer = bm.loops.layers.uv['lightmap']
+    tree = BVHTree.FromBMesh(bm)
+    me = ob.data
+    lm = me.uv_layers.get('lightmap') or me.uv_layers.new(name='lightmap')
+    me.uv_layers[0].active_render = True   # UV0 stays the material UV; 'lightmap' exports as TEXCOORD_1
+    mw = ob.matrix_world
+    for loop in me.loops:
+        p = mw @ me.vertices[loop.vertex_index].co
+        hit, _n, index, _d = tree.find_nearest(p)
+        if hit is None:
+            continue
+        f = bm.faces[index]
+        a, b, c = (l.vert.co for l in f.loops)
+        ua, ub, uc = (l[layer].uv.to_3d() for l in f.loops)
+        uv = barycentric_transform(hit, a, b, c, ua, ub, uc)
+        lm.data[loop.index].uv = (uv.x, uv.y)
+    bm.free()
 
 
 def bake_room(room, objs, lights, state, size, samples):
@@ -179,7 +214,9 @@ def main():
         lightmap_uv(objs, margin=2.5 / o['size'] * 2)
         if not o['bake'] or room not in o['rooms']:
             continue
-        maps = {s: bake_room(room, objs, lights, s, o['size'], o['samples']) for s in ('off', 'on')}
+        # Borrowers (rug tufts) only reuse the base's texels; baking them would overwrite the atlas.
+        baked = [ob for ob in objs if not ob.get('lightmap_from')]
+        maps = {s: bake_room(room, baked, lights, s, o['size'], o['samples']) for s in ('off', 'on')}
         mask = maps['off'][..., 3] > 0
         on = smooth(maps['on'][..., :3], mask)
         off = smooth(maps['off'][..., :3], mask)
