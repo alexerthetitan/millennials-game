@@ -1,6 +1,8 @@
+import { ROUND } from '../constants.ts';
 import { doors, furniture, roomAt, rooms, walls, type Point, type Rect } from './apartment.ts';
 
 export const RADIUS = .18;
+const thermostat = furniture.find((piece) => piece.kind === 'thermostat')!.box;
 const solids = [...walls, ...furniture.filter((piece) => piece.solid).map((piece) => piece.box)];
 const clamp = (n: number, a: number, b: number) => Math.min(Math.max(a, n), b);
 export function distanceTo({ x, z }: Point, r: Rect) {
@@ -43,5 +45,6 @@ export function nearby(pos: Point) {
     Math.hypot(pos.x - room.switch.x, pos.z - room.switch.z) < 1.25);
   const door = doors.filter((d) => (id === 'hall' || d.id === id) && distanceTo(pos, d.box) < .96)
     .sort((a, b) => distanceTo(pos, a.box) - distanceTo(pos, b.box))[0];
-  return { light: light?.id, door: door?.id };
+  return { light: light?.id, door: door?.id,
+    thermostat: id === 'sebi' && distanceTo(pos, thermostat) <= ROUND.reach };
 }

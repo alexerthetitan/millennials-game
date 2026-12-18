@@ -38,13 +38,14 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     <div class="location"><b style="background:${COLORS[me]}">${ro.characters[me]}</b><span></span></div>
     <div id="look" aria-label="${controls.look}"></div><i class="reticle"></i>
     <div id="stick" aria-label="${controls.move}"><i></i></div>
-    <div class="actions"><button id="light" hidden></button><button id="door" disabled>${controls.use}</button></div>
+    <div class="actions"><button id="heat" hidden></button><button id="light" hidden></button><button id="door" disabled>${controls.use}</button></div>
     <div class="future"><button disabled>${controls.hide}</button><button disabled>${controls.items}</button>
     <button disabled>${controls.sabotage}</button></div>
   </div>`;
   const root = app.querySelector<HTMLElement>('.play')!;
   const label = root.querySelector('.location span')!;
   const door = root.querySelector<HTMLButtonElement>('#door')!;
+  const heat = root.querySelector<HTMLButtonElement>('#heat')!;
   const light = root.querySelector<HTMLButtonElement>('#light')!;
   const joystick = root.querySelector<HTMLElement>('#stick')!;
   const handle = joystick.querySelector('i')!;
@@ -155,6 +156,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   document.addEventListener('visibilitychange', reset, options);
   function offline() { online = false; reset(); }
   socket.on('disconnect', offline);
+  heat.onclick = () => { if (online) socket.emit('interact', 'thermostat'); };
   door.onclick = () => { if (online) socket.emit('interact', 'door'); };
   light.onclick = () => { if (online) socket.emit('interact', 'light'); };
   const interval = setInterval(send, TICK_MS);
@@ -167,7 +169,10 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const room = roomNames[roomAt(player)];
     if (label.textContent !== room) label.textContent = room;
     door.disabled = !near.door;
-    door.hidden = !near.door && !!near.light;
+    door.hidden = !near.door && (!!near.light || near.thermostat);
+    heat.hidden = !near.thermostat;
+    const heating = state.heating ? controls.heatOff : controls.heatOn;
+    if (heat.textContent !== heating) heat.textContent = heating;
     light.hidden = !near.light;
     const action = !near.door ? controls.use : state.closed.includes(near.door) ? controls.open : controls.close;
     if (door.textContent !== action) door.textContent = action;

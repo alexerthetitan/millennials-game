@@ -1,4 +1,4 @@
-import { levelScreen } from '../shared/levels.ts';
+import { levelScreen, resultScreen } from '../shared/levels.ts';
 import '../shared/lobby.css';
 import './style.css';
 import { setupInstall } from './install.ts';
@@ -92,6 +92,10 @@ connect((socket) => {
     }
     receive?.dispose();
     receive = undefined;
+    if (state.phase === 'won' || state.phase === 'lost') {
+      app.replaceChildren(resultScreen(state, leader ? () => navigate('select') : undefined));
+      return;
+    }
     if (state.phase === 'select') {
       app.replaceChildren(levelScreen(state, leader ? navigate : undefined));
       return;

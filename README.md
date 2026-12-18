@@ -24,11 +24,18 @@ LAN_IP=192.168.1.42 npm run dev
 1. Connect the laptop and phones to the same trusted Wi-Fi network.
 2. Open the printed host URL on the laptop (port **5173**).
 3. Scan the host's QR code with each phone, or open the printed phone URL (port **5174**) and enter the printed **four-letter room code**.
-4. Pick different characters on at least two phones or browser tabs, then start from the host.
+4. Pick different characters on at least two phones or browser tabs. The first player to pick becomes the leader.
+5. Choose **Alege nivelul** on the leader's phone or the TV, then select **Dă Căldura!** on the phone.
 
 Use the laptop's LAN address on phones, not `localhost`. The Socket.io server uses port **3000**. All three ports must be reachable on the local network.
 
 Refreshing a player's existing tab resumes that player and their character. Keep the same tab for reconnection. Restarting the server resets the room and players. Use the newly printed room code.
+
+## Levels and heating
+
+**Niveluri** returns everyone to level selection. **Înapoi în hol** returns everyone to the lobby. Winning reveals level 2 as a disabled **În curând** card, with that unlock saved on the TV. Level 3 stays locked.
+
+In **Dă Căldura!**, move within reach of the red thermostat in Sebi's bedroom and use Interact to toggle the heating. Temperature starts at 0 °C. With heating on it rises by 1 °C every 3 seconds. With heating off it falls by 1 °C every 10 seconds, down to a minimum of 0 °C. Reach 23 °C and keep the heating on for 15 seconds to win. The round is lost after 8 minutes.
 
 ## Controls
 
@@ -36,13 +43,13 @@ Joining, choosing a character and waiting support portrait orientation. During p
 
 Move with the left joystick on a phone, or use WASD or the arrow keys on a keyboard. Drag on the right side of the view to look around.
 
-Use Interact when a door or light switch is within reach. Separate on-screen buttons appear when both are close. Doors start open and all room lights start on. Door and light changes are shared by everyone.
+Use Interact when a door, light switch or thermostat is within reach. Separate on-screen buttons appear when nearby interactions overlap. Doors start open and all room lights start on. Door and light changes are shared by everyone.
 
 Hide, inventory and sabotage controls are inactive and reserved for later cards.
 
 ## Host view
 
-The host shows eight security cameras around a central HUD. Heat and watch indicators are placeholders until their gameplay systems are added.
+The host shows eight security cameras around a central HUD. The HUD shows the temperature and round progress. Watch indicators remain placeholders until their gameplay systems are added.
 
 ## Checks
 
@@ -62,6 +69,6 @@ Run checks before committing. The build command generates the production bundles
 - **Start unavailable.** At least two players must pick different characters first.
 - **Install or startup fails.** Check `node --version` is at least 22.18 and rerun `npm install` with internet access.
 
-## Playing from the iPhone Home Screen
+## Installing on a phone
 
-Open the phone URL in Safari, tap Share, choose Add to Home Screen and launch the saved icon before joining. The standalone window can hide Safari's toolbar. A normal Safari tab may retain its controls. The LAN server still needs to be running. There is no service worker or offline game.
+The phone page has an **Adaugă pe ecranul principal** control with the M sticker icon. Tap it for installation guidance or the browser's install prompt when available. On iPhone, open the phone URL in Safari, tap Share, choose Add to Home Screen and launch the saved icon before joining. The standalone window can hide Safari's toolbar. A normal Safari tab may retain its controls. The LAN server still needs to be running. There is no service worker or offline game.

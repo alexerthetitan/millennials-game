@@ -7,7 +7,10 @@ export interface Player extends Intent {
 }
 
 export interface Snapshot {
-  phase: 'lobby' | 'select' | 'playing';
+  phase: 'lobby' | 'select' | 'playing' | 'won' | 'lost';
+  temperature: number;
+  heating: boolean;
+  holdTicks: number;
   leader?: Character;
   cleared: boolean;
   tick: number;
@@ -23,7 +26,7 @@ export interface Commands {
   navigate: (target: 'select' | 'lobby' | 1, reply: (result: Result) => void) => void;
   restore: () => void;
   input: (intent: Intent) => void;
-  interact: (kind: 'door' | 'light') => void;
+  interact: (kind: 'door' | 'light' | 'thermostat') => void;
   join: (code: string, token: string | null, reply: (result: JoinResult) => void) => void;
   pick: (character: Character, reply: (result: Result) => void) => void;
   start: (reply: (result: Result) => void) => void;

@@ -1,4 +1,4 @@
-import { COLORS, type Character } from '../shared/constants.ts';
+import { COLORS, HZ, ROUND, type Character } from '../shared/constants.ts';
 import { monitor, ro, roomNames } from '../shared/strings.ro.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 import { feeds, roomOccupants, timer, two } from './cameras.ts';
@@ -26,7 +26,7 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     ctx.fillText(value, x, y);
   }
 
-  function hud(w: number, h: number, remaining: string) {
+  function hud(w: number, h: number, remaining: string, state: Snapshot) {
     ctx.fillStyle = navy;
     ctx.fillRect(0, 0, w, h);
     const x = w / 2;
@@ -35,15 +35,22 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     ctx.translate(x - 320, top);
     text(monitor.time.toLocaleUpperCase('ro'), 320, 38, 22, '#b3c9d6', 'center');
     text(remaining, 320, 104, 96, cream, 'center', true);
-    text(monitor.temperature, 43, 186, 28, cream);
-    text(monitor.cold, 595, 186, 34, '#8adbf9', 'right');
+    const hot = state.heating;
+    const accent = hot ? '#ffae65' : '#8adbf9';
+    const status = hot && state.temperature >= ROUND.target
+      ? monitor.hold(Math.ceil((ROUND.holdTicks - state.holdTicks) / HZ))
+      : hot ? monitor.heating : monitor.cooling;
+    text(status, 43, 186, 28, cream);
+    text(monitor.degrees(state.temperature), 595, 186, 34, accent, 'right');
     pill(43, 217, 450, 18, '#35475a');
-    for (let i = 1; i < 23; i++) {
+    const width = 450 * state.temperature / ROUND.target;
+    if (width) pill(43, 217, width, 18, accent);
+    for (let i = 1; i < ROUND.target; i++) {
       ctx.fillStyle = navy;
-      ctx.fillRect(43 + i * 450 / 23, 217, 2, 18);
+      ctx.fillRect(43 + i * 450 / ROUND.target, 217, 2, 18);
     }
-    pill(40, 211, 13, 30, '#8adbf9');
-    text(monitor.target, 597, 228, 28, '#ffb076', 'right');
+    pill(37 + width, 211, 13, 30, accent);
+    text(monitor.degrees(ROUND.target), 597, 228, 28, '#ffb076', 'right');
     pill(38, 266, 564, 66, '#203449', 17);
     pill(69, 274, 17, 50, mint, 4);
     pill(60, 281, 35, 36, mint, 9);
@@ -77,7 +84,7 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     const stamp = [date.getHours(), date.getMinutes(), date.getSeconds()].map(two).join(':');
     const remaining = timer(state.tick);
     const roster = feeds.map((feed) => roomOccupants(state, feed.id));
-    const key = [canvas.width, canvas.height, remaining, stamp, ...roster].join('|');
+    const key = [canvas.width, canvas.height, remaining, stamp, state.temperature, state.heating, Math.floor(state.holdTicks / HZ), ...roster].join('|');
     if (key === previous) return;
     previous = key;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -109,7 +116,7 @@ export function createOverlay(canvas: HTMLCanvasElement) {
       ctx.restore();
     }
     ctx.translate(w, h);
-    hud(w, h, remaining);
+    hud(w, h, remaining, state);
     ctx.restore();
   };
 }

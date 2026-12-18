@@ -1,6 +1,6 @@
 import heatLogo from './brand/logo-da-caldura.webp';
 import type { Snapshot } from './protocol.ts';
-import { ro } from './strings.ro.ts';
+import { monitor, ro } from './strings.ro.ts';
 
 const lock = `<svg viewBox="0 0 32 36" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3">
   <rect x="3" y="15" width="26" height="18" rx="4"/><path d="M8 15V10a8 8 0 0 1 16 0v5M16 21v6"/></svg>`;
@@ -26,6 +26,26 @@ export function levelScreen(state: Snapshot, navigate?: (target: 1 | 'lobby') =>
     back.textContent = ro.back;
     back.onclick = () => navigate('lobby');
     section.append(back);
+  }
+  return section;
+}
+
+export function resultScreen(state: Snapshot, back?: () => void) {
+  const section = document.createElement('section');
+  section.className = 'levels result';
+  section.innerHTML = `<img src="${heatLogo}" alt="${ro.title}">
+    <h1>${state.phase === 'won' ? ro.win : ro.lose}</h1>
+    <h2>${monitor.degrees(state.temperature)}</h2>`;
+  if (back) {
+    const button = document.createElement('button');
+    button.className = 'primary';
+    button.textContent = ro.returnLevels;
+    button.onclick = back;
+    section.append(button);
+  } else {
+    const message = document.createElement('p');
+    message.textContent = ro.waiting;
+    section.append(message);
   }
   return section;
 }

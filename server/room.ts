@@ -1,3 +1,4 @@
+import { ThermalRound } from './thermal.ts';
 import { CHARACTERS, HZ, WALK_SPEED, type Character } from '../shared/constants.ts';
 import { doors, spawns } from '../shared/level/apartment.ts';
 import { distanceTo, move, nearby, RADIUS } from '../shared/level/motion.ts';
@@ -17,7 +18,7 @@ export class Room {
   private phase: Snapshot['phase'] = 'lobby';
   private leader?: Character;
   private cleared = false;
-  private frame = 0;
+  private round = new ThermalRound();
   private closed: string[] = [];
   private dark: string[] = [];
 
@@ -87,7 +88,7 @@ export class Room {
     if (target === 'select' && this.phase === 'lobby') return this.openSelection();
     if (target === 1 && this.phase === 'select') return this.start();
     if (target === 'lobby' && this.phase === 'select') this.phase = 'lobby';
-    else if (target === 'select' && this.phase === 'playing') this.phase = 'select';
+    else if (target === 'select' && this.phase !== 'select') this.phase = 'select';
     else return invalid;
     return { ok: true };
   }
@@ -103,7 +104,7 @@ export class Room {
       session.input = undefined;
       if (session.character) session.pose = { ...spawns[CHARACTERS.indexOf(session.character)] };
     }
-    this.frame = 0;
+    this.round = new ThermalRound();
     this.phase = 'playing';
     return { ok: true };
   }
@@ -115,13 +116,14 @@ export class Room {
     if (![x, z, yaw].every(Number.isFinite)) return;
     const length = Math.max(1, Math.hypot(x, z));
     player.input = { x: x / length, z: z / length, yaw: yaw % (Math.PI * 2) };
-    player.lastInput = this.frame;
+    player.lastInput = this.round.elapsed;
   }
 
-  interact(socket: string, kind: 'door' | 'light') {
+  interact(socket: string, kind: 'door' | 'light' | 'thermostat') {
     const player = this.find(socket)?.[1];
     if (this.phase !== 'playing' || !player?.character) return;
-    const { light, door } = nearby(player.pose);
+    const { light, door, thermostat } = nearby(player.pose);
+    if (kind === 'thermostat' && thermostat) this.round.toggle();
     if (kind === 'light' && light) {
       this.dark = this.dark.includes(light) ? this.dark.filter((id) => id !== light) : [...this.dark, light];
     }
@@ -135,11 +137,16 @@ export class Room {
     this.closed.push(door);
   }
 
+  get playing() { return this.phase === 'playing'; }
+
   tick() {
     if (this.phase !== 'playing') return;
-    this.frame++;
+    this.round.tick();
+    this.phase = this.round.phase;
+    if (this.phase === 'won') this.cleared = true;
+    if (this.phase !== 'playing') return;
     for (const player of this.sessions.values()) {
-      if (!player.input || !player.socket || this.frame - (player.lastInput ?? 0) > HZ / 4) continue;
+      if (!player.input || !player.socket || this.round.elapsed - (player.lastInput ?? 0) > HZ / 4) continue;
       const { x, z, yaw } = player.input;
       const step = WALK_SPEED / HZ;
       player.pose = { ...move(player.pose, x * step, z * step, this.closed), yaw };
@@ -149,6 +156,7 @@ export class Room {
   snapshot(): Snapshot {
     const players = [...this.sessions.values()].flatMap(({ character, socket, pose }) =>
       character ? [{ character, connected: socket !== null, ...pose }] : []);
-    return { leader: this.leader, cleared: this.cleared, phase: this.phase, tick: this.frame, players, closed: [...this.closed], dark: [...this.dark] };
+    const { temperature, heating, holdTicks } = this.round;
+    return { temperature, heating, holdTicks, leader: this.leader, cleared: this.cleared, phase: this.phase, tick: this.round.elapsed, players, closed: [...this.closed], dark: [...this.dark] };
   }
 }

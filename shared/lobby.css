@@ -56,3 +56,5 @@ h2 { line-height: 1.15; letter-spacing: -.04em }
   .cards button { min-height: 0 }
   .cards img { max-height: 22dvh }
 }
+.result img { height: min(32dvh, 46vw) }
+.result .primary { width: min(17rem, 80vw) }

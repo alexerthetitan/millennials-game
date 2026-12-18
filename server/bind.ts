@@ -58,8 +58,9 @@ export function bind(io: Hub, room: Room, url: string, qr: string) {
     });
   });
   return () => {
-    room.tick();
-    const state = room.snapshot();
-    if (state.phase === 'playing') io.to('public').emit('state', state);
+    if (room.playing) {
+      room.tick();
+      publish();
+    }
   };
 }

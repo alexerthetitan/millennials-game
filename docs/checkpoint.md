@@ -3,10 +3,10 @@
 STATUS: IN_PROGRESS
 
 ## Done
-A and B committed. M-004 thermal model and shared timing constants pass all five boundary tests.
+A, B and M-004 complete in code. Five thermal tests and both end-to-end room outcomes passed before adding Sebi. A winning room exposes the saved achievement to the host.
 
 ## Next
-Connect thermostat, live HUD, result screens and first-win storage. README edits prepared separately.
+M-005 navigation, routines, perception, opening bait, watch, debug display and 20-round simulation.
 
 ## Open issues
 Real-device checks belong to Xer. Untracked originals, the existing lockfile and codex-loop.sh are not part of these commits.

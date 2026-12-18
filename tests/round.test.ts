@@ -1,0 +1,48 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Room } from '../server/room.ts';
+import { ROUND, HZ } from '../shared/constants.ts';
+import { nearby } from '../shared/level/motion.ts';
+
+function start() {
+  const room = new Room('CODE');
+  room.join('a','CODE');
+  room.join('b','CODE');
+  room.pick('a', 'alex');
+  room.pick('b', 'rada');
+  room.navigate('a', 'select');
+  room.navigate('a', 1);
+  return room;
+}
+
+test('walk from couch to bedroom, heat, win, return and replay with saved progress', () => {
+  const room = start();
+  room.interact('a', 'thermostat');
+  assert.equal(room.snapshot().heating, false);
+  assert.equal(nearby({x: 5.85, z: 10}).thermostat, false);
+  for (const [x,z,count] of [[0,1,21],[1,0,38],[0,1,32],[-1,0,5],[0,1,27]]) {
+    for (let i = 0; i < count; i++) {
+      room.input('a', {x,z,yaw: 0});
+      room.tick();
+    }
+  }
+  room.interact('a', 'thermostat');
+  assert.equal(room.snapshot().heating, true);
+  for (let i = 0; i < 84 * HZ; i++) room.tick();
+  assert.equal(room.snapshot().phase, 'won');
+  assert.equal(room.snapshot().cleared, true);
+  assert.equal(room.navigate('a', 'select').ok, true);
+  assert.equal(room.navigate('a', 2).ok, false);
+  assert.equal(room.navigate('a', 1).ok, true);
+  const state = room.snapshot();
+  assert.deepEqual([state.tick, state.temperature, state.heating, state.cleared], [0,0,false,true]);
+});
+
+test('idle timeout never unlocks a level and allows everyone back to the lobby', () => {
+  const room = start();
+  for (let i = 0; i < ROUND.durationTicks; i++) room.tick();
+  assert.equal(room.snapshot().phase, 'lost');
+  assert.equal(room.snapshot().cleared, false);
+  assert.equal(room.navigate('a', 'select').ok, true);
+  assert.equal(room.navigate('a', 'lobby').ok, true);
+});
