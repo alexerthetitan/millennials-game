@@ -30,3 +30,7 @@
 ## 2026-12-18 · M-012
 - The first phone to claim a character leads. Pass control to a connected player on disconnect. The TV can open selection, and only the leader phone can choose a level or return the group.
 - Keep two locked cards. A completed first level changes the second card to a disabled coming-soon preview. Save the achievement across rooms on the TV's browser and mirror it in the current room. Phones cannot restore progress.
+
+## 2026-12-18 · M-004
+- Cap the display and model at the target. Each switch resets fractional heating or cooling and the hold. A completed hold on the final tick wins. The thermostat is usable within one metre on the bedroom side only.
+- Follow Xer's newer level flow. Results return to level selection with a second route back to the lobby, keeping the group intact.

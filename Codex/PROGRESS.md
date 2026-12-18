@@ -1,12 +1,12 @@
-# Run 2 · M-012
+# Run 2 · M-004
 
 STATUS: IN_PROGRESS
 
 ## Done
-M-011 and M-012 implemented. Two simulated phones and a TV verified selection, access control, leader transfer, replay and restoration.
+A and B committed. M-004 thermal model and shared timing constants pass all five boundary tests.
 
 ## Next
-M-004 temperature, win/loss and save the first win through the new room progress path.
+Connect thermostat, live HUD, result screens and first-win storage. README edits prepared separately.
 
 ## Open issues
 Real-device checks belong to Xer. Untracked originals, the existing lockfile and codex-loop.sh are not part of these commits.

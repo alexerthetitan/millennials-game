@@ -6,3 +6,9 @@ export type Character = (typeof CHARACTERS)[number];
 export const COLORS = { alex: '#ff855b', rada: '#65e6c1', marica: '#c3a0ff', klax: '#ffd658' };
 export const WALK_SPEED = 2;
 export const EYE_HEIGHT = 1.53;
+
+export const ROUND = {
+  start: 0, target: 23, degreesPerStep: 1,
+  riseTicks: 3 * HZ, fallTicks: 10 * HZ, holdTicks: 15 * HZ, durationTicks: 8 * 60 * HZ,
+  reach: 1,
+} as const;

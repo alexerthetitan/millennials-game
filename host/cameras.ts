@@ -1,4 +1,4 @@
-import { HZ, type Character } from '../shared/constants.ts';
+import { HZ, ROUND, type Character } from '../shared/constants.ts';
 import { roomAt, type RoomId } from '../shared/level/apartment.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 
@@ -32,6 +32,6 @@ export function two(n: number) {
 }
 
 export function timer(tick: number): string {
-  const seconds = Math.max(0, 480 - Math.floor(tick / HZ));
+  const seconds = Math.max(0, Math.ceil((ROUND.durationTicks - tick) / HZ));
   return two(Math.floor(seconds / 60)) + ':' + two(seconds % 60);
 }
