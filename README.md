@@ -32,11 +32,17 @@ Refreshing a player's existing tab resumes that player and their character. Keep
 
 ## Controls
 
+Joining, choosing a character and waiting support portrait orientation. During play, hold the phone in landscape for the 16:9 view. A rotation prompt covers play in portrait. Entering play attempts fullscreen and landscape orientation lock where supported. Fullscreen remains optional.
+
 Move with the left joystick on a phone, or use WASD or the arrow keys on a keyboard. Drag on the right side of the view to look around.
 
 Use Interact when a door or light switch is within reach. Separate on-screen buttons appear when both are close. Doors start open and all room lights start on. Door and light changes are shared by everyone.
 
 Hide, inventory and sabotage controls are inactive and reserved for later cards.
+
+## Host view
+
+The host shows eight security cameras around a central HUD. Heat and watch indicators are placeholders until their gameplay systems are added.
 
 ## Checks
 

@@ -7,24 +7,6 @@ import type { Snapshot } from '../shared/protocol.ts';
 import { connect } from '../shared/connection.ts';
 import { ro } from '../shared/strings.ro.ts';
 
-const rotation = document.createElement('div');
-rotation.id = 'rotate';
-rotation.innerHTML = `<svg viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="5"
-  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-  <rect x="14" y="37" width="68" height="39" rx="8"/><path d="M22 51v11M24 25C34 7 61 6 73 24M72 12l2 13-13 1"/>
-  </svg><strong>${ro.rotate}</strong>`;
-document.body.append(rotation);
-
-async function landscape() {
-  try {
-    await document.documentElement.requestFullscreen();
-  } catch { /* Safari and embedded browsers can decline fullscreen. */ }
-  try {
-    const orientation = screen.orientation as ScreenOrientation & { lock(mode: 'landscape'): Promise<void> };
-    await orientation.lock('landscape');
-  } catch { /* The portrait overlay remains the fallback. */ }
-}
-
 app.innerHTML = `<section class="phone">${logo}${title}<div id="panel"></div><p role="alert" id="error"></p></section>`;
 const panel = document.querySelector('#panel')!;
 const error = document.querySelector('#error')!;
@@ -46,7 +28,6 @@ connect((socket) => {
     panel.querySelector('form')!.onsubmit = (event) => {
       event.preventDefault();
       input.blur();
-      void landscape();
       join(input.value);
     };
   }

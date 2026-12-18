@@ -15,3 +15,7 @@
 - Doors start open and retract into the frame. Reject closing across any occupied capsule, even a reserved disconnected one. Switches operate from the room side, with a second button if the door is also within reach.
 - Tint each room's combined vertex-coloured geometry for the two lighting states. Use a single static mesh per room plus a shared structural mesh. No runtime shadows or baked textures.
 - Leave future Hide, Inventory and Sabotage controls visibly disabled until their cards. The red thermostat is a noninteractive prop.
+
+## 2026-12-18 · M-002 controller correction
+- Xer's latest direction applies landscape only to play. Keep the original join, pick and waiting layouts in either orientation. Fit a centred 16:9 view inside all four safe-area insets. Keep action controls at lower right and the whole right half behind them available for look.
+- Attempt fullscreen and landscape lock once as play starts. A remote start can lack browser user activation, so either call may fail. Portrait then covers the view and stops local motion until the phone rotates.

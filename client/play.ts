@@ -8,7 +8,26 @@ import type { Snapshot } from '../shared/protocol.ts';
 import { controls, ro, roomNames } from '../shared/strings.ro.ts';
 import { createWorld } from '../shared/world.ts';
 
+async function landscape() {
+  try {
+    await document.documentElement.requestFullscreen();
+  } catch { /* Safari and embedded browsers can decline fullscreen. */ }
+  try {
+    const orientation = screen.orientation as ScreenOrientation & { lock(mode: 'landscape'): Promise<void> };
+    await orientation.lock('landscape');
+  } catch { /* The portrait overlay remains the fallback. */ }
+}
+
 export function play(app: HTMLElement, socket: Connection, me: Character, first: Snapshot) {
+  document.body.classList.add('in-game');
+  const rotation = document.createElement('div');
+  rotation.id = 'rotate';
+  rotation.innerHTML = `<svg viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="5"
+    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <rect x="14" y="37" width="68" height="39" rx="8"/><path d="M22 51v11M24 25C34 7 61 6 73 24M72 12l2 13-13 1"/>
+    </svg><strong>${ro.rotate}</strong>`;
+  document.body.append(rotation);
+  void landscape();
   app.innerHTML = `<div class="play">
     <div class="location"><b style="background:${COLORS[me]}">${ro.characters[me]}</b><span></span></div>
     <div id="look" aria-label="${controls.look}"></div><i class="reticle"></i>
@@ -54,11 +73,16 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let lastX = 0;
   let lastY = 0;
   let online = true;
+  const portrait = matchMedia('(orientation: portrait)');
   const keys = new Set<string>();
   const pressed = (key: string, arrow: string) => Number(keys.has(key) || keys.has(arrow));
 
   function send() {
     if (!online) return;
+    if (portrait.matches) {
+      socket.emit('input', { x: 0, z: 0, yaw });
+      return;
+    }
     const u = strafe + pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft');
     const v = forward + pressed('KeyW', 'ArrowUp') - pressed('KeyS', 'ArrowDown');
     const x = u * Math.cos(yaw) - v * Math.sin(yaw);
@@ -117,7 +141,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   window.addEventListener('keydown', (e) => keys.add(e.code));
   window.addEventListener('keyup', (e) => keys.delete(e.code));
   window.addEventListener('blur', reset);
-  matchMedia('(orientation: portrait)').addEventListener('change', reset);
+  portrait.addEventListener('change', reset);
   document.addEventListener('visibilitychange', reset);
   socket.on('disconnect', () => { online = false; reset(); });
   door.onclick = () => { if (online) socket.emit('interact', 'door'); };
@@ -141,6 +165,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   }
   receive(first);
   renderer.setAnimationLoop((now) => {
+    if (portrait.matches || document.hidden) return;
     const state = clock.sample(now);
     const player = state.players.find((p) => p.character === me)!;
     camera.position.set(player.x, EYE_HEIGHT, player.z);
