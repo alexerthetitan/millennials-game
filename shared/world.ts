@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { CHARACTERS, COLORS, type Character } from './constants.ts';
 import { buildApartment } from './level/blockout.ts';
 import type { ApartmentModel } from './level/model.ts';
-import { roomAt, type RoomId } from './level/apartment.ts';
+import { DOOR_ROOMS, roomAt, rooms, type RoomId } from './level/apartment.ts';
 import { RADIUS } from './level/motion.ts';
 import type { Snapshot } from './protocol.ts';
 import { ro } from './strings.ro.ts';
@@ -10,6 +10,13 @@ import { ro } from './strings.ro.ts';
 const palette = { ...COLORS, sebi: '#ff406e' };
 /** Grey a dropped player's character is blended toward. */
 const OFFLINE = new THREE.Color('#8a919c');
+
+/** What a room's camera can see: the room and every room behind one of its doors (walls hide the rest). */
+export const SEEN_FROM = new Map<RoomId, ReadonlySet<RoomId>>(rooms.map(({ id }) => {
+  const seen = new Set<RoomId>([id]);
+  for (const sides of DOOR_ROOMS.values()) if (sides.includes(id)) for (const other of sides) seen.add(other);
+  return [id, seen];
+}));
 
 function actor(character: Character | 'sebi') {
   const group = new THREE.Group();
@@ -84,6 +91,7 @@ export function createWorld(security = false) {
   /** Swap the blockout for the realistic apartment once it has loaded (M-019). */
   function attach(loaded: ApartmentModel, environment?: THREE.Texture) {
     model = loaded;
+    darkKey = undefined;
     scene.remove(frame, ...leaves.values(), ...surfaces.values());
     for (const mesh of [frame, ...leaves.values(), ...surfaces.values()]) { mesh.geometry.dispose(); mesh.material.dispose(); }
     scene.add(loaded.root);
@@ -98,10 +106,13 @@ export function createWorld(security = false) {
     if (last) update(last);
   }
 
+  let darkKey: string | undefined;
   function update(state: Snapshot, me?: Character) {
     last = state;
     if (model) {
-      model.setDark(state.dark);
+      // Re-walks every material: only when a switch actually changed something.
+      const key = state.dark.join();
+      if (key !== darkKey) { darkKey = key; model.setDark(state.dark); }
       for (const [id, leaf] of model.leaves) leaf.visible = state.closed.includes(id as RoomId);
     } else {
       for (const [id, surface] of surfaces) {
@@ -118,7 +129,7 @@ export function createWorld(security = false) {
       npc.material.color.set(palette.sebi).multiplyScalar(state.dark.includes(npcRoom!) ? .4 : 1);
     }
     locations.clear();
-    for (const [id, { group, material }] of characters) {
+    for (const [id, { group, material, tag }] of characters) {
       const player = state.players.find((p) => p.character === id);
       // A phone that dropped mid-round leaves its character standing where it was, greyed (M-021): it never
       // vanishes from the cameras. Only hiding takes a character out of the picture.
@@ -129,9 +140,32 @@ export function createWorld(security = false) {
       group.rotation.y = player.yaw;
       material.color.set(COLORS[id]).multiplyScalar(state.dark.includes(roomAt(player)) ? .28 : 1);
       if (!player.connected) material.color.lerp(OFFLINE, .6);
+      tag.material.color.set(player.connected ? '#ffffff' : '#9aa0a8');
     }
   }
+  /** Compile every shader and upload every lightmap now, with all door leaves and rooms drawn, so the first
+   *  closed door or switched-off light later in the round does not stall a frame (M-021). */
+  async function prepare(renderer: THREE.WebGLRenderer, camera: THREE.Camera, target: THREE.WebGLRenderTarget | null) {
+    if (!model) return;
+    const leavesShown = [...model.leaves.values()].map((leaf) => [leaf, leaf.visible] as const);
+    for (const [leaf] of leavesShown) leaf.visible = true;
+    for (const nodes of model.byRoom.values()) for (const node of nodes) node.visible = true;
+    for (const { group } of characters.values()) group.visible = true;
+    npc.group.visible = true;
+    for (const texture of model.lightmaps) renderer.initTexture(texture);
+    // Compile for the target the feeds draw into (no tone mapping, linear): the screen variant differs.
+    // compile() runs synchronously inside compileAsync, so the target only has to be bound for the call.
+    const previous = renderer.getRenderTarget();
+    renderer.setRenderTarget(target);
+    const compiled = renderer.compileAsync(scene, camera);
+    renderer.setRenderTarget(previous);
+    await compiled;
+    for (const [leaf, shown] of leavesShown) leaf.visible = shown;
+    if (last) update(last);
+  }
   function showRoom(id: RoomId) {
+    const seen = SEEN_FROM.get(id)!;
+    if (model) for (const [room, nodes] of model.byRoom) for (const node of nodes) node.visible = seen.has(room);
     npc.group.visible = npcRoom === id;
     for (const [character, { group }] of characters) group.visible = locations.get(character) === id;
   }
@@ -145,5 +179,5 @@ export function createWorld(security = false) {
       node.material.dispose();
     });
   }
-  return { scene, update, showRoom, attach, dispose, get model() { return model; } };
+  return { scene, update, showRoom, attach, prepare, dispose, get model() { return model; } };
 }

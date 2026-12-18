@@ -36,7 +36,7 @@ test('TV quality: ?quality= overrides, auto starts high and steps down to medium
   assert.equal(QUALITIES.low.lower, undefined);
   assert.ok(QUALITIES.low.scale < QUALITIES.medium.scale && QUALITIES.medium.scale < QUALITIES.high.scale);
   const monitor = readFileSync('host/monitor.ts', 'utf8');
-  assert.match(monitor, /fps < 45 && quality\.lower/, 'auto steps down under 45 fps (50 Hz TVs hover just under 50)');
+  assert.match(monitor, /shouldStepDown\(window_\) && quality\.lower/, 'auto steps down on slow or hitchy windows (M-021)');
   assert.match(monitor, /ACESFilmicToneMapping/);
 });
 

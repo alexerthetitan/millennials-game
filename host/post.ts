@@ -90,25 +90,23 @@ export function createPost(renderer: THREE.WebGLRenderer) {
     ao.uniforms.focal.value = feedHeight / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
   }
 
-  /** Call before rendering the feeds; each feed then sets target.viewport / target.scissor (target pixels). */
-  function begin() {
-    scene.viewport.set(0, 0, size.x, size.y);
-    scene.scissor.set(0, 0, size.x, size.y);
-    scene.scissorTest = false;
-    renderer.setRenderTarget(scene);
-    renderer.clear();
-  }
+  /** Feeds render straight into `target` (each sets target.viewport / target.scissor; render()'s auto clear only
+   *  clears that feed's tile), so a feed skipped this frame keeps last frame's picture. */
+  function begin() {}
 
-  function finish() {
+  /** `effects`: AO + bloom (high). Without, only tone mapping + sRGB to the screen (the half-rate presets). */
+  function finish(effects = true) {
     renderer.setScissorTest(false);
     // The feeds left the viewport on the last tile; the full-screen passes cover the whole grid.
     renderer.setViewport(0, 0, size.x, size.y);
-    ao.uniforms.tColor.value = scene.texture;
-    ao.uniforms.tDepth.value = scene.depthTexture;
-    renderer.setRenderTarget(shaded);
-    quad.render(renderer);
-    bloom.render(renderer, spare, shaded, 0, false);
-    output.render(renderer, spare, shaded, 0, false); // renderToScreen: the write target is unused
+    if (effects) {
+      ao.uniforms.tColor.value = scene.texture;
+      ao.uniforms.tDepth.value = scene.depthTexture;
+      renderer.setRenderTarget(shaded);
+      quad.render(renderer);
+      bloom.render(renderer, spare, shaded, 0, false);
+      output.render(renderer, spare, shaded, 0, false); // renderToScreen: the write target is unused
+    } else output.render(renderer, spare, scene, 0, false);
     renderer.setRenderTarget(null);
     renderer.setScissorTest(true);
   }

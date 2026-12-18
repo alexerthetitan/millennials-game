@@ -9,7 +9,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { doors, roomAt, rooms, type RoomId } from './apartment.ts';
+import { DOOR_ROOMS, rooms, type RoomId } from './apartment.ts';
 import { hideSpots } from './motion.ts';
 
 const ROOM_IDS: ReadonlySet<string> = new Set(rooms.map((r) => r.id));
@@ -36,6 +36,11 @@ export interface ApartmentModel {
   leaves: Map<string, THREE.Object3D>;
   /** Outline target shapes from the real meshes, in world space, keyed like shapeKey() in highlight.ts. */
   shapes: Map<string, THREE.BufferGeometry>;
+  /** Top-level nodes by the room they belong to (door leaves are not in it: they stay drawn). TV feeds draw only
+   *  their room and the rooms behind its doors (M-021). */
+  byRoom: Map<RoomId, THREE.Object3D[]>;
+  /** Every room's on and off lightmap, to upload before the first switch is flipped. */
+  lightmaps: THREE.Texture[];
   setDark(dark: readonly string[]): void;
   dispose(): void;
 }
@@ -64,13 +69,6 @@ async function download(url: string, progress: (done: number) => void) {
 
 const HIDE_IDS = new Set(hideSpots.map((spot) => spot.id));
 
-/** The rooms on both sides of each door: door leaves are not baked, they take the light of those rooms. */
-const DOOR_ROOMS = new Map<string, readonly string[]>(doors.map(({ id, box }) => {
-  const vertical = box.w < box.d;
-  const a = vertical ? { x: box.x - .1, z: box.z + box.d / 2 } : { x: box.x + box.w / 2, z: box.z - .1 };
-  const b = vertical ? { x: box.x + box.w + .1, z: box.z + box.d / 2 } : { x: box.x + box.w / 2, z: box.z + box.d + .1 };
-  return [id, [roomAt(a), roomAt(b)]] as const;
-}));
 /** Door leaf brightness: lit when either side has its light on, dim when both are dark. */
 export const DOOR_LEVEL = { lit: .9, dark: .3 };
 
@@ -147,6 +145,65 @@ function worldPositions(mesh: THREE.Mesh) {
   geometry.setAttribute('position', new THREE.BufferAttribute(out, 3));
   if (mesh.geometry.index) geometry.setIndex(Array.from(mesh.geometry.index.array as ArrayLike<number>));
   return geometry;
+}
+
+/** Float copy of a mesh's geometry in world space (positions, normals; other attributes as floats). */
+function bakedGeometry(mesh: THREE.Mesh, names: readonly string[]) {
+  const source = mesh.geometry;
+  const geometry = new THREE.BufferGeometry();
+  const normalMatrix = new THREE.Matrix3().getNormalMatrix(mesh.matrixWorld);
+  const v = new THREE.Vector3();
+  for (const name of names) {
+    const attr = source.getAttribute(name);
+    const out = new Float32Array(attr.count * attr.itemSize);
+    for (let i = 0; i < attr.count; i++) {
+      if (name === 'position' || name === 'normal') {
+        v.fromBufferAttribute(attr, i);
+        if (name === 'position') v.applyMatrix4(mesh.matrixWorld); else v.applyMatrix3(normalMatrix).normalize();
+        out.set([v.x, v.y, v.z], i * 3);
+      } else for (let c = 0; c < attr.itemSize; c++) out[i * attr.itemSize + c] = attr.getComponent(i, c);
+    }
+    geometry.setAttribute(name, new THREE.BufferAttribute(out, attr.itemSize));
+  }
+  geometry.setIndex(source.index ? Array.from(source.index.array as ArrayLike<number>)
+    : Array.from({ length: source.getAttribute('position').count }, (_, i) => i));
+  return geometry;
+}
+
+/** M-021: the apartment never moves, so every room's opaque meshes that share a material and attribute set are
+ *  merged into one draw call (about 1600 draw calls a frame on the TV before). Door leaves, transparent and
+ *  double-sided-blend pieces stay as they are. The room lists then hold the merged meshes. */
+export function batch(root: THREE.Group, byRoom: Map<RoomId, THREE.Object3D[]>) {
+  for (const [room, nodes] of byRoom) {
+    const groups = new Map<string, { material: THREE.Material; names: string[]; meshes: THREE.Mesh[] }>();
+    for (const node of nodes) {
+      node.traverse((mesh) => {
+        if (!(mesh instanceof THREE.Mesh) || Array.isArray(mesh.material) || mesh.material.transparent) return;
+        // Not static or not plain: leave skinned, instanced, morphing and mirrored (negative scale) meshes alone.
+        if ((mesh as THREE.SkinnedMesh).isSkinnedMesh || (mesh as THREE.InstancedMesh).isInstancedMesh) return;
+        if (Object.keys(mesh.geometry.morphAttributes).length || mesh.matrixWorld.determinant() < 0) return;
+        const names = Object.keys(mesh.geometry.attributes).sort();
+        const key = mesh.material.uuid + '|' + names.join();
+        if (!groups.has(key)) groups.set(key, { material: mesh.material, names, meshes: [] });
+        groups.get(key)!.meshes.push(mesh);
+      });
+    }
+    const kept: THREE.Object3D[] = [];
+    for (const { material, names, meshes } of groups.values()) {
+      if (meshes.length < 2) continue;
+      const merged = mergeGeometries(meshes.map((mesh) => bakedGeometry(mesh, names)), false);
+      if (!merged) continue;
+      const mesh = new THREE.Mesh(merged, material);
+      mesh.name = `batch__${room}`;
+      mesh.userData.room = room;
+      mesh.matrixAutoUpdate = false;
+      for (const part of meshes) { part.removeFromParent(); part.geometry.dispose(); }
+      root.add(mesh);
+      kept.push(mesh);
+    }
+    // Whatever was not merged (single meshes, transparent ones) stays under its original node.
+    byRoom.set(room, [...nodes, ...kept]);
+  }
 }
 
 export async function loadApartment(profile: Profile, sources: Sources, renderer: THREE.WebGLRenderer,
@@ -247,6 +304,17 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     node.matrixAutoUpdate = false;
   });
 
+  const nodesByRoom = new Map<RoomId, THREE.Object3D[]>();
+  for (const child of root.children) {
+    if (/^door__[a-z0-9]+$/i.test(child.name)) continue;
+    let room: RoomId | undefined = roomOf(child, root);
+    child.traverse((node) => { room ??= roomOf(node, root); });
+    if (!room) continue;
+    if (!nodesByRoom.has(room)) nodesByRoom.set(room, []);
+    nodesByRoom.get(room)!.push(child);
+  }
+  batch(root, nodesByRoom);
+
   const shapes = new Map<string, THREE.BufferGeometry>();
   for (const [key, list] of pieces) {
     const merged = mergeGeometries(list.map((g) => g.index ? g.toNonIndexed() : g), false);
@@ -303,5 +371,5 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     for (const texture of textures.values()) texture.dispose();
     for (const shape of shapes.values()) shape.dispose();
   }
-  return { root, leaves, shapes, setDark, dispose };
+  return { root, leaves, shapes, byRoom: nodesByRoom, lightmaps: [...textures.values()], setDark, dispose };
 }

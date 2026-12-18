@@ -1,6 +1,6 @@
 import { ACESFilmicToneMapping, PerspectiveCamera, WebGLRenderer } from 'three';
 import { startApartment } from '../shared/level/loading.ts';
-import { pickQuality, type Quality } from './quality.ts';
+import { pickQuality, shouldStepDown, STEP_DOWN, type Quality } from './quality.ts';
 import { createPost } from './post.ts';
 import { metrics } from '../shared/metrics.ts';
 import type { Connection } from '../shared/connection.ts';
@@ -35,7 +35,12 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   let quality: Quality = pickQuality(location.search);
   const auto = !new URLSearchParams(location.search).has('quality');
   canvas.dataset.quality = quality.name;
-  void startApartment('tv', renderer, world, app.querySelector('.monitor')!);
+  // Shaders and lightmaps go up front while the loading bar is still the excuse, not mid-round.
+  let ready = false;
+  void startApartment('tv', renderer, world, app.querySelector('.monitor')!)
+    .then(() => world.prepare(renderer, cameras[0], quality.post || quality.stride > 1 ? post.target : null)).finally(() => { ready = true; });
+  // Static apartment: matrices are updated once per frame below, not once per feed by every render() call.
+  world.scene.matrixWorldAutoUpdate = false;
   const post = createPost(renderer);
   const paint = createOverlay(overlay);
   const cameras = feeds.map(({ x, z, tx, tz }) => {
@@ -45,6 +50,8 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
     return camera;
   });
   const regions: { x: number; y: number; w: number; h: number }[] = [];
+  let full = true;
+  let wasOffscreen = false;
   function resize() {
     // Each feed is a third of the screen; the preset scales the internal resolution of all eight.
     const dpr = Math.min(devicePixelRatio, 1, 1920 / innerWidth, 1080 / innerHeight) * quality.scale;
@@ -63,53 +70,63 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       cameras[i].updateProjectionMatrix();
     });
     post.setSize(width, height, cameras[0], regions[0].h);
+    // 3: only AO reads the depth buffer; skip resolving it on the presets without post.
+    post.target.resolveDepthBuffer = quality.post;
+    full = true; // setSize disposed the target: every tile must be drawn again before any is skipped
   }
   resize();
   window.addEventListener('resize', resize);
   renderer.setScissorTest(true);
   renderer.info.autoReset = false;
   let frames = 0;
-  let windowStart = 0, windowFrames = 0, settledAt = 0;
+  let windowStart = 0, settledAt = 0, previous = 0;
+  const window_: number[] = [];
   renderer.setAnimationLoop((now) => {
     stats?.frame(now);
-    // Auto preset: measure 3 s windows; under 45 fps (a 50 Hz TV hovers just under 50), step down once per window,
-    // never back up mid-round.
-    // Only once the realistic apartment is in and settled: loading and parsing stalls are not the TV's speed.
-    if (world.model && !settledAt) settledAt = now;
+    // Auto preset: 3 s windows of frame times; a slow or hitchy window (shouldStepDown) steps down once, never back
+    // up mid-round. Only once the realistic apartment is in, compiled and settled: loading stalls are not the TV.
+    if (world.model && ready && !settledAt) settledAt = now;
     if (auto && settledAt && now - settledAt > 2000) {
       if (!windowStart) windowStart = now;
-      windowFrames++;
-      if (now - windowStart > 3000) {
-        const fps = windowFrames * 1000 / (now - windowStart);
-        windowStart = now; windowFrames = 0;
-        if (fps < 45 && quality.lower) {
+      else window_.push(now - previous);
+      if (now - windowStart > STEP_DOWN.windowMs) {
+        if (shouldStepDown(window_) && quality.lower) {
           quality = quality.lower;
           canvas.dataset.quality = quality.name;
           resize();
         }
+        windowStart = now;
+        window_.length = 0;
       }
     }
+    previous = now;
     const state = clock.sample(now);
     renderer.info.reset();
     world.update(state);
-    const effects = quality.post && !!world.model;
-    if (effects) post.begin();
+    world.scene.updateMatrixWorld();
+    // Through the HDR target whenever there is post or a half-rate wall (the screen buffer is not kept between
+    // frames); straight to the screen only for the blockout.
+    const offscreen = !!world.model && (quality.post || quality.stride > 1);
+    if (offscreen !== wasOffscreen) { wasOffscreen = offscreen; full = true; }
     for (const [index, camera] of cameras.entries()) {
+      if (offscreen && !full && (index + frames) % quality.stride) continue;
       const { x, y, w, h } = regions[index];
-      if (effects) {
+      if (offscreen) {
         // A bound render target draws with its own viewport/scissor, not the renderer's.
         post.target.viewport.set(x, y, w, h);
         post.target.scissor.set(x, y, w, h);
         post.target.scissorTest = true;
         renderer.setRenderTarget(post.target);
       } else {
+        renderer.setRenderTarget(null);
         renderer.setViewport(x, y, w, h);
         renderer.setScissor(x, y, w, h);
       }
       world.showRoom(feeds[index].id);
       renderer.render(world.scene, camera);
     }
-    if (effects) post.finish();
+    full = false;
+    if (offscreen) post.finish(quality.post);
     paint(state);
     canvas.dataset.frame = String(++frames);
     canvas.dataset.calls = String(renderer.info.render.calls);

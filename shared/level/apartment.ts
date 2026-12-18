@@ -169,3 +169,11 @@ export const landmarks = {
   clothes: { ...p(466, 705), yaw: -Math.PI / 2 },
   mirror: { ...p(548, 520), yaw: Math.PI / 2 },
 } as const;
+
+/** The rooms on both sides of each door: door leaves are not baked, they take the light of those rooms. */
+export const DOOR_ROOMS = new Map<string, readonly RoomId[]>(doors.map(({ id, box }) => {
+  const vertical = box.w < box.d;
+  const a = vertical ? { x: box.x - .1, z: box.z + box.d / 2 } : { x: box.x + box.w / 2, z: box.z - .1 };
+  const b = vertical ? { x: box.x + box.w + .1, z: box.z + box.d / 2 } : { x: box.x + box.w / 2, z: box.z + box.d + .1 };
+  return [id, [roomAt(a), roomAt(b)]] as const;
+}));
