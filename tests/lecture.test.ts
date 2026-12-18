@@ -14,7 +14,7 @@ const sebiAnswer = (view: LectureView) => {
 };
 const ticks = (lecture: Lecture, n: number) => { for (let i = 0; i < n; i++) lecture.tick(); };
 
-test('the takes file has 20 complete placeholders in Romanian with comma-below letters', () => {
+test('the takes file has the 20 takes from the vault note, complete, with comma-below letters', () => {
   assert.equal(sebiTakes.length, 20);
   assert.equal(new Set(sebiTakes.map((t) => t.id)).size, 20);
   for (const take of sebiTakes) {
@@ -22,6 +22,8 @@ test('the takes file has 20 complete placeholders in Romanian with comma-below l
     assert.notEqual(take.answerSebi, take.answerOther);
     assert.ok(take.answerSebi.length <= 42 && take.answerOther.length <= 42, `${take.id}: answers fit a phone button`);
     assert.doesNotMatch(JSON.stringify(take), /[\u015e\u015f\u0162\u0163]/, `${take.id} uses cedilla letters`);
+    // Sebi must not guess there is a level about him (vault note v3): nothing about heat or the game.
+    assert.doesNotMatch(Object.values(take).join(" "), /căldur|termostat|calorifer|grade|Sebi/i, `${take.id} gives the level away`);
   }
 });
 
