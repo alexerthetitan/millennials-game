@@ -181,7 +181,7 @@ test('both phones and TV get the final result once, then a new room restores the
     }
   }
   for (let i = 0; i < 150 * HZ && tv.snapshot()?.phase === 'playing'; i++) {
-    if (!first.snapshot()?.heating) first.listeners.interact!('thermostat');
+    if (!first.snapshot()?.heating) first.listeners.interact!({kind: 'thermostat', yaw: -1.15, pitch: -.25});
     tick();
     save.observe(tv.snapshot()!.cleared);
   }

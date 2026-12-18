@@ -1,4 +1,5 @@
-import { ROUND } from '../constants.ts';
+import type { UseKind } from '../protocol.ts';
+import { EYE_HEIGHT, ROUND } from '../constants.ts';
 import { doors, furniture, roomAt, rooms, walls, type Point, type Rect } from './apartment.ts';
 
 export const RADIUS = .18;
@@ -47,4 +48,30 @@ export function nearby(pos: Point) {
     .sort((a, b) => distanceTo(pos, a.box) - distanceTo(pos, b.box))[0];
   return { light: light?.id, door: door?.id,
     thermostat: id === 'sebi' && distanceTo(pos, thermostat) <= ROUND.reach };
+}
+
+// Filter by reach and room side first. Compare the centres of visible controls,
+// so turning toward a switch can disambiguate it from the door next to it.
+export function targetInView(pos: Point, yaw: number, pitch: number) {
+  const near = nearby(pos);
+  const candidates: { kind: UseKind; id: string; distance: number }[] = [];
+  function consider(kind: UseKind, id: string, x: number, z: number, height: number) {
+    const dx = x - pos.x, dz = z - pos.z;
+    const distance = Math.hypot(dx, dz);
+    const forward = -dx * Math.sin(yaw) - dz * Math.cos(yaw);
+    if (forward < distance * Math.cos(Math.PI * .29)) return;
+    if (Math.abs(Math.atan2(height - EYE_HEIGHT, distance) - pitch) > Math.PI * .185) return;
+    candidates.push({ kind, id, distance });
+  }
+  if (near.thermostat) consider('thermostat', 'sebi', thermostat.x + thermostat.w / 2,
+    thermostat.z + thermostat.d / 2, 1.45);
+  if (near.door) {
+    const d = doors.find((entry) => entry.id === near.door)!.box;
+    consider('door', near.door, d.x + d.w / 2, d.z + d.d / 2, 1.45);
+  }
+  if (near.light) {
+    const point = rooms.find((room) => room.id === near.light)!.switch;
+    consider('light', near.light, point.x, point.z, 1.22);
+  }
+  return candidates.sort((a,b) => a.distance - b.distance)[0];
 }

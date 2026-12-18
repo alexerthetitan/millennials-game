@@ -51,7 +51,7 @@ export function bind(io: Hub, room: Room, url: string, qr: string) {
       if (typeof reply === 'function') reply({ ok: false, error: 'invalid' });
     });
     peer.on('input', (intent) => room.input(peer.id, intent));
-    peer.on('interact', (kind) => room.interact(peer.id, kind));
+    peer.on('interact', (request) => room.use(peer.id, request));
     peer.on('disconnect', () => {
       room.disconnect(peer.id);
       publish();

@@ -47,3 +47,6 @@
 ## 2026-12-18 · M-013
 - The TV origin is the admin channel on this trusted LAN. Phones receive explicit rejection for navigation, and the former start command no longer exists. Require one connected character and allow solo rounds.
 - Keep locked cards focusable for controller-style browsing but inert. Back from play or results opens levels. Back from levels returns to the lobby.
+
+## 2026-12-18 · M-015
+- Preserve the exact button label USE requested by Xer. The Romanian hint describes the action. Only existing targets participate. Limit selection by room, reach, horizontal and vertical aim and rank visible control centres by distance. The server checks again at the actual position.

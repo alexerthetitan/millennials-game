@@ -54,10 +54,9 @@ export const roomNames = {
   sebi: 'Camera lui Sebi', andrei: 'Camera lui Andrei', marica: 'Camera lui Marică',
 };
 export const controls = {
-  heatOn: 'Pornește căldura', heatOff: 'Oprește căldura',
-  move: 'Mișcare', look: 'Privește în jur', use: 'Interacționează',
+  heatOn: 'Termostat · Pornește', heatOff: 'Termostat · Oprește',
+  move: 'Mișcare', look: 'Privește în jur', use: 'USE',
   open: 'Deschide ușa', close: 'Închide ușa', on: 'Aprinde lumina', off: 'Stinge lumina',
-  hide: 'Ascunde-te', items: 'Inventar', sabotage: 'Sabotaj', exit: 'Ieși',
   noGraphics: 'Nu pot porni grafica 3D. Încearcă un browser cu WebGL 2.',
 };
 

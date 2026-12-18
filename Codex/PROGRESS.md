@@ -1,12 +1,12 @@
-# Run 3 · M-013
+# Run 3 · M-015
 
 STATUS: IN_PROGRESS
 
 ## Done
-M-013 complete. TV-only controls, solo start, phone rejection, menu focus and replay paths tested. M-014 laptop FPS unverified.
+Install, movement, TV admin and phone simplification implemented. Shared targeting, server checks and HUD pass. Simulation script prepared separately for next step.
 
 ## Next
-M-015 context-sensitive USE, temperature display, Sebi response and 20 simulations.
+Update Sebi response and watch thresholds, run 20 active rounds.
 
 ## Open issues
 iPhone checks stay with Xer. Original assets, package-lock.json and scripts/codex-loop.sh remain untracked and untouched. TV FPS unverified.

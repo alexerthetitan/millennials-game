@@ -24,12 +24,14 @@ export type Failure = { ok: false; error: 'wrongCode' | 'taken' | 'started' | 'n
 export type Result = { ok: true } | Failure;
 export type JoinResult = { ok: true; token: string; character: Character | null } | Failure;
 export type Destination = 'select' | 'lobby' | 'replay' | 1;
+export type UseKind = 'door' | 'light' | 'thermostat';
+export interface UseRequest { kind: UseKind; yaw: number; pitch: number }
 export interface Commands {
   probe: (reply: () => void) => void;
   navigate: (target: Destination, reply: (result: Result) => void) => void;
   restore: () => void;
   input: (intent: Intent & { seq: number }) => void;
-  interact: (kind: 'door' | 'light' | 'thermostat') => void;
+  interact: (request: UseRequest) => void;
   join: (code: string, token: string | null, reply: (result: JoinResult) => void) => void;
   pick: (character: Character, reply: (result: Result) => void) => void;
 }

@@ -19,7 +19,7 @@ for (const [w, h, notch, bottom] of [[932, 430, 59, 21], [844, 390, 47, 21], [66
     assert.match(rule('.play canvas'), /width: 100%; height: 100%/);
     assert.match(play, /renderer.setSize\(w, h, false\);\s*camera.aspect = w \/ h/);
     for (const [selector, side, vertical] of [
-      ['.location','left','top'], ['#stick','left','bottom'], ['.actions','right','bottom'], ['.future','right','bottom'],
+      ['.location','left','top'], ['#stick','left','bottom'], ['#use','right','bottom'],
     ]) {
       const block = rule(selector);
       for (const key of [side, vertical]) {
@@ -35,7 +35,8 @@ for (const [w, h, notch, bottom] of [[932, 430, 59, 21], [844, 390, 47, 21], [66
   });
 }
 test('Romanian copy uses comma-below characters', () => {
-  assert.equal(controls.use, 'Interac\u021bioneaz\u0103');
+  assert.equal(controls.use, 'USE');
+  assert.equal(controls.heatOn, 'Termostat · Pornește');
   assert.doesNotMatch(readFileSync('shared/strings.ro.ts', 'utf8'), /[\u015e\u015f\u0162\u0163]/);
 });
 
@@ -67,4 +68,12 @@ test('Apple install guidance always starts with Safari, including embedded scann
   assert.match(ro.safariMenu, /….*Partajează/);
   assert.match(ro.safariScroll, /Adaugă pe ecranul principal.*Editează acțiunile/);
   assert.match(ro.safariApp, /Deschide ca aplicație web.*Adaugă/);
+});
+
+test('play has a single action with a reticle hint and top temperature gauge', () => {
+  assert.equal(play.match(/<button /g)?.length, 1);
+  assert.match(play, /id="use" disabled/);
+  assert.match(play, /id="target"/);
+  assert.match(rule('.temperature'), /left: 50%/);
+  assert.match(rule('.temperature'), /var\(--top\)/);
 });

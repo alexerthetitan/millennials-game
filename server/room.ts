@@ -2,8 +2,8 @@ import { Sebi } from './sebi.ts';
 import { ThermalRound } from './thermal.ts';
 import { CHARACTERS, HZ, WALK_SPEED, type Character } from '../shared/constants.ts';
 import { doors, spawns } from '../shared/level/apartment.ts';
-import { distanceTo, move, nearby, RADIUS } from '../shared/level/motion.ts';
-import type { Intent, JoinResult, Result, Snapshot } from '../shared/protocol.ts';
+import { distanceTo, move, nearby, RADIUS, targetInView } from '../shared/level/motion.ts';
+import type { Intent, JoinResult, Result, Snapshot, UseRequest } from '../shared/protocol.ts';
 
 interface Session {
   socket: string | null;
@@ -113,6 +113,13 @@ export class Room {
     const length = Math.max(1, Math.hypot(x, z));
     player.input = { seq, x: x / length, z: z / length, yaw: yaw % (Math.PI * 2) };
     player.lastInput = this.round.elapsed;
+  }
+
+  use(socket: string, request: UseRequest) {
+    const player = this.find(socket)?.[1];
+    if (!player?.character || !request || !Number.isFinite(request.yaw) || !Number.isFinite(request.pitch)) return;
+    const target = targetInView(player.pose, request.yaw, request.pitch);
+    if (target && target.kind === request.kind) this.interact(socket, target.kind);
   }
 
   interact(socket: string, kind: 'door' | 'light' | 'thermostat') {

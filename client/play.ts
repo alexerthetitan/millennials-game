@@ -1,13 +1,13 @@
 import { PerspectiveCamera, WebGLRenderer } from 'three';
-import { COLORS, EYE_HEIGHT, TICK_MS, type Character } from '../shared/constants.ts';
+import { COLORS, EYE_HEIGHT, ROUND, TICK_MS, type Character } from '../shared/constants.ts';
 import type { Connection } from '../shared/connection.ts';
 import { metrics } from '../shared/metrics.ts';
 import { prediction } from './prediction.ts';
 import { timeline } from '../shared/interpolation.ts';
 import { roomAt } from '../shared/level/apartment.ts';
-import { nearby } from '../shared/level/motion.ts';
+import { targetInView } from '../shared/level/motion.ts';
 import type { Snapshot } from '../shared/protocol.ts';
-import { controls, ro, roomNames } from '../shared/strings.ro.ts';
+import { controls, monitor, ro, roomNames } from '../shared/strings.ro.ts';
 import { createWorld } from '../shared/world.ts';
 
 async function landscape() {
@@ -40,15 +40,17 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     <div class="location"><b style="background:${COLORS[me]}">${ro.characters[me]}</b><span></span></div>
     <div id="look" aria-label="${controls.look}"></div><i class="reticle"></i>
     <div id="stick" aria-label="${controls.move}"><i></i></div>
-    <div class="actions"><button id="heat" hidden></button><button id="light" hidden></button><button id="door" disabled>${controls.use}</button></div>
-    <div class="future"><button disabled>${controls.hide}</button><button disabled>${controls.items}</button>
-    <button disabled>${controls.sabotage}</button></div>
+    <div class="temperature" aria-label="${monitor.temperature}"><b></b>
+      <span class="scale"><i></i></span><strong>${monitor.degrees(ROUND.target)}</strong></div>
+    <div id="target"></div><button id="use" disabled>${controls.use}</button>
   </div>`;
   const root = app.querySelector<HTMLElement>('.play')!;
   const label = root.querySelector('.location span')!;
-  const door = root.querySelector<HTMLButtonElement>('#door')!;
-  const heat = root.querySelector<HTMLButtonElement>('#heat')!;
-  const light = root.querySelector<HTMLButtonElement>('#light')!;
+  const use = root.querySelector<HTMLButtonElement>('#use')!;
+  const hint = root.querySelector<HTMLElement>('#target')!;
+  const reading = root.querySelector('.temperature b')!;
+  const gauge = root.querySelector<HTMLElement>('.scale i')!;
+  let selected: ReturnType<typeof targetInView>;
   const joystick = root.querySelector<HTMLElement>('#stick')!;
   const handle = joystick.querySelector('i')!;
   const look = root.querySelector<HTMLElement>('#look')!;
@@ -165,9 +167,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   document.addEventListener('visibilitychange', reset, options);
   function offline() { online = false; reset(); }
   socket.on('disconnect', offline);
-  heat.onclick = () => { if (online) socket.emit('interact', 'thermostat'); };
-  door.onclick = () => { if (online) socket.emit('interact', 'door'); };
-  light.onclick = () => { if (online) socket.emit('interact', 'light'); };
+  use.onclick = () => {
+    if (online && selected) socket.emit('interact', { kind: selected.kind, yaw, pitch });
+  };
   const interval = setInterval(send, TICK_MS);
 
   function receive(state: Snapshot) {
@@ -178,19 +180,22 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     clock.push(state);
     const player = state.players.find((p) => p.character === me)!;
     local.reconcile(player, state.closed, performance.now());
-    const near = nearby(player);
+    const degrees = monitor.degrees(state.temperature);
+    if (reading.textContent !== degrees) {
+      reading.textContent = degrees;
+      gauge.style.width = 100 * state.temperature / ROUND.target + '%';
+    }
+  }
+  function updateAim(player: { x: number; z: number }) {
     const room = roomNames[roomAt(player)];
     if (label.textContent !== room) label.textContent = room;
-    door.disabled = !near.door;
-    door.hidden = !near.door && (!!near.light || near.thermostat);
-    heat.hidden = !near.thermostat;
-    const heating = state.heating ? controls.heatOff : controls.heatOn;
-    if (heat.textContent !== heating) heat.textContent = heating;
-    light.hidden = !near.light;
-    const action = !near.door ? controls.use : state.closed.includes(near.door) ? controls.open : controls.close;
-    if (door.textContent !== action) door.textContent = action;
-    const toggle = near.light && state.dark.includes(near.light) ? controls.on : controls.off;
-    if (light.textContent !== toggle) light.textContent = toggle;
+    selected = targetInView(player, yaw, pitch);
+    const action = !selected ? '' : selected.kind === 'thermostat'
+      ? latest.heating ? controls.heatOff : controls.heatOn
+      : selected.kind === 'light' ? latest.dark.includes(selected.id) ? controls.on : controls.off
+      : latest.closed.includes(selected.id) ? controls.open : controls.close;
+    if (hint.textContent !== action) hint.textContent = action;
+    if (use.disabled !== !selected) use.disabled = !selected;
   }
   receive(first);
   renderer.setAnimationLoop((now) => {
@@ -198,6 +203,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     stats?.frame(now);
     const state = clock.sample(now);
     const player = local.frame(intent(), latest.closed, now);
+    updateAim(player);
     camera.position.set(player.x, EYE_HEIGHT, player.z);
     camera.rotation.set(pitch, yaw, 0, 'YXZ');
     world.update(state, me);

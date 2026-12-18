@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Room } from '../server/room.ts';
 import { doors, furniture, roomAt, rooms, spawns, walls, WALL_HEIGHT, type Point, type Rect } from '../shared/level/apartment.ts';
-import { blocked, move, nearby, RADIUS } from '../shared/level/motion.ts';
+import { blocked, move, nearby, RADIUS, targetInView } from '../shared/level/motion.ts';
 
 const epsilon = 1e-8;
 const step = 0.1;
@@ -211,4 +211,15 @@ test('the server toggles a nearby room light and enforces a closed door during p
   const crossed = room.snapshot().players.find((player) => player.character === 'alex');
   assert.ok(crossed);
   assert.equal(roomAt(crossed), 'hall');
+});
+
+test('USE picks the closest visible control and ignores unreachable or off-camera targets', () => {
+  const east = -Math.PI / 2;
+  assert.equal(targetInView({ x: 4.9, z: 10 }, east, -.13)?.kind, 'thermostat');
+  assert.equal(targetInView({ x: 4.9, z: 10 }, -east, -.13), undefined);
+  assert.equal(targetInView({ x: 4.9, z: 10 }, east, 1), undefined);
+  assert.equal(targetInView({ x: 5.85, z: 10 }, -east, -.13), undefined);
+  assert.equal(targetInView({ x: 3.9, z: 3.69 }, east, -.24)?.kind, 'light');
+  assert.equal(targetInView({ x: 3.9, z: 4.12 }, east, -.24)?.kind, 'door');
+  assert.equal(targetInView({ x: 1.77, z: 1.97 }, east, -.13), undefined);
 });
