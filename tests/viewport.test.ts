@@ -1,0 +1,40 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { controls } from '../shared/strings.ro.ts';
+
+const css = readFileSync('client/style.css', 'utf8');
+const play = readFileSync('client/play.ts', 'utf8');
+function rule(selector: string) {
+  return css.split(selector + ' {')[1].split('}')[0];
+}
+
+for (const [w, h, notch, bottom] of [[932, 430, 59, 21], [844, 390, 47, 21], [667, 375, 0, 0]]) {
+  test('edge-to-edge play layout contract ' + w + 'x' + h, () => {
+    const app = rule('.in-game #app');
+    assert.match(app, /inset: 0;/);
+    assert.match(app, /width: 100dvw;/);
+    assert.match(app, /height: 100dvh;/);
+    assert.doesNotMatch(app, /aspect-ratio|padding|margin/);
+    assert.match(rule('.play canvas'), /width: 100%; height: 100%/);
+    assert.match(play, /renderer.setSize\(w, h, false\);\s*camera.aspect = w \/ h/);
+    for (const [selector, side, vertical] of [
+      ['.location','left','top'], ['#stick','left','bottom'], ['.actions','right','bottom'], ['.future','right','bottom'],
+    ]) {
+      const block = rule(selector);
+      for (const key of [side, vertical]) {
+        assert.ok(block.includes('var(--' + key + ')'));
+        assert.ok(css.includes('--' + key + ': env(safe-area-inset-' + key));
+      }
+    }
+    const edge = Number(css.match(/--edge: ([\d.]+)cqh/)![1]) * h / 100;
+    const stick = Number(rule('#stick').match(/width: (\d+)cqh/)![1]) * h / 100;
+    assert.ok(notch + edge + stick < w / 2);
+    assert.ok(bottom + edge + stick < h / 2);
+    assert.ok(notch + edge + w * .28 < w / 2);
+  });
+}
+test('Romanian copy uses comma-below characters', () => {
+  assert.equal(controls.use, 'Interac\u021bioneaz\u0103');
+  assert.doesNotMatch(readFileSync('shared/strings.ro.ts', 'utf8'), /[\u015e\u015f\u0162\u0163]/);
+});

@@ -27,17 +27,16 @@ body.in-game {
   --bottom: env(safe-area-inset-bottom, 0px);
   background: #142235;
   height: 100dvh;
-  padding: var(--top) var(--right) var(--bottom) var(--left);
+  overscroll-behavior: none;
   overflow: hidden;
-  display: grid;
-  place-items: center;
+  font-family: system-ui, sans-serif;
 }
 .in-game #app {
-  width: min(calc(100vw - var(--left) - var(--right)), calc((100dvh - var(--top) - var(--bottom)) * 16 / 9));
-  aspect-ratio: 16 / 9;
-  position: relative;
+  position: fixed;
+  inset: 0;
+  width: 100dvw;
+  height: 100dvh;
   container-type: size;
-  background: radial-gradient(#dfcda5 1px, transparent 1.4px) 0 0/19px 19px, #fff3d4;
 }
 #rotate {
   position: fixed; inset: 0; z-index: 99; background: #142235; color: var(--paper);
@@ -59,14 +58,14 @@ body.in-game {
 .play canvas { display: block; width: 100%; height: 100% }
 .play button { font: inherit; background: #142438dc; border: 2px solid #fff9; box-shadow: none; border-radius: 2em; padding: .8em 1em }
 .play button:disabled { opacity: .7 }
-.location { position: absolute; top: var(--edge); left: var(--edge); display: flex; align-items: center; gap: .75em; padding: .32em 1em .32em .32em; background: #122335de; border-radius: 2em; pointer-events: none }
+.location { position: absolute; top: calc(var(--edge) + var(--top)); left: calc(var(--edge) + var(--left)); display: flex; align-items: center; gap: .75em; padding: .32em 1em .32em .32em; background: #122335de; border-radius: 2em; pointer-events: none }
 .location b { padding: .32em .85em; border-radius: 2em; color: var(--ink) }
 #look { position: absolute; inset: 0 0 0 50%; touch-action: none; cursor: grab }
-.reticle { position: absolute; top: 50%; left: 50%; width: 7px; height: 7px; border-radius: 100%; background: white; box-shadow: 0 0 0 2px #13233888; pointer-events: none }
-#stick { position: absolute; bottom: var(--edge); left: var(--edge); width: 33cqh; aspect-ratio: 1; background: #13233765; border: 3px solid #fff9; border-radius: 100%; display: grid; place-items: center; touch-action: none }
+.reticle { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 7px; height: 7px; border-radius: 100%; background: white; box-shadow: 0 0 0 2px #13233888; pointer-events: none }
+#stick { position: absolute; bottom: calc(var(--edge) + var(--bottom)); left: calc(var(--edge) + var(--left)); width: 33cqh; aspect-ratio: 1; background: #13233765; border: 3px solid #fff9; border-radius: 100%; display: grid; place-items: center; touch-action: none }
 #stick i { width: 43%; aspect-ratio: 1; border-radius: 50%; background: #fff8dfde; border: 3px solid white; box-shadow: 0 4px 8px #0003; pointer-events: none }
-.actions { position: absolute; right: var(--edge); bottom: 17cqh; display: grid; gap: 2cqh; min-width: 28cqw }
+.actions { position: absolute; right: calc(var(--edge) + var(--right)); bottom: calc(17cqh + var(--bottom)); display: grid; gap: 2cqh; min-width: 28cqw }
 .actions button:enabled { color: var(--ink); background: #ffce5c; border-color: var(--ink); box-shadow: 0 3px var(--ink) }
 .actions #light { background: #fff4ca }
-.future { position: absolute; bottom: var(--edge); right: var(--edge); display: flex; gap: .4em; white-space: nowrap; font-size: .81em }
+.future { position: absolute; bottom: calc(var(--edge) + var(--bottom)); right: calc(var(--edge) + var(--right)); display: flex; gap: .4em; white-space: nowrap; font-size: .81em }
 .future button { padding: .62em .85em }

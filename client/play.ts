@@ -44,7 +44,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const handle = joystick.querySelector('i')!;
   const look = root.querySelector<HTMLElement>('#look')!;
   const clock = timeline(first);
-  const camera = new PerspectiveCamera(66, 16 / 9, .035, 24);
+  const camera = new PerspectiveCamera(66, 1, .035, 24);
   let renderer: WebGLRenderer;
   try {
     renderer = new WebGLRenderer({ antialias: true });
@@ -56,6 +56,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const world = createWorld();
   function resize() {
     const { clientWidth: w, clientHeight: h } = root;
+    if (!w || !h) return;
     renderer.setPixelRatio(Math.min(1.5, devicePixelRatio));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;

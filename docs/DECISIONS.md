@@ -23,3 +23,6 @@
 ## 2026-12-18 · M-003
 - Use a 3 × 3 grid matching the rough floor plan, with the shared HUD in the centre. Repeat the connected occupants' names on each feed so a player behind a wardrobe or in the bent hallway can still be located.
 - Display elapsed server ticks as an eight-minute countdown, clamped to zero. The timestamp uses the host clock. Heat stays at zero and the watch is idle. No heat simulation, end condition or NPC is included in Run 1.
+
+## 2026-12-18 · M-011
+- Xer's full-screen request supersedes the fixed 16:9 framing. Render behind notches and inset only the controls. Keep the portrait guard exclusive to play and use the system UI font for Romanian glyphs.

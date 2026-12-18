@@ -1,14 +1,14 @@
-# Run 1 · M-003
+# Run 2 · M-011
 
-STATUS: PARTLY_DONE
+STATUS: IN_PROGRESS
 
 ## Done
-All Run 1 implementation steps committed. M-010 done. M-001, M-002 and M-003 reported PARTLY DONE for outstanding verification. All four reports saved in the vault. 18 Node tests, both Vite builds and all three play-only landscape viewport cases passed. Run 2 has not started.
+Full-viewport camera and safe-area control offsets implemented. Automated layout contracts cover 932×430, 844×390 and 667×375.
 
 ## Next
-Stopped at M-003 after two failed Chrome connections. Once browser access returns, open logs/m003-fixture.html, check the 1080p and 4K wall and save both PNGs and performance output. Verify the LAN and physical phone targets when possible. Update reports and status. Do not start Run 2.
+Add Home Screen metadata and manifest, then M-012 brand and selection.
 
 ## Open issues
-Sky Computer Use native pipe startup failed twice. Host performance, screenshots and couch readability remain unverified. Live Socket.io and LAN testing are blocked by offline npm and network binding in this sandbox. Socket.io is declared. A network-enabled npm install is needed. Phone numbers are desktop viewport tests only. Leave the user’s untracked scripts/codex-loop.sh alone.
+Real-device checks belong to Xer. Untracked originals, the existing lockfile and codex-loop.sh are not part of these commits.
 
-On resume read Codex/PROGRESS.md and git status first. Never redo a committed step. Stop after M-003. Reports are in the vault under Millennials/Codex/Reports.
+On resume read Codex/PROGRESS.md and git status first. Never redo a committed step. Run 1 accepted by Claude (two iPhones worked on LAN). Do not retry its device checks. Stop after M-005. Reports are in the vault under Millennials/Codex/Reports.

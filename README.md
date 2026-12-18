@@ -32,7 +32,7 @@ Refreshing a player's existing tab resumes that player and their character. Keep
 
 ## Controls
 
-Joining, choosing a character and waiting support portrait orientation. During play, hold the phone in landscape for the 16:9 view. A rotation prompt covers play in portrait. Entering play attempts fullscreen and landscape orientation lock where supported. Fullscreen remains optional.
+Joining, choosing a character and waiting support portrait orientation. During play, hold the phone in landscape for an edge-to-edge view at the actual screen aspect ratio. A rotation prompt covers play in portrait. Entering play attempts fullscreen and landscape orientation lock where supported. Fullscreen remains optional.
 
 Move with the left joystick on a phone, or use WASD or the arrow keys on a keyboard. Drag on the right side of the view to look around.
 
