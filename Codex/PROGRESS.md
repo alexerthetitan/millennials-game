@@ -1,20 +1,21 @@
-# Run 4 · closed
+# M-019 · Apartment 1 to 1 rebuild · IN PROGRESS
 
-STATUS: DONE
+STATUS: IN PROGRESS (card M-019 only; Run 4 is checked)
 
 ## Done
-Run 3 accepted. M-017 DONE: d80981c (rules + tests), 76737b1 (docs); real 2-phone check 14/14 (logs/m017-browser.log); report in the vault; card in Review (Xer).
+- ef09eb9: steps 1+2 (plan v3.5, gameplay re-wire, 8 cameras), no reticle, nearest-in-front USE target, stencil silhouette outline with 1 Hz pulse, contextual USE label, bath 2 as filmed, Blender pipeline in tools/.
+- Rooms (Xer's quality bar + Apartment - Inventory.md, all 75 items ticked): c9ccf4f bath + bath 2, c8bcbed gaming + living, 7acaa66 kitchen, 5142278 hall, 3ab2e45 Andrei, ef39458 Sebi + balcony. e1e17d7 shell windows/doors/arch + bake/pack fixes.
+- cfa2020: runtime (model.ts loader, lightmap swap, door light, outline from real meshes, loading bar + blockout fallback, TV presets + SSAO/bloom, phone light profile). Reviewer (b) passes on every step; sims 20/20 + intruders 57/57 after the collider changes.
 
-## Done (M-018)
-M-018 DONE: bc1da48, f80f167, ee8ea2d; real 2-phone check 10/10 (logs/m018-browser.log); FPS before/after in logs/m018-fps.log; report in the vault; card in Review (Xer).
-
-## Done (M-006)
-M-006 DONE: ear eject 6af69a0 + 1c36117 (6 tests, browser 5/5 logs/m006-eject-browser.log); lecture 2c11d65 + b04d20e + 5123c22 (8 tests, browser 10/10 logs/m006-lecture-browser.log); hiding f9821bd (6 tests incl. 200-check bot test, browser 8/8 logs/m006-hide-browser.log); docs 9865e69. Subagent pass (reviewer, tester, Sebi sims; Opus 5.5 medium) from M-006 on: fixes bae12df (no hiding through walls, 60 s lecture cap, one alert after busy, steady lecture buttons), tester run 32/32 (logs/m006-tester-browser.log), sims 0 stuck (logs/m006-sim-after-fix.log). npm run check passes, 101 tests. Report in the vault; card in Review (Xer).
+## In progress
+- Final bake (tools/blender/bake.py --samples 192 --size 1024, log logs/m019-bake.log) then pack (node tools/gltf/pack.mjs → shared/apartment/, client|host/public/basis/). First pack measured TV 42.8 MB / phone 13.3 MB; TV normal/roughness now capped at 512 px.
 
 ## Next
-From now on every card uses the subagents of the Codex Handoff standing plan (tester, reviewer before each commit, Sebi sims). Nothing left in this run. Wait for Xer's review of M-017, M-018, M-006. Do not start Run 5.
+1. Check the packed sizes vs targets (phone ≤15 MB, TV ≤40 MB); commit shared/apartment + public/basis ("M-019: packed apartment assets").
+2. Tester (a) headed check on the DELL: TV + 2 phones, render-vs-game per room, 8 cameras, phone shots, outline close-ups on real meshes (switch, thermostat, door), light switch swaps the lightmap, FPS TV (?fps=1, high + medium) and phone pages, download size.
+3. Report Codex/Reports/M-019 - report.md, README/DECISIONS, move M-019 to Review (Xer).
 
 ## Open issues
-Sebi's answers and full takes in shared/data/sebi-questions.ts are placeholders until his sheet comes back. iPhone checks stay with Xer. Original assets, package-lock.json and scripts/codex-loop.sh stay untracked and untouched. Browser checks: headed Chrome on the DELL U2414H (top-left -192,-1080) via logs/harness.ts. Restart `npm run dev` before playing (an old dev server may still run).
+iPhone checks stay with Xer. Original assets, package-lock.json and scripts/codex-loop.sh stay untracked and untouched. Browser checks: headed Chrome on the DELL U2414H (top-left -192,-1080) via logs/harness.ts. Restart `npm run dev` before playing.
 
-On resume read Codex/PROGRESS.md and git status first. Never redo a committed step. Do not push. Do not start Run 5.
+On resume read Codex/PROGRESS.md and git status first. Never redo a committed step. Do not push.
