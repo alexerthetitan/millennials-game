@@ -35,3 +35,17 @@ export interface Events {
   welcome: (code: string, url: string, qr: string) => void;
   state: (snapshot: Snapshot) => void;
 }
+
+export type SebiState = 'Routine' | 'GoToThermostat' | 'Investigate' | 'Lecture'
+  | 'Debate' | 'Distracted' | 'EjectPlayer';
+export interface SebiSnapshot extends Intent {
+  state: SebiState;
+  activity: string;
+  variant: number;
+  alerts: number;
+  nextAlert: number | null;
+  visits: number;
+  speed: number;
+  moving: boolean;
+  seen: Character[];
+}

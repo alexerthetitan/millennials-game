@@ -1,12 +1,12 @@
-# Run 2 · M-004
+# Run 2 · M-005
 
 STATUS: IN_PROGRESS
 
 ## Done
-A, B and M-004 complete in code. Five thermal tests and both end-to-end room outcomes passed before adding Sebi. A winning room exposes the saved achievement to the host.
+M-011, M-012 and M-004 committed. M-005 standalone AI passed 20 simulated rounds with no stuck intervals or collision ticks. Both routines exercised.
 
 ## Next
-M-005 navigation, routines, perception, opening bait, watch, debug display and 20-round simulation.
+Integrate NPC with room, host watch and debug display, first-person view and session tests.
 
 ## Open issues
 Real-device checks belong to Xer. Untracked originals, the existing lockfile and codex-loop.sh are not part of these commits.

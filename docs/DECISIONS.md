@@ -34,3 +34,7 @@
 ## 2026-12-18 · M-004
 - Cap the display and model at the target. Each switch resets fractional heating or cooling and the hold. A completed hold on the final tick wins. The thermostat is usable within one metre on the bedroom side only.
 - Follow Xer's newer level flow. Results return to level selection with a second route back to the lobby, keeping the group intact.
+
+## 2026-12-18 · M-005
+- Use a 10 cm cardinal grid and player-sized horizontal collision. Sebi opens ordinary doors when he reaches them. Vision covers 90 degrees and five metres, shortened to 1.2 metres for a target in darkness. Walls, closed doors and eye-height furniture occlude it.
+- Timed routines use 20–30 second windows. Resume the interrupted stop after investigating or responding. Watch thresholds fire once each per round. Compound the 10% boost on thermostat runs only. Opening bait uses base response speed.

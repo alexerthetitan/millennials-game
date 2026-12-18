@@ -12,3 +12,8 @@ export const ROUND = {
   riseTicks: 3 * HZ, fallTicks: 10 * HZ, holdTicks: 15 * HZ, durationTicks: 8 * 60 * HZ,
   reach: 1,
 } as const;
+
+export const SEBI = {
+  grid: .1, walk: 1.4, response: 2, firstAlert: 8, interval: 4, speedFactor: 1.1,
+  sight: 5, darkSight: 1.2, halfCone: Math.PI / 4, investigateTicks: 3 * HZ,
+} as const;
