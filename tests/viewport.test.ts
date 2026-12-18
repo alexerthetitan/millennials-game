@@ -38,3 +38,15 @@ test('Romanian copy uses comma-below characters', () => {
   assert.equal(controls.use, 'Interac\u021bioneaz\u0103');
   assert.doesNotMatch(readFileSync('shared/strings.ro.ts', 'utf8'), /[\u015e\u015f\u0162\u0163]/);
 });
+
+test('phone launch metadata prefers fullscreen with a standalone fallback', () => {
+  const manifest = JSON.parse(readFileSync('client/public/manifest.webmanifest', 'utf8'));
+  assert.equal(manifest.name, 'Millennials: The Game');
+  assert.equal(manifest.display, 'fullscreen');
+  assert.deepEqual(manifest.display_override, ['fullscreen', 'standalone']);
+  assert.equal(manifest.orientation, 'landscape');
+  const html = readFileSync('client/index.html', 'utf8');
+  for (const mark of ['viewport-fit=cover', 'apple-mobile-web-app-capable" content="yes', 'black-translucent', '/manifest.webmanifest']) {
+    assert.ok(html.includes(mark));
+  }
+});

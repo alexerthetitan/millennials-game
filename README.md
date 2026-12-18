@@ -61,3 +61,7 @@ Run checks before committing. The build command generates the production bundles
 - **Room code rejected after a restart.** Use the current code shown on the host and in the terminal.
 - **Start unavailable.** At least two players must pick different characters first.
 - **Install or startup fails.** Check `node --version` is at least 22.18 and rerun `npm install` with internet access.
+
+## Playing from the iPhone Home Screen
+
+Open the phone URL in Safari, tap Share, choose Add to Home Screen and launch the saved icon before joining. The standalone window can hide Safari's toolbar. A normal Safari tab may retain its controls. The LAN server still needs to be running. There is no service worker or offline game.

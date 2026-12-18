@@ -3,10 +3,10 @@
 STATUS: IN_PROGRESS
 
 ## Done
-Full-viewport camera and safe-area control offsets implemented. Automated layout contracts cover 932×430, 844×390 and 667×375.
+M-011 full-viewport play, safe controls, Romanian copy checks, Apple launch tags and web manifest complete. Icon wiring follows in M-012.
 
 ## Next
-Add Home Screen metadata and manifest, then M-012 brand and selection.
+Optimize the supplied branding and wire the icons, lobby install guidance and level selection.
 
 ## Open issues
 Real-device checks belong to Xer. Untracked originals, the existing lockfile and codex-loop.sh are not part of these commits.
