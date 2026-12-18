@@ -43,9 +43,12 @@ export function move(pos: Point, dx: number, dz: number, closed: string[]): Poin
 /** Beds you can crawl under and wardrobes you can climb into. */
 export const hideSpots = furniture.filter((piece) => piece.kind === 'bed' || piece.kind === 'wardrobe');
 
+// Only from the same room: wardrobes in Andrei's and Marica's rooms sit back to back across a wall.
+const spotRoom = new Map(hideSpots.map((spot) => [spot.id, roomAt({ x: spot.box.x + spot.box.w / 2, z: spot.box.z + spot.box.d / 2 })]));
+
 export function canHide(pos: Point, id: string) {
   const spot = hideSpots.find((piece) => piece.id === id);
-  return !!spot && distanceTo(pos, spot.box) <= HIDE.reach;
+  return !!spot && distanceTo(pos, spot.box) <= HIDE.reach && spotRoom.get(id) === roomAt(pos);
 }
 
 export function nearby(pos: Point) {
@@ -83,7 +86,7 @@ export function targetInView(pos: Point, yaw: number, pitch: number) {
   }
   for (const spot of hideSpots) {
     const b = spot.box;
-    if (distanceTo(pos, b) > HIDE.reach) continue;
+    if (!canHide(pos, spot.id)) continue;
     // Aim at a point half a metre in from the nearest edge: under the mattress, or the wardrobe doors.
     const nx = clamp(pos.x, b.x, b.x + b.w), nz = clamp(pos.z, b.z, b.z + b.d);
     const cx = b.x + b.w / 2 - nx, cz = b.z + b.d / 2 - nz;

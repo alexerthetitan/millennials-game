@@ -5,7 +5,7 @@ import { metrics } from '../shared/metrics.ts';
 import { prediction } from './prediction.ts';
 import { timeline } from '../shared/interpolation.ts';
 import { roomAt } from '../shared/level/apartment.ts';
-import { targetInView } from '../shared/level/motion.ts';
+import { hideSpots, targetInView } from '../shared/level/motion.ts';
 import { outlineState, targetBounds } from '../shared/highlight.ts';
 import { createOutline } from './outline.ts';
 import { lectureScreen } from './lecture.ts';
@@ -58,6 +58,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   socket.on('lecture', sermon.show);
   let held = false;
   let hidden: string | undefined;
+  let inside: ReturnType<typeof targetInView> | undefined;
   const shelter = root.querySelector<HTMLElement>('#hiding')!;
   const gauge = root.querySelector<HTMLElement>('.scale i')!;
   let selected: ReturnType<typeof targetInView> | undefined;
@@ -200,7 +201,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (hidden !== player.hidden) {
       hidden = player.hidden;
       shelter.hidden = !hidden;
-      shelter.querySelector('strong')!.textContent = hidden?.endsWith('Wardrobe') ? hiding.wardrobe : hiding.bed;
+      shelter.querySelector('strong')!.textContent = hideSpots.find((s) => s.id === hidden)?.kind === 'wardrobe' ? hiding.wardrobe : hiding.bed;
+      inside = hidden ? { kind: 'hide', id: hidden, distance: 0 } : undefined;
       root.classList.toggle('hiding', !!hidden);
     }
     local.reconcile(player, state.closed, performance.now());
@@ -214,7 +216,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const room = roomNames[roomAt(player)];
     if (label.textContent !== room) label.textContent = room;
     // Hidden, the only action is to come out: no outline, USE stays live.
-    selected = held ? undefined : hidden ? { kind: 'hide', id: hidden, distance: 0 } : targetInView(player, yaw, pitch);
+    selected = held ? undefined : inside ?? targetInView(player, yaw, pitch);
     const state = selected ? outlineState(selected.kind, selected.id, latest) : undefined;
     const bounds = selected && !hidden ? targetBounds(selected.kind, selected.id) : undefined;
     outline.show(bounds, state ?? 'neutral', camera.position);

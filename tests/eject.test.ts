@@ -167,3 +167,34 @@ test('an eject that interrupts the walk to the thermostat resumes it afterwards'
   for (let i = 0; i < 10 * HZ && heat.heating; i++) step();
   assert.equal(heat.heating, false, 'and switches the heating off');
 });
+
+test('alerts missed during a lecture or eject fire as one alert, one trip to the thermostat', () => {
+  // Found by the M-006 Sebi sims: three alerts fired on back-to-back ticks after a long lecture.
+  const sebi = new Sebi(0, { ejects: false });
+  const heat = new ThermalRound();
+  const busy = sebi as unknown as { state: string };
+  sebi.tick(heat, [], [], []);
+  busy.state = 'Lecture';
+  (sebi as unknown as { lecture: { started: boolean; done: boolean; tick(): void } }).lecture =
+    { started: true, done: false, tick() {} };
+  (heat as unknown as { temperature: number }).temperature = 21;
+  for (let i = 0; i < 5; i++) sebi.tick(heat, [], [], []);
+  assert.equal(sebi.snapshot().alerts, 0, 'nothing while he is busy');
+  (sebi as unknown as { resume(): void }).resume();
+  sebi.tick(heat, [], [], []);
+  sebi.tick(heat, [], [], []);
+  sebi.tick(heat, [], [], []);
+  assert.equal(sebi.snapshot().state, 'GoToThermostat');
+  assert.equal(sebi.snapshot().alerts, 5, '5, 10, 13, 16, 19 °C all counted');
+  assert.equal(sebi.snapshot().nextAlert, 22);
+});
+
+test('a chased player whose phone drops is let go', () => {
+  const { room, place, sebi, run } = round();
+  place('alex', inFront.x, inFront.z);
+  assert.ok(run(1, () => sebi().state === 'EjectPlayer'));
+  room.disconnect('p0');
+  run(1);
+  assert.notEqual(sebi().state, 'EjectPlayer');
+  assert.equal(sebi().ejections, 0);
+});

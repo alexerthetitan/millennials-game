@@ -19,6 +19,7 @@ export class Lecture {
   private ticks = 0;
   private wrong = 0;
   private disagreed = 0;
+  private total = 0;
 
   constructor(character: Character, random: () => number = Math.random, takes: readonly SebiTake[] = sebiTakes) {
     this.character = character;
@@ -65,6 +66,7 @@ export class Lecture {
 
   tick() {
     this.ticks++;
+    if (this.started && ++this.total >= LECTURE.maxTicks) { this.enter('done'); return; }
     const limit = { coming: Infinity, pick: LECTURE.pickTicks, right: LECTURE.rightTicks, full: LECTURE.fullTicks,
       verdict: LECTURE.verdictTicks, grumble: LECTURE.grumbleTicks, done: Infinity }[this.stage];
     if (this.ticks < limit) return;

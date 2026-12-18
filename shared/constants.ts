@@ -34,4 +34,6 @@ export const HIDE = { reach: .7 } as const;
 export const LECTURE = {
   topics: 3, reach: 1.1,
   pickTicks: 15 * HZ, rightTicks: 1.5 * HZ, fullTicks: 8 * HZ, verdictTicks: 10 * HZ, grumbleTicks: 5 * HZ,
+  /** Sebi gives up after a minute: he is busy (no alerts) for the whole lecture. */
+  maxTicks: 60 * HZ,
 } as const;

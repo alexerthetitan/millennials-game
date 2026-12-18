@@ -252,10 +252,10 @@ export class Room {
       if (!character) return [];
       const reconnect = droppedAt === undefined ? undefined
         : Math.max(0, Math.ceil((RESERVE_MS - (this.now() - droppedAt)) / 1000));
-      const frozen = this.sebi?.frozen() === character;
+      const frozen = this.phase === 'playing' && this.sebi?.frozen() === character;
       const held = !frozen ? {} : { held: this.sebi?.lecture ? 'lecture' as const : 'ear' as const };
       return [{ character, ack, connected: socket !== null, ...pose, ...(reconnect === undefined ? {} : { reconnect }), ...held,
-        ...(hidden ? { hidden } : {}) }];
+        ...(hidden && this.phase === 'playing' ? { hidden } : {}) }];
     });
   }
 

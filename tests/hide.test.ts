@@ -5,7 +5,7 @@ import { Room } from '../server/room.ts';
 import { HIDE, HZ } from '../shared/constants.ts';
 import { OUTLINE, outlineState, targetBounds } from '../shared/highlight.ts';
 import { furniture, roomAt } from '../shared/level/apartment.ts';
-import { blocked, distanceTo, hideSpots, targetInView } from '../shared/level/motion.ts';
+import { blocked, canHide, distanceTo, hideSpots, targetInView } from '../shared/level/motion.ts';
 
 type Pose = { x: number; z: number; yaw: number };
 type Inside = { sessions: Map<string, { character: string | null; pose: Pose }>; sebi: { pose: Pose } };
@@ -99,16 +99,19 @@ test('a hidden player is never seen, even in his cone: 200 checks where he would
     room.hide('a', spot);
     assert.equal(seat('alex').hidden, spot, spot);
     const goal = checks + 200 / spots.length;
-    while (checks < Math.min(200, Math.ceil(goal)) && tries++ < 20_000) {
+    while (checks < Math.min(200, Math.ceil(goal)) && tries++ < 200_000) {
       const angle = next() * Math.PI * 2, distance = .8 + next() * 3;
       const at = { x: pose.x + Math.sin(angle) * distance, z: pose.z + Math.cos(angle) * distance };
       if (blocked(at, []) || roomAt(at) !== roomAt(pose)) continue;
       const yaw = Math.atan2(-(pose.x - at.x), -(pose.z - at.z));
-      // Only count spots where Sebi would see the same player standing there unhidden.
       if (!sees({ ...at, yaw }, pose, [], [])) continue;
       inside.sebi.pose = { ...at, yaw };
       room.tick();
-      assert.equal(sebi().seen.includes('alex'), false, `seen in ${spot} from ${at.x.toFixed(2)}, ${at.z.toFixed(2)}`);
+      // A standing Sebi snaps to his stop's heading during the tick: only count checks where the pose he
+      // actually looked from would have seen the same player standing there unhidden.
+      const after = sebi();
+      if (!sees({ x: after.x, z: after.z, yaw: after.yaw }, pose, room.snapshot().closed, room.snapshot().dark)) continue;
+      assert.equal(after.seen.includes('alex'), false, `seen in ${spot} from ${at.x.toFixed(2)}, ${at.z.toFixed(2)}`);
       assert.equal(sebi().target, null);
       checks++;
     }
@@ -147,4 +150,21 @@ test('you cannot hide while Sebi holds you by the ear or lectures you', () => {
 test('other players and the TV world never draw a hidden player', async () => {
   const source = await import('node:fs').then((fs) => fs.readFileSync('shared/world.ts', 'utf8'));
   assert.match(source, /group\.visible = !!player\?\.connected && id !== me && !player\.hidden/);
+});
+
+test('no hiding through a wall: the back-to-back wardrobes only from their own room', () => {
+  // Found by the M-006 reviewer: both spots were within reach of the wardrobe on the other side of the wall.
+  const inMarica = { x: 9.37, z: 8.46 }, inAndrei = { x: 8.47, z: 8.76 };
+  assert.equal(roomAt(inMarica), 'marica');
+  assert.equal(roomAt(inAndrei), 'andrei');
+  for (const [at, other] of [[inMarica, 'andreiWardrobe'], [inAndrei, 'maricaWardrobe']] as const) {
+    assert.equal(canHide(at, other), false, other);
+    for (let yaw = -Math.PI; yaw < Math.PI; yaw += Math.PI / 32) {
+      for (const pitch of [0, -.4, -.8]) assert.notEqual(targetInView(at, yaw, pitch)?.id, other, `${other} at yaw ${yaw.toFixed(2)}`);
+    }
+  }
+  const { room, place, seat } = round();
+  place('alex', inMarica);
+  room.hide('a', 'andreiWardrobe');
+  assert.equal(seat('alex').hidden, undefined);
 });

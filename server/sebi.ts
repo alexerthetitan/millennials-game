@@ -86,6 +86,7 @@ export class Sebi {
   private lecturing(players: Player[]) {
     const lecture = this.lecture!;
     const player = players.find((p) => p.character === this.target);
+    // A dropped phone does not end it (locking the screen is no escape); the one-minute cap does.
     if (!lecture.started) {
       const distance = player ? Math.hypot(player.x - this.pose.x, player.z - this.pose.z) : 0;
       if (distance > LECTURE.reach && this.path.length) return;
@@ -114,7 +115,7 @@ export class Sebi {
   /** Chase until close enough to grab, or give up when the player escapes his room or his sight. */
   private chase(players: Player[], closed: string[], dark: string[]) {
     const player = players.find((p) => p.character === this.target);
-    if (!player || roomAt(player) !== 'sebi') { this.resume(); return; }
+    if (!player?.connected || roomAt(player) !== 'sebi') { this.resume(); return; }
     this.lost = sees(this.pose, player, closed, dark) ? 0 : this.lost + 1;
     if (this.lost > EJECT.lostTicks) { this.resume(); return; }
     if (Math.hypot(player.x - this.pose.x, player.z - this.pose.z) <= EJECT.grab) {
@@ -181,7 +182,8 @@ export class Sebi {
     if (!this.busy) {
       if (round.heating) this.heatingStarted();
       if (this.nextAlert !== null && round.temperature >= this.nextAlert) {
-        this.alerts++;
+        // Alerts missed while he was busy count as one: a single trip to the thermostat.
+        while (this.nextAlert !== null && round.temperature >= this.nextAlert) this.alerts++;
         this.travel('GoToThermostat', control);
       }
     }

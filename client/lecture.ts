@@ -11,6 +11,7 @@ export function lectureScreen(root: HTMLElement, socket: Connection) {
   panel.setAttribute('aria-live', 'polite');
   root.append(panel);
   let shown = '';
+  let timer: HTMLElement | undefined;
   let grumbling: ReturnType<typeof setInterval> | undefined;
 
   function button(label: string, choice: number, kind = '') {
@@ -25,9 +26,14 @@ export function lectureScreen(root: HTMLElement, socket: Connection) {
   }
 
   function show(view: LectureView | null) {
-    const key = JSON.stringify(view);
-    if (key === shown) return;
+    // Rebuild only when the stage or take changes; the countdown ticks in place so a tap is never lost.
+    const key = view ? view.stage + ':' + view.index : '';
+    if (key === shown) {
+      if (timer && view?.seconds !== undefined) timer.textContent = text.seconds(view.seconds);
+      return;
+    }
     shown = key;
+    timer = undefined;
     clearInterval(grumbling);
     panel.hidden = !view || view.stage === 'done';
     panel.dataset.stage = view?.stage ?? '';
@@ -46,7 +52,7 @@ export function lectureScreen(root: HTMLElement, socket: Connection) {
     if (view.stage === 'coming') { line('h2', text.coming, 'coming'); return; }
     line('header', text.title(view.index + 1, view.total) + ' · ' + view.topic);
     line('h2', view.take, 'take');
-    if (view.seconds !== undefined) line('small', text.seconds(view.seconds), 'timer');
+    if (view.seconds !== undefined) timer = line('small', text.seconds(view.seconds), 'timer');
     const row = document.createElement('div');
     row.className = 'choices';
     if (view.stage === 'pick') {
