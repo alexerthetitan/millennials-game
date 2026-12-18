@@ -54,7 +54,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const notice = root.querySelector<HTMLElement>('#caught')!;
   let held = false;
   const gauge = root.querySelector<HTMLElement>('.scale i')!;
-  let selected: ReturnType<typeof targetInView>;
+  let selected: ReturnType<typeof targetInView> | undefined;
   const aimed: { bounds?: object; state?: string; closed?: boolean } = { state: 'none' };
   const joystick = root.querySelector<HTMLElement>('#stick')!;
   const handle = joystick.querySelector('i')!;
@@ -201,7 +201,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   function updateAim(player: { x: number; z: number }) {
     const room = roomNames[roomAt(player)];
     if (label.textContent !== room) label.textContent = room;
-    selected = targetInView(player, yaw, pitch);
+    selected = held ? undefined : targetInView(player, yaw, pitch);
     const state = selected ? outlineState(selected.kind, selected.id, latest) : undefined;
     const bounds = selected && targetBounds(selected.kind, selected.id);
     outline.show(bounds, state ?? 'neutral', camera.position);
