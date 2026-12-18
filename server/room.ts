@@ -1,9 +1,14 @@
-import { CHARACTERS, type Character } from '../shared/constants.ts';
-import type { JoinResult, Result, Snapshot } from '../shared/protocol.ts';
+import { CHARACTERS, HZ, WALK_SPEED, type Character } from '../shared/constants.ts';
+import { doors, spawns } from '../shared/level/apartment.ts';
+import { distanceTo, move, nearby, RADIUS } from '../shared/level/motion.ts';
+import type { Intent, JoinResult, Result, Snapshot } from '../shared/protocol.ts';
 
 interface Session {
   socket: string | null;
   character: Character | null;
+  pose: Intent;
+  input?: Intent;
+  lastInput?: number;
 }
 
 export class Room {
@@ -11,6 +16,8 @@ export class Room {
   private sessions = new Map<string, Session>();
   private phase: Snapshot['phase'] = 'lobby';
   private frame = 0;
+  private closed: string[] = [];
+  private dark: string[] = [];
 
   constructor(code: string) {
     this.code = code;
@@ -28,11 +35,12 @@ export class Room {
     if (token && saved) {
       // A refresh can reconnect before the old transport times out.
       saved.socket = socket;
+      saved.input = undefined;
       return { ok: true, token, character: saved.character };
     }
     if (this.phase !== 'lobby') return { ok: false, error: 'started' };
     const fresh = crypto.randomUUID();
-    this.sessions.set(fresh, { socket, character: null });
+    this.sessions.set(fresh, { socket, character: null, pose: { ...spawns[0] } });
     return { ok: true, token: fresh, character: null };
   }
 
@@ -45,12 +53,14 @@ export class Room {
       return { ok: false, error: 'taken' };
     }
     session.character = character;
+    session.pose = { ...spawns[CHARACTERS.indexOf(character)] };
     return { ok: true };
   }
 
   disconnect(socket: string) {
     const match = this.find(socket);
     if (!match) return;
+    match[1].input = undefined;
     if (match[1].character) match[1].socket = null;
     else this.sessions.delete(match[0]);
   }
@@ -64,13 +74,46 @@ export class Room {
     return { ok: true };
   }
 
+  input(socket: string, intent: Intent) {
+    const player = this.find(socket)?.[1];
+    if (this.phase !== 'playing' || !player?.character || !intent) return;
+    const { x, z, yaw } = intent;
+    if (![x, z, yaw].every(Number.isFinite)) return;
+    const length = Math.max(1, Math.hypot(x, z));
+    player.input = { x: x / length, z: z / length, yaw: yaw % (Math.PI * 2) };
+    player.lastInput = this.frame;
+  }
+
+  interact(socket: string, kind: 'door' | 'light') {
+    const player = this.find(socket)?.[1];
+    if (this.phase !== 'playing' || !player?.character) return;
+    const { light, door } = nearby(player.pose);
+    if (kind === 'light' && light) {
+      this.dark = this.dark.includes(light) ? this.dark.filter((id) => id !== light) : [...this.dark, light];
+    }
+    if (kind !== 'door' || !door) return;
+    if (this.closed.includes(door)) {
+      this.closed = this.closed.filter((id) => id !== door);
+      return;
+    }
+    const box = doors.find((entry) => entry.id === door)!.box;
+    if ([...this.sessions.values()].some((s) => s.character && distanceTo(s.pose, box) < RADIUS)) return;
+    this.closed.push(door);
+  }
+
   tick() {
     this.frame++;
+    for (const player of this.sessions.values()) {
+      if (!player.input || !player.socket || this.frame - (player.lastInput ?? 0) > HZ / 4) continue;
+      const { x, z, yaw } = player.input;
+      const step = WALK_SPEED / HZ;
+      player.pose = { ...move(player.pose, x * step, z * step, this.closed), yaw };
+    }
   }
 
   snapshot(): Snapshot {
-    const players = [...this.sessions.values()].flatMap(({ character, socket }) =>
-      character ? [{ character, connected: socket !== null }] : []);
-    return { phase: this.phase, tick: this.frame, players };
+    const players = [...this.sessions.values()].flatMap(({ character, socket, pose }) =>
+      character ? [{ character, connected: socket !== null, ...pose }] : []);
+    return { phase: this.phase, tick: this.frame, players, closed: [...this.closed], dark: [...this.dark] };
   }
 }

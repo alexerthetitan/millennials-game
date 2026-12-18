@@ -44,6 +44,8 @@ export function bind(io: Hub, room: Room, url: string, qr: string) {
       reply(room.pick(peer.id, name));
       publish();
     });
+    peer.on('input', (intent) => room.input(peer.id, intent));
+    peer.on('interact', (kind) => room.interact(peer.id, kind));
     peer.on('disconnect', () => {
       room.disconnect(peer.id);
       publish();
@@ -51,6 +53,7 @@ export function bind(io: Hub, room: Room, url: string, qr: string) {
   });
   return () => {
     room.tick();
-    if (room.snapshot().phase === 'playing') publish();
+    const state = room.snapshot();
+    if (state.phase === 'playing') io.to('public').emit('state', state);
   };
 }

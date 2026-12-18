@@ -8,3 +8,8 @@
 
 ## 2026-12-18 · M-010
 - Use a single root TypeScript project, ESLint on Node's position-preserving type-stripped source and Node's native test runner. This keeps checks offline after install. Type errors and unused symbols are checked by tsc.
+
+## 2026-12-18 · M-002
+- Use +x right and +z down in the translated SVG. The 75 cm entry strip belongs to the hall and the guessed strip is a walkable runner. The unlocated front door is a continuous exterior wall. Guessed kitchen volumes are counters.
+- Start players standing along the couch edge facing the TV. Players pass through each other to keep the narrow doors playable. Use an 18 cm radius and 2 m/s walk speed.
+- Doors start open and retract into the frame. Reject closing across any occupied capsule, even a reserved disconnected one. Switches operate from the room side, with a second button if the door is also within reach.

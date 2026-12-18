@@ -28,3 +28,15 @@ export const ro = {
     invalid: 'Alegere indisponibilă.',
   },
 };
+
+export const roomNames = {
+  living: 'Sufragerie', kitchen: 'Bucătărie', hall: 'Hol',
+  sebiBath: 'Baia lui Sebi', maricaBath: 'Baia lui Marică',
+  sebi: 'Camera lui Sebi', andrei: 'Camera lui Andrei', marica: 'Camera lui Marică',
+};
+export const controls = {
+  move: 'Mișcare', look: 'Privește în jur', use: 'Interacționează',
+  open: 'Deschide ușa', close: 'Închide ușa', on: 'Aprinde lumina', off: 'Stinge lumina',
+  hide: 'Ascunde-te', items: 'Inventar', sabotage: 'Sabotaj', exit: 'Ieși',
+  noGraphics: 'Nu pot porni grafica 3D. Încearcă un browser cu WebGL 2.',
+};
