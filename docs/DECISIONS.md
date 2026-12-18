@@ -66,3 +66,9 @@
 - Lobby and level select share the timer. Entering either from a round or its result starts it for everyone still absent. Starting a round clears every timer: absent players keep their seat for the whole round and its result.
 - A token that expired joins as a new player without a character. The phone keeps room code and token in `localStorage` and rejoins on launch; a remembered code that the server no longer knows shows the empty form, not an error.
 - Two tabs of the same browser share `localStorage`, so the second tab takes over the first one's seat. Real phones are separate devices; browser checks use one context per phone.
+
+## 2026-12-18 · M-018
+- The outline is a box frame: the 12 edges of the target's box as thin unlit bars in one InstancedMesh (one draw call), drawn over the scene (no depth test) so walls never hide part of the selected target. Bar width grows with distance (1.1 cm per metre, at least 1.4 cm) so it stays a few pixels wide on a phone.
+- Colours live in `shared/highlight.ts` (`OUTLINE`: green on, red off, yellow neutral) with `outlineState()`; items and hiding spots in M-006/M-007 pass `'item'`/`'hide'` and get yellow.
+- Switches get a 26 × 30 cm proxy box around the 9 cm switch. Doors frame the whole doorway (open or closed).
+- The action text moved to the USE button's `aria-label`; nothing is printed under the reticle.
