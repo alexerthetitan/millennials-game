@@ -24,7 +24,7 @@ export const SEBI = {
 /** Caught in Sebi's room: he chases, grabs the ear and walks the player to the hallway. */
 export const EJECT = {
   chase: 2.4, grab: .7, lostTicks: 2 * HZ, rerouteTicks: HZ / 2,
-  drop: { x: 5.1, z: 7.2 }, trail: .6,
+  trail: .6,
 } as const;
 
 /** Hiding under beds and in wardrobes: reach from the furniture edge. Sebi never sees a hidden player. */

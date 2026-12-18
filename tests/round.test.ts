@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { Room } from '../server/room.ts';
 import { ROUND, HZ } from '../shared/constants.ts';
 import { nearby } from '../shared/level/motion.ts';
+import { landmarks, roomAt } from '../shared/level/apartment.ts';
+import { walkTo } from './places.ts';
 
 // These scripted rounds test heat and results; Sebi's ear eject has its own tests.
 function start() {
@@ -20,13 +22,13 @@ test('walk from couch to bedroom, heat, win, return and replay with saved progre
   const room = start();
   room.interact('a', 'thermostat');
   assert.equal(room.snapshot().heating, false);
-  assert.equal(nearby({x: 5.85, z: 10}).thermostat, false);
-  for (const [x,z,count] of [[0,1,21],[1,0,38],[0,1,32],[-1,0,5],[0,1,27]]) {
-    for (let i = 0; i < count; i++) {
-      room.input('a', {x,z,yaw: 0});
-      room.tick();
-    }
-  }
+  // Right behind the thermostat wall, in the bath: out of reach.
+  const throughWall = { x: 5.1, z: landmarks.thermostat.z };
+  assert.equal(roomAt(throughWall), 'bath');
+  assert.equal(nearby(throughWall).thermostat, false);
+  const alex = () => room.snapshot().players.find((p) => p.character === 'alex')!;
+  assert.ok(walkTo(landmarks.thermostat, alex, (x, z) => room.input('a', {x, z, yaw: 0}), () => room.tick()), 'walks to the thermostat');
+  assert.equal(roomAt(alex()), 'sebi');
   room.interact('a', 'thermostat');
   assert.equal(room.snapshot().heating, true);
   assert.equal(room.snapshot().sebi?.state, 'GoToThermostat');

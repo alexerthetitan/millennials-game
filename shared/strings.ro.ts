@@ -55,14 +55,14 @@ export const ro = {
 
 export const roomNames = {
   living: 'Sufragerie', kitchen: 'Bucătărie', hall: 'Hol',
-  sebiBath: 'Baia lui Sebi', maricaBath: 'Baia lui Marică',
-  sebi: 'Camera lui Sebi', andrei: 'Camera lui Andrei', marica: 'Camera lui Marică',
+  bath: 'Baie', bath2: 'Baia 2',
+  sebi: 'Camera lui Sebi', andrei: 'Camera lui Andrei', gaming: 'Camera gaming',
 };
 export const controls = {
   heatOn: 'Termostat · Pornește', heatOff: 'Termostat · Oprește',
   move: 'Mișcare', look: 'Privește în jur', use: 'USE',
   open: 'Deschide ușa', close: 'Închide ușa', on: 'Aprinde lumina', off: 'Stinge lumina',
-  hide: 'Ascunde-te', unhide: 'Ieși din ascunzătoare',
+  hide: 'Ascunde-te', unhide: 'Ieși din ascunzătoare', exit: 'Ieși',
   noGraphics: 'Nu pot porni grafica 3D. Încearcă un browser cu WebGL 2.',
 };
 

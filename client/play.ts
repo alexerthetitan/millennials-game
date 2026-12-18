@@ -6,7 +6,8 @@ import { prediction } from './prediction.ts';
 import { timeline } from '../shared/interpolation.ts';
 import { roomAt } from '../shared/level/apartment.ts';
 import { hideSpots, targetInView } from '../shared/level/motion.ts';
-import { outlineState, targetBounds } from '../shared/highlight.ts';
+import { outlineState, shapeKey, useLabel } from '../shared/highlight.ts';
+import { targetShapes } from '../shared/level/blockout.ts';
 import { createOutline } from './outline.ts';
 import { lectureScreen } from './lecture.ts';
 import type { Snapshot } from '../shared/protocol.ts';
@@ -41,7 +42,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   }
   app.innerHTML = `<div class="play">
     <div class="location"><b style="background:${COLORS[me]}">${ro.characters[me]}</b><span></span></div>
-    <div id="look" aria-label="${controls.look}"></div><i class="reticle"></i>
+    <div id="look" aria-label="${controls.look}"></div>
     <div id="stick" aria-label="${controls.move}"><i></i></div>
     <div class="temperature" aria-label="${monitor.temperature}"><b></b>
       <span class="scale"><i></i></span><strong>${monitor.degrees(ROUND.target)}</strong></div>
@@ -62,7 +63,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const shelter = root.querySelector<HTMLElement>('#hiding')!;
   const gauge = root.querySelector<HTMLElement>('.scale i')!;
   let selected: ReturnType<typeof targetInView> | undefined;
-  const aimed: { bounds?: object; state?: string; closed?: boolean; hidden?: string } = { state: 'none' };
+  const aimed: { key?: string; state?: string; closed?: boolean; hidden?: string } = { state: 'none' };
   const joystick = root.querySelector<HTMLElement>('#stick')!;
   const handle = joystick.querySelector('i')!;
   const look = root.querySelector<HTMLElement>('#look')!;
@@ -71,14 +72,14 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const camera = new PerspectiveCamera(66, 1, .035, 24);
   let renderer: WebGLRenderer;
   try {
-    renderer = new WebGLRenderer({ antialias: true });
+    renderer = new WebGLRenderer({ antialias: true, stencil: true }); // stencil: the target outline mask
   } catch {
     root.textContent = controls.noGraphics;
     return { update() {}, dispose: leave };
   }
   root.prepend(renderer.domElement);
   const world = createWorld();
-  const outline = createOutline();
+  const outline = createOutline(targetShapes());
   world.scene.add(outline.mesh);
   function resize() {
     const { clientWidth: w, clientHeight: h } = root;
@@ -182,7 +183,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   function offline() { online = false; reset(); }
   socket.on('disconnect', offline);
   use.onclick = () => {
-    if (online && !held && selected) socket.emit('interact', { kind: selected.kind, yaw, pitch });
+    if (online && !held && selected) socket.emit('interact', { kind: selected.kind, yaw, id: selected.id });
   };
   const interval = setInterval(send, TICK_MS);
 
@@ -202,7 +203,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       hidden = player.hidden;
       shelter.hidden = !hidden;
       shelter.querySelector('strong')!.textContent = hideSpots.find((s) => s.id === hidden)?.kind === 'wardrobe' ? hiding.wardrobe : hiding.bed;
-      inside = hidden ? { kind: 'hide', id: hidden, distance: 0 } : undefined;
+      inside = hidden ? { kind: 'hide', id: hidden, distance: 0, score: 0 } : undefined;
       root.classList.toggle('hiding', !!hidden);
     }
     local.reconcile(player, state.closed, performance.now());
@@ -212,17 +213,21 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       gauge.style.width = 100 * state.temperature / ROUND.target + '%';
     }
   }
-  function updateAim(player: { x: number; z: number }) {
+  function updateAim(player: { x: number; z: number }, now: number) {
     const room = roomNames[roomAt(player)];
     if (label.textContent !== room) label.textContent = room;
-    // Hidden, the only action is to come out: no outline, USE stays live.
-    selected = held ? undefined : inside ?? targetInView(player, yaw, pitch);
+    // No aim point: the target is the nearest usable object in front. Hidden, the only action is to come out:
+    // no outline, USE stays live.
+    selected = held ? undefined : inside ?? targetInView(player, yaw);
     const state = selected ? outlineState(selected.kind, selected.id, latest) : undefined;
-    const bounds = selected && !hidden ? targetBounds(selected.kind, selected.id) : undefined;
-    outline.show(bounds, state ?? 'neutral', camera.position);
+    const key = selected && !hidden ? shapeKey(selected.kind, selected.id, latest.closed) : undefined;
+    outline.show(key, state ?? 'neutral', now, renderer);
     const closed = !!selected && latest.closed.includes(selected.id);
-    if (bounds === aimed.bounds && state === aimed.state && closed === aimed.closed && hidden === aimed.hidden) return;
-    Object.assign(aimed, { bounds, state, closed, hidden });
+    if (key === aimed.key && state === aimed.state && closed === aimed.closed && hidden === aimed.hidden) return;
+    Object.assign(aimed, { key, state, closed, hidden });
+    const text = useLabel(selected, !!hidden);
+    if (use.textContent !== text) use.textContent = text;
+    use.classList.toggle('long', text.length > 5); // 'Ascunde-te' fits on one line in the round button
     // The action stays available to screen readers; the screen only shows the outline.
     use.setAttribute('aria-label', !selected ? controls.use : selected.kind === 'thermostat'
       ? state === 'on' ? controls.heatOff : controls.heatOn
@@ -240,7 +245,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const player = local.frame(intent(), latest.closed, now);
     camera.position.set(player.x, EYE_HEIGHT, player.z);
     camera.rotation.set(pitch, yaw, 0, 'YXZ');
-    updateAim(player);
+    updateAim(player, now);
     world.update(state, me);
     renderer.render(world.scene, camera);
   });

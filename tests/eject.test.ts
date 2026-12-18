@@ -4,15 +4,17 @@ import { Room } from '../server/room.ts';
 import { Sebi } from '../server/sebi.ts';
 import { ThermalRound } from '../server/thermal.ts';
 import type { Player } from '../shared/protocol.ts';
-import { EJECT, HZ } from '../shared/constants.ts';
-import { roomAt } from '../shared/level/apartment.ts';
+import { HZ } from '../shared/constants.ts';
+import { landmarks, roomAt } from '../shared/level/apartment.ts';
 import { blocked } from '../shared/level/motion.ts';
+import { sees } from '../server/navigation.ts';
+import { behind, farHall, hallway, inFront, sebiStart } from './places.ts';
 
 const code = 'ABCD';
 type Pose = { x: number; z: number; yaw: number };
 type Inside = { sessions: Map<string, { character: string | null; pose: Pose }>; round: { temperature: number; heating: boolean } };
 
-// Every round starts with Sebi watching anime at (3.8, 10) in his room, facing west (-x).
+// Every round starts with Sebi watching anime at the foot of his bed, facing +z toward his dresser TV.
 function round(characters = ['alex', 'rada']) {
   const room = new Room(code);
   characters.forEach((character, i) => {
@@ -33,8 +35,17 @@ function round(characters = ['alex', 'rada']) {
   return { room, inside, place, seat, sebi, run };
 }
 
-const inFront = { x: 2.0, z: 8.75 }; // 2.2 m ahead of him, inside the cone, above the bed
-const behind = { x: 4.6, z: 10.6 };
+test('the eject poses: one in front of him in his room, one behind him', () => {
+  for (const at of [inFront, behind]) {
+    assert.equal(roomAt(at), 'sebi');
+    assert.equal(blocked(at, []), false);
+  }
+  assert.equal(sees(sebiStart, inFront, [], []), true);
+  assert.ok(Math.hypot(inFront.x - sebiStart.x, inFront.z - sebiStart.z) > 1, 'beyond grab range');
+  assert.equal(sees(sebiStart, behind, [], []), false);
+  assert.equal(roomAt(hallway), 'hall');
+  assert.equal(blocked(hallway, []), false);
+});
 
 test('a player Sebi sees in his room is grabbed by the ear and walked out to the hallway', () => {
   const { room, place, seat, sebi, run } = round();
@@ -62,7 +73,7 @@ test('a player Sebi sees in his room is grabbed by the ear and walked out to the
   assert.equal(wall, 0, 'the held player never stands inside a wall or furniture');
   assert.equal(seat('alex').held, undefined);
   assert.equal(roomAt(seat('alex')), 'hall');
-  assert.ok(Math.hypot(sebi().x - EJECT.drop.x, sebi().z - EJECT.drop.z) < .2, 'released at the hallway drop point');
+  assert.ok(Math.hypot(sebi().x - landmarks.ejectDrop.x, sebi().z - landmarks.ejectDrop.z) < .2, 'released at the hallway drop point');
   assert.equal(sebi().state, 'Routine');
   assert.equal(sebi().target, null);
   assert.equal(seat('rada').held, undefined, 'the other player is untouched');
@@ -84,9 +95,11 @@ test('a player behind Sebi in his room is not seen and not ejected', () => {
 test('a player outside his room is never ejected, even in full view', () => {
   const { room, place, sebi, run } = round();
   room.tick();
-  const hallway = { x: 5.1, z: 7.6 };
   place('alex', hallway.x, hallway.z);
-  run(40);
+  // He walks past on his way to the kitchen: make sure he really looked at the player.
+  let seen = 0;
+  run(40, () => { if (sebi().seen.includes('alex')) seen++; return false; });
+  assert.ok(seen > 0, 'he saw the player in the hall');
   assert.equal(sebi().ejections, 0);
   assert.equal(sebi().target, null);
 });
@@ -96,24 +109,32 @@ test('he gives up when the player escapes his room or he loses them in the dark'
   escape.place('alex', inFront.x, inFront.z);
   escape.room.tick();
   assert.equal(escape.sebi().state, 'EjectPlayer');
-  escape.place('alex', 5.1, 7.4);
+  escape.place('alex', hallway.x, hallway.z);
   escape.room.tick();
   assert.equal(escape.sebi().state, 'Routine');
   assert.equal(escape.sebi().target, null);
 
-  const dark = round();
-  dark.place('alex', inFront.x, inFront.z);
-  dark.room.tick();
-  assert.equal(dark.sebi().state, 'EjectPlayer');
-  (dark.room as unknown as { dark: string[] }).dark.push('sebi');
-  // Keep the player out of reach so only the lost sight can end the chase.
-  const away = dark.run(4, () => {
-    const s = dark.sebi();
-    dark.place('alex', s.x - 1.5 < .3 ? s.x + 1.5 : s.x - 1.5, 8.6);
-    return s.state !== 'EjectPlayer';
-  });
-  assert.ok(away, 'after two seconds without seeing the player he goes back to his routine');
-  assert.equal(dark.seat('alex').held, undefined);
+  // Keep the player 1.5 m ahead of him (out of reach, beyond dark sight) so only the lost sight can end the chase.
+  const chaseFor = (lightsOff: boolean) => {
+    const r = round();
+    r.place('alex', inFront.x, inFront.z);
+    r.room.tick();
+    assert.equal(r.sebi().state, 'EjectPlayer');
+    if (lightsOff) (r.room as unknown as { dark: string[] }).dark.push('sebi');
+    const away = r.run(4, () => {
+      const s = r.sebi();
+      const options = [1.5, -1.5].map((d) => ({ x: s.x - Math.sin(s.yaw) * d, z: s.z - Math.cos(s.yaw) * d }));
+      const at = options.find((o) => roomAt(o) === 'sebi')!;
+      assert.ok(at, 'the player stays in his room');
+      r.place('alex', at.x, at.z);
+      return s.state !== 'EjectPlayer';
+    });
+    return { away, held: r.seat('alex').held };
+  };
+  const dark = chaseFor(true);
+  assert.ok(dark.away, 'after two seconds without seeing the player he goes back to his routine');
+  assert.equal(dark.held, undefined);
+  assert.equal(chaseFor(false).away, false, 'control: with the light on he keeps chasing');
 });
 
 test('alerts wait while he ejects someone, then he goes to the thermostat', () => {
@@ -139,7 +160,8 @@ test('an eject that interrupts the walk to the thermostat resumes it afterwards'
   const players: Player[] = [];
   const step = () => { heat.tick(); sebi.tick(heat, [], [], players); };
   // Send him to the far end of the hallway first, then start the heating.
-  sebi.investigate({ x: 8.4, z: 5.9 });
+  assert.equal(roomAt(farHall), 'hall');
+  sebi.investigate(farHall);
   for (let i = 0; i < 12 * HZ && roomAt(sebi.snapshot()) !== 'hall'; i++) step();
   for (let i = 0; i < 2 * HZ; i++) step();
   heat.toggle();

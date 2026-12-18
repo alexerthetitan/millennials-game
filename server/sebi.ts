@@ -1,13 +1,13 @@
 import { EJECT, HZ, LECTURE, SEBI, type Character } from '../shared/constants.ts';
 import { Lecture } from './lecture.ts';
-import { doors, roomAt, type Point } from '../shared/level/apartment.ts';
+import { doors, landmarks, roomAt, type Point } from '../shared/level/apartment.ts';
 import { distanceTo, RADIUS } from '../shared/level/motion.ts';
 import type { Intent, Player, SebiSnapshot, SebiState } from '../shared/protocol.ts';
 import { route, sees } from './navigation.ts';
 import { routines } from './routines.ts';
 import type { ThermalRound } from './thermal.ts';
 
-const control = { x: 5, z: 10 };
+const control = landmarks.thermostat;
 
 export class Sebi {
   private variant: number;
@@ -121,7 +121,7 @@ export class Sebi {
     if (Math.hypot(player.x - this.pose.x, player.z - this.pose.z) <= EJECT.grab) {
       this.holding = true;
       this.trail = [{ x: player.x, z: player.z }];
-      this.path = route(this.pose, EJECT.drop);
+      this.path = route(this.pose, landmarks.ejectDrop);
       return;
     }
     if (--this.reroute <= 0) {

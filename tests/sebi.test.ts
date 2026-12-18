@@ -4,35 +4,56 @@ import { sees } from '../server/navigation.ts';
 import { Sebi } from '../server/sebi.ts';
 import { ThermalRound } from '../server/thermal.ts';
 import { HZ } from '../shared/constants.ts';
-import { roomAt } from '../shared/level/apartment.ts';
+import { roomAt, walls } from '../shared/level/apartment.ts';
+import { door, farHall, piece } from './places.ts';
 
 test('Sebi sees forward within a 90 degree cone and five metre range', () => {
-  const facingNorth = { x: 7, z: 6, yaw: 0 };
-  assert.equal(sees(facingNorth, { x: 7.95, z: 4.9 }, [], []), true);
-  assert.equal(sees(facingNorth, { x: 8.15, z: 5 }, [], []), false);
-  assert.equal(sees(facingNorth, { x: 7, z: 7 }, [], []), false);
+  // In the open living room, over the rug.
+  const facingNorth = { x: 9.5, z: 3.8, yaw: 0 };
+  assert.equal(roomAt(facingNorth), 'living');
+  assert.equal(sees(facingNorth, { x: 10.45, z: 2.7 }, [], []), true);
+  assert.equal(sees(facingNorth, { x: 10.65, z: 2.8 }, [], []), false);
+  assert.equal(sees(facingNorth, { x: 9.5, z: 4.2 }, [], []), false);
 
-  const facingEast = { x: 4.65, z: 7.6, yaw: -Math.PI / 2 };
-  assert.equal(sees(facingEast, { x: 9.55, z: 7.6 }, [], []), true);
-  assert.equal(sees(facingEast, { x: 9.75, z: 7.6 }, [], []), false);
+  // From the living room straight south through the open living door into the hall.
+  const living = door('living');
+  const facingSouth = { x: living.x + living.w / 2, z: .9, yaw: Math.PI };
+  assert.equal(roomAt({ ...facingSouth, z: facingSouth.z + 4.9 }), 'hall');
+  assert.equal(sees(facingSouth, { x: facingSouth.x, z: facingSouth.z + 4.9 }, [], []), true);
+  assert.equal(sees(facingSouth, { x: facingSouth.x, z: facingSouth.z + 5.1 }, [], []), false);
 });
 
 test('walls, closed doors and tall furniture block sight, and low furniture allows it', () => {
-  const opening = { x: 4.1, z: 4.1, yaw: -Math.PI / 2 };
-  const hallway = { x: 5.3, z: 4.1 };
-  assert.equal(sees(opening, hallway, [], []), true);
-  assert.equal(sees(opening, hallway, ['living'], []), false);
-  assert.equal(sees({ ...opening, z: 3.65 }, { ...hallway, z: 3.65 }, [], []), false);
+  // From the hall north through the living door; 0.5 m west the line hits the wall beside the door.
+  const living = door('living');
+  const opening = { x: living.x + living.w / 2, z: 5.4, yaw: 0 };
+  const inLiving = { x: opening.x, z: 4.0 };
+  assert.equal(roomAt(opening), 'hall');
+  assert.equal(roomAt(inLiving), 'living');
+  assert.equal(sees(opening, inLiving, [], []), true, 'through the open doorway');
+  assert.equal(sees(opening, inLiving, ['living'], []), false);
+  const beside = { x: living.x - .13 };
+  assert.ok(walls.some((w) => beside.x > w.x && beside.x < w.x + w.w && w.z < living.z + living.d && w.z + w.d > living.z));
+  assert.equal(sees({ ...opening, ...beside }, { ...inLiving, ...beside }, [], []), false);
 
-  const behindWardrobe = { x: 9.51, z: 11.35, yaw: 0 };
-  assert.equal(sees(behindWardrobe, { x: 9.51, z: 8.6 }, [], []), false);
-  assert.equal(sees({ ...behindWardrobe, x: 10.15 }, { x: 10.15, z: 8.6 }, [], []), true);
-  assert.equal(sees({ x: 2.4, z: 3.73, yaw: 0 }, { x: 2.4, z: 1.85 }, [], []), true);
+  // The 2.4 m built-in wardrobe in the west hall cuts a diagonal; the straight line beside it is clear.
+  const wardrobe = piece('builtInWardrobe');
+  assert.ok(wardrobe.height >= 1.53);
+  const south = { x: 5.6, z: 10.2, yaw: 0 };
+  assert.equal(roomAt(south), 'hall');
+  assert.equal(sees(south, { x: 6.42, z: 8.5 }, [], []), false);
+  assert.equal(sees(south, { x: 5.6, z: 8.5 }, [], []), true);
+  // Over the low coffee table.
+  const table = piece('coffeeTable').box;
+  assert.ok(piece('coffeeTable').height < 1.53);
+  assert.equal(sees({ x: 9.6, z: table.z + table.d + 1, yaw: 0 }, { x: 9.6, z: table.z - .4 }, [], []), true);
 });
 
 test('switching off a room shortens vision to 1.2 metres', () => {
   const facingEast = { x: 5.6, z: 5.6, yaw: -Math.PI / 2 };
   const distant = { x: 6.85, z: 5.6 };
+  assert.equal(roomAt(facingEast), 'hall');
+  assert.equal(roomAt(distant), 'hall');
   assert.equal(sees(facingEast, distant, [], []), true);
   assert.equal(sees(facingEast, distant, [], ['hall']), false);
   assert.equal(sees(facingEast, { x: 6.75, z: 5.6 }, [], ['hall']), true);
@@ -53,7 +74,7 @@ function simulate(variant: 0 | 1) {
   }
 
   function investigateAwayFromThermostat() {
-    sebi.investigate({ x: 8.4, z: 5.9 });
+    sebi.investigate(farHall);
     until(() => roomAt(snapshot()) === 'hall', 12, 'Sebi should reach the hallway');
     assert.equal(snapshot().state, 'Investigate');
   }

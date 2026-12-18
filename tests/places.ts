@@ -1,0 +1,59 @@
+// Named test poses on plan v3, derived from the level data where possible.
+// Each test asserts the preconditions it relies on (room, sight, reach), so a layout change fails loudly.
+import { EYE_HEIGHT, HZ, WALK_SPEED } from '../shared/constants.ts';
+import { doors, furniture, landmarks, rooms, type Point, type Rect } from '../shared/level/apartment.ts';
+import { route } from '../server/navigation.ts';
+
+export const piece = (id: string) => {
+  const found = furniture.find((p) => p.id === id);
+  if (!found) throw new Error(`no furniture ${id}`);
+  return found;
+};
+export const door = (id: string) => doors.find((d) => d.id === id)!.box;
+export const lightSwitch = (id: string) => rooms.find((r) => r.id === id)!.switch;
+export const center = (box: Rect): Point => ({ x: box.x + box.w / 2, z: box.z + box.d / 2 });
+
+/** Yaw that looks from `from` toward `to` (forward is (-sin yaw, -cos yaw)). */
+export const facing = (from: Point, to: Point) => Math.atan2(-(to.x - from.x), -(to.z - from.z));
+/** Pitch from eye height toward a point `height` metres above the floor. */
+export const pitchTo = (from: Point, to: Point, height: number) =>
+  Math.atan2(height - EYE_HEIGHT, Math.hypot(to.x - from.x, to.z - from.z));
+
+/** Sebi's first stop: at the foot of his bed facing +z toward the dresser TV. */
+export const sebiStart = landmarks.anime;
+/** In Sebi's room, 1.6 m ahead of him at his anime stop, inside his cone and beyond grab range. */
+export const inFront = { x: 3.9, z: 4.1 };
+/** In Sebi's room behind him at his anime stop, beside the head of his bed. */
+export const behind = { x: 4.3, z: 1.5 };
+/** In the hall on his way from his room to the kitchen (the cooking stop). */
+export const hallway = { x: 6.0, z: 5.6 };
+/** A hall point far from his room, for "send him away first" setups. */
+export const farHall = landmarks.clothes;
+
+/** A Sebi pose west of his bed facing +z (his stop's heading), and a spot in his cone within reach of the bed. */
+export const besideSebiBed = { sebi: { x: 1.75, z: 1.8, yaw: Math.PI }, player: { x: 2.35, z: 3.0 } };
+
+/** North of Andrei's bed, looking south (+z) and down at the mattress. */
+export const byAndreiBed = { x: 3.0, z: 7.4, yaw: Math.PI };
+export const down = -.9;
+
+/** Next to the hall light switch, and a Sebi 0.9 m north of the player facing them (his anime heading). */
+export const atHallSwitch = { player: { x: 7.55, z: 9.8 }, sebi: { x: 7.55, z: 8.9, yaw: Math.PI } };
+
+/** Drive a player by stick input along Sebi's nav grid to `target`. Returns true once there. */
+export function walkTo(target: Point, pose: () => Point, send: (x: number, z: number) => void, tick: () => void,
+  maxTicks = 60 * HZ) {
+  const stride = WALK_SPEED / HZ;
+  const path = [...route(pose(), target), target];
+  for (let i = 0; i < maxTicks; i++) {
+    const at = pose();
+    while (path.length > 1 && Math.hypot(path[0].x - at.x, path[0].z - at.z) < 1e-6) path.shift();
+    const next = path[0];
+    const dx = next.x - at.x, dz = next.z - at.z;
+    if (path.length === 1 && Math.hypot(dx, dz) < 1e-6) return true;
+    // A stick deflection below 1 walks a partial stride, so the player lands on each waypoint.
+    send(dx / stride, dz / stride);
+    tick();
+  }
+  return false;
+}

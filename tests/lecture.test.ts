@@ -6,6 +6,10 @@ import { Room } from '../server/room.ts';
 import { HZ, LECTURE } from '../shared/constants.ts';
 import { sebiTakes } from '../shared/data/sebi-questions.ts';
 import type { LectureView, Snapshot } from '../shared/protocol.ts';
+import { sees } from '../server/navigation.ts';
+import { roomAt } from '../shared/level/apartment.ts';
+import { blocked, nearby } from '../shared/level/motion.ts';
+import { atHallSwitch, center, door, facing, inFront, sebiStart } from './places.ts';
 
 const seeded = (seed = 7) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const sebiAnswer = (view: LectureView) => {
@@ -110,7 +114,25 @@ test('no answer counts as wrong, no verdict counts as agreeing, and junk input i
 type Inside = { sessions: Map<string, { character: string | null; pose: { x: number; z: number; yaw: number } }>;
   sebi: { pose: { x: number; z: number; yaw: number } }; dark: string[]; closed: string[] };
 
-// Sebi stands in the hallway facing west; Alex is 0.9 m away next to the hall light switch.
+test('the lecture poses: next to the hall switch in his sight, by the living door in his sight', () => {
+  const { player, sebi } = atHallSwitch;
+  assert.equal(roomAt(player), 'hall');
+  assert.equal(roomAt(sebi), 'hall');
+  assert.equal(blocked(player, []), false);
+  assert.equal(nearby(player).light, 'hall');
+  assert.equal(sees(sebi, player, [], []), true);
+  assert.equal(roomAt(byLivingDoor.player), 'living');
+  assert.equal(nearby(byLivingDoor.player).door, 'living');
+  assert.equal(sees(byLivingDoor.sebi, byLivingDoor.player, [], []), true);
+  assert.equal(roomAt(kitchen), 'kitchen');
+  assert.equal(sees({ ...kitchen, yaw: facing(kitchen, player) }, player, [], []), false, 'the kitchen wall hides the hall switch');
+});
+
+// Alex in the living room right by its door; Sebi 0.9 m north of them facing south (his anime heading).
+const byLivingDoor = { player: { x: 7.43, z: 4.4 }, sebi: { x: 7.43, z: 3.5, yaw: Math.PI } };
+const kitchen = { x: 9.0, z: 6.4 };
+
+// Sebi stands in the hallway facing south; Alex is 0.9 m away next to the hall light switch.
 function caughtAtSwitch() {
   const room = new Room('ABCD');
   room.join('a', 'ABCD'); room.pick('a', 'alex');
@@ -118,9 +140,9 @@ function caughtAtSwitch() {
   room.start();
   const inside = room as unknown as Inside;
   for (const s of inside.sessions.values()) {
-    if (s.character === 'alex') s.pose = { ...s.pose, x: 4.8, z: 4.6 };
+    if (s.character === 'alex') s.pose = { ...s.pose, ...atHallSwitch.player };
   }
-  inside.sebi.pose = { x: 5.6, z: 5.0, yaw: Math.PI / 2 };
+  inside.sebi.pose = { ...atHallSwitch.sebi };
   room.tick();
   return { room, inside, sebi: () => room.snapshot().sebi!, seat: (c: string) => room.snapshot().players.find((p) => p.character === c)! };
 }
@@ -157,7 +179,7 @@ test('Sebi lectures a player he sees pranking outside his room; the player is fr
 test('no lecture when Sebi does not see it, when nothing changed, or inside his room', () => {
   const unseen = caughtAtSwitch();
   // In the kitchen behind the wall: no line of sight to the hall switch.
-  unseen.inside.sebi.pose = { x: 8.4, z: 2.0, yaw: Math.PI / 2 };
+  unseen.inside.sebi.pose = { ...kitchen, yaw: facing(kitchen, atHallSwitch.player) };
   unseen.room.tick();
   assert.equal(unseen.sebi().seen.includes('alex'), false);
   unseen.room.interact('a', 'light');
@@ -188,11 +210,11 @@ test('the lecture screen goes privately to the lectured phone only', () => {
   }
   room.start();
   const inside = room as unknown as Inside;
-  for (const s of inside.sessions.values()) if (s.character === 'alex') s.pose = { ...s.pose, x: 4.8, z: 4.6 };
-  inside.sebi.pose = { x: 5.6, z: 5.0, yaw: Math.PI / 2 };
+  for (const s of inside.sessions.values()) if (s.character === 'alex') s.pose = { ...s.pose, ...byLivingDoor.player };
+  inside.sebi.pose = { ...byLivingDoor.sebi };
   tick();
   // Alex closes the living-room door next to him, in front of Sebi.
-  (handlers.a.interact as (r: object) => void)({ kind: 'door', yaw: Math.atan2(4.8 - 4.55, 4.6 - 4.1), pitch: -.1 });
+  (handlers.a.interact as (r: object) => void)({ kind: 'door', yaw: facing(byLivingDoor.player, center(door('living'))), pitch: -.1 });
   assert.deepEqual(inside.closed, ['living']);
   tick();
   tick();
@@ -211,7 +233,9 @@ test('inside his room a prank is an eject matter, never a lecture', async () => 
   const { Sebi } = await import('../server/sebi.ts');
   const { ThermalRound } = await import('../server/thermal.ts');
   const sebi = new Sebi(0, { ejects: false });
-  const alex = { character: 'alex' as const, connected: true, x: 2.0, z: 8.75, yaw: 0 };
+  const alex = { character: 'alex' as const, connected: true, ...inFront, yaw: 0 };
+  assert.equal(roomAt(alex), 'sebi');
+  assert.equal(sebi.snapshot().x, sebiStart.x);
   sebi.tick(new ThermalRound(), [], [], [alex]);
   assert.ok(sebi.snapshot().seen.includes('alex'), 'he sees Alex in his room');
   assert.equal(sebi.prank(alex), false);

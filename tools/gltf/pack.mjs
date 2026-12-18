@@ -1,0 +1,110 @@
+// Packs tools/out (from tools/blender/bake.py) into the game's assets in shared/apartment/:
+//   tv/apartment.glb      full PBR (base colour, normal, roughness), textures ≤ TV_MAX px, KTX2 (Basis ETC1S)
+//   phone/apartment.glb   base colour only, textures ≤ PHONE_MAX px, KTX2
+//   lightmaps/<room>-<on|off>.ktx2        TV, bake size
+//   lightmaps/<room>-<on|off>-lite.ktx2   phone, half size
+//   manifest.json         per room lightmap scale, byte sizes
+// Geometry: meshopt-compressed (EXT_meshopt_compression) with quantized attributes.
+// Run: node tools/gltf/pack.mjs   (needs `basisu` from Homebrew's basis_universal and `npm install` in tools/gltf)
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { NodeIO } from '@gltf-transform/core';
+import { ALL_EXTENSIONS, EXTMeshoptCompression, KHRTextureBasisu } from '@gltf-transform/extensions';
+import { dedup, prune, quantize, reorder, weld } from '@gltf-transform/functions';
+import { MeshoptEncoder } from 'meshoptimizer';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const root = join(here, '..', '..');
+const src = process.env.SRC ?? join(root, 'tools', 'out');
+const dst = process.env.DST ?? join(root, 'shared', 'apartment');
+const TV_MAX = Number(process.env.TV_MAX ?? 1024);
+const PHONE_MAX = Number(process.env.PHONE_MAX ?? 512);
+const work = mkdtempSync(join(tmpdir(), 'pack-'));
+
+function size(bytes) {
+  // PNG/JPEG header dimensions, enough to pick a resample size.
+  if (bytes[0] === 0x89) return [bytes.readUInt32BE(16), bytes.readUInt32BE(20)];
+  let i = 2;
+  while (i < bytes.length) {
+    const marker = bytes[i + 1], len = bytes.readUInt16BE(i + 2);
+    if (marker >= 0xc0 && marker <= 0xc3) return [bytes.readUInt16BE(i + 7), bytes.readUInt16BE(i + 5)];
+    i += 2 + len;
+  }
+  throw new Error('unknown image');
+}
+
+let n = 0;
+/** One image → KTX2 bytes. colour: sRGB metrics; otherwise linear (normal/roughness). */
+function basis(bytes, mime, max, kind) {
+  const ext = mime === 'image/png' ? 'png' : 'jpg';
+  const input = join(work, `in${n}.${ext}`), output = join(work, `out${n++}.ktx2`);
+  writeFileSync(input, bytes);
+  const [w, h] = size(bytes);
+  const scale = Math.min(1, max / Math.max(w, h));
+  const args = ['-ktx2', '-mipmap', '-comp_level', '2', '-q', kind === 'normal' ? '200' : '160', '-output_file', output];
+  if (kind !== 'colour') args.push('-linear');
+  if (kind === 'normal') args.push('-normal_map');
+  if (scale < 1) args.push('-resample', String(Math.max(4, Math.round(w * scale))), String(Math.max(4, Math.round(h * scale))));
+  execFileSync('basisu', [...args, input], { stdio: 'pipe' });
+  return readFileSync(output);
+}
+
+async function pack(target, max, lite) {
+  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder });
+  await MeshoptEncoder.ready;
+  const doc = await io.read(join(src, 'apartment.glb'));
+  const root = doc.getRoot();
+  if (lite) {
+    for (const m of root.listMaterials()) {
+      m.setNormalTexture(null).setMetallicRoughnessTexture(null).setOcclusionTexture(null).setEmissiveTexture(null);
+    }
+  }
+  await doc.transform(prune(), dedup(), weld());
+  const kinds = new Map();
+  for (const m of root.listMaterials()) {
+    if (m.getBaseColorTexture()) kinds.set(m.getBaseColorTexture(), 'colour');
+    if (m.getEmissiveTexture()) kinds.set(m.getEmissiveTexture(), 'colour');
+    if (m.getNormalTexture()) kinds.set(m.getNormalTexture(), 'normal');
+    if (m.getMetallicRoughnessTexture()) kinds.set(m.getMetallicRoughnessTexture(), 'data');
+  }
+  doc.createExtension(KHRTextureBasisu).setRequired(true);
+  for (const tex of root.listTextures()) {
+    tex.setImage(basis(Buffer.from(tex.getImage()), tex.getMimeType(), max, kinds.get(tex) ?? 'colour')).setMimeType('image/ktx2');
+    tex.setURI(tex.getURI().replace(/\.(png|jpe?g)$/i, '.ktx2'));
+  }
+  await doc.transform(reorder({ encoder: MeshoptEncoder }), quantize());
+  doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.FILTER });
+  mkdirSync(join(dst, target), { recursive: true });
+  const out = join(dst, target, 'apartment.glb');
+  await io.write(out, doc);
+  return statSync(out).size;
+}
+
+const manifest = { generated: new Date().toISOString(), rooms: {}, bytes: {} };
+manifest.bytes.tv = await pack('tv', TV_MAX, false);
+manifest.bytes.phone = await pack('phone', PHONE_MAX, true);
+const maps = JSON.parse(readFileSync(join(src, 'lightmaps.json'), 'utf8'));
+mkdirSync(join(dst, 'lightmaps'), { recursive: true });
+let tvMaps = 0, phoneMaps = 0;
+for (const file of readdirSync(join(src, 'lightmaps')).filter((f) => f.endsWith('.png'))) {
+  const bytes = readFileSync(join(src, 'lightmaps', file));
+  const [w] = size(bytes);
+  const name = file.replace(/\.png$/, '');
+  const full = basis(bytes, 'image/png', w, 'colour');
+  const lite = basis(bytes, 'image/png', Math.max(128, w / 2), 'colour');
+  writeFileSync(join(dst, 'lightmaps', `${name}.ktx2`), full);
+  writeFileSync(join(dst, 'lightmaps', `${name}-lite.ktx2`), lite);
+  tvMaps += full.length; phoneMaps += lite.length;
+}
+for (const [room, info] of Object.entries(maps)) manifest.rooms[room] = { scale: info.scale, size: info.size };
+manifest.bytes.tvLightmaps = tvMaps;
+manifest.bytes.phoneLightmaps = phoneMaps;
+manifest.bytes.tvTotal = manifest.bytes.tv + tvMaps;
+manifest.bytes.phoneTotal = manifest.bytes.phone + phoneMaps;
+writeFileSync(join(dst, 'manifest.json'), JSON.stringify(manifest, null, 1) + '\n');
+rmSync(work, { recursive: true, force: true });
+const mb = (b) => (b / 1e6).toFixed(1) + ' MB';
+console.log(`TV ${mb(manifest.bytes.tvTotal)} (glb ${mb(manifest.bytes.tv)} + lightmaps ${mb(tvMaps)}) · phone ${mb(manifest.bytes.phoneTotal)} (glb ${mb(manifest.bytes.phone)} + lightmaps ${mb(phoneMaps)})`);

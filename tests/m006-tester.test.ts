@@ -9,6 +9,8 @@ import { sebiTakes } from '../shared/data/sebi-questions.ts';
 import { roomAt } from '../shared/level/apartment.ts';
 import { canHide } from '../shared/level/motion.ts';
 import type { LectureView, Player } from '../shared/protocol.ts';
+import { sees } from '../server/navigation.ts';
+import { atHallSwitch, byAndreiBed, farHall, inFront, lightSwitch, sebiStart } from './places.ts';
 
 type Pose = { x: number; z: number; yaw: number };
 type Inside = {
@@ -19,8 +21,12 @@ type Inside = {
 };
 
 const sebiAnswer = (view: LectureView) => view.answers.indexOf(sebiTakes.find((t) => t.take === view.take)!.answerSebi);
-const inFront = { x: 2.0, z: 8.75 }; // 2.2 m ahead of Sebi at his anime stop, inside his room
-const byAndreiBed = { x: 7.3, z: 10.0, yaw: Math.PI / 2 };
+// inFront: ahead of Sebi at his anime stop, inside his room. byAndreiBed: beside Andrei's bed (tests/places.ts).
+// Under the gaming-room bed, and Rada at the light switch inside Sebi's doorway, in his cone while he chases inFront.
+const byGamingBed = { x: 3.0, z: 10.9 };
+const atSebiSwitch = { x: 4.45, z: 3.9 };
+// Just inside Andrei's doorway; walking west he looks across the room at the bed.
+const andreiDoorway = { x: 4.9, z: 6.2, yaw: Math.PI / 2 };
 
 /** Sockets a (alex) and b (rada); Sebi on routine `variant` so runs are repeatable. */
 function round(variant = 0) {
@@ -50,8 +56,8 @@ function round(variant = 0) {
 /** Alex at the hall light switch, Sebi 0.9 m away in the hall looking at him: one light flick = lecture. */
 function lectured() {
   const r = round();
-  r.place('alex', { x: 4.8, z: 4.6 });
-  r.inside.sebi.pose = { x: 5.6, z: 5.0, yaw: Math.PI / 2 };
+  r.place('alex', atHallSwitch.player);
+  r.inside.sebi.pose = { ...atHallSwitch.sebi };
   r.room.tick();
   assert.ok(r.sebi().seen.includes('alex'));
   r.room.interact('a', 'light');
@@ -138,13 +144,14 @@ test('answers from the other phone or an unknown socket never touch the lecture'
 });
 
 test('time running out mid-eject, mid-lecture and while hidden: the replay starts everyone free and visible', () => {
-  // Alex held by the ear, Rada under Marica's bed.
+  // Alex held by the ear, Rada under the gaming-room bed.
   const ear = round();
   ear.place('alex', inFront);
-  ear.place('rada', { x: 10.7, z: 9.6 });
-  ear.room.hide('b', 'maricaBed');
+  assert.ok(canHide(byGamingBed, 'gamingBed'));
+  ear.place('rada', byGamingBed);
+  ear.room.hide('b', 'gamingBed');
   assert.ok(ear.run(4, () => ear.seat('alex').held === 'ear'));
-  assert.equal(ear.seat('rada').hidden, 'maricaBed');
+  assert.equal(ear.seat('rada').hidden, 'gamingBed');
   timeUp(ear.inside);
   ear.room.tick();
   assert.equal(ear.room.snapshot().phase, 'lost');
@@ -184,7 +191,7 @@ test('the result screen does not show a lectured player as still held', () => {
 
 test('two players can hide in the same bed; both are invisible and each comes out where they went in', () => {
   const { room, inside, place, seat, sebi } = round();
-  const radaPose = { x: 7.3, z: 10.8, yaw: Math.PI / 2 };
+  const radaPose = { x: 3.3, z: 7.4, yaw: Math.PI };
   assert.ok(canHide(byAndreiBed, 'andreiBed') && canHide(radaPose, 'andreiBed'));
   place('alex', byAndreiBed);
   place('rada', radaPose);
@@ -192,10 +199,11 @@ test('two players can hide in the same bed; both are invisible and each comes ou
   room.hide('b', 'andreiBed');
   assert.equal(seat('alex').hidden, 'andreiBed');
   assert.equal(seat('rada').hidden, 'andreiBed');
-  // Sebi in the doorway of Andrei's room walking toward the bed (a standing Sebi snaps to his stop's heading).
+  // Sebi in the doorway of Andrei's room walking west into it (a standing Sebi snaps to his stop's heading).
+  for (const at of [byAndreiBed, radaPose]) assert.ok(sees(andreiDoorway, at, [], []), 'both are in his cone from the doorway');
   const look = () => {
-    inside.sebi.pose = { x: 7.4, z: 8.5, yaw: Math.PI };
-    inside.sebi.investigate({ x: 7.4, z: 8.9 });
+    inside.sebi.pose = { ...andreiDoorway };
+    inside.sebi.investigate({ x: andreiDoorway.x - 1, z: andreiDoorway.z });
     room.tick();
   };
   for (let i = 0; i < HZ; i++) {
@@ -217,8 +225,8 @@ test('hidden in a dark room, Sebi walking right past the bed never sees them (co
     place('alex', byAndreiBed);
     if (hide) room.hide('a', 'andreiBed');
     inside.dark.push('andrei');
-    inside.sebi.pose = { x: 7.4, z: 8.4, yaw: Math.PI };
-    inside.sebi.investigate({ x: 7.6, z: 10.6 });
+    inside.sebi.pose = { ...andreiDoorway };
+    inside.sebi.investigate({ x: 2.6, z: 7.2 });
     let seen = 0, closest = Infinity;
     for (let i = 0; i < 12 * HZ; i++) {
       room.tick();
@@ -242,8 +250,12 @@ test('a prank in front of Sebi while he ejects someone starts no lecture', () =>
   place('alex', inFront);
   room.tick();
   assert.equal(sebi().state, 'EjectPlayer');
-  // Rada at the light switch inside his room doorway, flicking it while he is busy with Alex.
-  place('rada', { x: 4.6, z: 8.5 });
+  // Rada at the light switch inside his room doorway, flicking it in front of him while he is busy with Alex.
+  assert.ok(Math.hypot(atSebiSwitch.x - lightSwitch('sebi').x, atSebiSwitch.z - lightSwitch('sebi').z) < 1.25);
+  place('rada', atSebiSwitch);
+  room.tick();
+  assert.equal(sebi().state, 'EjectPlayer');
+  assert.ok(sebi().seen.includes('rada'), 'he sees Rada');
   room.interact('b', 'light');
   assert.deepEqual(room.snapshot().dark, ['sebi'], 'the light did change');
   assert.equal(sebi().state, 'EjectPlayer');
@@ -258,7 +270,7 @@ test('a prank in front of Sebi while he ejects someone starts no lecture', () =>
 test('while he lectures one player he ignores another in his room, then ejects them once the lecture ends', () => {
   const { room, inside, place, seat, sebi, run } = lectured();
   // Move Sebi into his room facing Rada, who stands in front of him.
-  inside.sebi.pose = { x: 3.8, z: 10, yaw: Math.PI / 2 };
+  inside.sebi.pose = { ...sebiStart };
   place('rada', inFront);
   run(2);
   assert.ok(sebi().seen.includes('rada'), 'he sees Rada');
@@ -267,7 +279,7 @@ test('while he lectures one player he ignores another in his room, then ejects t
   for (let i = 0; i < 30 * HZ && sebi().lectures === 0; i++) {
     const v = room.lectureView('a');
     if (v?.stage === 'pick') room.answer('a', sebiAnswer(v));
-    inside.sebi.pose.yaw = Math.PI / 2;
+    inside.sebi.pose.yaw = sebiStart.yaw;
     place('rada', inFront);
     room.tick();
   }
@@ -281,7 +293,7 @@ test('a lecture that interrupts the walk to the thermostat resumes it afterwards
   const sebi = new Sebi(0);
   const players: Player[] = [];
   const step = () => { heat.tick(); sebi.tick(heat, [], [], players); };
-  sebi.investigate({ x: 8.4, z: 5.9 });
+  sebi.investigate(farHall);
   for (let i = 0; i < 12 * HZ && roomAt(sebi.snapshot()) !== 'hall'; i++) step();
   for (let i = 0; i < 2 * HZ; i++) step();
   heat.toggle();

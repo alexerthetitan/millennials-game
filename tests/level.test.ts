@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Room } from '../server/room.ts';
-import { doors, furniture, roomAt, rooms, spawns, walls, WALL_HEIGHT, type Point, type Rect } from '../shared/level/apartment.ts';
+import { doors, furniture, landmarks, roomAt, rooms, spawns, walls, WALL_HEIGHT, type Point, type Rect } from '../shared/level/apartment.ts';
 import { blocked, move, nearby, RADIUS, targetInView } from '../shared/level/motion.ts';
+import { door, lightSwitch, piece, walkTo } from './places.ts';
 
 const epsilon = 1e-8;
 const step = 0.1;
@@ -19,60 +20,76 @@ function contains(box: Rect, point: Point): boolean {
   return point.x >= box.x && point.x <= box.x + box.w && point.z >= box.z && point.z <= box.z + box.d;
 }
 
-test('plan v2 sets the room count, footprint and furniture scale', () => {
+test('plan v3 sets the rooms, footprint and the legend sizes', () => {
   assert.equal(rooms.length, 8);
   assert.equal(doors.length, 7);
   assert.equal(WALL_HEIGHT, 2.6);
   assert.equal(new Set(rooms.map((room) => room.id)).size, rooms.length);
   assert.equal(new Set(doors.map((door) => door.id)).size, doors.length);
   assert.equal(new Set(furniture.map((item) => item.id)).size, furniture.length);
-  close(Math.min(...walls.map((wall) => wall.x)), 0, 'west wall', 0.15);
-  close(Math.min(...walls.map((wall) => wall.z)), 0, 'north wall', 0.15);
-  close(Math.max(...walls.map((wall) => wall.x + wall.w)), 12.38, 'east wall', 0.15);
-  close(Math.max(...walls.map((wall) => wall.z + wall.d)), 11.68, 'south wall', 0.15);
-
-  const landmarks = [
-    { name: 'living room couch', x: 8, z: 175, w: 138, d: 215 },
-    { name: 'living room coffee table', x: 212, z: 215, w: 72, d: 135 },
-    { name: 'kitchen table', x: 665, z: 80, w: 105, d: 165 },
-    { name: 'Sebi bathroom tub', x: 15, z: 590, w: 430, d: 75 },
-    { name: 'Sebi bed', x: 8, z: 905, w: 312, d: 205 },
-    { name: 'Andrei bed', x: 612, z: 890, w: 92, d: 270 },
-    { name: 'Marică desk', x: 1048, z: 803, w: 140, d: 62 },
-  ];
-  for (const { name, ...landmark } of landmarks) {
-    assert.ok(furniture.some(({ box }) => (
-      Math.abs(box.x - landmark.x / 100) < epsilon && Math.abs(box.z - landmark.z / 100) < epsilon
-      && Math.abs(box.w - landmark.w / 100) < epsilon && Math.abs(box.d - landmark.d / 100) < epsilon
-    )), `Missing plan footprint for ${name}`);
+  close(Math.min(...walls.map((wall) => wall.x)), 0, 'west wall', 0.05);
+  close(Math.min(...walls.map((wall) => wall.z)), 0, 'north wall', 0.05);
+  close(Math.max(...walls.map((wall) => wall.x + wall.w)), 12.27, 'east wall', 0.05);
+  close(Math.max(...walls.map((wall) => wall.z + wall.d)), 12.18, 'south wall', 0.05);
+  // Legend sizes of plan v3 (estimated ±10-15 %). Sebi's area also holds the 0.8 m closed balcony.
+  const legend = { living: [4.6, 4.6], kitchen: [4.2, 2.4], bath: [1.8, 2.6], sebi: [3.8 + .8, 4.4], andrei: [3.4, 3.4], gaming: [3.4, 3.4] } as const;
+  for (const [id, [w, d]] of Object.entries(legend)) {
+    const area = rooms.find((room) => room.id === id)!.areas[0];
+    close(area.w, w, `${id} width`, w * .08);
+    close(area.d, d, `${id} depth`, d * .08);
+  }
+  for (const id of ['livingDesk', 'livingSofa', 'livingWardrobe', 'livingRug', 'coffeeTable', 'livingTvUnit', 'fridge',
+    'cornerBench', 'kitchenTable', 'kitchenStoolWest', 'kitchenStoolSouth', 'kitchenCounter', 'cubeShelf', 'washingMachine',
+    'builtInWardrobe', 'shoeCabinet', 'bathtub', 'bathSink', 'bathToilet', 'sebiShelf', 'sebiBed', 'sebiPlant', 'sebiDresser',
+    'thermostat', 'andreiOpenWardrobe', 'andreiCrate', 'clothesDryer', 'andreiChair', 'andreiBed', 'andreiDesk',
+    'gamingWardrobe', 'gamingBookcase', 'gamingBed', 'gamingChair', 'gamingDesk']) {
+    assert.ok(furniture.some((item) => item.id === id), id);
+  }
+  const bed = furniture.find((item) => item.id === 'sebiBed')!.box;
+  close(Math.min(bed.w, bed.d), 1.6, 'Sebi’s bed is a 160', .1);
+  for (const id of ['andreiBed', 'gamingBed']) {
+    const b = furniture.find((item) => item.id === id)!.box;
+    close(Math.min(b.w, b.d), .9, `${id} is a 90`, .05);
   }
 });
 
-test('the orange dashed furniture marks are represented as uncertain', () => {
-  const marks = [
-    { name: 'living room cabinet', x: 77, z: 69 },
-    { name: 'entry strip fixture', x: 493, z: 185.5 },
-    { name: 'kitchen bar', x: 927.5, z: 181.5 },
-    { name: 'kitchen cooking area', x: 1120, z: 181.5 },
-    { name: 'hallway shoe cabinet', x: 492, z: 570 },
-    { name: 'Sebi bathroom washer', x: 54, z: 504 },
-    { name: 'Sebi bathroom laundry basket', x: 152.5, z: 498 },
-    { name: 'Marică bathroom sink', x: 1205, z: 470 },
-    { name: 'Marică bathroom WC tank', x: 1218, z: 543 },
-    { name: 'Marică bathroom WC bowl', x: 1188, z: 543 },
-    { name: 'Marică bathroom shower', x: 1165, z: 665 },
-    { name: 'Andrei wardrobe', x: 831, z: 980 },
-    { name: 'Marică wardrobe', x: 954.5, z: 995 },
-  ];
-  for (const mark of marks) {
-    const point = { x: mark.x / 100, z: mark.z / 100 };
-    assert.ok(furniture.some((item) => item.uncertain && contains(item.box, point)), `Missing uncertain mark for ${mark.name}`);
+test('bath 2 follows plan v3.5: WC by the door, shower tray in the SE corner, sink in the SW corner', () => {
+  const room = rooms.find((r) => r.id === 'bath2')!.areas[0];
+  const ids = furniture.filter((item) => roomAt(center(item.box)) === 'bath2').map((item) => item.id).sort();
+  assert.deepEqual(ids, ['bath2Shower', 'bath2Sink', 'bath2Toilet']);
+  const toilet = piece('bath2Toilet').box, shower = piece('bath2Shower').box, sink = piece('bath2Sink').box;
+  close(room.w, 1.42, 'bath 2 width', .1);
+  close(room.d, 1.85, 'bath 2 depth', .1);
+  close(shower.w, .8, 'shower tray width', .05);
+  close(shower.d, .8, 'shower tray depth', .05);
+  assert.ok(toilet.x + toilet.w > room.x + room.w - .05 && toilet.z < room.z + room.d / 2, 'WC on the east wall near the door');
+  assert.ok(shower.x + shower.w > room.x + room.w - .05 && shower.z + shower.d > room.z + room.d - .05, 'shower in the SE corner');
+  assert.ok(sink.x < room.x + .05 && sink.z + sink.d > room.z + room.d - .05, 'sink in the SW corner');
+});
+
+test('no furniture overlaps a wall and no solid piece narrows a doorway below 0.6 m', () => {
+  const overlap = (a: Rect, b: Rect) => a.x < b.x + b.w - .005 && b.x < a.x + a.w - .005 && a.z < b.z + b.d - .005 && b.z < a.z + a.d - .005;
+  for (const item of furniture) {
+    for (const wall of walls) assert.ok(!overlap(item.box, wall), `${item.id} overlaps a wall`);
+  }
+  for (const door of doors) {
+    const vertical = door.box.w < door.box.d;
+    const span = vertical ? door.box.d : door.box.w;
+    // 0.4 m either side of the doorway the free width across it must stay at least 0.6 m.
+    for (const side of [-1, 1]) {
+      let free = 0;
+      for (let t = .01; t < 1; t += .02) {
+        const along = vertical ? door.box.z + t * span : door.box.x + t * span;
+        const at = vertical ? { x: center(door.box).x + side * .4, z: along } : { x: along, z: center(door.box).z + side * .4 };
+        if (!furniture.some((item) => item.solid && contains(item.box, at))) free += span * .02;
+      }
+      assert.ok(free >= .6, `${door.id} side ${side}: ${free.toFixed(2)} m free`);
+    }
   }
 });
 
 test('all four spawns clear solid obstacles and each other', () => {
-  const livingRoom = roomAt({ x: 1.8, z: 2.8 });
-  assert.ok(livingRoom);
+  const livingRoom = 'living';
   assert.equal(spawns.length, 4);
   for (const [index, spawn] of spawns.entries()) {
     assert.equal(roomAt(spawn), livingRoom, `Spawn ${index + 1} must be in the living room`);
@@ -85,10 +102,14 @@ test('all four spawns clear solid obstacles and each other', () => {
 });
 
 test('capsules collide with walls and solid furniture and clear rounded corners', () => {
-  const start = { x: 2, z: 0.3 };
+  // Beside the head of Sebi's bed, walking north into the exterior wall.
+  const start = { x: 1.75, z: 0.8 };
+  assert.equal(roomAt(start), 'sebi');
   assert.equal(blocked(start, []), false);
+  const north = walls.find((w) => w.x <= start.x && w.x + w.w >= start.x && w.z + w.d < start.z && w.z + w.d > start.z - .5)!;
+  const face = north.z + north.d;
   const result = move(start, 0, -0.5, []);
-  assert.ok(result.z < start.z && result.z >= RADIUS, 'Walk must stop at the exterior wall');
+  assert.ok(result.z < start.z && result.z >= face + RADIUS - epsilon, 'Walk must stop at the exterior wall');
   assert.equal(blocked(result, []), false);
 
   const coffeeTable = furniture.find((item) => item.id === 'coffeeTable');
@@ -153,7 +174,7 @@ test('a simulated walk reaches all rooms and gets within reach of each switch', 
       const target = { x: origin.x + next.x * step, z: origin.z + next.z * step };
       const result = move(position, target.x - position.x, target.z - position.z, []);
       if (Math.hypot(result.x - target.x, result.z - target.z) > epsilon) continue;
-      assert.ok(target.x >= 0 && target.x <= 12.38 && target.z >= 0 && target.z <= 11.68, 'Walk escaped the exterior walls');
+      assert.ok(target.x >= 0 && target.x <= 12.27 && target.z >= 0 && target.z <= 12.18, 'Walk escaped the exterior walls');
       visited.add(key);
       pending.push(next);
     }
@@ -182,12 +203,18 @@ test('the server toggles a nearby room light and enforces a closed door during p
       room.tick();
     }
   };
+  const alex = () => room.snapshot().players.find((player) => player.character === 'alex')!;
+  const walk = (to: Point) => assert.ok(walkTo(to, alex, (x, z) => room.input('one', { x, z, yaw: 0 }), () => room.tick()), 'walked there');
 
   room.interact('one', 'light');
   assert.deepEqual(room.snapshot().dark, []);
-  advance(0, -1, 2);
-  advance(1, 0, 16);
-  advance(0, 1, 17);
+  // Walk to the living-room switch beside its door, and to the doorway just inside the room.
+  const atSwitch = { x: lightSwitch('living').x + .1, z: lightSwitch('living').z - .45 };
+  const living = door('living');
+  const inDoorway = { x: living.x + living.w / 2, z: living.z - .3 };
+  assert.equal(roomAt(atSwitch), 'living');
+  assert.equal(roomAt(inDoorway), 'living');
+  walk(atSwitch);
   room.interact('one', 'light');
   assert.deepEqual(room.snapshot().dark, ['living']);
   room.interact('two', 'light');
@@ -195,11 +222,10 @@ test('the server toggles a nearby room light and enforces a closed door during p
   room.interact('one', 'light');
   assert.deepEqual(room.snapshot().dark, []);
 
-  advance(0, 1, 6);
-  advance(1, 0, 8);
+  walk(inDoorway);
   room.interact('one', 'door');
   assert.deepEqual(room.snapshot().closed, ['living']);
-  advance(1, 0, 8);
+  advance(0, 1, 8);
   const stopped = room.snapshot().players.find((player) => player.character === 'alex');
   assert.ok(stopped);
   assert.equal(roomAt(stopped), 'living');
@@ -207,19 +233,39 @@ test('the server toggles a nearby room light and enforces a closed door during p
 
   room.interact('one', 'door');
   assert.deepEqual(room.snapshot().closed, []);
-  advance(1, 0, 8);
+  advance(0, 1, 8);
   const crossed = room.snapshot().players.find((player) => player.character === 'alex');
   assert.ok(crossed);
   assert.equal(roomAt(crossed), 'hall');
 });
 
 test('USE picks the closest visible control and ignores unreachable or off-camera targets', () => {
-  const east = -Math.PI / 2;
-  assert.equal(targetInView({ x: 4.9, z: 10 }, east, -.13)?.kind, 'thermostat');
-  assert.equal(targetInView({ x: 4.9, z: 10 }, -east, -.13), undefined);
-  assert.equal(targetInView({ x: 4.9, z: 10 }, east, 1), undefined);
-  assert.equal(targetInView({ x: 5.85, z: 10 }, -east, -.13), undefined);
-  assert.equal(targetInView({ x: 3.9, z: 3.69 }, east, -.24)?.kind, 'light');
-  assert.equal(targetInView({ x: 3.9, z: 4.12 }, east, -.24)?.kind, 'door');
-  assert.equal(targetInView({ x: 1.77, z: 1.97 }, east, -.13), undefined);
+  const east = -Math.PI / 2, south = Math.PI;
+  // Where Sebi stands to switch it off, facing the thermostat on the wall left of his door.
+  const thermostat = landmarks.thermostat;
+  assert.equal(targetInView(thermostat, east)?.kind, 'thermostat');
+  assert.equal(targetInView(thermostat, -east), undefined);
+  // In the bath, right behind the same wall, facing it: out of reach through the wall.
+  const throughWall = { x: 5.1, z: thermostat.z };
+  assert.equal(roomAt(throughWall), 'bath');
+  assert.equal(targetInView(throughWall, -east), undefined);
+  // In the living room by its door: the switch is closer, then the door is.
+  assert.equal(targetInView({ x: 7.95, z: 4.1 }, south)?.kind, 'light');
+  assert.equal(targetInView({ x: 7.2, z: 4.3 }, south)?.kind, 'door');
+  // Next to the couch nothing is in reach.
+  const couch = piece('livingSofa').box;
+  assert.equal(targetInView({ x: 9.5, z: couch.z + couch.d + .37 }, east), undefined);
+});
+
+test('the bath 2 door cannot be used through the hall dividing wall', () => {
+  const byFrontDoor = { x: 8.25, z: 9.8 };
+  assert.equal(roomAt(byFrontDoor), 'hall');
+  assert.equal(blocked(byFrontDoor, []), false);
+  assert.notEqual(nearby(byFrontDoor).door, 'bath2');
+  for (let yaw = -Math.PI; yaw < Math.PI; yaw += Math.PI / 8) {
+    assert.notEqual(targetInView(byFrontDoor, yaw)?.id, 'bath2');
+  }
+  // Control: the same door is still usable from the corridor in front of it.
+  const inFront = { x: 6.0, z: 9.9 };
+  assert.equal(nearby(inFront).door, 'bath2');
 });

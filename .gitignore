@@ -4,3 +4,10 @@ logs/*
 !logs/README.md
 .DS_Store
 *.tsbuildinfo
+
+# M-019 asset pipeline
+tools/textures/cache/
+tools/rooms/*/preview/
+tools/out/
+tools/gltf/node_modules/
+__pycache__/

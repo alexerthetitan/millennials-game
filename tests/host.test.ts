@@ -4,7 +4,8 @@ import test from 'node:test';
 import { feeds, roomOccupants, timer } from '../host/cameras.ts';
 import { Room } from '../server/room.ts';
 import { HZ } from '../shared/constants.ts';
-import { rooms, type Point } from '../shared/level/apartment.ts';
+import { roomAt, rooms, type Point } from '../shared/level/apartment.ts';
+import { door, walkTo } from './places.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 
 const code = 'ABCD';
@@ -66,12 +67,16 @@ test('a moving player switches feeds at the doorway and returns after reconnecti
       room.tick();
     }
   };
-  advance(0, -1, 2);
-  advance(1, 0, 16);
-  advance(0, 1, 23);
-  advance(1, 0, 10);
+  // Walk to just inside the living-room door, then step south through it into the hall.
+  const living = door('living');
+  const inDoorway = { x: living.x + living.w / 2, z: living.z - .25 };
+  const alex = () => room.snapshot().players.find((p) => p.character === 'alex')!;
+  assert.ok(walkTo(inDoorway, alex, (x, z) => room.input('one', { x, z, yaw: 0 }), () => room.tick()));
+  advance(0, 1, 1);
+  assert.equal(roomAt(alex()), 'living');
   assert.deepEqual(roomOccupants(room.snapshot(), 'living').sort(), ['alex', 'rada']);
-  advance(1, 0, 6);
+  advance(0, 1, 5);
+  assert.equal(roomAt(alex()), 'hall');
   assert.deepEqual(roomOccupants(room.snapshot(), 'living'), ['rada']);
   assert.deepEqual(roomOccupants(room.snapshot(), 'hall'), ['alex']);
 

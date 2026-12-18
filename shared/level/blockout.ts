@@ -37,7 +37,7 @@ class Batch {
 }
 
 function piece(batch: Batch, item: Piece, accent: string) {
-  const { box: { x, z, w, d }, height: h, kind, id } = item;
+  const { box: { x, z, w, d }, height: h, kind } = item;
   function box(u: number, y: number, v: number, width: number, height: number, depth: number, color: string) {
     batch.box(x + w * u, y, z + d * v, width * w, height, depth * d, color);
   }
@@ -75,19 +75,17 @@ function piece(batch: Batch, item: Piece, accent: string) {
       }
       break;
     case 'bed': {
+      // Headboard on the short side against the wall: left for the long single beds, top for Sebi's 160.
       box(0, .09, 0, 1, h - .25, 1, trim);
       box(.01, h - .16, .01, .98, .16, .98, white);
-      if (id === 'andreiBed') {
-        box(0, .03, 0, 1, .89, .065, wood);
-        box(.17, h, .09, .66, .12, .14, white);
-        box(0, h, .29, 1, .09, .71, accent);
-        box(0, h + .09, .32, 1, .025, .06, white);
+      if (w > d) {
+        box(0, .03, 0, .04, .89, 1, wood);
+        box(.06, h, .2, .14, .12, .6, white);
+        box(.28, h, 0, .72, .09, 1, accent);
       } else {
-        const double = id === 'doubleBed';
-        box(double ? 0 : .86, .03, 0, double ? .064 : .14, .91, 1, wood);
-        for (const v of double ? [.08, .54] : [.1]) box(double ? .085 : .46, h, v, double ? .17 : .35, .13, .39, white);
-        box(double ? .29 : 0, h, 0, double ? .71 : .44, .09, 1, accent);
-        box(.34, h + .09, 0, .06, .025, 1, '#fbe5be');
+        box(0, .03, 0, 1, .89, .045, wood);
+        for (const u of [.1, .55]) box(u, h, .06, .35, .13, .14, white);
+        box(0, h, .28, 1, .09, .72, accent);
       }
       break;
     }
@@ -106,19 +104,26 @@ function piece(batch: Batch, item: Piece, accent: string) {
     case 'toilet':
     case 'sink':
     case 'tub':
+    case 'shower':
     case 'washer':
       box(0, 0, 0, 1, h, 1, enamel);
-      if (kind === 'sink' || kind === 'tub' || h < .5) {
+      if (kind === 'sink' || kind === 'tub' || kind === 'shower' || h < .5) {
         box(.06, h, .12, .88, .01, .76, '#8fc6d4');
         box(.09, h + .01, .19, .82, .01, .62, '#c2ddda');
       }
       if (kind === 'washer') box(.19, .17, .99, .62, .53, .02, ink);
       break;
-    case 'shower':
-      box(0, 0, 0, 1, .13, 1, enamel);
-      box(.92, .13, 0, .08, h, 1, '#62a3b6');
-      box(0, .13, .94, 1, h, .06, '#8ccbd3');
-      box(0, h, 0, .04, .04, 1, enamel);
+    case 'fridge':
+      box(0, 0, 0, 1, h, 1, '#e9eef0');
+      box(.99, h * .62, .1, .02, .02, .8, '#9aa6ab');
+      break;
+    case 'bench':
+      box(0, 0, 0, 1, h, 1, '#a97c52');
+      box(0, h, 0, 1, .06, 1, '#c9b38f');
+      break;
+    case 'plant':
+      box(.2, 0, .2, .6, .3, .6, '#c96f4a');
+      box(0, .3, 0, 1, h - .3, 1, '#4f8a3c');
       break;
     case 'counter':
       box(.02, 0, .02, .96, h - .07, .96, accent);
@@ -151,6 +156,54 @@ function floor(batch: Batch, area: Rect, tiles: boolean) {
   }
 }
 
+function lightSwitch(batch: Batch, { x, z }: { x: number; z: number }) {
+  batch.box(x - .045, 1.15, z - .045, .09, .145, .09, ink);
+  batch.box(x - .05, 1.18, z - .05, .1, .085, .1, '#ffe25a');
+}
+
+function doorFrame(batch: Batch, r: Rect) {
+  const flat = r.w > r.d;
+  const { x, z, w, d } = r;
+  batch.box(x - .024, 2.08, z - .024, w + .048, .09, d + .048, trim);
+  for (const end of [0, 1]) {
+    batch.box(x + (flat ? end * w : 0) - .02, 0, z + (flat ? 0 : end * d) - .02,
+      flat ? .045 : .095, 2.08, flat ? .095 : .045, trim);
+  }
+}
+
+function doorLeaf(batch: Batch, r: Rect) {
+  const flat = r.w > r.d;
+  const { x, z, w, d } = r;
+  batch.slab(r, 0, 2.08, wood);
+  batch.box(x + (flat ? w * .74 : -.04), .96, z + (flat ? -.04 : d * .74),
+    flat ? .1 : .13, .06, flat ? .13 : .1, '#ffcb68');
+}
+
+/** The visible shape of every USE target, for its silhouette outline: the same boxes the world draws.
+ *  Keys come from `shapeKey` (shared/highlight.ts); a door has one shape open (its frame) and one closed (its leaf). */
+export function targetShapes() {
+  const shapes = new Map<string, BufferGeometry>();
+  const add = (key: string, draw: (batch: Batch) => void) => {
+    const batch = new Batch();
+    draw(batch);
+    const mesh = batch.mesh();
+    mesh.material.dispose();
+    shapes.set(key, mesh.geometry);
+  };
+  for (const room of rooms) add(`light:${room.id}`, (b) => lightSwitch(b, room.switch));
+  for (const door of doors) {
+    add(`door:${door.id}:open`, (b) => doorFrame(b, door.box));
+    add(`door:${door.id}:closed`, (b) => doorLeaf(b, door.box));
+  }
+  for (const item of furniture) {
+    const key = item.kind === 'thermostat' ? 'thermostat:sebi' : item.kind === 'bed' || item.kind === 'wardrobe' ? `hide:${item.id}` : '';
+    if (!key) continue;
+    // Without the floor shadow: outline the piece, not its footprint.
+    add(key, (b) => piece(b, { ...item, solid: false }, '#ffffff'));
+  }
+  return shapes;
+}
+
 export function buildApartment() {
   const groups = new Map(rooms.map((room) => [room.id, new Batch()]));
   const batch = (id: RoomId) => groups.get(id)!;
@@ -159,12 +212,10 @@ export function buildApartment() {
   for (const room of rooms) {
     const group = batch(room.id);
     for (const area of room.areas) {
-      floor(group, area, room.id.endsWith('Bath') || room.id === 'kitchen');
+      floor(group, area, room.id.startsWith('bath') || room.id === 'kitchen');
       group.slab(area, WALL_HEIGHT, .04, '#fff3de');
     }
-    const { x, z } = room.switch;
-    group.box(x - .045, 1.15, z - .045, .09, .145, .09, ink);
-    group.box(x - .05, 1.18, z - .05, .1, .085, .1, '#ffe25a');
+    lightSwitch(group, room.switch);
   }
   for (const r of walls) {
     frame.slab(r, 0, WALL_HEIGHT, '#f4ddbc');
@@ -196,18 +247,10 @@ export function buildApartment() {
     piece(batch(id), item, rooms.find((room) => room.id === id)!.color);
   }
   for (const { id, box: r } of doors) {
-    const flat = r.w > r.d;
-    const { x, z, w, d } = r;
     frame.slab(r, 2.13, WALL_HEIGHT - 2.13, '#f6debb');
-    frame.box(x - .024, 2.08, z - .024, w + .048, .09, d + .048, trim);
-    for (const end of [0, 1]) {
-      frame.box(x + (flat ? end * w : 0) - .02, 0, z + (flat ? 0 : end * d) - .02,
-        flat ? .045 : .095, 2.08, flat ? .095 : .045, trim);
-    }
+    doorFrame(frame, r);
     const panel = new Batch();
-    panel.slab(r, 0, 2.08, wood);
-    panel.box(x + (flat ? w * .74 : -.04), .96, z + (flat ? -.04 : d * .74),
-      flat ? .1 : .13, .06, flat ? .13 : .1, '#ffcb68');
+    doorLeaf(panel, r);
     leaves.set(id, panel.mesh());
   }
   return { frame: frame.mesh(), leaves, surfaces: new Map([...groups].map(([id, group]) => [id, group.mesh()])) };

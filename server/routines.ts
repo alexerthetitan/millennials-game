@@ -1,7 +1,11 @@
-const anime = { activity: 'anime', x: 3.8, z: 10, yaw: Math.PI / 2, seconds: 24 };
-const cooking = { activity: 'cooking', x: 8.4, z: 2.9, yaw: -Math.PI / 2, seconds: 28 };
-const clothes = { activity: 'clothes', x: 3.2, z: 7.8, yaw: 0, seconds: 22 };
-const mirror = { activity: 'mirror', x: 6.7, z: 5.7, yaw: Math.PI / 2, seconds: 20 };
+import { landmarks } from '../shared/level/apartment.ts';
+
+// Plan v3 stops: anime at the foot of his bed, cooking at the counter, clothes at the built-in wardrobe,
+// the mirror on the entrance-hall side of the dividing wall.
+const anime = { activity: 'anime', ...landmarks.anime, seconds: 24 };
+const cooking = { activity: 'cooking', ...landmarks.cooking, seconds: 28 };
+const clothes = { activity: 'clothes', ...landmarks.clothes, seconds: 22 };
+const mirror = { activity: 'mirror', ...landmarks.mirror, seconds: 20 };
 
 export const routines = [
   [anime, cooking, clothes, mirror],

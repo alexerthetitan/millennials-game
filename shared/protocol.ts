@@ -32,7 +32,9 @@ export type Result = { ok: true } | Failure;
 export type JoinResult = { ok: true; token: string; character: Character | null } | Failure;
 export type Destination = 'select' | 'lobby' | 'replay' | 1;
 export type UseKind = 'door' | 'light' | 'thermostat' | 'hide';
-export interface UseRequest { kind: UseKind; yaw: number; pitch: number }
+/** `id`: the target the phone outlined; the server takes it when it is still valid from the player's pose.
+ *  `pitch` is ignored since M-019 (the target is the nearest usable object in front); kept for older clients. */
+export interface UseRequest { kind: UseKind; yaw: number; id?: string; pitch?: number }
 export interface Commands {
   probe: (reply: () => void) => void;
   navigate: (target: Destination, reply: (result: Result) => void) => void;

@@ -3,16 +3,19 @@ import test from 'node:test';
 import { sees } from '../server/navigation.ts';
 import { Room } from '../server/room.ts';
 import { HIDE, HZ } from '../shared/constants.ts';
-import { OUTLINE, outlineState, targetBounds } from '../shared/highlight.ts';
-import { furniture, roomAt } from '../shared/level/apartment.ts';
+import { OUTLINE, outlineState } from '../shared/highlight.ts';
+import { roomAt, rooms, walls, type Point } from '../shared/level/apartment.ts';
 import { blocked, canHide, distanceTo, hideSpots, targetInView } from '../shared/level/motion.ts';
+import { besideSebiBed, byAndreiBed, down, facing, piece } from './places.ts';
 
 type Pose = { x: number; z: number; yaw: number };
 type Inside = { sessions: Map<string, { character: string | null; pose: Pose }>; sebi: { pose: Pose } };
 
-// Next to Andrei's bed (x 6.12–7.04), looking west and down at the mattress.
-const byAndreiBed = { x: 7.3, z: 10.0, yaw: Math.PI / 2 };
-const down = -.9;
+// Next to Andrei's bed, looking south and down at the mattress (tests/places.ts).
+const andreiBed = piece('andreiBed').box;
+// In the west hall in front of the built-in wardrobe, facing it (east).
+const byHallWardrobe = { x: 5.95, z: 9.5, yaw: -Math.PI / 2 };
+const inside = (at: Point) => rooms.some((r) => r.areas.some((a) => at.x >= a.x && at.x < a.x + a.w && at.z >= a.z && at.z < a.z + a.d));
 
 function round() {
   const room = new Room('ABCD');
@@ -27,17 +30,25 @@ function round() {
   return { room, inside, place, seat, sebi: () => room.snapshot().sebi! };
 }
 
-test('the three beds and two wardrobes are hiding spots, outlined yellow over the whole piece', () => {
+test('the three beds and three wardrobes are hiding spots, outlined yellow', () => {
   assert.deepEqual(hideSpots.map((s) => s.id).sort(),
-    ['andreiBed', 'andreiWardrobe', 'doubleBed', 'maricaBed', 'maricaWardrobe']);
-  const target = targetInView(byAndreiBed, byAndreiBed.yaw, down);
+    ['andreiBed', 'builtInWardrobe', 'gamingBed', 'gamingWardrobe', 'livingWardrobe', 'sebiBed']);
+  assert.equal(roomAt(byAndreiBed), 'andrei');
+  assert.equal(blocked(byAndreiBed, []), false);
+  const target = targetInView(byAndreiBed, byAndreiBed.yaw);
   assert.deepEqual(target && [target.kind, target.id], ['hide', 'andreiBed']);
   assert.equal(outlineState('hide', 'andreiBed', { heating: true, dark: ['andrei'] }), 'neutral');
   assert.equal(OUTLINE.neutral, '#ffd21f');
-  const bed = furniture.find((p) => p.id === 'andreiBed')!;
-  assert.deepEqual(targetBounds('hide', 'andreiBed'), { x: bed.box.x, z: bed.box.z, w: bed.box.w, d: bed.box.d, y: 0, h: bed.height });
-  assert.equal(targetInView(byAndreiBed, -Math.PI / 2, down)?.id, 'andreiWardrobe', 'turned around, the wardrobe behind you instead');
-  assert.equal(targetInView({ ...byAndreiBed, x: 7.04 + HIDE.reach + .1 }, byAndreiBed.yaw, down), undefined, 'not from across the room');
+  assert.equal(targetInView(byAndreiBed, 0), undefined, 'turned around, nothing to hide in (his open wardrobe is a shelf)');
+  // No bed and wardrobe share a reach on plan v3: the wardrobe case is the hall's built-in one.
+  assert.equal(roomAt(byHallWardrobe), 'hall');
+  assert.equal(blocked(byHallWardrobe, []), false);
+  const wardrobe = targetInView(byHallWardrobe, byHallWardrobe.yaw);
+  assert.deepEqual(wardrobe && [wardrobe.kind, wardrobe.id], ['hide', 'builtInWardrobe']);
+  assert.notEqual(targetInView(byHallWardrobe, -byHallWardrobe.yaw)?.id, 'builtInWardrobe', 'turned around, not the wardrobe');
+  const far = { ...byAndreiBed, z: andreiBed.z - HIDE.reach - .1 };
+  assert.equal(roomAt(far), 'andrei');
+  assert.equal(targetInView(far, byAndreiBed.yaw), undefined, 'not from across the room');
   // Every spot is reachable from somewhere a player can actually stand.
   for (const spot of hideSpots) {
     let reachable = false;
@@ -46,7 +57,7 @@ test('the three beds and two wardrobes are hiding spots, outlined yellow over th
         const at = { x, z };
         if (blocked(at, []) || distanceTo(at, spot.box) > HIDE.reach) continue;
         for (let yaw = -Math.PI; yaw < Math.PI && !reachable; yaw += Math.PI / 16) {
-          for (const pitch of [0, -.5, -.9]) if (targetInView(at, yaw, pitch)?.id === spot.id) reachable = true;
+          if (targetInView(at, yaw)?.id === spot.id) reachable = true;
         }
       }
     }
@@ -73,8 +84,10 @@ test('USE hides you, you cannot move or use anything, and USE again brings you o
   room.tick();
   assert.ok(seat('alex').x < byAndreiBed.x, 'walks again');
   // Out of reach and junk ids are refused; a new round starts everyone out of hiding.
-  room.hide('a', 'maricaWardrobe');
+  assert.equal(canHide(byAndreiBed, 'gamingWardrobe'), false);
+  room.hide('a', 'gamingWardrobe');
   room.hide('a', 'couch');
+  room.hide('a', 'livingSofa');
   assert.equal(seat('alex').hidden, undefined);
   place('alex', byAndreiBed);
   room.hide('a', 'andreiBed');
@@ -86,9 +99,10 @@ test('a hidden player is never seen, even in his cone: 200 checks where he would
   const { room, inside, place, seat, sebi } = round();
   const spots = [
     { pose: byAndreiBed, spot: 'andreiBed' },
-    { pose: { x: 3.4, z: 9.5, yaw: 0 }, spot: 'doubleBed' },
-    { pose: { x: 10.7, z: 9.6, yaw: 0 }, spot: 'maricaBed' },
+    { pose: { x: 4.0, z: 1.5, yaw: 0 }, spot: 'sebiBed' },
+    { pose: { x: 3.0, z: 10.9, yaw: 0 }, spot: 'gamingBed' },
   ];
+  for (const { pose, spot } of spots) assert.ok(canHide(pose, spot) && !blocked(pose, []), spot);
   let random = 11;
   const next = () => (random = (random * 16807) % 2147483647) / 2147483647;
   let checks = 0, tries = 0;
@@ -119,16 +133,27 @@ test('a hidden player is never seen, even in his cone: 200 checks where he would
   assert.equal(checks, 200);
 });
 
+test('the chase-by-the-bed poses: in his cone, out of grab range, within reach of his bed', () => {
+  const { sebi, player } = besideSebiBed;
+  assert.equal(roomAt(sebi), 'sebi');
+  assert.equal(roomAt(player), 'sebi');
+  assert.equal(blocked(player, []), false);
+  assert.equal(sees(sebi, player, [], []), true);
+  assert.ok(Math.hypot(player.x - sebi.x, player.z - sebi.z) > .7 + .3, 'not grabbed on the first tick');
+  assert.equal(canHide(player, 'sebiBed'), true);
+});
+
 test('a player Sebi is chasing in his room escapes by hiding under his bed', () => {
   const { room, inside, place, seat, sebi } = round();
-  place('alex', { x: 2.0, z: 8.75 });
+  inside.sebi.pose = { ...besideSebiBed.sebi };
+  place('alex', besideSebiBed.player);
   room.tick();
   assert.equal(sebi().state, 'EjectPlayer');
   assert.equal(sebi().target, 'alex');
-  // Alex dives under the double bed before Sebi reaches them.
-  place('alex', { x: 2.0, z: 8.75 });
-  room.hide('a', 'doubleBed');
-  assert.equal(seat('alex').hidden, 'doubleBed');
+  // Alex dives under Sebi's bed before Sebi reaches them.
+  place('alex', besideSebiBed.player);
+  room.hide('a', 'sebiBed');
+  assert.equal(seat('alex').hidden, 'sebiBed');
   for (let i = 0; i < 4 * HZ; i++) room.tick();
   assert.notEqual(sebi().state, 'EjectPlayer');
   assert.equal(sebi().ejections, 0);
@@ -137,12 +162,15 @@ test('a player Sebi is chasing in his room escapes by hiding under his bed', () 
 });
 
 test('you cannot hide while Sebi holds you by the ear or lectures you', () => {
-  const { room, place, seat, sebi } = round();
-  place('alex', { x: 2.0, z: 8.75 });
+  const { room, inside, place, seat, sebi } = round();
+  inside.sebi.pose = { ...besideSebiBed.sebi };
+  place('alex', besideSebiBed.player);
   for (let i = 0; i < 4 * HZ && seat('alex').held !== 'ear'; i++) room.tick();
   assert.equal(seat('alex').held, 'ear');
-  room.hide('a', 'doubleBed');
-  room.use('a', { kind: 'hide', yaw: Math.PI, pitch: down });
+  const held = seat('alex');
+  assert.equal(canHide(held, 'sebiBed'), true, 'the bed is in reach: only the ear stops it');
+  room.hide('a', 'sebiBed');
+  room.use('a', { kind: 'hide', yaw: facing(held, { x: held.x, z: piece('sebiBed').box.z + 1 }), pitch: down });
   assert.equal(seat('alex').hidden, undefined);
   assert.equal(sebi().state, 'EjectPlayer');
 });
@@ -152,19 +180,51 @@ test('other players and the TV world never draw a hidden player', async () => {
   assert.match(source, /group\.visible = !!player\?\.connected && id !== me && !player\.hidden/);
 });
 
-test('no hiding through a wall: the back-to-back wardrobes only from their own room', () => {
-  // Found by the M-006 reviewer: both spots were within reach of the wardrobe on the other side of the wall.
-  const inMarica = { x: 9.37, z: 8.46 }, inAndrei = { x: 8.47, z: 8.76 };
-  assert.equal(roomAt(inMarica), 'marica');
-  assert.equal(roomAt(inAndrei), 'andrei');
-  for (const [at, other] of [[inMarica, 'andreiWardrobe'], [inAndrei, 'maricaWardrobe']] as const) {
+test('no hiding through a wall: the hall wardrobe from Bath 2 and Andrei\'s bed from the gaming room', () => {
+  // Found by the M-006 reviewer on plan v2. On plan v3 two spots sit within reach of another room across a wall.
+  const inBath2 = { x: 6.0, z: 10.55 }, inGaming = { x: 4.45, z: 8.9 };
+  assert.equal(roomAt(inBath2), 'bath2');
+  assert.equal(roomAt(inGaming), 'gaming');
+  for (const [at, other] of [[inBath2, 'builtInWardrobe'], [inGaming, 'andreiBed']] as const) {
+    assert.equal(blocked(at, []), false);
+    assert.ok(distanceTo(at, piece(other).box) <= HIDE.reach, `${other} is within reach across the wall`);
     assert.equal(canHide(at, other), false, other);
     for (let yaw = -Math.PI; yaw < Math.PI; yaw += Math.PI / 32) {
-      for (const pitch of [0, -.4, -.8]) assert.notEqual(targetInView(at, yaw, pitch)?.id, other, `${other} at yaw ${yaw.toFixed(2)}`);
+      assert.notEqual(targetInView(at, yaw)?.id, other, `${other} at yaw ${yaw.toFixed(2)}`);
+    }
+  }
+  // Every standable point of another room within reach of a spot is refused too.
+  for (const spot of hideSpots) {
+    const own = roomAt({ x: spot.box.x + spot.box.w / 2, z: spot.box.z + spot.box.d / 2 });
+    for (let x = spot.box.x - HIDE.reach; x <= spot.box.x + spot.box.w + HIDE.reach; x += .05) {
+      for (let z = spot.box.z - HIDE.reach; z <= spot.box.z + spot.box.d + HIDE.reach; z += .05) {
+        const at = { x, z };
+        if (!inside(at) || roomAt(at) === own || blocked(at, [])) continue;
+        assert.equal(canHide(at, spot.id), false, `${spot.id} from ${roomAt(at)} at ${x.toFixed(2)}, ${z.toFixed(2)}`);
+      }
     }
   }
   const { room, place, seat } = round();
-  place('alex', inMarica);
-  room.hide('a', 'andreiWardrobe');
+  place('alex', inBath2);
+  room.hide('a', 'builtInWardrobe');
   assert.equal(seat('alex').hidden, undefined);
+});
+
+// Plan v3: the hall's dividing wall runs right beside the built-in wardrobe; both sides are the room 'hall',
+// so canHide also refuses when a wall stands between the player and the spot.
+test('no hiding through a wall inside one room: the built-in wardrobe from the entrance hall', () => {
+  // The hall's dividing wall (x 6.64-6.77) runs right beside the built-in wardrobe; both sides are room 'hall'.
+  const wardrobe = piece('builtInWardrobe').box;
+  const divider = walls.find((w) => w.x > wardrobe.x + wardrobe.w - .01 && w.x < wardrobe.x + wardrobe.w + .2 && w.d > 3)!;
+  assert.ok(divider, 'the dividing wall');
+  let probed = 0;
+  for (let x = divider.x + divider.w + .18; x < divider.x + divider.w + HIDE.reach; x += .03) {
+    for (let z = wardrobe.z - HIDE.reach; z <= wardrobe.z + wardrobe.d + HIDE.reach; z += .03) {
+      const at = { x, z };
+      if (roomAt(at) !== 'hall' || blocked(at, []) || distanceTo(at, wardrobe) > HIDE.reach) continue;
+      probed++;
+      assert.equal(canHide(at, 'builtInWardrobe'), false, `(${x.toFixed(2)}, ${z.toFixed(2)})`);
+    }
+  }
+  assert.ok(probed > 10, `entrance-hall points within reach of the wardrobe: ${probed}`);
 });

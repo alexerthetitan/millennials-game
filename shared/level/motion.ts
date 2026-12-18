@@ -1,5 +1,5 @@
 import type { UseKind } from '../protocol.ts';
-import { EYE_HEIGHT, HIDE, ROUND } from '../constants.ts';
+import { HIDE, ROUND } from '../constants.ts';
 import { doors, furniture, roomAt, rooms, walls, type Point, type Rect } from './apartment.ts';
 
 export const RADIUS = .18;
@@ -43,46 +43,91 @@ export function move(pos: Point, dx: number, dz: number, closed: string[]): Poin
 /** Beds you can crawl under and wardrobes you can climb into. */
 export const hideSpots = furniture.filter((piece) => piece.kind === 'bed' || piece.kind === 'wardrobe');
 
-// Only from the same room: wardrobes in Andrei's and Marica's rooms sit back to back across a wall.
+// Only from the same room and with no wall in between (rooms share walls; the hall has a wall inside it).
 const spotRoom = new Map(hideSpots.map((spot) => [spot.id, roomAt({ x: spot.box.x + spot.box.w / 2, z: spot.box.z + spot.box.d / 2 })]));
 
 export function canHide(pos: Point, id: string) {
   const spot = hideSpots.find((piece) => piece.id === id);
-  return !!spot && distanceTo(pos, spot.box) <= HIDE.reach && spotRoom.get(id) === roomAt(pos);
+  if (!spot || distanceTo(pos, spot.box) > HIDE.reach || spotRoom.get(id) !== roomAt(pos)) return false;
+  // One room can have a wall inside it (the hall's dividing wall runs beside the built-in wardrobe).
+  return !throughWall(pos, spot.box);
+}
+
+/** Is there a wall between pos and the nearest point of r? */
+function throughWall(pos: Point, r: Rect) {
+  const end = { x: clamp(pos.x, r.x, r.x + r.w), z: clamp(pos.z, r.z, r.z + r.d) };
+  return walls.some((wall) => crosses(pos, end, wall));
+}
+
+/** Does the segment a→b pass through the inside of r? (slab test, edges touching do not count) */
+function crosses(a: Point, b: Point, r: Rect) {
+  let t0 = 0, t1 = 1;
+  for (const [p, d, lo, hi] of [[a.x, b.x - a.x, r.x, r.x + r.w], [a.z, b.z - a.z, r.z, r.z + r.d]]) {
+    if (Math.abs(d) < 1e-12) {
+      if (p <= lo || p >= hi) return false;
+      continue;
+    }
+    let u = (lo - p) / d, v = (hi - p) / d;
+    if (u > v) [u, v] = [v, u];
+    t0 = Math.max(t0, u); t1 = Math.min(t1, v);
+    if (t0 >= t1) return false;
+  }
+  return t1 - t0 > 1e-6;
+}
+
+/** A tiny rect at point p nudged 5 cm toward `from` (out of the wall it is mounted on). */
+function spot(p: Point, from: Point): Rect {
+  const dx = from.x - p.x, dz = from.z - p.z, k = .05 / (Math.hypot(dx, dz) || 1);
+  return { x: p.x + dx * k, z: p.z + dz * k, w: 0, d: 0 };
+}
+
+/** Every door within reach from pos (same room or the hall side, no wall in between), nearest first. */
+export function doorsInReach(pos: Point) {
+  const id = roomAt(pos);
+  return doors.filter((d) => (id === 'hall' || d.id === id) && distanceTo(pos, d.box) < .96 && !throughWall(pos, d.box))
+    .sort((a, b) => distanceTo(pos, a.box) - distanceTo(pos, b.box));
 }
 
 export function nearby(pos: Point) {
   const id = roomAt(pos);
+  // Switches sit on a wall face; test the line to a point 5 cm off the wall so the wall it hangs on does not count.
   const light = rooms.find((room) => room.id === id &&
-    Math.hypot(pos.x - room.switch.x, pos.z - room.switch.z) < 1.25);
-  const door = doors.filter((d) => (id === 'hall' || d.id === id) && distanceTo(pos, d.box) < .96)
-    .sort((a, b) => distanceTo(pos, a.box) - distanceTo(pos, b.box))[0];
+    Math.hypot(pos.x - room.switch.x, pos.z - room.switch.z) < 1.25 && !throughWall(pos, spot(room.switch, pos)));
+  const door = doorsInReach(pos)[0];
   return { light: light?.id, door: door?.id,
-    thermostat: id === 'sebi' && distanceTo(pos, thermostat) <= ROUND.reach };
+    thermostat: id === 'sebi' && distanceTo(pos, thermostat) <= ROUND.reach && !throughWall(pos, thermostat) };
 }
 
-// Filter by reach and room side first. Compare the centres of visible controls,
-// so turning toward a switch can disambiguate it from the door next to it.
-export function targetInView(pos: Point, yaw: number, pitch: number) {
+/** Ranking: how far off the facing direction (radians) plus this much per metre of distance. Facing a door picks the
+ *  door even with its switch closer; between two objects in the same direction the nearer one wins. */
+const PER_METRE = .25;
+
+// The USE target: the nearest usable object in front of the character, within reach and on this side of the
+// walls, ranked by how straight ahead it is, then by distance. No reticle and no pitch: looking up or
+// down never changes it (M-019).
+export function targetInView(pos: Point, yaw: number) {
+  return targetsInView(pos, yaw)[0];
+}
+
+/** Every usable object in front, best first (see targetInView). */
+export function targetsInView(pos: Point, yaw: number) {
   const near = nearby(pos);
-  const candidates: { kind: UseKind; id: string; distance: number }[] = [];
-  function consider(kind: UseKind, id: string, x: number, z: number, height: number) {
+  const candidates: { kind: UseKind; id: string; distance: number; score: number }[] = [];
+  function consider(kind: UseKind, id: string, x: number, z: number) {
     const dx = x - pos.x, dz = z - pos.z;
     const distance = Math.hypot(dx, dz);
     const forward = -dx * Math.sin(yaw) - dz * Math.cos(yaw);
     if (forward < distance * Math.cos(Math.PI * .29)) return;
-    if (Math.abs(Math.atan2(height - EYE_HEIGHT, distance) - pitch) > Math.PI * .185) return;
-    candidates.push({ kind, id, distance });
+    const angle = distance > 1e-6 ? Math.acos(Math.min(1, forward / distance)) : 0;
+    candidates.push({ kind, id, distance, score: angle + PER_METRE * distance });
   }
   if (near.thermostat) consider('thermostat', 'sebi', thermostat.x + thermostat.w / 2,
-    thermostat.z + thermostat.d / 2, 1.45);
-  if (near.door) {
-    const d = doors.find((entry) => entry.id === near.door)!.box;
-    consider('door', near.door, d.x + d.w / 2, d.z + d.d / 2, 1.45);
-  }
+    thermostat.z + thermostat.d / 2);
+  // Every door in reach, not only the nearest: a nearer door off to the side must not hide the one ahead.
+  for (const door of doorsInReach(pos)) consider('door', door.id, door.box.x + door.box.w / 2, door.box.z + door.box.d / 2);
   if (near.light) {
     const point = rooms.find((room) => room.id === near.light)!.switch;
-    consider('light', near.light, point.x, point.z, 1.22);
+    consider('light', near.light, point.x, point.z);
   }
   for (const spot of hideSpots) {
     const b = spot.box;
@@ -91,7 +136,7 @@ export function targetInView(pos: Point, yaw: number, pitch: number) {
     const nx = clamp(pos.x, b.x, b.x + b.w), nz = clamp(pos.z, b.z, b.z + b.d);
     const cx = b.x + b.w / 2 - nx, cz = b.z + b.d / 2 - nz;
     const inward = Math.min(.5, Math.hypot(cx, cz)) / (Math.hypot(cx, cz) || 1);
-    consider('hide', spot.id, nx + cx * inward, nz + cz * inward, spot.kind === 'bed' ? .45 : 1.2);
+    consider('hide', spot.id, nx + cx * inward, nz + cz * inward);
   }
-  return candidates.sort((a,b) => a.distance - b.distance)[0];
+  return candidates.sort((a, b) => a.score - b.score);
 }

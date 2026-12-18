@@ -5,6 +5,8 @@ import { HZ } from '../shared/constants.ts';
 import { bind, type Hub } from '../server/bind.ts';
 import { Room } from '../server/room.ts';
 import type { Commands, Events, JoinResult, Result, Snapshot } from '../shared/protocol.ts';
+import { furniture, landmarks } from '../shared/level/apartment.ts';
+import { center, facing, pitchTo, walkTo } from './places.ts';
 
 const code = 'ABCD';
 const hostOrigin = 'http://127.0.0.1:5173';
@@ -175,14 +177,12 @@ test('both phones and TV get the final result once, then a new room restores the
   }
   tv.listeners.navigate!('select', (reply) => assert.ok(reply.ok));
   tv.listeners.navigate!(1, (reply) => assert.ok(reply.ok));
-  for (const [x,z,count] of [[0,1,21],[1,0,38],[0,1,32],[-1,0,5],[0,1,27]]) {
-    for (let i = 0; i < count; i++) {
-      first.listeners.input!({x,z,yaw: 0,seq: tv.snapshot()!.tick + 1});
-      tick();
-    }
-  }
+  const alex = () => tv.snapshot()!.players.find((p) => p.character === 'alex')!;
+  assert.ok(walkTo(landmarks.thermostat, alex, (x, z) => first.listeners.input!({x, z, yaw: 0, seq: tv.snapshot()!.tick + 1}), tick));
+  const dial = center(furniture.find((p) => p.kind === 'thermostat')!.box);
+  const aim = { yaw: facing(landmarks.thermostat, dial), pitch: pitchTo(landmarks.thermostat, dial, 1.45) };
   for (let i = 0; i < 150 * HZ && tv.snapshot()?.phase === 'playing'; i++) {
-    if (!first.snapshot()?.heating) first.listeners.interact!({kind: 'thermostat', yaw: -1.15, pitch: -.25});
+    if (!first.snapshot()?.heating) first.listeners.interact!({kind: 'thermostat', ...aim});
     tick();
     save.observe(tv.snapshot()!.cleared);
   }

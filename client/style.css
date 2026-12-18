@@ -68,10 +68,10 @@ body.in-game {
 .location { position: absolute; top: calc(var(--edge) + var(--top)); left: calc(var(--edge) + var(--left)); display: flex; align-items: center; gap: .75em; padding: .32em 1em .32em .32em; background: #122335de; border-radius: 2em; pointer-events: none }
 .location b { padding: .32em .85em; border-radius: 2em; color: var(--ink) }
 #look { position: absolute; inset: 0 0 0 50%; touch-action: none; cursor: grab }
-.reticle { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 7px; height: 7px; border-radius: 100%; background: white; box-shadow: 0 0 0 2px #13233888; pointer-events: none }
 #stick { position: absolute; bottom: calc(var(--edge) + var(--bottom)); left: calc(var(--edge) + var(--left)); width: 33cqh; aspect-ratio: 1; background: #13233765; border: 3px solid #fff9; border-radius: 100%; display: grid; place-items: center; touch-action: none }
 #stick i { width: 43%; aspect-ratio: 1; border-radius: 50%; background: #fff8dfde; border: 3px solid white; box-shadow: 0 4px 8px #0003; pointer-events: none }
-#use { position: absolute; right: calc(7cqh + var(--right)); bottom: calc(7cqh + var(--bottom)); width: 25cqh; aspect-ratio: 1; border-radius: 50%; padding: 0; font-size: 1.28em; font-weight: 950; letter-spacing: .04em; background: #455369d9; border: 3px solid #e8edf8 }
+#use { position: absolute; right: calc(7cqh + var(--right)); bottom: calc(7cqh + var(--bottom)); width: 25cqh; aspect-ratio: 1; border-radius: 50%; padding: 0; font-size: 1.28em; font-weight: 950; letter-spacing: .04em; white-space: nowrap; background: #455369d9; border: 3px solid #e8edf8 }
+#use.long { font-size: .9em; letter-spacing: -.01em }
 #use:enabled { color: #162435; background: #ffda51; border-color: #152238; box-shadow: 0 1cqh #162435, 0 0 0 .7cqh #fff8df }
 #use:active:enabled { box-shadow: 0 0 0 .7cqh #fff8df }
 .location { font-size: min(.88em, 1.75cqw); gap: .45em }

@@ -1,21 +1,28 @@
-// SVG coordinates inside translate(31,36). World +x points right, +z down the plan.
+// Sebi's apartment, plan v3 (Apartment/plan/apartment-plan-v3.png, 956×1113 px).
+// Every number below is a plan pixel, measured with tools/plan/measure.py and tools/plan/walls.py.
+// Scale: 66 px per metre (checked against all seven room sizes in the legend, ±2 %).
+// Origin: the apartment's top-left outer corner (73, 73) px. World +x points right, +z down the plan.
 export type Point = { x: number; z: number };
 export type Rect = Point & { w: number; d: number };
 export const WALL_HEIGHT = 2.6;
-const p = (x: number, z: number): Point => ({ x: x / 100, z: z / 100 });
-const rect = (x: number, z: number, w: number, d: number): Rect =>
-  ({ ...p(x, z), w: w / 100, d: d / 100 });
+export const PLAN = { pxPerMetre: 66, origin: { x: 73, z: 73 } } as const;
+const m = (px: number, origin: number) => Math.round((px - origin) / PLAN.pxPerMetre * 1000) / 1000;
+const p = (x: number, z: number): Point => ({ x: m(x, PLAN.origin.x), z: m(z, PLAN.origin.z) });
+/** Box from plan pixel corners [x0, z0) to [x1, z1). */
+const box = (x0: number, z0: number, x1: number, z1: number): Rect =>
+  ({ ...p(x0, z0), w: (x1 - x0) / PLAN.pxPerMetre, d: (z1 - z0) / PLAN.pxPerMetre });
 
+// Areas run to the middle of the walls, so a doorway belongs to one side or the other.
+// The balcony (closed, glazed) is part of Sebi's room; both halls are one room, 'hall'.
 export const rooms = [
-  { id: 'living', areas: [rect(0, 0, 455, 440)], switch: p(451, 369), color: '#d78559' },
-  { id: 'kitchen', areas: [rect(530, 0, 708, 370)], switch: p(727, 366), color: '#479b90' },
-  { id: 'hall', areas: [rect(455, 0, 75, 370), rect(455, 370, 783, 60), rect(455, 430, 535, 365),
-    rect(455, 795, 450, 20), rect(455, 815, 97, 7)], switch: p(459, 360), color: '#c99544' },
-  { id: 'sebiBath', areas: [rect(0, 440, 455, 382)], switch: p(451, 780), color: '#5195ab' },
-  { id: 'maricaBath', areas: [rect(990, 430, 248, 365)], switch: p(994, 544), color: '#419688' },
-  { id: 'sebi', areas: [rect(0, 822, 552, 346)], switch: p(468, 826), color: '#557eb1' },
-  { id: 'andrei', areas: [rect(552, 815, 353, 353)], switch: p(652, 819), color: '#78945c' },
-  { id: 'marica', areas: [rect(905, 795, 333, 373)], switch: p(987, 799), color: '#8a72ae' },
+  { id: 'living', areas: [box(517, 75, 828, 385)], switch: p(591, 380), color: '#3f6fa8' },
+  { id: 'kitchen', areas: [box(597, 386, 882, 548)], switch: p(603, 447), color: '#7fb5a6' },
+  { id: 'bath', areas: [box(396, 143, 517, 318)], switch: p(427, 312), color: '#8cc4d6' },
+  { id: 'sebi', areas: [box(75, 102, 391, 399)], switch: p(387, 326), color: '#b9a7d8' },
+  { id: 'andrei', areas: [box(191, 409, 420, 645)], switch: p(414, 516), color: '#c9a48f' },
+  { id: 'gaming', areas: [box(191, 645, 420, 875)], switch: p(414, 750), color: '#9db4d8' },
+  { id: 'bath2', areas: [box(420, 751, 518, 875)], switch: p(500, 756), color: '#a9cfd6' },
+  { id: 'hall', areas: [box(398, 318, 517, 386), box(420, 386, 596, 751)], switch: p(591, 735), color: '#d8c39a' },
 ] as const;
 export type RoomId = typeof rooms[number]['id'];
 
@@ -24,69 +31,138 @@ export function roomAt({ x, z }: Point): RoomId {
     x >= r.x && x < r.x + r.w && z >= r.z && z < r.z + r.d))?.id ?? 'hall';
 }
 
-const h = (z: number, a: number, b: number, t = 5) => rect(a - t / 2, z - t / 2, b - a + t, t);
-const v = (x: number, a: number, b: number, t = 5) => rect(x - t / 2, a - t / 2, t, b - a + t);
+// The plan draws a wall between the hall and the nook in front of Sebi's door (416-425 × 323-386);
+// video 2 walks straight through it, so the nook is open to the hall here.
 export const walls = [
-  h(0, 0, 1238, 8), h(1168, 0, 1238, 8), v(0, 0, 1168, 8), v(1238, 0, 1168, 8),
-  v(455, 0, 380), v(455, 440, 700), v(455, 765, 822), h(440, 0, 455),
-  v(530, 0, 370), h(370, 530, 645), h(370, 715, 1238),
-  h(822, 0, 480), h(822, 540, 552), v(552, 815, 1168),
-  h(815, 552, 665), h(815, 735, 905), v(905, 795, 1168),
-  h(795, 905, 915), h(795, 975, 1238), v(990, 430, 470), v(990, 530, 795), h(430, 990, 1238),
+  // Sebi's room and the closed balcony
+  box(73, 100, 394, 105), box(73, 105, 78, 401), box(73, 396, 394, 401),
+  box(130, 105, 139, 168), box(130, 231, 139, 396),
+  box(389, 105, 394, 332), box(389, 386, 394, 401),
+  // Bath
+  box(394, 141, 520, 146), box(394, 146, 398, 332), box(394, 314, 434, 323), box(489, 314, 520, 322),
+  // Living room
+  box(515, 73, 831, 78), box(515, 78, 520, 386), box(826, 78, 831, 382),
+  // The glass door is 42 px (0.64 m) on the plan; widened to a real 0.8 m door, centred on the plan's.
+  box(520, 382, 537, 389), box(590, 382, 831, 389),
+  // Kitchen
+  box(829, 386, 883, 389), box(880, 389, 883, 550), box(593, 545, 883, 550),
+  box(593, 389, 601, 454), box(593, 509, 601, 545),
+  // Halls: nook under Sebi's door, the entrance hall and its dividing wall
+  box(398, 382, 416, 387), box(593, 550, 598, 754), box(520, 749, 529, 754), box(583, 749, 598, 754),
+  box(511, 486, 520, 754),
+  // Andrei and the gaming room
+  box(189, 401, 425, 418), box(189, 418, 194, 877), box(189, 642, 425, 648), box(189, 872, 421, 877),
+  box(416, 387, 425, 454), box(416, 509, 425, 685), box(416, 741, 425, 754),
+  // Bath 2 (filmed in video 3, plan v3.5)
+  box(416, 754, 421, 872), box(416, 749, 440, 754), box(495, 749, 520, 754), box(515, 754, 520, 877),
+  box(421, 872, 520, 877),
+  // The front door is shut for good: a wall for movement; the Blender shell (tools/blender/shell.py) draws it as a door.
+  box(529, 749, 583, 754),
 ];
 
+// Door id = the room it leads into. The hall sees every door; a room only its own.
 export const doors = [
-  { id: 'living', box: v(455, 380, 440) },
-  { id: 'kitchen', box: h(370, 645, 715) },
-  { id: 'sebiBath', box: v(455, 700, 765) },
-  { id: 'sebi', box: h(822, 480, 540) },
-  { id: 'andrei', box: h(815, 665, 735) },
-  { id: 'marica', box: h(795, 915, 975) },
-  { id: 'maricaBath', box: v(990, 470, 530) },
+  { id: 'living', box: box(537, 382, 590, 389), glass: true },
+  { id: 'kitchen', box: box(593, 454, 601, 509), glass: false },
+  { id: 'bath', box: box(434, 314, 489, 322), glass: false },
+  { id: 'sebi', box: box(389, 332, 394, 386), glass: false },
+  { id: 'andrei', box: box(416, 454, 425, 509), glass: false },
+  { id: 'gaming', box: box(416, 685, 425, 741), glass: false },
+  { id: 'bath2', box: box(440, 749, 495, 754), glass: false },
+] as const;
+/** The front door stays shut (drawn, never opened). The balcony doorway has no leaf. */
+export const frontDoor = box(529, 749, 583, 754);
+export const balconyDoorway = box(130, 168, 139, 231);
+
+/** Glazing for the look and the daylight bake. `sill`/`top` in metres above the floor. */
+export const windows = [
+  { room: 'living', box: box(826, 160, 831, 300), sill: .85, top: 2.3 },
+  { room: 'kitchen', box: box(880, 420, 883, 520), sill: 1.0, top: 2.3 },
+  { room: 'sebi', box: box(73, 115, 78, 385), sill: .9, top: 2.4 },
+  { room: 'andrei', box: box(189, 440, 194, 600), sill: .85, top: 2.3 },
+  { room: 'gaming', box: box(189, 690, 194, 850), sill: .85, top: 2.3 },
 ] as const;
 
-type Kind = 'cabinet' | 'sofa' | 'table' | 'tv' | 'rug' | 'counter' | 'chair' | 'washer'
-  | 'basket' | 'tub' | 'sink' | 'toilet' | 'shower' | 'bed' | 'thermostat' | 'desk' | 'wardrobe';
-function item(id: string, kind: Kind, box: Rect, height: number, uncertain = false) {
-  return { id, kind, box, height, uncertain, solid: kind !== 'rug' && kind !== 'thermostat' };
+type Kind = 'wardrobe' | 'sofa' | 'table' | 'tv' | 'rug' | 'counter' | 'chair' | 'washer' | 'tub' | 'sink'
+  | 'toilet' | 'bed' | 'thermostat' | 'desk' | 'fridge' | 'bench' | 'shelf' | 'bookcase' | 'plant' | 'dresser'
+  | 'crate' | 'dryer' | 'cabinet' | 'shower' | 'boxes' | 'vacuum' | 'bin' | 'nightstand' | 'column' | 'rack';
+function item(id: string, kind: Kind, r: Rect, height: number) {
+  return { id, kind, box: r, height, solid: kind !== 'rug' && kind !== 'thermostat' };
 }
 
 export const furniture = [
-  item('cornerUnit', 'cabinet', rect(8, 8, 138, 122), 1.65, true),
-  item('couch', 'sofa', rect(8, 175, 138, 215), .92),
-  item('coffeeTable', 'table', rect(212, 215, 72, 135), .46),
-  item('tvUnit', 'tv', rect(400, 140, 47, 215), .62),
-  item('entryRunner', 'rug', rect(463, 8, 60, 355), .012, true),
-  item('counterNorth', 'counter', rect(600, 8, 142, 40), .92),
-  item('counterWest', 'counter', rect(600, 48, 45, 134), .92),
-  item('kitchenCabinet', 'cabinet', rect(538, 275, 85, 88), 1.8),
-  item('diningTable', 'table', rect(665, 80, 105, 165), .78),
-  item('diningChairNorth', 'chair', rect(782, 92, 22, 34), .86),
-  item('diningChairEast', 'chair', rect(782, 190, 22, 34), .86),
-  item('diningChairSouth', 'chair', rect(700, 252, 34, 22), .86),
-  item('breakfastBar', 'counter', rect(885, 8, 85, 347), 1.07, true),
-  item('cookingArea', 'counter', rect(1010, 8, 220, 347), .92, true),
-  item('shoeCabinet', 'cabinet', rect(463, 465, 58, 210), 1.1, true),
-  item('washingMachine', 'washer', rect(8, 450, 92, 108), .9, true),
-  item('laundryBasket', 'basket', rect(130, 480, 45, 36), .58, true),
-  item('bathtub', 'tub', rect(15, 590, 430, 75), .55),
-  item('sebiSink', 'sink', rect(222, 672, 78, 58), .88),
-  item('sebiToiletTank', 'toilet', rect(345, 672, 44, 22), .79),
-  item('sebiToiletBowl', 'toilet', rect(348, 694, 38, 48), .43),
-  item('maricaSink', 'sink', rect(1180, 445, 50, 50), .88, true),
-  item('maricaToiletTank', 'toilet', rect(1206, 520, 24, 46), .79, true),
-  item('maricaToiletBowl', 'toilet', rect(1166, 525, 44, 36), .43, true),
-  item('shower', 'shower', rect(1100, 595, 130, 140), 1.95, true),
-  item('doubleBed', 'bed', rect(8, 905, 312, 205), .58),
-  item('thermostat', 'thermostat', rect(532, 985, 16, 26), .24),
-  item('andreiBed', 'bed', rect(612, 890, 92, 270), .55),
-  item('andreiWardrobe', 'wardrobe', rect(765, 900, 132, 160), 2.05, true),
-  item('computerDesk', 'desk', rect(1048, 803, 140, 62), .77),
-  item('deskChair', 'chair', rect(1098, 882, 40, 40), 1.03),
-  item('maricaWardrobe', 'wardrobe', rect(912, 895, 85, 200), 2.09, true),
-  item('maricaBed', 'bed', rect(1100, 935, 130, 180), .55),
+  // Living room (sofa folded, as in the renders)
+  item('livingDesk', 'desk', box(523, 81, 617, 121), .75),
+  item('livingSofa', 'sofa', box(631, 81, 780, 141), .85),
+  item('livingWardrobe', 'wardrobe', box(788, 81, 825, 121), 2.0),
+  item('livingRug', 'rug', box(632, 156, 780, 264), .015),
+  item('coffeeTable', 'table', box(673, 183, 740, 223), .45),
+  item('livingTvUnit', 'tv', box(611, 356, 821, 382), .5),
+  // Kitchen
+  item('fridge', 'fridge', box(601, 390, 648, 440), 1.75),
+  item('cornerBench', 'bench', box(747, 390, 879, 423), .45),
+  item('cornerBenchSide', 'bench', box(836, 423, 872, 498), .45), // stops at the radiator under the window
+  item('kitchenTable', 'table', box(754, 428, 828, 478), .75),
+  item('kitchenStoolWest', 'chair', box(717, 438, 746, 468), .45),
+  item('kitchenStoolSouth', 'chair', box(778, 482, 807, 508), .45),
+  item('kitchenBins', 'bin', box(602, 515, 624, 545), .45),
+  item('kitchenCounter', 'counter', box(625, 513, 879, 545), .9),
+  // Halls (the cube shelf sits 10 px left of the plan so the glass door keeps a 0.68 m way through)
+  item('cubeShelf', 'shelf', box(486, 395, 545, 419), .8),
+  item('washingMachine', 'washer', box(475, 326, 508, 362), .85),
+  item('builtInWardrobe', 'wardrobe', box(482, 659, 511, 733), 2.4),
+  item('shoeRack', 'rack', box(530, 600, 552, 640), .5),
+  item('shoeCabinet', 'cabinet', box(520, 664, 539, 739), 1.0),
+  // Bath
+  item('bathtub', 'tub', box(401, 146, 512, 192), .55),
+  // Against the east wall (the plan draws them 10 cm off it; the renders and the room model have them on the wall).
+  item('bathSink', 'sink', box(481, 224, 514, 253), .85),
+  item('bathToilet', 'toilet', box(481, 271, 514, 311), .78),
+  // Sebi's room (the thermostat stays here, on the wall left of his door)
+  item('sebiShelf', 'shelf', box(139, 105, 168, 134), 1.8),
+  item('sebiBed', 'bed', box(210, 105, 318, 240), .55),
+  item('sebiPlant', 'plant', box(139, 319, 172, 352), 1.1),
+  item('sebiDresser', 'dresser', box(176, 367, 325, 396), .8),
+  item('sebiNightstand', 'nightstand', box(322, 108, 350, 136), .5),
+  // The closed balcony (inventory, 2026-12-18): stacked boxes at the south end, the yellow vacuum at the north end.
+  item('balconyBoxes', 'boxes', box(80, 318, 126, 392), 1.15),
+  item('balconyVacuum', 'vacuum', box(84, 110, 112, 140), .35),
+  item('thermostat', 'thermostat', box(385, 283, 389, 298), .12),
+  // Andrei's room (red door)
+  item('andreiOpenWardrobe', 'shelf', box(231, 418, 352, 454), 1.9),
+  item('andreiBrickColumn', 'column', box(352, 418, 380, 454), 2.6),
+  item('andreiCrate', 'crate', box(397, 418, 416, 454), .5),
+  item('clothesDryer', 'dryer', box(194, 503, 226, 570), 1.0),
+  item('andreiRug', 'rug', box(258, 482, 352, 563), .015),
+  item('andreiChair', 'chair', box(363, 567, 393, 597), .9),
+  item('andreiBed', 'bed', box(203, 584, 338, 641), .5),
+  item('andreiDesk', 'desk', box(343, 605, 413, 641), .75),
+  // Gaming room
+  item('gamingWardrobe', 'wardrobe', box(197, 649, 264, 688), 2.1),
+  item('gamingBookcase', 'bookcase', box(271, 649, 352, 675), 1.9),
+  item('gamingBed', 'bed', box(203, 812, 328, 872), .5), // clear of the radiator under the window
+  item('gamingChair', 'chair', box(333, 812, 366, 845), .9),
+  item('gamingDesk', 'desk', box(377, 788, 416, 872), .75),
+  // Bath 2 (plan v3.5, video 3): WC on the east wall by the door, open shower tray in the SE corner,
+  // sink on a blue vanity in the SW corner.
+  item('bath2Toilet', 'toilet', box(483, 787, 515, 820), .78),
+  item('bath2Shower', 'shower', box(459, 821, 515, 872), .15),
+  item('bath2Sink', 'sink', box(421, 838, 457, 872), .85),
 ];
 export type Piece = typeof furniture[number];
 
-// Four standing positions along the front edge of the couch, looking toward the TV.
-export const spawns = [197, 250, 303, 356].map((z) => ({ ...p(177, z), yaw: -Math.PI / 2 }));
+// Four players stand on the green rug between the folded sofa and the coffee table, facing the TV.
+export const spawns = [650, 690, 730, 770].map((x) => ({ ...p(x, 160), yaw: Math.PI }));
+
+/** Named spots the server and tests use instead of raw coordinates. */
+export const landmarks = {
+  /** Sebi at the foot of his bed watching anime on the dresser TV. */
+  anime: { ...p(263, 262), yaw: Math.PI },
+  /** Where Sebi stands to reach the thermostat. */
+  thermostat: p(370, 291),
+  /** The hallway point just outside Sebi's door where an ear eject ends. */
+  ejectDrop: p(488, 376),
+  cooking: { ...p(690, 498), yaw: Math.PI },
+  clothes: { ...p(466, 705), yaw: -Math.PI / 2 },
+  mirror: { ...p(548, 520), yaw: Math.PI / 2 },
+} as const;

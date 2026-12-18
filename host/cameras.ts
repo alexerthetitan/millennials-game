@@ -13,14 +13,16 @@ export interface Feed {
 
 // Same rough order as the plan, leaving slot 4 for the shared instrument panel.
 export const feeds: Feed[] = [
-  { id: 'living', slot: 0, x: 4.38, z: .17, tx: 2.19, tz: 2.35 },
-  { id: 'hall', slot: 1, x: 9.69, z: 7.72, tx: 6.72, tz: 5.61 },
-  { id: 'kitchen', slot: 2, x: 5.48, z: .18, tx: 8.33, tz: 1.94 },
-  { id: 'sebiBath', slot: 3, x: .18, z: 4.58, tx: 2.42, tz: 6.68 },
-  { id: 'maricaBath', slot: 5, x: 10.08, z: 4.48, tx: 11.4, tz: 6.26 },
-  { id: 'sebi', slot: 6, x: 5.32, z: 8.43, tx: 2.65, tz: 10.12 },
-  { id: 'andrei', slot: 7, x: 5.71, z: 8.34, tx: 7.3, tz: 9.98 },
-  { id: 'marica', slot: 8, x: 12.18, z: 11.48, tx: 10.55, tz: 9.57 },
+  // Plan v3: one ceiling corner per room, aimed across it. The hall camera looks down the corridor from its top end,
+  // so it sees the eject drop, Sebi's clothes and mirror stops and the corridor doors.
+  { id: 'living', slot: 0, x: 11.3, z: 4.55, tx: 9.2, tz: 1.77 },
+  { id: 'hall', slot: 1, x: 6.59, z: 4.77, tx: 5.98, tz: 9.5 },
+  { id: 'kitchen', slot: 2, x: 8.08, z: 4.86, tx: 10.86, tz: 6.02 },
+  { id: 'bath', slot: 3, x: 4.95, z: 3.58, tx: 6.0, tz: 1.92 },
+  { id: 'bath2', slot: 5, x: 5.32, z: 10.38, tx: 6.17, tz: 11.62 },
+  { id: 'sebi', slot: 6, x: 4.71, z: 4.8, tx: 2.23, tz: 2.23 },
+  { id: 'andrei', slot: 7, x: 5.11, z: 8.53, tx: 3.14, tz: 6.47 },
+  { id: 'gaming', slot: 8, x: 5.11, z: 8.73, tx: 3.14, tz: 10.86 },
 ];
 
 export function roomOccupants(state: Snapshot, id: RoomId): Character[] {

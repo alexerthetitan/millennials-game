@@ -1,4 +1,4 @@
-import { doors, furniture, rooms } from './level/apartment.ts';
+import { controls } from './strings.ro.ts';
 import type { Snapshot, UseKind } from './protocol.ts';
 
 /** Outline colours for the selected USE target. Items and hiding spots (M-006, M-007) use `neutral`. */
@@ -12,30 +12,21 @@ export function outlineState(kind: UseKind | 'item' | 'hide', id: string, state:
   return 'neutral';
 }
 
-export interface Bounds { x: number; y: number; z: number; w: number; h: number; d: number }
-
-const thermostat = furniture.find((piece) => piece.kind === 'thermostat')!.box;
-// Switches are 9 cm wide: outline a larger proxy so the frame still reads from across the room.
-const SWITCH = { w: .26, h: .3, y: 1.07 };
-
-const cache = new Map<string, Bounds | undefined>();
-/** World-space box (metres, y up) that the outline wraps for a USE target. Same object per target. */
-export function targetBounds(kind: UseKind, id: string): Bounds | undefined {
-  const key = kind + ':' + id;
-  if (!cache.has(key)) cache.set(key, measure(kind, id));
-  return cache.get(key);
+/** Which visible shape outlines a target: a door shows its leaf when closed and its frame when open. */
+export function shapeKey(kind: UseKind | 'hide', id: string, closed: readonly string[]) {
+  if (kind === 'door') return `door:${id}:${closed.includes(id) ? 'closed' : 'open'}`;
+  return `${kind}:${id}`;
 }
 
-function measure(kind: UseKind, id: string): Bounds | undefined {
-  if (kind === 'thermostat') return { x: thermostat.x, z: thermostat.z, w: thermostat.w, d: thermostat.d, y: 1.31, h: .28 };
-  if (kind === 'light') {
-    const point = rooms.find((room) => room.id === id)?.switch;
-    return point && { x: point.x - SWITCH.w / 2, z: point.z - SWITCH.w / 2, w: SWITCH.w, d: SWITCH.w, y: SWITCH.y, h: SWITCH.h };
-  }
-  if (kind === 'hide') {
-    const spot = furniture.find((piece) => piece.id === id);
-    return spot && { x: spot.box.x, z: spot.box.z, w: spot.box.w, d: spot.box.d, y: 0, h: spot.height };
-  }
-  const box = doors.find((door) => door.id === id)?.box;
-  return box && { x: box.x, z: box.z, w: box.w, d: box.d, y: 0, h: 2.08 };
+/** Outline pulse: opacity over time (ms), one soft breath per second. */
+export const PULSE = { hz: 1, min: .55, max: 1 } as const;
+export function pulse(ms: number) {
+  const wave = .5 - .5 * Math.cos(2 * Math.PI * PULSE.hz * ms / 1000);
+  return PULSE.min + (PULSE.max - PULSE.min) * wave;
+}
+
+/** The text on the USE button: "Ascunde-te" at a hiding spot, "Ieși" while hidden, otherwise "USE". */
+export function useLabel(target: { kind: UseKind | 'hide' } | undefined, hidden: boolean) {
+  if (hidden) return controls.exit;
+  return target?.kind === 'hide' ? controls.hide : controls.use;
 }

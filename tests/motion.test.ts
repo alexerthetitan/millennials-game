@@ -4,7 +4,7 @@ import { prediction } from '../client/prediction.ts';
 import { TICK_MS, WALK_SPEED } from '../shared/constants.ts';
 import { timeline } from '../shared/interpolation.ts';
 import { blocked, move } from '../shared/level/motion.ts';
-import type { Point } from '../shared/level/apartment.ts';
+import { roomAt, walls, type Point } from '../shared/level/apartment.ts';
 import type { Intent, Player, Snapshot } from '../shared/protocol.ts';
 
 const frameMs = 1000 / 60;
@@ -12,16 +12,19 @@ const frameDistance = WALK_SPEED / 60;
 const east: Intent = { x: 1, z: 0, yaw: -Math.PI / 2 };
 const still: Intent = { ...east, x: 0 };
 const jitter = [0, 30, -15, 15, -30, 10, -10];
+// A row across the hall between the cube shelf and the kitchen door, ending at the hall's east wall.
+const row = 5.5;
+const hallWall = walls.find((w) => w.z <= row && w.z + w.d >= row && w.x > 7.5 && w.x < 8)!;
 
 function player(x: number, ack = 0): Player {
-  return { character: 'alex', connected: true, x, z: 5.75, yaw: east.yaw, ack };
+  return { character: 'alex', connected: true, x, z: row, yaw: east.yaw, ack };
 }
 
 function snapshot(tick: number, x: number): Snapshot {
   return {
     phase: 'playing', tick, players: [player(x)], temperature: 0, heating: false, holdTicks: 0,
     cleared: false, closed: [], dark: [],
-    sebi: { x: x + 1, z: 5.75, yaw: east.yaw, state: 'Routine', activity: 'mirror', variant: 0,
+    sebi: { x: x + 1, z: row, yaw: east.yaw, state: 'Routine', activity: 'mirror', variant: 0,
       alerts: 0, nextAlert: 5, visits: 0, speed: 1.4, moving: true, seen: [], ejections: 0, lectures: 0, target: null },
   };
 }
@@ -61,7 +64,9 @@ function steps(points: Point[]) {
 }
 
 test('local prediction responds immediately and stays smooth at 60 fps with 150 ms delay and 30 ms jitter', (t) => {
-  const start = 6;
+  const start = 5.6;
+  assert.equal(roomAt({ x: start, z: row }), 'hall');
+  assert.ok(hallWall.x - .18 - (start + 1.8) > .2, 'the 1.8 m walk stays clear of the wall');
   const { authoritative, frames, movingFrames } = simulateWalk(start);
   const distances = steps(frames);
   const maxStep = Math.max(...distances);
@@ -76,9 +81,11 @@ test('local prediction responds immediately and stays smooth at 60 fps with 150 
 });
 
 test('prediction and reconciliation keep the capsule on the correct side of the hallway wall', (t) => {
-  const start = 8.5;
+  const start = 6.4;
+  assert.equal(roomAt({ x: start, z: row }), 'hall');
+  assert.equal(blocked({ x: start, z: row }, []), false);
   const { authoritative, frames } = simulateWalk(start);
-  const wallFace = 9.875;
+  const wallFace = hallWall.x;
   const maxStep = Math.max(...steps(frames));
   t.diagnostic(`wall: final x ${frames.at(-1)!.x.toFixed(3)} m; max step ${(100 * maxStep).toFixed(2)} cm`);
 

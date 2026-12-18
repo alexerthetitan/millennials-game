@@ -2,7 +2,7 @@ import { Sebi } from './sebi.ts';
 import { ThermalRound } from './thermal.ts';
 import { CHARACTERS, HZ, RESERVE_MS, WALK_SPEED, type Character } from '../shared/constants.ts';
 import { doors, spawns } from '../shared/level/apartment.ts';
-import { canHide, distanceTo, move, nearby, RADIUS, targetInView } from '../shared/level/motion.ts';
+import { canHide, distanceTo, doorsInReach, move, nearby, RADIUS, targetsInView } from '../shared/level/motion.ts';
 import type { Intent, JoinResult, LectureView, Result, Snapshot, UseRequest } from '../shared/protocol.ts';
 
 interface Session {
@@ -167,12 +167,17 @@ export class Room {
 
   use(socket: string, request: UseRequest) {
     const player = this.find(socket)?.[1];
-    if (!player?.character || !request || !Number.isFinite(request.yaw) || !Number.isFinite(request.pitch)) return;
+    if (!player?.character || !request || !Number.isFinite(request.yaw)) return;
     // Hidden players can only come out, whatever they aim at.
     if (player.hidden) { if (request.kind === 'hide') this.hide(socket, null); return; }
-    const target = targetInView(player.pose, request.yaw, request.pitch);
+    // The phone outlined one object from its predicted pose; honour it while it is still a valid choice here,
+    // so the server never acts on a different object than the one the player saw lit up.
+    const options = targetsInView(player.pose, request.yaw);
+    // An id that is no longer valid means the player saw a different object lit: do nothing rather than guess.
+    const target = request.id === undefined ? options[0]
+      : options.find((o) => o.id === request.id && o.kind === request.kind);
     if (target?.kind === 'hide') { if (request.kind === 'hide') this.hide(socket, target.id); }
-    else if (target && target.kind === request.kind) this.interact(socket, target.kind);
+    else if (target && target.kind === request.kind) this.interact(socket, target.kind, target.id);
   }
 
   /** Crawl under a bed or into a wardrobe within reach, or come out with `null`. */
@@ -183,12 +188,13 @@ export class Room {
     if (!player.hidden && canHide(player.pose, spot)) player.hidden = spot;
   }
 
-  interact(socket: string, kind: 'door' | 'light' | 'thermostat') {
+  /** `id`: which door, when several are in reach (the USE target); defaults to the nearest. */
+  interact(socket: string, kind: 'door' | 'light' | 'thermostat', id?: string) {
     const player = this.find(socket)?.[1];
     if (this.phase !== 'playing' || !player?.character || player.hidden) return;
     if (this.sebi?.frozen() === player.character) return;
     const before = this.signature();
-    this.apply(player, kind);
+    this.apply(player, kind, id);
     // Sebi notices a prank only if something actually changed in front of him.
     if (this.signature() !== before) {
       const me = this.players().find((p) => p.character === player.character);
@@ -198,8 +204,10 @@ export class Room {
 
   private signature() { return this.closed.join() + '|' + this.dark.join() + '|' + this.round.heating; }
 
-  private apply(player: Session, kind: 'door' | 'light' | 'thermostat') {
-    const { light, door, thermostat } = nearby(player.pose);
+  private apply(player: Session, kind: 'door' | 'light' | 'thermostat', id?: string) {
+    const { light, thermostat } = nearby(player.pose);
+    const reach = doorsInReach(player.pose);
+    const door = (reach.find((d) => d.id === id) ?? reach[0])?.id;
     if (kind === 'thermostat' && thermostat) {
       this.round.toggle();
       if (this.round.heating) this.sebi?.heatingStarted();
