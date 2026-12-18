@@ -15,8 +15,20 @@ export interface Hub {
 }
 
 export function bind(io: Hub, room: Room, url: string, qr: string) {
+  // Lecture screens are private: each phone gets only its own, and only when it changes.
+  const phones = new Map<string, { peer: Peer; sent: string }>();
+  function whisper(id: string) {
+    const phone = phones.get(id);
+    if (!phone) return;
+    const view = room.lectureView(id);
+    const json = JSON.stringify(view);
+    if (json === phone.sent) return;
+    phone.sent = json;
+    phone.peer.emit('lecture', view);
+  }
   function publish() {
     io.to('public').emit('state', room.snapshot());
+    for (const id of phones.keys()) whisper(id);
   }
   io.on('connection', (peer) => {
     peer.on('probe', (reply) => { if (typeof reply === 'function') reply(); });
@@ -38,7 +50,10 @@ export function bind(io: Hub, room: Room, url: string, qr: string) {
     peer.on('join', (code, token, reply) => {
       if (typeof reply !== 'function') return;
       const result = room.join(peer.id, code, token);
-      if (result.ok) peer.join('public');
+      if (result.ok) {
+        peer.join('public');
+        phones.set(peer.id, { peer, sent: 'null' });
+      }
       reply(result);
       if (result.ok) publish();
     });
@@ -52,7 +67,12 @@ export function bind(io: Hub, room: Room, url: string, qr: string) {
     });
     peer.on('input', (intent) => room.input(peer.id, intent));
     peer.on('interact', (request) => room.use(peer.id, request));
+    peer.on('answer', (choice) => {
+      room.answer(peer.id, choice);
+      whisper(peer.id);
+    });
     peer.on('disconnect', () => {
+      phones.delete(peer.id);
       room.disconnect(peer.id);
       publish();
     });

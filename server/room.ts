@@ -3,7 +3,7 @@ import { ThermalRound } from './thermal.ts';
 import { CHARACTERS, HZ, RESERVE_MS, WALK_SPEED, type Character } from '../shared/constants.ts';
 import { doors, spawns } from '../shared/level/apartment.ts';
 import { distanceTo, move, nearby, RADIUS, targetInView } from '../shared/level/motion.ts';
-import type { Intent, JoinResult, Result, Snapshot, UseRequest } from '../shared/protocol.ts';
+import type { Intent, JoinResult, LectureView, Result, Snapshot, UseRequest } from '../shared/protocol.ts';
 
 interface Session {
   socket: string | null;
@@ -172,7 +172,19 @@ export class Room {
   interact(socket: string, kind: 'door' | 'light' | 'thermostat') {
     const player = this.find(socket)?.[1];
     if (this.phase !== 'playing' || !player?.character) return;
-    if (this.sebi?.captive()?.character === player.character) return;
+    if (this.sebi?.frozen() === player.character) return;
+    const before = this.signature();
+    this.apply(player, kind);
+    // Sebi notices a prank only if something actually changed in front of him.
+    if (this.signature() !== before) {
+      const me = this.players().find((p) => p.character === player.character);
+      if (me) this.sebi?.prank(me);
+    }
+  }
+
+  private signature() { return this.closed.join() + '|' + this.dark.join() + '|' + this.round.heating; }
+
+  private apply(player: Session, kind: 'door' | 'light' | 'thermostat') {
     const { light, door, thermostat } = nearby(player.pose);
     if (kind === 'thermostat' && thermostat) {
       this.round.toggle();
@@ -201,12 +213,12 @@ export class Room {
     this.phase = this.round.phase;
     if (this.phase === 'won') this.cleared = true;
     if (this.phase !== 'playing') return;
-    const held = this.sebi?.captive();
+    const held = { character: this.sebi?.frozen() };
     for (const player of this.sessions.values()) {
       if (!player.input || !player.socket || this.round.elapsed - (player.lastInput ?? 0) > HZ / 4) continue;
       const { x, z, yaw } = player.input;
       player.ack = player.input.seq;
-      // A held player's input is acknowledged but does not move them.
+      // A held or lectured player's input is acknowledged but does not move them.
       if (player.character === held?.character) continue;
       const step = WALK_SPEED / HZ;
       player.pose = { ...move(player.pose, x * step, z * step, this.closed), yaw };
@@ -225,9 +237,24 @@ export class Room {
       if (!character) return [];
       const reconnect = droppedAt === undefined ? undefined
         : Math.max(0, Math.ceil((RESERVE_MS - (this.now() - droppedAt)) / 1000));
-      const held = this.sebi?.captive()?.character === character ? { held: 'ear' as const } : {};
+      const frozen = this.sebi?.frozen() === character;
+      const held = !frozen ? {} : { held: this.sebi?.lecture ? 'lecture' as const : 'ear' as const };
       return [{ character, ack, connected: socket !== null, ...pose, ...(reconnect === undefined ? {} : { reconnect }), ...held }];
     });
+  }
+
+  /** A phone's answer to the lecture on its screen. */
+  answer(socket: string, choice: unknown) {
+    const character = this.find(socket)?.[1].character;
+    const lecture = this.sebi?.lecture;
+    if (this.phase === 'playing' && character && lecture?.character === character) lecture.answer(choice);
+  }
+
+  /** Private lecture screen for this phone, or null. */
+  lectureView(socket: string): LectureView | null {
+    const character = this.find(socket)?.[1].character;
+    const lecture = this.sebi?.lecture;
+    return this.phase === 'playing' && character && lecture?.character === character ? lecture.view() : null;
   }
 
   snapshot(): Snapshot {

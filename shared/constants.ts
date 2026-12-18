@@ -26,3 +26,9 @@ export const EJECT = {
   chase: 2.4, grab: .7, lostTicks: 2 * HZ, rerouteTicks: HZ / 2,
   drop: { x: 5.1, z: 7.2 }, trail: .6,
 } as const;
+
+/** Caught pranking: Sebi walks over and lectures the frozen player on three of his hot takes. */
+export const LECTURE = {
+  topics: 3, reach: 1.1,
+  pickTicks: 15 * HZ, rightTicks: 1.5 * HZ, fullTicks: 8 * HZ, verdictTicks: 10 * HZ, grumbleTicks: 5 * HZ,
+} as const;

@@ -1,4 +1,5 @@
-import { EJECT, HZ, SEBI, type Character } from '../shared/constants.ts';
+import { EJECT, HZ, LECTURE, SEBI, type Character } from '../shared/constants.ts';
+import { Lecture } from './lecture.ts';
 import { doors, roomAt, type Point } from '../shared/level/apartment.ts';
 import { distanceTo, RADIUS } from '../shared/level/motion.ts';
 import type { Intent, Player, SebiSnapshot, SebiState } from '../shared/protocol.ts';
@@ -28,6 +29,9 @@ export class Sebi {
   private trail: Point[] = [];
   private resumeThermostat = false;
   private ejections = 0;
+  private lectures = 0;
+  /** The lecture in progress, if any. Its target is `this.target`. */
+  lecture?: Lecture;
 
   private readonly ejects: boolean;
 
@@ -57,9 +61,44 @@ export class Sebi {
     this.target = null;
     this.holding = false;
     this.trail = [];
+    this.lecture = undefined;
     if (thermostat) this.travel('GoToThermostat', control);
     else this.travel('Routine', this.destination);
-    if (this.state === 'EjectPlayer') this.state = 'Routine';
+    if (this.state === 'EjectPlayer' || this.state === 'Lecture') this.state = 'Routine';
+  }
+
+  /** Sebi saw `player` use something outside his room: he walks over and lectures them. */
+  prank(player: Player) {
+    if (this.busy || !this.seen.includes(player.character) || roomAt(player) === 'sebi') return false;
+    this.resumeThermostat = this.state === 'GoToThermostat';
+    this.state = 'Lecture';
+    this.target = player.character;
+    this.lecture = new Lecture(player.character);
+    this.path = route(this.pose, player);
+    return true;
+  }
+
+  /** The player Sebi is lecturing or holding by the ear cannot move or use anything. */
+  frozen(): Character | undefined {
+    if (this.state === 'Lecture' || (this.state === 'EjectPlayer' && this.holding)) return this.target ?? undefined;
+  }
+
+  private lecturing(players: Player[]) {
+    const lecture = this.lecture!;
+    const player = players.find((p) => p.character === this.target);
+    if (!lecture.started) {
+      const distance = player ? Math.hypot(player.x - this.pose.x, player.z - this.pose.z) : 0;
+      if (distance > LECTURE.reach && this.path.length) return;
+      this.path = [];
+      if (player) this.pose.yaw = Math.atan2(-(player.x - this.pose.x), -(player.z - this.pose.z));
+      lecture.begin();
+      return;
+    }
+    lecture.tick();
+    if (lecture.done) {
+      this.lectures++;
+      this.resume();
+    }
   }
 
   private startEject(player: Player) {
@@ -106,13 +145,13 @@ export class Sebi {
   }
 
   heatingStarted() {
-    if (this.baited) return;
+    if (this.baited || this.busy) return;
     this.baited = true;
     this.travel('GoToThermostat', control);
   }
 
   investigate(point: Point) {
-    if (this.state === 'GoToThermostat') return;
+    if (this.state === 'GoToThermostat' || this.busy) return;
     this.investigation = SEBI.investigateTicks;
     this.travel('Investigate', point);
   }
@@ -147,6 +186,7 @@ export class Sebi {
       }
     }
     if (this.state === 'EjectPlayer' && !this.holding) this.chase(players, closed, dark);
+    if (this.state === 'Lecture') this.lecturing(players);
     this.walk(closed);
     if (this.holding) this.trail.push({ x: this.pose.x, z: this.pose.z });
     if (!this.path.length) {
@@ -174,7 +214,8 @@ export class Sebi {
           }
           break;
         // The interactions that enter these states belong to later cards.
-        case 'Lecture': case 'Debate': case 'Distracted': break;
+        case 'Debate': case 'Distracted': break;
+        case 'Lecture': break;
       }
     }
     this.seen = players.filter((p) => p.connected && sees(this.pose, p, closed, dark)).map((p) => p.character);
@@ -187,6 +228,6 @@ export class Sebi {
   snapshot(): SebiSnapshot {
     return { ...this.pose, state: this.state, variant: this.variant, activity: this.destination.activity,
       moving: this.path.length > 0, alerts: this.alerts, speed: this.speed, nextAlert: this.nextAlert,
-      visits: this.visits, seen: [...this.seen], ejections: this.ejections, target: this.target };
+      visits: this.visits, seen: [...this.seen], ejections: this.ejections, lectures: this.lectures, target: this.target };
   }
 }

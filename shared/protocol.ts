@@ -7,8 +7,8 @@ export interface Player extends Intent {
   connected: boolean;
   /** Seconds left before a dropped lobby player's character is freed. */
   reconnect?: number;
-  /** Sebi is walking this player out by the ear. */
-  held?: 'ear';
+  /** Sebi is walking this player out by the ear, or lecturing them. */
+  held?: 'ear' | 'lecture';
 }
 
 export interface Snapshot {
@@ -39,10 +39,24 @@ export interface Commands {
   interact: (request: UseRequest) => void;
   join: (code: string, token: string | null, reply: (result: JoinResult) => void) => void;
   pick: (character: Character, reply: (result: Result) => void) => void;
+  answer: (choice: number) => void;
 }
 export interface Events {
   welcome: (code: string, url: string, qr: string) => void;
   state: (snapshot: Snapshot) => void;
+  /** Private to the lectured phone; null when there is no lecture for it. */
+  lecture: (view: LectureView | null) => void;
+}
+
+export interface LectureView {
+  stage: 'coming' | 'pick' | 'right' | 'full' | 'verdict' | 'grumble' | 'done';
+  index: number;
+  total: number;
+  topic: string;
+  take: string;
+  answers: [string, string];
+  fullTake?: string;
+  seconds?: number;
 }
 
 export type SebiState = 'Routine' | 'GoToThermostat' | 'Investigate' | 'Lecture'
@@ -55,6 +69,7 @@ export interface SebiSnapshot extends Intent {
   nextAlert: number | null;
   visits: number;
   ejections: number;
+  lectures: number;
   target: Character | null;
   speed: number;
   moving: boolean;
