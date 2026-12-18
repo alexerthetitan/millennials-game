@@ -1,6 +1,7 @@
 import type { UseKind } from '../protocol.ts';
 import { HIDE, ROUND } from '../constants.ts';
 import { doors, furniture, roomAt, rooms, walls, type Point, type Rect } from './apartment.ts';
+import { onCamera } from './cameras.ts';
 
 export const RADIUS = .18;
 const thermostat = furniture.find((piece) => piece.kind === 'thermostat')!.box;
@@ -51,6 +52,29 @@ export function canHide(pos: Point, id: string) {
   if (!spot || distanceTo(pos, spot.box) > HIDE.reach || spotRoom.get(id) !== roomAt(pos)) return false;
   // One room can have a wall inside it (the hall's dividing wall runs beside the built-in wardrobe).
   return !throughWall(pos, spot.box);
+}
+
+/** Where a player comes out of a hiding spot (M-021): the spot they crawled in from when it is still free, else the
+ *  nearest free floor in reach of the spot, on its side of the walls, clear of everyone else and in the room camera's
+ *  picture, so they never come out inside furniture, a closed door, another player or a camera blind spot. */
+export function exitSpot(id: string, from: Point, others: readonly Point[], closed: string[]): Point {
+  const spot = hideSpots.find((piece) => piece.id === id);
+  if (!spot) return from;
+  const room = spotRoom.get(id)!;
+  const free = (at: Point) => !blocked(at, closed) && roomAt(at) === room && onCamera(room, at)
+    && distanceTo(at, spot.box) <= HIDE.reach && !throughWall(at, spot.box)
+    && others.every((other) => Math.hypot(other.x - at.x, other.z - at.z) >= 2 * RADIUS);
+  if (free(from)) return { x: from.x, z: from.z };
+  const b = spot.box, step = .05, cells: Point[] = [];
+  for (let x = b.x - HIDE.reach; x <= b.x + b.w + HIDE.reach; x += step) {
+    for (let z = b.z - HIDE.reach; z <= b.z + b.d + HIDE.reach; z += step) {
+      const at = { x: Math.round(x * 1000) / 1000, z: Math.round(z * 1000) / 1000 };
+      if (free(at)) cells.push(at);
+    }
+  }
+  const near = (at: Point) => Math.hypot(at.x - from.x, at.z - from.z);
+  // No free cell at all (the spot boxed in by players): stay put rather than jump through furniture.
+  return cells.sort((a, c) => near(a) - near(c))[0] ?? { x: from.x, z: from.z };
 }
 
 /** Is there a wall between pos and the nearest point of r? */

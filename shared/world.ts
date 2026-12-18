@@ -8,6 +8,8 @@ import type { Snapshot } from './protocol.ts';
 import { ro } from './strings.ro.ts';
 
 const palette = { ...COLORS, sebi: '#ff406e' };
+/** Grey a dropped player's character is blended toward. */
+const OFFLINE = new THREE.Color('#8a919c');
 
 function actor(character: Character | 'sebi') {
   const group = new THREE.Group();
@@ -118,12 +120,15 @@ export function createWorld(security = false) {
     locations.clear();
     for (const [id, { group, material }] of characters) {
       const player = state.players.find((p) => p.character === id);
-      group.visible = !!player?.connected && id !== me && !player.hidden;
+      // A phone that dropped mid-round leaves its character standing where it was, greyed (M-021): it never
+      // vanishes from the cameras. Only hiding takes a character out of the picture.
+      group.visible = !!player && id !== me && !player.hidden && (player.connected || state.phase === 'playing');
       if (!player || !group.visible) continue;
       locations.set(id, roomAt(player));
       group.position.set(player.x, 0, player.z);
       group.rotation.y = player.yaw;
       material.color.set(COLORS[id]).multiplyScalar(state.dark.includes(roomAt(player)) ? .28 : 1);
+      if (!player.connected) material.color.lerp(OFFLINE, .6);
     }
   }
   function showRoom(id: RoomId) {

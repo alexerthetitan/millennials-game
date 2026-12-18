@@ -71,6 +71,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const stats = metrics(root, socket);
   const clock = timeline(first);
   const camera = new PerspectiveCamera(66, 1, .035, 24);
+  const controller = new AbortController();
+  let disposed = false;
   let renderer: WebGLRenderer;
   try {
     renderer = new WebGLRenderer({ antialias: true, stencil: true }); // stencil: the target outline mask
@@ -79,6 +81,16 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     return { update() {}, dispose: leave };
   }
   root.prepend(renderer.domElement);
+  // A lost GPU context (memory pressure on a phone) leaves a frozen picture: reload, the saved token rejoins the seat.
+  // At most once per 30 s, so a GPU that keeps dropping the context never loops: then it says there is no graphics.
+  renderer.domElement.addEventListener('webglcontextlost', (event) => {
+    if (disposed) return;
+    event.preventDefault();
+    const last = Number(sessionStorage.getItem('contextReload') ?? 0);
+    if (Date.now() - last < 30_000) { root.textContent = controls.noGraphics; return; }
+    sessionStorage.setItem('contextReload', String(Date.now()));
+    setTimeout(() => location.reload(), 300);
+  }, { once: true, signal: controller.signal });
   const world = createWorld();
   let outline = createOutline(targetShapes());
   world.scene.add(outline.mesh);
@@ -184,7 +196,6 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     send();
   };
   look.onlostpointercapture = () => { pointer = null; };
-  const controller = new AbortController();
   const options = { signal: controller.signal };
   window.addEventListener('keydown', (e) => { if (!e.repeat) { keys.add(e.code); send(); } }, options);
   window.addEventListener('keyup', (e) => { keys.delete(e.code); send(); }, options);
@@ -260,7 +271,6 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     world.update(state, me);
     renderer.render(world.scene, camera);
   });
-  let disposed = false;
   return { update: receive, dispose() {
     disposed = true;
     online = false;

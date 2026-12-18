@@ -9,6 +9,7 @@ import type { Snapshot } from '../shared/protocol.ts';
 import { controls, monitor } from '../shared/strings.ro.ts';
 import { createWorld } from '../shared/world.ts';
 import { feeds } from './cameras.ts';
+import { CAMERA } from '../shared/level/cameras.ts';
 import { createOverlay } from './overlay.ts';
 
 export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connection) {
@@ -38,9 +39,9 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   const post = createPost(renderer);
   const paint = createOverlay(overlay);
   const cameras = feeds.map(({ x, z, tx, tz }) => {
-    const camera = new PerspectiveCamera(74, 16 / 9, .04, 25);
-    camera.position.set(x, 2.48, z);
-    camera.lookAt(tx, .66, tz);
+    const camera = new PerspectiveCamera(CAMERA.fov, CAMERA.aspect, .04, 25);
+    camera.position.set(x, CAMERA.height, z);
+    camera.lookAt(tx, CAMERA.aimHeight, tz);
     return camera;
   });
   const regions: { x: number; y: number; w: number; h: number }[] = [];

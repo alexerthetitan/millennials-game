@@ -95,7 +95,7 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     ctx.restore();
   }
 
-  function occupants(list: Character[], hiding: Set<Character>, h: number) {
+  function occupants(list: Character[], hiding: Set<Character>, away: Set<Character>, h: number) {
     let x = 20;
     for (const id of list) {
       const label = ro.characters[id];
@@ -103,7 +103,8 @@ export function createOverlay(canvas: HTMLCanvasElement) {
       ctx.font = '800 23px "Avenir Next", system-ui, sans-serif';
       const icon = hidden ? 30 : 0;
       const width = Math.ceil(ctx.measureText(label).width) + 32 + icon;
-      ctx.globalAlpha = hidden ? .72 : 1;
+      // A phone that dropped mid-round keeps its chip, faded, until it is back.
+      ctx.globalAlpha = away.has(id) ? .4 : hidden ? .72 : 1;
       pill(x, h - 57, width, 38, COLORS[id], 11);
       ctx.globalAlpha = 1;
       if (hidden) closedEye(x + 24, h - 40);
@@ -118,6 +119,7 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     const remaining = timer(state.tick);
     const roster = feeds.map((feed) => roomOccupants(state, feed.id));
     const hiding = new Set(state.players.filter((p) => p.hidden).map((p) => p.character));
+    const away = new Set(state.players.filter((p) => !p.connected).map((p) => p.character));
     const npc = state.sebi;
     if (npc && npc.alerts > lastAlerts) {
       lastAlerts = npc.alerts;
@@ -125,7 +127,7 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     }
     const key = [canvas.width, canvas.height, remaining, stamp, state.temperature, state.heating,
       Math.floor(state.holdTicks / HZ), npc?.state, npc?.nextAlert, state.tick < flashUntil,
-      debug && npc?.seen.length, ...roster, [...hiding].join()].join('|');
+      debug && npc?.seen.length, ...roster, [...hiding].join(), [...away].join()].join('|');
     if (key === previous) return;
     previous = key;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -150,7 +152,7 @@ export function createOverlay(canvas: HTMLCanvasElement) {
       pill(w - 116, 30, 14, 14, '#ff574c');
       text(monitor.recording, w - 92, 38, 18, '#ffffff');
       text(stamp, w - 21, h - 35, 23, '#ffffff', 'right', true);
-      occupants(roster[i], hiding, h);
+      occupants(roster[i], hiding, away, h);
       ctx.strokeStyle = navy;
       ctx.lineWidth = 7;
       ctx.strokeRect(0, 0, w, h);

@@ -123,5 +123,7 @@ body.in-game {
   background: #162435e6; color: #fff8e6; border: 3px solid #ffd21f; border-radius: 1em; padding: .55em 1.1em; pointer-events: none }
 #hiding[hidden] { display: none }
 #hiding strong { font-size: 1.2em; color: #ffd21f }
-.play.hiding canvas { filter: brightness(.35) saturate(.6) }
+/* A dark layer, not a CSS filter on the WebGL canvas: a filtered full-screen canvas is costly on iPhones. */
+.play::before { content: ''; position: absolute; inset: 0; background: #050a12; opacity: 0; pointer-events: none }
+.play.hiding::before { opacity: .75 }
 .play.hiding #stick { opacity: .35 }

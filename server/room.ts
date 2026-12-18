@@ -2,7 +2,7 @@ import { Sebi } from './sebi.ts';
 import { ThermalRound } from './thermal.ts';
 import { CHARACTERS, HZ, RESERVE_MS, WALK_SPEED, type Character } from '../shared/constants.ts';
 import { doors, spawns } from '../shared/level/apartment.ts';
-import { canHide, distanceTo, doorsInReach, move, nearby, RADIUS, targetsInView } from '../shared/level/motion.ts';
+import { canHide, distanceTo, doorsInReach, exitSpot, move, nearby, RADIUS, targetsInView } from '../shared/level/motion.ts';
 import type { Intent, JoinResult, LectureView, Result, Snapshot, UseRequest } from '../shared/protocol.ts';
 
 interface Session {
@@ -184,7 +184,15 @@ export class Room {
   hide(socket: string, spot: string | null) {
     const player = this.find(socket)?.[1];
     if (this.phase !== 'playing' || !player?.character || this.sebi?.frozen() === player.character) return;
-    if (spot === null) { player.hidden = undefined; return; }
+    if (spot === null) {
+      if (!player.hidden) return;
+      // Come out on free floor in camera: never inside someone who walked up to the bed meanwhile, or a closed door.
+      const others = [...this.sessions.values()].filter((s) => s !== player && s.character && !s.hidden).map((s) => s.pose);
+      if (this.sebi) others.push(this.sebi.snapshot());
+      player.pose = { ...exitSpot(player.hidden, player.pose, others, this.closed), yaw: player.pose.yaw };
+      player.hidden = undefined;
+      return;
+    }
     if (!player.hidden && canHide(player.pose, spot)) player.hidden = spot;
   }
 

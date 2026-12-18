@@ -17,7 +17,14 @@ export function connect(setup: (socket: Connection) => void) {
   notice.textContent = ro.connecting;
   script.onerror = () => { notice.textContent = ro.failed; };
   script.onload = () => {
-    const socket = Reflect.get(window, 'io')(origin) as Connection;
+    const socket = Reflect.get(window, 'io')(origin) as Connection & { connected: boolean; connect(): void; disconnect(): void };
+    // Back from a locked screen or another app: reconnect now instead of waiting out socket.io's backoff, which
+    // a suspended iOS page stretches to many seconds (M-021: a frozen phone that vanished from the TV).
+    // connect() alone is a no-op while the manager waits to reconnect: disconnect() cancels that timer first.
+    const revive = () => { if (!document.hidden && !socket.connected) { socket.disconnect(); socket.connect(); } };
+    document.addEventListener('visibilitychange', revive);
+    addEventListener('pageshow', revive);
+    addEventListener('online', revive);
     socket.on('connect', () => { notice.textContent = ''; });
     socket.on('disconnect', () => { notice.textContent = ro.disconnected; });
     socket.on('connect_error', () => { notice.textContent = ro.disconnected; });

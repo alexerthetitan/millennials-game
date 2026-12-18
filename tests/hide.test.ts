@@ -107,9 +107,9 @@ test('a hidden player is never seen, even in his cone: 200 checks where he would
   const next = () => (random = (random * 16807) % 2147483647) / 2147483647;
   let checks = 0, tries = 0;
   for (const { pose, spot } of spots) {
+    room.hide('a', null); // out of the last spot first: coming out moves them to that spot's exit (M-021)
     place('alex', pose);
     assert.ok(room.snapshot().players.length, spot);
-    room.hide('a', null);
     room.hide('a', spot);
     assert.equal(seat('alex').hidden, spot, spot);
     const goal = checks + 200 / spots.length;
@@ -177,7 +177,7 @@ test('you cannot hide while Sebi holds you by the ear or lectures you', () => {
 
 test('other players and the TV world never draw a hidden player', async () => {
   const source = await import('node:fs').then((fs) => fs.readFileSync('shared/world.ts', 'utf8'));
-  assert.match(source, /group\.visible = !!player\?\.connected && id !== me && !player\.hidden/);
+  assert.match(source, /group\.visible = !!player && id !== me && !player\.hidden && \(player\.connected \|\| state\.phase === 'playing'\)/);
 });
 
 test('no hiding through a wall: the hall wardrobe from Bath 2 and Andrei\'s bed from the gaming room', () => {

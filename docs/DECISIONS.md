@@ -93,3 +93,7 @@
 - Look: Blender-baked lightmaps per room, two states (light on = HDRI + room fixtures, off = HDRI only), swapped by the light switch. Phones get the same lightmaps (half size) on MeshBasic; only the post-processing (SSAO, bloom) is TV-only.
 - TV quality presets high/medium/low picked automatically (step down under 45 fps once the apartment has settled), `?quality=` overrides.
 - Lightmap atlas: shell surfaces first; small or island-heavy props get a single probe square (top-down light of their spot) instead of hundreds of tiny islands.
+
+## 2026-12-18 · M-021
+- Step 0, hiding: neither a logic probe over every reachable floor cell nor a real 2-phone browser run reproduced a stuck exit at any bed or wardrobe; the one reproduced "vanish" is a phone that drops off the Wi-Fi (locked screen, app switch) while hidden or standing: the TV removed dropped players from the feeds and the chips. Fixes: during a round a dropped phone's character stays drawn (greyed) with a faded chip; coming out of a spot puts the player on the spot they hid from when it is still free, else the nearest free floor in reach of the spot that is clear of other players and Sebi, on its side of the walls and in the room camera's picture (frustum for a 16:10 screen, not behind tall furniture); the phone reconnects at once when it becomes visible again; the hiding dim is a dark layer instead of a CSS filter on the WebGL canvas; a lost WebGL context reloads the phone once (the token rejoins the seat).
+- Sebi still ignores dropped players (unchanged since M-017/M-006).

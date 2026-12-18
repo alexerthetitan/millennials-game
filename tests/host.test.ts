@@ -39,7 +39,7 @@ test('the eight fixed feeds cover the apartment and leave the center grid slot f
   }
 });
 
-test('each feed lists its own connected occupants using only character IDs', () => {
+test('each feed lists its own occupants using only character IDs; a dropped phone stays only during a round', () => {
   for (const feed of feeds) {
     const character = {
       character: 'alex' as const,
@@ -51,9 +51,10 @@ test('each feed lists its own connected occupants using only character IDs', () 
       token: 'phone-only resume token',
     };
     const offline = { ...character, character: 'rada' as const, connected: false };
-    const state: Snapshot = { phase: 'playing', cleared: false, temperature: 0, heating: false, holdTicks: 0, tick: 0, players: [character, offline], dark: [], closed: [] };
+    const state: Snapshot = { phase: 'playing', cleared: false, temperature: 0, heating: false, holdTicks: 0, tick: 0, players: [character, { ...offline, x: feed.tx, z: feed.tz }], dark: [], closed: [] };
     for (const camera of feeds) {
-      assert.deepEqual(roomOccupants(state, camera.id), camera.id === feed.id ? ['alex'] : [], `${feed.id} shown on ${camera.id}`);
+      assert.deepEqual(roomOccupants(state, camera.id), camera.id === feed.id ? ['alex', 'rada'] : [], `${feed.id} shown on ${camera.id}`);
+      assert.deepEqual(roomOccupants({ ...state, phase: 'won' }, camera.id), camera.id === feed.id ? ['alex'] : []);
     }
   }
 });
@@ -89,7 +90,7 @@ test('a moving player switches feeds at the doorway and returns after reconnecti
   assert.deepEqual(roomOccupants(room.snapshot(), 'hall'), ['alex']);
 
   room.disconnect('one');
-  assert.deepEqual(roomOccupants(room.snapshot(), 'hall'), []);
+  assert.deepEqual(roomOccupants(room.snapshot(), 'hall'), ['alex'], 'a dropped phone stays on the map mid-round (M-021)');
   assert.equal(room.join('returning-one', code, joined.token).ok, true);
   const resumed = room.snapshot();
   assert.deepEqual(roomOccupants(resumed, 'hall'), ['alex']);
