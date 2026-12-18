@@ -43,7 +43,14 @@ Sebi follows one of two routine variants, cycling between his bedroom, the kitch
 
 The watch triggers once at 5, 10, 13, 16, 19, 22 and 23 °C. The last alert sends Sebi directly to the thermostat. His response starts at 2.6 m/s and compounds by 10% per alert. Restart heating if he interrupts the final hold.
 
-Lecture, debate, distracted and ejection states are stubs. Prank items are not available yet.
+Debate and distracted states are stubs. Prank items are not available yet.
+
+## Getting caught and hiding
+
+- **In Sebi's room.** If Sebi sees you in his bedroom, he runs at you (2.4 m/s), grabs you by the ear within 0.7 m and walks you out to the hallway by the door. Your phone shows "Sebi te-a prins în camera lui!" and the stick does nothing until he lets go. He gives up if you leave his room first or he loses sight of you for 2 s.
+- **Pranking in front of him.** If you switch a light, a door or the heating while Sebi sees you (outside his room), he walks over and lectures you. You are frozen. Your phone, and only yours, shows 3 of his hot takes: pick what Sebi would say. Right: next take. Wrong: his full take (8 s, cannot be skipped), then "De acord" / "Nu". "Nu" makes him grumble for 5 s. No answer in 15 s counts as wrong.
+- **Hiding.** Look at a bed or a wardrobe up close (yellow frame) and press USE. You cannot move, but Sebi never sees you, not even standing right in front of the bed. Press USE again to come out where you went in. Other phones do not draw you; the TV keeps your name tag, dimmed, with a closed-eye icon. Hiding is also how you shake him off when he is chasing you in his room.
+- The takes live in `shared/data/sebi-questions.ts` (`id, topic, take, answerSebi, answerOther, fullTake`). The 20 takes come from the vault note; the answers are placeholders until Sebi's sheet comes back. Replace the array with an export of the sheet, no code change needed.
 
 ## Controls
 

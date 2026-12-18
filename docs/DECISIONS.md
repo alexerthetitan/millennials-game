@@ -72,3 +72,13 @@
 - Colours live in `shared/highlight.ts` (`OUTLINE`: green on, red off, yellow neutral) with `outlineState()`; items and hiding spots in M-006/M-007 pass `'item'`/`'hide'` and get yellow.
 - Switches get a 26 × 30 cm proxy box around the 9 cm switch. Doors frame the whole doorway (open or closed).
 - The action text moved to the USE button's `aria-label`; nothing is printed under the reticle.
+
+## 2026-12-18 · M-006
+- Order per Xer's playtest: ear eject first, then the lecture, then hiding. Each is its own commit with tests and a real 2-phone check.
+- Ear eject: Sebi only reacts to players he *sees* standing in his room (same `sees()` cone and darkness rules as alerts). Chase 2.4 m/s, grab at 0.7 m, walk out at 1.4 m/s to the hallway point (5.1, 7.2) just outside his door. The held player follows 0.6 m behind on Sebi's own footprints, so they never end up inside a wall. Alerts and heating that come in during an eject or lecture wait until he is free; an interrupted walk to the thermostat resumes afterwards.
+- The win-flow tests (round, transport) create their Room with `{ ejects: false }`: their scripted player stands at the thermostat in Sebi's room, which now gets them walked out.
+- Lecture trigger: a USE that actually changes something (door, light, heating) while Sebi sees the player and the player is outside his room. Inside his room it is an eject matter. The take screen is private: the server sends `lecture` only to the lectured phone and only when it changes; public snapshots carry just `held: 'lecture'`.
+- Lecture timing (all server ticks): pick 15 s (silence = wrong), right 1.5 s, full take 8 s (cannot be skipped), verdict 10 s (silence = agree), grumble 5 s. Answer order is shuffled per take.
+- Takes: the 20 statements from the vault note v3 (nothing about heat or the apartment so Sebi does not guess the level); answers and full takes are placeholder guesses. A test rejects heat/thermostat words.
+- Hiding: beds (3) and wardrobes (2) are USE targets within 0.7 m of the piece, outlined yellow over the whole piece. A hidden player is removed from the list Sebi gets, so he cannot see, chase, eject or lecture them. They cannot move or use anything; USE (aimed anywhere) brings them out at the same spot. More than one player may share a spot. Starting a round clears hiding.
+- The TV shows a hidden player's chip dimmed with a closed-eye icon in the room feed; no 3D marker, so the TV view stays readable.
