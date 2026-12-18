@@ -70,6 +70,7 @@ export class Room {
     if (this.snapshot().players.filter((p) => p.connected).length < 2) {
       return { ok: false, error: 'needTwo' };
     }
+    this.frame = 0;
     this.phase = 'playing';
     return { ok: true };
   }

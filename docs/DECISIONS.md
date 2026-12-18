@@ -19,3 +19,7 @@
 ## 2026-12-18 · M-002 controller correction
 - Xer's latest direction applies landscape only to play. Keep the original join, pick and waiting layouts in either orientation. Fit a centred 16:9 view inside all four safe-area insets. Keep action controls at lower right and the whole right half behind them available for look.
 - Attempt fullscreen and landscape lock once as play starts. A remote start can lack browser user activation, so either call may fail. Portrait then covers the view and stops local motion until the phone rotates.
+
+## 2026-12-18 · M-003
+- Use a 3 × 3 grid matching the rough floor plan, with the shared HUD in the centre. Repeat the connected occupants' names on each feed so a player behind a wardrobe or in the bent hallway can still be located.
+- Display elapsed server ticks as an eight-minute countdown, clamped to zero. The timestamp uses the host clock. Heat stays at zero and the watch is idle. No heat simulation, end condition or NPC is included in Run 1.

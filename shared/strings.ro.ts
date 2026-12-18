@@ -41,3 +41,14 @@ export const controls = {
   hide: 'Ascunde-te', items: 'Inventar', sabotage: 'Sabotaj', exit: 'Ieși',
   noGraphics: 'Nu pot porni grafica 3D. Încearcă un browser cu WebGL 2.',
 };
+
+export const monitor = {
+  recording: 'ÎNREG.',
+  time: 'Timp rămas',
+  temperature: 'Temperatură',
+  cold: '0 °C',
+  target: '23 °C',
+  watch: 'Ceasul lui Sebi',
+  calm: 'Fără alertă',
+  feeds: 'Camere de supraveghere',
+};
