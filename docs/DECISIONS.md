@@ -13,3 +13,5 @@
 - Use +x right and +z down in the translated SVG. The 75 cm entry strip belongs to the hall and the guessed strip is a walkable runner. The unlocated front door is a continuous exterior wall. Guessed kitchen volumes are counters.
 - Start players standing along the couch edge facing the TV. Players pass through each other to keep the narrow doors playable. Use an 18 cm radius and 2 m/s walk speed.
 - Doors start open and retract into the frame. Reject closing across any occupied capsule, even a reserved disconnected one. Switches operate from the room side, with a second button if the door is also within reach.
+- Tint each room's combined vertex-coloured geometry for the two lighting states. Use a single static mesh per room plus a shared structural mesh. No runtime shadows or baked textures.
+- Leave future Hide, Inventory and Sabotage controls visibly disabled until their cards. The red thermostat is a noninteractive prop.
