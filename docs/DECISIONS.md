@@ -60,3 +60,9 @@
 
 ## 2026-12-18 · R3-0b
 - Ship 960 px wide webp copies of the transparent logo originals (103 KB and 79 KB, from 1.3 MB and 4.6 MB). The logos are stickers on the cream page with one hard drop-shadow (6 px, ink); the old dark card, rounded corners and pink offset are gone. The level card keeps its yellow card, with the transparent logo on it and no extra shadow.
+
+## 2026-12-18 · M-017
+- The 15 s reservation runs on the server clock (`Room` takes an injectable clock for tests). The TV gets whole seconds left in `players[].reconnect`; the server publishes only when that number changes or a seat is freed.
+- Lobby and level select share the timer. Entering either from a round or its result starts it for everyone still absent. Starting a round clears every timer: absent players keep their seat for the whole round and its result.
+- A token that expired joins as a new player without a character. The phone keeps room code and token in `localStorage` and rejoins on launch; a remembered code that the server no longer knows shows the empty form, not an error.
+- Two tabs of the same browser share `localStorage`, so the second tab takes over the first one's seat. Real phones are separate devices; browser checks use one context per phone.
