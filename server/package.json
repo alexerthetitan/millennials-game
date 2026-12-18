@@ -1,0 +1,9 @@
+{
+  "name": "@millennials/server",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "socket.io": "4.8.1",
+    "qrcode-terminal": "0.12.0"
+  }
+}

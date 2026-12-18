@@ -1,0 +1,6 @@
+node_modules/
+dist/
+logs/*
+!logs/README.md
+.DS_Store
+*.tsbuildinfo

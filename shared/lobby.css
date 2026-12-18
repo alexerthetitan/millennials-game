@@ -1,0 +1,42 @@
+:root {
+  font-family: "Avenir Next", "Trebuchet MS", system-ui, sans-serif;
+  color: #162435;
+  background: #fff3d4;
+  --ink: #162435;
+  --paper: #fffbef;
+  --orange: #ff7547;
+  --shadow: 0 .32rem 0 var(--ink);
+  --line: 3px solid var(--ink);
+}
+* { box-sizing: border-box }
+body, h1, h2, p { margin: 0 }
+body {
+  min-height: 100dvh;
+  background: radial-gradient(#dfcda5 1px, transparent 1.4px) 0 0/19px 19px;
+}
+button, input { color: inherit; font: inherit }
+button {
+  background: var(--paper);
+  border: var(--line);
+  padding: .8em 1em;
+  font-weight: 850;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  border-radius: 1.05rem;
+  touch-action: manipulation;
+  transition: transform .12s, box-shadow .12s;
+}
+button:active:enabled { transform: translateY(4px); box-shadow: none }
+button:focus-visible, input:focus-visible { outline: 4px solid #197fac; outline-offset: 4px }
+button:disabled { cursor: default; opacity: .58; box-shadow: none }
+.primary { background: var(--orange); width: 100% }
+.brand { display: flex; align-items: center; gap: .55em; font-weight: 950; letter-spacing: -.055em; font-size: 1.35em }
+.brand svg { width: 2em; color: #e55026 }
+h1 { font-weight: 1000; line-height: 1.02; letter-spacing: -.045em; transform: rotate(-2deg) }
+h2 { line-height: 1.15; letter-spacing: -.04em }
+.avatar { width: 3.2em; flex-shrink: 0 }
+#connection:not(:empty) {
+  position: fixed; z-index: 20; left: 50%; top: max(1rem,env(safe-area-inset-top));
+  transform: translateX(-50%); background: var(--ink); color: white; padding: .8em 1.35em;
+  border-radius: 1em; box-shadow: 0 0 0 2px white; font-weight: 700; text-align: center;
+}

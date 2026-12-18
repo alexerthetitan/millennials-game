@@ -1,0 +1,49 @@
+# Millennials: The Game
+
+Local multiplayer browser party game. The laptop or TV shows the host view. Phones join as players.
+
+## Setup
+
+Install Node.js **22.18 or newer**, then run from this folder.
+
+```sh
+npm install
+npm run dev
+```
+
+The first install needs an internet connection to download dependencies. Keep the development command running during play. The development server is for a trusted LAN only.
+
+If the printed address uses the wrong network interface, set the laptop's Wi-Fi address explicitly before starting. Replace the example address with your own.
+
+```sh
+LAN_IP=192.168.1.42 npm run dev
+```
+
+## Join a game
+
+1. Connect the laptop and phones to the same trusted Wi-Fi network.
+2. Open the printed host URL on the laptop (port **5173**).
+3. Scan the host's QR code with each phone, or open the printed phone URL (port **5174**) and enter the printed **four-letter room code**.
+4. Pick different characters on at least two phones or browser tabs, then start from the host.
+
+Use the laptop's LAN address on phones, not `localhost`. The Socket.io server uses port **3000**. All three ports must be reachable on the local network.
+
+Refreshing a player's existing tab resumes that player and their character. Keep the same tab for reconnection. Restarting the server resets the room and players. Use the newly printed room code.
+
+## Checks
+
+```sh
+npm run check
+npm run build
+```
+
+Run checks before committing. The build command generates the production bundles. Use `npm run dev` for local playtesting.
+
+## Troubleshooting
+
+- **Phone cannot connect.** Confirm the same Wi-Fi and printed LAN address. Allow Node.js through the laptop firewall. Guest Wi-Fi or access-point isolation can prevent devices from reaching each other.
+- **Page loads but the lobby does not connect.** Verify the server is running and port 3000 is reachable.
+- **Port already in use.** Stop the other process using 5173, 5174, or 3000, then restart `npm run dev`.
+- **Room code rejected after a restart.** Use the current code shown on the host and in the terminal.
+- **Start unavailable.** At least two players must pick different characters first.
+- **Install or startup fails.** Check `node --version` is at least 22.18 and rerun `npm install` with internet access.

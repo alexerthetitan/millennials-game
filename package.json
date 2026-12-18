@@ -1,0 +1,29 @@
+{
+  "name": "millennials-game",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "workspaces": [
+    "server",
+    "host",
+    "client",
+    "shared"
+  ],
+  "scripts": {
+    "dev": "node scripts/dev.ts",
+    "build": "npm run build --workspaces --if-present",
+    "check": "node --disable-warning=ExperimentalWarning scripts/check.ts"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "@types/three": "0.187.0",
+    "eslint": "10.14.0",
+    "typescript": "7.0.2",
+    "vite": "8.4.3"
+  },
+  "overrides": {
+    "acorn": "8.19.0"
+  }
+}

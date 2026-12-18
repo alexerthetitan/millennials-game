@@ -1,0 +1,18 @@
+.lobby { width: min(91vw, 150vh); margin: auto; font-size: min(1.7vw, 2.7vh); padding: 4vh 0 }
+.lobby header, .team h2, .seat { display: flex; justify-content: space-between; align-items: center }
+.lobby header > b { font-size: .82em }
+.lobby h1 { font-size: 4.65em; margin: 3vh 0 5vh; text-align: center }
+.columns { display: grid; grid-template-columns: 1fr 1fr; gap: 5vw; align-items: center }
+.ticket { display: grid; justify-items: center; text-align: center; background: var(--ink); color: var(--paper); border-radius: 1.4em; padding: 1.3em 1em; gap: .8em; transform: rotate(-1deg); box-shadow: .34em .34em #ff7547 }
+.ticket h2 { font-size: 1em }
+#qr { width: min(30vh, 60%); aspect-ratio: 1; border-radius: .6em; image-rendering: pixelated }
+#code { font: 950 3.35em/1.05 ui-monospace, monospace; color: #ffda60; letter-spacing: .08em }
+.ticket p { font-size: .85em }
+#count { font-size: .72em; background: var(--ink); padding: .25em .6em; border-radius: .6em; color: white }
+#roster { margin: 1em 0; display: grid; gap: .48em }
+.seat { border: 2px dashed #998e78; border-radius: .9em; padding: .18em .8em .18em .5em; gap: .6em; background: #fff8e6 }
+.seat .avatar { width: 2.8em }
+.seat b { font-size: 1.18em }
+.seat span { margin-left: auto; font-weight: 700; font-size: .8em }
+.seat.ready { border: 2px solid var(--ink); background: #c4f4db }
+#message { margin-top: .75em; font-size: .8em; min-height: 1.6em; text-align: center }
