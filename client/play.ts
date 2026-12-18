@@ -52,6 +52,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const reading = root.querySelector('.temperature b')!;
   const gauge = root.querySelector<HTMLElement>('.scale i')!;
   let selected: ReturnType<typeof targetInView>;
+  const aimed: { bounds?: object; state?: string; closed?: boolean } = { state: 'none' };
   const joystick = root.querySelector<HTMLElement>('#stick')!;
   const handle = joystick.querySelector('i')!;
   const look = root.querySelector<HTMLElement>('#look')!;
@@ -194,16 +195,18 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (label.textContent !== room) label.textContent = room;
     selected = targetInView(player, yaw, pitch);
     const state = selected ? outlineState(selected.kind, selected.id, latest) : undefined;
-    outline.show(selected && targetBounds(selected.kind, selected.id), state ?? 'neutral', camera.position);
+    const bounds = selected && targetBounds(selected.kind, selected.id);
+    outline.show(bounds, state ?? 'neutral', camera.position);
+    const closed = !!selected && latest.closed.includes(selected.id);
+    if (bounds === aimed.bounds && state === aimed.state && closed === aimed.closed) return;
+    Object.assign(aimed, { bounds, state, closed });
     // The action stays available to screen readers; the screen only shows the outline.
-    const action = !selected ? controls.use : selected.kind === 'thermostat'
-      ? latest.heating ? controls.heatOff : controls.heatOn
-      : selected.kind === 'light' ? latest.dark.includes(selected.id) ? controls.on : controls.off
-      : latest.closed.includes(selected.id) ? controls.open : controls.close;
-    if (use.getAttribute('aria-label') !== action) use.setAttribute('aria-label', action);
-    const tag = selected ? selected.kind + ':' + selected.id + ':' + state : '';
-    if (root.dataset.target !== tag) root.dataset.target = tag;
-    if (use.disabled !== !selected) use.disabled = !selected;
+    use.setAttribute('aria-label', !selected ? controls.use : selected.kind === 'thermostat'
+      ? state === 'on' ? controls.heatOff : controls.heatOn
+      : selected.kind === 'light' ? state === 'off' ? controls.on : controls.off
+      : closed ? controls.open : controls.close);
+    root.dataset.target = selected ? selected.kind + ':' + selected.id + ':' + state : '';
+    use.disabled = !selected;
   }
   receive(first);
   renderer.setAnimationLoop((now) => {
