@@ -122,7 +122,9 @@ export function glows(m: THREE.MeshStandardMaterial) {
 /** Phone colour: MeshBasic shows no reflections, so metal and mirror glass (chrome, taps, mirrors) would come
  *  out as their dark base colour; they get a light grey as if they reflected the room. */
 export function mirrorLike(m: THREE.MeshStandardMaterial) {
-  return m.metalness >= .5 || (m.roughness < .05 && !m.transparent);
+  // Light metal and mirror glass only: black metal (shelf frames, taps) stays its own dark colour.
+  const light = m.color.r * .2126 + m.color.g * .7152 + m.color.b * .0722 > .35;
+  return light && (m.metalness >= .5 || (m.roughness < .05 && !m.transparent));
 }
 export function phoneColour(m: THREE.MeshStandardMaterial) {
   return mirrorLike(m) ? m.color.clone().lerp(new THREE.Color(.62, .66, .7), .7) : m.color.clone();

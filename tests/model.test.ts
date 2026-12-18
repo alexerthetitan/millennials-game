@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
-import { glossy, glows, IBL_DIFFUSE, phoneColour, roomOf, targetKeyOf } from '../shared/level/model.ts';
+import { glossy, glows, IBL_DIFFUSE, mirrorLike, phoneColour, roomOf, targetKeyOf } from '../shared/level/model.ts';
 import { pickQuality, QUALITIES } from '../host/quality.ts';
 import { doors, rooms } from '../shared/level/apartment.ts';
 import { hideSpots } from '../shared/level/motion.ts';
@@ -95,13 +95,16 @@ test('the pack keeps the lightmap UV and the phone copy drops what MeshBasic doe
 
 test('materials: only glossy/metal surfaces reflect on the TV, phone metal is light grey, lamps are emissive', () => {
   const plaster = new THREE.MeshStandardMaterial({ roughness: .9, metalness: 0 });
-  const mirror = new THREE.MeshStandardMaterial({ roughness: .02, metalness: 1, color: '#111111' });
+  const mirror = new THREE.MeshStandardMaterial({ roughness: .02, metalness: 1, color: '#e8eded' });
   const shade = new THREE.MeshStandardMaterial({ emissive: '#fff2dd', emissiveIntensity: .5 });
   assert.equal(glossy(plaster), false, 'matte walls take no environment light (lights off must read on the TV)');
   assert.equal(glossy(mirror), true);
   assert.ok(phoneColour(mirror).r > .4, 'a phone mirror is not black');
-  const glassMirror = new THREE.MeshStandardMaterial({ roughness: .02, metalness: 0, color: '#050505' });
-  assert.ok(phoneColour(glassMirror).r > .4, 'a dielectric mirror is not black either');
+  const glassMirror = new THREE.MeshStandardMaterial({ roughness: .02, metalness: 0, color: '#e6ecec' });
+  assert.ok(mirrorLike(glassMirror), 'a glass mirror counts as a mirror');
+  const blackMetal = new THREE.MeshStandardMaterial({ roughness: .4, metalness: 1, color: '#111111' });
+  assert.equal(mirrorLike(blackMetal), false, 'a black metal shelf frame stays black on the phone');
+  assert.equal(phoneColour(blackMetal).getHex(), blackMetal.color.getHex());
   assert.equal(phoneColour(plaster).getHex(), plaster.color.getHex());
   assert.equal(glows(shade), true);
   assert.equal(glows(plaster), false);
