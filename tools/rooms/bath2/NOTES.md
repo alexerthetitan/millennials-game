@@ -18,3 +18,9 @@ Inventory (Bathroom 2 (small)):
   the west wall with a draped beige towel (folds), toilet roll holder by the door.
 
 Collider notes: none wrong. The tray is the full 15 cm (a furniture piece now, not flat decor).
+
+Ceiling light check (M-019 mid-run addition 8): no ceiling fixture added. The photos never show one. The ceiling
+strips visible in bathroom-2-4-views (above the shower corner and above the door) are bare. The room's only light is
+the fluorescent bar over the arched mirror, which is modelled as `bath2__decor__strip_lamp` with `bath2__light__0`
+(45 W, warm). The centre of the ceiling is out of frame in every photo, so a fixture there cannot be ruled out
+completely. Xer to confirm. `preview/sbs_ceiling.png`: the photo's top row above the `door` and `toilet` renders.

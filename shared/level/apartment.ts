@@ -42,6 +42,9 @@ export const walls = [
   box(394, 141, 520, 146), box(394, 146, 398, 332), box(394, 314, 434, 323), box(489, 314, 520, 322),
   // Living room
   box(515, 73, 831, 78), box(515, 78, 520, 386), box(826, 78, 831, 382),
+  // Not on the plan (Xer, living-room photos): the white pilaster in the corner between the window wall and the
+  // TV wall, with the heating riser pipe in front of it (pipe drawn by tools/blender/shell.py, no collider).
+  box(801, 364, 826, 382),
   // The glass door is 42 px (0.64 m) on the plan; widened to a real 0.8 m door, centred on the plan's.
   box(520, 382, 537, 389), box(590, 382, 831, 389),
   // Kitchen
@@ -97,7 +100,7 @@ export const furniture = [
   item('livingWardrobe', 'wardrobe', box(788, 81, 825, 121), 2.0),
   item('livingRug', 'rug', box(632, 156, 780, 264), .015),
   item('coffeeTable', 'table', box(673, 183, 740, 223), .45),
-  item('livingTvUnit', 'tv', box(611, 356, 821, 382), .5),
+  item('livingTvUnit', 'tv', box(611, 356, 799, 382), .5), // trimmed off the pilaster (photos: gap)
   // Kitchen
   item('fridge', 'fridge', box(601, 390, 648, 440), 1.75),
   item('cornerBench', 'bench', box(747, 390, 879, 423), .45),

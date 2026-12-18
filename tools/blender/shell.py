@@ -15,9 +15,11 @@ FRONT = LAYOUT['frontDoor']
 PAINT = {
     'living': '#eeece6', 'hall': '#c9c1dd', 'sebi': '#efede8', 'andrei': '#c6bbb0', 'gaming': '#cfc8e3',
 }
-ACCENT = {  # (room, wall face at this plan z, facing -z) → colour: the TV walls
-    ('living', 'N'): '#1f3d6e', ('sebi', 'N'): '#5b2c52',
+ACCENT = {  # (room, side) → (colour, plane): every face of that room on the plane, facing -z, is painted: the TV walls
+    ('living', 'N'): ('#1f3d6e', 4.682), ('sebi', 'N'): ('#5b2c52', 4.894),
 }
+# Heating riser in the living room's south-east corner, in front of the pilaster (living-room photos).
+RISERS = [('living', 11.375, 4.380)]  # clear of the pilaster skirting
 # Tiled rooms: white marble-look wall tiles (bath ~25 x 33 cm, kitchen ~20 x 25 cm) and grey-veined floor tiles.
 # Kitchen: small square white tiles with a faint grey cloud (kitchen photos); bathrooms: larger marble tiles.
 TILED = {'kitchen': dict(cols=7, rows=7, vein=(.84, .84, .86), seed=3), 'bath': dict(cols=4, rows=3),
@@ -42,9 +44,10 @@ def wall_material(room, side, rect):
         t = TILED[room]
         return image_material(f'tiles_wall_{t["cols"]}x{t["rows"]}', marble_tiles(f'wall_tiles_{t["cols"]}x{t["rows"]}', **t), .18)
     accent = ACCENT.get((room, side))
-    # The accent goes on the room's long bottom wall only (its TV wall), not on every north-facing face.
-    if accent and rect['w'] > 1.5:
-        return pbr(f'paint_{room}_accent', 'white_plaster_02', tint=hex_rgb(accent), normal_strength=.3)
+    # The accent covers the whole TV wall plane, door stub and lintel included (Xer: blue over its full width),
+    # but no other north-facing face (the pilaster stays white).
+    if accent and abs(rect['z'] - accent[1]) < .005:
+        return pbr(f'paint_{room}_accent', 'white_plaster_02', tint=hex_rgb(accent[0]), normal_strength=.3)
     return pbr(f'paint_{room}', 'white_plaster_02', tint=hex_rgb(PAINT.get(room, '#eeeeea')), normal_strength=.3)
 
 
@@ -239,6 +242,14 @@ def build_shell(rooms=None):
             normal = (0, inward)
         window_unit(f'shell__{room}__window{i}', cols[room], cx, cz, span, depth, win['sill'], win['top'], normal,
                     pvc, glass, trim, radiator)
+
+    for room, x, z in RISERS:
+        if room not in wanted: continue
+        pipe = Parts()
+        pipe.cyl((x, -z, H / 2), .017, H, segments=20)  # Blender coordinates (x, -z, y)
+        for y in (.4, 1.3, 2.2):  # wall clips
+            pipe.cyl((x, -z, y), .024, .03, segments=20)
+        pipe.build(f'shell__{room}__riser', cols[room], [radiator])
 
     switches(wanted)
 

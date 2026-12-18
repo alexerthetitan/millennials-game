@@ -745,6 +745,36 @@ def sconce(M, n, x, z, y, nx, nz, watts=70.0):
     return ob
 
 
+def globe_lamp(M, n, x, z, y, watts=60.0):
+    """Wall lamp at the bath-2 end of the west corridor (video3-bath2-1, bathroom-2-entrance): a tall brass back
+    plate on the west wall (facing +x), a brass arm that drops from it in a U and rises into a gallery cup, and an
+    opal glass shade (round body, narrow neck, flared lip). y is the centre of the plate."""
+    p = [rbox(f'gl{n}_plate', x, x + .012, z - .016, z + .016, y - .065, y + .065, M['brass'], .004, 2),
+         lathe(f'gl{n}_boss', [(0, 0), (.009, 0), (.009, .008), (.006, .012), (0, .012)], x + .012, z, y - .045,
+               M['brass'], seg=12, axis='x')]
+    gx = x + .11
+    cup_y = y - .055
+    arm = [(x + .016, z, y - .05), (x + .022, z, y - .085), (x + .035, z, y - .114), (x + .056, z, y - .13),
+           (x + .079, z, y - .122), (x + .095, z, y - .102), (x + .104, z, y - .08), (gx, z, cup_y - .002)]
+    p.append(tube(f'gl{n}_arm', arm, .005, M['brass'], seg=8))
+    p.append(lathe(f'gl{n}_cup', [(0, 0), (.008, 0), (.012, .008), (.022, .017), (.03, .028), (.032, .035),
+                                  (.028, .036), (0, .03)], gx, z, cup_y, M['brass'], seg=24))
+    shade = [(.026, 0), (.042, .008), (.055, .025), (.06, .045), (.058, .065), (.049, .083), (.036, .095),
+             (.03, .102), (.032, .112), (.037, .118), (.034, .12)]
+    p.append(lathe(f'gl{n}_shade', shade, gx, z, cup_y + .03, M['sconce_glass'], seg=28))
+    lamp = decor(p, f'wall_lamp_{n}')
+    lamp.visible_shadow = False   # opal glass: the bulb inside lights the corridor
+    data = bpy.data.lights.new(f'{ROOM}__light__{n}', 'POINT')
+    data.energy = watts
+    data.color = (1.0, .87, .72)
+    data.shadow_soft_size = .04
+    ob = bpy.data.objects.new(data.name, data)
+    ob.location = bl(gx, z, cup_y + .075)
+    ob['room'] = ROOM
+    COL.objects.link(ob)
+    return ob
+
+
 # ================================================================ build
 
 MAT = {}
@@ -777,9 +807,10 @@ def build(ctx):
     intercom(M)
     divider_mirror(M)
 
-    # Wall lamps near the ceiling: by the frames (front-door corridor), at the end of the west corridor,
-    # and in the entrance by the bathroom.
+    # Wall lamps near the ceiling: by the frames (front-door corridor), at the bath-2 end of the west corridor
+    # (opal globe on a brass arm, west wall above the gaming door's corner, as in video3-bath2-1),
+    # and in the entrance by the bathroom. The photos show no ceiling fixture anywhere in the hall.
     sconce(M, 0, 7.879, 8.2, 2.08, -1, 0)
-    sconce(M, 1, 5.333, 8.95, 2.08, +1, 0)
+    globe_lamp(M, 1, 5.333, 10.18, 2.22)  # shade clear of the bath-2 wall (face z 10.242)
     sconce(M, 2, 5.15, 3.788, 2.08, 0, +1)
     ctx.ceiling_light = False

@@ -92,6 +92,175 @@ def leaf_painting():
     return path
 
 
+# Book spines: 16 x 2 cells of 32 x 256 px. Cells 0-11: the dark red/black/gold series on the long shelf (photo),
+# 12-31: the mixed paperbacks in the box shelf. (base, accent, text, style)
+SPINES = [('#5c1619', '#b8954a', '#d8c08a', 0), ('#1b1a1c', '#b8954a', '#cfb57c', 0), ('#7c1f24', '#e2d6bc', '#efe6d2', 2),
+          ('#2a2626', '#a6262b', '#e9dfcf', 1), ('#3d1a1f', '#b8954a', '#cfb57c', 0), ('#8e2a2a', '#1b1a1c', '#f0e8d8', 1),
+          ('#141416', '#c43b31', '#e6e0d6', 2), ('#5a2e22', '#cfb57c', '#e9dcc0', 0), ('#1f2328', '#b8954a', '#d6c18e', 3),
+          ('#6f1720', '#f0e7d6', '#f0e7d6', 2), ('#262022', '#b8954a', '#cfb57c', 0), ('#a3302e', '#1b1a1c', '#f3ece0', 1),
+          ('#24427a', '#e9e4d8', '#f3efe6', 2), ('#b8322e', '#f2eee6', '#f2eee6', 1), ('#ebe6da', '#2a3550', '#263048', 3),
+          ('#8a8f96', '#d9822b', '#f4f1ea', 2), ('#d9822b', '#2b2b2b', '#232323', 0), ('#e5c235', '#1f2a44', '#1f2a44', 2),
+          ('#2f5f3a', '#e9e4d8', '#f3efe6', 1), ('#f4f1ea', '#b8322e', '#2b2b2b', 3), ('#4b6c8f', '#f4f1ea', '#f4f1ea', 2),
+          ('#c9a36a', '#3b2a21', '#2b2018', 0), ('#9b2f4f', '#f2e6d0', '#f2e6d0', 2), ('#363636', '#e5c235', '#f0efe9', 1),
+          ('#dcd6c8', '#24427a', '#24427a', 2), ('#c45a2c', '#f6efe2', '#f6efe2', 3), ('#1f3552', '#d9822b', '#f1ece2', 0),
+          ('#f0d24a', '#b8322e', '#2a2a2a', 1), ('#6b7f8f', '#f4f1ea', '#f4f1ea', 2), ('#e7e2d6', '#3f6a3a', '#2b2b2b', 0),
+          ('#a6262b', '#f2eee6', '#f2eee6', 2), ('#3a5a7a', '#e5c235', '#f0efe9', 3)]
+
+
+def _hex(c):
+    import numpy as np
+    return np.array([int(c[i:i + 2], 16) / 255 for i in (1, 3, 5)], np.float32)
+
+
+def spine_atlas():
+    """512 px atlas of book spines (SPINES): cloth/paper grain, rounded-spine shading, gold or printed bands,
+    title and author lettering as small blocks along the spine, a publisher mark."""
+    path = os.path.join(TEX, 'book_spines.png')
+    if os.path.exists(path):
+        return path
+    import numpy as np
+    os.makedirs(TEX, exist_ok=True)
+    rng = np.random.default_rng(21)
+    img = np.zeros((512, 512, 3), np.float32)
+    for i, (base, acc, txt, style) in enumerate(SPINES):
+        x0, y0 = (i % 16) * 32, (i // 16) * 256
+        cell = np.ones((256, 32, 3), np.float32) * _hex(base)
+        A, Tc = _hex(acc), _hex(txt)
+
+        def letters(ya, yb, xa, xb, col, size=(5, 8)):
+            y = ya
+            while y < yb:
+                hgt = int(rng.integers(size[0], size[1] + 1))
+                if rng.random() < .15:
+                    y += hgt // 2 + 3                       # word gap
+                    continue
+                w = int(rng.integers(max(2, (xb - xa) - 4), xb - xa + 1))
+                cx = (xa + xb) // 2
+                cell[y:min(yb, y + hgt), cx - w // 2:cx - w // 2 + w] = col
+                y += hgt + 2
+
+        if style == 0:                                      # cloth hardcover, gold bands
+            for a, b in ((8, 11), (15, 17), (238, 241), (244, 246)):
+                cell[a:b] = A
+            letters(34, 150, 12, 21, Tc)
+            letters(168, 205, 13, 19, Tc, (4, 6))
+            cell[220:229, 12:20] = A
+        elif style == 1:                                    # paperback, colour block at the top
+            cell[0:72] = A
+            letters(12, 64, 12, 21, _hex(base))
+            letters(88, 190, 12, 21, Tc)
+            cell[226:236, 11:21] = Tc
+        elif style == 2:                                    # thin stripes, long title
+            cell[26:29] = A
+            cell[212:215] = A
+            letters(40, 160, 11, 22, Tc)
+            letters(172, 204, 13, 19, Tc, (4, 6))
+        else:                                               # label panel with horizontal lines
+            cell[58:126, 5:27] = A
+            for yy in range(66, 120, 9):
+                cell[yy:yy + 4, 8:24] = Tc if base != txt else _hex('#f4f1ea')
+            letters(150, 205, 13, 19, Tc, (4, 6))
+        grain = rng.normal(0, .035, (256, 32, 1)).astype(np.float32) + rng.normal(0, .02, (256, 1, 1)).astype(np.float32)
+        shade = (.72 + .28 * np.sin(np.pi * (np.arange(32) + .5) / 32))[None, :, None].astype(np.float32)
+        wear = 1 - .12 * (np.abs(np.arange(256) - 127.5) / 127.5)[:, None, None] ** 8
+        img[y0:y0 + 256, x0:x0 + 32] = cell * (1 + grain) * shade * wear
+    _save_png(path, img)
+    return path
+
+
+def spine_cell(i):
+    """UV rect (u0, v0, u1, v1) of spine cell i (image rows start at the top)."""
+    c, r = i % 16, i // 16
+    return (c / 16 + .001, 1 - (r + 1) / 2 + .002, (c + 1) / 16 - .001, 1 - r / 2 - .002)
+
+
+# Prints atlas (256 x 384 px): flower print, green botanical, two photos, the word sign.
+PRINTS = {'flowers': (0, 0, 128, 160), 'botanical': (128, 0, 256, 160), 'photo_a': (0, 160, 128, 288),
+          'photo_b': (128, 160, 256, 288), 'sign': (0, 304, 256, 368)}
+
+
+def prints_rect(key):
+    x0, y0, x1, y1 = PRINTS[key]
+    return (x0 / 256, 1 - y1 / 384, x1 / 256, 1 - y0 / 384)
+
+
+def shelf_prints():
+    path = os.path.join(TEX, 'shelf_prints.png')
+    if os.path.exists(path):
+        return path
+    import numpy as np
+    os.makedirs(TEX, exist_ok=True)
+    rng = np.random.default_rng(9)
+    img = np.ones((384, 256, 3), np.float32) * .9
+
+    def blot(reg, cx, cy, a, b, col, t=0.0):
+        x0, y0, x1, y1 = reg
+        yy, xx = np.mgrid[y0:y1, x0:x1].astype(np.float32)
+        u = ((xx - cx) * math.cos(t) + (yy - cy) * math.sin(t)) / a
+        v = (-(xx - cx) * math.sin(t) + (yy - cy) * math.cos(t)) / b
+        m = u * u + v * v < 1
+        sub = img[y0:y1, x0:x1]
+        sub[m] = col
+
+    # flowers: cream paper, thin green stems, small pink / yellow / white blossoms (the small shelf frame)
+    R = PRINTS['flowers']
+    img[R[1]:R[3], R[0]:R[2]] = _hex('#efe9dc')
+    for k in range(7):
+        bx = 20 + k * 15 + rng.integers(-4, 5)
+        top = int(rng.integers(30, 80))
+        for y in range(top, 150):
+            x = int(bx + 6 * math.sin(y / 17 + k))
+            img[y, x:x + 2] = _hex('#5d7a3a')
+        for _ in range(3):
+            fy = top + int(rng.integers(0, 40))
+            fx = int(bx + 6 * math.sin(fy / 17 + k))
+            col = _hex(['#d77a8f', '#e9c24a', '#f6f2ea', '#b55a74'][int(rng.integers(0, 4))])
+            for p in range(5):
+                ang = 2 * math.pi * p / 5
+                blot(R, fx + 5 * math.cos(ang), fy + 5 * math.sin(ang), 4, 2.5, col, ang)
+            blot(R, fx, fy, 2, 2, _hex('#c98f2a'))
+        blot(R, bx + 8, 120, 9, 3, _hex('#6f8c46'), .6)
+    # botanical: dark olive ground, lighter leaves and a pale bloom (the long shelf frame)
+    R = PRINTS['botanical']
+    yy = np.arange(160)[:, None, None] / 160
+    img[0:160, 128:256] = _hex('#3e4a2c') * (.8 + .3 * yy)
+    for k in range(16):
+        blot(R, 128 + rng.uniform(15, 113), rng.uniform(15, 150), rng.uniform(14, 30), rng.uniform(5, 9),
+             _hex(['#6f7f3a', '#8c9a55', '#55663a', '#a28a52'][k % 4]), rng.uniform(0, math.pi))
+    blot(R, 192, 70, 16, 16, _hex('#e8dcc2'))
+    blot(R, 192, 70, 6, 6, _hex('#c79a4a'))
+    # photos: people on a beach / a city at dusk, as soft colour fields
+    R = PRINTS['photo_a']
+    img[160:288, 0:128] = np.linspace(_hex('#8fb0c8'), _hex('#d8c7a4'), 128)[:, None, :]
+    blot(R, 45, 215, 12, 30, _hex('#2b2a30'))
+    blot(R, 45, 178, 9, 9, _hex('#c89a7a'))
+    blot(R, 82, 222, 12, 26, _hex('#6a3a3a'))
+    blot(R, 82, 190, 8, 8, _hex('#c89a7a'))
+    R = PRINTS['photo_b']
+    img[160:288, 128:256] = np.linspace(_hex('#3a4a6a'), _hex('#c78a5a'), 128)[:, None, :]
+    for k in range(9):
+        h = int(rng.integers(20, 70))
+        x = 132 + k * 14
+        img[288 - h:288, x:x + 11] = _hex('#22242c')
+    # sign: white painted wood with dark lettering
+    R = PRINTS['sign']
+    img[304:368, 0:256] = _hex('#f2efe8')
+    glyphs = {'H': ['X...X', 'X...X', 'X...X', 'XXXXX', 'X...X', 'X...X', 'X...X'],
+              'O': ['.XXX.', 'X...X', 'X...X', 'X...X', 'X...X', 'X...X', '.XXX.'],
+              'M': ['X...X', 'XX.XX', 'X.X.X', 'X.X.X', 'X...X', 'X...X', 'X...X'],
+              'E': ['XXXXX', 'X....', 'X....', 'XXXX.', 'X....', 'X....', 'XXXXX']}
+    x, px = 40, 5
+    for ch in 'HOME':
+        for r, row in enumerate(glyphs[ch]):
+            for c, on in enumerate(row):
+                if on == 'X':
+                    img[315 + r * px:315 + (r + 1) * px, x + c * px:x + (c + 1) * px] = _hex('#2a2a2c')
+        x += 6 * px + 13
+    img += rng.normal(0, .012, img.shape).astype(np.float32)
+    _save_png(path, img)
+    return path
+
+
 def image_material(name, path, roughness=.6):
     if name in bpy.data.materials:
         return bpy.data.materials[name]
@@ -121,10 +290,24 @@ def _axis(h, r, nr, nm):
     return a + mid + [-c for c in reversed(a)]
 
 
+def _euler(rot):
+    return Matrix.Rotation(rot[2], 4, 'Z') @ Matrix.Rotation(rot[1], 4, 'Y') @ Matrix.Rotation(rot[0], 4, 'X')
+
+
+def _about(rot, pivot):
+    """Blender-space transform: rotation rot (Euler tuple or Matrix) about pivot (Blender coords)."""
+    if rot is None:
+        return Matrix.Identity(4)
+    r = rot.to_4x4() if isinstance(rot, Matrix) else _euler(rot)
+    p = Vector(pivot)
+    return Matrix.Translation(p) @ r @ Matrix.Translation(-p)
+
+
 class MB:
     def __init__(self):
         self.bm = bmesh.new()
         self.mats = []
+        self.uvfix = []          # (face, {vert: uv}): faces with their own UVs (atlas textures), kept by build()
 
     def _mi(self, mat):
         if mat not in self.mats:
@@ -134,8 +317,8 @@ class MB:
     def _finish(self, new, mat, smooth, rot, pivot, centre):
         verts = {v for f in new for v in f.verts}
         m = Matrix.Translation(Vector(centre))
-        if rot:
-            r = Matrix.Rotation(rot[2], 4, 'Z') @ Matrix.Rotation(rot[1], 4, 'Y') @ Matrix.Rotation(rot[0], 4, 'X')
+        if rot is not None and (isinstance(rot, Matrix) or any(rot)):
+            r = rot.to_4x4() if isinstance(rot, Matrix) else _euler(rot)
             p = Vector(pivot) if pivot else Vector(centre)
             m = Matrix.Translation(p) @ r @ Matrix.Translation(-p) @ m
         for v in verts:
@@ -330,7 +513,75 @@ class MB:
             v.co = Vector((v.co.x * rx, 0.0, v.co.y * ry))
         self._finish(self._new_faces(before), mat, False, None, None, (cx, -z, cy))
 
+    def uvface(self, verts, uvs, mat, smooth=False):
+        """One face from BMVerts (or Blender-space points) with explicit UVs (atlas textures)."""
+        vs = [v if isinstance(v, bmesh.types.BMVert) else self.bm.verts.new(v) for v in verts]
+        f = self.bm.faces.new(vs)
+        f.material_index = self._mi(mat)
+        f.smooth = smooth
+        self.uvfix.append((f, dict(zip(vs, uvs))))
+        return f
+
+    def image_quad(self, x0, x1, z, y0, y1, rect, mat, rot=None, pivot=None):
+        """Picture facing north (-z) on the plane z: rect = (u0, v0, u1, v1) of the image; the viewer's left is +x."""
+        T = _about(rot, pivot)
+        pts = [T @ Vector(p) for p in ((x1, -z, y0), (x0, -z, y0), (x0, -z, y1), (x1, -z, y1))]
+        u0, v0, u1, v1 = rect
+        return self.uvface(pts, [(u0, v0), (u1, v0), (u1, v1), (u0, v1)], mat)
+
+    def book(self, x0, zf, y0, t, d, h, cell, M, lean=0.0):
+        """Hardcover standing on y0 over x0..x0+t, spine (rounded, atlas cell) facing north with its front at plan
+        z zf, page block between the covers. lean (rad) > 0 tips the top toward +x about the bottom edge."""
+        c, n = .0022, 6
+        bulge = min(.005, t * .16)
+        u0, v0, u1, v1 = cell
+        patch = (u0 + (u1 - u0) * .2, v0 + (v1 - v0) * .43)          # plain background of the cell for the covers
+        arc = [(t / 2 - t / 2 * math.cos(math.pi * k / n), bulge - bulge * math.sin(math.pi * k / n)) for k in range(n + 1)]
+        arci = [(t / 2 - (t / 2 - c) * math.cos(math.pi * k / n), bulge + .0018 - (bulge - .001) * math.sin(math.pi * k / n))
+                for k in range(n + 1)]
+        outer = [(0, d)] + arc + [(t, d)]
+        inner = [(c, d)] + arci + [(t - c, d)]
+        pivot = (x0 + (t if lean > 0 else 0), -(zf + d / 2), y0)
+        T = _about((0, lean, 0), pivot) if lean else Matrix.Identity(4)
+        V = lambda a, f, y: self.bm.verts.new(T @ Vector((x0 + a, -(zf + f), y0 + y)))
+        ob, ot = [V(a, f, 0) for a, f in outer], [V(a, f, h) for a, f in outer]
+        ib, it = [V(a, f, 0) for a, f in inner], [V(a, f, h) for a, f in inner]
+        faces = []
+        P = lambda vs: [patch] * len(vs)
+        for i in range(len(outer) - 1):
+            q = [ob[i], ob[i + 1], ot[i + 1], ot[i]]
+            if 1 <= i <= n:                                  # the spine: u runs east→west as seen from the room
+                ua, ub = u1 - (u1 - u0) * (i - 1) / n, u1 - (u1 - u0) * i / n
+                faces.append(self.uvface(q, [(ua, v0), (ub, v0), (ub, v1), (ua, v1)], M['spines'], smooth=True))
+            else:
+                faces.append(self.uvface(q, P(q), M['spines']))
+            for q in ([ib[i + 1], ib[i], it[i], it[i + 1]], [ot[i], ot[i + 1], it[i + 1], it[i]],
+                      [ob[i + 1], ob[i], ib[i], ib[i + 1]]):
+                faces.append(self.uvface(q, P(q), M['spines']))
+        for j in (0, -1):
+            q = [ob[j], ib[j], it[j], ot[j]]
+            faces.append(self.uvface(q, P(q), M['spines']))
+        bmesh.ops.recalc_face_normals(self.bm, faces=faces)
+        self.box(x0 + c + .0004, x0 + t - c - .0004, zf + bulge + .003, zf + d - .002, y0 + .003, y0 + h - .003,
+                 M['pages'], bev=.001, seg=1, rot=(0, lean, 0) if lean else None, pivot=pivot)
+
+    def frame(self, M, cx, zf, y0, w, h, rect, lean_deg=10.0, mat=None, border=.012, depth=.014):
+        """Photo frame standing on y0 (front face at plan z zf), leaning back toward the wall by lean_deg, the
+        picture (rect of the prints atlas) recessed behind the moulding."""
+        mat = mat or M['frame']
+        rot, pivot = (math.radians(lean_deg), 0, 0), (cx, -zf, y0)
+        x0, x1, b = cx - w / 2, cx + w / 2, border
+        for bx0, bx1, by0, by1 in ((x0, x1, y0, y0 + b), (x0, x1, y0 + h - b, y0 + h),
+                                   (x0, x0 + b, y0 + b, y0 + h - b), (x1 - b, x1, y0 + b, y0 + h - b)):
+            self.box(bx0, bx1, zf, zf + depth, by0, by1, mat, bev=.0018, seg=2, rot=rot, pivot=pivot)
+        self.box(x0 + b - .002, x1 - b + .002, zf + .004, zf + depth - .001, y0 + b - .002, y0 + h - b + .002,
+                 M['frame_back'], bev=.0005, seg=1, rot=rot, pivot=pivot)
+        self.image_quad(x0 + b, x1 - b, zf + .0035, y0 + b, y0 + h - b, rect, M['prints'], rot=rot, pivot=pivot)
+
     def build(self, name, col, uv=1.0, parent=None, origin=None):
+        self.bm.verts.index_update()
+        self.bm.faces.index_update()
+        fix = [(f.index, {v.index: uv for v, uv in m.items()}) for f, m in self.uvfix if f.is_valid]
         me = bpy.data.meshes.new(name)
         self.bm.to_mesh(me)
         self.bm.free()
@@ -339,6 +590,11 @@ class MB:
         for m in self.mats:
             me.materials.append(m)
         world_uv(ob, uv)
+        if fix:
+            data = me.uv_layers[0].data
+            for fi, m in fix:
+                for li in me.polygons[fi].loop_indices:
+                    data[li].uv = m[me.loops[li].vertex_index]
         if origin is not None:                      # game point (x, z, y) → object origin there
             o = Vector((origin[0], -origin[1], origin[2]))
             me.transform(Matrix.Translation(-o))
@@ -463,11 +719,25 @@ def materials():
     M['ac_vent'] = pbr('liv_ac_vent', colour=hex_rgb('#a9a79e'), roughness=.5)
     M['ac_dark'] = pbr('liv_ac_dark', colour=hex_rgb('#4a4a48'), roughness=.5)
     M['white'] = pbr('liv_white_ceramic', colour=hex_rgb('#f1f0ec'), roughness=.25)
-    M['shade'] = pbr('liv_lamp_shade', colour=hex_rgb('#f4f1ea'), roughness=.3, emission=(hex_rgb('#fff1d8'), 3.0))
     M['pot'] = pbr('liv_plant_pot', colour=hex_rgb('#d9d4ca'), roughness=.35)
     M['frame'] = pbr('liv_frame_black', colour=hex_rgb('#1d1b1a'), roughness=.4)
     M['photo'] = pbr('liv_photo', colour=hex_rgb('#9fb3c0'), roughness=.3)
     M['pages'] = pbr('liv_book_pages', colour=hex_rgb('#ece4cf'), roughness=.8)
+    M['spines'] = image_material('liv_book_spines', spine_atlas(), roughness=.6)
+    M['prints'] = image_material('liv_shelf_prints', shelf_prints(), roughness=.35)
+    M['frame_back'] = pbr('liv_frame_back', colour=hex_rgb('#c9c4b8'), roughness=.7)
+    M['frame_white'] = pbr('liv_frame_white', colour=hex_rgb('#efede8'), roughness=.35)
+    M['sign_wood'] = pbr('liv_sign_wood', colour=hex_rgb('#efece4'), roughness=.6)
+    M['smoke_glass'] = pbr('liv_smoke_glass', colour=hex_rgb('#2a2422'), roughness=.08)
+    M['stone'] = pbr('liv_stone_beige', colour=hex_rgb('#cfc4b1'), roughness=.75)
+    M['candle'] = pbr('liv_candle', colour=hex_rgb('#efe6cf'), roughness=.55)
+    M['wick'] = pbr('liv_wick', colour=hex_rgb('#1c1a18'), roughness=.8)
+    M['red_glaze'] = pbr('liv_red_glaze', colour=hex_rgb('#b2341f'), roughness=.25)
+    M['orange_glaze'] = pbr('liv_orange_glaze', colour=hex_rgb('#d0682a'), roughness=.25)
+    M['lime'] = pbr('liv_lime_pot', colour=hex_rgb('#b9c44a'), roughness=.3)
+    M['lamp_metal'] = pbr('liv_lamp_metal', colour=hex_rgb('#6a5a45'), roughness=.3, metallic=.9)
+    M['lamp_glass'] = pbr('liv_lamp_glass', colour=hex_rgb('#f1eee8'), roughness=.35, emission=(hex_rgb('#fff0dc'), .5))
+    M['bulb'] = pbr('liv_bulb', colour=hex_rgb('#fff6e6'), roughness=.2, emission=(hex_rgb('#ffe4bc'), 6.0))
     books = ['#8e2b25', '#1f3552', '#e4dccb', '#262626', '#3f6a3a', '#c7752a', '#f2efe6', '#6b4a32', '#7d1f3f', '#2f5f7f']
     M['books'] = [pbr(f'liv_book_{i}', colour=hex_rgb(c), roughness=.55) for i, c in enumerate(books)]
     return M
@@ -760,8 +1030,9 @@ def coffee_table(ctx, M, b):
 
 def tv_unit(ctx, M, b):
     """Low walnut/truffle TV unit: four drawers (opening children) left and right, open middle niche, 43" TV on a
-    pedestal stand. The collider is 3.18 m long; the unit is 1.8 m with the glass display cabinet beside it."""
-    x0, x1 = 8.55, 10.35
+    pedestal stand. The collider is 2.85 m long (x 8.152..11.0); the unit is 1.8 m with the glass display cabinet
+    beside it, both clear of the pilaster at x 11.03."""
+    x0, x1 = TV_X
     zf, zb = b['z'] + .02, b['z'] + b['d'] - .005    # carcass front (north) and back (at the wall)
     m = MB()
     T, TD = M['truffle'], M['truffle_dark']
@@ -816,63 +1087,105 @@ def tv_unit(ctx, M, b):
 
 # ---------- decor ----------
 
-def book(m, M, rng, x, t, zw, y, h, d, mat):
-    """A hardcover book standing with its spine facing the room (north of zw)."""
-    zf = zw - .005 - d
-    m.box(x, x + t, zf, zf + .006, y, y + h, mat, bev=.002, seg=2)                      # spine
-    m.box(x, x + .003, zf, zf + d, y, y + h, mat, bev=.001, seg=1)                     # covers
-    m.box(x + t - .003, x + t, zf, zf + d, y, y + h, mat, bev=.001, seg=1)
-    m.box(x + .003, x + t - .003, zf + .006, zf + d - .003, y + .003, y + h - .004, M['pages'], bev=.001, seg=1)
+ZW = 4.682                      # inner face of the blue TV wall (south)
+TV_X = (8.63, 10.43)            # TV unit, TV centred at 9.53 (photo: cabinet beside it, then a gap to the pilaster)
+CAB_X = (10.46, 10.88)          # glass display cabinet; the white pilaster starts at x 11.03
 
 
-def books_row(m, M, rng, x, x_end, zw, y, depth_max=.14):
-    while x < x_end - .02:
-        t = rng.uniform(.018, .045)
-        if x + t > x_end:
-            break
-        book(m, M, rng, x, t, zw, y, rng.uniform(.17, .25), rng.uniform(.11, depth_max), rng.choice(M['books']))
-        x += t + .001
+def books_run(m, M, rng, x, x_end, zback, y0, cells, h=(.2, .235), d=(.125, .14), t=(.017, .042)):
+    """Upright books from x toward +x (spines north, backs at plan z zback) until x_end; returns (x, last h)."""
+    order = list(cells)
+    rng.shuffle(order)
+    k, last = 0, 0.0
+    while True:
+        tt = rng.uniform(*t)
+        if x + tt > x_end:
+            return x, last
+        dd, hh = rng.uniform(*d), rng.uniform(*h)
+        m.book(x, zback - dd, y0, tt, dd, hh, spine_cell(order[k % len(order)]), M)
+        k += 1
+        last = hh
+        x += tt + rng.uniform(.0004, .0018)
+
+
+def leaning_book(m, M, x_row, h_row, zback, y0, cell, side, t=.028, h=.215, d=.13, ang=.28):
+    """A book tipped onto the end of a row: side=-1 stands west of a row starting at x_row (top leans east),
+    side=+1 stands east of a row ending at x_row (top leans west). Returns its outer x."""
+    reach = min(h * math.cos(ang), h_row) * math.tan(ang)
+    if side < 0:
+        x0 = x_row - reach - t
+        m.book(x0, zback - d, y0, t, d, h, spine_cell(cell), M, lean=ang)
+        return x0
+    x0 = x_row + reach
+    m.book(x0, zback - d, y0, t, d, h, spine_cell(cell), M, lean=-ang)
+    return x0 + t
 
 
 def shelves(ctx, M):
-    """Floating shelves on the blue TV wall (south wall, inner face z 4.682), 15 cm deep."""
-    zw = 4.682
-    rng = random.Random(7)
+    """Wall shelves on the blue TV wall, as in the bottom-right photo (TV = scale reference): a small floating
+    shelf to the east (board with an offset back panel) and the long shelf to the west with the open box shelf
+    hung under its west end. Truffle-oak veneer like the TV unit, all 15 cm deep (decor rule)."""
+    zw, D, BP = ZW, .15, .018
     T = M['truffle']
-    d = .15
+    rng = random.Random(7)
+    dark, mixed = list(range(12)), list(range(12, 32))
+
+    # Small shelf (east): board 9.93..10.84 at 1.63..1.67, back panel 9.86..10.72 from 1.598 to 1.732.
     m = MB()
-    m.box(8.55, 9.60, zw - d, zw, 1.60, 1.628, T, bev=.003)
-    books_row(m, M, rng, 9.02, 9.58, zw, 1.628)
-    m.box(8.62, 8.71, zw - .125, zw - .01, 1.628, 1.648, M['books'][2], bev=.002)
-    m.box(8.63, 8.70, zw - .118, zw - .015, 1.648, 1.668, M['books'][0], bev=.002)
-    m.box(8.75, 8.84, zw - .10, zw - .085, 1.628, 1.74, M['frame'], bev=.003, rot=(math.radians(-10), 0, 0))
-    m.box(8.757, 8.833, zw - .101, zw - .099, 1.64, 1.728, M['photo'], bev=0, rot=(math.radians(-10), 0, 0),
-          pivot=(8.795, -(zw - .0925), 1.684))
-    bx0, bx1, by0, by1 = 8.72, 9.42, 1.28, 1.50
-    m.box(bx0, bx1, zw - d, zw, by0, by0 + .022, T, bev=.003)
-    m.box(bx0, bx1, zw - d, zw, by1 - .022, by1, T, bev=.003)
-    for sx in (bx0, bx1 - .022, 9.06):
-        m.box(sx, sx + .022, zw - d, zw, by0 + .022, by1 - .022, T, bev=.002)
-    books_row(m, M, rng, 9.085, 9.395, zw, by0 + .022, depth_max=.13)
-    books_row(m, M, rng, bx0 + .03, 8.92, zw, by0 + .022, depth_max=.13)
-    m.lathe(8.99, zw - .07, [(0, 0), (.03, 0), (.04, .05), (.03, .1), (.018, .13), (.02, .14), (.016, .14), (0, .02)],
-            M['white'], n=20, y0=.0 + by0 + .022)
-    m.lathe(9.25, zw - .07, [(0, 0), (.035, 0), (.042, .04), (.03, .09), (.022, .12), (.026, .125), (.02, .125), (0, .02)],
-            M['white'], n=20, y0=by1)
-    m.build(f'{ROOM}__decor__shelf_books', ctx.col, uv=1.0)
-    m = MB()
-    m.box(10.10, 10.70, zw - d, zw, 1.45, 1.478, T, bev=.003)
-    m.box(10.18, 10.34, zw - .075, zw - .055, 1.478, 1.67, M['frame'], bev=.003, rot=(math.radians(-8), 0, 0))
-    m.box(10.195, 10.325, zw - .076, zw - .074, 1.493, 1.655, M['photo'], bev=0, rot=(math.radians(-8), 0, 0),
-          pivot=(10.26, -(zw - .065), 1.574))
-    m.lathe(10.58, zw - .07, [(0, 0), (.035, 0), (.045, .09), (.04, .09), (0, .02)], M['pot'], n=20, y0=1.478)
+    sb0, sb1 = 1.63, 1.67
+    m.box(9.93, 10.84, zw - D, zw, sb0, sb1, T, bev=.003)
+    m.box(9.86, 10.72, zw - BP, zw, sb1, sb1 + .062, T, bev=.002)
+    m.box(9.86, 10.72, zw - BP, zw, sb0 - .032, sb0, T, bev=.002)
+    m.box(9.86, 9.93, zw - BP, zw, sb0, sb1, T, bev=.001)
+    # smoked-glass bottle at the east end, a beige stone lantern, the flower print, a white figurine
+    m.lathe(10.80, zw - .035, [(0, 0), (.019, 0), (.021, .006), (.021, .10), (.016, .125), (.008, .14), (.0075, .162),
+                               (.0095, .165), (.009, .17), (0, .17)], M['smoke_glass'], n=20, y0=sb1)
+    m.soft(10.655, 10.735, zw - BP - .068, zw - BP - .004, sb1, sb1 + .155, M['stone'], r=.008, nr=2, nm=2)
+    m.lathe(10.695, zw - BP - .036, [(0, 0), (.026, 0), (.026, .006), (0, .006)], M['truffle_dark'], n=16, y0=sb1 + .155)
+    a = math.radians(9)
+    m.frame(M, 10.28, zw - BP - .014 - .24 * math.sin(a) - .003, sb1, .19, .24, prints_rect('flowers'), 9)
+    m.lathe(10.01, zw - .06, [(0, 0), (.016, 0), (.018, .02), (.017, .05), (.012, .07), (.015, .082), (.014, .096),
+                              (.008, .106), (0, .108)], M['white'], n=16, y0=sb1)
     m.build(f'{ROOM}__decor__shelf_east', ctx.col, uv=1.0)
-    plant(ctx, f'{ROOM}__decor__shelf_plant', 10.58, zw - .075, 1.53, .13, .06)
+
+    # Long shelf (west): board 7.98..9.32 at 1.50..1.54, back panel over its east part; open box under it.
+    m = MB()
+    L0, L1, ly0, ly1 = 7.98, 9.32, 1.50, 1.54
+    m.box(L0, L1, zw - D, zw, ly0, ly1, T, bev=.003)
+    m.box(8.40, 9.30, zw - BP, zw, ly1, ly1 + .062, T, bev=.002)
+    B0, B1, by0, by1 = 7.99, 8.92, 1.225, 1.265
+    m.box(B0, B1, zw - D, zw, by0, by1, T, bev=.003)
+    m.box(B0, B0 + .03, zw - D, zw, by1, ly0, T, bev=.002)
+    m.box(B1 - .03, B1, zw - D, zw, by1, ly0, T, bev=.002)
+    m.box(8.49, B1 - .03, zw - BP, zw, by1, ly0, T, bev=.001)
+    # on the board: the white word sign, a small white ball, the botanical print, the dark red/gold series
+    m.soft(9.07, 9.23, zw - BP - .03, zw - BP - .006, ly1, ly1 + .055, M['sign_wood'], r=.004, nr=2, nm=2)
+    m.image_quad(9.076, 9.224, zw - BP - .0302, ly1 + .006, ly1 + .049, prints_rect('sign'), M['prints'])
+    m.lathe(8.96, zw - .07, [(.012 * math.sin(math.pi * k / 8), .012 - .012 * math.cos(math.pi * k / 8)) for k in range(9)],
+            M['white'], n=14, y0=ly1)
+    m.frame(M, 8.79, zw - BP - .014 - .18 * math.sin(a) - .003, ly1, .14, .18, prints_rect('botanical'), 9)
+    xl = 8.0
+    xs = xl + .028 + min(.215 * math.cos(.28), .2) * math.tan(.28)
+    leaning_book(m, M, xs, .2, zw - .004, ly1, 0, -1)
+    books_run(m, M, rng, xs, 8.37, zw - .004, ly1, dark[1:], h=(.2, .235))
+    # in the box: mixed paperbacks with one tipped onto the row, a speaker, a photo cube, a candle, two votives
+    xr, hr = books_run(m, M, rng, B0 + .033, 8.405, zw - .004, by1, mixed, h=(.19, .226), d=(.12, .135))
+    leaning_book(m, M, xr, hr, zw - .004, by1, 13, +1, h=.205)
+    m.soft(8.505, 8.59, zw - BP - .075, zw - BP - .004, by1, by1 + .072, M['black'], r=.008, nr=2, nm=2)
+    m.box(8.512, 8.583, zw - BP - .0755, zw - BP - .074, by1 + .008, by1 + .064, M['graphite'], bev=0)
+    m.soft(8.60, 8.635, zw - .085, zw - .05, by1, by1 + .045, M['truffle_dark'], r=.003, nr=2, nm=1)
+    m.lathe(8.67, zw - .07, [(0, 0), (.029, 0), (.03, .003), (.03, .078), (.027, .081), (0, .08)], M['candle'], n=20, y0=by1)
+    m.tube([(8.67, zw - .07, by1 + .079), (8.671, zw - .07, by1 + .092)], .0012, M['wick'], n=5)
+    for vx, col, r0, hh in ((8.75, 'red_glaze', .02, .045), (8.80, 'orange_glaze', .018, .052)):
+        m.lathe(vx, zw - .065, [(0, 0), (r0, 0), (r0 + .002, hh * .85), (r0 - .001, hh), (r0 - .004, hh),
+                                (r0 - .005, .008), (0, .008)], M[col], n=16, y0=by1)
+    m.build(f'{ROOM}__decor__shelf_books', ctx.col, uv=1.0)
 
 
 def display_cabinet(ctx, M):
-    """Small glass-front display cabinet beside the TV unit, inside the TV unit's collider footprint."""
-    x0, x1, z0, z1 = 10.50, 10.90, 4.33, 4.672
+    """Small glass-front display cabinet east of the TV unit (photo), inside the TV unit's collider footprint and
+    clear of the pilaster (x 11.03): lime pot with a seedling and a white photo frame on top."""
+    x0, x1, z0, z1 = CAB_X[0], CAB_X[1], 4.33, 4.672
     T = M['truffle']
     t = .018
     m = MB()
@@ -897,9 +1210,21 @@ def display_cabinet(ctx, M):
     m.lathe(x0 + .12, z0 + .16, [(0, 0), (.03, 0), (.03, .1), (.02, .12), (0, .12)], M['books'][5], n=16, y0=.338)
     m.box(x0 + .22, x0 + .33, z0 + .10, z0 + .115, .338, .48, M['frame'], bev=.003, rot=(math.radians(-8), 0, 0))
     m.lathe(x0 + .20, z0 + .17, [(0, 0), (.05, 0), (.075, .035), (.07, .035), (.045, .006), (0, .006)], M['white'], n=20, y0=.628)
-    m.lathe(x0 + .20, z0 + .17, [(0, 0), (.05, 0), (.065, .11), (.06, .11), (0, .02)], M['pot'], n=20, y0=.95)
+    # on top (photo): lime-green pot with a small plant on the east side, a white photo frame beside it
+    px, pz = x1 - .09, z0 + .16
+    m.lathe(px, pz, [(0, 0), (.034, 0), (.041, .02), (.045, .078), (.041, .078), (.038, .026), (0, .022)], M['lime'],
+            n=24, y0=.95)
+    m.lathe(px, pz, [(0, 0), (.039, 0), (.039, .004), (0, .004)], M['truffle_dark'], n=16, y0=1.015)
+    m.frame(M, x0 + .15, z0 + .20, .95, .13, .105, prints_rect('photo_a'), 8, mat=M['frame_white'], border=.014)
     m.build(f'{ROOM}__decor__display_cabinet', ctx.col, uv=1.0)
-    plant(ctx, f'{ROOM}__decor__cabinet_plant', x0 + .20, z0 + .17, 1.03, .26, .10)
+    plant(ctx, f'{ROOM}__decor__cabinet_plant', px, pz, .985, .13, .08)
+
+
+def tv_unit_frame(ctx, M):
+    """Small photo frame on the west end of the TV unit top (photo)."""
+    m = MB()
+    m.frame(M, TV_X[0] + .17, ZW - .12, .46, .11, .13, prints_rect('photo_b'), 10, mat=M['frame_white'], border=.012)
+    m.build(f'{ROOM}__decor__tv_unit_frame', ctx.col, uv=1.0)
 
 
 def wardrobe_top(ctx, M, b):
@@ -977,35 +1302,57 @@ def picture(ctx, M):
 
 
 def ceiling_lamp(ctx, M):
-    """Three-arm chrome spot fixture with white tulip glass shades at the room centre, plus its three bulbs."""
+    """The three-arm ceiling fixture of the photos (4 views top panels, video-liv2): round ceiling canopy, short
+    down rod and turned hub in dark antique-bronze metal, three curved arms each with a scroll loop, cup holders
+    and elongated frosted-glass tulip shades hanging down and outward. One warm bulb + point light per shade."""
     a = next(r for r in ctx.layout['rooms'] if r['id'] == ROOM)['areas'][0]
     cx, cz = a['x'] + a['w'] / 2, a['z'] + a['d'] / 2
     H = ctx.layout['WALL_HEIGHT']
+    Mt = M['lamp_metal']
     m = MB()
-    m.lathe(cx, cz, [(0, 0), (.02, 0), (.06, .02), (.07, .03), (0, .03)], M['chrome'], n=28, y0=H - .03)
-    m.lathe(cx, cz, [(0, 0), (.007, 0), (.007, .13), (0, .13)], M['chrome'], n=10, y0=H - .16)
-    m.lathe(cx, cz, [(0, 0), (.02, .005), (.03, .03), (.02, .055), (0, .06)], M['chrome'], n=20, y0=H - .2)
-    bulbs = []
+    m.lathe(cx, cz, [(0, 0), (.012, 0), (.03, .003), (.048, .01), (.057, .02), (.06, .028), (.06, .032), (0, .032)], Mt,
+            n=32, y0=H - .032)
+    m.lathe(cx, cz, [(0, 0), (.009, 0), (.011, .006), (.008, .012), (0, .012)], Mt, n=16, y0=H - .044)
+    m.tube([(cx, cz, H - .04), (cx, cz, H - .125)], .0055, Mt, n=10)
+    m.lathe(cx, cz, [(0, 0), (.01, 0), (.024, .012), (.03, .028), (.026, .042), (.014, .054), (.009, .062), (.0075, .066),
+                     (0, .066)], Mt, n=24, y0=H - .19)
+    m.lathe(cx, cz, [(0, 0), (.004, .002), (.009, .012), (.011, .022), (.008, .03), (0, .032)], Mt, n=16, y0=H - .222)
+    lights = []
     for k in range(3):
-        ang = math.radians(90 + 120 * k)
-        ca, sa = math.cos(ang), math.sin(ang)
-        pts = [(cx + r * ca, cz + r * sa, H - .17 + .18 * (r / .26) ** 2 * 0.5) for r in (.02, .08, .14, .20, .24, .26)]
-        m.tube(pts, .007, M['chrome'], n=8)
-        ex, ez, ey = pts[-1]
-        m.lathe(ex, ez, [(0, 0), (.015, 0), (.015, .03), (0, .03)], M['chrome'], n=12, y0=ey - .03)
-        # tulip shade opening downward and slightly outward
-        tilt = math.radians(20)
-        m.lathe(ex, ez, [(.075, 0), (.07, .04), (.05, .09), (.022, .115), (.018, .12), (.0, .12)], M['shade'], n=24,
-                y0=ey - .14, rot=(-tilt * sa, -tilt * ca, 0), pivot=(ex, -ez, ey - .02))
-        bulbs.append((ex, ez, ey - .09))
+        ph = math.radians(90 + 120 * k)
+        dx, dz = math.cos(ph), math.sin(ph)
+        P = lambda r, y: (cx + r * dx, cz + r * dz, y)
+        # arm: out of the hub, dipping slightly, then sweeping up to the holder
+        path = [(.02, H - .165), (.05, H - .178), (.09, H - .182), (.13, H - .174), (.17, H - .155), (.20, H - .13),
+                (.218, H - .112), (.225, H - .1)]
+        m.tube([P(r, y) for r, y in path], .0055, Mt, n=10)
+        loop = [P(.10 + .032 * math.sin(2 * math.pi * j / 18), H - .145 + .032 * math.cos(2 * math.pi * j / 18))
+                for j in range(19)]
+        m.tube(loop, .0035, Mt, n=8, cap=False)
+        hx, hz, hy = P(.225, H - .1)
+        holder = Vector((hx, -hz, hy))
+        R = Matrix.Rotation(-math.radians(36), 4, Vector((dz, dx, 0)))    # tip the mouth down and outward
+        # local frame: shade mouth at y=0, its neck at .19, the cup above it; top of the cup at the holder
+        y0 = hy - .228
+        m.lathe(hx, hz, [(0, .186), (.017, .186), (.021, .198), (.022, .216), (.014, .228), (0, .228)], Mt, n=16, y0=y0,
+                rot=R, pivot=holder)
+        outer = [(.0515, 0), (.0505, .008), (.0475, .03), (.0445, .06), (.0405, .09), (.0345, .12), (.0275, .15),
+                 (.0215, .175), (.019, .19)]
+        inner = [(r - .003, min(y, .182)) for r, y in reversed(outer[1:])]
+        m.lathe(hx, hz, [(0, .18)] + inner + [(.0485, 0)] + outer + [(0, .19)], M['lamp_glass'], n=28, y0=y0,
+                rot=R, pivot=holder)
+        m.lathe(hx, hz, [(0, .08), (.012, .082), (.02, .095), (.02, .112), (.012, .14), (.008, .16), (0, .16)], M['bulb'],
+                n=14, y0=y0, rot=R, pivot=holder)
+        bulb = R @ (Vector((hx, -hz, y0 + .015)) - holder) + holder     # just inside the mouth
+        lights.append(bulb)
     m.build(f'{ROOM}__decor__ceiling_lamp', ctx.col, uv=1.0)
-    for i, (x, z, y) in enumerate(bulbs):
+    for i, p in enumerate(lights):
         data = bpy.data.lights.new(f'{ROOM}__light__{i}', 'POINT')
-        data.energy = 30.0
-        data.color = (1.0, .89, .76)
-        data.shadow_soft_size = .04
+        data.energy = 35.0                               # ~ a 40 W-equivalent warm LED per shade
+        data.color = (1.0, .86, .70)                     # ~2700 K
+        data.shadow_soft_size = .03
         ob = bpy.data.objects.new(data.name, data)
-        ob.location = (x, -z, y)
+        ob.location = p
         ob['room'] = ROOM
         ctx.col.objects.link(ob)
     ctx.ceiling_light = False
@@ -1022,6 +1369,7 @@ def build(ctx):
     tv_unit(ctx, M, P['livingTvUnit'])
     shelves(ctx, M)
     display_cabinet(ctx, M)
+    tv_unit_frame(ctx, M)
     wardrobe_top(ctx, M, P['livingWardrobe'])
     tv_remote(ctx, M, P['coffeeTable'])
     air_conditioner(ctx, M)

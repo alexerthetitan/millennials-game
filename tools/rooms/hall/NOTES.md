@@ -2,8 +2,10 @@
 
 Build: `tools/rooms/hall/build.py` (second pass, M-019 quality bar). Views (`views.json`): `frontdoor` (from the
 front door down the corridor), `arch` (from the kitchen door through the arch to Andrei's door), `bath2end` (west
-corridor toward bath 2, coat corner on the left), `washer` (entrance by the bathroom with the washing machine).
-About 88k triangles.
+corridor toward bath 2, coat corner on the left), `washer` (entrance by the bathroom with the washing machine),
+`bath2lamp` (close-up of the globe wall lamp by the bath-2 door). `preview/sbs_ceiling.png`: video3-bath2-1 and
+crops of the lamp (video3-bath2-1, bathroom-2-entrance) next to `bath2end` and `bath2lamp`.
+About 88.8k triangles.
 
 ## Modelling
 - Furniture is built from bevelled panels (2–4 mm, 2–3 segments), lathed parts (porthole, knob, pots, vase,
@@ -36,7 +38,18 @@ About 88k triangles.
   intercom is next to the front door. The narrow white-framed mirror is on the north end face of the divider wall.
 - Lavender shelf: on the west corridor wall between Andrei's door and the gaming door. The plant shelf is on the
   kitchen-side wall.
-- Lights: three brass wall lamps with frosted tulip shades at 2.08 m, each a 70 W warm point light:
-  `hall__light__0` by the frames, `__1` at the end of the west corridor, `__2` in the entrance by the bathroom.
-  The lamp meshes have `visible_shadow = False`.
+- Lights: the hall has no ceiling fixture. Every hall photo that shows the ceiling (video-hol1, -hol3, -hol4,
+  -hol5, hallway-key-frames 2/3/6, hallway-4-views, hallway-room-entrances) shows a bare ceiling; the hall is lit
+  by brass wall lamps near the ceiling, so none was added (ceiling check, M-019 mid-run addition 8).
+  Three wall lamps, each a warm point light (`visible_shadow = False` on the lamp meshes):
+  `hall__light__0` (70 W, frosted tulip shade) on the kitchen-side wall of the front-door corridor;
+  `hall__light__1` (60 W) at the bath-2 end of the west corridor: rebuilt from video3-bath2-1 and
+  bathroom-2-entrance as a tall brass back plate on the west wall just above the gaming door's south corner
+  (x 5.333, z 10.207, plate centre 2.2 m), a brass arm dropping in a U and rising into a gallery cup, and an opal
+  shade with a round body, neck and flared lip (it was a tulip sconce at z 8.95 before);
+  `hall__light__2` (70 W, tulip) in the entrance, left of the bathroom door.
+- Open question: room-entrances frame 5 and video-hol3 show a lit brass lamp high on the west wall above the
+  lavender shelf, but video-hol5 shows that wall bare. Not added; Xer to confirm.
+- The small grey wedge high on the divider wall near the front door (video-hol1, hallway-4-views) looks like an
+  alarm motion sensor, not a lamp. Not modelled.
 - Light switches and room doors are shell (main session).

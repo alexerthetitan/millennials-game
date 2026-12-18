@@ -84,3 +84,12 @@
 - The TV shows a hidden player's chip dimmed with a closed-eye icon in the room feed; no 3D marker, so the TV view stays readable.
 - After the subagent pass (reviewer, tester, Sebi sims): hiding needs the player in the same room as the spot (the Andrei and Marica wardrobes are back to back across a wall); a lecture is capped at 60 s (he is busy and skips alerts the whole time, so an ignored lecture could otherwise run ~99 s); alerts missed while busy count as one alert and one trip, not a burst; a dropped phone keeps its lecture (so locking the screen is no escape) but a dropped chase target is let go; result and lobby snapshots carry no `held`/`hidden`. The phone's lecture panel rebuilds only when the stage or take changes; the countdown updates in place so taps are not lost.
 - `shared/data/sebi-questions.ts` is player-facing Romanian outside `shared/strings.ro.ts` on purpose: Task 06 asks for a data file that a spreadsheet export can replace. Data files under `shared/data/` are the agreed exception; UI strings stay in `strings.ro.ts`.
+
+## 2026-12-18 · M-019
+- Plan v3.5 (66 px/m, origin 73,73) is the source of truth for sizes. Where the plan and the photos disagree, the collider follows the plan and the mesh is modelled to the collider (noted per room in `tools/rooms/<room>/NOTES.md`).
+- Not on the plan, added from the photos at Xer's request: the white pilaster in the living room's SE corner (x 11.03–11.41, z 4.41–4.68, full height) with the heating riser pipe in front of it (visual only, no collider). The TV-unit collider is trimmed to x 11.0 to leave it free.
+- The living-room accent paints the whole TV wall plane, the 0.26 m stub and the lintel by the door included (Xer: blue over its full width). The door stays on the south wall as on the plan.
+- Ceiling lights: every room's photos were checked. The hall and bath 2 photos show no ceiling fixture (hall: brass wall lamps; bath 2: the strip lamp over the mirror), so none was invented.
+- Look: Blender-baked lightmaps per room, two states (light on = HDRI + room fixtures, off = HDRI only), swapped by the light switch. Phones get the same lightmaps (half size) on MeshBasic; only the post-processing (SSAO, bloom) is TV-only.
+- TV quality presets high/medium/low picked automatically (step down under 45 fps once the apartment has settled), `?quality=` overrides.
+- Lightmap atlas: shell surfaces first; small or island-heavy props get a single probe square (top-down light of their spot) instead of hundreds of tiny islands.
