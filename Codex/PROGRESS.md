@@ -9,14 +9,13 @@ STATUS: IN PROGRESS (card M-019 only; Run 4 is checked)
 - 562ebdf: Xer's mid-run additions 7 (living room) and the ceiling-light check: blue TV wall full width, SE pilaster + riser pipe (TV-unit collider trimmed to x 11.0), shelves + box shelf + books and the 3-arm tulip lamp rebuilt to the photos, hall globe lamp at the bath-2 end; hall and bath 2 photos show no ceiling fixture (none invented). Sims (c) 20/20 / 7 alerts / 0 stuck, intruders 57/57; reviewer (b) fixes applied.
 
 ## In progress (resume here)
-- Committed: edd0137 (clean lightmaps: 97th-percentile scale + chroma filter + one-value probes; TV lights-off via no env diffuse on baked surfaces, exposure 1; phone mirrors/chrome grey, lamps follow the switch; tub re-baked; daylight background; kitchen camera off the fridge + test), 6e0fd95 (re-baked + packed assets: TV 36.2 MB, phone 12.6 MB).
-- Reviewer (b) on edd0137: commit; its perf finding (phone lamps re-flagging needsUpdate) and two bake nits fixed before the commit. The bake nits (mask copy, no wrap in the chroma filter) are in bake.py but the committed maps predate them (effect negligible; next re-bake picks them up).
-- My own browser re-run (logs/m019-tester-look.ts): lights on/off phone 106 → 57, TV living feed 86 → 46; 0 page errors; sims 20/20, intruders 57/57 ejects, 0 stuck.
-- Tester (a) final re-check running (logs/m019-tester-final.log).
+- M-019 DONE and in "Review (Xer)" on the Board. Report: Codex/Reports/M-019 - report.md (images in Codex/Reports/M-019/).
+- Last commits: edd0137 (lighting fixes), 6e0fd95 (re-baked assets), a036d7e (only light metal turns grey on the phone).
+- Tester (a) final: 5/6 tester items fixed, the 6th (bath sink/toilet flat taupe on the phone) is open; FPS phone 120, TV high 82 with 2 phones; phone 12.6 MB, TV 36.2 MB.
 
 ## Next
-1. Tester result → fix anything it finds (commit with review), else go on.
-2. Report Codex/Reports/M-019 - report.md (images in Codex/Reports/M-019/ from logs/m019-tester-*), Board → Review (Xer), final message.
+- Wait for Xer's review of M-019. Don't start M-020 or another card without Xer. Nothing pushed.
+- Known small issues for a follow-up (in the report): bath sink/toilet taupe, hall wall patches, bath 2 over-bright, cramped kitchen camera, dithered strip near the living west wall, rainbow ring on Sebi's lamp glow. bake.py has two small nits fixed after the last bake (next re-bake picks them up).
 
 ## Open issues
 iPhone checks stay with Xer. Original assets, package-lock.json and scripts/codex-loop.sh stay untracked and untouched. Browser checks: headed Chrome on the DELL U2414H (top-left -192,-1080) via logs/harness.ts. Restart `npm run dev` before playing.
