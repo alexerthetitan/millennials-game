@@ -1,12 +1,12 @@
-# Run 3 · R3-00
+# Run 3 · M-014
 
 STATUS: IN_PROGRESS
 
 ## Done
-Updated the four Romanian steps. Safari comes first on every Apple device, including embedded browsers.
+Install sheet complete. Local integration, input acknowledgments, smooth corrections and remote movement buffer implemented.
 
 ## Next
-M-014 movement prediction, remote interpolation and FPS diagnostics.
+Test under simulated jitter. Add live diagnostics, cap and measure the TV wall.
 
 ## Open issues
 iPhone checks stay with Xer. Original assets, package-lock.json and scripts/codex-loop.sh remain untracked and untouched.

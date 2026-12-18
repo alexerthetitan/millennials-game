@@ -174,7 +174,7 @@ test('both phones and TV get the final result once, then a new room restores the
   first.listeners.navigate!(1, (reply) => assert.ok(reply.ok));
   for (const [x,z,count] of [[0,1,21],[1,0,38],[0,1,32],[-1,0,5],[0,1,27]]) {
     for (let i = 0; i < count; i++) {
-      first.listeners.input!({x,z,yaw: 0});
+      first.listeners.input!({x,z,yaw: 0,seq: tv.snapshot()!.tick + 1});
       tick();
     }
   }

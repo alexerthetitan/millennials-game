@@ -1,6 +1,7 @@
 import { PerspectiveCamera, WebGLRenderer } from 'three';
 import { COLORS, EYE_HEIGHT, TICK_MS, type Character } from '../shared/constants.ts';
 import type { Connection } from '../shared/connection.ts';
+import { prediction } from './prediction.ts';
 import { timeline } from '../shared/interpolation.ts';
 import { roomAt } from '../shared/level/apartment.ts';
 import { nearby } from '../shared/level/motion.ts';
@@ -73,7 +74,11 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const observer = new ResizeObserver(resize);
   observer.observe(root);
 
-  let yaw = first.players.find((p) => p.character === me)!.yaw;
+  const self = first.players.find((p) => p.character === me)!;
+  const local = prediction(self);
+  let sequence = 0;
+  let latest = first;
+  let yaw = self.yaw;
   let pitch = -.13;
   let strafe = 0;
   let forward = 0;
@@ -86,17 +91,18 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const keys = new Set<string>();
   const pressed = (key: string, arrow: string) => Number(keys.has(key) || keys.has(arrow));
 
-  function send() {
-    if (!online) return;
-    if (portrait.matches) {
-      socket.emit('input', { x: 0, z: 0, yaw });
-      return;
-    }
+  function intent() {
+    if (!online || portrait.matches || document.hidden) return { x: 0, z: 0, yaw };
     const u = strafe + pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft');
     const v = forward + pressed('KeyW', 'ArrowUp') - pressed('KeyS', 'ArrowDown');
     const x = u * Math.cos(yaw) - v * Math.sin(yaw);
     const z = -u * Math.sin(yaw) - v * Math.cos(yaw);
-    socket.emit('input', { x, z, yaw });
+    return { x, z, yaw };
+  }
+  function send() {
+    if (!online) return;
+    local.sent(++sequence, performance.now());
+    socket.emit('input', { ...intent(), seq: sequence });
   }
 
   function stick(e: PointerEvent) {
@@ -124,7 +130,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     stick(e);
     send();
   };
-  joystick.onpointermove = stick;
+  joystick.onpointermove = (e) => { if (finger === e.pointerId) { stick(e); send(); } };
   joystick.onlostpointercapture = (e) => {
     if (e.pointerId !== finger) return;
     finger = null;
@@ -145,12 +151,13 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     pitch = Math.max(-1.22, Math.min(1.15, pitch - (e.clientY - lastY) * .006));
     lastX = e.clientX;
     lastY = e.clientY;
+    send();
   };
   look.onlostpointercapture = () => { pointer = null; };
   const controller = new AbortController();
   const options = { signal: controller.signal };
-  window.addEventListener('keydown', (e) => keys.add(e.code), options);
-  window.addEventListener('keyup', (e) => keys.delete(e.code), options);
+  window.addEventListener('keydown', (e) => { if (!e.repeat) { keys.add(e.code); send(); } }, options);
+  window.addEventListener('keyup', (e) => { keys.delete(e.code); send(); }, options);
   window.addEventListener('blur', reset, options);
   portrait.addEventListener('change', reset, options);
   document.addEventListener('visibilitychange', reset, options);
@@ -163,8 +170,10 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
 
   function receive(state: Snapshot) {
     online = true;
+    latest = state;
     clock.push(state);
     const player = state.players.find((p) => p.character === me)!;
+    local.reconcile(player, state.closed, performance.now());
     const near = nearby(player);
     const room = roomNames[roomAt(player)];
     if (label.textContent !== room) label.textContent = room;
@@ -183,7 +192,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   renderer.setAnimationLoop((now) => {
     if (portrait.matches || document.hidden) return;
     const state = clock.sample(now);
-    const player = state.players.find((p) => p.character === me)!;
+    const player = local.frame(intent(), latest.closed, now);
     camera.position.set(player.x, EYE_HEIGHT, player.z);
     camera.rotation.set(pitch, yaw, 0, 'YXZ');
     world.update(state, me);

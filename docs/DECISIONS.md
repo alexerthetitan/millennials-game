@@ -38,3 +38,7 @@
 ## 2026-12-18 · M-005
 - Use a 10 cm cardinal grid and player-sized horizontal collision. Sebi opens ordinary doors when he reaches them. Vision covers 90 degrees and five metres, shortened to 1.2 metres for a target in darkness. Walls, closed doors and eye-height furniture occlude it.
 - Timed routines use 20–30 second windows. Resume the interrupted stop after investigating or responding. Watch thresholds fire once each per round. Compound the 10% boost on thermostat runs only. Opening bait uses base response speed.
+
+## 2026-12-18 · M-014
+- Integrate the local stick every rendered frame with shared collision and bounded speed. Replay motion after the last acknowledged input. Ease correction with a 125 ms time constant and snap over 85 cm. Cap elapsed time on resume.
+- Use a 100 ms server-tick buffer for remote actors. Blend headings over the shortest angle and hold the last sample during long gaps.

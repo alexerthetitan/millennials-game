@@ -1,32 +1,42 @@
 import { TICK_MS } from './constants.ts';
-import type { Snapshot } from './protocol.ts';
+import type { Intent, Snapshot } from './protocol.ts';
 
-// Keep rendering one server interval behind the newest received snapshot.
-export function timeline(first: Snapshot) {
-  let previous = first;
-  let latest = first;
-  let arrived = performance.now();
-  function sample(now: number): Snapshot {
-    const t = Math.min(1, Math.max(0, (now - arrived) / TICK_MS));
-    if (t === 1) return latest;
-    return {
-      ...latest,
-      sebi: latest.sebi && previous.sebi ? {
-        ...latest.sebi,
-        x: previous.sebi.x + t * (latest.sebi.x - previous.sebi.x),
-        z: previous.sebi.z + t * (latest.sebi.z - previous.sebi.z),
-      } : latest.sebi,
-      players: latest.players.map((player) => {
-        const from = previous.players.find((p) => p.character === player.character);
-        if (!from) return player;
-        return { ...player, x: from.x + t * (player.x - from.x), z: from.z + t * (player.z - from.z) };
-      }),
-    };
+const delay = 100;
+function interpolate<T extends Intent>(from: T | undefined, to: T, t: number): T {
+  if (!from || Math.hypot(to.x - from.x, to.z - from.z) > 1) return to;
+  const angle = to.yaw - from.yaw;
+  return { ...to, x: from.x + t * (to.x - from.x), z: from.z + t * (to.z - from.z),
+    yaw: from.yaw + t * Math.atan2(Math.sin(angle), Math.cos(angle)) };
+}
+
+// Keep a playout clock in server ticks. Nudge its epoch slowly to absorb Wi-Fi jitter.
+export function timeline(first: Snapshot, now = performance.now()) {
+  const queue = [first];
+  let epoch = now - first.tick * TICK_MS;
+  let cursor = first.tick;
+  function push(state: Snapshot, at = performance.now()) {
+    const latest = queue.at(-1)!;
+    if (state.tick < latest.tick) return;
+    if (state.tick === latest.tick) { queue[queue.length - 1] = state; return; }
+    const error = at - state.tick * TICK_MS - epoch;
+    if (Math.abs(error) > 500 || state.tick - latest.tick > 10) {
+      queue.length = 0;
+      epoch += error;
+      cursor = state.tick;
+    } else epoch += Math.max(-1, Math.min(1, error * .04));
+    queue.push(state);
+    if (queue.length > 12) queue.shift();
   }
-  function push(state: Snapshot) {
-    previous = sample(performance.now());
-    arrived = performance.now();
-    latest = state;
+  function sample(at: number): Snapshot {
+    cursor = Math.max(cursor, Math.min(queue.at(-1)!.tick, (at - epoch - delay) / TICK_MS));
+    while (queue.length > 1 && queue[1].tick <= cursor) queue.shift();
+    const [a, b] = queue;
+    if (!b || cursor <= a.tick) return a;
+    const t = (cursor - a.tick) / (b.tick - a.tick);
+    return { ...a,
+      sebi: b.sebi && interpolate(a.sebi, b.sebi, t),
+      players: b.players.map((p) => interpolate(a.players.find((prior) => prior.character === p.character), p, t)),
+    };
   }
   return { push, sample };
 }

@@ -2,6 +2,7 @@ import type { Character } from './constants.ts';
 
 export interface Intent { x: number; z: number; yaw: number }
 export interface Player extends Intent {
+  ack?: number;
   character: Character;
   connected: boolean;
 }
@@ -26,7 +27,7 @@ export type JoinResult = { ok: true; token: string; character: Character | null 
 export interface Commands {
   navigate: (target: 'select' | 'lobby' | 1, reply: (result: Result) => void) => void;
   restore: () => void;
-  input: (intent: Intent) => void;
+  input: (intent: Intent & { seq: number }) => void;
   interact: (kind: 'door' | 'light' | 'thermostat') => void;
   join: (code: string, token: string | null, reply: (result: JoinResult) => void) => void;
   pick: (character: Character, reply: (result: Result) => void) => void;

@@ -116,3 +116,20 @@ test('only the leader starts level one, with fresh positions on replay', () => {
   assert.equal(room.snapshot().cleared, true);
   assert.equal(new Room('EFGH').snapshot().cleared, false);
 });
+
+test('movement acknowledgment follows server ticks and ignores stale commands', () => {
+  const room = new Room(code);
+  room.join('one', code);
+  room.pick('one', 'alex');
+  room.join('two', code);
+  room.pick('two', 'rada');
+  room.start();
+  const spawn = room.snapshot().players[0];
+  room.input('one', {x: 0, z: 1, yaw: 0, seq: 10});
+  room.input('one', {x: 0, z: -1, yaw: 0, seq: 9});
+  assert.equal(room.snapshot().players[0].ack, undefined);
+  room.tick();
+  const moved = room.snapshot().players[0];
+  assert.equal(moved.ack, 10);
+  assert.ok(moved.z > spawn.z);
+});

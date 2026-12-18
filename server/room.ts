@@ -9,7 +9,8 @@ interface Session {
   socket: string | null;
   character: Character | null;
   pose: Intent;
-  input?: Intent;
+  input?: Intent & { seq?: number };
+  ack?: number;
   lastInput?: number;
 }
 
@@ -42,6 +43,7 @@ export class Room {
       saved.socket = socket;
       this.leader ??= saved.character ?? undefined;
       saved.input = undefined;
+      saved.ack = undefined;
       return { ok: true, token, character: saved.character };
     }
     if (this.phase !== 'lobby') return { ok: false, error: 'started' };
@@ -104,6 +106,7 @@ export class Room {
     this.dark = [];
     for (const session of this.sessions.values()) {
       session.input = undefined;
+      session.ack = undefined;
       if (session.character) session.pose = { ...spawns[CHARACTERS.indexOf(session.character)] };
     }
     this.round = new ThermalRound();
@@ -112,13 +115,14 @@ export class Room {
     return { ok: true };
   }
 
-  input(socket: string, intent: Intent) {
+  input(socket: string, intent: Intent & { seq?: number }) {
     const player = this.find(socket)?.[1];
     if (this.phase !== 'playing' || !player?.character || !intent) return;
-    const { x, z, yaw } = intent;
+    const { x, z, yaw, seq } = intent;
+    if (seq !== undefined && (!Number.isSafeInteger(seq) || seq <= (player.input?.seq ?? -1))) return;
     if (![x, z, yaw].every(Number.isFinite)) return;
     const length = Math.max(1, Math.hypot(x, z));
-    player.input = { x: x / length, z: z / length, yaw: yaw % (Math.PI * 2) };
+    player.input = { seq, x: x / length, z: z / length, yaw: yaw % (Math.PI * 2) };
     player.lastInput = this.round.elapsed;
   }
 
@@ -156,6 +160,7 @@ export class Room {
     for (const player of this.sessions.values()) {
       if (!player.input || !player.socket || this.round.elapsed - (player.lastInput ?? 0) > HZ / 4) continue;
       const { x, z, yaw } = player.input;
+      player.ack = player.input.seq;
       const step = WALK_SPEED / HZ;
       player.pose = { ...move(player.pose, x * step, z * step, this.closed), yaw };
     }
@@ -163,8 +168,8 @@ export class Room {
   }
 
   private players() {
-    return [...this.sessions.values()].flatMap(({ character, socket, pose }) =>
-      character ? [{ character, connected: socket !== null, ...pose }] : []);
+    return [...this.sessions.values()].flatMap(({ character, socket, pose, ack }) =>
+      character ? [{ character, ack, connected: socket !== null, ...pose }] : []);
   }
 
   snapshot(): Snapshot {
