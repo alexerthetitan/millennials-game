@@ -1,7 +1,8 @@
+import brand from './brand/logo-millennials.webp';
 import { COLORS, type Character } from './constants.ts';
 import { ro } from './strings.ro.ts';
 
-document.title = ro.title;
+document.title = ro.brand;
 export const app = document.querySelector<HTMLElement>('#app')!;
 
 export function avatar(key: Character) {
@@ -19,5 +20,4 @@ export function avatar(key: Character) {
     <path d="M27 41q5 5 10 0"/></svg>`;
 }
 
-export const logo = `<div class="brand"><svg viewBox="0 0 54 46" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M5 22h44v15H5zM10 40v3m33-3v3M15 22v15m12-15v15m12-15v15M15 15c5-6-5-6 0-12m12 12c5-6-5-6 0-12m12 12c5-6-5-6 0-12"/></svg>${ro.brand}</div>`;
-export const title = `<h1>${ro.title}</h1>`;
+export const logo = `<img class="brand" src="${brand}" alt="${ro.brand}">`;

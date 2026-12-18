@@ -2,14 +2,13 @@ import '../shared/lobby.css';
 import './style.css';
 import { startMonitor } from './monitor.ts';
 import type { Snapshot } from '../shared/protocol.ts';
-import { app, avatar, logo, title } from '../shared/lobby.ts';
+import { app, avatar, logo } from '../shared/lobby.ts';
 import { CHARACTERS } from '../shared/constants.ts';
 import { connect } from '../shared/connection.ts';
 import { ro } from '../shared/strings.ro.ts';
 
 app.innerHTML = `<section class="lobby">
-  <header>${logo}<b>${ro.level} &nbsp; / &nbsp; ${ro.apartment}</b></header>
-  ${title}
+  ${logo}
   <div class="columns">
     <div class="ticket">
       <canvas id="qr" role="img" aria-label="${ro.scan}"></canvas>

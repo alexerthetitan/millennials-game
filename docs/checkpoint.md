@@ -3,10 +3,10 @@
 STATUS: IN_PROGRESS
 
 ## Done
-M-011 committed. M-012 launch icons wired, two 960px WebP copies created and all three source hashes verified.
+M-011 complete in code. M-012 optimized icons, logos and lobby install UI wired.
 
 ## Next
-Add lobby logos and the install prompt, then level selection.
+Add server and screen flow for level selection and progress.
 
 ## Open issues
 Real-device checks belong to Xer. Untracked originals, the existing lockfile and codex-loop.sh are not part of these commits.

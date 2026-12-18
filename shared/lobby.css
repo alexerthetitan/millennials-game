@@ -30,8 +30,7 @@ button:active:enabled { transform: translateY(4px); box-shadow: none }
 button:focus-visible, input:focus-visible { outline: 4px solid #197fac; outline-offset: 4px }
 button:disabled { cursor: default; opacity: .58; box-shadow: none }
 .primary { background: var(--orange); width: 100% }
-.brand { display: flex; align-items: center; gap: .55em; font-weight: 950; letter-spacing: -.055em; font-size: 1.35em }
-.brand svg { width: 2em; color: #e55026 }
+.brand { display: block; margin: auto; object-fit: contain }
 h1 { font-weight: 1000; line-height: 1.02; letter-spacing: -.045em; transform: rotate(-2deg) }
 h2 { line-height: 1.15; letter-spacing: -.04em }
 .avatar { width: 3.2em; flex-shrink: 0 }

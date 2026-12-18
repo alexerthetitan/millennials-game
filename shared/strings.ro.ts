@@ -1,6 +1,11 @@
 export const ro = {
   title: 'Dă Căldura!',
-  brand: 'Milenialii',
+  brand: 'Millennials',
+  install: 'Adaugă pe ecranul principal',
+  share: 'Partajează',
+  menu: 'Deschide meniul browserului',
+  confirmInstall: 'Adaugă',
+  close: 'Am înțeles',
   level: 'Nivelul 01',
   apartment: 'Apartamentul lui Sebi',
   characters: { alex: 'Alex', rada: 'Rada', marica: 'Marică', klax: 'Klax' },

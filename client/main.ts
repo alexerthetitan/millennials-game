@@ -1,13 +1,15 @@
 import '../shared/lobby.css';
 import './style.css';
+import { setupInstall } from './install.ts';
 import { play } from './play.ts';
-import { app, avatar, logo, title } from '../shared/lobby.ts';
+import { app, avatar, logo } from '../shared/lobby.ts';
 import { CHARACTERS, COLORS, type Character } from '../shared/constants.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 import { connect } from '../shared/connection.ts';
 import { ro } from '../shared/strings.ro.ts';
 
-app.innerHTML = `<section class="phone">${logo}${title}<div id="panel"></div><p role="alert" id="error"></p></section>`;
+app.innerHTML = `<section class="phone">${logo}<div id="panel"></div><p role="alert" id="error"></p></section>`;
+setupInstall(app.querySelector('.phone')!);
 const panel = document.querySelector('#panel')!;
 const error = document.querySelector('#error')!;
 
