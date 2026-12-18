@@ -9,6 +9,7 @@ export function menuKey(key: string, current: number, count: number) {
 export function menuControls(root: HTMLElement, back: () => void) {
   const buttons = () => [...root.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')];
   window.addEventListener('keydown', (event) => {
+    if (root.querySelector('.cinematic')) return;
     if (root.querySelector('.monitor') && event.key !== 'Escape') return;
     const list = buttons();
     const current = Math.max(0, list.findIndex((b) => b === document.activeElement));

@@ -28,3 +28,6 @@
 .monitor .exit { position: absolute; z-index: 1; bottom: 1.1vh; left: 50%; transform: translateX(-50%); font-size: clamp(12px,1vw,20px); padding: .38em 1em }
 .monitor .exit:active:enabled { transform: translate(-50%, 3px) }
 .monitor .performance { left: 1%; transform: none; bottom: 6vh }
+.cinematic { position: fixed; inset: 0; background: #18223c; cursor: pointer; touch-action: manipulation }
+.cinematic canvas { width: 100%; height: 100%; display: block }
+.cinematic .performance { left: 1%; transform: none }

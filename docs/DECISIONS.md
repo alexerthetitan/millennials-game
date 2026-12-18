@@ -55,3 +55,5 @@
 ## 2026-12-18 · M-016
 - Preserve the roster of everyone who played this round, including disconnects and returning players. Exclude unused reserved seats. Solo wins get a self-hug.
 - Use seven seconds and a fictional 9,999 euro bill. Host playback is local and can be skipped. Phones celebrate immediately and stay on results until the TV chooses the next action.
+- Draw the cutscene on a 2D canvas, staged in apartment metres through a Three.js camera projection, instead of a WebGL scene. It is cheap on the TV and needs no models; swapping in the backlog GLB models will need a WebGL version of the same staging.
+- The browser check forces the win through the live round (temperature 23 °C, hold one tick from done) on side ports, so a running dev server is left alone. Everything after that tick is the real server, host and phone code.

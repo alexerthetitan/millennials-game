@@ -1,3 +1,4 @@
+import { celebrate } from './celebration.ts';
 import { menuControls } from './menu.ts';
 import type { Destination, Snapshot } from '../shared/protocol.ts';
 import { progress } from './progress.ts';
@@ -48,6 +49,13 @@ connect((socket) => {
   let receive: ReturnType<typeof startMonitor> | undefined;
   const saved = progress();
   let phase: Snapshot['phase'] = 'lobby';
+  let cancelMovie: (() => void) | undefined;
+  let result: Snapshot;
+  function showResult(index: number) {
+    cancelMovie = undefined;
+    app.replaceChildren(resultScreen(result, navigate));
+    focus(index);
+  }
   function navigate(target: Destination) {
     socket.emit('navigate', target, (reply) => {
       if (!reply.ok) message.textContent = ro.errors[reply.error];
@@ -66,7 +74,12 @@ connect((socket) => {
   socket.on('state', (state) => {
     const oldIndex = state.phase !== 'playing' && phase === state.phase
       ? [...app.querySelectorAll('button:not(:disabled)')].findIndex((b) => b === document.activeElement) : 0;
+    const newWin = state.phase === 'won' && phase !== 'won';
     phase = state.phase;
+    if (phase !== 'won' && cancelMovie) {
+      cancelMovie();
+      cancelMovie = undefined;
+    }
     saved.observe(state.cleared);
     if (state.phase === 'playing') {
       if (!receive) {
@@ -83,8 +96,9 @@ connect((socket) => {
     receive?.dispose();
     receive = undefined;
     if (state.phase === 'won' || state.phase === 'lost') {
-      app.replaceChildren(resultScreen(state, navigate));
-      focus(oldIndex);
+      result = state;
+      if (newWin) cancelMovie = celebrate(app, state, socket, () => showResult(0));
+      else if (!cancelMovie) showResult(oldIndex);
       return;
     }
     if (state.phase === 'select') {

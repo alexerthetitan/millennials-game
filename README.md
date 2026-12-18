@@ -59,6 +59,10 @@ Hiding, inventory and sabotage are reserved for later cards.
 
 The host shows eight security cameras around a central HUD with temperature, round progress and watch alerts. Add `?debug` to the host URL to show NPC debug information. Use `?fps=1` on either display for frame rate, round-trip latency and time since the last snapshot.
 
+## Winning
+
+The TV plays a seven-second living-room celebration. Press Enter or click the scene to skip to the result menu. Phones display confetti while waiting for the TV. A timeout goes directly to the result menu.
+
 ## Checks
 
 ```sh
