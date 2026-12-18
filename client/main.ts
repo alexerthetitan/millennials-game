@@ -49,6 +49,7 @@ connect((socket) => {
     socket.emit('join', value, sessionStorage.getItem('token-' + value), (result) => {
       if (!result.ok) {
         if (receive) { sessionStorage.removeItem('room'); location.reload(); return; }
+        if (!app.contains(lobby)) app.replaceChildren(lobby);
         code = '';
         sessionStorage.removeItem('room');
         showForm();

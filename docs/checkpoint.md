@@ -3,10 +3,10 @@
 STATUS: IN_PROGRESS
 
 ## Done
-A, B and M-004 committed. M-005 AI now runs on the authoritative server. Both views show Sebi and the TV shows watch thresholds and ?debug. Five AI tests, 20 simulations and integrated win/loss passed.
+M-011, M-012, M-004 and M-005 built. Tested terminal broadcast to both phones and TV, reloading saved progress into a fresh room, and a blocked-storage fallback. 20 simulated rounds passed.
 
 ## Next
-Final Run 2 verification and handoff. No Run 3 work.
+Save final reports and close Run 2.
 
 ## Open issues
 Real-device checks belong to Xer. Untracked originals, the existing lockfile and codex-loop.sh are not part of these commits.

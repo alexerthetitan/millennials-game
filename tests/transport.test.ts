@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { progress } from '../host/progress.ts';
+import { HZ } from '../shared/constants.ts';
 import { bind, type Hub } from '../server/bind.ts';
 import { Room } from '../server/room.ts';
 import type { Commands, Events, JoinResult, Result, Snapshot } from '../shared/protocol.ts';
@@ -149,4 +151,52 @@ test('phones pick exclusively and resume their character after the host starts',
   assert.equal(returning.snapshot()?.cleared, true);
   assert.equal(acknowledge<Result>((reply) => second.listeners.navigate?.('lobby', reply)).ok, true);
   assert.equal(host.snapshot()?.phase, 'lobby');
+});
+
+test('both phones and TV get the final result once, then a new room restores the TV unlock', () => {
+  const values = new Map<string, string>();
+  const storage = () => ({
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => { values.set(key, value); },
+  });
+  const save = progress(storage);
+  assert.equal(save.restore(), false);
+  const hub = new TestHub();
+  const tick = bind(hub, new Room(code), joinUrl, qr);
+  const tv = hub.connect('tv', hostOrigin);
+  const first = hub.connect('one');
+  const second = hub.connect('two');
+  for (const phone of [first, second]) {
+    phone.listeners.join!(code, null, (reply) => assert.ok(reply.ok));
+    phone.listeners.pick!(phone === first ? 'alex' : 'rada', (reply) => assert.ok(reply.ok));
+  }
+  first.listeners.navigate!('select', (reply) => assert.ok(reply.ok));
+  first.listeners.navigate!(1, (reply) => assert.ok(reply.ok));
+  for (const [x,z,count] of [[0,1,21],[1,0,38],[0,1,32],[-1,0,5],[0,1,27]]) {
+    for (let i = 0; i < count; i++) {
+      first.listeners.input!({x,z,yaw: 0});
+      tick();
+    }
+  }
+  for (let i = 0; i < 150 * HZ && tv.snapshot()?.phase === 'playing'; i++) {
+    if (!first.snapshot()?.heating) first.listeners.interact!('thermostat');
+    tick();
+    save.observe(tv.snapshot()!.cleared);
+  }
+  tick();
+  for (const peer of [first,second,tv]) {
+    assert.equal(peer.messages.state.filter(([s]) => s.phase === 'won').length, 1);
+    assert.ok(peer.snapshot()?.cleared);
+  }
+  first.listeners.navigate!('select', (reply) => assert.ok(reply.ok));
+  assert.equal(tv.snapshot()?.phase, 'select');
+  const fresh = new TestHub();
+  bind(fresh, new Room('ABCE'), joinUrl, qr);
+  const nextTV = fresh.connect('tv', hostOrigin);
+  assert.equal(nextTV.snapshot()?.cleared, false);
+  if (progress(storage).restore()) nextTV.listeners.restore!();
+  assert.equal(nextTV.snapshot()?.cleared, true);
+  const privateMode = progress(() => { throw new Error('Storage unavailable'); });
+  privateMode.observe(true);
+  assert.ok(privateMode.restore());
 });

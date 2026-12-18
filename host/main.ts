@@ -1,3 +1,4 @@
+import { progress } from './progress.ts';
 import { levelScreen, resultScreen } from '../shared/levels.ts';
 import '../shared/lobby.css';
 import './style.css';
@@ -43,23 +44,18 @@ connect((socket) => {
   const start = document.querySelector<HTMLButtonElement>('#start')!;
   const message = document.querySelector('#message')!;
   let receive: ReturnType<typeof startMonitor> | undefined;
-  const achievement = 'millennials.level1.cleared';
-  let saved = false;
-  try { saved = localStorage.getItem(achievement) === '1'; } catch { /* Room-only storage. */ }
+  const saved = progress();
   start.onclick = () => socket.emit('start', (result) => {
     if (!result.ok) message.textContent = ro.errors[result.error];
   });
   socket.on('welcome', (code, url, qr) => {
-    if (saved) socket.emit('restore');
+    if (saved.restore()) socket.emit('restore');
     lobby.querySelector('#code')!.textContent = code;
     lobby.querySelector('#url')!.textContent = url;
     drawQr(qr);
   });
   socket.on('state', (state) => {
-    if (state.cleared && !saved) {
-      saved = true;
-      try { localStorage.setItem(achievement, '1'); } catch { /* Room-only storage. */ }
-    }
+    saved.observe(state.cleared);
     if (state.phase === 'playing') {
       if (!receive) receive = startMonitor(app, state);
       else receive.update(state);
