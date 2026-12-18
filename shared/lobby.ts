@@ -1,4 +1,4 @@
-import brand from './brand/logo-millennials.webp';
+import brand from './brand/logo-millennials-transparent.webp';
 import { COLORS, type Character } from './constants.ts';
 import { ro } from './strings.ro.ts';
 

@@ -1,4 +1,4 @@
-const heatLogo = new URL('./brand/logo-da-caldura.webp', import.meta.url).href;
+const heatLogo = new URL('./brand/logo-da-caldura-transparent.webp', import.meta.url).href;
 import type { Destination, Snapshot } from './protocol.ts';
 import { monitor, ro } from './strings.ro.ts';
 

@@ -1,5 +1,5 @@
 .phone { margin: auto; min-height: 100dvh; padding: max(1.5rem, env(safe-area-inset-top)) 1.4rem; max-width: 29rem; text-align: center; font-size: clamp(17px, 4.7vw, 21px); display: flex; flex-direction: column; justify-content: center }
-.phone .brand { width: min(100%, 38dvh); margin: 0 auto 1em; border-radius: 1em; box-shadow: .2em .2em #ff2879; transform: rotate(-2deg) }
+.phone .brand { width: min(100%, 38dvh); margin: 0 auto 1em; transform: rotate(-2deg) }
 #install { display: flex; align-items: center; justify-content: center; gap: .6em; padding: .5em; font-size: .84em }
 #install img { width: 2.4em; border-radius: .6em }
 #install[hidden] { display: none }
