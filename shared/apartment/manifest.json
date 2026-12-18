@@ -1,0 +1,45 @@
+{
+ "generated": "2026-12-18T19:17:51.448Z",
+ "rooms": {
+  "living": {
+   "scale": 1.1355,
+   "size": 1024
+  },
+  "kitchen": {
+   "scale": 2.287,
+   "size": 1024
+  },
+  "bath": {
+   "scale": 1.6634,
+   "size": 1024
+  },
+  "sebi": {
+   "scale": 1.2093,
+   "size": 1024
+  },
+  "andrei": {
+   "scale": 0.951,
+   "size": 1024
+  },
+  "gaming": {
+   "scale": 0.9498,
+   "size": 1024
+  },
+  "bath2": {
+   "scale": 11.3675,
+   "size": 1024
+  },
+  "hall": {
+   "scale": 12.647,
+   "size": 1024
+  }
+ },
+ "bytes": {
+  "tv": 33643716,
+  "phone": 11654744,
+  "tvLightmaps": 2225159,
+  "phoneLightmaps": 792869,
+  "tvTotal": 35868875,
+  "phoneTotal": 12447613
+ }
+}
