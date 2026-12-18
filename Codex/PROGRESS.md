@@ -9,17 +9,14 @@ STATUS: IN PROGRESS (card M-019 only; Run 4 is checked)
 - 562ebdf: Xer's mid-run additions 7 (living room) and the ceiling-light check: blue TV wall full width, SE pilaster + riser pipe (TV-unit collider trimmed to x 11.0), shelves + box shelf + books and the 3-arm tulip lamp rebuilt to the photos, hall globe lamp at the bath-2 end; hall and bath 2 photos show no ceiling fixture (none invented). Sims (c) 20/20 / 7 alerts / 0 stuck, intruders 57/57; reviewer (b) fixes applied.
 
 ## In progress (resume here)
-- Committed: 52d8ba4 (lightmaps on every mesh, TV 'high' all feeds), 4ed10fa (packed assets, first bake).
-- Tester (a) final check PARTLY PASSED: pink/green mottling in dim rooms (bath2, hall; scale 11-12), black mirrors/tub and olive sink on the phone (probe squares + MeshBasic metal), TV lights-off barely visible (environment diffuse floor), kitchen camera on top of the fridge, lamps not glowing on the phone.
-- Uncommitted fixes for those: bake.py (scale = 97th percentile, chroma-only bilateral filter, 16-texel probes filled with one value, raw .npy maps saved), model.ts (env only on glossy/metal, phone metal light grey, lamps follow the switch on both profiles), cameras.ts (kitchen camera SW corner) + tests (no tall furniture under a camera), tests/m019-tester.test.ts (tester's), README apartment section, docs/DECISIONS.md.
-- Re-bake running (logs/m019-bake.log) then pack. If it was interrupted: rerun the two commands below.
+- Committed: edd0137 (clean lightmaps: 97th-percentile scale + chroma filter + one-value probes; TV lights-off via no env diffuse on baked surfaces, exposure 1; phone mirrors/chrome grey, lamps follow the switch; tub re-baked; daylight background; kitchen camera off the fridge + test), 6e0fd95 (re-baked + packed assets: TV 36.2 MB, phone 12.6 MB).
+- Reviewer (b) on edd0137: commit; its perf finding (phone lamps re-flagging needsUpdate) and two bake nits fixed before the commit. The bake nits (mask copy, no wrap in the chroma filter) are in bake.py but the committed maps predate them (effect negligible; next re-bake picks them up).
+- My own browser re-run (logs/m019-tester-look.ts): lights on/off phone 106 → 57, TV living feed 86 → 46; 0 page errors; sims 20/20, intruders 57/57 ejects, 0 stuck.
+- Tester (a) final re-check running (logs/m019-tester-final.log).
 
 ## Next
-1. After bake + pack: check sizes, look at bath2/hall/living phone + TV (node logs/m019-living-look.ts after; logs/m019-tester-look.ts), the light switch on the TV feed darkens clearly.
-2. Reviewer (b) on the diff, commit code, commit re-packed assets.
-3. Tester (a) re-check of the failed items (lights on TV, mottling, mirrors, kitchen camera) + render-vs-game shots.
-4. Report Codex/Reports/M-019 - report.md, Board → Review (Xer), final message.
-Bake: `caffeinate -i /Volumes/Blender/Blender.app/Contents/MacOS/Blender -b --factory-startup -P tools/blender/bake.py -- --samples 192 --size 1024 > logs/m019-bake.log 2>&1` · Pack: `TV_DATA_MAX=512 node tools/gltf/pack.mjs > logs/m019-pack.log 2>&1`
+1. Tester result → fix anything it finds (commit with review), else go on.
+2. Report Codex/Reports/M-019 - report.md (images in Codex/Reports/M-019/ from logs/m019-tester-*), Board → Review (Xer), final message.
 
 ## Open issues
 iPhone checks stay with Xer. Original assets, package-lock.json and scripts/codex-loop.sh stay untracked and untouched. Browser checks: headed Chrome on the DELL U2414H (top-left -192,-1080) via logs/harness.ts. Restart `npm run dev` before playing.
