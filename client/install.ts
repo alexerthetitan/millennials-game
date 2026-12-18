@@ -12,8 +12,11 @@ export function setupInstall(container: HTMLElement) {
   const share = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
     <path d="M8 9H4v13h16V9h-4M12 15V2m-5 5 5-5 5 5"/></svg>`;
   const sheet = document.createElement('dialog');
+  const steps = apple
+    ? [ro.openSafari, share + ro.safariMenu, ro.safariScroll, ro.safariApp]
+    : [ro.menu, ro.install, ro.confirmInstall];
   sheet.innerHTML = `<h2>${ro.install}</h2><ol>
-    <li>${apple ? share + ro.share : ro.menu}</li><li>${ro.install}</li><li>${ro.confirmInstall}</li></ol>
+    ${steps.map((step) => `<li>${step}</li>`).join('')}</ol>
     <form method="dialog"><button class="primary">${ro.close}</button></form>`;
   container.append(sheet);
   const mode = matchMedia('(display-mode: standalone), (display-mode: fullscreen)');

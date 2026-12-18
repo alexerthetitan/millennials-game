@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { controls } from '../shared/strings.ro.ts';
+import { controls, ro } from '../shared/strings.ro.ts';
 
 const css = readFileSync('client/style.css', 'utf8');
 const play = readFileSync('client/play.ts', 'utf8');
@@ -58,4 +58,13 @@ test('all launch icons have their advertised PNG dimensions', () => {
     const bytes = readFileSync('client/public' + file);
     assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [size, size]);
   }
+});
+
+test('Apple install guidance always starts with Safari, including embedded scanners', () => {
+  const install = readFileSync('client/install.ts', 'utf8');
+  assert.match(install, /\[ro.openSafari, share \+ ro.safariMenu, ro.safariScroll, ro.safariApp\]/);
+  assert.equal(ro.openSafari, 'Deschide în Safari');
+  assert.match(ro.safariMenu, /….*Partajează/);
+  assert.match(ro.safariScroll, /Adaugă pe ecranul principal.*Editează acțiunile/);
+  assert.match(ro.safariApp, /Deschide ca aplicație web.*Adaugă/);
 });
