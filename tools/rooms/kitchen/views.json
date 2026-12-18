@@ -1,0 +1,6 @@
+[
+ {"name": "door_to_window", "pos": [8.3, 6.3, 1.6], "target": [12.2, 5.7, 1.1], "lens": 14},
+ {"name": "window_to_door", "pos": [11.9, 6.2, 1.6], "target": [8.0, 5.5, 1.0], "lens": 14},
+ {"name": "bench_corner", "pos": [8.9, 6.55, 1.6], "target": [12.2, 4.8, 1.0], "lens": 14},
+ {"name": "counter_window", "pos": [9.0, 4.95, 1.65], "target": [11.6, 7.1, 1.05], "lens": 14}
+]
