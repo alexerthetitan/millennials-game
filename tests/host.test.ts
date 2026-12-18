@@ -4,7 +4,7 @@ import test from 'node:test';
 import { feeds, roomOccupants, timer } from '../host/cameras.ts';
 import { Room } from '../server/room.ts';
 import { HZ } from '../shared/constants.ts';
-import { roomAt, rooms, type Point } from '../shared/level/apartment.ts';
+import { roomAt, rooms, walls, type Point } from '../shared/level/apartment.ts';
 import { door, walkTo } from './places.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 
@@ -28,6 +28,9 @@ test('the eight fixed feeds cover the apartment and leave the center grid slot f
       const z = Math.min(Math.abs(feed.z - area.z), Math.abs(feed.z - area.z - area.d));
       return Math.hypot(x, z) <= 0.5;
     }), `${feed.id} camera is over half a metre from a corner`);
+    // Never inside a wall solid (M-019: the SE pilaster once swallowed the living camera).
+    assert.ok(!walls.some((w) => feed.x > w.x && feed.x < w.x + w.w && feed.z > w.z && feed.z < w.z + w.d),
+      `${feed.id} camera sits inside a wall`);
   }
 });
 

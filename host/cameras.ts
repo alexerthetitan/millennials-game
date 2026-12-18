@@ -15,7 +15,7 @@ export interface Feed {
 export const feeds: Feed[] = [
   // Plan v3: one ceiling corner per room, aimed across it. The hall camera looks down the corridor from its top end,
   // so it sees the eject drop, Sebi's clothes and mirror stops and the corridor doors.
-  { id: 'living', slot: 0, x: 11.3, z: 4.55, tx: 9.2, tz: 1.77 },
+  { id: 'living', slot: 0, x: 11.3, z: 4.3, tx: 9.2, tz: 1.77 }, // in front of the SE pilaster
   { id: 'hall', slot: 1, x: 6.59, z: 4.77, tx: 5.98, tz: 9.5 },
   { id: 'kitchen', slot: 2, x: 8.08, z: 4.86, tx: 10.86, tz: 6.02 },
   { id: 'bath', slot: 3, x: 4.95, z: 3.58, tx: 6.0, tz: 1.92 },

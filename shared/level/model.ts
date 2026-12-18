@@ -12,6 +12,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { doors, roomAt, rooms, type RoomId } from './apartment.ts';
 import { hideSpots } from './motion.ts';
 
+const ROOM_IDS: ReadonlySet<string> = new Set(rooms.map((r) => r.id));
+
 export type Profile = 'tv' | 'phone';
 
 export interface Manifest {
@@ -86,6 +88,19 @@ export function targetKeyOf(name: string, extras: Record<string, unknown>): stri
   return keys;
 }
 
+/** The room whose lightmap a mesh uses: the nearest 'room' extra up the tree (glTF puts an object's extras on
+ *  the node, its primitives become child meshes such as 'shell__living__walls_1'), else the name's prefix. */
+export function roomOf(node: THREE.Object3D, root: THREE.Object3D): RoomId | undefined {
+  for (let n: THREE.Object3D | null = node; n && n !== root; n = n.parent) {
+    if (typeof n.userData?.room === 'string' && ROOM_IDS.has(n.userData.room)) return n.userData.room as RoomId;
+  }
+  for (let n: THREE.Object3D | null = node; n && n !== root; n = n.parent) {
+    const prefix = /^(?:shell__)?([a-z0-9]+)__/i.exec(n.name)?.[1];
+    if (prefix && ROOM_IDS.has(prefix)) return prefix as RoomId;
+  }
+  return undefined;
+}
+
 /** World-space float positions of a mesh (the GLB is quantized: normalized int attributes under a node scale). */
 function worldPositions(mesh: THREE.Mesh) {
   const source = mesh.geometry.getAttribute('position');
@@ -145,7 +160,6 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     // The outline keys come from the named object; glTF meshes with several materials become child primitives.
     let named: THREE.Object3D = node;
     while (named.parent && !named.name.includes('__') && named.parent !== root) named = named.parent;
-    const extras = { ...(named.userData ?? {}), ...(node.userData ?? {}) } as Record<string, unknown>;
     let keyed: THREE.Object3D | null = named;
     const keys = new Set<string>();
     while (keyed && keyed !== root) {
@@ -156,10 +170,11 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
       if (!pieces.has(key)) pieces.set(key, []);
       pieces.get(key)!.push(worldPositions(node));
     }
-    const room = (extras.room ?? named.userData?.room) as RoomId | undefined;
     let leaf: THREE.Object3D | null = node;
     while (leaf && !/^door__[a-z0-9]+$/i.test(leaf.name)) leaf = leaf.parent;
     const door = leaf?.name.slice('door__'.length);
+    // Baked = has the lightmap UV and is not a door leaf (leaves move, so they follow DOOR_LEVEL instead).
+    const room = !door && node.geometry.hasAttribute('uv1') ? roomOf(node, root) : undefined;
     const sourceMaterial = node.material as THREE.MeshStandardMaterial;
     const id = `${sourceMaterial.uuid}:${room ?? '-'}:${door ?? '-'}`;
     if (!clones.has(id)) {

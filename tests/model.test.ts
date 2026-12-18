@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { targetKeyOf } from '../shared/level/model.ts';
+import * as THREE from 'three';
+import { roomOf, targetKeyOf } from '../shared/level/model.ts';
 import { pickQuality, QUALITIES } from '../host/quality.ts';
 import { doors, rooms } from '../shared/level/apartment.ts';
 import { hideSpots } from '../shared/level/motion.ts';
@@ -53,6 +54,12 @@ test('TV post: the full-screen passes cover the whole 3x3 grid and AO never samp
   const finish = post.slice(post.indexOf('function finish'));
   assert.ok(finish.indexOf('setViewport(0, 0, size.x, size.y)') < finish.indexOf('output.render'),
     'viewport reset to the whole target before the composite');
+  // A bound render target draws with its own viewport/scissor: each feed must set them on the target
+  // (renderer.setViewport alone left only the last feed on screen).
+  const monitor = readFileSync('host/monitor.ts', 'utf8');
+  assert.match(monitor, /post\.target\.viewport\.set\(x, y, w, h\)/);
+  assert.match(monitor, /post\.target\.scissor\.set\(x, y, w, h\)/);
+  assert.match(monitor, /renderer\.setRenderTarget\(post\.target\)/);
   assert.match(post, /inTile\(vUv \+ offset\)/);
 });
 
@@ -60,4 +67,28 @@ test('unbaked door leaves follow the light of the rooms on both sides; phones ke
   const model = readFileSync('shared/level/model.ts', 'utf8');
   assert.match(model, /DOOR_ROOMS\.get\(door\)!\.some\(\(room\) => !dark\.includes\(room\)\)/);
   assert.match(model, /alphaTest: sourceMaterial\.alphaTest/);
+});
+
+test('every baked mesh finds its room lightmap: extras up the tree, else the name prefix', () => {
+  const root = new THREE.Group();
+  const walls = new THREE.Group(); walls.name = 'shell__living__walls'; walls.userData = { room: 'living' };
+  const primitive = new THREE.Mesh(); primitive.name = 'shell__living__walls_1';
+  walls.add(primitive); root.add(walls);
+  assert.equal(roomOf(primitive, root), 'living');
+  const lamp = new THREE.Mesh(); lamp.name = 'hall__decor__wall_lamp_1'; root.add(lamp);
+  assert.equal(roomOf(lamp, root), 'hall');
+  const floor = new THREE.Mesh(); floor.name = 'shell__bath2__floor'; root.add(floor);
+  assert.equal(roomOf(floor, root), 'bath2');
+  // The extras win over the name: a decor piece named after the hall but exported inside the living room.
+  const living = new THREE.Group(); living.name = 'living__decor__shelf'; living.userData = { room: 'living' };
+  const odd = new THREE.Mesh(); odd.name = 'hall__piece'; living.add(odd); root.add(living);
+  assert.equal(roomOf(odd, root), 'living');
+  const leaf = new THREE.Mesh(); leaf.name = 'door__living'; root.add(leaf);
+  assert.equal(roomOf(leaf, root), undefined, 'door leaves are not baked; they follow DOOR_LEVEL');
+});
+
+test('the pack keeps the lightmap UV and the phone copy drops what MeshBasic does not use', () => {
+  const pack = readFileSync(new URL('../tools/gltf/pack.mjs', import.meta.url), 'utf8');
+  assert.match(pack, /prune\(\{ keepAttributes: true \}\)/);
+  assert.match(pack, /setAttribute\('NORMAL', null\)/);
 });

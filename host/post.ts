@@ -10,8 +10,9 @@ import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 
-export const AO = { radius: .35, strength: .9, samples: 12 };
-export const BLOOM = { strength: .22, radius: .4, threshold: .92 };
+export const AO = { radius: .35, strength: .6, samples: 16 };
+// Threshold in linear HDR before exposure (0.6): lit walls reach ~1.5, lamp shades and windows go well above.
+export const BLOOM = { strength: .15, radius: .35, threshold: 2.4 };
 
 const aoShader = {
   uniforms: {
@@ -89,12 +90,13 @@ export function createPost(renderer: THREE.WebGLRenderer) {
     ao.uniforms.focal.value = feedHeight / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
   }
 
-  /** Call before rendering the feeds; viewports and scissors then use the target's pixels. */
+  /** Call before rendering the feeds; each feed then sets target.viewport / target.scissor (target pixels). */
   function begin() {
+    scene.viewport.set(0, 0, size.x, size.y);
+    scene.scissor.set(0, 0, size.x, size.y);
+    scene.scissorTest = false;
     renderer.setRenderTarget(scene);
-    renderer.setScissorTest(false);
     renderer.clear();
-    renderer.setScissorTest(true);
   }
 
   function finish() {

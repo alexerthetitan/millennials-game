@@ -4,7 +4,7 @@
 //   lightmaps/<room>-<on|off>.ktx2        TV, bake size
 //   lightmaps/<room>-<on|off>-lite.ktx2   phone, half size
 //   manifest.json         per room lightmap scale, byte sizes
-// The phone GLB is also simplified (meshopt, ½ triangles within 1 mm). Copies three's basis transcoder to
+// The phone GLB is also simplified (meshopt, 30 % of the triangles within 5 mm) and has no normals or data maps. Copies three's basis transcoder to
 // client/public/basis and host/public/basis.
 // Geometry: meshopt-compressed (EXT_meshopt_compression) with quantized attributes.
 // Run: node tools/gltf/pack.mjs   (needs `basisu` from Homebrew's basis_universal and `npm install` in tools/gltf)
@@ -73,11 +73,17 @@ async function pack(target, max, lite) {
   for (const m of root.listMaterials()) {
     if (m.getAlphaMode() === 'BLEND' && m.getBaseColorTexture()) m.setAlphaMode('MASK').setAlphaCutoff(.5);
   }
-  await doc.transform(prune(), dedup(), weld());
+  // keepAttributes: TEXCOORD_1 (the lightmap UV) is used only at runtime, no glTF material points at it.
+  await doc.transform(prune({ keepAttributes: true }), dedup(), weld());
   if (lite) {
-    // Phone LOD: half the triangles where it stays within 1 mm of the original surface.
+    // Phone LOD: down to 30 % of the triangles where it stays within 5 mm of the original surface.
     await MeshoptSimplifier.ready;
-    await doc.transform(simplify({ simplifier: MeshoptSimplifier, ratio: .5, error: .001 }));
+    await doc.transform(simplify({ simplifier: MeshoptSimplifier, ratio: .3, error: .005 }));
+    // Phones draw MeshBasic (base colour x lightmap): no normals, normal maps or roughness maps needed.
+    // (The USE outline computes its own normals from positions.)
+    for (const m of root.listMaterials()) m.setNormalTexture(null).setMetallicRoughnessTexture(null).setOcclusionTexture(null);
+    for (const mesh of root.listMeshes()) for (const p of mesh.listPrimitives()) p.setAttribute('NORMAL', null);
+    await doc.transform(prune({ keepAttributes: true }), weld());
   }
   const kinds = new Map();
   for (const m of root.listMaterials()) {

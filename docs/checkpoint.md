@@ -9,16 +9,13 @@ STATUS: IN PROGRESS (card M-019 only; Run 4 is checked)
 - 562ebdf: Xer's mid-run additions 7 (living room) and the ceiling-light check: blue TV wall full width, SE pilaster + riser pipe (TV-unit collider trimmed to x 11.0), shelves + box shelf + books and the 3-arm tulip lamp rebuilt to the photos, hall globe lamp at the bath-2 end; hall and bath 2 photos show no ceiling fixture (none invented). Sims (c) 20/20 / 7 alerts / 0 stuck, intruders 57/57; reviewer (b) fixes applied.
 
 ## In progress (resume here)
-- Nothing is running. The final bake was started and stopped by me before Xer left (it had only begun); no new lightmaps exist yet. `shared/apartment/` still holds the OLD pack (first bake, before the atlas fix and the living fixes): do not judge the look from it.
+- Final bake DONE (tools/out, 192 samples, 1024 px, new atlas). Packed: TV 35.9 MB, phone 14.1 MB + 0.6 MB transcoder (targets ≤40 / ≤15).
+- Uncommitted fixes found after the bake (reviewer (b) running on them): pack kept no TEXCOORD_1 (lightmaps never showed) → prune keepAttributes; phone pack drops normals + data maps, simplify 30 %/5 mm; model.ts roomOf() (walls had no room → no lightmap); living camera was inside the new pilaster → z 4.3 + test; 'high' preset drew only the last feed (render-target viewport/scissor) → fixed; ACES exposure .6; bloom threshold 2.4, AO .6/16 samples.
 
 ## Next
-1. Full bake alone on the GPU (~30–40 min; plug in the Mac, lid open):
-   `/Volumes/Blender/Blender.app/Contents/MacOS/Blender -b --factory-startup -P tools/blender/bake.py -- --samples 192 --size 1024 > logs/m019-bake.log 2>&1`
-   then `TV_DATA_MAX=512 node tools/gltf/pack.mjs > logs/m019-pack.log 2>&1`. Check the "lightmap atlas" lines and look at a few `tools/out/lightmaps/*-on.png`.
-2. Sizes vs targets (phone ≤15 MB, TV ≤40 MB; first pack was TV 42.8 / phone 13.3 before the 512 px data cap). Decide and commit shared/apartment + client|host/public/basis ("M-019: packed apartment assets").
-3. Mid-run addition 8 (phone look): phone already uses the baked lightmaps in code (model.ts, MeshBasic + lightMap); confirm with `node logs/m019-living-look.ts after` and a phone-vs-TV shot of the same room for the report.
-4. Tester (a) headed check on the DELL: TV + 2 phones, render-vs-game per room (camera = first view in tools/rooms/<room>/views.json), 8 cameras, phone shots, outline close-ups (switch, thermostat, door), light switch swaps the lightmap, loading bar, ?quality= presets, FPS TV (?fps=1 high + medium) and phone page in the busiest room, download size, no console errors. Then reviewer (b) on anything changed.
-5. Report Codex/Reports/M-019 - report.md (render-vs-game per room, 8 cameras, phone vs TV, outline close-ups, Subagents blocks incl. today's: living (d), hall+bath2 ceiling (d), sims (c) pilaster, reviewer (b) living fixes; trade-offs; questions: hall lamp above the lavender shelf seen in some frames only, bath-2 ceiling centre never in frame, living lamp metal bronze vs chrome), README, move M-019 to Review (Xer), final message.
+1. Commit the fixes after the review; then commit the packed assets (shared/apartment, client|host/public/basis) as "M-019: packed apartment assets".
+2. Tester (a) headed check on the DELL (TV + 2 phones): render-vs-game per room (first view of tools/rooms/<room>/views.json), 8 cameras (high + medium), phone shots, phone-vs-TV same room, outline close-ups (switch, thermostat, door), light switch swaps the lightmap, loading bar, FPS TV (?fps=1 high/medium) and phone page in the busiest room, download sizes, no console errors.
+3. Report Codex/Reports/M-019 - report.md (see the list in the previous checkpoint: subagent blocks, trade-offs, questions), README, Board → Review (Xer), final message.
 
 ## Open issues
 iPhone checks stay with Xer. Original assets, package-lock.json and scripts/codex-loop.sh stay untracked and untouched. Browser checks: headed Chrome on the DELL U2414H (top-left -192,-1080) via logs/harness.ts. Restart `npm run dev` before playing.
