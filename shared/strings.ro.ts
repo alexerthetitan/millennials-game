@@ -4,6 +4,7 @@ export const ro = {
   level: 'Nivelul 01',
   apartment: 'Apartamentul lui Sebi',
   characters: { alex: 'Alex', rada: 'Rada', marica: 'Marică', klax: 'Klax' },
+  rotate: 'Întoarce telefonul orizontal',
   code: 'Codul camerei',
   join: 'Intră în joc',
   scan: 'Scanează cu telefonul',
