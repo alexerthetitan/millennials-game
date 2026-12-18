@@ -3,10 +3,10 @@
 STATUS: IN_PROGRESS
 
 ## Done
-Install sheet complete. Local integration, input acknowledgments, smooth corrections and remote movement buffer implemented.
+Movement and interpolation in place. Both displays now accept ?fps=1. TV capped at DPR 1 and 1080p.
 
 ## Next
-Test under simulated jitter. Add live diagnostics, cap and measure the TV wall.
+Run the motion helper and eight-feed host benchmark, then report M-014.
 
 ## Open issues
 iPhone checks stay with Xer. Original assets, package-lock.json and scripts/codex-loop.sh remain untracked and untouched.

@@ -1,6 +1,7 @@
 import { PerspectiveCamera, WebGLRenderer } from 'three';
 import { COLORS, EYE_HEIGHT, TICK_MS, type Character } from '../shared/constants.ts';
 import type { Connection } from '../shared/connection.ts';
+import { metrics } from '../shared/metrics.ts';
 import { prediction } from './prediction.ts';
 import { timeline } from '../shared/interpolation.ts';
 import { roomAt } from '../shared/level/apartment.ts';
@@ -51,6 +52,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const joystick = root.querySelector<HTMLElement>('#stick')!;
   const handle = joystick.querySelector('i')!;
   const look = root.querySelector<HTMLElement>('#look')!;
+  const stats = metrics(root, socket);
   const clock = timeline(first);
   const camera = new PerspectiveCamera(66, 1, .035, 24);
   let renderer: WebGLRenderer;
@@ -169,6 +171,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const interval = setInterval(send, TICK_MS);
 
   function receive(state: Snapshot) {
+    stats?.snapshot();
     online = true;
     latest = state;
     clock.push(state);
@@ -191,6 +194,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   receive(first);
   renderer.setAnimationLoop((now) => {
     if (portrait.matches || document.hidden) return;
+    stats?.frame(now);
     const state = clock.sample(now);
     const player = local.frame(intent(), latest.closed, now);
     camera.position.set(player.x, EYE_HEIGHT, player.z);

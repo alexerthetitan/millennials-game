@@ -58,3 +58,4 @@ h2 { line-height: 1.15; letter-spacing: -.04em }
 }
 .result img { height: min(32dvh, 46vw) }
 .result .primary { width: min(17rem, 80vw) }
+.performance { position: fixed; z-index: 15; bottom: calc(6px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); pointer-events: none; background: #041121e6; border-radius: .6em; padding: .45em .7em; color: #b2ffe3; font: bold clamp(10px, 1.45vw, 16px) ui-monospace, monospace; white-space: nowrap }

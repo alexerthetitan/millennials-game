@@ -25,6 +25,7 @@ export type Failure = { ok: false; error: 'wrongCode' | 'taken' | 'started' | 'n
 export type Result = { ok: true } | Failure;
 export type JoinResult = { ok: true; token: string; character: Character | null } | Failure;
 export interface Commands {
+  probe: (reply: () => void) => void;
   navigate: (target: 'select' | 'lobby' | 1, reply: (result: Result) => void) => void;
   restore: () => void;
   input: (intent: Intent & { seq: number }) => void;

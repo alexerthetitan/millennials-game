@@ -57,7 +57,7 @@ connect((socket) => {
   socket.on('state', (state) => {
     saved.observe(state.cleared);
     if (state.phase === 'playing') {
-      if (!receive) receive = startMonitor(app, state);
+      if (!receive) receive = startMonitor(app, state, socket);
       else receive.update(state);
       return;
     }

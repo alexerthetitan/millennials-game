@@ -62,6 +62,8 @@ export const controls = {
 };
 
 export const monitor = {
+  metrics: (fps: number, ping: number | undefined, age: number) =>
+    fps + ' FPS · Ping ' + (ping ?? '–') + ' ms · Date ' + age + ' ms',
   recording: 'ÎNREG.',
   time: 'Timp rămas',
   temperature: 'Temperatură',

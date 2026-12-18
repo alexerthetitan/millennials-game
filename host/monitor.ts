@@ -1,4 +1,6 @@
 import { PerspectiveCamera, WebGLRenderer } from 'three';
+import { metrics } from '../shared/metrics.ts';
+import type { Connection } from '../shared/connection.ts';
 import { timeline } from '../shared/interpolation.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 import { controls, monitor } from '../shared/strings.ro.ts';
@@ -6,7 +8,7 @@ import { createWorld } from '../shared/world.ts';
 import { feeds } from './cameras.ts';
 import { createOverlay } from './overlay.ts';
 
-export function startMonitor(app: HTMLElement, first: Snapshot) {
+export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connection) {
   app.innerHTML = `<div class="monitor"><canvas id="feeds" aria-label="${monitor.feeds}"></canvas>
     <canvas id="overlay" aria-label="${monitor.time}, ${monitor.temperature}, ${monitor.watch}"></canvas></div>`;
   const canvas = app.querySelector<HTMLCanvasElement>('#feeds')!;
@@ -18,6 +20,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot) {
     app.textContent = controls.noGraphics;
     return { update() {}, dispose() {} };
   }
+  const stats = metrics(app.querySelector('.monitor')!, socket);
   const clock = timeline(first);
   const world = createWorld(true);
   const paint = createOverlay(overlay);
@@ -29,7 +32,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot) {
   });
   const regions: { x: number; y: number; w: number; h: number }[] = [];
   function resize() {
-    const dpr = Math.min(devicePixelRatio, 2, 3840 / innerWidth, 2160 / innerHeight);
+    const dpr = Math.min(devicePixelRatio, 1, 1920 / innerWidth, 1080 / innerHeight);
     const width = overlay.width = Math.round(innerWidth * dpr);
     const height = overlay.height = Math.round(innerHeight * dpr);
     renderer.setSize(width, height, false);
@@ -51,6 +54,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot) {
   renderer.info.autoReset = false;
   let frames = 0;
   renderer.setAnimationLoop((now) => {
+    stats?.frame(now);
     const state = clock.sample(now);
     renderer.info.reset();
     world.update(state);
@@ -65,7 +69,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot) {
     canvas.dataset.frame = String(++frames);
     canvas.dataset.calls = String(renderer.info.render.calls);
   });
-  return { update: clock.push, dispose() {
+  return { update(state: Snapshot) { stats?.snapshot(); clock.push(state); }, dispose() {
     window.removeEventListener('resize', resize);
     renderer.setAnimationLoop(null);
     world.dispose();

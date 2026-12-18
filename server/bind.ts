@@ -19,6 +19,7 @@ export function bind(io: Hub, room: Room, url: string, qr: string) {
     io.to('public').emit('state', room.snapshot());
   }
   io.on('connection', (peer) => {
+    peer.on('probe', (reply) => { if (typeof reply === 'function') reply(); });
     const origin = peer.handshake.headers.origin;
     const host = origin && /^http:\/\/[^/]+:5173$/.test(origin);
     if (host) {
