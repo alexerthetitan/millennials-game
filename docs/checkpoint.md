@@ -1,14 +1,14 @@
-# Run 3 · done
+# Run 4 · M-018
 
-STATUS: DONE (waiting for Xer's review)
+STATUS: IN_PROGRESS
 
 ## Done
-R3-00, M-014, M-013, M-015, M-016 (2998840, 3d46f3a) and R3-0b (9091c32) committed. Reports for M-016 and R3-0b in the vault under Millennials/Codex/Reports. M-013..M-016 moved to "Review (Xer)" on the Board.
+Run 3 accepted. M-017 DONE: d80981c (rules + tests), 76737b1 (docs); real 2-phone check 14/14 (logs/m017-browser.log); report in the vault; card in Review (Xer).
 
 ## Next
-Nothing in this run. Run 4 (M-006 → M-007 → M-008) waits for Xer's check. Not pushed.
+M-018: coloured outline on the selected USE target (green on, red off, yellow no state), remove #target label, keep USE button and room name; colour-mapping test; screenshots on 844x390; phone FPS before/after with ?fps=1. Then M-006 (ear eject from Sebi's room first, then lecture, then hiding). Stop after M-006.
 
 ## Open issues
-iPhone checks stay with Xer. Original assets, package-lock.json and scripts/codex-loop.sh remain untracked and untouched. The TV laptop's FPS is unmeasured (Mac: 120 fps during the cutscene). A dev server started 12:56 on 3000/5173/5174 runs pre-M-016 server code; restart `npm run dev` before playing.
+iPhone checks stay with Xer. Original assets, package-lock.json and scripts/codex-loop.sh stay untracked and untouched. Browser checks: headed Chrome on the DELL U2414H (top-left -192,-1080) via logs/harness.ts. Restart `npm run dev` before playing (an old dev server may still run).
 
-On resume read Codex/PROGRESS.md and git status first. Never redo a committed step. Do not retry iPhone checks. Do not start Run 4 without Xer.
+On resume read Codex/PROGRESS.md and git status first. Never redo a committed step. Do not push. Do not start Run 5.
