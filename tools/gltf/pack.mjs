@@ -1,5 +1,5 @@
 // Packs tools/out (from tools/blender/bake.py) into the game's assets in shared/apartment/:
-//   tv/apartment.glb      full PBR (base colour, normal, roughness), textures ≤ TV_MAX px, KTX2 (Basis ETC1S)
+//   tv/apartment.glb      full PBR (base colour ≤ TV_MAX px, normal/roughness ≤ TV_DATA_MAX px), KTX2 (Basis ETC1S)
 //   phone/apartment.glb   base colour only, textures ≤ PHONE_MAX px, KTX2
 //   lightmaps/<room>-<on|off>.ktx2        TV, bake size
 //   lightmaps/<room>-<on|off>-lite.ktx2   phone, half size
@@ -24,6 +24,8 @@ const src = process.env.SRC ?? join(root, 'tools', 'out');
 const dst = process.env.DST ?? join(root, 'shared', 'apartment');
 const TV_MAX = Number(process.env.TV_MAX ?? 1024);
 const PHONE_MAX = Number(process.env.PHONE_MAX ?? 512);
+// Normal and roughness maps: each TV feed is ~640x360, finer surface detail than this is never seen.
+const TV_DATA_MAX = Number(process.env.TV_DATA_MAX ?? 512);
 const work = mkdtempSync(join(tmpdir(), 'pack-'));
 
 function size(bytes) {
@@ -49,7 +51,9 @@ function basis(bytes, mime, max, kind) {
   const args = ['-ktx2', '-mipmap', '-comp_level', '2', '-q', kind === 'normal' ? '200' : '160', '-output_file', output];
   if (kind !== 'colour') args.push('-linear');
   if (kind === 'normal') args.push('-normal_map');
-  if (scale < 1) args.push('-resample', String(Math.max(4, Math.round(w * scale))), String(Math.max(4, Math.round(h * scale))));
+  // Block-compressed formats want sizes in multiples of 4.
+  const four = (v) => Math.max(4, Math.round(v / 4) * 4);
+  if (scale < 1 || w % 4 || h % 4) args.push('-resample', String(four(w * scale)), String(four(h * scale)));
   execFileSync('basisu', [...args, input], { stdio: 'pipe' });
   return readFileSync(output);
 }
@@ -84,7 +88,9 @@ async function pack(target, max, lite) {
   }
   doc.createExtension(KHRTextureBasisu).setRequired(true);
   for (const tex of root.listTextures()) {
-    tex.setImage(basis(Buffer.from(tex.getImage()), tex.getMimeType(), max, kinds.get(tex) ?? 'colour')).setMimeType('image/ktx2');
+    const kind = kinds.get(tex) ?? 'colour';
+    const limit = kind === 'colour' ? max : Math.min(max, TV_DATA_MAX);
+    tex.setImage(basis(Buffer.from(tex.getImage()), tex.getMimeType(), limit, kind)).setMimeType('image/ktx2');
     tex.setURI(tex.getURI().replace(/\.(png|jpe?g)$/i, '.ktx2'));
   }
   await doc.transform(reorder({ encoder: MeshoptEncoder }), quantize());

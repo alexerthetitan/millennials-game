@@ -1,0 +1,234 @@
+// The realistic apartment (M-019): the Blender-built, lightmap-baked GLB from tools/ (see tools/rooms/README.md),
+// packed by tools/gltf/pack.mjs into shared/apartment/. Two profiles:
+//   tv     full PBR materials (MeshStandard: base colour, normal, roughness) + baked lightmap + HDRI reflections
+//   phone  base colour + baked lightmap only (MeshBasic: no lights, no shading cost), half-size lightmaps
+// Each room has two lightmaps (lights on / off); setDark() swaps them when a switch is flipped.
+// Gameplay never reads this file: colliders, doors, hide spots and USE targets stay in apartment.ts.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { doors, roomAt, rooms, type RoomId } from './apartment.ts';
+import { hideSpots } from './motion.ts';
+
+export type Profile = 'tv' | 'phone';
+
+export interface Manifest {
+  rooms: Partial<Record<RoomId, { scale: number; size: number }>>;
+  bytes: Record<string, number>;
+}
+
+/** Where the packed files are served from (Vite-hashed URLs, so the browser may cache them forever). */
+export interface Sources {
+  glb: string;
+  manifest: Manifest;
+  lightmap(room: RoomId, state: 'on' | 'off'): string | undefined;
+  /** Folder with basis_transcoder.js/.wasm (three's KTX2 transcoder), ending in '/'. */
+  transcoder: string;
+}
+
+export interface ApartmentModel {
+  root: THREE.Group;
+  /** Door leaves by door id (shown while the door is closed). */
+  leaves: Map<string, THREE.Object3D>;
+  /** Outline target shapes from the real meshes, in world space, keyed like shapeKey() in highlight.ts. */
+  shapes: Map<string, THREE.BufferGeometry>;
+  setDark(dark: readonly string[]): void;
+  dispose(): void;
+}
+
+/** Fetch with progress (0..1) over the response body. */
+async function download(url: string, progress: (done: number) => void) {
+  const response = await fetch(url);
+  if (!response.ok || !response.body) throw new Error(`${url}: ${response.status}`);
+  const total = Number(response.headers.get('content-length')) || 0;
+  const reader = response.body.getReader();
+  const parts: Uint8Array[] = [];
+  let received = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    parts.push(value);
+    received += value.length;
+    if (total) progress(Math.min(1, received / total));
+  }
+  const bytes = new Uint8Array(received);
+  let at = 0;
+  for (const part of parts) { bytes.set(part, at); at += part.length; }
+  progress(1);
+  return bytes.buffer;
+}
+
+const HIDE_IDS = new Set(hideSpots.map((spot) => spot.id));
+
+/** The rooms on both sides of each door: door leaves are not baked, they take the light of those rooms. */
+const DOOR_ROOMS = new Map<string, readonly string[]>(doors.map(({ id, box }) => {
+  const vertical = box.w < box.d;
+  const a = vertical ? { x: box.x - .1, z: box.z + box.d / 2 } : { x: box.x + box.w / 2, z: box.z - .1 };
+  const b = vertical ? { x: box.x + box.w + .1, z: box.z + box.d / 2 } : { x: box.x + box.w / 2, z: box.z + box.d + .1 };
+  return [id, [roomAt(a), roomAt(b)]] as const;
+}));
+/** Door leaf brightness: lit when either side has its light on, dim when both are dark. */
+export const DOOR_LEVEL = { lit: .9, dark: .3 };
+
+/** Name conventions from tools/rooms/README.md and tools/blender/shell.py. */
+export function targetKeyOf(name: string, extras: Record<string, unknown>): string[] {
+  const keys: string[] = [];
+  const door = /^door__([a-z0-9]+)(?:__|$)/i.exec(name);
+  if (door) keys.push(`door:${door[1]}:closed`);
+  const frame = /^shell__[a-z0-9]+__(?:frame|jamb)_([a-z0-9]+)_/i.exec(name);
+  if (frame && frame[1] !== 'front') keys.push(`door:${frame[1]}:open`);
+  const light = /^shell__([a-z0-9]+)__switch(?:_rocker)?$/i.exec(name);
+  if (light) keys.push(`light:${light[1]}`);
+  if (/thermostat/i.test(name)) keys.push('thermostat:sebi');
+  if (typeof extras.furniture === 'string' && HIDE_IDS.has(extras.furniture)) keys.push(`hide:${extras.furniture}`);
+  return keys;
+}
+
+/** World-space float positions of a mesh (the GLB is quantized: normalized int attributes under a node scale). */
+function worldPositions(mesh: THREE.Mesh) {
+  const source = mesh.geometry.getAttribute('position');
+  const out = new Float32Array(source.count * 3);
+  const v = new THREE.Vector3();
+  for (let i = 0; i < source.count; i++) {
+    v.fromBufferAttribute(source, i).applyMatrix4(mesh.matrixWorld);
+    out.set([v.x, v.y, v.z], i * 3);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(out, 3));
+  if (mesh.geometry.index) geometry.setIndex(Array.from(mesh.geometry.index.array as ArrayLike<number>));
+  return geometry;
+}
+
+export async function loadApartment(profile: Profile, sources: Sources, renderer: THREE.WebGLRenderer,
+  progress: (done: number) => void = () => {}): Promise<ApartmentModel> {
+  const ktx2 = new KTX2Loader().setTranscoderPath(sources.transcoder).detectSupport(renderer);
+  const loader = new GLTFLoader().setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder);
+  // Download weights: the GLB, then the lightmaps (all rooms, both states, so a switch never waits).
+  const maps: { room: RoomId; state: 'on' | 'off'; url: string }[] = [];
+  for (const room of rooms) {
+    for (const state of ['on', 'off'] as const) {
+      const url = sources.lightmap(room.id, state);
+      if (url) maps.push({ room: room.id, state, url });
+    }
+  }
+  const glbShare = .8;
+  const glb = await download(sources.glb, (done) => progress(done * glbShare));
+  const gltf = await loader.parseAsync(glb, '');
+  const textures = new Map<string, THREE.Texture>();
+  let loaded = 0;
+  await Promise.all(maps.map(async ({ room, state, url }) => {
+    const texture = await ktx2.loadAsync(url);
+    texture.channel = 1;
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.flipY = false;
+    textures.set(`${room}-${state}`, texture);
+    progress(glbShare + (1 - glbShare) * ++loaded / maps.length);
+  }));
+  ktx2.dispose();
+
+  const root = gltf.scene;
+  root.updateMatrixWorld(true);
+  const leaves = new Map<string, THREE.Object3D>();
+  const pieces = new Map<string, THREE.BufferGeometry[]>();
+  // One material per (source material, room): the lightmap is a material property and rooms swap separately.
+  const byRoom = new Map<RoomId, THREE.Material[]>();
+  const byDoor = new Map<string, { material: THREE.MeshBasicMaterial | THREE.MeshStandardMaterial; base: THREE.Color }[]>();
+  const clones = new Map<string, THREE.Material>();
+  const sources_ = new Map<string, THREE.Material>();
+  const owned: THREE.Material[] = [];
+  root.traverse((node) => {
+    const leafName = /^door__([a-z0-9]+)$/i.exec(node.name);
+    if (leafName) leaves.set(leafName[1], node);
+    if (!(node instanceof THREE.Mesh)) return;
+    // The outline keys come from the named object; glTF meshes with several materials become child primitives.
+    let named: THREE.Object3D = node;
+    while (named.parent && !named.name.includes('__') && named.parent !== root) named = named.parent;
+    const extras = { ...(named.userData ?? {}), ...(node.userData ?? {}) } as Record<string, unknown>;
+    let keyed: THREE.Object3D | null = named;
+    const keys = new Set<string>();
+    while (keyed && keyed !== root) {
+      for (const key of targetKeyOf(keyed.name, keyed.userData ?? {})) keys.add(key);
+      keyed = keyed.parent;
+    }
+    for (const key of keys) {
+      if (!pieces.has(key)) pieces.set(key, []);
+      pieces.get(key)!.push(worldPositions(node));
+    }
+    const room = (extras.room ?? named.userData?.room) as RoomId | undefined;
+    let leaf: THREE.Object3D | null = node;
+    while (leaf && !/^door__[a-z0-9]+$/i.test(leaf.name)) leaf = leaf.parent;
+    const door = leaf?.name.slice('door__'.length);
+    const sourceMaterial = node.material as THREE.MeshStandardMaterial;
+    const id = `${sourceMaterial.uuid}:${room ?? '-'}:${door ?? '-'}`;
+    if (!clones.has(id)) {
+      const material = profile === 'phone'
+        ? new THREE.MeshBasicMaterial({ map: sourceMaterial.map, color: sourceMaterial.color,
+          transparent: sourceMaterial.transparent, opacity: sourceMaterial.opacity, side: sourceMaterial.side,
+          alphaTest: sourceMaterial.alphaTest, vertexColors: sourceMaterial.vertexColors })
+        : sourceMaterial.clone();
+      if (material instanceof THREE.MeshStandardMaterial) material.envMapIntensity = .35;
+      clones.set(id, material);
+      owned.push(material);
+      if (room) {
+        if (!byRoom.has(room)) byRoom.set(room, []);
+        byRoom.get(room)!.push(material);
+      }
+      if (door && DOOR_ROOMS.has(door)) {
+        if (!byDoor.has(door)) byDoor.set(door, []);
+        const m = material as THREE.MeshBasicMaterial | THREE.MeshStandardMaterial;
+        byDoor.get(door)!.push({ material: m, base: m.color.clone() });
+      }
+    }
+    sources_.set(sourceMaterial.uuid, sourceMaterial);
+    node.material = clones.get(id)!;
+    node.matrixAutoUpdate = false;
+  });
+
+  const shapes = new Map<string, THREE.BufferGeometry>();
+  for (const [key, list] of pieces) {
+    const merged = mergeGeometries(list.map((g) => g.index ? g.toNonIndexed() : g), false);
+    for (const g of list) g.dispose();
+    if (merged) shapes.set(key, merged);
+  }
+
+  function setDark(dark: readonly string[]) {
+    for (const [room, materials] of byRoom) {
+      const state = dark.includes(room) ? 'off' : 'on';
+      const map = textures.get(`${room}-${state}`);
+      // Basic and Standard both shade with colour · lightMap · intensity / π, so scale · π restores the bake.
+      const intensity = (sources.manifest.rooms[room]?.scale ?? 1) * Math.PI;
+      for (const material of materials) {
+        const m = material as THREE.MeshBasicMaterial | THREE.MeshStandardMaterial;
+        if (m.lightMap !== (map ?? null)) { m.lightMap = map ?? null; m.needsUpdate = true; }
+        m.lightMapIntensity = intensity;
+      }
+    }
+    for (const [door, entries] of byDoor) {
+      const lit = DOOR_ROOMS.get(door)!.some((room) => !dark.includes(room));
+      const level = lit ? DOOR_LEVEL.lit : DOOR_LEVEL.dark;
+      for (const { material, base } of entries) material.color.copy(base).multiplyScalar(level);
+    }
+  }
+  setDark([]);
+
+  // The source glTF materials were replaced by the clones above; release them and their unused textures.
+  for (const material of sources_.values()) {
+    for (const value of Object.values(material)) {
+      if (value instanceof THREE.Texture && !owned.some((m) => Object.values(m).includes(value))) value.dispose();
+    }
+    material.dispose();
+  }
+
+  function dispose() {
+    root.traverse((node) => { if (node instanceof THREE.Mesh) node.geometry.dispose(); });
+    for (const material of owned) {
+      for (const value of Object.values(material)) if (value instanceof THREE.Texture) value.dispose();
+      material.dispose();
+    }
+    for (const texture of textures.values()) texture.dispose();
+    for (const shape of shapes.values()) shape.dispose();
+  }
+  return { root, leaves, shapes, setDark, dispose };
+}

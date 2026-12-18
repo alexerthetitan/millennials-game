@@ -13,6 +13,7 @@ import { lectureScreen } from './lecture.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 import { caught, controls, hiding, monitor, ro, roomNames } from '../shared/strings.ro.ts';
 import { createWorld } from '../shared/world.ts';
+import { startApartment } from '../shared/level/loading.ts';
 
 async function landscape() {
   try {
@@ -79,8 +80,18 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   }
   root.prepend(renderer.domElement);
   const world = createWorld();
-  const outline = createOutline(targetShapes());
+  let outline = createOutline(targetShapes());
   world.scene.add(outline.mesh);
+  // The realistic apartment loads in the background; its real meshes then become the outline shapes
+  // (the blockout's stay for anything the model does not name).
+  void startApartment('phone', renderer, world, root).then((model) => {
+    if (!model || disposed) return;
+    world.scene.remove(outline.mesh);
+    outline.dispose();
+    outline = createOutline(new Map([...targetShapes(), ...model.shapes]));
+    world.scene.add(outline.mesh);
+    aimed.key = undefined;
+  });
   function resize() {
     const { clientWidth: w, clientHeight: h } = root;
     if (!w || !h) return;
@@ -249,7 +260,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     world.update(state, me);
     renderer.render(world.scene, camera);
   });
+  let disposed = false;
   return { update: receive, dispose() {
+    disposed = true;
     online = false;
     controller.abort();
     socket.off('disconnect', offline);

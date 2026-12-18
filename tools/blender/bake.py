@@ -8,7 +8,7 @@ Output (tools/out/, gitignored; tools/gltf/pack.mjs turns it into shared/apartme
                               of its room; node extras: room, furniture id, door id
   lightmaps/<room>-off.png    daylight only (HDRI sky through the windows), irradiance, sRGB-encoded / scale
   lightmaps/<room>-on.png     daylight + the room's own lights
-  lightmaps.json              {room: {scale, size}}: game uses lightMapIntensity = scale
+  lightmaps.json              {room: {scale, size}}: game uses lightMapIntensity = scale · π (three divides lightmaps by π)
 
 Irradiance only (no albedo): the game multiplies it by the material's base colour, so textures stay sharp at any
 lightmap resolution. Doors are not baked (they open and close); the game lights them with the room's level.
@@ -65,27 +65,121 @@ def tag(objs, room):
         o['room'] = room
 
 
+# Lightmap atlas budget: walls, floors and ceilings matter most on screen, small props least.
+ARCH_SHARE = .55     # share of the atlas for shell surfaces (walls, floors, ceilings); furniture gets the rest
+PROBE_MAX = .6       # objects smaller than this (m) get one small square: a per-object light probe
+PROBE_TRIS = 2000    # decor denser than this is a probe too (coats, plants, book rows)
+PROBE_TEXELS = 8     # side of a probe square in lightmap texels
+ISLAND_MAX = 120     # furniture that unwraps into more islands than this becomes a big probe instead
+BIG_PROBE_TEXELS = 32
+LIGHTMAP_SIZE = [1024]  # set from --size in main()
+
+
+def kind_of(o):
+    if o.name.startswith('shell__'):
+        return 'arch' if max(o.dimensions) >= PROBE_MAX else 'probe'
+    tris = sum(len(p.vertices) - 2 for p in o.data.polygons)
+    if max(o.dimensions) < PROBE_MAX or ('__decor__' in o.name and tris > PROBE_TRIS):
+        return 'probe'
+    return 'piece'
+
+
 def lightmap_uv(objs, margin):
-    """Shared atlas for all objects of a room in UV1 ('lightmap'), texel density even across objects.
-    Objects with a 'lightmap_from' property (e.g. thousands of rug tufts) take no atlas space: they reuse the
-    lightmap UV of the surface right under each vertex (see borrow_lightmap)."""
+    """Shared atlas for all objects of a room in UV1 ('lightmap').
+    - shell surfaces ('arch'): smart-projected, then scaled up to about ARCH_SHARE of the atlas;
+    - furniture ('piece'): smart-projected at an even texel density;
+    - small or very dense props ('probe'): one PROBE_TEXELS square each in a band along the top of the atlas,
+      seeing the object top-down, so it takes the light of its spot without thousands of tiny islands;
+    - furniture that unwraps into more than ISLAND_MAX islands ('big'): one BIG_PROBE_TEXELS square the same way;
+    - objects with a 'lightmap_from' property (rug tufts) take no space: they reuse the base's UVs."""
+    import time
+    started = time.time()
     borrowers = [o for o in objs if o.get('lightmap_from')]
     objs = [o for o in objs if not o.get('lightmap_from')]
+    kinds = {o.name: kind_of(o) for o in objs}
     for o in objs:
         me = o.data
         lm = me.uv_layers.get('lightmap') or me.uv_layers.new(name='lightmap')
         me.uv_layers.active = lm
         me.uv_layers[0].active_render = True
-    bpy.ops.object.select_all(action='DESELECT')
-    for o in objs:
-        o.select_set(True)
-    bpy.context.view_layer.objects.active = objs[0]
-    bpy.ops.object.mode_set(mode='EDIT')
-    bpy.ops.mesh.select_all(action='SELECT')
-    bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=margin, area_weight=0.0,
+    unwrap = [o for o in objs if kinds[o.name] != 'probe']
+    probes = [o for o in objs if kinds[o.name] == 'probe']
+
+    def edit(selected):
+        bpy.ops.object.select_all(action='DESELECT')
+        for o in selected:
+            o.select_set(True)
+        bpy.context.view_layer.objects.active = selected[0]
+        bpy.ops.object.mode_set(mode='EDIT')
+        bpy.ops.mesh.select_all(action='SELECT')
+
+    edit(unwrap)
+    bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=margin, area_weight=0.0,
                              correct_aspect=True, scale_to_bounds=False)
-    bpy.ops.uv.pack_islands(rotate=True, margin=margin)
     bpy.ops.object.mode_set(mode='OBJECT')
+    # Curved, cluttered furniture (book rows, bedding, coats) unwraps into thousands of islands whose margins eat
+    # the atlas: give each such object one big probe square instead.
+    from bpy_extras.mesh_utils import mesh_linked_uv_islands
+    for o in list(unwrap):
+        if kinds[o.name] == 'piece' and len(mesh_linked_uv_islands(o.data)) > ISLAND_MAX:
+            kinds[o.name] = 'big'
+    unwrap = [o for o in unwrap if kinds[o.name] in ('arch', 'piece')]
+    probes = [o for o in objs if kinds[o.name] in ('probe', 'big')]
+    # Scale the shell's islands so they end up with about ARCH_SHARE of the packed area.
+    def area(o):
+        layer = o.data.uv_layers['lightmap'].data
+        total = 0.0
+        for poly in o.data.polygons:
+            pts = [layer[i].uv for i in poly.loop_indices]
+            total += abs(sum(pts[k].x * pts[k - 1].y - pts[k - 1].x * pts[k].y for k in range(len(pts)))) / 2
+        return total
+    arch_area = sum(area(o) for o in unwrap if kinds[o.name] == 'arch')
+    piece_area = sum(area(o) for o in unwrap if kinds[o.name] == 'piece')
+    boost = math.sqrt(ARCH_SHARE * piece_area / ((1 - ARCH_SHARE) * arch_area)) if arch_area and piece_area else 1.0
+    boost = max(1.0, boost)
+    for o in unwrap:
+        if kinds[o.name] == 'arch':
+            for d in o.data.uv_layers['lightmap'].data:
+                d.uv = d.uv * boost
+    edit(unwrap)
+    bpy.ops.uv.select_all(action='SELECT')
+    bpy.ops.uv.pack_islands(rotate=True, scale=True, margin=margin, shape_method='AABB')
+    bpy.ops.object.mode_set(mode='OBJECT')
+
+    size = LIGHTMAP_SIZE[0]
+    margin_uv = 1.5 / size
+    rows_used = 0.0
+    bands = []
+    for texels, group in ((BIG_PROBE_TEXELS, [o for o in probes if kinds[o.name] == 'big']),
+                          (PROBE_TEXELS, [o for o in probes if kinds[o.name] == 'probe'])):
+        if not group:
+            continue
+        cell = texels / size
+        per_row = max(1, int(1 / cell))
+        rows = (len(group) + per_row - 1) // per_row
+        bands.append((cell, per_row, rows_used, group))
+        rows_used += rows * cell
+    band = rows_used
+    for o in unwrap:
+        for d in o.data.uv_layers['lightmap'].data:
+            d.uv = (d.uv.x * (1 - band), d.uv.y * (1 - band))
+    for cell, per_row, offset, group in bands:
+        inner = cell - 2 * margin_uv
+        for k, o in enumerate(group):
+            me = o.data
+            data = me.uv_layers['lightmap'].data
+            xs = [v.co.x for v in me.vertices] or [0]
+            ys = [v.co.y for v in me.vertices] or [0]
+            x0, y0 = min(xs), min(ys)
+            sx, sy = max(max(xs) - x0, 1e-4), max(max(ys) - y0, 1e-4)
+            u0 = (k % per_row) * cell + margin_uv
+            v0 = 1 - band + offset + (k // per_row) * cell + margin_uv
+            for li in range(len(me.loops)):
+                co = me.vertices[me.loops[li].vertex_index].co
+                data[li].uv = (u0 + (co.x - x0) / sx * inner, v0 + (co.y - y0) / sy * inner)
+    counts = {k: sum(1 for v in kinds.values() if v == k) for k in ('arch', 'piece', 'big', 'probe')}
+    print(f'lightmap atlas {objs[0].get("room")}: {counts}, shell boost {boost:.2f}, probe band {band:.3f}, borrowers {len(borrowers)}, '
+          f'{time.time() - started:.0f} s', flush=True)
     for o in borrowers:
         borrow_lightmap(o, bpy.data.objects[o['lightmap_from']])
 
@@ -185,6 +279,7 @@ def export(path):
 
 def main():
     o = args()
+    LIGHTMAP_SIZE[0] = o['size']
     os.makedirs(os.path.join(o['out'], 'lightmaps'), exist_ok=True)
     run.reset()
     run.world()

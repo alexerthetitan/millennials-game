@@ -1,0 +1,63 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { readFileSync } from 'node:fs';
+import { targetKeyOf } from '../shared/level/model.ts';
+import { pickQuality, QUALITIES } from '../host/quality.ts';
+import { doors, rooms } from '../shared/level/apartment.ts';
+import { hideSpots } from '../shared/level/motion.ts';
+
+test('the real apartment meshes name their USE targets like the outline keys', () => {
+  assert.deepEqual(targetKeyOf('door__living', {}), ['door:living:closed']);
+  assert.deepEqual(targetKeyOf('door__living__glass', {}), ['door:living:closed']);
+  assert.deepEqual(targetKeyOf('shell__hall__frame_kitchen_a', {}), ['door:kitchen:open']);
+  assert.deepEqual(targetKeyOf('shell__living__jamb_living_head', {}), ['door:living:open']);
+  assert.deepEqual(targetKeyOf('shell__hall__frame_front_a', {}), [], 'the front door never opens');
+  assert.deepEqual(targetKeyOf('shell__gaming__switch', {}), ['light:gaming']);
+  assert.deepEqual(targetKeyOf('shell__gaming__switch_rocker', {}), ['light:gaming']);
+  assert.deepEqual(targetKeyOf('sebi__decor__thermostat', {}), ['thermostat:sebi']);
+  assert.deepEqual(targetKeyOf('andrei__andreiBed', { furniture: 'andreiBed' }), ['hide:andreiBed']);
+  assert.deepEqual(targetKeyOf('living__livingSofa', { furniture: 'livingSofa' }), [], 'only hiding spots keep a shape');
+  // Every gameplay target has a name the Blender side produces (tools/blender/shell.py, tools/rooms/README.md).
+  for (const door of doors) assert.deepEqual(targetKeyOf(`door__${door.id}`, {}), [`door:${door.id}:closed`]);
+  for (const room of rooms) assert.deepEqual(targetKeyOf(`shell__${room.id}__switch`, {}), [`light:${room.id}`]);
+  for (const spot of hideSpots) assert.ok(targetKeyOf(`x__${spot.id}`, { furniture: spot.id }).includes(`hide:${spot.id}`));
+});
+
+test('TV quality: ?quality= overrides, auto starts high and steps down to medium then low', () => {
+  assert.equal(pickQuality('').name, 'high');
+  assert.equal(pickQuality('?quality=medium').name, 'medium');
+  assert.equal(pickQuality('?quality=low&fps=1').name, 'low');
+  assert.equal(pickQuality('?quality=ultra').name, 'high');
+  assert.equal(QUALITIES.high.post, true, 'SSAO + bloom only on high');
+  assert.equal(QUALITIES.medium.post, false);
+  assert.equal(QUALITIES.high.lower, QUALITIES.medium);
+  assert.equal(QUALITIES.medium.lower, QUALITIES.low);
+  assert.equal(QUALITIES.low.lower, undefined);
+  assert.ok(QUALITIES.low.scale < QUALITIES.medium.scale && QUALITIES.medium.scale < QUALITIES.high.scale);
+  const monitor = readFileSync('host/monitor.ts', 'utf8');
+  assert.match(monitor, /fps < 45 && quality\.lower/, 'auto steps down under 45 fps (50 Hz TVs hover just under 50)');
+  assert.match(monitor, /ACESFilmicToneMapping/);
+});
+
+test('phones stay light: no post-processing, base colour + lightmap only, capped pixel ratio', () => {
+  const play = readFileSync('client/play.ts', 'utf8');
+  assert.match(play, /startApartment\('phone'/);
+  assert.match(play, /setPixelRatio\(Math\.min\(1\.5, devicePixelRatio\)\)/);
+  assert.doesNotMatch(play, /createPost|UnrealBloom|EffectComposer/);
+  const model = readFileSync('shared/level/model.ts', 'utf8');
+  assert.match(model, /profile === 'phone'\s*\n?\s*\? new THREE\.MeshBasicMaterial/);
+});
+
+test('TV post: the full-screen passes cover the whole 3x3 grid and AO never samples across a feed seam', () => {
+  const post = readFileSync('host/post.ts', 'utf8');
+  const finish = post.slice(post.indexOf('function finish'));
+  assert.ok(finish.indexOf('setViewport(0, 0, size.x, size.y)') < finish.indexOf('output.render'),
+    'viewport reset to the whole target before the composite');
+  assert.match(post, /inTile\(vUv \+ offset\)/);
+});
+
+test('unbaked door leaves follow the light of the rooms on both sides; phones keep alpha-tested leaves', () => {
+  const model = readFileSync('shared/level/model.ts', 'utf8');
+  assert.match(model, /DOOR_ROOMS\.get\(door\)!\.some\(\(room\) => !dark\.includes\(room\)\)/);
+  assert.match(model, /alphaTest: sourceMaterial\.alphaTest/);
+});

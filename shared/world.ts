@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CHARACTERS, COLORS, type Character } from './constants.ts';
 import { buildApartment } from './level/blockout.ts';
+import type { ApartmentModel } from './level/model.ts';
 import { roomAt, type RoomId } from './level/apartment.ts';
 import { RADIUS } from './level/motion.ts';
 import type { Snapshot } from './protocol.ts';
@@ -10,7 +11,8 @@ const palette = { ...COLORS, sebi: '#ff406e' };
 
 function actor(character: Character | 'sebi') {
   const group = new THREE.Group();
-  const material = new THREE.MeshLambertMaterial({ color: palette[character] });
+  // Standard, so the same actor reads right under the blockout's lights and the realistic apartment's environment.
+  const material = new THREE.MeshStandardMaterial({ color: palette[character], roughness: .75 });
   const body = new THREE.Mesh(new THREE.CapsuleGeometry(RADIUS, 1.26, 5, 10), material);
   body.position.y = .81;
   const label = document.createElement('canvas');
@@ -65,17 +67,42 @@ export function createWorld(security = false) {
   const characters = new Map(CHARACTERS.map((key) => [key, actor(key)]));
   const sun = new THREE.DirectionalLight('#fff4de', 1.65);
   sun.position.set(3, 5, 2);
-  scene.add(frame, ...leaves.values(), ...surfaces.values(), sun, new THREE.HemisphereLight('#fff6e3', '#debfbe', 1.95));
+  const sky = new THREE.HemisphereLight('#fff6e3', '#debfbe', 1.95);
+  scene.add(frame, ...leaves.values(), ...surfaces.values(), sun, sky);
+  let model: ApartmentModel | undefined;
+  let last: Snapshot | undefined;
   for (const { group, tag } of characters.values()) {
     tag.visible = !security;
     scene.add(group);
   }
 
-  function update(state: Snapshot, me?: Character) {
-    for (const [id, surface] of surfaces) {
-      surface.material.color.set(state.dark.includes(id) ? '#526588' : '#ffffff');
+  /** Swap the blockout for the realistic apartment once it has loaded (M-019). */
+  function attach(loaded: ApartmentModel, environment?: THREE.Texture) {
+    model = loaded;
+    scene.remove(frame, ...leaves.values(), ...surfaces.values());
+    for (const mesh of [frame, ...leaves.values(), ...surfaces.values()]) { mesh.geometry.dispose(); mesh.material.dispose(); }
+    scene.add(loaded.root);
+    if (environment) {
+      // TV: the baked lightmaps carry the light; the environment only adds reflections and lights the actors.
+      scene.environment = environment;
+      sun.intensity = 0;
+      sky.intensity = 0;
     }
-    for (const [id, leaf] of leaves) leaf.visible = state.closed.includes(id);
+    scene.background = new THREE.Color('#0d1117');
+    if (last) update(last);
+  }
+
+  function update(state: Snapshot, me?: Character) {
+    last = state;
+    if (model) {
+      model.setDark(state.dark);
+      for (const [id, leaf] of model.leaves) leaf.visible = state.closed.includes(id as RoomId);
+    } else {
+      for (const [id, surface] of surfaces) {
+        surface.material.color.set(state.dark.includes(id) ? '#526588' : '#ffffff');
+      }
+      for (const [id, leaf] of leaves) leaf.visible = state.closed.includes(id);
+    }
     const sebi = state.sebi;
     npcRoom = sebi ? roomAt(sebi) : undefined;
     npc.group.visible = !!sebi;
@@ -100,6 +127,8 @@ export function createWorld(security = false) {
     for (const [character, { group }] of characters) group.visible = locations.get(character) === id;
   }
   function dispose() {
+    model?.dispose();
+    scene.environment?.dispose();
     scene.traverse((node) => {
       if (!(node instanceof THREE.Mesh || node instanceof THREE.Sprite)) return;
       node.geometry.dispose();
@@ -107,5 +136,5 @@ export function createWorld(security = false) {
       node.material.dispose();
     });
   }
-  return { scene, update, showRoom, dispose };
+  return { scene, update, showRoom, attach, dispose, get model() { return model; } };
 }

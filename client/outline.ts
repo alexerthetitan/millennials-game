@@ -54,6 +54,9 @@ export function createOutline(shapes: Map<string, THREE.BufferGeometry>) {
   const STENCIL = 1;
   const maskMaterial = new THREE.MeshBasicMaterial({
     colorWrite: false, depthWrite: false, depthTest: true, depthFunc: THREE.LessEqualDepth,
+    // The mask redraws the target from CPU-side world positions; nudge it forward so it never loses the depth
+    // test against the object's own pixels (a speckled mask would put rim pixels inside the shape).
+    polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4,
     stencilWrite: true, stencilRef: STENCIL, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp,
   });
   const material = new THREE.ShaderMaterial({

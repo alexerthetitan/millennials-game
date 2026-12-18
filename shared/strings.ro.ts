@@ -64,6 +64,7 @@ export const controls = {
   open: 'Deschide ușa', close: 'Închide ușa', on: 'Aprinde lumina', off: 'Stinge lumina',
   hide: 'Ascunde-te', unhide: 'Ieși din ascunzătoare', exit: 'Ieși',
   noGraphics: 'Nu pot porni grafica 3D. Încearcă un browser cu WebGL 2.',
+  loadingApartment: 'Se încarcă apartamentul…',
 };
 
 export const caught = {
