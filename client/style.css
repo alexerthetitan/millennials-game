@@ -20,3 +20,28 @@
   .choices button { flex-direction: row; font-size: .82em; justify-content: center; flex-wrap: wrap }
   .choices .avatar { width: 2.5em }
 }
+.play {
+  position: fixed; inset: 0; overflow: hidden; touch-action: none; user-select: none;
+  -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+  background: #192536; color: white; font-size: clamp(14px, 3.65vmin, 18px); font-weight: 750;
+  --bottom: max(1.15rem, env(safe-area-inset-bottom));
+  --side: max(1.1rem, env(safe-area-inset-left));
+}
+.play canvas { display: block; width: 100%; height: 100% }
+.play button { font: inherit; background: #142438dc; border: 2px solid #fff9; box-shadow: none; border-radius: 2rem; padding: .8em 1em }
+.play button:disabled { opacity: .7 }
+.location { position: absolute; top: max(1rem, env(safe-area-inset-top)); left: var(--side); display: flex; align-items: center; gap: .75em; padding: .32em 1em .32em .32em; background: #122335de; border-radius: 2rem; pointer-events: none }
+.location b { padding: .32em .85em; border-radius: 2rem; color: var(--ink) }
+#look { position: absolute; inset: 0 0 0 44%; touch-action: none; cursor: grab }
+.reticle { position: absolute; top: 50%; left: 50%; width: 7px; height: 7px; border-radius: 100%; background: white; box-shadow: 0 0 0 2px #13233888; pointer-events: none }
+#stick { position: absolute; bottom: calc(var(--bottom) + 4.3rem); left: var(--side); width: clamp(106px, 32vmin, 162px); aspect-ratio: 1; background: #13233765; border: 3px solid #fff9; border-radius: 100%; display: grid; place-items: center; touch-action: none }
+#stick i { width: 43%; aspect-ratio: 1; border-radius: 50%; background: #fff8dfde; border: 3px solid white; box-shadow: 0 4px 8px #0003; pointer-events: none }
+.actions { position: absolute; right: max(1rem, env(safe-area-inset-right)); bottom: calc(var(--bottom) + 4.5rem); display: grid; gap: .6rem; width: min(45vw, 13rem) }
+.actions button:enabled { color: var(--ink); background: #ffce5c; border-color: var(--ink); box-shadow: 0 3px var(--ink) }
+.actions #light { background: #fff4ca }
+.future { position: absolute; bottom: var(--bottom); display: flex; gap: .38em; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: .86em }
+.future button { padding: .68em .9em }
+@media (orientation: landscape) {
+  .future { top: max(1rem, env(safe-area-inset-top)); right: max(1rem, env(safe-area-inset-right)); left: auto; bottom: auto; transform: none }
+  #stick, .actions { bottom: var(--bottom) }
+}

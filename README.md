@@ -30,6 +30,14 @@ Use the laptop's LAN address on phones, not `localhost`. The Socket.io server us
 
 Refreshing a player's existing tab resumes that player and their character. Keep the same tab for reconnection. Restarting the server resets the room and players. Use the newly printed room code.
 
+## Controls
+
+Move with the left joystick on a phone, or use WASD or the arrow keys on a keyboard. Drag on the right side of the view to look around.
+
+Use Interact when a door or light switch is within reach. Separate on-screen buttons appear when both are close. Doors start open and all room lights start on. Door and light changes are shared by everyone.
+
+Hide, inventory and sabotage controls are inactive and reserved for later cards.
+
 ## Checks
 
 ```sh

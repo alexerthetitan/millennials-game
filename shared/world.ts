@@ -1,0 +1,66 @@
+import * as THREE from 'three';
+import { CHARACTERS, COLORS, type Character } from './constants.ts';
+import { buildApartment } from './level/blockout.ts';
+import { roomAt } from './level/apartment.ts';
+import { RADIUS } from './level/motion.ts';
+import type { Snapshot } from './protocol.ts';
+import { ro } from './strings.ro.ts';
+
+function actor(character: Character) {
+  const group = new THREE.Group();
+  const material = new THREE.MeshLambertMaterial({ color: COLORS[character] });
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(RADIUS, 1.26, 5, 10), material);
+  body.position.y = .81;
+  const label = document.createElement('canvas');
+  label.width = 256;
+  label.height = 72;
+  const ctx = label.getContext('2d')!;
+  ctx.fillStyle = COLORS[character];
+  ctx.beginPath();
+  ctx.roundRect(2, 2, 252, 68, 28);
+  ctx.fill();
+  ctx.strokeStyle = '#172337';
+  ctx.lineWidth = 4;
+  ctx.stroke();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = 'bold 46px system-ui';
+  ctx.fillStyle = '#162435';
+  ctx.fillText(ro.characters[character], 128, 35);
+  const texture = new THREE.CanvasTexture(label);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, depthWrite: false }));
+  tag.position.y = 1.84;
+  tag.scale.set(.74, .21, 1);
+  const eyes = new THREE.Mesh(new THREE.BoxGeometry(.24, .078, .08), new THREE.MeshBasicMaterial({ color: '#202a40' }));
+  eyes.position.set(0, 1.43, -.15);
+  group.add(body, tag, eyes);
+  return { group, material };
+}
+
+export function createWorld() {
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#303e4d');
+  const { frame, leaves, surfaces } = buildApartment();
+  const characters = new Map(CHARACTERS.map((key) => [key, actor(key)]));
+  const sun = new THREE.DirectionalLight('#fff4de', 1.65);
+  sun.position.set(3, 5, 2);
+  scene.add(frame, ...leaves.values(), ...surfaces.values(), sun, new THREE.HemisphereLight('#fff6e3', '#debfbe', 1.95));
+  for (const { group } of characters.values()) scene.add(group);
+
+  function update(state: Snapshot, me?: Character) {
+    for (const [id, surface] of surfaces) {
+      surface.material.color.set(state.dark.includes(id) ? '#526588' : '#ffffff');
+    }
+    for (const [id, leaf] of leaves) leaf.visible = state.closed.includes(id);
+    for (const [id, { group, material }] of characters) {
+      const player = state.players.find((p) => p.character === id);
+      group.visible = !!player?.connected && id !== me;
+      if (!player || !group.visible) continue;
+      group.position.set(player.x, 0, player.z);
+      group.rotation.y = player.yaw;
+      material.color.set(COLORS[id]).multiplyScalar(state.dark.includes(roomAt(player)) ? .28 : 1);
+    }
+  }
+  return { scene, update };
+}

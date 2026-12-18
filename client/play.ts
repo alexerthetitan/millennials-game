@@ -1,0 +1,152 @@
+import { PerspectiveCamera, WebGLRenderer } from 'three';
+import { COLORS, EYE_HEIGHT, TICK_MS, type Character } from '../shared/constants.ts';
+import type { Connection } from '../shared/connection.ts';
+import { timeline } from '../shared/interpolation.ts';
+import { roomAt } from '../shared/level/apartment.ts';
+import { nearby } from '../shared/level/motion.ts';
+import type { Snapshot } from '../shared/protocol.ts';
+import { controls, ro, roomNames } from '../shared/strings.ro.ts';
+import { createWorld } from '../shared/world.ts';
+
+export function play(app: HTMLElement, socket: Connection, me: Character, first: Snapshot) {
+  app.innerHTML = `<div class="play">
+    <div class="location"><b style="background:${COLORS[me]}">${ro.characters[me]}</b><span></span></div>
+    <div id="look" aria-label="${controls.look}"></div><i class="reticle"></i>
+    <div id="stick" aria-label="${controls.move}"><i></i></div>
+    <div class="actions"><button id="light" hidden></button><button id="door" disabled>${controls.use}</button></div>
+    <div class="future"><button disabled>${controls.hide}</button><button disabled>${controls.items}</button>
+    <button disabled>${controls.sabotage}</button></div>
+  </div>`;
+  const root = app.querySelector<HTMLElement>('.play')!;
+  const label = root.querySelector('.location span')!;
+  const door = root.querySelector<HTMLButtonElement>('#door')!;
+  const light = root.querySelector<HTMLButtonElement>('#light')!;
+  const joystick = root.querySelector<HTMLElement>('#stick')!;
+  const handle = joystick.querySelector('i')!;
+  const look = root.querySelector<HTMLElement>('#look')!;
+  const clock = timeline(first);
+  const camera = new PerspectiveCamera(82, 1, .035, 24);
+  let renderer: WebGLRenderer;
+  try {
+    renderer = new WebGLRenderer({ antialias: true });
+  } catch {
+    root.textContent = controls.noGraphics;
+    return () => {};
+  }
+  root.prepend(renderer.domElement);
+  const world = createWorld();
+  function resize() {
+    const { clientWidth: w, clientHeight: h } = root;
+    renderer.setPixelRatio(Math.min(1.5, devicePixelRatio));
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.fov = w > h ? 66 : 82;
+    camera.updateProjectionMatrix();
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  let yaw = first.players.find((p) => p.character === me)!.yaw;
+  let pitch = -.13;
+  let strafe = 0;
+  let forward = 0;
+  let finger: number | null = null;
+  let pointer: number | null = null;
+  let lastX = 0;
+  let lastY = 0;
+  let online = true;
+  const keys = new Set<string>();
+  const pressed = (key: string, arrow: string) => Number(keys.has(key) || keys.has(arrow));
+
+  function send() {
+    if (!online) return;
+    const u = strafe + pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft');
+    const v = forward + pressed('KeyW', 'ArrowUp') - pressed('KeyS', 'ArrowDown');
+    const x = u * Math.cos(yaw) - v * Math.sin(yaw);
+    const z = -u * Math.sin(yaw) - v * Math.cos(yaw);
+    socket.emit('input', { x, z, yaw });
+  }
+
+  function stick(e: PointerEvent) {
+    if (e.pointerId !== finger) return;
+    const { left, top, width } = joystick.getBoundingClientRect();
+    const x = e.clientX - left - width / 2;
+    const y = e.clientY - top - width / 2;
+    const radius = width * .32;
+    const scale = Math.max(radius, Math.hypot(x, y));
+    strafe = x / scale;
+    forward = -y / scale;
+    handle.style.transform = 'translate(' + strafe * radius + 'px,' + -forward * radius + 'px)';
+  }
+  function reset() {
+    keys.clear();
+    strafe = forward = 0;
+    finger = pointer = null;
+    handle.style.transform = '';
+    send();
+  }
+  joystick.onpointerdown = (e) => {
+    if (finger !== null) return;
+    finger = e.pointerId;
+    joystick.setPointerCapture(finger);
+    stick(e);
+    send();
+  };
+  joystick.onpointermove = stick;
+  joystick.onlostpointercapture = (e) => {
+    if (e.pointerId !== finger) return;
+    finger = null;
+    strafe = forward = 0;
+    handle.style.transform = '';
+    send();
+  };
+  look.onpointerdown = (e) => {
+    if (pointer !== null) return;
+    pointer = e.pointerId;
+    look.setPointerCapture(pointer);
+    lastX = e.clientX;
+    lastY = e.clientY;
+  };
+  look.onpointermove = (e) => {
+    if (e.pointerId !== pointer) return;
+    yaw -= (e.clientX - lastX) * .008;
+    pitch = Math.max(-1.22, Math.min(1.15, pitch - (e.clientY - lastY) * .006));
+    lastX = e.clientX;
+    lastY = e.clientY;
+  };
+  look.onlostpointercapture = () => { pointer = null; };
+  window.addEventListener('keydown', (e) => keys.add(e.code));
+  window.addEventListener('keyup', (e) => keys.delete(e.code));
+  window.addEventListener('blur', reset);
+  document.addEventListener('visibilitychange', reset);
+  socket.on('disconnect', () => { online = false; reset(); });
+  door.onclick = () => { if (online) socket.emit('interact', 'door'); };
+  light.onclick = () => { if (online) socket.emit('interact', 'light'); };
+  setInterval(send, TICK_MS);
+
+  function receive(state: Snapshot) {
+    online = true;
+    clock.push(state);
+    const player = state.players.find((p) => p.character === me)!;
+    const near = nearby(player);
+    const room = roomNames[roomAt(player)];
+    if (label.textContent !== room) label.textContent = room;
+    door.disabled = !near.door;
+    door.hidden = !near.door && !!near.light;
+    light.hidden = !near.light;
+    const action = !near.door ? controls.use : state.closed.includes(near.door) ? controls.open : controls.close;
+    if (door.textContent !== action) door.textContent = action;
+    const toggle = near.light && state.dark.includes(near.light) ? controls.on : controls.off;
+    if (light.textContent !== toggle) light.textContent = toggle;
+  }
+  receive(first);
+  renderer.setAnimationLoop((now) => {
+    const state = clock.sample(now);
+    const player = state.players.find((p) => p.character === me)!;
+    camera.position.set(player.x, EYE_HEIGHT, player.z);
+    camera.rotation.set(pitch, yaw, 0, 'YXZ');
+    world.update(state, me);
+    renderer.render(world.scene, camera);
+  });
+  return receive;
+}

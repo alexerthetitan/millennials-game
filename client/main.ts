@@ -1,5 +1,6 @@
 import '../shared/lobby.css';
 import './style.css';
+import { play } from './play.ts';
 import { app, avatar, logo, title } from '../shared/lobby.ts';
 import { CHARACTERS, COLORS, type Character } from '../shared/constants.ts';
 import type { Snapshot } from '../shared/protocol.ts';
@@ -13,7 +14,7 @@ const error = document.querySelector('#error')!;
 connect((socket) => {
   let code = sessionStorage.getItem('room') ?? '';
   let me: Character | null = null;
-  let playing = false;
+  let receive: ((state: Snapshot) => void) | undefined;
 
   function showForm() {
     panel.innerHTML = `<form><label for="code">${ro.code}</label>
@@ -33,6 +34,7 @@ connect((socket) => {
   function join(value: string) {
     socket.emit('join', value, sessionStorage.getItem('token-' + value), (result) => {
       if (!result.ok) {
+        if (receive) { sessionStorage.removeItem('room'); location.reload(); return; }
         code = '';
         sessionStorage.removeItem('room');
         showForm();
@@ -63,10 +65,11 @@ connect((socket) => {
 
   socket.on('connect', () => code ? join(code) : showForm());
   socket.on('state', (state) => {
-    if (playing || !code) return;
+    if (!code) return;
+    if (receive) { receive(state); return; }
     if (state.phase === 'playing') {
-      playing = true;
-      app.innerHTML = `<h1>${me ? ro.startedRound : ro.errors.started}</h1>`;
+      if (me) receive = play(app, socket, me, state);
+      else app.innerHTML = `<h1>${ro.errors.started}</h1>`;
     } else if (me) {
       panel.innerHTML = `<div class="mine" style="background:${COLORS[me]}">${avatar(me)}
         <h2>${ro.characters[me]}</h2></div><p>${ro.waiting}</p>`;
