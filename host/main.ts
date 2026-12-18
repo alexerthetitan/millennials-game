@@ -1,3 +1,5 @@
+import { menuControls } from './menu.ts';
+import type { Destination, Snapshot } from '../shared/protocol.ts';
 import { progress } from './progress.ts';
 import { levelScreen, resultScreen } from '../shared/levels.ts';
 import '../shared/lobby.css';
@@ -19,8 +21,8 @@ app.innerHTML = `<section class="lobby">
     <div class="team">
       <h2>${ro.team} <span id="count"></span></h2>
       <div id="roster"></div>
-      <button id="start" class="primary" disabled>${ro.levels} &nbsp; →</button>
-      <p id="message" role="status">${ro.errors.needTwo}</p>
+      <button id="start" class="primary" disabled>${ro.start} &nbsp; →</button>
+      <p id="message" role="status">${ro.errors.needPlayer}</p>
     </div>
   </div>
 </section>`;
@@ -45,9 +47,16 @@ connect((socket) => {
   const message = document.querySelector('#message')!;
   let receive: ReturnType<typeof startMonitor> | undefined;
   const saved = progress();
-  start.onclick = () => socket.emit('start', (result) => {
-    if (!result.ok) message.textContent = ro.errors[result.error];
+  let phase: Snapshot['phase'] = 'lobby';
+  function navigate(target: Destination) {
+    socket.emit('navigate', target, (reply) => {
+      if (!reply.ok) message.textContent = ro.errors[reply.error];
+    });
+  }
+  const focus = menuControls(app, () => {
+    if (phase !== 'lobby') navigate(phase === 'select' ? 'lobby' : 'select');
   });
+  start.onclick = () => navigate('select');
   socket.on('welcome', (code, url, qr) => {
     if (saved.restore()) socket.emit('restore');
     lobby.querySelector('#code')!.textContent = code;
@@ -55,30 +64,43 @@ connect((socket) => {
     drawQr(qr);
   });
   socket.on('state', (state) => {
+    const oldIndex = state.phase !== 'playing' && phase === state.phase
+      ? [...app.querySelectorAll('button:not(:disabled)')].findIndex((b) => b === document.activeElement) : 0;
+    phase = state.phase;
     saved.observe(state.cleared);
     if (state.phase === 'playing') {
-      if (!receive) receive = startMonitor(app, state, socket);
+      if (!receive) {
+        receive = startMonitor(app, state, socket);
+        const leave = document.createElement('button');
+        leave.className = 'exit';
+        leave.textContent = ro.returnLevels;
+        leave.onclick = () => navigate('select');
+        (app.querySelector('.monitor') ?? app).append(leave);
+      }
       else receive.update(state);
       return;
     }
     receive?.dispose();
     receive = undefined;
     if (state.phase === 'won' || state.phase === 'lost') {
-      app.replaceChildren(resultScreen(state));
+      app.replaceChildren(resultScreen(state, navigate));
+      focus(oldIndex);
       return;
     }
     if (state.phase === 'select') {
-      app.replaceChildren(levelScreen(state));
+      app.replaceChildren(levelScreen(state, navigate));
+      focus(oldIndex);
       return;
     }
     if (!app.contains(lobby)) app.replaceChildren(lobby);
     const count = state.players.filter((p) => p.connected).length;
-    start.disabled = count < 2;
-    message.textContent = count < 2 ? ro.errors.needTwo : '';
+    start.disabled = count < 1;
+    if (!start.disabled && document.activeElement !== start) focus();
+    message.textContent = count < 1 ? ro.errors.needPlayer : '';
     document.querySelector('#count')!.textContent = count + ' / 4';
     document.querySelector('#roster')!.innerHTML = CHARACTERS.map((key) => {
       const player = state.players.find((p) => p.character === key);
-      const status = player ? (player.connected ? key === state.leader ? ro.leader : ro.ready : ro.offline) : ro.empty;
+      const status = player ? (player.connected ? ro.ready : ro.offline) : ro.empty;
       return `<div class="seat ${player?.connected ? 'ready' : ''}">${avatar(key)}
         <b>${ro.characters[key]}</b><span>${status}</span></div>`;
     }).join('');

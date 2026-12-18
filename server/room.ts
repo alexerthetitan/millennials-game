@@ -18,7 +18,6 @@ export class Room {
   readonly code: string;
   private sessions = new Map<string, Session>();
   private phase: Snapshot['phase'] = 'lobby';
-  private leader?: Character;
   private cleared = false;
   private sebi?: Sebi;
   private round = new ThermalRound();
@@ -41,7 +40,6 @@ export class Room {
     if (token && saved) {
       // A refresh can reconnect before the old transport times out.
       saved.socket = socket;
-      this.leader ??= saved.character ?? undefined;
       saved.input = undefined;
       saved.ack = undefined;
       return { ok: true, token, character: saved.character };
@@ -61,7 +59,6 @@ export class Room {
       return { ok: false, error: 'taken' };
     }
     session.character = character;
-    this.leader ??= character;
     session.pose = { ...spawns[CHARACTERS.indexOf(character)] };
     return { ok: true };
   }
@@ -72,36 +69,28 @@ export class Room {
     match[1].input = undefined;
     if (match[1].character) match[1].socket = null;
     else this.sessions.delete(match[0]);
-    if (match[1].character === this.leader) {
-      this.leader = [...this.sessions.values()].find((s) => s.socket && s.character)?.character ?? undefined;
-    }
   }
 
   restore() { this.cleared = true; }
 
-  openSelection(): Result {
-    if (this.phase !== 'lobby') return { ok: false, error: 'started' };
-    if (this.snapshot().players.filter((p) => p.connected).length < 2) return { ok: false, error: 'needTwo' };
-    this.phase = 'select';
-    return { ok: true };
-  }
-
-  navigate(socket: string, target: unknown): Result {
-    const invalid = { ok: false, error: 'invalid' } as const;
-    if (!this.leader || this.find(socket)?.[1].character !== this.leader) return invalid;
-    if (target === 'select' && this.phase === 'lobby') return this.openSelection();
-    if (target === 1 && this.phase === 'select') return this.start();
-    if (target === 'lobby' && this.phase === 'select') this.phase = 'lobby';
-    else if (target === 'select' && this.phase !== 'select') this.phase = 'select';
-    else return invalid;
+  navigate(target: unknown): Result {
+    const result = this.phase === 'won' || this.phase === 'lost';
+    if (target === 'select' && this.phase !== 'select') {
+      if (this.phase === 'lobby' && !this.players().some((p) => p.connected)) {
+        return { ok: false, error: 'needPlayer' };
+      }
+      this.phase = 'select';
+    } else if (target === 'lobby' && (result || this.phase === 'select')) {
+      this.phase = 'lobby';
+    } else if ((target === 1 && this.phase === 'select') || (target === 'replay' && result)) {
+      return this.start();
+    } else return { ok: false, error: 'invalid' };
     return { ok: true };
   }
 
   start(): Result {
-    if (this.phase !== 'lobby' && this.phase !== 'select') return { ok: false, error: 'started' };
-    if (this.snapshot().players.filter((p) => p.connected).length < 2) {
-      return { ok: false, error: 'needTwo' };
-    }
+    if (this.phase === 'playing') return { ok: false, error: 'started' };
+    if (!this.players().some((p) => p.connected)) return { ok: false, error: 'needPlayer' };
     this.closed = [];
     this.dark = [];
     for (const session of this.sessions.values()) {
@@ -176,7 +165,7 @@ export class Room {
     const players = this.players();
     const { temperature, heating, holdTicks } = this.round;
     return {
-      temperature, heating, holdTicks, leader: this.leader, cleared: this.cleared,
+      temperature, heating, holdTicks, cleared: this.cleared,
       phase: this.phase, tick: this.round.elapsed, players, closed: [...this.closed], dark: [...this.dark],
       sebi: this.sebi?.snapshot(),
     };

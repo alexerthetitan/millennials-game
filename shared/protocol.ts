@@ -12,7 +12,6 @@ export interface Snapshot {
   temperature: number;
   heating: boolean;
   holdTicks: number;
-  leader?: Character;
   cleared: boolean;
   tick: number;
   players: Player[];
@@ -21,18 +20,18 @@ export interface Snapshot {
   dark: string[];
 }
 
-export type Failure = { ok: false; error: 'wrongCode' | 'taken' | 'started' | 'needTwo' | 'invalid' };
+export type Failure = { ok: false; error: 'wrongCode' | 'taken' | 'started' | 'needPlayer' | 'invalid' };
 export type Result = { ok: true } | Failure;
 export type JoinResult = { ok: true; token: string; character: Character | null } | Failure;
+export type Destination = 'select' | 'lobby' | 'replay' | 1;
 export interface Commands {
   probe: (reply: () => void) => void;
-  navigate: (target: 'select' | 'lobby' | 1, reply: (result: Result) => void) => void;
+  navigate: (target: Destination, reply: (result: Result) => void) => void;
   restore: () => void;
   input: (intent: Intent & { seq: number }) => void;
   interact: (kind: 'door' | 'light' | 'thermostat') => void;
   join: (code: string, token: string | null, reply: (result: JoinResult) => void) => void;
   pick: (character: Character, reply: (result: Result) => void) => void;
-  start: (reply: (result: Result) => void) => void;
 }
 export interface Events {
   welcome: (code: string, url: string, qr: string) => void;

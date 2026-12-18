@@ -51,23 +51,18 @@ test('a disconnected phone keeps its character and can resume with its token', (
   assert.equal(JSON.stringify(room.snapshot()).includes(resumed.token), false);
 });
 
-test('starting requires two connected phones with characters', () => {
+test('host needs one connected character and can start solo', () => {
   const room = new Room(code);
-  assert.equal(room.snapshot().phase, 'lobby');
-  assert.equal(room.start().ok, false);
-  assert.equal(room.join('phone-1', code).ok, true);
-  assert.equal(room.pick('phone-1', 'alex').ok, true);
-  assert.equal(room.join('phone-2', code).ok, true);
-  assert.equal(room.start().ok, false);
-  assert.equal(room.pick('phone-2', 'rada').ok, true);
-  const thirdPhone = room.join('phone-3', code);
-  assert.equal(thirdPhone.ok, true);
-  room.disconnect('phone-2');
-  assert.equal(room.start().ok, false);
-  assert.equal(room.snapshot().phase, 'lobby');
-
-  assert.equal(room.pick('phone-3', 'marica').ok, true);
-  assert.equal(room.start().ok, true);
+  assert.equal(room.navigate('select').ok, false);
+  const a = room.join('one', code);
+  assert.ok(a.ok);
+  assert.equal(room.navigate('select').ok, false);
+  room.pick('one', 'alex');
+  assert.equal(room.navigate('select').ok, true);
+  room.disconnect('one');
+  assert.equal(room.navigate(1).ok, false);
+  room.join('two', code, a.token);
+  assert.equal(room.navigate(1).ok, true);
   assert.equal(room.snapshot().phase, 'playing');
 });
 
@@ -93,24 +88,23 @@ test('a running round advances its tick and accepts only returning phones', () =
   assert.equal(room.snapshot().phase, 'playing');
 });
 
-test('only the leader starts level one, with fresh positions on replay', () => {
+test('host starts only level one, with fresh positions on replay', () => {
   const room = new Room('ABCD');
   room.join('one', 'ABCD');
   room.join('two', 'ABCD');
   room.pick('two', 'klax');
   room.pick('one', 'rada');
-  assert.equal(room.navigate('two', 'select').ok, true);
-  assert.equal(room.navigate('one', 1).ok, false);
-  for (const id of [2,3,'1',null]) assert.equal(room.navigate('two', id).ok, false);
-  assert.equal(room.navigate('two', 1).ok, true);
+  assert.equal(room.navigate('select').ok, true);
+  for (const id of [2,3,'1',null]) assert.equal(room.navigate(id).ok, false);
+  assert.equal(room.navigate(1).ok, true);
   const spawn = room.snapshot().players;
   room.input('one', {x: 1, z: 0, yaw: 2});
   room.tick();
   assert.notDeepEqual(room.snapshot().players, spawn);
-  room.navigate('two', 'select');
+  room.navigate('select');
   room.restore();
-  assert.equal(room.navigate('two', 2).ok, false);
-  assert.equal(room.navigate('two', 1).ok, true);
+  assert.equal(room.navigate(2).ok, false);
+  assert.equal(room.navigate(1).ok, true);
   room.tick();
   assert.deepEqual(room.snapshot().players, spawn);
   assert.equal(room.snapshot().cleared, true);

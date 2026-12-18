@@ -1,3 +1,4 @@
+import { menuKey } from '../host/menu.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { feeds, roomOccupants, timer } from '../host/cameras.ts';
@@ -101,4 +102,13 @@ test('the timer starts at eight minutes, counts in server seconds and clamps at 
   assert.equal(room.snapshot().tick, 0);
   for (let tick = 0; tick < HZ; tick++) room.tick();
   assert.equal(timer(room.snapshot().tick), '07:59');
+});
+
+test('keyboard menus wrap, activate and return without acting on unrelated keys', () => {
+  assert.equal(menuKey('ArrowLeft',0,3),2);
+  assert.equal(menuKey('ArrowRight',2,3),0);
+  assert.equal(menuKey('Enter',1,3),'activate');
+  assert.equal(menuKey('Escape',0,0),'back');
+  assert.equal(menuKey('Enter',0,0),undefined);
+  assert.equal(menuKey('x',1,3),undefined);
 });

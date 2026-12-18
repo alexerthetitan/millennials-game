@@ -120,15 +120,18 @@ test('phones pick exclusively and resume their character after the host starts',
   assert.equal(acknowledge<Result>((reply) => second.listeners.pick?.('alex', reply)).ok, false);
   assert.equal(acknowledge<Result>((reply) => second.listeners.pick?.('rada', reply)).ok, true);
 
-  first.listeners.start?.(() => {});
+  assert.equal('start' in first.listeners, false);
+  for (const target of ['select', 1, 'lobby', 'replay'] as const) {
+    assert.equal(acknowledge<Result>((reply) => first.listeners.navigate!(target, reply)).ok, false);
+  }
   tick();
   assert.equal(host.snapshot()?.phase, 'lobby');
-  assert.equal(acknowledge<Result>((reply) => host.listeners.start?.(reply)).ok, true);
+  assert.equal(acknowledge<Result>((reply) => host.listeners.navigate!('select', reply)).ok, true);
   tick();
   assert.equal(second.snapshot()?.phase, 'select');
-  assert.equal(second.snapshot()?.leader, 'alex');
+  assert.equal('leader' in second.snapshot()!, false);
   assert.equal(acknowledge<Result>((reply) => second.listeners.navigate?.(1, reply)).ok, false);
-  assert.equal(acknowledge<Result>((reply) => first.listeners.navigate?.(1, reply)).ok, true);
+  assert.equal(acknowledge<Result>((reply) => host.listeners.navigate?.(1, reply)).ok, true);
   assert.equal(second.snapshot()?.phase, 'playing');
 
   hub.disconnect(first);
@@ -143,13 +146,12 @@ test('phones pick exclusively and resume their character after the host starts',
   assert.equal(snapshot?.phase, 'playing');
   assert.equal(snapshot.players.find((player) => player.character === 'alex')?.connected, true);
   assert.equal(JSON.stringify(host.messages.state).includes(firstJoin.token), false);
-  assert.equal(snapshot.leader, 'rada');
-  assert.equal(acknowledge<Result>((reply) => second.listeners.navigate?.('select', reply)).ok, true);
+  assert.equal(acknowledge<Result>((reply) => host.listeners.navigate?.('select', reply)).ok, true);
   assert.equal(host.snapshot()?.phase, 'select');
   assert.equal(second.listeners.restore, undefined);
   host.listeners.restore?.();
   assert.equal(returning.snapshot()?.cleared, true);
-  assert.equal(acknowledge<Result>((reply) => second.listeners.navigate?.('lobby', reply)).ok, true);
+  assert.equal(acknowledge<Result>((reply) => host.listeners.navigate?.('lobby', reply)).ok, true);
   assert.equal(host.snapshot()?.phase, 'lobby');
 });
 
@@ -170,8 +172,8 @@ test('both phones and TV get the final result once, then a new room restores the
     phone.listeners.join!(code, null, (reply) => assert.ok(reply.ok));
     phone.listeners.pick!(phone === first ? 'alex' : 'rada', (reply) => assert.ok(reply.ok));
   }
-  first.listeners.navigate!('select', (reply) => assert.ok(reply.ok));
-  first.listeners.navigate!(1, (reply) => assert.ok(reply.ok));
+  tv.listeners.navigate!('select', (reply) => assert.ok(reply.ok));
+  tv.listeners.navigate!(1, (reply) => assert.ok(reply.ok));
   for (const [x,z,count] of [[0,1,21],[1,0,38],[0,1,32],[-1,0,5],[0,1,27]]) {
     for (let i = 0; i < count; i++) {
       first.listeners.input!({x,z,yaw: 0,seq: tv.snapshot()!.tick + 1});
@@ -188,7 +190,7 @@ test('both phones and TV get the final result once, then a new room restores the
     assert.equal(peer.messages.state.filter(([s]) => s.phase === 'won').length, 1);
     assert.ok(peer.snapshot()?.cleared);
   }
-  first.listeners.navigate!('select', (reply) => assert.ok(reply.ok));
+  tv.listeners.navigate!('select', (reply) => assert.ok(reply.ok));
   assert.equal(tv.snapshot()?.phase, 'select');
   const fresh = new TestHub();
   bind(fresh, new Room('ABCE'), joinUrl, qr);
@@ -199,4 +201,28 @@ test('both phones and TV get the final result once, then a new room restores the
   const privateMode = progress(() => { throw new Error('Storage unavailable'); });
   privateMode.observe(true);
   assert.ok(privateMode.restore());
+});
+
+test('only the TV can replay a solo timeout and navigate back to the lobby', () => {
+  const hub = new TestHub();
+  const tick = bind(hub, new Room(code), joinUrl, qr);
+  const tv = hub.connect('tv', hostOrigin);
+  const phone = hub.connect('phone');
+  const go = (peer: TestSocket, target: Parameters<Commands['navigate']>[0]) =>
+    acknowledge<Result>((reply) => peer.listeners.navigate!(target, reply)).ok;
+  assert.equal(go(tv, 'select'), false);
+  phone.listeners.join!(code, null, (reply) => assert.ok(reply.ok));
+  phone.listeners.pick!('alex', (reply) => assert.ok(reply.ok));
+  assert.equal(go(tv, 'select'), true);
+  assert.equal(go(phone, 1), false);
+  assert.equal(go(tv, 1), true);
+  for (let i = 0; i < 480 * HZ; i++) tick();
+  assert.equal(tv.snapshot()?.phase, 'lost');
+  for (const action of ['select','lobby','replay',1] as const) assert.equal(go(phone, action), false);
+  assert.equal(go(tv, 'replay'), true);
+  assert.equal(phone.snapshot()?.phase, 'playing');
+  assert.equal(phone.snapshot()?.tick, 0);
+  assert.equal(go(tv, 'select'), true);
+  assert.equal(go(tv, 'lobby'), true);
+  assert.equal(phone.snapshot()?.phase, 'lobby');
 });

@@ -43,3 +43,7 @@
 - Integrate the local stick every rendered frame with shared collision and bounded speed. Replay motion after the last acknowledged input. Ease correction with a 125 ms time constant and snap over 85 cm. Cap elapsed time on resume.
 - Use a 100 ms server-tick buffer for remote actors. Blend headings over the shortest angle and hold the last sample during long gaps.
 - Cap the wall at DPR 1 and 1920×1080 internal pixels, preserving aspect. Keep eight simultaneous feeds until a measured rate warrants further reduction. Snapshot age measures time since the last packet reached this display.
+
+## 2026-12-18 · M-013
+- The TV origin is the admin channel on this trusted LAN. Phones receive explicit rejection for navigation, and the former start command no longer exists. Require one connected character and allow solo rounds.
+- Keep locked cards focusable for controller-style browsing but inert. Back from play or results opens levels. Back from levels returns to the lobby.

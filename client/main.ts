@@ -1,4 +1,4 @@
-import { levelScreen, resultScreen } from '../shared/levels.ts';
+import { resultScreen } from '../shared/levels.ts';
 import '../shared/lobby.css';
 import './style.css';
 import { setupInstall } from './install.ts';
@@ -19,16 +19,6 @@ connect((socket) => {
   let code = sessionStorage.getItem('room') ?? '';
   let me: Character | null = null;
   let receive: ReturnType<typeof play> | undefined;
-  const leave = document.createElement('button');
-  leave.id = 'leave';
-  leave.textContent = ro.returnLevels;
-  leave.onclick = () => navigate('select');
-  function navigate(target: 'select' | 'lobby' | 1) {
-    socket.emit('navigate', target, (reply) => {
-      error.textContent = reply.ok ? '' : ro.errors[reply.error];
-    });
-  }
-
   function showForm() {
     panel.innerHTML = `<form><label for="code">${ro.code}</label>
       <input id="code" maxlength="4" autocapitalize="characters" spellcheck="false" autocomplete="off">
@@ -81,38 +71,26 @@ connect((socket) => {
   socket.on('connect', () => code ? join(code) : showForm());
   socket.on('state', (state) => {
     if (!code) return;
-    const leader = !!me && state.leader === me;
     if (state.phase === 'playing') {
       if (!me) { app.innerHTML = `<h1>${ro.errors.started}</h1>`; return; }
       if (!receive) {
         receive = play(app, socket, me, state);
-        app.querySelector('.play')!.append(leave);
       } else receive.update(state);
-      leave.hidden = !leader;
       return;
     }
     receive?.dispose();
     receive = undefined;
     if (state.phase === 'won' || state.phase === 'lost') {
-      app.replaceChildren(resultScreen(state, leader ? () => navigate('select') : undefined));
-      return;
-    }
-    if (state.phase === 'select') {
-      app.replaceChildren(levelScreen(state, leader ? navigate : undefined));
+      app.replaceChildren(resultScreen(state));
       return;
     }
     if (!app.contains(lobby)) app.replaceChildren(lobby);
-    if (!me) { choose(state); return; }
-    const enough = state.players.filter((p) => p.connected).length >= 2;
-    panel.innerHTML = `<div class="mine" style="background:${COLORS[me]}">${avatar(me)}
-      <h2>${ro.characters[me]}</h2></div><p>${!enough ? ro.errors.needTwo : leader ? ro.leader : ro.waiting}</p>`;
-    if (leader) {
-      const button = document.createElement('button');
-      button.className = 'primary';
-      button.textContent = ro.levels;
-      button.disabled = !enough;
-      button.onclick = () => navigate('select');
-      panel.append(button);
+    if (!me) {
+      if (state.phase === 'lobby') choose(state);
+      else panel.textContent = ro.waiting;
+      return;
     }
+    panel.innerHTML = `<div class="mine" style="background:${COLORS[me]}">${avatar(me)}
+      <h2>${ro.characters[me]}</h2></div><p>${ro.waiting}</p>`;
   });
 });

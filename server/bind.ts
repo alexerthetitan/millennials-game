@@ -27,10 +27,11 @@ export function bind(io: Hub, room: Room, url: string, qr: string) {
       peer.emit('welcome', room.code, url, qr);
       peer.emit('state', room.snapshot());
       peer.on('restore', () => { room.restore(); publish(); });
-      peer.on('start', (reply) => {
+      peer.on('navigate', (target, reply) => {
         if (typeof reply !== 'function') return;
-        reply(room.openSelection());
-        publish();
+        const result = room.navigate(target);
+        reply(result);
+        if (result.ok) publish();
       });
       return;
     }
@@ -46,10 +47,8 @@ export function bind(io: Hub, room: Room, url: string, qr: string) {
       reply(room.pick(peer.id, name));
       publish();
     });
-    peer.on('navigate', (target, reply) => {
-      if (typeof reply !== 'function') return;
-      reply(room.navigate(peer.id, target));
-      publish();
+    peer.on('navigate', (_target, reply) => {
+      if (typeof reply === 'function') reply({ ok: false, error: 'invalid' });
     });
     peer.on('input', (intent) => room.input(peer.id, intent));
     peer.on('interact', (kind) => room.interact(peer.id, kind));
