@@ -33,6 +33,20 @@ export function resultScreen(state: Snapshot, navigate?: (target: Destination) =
   section.innerHTML = `<img src="${heatLogo}" alt="${ro.title}">
     <h1>${state.phase === 'won' ? ro.win : ro.lose}</h1>
     <h2>${monitor.degrees(state.temperature)}</h2>`;
+  if (!navigate && state.phase === 'won') {
+    section.classList.add('celebration');
+    const confetti = document.createElement('div');
+    confetti.className = 'confetti';
+    confetti.setAttribute('aria-hidden', 'true');
+    for (let i = 0; i < 48; i++) {
+      const strip = document.createElement('i');
+      strip.style.left = (i * 37 % 100) + '%';
+      strip.style.animationDelay = -(i * .23) + 's';
+      strip.style.animationDuration = (2.1 + (i % 7) * .26) + 's';
+      confetti.append(strip);
+    }
+    section.append(confetti);
+  }
   if (navigate) {
     const actions = document.createElement('div');
     actions.className = 'result-actions';

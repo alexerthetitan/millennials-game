@@ -36,6 +36,7 @@ test('walk from couch to bedroom, heat, win, return and replay with saved progre
   assert.equal(room.snapshot().sebi?.visits, 8);
   assert.equal(room.snapshot().sebi?.alerts, 7);
   assert.equal(room.snapshot().phase, 'won');
+  assert.deepEqual(room.snapshot().participants, ['alex', 'rada']);
   assert.equal(room.snapshot().cleared, true);
   assert.equal(room.navigate('select').ok, true);
   assert.equal(room.navigate(2).ok, false);

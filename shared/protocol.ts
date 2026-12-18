@@ -15,6 +15,7 @@ export interface Snapshot {
   cleared: boolean;
   tick: number;
   players: Player[];
+  participants?: Character[];
   sebi?: SebiSnapshot;
   closed: string[];
   dark: string[];

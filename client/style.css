@@ -84,3 +84,15 @@ body.in-game {
 .scale::after { content: ''; position: absolute; right: -1px; top: -25%; height: 150%; border-right: 2px solid #ffab84 }
 .scale { overflow: clip; overflow-clip-margin: .24em }
 .scale i::after { content: ''; position: absolute; left: 100%; margin-left: 3px; width: 14cqw; height: 100%; background: #35475a }
+.celebration { isolation: isolate; position: relative; overflow: hidden; max-width: none; background: radial-gradient(ellipse at 50% 32%,#405089,#101935); color: #fff7da }
+.celebration h1 { font-size: min(11vw,12dvh); text-shadow: 0 .08em #bd2f60 }
+.celebration h2 { color: #ffda51; font-size: min(14vw,15dvh) }
+.confetti { position: absolute; inset: 0; z-index: -1; pointer-events: none }
+.confetti i { position: absolute; width: 9px; height: 17px; background: #ffce5c; animation: flutter 3s linear infinite }
+.confetti i:nth-child(3n) { background: #ff4888 }
+.confetti i:nth-child(3n + 1) { background: #57f4d0; border-radius: 50% }
+@keyframes flutter {
+  from { transform: translate(-2vw, -5dvh) rotate(0turn) }
+  to { transform: translate(4vw, 105dvh) rotate(2.4turn) }
+}
+@media (prefers-reduced-motion: reduce) { .confetti i { animation-play-state: paused } }

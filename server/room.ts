@@ -19,6 +19,7 @@ export class Room {
   private sessions = new Map<string, Session>();
   private phase: Snapshot['phase'] = 'lobby';
   private cleared = false;
+  private participants = new Set<Character>();
   private sebi?: Sebi;
   private round = new ThermalRound();
   private closed: string[] = [];
@@ -40,6 +41,7 @@ export class Room {
     if (token && saved) {
       // A refresh can reconnect before the old transport times out.
       saved.socket = socket;
+      if (this.playing && saved.character) this.participants.add(saved.character);
       saved.input = undefined;
       saved.ack = undefined;
       return { ok: true, token, character: saved.character };
@@ -99,6 +101,7 @@ export class Room {
       if (session.character) session.pose = { ...spawns[CHARACTERS.indexOf(session.character)] };
     }
     this.round = new ThermalRound();
+    this.participants = new Set(this.players().filter((p) => p.connected).map((p) => p.character));
     this.sebi = new Sebi();
     this.phase = 'playing';
     return { ok: true };
@@ -175,6 +178,7 @@ export class Room {
       temperature, heating, holdTicks, cleared: this.cleared,
       phase: this.phase, tick: this.round.elapsed, players, closed: [...this.closed], dark: [...this.dark],
       sebi: this.sebi?.snapshot(),
+      participants: this.phase === 'won' ? [...this.participants] : undefined,
     };
   }
 }
