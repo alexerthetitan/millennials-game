@@ -119,3 +119,9 @@ body.in-game {
 #lecture .choices .b, #lecture .choices .disagree { background: #8fdcff }
 #lecture .choices button:disabled { opacity: .5 }
 #lecture .grumble { font-size: 1.6em; font-weight: 900; text-align: center; color: #b0304f; animation: tug .3s ease-in-out infinite alternate }
+#hiding { position: absolute; z-index: 5; left: 50%; top: 18%; transform: translateX(-50%); display: grid; gap: .2em; text-align: center;
+  background: #162435e6; color: #fff8e6; border: 3px solid #ffd21f; border-radius: 1em; padding: .55em 1.1em; pointer-events: none }
+#hiding[hidden] { display: none }
+#hiding strong { font-size: 1.2em; color: #ffd21f }
+.play.hiding canvas { filter: brightness(.35) saturate(.6) }
+.play.hiding #stick { opacity: .35 }

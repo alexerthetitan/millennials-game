@@ -78,14 +78,36 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     ctx.restore();
   }
 
-  function occupants(list: Character[], h: number) {
+  // A hidden player keeps their chip, dimmed, with a closed-eye icon: the TV knows, Sebi does not.
+  function closedEye(x: number, y: number) {
+    ctx.save();
+    ctx.strokeStyle = navy;
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x - 11, y - 3);
+    ctx.quadraticCurveTo(x, y + 8, x + 11, y - 3);
+    for (const dx of [-7, 0, 7]) {
+      ctx.moveTo(x + dx, y + 3);
+      ctx.lineTo(x + dx * 1.3, y + 8);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function occupants(list: Character[], hiding: Set<Character>, h: number) {
     let x = 20;
     for (const id of list) {
       const label = ro.characters[id];
+      const hidden = hiding.has(id);
       ctx.font = '800 23px "Avenir Next", system-ui, sans-serif';
-      const width = Math.ceil(ctx.measureText(label).width) + 32;
+      const icon = hidden ? 30 : 0;
+      const width = Math.ceil(ctx.measureText(label).width) + 32 + icon;
+      ctx.globalAlpha = hidden ? .72 : 1;
       pill(x, h - 57, width, 38, COLORS[id], 11);
-      text(label, x + width / 2, h - 37, 23, navy, 'center');
+      ctx.globalAlpha = 1;
+      if (hidden) closedEye(x + 24, h - 40);
+      text(label, x + icon + (width - icon) / 2, h - 37, 23, navy, 'center');
       x += width + 6;
     }
   }
@@ -95,6 +117,7 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     const stamp = [date.getHours(), date.getMinutes(), date.getSeconds()].map(two).join(':');
     const remaining = timer(state.tick);
     const roster = feeds.map((feed) => roomOccupants(state, feed.id));
+    const hiding = new Set(state.players.filter((p) => p.hidden).map((p) => p.character));
     const npc = state.sebi;
     if (npc && npc.alerts > lastAlerts) {
       lastAlerts = npc.alerts;
@@ -102,7 +125,7 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     }
     const key = [canvas.width, canvas.height, remaining, stamp, state.temperature, state.heating,
       Math.floor(state.holdTicks / HZ), npc?.state, npc?.nextAlert, state.tick < flashUntil,
-      debug && npc?.seen.length, ...roster].join('|');
+      debug && npc?.seen.length, ...roster, [...hiding].join()].join('|');
     if (key === previous) return;
     previous = key;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -127,7 +150,7 @@ export function createOverlay(canvas: HTMLCanvasElement) {
       pill(w - 116, 30, 14, 14, '#ff574c');
       text(monitor.recording, w - 92, 38, 18, '#ffffff');
       text(stamp, w - 21, h - 35, 23, '#ffffff', 'right', true);
-      occupants(roster[i], h);
+      occupants(roster[i], hiding, h);
       ctx.strokeStyle = navy;
       ctx.lineWidth = 7;
       ctx.strokeRect(0, 0, w, h);

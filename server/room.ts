@@ -2,7 +2,7 @@ import { Sebi } from './sebi.ts';
 import { ThermalRound } from './thermal.ts';
 import { CHARACTERS, HZ, RESERVE_MS, WALK_SPEED, type Character } from '../shared/constants.ts';
 import { doors, spawns } from '../shared/level/apartment.ts';
-import { distanceTo, move, nearby, RADIUS, targetInView } from '../shared/level/motion.ts';
+import { canHide, distanceTo, move, nearby, RADIUS, targetInView } from '../shared/level/motion.ts';
 import type { Intent, JoinResult, LectureView, Result, Snapshot, UseRequest } from '../shared/protocol.ts';
 
 interface Session {
@@ -15,6 +15,8 @@ interface Session {
   /** Set while a dropped player waits in the lobby or level select. */
   droppedAt?: number;
   shown?: number;
+  /** The bed or wardrobe this player is hiding in. */
+  hidden?: string;
 }
 
 export class Room {
@@ -142,6 +144,7 @@ export class Room {
     for (const session of this.sessions.values()) {
       session.input = undefined;
       session.ack = undefined;
+      session.hidden = undefined;
       if (session.character) session.pose = { ...spawns[CHARACTERS.indexOf(session.character)] };
     }
     this.round = new ThermalRound();
@@ -165,13 +168,24 @@ export class Room {
   use(socket: string, request: UseRequest) {
     const player = this.find(socket)?.[1];
     if (!player?.character || !request || !Number.isFinite(request.yaw) || !Number.isFinite(request.pitch)) return;
+    // Hidden players can only come out, whatever they aim at.
+    if (player.hidden) { if (request.kind === 'hide') this.hide(socket, null); return; }
     const target = targetInView(player.pose, request.yaw, request.pitch);
-    if (target && target.kind === request.kind) this.interact(socket, target.kind);
+    if (target?.kind === 'hide') { if (request.kind === 'hide') this.hide(socket, target.id); }
+    else if (target && target.kind === request.kind) this.interact(socket, target.kind);
+  }
+
+  /** Crawl under a bed or into a wardrobe within reach, or come out with `null`. */
+  hide(socket: string, spot: string | null) {
+    const player = this.find(socket)?.[1];
+    if (this.phase !== 'playing' || !player?.character || this.sebi?.frozen() === player.character) return;
+    if (spot === null) { player.hidden = undefined; return; }
+    if (!player.hidden && canHide(player.pose, spot)) player.hidden = spot;
   }
 
   interact(socket: string, kind: 'door' | 'light' | 'thermostat') {
     const player = this.find(socket)?.[1];
-    if (this.phase !== 'playing' || !player?.character) return;
+    if (this.phase !== 'playing' || !player?.character || player.hidden) return;
     if (this.sebi?.frozen() === player.character) return;
     const before = this.signature();
     this.apply(player, kind);
@@ -218,12 +232,13 @@ export class Room {
       if (!player.input || !player.socket || this.round.elapsed - (player.lastInput ?? 0) > HZ / 4) continue;
       const { x, z, yaw } = player.input;
       player.ack = player.input.seq;
-      // A held or lectured player's input is acknowledged but does not move them.
-      if (player.character === held?.character) continue;
+      // A held, lectured or hidden player's input is acknowledged but does not move them.
+      if (player.character === held?.character || player.hidden) continue;
       const step = WALK_SPEED / HZ;
       player.pose = { ...move(player.pose, x * step, z * step, this.closed), yaw };
     }
-    this.sebi?.tick(this.round, this.closed, this.dark, this.players());
+    // A hidden player is never seen, even in his cone: Sebi does not get them at all.
+    this.sebi?.tick(this.round, this.closed, this.dark, this.players().filter((p) => !p.hidden));
     const captive = this.sebi?.captive();
     const session = captive && [...this.sessions.values()].find((s) => s.character === captive.character);
     if (session && captive) {
@@ -233,13 +248,14 @@ export class Room {
   }
 
   private players() {
-    return [...this.sessions.values()].flatMap(({ character, socket, pose, ack, droppedAt }) => {
+    return [...this.sessions.values()].flatMap(({ character, socket, pose, ack, droppedAt, hidden }) => {
       if (!character) return [];
       const reconnect = droppedAt === undefined ? undefined
         : Math.max(0, Math.ceil((RESERVE_MS - (this.now() - droppedAt)) / 1000));
       const frozen = this.sebi?.frozen() === character;
       const held = !frozen ? {} : { held: this.sebi?.lecture ? 'lecture' as const : 'ear' as const };
-      return [{ character, ack, connected: socket !== null, ...pose, ...(reconnect === undefined ? {} : { reconnect }), ...held }];
+      return [{ character, ack, connected: socket !== null, ...pose, ...(reconnect === undefined ? {} : { reconnect }), ...held,
+        ...(hidden ? { hidden } : {}) }];
     });
   }
 

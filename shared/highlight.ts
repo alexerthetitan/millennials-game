@@ -32,6 +32,10 @@ function measure(kind: UseKind, id: string): Bounds | undefined {
     const point = rooms.find((room) => room.id === id)?.switch;
     return point && { x: point.x - SWITCH.w / 2, z: point.z - SWITCH.w / 2, w: SWITCH.w, d: SWITCH.w, y: SWITCH.y, h: SWITCH.h };
   }
+  if (kind === 'hide') {
+    const spot = furniture.find((piece) => piece.id === id);
+    return spot && { x: spot.box.x, z: spot.box.z, w: spot.box.w, d: spot.box.d, y: 0, h: spot.height };
+  }
   const box = doors.find((door) => door.id === id)?.box;
   return box && { x: box.x, z: box.z, w: box.w, d: box.d, y: 0, h: 2.08 };
 }

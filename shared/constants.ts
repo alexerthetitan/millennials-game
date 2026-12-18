@@ -27,6 +27,9 @@ export const EJECT = {
   drop: { x: 5.1, z: 7.2 }, trail: .6,
 } as const;
 
+/** Hiding under beds and in wardrobes: reach from the furniture edge. Sebi never sees a hidden player. */
+export const HIDE = { reach: .7 } as const;
+
 /** Caught pranking: Sebi walks over and lectures the frozen player on three of his hot takes. */
 export const LECTURE = {
   topics: 3, reach: 1.1,

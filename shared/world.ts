@@ -87,7 +87,7 @@ export function createWorld(security = false) {
     locations.clear();
     for (const [id, { group, material }] of characters) {
       const player = state.players.find((p) => p.character === id);
-      group.visible = !!player?.connected && id !== me;
+      group.visible = !!player?.connected && id !== me && !player.hidden;
       if (!player || !group.visible) continue;
       locations.set(id, roomAt(player));
       group.position.set(player.x, 0, player.z);

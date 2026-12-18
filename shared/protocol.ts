@@ -9,6 +9,8 @@ export interface Player extends Intent {
   reconnect?: number;
   /** Sebi is walking this player out by the ear, or lecturing them. */
   held?: 'ear' | 'lecture';
+  /** The bed or wardrobe this player is hiding in. */
+  hidden?: string;
 }
 
 export interface Snapshot {
@@ -29,7 +31,7 @@ export type Failure = { ok: false; error: 'wrongCode' | 'taken' | 'started' | 'n
 export type Result = { ok: true } | Failure;
 export type JoinResult = { ok: true; token: string; character: Character | null } | Failure;
 export type Destination = 'select' | 'lobby' | 'replay' | 1;
-export type UseKind = 'door' | 'light' | 'thermostat';
+export type UseKind = 'door' | 'light' | 'thermostat' | 'hide';
 export interface UseRequest { kind: UseKind; yaw: number; pitch: number }
 export interface Commands {
   probe: (reply: () => void) => void;

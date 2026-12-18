@@ -62,12 +62,19 @@ export const controls = {
   heatOn: 'Termostat · Pornește', heatOff: 'Termostat · Oprește',
   move: 'Mișcare', look: 'Privește în jur', use: 'USE',
   open: 'Deschide ușa', close: 'Închide ușa', on: 'Aprinde lumina', off: 'Stinge lumina',
+  hide: 'Ascunde-te', unhide: 'Ieși din ascunzătoare',
   noGraphics: 'Nu pot porni grafica 3D. Încearcă un browser cu WebGL 2.',
 };
 
 export const caught = {
   ear: 'Sebi te-a prins în camera lui!',
   earDetail: 'Te scoate de ureche pe hol…',
+};
+
+export const hiding = {
+  bed: 'Te-ai ascuns sub pat',
+  wardrobe: 'Te-ai ascuns în dulap',
+  detail: 'Sebi nu te vede aici. Apasă USE ca să ieși.',
 };
 
 export const lecture = {

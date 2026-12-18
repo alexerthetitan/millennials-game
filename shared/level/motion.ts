@@ -1,5 +1,5 @@
 import type { UseKind } from '../protocol.ts';
-import { EYE_HEIGHT, ROUND } from '../constants.ts';
+import { EYE_HEIGHT, HIDE, ROUND } from '../constants.ts';
 import { doors, furniture, roomAt, rooms, walls, type Point, type Rect } from './apartment.ts';
 
 export const RADIUS = .18;
@@ -40,6 +40,14 @@ export function move(pos: Point, dx: number, dz: number, closed: string[]): Poin
   return current;
 }
 
+/** Beds you can crawl under and wardrobes you can climb into. */
+export const hideSpots = furniture.filter((piece) => piece.kind === 'bed' || piece.kind === 'wardrobe');
+
+export function canHide(pos: Point, id: string) {
+  const spot = hideSpots.find((piece) => piece.id === id);
+  return !!spot && distanceTo(pos, spot.box) <= HIDE.reach;
+}
+
 export function nearby(pos: Point) {
   const id = roomAt(pos);
   const light = rooms.find((room) => room.id === id &&
@@ -72,6 +80,15 @@ export function targetInView(pos: Point, yaw: number, pitch: number) {
   if (near.light) {
     const point = rooms.find((room) => room.id === near.light)!.switch;
     consider('light', near.light, point.x, point.z, 1.22);
+  }
+  for (const spot of hideSpots) {
+    const b = spot.box;
+    if (distanceTo(pos, b) > HIDE.reach) continue;
+    // Aim at a point half a metre in from the nearest edge: under the mattress, or the wardrobe doors.
+    const nx = clamp(pos.x, b.x, b.x + b.w), nz = clamp(pos.z, b.z, b.z + b.d);
+    const cx = b.x + b.w / 2 - nx, cz = b.z + b.d / 2 - nz;
+    const inward = Math.min(.5, Math.hypot(cx, cz)) / (Math.hypot(cx, cz) || 1);
+    consider('hide', spot.id, nx + cx * inward, nz + cz * inward, spot.kind === 'bed' ? .45 : 1.2);
   }
   return candidates.sort((a,b) => a.distance - b.distance)[0];
 }

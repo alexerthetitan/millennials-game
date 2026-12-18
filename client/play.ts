@@ -10,7 +10,7 @@ import { outlineState, targetBounds } from '../shared/highlight.ts';
 import { createOutline } from './outline.ts';
 import { lectureScreen } from './lecture.ts';
 import type { Snapshot } from '../shared/protocol.ts';
-import { caught, controls, monitor, ro, roomNames } from '../shared/strings.ro.ts';
+import { caught, controls, hiding, monitor, ro, roomNames } from '../shared/strings.ro.ts';
 import { createWorld } from '../shared/world.ts';
 
 async function landscape() {
@@ -46,6 +46,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     <div class="temperature" aria-label="${monitor.temperature}"><b></b>
       <span class="scale"><i></i></span><strong>${monitor.degrees(ROUND.target)}</strong></div>
     <button id="use" disabled>${controls.use}</button>
+    <div id="hiding" role="status" hidden><strong></strong><span>${hiding.detail}</span></div>
     <div id="caught" role="alert" hidden><strong>${caught.ear}</strong><span>${caught.earDetail}</span></div>
   </div>`;
   const root = app.querySelector<HTMLElement>('.play')!;
@@ -56,9 +57,11 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const sermon = lectureScreen(root, socket);
   socket.on('lecture', sermon.show);
   let held = false;
+  let hidden: string | undefined;
+  const shelter = root.querySelector<HTMLElement>('#hiding')!;
   const gauge = root.querySelector<HTMLElement>('.scale i')!;
   let selected: ReturnType<typeof targetInView> | undefined;
-  const aimed: { bounds?: object; state?: string; closed?: boolean } = { state: 'none' };
+  const aimed: { bounds?: object; state?: string; closed?: boolean; hidden?: string } = { state: 'none' };
   const joystick = root.querySelector<HTMLElement>('#stick')!;
   const handle = joystick.querySelector('i')!;
   const look = root.querySelector<HTMLElement>('#look')!;
@@ -106,7 +109,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const pressed = (key: string, arrow: string) => Number(keys.has(key) || keys.has(arrow));
 
   function intent() {
-    if (!online || held || portrait.matches || document.hidden) return { x: 0, z: 0, yaw };
+    if (!online || held || hidden || portrait.matches || document.hidden) return { x: 0, z: 0, yaw };
     const u = strafe + pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft');
     const v = forward + pressed('KeyW', 'ArrowUp') - pressed('KeyS', 'ArrowDown');
     const x = u * Math.cos(yaw) - v * Math.sin(yaw);
@@ -194,6 +197,12 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       notice.hidden = player.held !== 'ear';
       root.classList.toggle('held', held);
     }
+    if (hidden !== player.hidden) {
+      hidden = player.hidden;
+      shelter.hidden = !hidden;
+      shelter.querySelector('strong')!.textContent = hidden?.endsWith('Wardrobe') ? hiding.wardrobe : hiding.bed;
+      root.classList.toggle('hiding', !!hidden);
+    }
     local.reconcile(player, state.closed, performance.now());
     const degrees = monitor.degrees(state.temperature);
     if (reading.textContent !== degrees) {
@@ -204,17 +213,19 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   function updateAim(player: { x: number; z: number }) {
     const room = roomNames[roomAt(player)];
     if (label.textContent !== room) label.textContent = room;
-    selected = held ? undefined : targetInView(player, yaw, pitch);
+    // Hidden, the only action is to come out: no outline, USE stays live.
+    selected = held ? undefined : hidden ? { kind: 'hide', id: hidden, distance: 0 } : targetInView(player, yaw, pitch);
     const state = selected ? outlineState(selected.kind, selected.id, latest) : undefined;
-    const bounds = selected && targetBounds(selected.kind, selected.id);
+    const bounds = selected && !hidden ? targetBounds(selected.kind, selected.id) : undefined;
     outline.show(bounds, state ?? 'neutral', camera.position);
     const closed = !!selected && latest.closed.includes(selected.id);
-    if (bounds === aimed.bounds && state === aimed.state && closed === aimed.closed) return;
-    Object.assign(aimed, { bounds, state, closed });
+    if (bounds === aimed.bounds && state === aimed.state && closed === aimed.closed && hidden === aimed.hidden) return;
+    Object.assign(aimed, { bounds, state, closed, hidden });
     // The action stays available to screen readers; the screen only shows the outline.
     use.setAttribute('aria-label', !selected ? controls.use : selected.kind === 'thermostat'
       ? state === 'on' ? controls.heatOff : controls.heatOn
       : selected.kind === 'light' ? state === 'off' ? controls.on : controls.off
+      : selected.kind === 'hide' ? hidden ? controls.unhide : controls.hide
       : closed ? controls.open : controls.close);
     root.dataset.target = selected ? selected.kind + ':' + selected.id + ':' + state : '';
     use.disabled = !selected;
