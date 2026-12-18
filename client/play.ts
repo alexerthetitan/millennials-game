@@ -6,6 +6,8 @@ import { prediction } from './prediction.ts';
 import { timeline } from '../shared/interpolation.ts';
 import { roomAt } from '../shared/level/apartment.ts';
 import { targetInView } from '../shared/level/motion.ts';
+import { outlineState, targetBounds } from '../shared/highlight.ts';
+import { createOutline } from './outline.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 import { controls, monitor, ro, roomNames } from '../shared/strings.ro.ts';
 import { createWorld } from '../shared/world.ts';
@@ -42,12 +44,11 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     <div id="stick" aria-label="${controls.move}"><i></i></div>
     <div class="temperature" aria-label="${monitor.temperature}"><b></b>
       <span class="scale"><i></i></span><strong>${monitor.degrees(ROUND.target)}</strong></div>
-    <div id="target"></div><button id="use" disabled>${controls.use}</button>
+    <button id="use" disabled>${controls.use}</button>
   </div>`;
   const root = app.querySelector<HTMLElement>('.play')!;
   const label = root.querySelector('.location span')!;
   const use = root.querySelector<HTMLButtonElement>('#use')!;
-  const hint = root.querySelector<HTMLElement>('#target')!;
   const reading = root.querySelector('.temperature b')!;
   const gauge = root.querySelector<HTMLElement>('.scale i')!;
   let selected: ReturnType<typeof targetInView>;
@@ -66,6 +67,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   }
   root.prepend(renderer.domElement);
   const world = createWorld();
+  const outline = createOutline();
+  world.scene.add(outline.mesh);
   function resize() {
     const { clientWidth: w, clientHeight: h } = root;
     if (!w || !h) return;
@@ -190,11 +193,16 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const room = roomNames[roomAt(player)];
     if (label.textContent !== room) label.textContent = room;
     selected = targetInView(player, yaw, pitch);
-    const action = !selected ? '' : selected.kind === 'thermostat'
+    const state = selected ? outlineState(selected.kind, selected.id, latest) : undefined;
+    outline.show(selected && targetBounds(selected.kind, selected.id), state ?? 'neutral', camera.position);
+    // The action stays available to screen readers; the screen only shows the outline.
+    const action = !selected ? controls.use : selected.kind === 'thermostat'
       ? latest.heating ? controls.heatOff : controls.heatOn
       : selected.kind === 'light' ? latest.dark.includes(selected.id) ? controls.on : controls.off
       : latest.closed.includes(selected.id) ? controls.open : controls.close;
-    if (hint.textContent !== action) hint.textContent = action;
+    if (use.getAttribute('aria-label') !== action) use.setAttribute('aria-label', action);
+    const tag = selected ? selected.kind + ':' + selected.id + ':' + state : '';
+    if (root.dataset.target !== tag) root.dataset.target = tag;
     if (use.disabled !== !selected) use.disabled = !selected;
   }
   receive(first);
@@ -203,9 +211,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     stats?.frame(now);
     const state = clock.sample(now);
     const player = local.frame(intent(), latest.closed, now);
-    updateAim(player);
     camera.position.set(player.x, EYE_HEIGHT, player.z);
     camera.rotation.set(pitch, yaw, 0, 'YXZ');
+    updateAim(player);
     world.update(state, me);
     renderer.render(world.scene, camera);
   });
@@ -216,6 +224,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     clearInterval(interval);
     observer.disconnect();
     renderer.setAnimationLoop(null);
+    outline.dispose();
     world.dispose();
     renderer.dispose();
     leave();

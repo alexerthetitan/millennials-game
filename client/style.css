@@ -74,8 +74,6 @@ body.in-game {
 #use { position: absolute; right: calc(7cqh + var(--right)); bottom: calc(7cqh + var(--bottom)); width: 25cqh; aspect-ratio: 1; border-radius: 50%; padding: 0; font-size: 1.28em; font-weight: 950; letter-spacing: .04em; background: #455369d9; border: 3px solid #e8edf8 }
 #use:enabled { color: #162435; background: #ffda51; border-color: #152238; box-shadow: 0 1cqh #162435, 0 0 0 .7cqh #fff8df }
 #use:active:enabled { box-shadow: 0 0 0 .7cqh #fff8df }
-#target { position: absolute; bottom: 55%; left: 50%; transform: translateX(-50%); background: #101f34e8; color: #ffdf71; padding: .42em .86em; border-radius: 1em; pointer-events: none; font-size: .92em }
-#target:empty { display: none }
 .location { font-size: min(.88em, 1.75cqw); gap: .45em }
 .temperature { position: absolute; top: calc(var(--edge) + var(--top)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: .62em; padding: .65em .92em; border-radius: 2em; background: #101f34e8; font-size: min(.94em, 2cqw); pointer-events: none; white-space: nowrap; font-variant-numeric: tabular-nums }
 .temperature strong { color: #ffab84 }

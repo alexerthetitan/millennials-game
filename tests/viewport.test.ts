@@ -70,10 +70,11 @@ test('Apple install guidance always starts with Safari, including embedded scann
   assert.match(ro.safariApp, /Deschide ca aplicație web.*Adaugă/);
 });
 
-test('play has a single action with a reticle hint and top temperature gauge', () => {
+test('play has a single action, no text label under the reticle, and a top temperature gauge', () => {
   assert.equal(play.match(/<button /g)?.length, 1);
   assert.match(play, /id="use" disabled/);
-  assert.match(play, /id="target"/);
+  assert.doesNotMatch(play, /id="target"/, 'M-018 replaced the action label with an outline');
+  assert.match(play, /createOutline\(\)/);
   assert.match(rule('.temperature'), /left: 50%/);
   assert.match(rule('.temperature'), /var\(--top\)/);
 });
