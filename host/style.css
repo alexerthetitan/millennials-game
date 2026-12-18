@@ -16,3 +16,7 @@
 .seat span { margin-left: auto; font-weight: 700; font-size: .8em }
 .seat.ready { border: 2px solid var(--ink); background: #c4f4db }
 #message { margin-top: .75em; font-size: .8em; min-height: 1.6em; text-align: center }
+
+.monitor { position: fixed; inset: 0; overflow: hidden; background: #111e2c }
+.monitor canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block }
+#overlay { pointer-events: none }

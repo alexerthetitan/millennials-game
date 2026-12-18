@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { CHARACTERS, COLORS, type Character } from './constants.ts';
 import { buildApartment } from './level/blockout.ts';
-import { roomAt } from './level/apartment.ts';
+import { roomAt, type RoomId } from './level/apartment.ts';
 import { RADIUS } from './level/motion.ts';
 import type { Snapshot } from './protocol.ts';
 import { ro } from './strings.ro.ts';
@@ -35,32 +35,53 @@ function actor(character: Character) {
   const eyes = new THREE.Mesh(new THREE.BoxGeometry(.24, .078, .08), new THREE.MeshBasicMaterial({ color: '#202a40' }));
   eyes.position.set(0, 1.43, -.15);
   group.add(body, tag, eyes);
-  return { group, material };
+  return { group, material, tag };
 }
 
-export function createWorld() {
+export function createWorld(security = false) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#303e4d');
   const { frame, leaves, surfaces } = buildApartment();
+  if (security) {
+    // Mute the footage without reducing the legibility of UI and character colours.
+    const color = new THREE.Color();
+    for (const mesh of surfaces.values()) {
+      const attr = mesh.geometry.getAttribute('color');
+      for (let i = 0; i < attr.count; i++) {
+        color.fromBufferAttribute(attr, i);
+        const gray = color.r * .2126 + color.g * .7152 + color.b * .0722;
+        attr.setXYZ(i, color.r * .79 + gray * .21, color.g * .79 + gray * .21, color.b * .79 + gray * .21);
+      }
+    }
+  }
+  const locations = new Map<Character, RoomId>();
   const characters = new Map(CHARACTERS.map((key) => [key, actor(key)]));
   const sun = new THREE.DirectionalLight('#fff4de', 1.65);
   sun.position.set(3, 5, 2);
   scene.add(frame, ...leaves.values(), ...surfaces.values(), sun, new THREE.HemisphereLight('#fff6e3', '#debfbe', 1.95));
-  for (const { group } of characters.values()) scene.add(group);
+  for (const { group, tag } of characters.values()) {
+    tag.visible = !security;
+    scene.add(group);
+  }
 
   function update(state: Snapshot, me?: Character) {
     for (const [id, surface] of surfaces) {
       surface.material.color.set(state.dark.includes(id) ? '#526588' : '#ffffff');
     }
     for (const [id, leaf] of leaves) leaf.visible = state.closed.includes(id);
+    locations.clear();
     for (const [id, { group, material }] of characters) {
       const player = state.players.find((p) => p.character === id);
       group.visible = !!player?.connected && id !== me;
       if (!player || !group.visible) continue;
+      locations.set(id, roomAt(player));
       group.position.set(player.x, 0, player.z);
       group.rotation.y = player.yaw;
       material.color.set(COLORS[id]).multiplyScalar(state.dark.includes(roomAt(player)) ? .28 : 1);
     }
   }
-  return { scene, update };
+  function showRoom(id: RoomId) {
+    for (const [character, { group }] of characters) group.visible = locations.get(character) === id;
+  }
+  return { scene, update, showRoom };
 }

@@ -3,10 +3,10 @@
 STATUS: IN_PROGRESS
 
 ## Done
-M-001 and M-002 implemented and reported with live hardware checks outstanding. M-010 done. Landscape-only play passed all three viewport checks. M-003 now has eight fixed camera poses, public occupant routing and a server-tick display clock.
+The previously committed phone and lobby work is intact. M-003 now renders the camera wall with per-room occupant badges, time, temperature and watch. Four host logic tests cover public state, movement, camera positions and countdown.
 
 ## Next
-Render the eight feeds with a shared canvas and central HUD. Capture 1080p and 4K, check performance and write M-003 report. Stop there.
+Measure the host at 1080p and 4K with four moving players, inspect both captures and write the final M-003 report. Stop after Run 1.
 
 ## Open issues
 Live Socket.io and LAN testing are blocked by offline npm and network binding in this sandbox. Socket.io is declared. A network-enabled npm install is needed. Phone numbers are desktop viewport tests only. Leave the user’s untracked scripts/codex-loop.sh alone.

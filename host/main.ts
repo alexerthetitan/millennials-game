@@ -1,5 +1,7 @@
 import '../shared/lobby.css';
 import './style.css';
+import { startMonitor } from './monitor.ts';
+import type { Snapshot } from '../shared/protocol.ts';
 import { app, avatar, logo, title } from '../shared/lobby.ts';
 import { CHARACTERS } from '../shared/constants.ts';
 import { connect } from '../shared/connection.ts';
@@ -40,21 +42,24 @@ function drawQr(matrix: string) {
 connect((socket) => {
   const start = document.querySelector<HTMLButtonElement>('#start')!;
   const message = document.querySelector('#message')!;
-  let playing = false;
+  let receive: ((state: Snapshot) => void) | undefined;
   start.onclick = () => socket.emit('start', (result) => {
     if (!result.ok) message.textContent = ro.errors[result.error];
   });
   socket.on('welcome', (code, url, qr) => {
-    if (playing) return;
+    if (receive) return;
     document.querySelector('#code')!.textContent = code;
     document.querySelector('#url')!.textContent = url;
     drawQr(qr);
   });
   socket.on('state', (state) => {
-    if (playing) return;
+    if (receive) {
+      if (state.phase === 'lobby') location.reload();
+      else receive(state);
+      return;
+    }
     if (state.phase === 'playing') {
-      playing = true;
-      app.innerHTML = `<h1>${ro.startedRound}</h1>`;
+      receive = startMonitor(app, state);
       return;
     }
     const count = state.players.filter((p) => p.connected).length;
