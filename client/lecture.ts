@@ -1,0 +1,77 @@
+import type { Connection } from '../shared/connection.ts';
+import type { LectureView } from '../shared/protocol.ts';
+import { lecture as text } from '../shared/strings.ro.ts';
+
+/** The private lecture overlay. The server decides every stage; the phone only shows it and sends a choice. */
+export function lectureScreen(root: HTMLElement, socket: Connection) {
+  const panel = document.createElement('section');
+  panel.id = 'lecture';
+  panel.hidden = true;
+  panel.setAttribute('role', 'dialog');
+  panel.setAttribute('aria-live', 'polite');
+  root.append(panel);
+  let shown = '';
+  let grumbling: ReturnType<typeof setInterval> | undefined;
+
+  function button(label: string, choice: number, kind = '') {
+    const element = document.createElement('button');
+    element.textContent = label;
+    element.className = kind;
+    element.onclick = () => {
+      for (const b of panel.querySelectorAll('button')) b.disabled = true;
+      socket.emit('answer', choice);
+    };
+    return element;
+  }
+
+  function show(view: LectureView | null) {
+    const key = JSON.stringify(view);
+    if (key === shown) return;
+    shown = key;
+    clearInterval(grumbling);
+    panel.hidden = !view || view.stage === 'done';
+    panel.dataset.stage = view?.stage ?? '';
+    panel.replaceChildren();
+    if (!view || view.stage === 'done') return;
+    const card = document.createElement('div');
+    card.className = 'card';
+    panel.append(card);
+    const line = (tag: string, value: string, className = '') => {
+      const element = document.createElement(tag);
+      element.textContent = value;
+      if (className) element.className = className;
+      card.append(element);
+      return element;
+    };
+    if (view.stage === 'coming') { line('h2', text.coming, 'coming'); return; }
+    line('header', text.title(view.index + 1, view.total) + ' · ' + view.topic);
+    line('h2', view.take, 'take');
+    if (view.seconds !== undefined) line('small', text.seconds(view.seconds), 'timer');
+    const row = document.createElement('div');
+    row.className = 'choices';
+    if (view.stage === 'pick') {
+      line('p', text.pick, 'prompt');
+      row.append(button(view.answers[0], 0, 'a'), button(view.answers[1], 1, 'b'));
+    } else if (view.stage === 'right') {
+      line('p', text.right, 'right');
+    } else if (view.stage === 'full' || view.stage === 'verdict') {
+      line('p', text.wrong, 'wrong');
+      line('blockquote', view.fullTake ?? '');
+      if (view.stage === 'verdict') {
+        line('p', text.verdict, 'prompt');
+        row.append(button(text.agree, 0, 'agree'), button(text.disagree, 1, 'disagree'));
+      }
+    } else if (view.stage === 'grumble') {
+      line('p', text.grumble, 'wrong');
+      const noise = line('p', text.sounds[0], 'grumble');
+      let i = 0;
+      grumbling = setInterval(() => { noise.textContent = text.sounds[++i % text.sounds.length]; }, 420);
+    }
+    if (row.childElementCount) card.append(row);
+  }
+
+  return {
+    show,
+    dispose() { clearInterval(grumbling); panel.remove(); },
+  };
+}

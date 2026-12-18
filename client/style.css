@@ -101,3 +101,21 @@ body.in-game {
 .play.held #stick, .play.held #use { opacity: .35 }
 @keyframes tug { to { transform: translateX(-50%) rotate(2deg) } }
 @media (prefers-reduced-motion: reduce) { #caught { animation: none } }
+#lecture { position: absolute; inset: 0; z-index: 8; display: grid; place-items: center; padding: max(.6em, env(safe-area-inset-top)) max(1em, env(safe-area-inset-right)) max(.6em, env(safe-area-inset-bottom)) max(1em, env(safe-area-inset-left));
+  background: #101a2ccc; color: #fff8e6 }
+#lecture[hidden] { display: none }
+#lecture .card { width: min(100%, 44em); max-height: 100%; overflow: auto; display: grid; gap: .45em; background: #fff8e6; color: #162435; border: 3px solid #162435; border-radius: 1.1em; padding: .8em 1.1em; box-shadow: 0 .32em 0 #162435; transform: rotate(-1deg) }
+#lecture header { font-weight: 800; font-size: .78em; color: #b0304f; letter-spacing: .02em }
+#lecture h2 { font-size: clamp(1.05em, 5.2dvh, 1.6em); line-height: 1.15 }
+#lecture .coming { text-align: center; padding: .6em 0 }
+#lecture .timer { position: absolute; top: .7em; right: 1em; font-weight: 800; font-variant-numeric: tabular-nums; color: #5b6475 }
+#lecture .card { position: relative }
+#lecture .prompt { font-weight: 800 }
+#lecture .right { font-weight: 800; color: #12804a; font-size: 1.15em }
+#lecture .wrong { font-weight: 800; color: #b0304f }
+#lecture blockquote { margin: 0; padding: .4em .7em; border-left: 5px solid #ff3c6e; background: #ffe9ee; border-radius: .4em; font-size: .95em; line-height: 1.3 }
+#lecture .choices { display: grid; grid-template-columns: 1fr 1fr; gap: .6em }
+#lecture .choices button { min-height: 3em; padding: .45em .7em; font-size: .98em; line-height: 1.15; border: 3px solid #162435; border-radius: .8em; box-shadow: 0 .22em 0 #162435; background: #ffce5c; color: #162435; font-weight: 800 }
+#lecture .choices .b, #lecture .choices .disagree { background: #8fdcff }
+#lecture .choices button:disabled { opacity: .5 }
+#lecture .grumble { font-size: 1.6em; font-weight: 900; text-align: center; color: #b0304f; animation: tug .3s ease-in-out infinite alternate }

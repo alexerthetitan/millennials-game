@@ -8,6 +8,7 @@ import { roomAt } from '../shared/level/apartment.ts';
 import { targetInView } from '../shared/level/motion.ts';
 import { outlineState, targetBounds } from '../shared/highlight.ts';
 import { createOutline } from './outline.ts';
+import { lectureScreen } from './lecture.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 import { caught, controls, monitor, ro, roomNames } from '../shared/strings.ro.ts';
 import { createWorld } from '../shared/world.ts';
@@ -52,6 +53,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const use = root.querySelector<HTMLButtonElement>('#use')!;
   const reading = root.querySelector('.temperature b')!;
   const notice = root.querySelector<HTMLElement>('#caught')!;
+  const sermon = lectureScreen(root, socket);
+  socket.on('lecture', sermon.show);
   let held = false;
   const gauge = root.querySelector<HTMLElement>('.scale i')!;
   let selected: ReturnType<typeof targetInView> | undefined;
@@ -186,9 +189,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     latest = state;
     clock.push(state);
     const player = state.players.find((p) => p.character === me)!;
-    if (held !== !!player.held) {
+    if (held !== !!player.held || notice.hidden === (player.held === 'ear')) {
       held = !!player.held;
-      notice.hidden = !held;
+      notice.hidden = player.held !== 'ear';
       root.classList.toggle('held', held);
     }
     local.reconcile(player, state.closed, performance.now());
@@ -232,6 +235,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     online = false;
     controller.abort();
     socket.off('disconnect', offline);
+    socket.off('lecture', sermon.show);
+    sermon.dispose();
     clearInterval(interval);
     observer.disconnect();
     renderer.setAnimationLoop(null);

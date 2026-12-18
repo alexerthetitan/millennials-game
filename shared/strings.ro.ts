@@ -70,6 +70,21 @@ export const caught = {
   earDetail: 'Te scoate de ureche pe hol…',
 };
 
+export const lecture = {
+  coming: 'Sebi te-a văzut! Vine să-ți țină o predică…',
+  title: (i: number, n: number) => 'Predica lui Sebi · ' + i + '/' + n,
+  pick: 'Ce ar zice Sebi?',
+  right: 'Exact! Asta ar fi zis și el.',
+  wrong: 'Nu chiar. Sebi îți explică pe larg:',
+  verdict: 'Ești de acord cu el?',
+  agree: 'De acord',
+  disagree: 'Nu',
+  grumble: 'Sebi bombăne nemulțumit…',
+  // Made-up grumbling, not real words.
+  sounds: ['Hrrmpf…', 'Blârgh-mârț…', 'Pfrr-tâc…', 'Mrrr-bâl-bâl…', 'Tz-tz-tz…', 'Hâm-zâm-bâm…', 'Gnnrr-ști…'],
+  seconds: (s: number) => s + ' s',
+};
+
 export const monitor = {
   metrics: (fps: number, ping: number | undefined, age: number) =>
     fps + ' FPS · Ping ' + (ping ?? '–') + ' ms · Date ' + age + ' ms',
