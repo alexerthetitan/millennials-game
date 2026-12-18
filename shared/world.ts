@@ -42,6 +42,9 @@ function actor(character: Character | 'sebi') {
   return { group, material, tag };
 }
 
+/** Sky seen through the windows of the realistic apartment. */
+export const DAYLIGHT = '#d6e1ea';
+
 export function createWorld(security = false) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#303e4d');
@@ -88,7 +91,8 @@ export function createWorld(security = false) {
       sun.intensity = 0;
       sky.intensity = 0;
     }
-    scene.background = new THREE.Color('#0d1117');
+    // Daylight behind the window glass (the bake is a winter afternoon); a dark background read as night.
+    scene.background = new THREE.Color(DAYLIGHT);
     if (last) update(last);
   }
 

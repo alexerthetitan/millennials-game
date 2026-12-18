@@ -58,13 +58,22 @@ Joining, choosing a character and waiting support portrait orientation. During p
 
 Move with the left joystick on a phone, or use WASD or the arrow keys on a keyboard. Drag on the right side of the view to look around.
 
-Aim at a nearby door, switch or thermostat. The label above the reticle identifies the closest visible action. Tap **USE** to perform it. The top bar shows the current temperature and the 23 °C target. Doors start open and all room lights start on. Door and light changes are shared by everyone.
+Face a nearby door, light switch, the thermostat or a hiding spot: the nearest usable object in front of you gets a thin pulsing outline on its own shape (green = on, red = off, yellow = no on/off). There is no reticle. Tap **USE** to act on it; at a hiding spot the button reads **Ascunde-te**, and **Ieși** while hidden. The top bar shows the current temperature and the 23 °C target. Doors start open and all room lights start on. Door and light changes are shared by everyone.
 
-Hiding, inventory and sabotage are reserved for later cards.
+Inventory and sabotage are reserved for later cards.
 
 ## Host view
 
 The host shows eight security cameras around a central HUD with temperature, round progress and watch alerts. Add `?debug` to the host URL to show NPC debug information. Use `?fps=1` on either display for frame rate, round-trip latency and time since the last snapshot.
+
+## The apartment (M-019)
+
+Sebi's apartment is modelled 1:1 from the plan and the photos in Blender and loads in the background while the simple blockout stays playable (a thin bar shows the download; if the files are missing the blockout stays). Light comes from baked lightmaps, two per room (light on / off), swapped by the light switches on the TV and the phones alike.
+
+- TV: full materials, reflections, tone mapping. Quality presets `high` (ambient occlusion + bloom), `medium`, `low` are picked automatically from the frame rate (steps down under 45 fps); force one with `?quality=high|medium|low` on the host URL.
+- Phones: base colour + lightmaps, a lighter mesh and smaller textures, no post-processing. Download: phone about 13 MB, TV about 36 MB (cached after the first load).
+- Rebuild after changing a room: `tools/rooms/README.md` (one Blender script per room), then bake and pack:
+  `/Volumes/Blender/Blender.app/Contents/MacOS/Blender -b --factory-startup -P tools/blender/bake.py -- --samples 192 --size 1024` (about 35 min) and `node tools/gltf/pack.mjs`. Moving furniture means a re-bake.
 
 ## Dropping out
 

@@ -297,8 +297,8 @@ def build(ctx):
         rrect(cx + .02, cz, w - .27, d - .25, .13, .25),
         rrect(cx + .03, cz, w - .34, d - .30, .12, .175),
         rrect(cx + .03, cz, w - .37, d - .33, .10, .16),
-    ], enamel, cap_first='down', cap_last='up')
-    ctx.furniture(tub, 'bathtub')
+    ], enamel, cap_last='up')  # no bottom cap: the cavity reaches below it, and closing it made bmesh flip
+    ctx.furniture(tub, 'bathtub')  # every face into the enamel (a black bake inside the tub); the apron hides it
     apron = rounded_block('bath__bathtub_apron', col, x0 + .003, x1 - .003, z1 - .05, z1 - .004, 0, .47, tiles, r=.006, top_r=.004)
     drain = loft('bath__bathtub_drain', col, [circle(x0 + .2, cz, .025, .161, 16), circle(x0 + .2, cz, .022, .164, 16)], chrome, 'down', 'up')
     # Wall mixer on the west wall: two eccentric connectors, a horizontal body, cross knobs, curved spout.

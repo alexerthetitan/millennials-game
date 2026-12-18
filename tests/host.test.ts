@@ -4,7 +4,7 @@ import test from 'node:test';
 import { feeds, roomOccupants, timer } from '../host/cameras.ts';
 import { Room } from '../server/room.ts';
 import { HZ } from '../shared/constants.ts';
-import { roomAt, rooms, walls, type Point } from '../shared/level/apartment.ts';
+import { furniture, roomAt, rooms, walls, type Point } from '../shared/level/apartment.ts';
 import { door, walkTo } from './places.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 
@@ -31,6 +31,11 @@ test('the eight fixed feeds cover the apartment and leave the center grid slot f
     // Never inside a wall solid (M-019: the SE pilaster once swallowed the living camera).
     assert.ok(!walls.some((w) => feed.x > w.x && feed.x < w.x + w.w && feed.z > w.z && feed.z < w.z + w.d),
       `${feed.id} camera sits inside a wall`);
+    // No tall furniture right under a ceiling camera (M-019: the kitchen camera sat on the fridge).
+    const under = furniture.filter(({ box: b, height }) => height > 1.5
+      && roomAt({ x: b.x + b.w / 2, z: b.z + b.d / 2 }) === feed.id
+      && feed.x > b.x - .5 && feed.x < b.x + b.w + .5 && feed.z > b.z - .5 && feed.z < b.z + b.d + .5);
+    assert.deepEqual(under.map(({ id }) => id), [], `${feed.id} camera is blocked by tall furniture`);
   }
 });
 

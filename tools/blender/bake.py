@@ -69,7 +69,7 @@ def tag(objs, room):
 ARCH_SHARE = .55     # share of the atlas for shell surfaces (walls, floors, ceilings); furniture gets the rest
 PROBE_MAX = .6       # objects smaller than this (m) get one small square: a per-object light probe
 PROBE_TRIS = 2000    # decor denser than this is a probe too (coats, plants, book rows)
-PROBE_TEXELS = 8     # side of a probe square in lightmap texels
+PROBE_TEXELS = 16    # side of a probe square in lightmap texels (8 on the half-size phone maps: two 4x4 blocks)
 ISLAND_MAX = 120     # furniture that unwraps into more islands than this becomes a big probe instead
 BIG_PROBE_TEXELS = 32
 LIGHTMAP_SIZE = [1024]  # set from --size in main()
@@ -147,7 +147,7 @@ def lightmap_uv(objs, margin):
     bpy.ops.object.mode_set(mode='OBJECT')
 
     size = LIGHTMAP_SIZE[0]
-    margin_uv = 1.5 / size
+    margin_uv = 3 / size
     rows_used = 0.0
     bands = []
     for texels, group in ((BIG_PROBE_TEXELS, [o for o in probes if kinds[o.name] == 'big']),
@@ -163,6 +163,7 @@ def lightmap_uv(objs, margin):
     for o in unwrap:
         for d in o.data.uv_layers['lightmap'].data:
             d.uv = (d.uv.x * (1 - band), d.uv.y * (1 - band))
+    squares = []  # probe cells in UV (u0, v0, side), filled with one light value after the bake
     for cell, per_row, offset, group in bands:
         inner = cell - 2 * margin_uv
         for k, o in enumerate(group):
@@ -174,6 +175,7 @@ def lightmap_uv(objs, margin):
             sx, sy = max(max(xs) - x0, 1e-4), max(max(ys) - y0, 1e-4)
             u0 = (k % per_row) * cell + margin_uv
             v0 = 1 - band + offset + (k // per_row) * cell + margin_uv
+            squares.append((u0 - margin_uv, v0 - margin_uv, cell))
             for li in range(len(me.loops)):
                 co = me.vertices[me.loops[li].vertex_index].co
                 data[li].uv = (u0 + (co.x - x0) / sx * inner, v0 + (co.y - y0) / sy * inner)
@@ -182,6 +184,7 @@ def lightmap_uv(objs, margin):
           f'{time.time() - started:.0f} s', flush=True)
     for o in borrowers:
         borrow_lightmap(o, bpy.data.objects[o['lightmap_from']])
+    return squares
 
 
 def borrow_lightmap(ob, base):
@@ -255,6 +258,50 @@ def smooth(rgb, mask, passes=2):
     return out
 
 
+def fill_probes(rgb, mask, squares, size):
+    """A probe square sees its object top-down, so undersides and lit tops overlap in it and the last face baked
+    wins (a black bathtub, a dark sink). A probe stands for one light value: the mean of its brightest fifth."""
+    out = rgb.copy()
+    for u, v, side in squares:
+        c0, r0 = int(round(u * size)), int(round(v * size))
+        n = max(1, int(round(side * size)))
+        cell = rgb[r0:r0 + n, c0:c0 + n]
+        used = mask[r0:r0 + n, c0:c0 + n]
+        if not used.any():
+            continue
+        texels = cell[used]
+        lum = texels.mean(axis=1)
+        value = texels[lum >= np.percentile(lum, 80)].mean(axis=0)
+        out[r0:r0 + n, c0:c0 + n] = value
+        mask[r0:r0 + n, c0:c0 + n] = True
+    return out
+
+
+def clean_chroma(rgb, mask, sigma=.05, steps=(1, 2, 4, 8, 16)):
+    """Bilateral (a-trous) filter on chroma only: the 8-bit per-channel rounding of dim maps shows as pink/green
+    mottling once scaled up in the game. Neighbours of a clearly different colour (another object's probe, a
+    green rug's bounce) keep their weight near zero, so real colour edges stay."""
+    lum = rgb.mean(axis=2, keepdims=True)
+    chroma = rgb / np.maximum(lum, 1e-5)
+    m = mask.astype(np.float32)[..., None]
+    for step in steps:
+        acc = chroma * m
+        wsum = m.copy()
+        for dy, dx in ((step, 0), (-step, 0), (0, step), (0, -step), (step, step), (-step, -step), (step, -step), (-step, step)):
+            cn = np.roll(np.roll(chroma, dy, 0), dx, 1)
+            mn = np.roll(np.roll(m, dy, 0), dx, 1)
+            # np.roll wraps around: texels pulled across the atlas edge carry no weight.
+            if dy > 0: mn[:dy] = 0
+            if dy < 0: mn[dy:] = 0
+            if dx > 0: mn[:, :dx] = 0
+            if dx < 0: mn[:, dx:] = 0
+            w = mn * np.exp(-((cn - chroma) ** 2).sum(axis=2, keepdims=True) / (2 * sigma * sigma))
+            acc += cn * w
+            wsum += w
+        chroma = np.where(wsum > 0, acc / np.maximum(wsum, 1e-6), chroma)
+    return chroma * lum
+
+
 def save_png(path, rgb01):
     h, w, _ = rgb01.shape
     img = bpy.data.images.new(os.path.basename(path), w, h, alpha=False)
@@ -306,16 +353,22 @@ def main():
     for room in ROOMS:
         objs = room_objects(room)
         tag(objs, room)
-        lightmap_uv(objs, margin=2.5 / o['size'] * 2)
+        squares = lightmap_uv(objs, margin=2.5 / o['size'] * 2)
         if not o['bake'] or room not in o['rooms']:
             continue
         # Borrowers (rug tufts) only reuse the base's texels; baking them would overwrite the atlas.
         baked = [ob for ob in objs if not ob.get('lightmap_from')]
         maps = {s: bake_room(room, baked, lights, s, o['size'], o['samples']) for s in ('off', 'on')}
         mask = maps['off'][..., 3] > 0
-        on = smooth(maps['on'][..., :3], mask)
-        off = smooth(maps['off'][..., :3], mask)
-        scale = float(np.percentile(on[mask], 99.7)) if mask.any() else 1.0
+        baked_mask = mask.copy()  # fill_probes widens the mask to whole probe cells; both states start the same
+        on = clean_chroma(fill_probes(smooth(maps['on'][..., :3], mask), mask, squares, o['size']), mask)
+        off = clean_chroma(fill_probes(smooth(maps['off'][..., :3], baked_mask), baked_mask.copy(), squares, o['size']), mask)
+        # Raw float maps, so the encoding can change without a 35-minute re-bake.
+        np.save(os.path.join(o['out'], 'lightmaps', f'{room}-on.npy'), on.astype(np.float16))
+        np.save(os.path.join(o['out'], 'lightmaps', f'{room}-off.npy'), off.astype(np.float16))
+        # The 97th percentile, not the max: bulb hot spots may clip, the rest of the room keeps its 8-bit precision
+        # (a scale of 11-12 from a hot spot left dim rooms with visible per-channel rounding).
+        scale = float(np.percentile(on[mask].max(axis=1), 97)) if mask.any() else 1.0
         scale = max(scale, 1e-3)
         for s, rgb in (('on', on), ('off', off)):
             v = np.clip(rgb / scale, 0, 1)

@@ -101,6 +101,37 @@ export function roomOf(node: THREE.Object3D, root: THREE.Object3D): RoomId | und
   return undefined;
 }
 
+export const IBL_DIFFUSE = 'iblIrradiance += getIBLIrradiance( geometryNormal );';
+function bakedOnly(material: THREE.MeshStandardMaterial) {
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_maps>',
+      THREE.ShaderChunk.lights_fragment_maps.replace(IBL_DIFFUSE, ''));
+  };
+  material.customProgramCacheKey = () => 'baked-only';
+}
+
+const GLOSSY_ROUGHNESS = .45;
+/** Surfaces that visibly reflect: mirrors, chrome, glass, lacquer. */
+export function glossy(m: THREE.MeshStandardMaterial) {
+  return m.metalness >= .5 || m.roughness < GLOSSY_ROUGHNESS;
+}
+/** Emissive lamp shades and bulbs. */
+export function glows(m: THREE.MeshStandardMaterial) {
+  return m.emissiveIntensity > 0 && (m.emissive.r + m.emissive.g + m.emissive.b > .05 || !!m.emissiveMap);
+}
+/** Phone colour: MeshBasic shows no reflections, so metal and mirror glass (chrome, taps, mirrors) would come
+ *  out as their dark base colour; they get a light grey as if they reflected the room. */
+export function mirrorLike(m: THREE.MeshStandardMaterial) {
+  return m.metalness >= .5 || (m.roughness < .05 && !m.transparent);
+}
+export function phoneColour(m: THREE.MeshStandardMaterial) {
+  return mirrorLike(m) ? m.color.clone().lerp(new THREE.Color(.62, .66, .7), .7) : m.color.clone();
+}
+function glowColour(m: THREE.MeshStandardMaterial) {
+  const c = m.emissive.clone().multiplyScalar(Math.max(1, m.emissiveIntensity));
+  return new THREE.Color(Math.min(1, c.r + .55), Math.min(1, c.g + .55), Math.min(1, c.b + .5));
+}
+
 /** World-space float positions of a mesh (the GLB is quantized: normalized int attributes under a node scale). */
 function worldPositions(mesh: THREE.Mesh) {
   const source = mesh.geometry.getAttribute('position');
@@ -149,6 +180,8 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
   const pieces = new Map<string, THREE.BufferGeometry[]>();
   // One material per (source material, room): the lightmap is a material property and rooms swap separately.
   const byRoom = new Map<RoomId, THREE.Material[]>();
+  // Lamp shades and bulbs: emissive in the bake's 'on' state; they follow their room's switch.
+  const lamps: { room: RoomId; material: THREE.Material; source: THREE.MeshStandardMaterial }[] = [];
   const byDoor = new Map<string, { material: THREE.MeshBasicMaterial | THREE.MeshStandardMaterial; base: THREE.Color }[]>();
   const clones = new Map<string, THREE.Material>();
   const sources_ = new Map<string, THREE.Material>();
@@ -178,15 +211,26 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     const sourceMaterial = node.material as THREE.MeshStandardMaterial;
     const id = `${sourceMaterial.uuid}:${room ?? '-'}:${door ?? '-'}`;
     if (!clones.has(id)) {
+      // CC0 exports sometimes mark matte plastic as metal (the rubber duck): metal at roughness 1 renders black.
+      if (sourceMaterial.metalness >= .5 && sourceMaterial.roughness > .8) sourceMaterial.metalness = 0;
       const material = profile === 'phone'
-        ? new THREE.MeshBasicMaterial({ map: sourceMaterial.map, color: sourceMaterial.color,
+        ? new THREE.MeshBasicMaterial({ map: sourceMaterial.map, color: phoneColour(sourceMaterial),
           transparent: sourceMaterial.transparent, opacity: sourceMaterial.opacity, side: sourceMaterial.side,
           alphaTest: sourceMaterial.alphaTest, vertexColors: sourceMaterial.vertexColors })
         : sourceMaterial.clone();
-      if (material instanceof THREE.MeshStandardMaterial) material.envMapIntensity = .35;
+      // TV: the lightmap carries all diffuse light; the environment would add a flat floor of light on matte
+      // surfaces (switching a room off barely showed), so only glossy and metal surfaces reflect it.
+      if (material instanceof THREE.MeshStandardMaterial) {
+        material.envMapIntensity = glossy(sourceMaterial) ? .35 : 0;
+        // Baked surfaces take their diffuse light from the lightmap only: drop the environment's diffuse term
+        // (it lit glossy floors whether the room light was on or off), keep its reflections.
+        if (room) bakedOnly(material);
+      }
+      if (room && glows(sourceMaterial)) lamps.push({ room, material, source: sourceMaterial });
       clones.set(id, material);
       owned.push(material);
-      if (room) {
+      // Metal and mirrors bake black (no diffuse); the phone shows their flat 'reflected room' grey instead.
+      if (room && !(profile === 'phone' && mirrorLike(sourceMaterial))) {
         if (!byRoom.has(room)) byRoom.set(room, []);
         byRoom.get(room)!.push(material);
       }
@@ -208,6 +252,7 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     if (merged) shapes.set(key, merged);
   }
 
+  const phoneLamps = new Set(lamps.map(({ material }) => material).filter((m) => m instanceof THREE.MeshBasicMaterial));
   function setDark(dark: readonly string[]) {
     for (const [room, materials] of byRoom) {
       const state = dark.includes(room) ? 'off' : 'on';
@@ -216,7 +261,9 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
       const intensity = (sources.manifest.rooms[room]?.scale ?? 1) * Math.PI;
       for (const material of materials) {
         const m = material as THREE.MeshBasicMaterial | THREE.MeshStandardMaterial;
-        if (m.lightMap !== (map ?? null)) { m.lightMap = map ?? null; m.needsUpdate = true; }
+        // A lit phone lamp shows its glow colour unlit (no lightmap); only a switch changes its program.
+        const target = state === 'on' && m instanceof THREE.MeshBasicMaterial && phoneLamps.has(m) ? null : map ?? null;
+        if (m.lightMap !== target) { m.lightMap = target; m.needsUpdate = true; }
         m.lightMapIntensity = intensity;
       }
     }
@@ -224,6 +271,15 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
       const lit = DOOR_ROOMS.get(door)!.some((room) => !dark.includes(room));
       const level = lit ? DOOR_LEVEL.lit : DOOR_LEVEL.dark;
       for (const { material, base } of entries) material.color.copy(base).multiplyScalar(level);
+    }
+    for (const { room, material, source } of lamps) {
+      const on = !dark.includes(room);
+      if (material instanceof THREE.MeshStandardMaterial) material.emissiveIntensity = on ? source.emissiveIntensity : 0;
+      else if (material instanceof THREE.MeshBasicMaterial) {
+        // MeshBasic has no emission: a lit shade shows its glow colour (its lightmap is dropped above), an off one
+        // takes the lightmap.
+        material.color.copy(on ? glowColour(source) : phoneColour(source));
+      }
     }
   }
   setDark([]);

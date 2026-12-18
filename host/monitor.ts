@@ -27,8 +27,9 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   const clock = timeline(first);
   const world = createWorld(true);
   renderer.toneMapping = ACESFilmicToneMapping;
-  // three's ACES scales by 1/0.6 before the curve; 0.6 keeps the baked lightmaps at their phone (untone-mapped) level.
-  renderer.toneMappingExposure = .6;
+  // ACES at exposure 1 (three scales by 1/0.6 before the curve): with the environment's diffuse term off on baked
+  // surfaces this lands close to the phone's untone-mapped look.
+  renderer.toneMappingExposure = 1;
   // Quality preset: ?quality=high|medium|low, else auto (starts high, steps down while the TV runs under 50 fps).
   let quality: Quality = pickQuality(location.search);
   const auto = !new URLSearchParams(location.search).has('quality');
