@@ -41,7 +41,7 @@ In **Dă Căldura!**, move within reach of the red thermostat in Sebi's bedroom 
 
 Sebi follows one of two routine variants, cycling between his bedroom, the kitchen, the bathroom and the hall. Darkness shortens his vision range. The first time heating starts, he immediately heads to the thermostat to switch it off. After each intervention, turn the heating back on to keep progressing.
 
-The watch triggers once at each threshold of 8, 12, 16 and 20 °C. Each alert makes Sebi respond 10% faster, compounded with previous alerts.
+The watch triggers once at 5, 10, 13, 16, 19, 22 and 23 °C. The last alert sends Sebi directly to the thermostat. His response starts at 2.6 m/s and compounds by 10% per alert. Restart heating if he interrupts the final hold.
 
 Lecture, debate, distracted and ejection states are stubs. Prank items are not available yet.
 
@@ -51,9 +51,9 @@ Joining, choosing a character and waiting support portrait orientation. During p
 
 Move with the left joystick on a phone, or use WASD or the arrow keys on a keyboard. Drag on the right side of the view to look around.
 
-Use Interact when a door, light switch or thermostat is within reach. Separate on-screen buttons appear when nearby interactions overlap. Doors start open and all room lights start on. Door and light changes are shared by everyone.
+Aim at a nearby door, switch or thermostat. The label above the reticle identifies the closest visible action. Tap **USE** to perform it. The top bar shows the current temperature and the 23 °C target. Doors start open and all room lights start on. Door and light changes are shared by everyone.
 
-Hide, inventory and sabotage controls are inactive and reserved for later cards.
+Hiding, inventory and sabotage are reserved for later cards.
 
 ## Host view
 

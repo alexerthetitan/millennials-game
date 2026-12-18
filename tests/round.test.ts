@@ -33,8 +33,8 @@ test('walk from couch to bedroom, heat, win, return and replay with saved progre
     room.tick();
     if (!room.snapshot().heating) room.interact('a', 'thermostat');
   }
-  assert.equal(room.snapshot().sebi?.visits, 5);
-  assert.equal(room.snapshot().sebi?.alerts, 4);
+  assert.equal(room.snapshot().sebi?.visits, 8);
+  assert.equal(room.snapshot().sebi?.alerts, 7);
   assert.equal(room.snapshot().phase, 'won');
   assert.equal(room.snapshot().cleared, true);
   assert.equal(room.navigate('select').ok, true);

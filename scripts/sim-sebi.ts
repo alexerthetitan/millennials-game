@@ -5,10 +5,11 @@ import { doors, roomAt, rooms, type RoomId } from '../shared/level/apartment.ts'
 import { blocked } from '../shared/level/motion.ts';
 import type { Player } from '../shared/protocol.ts';
 
-const roundsPerGroup = 10;
+const roundCount = 20;
 const longestRoutineStop = 31 * HZ;
 const longestStationaryTravel = 2 * HZ;
-const expectedWatchTemperatures = [8, 12, 16, 20];
+const expectedWatchTemperatures = [5, 10, 13, 16, 19, 22, 23];
+const expectedThermostatVisits = expectedWatchTemperatures.length + 1;
 
 function seconds(ticks: number) {
   return (ticks / HZ).toFixed(2);
@@ -16,7 +17,6 @@ function seconds(ticks: number) {
 
 function simulate(index: number) {
   const variant = index % 2 as 0 | 1;
-  const active = index >= roundsPerGroup;
   const seb = new Sebi(variant);
   const round = new ThermalRound();
   const closed: string[] = doors.map(({ id }) => id);
@@ -26,8 +26,8 @@ function simulate(index: number) {
   const alertTemperatures: number[] = [];
   const events: string[] = [];
 
-  // Spread the active runs over the first three minutes of the routine.
-  let nextHeatingAt = (100 + 8 * (index - roundsPerGroup)) * HZ;
+  // Start the bait at different points in Sebi's routine and vary the reheat delay.
+  let nextHeatingAt = (30 + 9 * index) * HZ;
   let previous = seb.snapshot();
   let stationaryTicks = 0;
   let stationaryTravelTicks = 0;
@@ -38,7 +38,7 @@ function simulate(index: number) {
   let shutoffs = 0;
 
   for (let tick = 0; tick < ROUND.durationTicks && round.phase === 'playing'; tick++) {
-    if (active && !round.heating && tick >= nextHeatingAt) {
+    if (!round.heating && tick >= nextHeatingAt) {
       round.toggle();
       seb.heatingStarted();
       events.push(`${seconds(tick)}s heater on at ${round.temperature} °C`);
@@ -53,12 +53,12 @@ function simulate(index: number) {
 
     if (heating && !round.heating) {
       shutoffs++;
-      nextHeatingAt = round.elapsed + HZ;
+      nextHeatingAt = round.elapsed + (1 + (index + shutoffs) % 3) * HZ;
       events.push(`${seconds(round.elapsed)}s heater off at ${round.temperature} °C, thermostat visits ${pose.visits}`);
     }
     if (pose.alerts > previous.alerts) {
       alertTemperatures.push(round.temperature);
-      events.push(`${seconds(round.elapsed)}s watch alert ${pose.alerts} at ${round.temperature} °C`);
+      events.push(`${seconds(round.elapsed)}s watch alert ${pose.alerts} at ${round.temperature} °C, speed ${pose.speed.toFixed(2)} m/s`);
     }
     if (pose.state !== previous.state || pose.activity !== previous.activity) {
       events.push(`${seconds(round.elapsed)}s ${pose.state} / ${pose.activity} (${room})`);
@@ -84,39 +84,38 @@ function simulate(index: number) {
   }
 
   return {
-    round: index + 1, active, variant, outcome: round.phase, elapsed: round.elapsed, roomTicks,
+    round: index + 1, variant, outcome: round.phase, elapsed: round.elapsed, roomTicks,
     visits: previous.visits, alerts: previous.alerts, alertTemperatures, shutoffs,
     doorsOpened: doors.length - closed.length, stuck, maxStationaryTicks, collisionTicks, events,
   };
 }
 
-const results = Array.from({ length: 2 * roundsPerGroup }, (_, index) => simulate(index));
+const results = Array.from({ length: roundCount }, (_, index) => simulate(index));
 console.table(results.map((result) => ({
-  round: result.round, variant: result.variant, pattern: result.active ? 'reheat' : 'idle', outcome: result.outcome,
+  round: result.round, variant: result.variant, outcome: result.outcome,
   seconds: seconds(result.elapsed), visits: result.visits, alerts: result.alertTemperatures.join(', '),
   shutoffs: result.shutoffs, doorsOpened: result.doorsOpened, stuck: result.stuck,
   longestDwellSeconds: seconds(result.maxStationaryTicks), collisionTicks: result.collisionTicks,
 })));
 
-console.log('Seconds per room, totals over five rounds per row');
-console.table(['idle', 'reheat'].flatMap((pattern) => [0, 1].map((variant) => {
-  const group = results.filter((result) => result.active === (pattern === 'reheat') && result.variant === variant);
+console.log('Seconds per room, totals over ten rounds per variant');
+console.table([0, 1].map((variant) => {
+  const group = results.filter((result) => result.variant === variant);
   const times = Object.fromEntries(rooms.map(({ id }) => [
     id, seconds(group.reduce((sum, result) => sum + (result.roomTicks.get(id) ?? 0), 0)),
   ]));
-  return { pattern, variant, ...times };
-})));
+  return { variant, ...times };
+}));
 
 for (const result of results) {
-  console.log(`Round ${result.round} / variant ${result.variant} / ${result.active ? 'reheat' : 'idle'}`);
+  console.log(`Round ${result.round} / variant ${result.variant}`);
   console.log(rooms.map(({ id }) => `${id}=${seconds(result.roomTicks.get(id) ?? 0)}s`).join(' '));
   for (const event of result.events) console.log(`  ${event}`);
 }
 
 const failures = results.filter((result) => {
   if (result.stuck > 0 || result.collisionTicks > 0) return true;
-  if (!result.active) return result.outcome !== 'lost' || result.visits !== 0 || result.alerts !== 0;
-  return result.outcome !== 'won' || result.visits !== 5 || result.shutoffs !== 5
+  return result.outcome !== 'won' || result.visits !== expectedThermostatVisits || result.shutoffs !== expectedThermostatVisits
     || result.alerts !== expectedWatchTemperatures.length
     || result.alertTemperatures.join() !== expectedWatchTemperatures.join();
 });

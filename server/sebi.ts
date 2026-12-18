@@ -1,4 +1,4 @@
-import { HZ, ROUND, SEBI, type Character } from '../shared/constants.ts';
+import { HZ, SEBI, type Character } from '../shared/constants.ts';
 import { doors, type Point } from '../shared/level/apartment.ts';
 import { distanceTo, RADIUS } from '../shared/level/motion.ts';
 import type { Intent, Player, SebiSnapshot, SebiState } from '../shared/protocol.ts';
@@ -30,8 +30,7 @@ export class Sebi {
 
   private get destination() { return routines[this.variant][this.stop]; }
   private get nextAlert() {
-    const next = SEBI.firstAlert + this.alerts * SEBI.interval;
-    return next <= ROUND.target ? next : null;
+    return SEBI.alerts[this.alerts] ?? null;
   }
   private get speed() {
     return this.state === 'GoToThermostat' ? SEBI.response * SEBI.speedFactor ** this.alerts : SEBI.walk;

@@ -50,3 +50,4 @@
 
 ## 2026-12-18 · M-015
 - Preserve the exact button label USE requested by Xer. The Romanian hint describes the action. Only existing targets participate. Limit selection by room, reach, horizontal and vertical aim and rank visible control centres by distance. The server checks again at the actual position.
+- Raise Sebi's base thermostat response from 2 to 2.6 m/s. Compound by 10% at 5, 10, 13, 16, 19, 22 and 23 °C. Each threshold fires once per round, including 23. After the final interruption the team can restart the hold. This preserves a win path before distractions exist.

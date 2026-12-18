@@ -14,6 +14,7 @@ export const ROUND = {
 } as const;
 
 export const SEBI = {
-  grid: .1, walk: 1.4, response: 2, firstAlert: 8, interval: 4, speedFactor: 1.1,
+  grid: .1, walk: 1.4, response: 2.6, speedFactor: 1.1,
+  alerts: [5, 10, 13, 16, 19, 22, ROUND.target],
   sight: 5, darkSight: 1.2, halfCone: Math.PI / 4, investigateTicks: 3 * HZ,
 } as const;

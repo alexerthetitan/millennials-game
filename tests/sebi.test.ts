@@ -89,10 +89,10 @@ test('the first heating activation interrupts investigation and Sebi switches it
   assert.equal(scenario.snapshot().visits, 1);
 });
 
-test('watch alerts at 8, 12, 16 and 20 degrees compound Sebi’s response speed by 10 percent', () => {
+test('watch alerts through the 23 degree finale compound Sebi’s response speed by 10 percent', () => {
   const scenario = simulate(1);
   const openingSpeed = scenario.openBait();
-  const temperatures = [8, 12, 16, 20];
+  const temperatures = [5, 10, 13, 16, 19, 22, 23];
 
   for (const [index, threshold] of temperatures.entries()) {
     assert.equal(scenario.snapshot().nextAlert, threshold);
@@ -113,6 +113,6 @@ test('watch alerts at 8, 12, 16 and 20 degrees compound Sebi’s response speed 
   assert.equal(scenario.snapshot().nextAlert, null);
   scenario.startHeating();
   scenario.until(() => scenario.round.phase === 'won', 30, 'heating should reach and hold the final target after all alerts');
-  assert.equal(scenario.snapshot().alerts, 4);
-  assert.equal(scenario.snapshot().visits, 5);
+  assert.equal(scenario.snapshot().alerts, 7);
+  assert.equal(scenario.snapshot().visits, 8);
 });
