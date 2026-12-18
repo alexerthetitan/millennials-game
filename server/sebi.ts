@@ -1,5 +1,5 @@
-import { HZ, SEBI, type Character } from '../shared/constants.ts';
-import { doors, type Point } from '../shared/level/apartment.ts';
+import { EJECT, HZ, SEBI, type Character } from '../shared/constants.ts';
+import { doors, roomAt, type Point } from '../shared/level/apartment.ts';
 import { distanceTo, RADIUS } from '../shared/level/motion.ts';
 import type { Intent, Player, SebiSnapshot, SebiState } from '../shared/protocol.ts';
 import { route, sees } from './navigation.ts';
@@ -20,9 +20,21 @@ export class Sebi {
   private alerts = 0;
   private visits = 0;
   private seen: Character[] = [];
+  // Ear eject: the chased or held player, how long he lost sight, and the steps the captive follows.
+  private target: Character | null = null;
+  private holding = false;
+  private lost = 0;
+  private reroute = 0;
+  private trail: Point[] = [];
+  private resumeThermostat = false;
+  private ejections = 0;
 
-  constructor(variant = Math.floor(Math.random() * routines.length)) {
+  private readonly ejects: boolean;
+
+  /** `ejects: false` only for flow tests that walk a scripted player into his room. */
+  constructor(variant = Math.floor(Math.random() * routines.length), { ejects = true } = {}) {
     this.variant = variant;
+    this.ejects = ejects;
     const { x, z, yaw, seconds } = this.destination;
     this.pose = { x, z, yaw };
     this.remaining = seconds * HZ;
@@ -33,7 +45,57 @@ export class Sebi {
     return SEBI.alerts[this.alerts] ?? null;
   }
   private get speed() {
+    if (this.state === 'EjectPlayer') return this.holding ? SEBI.walk : EJECT.chase;
     return this.state === 'GoToThermostat' ? SEBI.response * SEBI.speedFactor ** this.alerts : SEBI.walk;
+  }
+  /** While he deals with a player, alerts and the heating wait until he is done. */
+  private get busy() { return this.state === 'EjectPlayer' || this.state === 'Lecture'; }
+
+  private resume() {
+    const thermostat = this.resumeThermostat;
+    this.resumeThermostat = false;
+    this.target = null;
+    this.holding = false;
+    this.trail = [];
+    if (thermostat) this.travel('GoToThermostat', control);
+    else this.travel('Routine', this.destination);
+    if (this.state === 'EjectPlayer') this.state = 'Routine';
+  }
+
+  private startEject(player: Player) {
+    this.resumeThermostat = this.state === 'GoToThermostat';
+    this.state = 'EjectPlayer';
+    this.target = player.character;
+    this.holding = false;
+    this.lost = 0;
+    this.reroute = 0;
+    this.path = route(this.pose, player);
+  }
+
+  /** Chase until close enough to grab, or give up when the player escapes his room or his sight. */
+  private chase(players: Player[], closed: string[], dark: string[]) {
+    const player = players.find((p) => p.character === this.target);
+    if (!player || roomAt(player) !== 'sebi') { this.resume(); return; }
+    this.lost = sees(this.pose, player, closed, dark) ? 0 : this.lost + 1;
+    if (this.lost > EJECT.lostTicks) { this.resume(); return; }
+    if (Math.hypot(player.x - this.pose.x, player.z - this.pose.z) <= EJECT.grab) {
+      this.holding = true;
+      this.trail = [{ x: player.x, z: player.z }];
+      this.path = route(this.pose, EJECT.drop);
+      return;
+    }
+    if (--this.reroute <= 0) {
+      this.reroute = EJECT.rerouteTicks;
+      this.path = route(this.pose, player);
+    }
+  }
+
+  /** The held player trails his footsteps, so they never stand inside a wall. */
+  captive(): (Point & { character: Character }) | undefined {
+    if (!this.holding || !this.target) return;
+    const lag = Math.round(EJECT.trail / (SEBI.walk / HZ));
+    const at = this.trail[Math.max(0, this.trail.length - 1 - lag)];
+    return { character: this.target, x: at.x, z: at.z };
   }
 
   private travel(state: SebiState, target: Point) {
@@ -77,14 +139,24 @@ export class Sebi {
 
   tick(round: ThermalRound, closed: string[], dark: string[], players: Player[]) {
     if (round.phase !== 'playing') return;
-    if (round.heating) this.heatingStarted();
-    if (this.nextAlert !== null && round.temperature >= this.nextAlert) {
-      this.alerts++;
-      this.travel('GoToThermostat', control);
+    if (!this.busy) {
+      if (round.heating) this.heatingStarted();
+      if (this.nextAlert !== null && round.temperature >= this.nextAlert) {
+        this.alerts++;
+        this.travel('GoToThermostat', control);
+      }
     }
+    if (this.state === 'EjectPlayer' && !this.holding) this.chase(players, closed, dark);
     this.walk(closed);
+    if (this.holding) this.trail.push({ x: this.pose.x, z: this.pose.z });
     if (!this.path.length) {
       switch (this.state) {
+        case 'EjectPlayer':
+          if (this.holding) {
+            this.ejections++;
+            this.resume();
+          }
+          break;
         case 'GoToThermostat':
           if (round.heating) round.toggle();
           this.visits++;
@@ -102,15 +174,19 @@ export class Sebi {
           }
           break;
         // The interactions that enter these states belong to later cards.
-        case 'Lecture': case 'Debate': case 'Distracted': case 'EjectPlayer': break;
+        case 'Lecture': case 'Debate': case 'Distracted': break;
       }
     }
     this.seen = players.filter((p) => p.connected && sees(this.pose, p, closed, dark)).map((p) => p.character);
+    if (this.ejects && !this.busy) {
+      const intruder = players.find((p) => this.seen.includes(p.character) && roomAt(p) === 'sebi');
+      if (intruder) this.startEject(intruder);
+    }
   }
 
   snapshot(): SebiSnapshot {
     return { ...this.pose, state: this.state, variant: this.variant, activity: this.destination.activity,
       moving: this.path.length > 0, alerts: this.alerts, speed: this.speed, nextAlert: this.nextAlert,
-      visits: this.visits, seen: [...this.seen] };
+      visits: this.visits, seen: [...this.seen], ejections: this.ejections, target: this.target };
   }
 }

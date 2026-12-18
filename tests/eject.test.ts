@@ -1,0 +1,169 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { Room } from '../server/room.ts';
+import { Sebi } from '../server/sebi.ts';
+import { ThermalRound } from '../server/thermal.ts';
+import type { Player } from '../shared/protocol.ts';
+import { EJECT, HZ } from '../shared/constants.ts';
+import { roomAt } from '../shared/level/apartment.ts';
+import { blocked } from '../shared/level/motion.ts';
+
+const code = 'ABCD';
+type Pose = { x: number; z: number; yaw: number };
+type Inside = { sessions: Map<string, { character: string | null; pose: Pose }>; round: { temperature: number; heating: boolean } };
+
+// Every round starts with Sebi watching anime at (3.8, 10) in his room, facing west (-x).
+function round(characters = ['alex', 'rada']) {
+  const room = new Room(code);
+  characters.forEach((character, i) => {
+    room.join('p' + i, code);
+    room.pick('p' + i, character);
+  });
+  assert.equal(room.start().ok, true);
+  const inside = room as unknown as Inside;
+  const place = (character: string, x: number, z: number) => {
+    for (const s of inside.sessions.values()) if (s.character === character) s.pose = { ...s.pose, x, z };
+  };
+  const seat = (character: string) => room.snapshot().players.find((p) => p.character === character)!;
+  const sebi = () => room.snapshot().sebi!;
+  const run = (seconds: number, until: () => boolean = () => false) => {
+    for (let i = 0; i < seconds * HZ && !until(); i++) room.tick();
+    return until();
+  };
+  return { room, inside, place, seat, sebi, run };
+}
+
+const inFront = { x: 2.0, z: 8.75 }; // 2.2 m ahead of him, inside the cone, above the bed
+const behind = { x: 4.6, z: 10.6 };
+
+test('a player Sebi sees in his room is grabbed by the ear and walked out to the hallway', () => {
+  const { room, place, seat, sebi, run } = round();
+  place('alex', inFront.x, inFront.z);
+  room.tick();
+  assert.equal(sebi().state, 'EjectPlayer');
+  assert.equal(sebi().target, 'alex');
+  assert.ok(sebi().speed > 2, 'he hurries while chasing');
+  assert.ok(run(3, () => seat('alex').held === 'ear'), 'he reaches and grabs the player');
+  assert.equal(sebi().speed, 1.4, 'then walks the player out at his normal pace');
+  const grabbed = seat('alex');
+  for (let i = 0; i < HZ; i++) {
+    room.input('p0', { x: 1, z: 0, yaw: 0, seq: 100 + i });
+    room.interact('p0', 'light');
+    room.tick();
+  }
+  assert.ok(Math.hypot(seat('alex').x - grabbed.x, seat('alex').z - grabbed.z) > 0, 'the held player moves with Sebi, not with the stick');
+  assert.equal(room.snapshot().dark.length, 0, 'a held player cannot use anything');
+  let wall = 0;
+  const done = run(20, () => {
+    if (blocked(seat('alex'), room.snapshot().closed)) wall++;
+    return sebi().ejections === 1;
+  });
+  assert.ok(done, 'the eject finishes');
+  assert.equal(wall, 0, 'the held player never stands inside a wall or furniture');
+  assert.equal(seat('alex').held, undefined);
+  assert.equal(roomAt(seat('alex')), 'hall');
+  assert.ok(Math.hypot(sebi().x - EJECT.drop.x, sebi().z - EJECT.drop.z) < .2, 'released at the hallway drop point');
+  assert.equal(sebi().state, 'Routine');
+  assert.equal(sebi().target, null);
+  assert.equal(seat('rada').held, undefined, 'the other player is untouched');
+  room.input('p0', { x: 0, z: -1, yaw: 0, seq: 500 });
+  const free = seat('alex');
+  room.tick();
+  assert.ok(Math.hypot(seat('alex').x - free.x, seat('alex').z - free.z) > .05, 'released player moves again');
+});
+
+test('a player behind Sebi in his room is not seen and not ejected', () => {
+  const { room, place, sebi, run } = round();
+  place('alex', behind.x, behind.z);
+  run(5);
+  assert.notEqual(sebi().state, 'EjectPlayer');
+  assert.equal(sebi().ejections, 0);
+  void room;
+});
+
+test('a player outside his room is never ejected, even in full view', () => {
+  const { room, place, sebi, run } = round();
+  room.tick();
+  const hallway = { x: 5.1, z: 7.6 };
+  place('alex', hallway.x, hallway.z);
+  run(40);
+  assert.equal(sebi().ejections, 0);
+  assert.equal(sebi().target, null);
+});
+
+test('he gives up when the player escapes his room or he loses them in the dark', () => {
+  const escape = round();
+  escape.place('alex', inFront.x, inFront.z);
+  escape.room.tick();
+  assert.equal(escape.sebi().state, 'EjectPlayer');
+  escape.place('alex', 5.1, 7.4);
+  escape.room.tick();
+  assert.equal(escape.sebi().state, 'Routine');
+  assert.equal(escape.sebi().target, null);
+
+  const dark = round();
+  dark.place('alex', inFront.x, inFront.z);
+  dark.room.tick();
+  assert.equal(dark.sebi().state, 'EjectPlayer');
+  (dark.room as unknown as { dark: string[] }).dark.push('sebi');
+  // Keep the player out of reach so only the lost sight can end the chase.
+  const away = dark.run(4, () => {
+    const s = dark.sebi();
+    dark.place('alex', s.x - 1.5 < .3 ? s.x + 1.5 : s.x - 1.5, 8.6);
+    return s.state !== 'EjectPlayer';
+  });
+  assert.ok(away, 'after two seconds without seeing the player he goes back to his routine');
+  assert.equal(dark.seat('alex').held, undefined);
+});
+
+test('alerts wait while he ejects someone, then he goes to the thermostat', () => {
+  const { room, inside, place, sebi, run } = round();
+  place('alex', inFront.x, inFront.z);
+  room.tick();
+  assert.equal(sebi().state, 'EjectPlayer');
+  inside.round.heating = true;
+  inside.round.temperature = 5;
+  room.tick();
+  assert.equal(sebi().state, 'EjectPlayer', 'the 5 °C alert does not interrupt the eject');
+  assert.equal(sebi().alerts, 0);
+  assert.ok(run(25, () => sebi().ejections === 1));
+  room.tick();
+  room.tick();
+  assert.equal(sebi().state, 'GoToThermostat', 'after the release he answers the alert');
+  assert.ok(sebi().alerts >= 1);
+});
+
+test('an eject that interrupts the walk to the thermostat resumes it afterwards', () => {
+  const heat = new ThermalRound();
+  const sebi = new Sebi(0);
+  const players: Player[] = [];
+  const step = () => { heat.tick(); sebi.tick(heat, [], [], players); };
+  // Send him to the far end of the hallway first, then start the heating.
+  sebi.investigate({ x: 8.4, z: 5.9 });
+  for (let i = 0; i < 12 * HZ && roomAt(sebi.snapshot()) !== 'hall'; i++) step();
+  for (let i = 0; i < 2 * HZ; i++) step();
+  heat.toggle();
+  step();
+  assert.equal(sebi.snapshot().state, 'GoToThermostat');
+  // Wait until he steps into his room, then stand right in front of him.
+  for (let i = 0; i < 10 * HZ && roomAt(sebi.snapshot()) !== 'sebi'; i++) step();
+  assert.equal(roomAt(sebi.snapshot()), 'sebi');
+  players.push({ character: 'alex', connected: true, yaw: 0, x: 0, z: 0 });
+  // He turns at the doorway: keep the player a step ahead of his current heading until he notices.
+  for (let i = 0; i < HZ && sebi.snapshot().state !== 'EjectPlayer'; i++) {
+    const at = sebi.snapshot();
+    Object.assign(players[0], { x: at.x - Math.sin(at.yaw) * 1.1, z: at.z - Math.cos(at.yaw) * 1.1 });
+    step();
+  }
+  assert.equal(sebi.snapshot().state, 'EjectPlayer');
+  assert.equal(heat.heating, true);
+  for (let i = 0; i < 25 * HZ && sebi.snapshot().ejections === 0; i++) {
+    const held = sebi.captive();
+    if (held) Object.assign(players[0], { x: held.x, z: held.z });
+    step();
+  }
+  assert.equal(sebi.snapshot().ejections, 1);
+  assert.equal(sebi.snapshot().state, 'GoToThermostat', 'he goes back to the thermostat he was heading for');
+  for (let i = 0; i < 10 * HZ && heat.heating; i++) step();
+  assert.equal(heat.heating, false, 'and switches the heating off');
+});

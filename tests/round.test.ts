@@ -4,8 +4,9 @@ import { Room } from '../server/room.ts';
 import { ROUND, HZ } from '../shared/constants.ts';
 import { nearby } from '../shared/level/motion.ts';
 
+// These scripted rounds test heat and results; Sebi's ear eject has its own tests.
 function start() {
-  const room = new Room('CODE');
+  const room = new Room('CODE', undefined, { ejects: false });
   room.join('a','CODE');
   room.join('b','CODE');
   room.pick('a', 'alex');

@@ -29,10 +29,12 @@ export class Room {
   private dark: string[] = [];
 
   private readonly now: () => number;
+  private readonly ejects: boolean;
 
-  constructor(code: string, now: () => number = Date.now) {
+  constructor(code: string, now: () => number = Date.now, { ejects = true } = {}) {
     this.code = code;
     this.now = now;
+    this.ejects = ejects;
   }
 
   /** Lobby and level select time out dropped players; a round and its result never do. */
@@ -144,7 +146,7 @@ export class Room {
     }
     this.round = new ThermalRound();
     this.participants = new Set(this.players().filter((p) => p.connected).map((p) => p.character));
-    this.sebi = new Sebi();
+    this.sebi = new Sebi(undefined, { ejects: this.ejects });
     this.setPhase('playing');
     return { ok: true };
   }
@@ -170,6 +172,7 @@ export class Room {
   interact(socket: string, kind: 'door' | 'light' | 'thermostat') {
     const player = this.find(socket)?.[1];
     if (this.phase !== 'playing' || !player?.character) return;
+    if (this.sebi?.captive()?.character === player.character) return;
     const { light, door, thermostat } = nearby(player.pose);
     if (kind === 'thermostat' && thermostat) {
       this.round.toggle();
@@ -198,14 +201,23 @@ export class Room {
     this.phase = this.round.phase;
     if (this.phase === 'won') this.cleared = true;
     if (this.phase !== 'playing') return;
+    const held = this.sebi?.captive();
     for (const player of this.sessions.values()) {
       if (!player.input || !player.socket || this.round.elapsed - (player.lastInput ?? 0) > HZ / 4) continue;
       const { x, z, yaw } = player.input;
       player.ack = player.input.seq;
+      // A held player's input is acknowledged but does not move them.
+      if (player.character === held?.character) continue;
       const step = WALK_SPEED / HZ;
       player.pose = { ...move(player.pose, x * step, z * step, this.closed), yaw };
     }
     this.sebi?.tick(this.round, this.closed, this.dark, this.players());
+    const captive = this.sebi?.captive();
+    const session = captive && [...this.sessions.values()].find((s) => s.character === captive.character);
+    if (session && captive) {
+      const sebi = this.sebi!.snapshot();
+      session.pose = { x: captive.x, z: captive.z, yaw: Math.atan2(-(sebi.x - captive.x), -(sebi.z - captive.z)) };
+    }
   }
 
   private players() {
@@ -213,7 +225,8 @@ export class Room {
       if (!character) return [];
       const reconnect = droppedAt === undefined ? undefined
         : Math.max(0, Math.ceil((RESERVE_MS - (this.now() - droppedAt)) / 1000));
-      return [{ character, ack, connected: socket !== null, ...pose, ...(reconnect === undefined ? {} : { reconnect }) }];
+      const held = this.sebi?.captive()?.character === character ? { held: 'ear' as const } : {};
+      return [{ character, ack, connected: socket !== null, ...pose, ...(reconnect === undefined ? {} : { reconnect }), ...held }];
     });
   }
 

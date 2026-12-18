@@ -9,7 +9,7 @@ import { targetInView } from '../shared/level/motion.ts';
 import { outlineState, targetBounds } from '../shared/highlight.ts';
 import { createOutline } from './outline.ts';
 import type { Snapshot } from '../shared/protocol.ts';
-import { controls, monitor, ro, roomNames } from '../shared/strings.ro.ts';
+import { caught, controls, monitor, ro, roomNames } from '../shared/strings.ro.ts';
 import { createWorld } from '../shared/world.ts';
 
 async function landscape() {
@@ -45,11 +45,14 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     <div class="temperature" aria-label="${monitor.temperature}"><b></b>
       <span class="scale"><i></i></span><strong>${monitor.degrees(ROUND.target)}</strong></div>
     <button id="use" disabled>${controls.use}</button>
+    <div id="caught" role="alert" hidden><strong>${caught.ear}</strong><span>${caught.earDetail}</span></div>
   </div>`;
   const root = app.querySelector<HTMLElement>('.play')!;
   const label = root.querySelector('.location span')!;
   const use = root.querySelector<HTMLButtonElement>('#use')!;
   const reading = root.querySelector('.temperature b')!;
+  const notice = root.querySelector<HTMLElement>('#caught')!;
+  let held = false;
   const gauge = root.querySelector<HTMLElement>('.scale i')!;
   let selected: ReturnType<typeof targetInView>;
   const aimed: { bounds?: object; state?: string; closed?: boolean } = { state: 'none' };
@@ -100,7 +103,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const pressed = (key: string, arrow: string) => Number(keys.has(key) || keys.has(arrow));
 
   function intent() {
-    if (!online || portrait.matches || document.hidden) return { x: 0, z: 0, yaw };
+    if (!online || held || portrait.matches || document.hidden) return { x: 0, z: 0, yaw };
     const u = strafe + pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft');
     const v = forward + pressed('KeyW', 'ArrowUp') - pressed('KeyS', 'ArrowDown');
     const x = u * Math.cos(yaw) - v * Math.sin(yaw);
@@ -172,7 +175,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   function offline() { online = false; reset(); }
   socket.on('disconnect', offline);
   use.onclick = () => {
-    if (online && selected) socket.emit('interact', { kind: selected.kind, yaw, pitch });
+    if (online && !held && selected) socket.emit('interact', { kind: selected.kind, yaw, pitch });
   };
   const interval = setInterval(send, TICK_MS);
 
@@ -183,6 +186,11 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     latest = state;
     clock.push(state);
     const player = state.players.find((p) => p.character === me)!;
+    if (held !== !!player.held) {
+      held = !!player.held;
+      notice.hidden = !held;
+      root.classList.toggle('held', held);
+    }
     local.reconcile(player, state.closed, performance.now());
     const degrees = monitor.degrees(state.temperature);
     if (reading.textContent !== degrees) {

@@ -7,6 +7,8 @@ export interface Player extends Intent {
   connected: boolean;
   /** Seconds left before a dropped lobby player's character is freed. */
   reconnect?: number;
+  /** Sebi is walking this player out by the ear. */
+  held?: 'ear';
 }
 
 export interface Snapshot {
@@ -52,6 +54,8 @@ export interface SebiSnapshot extends Intent {
   alerts: number;
   nextAlert: number | null;
   visits: number;
+  ejections: number;
+  target: Character | null;
   speed: number;
   moving: boolean;
   seen: Character[];

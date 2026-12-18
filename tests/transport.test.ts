@@ -164,7 +164,8 @@ test('both phones and TV get the final result once, then a new room restores the
   const save = progress(storage);
   assert.equal(save.restore(), false);
   const hub = new TestHub();
-  const tick = bind(hub, new Room(code), joinUrl, qr);
+  // The scripted player stands at the thermostat; Sebi's ear eject has its own tests.
+  const tick = bind(hub, new Room(code, undefined, { ejects: false }), joinUrl, qr);
   const tv = hub.connect('tv', hostOrigin);
   const first = hub.connect('one');
   const second = hub.connect('two');

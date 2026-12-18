@@ -65,6 +65,11 @@ export const controls = {
   noGraphics: 'Nu pot porni grafica 3D. Încearcă un browser cu WebGL 2.',
 };
 
+export const caught = {
+  ear: 'Sebi te-a prins în camera lui!',
+  earDetail: 'Te scoate de ureche pe hol…',
+};
+
 export const monitor = {
   metrics: (fps: number, ping: number | undefined, age: number) =>
     fps + ' FPS · Ping ' + (ping ?? '–') + ' ms · Date ' + age + ' ms',

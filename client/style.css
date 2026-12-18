@@ -94,3 +94,10 @@ body.in-game {
   to { transform: translate(4vw, 105dvh) rotate(2.4turn) }
 }
 @media (prefers-reduced-motion: reduce) { .confetti i { animation-play-state: paused } }
+#caught { position: absolute; z-index: 6; left: 50%; top: 22%; transform: translateX(-50%) rotate(-2deg); display: grid; gap: .2em; text-align: center;
+  background: #ff3c6e; color: #fff8e6; border: 3px solid #162435; border-radius: 1em; padding: .6em 1.2em; box-shadow: 0 .3em 0 #162435; pointer-events: none; animation: tug .5s ease-in-out infinite alternate }
+#caught[hidden] { display: none }
+#caught strong { font-size: 1.25em }
+.play.held #stick, .play.held #use { opacity: .35 }
+@keyframes tug { to { transform: translateX(-50%) rotate(2deg) } }
+@media (prefers-reduced-motion: reduce) { #caught { animation: none } }

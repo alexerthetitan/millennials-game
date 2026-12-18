@@ -20,3 +20,9 @@ export const SEBI = {
   alerts: [5, 10, 13, 16, 19, 22, ROUND.target],
   sight: 5, darkSight: 1.2, halfCone: Math.PI / 4, investigateTicks: 3 * HZ,
 } as const;
+
+/** Caught in Sebi's room: he chases, grabs the ear and walks the player to the hallway. */
+export const EJECT = {
+  chase: 2.4, grab: .7, lostTicks: 2 * HZ, rerouteTicks: HZ / 2,
+  drop: { x: 5.1, z: 7.2 }, trail: .6,
+} as const;
