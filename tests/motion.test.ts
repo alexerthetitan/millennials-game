@@ -1,0 +1,145 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { prediction } from '../client/prediction.ts';
+import { TICK_MS, WALK_SPEED } from '../shared/constants.ts';
+import { timeline } from '../shared/interpolation.ts';
+import { blocked, move } from '../shared/level/motion.ts';
+import type { Point } from '../shared/level/apartment.ts';
+import type { Intent, Player, Snapshot } from '../shared/protocol.ts';
+
+const frameMs = 1000 / 60;
+const frameDistance = WALK_SPEED / 60;
+const east: Intent = { x: 1, z: 0, yaw: -Math.PI / 2 };
+const still: Intent = { ...east, x: 0 };
+const jitter = [0, 30, -15, 15, -30, 10, -10];
+
+function player(x: number, ack = 0): Player {
+  return { character: 'alex', connected: true, x, z: 5.75, yaw: east.yaw, ack };
+}
+
+function snapshot(tick: number, x: number): Snapshot {
+  return {
+    phase: 'playing', tick, players: [player(x)], temperature: 0, heating: false, holdTicks: 0,
+    cleared: false, closed: [], dark: [],
+    sebi: { x: x + 1, z: 5.75, yaw: east.yaw, state: 'Routine', activity: 'mirror', variant: 0,
+      alerts: 0, nextAlert: 8, visits: 0, speed: 1.4, moving: true, seen: [] },
+  };
+}
+
+function simulateWalk(start: number) {
+  const closed: string[] = [];
+  const local = prediction(player(start), 0);
+  const delayed: { arrives: number; player: Player }[] = [];
+  const frames: Point[] = [];
+  let authoritative = player(start);
+  let lastSent = { seq: 0, input: still };
+  const movingFrames = 54;
+  for (let frame = 0; frame <= 102; frame++) {
+    const now = frame * frameMs;
+    const input = frame < movingFrames ? east : still;
+    if (frame % 3 === 0) {
+      if (lastSent.seq) {
+        const distance = WALK_SPEED * TICK_MS / 1000;
+        const step = move(authoritative, lastSent.input.x * distance, lastSent.input.z * distance, closed);
+        authoritative = { ...authoritative, ...step, ack: lastSent.seq };
+        delayed.push({ arrives: now + 150 + jitter[lastSent.seq % jitter.length], player: authoritative });
+      }
+      lastSent = { seq: lastSent.seq + 1, input };
+      local.sent(lastSent.seq, now);
+    }
+    while (delayed.length && delayed[0].arrives <= now) {
+      const { player: state, arrives } = delayed.shift()!;
+      local.reconcile(state, closed, arrives);
+    }
+    frames.push({ ...local.frame(input, closed, now) });
+  }
+  return { authoritative, frames, movingFrames };
+}
+
+function steps(points: Point[]) {
+  return points.slice(1).map((point, index) => Math.hypot(point.x - points[index].x, point.z - points[index].z));
+}
+
+test('local prediction responds immediately and stays smooth at 60 fps with 150 ms delay and 30 ms jitter', (t) => {
+  const start = 6;
+  const { authoritative, frames, movingFrames } = simulateWalk(start);
+  const distances = steps(frames);
+  const maxStep = Math.max(...distances);
+  const movingSteps = distances.slice(0, movingFrames - 1).filter((distance) => distance >= frameDistance * 0.4).length;
+  t.diagnostic(`clear hall: ${movingSteps}/${movingFrames - 1} moving frames; max step ${(100 * maxStep).toFixed(2)} cm`);
+
+  assert.ok(frames[1].x - start >= frameDistance * 0.9, 'movement should begin before the first delayed snapshot');
+  assert.ok(frames[movingFrames - 1].x - start > 1.6, '0.9 seconds should cover most of the expected 1.8 m');
+  assert.ok(movingSteps >= (movingFrames - 1) * 0.9, 'steady movement should not pause between server snapshots');
+  assert.ok(maxStep < 0.085, `unexpected ${maxStep} m correction in one frame`);
+  assert.ok(Math.abs(frames.at(-1)!.x - authoritative.x) < 0.015, 'prediction should meet the server after releasing movement');
+});
+
+test('prediction and reconciliation keep the capsule on the correct side of the hallway wall', (t) => {
+  const start = 8.5;
+  const { authoritative, frames } = simulateWalk(start);
+  const wallFace = 9.875;
+  const maxStep = Math.max(...steps(frames));
+  t.diagnostic(`wall: final x ${frames.at(-1)!.x.toFixed(3)} m; max step ${(100 * maxStep).toFixed(2)} cm`);
+
+  assert.ok(frames.every((point) => point.x < wallFace && !blocked(point, [])), 'predicted positions must remain outside solid geometry');
+  assert.ok(frames.at(-1)!.x - start > 1.15, 'the capsule should reach the wall');
+  assert.ok(maxStep < 0.085, `unexpected ${maxStep} m correction in one frame`);
+  assert.ok(Math.abs(frames.at(-1)!.x - authoritative.x) < 0.015, 'predicted wall contact should match the server');
+});
+
+test('prediction ignores an authority packet with an older acknowledgement', () => {
+  const reference = prediction(player(6), 0);
+  const reordered = prediction(player(6), 0);
+  for (const local of [reference, reordered]) {
+    local.sent(1, 0);
+    local.frame(east, [], 25);
+    local.sent(2, 50);
+    local.frame(east, [], 75);
+    local.reconcile(player(6.2, 2), [], 160);
+  }
+  reordered.reconcile(player(8.9, 1), [], 170);
+  for (let time = 175; time < 300; time += frameMs) {
+    assert.deepEqual(reordered.frame(still, [], time), reference.frame(still, [], time));
+  }
+});
+
+test('remote players and Sebi interpolate between snapshots 100 ms behind rendering', () => {
+  const clock = timeline(snapshot(100, 6), 1000);
+  clock.push(snapshot(101, 6.1), 1050);
+  clock.push(snapshot(102, 6.2), 1100);
+  clock.push(snapshot(103, 6.3), 1150);
+
+  const sample = clock.sample(1175);
+  assert.ok(Math.abs(sample.players[0].x - 6.15) < 1e-8, 'remote player should be halfway between ticks 101 and 102');
+  assert.ok(Math.abs(sample.sebi!.x - 7.15) < 1e-8, 'Sebi should be sampled on the same timeline');
+});
+
+test('remote motion stays smooth with jitter and rejects snapshots with older ticks', (t) => {
+  const reference = timeline(snapshot(0, 6), 1000);
+  const reordered = timeline(snapshot(0, 6), 1000);
+  const arrival = (tick: number) => 1000 + tick * TICK_MS + jitter[tick % jitter.length];
+  const positions: Point[] = [];
+  let nextTick = 1;
+
+  for (let frame = 1; frame <= 48; frame++) {
+    const now = 1000 + frame * frameMs;
+    while (nextTick <= 16 && arrival(nextTick) <= now) {
+      const update = snapshot(nextTick, 6 + nextTick * 0.1);
+      reference.push(update, arrival(nextTick));
+      reordered.push(update, arrival(nextTick));
+      if (nextTick === 6) reordered.push({ ...snapshot(4, 9.5), temperature: 17 }, arrival(nextTick) + 1);
+      nextTick++;
+    }
+    const expected = reference.sample(now);
+    const actual = reordered.sample(now);
+    assert.deepEqual(actual, expected, 'a stale packet must not rewind the rendered pose or HUD');
+    if (frame >= 9) positions.push(actual.players[0]);
+  }
+
+  const maxStep = Math.max(...steps(positions));
+  t.diagnostic(`remote hall: max step ${(100 * maxStep).toFixed(2)} cm`);
+  assert.ok(positions.every((point, index) => !index || point.x >= positions[index - 1].x - 1e-8), 'remote motion must not rewind');
+  assert.ok(positions.at(-1)!.x - positions[0].x > 1.1, 'remote interpolation must continue progressing');
+  assert.ok(maxStep < 0.065, `unexpected ${maxStep} m remote step in one frame`);
+});

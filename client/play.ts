@@ -171,6 +171,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const interval = setInterval(send, TICK_MS);
 
   function receive(state: Snapshot) {
+    if (state.tick < latest.tick) return;
     stats?.snapshot();
     online = true;
     latest = state;

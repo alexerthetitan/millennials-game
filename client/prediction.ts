@@ -7,6 +7,7 @@ export function prediction(initial: Player, now = performance.now()) {
   let pos: Point = { x: initial.x, z: initial.z };
   let residual = { x: 0, z: 0 };
   let last = now;
+  let lastAck = -1;
   const sentAt = new Map<number, number>();
   const frames: { start: number; end: number; vx: number; vz: number }[] = [];
 
@@ -30,6 +31,10 @@ export function prediction(initial: Player, now = performance.now()) {
   }
 
   function reconcile(authority: Player, closed: string[], at: number) {
+    if (authority.ack !== undefined) {
+      if (authority.ack < lastAck) return;
+      lastAck = authority.ack;
+    }
     const acknowledged = authority.ack === undefined ? undefined : sentAt.get(authority.ack);
     if (acknowledged === undefined && at - last < 500 && Math.hypot(authority.x - pos.x, authority.z - pos.z) < 1) return;
     let target: Point = { x: authority.x, z: authority.z };
