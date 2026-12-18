@@ -1,6 +1,7 @@
 export const ro = {
   title: 'Dă Căldura!',
   brand: 'Millennials',
+  sebi: 'Sebi',
   install: 'Adaugă pe ecranul principal',
   share: 'Partajează',
   menu: 'Deschide meniul browserului',
@@ -67,5 +68,13 @@ export const monitor = {
   hold: (s: number) => 'Mai țineți ' + s + ' s',
   watch: 'Ceasul lui Sebi',
   calm: 'Fără alertă',
+  alert: 'Alertă!',
+  approaching: 'Spre termostat',
+  next: (n: number) => 'Alertă la ' + n + ' °C',
+  states: {
+    Routine: 'Rutină', GoToThermostat: 'Spre termostat', Investigate: 'Investighează',
+    Lecture: 'Predică', Debate: 'Dezbatere', Distracted: 'Distras', EjectPlayer: 'Dă afară',
+  },
+  visible: 'Vede',
   feeds: 'Camere de supraveghere',
 };

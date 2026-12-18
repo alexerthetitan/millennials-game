@@ -11,6 +11,11 @@ export function timeline(first: Snapshot) {
     if (t === 1) return latest;
     return {
       ...latest,
+      sebi: latest.sebi && previous.sebi ? {
+        ...latest.sebi,
+        x: previous.sebi.x + t * (latest.sebi.x - previous.sebi.x),
+        z: previous.sebi.z + t * (latest.sebi.z - previous.sebi.z),
+      } : latest.sebi,
       players: latest.players.map((player) => {
         const from = previous.players.find((p) => p.character === player.character);
         if (!from) return player;

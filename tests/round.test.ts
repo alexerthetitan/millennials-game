@@ -28,13 +28,20 @@ test('walk from couch to bedroom, heat, win, return and replay with saved progre
   }
   room.interact('a', 'thermostat');
   assert.equal(room.snapshot().heating, true);
-  for (let i = 0; i < 84 * HZ; i++) room.tick();
+  assert.equal(room.snapshot().sebi?.state, 'GoToThermostat');
+  for (let i = 0; i < 150 * HZ && room.playing; i++) {
+    room.tick();
+    if (!room.snapshot().heating) room.interact('a', 'thermostat');
+  }
+  assert.equal(room.snapshot().sebi?.visits, 5);
+  assert.equal(room.snapshot().sebi?.alerts, 4);
   assert.equal(room.snapshot().phase, 'won');
   assert.equal(room.snapshot().cleared, true);
   assert.equal(room.navigate('a', 'select').ok, true);
   assert.equal(room.navigate('a', 2).ok, false);
   assert.equal(room.navigate('a', 1).ok, true);
   const state = room.snapshot();
+  assert.equal(state.sebi?.visits, 0);
   assert.deepEqual([state.tick, state.temperature, state.heating, state.cleared], [0,0,false,true]);
 });
 

@@ -10,6 +10,9 @@ const mint = '#76e2c2';
 export function createOverlay(canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext('2d')!;
   let previous = '';
+  const debug = new URLSearchParams(location.search).has('debug');
+  let lastAlerts = 0;
+  let flashUntil = 0;
 
   function pill(x: number, y: number, w: number, h: number, color: string, radius = h / 2) {
     ctx.fillStyle = color;
@@ -33,7 +36,11 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     const top = h / 2 - 180;
     ctx.save();
     ctx.translate(x - 320, top);
-    text(monitor.time.toLocaleUpperCase('ro'), 320, 38, 22, '#b3c9d6', 'center');
+    const npc = state.sebi;
+    const heading = debug && npc
+      ? ro.sebi + ' · ' + monitor.states[npc.state] + ' · ' + monitor.visible + ' ' + npc.seen.length
+      : monitor.time.toLocaleUpperCase('ro');
+    text(heading, 320, 38, 22, '#b3c9d6', 'center');
     text(remaining, 320, 104, 96, cream, 'center', true);
     const hot = state.heating;
     const accent = hot ? '#ffae65' : '#8adbf9';
@@ -63,7 +70,11 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     ctx.lineTo(85, 303);
     ctx.stroke();
     text(monitor.watch, 114, 301, 26, cream);
-    text(monitor.calm, 576, 301, 25, mint, 'right');
+    const urgent = state.tick < flashUntil || npc?.state === 'GoToThermostat';
+    const watch = state.tick < flashUntil ? monitor.alert
+      : npc?.state === 'GoToThermostat' ? monitor.approaching
+      : npc?.nextAlert ? monitor.next(npc.nextAlert) : monitor.calm;
+    text(watch, 576, 301, 25, urgent ? '#ff795d' : mint, 'right');
     ctx.restore();
   }
 
@@ -84,7 +95,14 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     const stamp = [date.getHours(), date.getMinutes(), date.getSeconds()].map(two).join(':');
     const remaining = timer(state.tick);
     const roster = feeds.map((feed) => roomOccupants(state, feed.id));
-    const key = [canvas.width, canvas.height, remaining, stamp, state.temperature, state.heating, Math.floor(state.holdTicks / HZ), ...roster].join('|');
+    const npc = state.sebi;
+    if (npc && npc.alerts > lastAlerts) {
+      lastAlerts = npc.alerts;
+      flashUntil = state.tick + 2 * HZ;
+    }
+    const key = [canvas.width, canvas.height, remaining, stamp, state.temperature, state.heating,
+      Math.floor(state.holdTicks / HZ), npc?.state, npc?.nextAlert, state.tick < flashUntil,
+      debug && npc?.seen.length, ...roster].join('|');
     if (key === previous) return;
     previous = key;
     ctx.clearRect(0, 0, canvas.width, canvas.height);

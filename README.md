@@ -37,6 +37,14 @@ Refreshing a player's existing tab resumes that player and their character. Keep
 
 In **Dă Căldura!**, move within reach of the red thermostat in Sebi's bedroom and use Interact to toggle the heating. Temperature starts at 0 °C. With heating on it rises by 1 °C every 3 seconds. With heating off it falls by 1 °C every 10 seconds, down to a minimum of 0 °C. Reach 23 °C and keep the heating on for 15 seconds to win. The round is lost after 8 minutes.
 
+## Sebi and watch alerts
+
+Sebi follows one of two routine variants, cycling between his bedroom, the kitchen, the bathroom and the hall. Darkness shortens his vision range. The first time heating starts, he immediately heads to the thermostat to switch it off. After each intervention, turn the heating back on to keep progressing.
+
+The watch triggers once at each threshold of 8, 12, 16 and 20 °C. Each alert makes Sebi respond 10% faster, compounded with previous alerts.
+
+Lecture, debate, distracted and ejection states are stubs. Prank items are not available yet.
+
 ## Controls
 
 Joining, choosing a character and waiting support portrait orientation. During play, hold the phone in landscape for an edge-to-edge view at the actual screen aspect ratio. A rotation prompt covers play in portrait. Entering play attempts fullscreen and landscape orientation lock where supported. Fullscreen remains optional.
@@ -49,7 +57,7 @@ Hide, inventory and sabotage controls are inactive and reserved for later cards.
 
 ## Host view
 
-The host shows eight security cameras around a central HUD. The HUD shows the temperature and round progress. Watch indicators remain placeholders until their gameplay systems are added.
+The host shows eight security cameras around a central HUD with temperature, round progress and watch alerts. Add `?debug` to the host URL to show NPC debug information.
 
 ## Checks
 

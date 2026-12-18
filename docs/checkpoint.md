@@ -3,10 +3,10 @@
 STATUS: IN_PROGRESS
 
 ## Done
-M-011, M-012 and M-004 committed. M-005 standalone AI passed 20 simulated rounds with no stuck intervals or collision ticks. Both routines exercised.
+A, B and M-004 committed. M-005 AI now runs on the authoritative server. Both views show Sebi and the TV shows watch thresholds and ?debug. Five AI tests, 20 simulations and integrated win/loss passed.
 
 ## Next
-Integrate NPC with room, host watch and debug display, first-person view and session tests.
+Final Run 2 verification and handoff. No Run 3 work.
 
 ## Open issues
 Real-device checks belong to Xer. Untracked originals, the existing lockfile and codex-loop.sh are not part of these commits.

@@ -1,3 +1,4 @@
+import { Sebi } from './sebi.ts';
 import { ThermalRound } from './thermal.ts';
 import { CHARACTERS, HZ, WALK_SPEED, type Character } from '../shared/constants.ts';
 import { doors, spawns } from '../shared/level/apartment.ts';
@@ -18,6 +19,7 @@ export class Room {
   private phase: Snapshot['phase'] = 'lobby';
   private leader?: Character;
   private cleared = false;
+  private sebi?: Sebi;
   private round = new ThermalRound();
   private closed: string[] = [];
   private dark: string[] = [];
@@ -105,6 +107,7 @@ export class Room {
       if (session.character) session.pose = { ...spawns[CHARACTERS.indexOf(session.character)] };
     }
     this.round = new ThermalRound();
+    this.sebi = new Sebi();
     this.phase = 'playing';
     return { ok: true };
   }
@@ -123,7 +126,11 @@ export class Room {
     const player = this.find(socket)?.[1];
     if (this.phase !== 'playing' || !player?.character) return;
     const { light, door, thermostat } = nearby(player.pose);
-    if (kind === 'thermostat' && thermostat) this.round.toggle();
+    if (kind === 'thermostat' && thermostat) {
+      this.round.toggle();
+      if (this.round.heating) this.sebi?.heatingStarted();
+      return;
+    }
     if (kind === 'light' && light) {
       this.dark = this.dark.includes(light) ? this.dark.filter((id) => id !== light) : [...this.dark, light];
     }
@@ -134,6 +141,7 @@ export class Room {
     }
     const box = doors.find((entry) => entry.id === door)!.box;
     if ([...this.sessions.values()].some((s) => s.character && distanceTo(s.pose, box) < RADIUS)) return;
+    if (this.sebi && distanceTo(this.sebi.snapshot(), box) < RADIUS) return;
     this.closed.push(door);
   }
 
@@ -151,12 +159,21 @@ export class Room {
       const step = WALK_SPEED / HZ;
       player.pose = { ...move(player.pose, x * step, z * step, this.closed), yaw };
     }
+    this.sebi?.tick(this.round, this.closed, this.dark, this.players());
+  }
+
+  private players() {
+    return [...this.sessions.values()].flatMap(({ character, socket, pose }) =>
+      character ? [{ character, connected: socket !== null, ...pose }] : []);
   }
 
   snapshot(): Snapshot {
-    const players = [...this.sessions.values()].flatMap(({ character, socket, pose }) =>
-      character ? [{ character, connected: socket !== null, ...pose }] : []);
+    const players = this.players();
     const { temperature, heating, holdTicks } = this.round;
-    return { temperature, heating, holdTicks, leader: this.leader, cleared: this.cleared, phase: this.phase, tick: this.round.elapsed, players, closed: [...this.closed], dark: [...this.dark] };
+    return {
+      temperature, heating, holdTicks, leader: this.leader, cleared: this.cleared,
+      phase: this.phase, tick: this.round.elapsed, players, closed: [...this.closed], dark: [...this.dark],
+      sebi: this.sebi?.snapshot(),
+    };
   }
 }

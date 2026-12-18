@@ -6,16 +6,18 @@ import { RADIUS } from './level/motion.ts';
 import type { Snapshot } from './protocol.ts';
 import { ro } from './strings.ro.ts';
 
-function actor(character: Character) {
+const palette = { ...COLORS, sebi: '#ff406e' };
+
+function actor(character: Character | 'sebi') {
   const group = new THREE.Group();
-  const material = new THREE.MeshLambertMaterial({ color: COLORS[character] });
+  const material = new THREE.MeshLambertMaterial({ color: palette[character] });
   const body = new THREE.Mesh(new THREE.CapsuleGeometry(RADIUS, 1.26, 5, 10), material);
   body.position.y = .81;
   const label = document.createElement('canvas');
   label.width = 256;
   label.height = 72;
   const ctx = label.getContext('2d')!;
-  ctx.fillStyle = COLORS[character];
+  ctx.fillStyle = palette[character];
   ctx.beginPath();
   ctx.roundRect(2, 2, 252, 68, 28);
   ctx.fill();
@@ -26,7 +28,7 @@ function actor(character: Character) {
   ctx.textBaseline = 'middle';
   ctx.font = 'bold 46px system-ui';
   ctx.fillStyle = '#162435';
-  ctx.fillText(ro.characters[character], 128, 35);
+  ctx.fillText(character === 'sebi' ? ro.sebi : ro.characters[character], 128, 35);
   const texture = new THREE.CanvasTexture(label);
   texture.colorSpace = THREE.SRGBColorSpace;
   const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, depthWrite: false }));
@@ -54,6 +56,11 @@ export function createWorld(security = false) {
       }
     }
   }
+  const npc = actor('sebi');
+  npc.group.scale.y = 1.12;
+  npc.group.visible = false;
+  scene.add(npc.group);
+  let npcRoom: RoomId | undefined;
   const locations = new Map<Character, RoomId>();
   const characters = new Map(CHARACTERS.map((key) => [key, actor(key)]));
   const sun = new THREE.DirectionalLight('#fff4de', 1.65);
@@ -69,6 +76,14 @@ export function createWorld(security = false) {
       surface.material.color.set(state.dark.includes(id) ? '#526588' : '#ffffff');
     }
     for (const [id, leaf] of leaves) leaf.visible = state.closed.includes(id);
+    const sebi = state.sebi;
+    npcRoom = sebi ? roomAt(sebi) : undefined;
+    npc.group.visible = !!sebi;
+    if (sebi) {
+      npc.group.position.set(sebi.x, 0, sebi.z);
+      npc.group.rotation.y = sebi.yaw;
+      npc.material.color.set(palette.sebi).multiplyScalar(state.dark.includes(npcRoom!) ? .4 : 1);
+    }
     locations.clear();
     for (const [id, { group, material }] of characters) {
       const player = state.players.find((p) => p.character === id);
@@ -81,6 +96,7 @@ export function createWorld(security = false) {
     }
   }
   function showRoom(id: RoomId) {
+    npc.group.visible = npcRoom === id;
     for (const [character, { group }] of characters) group.visible = locations.get(character) === id;
   }
   function dispose() {
