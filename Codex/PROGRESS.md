@@ -1,12 +1,12 @@
-# Run 2 · M-011
+# Run 2 · M-012
 
 STATUS: IN_PROGRESS
 
 ## Done
-M-011 full-viewport play, safe controls, Romanian copy checks, Apple launch tags and web manifest complete. Icon wiring follows in M-012.
+M-011 committed. M-012 launch icons wired, two 960px WebP copies created and all three source hashes verified.
 
 ## Next
-Optimize the supplied branding and wire the icons, lobby install guidance and level selection.
+Add lobby logos and the install prompt, then level selection.
 
 ## Open issues
 Real-device checks belong to Xer. Untracked originals, the existing lockfile and codex-loop.sh are not part of these commits.

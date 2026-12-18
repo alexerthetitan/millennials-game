@@ -50,3 +50,12 @@ test('phone launch metadata prefers fullscreen with a standalone fallback', () =
     assert.ok(html.includes(mark));
   }
 });
+
+test('all launch icons have their advertised PNG dimensions', () => {
+  const manifest = JSON.parse(readFileSync('client/public/manifest.webmanifest','utf8'));
+  for (const [file, size] of [['/favicon.png',32], ['/apple-touch-icon.png',180],
+    ...manifest.icons.map((icon: {src: string; sizes: string}) => [icon.src, parseInt(icon.sizes)])]) {
+    const bytes = readFileSync('client/public' + file);
+    assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [size, size]);
+  }
+});
