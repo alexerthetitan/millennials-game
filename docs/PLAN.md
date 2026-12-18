@@ -19,3 +19,6 @@ Routine follows a shuffled variant of timed stops. A prank leads to Investigate,
 2. M-002 apartment, phone controls, collision and switches.
 3. M-003 camera wall and public HUD. Stop for review.
 4. Later runs only after review, in order of temperature and round flow, Sebi, lecture/ejection/hiding, items and combos, debate/sabotage/perks, then playtesting and tuning.
+
+## Local check
+From the repository root, `npm run check` checks the root TypeScript project, lints all workspace TypeScript with ESLint and runs Node's test runner. Use Node 22.18+ and name tests `*.test.ts` or `*.spec.ts`. One final line lists each result. A failure exits non-zero. Run `npm run build` separately to verify bundling.
