@@ -28,6 +28,12 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     </svg><strong>${ro.rotate}</strong>`;
   document.body.append(rotation);
   void landscape();
+  function leave() {
+    rotation.remove();
+    document.body.classList.remove('in-game');
+    try { screen.orientation.unlock(); } catch { /* Optional API. */ }
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+  }
   app.innerHTML = `<div class="play">
     <div class="location"><b style="background:${COLORS[me]}">${ro.characters[me]}</b><span></span></div>
     <div id="look" aria-label="${controls.look}"></div><i class="reticle"></i>
@@ -50,7 +56,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     renderer = new WebGLRenderer({ antialias: true });
   } catch {
     root.textContent = controls.noGraphics;
-    return () => {};
+    return { update() {}, dispose: leave };
   }
   root.prepend(renderer.domElement);
   const world = createWorld();
@@ -63,7 +69,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     camera.updateProjectionMatrix();
   }
   resize();
-  new ResizeObserver(resize).observe(root);
+  const observer = new ResizeObserver(resize);
+  observer.observe(root);
 
   let yaw = first.players.find((p) => p.character === me)!.yaw;
   let pitch = -.13;
@@ -139,15 +146,18 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     lastY = e.clientY;
   };
   look.onlostpointercapture = () => { pointer = null; };
-  window.addEventListener('keydown', (e) => keys.add(e.code));
-  window.addEventListener('keyup', (e) => keys.delete(e.code));
-  window.addEventListener('blur', reset);
-  portrait.addEventListener('change', reset);
-  document.addEventListener('visibilitychange', reset);
-  socket.on('disconnect', () => { online = false; reset(); });
+  const controller = new AbortController();
+  const options = { signal: controller.signal };
+  window.addEventListener('keydown', (e) => keys.add(e.code), options);
+  window.addEventListener('keyup', (e) => keys.delete(e.code), options);
+  window.addEventListener('blur', reset, options);
+  portrait.addEventListener('change', reset, options);
+  document.addEventListener('visibilitychange', reset, options);
+  function offline() { online = false; reset(); }
+  socket.on('disconnect', offline);
   door.onclick = () => { if (online) socket.emit('interact', 'door'); };
   light.onclick = () => { if (online) socket.emit('interact', 'light'); };
-  setInterval(send, TICK_MS);
+  const interval = setInterval(send, TICK_MS);
 
   function receive(state: Snapshot) {
     online = true;
@@ -174,5 +184,15 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     world.update(state, me);
     renderer.render(world.scene, camera);
   });
-  return receive;
+  return { update: receive, dispose() {
+    online = false;
+    controller.abort();
+    socket.off('disconnect', offline);
+    clearInterval(interval);
+    observer.disconnect();
+    renderer.setAnimationLoop(null);
+    world.dispose();
+    renderer.dispose();
+    leave();
+  } };
 }

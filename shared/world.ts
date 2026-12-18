@@ -83,5 +83,13 @@ export function createWorld(security = false) {
   function showRoom(id: RoomId) {
     for (const [character, { group }] of characters) group.visible = locations.get(character) === id;
   }
-  return { scene, update, showRoom };
+  function dispose() {
+    scene.traverse((node) => {
+      if (!(node instanceof THREE.Mesh || node instanceof THREE.Sprite)) return;
+      node.geometry.dispose();
+      if (node instanceof THREE.Sprite) node.material.map?.dispose();
+      node.material.dispose();
+    });
+  }
+  return { scene, update, showRoom, dispose };
 }

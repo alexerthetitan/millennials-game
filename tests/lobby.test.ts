@@ -92,3 +92,27 @@ test('a running round advances its tick and accepts only returning phones', () =
   assert.equal(resumed.character, 'alex');
   assert.equal(room.snapshot().phase, 'playing');
 });
+
+test('only the leader starts level one, with fresh positions on replay', () => {
+  const room = new Room('ABCD');
+  room.join('one', 'ABCD');
+  room.join('two', 'ABCD');
+  room.pick('two', 'klax');
+  room.pick('one', 'rada');
+  assert.equal(room.navigate('two', 'select').ok, true);
+  assert.equal(room.navigate('one', 1).ok, false);
+  for (const id of [2,3,'1',null]) assert.equal(room.navigate('two', id).ok, false);
+  assert.equal(room.navigate('two', 1).ok, true);
+  const spawn = room.snapshot().players;
+  room.input('one', {x: 1, z: 0, yaw: 2});
+  room.tick();
+  assert.notDeepEqual(room.snapshot().players, spawn);
+  room.navigate('two', 'select');
+  room.restore();
+  assert.equal(room.navigate('two', 2).ok, false);
+  assert.equal(room.navigate('two', 1).ok, true);
+  room.tick();
+  assert.deepEqual(room.snapshot().players, spawn);
+  assert.equal(room.snapshot().cleared, true);
+  assert.equal(new Room('EFGH').snapshot().cleared, false);
+});

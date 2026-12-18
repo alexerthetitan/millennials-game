@@ -3,10 +3,10 @@
 STATUS: IN_PROGRESS
 
 ## Done
-M-011 complete in code. M-012 optimized icons, logos and lobby install UI wired.
+M-011 and M-012 implemented. Two simulated phones and a TV verified selection, access control, leader transfer, replay and restoration.
 
 ## Next
-Add server and screen flow for level selection and progress.
+M-004 temperature, win/loss and save the first win through the new room progress path.
 
 ## Open issues
 Real-device checks belong to Xer. Untracked originals, the existing lockfile and codex-loop.sh are not part of these commits.

@@ -39,3 +39,20 @@ h2 { line-height: 1.15; letter-spacing: -.04em }
   transform: translateX(-50%); background: var(--ink); color: white; padding: .8em 1.35em;
   border-radius: 1em; box-shadow: 0 0 0 2px white; font-weight: 700; text-align: center;
 }
+
+.levels { max-width: 90rem; margin: auto; min-height: 100dvh; padding: 5dvh max(5vw, env(safe-area-inset-left), env(safe-area-inset-right)) max(5dvh, env(safe-area-inset-bottom)); text-align: center; display: grid; align-content: center; justify-items: center; gap: 3dvh; font-size: clamp(15px, 1.65vw, 32px) }
+.levels h1 { font-size: 2.4em }
+.levels p { font-weight: 750 }
+.cards { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5vw }
+.cards button { display: grid; align-content: center; justify-items: center; gap: .7em; padding: 1em .7em; min-height: 37dvh; min-width: 0 }
+.cards button:disabled { opacity: 1; background: #e2d7bf; color: #484655; border-style: dashed }
+.cards .heat, .cards .heat:disabled { background: #ffce5c; border: var(--line); box-shadow: var(--shadow); transform: rotate(-2deg); color: var(--ink) }
+.cards img { width: 100%; max-height: 30dvh; object-fit: contain }
+.cards svg { width: 2.3em }
+.cards strong { font-size: 1.15em }
+@media (orientation: portrait) {
+  .cards { grid-template-columns: repeat(2, 1fr); gap: 1em }
+  .cards .heat { grid-column: span 2 }
+  .cards button { min-height: 0 }
+  .cards img { max-height: 22dvh }
+}

@@ -7,7 +7,9 @@ export interface Player extends Intent {
 }
 
 export interface Snapshot {
-  phase: 'lobby' | 'playing';
+  phase: 'lobby' | 'select' | 'playing';
+  leader?: Character;
+  cleared: boolean;
   tick: number;
   players: Player[];
   closed: string[];
@@ -18,6 +20,8 @@ export type Failure = { ok: false; error: 'wrongCode' | 'taken' | 'started' | 'n
 export type Result = { ok: true } | Failure;
 export type JoinResult = { ok: true; token: string; character: Character | null } | Failure;
 export interface Commands {
+  navigate: (target: 'select' | 'lobby' | 1, reply: (result: Result) => void) => void;
+  restore: () => void;
   input: (intent: Intent) => void;
   interact: (kind: 'door' | 'light') => void;
   join: (code: string, token: string | null, reply: (result: JoinResult) => void) => void;

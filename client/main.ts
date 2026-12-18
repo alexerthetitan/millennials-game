@@ -1,3 +1,4 @@
+import { levelScreen } from '../shared/levels.ts';
 import '../shared/lobby.css';
 import './style.css';
 import { setupInstall } from './install.ts';
@@ -13,10 +14,20 @@ setupInstall(app.querySelector('.phone')!);
 const panel = document.querySelector('#panel')!;
 const error = document.querySelector('#error')!;
 
+const lobby = app.firstElementChild!;
 connect((socket) => {
   let code = sessionStorage.getItem('room') ?? '';
   let me: Character | null = null;
-  let receive: ((state: Snapshot) => void) | undefined;
+  let receive: ReturnType<typeof play> | undefined;
+  const leave = document.createElement('button');
+  leave.id = 'leave';
+  leave.textContent = ro.returnLevels;
+  leave.onclick = () => navigate('select');
+  function navigate(target: 'select' | 'lobby' | 1) {
+    socket.emit('navigate', target, (reply) => {
+      error.textContent = reply.ok ? '' : ro.errors[reply.error];
+    });
+  }
 
   function showForm() {
     panel.innerHTML = `<form><label for="code">${ro.code}</label>
@@ -69,13 +80,34 @@ connect((socket) => {
   socket.on('connect', () => code ? join(code) : showForm());
   socket.on('state', (state) => {
     if (!code) return;
-    if (receive) { receive(state); return; }
+    const leader = !!me && state.leader === me;
     if (state.phase === 'playing') {
-      if (me) receive = play(app, socket, me, state);
-      else app.innerHTML = `<h1>${ro.errors.started}</h1>`;
-    } else if (me) {
-      panel.innerHTML = `<div class="mine" style="background:${COLORS[me]}">${avatar(me)}
-        <h2>${ro.characters[me]}</h2></div><p>${ro.waiting}</p>`;
-    } else choose(state);
+      if (!me) { app.innerHTML = `<h1>${ro.errors.started}</h1>`; return; }
+      if (!receive) {
+        receive = play(app, socket, me, state);
+        app.querySelector('.play')!.append(leave);
+      } else receive.update(state);
+      leave.hidden = !leader;
+      return;
+    }
+    receive?.dispose();
+    receive = undefined;
+    if (state.phase === 'select') {
+      app.replaceChildren(levelScreen(state, leader ? navigate : undefined));
+      return;
+    }
+    if (!app.contains(lobby)) app.replaceChildren(lobby);
+    if (!me) { choose(state); return; }
+    const enough = state.players.filter((p) => p.connected).length >= 2;
+    panel.innerHTML = `<div class="mine" style="background:${COLORS[me]}">${avatar(me)}
+      <h2>${ro.characters[me]}</h2></div><p>${!enough ? ro.errors.needTwo : leader ? ro.leader : ro.waiting}</p>`;
+    if (leader) {
+      const button = document.createElement('button');
+      button.className = 'primary';
+      button.textContent = ro.levels;
+      button.disabled = !enough;
+      button.onclick = () => navigate('select');
+      panel.append(button);
+    }
   });
 });

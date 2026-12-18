@@ -4,6 +4,7 @@ import { ro } from './strings.ro.ts';
 
 type Incoming = Events & { connect: () => void; disconnect: () => void; connect_error: () => void };
 export interface Connection {
+  off<K extends keyof Incoming>(name: K, listener: Incoming[K]): void;
   on<K extends keyof Incoming>(name: K, listener: Incoming[K]): void;
   emit<K extends keyof Commands>(name: K, ...args: Parameters<Commands[K]>): void;
 }

@@ -26,3 +26,7 @@
 
 ## 2026-12-18 · M-011
 - Xer's full-screen request supersedes the fixed 16:9 framing. Render behind notches and inset only the controls. Keep the portrait guard exclusive to play and use the system UI font for Romanian glyphs.
+
+## 2026-12-18 · M-012
+- The first phone to claim a character leads. Pass control to a connected player on disconnect. The TV can open selection, and only the leader phone can choose a level or return the group.
+- Keep two locked cards. A completed first level changes the second card to a disabled coming-soon preview. Save the achievement across rooms on the TV's browser and mirror it in the current room. Phones cannot restore progress.

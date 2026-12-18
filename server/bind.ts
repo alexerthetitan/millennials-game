@@ -25,9 +25,10 @@ export function bind(io: Hub, room: Room, url: string, qr: string) {
       peer.join('public');
       peer.emit('welcome', room.code, url, qr);
       peer.emit('state', room.snapshot());
+      peer.on('restore', () => { room.restore(); publish(); });
       peer.on('start', (reply) => {
         if (typeof reply !== 'function') return;
-        reply(room.start());
+        reply(room.openSelection());
         publish();
       });
       return;
@@ -42,6 +43,11 @@ export function bind(io: Hub, room: Room, url: string, qr: string) {
     peer.on('pick', (name, reply) => {
       if (typeof reply !== 'function') return;
       reply(room.pick(peer.id, name));
+      publish();
+    });
+    peer.on('navigate', (target, reply) => {
+      if (typeof reply !== 'function') return;
+      reply(room.navigate(peer.id, target));
       publish();
     });
     peer.on('input', (intent) => room.input(peer.id, intent));

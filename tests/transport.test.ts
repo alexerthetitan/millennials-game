@@ -123,6 +123,10 @@ test('phones pick exclusively and resume their character after the host starts',
   assert.equal(host.snapshot()?.phase, 'lobby');
   assert.equal(acknowledge<Result>((reply) => host.listeners.start?.(reply)).ok, true);
   tick();
+  assert.equal(second.snapshot()?.phase, 'select');
+  assert.equal(second.snapshot()?.leader, 'alex');
+  assert.equal(acknowledge<Result>((reply) => second.listeners.navigate?.(1, reply)).ok, false);
+  assert.equal(acknowledge<Result>((reply) => first.listeners.navigate?.(1, reply)).ok, true);
   assert.equal(second.snapshot()?.phase, 'playing');
 
   hub.disconnect(first);
@@ -137,4 +141,12 @@ test('phones pick exclusively and resume their character after the host starts',
   assert.equal(snapshot?.phase, 'playing');
   assert.equal(snapshot.players.find((player) => player.character === 'alex')?.connected, true);
   assert.equal(JSON.stringify(host.messages.state).includes(firstJoin.token), false);
+  assert.equal(snapshot.leader, 'rada');
+  assert.equal(acknowledge<Result>((reply) => second.listeners.navigate?.('select', reply)).ok, true);
+  assert.equal(host.snapshot()?.phase, 'select');
+  assert.equal(second.listeners.restore, undefined);
+  host.listeners.restore?.();
+  assert.equal(returning.snapshot()?.cleared, true);
+  assert.equal(acknowledge<Result>((reply) => second.listeners.navigate?.('lobby', reply)).ok, true);
+  assert.equal(host.snapshot()?.phase, 'lobby');
 });

@@ -76,3 +76,5 @@ body.in-game {
 .actions #light { background: #fff4ca }
 .future { position: absolute; bottom: calc(var(--edge) + var(--bottom)); right: calc(var(--edge) + var(--right)); display: flex; gap: .4em; white-space: nowrap; font-size: .81em }
 .future button { padding: .62em .85em }
+#leave { position: absolute; top: calc(var(--edge) + var(--top)); right: calc(var(--edge) + var(--right)); padding: .6em 1em; z-index: 1 }
+#panel .primary { margin-top: 1em }

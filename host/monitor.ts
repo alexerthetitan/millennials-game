@@ -16,7 +16,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot) {
     renderer = new WebGLRenderer({ canvas, antialias: true });
   } catch {
     app.textContent = controls.noGraphics;
-    return () => {};
+    return { update() {}, dispose() {} };
   }
   const clock = timeline(first);
   const world = createWorld(true);
@@ -65,5 +65,10 @@ export function startMonitor(app: HTMLElement, first: Snapshot) {
     canvas.dataset.frame = String(++frames);
     canvas.dataset.calls = String(renderer.info.render.calls);
   });
-  return clock.push;
+  return { update: clock.push, dispose() {
+    window.removeEventListener('resize', resize);
+    renderer.setAnimationLoop(null);
+    world.dispose();
+    renderer.dispose();
+  } };
 }
