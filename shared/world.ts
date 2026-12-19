@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { CHARACTERS, COLORS, type Character } from './constants.ts';
 import { buildApartment } from './level/blockout.ts';
 import { TORCH, type ApartmentModel, type ThreeRenderer } from './level/model.ts';
-import { DOOR_ROOMS, furniture, roomAt, rooms, taps, type RoomId } from './level/apartment.ts';
+import { DOOR_ROOMS, furniture, inRed, RED, roomAt, rooms, taps, type RoomId } from './level/apartment.ts';
+import { createRedRoom } from './redroom.ts';
 import { LURE } from './constants.ts';
 import { pieceRoom, RADIUS } from './level/motion.ts';
 import type { Snapshot } from './protocol.ts';
@@ -89,6 +90,8 @@ function waterStream(id: string) {
 export const DAYLIGHT = '#d6e1ea';
 /** The same windows once the power is cut: night. */
 export const NIGHT = '#05080d';
+const NIGHT_FOG = new THREE.Color(NIGHT), RED_FOG = new THREE.Color('#16040a');
+const NOTHING: ReadonlySet<RoomId> = new Set();
 /** Phone fog: off in acts 1–2 (far away), black and close in the horror act, so the torch beam ends in the dark. */
 const FOG = { clear: [60, 90], horror: [1.2, 8.5] } as const;
 
@@ -144,6 +147,10 @@ export function createWorld(security = false) {
   }
   let model: ApartmentModel | undefined;
   let last: Snapshot | undefined;
+  // Behind the red door (built from the loaded apartment; the blockout has no red room).
+  let red: ReturnType<typeof createRedRoom> | undefined;
+  let propRoom: RoomId | undefined;
+  let wallGone = false;
   for (const { group, tag } of characters.values()) {
     tag.visible = !security;
     scene.add(group);
@@ -157,6 +164,8 @@ export function createWorld(security = false) {
     scene.remove(frame, ...leaves.values(), ...surfaces.values());
     for (const mesh of [frame, ...leaves.values(), ...surfaces.values()]) { mesh.geometry.dispose(); mesh.material.dispose(); }
     scene.add(loaded.root);
+    red = createRedRoom(loaded, !security);
+    scene.add(red.holder, red.thermostat);
     // The water falls from the model's own tap or shower head, where it has one.
     for (const [id, { mesh }] of streams) {
       const node = STREAMS[id].node && loaded.root.getObjectByName(STREAMS[id].node!);
@@ -204,6 +213,11 @@ export function createWorld(security = false) {
       pile.rotation.y = heap.id * 2.4;
     });
     for (const [id, stream] of streams) stream.mesh.visible = stream.on = state.water.includes(id);
+    if (red) {
+      const at = red.update(state, me, performance.now());
+      propRoom = at && roomAt(at);
+      wallGone = !!state.red && state.red.thermostat !== 'wall' && state.red.thermostat !== 'hung';
+    }
     const sebi = state.sebi;
     npcRoom = sebi ? roomAt(sebi) : undefined;
     npc.group.visible = !!sebi;
@@ -244,6 +258,7 @@ export function createWorld(security = false) {
     // Lure props too: the first dropped pile or running tap must not compile a shader mid-round.
     for (const pile of piles) pile.visible = true;
     for (const stream of streams.values()) stream.mesh.visible = true;
+    if (red) red.holder.visible = red.thermostat.visible = true;
     for (const texture of model.lightmaps) renderer.initTexture(texture);
     if (compile) await compile();
     else {
@@ -257,17 +272,31 @@ export function createWorld(security = false) {
       await compiled;
     }
     for (const [leaf, shown] of leavesShown) leaf.visible = shown;
+    if (red) red.holder.visible = red.thermostat.visible = false;
     if (last) update(last);
   }
   function showRoom(id: RoomId) {
-    const seen = SEEN_FROM.get(id)!;
+    // From the flip on, Andrei's camera is the red room's: nothing of the flat is in its picture.
+    const behind = horror && id === RED.door;
+    const seen = behind ? NOTHING : SEEN_FROM.get(id)!;
     if (model) for (const [room, nodes] of model.byRoom) for (const node of nodes) node.visible = seen.has(room);
+    if (red) {
+      red.holder.visible = behind;
+      if (wallGone) for (const mesh of model!.thermostat) mesh.visible = false;
+      red.thermostat.visible = propRoom !== undefined && (propRoom === id || seen.has(propRoom));
+    }
     npc.group.visible = npcRoom === id;
     for (const [character, { group }] of characters) group.visible = locations.get(character) === id;
     piles.forEach((pile, i) => { pile.visible = pileRooms[i] !== undefined && seen.has(pileRooms[i]!); });
     for (const stream of streams.values()) stream.mesh.visible = stream.on && seen.has(stream.room);
   }
+  /** Phones: the red room is only drawn for an eye that is inside it. */
+  function view(eye: { x: number; z: number }) {
+    if (red) red.holder.visible = horror && inRed(eye);
+    if (fog) fog.color.copy(horror && inRed(eye) ? RED_FOG : NIGHT_FOG);
+  }
   function dispose() {
+    red?.dispose();
     TORCH.value = 0;
     model?.dispose();
     scene.environment?.dispose();
@@ -275,8 +304,9 @@ export function createWorld(security = false) {
       if (!(node instanceof THREE.Mesh || node instanceof THREE.Sprite)) return;
       node.geometry.dispose();
       if (node instanceof THREE.Sprite) node.material.map?.dispose();
-      node.material.dispose();
+      for (const material of [node.material].flat()) material.dispose();
     });
   }
-  return { scene, update, showRoom, attach, prepare, dispose, setSpectator, get model() { return model; } };
+  return { scene, update, showRoom, attach, prepare, dispose, setSpectator, view, get model() { return model; },
+    get redShapes() { return red?.shapes; } };
 }

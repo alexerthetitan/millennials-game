@@ -1,0 +1,279 @@
+// What is behind the red door (gameplay v2 §7): a copy of Sebi's room RED.dx metres east of the flat, with five
+// things wrong in it, knee-high red fog and the thermostat in a block of ice on the dresser. The copy reuses the
+// real room's meshes and materials (no new textures to download); the differences are small overlays drawn here.
+import * as THREE from 'three';
+import { REDROOM } from './constants.ts';
+import { RED, fromRed } from './level/apartment.ts';
+import { torchPatch, type ApartmentModel } from './level/model.ts';
+import { clues, redPoints, redSpots } from './level/red.ts';
+import type { RedState } from './protocol.ts';
+
+function canvas(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) {
+  const el = document.createElement('canvas');
+  el.width = w;
+  el.height = h;
+  draw(el.getContext('2d')!);
+  const texture = new THREE.CanvasTexture(el);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+/** A scroll with Sebi's face where the brush painting was. */
+function face(c: CanvasRenderingContext2D) {
+  c.fillStyle = '#d9cfb4';
+  c.fillRect(0, 0, 128, 288);
+  c.fillStyle = '#5a1712';
+  c.fillRect(0, 0, 128, 14);
+  c.fillRect(0, 274, 128, 14);
+  c.fillStyle = '#e8dccb';
+  c.beginPath();
+  c.ellipse(64, 138, 40, 54, 0, 0, Math.PI * 2);
+  c.fill();
+  c.fillStyle = '#17120f';
+  c.beginPath();
+  c.ellipse(64, 96, 43, 26, 0, Math.PI, 0);
+  c.fill();
+  for (const x of [46, 82]) {
+    c.beginPath();
+    c.ellipse(x, 130, 8, 11, 0, 0, Math.PI * 2);
+    c.fill();
+  }
+  c.strokeStyle = '#17120f';
+  c.lineWidth = 4;
+  c.beginPath();
+  c.arc(64, 150, 26, .15 * Math.PI, .85 * Math.PI);
+  c.stroke();
+}
+
+function sign(c: CanvasRenderingContext2D) {
+  c.textAlign = 'center';
+  c.font = '700 54px Georgia, serif';
+  c.fillStyle = '#efe6d6';
+  c.fillText('LIVE', 128, 58);
+  c.fillText('LAUGH', 128, 124);
+  c.fillStyle = '#d0202a';
+  c.fillText('LEAVE', 128, 190);
+}
+
+function clock(c: CanvasRenderingContext2D) {
+  c.fillStyle = '#0a0000';
+  c.fillRect(0, 0, 128, 56);
+  c.fillStyle = '#ff2a1a';
+  c.font = '700 44px ui-monospace, Menlo, monospace';
+  c.textAlign = 'center';
+  c.fillText('23:00', 64, 44);
+}
+
+/** The TV in the copy: a camera picture of someone standing in this very room. */
+function feed(c: CanvasRenderingContext2D) {
+  c.fillStyle = '#0d1512';
+  c.fillRect(0, 0, 256, 144);
+  c.fillStyle = '#26382f';
+  c.fillRect(0, 96, 256, 48);
+  c.fillStyle = '#8fb39f';
+  c.beginPath();
+  c.arc(128, 58, 13, 0, Math.PI * 2);
+  c.fill();
+  c.fillRect(114, 72, 28, 46);
+  c.fillStyle = 'rgba(0,0,0,.25)';
+  for (let y = 0; y < 144; y += 4) c.fillRect(0, y, 256, 1);
+  c.fillStyle = '#ff3a2a';
+  c.beginPath();
+  c.arc(18, 18, 6, 0, Math.PI * 2);
+  c.fill();
+  c.fillStyle = '#cfe3d8';
+  c.font = '600 15px ui-monospace, Menlo, monospace';
+  c.fillText('REC  CAM ???', 32, 23);
+}
+
+/** Lit only by the torch on phones (like the rest of the dark flat); a dim picture of itself on the TV. */
+function prop(options: THREE.MeshBasicMaterialParameters, phone: boolean, glow = .16) {
+  const material = new THREE.MeshBasicMaterial(options);
+  if (phone) {
+    material.onBeforeCompile = (shader) => {
+      torchPatch(shader);
+      shader.fragmentShader = shader.fragmentShader.replace('outgoingLight += diffuseColor.rgb * torch',
+        `outgoingLight *= ${glow.toFixed(2)};\n\toutgoingLight += diffuseColor.rgb * torch`);
+    };
+    material.customProgramCacheKey = () => 'red-prop-' + glow;
+  } else material.color.multiplyScalar(.55);
+  return material;
+}
+
+export function createRedRoom(model: ApartmentModel, phone: boolean) {
+  const holder = new THREE.Group();
+  holder.name = 'red';
+  holder.visible = false;
+  // Everything below is placed in the real room's coordinates and moved east as one.
+  const shift = new THREE.Group();
+  shift.position.x = RED.dx;
+  holder.add(shift);
+  const thermostats = new Set(model.thermostat);
+  for (const node of model.byRoom.get('sebi') ?? []) {
+    if (thermostats.has(node as THREE.Mesh)) continue;
+    const copy = node.clone(true);
+    copy.visible = true;
+    // No thermostat on this wall: it is in the ice.
+    const gone: THREE.Object3D[] = [];
+    copy.traverse((part) => { if (/thermostat/i.test(part.name)) gone.push(part); });
+    for (const part of gone) part.removeFromParent();
+    shift.add(copy);
+  }
+  const leaf = model.leaves.get('sebi')?.clone(true);
+  if (leaf) {
+    leaf.visible = true;
+    shift.add(leaf);
+  }
+  const made: (THREE.Mesh | THREE.LineSegments)[] = [];
+  const add = <T extends THREE.Mesh | THREE.LineSegments>(mesh: T, x: number, y: number, z: number) => {
+    mesh.position.set(x, y, z);
+    shift.add(mesh);
+    made.push(mesh);
+    return mesh;
+  };
+  const plane = (w: number, h: number, material: THREE.Material) => new THREE.Mesh(new THREE.PlaneGeometry(w, h), material);
+
+  // 1. The three scrolls over the bed show his face.
+  const scroll = prop({ map: canvas(128, 288, face) }, phone);
+  scroll.polygonOffset = true;
+  scroll.polygonOffsetFactor = scroll.polygonOffsetUnits = -4;
+  for (const x of [2.47, 2.89, 3.31]) add(plane(.36, .79, scroll), x, 1.665, .535);
+  // 2. The bonsai on the shelf is dead: a dry husk over the leaves, bare twigs.
+  const husk = prop({ color: '#3a281c' }, phone);
+  add(new THREE.Mesh(new THREE.IcosahedronGeometry(.15, 0), husk), 1.18, 1.95, .71).scale.set(1, .95, .7);
+  for (const [dx, dy, tilt] of [[-.1, .16, .7], [.08, .2, -.5], [0, .24, .1]]) {
+    add(new THREE.Mesh(new THREE.BoxGeometry(.012, .2, .012), husk), 1.18 + dx, 1.95 + dy, .71).rotation.z = tilt;
+  }
+  // 3. His TV shows a camera picture of this room.
+  const screen = add(plane(1.16, .7, new THREE.MeshBasicMaterial({ map: canvas(256, 144, feed) })), 2.735, 1.2, 4.595);
+  screen.rotation.y = Math.PI;
+  // 4. LIVE LAUGH LEAVE, on the wall by the door.
+  const letters = add(plane(.62, .5, prop({ map: canvas(256, 208, sign), transparent: true }, phone, .3)), 4.725, 1.95, 2.65);
+  letters.rotation.y = -Math.PI / 2;
+  // 5. The clock on the nightstand says 23:00, in red.
+  add(plane(.2, .088, new THREE.MeshBasicMaterial({ map: canvas(128, 56, clock) })), 3.87, .66, .7);
+
+  // Knee-high red fog over the whole floor.
+  // Low over the floor: seen from standing height it reads as a red glow on the floor, not a band across the room.
+  const haze = add(plane(3.9, 4.3, new THREE.MeshBasicMaterial({ color: '#8a0d14', transparent: true, opacity: .2,
+    depthWrite: false, side: THREE.DoubleSide })), 2.85, .07, 2.65);
+  haze.rotation.x = -Math.PI / 2;
+  haze.renderOrder = 2;
+
+  // The ice block on the dresser, the cracks on its face, and the thermostat (which later travels: in a hand,
+  // on the floor).
+  const ice = fromRed(redPoints.ice);
+  const block = add(new THREE.Mesh(new THREE.BoxGeometry(.38, .34, .3), new THREE.MeshBasicMaterial({ color: '#a9dcff',
+    transparent: true, opacity: .5, depthWrite: false })), ice.x, .97, ice.z);
+  block.renderOrder = 3;
+  const lines: number[] = [];
+  const zig = (x: number, y: number, steps: [number, number][]) => {
+    for (const [dx, dy] of steps) {
+      lines.push(x, y, 0, x + dx, y + dy, 0);
+      x += dx;
+      y += dy;
+    }
+  };
+  const perCrack = 5;
+  zig(-.17, .12, [[.06, -.05], [.03, .04], [.05, -.09], [.04, .03], [.05, -.06]]);
+  zig(.16, .15, [[-.05, -.07], [.03, -.04], [-.07, -.05], [-.02, -.06], [-.06, -.03]]);
+  zig(-.02, -.16, [[.03, .07], [-.05, .05], [.04, .06], [-.03, .05], [.05, .04]]);
+  const cracks = add(new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',
+    new THREE.Float32BufferAttribute(lines, 3)), new THREE.LineBasicMaterial({ color: '#ffffff' })), ice.x, .97, ice.z - .153);
+  cracks.renderOrder = 4;
+  cracks.geometry.setDrawRange(0, 0);
+
+  // The thermostat itself: dark body, lit display. Not under `shift`: it leaves the red room.
+  const thermostat = new THREE.Mesh(new THREE.BoxGeometry(.17, .12, .05), [
+    ...Array.from({ length: 4 }, () => new THREE.MeshBasicMaterial({ color: '#1b1d21' })),
+    new THREE.MeshBasicMaterial({ color: '#ff8a1e' }), new THREE.MeshBasicMaterial({ color: '#1b1d21' }),
+  ]);
+  thermostat.visible = false;
+  // A ghost's ping: a small mark over one object, for the living.
+  const mark = new THREE.Mesh(new THREE.OctahedronGeometry(.07), new THREE.MeshBasicMaterial({ color: '#ffd21f',
+    transparent: true, opacity: .9, depthTest: false }));
+  mark.renderOrder = 6;
+  mark.visible = false;
+  holder.add(mark);
+
+  // Outline shapes for USE targets, in world space, keyed like shapeKey() in highlight.ts.
+  const shapes = new Map<string, THREE.BufferGeometry>();
+  const moved = (key: string, dx: number) => {
+    const geometry = model.shapes.get(key)?.clone();
+    geometry?.translate(dx, 0, 0);
+    return geometry;
+  };
+  for (const clue of clues) {
+    const size = clue.id === 'scrolls' ? [1.24, .8, .06] : clue.id === 'tv' ? [1.2, .74, .08] : clue.id === 'sign' ? [.06, .5, .62]
+      : clue.id === 'plant' ? [.5, 1, .5] : [.24, .26, .2];
+    shapes.set(`clue:${clue.id}`, new THREE.BoxGeometry(size[0], size[1], size[2]).translate(clue.x, clue.y, clue.z));
+  }
+  shapes.set('take:thermostat', new THREE.BoxGeometry(.4, .36, .32).translate(redPoints.ice.x, .97, redPoints.ice.z));
+  const door = moved('door:sebi:closed', RED.dx);
+  if (door) shapes.set('exit:red', door);
+  const bed = moved('hide:sebiBed', RED.dx);
+  if (bed) shapes.set('hide:redBed', bed);
+  const curtain = redSpots[1].box;
+  shapes.set('hide:redCurtain', new THREE.BoxGeometry(curtain.w, 2.3, curtain.d)
+    .translate(curtain.x + curtain.w / 2, 1.16, curtain.z + curtain.d / 2));
+  const redDoor = model.shapes.get(`door:${RED.door}:closed`);
+  if (redDoor) shapes.set(`red:${RED.door}`, redDoor.clone());
+  const mount = model.shapes.get('thermostat:sebi');
+  if (mount) shapes.set('hang:sebi', mount.clone());
+
+  // The red door itself: Andrei's door leaf, repainted from the flip on. Its own materials change colour (the
+  // leaves have one material set per door): no new material, so nothing compiles at the flip.
+  let painted = false;
+
+  let shown = -1;
+  /** `eye`: the phone's own player (their thermostat-in-hand is not drawn, the HUD says it). `time` in ms. */
+  function update(state: { act?: number; red?: RedState; sebi?: { x: number; z: number; yaw: number };
+    players: { character: string; x: number; z: number; yaw: number; carrying?: string; ghost?: boolean }[] },
+  eye: string | undefined, time: number) {
+    const red = state.red;
+    if (!!red !== painted) {
+      painted = !!red;
+      model.paintDoor(RED.door, painted ? '#b3121c' : undefined);
+    }
+    for (const mesh of model.thermostat) mesh.visible = !red || red.thermostat === 'wall' || red.thermostat === 'hung';
+    const found = red?.found.length ?? 0;
+    if (found !== shown) {
+      shown = found;
+      cracks.geometry.setDrawRange(0, Math.min(found, REDROOM.need) * perCrack * 2);
+    }
+    block.visible = cracks.visible = !!red && found < REDROOM.need && red.thermostat === 'ice';
+    const place = red?.thermostat;
+    const carrier = place === 'carried' ? state.players.find((p) => p.carrying === 'thermostat') : undefined;
+    const hand = place === 'sebi' ? state.sebi : carrier;
+    thermostat.visible = place === 'ice' || place === 'floor' || !!hand && (place === 'sebi' || carrier?.character !== eye);
+    if (place === 'ice') {
+      thermostat.position.set(redPoints.ice.x, .97, redPoints.ice.z);
+      thermostat.rotation.set(0, Math.PI, 0);
+    } else if (place === 'floor' && red?.at) {
+      thermostat.position.set(red.at.x, .05 + .02 * Math.sin(time / 300), red.at.z);
+      thermostat.rotation.set(-Math.PI / 2, 0, time / 900);
+    } else if (hand) {
+      thermostat.position.set(hand.x - Math.sin(hand.yaw) * .32, 1.05, hand.z - Math.cos(hand.yaw) * .32);
+      thermostat.rotation.set(0, hand.yaw + Math.PI, 0);
+    }
+    const ping = red?.ping && clues.find((clue) => clue.id === red.ping!.id);
+    const me = state.players.find((p) => p.character === eye);
+    mark.visible = !!ping && !!eye && !me?.ghost;
+    if (ping) mark.position.set(ping.x, ping.y + .3 + .04 * Math.sin(time / 200), ping.z);
+    mark.rotation.y = time / 500;
+    return thermostat.visible ? { x: thermostat.position.x, z: thermostat.position.z } : undefined;
+  }
+
+  function dispose() {
+    for (const mesh of [...made, thermostat, mark]) {
+      mesh.geometry.dispose();
+      for (const material of [mesh.material].flat()) {
+        (material as THREE.MeshBasicMaterial).map?.dispose();
+        material.dispose();
+      }
+    }
+    if (painted) model.paintDoor(RED.door);
+    for (const shape of shapes.values()) shape.dispose();
+  }
+  return { holder, thermostat, shapes, update, dispose };
+}

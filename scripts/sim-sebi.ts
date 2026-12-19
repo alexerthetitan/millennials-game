@@ -10,13 +10,22 @@
 // sometimes drop their phone mid-walk or mid-lecture (back 10 s later). Ghosts leave the World. Reports catches per
 // outcome, catches that never end, the longest grab-to-kitchen walk, ear walks over 25 s, a chase target that is a
 // ghost or offline for over 3 s, and the captive inside a wall.
+// Step 6 adds the red door (design §7): after the flip Sebi carries the thermostat into the ice; a scripted bot
+// goes through the red door, uses a difference every 8-20 s (a wrong object 20 % of the time, which makes a noise),
+// hides under the copy of the bed when he comes (holds the breath 85 % of the time), takes the thermostat at three
+// cracks, walks it back at 70 % speed (caught: it falls there and the bot walks back for it) and hangs it. Reports
+// red checks (timed ones against "due": 40 s after his last one, 6 s sooner per crack, min 10 s, counted from when he
+// is free again; on time = started within 3 s of due), alarm checks (after a wrong USE) and their delay, and the
+// longest stretch he is away from the hunt on red-door business (Carry + RedCheck).
 // Run: node scripts/sim-sebi.ts   (exit code 1 when a round breaks one of the rules)
 import { type Lure, type Noise, Sebi, type World } from '../server/sebi.ts';
 import { ThermalRound } from '../server/thermal.ts';
-import { ACTS, CHECK, HZ, ROUND, type Character } from '../shared/constants.ts';
+import { ACTS, CHECK, HZ, REDROOM, ROUND, WALK_SPEED, type Character } from '../shared/constants.ts';
 import type { Player } from '../shared/protocol.ts';
 import { sebiTakes } from '../shared/data/sebi-questions.ts';
-import { doors, landmarks, radiators, roomAt, rooms, taps, windows as glazing, type Point, type RoomId } from '../shared/level/apartment.ts';
+import { doors, inRed, landmarks, radiators, RED, roomAt, rooms, taps, windows as glazing, type Point, type RoomId } from '../shared/level/apartment.ts';
+import { clues, redPoints, type ThermostatPlace } from '../shared/level/red.ts';
+import { route } from '../server/navigation.ts';
 import { approach, blocked, pieceRoom } from '../shared/level/motion.ts';
 
 const roundCount = 20;
@@ -58,7 +67,24 @@ const longEarWalk = 25 * HZ;
 const badTarget = 3 * HZ;
 /** Where an idle bot waits (the gaming room, far from his routine). */
 const parked = { x: 3.6, z: 10.3 };
-interface Bot { player: Player; ghost: boolean; back?: number; answerAt?: number; answerKey?: string; drop?: 'walk' | 'lecture' }
+interface Bot { player: Player; ghost: boolean; back?: number; answerAt?: number; answerKey?: string; drop?: 'walk' | 'lecture';
+  /** Step 6: the red-room bot's hiding spot, whether it fails to hold its breath, and its walk (path, speed). */
+  hidden?: string; slips?: boolean; path?: Point[] }
+/** Step 6: a timed red check counts as on time when it starts within this long of due. */
+const redSlack = 3 * HZ;
+/** Walk a bot one tick along `bot.path` at `speed` m/s. True once there. */
+function stepBot(bot: Bot, speed: number) {
+  let budget = speed / HZ;
+  while (budget > 0 && bot.path?.length) {
+    const next = bot.path[0];
+    const d = Math.hypot(next.x - bot.player.x, next.z - bot.player.z);
+    if (d <= budget) { bot.player.x = next.x; bot.player.z = next.z; bot.path.shift(); budget -= d; continue; }
+    bot.player.x += (next.x - bot.player.x) * budget / d;
+    bot.player.z += (next.z - bot.player.z) * budget / d;
+    budget = 0;
+  }
+  return !bot.path?.length;
+}
 const kinds = ['clothes', 'water', 'light'] as const;
 
 function simulate(index: number) {
@@ -96,6 +122,18 @@ function simulate(index: number) {
   const knocker = seeded(5000 + index);
   let nextKnock = Infinity, knocks = 0, followed = 0, reached = 0, pendingKnock: { room: string; until: number } | undefined;
   const ignoredIn: Record<string, number> = {};
+  // Step 6: the red door. `job`: what the red bot does next; its own random stream keeps the rest unchanged.
+  const redScript = seeded(7000 + index);
+  const red = { thermostat: 'wall' as ThermostatPlace, cracks: 0, alarm: false, at: undefined as Point | undefined,
+    rip: () => { red.thermostat = 'sebi'; }, place: () => { red.thermostat = 'ice'; } };
+  const found: string[] = [];
+  let redBot: Bot | undefined, job: 'enter' | 'clue' | 'carry' | 'fetch' | 'done' = 'enter', jobAt = Infinity;
+  let redOut: number | undefined, redCracksOut = 0, alarmAt: number | undefined;
+  const redChecks: { at: number; due?: number; kind: 'timed' | 'alarm'; late?: number; cracksRose?: boolean; gap?: number; cracksOut?: number }[] = [];
+  let awayRun = 0, longestAway = 0, wrongUses = 0, slipsFound = 0, carrierCaught = 0, hungAt: number | undefined, iceAt: number | undefined;
+  /** The next timed check's due tick (by the code's rule: cracks counted when he left the red room), slid forward
+   *  while he is busy; `cracksRose`: a crack happened inside the current gap. */
+  let due: number | undefined, cracksRose = false;
 
   // Scripted heater: holds from a varied start, lets go when Sebi reaches the dial in acts 1-2; in act 3 it holds
   // in bursts. A scripted player closes each window 6-14 s after Sebi opened it.
@@ -122,18 +160,23 @@ function simulate(index: number) {
         events.push(`${seconds(tick)}s window ${room} closed by the scripted player`);
       }
     }
-    round.tick({ holders: on ? 1 : 0, windows: windows.length, away: false });
+    round.tick({ holders: on ? 1 : 0, windows: windows.length, away: round.act === 3 && red.thermostat !== 'hung' });
     if (round.flipTick === round.elapsed) {
       // The flip ends a lecture or an ear walk on the spot (by design): no release, the captive is just free.
       if (seb.lecture || seb.captive()) { cutByFlip++; events.push(`${seconds(round.elapsed)}s the flip cuts a catch`); }
       dark.splice(0, dark.length, ...rooms.map(({ id }) => id));
+      // As the Room does: Andrei's door turns red and stays shut.
+      if (!closed.includes(RED.door)) closed.push(RED.door);
+      // ...and lures left in his room are gone.
+      for (let i = lures.length - 1; i >= 0; i--) if (roomAt(lures[i]) === RED.door) lures.splice(i, 1);
       seb.flip();
       events.push(`${seconds(round.elapsed)}s flip at ${round.temperature} °C`);
     }
     // A running player somewhere near Sebi every ~12 s from act 2 on (3-8 m away, on a patrol point).
     const noises: Noise[] = [];
     if (round.act >= 2 && script() < 1 / (12 * HZ)) {
-      const points = Object.values(landmarks.patrol) as Point[];
+      // Step 6: nobody runs inside Andrei's sealed room after the flip.
+      const points = (Object.values(landmarks.patrol) as Point[]).filter((p) => round.act < 3 || roomAt(p) !== RED.door);
       const near = points.filter((p) => { const d = Math.hypot(p.x - previous.x, p.z - previous.z); return d > 1 && d < 8; });
       const at = near[Math.floor(script() * near.length)];
       if (at) { noises.push({ kind: 'run', x: at.x, z: at.z }); noisesHeard++; }
@@ -141,7 +184,9 @@ function simulate(index: number) {
     let knockedNow: string | undefined;
     if (round.act === 3 && nextKnock === Infinity) nextKnock = tick + (10 + Math.floor(knocker() * 16)) * HZ;
     if (tick >= nextKnock) {
-      const room = radiators[Math.floor(knocker() * radiators.length)];
+      // Step 6: the Room refuses a knock in Andrei's room after the flip (it is behind the red door).
+      const open = radiators.filter((r) => r !== RED.door);
+      const room = open[Math.floor(knocker() * open.length)];
       const pane = glazing.find((w) => w.room === room)!;
       noises.push({ kind: 'knock', loud: true, ...approach(pane.box, pane.room) });
       knocks++;
@@ -206,7 +251,7 @@ function simulate(index: number) {
       }
     }
     if (tick >= nextCatch && seb.approachable) {
-      const bot = bots.find((b) => !b.ghost && b.player.connected && b !== bots[(tick / catchEvery | 0) % 2 ? 0 : 1]) ?? bots.find((b) => !b.ghost && b.player.connected);
+      const bot = bots.find((b) => !b.ghost && b !== redBot && b.player.connected && b !== bots[(tick / catchEvery | 0) % 2 ? 0 : 1]) ?? bots.find((b) => !b.ghost && b !== redBot && b.player.connected);
       if (bot) {
         const s = seb.snapshot();
         const options = [.9, -.9].map((d) => ({ x: s.x - Math.sin(s.yaw) * d, z: s.z - Math.cos(s.yaw) * d }));
@@ -222,10 +267,104 @@ function simulate(index: number) {
       }
       nextCatch = tick + catchEvery + Math.floor((script() - .5) * 10 * HZ);
     }
+    // Step 6: the red-room bot (the last living bot; another takes over if it turns ghost).
+    if (redBot?.ghost) { redBot = undefined; job = red.thermostat === 'carried' ? 'fetch' : job; }
+    if (red.thermostat === 'ice' && iceAt === undefined) { iceAt = tick; events.push(`${seconds(tick)}s thermostat in the ice`); }
+    if (!redBot && iceAt !== undefined && job !== 'done') {
+      redBot = [...bots].reverse().find((b) => !b.ghost);
+      if (redBot) { jobAt = tick + 3 * HZ; redBot.path = undefined; }
+    }
+    const busyBot = redBot && (seb.captive()?.character === redBot.player.character || seb.lecture?.character === redBot.player.character);
+    if (redBot && !busyBot && redBot.player.connected) {
+      const bot = redBot;
+      const coming = seb.snapshot().state === 'RedCheck';
+      // He is coming: under the copy of the bed (not when carrying, a carrier cannot hide).
+      if (coming && inRed(bot.player) && !bot.hidden && job === 'clue') {
+        bot.hidden = 'redBed'; bot.slips = redScript() < .15;
+        events.push(`${seconds(tick)}s ${bot.player.character} hides under the red bed${bot.slips ? ' (will not hold the breath)' : ''}`);
+      }
+      if (!coming && bot.hidden) { bot.hidden = undefined; jobAt = tick + Math.floor((2 + redScript() * 4) * HZ); }
+      if (job === 'enter' && tick >= jobAt && red.thermostat === 'ice') {
+        Object.assign(bot.player, redPoints.stand);
+        job = 'clue'; jobAt = tick + Math.floor((8 + redScript() * 12) * HZ);
+        events.push(`${seconds(tick)}s ${bot.player.character} goes through the red door`);
+      } else if (job === 'clue' && !bot.hidden && tick >= jobAt) {
+        if (!inRed(bot.player)) { job = 'enter'; jobAt = tick + 5 * HZ; }
+        else if (found.length >= REDROOM.need) {
+          // Take it, tap the door, walk it to Sebi's wall at 70 %.
+          red.thermostat = 'carried';
+          Object.assign(bot.player, redPoints.hall);
+          bot.path = [...route(bot.player, landmarks.thermostat), landmarks.thermostat];
+          job = 'carry';
+          events.push(`${seconds(tick)}s ${bot.player.character} takes the thermostat out`);
+        } else if (redScript() < .2) {
+          wrongUses++; red.alarm = true; alarmAt = tick;
+          noises.push({ kind: 'clue', loud: true, ...redPoints.hall });
+          events.push(`${seconds(tick)}s ${bot.player.character} uses an ordinary object (noise)`);
+          jobAt = tick + Math.floor((8 + redScript() * 12) * HZ);
+        } else {
+          const next = clues.find((c) => c.real && !found.includes(c.id))!;
+          found.push(next.id); red.cracks = found.length; cracksRose = true;
+          events.push(`${seconds(tick)}s crack ${found.length} (${next.id})`);
+          jobAt = tick + Math.floor((8 + redScript() * 12) * HZ);
+        }
+      } else if (job === 'carry') {
+        if (stepBot(bot, WALK_SPEED * REDROOM.carrySlow)) {
+          red.thermostat = 'hung'; hungAt = tick; job = 'done'; redBot = undefined;
+          events.push(`${seconds(tick)}s thermostat hung back on Sebi's wall`);
+        }
+      } else if (job === 'fetch') {
+        if (red.thermostat === 'floor' && red.at) {
+          if (!bot.path) bot.path = [...route(bot.player, red.at), red.at];
+          if (stepBot(bot, WALK_SPEED)) {
+            red.thermostat = 'carried'; red.at = undefined; job = 'carry';
+            bot.path = [...route(bot.player, landmarks.thermostat), landmarks.thermostat];
+            events.push(`${seconds(tick)}s ${bot.player.character} picks the thermostat up from the floor`);
+          }
+        }
+      }
+    }
+    const redHidden = (b: Bot) => b === redBot && !!b.hidden;
     const world: World = { round, closed, dark, windows, burned, noises, lures: [...lures].sort((a, b) => a.since - b.since), fix,
-      players: bots.filter((b) => !b.ghost).map((b) => b.player), found: () => [], hiding: () => undefined };
+      players: bots.filter((b) => !b.ghost && !redHidden(b)).map((b) => b.player),
+      found: (spot) => {
+        const bot = spot === 'red' && redBot?.hidden && redBot.slips ? redBot : undefined;
+        if (!bot) return [];
+        bot.hidden = undefined; slipsFound++;
+        return [bot.player];
+      },
+      hiding: (character) => bots.find((b) => b.player.character === character)?.hidden,
+      red: { thermostat: red.thermostat, cracks: red.cracks, alarm: red.alarm, rip: red.rip, place: red.place } };
     const stateBefore = seb.snapshot().state;
     seb.tick(world);
+    // Step 6 metrics. A red check starts when he turns to RedCheck from the hunt.
+    const now = seb.snapshot();
+    if (now.state === 'RedCheck') red.alarm = false;
+    const free = now.state === 'Hunt' || now.state === 'Investigate';
+    if (due !== undefined && tick >= due && !free) due = tick + 1;
+    if (now.state === 'RedCheck' && stateBefore !== 'RedCheck' && !inRed(now)) {
+      if (alarmAt !== undefined) { redChecks.push({ at: tick, kind: 'alarm', late: tick - alarmAt }); alarmAt = undefined; }
+      else {
+        redChecks.push({ at: tick, kind: 'timed', due, cracksRose, gap: redOut === undefined ? undefined : tick - redOut, cracksOut: redCracksOut });
+      }
+      events.push(`${seconds(tick)}s RED CHECK (${redChecks.at(-1)!.kind}, ${red.cracks} cracks)`);
+    }
+    // He leaves the red room (Carry or RedCheck ends on the hall spot).
+    if ((stateBefore === 'RedCheck' || stateBefore === 'Carry') && now.state !== stateBefore && !inRed(now)) {
+      redOut = tick; redCracksOut = red.cracks; cracksRose = false;
+      due = tick + Math.max(10 * HZ, REDROOM.checkTicks - REDROOM.checkStep * red.cracks);
+    }
+    if (red.thermostat !== 'ice') due = undefined;
+    // Due counts from when he is free again: a check that is due while he lectures someone waits for him.
+    const awayNow = now.state === 'Carry' || now.state === 'RedCheck';
+    awayRun = awayNow ? awayRun + 1 : 0;
+    longestAway = Math.max(longestAway, awayRun);
+    // The carrier caught: the thermostat falls there (as the Room does).
+    const cap = seb.captive();
+    if (cap && redBot && cap.character === redBot.player.character && red.thermostat === 'carried') {
+      red.thermostat = 'floor'; red.at = { x: redBot.player.x, z: redBot.player.z }; job = 'fetch'; redBot.path = undefined; carrierCaught++;
+      events.push(`${seconds(tick)}s the carrier is caught: the thermostat falls at ${red.at.x.toFixed(1)}, ${red.at.z.toFixed(1)}`);
+    }
     if (knockedNow) {
       const after = seb.snapshot();
       events.push(`${seconds(round.elapsed)}s ghost knock in ${knockedNow} (he was ${stateBefore} in ${roomAt(after)}, now ${after.state})`);
@@ -241,14 +380,15 @@ function simulate(index: number) {
       }
     }
     // As the Room does: the released player gets the outcome; the captive is placed where he says.
-    const free = seb.takeReleased();
-    if (free) {
+    const out = seb.takeReleased();
+    if (out) {
       released++;
-      outcomes[free.outcome]++;
-      const bot = bots.find((b) => b.player.character === free.character)!;
-      if (free.outcome === 'ghost') bot.ghost = true;
+      outcomes[out.outcome]++;
+      const bot = bots.find((b) => b.player.character === out.character)!;
+      if (out.outcome === 'ghost') bot.ghost = true;
       if (bot.ghost || round.act < 3) Object.assign(bot.player, parked);
-      events.push(`${seconds(round.elapsed)}s ${free.character} released: ${free.outcome}`);
+      events.push(`${seconds(round.elapsed)}s ${out.character} released: ${out.outcome}`);
+      if (bot === redBot) { bot.path = undefined; if (job === 'clue') { job = 'enter'; jobAt = tick + 5 * HZ; } }
     }
     const captive = seb.captive();
     const held = captive && bots.find((b) => b.player.character === captive.character);
@@ -336,7 +476,9 @@ function simulate(index: number) {
 
     // Through a wall or a closed door: the pose, and the midpoint of this tick's step, must be free floor.
     const mid = { x: (pose.x + previous.x) / 2, z: (pose.z + previous.z) / 2 };
-    if (![pose.x, pose.z, pose.yaw].every(Number.isFinite) || blocked(pose, closed) || blocked(mid, closed)) {
+    // Step 6: through the red door is a teleport (hall ↔ 30 m east): no midpoint there.
+    const teleport = Math.hypot(pose.x - previous.x, pose.z - previous.z) > 5;
+    if (![pose.x, pose.z, pose.yaw].every(Number.isFinite) || blocked(pose, closed) || (!teleport && blocked(mid, closed))) {
       if (!violations) events.push(`${seconds(round.elapsed)}s WALL at ${room} (${pose.x.toFixed(2)}, ${pose.z.toFixed(2)})`);
       violations++;
     }
@@ -345,7 +487,9 @@ function simulate(index: number) {
   // A catch still open when the round ends is not a catch that never ended; any other grab must have a release.
   const openCatch = seb.lecture || seb.captive() ? 1 : 0;
   // A round won in the middle of a check is fine; a check still open on a lost round is not.
-  if (previous.check && round.phase !== 'won') unfinishedChecks++;
+  // Step 6: a round can now be lost on time (both bots ghosts, the thermostat stuck in the ice); a check that started
+  // less than `longestCheck` before that end is still running, not stuck (a stuck one was counted above).
+  if (previous.check && round.phase !== 'won' && round.phase !== 'lost') unfinishedChecks++;
 
   return {
     round: index + 1, variant, outcome: round.phase, seconds: seconds(round.elapsed), act: round.act,
@@ -360,6 +504,8 @@ function simulate(index: number) {
     unended: grabs - released - openCatch - cutByFlip, cutByFlip, longestWalk: seconds(longestWalk), longWalks, drops, captiveWalls,
     worstTarget: seconds(worstTarget), badTargets, ghostTarget, ghosts: bots.filter((b) => b.ghost).length,
     knocks, followed, reached, ignoredIn,
+    iceAt: iceAt === undefined ? '-' : seconds(iceAt), hungAt: hungAt === undefined ? '-' : seconds(hungAt), cracks: found.length,
+    wrongUses, slipsFound, carrierCaught, redChecks, longestAway: seconds(longestAway), redCracksOut,
     outcomes, takenClothes: taken.clothes, takenWater: taken.water, takenLight: taken.light, roomTicks, events,
   };
 }
@@ -369,7 +515,8 @@ function loop(variant: number) {
   const seb = new Sebi(variant, { random: seeded(variant) });
   const round = new ThermalRound();
   const windows: string[] = [];
-  const world: World = { round, closed: doors.map(({ id }) => id), dark: [], windows, burned: [], noises: [], lures: [], fix: () => {}, players: [], found: () => [], hiding: () => undefined };
+  const world: World = { round, closed: doors.map(({ id }) => id), dark: [], windows, burned: [], noises: [], lures: [], fix: () => {}, players: [], found: () => [], hiding: () => undefined,
+    red: { thermostat: 'wall', cracks: 0, alarm: false, rip: () => {}, place: () => {} } };
   const stops: string[] = [];
   const opened: string[] = [];
   for (let tick = 0; tick < 240 * HZ; tick++) {
@@ -388,7 +535,8 @@ console.table([0, 1].map(loop));
 const results = Array.from({ length: roundCount }, (_, index) => simulate(index));
 console.table(results.map(({ roomTicks: _r, events: _e, takenClothes: _c, takenWater: _w, takenLight: _l, outcomes: _o,
   grabs: _g, catches: _k, unended: _u, longestWalk: _lw, longWalks: _ls, drops: _d, captiveWalls: _cw, worstTarget: _wt,
-  badTargets: _bt, ghostTarget: _gt, ghosts: _gh, cutByFlip: _cf, knocks: _kn, followed: _fo, reached: _re, ignoredIn: _ig, ...row }) => row));
+  badTargets: _bt, ghostTarget: _gt, ghosts: _gh, cutByFlip: _cf, knocks: _kn, followed: _fo, reached: _re, ignoredIn: _ig,
+  iceAt: _ia, hungAt: _ha, cracks: _cr, wrongUses: _wu, slipsFound: _sf, carrierCaught: _cc, redChecks: _rc, longestAway: _la, redCracksOut: _ro, ...row }) => row));
 console.log('Step 4 catches (catches = sitcom/survive/escape/ghost)');
 console.table(results.map(({ round, act, grabs, catches, cutByFlip, unended, longestWalk, longWalks, drops, captiveWalls, worstTarget, badTargets, ghostTarget, ghosts }) =>
   ({ round, act, grabs, catches, cutByFlip, unended, longestWalk, longWalks, drops, captiveWalls, worstTarget, badTargets, ghostTarget, ghosts })));
@@ -402,6 +550,25 @@ for (const r of results) for (const [k, v] of Object.entries(r.ignoredIn)) ignor
 console.log(`Ghost knocks (act 3, every 10-25 s): ${results.reduce((s, r) => s + r.knocks, 0)} knocks, followed `
   + `${results.reduce((s, r) => s + r.followed, 0)} (reached the room while investigating ${results.reduce((s, r) => s + r.reached, 0)}); `
   + `not followed, by his state at the knock: ${JSON.stringify(ignored)}`);
+console.log('Step 6 red door (timed checks: gap from his last red exit to the start, vs due = 40 s - 6 s per crack, min 10 s)');
+const late = (c: { at: number; due?: number }) => c.due === undefined ? 0 : c.at - c.due;
+console.table(results.map(({ round, outcome, iceAt, hungAt, cracks, wrongUses, slipsFound, carrierCaught, redChecks, longestAway }) => ({
+  round, outcome, iceAt, hungAt, cracks, wrongUses, slipsFound, carrierCaught, longestAway,
+  timed: redChecks.filter((c) => c.kind === 'timed').length, alarm: redChecks.filter((c) => c.kind === 'alarm').length,
+  'timed late s': redChecks.filter((c) => c.kind === 'timed' && c.due !== undefined).map((c) => seconds(late(c))).join(' '),
+  'alarm delay s': redChecks.filter((c) => c.kind === 'alarm').map((c) => seconds(c.late!)).join(' ') })));
+const timed = results.flatMap((r) => r.redChecks.filter((c) => c.kind === 'timed' && c.due !== undefined));
+const alarms = results.flatMap((r) => r.redChecks.filter((c) => c.kind === 'alarm'));
+const earlyOrOnTime = timed.filter((c) => Math.abs(late(c)) <= redSlack).length;
+console.log(`Red checks: timed ${timed.length} (${earlyOrOnTime} within ${redSlack / HZ} s of due; latest ${seconds(Math.max(0, ...timed.map(late)))} s late, `
+  + `earliest ${seconds(Math.min(0, ...timed.map(late)))} s), alarm ${alarms.length} (longest delay ${seconds(Math.max(0, ...alarms.map((c) => c.late!)))} s), `
+  + `${timed.filter((c) => c.cracksRose).length} timed checks had a crack inside their gap (the code keeps the gap set when he left); `
+  + `wrong uses ${results.reduce((s, r) => s + r.wrongUses, 0)}; longest away from the hunt (Carry + RedCheck) `
+  + `${Math.max(...results.map((r) => +r.longestAway))} s; thermostat hung in ${results.filter((r) => r.hungAt !== '-').length}/${results.length} rounds`);
+const gaps: Record<string, string[]> = {};
+for (const c of timed) if (c.gap !== undefined) (gaps[`${c.cracksOut} cracks`] ??= []).push(seconds(c.gap));
+console.log(`Timed check gaps (s, from his last red exit; includes time he was busy) by cracks when he left: `
+  + Object.entries(gaps).map(([k, v]) => `${k}: min ${Math.min(...v.map(Number))} max ${Math.max(...v.map(Number))} (n ${v.length})`).join('; '));
 console.log('Ticks per room (all rounds)');
 console.table(Object.fromEntries(rooms.map(({ id }) => [id, results.reduce((sum, r) => sum + (r.roomTicks.get(id) ?? 0), 0)])));
 const sum = (key: 'checks1' | 'checks2' | 'checks3' | 'windowsOpened' | 'stuck' | 'violations' | 'unfinishedChecks') =>

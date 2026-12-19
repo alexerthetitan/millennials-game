@@ -1,4 +1,4 @@
-import { furniture, walls, WALL_HEIGHT, type Point, type RoomId } from './apartment.ts';
+import { furniture, RED, walls, WALL_HEIGHT, type Point, type RoomId } from './apartment.ts';
 
 export interface Feed {
   id: RoomId;
@@ -27,6 +27,17 @@ export const feeds: Feed[] = [
   { id: 'andrei', slot: 7, x: 5.11, z: 8.53, tx: 3.14, tz: 6.47 },
   { id: 'gaming', slot: 8, x: 5.11, z: 8.73, tx: 3.14, tz: 10.86 },
 ];
+
+/** The feed as it is in this act: from the flip on, Andrei's camera is the red room's (the copy of Sebi's camera). */
+export function feedView(feed: Feed, act: number): Feed {
+  if (act !== 3 || feed.id !== RED.door) return feed;
+  return redFeed ??= redView(feed);
+}
+let redFeed: Feed | undefined;
+function redView(feed: Feed): Feed {
+  const { x, z, tx, tz } = feeds.find((entry) => entry.id === 'sebi')!;
+  return { ...feed, x: x + RED.dx, z, tx: tx + RED.dx, tz };
+}
 
 type V = [number, number, number];
 const sub = (a: V, b: V): V => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];

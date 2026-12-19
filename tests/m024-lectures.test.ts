@@ -16,7 +16,7 @@ import { doors, landmarks, roomAt } from '../shared/level/apartment.ts';
 import { blocked, canHide, targetsInView } from '../shared/level/motion.ts';
 import type { Player, SebiState } from '../shared/protocol.ts';
 import { controls } from '../shared/strings.ro.ts';
-import { behind, byAndreiBed, center, door, facing, farHall, inFront, piece, sebiAnswer, stickToward, walkTo, world } from './places.ts';
+import { behind, byAndreiBed, center, door, facing, farHall, inFront, piece, sebiAnswer, skipErrand, stickToward, walkTo, world } from './places.ts';
 
 type Pose = { x: number; z: number; yaw: number };
 type Session = { character: string | null; pose: Pose; hidden?: string; ghost?: boolean };
@@ -80,6 +80,8 @@ type Setup = ReturnType<typeof setup>;
 /** Jump to 16 °C: the next tick is the flip; then the stare runs out and he hunts. */
 function toMidnight(t: Setup) {
   Object.assign(t.inside.round, { act: 3, temperature: 16, flipTick: t.inside.round.elapsed + 1 });
+  // Step 6: this file is about the hunt after the stare, not the red-door errand (tests/m024-reddoor.test.ts).
+  skipErrand(t.room);
   inner(t.inside.sebi).alerts = SEBI.alerts.filter((a) => a <= 16).length;
   t.room.tick();
   assert.equal(t.sebi().state, 'Stare');

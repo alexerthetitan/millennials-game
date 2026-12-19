@@ -43,7 +43,8 @@ test('every usable object is outlined along its own visible shape, never a box f
     assert.ok(shapes.get(`door:${door.id}:closed`), 'closed: the leaf');
     assert.ok(shapes.get(`door:${door.id}:open`), 'open: the frame around the gap');
   }
-  for (const spot of hideSpots) assert.ok(shapes.get(shapeKey('hide', spot.id, [])), spot.id);
+  // The red room's spots are outlined from its own meshes (shared/redroom.ts redShapes), not the blockout.
+  for (const spot of hideSpots.filter((s) => !s.id.startsWith('red'))) assert.ok(shapes.get(shapeKey('hide', spot.id, [])), spot.id);
   // The hull is the welded shape itself: same extent, smoothed normals for a gap-free rim.
   const hull = hullGeometry(shapes.get(shapeKey('light', 'living', []))!);
   hull.computeBoundingBox();

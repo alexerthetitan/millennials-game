@@ -6,7 +6,7 @@ import { bind, type Hub } from '../server/bind.ts';
 import { Room } from '../server/room.ts';
 import type { Commands, Events, JoinResult, Result, Snapshot } from '../shared/protocol.ts';
 import { furniture, landmarks } from '../shared/level/apartment.ts';
-import { center, facing, pitchTo, sebiAnswer, stickToward, walkTo } from './places.ts';
+import { center, facing, pitchTo, sebiAnswer, skipErrand, stickToward, walkTo } from './places.ts';
 
 const code = 'ABCD';
 const hostOrigin = 'http://127.0.0.1:5173';
@@ -167,7 +167,8 @@ test('both phones and TV get the final result once, then a new room restores the
   assert.equal(save.restore(), false);
   const hub = new TestHub();
   // The scripted player stands at the thermostat; Sebi's ear eject has its own tests.
-  const tick = bind(hub, new Room(code, undefined, { ejects: false }), joinUrl, qr);
+  const game = new Room(code, undefined, { ejects: false });
+  const tick = bind(hub, game, joinUrl, qr);
   const tv = hub.connect('tv', hostOrigin);
   const first = hub.connect('one');
   const second = hub.connect('two');
@@ -177,6 +178,8 @@ test('both phones and TV get the final result once, then a new room restores the
   }
   tv.listeners.navigate!('select', (reply) => assert.ok(reply.ok));
   tv.listeners.navigate!(1, (reply) => assert.ok(reply.ok));
+  // Step 6: no red-door errand here, heat runs 0 → 23 (m024-reddoor tests the errand).
+  skipErrand(game);
   const alex = () => tv.snapshot()!.players.find((p) => p.character === 'alex')!;
   assert.ok(walkTo(landmarks.thermostat, alex, (x, z) => first.listeners.input!({x, z, yaw: 0, seq: tv.snapshot()!.tick + 1}), tick));
   const dial = center(furniture.find((p) => p.kind === 'thermostat')!.box);

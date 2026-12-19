@@ -75,6 +75,13 @@ export const EJECT = {
 /** Hiding under beds and in wardrobes: reach from the furniture edge. Sebi never sees a hidden player. */
 export const HIDE = { reach: .7 } as const;
 
+/** The red room (§7): `need` of the five differences crack the ice. Sebi looks in every `checkTicks`, sooner by
+ *  `checkStep` per crack. Leaving before the ice is broken: hold USE on the door for `exitTicks` (it creaks).
+ *  The thermostat's carrier walks at `carrySlow` of the normal speed. */
+export const REDROOM = {
+  need: 3, checkTicks: 40 * HZ, checkStep: 6 * HZ, exitTicks: 3 * HZ, carrySlow: .7, ripTicks: 1.5 * HZ, reach: 1.1,
+} as const;
+
 /** Ghosts keep playing: a radiator knock (a loud lure) and a ping on a red-room difference, each with its own rest. */
 /** `gapTicks`: no radiator knock within this long of the last one, whoever knocked (three ghosts must not pin him). */
 export const GHOST = { cooldownTicks: 20 * HZ, gapTicks: 10 * HZ, speed: .7, pingTicks: 6 * HZ } as const;

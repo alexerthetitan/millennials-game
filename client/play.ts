@@ -6,16 +6,17 @@ import { prediction } from './prediction.ts';
 import { timeline } from '../shared/interpolation.ts';
 import { radiators, roomAt } from '../shared/level/apartment.ts';
 import { hideSpots, targetInView } from '../shared/level/motion.ts';
-import { approachable, outlineState, shapeKey, useLabel } from '../shared/highlight.ts';
+import { approachable, outlineState, redObjective, shapeKey, useLabel } from '../shared/highlight.ts';
 import { targetShapes } from '../shared/level/blockout.ts';
 import { createOutline } from './outline.ts';
 import { lectureScreen } from './lecture.ts';
 import type { Snapshot } from '../shared/protocol.ts';
-import { caught, controls, hiding, monitor, ro, roomNames } from '../shared/strings.ro.ts';
+import { caught, controls, hiding, monitor, redDoor, ro, roomNames } from '../shared/strings.ro.ts';
 import { createWorld } from '../shared/world.ts';
 import { startApartment } from '../shared/level/loading.ts';
-import { ACTS, HABIT, RUN } from '../shared/constants.ts';
-import { CAMERA, feeds } from '../shared/level/cameras.ts';
+import { ACTS, HABIT, REDROOM, RUN } from '../shared/constants.ts';
+import { inRed, RED } from '../shared/level/apartment.ts';
+import { CAMERA, feeds, feedView } from '../shared/level/cameras.ts';
 import { audio, play as sound } from '../shared/sound.ts';
 import { createStatic } from '../shared/static.ts';
 import { DAYLIGHT, NIGHT } from '../shared/world.ts';
@@ -60,6 +61,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     <div id="sweater" role="status" hidden>${hiding.sweater}</div>
     <div id="draft" role="status" hidden></div>
     <div id="carry" role="status" hidden>${hiding.carrying}</div>
+    <div id="quest" role="status" hidden></div>
+    <div id="ice" role="status" hidden></div>
     <div id="caught" role="alert" hidden><strong>${caught.ear}</strong><span>${caught.earDetail}</span></div>
     <div id="ghost" role="status" hidden><strong>${caught.ghost}</strong><span>${caught.ghostDetail}</span></div>
     <div id="spirit" hidden>
@@ -90,7 +93,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let rest = { x: 0, y: 0 };
   let drafts = '';
   const carry = root.querySelector<HTMLElement>('#carry')!;
-  let carrying: string | undefined;
+  let carrying: 'clothes' | 'thermostat' | undefined;
+  const quest = root.querySelector<HTMLElement>('#quest')!;
+  const ice = root.querySelector<HTMLElement>('#ice')!;
   const spirit = root.querySelector<HTMLElement>('#ghost')!;
   let ghost = false;
   // A ghost watches the flat through the room cameras, one at a time, and does the ghost jobs from there.
@@ -105,9 +110,11 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   ping.onclick = () => socket.emit('ghost', { kind: 'ping' });
   function hauntPanel(player: Snapshot['players'][number], state: Snapshot) {
     const room = feeds[feed].id;
-    const radiator = radiators.includes(room as never);
+    const radiator = radiators.includes(room as never) && !(state.act === 3 && room === RED.door);
+    // A clue can be shown only while the thermostat sits in its ice and something is still unfound.
+    const pingable = state.red?.thermostat === 'ice' && state.red.found.length < REDROOM.need;
     const knockText = !radiator ? caught.noRadiator : player.knockIn ? caught.wait(caught.knock, player.knockIn) : caught.knock;
-    const pingText = state.act < 3 ? caught.pingIdle : player.pingIn ? caught.wait(caught.ping, player.pingIn) : caught.ping;
+    const pingText = !pingable ? caught.pingIdle : player.pingIn ? caught.wait(caught.ping, player.pingIn) : caught.ping;
     const sebi = state.sebi ? caught.ghostSebi(roomNames[roomAt(state.sebi)]) : '';
     const key = [room, knockText, pingText, sebi].join('|');
     if (key === haunted) return;
@@ -117,7 +124,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     knock.textContent = knockText;
     knock.disabled = !radiator || !!player.knockIn;
     ping.textContent = pingText;
-    ping.disabled = state.act < 3 || !!player.pingIn;
+    ping.disabled = !pingable || !!player.pingIn;
   }
   const gauge = root.querySelector<HTMLElement>('.scale i')!;
   let selected: ReturnType<typeof targetInView> | undefined;
@@ -193,7 +200,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (!model || disposed) return;
     world.scene.remove(outline.mesh);
     outline.dispose();
-    outline = createOutline(new Map([...targetShapes(), ...model.shapes]));
+    outline = createOutline(new Map([...targetShapes(), ...model.shapes, ...world.redShapes ?? []]));
     world.scene.add(outline.mesh);
     aimed.key = undefined;
   });
@@ -241,7 +248,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   /** USE held down on the thermostat: hold-to-heat. Sent with every input, so letting go (or a dropped
    *  connection) stops the heating by itself. */
   let pressing = false;
-  const holding = () => pressing && !held && !hidden && selected?.kind === 'thermostat';
+  // The same hold opens the red room's door from inside (three seconds, see REDROOM.exitTicks).
+  const holding = () => pressing && !held && !hidden && (selected?.kind === 'thermostat' || selected?.kind === 'exit');
   function send() {
     if (!online) return;
     local.sent(++sequence, performance.now());
@@ -362,11 +370,14 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (hidden !== player.hidden) {
       hidden = player.hidden;
       shelter.hidden = !hidden;
-      shelter.querySelector('strong')!.textContent = hideSpots.find((s) => s.id === hidden)?.kind === 'wardrobe' ? hiding.wardrobe : hiding.bed;
+      shelter.querySelector('strong')!.textContent = hidden === 'redCurtain' ? redDoor.curtain
+        : hideSpots.find((s) => s.id === hidden)?.kind === 'wardrobe' ? hiding.wardrobe : hiding.bed;
       inside = hidden ? { kind: 'hide', id: hidden, distance: 0, score: 0 } : undefined;
       root.classList.toggle('hiding', !!hidden);
     }
-    const check = hidden && state.sebi?.check?.spot === hidden && state.sebi.check.phase !== 'coming' ? state.sebi.check.phase : undefined;
+    const looking = state.sebi?.check;
+    const check = hidden && looking && looking.phase !== 'coming' && (looking.spot === hidden || looking.spot === 'red' && hidden.startsWith('red'))
+      ? looking.phase : undefined;
     if (lungs.hidden === !!check) {
       lungs.hidden = !check;
       if (check) navigator.vibrate?.([90, 120, 90, 420, 90, 120, 90]);
@@ -375,7 +386,25 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // The breath circle takes the place of the "press USE to come out" card: coming out now gets you found.
     if (shelter.hidden !== (!hidden || !!check)) shelter.hidden = !hidden || !!check;
     if (slowed !== !!player.sweater) sweater.hidden = !(slowed = !!player.sweater);
-    if (carrying !== player.carrying) carry.hidden = !(carrying = player.carrying);
+    // Clothes show a chip; the thermostat is the objective line below.
+    if (carrying !== player.carrying) carry.hidden = (carrying = player.carrying) !== 'clothes';
+    const goal = ghost ? '' : redObjective(state, me);
+    if (quest.textContent !== goal) {
+      quest.textContent = goal;
+      quest.hidden = !goal;
+    }
+    // The ice counter: for everyone inside the red room, and outside it once a crack is in.
+    const cracks = state.red?.thermostat === 'ice' && (inRed(player) || state.red.found.length > 0)
+      ? redDoor.ice(Math.min(state.red.found.length, REDROOM.need), REDROOM.need) : '';
+    if (ice.textContent !== cracks) {
+      ice.textContent = cracks;
+      ice.hidden = !cracks;
+    }
+    const leaving = String(player.exiting ?? '');
+    if (use.dataset.leaving !== leaving) {
+      use.dataset.leaving = leaving;
+      use.style.setProperty('--leave', String(player.exiting ?? 0));
+    }
     if (ghost !== !!player.ghost) {
       ghost = !!player.ghost;
       spirit.hidden = haunt.hidden = !ghost;
@@ -404,14 +433,16 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     }
   }
   function updateAim(player: { x: number; z: number }, now: number) {
-    const room = roomNames[roomAt(player)];
+    const room = inRed(player) ? redDoor.room : roomNames[roomAt(player)];
     if (label.textContent !== room) label.textContent = room;
     // No aim point: the target is the nearest usable object in front. Hidden, the only action is to come out:
     // no outline, USE stays live.
     selected = held || ghost ? undefined : inside ?? targetInView(player, yaw, { windows: latest.windows, carrying,
-      sebi: approachable(latest.sebi) ? latest.sebi : undefined });
+      act: latest.act, red: latest.red, sebi: approachable(latest.sebi) ? latest.sebi : undefined });
     const state = selected ? outlineState(selected.kind, selected.id, latest) : undefined;
-    const key = selected && !hidden && selected.kind !== 'drop' && selected.kind !== 'talk' ? shapeKey(selected.kind, selected.id, latest.closed) : undefined;
+    // No shape for what has no fixed place (a drop, Sebi himself, the thermostat lying on the floor).
+    const loose = selected?.kind === 'drop' || selected?.kind === 'talk' || selected?.kind === 'take' && latest.red?.thermostat === 'floor';
+    const key = selected && !hidden && !loose ? shapeKey(selected.kind, selected.id, latest.closed) : undefined;
     outline.show(key, state ?? 'neutral', now, renderer);
     const closed = !!selected && latest.closed.includes(selected.id);
     const what = selected && selected.kind + ':' + selected.id;
@@ -428,6 +459,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       : selected.kind === 'window' ? controls.closeWindow : selected.kind === 'talk' ? controls.talkTo
       : selected.kind === 'clothes' ? controls.takeClothes : selected.kind === 'drop' ? controls.dropClothes
       : selected.kind === 'tap' ? state === 'on' ? controls.tapOff : controls.tapOn
+      : selected.kind === 'red' ? controls.redDoor : selected.kind === 'exit' ? controls.leave
+      : selected.kind === 'take' ? controls.takeThermostat : selected.kind === 'hang' ? controls.hangUp
+      : selected.kind === 'clue' ? controls.touch
       : closed ? controls.open : controls.close);
     root.dataset.target = selected ? selected.kind + ':' + selected.id + ':' + state : '';
     use.disabled = !selected;
@@ -437,9 +471,10 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (portrait.matches || document.hidden) return;
     stats?.frame(now);
     const state = clock.sample(now);
-    const player = local.frame(intent(), ghost ? [] : latest.closed, now, ghost ? .7 : slowed ? HABIT.sweaterSlow : 1);
+    const player = local.frame(intent(), ghost ? [] : latest.closed, now,
+      (ghost ? .7 : slowed ? HABIT.sweaterSlow : 1) * (carrying === 'thermostat' ? REDROOM.carrySlow : 1));
     if (ghost) {
-      const { x, z, tx, tz } = feeds[feed];
+      const { x, z, tx, tz } = feedView(feeds[feed], latest.act);
       camera.position.set(x, CAMERA.height, z);
       camera.lookAt(tx, CAMERA.aimHeight, tz);
     } else {
@@ -447,6 +482,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       camera.rotation.set(pitch, yaw, 0, 'YXZ');
     }
     updateAim(player, now);
+    world.view(camera.position);
     world.update(state, me);
     renderer.render(world.scene, camera);
   });

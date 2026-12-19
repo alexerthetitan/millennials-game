@@ -152,6 +152,16 @@ body.in-game {
   border-radius: 99px; font-weight: 800; font-size: 3.2cqh; pointer-events: none; white-space: nowrap;
   background: #c3a0ffe6; color: #111e2c }
 #carry[hidden] { display: none }
+/* Act 3: where the thermostat is (one line), and the ice counter on a scrap of paper. */
+#quest { position: absolute; left: 50%; top: 13cqh; transform: translateX(-50%); z-index: 5; padding: 1cqh 3cqh;
+  border-radius: 1cqh; font-weight: 800; font-size: 3.1cqh; pointer-events: none; white-space: nowrap;
+  background: #1a0306d9; color: #f3d9c8; border: 1px solid #7a0f16 }
+#ice { position: absolute; right: 3cqh; top: 22cqh; z-index: 5; padding: 1.2cqh 2.4cqh; font-weight: 800;
+  font-size: 3.4cqh; pointer-events: none; background: #e9dfc6; color: #2a1512; transform: rotate(-3deg);
+  box-shadow: 0 .6cqh 1.4cqh #000a; font-family: Georgia, serif }
+#quest[hidden], #ice[hidden] { display: none }
+/* Holding the red room's door: the button fills up over three seconds. */
+#use[data-leaving]:not([data-leaving=""]) { background-image: conic-gradient(#d0202a calc(var(--leave) * 1turn), transparent 0) }
 /* Midnight lecture results and the ghost banner (the full horror skin is in the horror UI block). */
 #lecture .score { font-size: 13cqh; line-height: 1; margin: 1cqh 0 }
 #ghost { position: absolute; left: 50%; top: 19cqh; transform: translateX(-50%); z-index: 5; display: grid; gap: .4cqh;

@@ -62,11 +62,16 @@ export interface ApartmentModel {
   root: THREE.Group;
   /** Door leaves by door id (shown while the door is closed). */
   leaves: Map<string, THREE.Object3D>;
+  /** Repaint a door's leaf (the red door), or give it its own colour back with no colour. Only colour values
+   *  change: no new material, nothing to compile. */
+  paintDoor(door: string, colour?: THREE.ColorRepresentation): void;
   /** Outline target shapes from the real meshes, in world space, keyed like shapeKey() in highlight.ts. */
   shapes: Map<string, THREE.BufferGeometry>;
   /** Top-level nodes by the room they belong to (door leaves are not in it: they stay drawn). TV feeds draw only
    *  their room and the rooms behind its doors (M-021). */
   byRoom: Map<RoomId, THREE.Object3D[]>;
+  /** The meshes of the thermostat on Sebi's wall (hidden while it is behind the red door). */
+  thermostat: THREE.Mesh[];
   /** Every room's on and off lightmap, to upload before the first switch is flipped. */
   lightmaps: THREE.Texture[];
   setDark(dark: readonly string[]): void;
@@ -264,6 +269,8 @@ export function batch(root: THREE.Group, byRoom: Map<RoomId, THREE.Object3D[]>) 
     for (const node of nodes) {
       node.traverse((mesh) => {
         if (!(mesh instanceof THREE.Mesh) || Array.isArray(mesh.material) || mesh.material.transparent) return;
+        // Kept apart on purpose (the thermostat leaves its wall in the horror act).
+        if (mesh.userData.loose) return;
         // Not static or not plain: leave skinned, instanced, morphing and mirrored (negative scale) meshes alone.
         if ((mesh as THREE.SkinnedMesh).isSkinnedMesh || (mesh as THREE.InstancedMesh).isInstancedMesh) return;
         if (Object.keys(mesh.geometry.morphAttributes).length || mesh.matrixWorld.determinant() < 0) return;
@@ -333,6 +340,20 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
   const phoneGlossy: { material: THREE.MeshBasicMaterial; room: RoomId; source: THREE.MeshStandardMaterial;
     base: THREE.Color }[] = [];
   const byDoor = new Map<string, { material: THREE.MeshBasicMaterial | THREE.MeshStandardMaterial; base: THREE.Color }[]>();
+  const doorLevel = new Map<string, number>();
+  const ownPaint = new Map<THREE.Material, { base: THREE.Color; glow?: THREE.Color }>();
+  function paintDoor(door: string, colour?: THREE.ColorRepresentation) {
+    for (const { material, base } of byDoor.get(door) ?? []) {
+      const glows = isStandard(material);
+      if (!ownPaint.has(material)) ownPaint.set(material, { base: base.clone(), glow: glows ? material.emissive.clone() : undefined });
+      const own = ownPaint.get(material)!;
+      if (colour === undefined) base.copy(own.base);
+      else base.set(colour);
+      material.color.copy(base).multiplyScalar(doorLevel.get(door) ?? 1);
+      // A faint glow of its own on the TV, so the red reads in the dark hall.
+      if (glows && own.glow) material.emissive.copy(colour === undefined ? own.glow : own.glow.clone().set('#8a0a12'));
+    }
+  }
   const clones = new Map<string, THREE.Material>();
   const sources_ = new Map<string, THREE.Material>();
   const owned: THREE.Material[] = [];
@@ -431,6 +452,17 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     if (!nodesByRoom.has(room)) nodesByRoom.set(room, []);
     nodesByRoom.get(room)!.push(child);
   }
+  // The thermostat on Sebi's wall stays its own mesh: Sebi rips it off at the flip.
+  const thermostat: THREE.Mesh[] = [];
+  root.traverse((node) => {
+    if (!(node instanceof THREE.Mesh)) return;
+    for (let named: THREE.Object3D | null = node; named && named !== root; named = named.parent) {
+      if (!/thermostat/i.test(named.name)) continue;
+      node.userData.loose = true;
+      thermostat.push(node);
+      break;
+    }
+  });
   batch(root, nodesByRoom);
 
   const shapes = new Map<string, THREE.BufferGeometry>();
@@ -493,6 +525,7 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
       const lit = DOOR_ROOMS.get(door)!.some((room) => !dark.includes(room));
       // With probes the leaf's light comes from its room's probe (on/off); the colour stays its own.
       const level = probes ? 1 : lit ? DOOR_LEVEL.lit : DOOR_LEVEL.dark;
+      doorLevel.set(door, level);
       for (const { material, base } of entries) material.color.copy(base).multiplyScalar(level);
     }
     for (const { room, material, source } of lamps) {
@@ -606,6 +639,6 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     draft.color.set(night ? '#2c3a4a' : '#cfeaff');
     for (const [room, list] of panes) for (const { mesh, glass } of list) mesh.material = open.includes(room) ? draft : glass;
   }
-  return { root, leaves, shapes, byRoom: nodesByRoom, lightmaps: [...textures.values()], setDark, setWindows, useProbes,
+  return { root, leaves, shapes, byRoom: nodesByRoom, thermostat, lightmaps: [...textures.values()], setDark, setWindows, useProbes, paintDoor,
     dispose };
 }

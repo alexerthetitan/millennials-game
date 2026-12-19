@@ -12,6 +12,13 @@ export const p = (x: number, z: number): Point => ({ x: m(x, PLAN.origin.x), z: 
 const box = (x0: number, z0: number, x1: number, z1: number): Rect =>
   ({ ...p(x0, z0), w: (x1 - x0) / PLAN.pxPerMetre, d: (z1 - z0) / PLAN.pxPerMetre });
 
+/** The red room (act 3) is a copy of Sebi's room that stands `dx` metres east of the flat, far outside it, reached
+ *  only through the red door (a teleport). `door`: the hall door that turns red. */
+export const RED = { dx: 30, door: 'andrei' } as const;
+export const inRed = (at: Point) => at.x >= RED.dx - 1;
+export const toRed = <T extends Point>(at: T): T => ({ ...at, x: at.x + RED.dx });
+export const fromRed = <T extends Point>(at: T): T => ({ ...at, x: at.x - RED.dx });
+
 // Areas run to the middle of the walls, so a doorway belongs to one side or the other.
 // The balcony (closed, glazed) is part of Sebi's room; both halls are one room, 'hall'.
 export const rooms = [
@@ -27,6 +34,8 @@ export const rooms = [
 export type RoomId = typeof rooms[number]['id'];
 
 export function roomAt({ x, z }: Point): RoomId {
+  // The red room takes Andrei's place: his door leads there, his camera shows it.
+  if (x >= RED.dx - 1) return RED.door;
   return rooms.find((room) => room.areas.some((r) =>
     x >= r.x && x < r.x + r.w && z >= r.z && z < r.z + r.d))?.id ?? 'hall';
 }

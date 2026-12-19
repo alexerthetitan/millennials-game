@@ -1,6 +1,9 @@
 import type { UseKind } from '../protocol.ts';
-import { HIDE, LECTURE, LURE, ROUND } from '../constants.ts';
-import { CLOTHES_FROM, doors, furniture, landmarks, roomAt, rooms, taps, walls, windows, type Point, type Rect, type RoomId } from './apartment.ts';
+import { HIDE, LECTURE, LURE, REDROOM, ROUND } from '../constants.ts';
+import { CLOTHES_FROM, doors, fromRed, furniture, inRed, landmarks, RED, roomAt, rooms, taps, toRed, walls, windows, type Point,
+  type Rect, type RoomId } from './apartment.ts';
+import { clues, redPoints, redSpots } from './red.ts';
+import type { RedState } from '../protocol.ts';
 import { onCamera } from './cameras.ts';
 
 export const RADIUS = .18;
@@ -11,7 +14,9 @@ export function distanceTo({ x, z }: Point, r: Rect) {
   return Math.hypot(x - clamp(x, r.x, r.x + r.w), z - clamp(z, r.z, r.z + r.d));
 }
 
-export function blocked(at: Point, closed: string[]) {
+export function blocked(at: Point, closed: string[]): boolean {
+  // The red room: Sebi's room again, with its door shut for good (the way out is USE on that door).
+  if (inRed(at)) return roomAt(fromRed(at)) !== 'sebi' || blocked(fromRed(at), ['sebi']);
   return solids.some((box) => distanceTo(at, box) < RADIUS - 1e-8)
     || doors.some((door) => closed.includes(door.id) && distanceTo(at, door.box) < RADIUS - 1e-8);
 }
@@ -28,6 +33,12 @@ function slide(point: Point, r: Rect) {
 }
 
 export function move(pos: Point, dx: number, dz: number, closed: string[]): Point {
+  if (!inRed(pos)) return walk(pos, dx, dz, closed);
+  const to = walk(fromRed(pos), dx, dz, ['sebi']);
+  return roomAt(to) === 'sebi' ? toRed(to) : { x: pos.x, z: pos.z };
+}
+
+function walk(pos: Point, dx: number, dz: number, closed: string[]): Point {
   const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / (RADIUS / 2)));
   let current = { x: pos.x, z: pos.z };
   for (let i = 0; i < steps; i++) {
@@ -42,7 +53,7 @@ export function move(pos: Point, dx: number, dz: number, closed: string[]): Poin
 }
 
 /** Beds you can crawl under and wardrobes you can climb into. */
-export const hideSpots = furniture.filter((piece) => piece.kind === 'bed' || piece.kind === 'wardrobe');
+export const hideSpots = [...furniture.filter((piece) => piece.kind === 'bed' || piece.kind === 'wardrobe'), ...redSpots];
 
 // Only from the same room and with no wall in between (rooms share walls; the hall has a wall inside it).
 export const spotRoom = new Map(hideSpots.map((spot) => [spot.id, roomAt({ x: spot.box.x + spot.box.w / 2, z: spot.box.z + spot.box.d / 2 })]));
@@ -88,6 +99,9 @@ export interface Scene {
   windows?: readonly string[];
   /** Where Sebi stands, when a player may walk up and talk to him ("Ia-l la vorbă"). */
   sebi?: Point;
+  /** 3 in the horror act: Andrei's door is the red door, and the thermostat is wherever `red` says. */
+  act?: number;
+  red?: Pick<RedState, 'thermostat' | 'at' | 'found'>;
   /** What this player carries: with clothes in their arms the only action is to throw them down. */
   carrying?: string;
 }
@@ -177,7 +191,29 @@ export function targetInView(pos: Point, yaw: number, scene: Scene = {}) {
 export function targetsInView(pos: Point, yaw: number, scene: Scene = {}) {
   const candidates: { kind: UseKind; id: string; distance: number; score: number }[] = [];
   if (scene.carrying === 'clothes') return [{ kind: 'drop' as UseKind, id: 'clothes', distance: 0, score: 0 }];
+  const place = scene.red?.thermostat ?? 'wall';
+  if (inRed(pos)) {
+    // Inside the red room: its objects, the ice, the two hiding spots and the door back out.
+    if (!scene.carrying) {
+      for (const clue of clues) {
+        // A difference already found is done: no target.
+        if (scene.red?.found.includes(clue.id)) continue;
+        if (Math.hypot(clue.x - pos.x, clue.z - pos.z) <= clue.reach) consider('clue', clue.id, clue.x, clue.z);
+      }
+    }
+    const broken = (scene.red?.found.length ?? 0) >= REDROOM.need;
+    if (place === 'ice' && broken && Math.hypot(redPoints.ice.x - pos.x, redPoints.ice.z - pos.z) <= REDROOM.reach) {
+      consider('take', 'thermostat', redPoints.ice.x, redPoints.ice.z);
+    }
+    if (Math.hypot(redPoints.exit.x - pos.x, redPoints.exit.z - pos.z) <= REDROOM.reach) consider('exit', 'red', redPoints.exit.x, redPoints.exit.z);
+  }
+  if (place === 'floor' && scene.red?.at && !scene.carrying && Math.hypot(scene.red.at.x - pos.x, scene.red.at.z - pos.z) <= REDROOM.reach) {
+    consider('take', 'thermostat', scene.red.at.x, scene.red.at.z);
+  }
   const near = nearby(pos);
+  // The wall mount in Sebi's room: the thermostat while it hangs there, the empty mount for whoever carries it back.
+  const mount = near.thermostat ? place === 'wall' && (scene.act ?? 1) < 3 || place === 'hung' ? 'thermostat'
+    : scene.carrying === 'thermostat' ? 'hang' : undefined : undefined;
   function consider(kind: UseKind, id: string, x: number, z: number, handicap = 0, cone = Math.PI * .29) {
     const dx = x - pos.x, dz = z - pos.z;
     const distance = Math.hypot(dx, dz);
@@ -186,10 +222,15 @@ export function targetsInView(pos: Point, yaw: number, scene: Scene = {}) {
     const angle = distance > 1e-6 ? Math.acos(Math.min(1, forward / distance)) : 0;
     candidates.push({ kind, id, distance, score: angle + PER_METRE * distance + handicap });
   }
-  if (near.thermostat) consider('thermostat', 'sebi', thermostat.x + thermostat.w / 2,
-    thermostat.z + thermostat.d / 2);
+  if (mount) consider(mount, 'sebi', thermostat.x + thermostat.w / 2, thermostat.z + thermostat.d / 2);
   // Every door in reach, not only the nearest: a nearer door off to the side must not hide the one ahead.
-  for (const door of doorsInReach(pos)) consider('door', door.id, door.box.x + door.box.w / 2, door.box.z + door.box.d / 2);
+  for (const door of doorsInReach(pos)) {
+    // In the horror act Andrei's door is the red door: it does not open, it takes you through.
+    const red = scene.act === 3 && door.id === RED.door;
+    // Shut until he has set the thermostat in the ice and come back out.
+    if (red && (roomAt(pos) !== 'hall' || place === 'wall' || place === 'sebi')) continue;
+    consider(red ? 'red' : 'door', door.id, door.box.x + door.box.w / 2, door.box.z + door.box.d / 2);
+  }
   if (near.light) {
     const point = rooms.find((room) => room.id === near.light)!.switch;
     consider('light', near.light, point.x, point.z);

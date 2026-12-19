@@ -1,4 +1,6 @@
-import { controls } from './strings.ro.ts';
+import { controls, redDoor } from './strings.ro.ts';
+import { CHARACTERS } from './constants.ts';
+import { ro } from './strings.ro.ts';
 import type { Snapshot, UseKind } from './protocol.ts';
 
 /** Outline colours for the selected USE target. Items and hiding spots (M-006, M-007) use `neutral`. */
@@ -43,5 +45,20 @@ export function useLabel(target: { kind: UseKind | 'hide' } | undefined, hidden:
   if (target?.kind === 'clothes') return controls.take;
   if (target?.kind === 'talk') return controls.talk;
   if (target?.kind === 'drop') return controls.drop;
+  if (target?.kind === 'take') return controls.take;
+  if (target?.kind === 'hang') return controls.hang;
+  if (target?.kind === 'exit') return controls.exit;
   return target?.kind === 'hide' ? controls.hide : controls.use;
+}
+
+/** Act 3's one-line objective: where the thermostat is and what to do about it. `me`: the phone's own player. */
+export function redObjective(state: Pick<Snapshot, 'red' | 'players'>, me?: string) {
+  const red = state.red;
+  if (!red) return '';
+  if (red.thermostat === 'wall' || red.thermostat === 'sebi') return redDoor.taken;
+  if (red.thermostat === 'ice') return red.found.length >= 3 ? redDoor.broken : redDoor.behind;
+  if (red.thermostat === 'floor') return redDoor.floor;
+  if (red.thermostat === 'hung') return redDoor.hung;
+  const carrier = state.players.find((p) => p.carrying === 'thermostat')?.character;
+  return carrier === me ? redDoor.mine : carrier && CHARACTERS.includes(carrier) ? redDoor.carried(ro.characters[carrier]) : redDoor.floor;
 }

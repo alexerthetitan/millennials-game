@@ -1,5 +1,5 @@
 import { EYE_HEIGHT, SEBI } from '../shared/constants.ts';
-import { doors, furniture, roomAt, walls, type Point, type Rect } from '../shared/level/apartment.ts';
+import { doors, fromRed, furniture, inRed, roomAt, toRed, walls, type Point, type Rect } from '../shared/level/apartment.ts';
 import { blocked } from '../shared/level/motion.ts';
 import type { Intent } from '../shared/protocol.ts';
 
@@ -24,7 +24,10 @@ function crosses(from: Point, to: Point, box: Rect) {
 }
 
 /** `range`: a fixed sight range instead of the lit/dark one (the horror act: he sees the torches). */
-export function sees(from: Intent, target: Point, closed: string[], dark: string[], range?: number) {
+export function sees(from: Intent, target: Point, closed: string[], dark: string[], range?: number): boolean {
+  // The red room is Sebi's room again, far from the flat: nobody sees in or out of it.
+  if (inRed(from) !== inRed(target)) return false;
+  if (inRed(from)) return sees(fromRed(from), fromRed(target), [], dark, range);
   const dx = target.x - from.x, dz = target.z - from.z;
   const distance = Math.hypot(dx, dz);
   if (distance > (range ?? (dark.includes(roomAt(target)) ? SEBI.darkSight : SEBI.sight))) return false;
@@ -54,7 +57,11 @@ function closest(at: Point) {
 }
 
 // Cardinal edges keep the capsule out of corners. Doors are opened on approach.
-export function route(from: Point, to: Point) {
+export function route(from: Point, to: Point): Point[] {
+  // Inside the red room: the same walk as in Sebi's room. There is no path between it and the flat (the door is
+  // a teleport).
+  if (inRed(from) !== inRed(to)) return [];
+  if (inRed(from)) return route(fromRed(from), fromRed(to)).map((step) => toRed(step));
   const start = closest(from), end = closest(to);
   const parent = new Int32Array(walkable.length).fill(-1);
   const queue = [start];

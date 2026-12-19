@@ -9,7 +9,7 @@ import type { Snapshot } from '../shared/protocol.ts';
 import { controls, monitor } from '../shared/strings.ro.ts';
 import { createWorld } from '../shared/world.ts';
 import { feeds } from './cameras.ts';
-import { CAMERA } from '../shared/level/cameras.ts';
+import { CAMERA, feedView } from '../shared/level/cameras.ts';
 import { createOverlay } from './overlay.ts';
 import type { ThreeRenderer, TvKit } from '../shared/level/model.ts';
 import { ACTS } from '../shared/constants.ts';
@@ -158,6 +158,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   let disposed = false;
   const regions: Region[] = [];
   let full = true;
+  let aimedAct = 1;
   let wasOffscreen = false;
 
   function resize() {
@@ -244,6 +245,17 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       }
       previous = now;
       const state = clock.sample(now);
+      if (state.act !== aimedAct) {
+        // The flip moves Andrei's camera behind the red door.
+        aimedAct = state.act;
+        feeds.forEach((feed, i) => {
+          const { x, z, tx, tz } = feedView(feed, state.act);
+          cameras[i].position.set(x, CAMERA.height, z);
+          cameras[i].lookAt(tx, CAMERA.aimHeight, tz);
+          cameras[i].updateMatrixWorld();
+        });
+        full = true;
+      }
       chosen.renderer.info.reset();
       world.update(state);
       world.scene.updateMatrixWorld();

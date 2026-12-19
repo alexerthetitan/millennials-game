@@ -19,7 +19,9 @@ export interface Player extends Intent {
   knockIn?: number;
   pingIn?: number;
   /** What they carry in their arms: Sebi's clothes, to throw on the floor as a lure. */
-  carrying?: 'clothes';
+  carrying?: 'clothes' | 'thermostat';
+  /** Holding USE on the red room's door: 0..1 of the three seconds it takes to slip out. */
+  exiting?: number;
 }
 
 export interface Snapshot {
@@ -49,6 +51,19 @@ export interface Snapshot {
   water: string[];
   /** The latest radiator knock by a ghost: where and at which tick (the screens play it once). */
   knock?: { room: string; tick: number };
+  /** From the flip on: the red door, the ice and the thermostat's whereabouts. */
+  red?: RedState;
+}
+export interface RedState {
+  thermostat: 'wall' | 'sebi' | 'ice' | 'carried' | 'floor' | 'hung';
+  /** Where it lies, when it was dropped on the floor. */
+  at?: { x: number; z: number };
+  /** Differences found so far (ids from shared/level/red.ts); the ice breaks at REDROOM.need. */
+  found: string[];
+  /** Someone has been through the red door. */
+  opened: boolean;
+  /** A ghost's ping: this difference glows for the living until tick `until`. */
+  ping?: { id: string; until: number };
 }
 
 export type Failure = { ok: false; error: 'wrongCode' | 'taken' | 'started' | 'needPlayer' | 'invalid' };
@@ -57,7 +72,10 @@ export type JoinResult = { ok: true; token: string; character: Character | null 
 export type Destination = 'select' | 'lobby' | 'replay' | 1;
 /** `clothes`: take Sebi's clothes from his dresser; `drop`: throw them on the floor; `tap`: a sink or shower. */
 /** `talk`: "Ia-l la vorbă", USE on Sebi himself starts a lecture on purpose. */
-export type UseKind = 'door' | 'light' | 'thermostat' | 'hide' | 'window' | 'clothes' | 'drop' | 'tap' | 'talk';
+export type UseKind = 'door' | 'light' | 'thermostat' | 'hide' | 'window' | 'clothes' | 'drop' | 'tap' | 'talk'
+  /** The red door from the hall, a red-room object, the door back out (held), the thermostat (out of the broken
+   *  ice or off the floor), and its mount on Sebi's wall. */
+  | 'red' | 'clue' | 'exit' | 'take' | 'hang';
 /** `id`: the target the phone outlined; the server takes it when it is still valid from the player's pose.
  *  `pitch` is ignored since M-019 (the target is the nearest usable object in front); kept for older clients. */
 export interface UseRequest { kind: UseKind; yaw: number; id?: string; pitch?: number }
@@ -102,7 +120,7 @@ export interface LectureView {
 }
 
 export type SebiState = 'Routine' | 'GoToThermostat' | 'Investigate' | 'Lecture'
-  | 'Debate' | 'Distracted' | 'EjectPlayer' | 'Stare' | 'Check' | 'Hunt' | 'Stuck';
+  | 'Debate' | 'Distracted' | 'EjectPlayer' | 'Stare' | 'Check' | 'Hunt' | 'Stuck' | 'Carry' | 'RedCheck';
 export interface SebiSnapshot extends Intent {
   state: SebiState;
   activity: string;

@@ -63,9 +63,13 @@ export function walkTo(target: Point, pose: () => Point, send: (x: number, z: nu
 }
 
 /** A full Sebi World from the fields a test cares about (step 2 added windows, burned spots, noises and `found`;
- *  step 3 added lures and `fix`; step 4 added `hiding`). */
+ *  step 3 added lures and `fix`; step 4 added `hiding`; step 6 added `red`). */
 export const world = (w: Pick<World, 'round' | 'closed' | 'dark' | 'players'> & Partial<World>): World =>
-  ({ windows: [], burned: [], noises: [], lures: [], fix: () => {}, found: () => [], hiding: () => undefined, ...w });
+  ({ windows: [], burned: [], noises: [], lures: [], fix: () => {}, found: () => [], hiding: () => undefined, red: noRed(), ...w });
+
+/** Step 6: the World's red door, for tests before the flip or after it is over (the thermostat back on the wall,
+ *  so no errand and no red checks). */
+export const noRed = (): World['red'] => ({ thermostat: 'hung', cracks: 0, alarm: false, rip: () => {}, place: () => {} });
 
 /** The button index of Sebi's own answer on a lecture screen. */
 export const sebiAnswer = (view: LectureView) => view.answers.indexOf(sebiTakes.find((t) => t.take === view.take)!.answerSebi);
@@ -88,4 +92,10 @@ export function stickToward(at: Point, target: Point): [number, number] {
   if (length < 1e-6) return [0, 0];
   const scale = Math.min(1, length / stride) / length;
   return [dx * scale, dz * scale];
+}
+
+/** Step 6: the thermostat is already back on Sebi's wall, so the flip leads straight to the hunt (no red-door errand,
+ *  no red checks, heating works). For tests about other things in act 3. */
+export function skipErrand(room: Room) {
+  (room as unknown as { red: { thermostat: string } }).red.thermostat = 'hung';
 }

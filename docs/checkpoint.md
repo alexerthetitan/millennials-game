@@ -38,8 +38,14 @@ STATUS: IN PROGRESS (unattended run, 2026-12-19: M-024 + M-023 by the lead, then
   scripted knocks (52, 8 followed, never stuck), browser 17/17, ghost view 68–112 fps. Reviewer: 2 fixes here, 3 more
   land with step 6 (they need the red door).
 
+- Step 6 (red door): Sebi's errand (rip, carry, ice), the red room (copy of his room 30 m east, 5 differences +
+  3 ordinary objects, his looks every 40/34/28/22 s, hide + breath, exit hold 3 s), carry back, hang, heat.
+  Tester (logs/m024/tester-6/): 17 new tests, sim 20/20 (67 timed looks all on time, never stuck), browser pass
+  with screenshots of every part; phone 68–74 fps in the red room; flip hitch up to 317 ms on the TV. Reviewer: 8
+  fixes; tester's 8 bugs fixed. Known weak: thermostat in Sebi's hands is tiny on the TV, clock plate floats.
+
 ## Next
-- Steps 6–11 and the pacing change are drafted and already reviewed in the scratch worktree; per-step patches and
+- Steps 7–11 and the pacing change are drafted and already reviewed in the scratch worktree; per-step patches and
   fix scripts are in `logs/m024/drafts/` (step5…step11.patch, step12-pacing.patch, fix6a/6b….py). For each step:
   `git apply --3way` the patch, run its fix scripts, tester (unit tests + browser), `npm run check`, commit.
   Then the full run, both reports, then M-025.

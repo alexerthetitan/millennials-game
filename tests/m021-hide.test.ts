@@ -9,6 +9,9 @@ import { roomAt, spawns, type Point } from '../shared/level/apartment.ts';
 import { onCamera } from '../shared/level/cameras.ts';
 import { blocked, canHide, exitSpot, hideSpots, move, RADIUS } from '../shared/level/motion.ts';
 
+// Step 6 added the red room's two spots (redBed, redCurtain); they live 30 m east and are tested in m024-reddoor.
+const flatSpots = hideSpots.filter((spot) => !spot.id.startsWith('red'));
+
 type Pose = { x: number; z: number; yaw: number };
 type Inside = { sessions: Map<string, { character: string | null; pose: Pose }> };
 
@@ -48,7 +51,7 @@ function round() {
 }
 
 test('every bed and wardrobe: come out on free, connected floor, on camera, and walk away', () => {
-  for (const spot of hideSpots) {
+  for (const spot of flatSpots) {
     const approaches = [...floor.values()].filter((at) => canHide(at, spot.id));
     assert.ok(approaches.length > 20, `${spot.id} has places to hide from`);
     for (const at of approaches) {
@@ -71,7 +74,7 @@ test('every bed and wardrobe: come out on free, connected floor, on camera, and 
 });
 
 test('coming out where someone now stands puts the player beside them, never inside', () => {
-  for (const spot of hideSpots) {
+  for (const spot of flatSpots) {
     const at = [...floor.values()].find((c) => canHide(c, spot.id))!;
     const { room, place, seat } = round();
     place('marica', at);

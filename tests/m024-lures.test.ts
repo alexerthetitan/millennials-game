@@ -6,7 +6,7 @@ import type { ThermalRound } from '../server/thermal.ts';
 import { ACTS, HZ, LURE, SEBI } from '../shared/constants.ts';
 import { CLOTHES_FROM, landmarks, roomAt, rooms, taps } from '../shared/level/apartment.ts';
 import { approach, pieceRoom, targetsInView } from '../shared/level/motion.ts';
-import { center, facing, piece, world } from './places.ts';
+import { center, facing, piece, skipErrand, world } from './places.ts';
 
 // M-024 step 3, "Lures" (gameplay v2 ยง6b): clothes on the floor, a light a player switched on, water left running.
 const code = 'LURE';
@@ -243,6 +243,8 @@ test('act 3 (the hunt): a pile dropped in the hunt pulls him out of it (design ย
   t.use('alex', 'light', 'living');
   assert.ok(t.inside.lures().some((l) => l.kind === 'light'), 'bait before the flip');
   const round = t.inside.round;
+  // Step 6: straight to the hunt, without the red-door errand (tested in m024-reddoor).
+  skipErrand(t.room);
   Object.assign(round as unknown as { temperature: number }, { temperature: ACTS.horror });
   (t.inside.sebi as unknown as { alerts: number }).alerts = SEBI.alerts.filter((x) => x <= ACTS.horror).length;
   assert.ok(t.until(() => round.act === 3, 30 * HZ), 'the flip');

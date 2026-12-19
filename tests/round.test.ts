@@ -4,7 +4,7 @@ import { Room } from '../server/room.ts';
 import { ROUND, HZ } from '../shared/constants.ts';
 import { nearby } from '../shared/level/motion.ts';
 import { landmarks, roomAt } from '../shared/level/apartment.ts';
-import { answerLecture, center, facing, piece, stickToward, walkTo } from './places.ts';
+import { answerLecture, center, facing, piece, skipErrand, stickToward, walkTo } from './places.ts';
 
 // These scripted rounds test heat and results; Sebi's ear eject has its own tests.
 function start() {
@@ -20,6 +20,8 @@ function start() {
 
 test('walk from couch to bedroom, heat, win, return and replay with saved progress', () => {
   const room = start();
+  // Step 6: the thermostat stays on the wall (the red-door errand has its own tests), so heat runs 0 → 23.
+  skipErrand(room);
   room.interact('a', 'thermostat');
   assert.equal(room.snapshot().heating, false);
   // Right behind the thermostat wall, in the bath: out of reach.

@@ -8,6 +8,9 @@ import { roomAt, rooms, walls, type Point } from '../shared/level/apartment.ts';
 import { blocked, canHide, distanceTo, hideSpots, targetInView } from '../shared/level/motion.ts';
 import { besideSebiBed, byAndreiBed, down, facing, piece } from './places.ts';
 
+// Step 6 added the red room's two spots (redBed, redCurtain); they live 30 m east and are tested in m024-reddoor.
+const flatSpots = hideSpots.filter((spot) => !spot.id.startsWith('red'));
+
 type Pose = { x: number; z: number; yaw: number };
 type Inside = { sessions: Map<string, { character: string | null; pose: Pose }>; sebi: { pose: Pose } };
 
@@ -31,7 +34,7 @@ function round() {
 }
 
 test('the three beds and three wardrobes are hiding spots, outlined yellow', () => {
-  assert.deepEqual(hideSpots.map((s) => s.id).sort(),
+  assert.deepEqual(flatSpots.map((s) => s.id).sort(),
     ['andreiBed', 'builtInWardrobe', 'gamingBed', 'gamingWardrobe', 'livingWardrobe', 'sebiBed']);
   assert.equal(roomAt(byAndreiBed), 'andrei');
   assert.equal(blocked(byAndreiBed, []), false);
@@ -50,7 +53,7 @@ test('the three beds and three wardrobes are hiding spots, outlined yellow', () 
   assert.equal(roomAt(far), 'andrei');
   assert.equal(targetInView(far, byAndreiBed.yaw), undefined, 'not from across the room');
   // Every spot is reachable from somewhere a player can actually stand.
-  for (const spot of hideSpots) {
+  for (const spot of flatSpots) {
     let reachable = false;
     for (let x = spot.box.x - 1; x <= spot.box.x + spot.box.w + 1 && !reachable; x += .1) {
       for (let z = spot.box.z - 1; z <= spot.box.z + spot.box.d + 1 && !reachable; z += .1) {
@@ -195,7 +198,7 @@ test('no hiding through a wall: the hall wardrobe from Bath 2 and Andrei\'s bed 
     }
   }
   // Every standable point of another room within reach of a spot is refused too.
-  for (const spot of hideSpots) {
+  for (const spot of flatSpots) {
     const own = roomAt({ x: spot.box.x + spot.box.w / 2, z: spot.box.z + spot.box.d / 2 });
     for (let x = spot.box.x - HIDE.reach; x <= spot.box.x + spot.box.w + HIDE.reach; x += .05) {
       for (let z = spot.box.z - HIDE.reach; z <= spot.box.z + spot.box.d + HIDE.reach; z += .05) {

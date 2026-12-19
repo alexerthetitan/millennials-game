@@ -12,7 +12,7 @@ import { furniture, landmarks, radiators, roomAt } from '../shared/level/apartme
 import { blocked } from '../shared/level/motion.ts';
 import type { SebiState } from '../shared/protocol.ts';
 import { ro } from '../shared/strings.ro.ts';
-import { facing, sebiAnswer } from './places.ts';
+import { facing, sebiAnswer, skipErrand } from './places.ts';
 
 type Pose = { x: number; z: number; yaw: number };
 type Session = { character: string | null; pose: Pose; ghost?: boolean };
@@ -60,6 +60,8 @@ type Setup = ReturnType<typeof setup>;
 
 function toMidnight(t: Setup) {
   Object.assign(t.inside.round, { act: 3, temperature: 16, flipTick: t.inside.round.elapsed + 1 });
+  // Step 6: this file is about the hunt after the stare, not the red-door errand (tests/m024-reddoor.test.ts).
+  skipErrand(t.room);
   (t.inside.sebi as unknown as { alerts: number }).alerts = SEBI.alerts.filter((a) => a <= 16).length;
   t.room.tick();
   assert.ok(t.run(ACTS.stareTicks / HZ + 1, () => t.sebi().state !== 'Stare'));
@@ -248,7 +250,7 @@ test('a knock DOES turn him while he walks toward a check (coming) and in the hu
   assert.equal(knockDuring(t, 'alex').after, 'Investigate');
 });
 
-test('the red-room ping (nothing to show before step 6) does nothing and keeps its cooldown', () => {
+test('the red-room ping with nothing to show (act 1; act 3 with the thermostat out of the ice) does nothing and keeps its cooldown', () => {
   const t = setup();
   t.session('alex').ghost = true;
   const before = JSON.stringify({ ...t.room.snapshot(), players: undefined });
@@ -293,6 +295,8 @@ test('a hacked ghost: input moves it at 70 % at most, makes no noise, and it can
 test('a living player’s win is everyone’s; all of this round’s players ghosts: lost, "Sebi v-a prins pe toți!"', () => {
   const t = setup();
   t.session('alex').ghost = true;
+  // Step 6: at 23 °C the thermostat must be back on the wall, or nothing heats.
+  skipErrand(t.room);
   Object.assign(t.inside.round, { temperature: ROUND.target, holdTicks: ROUND.holdTicks - 3 });
   t.place('rada', landmarks.thermostat);
   t.run(1, () => t.room.snapshot().phase !== 'playing',

@@ -68,6 +68,8 @@ export const controls = {
   take: 'IA', drop: 'ARUNCĂ', takeClothes: 'Ia hainele lui Sebi', dropClothes: 'Aruncă hainele pe jos',
   tapOn: 'Dă drumul la apă', tapOff: 'Oprește apa',
   talk: 'VORBĂ', talkTo: 'Ia-l la vorbă pe Sebi',
+  hang: 'PUNE', hangUp: 'Pune termostatul la loc pe perete', takeThermostat: 'Ia termostatul',
+  redDoor: 'Intră pe ușa roșie', leave: 'Ține apăsat ca să ieși', touch: 'Atinge obiectul',
   noGraphics: 'Nu pot porni grafica 3D. Încearcă un browser cu WebGL 2.',
   loadingApartment: 'Se încarcă apartamentul…',
 };
@@ -87,6 +89,20 @@ export const caught = {
   next: 'Camera următoare',
 };
 
+/** The red door (act 3): the objective line on the phone and the TV, and the ice counter. */
+export const redDoor = {
+  room: '???',
+  ice: (found: number, need: number) => 'Gheață ' + found + '/' + need,
+  taken: 'Sebi a luat termostatul!',
+  behind: 'Termostatul e după ușa roșie',
+  broken: 'Gheața s-a spart · ia termostatul!',
+  mine: 'Duci termostatul · pune-l la loc în camera lui Sebi',
+  carried: (name: string) => name + ' duce termostatul',
+  floor: 'Termostatul e pe jos!',
+  hung: 'Termostatul e la loc · ține-l apăsat până la 23 °C',
+  curtain: 'Te-ai ascuns după draperii',
+  leaving: 'Ușa scârțâie… ține apăsat',
+};
 export const hiding = {
   bed: 'Te-ai ascuns sub pat',
   wardrobe: 'Te-ai ascuns în dulap',
@@ -140,6 +156,7 @@ export const monitor = {
     Routine: 'Rutină', GoToThermostat: 'Spre termostat', Investigate: 'Investighează',
     Lecture: 'Predică', Debate: 'Dezbatere', Distracted: 'Distras', EjectPlayer: 'Duce de ureche', Stare: 'Se uită fix',
     Check: 'Verifică ascunzătorile', Hunt: 'Vânează', Stuck: 'Blocat la vorbă',
+    Carry: 'Duce termostatul', RedCheck: 'Verifică ușa roșie',
   },
   visible: 'Vede',
   knock: 'TOC! TOC!',
