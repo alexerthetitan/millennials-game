@@ -39,8 +39,9 @@ export function startApartment(profile: Profile, renderer: ThreeRenderer, world:
         environment = pmrem.fromScene(new RoomEnvironment(), .04).texture;
         pmrem.dispose();
       }
-      model.useProbes(renderer, environment, new THREE.Color(DAYLIGHT));  // M-021: per-room reflections from the baked rooms themselves
     }
+    // M-021: per-room reflections from the baked rooms themselves (phones: glossy surfaces only, step 6).
+    model.useProbes(renderer, environment, new THREE.Color(DAYLIGHT));
     world.attach(model, environment);
     if (prepare) {
       try { await prepare(); } catch (error) { console.warn('apartment: prepare failed', error); }

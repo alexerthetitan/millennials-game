@@ -96,7 +96,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   world.scene.add(outline.mesh);
   // The realistic apartment loads in the background; its real meshes then become the outline shapes
   // (the blockout's stay for anything the model does not name).
-  void startApartment('phone', renderer, world, root).then((model) => {
+  // Shaders (the probe reflections of step 6 included) compile behind the loading bar, not at first sight.
+  void startApartment('phone', renderer, world, root, undefined,
+    () => world.prepare(renderer, camera, null)).then((model) => {
     if (!model || disposed) return;
     world.scene.remove(outline.mesh);
     outline.dispose();

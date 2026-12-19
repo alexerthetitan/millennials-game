@@ -6,7 +6,9 @@
 // Gameplay never reads this file: colliders, doors, hide spots and USE targets stay in apartment.ts.
 import * as THREE from 'three';
 import type { WebGPURenderer } from 'three/webgpu';
-import { boxProject, probeBox, renderProbes, type ProbeBox, type ProbeTools, type Probes } from './probes.ts';
+import {
+  boxProject, PHONE_PROBE_TOOLS, phoneReflect, probeBox, renderProbes, type ProbeBox, type ProbeTools, type Probes,
+} from './probes.ts';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -169,6 +171,20 @@ export function mirrorLike(m: THREE.MeshStandardMaterial) {
 export function phoneColour(m: THREE.MeshStandardMaterial) {
   return mirrorLike(m) ? m.color.clone().lerp(new THREE.Color(.62, .66, .7), .7) : m.color.clone();
 }
+/** Phone PBR-lite (M-021 step 6): MeshBasic has no lighting, so a glossy surface gets its room's probe directly.
+ *  Mirrors and light metal show mostly the reflection (mix), dark metal a sheen of it, lacquer, tiles and glass add
+ *  a Fresnel-sized share; rough surfaces read blurrier mips. undefined: matte, no reflection. */
+export function phoneGloss(m: THREE.MeshStandardMaterial) {
+  if (!glossy(m)) return undefined;
+  const roughness = roughnessOf(m);
+  const blur = Math.min(5, roughness * 10);
+  const bare = !m.map;
+  if (bare && mirrorLike(m)) return { combine: THREE.MixOperation, reflectivity: roughness < .05 ? .85 : .6, blur, fresnel: 0 };
+  if (bare && m.metalness >= .5) return { combine: THREE.MixOperation, reflectivity: .3, blur, fresnel: 0 };
+  // Dielectrics: the strength at grazing angles; Fresnel (phoneReflect) brings it to ~4 % of that head-on.
+  const share = 1 - roughness / GLOSSY_ROUGHNESS;
+  return { combine: THREE.AddOperation, reflectivity: (m.transparent ? .35 : .15) + .25 * share, blur, fresnel: 1 };
+}
 function glowColour(m: THREE.MeshStandardMaterial) {
   const c = m.emissive.clone().multiplyScalar(Math.max(1, m.emissiveIntensity));
   return new THREE.Color(Math.min(1, c.r + .55), Math.min(1, c.g + .55), Math.min(1, c.b + .5));
@@ -284,6 +300,11 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
   // Lamp shades and bulbs: emissive in the bake's 'on' state; they follow their room's switch.
   const lamps: { room: RoomId; material: THREE.Material; source: THREE.MeshStandardMaterial }[] = [];
   const unbaked: { material: THREE.MeshStandardMaterial; rooms: readonly RoomId[] }[] = [];
+  // Phones: glossy materials that take their room's probe once it exists (useProbes).
+  // `base`: the colour when the room is lit; a gloss part without a lightmap (chrome, bottles) takes the dark door
+  // level when its room is off, or it stays bright in the dark and shows in the dark probe (ghosts on the tiles).
+  const phoneGlossy: { material: THREE.MeshBasicMaterial; room: RoomId; source: THREE.MeshStandardMaterial;
+    base: THREE.Color }[] = [];
   const byDoor = new Map<string, { material: THREE.MeshBasicMaterial | THREE.MeshStandardMaterial; base: THREE.Color }[]>();
   const clones = new Map<string, THREE.Material>();
   const sources_ = new Map<string, THREE.Material>();
@@ -312,7 +333,8 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     const room = !door && node.geometry.hasAttribute('uv1') ? roomOf(node, root) : undefined;
     const sourceMaterial = node.material as THREE.MeshStandardMaterial;
     // Unbaked parts on the TV are lit by their room's probe: one clone per room, so each follows its own switch.
-    const lightRoom = room ?? (profile === 'tv' && !door ? roomOf(node, root) : undefined);
+    // Phones: glossy unbaked parts too, for their room's probe.
+    const lightRoom = room ?? (!door && (profile === 'tv' || glossy(sourceMaterial)) ? roomOf(node, root) : undefined);
     const id = `${sourceMaterial.uuid}:${room ?? '-'}:${door ?? '-'}:${lightRoom ?? '-'}`;
     if (!clones.has(id)) {
       // CC0 exports sometimes mark matte plastic as metal (the rubber duck): metal at roughness 1 renders black.
@@ -333,6 +355,15 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
         // (it lit glossy floors whether the room light was on or off), keep its reflections. The kit's baked
         // node material does the same in its own lighting.
         if (room && !kit) bakedOnly(material, room);
+      }
+      const gloss = profile === 'phone' && lightRoom ? phoneGloss(sourceMaterial) : undefined;
+      if (gloss && material instanceof THREE.MeshBasicMaterial) {
+        const box = probeBox(lightRoom!);
+        material.onBeforeCompile = (shader) => phoneReflect(shader, box, gloss.blur, gloss.fresnel);
+        material.customProgramCacheKey = () => 'phone-probe';
+        material.combine = gloss.combine;
+        material.reflectivity = gloss.reflectivity;
+        phoneGlossy.push({ material, room: lightRoom!, source: sourceMaterial, base: material.color.clone() });
       }
       if (room && glows(sourceMaterial)) lamps.push({ room, material, source: sourceMaterial });
       clones.set(id, material);
@@ -417,6 +448,15 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
         if (probe) setProbe(material, probe);
       }
     }
+    for (const { material, room, base } of phoneGlossy) {
+      if (!material.lightMap) material.color.copy(base).multiplyScalar(dark.includes(room) ? DOOR_LEVEL.dark : 1);
+      const probe = probes?.get(room)?.[dark.includes(room) ? 'off' : 'on'];
+      // Same-size cube targets: a switch is a texture binding, not a new shader.
+      if (probe && material.envMap !== probe) {
+        if (!material.envMap) material.needsUpdate = true;
+        material.envMap = probe;
+      }
+    }
     for (const [door, entries] of byDoor) {
       const lit = DOOR_ROOMS.get(door)!.some((room) => !dark.includes(room));
       // With probes the leaf's light comes from its room's probe (on/off); the colour stays its own.
@@ -444,8 +484,29 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
   }
 
   function useProbes(renderer: ThreeRenderer, environment?: THREE.Texture, background?: THREE.Color) {
-    if (probes || profile !== 'tv') return;
+    if (probes) return;
     const keep = darkNow;
+    if (profile === 'phone') {
+      // Phones: the rooms as the phone draws them (MeshBasic + lightmaps), no studio light. Nothing has an envMap
+      // yet, so nothing reflects while the probes are taken.
+      // Only rooms with something glossy need a probe; each capture draws only what its room can see.
+      const ids = [...new Set(phoneGlossy.map(({ room }) => room))];
+      const show = (room: RoomId | null) => {
+        const seen = room && new Set([room, ...[...DOOR_ROOMS.values()].filter((s) => s.includes(room)).flat()]);
+        for (const [id, nodes] of nodesByRoom) for (const node of nodes) node.visible = !seen || seen.has(id);
+      };
+      // The 'off' captures darken every room (as on the TV), unbaked gloss parts included (setDark).
+      const all = [...byRoom.keys(), ...ids];
+      const capture = (dark: readonly string[]) => setDark(dark.length ? all : []);
+      probes = renderProbes(renderer as THREE.WebGLRenderer, root, ids, capture, undefined, background,
+        PHONE_PROBE_TOOLS, show);
+      // Mirrors and light metal stood in with a flat 'reflected room' grey (phoneColour); now they reflect it.
+      for (const entry of phoneGlossy) {
+        if (mirrorLike(entry.source) && entry.material.combine === THREE.MixOperation) entry.base.copy(entry.source.color);
+      }
+      setDark(keep);
+      return;
+    }
     // Nothing reflects while the probes are taken: the studio's highlights would come back through them.
     for (const materials of byRoom.values()) {
       for (const material of materials) if (isStandard(material)) material.envMapIntensity = 0;

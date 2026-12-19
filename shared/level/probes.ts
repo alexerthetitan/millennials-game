@@ -62,14 +62,66 @@ export function boxProject(shader: THREE.WebGLProgramParametersWithUniforms, box
 /** What a probe capture needs from the renderer: WebGL's classes by default, WebGPU's from the TV's kit
  *  (host/gpu/kit.ts), so this file never imports three/webgpu (the phones load it too). */
 export interface ProbeTools {
+  /** Cube size in pixels (PROBE_SIZE if not given). */
+  size?: number;
   cubeTarget(size: number): THREE.RenderTarget & { texture: THREE.Texture };
-  pmrem(renderer: unknown): { fromCubemap(texture: THREE.Texture): THREE.RenderTarget; dispose(): void };
+  /** PMREM filtering (TV). Without it each probe is its own mipmapped cube target (phones: MeshBasic reads plain
+   *  cube maps, and blurs by mip bias). */
+  pmrem?(renderer: unknown): { fromCubemap(texture: THREE.Texture): THREE.RenderTarget; dispose(): void };
 }
 
 export const WEBGL_PROBE_TOOLS: ProbeTools = {
   cubeTarget: (size) => new THREE.WebGLCubeRenderTarget(size, { type: THREE.HalfFloatType, generateMipmaps: false }),
   pmrem: (renderer) => new THREE.PMREMGenerator(renderer as THREE.WebGLRenderer),
 };
+
+/** Phones (M-021 step 6): 64 px sRGB 8-bit cubes with mipmaps, 16 of them ≈ 2 MB of GPU memory. */
+export const PHONE_PROBE_SIZE = 64;
+export const PHONE_PROBE_TOOLS: ProbeTools = {
+  size: PHONE_PROBE_SIZE,
+  cubeTarget: (size) => new THREE.WebGLCubeRenderTarget(size, { generateMipmaps: true,
+    minFilter: THREE.LinearMipmapLinearFilter, colorSpace: THREE.SRGBColorSpace }),
+};
+
+/** Patch a phone MeshBasicMaterial for its room's probe (call from onBeforeCompile): the reflection is computed per
+ *  fragment from the face normal (the phone GLB carries no normals: pack.mjs drops them, MeshBasic needs none;
+ *  every glossy surface that matters is flat), box-projected, and
+ *  blurred by `blur` mip levels for rough surfaces. `fresnel` 1 (lacquer, tiles, glass): Schlick from F0 0.04, so
+ *  the reflection shows at grazing angles and not as a haze over a surface seen head-on; 0 (mirrors, metal): flat.
+ *  Only active once the material has its envMap. */
+export function phoneReflect(shader: THREE.WebGLProgramParametersWithUniforms, box: ProbeBox, blur: number,
+  fresnel: number) {
+  shader.uniforms.probePosition = { value: box.position };
+  shader.uniforms.probeMin = { value: box.min };
+  shader.uniforms.probeMax = { value: box.max };
+  shader.uniforms.probeBlur = { value: blur };
+  shader.uniforms.probeFresnel = { value: fresnel };
+  const vertex = '#include <envmap_vertex>';
+  const lookup = 'vec4 envColor = textureCube( envMap, envMapRotation * reflectVec );';
+  const reflect = 'vec3 reflectVec = vReflect;';
+  const chunk = THREE.ShaderChunk.envmap_fragment;
+  if (!chunk.includes(lookup) || !chunk.includes(reflect)) throw new Error('probes: three changed envmap_fragment');
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 vProbeWorld;')
+    .replace(vertex, `${vertex}
+#ifdef USE_ENVMAP
+  vProbeWorld = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;
+#endif`);
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', `#include <common>\n${PROBE_PARALLAX}\nuniform float probeBlur;\nuniform float probeFresnel;`)
+    .replace('#include <envmap_fragment>', chunk
+      .replace(reflect, `vec3 probeView = normalize( vProbeWorld - cameraPosition );
+		// Face normal from the screen-space derivatives of the world position, turned toward the viewer.
+		vec3 probeN = normalize( cross( dFdx( vProbeWorld ), dFdy( vProbeWorld ) ) );
+		probeN = dot( probeN, probeView ) > 0.0 ? - probeN : probeN;
+		float probeFres = mix( 1.0, 0.04 + 0.96 * pow( max( 1.0 - abs( dot( probeView, probeN ) ), 0.0 ), 5.0 ), probeFresnel );
+		vec3 reflectVec = probeParallax( reflect( probeView, probeN ) );`)
+      .replace(lookup, 'vec4 envColor = textureCube( envMap, envMapRotation * reflectVec, probeBlur ) * probeFres;'));
+}
+
+/** Phones: before each room's capture show only that room and the rooms behind its doors (null: show all again).
+ *  The walls hide the rest anyway; skipping them cuts the 96 small renders' draws. */
+export type ProbeShow = (room: RoomId | null) => void;
 
 export interface Probes {
   get(room: RoomId): Record<'on' | 'off', THREE.Texture> | undefined;
@@ -83,33 +135,49 @@ export interface Probes {
  *  windows show (daylight). */
 export function renderProbes(renderer: THREE.WebGLRenderer, root: THREE.Object3D, ids: RoomId[],
   setDark: (dark: readonly string[]) => void, environment?: THREE.Texture, background = new THREE.Color(0),
-  tools: ProbeTools = WEBGL_PROBE_TOOLS): Probes {
-  const target = tools.cubeTarget(PROBE_SIZE);
-  const camera = new THREE.CubeCamera(.05, 40, target as THREE.WebGLCubeRenderTarget);
-  const pmrem = tools.pmrem(renderer);
+  tools: ProbeTools = WEBGL_PROBE_TOOLS, show?: ProbeShow): Probes {
+  const size = tools.size ?? PROBE_SIZE;
+  // With PMREM one capture target is filtered into a new one per probe; without, every probe keeps its own target.
+  const shared = tools.pmrem ? tools.cubeTarget(size) : undefined;
+  const camera = new THREE.CubeCamera(.05, 40, (shared ?? tools.cubeTarget(size)) as THREE.WebGLCubeRenderTarget);
+  const first = camera.renderTarget;
+  let used = false;
+  const pmrem = tools.pmrem?.(renderer);
   const scene = new THREE.Scene();
   scene.background = background;
   const parent = root.parent;
   scene.add(root);
   const maps = new Map<RoomId, Record<'on' | 'off', THREE.Texture>>();
   const targets: THREE.RenderTarget[] = [];
+  try {
   for (const state of ['on', 'off'] as const) {
     setDark(state === 'on' ? [] : ids);
     scene.environment = state === 'on' ? environment ?? null : null;
     for (const room of ids) {
+      show?.(room);
       camera.position.copy(probeBox(room).position);
       camera.updateMatrixWorld(true);
+      if (!shared) {
+        camera.renderTarget = (used ? tools.cubeTarget(size) : first) as THREE.WebGLCubeRenderTarget;
+        used = true;
+      }
       camera.update(renderer, scene);
-      const filtered = pmrem.fromCubemap(target.texture);
-      targets.push(filtered);  // disposing only .texture would leave its framebuffer behind
-      filtered.texture.name = `probe-${room}-${state}`;
+      const probe = pmrem ? pmrem.fromCubemap(camera.renderTarget.texture) : camera.renderTarget;
+      targets.push(probe);  // disposing only .texture would leave its framebuffer behind
+      probe.texture.name = `probe-${room}-${state}`;
       if (!maps.has(room)) maps.set(room, {} as Record<'on' | 'off', THREE.Texture>);
-      maps.get(room)![state] = filtered.texture;
+      maps.get(room)![state] = probe.texture;
     }
   }
-  scene.remove(root);
-  if (parent) parent.add(root);
-  pmrem.dispose();
-  target.dispose();
+  } catch (error) {
+    for (const t of targets) t.dispose();
+    throw error;
+  } finally {
+    show?.(null);
+    scene.remove(root);
+    if (parent) parent.add(root);
+    pmrem?.dispose();
+    shared?.dispose();
+  }
   return { get: (room) => maps.get(room), dispose() { for (const t of targets) t.dispose(); } };
 }
