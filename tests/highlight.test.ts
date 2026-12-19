@@ -67,11 +67,11 @@ test('the outline pulses softly once per second', () => {
   assert.ok(PULSE.min >= .5, 'soft: never fades out');
 });
 
-test('the USE button reads "Ascunde-te" at a hiding spot, "Ieși" while hidden, otherwise "USE"', () => {
+test('the USE button reads "Ascunde-te" at a hiding spot, "Ieși" while hidden, "ȚINE" on the thermostat, otherwise "USE"', () => {
   assert.equal(useLabel(undefined, false), 'USE');
   assert.equal(useLabel({ kind: 'door' }, false), 'USE');
   assert.equal(useLabel({ kind: 'light' }, false), 'USE');
-  assert.equal(useLabel({ kind: 'thermostat' }, false), 'USE');
+  assert.equal(useLabel({ kind: 'thermostat' }, false), 'ȚINE', 'hold-to-heat');
   assert.equal(useLabel({ kind: 'hide' }, false), 'Ascunde-te');
   assert.equal(useLabel({ kind: 'hide' }, true), 'Ieși');
   assert.equal(useLabel(undefined, true), 'Ieși');

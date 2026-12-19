@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { CHARACTERS, COLORS, type Character } from './constants.ts';
 import { buildApartment } from './level/blockout.ts';
-import type { ApartmentModel, ThreeRenderer } from './level/model.ts';
+import { TORCH, type ApartmentModel, type ThreeRenderer } from './level/model.ts';
 import { DOOR_ROOMS, roomAt, rooms, type RoomId } from './level/apartment.ts';
 import { RADIUS } from './level/motion.ts';
 import type { Snapshot } from './protocol.ts';
@@ -53,6 +53,10 @@ function actor(character: Character | 'sebi') {
 
 /** Sky seen through the windows of the realistic apartment. */
 export const DAYLIGHT = '#d6e1ea';
+/** The same windows once the power is cut: night. */
+export const NIGHT = '#05080d';
+/** Phone fog: off in acts 1–2 (far away), black and close in the horror act, so the torch beam ends in the dark. */
+const FOG = { clear: [60, 90], horror: [1.2, 8.5] } as const;
 
 export function createWorld(security = false) {
   const scene = new THREE.Scene();
@@ -81,6 +85,19 @@ export function createWorld(security = false) {
   sun.position.set(3, 5, 2);
   const sky = new THREE.HemisphereLight('#fff6e3', '#debfbe', 1.95);
   scene.add(frame, ...leaves.values(), ...surfaces.values(), sun, sky);
+  // Phones only. Set from the start (far away), so the flip moves two numbers and compiles nothing.
+  const fog = security ? undefined : new THREE.Fog(NIGHT, ...FOG.clear);
+  if (fog) scene.fog = fog;
+  let horror = false;
+  function setHorror(on: boolean) {
+    horror = on;
+    TORCH.value = on && !security ? 1 : 0;
+    // TV: the power is out, so what the bake does not cover (door leaves, frames) goes as dark as the rooms;
+    // the people keep a faint glow of their own colour so the night cameras still show them.
+    if (security) scene.environmentIntensity = on ? .1 : 1;
+    if (fog) [fog.near, fog.far] = on ? FOG.horror : FOG.clear;
+    if (model) (scene.background as THREE.Color).set(on ? NIGHT : DAYLIGHT);
+  }
   let model: ApartmentModel | undefined;
   let last: Snapshot | undefined;
   for (const { group, tag } of characters.values()) {
@@ -102,13 +119,14 @@ export function createWorld(security = false) {
       sky.intensity = 0;
     }
     // Daylight behind the window glass (the bake is a winter afternoon); a dark background read as night.
-    scene.background = new THREE.Color(DAYLIGHT);
+    scene.background = new THREE.Color(horror ? NIGHT : DAYLIGHT);
     if (last) update(last);
   }
 
   let darkKey: string | undefined;
   function update(state: Snapshot, me?: Character) {
     last = state;
+    if ((state.act === 3) !== horror) setHorror(state.act === 3);
     if (model) {
       // Re-walks every material: only when a switch actually changed something.
       const key = state.dark.join();
@@ -127,6 +145,7 @@ export function createWorld(security = false) {
       npc.group.position.set(sebi.x, 0, sebi.z);
       npc.group.rotation.y = sebi.yaw;
       npc.material.color.set(palette.sebi).multiplyScalar(state.dark.includes(npcRoom!) ? .4 : 1);
+      npc.material.emissive.set(palette.sebi).multiplyScalar(horror && security ? .3 : 0);
     }
     locations.clear();
     for (const [id, { group, material, tag }] of characters) {
@@ -139,6 +158,7 @@ export function createWorld(security = false) {
       group.position.set(player.x, 0, player.z);
       group.rotation.y = player.yaw;
       material.color.set(COLORS[id]).multiplyScalar(state.dark.includes(roomAt(player)) ? .28 : 1);
+      material.emissive.set(COLORS[id]).multiplyScalar(horror && security ? .22 : 0);
       if (!player.connected) material.color.lerp(OFFLINE, .6);
       tag.material.color.set(player.connected ? '#ffffff' : '#9aa0a8');
     }
@@ -176,6 +196,7 @@ export function createWorld(security = false) {
     for (const [character, { group }] of characters) group.visible = locations.get(character) === id;
   }
   function dispose() {
+    TORCH.value = 0;
     model?.dispose();
     scene.environment?.dispose();
     scene.traverse((node) => {

@@ -80,6 +80,8 @@ export function bind(io: Hub, room: Room, url: string, qr: string) {
   return () => {
     if (room.playing) {
       room.tick();
+      const sting = room.takeSting();
+      if (sting !== undefined) io.to('public').emit('sting', sting);
       publish();
     } else if (room.sweep()) publish();
   };

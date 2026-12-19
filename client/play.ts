@@ -14,6 +14,11 @@ import type { Snapshot } from '../shared/protocol.ts';
 import { caught, controls, hiding, monitor, ro, roomNames } from '../shared/strings.ro.ts';
 import { createWorld } from '../shared/world.ts';
 import { startApartment } from '../shared/level/loading.ts';
+import { ACTS } from '../shared/constants.ts';
+import { audio, play as sound } from '../shared/sound.ts';
+import { createStatic } from '../shared/static.ts';
+import { DAYLIGHT, NIGHT } from '../shared/world.ts';
+import { Color } from 'three';
 
 async function landscape() {
   try {
@@ -42,6 +47,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
   }
   app.innerHTML = `<div class="play">
+    <div class="vignette"></div>
     <div class="location"><b style="background:${COLORS[me]}">${ro.characters[me]}</b><span></span></div>
     <div id="look" aria-label="${controls.look}"></div>
     <div id="stick" aria-label="${controls.move}"><i></i></div>
@@ -81,17 +87,51 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     return { update() {}, dispose: leave };
   }
   root.prepend(renderer.domElement);
-  // A lost GPU context (memory pressure on a phone) leaves a frozen picture: reload, the saved token rejoins the seat.
-  // At most once per 30 s, so a GPU that keeps dropping the context never loops: then it says there is no graphics.
+  const world = createWorld();
+  // A lost GPU context (memory pressure, a GPU process restart) freezes the picture. three restores its own state
+  // when the browser hands the context back; the reflection probes were rendered into it, so they are taken again.
+  // No answer within 4 s: reload, the saved token rejoins the seat. Never give up: every loss is handled the same
+  // way, however many came before; only the reloads are spaced out (4 s, 8 s, ... 30 s) so a dying GPU cannot spin.
+  let waiting: ReturnType<typeof setTimeout> | undefined;
+  // A minute of steady frames: the GPU is fine again, the next loss starts from the short wait.
+  let steady: ReturnType<typeof setTimeout> | undefined;
+  const settle = () => {
+    clearTimeout(steady);
+    steady = setTimeout(() => sessionStorage.removeItem('contextReloads'), 60_000);
+  };
+  settle();
   renderer.domElement.addEventListener('webglcontextlost', (event) => {
     if (disposed) return;
     event.preventDefault();
-    const last = Number(sessionStorage.getItem('contextReload') ?? 0);
-    if (Date.now() - last < 30_000) { root.textContent = controls.noGraphics; return; }
-    sessionStorage.setItem('contextReload', String(Date.now()));
-    setTimeout(() => location.reload(), 300);
-  }, { once: true, signal: controller.signal });
-  const world = createWorld();
+    root.dataset.context = 'lost';
+    const reloads = Number(sessionStorage.getItem('contextReloads') ?? 0);
+    clearTimeout(steady);
+    clearTimeout(waiting);
+    waiting = setTimeout(() => {
+      sessionStorage.setItem('contextReloads', String(reloads + 1));
+      location.reload();
+    }, Math.min(30_000, 4000 * 2 ** reloads));
+  }, { signal: controller.signal });
+  renderer.domElement.addEventListener('webglcontextrestored', () => {
+    clearTimeout(waiting);
+    root.dataset.context = 'restored';
+    root.dataset.restores = String(Number(root.dataset.restores ?? 0) + 1);
+    if (disposed) return;
+    settle();
+    world.model?.useProbes(renderer, undefined, new Color(latest.act === 3 ? NIGHT : DAYLIGHT), true);
+  }, { signal: controller.signal });
+  // The 16 °C sting: static and its noise burst the moment the server says so, on every screen at once.
+  // The audio context is made now (the join tap is still fresh), not at the sting: iOS would start it suspended
+  // there and the burst would only sound at the player's next touch.
+  try { audio(); } catch { /* No audio on this page. */ }
+  const snow = createStatic(root);
+  const sting = () => {
+    sound('powerCut');
+    sound('staticBurst');
+    navigator.vibrate?.(200);
+    void snow.play(ACTS.stingMs);
+  };
+  socket.on('sting', sting);
   let outline = createOutline(targetShapes());
   world.scene.add(outline.mesh);
   // The realistic apartment loads in the background; its real meshes then become the outline shapes
@@ -143,10 +183,14 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const z = -u * Math.sin(yaw) - v * Math.cos(yaw);
     return { x, z, yaw };
   }
+  /** USE held down on the thermostat: hold-to-heat. Sent with every input, so letting go (or a dropped
+   *  connection) stops the heating by itself. */
+  let pressing = false;
+  const holding = () => pressing && !held && !hidden && selected?.kind === 'thermostat';
   function send() {
     if (!online) return;
     local.sent(++sequence, performance.now());
-    socket.emit('input', { ...intent(), seq: sequence });
+    socket.emit('input', { ...intent(), seq: sequence, hold: holding() });
   }
 
   function stick(e: PointerEvent) {
@@ -164,6 +208,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     keys.clear();
     strafe = forward = 0;
     finger = pointer = null;
+    pressing = false;
     handle.style.transform = '';
     send();
   }
@@ -207,7 +252,19 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   function offline() { online = false; reset(); }
   socket.on('disconnect', offline);
   use.onclick = () => {
-    if (online && !held && selected) socket.emit('interact', { kind: selected.kind, yaw, id: selected.id });
+    if (online && !held && selected && selected.kind !== 'thermostat') {
+      socket.emit('interact', { kind: selected.kind, yaw, id: selected.id });
+    }
+  };
+  use.onpointerdown = (e) => {
+    pressing = true;
+    use.setPointerCapture(e.pointerId);
+    send();
+  };
+  use.onpointerup = use.onpointercancel = use.onlostpointercapture = () => {
+    if (!pressing) return;
+    pressing = false;
+    send();
   };
   const interval = setInterval(send, TICK_MS);
 
@@ -230,6 +287,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       inside = hidden ? { kind: 'hide', id: hidden, distance: 0, score: 0 } : undefined;
       root.classList.toggle('hiding', !!hidden);
     }
+    if (root.classList.contains('horror') !== (state.act === 3)) root.classList.toggle('horror', state.act === 3);
+    if (root.classList.contains('heating') !== state.heating) root.classList.toggle('heating', state.heating);
     local.reconcile(player, state.closed, performance.now());
     const degrees = monitor.degrees(state.temperature);
     if (reading.textContent !== degrees) {
@@ -254,7 +313,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     use.classList.toggle('long', text.length > 5); // 'Ascunde-te' fits on one line in the round button
     // The action stays available to screen readers; the screen only shows the outline.
     use.setAttribute('aria-label', !selected ? controls.use : selected.kind === 'thermostat'
-      ? state === 'on' ? controls.heatOff : controls.heatOn
+      ? controls.heat
       : selected.kind === 'light' ? state === 'off' ? controls.on : controls.off
       : selected.kind === 'hide' ? hidden ? controls.unhide : controls.hide
       : closed ? controls.open : controls.close);
@@ -278,6 +337,10 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     online = false;
     controller.abort();
     socket.off('disconnect', offline);
+    socket.off('sting', sting);
+    clearTimeout(waiting);
+    clearTimeout(steady);
+    snow.dispose();
     socket.off('lecture', sermon.show);
     sermon.dispose();
     clearInterval(interval);

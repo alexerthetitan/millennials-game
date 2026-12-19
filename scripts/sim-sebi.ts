@@ -1,6 +1,6 @@
 import { Sebi } from '../server/sebi.ts';
 import { ThermalRound } from '../server/thermal.ts';
-import { HZ, ROUND } from '../shared/constants.ts';
+import { ACTS, HZ, ROUND } from '../shared/constants.ts';
 import { doors, roomAt, rooms, type RoomId } from '../shared/level/apartment.ts';
 import { blocked } from '../shared/level/motion.ts';
 import type { Player } from '../shared/protocol.ts';
@@ -36,22 +36,35 @@ function simulate(index: number) {
   let stuckNow = false;
   let collisionTicks = 0;
   let shutoffs = 0;
+  // Hold-to-heat (M-024): the scripted player holds USE while `on` and lets go when Sebi reaches the thermostat.
+  let on = false;
+  let flips = 0;
+  let stareTicks = 0;
 
   for (let tick = 0; tick < ROUND.durationTicks && round.phase === 'playing'; tick++) {
-    if (!round.heating && tick >= nextHeatingAt) {
-      round.toggle();
+    if (!on && tick >= nextHeatingAt) {
+      on = true;
       seb.heatingStarted();
       events.push(`${seconds(tick)}s heater on at ${round.temperature} °C`);
     }
 
-    round.tick();
-    const heating = round.heating;
-    seb.tick(round, closed, dark, players);
+    round.tick({ holders: on ? 1 : 0, windows: 0, away: false });
+    // The 16 °C flip, as the Room does it: every room dark, Sebi stares into his room's camera.
+    if (round.flipTick === round.elapsed) {
+      flips++;
+      dark.splice(0, dark.length, ...rooms.map(({ id }) => id));
+      seb.flip();
+      events.push(`${seconds(round.elapsed)}s flip at ${round.temperature} °C`);
+    }
+    const visitsBefore = previous.visits;
+    seb.tick({ round, closed, dark, players });
     const pose = seb.snapshot();
+    if (pose.state === 'Stare') stareTicks++;
     const room = roomAt(pose);
     roomTicks.set(room, (roomTicks.get(room) ?? 0) + 1);
 
-    if (heating && !round.heating) {
+    if (on && pose.visits > visitsBefore) {
+      on = false;
       shutoffs++;
       nextHeatingAt = round.elapsed + (1 + (index + shutoffs) % 3) * HZ;
       events.push(`${seconds(round.elapsed)}s heater off at ${round.temperature} °C, thermostat visits ${pose.visits}`);
@@ -86,7 +99,7 @@ function simulate(index: number) {
   return {
     round: index + 1, variant, outcome: round.phase, elapsed: round.elapsed, roomTicks,
     visits: previous.visits, alerts: previous.alerts, alertTemperatures, shutoffs,
-    doorsOpened: doors.length - closed.length, stuck, maxStationaryTicks, collisionTicks, events,
+    doorsOpened: doors.length - closed.length, stuck, maxStationaryTicks, collisionTicks, flips, stareTicks, events,
   };
 }
 
@@ -96,6 +109,7 @@ console.table(results.map((result) => ({
   seconds: seconds(result.elapsed), visits: result.visits, alerts: result.alertTemperatures.join(', '),
   shutoffs: result.shutoffs, doorsOpened: result.doorsOpened, stuck: result.stuck,
   longestDwellSeconds: seconds(result.maxStationaryTicks), collisionTicks: result.collisionTicks,
+  flips: result.flips, stareSeconds: seconds(result.stareTicks),
 })));
 
 console.log('Seconds per room, totals over ten rounds per variant');
@@ -115,6 +129,8 @@ for (const result of results) {
 
 const failures = results.filter((result) => {
   if (result.stuck > 0 || result.collisionTicks > 0) return true;
+  // The stare shows in snapshots for stareTicks - 1 ticks (it counts down on the flip tick itself): 3.95 s of 4 s.
+  if (result.flips !== 1 || Math.abs(result.stareTicks - ACTS.stareTicks) > 1) return true;
   return result.outcome !== 'won' || result.visits !== expectedThermostatVisits || result.shutoffs !== expectedThermostatVisits
     || result.alerts !== expectedWatchTemperatures.length
     || result.alertTemperatures.join() !== expectedWatchTemperatures.join();

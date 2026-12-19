@@ -10,6 +10,7 @@ import { app, avatar, logo } from '../shared/lobby.ts';
 import { CHARACTERS } from '../shared/constants.ts';
 import { connect } from '../shared/connection.ts';
 import { ro } from '../shared/strings.ro.ts';
+import { audio, createMusic, play as sound } from '../shared/sound.ts';
 
 app.innerHTML = `<section class="lobby">
   ${logo}
@@ -47,6 +48,17 @@ connect((socket) => {
   const start = document.querySelector<HTMLButtonElement>('#start')!;
   const message = document.querySelector('#message')!;
   let receive: ReturnType<typeof startMonitor> | undefined;
+  // GPU losses of the camera wall this round, and when the next start may happen (1 s, 2 s, 4 s ... 10 s apart).
+  let losses = 0;
+  let resumeAt = 0;
+  const music = createMusic();
+  // Made at page start so its resume-on-first-key listeners are in place long before the sting.
+  try { audio(); } catch { /* No audio on this page. */ }
+  socket.on('sting', () => {
+    sound('powerCut');
+    sound('staticBurst');
+    receive?.sting();
+  });
   const saved = progress();
   let phase: Snapshot['phase'] = 'lobby';
   let cancelMovie: (() => void) | undefined;
@@ -82,8 +94,15 @@ connect((socket) => {
     }
     saved.observe(state.cleared);
     if (state.phase === 'playing') {
+      music.start(state.act === 3 ? 'horror' : 'sitcom');
       if (!receive) {
-        receive = startMonitor(app, state, socket);
+        if (Date.now() < resumeAt) return;
+        receive = startMonitor(app, state, socket, { attempt: losses, lost() {
+          receive?.dispose();
+          receive = undefined;
+          resumeAt = Date.now() + Math.min(10_000, 1000 * 2 ** losses);
+          losses++;
+        } });
         const leave = document.createElement('button');
         leave.className = 'exit';
         leave.textContent = ro.returnLevels;
@@ -95,6 +114,8 @@ connect((socket) => {
     }
     receive?.dispose();
     receive = undefined;
+    losses = resumeAt = 0;
+    music.stop();
     if (state.phase === 'won' || state.phase === 'lost') {
       result = state;
       if (newWin) cancelMovie = celebrate(app, state, socket, () => showResult(0));

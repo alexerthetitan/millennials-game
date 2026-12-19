@@ -23,7 +23,7 @@ class TestSocket {
   readonly handshake: { headers: { origin: string } };
   readonly listeners: Partial<Incoming> = {};
   readonly rooms = new Set<string>();
-  readonly messages: { [Event in keyof Events]: Parameters<Events[Event]>[] } = { welcome: [], state: [], lecture: [] };
+  readonly messages: { [Event in keyof Events]: Parameters<Events[Event]>[] } = { welcome: [], state: [], lecture: [], sting: [] };
 
   constructor(id: string, origin: string) {
     this.id = id;
@@ -181,13 +181,15 @@ test('both phones and TV get the final result once, then a new room restores the
   assert.ok(walkTo(landmarks.thermostat, alex, (x, z) => first.listeners.input!({x, z, yaw: 0, seq: tv.snapshot()!.tick + 1}), tick));
   const dial = center(furniture.find((p) => p.kind === 'thermostat')!.box);
   const aim = { yaw: facing(landmarks.thermostat, dial), pitch: pitchTo(landmarks.thermostat, dial, 1.45) };
-  for (let i = 0; i < 150 * HZ && tv.snapshot()?.phase === 'playing'; i++) {
-    if (!first.snapshot()?.heating) first.listeners.interact!({kind: 'thermostat', ...aim});
+  // Hold-to-heat: USE held in the input stream, facing the dial, every tick until the finale is won.
+  for (let i = 0; i < 200 * HZ && tv.snapshot()?.phase === 'playing'; i++) {
+    first.listeners.input!({ x: 0, z: 0, yaw: aim.yaw, seq: tv.snapshot()!.tick + 1, hold: true });
     tick();
     save.observe(tv.snapshot()!.cleared);
   }
   tick();
   for (const peer of [first,second,tv]) {
+    assert.equal(peer.messages.sting.length, 1, 'every screen gets the 16 °C sting once');
     assert.equal(peer.messages.state.filter(([s]) => s.phase === 'won').length, 1);
     assert.ok(peer.snapshot()?.cleared);
   }
@@ -217,7 +219,7 @@ test('only the TV can replay a solo timeout and navigate back to the lobby', () 
   assert.equal(go(tv, 'select'), true);
   assert.equal(go(phone, 1), false);
   assert.equal(go(tv, 1), true);
-  for (let i = 0; i < 480 * HZ; i++) tick();
+  for (let i = 0; i < 15 * 60 * HZ; i++) tick();
   assert.equal(tv.snapshot()?.phase, 'lost');
   for (const action of ['select','lobby','replay',1] as const) assert.equal(go(phone, action), false);
   assert.equal(go(tv, 'replay'), true);

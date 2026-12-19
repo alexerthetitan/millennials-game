@@ -59,7 +59,7 @@ export const roomNames = {
   sebi: 'Camera lui Sebi', andrei: 'Camera lui Andrei', gaming: 'Camera gaming',
 };
 export const controls = {
-  heatOn: 'Termostat · Pornește', heatOff: 'Termostat · Oprește',
+  heat: 'Termostat · Ține apăsat ca să dai căldura', hold: 'ȚINE',
   move: 'Mișcare', look: 'Privește în jur', use: 'USE',
   open: 'Deschide ușa', close: 'Închide ușa', on: 'Aprinde lumina', off: 'Stinge lumina',
   hide: 'Ascunde-te', unhide: 'Ieși din ascunzătoare', exit: 'Ieși',
@@ -100,8 +100,8 @@ export const monitor = {
   time: 'Timp rămas',
   temperature: 'Temperatură',
   degrees: (n: number) => n + ' °C',
-  heating: 'Încălzire pornită',
-  cooling: 'Încălzire oprită',
+  heating: 'Cineva ține căldura',
+  cooling: 'Nimeni la termostat',
   hold: (s: number) => 'Mai țineți ' + s + ' s',
   watch: 'Ceasul lui Sebi',
   calm: 'Fără alertă',
@@ -110,7 +110,7 @@ export const monitor = {
   next: (n: number) => 'Alertă la ' + n + ' °C',
   states: {
     Routine: 'Rutină', GoToThermostat: 'Spre termostat', Investigate: 'Investighează',
-    Lecture: 'Predică', Debate: 'Dezbatere', Distracted: 'Distras', EjectPlayer: 'Dă afară',
+    Lecture: 'Predică', Debate: 'Dezbatere', Distracted: 'Distras', EjectPlayer: 'Dă afară', Stare: 'Se uită fix',
   },
   visible: 'Vede',
   feeds: 'Camere de supraveghere',

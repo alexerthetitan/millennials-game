@@ -72,7 +72,7 @@ export interface ApartmentModel {
   setDark(dark: readonly string[]): void;
   /** TV: render the per-room reflection probes (both switch states) and give every baked material its room's
    *  probe; setDark then swaps them with the lightmaps. `environment` lights what is not baked (door leaves). */
-  useProbes(renderer: ThreeRenderer, environment?: THREE.Texture, background?: THREE.Color): void;
+  useProbes(renderer: ThreeRenderer, environment?: THREE.Texture, background?: THREE.Color, again?: boolean): void;
   dispose(): void;
 }
 
@@ -128,6 +128,26 @@ export function roomOf(node: THREE.Object3D, root: THREE.Object3D): RoomId | und
     if (prefix && ROOM_IDS.has(prefix)) return prefix as RoomId;
   }
   return undefined;
+}
+
+/** Phone torch (horror act). The phones draw with MeshBasic (no lights), so the beam is a term in every apartment
+ *  material's shader: a cone along the view axis that fades with distance, added on top of the dark lightmap.
+ *  One shared uniform: 0 off, 1 on. Compiled in from the start, so the flip changes a number, not a program. */
+export const TORCH = { value: 0 };
+export function torchPatch(shader: THREE.WebGLProgramParametersWithUniforms) {
+  shader.uniforms.torch = TORCH;
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 vTorch;')
+    .replace('#include <project_vertex>', '#include <project_vertex>\nvTorch = mvPosition.xyz;');
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', '#include <common>\nuniform float torch;\nvarying vec3 vTorch;')
+    .replace('#include <envmap_fragment>', `float torchDistance = length( vTorch );
+	float torchAxis = - vTorch.z / max( torchDistance, 1e-4 );
+	float torchBeam = smoothstep( 0.78, 0.96, torchAxis ) / ( 1.0 + 0.2 * torchDistance * torchDistance );
+	// Dimmer on what is right in front of the lens: a wall at arm's length must not burn out to white.
+	torchBeam *= mix( 0.42, 1.0, smoothstep( 0.3, 1.6, torchDistance ) );
+	outgoingLight += diffuseColor.rgb * torch * torchBeam * 1.35;
+	#include <envmap_fragment>`);
 }
 
 export const IBL_DIFFUSE = 'iblIrradiance += getIBLIrradiance( geometryNormal );';
@@ -357,10 +377,15 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
         if (room && !kit) bakedOnly(material, room);
       }
       const gloss = profile === 'phone' && lightRoom ? phoneGloss(sourceMaterial) : undefined;
+      if (material instanceof THREE.MeshBasicMaterial) {
+        material.onBeforeCompile = torchPatch;
+        material.customProgramCacheKey = () => 'phone-torch';
+      }
       if (gloss && material instanceof THREE.MeshBasicMaterial) {
         const box = probeBox(lightRoom!);
-        material.onBeforeCompile = (shader) => phoneReflect(shader, box, gloss.blur, gloss.fresnel);
-        material.customProgramCacheKey = () => 'phone-probe';
+        // The torch first: phoneReflect rewrites the envmap chunk the torch term sits in front of.
+        material.onBeforeCompile = (shader) => { torchPatch(shader); phoneReflect(shader, box, gloss.blur, gloss.fresnel); };
+        material.customProgramCacheKey = () => 'phone-torch-probe';
         material.combine = gloss.combine;
         material.reflectivity = gloss.reflectivity;
         phoneGlossy.push({ material, room: lightRoom!, source: sourceMaterial, base: material.color.clone() });
@@ -483,10 +508,22 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     material.dispose();
   }
 
-  function useProbes(renderer: ThreeRenderer, environment?: THREE.Texture, background?: THREE.Color) {
-    if (probes) return;
+  /** `again`: after a restored GPU context the probe targets are empty: render them once more. */
+  function useProbes(renderer: ThreeRenderer, environment?: THREE.Texture, background?: THREE.Color, again = false) {
+    if (probes && !again) return;
+    if (probes) {
+      // Drop the old cubes from every material first: the captures must not read them.
+      for (const { material } of phoneGlossy) material.envMap = null;
+      // After a lost context the old cubes are already gone with it: deleting them again only fills the console.
+      if (!again) probes.dispose();
+      probes = undefined;
+    }
     const keep = darkNow;
     if (profile === 'phone') {
+      // The probes hold the rooms, not the player's torch: in the horror act (a phone that joins late, a restored
+      // context) every cube face would get its own beam and the gloss would reflect a lit room.
+      const torch = TORCH.value;
+      TORCH.value = 0;
       // Phones: the rooms as the phone draws them (MeshBasic + lightmaps), no studio light. Nothing has an envMap
       // yet, so nothing reflects while the probes are taken.
       // Only rooms with something glossy need a probe; each capture draws only what its room can see.
@@ -505,6 +542,7 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
         if (mirrorLike(entry.source) && entry.material.combine === THREE.MixOperation) entry.base.copy(entry.source.color);
       }
       setDark(keep);
+      TORCH.value = torch;
       return;
     }
     // Nothing reflects while the probes are taken: the studio's highlights would come back through them.

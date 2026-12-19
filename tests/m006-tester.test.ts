@@ -292,11 +292,13 @@ test('a lecture that interrupts the walk to the thermostat resumes it afterwards
   const heat = new ThermalRound();
   const sebi = new Sebi(0);
   const players: Player[] = [];
-  const step = () => { heat.tick(); sebi.tick(heat, [], [], players); };
+  // Hold-to-heat: a scripted holder keeps USE down while `held`; in v2 Sebi no longer switches anything off.
+  let held = false;
+  const step = () => { heat.tick({ holders: held ? 1 : 0, windows: 0, away: false }); sebi.tick({ round: heat, closed: [], dark: [], players }); };
   sebi.investigate(farHall);
   for (let i = 0; i < 12 * HZ && roomAt(sebi.snapshot()) !== 'hall'; i++) step();
   for (let i = 0; i < 2 * HZ; i++) step();
-  heat.toggle();
+  held = true;
   step();
   assert.equal(sebi.snapshot().state, 'GoToThermostat');
   players.push({ character: 'alex', connected: true, yaw: 0, x: 0, z: 0 });
@@ -317,6 +319,7 @@ test('a lecture that interrupts the walk to the thermostat resumes it afterwards
   }
   assert.equal(sebi.snapshot().lectures, 1);
   assert.equal(sebi.snapshot().state, 'GoToThermostat', 'he heads back to the thermostat');
-  for (let i = 0; i < 15 * HZ && heat.heating; i++) step();
-  assert.equal(heat.heating, false, 'and switches the heating off');
+  const visits = sebi.snapshot().visits;
+  for (let i = 0; i < 15 * HZ && sebi.snapshot().visits === visits; i++) step();
+  assert.equal(sebi.snapshot().visits, visits + 1, 'and reaches it (v2: arriving switches nothing off)');
 });

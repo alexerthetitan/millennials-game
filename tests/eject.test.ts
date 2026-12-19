@@ -158,13 +158,15 @@ test('an eject that interrupts the walk to the thermostat resumes it afterwards'
   const heat = new ThermalRound();
   const sebi = new Sebi(0);
   const players: Player[] = [];
-  const step = () => { heat.tick(); sebi.tick(heat, [], [], players); };
+  // Hold-to-heat: a scripted holder keeps USE down while `held`; in v2 Sebi no longer switches anything off.
+  let held = false;
+  const step = () => { heat.tick({ holders: held ? 1 : 0, windows: 0, away: false }); sebi.tick({ round: heat, closed: [], dark: [], players }); };
   // Send him to the far end of the hallway first, then start the heating.
   assert.equal(roomAt(farHall), 'hall');
   sebi.investigate(farHall);
   for (let i = 0; i < 12 * HZ && roomAt(sebi.snapshot()) !== 'hall'; i++) step();
   for (let i = 0; i < 2 * HZ; i++) step();
-  heat.toggle();
+  held = true;
   step();
   assert.equal(sebi.snapshot().state, 'GoToThermostat');
   // Wait until he steps into his room, then stand right in front of him.
@@ -186,8 +188,9 @@ test('an eject that interrupts the walk to the thermostat resumes it afterwards'
   }
   assert.equal(sebi.snapshot().ejections, 1);
   assert.equal(sebi.snapshot().state, 'GoToThermostat', 'he goes back to the thermostat he was heading for');
-  for (let i = 0; i < 10 * HZ && heat.heating; i++) step();
-  assert.equal(heat.heating, false, 'and switches the heating off');
+  const visits = sebi.snapshot().visits;
+  for (let i = 0; i < 10 * HZ && sebi.snapshot().visits === visits; i++) step();
+  assert.equal(sebi.snapshot().visits, visits + 1, 'and reaches it (v2: arriving switches nothing off)');
 });
 
 test('alerts missed during a lecture or eject fire as one alert, one trip to the thermostat', () => {
@@ -195,17 +198,17 @@ test('alerts missed during a lecture or eject fire as one alert, one trip to the
   const sebi = new Sebi(0, { ejects: false });
   const heat = new ThermalRound();
   const busy = sebi as unknown as { state: string };
-  sebi.tick(heat, [], [], []);
+  sebi.tick({ round: heat, closed: [], dark: [], players: [] });
   busy.state = 'Lecture';
   (sebi as unknown as { lecture: { started: boolean; done: boolean; tick(): void } }).lecture =
     { started: true, done: false, tick() {} };
   (heat as unknown as { temperature: number }).temperature = 21;
-  for (let i = 0; i < 5; i++) sebi.tick(heat, [], [], []);
+  for (let i = 0; i < 5; i++) sebi.tick({ round: heat, closed: [], dark: [], players: [] });
   assert.equal(sebi.snapshot().alerts, 0, 'nothing while he is busy');
   (sebi as unknown as { resume(): void }).resume();
-  sebi.tick(heat, [], [], []);
-  sebi.tick(heat, [], [], []);
-  sebi.tick(heat, [], [], []);
+  sebi.tick({ round: heat, closed: [], dark: [], players: [] });
+  sebi.tick({ round: heat, closed: [], dark: [], players: [] });
+  sebi.tick({ round: heat, closed: [], dark: [], players: [] });
   assert.equal(sebi.snapshot().state, 'GoToThermostat');
   assert.equal(sebi.snapshot().alerts, 5, '5, 10, 13, 16, 19 °C all counted');
   assert.equal(sebi.snapshot().nextAlert, 22);

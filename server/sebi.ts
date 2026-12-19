@@ -1,6 +1,7 @@
-import { EJECT, HZ, LECTURE, SEBI, type Character } from '../shared/constants.ts';
+import { ACTS, EJECT, HZ, LECTURE, SEBI, type Character } from '../shared/constants.ts';
 import { Lecture } from './lecture.ts';
 import { doors, landmarks, roomAt, type Point } from '../shared/level/apartment.ts';
+import { feeds } from '../shared/level/cameras.ts';
 import { distanceTo, RADIUS } from '../shared/level/motion.ts';
 import type { Intent, Player, SebiSnapshot, SebiState } from '../shared/protocol.ts';
 import { route, sees } from './navigation.ts';
@@ -8,6 +9,15 @@ import { routines } from './routines.ts';
 import type { ThermalRound } from './thermal.ts';
 
 const control = landmarks.thermostat;
+
+/** What Sebi reads and changes each tick: the round, doors and lights (he opens doors on his way), and the players
+ *  he could see (hidden ones are left out). */
+export interface World {
+  round: ThermalRound;
+  closed: string[];
+  dark: string[];
+  players: Player[];
+}
 
 export class Sebi {
   private variant: number;
@@ -30,6 +40,8 @@ export class Sebi {
   private resumeThermostat = false;
   private ejections = 0;
   private lectures = 0;
+  /** Ticks left of the stare into the camera after the flip. */
+  private stare = 0;
   /** The lecture in progress, if any. Its target is `this.target`. */
   lecture?: Lecture;
 
@@ -53,7 +65,7 @@ export class Sebi {
     return this.state === 'GoToThermostat' ? SEBI.response * SEBI.speedFactor ** this.alerts : SEBI.walk;
   }
   /** While he deals with a player, alerts and the heating wait until he is done. */
-  private get busy() { return this.state === 'EjectPlayer' || this.state === 'Lecture'; }
+  private get busy() { return this.state === 'EjectPlayer' || this.state === 'Lecture' || this.state === 'Stare'; }
 
   private resume() {
     const thermostat = this.resumeThermostat;
@@ -145,6 +157,22 @@ export class Sebi {
     this.path = path;
   }
 
+  /** The 16 °C flip: whatever he was doing stops (a lecture or an ear walk ends there), and he turns to the
+   *  camera of the room he is in and stares into the lens. */
+  flip() {
+    this.resumeThermostat = false;
+    this.target = null;
+    this.holding = false;
+    this.trail = [];
+    this.lecture = undefined;
+    this.path = [];
+    this.state = 'Stare';
+    // One more: this tick's own countdown runs right after the flip.
+    this.stare = ACTS.stareTicks + 1;
+    const lens = feeds.find((feed) => feed.id === roomAt(this.pose));
+    if (lens) this.pose.yaw = Math.atan2(-(lens.x - this.pose.x), -(lens.z - this.pose.z));
+  }
+
   heatingStarted() {
     if (this.baited || this.busy) return;
     this.baited = true;
@@ -177,8 +205,12 @@ export class Sebi {
     }
   }
 
-  tick(round: ThermalRound, closed: string[], dark: string[], players: Player[]) {
+  tick({ round, closed, dark, players }: World) {
     if (round.phase !== 'playing') return;
+    if (this.state === 'Stare' && --this.stare <= 0) {
+      this.state = 'Routine';
+      this.travel('Routine', this.destination);
+    }
     if (!this.busy) {
       if (round.heating) this.heatingStarted();
       if (this.nextAlert !== null && round.temperature >= this.nextAlert) {
@@ -200,7 +232,6 @@ export class Sebi {
           }
           break;
         case 'GoToThermostat':
-          if (round.heating) round.toggle();
           this.visits++;
           this.travel('Routine', this.destination);
           break;
@@ -216,7 +247,7 @@ export class Sebi {
           }
           break;
         // The interactions that enter these states belong to later cards.
-        case 'Debate': case 'Distracted': break;
+        case 'Debate': case 'Distracted': case 'Stare': break;
         case 'Lecture': break;
       }
     }

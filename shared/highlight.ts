@@ -25,8 +25,10 @@ export function pulse(ms: number) {
   return PULSE.min + (PULSE.max - PULSE.min) * wave;
 }
 
-/** The text on the USE button: "Ascunde-te" at a hiding spot, "Ieși" while hidden, otherwise "USE". */
+/** The text on the USE button: "Ascunde-te" at a hiding spot, "Ieși" while hidden, "ȚINE" at the thermostat
+ *  (hold-to-heat), otherwise "USE". */
 export function useLabel(target: { kind: UseKind | 'hide' } | undefined, hidden: boolean) {
   if (hidden) return controls.exit;
+  if (target?.kind === 'thermostat') return controls.hold;
   return target?.kind === 'hide' ? controls.hide : controls.use;
 }

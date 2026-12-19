@@ -64,11 +64,16 @@ function simulate(variant: 0 | 1) {
   const sebi = new Sebi(variant);
   const closed = ['sebi'];
   const snapshot = () => sebi.snapshot();
+  // Hold-to-heat: a scripted holder keeps USE down from startHeating() until Sebi reaches the thermostat
+  // (in v2 he no longer switches it off; the scripted player lets go when he arrives).
+  let on = false;
 
   function until(predicate: () => boolean, seconds: number, message: string) {
     for (let tick = 0; tick < seconds * HZ && !predicate(); tick++) {
-      round.tick();
-      sebi.tick(round, closed, [], []);
+      const visits = sebi.snapshot().visits;
+      round.tick({ holders: on ? 1 : 0, windows: 0, away: false });
+      sebi.tick({ round, closed, dark: [], players: [] });
+      if (sebi.snapshot().visits > visits) on = false;
     }
     assert.ok(predicate(), message);
   }
@@ -80,8 +85,8 @@ function simulate(variant: 0 | 1) {
   }
 
   function startHeating() {
-    assert.equal(round.heating, false);
-    round.toggle();
+    assert.equal(on, false);
+    on = true;
     sebi.heatingStarted();
   }
 
@@ -92,12 +97,12 @@ function simulate(variant: 0 | 1) {
     assert.equal(snapshot().alerts, 0);
     const openingSpeed = snapshot().speed;
     until(() => snapshot().visits === 1, 12, 'Sebi should reach the thermostat on the first activation');
-    assert.equal(round.heating, false);
+    assert.equal(on, false, 'the holder let go when he arrived');
     assert.equal(snapshot().state, 'Routine');
     return openingSpeed;
   }
 
-  return { round, snapshot, until, startHeating, openBait, investigateAwayFromThermostat };
+  return { round, heating: () => on, snapshot, until, startHeating, openBait, investigateAwayFromThermostat };
 }
 
 test('the first heating activation interrupts investigation and Sebi switches it off only after reaching the thermostat', () => {
@@ -105,7 +110,7 @@ test('the first heating activation interrupts investigation and Sebi switches it
   scenario.openBait();
   scenario.investigateAwayFromThermostat();
   scenario.startHeating();
-  assert.equal(scenario.round.heating, true);
+  assert.equal(scenario.heating(), true);
   assert.equal(scenario.snapshot().state, 'Investigate');
   assert.equal(scenario.snapshot().visits, 1);
 });
@@ -122,13 +127,13 @@ test('watch alerts through the 23 degree finale compound Sebi’s response speed
     scenario.until(() => scenario.round.temperature === threshold - 1, 30, `temperature should reach ${threshold - 1} degrees`);
     assert.equal(scenario.snapshot().alerts, index);
     assert.equal(scenario.snapshot().visits, index + 1);
-    scenario.until(() => scenario.round.temperature === threshold, 4, `temperature should reach ${threshold} degrees`);
+    scenario.until(() => scenario.round.temperature === threshold, 8, `temperature should reach ${threshold} degrees`);
     const response = scenario.snapshot();
     assert.equal(response.state, 'GoToThermostat');
     assert.equal(response.alerts, index + 1);
     assert.ok(Math.abs(response.speed - openingSpeed * 1.1 ** (index + 1)) < 1e-8, `unexpected speed at ${threshold} degrees`);
     scenario.until(() => scenario.snapshot().visits === index + 2, 12, `Sebi should reach the thermostat after the ${threshold} degree alert`);
-    assert.equal(scenario.round.heating, false);
+    assert.equal(scenario.heating(), false);
   }
 
   assert.equal(scenario.snapshot().nextAlert, null);

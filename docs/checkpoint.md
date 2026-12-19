@@ -1,4 +1,27 @@
-# M-021 · Graphics quality pass · IN REVIEW (PARTLY DONE)
+# M-024 · Gameplay v2 (+ M-023 laptop players) · IN PROGRESS
+
+STATUS: IN PROGRESS (unattended run, 2026-12-19: M-024 + M-023 by the lead, then M-025 by one subagent)
+
+## Plan (Task 24's 11 steps, one commit each, `npm run check` before each)
+1 acts + flip · 2 Sebi per phase · 3 lures · 4 lectures · 5 ghosts · 6 red door · 7 apartment changes ·
+8 horror UI · 9 Sebi's voice · 10 sound placeholders · 11 M-023 laptop players. Then reports, then M-025.
+
+## Done
+- Step 1 (acts, hold-to-heat, the 16 °C flip): `server/thermal.ts` (hold-to-heat, acts latched on the highest
+  temperature, floor 16 after the flip, 15 min clock), `server/room.ts` (holders() from the held USE in the input
+  stream, flip(): all dark, switches dead, sting), `server/sebi.ts` (World object, Stare), `shared/static.ts`
+  (1 s shader static), `shared/sound.ts` (placeholder synth), phone torch + fog (`shared/level/model.ts`,
+  `shared/world.ts`), TV night look, GPU context-loss recovery on phone and TV. Tester (logs/m024/tester-1/):
+  static spread 0–3 ms over TV + 2 phones, hold 6.0 s/°C (2 holders 4.0 s), win after 15.2 s hold, 3 context
+  restores without reload, reload after 4.08 s without restore, phone 72–120 fps. Reviewer: 3 fixes applied.
+
+## Next
+- Step 2 (Sebi per phase) is drafted in a scratch worktree with steps 3–5; port, test, review, commit one by one.
+
+---
+
+# Earlier: M-021 (finished, in review)
+
 
 STATUS: IN PROGRESS (card M-021 only; M-019 is in "Review (Xer)")
 

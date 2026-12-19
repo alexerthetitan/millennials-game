@@ -51,7 +51,7 @@ test('each feed lists its own occupants using only character IDs; a dropped phon
       token: 'phone-only resume token',
     };
     const offline = { ...character, character: 'rada' as const, connected: false };
-    const state: Snapshot = { phase: 'playing', cleared: false, temperature: 0, heating: false, holdTicks: 0, tick: 0, players: [character, { ...offline, x: feed.tx, z: feed.tz }], dark: [], closed: [] };
+    const state: Snapshot = { phase: 'playing', cleared: false, temperature: 0, heating: false, act: 1, holdTicks: 0, tick: 0, players: [character, { ...offline, x: feed.tx, z: feed.tz }], dark: [], closed: [] };
     for (const camera of feeds) {
       assert.deepEqual(roomOccupants(state, camera.id), camera.id === feed.id ? ['alex', 'rada'] : [], `${feed.id} shown on ${camera.id}`);
       assert.deepEqual(roomOccupants({ ...state, phase: 'won' }, camera.id), camera.id === feed.id ? ['alex'] : []);
@@ -97,14 +97,14 @@ test('a moving player switches feeds at the doorway and returns after reconnecti
   assert.equal(JSON.stringify(resumed).includes(joined.token), false);
 });
 
-test('the timer starts at eight minutes, counts in server seconds and clamps at zero', () => {
-  assert.equal(timer(0), '08:00');
-  assert.equal(timer(HZ - 1), '08:00');
-  assert.equal(timer(HZ), '07:59');
-  assert.equal(timer(60 * HZ), '07:00');
-  assert.equal(timer((8 * 60 - 1) * HZ), '00:01');
-  assert.equal(timer(8 * 60 * HZ), '00:00');
-  assert.equal(timer(9 * 60 * HZ), '00:00');
+test('the timer starts at fifteen minutes, counts in server seconds and clamps at zero', () => {
+  assert.equal(timer(0), '15:00');
+  assert.equal(timer(HZ - 1), '15:00');
+  assert.equal(timer(HZ), '14:59');
+  assert.equal(timer(60 * HZ), '14:00');
+  assert.equal(timer((15 * 60 - 1) * HZ), '00:01');
+  assert.equal(timer(15 * 60 * HZ), '00:00');
+  assert.equal(timer(16 * 60 * HZ), '00:00');
 
   const room = new Room(code);
   assert.equal(room.join('one', code).ok, true);
@@ -115,7 +115,7 @@ test('the timer starts at eight minutes, counts in server seconds and clamps at 
   assert.equal(room.start().ok, true);
   assert.equal(room.snapshot().tick, 0);
   for (let tick = 0; tick < HZ; tick++) room.tick();
-  assert.equal(timer(room.snapshot().tick), '07:59');
+  assert.equal(timer(room.snapshot().tick), '14:59');
 });
 
 test('keyboard menus wrap, activate and return without acting on unrelated keys', () => {

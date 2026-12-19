@@ -1,7 +1,7 @@
 import { Sebi } from './sebi.ts';
 import { ThermalRound } from './thermal.ts';
 import { CHARACTERS, HZ, RESERVE_MS, WALK_SPEED, type Character } from '../shared/constants.ts';
-import { doors, spawns } from '../shared/level/apartment.ts';
+import { doors, rooms, spawns } from '../shared/level/apartment.ts';
 import { canHide, distanceTo, doorsInReach, exitSpot, move, nearby, RADIUS, targetsInView } from '../shared/level/motion.ts';
 import type { Intent, JoinResult, LectureView, Result, Snapshot, UseRequest } from '../shared/protocol.ts';
 
@@ -9,7 +9,7 @@ interface Session {
   socket: string | null;
   character: Character | null;
   pose: Intent;
-  input?: Intent & { seq?: number };
+  input?: Intent & { seq?: number; hold?: boolean };
   ack?: number;
   lastInput?: number;
   /** Set while a dropped player waits in the lobby or level select. */
@@ -29,6 +29,8 @@ export class Room {
   private round = new ThermalRound();
   private closed: string[] = [];
   private dark: string[] = [];
+  /** Ticks of flips not yet sent to the screens as a `sting`. */
+  private stings: number[] = [];
 
   private readonly now: () => number;
   private readonly ejects: boolean;
@@ -141,6 +143,7 @@ export class Room {
     if (!this.players().some((p) => p.connected)) return { ok: false, error: 'needPlayer' };
     this.closed = [];
     this.dark = [];
+    this.stings = [];
     for (const session of this.sessions.values()) {
       session.input = undefined;
       session.ack = undefined;
@@ -154,14 +157,14 @@ export class Room {
     return { ok: true };
   }
 
-  input(socket: string, intent: Intent & { seq?: number }) {
+  input(socket: string, intent: Intent & { seq?: number; hold?: boolean }) {
     const player = this.find(socket)?.[1];
     if (this.phase !== 'playing' || !player?.character || !intent) return;
-    const { x, z, yaw, seq } = intent;
+    const { x, z, yaw, seq, hold } = intent;
     if (seq !== undefined && (!Number.isSafeInteger(seq) || seq <= (player.input?.seq ?? -1))) return;
     if (![x, z, yaw].every(Number.isFinite)) return;
     const length = Math.max(1, Math.hypot(x, z));
-    player.input = { seq, x: x / length, z: z / length, yaw: yaw % (Math.PI * 2) };
+    player.input = { seq, x: x / length, z: z / length, yaw: yaw % (Math.PI * 2), hold: hold === true };
     player.lastInput = this.round.elapsed;
   }
 
@@ -210,18 +213,16 @@ export class Room {
     }
   }
 
-  private signature() { return this.closed.join() + '|' + this.dark.join() + '|' + this.round.heating; }
+  private signature() { return this.closed.join() + '|' + this.dark.join(); }
 
   private apply(player: Session, kind: 'door' | 'light' | 'thermostat', id?: string) {
-    const { light, thermostat } = nearby(player.pose);
+    const { light } = nearby(player.pose);
     const reach = doorsInReach(player.pose);
     const door = (reach.find((d) => d.id === id) ?? reach[0])?.id;
-    if (kind === 'thermostat' && thermostat) {
-      this.round.toggle();
-      if (this.round.heating) this.sebi?.heatingStarted();
-      return;
-    }
-    if (kind === 'light' && light) {
+    // Hold-to-heat: the thermostat follows the held USE button in the input stream (see holders()), not a tap.
+    if (kind === 'thermostat') return;
+    // The power is cut from the flip on: switches do nothing in the horror act.
+    if (kind === 'light' && light && this.round.act < 3) {
       this.dark = this.dark.includes(light) ? this.dark.filter((id) => id !== light) : [...this.dark, light];
     }
     if (kind !== 'door' || !door) return;
@@ -239,11 +240,12 @@ export class Room {
 
   tick() {
     if (this.phase !== 'playing') return;
-    this.round.tick();
+    const held = { character: this.sebi?.frozen() };
+    this.round.tick({ holders: this.holders(held.character), windows: 0, away: false });
+    if (this.round.flipTick === this.round.elapsed) this.flip();
     this.phase = this.round.phase;
     if (this.phase === 'won') this.cleared = true;
     if (this.phase !== 'playing') return;
-    const held = { character: this.sebi?.frozen() };
     for (const player of this.sessions.values()) {
       if (!player.input || !player.socket || this.round.elapsed - (player.lastInput ?? 0) > HZ / 4) continue;
       const { x, z, yaw } = player.input;
@@ -254,7 +256,7 @@ export class Room {
       player.pose = { ...move(player.pose, x * step, z * step, this.closed), yaw };
     }
     // A hidden player is never seen, even in his cone: Sebi does not get them at all.
-    this.sebi?.tick(this.round, this.closed, this.dark, this.players().filter((p) => !p.hidden));
+    this.sebi?.tick({ round: this.round, closed: this.closed, dark: this.dark, players: this.players().filter((p) => !p.hidden) });
     const captive = this.sebi?.captive();
     const session = captive && [...this.sessions.values()].find((s) => s.character === captive.character);
     if (session && captive) {
@@ -262,6 +264,27 @@ export class Room {
       session.pose = { x: captive.x, z: captive.z, yaw: Math.atan2(-(sebi.x - captive.x), -(sebi.z - captive.z)) };
     }
   }
+
+  /** Players holding USE on the thermostat right now: in reach, facing it, free to act, with a live input stream. */
+  private holders(frozen?: Character) {
+    let count = 0;
+    for (const player of this.sessions.values()) {
+      if (!player.character || !player.socket || !player.input?.hold || player.hidden || player.character === frozen) continue;
+      if (this.round.elapsed - (player.lastInput ?? 0) > HZ / 4) continue;
+      if (targetsInView(player.pose, player.input.yaw).some((target) => target.kind === 'thermostat')) count++;
+    }
+    return count;
+  }
+
+  /** 16 °C: the power goes (every room dark, switches dead), Sebi stares into the camera, every screen gets the static. */
+  private flip() {
+    this.dark = rooms.map((room) => room.id);
+    this.sebi?.flip();
+    this.stings.push(this.round.elapsed);
+  }
+
+  /** The flip to announce to every screen, once. */
+  takeSting() { return this.stings.shift(); }
 
   private players() {
     return [...this.sessions.values()].flatMap(({ character, socket, pose, ack, droppedAt, hidden }) => {
@@ -291,9 +314,9 @@ export class Room {
 
   snapshot(): Snapshot {
     const players = this.players();
-    const { temperature, heating, holdTicks } = this.round;
+    const { temperature, heating, holdTicks, act, flipTick } = this.round;
     return {
-      temperature, heating, holdTicks, cleared: this.cleared,
+      temperature, heating, holdTicks, act, flipTick, cleared: this.cleared,
       phase: this.phase, tick: this.round.elapsed, players, closed: [...this.closed], dark: [...this.dark],
       sebi: this.sebi?.snapshot(),
       participants: this.phase === 'won' ? [...this.participants] : undefined,

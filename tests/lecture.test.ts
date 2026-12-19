@@ -236,7 +236,7 @@ test('inside his room a prank is an eject matter, never a lecture', async () => 
   const alex = { character: 'alex' as const, connected: true, ...inFront, yaw: 0 };
   assert.equal(roomAt(alex), 'sebi');
   assert.equal(sebi.snapshot().x, sebiStart.x);
-  sebi.tick(new ThermalRound(), [], [], [alex]);
+  sebi.tick({ round: new ThermalRound(), closed: [], dark: [], players: [alex] });
   assert.ok(sebi.snapshot().seen.includes('alex'), 'he sees Alex in his room');
   assert.equal(sebi.prank(alex), false);
   assert.equal(sebi.snapshot().state, 'Routine');

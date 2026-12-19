@@ -12,6 +12,8 @@ import { feeds } from './cameras.ts';
 import { CAMERA } from '../shared/level/cameras.ts';
 import { createOverlay } from './overlay.ts';
 import type { ThreeRenderer, TvKit } from '../shared/level/model.ts';
+import { ACTS } from '../shared/constants.ts';
+import { createStatic } from '../shared/static.ts';
 
 type Region = { x: number; y: number; w: number; h: number };
 
@@ -114,7 +116,13 @@ function webglBackend(canvas: HTMLCanvasElement, world: ReturnType<typeof create
   };
 }
 
-export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connection) {
+/** `attempt`: how many times this round's wall lost its GPU before (0: first start). After a loss the wall comes back
+ *  on the lighter WebGL 2 renderer, then also on the low preset. `lost`: the GPU context or device is gone; the caller
+ *  disposes this monitor and starts a new one (host/main.ts), as often as it takes. */
+export interface MonitorOptions { attempt?: number; lost?: () => void }
+
+export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connection,
+  { attempt = 0, lost }: MonitorOptions = {}) {
   app.innerHTML = `<div class="monitor"><canvas id="feeds" aria-label="${monitor.feeds}"></canvas>
     <canvas id="overlay" aria-label="${monitor.time}, ${monitor.temperature}, ${monitor.watch}"></canvas></div>`;
   let canvas = app.querySelector<HTMLCanvasElement>('#feeds')!;
@@ -124,9 +132,18 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   const clock = timeline(first);
   const world = createWorld(true);
   // Quality preset: ?quality=high|medium|low, else auto (starts high, steps down while the TV runs under 50 fps).
-  let quality: Quality = pickQuality(location.search);
   const params = new URLSearchParams(location.search);
-  const auto = !params.has('quality');
+  let quality: Quality = attempt >= 2 ? pickQuality('?quality=low') : pickQuality(location.search);
+  const auto = !params.has('quality') && attempt < 2;
+  host.dataset.attempt = String(attempt);
+  const snow = createStatic(host);
+  let gone = false;
+  const giveBack = () => {
+    if (gone || disposed) return;
+    gone = true;
+    console.warn('monitor: the GPU context was lost, starting the wall again');
+    lost?.();
+  };
   canvas.dataset.quality = quality.name;
   // Static apartment: matrices are updated once per frame below, not once per feed by every render() call.
   world.scene.matrixWorldAutoUpdate = false;
@@ -167,7 +184,8 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
 
   async function choose(): Promise<Backend> {
     let probe: number | undefined;
-    const gpu = pickBackend(location.search, 'gpu' in navigator, () => (probe = cpuProbe())) === 'webgpu';
+    // After a loss the wall comes back on WebGL 2: one context, no per-feed effect targets.
+    const gpu = attempt === 0 && pickBackend(location.search, 'gpu' in navigator, () => (probe = cpuProbe())) === 'webgpu';
     if (probe !== undefined) canvas.dataset.probe = probe.toFixed(1);
     if (gpu) {
       try {
@@ -187,6 +205,9 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
     if (disposed) { chosen.dispose(); return; }
     backend = chosen;
     canvas.dataset.renderer = chosen.name;
+    canvas.addEventListener('webglcontextlost', (event) => { event.preventDefault(); giveBack(); });
+    const device = (chosen.renderer as { backend?: { device?: { lost?: Promise<{ reason?: string }> } } }).backend?.device;
+    void device?.lost?.then((info) => { if (info.reason !== 'destroyed') giveBack(); });
     resize();
     window.addEventListener('resize', resize);
     // Shaders and lightmaps go up front while the loading bar is still the excuse, not mid-round.
@@ -249,8 +270,15 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
     app.textContent = controls.noGraphics;
   });
 
-  return { update(state: Snapshot) { stats?.snapshot(); clock.push(state); }, dispose() {
+  let horror = first.act === 3;
+  host.classList.toggle('horror', horror);
+  return { update(state: Snapshot) {
+    stats?.snapshot();
+    clock.push(state);
+    if ((state.act === 3) !== horror) host.classList.toggle('horror', horror = state.act === 3);
+  }, sting() { void snow.play(ACTS.stingMs); }, dispose() {
     disposed = true;
+    snow.dispose();
     window.removeEventListener('resize', resize);
     if (backend) {
       backend.renderer.setAnimationLoop(null);

@@ -1,4 +1,4 @@
-import type { Character } from './constants.ts';
+import type { Act, Character } from './constants.ts';
 
 export interface Intent { x: number; z: number; yaw: number }
 export interface Player extends Intent {
@@ -16,7 +16,12 @@ export interface Player extends Intent {
 export interface Snapshot {
   phase: 'lobby' | 'select' | 'playing' | 'won' | 'lost';
   temperature: number;
+  /** Someone is holding USE on the thermostat this tick. */
   heating: boolean;
+  /** 1 comedy, 2 unease (from 10 °C), 3 horror (from 16 °C, never back). */
+  act: Act;
+  /** Server tick of the 16 °C flip, once it has happened. */
+  flipTick?: number;
   holdTicks: number;
   cleared: boolean;
   tick: number;
@@ -39,7 +44,8 @@ export interface Commands {
   probe: (reply: () => void) => void;
   navigate: (target: Destination, reply: (result: Result) => void) => void;
   restore: () => void;
-  input: (intent: Intent & { seq: number }) => void;
+  /** `hold`: USE is held down (hold-to-heat). */
+  input: (intent: Intent & { seq: number; hold?: boolean }) => void;
   interact: (request: UseRequest) => void;
   join: (code: string, token: string | null, reply: (result: JoinResult) => void) => void;
   pick: (character: Character, reply: (result: Result) => void) => void;
@@ -50,6 +56,8 @@ export interface Events {
   state: (snapshot: Snapshot) => void;
   /** Private to the lectured phone; null when there is no lecture for it. */
   lecture: (view: LectureView | null) => void;
+  /** The 16 °C flip: every screen plays the 1 s static now (not through the snapshot delay). */
+  sting: (tick: number) => void;
 }
 
 export interface LectureView {
@@ -64,7 +72,7 @@ export interface LectureView {
 }
 
 export type SebiState = 'Routine' | 'GoToThermostat' | 'Investigate' | 'Lecture'
-  | 'Debate' | 'Distracted' | 'EjectPlayer';
+  | 'Debate' | 'Distracted' | 'EjectPlayer' | 'Stare';
 export interface SebiSnapshot extends Intent {
   state: SebiState;
   activity: string;

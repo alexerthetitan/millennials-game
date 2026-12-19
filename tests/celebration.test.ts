@@ -3,6 +3,7 @@ import test from 'node:test';
 import { celebrate } from '../host/celebration.ts';
 import { VICTORY_SECONDS } from '../host/victory.ts';
 import { Room } from '../server/room.ts';
+import type { ThermalRound } from '../server/thermal.ts';
 import { ROUND } from '../shared/constants.ts';
 import type { Connection } from '../shared/connection.ts';
 import type { Snapshot } from '../shared/protocol.ts';
@@ -55,7 +56,7 @@ function stage() {
 }
 
 const state: Snapshot = {
-  phase: 'won', cleared: true, temperature: 23, heating: true, holdTicks: 0, tick: 0,
+  phase: 'won', cleared: true, temperature: 23, heating: true, act: 3, holdTicks: 0, tick: 0,
   players: [], closed: [], dark: [], participants: ['alex', 'rada'],
 };
 const socket = { emit() {}, on() {}, off() {} } as unknown as Connection;
@@ -102,8 +103,10 @@ test('replay after a win starts a fresh round and the next win lists who played 
     room.pick(socketId, character);
   }
   const win = () => {
-    const round = (room as unknown as { round: { heating: boolean; temperature: number; holdTicks: number } }).round;
-    Object.assign(round, { heating: true, temperature: ROUND.target, holdTicks: ROUND.holdTicks - 1 });
+    // Hold-to-heat: the last finale tick is held by a scripted holder, then the Room picks up the result.
+    const round = (room as unknown as { round: ThermalRound }).round;
+    Object.assign(round, { temperature: ROUND.target, holdTicks: ROUND.holdTicks - 1 });
+    round.tick({ holders: 1, windows: 0, away: false });
     room.tick();
   };
   assert.equal(room.start().ok, true);

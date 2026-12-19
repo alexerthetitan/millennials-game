@@ -9,11 +9,30 @@ export const EYE_HEIGHT = 1.53;
 /** Lobby and level select keep a dropped player's character this long. */
 export const RESERVE_MS = 15_000;
 
+/** Hold-to-heat (gameplay v2): the temperature rises only while someone holds USE on the thermostat. */
 export const ROUND = {
   start: 0, target: 23, degreesPerStep: 1,
-  riseTicks: 3 * HZ, fallTicks: 10 * HZ, holdTicks: 15 * HZ, durationTicks: 8 * 60 * HZ,
+  /** One holder warms a degree in this long; each extra holder adds `extraHolder` of that speed (up to four). */
+  riseTicks: 6 * HZ, extraHolder: .5,
+  /** Each open window costs a degree in this long. */
+  windowTicks: 15 * HZ,
+  /** Thermostat away behind the red door: a degree in this long, never under ACTS.horror. */
+  awayTicks: 20 * HZ,
+  /** Finale: hold USE at 23 °C this long. Letting go drains it at the same speed. */
+  holdTicks: 15 * HZ, durationTicks: 15 * 60 * HZ,
   reach: 1,
 } as const;
+
+/** The acts follow the highest temperature reached: comedy, unease from `unease`, horror from `horror` (the flip).
+ *  The horror never flips back: from there the temperature cannot fall under `horror`. */
+export const ACTS = {
+  unease: 10, horror: 16,
+  /** TV static on every screen at the flip. */
+  stingMs: 1000,
+  /** Sebi stands and stares into his room's camera right after the flip. */
+  stareTicks: 4 * HZ,
+} as const;
+export type Act = 1 | 2 | 3;
 
 export const SEBI = {
   grid: .1, walk: 1.4, response: 2.6, speedFactor: 1.1,

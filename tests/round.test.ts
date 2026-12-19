@@ -4,7 +4,7 @@ import { Room } from '../server/room.ts';
 import { ROUND, HZ } from '../shared/constants.ts';
 import { nearby } from '../shared/level/motion.ts';
 import { landmarks, roomAt } from '../shared/level/apartment.ts';
-import { walkTo } from './places.ts';
+import { center, facing, piece, walkTo } from './places.ts';
 
 // These scripted rounds test heat and results; Sebi's ear eject has its own tests.
 function start() {
@@ -29,12 +29,19 @@ test('walk from couch to bedroom, heat, win, return and replay with saved progre
   const alex = () => room.snapshot().players.find((p) => p.character === 'alex')!;
   assert.ok(walkTo(landmarks.thermostat, alex, (x, z) => room.input('a', {x, z, yaw: 0}), () => room.tick()), 'walks to the thermostat');
   assert.equal(roomAt(alex()), 'sebi');
+  // Hold-to-heat: a tap does nothing; USE held in the input stream while facing the dial heats.
   room.interact('a', 'thermostat');
+  room.tick();
+  assert.equal(room.snapshot().heating, false, 'a tap does not heat');
+  const dial = center(piece('thermostat').box);
+  const hold = () => room.input('a', { x: 0, z: 0, yaw: facing(alex(), dial), hold: true } as never);
+  hold();
+  room.tick();
   assert.equal(room.snapshot().heating, true);
   assert.equal(room.snapshot().sebi?.state, 'GoToThermostat');
-  for (let i = 0; i < 150 * HZ && room.playing; i++) {
+  for (let i = 0; i < 200 * HZ && room.playing; i++) {
+    hold();
     room.tick();
-    if (!room.snapshot().heating) room.interact('a', 'thermostat');
   }
   assert.equal(room.snapshot().sebi?.visits, 8);
   assert.equal(room.snapshot().sebi?.alerts, 7);

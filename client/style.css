@@ -127,3 +127,9 @@ body.in-game {
 .play::before { content: ''; position: absolute; inset: 0; background: #050a12; opacity: 0; pointer-events: none }
 .play.hiding::before { opacity: .75 }
 .play.hiding #stick { opacity: .35 }
+/* Hold-to-heat: the USE button glows while the thermostat is being held. */
+.play.heating #use:enabled { background: #ff8a4c; box-shadow: 0 0 0 .7cqh #fff8df, 0 0 3cqh 1cqh #ff8a4caa }
+/* Horror act (from 16 °C): the phone torch is drawn in the 3D shader; this only darkens the screen edges around it. */
+.vignette { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .3s;
+  background: radial-gradient(ellipse 62% 70% at 50% 52%, #0000 38%, #02040799 78%, #020407e6 100%) }
+.play.horror .vignette { opacity: 1 }
