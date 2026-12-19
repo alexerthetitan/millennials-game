@@ -109,6 +109,7 @@ export function createWorld(security = false) {
   function attach(loaded: ApartmentModel, environment?: THREE.Texture) {
     model = loaded;
     darkKey = undefined;
+    windowKey = '';
     scene.remove(frame, ...leaves.values(), ...surfaces.values());
     for (const mesh of [frame, ...leaves.values(), ...surfaces.values()]) { mesh.geometry.dispose(); mesh.material.dispose(); }
     scene.add(loaded.root);
@@ -124,6 +125,7 @@ export function createWorld(security = false) {
   }
 
   let darkKey: string | undefined;
+  let windowKey = '';
   function update(state: Snapshot, me?: Character) {
     last = state;
     if ((state.act === 3) !== horror) setHorror(state.act === 3);
@@ -131,6 +133,8 @@ export function createWorld(security = false) {
       // Re-walks every material: only when a switch actually changed something.
       const key = state.dark.join();
       if (key !== darkKey) { darkKey = key; model.setDark(state.dark); }
+      const open = state.windows.join() + (state.act === 3 ? '|night' : '');
+      if (open !== windowKey) { windowKey = open; model.setWindows(state.windows, state.act === 3); }
       for (const [id, leaf] of model.leaves) leaf.visible = state.closed.includes(id as RoomId);
     } else {
       for (const [id, surface] of surfaces) {

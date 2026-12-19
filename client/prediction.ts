@@ -16,10 +16,11 @@ export function prediction(initial: Player, now = performance.now()) {
     for (const [key, time] of sentAt) if (at - time > 1500) sentAt.delete(key);
   }
 
-  function frame(input: Intent, closed: string[], at: number): Point {
+  /** `factor`: the speed share while something slows the player (Sebi's sweater). */
+  function frame(input: Intent, closed: string[], at: number, factor = 1): Point {
     const dt = Math.max(0, Math.min(80, at - last));
     last = at;
-    const scale = WALK_SPEED / 1000 / Math.max(1, Math.hypot(input.x, input.z));
+    const scale = WALK_SPEED * factor / 1000 / Math.max(1, Math.hypot(input.x, input.z));
     const vx = input.x * scale, vz = input.z * scale;
     frames.push({ start: at - dt, end: at, vx, vz });
     while (frames.length && frames[0].end < at - 1500) frames.shift();

@@ -9,7 +9,7 @@ import type { LectureView, Snapshot } from '../shared/protocol.ts';
 import { sees } from '../server/navigation.ts';
 import { roomAt } from '../shared/level/apartment.ts';
 import { blocked, nearby } from '../shared/level/motion.ts';
-import { atHallSwitch, center, door, facing, inFront, sebiStart } from './places.ts';
+import { atHallSwitch, center, door, facing, inFront, sebiStart, world } from './places.ts';
 
 const seeded = (seed = 7) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const sebiAnswer = (view: LectureView) => {
@@ -236,7 +236,7 @@ test('inside his room a prank is an eject matter, never a lecture', async () => 
   const alex = { character: 'alex' as const, connected: true, ...inFront, yaw: 0 };
   assert.equal(roomAt(alex), 'sebi');
   assert.equal(sebi.snapshot().x, sebiStart.x);
-  sebi.tick({ round: new ThermalRound(), closed: [], dark: [], players: [alex] });
+  sebi.tick(world({ round: new ThermalRound(), closed: [], dark: [], players: [alex] }));
   assert.ok(sebi.snapshot().seen.includes('alex'), 'he sees Alex in his room');
   assert.equal(sebi.prank(alex), false);
   assert.equal(sebi.snapshot().state, 'Routine');

@@ -15,8 +15,16 @@ STATUS: IN PROGRESS (unattended run, 2026-12-19: M-024 + M-023 by the lead, then
   static spread 0–3 ms over TV + 2 phones, hold 6.0 s/°C (2 holders 4.0 s), win after 15.2 s hold, 3 context
   restores without reload, reload after 4.08 s without restore, phone 72–120 fps. Reviewer: 3 fixes applied.
 
+- Step 2 (Sebi per phase): `server/routines.ts` (anime, letters, cooking, gas bill = 10 s safe window, air = opens a
+  window, clothes, mirror; lights off when he leaves), `server/sebi.ts` (act 2: skips/returns early, hears running,
+  checks one hiding spot per room with the hold-your-breath check; act 3: Hunt, every spot, faster in the hall,
+  4 s spare after a release), `server/room.ts` (windows, breath, burned spots, sweater), phone breath circle and
+  chips, TV watch row + Sebi subtitles. Tester (logs/m024/tester-2/): 13 new tests, sims 20/20 rounds no stuck
+  (checks per act 0/51/133), browser checks a–e pass, phone 120 fps. Reviewer: 5 fixes applied.
+
 ## Next
-- Step 2 (Sebi per phase) is drafted in a scratch worktree with steps 3–5; port, test, review, commit one by one.
+- Steps 3–5 (lures, lectures, ghosts) are drafted in a scratch worktree, step 6 (red door) is being built there;
+  port, test, review, commit one by one.
 
 ---
 

@@ -7,7 +7,7 @@ export type Rect = Point & { w: number; d: number };
 export const WALL_HEIGHT = 2.6;
 export const PLAN = { pxPerMetre: 66, origin: { x: 73, z: 73 } } as const;
 const m = (px: number, origin: number) => Math.round((px - origin) / PLAN.pxPerMetre * 1000) / 1000;
-const p = (x: number, z: number): Point => ({ x: m(x, PLAN.origin.x), z: m(z, PLAN.origin.z) });
+export const p = (x: number, z: number): Point => ({ x: m(x, PLAN.origin.x), z: m(z, PLAN.origin.z) });
 /** Box from plan pixel corners [x0, z0) to [x1, z1). */
 const box = (x0: number, z0: number, x1: number, z1: number): Rect =>
   ({ ...p(x0, z0), w: (x1 - x0) / PLAN.pxPerMetre, d: (z1 - z0) / PLAN.pxPerMetre });
@@ -168,6 +168,18 @@ export const landmarks = {
   cooking: { ...p(690, 498), yaw: Math.PI },
   clothes: { ...p(466, 705), yaw: -Math.PI / 2 },
   mirror: { ...p(548, 520), yaw: Math.PI / 2 },
+  /** Straightening the LIVE LAUGH LOVE letters on the kitchen's north wall. */
+  letters: { ...p(697, 418), yaw: 0 },
+  /** Reading the gas bill at the kitchen table. */
+  bill: { ...p(735, 493), yaw: -Math.PI / 2 },
+  /** Opening a window to air the flat out. */
+  airKitchen: { ...p(821, 496), yaw: -Math.PI / 2 },
+  airLiving: { ...p(806, 230), yaw: -Math.PI / 2 },
+  /** Where he stops to look around in each room when he has no routine (act 3). */
+  patrol: {
+    living: p(700, 300), kitchen: p(690, 470), hall: p(490, 560), bath: p(440, 250), bath2: p(448, 800),
+    sebi: p(300, 300), andrei: p(300, 520), gaming: p(300, 750),
+  },
 } as const;
 
 /** The rooms on both sides of each door: door leaves are not baked, they take the light of those rooms. */

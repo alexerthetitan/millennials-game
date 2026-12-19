@@ -23,10 +23,11 @@ function crosses(from: Point, to: Point, box: Rect) {
   return true;
 }
 
-export function sees(from: Intent, target: Point, closed: string[], dark: string[]) {
+/** `range`: a fixed sight range instead of the lit/dark one (the horror act: he sees the torches). */
+export function sees(from: Intent, target: Point, closed: string[], dark: string[], range?: number) {
   const dx = target.x - from.x, dz = target.z - from.z;
   const distance = Math.hypot(dx, dz);
-  if (distance > (dark.includes(roomAt(target)) ? SEBI.darkSight : SEBI.sight)) return false;
+  if (distance > (range ?? (dark.includes(roomAt(target)) ? SEBI.darkSight : SEBI.sight))) return false;
   if (-Math.sin(from.yaw) * dx - Math.cos(from.yaw) * dz < distance * Math.cos(SEBI.halfCone) - 1e-8) return false;
   return !occluders.some((box) => crosses(from, target, box))
     && !doors.some((d) => closed.includes(d.id) && crosses(from, target, d.box));

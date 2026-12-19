@@ -9,6 +9,8 @@ export type OutlineState = keyof typeof OUTLINE;
 export function outlineState(kind: UseKind | 'item' | 'hide', id: string, state: Pick<Snapshot, 'heating' | 'dark'>): OutlineState {
   if (kind === 'thermostat') return state.heating ? 'on' : 'off';
   if (kind === 'light') return state.dark.includes(id as never) ? 'off' : 'on';
+  // Only an open window is a target, and open is the bad state.
+  if (kind === 'window') return 'off';
   return 'neutral';
 }
 

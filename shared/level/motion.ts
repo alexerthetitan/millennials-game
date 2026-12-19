@@ -1,6 +1,6 @@
 import type { UseKind } from '../protocol.ts';
 import { HIDE, ROUND } from '../constants.ts';
-import { doors, furniture, roomAt, rooms, walls, type Point, type Rect } from './apartment.ts';
+import { doors, furniture, roomAt, rooms, walls, windows, type Point, type Rect } from './apartment.ts';
 import { onCamera } from './cameras.ts';
 
 export const RADIUS = .18;
@@ -45,7 +45,7 @@ export function move(pos: Point, dx: number, dz: number, closed: string[]): Poin
 export const hideSpots = furniture.filter((piece) => piece.kind === 'bed' || piece.kind === 'wardrobe');
 
 // Only from the same room and with no wall in between (rooms share walls; the hall has a wall inside it).
-const spotRoom = new Map(hideSpots.map((spot) => [spot.id, roomAt({ x: spot.box.x + spot.box.w / 2, z: spot.box.z + spot.box.d / 2 })]));
+export const spotRoom = new Map(hideSpots.map((spot) => [spot.id, roomAt({ x: spot.box.x + spot.box.w / 2, z: spot.box.z + spot.box.d / 2 })]));
 
 export function canHide(pos: Point, id: string) {
   const spot = hideSpots.find((piece) => piece.id === id);
@@ -75,6 +75,24 @@ export function exitSpot(id: string, from: Point, others: readonly Point[], clos
   const near = (at: Point) => Math.hypot(at.x - from.x, at.z - from.z);
   // No free cell at all (the spot boxed in by players): stay put rather than jump through furniture.
   return cells.sort((a, c) => near(a) - near(c))[0] ?? { x: from.x, z: from.z };
+}
+
+/** Where Sebi stands to look into a hiding spot: free floor in reach of it, nearest to where he comes from. */
+export function standSpot(id: string, from: Point): Point {
+  return exitSpot(id, from, [], []);
+}
+
+/** What the USE targets depend on besides the pose: the round's state, from the snapshot. */
+export interface Scene {
+  /** Rooms whose window is open (only an open window can be used: USE closes it). */
+  windows?: readonly string[];
+}
+const WINDOW_REACH = 1.3;
+
+/** The open window of this room within reach (furniture stands under most windows, so the reach is generous). */
+export function windowInReach(pos: Point, open: readonly string[] = []) {
+  const id = roomAt(pos);
+  return windows.find((w) => w.room === id && open.includes(w.room) && distanceTo(pos, w.box) < WINDOW_REACH);
 }
 
 /** Is there a wall between pos and the nearest point of r? */
@@ -129,12 +147,12 @@ const PER_METRE = .25;
 // The USE target: the nearest usable object in front of the character, within reach and on this side of the
 // walls, ranked by how straight ahead it is, then by distance. No reticle and no pitch: looking up or
 // down never changes it (M-019).
-export function targetInView(pos: Point, yaw: number) {
-  return targetsInView(pos, yaw)[0];
+export function targetInView(pos: Point, yaw: number, scene: Scene = {}) {
+  return targetsInView(pos, yaw, scene)[0];
 }
 
 /** Every usable object in front, best first (see targetInView). */
-export function targetsInView(pos: Point, yaw: number) {
+export function targetsInView(pos: Point, yaw: number, scene: Scene = {}) {
   const near = nearby(pos);
   const candidates: { kind: UseKind; id: string; distance: number; score: number }[] = [];
   function consider(kind: UseKind, id: string, x: number, z: number) {
@@ -153,6 +171,8 @@ export function targetsInView(pos: Point, yaw: number) {
     const point = rooms.find((room) => room.id === near.light)!.switch;
     consider('light', near.light, point.x, point.z);
   }
+  const open = windowInReach(pos, scene.windows);
+  if (open) consider('window', open.room, clamp(pos.x, open.box.x, open.box.x + open.box.w), clamp(pos.z, open.box.z, open.box.z + open.box.d));
   for (const spot of hideSpots) {
     const b = spot.box;
     if (!canHide(pos, spot.id)) continue;

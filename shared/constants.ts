@@ -5,6 +5,8 @@ export const CHARACTERS = ['alex', 'rada', 'marica', 'klax'] as const;
 export type Character = (typeof CHARACTERS)[number];
 export const COLORS = { alex: '#ff855b', rada: '#65e6c1', marica: '#c3a0ff', klax: '#ffd658' };
 export const WALK_SPEED = 2;
+/** Joystick past this share of full tilt (or Shift on a keyboard) is running: Sebi hears it from act 2 on. */
+export const RUN = { threshold: .62 } as const;
 export const EYE_HEIGHT = 1.53;
 /** Lobby and level select keep a dropped player's character this long. */
 export const RESERVE_MS = 15_000;
@@ -38,6 +40,20 @@ export const SEBI = {
   grid: .1, walk: 1.4, response: 2.6, speedFactor: 1.1,
   alerts: [5, 10, 13, 16, 19, 22, ROUND.target],
   sight: 5, darkSight: 1.2, halfCone: Math.PI / 4, investigateTicks: 3 * HZ,
+} as const;
+
+/** Sebi's habits (gameplay v2 §6). Act 2: he may skip a stop (`skip`) or go back to his room early (`early`), and
+ *  stays `dwell` of the usual time. The sweater he leaves on a caught player slows them for `sweaterTicks`. */
+export const HABIT = { early: .3, skip: .3, dwell: .7, sweaterTicks: 5 * HZ, sweaterSlow: .5 } as const;
+/** How far he hears a running player (metres), per act. */
+export const HEAR = { unease: 4.5, horror: 9 } as const;
+/** Checking a hiding spot: a second of warning, then everyone inside holds their breath this long. */
+export const CHECK = { warnTicks: HZ, holdTicks: 3 * HZ, graceTicks: HZ / 4 } as const;
+/** Act 3, no routine: room to room, toward noise and heat. Torches give players away at `sight` in the dark. */
+export const HUNT = {
+  walk: 1.7, hallBoost: 1.35, sight: 3.5, pauseTicks: 3 * HZ, mutterSeconds: 25, heatTicks: 25 * HZ,
+  // Whoever he just let go is not caught again for this long (they stand right next to him).
+  spareTicks: 4 * HZ,
 } as const;
 
 /** Caught in Sebi's room: he chases, grabs the ear and walks the player to the hallway. */

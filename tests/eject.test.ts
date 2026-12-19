@@ -8,7 +8,7 @@ import { HZ } from '../shared/constants.ts';
 import { landmarks, roomAt } from '../shared/level/apartment.ts';
 import { blocked } from '../shared/level/motion.ts';
 import { sees } from '../server/navigation.ts';
-import { behind, farHall, hallway, inFront, sebiStart } from './places.ts';
+import { behind, farHall, hallway, inFront, sebiStart, world } from './places.ts';
 
 const code = 'ABCD';
 type Pose = { x: number; z: number; yaw: number };
@@ -77,10 +77,12 @@ test('a player Sebi sees in his room is grabbed by the ear and walked out to the
   assert.equal(sebi().state, 'Routine');
   assert.equal(sebi().target, null);
   assert.equal(seat('rada').held, undefined, 'the other player is untouched');
+  // M-024 step 2: released before 16 °C, the player wears Sebi's sweater: half speed for 5 s.
+  assert.equal(seat('alex').sweater, true);
   room.input('p0', { x: 0, z: -1, yaw: 0, seq: 500 });
   const free = seat('alex');
   room.tick();
-  assert.ok(Math.hypot(seat('alex').x - free.x, seat('alex').z - free.z) > .05, 'released player moves again');
+  assert.ok(Math.hypot(seat('alex').x - free.x, seat('alex').z - free.z) > .02, 'released player moves again (slowed)');
 });
 
 test('a player behind Sebi in his room is not seen and not ejected', () => {
@@ -160,7 +162,7 @@ test('an eject that interrupts the walk to the thermostat resumes it afterwards'
   const players: Player[] = [];
   // Hold-to-heat: a scripted holder keeps USE down while `held`; in v2 Sebi no longer switches anything off.
   let held = false;
-  const step = () => { heat.tick({ holders: held ? 1 : 0, windows: 0, away: false }); sebi.tick({ round: heat, closed: [], dark: [], players }); };
+  const step = () => { heat.tick({ holders: held ? 1 : 0, windows: 0, away: false }); sebi.tick(world({ round: heat, closed: [], dark: [], players })); };
   // Send him to the far end of the hallway first, then start the heating.
   assert.equal(roomAt(farHall), 'hall');
   sebi.investigate(farHall);
@@ -198,17 +200,17 @@ test('alerts missed during a lecture or eject fire as one alert, one trip to the
   const sebi = new Sebi(0, { ejects: false });
   const heat = new ThermalRound();
   const busy = sebi as unknown as { state: string };
-  sebi.tick({ round: heat, closed: [], dark: [], players: [] });
+  sebi.tick(world({ round: heat, closed: [], dark: [], players: [] }));
   busy.state = 'Lecture';
   (sebi as unknown as { lecture: { started: boolean; done: boolean; tick(): void } }).lecture =
     { started: true, done: false, tick() {} };
   (heat as unknown as { temperature: number }).temperature = 21;
-  for (let i = 0; i < 5; i++) sebi.tick({ round: heat, closed: [], dark: [], players: [] });
+  for (let i = 0; i < 5; i++) sebi.tick(world({ round: heat, closed: [], dark: [], players: [] }));
   assert.equal(sebi.snapshot().alerts, 0, 'nothing while he is busy');
-  (sebi as unknown as { resume(): void }).resume();
-  sebi.tick({ round: heat, closed: [], dark: [], players: [] });
-  sebi.tick({ round: heat, closed: [], dark: [], players: [] });
-  sebi.tick({ round: heat, closed: [], dark: [], players: [] });
+  (sebi as unknown as { resume(w: unknown): void }).resume(world({ round: heat, closed: [], dark: [], players: [] }));
+  sebi.tick(world({ round: heat, closed: [], dark: [], players: [] }));
+  sebi.tick(world({ round: heat, closed: [], dark: [], players: [] }));
+  sebi.tick(world({ round: heat, closed: [], dark: [], players: [] }));
   assert.equal(sebi.snapshot().state, 'GoToThermostat');
   assert.equal(sebi.snapshot().alerts, 5, '5, 10, 13, 16, 19 °C all counted');
   assert.equal(sebi.snapshot().nextAlert, 22);

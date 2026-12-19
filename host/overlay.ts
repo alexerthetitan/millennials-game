@@ -1,5 +1,6 @@
 import { COLORS, HZ, ROUND, type Character } from '../shared/constants.ts';
-import { monitor, ro, roomNames } from '../shared/strings.ro.ts';
+import { monitor, ro, roomNames, voice } from '../shared/strings.ro.ts';
+import { roomAt } from '../shared/level/apartment.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 import { feeds, roomOccupants, timer, two } from './cameras.ts';
 
@@ -13,6 +14,10 @@ export function createOverlay(canvas: HTMLCanvasElement) {
   const debug = new URLSearchParams(location.search).has('debug');
   let lastAlerts = 0;
   let flashUntil = 0;
+  // Sebi's latest line, shown as a subtitle on the feed he is in.
+  let said = 0;
+  let caption = '';
+  let captionUntil = 0;
 
   function pill(x: number, y: number, w: number, h: number, color: string, radius = h / 2) {
     ctx.fillStyle = color;
@@ -69,13 +74,36 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     ctx.lineTo(77, 299);
     ctx.lineTo(85, 303);
     ctx.stroke();
-    text(monitor.watch, 114, 301, 26, cream);
     const urgent = state.tick < flashUntil || npc?.state === 'GoToThermostat';
+    const open = state.windows.map((id) => roomNames[id as keyof typeof roomNames]).join(', ');
+    // One line, most pressing first: the alert, the gas-bill safe window, an open window, the next alert.
     const watch = state.tick < flashUntil ? monitor.alert
       : npc?.state === 'GoToThermostat' ? monitor.approaching
+      : npc?.left ? monitor.safe(npc.left)
+      : open ? monitor.draft(open)
       : npc?.nextAlert ? monitor.next(npc.nextAlert) : monitor.calm;
-    text(watch, 576, 301, 25, urgent ? '#ff795d' : mint, 'right');
+    const calm = !urgent && (npc?.left || !open);
+    // The label keeps its place while the line fits beside it; a long line gets the whole row.
+    const font = (size: number) => '800 ' + size + 'px "Avenir Next", system-ui, sans-serif';
+    ctx.font = font(26);
+    const room = 576 - 114 - ctx.measureText(monitor.watch).width - 22;
+    const size = [25, 21].find((px) => { ctx.font = font(px); return ctx.measureText(watch).width <= room; });
+    if (size) text(monitor.watch, 114, 301, 26, cream);
+    else ctx.font = font(21);
+    const fits = size ?? (ctx.measureText(watch).width <= 462 ? 21 : 18);
+    text(watch, 576, 301, fits, urgent ? '#ff795d' : calm ? mint : '#9fd8ff', 'right');
     ctx.restore();
+  }
+
+  /** Break `value` into lines no wider than `max` in the current font. */
+  function wrap(value: string, max: number) {
+    const lines: string[] = [];
+    for (const word of value.split(' ')) {
+      const next = lines.length ? lines[lines.length - 1] + ' ' + word : word;
+      if (lines.length && ctx.measureText(next).width <= max) lines[lines.length - 1] = next;
+      else lines.push(word);
+    }
+    return lines;
   }
 
   // A hidden player keeps their chip, dimmed, with a closed-eye icon: the TV knows, Sebi does not.
@@ -125,9 +153,16 @@ export function createOverlay(canvas: HTMLCanvasElement) {
       lastAlerts = npc.alerts;
       flashUntil = state.tick + 2 * HZ;
     }
+    if (npc?.say && npc.say.n !== said) {
+      said = npc.say.n;
+      caption = voice[npc.say.id] ?? '';
+      captionUntil = state.tick + Math.max(3 * HZ, caption.length * 1.4);
+    }
+    const speaking = npc && state.tick < captionUntil ? roomAt(npc) : undefined;
     const key = [canvas.width, canvas.height, remaining, stamp, state.temperature, state.heating,
       Math.floor(state.holdTicks / HZ), npc?.state, npc?.nextAlert, state.tick < flashUntil,
-      debug && npc?.seen.length, ...roster, [...hiding].join(), [...away].join()].join('|');
+      debug && npc?.seen.length, ...roster, [...hiding].join(), [...away].join(), state.windows.join(), npc?.left,
+      speaking && said].join('|');
     if (key === previous) return;
     previous = key;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -153,6 +188,13 @@ export function createOverlay(canvas: HTMLCanvasElement) {
       text(monitor.recording, w - 92, 38, 18, '#ffffff');
       text(stamp, w - 21, h - 35, 23, '#ffffff', 'right', true);
       occupants(roster[i], hiding, away, h);
+      if (speaking === id && caption) {
+        ctx.font = '800 22px "Avenir Next", system-ui, sans-serif';
+        const lines = wrap(ro.sebi + ': ' + caption, w - 80);
+        const top = h - 70 - lines.length * 28;
+        pill(26, top - 8, w - 52, lines.length * 28 + 14, '#07101ad9', 10);
+        lines.forEach((line, n) => text(line, w / 2, top + 13 + n * 28, 22, cream, 'center'));
+      }
       ctx.strokeStyle = navy;
       ctx.lineWidth = 7;
       ctx.strokeRect(0, 0, w, h);

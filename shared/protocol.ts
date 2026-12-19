@@ -11,6 +11,8 @@ export interface Player extends Intent {
   held?: 'ear' | 'lecture';
   /** The bed or wardrobe this player is hiding in. */
   hidden?: string;
+  /** Sebi left a sweater on them: slowed for a few seconds. */
+  sweater?: boolean;
 }
 
 export interface Snapshot {
@@ -30,13 +32,15 @@ export interface Snapshot {
   sebi?: SebiSnapshot;
   closed: string[];
   dark: string[];
+  /** Rooms whose window Sebi left open: each cools the flat until someone closes it. */
+  windows: string[];
 }
 
 export type Failure = { ok: false; error: 'wrongCode' | 'taken' | 'started' | 'needPlayer' | 'invalid' };
 export type Result = { ok: true } | Failure;
 export type JoinResult = { ok: true; token: string; character: Character | null } | Failure;
 export type Destination = 'select' | 'lobby' | 'replay' | 1;
-export type UseKind = 'door' | 'light' | 'thermostat' | 'hide';
+export type UseKind = 'door' | 'light' | 'thermostat' | 'hide' | 'window';
 /** `id`: the target the phone outlined; the server takes it when it is still valid from the player's pose.
  *  `pitch` is ignored since M-019 (the target is the nearest usable object in front); kept for older clients. */
 export interface UseRequest { kind: UseKind; yaw: number; id?: string; pitch?: number }
@@ -44,8 +48,8 @@ export interface Commands {
   probe: (reply: () => void) => void;
   navigate: (target: Destination, reply: (result: Result) => void) => void;
   restore: () => void;
-  /** `hold`: USE is held down (hold-to-heat). */
-  input: (intent: Intent & { seq: number; hold?: boolean }) => void;
+  /** `hold`: USE is held down (hold-to-heat). `breath`: the thumb rests on the breath circle (hiding check). */
+  input: (intent: Intent & { seq: number; hold?: boolean; breath?: boolean }) => void;
   interact: (request: UseRequest) => void;
   join: (code: string, token: string | null, reply: (result: JoinResult) => void) => void;
   pick: (character: Character, reply: (result: Result) => void) => void;
@@ -72,7 +76,7 @@ export interface LectureView {
 }
 
 export type SebiState = 'Routine' | 'GoToThermostat' | 'Investigate' | 'Lecture'
-  | 'Debate' | 'Distracted' | 'EjectPlayer' | 'Stare';
+  | 'Debate' | 'Distracted' | 'EjectPlayer' | 'Stare' | 'Check' | 'Hunt';
 export interface SebiSnapshot extends Intent {
   state: SebiState;
   activity: string;
@@ -86,4 +90,10 @@ export interface SebiSnapshot extends Intent {
   speed: number;
   moving: boolean;
   seen: Character[];
+  /** The hiding spot he is walking to or checking: `warn` is the second before everyone inside must hold their breath. */
+  check?: { spot: string; phase: 'coming' | 'warn' | 'hold' };
+  /** His latest voice line (id from the voice manifest) and its running number, so each is played once. */
+  say?: { id: string; n: number };
+  /** Seconds left of the gas bill: the safe window the TV announces. */
+  left?: number;
 }

@@ -70,6 +70,8 @@ export interface ApartmentModel {
   /** Every room's on and off lightmap, to upload before the first switch is flipped. */
   lightmaps: THREE.Texture[];
   setDark(dark: readonly string[]): void;
+  /** Open windows (by room): their glass becomes a pale sheet of cold air. */
+  setWindows(open: readonly string[], night?: boolean): void;
   /** TV: render the per-room reflection probes (both switch states) and give every baked material its room's
    *  probe; setDark then swaps them with the lightmaps. `environment` lights what is not baked (door leaves). */
   useProbes(renderer: ThreeRenderer, environment?: THREE.Texture, background?: THREE.Color, again?: boolean): void;
@@ -113,6 +115,8 @@ export function targetKeyOf(name: string, extras: Record<string, unknown>): stri
   const light = /^shell__([a-z0-9]+)__switch(?:_rocker)?$/i.exec(name);
   if (light) keys.push(`light:${light[1]}`);
   if (/thermostat/i.test(name)) keys.push('thermostat:sebi');
+  const pane = /^shell__([a-z0-9]+)__window\d+_(?:frame|glass)$/i.exec(name);
+  if (pane) keys.push(`window:${pane[1]}`);
   if (typeof extras.furniture === 'string' && HIDE_IDS.has(extras.furniture)) keys.push(`hide:${extras.furniture}`);
   return keys;
 }
@@ -574,5 +578,31 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     for (const texture of textures.values()) texture.dispose();
     for (const shape of shapes.values()) shape.dispose();
   }
-  return { root, leaves, shapes, byRoom: nodesByRoom, lightmaps: [...textures.values()], setDark, useProbes, dispose };
+  // Open windows: the glass turns into a pale, see-through sheet of cold air (one shared material, no relight).
+  const panes = new Map<string, { mesh: THREE.Mesh; glass: THREE.Material | THREE.Material[] }[]>();
+  const draft = new THREE.MeshBasicMaterial({ color: '#cfeaff', transparent: true, opacity: .42, depthWrite: false,
+    side: THREE.DoubleSide, fog: false });
+  owned.push(draft);
+  root.traverse((node) => {
+    if (!(node instanceof THREE.Mesh)) return;
+    for (let n: THREE.Object3D | null = node; n && n !== root; n = n.parent) {
+      const pane = /^shell__([a-z0-9]+)__window\d+_glass$/i.exec(n.name);
+      if (!pane) continue;
+      if (!panes.has(pane[1])) panes.set(pane[1], []);
+      panes.get(pane[1])!.push({ mesh: node, glass: node.material });
+      break;
+    }
+  });
+  // Drawn from the first frame on (a speck under the floor), so the first open window compiles nothing mid-round.
+  const warm = new THREE.Mesh(new THREE.PlaneGeometry(.01, .01), draft);
+  warm.position.set(0, -1, 0);
+  warm.frustumCulled = false;
+  root.add(warm);
+  function setWindows(open: readonly string[], night = false) {
+    // Unlit: in the horror act it must not glow in the dark.
+    draft.color.set(night ? '#2c3a4a' : '#cfeaff');
+    for (const [room, list] of panes) for (const { mesh, glass } of list) mesh.material = open.includes(room) ? draft : glass;
+  }
+  return { root, leaves, shapes, byRoom: nodesByRoom, lightmaps: [...textures.values()], setDark, setWindows, useProbes,
+    dispose };
 }

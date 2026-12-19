@@ -5,7 +5,7 @@ import { Sebi } from '../server/sebi.ts';
 import { ThermalRound } from '../server/thermal.ts';
 import { HZ } from '../shared/constants.ts';
 import { roomAt, walls } from '../shared/level/apartment.ts';
-import { door, farHall, piece } from './places.ts';
+import { door, farHall, piece, world } from './places.ts';
 
 test('Sebi sees forward within a 90 degree cone and five metre range', () => {
   // In the open living room, over the rug.
@@ -72,7 +72,7 @@ function simulate(variant: 0 | 1) {
     for (let tick = 0; tick < seconds * HZ && !predicate(); tick++) {
       const visits = sebi.snapshot().visits;
       round.tick({ holders: on ? 1 : 0, windows: 0, away: false });
-      sebi.tick({ round, closed, dark: [], players: [] });
+      sebi.tick(world({ round, closed, dark: [], players: [] }));
       if (sebi.snapshot().visits > visits) on = false;
     }
     assert.ok(predicate(), message);
@@ -118,7 +118,9 @@ test('the first heating activation interrupts investigation and Sebi switches it
 test('watch alerts through the 23 degree finale compound Sebi’s response speed by 10 percent', () => {
   const scenario = simulate(1);
   const openingSpeed = scenario.openBait();
-  const temperatures = [5, 10, 13, 16, 19, 22, 23];
+  // M-024 step 2: from 16 °C he hunts and walks to the heat every 25 s at most, so the one-trip-per-alert count only
+  // holds in acts 1-2; the act 3 alerts are checked for the speed-up and the count only.
+  const temperatures = [5, 10, 13];
 
   for (const [index, threshold] of temperatures.entries()) {
     assert.equal(scenario.snapshot().nextAlert, threshold);
@@ -136,9 +138,13 @@ test('watch alerts through the 23 degree finale compound Sebi’s response speed
     assert.equal(scenario.heating(), false);
   }
 
-  assert.equal(scenario.snapshot().nextAlert, null);
-  scenario.startHeating();
-  scenario.until(() => scenario.round.phase === 'won', 30, 'heating should reach and hold the final target after all alerts');
+  for (let i = 0; i < 200 && scenario.round.phase === 'playing'; i++) {
+    if (!scenario.heating()) scenario.startHeating();
+    scenario.until(() => scenario.round.phase !== 'playing' || !scenario.heating(), 60, 'heats on');
+    const { alerts, speed } = scenario.snapshot();
+    assert.ok(Math.abs(speed - openingSpeed * 1.1 ** alerts) < 1e-8 || scenario.snapshot().state !== 'GoToThermostat');
+  }
+  assert.equal(scenario.round.phase, 'won', 'heating reaches and holds the final target after all alerts');
   assert.equal(scenario.snapshot().alerts, 7);
-  assert.equal(scenario.snapshot().visits, 8);
+  assert.equal(scenario.snapshot().nextAlert, null);
 });

@@ -51,7 +51,7 @@ test('each feed lists its own occupants using only character IDs; a dropped phon
       token: 'phone-only resume token',
     };
     const offline = { ...character, character: 'rada' as const, connected: false };
-    const state: Snapshot = { phase: 'playing', cleared: false, temperature: 0, heating: false, act: 1, holdTicks: 0, tick: 0, players: [character, { ...offline, x: feed.tx, z: feed.tz }], dark: [], closed: [] };
+    const state: Snapshot = { phase: 'playing', cleared: false, temperature: 0, heating: false, act: 1, holdTicks: 0, tick: 0, players: [character, { ...offline, x: feed.tx, z: feed.tz }], dark: [], closed: [], windows: [] };
     for (const camera of feeds) {
       assert.deepEqual(roomOccupants(state, camera.id), camera.id === feed.id ? ['alex', 'rada'] : [], `${feed.id} shown on ${camera.id}`);
       assert.deepEqual(roomOccupants({ ...state, phase: 'won' }, camera.id), camera.id === feed.id ? ['alex'] : []);

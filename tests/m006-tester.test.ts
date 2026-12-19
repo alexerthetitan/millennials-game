@@ -10,7 +10,7 @@ import { roomAt } from '../shared/level/apartment.ts';
 import { canHide } from '../shared/level/motion.ts';
 import type { LectureView, Player } from '../shared/protocol.ts';
 import { sees } from '../server/navigation.ts';
-import { atHallSwitch, byAndreiBed, farHall, inFront, lightSwitch, sebiStart } from './places.ts';
+import { atHallSwitch, byAndreiBed, farHall, inFront, lightSwitch, sebiStart, world } from './places.ts';
 
 type Pose = { x: number; z: number; yaw: number };
 type Inside = {
@@ -84,7 +84,8 @@ test('a held player whose phone drops is still walked out, released, and plays o
   const free = seat('alex');
   room.input('a2', { x: 0, z: -1, yaw: 0, seq: 1 });
   room.tick();
-  assert.ok(Math.hypot(seat('alex').x - free.x, seat('alex').z - free.z) > .05, 'walks again from the new socket');
+  // M-024 step 2: the sweater halves the speed for 5 s after a release before 16 °C.
+  assert.ok(Math.hypot(seat('alex').x - free.x, seat('alex').z - free.z) > .02, 'walks again from the new socket');
 });
 
 test('a chase whose target drops ends cleanly: Sebi is back on his routine and nobody is left held', () => {
@@ -294,7 +295,7 @@ test('a lecture that interrupts the walk to the thermostat resumes it afterwards
   const players: Player[] = [];
   // Hold-to-heat: a scripted holder keeps USE down while `held`; in v2 Sebi no longer switches anything off.
   let held = false;
-  const step = () => { heat.tick({ holders: held ? 1 : 0, windows: 0, away: false }); sebi.tick({ round: heat, closed: [], dark: [], players }); };
+  const step = () => { heat.tick({ holders: held ? 1 : 0, windows: 0, away: false }); sebi.tick(world({ round: heat, closed: [], dark: [], players })); };
   sebi.investigate(farHall);
   for (let i = 0; i < 12 * HZ && roomAt(sebi.snapshot()) !== 'hall'; i++) step();
   for (let i = 0; i < 2 * HZ; i++) step();

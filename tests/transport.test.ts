@@ -181,9 +181,13 @@ test('both phones and TV get the final result once, then a new room restores the
   assert.ok(walkTo(landmarks.thermostat, alex, (x, z) => first.listeners.input!({x, z, yaw: 0, seq: tv.snapshot()!.tick + 1}), tick));
   const dial = center(furniture.find((p) => p.kind === 'thermostat')!.box);
   const aim = { yaw: facing(landmarks.thermostat, dial), pitch: pitchTo(landmarks.thermostat, dial, 1.45) };
+  // M-024 step 2: in act 3 Sebi catches whoever he sees, so Rada holds too and heats while he lectures Alex.
+  const rada = () => tv.snapshot()!.players.find((p) => p.character === 'rada')!;
+  assert.ok(walkTo(landmarks.thermostat, rada, (x, z) => second.listeners.input!({x, z, yaw: 0, seq: tv.snapshot()!.tick + 1}), tick));
   // Hold-to-heat: USE held in the input stream, facing the dial, every tick until the finale is won.
   for (let i = 0; i < 200 * HZ && tv.snapshot()?.phase === 'playing'; i++) {
     first.listeners.input!({ x: 0, z: 0, yaw: aim.yaw, seq: tv.snapshot()!.tick + 1, hold: true });
+    second.listeners.input!({ x: 0, z: 0, yaw: facing(rada(), dial), seq: tv.snapshot()!.tick + 1, hold: true });
     tick();
     save.observe(tv.snapshot()!.cleared);
   }

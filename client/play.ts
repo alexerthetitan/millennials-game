@@ -14,7 +14,7 @@ import type { Snapshot } from '../shared/protocol.ts';
 import { caught, controls, hiding, monitor, ro, roomNames } from '../shared/strings.ro.ts';
 import { createWorld } from '../shared/world.ts';
 import { startApartment } from '../shared/level/loading.ts';
-import { ACTS } from '../shared/constants.ts';
+import { ACTS, HABIT, RUN } from '../shared/constants.ts';
 import { audio, play as sound } from '../shared/sound.ts';
 import { createStatic } from '../shared/static.ts';
 import { DAYLIGHT, NIGHT } from '../shared/world.ts';
@@ -55,6 +55,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       <span class="scale"><i></i></span><strong>${monitor.degrees(ROUND.target)}</strong></div>
     <button id="use" disabled>${controls.use}</button>
     <div id="hiding" role="status" hidden><strong></strong><span>${hiding.detail}</span></div>
+    <div id="breath" role="alert" hidden><i></i><strong>${hiding.breathWarn}</strong><span>${hiding.breath}</span></div>
+    <div id="sweater" role="status" hidden>${hiding.sweater}</div>
+    <div id="draft" role="status" hidden></div>
     <div id="caught" role="alert" hidden><strong>${caught.ear}</strong><span>${caught.earDetail}</span></div>
   </div>`;
   const root = app.querySelector<HTMLElement>('.play')!;
@@ -68,6 +71,15 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let hidden: string | undefined;
   let inside: ReturnType<typeof targetInView> | undefined;
   const shelter = root.querySelector<HTMLElement>('#hiding')!;
+  // Hold your breath: while Sebi checks this hiding spot the thumb must rest still on the circle (or Space held).
+  const lungs = root.querySelector<HTMLElement>('#breath')!;
+  const circle = lungs.querySelector<HTMLElement>('i')!;
+  const sweater = root.querySelector<HTMLElement>('#sweater')!;
+  const draft = root.querySelector<HTMLElement>('#draft')!;
+  let breathing = false;
+  let slowed = false;
+  let rest = { x: 0, y: 0 };
+  let drafts = '';
   const gauge = root.querySelector<HTMLElement>('.scale i')!;
   let selected: ReturnType<typeof targetInView> | undefined;
   const aimed: { key?: string; state?: string; closed?: boolean; hidden?: string } = { state: 'none' };
@@ -177,8 +189,12 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
 
   function intent() {
     if (!online || held || hidden || portrait.matches || document.hidden) return { x: 0, z: 0, yaw };
-    const u = strafe + pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft');
-    const v = forward + pressed('KeyW', 'ArrowUp') - pressed('KeyS', 'ArrowDown');
+    // Keys walk quietly (just under the running tilt of the joystick); Shift runs.
+    const ku = pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft');
+    const kv = pressed('KeyW', 'ArrowUp') - pressed('KeyS', 'ArrowDown');
+    const pace = (keys.has('ShiftLeft') || keys.has('ShiftRight') ? 1 : RUN.threshold - .02) / (Math.hypot(ku, kv) || 1);
+    const u = strafe + ku * pace;
+    const v = forward + kv * pace;
     const x = u * Math.cos(yaw) - v * Math.sin(yaw);
     const z = -u * Math.sin(yaw) - v * Math.cos(yaw);
     return { x, z, yaw };
@@ -190,7 +206,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   function send() {
     if (!online) return;
     local.sent(++sequence, performance.now());
-    socket.emit('input', { ...intent(), seq: sequence, hold: holding() });
+    socket.emit('input', { ...intent(), seq: sequence, hold: holding(), breath: breathing || keys.has('Space') });
   }
 
   function stick(e: PointerEvent) {
@@ -208,7 +224,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     keys.clear();
     strafe = forward = 0;
     finger = pointer = null;
-    pressing = false;
+    pressing = breathing = false;
+    lungs.classList.remove('held');
     handle.style.transform = '';
     send();
   }
@@ -244,8 +261,14 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   };
   look.onlostpointercapture = () => { pointer = null; };
   const options = { signal: controller.signal };
-  window.addEventListener('keydown', (e) => { if (!e.repeat) { keys.add(e.code); send(); } }, options);
-  window.addEventListener('keyup', (e) => { keys.delete(e.code); send(); }, options);
+  // Space holds the breath: it must not also press the focused USE button (which would crawl out of the spot).
+  const breathKey = (e: KeyboardEvent) => {
+    if (e.code !== 'Space') return;
+    e.preventDefault();
+    if (document.activeElement instanceof HTMLButtonElement) document.activeElement.blur();
+  };
+  window.addEventListener('keydown', (e) => { breathKey(e); if (!e.repeat) { keys.add(e.code); send(); } }, options);
+  window.addEventListener('keyup', (e) => { breathKey(e); keys.delete(e.code); send(); }, options);
   window.addEventListener('blur', reset, options);
   portrait.addEventListener('change', reset, options);
   document.addEventListener('visibilitychange', reset, options);
@@ -264,6 +287,23 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   use.onpointerup = use.onpointercancel = use.onlostpointercapture = () => {
     if (!pressing) return;
     pressing = false;
+    send();
+  };
+  circle.onpointerdown = (e) => {
+    breathing = true;
+    rest = { x: e.clientX, y: e.clientY };
+    circle.setPointerCapture(e.pointerId);
+    lungs.classList.add('held');
+    send();
+  };
+  // A thumb that slides off the spot it rested on lets the breath go.
+  circle.onpointermove = (e) => {
+    if (breathing && Math.hypot(e.clientX - rest.x, e.clientY - rest.y) > 26) circle.onpointerup!(e);
+  };
+  circle.onpointerup = circle.onpointercancel = circle.onlostpointercapture = () => {
+    if (!breathing) return;
+    breathing = false;
+    lungs.classList.remove('held');
     send();
   };
   const interval = setInterval(send, TICK_MS);
@@ -287,6 +327,21 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       inside = hidden ? { kind: 'hide', id: hidden, distance: 0, score: 0 } : undefined;
       root.classList.toggle('hiding', !!hidden);
     }
+    const check = hidden && state.sebi?.check?.spot === hidden && state.sebi.check.phase !== 'coming' ? state.sebi.check.phase : undefined;
+    if (lungs.hidden === !!check) {
+      lungs.hidden = !check;
+      if (check) navigator.vibrate?.([90, 120, 90, 420, 90, 120, 90]);
+    }
+    if (check && lungs.dataset.phase !== check) lungs.dataset.phase = check;
+    // The breath circle takes the place of the "press USE to come out" card: coming out now gets you found.
+    if (shelter.hidden !== (!hidden || !!check)) shelter.hidden = !hidden || !!check;
+    if (slowed !== !!player.sweater) sweater.hidden = !(slowed = !!player.sweater);
+    const open = state.windows.map((room) => roomNames[room as keyof typeof roomNames]).join(', ');
+    if (open !== drafts) {
+      drafts = open;
+      draft.hidden = !open;
+      draft.textContent = open && hiding.draft(open);
+    }
     if (root.classList.contains('horror') !== (state.act === 3)) root.classList.toggle('horror', state.act === 3);
     if (root.classList.contains('heating') !== state.heating) root.classList.toggle('heating', state.heating);
     local.reconcile(player, state.closed, performance.now());
@@ -301,7 +356,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (label.textContent !== room) label.textContent = room;
     // No aim point: the target is the nearest usable object in front. Hidden, the only action is to come out:
     // no outline, USE stays live.
-    selected = held ? undefined : inside ?? targetInView(player, yaw);
+    selected = held ? undefined : inside ?? targetInView(player, yaw, latest);
     const state = selected ? outlineState(selected.kind, selected.id, latest) : undefined;
     const key = selected && !hidden ? shapeKey(selected.kind, selected.id, latest.closed) : undefined;
     outline.show(key, state ?? 'neutral', now, renderer);
@@ -316,6 +371,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       ? controls.heat
       : selected.kind === 'light' ? state === 'off' ? controls.on : controls.off
       : selected.kind === 'hide' ? hidden ? controls.unhide : controls.hide
+      : selected.kind === 'window' ? controls.closeWindow
       : closed ? controls.open : controls.close);
     root.dataset.target = selected ? selected.kind + ':' + selected.id + ':' + state : '';
     use.disabled = !selected;
@@ -325,7 +381,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (portrait.matches || document.hidden) return;
     stats?.frame(now);
     const state = clock.sample(now);
-    const player = local.frame(intent(), latest.closed, now);
+    const player = local.frame(intent(), latest.closed, now, slowed ? HABIT.sweaterSlow : 1);
     camera.position.set(player.x, EYE_HEIGHT, player.z);
     camera.rotation.set(pitch, yaw, 0, 'YXZ');
     updateAim(player, now);

@@ -63,6 +63,7 @@ export const controls = {
   move: 'Mișcare', look: 'Privește în jur', use: 'USE',
   open: 'Deschide ușa', close: 'Închide ușa', on: 'Aprinde lumina', off: 'Stinge lumina',
   hide: 'Ascunde-te', unhide: 'Ieși din ascunzătoare', exit: 'Ieși',
+  closeWindow: 'Închide geamul',
   noGraphics: 'Nu pot porni grafica 3D. Încearcă un browser cu WebGL 2.',
   loadingApartment: 'Se încarcă apartamentul…',
 };
@@ -76,6 +77,11 @@ export const hiding = {
   bed: 'Te-ai ascuns sub pat',
   wardrobe: 'Te-ai ascuns în dulap',
   detail: 'Sebi nu te vede aici. Apasă USE ca să ieși.',
+  breathWarn: 'Sebi verifică ascunzătoarea!',
+  breath: 'Ține-ți respirația: degetul nemișcat pe cerc',
+  breathKey: 'Ține-ți respirația: ține apăsat Space',
+  sweater: 'Sebi ți-a pus un pulover. Abia te miști…',
+  draft: (rooms: string) => 'Geam deschis · ' + rooms,
 };
 
 export const lecture = {
@@ -111,7 +117,41 @@ export const monitor = {
   states: {
     Routine: 'Rutină', GoToThermostat: 'Spre termostat', Investigate: 'Investighează',
     Lecture: 'Predică', Debate: 'Dezbatere', Distracted: 'Distras', EjectPlayer: 'Dă afară', Stare: 'Se uită fix',
+    Check: 'Verifică ascunzătorile', Hunt: 'Vânează',
   },
   visible: 'Vede',
+  safe: (s: number) => 'Sebi citește factura · liber ' + s + ' s',
+  draft: (rooms: string) => 'Geam deschis: ' + rooms,
   feeds: 'Camere de supraveghere',
+};
+
+/** Sebi's voice lines as subtitles, by the id in the voice manifest (Art/Audio/Sebi/manifest.json). */
+export const voice: Record<string, string> = {
+  L01: 'Băi! Cine a dat drumul la căldură?! Puneți-vă un pulover... nu suntem la Hidroelectrica!',
+  L02: 'Stai așa... de ce e paisprezece grade aici? Vezi cu câți bani aruncați?',
+  L03: 'Păi nu așa funcționează, mă. Căldura se dă în ianuarie.',
+  L04: 'Hai că deschid puțin geamul, să se aerisească. Trei minute, gata.',
+  L05: 'Ce caută hainele mele pe jos? Pe bune acum... De ce nu puneți lucrurile la locul lor?',
+  L06: 'Lasă mă, că vă organizez eu totul. Voi doar îmi dați banii la sfârșit... pentru factură.',
+  L07: 'Ce faceți în camera mea? Hai afară, hai, hai.',
+  L08: 'Pff. Cine a lăsat lumina aprinsă pe hol?',
+  L09: 'Ia zi, de ce tremuri? Asta e de la stres. Du-te la terapie.',
+  L10: 'Stai, stai, stai. Asta e reducere la Zara? Revin imediat.',
+  L11: 'Băi, stai jos puțin. Hai să vorbim ca oamenii.',
+  L12: 'Nu te judec, doar întreb. Tu ce-ai zice?',
+  L13: 'Tot la terapie înveți și asta.',
+  L14: 'Neața... neața... neața.',
+  L15: 'Vezi că știu unde ești. Păi... știu mereu.',
+  L16: 'Hai aici. Hai aici. Hai... aici.',
+  L17_alex: 'Băi Alex... de ce e cald?',
+  L17_rada: 'Băi Rada... de ce e cald?',
+  L17_marica: 'Băi Marică... de ce e cald?',
+  L17_klax: 'Băi Klax... de ce e cald?',
+  L18: 'Am făcut calculele. Așa, la ochi. Nu vă ajung banii.',
+  L19: 'Stai jos. E miezul nopții... și avem de vorbit. Ce-ar zice Sebi?',
+  L20: 'Asta nu e slăbiciune... e o putere. Hai să vedem cât reziști.',
+  L21: 'Am închis geamul. Acum nu mai ieșiți.',
+  L22: 'Primești o palmă peste ceafă... frățească.',
+  L23: 'Lasă mă. Termostatul stă cu mine acum.',
+  L24: 'Pff... bine. Dar factura o împărțim la toți. Vă trimit eu calculele.',
 };

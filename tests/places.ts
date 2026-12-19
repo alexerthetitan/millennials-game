@@ -3,6 +3,7 @@
 import { EYE_HEIGHT, HZ, WALK_SPEED } from '../shared/constants.ts';
 import { doors, furniture, landmarks, rooms, type Point, type Rect } from '../shared/level/apartment.ts';
 import { route } from '../server/navigation.ts';
+import type { World } from '../server/sebi.ts';
 
 export const piece = (id: string) => {
   const found = furniture.find((p) => p.id === id);
@@ -57,3 +58,7 @@ export function walkTo(target: Point, pose: () => Point, send: (x: number, z: nu
   }
   return false;
 }
+
+/** A full Sebi World from the fields a test cares about (step 2 added windows, burned spots, noises and `found`). */
+export const world = (w: Pick<World, 'round' | 'closed' | 'dark' | 'players'> & Partial<World>): World =>
+  ({ windows: [], burned: [], noises: [], found: () => [], ...w });

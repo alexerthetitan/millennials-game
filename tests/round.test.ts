@@ -39,12 +39,19 @@ test('walk from couch to bedroom, heat, win, return and replay with saved progre
   room.tick();
   assert.equal(room.snapshot().heating, true);
   assert.equal(room.snapshot().sebi?.state, 'GoToThermostat');
+  // M-024 step 2: in act 3 Sebi catches whoever he sees, so a lone holder is lectured at the dial. Rada comes over
+  // and holds as well; she keeps heating while he deals with Alex.
+  const rada = () => room.snapshot().players.find((p) => p.character === 'rada')!;
+  assert.ok(walkTo(landmarks.thermostat, rada, (x, z) => { hold(); room.input('b', { x, z, yaw: 0 }); }, () => room.tick()), 'rada walks over');
+  const holdRada = () => room.input('b', { x: 0, z: 0, yaw: facing(rada(), dial), hold: true } as never);
   for (let i = 0; i < 200 * HZ && room.playing; i++) {
     hold();
+    holdRada();
     room.tick();
   }
-  assert.equal(room.snapshot().sebi?.visits, 8);
-  assert.equal(room.snapshot().sebi?.alerts, 7);
+  // Act 3 has no fixed alert trips any more: he goes for the heat at most every 25 s and catches what he sees.
+  assert.ok((room.snapshot().sebi?.visits ?? 0) >= 4);
+  assert.ok((room.snapshot().sebi?.alerts ?? 0) >= 4);
   assert.equal(room.snapshot().phase, 'won');
   assert.deepEqual(room.snapshot().participants, ['alex', 'rada']);
   assert.equal(room.snapshot().cleared, true);
