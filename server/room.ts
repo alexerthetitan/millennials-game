@@ -26,6 +26,7 @@ interface Session {
   /** Tick until which Sebi's sweater slows them. */
   sweaterUntil?: number;
   carrying?: 'clothes' | 'thermostat';
+  device?: 'phone' | 'desktop';
   /** Ticks of USE held on the red room's door so far. */
   exiting?: number;
   /** Lost the midnight lecture: out for the rest of the run (a ghost). */
@@ -127,6 +128,14 @@ export class Room {
     const fresh = crypto.randomUUID();
     this.sessions.set(fresh, { socket, character: null, pose: { ...spawns[0] } });
     return { ok: true, token: fresh, character: null };
+  }
+
+  /** M-023: what this player plays on (shown in the TV lobby). */
+  device(socket: string, kind: unknown) {
+    const session = this.find(socket)?.[1];
+    if (!session || kind !== 'phone' && kind !== 'desktop' || session.device === kind) return false;
+    session.device = kind;
+    return true;
   }
 
   pick(socket: string, name: string): Result {
@@ -603,13 +612,14 @@ export class Room {
   private players() {
     const left = (at?: number) => Math.max(0, Math.ceil(((at ?? 0) - this.round.elapsed) / HZ));
     return [...this.sessions.values()].flatMap(({ character, socket, pose, ack, droppedAt, hidden, sweaterUntil, carrying, ghost,
-      knockAt, pingAt, exiting }) => {
+      knockAt, pingAt, exiting, device }) => {
       if (!character) return [];
       const reconnect = droppedAt === undefined ? undefined
         : Math.max(0, Math.ceil((RESERVE_MS - (this.now() - droppedAt)) / 1000));
       const frozen = this.phase === 'playing' && this.sebi?.frozen() === character;
       const held = !frozen ? {} : { held: this.sebi?.lecture ? 'lecture' as const : 'ear' as const };
       return [{ character, ack, connected: socket !== null, ...pose, ...(reconnect === undefined ? {} : { reconnect }), ...held,
+        ...(device ? { device } : {}),
         ...(hidden && this.phase === 'playing' ? { hidden } : {}), ...(carrying && this.phase === 'playing' ? { carrying } : {}),
         ...(ghost && this.phase === 'playing' ? { ghost, knockIn: left(knockAt), pingIn: left(pingAt) } : {}),
         ...(exiting && this.phase === 'playing' ? { exiting: Math.min(1, exiting / REDROOM.exitTicks) } : {}),

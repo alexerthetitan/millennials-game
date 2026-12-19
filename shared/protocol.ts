@@ -7,6 +7,8 @@ export interface Player extends Intent {
   connected: boolean;
   /** Seconds left before a dropped lobby player's character is freed. */
   reconnect?: number;
+  /** What they play on (M-023), for the icon in the TV lobby. */
+  device?: 'phone' | 'desktop';
   /** Sebi is walking this player out by the ear, or lecturing them. */
   held?: 'ear' | 'lecture';
   /** The bed or wardrobe this player is hiding in. */
@@ -66,7 +68,8 @@ export interface RedState {
   ping?: { id: string; until: number };
 }
 
-export type Failure = { ok: false; error: 'wrongCode' | 'taken' | 'started' | 'needPlayer' | 'invalid' };
+/** `host`: the TV's own browser tried to join as a player (M-023: the host never plays). */
+export type Failure = { ok: false; error: 'wrongCode' | 'taken' | 'started' | 'needPlayer' | 'invalid' | 'host' };
 export type Result = { ok: true } | Failure;
 export type JoinResult = { ok: true; token: string; character: Character | null } | Failure;
 export type Destination = 'select' | 'lobby' | 'replay' | 1;
@@ -89,6 +92,8 @@ export interface Commands {
   join: (code: string, token: string | null, reply: (result: JoinResult) => void) => void;
   pick: (character: Character, reply: (result: Result) => void) => void;
   answer: (choice: number) => void;
+  /** Phone or laptop: sent after joining and when the player flips the switch on the join screen. */
+  device: (kind: 'phone' | 'desktop') => void;
   /** A ghost's job: knock on the radiator of a room (a lure), or ping one red-room difference for the living. */
   ghost: (action: GhostAction) => void;
 }

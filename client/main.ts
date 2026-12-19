@@ -3,6 +3,7 @@ import '../shared/lobby.css';
 import './style.css';
 import { setupInstall } from './install.ts';
 import { play } from './play.ts';
+import { device, force, forced, watchInput } from './device.ts';
 import { app, avatar, logo } from '../shared/lobby.ts';
 import { CHARACTERS, COLORS, type Character } from '../shared/constants.ts';
 import type { Snapshot } from '../shared/protocol.ts';
@@ -30,10 +31,25 @@ connect((socket) => {
   let code = saved.room();
   let me: Character | null = null;
   let receive: ReturnType<typeof play> | undefined;
+  let relabel = () => {};
+  // What the player really uses decides the layout, until the round starts.
+  watchInput(() => { relabel(); if (code) socket.emit('device', device()); });
   function showForm() {
     panel.innerHTML = `<form><label for="code">${ro.code}</label>
       <input id="code" maxlength="4" autocapitalize="characters" spellcheck="false" autocomplete="off">
-      <button class="primary" disabled>${ro.join} &nbsp; →</button><p>${ro.wifi}</p></form>`;
+      <button class="primary" disabled>${ro.join} &nbsp; →</button><p>${ro.wifi}</p>
+      <button type="button" class="device"></button></form>`;
+    const toggle = panel.querySelector<HTMLButtonElement>('.device')!;
+    const label = () => {
+      toggle.textContent = ro.device.label + ': ' + ro.device[device()] + (forced() ? '' : ' (' + ro.device.auto + ')');
+    };
+    // One switch, three positions: automatic → the other one → back to automatic.
+    toggle.onclick = () => {
+      force(forced() ? undefined : device() === 'phone' ? 'desktop' : 'phone');
+      label();
+    };
+    relabel = label;
+    label();
     const input = panel.querySelector('input')!;
     input.oninput = () => {
       input.value = input.value.toUpperCase().replace(/[^A-Z]/g, '');
@@ -60,6 +76,7 @@ connect((socket) => {
       }
       me = result.character;
       code = value;
+      socket.emit('device', device());
       saved.keep(code, result.token);
       error.textContent = '';
     });
@@ -85,7 +102,8 @@ connect((socket) => {
     if (state.phase === 'playing') {
       if (!me) { app.innerHTML = `<h1>${ro.errors.started}</h1>`; return; }
       if (!receive) {
-        receive = play(app, socket, me, state);
+        socket.emit('device', device());
+        receive = play(app, socket, me, state, device());
       } else receive.update(state);
       return;
     }

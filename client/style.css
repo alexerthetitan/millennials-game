@@ -264,3 +264,30 @@ body.in-game {
 #lecture.midnight .choices button::after { content: ''; position: absolute; left: 36%; top: -.5em; width: 3.4em; height: 1em; background: #d9c58fd9; transform: rotate(-3deg) }
 #lecture.midnight .right { color: #1f6b3c }
 #lecture.midnight .wrong, #lecture.midnight .score { color: var(--blood) }
+
+/* ───── Laptop and PC players (M-023) ─────
+   The same HUD; key hints take the place of the joystick and the USE button keeps its label with its key. */
+body.desktop #rotate { display: none !important }
+.play.desktop #stick { display: none }
+.play.desktop #look { inset: 0; cursor: pointer }
+.play.desktop #use { width: auto; aspect-ratio: auto; min-width: 22cqh; height: 9cqh; border-radius: 2cqh; padding: 0 3cqh;
+  right: 50%; transform: translateX(50%); bottom: calc(6cqh + var(--bottom)); font-size: 1.05em; display: flex; align-items: center; gap: 1.6cqh;
+  justify-content: center; box-shadow: 0 .6cqh #162435 }
+.play.desktop #use::before { content: attr(data-key); display: grid; place-items: center; width: 5.4cqh; height: 5.4cqh; border-radius: 1cqh;
+  background: #162435; color: #fff8df; font-size: .82em; box-shadow: inset 0 -.5cqh #0006 }
+.play.desktop #use:disabled { opacity: .35 }
+#keys { position: absolute; left: calc(var(--edge) + var(--left)); bottom: calc(var(--edge) + var(--bottom)); z-index: 4; padding: 1cqh 2.2cqh;
+  border-radius: 1.4cqh; background: #101f34c9; color: #dfe9f5; font-size: 2.5cqh; font-weight: 700; pointer-events: none; max-width: 38cqw }
+#keys[hidden], #lock[hidden], #menu[hidden] { display: none }
+#lock { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); z-index: 4; padding: 1.6cqh 3.4cqh; border-radius: 99px;
+  background: #101f34e6; color: #fff8df; font-size: 3.4cqh; font-weight: 800; pointer-events: none }
+#menu { position: absolute; inset: 0; z-index: 9; display: grid; place-content: center; justify-items: center; gap: 2.4cqh;
+  background: #0a1220d9; color: #fff8e6; font-size: 3.2cqh }
+#menu h2 { font-size: 7cqh }
+#menu label { display: flex; align-items: center; gap: 2cqh; font-weight: 700 }
+#menu input[type=range] { width: 34cqh }
+#menu .resume { padding: 1.6cqh 6cqh; font-size: 3.6cqh; font-weight: 900; background: #ffda51; color: #162435; border-color: #162435 }
+#menu small { opacity: .7 }
+.play.horror #keys, .play.horror #lock { background: #171110e0; color: #efe6d2 }
+.play.horror.desktop #use::before { background: #140b0a; color: #efe6d2 }
+.device { margin-top: 1em; background: none; border: 1px solid #fff5; color: inherit; font: inherit; font-size: .85em; padding: .5em 1em; border-radius: 2em; opacity: .85 }

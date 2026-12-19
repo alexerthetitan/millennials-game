@@ -148,7 +148,7 @@ connect((socket) => {
         : player.reconnect !== undefined ? ro.reconnecting(player.reconnect) : ro.offline;
       const look = player?.connected ? 'ready' : player ? 'reserved' : '';
       return `<div class="seat ${look}">${avatar(key)}
-        <b>${ro.characters[key]}</b><span>${status}</span></div>`;
+        <b>${ro.characters[key]}${player?.device ? ' ' + (player.device === 'desktop' ? '💻' : '📱') : ''}</b><span>${status}</span></div>`;
     }).join('');
   });
 });

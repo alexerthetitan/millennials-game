@@ -45,12 +45,14 @@ export const ro = {
   disconnected: 'Se reface legătura…',
   failed: 'Nu am găsit serverul. Verifică rețeaua și reîncarcă pagina.',
   wifi: 'Conectează-te la aceeași rețea Wi-Fi ca laptopul.',
+  device: { label: 'Joc de pe', phone: '📱 Telefon', desktop: '💻 Laptop', auto: 'automat' },
   errors: {
     wrongCode: 'Cod greșit. Uită-te pe televizor și mai încearcă.',
     started: 'Runda a început deja.',
     taken: 'Personajul e ocupat. Alege altul.',
     needPlayer: 'E nevoie de cel puțin un jucător.',
     invalid: 'Alegere indisponibilă.',
+    host: 'Televizorul doar arată camerele. Intră de pe telefonul sau laptopul tău.',
   },
 };
 
@@ -102,6 +104,19 @@ export const redDoor = {
   hung: 'Termostatul e la loc · ține-l apăsat până la 23 °C',
   curtain: 'Te-ai ascuns după draperii',
   leaving: 'Ușa scârțâie… ține apăsat',
+};
+/** Laptop and PC players (M-023): key hints instead of the joystick and the USE button, and the Esc menu. */
+export const desktop = {
+  hints: 'WASD mers · Shift fugă · E folosește · Space ține-ți respirația · Esc meniu',
+  ghostHints: '← → schimbă camera · E bate în calorifer · Q arată un obiect',
+  lectureHints: 'Răspunde cu 1 / 2 sau A / B',
+  key: 'E',
+  click: 'Dă click ca să te uiți în jur',
+  paused: 'Meniu',
+  resume: 'Continuă',
+  sensitivity: 'Sensibilitate mouse',
+  invert: 'Inversează axa Y',
+  note: 'Jocul merge mai departe cât ești în meniu.',
 };
 export const hiding = {
   bed: 'Te-ai ascuns sub pat',

@@ -11,13 +11,14 @@ import { targetShapes } from '../shared/level/blockout.ts';
 import { createOutline } from './outline.ts';
 import { lectureScreen } from './lecture.ts';
 import type { Snapshot } from '../shared/protocol.ts';
-import { caught, controls, hiding, monitor, redDoor, ro, roomNames } from '../shared/strings.ro.ts';
+import { caught, controls, desktop as keyboard, hiding, monitor, redDoor, ro, roomNames } from '../shared/strings.ro.ts';
 import { createWorld } from '../shared/world.ts';
 import { startApartment } from '../shared/level/loading.ts';
 import { ACTS, HABIT, REDROOM, RUN } from '../shared/constants.ts';
 import { inRed, RED } from '../shared/level/apartment.ts';
 import { CAMERA, feeds, feedView } from '../shared/level/cameras.ts';
 import { createVoice } from '../shared/voice.ts';
+import { settings, type Device } from './device.ts';
 import { cues } from '../shared/cues.ts';
 import { audio, play as sound } from '../shared/sound.ts';
 import { createStatic } from '../shared/static.ts';
@@ -34,8 +35,11 @@ async function landscape() {
   } catch { /* The portrait overlay remains the fallback. */ }
 }
 
-export function play(app: HTMLElement, socket: Connection, me: Character, first: Snapshot) {
+export function play(app: HTMLElement, socket: Connection, me: Character, first: Snapshot, kind: Device = 'phone') {
+  // M-023: a laptop or PC player. Same page, same messages; keyboard and mouse instead of joystick and USE button.
+  const desktop = kind === 'desktop';
   document.body.classList.add('in-game');
+  document.body.classList.toggle('desktop', desktop);
   const rotation = document.createElement('div');
   rotation.id = 'rotate';
   rotation.innerHTML = `<svg viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="5"
@@ -43,14 +47,15 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     <rect x="14" y="37" width="68" height="39" rx="8"/><path d="M22 51v11M24 25C34 7 61 6 73 24M72 12l2 13-13 1"/>
     </svg><strong>${ro.rotate}</strong>`;
   document.body.append(rotation);
-  void landscape();
+  if (!desktop) void landscape();
   function leave() {
     rotation.remove();
-    document.body.classList.remove('in-game');
+    document.body.classList.remove('in-game', 'desktop');
+    if (document.pointerLockElement) document.exitPointerLock();
     try { screen.orientation.unlock(); } catch { /* Optional API. */ }
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
   }
-  app.innerHTML = `<div class="play">
+  app.innerHTML = `<div class="play${desktop ? ' desktop' : ''}">
     <div class="vignette"></div>
     <div class="location"><b style="background:${COLORS[me]}">${ro.characters[me]}</b><span></span></div>
     <div id="look" aria-label="${controls.look}"></div>
@@ -59,11 +64,17 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       <span class="scale"><i></i></span><strong>${monitor.degrees(ROUND.target)}</strong></div>
     <button id="use" disabled>${controls.use}</button>
     <div id="hiding" role="status" hidden><strong></strong><span>${hiding.detail}</span></div>
-    <div id="breath" role="alert" hidden><i></i><strong>${hiding.breathWarn}</strong><span>${hiding.breath}</span></div>
+    <div id="breath" role="alert" hidden><i></i><strong>${hiding.breathWarn}</strong><span>${desktop ? hiding.breathKey : hiding.breath}</span></div>
     <div id="sweater" role="status" hidden>${hiding.sweater}</div>
     <div id="draft" role="status" hidden></div>
     <div id="carry" role="status" hidden>${hiding.carrying}</div>
     <div id="quest" role="status" hidden></div>
+    <div id="keys" ${desktop ? '' : 'hidden'}>${keyboard.hints}</div>
+    <div id="lock" hidden>${keyboard.click}</div>
+    <div id="menu" hidden><h2>${keyboard.paused}</h2>
+      <label>${keyboard.sensitivity}<input type="range" min="0.2" max="3" step="0.1"></label>
+      <label><input type="checkbox"> ${keyboard.invert}</label>
+      <button class="resume">${keyboard.resume}</button><small>${keyboard.note}</small></div>
     <div id="ice" role="status" hidden></div>
     <div id="caught" role="alert" hidden><strong>${caught.ear}</strong><span>${caught.earDetail}</span></div>
     <div id="ghost" role="status" hidden><strong>${caught.ghost}</strong><span>${caught.ghostDetail}</span></div>
@@ -80,7 +91,13 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const reading = root.querySelector('.temperature b')!;
   const notice = root.querySelector<HTMLElement>('#caught')!;
   const sermon = lectureScreen(root, socket);
-  socket.on('lecture', sermon.show);
+  // Laptop: when the lecture sheet came up (the letter keys wait a moment, A is also "walk left").
+  let sheetAt = 0, sheetOpen = false;
+  socket.on('lecture', (view) => {
+    if (view && !sheetOpen) sheetAt = performance.now();
+    sheetOpen = !!view;
+    sermon.show(view);
+  });
   // Sebi's voice comes from where he stands; in your own lecture he talks straight at you.
   const voice = createVoice({ positional: true, volume: 1 });
   let held = false;
@@ -98,7 +115,10 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let drafts = '';
   const carry = root.querySelector<HTMLElement>('#carry')!;
   let carrying: 'clothes' | 'thermostat' | undefined;
+  /** Desktop: the mouse has been locked once (so a free mouse now means Esc, not "not started yet"). */
+  let started = false;
   const quest = root.querySelector<HTMLElement>('#quest')!;
+  const menu = root.querySelector<HTMLElement>('#menu')!;
   const ice = root.querySelector<HTMLElement>('#ice')!;
   const spirit = root.querySelector<HTMLElement>('#ghost')!;
   let ghost = false;
@@ -236,9 +256,12 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const portrait = matchMedia('(orientation: portrait)');
   const keys = new Set<string>();
   const pressed = (key: string, arrow: string) => Number(keys.has(key) || keys.has(arrow));
+  // A laptop window may have any shape: only phones are asked to turn.
+  const upright = () => !desktop && portrait.matches;
 
   function intent() {
-    if (!online || held || hidden || portrait.matches || document.hidden) return { x: 0, z: 0, yaw };
+    // A ghost watches through the cameras and does not walk; an open menu (laptop) stops the keys too.
+    if (!online || held || hidden || ghost || !menu.hidden || upright() || document.hidden) return { x: 0, z: 0, yaw };
     // Keys walk quietly (just under the running tilt of the joystick); Shift runs.
     const ku = pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft');
     const kv = pressed('KeyW', 'ArrowUp') - pressed('KeyS', 'ArrowDown');
@@ -325,11 +348,65 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   document.addEventListener('visibilitychange', reset, options);
   function offline() { online = false; reset(); }
   socket.on('disconnect', offline);
-  use.onclick = () => {
+  const tap = () => {
     if (online && !held && selected && selected.kind !== 'thermostat') {
       socket.emit('interact', { kind: selected.kind, yaw, id: selected.id });
     }
   };
+  use.onclick = tap;
+  // ── Laptop and PC (M-023): mouse look under pointer lock, E = USE (held where the phone holds), 1/2 or A/B answer
+  // the lecture, Esc frees the mouse and opens a small menu. The round never pauses.
+  const lockHint = root.querySelector<HTMLElement>('#lock')!;
+  if (desktop) {
+    use.dataset.key = keyboard.key;
+    const slider = menu.querySelector<HTMLInputElement>('input[type=range]')!;
+    const invert = menu.querySelector<HTMLInputElement>('input[type=checkbox]')!;
+    slider.value = String(settings.sensitivity);
+    invert.checked = settings.invertY;
+    slider.oninput = () => { settings.sensitivity = Number(slider.value); };
+    invert.onchange = () => { settings.invertY = invert.checked; };
+    const lock = () => { if (!ghost && !document.pointerLockElement) void Promise.resolve(look.requestPointerLock()).catch(() => {}); };
+    look.addEventListener('click', lock);
+    // The menu closes when the lock is really back (a browser may refuse it for a second after Esc).
+    menu.querySelector<HTMLButtonElement>('.resume')!.onclick = lock;
+    lockHint.hidden = false;
+    document.addEventListener('pointerlockchange', () => {
+      const locked = document.pointerLockElement === look;
+      lockHint.hidden = locked || ghost;
+      // Esc (or anything else that frees the mouse): keys up, menu open. Nothing in the round changes.
+      if (!locked && !ghost && started) { reset(); menu.hidden = false; }
+      if (locked) { started = true; menu.hidden = true; }
+    }, { signal: controller.signal });
+    document.addEventListener('mousemove', (e) => {
+      if (document.pointerLockElement !== look) return;
+      // Chrome can report one huge jump right after the lock: not a real movement.
+      if (Math.abs(e.movementX) > 250 || Math.abs(e.movementY) > 250) return;
+      const speed = .0022 * settings.sensitivity;
+      yaw -= e.movementX * speed;
+      pitch = Math.max(-1.22, Math.min(1.15, pitch - e.movementY * speed * (settings.invertY ? -1 : 1)));
+    }, { signal: controller.signal });
+    window.addEventListener('keydown', (e) => {
+      if (e.repeat) return;
+      const letters = performance.now() - sheetAt > 600;
+      const answer = e.code === 'Digit1' || letters && e.code === 'KeyA' ? 'A' : e.code === 'Digit2' || letters && e.code === 'KeyB' ? 'B' : '';
+      if (answer) root.querySelector<HTMLButtonElement>(`#lecture:not([hidden]) .choices button[data-key="${answer}"]:enabled`)?.click();
+      if (ghost) {
+        if (e.code === 'ArrowLeft') haunt.querySelector<HTMLButtonElement>('.prev')!.click();
+        if (e.code === 'ArrowRight') haunt.querySelector<HTMLButtonElement>('.next')!.click();
+        if (e.code === 'KeyE' && !knock.disabled) knock.click();
+        if (e.code === 'KeyQ' && !ping.disabled) ping.click();
+      } else if (e.code === 'KeyE') {
+        pressing = true;
+        send();
+      }
+    }, { signal: controller.signal });
+    window.addEventListener('keyup', (e) => {
+      if (e.code !== 'KeyE' || !pressing) return;
+      pressing = false;
+      tap();
+      send();
+    }, { signal: controller.signal });
+  }
   use.onpointerdown = (e) => {
     pressing = true;
     use.setPointerCapture(e.pointerId);
@@ -416,6 +493,12 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       ghost = !!player.ghost;
       spirit.hidden = haunt.hidden = !ghost;
       root.classList.toggle('ghost', ghost);
+      if (desktop) {
+        // A ghost clicks its panel: the mouse is free, and the hints change.
+        if (ghost && document.pointerLockElement) document.exitPointerLock();
+        menu.hidden = true;
+        root.querySelector('#keys')!.textContent = ghost ? keyboard.ghostHints : keyboard.hints;
+      }
       world.setSpectator(ghost);
       if (ghost) {
         camera.fov = CAMERA.fov;
@@ -475,7 +558,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   }
   receive(first);
   renderer.setAnimationLoop((now) => {
-    if (portrait.matches || document.hidden) return;
+    if (upright() || document.hidden) return;
     stats?.frame(now);
     const state = clock.sample(now);
     const player = local.frame(intent(), ghost ? [] : latest.closed, now,

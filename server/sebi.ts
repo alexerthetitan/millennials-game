@@ -215,7 +215,7 @@ export class Sebi {
     if (lecture.missed) this.say('L22', now, 6);
     if (!lecture.done) return;
     // Before 16 °C the lecture ends with a sweater.
-    if (lecture.outcome === 'sitcom') this.say('L09', now);
+    if (lecture.outcome === 'sitcom' && !this.asked) this.say('L09', now);
     this.lectures++;
     this.released = { character: lecture.character, outcome: lecture.outcome, asked: this.asked };
     // 2/3 at midnight: the player runs, and he gives them a few seconds before he hunts again.

@@ -3,7 +3,8 @@ import type { Room } from './room.ts';
 
 interface Peer {
   id: string;
-  handshake: { headers: { origin?: string } };
+  /** `address` and the user agent are absent in tests (fake peers). */
+  handshake: { address?: string; headers: { origin?: string; 'user-agent'?: string } };
   on<K extends keyof Commands | 'disconnect'>(name: K, handler: (Commands & { disconnect: () => void })[K]): void;
   emit<K extends keyof Events>(name: K, ...args: Parameters<Events[K]>): void;
   join(channel: string): void;
@@ -30,11 +31,18 @@ export function bind(io: Hub, room: Room, url: string, qr: string) {
     io.to('public').emit('state', room.snapshot());
     for (const id of phones.keys()) whisper(id);
   }
+  // M-023: the TV's browser never plays. A join from the same machine and the same browser as an open TV page is
+  // refused (another browser on that machine still works, e.g. for tests).
+  const hosts = new Map<string, string>();
+  const who = (peer: Peer) => peer.handshake.address === undefined ? peer.id
+    : peer.handshake.address.replace(/^::ffff:/, '').replace(/^::1$/, '127.0.0.1') + '|' + (peer.handshake.headers['user-agent'] ?? '');
   io.on('connection', (peer) => {
     peer.on('probe', (reply) => { if (typeof reply === 'function') reply(); });
     const origin = peer.handshake.headers.origin;
     const host = origin && /^http:\/\/[^/]+:5173$/.test(origin);
     if (host) {
+      hosts.set(peer.id, who(peer));
+      peer.on('disconnect', () => hosts.delete(peer.id));
       peer.join('public');
       peer.emit('welcome', room.code, url, qr);
       peer.emit('state', room.snapshot());
@@ -49,6 +57,7 @@ export function bind(io: Hub, room: Room, url: string, qr: string) {
     }
     peer.on('join', (code, token, reply) => {
       if (typeof reply !== 'function') return;
+      if ([...hosts.values()].includes(who(peer))) { reply({ ok: false, error: 'host' }); return; }
       const result = room.join(peer.id, code, token);
       if (result.ok) {
         peer.join('public');
@@ -68,6 +77,7 @@ export function bind(io: Hub, room: Room, url: string, qr: string) {
     peer.on('input', (intent) => room.input(peer.id, intent));
     peer.on('interact', (request) => room.use(peer.id, request));
     peer.on('ghost', (action) => room.ghost(peer.id, action));
+    peer.on('device', (kind) => { if (room.device(peer.id, kind)) publish(); });
     peer.on('answer', (choice) => {
       room.answer(peer.id, choice);
       whisper(peer.id);

@@ -73,8 +73,12 @@ test('Apple install guidance always starts with Safari, including embedded scann
 
 // M-024 step 5: the ghost panel (#spirit: ◀ ▶, knock, ping) brings its own buttons; the living keep one action.
 test('play has a single action, no reticle and no target label, and a top temperature gauge', () => {
-  const living = play.replace(/<div id="spirit"[\s\S]*?\n    <\/div>/, '');
-  assert.equal(living.match(/<button /g)?.length, 1);
+  // The phone HUD has one action button; the ghost panel and the laptop's Esc menu (M-023) are counted apart.
+  const menu = play.match(/<div id="menu"[\s\S]*?<\/div>/)![0];
+  const living = play.replace(/<div id="spirit"[\s\S]*?\n    <\/div>/, '').replace(menu, '');
+  assert.equal(living.match(/<button /g)?.length, 1, 'the phone HUD: only USE');
+  assert.match(living, /<button id="use"/);
+  assert.equal(menu.match(/<button /g)?.length, 1, 'the laptop menu: resume');
   assert.equal(play.match(/<div id="spirit"[\s\S]*?\n    <\/div>/)![0].match(/<button /g)?.length, 4, 'the ghost panel');
   assert.match(play, /id="use" disabled/);
   assert.doesNotMatch(play, /id="target"/, 'M-018 replaced the action label with an outline');
