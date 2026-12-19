@@ -1,0 +1,270 @@
+// The TV's camera wall on WebGPU (M-021 step 5). Each of the eight feeds has its own render pipeline at the
+// feed's size (one scene pass with depth, normals, metal/roughness and motion vectors; then GTAO, SSR and TRAA, per
+// preset) into its own HDR target. One screen pipeline puts the eight targets on the screen (each tile with the
+// camera grade and its own vignette), adds bloom over the whole picture, FXAA on low, and tone-maps with ACES.
+// Per-feed pipelines for what works in a camera's view space (AO, SSR, TAA never mix two feeds at a tile seam);
+// bloom and the grade once on the screen: the eight copies of them cost more CPU than every scene draw (M-021
+// profile: ~250 draws a frame, 160 of them effect passes). Feeds skipped by a half-rate preset keep last frame's
+// picture in their target.
+import * as THREE from 'three/webgpu';
+import {
+  float, metalness, mix, mrt, normalView, output, packNormalToRGB, pass, roughness, sample, saturation, texture,
+  uniform, unpackRGBToNormal, uv, vec2, vec4, velocity,
+} from 'three/tsl';
+import { ao } from 'three/examples/jsm/tsl/display/GTAONode.js';
+import { bloom } from 'three/examples/jsm/tsl/display/BloomNode.js';
+import { ssr } from 'three/examples/jsm/tsl/display/SSRNode.js';
+import { traa } from 'three/examples/jsm/tsl/display/TRAANode.js';
+import { fxaa } from 'three/examples/jsm/tsl/display/FXAANode.js';
+import { effectsOf, type Effects, type Quality } from '../quality.ts';
+
+// TSL's typings track each node's GLSL type; this graph mixes texture, vec4 and effect nodes freely.
+type AnyNode = any;
+
+/** Same looks as the WebGL post (host/post.ts): AO only darkens what the bake missed (contact with actors and
+ *  small props), bloom only on lamps and windows (linear HDR threshold). */
+export const GPU_POST = {
+  ao: { strength: .55, radius: .3 },
+  ssr: { quality: .5, maxDistance: 3, thickness: .03, share: .5 },
+  /** Over the whole screen at a quarter of its size: about the glow per tile the per-feed bloom had at half. */
+  bloom: { strength: .15, radius: .35, threshold: 2.4, scale: .25 },
+  /** Grade: a touch of saturation and a soft vignette, like a security camera's lens. */
+  grade: { saturation: 1.05, vignette: .3 },
+  /** Unsharp-mask weight after TAA. */
+  sharpen: .18,
+};
+
+export async function createGpuRenderer(canvas: HTMLCanvasElement) {
+  const renderer = new THREE.WebGPURenderer({ canvas, antialias: false });
+  await renderer.init();
+  // WebGPU missing: three falls back to its WebGL 2 backend; the caller decides whether to keep it.
+  return renderer;
+}
+
+interface Feed {
+  camera: THREE.PerspectiveCamera;
+  target: THREE.RenderTarget;
+  /** 1 / the target's size, for the sharpening taps. */
+  texel: { value: THREE.Vector2 };
+  pipeline: THREE.RenderPipeline;
+  plane: THREE.Mesh;
+  /** The feed's scene pass, built once with every output any preset reads: a preset change rebuilds only the
+   *  effects after it, never the scene's materials for a new output layout (that froze the TV for seconds on an
+   *  auto step-down mid-round). WebGPU only runs on fast TVs (pickBackend), so the unused outputs on medium/low cost
+   *  little. */
+  scenePass: ReturnType<typeof pass>;
+  /** Every effect node of the current graph that owns render targets or materials (RenderPipeline.dispose frees
+   *  none). */
+  owned: { dispose(): void }[];
+}
+
+/** Every output the effects read: colour, view normals (GTAO, SSR), metal/roughness (SSR), motion (TRAA). */
+function sceneOutputs() {
+  return mrt({ output, normal: packNormalToRGB(normalView), metalrough: vec2(metalness, roughness), velocity });
+}
+
+export interface Region { x: number; y: number; w: number; h: number }
+
+export function createGpuWall(renderer: THREE.WebGPURenderer, scene: THREE.Scene, cameras: THREE.PerspectiveCamera[]) {
+  const composite = new THREE.Scene();
+  const screen = new THREE.OrthographicCamera(0, 1, 1, 0, -1, 1);
+  const quad = new THREE.PlaneGeometry(1, 1);
+  const sharpen = uniform(0);
+  /** 1 with the camera grade (every preset; 0 only for ?fx= comparisons without `grade`). */
+  const grade = uniform(1);
+  const feeds: Feed[] = cameras.map((camera) => {
+    const texel = uniform(new THREE.Vector2(1, 1));
+    const target = new THREE.RenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
+    const material = new THREE.MeshBasicNodeMaterial({ depthTest: false, depthWrite: false });
+    // Render-target textures are stored top-down on WebGPU: flip on the way to the screen. Each tile gets the
+    // camera grade: a touch of saturation and a vignette around its own centre (uv is the tile's).
+    // TAA leaves the picture soft at a feed's resolution (tile grout, fridge photos): a light 4-tap unsharp mask
+    // gives the edges back, only on presets with TAA (`sharpen` 0 otherwise).
+    const at = uv().flipY();
+    const colour = texture(target.texture, at).rgb.mul(sharpen.mul(4).add(1)).sub(
+      texture(target.texture, at.add(vec2(texel.x, 0))).rgb
+        .add(texture(target.texture, at.sub(vec2(texel.x, 0))).rgb)
+        .add(texture(target.texture, at.add(vec2(0, texel.y))).rgb)
+        .add(texture(target.texture, at.sub(vec2(0, texel.y))).rgb).mul(sharpen)).max(0);
+    const c = uv().sub(.5);
+    const lens = float(1).sub(c.dot(c).mul(GPU_POST.grade.vignette));
+    material.colorNode = vec4(mix(colour, saturation(colour, GPU_POST.grade.saturation).mul(lens), grade), 1);
+    const plane = new THREE.Mesh(quad, material);
+    plane.frustumCulled = false;
+    composite.add(plane);
+    const scenePass = pass(scene, camera);
+    scenePass.setMRT(sceneOutputs());
+    return { camera, target, texel, plane, scenePass, pipeline: new THREE.RenderPipeline(renderer), owned: [] };
+  });
+  let effects: Effects | undefined;
+  // While a feed draws, the renderer reports the feed's size as its drawing buffer: every effect node (pass,
+  // TRAA history, GTAO, SSR, bloom, screenUV) sizes itself from that, and they must all match the feed's target
+  // (TRAA copied a 640x360 depth into a 1920x1080 history otherwise). The canvas itself is never resized.
+  const drawingBufferSize = renderer.getDrawingBufferSize.bind(renderer);
+  let feedSize: Region | null = null;
+  renderer.getDrawingBufferSize = (target: THREE.Vector2) =>
+    feedSize ? target.set(feedSize.w, feedSize.h) : drawingBufferSize(target);
+
+  /** Free a feed's graph: its pass, effect nodes and the render-to-texture copies they made. */
+  function release(feed: Feed) {
+    for (const node of feed.owned) node.dispose();
+    feed.owned = [];
+    feed.pipeline.dispose();
+  }
+
+  function build(feed: Feed, fx: Effects) {
+    const { camera, scenePass } = feed;
+    release(feed);
+    const owned: { dispose(): void }[] = [];
+    const colour = scenePass.getTextureNode('output');
+    const depth = scenePass.getTextureNode('depth');
+    let normal: AnyNode;
+    if (fx.ao || fx.ssr) {
+      const encoded = scenePass.getTextureNode('normal');
+      normal = sample((uv) => unpackRGBToNormal(encoded.sample(uv)));
+    }
+    let result: AnyNode = colour;
+    if (fx.ssr) {
+      const mr = scenePass.getTextureNode('metalrough');
+      const reflections = ssr(colour, depth, normal, { metalnessNode: mr.r, roughnessNode: mr.g,
+        reflectNonMetals: true, camera });
+      owned.push(reflections);
+      reflections.resolutionScale = .5;
+      reflections.quality.value = GPU_POST.ssr.quality;
+      reflections.maxDistance.value = GPU_POST.ssr.maxDistance;
+      reflections.thickness.value = GPU_POST.ssr.thickness;
+      // SSRNode's colour is already weighted (Fresnel, distance falloff); its alpha is the ray length, not a
+      // blend weight. Added on top of the probe reflections, at a share: the probes already reflect the room.
+      result = vec4(result.rgb.add(reflections.rgb.mul(GPU_POST.ssr.share)), 1);
+    }
+    if (fx.ao) {
+      const occlusion = ao(depth, normal, camera);
+      owned.push(occlusion);
+      occlusion.resolutionScale = .5;
+      occlusion.radius.value = GPU_POST.ao.radius;
+      const a = mix(float(1), occlusion.getTextureNode().r, GPU_POST.ao.strength);
+      result = vec4(result.rgb.mul(a), 1);
+    }
+    if (fx.taa) {
+      const resolved = traa(result, depth, scenePass.getTextureNode('velocity'), camera);
+      owned.push(resolved);
+      // traa() copies a non-texture input into its own render-to-texture node.
+      if ((resolved.beautyNode as AnyNode).isRTTNode) owned.push(resolved.beautyNode);
+      result = resolved;
+    }
+    feed.owned = owned;
+    feed.pipeline = new THREE.RenderPipeline(renderer, result);
+    // Linear HDR into the feed's target; tone mapping and sRGB happen once, on the screen pass.
+    feed.pipeline.outputColorTransform = false;
+  }
+
+  /** Sizes, tile positions and (when the preset changed) the effect graphs. `width`/`height`: the screen's. */
+  let regions: readonly Region[] = [];
+  // The screen: the eight tiles, then bloom / FXAA per preset, then ACES and sRGB (RenderPipeline's output step).
+  let screenPipeline = new THREE.RenderPipeline(renderer);
+  let screenOwned: { dispose(): void }[] = [];
+  function buildScreen(fx: Effects) {
+    for (const node of screenOwned) node.dispose();
+    screenPipeline.dispose();
+    const tiles = pass(composite, screen);
+    const owned: { dispose(): void }[] = [tiles];
+    let result: AnyNode = tiles.getTextureNode('output');
+    if (fx.bloom) {
+      const { strength, radius, threshold, scale } = GPU_POST.bloom;
+      const glow: AnyNode = bloom(result, strength, radius, threshold);
+      glow.setResolutionScale(scale);
+      owned.push(glow);
+      result = result.add(glow);
+    }
+    if (fx.fxaa) {
+      // FXAA finds edges by luminance; low has no TAA (and no MSAA with WebGPU post here).
+      const smoothed: AnyNode = fxaa(result);
+      owned.push(smoothed);
+      if (smoothed.textureNode.isRTTNode) owned.push(smoothed.textureNode);
+      result = smoothed;
+    }
+    screenOwned = owned;
+    screenPipeline = new THREE.RenderPipeline(renderer, result);
+  }
+  function configure(quality: Quality, list: readonly Region[], width: number, height: number) {
+    const fx = effectsOf(quality.name, location.search);
+    const rebuild = !effects || JSON.stringify(fx) !== JSON.stringify(effects);
+    effects = fx;
+    sharpen.value = fx.taa ? GPU_POST.sharpen : 0;
+    grade.value = fx.grade ? 1 : 0;
+    screen.right = width;
+    screen.top = height;
+    screen.updateProjectionMatrix();
+    regions = list;
+    feeds.forEach((feed, i) => {
+      const { x, y, w, h } = list[i];
+      feed.target.setSize(w, h);
+      feed.texel.value.set(1 / w, 1 / h);
+      feed.plane.position.set(x + w / 2, y + h / 2, 0);
+      feed.plane.scale.set(w, h, 1);
+      feed.plane.updateMatrixWorld();
+      if (rebuild) build(feed, fx);
+    });
+    if (rebuild) buildScreen(fx);
+  }
+
+  /** Render feed `index` into its target (the caller has shown that feed's rooms). */
+  function draw(index: number) {
+    const feed = feeds[index];
+    feedSize = regions[index];
+    try {
+      renderer.setRenderTarget(feed.target);
+      feed.pipeline.render();
+    } finally {
+      feedSize = null;
+      // TRAA jitters the camera and clears it after the render; an exception in between must not leave it.
+      feed.camera.clearViewOffset();
+    }
+  }
+
+  /** Compile every scene material before the round, with frustum culling off so one camera sees everything:
+   *  shader builds and GPU pipelines are cached per material and output layout, not per camera (each feed's first
+   *  frame then only binds them, under the loading bar). The caller shows everything that can appear
+   *  (world.prepare) and keeps the animation loop paused: the pass binds its target and outputs on the renderer
+   *  across the awaits. */
+  async function warm() {
+    const culled: THREE.Object3D[] = [];
+    scene.traverse((o) => { if (o.frustumCulled) { culled.push(o); o.frustumCulled = false; } });
+    const p = pass(scene, feeds[0].camera);
+    p.setMRT(sceneOutputs());
+    try {
+      // compileAsync reads the drawing-buffer size synchronously, before its first await.
+      feedSize = regions[0];
+      let compiled: Promise<void>;
+      try { compiled = p.compileAsync(renderer); } finally { feedSize = null; }
+      await compiled;
+    } finally {
+      // PassNode.compileAsync restores the renderer's target and outputs only after its await, not on a throw.
+      renderer.setRenderTarget(null);
+      renderer.setMRT(null);
+      p.dispose();
+      for (const o of culled) o.frustumCulled = true;
+    }
+  }
+
+  /** The eight targets onto the screen. */
+  function present() {
+    renderer.setRenderTarget(null);
+    screenPipeline.render();
+  }
+
+  function dispose() {
+    renderer.getDrawingBufferSize = drawingBufferSize;
+    for (const node of screenOwned) node.dispose();
+    screenPipeline.dispose();
+    for (const feed of feeds) {
+      release(feed);
+      feed.scenePass.dispose();
+      feed.target.dispose();
+      (feed.plane.material as THREE.Material).dispose();
+    }
+    quad.dispose();
+  }
+
+  return { configure, draw, present, warm, dispose };
+}

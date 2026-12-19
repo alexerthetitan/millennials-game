@@ -1,6 +1,6 @@
 import { ACESFilmicToneMapping, PerspectiveCamera, WebGLRenderer } from 'three';
 import { startApartment } from '../shared/level/loading.ts';
-import { pickQuality, shouldStepDown, STEP_DOWN, type Quality } from './quality.ts';
+import { cpuProbe, pickBackend, pickQuality, shouldStepDown, STEP_DOWN, type Quality } from './quality.ts';
 import { createPost } from './post.ts';
 import { metrics } from '../shared/metrics.ts';
 import type { Connection } from '../shared/connection.ts';
@@ -11,106 +11,85 @@ import { createWorld } from '../shared/world.ts';
 import { feeds } from './cameras.ts';
 import { CAMERA } from '../shared/level/cameras.ts';
 import { createOverlay } from './overlay.ts';
+import type { ThreeRenderer, TvKit } from '../shared/level/model.ts';
 
-export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connection) {
-  app.innerHTML = `<div class="monitor"><canvas id="feeds" aria-label="${monitor.feeds}"></canvas>
-    <canvas id="overlay" aria-label="${monitor.time}, ${monitor.temperature}, ${monitor.watch}"></canvas></div>`;
-  const canvas = app.querySelector<HTMLCanvasElement>('#feeds')!;
-  const overlay = app.querySelector<HTMLCanvasElement>('#overlay')!;
-  let renderer: WebGLRenderer;
-  try {
-    renderer = new WebGLRenderer({ canvas, antialias: true });
-  } catch {
-    app.textContent = controls.noGraphics;
-    return { update() {}, dispose() {} };
-  }
-  const stats = metrics(app.querySelector('.monitor')!, socket);
-  const clock = timeline(first);
-  const world = createWorld(true);
+type Region = { x: number; y: number; w: number; h: number };
+
+/** How the wall gets drawn: WebGPU with per-feed effect pipelines (M-021 step 5, host/gpu/), or WebGL 2 with the
+ *  M-019 grid post (host/post.ts) when the browser has no WebGPU or ?renderer=webgl. */
+interface Backend {
+  name: 'webgpu' | 'webgl';
+  renderer: ThreeRenderer;
+  kit?: TvKit;
+  /** New size or preset. */
+  configure(quality: Quality, regions: readonly Region[], width: number, height: number): void;
+  /** Draw feed `index` (its rooms are shown). `offscreen`: through the kept target (always on WebGPU). */
+  draw(index: number, region: Region, offscreen: boolean): void;
+  finish(quality: Quality, offscreen: boolean): void;
+  /** Compile everything for the round while the loading bar is still up. `pause`/`resume`: the animation loop. */
+  prepare(pause: () => void, resume: () => void): Promise<void>;
+  /** Draws are kept between frames (a skipped feed keeps its picture) only when offscreen; WebGPU always. */
+  keeps(quality: Quality, model: boolean): boolean;
+  calls(): number;
+  dispose(): void;
+}
+
+async function webgpuBackend(canvas: HTMLCanvasElement, world: ReturnType<typeof createWorld>,
+  cameras: PerspectiveCamera[]): Promise<Backend> {
+  const [{ createGpuRenderer, createGpuWall }, { gpuKit }] = await Promise.all([import('./gpu/wall.ts'), import('./gpu/kit.ts')]);
+  const renderer = await createGpuRenderer(canvas);
+  const backend = renderer.backend as { isWebGPUBackend?: boolean };
+  // three's own WebGL fallback inside WebGPURenderer would skip the tuned WebGL 2 path below: use that instead.
+  if (!backend.isWebGPUBackend) { renderer.dispose(); throw new Error('no WebGPU adapter'); }
+  renderer.toneMapping = ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1;
+  renderer.info.autoReset = false;
+  const wall = createGpuWall(renderer, world.scene, cameras);
+  return {
+    name: 'webgpu', renderer, kit: gpuKit,
+    configure: (quality, regions, width, height) => wall.configure(quality, regions, width, height),
+    draw: (index) => wall.draw(index),
+    finish: () => wall.present(),
+    async prepare(pause, resume) {
+      // Every scene material, with every room, leaf and actor shown (world.prepare), so no shader compiles
+      // mid-round. Drawing the pipelines once would not do it: their passes render once per animation frame, and
+      // the loop had already drawn this one. The loop pauses: the pass keeps its target bound across the awaits.
+      pause();
+      try {
+        await world.prepare(renderer, cameras[0], null, () => wall.warm());
+      } finally {
+        resume();
+      }
+      // Two frames with the loop running: the first full wall (every feed's render objects, every effect's quad
+      // shaders) is drawn while the loading bar is still up.
+      await new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
+    },
+    keeps: () => true,
+    calls: () => renderer.info.render.drawCalls,
+    dispose() { wall.dispose(); renderer.dispose(); },
+  };
+}
+
+function webglBackend(canvas: HTMLCanvasElement, world: ReturnType<typeof createWorld>,
+  cameras: PerspectiveCamera[]): Backend {
+  const renderer = new WebGLRenderer({ canvas, antialias: true });
   renderer.toneMapping = ACESFilmicToneMapping;
   // ACES at exposure 1 (three scales by 1/0.6 before the curve): with the environment's diffuse term off on baked
   // surfaces this lands close to the phone's untone-mapped look.
   renderer.toneMappingExposure = 1;
-  // Quality preset: ?quality=high|medium|low, else auto (starts high, steps down while the TV runs under 50 fps).
-  let quality: Quality = pickQuality(location.search);
-  const auto = !new URLSearchParams(location.search).has('quality');
-  canvas.dataset.quality = quality.name;
-  // Shaders and lightmaps go up front while the loading bar is still the excuse, not mid-round.
-  let ready = false;
-  void startApartment('tv', renderer, world, app.querySelector('.monitor')!)
-    .then(() => world.prepare(renderer, cameras[0], quality.post || quality.stride > 1 ? post.target : null)).finally(() => { ready = true; });
-  // Static apartment: matrices are updated once per frame below, not once per feed by every render() call.
-  world.scene.matrixWorldAutoUpdate = false;
-  const post = createPost(renderer);
-  const paint = createOverlay(overlay);
-  const cameras = feeds.map(({ x, z, tx, tz }) => {
-    const camera = new PerspectiveCamera(CAMERA.fov, CAMERA.aspect, .04, 25);
-    camera.position.set(x, CAMERA.height, z);
-    camera.lookAt(tx, CAMERA.aimHeight, tz);
-    return camera;
-  });
-  const regions: { x: number; y: number; w: number; h: number }[] = [];
-  let full = true;
-  let wasOffscreen = false;
-  function resize() {
-    // Each feed is a third of the screen; the preset scales the internal resolution of all eight.
-    const dpr = Math.min(devicePixelRatio, 1, 1920 / innerWidth, 1080 / innerHeight) * quality.scale;
-    const width = overlay.width = Math.round(innerWidth * dpr);
-    const height = overlay.height = Math.round(innerHeight * dpr);
-    renderer.setSize(width, height, false);
-    feeds.forEach(({ slot }, i) => {
-      const column = slot % 3;
-      const row = 2 - Math.floor(slot / 3);
-      const x = Math.round(column * width / 3);
-      const y = Math.round(row * height / 3);
-      const w = Math.round((column + 1) * width / 3) - x;
-      const h = Math.round((row + 1) * height / 3) - y;
-      regions[i] = { x, y, w, h };
-      cameras[i].aspect = w / h;
-      cameras[i].updateProjectionMatrix();
-    });
-    post.setSize(width, height, cameras[0], regions[0].h);
-    // 3: only AO reads the depth buffer; skip resolving it on the presets without post.
-    post.target.resolveDepthBuffer = quality.post;
-    full = true; // setSize disposed the target: every tile must be drawn again before any is skipped
-  }
-  resize();
-  window.addEventListener('resize', resize);
   renderer.setScissorTest(true);
   renderer.info.autoReset = false;
-  let frames = 0;
-  let windowStart = 0, settledAt = 0, previous = 0;
-  const window_: number[] = [];
-  renderer.setAnimationLoop((now) => {
-    stats?.frame(now);
-    // Auto preset: 3 s windows of frame times; a slow or hitchy window (shouldStepDown) steps down once, never back
-    // up mid-round. Only once the realistic apartment is in, compiled and settled: loading stalls are not the TV.
-    if (world.model && ready && !settledAt) settledAt = now;
-    if (auto && settledAt && now - settledAt > 2000) {
-      if (!windowStart) windowStart = now;
-      else window_.push(now - previous);
-      if (now - windowStart > STEP_DOWN.windowMs) {
-        if (shouldStepDown(window_) && quality.lower) {
-          quality = quality.lower;
-          canvas.dataset.quality = quality.name;
-          resize();
-        }
-        windowStart = now;
-        window_.length = 0;
-      }
-    }
-    previous = now;
-    const state = clock.sample(now);
-    renderer.info.reset();
-    world.update(state);
-    world.scene.updateMatrixWorld();
-    // Through the HDR target whenever there is post or a half-rate wall (the screen buffer is not kept between
-    // frames); straight to the screen only for the blockout.
-    const offscreen = !!world.model && (quality.post || quality.stride > 1);
-    if (offscreen !== wasOffscreen) { wasOffscreen = offscreen; full = true; }
-    for (const [index, camera] of cameras.entries()) {
-      if (offscreen && !full && (index + frames) % quality.stride) continue;
-      const { x, y, w, h } = regions[index];
+  const post = createPost(renderer);
+  let quality: Quality | undefined;
+  return {
+    name: 'webgl', renderer,
+    configure(q, regions, width, height) {
+      quality = q;
+      post.setSize(width, height, cameras[0], regions[0].h);
+      // 3: only AO reads the depth buffer; skip resolving it on the presets without post.
+      post.target.resolveDepthBuffer = q.post;
+    },
+    draw(_index, { x, y, w, h }, offscreen) {
       if (offscreen) {
         // A bound render target draws with its own viewport/scissor, not the renderer's.
         post.target.viewport.set(x, y, w, h);
@@ -122,20 +101,161 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
         renderer.setViewport(x, y, w, h);
         renderer.setScissor(x, y, w, h);
       }
-      world.showRoom(feeds[index].id);
-      renderer.render(world.scene, camera);
-    }
-    full = false;
-    if (offscreen) post.finish(quality.post);
-    paint(state);
-    canvas.dataset.frame = String(++frames);
-    canvas.dataset.calls = String(renderer.info.render.calls);
+    },
+    finish(q, offscreen) { if (offscreen) post.finish(q.post); },
+    async prepare() {
+      await world.prepare(renderer, cameras[0], quality && (quality.post || quality.stride > 1) ? post.target : null);
+    },
+    // Through the HDR target whenever there is post or a half-rate wall (the screen buffer is not kept between
+    // frames); straight to the screen only for the blockout.
+    keeps: (q, model) => model && (q.post || q.stride > 1),
+    calls: () => renderer.info.render.calls,
+    dispose() { post.dispose(); renderer.dispose(); },
+  };
+}
+
+export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connection) {
+  app.innerHTML = `<div class="monitor"><canvas id="feeds" aria-label="${monitor.feeds}"></canvas>
+    <canvas id="overlay" aria-label="${monitor.time}, ${monitor.temperature}, ${monitor.watch}"></canvas></div>`;
+  let canvas = app.querySelector<HTMLCanvasElement>('#feeds')!;
+  const overlay = app.querySelector<HTMLCanvasElement>('#overlay')!;
+  const host = app.querySelector<HTMLElement>('.monitor')!;
+  const stats = metrics(host, socket);
+  const clock = timeline(first);
+  const world = createWorld(true);
+  // Quality preset: ?quality=high|medium|low, else auto (starts high, steps down while the TV runs under 50 fps).
+  let quality: Quality = pickQuality(location.search);
+  const params = new URLSearchParams(location.search);
+  const auto = !params.has('quality');
+  canvas.dataset.quality = quality.name;
+  // Static apartment: matrices are updated once per frame below, not once per feed by every render() call.
+  world.scene.matrixWorldAutoUpdate = false;
+  const paint = createOverlay(overlay);
+  const cameras = feeds.map(({ x, z, tx, tz }) => {
+    const camera = new PerspectiveCamera(CAMERA.fov, CAMERA.aspect, .04, 25);
+    camera.position.set(x, CAMERA.height, z);
+    camera.lookAt(tx, CAMERA.aimHeight, tz);
+    return camera;
   });
+  let backend: Backend | undefined;
+  let disposed = false;
+  const regions: Region[] = [];
+  let full = true;
+  let wasOffscreen = false;
+
+  function resize() {
+    if (!backend) return;
+    // Each feed is a third of the screen; the preset scales the internal resolution of all eight.
+    const dpr = Math.min(devicePixelRatio, 1, 1920 / innerWidth, 1080 / innerHeight) * quality.scale;
+    const width = overlay.width = Math.round(innerWidth * dpr);
+    const height = overlay.height = Math.round(innerHeight * dpr);
+    backend.renderer.setSize(width, height, false);
+    feeds.forEach(({ slot }, i) => {
+      const column = slot % 3;
+      const row = 2 - Math.floor(slot / 3);
+      const x = Math.round(column * width / 3);
+      const y = Math.round(row * height / 3);
+      const w = Math.round((column + 1) * width / 3) - x;
+      const h = Math.round((row + 1) * height / 3) - y;
+      regions[i] = { x, y, w, h };
+      cameras[i].aspect = w / h;
+      cameras[i].updateProjectionMatrix();
+    });
+    backend.configure(quality, regions, width, height);
+    full = true; // the targets were resized: every tile must be drawn again before any is skipped
+  }
+
+  async function choose(): Promise<Backend> {
+    let probe: number | undefined;
+    const gpu = pickBackend(location.search, 'gpu' in navigator, () => (probe = cpuProbe())) === 'webgpu';
+    if (probe !== undefined) canvas.dataset.probe = probe.toFixed(1);
+    if (gpu) {
+      try {
+        return await webgpuBackend(canvas, world, cameras);
+      } catch (error) {
+        console.warn('monitor: WebGPU unavailable, using WebGL 2', error);
+        // A canvas keeps the first context type it was asked for: WebGL needs a fresh one.
+        const fresh = canvas.cloneNode() as HTMLCanvasElement;
+        canvas.replaceWith(fresh);
+        canvas = fresh;
+      }
+    }
+    return webglBackend(canvas, world, cameras);
+  }
+
+  void choose().then((chosen) => {
+    if (disposed) { chosen.dispose(); return; }
+    backend = chosen;
+    canvas.dataset.renderer = chosen.name;
+    resize();
+    window.addEventListener('resize', resize);
+    // Shaders and lightmaps go up front while the loading bar is still the excuse, not mid-round.
+    let ready = false;
+    void startApartment('tv', chosen.renderer, world, host, chosen.kit,
+      () => chosen.prepare(() => chosen.renderer.setAnimationLoop(null),
+        () => { if (!disposed) chosen.renderer.setAnimationLoop(loop); }))
+      .finally(() => { ready = true; });
+    let frames = 0;
+    let windowStart = 0, settledAt = 0, previous = 0, slow = 0;
+    const window_: number[] = [];
+    let cpuSum = 0;
+    const loop = (now: number) => {
+      const begin = performance.now();
+      stats?.frame(now);
+      // Auto preset: 3 s windows of frame times; two slow or hitchy windows in a row (shouldStepDown) step down
+      // once, never back up mid-round. Only once the realistic apartment is in, compiled and settled: loading
+      // stalls are not the TV.
+      if (world.model && ready && !settledAt) settledAt = now;
+      if (auto && settledAt && now - settledAt > 2000) {
+        if (!windowStart) windowStart = now;
+        else window_.push(now - previous);
+        if (now - windowStart > STEP_DOWN.windowMs) {
+          slow = shouldStepDown(window_) ? slow + 1 : 0;
+          if (slow >= STEP_DOWN.windows && quality.lower) {
+            slow = 0;
+            quality = quality.lower;
+            canvas.dataset.quality = quality.name;
+            resize();
+          }
+          windowStart = now;
+          window_.length = 0;
+        }
+      }
+      previous = now;
+      const state = clock.sample(now);
+      chosen.renderer.info.reset();
+      world.update(state);
+      world.scene.updateMatrixWorld();
+      const offscreen = chosen.keeps(quality, !!world.model);
+      if (offscreen !== wasOffscreen) { wasOffscreen = offscreen; full = true; }
+      for (const [index] of cameras.entries()) {
+        if (offscreen && !full && (index + frames) % quality.stride) continue;
+        world.showRoom(feeds[index].id);
+        chosen.draw(index, regions[index], offscreen);
+        if (chosen.name === 'webgl') (chosen.renderer as WebGLRenderer).render(world.scene, cameras[index]);
+      }
+      full = false;
+      chosen.finish(quality, offscreen);
+      paint(state);
+      canvas.dataset.frame = String(++frames);
+      canvas.dataset.calls = String(chosen.calls());
+      // Main-thread ms per frame spent drawing the wall (mean of the last 60 frames): the TV's CPU cost.
+      cpuSum += performance.now() - begin;
+      if (frames % 60 === 0) { canvas.dataset.cpu = (cpuSum / 60).toFixed(2); cpuSum = 0; }
+    };
+    chosen.renderer.setAnimationLoop(loop);
+  }, (error: unknown) => {
+    console.error('monitor: no renderer', error);
+    app.textContent = controls.noGraphics;
+  });
+
   return { update(state: Snapshot) { stats?.snapshot(); clock.push(state); }, dispose() {
+    disposed = true;
     window.removeEventListener('resize', resize);
-    renderer.setAnimationLoop(null);
+    if (backend) {
+      backend.renderer.setAnimationLoop(null);
+      backend.dispose();
+    }
     world.dispose();
-    post.dispose();
-    renderer.dispose();
   } };
 }

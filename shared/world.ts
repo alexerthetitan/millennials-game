@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { CHARACTERS, COLORS, type Character } from './constants.ts';
 import { buildApartment } from './level/blockout.ts';
-import type { ApartmentModel } from './level/model.ts';
+import type { ApartmentModel, ThreeRenderer } from './level/model.ts';
 import { DOOR_ROOMS, roomAt, rooms, type RoomId } from './level/apartment.ts';
 import { RADIUS } from './level/motion.ts';
 import type { Snapshot } from './protocol.ts';
@@ -144,8 +144,10 @@ export function createWorld(security = false) {
     }
   }
   /** Compile every shader and upload every lightmap now, with all door leaves and rooms drawn, so the first
-   *  closed door or switched-off light later in the round does not stall a frame (M-021). */
-  async function prepare(renderer: THREE.WebGLRenderer, camera: THREE.Camera, target: THREE.WebGLRenderTarget | null) {
+   *  closed door or switched-off light later in the round does not stall a frame (M-021). `compile`: the WebGPU
+   *  wall draws every feed's pipeline once instead (its shaders depend on the feed's render pass). */
+  async function prepare(renderer: ThreeRenderer, camera: THREE.Camera, target: THREE.RenderTarget | null,
+    compile?: () => void | Promise<void>) {
     if (!model) return;
     const leavesShown = [...model.leaves.values()].map((leaf) => [leaf, leaf.visible] as const);
     for (const [leaf] of leavesShown) leaf.visible = true;
@@ -153,13 +155,17 @@ export function createWorld(security = false) {
     for (const { group } of characters.values()) group.visible = true;
     npc.group.visible = true;
     for (const texture of model.lightmaps) renderer.initTexture(texture);
-    // Compile for the target the feeds draw into (no tone mapping, linear): the screen variant differs.
-    // compile() runs synchronously inside compileAsync, so the target only has to be bound for the call.
-    const previous = renderer.getRenderTarget();
-    renderer.setRenderTarget(target);
-    const compiled = renderer.compileAsync(scene, camera);
-    renderer.setRenderTarget(previous);
-    await compiled;
+    if (compile) await compile();
+    else {
+      // Compile for the target the feeds draw into (no tone mapping, linear): the screen variant differs.
+      // compile() runs synchronously inside compileAsync, so the target only has to be bound for the call.
+      const gl = renderer as THREE.WebGLRenderer;
+      const previous = gl.getRenderTarget();
+      gl.setRenderTarget(target as THREE.WebGLRenderTarget | null);
+      const compiled = gl.compileAsync(scene, camera);
+      gl.setRenderTarget(previous);
+      await compiled;
+    }
     for (const [leaf, shown] of leavesShown) leaf.visible = shown;
     if (last) update(last);
   }

@@ -17,7 +17,9 @@ const high: Quality = { name: 'high', scale: 1, post: true, stride: 1, lower: me
 
 /** Auto preset (M-021): step down when a 3 s window has p95 frame time over this many ms or runs under MIN_FPS.
  *  22 ms, not 20: a 50 Hz TV's vsync alone gives 20 ms frames. Never back up mid-round, so presets never flap. */
-export const STEP_DOWN = { p95: 22, minFps: 45, windowMs: 3000 } as const;
+/** `windows`: slow windows in a row before stepping down (M-021 step 5: one busy moment, e.g. phones joining on the
+ *  same machine, cost a TV that holds high a whole round on medium). */
+export const STEP_DOWN = { p95: 22, minFps: 45, windowMs: 3000, windows: 2 } as const;
 
 export function shouldStepDown(deltas: readonly number[]) {
   if (deltas.length < 10) return false;
@@ -31,4 +33,62 @@ export const QUALITIES = { high, medium, low };
 export function pickQuality(search: string): Quality {
   const wanted = new URLSearchParams(search).get('quality');
   return wanted === 'medium' ? medium : wanted === 'low' ? low : high;
+}
+
+/** What each preset turns on with the WebGPU wall (host/gpu/wall.ts, M-021 step 5); the WebGL 2 fallback keeps the
+ *  `post` flag above. Dev: ?fx=ao,ssr,bloom,taa,fxaa,grade (or ?fx=none) overrides, to compare effects one by one. */
+export interface Effects { ao: boolean; ssr: boolean; bloom: boolean; taa: boolean; fxaa: boolean; grade: boolean }
+export function effectsOf(name: Quality['name'], search: string): Effects {
+  const wanted = new URLSearchParams(search).get('fx');
+  if (wanted !== null) {
+    const on = new Set(wanted.split(','));
+    return { ao: on.has('ao'), ssr: on.has('ssr'), bloom: on.has('bloom'), taa: on.has('taa'), fxaa: on.has('fxaa'),
+      grade: on.has('grade') };
+  }
+  return name === 'high' ? { ao: true, ssr: true, bloom: true, taa: true, fxaa: false, grade: true }
+    : name === 'medium' ? { ao: false, ssr: false, bloom: true, taa: true, fxaa: false, grade: true }
+    : { ao: false, ssr: false, bloom: false, taa: false, fxaa: true, grade: true };
+}
+
+/** Main-thread speed probe for the renderer choice: ms for a fixed workload shaped like a renderer's per-object
+ *  work (4x4 matrix products and small-object property traffic), best of 4 runs (the first warms the JIT); ~4 ms on the 2026 Mac. */
+export function cpuProbe(now: () => number = () => performance.now()) {
+  let best = Infinity;
+  const a = new Float64Array(16).map((_, i) => (i % 5) * .25 + 1), b = new Float64Array(16), c = new Float64Array(16);
+  b.set(a);
+  for (let run = 0; run < 4; run++) {
+    const start = now();
+    let sink = 0;
+    for (let n = 0; n < 60000; n++) {
+      for (let i = 0; i < 4; i++) {
+        for (let j = 0; j < 4; j++) {
+          let v = 0;
+          for (let k = 0; k < 4; k++) v += a[i * 4 + k] * b[k * 4 + j];
+          c[i * 4 + j] = v * 1e-3;
+        }
+      }
+      b.set(c);
+      const o = { id: n, key: `k${n & 63}`, v: c[n & 15] };
+      sink += o.v + o.key.length;
+    }
+    best = Math.min(best, now() - start);
+    if (sink === -1) best = 0;
+  }
+  return best;
+}
+
+/** cpuProbe() above this (ms) means a TV over ~1.5x slower than the 2026 Mac (3.4–4 ms): three's WebGPU renderer
+ *  costs about 1.7x the CPU of the WebGL one per draw (M-021 step 5 profile), so such a TV keeps the WebGL 2 wall. */
+export const GPU_PROBE_MS = 6;
+
+/** Which renderer draws the wall. WebGPU is the `high` renderer (per-feed GTAO, SSR, TAA); an explicit medium/low
+ *  preset, a browser without WebGPU or a slow CPU get the WebGL 2 wall. ?renderer=webgl|webgpu forces one. */
+export function pickBackend(search: string, hasGpu: boolean, probe: () => number): 'webgpu' | 'webgl' {
+  const params = new URLSearchParams(search);
+  const forced = params.get('renderer');
+  if (forced === 'webgl' || !hasGpu) return 'webgl';
+  if (forced === 'webgpu') return 'webgpu';
+  const quality = params.get('quality');
+  if (quality === 'medium' || quality === 'low') return 'webgl';
+  return probe() <= GPU_PROBE_MS ? 'webgpu' : 'webgl';
 }

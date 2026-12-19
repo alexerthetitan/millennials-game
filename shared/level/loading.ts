@@ -3,13 +3,16 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { controls } from '../strings.ro.ts';
-import { loadApartment, type ApartmentModel, type Profile } from './model.ts';
+import { loadApartment, type ApartmentModel, type Profile, type ThreeRenderer, type TvKit } from './model.ts';
 import { apartmentSources } from './sources.ts';
 import { DAYLIGHT } from '../world.ts';
 
 interface Attachable { attach(model: ApartmentModel, environment?: THREE.Texture): void }
 
-export function startApartment(profile: Profile, renderer: THREE.WebGLRenderer, world: Attachable, host: HTMLElement) {
+/** `prepare`: run once the model is attached, before the loading bar goes (the TV compiles its shaders and draws
+ *  its first full frame there, so the freeze is behind the bar, not in the round). */
+export function startApartment(profile: Profile, renderer: ThreeRenderer, world: Attachable, host: HTMLElement,
+  kit?: TvKit, prepare?: () => Promise<void>) {
   const sources = apartmentSources(profile);
   if (!sources) return Promise.resolve(undefined);
   const bar = document.createElement('div');
@@ -27,15 +30,21 @@ export function startApartment(profile: Profile, renderer: THREE.WebGLRenderer, 
   return loadApartment(profile, sources, renderer, (done) => {
     fill.style.width = `${Math.round(done * 100)}%`;
     bar.setAttribute('aria-valuenow', String(Math.round(done * 100)));
-  }).then((model) => {
+  }, kit).then(async (model) => {
     let environment: THREE.Texture | undefined;
     if (profile === 'tv') {
-      const pmrem = new THREE.PMREMGenerator(renderer);
-      environment = pmrem.fromScene(new RoomEnvironment(), .04).texture;
-      pmrem.dispose();
+      if (kit) environment = kit.environment(renderer);
+      else {
+        const pmrem = new THREE.PMREMGenerator(renderer as THREE.WebGLRenderer);
+        environment = pmrem.fromScene(new RoomEnvironment(), .04).texture;
+        pmrem.dispose();
+      }
       model.useProbes(renderer, environment, new THREE.Color(DAYLIGHT));  // M-021: per-room reflections from the baked rooms themselves
     }
     world.attach(model, environment);
+    if (prepare) {
+      try { await prepare(); } catch (error) { console.warn('apartment: prepare failed', error); }
+    }
     return model;
   }, (error: unknown) => {
     console.warn('apartment: keeping the blockout', error);

@@ -59,6 +59,18 @@ export function boxProject(shader: THREE.WebGLProgramParametersWithUniforms, box
     .replace('#include <envmap_physical_pars_fragment>', chunk.replace(radiance, `${radiance}\n\t\t\treflectVec = probeParallax( reflectVec );`));
 }
 
+/** What a probe capture needs from the renderer: WebGL's classes by default, WebGPU's from the TV's kit
+ *  (host/gpu/kit.ts), so this file never imports three/webgpu (the phones load it too). */
+export interface ProbeTools {
+  cubeTarget(size: number): THREE.RenderTarget & { texture: THREE.Texture };
+  pmrem(renderer: unknown): { fromCubemap(texture: THREE.Texture): THREE.RenderTarget; dispose(): void };
+}
+
+export const WEBGL_PROBE_TOOLS: ProbeTools = {
+  cubeTarget: (size) => new THREE.WebGLCubeRenderTarget(size, { type: THREE.HalfFloatType, generateMipmaps: false }),
+  pmrem: (renderer) => new THREE.PMREMGenerator(renderer as THREE.WebGLRenderer),
+};
+
 export interface Probes {
   get(room: RoomId): Record<'on' | 'off', THREE.Texture> | undefined;
   dispose(): void;
@@ -70,16 +82,17 @@ export interface Probes {
  *  off they stay black in the probe, so nothing bright comes back through reflections. `background`: what the
  *  windows show (daylight). */
 export function renderProbes(renderer: THREE.WebGLRenderer, root: THREE.Object3D, ids: RoomId[],
-  setDark: (dark: readonly string[]) => void, environment?: THREE.Texture, background = new THREE.Color(0)): Probes {
-  const target = new THREE.WebGLCubeRenderTarget(PROBE_SIZE, { type: THREE.HalfFloatType, generateMipmaps: false });
-  const camera = new THREE.CubeCamera(.05, 40, target);
-  const pmrem = new THREE.PMREMGenerator(renderer);
+  setDark: (dark: readonly string[]) => void, environment?: THREE.Texture, background = new THREE.Color(0),
+  tools: ProbeTools = WEBGL_PROBE_TOOLS): Probes {
+  const target = tools.cubeTarget(PROBE_SIZE);
+  const camera = new THREE.CubeCamera(.05, 40, target as THREE.WebGLCubeRenderTarget);
+  const pmrem = tools.pmrem(renderer);
   const scene = new THREE.Scene();
   scene.background = background;
   const parent = root.parent;
   scene.add(root);
   const maps = new Map<RoomId, Record<'on' | 'off', THREE.Texture>>();
-  const targets: THREE.WebGLRenderTarget[] = [];
+  const targets: THREE.RenderTarget[] = [];
   for (const state of ['on', 'off'] as const) {
     setDark(state === 'on' ? [] : ids);
     scene.environment = state === 'on' ? environment ?? null : null;
