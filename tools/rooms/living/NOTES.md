@@ -80,3 +80,61 @@ build.py on first run (delete to regenerate).
   and `lamp` (the fixture, framed like video-liv2). Side-by-sides: `preview/sbs_tvwall.png` (photo panel vs
   render), `preview/sbs_tvwall_crop.png` (the blue wall of both at the same size), `preview/sbs_lamp.png`
   (video-liv2 vs render), `preview/sbs_west.png`.
+
+## M-021 step 1: mesh artifacts (subagent d, 2026-12-19)
+Audit (`tools/blender/audit.py` on a `--no-bake --rooms living` GLB): **14 overlap pairs / 705 faces → 0** for
+`living__*`. Fixes in build.py:
+- **air_conditioner** (275): the horizontal trunking ran through the vertical one (shared back/top/front planes).
+  It now starts inside the elbow, inset 3-4 mm (z +.003..+.046, y 2.424..2.466), and stops 4 mm short of the east
+  wall instead of touching it.
+- **livingTvUnit** (40): dividers and shelves stopped at the back panel instead of running through it; the top now
+  overhangs to zf-.022 so it covers the drawer fronts. Receiver knob turned to stick out of the front (it pointed
+  into the receiver).
+- **open_drawer_0..3** (56-71 each): drawer fronts sit 2 mm proud of the carcass front (visible gap); the drawer box
+  back and bottom fit between the sides instead of overlapping them. Origins moved with the fronts (still the
+  closed front centre); handle standoff 22 mm so the handles stay in the footprint.
+- **livingWardrobe** (10) / **open_door_left** (38-50): shelves start in front of the back panel; the mirror is a
+  5 mm glass plate on a 2.5 mm oak ring (closed lathe discs) instead of two flat ellipses 0.7 mm apart. The flap
+  knobs pointed into the flaps (rot sign): now out of the front. Same sign fix for the display-cabinet door knob.
+- **shelf_books** (23): "HOME" print 2.2 mm proud of the sign block, speaker grille 2.5 mm proud, the two tipped
+  books 3 mm off the row's back plane (they shared it with the upright book they lean on).
+- **picture / picture_frame** (20): canvas 2 mm off the west wall (its back was in the wall plane), print 2.2 mm in
+  front of the canvas.
+- **livingDesk** (16): monitor screen 2.2 mm proud of the bezel, PC front plate 2.5 mm proud (button with it),
+  phone dock moved east off the mouse pad (they intersected).
+- **frames** (`MB.frame`: display_cabinet, tv_unit_frame, shelf prints): backing plate 2.5 mm behind the print.
+- **livingRug** (2): pile, edge and tufts lifted 1.5 mm (skirt bottom at y .0015). The remaining hits were level
+  pile triangles 15 mm up whose plane key matched the floor's in audit.py (n·p ≈ 0 far from the origin); the pile
+  is now triangulated in the script and those few triangles get a 1.5 mm nudge.
+- Floor contact: `MB.build` lifts every vertex at y = 0 to 0.5 mm (feet, plinths, casters, desk/wardrobe sides).
+- Sofa cushions: one pillow was inside-out (negative volume); `MB.pillow` now flips it.
+Checked also: no degenerate faces, no faces shared by >2 edges, no other inside-out closed parts, nothing in a wall.
+**West wall (x 6.773):** the only living object touching it was the picture canvas (back face in the wall plane),
+now 2 mm off; the desk is 5.5 cm from the wall. If the dithered strip remains on the phone it is in the shell.
+Not changed (outside the overlap goal, same as before): audit `zero_lightmap_area` counts for living objects are
+identical to logs/m021/audit-rooms-before.json (tiny bevel faces); `living__decor__picture` has 2/2 faces with zero
+lightmap area, i.e. the whole print shares one lightmap texel — main session (bake.py) to check.
+
+## M-021 PBR todo
+Objects with at least one flat material (no base-colour texture and/or no normal/roughness map) — 27:
+- coffeeTable: liv_metal_dark, liv_black_plastic, liv_book_5, liv_white_ceramic (all flat)
+- decor__air_conditioner: liv_ac_white, liv_ac_vent, liv_ac_dark, liv_book_4 (flat)
+- decor__cabinet_plant: potted_plant_02_pot, _leaves (no roughness map)
+- decor__ceiling_lamp: liv_lamp_metal, liv_lamp_glass, liv_bulb (flat)
+- decor__display_cabinet: glass, steel, book_6/1/5, frame_black, white_ceramic, lime_pot, frame_white, frame_back
+  (flat); liv_shelf_prints (no normal/roughness)
+- decor__picture: liv_leaf_painting (no normal/roughness); decor__picture_frame: liv_canvas_edge (flat)
+- decor__shelf_books: sign_wood, white_ceramic, frame_black, frame_back, book_pages, black_plastic, graphite, candle,
+  wick, red_glaze, orange_glaze (flat); shelf_prints, book_spines (no normal/roughness)
+- decor__shelf_east: smoke_glass, stone_beige, frame_black, frame_back, white_ceramic (flat); shelf_prints
+- decor__storage_box: wicker_basket_02 (no roughness map)
+- decor__tv_remote: black_plastic, graphite, book_0 (flat)
+- decor__tv_unit_frame: frame_white, frame_back (flat); shelf_prints
+- livingDesk: black_plastic, graphite, steel, screen, keycap, white_ceramic, ac_vent (flat)
+- livingDesk__chair: black_plastic, metal_dark, chrome (flat)
+- livingSofa: liv_chrome feet (flat); livingSofa__cushions: liv_tiger_print (no normal/roughness)
+- livingTvUnit: black_plastic, graphite, steel, screen (flat); open_drawer_0..3: liv_steel handles (flat)
+- livingWardrobe + open_door_right + open_flap_left/right: liv_steel (flat); open_door_left: liv_steel, liv_mirror
+- Round 2 (audit.py now also compares faces within 2 mm across bucket boundaries): mirror plate now starts on the
+  oak ring (+2.5 mm), receiver plate and TV screen 2.5-3 mm proud, printer front plate 2.5 mm proud, TV unit back
+  moved to zb = wall - 16 mm (back panel 4 mm clear of the skirting front). Living overlaps 0 again.

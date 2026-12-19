@@ -308,6 +308,23 @@ class Piece:
             loop[self.uv].uv = uv
         self._merge()
 
+    def cut_top(self, x0, x1, z0, z1, ys, mat):
+        """Open a rectangular hole (game x0..x1, z0..z1) through the flat faces of `mat` at the heights ys (sink
+        cut-out in the worktop: its top and its underside, the materials are double-sided): bisect along the four
+        edges, then drop those faces inside. The bowl's walls line the hole."""
+        bm, slot = self.main, self._slot(mat)
+        for co, no in ((G(x0, 0, 0), (1, 0, 0)), (G(x1, 0, 0), (1, 0, 0)), (G(0, z0, 0), (0, 1, 0)), (G(0, z1, 0), (0, 1, 0))):
+            faces = [f for f in bm.faces if f.material_index == slot]
+            geom = list({e for f in faces for e in f.edges}) + faces + list({v for f in faces for v in f.verts})
+            bmesh.ops.bisect_plane(bm, geom=geom, plane_co=co, plane_no=no)
+        bm.normal_update()
+        kill = []
+        for f in bm.faces:
+            c = f.calc_center_median()
+            if f.material_index == slot and abs(f.normal.z) > .9 and min(abs(c.z - y) for y in ys) < 1e-3 and x0 < c.x < x1 and z0 < -c.y < z1:
+                kill.append(f)
+        bmesh.ops.delete(bm, geom=kill, context='FACES_ONLY')
+
     # -- objects --------------------------------------------------------------
 
     def done(self, fid=None, name=None):
@@ -367,6 +384,96 @@ def decimate(ob, ratio):
     bpy.data.meshes.remove(old)
 
 
+def separate_coplanar(ob, push=.003, passes=10):
+    """M-021: imported models (chair, ship, bottles) have loose parts whose faces share a plane with another part
+    (slat flush with a post, wine flush with the glass) and flicker in the game. Find such pairs the way
+    tools/blender/audit.py does (same plane within 2 mm, same facing, overlapping) and sink the smaller loose part
+    `push` metres behind the face. Also dissolves zero-area faces. Call after fit_to (world placement final)."""
+    off = ob.matrix_world.translation.copy()
+    for _ in range(passes):
+        bm = bmesh.new()
+        bm.from_mesh(ob.data)
+        bmesh.ops.dissolve_degenerate(bm, edges=bm.edges[:], dist=1e-6)
+        bmesh.ops.triangulate(bm, faces=bm.faces[:])          # test the triangles the export will write
+        bm.verts.index_update()
+        bm.faces.index_update()
+        part, n_parts = {}, 0                                        # loose parts by face index
+        for f in bm.faces:
+            if f.index in part:
+                continue
+            stack = [f]
+            part[f.index] = n_parts
+            while stack:
+                g = stack.pop()
+                for e in g.edges:
+                    for h in e.link_faces:
+                        if h.index not in part:
+                            part[h.index] = n_parts
+                            stack.append(h)
+            n_parts += 1
+        area = [0.0] * n_parts
+        for f in bm.faces:
+            area[part[f.index]] += f.calc_area()
+        buckets = {}
+        for f in bm.faces:
+            if f.calc_area() < 1e-4:
+                continue
+            for tri in [(f.verts[0], f.verts[i], f.verts[i + 1]) for i in range(1, len(f.verts) - 1)]:
+                pts = [v.co + off for v in tri]
+                n = (pts[1] - pts[0]).cross(pts[2] - pts[0])
+                if n.length < 1e-12:
+                    continue
+                n.normalize()
+                r = Vector((round(n.x, 2), round(n.y, 2), round(n.z, 2))).normalized()   # as audit.py does
+                dd = r.dot(sum(pts, Vector()) / 3)
+                key = (round(n.x, 2), round(n.y, 2), round(n.z, 2), math.floor(dd / .0025))
+                buckets.setdefault(key, []).append((part[f.index], n, pts, dd))
+        moves = {}
+        # same rounded normal as audit.py; each bucket against itself and the next one up (planes closer than
+        # 2.5 mm); whatever moves goes 3 mm
+        for key, group in buckets.items():
+            if len(group) > 4000:
+                continue
+            nxt = buckets.get(key[:3] + (key[3] + 1,), [])
+            for i in range(len(group)):
+                for j, other in [(j, group[j]) for j in range(i + 1, len(group))] + list(enumerate(nxt)):
+                    (pa, n, a, da), (pb, nb, b, db) = group[i], other
+                    if pa in moves or pb in moves or abs(da - db) >= .0025:
+                        continue
+                    if pa == pb:
+                        continue
+                    ax = max(range(3), key=lambda k: abs(n[k]))
+                    keep = [k for k in range(3) if k != ax]
+                    if _tri_overlap([(p[keep[0]], p[keep[1]]) for p in a], [(p[keep[0]], p[keep[1]]) for p in b]):
+                        small = pa if area[pa] < area[pb] else pb
+                        moves[small] = -n * push
+        if moves:
+            done = set()
+            for f in bm.faces:
+                mv = moves.get(part[f.index])
+                for v in f.verts:
+                    if mv is not None and v.index not in done:
+                        v.co += mv
+                        done.add(v.index)
+        bm.to_mesh(ob.data)
+        bm.free()
+        if not moves:
+            break
+
+
+def _tri_overlap(a, b):
+    """2D triangle overlap (separating axes), shared edges do not count (as in tools/blender/audit.py)."""
+    for t in (a, b):
+        for i in range(3):
+            ax = (-(t[(i + 1) % 3][1] - t[i][1]), t[(i + 1) % 3][0] - t[i][0])
+            pa = [ax[0] * p[0] + ax[1] * p[1] for p in a]
+            pb = [ax[0] * p[0] + ax[1] * p[1] for p in b]
+            L = math.hypot(*ax) or 1
+            if max(pa) <= min(pb) + 1e-4 * L or max(pb) <= min(pa) + 1e-4 * L:
+                return False
+    return True
+
+
 # ---------------------------------------------------------------- counter run
 
 HOB0, HOB1 = 9.05, 9.65
@@ -378,22 +485,30 @@ def counter(ctx, M, b):
     x0, x1, z0, z1 = b['x'], b['x'] + b['w'], b['z'], b['z'] + b['d']
     zf = z0 + .022                       # carcass front plane; fronts (19 mm) sit in front of it
     T = .018
-    p.box(x0 + .02, x1 - .02, zf + .05, z1 - .02, 0, .1, M['black'], bev=.002)                 # plinth
+    p.box(x0 + .02, x1 - .02, zf + .05, z1 - .02, .0007, .1, M['black'], bev=.002)             # plinth (rests on the floor)
     p.rbox(x0 - .005, x1, z0 - .02, z1, .86, .9, M['granite'], r=.006, step=.4, smooth=False)  # worktop
+    # M-021: open the worktop over the sink bowl (the solid slab used to cover the bowl at 0.9 m).
+    p.cut_top(SINK0 + .05, SINK0 + .45, z0 + .08, z1 - .1, (.86, .9), M['granite'])
     units = [(x0, HOB0, 'doors', 'gloss', 1), (HOB0, HOB1, 'oven', None, 0), (HOB1, SINK0, 'drawers', 'mix', 0),
              (SINK0, SINK1, 'doors', 'oak', 2), (SINK1, 11.65, 'drawers', 'gloss', 0), (11.65, x1, 'doors', 'oak', 1)]
     edges = sorted({u[0] for u in units} | {u[1] for u in units})
-    for e in edges:                                                              # carcass side panels
+
+    def panel(e):                                                                # x range of the side panel at edge e
         a = max(x0, e - T / 2) if e not in (x0, x1) else (x0 if e == x0 else x1 - T)
-        p.box(a, a + T, zf, z1 - .005, .1, .86, M['carcass'], bev=.0015)
-    p.box(x0, x1, z1 - .008, z1, .1, .86, M['carcass'], bev=0)                    # back
+        return a, a + T
+    for e in edges:                                                              # carcass side panels (stop at the back)
+        a, c = panel(e)
+        p.box(a, c, zf, z1 - .008, .1, .86, M['carcass'], bev=.0015)
+    p.box(x0 + .003, x1 - .003, z1 - .008, z1, .1, .86, M['carcass'], bev=0)      # back (between the end panels' faces)
     for ux0, ux1, kind, _, _ in units:
         if kind == 'oven':
             continue
-        p.box(ux0 + T / 2, ux1 - T / 2, zf, z1 - .008, .1, .118, M['carcass'], bev=.0015)       # bottom
-        p.box(ux0 + T / 2, ux1 - T / 2, zf, zf + .08, .842, .86, M['carcass'], bev=.0015)       # top rail
+        ia, ib = panel(ux0)[1], panel(ux1)[0]                                    # between the side panels, not into them
+        p.box(ia, ib, zf, z1 - .008, .1, .118, M['carcass'], bev=.0015)                         # bottom
+        rail = .055 if ux0 == SINK0 else .08                                     # stops in front of the bowl
+        p.box(ia, ib, zf, zf + rail, .842, .86, M['carcass'], bev=.0015)                        # top rail
         if kind == 'doors':
-            p.box(ux0 + T / 2, ux1 - T / 2, zf + .02, z1 - .008, .46, .478, M['carcass'], bev=.0015)  # shelf
+            p.box(ia, ib, zf + .02, z1 - .008, .46, .478, M['carcass'], bev=.0015)                # shelf
     ob = p.done('kitchenCounter')
 
     g = .0025
@@ -419,13 +534,14 @@ def counter(ctx, M, b):
                 d.rbox(ux0 + g, ux1 - g, z0 + .002, zf, ya + g, yb - g, M[fin], r=.003, step=1, swap=True, smooth=False)
                 hy, cx = yb - .05, (ux0 + ux1) / 2
                 d.tube([(cx - .08, zf - .002, hy), (cx - .08, z0 - .02, hy), (cx + .08, z0 - .02, hy), (cx + .08, zf - .002, hy)], .0055, M['alu'])
-                # drawer box behind the front
+                # drawer box behind the front: sides, back between the sides, bottom between sides and back; every
+                # part stops 3 mm short of its neighbours' outer planes so no two faces share a plane (M-021)
                 ia, ib, za, zb, y0 = ux0 + T / 2 + .012, ux1 - T / 2 - .012, zf, z1 - .04, ya + .02
                 dh = min(.12, yb - ya - .06)
                 d.box(ia, ia + .012, za, zb, y0, y0 + dh, M['carcass'], bev=.001)
                 d.box(ib - .012, ib, za, zb, y0, y0 + dh, M['carcass'], bev=.001)
-                d.box(ia, ib, zb - .012, zb, y0, y0 + dh, M['carcass'], bev=.001)
-                d.box(ia, ib, za, zb, y0, y0 + .01, M['carcass'], bev=.001)
+                d.box(ia + .012, ib - .012, zb - .015, zb - .003, y0 + .003, y0 + dh - .003, M['carcass'], bev=.001)
+                d.box(ia + .012, ib - .012, za + .003, zb - .015, y0 + .003, y0 + .013, M['carcass'], bev=.001)
                 d.opening(ob, f'drawer_{ux0:.2f}_{j}'.replace('.', ''), (cx, z0 + .01, (ya + yb) / 2), 'drawer', 'y', .32)
 
     # Oven: stainless frame and control strip, black enamel cavity, door (glass + handle) hinged at the bottom.
@@ -436,32 +552,34 @@ def counter(ctx, M, b):
         kx = HOB0 + .1 + k * .1
         o.cyl(kx, .78, z0 - .018, z0 + .001, .018, M['steel'], seg=16, axis='z')
         o.box(kx - .003, kx + .003, z0 - .02, z0 - .017, .77, .79, M['black'], bev=0)
-    o.box(HOB0 + g, HOB1 - g, z0 + .004, z1 - .01, .1, .118, M['steel'], bev=.001)
+    o.box(HOB0 + T / 2 + .001, HOB1 - T / 2 - .001, z0 + .004, z1 - .01, .103, .118, M['steel'], bev=.001)  # between the side panels
     o.box(HOB0 + .03, HOB1 - .03, zf + .01, z1 - .02, .14, .66, M['enamel'], bev=.01, flip=True)
     o.box(HOB0 + .05, HOB1 - .05, zf + .05, z1 - .05, .3, .31, M['steel'], bev=0)              # rack
     oven = o.done()
     attach(oven, ob)
     d = Piece(ctx, 'oven_door')
     d.rbox(HOB0 + g, HOB1 - g, z0 + .002, zf, .12, .695, M['steel'], r=.004, step=1, smooth=False)
-    d.box(HOB0 + .06, HOB1 - .06, z0 - .001, z0 + .003, .22, .58, M['blackglass'], bev=.002)
+    d.box(HOB0 + .06, HOB1 - .06, z0 - .001, z0 + .003, .22, .58, M['blackglass'], bev=.001)
     d.tube([(HOB0 + .07, zf - .002, .64), (HOB0 + .07, z0 - .021, .64), (HOB1 - .07, z0 - .021, .64), (HOB1 - .07, zf - .002, .64)], .008, M['steel'])
     d.opening(ob, 'oven_door', (9.35, z0 + .012, .12), 'hinge', 'x', -90)
 
     # Gas hob: steel tray, burners with caps, cast iron grates, front knobs are on the oven strip.
     h = Piece(ctx, 'hob')
-    h.rbox(HOB0 + .02, HOB1 - .02, z0 + .03, z1 - .04, .9, .91, M['steel'], r=.004, step=1, smooth=False)
+    h.rbox(HOB0 + .02, HOB1 - .02, z0 + .03, z1 - .04, .9005, .91, M['steel'], r=.004, step=1, smooth=False)
     for bx, bz, r in ((HOB0 + .16, z0 + .15, .045), (HOB1 - .16, z0 + .15, .035), (HOB0 + .16, z1 - .16, .035), (HOB1 - .16, z1 - .16, .055)):
         h.lathe(bx, bz, [(r, 0), (r, .012), (r * .85, .018), (r * .7, .02), (0, .021)], M['iron'], seg=20, y0=.91)
         h.lathe(bx, bz, [(r * .6, 0), (r * .6, .006), (0, .008)], M['black'], seg=16, y0=.931)
     zm = (z0 + z1) / 2
     for za, zb in ((z0 + .045, zm - .006), (zm + .006, z1 - .055)):
-        pts = [(HOB0 + .035, za, .93), (HOB1 - .035, za, .93), (HOB1 - .035, zb, .93), (HOB0 + .035, zb, .93)]
-        h.tube(pts, .005, M['iron'], seg=6, closed=True)
+        for zz in (za, zb):
+            h.tube([(HOB0 + .031, zz, .93), (HOB1 - .031, zz, .93)], .005, M['iron'], seg=6)
+        for xx in (HOB0 + .035, HOB1 - .035):
+            h.tube([(xx, za + .004, .93), (xx, zb - .004, .93)], .005, M['iron'], seg=6)
         for xx in (HOB0 + .16, HOB1 - .16):
-            h.tube([(xx, za, .93), (xx, zb, .93)], .004, M['iron'], seg=6)
+            h.tube([(xx, za, .927), (xx, zb, .927)], .004, M['iron'], seg=6)
         for xx in (HOB0 + .035, HOB1 - .035, HOB0 + .16, HOB1 - .16):
             for zz in (za, zb):
-                h.cyl(xx, zz, .91, .93, .004, M['iron'], seg=6)
+                h.cyl(xx, zz, .9105, .927, .004, M['iron'], seg=6)
     attach(h.done(), ob)
 
     # Inset stainless sink with drainer, mixer tap.
@@ -469,20 +587,20 @@ def counter(ctx, M, b):
     sz0, sz1 = z0 + .03, z1 - .05
     bx0, bx1 = SINK0 + .05, SINK0 + .45
     bz0, bz1 = sz0 + .05, sz1 - .05
-    t = .905
-    s.box(SINK0 + .02, bx0, sz0, sz1, .9, t, M['steel'], bev=.002)
-    s.box(bx1, SINK1 - .02, sz0, sz1, .9, t, M['steel'], bev=.002)
-    s.box(bx0, bx1, sz0, bz0, .9, t, M['steel'], bev=.002)
-    s.box(bx0, bx1, bz1, sz1, .9, t, M['steel'], bev=.002)
-    pts = [(bx0, bz0, .72), (bx1, bz0, .72), (bx1, bz1, .72), (bx0, bz1, .72), (bx0, bz0, t), (bx1, bz0, t), (bx1, bz1, t), (bx0, bz1, t)]
+    t, rb = .905, .9005                       # rim top / rim bottom (0.5 mm above the worktop)
+    s.box(SINK0 + .02, bx0, sz0, sz1, rb, t, M['steel'], bev=.002)
+    s.box(bx1, SINK1 - .02, sz0, sz1, rb, t, M['steel'], bev=.002)
+    s.box(bx0, bx1, sz0, bz0, rb, t, M['steel'], bev=.002)
+    s.box(bx0, bx1, bz1, sz1, rb, t, M['steel'], bev=.002)
+    pts = [(bx0, bz0, .72), (bx1, bz0, .72), (bx1, bz1, .72), (bx0, bz1, .72), (bx0, bz0, rb), (bx1, bz0, rb), (bx1, bz1, rb), (bx0, bz1, rb)]
     vs = [s.bm.verts.new(G(*q)) for q in pts]
     for f in ((0, 3, 2, 1), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)):
         s.bm.faces.new([vs[i] for i in f])
     s._finish(M['steel'], .015, flip=True, seg=3)                                    # bowl, faces inward
-    s.lathe((bx0 + bx1) / 2, (bz0 + bz1) / 2, [(0, .002), (.035, .002), (.035, 0)], M['grey'], seg=16, y0=.72)
+    s.lathe((bx0 + bx1) / 2, (bz0 + bz1) / 2, [(0, .004), (.035, .004), (.035, 0)], M['grey'], seg=16, y0=.72)
     for k in range(7):                                                               # drainer grooves
         rz = sz0 + .06 + k * .04
-        s.box(bx1 + .05, SINK1 - .06, rz, rz + .012, t, t + .003, M['steel'], bev=.001)
+        s.box(bx1 + .05, SINK1 - .06, rz, rz + .012, t - .001, t + .003, M['steel'], bev=.001)
     tx, tz = (bx0 + bx1) / 2, sz1 + .025
     s.lathe(tx, tz, [(.028, 0), (.028, .01), (.022, .015), (.02, .05), (0, .052)], M['steel'], seg=20, y0=t)
     s.tube([(tx, tz, .95), (tx, tz, 1.15), (tx, tz - .03, 1.19), (tx, tz - .09, 1.18), (tx, tz - .19, 1.12), (tx, tz - .2, 1.1)], .012, M['steel'], seg=12)
@@ -511,9 +629,9 @@ def upper_cabinets(ctx, M, b):
             p.box(a + T, c - T, zb + .04, z1 - .006, 1.8, 1.8 + T, M['carcass'] if kind != 'shelf' else M['oak'], bev=.0015)
         if kind == 'shelf':
             for k, (jx, col) in enumerate(((a + .07, 'red'), (a + .15, 'label'), (a + .23, 'green'))):
-                p.lathe(jx, zb + .17, [(.03, 0), (.03, .1), (.025, .11), (.025, .13), (0, .13)], M[col], seg=14, y0=y0 + T)
-            p.lathe(a + .1, zb + .17, [(.035, 0), (.035, .1), (.012, .14), (.012, .17), (0, .17)], M['green'], seg=14, y0=1.8 + T)
-            p.lathe(a + .2, zb + .17, [(.03, 0), (.03, .12), (0, .125)], M['label'], seg=14, y0=1.8 + T)
+                p.lathe(jx, zb + .17, [(.03, 0), (.03, .1), (.025, .11), (.025, .13), (0, .13)], M[col], seg=14, y0=y0 + T + .0007)
+            p.lathe(a + .1, zb + .17, [(.035, 0), (.035, .1), (.012, .14), (.012, .17), (0, .17)], M['green'], seg=14, y0=1.8 + T + .0007)
+            p.lathe(a + .2, zb + .17, [(.03, 0), (.03, .12), (0, .125)], M['label'], seg=14, y0=1.8 + T + .0007)
     # Extractor hood (white visor) with a grey grease filter and the aluminium flex duct to the cabinet above.
     p.rbox(HOB0 + .01, HOB1 - .01, z1 - .42, z1, 1.52, 1.6, M['whiteplastic'], r=.012, step=.2)
     p.box(HOB0 + .04, HOB1 - .04, z1 - .40, z1 - .03, 1.516, 1.52, M['grey'], bev=0)
@@ -521,9 +639,9 @@ def upper_cabinets(ctx, M, b):
     for k in range(6):
         p.lathe((HOB0 + HOB1) / 2, z1 - .12, [(.065, 0), (.071, .007), (.065, .014)], M['alu'], seg=20, y0=1.615 + k * .038)
     # things on top of the cabinets (above 1.9 m): green vase, a box, a red tin
-    p.lathe(10.1, z1 - .15, [(0, 0), (.05, 0), (.075, .06), (.07, .14), (.04, .2), (.045, .22), (0, .22)], M['green'], seg=20, y0=y1)
-    p.rbox(10.5, 10.8, z1 - .28, z1 - .02, y1, y1 + .18, M['card'], r=.004, step=1, smooth=False)
-    p.lathe(11.5, z1 - .15, [(0, 0), (.07, 0), (.07, .1), (0, .1)], M['red'], seg=20, y0=y1)
+    p.lathe(10.1, z1 - .15, [(0, 0), (.05, 0), (.075, .06), (.07, .14), (.04, .2), (.045, .22), (0, .22)], M['green'], seg=20, y0=y1 + .0007)
+    p.rbox(10.5, 10.8, z1 - .28, z1 - .02, y1 + .0007, y1 + .18, M['card'], r=.004, step=1, smooth=False)
+    p.lathe(11.5, z1 - .15, [(0, 0), (.07, 0), (.07, .1), (0, .1)], M['red'], seg=20, y0=y1 + .0007)
     ob = p.done()
 
     g = .0025
@@ -536,8 +654,8 @@ def upper_cabinets(ctx, M, b):
         d = Piece(ctx, 'udoor')
         if kind == 'frost':
             f = .025
-            d.box(a + g, c - g, zb, zb + .02, lo + g, lo + f, M['alu'], bev=.002)
-            d.box(a + g, c - g, zb, zb + .02, y1 - f, y1 - g, M['alu'], bev=.002)
+            d.box(a + f, c - f, zb, zb + .02, lo + g, lo + f, M['alu'], bev=.002)       # rails between the stiles
+            d.box(a + f, c - f, zb, zb + .02, y1 - f, y1 - g, M['alu'], bev=.002)
             d.box(a + g, a + f, zb, zb + .02, lo + g, y1 - g, M['alu'], bev=.002)
             d.box(c - f, c - g, zb, zb + .02, lo + g, y1 - g, M['alu'], bev=.002)
             d.box(a + f, c - f, zb + .006, zb + .014, lo + f, y1 - f, M['frost'], bev=0)
@@ -553,7 +671,7 @@ def upper_cabinets(ctx, M, b):
 
 def appliances(ctx, M, b):
     z0, z1 = b['z'], b['z'] + b['d']
-    top = .9
+    top = .9007                                  # things rest 0.7 mm above the worktop (no shared plane, M-021)
     # Microwave: silver body, black glass door (opens, hinged on its left side), control panel with two dials.
     p = Piece(ctx, 'microwave')
     mx0, mx1, mz0, mz1 = 8.40, 8.88, z0 + .06, z1 - .02
@@ -561,7 +679,7 @@ def appliances(ctx, M, b):
     p.box(mx1 - .115, mx1 - .005, mz0 + .008, mz0 + .02, top + .02, top + .27, M['grey'], bev=.003)
     for ky in (top + .2, top + .12):
         p.cyl(mx1 - .06, ky, mz0 - .006, mz0 + .008, .02, M['whiteplastic'], seg=16, axis='z')
-    p.box(mx0 + .02, mx1 - .13, mz0 + .02, mz1 - .02, top + .03, top + .25, M['grey'], bev=0, flip=True)   # cavity
+    p.box(mx0 + .02, mx1 - .13, mz0 + .024, mz1 - .02, top + .03, top + .25, M['grey'], bev=0, flip=True)  # cavity
     for fx in (mx0 + .04, mx1 - .04):
         for fz in (mz0 + .05, mz1 - .05):
             p.cyl(fx, fz, top, top + .01, .012, M['black'], seg=10)
@@ -572,7 +690,7 @@ def appliances(ctx, M, b):
     d.opening(mw, 'door', (mx0 + .005, mz0 + .01, top + .02), 'hinge', 'z', 100 * swing((1, 0), (0, -1)))
     # Air fryer (white, rounded) on top of the microwave.
     p = Piece(ctx, 'air_fryer')
-    ax, az, ay = 8.62, (mz0 + mz1) / 2 + .01, top + .28
+    ax, az, ay = 8.62, (mz0 + mz1) / 2 + .01, top + .2807
     p.lathe(ax, az, [(0, 0), (.12, 0), (.14, .015), (.15, .08), (.148, .18), (.14, .25), (.12, .29), (.06, .305), (0, .307)],
             M['whiteplastic'], seg=32, y0=ay)
     p.rbox(ax - .065, ax + .065, az - .175, az - .12, ay + .05, ay + .13, M['black'], r=.015, step=1)    # basket handle
@@ -581,7 +699,10 @@ def appliances(ctx, M, b):
     # Coffee machine (black, rounded), with a cup under the spout.
     p = Piece(ctx, 'coffee_machine')
     cx0, cx1, cz0, cz1 = 11.15, 11.40, z0 + .1, z1 - .03
-    p.rbox(cx0, cx1, cz0 + .06, cz1, top, top + .34, M['black'], r=.02, step=.2)
+    p.rbox(cx0, cx1, cz0 + .06, cz1, top + .004, top + .34, M['black'], r=.02, step=.2)
+    for fx_ in (cx0 + .008, cx1 - .008):
+        for fz_ in (cz0 + .08, cz1 - .02):
+            p.cyl(fx_, fz_, top, top + .006, .006, M['grey'], seg=10)
     p.rbox(cx0 + .015, cx1 - .015, cz0, cz0 + .12, top, top + .025, M['grey'], r=.006, step=1)          # drip tray
     p.rbox(cx0 + .015, cx1 - .015, cz0 + .01, cz0 + .08, top + .26, top + .34, M['black'], r=.015, step=1)
     p.box(cx0 + .04, cx1 - .04, cz0 + .006, cz0 + .012, top + .285, top + .325, M['steel'], bev=.001)
@@ -598,11 +719,11 @@ def appliances(ctx, M, b):
     p.done()
     # Small things: kitchen roll, jars, utensil pot, knife block, sponge, cutting board, dish rack with plates.
     p = Piece(ctx, 'counter_things')
-    p.lathe(9.85, z1 - .12, [(0, 0), (.06, 0), (.06, .005), (.0125, .005), (.0125, .27), (0, .27)], M['steel'], seg=16, y0=top)
-    p.lathe(9.85, z1 - .12, [(.014, 0), (.055, 0), (.056, .002), (.056, .228), (.055, .23), (.014, .23)], M['paper'], seg=24, y0=top + .01)
+    p.lathe(9.88, z1 - .12, [(0, 0), (.06, 0), (.06, .005), (.0125, .005), (.0125, .27), (0, .27)], M['steel'], seg=16, y0=top)
+    p.lathe(9.88, z1 - .12, [(.014, 0), (.055, 0), (.056, .002), (.056, .228), (.055, .23), (.014, .23)], M['paper'], seg=24, y0=top + .01)
     for jx, jz, h, col in ((11.5, z1 - .1, .17, 'label'), (11.56, z1 - .2, .12, 'red'), (10.15, z1 - .1, .2, 'card')):
         p.lathe(jx, jz, [(0, 0), (.035, 0), (.037, .01), (.037, h - .03), (.03, h - .02), (.03, h), (0, h)], M[col], seg=16, y0=top)
-    ux, uz = 11.08, z0 + .12                                                          # utensil pot
+    ux, uz = 11.095, z0 + .12                                                         # utensil pot
     p.lathe(ux, uz, [(0, 0), (.045, 0), (.047, .13), (.043, .13), (.041, .01), (0, .01)], M['steel'], seg=20, y0=top)
     for k, (dx, dz, col) in enumerate(((-.015, 0, 'black'), (.012, .01, 'red'), (0, -.015, 'black'), (.015, -.01, 'knifewood'))):
         p.tube([(ux + dx * .3, uz + dz * .3, top + .02), (ux + dx * 2.5, uz + dz * 2.5, top + .3)], .006, M[col], seg=6)
@@ -610,7 +731,7 @@ def appliances(ctx, M, b):
     p.rbox(kx - .055, kx + .055, kz - .05, kz + .07, top, top + .22, M['knifewood'], r=.008, step=1, skew=(0, .05))
     for k in range(5):
         p.rbox(kx - .04 + k * .02, kx - .03 + k * .02, kz + .02, kz + .045, top + .21, top + .3, M['black'], r=.004, step=1, skew=(0, .03))
-    p.rbox(10.8, 10.95, z0 + .06, z0 + .2, top + .005, top + .045, M['red'], r=.01, step=1)          # sponge box
+    p.rbox(10.06, 10.21, z0 + .04, z0 + .15, top, top + .04, M['red'], r=.01, step=1)               # sponge box left of the sink
     # dish rack on the drainer: wire frame + three plates on edge
     rx0, rx1, rz0, rz1 = 10.74, 11.02, z0 + .06, z1 - .07
     p.tube([(rx0, rz0, top + .01), (rx1, rz0, top + .01), (rx1, rz1, top + .01), (rx0, rz1, top + .01)], .003, M['steel'], seg=6, closed=True)
@@ -621,9 +742,10 @@ def appliances(ctx, M, b):
     for k in range(6):
         zz = rz0 + .03 + k * (rz1 - rz0 - .06) / 5
         p.tube([(rx0, zz, top + .01), (rx0 + .03, zz, top + .1), (rx1 - .03, zz, top + .1), (rx1, zz, top + .01)], .002, M['steel'], seg=5)
+    step = (rz1 - rz0 - .06) / 5
     for k in range(3):
-        zz = rz0 + .09 + k * .07
-        p.cyl((rx0 + rx1) / 2, top + .115, zz - .004, zz + .004, .11, M['plate'], seg=28, axis='z')
+        zz = rz0 + .03 + (k + 1.5) * step                                             # plates between the wires
+        p.cyl((rx0 + rx1) / 2, top + .118, zz - .004, zz + .004, .11, M['plate'], seg=28, axis='z')
     p.done()
     # Cutting board (Poly Haven model) lying on the worktop next to the hob.
     cb = import_model('wooden_cutting_board', ctx.col, 'kitchen__decor__cutting_board')
@@ -637,11 +759,11 @@ def bins(ctx, M, b):
     p = Piece(ctx, 'bins')
     zm = (z0 + z1) / 2
     # green bin with a red bag folded over the rim
-    p.rbox(x0 + .02, x1 - .02, z0 + .01, zm - .01, 0, .4, M['greenbin'], r=.03, step=.1, taper=-.12)
+    p.rbox(x0 + .02, x1 - .02, z0 + .01, zm - .01, .0007, .4, M['greenbin'], r=.03, step=.1, taper=-.12)
     p.rbox(x0 + .01, x1 - .01, z0 + .0, zm, .37, .43, M['redbag'], r=.02, step=.04, crease=.006)
     p.rbox(x0 + .05, x1 - .05, z0 + .04, zm - .04, .38, .45, M['redbag'], r=.04, step=.04, puff=.02, crease=.008)
     # red pedal bin with lid
-    p.rbox(x0 + .02, x1 - .02, zm + .01, z1 - .01, 0, .4, M['red'], r=.04, step=.1, taper=-.06)
+    p.rbox(x0 + .02, x1 - .02, zm + .01, z1 - .01, .0007, .4, M['red'], r=.04, step=.1, taper=-.06)
     p.rbox(x0 + .015, x1 - .015, zm + .005, z1 - .005, .4, .44, M['red'], r=.02, step=.1, puff=.01)
     p.rbox(x0 + .12, x1 - .12, z1 - .02, z1, .41, .43, M['black'], r=.006, step=1)
     p.rbox((x0 + x1) / 2 - .04, (x0 + x1) / 2 + .04, zm + .0, zm + .03, .02, .04, M['black'], r=.008, step=1)
@@ -654,33 +776,68 @@ def fridge(ctx, M, b):
     x0, x1, z0, z1 = b['x'], b['x'] + b['w'], b['z'], b['z'] + b['d']
     fx = x1 - .05                               # front plane of the body; doors in front of it, facing east
     p = Piece(ctx, 'fridge')
-    p.rbox(x0 + .02, fx, z0 + .02, z1 - .02, .025, 1.75, M['white'], r=.02, step=.3)
-    p.box(fx - .004, fx + .001, z0 + .05, z1 - .05, .07, 1.7, M['seal'], bev=0)
+    p.rbox(x0 + .02, fx - .002, z0 + .02, z1 - .02, .025, 1.75, M['white'], r=.02, step=.3)   # body front 3.5 mm behind the seal
+    p.box(fx - .004, fx + .0015, z0 + .05, z1 - .05, .07, 1.7, M['seal'], bev=0)
     for fz in (z0 + .07, z1 - .07):
-        p.cyl(fx - .05, fz, 0, .03, .02, M['grey'], seg=12)
+        p.cyl(fx - .05, fz, .0007, .03, .02, M['grey'], seg=12)
     for fz in (z0 + .07, z1 - .07):
-        p.cyl(x0 + .08, fz, 0, .03, .02, M['grey'], seg=12)
-    zs = z1 - .02 + .002                                                          # magnets on the south side
+        p.cyl(x0 + .08, fz, .0007, .03, .02, M['grey'], seg=12)
+    zs = z1 - .02 + .0035                                                         # magnets on the south side (3.5 mm thick)
     p.quad([(x0 + .06, zs, .75), (fx - .03, zs, .75), (fx - .03, zs, 1.68), (x0 + .06, zs, 1.68)], M['magnets'],
            uvs=((1, 0), (0, 0), (0, 1), (1, 1)))
     ob = p.done('fridge')
-    xf = x1 - .004
+    xf = x1 - .0015                                     # magnet layer 3.5 mm in front of the door face
     for part, ya, yb, uvs in (('door_freezer', .03, .615, ((0, .55), (1, .55), (1, .95), (0, .95))),
                               ('door_fridge', .64, 1.745, ((0, 0), (1, 0), (1, 1), (0, 1)))):
         d = Piece(ctx, part)
         d.rbox(fx + .002, x1 - .004, z0 + .02, z1 - .02, ya, yb, M['white'], r=.012, step=.3)
         hy0, hy1 = (ya + .3, ya + .5) if part == 'door_freezer' else (ya + .05, ya + .35)   # handle grip on the edge
-        d.rbox(x1 - .03, x1 + .008, z1 - .045, z1 - .02, hy0, hy1, M['whiteplastic'], r=.008, step=1)
+        d.rbox(x1 - .03, x1 + .008, z1 - .048, z1 - .023, hy0, hy1, M['whiteplastic'], r=.008, step=1)
         ma, mb = (ya + .09, yb - .06) if part == 'door_freezer' else (ya + .06, yb - .05)
         d.quad([(xf + .001, z1 - .06, ma), (xf + .001, z0 + .05, ma), (xf + .001, z0 + .05, mb), (xf + .001, z1 - .06, mb)], M['magnets'], uvs=uvs)
         d.opening(ob, part, (fx + .002, z0 + .025, ya), 'hinge', 'z', 110 * swing((0, 1), (1, 0)))
     # wine bottles (Poly Haven model) and a red box on top of the fridge
     bt = import_model('wine_bottles_01', ctx.col, 'kitchen__decor__fridge_bottles')
-    decimate(bt, .15)
+    decimate(bt, .4)
     clean_import(bt)
-    fit_to(bt, x0 + .04, z0 + .04, .1, .68, y0=1.75, yaw_deg=90)
+    fit_to(bt, x0 + .04, z0 + .04, .1, .68, y0=1.7507, yaw_deg=90)
+    # M-021: after decimation the wine and the labels touch the glass. The glass exports opaque, so the wine inside
+    # is never seen: delete it. Lift the labels and neck foils off the glass (radially, about each part's own vertical
+    # axis; 3.5 mm, the decimated glass is faceted). No separate_coplanar here: sliding a ring
+    # sideways closes the gap on its other side.
+    bm = bmesh.new()
+    bm.from_mesh(bt.data)
+    names = [m.name.replace('wine_bottles_01_', '') if m else '' for m in bt.data.materials]
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if names and names[f.material_index].startswith('wine')], context='FACES')
+    seen = set()
+    for f in bm.faces:
+        if f in seen:
+            continue
+        isle, stack = [], [f]
+        seen.add(f)
+        while stack:
+            g = stack.pop()
+            isle.append(g)
+            for e in g.edges:
+                for h in e.link_faces:
+                    if h not in seen:
+                        seen.add(h)
+                        stack.append(h)
+        name = names[isle[0].material_index] if names else ''
+        grow = .0035 if not name.startswith(('glass', 'metal')) else 0           # labels and the neck foils
+        if not grow:
+            continue
+        vs = {v for g in isle for v in g.verts}
+        cx = sum(v.co.x for v in vs) / len(vs)
+        cy = sum(v.co.y for v in vs) / len(vs)
+        for v in vs:
+            d = Vector((v.co.x - cx, v.co.y - cy, 0))
+            if d.length > 1e-5:
+                v.co += d.normalized() * grow
+    bm.to_mesh(bt.data)
+    bm.free()
     q = Piece(ctx, 'fridge_top')
-    q.rbox(x0 + .3, x0 + .62, z0 + .3, z1 - .06, 1.75, 2.0, M['card'], r=.004, step=1, smooth=False)
+    q.rbox(x0 + .3, x0 + .62, z0 + .3, z1 - .06, 1.7507, 2.0, M['card'], r=.004, step=1, smooth=False)
     q.rbox(x0 + .32, x0 + .6, z0 + .32, z1 - .1, 2.0, 2.12, M['red'], r=.02, step=.1, puff=.01)
     q.done()
     return ob
@@ -699,16 +856,16 @@ def bench(ctx, M, b, side):
         # along the north wall; back on the wall side (low z); the east end is the corner
         zb = z0 + .06                                                                       # back panel front
         p.rbox(x0 + .05, x1 - .02, z1 - .04, z1 - .02, .03, .36, W, r=.006, step=1)         # front board
-        p.rbox(x0 + .05, x1 - .02, zb, z1 - .04, .03, .05, W, r=.004, step=1)               # bottom
+        p.rbox(x0 + .053, x1 - .023, zb + .02, z1 - .04, .033, .05, W, r=.004, step=1)      # bottom (between the boards)
         p.rbox(x0 + .05, x1 - .02, zb, zb + .02, .03, .36, W, r=.004, step=1)               # inner back
-        p.rbox(x0 + .06, x1 - .02, z1 - .05, z1 - .02, 0, .03, W, r=.004, step=1)           # kick rail
-        p.rbox(x0 + .05, x1 - .02, z0, z0 + .05, .36, .95, W, r=.006, step=1)               # back panel
+        p.rbox(x0 + .06, x1 - .025, z1 - .05, z1 - .025, .0007, .03, W, r=.004, step=1)     # kick rail
+        p.rbox(x0 + .05, x1 - .023, z0 + .003, z0 + .05, .36, .9, W, r=.006, step=1)        # back panel (under the rail)
         p.rbox(x0 + .08, x1 - .13, z0 + .045, z0 + .13, .47, .89, F, r=.035, step=.08, front_puff=.02, crease=.003, skew=(0, -.035))
         p.rbox(x0 + .03, x1 - .02, z0, z0 + .075, .9, .955, W, r=.018, step=1)              # top rail
-        p.rbox(x0, x0 + .05, z0, z1, 0, .62, W, r=.008, step=1)                             # west end with arm
+        p.rbox(x0, x0 + .05, z0, z1, .0007, .62, W, r=.008, step=1)                         # west end with arm
         p.rbox(x0 - .008, x0 + .058, z0 + .03, z1 + .008, .6, .65, W, r=.02, step=1)
         p.rbox(x1 - .2, x1 - .12, z0 + .1, z1 - .02, .47, .89, F, r=.035, step=.08, crease=.003, skew=(.03, 0))   # corner back
-        p.rbox(x1 - .12, x1 - .06, z0, z1, .36, .955, W, r=.008, step=1)
+        p.rbox(x1 - .12, x1 - .06, z0 + .006, z1, .363, .958, W, r=.008, step=1)              # corner post (3 mm above the rail)
         ob = p.done(fid)
         lid = Piece(ctx, 'lid')
         lid.rbox(x0 + .05, x1 - .12, zb, z1, .36, .385, W, r=.005, step=1)
@@ -719,11 +876,11 @@ def bench(ctx, M, b, side):
         xb = x1 - .005
         p.rbox(x0, x0 + .02, z0, z1 - .05, .03, .36, W, r=.006, step=1)                     # front board
         p.rbox(x0 + .02, xb - .06, z0, z1 - .05, .03, .05, W, r=.004, step=1)               # bottom
-        p.rbox(x0 + .005, x0 + .03, z0, z1 - .05, 0, .03, W, r=.004, step=1)
-        p.rbox(xb - .05, xb, z0, z1 - .05, .03, .95, W, r=.006, step=1)                     # back panel
+        p.rbox(x0 + .005, x0 + .03, z0 + .003, z1 - .053, .0007, .03, W, r=.004, step=1)
+        p.rbox(xb - .05, xb - .003, z0, z1 - .05, .03, .9, W, r=.006, step=1)               # back panel (under the rail)
         p.rbox(xb - .13, xb - .045, z0 + .005, z1 - .07, .47, .89, F, r=.035, step=.08, crease=.003, skew=(.035, 0))
         p.rbox(xb - .07, xb, z0, z1 - .05, .9, .955, W, r=.018, step=1)                     # top rail
-        p.rbox(x0, xb, z1 - .05, z1, 0, .62, W, r=.008, step=1)                             # south end with arm
+        p.rbox(x0, xb - .003, z1 - .05, z1, .0007, .6, W, r=.008, step=1)                   # south end with arm
         p.rbox(x0 - .008, xb, z1 - .058, z1 + .008, .6, .65, W, r=.02, step=1)
         ob = p.done(fid)
         lid = Piece(ctx, 'lid')
@@ -739,10 +896,10 @@ def table(ctx, M, b):
     T = M['tablewood']
     zc = (z0 + z1) / 2
     p.rbox(x0, x1, z0, z1, .712, .75, T, r=.01, step=1, smooth=False)                      # top, rounded edges
-    p.rbox(x0 + .1, x1 - .1, z0 + .06, z0 + .085, .62, .712, T, r=.004, step=1, smooth=False)
-    p.rbox(x0 + .1, x1 - .1, z1 - .085, z1 - .06, .62, .712, T, r=.004, step=1, smooth=False)
+    p.rbox(x0 + .17, x1 - .17, z0 + .06, z0 + .085, .62, .712, T, r=.004, step=1, smooth=False)   # aprons between
+    p.rbox(x0 + .17, x1 - .17, z1 - .085, z1 - .06, .62, .712, T, r=.004, step=1, smooth=False)   # the brackets
     for ex in (x0 + .1, x1 - .17):                       # trestle ends: shaped foot, post, top bracket
-        p.hexa([(ex, z0 + .07, 0), (ex + .07, z0 + .07, 0), (ex + .07, z1 - .07, 0), (ex, z1 - .07, 0),
+        p.hexa([(ex, z0 + .07, .0007), (ex + .07, z0 + .07, .0007), (ex + .07, z1 - .07, .0007), (ex, z1 - .07, .0007),
                 (ex, zc - .15, .07), (ex + .07, zc - .15, .07), (ex + .07, zc + .15, .07), (ex, zc + .15, .07)], T, bev=.006, seg=2)
         p.rbox(ex + .005, ex + .065, zc - .09, zc + .09, .06, .63, T, r=.008, step=1, smooth=False)
         p.hexa([(ex, zc - .16, .6), (ex + .07, zc - .16, .6), (ex + .07, zc + .16, .6), (ex, zc + .16, .6),
@@ -754,8 +911,8 @@ def table(ctx, M, b):
     q = Piece(ctx, 'table_bowls')
     for bx, bz in ((x0 + .35, zc - .1), (x0 + .62, zc + .12)):
         q.lathe(bx, bz, [(0, 0), (.04, 0), (.045, .005), (.075, .04), (.09, .07), (.087, .072), (.072, .045), (.04, .012), (0, .012)],
-                M['plate'], seg=28, y0=.75)
-        q.lathe(bx, bz, [(0, .05), (.07, .05), (.06, .065), (.03, .075), (0, .078)], M['nuts'], seg=16, y0=.75)
+                M['plate'], seg=28, y0=.7507)
+        q.lathe(bx, bz, [(0, .05), (.07, .05), (.06, .065), (.03, .075), (0, .078)], M['nuts'], seg=16, y0=.7507)
     q.done()
     return ob
 
@@ -767,7 +924,8 @@ def chair(ctx, M, b, fid, fwd, wood, seat):
     # The model's back is at +Y (Blender); turn it so the back is opposite the direction the sitter faces.
     want = math.atan2(fwd[1], -fwd[0])               # Blender direction of the back: (-fx, +fz)
     yaw = math.degrees(want - math.pi / 2)
-    fit_to(ob, x0, z0, w, d, h=.93, yaw_deg=yaw, uniform=False)
+    fit_to(ob, x0, z0, w, d, y0=.0007, h=.93, yaw_deg=yaw, uniform=False)
+    separate_coplanar(ob)
     ob.data.materials.clear()
     ob.data.materials.append(wood)
     world_uv(ob)
@@ -801,7 +959,7 @@ def boiler_and_ship(ctx, M):
     p.rbox(wx - .29, wx - .004, bz0, bz1, 1.48, 2.0, M['white'], r=.02, step=.3)
     p.rbox(wx - .285, wx - .004, bz0 + .005, bz1 - .005, 1.3, 1.49, M['cream'], r=.02, step=.3)
     p.rbox(wx - .293, wx - .27, bz0 + .06, bz1 - .06, 1.35, 1.45, M['grey'], r=.006, step=1)
-    p.box(wx - .295, wx - .29, bz0 + .09, bz0 + .16, 1.39, 1.42, M['blackglass'], bev=.001)
+    p.box(wx - .297, wx - .291, bz0 + .09, bz0 + .16, 1.39, 1.42, M['blackglass'], bev=.001)
     for k in range(3):
         p.tube([(wx - .292, bz1 - .1 - k * .035, 1.395), (wx - .305, bz1 - .1 - k * .035, 1.395)], .009, M['black'], seg=12)
     for k, pz in enumerate((4.88, 4.96, 5.04, 5.12)):                                  # pipes and valves below
@@ -809,11 +967,21 @@ def boiler_and_ship(ctx, M):
                M['steel' if k % 2 else 'white'], seg=10)
         p.cyl(wx - .15, pz, 1.18, 1.22, .016, M['steel'], seg=12)
     p.done()
-    # Sailing ship model (Poly Haven dutch_ship_medium) standing on top of the boiler.
+    # Sailing ship model (Poly Haven dutch_ship_medium). In the photos it stands on the boiler, but the kitchen TV
+    # camera (shared/level/cameras.ts) hangs at 2.48 m right above the boiler and sat inside the ship, so since
+    # M-021 the ship stands on the west end of the upper cabinets (top 2.15 m, under 0.4 m to clear the ceiling).
     sh = import_model('dutch_ship_medium', ctx.col, 'kitchen__decor__ship')
     decimate(sh, .3)
     clean_import(sh)
-    fit_to(sh, wx - .25, 4.79, .2, .5, y0=2.0, yaw_deg=90)
+    fit_to(sh, 8.42, 6.90, .5, .2, y0=2.1507, h=.38, yaw_deg=0)
+    separate_coplanar(sh)
+    bm = bmesh.new()                                     # drop the zero-area slivers the decimation leaves
+    bm.from_mesh(sh.data)
+    bmesh.ops.triangulate(bm, faces=bm.faces[:])
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_area() < 1e-8], context='FACES_ONLY')
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+    bm.to_mesh(sh.data)
+    bm.free()
 
 
 def blind(ctx, M):

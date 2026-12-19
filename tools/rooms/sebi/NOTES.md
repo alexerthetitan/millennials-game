@@ -45,3 +45,79 @@ Drawer origins sit at the closed front centre, the leaf origin on its hinge line
   decimated (0.45 / 0.4).
 
 - Balcony door leaf: the exported REST POSE IS OPEN (rotated +90° about z from closed; `open_default` = 1). `open_max` (90°) still describes the swing from closed, so a player that animates it must start from rest − open_max·open_default (main session, M-019: the balcony doorway is walkable in the game). It clears the curtains and the north wall in the balcony render.
+
+## M-021 step 1: mesh artifacts (subagent d)
+Audit (`tools/blender/audit.py`, entries with a `sebi__` side): 22 coplanar overlaps before → 0 after.
+- `lathe()` orientation probe fixed: it often probed a flat end cap (normal ⟂ radius), so whole lathes came out
+  inside-out at random (pagoda figure, red figurine, speaker, shelf bronze, vacuum caster, lamp disc). The up-facing
+  "bottoms" were what overlapped the shelf/dresser tops and the floor.
+- Bonsai canopy blobs were inside-out (G() mirrors y); normals recalculated. TV screen, thermostat LCD, shelf print
+  and the two wall-shelf frame prints faced the wall; flipped (`Part.poly(flip=True)`, vertices keep their UVs).
+- Bed: foot rail sits between the side rails (overlapped them in the corners).
+- Shelf: back panel between the sides and under the top; the framed print on the top board stands on it (was 2 cm
+  above) and its picture is 3 mm in front of the frame.
+- Drawers (dresser ×6, nightstand): drawer bottom ends at the back panel (shared the back/bottom/end planes).
+  Nightstand drawer is now inset between the side panels with a 2.5 mm gap, front 2 mm behind the carcass front
+  (it overlapped the side panels in their front plane). Dresser rails 2 mm behind the carcass front.
+- Balcony boxes: hidden seam strips removed; tape is a 2.5 mm strip on the lid and down both ends (no box inside
+  the cardboard); stacked boxes, the battered box and the bin bag rest 3 mm up on the tape below.
+- Balcony door leaf: horizontal glazing beads run between the vertical ones. Door frame/threshold 1 mm off the floor.
+- Wall-shelf frames: one closed slab (the old open slab had a face pointing up into the shelf), 1 mm above it.
+- Scroll strings: an inverted V meeting beside the nail (the two strips overlapped at the nail).
+- Wall cubes: each pothos vine stem gets its own slope over the cube edge (two stems in cube 3 were coplanar).
+- `rest_on_surfaces()`: floor pieces 1 mm above the floor (children follow), items on furniture 1 mm above the top,
+  items on the wall shelves 1 mm above the board.
+- Ceiling lamp: the diffuser now starts on the rim edge (r 0.21); a 5 mm open ring between rim and diffuser showed the
+  ceiling around the glow. No halo/billboard plane exists. The diffuser is emissive (1, .93, .82) × 2.5 (linear
+  ≈ 2.5/2.1/1.6), so R saturates before G and B: under bloom/tone mapping on a phone this can band into coloured
+  rings; `sebi__light__0` sits 5.5 cm under the diffuser, 16 cm below the ceiling (steep ceiling gradient in the
+  lightmap). Not changed here (bake/encoding is the main session's).
+Remaining audit notes: `zero_lightmap_area` counts are tiny faces (lathe poles, bevels, imported models), unchanged.
+
+## M-021 PBR todo
+Objects with at least one flat material (no base-colour texture, or no normal / roughness map), 38:
+- `sebi__balconyBoxes`: sebi_cardboard (no normal/rough); sebi_packing_tape (no colour/normal/rough)
+- `sebi__balconyBoxes__battered_box`: cardboard_box_01 (no rough)
+- `sebi__balconyVacuum`: sebi_vacuum_yellow (no colour/normal/rough); sebi_smoked_plastic (no colour/normal/rough); sebi_rubber_black (no colour/normal/rough); sebi_plastic_grey (no colour/normal/rough); sebi_hose_grey (no colour/normal/rough)
+- `sebi__decor__alarm_clock`: alarm_clock_01 (no rough); alarm_clock_01_Glass (no rough)
+- `sebi__decor__balcony_bag`: trashbag (no rough)
+- `sebi__decor__balcony_door`: sebi_pvc_white (no colour/normal/rough); sebi_plastic_grey (no colour/normal/rough)
+- `sebi__decor__balcony_door__open_leaf`: sebi_pvc_white (no colour/normal/rough); sebi_door_glass (no colour/normal/rough); sebi_plastic_white (no colour/normal/rough)
+- `sebi__decor__ceiling_lamp`: sebi_plastic_white (no colour/normal/rough); sebi_lamp_diffuser (no colour/normal/rough)
+- `sebi__decor__curtain_north`: sebi_metal_black (no colour/normal/rough)
+- `sebi__decor__curtain_rod`: sebi_metal_black (no colour/normal/rough)
+- `sebi__decor__curtain_south`: sebi_metal_black (no colour/normal/rough)
+- `sebi__decor__dresser_items`: sebi_plastic_white (no colour/normal/rough); sebi_tv_body (no colour/normal/rough); sebi_red (no colour/normal/rough)
+- `sebi__decor__frame_lower`: sebi_print_bamboo (no normal/rough)
+- `sebi__decor__frame_upper`: sebi_print_bamboo (no normal/rough)
+- `sebi__decor__nightstand_items`: sebi_book_1 (no colour/normal/rough); sebi_book_0 (no colour/normal/rough); sebi_tv_body (no colour/normal/rough); sebi_glass_clear (no colour/normal/rough); sebi_water (no colour/normal/rough)
+- `sebi__decor__pagoda_figure`: sebi_bronze (no colour/normal/rough)
+- `sebi__decor__scroll_1`: sebi_scroll_1 (no normal/rough); sebi_tv_body (no colour/normal/rough)
+- `sebi__decor__scroll_2`: sebi_scroll_2 (no normal/rough); sebi_tv_body (no colour/normal/rough)
+- `sebi__decor__scroll_3`: sebi_scroll_3 (no normal/rough); sebi_tv_body (no colour/normal/rough)
+- `sebi__decor__shelf_bonsai`: sebi_pot_dark (no colour/normal/rough); sebi_soil (no colour/normal/rough); sebi_stem (no colour/normal/rough); sebi_leaf_dark (no colour/normal/rough)
+- `sebi__decor__tv`: sebi_tv_body (no colour/normal/rough); sebi_tv_screen (no colour/normal/rough); sebi_metal_brushed (no colour/normal/rough)
+- `sebi__decor__wall_bonsai`: sebi_pot_dark (no colour/normal/rough); sebi_soil (no colour/normal/rough); sebi_stem (no colour/normal/rough); sebi_leaf_dark (no colour/normal/rough)
+- `sebi__decor__wall_bonsai_2`: sebi_pot_dark (no colour/normal/rough); sebi_soil (no colour/normal/rough); sebi_stem (no colour/normal/rough); sebi_leaf_dark (no colour/normal/rough)
+- `sebi__decor__wall_cube_1`: sebi_pot_white (no colour/normal/rough); sebi_stem (no colour/normal/rough); sebi_leaf_pothos (no colour/normal/rough)
+- `sebi__decor__wall_cube_2`: sebi_pot_white (no colour/normal/rough); sebi_leaf_pothos (no colour/normal/rough)
+- `sebi__decor__wall_cube_3`: sebi_pot_white (no colour/normal/rough); sebi_stem (no colour/normal/rough); sebi_leaf_pothos (no colour/normal/rough)
+- `sebi__decor__wall_plant`: sebi_pot_white (no colour/normal/rough); sebi_leaf_mid (no colour/normal/rough)
+- `sebi__sebiDresser__open_drawer_1`: sebi_metal_brushed (no colour/normal/rough)
+- `sebi__sebiDresser__open_drawer_2`: sebi_metal_brushed (no colour/normal/rough)
+- `sebi__sebiDresser__open_drawer_3`: sebi_metal_brushed (no colour/normal/rough)
+- `sebi__sebiDresser__open_drawer_4`: sebi_metal_brushed (no colour/normal/rough)
+- `sebi__sebiDresser__open_drawer_5`: sebi_metal_brushed (no colour/normal/rough)
+- `sebi__sebiDresser__open_drawer_6`: sebi_metal_brushed (no colour/normal/rough)
+- `sebi__sebiNightstand__open_drawer`: sebi_bronze (no colour/normal/rough)
+- `sebi__sebiPlant`: sebi_pot_dark (no colour/normal/rough); sebi_soil (no colour/normal/rough)
+- `sebi__sebiPlant__foliage`: potted_plant_02_pot (no rough); potted_plant_02_leaves (no rough)
+- `sebi__sebiShelf`: sebi_book_4 (no colour/normal/rough); sebi_book_2 (no colour/normal/rough); sebi_book_1 (no colour/normal/rough); sebi_book_0 (no colour/normal/rough); sebi_book_3 (no colour/normal/rough); sebi_vase (no colour/normal/rough); sebi_bronze (no colour/normal/rough); sebi_plastic_white (no colour/normal/rough); sebi_print_bamboo (no normal/rough)
+- `sebi__thermostat`: sebi_plastic_grey (no colour/normal/rough); sebi_plastic_white (no colour/normal/rough); sebi_tv_body (no colour/normal/rough); sebi_thermostat_lcd (no normal/rough); sebi_red (no colour/normal/rough)
+
+### M-021 step 1, round 2 (fixed audit + skirting back)
+- Dresser back ends 14 mm off the south wall (clear of the skirting); rails 4 mm behind the carcass front.
+- Shelf starts 14 mm off the partition and north walls (it cut into the skirting).
+- TV screen 2.5 mm in front of the bezel; thermostat LCD 2.5 mm in front of its surround; bonsai soil 4 mm above
+  the pot top. Audit: 0 sebi__ overlaps.
+- Left as is (hidden, not coplanar): headboard bottom and nightstand back reach 2–8 mm into the north-wall skirting.

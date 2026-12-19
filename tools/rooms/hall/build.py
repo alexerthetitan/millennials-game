@@ -55,9 +55,11 @@ def rbox(name, x0, x1, z0, z1, y0, y1, mat, bev=.003, segs=2, smooth=False):
     return ob
 
 
-def lathe(name, profile, x, z, y, mat, seg=24, axis='y', smooth=True):
+def lathe(name, profile, x, z, y, mat, seg=24, axis='y', smooth=True, closed=False, caps=True):
     """Surface of revolution. profile: [(r, h), ...] from one end to the other; r == 0 makes a pole.
-    axis 'y': vertical through (x, z) from height y; 'x' / 'z': horizontal, h along +x / +z from (x, z, y)."""
+    axis 'y': vertical through (x, z) from height y; 'x' / 'z': horizontal, h along +x / +z from (x, z, y).
+    closed: the profile is a loop (last point joins the first): a solid ring with no cap discs.
+    caps=False: an open surface (ends left open)."""
     verts, faces, rings = [], [], []
     for r, h in profile:
         if r < 1e-6:
@@ -68,7 +70,8 @@ def lathe(name, profile, x, z, y, mat, seg=24, axis='y', smooth=True):
                 a = 2 * math.pi * i / seg
                 ring.append(len(verts)); verts.append((r * math.cos(a), r * math.sin(a), h))
             rings.append(ring)
-    for A, B in zip(rings, rings[1:]):
+    pairs = list(zip(rings, rings[1:])) + ([(rings[-1], rings[0])] if closed else [])
+    for A, B in pairs:
         if len(A) == 1 and len(B) == 1: continue
         if len(A) == 1:
             faces += [(A[0], B[i], B[(i + 1) % seg]) for i in range(seg)]
@@ -76,8 +79,9 @@ def lathe(name, profile, x, z, y, mat, seg=24, axis='y', smooth=True):
             faces += [(A[i], A[(i + 1) % seg], B[0]) for i in range(seg)]
         else:
             faces += [(A[i], A[(i + 1) % seg], B[(i + 1) % seg], B[i]) for i in range(seg)]
-    if len(rings[0]) > 1: faces.append(tuple(rings[0]))
-    if len(rings[-1]) > 1: faces.append(tuple(rings[-1]))
+    if caps and not closed:
+        if len(rings[0]) > 1: faces.append(tuple(rings[0]))
+        if len(rings[-1]) > 1: faces.append(tuple(rings[-1]))
     if axis == 'y':
         g = [(x + a, z + b, y + h) for a, b, h in verts]
     elif axis == 'z':
@@ -298,17 +302,21 @@ def sneaker(name, hx, hz, y0, dx, dz, L, W, upper, sole, top=.1):
         for k in range(14):
             a = 2 * math.pi * k / 14
             u = hw * math.cos(a)
-            v = y0 + sole_h + (h - sole_h) * max(math.sin(a), 0) ** .7 if math.sin(a) > 0 else y0 + sole_h - .002
+            # the underside sags 1.5 mm into the sole (hidden) so the end caps are convex, not collinear
+            v = y0 + sole_h + (h - sole_h) * max(math.sin(a), 0) ** .7 if math.sin(a) > 0 else y0 + sole_h - .002 + .0015 * math.sin(a)
             q = c + p * u
             ring.append((q.x, q.y, v))
         up_rings.append(ring)
         sw = hw * 1.06 + .003
+        cs = c - d * .004 if t == 0 else (c + d * .004 if t == 1.0 else c)
         sring = []
         for k in range(8):
             a = 2 * math.pi * (k + .5) / 8
-            u = sw * (1 if math.cos(a) > 0 else -1) * (1 if abs(math.cos(a)) > .5 else .8)
-            v = y0 + (sole_h if math.sin(a) > 0 else 0)
-            q = c + p * u
+            outer = abs(math.cos(a)) > .5
+            u = sw * (1 if math.cos(a) > 0 else -1) * (1 if outer else .8)
+            # rounded sole edges (outer points 2 mm in): a convex octagon, no collinear cap points
+            v = y0 + (sole_h - (.002 if outer else 0) if math.sin(a) > 0 else (.002 if outer else 0))
+            q = cs + p * u
             sring.append((q.x, q.y, v))
         so_rings.append(sring)
     up = loft(name, up_rings, upper)
@@ -319,9 +327,16 @@ def sneaker(name, hx, hz, y0, dx, dz, L, W, upper, sole, top=.1):
         c = Vector((hx, hz)) + d * (t * L)
         hw = W / 2 * interp(width, t) * .45
         a, b = c - p * hw, c + p * hw
-        yy = y0 + interp(height, t) + .002
-        laces.append(tube(f'{name}_lace{i}', [(a.x, a.y, yy), (b.x, b.y, yy)], .003, MAT['lace'], seg=5))
+        h = interp(height, t)
+        yy = y0 + h + .002                                   # on the tongue
+        ye = y0 + sole_h + (h - sole_h) * .893 ** .7 + .002  # the upper is lower at the eyelets (cos a = .45)
+        laces.append(tube(f'{name}_lace{i}', [(a.x, a.y, ye), (c.x, c.y, yy), (b.x, b.y, ye)], .003, MAT['lace'], seg=5))
     return [up, so] + laces
+
+
+def pair_half(W, gap=.012):
+    """Half the width of a pair across its soles (sole is 1.06 x the upper + 3 mm)."""
+    return W / 2 + gap / 2 + W / 2 * 1.06 + .003
 
 
 def pair(name, hx, hz, y0, dx, dz, L, W, upper, sole, top=.1, gap=.012):
@@ -399,25 +414,31 @@ def washing_machine(ctx, M, b):
     H, fz, xc = .85, z1, (x0 + x1) / 2
     p = [rbox('wm_body', x0, x1, z0, fz, .02, H - .015, M['washer'], .018, 3),
          rbox('wm_top', x0 - .002, x1 + .002, z0 - .002, fz + .004, H - .018, H, M['washer'], .006, 2),
-         rbox('wm_plinth', x0 + .01, x1 - .01, z0 + .03, fz - .006, 0, .03, M['washer_grey'], .004),
+         rbox('wm_plinth', x0 + .01, x1 - .01, z0 + .03, fz - .006, .0005, .03, M['washer_grey'], .004),
          rbox('wm_filter', x1 - .12, x1 - .03, fz - .002, fz + .004, .035, .1, M['washer'], .006, 2),
          rbox('wm_panel', x0 + .2, x1 - .02, fz - .002, fz + .006, H - .11, H - .03, M['washer_panel'], .006, 2),
-         rbox('wm_display', x0 + .24, x0 + .32, fz + .006, fz + .008, H - .085, H - .055, M['display'], .002)]
-    p.append(lathe('wm_knob', [(0, 0), (.026, 0), (.028, .012), (.024, .02), (0, .021)], x1 - .075, fz + .004, H - .07, M['washer_grey'], seg=20, axis='z'))
+         rbox('wm_display', x0 + .24, x0 + .32, fz + .005, fz + .009, H - .085, H - .055, M['display'], .002)]
+    # knob and buttons start inside the control panel (front at fz + .006), 2 mm apart in depth and clear in x
+    p.append(lathe('wm_knob', [(0, 0), (.026, 0), (.028, .012), (.024, .02), (0, .021)], x1 - .06, fz + .003, H - .07, M['washer_grey'], seg=20, axis='z'))
     for i in range(3):
-        p.append(rbox(f'wm_btn{i}', x0 + .34 + i * .03, x0 + .36 + i * .03, fz + .004, fz + .009, H - .085, H - .07, M['washer_grey'], .003))
-    # gasket and drum seen through the glass
+        p.append(rbox(f'wm_btn{i}', x0 + .33 + i * .022, x0 + .346 + i * .022, fz + .005, fz + .0105, H - .085, H - .07, M['washer_grey'], .003))
+    # gasket (a closed rubber ring sunk 2 mm into the front) and the drum disc seen through the glass
     yc = .43
-    p.append(lathe('wm_gasket', [(.165, 0), (.16, .006), (.14, .01), (.125, .006), (.12, 0)], xc, fz, yc, M['rubber'], seg=32, axis='z'))
-    p.append(lathe('wm_drum', [(0, .001), (.121, .001), (.121, .002), (0, .002)], xc, fz, yc, M['drum'], seg=32, axis='z'))
+    p.append(lathe('wm_gasket', [(.165, -.002), (.16, .003), (.14, .005), (.125, .003), (.12, -.002)], xc, fz, yc, M['rubber'], seg=32, axis='z', closed=True))
+    p.append(lathe('wm_drum', [(0, .001), (.119, .001), (.119, .003), (0, .003)], xc, fz, yc, M['drum'], seg=32, axis='z'))
     root = join(p, 'wm')
     ctx.furniture(root, 'washingMachine')
-    # porthole door: hinged on its left edge (vertical Blender Z axis), opens toward the hall
-    door = [lathe('wm_door_ring', [(.12, 0), (.175, 0), (.183, .012), (.178, .03), (.13, .036), (.118, .03)], xc, fz, yc, M['washer_grey'], seg=40, axis='z'),
-            lathe('wm_door_glass', [(.122, .03), (.1, .038), (.06, .045), (0, .048)], xc, fz, yc, M['glass_dark'], seg=32, axis='z'),
-            lathe('wm_door_rim', [(.178, .03), (.17, .034), (.13, .036)], xc, fz, yc, M['washer'], seg=40, axis='z'),
-            rbox('wm_door_handle', xc + .15, xc + .19, fz + .02, fz + .042, yc - .06, yc + .06, M['washer_grey'], .008, 2)]
-    open_part(door, root, 'washingMachine', 'door', (xc - .183, fz + .02, yc), 'hinge', 'z', -100)
+    # porthole door: hinged on its left edge (vertical Blender Z axis), opens toward the hall. It stands 6 mm
+    # proud of the front (clear of the gasket lip), so its back never lies in the front panel plane.
+    dz = fz + .006
+    rim = lathe('wm_door_rim', [(.178, .0306), (.17, .0346), (.13, .0366)], xc, dz, yc, M['washer'], seg=40, axis='z', caps=False)
+    if sum(f.normal.y for f in rim.data.polygons) > 0:   # open band: face the hall (game +z = Blender -Y)
+        rim.data.flip_normals()
+    door = [lathe('wm_door_ring', [(.12, 0), (.175, 0), (.183, .012), (.178, .03), (.13, .036), (.118, .03)], xc, dz, yc, M['washer_grey'], seg=40, axis='z', closed=True),
+            lathe('wm_door_glass', [(.122, .03), (.1, .038), (.06, .045), (0, .048)], xc, dz, yc, M['glass_dark'], seg=32, axis='z'),
+            rim,
+            rbox('wm_door_handle', xc + .15, xc + .19, dz + .02, dz + .042, yc - .06, yc + .06, M['washer_grey'], .008, 2)]
+    open_part(door, root, 'washingMachine', 'door', (xc - .183, dz + .02, yc), 'hinge', 'z', -100)
     # detergent drawer top left: slides out toward the hall (game +z = Blender -Y)
     dr = [rbox('wm_drawer_front', x0 + .02, x0 + .18, fz - .002, fz + .012, H - .11, H - .03, M['washer'], .006, 2),
           rbox('wm_drawer_grip', x0 + .06, x0 + .14, fz + .011, fz + .014, H - .1, H - .088, M['washer_grey'], .002),
@@ -427,7 +448,7 @@ def washing_machine(ctx, M, b):
     tops = [('multi_cleaner_bottle', x0 + .09, z0 + .12, 30), ('all_purpose_cleaner', x0 + .25, z0 + .11, -10),
             ('bleach_bottle', x1 - .08, z0 + .1, 80)]
     for i, (asset, cx, cz, yaw) in enumerate(tops):
-        model(asset, f'{ROOM}__decor__detergent_{i}', cx, cz, H, yaw, keep=.5)
+        model(asset, f'{ROOM}__decor__detergent_{i}', cx, cz, H + .001, yaw, keep=.5)
     return root
 
 
@@ -436,11 +457,14 @@ def kallax(ctx, M, b):
     H, t, ti = .8, .038, .016
     xm, ym = (x0 + x1) / 2, H / 2
     m = M['kallax']
-    p = [rbox('cs_left', x0, x0 + t, z0, z1, 0, H, m, .003), rbox('cs_right', x1 - t, x1, z0, z1, 0, H, m, .003),
-         rbox('cs_top', x0 + t - .001, x1 - t + .001, z0, z1, H - t, H, m, .003),
-         rbox('cs_bottom', x0 + t - .001, x1 - t + .001, z0, z1, 0, t, m, .003),
+    # boards meet edge to edge (no two boards share volume, so no front/back faces overlap): the middle shelf
+    # is two halves either side of the vertical divider
+    p = [rbox('cs_left', x0, x0 + t, z0, z1, .0005, H, m, .003), rbox('cs_right', x1 - t, x1, z0, z1, .0005, H, m, .003),
+         rbox('cs_top', x0 + t, x1 - t, z0, z1, H - t, H, m, .003),
+         rbox('cs_bottom', x0 + t, x1 - t, z0, z1, .0005, t, m, .003),
          rbox('cs_mid_v', xm - ti / 2, xm + ti / 2, z0, z1, t, H - t, m, .002),
-         rbox('cs_mid_h', x0 + t, x1 - t, z0, z1, ym - ti / 2, ym + ti / 2, m, .002)]
+         rbox('cs_mid_h0', x0 + t, xm - ti / 2, z0, z1, ym - ti / 2, ym + ti / 2, m, .002),
+         rbox('cs_mid_h1', xm + ti / 2, x1 - t, z0, z1, ym - ti / 2, ym + ti / 2, m, .002)]
     root = join(p, 'cs')
     ctx.furniture(root, 'cubeShelf')
     # fabric boxes (Drona-like) as drawers in the two upper cubes; pull toward the open front (+z)
@@ -453,16 +477,20 @@ def kallax(ctx, M, b):
         open_part(bx, root, 'cubeShelf', f'box_{i}', (c, z1 - .006, y0), 'drawer', 'y', -.3)
     stuff = []
     # bottom-left cube: board games on edge (Catan & co.)
+    lift = .001   # things rest 1 mm above the board they stand on
     gx = x0 + t + .01
     for i, (k, w) in enumerate((('game_red', .075), ('game_red', .07), ('game_blue', .055), ('game_yellow', .06), ('game_green', .05))):
         hgt = .30 if i < 2 else .27
-        stuff.append(rbox(f'cs_game{i}', gx, gx + w, z0 + .03, z1 - .02, t, t + hgt, M[k], .004))
+        stuff.append(rbox(f'cs_game{i}', gx, gx + w, z0 + .03, z1 - .02, t + lift, t + lift + hgt, M[k], .004))
         gx += w + .004
-    # bottom-right cube: two pairs of trainers, toes to the front
-    stuff += pair('cs_shoeA', xm + .1, z0 + .04, t, 0, 1, .28, .095, M['shoe_white'], M['sole_white'])
-    stuff += pair('cs_shoeB', xm + .3, z0 + .05, t, 0, 1, .27, .09, M['shoe_dark'], M['sole_white'], top=.09)
+    # bottom-right cube: two pairs of trainers, toes to the front, both clear of the divider and the side
+    # (narrower pairs so they fit side by side in the 40 cm cube)
+    ia, ib = xm + ti / 2, x1 - t
+    ha, hb = pair_half(.08, .013), pair_half(.078, .013)
+    stuff += pair('cs_shoeA', ia + .008 + ha, z0 + .04, t + lift, 0, 1, .28, .08, M['shoe_white'], M['sole_white'], gap=.013)
+    stuff += pair('cs_shoeB', ib - .008 - hb, z0 + .05, t + lift, 0, 1, .27, .078, M['shoe_dark'], M['sole_white'], top=.09, gap=.013)
     # on top: capybara plush in a yellow jumper, glass vase with dry twigs, reed diffuser, a sheet of paper
-    ty, cx, cz = H, x0 + .22, (z0 + z1) / 2
+    ty, cx, cz = H + lift, x0 + .22, (z0 + z1) / 2
     stuff.append(blob('cs_capy_body', cx, cz, ty + .11, .1, .085, .115, M['sweater']))
     stuff.append(blob('cs_capy_head', cx, cz + .02, ty + .25, .08, .1, .07, M['plush']))
     stuff.append(blob('cs_capy_snout', cx, cz + .1, ty + .235, .055, .045, .045, M['plush'], u=12, v=8))
@@ -482,11 +510,14 @@ def kallax(ctx, M, b):
         tip = (vx + dx + lean, cz + dz + lean * .3, ty + .05 + h)
         stuff.append(tube(f'cs_twig{i}', [base, mid, tip], .0025, M['twig'], seg=5))
     dx = x1 - .14
-    stuff.append(lathe('cs_diffuser', [(0, 0), (.035, 0), (.037, .06), (.02, .085), (.012, .095), (.012, .105), (0, .105)], dx, cz, ty, M['vase'], seg=20))
+    # the diffuser stands on the sheet of paper (paper .5 mm above the top, 2 mm thick incl. a slight cockle)
+    py0, py1 = H + .0005, H + .0025
+    dy = py1 + .001
+    stuff.append(lathe('cs_diffuser', [(0, 0), (.035, 0), (.037, .06), (.02, .085), (.012, .095), (.012, .105), (0, .105)], dx, cz, dy, M['vase'], seg=20))
     for i, (ax, az) in enumerate(((-.05, -.02), (.04, -.03), (-.02, .045), (.045, .03), (0, -.05), (.02, .01))):
-        stuff.append(tube(f'cs_reed{i}', [(dx, cz, ty + .07), (dx + ax, cz + az, ty + .3)], .0018, M['twig'], seg=4))
-    stuff.append(rbox('cs_paper', x1 - .3, x1 - .1, z0 + .05, z1 - .06, ty, ty + .0015, M['paper'], 0))
-    stuff.append(rbox('cs_note', x1, x1 + .0015, cz - .04, cz + .04, .55, .63, M['paper'], 0))
+        stuff.append(tube(f'cs_reed{i}', [(dx, cz, dy + .07), (dx + ax, cz + az, dy + .3)], .0018, M['twig'], seg=4))
+    stuff.append(rbox('cs_paper', x1 - .3, x1 - .1, z0 + .05, z1 - .06, py0, py1, M['paper'], 0))
+    stuff.append(rbox('cs_note', x1 + .0005, x1 + .0025, cz - .04, cz + .04, .55, .63, M['paper'], 0))
     attach(stuff, root, 'hall__cubeShelf_contents')
     return root
 
@@ -498,11 +529,11 @@ def wardrobe(ctx, M, b):
     zs = z1 - .4
     w = M['white']
     xc = (x0 + x1) / 2
-    p = [rbox('wr_side_a', x0, x1, zs, zs + .018, 0, 1.86, w, .003), rbox('wr_side_b', x0, x1, z1 - .018, z1, 0, 1.86, w, .003),
-         rbox('wr_back', x1 - .008, x1, zs + .018, z1 - .018, 0, 1.86, w, .002)]
+    p = [rbox('wr_side_a', x0, x1, zs, zs + .018, .0005, 1.86, w, .003), rbox('wr_side_b', x0, x1, z1 - .018, z1, .0005, 1.86, w, .003),
+         rbox('wr_back', x1 - .012, x1, zs + .018, z1 - .018, .0005, 1.86, w, .002)]   # front 2 mm clear of the skirting face
     for i, y in enumerate((.14, .46, .78, 1.1, 1.42, 1.84)):
-        p.append(rbox(f'wr_shelf{i}', x0, x1 - .008, zs + .018, z1 - .018, y, y + .018, w, .003))
-    p.append(rbox('wr_plinth', x0 + .015, x0 + .033, zs + .018, z1 - .018, 0, .02, w, .002))
+        p.append(rbox(f'wr_shelf{i}', x0, x1 - .012, zs + .018, z1 - .018, y, y + .018, w, .003))
+    p.append(rbox('wr_plinth', x0 + .015, x0 + .033, zs + .018, z1 - .018, .0005, .02, w, .002))
     # coat rail from the north wall bracket into the shelf column's side
     p.append(tube('wr_rail', [(xc, z0, 1.86), (xc, zs, 1.86)], .013, M['chrome'], seg=12))
     p.append(lathe('wr_rail_rose', [(0, 0), (.03, 0), (.03, .008), (0, .01)], xc, z0 - .005, 1.86, M['chrome'], seg=16, axis='z'))
@@ -532,20 +563,20 @@ def wardrobe(ctx, M, b):
     # trainers under the coats and in the bottom of the shelf column, toes to the corridor
     for i, (mat, sole, zz) in enumerate((('shoe_dark', 'sole_dark', z0 + .12), ('shoe_white', 'sole_white', z0 + .34),
                                          ('shoe_blue', 'sole_white', (zs + z1) / 2))):
-        stuff += pair(f'wr_shoe{i}', x1 - .03, zz, 0 if i < 2 else .02, -1, 0, .28, .095, M[mat], M[sole])
+        stuff += pair(f'wr_shoe{i}', x1 - .03, zz, .001, -1, 0, .28, .095, M[mat], M[sole])
     # on the wire shelf: trainers and a cardboard box
     for i, (mat, zz) in enumerate((('shoe_white', z0 + .12), ('shoe_grey', z0 + .36))):
-        stuff += pair(f'wr_topshoe{i}', x1 - .04, zz, ys + .005, -1, 0, .27, .09, M[mat], M['sole_white'], top=.09)
-    stuff.append(model('cardboard_box_01', 'wr_topbox', (x0 + x1) / 2, z1 - .3, ys + .005, 0, h=.3, keep=.2))
+        stuff += pair(f'wr_topshoe{i}', x1 - .04, zz, ys + .006, -1, 0, .27, .09, M[mat], M['sole_white'], top=.09)
+    stuff.append(model('cardboard_box_01', 'wr_topbox', (x0 + x1) / 2, z1 - .3, ys + .006, 0, h=.3, keep=.2))
     # folded clothes and a wicker basket in the shelf column
     for shelf, mats in ((.158, ('knit_pink', 'knit_white', 'knit_teal')), (.478, ('coat_grey', 'knit_white')), (1.118, ('coat_denim', 'knit_pink'))):
-        y = shelf
+        y = shelf + .001
         for j, mk in enumerate(mats):
             h = .055 + .01 * (j % 2)
             stuff.append(subsurf(rbox(f'wr_fold{shelf}_{j}', x0 + .05 + .01 * j, x1 - .06, zs + .05 + .005 * j, z1 - .05, y, y + h, M[mk], .02, 1), 1))
-            y += h
-    stuff.append(model('wicker_basket_02', 'wr_basket', (x0 + x1) / 2 - .02, (zs + z1) / 2, .798, 90, h=.2, keep=.25))
-    stuff.append(model('wicker_basket_02', 'wr_basket2', (x0 + x1) / 2 - .02, (zs + z1) / 2, 1.438, 90, h=.2, keep=.25))
+            y += h + .002
+    stuff.append(model('wicker_basket_02', 'wr_basket', (x0 + x1) / 2 - .02, (zs + z1) / 2, .799, 90, h=.2, keep=.25))
+    stuff.append(model('wicker_basket_02', 'wr_basket2', (x0 + x1) / 2 - .02, (zs + z1) / 2, 1.439, 90, h=.2, keep=.25))
     attach(stuff, root, 'hall__builtInWardrobe_contents')
     return root
 
@@ -565,15 +596,20 @@ def shoe_cabinet(ctx, M, b):
     fx = x1 - .018          # front plane of the carcass (faces +x)
     g, gi = M['grey_oak'], M['grey_oak_dark']
     zm = (z0 + z1) / 2
-    p = [rbox('sc_side_a', x0, fx, z0, z0 + .016, .03, H - .02, g, .002),
-         rbox('sc_side_b', x0, fx, z1 - .016, z1, .03, H - .02, g, .002),
-         rbox('sc_mid', x0, fx, zm - .008, zm + .008, .03, H - .02, g, .002),
-         rbox('sc_back', x0, x0 + .008, z0 + .016, z1 - .016, .03, H - .02, gi, .001),
-         rbox('sc_bottom', x0, fx, z0 + .016, z1 - .016, .03, .046, gi, .002),
-         rbox('sc_top', x0 - .002, x1 + .004, z0 - .004, z1 + .004, H - .022, H, g, .004, 3),
-         rbox('sc_plinth', x0 + .02, fx - .03, z0 + .02, z1 - .02, 0, .03, gi, .002)]
+    # panels meet edge to edge, none shares volume with another (their faces would overlap): the sides run to
+    # the top's underside, the back sits between the sides, the bottom and the middle divider in front of the
+    # back, the rails in two halves either side of the divider
+    xb, yt = x0 + .012, H - .022   # back front 2 mm clear of the skirting face
+    p = [rbox('sc_side_a', x0, fx, z0, z0 + .016, .03, yt, g, .002),
+         rbox('sc_side_b', x0, fx, z1 - .016, z1, .03, yt, g, .002),
+         rbox('sc_back', x0, xb, z0 + .016, z1 - .016, .03, yt, gi, .001),
+         rbox('sc_bottom', xb, fx, z0 + .016, z1 - .016, .03, .046, gi, .002),
+         rbox('sc_mid', xb, fx, zm - .008, zm + .008, .046, yt, g, .002),
+         rbox('sc_top', x0 - .002, x1 + .004, z0 - .004, z1 + .004, yt, H, g, .004, 3),
+         rbox('sc_plinth', x0 + .02, fx - .03, z0 + .02, z1 - .02, .0005, .03, gi, .002)]
     for k, y in enumerate((.43, .82)):
-        p.append(rbox(f'sc_rail{k}', x0, fx, z0 + .016, z1 - .016, y, y + .014, gi, .001))
+        p.append(rbox(f'sc_rail{k}a', xb, fx, z0 + .016, zm - .008, y, y + .014, gi, .001))
+        p.append(rbox(f'sc_rail{k}b', xb, fx, zm + .008, z1 - .016, y, y + .014, gi, .001))
     root = join(p, 'sc')
     ctx.furniture(root, 'shoeCabinet')
     for c, (a0, a1) in enumerate(((z0 + .003, zm - .003), (zm + .003, z1 - .003))):
@@ -600,11 +636,11 @@ def shoe_rack(ctx, M, b):
     p = []
     for xx in (x0, x1):
         for zz in (z0, z1):
-            p.append(tube(f'sr_leg{xx:.2f}{zz:.2f}', [(xx, zz, 0), (xx, zz, .49)], .009, km, seg=10))
-            p.append(lathe(f'sr_foot{xx:.2f}{zz:.2f}', [(0, 0), (.012, 0), (.012, .01), (0, .01)], xx, zz, 0, M['rubber'], seg=10))
+            p.append(tube(f'sr_leg{xx:.2f}{zz:.2f}', [(xx, zz, .008), (xx, zz, .49)], .009, km, seg=10))
+            p.append(lathe(f'sr_foot{xx:.2f}{zz:.2f}', [(0, 0), (.012, 0), (.012, .01), (0, .01)], xx, zz, .0005, M['rubber'], seg=10))
     tiers = (.06, .26, .46)
     for k, y in enumerate(tiers):
-        for i, (xx, dy) in enumerate(((x0, .035), (x0 + (x1 - x0) * .45, .018), (x1, 0))):
+        for i, (xx, dy) in enumerate(((x0, .035), (x0 + (x1 - x0) * .45, .035 * .55), (x1, 0))):   # all three on one slope
             p.append(tube(f'sr_bar{k}{i}', [(xx, z0, y + dy), (xx, z1, y + dy)], .007, km, seg=8))
         for zz in (z0, z1):
             p.append(tube(f'sr_end{k}{zz:.2f}', [(x0, zz, y + .035), (x1, zz, y)], .007, km, seg=8))
@@ -615,7 +651,13 @@ def shoe_rack(ctx, M, b):
              (1, 'shoe_dark', 'sole_dark', z0 + .11), (1, 'shoe_grey', 'sole_white', z0 + .4),
              (2, 'shoe_white', 'sole_gum', z0 + .12), (2, 'shoe_brown', 'sole_gum', z0 + .4)]
     for i, (k, mat, sole, zz) in enumerate(shoes):
-        stuff += pair(f'sr_shoe{i}', x0 + .02, zz, tiers[k] + .03, 1, 0, .27, .092, M[mat], M[sole], top=.095)
+        objs = pair(f'sr_shoe{i}', x0 + .02, zz, 0, 1, 0, .27, .092, M[mat], M[sole], top=.095)
+        # shear onto the tier: the sole lies on the back and front bars (tops at y + .035 + r and y + r), 1 mm up
+        for ob in objs:
+            for v in ob.data.vertices:
+                v.co.z += tiers[k] + .007 + .001 + .035 * (1 - (v.co.x - x0) / (x1 - x0))
+            world_uv(ob)
+        stuff += objs
     attach(stuff, root, 'hall__shoeRack_shoes')
     return root
 
@@ -687,7 +729,7 @@ def ac_unit(M):
     p = [extrude('ac_body', pts, z0, z1, M['ac'], axis='z', rnd=.012, smooth=False)]
     # front panel seam, louvre flap, intake grille, logo and LED
     p.append(rbox('ac_seam', wx + .2045, wx + .207, z0 + .02, z1 - .02, y0 + .14, y0 + .143, M['ac_vent'], 0))
-    p.append(rbox('ac_outlet', wx + .1, wx + .18, z0 + .04, z1 - .04, y0 - .001, y0 + .004, M['ac_vent'], .001))
+    p.append(rbox('ac_outlet', wx + .1, wx + .18, z0 + .04, z1 - .04, y0 - .003, y0 + .002, M['ac_vent'], .001))
     p.append(extrude('ac_flap', [(wx + .12, y0 + .01), (wx + .19, y0 + .02), (wx + .2, y0 + .03), (wx + .13, y0 + .02)], z0 + .045, z1 - .045, M['ac'], rnd=.002))
     for i in range(9):
         zz = z0 + .08 + i * (z1 - z0 - .16) / 8
@@ -793,16 +835,16 @@ def build(ctx):
     shoe_rack(ctx, M, boxes['shoeRack'])
 
     sb = boxes['shoeCabinet']
-    model('wooden_bowl_02', f'{ROOM}__decor__key_bowl', sb['x'] + .15, sb['z'] + sb['d'] - .22, 1.0, 0, h=.06, keep=.4)
-    decor([rbox('keys_ring', sb['x'] + .13, sb['x'] + .17, sb['z'] + sb['d'] - .24, sb['z'] + sb['d'] - .2, 1.03, 1.036, M['brushed'], .002)], 'keys')
+    model('wooden_bowl_02', f'{ROOM}__decor__key_bowl', sb['x'] + .15, sb['z'] + sb['d'] - .22, 1.001, 0, h=.06, keep=.4)
+    decor([rbox('keys_ring', sb['x'] + .13, sb['x'] + .17, sb['z'] + sb['d'] - .24, sb['z'] + sb['d'] - .2, 1.0143, 1.0203, M['brushed'], .002)], 'keys')   # on the bowl's floor
 
     frames(M)
     # floating shelf with lavender on the west corridor wall between Andrei's and the gaming room's doors
     decor(floating_shelf('shelf_lavender', 5.333, 7.05, 7.65, 1.45, +1, M,
-                         lambda cx: lavender_pot('lav0', M, cx - .005, 7.2, 1.45) + lavender_pot('lav1', M, cx - .005, 7.5, 1.45)), 'shelf_lavender')
+                         lambda cx: lavender_pot('lav0', M, cx - .005, 7.2, 1.451) + lavender_pot('lav1', M, cx - .005, 7.5, 1.451)), 'shelf_lavender')
     # small shelf with a succulent on the kitchen-side wall of the front-door corridor
     decor(floating_shelf('shelf_plant', 7.879, 8.75, 9.15, 1.55, -1, M, lambda cx: []), 'shelf_plant')
-    model('potted_plant_04', f'{ROOM}__decor__plant', 7.879 - .065, 8.92, 1.55, 0, h=.2)
+    model('potted_plant_04', f'{ROOM}__decor__plant', 7.879 - .065, 8.92, 1.551, 0, h=.2)
     ac_unit(M)
     intercom(M)
     divider_mirror(M)

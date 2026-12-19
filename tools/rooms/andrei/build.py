@@ -241,9 +241,12 @@ class P:
         rx, rz, ry = r
         nu, nv = n
         def point(u, v):
-            xn = spow(math.cos(u), e[0]) * spow(math.cos(v), e[1])
-            zn = spow(math.cos(u), e[0]) * spow(math.sin(v), e[1])
+            cu = 0.0 if abs(math.cos(u)) < 1e-9 else math.cos(u)
+            xn = spow(cu, e[0]) * spow(math.cos(v), e[1])
+            zn = spow(cu, e[0]) * spow(math.sin(v), e[1])
             yn = spow(math.sin(u), e[0])
+            if abs(yn) > .96:                  # boxy blob: the ring next to the pole joins a flat cap (M-021:
+                yn = math.copysign(1.0, yn)    # a nearly-flat fan of slivers read as coplanar overlaps)
             p = (cx + rx * xn, cz + rz * zn, cy + ry * yn)
             return deform(*p, xn, zn, yn) if deform else p
         rings = [[point(-math.pi / 2 + math.pi * i / nu, 2 * math.pi * j / nv) for j in range(nv)] for i in range(1, nu)]
@@ -296,8 +299,36 @@ class P:
             out.append(f)
         return out
 
+    def outward(self):
+        """Closed pieces whose faces point inward (thin bent sheets, sharp tube bends) are flipped (M-021)."""
+        seen = set()
+        for f0 in self.bm.faces:
+            if f0 in seen:
+                continue
+            comp, stack = [], [f0]
+            seen.add(f0)
+            while stack:
+                f = stack.pop(); comp.append(f)
+                for e in f.edges:
+                    for g in e.link_faces:
+                        if g not in seen:
+                            seen.add(g); stack.append(g)
+            if any(len(e.link_faces) != 2 for f in comp for e in f.edges):
+                continue
+            pts = [tuple(v.co) for f in comp for v in f.verts]
+            c = [sum(q[i] for q in pts) / len(pts) for i in range(3)]
+            vol = 0.0
+            for f in comp:
+                vs = [[v.co[i] - c[i] for i in range(3)] for v in f.verts]
+                for i in range(1, len(vs) - 1):
+                    a, b, d = vs[0], vs[i], vs[i + 1]
+                    vol += a[0] * (b[1] * d[2] - b[2] * d[1]) - a[1] * (b[0] * d[2] - b[2] * d[0]) + a[2] * (b[0] * d[1] - b[1] * d[0])
+            if vol < 0:
+                bmesh.ops.reverse_faces(self.bm, faces=comp)
+
     def object(self, name, col, uv_scale=1.0, parent=None, origin=None):
         bmesh.ops.remove_doubles(self.bm, verts=self.bm.verts, dist=1e-6)
+        self.outward()
         me = bpy.data.meshes.new(name)
         self.bm.to_mesh(me)
         self.bm.free()
@@ -351,12 +382,25 @@ def model(asset, ctx, name, x, z, w, d, y0=0.0, h=None, yaw=0.0, decimate=None):
     ob = import_model(asset, ctx.col, name)
     clean_materials(ob)
     if decimate:
+        # Flat floors/rims stay flat: collapse decimation tilts them a little, and a tilted floor 4 mm above
+        # another flat face reads as a coplanar overlap (M-021 audit). Snap vertices back onto those planes.
+        flat = sorted({round(ob.data.vertices[i].co.z, 6) for poly in ob.data.polygons if abs(poly.normal.z) > .9999
+                       for i in poly.vertices})
+        span = max(v.co.z for v in ob.data.vertices) - min(v.co.z for v in ob.data.vertices)
         mod = ob.modifiers.new('decimate', 'DECIMATE')
         mod.ratio = decimate
         dg = bpy.context.evaluated_depsgraph_get()
         me = bpy.data.meshes.new_from_object(ob.evaluated_get(dg))
         ob.modifiers.clear()
         ob.data = me
+        tol = span * .006
+        for v in me.vertices:
+            near = min(flat, key=lambda q: abs(q - v.co.z)) if flat else None
+            if near is not None and abs(near - v.co.z) < tol:
+                v.co.z = near
+        bm = bmesh.new(); bm.from_mesh(me)                 # decimation leaves zero-area slivers
+        bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=1e-6)
+        bm.to_mesh(me); bm.free()
     fit_to(ob, x, z, w, d, y0=y0, h=h, yaw_deg=yaw)
     return ob
 
@@ -396,7 +440,8 @@ def garment(p, m, rnd, x, zr, top, ln, wd, th, mat, sleeves):
     if sleeves:
         for s in (-1, 1):
             z0 = zr + s * wd / 2 * .9
-            pts = [(x + rnd.uniform(-.01, .01), z0 - s * .012 * i * i, top - .06 - i * .12) for i in range(5)]
+            step = .12 + .008 * math.sin(x * 211 + s)       # sleeve lengths differ: neighbours' cuffs not coplanar (M-021)
+            pts = [(x + rnd.uniform(-.01, .01), z0 - s * .012 * i * i, top - .06 - i * step) for i in range(5)]
             p.tube(pts, .032, mat, seg=7)
     # hanger: hook over the rail (r 11 mm at 1.49 m) and the shoulder bar
     hc = p.mi(m.handle)
@@ -410,7 +455,7 @@ def folded(p, m, rnd, x0, x1, z0, z1, y, th, mat):
     """A folded garment: soft slab with a rolled front edge."""
     cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
     def d(x_, z_, y_, xn, zn, yn):
-        return (x_, z_, y_ + .004 * math.sin(xn * 5 + zn * 3))
+        return (x_, z_, y_ + .004 * math.sin(xn * 5 + zn * 3) * max(0.0, yn))   # flat underside rests on the shelf
     p.sq((cx, cz, y + th / 2), ((x1 - x0) / 2, (z1 - z0) / 2, th / 2), mat, e=(.25, .15), n=(6, 16), deform=d)
 
 
@@ -433,9 +478,9 @@ def wardrobe(ctx, m):
     x0, x1, z0, z1, h = 2.394, 2.394 + 1.8333, WALL_N, WALL_N + .5455, 1.9
     t = .025
     p = P()
-    p.box(x0 + .01, x1 - .01, z0, z0 + .01, .08, h - .02, m.red_in, bev=0)
-    p.box(x0, x0 + t, z0, z1, 0, h, m.red, bev=.004)
-    p.box(x1 - t, x1, z0, z1, 0, h, m.red, bev=.004)
+    p.box(x0 + t, x1 - t, z0, z0 + .01, .08, h - t, m.red_in, bev=0)              # back: between sides, under top
+    p.box(x0, x0 + t, z0, z1, 0, h - t, m.red, bev=.004)                         # sides end under the top
+    p.box(x1 - t, x1, z0, z1, 0, h - t, m.red, bev=.004)
     p.box(x0, x1, z0, z1, h - t, h, m.red, bev=.004)
     p.box(x0 + t, x1 - t, z1 - .045, z1 - .025, 0, .08, m.red, bev=.003)
     p.box(x0 + t, x1 - t, z0 + .012, z1 - .003, .08, .1, m.red, bev=.003)
@@ -469,7 +514,7 @@ def wardrobe(ctx, m):
             garment(c, m, rnd, x, zr + rnd.uniform(-.01, .01), 1.445, ln, wd, th, mat, sleeves=rnd.random() < .6)
             x += th * rnd.uniform(.6, .8)
     for k in range(6):                                                             # folded stacks
-        y = .1 + k * .24 + (.018 if k else .02)
+        y = .1 + k * .24 + (.018 if k else 0) + .001
         for i in range(rnd.randint(2, 4)):
             th = rnd.uniform(.035, .055)
             dx = rnd.uniform(-.012, .012)
@@ -480,7 +525,7 @@ def wardrobe(ctx, m):
         while x + .2 < b:
             colr = rnd.choice(['#efefec', '#1a1a1a', '#2b2f3a', '#d9d4cb', '#6d4a32'])
             for s in (0, .1):
-                sneaker(c, m, x + s, z1 - .33, z1 - .06, .1, m.flat(colr, .6), m.white if colr != '#efefec' else m.rubber)
+                sneaker(c, m, x + s, z1 - .33, z1 - .06, .1015, m.flat(colr, .6), m.white if colr != '#efefec' else m.rubber)
             x += .24
     c.box(2.45, 2.80, z0 + .05, z0 + .40, 1.568, 1.70, m.cardboard, bev=.004)
     def bag(x_, z_, y_, xn, zn, yn):
@@ -494,8 +539,8 @@ def wardrobe(ctx, m):
         c.lathe(xx, z1 - .15, [(.026, y0), (.028, y0 + .01), (.028, y0 + hh - .04), (.014, y0 + hh - .015), (.012, y0 + hh)],
                 m.white if i != 1 else m.plastic, seg=12)
     for i, colr in enumerate(['#c2263a', '#1d4fb8', '#e3b21b', '#2b8c46']):           # race medals
-        zz = z1 - .02 - i * .03
-        c.box(px[0] - .004, px[0], zz - .02, zz, 1.10 + i * .03, 1.54, m.flat(colr, .5), bev=0)
+        zz = z1 - .045 - i * .075                                                 # discs apart (no overlap)
+        c.box(px[0] - .004, px[0] + .003, zz - .02, zz, 1.10 + i * .03, 1.54, m.flat(colr, .5), bev=0)   # back hidden in the divider
         c.cyl((px[0] - .006, zz - .01, 1.10 + i * .03), (px[0] - .012, zz - .01, 1.10 + i * .03), .035,
               m.flat('#c9a23e', .3, 1.0), seg=16)
     c.object('andrei__andreiOpenWardrobe_contents', ctx.col, uv_scale=2.0, parent=ob)
@@ -508,17 +553,20 @@ def brick_column(ctx, m):
     rnd = random.Random(21)
     p = P()
     inset = .012
-    p.box(x0 + inset, x1 - inset, z0, z1 - inset, 0, H, m.mortar, bev=0)
+    p.box(x0 + inset, x1 - inset, z0 + .008, z1 - inset, 0, H, m.mortar, bev=0)   # back 8 mm off the brick ends
     ch = H / 35
     blen, gap, deep = .24, .011, .1
     for c in range(35):
         y0, y1 = c * ch + gap / 2, (c + 1) * ch - gap / 2
+        if c == 0:
+            y1 = .064               # bottom course top clear of the skirting top (0.07 m), no shared plane
         corner_front = c % 2 == 0
+        west = (c + 1) * ch > 1.9                    # this course has bricks on the face above the wardrobe
         faces = [  # (axis, fixed value, start, end, outward sign)
-            ('z', z1, x0 if (corner_front or c * ch < 1.9) else x0 + deep, x1 if corner_front else x1 - deep, 1),
+            ('z', z1, x0 if (corner_front or not west) else x0 + deep, x1 if corner_front else x1 - deep, 1),
             ('x', x1, z1 - deep if corner_front else z1, z0, 1),
         ]
-        if (c + 1) * ch > 1.9:
+        if west:
             faces.append(('x', x0, z1 - deep if corner_front else z1, z0, -1))
         for axis, fixed, a, b, sign in faces:
             L = abs(b - a)
@@ -548,20 +596,34 @@ def brick_column(ctx, m):
 def crate(ctx, m):
     """Two stacked plastic crates (CC0 plastic_crate_01) with clothes in the top one."""
     x, z, w, d = 4.909, WALL_N, .2879, .5455
-    lo = model('plastic_crate_01', ctx, 'andrei__andreiCrate', x + .005, z + .01, w - .01, d - .02, h=.25, yaw=0, decimate=.3)
+    # Clear of the skirting (12 mm proud along the north and east walls) by >= 2 mm.
+    x, z, w, d = x, z + .014, WALL_E - .014 - x - .003, d - .028
+    lo = model('plastic_crate_01', ctx, 'andrei__andreiCrate', x + .005, z, w - .005, d, h=.25, yaw=0, decimate=.3)
     dims = lo.dimensions
     if dims.x > dims.y * 1.05:      # long side along the plan's z
         bpy.data.objects.remove(lo)
-        lo = model('plastic_crate_01', ctx, 'andrei__andreiCrate', x + .005, z + .01, w - .01, d - .02, h=.25, yaw=90, decimate=.3)
+        lo = model('plastic_crate_01', ctx, 'andrei__andreiCrate', x + .005, z, w - .005, d, h=.25, yaw=90, decimate=.3)
     ctx.furniture(lo, 'andreiCrate')
+    # The model's underside has a second down-facing layer 2 mm above its bottom, overlapping it (coplanar within
+    # 2 mm, M-021 audit). It is hidden under the crate: drop it.
+    bm = bmesh.new(); bm.from_mesh(lo.data)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.normal.z < -.999 and .0008 < f.calc_center_median().z < .0035],
+                     context='FACES')
+    bm.to_mesh(lo.data); bm.free()
     top_h = lo.dimensions.z
     hi = lo.copy(); hi.data = lo.data.copy(); hi.name = 'andrei__andreiCrate_top'
     ctx.col.objects.link(hi)
-    hi.location.z = top_h
+    hi.location.z = lo.location.z + top_h + .001                  # rests 1 mm above the lower crate's rim
     attach(hi, lo)
+    # The clothes lie on the top crate's inner floor (its biggest up-facing face near the bottom).
+    floor_z = {}
+    for poly in lo.data.polygons:
+        if poly.normal.z > .999 and poly.center.z < .03:
+            floor_z[round(poly.center.z, 4)] = floor_z.get(round(poly.center.z, 4), 0) + poly.area
+    inner = max(floor_z, key=floor_z.get) if floor_z else .006
     p = P()
     rnd = random.Random(3)
-    yb = top_h + .02
+    yb = top_h + .001 + inner + .001
     for i, colr in enumerate(('#4b5563', '#2a2a2a', '#7d8ea3')):
         folded(p, m, rnd, x + .03, x + w - .03, z + .05 + i * .02, z + d - .06 - i * .03, yb + i * .045, .05, m.fabric(colr))
     p.object('andrei__andreiCrate_clothes', ctx.col, uv_scale=2.0, parent=lo)
@@ -744,8 +806,8 @@ def bed(ctx, m):
         fy0, fy1 = .058, .297
         d.box(a, b, zf - .004, zf + .016, fy0, fy1, m.wood, bev=.004, seg=2)          # front, 2-3 mm gaps
         gx0, gx1 = (a + b) / 2 - .12, (a + b) / 2 + .12
-        d.box(gx0, gx1, zf - .0045, zf + .004, fy1 - .045, fy1 - .028, m.wood_dark, bev=.003)   # finger pull
-        d.box(gx0, gx1, zf - .014, zf - .0045, fy1 - .03, fy1 - .022, m.wood, bev=.003)
+        d.box(gx0, gx1, zf - .0065, zf - .003, fy1 - .045, fy1 - .028, m.wood_dark, bev=.003)   # finger pull, 2.5 mm proud
+        d.box(gx0, gx1, zf - .014, zf - .0065, fy1 - .03, fy1 - .022, m.wood, bev=.003)
         d.box(a + .02, a + .032, zf + .016, zf + .5, .07, .24, m.wood, bev=.002)       # drawer box
         d.box(b - .032, b - .02, zf + .016, zf + .5, .07, .24, m.wood, bev=.002)
         d.box(a + .032, b - .032, zf + .488, zf + .5, .07, .24, m.wood, bev=.002)
@@ -795,10 +857,16 @@ def bed(ctx, m):
         return (x_, z_, .555 + (y_ - .555) * pinch + .006 * math.sin(xn * 4) * yn)
     b.sq((mx0 + .3, mcz + .03, .555), (.25, .32, .07), m.bedding, e=(.45, .2), n=(10, 24), deform=pillow)
     def blanket(x_, z_, y_, xn, zn, yn):
-        return (x_ + .01 * math.sin(zn * 6), z_, y_ + .004 * math.sin(xn * 5 + zn * 4))
-    for k, (hh, sh) in enumerate(((.03, 0), (.026, .028), (.024, .052))):
-        b.sq((mx1 - .2 + .006 * k, mcz - .02, .49 + .015 + sh), (.17 - .01 * k, .3 - .015 * k, hh / 2 + .006), m.blanket,
-             e=(.3, .15), n=(6, 18), deform=blanket)
+        return (x_ + .01 * math.sin(zn * 6), z_, y_ + .004 * math.sin(xn * 5 + zn * 4) * max(0.0, yn))
+    # Folded blanket on the duvet near the foot: it rests on the highest duvet point under it, and each fold
+    # rests on the one below (they used to sink into the duvet and into each other, M-021).
+    bx, bz = dx1 - .25, mcz - .02
+    under = [q[2] + .015 for row in grid for q in row if abs(q[0] - bx) < .19 and abs(q[1] - bz) < .31]
+    y = (max(under) if under else top + .045) + .001
+    for k, hh in enumerate((.03, .026, .024)):
+        ry = hh / 2 + .006
+        b.sq((bx + .006 * k, bz, y + ry), (.17 - .01 * k, .3 - .015 * k, ry), m.blanket, e=(.3, .15), n=(6, 18), deform=blanket)
+        y += 2 * ry + .001
     b.object('andrei__andreiBed_bedding', ctx.col, uv_scale=1.8, parent=ob)
 
 
@@ -813,7 +881,7 @@ def desk(ctx, m):
     p.box(px0, px0 + .02, z0 + .02, z1 - .01, 0, h - .025, m.wood, bev=.003)
     p.box(x1 - .02, x1, z0 + .02, z1 - .01, 0, h - .025, m.wood, bev=.003)
     p.box(px0 + .02, x1 - .02, z0 + .04, z1 - .01, 0, .05, m.wood_dark, bev=0)
-    p.box(px0 + .02, x1 - .02, z0 + .04, z1 - .01, .535, .55, m.wood, bev=.002)          # shelf under the drawer
+    p.box(px0 + .02, x1 - .02, z0 + .04, z1 - .02, .535, .55, m.wood, bev=.002)          # shelf under the drawer
     p.box(px0 + .02, x1 - .02, z1 - .02, z1 - .01, .05, h - .025, m.wood, bev=0)          # pedestal back
     p.box(x0 + .035, px0, z1 - .03, z1 - .012, .32, h - .025, m.wood, bev=.003)
     ob = p.object('andrei__andreiDesk', ctx.col)
@@ -851,10 +919,10 @@ def desk(ctx, m):
             kx = lx0 + .03 + k * .0198
             kz = lz1 - .04 - r * .019
             lp.box(kx, kx + .016, kz - .015, kz, h + .017, h + .0195, m.keys, bev=0)
-    lp.box(lx0 + .12, lx1 - .12, lz0 + .015, lz0 + .07, h + .017, h + .0175, m.keys, bev=0)   # trackpad
+    lp.box(lx0 + .12, lx1 - .12, lz0 + .015, lz0 + .07, h + .016, h + .0192, m.keys, bev=0)   # trackpad (2 mm proud)
     tilt = rot_about('X', -15, (lx0, lz1, h + .017))
     lp.box(lx0, lx1, lz1 - .006, lz1, h + .017, h + .017 + .225, m.laptop, bev=.004, seg=2, xf=tilt)
-    lp.box(lx0 + .012, lx1 - .012, lz1 - .0072, lz1 - .006, h + .03, h + .017 + .212, m.screen, bev=0, xf=tilt)
+    lp.box(lx0 + .012, lx1 - .012, lz1 - .0085, lz1 - .0055, h + .03, h + .017 + .212, m.screen, bev=0, xf=tilt)
     lp.object('andrei__decor__laptop', ctx.col, uv_scale=4.0)
     la = P()
     lx, lz = 4.98, 8.46
@@ -890,7 +958,7 @@ def curtains(ctx, m):
     rod.object('andrei__decor__curtain_rod', ctx.col)
 
     c = P()
-    z0, z1 = WALL_N + .035, 5.555
+    z0, z1 = WALL_N + .035, 5.51          # the sill runs 4 cm past the window (from z 5.521)
     NZ, NY = 48, 22
     folds = 7
     grid = []
@@ -1077,3 +1145,7 @@ def build(ctx):
     curtains(ctx, m)
     plants(ctx, m)
     ceiling_lamp(ctx, m)
+    # Everything rests 0.5 mm above what it stands on (floor, sill), never coplanar with it (M-021).
+    for ob in ctx.col.objects:
+        if ob.parent is None and ob.type == 'MESH':
+            ob.location.z += .0005

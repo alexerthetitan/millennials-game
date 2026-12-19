@@ -4,7 +4,7 @@ Door leaves go to the 'doors' collection as 'door__<id>' (the game shows a leaf 
 Used by run.py (room previews) and bake.py (the full apartment)."""
 import math
 import bpy
-from lib import LAYOUT, WALL_HEIGHT, bl, box, collection, hex_rgb, Parts, image_material, marble_tiles, mesh_object, pbr, room_at
+from lib import LAYOUT, WALL_HEIGHT, bl, box, collection, hex_rgb, Parts, image_material, marble_tiles, mesh_object, pbr, room_at, world_uv
 
 H = WALL_HEIGHT
 DOOR_TOP = 2.08
@@ -52,6 +52,7 @@ def wall_material(room, side, rect):
 
 
 COVERED = {}
+FLOOR_COVERED = []  # (x0, x1, z0, z1) of floor pieces already emitted
 
 
 def side_faces(rect, y0, y1, holes):
@@ -78,31 +79,49 @@ def side_faces(rect, y0, y1, holes):
                     runs.append((current, start, edge))
                 current, start = key, edge
         for room, lo, hi in runs:
-            # Overlapping wall rects in the plan give coplanar duplicate faces, which shadow each other black
-            # in Cycles: emit only the part of this run no earlier face on the same plane already covers.
-            plane = (faxis, round(fval, 4), nx + nz, round(y0, 3), round(y1, 3))
-            spans = [(lo, hi)]
-            for (c0, c1) in COVERED.setdefault(plane, []):
-                spans = [piece for (a, b) in spans for piece in ((a, min(b, c0)), (max(a, c1), b)) if piece[1] - piece[0] > 1e-4]
-            COVERED[plane].append((lo, hi))
-            for (s0, s1, h0, h1) in [q for (a, b) in spans for q in cut(a, b, y0, y1, holes)]:
+            # Overlapping wall rects in the plan (and lintels over a wall face) give coplanar duplicate faces, which
+            # shadow each other black in Cycles and z-fight in the game: emit only the part of this run that no
+            # earlier face on the same plane already covers, in both directions (along the wall and in height).
+            # Faces within 3 mm share a plane: the plan's rounded rects put the same wall face 1 mm apart (5.333 vs
+            # 5.334), which is still z-fighting distance.
+            plane = next((k for k in COVERED if k[0] == faxis and k[2] == nx + nz and abs(k[1] - fval) < .003),
+                         (faxis, fval, nx + nz))
+            pieces = [(lo, hi, y0, y1)]
+            for c in COVERED.setdefault(plane, []):
+                pieces = [q for p in pieces for q in subtract(p, c)]
+            COVERED[plane].append((lo, hi, y0, y1))
+            for (s0, s1, h0, h1) in [q for (a, b, c, e) in pieces for q in cut(a, b, c, e, holes)]:
                 yield room, name, rect, quad(faxis, fval, aaxis, s0, s1, h0, h1, nx, nz)
 
 
+def subtract(p, c):
+    """Rectangle p minus rectangle c, both (lo, hi, y0, y1): up to four pieces."""
+    a, b, y0, y1 = p
+    c0, c1, d0, d1 = c
+    if c1 <= a + 1e-4 or c0 >= b - 1e-4 or d1 <= y0 + 1e-4 or d0 >= y1 - 1e-4:
+        return [p]
+    out = []
+    if a < c0: out.append((a, c0, y0, y1))
+    if c1 < b: out.append((c1, b, y0, y1))
+    m0, m1 = max(a, c0), min(b, c1)
+    if y0 < d0: out.append((m0, m1, y0, d0))
+    if d1 < y1: out.append((m0, m1, d1, y1))
+    return [q for q in out if q[1] - q[0] > 1e-4 and q[3] - q[2] > 1e-4]
+
+
 def cut(lo, hi, y0, y1, holes):
-    pieces = [(lo, hi, y0, y1)]
-    for (h_lo, h_hi, sill, top) in holes:
-        nxt = []
-        for (a, b, c, e) in pieces:
-            if h_hi <= a or h_lo >= b or top <= c or sill >= e:
-                nxt.append((a, b, c, e)); continue
-            if a < h_lo: nxt.append((a, h_lo, c, e))
-            if h_hi < b: nxt.append((h_hi, b, c, e))
-            m0, m1 = max(a, h_lo), min(b, h_hi)
-            if c < sill: nxt.append((m0, m1, c, sill))
-            if top < e: nxt.append((m0, m1, top, e))
-        pieces = nxt
-    return [p for p in pieces if p[1] - p[0] > 1e-4 and p[3] - p[2] > 1e-4]
+    """The wall piece minus window holes, cut on a grid through every hole edge, so neighbouring pieces always
+    share whole edges (no T-junctions: weld() can then join the wall into one clean surface per side)."""
+    xs = sorted({lo, hi, *[v for (h0, h1, _s, _t) in holes for v in (h0, h1) if lo < v < hi]})
+    ys = sorted({y0, y1, *[v for (_h0, _h1, s_, t_) in holes for v in (s_, t_) if y0 < v < y1]})
+    out = []
+    for a, b in zip(xs, xs[1:]):
+        for c, e in zip(ys, ys[1:]):
+            mid_a, mid_y = (a + b) / 2, (c + e) / 2
+            if any(h0 < mid_a < h1 and s_ < mid_y < t_ for (h0, h1, s_, t_) in holes):
+                continue
+            out.append((a, b, c, e))
+    return [p for p in out if p[1] - p[0] > 1e-4 and p[3] - p[2] > 1e-4]
 
 
 def quad(faxis, fval, aaxis, s0, s1, h0, h1, nx, nz):
@@ -131,8 +150,58 @@ class Builder:
 
     def flush(self, suffix, cols):
         for room, (vs, fs, ms, fm) in self.parts.items():
-            mesh_object(f'shell__{room}__{suffix}', cols[room], vs, fs, ms, fm)
+            weld(mesh_object(f'shell__{room}__{suffix}', cols[room], vs, fs, ms, fm))
         self.parts = {}
+
+
+def weld(ob):
+    """M-021: one clean surface per wall side instead of loose 2 cm strips. Merge coincident vertices, split edges
+    at T-junctions and drop duplicate faces. Connected, the quads of a wall plane unwrap as one lightmap island:
+    no seams, no light/dark patches between strips. (No n-gon dissolve: its triangulation can overlap itself.)"""
+    import bmesh
+    from mathutils.geometry import intersect_point_line
+    me = ob.data
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    # 1.5 mm: the plan's rounded rects leave wall corners up to 1 mm apart, a crack that showed as bright/dashed
+    # hairlines down the corners (M-021 hunt A12-A14). Walls have no detail that small.
+    TOL = 1.5e-3
+    bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=TOL)
+    for rounds in range(200):  # T-junctions: a vertex lying inside another face's boundary edge splits that edge
+        split = False
+        boundary = [e for e in bm.edges if e.is_boundary]
+        verts = [v for v in bm.verts if v.is_boundary]
+        for e in boundary:
+            if not e.is_valid:
+                continue
+            a, b = e.verts[0].co, e.verts[1].co
+            length = (b - a).length
+            for v in verts:
+                if v in e.verts or not v.is_valid:
+                    continue
+                p, t = intersect_point_line(v.co, a, b)
+                if TOL < t * length < length - TOL and (p - v.co).length < TOL:
+                    _e, nv = bmesh.utils.edge_split(e, e.verts[0], t)
+                    bmesh.ops.pointmerge(bm, verts=[nv, v], merge_co=v.co)
+                    split = True
+                    break
+        if not split:
+            break
+        bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=TOL)
+    else:
+        print(f'WELD WARNING {ob.name}: T-junctions left after 200 rounds')
+    seen = {}
+    bm.verts.index_update()
+    for f in list(bm.faces):
+        key = tuple(sorted(v.index for v in f.verts))
+        if key in seen:
+            bm.faces.remove(f)
+        else:
+            seen[key] = f
+    bm.to_mesh(me)
+    bm.free()
+    me.update()
+    world_uv(ob)
 
 
 def windows_on(rect):
@@ -149,6 +218,7 @@ def build_shell(rooms=None):
     """Build the shell for the given room ids (default: all). Returns {room: collection}."""
     wanted = set(rooms or [r['id'] for r in LAYOUT['rooms']])
     COVERED.clear()
+    FLOOR_COVERED.clear()
     root = collection('shell')
     cols = {r['id']: collection(f'shell__{r["id"]}', root) for r in LAYOUT['rooms']}
     doors_col = collection('doors')
@@ -174,7 +244,8 @@ def build_shell(rooms=None):
         for room, side, r, verts in side_faces(rect, y0, y1, holes):
             if room in wanted:
                 b.add(room, verts, wall_material(room, side, r))
-        if y0 > 0:  # underside of a lintel
+        # Underside of a lintel; door openings get a wooden jamb head there instead (both drawn z-fought, M-021).
+        if y0 > 0 and not any(same(rect, d['box']) for d in LAYOUT['doors']) and not same(rect, FRONT):
             room = room_at(rect['x'] + rect['w'] / 2 + .01, rect['z'] + rect['d'] / 2 + .01)
             if room in wanted:
                 x, z, w, d = rect['x'], rect['z'], rect['w'], rect['d']
@@ -185,18 +256,21 @@ def build_shell(rooms=None):
             if room not in wanted: continue
             wb = win['box']
             x, z, w, d, s, t = wb['x'], wb['z'], wb['w'], wb['d'], win['sill'], win['top']
-            for verts in ([bl(x, z, s), bl(x + w, z, s), bl(x + w, z + d, s), bl(x, z + d, s)],
-                          [bl(x, z + d, t), bl(x + w, z + d, t), bl(x + w, z, t), bl(x, z, t)]):
+            # Sill reveal faces up, head reveal faces down (both were wound the other way, M-021 audit).
+            for verts in ([bl(x, z + d, s), bl(x + w, z + d, s), bl(x + w, z, s), bl(x, z, s)],
+                          [bl(x, z, t), bl(x + w, z, t), bl(x + w, z + d, t), bl(x, z + d, t)]):
                 b.add(room, verts, trim)
+            # Side reveals face into the opening (reversed from the M-019 winding, which faced into the wall).
             if w < d:
-                b.add(room, [bl(x, z, s), bl(x, z, t), bl(x + w, z, t), bl(x + w, z, s)], trim)
-                b.add(room, [bl(x + w, z + d, s), bl(x + w, z + d, t), bl(x, z + d, t), bl(x, z + d, s)], trim)
+                b.add(room, [bl(x + w, z, s), bl(x + w, z, t), bl(x, z, t), bl(x, z, s)], trim)
+                b.add(room, [bl(x, z + d, s), bl(x, z + d, t), bl(x + w, z + d, t), bl(x + w, z + d, s)], trim)
             else:
-                b.add(room, [bl(x, z + d, s), bl(x, z + d, t), bl(x, z, t), bl(x, z, s)], trim)
-                b.add(room, [bl(x + w, z, s), bl(x + w, z, t), bl(x + w, z + d, t), bl(x + w, z + d, s)], trim)
+                b.add(room, [bl(x, z, s), bl(x, z, t), bl(x, z + d, t), bl(x, z + d, s)], trim)
+                b.add(room, [bl(x + w, z + d, s), bl(x + w, z + d, t), bl(x + w, z, t), bl(x + w, z, s)], trim)
     b.flush('walls', cols)
 
     # Floors and ceilings over each room area.
+    floor_mats = {}
     for room in LAYOUT['rooms']:
         rid = room['id']
         if rid not in wanted: continue
@@ -206,19 +280,46 @@ def build_shell(rooms=None):
             floor = image_material('floor_kitchen_stone', marble_tiles('floor_kitchen_stone', **KITCHEN_FLOOR), .35)
         else:
             floor = image_material('floor_grey_marble', marble_tiles('floor_grey_marble', **GREY_FLOOR), .3)
+        floor_mats[rid] = floor
         for a in room['areas']:
-            x, z, w, d = a['x'], a['z'], a['w'], a['d']
-            b.add(rid, [bl(x, z + d, 0), bl(x + w, z + d, 0), bl(x + w, z, 0), bl(x, z, 0)], floor)
-            b.add(rid, [bl(x, z, H), bl(x + w, z, H), bl(x + w, z + d, H), bl(x, z + d, H)], plaster_white)
+            # Room areas overlap a little at thresholds: each floor/ceiling piece skips what an earlier one covers.
+            pieces = [(a['x'], a['x'] + a['w'], a['z'], a['z'] + a['d'])]
+            for c in FLOOR_COVERED:
+                pieces = [q for p in pieces for q in subtract(p, c)]
+            FLOOR_COVERED.append((a['x'], a['x'] + a['w'], a['z'], a['z'] + a['d']))
+            for x0, x1, z0, z1 in pieces:
+                if x1 - x0 < 1e-4 or z1 - z0 < 1e-4: continue
+                b.add(rid, [bl(x0, z1, 0), bl(x1, z1, 0), bl(x1, z0, 0), bl(x0, z0, 0)], floor)
+                b.add(rid, [bl(x0, z0, H), bl(x1, z0, H), bl(x1, z1, H), bl(x0, z1, H)], plaster_white)
+    # Thresholds: the floor (and the soffit) under each door opening and the balcony doorway is inside the wall's plan
+    # rect, so no room area covers it and the background showed through as a bright line (M-021 hunt A22).
+    openings = [d['box'] for d in LAYOUT['doors']] + [LAYOUT['balconyDoorway'], FRONT]
+    for r in openings:
+        vertical = r['w'] < r['d']
+        x, z, w, d = r['x'], r['z'], r['w'], r['d']
+        room = room_at(x - .05, z + d / 2) if vertical else room_at(x + w / 2, z - .05)
+        if room not in wanted or room not in floor_mats:
+            room = room_at(x + w + .05, z + d / 2) if vertical else room_at(x + w / 2, z + d + .05)
+        if room not in wanted or room not in floor_mats: continue
+        pieces = [(x, x + w, z, z + d)]
+        for c in FLOOR_COVERED:
+            pieces = [q for p_ in pieces for q in subtract(p_, c)]
+        FLOOR_COVERED.append((x, x + w, z, z + d))
+        for x0, x1, z0, z1 in pieces:
+            b.add(room, [bl(x0, z1, 0), bl(x1, z1, 0), bl(x1, z0, 0), bl(x0, z0, 0)], floor_mats[room])
     b.flush('floor', cols)
 
     # Skirting along painted walls (not in the tiled rooms).
     skirting = pbr('skirting', 'oak_veneer_01', tint=(.85, .78, .7), normal_strength=.2)
+    COVERED.clear()  # the skirting dedupes against itself only: the walls' entries on the same planes removed it all
     for rect, y0, y1, wins in solids:
         if y0 > 0: continue
         for room, side, r, verts in side_faces(rect, 0, .07, []):
             if room not in wanted or room in TILED: continue
             off = {'W': (-.012, 0), 'E': (.012, 0), 'N': (0, -.012), 'S': (0, .012)}[side]
+            # N/S runs stand 3 mm taller: at inner corners the two runs' 12 mm top strips overlap in one plane.
+            lift = .003 if side in 'NS' else 0
+            verts = [(v[0], v[1], v[2] + lift if v[2] > .05 else v[2]) for v in verts]
             moved = [(v[0] + off[0], v[1] - off[1], v[2]) for v in verts]
             b.add(room, moved, skirting)
             top = [moved[3], moved[2], verts[2], verts[3]] if moved[2][2] > .05 else None
@@ -257,23 +358,46 @@ def build_shell(rooms=None):
     leaf_mats = {'andrei': pbr('door_red', colour=hex_rgb('#8c2621'), roughness=.35)}
     frosted = pbr('door_frosted', colour=(.9, .93, .94), roughness=.25, alpha=.55)
     for door in list(LAYOUT['doors']) + [{'id': 'front', 'box': FRONT, 'glass': False}]:
-        r = door['box']
+        r = dict(door['box'])
         vertical = r['w'] < r['d']
+        # The walls beside an opening can be a plan pixel thicker than the door box: frames and linings follow the
+        # wall faces, or the architrave sits inside the wall and z-fights with it (M-021 audit).
+        if vertical:
+            beside = [q for q in WALLS if abs(q['z'] + q['d'] - r['z']) < .02 or abs(q['z'] - (r['z'] + r['d'])) < .02]
+            beside = [q for q in beside if q['x'] < r['x'] + r['w'] and q['x'] + q['w'] > r['x'] and not same(q, FRONT)]
+            if beside:
+                x0, x1 = min(q['x'] for q in beside), max(q['x'] + q['w'] for q in beside)
+                r['x'], r['w'] = min(r['x'], x0), max(r['x'] + r['w'], x1) - min(r['x'], x0)
+        else:
+            beside = [q for q in WALLS if abs(q['x'] + q['w'] - r['x']) < .02 or abs(q['x'] - (r['x'] + r['w'])) < .02]
+            beside = [q for q in beside if q['z'] < r['z'] + r['d'] and q['z'] + q['d'] > r['z'] and not same(q, FRONT)]
+            if beside:
+                z0, z1 = min(q['z'] for q in beside), max(q['z'] + q['d'] for q in beside)
+                r['z'], r['d'] = min(r['z'], z0), max(r['z'] + r['d'], z1) - min(r['z'], z0)
         x, z, w, d = r['x'], r['z'], r['w'], r['d']
         sides = [room_at(x - .05, z + d / 2), room_at(x + w + .05, z + d / 2)] if vertical else \
                 [room_at(x + w / 2, z - .05), room_at(x + w / 2, z + d + .05)]
         for k, room in enumerate(sides):
             if room not in wanted: continue
             col = cols[room]
+            def width(at):
+                # Architrave width, narrowed where a perpendicular wall is closer than 7 cm (it ran into it).
+                wa = .07
+                while wa > 0 and any(inside_wall(*at(t)) for t in (wa - .002, wa / 2)): wa -= .005
+                return wa
             if vertical:
-                fx = x - .015 if k == 0 else x + w
-                box(f'shell__{room}__frame_{door["id"]}_a', col, fx, z - .07, .015, .07, 0, DOOR_TOP + .07, veneer)
-                box(f'shell__{room}__frame_{door["id"]}_b', col, fx, z + d, .015, .07, 0, DOOR_TOP + .07, veneer)
+                fx = x - .016 if k == 0 else x + w + .001
+                wa = width(lambda t: (fx + .008, z - t))
+                wb = width(lambda t: (fx + .008, z + d + t))
+                if wa > .01: box(f'shell__{room}__frame_{door["id"]}_a', col, fx, z - wa, .015, wa, 0, DOOR_TOP + .07, veneer)
+                if wb > .01: box(f'shell__{room}__frame_{door["id"]}_b', col, fx, z + d, .015, wb, 0, DOOR_TOP + .07, veneer)
                 box(f'shell__{room}__frame_{door["id"]}_top', col, fx, z, .015, d, DOOR_TOP, .07, veneer)
             else:
-                fz = z - .015 if k == 0 else z + d
-                box(f'shell__{room}__frame_{door["id"]}_a', col, x - .07, fz, .07, .015, 0, DOOR_TOP + .07, veneer)
-                box(f'shell__{room}__frame_{door["id"]}_b', col, x + w, fz, .07, .015, 0, DOOR_TOP + .07, veneer)
+                fz = z - .016 if k == 0 else z + d + .001
+                wa = width(lambda t: (x - t, fz + .008))
+                wb = width(lambda t: (x + w + t, fz + .008))
+                if wa > .01: box(f'shell__{room}__frame_{door["id"]}_a', col, x - wa, fz, wa, .015, 0, DOOR_TOP + .07, veneer)
+                if wb > .01: box(f'shell__{room}__frame_{door["id"]}_b', col, x + w, fz, wb, .015, 0, DOOR_TOP + .07, veneer)
                 box(f'shell__{room}__frame_{door["id"]}_top', col, x, fz, w, .015, DOOR_TOP, .07, veneer)
         if door['id'] == 'front':
             mat = pbr('door_front', 'walnut_veneer', normal_strength=.4)
@@ -284,15 +408,23 @@ def build_shell(rooms=None):
         lining_room = next((r for r in sides if r in wanted), None)
         if lining_room:
             col = cols[lining_room]
+            # 4 mm inside both wall faces, the head between the side linings and under DOOR_TOP: no lining face is
+            # coplanar with a wall face or with another lining (the M-021 audit found them z-fighting).
+            e = .004
+            # Side linings stop where the head starts; the head runs the full wall depth (its 1 mm edge faces sit in
+            # the opening, under the lintel face, so nothing is coplanar) — an inset head left a 4 mm slit open to the
+            # lintel's inside along both wall faces (M-021 review).
+            t0 = DOOR_TOP - .002
             if vertical:
-                box(f'shell__{lining_room}__jamb_{door["id"]}_a', col, x, z, w, .015, 0, DOOR_TOP, veneer)
-                box(f'shell__{lining_room}__jamb_{door["id"]}_b', col, x, z + d - .015, w, .015, 0, DOOR_TOP, veneer)
-                box(f'shell__{lining_room}__jamb_{door["id"]}_head', col, x, z, w, d, DOOR_TOP - .001, .001, veneer)
+                box(f'shell__{lining_room}__jamb_{door["id"]}_a', col, x + e, z, w - 2 * e, .015, 0, t0, veneer)
+                box(f'shell__{lining_room}__jamb_{door["id"]}_b', col, x + e, z + d - .015, w - 2 * e, .015, 0, t0, veneer)
+                box(f'shell__{lining_room}__jamb_{door["id"]}_head', col, x, z + .015, w, d - .03, t0, .002, veneer)
             else:
-                box(f'shell__{lining_room}__jamb_{door["id"]}_a', col, x, z, .015, d, 0, DOOR_TOP, veneer)
-                box(f'shell__{lining_room}__jamb_{door["id"]}_b', col, x + w - .015, z, .015, d, 0, DOOR_TOP, veneer)
-                box(f'shell__{lining_room}__jamb_{door["id"]}_head', col, x, z, w, d, DOOR_TOP - .001, .001, veneer)
-        door_leaf(door, x, z, w, d, vertical, mat, frosted, doors_col)
+                box(f'shell__{lining_room}__jamb_{door["id"]}_a', col, x, z + e, .015, d - 2 * e, 0, t0, veneer)
+                box(f'shell__{lining_room}__jamb_{door["id"]}_b', col, x + w - .015, z + e, .015, d - 2 * e, 0, t0, veneer)
+                box(f'shell__{lining_room}__jamb_{door["id"]}_head', col, x + .015, z, w - .03, d, t0, .002, veneer)
+        b0 = door['box']  # the leaf follows the plan's door box, not the widened frame box
+        door_leaf(door, b0['x'], b0['z'], b0['w'], b0['d'], vertical, mat, frosted, doors_col)
 
     # The arch between the entrance hall and the interior hall: a header over the opening at the dividing wall.
     if 'hall' in wanted:
@@ -324,8 +456,9 @@ def window_unit(name, col, cx, cz, span, depth, sill, top, normal, pvc, glass, t
         y0, y1 = -.01, fd / 2 + .012
         frame.box(a, b, y0, y1, f + .004, f + .004 + sw, bevel=.007)
         frame.box(a, b, y0, y1, h - f - .004 - sw, h - f - .004, bevel=.007)
-        frame.box(a, a + sw, y0, y1, f + .004, h - f - .004, bevel=.007)
-        frame.box(b - sw, b, y0, y1, f + .004, h - f - .004, bevel=.007)
+        # Stiles between the rails, not over them: overlapping boxes put coplanar faces in one mesh (M-021 audit).
+        frame.box(a, a + sw, y0, y1, f + .004 + sw, h - f - .004 - sw, bevel=.007)
+        frame.box(b - sw, b, y0, y1, f + .004 + sw, h - f - .004 - sw, bevel=.007)
         panes.append((a + sw, b - sw, f + .004 + sw, h - f - .004 - sw))
         hx = b - .03 if x1 < 0 else a + .03                                  # handle near the mullion
         frame.box(hx - .012, hx + .012, y1, y1 + .012, h / 2 - .04, h / 2 + .04, bevel=.004, mat=1)
@@ -341,7 +474,8 @@ def window_unit(name, col, cx, cz, span, depth, sill, top, normal, pvc, glass, t
         g.box(x0 - .005, x1 + .005, .008, .014, z0 - .005, z1 + .005, bevel=0)
     g.build(f'{name}_glass', col, [glass], matrix=m)
     # Sill on the room side, from the wall face, slightly wider than the opening.
-    sill_parts = Parts().box(-hw - .04, hw + .04, depth / 2 - .01, depth / 2 + .2, -.03, 0, bevel=.006, segments=2)
+    # It starts 1 mm in front of the wall face: it overlapped the sill reveal by 1 cm, coplanar (M-021 audit).
+    sill_parts = Parts().box(-hw - .04, hw + .04, depth / 2 + .001, depth / 2 + .2, -.03, 0, bevel=.006, segments=2)
     sill_parts.build(f'{name}_sill', col, [trim], matrix=m)
     # Panel radiator: back plate, front plate with vertical ribs, brackets, valve.
     rad = Parts()
@@ -352,8 +486,8 @@ def window_unit(name, col, cx, cz, span, depth, sill, top, normal, pvc, glass, t
     n = max(4, int(rl / .05))
     for k in range(n):
         x = -rl / 2 + (k + .5) * rl / n
-        rad.box(x - .012, x + .012, y0r + .02, y0r + .05, zlo + .02, zhi - .02, bevel=.004)
-    rad.box(-rl / 2, rl / 2, y0r + .02, y0r + .05, zhi - .03, zhi, bevel=.004)       # top grille
+        rad.box(x - .012, x + .012, y0r + .021, y0r + .049, zlo + .02, zhi - .031, bevel=.004)
+    rad.box(-rl / 2, rl / 2, y0r + .021, y0r + .049, zhi - .03, zhi - .003, bevel=.004)  # top grille, inside the plates
     for x in (-rl / 2 + .1, rl / 2 - .1):
         rad.box(x - .015, x + .015, depth / 2, y0r, zhi - .12, zhi - .06, bevel=.003)  # brackets
     rad.cyl((rl / 2 + .03, y0r + .035, zlo + .05), .014, .07, axis='z', segments=14, mat=0)  # valve
@@ -413,8 +547,9 @@ def door_leaf(door, x, z, w, d, vertical, mat, frosted, col):
         for s_ in (-1, 1):   # glazing beads
             parts.box(.11, width - .11, s_ * t / 2 - .006, s_ * t / 2 + .006, .335, .355, bevel=.003)
             parts.box(.11, width - .11, s_ * t / 2 - .006, s_ * t / 2 + .006, 1.845, 1.865, bevel=.003)
-            parts.box(.11, .13, s_ * t / 2 - .006, s_ * t / 2 + .006, .34, 1.86, bevel=.003)
-            parts.box(width - .13, width - .11, s_ * t / 2 - .006, s_ * t / 2 + .006, .34, 1.86, bevel=.003)
+            # Side beads between the top and bottom beads (they overlapped them, coplanar, M-021 audit).
+            parts.box(.11, .13, s_ * t / 2 - .006, s_ * t / 2 + .006, .355, 1.845, bevel=.003)
+            parts.box(width - .13, width - .11, s_ * t / 2 - .006, s_ * t / 2 + .006, .355, 1.845, bevel=.003)
     else:
         # Flush slab like the photos (hallway-4-views.jpg), rounded edges.
         parts.box(0, width, -t / 2, t / 2, .005, top, bevel=.006, segments=3)
@@ -455,23 +590,38 @@ def switches(rooms=None):
     for room in LAYOUT['rooms']:
         if rooms and room['id'] not in rooms: continue
         sx, sz = room['switch']['x'], room['switch']['z']
-        # Put it on the nearest wall face.
-        # The nearest wall face that faces into the switch's own room and runs past the switch.
+        # The nearest wall face that faces into the switch's own room. The plate is clamped onto the face, so a point
+        # up to 10 cm past a face's end still counts (the living switch point sits 1.5 cm into its door opening and the
+        # plate used to go onto the west wall, 1.07 m away, M-021); the room test runs at the clamped spot.
         best = None
         for r in WALLS:
             for (nx, nz, fx, fz) in ((-1, 0, r['x'], None), (1, 0, r['x'] + r['w'], None), (0, -1, None, r['z']), (0, 1, None, r['z'] + r['d'])):
-                if fx is not None and r['z'] + .04 <= sz <= r['z'] + r['d'] - .04:
-                    d = abs(sx - fx)
-                    front = room_at(fx + nx * .06, sz)
-                elif fz is not None and r['x'] + .04 <= sx <= r['x'] + r['w'] - .04:
-                    d = abs(sz - fz)
-                    front = room_at(sx, fz + nz * .06)
+                if (r['d'] if fx is not None else r['w']) < .15: continue  # a wall end / door reveal
+                if fx is not None:
+                    if not r['z'] - .1 <= sz <= r['z'] + r['d'] + .1: continue
+                    px, pz = fx, min(max(sz, r['z'] + .045), r['z'] + r['d'] - .045)
                 else:
-                    continue
-                if front == room['id'] and not inside_wall(*((fx + nx * .06, sz) if fx is not None else (sx, fz + nz * .06))) \
-                        and (best is None or d < best[0]):
-                    best = (d, nx, nz, fx, fz)
-        _, nx, nz, fx, fz = best
+                    if not r['x'] - .1 <= sx <= r['x'] + r['w'] + .1: continue
+                    px, pz = min(max(sx, r['x'] + .045), r['x'] + r['w'] - .045), fz
+                d = math.hypot(px - sx, pz - sz)
+                ax, az = px + nx * .02, pz + nz * .02
+                if room_at(ax, az) == room['id'] and not inside_wall(ax, az) and (best is None or d < best[0]):
+                    best = (d, nx, nz, fx, fz, px, pz)
+        _, nx, nz, fx, fz, px, pz = best
+        if fx is not None: sz = pz
+        else: sx = px
+        # Keep the plate clear of a door architrave (7 cm wide, it ran into three of them, M-021 audit): slide it along
+        # the wall past the architrave (living 10 cm, the rest ≤ 4 cm; the USE reach is 1.25 m).
+        for door in LAYOUT['doors']:
+            r = door['box']
+            if fx is not None and r['w'] < r['d'] and (abs(r['x'] - fx) < .2 or abs(r['x'] + r['w'] - fx) < .2):
+                lo, hi = r['z'] - .075, r['z'] + r['d'] + .075
+                if lo < sz + .04 and sz - .04 < hi:
+                    sz = hi + .042 if sz > r['z'] + r['d'] / 2 else lo - .042
+            if fz is not None and r['w'] >= r['d'] and (abs(r['z'] - fz) < .2 or abs(r['z'] + r['d'] - fz) < .2):
+                lo, hi = r['x'] - .075, r['x'] + r['w'] + .075
+                if lo < sx + .04 and sx - .04 < hi:
+                    sx = hi + .042 if sx > r['x'] + r['w'] / 2 else lo - .042
         col = collection(f'shell__{room["id"]}')
         if fx is not None:
             x0 = fx if nx > 0 else fx - .012

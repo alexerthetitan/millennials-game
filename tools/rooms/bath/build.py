@@ -262,8 +262,8 @@ def rect_path(x0, x1, z0, z1, y, r=.01, seg=3):
 
 def build(ctx):
     col = ctx.col
-    ceramic = pbr('bath_ceramic', colour=hex_rgb('#f3f3f1'), roughness=.12)
-    enamel = pbr('bath_enamel', colour=hex_rgb('#f1f2f0'), roughness=.1)
+    ceramic = pbr('bath_ceramic', colour=hex_rgb('#f5f6f6'), roughness=.1)   # glazed: near white, a hair cool under the warm bulb
+    enamel = pbr('bath_enamel', colour=hex_rgb('#f3f5f5'), roughness=.08)
     chrome = pbr('bath_chrome', colour=(.92, .92, .93), roughness=.12, metallic=1.0)
     mirror_m = pbr('bath_mirror', colour=(.96, .97, .97), roughness=.02, metallic=1.0)
     mirror_edge = pbr('bath_mirror_edge', colour=(.78, .86, .84), roughness=.08)
@@ -299,13 +299,14 @@ def build(ctx):
         rrect(cx + .03, cz, w - .37, d - .33, .10, .16),
     ], enamel, cap_last='up')  # no bottom cap: the cavity reaches below it, and closing it made bmesh flip
     ctx.furniture(tub, 'bathtub')  # every face into the enamel (a black bake inside the tub); the apron hides it
-    apron = rounded_block('bath__bathtub_apron', col, x0 + .003, x1 - .003, z1 - .05, z1 - .004, 0, .47, tiles, r=.006, top_r=.004)
+    apron = rounded_block('bath__bathtub_apron', col, x0 + .003, x1 - .003, z1 - .05, z1 - .004, .001, .47, tiles, r=.006, top_r=.004)
     drain = loft('bath__bathtub_drain', col, [circle(x0 + .2, cz, .025, .161, 16), circle(x0 + .2, cz, .022, .164, 16)], chrome, 'down', 'up')
     # Wall mixer on the west wall: two eccentric connectors, a horizontal body, cross knobs, curved spout.
+    # 4.943, not on the wall (4.925): the tub collider starts at 4.97 and children must stay within 3 cm of it.
     tx, tz, ty = 4.943, 1.45, .74
     mix = [tube('bath__bathtub_mixer_body', col, [(tx + .045, tz - .085, ty), (tx + .045, tz + .085, ty)], .02, chrome, 16),
-           tube('bath__bathtub_mixer_link_a', col, [(tx, tz - .075, ty), (tx + .045, tz - .075, ty)], .01, chrome),
-           tube('bath__bathtub_mixer_link_b', col, [(tx, tz + .075, ty), (tx + .045, tz + .075, ty)], .01, chrome),
+           tube('bath__bathtub_mixer_link_a', col, [(tx + .003, tz - .075, ty), (tx + .045, tz - .075, ty)], .01, chrome),
+           tube('bath__bathtub_mixer_link_b', col, [(tx + .003, tz + .075, ty), (tx + .045, tz + .075, ty)], .01, chrome),
            loft('bath__bathtub_flange_a', col, [ring_x(tx, tz - .075, ty, .025, 16), ring_x(tx + .006, tz - .075, ty, .022, 16)], chrome, 'up', 'up'),
            loft('bath__bathtub_flange_b', col, [ring_x(tx, tz + .075, ty, .025, 16), ring_x(tx + .006, tz + .075, ty, .022, 16)], chrome, 'up', 'up'),
            tube('bath__bathtub_spout', col, bezier((tx + .045, tz, ty - .01), (tx + .16, tz, ty - .005), (tx + .17, tz, ty - .07), 10), .011, chrome),
@@ -319,14 +320,14 @@ def build(ctx):
     hose = tube('bath__bathtub_hose', col, bezier((tx + .045, tz, ty - .02), (tx + .12, tz - .02, .05), (5.16, 1.36, .19), 16), .008, chrome, 8)
     head = [tube('bath__bathtub_shower_handle', col, [(5.16, 1.36, .19), (5.34, 1.33, .19)], .014, chrome, 12, radii=[.012, .016]),
             loft('bath__bathtub_shower_head', col, [circle(5.38, 1.33, .03, .162, 20), circle(5.38, 1.33, .042, .18, 20), circle(5.38, 1.33, .04, .19, 20)], chrome, 'down', 'up')]
-    duck = model('rubber_duck_toy', col, 'bath__bathtub_duck', 6.50, 1.112, .07, .055, y0=top, yaw=-30)
+    duck = model('rubber_duck_toy', col, 'bath__bathtub_duck', 6.50, 1.112, .07, .055, y0=top + .001, yaw=-30)
     curtain = curtain_mesh(col, curtain_m)
     for p in [apron, drain, hose, duck, curtain] + mix + head:
         parent(p, tub)
 
     # Curtain rail wall to wall over the tub front (decor, above 1.9 m) with flanges and curtain rings.
     rail_y = 2.0
-    rail = [tube('bath__decor__curtain_rail', col, [(WALL_W, 1.79, rail_y), (WALL_E, 1.79, rail_y)], .011, chrome, 12),
+    rail = [tube('bath__decor__curtain_rail', col, [(WALL_W + .004, 1.79, rail_y), (WALL_E - .004, 1.79, rail_y)], .011, chrome, 12),
             loft('bath__decor__rail_flange_w', col, [ring_x(WALL_W, 1.79, rail_y, .028, 16), ring_x(WALL_W + .01, 1.79, rail_y, .02, 16)], chrome, 'up', 'up'),
             loft('bath__decor__rail_flange_e', col, [ring_x(WALL_E, 1.79, rail_y, .028, 16), ring_x(WALL_E - .01, 1.79, rail_y, .02, 16)], chrome, 'up', 'up')]
     for i in range(12):
@@ -354,9 +355,12 @@ def build(ctx):
     ctx.furniture(basin, 'bathSink')
     px = back - .11
     ped = loft('bath__bathSink_pedestal', col, [
-        rrect(px, scz, .20, .25, .09, 0), rrect(px, scz, .19, .24, .085, .015), rrect(px, scz, .16, .2, .075, .06),
+        rrect(px, scz, .20, .25, .09, .001), rrect(px, scz, .19, .24, .085, .015), rrect(px, scz, .16, .2, .075, .06),
         rrect(px, scz, .125, .15, .055, .30), rrect(px, scz, .13, .16, .06, .50), rrect(px, scz, .2, .24, .09, .67),
     ], ceramic, 'down', 'up')
+    # One mesh with the basin: alone the basin is under the bake's 0.6 m probe size and gets a single lightmap
+    # texel (flat taupe on the phone, M-019 note); with the pedestal it is a lightmapped piece.
+    basin = join([basin, ped], 'bath__bathSink')
     tpx = back - .055
     drain_s = loft('bath__bathSink_drain', col, [circle(scx - .02, scz, .018, .731, 12), circle(scx - .02, scz, .016, .733, 12)], chrome, 'down', 'up')
     tap = [loft('bath__bathSink_tap', col, [circle(tpx, scz, .024, .85, 16), circle(tpx, scz, .022, .86, 16), circle(tpx, scz, .019, .95, 16),
@@ -377,13 +381,13 @@ def build(ctx):
             tube('bath__bathSink_soap_pump', col, [(tpx, sz1 - .05, .96), (tpx, sz1 - .05, .99), (tpx - .035, sz1 - .05, .99)], .006, black, 8),
             bottle('bath__bathSink_bottle', col, tpx + .01, sz1 - .1, .852, .02, .13, white_pl, cap_mat=pink)]
     comb = rounded_block('bath__bathSink_soapbar', col, scx - .09, scx - .03, sz1 - .06, sz1 - .02, .852, .87, pink, r=.012, top_r=.008, seg=3)
-    for p in [ped, drain_s, cup, comb] + tap + brushes + soap:
+    for p in [drain_s, cup, comb] + tap + brushes + soap:
         parent(p, basin)
 
     # ----- toilet: bowl facing west, cistern on the east wall, seat and lid [open] closed -----
     tcz, bcx = 3.303, back - .315
     toilet = loft('bath__bathToilet', col, [
-        rrect(bcx + .04, tcz, .27, .22, .09, 0),
+        rrect(bcx + .04, tcz, .27, .22, .09, .001),
         rrect(bcx + .04, tcz, .25, .2, .085, .02),
         rrect(bcx + .03, tcz, .22, .18, .08, .17),
         rrect(bcx + .01, tcz, .34, .29, .13, .30),
@@ -397,14 +401,18 @@ def build(ctx):
     ], ceramic, cap_first='down', cap_last='up')
     ctx.furniture(toilet, 'bathToilet')
     cis_x0 = back - .165
+    # Bowl, neck, cistern and cistern lid are one ceramic mesh, so the toilet is a lightmapped piece instead of
+    # four single-texel probes (each part alone is under the bake's 0.6 m probe size).
+    toilet = join([toilet,
+                   rounded_block('bath__bathToilet_cistern', col, cis_x0, back, tcz - .19, tcz + .19, .40, .745, ceramic, r=.035, top_r=.01),
+                   rounded_block('bath__bathToilet_cistern_lid', col, cis_x0 - .01, back, tcz - .2, tcz + .2, .74, .78, ceramic, r=.04, top_r=.018),
+                   rounded_block('bath__bathToilet_neck', col, bcx + .12, cis_x0 + .02, tcz - .11, tcz + .11, .26, .41, ceramic, r=.05, top_r=.01)],
+                  'bath__bathToilet')
     tparts = [
         loft('bath__bathToilet_water', col, [rrect(bcx + .025, tcz, .17, .13, .06, .26)], water, None, 'up', smooth=False),
-        rounded_block('bath__bathToilet_cistern', col, cis_x0, back, tcz - .19, tcz + .19, .40, .74, ceramic, r=.035, top_r=.01),
-        rounded_block('bath__bathToilet_cistern_lid', col, cis_x0 - .01, back, tcz - .2, tcz + .2, .74, .78, ceramic, r=.04, top_r=.018),
         loft('bath__bathToilet_button', col, [circle(back - .07, tcz, .028, .779, 20), circle(back - .07, tcz, .026, .786, 20),
                                               circle(back - .07, tcz, .022, .788, 20)], chrome, 'down', 'up'),
-        rounded_block('bath__bathToilet_neck', col, bcx + .12, cis_x0 + .02, tcz - .11, tcz + .11, .26, .41, ceramic, r=.05, top_r=.01),
-        model('plunger', col, 'bath__bathToilet_plunger', bcx - .14, 3.495, .1, .1, h=.44),
+        model('plunger', col, 'bath__bathToilet_plunger', bcx - .14, 3.495, .1, .1, y0=.001, h=.44),
     ]
     hinge_x, seat_y = cis_x0 - .025, .40
     seat = loft('bath__bathToilet__open_seat', col, [
@@ -457,18 +465,18 @@ def build(ctx):
     join(roll, 'bath__decor__paper')
 
     # Grey bath mat in front of the tub (flat, 1.5 cm, rounded corners).
-    rounded_block('bath__decor__bath_mat', col, 5.25, 5.85, 1.86, 2.26, 0, .015, mat_grey, r=.03, top_r=.006, seg=4)
+    rounded_block('bath__decor__bath_mat', col, 5.25, 5.85, 1.86, 2.26, .001, .016, mat_grey, r=.03, top_r=.006, seg=4)
 
     # Pedal bin next to the pedestal (inside the sink footprint) and a cleaner bottle.
     bxx, bzz = sx0 + .1, sz1 - .1
     bin_parts = [loft('bath__decor__bin', col, [circle(bxx, bzz, .082, .02, 24), circle(bxx, bzz, .09, .215, 24), circle(bxx, bzz, .088, .215, 24),
                                                 circle(bxx, bzz, .08, .03, 24)], bin_m, None, 'down'),
-                 loft('bath__decor__bin_base', col, [circle(bxx, bzz, .085, 0, 24), circle(bxx, bzz, .087, .035, 24), circle(bxx, bzz, .082, .04, 24)], bin_base, 'down', 'up'),
+                 loft('bath__decor__bin_base', col, [circle(bxx, bzz, .085, .001, 24), circle(bxx, bzz, .087, .035, 24), circle(bxx, bzz, .082, .04, 24)], bin_base, 'down', 'up'),
                  loft('bath__decor__bin_lid', col, [circle(bxx, bzz, .093, .215, 24), circle(bxx, bzz, .093, .225, 24), circle(bxx, bzz, .07, .245, 24),
                                                     circle(bxx, bzz, .03, .252, 24)], bin_m, 'down', 'up'),
                  rounded_block('bath__decor__bin_pedal', col, bxx - .12, bxx - .07, bzz - .03, bzz + .03, .005, .02, bin_base, r=.008, top_r=.004, seg=2)]
     join(bin_parts, 'bath__decor__bin')
-    model('multi_cleaner_bottle', col, 'bath__decor__cleaner', sx0 + .02, sz0 + .02, .09, .09, h=.26)
+    model('multi_cleaner_bottle', col, 'bath__decor__cleaner', sx0 + .02, sz0 + .02, .09, .09, y0=.001, h=.26)
 
     # Ceiling fixture: ceramic batten with a bare bulb, in the room centre (as in the photos).
     lx, lz = 5.81, 2.38

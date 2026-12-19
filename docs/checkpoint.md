@@ -1,23 +1,22 @@
-# M-019 · Apartment 1 to 1 rebuild · IN PROGRESS
+# M-021 · Graphics quality pass · IN PROGRESS
 
-STATUS: IN PROGRESS (card M-019 only; Run 4 is checked)
+STATUS: IN PROGRESS (card M-021 only; M-019 is in "Review (Xer)")
+
+## Plan (one commit per step, `npm run check` before each)
+- Step 0a: hide/unhide at every bed and wardrobe exits to a free walkable spot, visible on the cameras (+ regression test)
+- Step 0b: TV camera-wall stutter: frame-time profile with phones connected, p95 <= 20 ms (+ regression test)
+- Step 1: artifact hunt (subagent e) + mesh fixes + M-019 polish list
+- Step 2: full PBR materials on every object
+- Step 3: Cycles bake v2 (OIDN, higher wall/floor res, light probes)
+- Step 4: per-room box-projected reflection probes (+ SSR on TV)
+- Step 5: WebGPU/TSL TV renderer (GTAO/SSGI, SSR, bloom, grading, TAA/SMAA), WebGL 2 fallback, presets kept
+- Step 6: phones: bake v2 + PBR-lite + probes
+- Step 7: report, second artifact hunt, Board -> Review (Xer)
 
 ## Done
-- ef09eb9: steps 1+2 (plan v3.5, gameplay re-wire, 8 cameras), no reticle, nearest-in-front USE target, stencil silhouette outline with 1 Hz pulse, contextual USE label, bath 2 as filmed, Blender pipeline in tools/.
-- Rooms (Xer's quality bar + Apartment - Inventory.md, all 75 items ticked): c9ccf4f bath + bath 2, c8bcbed gaming + living, 7acaa66 kitchen, 5142278 hall, 3ab2e45 Andrei, ef39458 Sebi + balcony. e1e17d7 shell windows/doors/arch + bake/pack fixes.
-- cfa2020: runtime (model.ts loader, lightmap swap, door light, outline from real meshes, loading bar + blockout fallback, TV presets + SSAO/bloom, phone light profile), lightmap atlas budget in bake.py, TV data maps 512 px in pack.mjs.
-- 562ebdf: Xer's mid-run additions 7 (living room) and the ceiling-light check: blue TV wall full width, SE pilaster + riser pipe (TV-unit collider trimmed to x 11.0), shelves + box shelf + books and the 3-arm tulip lamp rebuilt to the photos, hall globe lamp at the bath-2 end; hall and bath 2 photos show no ceiling fixture (none invented). Sims (c) 20/20 / 7 alerts / 0 stuck, intruders 57/57; reviewer (b) fixes applied.
+- de214bc step 0a: hiding exits to free floor on camera, dropped phones stay on the TV (greyed), fast reconnect. Reviewer + tester (38/39, the dim fixed) done.
 
 ## In progress (resume here)
-- M-019 DONE and in "Review (Xer)" on the Board. Report: Codex/Reports/M-019 - report.md (images in Codex/Reports/M-019/).
-- Last commits: edd0137 (lighting fixes), 6e0fd95 (re-baked assets), a036d7e (only light metal turns grey on the phone).
-- Tester (a) final: 5/6 tester items fixed, the 6th (bath sink/toilet flat taupe on the phone) is open; FPS phone 120, TV high 82 with 2 phones; phone 12.6 MB, TV 36.2 MB.
-
-## Next
-- Wait for Xer's review of M-019. Don't start M-020 or another card without Xer. Nothing pushed.
-- Known small issues for a follow-up (in the report): bath sink/toilet taupe, hall wall patches, bath 2 over-bright, cramped kitchen camera, dithered strip near the living west wall, rainbow ring on Sebi's lamp glow. bake.py has two small nits fixed after the last bake (next re-bake picks them up).
-
-## Open issues
-iPhone checks stay with Xer. Original assets, package-lock.json and scripts/codex-loop.sh stay untracked and untouched. Browser checks: headed Chrome on the DELL U2414H (top-left -192,-1080) via logs/harness.ts. Restart `npm run dev` before playing.
-
-On resume read Codex/PROGRESS.md and git status first. Never redo a committed step. Do not push.
+- a6ccd99 step 0b: batching, per-feed culling, prepare() for the feed target, p95 auto preset, half-rate medium/low. High 120 fps p95 9.6 ms; 4x CPU p95 16.3 (before: 28 fps p95 42.7). Reviewer fixes applied, tester 5/5.
+- Step 1 committed (see git log): shell weld/dedupe/thresholds/linings/sills/switches, 8 rooms' overlap fixes, kitchen camera NE, audit.py; re-baked + packed (TV 36.1 MB, phone 12.5 MB). Audit 3.6k overlap faces → 4. Tester: A1–A4, A11, A31, A34, A35, A48 fixed; still open → step 3 (bake/encoding): corner hairlines A12–A14 (likely lightmap mip bleed between islands), A21, A22 Sebi threshold, A47; living switch plate under the bookshelf end → living agent in step 2.
+- Step 2 (in progress): tools/textures/detail.py (own tileable detail sets, gitignored output) + lib.pbr(kind=...) (uncommitted). Next: send logs/m021/room-brief-step2.md to the 8 room agents (resume them by SendMessage), shell flat materials myself, no-bake export (UV1 unchanged → step-1 lightmaps still match) + pack, tester + reviewer, commit.

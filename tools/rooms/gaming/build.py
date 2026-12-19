@@ -343,6 +343,17 @@ def clean_model_materials(ob):
                     nt.links.new(src, d)
 
 
+FLOOR = .0008   # floor contact: bottoms sit 0.8 mm above the floor/top they stand on (no coplanar faces)
+REST = .0008
+
+
+def rest_on(ob, y):
+    """Move ob up/down so its lowest vertex is REST above game height y."""
+    lo = min(v.co.z for v in ob.data.vertices)
+    ob.data.transform(Matrix.Translation((0, 0, y + REST - lo)))
+    return ob
+
+
 def Rz(deg):
     return Matrix.Rotation(math.radians(deg), 3, 'Z')
 
@@ -430,19 +441,20 @@ def wardrobe(ctx, M):
     H, t = 2.1, .018
     W, E = M['black_wood'], M['black_edge']
     zf = 9.29                                   # carcass front edge
-    p = [cube('w_sideL', x0 + .002, x0 + .002 + t, z0 + .002, zf, .0, H - .002, W, .003),
-         cube('w_sideR', x1 - .002 - t, x1 - .002, z0 + .002, zf, .0, H - .002, W, .003),
+    F = FLOOR
+    p = [cube('w_sideL', x0 + .002, x0 + .002 + t, z0 + .002, zf, F, H - .022, W, .003),
+         cube('w_sideR', x1 - .002 - t, x1 - .002, z0 + .002, zf, F, H - .022, W, .003),
          cube('w_top', x0 + .002, x1 - .002, z0 + .002, zf + .004, H - .022, H, W, .004),
          cube('w_bottom', x0 + .002 + t, x1 - .002 - t, z0 + .01, zf, .06, .06 + t, W, .002),
-         cube('w_back', x0 + .004, x1 - .004, z0 + .003, z0 + .01, .06, H - .02, E, .001),
-         cube('w_plinth', x0 + .002 + t, x1 - .002 - t, zf - .03, zf - .012, .0, .06, E, .002),
+         cube('w_back', x0 + .002 + t, x1 - .002 - t, z0 + .003, z0 + .01, .06, H - .022, E, .001),
+         cube('w_plinth', x0 + .002 + t, x1 - .002 - t, zf - .03, zf - .012, F, .06, E, .002),
          cube('w_shelf', x0 + .002 + t, x1 - .002 - t, z0 + .01, zf - .01, 1.72, 1.72 + t, W, .002)]
     p.append(sweep('w_rod', [(x0 + t + .008, (z0 + zf) / 2, 1.64), (x1 - t - .008, (z0 + zf) / 2, 1.64)], .012,
                    M['chrome'], 12))
-    for k in (0, 1):  # rod sockets
-        xs = x0 + t + .003 if k == 0 else x1 - t - .013
-        p.append(cyl(f'w_sock{k}', xs + .005, (z0 + zf) / 2, 1.64 - .025, 1.64 + .025, .02, M['chrome'], 12,
-                     R=Ry(90), pivot=(xs + .005, (z0 + zf) / 2, 1.64)))
+    for k in (0, 1):  # rod sockets: 2 cm cups on the inner faces of the sides
+        xs = x0 + .002 + t + .0108 if k == 0 else x1 - .002 - t - .0108
+        p.append(cyl(f'w_sock{k}', xs, (z0 + zf) / 2, 1.64 - .01, 1.64 + .01, .02, M['chrome'], 12,
+                     R=Ry(90), pivot=(xs, (z0 + zf) / 2, 1.64)))
     # A few clothes on hangers
     for i, xc in enumerate((2.06, 2.16, 2.27, 2.40)):
         mat = M['shirt_a'] if i % 2 == 0 else M['shirt_b']
@@ -460,7 +472,7 @@ def wardrobe(ctx, M):
         a = x0 + .002 + k * (w + gap)
         b = a + w
         f = .075
-        d = [cube(f'wd{k}', a, b, zf, zf + .014, .065, H - .025, W, .003),
+        d = [cube(f'wd{k}', a, b, zf + .001, zf + .014, .065, H - .025, W, .003),
              cube(f'wd{k}a', a, b, zf + .014, zf + .021, H - .025 - f, H - .025, W, .003),
              cube(f'wd{k}b', a, b, zf + .014, zf + .021, .065, .065 + f + .03, W, .003),
              cube(f'wd{k}c', a, a + f, zf + .014, zf + .021, .065 + f + .03, H - .025 - f, W, .003),
@@ -473,19 +485,20 @@ def wardrobe(ctx, M):
         opening(body, f'door_{side}', d, (hinge_x, zf + .007, .065), 'hinge', 'z', -100 if k == 0 else 100)
 
     # Boxes and bags stacked on top (decor above 1.9 m)
-    t0 = H
+    g = REST
+    t0 = H + g
     d = []
     for i, (xa, xb, za, zb, ya, yb, m, lid) in enumerate((
             (1.90, 2.30, 8.76, 9.10, t0, t0 + .13, 'box_red', 'box_white'),
             (2.33, 2.86, 8.75, 9.26, t0, t0 + .14, 'box_white', 'box_green'),
-            (1.92, 2.28, 8.78, 9.14, t0 + .16, t0 + .28, 'box_green', 'box_white'),
-            (2.38, 2.80, 8.78, 9.20, t0 + .14, t0 + .30, 'cardboard', None),
-            (2.36, 2.82, 8.80, 9.16, t0 + .30, t0 + .40, 'box_red', 'box_red'))):
+            (1.92, 2.28, 8.78, 9.14, t0 + .13 + g, t0 + .28, 'box_green', 'box_white'),
+            (2.38, 2.80, 8.78, 9.20, t0 + .14 + g, t0 + .30, 'cardboard', None),
+            (2.36, 2.82, 8.80, 9.16, t0 + .30 + g, t0 + .40, 'box_red', 'box_red'))):
         d.append(cube(f'wt{i}', xa, xb, za, zb, ya, yb - (.025 if lid else 0), M[m], .004))
         if lid:
             d.append(cube(f'wt{i}l', xa - .004, xb + .004, za - .004, zb + .004, yb - .03, yb, M[lid], .004))
-    d.append(cube('wt_tape', 2.38, 2.80, 8.985, 9.015, t0 + .30, t0 + .302, M['bottle'], .0))
-    d.append(cushion('wt_bag', (2.12, 8.96, t0 + .34), .36, .12, .3, M['bag_black'], R=Rx(90), cuts=4))
+    # a soft black bag lying flat on the green box
+    d.append(rest_on(cushion('wt_bag', (2.11, 8.96, t0 + .34), .34, .1, .26, M['bag_black'], cuts=4), t0 + .28))
     decor('wardrobeTop', d)
 
 
@@ -504,7 +517,8 @@ class BookMesh:
         return (c * cw + e + du[0] * (cw - 2 * e), c * cw + e + du[1] * (cw - 2 * e),
                 r * ch + e + dv[0] * (ch - 2 * e), r * ch + e + dv[1] * (ch - 2 * e))
 
-    def _box(self, X0, X1, Y0, Y1, Z0, Z1, uv_front, uv_other, rot_front=False, bottom=False):
+    def _box(self, X0, X1, Y0, Y1, Z0, Z1, uv_front, uv_other, rot_front=False, bottom=False, skip=()):
+        """skip: hidden faces to leave out ('top', 'front', 'right', 'back', 'left')."""
         b = len(self.verts)
         self.verts += [(X0, Y0, Z0), (X1, Y0, Z0), (X1, Y1, Z0), (X0, Y1, Z0),
                        (X0, Y0, Z1), (X1, Y0, Z1), (X1, Y1, Z1), (X0, Y1, Z1)]
@@ -512,11 +526,13 @@ class BookMesh:
         front = [(u0, v0), (u0, v1), (u1, v1), (u1, v0)] if rot_front else [(u0, v0), (u1, v0), (u1, v1), (u0, v1)]
         o0, o1, w0, w1 = uv_other
         other = [(o0, w0), (o1, w0), (o1, w1), (o0, w1)]
-        faces = [((4, 5, 6, 7), other), ((0, 1, 5, 4), front), ((1, 2, 6, 5), other), ((2, 3, 7, 6), other),
-                 ((3, 0, 4, 7), other)]
+        faces = [('top', (4, 5, 6, 7), other), ('front', (0, 1, 5, 4), front), ('right', (1, 2, 6, 5), other),
+                 ('back', (2, 3, 7, 6), other), ('left', (3, 0, 4, 7), other)]
         if bottom:
-            faces.append(((0, 3, 2, 1), other))
-        for f, uv in faces:
+            faces.append(('bottom', (0, 3, 2, 1), other))
+        for key, f, uv in faces:
+            if key in skip:
+                continue
             self.faces.append(tuple(b + i for i in f))
             self.uvs.append(uv)
 
@@ -529,17 +545,21 @@ class BookMesh:
         cover = self.cell_uv(c, r, (.3, .7), (.2, .32))
         page = self.cell_uv(*PAGE_CELL)
         X0, X1, Y0, Y1 = x0, x1, -z1, -z0
-        cv, inset = .0018, .003
+        # cv >= 2.2 mm keeps every same-facing pair of faces at least 2 mm apart (no z-fighting, no shared
+        # lightmap plane); faces that lie against another part of the same book are left out
+        cv, inset = .0022, .003
         if not lying:
             self._box(X0, X1, Y0, Y0 + cv, y0, y1, spine, cover)                         # spine strip
-            self._box(X0, X0 + cv, Y0 + cv, Y1, y0, y1, cover, cover)                    # covers
-            self._box(X1 - cv, X1, Y0 + cv, Y1, y0, y1, cover, cover)
-            self._box(X0 + cv, X1 - cv, Y0 + cv, Y1 - inset, y0 + inset, y1 - inset, page, page)
+            self._box(X0, X0 + cv, Y0 + cv, Y1, y0, y1, cover, cover, skip=('front',))   # covers
+            self._box(X1 - cv, X1, Y0 + cv, Y1, y0, y1, cover, cover, skip=('front',))
+            self._box(X0 + cv, X1 - cv, Y0 + cv, Y1 - inset, y0 + inset, y1 - inset, page, page,
+                      skip=('front', 'left', 'right'))
         else:
             self._box(X0, X1, Y0, Y0 + cv, y0, y1, spine, cover, rot_front=True, bottom=True)
-            self._box(X0, X1, Y0 + cv, Y1, y0, y0 + cv, cover, cover, bottom=True)
-            self._box(X0, X1, Y0 + cv, Y1, y1 - cv, y1, cover, cover)
-            self._box(X0 + inset, X1 - inset, Y0 + cv, Y1 - inset, y0 + cv, y1 - cv, page, page)
+            self._box(X0, X1, Y0 + cv, Y1, y0, y0 + cv, cover, cover, bottom=True, skip=('front',))
+            self._box(X0, X1, Y0 + cv, Y1, y1 - cv, y1, cover, cover, skip=('front',))
+            self._box(X0 + inset, X1 - inset, Y0 + cv, Y1 - inset, y0 + cv, y1 - cv, page, page,
+                      skip=('front', 'top'))
 
     def object(self, name):
         me = bpy.data.meshes.new(name)
@@ -572,13 +592,13 @@ def bookcase(ctx, M):
     for i, px in enumerate((x0, mid - s / 2, x1 - s)):
         for j, pz in enumerate((z0, z1 - s)):
             p.append(cube(f'k_post{i}{j}', px, px + s, pz, pz + s, .012, H, K, .003))
-            p.append(cyl(f'k_foot{i}{j}', px + s / 2, pz + s / 2, 0, .012, .011, M['plastic_black'], 10))
+            p.append(cyl(f'k_foot{i}{j}', px + s / 2, pz + s / 2, FLOOR, .012, .011, M['plastic_black'], 10))
     levels = [.08, .40, .72, 1.04, 1.34, 1.62, H - .03]
     th = .028
     for i, y in enumerate(levels):
         for k, (a, b) in enumerate(((x0 + s, mid - s / 2), (mid + s / 2, x1 - s))):
-            # shelf: steel sheet with folded lips (front/back) and a thin top plate
-            p += [cube(f'k_plate{i}{k}', a - .002, b + .002, z0 + .004, z1 - .004, y + th - .003, y + th, K, .001,
+            # shelf: steel sheet with folded lips (front/back) and a thin top plate between the lips
+            p += [cube(f'k_plate{i}{k}', a - .002, b + .002, z0 + .006, z1 - .006, y + th - .003, y + th, K, .001,
                        segs=1),
                   cube(f'k_lipF{i}{k}', a, b, z1 - .006, z1 - .002, y, y + th, K, .0015, segs=1),
                   cube(f'k_lipB{i}{k}', a, b, z0 + .002, z0 + .006, y, y + th, K, .0015, segs=1)]
@@ -590,10 +610,11 @@ def bookcase(ctx, M):
         p += [brace(f'k_xb{k}a', (a, zb, .1), (b, zb, 1.0)), brace(f'k_xb{k}b', (b, zb, .1), (a, zb, 1.0)),
               brace(f'k_xb{k}c', (a, zb, 1.0), (b, zb, 1.86)), brace(f'k_xb{k}d', (b, zb, 1.0), (a, zb, 1.86))]
     for k, xs_ in enumerate((x0 + .004, x1 - .004)):
+        xi = xs_ + (.004 if k == 0 else -.004)   # second bar of each X, 4 mm further in
         p += [brace(f'k_xs{k}a', (xs_, z0 + s, .1), (xs_, z1 - s, 1.0)),
-              brace(f'k_xs{k}b', (xs_, z1 - s, .1), (xs_, z0 + s, 1.0)),
+              brace(f'k_xs{k}b', (xi, z1 - s, .1), (xi, z0 + s, 1.0)),
               brace(f'k_xs{k}c', (xs_, z0 + s, 1.0), (xs_, z1 - s, 1.86)),
-              brace(f'k_xs{k}d', (xs_, z1 - s, 1.0), (xs_, z0 + s, 1.86))]
+              brace(f'k_xs{k}d', (xi, z1 - s, 1.0), (xi, z0 + s, 1.86))]
     # Lanyard with a medal hanging off the right front post (yellow-green strap from the photos)
     p.append(sweep('k_lanyard', [(x1 - .012, z1 + .003, 1.62), (x1 - .006, z1 + .006, 1.35),
                                  (x1 - .012, z1 + .004, 1.08)], .006, M['lanyard'], 6))
@@ -604,7 +625,7 @@ def bookcase(ctx, M):
     books = BookMesh(M['books'])
     comps = []
     for i in range(len(levels) - 1):
-        ylo, yhi = levels[i] + th, levels[i + 1]
+        ylo, yhi = levels[i] + th + REST, levels[i + 1]
         comps.append((x0 + s + .004, mid - s / 2 - .004, ylo, yhi))
         comps.append((mid + s / 2 + .004, x1 - s - .004, ylo, yhi))
     front = z1 - .01
@@ -638,7 +659,7 @@ def bookcase(ctx, M):
                 cx = b - .11 + rng.uniform(-.01, .01)
                 books.add(cx - L / 2, cx + L / 2, front - rng.uniform(.14, .2), front - .005, yy, yy + tk, rng,
                           lying=True)
-                yy += tk
+                yy += tk + REST
             if ci == 6:
                 p += figure('k_figS', b - .11, front - .08, yy, .11, M['fig_red'], M['skin'], M)
     p.append(books.object('k_books'))
@@ -683,11 +704,11 @@ def sneaker(name, x, z, y, M):
 
 def bed(ctx, M):
     x0, x1, z0, z1 = 1.97, 3.864, 11.197, 12.106
-    p = [cube('bd_base', x0 + .004, x1 - .004, z0 + .002, z1 - .006, .045, .29, M['maple'], .006, 3),
+    p = [cube('bd_base', x0 + .004, x1 - .004, z0 + .002, z1 - .006, .045, .27, M['maple'], .006, 3),
          cube('bd_rim_f', x0 + .004, x1 - .004, z0 + .002, z0 + .022, .27, .32, M['maple'], .006, 3),
-         cube('bd_rim_l', x0 + .004, x0 + .024, z0 + .002, z1 - .006, .27, .32, M['maple'], .006, 3),
-         cube('bd_rim_r', x1 - .024, x1 - .004, z0 + .002, z1 - .006, .27, .32, M['maple'], .006, 3),
-         cube('bd_kick', x0 + .04, x1 - .04, z0 + .04, z1 - .05, 0, .045, M['black_edge'], .002)]
+         cube('bd_rim_l', x0 + .004, x0 + .024, z0 + .022, z1 - .006, .27, .32, M['maple'], .006, 3),
+         cube('bd_rim_r', x1 - .024, x1 - .004, z0 + .022, z1 - .006, .27, .32, M['maple'], .006, 3),
+         cube('bd_kick', x0 + .04, x1 - .04, z0 + .04, z1 - .05, FLOOR, .045, M['black_edge'], .002)]
     # mattress with the fitted mint sheet: rounded block, slightly sagging middle
     mat_ob = cube('bd_mattress', x0 + .026, x1 - .026, z0 + .024, z1 - .012, .25, .44, M['sheet'], .05, 4, uvs=2)
     for v in mat_ob.data.vertices:
@@ -730,7 +751,7 @@ def bed(ctx, M):
     ctx.furniture(ob, 'gamingBed')
 
     # The cream backrest panel fixed on the south wall behind the bed (decor on the wall)
-    decor('bedPanel', [cube('bp', x0, x1, SOUTH - .022, SOUTH, .30, .80, M['cream'], .006, 3)])
+    decor('bedPanel', [cube('bp', x0, x1, SOUTH - .0228, SOUTH - .0008, .30, .80, M['cream'], .006, 3)])
 
 
 # ================================================================ desk [open drawers]
@@ -761,37 +782,39 @@ def desk(ctx, M):
     D, T = M['desk'], M['desk_top']
     pz0, pz1 = z0 + .01, z0 + .44                     # drawer pedestal (north end, by the door)
     fx = x0 + .03                                     # pedestal front (faces the room, -x)
+    F = FLOOR
     p = [cube('d_top', x0 + .004, x1 - .004, z0 + .004, z1 - .004, H - .028, H, T, .005, 3),
-         cube('d_ped_s0', fx, x1 - .01, pz0, pz0 + .018, .0, H - .028, D, .003),
-         cube('d_ped_s1', fx, x1 - .01, pz1 - .018, pz1, .0, H - .028, D, .003),
-         cube('d_ped_back', x1 - .028, x1 - .01, pz0, pz1, .0, H - .028, D, .003),
-         cube('d_ped_bot', fx + .005, x1 - .01, pz0 + .018, pz1 - .018, .0, .26, D, .003),
+         cube('d_ped_s0', fx, x1 - .01, pz0, pz0 + .018, F, H - .028, D, .003),
+         cube('d_ped_s1', fx, x1 - .01, pz1 - .018, pz1, F, H - .028, D, .003),
+         cube('d_ped_back', x1 - .028, x1 - .01, pz0 + .018, pz1 - .018, F, H - .028, D, .003),
+         cube('d_ped_bot', fx + .005, x1 - .028, pz0 + .018, pz1 - .018, F, .26, D, .003),
          cube('d_ped_rail', fx, fx + .018, pz0 + .018, pz1 - .018, .485, .495, D, .002),
-         cube('d_leg', fx, x1 - .01, z1 - .03, z1 - .012, .0, H - .028, D, .003),
+         cube('d_leg', fx, x1 - .01, z1 - .03, z1 - .012, F, H - .028, D, .003),
          cube('d_modesty', x1 - .03, x1 - .012, pz1, z1 - .03, .32, H - .028, D, .003)]
     body = join('gaming__gamingDesk', p)
     ctx.furniture(body, 'gamingDesk')
     for k, (ya, yb) in enumerate(((.497, .717), (.268, .482))):
         za, zb = pz0 + .021, pz1 - .021
-        dr = [cube(f'dd{k}_front', fx - .018, fx, pz0 + .003, pz1 - .003, ya, yb, D, .004),
-              cube(f'dd{k}_s0', fx, x1 - .04, za, za + .012, ya + .02, yb - .04, D, .002),
-              cube(f'dd{k}_s1', fx, x1 - .04, zb - .012, zb, ya + .02, yb - .04, D, .002),
+        dr = [cube(f'dd{k}_front', fx - .019, fx - .001, pz0 + .003, pz1 - .003, ya, yb, D, .004),
+              cube(f'dd{k}_s0', fx - .001, x1 - .04, za, za + .012, ya + .02, yb - .04, D, .002),
+              cube(f'dd{k}_s1', fx - .001, x1 - .04, zb - .012, zb, ya + .02, yb - .04, D, .002),
               cube(f'dd{k}_back', x1 - .052, x1 - .04, za + .012, zb - .012, ya + .02, yb - .04, D, .002),
-              cube(f'dd{k}_bot', fx, x1 - .04, za + .012, zb - .012, ya + .02, ya + .028, D, .001)]
+              cube(f'dd{k}_bot', fx - .001, x1 - .052, za + .012, zb - .012, ya + .02, ya + .028, D, .001)]
         hy = (ya + yb) / 2 + .03
         hz = (pz0 + pz1) / 2
-        arc = [(fx - .018 - .022 * math.sin(math.pi * i / 8), hz - .055 + .11 * i / 8, hy) for i in range(9)]
+        arc = [(fx - .019 - .022 * math.sin(math.pi * i / 8), hz - .055 + .11 * i / 8, hy) for i in range(9)]
         dr.append(sweep(f'dd{k}_handle', arc, .0045, M['chrome'], 8))
         for sgn in (-1, 1):
-            dr.append(cyl(f'dd{k}_rose{sgn}', fx - .019, hz + sgn * .055, hy - .007, hy + .007, .007, M['chrome'],
-                          10, R=Ry(90), pivot=(fx - .019, hz + sgn * .055, hy)))
+            dr.append(cyl(f'dd{k}_rose{sgn}', fx - .02, hz + sgn * .055, hy - .007, hy + .007, .007, M['chrome'],
+                          10, R=Ry(90), pivot=(fx - .02, hz + sgn * .055, hy)))
         opening(body, f'drawer_{"top" if k == 0 else "middle"}', dr, (fx - .009, hz, (ya + yb) / 2), 'drawer', 'x',
                 -.32)
 
     # ---- on the desk: monitor, laptop, keyboard, mouse, headphones, bottle (decor inside the footprint)
     mz = 11.58
+    Hd = H + REST
     mon = [lathe('m_base', [(0, 0), (.11, 0), (.115, .004), (.11, .01), (.03, .014), (0, .014)], 5.075, mz,
-                 M['plastic_black'], 28, y=H, caps=False)]
+                 M['plastic_black'], 28, y=Hd, caps=False)]
     for v in mon[0].data.vertices:   # oval base
         v.co.x = 5.075 + (v.co.x - 5.075) * .7
     world_uv(mon[0])
@@ -802,38 +825,40 @@ def desk(ctx, M):
             cube('m_screen', 5.0055, 5.009, mz - .305, mz + .305, H + .158, H + .512, M['screen'], .0, 1),
             cube('m_led', 5.006, 5.008, mz - .01, mz + .01, H + .145, H + .149, M['fig_white'], 0, 1)]
     lz0, lz1 = 10.93, 11.29
-    piv = (4.945, (lz0 + lz1) / 2, H + .016)
-    lap = [cube('l_base', 4.70, 4.95, lz0, lz1, H, H + .017, M['laptop'], .006, 3),
-           cube('l_deck', 4.80, 4.935, lz0 + .025, lz1 - .025, H + .0165, H + .0172, M['plastic_grey'], 0, 1),
-           cube('l_pad', 4.715, 4.785, (lz0 + lz1) / 2 - .05, (lz0 + lz1) / 2 + .05, H + .0168, H + .0172,
+    piv = (4.945, (lz0 + lz1) / 2, Hd + .016)
+    # deck plate and touchpad 2.5 mm proud of the base, keys 0.3 mm above the deck, screen 2.5 mm off the lid
+    lap = [cube('l_base', 4.70, 4.95, lz0, lz1, Hd, Hd + .017, M['laptop'], .006, 3),
+           cube('l_deck', 4.80, 4.935, lz0 + .025, lz1 - .025, Hd + .016, Hd + .0195, M['plastic_grey'], 0, 1),
+           cube('l_pad', 4.715, 4.785, (lz0 + lz1) / 2 - .05, (lz0 + lz1) / 2 + .05, Hd + .016, Hd + .0195,
                 M['plastic_grey'], 0, 1),
-           cube('l_lid', 4.94, 4.95, lz0, lz1, H + .012, H + .25, M['laptop'], .004, 2, R=Ry(14), pivot=piv),
-           cube('l_scr', 4.9385, 4.94, lz0 + .012, lz1 - .012, H + .03, H + .238, M['screen'], .0, 1, R=Ry(14),
+           cube('l_lid', 4.94, 4.95, lz0, lz1, Hd + .012, Hd + .25, M['laptop'], .004, 2, R=Ry(14), pivot=piv),
+           cube('l_scr', 4.9375, 4.9395, lz0 + .012, lz1 - .012, Hd + .03, Hd + .238, M['screen'], .0, 1, R=Ry(14),
                 pivot=piv)]
-    lap += keys('l_key', 4.805, 4.93, lz0 + .03, lz1 - .03, H + .017, 5, 13, M['plastic_black'], h=.002, gap=.003)
-    kb = [cube('k_board', 4.70, 4.85, 11.34, 11.80, H, H + .02, M['plastic_black'], .005, 3)]
+    lap += keys('l_key', 4.805, 4.93, lz0 + .03, lz1 - .03, Hd + .0198, 5, 13, M['plastic_black'], h=.002, gap=.003)
+    kb = [cube('k_board', 4.70, 4.85, 11.34, 11.80, Hd, H + .02, M['plastic_black'], .005, 3)]
     kb += keys('k_key', 4.707, 4.843, 11.347, 11.793, H + .016, 5, 16, M['plastic_grey'], h=.009)
-    mouse = cushion('k_mouse', (4.79, 11.91, H + .016), .064, .11, .036, M['plastic_black'], R=Rx(90), cuts=3,
-                    pinch=.0)
-    for v in mouse.data.vertices:
-        if v.co.z < H:
-            v.co.z = H
+    pad_top = Hd + .003
+    mouse = cushion('k_mouse', (4.79, 11.91, pad_top + .018), .064, .11, .036, M['plastic_black'], R=Rx(90),
+                    cuts=3, pinch=.0)
+    for v in mouse.data.vertices:   # flat underside resting on the mouse pad
+        if v.co.z < pad_top + REST:
+            v.co.z = pad_top + REST
     kb.append(mouse)
-    kb.append(cube('k_pad', 4.71, 4.93, 11.82, 12.05, H, H + .003, M['plastic_grey'], .001, 1))
-    # headphones lying flat behind the keyboard: headband arc + ear cups
-    hx, hz = 4.98, 11.97
+    kb.append(cube('k_pad', 4.71, 4.885, 11.82, 12.05, Hd, pad_top, M['plastic_grey'], .001, 1))
+    # headphones lying flat behind the keyboard, beside the mouse pad: headband arc + ear cups
+    hx, hz = 5.03, 11.97
     band = [(hx + .085 * math.cos(math.pi * i / 12), hz + .09 * math.sin(math.pi * i / 12) - .045, H + .025
              + .01 * math.sin(math.pi * i / 12)) for i in range(13)]
     hp = [sweep('hp_band', band, .009, M['plastic_black'], 8)]
     for k, sx in enumerate((hx + .085, hx - .085)):
         hp += [lathe(f'hp_cup{k}', [(0, 0), (.045, 0), (.048, .006), (.046, .03), (.03, .034), (0, .034)],
-                     sx, hz - .045, M['plastic_black'], 20, y=H, caps=False),
+                     sx, hz - .045, M['plastic_black'], 20, y=Hd, caps=False),
                lathe(f'hp_pad{k}', [(0, 0), (.04, 0), (.042, .01), (.03, .016), (0, .016)], sx, hz - .045,
-                     M['leather_black'], 20, y=H + .034, caps=False)]
-    bottle = [lathe('k_bottle', [(0, 0), (.036, 0), (.038, .005), (.038, .17), (.036, .175), (0, .175)], 4.69,
-                    11.32, M['bottle'], 20, y=H, caps=False),
-              lathe('k_cap', [(0, 0), (.039, 0), (.039, .03), (.025, .045), (0, .045)], 4.69, 11.32,
-                    M['plastic_black'], 20, y=H + .175, caps=False)]
+                     M['leather_black'], 20, y=Hd + .034, caps=False)]
+    bottle = [lathe('k_bottle', [(0, 0), (.036, 0), (.038, .005), (.038, .17), (.036, .175), (0, .175)], 4.66,
+                    11.32, M['bottle'], 20, y=Hd, caps=False),
+              lathe('k_cap', [(0, 0), (.039, 0), (.039, .03), (.025, .045), (0, .045)], 4.66, 11.32,
+                    M['plastic_black'], 20, y=Hd + .175, caps=False)]
     decor('monitor', mon)
     decor('laptop', lap)
     decor('keyboard', kb + bottle)
@@ -841,8 +866,8 @@ def desk(ctx, M):
     # Under the desk: yellow gym bag and a waste bin (inside the desk footprint)
     bag = cushion('bag', (4.86, 11.83, .13), .34, .26, .22, M['yellow'], R=Rz(80), cuts=5, pinch=.12, uvs=2)
     for v in bag.data.vertices:
-        if v.co.z < .0:
-            v.co.z = .0
+        if v.co.z < FLOOR:
+            v.co.z = FLOOR
     world_uv(bag, 2)
     cords = [sweep('bag_cord0', [(4.76, 11.72, .2), (4.72, 11.75, .1), (4.68, 11.8, .005)], .004, M['plastic_black'],
                    6),
@@ -850,7 +875,7 @@ def desk(ctx, M):
                    6)]
     decor('bag', [bag] + cords)
     decor('bin', [lathe('bin', [(0, 0), (.115, 0), (.12, .004), (.135, .3), (.13, .302), (.112, .01), (0, .01)],
-                        4.95, 11.38, M['bin'], 24, caps=False)])
+                        4.95, 11.43, M['bin'], 24, y=FLOOR, caps=False)])   # clear of the pedestal side
 
 
 # ================================================================ racing chair
@@ -882,7 +907,8 @@ def chair(ctx, M):
             off = Rz(-a) @ Vector((0, .018 * w_, 0))
             p.append(lathe(f'c_wheel{k}{w_}', [(0, -.007), (.02, -.007), (.025, -.003), (.025, .003), (.02, .007),
                                                 (0, .007)], ex + off.x, ez - off.y, P, 14,
-                           R=Rz(-a) @ Rx(90), pivot=(ex + off.x, ez - off.y, .025), y=.025, caps=False))
+                           R=Rz(-a) @ Rx(90), pivot=(ex + off.x, ez - off.y, .025 + FLOOR), y=.025 + FLOOR,
+                           caps=False))
     # Bucket seat: lofted cross-sections (front-back), bolsters in white
     prof = [(-.20, .43), (-.21, .47), (-.215, .535), (-.20, .57), (-.175, .565), (-.155, .52), (-.12, .505),
             (0, .50), (.12, .505), (.155, .52), (.175, .565), (.20, .57), (.215, .535), (.21, .47), (.20, .43),
@@ -952,10 +978,10 @@ def curtains(M):
            lathe('rod_end1', [(0, 0), (.012, 0), (.018, .012), (.012, .03), (0, .034)], 1.915, 11.96,
                  M['metal_dark'], 12, R=Rx(90), pivot=(1.915, 11.96, rod_y), y=rod_y, caps=False)]
     for k, z in enumerate((9.26, 11.92)):
-        rod += [cube(f'rod_bracket{k}', WEST, 1.92, z - .008, z + .008, rod_y - .028, rod_y - .012,
+        rod += [cube(f'rod_bracket{k}', WEST + .01, 1.92, z - .008, z + .008, rod_y - .028, rod_y - .012,
                      M['metal_dark'], .003),
-                cyl(f'rod_rose{k}', WEST + .004, z, rod_y - .04, rod_y, .02, M['metal_dark'], 12,
-                    R=Ry(90), pivot=(WEST + .004, z, rod_y - .02))]
+                cyl(f'rod_rose{k}', WEST + .0108, z, rod_y - .04, rod_y, .02, M['metal_dark'], 12,
+                    R=Ry(90), pivot=(WEST + .0108, z, rod_y - .02))]
     rings = []
     for (za, zb, n) in ((9.325, 9.585, 7), (11.54, 11.88, 9)):
         for i in range(n):
@@ -976,7 +1002,7 @@ def curtains(M):
                 x = 1.905 + .018 * math.sin(u * folds * 2 * math.pi + seed)
             return x, z, y
         return fn
-    decor('curtainL', grid('curtainL', panel(9.325, 9.585, 3.5, .015, 0), 28, 14, M['curtain'], uvs=1.5, subd=1))
+    decor('curtainL', grid('curtainL', panel(9.325, 9.585, 3.5, .015, 1.1), 28, 14, M['curtain'], uvs=1.5, subd=1))
     decor('curtainR', grid('curtainR', panel(11.54, 11.88, 4.5, .015, .7), 34, 14, M['curtain'], uvs=1.5, subd=1))
 
 
@@ -1008,7 +1034,7 @@ def picture(M):
         uv.data[li].uv = t
     me.materials.append(M['print'])
     p.append(_link('pf_print', me))
-    p.append(cube('pf_back', a - .01, b + .01, z0 + .001, z0 + .007, c - .01, d + .01, M['cardboard'], .001, 1))
+    p.append(cube('pf_back', a - .01, b + .01, z0 + .001, z0 + .005, c - .01, d + .01, M['cardboard'], .001, 1))
     decor('portrait', p)
 
 
@@ -1017,7 +1043,7 @@ def lamp(ctx, M):
     H = WALL_HEIGHT
     cx, cz = 3.52, 10.42
     p = [lathe('lp_plate', [(0, 0), (.06, 0), (.065, .012), (.05, .025), (0, .025)], cx, cz, M['chrome'], 24,
-               R=Rx(180), pivot=(cx, cz, H - .0125), y=H - .025, caps=False),
+               R=Rx(180), pivot=(cx, cz, H - .0133), y=H - .0258, caps=False),   # 0.8 mm below the ceiling
          cyl('lp_stem', cx, cz, H - .1, H - .025, .008, M['chrome'], 10)]
     yb = H - .1
 
@@ -1034,7 +1060,7 @@ def lamp(ctx, M):
                     M['glass_frosted'], 24, y=top - .215, caps=False)]
         for j in range(3):  # dark stripes on the glass
             yy = top - .11 - j * .032
-            p.append(lathe(f'lp_ring{k}{j}', [(.0412, 0), (.0412, .007)], sx, sz, M['metal_dark'], 24, y=yy,
+            p.append(lathe(f'lp_ring{k}{j}', [(.043, 0), (.043, .007)], sx, sz, M['metal_dark'], 24, y=yy,
                            caps=False))
         data = bpy.data.lights.new(f'{ROOM}__light__{k}', 'POINT')
         data.energy = 22
@@ -1050,11 +1076,11 @@ def lamp(ctx, M):
 
 def floor_things(M):
     """Rug, and green slides by the bed: flat decor (≤ 3 cm)."""
-    decor('rug', [cube('rug', 2.05, 2.98, 9.75, 11.08, 0, .012, M['rug'], .005, 2, uvs=1.5)])
+    decor('rug', [cube('rug', 2.05, 2.98, 9.75, 11.08, FLOOR, .012, M['rug'], .005, 2, uvs=1.5)])
     sl = []
     for k, (x, z, yaw) in enumerate(((3.45, 11.02, 12), (3.6, 10.98, -8))):
         R = Rz(yaw)
-        sole = cube(f'sl_sole{k}', x - .05, x + .05, z - .135, z + .135, 0, .014, M['slide'], .006, 3)
+        sole = cube(f'sl_sole{k}', x - .05, x + .05, z - .135, z + .135, FLOOR, .014, M['slide'], .006, 3)
         c0 = Vector(bl(x, z, 0))
         for v in sole.data.vertices:   # foot shape: narrower heel, then turn by yaw
             d = v.co - c0

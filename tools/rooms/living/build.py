@@ -435,6 +435,8 @@ class MB:
                     self.bm.faces.new(q)
         new = self._new_faces(before)
         bmesh.ops.recalc_face_normals(self.bm, faces=new)
+        if sum(f.calc_center_median().dot(f.normal) * f.calc_area() for f in new) < 0:    # inside out (M-021)
+            bmesh.ops.reverse_faces(self.bm, faces=new)
         self._finish(new, mat, True, (math.radians(-tilt), 0, 0), None, (cx, -cz, cy))
 
     def lathe(self, cx, cz, profile, mat, n=20, y0=0.0, smooth=True, scale=(1, 1), rot=None, pivot=None):
@@ -574,11 +576,14 @@ class MB:
         for bx0, bx1, by0, by1 in ((x0, x1, y0, y0 + b), (x0, x1, y0 + h - b, y0 + h),
                                    (x0, x0 + b, y0 + b, y0 + h - b), (x1 - b, x1, y0 + b, y0 + h - b)):
             self.box(bx0, bx1, zf, zf + depth, by0, by1, mat, bev=.0018, seg=2, rot=rot, pivot=pivot)
-        self.box(x0 + b - .002, x1 - b + .002, zf + .004, zf + depth - .001, y0 + b - .002, y0 + h - b + .002,
-                 M['frame_back'], bev=.0005, seg=1, rot=rot, pivot=pivot)
+        self.box(x0 + b - .002, x1 - b + .002, zf + .006, zf + depth - .003, y0 + b - .002, y0 + h - b + .002,
+                 M['frame_back'], bev=.0005, seg=1, rot=rot, pivot=pivot)       # 2.5 mm behind the print (M-021)
         self.image_quad(x0 + b, x1 - b, zf + .0035, y0 + b, y0 + h - b, rect, M['prints'], rot=rot, pivot=pivot)
 
     def build(self, name, col, uv=1.0, parent=None, origin=None):
+        for v in self.bm.verts:                     # rest on the floor, not coplanar with it (M-021)
+            if abs(v.co.z) < 1e-5:
+                v.co.z = .0005
         self.bm.verts.index_update()
         self.bm.faces.index_update()
         fix = [(f.index, {v.index: uv for v, uv in m.items()}) for f, m in self.uvfix if f.is_valid]
@@ -774,12 +779,12 @@ def desk(ctx, M, b):
     # PC tower with front details
     tx0, tx1 = px + .07, px + .27
     m.soft(tx0, tx1, D0 + .06, D1 - .05, .088, .50, M['black'], r=.008, nr=2, nm=1)
-    m.box(tx0 + .02, tx1 - .02, D1 - .052, D1 - .049, .14, .47, M['graphite'], bev=.002)
-    m.lathe(tx1 - .05, D1 - .049, [(0, 0), (.009, 0), (.009, .004), (0, .004)], M['steel'], n=14, y0=.44,
-            rot=(math.radians(90), 0, 0), pivot=(tx1 - .05, -(D1 - .049), .44))
+    m.box(tx0 + .02, tx1 - .02, D1 - .0525, D1 - .0475, .14, .47, M['graphite'], bev=.002)
+    m.lathe(tx1 - .05, D1 - .0475, [(0, 0), (.009, 0), (.009, .004), (0, .004)], M['steel'], n=14, y0=.44,
+            rot=(math.radians(90), 0, 0), pivot=(tx1 - .05, -(D1 - .0475), .44))
     # Printer / multifunction box on the shelf
     m.soft(px + .04, px + .40, D0 + .08, D1 - .06, .518, .64, M['graphite'], r=.012, nr=2, nm=1)
-    m.box(px + .06, px + .38, D1 - .062, D1 - .058, .60, .625, M['black'], bev=.001)
+    m.box(px + .06, px + .38, D1 - .062, D1 - .0565, .60, .625, M['black'], bev=.001)
     # Monitor 24": oval foot, neck, thin panel with a bezel and a housing behind
     mx = x0 + .72
     m.lathe(mx, D0 + .15, [(0, 0), (.11, 0), (.112, .006), (.10, .012), (0, .013)], M['black'], n=24, y0=.75,
@@ -787,7 +792,7 @@ def desk(ctx, M, b):
     m.soft(mx - .028, mx + .028, D0 + .11, D0 + .14, .755, 1.0, M['black'], r=.01, nr=2, nm=1, rot=(math.radians(-6), 0, 0))
     m.soft(mx - .12, mx + .12, D0 + .135, D0 + .17, .90, 1.14, M['black'], r=.02, nr=2, nm=1)      # housing
     m.soft(mx - .272, mx + .272, D0 + .165, D0 + .182, .84, 1.17, M['black'], r=.005, nr=2, nm=2)
-    m.box(mx - .262, mx + .262, D0 + .1815, D0 + .183, .855, 1.16, M['screen'], bev=0)
+    m.box(mx - .262, mx + .262, D0 + .1805, D0 + .1842, .855, 1.16, M['screen'], bev=0)
     m.box(mx + .23, mx + .245, D0 + .182, D0 + .1835, .845, .85, M['steel'], bev=0)             # power led
     # Keyboard with keycaps
     kz0, kz1 = D1 - .20, D1 - .055
@@ -812,7 +817,7 @@ def desk(ctx, M, b):
     m.lathe(x1 - .30, D0 + .12, [(0, 0), (.045, 0), (.047, .01), (.047, .16), (.04, .18), (0, .182)], M['white'], n=20, y0=.75)
     m.lathe(x1 - .30, D0 + .166, [(0, 0), (.025, 0), (.025, .003), (0, .003)], M['ac_vent'], n=16, y0=.85,
             rot=(math.radians(90), 0, 0), pivot=(x1 - .30, -(D0 + .166), .85))
-    m.soft(x1 - .22, x1 - .10, D0 + .20, D0 + .30, .75, .78, M['white'], r=.01, nr=2, nm=1)
+    m.soft(x1 - .175, x1 - .06, D0 + .20, D0 + .30, .75, .78, M['white'], r=.01, nr=2, nm=1)   # clear of the mouse pad
     m.lathe(x1 - .10, D1 - .12, [(0, 0), (.032, 0), (.037, .004), (.04, .095), (.036, .095), (.034, .006), (0, .006)],
             M['white'], n=20, y0=.75)
     m.tube([(x1 - .06, D1 - .12, .77), (x1 - .045, D1 - .12, .78), (x1 - .045, D1 - .12, .82), (x1 - .06, D1 - .12, .83)],
@@ -896,8 +901,8 @@ def wardrobe(ctx, M, b):
     m.box(x0, x0 + .018, z0, zc, .06, H - .02, O, bev=.002)
     m.box(x1 - .018, x1, z0, zc, .06, H - .02, O, bev=.002)
     m.box(x0 - .003, x1 + .003, z0, zc + .002, H - .02, H, O, bev=.003)          # top with a small overhang
-    m.box(x0 + .018, x1 - .018, z0, zc, .06, .078, O, bev=.002)
-    m.box(x0 + .018, x1 - .018, z0, zc, 1.60, 1.618, O, bev=.002)
+    m.box(x0 + .018, x1 - .018, z0 + .006, zc, .06, .078, O, bev=.002)          # in front of the back panel
+    m.box(x0 + .018, x1 - .018, z0 + .006, zc, 1.60, 1.618, O, bev=.002)
     m.box(x0 + .018, x1 - .018, z0, z0 + .006, .078, H - .02, M['oak_edge'], bev=0)
     m.box(x0 + .03, x1 - .03, z0 + .02, zc - .04, 0, .06, M['truffle_dark'], bev=.002)
     m.box(x0 + .018, x1 - .018, z0 + .03, zc - .03, 1.15, 1.168, O, bev=.002)    # inner shelf
@@ -919,11 +924,12 @@ def wardrobe(ctx, M, b):
                    .006, M['steel'], n=8)
         else:
             d.lathe(inner, zc + t, [(0, 0), (.009, 0), (.011, .012), (.008, .022), (0, .024)], M['steel'], n=12, y0=1.75,
-                    rot=(math.radians(-90), 0, 0), pivot=(inner, -(zc + t), 1.75))
+                    rot=(math.radians(90), 0, 0), pivot=(inner, -(zc + t), 1.75))    # out of the flap (south)
         if name == 'door_left':
             ccx = (a + e) / 2 - .012
-            d.ellipse_z(ccx, 1.05, zc + t + .0015, .095, .42, M['mirror'])
-            d.ellipse_z(ccx, 1.05, zc + t + .0008, .101, .426, M['oak_edge'])
+            for rx, ry, b0, th, mat in ((.101, .426, 0, .0025, M['oak_edge']), (.095, .42, .0025, .005, M['mirror'])):
+                d.lathe(ccx, zc + t, [(0, b0), (1, b0), (1, th), (0, th)], mat, n=40, y0=1.05, smooth=False,
+                        scale=(rx, ry), rot=(math.radians(90), 0, 0), pivot=(ccx, -(zc + t), 1.05))
         for hy in (y0 + .1, y1 - .1):                  # hinge knuckles
             d.lathe(hinge_x + (.004 if ang < 0 else -.004), zc + t - .002, [(0, 0), (.004, 0), (.004, .045), (0, .045)],
                     M['steel'], n=8, y0=hy - .022)
@@ -949,9 +955,9 @@ def rug(ctx, M, b):
     for j in range(nz + 1):
         for i in range(nx + 1):
             border = min(i, j, nx - i, nz - j)
-            y = .012 + .008 * hgt[j, i]
+            y = .0135 + .008 * hgt[j, i]
             if border == 0:
-                y = .004
+                y = .0055
             elif border == 1:
                 y *= .8
             jx = 0 if border == 0 else rng.uniform(-.004, .004)
@@ -962,7 +968,7 @@ def rug(ctx, M, b):
             bm.faces.new((grid[i, j], grid[i, j + 1], grid[i + 1, j + 1], grid[i + 1, j]))
     ring = [grid[i, 0] for i in range(nx + 1)] + [grid[nx, j] for j in range(1, nz + 1)] + \
            [grid[i, nz] for i in range(nx - 1, -1, -1)] + [grid[0, j] for j in range(nz - 1, 0, -1)]
-    low = [bm.verts.new((v.co.x, v.co.y, 0)) for v in ring]
+    low = [bm.verts.new((v.co.x, v.co.y, .0015)) for v in ring]            # 1.5 mm above the floor (M-021)
     for k in range(len(ring)):
         k2 = (k + 1) % len(ring)
         try:
@@ -972,6 +978,16 @@ def rug(ctx, M, b):
     for f in bm.faces:
         f.smooth = True
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    # A nearly level pile face far from the origin can share the floor's plane key in tools/blender/audit.py
+    # (n·p ≈ 0 although it is 15 mm up): triangulate (as the export does) and tip those few faces a little more.
+    bmesh.ops.triangulate(bm, faces=bm.faces[:])
+    for _ in range(6):
+        bad = [f for f in bm.faces if abs(f.normal.x) < .006 and abs(f.normal.y) < .006 and abs(f.normal.dot(f.calc_center_median())) < .003]
+        if not bad:
+            break
+        for f in bad:
+            f.verts[0].co.z += .0015
+        bm.normal_update()
     # loose tufts: thin leaning blades sticking out of the pile; their own decor object whose lightmap UVs are
     # copied from the pile underneath (tools/blender/bake.py lightmap_from), so 9k slivers do not fill the atlas.
     pile = bm
@@ -982,8 +998,8 @@ def rug(ctx, M, b):
         a = rng.uniform(0, 2 * math.pi)
         lean = rng.uniform(.004, .012)
         w = rng.uniform(.004, .008)
-        base = .012
-        top = rng.uniform(.022, .03)
+        base = .0135
+        top = rng.uniform(.0235, .03)
         ca, sa = math.cos(a), math.sin(a)
         v1 = bm.verts.new((x - w * sa, -z - w * ca, base))
         v2 = bm.verts.new((x + w * sa, -z + w * ca, base))
@@ -1033,27 +1049,27 @@ def tv_unit(ctx, M, b):
     pedestal stand. The collider is 2.85 m long (x 8.152..11.0); the unit is 1.8 m with the glass display cabinet
     beside it, both clear of the pilaster at x 11.03."""
     x0, x1 = TV_X
-    zf, zb = b['z'] + .02, b['z'] + b['d'] - .005    # carcass front (north) and back (at the wall)
+    zf, zb = b['z'] + .02, b['z'] + b['d'] - .016    # carcass front (north), back 4 mm clear of the skirting
     m = MB()
     T, TD = M['truffle'], M['truffle_dark']
     t = .018
     m.box(x0 + .04, x1 - .04, zf + .04, zb - .03, 0, .045, M['black'], bev=.002)
-    m.box(x0 - .004, x1 + .004, zf - .018, zb, .435, .46, T, bev=.004)
+    m.box(x0 - .004, x1 + .004, zf - .022, zb, .435, .46, T, bev=.004)
     m.box(x0, x1, zf, zb, .045, .062, T, bev=.002)
     for sx in (x0, x1 - t):
         m.box(sx, sx + t, zf, zb, .062, .435, T, bev=.002)
     m.box(x0 + t, x1 - t, zb - .008, zb, .062, .435, TD, bev=0)
     c = (x1 - x0) / 3
     for dx in (x0 + c, x0 + 2 * c):
-        m.box(dx - t / 2, dx + t / 2, zf, zb, .062, .435, T, bev=.002)
-    m.box(x0 + c + t / 2, x0 + 2 * c - t / 2, zf + .01, zb, .24, .256, T, bev=.002)
-    m.box(x0 + t, x0 + c - t / 2, zf + .01, zb, .245, .255, T, bev=.001)           # drawer runners shelf
-    m.box(x0 + 2 * c + t / 2, x1 - t, zf + .01, zb, .245, .255, T, bev=.001)
+        m.box(dx - t / 2, dx + t / 2, zf, zb - .008, .062, .435, T, bev=.002)     # up to the back panel (M-021)
+    m.box(x0 + c + t / 2, x0 + 2 * c - t / 2, zf + .01, zb - .008, .24, .256, T, bev=.002)
+    m.box(x0 + t, x0 + c - t / 2, zf + .01, zb - .008, .245, .255, T, bev=.001)           # drawer runners shelf
+    m.box(x0 + 2 * c + t / 2, x1 - t, zf + .01, zb - .008, .245, .255, T, bev=.001)
     nx = (x0 + x1) / 2
     m.soft(nx - .19, nx + .19, zf + .05, zf + .31, .062, .13, M['black'], r=.006, nr=2, nm=2)       # receiver
-    m.box(nx - .16, nx + .16, zf + .049, zf + .052, .09, .115, M['graphite'], bev=.001, seg=1)
-    m.lathe(nx + .12, zf + .049, [(0, 0), (.015, 0), (.015, .006), (0, .006)], M['steel'], n=14, y0=.10,
-            rot=(math.radians(90), 0, 0), pivot=(nx + .12, -(zf + .049), .10))
+    m.box(nx - .16, nx + .16, zf + .047, zf + .052, .09, .115, M['graphite'], bev=.001, seg=1)    # 3 mm proud
+    m.lathe(nx + .12, zf + .047, [(0, 0), (.015, 0), (.015, .006), (0, .006)], M['steel'], n=14, y0=.10,
+            rot=(math.radians(-90), 0, 0), pivot=(nx + .12, -(zf + .047), .10))      # out of the front (north)
     m.soft(nx - .14, nx + .14, zf + .07, zf + .28, .256, .29, M['graphite'], r=.006, nr=2, nm=2)    # set-top box
     # TV 43": pedestal, slim panel with bezel, housing behind
     tz = zf + .18
@@ -1061,7 +1077,7 @@ def tv_unit(ctx, M, b):
     m.soft(nx - .035, nx + .035, tz + .03, tz + .055, .47, .60, M['graphite'], r=.008, nr=2, nm=1)
     m.soft(nx - .487, nx + .487, tz + .01, tz + .03, .53, 1.10, M['black'], r=.004, nr=2, nm=3)
     m.soft(nx - .30, nx + .30, tz + .028, tz + .07, .62, .98, M['black'], r=.02, nr=2, nm=2)
-    m.box(nx - .479, nx + .479, tz + .0085, tz + .0105, .542, 1.092, M['screen'], bev=0)
+    m.box(nx - .479, nx + .479, tz + .0075, tz + .0105, .542, 1.092, M['screen'], bev=0)     # 2.5 mm proud
     m.box(nx - .03, nx + .03, tz + .006, tz + .009, .532, .538, M['steel'], bev=0)               # logo
     ob = m.build(f'{ROOM}__livingTvUnit', ctx.col, uv=1.0)
     ctx.furniture(ob, 'livingTvUnit')
@@ -1071,15 +1087,16 @@ def tv_unit(ctx, M, b):
     for cx0, cx1 in ((x0 + g, x0 + c - t / 2 - g), (x0 + 2 * c + t / 2 + g, x1 - g)):
         for ry0, ry1 in ((.062 + g, .245 - g), (.255 + g, .435 - g)):
             d = MB()
-            d.box(cx0, cx1, zf - .018, zf, ry0, ry1, T, bev=.0025)
-            bar_handle(d, (cx0 + cx1) / 2, zf - .018, (ry0 + ry1) / 2, .16, M['steel'])
-            bx0, bx1 = cx0 + .02, cx1 - .02
-            d.box(bx0, bx0 + .012, zf, zb - .03, ry0 + .01, ry1 - .03, TD, bev=.001)
-            d.box(bx1 - .012, bx1, zf, zb - .03, ry0 + .01, ry1 - .03, TD, bev=.001)
-            d.box(bx0, bx1, zb - .042, zb - .03, ry0 + .01, ry1 - .03, TD, bev=.001)
-            d.box(bx0, bx1, zf, zb - .03, ry0 + .01, ry0 + .018, TD, bev=.001)
+            fz = zf - .002                                # 2 mm gap to the carcass front (M-021)
+            d.box(cx0, cx1, fz - .018, fz, ry0, ry1, T, bev=.0025)
+            bar_handle(d, (cx0 + cx1) / 2, fz - .018, (ry0 + ry1) / 2, .16, M['steel'], standoff=.022)   # in the footprint
+            bx0, bx1, s = cx0 + .02, cx1 - .02, .012
+            d.box(bx0, bx0 + s, fz, zb - .03, ry0 + .01, ry1 - .03, TD, bev=.001)
+            d.box(bx1 - s, bx1, fz, zb - .03, ry0 + .01, ry1 - .03, TD, bev=.001)
+            d.box(bx0 + s, bx1 - s, zb - .044, zb - .032, ry0 + .01, ry1 - .03, TD, bev=.001)
+            d.box(bx0 + s, bx1 - s, fz, zb - .044, ry0 + .01, ry0 + .018, TD, bev=.001)
             dr = d.build(f'{ROOM}__livingTvUnit__open_drawer_{k}', ctx.col, uv=1.0, parent=ob,
-                         origin=((cx0 + cx1) / 2, zf - .009, (ry0 + ry1) / 2))
+                         origin=((cx0 + cx1) / 2, fz - .009, (ry0 + ry1) / 2))
             opening(dr, 'drawer', 'y', .28)
             k += 1
     return ob
@@ -1114,10 +1131,10 @@ def leaning_book(m, M, x_row, h_row, zback, y0, cell, side, t=.028, h=.215, d=.1
     reach = min(h * math.cos(ang), h_row) * math.tan(ang)
     if side < 0:
         x0 = x_row - reach - t
-        m.book(x0, zback - d, y0, t, d, h, spine_cell(cell), M, lean=ang)
+        m.book(x0, zback - .003 - d, y0, t, d, h, spine_cell(cell), M, lean=ang)   # 3 mm off the row's backs
         return x0
     x0 = x_row + reach
-    m.book(x0, zback - d, y0, t, d, h, spine_cell(cell), M, lean=-ang)
+    m.book(x0, zback - .003 - d, y0, t, d, h, spine_cell(cell), M, lean=-ang)
     return x0 + t
 
 
@@ -1160,7 +1177,7 @@ def shelves(ctx, M):
     m.box(8.49, B1 - .03, zw - BP, zw, by1, ly0, T, bev=.001)
     # on the board: the white word sign, a small white ball, the botanical print, the dark red/gold series
     m.soft(9.07, 9.23, zw - BP - .03, zw - BP - .006, ly1, ly1 + .055, M['sign_wood'], r=.004, nr=2, nm=2)
-    m.image_quad(9.076, 9.224, zw - BP - .0302, ly1 + .006, ly1 + .049, prints_rect('sign'), M['prints'])
+    m.image_quad(9.076, 9.224, zw - BP - .0322, ly1 + .006, ly1 + .049, prints_rect('sign'), M['prints'])
     m.lathe(8.96, zw - .07, [(.012 * math.sin(math.pi * k / 8), .012 - .012 * math.cos(math.pi * k / 8)) for k in range(9)],
             M['white'], n=14, y0=ly1)
     m.frame(M, 8.79, zw - BP - .014 - .18 * math.sin(a) - .003, ly1, .14, .18, prints_rect('botanical'), 9)
@@ -1172,7 +1189,7 @@ def shelves(ctx, M):
     xr, hr = books_run(m, M, rng, B0 + .033, 8.405, zw - .004, by1, mixed, h=(.19, .226), d=(.12, .135))
     leaning_book(m, M, xr, hr, zw - .004, by1, 13, +1, h=.205)
     m.soft(8.505, 8.59, zw - BP - .075, zw - BP - .004, by1, by1 + .072, M['black'], r=.008, nr=2, nm=2)
-    m.box(8.512, 8.583, zw - BP - .0755, zw - BP - .074, by1 + .008, by1 + .064, M['graphite'], bev=0)
+    m.box(8.512, 8.583, zw - BP - .0775, zw - BP - .073, by1 + .008, by1 + .064, M['graphite'], bev=0)
     m.soft(8.60, 8.635, zw - .085, zw - .05, by1, by1 + .045, M['truffle_dark'], r=.003, nr=2, nm=1)
     m.lathe(8.67, zw - .07, [(0, 0), (.029, 0), (.03, .003), (.03, .078), (.027, .081), (0, .08)], M['candle'], n=20, y0=by1)
     m.tube([(8.67, zw - .07, by1 + .079), (8.671, zw - .07, by1 + .092)], .0012, M['wick'], n=5)
@@ -1204,7 +1221,7 @@ def display_cabinet(ctx, M):
     m.box(x1 - .05, x1 - .002, z0 - .018, z0, .10, .88, T, bev=.002)
     m.box(x0 + .05, x1 - .05, z0 - .011, z0 - .007, .10, .88, M['glass'], bev=0)
     m.lathe(x1 - .03, z0 - .018, [(0, 0), (.007, 0), (.009, .012), (.006, .02), (0, .022)], M['steel'], n=12, y0=.49,
-            rot=(math.radians(90), 0, 0), pivot=(x1 - .03, -(z0 - .018), .49))
+            rot=(math.radians(-90), 0, 0), pivot=(x1 - .03, -(z0 - .018), .49))    # out of the door (north)
     m.lathe(x0 + .10, z0 + .15, [(0, 0), (.035, 0), (.04, .07), (.025, .13), (.028, .15), (0, .15)], M['books'][6], n=20, y0=.05)
     m.soft(x0 + .20, x0 + .34, z0 + .06, z0 + .26, .05, .16, M['books'][1], r=.006, nr=2, nm=1)
     m.lathe(x0 + .12, z0 + .16, [(0, 0), (.03, 0), (.03, .1), (.02, .12), (0, .12)], M['books'][5], n=16, y0=.338)
@@ -1278,7 +1295,7 @@ def air_conditioner(ctx, M):
     m.lathe(x1 - .155, zw + .226, [(0, 0), (.003, 0), (.003, .001), (0, .001)], M['books'][4], n=8, y0=2.18,
             rot=(math.radians(90), 0, 0), pivot=(x1 - .155, -(zw + .226), 2.18))
     m.soft(x1 + .01, x1 + .07, zw, zw + .05, 2.17, 2.47, M['ac'], r=.006, nr=2, nm=2)
-    m.soft(x1 + .01, 11.409, zw, zw + .05, 2.42, 2.47, M['ac'], r=.006, nr=2, nm=8)
+    m.soft(x1 + .04, 11.405, zw + .003, zw + .046, 2.424, 2.466, M['ac'], r=.006, nr=2, nm=8)   # inside the elbow
     m.build(f'{ROOM}__decor__air_conditioner', ctx.col, uv=1.0)
 
 
@@ -1287,10 +1304,10 @@ def picture(ctx, M):
     xw = 6.773
     z0, z1, y0, y1 = 2.30, 2.70, 1.30, 1.80
     m = MB()
-    m.soft(xw, xw + .03, z0, z1, y0, y1, M['canvas_edge'], r=.004, nr=2, nm=2)
+    m.soft(xw + .002, xw + .029, z0, z1, y0, y1, M['canvas_edge'], r=.004, nr=2, nm=2)   # 2 mm off the wall
     m.build(f'{ROOM}__decor__picture_frame', ctx.col, uv=1.0)
     me = bpy.data.meshes.new('canvas')
-    X = xw + .0302
+    X = xw + .0312
     me.from_pydata([(X, -z1, y0), (X, -z0, y0), (X, -z0, y1), (X, -z1, y1)], [], [(0, 1, 2, 3)])
     me.update()
     ob = bpy.data.objects.new(f'{ROOM}__decor__picture', me)

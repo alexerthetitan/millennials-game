@@ -296,7 +296,7 @@ def build(ctx):
     # ----- toilet: bowl facing west on the east wall by the door; cream seat and lid [open], closed -----
     tcz, bcx = 11.068, 6.39
     toilet = loft('bath2__bath2Toilet', col, [
-        rrect(bcx + .05, tcz, .26, .22, .09, 0),
+        rrect(bcx + .05, tcz, .26, .22, .09, .001),   # 1 mm above the floor
         rrect(bcx + .05, tcz, .24, .2, .085, .02),
         rrect(bcx + .04, tcz, .21, .18, .08, .17),
         rrect(bcx + .01, tcz, .33, .29, .13, .30),
@@ -318,7 +318,11 @@ def build(ctx):
         rrect(bcx, tcz, .39, .34, .16, seat_y + .004), rrect(bcx, tcz, .395, .345, .163, seat_y + .016),
         rrect(bcx, tcz, .385, .335, .158, seat_y + .025), rrect(bcx + .01, tcz, .26, .205, .098, seat_y + .025),
         rrect(bcx + .01, tcz, .25, .195, .093, seat_y + .012), rrect(bcx + .01, tcz, .255, .2, .095, seat_y + .004),
+        rrect(bcx, tcz, .39, .34, .16, seat_y + .004),   # back to the first loop: closes the slit under the seat
     ], cream, None, None)
+    bm = bmesh.new(); bm.from_mesh(seat.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
+    bm.to_mesh(seat.data); bm.free()
     set_origin(seat, hinge_x, tcz, seat_y + .015)
     opening(seat, 'lid', 'y', 95)
     lid = loft('bath2__bath2Toilet__open_lid', col, [
@@ -342,7 +346,7 @@ def build(ctx):
     x0, x1, z0, z1 = 5.85, WALL_E - .002, 11.335, WALL_S - .002
     cx, cz, w, d = (x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0
     tray = loft('bath2__bath2Shower', col, [
-        rrect(cx, cz, w - .02, d - .02, .02, 0),
+        rrect(cx, cz, w - .02, d - .02, .02, .001),   # 1 mm above the floor
         rrect(cx, cz, w - .004, d - .004, .02, .02),
         rrect(cx, cz, w, d, .02, .14),
         rrect(cx, cz, w - .006, d - .006, .018, .148),
@@ -360,15 +364,16 @@ def build(ctx):
              tube('bath2__bath2Shower_diverter', col, [(mx, mz - .05, my), (mx, mz - .05, my + .05)], .007, chrome)]
     for k, (s, km) in enumerate(((-1, red), (1, blue_k))):
         xx = mx + s * .075
-        parts.append(tube(f'bath2__bath2Shower_link{k}', col, [(xx, mz, my), (xx, mz - .05, my)], .01, chrome))
-        parts.append(loft(f'bath2__bath2Shower_flange{k}', col, [ring_z(xx, mz, my, .025, 16), ring_z(xx, mz - .006, my, .022, 16)], chrome, 'up', 'up'))
+        # link starts inside the flange (its back cap was coplanar with the flange's back), flange 1 mm off the tiles
+        parts.append(tube(f'bath2__bath2Shower_link{k}', col, [(xx, mz - .004, my), (xx, mz - .05, my)], .01, chrome))
+        parts.append(loft(f'bath2__bath2Shower_flange{k}', col, [ring_z(xx, mz - .001, my, .025, 16), ring_z(xx, mz - .007, my, .022, 16)], chrome, 'up', 'up'))
         kx = mx + s * .1
         parts.append(tube(f'bath2__bath2Shower_knob{k}', col, [(kx - s * .015, mz - .05, my), (kx + s * .015, mz - .05, my)], .017, km, 12))
         # feed pipes down the wall, as in the photos
         parts.append(tube(f'bath2__bath2Shower_feed{k}', col, [(xx + s * .01, mz - .012, my - .02), (xx + s * .03, mz - .012, .60), (xx + s * .03, mz - .012, .16)], .009, chrome, 8))
-    hose = bezier((mx, mz - .05, my - .02), (mx - .05, mz - .07, .05), (6.12, 11.98, .11), 18)
+    hose = bezier((mx, mz - .05, my - .02), (mx - .05, mz - .07, .05), (6.12, 11.98, .112), 18)
     parts.append(tube('bath2__bath2Shower_hose', col, hose, .008, hose_m, 8))
-    parts.append(tube('bath2__bath2Shower_handle', col, [(6.12, 11.98, .11), (6.0, 11.88, .11)], .014, chrome, 12, radii=[.012, .016]))
+    parts.append(tube('bath2__bath2Shower_handle', col, [(6.12, 11.98, .112), (6.0, 11.88, .112)], .014, chrome, 12, radii=[.012, .016]))
     parts.append(loft('bath2__bath2Shower_head', col, [circle(5.975, 11.86, .03, .097, 20), circle(5.975, 11.86, .042, .115, 20), circle(5.975, 11.86, .04, .125, 20)], chrome, 'down', 'up'))
     for p in parts:
         parent(p, tray)
@@ -376,7 +381,7 @@ def build(ctx):
 
     # ----- sink: light-blue vanity with a bowed front and a white hinged door [open], basin, black mixer -----
     vx0, vx1, vzb, vzf, bow = 5.295, 5.795, WALL_S - .002, 11.66, .035
-    sink = loft('bath2__bath2Sink', col, [bowed_outline(vx0 + .025, vx1 - .025, vzb, vzf + .03, bow, 0, .01),
+    sink = loft('bath2__bath2Sink', col, [bowed_outline(vx0 + .025, vx1 - .025, vzb, vzf + .03, bow, .001, .01),
                                           bowed_outline(vx0 + .025, vx1 - .025, vzb, vzf + .03, bow, .07, .01),
                                           bowed_outline(vx0, vx1, vzb, vzf, bow, .07, .012),
                                           bowed_outline(vx0, vx1, vzb, vzf, bow, .74, .012)], blue, 'down', 'up', sharp=30)
@@ -410,14 +415,14 @@ def build(ctx):
         rrect(bcx2, bcz2 - .02, .16, .12, .05, .755),
     ], ceramic, 'down', 'up')
     tz = 12.03
-    tap = [loft('bath2__bath2Sink_tap', col, [circle(bcx2, tz, .022, .862, 16), circle(bcx2, tz, .019, .875, 16), circle(bcx2, tz, .017, 1.03, 16),
+    tap = [loft('bath2__bath2Sink_tap', col, [circle(bcx2, tz, .022, .863, 16), circle(bcx2, tz, .019, .875, 16), circle(bcx2, tz, .017, 1.03, 16),
                                               circle(bcx2, tz, .014, 1.04, 16)], black_metal, 'down', 'up'),
            tube('bath2__bath2Sink_spout', col, bezier((bcx2, tz, 1.02), (bcx2, tz - .13, 1.05), (bcx2, tz - .14, .99), 10), .009, black_metal, 10),
            tube('bath2__bath2Sink_lever', col, [(bcx2, tz + .005, 1.04), (bcx2, tz + .03, 1.07)], .006, black_metal, 8),
            loft('bath2__bath2Sink_drain', col, [circle(bcx2, bcz2 - .02, .018, .756, 12), circle(bcx2, bcz2 - .02, .016, .758, 12)], chrome, 'down', 'up')]
-    soap = [bottle('bath2__bath2Sink_soap', col, 5.36, 12.03, .862, .025, .12, soap_m, neck=.4),
+    soap = [bottle('bath2__bath2Sink_soap', col, 5.36, 12.03, .863, .025, .12, soap_m, neck=.4),
             tube('bath2__bath2Sink_pump', col, [(5.36, 12.03, .98), (5.36, 12.03, 1.01), (5.36, 11.995, 1.01)], .006, white_pl, 8),
-            bottle('bath2__bath2Sink_bottle', col, 5.73, 12.04, .862, .02, .12, white_pl, cap_mat=teal)]
+            bottle('bath2__bath2Sink_bottle', col, 5.73, 12.04, .863, .02, .12, white_pl, cap_mat=teal)]
     for p in [basin, door] + tap + soap:
         parent(p, sink)
 
@@ -425,7 +430,8 @@ def build(ctx):
     arched_mirror('bath2__decor__mirror', col, 'z', (bcx2, WALL_S), .46, 1.12, 1.80, mirror_m, mirror_edge, -1)
     lamp = [rounded_block('bath2__decor__strip_lamp', col, bcx2 - .27, bcx2 + .27, WALL_S - .06, WALL_S - .002, 1.87, 1.94, white_pl, r=.012, top_r=.012),
             tube('bath2__decor__strip_tube', col, [(bcx2 - .24, WALL_S - .072, 1.893), (bcx2 + .24, WALL_S - .072, 1.893)], .014, tube_m, 12),
-            rounded_block('bath2__decor__strip_switch', col, bcx2 + .2, bcx2 + .24, WALL_S - .075, WALL_S - .055, 1.875, 1.895, chrome, r=.004, top_r=.003, seg=2)]
+            rounded_block('bath2__decor__strip_switch', col, bcx2 + .245, bcx2 + .265,   # clear of the tube end cap
+                          WALL_S - .075, WALL_S - .055, 1.875, 1.895, chrome, r=.004, top_r=.003, seg=2)]
     join(lamp, 'bath2__decor__strip_lamp')
 
     # ----- corner glass shelf with toiletries (NE corner, above the toilet), towel rail + towel, paper -----
@@ -437,19 +443,19 @@ def build(ctx):
         shelf.append(tube(f'bath2__decor__shelf_post{k}', col, [(WALL_E - .125, zz, sy), (WALL_E - .125, zz, sy + .05)], .004, chrome, 8))
     for i, (zz, h, r, m, cm) in enumerate(((.08, .17, .025, teal, white_pl), (.15, .12, .02, white_pl, pink), (.22, .09, .03, pink, white_pl),
                                            (.30, .14, .022, soap_m, teal))):
-        shelf.append(bottle(f'bath2__decor__shelf_bottle{i}', col, WALL_E - .06, WALL_N + zz, sy + .008, r, h, m, cap_mat=cm))
+        shelf.append(bottle(f'bath2__decor__shelf_bottle{i}', col, WALL_E - .06, WALL_N + zz, sy + .009, r, h, m, cap_mat=cm))
     join(shelf, 'bath2__decor__corner_shelf')
 
     rail_x = WALL_W + .07
     towel = [tube('bath2__decor__towel_rail', col, [(rail_x, 10.42, 1.15), (rail_x, 11.0, 1.15)], .009, chrome, 12)]
     for k, zz in enumerate((10.45, 10.97)):
-        towel.append(tube(f'bath2__decor__towel_post{k}', col, [(WALL_W, zz, 1.15), (rail_x, zz, 1.15)], .008, chrome, 10))
-        towel.append(loft(f'bath2__decor__towel_flange{k}', col, [ring_x(WALL_W, zz, 1.15, .022, 16), ring_x(WALL_W + .008, zz, 1.15, .019, 16)], chrome, 'up', 'up'))
+        towel.append(tube(f'bath2__decor__towel_post{k}', col, [(WALL_W + .004, zz, 1.15), (rail_x, zz, 1.15)], .008, chrome, 10))
+        towel.append(loft(f'bath2__decor__towel_flange{k}', col, [ring_x(WALL_W + .001, zz, 1.15, .022, 16), ring_x(WALL_W + .009, zz, 1.15, .019, 16)], chrome, 'up', 'up'))
     towel.append(cloth_drape('bath2__decor__towel_cloth', col, rail_x, 10.50, 10.92, 1.15 + .012, .48, .40, 1, towel_m))
     join(towel, 'bath2__decor__towel')
 
     zr = 10.55
-    roll = [loft('bath2__decor__paper_flange', col, [ring_x(WALL_E, zr - .06, .72, .025, 16), ring_x(WALL_E - .012, zr - .06, .72, .022, 16)], chrome, 'up', 'up'),
+    roll = [loft('bath2__decor__paper_flange', col, [ring_x(WALL_E - .001, zr - .06, .72, .025, 16), ring_x(WALL_E - .013, zr - .06, .72, .022, 16)], chrome, 'up', 'up'),
             tube('bath2__decor__paper_arm', col, [(WALL_E - .006, zr - .06, .72), (WALL_E - .07, zr - .06, .72), (WALL_E - .07, zr + .07, .72)], .005, chrome, 8),
             loft('bath2__decor__paper_roll', col, [ring_z(WALL_E - .07, zr - .045, .72, .048, 20), ring_z(WALL_E - .07, zr + .055, .72, .048, 20)], white_pl, 'up', 'up')]
     join(roll, 'bath2__decor__paper')

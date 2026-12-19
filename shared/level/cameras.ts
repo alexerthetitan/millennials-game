@@ -18,7 +18,9 @@ export const feeds: Feed[] = [
   // so it sees the eject drop, Sebi's clothes and mirror stops and the corridor doors.
   { id: 'living', slot: 0, x: 11.3, z: 4.3, tx: 9.2, tz: 1.77 }, // in front of the SE pilaster
   { id: 'hall', slot: 1, x: 6.59, z: 4.77, tx: 5.98, tz: 9.5 },
-  { id: 'kitchen', slot: 2, x: 8.05, z: 7.05, tx: 11.0, tz: 5.3 }, // SW corner: the NW one sat on the fridge
+  // NE corner over the bench, facing the counter: sees the whole kitchen at 1 m (the SW one had the upper cabinets
+  // and the fridge across half the frame, M-019/M-021).
+  { id: 'kitchen', slot: 2, x: 12.15, z: 4.85, tx: 8.9, tz: 6.5 },
   { id: 'bath', slot: 3, x: 4.95, z: 3.58, tx: 6.0, tz: 1.92 },
   { id: 'bath2', slot: 5, x: 5.32, z: 10.38, tx: 6.17, tz: 11.62 },
   { id: 'sebi', slot: 6, x: 4.71, z: 4.8, tx: 2.23, tz: 2.23 },

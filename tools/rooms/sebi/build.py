@@ -298,7 +298,10 @@ class Part:
                 f.smooth = smooth
         return faces
 
-    def poly(self, pts, mat, uvs=None, smooth=False, double=False):
+    def poly(self, pts, mat, uvs=None, smooth=False, double=False, flip=False):
+        if flip:   # reverse the winding (normal), each vertex keeps its uv
+            pts = list(reversed(pts))
+            uvs = list(reversed(uvs)) if uvs else uvs
         vs = [self.bm.verts.new(G(*p)) for p in pts]
         f = self.bm.faces.new(vs)
         f.material_index = self.mi(mat)
@@ -374,22 +377,27 @@ class Part:
                 f.material_index = m
                 f.smooth = smooth
                 faces.append(f)
-        # orient: the faces on the widest ring must point away from the axis
+        # orient: the faces on the widest ring must point away from the axis. M-021: probe the face whose normal is
+        # most radial (the old probe often hit a flat end cap, whose normal is perpendicular to the radius, so the
+        # whole lathe came out inside-out at random: pagoda, figurines, speaker, legs, vacuum caster, lamp disc).
         i = max(range(len(profile)), key=lambda k: profile[k][0])
-        probe = None
+        a = G(cx, cz, cy)
+        ax = {'y': Vector((0, 0, 1)), 'x': Vector((1, 0, 0)), 'z': Vector((0, -1, 0))}[axis]
+        best, score = None, 0.0
         for f in faces:
-            if any(v in rings[i] for v in f.verts):
-                probe = f; break
-        if probe:
-            probe.normal_update()
-            cen = probe.calc_center_median()
-            a = G(cx, cz, cy)
-            radial = cen - a
-            ax = {'y': Vector((0, 0, 1)), 'x': Vector((1, 0, 0)), 'z': Vector((0, -1, 0))}[axis]
+            if not any(v in rings[i] for v in f.verts):
+                continue
+            f.normal_update()
+            radial = f.calc_center_median() - a
             radial -= ax * radial.dot(ax)
-            if probe.normal.dot(radial) < 0:
-                for f in faces:
-                    f.normal_flip()
+            if radial.length < 1e-9:
+                continue
+            s = f.normal.dot(radial.normalized())
+            if abs(s) > abs(score):
+                best, score = f, s
+        if best is not None and score < 0:
+            for f in faces:
+                f.normal_flip()
         return faces
 
     def leaf(self, base, direction, side, length, width, mat, fold=.2, droop=0.0):
@@ -456,7 +464,6 @@ def materials():
     M['glass_clear'] = pbr('sebi_glass_clear', colour=(.9, .95, .95), roughness=.03, alpha=.25)
     M['water'] = pbr('sebi_water', colour=(.75, .82, .85), roughness=.05, alpha=.35)
     M['cardboard'] = img_mat('sebi_cardboard', 'cardboard.png', .85)
-    M['seam'] = pbr('sebi_cardboard_seam', colour=(.3, .22, .14), roughness=.9)
     M['tape'] = pbr('sebi_packing_tape', colour=(.72, .56, .34), roughness=.25)
     M['yellow'] = pbr('sebi_vacuum_yellow', colour=(.96, .74, .06), roughness=.35)
     M['rubber'] = pbr('sebi_rubber_black', colour=(.025, .025, .025), roughness=.7)
@@ -482,7 +489,7 @@ def bed(ctx, M, b):
     xa, xb = x0 + .03, x1 - .03
     p.box(xa, xa + .045, z0 + .07, z1 - .03, .14, .36, blk, .01, True, 2)
     p.box(xb - .045, xb, z0 + .07, z1 - .03, .14, .36, blk, .01, True, 2)
-    p.box(xa, xb, z1 - .075, z1 - .03, .14, .36, blk, .01, True, 2)
+    p.box(xa + .045, xb - .045, z1 - .075, z1 - .03, .14, .36, blk, .01, True, 2)   # foot rail between the side rails
     for lx in (xa + .005, xb - .055):
         for lz in (z0 + .07, z1 - .085, (z0 + z1) / 2):
             p.lathe([(0, 0), (.019, 0), (.022, .14), (0, .14)], (lx + .025, lz + .025, 0), blk, seg=12)
@@ -551,13 +558,14 @@ def bed(ctx, M, b):
 
 def shelf(ctx, M, b):
     """Tall narrow black bookcase against the partition wall, open towards the room (+x)."""
-    x0, z0 = b['x'] + .005, b['z'] + .01
+    SK = .014                     # M-021 r2: clear of the skirting (12 mm proud of the wall) by 2 mm
+    x0, z0 = b['x'] + SK, b['z'] + SK
     x1, z1 = x0 + .34, b['z'] + b['d'] - .01
     H = b['height']
     p = Part()
     blk = M['black']
     t = .018
-    p.box(x0, x0 + .008, z0, z1, 0, H, blk, 0)                       # back
+    p.box(x0, x0 + .008, z0 + t, z1 - t, .003, H - t, blk, 0)        # back (between the sides, under the top)
     p.box(x0, x1, z0, z0 + t, 0, H, blk, .002)                       # sides
     p.box(x0, x1, z1 - t, z1, 0, H, blk, .002)
     p.box(x0, x1, z0 + t, z1 - t, H - t, H, blk, .002)               # top
@@ -571,23 +579,23 @@ def shelf(ctx, M, b):
     while z < zi1 - .06:
         w = R.uniform(.025, .045)
         h = R.uniform(.20, .28)
-        p.box(x0 + .03, x0 + R.uniform(.20, .25), z, z + w, .07, .07 + h, R.choice(M['books']), .002)
+        p.box(x0 + .03, x0 + R.uniform(.20, .25), z, z + w, .071, .071 + h, R.choice(M['books']), .002)
         z += w + .002
     # a vase, a small bronze figure, a box and a candle holder
     p.lathe([(0, 0), (.04, 0), (.05, .06), (.035, .16), (.022, .2), (.026, .22), (.02, .22), (0, .19)],
-            (x0 + .17, zi0 + .12, .40), M['glass'], seg=14)
+            (x0 + .17, zi0 + .12, .401), M['glass'], seg=14)
     p.lathe([(0, 0), (.03, 0), (.03, .012), (.012, .03), (.02, .07), (.01, .1), (.016, .12), (0, .135)],
-            (x0 + .16, zi1 - .08, .72), M['bronze'], seg=10)
-    p.box(x0 + .06, x0 + .24, zi0 + .02, zi0 + .17, .72, .80, M['books'][2], .004)
+            (x0 + .16, zi1 - .08, .721), M['bronze'], seg=10)
+    p.box(x0 + .06, x0 + .24, zi0 + .02, zi0 + .17, .721, .80, M['books'][2], .004)
     for k in range(3):
-        p.box(x0 + .06, x0 + .23, zi0 + .02 + k * .035, zi0 + .05 + k * .035, 1.04, 1.04 + R.uniform(.18, .24),
+        p.box(x0 + .06, x0 + .23, zi0 + .02 + k * .035, zi0 + .05 + k * .035, 1.041, 1.041 + R.uniform(.18, .24),
               M['books'][k % 5], .002)
     p.lathe([(0, 0), (.035, 0), (.035, .01), (.012, .02), (.012, .09), (.025, .1), (.025, .14), (.02, .14), (0, .11)],
-            (x0 + .17, zi1 - .1, 1.04), M['white'], seg=10)
+            (x0 + .17, zi1 - .1, 1.041), M['white'], seg=10)
     # framed print on the top shelf
-    p.box(x0 + .015, x0 + .03, zi0 + .05, zi0 + .25, 1.38, 1.62, blk, .002)
-    p.poly([(x0 + .031, zi0 + .07, 1.40), (x0 + .031, zi0 + .23, 1.40), (x0 + .031, zi0 + .23, 1.60),
-            (x0 + .031, zi0 + .07, 1.60)], M['print'], uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
+    p.box(x0 + .015, x0 + .03, zi0 + .05, zi0 + .25, 1.361, 1.62, blk, .002)   # stands on the board (was 2 cm above it)
+    p.poly([(x0 + .033, zi0 + .07, 1.40), (x0 + .033, zi0 + .23, 1.40), (x0 + .033, zi0 + .23, 1.60),
+            (x0 + .033, zi0 + .07, 1.60)], M['print'], uvs=[(0, 0), (1, 0), (1, 1), (0, 1)], flip=True)
     ob = p.finish('sebi__sebiShelf', ctx.col)
     ctx.furniture(ob, 'sebiShelf')
     # bonsai on top of the shelf (decor on the furniture footprint)
@@ -599,7 +607,7 @@ def bonsai(ctx, M, at, name, s=1.0, wall_x=None):
     x, z, y = at
     p = Part()
     p.box(x - .09 * s, x + .09 * s, z - .06 * s, z + .06 * s, y, y + .05 * s, M['pot'], .006)
-    p.box(x - .08 * s, x + .08 * s, z - .05 * s, z + .05 * s, y + .05 * s, y + .052 * s, M['soil'], 0)
+    p.box(x - .08 * s, x + .08 * s, z - .05 * s, z + .05 * s, y + .05 * s, y + .05 * s + .004, M['soil'], 0)   # 4 mm above the pot top
     # trunk: a few tapering bent segments
     pts = [(x, z, y + .05 * s), (x + .03 * s, z, y + .1 * s), (x - .01 * s, z + .01 * s, y + .16 * s),
            (x + .02 * s, z, y + .21 * s)]
@@ -623,9 +631,13 @@ def bonsai(ctx, M, at, name, s=1.0, wall_x=None):
             co = v.co.copy()
             j = 1 + .25 * (R.random() - .5)
             v.co = G(x + (cx + co.x * rr * j) * s, z + (cz + co.y * rr * .8 * j) * s, y + (cy + co.z * rr * .5 * j) * s)
-        for f in {f for v in res['verts'] for f in v.link_faces}:
+        blob = list({f for v in res['verts'] for f in v.link_faces})
+        for f in blob:
             f.material_index = mi
             f.smooth = True
+        for f in blob:
+            f.normal_update()
+        bmesh.ops.recalc_face_normals(p.bm, faces=blob)   # M-021: G() mirrors y, the blobs came out inside-out
     return p.finish(f'sebi__decor__{name}', ctx.col)
 
 
@@ -779,8 +791,9 @@ def drawer(ctx, M, parent, name, c0, c1, y0, y1, zf, depth, front_mat, box_mat, 
     yb0, yb1 = y0 + .02, y1 - .035
     d.box(c0 + .02, c0 + .02 + s, bz0, bz1, yb0, yb1, box_mat, .001)
     d.box(c1 - .02 - s, c1 - .02, bz0, bz1, yb0, yb1, box_mat, .001)
-    d.box(c0 + .02 + s, c1 - .02 - s, bz0, bz1, yb0, yb0 + .008, box_mat, 0)
     bk = (bz1 - s, bz1) if sign > 0 else (bz0, bz0 + s)
+    bb = (bz0, bk[0]) if sign > 0 else (bk[1], bz1)                  # bottom ends at the back panel
+    d.box(c0 + .02 + s, c1 - .02 - s, bb[0], bb[1], yb0, yb0 + .008, box_mat, 0)
     d.box(c0 + .02 + s, c1 - .02 - s, bk[0], bk[1], yb0, yb1, box_mat, .001)
     cx, cy = (c0 + c1) / 2, (y0 + y1) / 2
     hz = fz0 if sign > 0 else fz1
@@ -805,7 +818,7 @@ def drawer(ctx, M, parent, name, c0, c1, y0, y1, zf, depth, front_mat, box_mat, 
 def dresser(ctx, M, b):
     """Light oak 6-drawer chest (2 columns x 3 rows, slim bar handles) with a flat TV and small items on top.
     Fronts face north (-z); each drawer is a child object that slides out along local +Y."""
-    x0, x1, z0, z1 = b['x'] + .005, b['x'] + b['w'] - .005, b['z'], b['z'] + b['d'] - .005
+    x0, x1, z0, z1 = b['x'] + .005, b['x'] + b['w'] - .005, b['z'], min(b['z'] + b['d'] - .005, WALL_S - .014)   # clear of the skirting
     H = b['height']
     p = Part()
     oak = M['oak']
@@ -824,7 +837,7 @@ def dresser(ctx, M, b):
     hy0, hy1 = .07, H - .028
     for r in range(1, rows):                                                           # rails between rows
         yy = hy0 + (hy1 - hy0) * r / rows
-        p.box(x0 + t, x1 - t, zc, zc + .02, yy - .009, yy + .009, oak, .002)
+        p.box(x0 + t, x1 - t, zc + .004, zc + .02, yy - .009, yy + .009, oak, .002)
     ob = p.finish('sebi__sebiDresser', ctx.col)
     ctx.furniture(ob, 'sebiDresser')
     cols = [(x0 + gap, xm - gap / 2), (xm + gap / 2, x1 - gap)]
@@ -845,8 +858,8 @@ def dresser(ctx, M, b):
     yb = H + .07
     tv.box(tx - w / 2, tx + w / 2, tz - .012, tz + .012, yb, yb + h, M['tv_body'], .004, True, 2)
     tv.box(tx - w / 2 + .1, tx + w / 2 - .1, tz + .012, tz + .05, yb + .08, yb + h - .12, M['tv_body'], .015, True, 2)
-    tv.poly([(tx - w / 2 + .008, tz - .0125, yb + .012), (tx + w / 2 - .008, tz - .0125, yb + .012),
-             (tx + w / 2 - .008, tz - .0125, yb + h - .008), (tx - w / 2 + .008, tz - .0125, yb + h - .008)], M['screen'])
+    tv.poly([(tx - w / 2 + .008, tz - .0145, yb + .012), (tx + w / 2 - .008, tz - .0145, yb + .012),
+             (tx + w / 2 - .008, tz - .0145, yb + h - .008), (tx - w / 2 + .008, tz - .0145, yb + h - .008)], M['screen'], flip=True)
     tv.box(tx - .03, tx + .03, tz - .016, tz - .012, yb + .003, yb + .01, M['metal_brushed'], 0)     # logo
     for fx in (tx - w / 2 + .12, tx + w / 2 - .12):
         # V-shaped feet
@@ -887,8 +900,11 @@ def nightstand(ctx, M, b):
             p.lathe([(0, 0), (.011, 0), (.017, leg), (0, leg)], (lx, lz, 0), blk, seg=12)
     ob = p.finish('sebi__sebiNightstand', ctx.col)
     ctx.furniture(ob, 'sebiNightstand')
-    drawer(ctx, M, ob, 'sebi__sebiNightstand__open_drawer', x0 + .012, x1 - .012, ys + .003, H - .027,
-           z1 - .028, z1 - z0 - .06, blk, M['oak_plain'], 'knob', sign=-1)
+    # M-021: inset drawer between the side panels with a 2.5 mm gap, front 2 mm behind the carcass front
+    # (it used to overlap the side panels in their front plane).
+    g = .0025
+    drawer(ctx, M, ob, 'sebi__sebiNightstand__open_drawer', x0 + .01 + t + g, x1 - .01 - t - g, ys + g, H - .024 - g,
+           z1 - .01 - .002 - .018, z1 - z0 - .06, blk, M['oak_plain'], 'knob', sign=-1)
     # clutter: alarm clock, phone, two books, a glass of water
     clock = lib.import_model('alarm_clock_01', ctx.col, 'sebi__decor__alarm_clock')
     decimate(clock, .4)
@@ -931,43 +947,46 @@ def plant(ctx, M, b):
     return ob
 
 
+TAPE = .0025     # packing tape thickness; stacked boxes start this far above the box below (tape on its lid)
+
+
 def carton(p, M, x0, x1, z0, z1, y0, y1, tape_along='z'):
-    """Closed cardboard box with flap seam and a strip of packing tape over it."""
+    """Closed cardboard box with one strip of packing tape over the flap seam and down both ends.
+    M-021: the tape lies on the faces (2.5 mm, no box inside the cardboard) and the hidden seam strip is gone."""
     p.box(x0, x1, z0, z1, y0, y1, M['cardboard'], .006, True, 2)
-    e = .0015
+    e, hw, down = TAPE, .025, .07
     if tape_along == 'z':
         cx = (x0 + x1) / 2
-        p.box(cx - .0015, cx + .0015, z0 + .006, z1 - .006, y1, y1 + .0008, M['seam'], 0)
-        p.box(cx - .025, cx + .025, z0 - e, z1 + e, y1 - .001, y1 + e, M['tape'], 0)
-        p.box(cx - .025, cx + .025, z0 - e, z0 + .003, y1 - .07, y1, M['tape'], 0)
-        p.box(cx - .025, cx + .025, z1 - .003, z1 + e, y1 - .07, y1, M['tape'], 0)
+        p.box(cx - hw, cx + hw, z0, z1, y1, y1 + e, M['tape'], 0)
+        p.box(cx - hw, cx + hw, z0 - e, z0, y1 - down, y1 + e, M['tape'], 0)
+        p.box(cx - hw, cx + hw, z1, z1 + e, y1 - down, y1 + e, M['tape'], 0)
     else:
         cz = (z0 + z1) / 2
-        p.box(x0 + .006, x1 - .006, cz - .0015, cz + .0015, y1, y1 + .0008, M['seam'], 0)
-        p.box(x0 - e, x1 + e, cz - .025, cz + .025, y1 - .001, y1 + e, M['tape'], 0)
-        p.box(x0 - e, x0 + .003, cz - .025, cz + .025, y1 - .07, y1, M['tape'], 0)
-        p.box(x1 - .003, x1 + e, cz - .025, cz + .025, y1 - .07, y1, M['tape'], 0)
+        p.box(x0, x1, cz - hw, cz + hw, y1, y1 + e, M['tape'], 0)
+        p.box(x0 - e, x0, cz - hw, cz + hw, y1 - down, y1 + e, M['tape'], 0)
+        p.box(x1, x1 + e, cz - hw, cz + hw, y1 - down, y1 + e, M['tape'], 0)
 
 
 def balcony_boxes(ctx, M, b):
     """Stacked moving boxes on the closed balcony (clear of the radiator and window sill), a bin bag on top."""
     x0, z0 = b['x'], b['z']
     xr = .205                      # radiator front face on the balcony is at x 0.196 (sill to 0.296 above 0.875 m)
+    s = TAPE + .0005               # a box rests on the tape of the one below
     p = Part()
     carton(p, M, xr + .01, x0 + .68, z0 + .03, z0 + .58, 0, .46, 'z')
     carton(p, M, xr + .02, x0 + .66, z0 + .6, z0 + 1.1, 0, .40, 'x')
-    carton(p, M, xr + .05, x0 + .62, z0 + .07, z0 + .52, .46, .80, 'x')
-    carton(p, M, xr + .03, x0 + .6, z0 + .64, z0 + 1.04, .40, .68, 'z')
+    carton(p, M, xr + .05, x0 + .62, z0 + .07, z0 + .52, .46 + s, .80, 'x')
+    carton(p, M, xr + .03, x0 + .6, z0 + .64, z0 + 1.04, .40 + s, .68, 'z')
     ob = p.finish('sebi__balconyBoxes', ctx.col)
     ctx.furniture(ob, 'balconyBoxes')
     top = lib.import_model('cardboard_box_01', ctx.col, 'sebi__balconyBoxes__battered_box')
     decimate(top, .45)
     sanitize(top, .85)
-    lib.fit_to(top, .31, z0 + .05, .36, .48, y0=.80, h=.33, yaw_deg=0)
+    lib.fit_to(top, .31, z0 + .05, .36, .48, y0=.80 + s, h=.33, yaw_deg=0)
     top.parent = ob
     bag = lib.import_model('trashbag', ctx.col, 'sebi__decor__balcony_bag')
     sanitize(bag, .3)
-    lib.fit_to(bag, .32, z0 + .63, .36, .42, y0=.68, h=.4, yaw_deg=30)
+    lib.fit_to(bag, .32, z0 + .63, .36, .42, y0=.68 + s, h=.4, yaw_deg=30)
     return ob
 
 
@@ -1032,10 +1051,10 @@ def balcony_door(ctx, M):
     pvc = M['pvc']
     f = Part()
     jw = .06
-    f.box(xa, xb, z0, z0 + jw, 0, top, pvc, .004, False, 2)
-    f.box(xa, xb, z1 - jw, z1, 0, top, pvc, .004, False, 2)
+    f.box(xa, xb, z0, z0 + jw, .001, top, pvc, .004, False, 2)
+    f.box(xa, xb, z1 - jw, z1, .001, top, pvc, .004, False, 2)
     f.box(xa, xb, z0 + jw, z1 - jw, top - jw, top, pvc, .004, False, 2)
-    f.box(xa - .01, xb + .01, z0 + jw, z1 - jw, 0, .02, M['grey'], .002)            # threshold
+    f.box(xa - .01, xb + .01, z0 + jw, z1 - jw, .001, .02, M['grey'], .002)         # threshold
     frame_ob = f.finish('sebi__decor__balcony_door', ctx.col)
     # leaf
     g = .003
@@ -1055,8 +1074,9 @@ def balcony_door(ctx, M):
     for (bx0, bx1) in ((lx0 + .004, gx - .006), (gx + .006, lx1 - .004)):          # glazing beads
         L.box(bx0, bx1, lz0 + sw, lz0 + sw + .015, 1.11, ly1 - .1, pvc, .002)
         L.box(bx0, bx1, lz1 - sw - .015, lz1 - sw, 1.11, ly1 - .1, pvc, .002)
-        L.box(bx0, bx1, lz0 + sw, lz1 - sw, 1.11, 1.125, pvc, .002)
-        L.box(bx0, bx1, lz0 + sw, lz1 - sw, ly1 - .115, ly1 - .1, pvc, .002)
+        # horizontal beads run between the vertical ones (M-021: they overlapped them in the corners)
+        L.box(bx0, bx1, lz0 + sw + .015, lz1 - sw - .015, 1.11, 1.125, pvc, .002)
+        L.box(bx0, bx1, lz0 + sw + .015, lz1 - sw - .015, ly1 - .115, ly1 - .1, pvc, .002)
     # lever handles both sides near the latch (south) side, hinges on the north side
     hz, hy = lz1 - .05, 1.06
     for side, xs in ((1, lx1), (-1, lx0)):
@@ -1087,8 +1107,8 @@ def thermostat(ctx, M, b):
     fx = xw - d - .0015
     dz0, dz1, dy0, dy1 = zc - .085, zc + .035, yc - .02, yc + .04
     p.box(fx - .001, xw - d + .002, dz0 - .006, dz1 + .006, dy0 - .006, dy1 + .006, M['tv_body'], .001)
-    p.poly([(fx - .0012, dz1, dy0), (fx - .0012, dz0, dy0), (fx - .0012, dz0, dy1), (fx - .0012, dz1, dy1)],
-           M['lcd'], uvs=[(1, 0), (0, 0), (0, 1), (1, 1)])
+    p.poly([(fx - .0035, dz1, dy0), (fx - .0035, dz0, dy0), (fx - .0035, dz0, dy1), (fx - .0035, dz1, dy1)],   # 2.5 mm in front of the surround
+           M['lcd'], uvs=[(1, 0), (0, 0), (0, 1), (1, 1)], flip=True)
     # buttons: up/down at the right, mode and a power button under the display
     for (bz, by, bw, bh) in ((zc + .07, yc + .025, .03, .022), (zc + .07, yc - .01, .03, .022),
                             (zc - .06, yc - .045, .028, .012), (zc - .02, yc - .045, .028, .012),
@@ -1118,9 +1138,9 @@ def scrolls(ctx, M, bed_box):
                     (x0, zp + .002, ry), M['black'], seg=8, axis='x')
         # hanging string: thin strips from the rod ends to a nail
         ny = y0 + h + .13
-        for ex in (x0 + .01, x1 - .01):
-            p.poly([(ex - .0015, zp, y0 + h + .01), (ex + .0015, zp, y0 + h + .01), (cx + off + .0015, zp - .006, ny),
-                    (cx + off - .0015, zp - .006, ny)], M['tv_body'], double=True)
+        for ex, nx in ((x0 + .01, cx + off - .002), (x1 - .01, cx + off + .002)):
+            p.poly([(ex - .0015, zp, y0 + h + .01), (ex + .0015, zp, y0 + h + .01), (nx + .0015, zp - .006, ny),
+                    (nx - .0015, zp - .006, ny)], M['tv_body'], double=True)
         p.finish(f'sebi__decor__scroll_{i + 1}', ctx.col)
 
 
@@ -1151,26 +1171,31 @@ def wall_shelves(ctx, M):
 
 
 def frame(ctx, M, xw, zc, y, w, h, name):
-    """Black picture frame leaning on the wall (east wall, facing -x)."""
+    """Black picture frame leaning on the wall (east wall, facing -x), standing on a shelf top at y.
+    M-021: one closed slab with outward normals (the old open slab had a bottom face pointing up into the shelf
+    top), 1 mm above the shelf; the print sits 3 mm in front of the frame face."""
     p = Part()
     lean = .035
+    y += .001
     xb, xt = xw - .045, xw - .045 + lean
-    # frame as a slanted slab: four border boxes approximated by one slab + picture inset
-    bm = p.bm
-    def slab(z0, z1, y0, y1, off, mat):
-        def X(yy): return xb + (xt - xb) * (yy - y) / h
-        pts = [(X(y0) - off, z0, y0), (X(y0) - off, z1, y0), (X(y1) - off, z1, y1), (X(y1) - off, z0, y1)]
-        back = [(X(y0) - off + .015, z0, y0), (X(y0) - off + .015, z1, y0), (X(y1) - off + .015, z1, y1), (X(y1) - off + .015, z0, y1)]
-        p.poly(list(reversed(pts)), mat)
-        for a, c in ((0, 1), (1, 2), (2, 3), (3, 0)):
-            p.poly([pts[a], pts[c], back[c], back[a]], mat)
-    slab(zc - w / 2, zc + w / 2, y, y + h, 0, M['black'])
     def X(yy): return xb + (xt - xb) * (yy - y) / h
-    m = .022
-    yy0, yy1 = y + m, y + h - m
-    p.poly([(X(yy0) - .002, zc + w / 2 - m, yy0), (X(yy0) - .002, zc - w / 2 + m, yy0),
-            (X(yy1) - .002, zc - w / 2 + m, yy1), (X(yy1) - .002, zc + w / 2 - m, yy1)],
-           M['print'], uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
+    z0, z1 = zc - w / 2, zc + w / 2
+    bm = p.bm
+    corners = [(X(yy) + dx, zz, yy) for dx in (0, .015) for yy in (y, y + h) for zz in (z0, z1)]
+    vs = [bm.verts.new(G(*c)) for c in corners]       # index = dx*4 + yy*2 + zz
+    m = p.mi(M['black'])
+    quads = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+    faces = [bm.faces.new([vs[k] for k in q]) for q in quads]
+    for f in faces:
+        f.material_index = m
+    for f in faces:
+        f.normal_update()
+    bmesh.ops.recalc_face_normals(bm, faces=faces)
+    mm = .022
+    yy0, yy1 = y + mm, y + h - mm
+    p.poly([(X(yy0) - .003, z1 - mm, yy0), (X(yy0) - .003, z0 + mm, yy0),
+            (X(yy1) - .003, z0 + mm, yy1), (X(yy1) - .003, z1 - mm, yy1)],
+           M['print'], uvs=[(0, 0), (1, 0), (1, 1), (0, 1)], flip=True)
     p.finish(f'sebi__decor__{name}', ctx.col)
 
 
@@ -1218,7 +1243,7 @@ def wall_cubes(ctx, M, tv_x):
                 length = rng.uniform(.2, .55)
                 zf = zw - rng.uniform(.03, .13)
                 pts = [base + Vector((rng.uniform(-.03, .03), rng.uniform(-.02, .02), .02))]
-                pts.append(Vector((sx, zw - D + .005, y0 + t + .02)))
+                pts.append(Vector((sx, zw - D + .005, y0 + t + .02 + v * .003)))   # M-021: each vine its own slope (two stems were coplanar)
                 nseg = 8
                 for k in range(1, nseg + 1):
                     yy = y0 - length * k / nseg
@@ -1278,7 +1303,9 @@ def curtains(ctx, M):
 def ceiling_lamp(ctx, M, x, z, H):
     p = Part()
     p.lathe([(0, 0), (.21, 0), (.21, -.025)], (x, z, H), M['white'], seg=24)
-    p.lathe([(.205, -.025), (.2, -.05), (.17, -.08), (.1, -.1), (0, -.105)], (x, z, H), M['lamp'], seg=24)
+    # M-021: the diffuser starts on the rim edge (r 0.21); it started at r 0.205 and left a 5 mm open ring
+    # around the glow through which the dark ceiling showed
+    p.lathe([(.21, -.025), (.2, -.05), (.17, -.08), (.1, -.1), (0, -.105)], (x, z, H), M['lamp'], seg=24)
     p.finish('sebi__decor__ceiling_lamp', ctx.col)
     data = bpy.data.lights.new('sebi__light__0', 'POINT')
     data.energy = 75
@@ -1311,3 +1338,20 @@ def build(ctx):
     curtains(ctx, M)
     ceiling_lamp(ctx, M, (WALL_W + WALL_E) / 2, 2.6, ctx.layout['WALL_HEIGHT'])
     ctx.ceiling_light = False
+    rest_on_surfaces()
+
+
+LIFT = .001   # M-021: floor pieces stand 1 mm above the floor, items 1 mm above what they stand on (no coplanar faces)
+ON_FLOOR = ['sebi__sebiBed', 'sebi__sebiShelf', 'sebi__sebiPlant', 'sebi__sebiNightstand', 'sebi__balconyBoxes',
+            'sebi__balconyVacuum', 'sebi__sebiDresser']
+ON_FURNITURE = ['sebi__decor__shelf_bonsai', 'sebi__decor__tv', 'sebi__decor__dresser_items', 'sebi__decor__alarm_clock',
+                'sebi__decor__nightstand_items', 'sebi__decor__balcony_bag']
+ON_WALL_SHELF = ['sebi__decor__pagoda_figure', 'sebi__decor__wall_bonsai', 'sebi__decor__wall_plant',
+                 'sebi__decor__wall_bonsai_2']
+
+
+def rest_on_surfaces():
+    """Children (drawers, foliage, the battered box) move with their parent."""
+    for names, dz in ((ON_FLOOR, LIFT), (ON_FURNITURE, 2 * LIFT), (ON_WALL_SHELF, LIFT)):
+        for n in names:
+            bpy.data.objects[n].location.z += dz

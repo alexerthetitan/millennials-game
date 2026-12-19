@@ -5,7 +5,7 @@ front door down the corridor), `arch` (from the kitchen door through the arch to
 corridor toward bath 2, coat corner on the left), `washer` (entrance by the bathroom with the washing machine),
 `bath2lamp` (close-up of the globe wall lamp by the bath-2 door). `preview/sbs_ceiling.png`: video3-bath2-1 and
 crops of the lamp (video3-bath2-1, bathroom-2-entrance) next to `bath2end` and `bath2lamp`.
-About 88.8k triangles.
+About 89.8k triangles.
 
 ## Modelling
 - Furniture is built from bevelled panels (2–4 mm, 2–3 segments), lathed parts (porthole, knob, pots, vase,
@@ -53,3 +53,54 @@ About 88.8k triangles.
 - The small grey wedge high on the divider wall near the front door (video-hol1, hallway-4-views) looks like an
   alarm motion sensor, not a lamp. Not modelled.
 - Light switches and room doors are shell (main session).
+
+## M-021 step 1: mesh artifacts (coplanar faces, resting, degenerate faces)
+Audit (`tools/blender/audit.py`, hall objects only): 9 overlap pairs / 727 faces before → **0** after; degenerate
+faces 30 → 0. Changes in `build.py`:
+- `lathe()` takes `closed=True` (profile is a loop: a solid ring with no cap discs) and `caps=False` (open band).
+  Annular lathes used to get full-disc caps, which lay in the washer's front plane.
+- `washingMachine` + `__open_door` (374 + 25 + 20 faces): the door now stands 6 mm proud of the front panel (hinge
+  origin moved with it), its ring is a closed solid ring, the white rim an open band 0.6–3.6 mm off the ring face;
+  the gasket is a closed rubber ring sunk 2 mm into the front (lip 5 mm, clear of the door); the drum disc
+  (r 11.9 cm) sits inside the gasket; knob moved right and buttons narrowed so they no longer overlap, both start
+  inside the control panel at different depths.
+- `shoeCabinet` (80): panels meet edge to edge instead of sharing volume (back between the sides, bottom and
+  divider in front of the back, divider on the bottom, rails in two halves either side of the divider).
+- `cubeShelf` (8) and `cubeShelf_contents` (74 + 35): top/bottom no longer overlap the sides, the middle shelf
+  is two halves either side of the divider; the two trainer pairs in the bottom-right cube were 2.8 cm too wide
+  for it (they cut through the divider and each other): narrower pairs placed from the divider and the side.
+  Games, plush, vase rest 1 mm above the boards; the diffuser now stands on the paper sheet (not inside it); the
+  paper and the side note are 0.5 mm off the surfaces.
+- Trainers (`sneaker()`, all of them; `shoeRack_shoes` 60 and `builtInWardrobe_contents` heel caps): the sole
+  sticks out 4 mm past the upper at heel and toe (the heel/toe caps of upper and sole were coplanar), the sole
+  section is a convex octagon with rounded edges and the upper's underside sags into the sole (collinear cap points
+  made zero-area triangles), laces follow the tongue instead of floating at the eyelets.
+- `shoeRack`: the shoes were flat and 2.3 cm above the sloped front bar (and into the back bar); they are now
+  sheared onto the tier slope, 1 mm above the bars; the middle bar is on the same slope as the front and back
+  ones. Legs start on 0.5 mm-high rubber feet.
+- `builtInWardrobe_contents` (51): folded clothes have 2 mm between stacked pieces; the shelf-column trainers
+  stood 2 cm in the air (now 1 mm above the floor); baskets, box and top-shelf trainers 1 mm above their shelf.
+- Floor-standing carcasses (washer plinth, Kallax, wardrobe, shoe cabinet plinth) start 0.5 mm above the floor;
+  detergent bottles, key bowl, plant and lavender pots 1 mm above their surface; the keys lie on the bowl's floor
+  (they floated 18 mm).
+- Checked in the built scene: no non-manifold or wire edges, no inside-out closed parts, no zero-area faces
+  (open boundaries only in the imported Poly Haven scans and the door rim band).
+
+## M-021 PBR todo
+Objects with at least one flat material (no base-colour texture, or no normal/roughness map), 28:
+- `hall__washingMachine` (washer white/grey/panel, display, drum, rubber), `__open_door` (glass, grey, white),
+  `__open_drawer` (white, grey)
+- `hall__builtInWardrobe` (white melamine, chrome rail, black wire shelf), `hall__builtInWardrobe_contents`
+  (chrome hangers, laces, soles)
+- `hall__cubeShelf` (Kallax veneer: no roughness map), `__open_box_0/1` (handle slot), `hall__cubeShelf_contents`
+  (board games ×4 colours, laces, paper, plush eyes/nose, soles, twigs, vase glass)
+- `hall__shoeCabinet__open_drawer_0/1`, `__open_flap_0_0/0_1/1_0/1_1` (brushed steel handles)
+- `hall__shoeRack` (black metal, rubber feet), `hall__shoeRack_shoes` (laces, soles ×3)
+- decor: `ac_unit` (white, vent, display, logo grey), `divider_mirror` (mirror, white frame), `frames` (mirror),
+  `intercom` (white, dark), `keys` (brushed steel), `shelf_lavender` (ceramic, stems; board: no roughness map),
+  `shelf_plant` (board: no roughness map), `wall_lamp_0/1/2` (brass, opal glass)
+- Round 2 (updated audit, skirting back in the shell; skirting faces at x 6.624 and 6.7844): the wardrobe column's
+  back panel is now 12 mm and the shoe cabinet's back 12 mm, so their front faces are 2+ mm clear of the skirting
+  front faces (they were 0.6 mm off). The washer display and buttons stand 3–4.5 mm proud of the control panel
+  (the display was 2 mm). The AC outlet strip's underside is 3 mm below the body's (it was 1 mm).
+  Audit: 0 pairs involving hall__.
