@@ -70,5 +70,10 @@ STATUS: IN PROGRESS (unattended run, 2026-12-19: M-024 + M-023 by the lead, then
   10 min TV + phone: 0 context losses; forced loss on the phone restored 3/3 in about 0.2 s, reload after 4.4 s
   without restore. Open: rematch click hung once for 30 s on the TV after the long round (not reproduced).
 
+- Re-run after the partial-degree fix (logs/m024/tester-final/try3/): a legit win in 12.04 min through TV + 2 phone
+  pages + laptop page, flip at 6.62, 0 console messages, rematch clean.
+- Reports written: vault `Codex/Reports/M-024 - report.md` and `M-023 - report.md`.
+
 ## Next
-- M-024 and M-023 reports in the vault (`Codex/Reports/`). Then M-025 by one subagent (brief: `logs/m025/brief.md`).
+- M-025 (lighting and atmosphere) by one subagent, brief in `logs/m025/brief.md`: steps 0, 1, 3, 4, 5, 6;
+  step 2 (lightmap re-bake) waits for Xer to arrange the furniture with the F2 editor.
