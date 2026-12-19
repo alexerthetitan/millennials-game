@@ -1,0 +1,399 @@
+{
+  "voice": "Sebi (Magnific ElevenLabs v4, stability 0.7, similarity 1.0; L01 at 0.6)",
+  "loudness": "-16 LUFS integrated, true peak -1.5 dBTP, mono 48 kHz",
+  "formats": "ogg = Opus 96k (Chrome/Firefox/Android/new Safari), m4a = AAC 128k (iOS fallback)",
+  "lines": [
+    {
+      "id": "L01",
+      "phase": "comedy",
+      "text": "Băi! Cine a dat drumul la căldură?! Puneți-vă un pulover... nu suntem la Hidroelectrica!",
+      "duration_s": 5.91,
+      "files": {
+        "ogg": "ogg/L01.ogg",
+        "m4a": "m4a/L01.m4a",
+        "horror": {
+          "ogg": "horror/ogg/L01.ogg",
+          "m4a": "horror/m4a/L01.m4a"
+        }
+      }
+    },
+    {
+      "id": "L02",
+      "phase": "comedy",
+      "text": "Stai așa... de ce e paisprezece grade aici? Vezi cu câți bani aruncați?",
+      "duration_s": 4.91,
+      "files": {
+        "ogg": "ogg/L02.ogg",
+        "m4a": "m4a/L02.m4a",
+        "horror": {
+          "ogg": "horror/ogg/L02.ogg",
+          "m4a": "horror/m4a/L02.m4a"
+        }
+      }
+    },
+    {
+      "id": "L03",
+      "phase": "comedy",
+      "text": "Păi nu așa funcționează, mă. Căldura se dă în ianuarie.",
+      "duration_s": 4.04,
+      "files": {
+        "ogg": "ogg/L03.ogg",
+        "m4a": "m4a/L03.m4a",
+        "horror": {
+          "ogg": "horror/ogg/L03.ogg",
+          "m4a": "horror/m4a/L03.m4a"
+        }
+      }
+    },
+    {
+      "id": "L04",
+      "phase": "comedy",
+      "text": "Hai că deschid puțin geamul, să se aerisească. Trei minute, gata.",
+      "duration_s": 4.73,
+      "files": {
+        "ogg": "ogg/L04.ogg",
+        "m4a": "m4a/L04.m4a",
+        "horror": {
+          "ogg": "horror/ogg/L04.ogg",
+          "m4a": "horror/m4a/L04.m4a"
+        }
+      }
+    },
+    {
+      "id": "L05",
+      "phase": "comedy",
+      "text": "Ce caută hainele mele pe jos? Pe bune acum... De ce nu puneți lucrurile la locul lor?",
+      "duration_s": 5.67,
+      "files": {
+        "ogg": "ogg/L05.ogg",
+        "m4a": "m4a/L05.m4a",
+        "horror": {
+          "ogg": "horror/ogg/L05.ogg",
+          "m4a": "horror/m4a/L05.m4a"
+        }
+      }
+    },
+    {
+      "id": "L06",
+      "phase": "comedy",
+      "text": "Lasă mă, că vă organizez eu totul. Voi doar îmi dați banii la sfârșit... pentru factură.",
+      "duration_s": 5.79,
+      "files": {
+        "ogg": "ogg/L06.ogg",
+        "m4a": "m4a/L06.m4a",
+        "horror": {
+          "ogg": "horror/ogg/L06.ogg",
+          "m4a": "horror/m4a/L06.m4a"
+        }
+      }
+    },
+    {
+      "id": "L07",
+      "phase": "comedy",
+      "text": "Ce faceți în camera mea? Hai afară, hai, hai.",
+      "duration_s": 2.87,
+      "files": {
+        "ogg": "ogg/L07.ogg",
+        "m4a": "m4a/L07.m4a",
+        "horror": {
+          "ogg": "horror/ogg/L07.ogg",
+          "m4a": "horror/m4a/L07.m4a"
+        }
+      }
+    },
+    {
+      "id": "L08",
+      "phase": "comedy",
+      "text": "Pff. Cine a lăsat lumina aprinsă pe hol?",
+      "duration_s": 2.92,
+      "files": {
+        "ogg": "ogg/L08.ogg",
+        "m4a": "m4a/L08.m4a",
+        "horror": {
+          "ogg": "horror/ogg/L08.ogg",
+          "m4a": "horror/m4a/L08.m4a"
+        }
+      }
+    },
+    {
+      "id": "L09",
+      "phase": "comedy",
+      "text": "Ia zi, de ce tremuri? Asta e de la stres. Du-te la terapie.",
+      "duration_s": 4.69,
+      "files": {
+        "ogg": "ogg/L09.ogg",
+        "m4a": "m4a/L09.m4a",
+        "horror": {
+          "ogg": "horror/ogg/L09.ogg",
+          "m4a": "horror/m4a/L09.m4a"
+        }
+      }
+    },
+    {
+      "id": "L10",
+      "phase": "comedy",
+      "text": "Stai, stai, stai. Asta e reducere la Zara? Revin imediat.",
+      "duration_s": 4.58,
+      "files": {
+        "ogg": "ogg/L10.ogg",
+        "m4a": "m4a/L10.m4a",
+        "horror": {
+          "ogg": "horror/ogg/L10.ogg",
+          "m4a": "horror/m4a/L10.m4a"
+        }
+      }
+    },
+    {
+      "id": "L11",
+      "phase": "lecture",
+      "text": "Băi, stai jos puțin. Hai să vorbim ca oamenii.",
+      "duration_s": 3.23,
+      "files": {
+        "ogg": "ogg/L11.ogg",
+        "m4a": "m4a/L11.m4a",
+        "horror": {
+          "ogg": "horror/ogg/L11.ogg",
+          "m4a": "horror/m4a/L11.m4a"
+        }
+      }
+    },
+    {
+      "id": "L12",
+      "phase": "lecture",
+      "text": "Nu te judec, doar întreb. Tu ce-ai zice?",
+      "duration_s": 3.22,
+      "files": {
+        "ogg": "ogg/L12.ogg",
+        "m4a": "m4a/L12.m4a",
+        "horror": {
+          "ogg": "horror/ogg/L12.ogg",
+          "m4a": "horror/m4a/L12.m4a"
+        }
+      }
+    },
+    {
+      "id": "L13",
+      "phase": "lecture",
+      "text": "Tot la terapie înveți și asta.",
+      "duration_s": 2.23,
+      "files": {
+        "ogg": "ogg/L13.ogg",
+        "m4a": "m4a/L13.m4a",
+        "horror": {
+          "ogg": "horror/ogg/L13.ogg",
+          "m4a": "horror/m4a/L13.m4a"
+        }
+      }
+    },
+    {
+      "id": "L14",
+      "phase": "unease",
+      "text": "Neața... neața... neața.",
+      "duration_s": 2.95,
+      "files": {
+        "ogg": "ogg/L14.ogg",
+        "m4a": "m4a/L14.m4a",
+        "horror": {
+          "ogg": "horror/ogg/L14.ogg",
+          "m4a": "horror/m4a/L14.m4a"
+        }
+      },
+      "use": "Sebi wandering alone through the flat like a madman"
+    },
+    {
+      "id": "L15",
+      "phase": "unease",
+      "text": "Vezi că știu unde ești. Păi... știu mereu.",
+      "duration_s": 3.87,
+      "files": {
+        "ogg": "ogg/L15.ogg",
+        "m4a": "m4a/L15.m4a",
+        "horror": {
+          "ogg": "horror/ogg/L15.ogg",
+          "m4a": "horror/m4a/L15.m4a"
+        }
+      }
+    },
+    {
+      "id": "L16",
+      "phase": "unease",
+      "text": "Hai aici. Hai aici. Hai... aici.",
+      "duration_s": 4.47,
+      "files": {
+        "ogg": "ogg/L16.ogg",
+        "m4a": "m4a/L16.m4a",
+        "horror": {
+          "ogg": "horror/ogg/L16.ogg",
+          "m4a": "horror/m4a/L16.m4a"
+        }
+      }
+    },
+    {
+      "id": "L17_alex",
+      "phase": "horror",
+      "text": "Băi Alex... de ce e cald?",
+      "duration_s": 2.44,
+      "files": {
+        "ogg": "ogg/L17_alex.ogg",
+        "m4a": "m4a/L17_alex.m4a",
+        "horror": {
+          "ogg": "horror/ogg/L17_alex.ogg",
+          "m4a": "horror/m4a/L17_alex.m4a"
+        }
+      }
+    },
+    {
+      "id": "L17_rada",
+      "phase": "horror",
+      "text": "Băi Rada... de ce e cald?",
+      "duration_s": 2.36,
+      "files": {
+        "ogg": "ogg/L17_rada.ogg",
+        "m4a": "m4a/L17_rada.m4a",
+        "horror": {
+          "ogg": "horror/ogg/L17_rada.ogg",
+          "m4a": "horror/m4a/L17_rada.m4a"
+        }
+      }
+    },
+    {
+      "id": "L17_marica",
+      "phase": "horror",
+      "text": "Băi Marică... de ce e cald?",
+      "duration_s": 2.43,
+      "files": {
+        "ogg": "ogg/L17_marica.ogg",
+        "m4a": "m4a/L17_marica.m4a",
+        "horror": {
+          "ogg": "horror/ogg/L17_marica.ogg",
+          "m4a": "horror/m4a/L17_marica.m4a"
+        }
+      }
+    },
+    {
+      "id": "L17_klax",
+      "phase": "horror",
+      "text": "Băi Klax... de ce e cald?",
+      "duration_s": 2.42,
+      "files": {
+        "ogg": "ogg/L17_klax.ogg",
+        "m4a": "m4a/L17_klax.m4a",
+        "horror": {
+          "ogg": "horror/ogg/L17_klax.ogg",
+          "m4a": "horror/m4a/L17_klax.m4a"
+        }
+      }
+    },
+    {
+      "id": "L18",
+      "phase": "horror",
+      "text": "Am făcut calculele. Așa, la ochi. Nu vă ajung banii.",
+      "duration_s": 4.07,
+      "files": {
+        "ogg": "ogg/L18.ogg",
+        "m4a": "m4a/L18.m4a",
+        "horror": {
+          "ogg": "horror/ogg/L18.ogg",
+          "m4a": "horror/m4a/L18.m4a"
+        }
+      }
+    },
+    {
+      "id": "L19",
+      "phase": "horror",
+      "text": "Stai jos. E miezul nopții... și avem de vorbit. Ce-ar zice Sebi?",
+      "duration_s": 5.96,
+      "files": {
+        "ogg": "ogg/L19.ogg",
+        "m4a": "m4a/L19.m4a",
+        "horror": {
+          "ogg": "horror/ogg/L19.ogg",
+          "m4a": "horror/m4a/L19.m4a"
+        }
+      }
+    },
+    {
+      "id": "L20",
+      "phase": "horror",
+      "text": "Asta nu e slăbiciune... e o putere. Hai să vedem cât reziști.",
+      "duration_s": 4.53,
+      "files": {
+        "ogg": "ogg/L20.ogg",
+        "m4a": "m4a/L20.m4a",
+        "horror": {
+          "ogg": "horror/ogg/L20.ogg",
+          "m4a": "horror/m4a/L20.m4a"
+        }
+      }
+    },
+    {
+      "id": "L21",
+      "phase": "horror",
+      "text": "Am închis geamul. Acum nu mai ieșiți.",
+      "duration_s": 2.84,
+      "files": {
+        "ogg": "ogg/L21.ogg",
+        "m4a": "m4a/L21.m4a",
+        "horror": {
+          "ogg": "horror/ogg/L21.ogg",
+          "m4a": "horror/m4a/L21.m4a"
+        }
+      }
+    },
+    {
+      "id": "L22",
+      "phase": "horror",
+      "text": "Primești o palmă peste ceafă... frățească.",
+      "duration_s": 3.17,
+      "files": {
+        "ogg": "ogg/L22.ogg",
+        "m4a": "m4a/L22.m4a",
+        "horror": {
+          "ogg": "horror/ogg/L22.ogg",
+          "m4a": "horror/m4a/L22.m4a"
+        }
+      }
+    },
+    {
+      "id": "L23",
+      "phase": "horror",
+      "text": "Lasă mă. Termostatul stă cu mine acum.",
+      "duration_s": 2.65,
+      "files": {
+        "ogg": "ogg/L23.ogg",
+        "m4a": "m4a/L23.m4a",
+        "horror": {
+          "ogg": "horror/ogg/L23.ogg",
+          "m4a": "horror/m4a/L23.m4a"
+        }
+      }
+    },
+    {
+      "id": "L24",
+      "phase": "win",
+      "text": "Pff... bine. Dar factura o împărțim la toți. Vă trimit eu calculele.",
+      "duration_s": 5.0,
+      "files": {
+        "ogg": "ogg/L24.ogg",
+        "m4a": "m4a/L24.m4a",
+        "horror": {
+          "ogg": "horror/ogg/L24.ogg",
+          "m4a": "horror/m4a/L24.m4a"
+        }
+      }
+    }
+  ],
+  "processing": {
+    "rule": "Xer 2026-12-19: below 16°C play the normal file (files.ogg/m4a) with no effect. From 16°C on (horror, incl. midnight lecture) play the 'Posedat' file (files.horror). Both are pre-rendered; no live voice FX.",
+    "posedatRecipe": "original 0.45 + pitch x0.749 (-5 st) + octave down x0.5 at 0.55, highpass 50 Hz, lowpass 6 kHz, short echo 60/130 ms, -16 LUFS (ffmpeg rubberband)",
+    "inEngineOptional": {
+      "horror": {
+        "spatial": "positional PannerNode from Sebi's location when he is in the level; midnight lecture centered"
+      }
+    },
+    "staticSting": {
+      "durationS": 1.0,
+      "note": "white-noise burst + 60 Hz hum, synced with the 16°C visual static"
+    }
+  }
+}

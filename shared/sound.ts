@@ -11,6 +11,8 @@ export function audio() {
     master = context.createGain();
     master.gain.value = .9;
     master.connect(context.destination);
+    // iPhones: play with the ringer switch on silent too (Safari 16.4+; ignored elsewhere).
+    try { (navigator as unknown as { audioSession?: { type: string } }).audioSession!.type = 'playback'; } catch { /* Not there. */ }
     const resume = () => { if (context!.state === 'suspended') void context!.resume(); };
     for (const type of ['pointerdown', 'keydown', 'touchend'] as const) addEventListener(type, resume, { passive: true });
     resume();

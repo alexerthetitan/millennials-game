@@ -342,7 +342,10 @@ export class Room {
     this.round.tick({ holders: this.holders(held.character), windows: this.windows.length, away });
     if (this.round.flipTick === this.round.elapsed) this.flip();
     this.phase = this.round.phase;
-    if (this.phase === 'won') this.cleared = true;
+    if (this.phase === 'won') {
+      this.cleared = true;
+      this.sebi?.concede(this.round.elapsed);
+    }
     if (this.phase !== 'playing') return;
     for (const player of this.sessions.values()) {
       if (!player.input || !player.socket || this.round.elapsed - (player.lastInput ?? 0) > HZ / 4) continue;

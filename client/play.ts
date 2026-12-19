@@ -17,6 +17,7 @@ import { startApartment } from '../shared/level/loading.ts';
 import { ACTS, HABIT, REDROOM, RUN } from '../shared/constants.ts';
 import { inRed, RED } from '../shared/level/apartment.ts';
 import { CAMERA, feeds, feedView } from '../shared/level/cameras.ts';
+import { createVoice } from '../shared/voice.ts';
 import { audio, play as sound } from '../shared/sound.ts';
 import { createStatic } from '../shared/static.ts';
 import { DAYLIGHT, NIGHT } from '../shared/world.ts';
@@ -79,6 +80,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const notice = root.querySelector<HTMLElement>('#caught')!;
   const sermon = lectureScreen(root, socket);
   socket.on('lecture', sermon.show);
+  // Sebi's voice comes from where he stands; in your own lecture he talks straight at you.
+  const voice = createVoice({ positional: true, volume: 1 });
   let held = false;
   let hidden: string | undefined;
   let inside: ReturnType<typeof targetInView> | undefined;
@@ -362,6 +365,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     latest = state;
     clock.push(state);
     const player = state.players.find((p) => p.character === me)!;
+    voice.update(state, { x: player.x, z: player.z, yaw }, player.held === 'lecture');
     if (held !== !!player.held || notice.hidden === (player.held === 'ear')) {
       held = !!player.held;
       notice.hidden = player.held !== 'ear';
@@ -497,6 +501,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     snow.dispose();
     socket.off('lecture', sermon.show);
     sermon.dispose();
+    voice.dispose();
     clearInterval(interval);
     observer.disconnect();
     renderer.setAnimationLoop(null);

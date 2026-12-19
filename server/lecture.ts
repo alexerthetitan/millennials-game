@@ -65,6 +65,8 @@ export class Lecture {
   }
 
   get done() { return this.stage === 'done'; }
+  /** A midnight take was just answered wrong (for Sebi's line). */
+  get missed() { return this.stage === 'miss'; }
   get started() { return this.stage !== 'coming'; }
   get stats() { return { wrong: this.wrong, disagreed: this.disagreed }; }
   get score() { return this.takes.length - this.wrong; }

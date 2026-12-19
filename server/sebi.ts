@@ -1,4 +1,5 @@
 import { ACTS, CHECK, EJECT, HABIT, HEAR, HUNT, HZ, LECTURE, LURE, REDROOM, SEBI, type Act, type Character } from '../shared/constants.ts';
+import { LINE_SECONDS } from '../shared/voice-lines.ts';
 import { Lecture, TakeDeck, type Outcome } from './lecture.ts';
 import { doors, inRed, landmarks, RED, roomAt, rooms, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { redPoints, type ThermostatPlace } from '../shared/level/red.ts';
@@ -101,7 +102,7 @@ export class Sebi {
   private errand = 0;
   private redAt = Infinity;
   /** His latest line (manifest id) and how many he has said, so every screen plays each one once. */
-  private line?: { id: string; n: number };
+  private line?: { id: string; n: number; tick: number };
   private lines = 0;
   private quietUntil = 0;
   private spoke = new Map<string, number>();
@@ -144,9 +145,16 @@ export class Sebi {
   /** Say a line, unless he is still mid-sentence or said this one less than `gap` seconds ago. */
   private say(id: string, now: number, gap = 0) {
     if (now < this.quietUntil || now < (this.spoke.get(id) ?? -Infinity) + gap * HZ) return;
-    this.line = { id, n: ++this.lines };
-    this.quietUntil = now + 4 * HZ;
+    this.line = { id, n: ++this.lines, tick: now };
+    // Quiet until the recording has ended (a line with no recording, W01, is a subtitle only).
+    const seconds = LINE_SECONDS[id];
+    if (seconds) this.quietUntil = now + Math.ceil((seconds + .4) * HZ);
     this.spoke.set(id, now);
+  }
+
+  /** The round is won: his last word, back in his normal voice, over anything he was saying. */
+  concede(now: number) {
+    this.line = { id: 'L24', n: ++this.lines, tick: now };
   }
 
   /** Back to what the act asks for: the routine in acts 1–2, the hunt in act 3. */
@@ -203,7 +211,11 @@ export class Sebi {
   private lecturing(world: World) {
     const lecture = this.lecture!;
     lecture.tick();
+    const now = world.round.elapsed;
+    if (lecture.missed) this.say('L22', now, 6);
     if (!lecture.done) return;
+    // Before 16 °C the lecture ends with a sweater.
+    if (lecture.outcome === 'sitcom') this.say('L09', now);
     this.lectures++;
     this.released = { character: lecture.character, outcome: lecture.outcome, asked: this.asked };
     // 2/3 at midnight: the player runs, and he gives them a few seconds before he hunts again.
@@ -328,6 +340,7 @@ export class Sebi {
     if (this.busy || this.reading || this.state === 'GoToThermostat') return;
     if (this.act < 3 ? this.baited : now < this.heatAt) return;
     if (!this.baited) this.say('L01', now);
+    else if (this.act === 3) this.say('L18', now, 40);
     this.baited = true;
     this.heatAt = now + HUNT.heatTicks;
     this.check = undefined;
@@ -383,7 +396,7 @@ export class Sebi {
       this.check ??= { spot: 'red', ticks: 0, queue: [] };
       // He turns slowly while he looks, so the whole room passes through his sight.
       this.pose.yaw += Math.PI * 2 / (CHECK.warnTicks + CHECK.holdTicks);
-      if (this.check.ticks === 0) this.say('L15', now, 20);
+      if (this.check.ticks === 0) this.say('L21', now, 20);
       if (++this.check.ticks < CHECK.warnTicks + CHECK.holdTicks) return;
       this.check = undefined;
       const found = world.found('red');
@@ -604,7 +617,8 @@ export class Sebi {
             this.pose.yaw = landmarks.lecture.sebi.yaw;
             this.lecture = new Lecture(this.target, { midnight: round.act === 3, random: this.random, deck: this.deck });
             this.lecture.begin();
-            this.say(round.act === 3 ? 'L19' : 'L11', now);
+            // Midnight has its own opener; the sitcom lecture starts with one of his three.
+            this.say(round.act === 3 ? 'L19' : ['L11', 'L12', 'L13'][Math.floor(this.random() * 3)], now);
           }
           break;
         case 'GoToThermostat':
@@ -636,6 +650,7 @@ export class Sebi {
               this.say('L04', now);
             }
             if (stop.activity === 'bill') this.say('L06', now);
+            if (stop.activity === 'clothes') this.say('L10', now, 60);
             // Act 2: he checks one hiding spot in the room he walks into, then comes back to this stop.
             if (round.act === 2 && this.startCheck(roomAt(this.pose), world)) break;
           }

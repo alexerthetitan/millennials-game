@@ -11,6 +11,7 @@ import { CHARACTERS } from '../shared/constants.ts';
 import { connect } from '../shared/connection.ts';
 import { ro } from '../shared/strings.ro.ts';
 import { audio, createMusic, play as sound } from '../shared/sound.ts';
+import { createVoice } from '../shared/voice.ts';
 
 app.innerHTML = `<section class="lobby">
   ${logo}
@@ -52,6 +53,8 @@ connect((socket) => {
   let losses = 0;
   let resumeAt = 0;
   const music = createMusic();
+  // The TV says every line (it also shows it as a subtitle), a little under the phones.
+  const voice = createVoice({ positional: false, volume: .7 });
   // Made at page start so its resume-on-first-key listeners are in place long before the sting.
   try { audio(); } catch { /* No audio on this page. */ }
   socket.on('sting', () => {
@@ -93,6 +96,8 @@ connect((socket) => {
       cancelMovie = undefined;
     }
     saved.observe(state.cleared);
+    // Also on the result screen: his last line comes with the win.
+    voice.update(state);
     if (state.phase === 'playing') {
       music.start(state.act === 3 ? 'horror' : 'sitcom');
       if (!receive) {
