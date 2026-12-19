@@ -77,59 +77,19 @@ Audit (`tools/blender/audit.py`, kitchen only): 24 overlap pairs / 860 faces →
   (199 of 201 in `logs/m021/audit-rooms-before.json`), i.e. from the bake's lightmap UVs, not the room meshes.
 - New view `tv_corner` in views.json = the kitchen TV camera (shared/level/cameras.ts).
 
-## M-021 PBR todo
-52 of 55 objects have at least one flat material (no base-colour texture, or no normal / roughness map; from the
-exported GLB). Only `kitchen__decor__cutting_board`, `kitchen__decor__ship` and `kitchen__decor__fridge_bottles` are
-full PBR.
-- `kitchen__cornerBench`: kit_bench_wood (no rough), kit_floral_fabric (no normal/rough)
-- `kitchen__cornerBenchSide`: kit_bench_wood (no rough), kit_floral_fabric (no normal/rough)
-- `kitchen__cornerBenchSide__open_seat_lid`: kit_bench_wood (no rough), kit_floral_fabric (no normal/rough)
-- `kitchen__cornerBench__open_seat_lid`: kit_bench_wood (no rough), kit_floral_fabric (no normal/rough)
-- `kitchen__decor__air_fryer`: kit_black_glass (no base/normal/rough), kit_black_plastic (no base/normal/rough), kit_white_plastic (no base/normal/rough)
-- `kitchen__decor__coffee_machine`: kit_black_plastic (no base/normal/rough), kit_grey_plastic (no base/normal/rough), kit_plate (no base/normal/rough), kit_steel (no base/normal/rough)
-- `kitchen__decor__counter_things`: kit_black_plastic (no base/normal/rough), kit_cardboard (no base/normal/rough), kit_knife_block (no rough), kit_label (no base/normal/rough), kit_paper (no base/normal/rough), kit_plate (no base/normal/rough), kit_red (no base/normal/rough), kit_steel (no base/normal/rough)
-- `kitchen__decor__fridge_top`: kit_cardboard (no base/normal/rough), kit_red (no base/normal/rough)
-- `kitchen__decor__gas_boiler`: kit_black_glass (no base/normal/rough), kit_black_plastic (no base/normal/rough), kit_cream_plastic (no base/normal/rough), kit_grey_plastic (no base/normal/rough), kit_steel (no base/normal/rough), kit_white_enamel (no base/normal/rough)
-- `kitchen__decor__hob`: kit_black_plastic (no base/normal/rough), kit_cast_iron (no base/normal/rough), kit_steel (no base/normal/rough)
-- `kitchen__decor__kettle`: kit_black_plastic (no base/normal/rough), kit_white_enamel (no base/normal/rough)
-- `kitchen__decor__letters_laugh`: kit_letters (no base/normal/rough)
-- `kitchen__decor__letters_live`: kit_letters (no base/normal/rough)
-- `kitchen__decor__letters_love`: kit_letters (no base/normal/rough)
-- `kitchen__decor__microwave`: kit_black_plastic (no base/normal/rough), kit_grey_plastic (no base/normal/rough), kit_white_enamel (no base/normal/rough), kit_white_plastic (no base/normal/rough)
-- `kitchen__decor__microwave__open_door`: kit_black_glass (no base/normal/rough), kit_black_plastic (no base/normal/rough)
-- `kitchen__decor__oven`: kit_black_plastic (no base/normal/rough), kit_oven_enamel (no base/normal/rough), kit_steel (no base/normal/rough)
-- `kitchen__decor__pendant_lamp_0`: kit_lamp_cord (no base/normal/rough), kit_lamp_shade (no base/normal/rough)
-- `kitchen__decor__pendant_lamp_1`: kit_lamp_cord (no base/normal/rough), kit_lamp_shade (no base/normal/rough)
-- `kitchen__decor__pipes`: kit_white_enamel (no base/normal/rough)
-- `kitchen__decor__roller_blind`: kit_white_plastic (no base/normal/rough), kit_zebra_blind (no normal/rough)
-- `kitchen__decor__sink`: kit_grey_plastic (no base/normal/rough), kit_steel (no base/normal/rough)
-- `kitchen__decor__table_bowls`: kit_nuts (no base/normal/rough), kit_plate (no base/normal/rough)
-- `kitchen__decor__upper_cabinets`: kit_aluminium (no base/normal/rough), kit_carcass (no rough), kit_cardboard (no base/normal/rough), kit_green_glass (no base/normal/rough), kit_grey_plastic (no base/normal/rough), kit_label (no base/normal/rough), kit_oak_light (no rough), kit_red (no base/normal/rough), kit_white_plastic (no base/normal/rough)
-- `kitchen__decor__upper_cabinets__open_door_1045`: kit_aluminium (no base/normal/rough), kit_frosted_glass (no base/normal/rough)
-- `kitchen__decor__upper_cabinets__open_door_1085`: kit_aluminium (no base/normal/rough), kit_frosted_glass (no base/normal/rough)
-- `kitchen__decor__upper_cabinets__open_door_1125`: kit_aluminium (no base/normal/rough), kit_front_cherry (no rough)
-- `kitchen__decor__upper_cabinets__open_door_1173`: kit_aluminium (no base/normal/rough), kit_front_cherry (no rough)
-- `kitchen__decor__upper_cabinets__open_door_836`: kit_aluminium (no base/normal/rough), kit_front_cherry (no rough)
-- `kitchen__decor__upper_cabinets__open_door_905`: kit_aluminium (no base/normal/rough), kit_front_gloss (no rough)
-- `kitchen__decor__upper_cabinets__open_door_995`: kit_aluminium (no base/normal/rough), kit_oak_light (no rough)
-- `kitchen__fridge`: kit_door_seal (no base/normal/rough), kit_fridge_magnets (no normal/rough), kit_grey_plastic (no base/normal/rough), kit_white_enamel (no base/normal/rough)
-- `kitchen__fridge__open_door_freezer`: kit_fridge_magnets (no normal/rough), kit_white_enamel (no base/normal/rough), kit_white_plastic (no base/normal/rough)
-- `kitchen__fridge__open_door_fridge`: kit_fridge_magnets (no normal/rough), kit_white_enamel (no base/normal/rough), kit_white_plastic (no base/normal/rough)
-- `kitchen__kitchenBins`: kit_black_plastic (no base/normal/rough), kit_green_bin (no base/normal/rough), kit_red (no base/normal/rough), kit_red_bag (no base/normal/rough)
-- `kitchen__kitchenCounter`: kit_black_plastic (no base/normal/rough), kit_carcass (no rough), kit_granite (no normal/rough)
-- `kitchen__kitchenCounter__open_door_1025_0`: kit_aluminium (no base/normal/rough), kit_oak_light (no rough)
-- `kitchen__kitchenCounter__open_door_1025_1`: kit_aluminium (no base/normal/rough), kit_oak_light (no rough)
-- `kitchen__kitchenCounter__open_door_1165_0`: kit_aluminium (no base/normal/rough), kit_oak_light (no rough)
-- `kitchen__kitchenCounter__open_door_836_0`: kit_aluminium (no base/normal/rough), kit_front_gloss (no rough)
-- `kitchen__kitchenCounter__open_drawer_1105_0`: kit_aluminium (no base/normal/rough), kit_carcass (no rough), kit_front_gloss (no rough)
-- `kitchen__kitchenCounter__open_drawer_1105_1`: kit_aluminium (no base/normal/rough), kit_carcass (no rough), kit_front_gloss (no rough)
-- `kitchen__kitchenCounter__open_drawer_1105_2`: kit_aluminium (no base/normal/rough), kit_carcass (no rough), kit_front_gloss (no rough)
-- `kitchen__kitchenCounter__open_drawer_965_0`: kit_aluminium (no base/normal/rough), kit_carcass (no rough), kit_front_gloss (no rough)
-- `kitchen__kitchenCounter__open_drawer_965_1`: kit_aluminium (no base/normal/rough), kit_carcass (no rough), kit_oak_light (no rough)
-- `kitchen__kitchenCounter__open_drawer_965_2`: kit_aluminium (no base/normal/rough), kit_carcass (no rough), kit_front_gloss (no rough)
-- `kitchen__kitchenCounter__open_oven_door`: kit_black_glass (no base/normal/rough), kit_steel (no base/normal/rough)
-- `kitchen__kitchenStoolSouth`: kit_chair_wood (no rough)
-- `kitchen__kitchenStoolSouth__cushion`: kit_floral_fabric (no normal/rough)
-- `kitchen__kitchenStoolWest`: kit_chair_black (no rough)
-- `kitchen__kitchenStoolWest__cushion`: kit_black_fabric (no base/normal/rough)
-- `kitchen__kitchenTable`: kit_table_wood (no rough)
+## M-021 PBR done (step 2)
+Was: 52 of 55 objects with a flat material (todo list from step 1). Now: 51 of 51 materials in the exported GLB have
+base colour + normal + roughness maps (checked in the GLB: all `BNR`), 0 flat. Whites ≤ #e6e6e2, blacks ≥ #1c1c1c.
+- Poly Haven sets (now with their own roughness maps, the flat roughness overrides are gone): `kit_oak_light`,
+  `kit_carcass` (oak_veneer_01), `kit_front_gloss` (lacquered_cherry_wood), `kit_front_cherry` (cherry_veneer),
+  `kit_bench_wood`, `kit_table_wood`, `kit_knife_block` (wood_table_001), `kit_chair_black`, `kit_chair_wood`
+  (dark_wood). No new sets were needed.
+- Own textures + lib detail kind (rough/normal maps of the kind on the same UVs, `img_mat(..., kind)`):
+  `kit_granite` plastic_gloss, `kit_fridge_magnets` plastic_gloss, `kit_floral_fabric` fabric, `kit_zebra_blind` fabric.
+- lib detail kinds (`flat(name, colour, kind)`): metal_brushed (metallic 1) `kit_aluminium`, `kit_steel`;
+  glass `kit_frosted_glass`, `kit_black_glass`, `kit_green_glass`; plastic_matte `kit_black_plastic`,
+  `kit_cream_plastic`, `kit_grey_plastic`, `kit_lamp_cord`, `kit_red_bag`, `kit_green_bin`; plastic_gloss
+  `kit_white_plastic`, `kit_red`, `kit_lamp_shade` (#e4e2dc, emission kept; A43); painted `kit_white_enamel`
+  (#e6e6e2), `kit_cast_iron` (metallic .3), `kit_letters`; ceramic `kit_oven_enamel`, `kit_plate`; rubber
+  `kit_door_seal`; paper `kit_paper`, `kit_label`; cardboard `kit_cardboard`, `kit_nuts`; fabric `kit_black_fabric`.
+- Imported Poly Haven models (chairs re-finished above, ship, wine bottles, cutting board) keep their full maps.

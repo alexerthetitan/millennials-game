@@ -9,7 +9,7 @@ east wall. Geometry is written in world coordinates (objects at the origin) unle
 import math, os, random
 import bpy, bmesh
 from mathutils import Matrix, Vector
-from lib import fit_to, hex_rgb, import_model, pbr, world_uv
+from lib import _image, detail_files, fit_to, hex_rgb, import_model, pbr, world_uv
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TEX = os.path.join(HERE, 'textures')
@@ -261,7 +261,8 @@ def shelf_prints():
     return path
 
 
-def image_material(name, path, roughness=.6):
+def image_material(name, path, kind, normal_strength=1.0):
+    """Own image as base colour plus the shared detail roughness + normal maps of a lib kind (M-021 step 2)."""
     if name in bpy.data.materials:
         return bpy.data.materials[name]
     mat = bpy.data.materials.new(name)
@@ -269,9 +270,16 @@ def image_material(name, path, roughness=.6):
     nodes, links = mat.node_tree.nodes, mat.node_tree.links
     bsdf = nodes['Principled BSDF']
     tex = nodes.new('ShaderNodeTexImage')
-    tex.image = bpy.data.images.load(path, check_existing=True)
+    tex.image = _image(path, True)
     links.new(tex.outputs['Color'], bsdf.inputs['Base Color'])
-    bsdf.inputs['Roughness'].default_value = roughness
+    files = detail_files(kind)
+    r = nodes.new('ShaderNodeTexImage'); r.image = _image(files['rough'], False)
+    links.new(r.outputs['Color'], bsdf.inputs['Roughness'])
+    n = nodes.new('ShaderNodeTexImage'); n.image = _image(files['nor_gl'], False)
+    nm = nodes.new('ShaderNodeNormalMap'); nm.inputs['Strength'].default_value = normal_strength
+    links.new(n.outputs['Color'], nm.inputs['Color'])
+    links.new(nm.outputs['Normal'], bsdf.inputs['Normal'])
+    mat['pbr_kind'] = kind
     return mat
 
 
@@ -626,23 +634,32 @@ def clean_model_materials(ob, roughness=.6, alpha=False):
             continue
         nt = mat.node_tree
         bsdf = next(n for n in nt.nodes if n.bl_idname == 'ShaderNodeBsdfPrincipled')
-        diff = nor = None
+        diff = nor = rough = None
         for n in list(nt.nodes):
             if n.bl_idname == 'ShaderNodeTexImage' and n.image:
                 nm = n.image.name.lower()
                 if 'diff' in nm or 'col' in nm:
                     diff = n
+                elif 'rough' in nm:
+                    rough = n
                 elif 'nor' in nm:
                     nor = n
         for n in list(nt.nodes):
-            if n.bl_idname not in ('ShaderNodeBsdfPrincipled', 'ShaderNodeOutputMaterial', 'ShaderNodeNormalMap') \
-                    and n not in (diff, nor):
+            if n.bl_idname not in ('ShaderNodeBsdfPrincipled', 'ShaderNodeOutputMaterial', 'ShaderNodeNormalMap',
+                                   'ShaderNodeSeparateColor') and n not in (diff, nor, rough):
                 nt.nodes.remove(n)
         if diff:
             nt.links.new(diff.outputs['Color'], bsdf.inputs['Base Color'])
             if alpha:
                 nt.links.new(diff.outputs['Alpha'], bsdf.inputs['Alpha'])
-        bsdf.inputs['Roughness'].default_value = roughness
+        bsdf.inputs['Metallic'].default_value = 0.0
+        if rough:                                    # keep the model's roughness map (M-021 step 2)
+            sep = next((n for n in nt.nodes if n.bl_idname == 'ShaderNodeSeparateColor'), None) \
+                or nt.nodes.new('ShaderNodeSeparateColor')
+            nt.links.new(rough.outputs['Color'], sep.inputs['Color'])
+            nt.links.new(sep.outputs['Green'], bsdf.inputs['Roughness'])
+        else:
+            bsdf.inputs['Roughness'].default_value = roughness
         mat['cleaned'] = True
 
 
@@ -702,49 +719,52 @@ def materials():
     M['truffle'] = pbr('liv_truffle', 'mocha_oak_veneer', tint=hex_rgb('#7d6250'), res='1k', normal_strength=.4)
     M['truffle_dark'] = pbr('liv_truffle_dark', 'mocha_oak_veneer', tint=hex_rgb('#3a2c24'), res='1k', normal_strength=.3)
     M['sofa'] = pbr('liv_sofa_fabric', 'rough_linen', tint=hex_rgb('#2a2b2e'), contrast=.55, res='1k', normal_strength=1.0)
-    M['sofa_dark'] = pbr('liv_sofa_base', 'rough_linen', tint=hex_rgb('#1b1c1e'), contrast=.4, res='1k', normal_strength=.6)
-    M['rug'] = pbr('liv_rug_shag', 'curly_teddy_natural', tint=hex_rgb('#5f9426'), contrast=1.0, res='1k', normal_strength=1.5)
-    M['rug_tuft'] = pbr('liv_rug_tuft', 'curly_teddy_natural', tint=hex_rgb('#6ea52e'), contrast=.8, res='1k', normal_strength=1.0)
+    M['sofa_dark'] = pbr('liv_sofa_base', 'rough_linen', tint=hex_rgb('#1c1c1e'), contrast=.4, res='1k', normal_strength=.6)
+    M['rug'] = pbr('liv_rug_shag', 'curly_teddy_natural', tint=hex_rgb('#5c8a2c'), contrast=1.6, res='1k', normal_strength=2.0)
+    M['rug_tuft'] = pbr('liv_rug_tuft', 'curly_teddy_natural', tint=hex_rgb('#6a9a32'), contrast=1.2, res='1k', normal_strength=1.2)
     M['leather'] = pbr('liv_chair_leather', 'fabric_leather_02', tint=hex_rgb('#1c1c1e'), contrast=.5, res='1k', normal_strength=.8)
-    M['mesh'] = pbr('liv_chair_mesh', 'rough_linen', tint=hex_rgb('#141415'), contrast=.6, res='1k', normal_strength=1.2)
+    M['mesh'] = pbr('liv_chair_mesh', 'rough_linen', tint=hex_rgb('#1c1c1d'), contrast=.6, res='1k', normal_strength=1.2)
     M['wicker'] = pbr('liv_storage_lid', 'hessian_380', tint=hex_rgb('#8a6a42'), contrast=.9, res='1k', normal_strength=1.2)
-    M['tiger'] = image_material('liv_tiger_print', tiger_print(), roughness=.85)
-    M['painting'] = image_material('liv_leaf_painting', leaf_painting(), roughness=.7)
-    M['canvas_edge'] = pbr('liv_canvas_edge', colour=hex_rgb('#1d2a1e'), roughness=.8)
-    M['black'] = pbr('liv_black_plastic', colour=hex_rgb('#151516'), roughness=.45)
-    M['graphite'] = pbr('liv_graphite', colour=hex_rgb('#2b2c2e'), roughness=.5)
-    M['keycap'] = pbr('liv_keycap', colour=hex_rgb('#1e1f21'), roughness=.6)
-    M['screen'] = pbr('liv_screen', colour=hex_rgb('#060708'), roughness=.06)
-    M['metal'] = pbr('liv_metal_dark', colour=hex_rgb('#3a3a3c'), roughness=.35, metallic=1.0)
-    M['steel'] = pbr('liv_steel', colour=hex_rgb('#b9b9b6'), roughness=.3, metallic=1.0)
-    M['chrome'] = pbr('liv_chrome', colour=hex_rgb('#d8d8d8'), roughness=.12, metallic=1.0)
-    M['mirror'] = pbr('liv_mirror', colour=hex_rgb('#eef0f0'), roughness=.02, metallic=1.0)
-    M['glass'] = pbr('liv_cabinet_glass', colour=(.88, .93, .94), roughness=.03, alpha=.15)
-    M['ac'] = pbr('liv_ac_white', colour=hex_rgb('#ebe9e1'), roughness=.35)
-    M['ac_vent'] = pbr('liv_ac_vent', colour=hex_rgb('#a9a79e'), roughness=.5)
-    M['ac_dark'] = pbr('liv_ac_dark', colour=hex_rgb('#4a4a48'), roughness=.5)
-    M['white'] = pbr('liv_white_ceramic', colour=hex_rgb('#f1f0ec'), roughness=.25)
-    M['pot'] = pbr('liv_plant_pot', colour=hex_rgb('#d9d4ca'), roughness=.35)
-    M['frame'] = pbr('liv_frame_black', colour=hex_rgb('#1d1b1a'), roughness=.4)
-    M['photo'] = pbr('liv_photo', colour=hex_rgb('#9fb3c0'), roughness=.3)
-    M['pages'] = pbr('liv_book_pages', colour=hex_rgb('#ece4cf'), roughness=.8)
-    M['spines'] = image_material('liv_book_spines', spine_atlas(), roughness=.6)
-    M['prints'] = image_material('liv_shelf_prints', shelf_prints(), roughness=.35)
-    M['frame_back'] = pbr('liv_frame_back', colour=hex_rgb('#c9c4b8'), roughness=.7)
-    M['frame_white'] = pbr('liv_frame_white', colour=hex_rgb('#efede8'), roughness=.35)
-    M['sign_wood'] = pbr('liv_sign_wood', colour=hex_rgb('#efece4'), roughness=.6)
-    M['smoke_glass'] = pbr('liv_smoke_glass', colour=hex_rgb('#2a2422'), roughness=.08)
-    M['stone'] = pbr('liv_stone_beige', colour=hex_rgb('#cfc4b1'), roughness=.75)
-    M['candle'] = pbr('liv_candle', colour=hex_rgb('#efe6cf'), roughness=.55)
-    M['wick'] = pbr('liv_wick', colour=hex_rgb('#1c1a18'), roughness=.8)
-    M['red_glaze'] = pbr('liv_red_glaze', colour=hex_rgb('#b2341f'), roughness=.25)
-    M['orange_glaze'] = pbr('liv_orange_glaze', colour=hex_rgb('#d0682a'), roughness=.25)
-    M['lime'] = pbr('liv_lime_pot', colour=hex_rgb('#b9c44a'), roughness=.3)
-    M['lamp_metal'] = pbr('liv_lamp_metal', colour=hex_rgb('#6a5a45'), roughness=.3, metallic=.9)
-    M['lamp_glass'] = pbr('liv_lamp_glass', colour=hex_rgb('#f1eee8'), roughness=.35, emission=(hex_rgb('#fff0dc'), .5))
-    M['bulb'] = pbr('liv_bulb', colour=hex_rgb('#fff6e6'), roughness=.2, emission=(hex_rgb('#ffe4bc'), 6.0))
-    books = ['#8e2b25', '#1f3552', '#e4dccb', '#262626', '#3f6a3a', '#c7752a', '#f2efe6', '#6b4a32', '#7d1f3f', '#2f5f7f']
-    M['books'] = [pbr(f'liv_book_{i}', colour=hex_rgb(c), roughness=.55) for i, c in enumerate(books)]
+    M['tiger'] = image_material('liv_tiger_print', tiger_print(), 'fabric')
+    M['painting'] = image_material('liv_leaf_painting', leaf_painting(), 'fabric', normal_strength=.6)
+    M['spines'] = image_material('liv_book_spines', spine_atlas(), 'paper')
+    M['prints'] = image_material('liv_shelf_prints', shelf_prints(), 'paper', normal_strength=.5)
+    M['stone'] = pbr('liv_stone_beige', 'clay_plaster', tint=hex_rgb('#cfc4b1'), contrast=.8, res='1k', normal_strength=1.0)
+    # Flat colours → lib detail kinds (M-021 step 2): colour kept, the kind adds roughness + normal maps.
+    # Whites ≤ #e6e6e2, blacks ≥ #1c1c1c (the bake).
+    K = lambda name, kind, c, **kw: pbr(name, colour=hex_rgb(c), kind=kind, **kw)
+    M['canvas_edge'] = K('liv_canvas_edge', 'fabric', '#1d2a1e')
+    M['black'] = K('liv_black_plastic', 'plastic_matte', '#1c1c1d')
+    M['graphite'] = K('liv_graphite', 'plastic_matte', '#2b2c2e')
+    M['keycap'] = K('liv_keycap', 'plastic_matte', '#1e1f21')
+    M['screen'] = K('liv_screen', 'glass', '#1c1c1e')
+    M['metal'] = K('liv_metal_dark', 'metal_brushed', '#3a3a3c', metallic=1.0)
+    M['steel'] = K('liv_steel', 'metal_brushed', '#b9b9b6', metallic=1.0)
+    M['chrome'] = K('liv_chrome', 'metal_brushed', '#d8d8d8', metallic=1.0, normal_strength=.4)
+    M['mirror'] = pbr('liv_mirror', colour=hex_rgb('#eef0f0'), roughness=.02, metallic=1.0)    # step 4 (reflections)
+    M['glass'] = K('liv_cabinet_glass', 'glass', '#e0e6e6', alpha=.15)
+    M['ac'] = K('liv_ac_white', 'plastic_matte', '#e4e2da')
+    M['ac_vent'] = K('liv_ac_vent', 'plastic_matte', '#a9a79e')
+    M['ac_dark'] = K('liv_ac_dark', 'plastic_gloss', '#4a4a48')
+    M['white'] = K('liv_white_ceramic', 'ceramic', '#e4e3de')
+    M['pot'] = K('liv_plant_pot', 'ceramic', '#d9d4ca')
+    M['frame'] = K('liv_frame_black', 'painted', '#1d1b1a')
+    M['photo'] = K('liv_photo', 'paper', '#9fb3c0')
+    M['pages'] = K('liv_book_pages', 'paper', '#e4dcc7')
+    M['frame_back'] = K('liv_frame_back', 'cardboard', '#c9c4b8')
+    M['frame_white'] = K('liv_frame_white', 'painted', '#e4e2dd')
+    M['sign_wood'] = K('liv_sign_wood', 'painted', '#e4e1d9')
+    M['smoke_glass'] = K('liv_smoke_glass', 'glass', '#2a2422')
+    M['candle'] = K('liv_candle', 'plastic_matte', '#e2dac4')
+    M['wick'] = K('liv_wick', 'fabric', '#1c1a18')
+    M['red_glaze'] = K('liv_red_glaze', 'ceramic', '#b2341f')
+    M['orange_glaze'] = K('liv_orange_glaze', 'ceramic', '#d0682a')
+    M['lime'] = K('liv_lime_pot', 'ceramic', '#b9c44a')
+    M['lamp_metal'] = K('liv_lamp_metal', 'metal_brushed', '#6a5a45', metallic=1.0)
+    M['lamp_glass'] = K('liv_lamp_glass', 'plastic_gloss', '#e4e1dc', emission=(hex_rgb('#fff0dc'), .5))
+    M['bulb'] = K('liv_bulb', 'glass', '#e6e2da', emission=(hex_rgb('#ffe4bc'), 6.0))
+    books = ['#8e2b25', '#1f3552', '#e0d8c7', '#262626', '#3f6a3a', '#c7752a', '#e4e1d9', '#6b4a32', '#7d1f3f', '#2f5f7f']
+    M['books'] = [K(f'liv_book_{i}', 'paper', c) for i, c in enumerate(books)]
     return M
 
 
@@ -1017,11 +1037,11 @@ def rug(ctx, M, b):
     me.materials.append(M['rug'])
     ob = bpy.data.objects.new(f'{ROOM}__livingRug', me)
     ctx.col.objects.link(ob)
-    world_uv(ob, 1.6)
+    world_uv(ob, 3.0)                     # ~1 texture tile (0.33 m) per 0.33 m: real pile size
     ctx.furniture(ob, 'livingRug')
     tufts = bpy.data.objects.new(f'{ROOM}__decor__rug_tufts', tufts_me)
     ctx.col.objects.link(tufts)
-    world_uv(tufts, 1.6)
+    world_uv(tufts, 3.0)
     tufts['lightmap_from'] = ob.name
     return ob
 
@@ -1167,10 +1187,10 @@ def shelves(ctx, M):
 
     # Long shelf (west): board 7.98..9.32 at 1.50..1.54, back panel over its east part; open box under it.
     m = MB()
-    L0, L1, ly0, ly1 = 7.98, 9.32, 1.50, 1.54
+    L0, L1, ly0, ly1 = 8.04, 9.32, 1.50, 1.54           # west end 5 cm clear of the light switch
     m.box(L0, L1, zw - D, zw, ly0, ly1, T, bev=.003)
     m.box(8.40, 9.30, zw - BP, zw, ly1, ly1 + .062, T, bev=.002)
-    B0, B1, by0, by1 = 7.99, 8.92, 1.225, 1.265
+    B0, B1, by0, by1 = 8.05, 8.92, 1.225, 1.265
     m.box(B0, B1, zw - D, zw, by0, by1, T, bev=.003)
     m.box(B0, B0 + .03, zw - D, zw, by1, ly0, T, bev=.002)
     m.box(B1 - .03, B1, zw - D, zw, by1, ly0, T, bev=.002)
@@ -1181,7 +1201,7 @@ def shelves(ctx, M):
     m.lathe(8.96, zw - .07, [(.012 * math.sin(math.pi * k / 8), .012 - .012 * math.cos(math.pi * k / 8)) for k in range(9)],
             M['white'], n=14, y0=ly1)
     m.frame(M, 8.79, zw - BP - .014 - .18 * math.sin(a) - .003, ly1, .14, .18, prints_rect('botanical'), 9)
-    xl = 8.0
+    xl = 8.06
     xs = xl + .028 + min(.215 * math.cos(.28), .2) * math.tan(.28)
     leaning_book(m, M, xs, .2, zw - .004, ly1, 0, -1)
     books_run(m, M, rng, xs, 8.37, zw - .004, ly1, dark[1:], h=(.2, .235))

@@ -275,23 +275,26 @@ def bowed_outline(x0, x1, zb, zf, bow, y, r=.012, n=12):
 
 def build(ctx):
     col = ctx.col
-    ceramic = pbr('bath2_ceramic', colour=hex_rgb('#f3f3f1'), roughness=.12)
-    cream = pbr('bath2_seat_cream', colour=hex_rgb('#e9dca6'), roughness=.3)
-    chrome = pbr('bath2_chrome', colour=(.92, .92, .93), roughness=.12, metallic=1.0)
-    black_metal = pbr('bath2_black_tap', colour=hex_rgb('#2b2b2d'), roughness=.25, metallic=.6)
-    mirror_m = pbr('bath2_mirror', colour=(.96, .97, .97), roughness=.02, metallic=1.0)
-    mirror_edge = pbr('bath2_mirror_edge', colour=(.78, .86, .84), roughness=.08)
-    blue = pbr('bath2_vanity_blue', colour=hex_rgb('#86acd8'), roughness=.35)
-    white_pl = pbr('bath2_white_plastic', colour=hex_rgb('#ecece8'), roughness=.3)
-    soap_m = pbr('bath2_soap_yellow', colour=hex_rgb('#efd27a'), roughness=.2)
-    glass = pbr('bath2_glass', colour=(.85, .92, .92), roughness=.05, alpha=.35)
-    hose_m = pbr('bath2_hose', colour=(.75, .76, .78), roughness=.3, metallic=.7)
-    tube_m = pbr('bath2_tube', colour=(1, 1, .98), roughness=.2, emission=((1, .97, .92), 5.0))
-    teal = pbr('bath2_teal_plastic', colour=hex_rgb('#2f6f9a'), roughness=.4)
-    pink = pbr('bath2_pink_plastic', colour=hex_rgb('#d8335a'), roughness=.35)
-    towel_m = pbr('bath2_towel', 'polar_fleece', tint=hex_rgb('#c9b38f'), res='1k', normal_strength=.8)
-    red = pbr('bath2_knob_red', colour=hex_rgb('#c03a3a'), roughness=.3)
-    blue_k = pbr('bath2_knob_blue', colour=hex_rgb('#3a6ec0'), roughness=.3)
+    # M-021 step 2: every material has base colour + roughness + normal (lib.pbr kind= detail sets or Poly Haven).
+    # Whites kept at or below #e6e6e2 so the small tiled room does not blow out in the bake.
+    ceramic = pbr('bath2_ceramic', colour=hex_rgb('#e0e0dc'), kind='ceramic')
+    cream = pbr('bath2_seat_cream', colour=hex_rgb('#d8cba2'), kind='plastic_gloss')   # beige seat (photos), A44
+    chrome = pbr('bath2_chrome', colour=(.92, .92, .93), metallic=1.0, kind='metal_brushed')
+    black_metal = pbr('bath2_black_tap', colour=hex_rgb('#2b2b2d'), metallic=.6, kind='metal_brushed')
+    mirror_m = pbr('bath2_mirror', colour=(.96, .97, .97), roughness=.02, metallic=1.0)   # mirrors: M-021 step 4
+    mirror_edge = pbr('bath2_mirror_edge', colour=(.78, .86, .84), kind='glass')
+    blue = pbr('bath2_vanity_blue', colour=hex_rgb('#86acd8'), metallic=0.0, kind='painted')   # matte light blue, A37
+    white_pl = pbr('bath2_white_plastic', colour=hex_rgb('#dcdcd6'), kind='plastic_gloss')
+    soap_m = pbr('bath2_soap_yellow', colour=hex_rgb('#efd27a'), kind='plastic_gloss')
+    glass = pbr('bath2_glass', colour=(.85, .92, .92), alpha=.35, kind='glass')
+    hose_m = pbr('bath2_hose', colour=(.75, .76, .78), metallic=1.0, kind='metal_brushed')
+    tube_m = pbr('bath2_tube', colour=hex_rgb('#e6e6e2'), emission=((1, .97, .92), 5.0), kind='plastic_gloss')
+    teal = pbr('bath2_teal_plastic', colour=hex_rgb('#2f6f9a'), kind='plastic_gloss')
+    pink = pbr('bath2_pink_plastic', colour=hex_rgb('#d8335a'), kind='plastic_gloss')
+    # Terry towel (A36): looped pile texture, stronger contrast and relief than the old fleece.
+    towel_m = pbr('bath2_towel', 'curly_teddy_natural', tint=hex_rgb('#c9b38f'), contrast=.9, res='1k', normal_strength=1.4)
+    red = pbr('bath2_knob_red', colour=hex_rgb('#c03a3a'), kind='plastic_gloss')
+    blue_k = pbr('bath2_knob_blue', colour=hex_rgb('#3a6ec0'), kind='plastic_gloss')
 
     # ----- toilet: bowl facing west on the east wall by the door; cream seat and lid [open], closed -----
     tcz, bcx = 11.068, 6.39
@@ -309,7 +312,7 @@ def build(ctx):
         rrect(bcx + .03, tcz, .11, .09, .04, .20),
     ], ceramic, cap_first='down', cap_last='up')
     ctx.furniture(toilet, 'bath2Toilet')
-    water = pbr('bath2_water', colour=hex_rgb('#c9d6d8'), roughness=.05)
+    water = pbr('bath2_water', colour=hex_rgb('#c9d6d8'), kind='glass')
     back = WALL_E - .002
     tparts = [loft('bath2__bath2Toilet_water', col, [rrect(bcx + .025, tcz, .16, .13, .06, .26)], water, None, 'up', smooth=False),
               rounded_block('bath2__bath2Toilet_back', col, bcx + .14, back, tcz - .1, tcz + .1, .02, .39, ceramic, r=.04, top_r=.015)]
@@ -460,11 +463,15 @@ def build(ctx):
             loft('bath2__decor__paper_roll', col, [ring_z(WALL_E - .07, zr - .045, .72, .048, 20), ring_z(WALL_E - .07, zr + .055, .72, .048, 20)], white_pl, 'up', 'up')]
     join(roll, 'bath2__decor__paper')
 
-    light = bpy.data.lights.new('bath2__light__0', 'POINT')
-    light.energy = 45
-    light.color = (1.0, .93, .84)
-    light.shadow_soft_size = .1
+    # The fluorescent bar as a 0.48 x 0.04 m area light at the tube, tilted 30 deg down facing north (into the room).
+    # M-021: replaces the 45 W point light that sat 14 cm off the wall and blew out the corner (decided in the vault).
+    light = bpy.data.lights.new('bath2__light__0', 'AREA')
+    light.shape = 'RECTANGLE'
+    light.size, light.size_y = .48, .04
+    light.energy = 25
+    light.color = (1.0, .95, .88)
     lo = bpy.data.objects.new('bath2__light__0', light)
-    lo.location = bl(bcx2, WALL_S - .14, 1.86)
+    lo.location = bl(bcx2, WALL_S - .09, 1.875)
+    lo.rotation_euler = (math.radians(60), 0, 0)   # local -Z → (0, sin60, -cos60): north (Blender +Y), 30 deg down
     col.objects.link(lo)
     ctx.ceiling_light = False

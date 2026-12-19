@@ -89,7 +89,7 @@ test('every baked mesh finds its room lightmap: extras up the tree, else the nam
 
 test('the pack keeps the lightmap UV and the phone copy drops what MeshBasic does not use', () => {
   const pack = readFileSync(new URL('../tools/gltf/pack.mjs', import.meta.url), 'utf8');
-  assert.match(pack, /prune\(\{ keepAttributes: true \}\)/);
+  assert.match(pack, /prune\(\{ keepAttributes: true, keepSolidTextures: true \}\)/);
   assert.match(pack, /setAttribute\('NORMAL', null\)/);
 });
 

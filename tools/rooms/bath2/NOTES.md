@@ -44,55 +44,22 @@ Audit (logs/m021/audit-rooms-before.json → re-audit of a bath2-only GLB): 3 ba
   `bath2__decor__bleach` (Poly Haven model) has 32 open edges around its cap, not visible.
 - Not mine: `shell__bath2__frame_bath2_b` vs `shell__bath2__switch` still overlap (shell).
 
-## M-021 PBR todo
+## M-021 PBR done (step 2)
 
-40 of 41 objects have at least one flat material (only `bath2__decor__bleach` is full PBR; the towel cloth is, its
-chrome rail is not). Flat materials: bath2_ceramic, bath2_chrome, bath2_hose, bath2_knob_red, bath2_knob_blue,
-bath2_vanity_blue, bath2_white_plastic, bath2_teal_plastic, bath2_soap_yellow, bath2_black_tap, bath2_seat_cream,
-bath2_water, bath2_glass, bath2_pink_plastic, bath2_mirror, bath2_mirror_edge, bath2_tube.
-Objects (material list):
-- `bath2__bath2Shower`: bath2_ceramic
-- `bath2__bath2Shower_diverter`: bath2_chrome
-- `bath2__bath2Shower_drain`: bath2_chrome
-- `bath2__bath2Shower_feed0`: bath2_chrome
-- `bath2__bath2Shower_feed1`: bath2_chrome
-- `bath2__bath2Shower_flange0`: bath2_chrome
-- `bath2__bath2Shower_flange1`: bath2_chrome
-- `bath2__bath2Shower_handle`: bath2_chrome
-- `bath2__bath2Shower_head`: bath2_chrome
-- `bath2__bath2Shower_hose`: bath2_hose
-- `bath2__bath2Shower_knob0`: bath2_knob_red
-- `bath2__bath2Shower_knob1`: bath2_knob_blue
-- `bath2__bath2Shower_link0`: bath2_chrome
-- `bath2__bath2Shower_link1`: bath2_chrome
-- `bath2__bath2Shower_mixer_body`: bath2_chrome
-- `bath2__bath2Shower_spout`: bath2_chrome
-- `bath2__bath2Sink`: bath2_vanity_blue
-- `bath2__bath2Sink__open_door`: bath2_white_plastic
-- `bath2__bath2Sink_basin`: bath2_ceramic
-- `bath2__bath2Sink_bottle`: bath2_teal_plastic, bath2_white_plastic
-- `bath2__bath2Sink_door_knob`: bath2_chrome
-- `bath2__bath2Sink_drain`: bath2_chrome
-- `bath2__bath2Sink_lever`: bath2_black_tap
-- `bath2__bath2Sink_pump`: bath2_white_plastic
-- `bath2__bath2Sink_soap`: bath2_soap_yellow
-- `bath2__bath2Sink_spout`: bath2_black_tap
-- `bath2__bath2Sink_tap`: bath2_black_tap
-- `bath2__bath2Toilet`: bath2_ceramic
-- `bath2__bath2Toilet__open_lid`: bath2_seat_cream
-- `bath2__bath2Toilet__open_seat`: bath2_seat_cream
-- `bath2__bath2Toilet_back`: bath2_ceramic
-- `bath2__bath2Toilet_hinge0`: bath2_seat_cream
-- `bath2__bath2Toilet_hinge1`: bath2_seat_cream
-- `bath2__bath2Toilet_water`: bath2_water
-- `bath2__decor__cistern`: bath2_chrome, bath2_white_plastic
-- `bath2__decor__corner_shelf`: bath2_chrome, bath2_glass, bath2_pink_plastic, bath2_soap_yellow, bath2_teal_plastic, bath2_white_plastic
-- `bath2__decor__mirror`: bath2_mirror, bath2_mirror_edge
-- `bath2__decor__paper`: bath2_chrome, bath2_white_plastic
-- `bath2__decor__strip_lamp`: bath2_chrome, bath2_tube, bath2_white_plastic
-- `bath2__decor__towel`: bath2_chrome
+Step 1 todo: 17 flat materials on 40 objects → 0 flat left except the mirror (kept for step 4). Every material
+exports base colour + metallic-roughness + normal textures (checked in the GLB):
+- Poly Haven: `bath2_towel` curly_teddy_natural 1k (terry loops; tint #c9b38f, contrast .9, normal 1.4; A36,
+  replaces polar_fleece); `bleach_bottle` (model's own maps).
+- kind ceramic: bath2_ceramic #e0e0dc (toilet, tray, basin, toilet back).
+- kind plastic_gloss: bath2_white_plastic #dcdcd6 (sink door, cistern, lamp housing, bottles, paper roll),
+  bath2_seat_cream #d8cba2 (seat, lid, hinges; A44), bath2_soap_yellow, bath2_teal_plastic, bath2_pink_plastic,
+  bath2_knob_red, bath2_knob_blue, bath2_tube #e6e6e2 (emission kept).
+- kind painted: bath2_vanity_blue #86acd8, metallic 0 (A37).
+- kind metal_brushed: bath2_chrome (metallic 1), bath2_hose (metallic 1), bath2_black_tap (metallic .6).
+- kind glass: bath2_glass (alpha .35), bath2_mirror_edge, bath2_water.
+- Left flat: bath2_mirror (mirrors are M-021 step 4).
 
-## M-021 over-bright check (for the bake step; nothing changed here)
+## M-021 over-bright check (step 1 analysis; light and ceramic/plastic applied in step 2)
 
 `bath2__light__0`: POINT 45 W, (1, .93, .84), soft size .10, at game (5.545, 11.966, 1.86): 14 cm off the south
 wall, 1 cm under the bar, 27 cm from the west wall → hot spot on the west wall / ceiling corner (door.png, top right).

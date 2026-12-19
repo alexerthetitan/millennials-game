@@ -6,5 +6,6 @@
  {"id": "oak_veneer_01", "res": "2k"},
  {"id": "walnut_veneer", "res": "2k"},
  {"id": "mocha_oak_veneer", "res": "1k"},
- {"id": "hessian_380", "res": "1k"}
+ {"id": "hessian_380", "res": "1k"},
+ {"id": "clay_plaster", "res": "1k"}
 ]

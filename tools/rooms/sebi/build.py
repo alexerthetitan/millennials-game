@@ -242,7 +242,9 @@ def ensure_textures():
     _save_png(os.path.join(TEX, 'cardboard.png'), _cardboard())
 
 
-def img_mat(name, file, roughness=.6, emission=None):
+def img_mat(name, file, kind, emission=None):
+    """Own image as base colour + the shared detail set of `kind` (lib.DETAIL_KINDS) for roughness and normal,
+    tiled like lib.pbr's kinds (M-021 step 2: the own textures had no roughness/normal maps)."""
     if name in bpy.data.materials:
         return bpy.data.materials[name]
     mat = bpy.data.materials.new(name)
@@ -252,7 +254,20 @@ def img_mat(name, file, roughness=.6, emission=None):
     tex = nodes.new('ShaderNodeTexImage')
     tex.image = bpy.data.images.load(os.path.join(TEX, file), check_existing=True)
     links.new(tex.outputs['Color'], bsdf.inputs['Base Color'])
-    bsdf.inputs['Roughness'].default_value = roughness
+    files = lib.detail_files(kind)
+    uv = nodes.new('ShaderNodeTexCoord')
+    mapping = nodes.new('ShaderNodeMapping')
+    mapping.inputs['Scale'].default_value = (1 / lib.DETAIL_TILE, 1 / lib.DETAIL_TILE, 1)
+    links.new(uv.outputs['UV'], mapping.inputs['Vector'])
+    r = nodes.new('ShaderNodeTexImage'); r.image = lib._image(files['rough'], False)
+    links.new(r.outputs['Color'], bsdf.inputs['Roughness'])
+    n = nodes.new('ShaderNodeTexImage'); n.image = lib._image(files['nor_gl'], False)
+    nm = nodes.new('ShaderNodeNormalMap')
+    links.new(n.outputs['Color'], nm.inputs['Color'])
+    links.new(nm.outputs['Normal'], bsdf.inputs['Normal'])
+    for t in (r, n):
+        links.new(mapping.outputs['Vector'], t.inputs['Vector'])
+    mat['pbr_kind'] = kind
     if emission:
         links.new(tex.outputs['Color'], bsdf.inputs['Emission Color'])
         bsdf.inputs['Emission Strength'].default_value = emission
@@ -436,45 +451,49 @@ class Part:
 # ---------------------------------------------------------------- materials
 
 def materials():
+    """M-021 step 2: every material has base colour + roughness + normal maps. Fabrics and woods are Poly Haven
+    sets; flat colours carry a lib detail kind. Whites ≤ #e6e6e2, blacks ≥ #1c1c1c (bake range)."""
     M = {}
     M['black'] = pbr('sebi_black_oak', 'black_oak_veneer', tint=hex_rgb('#231e1b'), contrast=.5, res='1k', normal_strength=.4)
     M['oak'] = pbr('sebi_oak_light', 'oak_veneer_01', tint=hex_rgb('#c4ae8e'), contrast=.45, normal_strength=.3)
-    M['linen'] = pbr('sebi_duvet', 'stretch_poplin', tint=(.93, .93, .92), contrast=.2, res='1k', normal_strength=.6)
-    M['mattress'] = pbr('sebi_mattress', 'stretch_poplin', tint=(.88, .88, .86), contrast=.2, res='1k')
+    # A52: the duvet and pillows read flat with the fine poplin; rough linen shows a real woven cotton/linen texture
+    M['linen'] = pbr('sebi_duvet', 'rough_linen', tint=(.89, .88, .85), contrast=1.2, res='1k', normal_strength=1.6)
+    M['mattress'] = pbr('sebi_mattress', 'stretch_poplin', tint=(.86, .86, .84), contrast=.2, res='1k')
     M['curtain'] = pbr('sebi_curtain', 'velour_velvet', tint=hex_rgb('#3b2834'), contrast=.3, res='1k', normal_strength=.6)
-    M['metal'] = pbr('sebi_metal_black', colour=(.04, .04, .04), roughness=.35, metallic=.7)
-    M['tv_body'] = pbr('sebi_tv_body', colour=(.035, .035, .037), roughness=.45)
-    M['screen'] = pbr('sebi_tv_screen', colour=(.01, .012, .015), roughness=.06)
-    M['white'] = pbr('sebi_plastic_white', colour=(.93, .92, .89), roughness=.35)
-    M['grey'] = pbr('sebi_plastic_grey', colour=(.55, .56, .56), roughness=.4)
-    M['leaf'] = pbr('sebi_leaf_dark', colour=(.09, .22, .07), roughness=.45)
-    M['leaf2'] = pbr('sebi_leaf_mid', colour=(.17, .33, .09), roughness=.45)
-    M['pothos'] = pbr('sebi_leaf_pothos', colour=(.24, .42, .11), roughness=.4)
-    M['stem'] = pbr('sebi_stem', colour=(.25, .22, .12), roughness=.7)
-    M['pot'] = pbr('sebi_pot_dark', colour=(.08, .08, .085), roughness=.5)
-    M['pot_white'] = pbr('sebi_pot_white', colour=(.88, .87, .84), roughness=.3)
-    M['soil'] = pbr('sebi_soil', colour=(.10, .07, .05), roughness=.95)
-    M['bronze'] = pbr('sebi_bronze', colour=(.55, .38, .17), roughness=.35, metallic=.8)
-    M['red'] = pbr('sebi_red', colour=(.65, .08, .06), roughness=.4)
-    M['glass'] = pbr('sebi_vase', colour=(.80, .80, .78), roughness=.15)
-    M['books'] = [pbr(f'sebi_book_{i}', colour=c, roughness=.6) for i, c in
+    M['metal'] = pbr('sebi_metal_black', colour=(.12, .12, .12), metallic=1.0, kind='metal_brushed')
+    M['tv_body'] = pbr('sebi_tv_body', colour=(.115, .115, .12), kind='plastic_matte')
+    M['screen'] = pbr('sebi_tv_screen', colour=(.11, .115, .12), kind='glass')
+    M['white'] = pbr('sebi_plastic_white', colour=(.88, .87, .85), kind='plastic_gloss')
+    M['grey'] = pbr('sebi_plastic_grey', colour=(.55, .56, .56), kind='plastic_matte')
+    M['leaf'] = pbr('sebi_leaf_dark', colour=(.12, .24, .09), kind='plastic_matte')
+    M['leaf2'] = pbr('sebi_leaf_mid', colour=(.17, .33, .09), kind='plastic_matte')
+    M['pothos'] = pbr('sebi_leaf_pothos', colour=(.24, .42, .11), kind='plastic_gloss')
+    M['stem'] = pbr('sebi_stem', colour=(.25, .22, .12), kind='paper')
+    M['pot'] = pbr('sebi_pot_dark', colour=(.12, .12, .125), kind='painted')
+    M['pot_white'] = pbr('sebi_pot_white', colour=(.86, .85, .82), kind='ceramic')
+    M['soil'] = pbr('sebi_soil', colour=(.13, .10, .08), kind='cardboard')
+    M['bronze'] = pbr('sebi_bronze', colour=(.55, .38, .17), metallic=1.0, kind='metal_brushed')
+    M['red'] = pbr('sebi_red', colour=(.65, .08, .06), kind='ceramic')
+    M['glass'] = pbr('sebi_vase', colour=(.80, .80, .78), kind='ceramic')
+    M['books'] = [pbr(f'sebi_book_{i}', colour=c, kind='paper') for i, c in
                   enumerate([(.55, .12, .10), (.12, .18, .30), (.82, .78, .68), (.20, .30, .22), (.15, .14, .13)])]
     M['oak_plain'] = pbr('sebi_oak_drawer_box', 'oak_veneer_01', tint=hex_rgb('#d8c6a8'), contrast=.3, normal_strength=.2)
-    M['metal_brushed'] = pbr('sebi_metal_brushed', colour=(.62, .62, .6), roughness=.3, metallic=1.0)
-    M['glass_clear'] = pbr('sebi_glass_clear', colour=(.9, .95, .95), roughness=.03, alpha=.25)
-    M['water'] = pbr('sebi_water', colour=(.75, .82, .85), roughness=.05, alpha=.35)
-    M['cardboard'] = img_mat('sebi_cardboard', 'cardboard.png', .85)
-    M['tape'] = pbr('sebi_packing_tape', colour=(.72, .56, .34), roughness=.25)
-    M['yellow'] = pbr('sebi_vacuum_yellow', colour=(.96, .74, .06), roughness=.35)
-    M['rubber'] = pbr('sebi_rubber_black', colour=(.025, .025, .025), roughness=.7)
-    M['hose'] = pbr('sebi_hose_grey', colour=(.22, .22, .23), roughness=.55)
-    M['smoke'] = pbr('sebi_smoked_plastic', colour=(.08, .07, .06), roughness=.12)
-    M['pvc'] = pbr('sebi_pvc_white', colour=(.95, .95, .93), roughness=.35)
-    M['glass_pane'] = pbr('sebi_door_glass', colour=(.85, .92, .95), roughness=.03, alpha=.12)
-    M['lamp'] = pbr('sebi_lamp_diffuser', colour=(.95, .95, .93), roughness=.3, emission=((1, .93, .82), 2.5))
-    M['scrolls'] = [img_mat(f'sebi_scroll_{i + 1}', f'scroll_{i + 1}.png', .75) for i in range(3)]
-    M['lcd'] = img_mat('sebi_thermostat_lcd', 'thermostat_lcd.png', .2, emission=.4)
-    M['print'] = img_mat('sebi_print_bamboo', 'print_bamboo.png', .6)
+    M['metal_brushed'] = pbr('sebi_metal_brushed', colour=(.62, .62, .6), metallic=1.0, kind='metal_brushed')
+    M['glass_clear'] = pbr('sebi_glass_clear', colour=(.9, .95, .95), alpha=.25, kind='glass')
+    M['water'] = pbr('sebi_water', colour=(.75, .82, .85), alpha=.35, kind='glass')
+    M['cardboard'] = img_mat('sebi_cardboard', 'cardboard.png', 'cardboard')
+    M['tape'] = pbr('sebi_packing_tape', colour=(.72, .56, .34), kind='plastic_gloss')
+    M['yellow'] = pbr('sebi_vacuum_yellow', colour=(.90, .72, .08), kind='plastic_gloss')
+    M['rubber'] = pbr('sebi_rubber_black', colour=(.11, .11, .11), kind='rubber')
+    M['hose'] = pbr('sebi_hose_grey', colour=(.22, .22, .23), kind='rubber')
+    M['smoke'] = pbr('sebi_smoked_plastic', colour=(.12, .11, .10), kind='plastic_gloss')
+    M['pvc'] = pbr('sebi_pvc_white', colour=(.88, .88, .86), kind='plastic_matte')
+    M['glass_pane'] = pbr('sebi_door_glass', colour=(.85, .92, .95), alpha=.12, kind='glass')
+    # Hunt-1 A16/A17: a less red-saturated glow (was (1, .93, .82) × 2.5) so it does not band into a coloured ring
+    M['lamp'] = pbr('sebi_lamp_diffuser', colour=(.88, .88, .86), emission=((1, .95, .88), 2.0), kind='plastic_gloss')
+    M['scrolls'] = [img_mat(f'sebi_scroll_{i + 1}', f'scroll_{i + 1}.png', 'paper') for i in range(3)]
+    M['lcd'] = img_mat('sebi_thermostat_lcd', 'thermostat_lcd.png', 'glass', emission=.4)
+    M['print'] = img_mat('sebi_print_bamboo', 'print_bamboo.png', 'paper')
     return M
 
 
@@ -686,11 +705,13 @@ def attach(child, parent, origin, **props):
     return child
 
 
-ALLOWED = {'ShaderNodeBsdfPrincipled', 'ShaderNodeOutputMaterial', 'ShaderNodeTexImage', 'ShaderNodeNormalMap'}
+ALLOWED = {'ShaderNodeBsdfPrincipled', 'ShaderNodeOutputMaterial', 'ShaderNodeTexImage', 'ShaderNodeNormalMap',
+           'ShaderNodeSeparateColor', 'ShaderNodeUVMap'}   # M-021: the ORM roughness path (glTF round-trips it)
 
 
 def sanitize(ob, roughness=.6):
-    """Keep only nodes the glTF export understands: base colour (+alpha) and normal map; constant roughness."""
+    """Keep only nodes the glTF export understands: base colour (+alpha), normal map and the ORM roughness/metal
+    path (Separate Color); constant roughness only where the model has no map."""
     for m in ob.data.materials:
         if not m or not m.use_nodes or m.get('sebi_clean'):
             continue
@@ -699,8 +720,10 @@ def sanitize(ob, roughness=.6):
             if n.bl_idname not in ALLOWED:
                 nodes.remove(n)
         bsdf = next(n for n in nodes if n.bl_idname == 'ShaderNodeBsdfPrincipled')
-        bsdf.inputs['Roughness'].default_value = roughness
-        bsdf.inputs['Metallic'].default_value = 0.0
+        if not bsdf.inputs['Roughness'].is_linked:
+            bsdf.inputs['Roughness'].default_value = roughness
+        if not bsdf.inputs['Metallic'].is_linked:
+            bsdf.inputs['Metallic'].default_value = 0.0
         for n in list(nodes):   # images left without a link (the old ORM map) go too
             if n.bl_idname == 'ShaderNodeTexImage' and not any(l.is_linked for l in n.outputs):
                 nodes.remove(n)

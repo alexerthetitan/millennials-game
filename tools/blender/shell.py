@@ -23,7 +23,7 @@ RISERS = [('living', 11.375, 4.380)]  # clear of the pilaster skirting
 # Tiled rooms: white marble-look wall tiles (bath ~25 x 33 cm, kitchen ~20 x 25 cm) and grey-veined floor tiles.
 # Kitchen: small square white tiles with a faint grey cloud (kitchen photos); bathrooms: larger marble tiles.
 TILED = {'kitchen': dict(cols=7, rows=7, vein=(.84, .84, .86), seed=3), 'bath': dict(cols=4, rows=3),
-         'bath2': dict(cols=4, rows=3)}
+         'bath2': dict(cols=4, rows=3, base=(.84, .84, .845), grout=(.74, .74, .75))}  # M-021: bath 2 over-bright
 GREY_FLOOR = dict(cols=3, rows=3, base=(.80, .80, .81), vein=(.36, .37, .40), grout=(.62, .62, .63), seed=11)
 # The kitchen floor is a darker grey patterned stone tile (kitchen photos).
 KITCHEN_FLOOR = dict(cols=3, rows=3, base=(.60, .61, .64), vein=(.24, .25, .28), grout=(.50, .50, .51), seed=23)
@@ -42,7 +42,8 @@ def inside_wall(x, z):
 def wall_material(room, side, rect):
     if room in TILED:
         t = TILED[room]
-        return image_material(f'tiles_wall_{t["cols"]}x{t["rows"]}', marble_tiles(f'wall_tiles_{t["cols"]}x{t["rows"]}', **t), .18)
+        key = f'{t["cols"]}x{t["rows"]}' + ('_' + room if 'base' in t else '')
+        return image_material(f'tiles_wall_{key}', marble_tiles(f'wall_tiles_{key}', **t), .18)
     accent = ACCENT.get((room, side))
     # The accent covers the whole TV wall plane, door stub and lintel included (Xer: blue over its full width),
     # but no other north-facing face (the pilaster stays white).
@@ -223,12 +224,12 @@ def build_shell(rooms=None):
     cols = {r['id']: collection(f'shell__{r["id"]}', root) for r in LAYOUT['rooms']}
     doors_col = collection('doors')
     b = Builder()
-    plaster_white = pbr('paint_ceiling', 'white_plaster_02', tint=hex_rgb('#f4f3ef'), normal_strength=.2)
-    trim = pbr('trim_white', colour=hex_rgb('#f1efe9'), roughness=.45)
+    plaster_white = pbr('paint_ceiling', 'white_plaster_02', tint=hex_rgb('#e2e0da'), normal_strength=.2)
+    trim = pbr('trim_white', colour=hex_rgb('#e4e2dc'), kind='painted', normal_strength=.4)
     veneer = pbr('door_oak', 'oak_veneer_01', normal_strength=.4)
-    pvc = pbr('window_pvc', colour=hex_rgb('#f4f4f1'), roughness=.35)
+    pvc = pbr('window_pvc', colour=hex_rgb('#e6e6e2'), kind='plastic_gloss', normal_strength=.5)
     glass = pbr('window_glass', colour=(.85, .92, .95), roughness=.03, alpha=.12)
-    radiator = pbr('radiator', colour=hex_rgb('#f2f1ec'), roughness=.4)
+    radiator = pbr('radiator', colour=hex_rgb('#e2e1dc'), kind='painted', normal_strength=.5)
 
     # Walls (full height) and lintels over doors and the balcony doorway (2.08 m → ceiling).
     solids = [(r, 0.0, H, windows_on(r)) for r in WALLS if not same(r, FRONT)]
@@ -355,8 +356,8 @@ def build_shell(rooms=None):
     switches(wanted)
 
     # Door frames (architraves both sides) and leaves.
-    leaf_mats = {'andrei': pbr('door_red', colour=hex_rgb('#8c2621'), roughness=.35)}
-    frosted = pbr('door_frosted', colour=(.9, .93, .94), roughness=.25, alpha=.55)
+    leaf_mats = {'andrei': pbr('door_red', colour=hex_rgb('#8c2621'), kind='painted', normal_strength=.4)}
+    frosted = pbr('door_frosted', colour=(.86, .9, .91), kind='glass', alpha=.55)
     for door in list(LAYOUT['doors']) + [{'id': 'front', 'box': FRONT, 'glass': False}]:
         r = dict(door['box'])
         vertical = r['w'] < r['d']
@@ -467,7 +468,7 @@ def window_unit(name, col, cx, cz, span, depth, sill, top, normal, pvc, glass, t
     v = Vector((nx, -nz, 0))                       # toward the room, Blender space
     theta = math.atan2(-v.x, v.y)
     m = Matrix.Translation(Vector((cx, -cz, sill))) @ Matrix.Rotation(theta, 4, 'Z')
-    handle = pbr('window_handle', colour=(.93, .93, .92), roughness=.35)
+    handle = pbr('window_handle', colour=(.88, .88, .87), kind='plastic_gloss', normal_strength=.5)
     frame.build(f'{name}_frame', col, [pvc, handle], matrix=m)
     g = Parts()
     for x0, x1, z0, z1 in panes:
@@ -535,7 +536,7 @@ def door_leaf(door, x, z, w, d, vertical, mat, frosted, col):
     from mathutils import Matrix, Vector
     width = (w if not vertical else d) - .01
     t, top = .04, DOOR_TOP - .015
-    metal = pbr('door_metal', colour=(.62, .62, .6), roughness=.3, metallic=1.0)
+    metal = pbr('door_metal', colour=(.62, .62, .6), kind='metal_brushed', metallic=1.0)
     parts = Parts()
     glass = door.get('glass')
     if glass:
@@ -585,8 +586,8 @@ def door_leaf(door, x, z, w, d, vertical, mat, frosted, col):
 
 def switches(rooms=None):
     """Each room's light switch: a white plate with a rocker at 1.15-1.30 m (same box as the game's target)."""
-    plate = pbr('switch_plate', colour=hex_rgb('#f3f2ee'), roughness=.35)
-    rocker = pbr('switch_rocker', colour=hex_rgb('#e6e4df'), roughness=.3)
+    plate = pbr('switch_plate', colour=hex_rgb('#e6e5e0'), kind='plastic_gloss', normal_strength=.4)
+    rocker = pbr('switch_rocker', colour=hex_rgb('#dcdad4'), kind='plastic_gloss', normal_strength=.4)
     for room in LAYOUT['rooms']:
         if rooms and room['id'] not in rooms: continue
         sx, sz = room['switch']['x'], room['switch']['z']

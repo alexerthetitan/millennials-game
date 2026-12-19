@@ -75,45 +75,7 @@ Audit (`tools/blender/audit.py`, entries with a `sebi__` side): 22 coplanar over
 Remaining audit notes: `zero_lightmap_area` counts are tiny faces (lathe poles, bevels, imported models), unchanged.
 
 ## M-021 PBR todo
-Objects with at least one flat material (no base-colour texture, or no normal / roughness map), 38:
-- `sebi__balconyBoxes`: sebi_cardboard (no normal/rough); sebi_packing_tape (no colour/normal/rough)
-- `sebi__balconyBoxes__battered_box`: cardboard_box_01 (no rough)
-- `sebi__balconyVacuum`: sebi_vacuum_yellow (no colour/normal/rough); sebi_smoked_plastic (no colour/normal/rough); sebi_rubber_black (no colour/normal/rough); sebi_plastic_grey (no colour/normal/rough); sebi_hose_grey (no colour/normal/rough)
-- `sebi__decor__alarm_clock`: alarm_clock_01 (no rough); alarm_clock_01_Glass (no rough)
-- `sebi__decor__balcony_bag`: trashbag (no rough)
-- `sebi__decor__balcony_door`: sebi_pvc_white (no colour/normal/rough); sebi_plastic_grey (no colour/normal/rough)
-- `sebi__decor__balcony_door__open_leaf`: sebi_pvc_white (no colour/normal/rough); sebi_door_glass (no colour/normal/rough); sebi_plastic_white (no colour/normal/rough)
-- `sebi__decor__ceiling_lamp`: sebi_plastic_white (no colour/normal/rough); sebi_lamp_diffuser (no colour/normal/rough)
-- `sebi__decor__curtain_north`: sebi_metal_black (no colour/normal/rough)
-- `sebi__decor__curtain_rod`: sebi_metal_black (no colour/normal/rough)
-- `sebi__decor__curtain_south`: sebi_metal_black (no colour/normal/rough)
-- `sebi__decor__dresser_items`: sebi_plastic_white (no colour/normal/rough); sebi_tv_body (no colour/normal/rough); sebi_red (no colour/normal/rough)
-- `sebi__decor__frame_lower`: sebi_print_bamboo (no normal/rough)
-- `sebi__decor__frame_upper`: sebi_print_bamboo (no normal/rough)
-- `sebi__decor__nightstand_items`: sebi_book_1 (no colour/normal/rough); sebi_book_0 (no colour/normal/rough); sebi_tv_body (no colour/normal/rough); sebi_glass_clear (no colour/normal/rough); sebi_water (no colour/normal/rough)
-- `sebi__decor__pagoda_figure`: sebi_bronze (no colour/normal/rough)
-- `sebi__decor__scroll_1`: sebi_scroll_1 (no normal/rough); sebi_tv_body (no colour/normal/rough)
-- `sebi__decor__scroll_2`: sebi_scroll_2 (no normal/rough); sebi_tv_body (no colour/normal/rough)
-- `sebi__decor__scroll_3`: sebi_scroll_3 (no normal/rough); sebi_tv_body (no colour/normal/rough)
-- `sebi__decor__shelf_bonsai`: sebi_pot_dark (no colour/normal/rough); sebi_soil (no colour/normal/rough); sebi_stem (no colour/normal/rough); sebi_leaf_dark (no colour/normal/rough)
-- `sebi__decor__tv`: sebi_tv_body (no colour/normal/rough); sebi_tv_screen (no colour/normal/rough); sebi_metal_brushed (no colour/normal/rough)
-- `sebi__decor__wall_bonsai`: sebi_pot_dark (no colour/normal/rough); sebi_soil (no colour/normal/rough); sebi_stem (no colour/normal/rough); sebi_leaf_dark (no colour/normal/rough)
-- `sebi__decor__wall_bonsai_2`: sebi_pot_dark (no colour/normal/rough); sebi_soil (no colour/normal/rough); sebi_stem (no colour/normal/rough); sebi_leaf_dark (no colour/normal/rough)
-- `sebi__decor__wall_cube_1`: sebi_pot_white (no colour/normal/rough); sebi_stem (no colour/normal/rough); sebi_leaf_pothos (no colour/normal/rough)
-- `sebi__decor__wall_cube_2`: sebi_pot_white (no colour/normal/rough); sebi_leaf_pothos (no colour/normal/rough)
-- `sebi__decor__wall_cube_3`: sebi_pot_white (no colour/normal/rough); sebi_stem (no colour/normal/rough); sebi_leaf_pothos (no colour/normal/rough)
-- `sebi__decor__wall_plant`: sebi_pot_white (no colour/normal/rough); sebi_leaf_mid (no colour/normal/rough)
-- `sebi__sebiDresser__open_drawer_1`: sebi_metal_brushed (no colour/normal/rough)
-- `sebi__sebiDresser__open_drawer_2`: sebi_metal_brushed (no colour/normal/rough)
-- `sebi__sebiDresser__open_drawer_3`: sebi_metal_brushed (no colour/normal/rough)
-- `sebi__sebiDresser__open_drawer_4`: sebi_metal_brushed (no colour/normal/rough)
-- `sebi__sebiDresser__open_drawer_5`: sebi_metal_brushed (no colour/normal/rough)
-- `sebi__sebiDresser__open_drawer_6`: sebi_metal_brushed (no colour/normal/rough)
-- `sebi__sebiNightstand__open_drawer`: sebi_bronze (no colour/normal/rough)
-- `sebi__sebiPlant`: sebi_pot_dark (no colour/normal/rough); sebi_soil (no colour/normal/rough)
-- `sebi__sebiPlant__foliage`: potted_plant_02_pot (no rough); potted_plant_02_leaves (no rough)
-- `sebi__sebiShelf`: sebi_book_4 (no colour/normal/rough); sebi_book_2 (no colour/normal/rough); sebi_book_1 (no colour/normal/rough); sebi_book_0 (no colour/normal/rough); sebi_book_3 (no colour/normal/rough); sebi_vase (no colour/normal/rough); sebi_bronze (no colour/normal/rough); sebi_plastic_white (no colour/normal/rough); sebi_print_bamboo (no normal/rough)
-- `sebi__thermostat`: sebi_plastic_grey (no colour/normal/rough); sebi_plastic_white (no colour/normal/rough); sebi_tv_body (no colour/normal/rough); sebi_thermostat_lcd (no normal/rough); sebi_red (no colour/normal/rough)
+Done in step 2: see "M-021 PBR done" (was 38 objects with flat materials).
 
 ### M-021 step 1, round 2 (fixed audit + skirting back)
 - Dresser back ends 14 mm off the south wall (clear of the skirting); rails 4 mm behind the carcass front.
@@ -121,3 +83,65 @@ Objects with at least one flat material (no base-colour texture, or no normal / 
 - TV screen 2.5 mm in front of the bezel; thermostat LCD 2.5 mm in front of its surround; bonsai soil 4 mm above
   the pot top. Audit: 0 sebi__ overlaps.
 - Left as is (hidden, not coplanar): headboard bottom and nightstand back reach 2–8 mm into the north-wall skirting.
+
+## M-021 PBR done (step 2)
+Every material has base colour + roughness + normal maps: 0 flat of 50 (before: 38 objects had a flat or partial material).
+- Flat colours carry a lib detail kind (`pbr(..., kind=)`); own images (scrolls, bamboo print, LCD, cardboard) keep
+  their image and take the kind's roughness/normal maps (`img_mat(name, file, kind)`).
+- Duvet and pillows (hunt-1 A52): Poly Haven `rough_linen` (tint #e3e0d9, contrast 1.2, normal 1.6) instead of the
+  fine `stretch_poplin`, which read as flat cream.
+- Imported models keep their ORM roughness path now (`sanitize` keeps Separate Color; run.py allows it).
+- Colours clamped to the bake range: whites ≤ #e1e0dc, blacks ≥ #1c1c1c (TV, rubber, rod, pots).
+- Lamp diffuser (hunt-1 A16/A17): emission (1, .95, .88) × 2.0 (was (1, .93, .82) × 2.5), kind plastic_gloss.
+- Leaves use plastic_matte / plastic_gloss (pothos), stems paper, soil cardboard: no closer kind exists.
+
+- `alarm_clock_01`: Poly Haven model alarm_clock_01 · decor__alarm_clock
+- `alarm_clock_01_Glass`: Poly Haven model alarm_clock_01 · decor__alarm_clock
+- `cardboard_box_01`: Poly Haven model cardboard_box_01 · balconyBoxes__battered_box
+- `potted_plant_02_leaves`: Poly Haven model potted_plant_02 · sebiPlant__foliage
+- `potted_plant_02_pot`: Poly Haven model potted_plant_02 · sebiPlant__foliage
+- `sebi_black_oak`: Poly Haven black_oak_veneer · decor__frame_lower, decor__frame_upper, decor__scroll_1, decor__scroll_2, decor__scroll_3,
+- `sebi_book_0`: kind paper · decor__nightstand_items, sebiShelf
+- `sebi_book_1`: kind paper · decor__nightstand_items, sebiShelf
+- `sebi_book_2`: kind paper · sebiShelf
+- `sebi_book_3`: kind paper · sebiShelf
+- `sebi_book_4`: kind paper · sebiShelf
+- `sebi_bronze`: kind metal_brushed · decor__pagoda_figure, sebiNightstand__open_drawer, sebiShelf
+- `sebi_cardboard`: kind cardboard + own image · balconyBoxes
+- `sebi_curtain`: Poly Haven velour_velvet · decor__curtain_north, decor__curtain_south
+- `sebi_door_glass`: kind glass · decor__balcony_door__open_leaf
+- `sebi_duvet`: Poly Haven rough_linen · sebiBed
+- `sebi_glass_clear`: kind glass · decor__nightstand_items
+- `sebi_headboard`: Poly Haven velour_velvet · sebiBed
+- `sebi_hose_grey`: kind rubber · balconyVacuum
+- `sebi_lamp_diffuser`: kind plastic_gloss · decor__ceiling_lamp
+- `sebi_leaf_dark`: kind plastic_matte · decor__shelf_bonsai, decor__wall_bonsai, decor__wall_bonsai_2
+- `sebi_leaf_mid`: kind plastic_matte · decor__wall_plant
+- `sebi_leaf_pothos`: kind plastic_gloss · decor__wall_cube_1, decor__wall_cube_2, decor__wall_cube_3
+- `sebi_mattress`: Poly Haven stretch_poplin · sebiBed
+- `sebi_metal_black`: kind metal_brushed · decor__curtain_north, decor__curtain_rod, decor__curtain_south
+- `sebi_metal_brushed`: kind metal_brushed · decor__tv, sebiDresser__open_drawer_1, sebiDresser__open_drawer_2, sebiDresser__open_drawe
+- `sebi_oak_drawer_box`: Poly Haven oak_veneer_01 · sebiDresser__open_drawer_1, sebiDresser__open_drawer_2, sebiDresser__open_drawer_3, sebiDr
+- `sebi_oak_light`: Poly Haven oak_veneer_01 · sebiBed, sebiDresser, sebiDresser__open_drawer_1, sebiDresser__open_drawer_2, sebiDresser_
+- `sebi_packing_tape`: kind plastic_gloss · balconyBoxes
+- `sebi_plastic_grey`: kind plastic_matte · balconyVacuum, decor__balcony_door, thermostat
+- `sebi_plastic_white`: kind plastic_gloss · decor__balcony_door__open_leaf, decor__ceiling_lamp, decor__dresser_items, sebiShelf, ther
+- `sebi_pot_dark`: kind painted · decor__shelf_bonsai, decor__wall_bonsai, decor__wall_bonsai_2, sebiPlant
+- `sebi_pot_white`: kind ceramic · decor__wall_cube_1, decor__wall_cube_2, decor__wall_cube_3, decor__wall_plant
+- `sebi_print_bamboo`: kind paper + own image · decor__frame_lower, decor__frame_upper, sebiShelf
+- `sebi_pvc_white`: kind plastic_matte · decor__balcony_door, decor__balcony_door__open_leaf
+- `sebi_red`: kind ceramic · decor__dresser_items, thermostat
+- `sebi_rubber_black`: kind rubber · balconyVacuum
+- `sebi_scroll_1`: kind paper + own image · decor__scroll_1
+- `sebi_scroll_2`: kind paper + own image · decor__scroll_2
+- `sebi_scroll_3`: kind paper + own image · decor__scroll_3
+- `sebi_smoked_plastic`: kind plastic_gloss · balconyVacuum
+- `sebi_soil`: kind cardboard · decor__shelf_bonsai, decor__wall_bonsai, decor__wall_bonsai_2, sebiPlant
+- `sebi_stem`: kind paper · decor__shelf_bonsai, decor__wall_bonsai, decor__wall_bonsai_2, decor__wall_cube_1, decor__
+- `sebi_thermostat_lcd`: kind glass + own image · thermostat
+- `sebi_tv_body`: kind plastic_matte · decor__dresser_items, decor__nightstand_items, decor__scroll_1, decor__scroll_2, decor__sc
+- `sebi_tv_screen`: kind glass · decor__tv
+- `sebi_vacuum_yellow`: kind plastic_gloss · balconyVacuum
+- `sebi_vase`: kind ceramic · sebiShelf
+- `sebi_water`: kind glass · decor__nightstand_items
+- `trashbag`: Poly Haven model trashbag · decor__balcony_bag

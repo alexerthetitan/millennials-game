@@ -11,3 +11,8 @@ tools/rooms/*/preview/
 tools/out/
 tools/gltf/node_modules/
 __pycache__/
+
+# M-021 generated detail maps (tools/textures/detail.py, made on demand by lib.pbr)
+tools/textures/own/detail/
+tools/textures/own/*_nor_gl.png
+tools/textures/own/*_rough.png

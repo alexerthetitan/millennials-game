@@ -37,7 +37,13 @@ def main():
         files = fetch(item['id'], item.get('res', '2k'))
         print(item['id'], files)
         lines.append(f"- `{item['id']}` · https://polyhaven.com/a/{item['id']} · CC0 · {', '.join(files)}")
-    open(os.path.join(os.path.dirname(source), 'LICENSES.md'), 'w').write('\n'.join(lines) + '\n')
+    out = os.path.join(os.path.dirname(source), 'LICENSES.md')
+    # Keep every other section (own textures, models): only the texture list above the first '## ' is rewritten.
+    rest = ''
+    if os.path.exists(out):
+        old = open(out).read()
+        rest = old[old.index('\n## '):] if '\n## ' in old else ''
+    open(out, 'w').write('\n'.join(lines) + '\n' + rest)
 
 if __name__ == '__main__':
     main()

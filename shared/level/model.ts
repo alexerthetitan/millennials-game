@@ -109,9 +109,19 @@ function bakedOnly(material: THREE.MeshStandardMaterial) {
 }
 
 const GLOSSY_ROUGHNESS = .45;
+/** Mean roughness of the shared detail sets (tools/textures/detail.py, lib.pbr kind=): with a roughness map the
+ *  material's roughness factor is 1, so the kind says how rough it really is. */
+export const KIND_ROUGHNESS: Record<string, number> = {
+  plastic_matte: .62, plastic_gloss: .28, painted: .55, ceramic: .1, metal_brushed: .34, rubber: .85, paper: .82,
+  cardboard: .88, fabric: .9, leather: .5, glass: .05,
+};
+export function roughnessOf(m: THREE.MeshStandardMaterial) {
+  const kind = m.userData?.pbr_kind as string | undefined;
+  return kind && kind in KIND_ROUGHNESS ? KIND_ROUGHNESS[kind] : m.roughness;
+}
 /** Surfaces that visibly reflect: mirrors, chrome, glass, lacquer. */
 export function glossy(m: THREE.MeshStandardMaterial) {
-  return m.metalness >= .5 || m.roughness < GLOSSY_ROUGHNESS;
+  return m.metalness >= .5 || roughnessOf(m) < GLOSSY_ROUGHNESS;
 }
 /** Emissive lamp shades and bulbs. */
 export function glows(m: THREE.MeshStandardMaterial) {
@@ -122,7 +132,7 @@ export function glows(m: THREE.MeshStandardMaterial) {
 export function mirrorLike(m: THREE.MeshStandardMaterial) {
   // Light metal and mirror glass only: black metal (shelf frames, taps) stays its own dark colour.
   const light = m.color.r * .2126 + m.color.g * .7152 + m.color.b * .0722 > .35;
-  return light && (m.metalness >= .5 || (m.roughness < .05 && !m.transparent));
+  return light && (m.metalness >= .5 || (roughnessOf(m) < .05 && !m.transparent && !m.userData?.pbr_kind));
 }
 export function phoneColour(m: THREE.MeshStandardMaterial) {
   return mirrorLike(m) ? m.color.clone().lerp(new THREE.Color(.62, .66, .7), .7) : m.color.clone();
@@ -271,7 +281,8 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     const id = `${sourceMaterial.uuid}:${room ?? '-'}:${door ?? '-'}`;
     if (!clones.has(id)) {
       // CC0 exports sometimes mark matte plastic as metal (the rubber duck): metal at roughness 1 renders black.
-      if (sourceMaterial.metalness >= .5 && sourceMaterial.roughness > .8) sourceMaterial.metalness = 0;
+      // roughnessOf: a detail-kind metal has roughness factor 1 under its roughness map (M-021).
+      if (sourceMaterial.metalness >= .5 && roughnessOf(sourceMaterial) > .8) sourceMaterial.metalness = 0;
       const material = profile === 'phone'
         ? new THREE.MeshBasicMaterial({ map: sourceMaterial.map, color: phoneColour(sourceMaterial),
           transparent: sourceMaterial.transparent, opacity: sourceMaterial.opacity, side: sourceMaterial.side,

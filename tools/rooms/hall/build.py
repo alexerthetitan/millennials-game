@@ -221,44 +221,49 @@ def clean_materials(ob):
 # ================================================================ materials
 
 def materials():
+    """M-021: every material has base colour + normal + roughness. Real-texture surfaces use Poly Haven sets;
+    flat colours use lib's shared detail kinds (colour kept, the kind carries roughness and normal). Whites are
+    kept <= #e6e6e2 and blacks >= #1c1c1c so the bake does not blow out or crush them. Mirrors stay flat (step 4)."""
     M = {}
-    M['white'] = pbr('hall_white_melamine', colour=hex_rgb('#f3f2ee'), roughness=.4)
+    M['white'] = pbr('hall_white_melamine', colour=hex_rgb('#e4e3df'), kind='painted')
     M['grey_oak'] = pbr('hall_grey_oak', 'grey_oak_veneer_01', tint=hex_rgb('#7f7262'), contrast=.6, res='1k', normal_strength=.4)
     M['grey_oak_dark'] = pbr('hall_grey_oak_inner', 'grey_oak_veneer_01', tint=hex_rgb('#6a5f52'), contrast=.4, res='1k', normal_strength=.3)
     M['kallax'] = pbr('hall_kallax_blackbrown', 'black_oak_veneer', tint=hex_rgb('#26221f'), contrast=.25, res='1k',
-                      normal_strength=.3, roughness=.45)
+                      normal_strength=.3)
     M['frame'] = pbr('hall_frame_dark', 'black_oak_veneer', tint=hex_rgb('#221812'), contrast=.25, res='1k', normal_strength=.3)
-    M['shelf_black'] = pbr('hall_shelf_black', 'black_oak_veneer', tint=hex_rgb('#1b1a19'), contrast=.2, res='1k',
-                           normal_strength=.2, roughness=.4)
-    M['chrome'] = pbr('hall_chrome', colour=(.82, .82, .84), metallic=1.0, roughness=.18)
-    M['brushed'] = pbr('hall_brushed_steel', colour=(.72, .72, .72), metallic=1.0, roughness=.32)
-    M['black_metal'] = pbr('hall_black_metal', colour=hex_rgb('#1d1d1f'), metallic=.6, roughness=.4)
-    M['washer'] = pbr('hall_washer_white', colour=hex_rgb('#f5f5f3'), roughness=.28)
-    M['washer_grey'] = pbr('hall_washer_grey', colour=hex_rgb('#9ea3a9'), metallic=.6, roughness=.25)
-    M['washer_panel'] = pbr('hall_washer_panel', colour=hex_rgb('#24262a'), roughness=.15)
-    M['display'] = pbr('hall_washer_display', colour=hex_rgb('#1a3a4a'), roughness=.1, emission=((.35, .8, 1.0), .6))
-    M['glass_dark'] = pbr('hall_glass_dark', colour=(.1, .12, .14), roughness=.04, alpha=.7)
-    M['drum'] = pbr('hall_drum', colour=hex_rgb('#7a7d81'), metallic=.9, roughness=.3)
-    M['rubber'] = pbr('hall_rubber_grey', colour=hex_rgb('#8d9196'), roughness=.65)
-    M['ac'] = pbr('hall_ac_white', colour=hex_rgb('#edece3'), roughness=.4)
-    M['ac_vent'] = pbr('hall_ac_vent', colour=hex_rgb('#3a3b3d'), roughness=.5)
-    M['mirror'] = pbr('hall_mirror', colour=(.92, .93, .94), metallic=1.0, roughness=.03)
-    M['ceramic'] = pbr('hall_ceramic_white', colour=hex_rgb('#ecebe6'), roughness=.25)
-    M['stem'] = pbr('hall_lavender_stem', colour=hex_rgb('#76845f'), roughness=.7)
+    M['shelf_black'] = pbr('hall_shelf_black', 'black_oak_veneer', tint=hex_rgb('#1e1d1c'), contrast=.2, res='1k',
+                           normal_strength=.2)
+    M['chrome'] = pbr('hall_chrome', colour=(.82, .82, .84), metallic=1.0, kind='metal_brushed', normal_strength=.3)
+    M['brushed'] = pbr('hall_brushed_steel', colour=(.72, .72, .72), metallic=1.0, kind='metal_brushed')
+    M['black_metal'] = pbr('hall_black_metal', colour=hex_rgb('#1f1f21'), kind='painted')   # powder-coated steel
+    M['washer'] = pbr('hall_washer_white', colour=hex_rgb('#e4e4e0'), kind='painted')
+    M['washer_grey'] = pbr('hall_washer_grey', colour=hex_rgb('#9ea3a9'), metallic=1.0, kind='metal_brushed')
+    M['washer_panel'] = pbr('hall_washer_panel', colour=hex_rgb('#24262a'), kind='plastic_gloss')
+    M['display'] = pbr('hall_washer_display', colour=hex_rgb('#1c3a4a'), emission=((.35, .8, 1.0), .6), kind='plastic_gloss')
+    M['glass_dark'] = pbr('hall_glass_dark', colour=(.1, .12, .14), alpha=.7, kind='glass')
+    M['drum'] = pbr('hall_drum', colour=hex_rgb('#7a7d81'), metallic=1.0, kind='metal_brushed')
+    M['rubber'] = pbr('hall_rubber_grey', colour=hex_rgb('#8d9196'), kind='rubber')
+    M['ac'] = pbr('hall_ac_white', colour=hex_rgb('#e2e1d9'), kind='plastic_matte')
+    M['ac_vent'] = pbr('hall_ac_vent', colour=hex_rgb('#3a3b3d'), kind='plastic_matte')
+    M['mirror'] = pbr('hall_mirror', colour=(.92, .93, .94), metallic=1.0, roughness=.03)   # step 4 (reflections)
+    M['ceramic'] = pbr('hall_ceramic_white', colour=hex_rgb('#e3e2dd'), kind='ceramic')
+    M['stem'] = pbr('hall_lavender_stem', colour=hex_rgb('#76845f'), kind='fabric')     # dried stems: matte, fibrous
     M['flower'] = pbr('hall_lavender_flower', 'cotton_jersey', tint=hex_rgb('#8b78c4'), res='1k', normal_strength=.8)
     M['plush'] = pbr('hall_plush_brown', 'polar_fleece', tint=hex_rgb('#7d5f45'), res='1k', normal_strength=.5)
-    M['plush_dark'] = pbr('hall_plush_dark', colour=hex_rgb('#1e1611'), roughness=.3)
+    M['plush_dark'] = pbr('hall_plush_dark', colour=hex_rgb('#2a201a'), kind='plastic_gloss')   # safety eyes / nose
     M['sweater'] = pbr('hall_plush_sweater', 'cotton_jersey', tint=hex_rgb('#d8a52b'), res='1k', normal_strength=.5)
-    M['vase'] = pbr('hall_vase_glass', colour=(.85, .9, .9), roughness=.05, alpha=.25)
-    M['twig'] = pbr('hall_twig', colour=hex_rgb('#4a3a2c'), roughness=.8)
-    M['paper'] = pbr('hall_paper', colour=hex_rgb('#efefe9'), roughness=.8)
+    M['vase'] = pbr('hall_vase_glass', colour=(.85, .9, .9), alpha=.25, kind='glass')
+    M['twig'] = pbr('hall_twig', 'dark_wood', tint=hex_rgb('#4a3a2c'), res='1k', normal_strength=.5)
+    M['paper'] = pbr('hall_paper', colour=hex_rgb('#e4e4de'), kind='paper')
     M['fabric_box'] = pbr('hall_fabric_box_grey', 'jersey_melange', tint=hex_rgb('#8c8a86'), res='1k', normal_strength=.6)
     M['fabric_box_b'] = pbr('hall_fabric_box_beige', 'jersey_melange', tint=hex_rgb('#b5aa98'), res='1k', normal_strength=.6)
-    M['slot'] = pbr('hall_handle_slot', colour=hex_rgb('#2a2928'), roughness=.8)
-    for k, c in (('game_red', '#b4432b'), ('game_blue', '#2f5e8c'), ('game_yellow', '#d8b24a'), ('game_green', '#3e7a3f'),
-                 ('sole_white', '#ecebe6'), ('sole_dark', '#2b2b2b'), ('sole_gum', '#a8784a'),
-                 ('intercom', '#efeee8'), ('intercom_dark', '#5a5a5a'), ('lace', '#f2f2f0')):
-        M[k] = pbr(f'hall_{k}', colour=hex_rgb(c), roughness=.5)
+    M['slot'] = pbr('hall_handle_slot', colour=hex_rgb('#2a2928'), kind='plastic_matte')
+    for k, c, kind in (('game_red', '#b4432b', 'cardboard'), ('game_blue', '#2f5e8c', 'cardboard'),
+                       ('game_yellow', '#d8b24a', 'cardboard'), ('game_green', '#3e7a3f', 'cardboard'),
+                       ('sole_white', '#e2e1dc', 'rubber'), ('sole_dark', '#2b2b2b', 'rubber'), ('sole_gum', '#a8784a', 'rubber'),
+                       ('intercom', '#e4e3dd', 'plastic_gloss'), ('intercom_dark', '#5a5a5a', 'plastic_matte'),
+                       ('lace', '#e4e4e0', 'fabric')):
+        M[k] = pbr(f'hall_{k}', colour=hex_rgb(c), kind=kind)
     M['coat_black'] = pbr('hall_coat_black', 'fabric_leather_02', tint=hex_rgb('#1d1d20'), res='1k', normal_strength=.6)
     M['coat_brown'] = pbr('hall_coat_brown', 'polar_fleece', tint=hex_rgb('#4b3b2f'), res='1k', normal_strength=.6)
     M['coat_pink'] = pbr('hall_coat_pink', 'polar_fleece', tint=hex_rgb('#e69bb8'), res='1k', normal_strength=.6)
@@ -266,15 +271,15 @@ def materials():
     M['coat_grey'] = pbr('hall_coat_grey', 'jersey_melange', tint=hex_rgb('#5e6066'), res='1k', normal_strength=.6)
     M['coat_olive'] = pbr('hall_coat_olive', 'cotton_jersey', tint=hex_rgb('#3f4433'), res='1k', normal_strength=.6)
     M['knit_pink'] = pbr('hall_knit_pink', 'cotton_jersey', tint=hex_rgb('#e3a3bb'), res='1k', normal_strength=.5)
-    M['knit_white'] = pbr('hall_knit_white', 'cotton_jersey', tint=hex_rgb('#e6e3dc'), res='1k', normal_strength=.5)
+    M['knit_white'] = pbr('hall_knit_white', 'cotton_jersey', tint=hex_rgb('#e2dfd8'), res='1k', normal_strength=.5)
     M['knit_teal'] = pbr('hall_knit_teal', 'cotton_jersey', tint=hex_rgb('#3f7f86'), res='1k', normal_strength=.5)
     M['shoe_white'] = pbr('hall_shoe_white', 'leather_white', res='1k', normal_strength=.4)
     M['shoe_dark'] = pbr('hall_shoe_dark', 'fabric_leather_02', tint=hex_rgb('#2e2f33'), res='1k', normal_strength=.5)
     M['shoe_blue'] = pbr('hall_shoe_blue', 'fabric_leather_02', tint=hex_rgb('#3b6fb0'), res='1k', normal_strength=.5)
     M['shoe_brown'] = pbr('hall_shoe_brown', 'fabric_leather_02', tint=hex_rgb('#5a3b26'), res='1k', normal_strength=.5)
     M['shoe_grey'] = pbr('hall_shoe_grey', 'jersey_melange', tint=hex_rgb('#8a8d93'), res='1k', normal_strength=.5)
-    M['sconce_glass'] = pbr('hall_sconce_glass', colour=(.97, .95, .9), roughness=.25, emission=((1, .9, .75), 2.5))
-    M['brass'] = pbr('hall_brass', colour=hex_rgb('#b08a4f'), metallic=1.0, roughness=.3)
+    M['sconce_glass'] = pbr('hall_sconce_glass', colour=(.95, .93, .88), emission=((1, .9, .75), 2.5), kind='plastic_gloss')  # opal
+    M['brass'] = pbr('hall_brass', colour=hex_rgb('#b08a4f'), metallic=1.0, kind='metal_brushed')
     return M
 
 

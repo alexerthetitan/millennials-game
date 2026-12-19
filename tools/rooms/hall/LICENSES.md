@@ -10,6 +10,7 @@ All textures are CC0 from Poly Haven (https://polyhaven.com/license). Downloaded
 - `fabric_leather_02` · https://polyhaven.com/a/fabric_leather_02 · CC0 · fabric_leather_02_diff_1k.jpg, fabric_leather_02_nor_gl_1k.jpg, fabric_leather_02_rough_1k.jpg
 - `cotton_jersey` · https://polyhaven.com/a/cotton_jersey · CC0 · cotton_jersey_diff_1k.jpg, cotton_jersey_nor_gl_1k.jpg, cotton_jersey_rough_1k.jpg
 - `leather_white` · https://polyhaven.com/a/leather_white · CC0 · leather_white_diff_1k.jpg, leather_white_nor_gl_1k.jpg, leather_white_rough_1k.jpg
+- `dark_wood` · https://polyhaven.com/a/dark_wood · CC0 · dark_wood_diff_1k.jpg, dark_wood_nor_gl_1k.jpg, dark_wood_rough_1k.jpg
 
 ## Models
 

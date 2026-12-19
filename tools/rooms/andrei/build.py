@@ -8,7 +8,7 @@ Poly Haven models (models.json) are used for pots, succulents and the crates.
 import math, os, random
 import bmesh, bpy
 from mathutils import Matrix, Vector
-from lib import WALL_HEIGHT, bl, fit_to, hex_rgb, import_model, pbr, world_uv
+from lib import WALL_HEIGHT, bl, fit_to, hex_rgb, import_model, pbr, texture_files, world_uv
 
 H = WALL_HEIGHT
 WALL_W = 1.834     # inner face of the west (window) wall
@@ -75,7 +75,8 @@ def leaf_print(path):
     return path
 
 
-def image_mat(name, path, roughness=.8):
+def image_mat(name, path, weave='cotton_jersey', normal_strength=.6):
+    """Own printed albedo + a Poly Haven fabric's roughness and normal maps (the weave)."""
     if name in bpy.data.materials:
         return bpy.data.materials[name]
     mat = bpy.data.materials.new(name)
@@ -85,7 +86,15 @@ def image_mat(name, path, roughness=.8):
     tex = nodes.new('ShaderNodeTexImage')
     tex.image = bpy.data.images.load(path, check_existing=True)
     links.new(tex.outputs['Color'], bsdf.inputs['Base Color'])
-    bsdf.inputs['Roughness'].default_value = roughness
+    files = texture_files(weave, '1k')
+    r = nodes.new('ShaderNodeTexImage'); r.image = bpy.data.images.load(files['rough'], check_existing=True)
+    r.image.colorspace_settings.name = 'Non-Color'
+    links.new(r.outputs['Color'], bsdf.inputs['Roughness'])
+    n = nodes.new('ShaderNodeTexImage'); n.image = bpy.data.images.load(files['nor_gl'], check_existing=True)
+    n.image.colorspace_settings.name = 'Non-Color'
+    nm = nodes.new('ShaderNodeNormalMap'); nm.inputs['Strength'].default_value = normal_strength
+    links.new(n.outputs['Color'], nm.inputs['Color'])
+    links.new(nm.outputs['Normal'], bsdf.inputs['Normal'])
     return mat
 
 
@@ -96,51 +105,57 @@ class M:
         r = '1k'
         self.wood = pbr('andrei_beech', 'ash_veneer', tint=hex_rgb('#d7b689'), contrast=.5, res=r, normal_strength=.3)
         self.wood_dark = pbr('andrei_beech_edge', 'ash_veneer', tint=hex_rgb('#b8915f'), contrast=.4, res=r, normal_strength=.3)
-        self.red = pbr('andrei_wardrobe_red', 'ash_veneer', tint=hex_rgb('#6a1917'), contrast=.3, res=r, normal_strength=.3)
-        self.red_in = pbr('andrei_wardrobe_red_inside', 'ash_veneer', tint=hex_rgb('#7a1f1c'), contrast=.25, res=r, normal_strength=.2)
+        self.red = pbr('andrei_wardrobe_red', 'ash_veneer', tint=hex_rgb('#6a1917'), contrast=.6, res=r, normal_strength=.6)
+        self.red_in = pbr('andrei_wardrobe_red_inside', 'ash_veneer', tint=hex_rgb('#7a1f1c'), contrast=.5, res=r, normal_strength=.5)
         self.bricks = [pbr(f'andrei_brick_{i}', 'clay_plaster', tint=hex_rgb(c), contrast=1.0, res=r, normal_strength=1.2)
                        for i, c in enumerate(('#4a2520', '#5a2d24', '#3d1f1b', '#633427'))]
         self.mortar = pbr('andrei_mortar', 'clay_plaster', tint=hex_rgb('#3b3531'), contrast=.8, res=r)
         self.rug = pbr('andrei_rug', 'curly_teddy_natural', tint=hex_rgb('#b9ae9c'), contrast=1.3, res=r, normal_strength=1.6)
         self.curtain = pbr('andrei_curtain', 'velour_velvet', tint=hex_rgb('#c08a24'), contrast=.5, res=r, normal_strength=.5)
         self.leather = pbr('andrei_chair_mesh', 'fabric_leather_02', tint=hex_rgb('#1b1b1c'), contrast=.3, res=r)
-        self.sheet = pbr('andrei_sheet', 'cotton_jersey', tint=hex_rgb('#e8e6df'), contrast=.3, res=r)
-        self.blanket = pbr('andrei_blanket', 'cotton_jersey', tint=hex_rgb('#cfd3cc'), contrast=.5, res=r)
+        self.sheet = pbr('andrei_sheet', 'cotton_jersey', tint=hex_rgb('#e2e0d9'), contrast=.3, res=r)
+        self.blanket = pbr('andrei_blanket', 'polar_fleece', tint=hex_rgb('#cfd3cc'), contrast=.6, res=r, normal_strength=.8)
         self.bedding = image_mat('andrei_leaf_bedding', leaf_print(os.path.join(here, 'textures', 'leaf_print.png')))
-        self.plastic = pbr('andrei_black_plastic', colour=hex_rgb('#151515'), roughness=.45)
-        self.chrome = pbr('andrei_chrome', colour=hex_rgb('#b9bcc0'), roughness=.2, metallic=1.0)
-        self.steel = pbr('andrei_steel_white', colour=hex_rgb('#d9dadb'), roughness=.35, metallic=.6)
-        self.rod = pbr('andrei_rod_black', colour=hex_rgb('#1e1d1c'), roughness=.35, metallic=.7)
-        self.handle = pbr('andrei_handle', colour=hex_rgb('#a7a9ab'), roughness=.3, metallic=1.0)
-        self.laptop = pbr('andrei_laptop', colour=hex_rgb('#2a2b2e'), roughness=.35, metallic=.4)
-        self.keys = pbr('andrei_keys', colour=hex_rgb('#121214'), roughness=.5)
-        self.screen = pbr('andrei_screen', colour=hex_rgb('#0d1420'), roughness=.1, emission=(hex_rgb('#3a5a86'), .6))
-        self.lampshade = pbr('andrei_lamp_beige', colour=hex_rgb('#e5dccb'), roughness=.5)
-        self.pot = pbr('andrei_pot', colour=hex_rgb('#5c5048'), roughness=.6)
-        self.pot_white = pbr('andrei_pot_white', colour=hex_rgb('#e8e4dc'), roughness=.4)
-        self.soil = pbr('andrei_soil', colour=hex_rgb('#2e2219'), roughness=.95)
-        self.leaf = pbr('andrei_leaf', colour=hex_rgb('#4d8a2f'), roughness=.5)
-        self.leaf2 = pbr('andrei_leaf_dark', colour=hex_rgb('#2f6224'), roughness=.5)
-        self.leaf3 = pbr('andrei_leaf_pale', colour=hex_rgb('#8fb455'), roughness=.5)
-        self.flower = pbr('andrei_flower', colour=hex_rgb('#9b3f8f'), roughness=.6)
-        self.stick = pbr('andrei_moss_stick', colour=hex_rgb('#6b5236'), roughness=.9)
-        self.spot = pbr('andrei_spot_metal', colour=hex_rgb('#8a8b8d'), roughness=.35, metallic=.9)
-        self.bulb = pbr('andrei_spot_bulb', colour=hex_rgb('#fff4dc'), roughness=.2, emission=(hex_rgb('#ffe2b0'), 8.0))
-        self.cardboard = pbr('andrei_box', colour=hex_rgb('#b08a5c'), roughness=.85)
-        self.white = pbr('andrei_white_plastic', colour=hex_rgb('#ecebe7'), roughness=.4)
-        self.rubber = pbr('andrei_rubber', colour=hex_rgb('#2a2a2a'), roughness=.8)
+        # Flat colours get a shared detail set (lib.pbr kind=): colour kept, roughness + normal maps added (M-021).
+        k = lambda n, c, kind, **kw: pbr(n, colour=hex_rgb(c), kind=kind, **kw)
+        self.plastic = k('andrei_black_plastic', '#1c1c1c', 'plastic_matte')
+        self.chrome = k('andrei_chrome', '#b9bcc0', 'metal_brushed', metallic=1.0)
+        self.steel = k('andrei_steel_white', '#d9dadb', 'painted')                  # white powder-coated dryer
+        self.rod = k('andrei_rod_black', '#1e1d1c', 'metal_brushed', metallic=1.0)
+        self.handle = k('andrei_handle', '#a7a9ab', 'metal_brushed', metallic=1.0)
+        self.laptop = k('andrei_laptop', '#2a2b2e', 'metal_brushed', metallic=1.0)
+        self.keys = k('andrei_keys', '#1c1c1e', 'plastic_matte')
+        self.screen = k('andrei_screen', '#1c1f26', 'glass', emission=(hex_rgb('#3a5a86'), .6))
+        self.lampshade = k('andrei_lamp_beige', '#e0d6c4', 'fabric')
+        self.pot = k('andrei_pot', '#5c5048', 'ceramic')
+        self.pot_white = k('andrei_pot_white', '#e2dfd8', 'ceramic')
+        self.soil = pbr('andrei_soil', 'brown_mud_leaves_01', tint=hex_rgb('#3a2c20'), contrast=.8, res=r, normal_strength=.8)
+        self.leaf = k('andrei_leaf', '#4d8a2f', 'plastic_gloss')                   # waxy leaves
+        self.leaf2 = k('andrei_leaf_dark', '#2f6224', 'plastic_gloss')
+        self.leaf3 = k('andrei_leaf_pale', '#8fb455', 'plastic_matte')
+        self.flower = k('andrei_flower', '#9b3f8f', 'fabric')                      # velvety petals
+        self.stick = pbr('andrei_moss_stick', 'hessian_380', tint=hex_rgb('#6b5236'), contrast=.8, res=r, normal_strength=.8)
+        self.spot = k('andrei_spot_metal', '#8a8b8d', 'metal_brushed', metallic=1.0)
+        self.bulb = k('andrei_spot_bulb', '#e6dcc4', 'glass', emission=(hex_rgb('#ffe2b0'), 8.0))
+        self.cardboard = k('andrei_box', '#b08a5c', 'cardboard')
+        self.white = k('andrei_white_plastic', '#e2e1dc', 'plastic_matte')
+        self.white_gloss = k('andrei_white_plastic_gloss', '#e2e1dc', 'plastic_gloss')   # bottles
+        self.rubber = k('andrei_rubber', '#2a2a2a', 'rubber')
+        self.glass = k('andrei_glass', '#d9e5f2', 'glass', alpha=.35)
         self.cloth = {}
 
-    def fabric(self, hexcol, denim=False):
-        key = (hexcol, denim)
+    def fabric(self, hexcol, denim=False, weave=None):
+        """Clothes: a real weave per garment (denim, jersey, melange, linen, piqué, herringbone, fleece)."""
+        asset = 'denim_fabric' if denim else (weave or 'cotton_jersey')
+        key = (hexcol, asset)
         if key not in self.cloth:
-            asset = 'denim_fabric' if denim else 'cotton_jersey'
-            self.cloth[key] = pbr(f'andrei_cloth_{"denim" if denim else "cotton"}_{hexcol.strip("#")}', asset,
-                                  tint=hex_rgb(hexcol), contrast=.5, res='1k', normal_strength=.6)
+            self.cloth[key] = pbr(f'andrei_cloth_{asset}_{hexcol.strip("#")}', asset, tint=hex_rgb(hexcol),
+                                  contrast=.9, res='1k', normal_strength=1.0)
         return self.cloth[key]
 
-    def flat(self, hexcol, rough=.6, metal=0.0):
-        return pbr(f'andrei_flat_{hexcol.strip("#")}_{int(rough * 100)}', colour=hex_rgb(hexcol), roughness=rough, metallic=metal)
+    def flat(self, hexcol, kind, metal=0.0):
+        """A plain colour with the detail set of its kind (lib.DETAIL_KINDS)."""
+        return pbr(f'andrei_{kind}_{hexcol.strip("#")}', colour=hex_rgb(hexcol), kind=kind, metallic=metal)
 
 
 # ---------- mesh builder ----------
@@ -407,8 +422,10 @@ def model(asset, ctx, name, x, z, w, d, y0=0.0, h=None, yaw=0.0, decimate=None):
 
 # ---------- soft goods ----------
 
+WEAVES = ['cotton_jersey', 'jersey_melange', 'rough_linen', 'stretch_poplin', 'waffle_pique_cotton', 'poly_wool_herringbone',
+          'polar_fleece']
 GARMENTS = ['#1d2230', '#2a2a2a', '#5b6470', '#3d4a35', '#c9b79a', '#4a3529', '#7d8ea3', '#6b1f2a',
-            '#e9e6df', '#33363d', '#8a6f55', '#202020', '#9aa4ad', '#55606e', '#7a3b2e', '#a9a39a']
+            '#e4e2dc', '#33363d', '#8a6f55', '#202020', '#9aa4ad', '#55606e', '#7a3b2e', '#a9a39a']
 
 
 def garment(p, m, rnd, x, zr, top, ln, wd, th, mat, sleeves):
@@ -510,7 +527,7 @@ def wardrobe(ctx, m):
             th = rnd.uniform(.06, .1)
             ln = rnd.uniform(.6, .98)
             wd = rnd.uniform(.40, .46)
-            mat = m.fabric(rnd.choice(GARMENTS), denim=rnd.random() < .18)
+            mat = m.fabric(rnd.choice(GARMENTS), denim=rnd.random() < .18, weave=WEAVES[int(x * 53) % len(WEAVES)])
             garment(c, m, rnd, x, zr + rnd.uniform(-.01, .01), 1.445, ln, wd, th, mat, sleeves=rnd.random() < .6)
             x += th * rnd.uniform(.6, .8)
     for k in range(6):                                                             # folded stacks
@@ -518,14 +535,15 @@ def wardrobe(ctx, m):
         for i in range(rnd.randint(2, 4)):
             th = rnd.uniform(.035, .055)
             dx = rnd.uniform(-.012, .012)
-            folded(c, m, rnd, px[0] + .04 + dx, px[1] - .025 + dx, z0 + .12, z1 - .06, y, th, m.fabric(rnd.choice(GARMENTS)))
+            folded(c, m, rnd, px[0] + .04 + dx, px[1] - .025 + dx, z0 + .12, z1 - .06, y, th,
+                   m.fabric(rnd.choice(GARMENTS), weave=WEAVES[(k * 3 + i) % len(WEAVES)]))
             y += th - .004
     for a, b in rails:                                                              # shoes
         x = a + .06
         while x + .2 < b:
-            colr = rnd.choice(['#efefec', '#1a1a1a', '#2b2f3a', '#d9d4cb', '#6d4a32'])
+            colr = rnd.choice(['#e4e3df', '#1c1c1c', '#2b2f3a', '#d9d4cb', '#6d4a32'])
             for s in (0, .1):
-                sneaker(c, m, x + s, z1 - .33, z1 - .06, .1015, m.flat(colr, .6), m.white if colr != '#efefec' else m.rubber)
+                sneaker(c, m, x + s, z1 - .33, z1 - .06, .1015, m.flat(colr, 'fabric'), m.white if colr != '#e4e3df' else m.rubber)
             x += .24
     c.box(2.45, 2.80, z0 + .05, z0 + .40, 1.568, 1.70, m.cardboard, bev=.004)
     def bag(x_, z_, y_, xn, zn, yn):
@@ -537,12 +555,12 @@ def wardrobe(ctx, m):
         y0 = 1.568
         hh = .14 + .03 * i
         c.lathe(xx, z1 - .15, [(.026, y0), (.028, y0 + .01), (.028, y0 + hh - .04), (.014, y0 + hh - .015), (.012, y0 + hh)],
-                m.white if i != 1 else m.plastic, seg=12)
+                m.white_gloss if i != 1 else m.plastic, seg=12)
     for i, colr in enumerate(['#c2263a', '#1d4fb8', '#e3b21b', '#2b8c46']):           # race medals
         zz = z1 - .045 - i * .075                                                 # discs apart (no overlap)
-        c.box(px[0] - .004, px[0] + .003, zz - .02, zz, 1.10 + i * .03, 1.54, m.flat(colr, .5), bev=0)   # back hidden in the divider
+        c.box(px[0] - .004, px[0] + .003, zz - .02, zz, 1.10 + i * .03, 1.54, m.flat(colr, 'fabric'), bev=0)   # back hidden in the divider
         c.cyl((px[0] - .006, zz - .01, 1.10 + i * .03), (px[0] - .012, zz - .01, 1.10 + i * .03), .035,
-              m.flat('#c9a23e', .3, 1.0), seg=16)
+              m.flat('#c9a23e', 'metal_brushed', 1.0), seg=16)
     c.object('andrei__andreiOpenWardrobe_contents', ctx.col, uv_scale=2.0, parent=ob)
 
 
@@ -625,7 +643,7 @@ def crate(ctx, m):
     rnd = random.Random(3)
     yb = top_h + .001 + inner + .001
     for i, colr in enumerate(('#4b5563', '#2a2a2a', '#7d8ea3')):
-        folded(p, m, rnd, x + .03, x + w - .03, z + .05 + i * .02, z + d - .06 - i * .03, yb + i * .045, .05, m.fabric(colr))
+        folded(p, m, rnd, x + .03, x + w - .03, z + .05 + i * .02, z + d - .06 - i * .03, yb + i * .045, .05, m.fabric(colr, weave='jersey_melange'))
     p.object('andrei__andreiCrate_clothes', ctx.col, uv_scale=2.0, parent=lo)
 
 
@@ -674,7 +692,7 @@ def dryer(ctx, m):
                 wob = .012 * hang * math.sin(i * 1.3 + s * .7 + rnd.uniform(0, .3))
                 row.append((x + (wob if x < 2.14 else -wob), z + .01 * hang * math.sin(i * .9), y))
             grid.append(row)
-        p.sheet(grid, .004, m.fabric(colr))
+        p.sheet(grid, .004, m.fabric(colr, weave='waffle_pique_cotton'))     # towels
     ob = p.object('andrei__clothesDryer', ctx.col, uv_scale=2.0)
     ctx.furniture(ob, 'clothesDryer')
 
@@ -936,8 +954,8 @@ def desk(ctx, m):
     la.object('andrei__decor__desk_lamp', ctx.col, uv_scale=4.0)
     nb = P()
     nb.box(4.70, 4.92, 8.15, 8.45, h, h + .015, m.fabric('#2b3d5c'), bev=.003)
-    nb.box(4.715, 4.905, 8.165, 8.435, h + .015, h + .022, m.fabric('#e6e2d6'), bev=.002)
-    nb.cyl((4.83, 8.2, h + .024), (4.83, 8.36, h + .024), .004, m.flat('#1f4fa0', .4), seg=8)
+    nb.box(4.715, 4.905, 8.165, 8.435, h + .015, h + .022, m.flat('#e2ded2', 'paper'), bev=.002)
+    nb.cyl((4.83, 8.2, h + .024), (4.83, 8.36, h + .024), .004, m.flat('#1f4fa0', 'plastic_gloss'), seg=8)
     nb.object('andrei__decor__notebooks', ctx.col, uv_scale=4.0)
 
 
@@ -1031,7 +1049,7 @@ def plants(ctx, m):
     # 3: African violet in a terracotta pot (rosette of round leaves, purple flowers)
     p = P()
     z = 6.18
-    pot_lathe(p, z, .055, .09, m.flat('#9a5a3c', .7))
+    pot_lathe(p, z, .055, .09, m.flat('#9a5a3c', 'painted'))      # terracotta
     for i in range(14):
         a = i * 2.4
         leaf_shape(p, m.leaf2, (x, z, y0 + .085), (math.cos(a) * .6, math.sin(a)), rnd.uniform(.06, .08), .05, droop=.8, heart=True)
@@ -1040,7 +1058,7 @@ def plants(ctx, m):
         fx, fz = x + .015 * math.cos(a), z + .025 * math.sin(a)
         p.cyl((x, z, y0 + .09), (fx, fz, y0 + .14), .0015, m.leaf3, seg=4, caps=False)
         p.sq((fx, fz, y0 + .145), (.011, .011, .005), m.flower, e=(.6, .9), n=(4, 10))
-        p.sq((fx, fz, y0 + .149), (.003, .003, .003), m.flat('#e8c33a', .5), e=(1, 1), n=(3, 6))
+        p.sq((fx, fz, y0 + .149), (.003, .003, .003), m.flat('#e8c33a', 'fabric'), e=(1, 1), n=(3, 6))
     p.object('andrei__decor__plant_violet', ctx.col, uv_scale=4.0)
     # 5..8: CC0 clay pots with herbs / a jade / a snake plant / a small fern
     specs = [(6.85, 'herb'), (7.15, 'snake'), (7.48, 'jade'), (7.82, 'herb')]
@@ -1063,7 +1081,7 @@ def plants(ctx, m):
                     rows.append([(bx + lean * math.cos(a) * .4 - ww / 2 * math.sin(a) * .4, bz + lean * math.sin(a) + ww / 2 * math.cos(a), ys + hgt * t),
                                  (bx + lean * math.cos(a) * .4 + ww / 2 * math.sin(a) * .4, bz + lean * math.sin(a) - ww / 2 * math.cos(a), ys + hgt * t)])
                 p.sheet([[(min(max(q[0], WALL_W + .01), WALL_W + .14), q[1], q[2]) for q in r] for r in rows], .003,
-                        m.flat('#3f6b2e', .45))
+                        m.flat('#3f6b2e', 'plastic_gloss'))
         elif kind == 'jade':
             for i in range(6):
                 a = i * 1.1
@@ -1072,7 +1090,7 @@ def plants(ctx, m):
                 for j in range(4):
                     b = a + j * 1.6
                     c = (tip[0] + .015 * math.cos(b) * .5, tip[1] + .018 * math.sin(b), tip[2] + .004 * j)
-                    p.sq(c, (.009, .014, .005), m.flat('#4f7d3a', .35), e=(.7, .7), n=(4, 8))
+                    p.sq(c, (.009, .014, .005), m.flat('#4f7d3a', 'plastic_gloss'), e=(.7, .7), n=(4, 8))
         else:
             for i in range(16):
                 a = i * 2.4
@@ -1083,7 +1101,7 @@ def plants(ctx, m):
     # A glass of water and a small red cloth on the sill (video-andrei2).
     g = P()
     g.lathe(x, 6.42, [(.0, y0), (.03, y0), (.033, y0 + .1), (.03, y0 + .1), (.028, y0 + .004), (0.0, y0 + .004)],
-            pbr('andrei_glass', colour=(.85, .9, .95), roughness=.05, alpha=.35), seg=16)
+            m.glass, seg=16)
     g.object('andrei__decor__glass', ctx.col, uv_scale=4.0)
 
 

@@ -124,7 +124,9 @@ def check(ctx):
     for m in mats:
         report['materials'].append(m.name)
         if m.use_nodes:
-            bad = {n.bl_idname for n in m.node_tree.nodes} - ALLOWED_NODES
+            # lib.pbr(kind=...) materials: Mapping → KHR_texture_transform, Mix MULTIPLY → baseColorFactor (M-021)
+            allowed = ALLOWED_NODES | ({'ShaderNodeTexCoord', 'ShaderNodeMapping', 'ShaderNodeMix'} if m.get('pbr_kind') else set())
+            bad = {n.bl_idname for n in m.node_tree.nodes} - allowed
             if bad:
                 problems.append(f'material {m.name}: nodes the glTF export drops: {sorted(bad)}')
             for n in m.node_tree.nodes:

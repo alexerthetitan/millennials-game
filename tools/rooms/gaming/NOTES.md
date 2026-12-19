@@ -73,26 +73,28 @@ and anything standing on the floor/a top/a shelf sits 0.8 mm above it (`FLOOR`, 
 Not changed: `zero_lightmap_area` counts in the audit come from the bake's lightmap UV pack (same in the before
 audit for every room), not from these meshes.
 
-## M-021 PBR todo
+## M-021 PBR done (step 2)
 
-Objects with at least one flat material (B = no base-colour texture, N = no normal map, R = no roughness map).
-19 of 24 objects; full PBR already: bedPanel, curtainL, curtainR, rug, gamingDesk.
+Flat materials: 28 before (on 19 of 24 objects) → **0**. Every material has base colour + normal + roughness
+(+ metallic 1 for metals). No new Poly Haven sets (all already in textures.json / the cache).
 
-- gaming__gamingWardrobe: black_edge [BNR], chrome [BNR]
-- gaming__gamingWardrobe__open_door_left / _right: metal_dark [BNR] (handles)
-- gaming__gamingBookcase: black_metal [BNR], books [NR], box_white, bag_black, fig_blue/red/white/yellow, gold,
-  lanyard, plastic_black, plastic_grey, shoe_white, skin [BNR]
-- gaming__gamingBed: black_edge [BNR] (kick plate)
-- gaming__gamingChair: plastic_black [BNR] (base, spokes, casters, arms)
-- gaming__gamingDesk__open_drawer_top / _middle: chrome [BNR] (handles)
-- gaming__decor__monitor: plastic_black, screen, fig_white [BNR]
-- gaming__decor__laptop: laptop, plastic_black, plastic_grey, screen [BNR]
-- gaming__decor__keyboard: plastic_black, plastic_grey, bottle [BNR]
-- gaming__decor__headphones: plastic_black [BNR]
-- gaming__decor__bag: plastic_black [BNR] (cords)
-- gaming__decor__bin: bin [BNR]
-- gaming__decor__wardrobeTop: box_red, box_green, box_white, cardboard, bag_black [BNR]
-- gaming__decor__curtainRod: metal_dark [BNR]
-- gaming__decor__portrait: print [NR], cardboard, picture_glass [BNR]
-- gaming__decor__ceilingLamp: chrome, lamp_glass, metal_dark [BNR]
-- gaming__decor__slides: slide_green [BNR]
+Poly Haven sets (tinted): black_wood (black_oak_veneer, #36312d, contrast .75, normal .9), maple, cream, frame
+(white_maple_veneer), desk_wood, desk_top (teak_veneer), leather_black, leather_white (leather_white), sheet, duvet,
+shirt_a, shirt_b (jersey_melange), pillow_light/dark/sage (waffle_pique_cotton), curtain (rough_linen #a29f98,
+contrast .9, normal 1.0), bag_yellow (rough_linen), rug (poly_wool_herringbone). Imported potted_plant_04: own maps.
+
+lib detail kinds: painted: black_edge #232120, black_metal #242426 · metal_brushed (metallic 1): metal_dark,
+chrome, gold · plastic_matte: plastic_black #1e1e20, plastic_grey, bin, bottle · plastic_gloss: laptop #dcdcd9,
+lamp_glass (alpha .55), fig_yellow/white/red/blue, skin · glass: screen #1c1d20, picture_glass (alpha .08) ·
+rubber: slide_green · cardboard: box_red, box_green, box_white #e4e3de, cardboard · fabric: bag_black, lanyard ·
+leather: shoe_white #e2e1dc. Own images + paper detail roughness/normal (`image_mat`): books (spine atlas),
+print (portrait).
+
+Whites ≤ #e6e6e2 and blacks ≥ #1c1c1c everywhere, including the generated book-spine atlas and portrait
+(regenerated: light spines, page block and paper toned down).
+
+Hunt-1 fixes: A40 wardrobe is dark-stained oak laminate (was #1e1c1b, read as a black block) and the doors got a
+raised frame 1.2 cm proud with 5 mm rounded edges, 5 mm rounded door slabs, 6 mm rounded top; A50 curtains got
+visible linen (higher contrast + full normal), a straight hem (the per-fold hem height jitter is gone) and twice
+the horizontal resolution (56/68 columns) so the folds stay smooth after the phone simplification.
+Audit after step 2: still 0 gaming overlaps.

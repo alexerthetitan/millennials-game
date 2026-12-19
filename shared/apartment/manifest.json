@@ -1,45 +1,45 @@
 {
- "generated": "2026-12-18T23:38:09.297Z",
+ "generated": "2026-12-19T01:16:22.597Z",
  "rooms": {
   "living": {
-   "scale": 0.7206,
+   "scale": 0.6795,
    "size": 1024
   },
   "kitchen": {
-   "scale": 1.0587,
+   "scale": 0.9493,
    "size": 1024
   },
   "bath": {
-   "scale": 0.5695,
+   "scale": 0.5391,
    "size": 1024
   },
   "sebi": {
-   "scale": 0.8493,
+   "scale": 0.8217,
    "size": 1024
   },
   "andrei": {
-   "scale": 0.8296,
+   "scale": 0.8009,
    "size": 1024
   },
   "gaming": {
-   "scale": 0.7035,
+   "scale": 0.7153,
    "size": 1024
   },
   "bath2": {
-   "scale": 3.2236,
+   "scale": 1.2651,
    "size": 1024
   },
   "hall": {
-   "scale": 1.9609,
+   "scale": 1.888,
    "size": 1024
   }
  },
  "bytes": {
-  "tv": 33770156,
-  "phone": 11691268,
-  "tvLightmaps": 2376390,
-  "phoneLightmaps": 844145,
-  "tvTotal": 36146546,
-  "phoneTotal": 12535413
+  "tv": 40353268,
+  "phone": 13219572,
+  "tvLightmaps": 2378595,
+  "phoneLightmaps": 844663,
+  "tvTotal": 42731863,
+  "phoneTotal": 14064235
  }
 }

@@ -1,10 +1,66 @@
 [
- {"id": "brick_wall_001", "res": "1k"},
- {"id": "clay_plaster", "res": "1k"},
- {"id": "ash_veneer", "res": "1k"},
- {"id": "curly_teddy_natural", "res": "1k"},
- {"id": "cotton_jersey", "res": "1k"},
- {"id": "denim_fabric", "res": "1k"},
- {"id": "fabric_leather_02", "res": "1k"},
- {"id": "velour_velvet", "res": "1k"}
+ {
+  "id": "brick_wall_001",
+  "res": "1k"
+ },
+ {
+  "id": "clay_plaster",
+  "res": "1k"
+ },
+ {
+  "id": "ash_veneer",
+  "res": "1k"
+ },
+ {
+  "id": "curly_teddy_natural",
+  "res": "1k"
+ },
+ {
+  "id": "cotton_jersey",
+  "res": "1k"
+ },
+ {
+  "id": "denim_fabric",
+  "res": "1k"
+ },
+ {
+  "id": "fabric_leather_02",
+  "res": "1k"
+ },
+ {
+  "id": "velour_velvet",
+  "res": "1k"
+ },
+ {
+  "id": "jersey_melange",
+  "res": "1k"
+ },
+ {
+  "id": "rough_linen",
+  "res": "1k"
+ },
+ {
+  "id": "stretch_poplin",
+  "res": "1k"
+ },
+ {
+  "id": "waffle_pique_cotton",
+  "res": "1k"
+ },
+ {
+  "id": "poly_wool_herringbone",
+  "res": "1k"
+ },
+ {
+  "id": "polar_fleece",
+  "res": "1k"
+ },
+ {
+  "id": "hessian_380",
+  "res": "1k"
+ },
+ {
+  "id": "brown_mud_leaves_01",
+  "res": "1k"
+ }
 ]

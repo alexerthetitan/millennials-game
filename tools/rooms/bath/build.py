@@ -262,25 +262,26 @@ def rect_path(x0, x1, z0, z1, y, r=.01, seg=3):
 
 def build(ctx):
     col = ctx.col
-    ceramic = pbr('bath_ceramic', colour=hex_rgb('#f5f6f6'), roughness=.1)   # glazed: near white, a hair cool under the warm bulb
-    enamel = pbr('bath_enamel', colour=hex_rgb('#f3f5f5'), roughness=.08)
-    chrome = pbr('bath_chrome', colour=(.92, .92, .93), roughness=.12, metallic=1.0)
-    mirror_m = pbr('bath_mirror', colour=(.96, .97, .97), roughness=.02, metallic=1.0)
-    mirror_edge = pbr('bath_mirror_edge', colour=(.78, .86, .84), roughness=.08)
-    curtain_m = pbr('bath_curtain', colour=hex_rgb('#f2f2f0'), roughness=.75)
-    water = pbr('bath_water', colour=hex_rgb('#c9d6d8'), roughness=.05)
-    tiles = image_material('tiles_wall_4x3', marble_tiles('wall_tiles_4x3', cols=4, rows=3), .18)
+    # M-021 step 2: every flat colour carries a lib detail kind (roughness + normal maps); whites ≤ #e6e6e2.
+    ceramic = pbr('bath_ceramic', colour=hex_rgb('#e4e6e6'), kind='ceramic')   # glazed, near white, a hair cool
+    enamel = pbr('bath_enamel', colour=hex_rgb('#e3e5e5'), kind='ceramic')
+    chrome = pbr('bath_chrome', colour=(.92, .92, .93), metallic=1.0, kind='metal_brushed')
+    mirror_m = pbr('bath_mirror', colour=(.96, .97, .97), roughness=.02, metallic=1.0)   # mirrors: step 4
+    mirror_edge = pbr('bath_mirror_edge', colour=(.78, .86, .84), kind='glass')
+    curtain_m = pbr('bath_curtain', colour=hex_rgb('#e4e4e1'), kind='plastic_matte')   # PVC shower curtain
+    water = pbr('bath_water', colour=hex_rgb('#c9d6d8'), kind='glass')
+    tiles = image_material('tiles_wall_4x3', marble_tiles('wall_tiles_4x3', cols=4, rows=3), .18)   # shell's material
     mat_grey = pbr('bath_mat_grey', 'polar_fleece', tint=hex_rgb('#6d6e70'), res='1k', normal_strength=.6)
-    black = pbr('bath_black_plastic', colour=hex_rgb('#2a2a2c'), roughness=.35)
-    white_pl = pbr('bath_white_plastic', colour=hex_rgb('#ecece8'), roughness=.3)
-    pink = pbr('bath_pink_plastic', colour=hex_rgb('#d8335a'), roughness=.35)
-    teal = pbr('bath_teal_plastic', colour=hex_rgb('#2f8f8a'), roughness=.4)
-    blue = pbr('bath_blue_plastic', colour=hex_rgb('#2f5fa8'), roughness=.35)
-    yellow = pbr('bath_yellow_sponge', colour=hex_rgb('#e8c838'), roughness=.9)
-    bin_m = pbr('bath_bin_steel', colour=hex_rgb('#8d9092'), roughness=.35, metallic=.8)
-    bin_base = pbr('bath_bin_green', colour=hex_rgb('#2e8a5a'), roughness=.4)
-    glass = pbr('bath_glass', colour=(.85, .92, .92), roughness=.05, alpha=.35)
-    bulb = pbr('bath_bulb', colour=(1, .97, .9), roughness=.2, emission=((1, .9, .75), 6.0))
+    black = pbr('bath_black_plastic', colour=hex_rgb('#2a2a2c'), kind='plastic_gloss')
+    white_pl = pbr('bath_white_plastic', colour=hex_rgb('#e2e2de'), kind='plastic_gloss')
+    pink = pbr('bath_pink_plastic', colour=hex_rgb('#d8335a'), kind='plastic_gloss')
+    teal = pbr('bath_teal_plastic', colour=hex_rgb('#2f8f8a'), kind='plastic_gloss')
+    blue = pbr('bath_blue_plastic', colour=hex_rgb('#2f5fa8'), kind='plastic_gloss')
+    yellow = pbr('bath_yellow_sponge', colour=hex_rgb('#e8c838'), kind='rubber')
+    bin_m = pbr('bath_bin_steel', colour=hex_rgb('#8d9092'), metallic=1.0, kind='metal_brushed')
+    bin_base = pbr('bath_bin_green', colour=hex_rgb('#2e8a5a'), kind='plastic_matte')
+    glass = pbr('bath_glass', colour=(.85, .92, .92), alpha=.35, kind='glass')
+    bulb = pbr('bath_bulb', colour=(1, .97, .9), emission=((1, .9, .75), 6.0), kind='glass')
 
     # ----- bathtub: enamel shell wall to wall, tiled apron, mixer + hand shower, curtain -----
     x0, x1, z0, z1 = 4.945, 6.677, 1.108, 1.80

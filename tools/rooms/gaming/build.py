@@ -7,7 +7,7 @@ import math, os, random
 import bpy, bmesh
 import numpy as np
 from mathutils import Matrix, Vector
-from lib import WALL_HEIGHT, bl, fit_to, hex_rgb, import_model, pbr, world_uv
+from lib import WALL_HEIGHT, bl, detail_files, fit_to, hex_rgb, import_model, pbr, world_uv
 
 ROOM = 'gaming'
 COL = None
@@ -44,16 +44,16 @@ def book_atlas(path):
     cw, ch = 16, 128
     img = np.zeros((512, 512, 3), np.float32)
     palette = ['#7a1d1d', '#a32a24', '#1f3a5f', '#2c5282', '#14213d', '#1d3b2a', '#2f5d3a', '#111111', '#262626',
-               '#e9e4d8', '#f1ede4', '#c9b28a', '#d9a520', '#b8860b', '#5b2c52', '#6b4226', '#8a8f98', '#c75b12',
-               '#0f5257', '#e0dccf', '#9b2335', '#3e3e3e', '#f2f2f2', '#334155']
-    accents = ['#d4af37', '#f5f5f5', '#111111', '#c8102e', '#e8d9a8']
+               '#e2ddd1', '#e4e0d7', '#c9b28a', '#d9a520', '#b8860b', '#5b2c52', '#6b4226', '#8a8f98', '#c75b12',
+               '#0f5257', '#e0dccf', '#9b2335', '#3e3e3e', '#e3e3e0', '#334155']
+    accents = ['#d4af37', '#e4e4e1', '#111111', '#c8102e', '#e8d9a8']
     xs = np.arange(cw)
     shade = 1 - .28 * ((xs - (cw - 1) / 2) / (cw / 2)) ** 2
     for c in range(ATLAS_COLS):
         for r in range(ATLAS_ROWS):
             x0, y0 = c * cw, r * ch
             if (c, r) == PAGE_CELL:
-                cell = np.ones((ch, cw, 3)) * np.array([.92, .89, .8])
+                cell = np.ones((ch, cw, 3)) * np.array([.86, .83, .75])
                 cell *= (1 - .06 * (rng.random((ch, 1, 1)) > .6))
                 img[y0:y0 + ch, x0:x0 + cw] = cell
                 continue
@@ -83,9 +83,9 @@ def portrait(path):
     """Original simple print: a blue head in profile on a dark neck and shoulders, cream paper, white mat."""
     w, h = 256, 320
     y, x = np.mgrid[0:h, 0:w].astype(np.float32)
-    img = np.ones((h, w, 3)) * np.array(hex_rgb('#f4f1ea'))
+    img = np.ones((h, w, 3)) * np.array(hex_rgb('#e4e1da'))
     paper = (x > 26) & (x < w - 26) & (y > 30) & (y < h - 30)
-    img[paper] = hex_rgb('#e9e6df')
+    img[paper] = hex_rgb('#dcd9d2')
     blue = np.array(hex_rgb('#2557d6'))
     dark = np.array(hex_rgb('#1b2230'))
     shoulders = ((x - 118) / 95) ** 2 + ((y - 40) / 60) ** 2 < 1
@@ -102,7 +102,8 @@ def portrait(path):
     save_png(path, img)
 
 
-def image_mat(name, path, roughness=.6):
+def image_mat(name, path, kind='paper', normal_strength=.5):
+    """Own image as base colour plus the roughness and normal maps of a lib detail kind (M-021: full PBR)."""
     if name in bpy.data.materials:
         return bpy.data.materials[name]
     mat = bpy.data.materials.new(name)
@@ -112,7 +113,19 @@ def image_mat(name, path, roughness=.6):
     tex = nt.nodes.new('ShaderNodeTexImage')
     tex.image = bpy.data.images.load(path, check_existing=True)
     nt.links.new(tex.outputs['Color'], bsdf.inputs['Base Color'])
-    bsdf.inputs['Roughness'].default_value = roughness
+    files = detail_files(kind)
+    r = nt.nodes.new('ShaderNodeTexImage')
+    r.image = bpy.data.images.load(files['rough'], check_existing=True)
+    r.image.colorspace_settings.name = 'Non-Color'
+    nt.links.new(r.outputs['Color'], bsdf.inputs['Roughness'])
+    n = nt.nodes.new('ShaderNodeTexImage')
+    n.image = bpy.data.images.load(files['nor_gl'], check_existing=True)
+    n.image.colorspace_settings.name = 'Non-Color'
+    nm = nt.nodes.new('ShaderNodeNormalMap')
+    nm.inputs['Strength'].default_value = normal_strength
+    nt.links.new(n.outputs['Color'], nm.inputs['Color'])
+    nt.links.new(nm.outputs['Normal'], bsdf.inputs['Normal'])
+    mat['pbr_kind'] = kind
     return mat
 
 
@@ -369,14 +382,18 @@ def Rx(deg):  # about Blender X (= the game x axis)
 # ================================================================ materials
 
 def materials():
+    """M-021 step 2: every material has base colour + normal + roughness (Poly Haven set or a lib detail kind).
+    Blacks stay >= #1c1c1c and whites <= #e6e6e2 so the bake keeps detail."""
     M = {}
-    M['black_wood'] = pbr('gaming_black_wood', 'black_oak_veneer', tint=hex_rgb('#1e1c1b'), contrast=.3, res='1k',
-                          normal_strength=.4)
-    M['black_edge'] = pbr('gaming_black_edge', colour=hex_rgb('#161515'), roughness=.55)
-    M['black_metal'] = pbr('gaming_black_metal', colour=hex_rgb('#1a1a1b'), roughness=.42, metallic=.7)
+    k = lambda name, hx, kind, **kw: pbr(f'gaming_{name}', colour=hex_rgb(hx), kind=kind, **kw)
+    # black wardrobe: dark-stained oak laminate with visible grain (A40: was a pure black block)
+    M['black_wood'] = pbr('gaming_black_wood', 'black_oak_veneer', tint=hex_rgb('#36312d'), contrast=.75, res='1k',
+                          normal_strength=.9)
+    M['black_edge'] = k('black_edge', '#232120', 'painted')
+    M['black_metal'] = k('black_metal', '#242426', 'painted')                 # powder-coated steel shelf
     M['maple'] = pbr('gaming_maple', 'white_maple_veneer', tint=hex_rgb('#d9c4a0'), contrast=.5, res='1k',
                      normal_strength=.3)
-    M['cream'] = pbr('gaming_cream_panel', 'white_maple_veneer', tint=hex_rgb('#e8dcc0'), contrast=.25, res='1k',
+    M['cream'] = pbr('gaming_cream_panel', 'white_maple_veneer', tint=hex_rgb('#e2d6bb'), contrast=.25, res='1k',
                      normal_strength=.2)
     M['frame'] = pbr('gaming_frame', 'white_maple_veneer', tint=hex_rgb('#c8a46a'), contrast=.5, res='1k',
                      normal_strength=.3)
@@ -384,53 +401,57 @@ def materials():
                     normal_strength=.4)
     M['desk_top'] = pbr('gaming_desk_top', 'teak_veneer', tint=hex_rgb('#a8643a'), contrast=.5, res='1k',
                         normal_strength=.4)
-    M['leather_black'] = pbr('gaming_leather_black', 'leather_white', tint=hex_rgb('#1b1b1d'), contrast=.5,
+    M['leather_black'] = pbr('gaming_leather_black', 'leather_white', tint=hex_rgb('#1f1f21'), contrast=.5,
                              res='1k', normal_strength=.6)
-    M['leather_white'] = pbr('gaming_leather_white', 'leather_white', tint=hex_rgb('#e6e6e3'), contrast=.3,
+    M['leather_white'] = pbr('gaming_leather_white', 'leather_white', tint=hex_rgb('#e0e0dc'), contrast=.3,
                              res='1k', normal_strength=.6)
     M['sheet'] = pbr('gaming_sheet', 'jersey_melange', tint=hex_rgb('#a3c4b0'), contrast=.3, res='1k',
                      normal_strength=.5)
     M['duvet'] = pbr('gaming_duvet', 'jersey_melange', tint=hex_rgb('#92b5a0'), contrast=.35, res='1k',
                      normal_strength=.6)
-    M['pillow_light'] = pbr('gaming_pillow_light', 'waffle_pique_cotton', tint=hex_rgb('#e4e2dc'), contrast=.6,
+    M['pillow_light'] = pbr('gaming_pillow_light', 'waffle_pique_cotton', tint=hex_rgb('#e0ded8'), contrast=.6,
                             res='1k', normal_strength=.7)
     M['pillow_dark'] = pbr('gaming_pillow_dark', 'waffle_pique_cotton', tint=hex_rgb('#262a36'), contrast=.4,
                            res='1k', normal_strength=.7)
     M['pillow_sage'] = pbr('gaming_pillow_sage', 'waffle_pique_cotton', tint=hex_rgb('#a9c2b0'), contrast=.4,
                            res='1k', normal_strength=.7)
-    M['curtain'] = pbr('gaming_curtain', 'rough_linen', tint=hex_rgb('#a3a29d'), contrast=.4, res='1k',
-                       normal_strength=.5)
+    # curtains: warm grey linen with a visible weave and slub (A50: read as flat grey-blue)
+    M['curtain'] = pbr('gaming_curtain', 'rough_linen', tint=hex_rgb('#a29f98'), contrast=.9, res='1k',
+                       normal_strength=1.0)
     M['rug'] = pbr('gaming_rug', 'poly_wool_herringbone', tint=hex_rgb('#4a4a4c'), contrast=.5, res='1k',
                    normal_strength=.6)
-    M['metal_dark'] = pbr('gaming_metal_dark', colour=hex_rgb('#2b2b2d'), roughness=.35, metallic=.8)
-    M['chrome'] = pbr('gaming_chrome', colour=hex_rgb('#c9cacc'), roughness=.15, metallic=1.0)
-    M['plastic_black'] = pbr('gaming_plastic_black', colour=hex_rgb('#141416'), roughness=.4)
-    M['plastic_grey'] = pbr('gaming_plastic_grey', colour=hex_rgb('#3a3b3e'), roughness=.45)
-    M['screen'] = pbr('gaming_screen', colour=hex_rgb('#07080a'), roughness=.08)
-    M['laptop'] = pbr('gaming_laptop', colour=hex_rgb('#e9e9e7'), roughness=.35)
-    M['glass_frosted'] = pbr('gaming_lamp_glass', colour=hex_rgb('#f2eee6'), roughness=.3, alpha=.55)
-    M['glass_clear'] = pbr('gaming_picture_glass', colour=(.9, .93, .95), roughness=.04, alpha=.08)
+    M['metal_dark'] = k('metal_dark', '#2e2e30', 'metal_brushed', metallic=1.0)
+    M['chrome'] = k('chrome', '#c9cacc', 'metal_brushed', metallic=1.0)
+    M['plastic_black'] = k('plastic_black', '#1e1e20', 'plastic_matte')
+    M['plastic_grey'] = k('plastic_grey', '#3a3b3e', 'plastic_matte')
+    M['screen'] = k('screen', '#1c1d20', 'glass')
+    M['laptop'] = k('laptop', '#dcdcd9', 'plastic_gloss')
+    M['glass_frosted'] = k('lamp_glass', '#e6e2da', 'plastic_gloss', alpha=.55)
+    M['glass_clear'] = k('picture_glass', '#e2e6e8', 'glass', alpha=.08)
     M['yellow'] = pbr('gaming_bag_yellow', 'rough_linen', tint=hex_rgb('#e2e21c'), contrast=.3, res='1k',
                       normal_strength=.4)
-    M['bin'] = pbr('gaming_bin', colour=hex_rgb('#9aa89a'), roughness=.5)
-    M['slide'] = pbr('gaming_slide_green', colour=hex_rgb('#35b34a'), roughness=.45)
+    M['bin'] = k('bin', '#9aa89a', 'plastic_matte')
+    M['slide'] = k('slide_green', '#35b34a', 'rubber')
     M['shirt_a'] = pbr('gaming_shirt_a', 'jersey_melange', tint=hex_rgb('#3b4a63'), contrast=.3, res='1k')
     M['shirt_b'] = pbr('gaming_shirt_b', 'jersey_melange', tint=hex_rgb('#c9c6bf'), contrast=.3, res='1k')
-    for key, hx in (('box_red', '#b3262a'), ('box_green', '#2e6b3f'), ('box_white', '#ecebe6'),
-                    ('cardboard', '#b8925f'), ('bag_black', '#202022'), ('fig_yellow', '#e7c21b'),
-                    ('fig_white', '#efefea'), ('fig_red', '#b0302a'), ('lanyard', '#c6e021'), ('gold', '#c9a23a'),
-                    ('shoe_white', '#f0efeb'), ('bottle', '#dcdcd8'), ('skin', '#e0b48f'), ('fig_blue', '#2a4f9a')):
-        M[key] = pbr(f'gaming_{key}', colour=hex_rgb(hx), roughness=.3 if key == 'gold' else .55,
-                     metallic=.9 if key == 'gold' else 0.0)
+    for key, hx, kind in (('box_red', '#b3262a', 'cardboard'), ('box_green', '#2e6b3f', 'cardboard'),
+                          ('box_white', '#e4e3de', 'cardboard'), ('cardboard', '#b8925f', 'cardboard'),
+                          ('bag_black', '#212123', 'fabric'), ('fig_yellow', '#e7c21b', 'plastic_gloss'),
+                          ('fig_white', '#e4e4df', 'plastic_gloss'), ('fig_red', '#b0302a', 'plastic_gloss'),
+                          ('lanyard', '#c6e021', 'fabric'), ('shoe_white', '#e2e1dc', 'leather'),
+                          ('bottle', '#dcdcd8', 'plastic_matte'), ('skin', '#e0b48f', 'plastic_gloss'),
+                          ('fig_blue', '#2a4f9a', 'plastic_gloss')):
+        M[key] = k(key, hx, kind)
+    M['gold'] = k('gold', '#c9a23a', 'metal_brushed', metallic=1.0)
     os.makedirs(TEX, exist_ok=True)
     atlas = os.path.join(TEX, 'gaming_book_spines.png')
     if not os.path.exists(atlas):
         book_atlas(atlas)
-    M['books'] = image_mat('gaming_books', atlas, .65)
+    M['books'] = image_mat('gaming_books', atlas, 'paper', .5)
     pic = os.path.join(TEX, 'gaming_portrait.png')
     if not os.path.exists(pic):
         portrait(pic)
-    M['print'] = image_mat('gaming_print', pic, .7)
+    M['print'] = image_mat('gaming_print', pic, 'paper', .4)
     return M
 
 
@@ -442,9 +463,9 @@ def wardrobe(ctx, M):
     W, E = M['black_wood'], M['black_edge']
     zf = 9.29                                   # carcass front edge
     F = FLOOR
-    p = [cube('w_sideL', x0 + .002, x0 + .002 + t, z0 + .002, zf, F, H - .022, W, .003),
-         cube('w_sideR', x1 - .002 - t, x1 - .002, z0 + .002, zf, F, H - .022, W, .003),
-         cube('w_top', x0 + .002, x1 - .002, z0 + .002, zf + .004, H - .022, H, W, .004),
+    p = [cube('w_sideL', x0 + .002, x0 + .002 + t, z0 + .002, zf, F, H - .022, W, .004),
+         cube('w_sideR', x1 - .002 - t, x1 - .002, z0 + .002, zf, F, H - .022, W, .004),
+         cube('w_top', x0 + .002, x1 - .002, z0 + .002, zf + .004, H - .022, H, W, .006, 3),
          cube('w_bottom', x0 + .002 + t, x1 - .002 - t, z0 + .01, zf, .06, .06 + t, W, .002),
          cube('w_back', x0 + .002 + t, x1 - .002 - t, z0 + .003, z0 + .01, .06, H - .022, E, .001),
          cube('w_plinth', x0 + .002 + t, x1 - .002 - t, zf - .03, zf - .012, F, .06, E, .002),
@@ -472,15 +493,21 @@ def wardrobe(ctx, M):
         a = x0 + .002 + k * (w + gap)
         b = a + w
         f = .075
-        d = [cube(f'wd{k}', a, b, zf + .001, zf + .014, .065, H - .025, W, .003),
-             cube(f'wd{k}a', a, b, zf + .014, zf + .021, H - .025 - f, H - .025, W, .003),
-             cube(f'wd{k}b', a, b, zf + .014, zf + .021, .065, .065 + f + .03, W, .003),
-             cube(f'wd{k}c', a, a + f, zf + .014, zf + .021, .065 + f + .03, H - .025 - f, W, .003),
-             cube(f'wd{k}d', b - f, b, zf + .014, zf + .021, .065 + f + .03, H - .025 - f, W, .003)]
-        hx = b - .042 if k == 0 else a + .028
-        d += [cube(f'wh{k}', hx, hx + .014, zf + .033, zf + .045, .96, 1.18, M['metal_dark'], .005),
-              cube(f'wh{k}s0', hx + .002, hx + .012, zf + .02, zf + .036, .985, 1.0, M['metal_dark'], .002),
-              cube(f'wh{k}s1', hx + .002, hx + .012, zf + .02, zf + .036, 1.14, 1.155, M['metal_dark'], .002)]
+        # door slab with rounded edges, and a raised frame (rails + stiles, 1.2 cm proud, 5 mm rounded edges that
+        # catch the light) around a recessed centre panel
+        fr = .012
+        d = [cube(f'wd{k}', a, b, zf + .001, zf + .014, .065, H - .025, W, .005, 3),
+             cube(f'wd{k}a', a + .004, b - .004, zf + .014, zf + .014 + fr, H - .029 - f, H - .029, W, .005, 3),
+             cube(f'wd{k}b', a + .004, b - .004, zf + .014, zf + .014 + fr, .069, .069 + f + .03, W, .005, 3),
+             cube(f'wd{k}c', a + .004, a + .004 + f, zf + .014, zf + .014 + fr, .069 + f + .03, H - .029 - f, W,
+                  .005, 3),
+             cube(f'wd{k}d', b - .004 - f, b - .004, zf + .014, zf + .014 + fr, .069 + f + .03, H - .029 - f, W,
+                  .005, 3)]
+        hx = b - .046 if k == 0 else a + .032
+        ft = zf + .014 + fr
+        d += [cube(f'wh{k}', hx, hx + .014, ft + .012, ft + .024, .96, 1.18, M['metal_dark'], .005),
+              cube(f'wh{k}s0', hx + .002, hx + .012, ft - .001, ft + .015, .985, 1.0, M['metal_dark'], .002),
+              cube(f'wh{k}s1', hx + .002, hx + .012, ft - .001, ft + .015, 1.14, 1.155, M['metal_dark'], .002)]
         hinge_x = a if k == 0 else b
         opening(body, f'door_{side}', d, (hinge_x, zf + .007, .065), 'hinge', 'z', -100 if k == 0 else 100)
 
@@ -997,13 +1024,13 @@ def curtains(M):
             y = bottom + v * (rod_y - .035 - bottom)
             amp = .028 + .014 * (1 - v)
             x = 1.905 + amp * math.sin(u * folds * 2 * math.pi + seed) + .004 * math.sin(v * 9 + u * 3)
-            y -= .006 * math.sin(u * folds * 2 * math.pi + 1)  * (1 - v)   # uneven hem
+            # straight, weighted hem (A50: the old per-fold height jitter read as a saw-tooth edge)
             if v > .97:  # gathered header under the rings
                 x = 1.905 + .018 * math.sin(u * folds * 2 * math.pi + seed)
             return x, z, y
         return fn
-    decor('curtainL', grid('curtainL', panel(9.325, 9.585, 3.5, .015, 1.1), 28, 14, M['curtain'], uvs=1.5, subd=1))
-    decor('curtainR', grid('curtainR', panel(11.54, 11.88, 4.5, .015, .7), 34, 14, M['curtain'], uvs=1.5, subd=1))
+    decor('curtainL', grid('curtainL', panel(9.325, 9.585, 3.5, .015, 1.1), 56, 14, M['curtain'], uvs=1.5, subd=1))
+    decor('curtainR', grid('curtainR', panel(11.54, 11.88, 4.5, .015, .7), 68, 14, M['curtain'], uvs=1.5, subd=1))
 
 
 def picture(M):

@@ -115,7 +115,32 @@ Not changed (outside the overlap goal, same as before): audit `zero_lightmap_are
 identical to logs/m021/audit-rooms-before.json (tiny bevel faces); `living__decor__picture` has 2/2 faces with zero
 lightmap area, i.e. the whole print shares one lightmap texel — main session (bake.py) to check.
 
-## M-021 PBR todo
+## M-021 PBR done (step 2, subagent d, 2026-12-19)
+Before: 41 of 52 living materials lacked a base-colour texture and/or a normal or roughness map. After: 1 (the
+mirror, which step 4 handles). Every material of the room:
+- Poly Haven sets (diffuse + normal + roughness): liv_desk_wood dark_wood · liv_oak_light/liv_oak_edge
+  oak_veneer_01 · liv_truffle/liv_truffle_dark mocha_oak_veneer · liv_sofa_fabric/liv_sofa_base rough_linen ·
+  liv_chair_leather fabric_leather_02 · liv_storage_lid hessian_380 · liv_rug_shag/liv_rug_tuft curly_teddy_natural
+  · **liv_stone_beige clay_plaster (new in textures.json, already in the cache)**.
+- Own image + kind detail maps (`image_material(..., kind)`): liv_tiger_print fabric, liv_leaf_painting fabric,
+  liv_book_spines paper, liv_shelf_prints paper.
+- lib kinds: plastic_matte: liv_black_plastic, liv_graphite, liv_keycap, liv_ac_white (#e4e2da), liv_ac_vent,
+  liv_candle · plastic_gloss: liv_ac_dark, liv_lamp_glass (emission kept) · glass: liv_screen, liv_cabinet_glass
+  (alpha .15), liv_smoke_glass, liv_bulb (emission kept) · metal_brushed (metallic 1): liv_steel, liv_chrome,
+  liv_metal_dark, liv_lamp_metal · ceramic: liv_white_ceramic (#e4e3de), liv_plant_pot, liv_red_glaze,
+  liv_orange_glaze, liv_lime_pot · painted: liv_frame_black, liv_frame_white, liv_sign_wood · paper: liv_photo,
+  liv_book_pages, liv_book_0..9 · cardboard: liv_frame_back · fabric: liv_canvas_edge, liv_wick.
+- Imported models (potted_plant_02 pot/leaves, wicker_basket_02): `clean_model_materials` now keeps the model's
+  roughness map (Separate Color G) instead of a constant; diffuse + normal as before.
+- Left flat: liv_mirror (step 4: reflections).
+- Whites clamped to ≤ #e6e6e2, blacks ≥ #1c1c1c (black plastic, sofa base).
+- **Rug (hunt A42)**: tint less saturated (#5c8a2c), texture contrast 1.6, normal strength 2, and the UV scale is now
+  3.0 (one 0.33 m teddy tile per 0.33 m; at 1.6 the pile was stretched 2x and read as flat green).
+- **Light switch** (shell, x 7.91-7.99, 1.16-1.24 m): long shelf now starts at x 8.04 and the box shelf at 8.05
+  (were 7.98 / 7.99), ≥ 5 cm clear of the plate; the book row starts 6 cm further east.
+Previews: preview/m021s2_rug.png, m021s2_switch.png, m021s2_desk.png.
+
+## M-021 PBR todo (step 1 list, done in step 2)
 Objects with at least one flat material (no base-colour texture and/or no normal/roughness map) — 27:
 - coffeeTable: liv_metal_dark, liv_black_plastic, liv_book_5, liv_white_ceramic (all flat)
 - decor__air_conditioner: liv_ac_white, liv_ac_vent, liv_ac_dark, liv_book_4 (flat)

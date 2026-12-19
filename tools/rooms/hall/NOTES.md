@@ -86,7 +86,7 @@ faces 30 → 0. Changes in `build.py`:
 - Checked in the built scene: no non-manifold or wire edges, no inside-out closed parts, no zero-area faces
   (open boundaries only in the imported Poly Haven scans and the door rim band).
 
-## M-021 PBR todo
+## M-021 PBR todo (done in step 2, see "M-021 PBR done")
 Objects with at least one flat material (no base-colour texture, or no normal/roughness map), 28:
 - `hall__washingMachine` (washer white/grey/panel, display, drum, rubber), `__open_door` (glass, grey, white),
   `__open_drawer` (white, grey)
@@ -104,3 +104,30 @@ Objects with at least one flat material (no base-colour texture, or no normal/ro
   front faces (they were 0.6 mm off). The washer display and buttons stand 3–4.5 mm proud of the control panel
   (the display was 2 mm). The AC outlet strip's underside is 3 mm below the body's (it was 1 mm).
   Audit: 0 pairs involving hall__.
+
+## M-021 PBR done (step 2)
+Before: 35 of the hall's 56 own materials were flat or partly flat (33 had no maps at all; the Kallax and shelf
+veneers had no roughness map because a constant roughness overrode it). After: 1 (the mirror). The other 55, plus
+the imported Poly Haven models, all have base colour + normal + roughness in the exported GLB (checked in the glTF JSON),
+except `hall_mirror` (left flat on purpose, the mirror is for step 4). Added Poly Haven set: `dark_wood` (twigs and reeds).
+Whites are capped at #e4e4e0, blacks raised to at least #1e1d1c.
+- Poly Haven black_oak_veneer: frame_dark, kallax_blackbrown, shelf_black
+- Poly Haven cotton_jersey: coat_olive, knit_pink, knit_teal, knit_white, lavender_flower, plush_sweater
+- Poly Haven dark_wood: twig
+- Poly Haven denim_fabric: coat_denim
+- Poly Haven fabric_leather_02: coat_black, shoe_blue, shoe_brown, shoe_dark
+- Poly Haven grey_oak_veneer_01: grey_oak, grey_oak_inner
+- Poly Haven jersey_melange: coat_grey, fabric_box_beige, fabric_box_grey, shoe_grey
+- Poly Haven leather_white: shoe_white
+- Poly Haven polar_fleece: coat_brown, coat_pink, plush_brown
+- kind cardboard: game_blue, game_green, game_red, game_yellow
+- kind ceramic: ceramic_white
+- kind fabric: lace, lavender_stem
+- kind glass: glass_dark, vase_glass
+- kind metal_brushed: brass, brushed_steel, chrome, drum, washer_grey
+- kind painted: black_metal, washer_white, white_melamine
+- kind paper: paper
+- kind plastic_gloss: intercom, plush_dark, sconce_glass, washer_display, washer_panel
+- kind plastic_matte: ac_vent, ac_white, handle_slot, intercom_dark
+- kind rubber: rubber_grey, sole_dark, sole_gum, sole_white
+- flat on purpose: mirror (frames' centres, divider mirror)

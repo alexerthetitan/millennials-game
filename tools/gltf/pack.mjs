@@ -69,12 +69,14 @@ async function pack(target, max, lite) {
     }
   }
   // Textured BLEND materials (plant leaves, imported models) become alpha-tested MASK: no sorting, no flicker,
-  // and cheaper on phones. Untextured transparent ones (frosted glass) stay BLEND.
+  // and cheaper on phones. Untextured transparent ones (frosted glass) stay BLEND, and so do detail-kind materials
+  // (M-021: their texture is an opaque surface detail, the transparency is the factor's alpha).
   for (const m of root.listMaterials()) {
-    if (m.getAlphaMode() === 'BLEND' && m.getBaseColorTexture()) m.setAlphaMode('MASK').setAlphaCutoff(.5);
+    const kind = m.getExtras()?.pbr_kind;
+    if (m.getAlphaMode() === 'BLEND' && m.getBaseColorTexture() && !kind) m.setAlphaMode('MASK').setAlphaCutoff(.5);
   }
   // keepAttributes: TEXCOORD_1 (the lightmap UV) is used only at runtime, no glTF material points at it.
-  await doc.transform(prune({ keepAttributes: true }), dedup(), weld());
+  await doc.transform(prune({ keepAttributes: true, keepSolidTextures: true }), dedup(), weld());
   if (lite) {
     // Phone LOD: down to 30 % of the triangles where it stays within 5 mm of the original surface.
     await MeshoptSimplifier.ready;
@@ -83,7 +85,7 @@ async function pack(target, max, lite) {
     // (The USE outline computes its own normals from positions.)
     for (const m of root.listMaterials()) m.setNormalTexture(null).setMetallicRoughnessTexture(null).setOcclusionTexture(null);
     for (const mesh of root.listMeshes()) for (const p of mesh.listPrimitives()) p.setAttribute('NORMAL', null);
-    await doc.transform(prune({ keepAttributes: true }), weld());
+    await doc.transform(prune({ keepAttributes: true, keepSolidTextures: true }), weld());
   }
   const kinds = new Map();
   for (const m of root.listMaterials()) {

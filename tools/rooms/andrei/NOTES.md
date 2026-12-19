@@ -75,7 +75,7 @@ audit buckets planes by `round(n·p / 2 mm)` with each face's own exact normal, 
 alike but differ by ~0.005 land in one bucket when they are ~8 m from the origin.
 `zero_lightmap_area` counts (bevel slivers, crate) come from the bake's lightmap UVs; not changed here.
 
-## M-021 PBR todo
+## M-021 PBR todo (done in step 2, see below)
 Objects with at least one flat material (no base-colour texture, or no normal/roughness map), 21:
 - `andrei__andreiBed_bedding`: andrei_leaf_bedding (own print, no normal/roughness)
 - `andrei__andreiChair`: andrei_black_plastic, andrei_chrome
@@ -96,3 +96,22 @@ Objects with at least one flat material (no base-colour texture, or no normal/ro
 Round 2 (audit compares across plane-bucket edges, skirting): mortar back 8 mm off the brick ends; bottom brick
 course tops at 0.064 m (skirting top 0.07); crate shrunk/moved ≥2 mm clear of the north and east skirting, and the
 model's hidden second underside layer (2 mm above its bottom) deleted. Room audit: 0 pairs with `andrei__`.
+
+## M-021 PBR done (step 2)
+Flat before: 31 materials (21 objects), plus the leaf-print bedding (base colour only). After: 0 flat. Every material
+in the exported GLB has base colour + normal + roughness maps (checked on the GLB).
+- Poly Haven sets (textures.json): ash_veneer (beech, edges, wardrobe red; the red now contrast .6 / normal .6 so the
+  grain reads), clay_plaster (bricks, mortar), curly_teddy_natural (rug), velour_velvet (curtain), fabric_leather_02
+  (chair), cotton_jersey (sheet; also the weave maps under the own leaf print), polar_fleece (blanket),
+  brown_mud_leaves_01 (soil), hessian_380 (moss stick). Clothes: one weave per garment, tinted, contrast .9:
+  cotton_jersey, jersey_melange, rough_linen, stretch_poplin, waffle_pique_cotton (also the towels),
+  poly_wool_herringbone, polar_fleece, denim_fabric.
+- Detail kinds (lib.pbr kind=): metal_brushed + metallic 1: andrei_chrome, andrei_handle, andrei_rod_black,
+  andrei_laptop, andrei_spot_metal, medal gold (andrei_metal_brushed_c9a23e). plastic_matte: andrei_black_plastic
+  (#1c1c1c), andrei_keys, andrei_white_plastic (#e2e1dc), andrei_leaf_pale. plastic_gloss: bottles
+  (andrei_white_plastic_gloss), leaves (andrei_leaf, andrei_leaf_dark), snake/jade leaves, pen. painted:
+  andrei_steel_white (dryer), terracotta pot. ceramic: andrei_pot. cardboard: andrei_box. paper: notebook pages.
+  fabric: lamp shade, violet flowers and centre, shoes (andrei_fabric_*), medal ribbons. rubber: andrei_rubber.
+  glass: andrei_glass (alpha .35), andrei_screen and andrei_spot_bulb (emission kept).
+- Imported models (planter_pot_clay, plastic_crate_01, potted_plant_04) keep their own full maps.
+- Whites capped at #e4e3df (shoes, garment, white plastic), blacks at ≥ #1c1c1c.

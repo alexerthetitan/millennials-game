@@ -84,10 +84,30 @@ def tinted(asset, rgb, res='2k', contrast=.35):
     return out
 
 
+DETAIL_KINDS = ('plastic_matte', 'plastic_gloss', 'painted', 'ceramic', 'metal_brushed', 'rubber', 'paper', 'cardboard',
+                'fabric', 'leather', 'glass')
+DETAIL_TILE = .5  # metres per tile of a detail set (tools/textures/detail.py)
+
+
+def detail_files(kind):
+    """tools/textures/own/detail/<kind>_{diff,nor_gl,rough}.png, generated on first use."""
+    assert kind in DETAIL_KINDS, f'unknown detail kind {kind!r}: one of {DETAIL_KINDS}'
+    folder = os.path.join(TOOLS, 'textures', 'own', 'detail')
+    files = {m: os.path.join(folder, f'{kind}_{m}.png') for m in ('diff', 'nor_gl', 'rough')}
+    if not all(os.path.exists(f) for f in files.values()):
+        import runpy
+        runpy.run_path(os.path.join(TOOLS, 'textures', 'detail.py'))
+    return files
+
+
 def pbr(name, asset=None, tint=None, contrast=.35, roughness=None, metallic=0.0, normal_strength=1.0, res='2k', colour=None,
-        alpha=None, emission=None):
+        alpha=None, emission=None, kind=None):
     """Principled BSDF material the glTF exporter understands. Either a Poly Haven asset (optionally tinted)
-    or a flat colour. UVs are expected in metres (see world_uv), so textures show at their real size."""
+    or a flat colour. UVs are expected in metres (see world_uv), so textures show at their real size.
+    kind (M-021): a flat colour gets a shared detail set (tools/textures/detail.py): near-white albedo × colour
+    (exported as baseColorFactor), the kind's roughness map and normal map. `roughness` then is ignored: the kind
+    carries it (plastic_matte .62, plastic_gloss .28, painted .55, ceramic .10, metal_brushed .34 — use metallic=1 —,
+    rubber .85, paper .82, cardboard .88, fabric .90, leather .50, glass .05)."""
     if name in bpy.data.materials:
         return bpy.data.materials[name]
     mat = bpy.data.materials.new(name)
@@ -110,6 +130,28 @@ def pbr(name, asset=None, tint=None, contrast=.35, roughness=None, metallic=0.0,
             nm = nodes.new('ShaderNodeNormalMap'); nm.inputs['Strength'].default_value = normal_strength
             links.new(n.outputs['Color'], nm.inputs['Color'])
             links.new(nm.outputs['Normal'], bsdf.inputs['Normal'])
+    elif kind:
+        files = detail_files(kind)
+        c = colour or (.8, .8, .8)
+        uv = nodes.new('ShaderNodeTexCoord')
+        mapping = nodes.new('ShaderNodeMapping')
+        mapping.inputs['Scale'].default_value = (1 / DETAIL_TILE, 1 / DETAIL_TILE, 1)
+        links.new(uv.outputs['UV'], mapping.inputs['Vector'])
+        tex = nodes.new('ShaderNodeTexImage'); tex.image = _image(files['diff'], True)
+        mix = nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.blend_type = 'MULTIPLY'
+        mix.inputs['Factor'].default_value = 1.0
+        mix.inputs[7].default_value = (*srgb_to_linear(c), 1)
+        links.new(tex.outputs['Color'], mix.inputs[6])
+        links.new(mix.outputs[2], bsdf.inputs['Base Color'])
+        r = nodes.new('ShaderNodeTexImage'); r.image = _image(files['rough'], False)
+        links.new(r.outputs['Color'], bsdf.inputs['Roughness'])
+        n = nodes.new('ShaderNodeTexImage'); n.image = _image(files['nor_gl'], False)
+        nm = nodes.new('ShaderNodeNormalMap'); nm.inputs['Strength'].default_value = normal_strength
+        links.new(n.outputs['Color'], nm.inputs['Color'])
+        links.new(nm.outputs['Normal'], bsdf.inputs['Normal'])
+        for t in (tex, r, n):
+            links.new(mapping.outputs['Vector'], t.inputs['Vector'])
+        mat['pbr_kind'] = kind
     else:
         c = colour or (.8, .8, .8)
         bsdf.inputs['Base Color'].default_value = (*srgb_to_linear(c), 1)
@@ -225,7 +267,7 @@ def marble_tiles(name, cols=4, rows=3, base=(.935, .935, .94), vein=(.60, .61, .
     import numpy as np
     os.makedirs(OWN, exist_ok=True)
     path = os.path.join(OWN, f'{name}.png')
-    if os.path.exists(path):
+    if os.path.exists(path) and os.path.exists(path.replace('.png', '_rough.png')):
         return path
     rng = np.random.default_rng(seed)
     v, u = np.mgrid[0:size, 0:size].astype(np.float32) / size
@@ -246,6 +288,16 @@ def marble_tiles(name, cols=4, rows=3, base=(.935, .935, .94), vein=(.60, .61, .
     g = ((gu < line) | (gv < line))[..., None]
     px = np.where(g, np.array(grout), px)
     save_png(path, np.clip(px, 0, 1).astype(np.float32))
+    # M-021: recessed grout (normal map from a softened grout mask) and rough grout / glazed tile.
+    d = np.minimum(gu, gv) / line                       # distance to the grout line in line widths
+    height = np.clip(d - .3, 0, 1.4) / 1.4              # 0 in the grout, 1 on the tile face
+    gx = (np.roll(height, -1, 1) - np.roll(height, 1, 1)) * 1.5
+    gy = (np.roll(height, -1, 0) - np.roll(height, 1, 0)) * 1.5
+    nrm = np.stack([-gx, -gy, np.ones_like(height)], -1)  # rows bottom-up: OpenGL needs -dh/dv
+    nrm /= np.linalg.norm(nrm, axis=-1, keepdims=True)
+    save_png(path.replace('.png', '_nor_gl.png'), (nrm * .5 + .5).astype(np.float32))
+    rough = np.where(g[..., 0], .8, .12 + .05 * k[..., 0])
+    save_png(path.replace('.png', '_rough.png'), np.repeat(rough[..., None], 3, -1).astype(np.float32))
     return path
 
 
@@ -260,6 +312,17 @@ def image_material(name, path, roughness=.2):
     tex = nodes.new('ShaderNodeTexImage'); tex.image = _image(path, True)
     links.new(tex.outputs['Color'], bsdf.inputs['Base Color'])
     bsdf.inputs['Roughness'].default_value = roughness
+    # M-021: generated tiles come with grout normal and roughness maps (marble_tiles writes them next to it).
+    nor, rough = path.replace('.png', '_nor_gl.png'), path.replace('.png', '_rough.png')
+    if os.path.exists(rough):
+        r = nodes.new('ShaderNodeTexImage'); r.image = _image(rough, False)
+        links.new(r.outputs['Color'], bsdf.inputs['Roughness'])
+        mat['pbr_kind'] = 'ceramic'  # glazed tile: the loader's glossiness test reads the kind (factor is 1 now)
+    if os.path.exists(nor):
+        n = nodes.new('ShaderNodeTexImage'); n.image = _image(nor, False)
+        nm = nodes.new('ShaderNodeNormalMap')
+        links.new(n.outputs['Color'], nm.inputs['Color'])
+        links.new(nm.outputs['Normal'], bsdf.inputs['Normal'])
     return mat
 
 

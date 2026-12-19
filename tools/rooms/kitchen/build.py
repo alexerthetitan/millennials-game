@@ -13,7 +13,7 @@ separate child objects with their origin on the hinge (README "Inventory and ope
 import math, os
 import bpy, bmesh
 from mathutils import Matrix, Vector
-from lib import hex_rgb, pbr, import_model, fit_to, world_uv
+from lib import hex_rgb, pbr, import_model, fit_to, world_uv, detail_files, _image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TEX = os.path.join(HERE, 'textures')
@@ -22,8 +22,9 @@ H = 2.6
 
 # ---------------------------------------------------------------- materials
 
-def img_mat(name, file, roughness=.5, metallic=0.0):
-    """Principled material with one of this room's own textures (UVs in metres, see Piece.SCALE)."""
+def img_mat(name, file, kind, metallic=0.0, normal_strength=1.0):
+    """Principled material with one of this room's own textures (UVs in metres, see Piece.SCALE) as base colour,
+    plus the roughness and normal maps of a lib detail kind (M-021 full PBR) on the same UVs."""
     if name in bpy.data.materials:
         return bpy.data.materials[name]
     mat = bpy.data.materials.new(name)
@@ -31,63 +32,74 @@ def img_mat(name, file, roughness=.5, metallic=0.0):
     nodes, links = mat.node_tree.nodes, mat.node_tree.links
     bsdf = nodes['Principled BSDF']
     tex = nodes.new('ShaderNodeTexImage')
-    tex.image = bpy.data.images.load(os.path.join(TEX, file), check_existing=True)
+    tex.image = _image(os.path.join(TEX, file), True)
     links.new(tex.outputs['Color'], bsdf.inputs['Base Color'])
-    bsdf.inputs['Roughness'].default_value = roughness
+    files = detail_files(kind)
+    r = nodes.new('ShaderNodeTexImage'); r.image = _image(files['rough'], False)
+    links.new(r.outputs['Color'], bsdf.inputs['Roughness'])
+    n = nodes.new('ShaderNodeTexImage'); n.image = _image(files['nor_gl'], False)
+    nm = nodes.new('ShaderNodeNormalMap'); nm.inputs['Strength'].default_value = normal_strength
+    links.new(n.outputs['Color'], nm.inputs['Color'])
+    links.new(nm.outputs['Normal'], bsdf.inputs['Normal'])
     bsdf.inputs['Metallic'].default_value = metallic
+    mat['pbr_kind'] = kind
     return mat
 
 
-def flat(name, hexcol, roughness=.5, metallic=0.0, alpha=None, emission=None):
-    m = pbr(name, colour=hex_rgb(hexcol), roughness=roughness, alpha=alpha,
+def flat(name, hexcol, kind, metallic=0.0, alpha=None, emission=None):
+    """A single colour with a lib detail kind (its roughness and normal maps; the kind carries the roughness)."""
+    m = pbr(name, colour=hex_rgb(hexcol), kind=kind, alpha=alpha,
             emission=(hex_rgb(emission[0]), emission[1]) if emission else None)
     m.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value = metallic
     return m
 
 
 def materials():
+    # M-021 step 2: every material has base colour + normal + roughness. Poly Haven sets keep their own roughness
+    # maps (no flat roughness override); flat colours get a lib detail kind. Whites ≤ #e6e6e2, blacks ≥ #1c1c1c.
     M = {}
-    M['oak'] = pbr('kit_oak_light', 'oak_veneer_01', tint=hex_rgb('#d5b47e'), roughness=.35, normal_strength=.3)
-    M['carcass'] = pbr('kit_carcass', 'oak_veneer_01', tint=hex_rgb('#e3d3b3'), contrast=.2, roughness=.5, normal_strength=.1)
-    M['gloss'] = pbr('kit_front_gloss', 'lacquered_cherry_wood', tint=hex_rgb('#4f1f15'), contrast=.5, roughness=.12,
+    M['oak'] = pbr('kit_oak_light', 'oak_veneer_01', tint=hex_rgb('#d5b47e'), normal_strength=.3)
+    M['carcass'] = pbr('kit_carcass', 'oak_veneer_01', tint=hex_rgb('#e3d3b3'), contrast=.2, normal_strength=.1)
+    M['gloss'] = pbr('kit_front_gloss', 'lacquered_cherry_wood', tint=hex_rgb('#4f1f15'), contrast=.5,
                      normal_strength=.15, res='1k')
-    M['orange'] = pbr('kit_front_cherry', 'cherry_veneer', tint=hex_rgb('#a9461c'), contrast=.45, roughness=.2,
+    M['orange'] = pbr('kit_front_cherry', 'cherry_veneer', tint=hex_rgb('#a9461c'), contrast=.45,
                       normal_strength=.2, res='1k')
-    M['frost'] = flat('kit_frosted_glass', '#cfdcd8', roughness=.35, alpha=.7)
-    M['alu'] = flat('kit_aluminium', '#c4c6c8', roughness=.3, metallic=1)
-    M['steel'] = flat('kit_steel', '#c9cbcd', roughness=.22, metallic=1)
-    M['granite'] = img_mat('kit_granite', 'granite.png', roughness=.3)
-    M['black'] = flat('kit_black_plastic', '#151515', roughness=.4)
-    M['blackglass'] = flat('kit_black_glass', '#0b0b0c', roughness=.06)
-    M['enamel'] = flat('kit_oven_enamel', '#1d1f24', roughness=.3)
-    M['iron'] = flat('kit_cast_iron', '#1c1c1c', roughness=.6, metallic=.3)
-    M['white'] = flat('kit_white_enamel', '#f2f2ef', roughness=.25)
-    M['whiteplastic'] = flat('kit_white_plastic', '#ecebe6', roughness=.35)
-    M['cream'] = flat('kit_cream_plastic', '#e6dbb2', roughness=.4)
-    M['grey'] = flat('kit_grey_plastic', '#8d8f91', roughness=.4)
-    M['seal'] = flat('kit_door_seal', '#b9bab6', roughness=.7)
-    M['magnets'] = img_mat('kit_fridge_magnets', 'magnets.png', roughness=.3)
-    M['floral'] = img_mat('kit_floral_fabric', 'floral.png', roughness=.85)
-    M['benchwood'] = pbr('kit_bench_wood', 'wood_table_001', tint=hex_rgb('#5a341d'), roughness=.45, normal_strength=.3, res='1k')
-    M['tablewood'] = pbr('kit_table_wood', 'wood_table_001', tint=hex_rgb('#7a4a26'), contrast=.5, roughness=.35,
+    M['frost'] = flat('kit_frosted_glass', '#cfdcd8', 'glass', alpha=.7)
+    M['alu'] = flat('kit_aluminium', '#c4c6c8', 'metal_brushed', metallic=1)
+    M['steel'] = flat('kit_steel', '#c9cbcd', 'metal_brushed', metallic=1)
+    M['granite'] = img_mat('kit_granite', 'granite.png', 'plastic_gloss', normal_strength=.4)   # polished laminate top
+    M['black'] = flat('kit_black_plastic', '#1c1c1c', 'plastic_matte')
+    M['blackglass'] = flat('kit_black_glass', '#1c1c1e', 'glass')
+    M['enamel'] = flat('kit_oven_enamel', '#1d1f24', 'ceramic')
+    M['iron'] = flat('kit_cast_iron', '#1e1e1e', 'painted', metallic=.3)
+    M['white'] = flat('kit_white_enamel', '#e6e6e2', 'painted')
+    M['whiteplastic'] = flat('kit_white_plastic', '#e2e1dc', 'plastic_gloss')
+    M['cream'] = flat('kit_cream_plastic', '#e0d5ad', 'plastic_matte')
+    M['grey'] = flat('kit_grey_plastic', '#8d8f91', 'plastic_matte')
+    M['seal'] = flat('kit_door_seal', '#b9bab6', 'rubber')
+    M['magnets'] = img_mat('kit_fridge_magnets', 'magnets.png', 'plastic_gloss', normal_strength=.5)
+    M['floral'] = img_mat('kit_floral_fabric', 'floral.png', 'fabric')
+    M['benchwood'] = pbr('kit_bench_wood', 'wood_table_001', tint=hex_rgb('#5a341d'), normal_strength=.3, res='1k')
+    M['tablewood'] = pbr('kit_table_wood', 'wood_table_001', tint=hex_rgb('#7a4a26'), contrast=.5,
                          normal_strength=.3, res='1k')
-    M['chairblack'] = pbr('kit_chair_black', 'dark_wood', tint=hex_rgb('#1d1a18'), roughness=.45, normal_strength=.2, res='1k')
-    M['chairwood'] = pbr('kit_chair_wood', 'dark_wood', tint=hex_rgb('#5b3b22'), roughness=.45, normal_strength=.3, res='1k')
-    M['blackfabric'] = flat('kit_black_fabric', '#161618', roughness=.9)
-    M['blind'] = img_mat('kit_zebra_blind', 'blind.png', roughness=.8)
-    M['shade'] = flat('kit_lamp_shade', '#f6f3ec', roughness=.6, emission=('#fff1dc', 1.5))
-    M['cord'] = flat('kit_lamp_cord', '#ececec', roughness=.5)
-    M['nuts'] = flat('kit_nuts', '#8a5a30', roughness=.7)
-    M['green'] = flat('kit_green_glass', '#2f8a73', roughness=.1, alpha=.85)
-    M['red'] = flat('kit_red', '#b2271f', roughness=.35)
-    M['redbag'] = flat('kit_red_bag', '#c0281d', roughness=.45)
-    M['greenbin'] = flat('kit_green_bin', '#5aa23a', roughness=.4)
-    M['paper'] = flat('kit_paper', '#f7f6f2', roughness=.9)
-    M['label'] = flat('kit_label', '#d9a63a', roughness=.5)
-    M['card'] = flat('kit_cardboard', '#cbb89a', roughness=.8)
-    M['plate'] = flat('kit_plate', '#f4f3ee', roughness=.15)
-    M['letters'] = flat('kit_letters', '#141414', roughness=.5)
-    M['knifewood'] = pbr('kit_knife_block', 'wood_table_001', tint=hex_rgb('#a8763f'), roughness=.4, normal_strength=.3, res='1k')
+    M['chairblack'] = pbr('kit_chair_black', 'dark_wood', tint=hex_rgb('#1d1a18'), normal_strength=.2, res='1k')
+    M['chairwood'] = pbr('kit_chair_wood', 'dark_wood', tint=hex_rgb('#5b3b22'), normal_strength=.3, res='1k')
+    M['blackfabric'] = flat('kit_black_fabric', '#1e1e20', 'fabric')
+    M['blind'] = img_mat('kit_zebra_blind', 'blind.png', 'fabric')
+    # A43: the shades were pure white silhouettes; plastic, ≤ #e6e6e2, emission kept
+    M['shade'] = flat('kit_lamp_shade', '#e4e2dc', 'plastic_gloss', emission=('#fff1dc', 1.5))
+    M['cord'] = flat('kit_lamp_cord', '#e0e0de', 'plastic_matte')
+    M['nuts'] = flat('kit_nuts', '#8a5a30', 'cardboard')
+    M['green'] = flat('kit_green_glass', '#2f8a73', 'glass', alpha=.85)
+    M['red'] = flat('kit_red', '#b2271f', 'plastic_gloss')
+    M['redbag'] = flat('kit_red_bag', '#c0281d', 'plastic_matte')
+    M['greenbin'] = flat('kit_green_bin', '#5aa23a', 'plastic_matte')
+    M['paper'] = flat('kit_paper', '#e6e5e1', 'paper')
+    M['label'] = flat('kit_label', '#d9a63a', 'paper')
+    M['card'] = flat('kit_cardboard', '#cbb89a', 'cardboard')
+    M['plate'] = flat('kit_plate', '#e6e5e0', 'ceramic')
+    M['letters'] = flat('kit_letters', '#1c1c1c', 'painted')
+    M['knifewood'] = pbr('kit_knife_block', 'wood_table_001', tint=hex_rgb('#a8763f'), normal_strength=.3, res='1k')
     return M
 
 

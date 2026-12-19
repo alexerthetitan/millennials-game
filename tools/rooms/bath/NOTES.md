@@ -55,3 +55,21 @@ tiles_wall_4x3 (colour image only).
 - bathToilet, bathToilet__open_seat, bathToilet__open_lid, bathToilet_hinge0/1, bathToilet_button, bathToilet_water
 - decor: mirror, mirror_shelf, caddy, paper, bin, ceiling_lamp, curtain_rail
 Full PBR already: bath mat (polar_fleece), duck, plunger, cleaner (Poly Haven).
+
+## M-021 PBR done (step 2)
+
+Flat materials 21 → 0 own (2 left, not mine: see below). Every flat colour now has a lib detail kind
+(near-white albedo × colour as baseColorFactor, the kind's roughness + normal maps; verified in the exported GLB):
+- ceramic: bath_ceramic `#e4e6e6` (sink, toilet), bath_enamel `#e3e5e5` (tub)
+- metal_brushed + metallic 1: bath_chrome (taps, mixer, hose, shower, rail, brackets, caddy, paper holder, buttons),
+  bath_bin_steel
+- plastic_gloss: bath_white_plastic `#e2e2de` (seat, lid, hinges, rings, lamp, brushes, bottles), black, pink, teal, blue
+- plastic_matte: bath_curtain `#e4e4e1` (PVC shower curtain), bath_bin_green
+- rubber: bath_yellow_sponge
+- glass: bath_glass (shelf, alpha .35), bath_water, bath_mirror_edge, bath_bulb (emission kept)
+- Poly Haven: bath_mat_grey (polar_fleece), duck, plunger, cleaner (own maps)
+Left as is: bath_mirror (mirrors are step 4); tiles_wall_4x3 on the tub apron is the shell's tile material (same
+name, built by shell.py) — it follows whatever the main session gives the shell tiles.
+Note: run.py's check now lists every kind material as "nodes the glTF export drops" (Mapping/Mix/TexCoord) — a
+false positive from the checker; the GLB has baseColorFactor + base/normal/metallicRoughness textures with
+KHR_texture_transform.
