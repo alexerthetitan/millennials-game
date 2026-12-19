@@ -1,10 +1,10 @@
 import { Sebi, type Lure, type Noise } from './sebi.ts';
 import { ThermalRound } from './thermal.ts';
-import { CHARACTERS, CHECK, HABIT, HZ, LURE, RESERVE_MS, RUN, WALK_SPEED, type Character } from '../shared/constants.ts';
-import { CLOTHES_FROM, doors, furniture, landmarks, rooms, spawns, type RoomId } from '../shared/level/apartment.ts';
+import { CHARACTERS, CHECK, GHOST, HABIT, HZ, LURE, RESERVE_MS, RUN, WALK_SPEED, type Character } from '../shared/constants.ts';
+import { CLOTHES_FROM, doors, furniture, landmarks, radiators, rooms, spawns, windows as glazing, type RoomId } from '../shared/level/apartment.ts';
 import { approach, canHide, distanceTo, doorsInReach, exitSpot, fixturesInReach, move, nearby, pieceRoom, RADIUS, targetsInView, windowInReach,
   type Scene } from '../shared/level/motion.ts';
-import type { Intent, JoinResult, LectureView, Player, Result, Snapshot, UseKind, UseRequest } from '../shared/protocol.ts';
+import type { GhostAction, Intent, JoinResult, LectureView, Player, Result, Snapshot, UseKind, UseRequest } from '../shared/protocol.ts';
 
 interface Session {
   socket: string | null;
@@ -27,6 +27,9 @@ interface Session {
   carrying?: 'clothes';
   /** Lost the midnight lecture: out for the rest of the run (a ghost). */
   ghost?: boolean;
+  /** Ticks at which the ghost's knock and ping are ready again. */
+  knockAt?: number;
+  pingAt?: number;
 }
 
 export class Room {
@@ -51,6 +54,7 @@ export class Room {
   private bait = new Map<string, number>();
   /** Sounds of this tick that Sebi may walk toward. */
   private noises: Noise[] = [];
+  private knock?: { room: string; tick: number };
   /** Ticks of flips not yet sent to the screens as a `sting`. */
   private stings: number[] = [];
 
@@ -171,11 +175,12 @@ export class Room {
     this.bait.clear();
     this.burned = [];
     this.noises = [];
+    this.knock = undefined;
     this.stings = [];
     for (const session of this.sessions.values()) {
       session.input = undefined;
       session.ack = undefined;
-      session.hidden = session.slipped = session.sweaterUntil = session.carrying = session.ghost = undefined;
+      session.hidden = session.slipped = session.sweaterUntil = session.carrying = session.ghost = session.knockAt = session.pingAt = undefined;
       if (session.character) session.pose = { ...spawns[CHARACTERS.indexOf(session.character)] };
     }
     this.round = new ThermalRound();
@@ -324,7 +329,7 @@ export class Room {
       if (player.character === held?.character || player.hidden) continue;
       if (player.ghost) {
         // A ghost drifts through closed doors, at a walk, and makes no sound.
-        const drift = WALK_SPEED / HZ * .7;
+        const drift = WALK_SPEED / HZ * GHOST.speed;
         player.pose = { ...move(player.pose, x * drift, z * drift, []), yaw };
         continue;
       }
@@ -369,6 +374,24 @@ export class Room {
       session.carrying = undefined;
     }
   }
+
+  /** A ghost's jobs. Knock: a loud noise at that room's radiator, Sebi walks over to look. Ping: see redPing(). */
+  ghost(socket: string, action: GhostAction) {
+    const player = this.find(socket)?.[1];
+    if (this.phase !== 'playing' || !player?.ghost || !action) return;
+    const now = this.round.elapsed;
+    if (action.kind === 'knock' && now >= (player.knockAt ?? 0) && (!this.knock || now >= this.knock.tick + GHOST.gapTicks)) {
+      const pane = glazing.find((w) => w.room === action.room && radiators.includes(w.room));
+      if (!pane) return;
+      player.knockAt = now + GHOST.cooldownTicks;
+      this.knock = { room: pane.room, tick: now };
+      this.noises.push({ kind: 'knock', loud: true, ...approach(pane.box, pane.room) });
+    }
+    if (action.kind === 'ping' && now >= (player.pingAt ?? 0) && this.redPing()) player.pingAt = now + GHOST.cooldownTicks;
+  }
+
+  /** Light up one red-room difference the living have not found yet. False when there is nothing to show. */
+  private redPing() { return false; }
 
   /** Everything that can pull Sebi away right now, oldest first. */
   private lures(): Lure[] {
@@ -451,7 +474,9 @@ export class Room {
   takeSting() { return this.stings.shift(); }
 
   private players() {
-    return [...this.sessions.values()].flatMap(({ character, socket, pose, ack, droppedAt, hidden, sweaterUntil, carrying, ghost }) => {
+    const left = (at?: number) => Math.max(0, Math.ceil(((at ?? 0) - this.round.elapsed) / HZ));
+    return [...this.sessions.values()].flatMap(({ character, socket, pose, ack, droppedAt, hidden, sweaterUntil, carrying, ghost,
+      knockAt, pingAt }) => {
       if (!character) return [];
       const reconnect = droppedAt === undefined ? undefined
         : Math.max(0, Math.ceil((RESERVE_MS - (this.now() - droppedAt)) / 1000));
@@ -459,7 +484,7 @@ export class Room {
       const held = !frozen ? {} : { held: this.sebi?.lecture ? 'lecture' as const : 'ear' as const };
       return [{ character, ack, connected: socket !== null, ...pose, ...(reconnect === undefined ? {} : { reconnect }), ...held,
         ...(hidden && this.phase === 'playing' ? { hidden } : {}), ...(carrying && this.phase === 'playing' ? { carrying } : {}),
-        ...(ghost && this.phase === 'playing' ? { ghost } : {}),
+        ...(ghost && this.phase === 'playing' ? { ghost, knockIn: left(knockAt), pingIn: left(pingAt) } : {}),
         ...(this.phase === 'playing' && (sweaterUntil ?? 0) > this.round.elapsed ? { sweater: true } : {}) }];
     });
   }
@@ -485,6 +510,7 @@ export class Room {
       temperature, heating, holdTicks, act, flipTick, cleared: this.cleared,
       phase: this.phase, tick: this.round.elapsed, players, closed: [...this.closed], dark: [...this.dark],
       windows: [...this.windows], clothes: this.clothes.map(({ id, x, z }) => ({ id, x, z })), water: [...this.water.keys()],
+      knock: this.knock,
       sebi: this.sebi?.snapshot(),
       participants: this.phase === 'won' ? [...this.participants] : undefined,
       allOut: this.phase === 'lost' && this.round.allOut ? true : undefined,

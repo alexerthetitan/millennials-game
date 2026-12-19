@@ -71,8 +71,11 @@ test('Apple install guidance always starts with Safari, including embedded scann
   assert.match(ro.safariApp, /Deschide ca aplicație web.*Adaugă/);
 });
 
+// M-024 step 5: the ghost panel (#spirit: ◀ ▶, knock, ping) brings its own buttons; the living keep one action.
 test('play has a single action, no reticle and no target label, and a top temperature gauge', () => {
-  assert.equal(play.match(/<button /g)?.length, 1);
+  const living = play.replace(/<div id="spirit"[\s\S]*?\n    <\/div>/, '');
+  assert.equal(living.match(/<button /g)?.length, 1);
+  assert.equal(play.match(/<div id="spirit"[\s\S]*?\n    <\/div>/)![0].match(/<button /g)?.length, 4, 'the ghost panel');
   assert.match(play, /id="use" disabled/);
   assert.doesNotMatch(play, /id="target"/, 'M-018 replaced the action label with an outline');
   assert.match(play, /createOutline\(targetShapes\(\)\)/);

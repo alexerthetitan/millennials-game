@@ -4,7 +4,7 @@ import type { Connection } from '../shared/connection.ts';
 import { metrics } from '../shared/metrics.ts';
 import { prediction } from './prediction.ts';
 import { timeline } from '../shared/interpolation.ts';
-import { roomAt } from '../shared/level/apartment.ts';
+import { radiators, roomAt } from '../shared/level/apartment.ts';
 import { hideSpots, targetInView } from '../shared/level/motion.ts';
 import { approachable, outlineState, shapeKey, useLabel } from '../shared/highlight.ts';
 import { targetShapes } from '../shared/level/blockout.ts';
@@ -15,6 +15,7 @@ import { caught, controls, hiding, monitor, ro, roomNames } from '../shared/stri
 import { createWorld } from '../shared/world.ts';
 import { startApartment } from '../shared/level/loading.ts';
 import { ACTS, HABIT, RUN } from '../shared/constants.ts';
+import { CAMERA, feeds } from '../shared/level/cameras.ts';
 import { audio, play as sound } from '../shared/sound.ts';
 import { createStatic } from '../shared/static.ts';
 import { DAYLIGHT, NIGHT } from '../shared/world.ts';
@@ -61,6 +62,12 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     <div id="carry" role="status" hidden>${hiding.carrying}</div>
     <div id="caught" role="alert" hidden><strong>${caught.ear}</strong><span>${caught.earDetail}</span></div>
     <div id="ghost" role="status" hidden><strong>${caught.ghost}</strong><span>${caught.ghostDetail}</span></div>
+    <div id="spirit" hidden>
+      <button class="prev" aria-label="${caught.previous}">◀</button>
+      <div class="where"><b></b><span></span></div>
+      <button class="next" aria-label="${caught.next}">▶</button>
+      <button class="knock"></button><button class="ping"></button>
+    </div>
   </div>`;
   const root = app.querySelector<HTMLElement>('.play')!;
   const label = root.querySelector('.location span')!;
@@ -86,6 +93,32 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let carrying: string | undefined;
   const spirit = root.querySelector<HTMLElement>('#ghost')!;
   let ghost = false;
+  // A ghost watches the flat through the room cameras, one at a time, and does the ghost jobs from there.
+  const haunt = root.querySelector<HTMLElement>('#spirit')!;
+  const knock = haunt.querySelector<HTMLButtonElement>('.knock')!;
+  const ping = haunt.querySelector<HTMLButtonElement>('.ping')!;
+  let feed = Math.max(0, feeds.findIndex((entry) => entry.id === roomAt(first.players.find((p) => p.character === me)!)));
+  let haunted = '';
+  haunt.querySelector<HTMLButtonElement>('.prev')!.onclick = () => { feed = (feed + feeds.length - 1) % feeds.length; };
+  haunt.querySelector<HTMLButtonElement>('.next')!.onclick = () => { feed = (feed + 1) % feeds.length; };
+  knock.onclick = () => socket.emit('ghost', { kind: 'knock', room: feeds[feed].id });
+  ping.onclick = () => socket.emit('ghost', { kind: 'ping' });
+  function hauntPanel(player: Snapshot['players'][number], state: Snapshot) {
+    const room = feeds[feed].id;
+    const radiator = radiators.includes(room as never);
+    const knockText = !radiator ? caught.noRadiator : player.knockIn ? caught.wait(caught.knock, player.knockIn) : caught.knock;
+    const pingText = state.act < 3 ? caught.pingIdle : player.pingIn ? caught.wait(caught.ping, player.pingIn) : caught.ping;
+    const sebi = state.sebi ? caught.ghostSebi(roomNames[roomAt(state.sebi)]) : '';
+    const key = [room, knockText, pingText, sebi].join('|');
+    if (key === haunted) return;
+    haunted = key;
+    haunt.querySelector('b')!.textContent = roomNames[room];
+    haunt.querySelector('span')!.textContent = sebi;
+    knock.textContent = knockText;
+    knock.disabled = !radiator || !!player.knockIn;
+    ping.textContent = pingText;
+    ping.disabled = state.act < 3 || !!player.pingIn;
+  }
   const gauge = root.querySelector<HTMLElement>('.scale i')!;
   let selected: ReturnType<typeof targetInView> | undefined;
   const aimed: { key?: string; state?: string; closed?: boolean; hidden?: string; what?: string } = { state: 'none' };
@@ -345,8 +378,14 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (carrying !== player.carrying) carry.hidden = !(carrying = player.carrying);
     if (ghost !== !!player.ghost) {
       ghost = !!player.ghost;
-      spirit.hidden = !ghost;
+      spirit.hidden = haunt.hidden = !ghost;
       root.classList.toggle('ghost', ghost);
+      world.setSpectator(ghost);
+      if (ghost) {
+        camera.fov = CAMERA.fov;
+        camera.updateProjectionMatrix();
+        feed = Math.max(0, feeds.findIndex((entry) => entry.id === roomAt(player)));
+      }
     }
     const open = state.windows.map((room) => roomNames[room as keyof typeof roomNames]).join(', ');
     if (open !== drafts) {
@@ -356,6 +395,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     }
     if (root.classList.contains('horror') !== (state.act === 3)) root.classList.toggle('horror', state.act === 3);
     if (root.classList.contains('heating') !== state.heating) root.classList.toggle('heating', state.heating);
+    if (ghost) hauntPanel(player, state);
     local.reconcile(player, ghost ? [] : state.closed, performance.now());
     const degrees = monitor.degrees(state.temperature);
     if (reading.textContent !== degrees) {
@@ -398,8 +438,14 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     stats?.frame(now);
     const state = clock.sample(now);
     const player = local.frame(intent(), ghost ? [] : latest.closed, now, ghost ? .7 : slowed ? HABIT.sweaterSlow : 1);
-    camera.position.set(player.x, EYE_HEIGHT, player.z);
-    camera.rotation.set(pitch, yaw, 0, 'YXZ');
+    if (ghost) {
+      const { x, z, tx, tz } = feeds[feed];
+      camera.position.set(x, CAMERA.height, z);
+      camera.lookAt(tx, CAMERA.aimHeight, tz);
+    } else {
+      camera.position.set(player.x, EYE_HEIGHT, player.z);
+      camera.rotation.set(pitch, yaw, 0, 'YXZ');
+    }
     updateAim(player, now);
     world.update(state, me);
     renderer.render(world.scene, camera);

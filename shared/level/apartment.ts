@@ -153,6 +153,8 @@ export const furniture = [
   item('bath2Sink', 'sink', box(421, 838, 457, 872), .85),
 ];
 export type Piece = typeof furniture[number];
+/** Rooms with a radiator (one under each window) that a ghost can knock on. */
+export const radiators = windows.map((w) => w.room);
 /** Sinks and showers whose water can be left running (a lure). */
 export const taps = furniture.filter((piece) => ['bathSink', 'bathtub', 'bath2Sink', 'bath2Shower'].includes(piece.id));
 /** Sebi's clothes are taken from his dresser. */

@@ -67,6 +67,7 @@ export function bind(io: Hub, room: Room, url: string, qr: string) {
     });
     peer.on('input', (intent) => room.input(peer.id, intent));
     peer.on('interact', (request) => room.use(peer.id, request));
+    peer.on('ghost', (action) => room.ghost(peer.id, action));
     peer.on('answer', (choice) => {
       room.answer(peer.id, choice);
       whisper(peer.id);

@@ -129,12 +129,18 @@ export function createWorld(security = false) {
   let horror = false;
   function setHorror(on: boolean) {
     horror = on;
-    TORCH.value = on && !security ? 1 : 0;
+    TORCH.value = on && !security && !spectator ? 1 : 0;
     // TV: the power is out, so what the bake does not cover (door leaves, frames) goes as dark as the rooms;
     // the people keep a faint glow of their own colour so the night cameras still show them.
     if (security) scene.environmentIntensity = on ? .1 : 1;
-    if (fog) [fog.near, fog.far] = on ? FOG.horror : FOG.clear;
+    if (fog) [fog.near, fog.far] = on && !spectator ? FOG.horror : FOG.clear;
     if (model) (scene.background as THREE.Color).set(on ? NIGHT : DAYLIGHT);
+  }
+  /** A ghost watches through the room cameras: no torch, no fog (the page grades the picture itself). */
+  let spectator = false;
+  function setSpectator(on: boolean) {
+    spectator = on;
+    setHorror(horror);
   }
   let model: ApartmentModel | undefined;
   let last: Snapshot | undefined;
@@ -205,7 +211,7 @@ export function createWorld(security = false) {
       npc.group.position.set(sebi.x, 0, sebi.z);
       npc.group.rotation.y = sebi.yaw;
       npc.material.color.set(palette.sebi).multiplyScalar(state.dark.includes(npcRoom!) ? .4 : 1);
-      npc.material.emissive.set(palette.sebi).multiplyScalar(horror && security ? .3 : 0);
+      npc.material.emissive.set(palette.sebi).multiplyScalar(horror && (security || spectator) ? .3 : 0);
     }
     locations.clear();
     for (const [id, { group, material, tag }] of characters) {
@@ -219,7 +225,7 @@ export function createWorld(security = false) {
       group.position.set(player.x, 0, player.z);
       group.rotation.y = player.yaw;
       material.color.set(COLORS[id]).multiplyScalar(state.dark.includes(roomAt(player)) ? .28 : 1);
-      material.emissive.set(COLORS[id]).multiplyScalar(horror && security ? .22 : 0);
+      material.emissive.set(COLORS[id]).multiplyScalar(horror && (security || spectator) ? .22 : 0);
       if (!player.connected) material.color.lerp(OFFLINE, .6);
       tag.material.color.set(player.connected ? '#ffffff' : '#9aa0a8');
     }
@@ -272,5 +278,5 @@ export function createWorld(security = false) {
       node.material.dispose();
     });
   }
-  return { scene, update, showRoom, attach, prepare, dispose, get model() { return model; } };
+  return { scene, update, showRoom, attach, prepare, dispose, setSpectator, get model() { return model; } };
 }

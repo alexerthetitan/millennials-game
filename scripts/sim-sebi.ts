@@ -16,7 +16,7 @@ import { ThermalRound } from '../server/thermal.ts';
 import { ACTS, CHECK, HZ, ROUND, type Character } from '../shared/constants.ts';
 import type { Player } from '../shared/protocol.ts';
 import { sebiTakes } from '../shared/data/sebi-questions.ts';
-import { doors, landmarks, roomAt, rooms, taps, type Point, type RoomId } from '../shared/level/apartment.ts';
+import { doors, landmarks, radiators, roomAt, rooms, taps, windows as glazing, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { approach, blocked, pieceRoom } from '../shared/level/motion.ts';
 
 const roundCount = 20;
@@ -92,6 +92,10 @@ function simulate(index: number) {
   let grabs = 0, released = 0, walkTicks = 0, longestWalk = 0, longWalks = 0, drops = 0, captiveWalls = 0;
   let badTargetTicks = 0, worstTarget = 0, badTargets = 0, ghostTarget = 0, nextCatch = (25 + 2 * index) * HZ;
   let wasHolding = false, cutByFlip = 0;
+  // Step 5: a ghost knocks on a radiator every 10-25 s from the flip on (own random stream, so the rest is unchanged).
+  const knocker = seeded(5000 + index);
+  let nextKnock = Infinity, knocks = 0, followed = 0, reached = 0, pendingKnock: { room: string; until: number } | undefined;
+  const ignoredIn: Record<string, number> = {};
 
   // Scripted heater: holds from a varied start, lets go when Sebi reaches the dial in acts 1-2; in act 3 it holds
   // in bursts. A scripted player closes each window 6-14 s after Sebi opened it.
@@ -133,6 +137,16 @@ function simulate(index: number) {
       const near = points.filter((p) => { const d = Math.hypot(p.x - previous.x, p.z - previous.z); return d > 1 && d < 8; });
       const at = near[Math.floor(script() * near.length)];
       if (at) { noises.push({ kind: 'run', x: at.x, z: at.z }); noisesHeard++; }
+    }
+    let knockedNow: string | undefined;
+    if (round.act === 3 && nextKnock === Infinity) nextKnock = tick + (10 + Math.floor(knocker() * 16)) * HZ;
+    if (tick >= nextKnock) {
+      const room = radiators[Math.floor(knocker() * radiators.length)];
+      const pane = glazing.find((w) => w.room === room)!;
+      noises.push({ kind: 'knock', loud: true, ...approach(pane.box, pane.room) });
+      knocks++;
+      knockedNow = room;
+      nextKnock = tick + (10 + Math.floor(knocker() * 16)) * HZ;
     }
     // Scripted lures, acts 1-2 only (they stay where they are after the flip, as in the Room).
     if (round.act < 3 && tick >= nextLure) {
@@ -210,7 +224,22 @@ function simulate(index: number) {
     }
     const world: World = { round, closed, dark, windows, burned, noises, lures: [...lures].sort((a, b) => a.since - b.since), fix,
       players: bots.filter((b) => !b.ghost).map((b) => b.player), found: () => [], hiding: () => undefined };
+    const stateBefore = seb.snapshot().state;
     seb.tick(world);
+    if (knockedNow) {
+      const after = seb.snapshot();
+      events.push(`${seconds(round.elapsed)}s ghost knock in ${knockedNow} (he was ${stateBefore} in ${roomAt(after)}, now ${after.state})`);
+      if (after.state === 'Investigate') { followed++; pendingKnock = { room: knockedNow, until: tick + 30 * HZ }; }
+      else ignoredIn[stateBefore + (stateBefore === 'Check' ? '/' + (after.check?.phase ?? 'done') : '')] = (ignoredIn[stateBefore] ?? 0) + 1;
+    }
+    if (pendingKnock) {
+      const at = seb.snapshot();
+      if (roomAt(at) === pendingKnock.room && at.state === 'Investigate') {
+        reached++; events.push(`${seconds(round.elapsed)}s reached the knocked ${pendingKnock.room}`); pendingKnock = undefined;
+      } else if (tick > pendingKnock.until || at.state !== 'Investigate') {
+        events.push(`${seconds(round.elapsed)}s left the knock walk for ${at.state} in ${roomAt(at)}`); pendingKnock = undefined;
+      }
+    }
     // As the Room does: the released player gets the outcome; the captive is placed where he says.
     const free = seb.takeReleased();
     if (free) {
@@ -330,6 +359,7 @@ function simulate(index: number) {
     grabs, catches: `${outcomes.sitcom}/${outcomes.survive}/${outcomes.escape}/${outcomes.ghost}`,
     unended: grabs - released - openCatch - cutByFlip, cutByFlip, longestWalk: seconds(longestWalk), longWalks, drops, captiveWalls,
     worstTarget: seconds(worstTarget), badTargets, ghostTarget, ghosts: bots.filter((b) => b.ghost).length,
+    knocks, followed, reached, ignoredIn,
     outcomes, takenClothes: taken.clothes, takenWater: taken.water, takenLight: taken.light, roomTicks, events,
   };
 }
@@ -358,7 +388,7 @@ console.table([0, 1].map(loop));
 const results = Array.from({ length: roundCount }, (_, index) => simulate(index));
 console.table(results.map(({ roomTicks: _r, events: _e, takenClothes: _c, takenWater: _w, takenLight: _l, outcomes: _o,
   grabs: _g, catches: _k, unended: _u, longestWalk: _lw, longWalks: _ls, drops: _d, captiveWalls: _cw, worstTarget: _wt,
-  badTargets: _bt, ghostTarget: _gt, ghosts: _gh, cutByFlip: _cf, ...row }) => row));
+  badTargets: _bt, ghostTarget: _gt, ghosts: _gh, cutByFlip: _cf, knocks: _kn, followed: _fo, reached: _re, ignoredIn: _ig, ...row }) => row));
 console.log('Step 4 catches (catches = sitcom/survive/escape/ghost)');
 console.table(results.map(({ round, act, grabs, catches, cutByFlip, unended, longestWalk, longWalks, drops, captiveWalls, worstTarget, badTargets, ghostTarget, ghosts }) =>
   ({ round, act, grabs, catches, cutByFlip, unended, longestWalk, longWalks, drops, captiveWalls, worstTarget, badTargets, ghostTarget, ghosts })));
@@ -367,6 +397,11 @@ console.log(`Catches: ${results.reduce((s, r) => s + r.grabs, 0)} grabs; sitcom 
   + `escape ${outcomeTotal('escape')}, ghost ${outcomeTotal('ghost')}; never ended ${results.reduce((s, r) => s + r.unended, 0)}; `
   + `longest grab-to-kitchen ${Math.max(...results.map((r) => +r.longestWalk))} s; ear walks > 25 s ${results.reduce((s, r) => s + r.longWalks, 0)}; `
   + `phone drops ${results.reduce((s, r) => s + r.drops, 0)}; longest chase of a ghost/offline target ${Math.max(...results.map((r) => +r.worstTarget))} s`);
+const ignored: Record<string, number> = {};
+for (const r of results) for (const [k, v] of Object.entries(r.ignoredIn)) ignored[k] = (ignored[k] ?? 0) + v;
+console.log(`Ghost knocks (act 3, every 10-25 s): ${results.reduce((s, r) => s + r.knocks, 0)} knocks, followed `
+  + `${results.reduce((s, r) => s + r.followed, 0)} (reached the room while investigating ${results.reduce((s, r) => s + r.reached, 0)}); `
+  + `not followed, by his state at the knock: ${JSON.stringify(ignored)}`);
 console.log('Ticks per room (all rounds)');
 console.table(Object.fromEntries(rooms.map(({ id }) => [id, results.reduce((sum, r) => sum + (r.roomTicks.get(id) ?? 0), 0)])));
 const sum = (key: 'checks1' | 'checks2' | 'checks3' | 'windowsOpened' | 'stuck' | 'violations' | 'unfinishedChecks') =>

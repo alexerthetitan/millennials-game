@@ -15,6 +15,9 @@ export interface Player extends Intent {
   sweater?: boolean;
   /** Lost the midnight lecture: a ghost for the rest of the run. Sebi cannot see or catch them any more. */
   ghost?: boolean;
+  /** Ghosts: seconds until the radiator knock and the red-room ping are ready again (0: ready). */
+  knockIn?: number;
+  pingIn?: number;
   /** What they carry in their arms: Sebi's clothes, to throw on the floor as a lure. */
   carrying?: 'clothes';
 }
@@ -44,6 +47,8 @@ export interface Snapshot {
   clothes: { id: number; x: number; z: number }[];
   /** Taps and showers left running (furniture ids). */
   water: string[];
+  /** The latest radiator knock by a ghost: where and at which tick (the screens play it once). */
+  knock?: { room: string; tick: number };
 }
 
 export type Failure = { ok: false; error: 'wrongCode' | 'taken' | 'started' | 'needPlayer' | 'invalid' };
@@ -66,7 +71,10 @@ export interface Commands {
   join: (code: string, token: string | null, reply: (result: JoinResult) => void) => void;
   pick: (character: Character, reply: (result: Result) => void) => void;
   answer: (choice: number) => void;
+  /** A ghost's job: knock on the radiator of a room (a lure), or ping one red-room difference for the living. */
+  ghost: (action: GhostAction) => void;
 }
+export type GhostAction = { kind: 'knock'; room: string } | { kind: 'ping' };
 export interface Events {
   welcome: (code: string, url: string, qr: string) => void;
   state: (snapshot: Snapshot) => void;

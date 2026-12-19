@@ -75,6 +75,10 @@ export const EJECT = {
 /** Hiding under beds and in wardrobes: reach from the furniture edge. Sebi never sees a hidden player. */
 export const HIDE = { reach: .7 } as const;
 
+/** Ghosts keep playing: a radiator knock (a loud lure) and a ping on a red-room difference, each with its own rest. */
+/** `gapTicks`: no radiator knock within this long of the last one, whoever knocked (three ghosts must not pin him). */
+export const GHOST = { cooldownTicks: 20 * HZ, gapTicks: 10 * HZ, speed: .7, pingTicks: 6 * HZ } as const;
+
 /** Caught: Sebi takes the player by the ear to the kitchen and lectures them on three of his hot takes. */
 export const LECTURE = {
   topics: 3, reach: 1.1,

@@ -77,6 +77,14 @@ export const caught = {
   earDetail: 'Te duce de ureche la bucătărie…',
   ghost: 'Ești fantomă',
   ghostDetail: 'Sebi nu te mai vede. Ajută-i pe ceilalți.',
+  ghostSebi: (room: string) => 'Sebi: ' + room,
+  knock: 'Bate în calorifer',
+  noRadiator: 'Aici nu e calorifer',
+  ping: 'Arată un indiciu',
+  pingIdle: 'Indiciu: în camera roșie',
+  wait: (label: string, s: number) => label + ' · ' + s + ' s',
+  previous: 'Camera anterioară',
+  next: 'Camera următoare',
 };
 
 export const hiding = {
@@ -134,6 +142,7 @@ export const monitor = {
     Check: 'Verifică ascunzătorile', Hunt: 'Vânează', Stuck: 'Blocat la vorbă',
   },
   visible: 'Vede',
+  knock: 'TOC! TOC!',
   safe: (s: number) => 'Sebi citește factura · liber ' + s + ' s',
   stuck: 'Sebi e blocat la vorbă · liber',
   draft: (rooms: string) => 'Geam deschis: ' + rooms,

@@ -158,7 +158,24 @@ body.in-game {
   padding: 1.4cqh 3.4cqh; border-radius: 3cqh; background: #dfe9f5d9; color: #111e2c; text-align: center;
   pointer-events: none; font-weight: 800 }
 #ghost[hidden] { display: none }
+/* Said once: it fades so it does not cover the camera picture for the rest of the run. */
+#ghost { animation: ghost-note 7s forwards; pointer-events: none }
+@keyframes ghost-note { 0%, 70% { opacity: 1 } 100% { opacity: 0 } }
+/* The camera panel names the room on screen; the ghost's own whereabouts would contradict it. */
+.play.ghost .location span { display: none }
 #ghost strong { font-size: 4.2cqh }
 #ghost span { font-size: 2.8cqh; opacity: .8 }
 /* A pale wash, not a CSS filter on the WebGL canvas (a filtered full-screen canvas is costly on phones). */
 .play.ghost::before { opacity: .22; background: #b9c7d6 }
+/* Ghost: the walking controls go, a camera switcher and the two ghost jobs come. */
+.play.ghost #stick, .play.ghost #use, .play.ghost #look, .play.ghost .temperature + #use { display: none }
+#spirit { position: absolute; left: 0; right: 0; bottom: calc(4cqh + var(--bottom)); z-index: 5; display: flex; gap: 2cqh;
+  justify-content: center; align-items: stretch; padding: 0 4cqh; font-weight: 800 }
+#spirit[hidden] { display: none }
+#spirit button { min-height: 13cqh; padding: 0 3.4cqh; border-radius: 3cqh; border: 3px solid #e8edf8; background: #1b2a3dd9;
+  color: #fff6db; font-size: 3.4cqh; font-weight: 800 }
+#spirit button:disabled { opacity: .45 }
+#spirit .where { display: grid; align-content: center; min-width: 34cqh; padding: 0 3cqh; border-radius: 3cqh;
+  background: #0b131ed9; color: #fff6db; text-align: center }
+#spirit .where b { font-size: 4.2cqh }
+#spirit .where span { font-size: 3cqh; color: #ff8d7a }

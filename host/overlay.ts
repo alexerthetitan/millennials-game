@@ -162,7 +162,7 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     const speaking = npc && state.tick < captionUntil ? roomAt(npc) : undefined;
     const key = [canvas.width, canvas.height, remaining, stamp, state.temperature, state.heating,
       Math.floor(state.holdTicks / HZ), npc?.state, npc?.nextAlert, state.tick < flashUntil,
-      debug && npc?.seen.length, ...roster, [...hiding].join(), [...away].join(), state.windows.join(), npc?.left,
+      debug && npc?.seen.length, ...roster, [...hiding].join(), [...away].join(), state.windows.join(), npc?.left, state.knock && state.tick - state.knock.tick < 2 * HZ && state.knock.tick,
       speaking && said].join('|');
     if (key === previous) return;
     previous = key;
@@ -189,6 +189,10 @@ export function createOverlay(canvas: HTMLCanvasElement) {
       text(monitor.recording, w - 92, 38, 18, '#ffffff');
       text(stamp, w - 21, h - 35, 23, '#ffffff', 'right', true);
       occupants(roster[i], hiding, away, h);
+      if (state.knock?.room === id && state.tick - state.knock.tick < 2 * HZ) {
+        pill(w / 2 - 120, h / 2 - 34, 240, 68, '#07101ad9', 14);
+        text(monitor.knock, w / 2, h / 2, 40, '#ffd658', 'center');
+      }
       if (speaking === id && caption) {
         ctx.font = '800 22px "Avenir Next", system-ui, sans-serif';
         const lines = wrap(ro.sebi + ': ' + caption, w - 80);

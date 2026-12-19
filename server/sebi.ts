@@ -315,7 +315,8 @@ export class Sebi {
   }
 
   investigate(point: Point) {
-    if (this.state === 'GoToThermostat' || this.busy || this.reading) return;
+    // Standing at a hiding spot he finishes his look (a few seconds): no noise saves whoever is inside.
+    if (this.state === 'GoToThermostat' || this.busy || this.reading || this.state === 'Check' && !this.path.length) return;
     this.check = undefined;
     this.investigation = SEBI.investigateTicks;
     this.travel('Investigate', point);

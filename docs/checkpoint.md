@@ -33,8 +33,13 @@ STATUS: IN PROGRESS (unattended run, 2026-12-19: M-024 + M-023 by the lead, then
   20/20 (99 grabs, none unended, longest ear walk 7.5 s), browser a/c/d pass, phone 108–120 fps. Reviewer: 6 fixes;
   tester's 3 bugs fixed (captive jump after the grab, "time ran out" text on an all-ghost loss, TV hint while stuck).
 
+- Step 5 (ghosts): a ghost's phone shows the room cameras with two jobs (knock on a radiator, show a red-room clue);
+  ghosts are no bodies; any living win is everyone's. Tester (logs/m024/tester-5/): 12 new tests, sim 20/20 with
+  scripted knocks (52, 8 followed, never stuck), browser 17/17, ghost view 68–112 fps. Reviewer: 2 fixes here, 3 more
+  land with step 6 (they need the red door).
+
 ## Next
-- Steps 5–11 and the pacing change are drafted and already reviewed in the scratch worktree; per-step patches and
+- Steps 6–11 and the pacing change are drafted and already reviewed in the scratch worktree; per-step patches and
   fix scripts are in `logs/m024/drafts/` (step5…step11.patch, step12-pacing.patch, fix6a/6b….py). For each step:
   `git apply --3way` the patch, run its fix scripts, tester (unit tests + browser), `npm run check`, commit.
   Then the full run, both reports, then M-025.
