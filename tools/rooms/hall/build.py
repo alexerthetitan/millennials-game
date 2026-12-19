@@ -768,7 +768,7 @@ def divider_mirror(M):
     return decor(p, 'divider_mirror')
 
 
-def sconce(M, n, x, z, y, nx, nz, watts=70.0):
+def sconce(M, n, x, z, y, nx, nz, watts=70.0, out=0.0, drop=0.0):
     """Wall lamp: round brass back plate, short arm, frosted tulip shade open at the top; light inside."""
     axis = 'x' if nx else 'z'
     sgn = nx or nz
@@ -786,7 +786,8 @@ def sconce(M, n, x, z, y, nx, nz, watts=70.0):
     data.color = (1.0, .87, .72)
     data.shadow_soft_size = .05
     ob = bpy.data.objects.new(data.name, data)
-    ob.location = bl(ax, az, y + .04)
+    # out / drop: move the bulb further from the wall / lower inside the shade (still within its opening)
+    ob.location = bl(ax + nx * out, az + nz * out, y + .04 - drop)
     ob['room'] = ROOM
     COL.objects.link(ob)
     return ob
@@ -859,5 +860,8 @@ def build(ctx):
     # and in the entrance by the bathroom. The photos show no ceiling fixture anywhere in the hall.
     sconce(M, 0, 7.879, 8.2, 2.08, -1, 0)
     globe_lamp(M, 1, 5.333, 10.18, 2.22)  # shade clear of the bath-2 wall (face z 10.242)
-    sconce(M, 2, 5.15, 3.788, 2.08, 0, +1)
+    # A7 (M-021 step 7): the entrance nook is small and the lamp sits close to the wall and the ceiling; at 70 W it
+    # blew the nook out pink-white (bake normalises each room at its 97th percentile). 30 W, and the bulb 3 cm further
+    # out and 3 cm lower in the shade so the plate and the ceiling right above it do not burn.
+    sconce(M, 2, 5.15, 3.788, 2.08, 0, +1, watts=30.0, out=.03, drop=.03)
     ctx.ceiling_light = False

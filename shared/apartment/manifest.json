@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-19T05:33:48.911Z",
+ "generated": "2026-12-19T09:25:12.168Z",
  "rooms": {
   "living": {
    "scale": 0.7011,
@@ -37,17 +37,17 @@
    "denoise": "oidn"
   },
   "hall": {
-   "scale": 1.6129,
+   "scale": 1.3817,
    "size": 2048,
    "denoise": "oidn"
   }
  },
  "bytes": {
-  "tv": 40088720,
-  "phone": 13043024,
-  "tvLightmaps": 6963926,
-  "phoneLightmaps": 2560791,
-  "tvTotal": 47052646,
-  "phoneTotal": 15603815
+  "tv": 40088664,
+  "phone": 13043036,
+  "tvLightmaps": 6969900,
+  "phoneLightmaps": 2565490,
+  "tvTotal": 47058564,
+  "phoneTotal": 15608526
  }
 }

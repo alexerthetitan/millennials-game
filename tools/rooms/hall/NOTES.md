@@ -131,3 +131,10 @@ Whites are capped at #e4e4e0, blacks raised to at least #1e1d1c.
 - kind plastic_matte: ac_vent, ac_white, handle_slot, intercom_dark
 - kind rubber: rubber_grey, sole_dark, sole_gum, sole_white
 - flat on purpose: mirror (frames' centres, divider mirror)
+
+## M-021 step 7: A7 (entrance nook blown out)
+`hall__light__2` (the tulip sconce left of the bathroom door) is down from 70 W to 30 W. Its bulb is now 3 cm further
+from the wall and 3 cm lower inside the shade (`sconce(..., out=.03, drop=.03)`); the lamp mesh is unchanged. New
+views: `nook` (toward the Sebi and bath doors) and `seccam` (the hall security camera, lens 13.4 ≈ 74° vertical fov
+at 16:9). Preview mean brightness: nook 162 → 138 and near-white pixels 2.7 % → 1.05 %; washer view 120 → 104;
+the front-door corridor stays the same (172). `preview/a7_before_*.png` are the 70 W renders.
