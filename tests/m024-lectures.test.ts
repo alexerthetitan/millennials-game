@@ -9,7 +9,7 @@ import { Lecture, TakeDeck } from '../server/lecture.ts';
 import { Room } from '../server/room.ts';
 import { Sebi, type World } from '../server/sebi.ts';
 import { ThermalRound } from '../server/thermal.ts';
-import { ACTS, EJECT, HABIT, HUNT, HZ, LECTURE, SEBI } from '../shared/constants.ts';
+import { ACTS, EJECT, HABIT, HUNT, HZ, LECTURE, ROUND, SEBI } from '../shared/constants.ts';
 import { sebiTakes } from '../shared/data/sebi-questions.ts';
 import { approachable, useLabel } from '../shared/highlight.ts';
 import { doors, landmarks, roomAt } from '../shared/level/apartment.ts';
@@ -129,6 +129,9 @@ function followEarWalk(t: Setup, character: string) {
   return { opened: closedBefore.filter((id) => !t.room.snapshot().closed.includes(id)), firstMove };
 }
 
+/** Heat in one-holder ticks: whole degrees x riseTicks plus the partial degree in progress. */
+const heatProgress = (round: ThermalRound) => round.temperature * ROUND.riseTicks + (round as unknown as { warm: number }).warm;
+
 test('(a) seen heating: he comes to the dial, chases, takes the ear, walks to the kitchen and lectures; sitcom + sweater', () => {
   const t = setup();
   t.place('rada', { x: 9.5, z: 3.8 });
@@ -205,11 +208,19 @@ test('(d) "Ia-l la vorbă": USE "VORBĂ" starts the same sequence, no sweater af
   assert.equal(controls.talk, 'VORBĂ');
   t.talk('alex');
   assert.equal(t.seat('alex').held, 'ear');
-  const start = t.inside.round.temperature;
+  // A whole lecture is shorter than one degree at 20 s a degree, so this counts heat in ticks (degrees x riseTicks +
+  // the partial degree), not whole degrees.
+  const start = heatProgress(t.inside.round);
   t.plans.alex = [true, false, true];
-  const radaHolds = () => t.room.input('p1', { x: 0, z: 0, yaw: facing(t.seat('rada'), dial), hold: true } as never);
+  let heating = 0;
+  const radaHolds = () => {
+    t.room.input('p1', { x: 0, z: 0, yaw: facing(t.seat('rada'), dial), hold: true } as never);
+    if (t.inside.round.heating) heating++;
+  };
   assert.ok(t.run(60, () => t.sebi().lectures === 1, radaHolds));
-  assert.ok(t.inside.round.temperature >= start + 1, `Rada heated meanwhile (${start} → ${t.inside.round.temperature})`);
+  const gained = heatProgress(t.inside.round) - start;
+  assert.ok(heating >= 5 * HZ, `Rada held the heat through the lecture (${heating / HZ} s)`);
+  assert.ok(gained >= heating - 2, `Rada heated meanwhile (${gained} of ${heating} ticks)`);
   assert.equal(t.seat('rada').held, undefined);
   assert.equal(t.seat('alex').sweater, undefined, 'a lecture you asked for has no penalty (§8b)');
 });
@@ -401,18 +412,21 @@ test('midnight 3/3: he survives, Sebi stays Stuck 15 s talking to him, then he i
   assert.ok(t.run(30, () => t.sebi().state === 'Stuck'));
   assert.equal(t.room.lectureView('p0')!.outcome, 'survive');
   assert.equal(t.room.lectureView('p0')!.score, 3);
-  const start = t.inside.round.temperature;
-  let stuck = 0;
+  // 15 s stuck is shorter than one degree at 20 s a degree: count heat in ticks, not whole degrees.
+  const start = heatProgress(t.inside.round);
+  let stuck = 0, heating = 0;
   const rada = () => t.seat('rada');
   t.run(20, () => t.sebi().state !== 'Stuck', () => {
     stuck++;
+    if (t.inside.round.heating) heating++;
     if (near(rada(), landmarks.thermostat, .05)) t.room.input('p1', { x: 0, z: 0, yaw: facing(rada(), dial), hold: true } as never);
     else { const [x, z] = stickToward(rada(), landmarks.thermostat); t.room.input('p1', { x, z, yaw: 0 }); }
     assert.equal(t.seat('alex').held, 'lecture', 'he keeps talking to Alex');
     assert.equal(rada().held, undefined, 'Rada is free');
   });
   assert.ok(Math.abs(stuck - LECTURE.midnight.stuckTicks) <= 2, `stuck ${stuck / HZ} s`);
-  assert.ok(t.inside.round.temperature > start, `Rada heated (${start} → ${t.inside.round.temperature})`);
+  assert.ok(heating >= 5 * HZ, `Rada held the heat while he was stuck (${heating / HZ} s)`);
+  assert.ok(heatProgress(t.inside.round) - start >= heating - 2, `Rada heated (${heatProgress(t.inside.round) - start} of ${heating} ticks)`);
   assert.equal(t.sebi().lectures, 1);
   assert.equal(t.seat('alex').held, undefined);
   assert.equal(t.seat('alex').ghost, undefined);

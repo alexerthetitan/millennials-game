@@ -78,7 +78,7 @@ test('holding needs reach, facing the dial and a live input stream', () => {
   assert.equal(room.snapshot().heating, false);
 });
 
-test('two players holding heat at 1.5x: a degree in 4 s', () => {
+test('two players holding heat at 1.5x: a degree in riseTicks / 1.5 (13.35 s at 20 s a degree)', () => {
   const { room, inside, place, input } = start();
   const beside = { x: atDial.x, z: atDial.z + .3 };
   assert.equal(nearby(beside).thermostat, true);
@@ -91,7 +91,7 @@ test('two players holding heat at 1.5x: a degree in 4 s', () => {
     room.tick();
     ticks++;
   }
-  assert.equal(ticks, 4 * HZ);
+  assert.equal(ticks, Math.ceil(ROUND.riseTicks / (1 + ROUND.extraHolder)));
 });
 
 test('at 16 °C the power goes, switches die, Sebi stares into his room camera for 4 s, and one sting goes out', () => {

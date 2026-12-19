@@ -99,3 +99,9 @@ export function stickToward(at: Point, target: Point): [number, number] {
 export function skipErrand(room: Room) {
   (room as unknown as { red: { thermostat: string } }).red.thermostat = 'hung';
 }
+
+/** A helper off-screen shuts every window Sebi opened (M-024 pacing: at 20 s a degree one open window, -1 °C per 15 s,
+ *  out-cools a lone holder, so rounds about heat alone need someone on the windows). Windows have their own tests. */
+export function closeWindows(room: Room) {
+  (room as unknown as { windows: string[] }).windows.length = 0;
+}

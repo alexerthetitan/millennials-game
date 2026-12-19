@@ -3,7 +3,7 @@ import test from 'node:test';
 import { sees } from '../server/navigation.ts';
 import { Sebi } from '../server/sebi.ts';
 import { ThermalRound } from '../server/thermal.ts';
-import { HZ } from '../shared/constants.ts';
+import { HZ, ROUND } from '../shared/constants.ts';
 import { roomAt, walls } from '../shared/level/apartment.ts';
 import { door, farHall, piece, world } from './places.ts';
 
@@ -58,6 +58,9 @@ test('switching off a room shortens vision to 1.2 metres', () => {
   assert.equal(sees(facingEast, distant, [], ['hall']), false);
   assert.equal(sees(facingEast, { x: 6.75, z: 5.6 }, [], ['hall']), true);
 });
+
+/** Seconds one holder takes for a degree. */
+const degreeSeconds = ROUND.riseTicks / HZ;
 
 function simulate(variant: 0 | 1) {
   const round = new ThermalRound();
@@ -126,10 +129,14 @@ test('watch alerts through the 23 degree finale compound Sebi’s response speed
     assert.equal(scenario.snapshot().nextAlert, threshold);
     scenario.investigateAwayFromThermostat();
     scenario.startHeating();
-    scenario.until(() => scenario.round.temperature === threshold - 1, 30, `temperature should reach ${threshold - 1} degrees`);
+    // One holder: a degree per ROUND.riseTicks (20 s), from wherever the last step left the temperature.
+    const degrees = threshold - 1 - scenario.round.temperature;
+    scenario.until(() => scenario.round.temperature === threshold - 1, degrees * degreeSeconds + 2, `temperature should reach ${threshold - 1} degrees`);
     assert.equal(scenario.snapshot().alerts, index);
     assert.equal(scenario.snapshot().visits, index + 1);
-    scenario.until(() => scenario.round.temperature === threshold, 8, `temperature should reach ${threshold} degrees`);
+    scenario.until(() => scenario.round.temperature === threshold, degreeSeconds + 2, `temperature should reach ${threshold} degrees`);
+    // At 20 s a degree his routine has moved on by now: if he is reading a bill the alert waits until he is done.
+    scenario.until(() => scenario.snapshot().state === 'GoToThermostat', 30, `Sebi should answer the ${threshold} degree alert`);
     const response = scenario.snapshot();
     assert.equal(response.state, 'GoToThermostat');
     assert.equal(response.alerts, index + 1);
@@ -140,7 +147,8 @@ test('watch alerts through the 23 degree finale compound Sebi’s response speed
 
   for (let i = 0; i < 200 && scenario.round.phase === 'playing'; i++) {
     if (!scenario.heating()) scenario.startHeating();
-    scenario.until(() => scenario.round.phase !== 'playing' || !scenario.heating(), 60, 'heats on');
+    // Up to three degrees between two alerts (13 → 16 °C), plus the part of a degree kept from the hold before.
+    scenario.until(() => scenario.round.phase !== 'playing' || !scenario.heating(), 4 * degreeSeconds, 'heats on');
     const { alerts, speed } = scenario.snapshot();
     assert.ok(Math.abs(speed - openingSpeed * 1.1 ** alerts) < 1e-8 || scenario.snapshot().state !== 'GoToThermostat');
   }

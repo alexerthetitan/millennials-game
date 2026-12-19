@@ -44,7 +44,8 @@ export class ThermalRound {
           this.warm -= ROUND.riseTicks;
           this.temperature = Math.min(ROUND.target, this.temperature + ROUND.degreesPerStep);
         }
-      } else this.warm = 0;
+      }
+      // Letting go keeps the part of a degree already warmed: at 20 s a degree, losing it made short holds worthless.
     }
     const floor = this.act === 3 ? ACTS.horror : ROUND.start;
     // Whole numbers (a common multiple of the two rates), so a degree is lost on the exact tick, never one late.

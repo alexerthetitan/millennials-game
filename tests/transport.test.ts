@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { progress } from '../host/progress.ts';
-import { HZ } from '../shared/constants.ts';
+import { HZ, ROUND } from '../shared/constants.ts';
 import { bind, type Hub } from '../server/bind.ts';
 import { Room } from '../server/room.ts';
 import type { Commands, Events, JoinResult, Result, Snapshot } from '../shared/protocol.ts';
 import { furniture, landmarks } from '../shared/level/apartment.ts';
-import { center, facing, pitchTo, sebiAnswer, skipErrand, stickToward, walkTo } from './places.ts';
+import { center, closeWindows, facing, pitchTo, sebiAnswer, skipErrand, stickToward, walkTo } from './places.ts';
 
 const code = 'ABCD';
 const hostOrigin = 'http://127.0.0.1:5173';
@@ -198,7 +198,8 @@ test('both phones and TV get the final result once, then a new room restores the
     const [x, z] = stickToward(me(), landmarks.thermostat);
     phone.listeners.input!({ x, z, yaw: 0, seq });
   };
-  for (let i = 0; i < 200 * HZ && tv.snapshot()?.phase === 'playing'; i++) {
+  // Two holders at 1.5x: 23 degrees are 5.1 min of holding at 20 s a degree, plus the catches: run up to the clock.
+  for (let i = 0; i < ROUND.durationTicks && tv.snapshot()?.phase === 'playing'; i++) {
     send(first, alex, aim.yaw);
     send(second, rada, facing(rada(), dial));
     // Step 4: caught players are lectured in the kitchen; both answer Sebi's way so nobody turns ghost.
@@ -207,6 +208,7 @@ test('both phones and TV get the final result once, then a new room restores the
       if (view?.stage === 'pick') phone.listeners.answer!(sebiAnswer(view));
       else if (view?.stage === 'verdict') phone.listeners.answer!(0);
     }
+    closeWindows(game);
     tick();
     save.observe(tv.snapshot()!.cleared);
   }

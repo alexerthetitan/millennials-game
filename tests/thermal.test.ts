@@ -4,7 +4,10 @@ import { ThermalRound, type Heat } from '../server/thermal.ts';
 import { ACTS, HZ, ROUND } from '../shared/constants.ts';
 
 // Hold-to-heat (gameplay v2, M-024 step 1): the temperature rises only while USE is held on the thermostat.
-const degree = 6 * HZ;
+/** One holder's degree (20 s since the M-024 pacing change); every time below is derived from it. */
+const degree = ROUND.riseTicks;
+/** Ticks a degree takes with this many holders: each extra one adds `extraHolder` of the speed, up to four. */
+const degreeWith = (holders: number) => Math.ceil(degree / (1 + (Math.min(holders, 4) - 1) * ROUND.extraHolder));
 const target = 23;
 const holdDuration = 15 * HZ;
 const roundDuration = 15 * 60 * HZ;
@@ -22,8 +25,9 @@ function ticksPerDegree(holders: number) {
   return ticks;
 }
 
-test('the constants match the design: 6 s a degree, 15 s finale, 15 min round, acts at 10 and 16 °C', () => {
-  assert.equal(ROUND.riseTicks, degree);
+test('the constants match the design: 20 s a degree, half speed per extra holder, 15 s finale, 15 min round, acts at 10 and 16 °C', () => {
+  assert.equal(ROUND.riseTicks, 20 * HZ);
+  assert.equal(ROUND.extraHolder, .5);
   assert.equal(ROUND.holdTicks, holdDuration);
   assert.equal(ROUND.durationTicks, roundDuration);
   assert.equal(ACTS.unease, 10);
@@ -45,30 +49,33 @@ test('a round starts at zero in act 1 and only warms while someone holds the the
   assert.equal(round.heating, true);
   assert.equal(round.temperature, 0);
   round.tick(held());
-  assert.equal(round.temperature, 1, 'one holder: +1 °C per 6 s');
+  assert.equal(round.temperature, 1, 'one holder: +1 °C per degree (20 s)');
   advance(round, degree, held());
   assert.equal(round.temperature, 2);
 });
 
-test('letting go stops the rise and throws away the partial degree; the temperature does not fall by itself', () => {
+test('letting go stops the rise and keeps the partial degree; the temperature does not fall by itself', () => {
   const round = new ThermalRound();
   advance(round, degree - 1, held());
   round.tick(none);
   assert.equal(round.heating, false);
   advance(round, 10 * degree);
   assert.equal(round.temperature, 0, 'no cooling without windows or the thermostat away');
-  advance(round, degree - 1, held());
-  assert.equal(round.temperature, 0, 'the partial degree from before was lost on release');
   round.tick(held());
+  assert.equal(round.temperature, 1, 'the part warmed before the release still counts: one more tick makes the degree');
+  advance(round, degree - 1, held());
   assert.equal(round.temperature, 1);
+  round.tick(held());
+  assert.equal(round.temperature, 2);
 });
 
 test('each extra holder adds half the speed, capped at four holders', () => {
-  assert.equal(ticksPerDegree(1), 120);
-  assert.equal(ticksPerDegree(2), 80, 'two holders: 4 s a degree');
-  assert.equal(ticksPerDegree(3), 60);
-  assert.equal(ticksPerDegree(4), 48);
-  assert.equal(ticksPerDegree(6), 48, 'more than four count as four');
+  assert.equal(ticksPerDegree(1), degree);
+  assert.equal(ticksPerDegree(2), degreeWith(2), 'two holders: 1.5x, 13.35 s a degree');
+  assert.equal(ticksPerDegree(3), degreeWith(3), 'three holders: 2x');
+  assert.equal(ticksPerDegree(4), degreeWith(4), 'four holders: 2.5x');
+  assert.equal(ticksPerDegree(6), degreeWith(4), 'more than four count as four');
+  assert.ok(ticksPerDegree(2) < ticksPerDegree(1) && ticksPerDegree(4) < ticksPerDegree(3));
 });
 
 test('the thermostat away from its wall does not heat even when held', () => {
@@ -129,7 +136,8 @@ test('open windows cool a degree per 15 s each, the thermostat away a degree per
 
 test('a window can out-cool a holder: heating and cooling add up', () => {
   const round = new ThermalRound();
-  // One holder (+1 per 120 ticks) against four windows (-1 per 75 ticks): net cooling once warm.
+  // One holder (+1 per riseTicks) against four windows (-1 per windowTicks / 4): net cooling once warm.
+  assert.ok(ROUND.windowTicks / 4 < degree, 'four windows cool faster than one holder heats');
   advance(round, 5 * degree, held());
   assert.equal(round.temperature, 5);
   advance(round, 60 * HZ, { holders: 1, windows: 4, away: false });

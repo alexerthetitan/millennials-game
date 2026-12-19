@@ -14,8 +14,9 @@ export const RESERVE_MS = 15_000;
 /** Hold-to-heat (gameplay v2): the temperature rises only while someone holds USE on the thermostat. */
 export const ROUND = {
   start: 0, target: 23, degreesPerStep: 1,
-  /** One holder warms a degree in this long; each extra holder adds `extraHolder` of that speed (up to four). */
-  riseTicks: 6 * HZ, extraHolder: .5,
+  /** One holder warms a degree in this long; each extra holder adds `extraHolder` of that speed (up to four).
+   *  20 s: scripts/sim-run.ts bots (three, near-perfect timing) flip near minute 6 and win near 9.5; people are slower. */
+  riseTicks: 20 * HZ, extraHolder: .5,
   /** Each open window costs a degree in this long. */
   windowTicks: 15 * HZ,
   /** Thermostat away behind the red door: a degree in this long, never under ACTS.horror. */

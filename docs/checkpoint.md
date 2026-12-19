@@ -1,4 +1,4 @@
-# M-024 · Gameplay v2 (+ M-023 laptop players) · IN PROGRESS
+# M-024 · Gameplay v2 (+ M-023 laptop players) · BUILT, in review
 
 STATUS: IN PROGRESS (unattended run, 2026-12-19: M-024 + M-023 by the lead, then M-025 by one subagent)
 
@@ -63,5 +63,12 @@ STATUS: IN PROGRESS (unattended run, 2026-12-19: M-024 + M-023 by the lead, then
   ("found you" was dropped, phones never said the win line, frozen pages played old sounds, a page with no tap
   queued 30 sounds, wrong touch was silent). Nobody has listened to any of it: all audio results are measured.
 
+- Pacing: 20 s per degree for one holder, the partial degree is kept on release; `scripts/sim-run.ts`. Final tester
+  (logs/m024/tester-final/): full round through TV + 2 phones + laptop pages won in 13.36 min (flip 8.69) with
+  every milestone seen, but with a shortcut from minute 11.0 (Sebi could not catch): before the partial-degree
+  fix heating stalled at 16–17 °C. Static spread 9.6 ms over 4 pages; phones 74–100 fps, laptop 75–98, TV 111;
+  10 min TV + phone: 0 context losses; forced loss on the phone restored 3/3 in about 0.2 s, reload after 4.4 s
+  without restore. Open: rematch click hung once for 30 s on the TV after the long round (not reproduced).
+
 ## Next
-- Pacing change (20 s per °C, `scripts/sim-run.ts`), the full run (TV + 2 phones + laptop), both reports, then M-025.
+- M-024 and M-023 reports in the vault (`Codex/Reports/`). Then M-025 by one subagent (brief: `logs/m025/brief.md`).

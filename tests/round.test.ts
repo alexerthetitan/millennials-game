@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Room } from '../server/room.ts';
-import { ROUND, HZ } from '../shared/constants.ts';
+import { ROUND } from '../shared/constants.ts';
 import { nearby } from '../shared/level/motion.ts';
 import { landmarks, roomAt } from '../shared/level/apartment.ts';
-import { answerLecture, center, facing, piece, skipErrand, stickToward, walkTo } from './places.ts';
+import { answerLecture, center, closeWindows, facing, piece, skipErrand, stickToward, walkTo } from './places.ts';
 
 // These scripted rounds test heat and results; Sebi's ear eject has its own tests.
 function start() {
@@ -54,11 +54,14 @@ test('walk from couch to bedroom, heat, win, return and replay with saved progre
     const [x, z] = stickToward(me(), landmarks.thermostat);
     room.input(socket, { x, z, yaw: 0 });
   };
-  for (let i = 0; i < 200 * HZ && room.playing; i++) {
+  // Two holders heat at 1.5x: 23 degrees take 23 x riseTicks / 1.5 (5.1 min at 20 s a degree) plus the catches,
+  // so the loop runs up to the whole 15 min clock and stops at the result.
+  for (let i = 0; i < ROUND.durationTicks && room.playing; i++) {
     back('a', alex, hold);
     back('b', rada, holdRada);
     answerLecture(room, 'a');
     answerLecture(room, 'b');
+    closeWindows(room);
     room.tick();
   }
   // Act 3 has no fixed alert trips any more: he goes for the heat at most every 25 s and catches what he sees.

@@ -241,7 +241,9 @@ export function createRedRoom(model: ApartmentModel, phone: boolean) {
       shown = found;
       cracks.geometry.setDrawRange(0, Math.min(found, REDROOM.need) * perCrack * 2);
     }
-    block.visible = cracks.visible = !!red && found < REDROOM.need && red.thermostat === 'ice';
+    block.visible = !!red && found < REDROOM.need && red.thermostat === 'ice';
+    // No cracks yet: nothing to draw (an empty draw is a GPU warning on the TV).
+    cracks.visible = block.visible && found > 0;
     const place = red?.thermostat;
     const carrier = place === 'carried' ? state.players.find((p) => p.carrying === 'thermostat') : undefined;
     const hand = place === 'sebi' ? state.sebi : carrier;
