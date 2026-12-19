@@ -13,7 +13,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { DOOR_ROOMS, rooms, type RoomId } from './apartment.ts';
+import { CLOTHES_FROM, DOOR_ROOMS, rooms, taps, type RoomId } from './apartment.ts';
 import { hideSpots } from './motion.ts';
 
 const ROOM_IDS: ReadonlySet<string> = new Set(rooms.map((r) => r.id));
@@ -101,6 +101,7 @@ async function download(url: string, progress: (done: number) => void) {
 }
 
 const HIDE_IDS = new Set(hideSpots.map((spot) => spot.id));
+const TAP_IDS = new Set(taps.map((piece) => piece.id));
 
 /** Door leaf brightness: lit when either side has its light on, dim when both are dark. */
 export const DOOR_LEVEL = { lit: .9, dark: .3 };
@@ -118,6 +119,8 @@ export function targetKeyOf(name: string, extras: Record<string, unknown>): stri
   const pane = /^shell__([a-z0-9]+)__window\d+_(?:frame|glass)$/i.exec(name);
   if (pane) keys.push(`window:${pane[1]}`);
   if (typeof extras.furniture === 'string' && HIDE_IDS.has(extras.furniture)) keys.push(`hide:${extras.furniture}`);
+  if (typeof extras.furniture === 'string' && TAP_IDS.has(extras.furniture)) keys.push(`tap:${extras.furniture}`);
+  if (extras.furniture === CLOTHES_FROM) keys.push(`clothes:${CLOTHES_FROM}`);
   return keys;
 }
 

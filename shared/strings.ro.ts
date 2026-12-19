@@ -64,6 +64,8 @@ export const controls = {
   open: 'Deschide ușa', close: 'Închide ușa', on: 'Aprinde lumina', off: 'Stinge lumina',
   hide: 'Ascunde-te', unhide: 'Ieși din ascunzătoare', exit: 'Ieși',
   closeWindow: 'Închide geamul',
+  take: 'IA', drop: 'ARUNCĂ', takeClothes: 'Ia hainele lui Sebi', dropClothes: 'Aruncă hainele pe jos',
+  tapOn: 'Dă drumul la apă', tapOff: 'Oprește apa',
   noGraphics: 'Nu pot porni grafica 3D. Încearcă un browser cu WebGL 2.',
   loadingApartment: 'Se încarcă apartamentul…',
 };
@@ -82,6 +84,7 @@ export const hiding = {
   breathKey: 'Ține-ți respirația: ține apăsat Space',
   sweater: 'Sebi ți-a pus un pulover. Abia te miști…',
   draft: (rooms: string) => 'Geam deschis · ' + rooms,
+  carrying: 'Duci hainele lui Sebi · aruncă-le undeva ca să-l atragi',
 };
 
 export const lecture = {
@@ -153,5 +156,7 @@ export const voice: Record<string, string> = {
   L21: 'Am închis geamul. Acum nu mai ieșiți.',
   L22: 'Primești o palmă peste ceafă... frățească.',
   L23: 'Lasă mă. Termostatul stă cu mine acum.',
+  // Text only: no recording yet for the water lure.
+  W01: 'Cine a lăsat apa să curgă?! Apa costă, mă!',
   L24: 'Pff... bine. Dar factura o împărțim la toți. Vă trimit eu calculele.',
 };

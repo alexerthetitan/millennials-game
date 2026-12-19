@@ -56,6 +56,14 @@ export const HUNT = {
   spareTicks: 4 * HZ,
 } as const;
 
+/** Lures (gameplay v2 §6b): clothes thrown on the floor, a light a player switched on, water left running. He walks
+ *  over, fixes it for `fixTicks`, and ignores that kind of lure for `cooldownTicks` from the moment it pulled him
+ *  (so turning the tap off before he arrives still costs the cooldown), and every lure for `gapTicks` after one
+ *  ends: lures buy seconds, they do not switch him off. */
+export const LURE = {
+  delayTicks: 2 * HZ, fixTicks: 4 * HZ, cooldownTicks: 30 * HZ, gapTicks: 8 * HZ, lightSight: 10, piles: 3, reach: .8,
+} as const;
+
 /** Caught in Sebi's room: he chases, grabs the ear and walks the player to the hallway. */
 export const EJECT = {
   chase: 2.4, grab: .7, lostTicks: 2 * HZ, rerouteTicks: HZ / 2,

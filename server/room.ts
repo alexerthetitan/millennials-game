@@ -1,8 +1,9 @@
-import { Sebi, type Noise } from './sebi.ts';
+import { Sebi, type Lure, type Noise } from './sebi.ts';
 import { ThermalRound } from './thermal.ts';
-import { CHARACTERS, CHECK, HABIT, HZ, RESERVE_MS, RUN, WALK_SPEED, type Character } from '../shared/constants.ts';
-import { doors, rooms, spawns } from '../shared/level/apartment.ts';
-import { canHide, distanceTo, doorsInReach, exitSpot, move, nearby, RADIUS, targetsInView, windowInReach, type Scene } from '../shared/level/motion.ts';
+import { CHARACTERS, CHECK, HABIT, HZ, LURE, RESERVE_MS, RUN, WALK_SPEED, type Character } from '../shared/constants.ts';
+import { CLOTHES_FROM, doors, furniture, landmarks, rooms, spawns, type RoomId } from '../shared/level/apartment.ts';
+import { approach, canHide, distanceTo, doorsInReach, exitSpot, fixturesInReach, move, nearby, pieceRoom, RADIUS, targetsInView, windowInReach,
+  type Scene } from '../shared/level/motion.ts';
 import type { Intent, JoinResult, LectureView, Player, Result, Snapshot, UseKind, UseRequest } from '../shared/protocol.ts';
 
 interface Session {
@@ -23,6 +24,7 @@ interface Session {
   checked?: number;
   /** Tick until which Sebi's sweater slows them. */
   sweaterUntil?: number;
+  carrying?: 'clothes';
 }
 
 export class Room {
@@ -39,6 +41,12 @@ export class Room {
   private windows: string[] = [];
   /** Hiding spots Sebi has checked once (he looks there first from then on). */
   private burned: string[] = [];
+  /** Lures: Sebi's clothes on the floor, water left running (furniture id → tick), lights a player switched on
+   *  (room → tick). */
+  private clothes: { id: number; x: number; z: number; since: number }[] = [];
+  private piles = 0;
+  private water = new Map<string, number>();
+  private bait = new Map<string, number>();
   /** Sounds of this tick that Sebi may walk toward. */
   private noises: Noise[] = [];
   /** Ticks of flips not yet sent to the screens as a `sting`. */
@@ -156,13 +164,16 @@ export class Room {
     this.closed = [];
     this.dark = [];
     this.windows = [];
+    this.clothes = [];
+    this.water.clear();
+    this.bait.clear();
     this.burned = [];
     this.noises = [];
     this.stings = [];
     for (const session of this.sessions.values()) {
       session.input = undefined;
       session.ack = undefined;
-      session.hidden = session.slipped = session.sweaterUntil = undefined;
+      session.hidden = session.slipped = session.sweaterUntil = session.carrying = undefined;
       if (session.character) session.pose = { ...spawns[CHARACTERS.indexOf(session.character)] };
     }
     this.round = new ThermalRound();
@@ -191,7 +202,7 @@ export class Room {
     if (player.hidden) { if (request.kind === 'hide') this.hide(socket, null); return; }
     // The phone outlined one object from its predicted pose; honour it while it is still a valid choice here,
     // so the server never acts on a different object than the one the player saw lit up.
-    const options = targetsInView(player.pose, request.yaw, this.scene());
+    const options = targetsInView(player.pose, request.yaw, this.scene(player));
     // An id that is no longer valid means the player saw a different object lit: do nothing rather than guess.
     const target = request.id === undefined ? options[0]
       : options.find((o) => o.id === request.id && o.kind === request.kind);
@@ -215,7 +226,7 @@ export class Room {
       player.hidden = undefined;
       return;
     }
-    if (!player.hidden && canHide(player.pose, spot)) player.hidden = spot;
+    if (!player.hidden && !player.carrying && canHide(player.pose, spot)) player.hidden = spot;
   }
 
   /** `id`: which door, when several are in reach (the USE target); defaults to the nearest. */
@@ -232,10 +243,12 @@ export class Room {
     }
   }
 
-  private signature() { return this.closed.join() + '|' + this.dark.join() + '|' + this.windows.join(); }
+  private signature() {
+    return [this.closed, this.dark, this.windows, [...this.water.keys()], this.piles].join('|');
+  }
 
   /** The state the USE targets depend on. */
-  private scene(): Scene { return { windows: this.windows }; }
+  private scene(player?: Session): Scene { return { windows: this.windows, carrying: player?.carrying }; }
 
   private apply(player: Session, kind: Exclude<UseKind, 'hide'>, id?: string) {
     const { light } = nearby(player.pose);
@@ -250,7 +263,23 @@ export class Room {
     }
     // The power is cut from the flip on: switches do nothing in the horror act.
     if (kind === 'light' && light && this.round.act < 3) {
-      this.dark = this.dark.includes(light) ? this.dark.filter((id) => id !== light) : [...this.dark, light];
+      const on = this.dark.includes(light);
+      this.dark = on ? this.dark.filter((id) => id !== light) : [...this.dark, light];
+      // A light a player switched on is a lure once Sebi sees it.
+      if (on) this.bait.set(light, this.round.elapsed);
+      else this.bait.delete(light);
+    }
+    const fixtures = fixturesInReach(player.pose);
+    if (kind === 'clothes' && fixtures.some((piece) => piece.id === CLOTHES_FROM)) player.carrying = 'clothes';
+    if (kind === 'drop' && player.carrying) {
+      player.carrying = undefined;
+      this.clothes.push({ id: ++this.piles, x: player.pose.x, z: player.pose.z, since: this.round.elapsed });
+      if (this.clothes.length > LURE.piles) this.clothes.shift();
+    }
+    const tap = kind === 'tap' && fixtures.find((piece) => piece.id !== CLOTHES_FROM && (!id || piece.id === id));
+    if (tap) {
+      if (this.water.has(tap.id)) this.water.delete(tap.id);
+      else this.water.set(tap.id, this.round.elapsed);
     }
     if (kind !== 'door' || !door) return;
     if (this.closed.includes(door)) {
@@ -287,9 +316,13 @@ export class Room {
         this.noises.push({ kind: 'run', x: player.pose.x, z: player.pose.z });
       }
     }
+    // A light that went off is no bait any more; a player he holds drops what they carried.
+    for (const room of this.bait.keys()) if (this.dark.includes(room)) this.bait.delete(room);
+    if (held.character) for (const s of this.sessions.values()) if (s.character === held.character) s.carrying = undefined;
     // A hidden player is never seen, even in his cone: Sebi does not get them at all.
     const dark = this.dark, windows = this.windows;
     this.sebi?.tick({ round: this.round, closed: this.closed, dark, windows, burned: this.burned, noises: this.noises,
+      lures: this.lures(), fix: (lure) => this.fix(lure),
       players: this.players().filter((p) => !p.hidden), found: (spot) => this.found(spot) });
     this.noises = [];
     this.breath();
@@ -301,6 +334,34 @@ export class Room {
     if (session && captive) {
       const sebi = this.sebi!.snapshot();
       session.pose = { x: captive.x, z: captive.z, yaw: Math.atan2(-(sebi.x - captive.x), -(sebi.z - captive.z)) };
+    }
+  }
+
+  /** Everything that can pull Sebi away right now, oldest first. */
+  private lures(): Lure[] {
+    const list: Lure[] = this.clothes.map(({ id, x, z, since }) => ({ kind: 'clothes', id: String(id), x, z, since }));
+    for (const [id, since] of this.water) {
+      const box = furniture.find((piece) => piece.id === id)!.box;
+      list.push({ kind: 'water', id, since, ...approach(box, pieceRoom(box)) });
+    }
+    for (const [id, since] of this.bait) {
+      const room = rooms.find((r) => r.id === id)!;
+      const middle = landmarks.patrol[id as RoomId];
+      const door = doors.find((d) => d.id === id)?.box;
+      const k = .45 / (Math.hypot(middle.x - room.switch.x, middle.z - room.switch.z) || 1);
+      list.push({ kind: 'light', id, since,
+        x: room.switch.x + (middle.x - room.switch.x) * k, z: room.switch.z + (middle.z - room.switch.z) * k,
+        look: [middle, ...(door ? [{ x: door.x + door.w / 2, z: door.z + door.d / 2 }] : [])] });
+    }
+    return list.sort((a, b) => a.since - b.since);
+  }
+
+  private fix(lure: Lure) {
+    if (lure.kind === 'clothes') this.clothes = this.clothes.filter((pile) => String(pile.id) !== lure.id);
+    if (lure.kind === 'water') this.water.delete(lure.id);
+    if (lure.kind === 'light') {
+      this.bait.delete(lure.id);
+      if (!this.dark.includes(lure.id)) this.dark = [...this.dark, lure.id];
     }
   }
 
@@ -338,9 +399,9 @@ export class Room {
   private holders(frozen?: Character) {
     let count = 0;
     for (const player of this.sessions.values()) {
-      if (!player.character || !player.socket || !player.input?.hold || player.hidden || player.character === frozen) continue;
+      if (!player.character || !player.socket || !player.input?.hold || player.hidden || player.carrying || player.character === frozen) continue;
       if (this.round.elapsed - (player.lastInput ?? 0) > HZ / 4) continue;
-      if (targetsInView(player.pose, player.input.yaw, this.scene()).some((target) => target.kind === 'thermostat')) count++;
+      if (targetsInView(player.pose, player.input.yaw, this.scene(player)).some((target) => target.kind === 'thermostat')) count++;
     }
     return count;
   }
@@ -356,14 +417,14 @@ export class Room {
   takeSting() { return this.stings.shift(); }
 
   private players() {
-    return [...this.sessions.values()].flatMap(({ character, socket, pose, ack, droppedAt, hidden, sweaterUntil }) => {
+    return [...this.sessions.values()].flatMap(({ character, socket, pose, ack, droppedAt, hidden, sweaterUntil, carrying }) => {
       if (!character) return [];
       const reconnect = droppedAt === undefined ? undefined
         : Math.max(0, Math.ceil((RESERVE_MS - (this.now() - droppedAt)) / 1000));
       const frozen = this.phase === 'playing' && this.sebi?.frozen() === character;
       const held = !frozen ? {} : { held: this.sebi?.lecture ? 'lecture' as const : 'ear' as const };
       return [{ character, ack, connected: socket !== null, ...pose, ...(reconnect === undefined ? {} : { reconnect }), ...held,
-        ...(hidden && this.phase === 'playing' ? { hidden } : {}),
+        ...(hidden && this.phase === 'playing' ? { hidden } : {}), ...(carrying && this.phase === 'playing' ? { carrying } : {}),
         ...(this.phase === 'playing' && (sweaterUntil ?? 0) > this.round.elapsed ? { sweater: true } : {}) }];
     });
   }
@@ -388,7 +449,7 @@ export class Room {
     return {
       temperature, heating, holdTicks, act, flipTick, cleared: this.cleared,
       phase: this.phase, tick: this.round.elapsed, players, closed: [...this.closed], dark: [...this.dark],
-      windows: [...this.windows],
+      windows: [...this.windows], clothes: this.clothes.map(({ id, x, z }) => ({ id, x, z })), water: [...this.water.keys()],
       sebi: this.sebi?.snapshot(),
       participants: this.phase === 'won' ? [...this.participants] : undefined,
     };

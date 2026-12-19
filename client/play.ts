@@ -58,6 +58,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     <div id="breath" role="alert" hidden><i></i><strong>${hiding.breathWarn}</strong><span>${hiding.breath}</span></div>
     <div id="sweater" role="status" hidden>${hiding.sweater}</div>
     <div id="draft" role="status" hidden></div>
+    <div id="carry" role="status" hidden>${hiding.carrying}</div>
     <div id="caught" role="alert" hidden><strong>${caught.ear}</strong><span>${caught.earDetail}</span></div>
   </div>`;
   const root = app.querySelector<HTMLElement>('.play')!;
@@ -80,9 +81,11 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let slowed = false;
   let rest = { x: 0, y: 0 };
   let drafts = '';
+  const carry = root.querySelector<HTMLElement>('#carry')!;
+  let carrying: string | undefined;
   const gauge = root.querySelector<HTMLElement>('.scale i')!;
   let selected: ReturnType<typeof targetInView> | undefined;
-  const aimed: { key?: string; state?: string; closed?: boolean; hidden?: string } = { state: 'none' };
+  const aimed: { key?: string; state?: string; closed?: boolean; hidden?: string; what?: string } = { state: 'none' };
   const joystick = root.querySelector<HTMLElement>('#stick')!;
   const handle = joystick.querySelector('i')!;
   const look = root.querySelector<HTMLElement>('#look')!;
@@ -336,6 +339,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // The breath circle takes the place of the "press USE to come out" card: coming out now gets you found.
     if (shelter.hidden !== (!hidden || !!check)) shelter.hidden = !hidden || !!check;
     if (slowed !== !!player.sweater) sweater.hidden = !(slowed = !!player.sweater);
+    if (carrying !== player.carrying) carry.hidden = !(carrying = player.carrying);
     const open = state.windows.map((room) => roomNames[room as keyof typeof roomNames]).join(', ');
     if (open !== drafts) {
       drafts = open;
@@ -356,13 +360,14 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (label.textContent !== room) label.textContent = room;
     // No aim point: the target is the nearest usable object in front. Hidden, the only action is to come out:
     // no outline, USE stays live.
-    selected = held ? undefined : inside ?? targetInView(player, yaw, latest);
+    selected = held ? undefined : inside ?? targetInView(player, yaw, { windows: latest.windows, carrying });
     const state = selected ? outlineState(selected.kind, selected.id, latest) : undefined;
-    const key = selected && !hidden ? shapeKey(selected.kind, selected.id, latest.closed) : undefined;
+    const key = selected && !hidden && selected.kind !== 'drop' ? shapeKey(selected.kind, selected.id, latest.closed) : undefined;
     outline.show(key, state ?? 'neutral', now, renderer);
     const closed = !!selected && latest.closed.includes(selected.id);
-    if (key === aimed.key && state === aimed.state && closed === aimed.closed && hidden === aimed.hidden) return;
-    Object.assign(aimed, { key, state, closed, hidden });
+    const what = selected && selected.kind + ':' + selected.id;
+    if (key === aimed.key && state === aimed.state && closed === aimed.closed && hidden === aimed.hidden && what === aimed.what) return;
+    Object.assign(aimed, { key, state, closed, hidden, what });
     const text = useLabel(selected, !!hidden);
     if (use.textContent !== text) use.textContent = text;
     use.classList.toggle('long', text.length > 5); // 'Ascunde-te' fits on one line in the round button
@@ -372,6 +377,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       : selected.kind === 'light' ? state === 'off' ? controls.on : controls.off
       : selected.kind === 'hide' ? hidden ? controls.unhide : controls.hide
       : selected.kind === 'window' ? controls.closeWindow
+      : selected.kind === 'clothes' ? controls.takeClothes : selected.kind === 'drop' ? controls.dropClothes
+      : selected.kind === 'tap' ? state === 'on' ? controls.tapOff : controls.tapOn
       : closed ? controls.open : controls.close);
     root.dataset.target = selected ? selected.kind + ':' + selected.id + ':' + state : '';
     use.disabled = !selected;

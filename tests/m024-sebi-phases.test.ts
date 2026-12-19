@@ -24,7 +24,7 @@ function act(round: ThermalRound, n: 1 | 2 | 3, temperature = n === 1 ? 0 : n ==
   Object.assign(round as unknown as { act: number; temperature: number }, { act: n, temperature });
 }
 function world(round: ThermalRound, extra: Partial<World> = {}): World {
-  return { round, closed: [], dark: [], windows: [], burned: [], noises: [], players: [], found: () => [], ...extra };
+  return { round, closed: [], dark: [], windows: [], burned: [], noises: [], lures: [], fix: () => {}, players: [], found: () => [], ...extra };
 }
 /** The watch alerts below `temperature` already happened (a jump in temperature would fire them all at once). */
 function calm(sebi: Sebi, round: ThermalRound) {

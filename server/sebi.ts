@@ -1,4 +1,4 @@
-import { ACTS, CHECK, EJECT, HABIT, HEAR, HUNT, HZ, LECTURE, SEBI, type Act, type Character } from '../shared/constants.ts';
+import { ACTS, CHECK, EJECT, HABIT, HEAR, HUNT, HZ, LECTURE, LURE, SEBI, type Act, type Character } from '../shared/constants.ts';
 import { Lecture } from './lecture.ts';
 import { doors, landmarks, roomAt, rooms, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { feeds } from '../shared/level/cameras.ts';
@@ -13,6 +13,11 @@ const control = landmarks.thermostat;
 /** A sound Sebi can walk toward. `loud` ones (a radiator knock, a creak) carry through the whole flat. */
 export interface Noise extends Point { kind: 'run' | 'knock' | 'clue' | 'creak'; loud?: boolean }
 
+/** Something a player set up to pull him away: he walks to `x, z` and fixes it. `since`: the tick it appeared.
+ *  A light only counts once he sees `look` (the lit room through its door) from where he is. */
+export interface Lure extends Point { kind: 'clothes' | 'light' | 'water'; id: string; since: number; look?: Point[] }
+const LURE_LINE = { clothes: 'L05', light: 'L08', water: 'W01' } as const;
+
 /** What Sebi reads and changes each tick: the round, doors, lights and windows (he opens doors on his way, turns
  *  lights off and opens windows as habits), the sounds of this tick, and the players he could see (hidden ones are
  *  left out). */
@@ -25,6 +30,9 @@ export interface World {
   /** Hiding spots he has checked once: he looks there first from then on. */
   burned: string[];
   noises: Noise[];
+  lures: Lure[];
+  /** He has dealt with the lure: the clothes are picked up, the light or the water is off. */
+  fix(lure: Lure): void;
   players: Player[];
   /** The check of `spot` is over: everyone in it who did not hold their breath comes out, and is returned. */
   found(spot: string): Player[];
@@ -70,6 +78,12 @@ export class Sebi {
   /** Act 3: ticks he still stands in the room he walked to. */
   private pause = 0;
   private huntRoom?: RoomId;
+  /** The lure he is walking to or fixing, how long he has been at it, and when each kind may pull him again. */
+  private lure?: Lure;
+  private fixing = 0;
+  private lureAt: Partial<Record<Lure['kind'], number>> = {};
+  /** No lure pulls him before this tick (a short breath after each one). */
+  private lureFree = 0;
   /** His latest line (manifest id) and how many he has said, so every screen plays each one once. */
   private line?: { id: string; n: number };
   private lines = 0;
@@ -145,7 +159,7 @@ export class Sebi {
 
   private lectureAt(player: Player) {
     this.resumeThermostat = this.state === 'GoToThermostat';
-    this.check = undefined;
+    this.check = this.lure = undefined;
     this.state = 'Lecture';
     this.target = player.character;
     this.lecture = new Lecture(player.character);
@@ -187,7 +201,7 @@ export class Sebi {
 
   private startEject(player: Player) {
     this.resumeThermostat = this.state === 'GoToThermostat';
-    this.check = undefined;
+    this.check = this.lure = undefined;
     this.state = 'EjectPlayer';
     this.target = player.character;
     this.holding = false;
@@ -237,7 +251,7 @@ export class Sebi {
     this.holding = false;
     this.trail = [];
     this.lecture = undefined;
-    this.check = undefined;
+    this.check = this.lure = undefined;
     this.path = [];
     this.state = 'Stare';
     // One more: this tick's own countdown runs right after the flip.
@@ -267,6 +281,33 @@ export class Sebi {
   /** Does he see this player? In the horror act every room is dark but the players carry torches. */
   private sight(player: Point, { closed, dark, round }: World) {
     return sees(this.pose, player, closed, dark, round.act === 3 ? HUNT.sight : undefined);
+  }
+
+  /** A lure pulls him off his routine (not off an alert, a check in progress or a player he is dealing with). */
+  private tempt(world: World) {
+    if (this.state !== 'Routine' && this.state !== 'Hunt' && this.state !== 'Investigate') return;
+    const now = world.round.elapsed;
+    if (now < this.lureFree) return;
+    const lure = world.lures.find((l) => now - l.since >= LURE.delayTicks && now >= (this.lureAt[l.kind] ?? 0)
+      && (!l.look || l.look.some((point) => sees(this.pose, point, world.closed, [], LURE.lightSight))));
+    if (!lure) return;
+    this.lure = lure;
+    this.lureAt[lure.kind] = now + LURE.cooldownTicks;
+    this.fixing = 0;
+    this.check = undefined;
+    this.travel('Distracted', lure);
+  }
+
+  /** At the lure: his line, a few seconds of fixing, then it is gone and he goes back to what he was doing. */
+  private fixLure(world: World) {
+    const lure = this.lure!;
+    if (this.fixing === 0) this.say(LURE_LINE[lure.kind], world.round.elapsed);
+    if (++this.fixing < LURE.fixTicks) return;
+    world.fix(lure);
+    this.lureAt[lure.kind] = world.round.elapsed + LURE.cooldownTicks;
+    this.lureFree = world.round.elapsed + LURE.gapTicks;
+    this.lure = undefined;
+    this.carryOn(world);
   }
 
   /** Walk toward the loudest thing he can hear: running from act 2 on (further in act 3), loud noises always. */
@@ -389,7 +430,15 @@ export class Sebi {
         this.check = undefined;
         this.travel('GoToThermostat', control);
       }
-      this.listen(world);
+      // On his way to a lure, or fixing it, he does not turn for footsteps (they would restart the fix forever).
+      if (this.state !== 'Distracted') this.listen(world);
+      this.tempt(world);
+    }
+    // The lure he was walking to is gone (someone turned the water off): never mind.
+    if (this.state === 'Distracted' && !world.lures.some((l) => l.kind === this.lure?.kind && l.id === this.lure.id)) {
+      this.lureFree = now + LURE.gapTicks;
+      this.lure = undefined;
+      this.carryOn(world);
     }
     if (this.state === 'EjectPlayer' && !this.holding) this.chase(world);
     if (this.state === 'Lecture') this.lecturing(world);
@@ -441,7 +490,10 @@ export class Sebi {
           break;
         }
         // The interactions that enter these states belong to later cards.
-        case 'Debate': case 'Distracted': case 'Stare': break;
+        case 'Distracted':
+          this.fixLure(world);
+          break;
+        case 'Debate': case 'Stare': break;
         case 'Lecture': break;
       }
     }
@@ -473,6 +525,7 @@ export class Sebi {
       moving: this.path.length > 0, alerts: this.alerts, speed: this.speed, nextAlert: this.nextAlert,
       visits: this.visits, seen: [...this.seen], ejections: this.ejections, lectures: this.lectures, target: this.target,
       ...(check ? { check } : {}), ...(this.line ? { say: this.line } : {}),
+      ...(this.lure && this.state === 'Distracted' ? { lure: { kind: this.lure.kind, id: this.lure.id } } : {}),
       ...(this.reading ? { left: Math.ceil(this.remaining / HZ) } : {}) };
   }
 }

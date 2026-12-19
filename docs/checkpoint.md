@@ -22,9 +22,14 @@ STATUS: IN PROGRESS (unattended run, 2026-12-19: M-024 + M-023 by the lead, then
   chips, TV watch row + Sebi subtitles. Tester (logs/m024/tester-2/): 13 new tests, sims 20/20 rounds no stuck
   (checks per act 0/51/133), browser checks a–e pass, phone 120 fps. Reviewer: 5 fixes applied.
 
+- Step 3 (lures): clothes from Sebi's dresser, running water in both bathrooms, a light he sees; `Distracted` state,
+  30 s per-kind cooldown from the pull, 8 s gap, lures still work in the act 3 hunt. Tester (logs/m024/tester-3/):
+  13 new tests, sims 20/20 no stuck (74 lures fixed, 33 dropped for an alert or the flip, none left open), browser
+  21/21, phone 94–120 fps. Reviewer: 4 fixes applied.
+
 ## Next
-- Steps 3–5 (lures, lectures, ghosts) are drafted in a scratch worktree, step 6 (red door) is being built there;
-  port, test, review, commit one by one.
+- Steps 4–8 are drafted (patches in `logs/m024/drafts/`, also in the scratch worktree): port, test, review, commit
+  one by one. Then steps 9–11, the pacing sim, the full run, both reports, then M-025.
 
 ---
 

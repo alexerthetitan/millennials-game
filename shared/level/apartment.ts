@@ -153,6 +153,10 @@ export const furniture = [
   item('bath2Sink', 'sink', box(421, 838, 457, 872), .85),
 ];
 export type Piece = typeof furniture[number];
+/** Sinks and showers whose water can be left running (a lure). */
+export const taps = furniture.filter((piece) => ['bathSink', 'bathtub', 'bath2Sink', 'bath2Shower'].includes(piece.id));
+/** Sebi's clothes are taken from his dresser. */
+export const CLOTHES_FROM = 'sebiDresser';
 
 // Four players stand on the green rug between the folded sofa and the coffee table, facing the TV.
 export const spawns = [650, 690, 730, 770].map((x) => ({ ...p(x, 160), yaw: Math.PI }));

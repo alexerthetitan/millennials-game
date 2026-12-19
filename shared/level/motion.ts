@@ -1,6 +1,6 @@
 import type { UseKind } from '../protocol.ts';
-import { HIDE, ROUND } from '../constants.ts';
-import { doors, furniture, roomAt, rooms, walls, windows, type Point, type Rect } from './apartment.ts';
+import { HIDE, LURE, ROUND } from '../constants.ts';
+import { CLOTHES_FROM, doors, furniture, landmarks, roomAt, rooms, taps, walls, windows, type Point, type Rect, type RoomId } from './apartment.ts';
 import { onCamera } from './cameras.ts';
 
 export const RADIUS = .18;
@@ -86,6 +86,26 @@ export function standSpot(id: string, from: Point): Point {
 export interface Scene {
   /** Rooms whose window is open (only an open window can be used: USE closes it). */
   windows?: readonly string[];
+  /** What this player carries: with clothes in their arms the only action is to throw them down. */
+  carrying?: string;
+}
+
+/** Where to stand at a fixture: 0.4 m off its edge, on the side of the room's middle. */
+export function approach(box: Rect, room: RoomId): Point {
+  const middle = landmarks.patrol[room];
+  const edge = { x: clamp(middle.x, box.x, box.x + box.w), z: clamp(middle.z, box.z, box.z + box.d) };
+  const dx = middle.x - edge.x, dz = middle.z - edge.z, k = .4 / (Math.hypot(dx, dz) || 1);
+  return { x: edge.x + dx * k, z: edge.z + dz * k };
+}
+
+/** The room a piece of furniture stands in. */
+export const pieceRoom = (box: Rect) => roomAt({ x: box.x + box.w / 2, z: box.z + box.d / 2 });
+
+/** Sinks, showers and Sebi's dresser within reach, from inside their room. */
+export function fixturesInReach(pos: Point) {
+  const id = roomAt(pos);
+  return furniture.filter((piece) => (taps.includes(piece) || piece.id === CLOTHES_FROM)
+    && distanceTo(pos, piece.box) < LURE.reach && pieceRoom(piece.box) === id && !throughWall(pos, piece.box));
 }
 const WINDOW_REACH = 1.3;
 
@@ -153,8 +173,9 @@ export function targetInView(pos: Point, yaw: number, scene: Scene = {}) {
 
 /** Every usable object in front, best first (see targetInView). */
 export function targetsInView(pos: Point, yaw: number, scene: Scene = {}) {
-  const near = nearby(pos);
   const candidates: { kind: UseKind; id: string; distance: number; score: number }[] = [];
+  if (scene.carrying === 'clothes') return [{ kind: 'drop' as UseKind, id: 'clothes', distance: 0, score: 0 }];
+  const near = nearby(pos);
   function consider(kind: UseKind, id: string, x: number, z: number) {
     const dx = x - pos.x, dz = z - pos.z;
     const distance = Math.hypot(dx, dz);
@@ -170,6 +191,10 @@ export function targetsInView(pos: Point, yaw: number, scene: Scene = {}) {
   if (near.light) {
     const point = rooms.find((room) => room.id === near.light)!.switch;
     consider('light', near.light, point.x, point.z);
+  }
+  for (const piece of fixturesInReach(pos)) {
+    const b = piece.box;
+    consider(piece.id === CLOTHES_FROM ? 'clothes' : 'tap', piece.id, clamp(pos.x, b.x, b.x + b.w), clamp(pos.z, b.z, b.z + b.d));
   }
   const open = windowInReach(pos, scene.windows);
   if (open) consider('window', open.room, clamp(pos.x, open.box.x, open.box.x + open.box.w), clamp(pos.z, open.box.z, open.box.z + open.box.d));

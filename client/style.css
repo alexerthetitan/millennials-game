@@ -148,3 +148,7 @@ body.in-game {
   border-radius: 99px; font-weight: 800; font-size: 3.4cqh; pointer-events: none; white-space: nowrap }
 #sweater { bottom: 9cqh; background: #ffd658; color: #111e2c }
 #draft { top: 13cqh; background: #bfe6ffe6; color: #0e2a40 }
+#carry { position: absolute; left: 50%; top: 21cqh; transform: translateX(-50%); z-index: 5; padding: 1.2cqh 3cqh;
+  border-radius: 99px; font-weight: 800; font-size: 3.2cqh; pointer-events: none; white-space: nowrap;
+  background: #c3a0ffe6; color: #111e2c }
+#carry[hidden] { display: none }

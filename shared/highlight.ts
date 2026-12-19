@@ -6,11 +6,13 @@ export const OUTLINE = { on: '#2fe37a', off: '#ff3348', neutral: '#ffd21f' } as 
 export type OutlineState = keyof typeof OUTLINE;
 
 /** On/off objects show their state; everything without one (doors, items, hiding spots) is neutral. */
-export function outlineState(kind: UseKind | 'item' | 'hide', id: string, state: Pick<Snapshot, 'heating' | 'dark'>): OutlineState {
+export function outlineState(kind: UseKind | 'item' | 'hide', id: string,
+  state: Pick<Snapshot, 'heating' | 'dark'> & Partial<Pick<Snapshot, 'water'>>): OutlineState {
   if (kind === 'thermostat') return state.heating ? 'on' : 'off';
   if (kind === 'light') return state.dark.includes(id as never) ? 'off' : 'on';
   // Only an open window is a target, and open is the bad state.
   if (kind === 'window') return 'off';
+  if (kind === 'tap') return state.water?.includes(id) ? 'on' : 'off';
   return 'neutral';
 }
 
@@ -32,5 +34,7 @@ export function pulse(ms: number) {
 export function useLabel(target: { kind: UseKind | 'hide' } | undefined, hidden: boolean) {
   if (hidden) return controls.exit;
   if (target?.kind === 'thermostat') return controls.hold;
+  if (target?.kind === 'clothes') return controls.take;
+  if (target?.kind === 'drop') return controls.drop;
   return target?.kind === 'hide' ? controls.hide : controls.use;
 }

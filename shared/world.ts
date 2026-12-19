@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import { CHARACTERS, COLORS, type Character } from './constants.ts';
 import { buildApartment } from './level/blockout.ts';
 import { TORCH, type ApartmentModel, type ThreeRenderer } from './level/model.ts';
-import { DOOR_ROOMS, roomAt, rooms, type RoomId } from './level/apartment.ts';
-import { RADIUS } from './level/motion.ts';
+import { DOOR_ROOMS, furniture, roomAt, rooms, taps, type RoomId } from './level/apartment.ts';
+import { LURE } from './constants.ts';
+import { pieceRoom, RADIUS } from './level/motion.ts';
 import type { Snapshot } from './protocol.ts';
 import { ro } from './strings.ro.ts';
 
@@ -51,6 +52,39 @@ function actor(character: Character | 'sebi') {
   return { group, material, tag };
 }
 
+/** Lure props: Sebi's clothes in a heap on the floor, and water running from a tap or a shower head. Simple shapes
+ *  until the art pass; each keeps the room it is in, so a TV feed draws only its own. */
+const CLOTH = ['#8d4fd1', '#f2efe6', '#2f6fb3', '#d94f4f'];
+function clothesPile() {
+  const group = new THREE.Group();
+  CLOTH.forEach((color, i) => {
+    const piece = new THREE.Mesh(new THREE.BoxGeometry(.34 - i * .04, .035, .26 - i * .03),
+      new THREE.MeshStandardMaterial({ color, roughness: .95 }));
+    piece.position.set((i % 2 - .5) * .12, .02 + i * .03, (i > 1 ? .08 : -.06));
+    piece.rotation.set((i - 1.5) * .08, i * 1.1, (1.5 - i) * .1);
+    group.add(piece);
+  });
+  group.visible = false;
+  return group;
+}
+/** Where the water leaves each fixture and how far it falls (metres); the model's own tap replaces `from` on attach. */
+const STREAMS: Record<string, { node?: string; from: number; to: number; radius: number }> = {
+  bathSink: { node: 'bath__bathSink_tap', from: 1.02, to: .84, radius: .012 },
+  bathtub: { node: 'bath__bathtub_shower_head', from: 1.9, to: .12, radius: .07 },
+  bath2Sink: { node: 'bath2__bath2Sink_tap', from: 1.02, to: .84, radius: .012 },
+  bath2Shower: { from: 2.0, to: .05, radius: .09 },
+};
+function waterStream(id: string) {
+  const { box } = furniture.find((piece) => piece.id === id)!;
+  const { from, to, radius } = STREAMS[id];
+  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius * .6, radius, 1, 10, 1, true),
+    new THREE.MeshBasicMaterial({ color: '#9fd8ff', transparent: true, opacity: .62, depthWrite: false, side: THREE.DoubleSide }));
+  mesh.scale.y = from - to;
+  mesh.position.set(box.x + box.w / 2, (from + to) / 2, box.z + box.d / 2);
+  mesh.visible = false;
+  return mesh;
+}
+
 /** Sky seen through the windows of the realistic apartment. */
 export const DAYLIGHT = '#d6e1ea';
 /** The same windows once the power is cut: night. */
@@ -79,6 +113,10 @@ export function createWorld(security = false) {
   npc.group.visible = false;
   scene.add(npc.group);
   let npcRoom: RoomId | undefined;
+  const piles = Array.from({ length: LURE.piles }, clothesPile);
+  const pileRooms: (RoomId | undefined)[] = [];
+  const streams = new Map(taps.map((piece) => [piece.id, { mesh: waterStream(piece.id), room: pieceRoom(piece.box), on: false }]));
+  scene.add(...piles, ...[...streams.values()].map((stream) => stream.mesh));
   const locations = new Map<Character, RoomId>();
   const characters = new Map(CHARACTERS.map((key) => [key, actor(key)]));
   const sun = new THREE.DirectionalLight('#fff4de', 1.65);
@@ -113,6 +151,15 @@ export function createWorld(security = false) {
     scene.remove(frame, ...leaves.values(), ...surfaces.values());
     for (const mesh of [frame, ...leaves.values(), ...surfaces.values()]) { mesh.geometry.dispose(); mesh.material.dispose(); }
     scene.add(loaded.root);
+    // The water falls from the model's own tap or shower head, where it has one.
+    for (const [id, { mesh }] of streams) {
+      const node = STREAMS[id].node && loaded.root.getObjectByName(STREAMS[id].node!);
+      if (!node) continue;
+      const at = new THREE.Box3().setFromObject(node).getCenter(new THREE.Vector3());
+      const to = STREAMS[id].to;
+      mesh.scale.y = Math.max(.1, at.y - to);
+      mesh.position.set(at.x, (at.y + to) / 2, at.z);
+    }
     if (environment) {
       // TV: the baked lightmaps carry the light; the environment only adds reflections and lights the actors.
       scene.environment = environment;
@@ -142,6 +189,15 @@ export function createWorld(security = false) {
       }
       for (const [id, leaf] of leaves) leaf.visible = state.closed.includes(id);
     }
+    piles.forEach((pile, i) => {
+      const heap = state.clothes[i];
+      pile.visible = !!heap;
+      pileRooms[i] = heap && roomAt(heap);
+      if (!heap) return;
+      pile.position.set(heap.x, 0, heap.z);
+      pile.rotation.y = heap.id * 2.4;
+    });
+    for (const [id, stream] of streams) stream.mesh.visible = stream.on = state.water.includes(id);
     const sebi = state.sebi;
     npcRoom = sebi ? roomAt(sebi) : undefined;
     npc.group.visible = !!sebi;
@@ -178,6 +234,9 @@ export function createWorld(security = false) {
     for (const nodes of model.byRoom.values()) for (const node of nodes) node.visible = true;
     for (const { group } of characters.values()) group.visible = true;
     npc.group.visible = true;
+    // Lure props too: the first dropped pile or running tap must not compile a shader mid-round.
+    for (const pile of piles) pile.visible = true;
+    for (const stream of streams.values()) stream.mesh.visible = true;
     for (const texture of model.lightmaps) renderer.initTexture(texture);
     if (compile) await compile();
     else {
@@ -198,6 +257,8 @@ export function createWorld(security = false) {
     if (model) for (const [room, nodes] of model.byRoom) for (const node of nodes) node.visible = seen.has(room);
     npc.group.visible = npcRoom === id;
     for (const [character, { group }] of characters) group.visible = locations.get(character) === id;
+    piles.forEach((pile, i) => { pile.visible = pileRooms[i] !== undefined && seen.has(pileRooms[i]!); });
+    for (const stream of streams.values()) stream.mesh.visible = stream.on && seen.has(stream.room);
   }
   function dispose() {
     TORCH.value = 0;

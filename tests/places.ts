@@ -59,6 +59,7 @@ export function walkTo(target: Point, pose: () => Point, send: (x: number, z: nu
   return false;
 }
 
-/** A full Sebi World from the fields a test cares about (step 2 added windows, burned spots, noises and `found`). */
+/** A full Sebi World from the fields a test cares about (step 2 added windows, burned spots, noises and `found`;
+ *  step 3 added lures and `fix`). */
 export const world = (w: Pick<World, 'round' | 'closed' | 'dark' | 'players'> & Partial<World>): World =>
-  ({ windows: [], burned: [], noises: [], found: () => [], ...w });
+  ({ windows: [], burned: [], noises: [], lures: [], fix: () => {}, found: () => [], ...w });

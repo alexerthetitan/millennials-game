@@ -57,7 +57,7 @@ function stage() {
 
 const state: Snapshot = {
   phase: 'won', cleared: true, temperature: 23, heating: true, act: 3, holdTicks: 0, tick: 0,
-  players: [], closed: [], dark: [], windows: [], participants: ['alex', 'rada'],
+  players: [], closed: [], dark: [], windows: [], clothes: [], water: [], participants: ['alex', 'rada'],
 };
 const socket = { emit() {}, on() {}, off() {} } as unknown as Connection;
 

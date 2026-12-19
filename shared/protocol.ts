@@ -13,6 +13,8 @@ export interface Player extends Intent {
   hidden?: string;
   /** Sebi left a sweater on them: slowed for a few seconds. */
   sweater?: boolean;
+  /** What they carry in their arms: Sebi's clothes, to throw on the floor as a lure. */
+  carrying?: 'clothes';
 }
 
 export interface Snapshot {
@@ -34,13 +36,18 @@ export interface Snapshot {
   dark: string[];
   /** Rooms whose window Sebi left open: each cools the flat until someone closes it. */
   windows: string[];
+  /** Sebi's clothes lying on the floor (lures). */
+  clothes: { id: number; x: number; z: number }[];
+  /** Taps and showers left running (furniture ids). */
+  water: string[];
 }
 
 export type Failure = { ok: false; error: 'wrongCode' | 'taken' | 'started' | 'needPlayer' | 'invalid' };
 export type Result = { ok: true } | Failure;
 export type JoinResult = { ok: true; token: string; character: Character | null } | Failure;
 export type Destination = 'select' | 'lobby' | 'replay' | 1;
-export type UseKind = 'door' | 'light' | 'thermostat' | 'hide' | 'window';
+/** `clothes`: take Sebi's clothes from his dresser; `drop`: throw them on the floor; `tap`: a sink or shower. */
+export type UseKind = 'door' | 'light' | 'thermostat' | 'hide' | 'window' | 'clothes' | 'drop' | 'tap';
 /** `id`: the target the phone outlined; the server takes it when it is still valid from the player's pose.
  *  `pitch` is ignored since M-019 (the target is the nearest usable object in front); kept for older clients. */
 export interface UseRequest { kind: UseKind; yaw: number; id?: string; pitch?: number }
@@ -94,6 +101,8 @@ export interface SebiSnapshot extends Intent {
   check?: { spot: string; phase: 'coming' | 'warn' | 'hold' };
   /** His latest voice line (id from the voice manifest) and its running number, so each is played once. */
   say?: { id: string; n: number };
+  /** The lure he is walking to or fixing. */
+  lure?: { kind: 'clothes' | 'light' | 'water'; id: string };
   /** Seconds left of the gas bill: the safe window the TV announces. */
   left?: number;
 }

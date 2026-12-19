@@ -23,7 +23,7 @@ function player(x: number, ack = 0): Player {
 function snapshot(tick: number, x: number): Snapshot {
   return {
     phase: 'playing', tick, players: [player(x)], temperature: 0, heating: false, act: 1, holdTicks: 0,
-    cleared: false, closed: [], dark: [], windows: [],
+    cleared: false, closed: [], dark: [], windows: [], clothes: [], water: [],
     sebi: { x: x + 1, z: row, yaw: east.yaw, state: 'Routine', activity: 'mirror', variant: 0,
       alerts: 0, nextAlert: 5, visits: 0, speed: 1.4, moving: true, seen: [], ejections: 0, lectures: 0, target: null },
   };
