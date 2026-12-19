@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Room } from '../server/room.ts';
-import { doors, furniture, landmarks, roomAt, rooms, spawns, walls, WALL_HEIGHT, type Point, type Rect } from '../shared/level/apartment.ts';
+import { doors, furniture, landmarks, p, roomAt, rooms, spawns, walls, WALL_HEIGHT, WIDEN, widen, type Point, type Rect } from '../shared/level/apartment.ts';
 import { blocked, move, nearby, RADIUS, targetInView } from '../shared/level/motion.ts';
 import { door, lightSwitch, piece, walkTo } from './places.ts';
 
@@ -20,6 +20,24 @@ function contains(box: Rect, point: Point): boolean {
   return point.x >= box.x && point.x <= box.x + box.w && point.z >= box.z && point.z <= box.z + box.d;
 }
 
+/** Free span [west face, east face] of a room area along its middle row (areas run to the middle of the walls). */
+function faces(area: Rect) {
+  const z = area.z + area.d / 2;
+  const solid = (x: number) => walls.some((w) => x >= w.x && x <= w.x + w.w && z >= w.z && z <= w.z + w.d);
+  let x0 = area.x + area.w / 2, x1 = x0;
+  while (x0 > area.x - .1 && !solid(x0 - .001)) x0 -= .001;
+  while (x1 < area.x + area.w + .1 && !solid(x1 + .001)) x1 += .001;
+  return [x0, x1] as const;
+}
+/** Width as plan v3 measured it: between the wall faces where the area touches the thick hall wall line (step 7),
+ *  otherwise to the middle of the walls as before. */
+function inner(area: Rect) {
+  const seam = { x0: p(WIDEN.from, 0).x, x1: p(WIDEN.to, 0).x };
+  if (area.x >= seam.x1 || area.x + area.w <= seam.x0) return area.w;
+  const [x0, x1] = faces(area);
+  return x1 - x0;
+}
+
 test('plan v3 sets the rooms, footprint and the legend sizes', () => {
   assert.equal(rooms.length, 8);
   assert.equal(doors.length, 7);
@@ -29,13 +47,15 @@ test('plan v3 sets the rooms, footprint and the legend sizes', () => {
   assert.equal(new Set(furniture.map((item) => item.id)).size, furniture.length);
   close(Math.min(...walls.map((wall) => wall.x)), 0, 'west wall', 0.05);
   close(Math.min(...walls.map((wall) => wall.z)), 0, 'north wall', 0.05);
-  close(Math.max(...walls.map((wall) => wall.x + wall.w)), 12.27, 'east wall', 0.05);
+  // Step 7: the thick hall wall makes the flat half a metre wider (everything east of it moved).
+  close(Math.max(...walls.map((wall) => wall.x + wall.w)), widen(12.27), 'east wall', 0.05);
   close(Math.max(...walls.map((wall) => wall.z + wall.d)), 12.18, 'south wall', 0.05);
   // Legend sizes of plan v3 (estimated ±10-15 %). Sebi's area also holds the 0.8 m closed balcony.
   const legend = { living: [4.6, 4.6], kitchen: [4.2, 2.4], bath: [1.8, 2.6], sebi: [3.8 + .8, 4.4], andrei: [3.4, 3.4], gaming: [3.4, 3.4] } as const;
   for (const [id, [w, d]] of Object.entries(legend)) {
     const area = rooms.find((room) => room.id === id)!.areas[0];
-    close(area.w, w, `${id} width`, w * .08);
+    // Width between the wall faces: since step 7 the thick hall wall line takes a larger slice of the areas beside it.
+    close(inner(area), w, `${id} width`, w * .08);
     close(area.d, d, `${id} depth`, d * .08);
   }
   for (const id of ['livingDesk', 'livingSofa', 'livingWardrobe', 'livingRug', 'coffeeTable', 'livingTvUnit', 'fridge',
@@ -58,12 +78,13 @@ test('bath 2 follows plan v3.5: WC by the door, shower tray in the SE corner, si
   const ids = furniture.filter((item) => roomAt(center(item.box)) === 'bath2').map((item) => item.id).sort();
   assert.deepEqual(ids, ['bath2Shower', 'bath2Sink', 'bath2Toilet']);
   const toilet = piece('bath2Toilet').box, shower = piece('bath2Shower').box, sink = piece('bath2Sink').box;
-  close(room.w, 1.42, 'bath 2 width', .1);
+  close(inner(room), 1.42, 'bath 2 width', .1);
   close(room.d, 1.85, 'bath 2 depth', .1);
   close(shower.w, .8, 'shower tray width', .05);
   close(shower.d, .8, 'shower tray depth', .05);
-  assert.ok(toilet.x + toilet.w > room.x + room.w - .05 && toilet.z < room.z + room.d / 2, 'WC on the east wall near the door');
-  assert.ok(shower.x + shower.w > room.x + room.w - .05 && shower.z + shower.d > room.z + room.d - .05, 'shower in the SE corner');
+  const eastFace = faces(room)[1];
+  assert.ok(toilet.x + toilet.w > eastFace - .1 && toilet.z < room.z + room.d / 2, 'WC on the east wall near the door');
+  assert.ok(shower.x + shower.w > eastFace - .1 && shower.z + shower.d > room.z + room.d - .05, 'shower in the SE corner');
   assert.ok(sink.x < room.x + .05 && sink.z + sink.d > room.z + room.d - .05, 'sink in the SW corner');
 });
 
@@ -250,15 +271,15 @@ test('USE picks the closest visible control and ignores unreachable or off-camer
   assert.equal(roomAt(throughWall), 'bath');
   assert.equal(targetInView(throughWall, -east), undefined);
   // In the living room by its door: the switch is closer, then the door is.
-  assert.equal(targetInView({ x: 7.95, z: 4.1 }, south)?.kind, 'light');
-  assert.equal(targetInView({ x: 7.2, z: 4.3 }, south)?.kind, 'door');
+  assert.equal(targetInView({ x: widen(7.95), z: 4.1 }, south)?.kind, 'light');
+  assert.equal(targetInView({ x: widen(7.2), z: 4.3 }, south)?.kind, 'door');
   // Next to the couch nothing is in reach.
   const couch = piece('livingSofa').box;
-  assert.equal(targetInView({ x: 9.5, z: couch.z + couch.d + .37 }, east), undefined);
+  assert.equal(targetInView({ x: widen(9.5), z: couch.z + couch.d + .37 }, east), undefined);
 });
 
 test('the bath 2 door cannot be used through the hall dividing wall', () => {
-  const byFrontDoor = { x: 8.25, z: 9.8 };
+  const byFrontDoor = { x: widen(8.25), z: 9.8 };
   assert.equal(roomAt(byFrontDoor), 'hall');
   assert.equal(blocked(byFrontDoor, []), false);
   assert.notEqual(nearby(byFrontDoor).door, 'bath2');

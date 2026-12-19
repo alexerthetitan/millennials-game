@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { OUTLINE, outlineState, pulse, PULSE, shapeKey, useLabel } from '../shared/highlight.ts';
 import { targetShapes } from '../shared/level/blockout.ts';
 import { hullGeometry } from '../client/outline.ts';
-import { doors, landmarks, roomAt, rooms, walls } from '../shared/level/apartment.ts';
+import { doors, landmarks, roomAt, rooms, walls, widen } from '../shared/level/apartment.ts';
 import { byAndreiBed, piece } from './places.ts';
 import { blocked, hideSpots, nearby, targetInView } from '../shared/level/motion.ts';
 import { Room } from '../server/room.ts';
@@ -93,7 +93,7 @@ test('no reticle or aim dot on the phone or the TV', () => {
 test('only an object in reach is outlined: the switch near the living door, nothing on the couch', () => {
   const facingEast = -Math.PI / 2, facingSouth = Math.PI;
   // Inside the living room by its door (the switch is on the south wall, east of the door).
-  const bySwitch = { x: 7.95, z: 4.1 }, byDoor = { x: 7.2, z: 4.3 };
+  const bySwitch = { x: widen(7.95), z: 4.1 }, byDoor = { x: widen(7.2), z: 4.3 };
   assert.equal(roomAt(bySwitch), 'living');
   assert.equal(roomAt(byDoor), 'living');
   const atSwitch = targetInView(bySwitch, facingSouth)!;
@@ -101,7 +101,7 @@ test('only an object in reach is outlined: the switch near the living door, noth
   assert.equal(targetInView(byDoor, facingSouth)?.kind, 'door');
   assert.equal(targetInView(landmarks.thermostat, facingEast)?.kind, 'thermostat');
   const couch = piece('livingSofa').box;
-  const onCouch = { x: 9.5, z: couch.z + couch.d + .37 };
+  const onCouch = { x: widen(9.5), z: couch.z + couch.d + .37 };
   assert.equal(roomAt(onCouch), 'living');
   for (const yaw of [0, facingEast, facingSouth, -facingEast]) assert.equal(targetInView(onCouch, yaw), undefined);
   assert.equal(targetInView(bySwitch, 0), undefined, 'nothing behind the player');
@@ -114,7 +114,7 @@ test('facing decides between a door and its switch: facing the door picks the do
   const doorAt = { x: door.x + door.w / 2, z: door.z + door.d / 2 };
   const face = (from: { x: number; z: number }, to: { x: number; z: number }) => Math.atan2(-(to.x - from.x), -(to.z - from.z));
   let both = 0;
-  for (let x = 6.8; x < 8.4; x += .05) {
+  for (let x = widen(6.8); x < widen(8.4); x += .05) {
     for (let z = 3.3; z < 4.6; z += .05) {
       const at = { x, z };
       if (roomAt(at) !== 'living' || blocked(at, [])) continue;
@@ -134,7 +134,7 @@ test('facing decides between a door and its switch: facing the door picks the do
 
 test('a nearer door off to the side does not hide the door straight ahead', () => {
   // Hall, just south of the living room's glass door, with the kitchen door nearer but off to the side.
-  const at = { x: 7.43, z: 5.6 };
+  const at = { x: widen(7.43), z: 5.6 };
   assert.equal(roomAt(at), 'hall');
   assert.equal(nearby(at).door, 'kitchen', 'the kitchen door is the nearest');
   const target = targetInView(at, 0);
@@ -147,7 +147,7 @@ test('the server toggles the door the player targeted, not just the nearest one'
   room.join('b', 'ABCD'); room.pick('b', 'rada');
   room.start();
   const sessions = (room as unknown as { sessions: Map<string, { character: string | null; pose: { x: number; z: number; yaw: number } }> }).sessions;
-  for (const s of sessions.values()) if (s.character === 'alex') s.pose = { x: 7.43, z: 5.6, yaw: 0 };
+  for (const s of sessions.values()) if (s.character === 'alex') s.pose = { x: widen(7.43), z: 5.6, yaw: 0 };
   room.use('a', { kind: 'door', yaw: 0, id: 'living' });
   assert.deepEqual(room.snapshot().closed, ['living']);
   // A stale id (not in reach) does nothing: the player saw something else lit up.

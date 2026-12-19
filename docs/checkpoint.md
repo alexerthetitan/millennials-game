@@ -44,8 +44,17 @@ STATUS: IN PROGRESS (unattended run, 2026-12-19: M-024 + M-023 by the lead, then
   with screenshots of every part; phone 68–74 fps in the red room; flip hitch up to 317 ms on the TV. Reviewer: 8
   fixes; tester's 8 bugs fixed. Known weak: thermostat in Sebi's hands is tiny on the TV, clock plate floats.
 
+- Step 7 (apartment): hall divider about 0.6 m thick (`WIDEN` in the level data, `widenModel` + `sliceAt` on the
+  loaded GLB), black murk in that passage in horror, real mirror reflections in both bathrooms on phones (own body
+  shown). Tester (logs/m024/tester-78/): 9 new tests, collision along the wall exact, 8 TV feeds framed as before,
+  sim 20/20; mirror costs about 20 fps facing it on the emulated phone (120 → 100), nothing elsewhere.
+  Known weak: the divider's end face and the cube shelf's baked shadow are smeared (needs Blender + re-bake).
+- Step 8 (horror UI): `.horror` skin for the phone HUD, the midnight lecture sheet and the TV wall (paper centre
+  panel, torn tags). Tester: HUD boxes equal to the normal ones within 2 px (paper tilt aside), lecture sheets fit
+  844×390 and 667×375 in every stage, horror CSS costs ≤ 3 fps. Gaps against the locked pictures are in the report.
+
 ## Next
-- Steps 7–11 and the pacing change are drafted and already reviewed in the scratch worktree; per-step patches and
+- Steps 9–11 and the pacing change are drafted and already reviewed in the scratch worktree; per-step patches and
   fix scripts are in `logs/m024/drafts/` (step5…step11.patch, step12-pacing.patch, fix6a/6b….py). For each step:
   `git apply --3way` the patch, run its fix scripts, tester (unit tests + browser), `npm run check`, commit.
   Then the full run, both reports, then M-025.

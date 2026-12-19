@@ -7,7 +7,7 @@ import { HZ, LECTURE } from '../shared/constants.ts';
 import { sebiTakes } from '../shared/data/sebi-questions.ts';
 import type { LectureView, Snapshot } from '../shared/protocol.ts';
 import { sees } from '../server/navigation.ts';
-import { landmarks, roomAt } from '../shared/level/apartment.ts';
+import { landmarks, roomAt, widen } from '../shared/level/apartment.ts';
 import { blocked, nearby } from '../shared/level/motion.ts';
 import { atHallSwitch, center, door, facing, inFront, sebiStart, world } from './places.ts';
 
@@ -129,8 +129,8 @@ test('the lecture poses: next to the hall switch in his sight, by the living doo
 });
 
 // Alex in the living room right by its door; Sebi 0.9 m north of them facing south (his anime heading).
-const byLivingDoor = { player: { x: 7.43, z: 4.4 }, sebi: { x: 7.43, z: 3.5, yaw: Math.PI } };
-const kitchen = { x: 9.0, z: 6.4 };
+const byLivingDoor = { player: { x: widen(7.43), z: 4.4 }, sebi: { x: widen(7.43), z: 3.5, yaw: Math.PI } };
+const kitchen = { x: widen(9.0), z: 6.4 };
 
 // Sebi stands in the hallway facing south; Alex is 0.9 m away next to the hall light switch.
 function caughtAtSwitch() {

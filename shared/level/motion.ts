@@ -123,7 +123,8 @@ export function fixturesInReach(pos: Point) {
   return furniture.filter((piece) => (taps.includes(piece) || piece.id === CLOTHES_FROM)
     && distanceTo(pos, piece.box) < LURE.reach && pieceRoom(piece.box) === id && !throughWall(pos, piece.box));
 }
-const WINDOW_REACH = 1.3;
+// The kitchen's window is behind the table and the corner bench: 1.75 m from the nearest free floor.
+const WINDOW_REACH = 2.3;
 
 /** The open window of this room within reach (furniture stands under most windows, so the reach is generous). */
 export function windowInReach(pos: Point, open: readonly string[] = []) {

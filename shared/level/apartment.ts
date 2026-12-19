@@ -7,10 +7,31 @@ export type Rect = Point & { w: number; d: number };
 export const WALL_HEIGHT = 2.6;
 export const PLAN = { pxPerMetre: 66, origin: { x: 73, z: 73 } } as const;
 const m = (px: number, origin: number) => Math.round((px - origin) / PLAN.pxPerMetre * 1000) / 1000;
-export const p = (x: number, z: number): Point => ({ x: m(x, PLAN.origin.x), z: m(z, PLAN.origin.z) });
+/** Gameplay v2 §6b: the wall between the inner hall and the entrance hall (it holds the mirror) is five times as
+ *  thick, about 0.6 m. Nothing gets smaller: everything east of it (entrance hall, kitchen, living room) moves east
+ *  by `by` plan pixels, so the flat is half a metre wider. Plan x between `from` and `to` (the east 5 px of that
+ *  wall line, which runs the whole depth of the flat) is stretched; the plan image and the numbers below stay as
+ *  measured. The loaded model gets the same stretch (model.ts), until the Blender scene is rebuilt this way. */
+export const WIDEN = { from: 515, to: 520, by: 32 } as const;
+const wide = (px: number) => px + WIDEN.by * Math.min(1, Math.max(0, (px - WIDEN.from) / (WIDEN.to - WIDEN.from)));
+/** The same stretch for a world x in metres (the model's vertices, camera mounts). */
+export function widen(x: number) {
+  return (wide(x * PLAN.pxPerMetre + PLAN.origin.x) - PLAN.origin.x) / PLAN.pxPerMetre;
+}
+export const p = (x: number, z: number): Point => ({ x: m(wide(x), PLAN.origin.x), z: m(z, PLAN.origin.z) });
 /** Box from plan pixel corners [x0, z0) to [x1, z1). */
 const box = (x0: number, z0: number, x1: number, z1: number): Rect =>
-  ({ ...p(x0, z0), w: (x1 - x0) / PLAN.pxPerMetre, d: (z1 - z0) / PLAN.pxPerMetre });
+  ({ ...p(x0, z0), w: Math.round((wide(x1) - wide(x0)) / PLAN.pxPerMetre * 1e6) / 1e6, d: (z1 - z0) / PLAN.pxPerMetre });
+
+/** Furniture that stands across the stretched band keeps its size: it stays or moves as a whole, by its middle.
+ *  `straddlers` lists those pieces as they were measured (metres), for the model's same decision. */
+export const straddlers: { x: number; z: number; w: number; d: number; moved: boolean }[] = [];
+const rigid = (x0: number, z0: number, x1: number, z1: number): Rect => {
+  const moved = (x0 + x1) / 2 >= (WIDEN.from + WIDEN.to) / 2;
+  const w = (x1 - x0) / PLAN.pxPerMetre, d = (z1 - z0) / PLAN.pxPerMetre;
+  straddlers.push({ x: m(x0, PLAN.origin.x), z: m(z0, PLAN.origin.z), w, d, moved });
+  return { x: m(x0 + (moved ? WIDEN.by : 0), PLAN.origin.x), z: m(z0, PLAN.origin.z), w, d };
+};
 
 /** The red room (act 3) is a copy of Sebi's room that stands `dx` metres east of the flat, far outside it, reached
  *  only through the red door (a teleport). `door`: the hall door that turns red. */
@@ -120,7 +141,7 @@ export const furniture = [
   item('kitchenBins', 'bin', box(602, 515, 624, 545), .45),
   item('kitchenCounter', 'counter', box(625, 513, 879, 545), .9),
   // Halls (the cube shelf sits 10 px left of the plan so the glass door keeps a 0.68 m way through)
-  item('cubeShelf', 'shelf', box(486, 395, 545, 419), .8),
+  item('cubeShelf', 'shelf', rigid(486, 395, 545, 419), .8),
   item('washingMachine', 'washer', box(475, 326, 508, 362), .85),
   item('builtInWardrobe', 'wardrobe', box(482, 659, 511, 733), 2.4),
   item('shoeRack', 'rack', box(530, 600, 552, 640), .5),
@@ -188,7 +209,8 @@ export const landmarks = {
   /** Reading the gas bill at the kitchen table. */
   bill: { ...p(735, 493), yaw: -Math.PI / 2 },
   /** Opening a window to air the flat out. */
-  airKitchen: { ...p(821, 496), yaw: -Math.PI / 2 },
+  // West of the south stool: the pocket between that stool and the bench, right under the window, is closed in.
+  airKitchen: { ...p(764, 494), yaw: -Math.PI / 2 },
   airLiving: { ...p(806, 230), yaw: -Math.PI / 2 },
   /** Every lecture happens in the kitchen: Sebi by the fridge, the player in front of him. */
   lecture: { sebi: { ...p(672, 453), yaw: -Math.PI / 2 }, player: { ...p(700, 453), yaw: Math.PI / 2 } },

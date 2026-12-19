@@ -482,7 +482,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       camera.rotation.set(pitch, yaw, 0, 'YXZ');
     }
     updateAim(player, now);
-    world.view(camera.position);
+    world.view(camera.position, ghost ? undefined : yaw);
     world.update(state, me);
     renderer.render(world.scene, camera);
   });

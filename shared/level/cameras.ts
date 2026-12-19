@@ -1,4 +1,4 @@
-import { furniture, RED, walls, WALL_HEIGHT, type Point, type RoomId } from './apartment.ts';
+import { furniture, RED, walls, WALL_HEIGHT, widen, type Point, type RoomId } from './apartment.ts';
 
 export interface Feed {
   id: RoomId;
@@ -13,6 +13,7 @@ export interface Feed {
 export const CAMERA = { height: 2.48, aimHeight: .66, fov: 74, aspect: 16 / 9 } as const;
 
 // Same rough order as the plan, leaving slot 4 for the shared instrument panel.
+// Mounts and aims as measured on plan v3; `widen` moves the ones east of the thick hall wall with their rooms.
 export const feeds: Feed[] = [
   // Plan v3: one ceiling corner per room, aimed across it. The hall camera looks down the corridor from its top end,
   // so it sees the eject drop, Sebi's clothes and mirror stops and the corridor doors.
@@ -26,7 +27,7 @@ export const feeds: Feed[] = [
   { id: 'sebi', slot: 6, x: 4.71, z: 4.8, tx: 2.23, tz: 2.23 },
   { id: 'andrei', slot: 7, x: 5.11, z: 8.53, tx: 3.14, tz: 6.47 },
   { id: 'gaming', slot: 8, x: 5.11, z: 8.73, tx: 3.14, tz: 10.86 },
-];
+].map((feed) => ({ ...feed, id: feed.id as RoomId, x: widen(feed.x), tx: widen(feed.tx) }));
 
 /** The feed as it is in this act: from the flip on, Andrei's camera is the red room's (the copy of Sebi's camera). */
 export function feedView(feed: Feed, act: number): Feed {

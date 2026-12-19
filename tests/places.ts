@@ -1,7 +1,7 @@
 // Named test poses on plan v3, derived from the level data where possible.
 // Each test asserts the preconditions it relies on (room, sight, reach), so a layout change fails loudly.
 import { EYE_HEIGHT, HZ, WALK_SPEED } from '../shared/constants.ts';
-import { doors, furniture, landmarks, rooms, type Point, type Rect } from '../shared/level/apartment.ts';
+import { doors, furniture, landmarks, rooms, widen, type Point, type Rect } from '../shared/level/apartment.ts';
 import { route } from '../server/navigation.ts';
 import type { World } from '../server/sebi.ts';
 import type { Room } from '../server/room.ts';
@@ -42,7 +42,7 @@ export const byAndreiBed = { x: 3.0, z: 7.4, yaw: Math.PI };
 export const down = -.9;
 
 /** Next to the hall light switch, and a Sebi 0.9 m north of the player facing them (his anime heading). */
-export const atHallSwitch = { player: { x: 7.55, z: 9.8 }, sebi: { x: 7.55, z: 8.9, yaw: Math.PI } };
+export const atHallSwitch = { player: { x: widen(7.55), z: 9.8 }, sebi: { x: widen(7.55), z: 8.9, yaw: Math.PI } };
 
 /** Drive a player by stick input along Sebi's nav grid to `target`. Returns true once there. */
 export function walkTo(target: Point, pose: () => Point, send: (x: number, z: number) => void, tick: () => void,

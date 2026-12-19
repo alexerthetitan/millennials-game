@@ -4,7 +4,7 @@ import { prediction } from '../client/prediction.ts';
 import { TICK_MS, WALK_SPEED } from '../shared/constants.ts';
 import { timeline } from '../shared/interpolation.ts';
 import { blocked, move } from '../shared/level/motion.ts';
-import { roomAt, walls, type Point } from '../shared/level/apartment.ts';
+import { roomAt, walls, widen, type Point } from '../shared/level/apartment.ts';
 import type { Intent, Player, Snapshot } from '../shared/protocol.ts';
 
 const frameMs = 1000 / 60;
@@ -14,7 +14,7 @@ const still: Intent = { ...east, x: 0 };
 const jitter = [0, 30, -15, 15, -30, 10, -10];
 // A row across the hall between the cube shelf and the kitchen door, ending at the hall's east wall.
 const row = 5.5;
-const hallWall = walls.find((w) => w.z <= row && w.z + w.d >= row && w.x > 7.5 && w.x < 8)!;
+const hallWall = walls.find((w) => w.z <= row && w.z + w.d >= row && w.x > widen(7.5) && w.x < widen(8))!;
 
 function player(x: number, ack = 0): Player {
   return { character: 'alex', connected: true, x, z: row, yaw: east.yaw, ack };
@@ -81,7 +81,7 @@ test('local prediction responds immediately and stays smooth at 60 fps with 150 
 });
 
 test('prediction and reconciliation keep the capsule on the correct side of the hallway wall', (t) => {
-  const start = 6.4;
+  const start = widen(6.4) + (widen(7.88) - 7.88); // 1.48 m short of the hall's east wall, as on plan v3
   assert.equal(roomAt({ x: start, z: row }), 'hall');
   assert.equal(blocked({ x: start, z: row }, []), false);
   const { authoritative, frames } = simulateWalk(start);

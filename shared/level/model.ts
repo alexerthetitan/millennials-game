@@ -13,7 +13,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { CLOTHES_FROM, DOOR_ROOMS, rooms, taps, type RoomId } from './apartment.ts';
+import { CLOTHES_FROM, DOOR_ROOMS, PLAN, rooms, straddlers, taps, WIDEN, widen, type RoomId } from './apartment.ts';
 import { hideSpots } from './motion.ts';
 
 const ROOM_IDS: ReadonlySet<string> = new Set(rooms.map((r) => r.id));
@@ -70,6 +70,8 @@ export interface ApartmentModel {
   /** Top-level nodes by the room they belong to (door leaves are not in it: they stay drawn). TV feeds draw only
    *  their room and the rooms behind its doors (M-021). */
   byRoom: Map<RoomId, THREE.Object3D[]>;
+  /** The bathroom mirrors' glass, as world boxes (phones put a real reflection on them). */
+  mirrors: { room: RoomId; box: THREE.Box3; arch: boolean }[];
   /** The meshes of the thermostat on Sebi's wall (hidden while it is behind the red door). */
   thermostat: THREE.Mesh[];
   /** Every room's on and off lightmap, to upload before the first switch is flipped. */
@@ -260,6 +262,113 @@ function bakedGeometry(mesh: THREE.Mesh, names: readonly string[]) {
   return geometry;
 }
 
+/** Cuts the triangles of a baked geometry along the planes x = cut (every attribute is interpolated), so that a
+ *  stretch between two cuts stays between them: a floor that only reaches into the band keeps its baked light in
+ *  place everywhere else. */
+function sliceAt(geometry: THREE.BufferGeometry, cuts: readonly number[]) {
+  const names = Object.keys(geometry.attributes);
+  const attrs = names.map((name) => geometry.getAttribute(name) as THREE.BufferAttribute);
+  const stride = attrs.reduce((sum, attr) => sum + attr.itemSize, 0);
+  const offsets = attrs.map((_, i) => attrs.slice(0, i).reduce((sum, attr) => sum + attr.itemSize, 0));
+  const px = offsets[names.indexOf('position')];
+  const index = geometry.index!.array;
+  const read = (i: number) => {
+    const vertex = new Float32Array(stride);
+    attrs.forEach((attr, a) => { for (let c = 0; c < attr.itemSize; c++) vertex[offsets[a] + c] = attr.getComponent(i, c); });
+    return vertex;
+  };
+  /** One side of a convex polygon (Sutherland–Hodgman); sign 1 keeps x <= cut, -1 keeps x >= cut. */
+  const clip = (polygon: Float32Array[], cut: number, sign: number) => {
+    const kept: Float32Array[] = [];
+    polygon.forEach((a, i) => {
+      const b = polygon[(i + 1) % polygon.length];
+      const ain = (a[px] - cut) * sign <= 0, bin = (b[px] - cut) * sign <= 0;
+      if (ain) kept.push(a);
+      if (ain !== bin) {
+        const t = (cut - a[px]) / (b[px] - a[px]);
+        const between = a.map((value, c) => value + (b[c] - value) * t);
+        between[px] = cut;
+        kept.push(between);
+      }
+    });
+    return kept;
+  };
+  const out: number[] = [];
+  const sliced = new THREE.BufferGeometry();
+  const groups = geometry.groups.length ? geometry.groups : [{ start: 0, count: index.length, materialIndex: 0 }];
+  for (const group of groups) {
+    const start = out.length / stride;
+    for (let t = group.start; t < group.start + group.count; t += 3) {
+      let polygons: Float32Array[][] = [[read(index[t]), read(index[t + 1]), read(index[t + 2])]];
+      for (const cut of cuts) {
+        polygons = polygons.flatMap((polygon) => polygon.every((v) => v[px] <= cut + 1e-5) || polygon.every((v) => v[px] >= cut - 1e-5)
+          ? [polygon] : [clip(polygon, cut, 1), clip(polygon, cut, -1)].filter((part) => part.length >= 3));
+      }
+      for (const polygon of polygons) {
+        for (let k = 1; k < polygon.length - 1; k++) for (const vertex of [polygon[0], polygon[k], polygon[k + 1]]) out.push(...vertex);
+      }
+    }
+    if (geometry.groups.length) sliced.addGroup(start, out.length / stride - start, group.materialIndex);
+  }
+  const count = out.length / stride;
+  attrs.forEach((attr, a) => {
+    const data = new Float32Array(count * attr.itemSize);
+    for (let i = 0; i < count; i++) for (let c = 0; c < attr.itemSize; c++) data[i * attr.itemSize + c] = out[i * stride + offsets[a] + c];
+    sliced.setAttribute(names[a], new THREE.BufferAttribute(data, attr.itemSize));
+  });
+  sliced.setIndex(Array.from({ length: count }, (_, i) => i));
+  return sliced;
+}
+
+/** Gameplay v2 §6b: the model was built on the plan as measured; the game's flat has the thick hall wall
+ *  (apartment.ts WIDEN). Everything east of the wall line moves east; what crosses the line (that wall, floors,
+ *  ceilings, the mirror on the wall's end) is stretched vertex by vertex. Runs once, before anything reads world
+ *  positions. Returns the meshes it stretched (now in world space, directly under `root`). */
+export function widenModel(root: THREE.Group) {
+  const from = (WIDEN.from - PLAN.origin.x) / PLAN.pxPerMetre, to = (WIDEN.to - PLAN.origin.x) / PLAN.pxPerMetre;
+  const shift = WIDEN.by / PLAN.pxPerMetre;
+  const meshes: THREE.Mesh[] = [];
+  root.traverse((node) => { if (node instanceof THREE.Mesh) meshes.push(node); });
+  // Decide from the positions as loaded: moving a parent must not move its children twice.
+  const plans = meshes.map((mesh) => {
+    const box = new THREE.Box3().setFromBufferAttribute(mesh.geometry.getAttribute('position') as THREE.BufferAttribute)
+      .applyMatrix4(mesh.matrixWorld);
+    const plan = { mesh, world: mesh.matrixWorld.clone(), east: box.min.x >= to, across: box.max.x > from && box.min.x < to };
+    // Only the shell (walls, floors, ceilings, frames) and the mirror on the wall's end stretch. Furniture and
+    // decor keep their shape: a piece that stands across the band stays or moves whole, as its collider does.
+    let named: THREE.Object3D = mesh;
+    while (named.parent && !named.name.includes('__') && named.parent !== root) named = named.parent;
+    if (/^(?:shell|door)__/i.test(named.name) || /divider_mirror/i.test(named.name)) return plan;
+    const cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2;
+    const piece = straddlers.find((s) => cx >= s.x - .05 && cx <= s.x + s.w + .05 && cz >= s.z - .05 && cz <= s.z + s.d + .05);
+    if (!piece && !plan.across) return plan;
+    return { ...plan, across: false, east: piece ? piece.moved : cx >= (from + to) / 2 };
+  });
+  const stretched: THREE.Mesh[] = [];
+  const inverse = new THREE.Matrix4();
+  for (const { mesh, world, east, across } of plans) {
+    const skinned = (mesh as THREE.SkinnedMesh).isSkinnedMesh || (mesh as THREE.InstancedMesh).isInstancedMesh
+      || Object.keys(mesh.geometry.morphAttributes).length > 0 || world.determinant() < 0;
+    if (across && !skinned) {
+      const whole = bakedGeometry(mesh, Object.keys(mesh.geometry.attributes).filter((name) => name !== 'tangent'));
+      for (const group of mesh.geometry.groups) whole.addGroup(group.start, group.count, group.materialIndex);
+      // Cut at the band's edges first: only what lies inside the band stretches (its texture and baked light too).
+      const baked = sliceAt(whole, [from, to]);
+      whole.dispose();
+      const position = baked.getAttribute('position');
+      for (let i = 0; i < position.count; i++) position.setX(i, widen(position.getX(i)));
+      mesh.geometry = baked;
+      world.identity();
+      stretched.push(mesh);
+    } else if (east || across) world.premultiply(inverse.makeTranslation(shift, 0, 0));
+    else continue;
+    mesh.matrix.copy(inverse.copy(mesh.parent!.matrixWorld).invert()).multiply(world);
+    mesh.matrix.decompose(mesh.position, mesh.quaternion, mesh.scale);
+    mesh.updateMatrixWorld(true);
+  }
+  return stretched;
+}
+
 /** M-021: the apartment never moves, so every room's opaque meshes that share a material and attribute set are
  *  merged into one draw call (about 1600 draw calls a frame on the TV before). Door leaves, transparent and
  *  double-sided-blend pieces stay as they are. The room lists then hold the merged meshes. */
@@ -327,6 +436,7 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
 
   const root = gltf.scene;
   root.updateMatrixWorld(true);
+  widenModel(root);
   const leaves = new Map<string, THREE.Object3D>();
   const pieces = new Map<string, THREE.BufferGeometry[]>();
   // One material per (source material, room): the lightmap is a material property and rooms swap separately.
@@ -452,6 +562,26 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     if (!nodesByRoom.has(room)) nodesByRoom.set(room, []);
     nodesByRoom.get(room)!.push(child);
   }
+  const mirrors = (['bath', 'bath2'] as const).flatMap((room) => {
+    const glass = root.getObjectByName(`${room}__decor__mirror`);
+    if (!glass) return [];
+    const box = new THREE.Box3().setFromObject(glass);
+    // An arched mirror: its top edge is much narrower than the glass (measured along the wall).
+    const size = box.getSize(new THREE.Vector3()), axis = size.x < size.z ? 'z' : 'x';
+    let low = Infinity, high = -Infinity;
+    const v = new THREE.Vector3();
+    glass.traverse((node) => {
+      if (!(node instanceof THREE.Mesh)) return;
+      const position = node.geometry.getAttribute('position');
+      for (let i = 0; i < position.count; i++) {
+        v.fromBufferAttribute(position, i).applyMatrix4(node.matrixWorld);
+        if (v.y < box.max.y - size.y * .04) continue;
+        low = Math.min(low, v[axis]);
+        high = Math.max(high, v[axis]);
+      }
+    });
+    return [{ room, box, arch: high - low < size[axis] * .6 }];
+  });
   // The thermostat on Sebi's wall stays its own mesh: Sebi rips it off at the flip.
   const thermostat: THREE.Mesh[] = [];
   root.traverse((node) => {
@@ -639,6 +769,6 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     draft.color.set(night ? '#2c3a4a' : '#cfeaff');
     for (const [room, list] of panes) for (const { mesh, glass } of list) mesh.material = open.includes(room) ? draft : glass;
   }
-  return { root, leaves, shapes, byRoom: nodesByRoom, thermostat, lightmaps: [...textures.values()], setDark, setWindows, useProbes, paintDoor,
+  return { root, leaves, shapes, byRoom: nodesByRoom, thermostat, mirrors, lightmaps: [...textures.values()], setDark, setWindows, useProbes, paintDoor,
     dispose };
 }

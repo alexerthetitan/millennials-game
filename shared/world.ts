@@ -4,6 +4,8 @@ import { buildApartment } from './level/blockout.ts';
 import { TORCH, type ApartmentModel, type ThreeRenderer } from './level/model.ts';
 import { DOOR_ROOMS, furniture, inRed, RED, roomAt, rooms, taps, type RoomId } from './level/apartment.ts';
 import { createRedRoom } from './redroom.ts';
+import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
+import { PLAN, WIDEN } from './level/apartment.ts';
 import { LURE } from './constants.ts';
 import { pieceRoom, RADIUS } from './level/motion.ts';
 import type { Snapshot } from './protocol.ts';
@@ -150,6 +152,32 @@ export function createWorld(security = false) {
   // Behind the red door (built from the loaded apartment; the blockout has no red room).
   let red: ReturnType<typeof createRedRoom> | undefined;
   let propRoom: RoomId | undefined;
+  // Phones: the bathroom mirrors really reflect (each only while the eye is in its bathroom).
+  const mirrors: { room: RoomId; glass: Reflector }[] = [];
+  let eyeRoom: RoomId | undefined;
+  let self: THREE.Object3D | undefined, selfTag: THREE.Object3D | undefined;
+  /** Where this phone's own player stands and looks right now (predicted, not the snapshot). */
+  let eyePose: { x: number; z: number; yaw: number } | undefined;
+  // The stretch of hall beside the thick wall: black haze in the horror act.
+  const murk = new THREE.Group();
+  murk.visible = false;
+  {
+    const x0 = (WIDEN.from - PLAN.origin.x) / PLAN.pxPerMetre, x1 = x0 + (WIDEN.to - WIDEN.from + WIDEN.by) / PLAN.pxPerMetre;
+    const z0 = (386 - PLAN.origin.z) / PLAN.pxPerMetre, z1 = (486 - PLAN.origin.z) / PLAN.pxPerMetre;
+    // Thin sheets both ways (seen from the hall and from along the stretch), so no single one pops when crossed.
+    const veil = new THREE.MeshBasicMaterial({ color: '#06080c', transparent: true, opacity: .3, depthWrite: false,
+      side: THREE.DoubleSide, fog: false });
+    for (const t of [.12, .37, .63, .88]) {
+      const sheet = new THREE.Mesh(new THREE.PlaneGeometry(z1 - z0, 2.6), veil);
+      sheet.position.set(x0 + (x1 - x0) * t, 1.3, (z0 + z1) / 2);
+      sheet.rotation.y = Math.PI / 2;
+      const cross = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, 2.6), veil);
+      cross.position.set((x0 + x1) / 2, 1.3, z0 + (z1 - z0) * t);
+      sheet.renderOrder = cross.renderOrder = 2;
+      murk.add(sheet, cross);
+    }
+  }
+  scene.add(murk);
   let wallGone = false;
   for (const { group, tag } of characters.values()) {
     tag.visible = !security;
@@ -166,6 +194,36 @@ export function createWorld(security = false) {
     scene.add(loaded.root);
     red = createRedRoom(loaded, !security);
     scene.add(red.holder, red.thermostat);
+    if (!security) {
+      for (const { room, box, arch } of loaded.mirrors) {
+        const size = box.getSize(new THREE.Vector3()), centre = box.getCenter(new THREE.Vector3());
+        // The glass is thin along the wall's normal; it faces into its room.
+        const alongX = size.x < size.z;
+        const area = rooms.find((entry) => entry.id === room)!.areas[0];
+        const inward = alongX ? Math.sign(area.x + area.w / 2 - centre.x) : Math.sign(area.z + area.d / 2 - centre.z);
+        const w = alongX ? size.z : size.x, h = size.y;
+        // An arched mirror gets an arched reflection: straight sides, a half circle on top.
+        const outline = new THREE.Shape().moveTo(-w / 2, -h / 2).lineTo(w / 2, -h / 2).lineTo(w / 2, h / 2 - w / 2)
+          .absarc(0, h / 2 - w / 2, w / 2, 0, Math.PI, false).lineTo(-w / 2, -h / 2);
+        const glass = new Reflector(arch ? new THREE.ShapeGeometry(outline, 16) : new THREE.PlaneGeometry(w, h),
+          { textureWidth: 512, textureHeight: 256, clipBias: .003, color: 0x9aa4ad, multisample: 0 });
+        glass.position.copy(centre);
+        glass.position[alongX ? 'x' : 'z'] += inward * .012;
+        glass.rotation.y = alongX ? inward * Math.PI / 2 : inward > 0 ? 0 : Math.PI;
+        glass.visible = false;
+        // The player sees themselves: their own body is drawn for the mirror's picture only.
+        const draw = glass.onBeforeRender;
+        glass.onBeforeRender = function (...args) {
+          if (self) self.visible = true;
+          if (selfTag) selfTag.visible = false;
+          draw.apply(this, args);
+          if (self) self.visible = false;
+          if (selfTag) selfTag.visible = true;
+        };
+        mirrors.push({ room, glass });
+        scene.add(glass);
+      }
+    }
     // The water falls from the model's own tap or shower head, where it has one.
     for (const [id, { mesh }] of streams) {
       const node = STREAMS[id].node && loaded.root.getObjectByName(STREAMS[id].node!);
@@ -228,12 +286,24 @@ export function createWorld(security = false) {
       npc.material.emissive.set(palette.sebi).multiplyScalar(horror && (security || spectator) ? .3 : 0);
     }
     locations.clear();
+    const own = me && state.players.find((p) => p.character === me);
+    self = me && own && eyeRoom && mirrors.some((mirror) => mirror.room === eyeRoom) && !own.hidden && !own.ghost
+      ? characters.get(me)!.group : undefined;
+    selfTag = self && me ? characters.get(me)!.tag : undefined;
+    murk.visible = horror;
     for (const [id, { group, material, tag }] of characters) {
       const player = state.players.find((p) => p.character === id);
       // A phone that dropped mid-round leaves its character standing where it was, greyed (M-021): it never
       // vanishes from the cameras. Only hiding takes a character out of the picture.
       // A ghost is out of the picture: Sebi and the cameras no longer see them.
       group.visible = !!player && id !== me && !player.hidden && !player.ghost && (player.connected || state.phase === 'playing');
+      // Never drawn for its own phone, but the bathroom mirror shows it: keep it where the player stands.
+      if (player && id === me) {
+        const at = eyePose ?? player;
+        group.position.set(at.x, 0, at.z);
+        group.rotation.y = at.yaw;
+        material.color.set(COLORS[id]).multiplyScalar(state.dark.includes(roomAt(player)) ? .28 : 1);
+      }
       if (!player || !group.visible) continue;
       locations.set(id, roomAt(player));
       group.position.set(player.x, 0, player.z);
@@ -259,6 +329,8 @@ export function createWorld(security = false) {
     for (const pile of piles) pile.visible = true;
     for (const stream of streams.values()) stream.mesh.visible = true;
     if (red) red.holder.visible = red.thermostat.visible = true;
+    murk.visible = true;
+    for (const { glass } of mirrors) glass.visible = true;
     for (const texture of model.lightmaps) renderer.initTexture(texture);
     if (compile) await compile();
     else {
@@ -270,9 +342,17 @@ export function createWorld(security = false) {
       const compiled = gl.compileAsync(scene, camera);
       gl.setRenderTarget(previous);
       await compiled;
+      if (mirrors.length) {
+        // The mirror draws the scene into its own target: another shader variant of every material.
+        gl.setRenderTarget(mirrors[0].glass.getRenderTarget());
+        const mirrored = gl.compileAsync(scene, camera);
+        gl.setRenderTarget(previous);
+        await mirrored;
+      }
     }
     for (const [leaf, shown] of leavesShown) leaf.visible = shown;
     if (red) red.holder.visible = red.thermostat.visible = false;
+    for (const { glass } of mirrors) glass.visible = false;
     if (last) update(last);
   }
   function showRoom(id: RoomId) {
@@ -291,12 +371,16 @@ export function createWorld(security = false) {
     for (const stream of streams.values()) stream.mesh.visible = stream.on && seen.has(stream.room);
   }
   /** Phones: the red room is only drawn for an eye that is inside it. */
-  function view(eye: { x: number; z: number }) {
+  function view(eye: { x: number; z: number }, yaw?: number) {
+    eyePose = yaw === undefined ? undefined : { x: eye.x, z: eye.z, yaw };
     if (red) red.holder.visible = horror && inRed(eye);
+    eyeRoom = roomAt(eye);
+    for (const { room, glass } of mirrors) glass.visible = room === eyeRoom;
     if (fog) fog.color.copy(horror && inRed(eye) ? RED_FOG : NIGHT_FOG);
   }
   function dispose() {
     red?.dispose();
+    for (const { glass } of mirrors) glass.dispose();
     TORCH.value = 0;
     model?.dispose();
     scene.environment?.dispose();

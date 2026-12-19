@@ -217,15 +217,18 @@ test('no hiding through a wall: the hall wardrobe from Bath 2 and Andrei\'s bed 
 // Plan v3: the hall's dividing wall runs right beside the built-in wardrobe; both sides are the room 'hall',
 // so canHide also refuses when a wall stands between the player and the spot.
 test('no hiding through a wall inside one room: the built-in wardrobe from the entrance hall', () => {
-  // The hall's dividing wall (x 6.64-6.77) runs right beside the built-in wardrobe; both sides are room 'hall'.
+  // The hall's dividing wall (x 6.64-7.25 since step 7, 0.6 m thick) runs right beside the built-in wardrobe; both
+  // sides are room 'hall'. The thick wall now keeps the whole entrance hall out of HIDE.reach on its own; the probe
+  // still walks the entrance-hall floor next to it (reach plus the wall) and every point must be refused.
   const wardrobe = piece('builtInWardrobe').box;
   const divider = walls.find((w) => w.x > wardrobe.x + wardrobe.w - .01 && w.x < wardrobe.x + wardrobe.w + .2 && w.d > 3)!;
   assert.ok(divider, 'the dividing wall');
   let probed = 0;
+  assert.ok(divider.w > .5, `the dividing wall is the thick one: ${divider.w.toFixed(2)} m`);
   for (let x = divider.x + divider.w + .18; x < divider.x + divider.w + HIDE.reach; x += .03) {
     for (let z = wardrobe.z - HIDE.reach; z <= wardrobe.z + wardrobe.d + HIDE.reach; z += .03) {
       const at = { x, z };
-      if (roomAt(at) !== 'hall' || blocked(at, []) || distanceTo(at, wardrobe) > HIDE.reach) continue;
+      if (roomAt(at) !== 'hall' || blocked(at, []) || distanceTo(at, wardrobe) > HIDE.reach + divider.w) continue;
       probed++;
       assert.equal(canHide(at, 'builtInWardrobe'), false, `(${x.toFixed(2)}, ${z.toFixed(2)})`);
     }
