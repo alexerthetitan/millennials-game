@@ -228,7 +228,9 @@ test('carrying: only drop is offered, no heating or hiding; piles are capped; hi
   delete (t.inside.sebi as Partial<InnerSebi>).frozen;
   t.use('alex', 'clothes', CLOTHES_FROM);
   assert.equal(alex.carrying, 'clothes');
+  // Step 4: the arms empty where the Room places the captive (on the ear walk and in the kitchen lecture).
   t.inside.sebi.frozen = () => 'alex';
+  (t.inside.sebi as unknown as { captive: () => object }).captive = () => ({ character: 'alex', x: alex.pose.x, z: alex.pose.z });
   t.room.tick();
   assert.equal(alex.carrying, undefined, 'caught: the clothes are gone');
 });

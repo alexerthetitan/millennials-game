@@ -68,14 +68,20 @@ export const LURE = {
 export const EJECT = {
   chase: 2.4, grab: .7, lostTicks: 2 * HZ, rerouteTicks: HZ / 2,
   trail: .6,
+  /** He gives a chase up after this long: quickly in the comedy acts, late in the horror act. */
+  maxTicks: { 1: 6 * HZ, 2: 6 * HZ, 3: 12 * HZ },
 } as const;
 
 /** Hiding under beds and in wardrobes: reach from the furniture edge. Sebi never sees a hidden player. */
 export const HIDE = { reach: .7 } as const;
 
-/** Caught pranking: Sebi walks over and lectures the frozen player on three of his hot takes. */
+/** Caught: Sebi takes the player by the ear to the kitchen and lectures them on three of his hot takes. */
 export const LECTURE = {
   topics: 3, reach: 1.1,
+  /** "Ia-l la vorbă": how close a player must stand to start a lecture on purpose. */
+  talk: 1.3,
+  /** From 16 °C: a short clock per pick, a beat after each, the result, and the 3/3 bonus (he stays stuck talking). */
+  midnight: { pickTicks: 8 * HZ, beatTicks: 1.2 * HZ, resultTicks: 3 * HZ, stuckTicks: 15 * HZ, headStartTicks: 3 * HZ },
   pickTicks: 15 * HZ, rightTicks: 1.5 * HZ, fullTicks: 8 * HZ, verdictTicks: 10 * HZ, grumbleTicks: 5 * HZ,
   /** Sebi gives up after a minute: he is busy (no alerts) for the whole lecture. */
   maxTicks: 60 * HZ,

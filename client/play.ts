@@ -6,7 +6,7 @@ import { prediction } from './prediction.ts';
 import { timeline } from '../shared/interpolation.ts';
 import { roomAt } from '../shared/level/apartment.ts';
 import { hideSpots, targetInView } from '../shared/level/motion.ts';
-import { outlineState, shapeKey, useLabel } from '../shared/highlight.ts';
+import { approachable, outlineState, shapeKey, useLabel } from '../shared/highlight.ts';
 import { targetShapes } from '../shared/level/blockout.ts';
 import { createOutline } from './outline.ts';
 import { lectureScreen } from './lecture.ts';
@@ -60,6 +60,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     <div id="draft" role="status" hidden></div>
     <div id="carry" role="status" hidden>${hiding.carrying}</div>
     <div id="caught" role="alert" hidden><strong>${caught.ear}</strong><span>${caught.earDetail}</span></div>
+    <div id="ghost" role="status" hidden><strong>${caught.ghost}</strong><span>${caught.ghostDetail}</span></div>
   </div>`;
   const root = app.querySelector<HTMLElement>('.play')!;
   const label = root.querySelector('.location span')!;
@@ -83,6 +84,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let drafts = '';
   const carry = root.querySelector<HTMLElement>('#carry')!;
   let carrying: string | undefined;
+  const spirit = root.querySelector<HTMLElement>('#ghost')!;
+  let ghost = false;
   const gauge = root.querySelector<HTMLElement>('.scale i')!;
   let selected: ReturnType<typeof targetInView> | undefined;
   const aimed: { key?: string; state?: string; closed?: boolean; hidden?: string; what?: string } = { state: 'none' };
@@ -340,6 +343,11 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (shelter.hidden !== (!hidden || !!check)) shelter.hidden = !hidden || !!check;
     if (slowed !== !!player.sweater) sweater.hidden = !(slowed = !!player.sweater);
     if (carrying !== player.carrying) carry.hidden = !(carrying = player.carrying);
+    if (ghost !== !!player.ghost) {
+      ghost = !!player.ghost;
+      spirit.hidden = !ghost;
+      root.classList.toggle('ghost', ghost);
+    }
     const open = state.windows.map((room) => roomNames[room as keyof typeof roomNames]).join(', ');
     if (open !== drafts) {
       drafts = open;
@@ -348,7 +356,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     }
     if (root.classList.contains('horror') !== (state.act === 3)) root.classList.toggle('horror', state.act === 3);
     if (root.classList.contains('heating') !== state.heating) root.classList.toggle('heating', state.heating);
-    local.reconcile(player, state.closed, performance.now());
+    local.reconcile(player, ghost ? [] : state.closed, performance.now());
     const degrees = monitor.degrees(state.temperature);
     if (reading.textContent !== degrees) {
       reading.textContent = degrees;
@@ -360,9 +368,10 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (label.textContent !== room) label.textContent = room;
     // No aim point: the target is the nearest usable object in front. Hidden, the only action is to come out:
     // no outline, USE stays live.
-    selected = held ? undefined : inside ?? targetInView(player, yaw, { windows: latest.windows, carrying });
+    selected = held || ghost ? undefined : inside ?? targetInView(player, yaw, { windows: latest.windows, carrying,
+      sebi: approachable(latest.sebi) ? latest.sebi : undefined });
     const state = selected ? outlineState(selected.kind, selected.id, latest) : undefined;
-    const key = selected && !hidden && selected.kind !== 'drop' ? shapeKey(selected.kind, selected.id, latest.closed) : undefined;
+    const key = selected && !hidden && selected.kind !== 'drop' && selected.kind !== 'talk' ? shapeKey(selected.kind, selected.id, latest.closed) : undefined;
     outline.show(key, state ?? 'neutral', now, renderer);
     const closed = !!selected && latest.closed.includes(selected.id);
     const what = selected && selected.kind + ':' + selected.id;
@@ -376,7 +385,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       ? controls.heat
       : selected.kind === 'light' ? state === 'off' ? controls.on : controls.off
       : selected.kind === 'hide' ? hidden ? controls.unhide : controls.hide
-      : selected.kind === 'window' ? controls.closeWindow
+      : selected.kind === 'window' ? controls.closeWindow : selected.kind === 'talk' ? controls.talkTo
       : selected.kind === 'clothes' ? controls.takeClothes : selected.kind === 'drop' ? controls.dropClothes
       : selected.kind === 'tap' ? state === 'on' ? controls.tapOff : controls.tapOn
       : closed ? controls.open : controls.close);
@@ -388,7 +397,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (portrait.matches || document.hidden) return;
     stats?.frame(now);
     const state = clock.sample(now);
-    const player = local.frame(intent(), latest.closed, now, slowed ? HABIT.sweaterSlow : 1);
+    const player = local.frame(intent(), ghost ? [] : latest.closed, now, ghost ? .7 : slowed ? HABIT.sweaterSlow : 1);
     camera.position.set(player.x, EYE_HEIGHT, player.z);
     camera.rotation.set(pitch, yaw, 0, 'YXZ');
     updateAim(player, now);

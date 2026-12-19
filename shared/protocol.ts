@@ -13,6 +13,8 @@ export interface Player extends Intent {
   hidden?: string;
   /** Sebi left a sweater on them: slowed for a few seconds. */
   sweater?: boolean;
+  /** Lost the midnight lecture: a ghost for the rest of the run. Sebi cannot see or catch them any more. */
+  ghost?: boolean;
   /** What they carry in their arms: Sebi's clothes, to throw on the floor as a lure. */
   carrying?: 'clothes';
 }
@@ -28,6 +30,8 @@ export interface Snapshot {
   flipTick?: number;
   holdTicks: number;
   cleared: boolean;
+  /** Lost because every player became a ghost, not because the clock ran out. */
+  allOut?: boolean;
   tick: number;
   players: Player[];
   participants?: Character[];
@@ -47,7 +51,8 @@ export type Result = { ok: true } | Failure;
 export type JoinResult = { ok: true; token: string; character: Character | null } | Failure;
 export type Destination = 'select' | 'lobby' | 'replay' | 1;
 /** `clothes`: take Sebi's clothes from his dresser; `drop`: throw them on the floor; `tap`: a sink or shower. */
-export type UseKind = 'door' | 'light' | 'thermostat' | 'hide' | 'window' | 'clothes' | 'drop' | 'tap';
+/** `talk`: "Ia-l la vorbă", USE on Sebi himself starts a lecture on purpose. */
+export type UseKind = 'door' | 'light' | 'thermostat' | 'hide' | 'window' | 'clothes' | 'drop' | 'tap' | 'talk';
 /** `id`: the target the phone outlined; the server takes it when it is still valid from the player's pose.
  *  `pitch` is ignored since M-019 (the target is the nearest usable object in front); kept for older clients. */
 export interface UseRequest { kind: UseKind; yaw: number; id?: string; pitch?: number }
@@ -72,7 +77,8 @@ export interface Events {
 }
 
 export interface LectureView {
-  stage: 'coming' | 'pick' | 'right' | 'full' | 'verdict' | 'grumble' | 'done';
+  /** Midnight only: `miss` (a wrong pick), `result` (the score and what it means), `stuck` (3/3: he keeps talking). */
+  stage: 'coming' | 'pick' | 'right' | 'miss' | 'full' | 'verdict' | 'grumble' | 'result' | 'stuck' | 'done';
   index: number;
   total: number;
   topic: string;
@@ -80,10 +86,15 @@ export interface LectureView {
   answers: [string, string];
   fullTake?: string;
   seconds?: number;
+  /** The midnight lecture (from 16 °C): the answers decide between surviving, escaping and becoming a ghost. */
+  midnight?: boolean;
+  /** Midnight: right answers so far. */
+  score?: number;
+  outcome?: 'sitcom' | 'survive' | 'escape' | 'ghost';
 }
 
 export type SebiState = 'Routine' | 'GoToThermostat' | 'Investigate' | 'Lecture'
-  | 'Debate' | 'Distracted' | 'EjectPlayer' | 'Stare' | 'Check' | 'Hunt';
+  | 'Debate' | 'Distracted' | 'EjectPlayer' | 'Stare' | 'Check' | 'Hunt' | 'Stuck';
 export interface SebiSnapshot extends Intent {
   state: SebiState;
   activity: string;

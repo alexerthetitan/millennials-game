@@ -4,10 +4,18 @@
 // Step 3 adds scripted lures (gameplay v2 §6b): every ~40 s in acts 1-2 a bot throws clothes, opens a tap or switches
 // a light on (rotating). Reports lures taken per kind, how each Distracted stretch ended (fixed / dropped), lures he
 // followed in act 3 (allowed: clothes and water still work in the hunt, design §7) and the longest Distracted stretch.
+// Step 4 adds two bots (alex, rada) that get caught on purpose now and then: every ~35 s one walks up and talks to
+// him ("Ia-l la vorbă") or, in act 3, just stands where he will see them; they follow the ear walk like the Room
+// places a captive, answer each pick after 0-9 s (right 70 % of the time; a late midnight pick is a timeout), and
+// sometimes drop their phone mid-walk or mid-lecture (back 10 s later). Ghosts leave the World. Reports catches per
+// outcome, catches that never end, the longest grab-to-kitchen walk, ear walks over 25 s, a chase target that is a
+// ghost or offline for over 3 s, and the captive inside a wall.
 // Run: node scripts/sim-sebi.ts   (exit code 1 when a round breaks one of the rules)
 import { type Lure, type Noise, Sebi, type World } from '../server/sebi.ts';
 import { ThermalRound } from '../server/thermal.ts';
-import { ACTS, CHECK, HZ, ROUND } from '../shared/constants.ts';
+import { ACTS, CHECK, HZ, ROUND, type Character } from '../shared/constants.ts';
+import type { Player } from '../shared/protocol.ts';
+import { sebiTakes } from '../shared/data/sebi-questions.ts';
 import { doors, landmarks, roomAt, rooms, taps, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { approach, blocked, pieceRoom } from '../shared/level/motion.ts';
 
@@ -43,6 +51,14 @@ function lightLure(id: RoomId, since: number): Lure {
     look: [middle, ...(door ? [{ x: door.x + door.w / 2, z: door.z + door.d / 2 }] : [])] };
 }
 const lureEvery = 40 * HZ;
+/** Step 4 bots: a catch on purpose about this often; an ear walk longer than this is reported. */
+const catchEvery = 35 * HZ;
+const longEarWalk = 25 * HZ;
+/** A chase target that is a ghost or offline for longer than this is reported. */
+const badTarget = 3 * HZ;
+/** Where an idle bot waits (the gaming room, far from his routine). */
+const parked = { x: 3.6, z: 10.3 };
+interface Bot { player: Player; ghost: boolean; back?: number; answerAt?: number; answerKey?: string; drop?: 'walk' | 'lecture' }
 const kinds = ['clothes', 'water', 'light'] as const;
 
 function simulate(index: number) {
@@ -70,6 +86,12 @@ function simulate(index: number) {
   let fixed = 0, dropped = 0, act3Pulls = 0, distractedRun = 0, longestDistracted = 0, piles = 0;
   let nextLure = (15 + 3 * index) * HZ, lureTurn = index % 3;
   let fixedThisTick = false;
+  const bots: Bot[] = (['alex', 'rada'] as Character[]).map((character, i) => ({ ghost: false,
+    player: { character, connected: true, x: parked.x + i * .5, z: parked.z, yaw: 0 } }));
+  const outcomes = { sitcom: 0, survive: 0, escape: 0, ghost: 0 };
+  let grabs = 0, released = 0, walkTicks = 0, longestWalk = 0, longWalks = 0, drops = 0, captiveWalls = 0;
+  let badTargetTicks = 0, worstTarget = 0, badTargets = 0, ghostTarget = 0, nextCatch = (25 + 2 * index) * HZ;
+  let wasHolding = false, cutByFlip = 0;
 
   // Scripted heater: holds from a varied start, lets go when Sebi reaches the dial in acts 1-2; in act 3 it holds
   // in bursts. A scripted player closes each window 6-14 s after Sebi opened it.
@@ -98,6 +120,8 @@ function simulate(index: number) {
     }
     round.tick({ holders: on ? 1 : 0, windows: windows.length, away: false });
     if (round.flipTick === round.elapsed) {
+      // The flip ends a lecture or an ear walk on the spot (by design): no release, the captive is just free.
+      if (seb.lecture || seb.captive()) { cutByFlip++; events.push(`${seconds(round.elapsed)}s the flip cuts a catch`); }
       dark.splice(0, dark.length, ...rooms.map(({ id }) => id));
       seb.flip();
       events.push(`${seconds(round.elapsed)}s flip at ${round.temperature} °C`);
@@ -142,9 +166,92 @@ function simulate(index: number) {
       fixedThisTick = true;
       events.push(`${seconds(round.elapsed)}s fixed ${lure.kind} ${lure.id}`);
     };
+    // Step 4 bots: reconnect, answer, and now and then get caught on purpose.
+    for (const bot of bots) if (bot.back !== undefined && tick >= bot.back) { bot.player.connected = true; bot.back = undefined; }
+    const lecture = seb.lecture;
+    const lectured = lecture && bots.find((b) => b.player.character === lecture.character);
+    if (lecture && lectured?.player.connected) {
+      const view = lecture.view();
+      const key = `${lecture.character}:${view.index}:${view.stage}`;
+      if ((view.stage === 'pick' || view.stage === 'verdict') && lectured.answerKey !== key) {
+        lectured.answerKey = key;
+        lectured.answerAt = tick + Math.floor(script() * 9 * HZ);
+      }
+      if (lectured.answerAt !== undefined && tick >= lectured.answerAt && lectured.answerKey === key) {
+        lectured.answerAt = undefined;
+        const take = sebiTakes.find((t) => t.take === view.take)!;
+        const right = view.answers.indexOf(take.answerSebi);
+        lecture.answer(view.stage === 'verdict' ? 0 : script() < .7 ? right : 1 - right);
+      }
+      if (lectured.drop === 'lecture' && view.stage === 'pick') {
+        lectured.drop = undefined;
+        lectured.player.connected = false;
+        lectured.back = tick + 10 * HZ;
+        drops++;
+        events.push(`${seconds(round.elapsed)}s ${lectured.player.character} drops the phone mid-lecture`);
+      }
+    }
+    if (tick >= nextCatch && seb.approachable) {
+      const bot = bots.find((b) => !b.ghost && b.player.connected && b !== bots[(tick / catchEvery | 0) % 2 ? 0 : 1]) ?? bots.find((b) => !b.ghost && b.player.connected);
+      if (bot) {
+        const s = seb.snapshot();
+        const options = [.9, -.9].map((d) => ({ x: s.x - Math.sin(s.yaw) * d, z: s.z - Math.cos(s.yaw) * d }));
+        const at = options.find((o) => !blocked(o, closed) && roomAt(o) === roomAt(s));
+        if (at) {
+          Object.assign(bot.player, at);
+          const asked = round.act < 3 || script() < .5;
+          if (asked) seb.talk(bot.player);
+          const roll = script();
+          bot.drop = roll < .12 ? 'walk' : roll < .24 ? 'lecture' : undefined;
+          events.push(`${seconds(round.elapsed)}s ${bot.player.character} ${asked ? 'talks to him' : 'stands in front of him'} (act ${round.act})`);
+        }
+      }
+      nextCatch = tick + catchEvery + Math.floor((script() - .5) * 10 * HZ);
+    }
     const world: World = { round, closed, dark, windows, burned, noises, lures: [...lures].sort((a, b) => a.since - b.since), fix,
-      players: [], found: () => [] };
+      players: bots.filter((b) => !b.ghost).map((b) => b.player), found: () => [], hiding: () => undefined };
     seb.tick(world);
+    // As the Room does: the released player gets the outcome; the captive is placed where he says.
+    const free = seb.takeReleased();
+    if (free) {
+      released++;
+      outcomes[free.outcome]++;
+      const bot = bots.find((b) => b.player.character === free.character)!;
+      if (free.outcome === 'ghost') bot.ghost = true;
+      if (bot.ghost || round.act < 3) Object.assign(bot.player, parked);
+      events.push(`${seconds(round.elapsed)}s ${free.character} released: ${free.outcome}`);
+    }
+    const captive = seb.captive();
+    const held = captive && bots.find((b) => b.player.character === captive.character);
+    if (captive && held) {
+      Object.assign(held.player, { x: captive.x, z: captive.z });
+      if (blocked(captive, closed)) captiveWalls++;
+    }
+    const holding = !!captive && seb.snapshot().state === 'EjectPlayer';
+    if (holding && !wasHolding) {
+      grabs++;
+      walkTicks = 0;
+      if (held?.drop === 'walk') {
+        held.drop = undefined;
+        held.player.connected = false;
+        held.back = tick + 10 * HZ;
+        drops++;
+        events.push(`${seconds(round.elapsed)}s ${held.player.character} drops the phone mid-walk`);
+      }
+    }
+    if (holding) {
+      walkTicks++;
+      longestWalk = Math.max(longestWalk, walkTicks);
+      if (walkTicks === longEarWalk + 1) { longWalks++; events.push(`${seconds(round.elapsed)}s EAR WALK over 25 s`); }
+    }
+    wasHolding = holding;
+    // A chase (not a captive he already holds) after a ghost or an offline player.
+    const target = seb.snapshot().target;
+    const chased = target && !captive ? bots.find((b) => b.player.character === target) : undefined;
+    if (chased?.ghost) ghostTarget++;
+    badTargetTicks = chased && (chased.ghost || !chased.player.connected) ? badTargetTicks + 1 : 0;
+    worstTarget = Math.max(worstTarget, badTargetTicks);
+    if (badTargetTicks === badTarget + 1) badTargets++;
     const pose = seb.snapshot();
     if (windows.length > windowsBefore) {
       windowsOpened++;
@@ -187,7 +294,7 @@ function simulate(index: number) {
     }
 
     const moved = Math.hypot(pose.x - previous.x, pose.z - previous.z) > 1e-6;
-    const excused = pose.state === 'Lecture' || pose.state === 'Check' || pose.state === 'Stare' || pose.left !== undefined;
+    const excused = pose.state === 'Lecture' || pose.state === 'Stuck' || pose.state === 'Check' || pose.state === 'Stare' || pose.left !== undefined;
     still = moved || excused ? 0 : still + 1;
     maxStill = Math.max(maxStill, still);
     stillTravel = pose.moving && !moved ? stillTravel + 1 : 0;
@@ -206,6 +313,8 @@ function simulate(index: number) {
     }
     previous = pose;
   }
+  // A catch still open when the round ends is not a catch that never ended; any other grab must have a release.
+  const openCatch = seb.lecture || seb.captive() ? 1 : 0;
   // A round won in the middle of a check is fine; a check still open on a lost round is not.
   if (previous.check && round.phase !== 'won') unfinishedChecks++;
 
@@ -216,8 +325,12 @@ function simulate(index: number) {
     longestCheckSeconds: seconds(longestCheckTicks), routineInHunt, noises: noisesHeard,
     hallSpeed: +hallSpeed.toFixed(2), roomSpeed: +roomSpeed.toFixed(2), visits: previous.visits,
     lures: `${placed.clothes}/${placed.water}/${placed.light}`, taken: `${taken.clothes}/${taken.water}/${taken.light}`,
-    fixed, dropped, open: previous.state === 'Distracted' ? 1 : 0, act3Pulls, longestDistracted: seconds(longestDistracted),
-    takenClothes: taken.clothes, takenWater: taken.water, takenLight: taken.light, roomTicks, events,
+    // A round won while he fixes a lure is fine (step 4's catches shift the timing; it happens now).
+    fixed, dropped, open: previous.state === 'Distracted' && round.phase !== 'won' ? 1 : 0, act3Pulls, longestDistracted: seconds(longestDistracted),
+    grabs, catches: `${outcomes.sitcom}/${outcomes.survive}/${outcomes.escape}/${outcomes.ghost}`,
+    unended: grabs - released - openCatch - cutByFlip, cutByFlip, longestWalk: seconds(longestWalk), longWalks, drops, captiveWalls,
+    worstTarget: seconds(worstTarget), badTargets, ghostTarget, ghosts: bots.filter((b) => b.ghost).length,
+    outcomes, takenClothes: taken.clothes, takenWater: taken.water, takenLight: taken.light, roomTicks, events,
   };
 }
 
@@ -226,7 +339,7 @@ function loop(variant: number) {
   const seb = new Sebi(variant, { random: seeded(variant) });
   const round = new ThermalRound();
   const windows: string[] = [];
-  const world: World = { round, closed: doors.map(({ id }) => id), dark: [], windows, burned: [], noises: [], lures: [], fix: () => {}, players: [], found: () => [] };
+  const world: World = { round, closed: doors.map(({ id }) => id), dark: [], windows, burned: [], noises: [], lures: [], fix: () => {}, players: [], found: () => [], hiding: () => undefined };
   const stops: string[] = [];
   const opened: string[] = [];
   for (let tick = 0; tick < 240 * HZ; tick++) {
@@ -243,7 +356,17 @@ console.log('Act 1 loop, nobody heating (240 s)');
 console.table([0, 1].map(loop));
 
 const results = Array.from({ length: roundCount }, (_, index) => simulate(index));
-console.table(results.map(({ roomTicks: _r, events: _e, takenClothes: _c, takenWater: _w, takenLight: _l, ...row }) => row));
+console.table(results.map(({ roomTicks: _r, events: _e, takenClothes: _c, takenWater: _w, takenLight: _l, outcomes: _o,
+  grabs: _g, catches: _k, unended: _u, longestWalk: _lw, longWalks: _ls, drops: _d, captiveWalls: _cw, worstTarget: _wt,
+  badTargets: _bt, ghostTarget: _gt, ghosts: _gh, cutByFlip: _cf, ...row }) => row));
+console.log('Step 4 catches (catches = sitcom/survive/escape/ghost)');
+console.table(results.map(({ round, act, grabs, catches, cutByFlip, unended, longestWalk, longWalks, drops, captiveWalls, worstTarget, badTargets, ghostTarget, ghosts }) =>
+  ({ round, act, grabs, catches, cutByFlip, unended, longestWalk, longWalks, drops, captiveWalls, worstTarget, badTargets, ghostTarget, ghosts })));
+const outcomeTotal = (key: 'sitcom' | 'survive' | 'escape' | 'ghost') => results.reduce((sum, r) => sum + r.outcomes[key], 0);
+console.log(`Catches: ${results.reduce((s, r) => s + r.grabs, 0)} grabs; sitcom ${outcomeTotal('sitcom')}, survive ${outcomeTotal('survive')}, `
+  + `escape ${outcomeTotal('escape')}, ghost ${outcomeTotal('ghost')}; never ended ${results.reduce((s, r) => s + r.unended, 0)}; `
+  + `longest grab-to-kitchen ${Math.max(...results.map((r) => +r.longestWalk))} s; ear walks > 25 s ${results.reduce((s, r) => s + r.longWalks, 0)}; `
+  + `phone drops ${results.reduce((s, r) => s + r.drops, 0)}; longest chase of a ghost/offline target ${Math.max(...results.map((r) => +r.worstTarget))} s`);
 console.log('Ticks per room (all rounds)');
 console.table(Object.fromEntries(rooms.map(({ id }) => [id, results.reduce((sum, r) => sum + (r.roomTicks.get(id) ?? 0), 0)])));
 const sum = (key: 'checks1' | 'checks2' | 'checks3' | 'windowsOpened' | 'stuck' | 'violations' | 'unfinishedChecks') =>
@@ -260,9 +383,11 @@ if (process.argv.includes('--events')) {
   for (const r of results) { console.log(`Round ${r.round} / variant ${r.variant}`); for (const e of r.events) console.log(`  ${e}`); }
 }
 const failures = results.filter((r) => r.stuck || r.violations || r.unfinishedChecks || r.routineInHunt
-  || r.checks1 || r.act !== 3 || (r.hallSpeed && r.roomSpeed && r.hallSpeed <= r.roomSpeed) || r.open);
+  || r.checks1 || r.act !== 3 || (r.hallSpeed && r.roomSpeed && r.hallSpeed <= r.roomSpeed) || r.open
+  || r.unended || r.longWalks || r.badTargets || r.ghostTarget || r.captiveWalls);
 console.log(`${results.length - failures.length}/${results.length} rounds passed (never stuck, no wall, every check ends, `
-  + `no act 1 checks, reaches act 3, hunts faster in the hall, every lure ends).`);
+  + `no act 1 checks, reaches act 3, hunts faster in the hall, every lure ends, every catch ends, no ear walk over 25 s, `
+  + `no chase of a ghost or an offline player over 3 s, captive never in a wall).`);
 if (failures.length) {
   console.error(`Failed rounds: ${failures.map((r) => r.round).join(', ')}`);
   process.exitCode = 1;

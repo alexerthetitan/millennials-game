@@ -1,5 +1,5 @@
 import { ACTS, CHECK, EJECT, HABIT, HEAR, HUNT, HZ, LECTURE, LURE, SEBI, type Act, type Character } from '../shared/constants.ts';
-import { Lecture } from './lecture.ts';
+import { Lecture, TakeDeck, type Outcome } from './lecture.ts';
 import { doors, landmarks, roomAt, rooms, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { feeds } from '../shared/level/cameras.ts';
 import { distanceTo, hideSpots, RADIUS, spotRoom, standSpot } from '../shared/level/motion.ts';
@@ -36,6 +36,8 @@ export interface World {
   players: Player[];
   /** The check of `spot` is over: everyone in it who did not hold their breath comes out, and is returned. */
   found(spot: string): Player[];
+  /** The hiding spot a player is in, if any (he saw them slip into it). */
+  hiding(character: Character): string | undefined;
 }
 
 interface Check { spot: string; ticks: number; queue: string[] }
@@ -59,7 +61,12 @@ export class Sebi {
   private holding = false;
   private lost = 0;
   private reroute = 0;
+  private chased = 0;
+  private lastSeen?: Point;
+  private deck: TakeDeck;
   private trail: Point[] = [];
+  /** Ticks he still stands pulling the grabbed player to him. */
+  private pull = 0;
   private resumeThermostat = false;
   /** Until which tick each player he let go is safe from the hunt. */
   private spared = new Map<Character, number>();
@@ -101,6 +108,7 @@ export class Sebi {
     this.variant = variant;
     this.ejects = ejects;
     this.random = random;
+    this.deck = new TakeDeck(random);
     const { x, z, yaw, seconds } = this.destination;
     this.pose = { x, z, yaw };
     this.remaining = seconds * HZ;
@@ -146,60 +154,61 @@ export class Sebi {
     this.trail = [];
     this.lecture = undefined;
     this.state = 'Routine';
-    if (thermostat) this.travel('GoToThermostat', control);
+    if (thermostat && world.round.act < 3) this.travel('GoToThermostat', control);
     else this.carryOn(world);
   }
 
-  /** Sebi saw `player` use something outside his room (acts 1–2), or just saw them (act 3), or found them hiding:
-   *  he walks over and lectures them. */
+  /** Sebi saw `player` use something in front of him: he comes for their ear. */
   prank(player: Player) {
-    if (this.busy || this.reading || !this.seen.includes(player.character) || roomAt(player) === 'sebi') return false;
-    return this.lectureAt(player);
-  }
-
-  private lectureAt(player: Player) {
-    this.resumeThermostat = this.state === 'GoToThermostat';
-    this.check = this.lure = undefined;
-    this.state = 'Lecture';
-    this.target = player.character;
-    this.lecture = new Lecture(player.character);
-    this.path = route(this.pose, player);
+    if (this.busy || this.reading || !this.seen.includes(player.character)) return false;
+    this.startChase(player);
     return true;
   }
+
+  /** "Ia-l la vorbă": a player walked up to him and asked for it. He takes the ear on the spot. */
+  talk(player: Player) {
+    if (!this.approachable || Math.hypot(player.x - this.pose.x, player.z - this.pose.z) > LECTURE.talk) return false;
+    this.startChase(player);
+    this.grab(player);
+    this.asked = true;
+    return true;
+  }
+  /** Can a player start a lecture with him right now? */
+  get approachable() { return !this.busy && !this.reading; }
 
   /** The player Sebi is lecturing or holding by the ear cannot move or use anything. */
   frozen(): Character | undefined {
     if (this.state === 'Lecture' || (this.state === 'EjectPlayer' && this.holding)) return this.target ?? undefined;
   }
 
+  /** In the kitchen: the takes, then the outcome. After a perfect midnight lecture he stays stuck talking. */
   private lecturing(world: World) {
     const lecture = this.lecture!;
-    const player = world.players.find((p) => p.character === this.target);
-    // A dropped phone does not end it (locking the screen is no escape); the one-minute cap does.
-    if (!lecture.started) {
-      const distance = player ? Math.hypot(player.x - this.pose.x, player.z - this.pose.z) : 0;
-      if (distance > LECTURE.reach && this.path.length) return;
-      this.path = [];
-      if (player) this.pose.yaw = Math.atan2(-(player.x - this.pose.x), -(player.z - this.pose.z));
-      lecture.begin();
-      return;
-    }
     lecture.tick();
-    if (lecture.done) {
-      this.lectures++;
-      this.released = this.target;
-      this.resume(world);
+    if (!lecture.done) return;
+    this.lectures++;
+    this.released = { character: lecture.character, outcome: lecture.outcome, asked: this.asked };
+    // 2/3 at midnight: the player runs, and he gives them a few seconds before he hunts again.
+    const escape = lecture.outcome === 'escape';
+    this.resume(world);
+    if (escape) {
+      this.state = 'Stare';
+      this.stare = LECTURE.midnight.headStartTicks;
+      this.path = [];
     }
   }
-  /** The player whose lecture ended this tick (the Room gives them the sweater). */
-  private released: Character | null = null;
+  /** The player whose lecture ended this tick, and how (the Room applies it: sweater, ghost, nothing). */
+  /** `asked`: the player started this lecture themselves ("Ia-l la vorbă"). */
+  private released: { character: Character; outcome: Outcome; asked: boolean } | null = null;
+  private asked = false;
   takeReleased() {
     const who = this.released;
     this.released = null;
     return who;
   }
 
-  private startEject(player: Player) {
+  /** He goes for a player's ear: seen in his room, seen pranking, seen at all in the horror act, found hiding. */
+  private startChase(player: Player) {
     this.resumeThermostat = this.state === 'GoToThermostat';
     this.check = this.lure = undefined;
     this.state = 'EjectPlayer';
@@ -207,32 +216,66 @@ export class Sebi {
     this.holding = false;
     this.lost = 0;
     this.reroute = 0;
+    this.chased = 0;
+    this.lastSeen = { x: player.x, z: player.z };
+    this.asked = false;
     this.path = route(this.pose, player);
   }
 
-  /** Chase until close enough to grab, or give up when the player escapes his room or his sight. */
+  /** The ear is his: from here the player trails him to the kitchen (player spot first, then his own, so the two
+   *  end up face to face). */
+  private grab(player: Player) {
+    this.holding = true;
+    // He pulls them to him first (two steps a tick, a yank), standing still until they are an arm (EJECT.trail)
+    // away; from there they follow his footsteps. Never a jump onto his path.
+    const step = SEBI.walk / HZ, lag = Math.round(EJECT.trail / step);
+    // Along free floor (around the bed they crawled out from), in points a step apart.
+    const corners = [{ x: player.x, z: player.z }, ...route(player, this.pose)];
+    this.trail = [corners[0]];
+    for (let i = 1; i < corners.length; i++) {
+      const from = corners[i - 1], to = corners[i];
+      const pieces = Math.ceil(Math.hypot(to.x - from.x, to.z - from.z) / step);
+      for (let k = 1; k <= pieces; k++) this.trail.push({ x: from.x + (to.x - from.x) * k / pieces, z: from.z + (to.z - from.z) * k / pieces });
+    }
+    this.pull = Math.max(0, this.trail.length - 1 - lag);
+    this.path = [...route(this.pose, landmarks.lecture.player), landmarks.lecture.sebi];
+  }
+
+  /** Chase until close enough to grab. He gives up when the player stays out of sight, or after EJECT.maxTicks:
+   *  then he looks where he saw them last (and, from act 2, into the hiding spot they slipped into). */
   private chase(world: World) {
     const player = world.players.find((p) => p.character === this.target);
-    if (!player?.connected || roomAt(player) !== 'sebi') { this.resume(world); return; }
-    this.lost = this.sight(player, world) ? 0 : this.lost + 1;
-    if (this.lost > EJECT.lostTicks) { this.resume(world); return; }
-    if (Math.hypot(player.x - this.pose.x, player.z - this.pose.z) <= EJECT.grab) {
-      this.holding = true;
-      this.trail = [{ x: player.x, z: player.z }];
-      this.path = route(this.pose, landmarks.ejectDrop);
+    const visible = !!player?.connected && this.sight(player, world);
+    if (player && visible) this.lastSeen = { x: player.x, z: player.z };
+    this.lost = visible ? 0 : this.lost + 1;
+    if (!player?.connected || this.lost > EJECT.lostTicks || ++this.chased > EJECT.maxTicks[world.round.act]) {
+      // He knows the hiding spot only if he watched them crawl in (he saw them a tick ago).
+      const spot = this.target && this.lost <= 1 && world.hiding(this.target);
+      const seenAt = this.lastSeen;
+      this.resume(world);
+      if (this.state === 'GoToThermostat') return;
+      if (spot && world.round.act > 1) this.walkToSpot({ spot, ticks: 0, queue: [] });
+      else if (seenAt && world.round.act > 1) {
+        this.investigation = SEBI.investigateTicks;
+        this.travel('Investigate', seenAt);
+      }
       return;
     }
+    if (Math.hypot(player.x - this.pose.x, player.z - this.pose.z) <= EJECT.grab) { this.grab(player); return; }
     if (--this.reroute <= 0) {
       this.reroute = EJECT.rerouteTicks;
       this.path = route(this.pose, player);
     }
   }
 
-  /** The held player trails his footsteps, so they never stand inside a wall. */
-  captive(): (Point & { character: Character }) | undefined {
-    if (!this.holding || !this.target) return;
+  /** The held player trails his footsteps, so they never stand inside a wall; in the lecture they stand in
+   *  front of him. */
+  captive(): (Point & { character: Character; yaw?: number }) | undefined {
+    if (!this.target) return;
+    if (this.state === 'Lecture') return { character: this.target, ...landmarks.lecture.player };
+    if (!this.holding) return;
     const lag = Math.round(EJECT.trail / (SEBI.walk / HZ));
-    const at = this.trail[Math.max(0, this.trail.length - 1 - lag)];
+    const at = this.trail[Math.max(0, this.trail.length - 1 - lag - this.pull)];
     return { character: this.target, x: at.x, z: at.z };
   }
 
@@ -356,7 +399,8 @@ export class Sebi {
     const found = world.found(check.spot);
     if (found.length) {
       this.say('L16', world.round.elapsed);
-      this.lectureAt(found[0]);
+      this.startChase(found[0]);
+      this.grab(found[0]);
       return;
     }
     const next = check.queue.shift();
@@ -442,15 +486,24 @@ export class Sebi {
     }
     if (this.state === 'EjectPlayer' && !this.holding) this.chase(world);
     if (this.state === 'Lecture') this.lecturing(world);
-    this.walk(closed);
-    if (this.holding) this.trail.push({ x: this.pose.x, z: this.pose.z });
+    if (this.holding && this.pull > 0) this.pull = Math.max(0, this.pull - 2);
+    else {
+      this.walk(closed);
+      if (this.holding) this.trail.push({ x: this.pose.x, z: this.pose.z });
+    }
     if (!this.path.length) {
       switch (this.state) {
         case 'EjectPlayer':
-          if (this.holding) {
+          if (this.holding && this.target) {
+            // In the kitchen, face to face: the lecture starts. From 16 °C it is the midnight one.
             this.ejections++;
-            this.released = this.target;
-            this.resume(world);
+            this.holding = false;
+            this.trail = [];
+            this.state = 'Lecture';
+            this.pose.yaw = landmarks.lecture.sebi.yaw;
+            this.lecture = new Lecture(this.target, { midnight: round.act === 3, random: this.random, deck: this.deck });
+            this.lecture.begin();
+            this.say(round.act === 3 ? 'L19' : 'L11', now);
           }
           break;
         case 'GoToThermostat':
@@ -505,13 +558,13 @@ export class Sebi {
       const prey = players.find((p) => this.seen.includes(p.character) && (this.spared.get(p.character) ?? 0) <= now);
       if (prey) {
         this.say(`L17_${prey.character}`, now, 12);
-        this.lectureAt(prey);
+        this.startChase(prey);
       }
     } else if (this.ejects) {
       const intruder = players.find((p) => this.seen.includes(p.character) && roomAt(p) === 'sebi');
       if (intruder) {
         this.say('L07', now, 15);
-        this.startEject(intruder);
+        this.startChase(intruder);
       }
     }
   }
@@ -521,7 +574,7 @@ export class Sebi {
       spot: this.check.spot,
       phase: this.path.length ? 'coming' as const : this.check.ticks < CHECK.warnTicks ? 'warn' as const : 'hold' as const,
     };
-    return { ...this.pose, state: this.state, variant: this.variant, activity: this.destination.activity,
+    return { ...this.pose, state: this.lecture?.stuck ? 'Stuck' : this.state, variant: this.variant, activity: this.destination.activity,
       moving: this.path.length > 0, alerts: this.alerts, speed: this.speed, nextAlert: this.nextAlert,
       visits: this.visits, seen: [...this.seen], ejections: this.ejections, lectures: this.lectures, target: this.target,
       ...(check ? { check } : {}), ...(this.line ? { say: this.line } : {}),

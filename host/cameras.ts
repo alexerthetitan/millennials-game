@@ -6,7 +6,7 @@ export { feeds, type Feed } from '../shared/level/cameras.ts';
 
 /** Everyone in this room, in camera: a phone that dropped mid-round still stands there (M-021). */
 export function roomOccupants(state: Snapshot, id: RoomId): Character[] {
-  return state.players.filter((p) => (p.connected || state.phase === 'playing') && roomAt(p) === id)
+  return state.players.filter((p) => (p.connected || state.phase === 'playing') && !p.ghost && roomAt(p) === id)
     .map((p) => p.character);
 }
 

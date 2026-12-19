@@ -1,5 +1,5 @@
 import type { UseKind } from '../protocol.ts';
-import { HIDE, LURE, ROUND } from '../constants.ts';
+import { HIDE, LECTURE, LURE, ROUND } from '../constants.ts';
 import { CLOTHES_FROM, doors, furniture, landmarks, roomAt, rooms, taps, walls, windows, type Point, type Rect, type RoomId } from './apartment.ts';
 import { onCamera } from './cameras.ts';
 
@@ -86,6 +86,8 @@ export function standSpot(id: string, from: Point): Point {
 export interface Scene {
   /** Rooms whose window is open (only an open window can be used: USE closes it). */
   windows?: readonly string[];
+  /** Where Sebi stands, when a player may walk up and talk to him ("Ia-l la vorbă"). */
+  sebi?: Point;
   /** What this player carries: with clothes in their arms the only action is to throw them down. */
   carrying?: string;
 }
@@ -176,13 +178,13 @@ export function targetsInView(pos: Point, yaw: number, scene: Scene = {}) {
   const candidates: { kind: UseKind; id: string; distance: number; score: number }[] = [];
   if (scene.carrying === 'clothes') return [{ kind: 'drop' as UseKind, id: 'clothes', distance: 0, score: 0 }];
   const near = nearby(pos);
-  function consider(kind: UseKind, id: string, x: number, z: number) {
+  function consider(kind: UseKind, id: string, x: number, z: number, handicap = 0, cone = Math.PI * .29) {
     const dx = x - pos.x, dz = z - pos.z;
     const distance = Math.hypot(dx, dz);
     const forward = -dx * Math.sin(yaw) - dz * Math.cos(yaw);
-    if (forward < distance * Math.cos(Math.PI * .29)) return;
+    if (forward < distance * Math.cos(cone)) return;
     const angle = distance > 1e-6 ? Math.acos(Math.min(1, forward / distance)) : 0;
-    candidates.push({ kind, id, distance, score: angle + PER_METRE * distance });
+    candidates.push({ kind, id, distance, score: angle + PER_METRE * distance + handicap });
   }
   if (near.thermostat) consider('thermostat', 'sebi', thermostat.x + thermostat.w / 2,
     thermostat.z + thermostat.d / 2);
@@ -195,6 +197,11 @@ export function targetsInView(pos: Point, yaw: number, scene: Scene = {}) {
   for (const piece of fixturesInReach(pos)) {
     const b = piece.box;
     consider(piece.id === CLOTHES_FROM ? 'clothes' : 'tap', piece.id, clamp(pos.x, b.x, b.x + b.w), clamp(pos.z, b.z, b.z + b.d));
+  }
+  if (scene.sebi && Math.hypot(scene.sebi.x - pos.x, scene.sebi.z - pos.z) <= LECTURE.talk && !throughWall(pos, { ...scene.sebi, w: 0, d: 0 })) {
+    // Only when looking straight at him, and anything else in front wins: nobody asks for a lecture by accident
+    // while reaching for the door or the thermostat behind him.
+    consider('talk', 'sebi', scene.sebi.x, scene.sebi.z, .6, Math.PI * .12);
   }
   const open = windowInReach(pos, scene.windows);
   if (open) consider('window', open.room, clamp(pos.x, open.box.x, open.box.x + open.box.w), clamp(pos.z, open.box.z, open.box.z + open.box.d));

@@ -27,9 +27,17 @@ STATUS: IN PROGRESS (unattended run, 2026-12-19: M-024 + M-023 by the lead, then
   13 new tests, sims 20/20 no stuck (74 lures fixed, 33 dropped for an alert or the flip, none left open), browser
   21/21, phone 94–120 fps. Reviewer: 4 fixes applied.
 
+- Step 4 (lectures): every catch = chase → ear → walk to the kitchen → lecture there; "Ia-l la vorbă" (USE on Sebi);
+  before 16 °C time + sweater only; from 16 °C the midnight lecture (3 takes from the 20-topic deck, 8 s each;
+  3/3 Sebi stuck 15 s, 2/3 free, 0–1 ghost; all ghosts = lost). Tester (logs/m024/tester-4/): 19 new tests, sim
+  20/20 (99 grabs, none unended, longest ear walk 7.5 s), browser a/c/d pass, phone 108–120 fps. Reviewer: 6 fixes;
+  tester's 3 bugs fixed (captive jump after the grab, "time ran out" text on an all-ghost loss, TV hint while stuck).
+
 ## Next
-- Steps 4–8 are drafted (patches in `logs/m024/drafts/`, also in the scratch worktree): port, test, review, commit
-  one by one. Then steps 9–11, the pacing sim, the full run, both reports, then M-025.
+- Steps 5–11 and the pacing change are drafted and already reviewed in the scratch worktree; per-step patches and
+  fix scripts are in `logs/m024/drafts/` (step5…step11.patch, step12-pacing.patch, fix6a/6b….py). For each step:
+  `git apply --3way` the patch, run its fix scripts, tester (unit tests + browser), `npm run check`, commit.
+  Then the full run, both reports, then M-025.
 
 ---
 

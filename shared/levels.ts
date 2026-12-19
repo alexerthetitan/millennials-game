@@ -31,7 +31,7 @@ export function resultScreen(state: Snapshot, navigate?: (target: Destination) =
   const section = document.createElement('section');
   section.className = 'levels result';
   section.innerHTML = `<img src="${heatLogo}" alt="${ro.title}">
-    <h1>${state.phase === 'won' ? ro.win : ro.lose}</h1>
+    <h1>${state.phase === 'won' ? ro.win : state.allOut ? ro.loseGhosts : ro.lose}</h1>
     <h2>${monitor.degrees(state.temperature)}</h2>`;
   if (!navigate && state.phase === 'won') {
     section.classList.add('celebration');

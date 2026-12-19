@@ -10,7 +10,7 @@ import { roomAt } from '../shared/level/apartment.ts';
 import { canHide } from '../shared/level/motion.ts';
 import type { LectureView, Player } from '../shared/protocol.ts';
 import { sees } from '../server/navigation.ts';
-import { atHallSwitch, byAndreiBed, farHall, inFront, lightSwitch, sebiStart, world } from './places.ts';
+import { answerLecture, atHallSwitch, byAndreiBed, farHall, inFront, lightSwitch, sebiStart, world } from './places.ts';
 
 type Pose = { x: number; z: number; yaw: number };
 type Inside = {
@@ -53,7 +53,8 @@ function round(variant = 0) {
   return { room, inside, tokens, place, seat, sebi, run };
 }
 
-/** Alex at the hall light switch, Sebi 0.9 m away in the hall looking at him: one light flick = lecture. */
+/** Alex at the hall light switch, Sebi 0.9 m away in the hall looking at him: one light flick = caught. Step 4: he
+ *  takes the ear and walks Alex to the kitchen, where the lecture starts. */
 function lectured() {
   const r = round();
   r.place('alex', atHallSwitch.player);
@@ -61,28 +62,34 @@ function lectured() {
   r.room.tick();
   assert.ok(r.sebi().seen.includes('alex'));
   r.room.interact('a', 'light');
+  assert.equal(r.sebi().state, 'EjectPlayer');
+  assert.ok(r.run(30, () => r.room.lectureView('a')?.stage === 'pick'));
   assert.equal(r.sebi().state, 'Lecture');
-  assert.ok(r.run(5, () => r.room.lectureView('a')?.stage === 'pick'));
   return r;
 }
 
 /** Ends the round on the next tick (time runs out). */
 function timeUp(inside: Inside) { inside.round.elapsed = ROUND.durationTicks - 1; }
 
-test('a held player whose phone drops is still walked out, released, and plays on after reconnecting', () => {
+// Step 4 replaced "still walked out (to the hall), released": the walk now ends in the kitchen with a lecture that
+// runs on its timeouts while the phone is gone; the reconnected phone gets it and answers.
+test('a held player whose phone drops is still walked to the kitchen, lectured, released, and plays on after reconnecting', () => {
   const { room, place, seat, sebi, run, tokens } = round();
   place('alex', inFront);
   assert.ok(run(4, () => seat('alex').held === 'ear'));
   room.disconnect('a');
   assert.equal(seat('alex').connected, false);
-  assert.ok(run(25, () => sebi().ejections === 1), 'the eject finishes with the phone gone');
-  assert.equal(seat('alex').held, undefined);
-  assert.equal(roomAt(seat('alex')), 'hall');
-  assert.equal(sebi().state, 'Routine');
+  assert.ok(run(30, () => sebi().ejections === 1), 'the ear walk reaches the kitchen with the phone gone');
+  assert.equal(seat('alex').held, 'lecture');
+  assert.equal(roomAt(seat('alex')), 'kitchen');
   const back = room.join('a2', 'ABCD', tokens.a);
   assert.ok(back.ok && back.character === 'alex', 'same seat after reconnecting');
+  assert.ok(room.lectureView('a2'), 'the new phone gets the lecture');
+  assert.ok(run(70, () => { answerLecture(room, 'a2'); return sebi().lectures === 1; }), 'the lecture ends');
+  assert.equal(seat('alex').held, undefined);
+  assert.equal(sebi().state, 'Routine');
   const free = seat('alex');
-  room.input('a2', { x: 0, z: -1, yaw: 0, seq: 1 });
+  room.input('a2', { x: -1, z: 0, yaw: 0, seq: 1 });
   room.tick();
   // M-024 step 2: the sweater halves the speed for 5 s after a release before 16 °C.
   assert.ok(Math.hypot(seat('alex').x - free.x, seat('alex').z - free.z) > .02, 'walks again from the new socket');
@@ -264,8 +271,9 @@ test('a prank in front of Sebi while he ejects someone starts no lecture', () =>
   assert.equal(seat('rada').held, undefined);
   assert.equal(room.lectureView('b'), null);
   room.interact('b', 'light');
-  assert.ok(run(25, () => sebi().ejections === 1));
-  assert.equal(sebi().lectures, 0);
+  assert.ok(run(30, () => sebi().ejections === 1));
+  assert.equal(sebi().target, 'alex', 'the kitchen lecture is Alex’s');
+  assert.equal(room.lectureView('b'), null);
 });
 
 test('while he lectures one player he ignores another in his room, then ejects them once the lecture ends', () => {
@@ -312,8 +320,11 @@ test('a lecture that interrupts the walk to the thermostat resumes it afterwards
   assert.ok(sebi.snapshot().seen.includes('alex'));
   assert.notEqual(roomAt(players[0]), 'sebi');
   assert.equal(sebi.prank(players[0]), true);
-  assert.equal(sebi.snapshot().state, 'Lecture');
-  for (let i = 0; i < 40 * HZ && !sebi.lecture?.done && sebi.snapshot().state === 'Lecture'; i++) {
+  // Step 4: the prank starts the chase; the ear walk and the kitchen lecture follow.
+  assert.equal(sebi.snapshot().state, 'EjectPlayer');
+  for (let i = 0; i < 80 * HZ && sebi.snapshot().lectures === 0; i++) {
+    const held = sebi.captive();
+    if (held) Object.assign(players[0], { x: held.x, z: held.z });
     const v = sebi.lecture?.view();
     if (v?.stage === 'pick') sebi.lecture!.answer(sebiAnswer(v));
     step();

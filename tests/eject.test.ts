@@ -4,11 +4,11 @@ import { Room } from '../server/room.ts';
 import { Sebi } from '../server/sebi.ts';
 import { ThermalRound } from '../server/thermal.ts';
 import type { Player } from '../shared/protocol.ts';
-import { HZ } from '../shared/constants.ts';
+import { EJECT, HZ } from '../shared/constants.ts';
 import { landmarks, roomAt } from '../shared/level/apartment.ts';
 import { blocked } from '../shared/level/motion.ts';
 import { sees } from '../server/navigation.ts';
-import { behind, farHall, hallway, inFront, sebiStart, world } from './places.ts';
+import { answerLecture, behind, farHall, hallway, inFront, sebiAnswer, sebiStart, world } from './places.ts';
 
 const code = 'ABCD';
 type Pose = { x: number; z: number; yaw: number };
@@ -47,7 +47,9 @@ test('the eject poses: one in front of him in his room, one behind him', () => {
   assert.equal(blocked(hallway, []), false);
 });
 
-test('a player Sebi sees in his room is grabbed by the ear and walked out to the hallway', () => {
+// Step 4 replaced "walked out to the hallway": every catch now ends with the ear walk to the kitchen and a lecture
+// there; the release is in the kitchen, with the sweater before 16 °C.
+test('a player Sebi sees in his room is grabbed by the ear and walked to the kitchen for the lecture', () => {
   const { room, place, seat, sebi, run } = round();
   place('alex', inFront.x, inFront.z);
   room.tick();
@@ -65,21 +67,25 @@ test('a player Sebi sees in his room is grabbed by the ear and walked out to the
   assert.ok(Math.hypot(seat('alex').x - grabbed.x, seat('alex').z - grabbed.z) > 0, 'the held player moves with Sebi, not with the stick');
   assert.equal(room.snapshot().dark.length, 0, 'a held player cannot use anything');
   let wall = 0;
-  const done = run(20, () => {
+  const arrived = run(30, () => {
     if (blocked(seat('alex'), room.snapshot().closed)) wall++;
-    return sebi().ejections === 1;
+    return sebi().state === 'Lecture';
   });
-  assert.ok(done, 'the eject finishes');
+  assert.ok(arrived, 'the ear walk reaches the kitchen');
   assert.equal(wall, 0, 'the held player never stands inside a wall or furniture');
+  assert.equal(sebi().ejections, 1);
+  assert.equal(seat('alex').held, 'lecture');
+  assert.equal(roomAt(seat('alex')), 'kitchen');
+  assert.ok(Math.hypot(sebi().x - landmarks.lecture.sebi.x, sebi().z - landmarks.lecture.sebi.z) < .05, 'Sebi by the fridge');
+  assert.ok(run(40, () => { answerLecture(room, 'p0'); return sebi().lectures === 1; }), 'the lecture ends');
   assert.equal(seat('alex').held, undefined);
-  assert.equal(roomAt(seat('alex')), 'hall');
-  assert.ok(Math.hypot(sebi().x - landmarks.ejectDrop.x, sebi().z - landmarks.ejectDrop.z) < .2, 'released at the hallway drop point');
+  assert.equal(roomAt(seat('alex')), 'kitchen', 'released where the lecture was');
   assert.equal(sebi().state, 'Routine');
   assert.equal(sebi().target, null);
   assert.equal(seat('rada').held, undefined, 'the other player is untouched');
-  // M-024 step 2: released before 16 °C, the player wears Sebi's sweater: half speed for 5 s.
+  // Released before 16 °C, the player wears Sebi's sweater: half speed for 5 s.
   assert.equal(seat('alex').sweater, true);
-  room.input('p0', { x: 0, z: -1, yaw: 0, seq: 500 });
+  room.input('p0', { x: -1, z: 0, yaw: 0, seq: 500 });
   const free = seat('alex');
   room.tick();
   assert.ok(Math.hypot(seat('alex').x - free.x, seat('alex').z - free.z) > .02, 'released player moves again (slowed)');
@@ -106,15 +112,21 @@ test('a player outside his room is never ejected, even in full view', () => {
   assert.equal(sebi().target, null);
 });
 
-test('he gives up when the player escapes his room or he loses them in the dark', () => {
+// Step 4: leaving his room no longer ends the chase at once; he gives up after 2 s without seeing the player.
+test('he gives up when the player stays out of his sight for 2 s, or he loses them in the dark', () => {
   const escape = round();
   escape.place('alex', inFront.x, inFront.z);
   escape.room.tick();
   assert.equal(escape.sebi().state, 'EjectPlayer');
-  escape.place('alex', hallway.x, hallway.z);
-  escape.room.tick();
+  escape.place('alex', farHall.x, farHall.z);
+  let ticks = 0;
+  for (; ticks < 5 * HZ && escape.sebi().state === 'EjectPlayer'; ticks++) {
+    escape.room.tick();
+    assert.equal(escape.sebi().seen.includes('alex'), false, 'out of sight');
+  }
   assert.equal(escape.sebi().state, 'Routine');
   assert.equal(escape.sebi().target, null);
+  assert.ok(ticks >= EJECT.lostTicks && ticks <= EJECT.lostTicks + 2, `gave up after ${ticks / HZ} s`);
 
   // Keep the player 1.5 m ahead of him (out of reach, beyond dark sight) so only the lost sight can end the chase.
   const chaseFor = (lightsOff: boolean) => {
@@ -149,7 +161,9 @@ test('alerts wait while he ejects someone, then he goes to the thermostat', () =
   room.tick();
   assert.equal(sebi().state, 'EjectPlayer', 'the 5 °C alert does not interrupt the eject');
   assert.equal(sebi().alerts, 0);
-  assert.ok(run(25, () => sebi().ejections === 1));
+  assert.ok(run(30, () => sebi().ejections === 1), 'the ear walk reaches the kitchen');
+  assert.equal(sebi().alerts, 0, 'nor the lecture');
+  assert.ok(run(40, () => { answerLecture(room, 'p0'); return sebi().lectures === 1; }));
   room.tick();
   room.tick();
   assert.equal(sebi().state, 'GoToThermostat', 'after the release he answers the alert');
@@ -183,12 +197,16 @@ test('an eject that interrupts the walk to the thermostat resumes it afterwards'
   }
   assert.equal(sebi.snapshot().state, 'EjectPlayer');
   assert.equal(heat.heating, true);
-  for (let i = 0; i < 25 * HZ && sebi.snapshot().ejections === 0; i++) {
+  // Step 4: the catch ends with the kitchen lecture; Alex answers it.
+  for (let i = 0; i < 80 * HZ && sebi.snapshot().lectures === 0; i++) {
     const held = sebi.captive();
     if (held) Object.assign(players[0], { x: held.x, z: held.z });
+    const v = sebi.lecture?.view();
+    if (v?.stage === 'pick') sebi.lecture!.answer(sebiAnswer(v));
     step();
   }
   assert.equal(sebi.snapshot().ejections, 1);
+  assert.equal(sebi.snapshot().lectures, 1);
   assert.equal(sebi.snapshot().state, 'GoToThermostat', 'he goes back to the thermostat he was heading for');
   const visits = sebi.snapshot().visits;
   for (let i = 0; i < 10 * HZ && sebi.snapshot().visits === visits; i++) step();

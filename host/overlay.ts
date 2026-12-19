@@ -80,9 +80,10 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     const watch = state.tick < flashUntil ? monitor.alert
       : npc?.state === 'GoToThermostat' ? monitor.approaching
       : npc?.left ? monitor.safe(npc.left)
+      : npc?.state === 'Stuck' ? monitor.stuck
       : open ? monitor.draft(open)
       : npc?.nextAlert ? monitor.next(npc.nextAlert) : monitor.calm;
-    const calm = !urgent && (npc?.left || !open);
+    const calm = !urgent && (npc?.left || npc?.state === 'Stuck' || !open);
     // The label keeps its place while the line fits beside it; a long line gets the whole row.
     const font = (size: number) => '800 ' + size + 'px "Avenir Next", system-ui, sans-serif';
     ctx.font = font(26);

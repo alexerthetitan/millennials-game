@@ -179,6 +179,8 @@ export const landmarks = {
   /** Opening a window to air the flat out. */
   airKitchen: { ...p(821, 496), yaw: -Math.PI / 2 },
   airLiving: { ...p(806, 230), yaw: -Math.PI / 2 },
+  /** Every lecture happens in the kitchen: Sebi by the fridge, the player in front of him. */
+  lecture: { sebi: { ...p(672, 453), yaw: -Math.PI / 2 }, player: { ...p(700, 453), yaw: Math.PI / 2 } },
   /** Where he stops to look around in each room when he has no routine (act 3). */
   patrol: {
     living: p(700, 300), kitchen: p(690, 470), hall: p(490, 560), bath: p(440, 250), bath2: p(448, 800),

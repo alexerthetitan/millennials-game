@@ -212,7 +212,8 @@ export function createWorld(security = false) {
       const player = state.players.find((p) => p.character === id);
       // A phone that dropped mid-round leaves its character standing where it was, greyed (M-021): it never
       // vanishes from the cameras. Only hiding takes a character out of the picture.
-      group.visible = !!player && id !== me && !player.hidden && (player.connected || state.phase === 'playing');
+      // A ghost is out of the picture: Sebi and the cameras no longer see them.
+      group.visible = !!player && id !== me && !player.hidden && !player.ghost && (player.connected || state.phase === 'playing');
       if (!player || !group.visible) continue;
       locations.set(id, roomAt(player));
       group.position.set(player.x, 0, player.z);

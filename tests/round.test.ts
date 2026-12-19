@@ -4,7 +4,7 @@ import { Room } from '../server/room.ts';
 import { ROUND, HZ } from '../shared/constants.ts';
 import { nearby } from '../shared/level/motion.ts';
 import { landmarks, roomAt } from '../shared/level/apartment.ts';
-import { center, facing, piece, walkTo } from './places.ts';
+import { answerLecture, center, facing, piece, stickToward, walkTo } from './places.ts';
 
 // These scripted rounds test heat and results; Sebi's ear eject has its own tests.
 function start() {
@@ -44,9 +44,19 @@ test('walk from couch to bedroom, heat, win, return and replay with saved progre
   const rada = () => room.snapshot().players.find((p) => p.character === 'rada')!;
   assert.ok(walkTo(landmarks.thermostat, rada, (x, z) => { hold(); room.input('b', { x, z, yaw: 0 }); }, () => room.tick()), 'rada walks over');
   const holdRada = () => room.input('b', { x: 0, z: 0, yaw: facing(rada(), dial), hold: true } as never);
+  // Step 4: a catch is the ear walk to the kitchen and a lecture; after 16 °C a midnight one where 0–1 right makes
+  // a ghost and two ghosts lose the run. Both answer Sebi's way (3/3: they survive).
+  // Released in the kitchen, each walks back to the dial and holds again.
+  const back = (socket: string, me: () => { x: number; z: number }, holdNow: () => void) => {
+    if (Math.hypot(me().x - landmarks.thermostat.x, me().z - landmarks.thermostat.z) < .05) { holdNow(); return; }
+    const [x, z] = stickToward(me(), landmarks.thermostat);
+    room.input(socket, { x, z, yaw: 0 });
+  };
   for (let i = 0; i < 200 * HZ && room.playing; i++) {
-    hold();
-    holdRada();
+    back('a', alex, hold);
+    back('b', rada, holdRada);
+    answerLecture(room, 'a');
+    answerLecture(room, 'b');
     room.tick();
   }
   // Act 3 has no fixed alert trips any more: he goes for the heat at most every 25 s and catches what he sees.

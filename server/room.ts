@@ -25,6 +25,8 @@ interface Session {
   /** Tick until which Sebi's sweater slows them. */
   sweaterUntil?: number;
   carrying?: 'clothes';
+  /** Lost the midnight lecture: out for the rest of the run (a ghost). */
+  ghost?: boolean;
 }
 
 export class Room {
@@ -173,7 +175,7 @@ export class Room {
     for (const session of this.sessions.values()) {
       session.input = undefined;
       session.ack = undefined;
-      session.hidden = session.slipped = session.sweaterUntil = session.carrying = undefined;
+      session.hidden = session.slipped = session.sweaterUntil = session.carrying = session.ghost = undefined;
       if (session.character) session.pose = { ...spawns[CHARACTERS.indexOf(session.character)] };
     }
     this.round = new ThermalRound();
@@ -197,7 +199,7 @@ export class Room {
 
   use(socket: string, request: UseRequest) {
     const player = this.find(socket)?.[1];
-    if (!player?.character || !request || !Number.isFinite(request.yaw)) return;
+    if (!player?.character || player.ghost || !request || !Number.isFinite(request.yaw)) return;
     // Hidden players can only come out, whatever they aim at.
     if (player.hidden) { if (request.kind === 'hide') this.hide(socket, null); return; }
     // The phone outlined one object from its predicted pose; honour it while it is still a valid choice here,
@@ -206,21 +208,22 @@ export class Room {
     // An id that is no longer valid means the player saw a different object lit: do nothing rather than guess.
     const target = request.id === undefined ? options[0]
       : options.find((o) => o.id === request.id && o.kind === request.kind);
-    if (target?.kind === 'hide') { if (request.kind === 'hide') this.hide(socket, target.id); }
+    if (target?.kind === 'talk') { if (request.kind === 'talk') this.talk(player); }
+    else if (target?.kind === 'hide') { if (request.kind === 'hide') this.hide(socket, target.id); }
     else if (target && target.kind === request.kind) this.interact(socket, target.kind, target.id);
   }
 
   /** Crawl under a bed or into a wardrobe within reach, or come out with `null`. */
   hide(socket: string, spot: string | null) {
     const player = this.find(socket)?.[1];
-    if (this.phase !== 'playing' || !player?.character || this.sebi?.frozen() === player.character) return;
+    if (this.phase !== 'playing' || !player?.character || player.ghost || this.sebi?.frozen() === player.character) return;
     if (spot === null) {
       if (!player.hidden) return;
       // Coming out while he is looking at this very spot: he hears it. They stay put and are found when his look ends.
       const check = this.sebi?.snapshot().check;
       if (check && check.phase !== 'coming' && check.spot === player.hidden) { player.slipped = true; return; }
       // Come out on free floor in camera: never inside someone who walked up to the bed meanwhile, or a closed door.
-      const others = [...this.sessions.values()].filter((s) => s !== player && s.character && !s.hidden).map((s) => s.pose);
+      const others = [...this.sessions.values()].filter((s) => s !== player && s.character && !s.hidden && !s.ghost).map((s) => s.pose);
       if (this.sebi) others.push(this.sebi.snapshot());
       player.pose = { ...exitSpot(player.hidden, player.pose, others, this.closed), yaw: player.pose.yaw };
       player.hidden = undefined;
@@ -230,9 +233,9 @@ export class Room {
   }
 
   /** `id`: which door, when several are in reach (the USE target); defaults to the nearest. */
-  interact(socket: string, kind: Exclude<UseKind, 'hide'>, id?: string) {
+  interact(socket: string, kind: Exclude<UseKind, 'hide' | 'talk'>, id?: string) {
     const player = this.find(socket)?.[1];
-    if (this.phase !== 'playing' || !player?.character || player.hidden) return;
+    if (this.phase !== 'playing' || !player?.character || player.hidden || player.ghost) return;
     if (this.sebi?.frozen() === player.character) return;
     const before = this.signature();
     this.apply(player, kind, id);
@@ -248,9 +251,19 @@ export class Room {
   }
 
   /** The state the USE targets depend on. */
-  private scene(player?: Session): Scene { return { windows: this.windows, carrying: player?.carrying }; }
+  private scene(player?: Session): Scene {
+    return { windows: this.windows, carrying: player?.carrying,
+      sebi: this.sebi?.approachable ? this.sebi.snapshot() : undefined };
+  }
 
-  private apply(player: Session, kind: Exclude<UseKind, 'hide'>, id?: string) {
+  /** "Ia-l la vorbă": the player asks for a lecture, to keep Sebi busy in the kitchen. */
+  private talk(player: Session) {
+    if (this.phase !== 'playing' || player.hidden || player.carrying) return;
+    const me = this.players().find((p) => p.character === player.character);
+    if (me) this.sebi?.talk(me);
+  }
+
+  private apply(player: Session, kind: Exclude<UseKind, 'hide' | 'talk'>, id?: string) {
     const { light } = nearby(player.pose);
     const reach = doorsInReach(player.pose);
     const door = (reach.find((d) => d.id === id) ?? reach[0])?.id;
@@ -287,7 +300,8 @@ export class Room {
       return;
     }
     const box = doors.find((entry) => entry.id === door)!.box;
-    if ([...this.sessions.values()].some((s) => s.character && distanceTo(s.pose, box) < RADIUS)) return;
+    // A ghost is no body: it does not hold a door open.
+    if ([...this.sessions.values()].some((s) => s.character && !s.ghost && distanceTo(s.pose, box) < RADIUS)) return;
     if (this.sebi && distanceTo(this.sebi.snapshot(), box) < RADIUS) return;
     this.closed.push(door);
   }
@@ -308,6 +322,12 @@ export class Room {
       player.ack = player.input.seq;
       // A held, lectured or hidden player's input is acknowledged but does not move them.
       if (player.character === held?.character || player.hidden) continue;
+      if (player.ghost) {
+        // A ghost drifts through closed doors, at a walk, and makes no sound.
+        const drift = WALK_SPEED / HZ * .7;
+        player.pose = { ...move(player.pose, x * drift, z * drift, []), yaw };
+        continue;
+      }
       const step = WALK_SPEED / HZ * ((player.sweaterUntil ?? 0) > this.round.elapsed ? HABIT.sweaterSlow : 1);
       const from = player.pose;
       player.pose = { ...move(from, x * step, z * step, this.closed), yaw };
@@ -316,24 +336,37 @@ export class Room {
         this.noises.push({ kind: 'run', x: player.pose.x, z: player.pose.z });
       }
     }
-    // A light that went off is no bait any more; a player he holds drops what they carried.
+    // A light that went off is no bait any more.
     for (const room of this.bait.keys()) if (this.dark.includes(room)) this.bait.delete(room);
-    if (held.character) for (const s of this.sessions.values()) if (s.character === held.character) s.carrying = undefined;
-    // A hidden player is never seen, even in his cone: Sebi does not get them at all.
     const dark = this.dark, windows = this.windows;
     this.sebi?.tick({ round: this.round, closed: this.closed, dark, windows, burned: this.burned, noises: this.noises,
       lures: this.lures(), fix: (lure) => this.fix(lure),
-      players: this.players().filter((p) => !p.hidden), found: (spot) => this.found(spot) });
+      players: this.players().filter((p) => !p.hidden && !p.ghost), found: (spot) => this.found(spot),
+      hiding: (character) => [...this.sessions.values()].find((s) => s.character === character)?.hidden });
     this.noises = [];
     this.breath();
     const released = this.sebi?.takeReleased();
-    const freed = released && this.round.act < 3 && [...this.sessions.values()].find((s) => s.character === released);
-    if (freed) freed.sweaterUntil = this.round.elapsed + HABIT.sweaterTicks;
+    const freed = released && [...this.sessions.values()].find((s) => s.character === released.character);
+    // Before 16 °C a lecture costs time and leaves a sweater on you; at midnight 0–1 right answers make a ghost.
+    // A lecture the player asked for ("Ia-l la vorbă") has no penalty (§8b).
+    if (freed && released.outcome === 'sitcom' && !released.asked) freed.sweaterUntil = this.round.elapsed + HABIT.sweaterTicks;
+    if (freed && released.outcome === 'ghost') {
+      freed.ghost = true;
+      freed.hidden = freed.carrying = undefined;
+    }
+    // Everyone is out: the run is lost.
+    // Only who plays this round counts: a seat that dropped in the lobby is not a survivor.
+    const alive = [...this.sessions.values()].filter((s) => s.character && this.participants.has(s.character) && !s.ghost);
+    if (!alive.length) {
+      this.round.fail();
+      this.phase = this.round.phase;
+    }
     const captive = this.sebi?.captive();
     const session = captive && [...this.sessions.values()].find((s) => s.character === captive.character);
     if (session && captive) {
       const sebi = this.sebi!.snapshot();
-      session.pose = { x: captive.x, z: captive.z, yaw: Math.atan2(-(sebi.x - captive.x), -(sebi.z - captive.z)) };
+      session.pose = { x: captive.x, z: captive.z, yaw: captive.yaw ?? Math.atan2(-(sebi.x - captive.x), -(sebi.z - captive.z)) };
+      session.carrying = undefined;
     }
   }
 
@@ -386,7 +419,7 @@ export class Room {
       const slipped = player.slipped;
       player.slipped = player.checked = undefined;
       if (!slipped) continue;
-      const others = [...this.sessions.values()].filter((s) => s !== player && s.character && !s.hidden).map((s) => s.pose);
+      const others = [...this.sessions.values()].filter((s) => s !== player && s.character && !s.hidden && !s.ghost).map((s) => s.pose);
       if (this.sebi) others.push(this.sebi.snapshot());
       player.pose = { ...exitSpot(spot, player.pose, others, this.closed), yaw: player.pose.yaw };
       player.hidden = undefined;
@@ -399,7 +432,8 @@ export class Room {
   private holders(frozen?: Character) {
     let count = 0;
     for (const player of this.sessions.values()) {
-      if (!player.character || !player.socket || !player.input?.hold || player.hidden || player.carrying || player.character === frozen) continue;
+      if (!player.character || !player.socket || !player.input?.hold || player.hidden || player.carrying || player.ghost
+        || player.character === frozen) continue;
       if (this.round.elapsed - (player.lastInput ?? 0) > HZ / 4) continue;
       if (targetsInView(player.pose, player.input.yaw, this.scene(player)).some((target) => target.kind === 'thermostat')) count++;
     }
@@ -417,7 +451,7 @@ export class Room {
   takeSting() { return this.stings.shift(); }
 
   private players() {
-    return [...this.sessions.values()].flatMap(({ character, socket, pose, ack, droppedAt, hidden, sweaterUntil, carrying }) => {
+    return [...this.sessions.values()].flatMap(({ character, socket, pose, ack, droppedAt, hidden, sweaterUntil, carrying, ghost }) => {
       if (!character) return [];
       const reconnect = droppedAt === undefined ? undefined
         : Math.max(0, Math.ceil((RESERVE_MS - (this.now() - droppedAt)) / 1000));
@@ -425,6 +459,7 @@ export class Room {
       const held = !frozen ? {} : { held: this.sebi?.lecture ? 'lecture' as const : 'ear' as const };
       return [{ character, ack, connected: socket !== null, ...pose, ...(reconnect === undefined ? {} : { reconnect }), ...held,
         ...(hidden && this.phase === 'playing' ? { hidden } : {}), ...(carrying && this.phase === 'playing' ? { carrying } : {}),
+        ...(ghost && this.phase === 'playing' ? { ghost } : {}),
         ...(this.phase === 'playing' && (sweaterUntil ?? 0) > this.round.elapsed ? { sweater: true } : {}) }];
     });
   }
@@ -452,6 +487,7 @@ export class Room {
       windows: [...this.windows], clothes: this.clothes.map(({ id, x, z }) => ({ id, x, z })), water: [...this.water.keys()],
       sebi: this.sebi?.snapshot(),
       participants: this.phase === 'won' ? [...this.participants] : undefined,
+      allOut: this.phase === 'lost' && this.round.allOut ? true : undefined,
     };
   }
 }

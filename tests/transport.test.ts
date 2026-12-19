@@ -6,7 +6,7 @@ import { bind, type Hub } from '../server/bind.ts';
 import { Room } from '../server/room.ts';
 import type { Commands, Events, JoinResult, Result, Snapshot } from '../shared/protocol.ts';
 import { furniture, landmarks } from '../shared/level/apartment.ts';
-import { center, facing, pitchTo, walkTo } from './places.ts';
+import { center, facing, pitchTo, sebiAnswer, stickToward, walkTo } from './places.ts';
 
 const code = 'ABCD';
 const hostOrigin = 'http://127.0.0.1:5173';
@@ -185,9 +185,25 @@ test('both phones and TV get the final result once, then a new room restores the
   const rada = () => tv.snapshot()!.players.find((p) => p.character === 'rada')!;
   assert.ok(walkTo(landmarks.thermostat, rada, (x, z) => second.listeners.input!({x, z, yaw: 0, seq: tv.snapshot()!.tick + 1}), tick));
   // Hold-to-heat: USE held in the input stream, facing the dial, every tick until the finale is won.
+  // Step 4: released in the kitchen after a lecture, each walks back to the dial and holds again.
+  const send = (phone: TestSocket, me: () => { x: number; z: number }, yaw: number) => {
+    const seq = tv.snapshot()!.tick + 1;
+    if (Math.hypot(me().x - landmarks.thermostat.x, me().z - landmarks.thermostat.z) < .05) {
+      phone.listeners.input!({ x: 0, z: 0, yaw, seq, hold: true });
+      return;
+    }
+    const [x, z] = stickToward(me(), landmarks.thermostat);
+    phone.listeners.input!({ x, z, yaw: 0, seq });
+  };
   for (let i = 0; i < 200 * HZ && tv.snapshot()?.phase === 'playing'; i++) {
-    first.listeners.input!({ x: 0, z: 0, yaw: aim.yaw, seq: tv.snapshot()!.tick + 1, hold: true });
-    second.listeners.input!({ x: 0, z: 0, yaw: facing(rada(), dial), seq: tv.snapshot()!.tick + 1, hold: true });
+    send(first, alex, aim.yaw);
+    send(second, rada, facing(rada(), dial));
+    // Step 4: caught players are lectured in the kitchen; both answer Sebi's way so nobody turns ghost.
+    for (const phone of [first, second]) {
+      const view = phone.messages.lecture.at(-1)?.[0];
+      if (view?.stage === 'pick') phone.listeners.answer!(sebiAnswer(view));
+      else if (view?.stage === 'verdict') phone.listeners.answer!(0);
+    }
     tick();
     save.observe(tv.snapshot()!.cleared);
   }

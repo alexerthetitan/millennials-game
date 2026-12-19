@@ -152,3 +152,13 @@ body.in-game {
   border-radius: 99px; font-weight: 800; font-size: 3.2cqh; pointer-events: none; white-space: nowrap;
   background: #c3a0ffe6; color: #111e2c }
 #carry[hidden] { display: none }
+/* Midnight lecture results and the ghost banner (the full horror skin is in the horror UI block). */
+#lecture .score { font-size: 13cqh; line-height: 1; margin: 1cqh 0 }
+#ghost { position: absolute; left: 50%; top: 19cqh; transform: translateX(-50%); z-index: 5; display: grid; gap: .4cqh;
+  padding: 1.4cqh 3.4cqh; border-radius: 3cqh; background: #dfe9f5d9; color: #111e2c; text-align: center;
+  pointer-events: none; font-weight: 800 }
+#ghost[hidden] { display: none }
+#ghost strong { font-size: 4.2cqh }
+#ghost span { font-size: 2.8cqh; opacity: .8 }
+/* A pale wash, not a CSS filter on the WebGL canvas (a filtered full-screen canvas is costly on phones). */
+.play.ghost::before { opacity: .22; background: #b9c7d6 }

@@ -28,6 +28,7 @@ export const ro = {
   euro: '€',
   skip: 'Enter sau clic pentru a sări',
   lose: 'A expirat timpul!',
+  loseGhosts: 'Sebi v-a prins pe toți!',
   start: 'Start',
   replay: 'Joacă din nou',
   startedRound: 'Runda a început!',
@@ -66,13 +67,16 @@ export const controls = {
   closeWindow: 'Închide geamul',
   take: 'IA', drop: 'ARUNCĂ', takeClothes: 'Ia hainele lui Sebi', dropClothes: 'Aruncă hainele pe jos',
   tapOn: 'Dă drumul la apă', tapOff: 'Oprește apa',
+  talk: 'VORBĂ', talkTo: 'Ia-l la vorbă pe Sebi',
   noGraphics: 'Nu pot porni grafica 3D. Încearcă un browser cu WebGL 2.',
   loadingApartment: 'Se încarcă apartamentul…',
 };
 
 export const caught = {
-  ear: 'Sebi te-a prins în camera lui!',
-  earDetail: 'Te scoate de ureche pe hol…',
+  ear: 'Sebi te-a prins!',
+  earDetail: 'Te duce de ureche la bucătărie…',
+  ghost: 'Ești fantomă',
+  ghostDetail: 'Sebi nu te mai vede. Ajută-i pe ceilalți.',
 };
 
 export const hiding = {
@@ -100,6 +104,13 @@ export const lecture = {
   // Made-up grumbling, not real words.
   sounds: ['Hrrmpf…', 'Blârgh-mârț…', 'Pfrr-tâc…', 'Mrrr-bâl-bâl…', 'Tz-tz-tz…', 'Hâm-zâm-bâm…', 'Gnnrr-ști…'],
   seconds: (s: number) => s + ' s',
+  midnight: (i: number, n: number) => 'Predica de la miezul nopții · ' + i + '/' + n,
+  miss: 'Greșit. Sebi scrâșnește din dinți…',
+  score: (right: number, n: number) => right + '/' + n,
+  survive: 'Ai scăpat! Dar Sebi nu se mai oprește din vorbit…',
+  stuck: 'Sebi e blocat cu tine. Ceilalți au liber!',
+  escape: 'Ai scăpat la limită. Fugi!',
+  ghost: 'Ai picat. Ești fantomă până la sfârșit.',
 };
 
 export const monitor = {
@@ -119,11 +130,12 @@ export const monitor = {
   next: (n: number) => 'Alertă la ' + n + ' °C',
   states: {
     Routine: 'Rutină', GoToThermostat: 'Spre termostat', Investigate: 'Investighează',
-    Lecture: 'Predică', Debate: 'Dezbatere', Distracted: 'Distras', EjectPlayer: 'Dă afară', Stare: 'Se uită fix',
-    Check: 'Verifică ascunzătorile', Hunt: 'Vânează',
+    Lecture: 'Predică', Debate: 'Dezbatere', Distracted: 'Distras', EjectPlayer: 'Duce de ureche', Stare: 'Se uită fix',
+    Check: 'Verifică ascunzătorile', Hunt: 'Vânează', Stuck: 'Blocat la vorbă',
   },
   visible: 'Vede',
   safe: (s: number) => 'Sebi citește factura · liber ' + s + ' s',
+  stuck: 'Sebi e blocat la vorbă · liber',
   draft: (rooms: string) => 'Geam deschis: ' + rooms,
   feeds: 'Camere de supraveghere',
 };

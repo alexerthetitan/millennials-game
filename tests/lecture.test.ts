@@ -7,7 +7,7 @@ import { HZ, LECTURE } from '../shared/constants.ts';
 import { sebiTakes } from '../shared/data/sebi-questions.ts';
 import type { LectureView, Snapshot } from '../shared/protocol.ts';
 import { sees } from '../server/navigation.ts';
-import { roomAt } from '../shared/level/apartment.ts';
+import { landmarks, roomAt } from '../shared/level/apartment.ts';
 import { blocked, nearby } from '../shared/level/motion.ts';
 import { atHallSwitch, center, door, facing, inFront, sebiStart, world } from './places.ts';
 
@@ -32,7 +32,7 @@ test('the takes file has the 20 takes from the vault note, complete, with comma-
 });
 
 test('a lecture is three different takes with both answers in random order', () => {
-  const lecture = new Lecture('alex', seeded());
+  const lecture = new Lecture('alex', { random: seeded() });
   assert.equal(lecture.view().stage, 'coming');
   lecture.begin();
   const seen = new Set<string>();
@@ -52,7 +52,7 @@ test('a lecture is three different takes with both answers in random order', () 
   }
   assert.equal(seen.size, 3);
   const orders = new Set(Array.from({ length: 40 }, (_, i) => {
-    const l = new Lecture('alex', seeded(i + 1));
+    const l = new Lecture('alex', { random: seeded(i + 1) });
     const v = l.view();
     return v.answers[0] === sebiTakes.find((t) => t.take === v.take)!.answerSebi;
   }));
@@ -61,7 +61,7 @@ test('a lecture is three different takes with both answers in random order', () 
 });
 
 test('right answers end the lecture quickly; wrong ones cost his full take and a verdict', () => {
-  const fast = new Lecture('alex', seeded());
+  const fast = new Lecture('alex', { random: seeded() });
   fast.begin();
   let fastTicks = 0;
   while (!fast.done) {
@@ -71,7 +71,7 @@ test('right answers end the lecture quickly; wrong ones cost his full take and a
   }
   assert.equal(fastTicks, 3 * LECTURE.rightTicks);
 
-  const slow = new Lecture('rada', seeded());
+  const slow = new Lecture('rada', { random: seeded() });
   slow.begin();
   const view = slow.view();
   slow.answer(1 - sebiAnswer(view));
@@ -97,7 +97,7 @@ test('right answers end the lecture quickly; wrong ones cost his full take and a
 });
 
 test('no answer counts as wrong, no verdict counts as agreeing, and junk input is ignored', () => {
-  const lecture = new Lecture('klax', seeded());
+  const lecture = new Lecture('klax', { random: seeded() });
   lecture.answer(0);
   assert.equal(lecture.view().stage, 'coming', 'nothing to answer before Sebi arrives');
   lecture.begin();
@@ -147,17 +147,27 @@ function caughtAtSwitch() {
   return { room, inside, sebi: () => room.snapshot().sebi!, seat: (c: string) => room.snapshot().players.find((p) => p.character === c)! };
 }
 
-test('Sebi lectures a player he sees pranking outside his room; the player is frozen until the end', () => {
+// Step 4: the in-place lecture is gone. A prank he sees starts the same catch as everything else: chase, ear,
+// the walk to the kitchen, and the lecture there, face to face.
+test('a prank he sees outside his room: chase, ear, walk to the kitchen, lecture there; frozen until the end', () => {
   const { room, inside, sebi, seat } = caughtAtSwitch();
   assert.ok(sebi().seen.includes('alex'));
   room.interact('a', 'light');
   assert.deepEqual(inside.dark, ['hall']);
+  assert.equal(sebi().state, 'EjectPlayer');
+  assert.equal(sebi().target, 'alex');
+  for (let i = 0; i < 2 * HZ && seat('alex').held !== 'ear'; i++) room.tick();
+  assert.equal(seat('alex').held, 'ear', 'he takes the ear');
+  for (let i = 0; i < 30 * HZ && sebi().state !== 'Lecture'; i++) room.tick();
   assert.equal(sebi().state, 'Lecture');
   assert.equal(seat('alex').held, 'lecture');
+  assert.equal(roomAt(seat('alex')), 'kitchen');
+  assert.equal(roomAt(sebi()), 'kitchen');
+  assert.ok(Math.hypot(seat('alex').x - landmarks.lecture.player.x, seat('alex').z - landmarks.lecture.player.z) < 1e-6);
   assert.equal(room.lectureView('b'), null, 'the other phone never gets the lecture');
-  room.tick();
   const view = room.lectureView('a')!;
   assert.equal(view.stage, 'pick');
+  assert.equal(view.midnight, false);
   const start = seat('alex');
   room.input('a', { x: 1, z: 0, yaw: 0, seq: 50 });
   room.interact('a', 'light');
@@ -172,6 +182,7 @@ test('Sebi lectures a player he sees pranking outside his room; the player is fr
   }
   assert.equal(room.lectureView('a'), null);
   assert.equal(seat('alex').held, undefined);
+  assert.equal(seat('alex').sweater, true, 'before 16 °C: the sweater after release');
   assert.equal(sebi().lectures, 1);
   assert.equal(sebi().state, 'Routine');
 });
@@ -216,8 +227,8 @@ test('the lecture screen goes privately to the lectured phone only', () => {
   // Alex closes the living-room door next to him, in front of Sebi.
   (handlers.a.interact as (r: object) => void)({ kind: 'door', yaw: facing(byLivingDoor.player, center(door('living'))), pitch: -.1 });
   assert.deepEqual(inside.closed, ['living']);
-  tick();
-  tick();
+  // Step 4: the lecture starts once he has walked Alex to the kitchen.
+  for (let i = 0; i < 40 * HZ && !sent.a.lecture.some((v) => v?.stage === 'pick'); i++) tick();
   assert.ok(sent.a.lecture.some((v) => v?.stage === 'pick'), 'Alex gets the lecture');
   assert.equal(sent.b.lecture.length, 0, 'Rada gets nothing');
   assert.ok(publicStates.every((s) => !JSON.stringify(s).includes(sent.a.lecture.at(-1)!.take)), 'no take in public snapshots');
@@ -229,7 +240,9 @@ test('the lecture screen goes privately to the lectured phone only', () => {
   assert.equal(sent.a.lecture.at(-1)!.stage, 'right', 'an answer is confirmed at once');
 });
 
-test('inside his room a prank is an eject matter, never a lecture', async () => {
+// Step 4 replaced "inside his room a prank is an eject matter, never a lecture": there is one catch now, so a
+// prank he sees in his room starts the same chase.
+test('inside his room a prank he sees starts the same chase as any catch', async () => {
   const { Sebi } = await import('../server/sebi.ts');
   const { ThermalRound } = await import('../server/thermal.ts');
   const sebi = new Sebi(0, { ejects: false });
@@ -238,6 +251,7 @@ test('inside his room a prank is an eject matter, never a lecture', async () => 
   assert.equal(sebi.snapshot().x, sebiStart.x);
   sebi.tick(world({ round: new ThermalRound(), closed: [], dark: [], players: [alex] }));
   assert.ok(sebi.snapshot().seen.includes('alex'), 'he sees Alex in his room');
-  assert.equal(sebi.prank(alex), false);
-  assert.equal(sebi.snapshot().state, 'Routine');
+  assert.equal(sebi.prank(alex), true);
+  assert.equal(sebi.snapshot().state, 'EjectPlayer');
+  assert.equal(sebi.snapshot().target, 'alex');
 });

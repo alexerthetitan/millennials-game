@@ -11,7 +11,10 @@ import { landmarks, roomAt } from '../shared/level/apartment.ts';
 import { canHide, hideSpots, spotRoom, standSpot, targetsInView } from '../shared/level/motion.ts';
 import { sees } from '../server/navigation.ts';
 import type { Player } from '../shared/protocol.ts';
-import { behind, inFront } from './places.ts';
+import { answerLecture, behind, inFront, sebiAnswer } from './places.ts';
+
+/** Open kitchen floor north of the lecture spot (step 4 releases there). */
+const SWEATER_DIR = { x: 0, z: -1 };
 
 type Pose = { x: number; z: number; yaw: number };
 type Inner = {
@@ -24,7 +27,7 @@ function act(round: ThermalRound, n: 1 | 2 | 3, temperature = n === 1 ? 0 : n ==
   Object.assign(round as unknown as { act: number; temperature: number }, { act: n, temperature });
 }
 function world(round: ThermalRound, extra: Partial<World> = {}): World {
-  return { round, closed: [], dark: [], windows: [], burned: [], noises: [], lures: [], fix: () => {}, players: [], found: () => [], ...extra };
+  return { round, closed: [], dark: [], windows: [], burned: [], noises: [], lures: [], fix: () => {}, players: [], found: () => [], hiding: () => undefined, ...extra };
 }
 /** The watch alerts below `temperature` already happened (a jump in temperature would fire them all at once). */
 function calm(sebi: Sebi, round: ThermalRound) {
@@ -250,20 +253,25 @@ test('act 2: running within 4.5 m is heard, walking (stick ≤ 0.62) is not', ()
 test('released from an act 1 catch, the player wears the sweater: half speed for 5 s', () => {
   const { room, place, seat } = roomRound();
   place('alex', inFront);
-  let ejected = false;
-  for (let i = 0; i < 40 * HZ && !ejected; i++) { room.tick(); ejected = room.snapshot().sebi!.ejections === 1; }
-  assert.ok(ejected);
+  // Step 4: the catch ends after the kitchen lecture.
+  let released = false;
+  for (let i = 0; i < 80 * HZ && !released; i++) {
+    answerLecture(room, 'p0');
+    room.tick();
+    released = room.snapshot().sebi!.lectures === 1;
+  }
+  assert.ok(released);
   assert.equal(seat('alex').sweater, true);
   const step = () => {
     const from = seat('alex');
-    room.input('p0', { x: 0, z: -1, yaw: 0 });
+    room.input('p0', { x: SWEATER_DIR.x, z: SWEATER_DIR.z, yaw: 0 });
     room.tick();
     return Math.hypot(seat('alex').x - from.x, seat('alex').z - from.z);
   };
   assert.ok(Math.abs(step() - WALK_SPEED / HZ * HABIT.sweaterSlow) < 1e-6, 'half speed');
   for (let i = 0; i < 5 * HZ; i++) room.tick();
   assert.equal(seat('alex').sweater, undefined);
-  // Back to full speed (the hall south of the drop point is open floor).
+  // Back to full speed (the kitchen floor north of the lecture spot is open).
   assert.ok(Math.abs(step() - WALK_SPEED / HZ) < 1e-6, 'full speed again');
 });
 
@@ -325,22 +333,26 @@ test('act 3: a player he just let go is spared for 4 s, then caught again', () =
   const alex = { character: 'alex', connected: true, x: 0, z: 0, yaw: 0 } as Player;
   const w = world(round, { players: [alex] });
   sebi.flip();
-  // Alex keeps standing 1.5 m in front of him, wherever he turns.
+  // Step 4: Alex stands 0.6 m in front of him (within grab), follows the ear walk, and answers 3/3 in the kitchen.
   const step = () => {
     const p = sebi.snapshot();
-    Object.assign(alex, { x: p.x - Math.sin(p.yaw) * 1.5, z: p.z - Math.cos(p.yaw) * 1.5 });
+    const held = sebi.captive();
+    if (held) Object.assign(alex, { x: held.x, z: held.z });
+    else Object.assign(alex, { x: p.x - Math.sin(p.yaw) * .6, z: p.z - Math.cos(p.yaw) * .6 });
+    const v = sebi.lecture?.view();
+    if (v?.stage === 'pick') sebi.lecture!.answer(sebiAnswer(v));
     round.tick();
     sebi.tick(w);
   };
   let i = 0;
-  for (; i < 30 * HZ && sebi.snapshot().state !== 'Lecture'; i++) step();
+  for (; i < 30 * HZ && sebi.snapshot().state !== 'EjectPlayer'; i++) step();
   assert.equal(sebi.snapshot().target, 'alex', 'caught in the hunt');
   for (i = 0; i < 120 * HZ && sebi.snapshot().lectures === 0; i++) step();
   assert.equal(sebi.snapshot().lectures, 1, 'the lecture ends');
   const released = round.elapsed;
-  for (i = 0; i < 20 * HZ && sebi.snapshot().state !== 'Lecture'; i++) step();
+  for (i = 0; i < 20 * HZ && sebi.snapshot().state !== 'EjectPlayer'; i++) step();
   const again = round.elapsed - released;
-  assert.equal(sebi.snapshot().state, 'Lecture', 'caught again later');
+  assert.equal(sebi.snapshot().state, 'EjectPlayer', 'chased again later');
   assert.ok(again >= HUNT.spareTicks, `not within 4 s (re-caught after ${again / HZ} s)`);
   assert.ok(again <= HUNT.spareTicks + 2 * HZ, `but right after (${again / HZ} s)`);
 });

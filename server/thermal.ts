@@ -22,6 +22,14 @@ export class ThermalRound {
   private warm = 0;
   private cool = 0;
 
+  /** Everyone is out (all ghosts): the run is lost before the clock. */
+  fail() {
+    if (this.phase !== 'playing') return;
+    this.phase = 'lost';
+    this.allOut = true;
+  }
+  allOut = false;
+
   tick({ holders, windows, away }: Heat = idle) {
     if (this.phase !== 'playing') return;
     this.elapsed++;

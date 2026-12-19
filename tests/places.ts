@@ -4,6 +4,9 @@ import { EYE_HEIGHT, HZ, WALK_SPEED } from '../shared/constants.ts';
 import { doors, furniture, landmarks, rooms, type Point, type Rect } from '../shared/level/apartment.ts';
 import { route } from '../server/navigation.ts';
 import type { World } from '../server/sebi.ts';
+import type { Room } from '../server/room.ts';
+import { sebiTakes } from '../shared/data/sebi-questions.ts';
+import type { LectureView } from '../shared/protocol.ts';
 
 export const piece = (id: string) => {
   const found = furniture.find((p) => p.id === id);
@@ -60,6 +63,29 @@ export function walkTo(target: Point, pose: () => Point, send: (x: number, z: nu
 }
 
 /** A full Sebi World from the fields a test cares about (step 2 added windows, burned spots, noises and `found`;
- *  step 3 added lures and `fix`). */
+ *  step 3 added lures and `fix`; step 4 added `hiding`). */
 export const world = (w: Pick<World, 'round' | 'closed' | 'dark' | 'players'> & Partial<World>): World =>
-  ({ windows: [], burned: [], noises: [], lures: [], fix: () => {}, found: () => [], ...w });
+  ({ windows: [], burned: [], noises: [], lures: [], fix: () => {}, found: () => [], hiding: () => undefined, ...w });
+
+/** The button index of Sebi's own answer on a lecture screen. */
+export const sebiAnswer = (view: LectureView) => view.answers.indexOf(sebiTakes.find((t) => t.take === view.take)!.answerSebi);
+
+/** Step 4: every catch ends in a kitchen lecture. Answer the lecture shown on `socket` (Sebi's answer, or the other
+ *  one when `right` is false) and agree at every verdict. Call once per tick. */
+export function answerLecture(room: Room, socket: string, right = true) {
+  const view = room.lectureView(socket);
+  if (view?.stage === 'pick') room.answer(socket, right ? sebiAnswer(view) : 1 - sebiAnswer(view));
+  else if (view?.stage === 'verdict') room.answer(socket, 0);
+}
+
+/** One tick of stick input that walks from `at` toward `target` along Sebi's nav grid ([0, 0] once there). */
+export function stickToward(at: Point, target: Point): [number, number] {
+  const stride = WALK_SPEED / HZ;
+  const path = [...route(at, target), target];
+  while (path.length > 1 && Math.hypot(path[0].x - at.x, path[0].z - at.z) < 1e-6) path.shift();
+  const dx = path[0].x - at.x, dz = path[0].z - at.z;
+  const length = Math.hypot(dx, dz);
+  if (length < 1e-6) return [0, 0];
+  const scale = Math.min(1, length / stride) / length;
+  return [dx * scale, dz * scale];
+}
