@@ -1,3 +1,24 @@
+# M-025 · Lighting and atmosphere pass + F2 layout editor · IN PROGRESS
+
+STATUS: IN PROGRESS (unattended run, 2026-12-20, one Opus 5.5 lead; brief `logs/m025/brief.md`)
+
+## Plan (one commit each, `npm run check` before each, tester + reviewer before each commit)
+0 F2 layout editor (dev only) · 1 ambient down · 3 cheap real-time shadows · 4 warm focused lights + bloom ·
+5 atmosphere (fog per act, window shafts, palette) · 6 TV GPU budget + context-loss restore. Step 2 (lightmap
+re-bake v3) is SKIPPED: it waits for Xer's furniture layout. Everything M-024 added must keep working; normal/horror
+settings switch with uniforms only (no shader compile at the flip).
+
+## Done
+- "Before" look shots from HEAD 1de0f42: `logs/look-M-025/before-*` (script `logs/m025/look/shots.ts`).
+- Step 0 (F2 editor): `shared/level/layout.ts`, `server/layout.ts`, `host/editor.ts`, `scripts/layout-endpoint.ts`,
+  `host/vite.config.ts`; layout file `public/levels/apartment-layout.json` (not committed; none = the flat as before).
+  Tester (logs/m025/tester-0/): 10 unit tests, browser all pass (drag, R, arrows, Ctrl+Z, Del, G, save, walk blocked
+  at the moved table, hide in a moved bed, F2 x5 no leak, restart applies it, F2 from the lobby), no editor or
+  endpoint in the production build. Reviewer: 11 findings, 1–7 and 10–11 fixed, 8–9 left as known limits.
+
+## Next
+- Step 1 (ambient down).
+
 # M-024 · Gameplay v2 (+ M-023 laptop players) · BUILT, in review
 
 STATUS: IN PROGRESS (unattended run, 2026-12-19: M-024 + M-023 by the lead, then M-025 by one subagent)

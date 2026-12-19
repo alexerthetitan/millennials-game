@@ -5,6 +5,7 @@
 // The copy is the same geometry as Sebi's room, RED.dx metres east of the flat (apartment.ts: toRed / fromRed), so
 // walls, furniture, hiding and sight all reuse the real room's data. Points in this file are in red-room coordinates.
 import { furniture, toRed, type Point } from './apartment.ts';
+import { onLayout } from './layout.ts';
 
 export interface Clue extends Point {
   id: string;
@@ -36,8 +37,11 @@ const bed = furniture.find((piece) => piece.id === 'sebiBed')!;
 /** The two hiding spots: under the copy of the bed, and behind the purple curtains by the balcony door. */
 export const redSpots = [
   { ...bed, id: 'redBed', box: toRed(bed.box) },
-  { id: 'redCurtain', kind: 'wardrobe' as const, box: toRed({ x: .95, z: 2.3, w: .3, d: .65 }), height: 2.3, solid: false },
+  { id: 'redCurtain', kind: 'wardrobe' as const, box: toRed({ x: .95, z: 2.3, w: .3, d: .65 }), height: 2.3, solid: false,
+    hidden: false },
 ];
+// The copy of the bed stands where the real one does (F2 layout editor).
+onLayout(() => { Object.assign(redSpots[0].box, toRed(bed.box)); });
 
 export const redPoints = {
   /** In the hall, in front of the red door. */

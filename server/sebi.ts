@@ -4,7 +4,7 @@ import { Lecture, TakeDeck, type Outcome } from './lecture.ts';
 import { doors, inRed, landmarks, RED, roomAt, rooms, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { redPoints, type ThermostatPlace } from '../shared/level/red.ts';
 import { feeds } from '../shared/level/cameras.ts';
-import { distanceTo, hideSpots, RADIUS, spotRoom, standSpot } from '../shared/level/motion.ts';
+import { distanceTo, freeNear, hideSpots, RADIUS, spotRoom, standSpot } from '../shared/level/motion.ts';
 import type { Intent, Player, SebiSnapshot, SebiState } from '../shared/protocol.ts';
 import { route, sees } from './navigation.ts';
 import { routines } from './routines.ts';
@@ -122,6 +122,17 @@ export class Sebi {
     const { x, z, yaw, seconds } = this.destination;
     this.pose = { x, z, yaw };
     this.remaining = seconds * HZ;
+  }
+
+  /** A new furniture layout (M-025 step 0): step out of a piece that now stands where he does, and plan the walk he
+   *  is on again around the moved pieces. */
+  relayout(closed: string[]) {
+    Object.assign(this.pose, freeNear(this.pose, closed));
+    const end = this.path.at(-1);
+    if (end) {
+      const again = route(this.pose, end);
+      if (again.length) this.path = again;
+    }
   }
 
   private get destination() { return routines[this.variant][this.stop]; }

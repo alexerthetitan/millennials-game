@@ -262,7 +262,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
 
   function intent() {
     // A ghost watches through the cameras and does not walk; an open menu (laptop) stops the keys too.
-    if (!online || held || hidden || ghost || !menu.hidden || upright() || document.hidden) return { x: 0, z: 0, yaw };
+    // Paused: the TV is in its F2 furniture editor (M-025), the round stands still.
+    if (!online || held || hidden || ghost || latest.paused || !menu.hidden || upright() || document.hidden) return { x: 0, z: 0, yaw };
     // Keys walk quietly (just under the running tilt of the joystick); Shift runs.
     const ku = pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft');
     const kv = pressed('KeyW', 'ArrowUp') - pressed('KeyS', 'ArrowDown');

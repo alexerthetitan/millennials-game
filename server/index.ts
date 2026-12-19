@@ -5,6 +5,8 @@ import { networkInterfaces } from 'node:os';
 import { PORT, TICK_MS } from '../shared/constants.ts';
 import { bind, type Hub } from './bind.ts';
 import { Room } from './room.ts';
+import { readLayout, watchLayout } from './layout.ts';
+import { currentLayout, useLayout } from '../shared/level/layout.ts';
 
 const require = createRequire(import.meta.url);
 const { Server } = require('socket.io');
@@ -29,7 +31,16 @@ const io: Hub = new Server(http, {
   cors: { origin: /^http:\/\/[^/]+:517[34]$/ },
   maxHttpBufferSize: 8192,
 });
-const tick = bind(io, room, url, matrix);
+// M-025: the furniture layout from the F2 editor, before the first page connects; a saved change reaches every page.
+useLayout(readLayout());
+if (currentLayout()) console.log(`layout: ${currentLayout()!.pieces.length} pieces moved or hidden`);
+watchLayout((layout) => {
+  if (!useLayout(layout)) return;
+  console.log(`layout: changed, ${layout?.pieces.length ?? 0} pieces moved or hidden`);
+  room.relayout();
+  io.to('layout').emit('layout', layout ?? null);
+});
+const tick = bind(io, room, url, matrix, { layout: currentLayout });
 http.listen(PORT, '0.0.0.0', () => {
   console.log('\nHost     http://' + lan + ':5173/\nPhone    ' + url + '\nRoom     ' + room.code + '\n');
   setInterval(tick, TICK_MS);

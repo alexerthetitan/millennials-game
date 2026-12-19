@@ -165,13 +165,13 @@ function grab(start: string, end = '\n  }\n') {
   assert.ok(at >= 0, start);
   return stripTypeScriptTypes(play.slice(at, play.indexOf(end, at) + end.length));
 }
-type Env = { keys: Set<string>; strafe: number; forward: number; yaw: number; ghost: boolean; menuHidden: boolean };
+type Env = { keys: Set<string>; strafe: number; forward: number; yaw: number; ghost: boolean; menuHidden: boolean; paused?: boolean };
 function intentOf(env: Partial<Env>) {
   const e: Env = { keys: new Set(), strafe: 0, forward: 0, yaw: 0, ghost: false, menuHidden: true, ...env };
   const body = grab('  function intent() {');
-  const run = new Function('keys', 'RUN', 'strafe', 'forward', 'yaw', 'ghost', 'menu', 'document', 'online', 'held', 'hidden', 'upright',
+  const run = new Function('keys', 'RUN', 'strafe', 'forward', 'yaw', 'ghost', 'menu', 'document', 'online', 'held', 'hidden', 'upright', 'latest',
     `const pressed = (key, arrow) => Number(keys.has(key) || keys.has(arrow));\n${body}\nreturn intent();`);
-  return run(e.keys, RUN, e.strafe, e.forward, e.yaw, e.ghost, { hidden: e.menuHidden }, { hidden: false }, true, false, undefined, () => false) as
+  return run(e.keys, RUN, e.strafe, e.forward, e.yaw, e.ghost, { hidden: e.menuHidden }, { hidden: false }, true, false, undefined, () => false, { paused: e.paused }) as
     { x: number; z: number; yaw: number };
 }
 const len = (v: { x: number; z: number }) => Math.hypot(v.x, v.z);
@@ -200,6 +200,7 @@ test('keys: WASD and arrows give the joystick\'s world deltas; W walks just unde
   assert.ok(near(d.x, 1) && near(d.z, 0));
   assert.equal(len(intentOf({ keys: new Set(['KeyW']), menuHidden: false })), 0, 'the Esc menu stops the keys');
   assert.equal(len(intentOf({ keys: new Set(['KeyW']), ghost: true })), 0, 'a ghost does not walk');
+  assert.equal(len(intentOf({ keys: new Set(['KeyW']), paused: true })), 0, 'nobody walks while the TV edits the layout (M-025)');
 });
 
 /** Runs the desktop keydown handler from play.ts on a list of key presses; returns what it clicked or pressed. */

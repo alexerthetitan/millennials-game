@@ -196,6 +196,7 @@ export function targetShapes() {
     add(`door:${door.id}:closed`, (b) => doorLeaf(b, door.box));
   }
   for (const item of furniture) {
+    if (item.hidden) continue;
     const key = item.kind === 'thermostat' ? 'thermostat:sebi' : item.kind === 'bed' || item.kind === 'wardrobe' ? `hide:${item.id}` : '';
     if (!key) continue;
     // Without the floor shadow: outline the piece, not its footprint.
@@ -242,6 +243,7 @@ export function buildApartment() {
     }
   }
   for (const item of furniture) {
+    if (item.hidden) continue;
     const { x, z, w, d } = item.box;
     const id = roomAt({ x: x + w / 2, z: z + d / 2 });
     piece(batch(id), item, rooms.find((room) => room.id === id)!.color);

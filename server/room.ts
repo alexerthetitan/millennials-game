@@ -2,7 +2,7 @@ import { Sebi, type Lure, type Noise } from './sebi.ts';
 import { ThermalRound } from './thermal.ts';
 import { CHARACTERS, CHECK, GHOST, HABIT, HZ, LURE, REDROOM, RESERVE_MS, RUN, WALK_SPEED, type Character } from '../shared/constants.ts';
 import { CLOTHES_FROM, doors, furniture, inRed, landmarks, radiators, RED, roomAt, rooms, spawns, windows as glazing, type RoomId } from '../shared/level/apartment.ts';
-import { approach, blocked, canHide, distanceTo, doorsInReach, exitSpot, fixturesInReach, move, nearby, pieceRoom, RADIUS, targetsInView, windowInReach,
+import { approach, blocked, canHide, freeNear, distanceTo, doorsInReach, exitSpot, fixturesInReach, move, nearby, pieceRoom, RADIUS, targetsInView, windowInReach,
   type Scene } from '../shared/level/motion.ts';
 import { clues, redPoints } from '../shared/level/red.ts';
 import type { GhostAction, Intent, JoinResult, LectureView, Player, RedState, Result, Snapshot, UseKind, UseRequest } from '../shared/protocol.ts';
@@ -202,7 +202,9 @@ export class Room {
       session.input = undefined;
       session.ack = undefined;
       session.hidden = session.slipped = session.sweaterUntil = session.carrying = session.ghost = session.knockAt = session.pingAt = session.exiting = undefined;
+      // A spawn a moved piece of furniture now covers (M-025 layout) gives way to the nearest free floor.
       if (session.character) session.pose = { ...spawns[CHARACTERS.indexOf(session.character)] };
+      if (session.character) Object.assign(session.pose, freeNear(session.pose, []));
     }
     this.round = new ThermalRound();
     this.participants = new Set(this.players().filter((p) => p.connected).map((p) => p.character));
@@ -342,6 +344,15 @@ export class Room {
   }
 
   get playing() { return this.phase === 'playing'; }
+
+  /** A new furniture layout was applied (M-025 step 0): nobody may be left inside a piece that now stands there. */
+  relayout() {
+    for (const session of this.sessions.values()) {
+      if (!session.character || session.hidden) continue;
+      Object.assign(session.pose, freeNear(session.pose, this.closed));
+    }
+    this.sebi?.relayout(this.closed);
+  }
 
   tick() {
     if (this.phase !== 'playing') return;

@@ -1,4 +1,5 @@
 import type { Commands, Events } from '../shared/protocol.ts';
+import type { Layout } from '../shared/level/layout.ts';
 import type { Room } from './room.ts';
 
 interface Peer {
@@ -15,7 +16,16 @@ export interface Hub {
   to(channel: string): Pick<Peer, 'emit'>;
 }
 
-export function bind(io: Hub, room: Room, url: string, qr: string) {
+/** `layout`: the furniture layout in force (M-025), sent to every page as it connects. */
+export function bind(io: Hub, room: Room, url: string, qr: string, { layout }: { layout?: () => Layout | undefined } = {}) {
+  // TVs in the F2 layout editor: while any is, the round stands still (no tick, no USE) and says so.
+  const editing = new Set<string>();
+  const snapshot = () => editing.size ? { ...room.snapshot(), paused: true } : room.snapshot();
+  const edit = (id: string, on: boolean) => {
+    const was = editing.size;
+    if (on) editing.add(id); else editing.delete(id);
+    if (!was !== !editing.size) publish();
+  };
   // Lecture screens are private: each phone gets only its own, and only when it changes.
   const phones = new Map<string, { peer: Peer; sent: string }>();
   function whisper(id: string) {
@@ -28,7 +38,7 @@ export function bind(io: Hub, room: Room, url: string, qr: string) {
     phone.peer.emit('lecture', view);
   }
   function publish() {
-    io.to('public').emit('state', room.snapshot());
+    io.to('public').emit('state', snapshot());
     for (const id of phones.keys()) whisper(id);
   }
   // M-023: the TV's browser never plays. A join from the same machine and the same browser as an open TV page is
@@ -38,14 +48,18 @@ export function bind(io: Hub, room: Room, url: string, qr: string) {
     : peer.handshake.address.replace(/^::ffff:/, '').replace(/^::1$/, '127.0.0.1') + '|' + (peer.handshake.headers['user-agent'] ?? '');
   io.on('connection', (peer) => {
     peer.on('probe', (reply) => { if (typeof reply === 'function') reply(); });
+    // Before anything else: a page builds the flat from it.
+    peer.join('layout');
+    peer.emit('layout', layout?.() ?? null);
     const origin = peer.handshake.headers.origin;
     const host = origin && /^http:\/\/[^/]+:5173$/.test(origin);
     if (host) {
       hosts.set(peer.id, who(peer));
-      peer.on('disconnect', () => hosts.delete(peer.id));
+      peer.on('disconnect', () => { hosts.delete(peer.id); edit(peer.id, false); });
       peer.join('public');
       peer.emit('welcome', room.code, url, qr);
-      peer.emit('state', room.snapshot());
+      peer.emit('state', snapshot());
+      peer.on('edit', (on) => edit(peer.id, on === true));
       peer.on('restore', () => { room.restore(); publish(); });
       peer.on('navigate', (target, reply) => {
         if (typeof reply !== 'function') return;
@@ -75,10 +89,11 @@ export function bind(io: Hub, room: Room, url: string, qr: string) {
       if (typeof reply === 'function') reply({ ok: false, error: 'invalid' });
     });
     peer.on('input', (intent) => room.input(peer.id, intent));
-    peer.on('interact', (request) => room.use(peer.id, request));
-    peer.on('ghost', (action) => room.ghost(peer.id, action));
+    peer.on('interact', (request) => { if (!editing.size) room.use(peer.id, request); });
+    peer.on('ghost', (action) => { if (!editing.size) room.ghost(peer.id, action); });
     peer.on('device', (kind) => { if (room.device(peer.id, kind)) publish(); });
     peer.on('answer', (choice) => {
+      if (editing.size) return;
       room.answer(peer.id, choice);
       whisper(peer.id);
     });
@@ -89,6 +104,7 @@ export function bind(io: Hub, room: Room, url: string, qr: string) {
     });
   });
   return () => {
+    if (room.playing && editing.size) return;
     if (room.playing) {
       room.tick();
       const sting = room.takeSting();

@@ -2,8 +2,12 @@ import { EYE_HEIGHT, SEBI } from '../shared/constants.ts';
 import { doors, fromRed, furniture, inRed, roomAt, toRed, walls, type Point, type Rect } from '../shared/level/apartment.ts';
 import { blocked } from '../shared/level/motion.ts';
 import type { Intent } from '../shared/protocol.ts';
+import { onLayout } from '../shared/level/layout.ts';
 
-const occluders = [...walls, ...furniture.filter((item) => item.height >= EYE_HEIGHT).map((item) => item.box)];
+const occluders: Rect[] = [];
+const fillOccluders = () => occluders.splice(0, occluders.length, ...walls,
+  ...furniture.filter((item) => item.height >= EYE_HEIGHT && !item.hidden).map((item) => item.box));
+fillOccluders();
 
 // Clip the full sight segment against each axis so even thin walls block vision.
 function crosses(from: Point, to: Point, box: Rect) {
@@ -40,7 +44,11 @@ const step = SEBI.grid;
 const width = Math.ceil(Math.max(...walls.map((r) => r.x + r.w)) / step);
 const height = Math.ceil(Math.max(...walls.map((r) => r.z + r.d)) / step);
 const point = (index: number) => ({ x: index % width * step, z: Math.floor(index / width) * step });
-const walkable = Uint8Array.from({ length: width * height }, (_, i) => Number(!blocked(point(i), [])));
+const walkable = new Uint8Array(width * height);
+const fillWalkable = () => { for (let i = 0; i < walkable.length; i++) walkable[i] = Number(!blocked(point(i), [])); };
+fillWalkable();
+// A furniture layout (F2 editor) moves colliders: Sebi's grid and sight lines follow.
+onLayout(() => { fillOccluders(); fillWalkable(); });
 const directions = [1, -1, width, -width];
 
 function closest(at: Point) {

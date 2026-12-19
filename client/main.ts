@@ -9,6 +9,7 @@ import { CHARACTERS, COLORS, type Character } from '../shared/constants.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 import { connect } from '../shared/connection.ts';
 import { ro } from '../shared/strings.ro.ts';
+import { useLayout } from '../shared/level/layout.ts';
 
 app.innerHTML = `<section class="phone">${logo}<div id="panel"></div><p role="alert" id="error"></p></section>`;
 setupInstall(app.querySelector('.phone')!);
@@ -97,7 +98,21 @@ connect((socket) => {
   }
 
   socket.on('connect', () => code ? join(code, true) : showForm());
+  // The furniture layout (M-025) comes first on connection. A new one saved mid-round (the TV's F2 editor, dev only):
+  // this phone's flat was built with the old one, so the page starts again (it rejoins the same seat).
+  socket.on('layout', (layout) => {
+    if (useLayout(layout) && receive) location.reload();
+  });
+  // The TV is in the F2 editor: the round stands still.
+  const pause = document.createElement('p');
+  pause.className = 'paused';
+  pause.textContent = ro.paused;
+  Object.assign(pause.style, { position: 'fixed', left: '50%', top: '40%', transform: 'translate(-50%, -50%)', zIndex: '50',
+    margin: '0', padding: '10px 16px', borderRadius: '12px', background: '#162435e6', color: '#fff8df',
+    font: '700 16px system-ui', pointerEvents: 'none', display: 'none' });
+  document.body.append(pause);
   socket.on('state', (state) => {
+    pause.style.display = state.paused ? '' : 'none';
     if (!code) return;
     if (state.phase === 'playing') {
       if (!me) { app.innerHTML = `<h1>${ro.errors.started}</h1>`; return; }

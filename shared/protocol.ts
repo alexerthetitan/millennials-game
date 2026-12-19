@@ -1,4 +1,5 @@
 import type { Act, Character } from './constants.ts';
+import type { Layout } from './level/layout.ts';
 
 export interface Intent { x: number; z: number; yaw: number }
 export interface Player extends Intent {
@@ -55,6 +56,8 @@ export interface Snapshot {
   knock?: { room: string; tick: number };
   /** From the flip on: the red door, the ice and the thermostat's whereabouts. */
   red?: RedState;
+  /** The round stands still: the TV is in the F2 layout editor (dev only, M-025). */
+  paused?: boolean;
 }
 export interface RedState {
   thermostat: 'wall' | 'sebi' | 'ice' | 'carried' | 'floor' | 'hung';
@@ -98,6 +101,8 @@ export interface Commands {
   device: (kind: 'phone' | 'desktop') => void;
   /** A ghost's job: knock on the radiator of a room (a lure), or ping one red-room difference for the living. */
   ghost: (action: GhostAction) => void;
+  /** The TV opened (true) or closed its F2 layout editor (dev only, M-025): the round stands still meanwhile. */
+  edit: (on: boolean) => void;
 }
 export type GhostAction = { kind: 'knock'; room: string } | { kind: 'ping' };
 export interface Events {
@@ -107,6 +112,8 @@ export interface Events {
   lecture: (view: LectureView | null) => void;
   /** The 16 °C flip: every screen plays the 1 s static now (not through the snapshot delay). */
   sting: (tick: number) => void;
+  /** The furniture layout in force (M-025), sent first on connection and again whenever its file changes. */
+  layout: (layout: Layout | null) => void;
 }
 
 export interface LectureView {

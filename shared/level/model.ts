@@ -15,6 +15,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { CLOTHES_FROM, DOOR_ROOMS, PLAN, rooms, straddlers, taps, WIDEN, widen, type RoomId } from './apartment.ts';
 import { hideSpots } from './motion.ts';
+import { centreOf, currentLayout, defaultBox, LOCKED, pending, type Layout } from './layout.ts';
 
 const ROOM_IDS: ReadonlySet<string> = new Set(rooms.map((r) => r.id));
 
@@ -72,6 +73,8 @@ export interface ApartmentModel {
   byRoom: Map<RoomId, THREE.Object3D[]>;
   /** The bathroom mirrors' glass, as world boxes (phones put a real reflection on them). */
   mirrors: { room: RoomId; box: THREE.Box3; arch: boolean }[];
+  /** Loaded with `editable` (the F2 editor): every piece the editor may move, not merged into its room's batch. */
+  movables: Movable[];
   /** The meshes of the thermostat on Sebi's wall (hidden while it is behind the red door). */
   thermostat: THREE.Mesh[];
   /** Every room's on and off lightmap, to upload before the first switch is flipped. */
@@ -369,6 +372,103 @@ export function widenModel(root: THREE.Group) {
   return stretched;
 }
 
+/** A piece of furniture or floor decor the F2 layout editor can move (M-025 step 0). `group` holds the model node
+ *  and carries the move: position and rotation.y only, about `pivot` (the footprint centre as modelled). */
+export interface Movable {
+  /** Layout id: the furniture id for a piece with a collider, else the model node's name. */
+  id: string;
+  node: THREE.Object3D;
+  group: THREE.Group;
+  room: RoomId;
+  pivot: { x: number; z: number };
+  /** Gameplay furniture id, when the piece has a collider. */
+  furniture?: string;
+  /** Decor standing on this piece (books on a shelf, the laptop on a desk): moved with it. */
+  riders: Movable[];
+}
+
+/** Decor that stands on the floor but belongs to a wall, window or door: never moved by the layout editor. */
+const FIXED_DECOR = /curtain|door|pipe|radiator|blind|riser/i;
+
+/** Place `group` so its node turns by `rot` degrees about `pivot` and that pivot lands on `to`. */
+export function placeGroup(group: THREE.Object3D, pivot: { x: number; z: number }, to: { x: number; z: number }, rot: number) {
+  const turn = rot * Math.PI / 180;
+  const at = new THREE.Vector3(pivot.x, 0, pivot.z).applyAxisAngle(new THREE.Vector3(0, 1, 0), turn);
+  group.position.set(to.x - at.x, 0, to.z - at.z);
+  group.rotation.set(0, turn, 0);
+  // The apartment is static: its matrices are not recomputed every frame (matrixAutoUpdate off below).
+  group.updateMatrix();
+  group.updateMatrixWorld(true);
+}
+
+/** M-025 step 0: wrap every movable piece in its own group and apply the layout in force (layout.ts). Furniture
+ *  (named nodes with a `furniture` extra) moves about its collider's centre; decor on the floor about its own; decor
+ *  standing on a piece rides with it; wall and ceiling decor, the shell and the doors never move. Runs after
+ *  widenModel and before anything reads world positions. Hidden pieces are dropped, or only hidden when
+ *  `editable` (the editor can bring them back). */
+export function arrangeModel(root: THREE.Group, layout: Layout | undefined, editable: boolean): Movable[] {
+  root.updateMatrixWorld(true);
+  const entries = new Map((layout?.pieces ?? []).map((piece) => [piece.id, piece]));
+  const all: (Movable & { bounds: THREE.Box3; source?: string; height?: number })[] = [];
+  for (const node of [...root.children]) {
+    const match = /^([a-z0-9]+)__(.+)$/i.exec(node.name);
+    if (!match || !ROOM_IDS.has(match[1]) || /^(?:shell|door)$/i.test(match[1])) continue;
+    const bounds = new THREE.Box3().setFromObject(node);
+    if (bounds.isEmpty()) continue;
+    const furniture = typeof node.userData?.furniture === 'string' ? node.userData.furniture as string : undefined;
+    const box = furniture ? defaultBox(furniture) : undefined;
+    const centre = bounds.getCenter(new THREE.Vector3());
+    all.push({ id: furniture ?? node.name, node, group: new THREE.Group(), room: match[1] as RoomId,
+      pivot: box ? centreOf(box) : { x: centre.x, z: centre.z }, furniture: box ? furniture : undefined, riders: [],
+      bounds, source: typeof node.userData?.lightmap_from === 'string' ? node.userData.lightmap_from : undefined,
+      height: box ? bounds.max.y : undefined });
+  }
+  const pieces = all.filter((m) => m.furniture);
+  const free: typeof all = [];
+  for (const m of all) {
+    if (m.furniture) { if (!LOCKED.has(m.furniture)) free.push(m); continue; }
+    // Decor baked from a piece's lightmap (rug tufts) is part of that piece.
+    let host = m.source ? all.find((other) => other.node.name === m.source) : undefined;
+    if (!host && m.bounds.min.y >= .05) {
+      host = pieces.find((p) => {
+        const box = defaultBox(p.furniture!)!;
+        const c = m.bounds.getCenter(new THREE.Vector3());
+        return c.x >= box.x - .02 && c.x <= box.x + box.w + .02 && c.z >= box.z - .02 && c.z <= box.z + box.d + .02
+          && m.bounds.min.y <= p.height! + .15;
+      });
+    }
+    if (host) host.riders.push(m);
+    // Floor decor moves on its own; curtains, pipes and the balcony door belong to the walls and windows.
+    else if (m.bounds.min.y < .3 && !FIXED_DECOR.test(m.node.name)) free.push(m);
+  }
+  const movables = free.filter((m) => !m.furniture || !LOCKED.has(m.furniture));
+  for (const m of [...movables, ...movables.flatMap((x) => x.riders)]) {
+    m.group.matrixAutoUpdate = false;
+    root.add(m.group);
+    m.group.add(m.node);
+  }
+  for (const m of movables) {
+    const entry = entries.get(m.id);
+    // Where the model really has the piece (not the collider's measured box): a rebuilt model that already stands
+    // it at the target is not moved again. A turn alone cannot be recognised: a rebuild that bakes the layout in must
+    // drop those entries from the file (docs/DECISIONS.md).
+    const centre = m.bounds.getCenter(new THREE.Vector3());
+    if (!entry || !pending(entry, { x: centre.x, z: centre.z })) continue;
+    for (const g of [m, ...m.riders]) placeGroup(g.group, m.pivot, entry, entry.rot);
+    if (!entry.hidden) continue;
+    for (const g of [m, ...m.riders]) {
+      if (editable) g.group.visible = false;
+      else {
+        g.group.removeFromParent();
+        g.group.traverse((mesh) => { if (mesh instanceof THREE.Mesh) mesh.geometry.dispose(); });
+      }
+    }
+  }
+  root.updateMatrixWorld(true);
+  return movables.map(({ id, node, group, room, pivot, furniture, riders }) => ({ id, node, group, room, pivot, furniture,
+    riders: riders.map((r) => ({ id: r.id, node: r.node, group: r.group, room: r.room, pivot: r.pivot, riders: [] })) }));
+}
+
 /** M-021: the apartment never moves, so every room's opaque meshes that share a material and attribute set are
  *  merged into one draw call (about 1600 draw calls a frame on the TV before). Door leaves, transparent and
  *  double-sided-blend pieces stay as they are. The room lists then hold the merged meshes. */
@@ -407,8 +507,10 @@ export function batch(root: THREE.Group, byRoom: Map<RoomId, THREE.Object3D[]>) 
   }
 }
 
+/** `editable` (the F2 editor, dev only): pieces stay apart (no per-room merge) and hidden ones stay loaded, so the
+ *  editor can move and show them. */
 export async function loadApartment(profile: Profile, sources: Sources, renderer: ThreeRenderer,
-  progress: (done: number) => void = () => {}, kit?: TvKit): Promise<ApartmentModel> {
+  progress: (done: number) => void = () => {}, kit?: TvKit, { editable = false } = {}): Promise<ApartmentModel> {
   const ktx2 = new KTX2Loader().setTranscoderPath(sources.transcoder).detectSupport(renderer);
   const loader = new GLTFLoader().setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder);
   // Download weights: the GLB, then the lightmaps (all rooms, both states, so a switch never waits).
@@ -437,6 +539,7 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
   const root = gltf.scene;
   root.updateMatrixWorld(true);
   widenModel(root);
+  const movables = arrangeModel(root, currentLayout(), editable);
   const leaves = new Map<string, THREE.Object3D>();
   const pieces = new Map<string, THREE.BufferGeometry[]>();
   // One material per (source material, room): the lightmap is a material property and rooms swap separately.
@@ -593,7 +696,7 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
       break;
     }
   });
-  batch(root, nodesByRoom);
+  if (!editable) batch(root, nodesByRoom);
 
   const shapes = new Map<string, THREE.BufferGeometry>();
   for (const [key, list] of pieces) {
@@ -770,5 +873,5 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     for (const [room, list] of panes) for (const { mesh, glass } of list) mesh.material = open.includes(room) ? draft : glass;
   }
   return { root, leaves, shapes, byRoom: nodesByRoom, thermostat, mirrors, lightmaps: [...textures.values()], setDark, setWindows, useProbes, paintDoor,
-    dispose };
+    dispose, movables: editable ? movables : [] };
 }

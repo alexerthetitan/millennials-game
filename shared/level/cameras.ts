@@ -1,4 +1,5 @@
-import { furniture, RED, walls, WALL_HEIGHT, widen, type Point, type RoomId } from './apartment.ts';
+import { furniture, RED, walls, WALL_HEIGHT, widen, type Point, type Rect, type RoomId } from './apartment.ts';
+import { onLayout } from './layout.ts';
 
 export interface Feed {
   id: RoomId;
@@ -70,7 +71,11 @@ export function onCamera(room: RoomId, at: Point, height = 1, margin = .92) {
   return inside && !hidden(frame.eye, [at.x, height, at.z]);
 }
 
-const occluders = [...furniture.filter((piece) => piece.solid), ...walls.map((box) => ({ box, height: WALL_HEIGHT }))];
+const occluders: { box: Rect; height: number }[] = [];
+const fillOccluders = () => occluders.splice(0, occluders.length,
+  ...furniture.filter((piece) => piece.solid && !piece.hidden), ...walls.map((box) => ({ box, height: WALL_HEIGHT })));
+fillOccluders();
+onLayout(fillOccluders);
 
 /** Does the sight line pass through a wall or a solid piece of furniture (as its box, up to its height)? */
 function hidden(eye: V, to: V) {

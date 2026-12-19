@@ -55,3 +55,41 @@
 - Steps 9–10, after the browser run: "found you" (L16) and the midnight correction (L22) are urgent lines (said over his own sentence); a won round lets phones play his last line over the result screen; sounds and lines of a snapshot handled more than 0.5 s / 1 s late (a page that froze) are dropped (`shared/late.ts`); a page that never had a tap or key drops sounds instead of queueing them; a wrong touch in the red room has its own sound (snapshot `red.wrong`).
 - Pacing: one holder warms a degree in 20 s (the task note's 6 s gave a 4-minute round; the design's table wants the flip near minute 7 and the win near 12). Each extra holder still adds half that speed. Letting go now keeps the part of a degree already warmed (the design says "heat rises only while held; you choose when to let go"; at 20 s a degree, losing it made every short hold in the hunt worthless and heating stalled at 16–17 °C). `scripts/sim-run.ts` (three bots with near-perfect timing): flip at minute 5.0, win at 8.7; a scripted round through the real pages: flip 8.7, win 13.4. The bots lose most rounds as ghosts at 60 % knowledge of Sebi's takes: difficulty is a question for Xer.
 - Not moved: the 20 lecture takes stay in `shared/data/sebi-questions.ts` (M-006's data file, shaped like the spreadsheet export), so that file is Romanian outside `shared/strings.ro.ts` by design.
+
+## M-025 · Lighting and atmosphere pass + F2 layout editor (2026-12-20, unattended run)
+- Order and scope from Xer's run brief: step 0 (F2 editor) without the stop, then steps 1, 3, 4, 5, 6; step 2 (re-bake)
+  skipped until Xer has arranged the furniture. Built on top of M-024 (the task note's "before M-024" was swapped).
+- Step 0, the file: `public/levels/apartment-layout.json` at the repo root, positions in GAME WORLD METRES after the
+  hall widening (the space of apartment.ts p()/box()): x/z = footprint centre, rot = degrees counter-clockwise seen
+  from above, plus `from` = the centre before the move. Absolute positions + `from` make it idempotent: a later Blender
+  rebuild or re-bake that already has the piece at x/z (and no longer at `from`) is recognised and not moved again.
+- Step 0, who reads it: the game server reads the file at start and polls it once a second (works before it exists),
+  applies it to its own colliders and sends it to every page as the first message on connection and again on change.
+  Pages apply it before building the flat. One source of truth, no Vite import (an imported JSON would reload the TV
+  page mid-edit through HMR).
+- Step 0, colliders: a turned piece's collider is the axis-aligned box around the turned footprint (exact at 90°
+  steps, a little larger at 15° steps). Hidden pieces lose collider, sight blocking and hiding spot; their lure use
+  (taps, the dresser) stays.
+- Step 0, what moves: furniture with a collider and decor standing on the floor; decor standing on a piece (books, the
+  laptop, the TV remote, the rug's tufts) rides with it. Locked: walls, doors, windows, wall and ceiling decor,
+  curtains, pipes, the balcony door, the thermostat, and Sebi's dresser, nightstand and shelf (they hold the red
+  room's clues at fixed points). Sebi's routine spots (anime, cooking, bill...) do not follow moved furniture.
+- Step 0, pause: the TV sends `edit` (host only); while any TV edits, the server skips the round's tick and ignores
+  USE, ghost actions and lecture answers; snapshots carry `paused`, phones show "Pauză: gazda aranjează mobila". A TV
+  that disconnects ends its edit.
+- Step 0, the editor: its own WebGL renderer and its own copy of the apartment, loaded `editable` (pieces not merged
+  per room, hidden ones kept); the camera wall is disposed while it is open (one GPU user at a time) and starts again
+  on F2 with the new layout. Ceilings are hidden in the editor so the flat can be seen from above.
+- Step 0, saving: a Vite dev-server plugin on the TV page (`apply: 'serve'`, loopback addresses only, POST
+  /__dev/layout, validated). The production build has neither the editor (behind `import.meta.env.DEV`) nor the
+  endpoint (checked in host/dist and client/dist). A phone whose round is running when a new layout arrives reloads
+  (it rejoins its seat); its flat was built with the old one.
+- Step 0, review fixes: a layout that lands a piece on a player, on Sebi or on a spawn pushes them to the nearest
+  free floor (`freeNear`, `Room.relayout`); Sebi re-plans the walk he is on. Phones do not walk while paused. A TV
+  that reconnects mid-edit pauses again. The save writes a temp file and renames it (the server never reads half a
+  file) and only accepts the TV page's own origin with JSON. The model checks "already there" against the mesh's own
+  centre. Known limits, left: a turn alone cannot be recognised as already applied (a rebuild that bakes the layout
+  into the model must drop those entries); a piece moved into another room keeps its old room's lightmap, switch and
+  camera visibility; a hidden piece can only come back by editing the file (Ctrl+Z works until the editor closes);
+  disposing the WebGPU wall within ~1 s of its load logs "Async render pipeline creation failed" errors (HEAD does
+  the same when leaving a round that early: tester-0 early-*.log).

@@ -5,10 +5,15 @@ import { CLOTHES_FROM, doors, fromRed, furniture, inRed, landmarks, RED, roomAt,
 import { clues, redPoints, redSpots } from './red.ts';
 import type { RedState } from '../protocol.ts';
 import { onCamera } from './cameras.ts';
+import { onLayout } from './layout.ts';
 
 export const RADIUS = .18;
 const thermostat = furniture.find((piece) => piece.kind === 'thermostat')!.box;
-const solids = [...walls, ...furniture.filter((piece) => piece.solid).map((piece) => piece.box)];
+// Rebuilt in place when a furniture layout is applied (the boxes are the furniture's own objects, so a moved piece
+// is already where it stands; a hidden one leaves the list).
+const solids: Rect[] = [];
+const fillSolids = () => solids.splice(0, solids.length, ...walls, ...furniture.filter((piece) => piece.solid && !piece.hidden).map((piece) => piece.box));
+fillSolids();
 const clamp = (n: number, a: number, b: number) => Math.min(Math.max(a, n), b);
 export function distanceTo({ x, z }: Point, r: Rect) {
   return Math.hypot(x - clamp(x, r.x, r.x + r.w), z - clamp(z, r.z, r.z + r.d));
@@ -19,6 +24,21 @@ export function blocked(at: Point, closed: string[]): boolean {
   if (inRed(at)) return roomAt(fromRed(at)) !== 'sebi' || blocked(fromRed(at), ['sebi']);
   return solids.some((box) => distanceTo(at, box) < RADIUS - 1e-8)
     || doors.some((door) => closed.includes(door.id) && distanceTo(at, door.box) < RADIUS - 1e-8);
+}
+
+/** The nearest free floor to `at` (rings of 5 cm, up to 3 m), on the same side of the red-room line; `at` itself
+ *  when it is free or nothing is. For a pose a new furniture layout has put inside a piece (M-025 step 0). */
+export function freeNear(at: Point, closed: string[]): Point {
+  if (!blocked(at, closed)) return { x: at.x, z: at.z };
+  for (let ring = 1; ring <= 60; ring++) {
+    const r = ring * .05, steps = Math.max(8, Math.round(2 * Math.PI * r / .05));
+    for (let i = 0; i < steps; i++) {
+      const a = i / steps * 2 * Math.PI;
+      const p = { x: Math.round((at.x + r * Math.cos(a)) * 1000) / 1000, z: Math.round((at.z + r * Math.sin(a)) * 1000) / 1000 };
+      if (inRed(p) === inRed(at) && !blocked(p, closed)) return p;
+    }
+  }
+  return { x: at.x, z: at.z };
 }
 
 // Upright capsules never jump. Their horizontal section is a circle at every blocking surface.
@@ -53,10 +73,21 @@ function walk(pos: Point, dx: number, dz: number, closed: string[]): Point {
 }
 
 /** Beds you can crawl under and wardrobes you can climb into. */
-export const hideSpots = [...furniture.filter((piece) => piece.kind === 'bed' || piece.kind === 'wardrobe'), ...redSpots];
+const hideable = () => furniture.filter((piece) => (piece.kind === 'bed' || piece.kind === 'wardrobe') && !piece.hidden);
+export const hideSpots = [...hideable(), ...redSpots];
 
 // Only from the same room and with no wall in between (rooms share walls; the hall has a wall inside it).
-export const spotRoom = new Map(hideSpots.map((spot) => [spot.id, roomAt({ x: spot.box.x + spot.box.w / 2, z: spot.box.z + spot.box.d / 2 })]));
+export const spotRoom = new Map<string, RoomId>();
+const fillSpotRooms = () => {
+  spotRoom.clear();
+  for (const spot of hideSpots) spotRoom.set(spot.id, roomAt({ x: spot.box.x + spot.box.w / 2, z: spot.box.z + spot.box.d / 2 }));
+};
+fillSpotRooms();
+onLayout(() => {
+  fillSolids();
+  hideSpots.splice(0, hideSpots.length, ...hideable(), ...redSpots);
+  fillSpotRooms();
+});
 
 export function canHide(pos: Point, id: string) {
   const spot = hideSpots.find((piece) => piece.id === id);

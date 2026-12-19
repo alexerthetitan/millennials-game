@@ -36,6 +36,8 @@ export const ro = {
   levels: 'Alege nivelul',
   back: 'Înapoi în lobby',
   returnLevels: 'Niveluri',
+  /** The TV is in its F2 furniture editor (dev only, M-025): the round stands still. */
+  paused: 'Pauză: gazda aranjează mobila',
   lock: 'Se deblochează după Dă Căldura!',
   unknown: '???',
   soon: 'În curând',
@@ -179,6 +181,34 @@ export const monitor = {
   stuck: 'Sebi e blocat la vorbă · liber',
   draft: (rooms: string) => 'Geam deschis: ' + rooms,
   feeds: 'Camere de supraveghere',
+};
+
+/** The TV's F2 furniture editor (M-025, dev only: `npm run dev`). */
+export const editor = {
+  title: 'Aranjează mobila',
+  loading: 'Se încarcă apartamentul…',
+  help: [
+    'W A S D zbori · Q / E jos / sus · Shift mai repede',
+    'Ține clic dreapta și mișcă mouse-ul ca să te uiți în jur',
+    'Clic pe o piesă o alege · trage-o ca s-o muți pe podea',
+    'R / Shift+R rotește 15° · săgețile o împing câte 1 cm (Shift: 10 cm)',
+    'G grilă pornită / oprită · Del ascunde piesa · Ctrl+Z anulează',
+    'Ctrl+S sau „Salvează” păstrează aranjamentul · F2 ieși',
+  ],
+  bake: 'Lumina e „coaptă”: o piesă mutată își păstrează lumina de acum și își lasă umbra pe locul vechi până la '
+    + 'următoarea coacere a luminii. Pereții, ușile și ferestrele nu se mișcă. Sebi își face rutina în aceleași locuri.',
+  none: 'Nicio piesă aleasă',
+  selected: (name: string, x: number, z: number, rot: number) =>
+    `${name} · x ${x.toFixed(2)} m · z ${z.toFixed(2)} m · ${Math.round(rot)}°`,
+  grid: (on: boolean) => on ? 'Grilă: pornită (5 cm)' : 'Grilă: oprită',
+  moved: (n: number) => n === 1 ? '1 piesă mutată' : `${n} piese mutate`,
+  save: 'Salvează',
+  close: 'Închide (F2)',
+  saved: 'Salvat. Jocul folosește aranjamentul de acum încolo.',
+  failed: 'Nu s-a putut salva.',
+  remote: 'Salvarea merge doar din browserul laptopului care rulează jocul.',
+  nothing: 'Nimic de anulat',
+  hidden: 'Piesă ascunsă (Ctrl+Z o aduce înapoi)',
 };
 
 /** Sebi's voice lines as subtitles, by the id in the voice manifest (Art/Audio/Sebi/manifest.json). */

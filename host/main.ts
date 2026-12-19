@@ -16,6 +16,7 @@ import { lateness } from '../shared/late.ts';
 
 const lag = lateness();
 import { cues } from '../shared/cues.ts';
+import { useLayout } from '../shared/level/layout.ts';
 
 app.innerHTML = `<section class="lobby">
   ${logo}
@@ -62,6 +63,41 @@ connect((socket) => {
   const voice = createVoice({ positional: false, volume: .7 });
   // Made at page start so its resume-on-first-key listeners are in place long before the sting.
   try { audio(); } catch { /* No audio on this page. */ }
+  // M-025 step 0: F2 opens the furniture editor (dev only: the production build has no editor and no save).
+  // The camera wall closes and the round stands still until F2 again; then the wall starts with the new layout.
+  let editing = false;
+  let closeEditor: (() => void) | undefined;
+  if (import.meta.env.DEV) {
+    addEventListener('keydown', (event) => {
+      if (event.key !== 'F2' || event.repeat) return;
+      event.preventDefault();
+      if (editing) { closeEditor?.(); return; }
+      editing = true;
+      receive?.dispose();
+      receive = undefined;
+      socket.emit('edit', true);
+      void import('./editor.ts').then(({ openEditor }) => {
+        if (!editing) return;
+        closeEditor = openEditor(document.body, () => {
+          editing = false;
+          closeEditor = undefined;
+          socket.emit('edit', false);
+        }).close;
+      }, (error: unknown) => {
+        console.warn('editor: could not load', error);
+        editing = false;
+        socket.emit('edit', false);
+      });
+    }, true);
+    // A dropped connection ends the server's pause: still editing after it comes back, so pause again.
+    socket.on('connect', () => { if (editing) socket.emit('edit', true); });
+  }
+  // The furniture layout (M-025) comes first on connection; a change saved later restarts the camera wall with it.
+  socket.on('layout', (layout) => {
+    if (!useLayout(layout) || editing || !receive) return;
+    receive.dispose();
+    receive = undefined;
+  });
   socket.on('sting', () => {
     sound('powerCut');
     sound('staticBurst');
@@ -108,7 +144,7 @@ connect((socket) => {
     if (state.phase === 'playing') {
       music.start(state.act === 3 ? 'horror' : 'sitcom');
       if (!receive) {
-        if (Date.now() < resumeAt) return;
+        if (Date.now() < resumeAt || editing) return;
         receive = startMonitor(app, state, socket, { attempt: losses, lost() {
           receive?.dispose();
           receive = undefined;

@@ -120,7 +120,8 @@ type Kind = 'wardrobe' | 'sofa' | 'table' | 'tv' | 'rug' | 'counter' | 'chair' |
   | 'toilet' | 'bed' | 'thermostat' | 'desk' | 'fridge' | 'bench' | 'shelf' | 'bookcase' | 'plant' | 'dresser'
   | 'crate' | 'dryer' | 'cabinet' | 'shower' | 'boxes' | 'vacuum' | 'bin' | 'nightstand' | 'column' | 'rack';
 function item(id: string, kind: Kind, r: Rect, height: number) {
-  return { id, kind, box: r, height, solid: kind !== 'rug' && kind !== 'thermostat' };
+  // `hidden`: taken out of the flat by the F2 layout editor (shared/level/layout.ts): no collider, no hiding spot.
+  return { id, kind, box: r, height, solid: kind !== 'rug' && kind !== 'thermostat', hidden: false };
 }
 
 export const furniture = [
