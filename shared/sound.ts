@@ -39,6 +39,36 @@ function envelope(ctx: AudioContext, out: AudioNode, at: number, seconds: number
   return gain;
 }
 
+// Four building blocks for the placeholders below.
+/** Filtered noise: scrapes, cloth, water, grit. */
+function grit(ctx: AudioContext, out: AudioNode, at: number, seconds: number, frequency: number, peak: number) {
+  const source = noise(ctx, seconds);
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.frequency.value = frequency;
+  filter.Q.value = 1.2;
+  source.connect(filter).connect(envelope(ctx, out, at, seconds, peak, .004));
+  source.start(at);
+}
+/** A sine that drops in pitch: thuds, steps, heartbeats. */
+function thump(ctx: AudioContext, out: AudioNode, at: number, from: number, to: number, seconds: number, peak: number) {
+  sweep(ctx, out, at, from, to, seconds, peak, 'sine');
+}
+/** A short pure tone that rings out: metal, glass, clicks. */
+function ring(ctx: AudioContext, out: AudioNode, at: number, frequency: number, seconds: number, peak: number) {
+  sweep(ctx, out, at, frequency, frequency, seconds, peak, 'sine');
+}
+function sweep(ctx: AudioContext, out: AudioNode, at: number, from: number, to: number, seconds: number, peak: number,
+  type: OscillatorType) {
+  const tone = ctx.createOscillator();
+  tone.type = type;
+  tone.frequency.setValueAtTime(from, at);
+  if (to !== from) tone.frequency.exponentialRampToValueAtTime(to, at + seconds);
+  tone.connect(envelope(ctx, out, at, seconds, peak, .008));
+  tone.start(at);
+  tone.stop(at + seconds + .02);
+}
+
 type Synth = (ctx: AudioContext, out: AudioNode, at: number) => void;
 interface Sound { synth: Synth; file?: string }
 
@@ -70,6 +100,81 @@ export const SOUNDS = {
     thud.start(at);
     thud.stop(at + .3);
   } },
+  /** Sebi grinding his teeth, close by in the horror act. */
+  teethGrind: { synth(ctx, out, at) {
+    for (let i = 0; i < 5; i++) grit(ctx, out, at + i * .11, .09, 1800 + i * 90, .22);
+  } },
+  /** One of Sebi's steps on the parquet. */
+  footstep: { synth(ctx, out, at) {
+    thump(ctx, out, at, 95, 48, .12, .5);
+    grit(ctx, out, at, .05, 700, .12);
+  } },
+  /** A ghost knocking on a radiator: two metallic knocks. */
+  radiatorKnock: { synth(ctx, out, at) {
+    for (const t of [0, .19]) {
+      ring(ctx, out, at + t, 640, .22, .5);
+      ring(ctx, out, at + t, 1510, .12, .25);
+    }
+  } },
+  /** A room door opening or closing. */
+  doorCreak: { synth(ctx, out, at) { sweep(ctx, out, at, 210, 330, .32, .16, 'sawtooth'); } },
+  /** The red room's door forced open from inside: long and loud. */
+  redDoorCreak: { synth(ctx, out, at) {
+    sweep(ctx, out, at, 150, 420, 1.1, .32, 'sawtooth');
+    sweep(ctx, out, at + .2, 310, 190, .9, .18, 'square');
+  } },
+  /** The low hum of the red door, heard near it. */
+  redDoorHum: { synth(ctx, out, at) {
+    sweep(ctx, out, at, 49, 51, 2.2, .3, 'sine');
+    sweep(ctx, out, at, 98.5, 97, 2.2, .12, 'sine');
+  } },
+  /** One crack in the ice around the thermostat. */
+  iceCrack: { synth(ctx, out, at) {
+    grit(ctx, out, at, .06, 5200, .5);
+    ring(ctx, out, at + .02, 2900, .18, .22);
+  } },
+  /** The ice breaks: the thermostat is free. */
+  iceBreak: { synth(ctx, out, at) {
+    for (let i = 0; i < 7; i++) grit(ctx, out, at + i * .045, .08, 6200 - i * 500, .45);
+    ring(ctx, out, at + .1, 1900, .6, .25);
+  } },
+  /** USE on something in the red room that is not a difference. */
+  wrongTouch: { synth(ctx, out, at) { thump(ctx, out, at, 180, 60, .35, .6); } },
+  /** Sebi rips the thermostat off the wall. */
+  thermostatRip: { synth(ctx, out, at) {
+    grit(ctx, out, at, .18, 1200, .5);
+    thump(ctx, out, at + .05, 160, 50, .3, .5);
+  } },
+  /** The thermostat clicks back onto its mount. */
+  thermostatHang: { synth(ctx, out, at) {
+    ring(ctx, out, at, 880, .09, .4);
+    ring(ctx, out, at + .11, 1320, .2, .4);
+  } },
+  /** The thermostat (or anything heavy) hits the floor. */
+  dropThud: { synth(ctx, out, at) { thump(ctx, out, at, 120, 38, .3, .7); } },
+  /** Clothes landing on the floor. */
+  clothesDrop: { synth(ctx, out, at) { grit(ctx, out, at, .22, 420, .3); } },
+  /** A tap or the shower turned on. */
+  waterRun: { synth(ctx, out, at) { grit(ctx, out, at, 1.4, 3400, .16); } },
+  /** Sebi opening a window: the latch, then the wind. */
+  windowOpen: { synth(ctx, out, at) {
+    ring(ctx, out, at, 420, .08, .3);
+    grit(ctx, out, at + .1, .9, 900, .14);
+  } },
+  /** One heartbeat while holding your breath in a hiding spot. */
+  heartbeat: { synth(ctx, out, at) {
+    thump(ctx, out, at, 70, 42, .16, .8);
+    thump(ctx, out, at + .22, 62, 40, .18, .55);
+  } },
+  /** Sebi's hand closes on an ear. */
+  earGrab: { synth(ctx, out, at) { sweep(ctx, out, at, 520, 180, .22, .3, 'triangle'); } },
+  /** A player becomes a ghost. */
+  ghostTurn: { synth(ctx, out, at) {
+    sweep(ctx, out, at, 660, 220, 1.2, .2, 'sine');
+    sweep(ctx, out, at, 668, 226, 1.2, .2, 'sine');
+  } },
+  /** A ghost's ping on a red-room object. */
+  ghostPing: { synth(ctx, out, at) { ring(ctx, out, at, 1760, .5, .25); } },
 } satisfies Record<string, Sound>;
 export type SoundName = keyof typeof SOUNDS;
 

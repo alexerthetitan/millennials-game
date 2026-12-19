@@ -12,6 +12,7 @@ import { connect } from '../shared/connection.ts';
 import { ro } from '../shared/strings.ro.ts';
 import { audio, createMusic, play as sound } from '../shared/sound.ts';
 import { createVoice } from '../shared/voice.ts';
+import { cues } from '../shared/cues.ts';
 
 app.innerHTML = `<section class="lobby">
   ${logo}
@@ -53,6 +54,7 @@ connect((socket) => {
   let losses = 0;
   let resumeAt = 0;
   const music = createMusic();
+  let heard: Snapshot | undefined;
   // The TV says every line (it also shows it as a subtitle), a little under the phones.
   const voice = createVoice({ positional: false, volume: .7 });
   // Made at page start so its resume-on-first-key listeners are in place long before the sting.
@@ -95,6 +97,8 @@ connect((socket) => {
       cancelMovie();
       cancelMovie = undefined;
     }
+    if (heard && state.tick > heard.tick) for (const cue of cues(heard, state)) sound(cue.name, cue.volume * .6);
+    heard = state;
     saved.observe(state.cleared);
     // Also on the result screen: his last line comes with the win.
     voice.update(state);

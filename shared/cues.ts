@@ -1,0 +1,71 @@
+// Which placeholder sound (shared/sound.ts) plays when: worked out from two snapshots in a row, so the phone and
+// the TV need no extra messages. Pure: the pages call play() with what this returns.
+import { HZ, REDROOM, type Character } from './constants.ts';
+import { inRed, RED, doors } from './level/apartment.ts';
+import type { Snapshot } from './protocol.ts';
+import type { SoundName } from './sound.ts';
+
+export interface Cue { name: SoundName; volume: number }
+
+/** How loud something at `at` is for a listener at `ear` (full volume within a metre, silent at `range`). */
+function near(ear: { x: number; z: number } | undefined, at: { x: number; z: number }, range: number) {
+  if (!ear) return .5;
+  return Math.max(0, Math.min(1, 1 - (Math.hypot(at.x - ear.x, at.z - ear.z) - 1) / (range - 1)));
+}
+
+const doorAt = new Map(doors.map((door) => [door.id as string, { x: door.box.x + door.box.w / 2, z: door.box.z + door.box.d / 2 }]));
+
+/** `me`: the phone's own player; without it (the TV) everything plays at an even, lower volume and footsteps,
+ *  teeth and heartbeats (things you only hear in person) are left out. */
+export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
+  const list: Cue[] = [];
+  const add = (name: SoundName, volume = 1) => { if (volume > .02) list.push({ name, volume: Math.min(1, volume) }); };
+  if (now.phase !== 'playing' || before.phase !== 'playing') return list;
+  // After a gap (a reconnect, a sleeping tab) the changes are old news: no burst of late sounds.
+  if (now.tick - before.tick > 3) return list;
+  const mine = me && now.players.find((p) => p.character === me);
+  const ear = mine && !mine.ghost ? mine : undefined;
+  const personal = !!me;
+
+  if (now.knock && now.knock.tick !== before.knock?.tick) add('radiatorKnock', .9);
+  for (const id of [...now.closed.filter((d) => !before.closed.includes(d)), ...before.closed.filter((d) => !now.closed.includes(d))]) {
+    const at = doorAt.get(id);
+    if (at) add('doorCreak', near(ear, at, 9));
+  }
+  if (now.windows.length > before.windows.length) add('windowOpen', personal ? .6 : .5);
+  if (now.water.length > before.water.length) add('waterRun', personal ? .6 : .4);
+  if (now.clothes.length > before.clothes.length) add('clothesDrop', near(ear, now.clothes[now.clothes.length - 1], 8));
+  for (const player of now.players) {
+    const was = before.players.find((p) => p.character === player.character);
+    if (player.held === 'ear' && was?.held !== 'ear') add('earGrab', near(ear, player, 10));
+    if (player.ghost && !was?.ghost) add('ghostTurn', player.character === me ? 1 : .5);
+    // Out of the red room before the ice broke: the door was forced.
+    if (was && !player.ghost && inRed(was) && !inRed(player) && !player.held && (now.red?.found.length ?? 0) < REDROOM.need) add('redDoorCreak', .9);
+  }
+
+  const red = now.red, old = before.red;
+  if (red) {
+    const inside = ear ? inRed(ear) : true;
+    if (red.found.length > (old?.found.length ?? 0)) add(red.found.length >= REDROOM.need ? 'iceBreak' : 'iceCrack', inside ? 1 : .35);
+    if (red.thermostat !== old?.thermostat) {
+      if (red.thermostat === 'sebi') add('thermostatRip', .8);
+      if (red.thermostat === 'hung') add('thermostatHang', 1);
+      if (red.thermostat === 'floor') add('dropThud', .9);
+    }
+    if (red.ping && red.ping.until !== old?.ping?.until) add('ghostPing', .7);
+    // The red door hums for anyone standing near it in the hall.
+    const door = doorAt.get(RED.door);
+    if (ear && door && !inside && now.tick % (2 * HZ) === 0) add('redDoorHum', near(ear, door, 4.5));
+  }
+
+  const sebi = now.sebi, was = before.sebi;
+  if (personal && ear && sebi && was && inRed(sebi) === inRed(ear)) {
+    // His steps, twice a second while he walks; from the flip on his teeth too.
+    const moved = Math.hypot(sebi.x - was.x, sebi.z - was.z) > .01;
+    if (moved && now.tick % (HZ / 2) === 0) add('footstep', near(ear, sebi, now.act === 3 ? 11 : 7) * .8);
+    if (now.act === 3 && now.tick % (3 * HZ) === 0) add('teethGrind', near(ear, sebi, 7));
+  }
+  if (personal && mine?.hidden && sebi?.check?.phase === 'hold' && now.tick % HZ === 0
+    && (sebi.check.spot === mine.hidden || sebi.check.spot === 'red' && mine.hidden.startsWith('red'))) add('heartbeat', 1);
+  return list;
+}

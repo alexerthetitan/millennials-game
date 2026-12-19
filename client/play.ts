@@ -18,6 +18,7 @@ import { ACTS, HABIT, REDROOM, RUN } from '../shared/constants.ts';
 import { inRed, RED } from '../shared/level/apartment.ts';
 import { CAMERA, feeds, feedView } from '../shared/level/cameras.ts';
 import { createVoice } from '../shared/voice.ts';
+import { cues } from '../shared/cues.ts';
 import { audio, play as sound } from '../shared/sound.ts';
 import { createStatic } from '../shared/static.ts';
 import { DAYLIGHT, NIGHT } from '../shared/world.ts';
@@ -362,6 +363,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (state.tick < latest.tick) return;
     stats?.snapshot();
     online = true;
+    // Snapshots arrive at 20 Hz but two can land in one frame: cues compare consecutive ones, never skip any.
+    for (const cue of cues(latest, state, me)) sound(cue.name, cue.volume);
     latest = state;
     clock.push(state);
     const player = state.players.find((p) => p.character === me)!;
