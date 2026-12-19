@@ -21,8 +21,13 @@ settings switch with uniforms only (no shader compile at the flip).
   3 MeshBasic) exactly as HEAD did (~190 ms frame, pre-existing). Longest flip frame TV 183–191 ms (HEAD 185–192),
   phone 42–58 ms (HEAD 51–75).
 
+- Step 3 (shadows): `shared/level/keylight.ts`. Tester-3: shadows and pools per feed, phone catcher, mirrors and red
+  room fine, 0 errors; flip +3 WebGPU pipelines (HEAD +5), switch +0, first caster mid-round +0; longest flip frame TV
+  242–250 ms vs 200–225 at step 1 (noisy, to watch); TV act 1 fps 74–76 vs 86–88.
+
 ## Next
-- Step 3 (one shadow-casting key light per room).
+- Step 4 (bloom .35, TV sky over the threshold, phone light pools), step 5 (fog per room, palette), step 6 (focus
+  feed with AO/SSR, the rest cheap; context-loss checks; 10-minute GPU run).
 
 # M-024 · Gameplay v2 (+ M-023 laptop players) · BUILT, in review
 

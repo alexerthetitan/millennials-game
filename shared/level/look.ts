@@ -31,7 +31,7 @@ export const LOOK: Record<RoomId, RoomLook> = {
   gaming: { ...base },
   hall: { ...base, curve: 1.5, gain: 1.1 },
 };
-/** Act 3: the "off" lightmaps are already dark; the curve would only crush them to black under the torch. */
+/** Act 3 and switched-off rooms: the "off" lightmaps are already dark; the curve would only crush them to black. */
 export const HORROR_LOOK: RoomLook = { curve: 1.1, gain: 1, tint: '#ffffff' };
 
 /** Fill light for what is not baked (actors, door leaves): phones' hemisphere + sun, the TV's studio environment.
@@ -46,14 +46,17 @@ export function roomLight(room: RoomId | undefined): RoomLight {
   return lights.get(room)!;
 }
 
-/** Acts 1–2 (`horror` false) or act 3. Called at load and at the flip. */
 let horrorLook = false;
-/** True while the act-3 look is on. */
-export const lookIsHorror = () => horrorLook;
-export function setLook(horror: boolean) {
+let darkLook: readonly string[] = [];
+/** The look now: act 3 or not, and the rooms switched off. */
+export const currentLook = () => ({ horror: horrorLook, dark: darkLook });
+/** Acts 1–2 (`horror` false) or act 3; `dark`: rooms whose switch is off (their 'off' lightmap is already dark,
+ *  so they take the near-neutral curve too). Called at load, at the flip and on every switch. */
+export function setLook(horror: boolean, dark: readonly string[] = darkLook) {
   horrorLook = horror;
+  darkLook = dark;
   for (const { id } of rooms) {
-    const look = horror ? HORROR_LOOK : LOOK[id];
+    const look = horror || dark.includes(id) ? HORROR_LOOK : LOOK[id];
     const light = lights.get(id)!;
     light.curve.value = look.curve;
     light.tint.value.set(look.tint).multiplyScalar(look.gain);

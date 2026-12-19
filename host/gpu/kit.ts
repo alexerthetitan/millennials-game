@@ -86,6 +86,18 @@ function copyStandard<T extends THREE.MeshStandardNodeMaterial>(target: T, sourc
   return target;
 }
 
+/** three's light nodes update their colour, intensity and cone once per frame; the wall moves its one key light
+ *  (shared/level/keylight.ts) to another room before each feed's render, so this one updates per render. */
+class FeedSpotLightNode extends THREE.SpotLightNode {
+  constructor(light: THREE.SpotLight) {
+    super(light);
+    this.updateType = 'render';
+  }
+}
+export function perFeedLight(light: THREE.SpotLight) {
+  (light as unknown as { _lightNode: unknown })._lightNode = FeedSpotLightNode;
+}
+
 export const gpuKit: TvKit = {
   baked(source, box, light) {
     const material = copyStandard(new BakedMaterial(), source);

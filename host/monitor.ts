@@ -38,7 +38,7 @@ interface Backend {
 
 async function webgpuBackend(canvas: HTMLCanvasElement, world: ReturnType<typeof createWorld>,
   cameras: PerspectiveCamera[]): Promise<Backend> {
-  const [{ createGpuRenderer, createGpuWall }, { gpuKit }] = await Promise.all([import('./gpu/wall.ts'), import('./gpu/kit.ts')]);
+  const [{ createGpuRenderer, createGpuWall }, { gpuKit, perFeedLight }] = await Promise.all([import('./gpu/wall.ts'), import('./gpu/kit.ts')]);
   const renderer = await createGpuRenderer(canvas);
   const backend = renderer.backend as { isWebGPUBackend?: boolean };
   // three's own WebGL fallback inside WebGPURenderer would skip the tuned WebGL 2 path below: use that instead.
@@ -47,6 +47,7 @@ async function webgpuBackend(canvas: HTMLCanvasElement, world: ReturnType<typeof
   renderer.toneMappingExposure = 1;
   renderer.info.autoReset = false;
   const wall = createGpuWall(renderer, world.scene, cameras);
+  perFeedLight(world.keyLight);
   return {
     name: 'webgpu', renderer, kit: gpuKit,
     configure: (quality, regions, width, height) => wall.configure(quality, regions, width, height),
@@ -58,7 +59,7 @@ async function webgpuBackend(canvas: HTMLCanvasElement, world: ReturnType<typeof
       // the loop had already drawn this one. The loop pauses: the pass keeps its target bound across the awaits.
       pause();
       try {
-        await world.prepare(renderer, cameras[0], null, () => wall.warm());
+        await world.prepare(renderer, cameras[0], null, () => wall.warm(), () => wall.draw(0));
       } finally {
         resume();
       }

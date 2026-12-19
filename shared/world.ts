@@ -11,6 +11,7 @@ import { pieceRoom, RADIUS } from './level/motion.ts';
 import type { Snapshot } from './protocol.ts';
 import { ro } from './strings.ro.ts';
 import { AMBIENT, setLook } from './level/look.ts';
+import { createKeyLight } from './level/keylight.ts';
 
 const palette = { ...COLORS, sebi: '#ff406e' };
 /** Grey a dropped player's character is blended toward. */
@@ -129,8 +130,13 @@ export function createWorld(security = false) {
   const sun = new THREE.DirectionalLight('#fff4de', AMBIENT.sun);
   sun.position.set(3, 5, 2);
   const sky = new THREE.HemisphereLight('#fff6e3', '#debfbe', AMBIENT.sky);
-  setLook(false);
+  setLook(false, []);
   if (security) scene.environmentIntensity = AMBIENT.environment;
+  // M-025 step 3: one shadow-casting key light, moved to the room being drawn (keylight.ts).
+  const key = createKeyLight(scene, !security);
+  // Dev test hook: the key light of this page (TV or phone).
+  if (import.meta.env?.DEV) (globalThis as { __key?: typeof key }).__key = key;
+  let darkRooms: readonly string[] = [];
   scene.add(frame, ...leaves.values(), ...surfaces.values(), sun, sky);
   // Phones only. Set from the start (far away), so the flip moves two numbers and compiles nothing.
   const fog = security ? undefined : new THREE.Fog(NIGHT, ...FOG.clear);
@@ -188,7 +194,11 @@ export function createWorld(security = false) {
   for (const { group, tag } of characters.values()) {
     tag.visible = !security;
     scene.add(group);
+    key.caster(group);
   }
+  key.caster(npc.group);
+  for (const pile of piles) key.caster(pile);
+  // The tags are sprites (caster skips them); they never cast.
 
   /** Swap the blockout for the realistic apartment once it has loaded (M-019). */
   function attach(loaded: ApartmentModel, environment?: THREE.Texture) {
@@ -200,6 +210,10 @@ export function createWorld(security = false) {
     scene.add(loaded.root);
     red = createRedRoom(loaded, !security);
     scene.add(red.holder, red.thermostat);
+    key.caster(red.thermostat);
+    key.locate(loaded.root);
+    // The red room is a copy of Sebi's: it receives too, or its materials would need a second pipeline at the flip.
+    if (security) { key.receiver(loaded.root); key.receiver(red.holder); }
     if (!security) {
       for (const { room, box, arch } of loaded.mirrors) {
         const size = box.getSize(new THREE.Vector3()), centre = box.getCenter(new THREE.Vector3());
@@ -254,11 +268,12 @@ export function createWorld(security = false) {
   let windowKey = '';
   function update(state: Snapshot, me?: Character) {
     last = state;
+    darkRooms = state.dark;
     if ((state.act === 3) !== horror) setHorror(state.act === 3);
     if (model) {
       // Re-walks every material: only when a switch actually changed something.
       const key = state.dark.join();
-      if (key !== darkKey) { darkKey = key; model.setDark(state.dark); }
+      if (key !== darkKey) { darkKey = key; model.setDark(state.dark); setLook(horror, state.dark); }
       const open = state.windows.join() + (state.act === 3 ? '|night' : '');
       if (open !== windowKey) { windowKey = open; model.setWindows(state.windows, state.act === 3); }
       for (const [id, leaf] of model.leaves) leaf.visible = state.closed.includes(id as RoomId);
@@ -324,7 +339,7 @@ export function createWorld(security = false) {
    *  closed door or switched-off light later in the round does not stall a frame (M-021). `compile`: the WebGPU
    *  wall draws every feed's pipeline once instead (its shaders depend on the feed's render pass). */
   async function prepare(renderer: ThreeRenderer, camera: THREE.Camera, target: THREE.RenderTarget | null,
-    compile?: () => void | Promise<void>) {
+    compile?: () => void | Promise<void>, draw?: () => void) {
     if (!model) return;
     const leavesShown = [...model.leaves.values()].map((leaf) => [leaf, leaf.visible] as const);
     for (const [leaf] of leavesShown) leaf.visible = true;
@@ -337,7 +352,14 @@ export function createWorld(security = false) {
     if (red) red.holder.visible = red.thermostat.visible = true;
     murk.visible = true;
     for (const { glass } of mirrors) glass.visible = true;
+    // The phone's shadow catcher too (also in the mirrors' variant).
+    if (key.catcher) key.catcher.visible = true;
     for (const texture of model.lightmaps) renderer.initTexture(texture);
+    // Shadows on from the first compile: turning them on later would recompile every lit material.
+    if (renderer.shadowMap) {
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFShadowMap;
+    }
     if (compile) await compile();
     else {
       // Compile for the target the feeds draw into (no tone mapping, linear): the screen variant differs.
@@ -356,6 +378,30 @@ export function createWorld(security = false) {
         await mirrored;
       }
     }
+    // The key light's shadow pass is not part of compile(): draw one real frame with every caster in its view
+    // (frustum culling off), so the first player, pile or thermostat under a lamp mid-round compiles nothing.
+    // The WebGPU wall draws a feed (`draw`); WebGL renders into the feeds' target.
+    if (renderer.shadowMap) {
+      const casters = [...[...characters.values()].map(({ group }) => group), npc.group, ...piles, ...red ? [red.thermostat] : []];
+      const culled: THREE.Object3D[] = [];
+      for (const caster of casters) {
+        key.caster(caster);
+        caster.traverse((node) => { if (node.frustumCulled) { culled.push(node); node.frustumCulled = false; } });
+      }
+      if (key.catcher) key.catcher.visible = true;
+      key.aim('living');
+      scene.updateMatrixWorld();
+      if (draw) draw();
+      else {
+        const gl = renderer as THREE.WebGLRenderer;
+        const previous = gl.getRenderTarget();
+        gl.setRenderTarget(target as THREE.WebGLRenderTarget | null);
+        gl.render(scene, camera);
+        gl.setRenderTarget(previous);
+      }
+      for (const node of culled) node.frustumCulled = true;
+      key.aim(undefined);
+    }
     for (const [leaf, shown] of leavesShown) leaf.visible = shown;
     if (red) red.holder.visible = red.thermostat.visible = false;
     for (const { glass } of mirrors) glass.visible = false;
@@ -365,6 +411,10 @@ export function createWorld(security = false) {
     // From the flip on, Andrei's camera is the red room's: nothing of the flat is in its picture.
     const behind = horror && id === RED.door;
     const seen = behind ? NOTHING : SEEN_FROM.get(id)!;
+    key.aim(behind ? undefined : id, !horror && !darkRooms.includes(id));
+    // Only what stands in the lit room casts (walls do not stop the key light).
+    piles.forEach((pile, i) => key.caster(pile, pileRooms[i] === id));
+    if (red) key.caster(red.thermostat, propRoom === id);
     if (model) for (const [room, nodes] of model.byRoom) for (const node of nodes) node.visible = seen.has(room);
     if (red) {
       red.holder.visible = behind;
@@ -381,10 +431,17 @@ export function createWorld(security = false) {
     eyePose = yaw === undefined ? undefined : { x: eye.x, z: eye.z, yaw };
     if (red) red.holder.visible = horror && inRed(eye);
     eyeRoom = roomAt(eye);
+    key.aim(inRed(eye) ? undefined : eyeRoom, !horror && !!eyeRoom && !darkRooms.includes(eyeRoom));
+    // Only what stands in the lit room casts (walls do not stop the key light).
+    for (const [character, { group }] of characters) key.caster(group, locations.get(character) === eyeRoom || group === self);
+    key.caster(npc.group, npcRoom === eyeRoom);
+    piles.forEach((pile, i) => key.caster(pile, pileRooms[i] === eyeRoom));
+    if (red) key.caster(red.thermostat, propRoom === eyeRoom);
     for (const { room, glass } of mirrors) glass.visible = room === eyeRoom;
     if (fog) fog.color.copy(horror && inRed(eye) ? RED_FOG : NIGHT_FOG);
   }
   function dispose() {
+    key.dispose();
     red?.dispose();
     for (const { glass } of mirrors) glass.dispose();
     TORCH.value = 0;
@@ -398,5 +455,5 @@ export function createWorld(security = false) {
     });
   }
   return { scene, update, showRoom, attach, prepare, dispose, setSpectator, view, get model() { return model; },
-    get redShapes() { return red?.shapes; } };
+    get redShapes() { return red?.shapes; }, keyLight: key.light };
 }

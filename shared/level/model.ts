@@ -15,7 +15,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { CLOTHES_FROM, DOOR_ROOMS, PLAN, rooms, straddlers, taps, WIDEN, widen, type RoomId } from './apartment.ts';
 import { hideSpots } from './motion.ts';
-import { CURVE_PARS, curved, curveUniforms, lookIsHorror, roomLight, setLook, type RoomLight } from './look.ts';
+import { CURVE_PARS, curved, curveUniforms, currentLook, roomLight, setLook, type RoomLight } from './look.ts';
 import { centreOf, currentLayout, defaultBox, LOCKED, pending, type Layout } from './layout.ts';
 
 const ROOM_IDS: ReadonlySet<string> = new Set(rooms.map((r) => r.id));
@@ -801,8 +801,8 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     const keep = darkNow;
     // The probes hold the acts 1–2 look (both switch states); a recapture in act 3 must not bake the horror curve
     // into them for later rounds.
-    const look = lookIsHorror();
-    setLook(false);
+    const look = currentLook();
+    setLook(false, []);
     try {
       if (profile === 'phone') {
         // The probes hold the rooms, not the player's torch: in the horror act (a phone that joins late, a restored
@@ -819,7 +819,8 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
         };
         // The 'off' captures darken every room (as on the TV), unbaked gloss parts included (setDark).
         const all = [...byRoom.keys(), ...ids];
-        const capture = (dark: readonly string[]) => setDark(dark.length ? all : []);
+        // The 'off' pass with the curve dark rooms are drawn with (look.ts).
+        const capture = (dark: readonly string[]) => { setDark(dark.length ? all : []); setLook(false, dark.length ? all : []); };
         probes = renderProbes(renderer as THREE.WebGLRenderer, root, ids, capture, undefined, background,
           PHONE_PROBE_TOOLS, show);
         // Mirrors and light metal stood in with a flat 'reflected room' grey (phoneColour); now they reflect it.
@@ -837,7 +838,8 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
       // Unbaked parts at full strength before the capture: the studio lights them in the lit pass (door leaves in
       // the 'on' probes at their in-game level), nothing in the dark pass.
       for (const { material } of unbaked) { material.envMapIntensity = 1; material.needsUpdate = true; }
-      probes = renderProbes(renderer as THREE.WebGLRenderer, root, [...byRoom.keys()], setDark, environment, background,
+      probes = renderProbes(renderer as THREE.WebGLRenderer, root, [...byRoom.keys()],
+        (dark) => { setDark(dark); setLook(false, dark); }, environment, background,
         kit?.tools);
       for (const materials of byRoom.values()) {
         for (const material of materials) {
@@ -848,7 +850,7 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
       }
       setDark(keep);
     } finally {
-      setLook(look);
+      setLook(look.horror, look.dark);
     }
   }
 

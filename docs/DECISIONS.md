@@ -101,3 +101,14 @@
   hemisphere 1.95 → .8 and sun 1.65 → 1.25, the TV's environment 1 → .7. Probes are always captured with the
   acts 1–2 look. Exposure check: the four views were compared before/after on TV (WebGPU, WebGL) and phone: lit
   surfaces keep their level, nothing clips. The per-room tint is there for step 5's palette.
+- Step 3, shadows: ONE shadow-casting SpotLight (`shared/level/keylight.ts`, 1024 map, PCF with radius 4: r187
+  removed PCFSoftShadowMap) under each room's main ceiling lamp (the room's middle where the lamp is on a wall or
+  merged away), moved before each TV feed and kept in the phone eye's room. Only moving things cast (actors, Sebi,
+  clothes piles, the carried thermostat), and only those standing in the lit room: walls do not cast, so the light's
+  reach is short (4.5 m) and the phone's catcher covers only the lit room's floor. TV: the flat (and the red-room
+  copy) receive, so the key also leaves a warm pool (step 4's TV half). Phones: a ShadowMaterial catcher. Off (dark
+  room, act 3, red room): intensity 0, no shadow-map render, catcher hidden; castShadow never changes a program or
+  pipeline. WebGPU: three updates a light node's colour/intensity/cone once per frame, so the key gets a node class
+  that updates per render (`perFeedLight`). world.prepare draws one real frame with every caster unculled, so the
+  shadow depth pass is compiled at load. Measured cost (tester-3): TV ~75 fps vs 87 at step 1 (+1.6–2 ms CPU, 8
+  small shadow passes); phone at the 120 Hz cap either way. Pipelines at the flip went down from +5 to +3.
