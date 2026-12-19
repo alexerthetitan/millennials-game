@@ -8,6 +8,15 @@ import { feeds, roomOccupants, timer, two } from './cameras.ts';
 const cream = '#fff6db';
 const navy = '#111e2c';
 const mint = '#76e2c2';
+/** Act 3: the centre panel is the same panel on a taped sheet of squared paper, colour for colour
+ *  (reference: Art/UI/Horror/tv-camera-wall-horror.png). */
+const HORROR: Record<string, string> = {
+  // Heating stays blood red, cooling goes cold grey-blue, calm is dark green ink: three states that read apart
+  // from the sofa. The empty bar track is dark enough to see on the paper.
+  [cream]: '#5e0b10', [navy]: '#0d0a0a', [mint]: '#1f5a3a', '#b3c9d6': '#6b5a4e', '#35475a': '#8f8168',
+  '#ffae65': '#b3151d', '#8adbf9': '#3f5a73', '#ffb076': '#5e0b10', '#203449': '#d6c9ad', '#ff795d': '#b3151d',
+  '#9fd8ff': '#3a2a26',
+};
 
 export function createOverlay(canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext('2d')!;
@@ -19,25 +28,70 @@ export function createOverlay(canvas: HTMLCanvasElement) {
   let said = 0;
   let caption = '';
   let captionUntil = 0;
+  // True while the centre panel of the horror act is being painted: its colours go through HORROR.
+  let paper = false;
+  const tone = (color: string) => paper ? HORROR[color] ?? color : color;
 
   function pill(x: number, y: number, w: number, h: number, color: string, radius = h / 2) {
-    ctx.fillStyle = color;
+    ctx.fillStyle = tone(color);
     ctx.beginPath();
     ctx.roundRect(x, y, w, h, radius);
     ctx.fill();
   }
   function text(value: string, x: number, y: number, size: number, color: string,
     align: CanvasTextAlign = 'left', mono = false) {
-    ctx.fillStyle = color;
+    ctx.fillStyle = tone(color);
     ctx.font = mono ? 'bold ' + size + 'px ui-monospace, monospace' : '800 ' + size + 'px "Avenir Next", system-ui, sans-serif';
     ctx.textAlign = align;
     ctx.textBaseline = 'middle';
     ctx.fillText(value, x, y);
   }
 
+  /** The squared sheet behind the horror panel: torn edge, grid, old stains, tape on the corners. */
+  function sheet(w: number, h: number) {
+    ctx.save();
+    ctx.translate(w / 2, h / 2);
+    ctx.rotate(-.012);
+    const a = w / 2 - 14, b = h / 2 - 12;
+    const edge: [number, number][] = [[-a, -b + 6], [-a * .55, -b], [-a * .1, -b + 5], [a * .4, -b + 1], [a, -b + 7],
+      [a - 4, -b * .2], [a, b * .45], [a - 6, b], [a * .3, b - 5], [-a * .35, b], [-a, b - 6], [-a + 5, b * .1]];
+    ctx.beginPath();
+    edge.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+    ctx.closePath();
+    ctx.fillStyle = '#e8dfc8';
+    ctx.fill();
+    ctx.save();
+    ctx.clip();
+    ctx.strokeStyle = '#56789a33';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = -a; x < a; x += 24) { ctx.moveTo(x, -b); ctx.lineTo(x, b); }
+    for (let y = -b; y < b; y += 24) { ctx.moveTo(-a, y); ctx.lineTo(a, y); }
+    ctx.stroke();
+    for (const [x, y, r] of [[a * .78, -b * .62, 70], [-a * .82, b * .7, 54], [a * .1, b * .9, 40]]) {
+      const stain = ctx.createRadialGradient(x, y, 0, x, y, r);
+      stain.addColorStop(0, '#7a0f1630');
+      stain.addColorStop(1, '#7a0f1600');
+      ctx.fillStyle = stain;
+      ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    ctx.restore();
+    ctx.fillStyle = '#d9c58fd9';
+    for (const [x, y, turn] of [[-a + 8, -b + 8, -.7], [a - 8, -b + 8, .7], [-a + 8, b - 8, .7], [a - 8, b - 8, -.7]]) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(turn);
+      ctx.fillRect(-42, -13, 84, 26);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
   function hud(w: number, h: number, remaining: string, state: Snapshot) {
-    ctx.fillStyle = navy;
+    paper = state.act === 3;
+    ctx.fillStyle = tone(navy);
     ctx.fillRect(0, 0, w, h);
+    if (paper) sheet(w, h);
     const x = w / 2;
     const top = h / 2 - 180;
     ctx.save();
@@ -60,7 +114,7 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     const width = 450 * state.temperature / ROUND.target;
     if (width) pill(43, 217, width, 18, accent);
     for (let i = 1; i < ROUND.target; i++) {
-      ctx.fillStyle = navy;
+      ctx.fillStyle = paper ? '#e8dfc8' : navy;
       ctx.fillRect(43 + i * 450 / ROUND.target, 217, 2, 18);
     }
     pill(37 + width, 211, 13, 30, accent);
@@ -68,8 +122,8 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     pill(38, 266, 564, 66, '#203449', 17);
     pill(69, 274, 17, 50, mint, 4);
     pill(60, 281, 35, 36, mint, 9);
-    pill(64, 285, 27, 28, navy, 6);
-    ctx.strokeStyle = mint;
+    pill(64, 285, 27, 28, paper ? '#d6c9ad' : navy, 6);
+    ctx.strokeStyle = tone(mint);
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.moveTo(77, 290);
@@ -99,6 +153,14 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     else ctx.font = font(21);
     const fits = size ?? (ctx.measureText(watch).width <= 462 ? 21 : 18);
     text(watch, 576, 301, fits, urgent ? '#ff795d' : calm ? mint : '#9fd8ff', 'right');
+    if (paper) {
+      // One drop of blood hangs from the level of the bar.
+      ctx.fillStyle = '#8d1017';
+      ctx.beginPath();
+      ctx.roundRect(43 + width - 9, 229, 7, 26, [2, 2, 4, 4]);
+      ctx.fill();
+    }
+    paper = false;
     ctx.restore();
   }
 
@@ -196,7 +258,23 @@ export function createOverlay(canvas: HTMLCanvasElement) {
         ctx.fillStyle = '#7a000030';
         ctx.fillRect(0, 0, w, h);
       }
-      text(behind ? redDoor.room : roomNames[id], 22, 38, 30, behind ? '#ff5a4c' : '#ffffff');
+      const name = behind ? redDoor.room : roomNames[id];
+      if (state.act === 3) {
+        // Room names on torn strips of paper, a red dot in front.
+        ctx.font = '800 28px "Avenir Next", system-ui, sans-serif';
+        const tag = ctx.measureText(name).width + 62;
+        ctx.save();
+        ctx.translate(14, 16);
+        ctx.rotate(-.014);
+        ctx.fillStyle = '#e8dfc8';
+        ctx.beginPath();
+        for (const [i, [x, y]] of ([[0, 4], [tag * .3, 0], [tag * .7, 3], [tag, 0], [tag - 3, 24], [tag, 46], [tag * .6, 43],
+          [tag * .25, 46], [2, 44], [4, 22]] as [number, number][]).entries()) i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+        ctx.fill();
+        pill(14, 15, 16, 16, '#c81b25');
+        text(name, 40, 24, 28, behind ? '#9a1219' : '#2a1512');
+        ctx.restore();
+      } else text(name, 22, 38, 30, '#ffffff');
       pill(w - 129, 19, 110, 36, '#101925d9', 10);
       pill(w - 116, 30, 14, 14, '#ff574c');
       text(monitor.recording, w - 92, 38, 18, '#ffffff');
@@ -213,7 +291,7 @@ export function createOverlay(canvas: HTMLCanvasElement) {
         pill(26, top - 8, w - 52, lines.length * 28 + 14, '#07101ad9', 10);
         lines.forEach((line, n) => text(line, w / 2, top + 13 + n * 28, 22, cream, 'center'));
       }
-      ctx.strokeStyle = navy;
+      ctx.strokeStyle = state.act === 3 ? '#0d0a0a' : navy;
       ctx.lineWidth = 7;
       ctx.strokeRect(0, 0, w, h);
       ctx.restore();

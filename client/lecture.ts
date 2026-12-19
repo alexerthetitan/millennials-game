@@ -18,6 +18,7 @@ export function lectureScreen(root: HTMLElement, socket: Connection) {
     const element = document.createElement('button');
     element.textContent = label;
     element.className = kind;
+    element.dataset.key = choice ? 'B' : 'A';
     element.onclick = () => {
       for (const b of panel.querySelectorAll('button')) b.disabled = true;
       socket.emit('answer', choice);
@@ -49,8 +50,9 @@ export function lectureScreen(root: HTMLElement, socket: Connection) {
       card.append(element);
       return element;
     };
-    if (view.stage === 'coming') { line('h2', text.coming, 'coming'); return; }
+    // Set before the first screen: the midnight lecture is a paper sheet from its "coming" stage on.
     panel.classList.toggle('midnight', !!view.midnight);
+    if (view.stage === 'coming') { line('h2', text.coming, 'coming'); return; }
     if (view.stage === 'result' || view.stage === 'stuck') {
       line('header', text.midnight(view.total, view.total));
       line('h2', text.score(view.score ?? 0, view.total), 'score');
@@ -59,7 +61,12 @@ export function lectureScreen(root: HTMLElement, socket: Connection) {
       if (view.seconds !== undefined) timer = line('small', text.seconds(view.seconds), 'timer');
       return;
     }
-    line('header', (view.midnight ? text.midnight : text.title)(view.index + 1, view.total) + ' · ' + view.topic);
+    // The topic is its own element: the midnight sheet circles it in red.
+    const head = line('header', (view.midnight ? text.midnight : text.title)(view.index + 1, view.total) + ' · ');
+    const topic = document.createElement('span');
+    topic.className = 'topic';
+    topic.textContent = view.topic;
+    head.append(topic);
     line('h2', view.take, 'take');
     if (view.seconds !== undefined) timer = line('small', text.seconds(view.seconds), 'timer');
     const row = document.createElement('div');

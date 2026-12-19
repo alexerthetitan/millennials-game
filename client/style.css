@@ -189,3 +189,78 @@ body.in-game {
   background: #0b131ed9; color: #fff6db; text-align: center }
 #spirit .where b { font-size: 4.2cqh }
 #spirit .where span { font-size: 3cqh; color: #ff8d7a }
+
+/* ───── Horror UI (act 3, from 16 °C) ─────
+   The same screens, element for element: only colours and materials change (paper, tape, blood).
+   Locked references: Art/UI/Horror/phone-hud-horror.png and midnight-lecture-horror.png. */
+.play.horror, #lecture.midnight {
+  --blood: #9a1219; --dried: #5e0b10; --soot: #171110; --bone: #efe6d2;
+  --paper: radial-gradient(ellipse 34% 26% at 88% 12%, #7a0f1622, #7a0f1600 70%),
+    repeating-linear-gradient(0deg, #56789a2e 0 1px, #0000 1px 1.15em),
+    repeating-linear-gradient(90deg, #56789a2e 0 1px, #0000 1px 1.15em),
+    linear-gradient(165deg, #f0e9d7, #ddd2b9);
+  --hand: 'Noteworthy', 'Chalkboard SE', 'Segoe Print', 'Comic Sans MS', cursive;
+}
+/* Temperature: a soot-black bar that fills with blood, with one drop hanging from the level. */
+.play.horror .temperature { background: #171110f0; color: var(--bone); box-shadow: inset 0 0 0 1px #6b5a4e, 0 .2em .6em #000a }
+.play.horror .temperature strong { color: var(--bone) }
+.play.horror .temperature::before, .play.horror .temperature::after { content: ''; position: absolute; top: 50%; width: .5em; height: .86em;
+  transform: translateY(-50%); background: var(--blood); -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat }
+.play.horror .temperature::before { left: .3em; --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 22'%3E%3Cpath d='M8 1a3 3 0 0 0-3 3v9.3a5 5 0 1 0 6 0V4a3 3 0 0 0-3-3zm0 2a1 1 0 0 1 1 1v10.4l.5.3a3 3 0 1 1-3 0l.5-.3V4a1 1 0 0 1 1-1zm0 6v6.2a2 2 0 1 0 0 3.6 2 2 0 0 0 0-3.6z'/%3E%3C/svg%3E") }
+.play.horror .temperature::after { right: .3em; --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 22'%3E%3Cpath d='M2 1h2v20H2zM5 3c3-2 5 2 9 0v8c-4 2-6-2-9 0z'/%3E%3C/svg%3E") }
+.play.horror .scale { background: #0c0808; overflow: visible; box-shadow: inset 0 0 0 1px #4a3a33 }
+.play.horror .scale::after { display: none }
+.play.horror .scale i { border-right: 0; border-radius: 1em; background: linear-gradient(#c81b25, #7d0c12 70%, #5e0b10) }
+.play.horror .scale i::after { left: auto; right: .15em; top: 70%; margin: 0; width: .34em; height: 1.25em; background: #8d1017;
+  border-radius: 40% 40% 50% 50% / 15% 15% 85% 85% }
+/* Room tag: a torn strip of paper. */
+.play.horror .location { background: var(--paper); color: #2a1a16; border-radius: .2em; transform: rotate(-1.2deg);
+  clip-path: polygon(0 8%, 4% 0, 31% 5%, 63% 0, 97% 6%, 100% 38%, 98% 92%, 70% 100%, 36% 94%, 6% 100%, 1% 60%); box-shadow: 0 .2em .5em #000a }
+/* Joystick and USE keep their shape and place. */
+.play.horror #stick { background: #14100e8c; border-color: #7b6c5f; box-shadow: inset 0 0 2.4cqh #000c }
+.play.horror #stick i { background: radial-gradient(circle at 38% 32%, #f6efde, #cdbf9f 78%); border-color: #8d7d68; box-shadow: 0 4px 10px #000a }
+.play.horror #use { background: #3a2022d9; border-color: #6b5a4e; color: #cbbba6 }
+.play.horror #use:enabled { color: var(--bone); background: radial-gradient(circle at 40% 30%, #c9212c, #8d1017 68%, #6a0b11);
+  border-color: #140b0a; box-shadow: 0 1cqh #140b0a, 0 0 0 .7cqh #3b2a25; text-shadow: 0 .06em 0 #5e0b10 }
+.play.horror #use:active:enabled { box-shadow: 0 0 0 .7cqh #3b2a25 }
+.play.horror #use[data-leaving]:not([data-leaving=""]) { background-image: conic-gradient(#ff6a4a calc(var(--leave) * 1turn), #6a0b11 0) }
+.play.horror.heating #use:enabled { background: radial-gradient(circle at 40% 30%, #ff5a3c, #b3151d 70%); box-shadow: 0 0 0 .7cqh #3b2a25, 0 0 3cqh 1cqh #c81b25aa }
+/* The ice counter: a scrap of squared paper held by tape, written by hand. */
+.play.horror #ice, #ice { background: var(--paper, #e9dfc6); color: var(--blood, #2a1512); font-family: var(--hand, Georgia, serif);
+  font-size: 4.4cqh; padding: 1.6cqh 3.2cqh 1.3cqh; left: calc(var(--edge) + var(--left)); right: auto; top: calc(var(--edge) + var(--top) + 14cqh);
+  border-radius: .1em }
+#ice::before { content: ''; position: absolute; left: 38%; top: -1.1cqh; width: 9cqh; height: 2.6cqh; background: #d9c58fd9; transform: rotate(-4deg) }
+.play.horror #quest { background: #171110e6; color: var(--bone); border-color: #7a0f16 }
+.play.horror #draft { top: 29cqh }
+.play.horror #hiding { background: #171110e6; border-color: var(--blood) }
+.play.horror #hiding strong { color: #e9463f }
+.play.horror #caught { background: var(--dried); border-color: #140b0a; box-shadow: 0 .3em 0 #140b0a }
+.play.horror #carry, .play.horror #draft, .play.horror #sweater { background: var(--paper); color: #2a1a16; border-radius: .3em }
+/* Midnight lecture: the same card, as a taped sheet of squared paper; Sebi (a placeholder) leans in from the left. */
+#lecture.midnight { background: radial-gradient(ellipse 60% 80% at 20% 60%, #2a0a0ccc, #050304f2); justify-items: end; color: #2a1a16 }
+#lecture.midnight::before { content: ''; position: absolute; left: 3%; bottom: 0; width: 30%; height: 86%; pointer-events: none;
+  background: radial-gradient(ellipse 30% 17% at 50% 19%, #1c1211 98%, #0000 100%), radial-gradient(ellipse 22% 14% at 50% 24%, #3a2420 98%, #0000 100%),
+    radial-gradient(ellipse 62% 44% at 50% 78%, #4a1216 98%, #0000 100%);
+  filter: drop-shadow(0 0 3cqh #000) }
+#lecture.midnight .card { width: min(64%, 46em); margin-right: 2%; background: var(--paper); border: 0; border-radius: .15em; box-shadow: 0 .5em 1.6em #000c;
+  transform: rotate(.6deg); padding: 1.1em 1.4em 1em; overflow: auto }
+#lecture.midnight .card::before, #lecture.midnight .card::after { content: ''; position: absolute; width: 4.6em; height: 1.4em; background: #d9c58fd9 }
+#lecture.midnight .card::before { left: -1.3em; top: .35em; transform: rotate(-38deg) }
+#lecture.midnight .card::after { right: -1.3em; bottom: .45em; transform: rotate(-36deg) }
+#lecture.midnight header { color: var(--dried); font-size: .86em; padding-bottom: .2em; border-bottom: 2px solid var(--blood); justify-self: start }
+#lecture.midnight .topic { display: inline-block; margin-left: .7em; padding: .05em .7em; border: 2px solid var(--blood); border-radius: 50%;
+  transform: rotate(-3deg); font-family: var(--hand) }
+#lecture.midnight h2 { color: var(--blood); text-align: center; font-size: clamp(1.1em, 6.4dvh, 1.9em) }
+#lecture.midnight .prompt { color: var(--dried); text-align: center; font-family: var(--hand); font-size: 1.25em; text-decoration: underline; text-underline-offset: .2em }
+#lecture.midnight .timer { color: var(--blood); font-size: 1.15em }
+#lecture.midnight .timer::after { content: ''; position: absolute; left: 22%; top: 96%; width: .22em; height: .9em; background: var(--blood); border-radius: 30% 30% 50% 50% / 10% 10% 90% 90% }
+#lecture.midnight .choices { gap: 1em; margin-top: .3em }
+#lecture.midnight .choices button { position: relative; background: repeating-linear-gradient(0deg, #0000 0 1.25em, #7c97b84d 1.25em calc(1.25em + 1px)), #f3eddc;
+  color: #5e0b10; border: 0; border-radius: .1em; box-shadow: 0 .25em .6em #0008; padding: .7em .7em .7em 2.6em; text-align: left;
+  font-family: var(--hand); font-size: 1.08em; transform: rotate(-.8deg) }
+#lecture.midnight .choices .b { transform: rotate(.9deg); background: repeating-linear-gradient(0deg, #0000 0 1.25em, #7c97b84d 1.25em calc(1.25em + 1px)), #f3eddc }
+#lecture.midnight .choices button::before { content: attr(data-key); position: absolute; left: .5em; top: .55em; width: 1.5em; height: 1.5em; display: grid; place-items: center;
+  border: 2px solid var(--blood); border-radius: 50%; font-family: system-ui, sans-serif; font-weight: 900; font-size: .9em }
+#lecture.midnight .choices button::after { content: ''; position: absolute; left: 36%; top: -.5em; width: 3.4em; height: 1em; background: #d9c58fd9; transform: rotate(-3deg) }
+#lecture.midnight .right { color: #1f6b3c }
+#lecture.midnight .wrong, #lecture.midnight .score { color: var(--blood) }
