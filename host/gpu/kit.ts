@@ -6,14 +6,18 @@
 // Probe swaps (light switches) only change a PMREMNode's texture: no shader rebuild mid-round.
 import * as THREE from 'three/webgpu';
 import {
-  cameraWorldMatrix, normalView, pmremTexture, positionViewDirection, positionWorld, roughness, uniform, vec3,
+  cameraWorldMatrix, materialLightMap, materialReference, normalView, pmremTexture, positionViewDirection, positionWorld,
+  roughness, uniform, vec3,
 } from 'three/tsl';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { ThreeRenderer, TvKit } from '../../shared/level/model.ts';
 import type { ProbeBox } from '../../shared/level/probes.ts';
+import type { RoomLight } from '../../shared/level/look.ts';
 
 type Builder = { context: Record<string, unknown> };
 type PMREM = ReturnType<typeof pmremTexture>;
+// TSL's typings track GLSL types per node; this mixes a material reference into vector maths.
+type AnyNode = any;
 
 /** Reflections only: the environment's diffuse term goes into a throwaway variable (the lightmap is the diffuse
  *  light of a baked surface; the probe's irradiance on top lit floors twice). */
@@ -48,8 +52,24 @@ function boxProjected(box: ProbeBox) {
 class BakedMaterial extends THREE.MeshStandardNodeMaterial {
   probe: PMREM | null = null;
   box!: ProbeBox;
+  light!: RoomLight;
+  /** Rooms differ only in uniforms the lightmap node reads: keep their builds apart (they would share one). */
+  customProgramCacheKey() {
+    return super.customProgramCacheKey() + '|look:' + this.light.id;
+  }
   setupEnvironment() {
     return this.probe ? new RadianceOnly(this.probe) : null;
+  }
+  /** M-025 step 1: the lightmap through the room's curve (look.ts), as on the phones and the WebGL path. The
+   *  uniforms follow the shared values every render: the flip changes numbers, not the pipeline. */
+  setupLightMap(builder: THREE.NodeBuilder): THREE.Node {
+    if (!(builder as unknown as { material: THREE.Material & { lightMap?: unknown } }).material.lightMap) return null as unknown as THREE.Node;
+    const light = this.light;
+    const curve = uniform(1).onRenderUpdate(() => light.curve.value);
+    const tint = uniform(new THREE.Color(1, 1, 1)).onRenderUpdate(() => light.tint.value);
+    const intensity: AnyNode = materialReference('lightMapIntensity', 'float');
+    const texel: AnyNode = (materialLightMap as AnyNode).div(intensity).max(0);
+    return new THREE.IrradianceNode(texel.pow(vec3(curve)).mul(tint).mul(intensity));
   }
 }
 
@@ -67,9 +87,10 @@ function copyStandard<T extends THREE.MeshStandardNodeMaterial>(target: T, sourc
 }
 
 export const gpuKit: TvKit = {
-  baked(source, box) {
+  baked(source, box, light) {
     const material = copyStandard(new BakedMaterial(), source);
     material.box = box;
+    material.light = light;
     return material as unknown as THREE.MeshStandardMaterial;
   },
   probeLit(source) {

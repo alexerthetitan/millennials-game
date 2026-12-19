@@ -16,8 +16,13 @@ settings switch with uniforms only (no shader compile at the flip).
   at the moved table, hide in a moved bed, F2 x5 no leak, restart applies it, F2 from the lobby), no editor or
   endpoint in the production build. Reviewer: 11 findings, 1–7 and 10–11 fixed, 8–9 left as known limits.
 
+- Step 1 (ambient down): `shared/level/look.ts` lightmap curve per room, fill lights lower. Tester-1: no new
+  shader or program at the flip on phone and TV WebGL; TV WebGPU builds 5 pipelines at the flip (door_oak, door_metal,
+  3 MeshBasic) exactly as HEAD did (~190 ms frame, pre-existing). Longest flip frame TV 183–191 ms (HEAD 185–192),
+  phone 42–58 ms (HEAD 51–75).
+
 ## Next
-- Step 1 (ambient down).
+- Step 3 (one shadow-casting key light per room).
 
 # M-024 · Gameplay v2 (+ M-023 laptop players) · BUILT, in review
 

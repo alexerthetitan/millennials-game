@@ -93,3 +93,11 @@
   camera visibility; a hidden piece can only come back by editing the file (Ctrl+Z works until the editor closes);
   disposing the WebGPU wall within ~1 s of its load logs "Async render pipeline creation failed" errors (HEAD does
   the same when leaving a round that early: tester-0 early-*.log).
+- Step 1, ambient down without a re-bake: every baked lightmap texel goes through a per-room curve
+  `pow(texel, curve) * gain * tint` (`shared/level/look.ts`; curve 1.7 / gain 1.18 for the rooms, 1.45–1.5 for the
+  baths and the hall, which were not flat), identically on phones (MeshBasic patch), the TV's WebGL path and its
+  WebGPU node materials (`BakedMaterial.setupLightMap`). The bounce-only corners drop by about half, lit surfaces stay.
+  Act 3 switches to a near-neutral curve (1.1) by uniforms only. Fill light for unbaked things went down too: phones'
+  hemisphere 1.95 → .8 and sun 1.65 → 1.25, the TV's environment 1 → .7. Probes are always captured with the
+  acts 1–2 look. Exposure check: the four views were compared before/after on TV (WebGPU, WebGL) and phone: lit
+  surfaces keep their level, nothing clips. The per-room tint is there for step 5's palette.

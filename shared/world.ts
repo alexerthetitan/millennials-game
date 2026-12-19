@@ -10,6 +10,7 @@ import { LURE } from './constants.ts';
 import { pieceRoom, RADIUS } from './level/motion.ts';
 import type { Snapshot } from './protocol.ts';
 import { ro } from './strings.ro.ts';
+import { AMBIENT, setLook } from './level/look.ts';
 
 const palette = { ...COLORS, sebi: '#ff406e' };
 /** Grey a dropped player's character is blended toward. */
@@ -124,9 +125,12 @@ export function createWorld(security = false) {
   scene.add(...piles, ...[...streams.values()].map((stream) => stream.mesh));
   const locations = new Map<Character, RoomId>();
   const characters = new Map(CHARACTERS.map((key) => [key, actor(key)]));
-  const sun = new THREE.DirectionalLight('#fff4de', 1.65);
+  // M-025 step 1: less flat fill light (was 1.65 / 1.95): the actors get shape from the key light (step 3).
+  const sun = new THREE.DirectionalLight('#fff4de', AMBIENT.sun);
   sun.position.set(3, 5, 2);
-  const sky = new THREE.HemisphereLight('#fff6e3', '#debfbe', 1.95);
+  const sky = new THREE.HemisphereLight('#fff6e3', '#debfbe', AMBIENT.sky);
+  setLook(false);
+  if (security) scene.environmentIntensity = AMBIENT.environment;
   scene.add(frame, ...leaves.values(), ...surfaces.values(), sun, sky);
   // Phones only. Set from the start (far away), so the flip moves two numbers and compiles nothing.
   const fog = security ? undefined : new THREE.Fog(NIGHT, ...FOG.clear);
@@ -137,7 +141,9 @@ export function createWorld(security = false) {
     TORCH.value = on && !security && !spectator ? 1 : 0;
     // TV: the power is out, so what the bake does not cover (door leaves, frames) goes as dark as the rooms;
     // the people keep a faint glow of their own colour so the night cameras still show them.
-    if (security) scene.environmentIntensity = on ? .1 : 1;
+    if (security) scene.environmentIntensity = on ? AMBIENT.horrorEnvironment : AMBIENT.environment;
+    // Every baked surface's lightmap curve (look.ts): uniforms only.
+    setLook(on);
     if (fog) [fog.near, fog.far] = on && !spectator ? FOG.horror : FOG.clear;
     if (model) (scene.background as THREE.Color).set(on ? NIGHT : DAYLIGHT);
   }

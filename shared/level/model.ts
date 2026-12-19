@@ -15,6 +15,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { CLOTHES_FROM, DOOR_ROOMS, PLAN, rooms, straddlers, taps, WIDEN, widen, type RoomId } from './apartment.ts';
 import { hideSpots } from './motion.ts';
+import { CURVE_PARS, curved, curveUniforms, lookIsHorror, roomLight, setLook, type RoomLight } from './look.ts';
 import { centreOf, currentLayout, defaultBox, LOCKED, pending, type Layout } from './layout.ts';
 
 const ROOM_IDS: ReadonlySet<string> = new Set(rooms.map((r) => r.id));
@@ -29,7 +30,8 @@ export type ThreeRenderer = THREE.WebGLRenderer | WebGPURenderer;
  *  property names (color, lightMap, emissiveIntensity, envMapIntensity...), which is all this file touches. */
 export interface TvKit {
   /** Baked surface: lightmap for diffuse light, reflections from its room's probe only (box-projected). */
-  baked(source: THREE.MeshStandardMaterial, box: ProbeBox): THREE.MeshStandardMaterial;
+  /** `light`: the room's lightmap curve (look.ts), read every render. */
+  baked(source: THREE.MeshStandardMaterial, box: ProbeBox, light: RoomLight): THREE.MeshStandardMaterial;
   /** Unbaked part (door leaf, no lightmap UV): diffuse light and reflections from a room's probe. */
   probeLit(source: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial;
   /** Point a kit material at a probe (a uniform swap: no shader rebuild after the first one). */
@@ -151,13 +153,16 @@ export function roomOf(node: THREE.Object3D, root: THREE.Object3D): RoomId | und
  *  material's shader: a cone along the view axis that fades with distance, added on top of the dark lightmap.
  *  One shared uniform: 0 off, 1 on. Compiled in from the start, so the flip changes a number, not a program. */
 export const TORCH = { value: 0 };
-export function torchPatch(shader: THREE.WebGLProgramParametersWithUniforms) {
+/** `room`: whose lightmap curve (look.ts) the material's lightmap goes through; none = as baked. */
+export function torchPatch(shader: THREE.WebGLProgramParametersWithUniforms, room?: RoomId) {
   shader.uniforms.torch = TORCH;
+  curveUniforms(shader, room);
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', '#include <common>\nvarying vec3 vTorch;')
     .replace('#include <project_vertex>', '#include <project_vertex>\nvTorch = mvPosition.xyz;');
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', '#include <common>\nuniform float torch;\nvarying vec3 vTorch;')
+    .replace('#include <common>', '#include <common>\nuniform float torch;\nvarying vec3 vTorch;\n' + CURVE_PARS)
+    .replace('lightMapTexel.rgb * lightMapIntensity * RECIPROCAL_PI', curved('lightMapTexel.rgb') + ' * lightMapIntensity * RECIPROCAL_PI')
     .replace('#include <envmap_fragment>', `float torchDistance = length( vTorch );
 	float torchAxis = - vTorch.z / max( torchDistance, 1e-4 );
 	float torchBeam = smoothstep( 0.78, 0.96, torchAxis ) / ( 1.0 + 0.2 * torchDistance * torchDistance );
@@ -171,8 +176,10 @@ export const IBL_DIFFUSE = 'iblIrradiance += getIBLIrradiance( geometryNormal );
 function bakedOnly(material: THREE.MeshStandardMaterial, room: RoomId) {
   const box = probeBox(room);
   material.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_maps>',
-      THREE.ShaderChunk.lights_fragment_maps.replace(IBL_DIFFUSE, ''));
+    curveUniforms(shader, room);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\n' + CURVE_PARS)
+      .replace('#include <lights_fragment_maps>', THREE.ShaderChunk.lights_fragment_maps.replace(IBL_DIFFUSE, '')
+        .replace('lightMapTexel.rgb * lightMapIntensity', curved('lightMapTexel.rgb') + ' * lightMapIntensity'));
     // M-021: reflections come from the room's own probe, box-projected onto its walls (probes.ts).
     boxProject(shader, box);
   };
@@ -605,7 +612,7 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
         ? new THREE.MeshBasicMaterial({ map: sourceMaterial.map, color: phoneColour(sourceMaterial),
           transparent: sourceMaterial.transparent, opacity: sourceMaterial.opacity, side: sourceMaterial.side,
           alphaTest: sourceMaterial.alphaTest, vertexColors: sourceMaterial.vertexColors })
-        : kit && room ? kit.baked(sourceMaterial, probeBox(room))
+        : kit && room ? kit.baked(sourceMaterial, probeBox(room), roomLight(room))
         : kit && (door || lightRoom) ? kit.probeLit(sourceMaterial)
         : sourceMaterial.clone();
       // TV: the lightmap carries all diffuse light; the environment would add a flat floor of light on matte
@@ -619,13 +626,13 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
       }
       const gloss = profile === 'phone' && lightRoom ? phoneGloss(sourceMaterial) : undefined;
       if (material instanceof THREE.MeshBasicMaterial) {
-        material.onBeforeCompile = torchPatch;
+        material.onBeforeCompile = (shader) => torchPatch(shader, room);
         material.customProgramCacheKey = () => 'phone-torch';
       }
       if (gloss && material instanceof THREE.MeshBasicMaterial) {
         const box = probeBox(lightRoom!);
         // The torch first: phoneReflect rewrites the envmap chunk the torch term sits in front of.
-        material.onBeforeCompile = (shader) => { torchPatch(shader); phoneReflect(shader, box, gloss.blur, gloss.fresnel); };
+        material.onBeforeCompile = (shader) => { torchPatch(shader, room); phoneReflect(shader, box, gloss.blur, gloss.fresnel); };
         material.customProgramCacheKey = () => 'phone-torch-probe';
         material.combine = gloss.combine;
         material.reflectivity = gloss.reflectivity;
@@ -792,49 +799,57 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
       probes = undefined;
     }
     const keep = darkNow;
-    if (profile === 'phone') {
-      // The probes hold the rooms, not the player's torch: in the horror act (a phone that joins late, a restored
-      // context) every cube face would get its own beam and the gloss would reflect a lit room.
-      const torch = TORCH.value;
-      TORCH.value = 0;
-      // Phones: the rooms as the phone draws them (MeshBasic + lightmaps), no studio light. Nothing has an envMap
-      // yet, so nothing reflects while the probes are taken.
-      // Only rooms with something glossy need a probe; each capture draws only what its room can see.
-      const ids = [...new Set(phoneGlossy.map(({ room }) => room))];
-      const show = (room: RoomId | null) => {
-        const seen = room && new Set([room, ...[...DOOR_ROOMS.values()].filter((s) => s.includes(room)).flat()]);
-        for (const [id, nodes] of nodesByRoom) for (const node of nodes) node.visible = !seen || seen.has(id);
-      };
-      // The 'off' captures darken every room (as on the TV), unbaked gloss parts included (setDark).
-      const all = [...byRoom.keys(), ...ids];
-      const capture = (dark: readonly string[]) => setDark(dark.length ? all : []);
-      probes = renderProbes(renderer as THREE.WebGLRenderer, root, ids, capture, undefined, background,
-        PHONE_PROBE_TOOLS, show);
-      // Mirrors and light metal stood in with a flat 'reflected room' grey (phoneColour); now they reflect it.
-      for (const entry of phoneGlossy) {
-        if (mirrorLike(entry.source) && entry.material.combine === THREE.MixOperation) entry.base.copy(entry.source.color);
+    // The probes hold the acts 1–2 look (both switch states); a recapture in act 3 must not bake the horror curve
+    // into them for later rounds.
+    const look = lookIsHorror();
+    setLook(false);
+    try {
+      if (profile === 'phone') {
+        // The probes hold the rooms, not the player's torch: in the horror act (a phone that joins late, a restored
+        // context) every cube face would get its own beam and the gloss would reflect a lit room.
+        const torch = TORCH.value;
+        TORCH.value = 0;
+        // Phones: the rooms as the phone draws them (MeshBasic + lightmaps), no studio light. Nothing has an envMap
+        // yet, so nothing reflects while the probes are taken.
+        // Only rooms with something glossy need a probe; each capture draws only what its room can see.
+        const ids = [...new Set(phoneGlossy.map(({ room }) => room))];
+        const show = (room: RoomId | null) => {
+          const seen = room && new Set([room, ...[...DOOR_ROOMS.values()].filter((s) => s.includes(room)).flat()]);
+          for (const [id, nodes] of nodesByRoom) for (const node of nodes) node.visible = !seen || seen.has(id);
+        };
+        // The 'off' captures darken every room (as on the TV), unbaked gloss parts included (setDark).
+        const all = [...byRoom.keys(), ...ids];
+        const capture = (dark: readonly string[]) => setDark(dark.length ? all : []);
+        probes = renderProbes(renderer as THREE.WebGLRenderer, root, ids, capture, undefined, background,
+          PHONE_PROBE_TOOLS, show);
+        // Mirrors and light metal stood in with a flat 'reflected room' grey (phoneColour); now they reflect it.
+        for (const entry of phoneGlossy) {
+          if (mirrorLike(entry.source) && entry.material.combine === THREE.MixOperation) entry.base.copy(entry.source.color);
+        }
+        setDark(keep);
+        TORCH.value = torch;
+        return;
+      }
+      // Nothing reflects while the probes are taken: the studio's highlights would come back through them.
+      for (const materials of byRoom.values()) {
+        for (const material of materials) if (isStandard(material)) material.envMapIntensity = 0;
+      }
+      // Unbaked parts at full strength before the capture: the studio lights them in the lit pass (door leaves in
+      // the 'on' probes at their in-game level), nothing in the dark pass.
+      for (const { material } of unbaked) { material.envMapIntensity = 1; material.needsUpdate = true; }
+      probes = renderProbes(renderer as THREE.WebGLRenderer, root, [...byRoom.keys()], setDark, environment, background,
+        kit?.tools);
+      for (const materials of byRoom.values()) {
+        for (const material of materials) {
+          // A real room to reflect: every baked surface takes its Fresnel reflection (matte ones only faintly, through
+          // their roughness), instead of the old .35-or-nothing of a generic studio environment.
+          if (isStandard(material)) { material.envMapIntensity = 1; material.needsUpdate = true; }
+        }
       }
       setDark(keep);
-      TORCH.value = torch;
-      return;
+    } finally {
+      setLook(look);
     }
-    // Nothing reflects while the probes are taken: the studio's highlights would come back through them.
-    for (const materials of byRoom.values()) {
-      for (const material of materials) if (isStandard(material)) material.envMapIntensity = 0;
-    }
-    // Unbaked parts at full strength before the capture: the studio lights them in the lit pass (door leaves in
-    // the 'on' probes at their in-game level), nothing in the dark pass.
-    for (const { material } of unbaked) { material.envMapIntensity = 1; material.needsUpdate = true; }
-    probes = renderProbes(renderer as THREE.WebGLRenderer, root, [...byRoom.keys()], setDark, environment, background,
-      kit?.tools);
-    for (const materials of byRoom.values()) {
-      for (const material of materials) {
-        // A real room to reflect: every baked surface takes its Fresnel reflection (matte ones only faintly, through
-        // their roughness), instead of the old .35-or-nothing of a generic studio environment.
-        if (isStandard(material)) { material.envMapIntensity = 1; material.needsUpdate = true; }
-      }
-    }
-    setDark(keep);
   }
 
   function dispose() {

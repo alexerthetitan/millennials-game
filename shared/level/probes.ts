@@ -4,6 +4,7 @@
 // studio — and go dark with the switch (hunt-1 A10, A24, A25, A29: floor glare and light leaking with lights off).
 import * as THREE from 'three';
 import { rooms, WALL_HEIGHT, type RoomId } from './apartment.ts';
+import { AMBIENT } from './look.ts';
 
 export const PROBE_HEIGHT = 1.3;
 export const PROBE_SIZE = 128;
@@ -144,6 +145,8 @@ export function renderProbes(renderer: THREE.WebGLRenderer, root: THREE.Object3D
   let used = false;
   const pmrem = tools.pmrem?.(renderer);
   const scene = new THREE.Scene();
+  // Door leaves and frames at the strength the game draws them (M-025 step 1).
+  scene.environmentIntensity = AMBIENT.environment;
   scene.background = background;
   const parent = root.parent;
   scene.add(root);
