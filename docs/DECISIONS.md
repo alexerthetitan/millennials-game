@@ -112,3 +112,9 @@
   that updates per render (`perFeedLight`). world.prepare draws one real frame with every caster unculled, so the
   shadow depth pass is compiled at load. Measured cost (tester-3): TV ~75 fps vs 87 at step 1 (+1.6–2 ms CPU, 8
   small shadow passes); phone at the 120 Hz cap either way. Pipelines at the flip went down from +5 to +3.
+- Step 4, warm focused light: the TV's pools come from the key light (step 3) on its lit materials; the phones'
+  flat is unlit, so each room gets an additive warm disc under its key (`POOL` in keylight.ts), clipped to the floor
+  under it (walls do not hide it from the next room), drawn before the shadow catcher, hidden in dark rooms and act 3.
+  Bloom .15 → .35 on both TV paths, threshold 2.4 unchanged (emissive lamps only). The WebGPU TV's daylight behind
+  the windows is HDR (×3.4) so windows glow a little; the WebGL fallback keeps it plain, because three's
+  UnrealBloomPass spread it into a haze over the rooms (tester-4).

@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { Room } from '../server/room.ts';
 import { RED, rooms, WALL_HEIGHT, type RoomId } from '../shared/level/apartment.ts';
 import { createKeyLight, KEYS, SHADOW } from '../shared/level/keylight.ts';
-import { createWorld } from '../shared/world.ts';
+import { createWorld, DAYLIGHT, NIGHT, SKY_GAIN } from '../shared/world.ts';
 
 const ids = rooms.map((r) => r.id) as RoomId[];
 const largest = (id: RoomId) => rooms.find((r) => r.id === id)!.areas.reduce((a, b) => (a.w * a.d >= b.w * b.d ? a : b));
@@ -256,4 +256,81 @@ test('(tester-3 bug) world.ts attach(): the red-room copy receives shadows like 
   assert.equal(bed.receiveShadow, true, 'the flat receives');
   assert.ok(copies.length > 0, 'the bed is copied into the red room');
   for (const copy of copies) assert.equal(copy.receiveShadow, bed.receiveShadow, 'the red-room copy receives too');
+});
+
+// M-025 step 4: phones get one additive warm pool per room on the floor under its key; pools(dark, horror) sets
+// opacity 1 (lit) or 0 (dark room / act 3). The TV has none (its bloom and key light do it).
+const poolsOf = (scene: THREE.Scene) =>
+  scene.children.filter((c) => c.name.startsWith('key-pool-')) as THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>[];
+
+test('step 4: pools only on phones, one per room, at the key\'s x/z just above the floor, additive', () => {
+  const tv = new THREE.Scene();
+  createKeyLight(tv, false).locate(lampRoot());
+  assert.equal(poolsOf(tv).length, 0, 'the TV has no pools');
+  const scene = new THREE.Scene();
+  const key = createKeyLight(scene, true);
+  key.locate(lampRoot());
+  key.locate(lampRoot()); // a second locate (layout reload) must not add more
+  const pools = poolsOf(scene);
+  assert.deepEqual(pools.map((p) => p.name.slice('key-pool-'.length)).sort(), [...ids].sort(), 'one per room');
+  for (const pool of pools) {
+    const id = pool.name.slice('key-pool-'.length) as RoomId;
+    key.aim(id);
+    close(pool.position.x, key.light.position.x, `${id} x`);
+    close(pool.position.z, key.light.position.z, `${id} z`);
+    assert.ok(pool.position.y > 0 && pool.position.y < .05, `${id} y ${pool.position.y}`);
+    const normal = new THREE.Vector3(0, 0, 1).applyQuaternion(pool.quaternion);
+    assert.ok(normal.y > .999, `${id} lies flat, facing up`);
+    assert.ok(pool.scale.x > .5 && pool.scale.x < 6, `${id} size ${pool.scale.x}`);
+    assert.equal(pool.material.blending, THREE.AdditiveBlending, `${id} additive`);
+    assert.equal(pool.material.depthWrite, false, `${id} no depth write`);
+    assert.equal(pool.material.opacity, 0, `${id} off until pools() is called`);
+    assert.ok(pool.visible, `${id} shown until pools() is called`);
+  }
+});
+
+test('step 4: pools(dark, horror): 1 in a lit room, 0 in a dark room and everywhere in act 3', () => {
+  const scene = new THREE.Scene();
+  const key = createKeyLight(scene, true);
+  key.locate(new THREE.Group());
+  const byRoom = new Map(poolsOf(scene).map((p) => [p.name.slice('key-pool-'.length), p]));
+  key.pools([], false);
+  for (const id of ids) assert.equal(byRoom.get(id)!.material.opacity, 1, `${id} lit`);
+  key.pools(['sebi', 'kitchen'], false);
+  for (const id of ids) assert.equal(byRoom.get(id)!.material.opacity, ['sebi', 'kitchen'].includes(id) ? 0 : 1, `${id} switch`);
+  key.pools([], true);
+  for (const id of ids) assert.equal(byRoom.get(id)!.material.opacity, 0, `${id} act 3`);
+  key.pools([], false);
+  assert.equal(byRoom.get('living')!.material.opacity, 1, 'back after act 3');
+  // The TV: pools() is a no-op (nothing to set).
+  assert.doesNotThrow(() => createKeyLight(new THREE.Scene(), false).pools([], false));
+});
+
+test('step 4: world (phone) drives the pools from the snapshot: switch and flip', () => {
+  const { w } = world(false);
+  const pool = (id: RoomId) => w.scene.getObjectByName(`key-pool-${id}`) as THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+  w.update(snapshot(1, []) as never);
+  assert.equal(pool('living').material.opacity, 1, 'act 1 lit');
+  w.update(snapshot(1, ['living']) as never);
+  assert.equal(pool('living').material.opacity, 0, 'switched off');
+  assert.equal(pool('sebi').material.opacity, 1, 'the room next to it');
+  w.update(snapshot(3, ['living']) as never);
+  assert.equal(pool('sebi').material.opacity, 0, 'act 3');
+  const { w: tv } = world(true);
+  tv.update(snapshot(1, []) as never);
+  assert.equal(tv.scene.getObjectByName('key-pool-living'), undefined, 'the TV world has no pools');
+});
+
+test('step 4: the WebGPU TV\'s daylight background is HDR (over the bloom threshold), WebGL and the phone plain; night in act 3', () => {
+  for (const security of [true, false]) {
+    const { w } = world(security);
+    // The monitor sets the gain for the WebGPU wall only (WebGL's bloom hazed the rooms: lead, after tester-4).
+    if (security) w.setSkyGain(SKY_GAIN);
+    w.update(snapshot(1, []) as never);
+    const bg = w.scene.background as THREE.Color, day = new THREE.Color(DAYLIGHT);
+    if (security) assert.ok(.2126 * bg.r + .7152 * bg.g + .0722 * bg.b > 2.4 && Math.abs(bg.r / day.r - bg.b / day.b) < 1e-6, `TV sky ${bg.toArray()}`);
+    else assert.equal(bg.getHex(), day.getHex(), 'phone sky');
+    w.update(snapshot(3, []) as never);
+    assert.equal(bg.getHex(), new THREE.Color(NIGHT).getHex(), `${security ? 'TV' : 'phone'} night`);
+  }
 });

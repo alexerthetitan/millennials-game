@@ -27,7 +27,8 @@ export const GPU_POST = {
   ao: { strength: .55, radius: .3 },
   ssr: { quality: .5, maxDistance: 3, thickness: .03, share: .5 },
   /** Over the whole screen at a quarter of its size: about the glow per tile the per-feed bloom had at half. */
-  bloom: { strength: .15, radius: .35, threshold: 2.4, scale: .25 },
+  // M-025 step 4: .35 (was .15). The threshold keeps it on the lamps and the daylit windows only.
+  bloom: { strength: .35, radius: .35, threshold: 2.4, scale: .25 },
   /** Grade: a touch of saturation and a soft vignette, like a security camera's lens. */
   grade: { saturation: 1.05, vignette: .3 },
   /** Unsharp-mask weight after TAA. */

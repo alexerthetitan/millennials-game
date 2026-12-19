@@ -33,6 +33,26 @@ export const KEYS: Record<RoomId, Key> = {
   gaming: { lamp: 'gaming__decor__ceilingLamp', colour: warm, intensity: 8, angle: 62 },
   hall: { colour: '#ffcc90', intensity: 7, angle: 70 },
 };
+/** Phones (step 4): the warm pool a lamp leaves on the floor, as an additive glow (the phones' flat is unlit, so the
+ *  key light cannot draw it there). `strength`: added light at the middle; `spread`: radius per metre of height. */
+export const POOL = { strength: .2, spread: .75, y: .026 } as const;
+
+/** A soft round spot, white in the middle to nothing at the edge (a DataTexture: no canvas needed). */
+function roundGlow(size = 64) {
+  const data = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const d = Math.hypot(x + .5 - size / 2, y + .5 - size / 2) / (size / 2);
+      const v = Math.round(255 * Math.max(0, 1 - d) ** 1.6);
+      data.set([v, v, v, 255], (y * size + x) * 4);
+    }
+  }
+  const texture = new THREE.DataTexture(data, size, size);
+  texture.magFilter = texture.minFilter = THREE.LinearFilter;
+  texture.needsUpdate = true;
+  return texture;
+}
+
 /** One 1024 map, PCF with a soft radius (three r187 removed PCFSoftShadowMap; PCF + radius replaced it). */
 /** `reach`: the light's distance, also its shadow camera's far plane (three sets far = distance): short, so it
  *  hardly reaches the next room through a wall (walls do not cast). */
@@ -66,6 +86,10 @@ export function createKeyLight(scene: THREE.Scene, phone: boolean) {
     scene.add(catcher);
   }
   const placed = new Map<RoomId, Placed>();
+  // Phones: one pool per room, always drawn (opacity 0 when off: no program ever changes).
+  const pools = new Map<RoomId, THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>>();
+  const glow = phone ? roundGlow() : undefined;
+  const disc = new THREE.PlaneGeometry(1, 1);
   /** Each caster's meshes, found once (casters switch on and off every frame). Casters never change shape. */
   const meshes = new WeakMap<THREE.Object3D, THREE.Object3D[]>();
   /** Dev only: scales every key (tests compare 0 and 1 on the same page). */
@@ -90,6 +114,28 @@ export function createKeyLight(scene: THREE.Scene, phone: boolean) {
       const x1 = Math.max(...room.areas.map((a) => a.x + a.w)), z1 = Math.max(...room.areas.map((a) => a.z + a.d));
       placed.set(room.id, { at, colour: new THREE.Color(key.colour), intensity: key.intensity,
         angle: THREE.MathUtils.degToRad(key.angle), floor: { x: x0, z: z0, w: x1 - x0, d: z1 - z0 } });
+      if (glow) {
+        let pool = pools.get(room.id);
+        if (!pool) {
+          pool = new THREE.Mesh(disc, new THREE.MeshBasicMaterial({ map: glow, transparent: true, opacity: 0,
+            blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+          pool.material.color.set(key.colour).multiplyScalar(POOL.strength);
+          pool.rotation.x = -Math.PI / 2;
+          // Before the shadow catcher: a shadow under the lamp darkens the pool too.
+          pool.renderOrder = .5;
+          pool.name = `key-pool-${room.id}`;
+          pools.set(room.id, pool);
+          scene.add(pool);
+        }
+        // Never wider than the floor under it: walls do not stop it, and the next room's floor is in view from there.
+        const r = 2 * POOL.spread * at.y;
+        const area = room.areas.find((a) => at.x >= a.x && at.x <= a.x + a.w && at.z >= a.z && at.z <= a.z + a.d)
+          ?? room.areas[0];
+        pool.scale.set(Math.min(r, 2 * Math.min(at.x - area.x, area.x + area.w - at.x)),
+          Math.min(r, 2 * Math.min(at.z - area.z, area.z + area.d - at.z)), 1);
+        pool.position.set(at.x, POOL.y, at.z);
+        pool.updateMatrixWorld();
+      }
     }
   }
   /** Light the room `id`, or nothing (`on` false: a dark room or the horror act). Only numbers change. */
@@ -120,6 +166,14 @@ export function createKeyLight(scene: THREE.Scene, phone: boolean) {
   }
   return {
     light, catcher, locate, aim,
+    /** Phones: the pools of the rooms whose lamp is on (none in the horror act). */
+    pools(dark: readonly string[], horror: boolean) {
+      for (const [room, pool] of pools) {
+        pool.material.opacity = horror || dark.includes(room) ? 0 : 1;
+        // Not drawn while off (visibility is not part of the program; prepare compiled it shown).
+        pool.visible = pool.material.opacity > 0;
+      }
+    },
     set scale(value: number) { scale = value; },
     /** Things that move cast: every mesh under `object`. */
     caster(object: THREE.Object3D, on = true) {
@@ -131,7 +185,14 @@ export function createKeyLight(scene: THREE.Scene, phone: boolean) {
       }
       for (const mesh of list) mesh.castShadow = on;
     },
-    dispose() { light.dispose(); catcher?.geometry.dispose(); catcher?.material.dispose(); },
+    dispose() {
+      light.dispose();
+      catcher?.geometry.dispose();
+      catcher?.material.dispose();
+      disc.dispose();
+      glow?.dispose();
+      for (const pool of pools.values()) pool.material.dispose();
+    },
     /** TV: the flat's lit materials take the light and the shadows. */
     receiver(root: THREE.Object3D) {
       root.traverse((node) => { if ((node as THREE.Mesh).isMesh) node.receiveShadow = true; });

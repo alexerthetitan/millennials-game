@@ -12,7 +12,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 
 export const AO = { radius: .35, strength: .6, samples: 16 };
 // Threshold in linear HDR before tone mapping: lit walls stay below ~1.5, lamp shades and windows go well above.
-export const BLOOM = { strength: .15, radius: .35, threshold: 2.4 };
+export const BLOOM = { strength: .35, radius: .35, threshold: 2.4 };
 
 const aoShader = {
   uniforms: {

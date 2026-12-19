@@ -7,7 +7,7 @@ import type { Connection } from '../shared/connection.ts';
 import { timeline } from '../shared/interpolation.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 import { controls, monitor } from '../shared/strings.ro.ts';
-import { createWorld } from '../shared/world.ts';
+import { createWorld, SKY_GAIN } from '../shared/world.ts';
 import { feeds } from './cameras.ts';
 import { CAMERA, feedView } from '../shared/level/cameras.ts';
 import { createOverlay } from './overlay.ts';
@@ -48,6 +48,7 @@ async function webgpuBackend(canvas: HTMLCanvasElement, world: ReturnType<typeof
   renderer.info.autoReset = false;
   const wall = createGpuWall(renderer, world.scene, cameras);
   perFeedLight(world.keyLight);
+  world.setSkyGain(SKY_GAIN);
   return {
     name: 'webgpu', renderer, kit: gpuKit,
     configure: (quality, regions, width, height) => wall.configure(quality, regions, width, height),

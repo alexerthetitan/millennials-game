@@ -25,8 +25,11 @@ settings switch with uniforms only (no shader compile at the flip).
   room fine, 0 errors; flip +3 WebGPU pipelines (HEAD +5), switch +0, first caster mid-round +0; longest flip frame TV
   242–250 ms vs 200–225 at step 1 (noisy, to watch); TV act 1 fps 74–76 vs 86–88.
 
+- Step 4 (pools, bloom .35, glowing windows on WebGPU). Tester-4: +0 compiles at a switch, flip +3 (same as step 3),
+  0 errors; WebGL haze found and fixed (sky gain WebGPU only). TV fps noisy that run: Xer's own Chrome was busy.
+
 ## Next
-- Step 4 (bloom .35, TV sky over the threshold, phone light pools), step 5 (fog per room, palette), step 6 (focus
+- Step 5 (fog per room, palette), step 6 (focus
   feed with AO/SSR, the rest cheap; context-loss checks; 10-minute GPU run).
 
 # M-024 · Gameplay v2 (+ M-023 laptop players) · BUILT, in review

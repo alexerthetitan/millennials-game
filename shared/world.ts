@@ -94,6 +94,9 @@ function waterStream(id: string) {
 export const DAYLIGHT = '#d6e1ea';
 /** The same windows once the power is cut: night. */
 export const NIGHT = '#05080d';
+/** WebGPU TV: the daylight behind the glass in HDR, over the bloom threshold (step 4: the windows glow a little,
+ *  like a camera looking into the light). Phones have no bloom and keep the plain colour. */
+export const SKY_GAIN = 3.4;
 const NIGHT_FOG = new THREE.Color(NIGHT), RED_FOG = new THREE.Color('#16040a');
 const NOTHING: ReadonlySet<RoomId> = new Set();
 /** Phone fog: off in acts 1–2 (far away), black and close in the horror act, so the torch beam ends in the dark. */
@@ -133,15 +136,24 @@ export function createWorld(security = false) {
   setLook(false, []);
   if (security) scene.environmentIntensity = AMBIENT.environment;
   // M-025 step 3: one shadow-casting key light, moved to the room being drawn (keylight.ts).
-  const key = createKeyLight(scene, !security);
+  const lamp = createKeyLight(scene, !security);
   // Dev test hook: the key light of this page (TV or phone).
-  if (import.meta.env?.DEV) (globalThis as { __key?: typeof key }).__key = key;
+  if (import.meta.env?.DEV) (globalThis as { __key?: typeof lamp }).__key = lamp;
   let darkRooms: readonly string[] = [];
   scene.add(frame, ...leaves.values(), ...surfaces.values(), sun, sky);
   // Phones only. Set from the start (far away), so the flip moves two numbers and compiles nothing.
   const fog = security ? undefined : new THREE.Fog(NIGHT, ...FOG.clear);
   if (fog) scene.fog = fog;
   let horror = false;
+  /** What the windows show: daylight (HDR on the TV) or night. */
+  const outside = (colour: THREE.Color, night: boolean) =>
+    night ? colour.set(NIGHT) : colour.set(DAYLIGHT).multiplyScalar(skyGain);
+  /** WebGPU TV only: three's WebGL bloom spreads a bright window into a haze over the room (tester-4). */
+  let skyGain = 1;
+  function setSkyGain(gain: number) {
+    skyGain = gain;
+    if (model) outside(scene.background as THREE.Color, horror);
+  }
   function setHorror(on: boolean) {
     horror = on;
     TORCH.value = on && !security && !spectator ? 1 : 0;
@@ -150,8 +162,9 @@ export function createWorld(security = false) {
     if (security) scene.environmentIntensity = on ? AMBIENT.horrorEnvironment : AMBIENT.environment;
     // Every baked surface's lightmap curve (look.ts): uniforms only.
     setLook(on);
+    lamp.pools(darkRooms, on);
     if (fog) [fog.near, fog.far] = on && !spectator ? FOG.horror : FOG.clear;
-    if (model) (scene.background as THREE.Color).set(on ? NIGHT : DAYLIGHT);
+    if (model) outside(scene.background as THREE.Color, on);
   }
   /** A ghost watches through the room cameras: no torch, no fog (the page grades the picture itself). */
   let spectator = false;
@@ -194,10 +207,10 @@ export function createWorld(security = false) {
   for (const { group, tag } of characters.values()) {
     tag.visible = !security;
     scene.add(group);
-    key.caster(group);
+    lamp.caster(group);
   }
-  key.caster(npc.group);
-  for (const pile of piles) key.caster(pile);
+  lamp.caster(npc.group);
+  for (const pile of piles) lamp.caster(pile);
   // The tags are sprites (caster skips them); they never cast.
 
   /** Swap the blockout for the realistic apartment once it has loaded (M-019). */
@@ -210,10 +223,10 @@ export function createWorld(security = false) {
     scene.add(loaded.root);
     red = createRedRoom(loaded, !security);
     scene.add(red.holder, red.thermostat);
-    key.caster(red.thermostat);
-    key.locate(loaded.root);
+    lamp.caster(red.thermostat);
+    lamp.locate(loaded.root);
     // The red room is a copy of Sebi's: it receives too, or its materials would need a second pipeline at the flip.
-    if (security) { key.receiver(loaded.root); key.receiver(red.holder); }
+    if (security) { lamp.receiver(loaded.root); lamp.receiver(red.holder); }
     if (!security) {
       for (const { room, box, arch } of loaded.mirrors) {
         const size = box.getSize(new THREE.Vector3()), centre = box.getCenter(new THREE.Vector3());
@@ -260,7 +273,7 @@ export function createWorld(security = false) {
       sky.intensity = 0;
     }
     // Daylight behind the window glass (the bake is a winter afternoon); a dark background read as night.
-    scene.background = new THREE.Color(horror ? NIGHT : DAYLIGHT);
+    scene.background = outside(new THREE.Color(), horror);
     if (last) update(last);
   }
 
@@ -273,7 +286,7 @@ export function createWorld(security = false) {
     if (model) {
       // Re-walks every material: only when a switch actually changed something.
       const key = state.dark.join();
-      if (key !== darkKey) { darkKey = key; model.setDark(state.dark); setLook(horror, state.dark); }
+      if (key !== darkKey) { darkKey = key; model.setDark(state.dark); setLook(horror, state.dark); lamp.pools(state.dark, horror); }
       const open = state.windows.join() + (state.act === 3 ? '|night' : '');
       if (open !== windowKey) { windowKey = open; model.setWindows(state.windows, state.act === 3); }
       for (const [id, leaf] of model.leaves) leaf.visible = state.closed.includes(id as RoomId);
@@ -352,8 +365,9 @@ export function createWorld(security = false) {
     if (red) red.holder.visible = red.thermostat.visible = true;
     murk.visible = true;
     for (const { glass } of mirrors) glass.visible = true;
-    // The phone's shadow catcher too (also in the mirrors' variant).
-    if (key.catcher) key.catcher.visible = true;
+    // The phone's shadow catcher and lamp pools too (also in the mirrors' variant).
+    if (lamp.catcher) lamp.catcher.visible = true;
+    lamp.pools([], false);
     for (const texture of model.lightmaps) renderer.initTexture(texture);
     // Shadows on from the first compile: turning them on later would recompile every lit material.
     if (renderer.shadowMap) {
@@ -385,11 +399,11 @@ export function createWorld(security = false) {
       const casters = [...[...characters.values()].map(({ group }) => group), npc.group, ...piles, ...red ? [red.thermostat] : []];
       const culled: THREE.Object3D[] = [];
       for (const caster of casters) {
-        key.caster(caster);
+        lamp.caster(caster);
         caster.traverse((node) => { if (node.frustumCulled) { culled.push(node); node.frustumCulled = false; } });
       }
-      if (key.catcher) key.catcher.visible = true;
-      key.aim('living');
+      if (lamp.catcher) lamp.catcher.visible = true;
+      lamp.aim('living');
       scene.updateMatrixWorld();
       if (draw) draw();
       else {
@@ -400,21 +414,22 @@ export function createWorld(security = false) {
         gl.setRenderTarget(previous);
       }
       for (const node of culled) node.frustumCulled = true;
-      key.aim(undefined);
+      lamp.aim(undefined);
     }
     for (const [leaf, shown] of leavesShown) leaf.visible = shown;
     if (red) red.holder.visible = red.thermostat.visible = false;
     for (const { glass } of mirrors) glass.visible = false;
+    lamp.pools(darkRooms, horror);
     if (last) update(last);
   }
   function showRoom(id: RoomId) {
     // From the flip on, Andrei's camera is the red room's: nothing of the flat is in its picture.
     const behind = horror && id === RED.door;
     const seen = behind ? NOTHING : SEEN_FROM.get(id)!;
-    key.aim(behind ? undefined : id, !horror && !darkRooms.includes(id));
+    lamp.aim(behind ? undefined : id, !horror && !darkRooms.includes(id));
     // Only what stands in the lit room casts (walls do not stop the key light).
-    piles.forEach((pile, i) => key.caster(pile, pileRooms[i] === id));
-    if (red) key.caster(red.thermostat, propRoom === id);
+    piles.forEach((pile, i) => lamp.caster(pile, pileRooms[i] === id));
+    if (red) lamp.caster(red.thermostat, propRoom === id);
     if (model) for (const [room, nodes] of model.byRoom) for (const node of nodes) node.visible = seen.has(room);
     if (red) {
       red.holder.visible = behind;
@@ -431,17 +446,17 @@ export function createWorld(security = false) {
     eyePose = yaw === undefined ? undefined : { x: eye.x, z: eye.z, yaw };
     if (red) red.holder.visible = horror && inRed(eye);
     eyeRoom = roomAt(eye);
-    key.aim(inRed(eye) ? undefined : eyeRoom, !horror && !!eyeRoom && !darkRooms.includes(eyeRoom));
+    lamp.aim(inRed(eye) ? undefined : eyeRoom, !horror && !!eyeRoom && !darkRooms.includes(eyeRoom));
     // Only what stands in the lit room casts (walls do not stop the key light).
-    for (const [character, { group }] of characters) key.caster(group, locations.get(character) === eyeRoom || group === self);
-    key.caster(npc.group, npcRoom === eyeRoom);
-    piles.forEach((pile, i) => key.caster(pile, pileRooms[i] === eyeRoom));
-    if (red) key.caster(red.thermostat, propRoom === eyeRoom);
+    for (const [character, { group }] of characters) lamp.caster(group, locations.get(character) === eyeRoom || group === self);
+    lamp.caster(npc.group, npcRoom === eyeRoom);
+    piles.forEach((pile, i) => lamp.caster(pile, pileRooms[i] === eyeRoom));
+    if (red) lamp.caster(red.thermostat, propRoom === eyeRoom);
     for (const { room, glass } of mirrors) glass.visible = room === eyeRoom;
     if (fog) fog.color.copy(horror && inRed(eye) ? RED_FOG : NIGHT_FOG);
   }
   function dispose() {
-    key.dispose();
+    lamp.dispose();
     red?.dispose();
     for (const { glass } of mirrors) glass.dispose();
     TORCH.value = 0;
@@ -454,6 +469,6 @@ export function createWorld(security = false) {
       for (const material of [node.material].flat()) material.dispose();
     });
   }
-  return { scene, update, showRoom, attach, prepare, dispose, setSpectator, view, get model() { return model; },
-    get redShapes() { return red?.shapes; }, keyLight: key.light };
+  return { scene, update, showRoom, attach, prepare, dispose, setSpectator, view, setSkyGain, get model() { return model; },
+    get redShapes() { return red?.shapes; }, keyLight: lamp.light };
 }
