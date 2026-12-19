@@ -5,6 +5,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { controls } from '../strings.ro.ts';
 import { loadApartment, type ApartmentModel, type Profile } from './model.ts';
 import { apartmentSources } from './sources.ts';
+import { DAYLIGHT } from '../world.ts';
 
 interface Attachable { attach(model: ApartmentModel, environment?: THREE.Texture): void }
 
@@ -32,6 +33,7 @@ export function startApartment(profile: Profile, renderer: THREE.WebGLRenderer, 
       const pmrem = new THREE.PMREMGenerator(renderer);
       environment = pmrem.fromScene(new RoomEnvironment(), .04).texture;
       pmrem.dispose();
+      model.useProbes(renderer, environment, new THREE.Color(DAYLIGHT));  // M-021: per-room reflections from the baked rooms themselves
     }
     world.attach(model, environment);
     return model;
