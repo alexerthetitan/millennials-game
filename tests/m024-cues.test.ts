@@ -1,0 +1,154 @@
+// M-024 step 10, sound placeholders: cues(before, now, me?) turns two consecutive snapshots into placeholder sounds.
+// One cue per event and none without one; personal sounds (steps, teeth, heartbeat) only on a phone (`me`); no burst
+// after a gap or on the first snapshot / a rematch; every name it returns exists in SOUNDS.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { cues } from '../shared/cues.ts';
+import { SOUNDS } from '../shared/sound.ts';
+import { HZ, REDROOM } from '../shared/constants.ts';
+import { doors, RED } from '../shared/level/apartment.ts';
+import type { Player, SebiSnapshot, Snapshot } from '../shared/protocol.ts';
+
+const centre = (id: string) => {
+  const box = doors.find((d) => d.id === id)!.box;
+  return { x: box.x + box.w / 2, z: box.z + box.d / 2 };
+};
+const alexAt = { x: 5.9, z: 7.0 };
+function player(extra: Partial<Player> = {}): Player {
+  return { character: 'alex', connected: true, yaw: 0, ...alexAt, ...extra };
+}
+function sebi(extra: Partial<SebiSnapshot> = {}): SebiSnapshot {
+  return { x: 1.5, z: 3.5, yaw: 0, state: 'Routine', activity: 'anime', variant: 0, alerts: 0, nextAlert: null, visits: 0,
+    ejections: 0, lectures: 0, target: null, speed: 1, moving: false, seen: [], ...extra } as SebiSnapshot;
+}
+/** A quiet playing snapshot at `tick` (never a multiple of HZ / 2, so no periodic cue fires by accident). */
+function snap(tick = 101, extra: Partial<Snapshot> = {}): Snapshot {
+  return { phase: 'playing', temperature: 5, heating: false, act: 1, holdTicks: 0, cleared: false, tick,
+    players: [player()], sebi: sebi(), closed: [], dark: [], windows: [], clothes: [], water: [], ...extra };
+}
+const names = (list: { name: string }[]) => list.map((c) => c.name);
+const pair = (now: Partial<Snapshot>, before: Partial<Snapshot> = {}, me?: 'alex') =>
+  names(cues(snap(100, before), snap(101, now), me));
+
+test('nothing happens, nothing plays (phone and TV)', () => {
+  assert.deepEqual(pair({}), []);
+  assert.deepEqual(pair({}, {}, 'alex'), []);
+});
+
+test('one cue per event: knock, doors, window, water, clothes', () => {
+  assert.deepEqual(pair({ knock: { room: 'kitchen', tick: 101 } }), ['radiatorKnock']);
+  assert.deepEqual(pair({ knock: { room: 'kitchen', tick: 90 } }, { knock: { room: 'kitchen', tick: 90 } }), [], 'same knock twice: once');
+  assert.deepEqual(pair({ closed: ['kitchen'] }), ['doorCreak'], 'a door closes');
+  assert.deepEqual(pair({ closed: [] }, { closed: ['kitchen'] }), ['doorCreak'], 'a door opens');
+  assert.deepEqual(pair({ closed: ['kitchen', 'bath'] }, { closed: ['kitchen'] }), ['doorCreak'], 'only the changed one');
+  assert.deepEqual(pair({ windows: ['kitchen'] }), ['windowOpen']);
+  assert.deepEqual(pair({ windows: [] }, { windows: ['kitchen'] }), [], 'closing a window: no cue');
+  assert.deepEqual(pair({ water: ['sink'] }), ['waterRun']);
+  assert.deepEqual(pair({ clothes: [{ id: 1, x: 5, z: 7 }] }, {}, 'alex'), ['clothesDrop']);
+});
+
+test('door volume falls with distance on a phone, even on the TV', () => {
+  const near = cues(snap(100), snap(101, { closed: ['kitchen'], players: [player(centre('kitchen'))] }), 'alex')[0];
+  const far = cues(snap(100), snap(101, { closed: ['bath2'], players: [player(centre('living'))] }), 'alex');
+  assert.equal(near.volume, 1);
+  assert.ok(far.length === 0 || far[0].volume < .5, 'far door quiet or silent');
+  assert.equal(cues(snap(100), snap(101, { closed: ['bath2'] }))[0].volume, .5, 'TV');
+});
+
+test('ear grab, ghost turn: once, on the change only', () => {
+  assert.deepEqual(pair({ players: [player({ held: 'ear' })] }), ['earGrab']);
+  assert.deepEqual(pair({ players: [player({ held: 'ear' })] }, { players: [player({ held: 'ear' })] }), []);
+  assert.deepEqual(pair({ players: [player({ held: 'lecture' })] }, { players: [player({ held: 'ear' })] }), [], 'ear → lecture');
+  const turned = cues(snap(100), snap(101, { players: [player({ ghost: true })] }), 'alex');
+  assert.deepEqual(names(turned), ['ghostTurn']);
+  assert.equal(turned[0].volume, 1, 'your own turn is loud');
+  assert.deepEqual(pair({ players: [player({ ghost: true })] }, { players: [player({ ghost: true })] }), []);
+});
+
+const inside = { x: 33, z: 7 };
+const red = (extra = {}) => ({ red: { thermostat: 'ice' as const, found: [], opened: true, ...extra } });
+
+test('red door creak: a living player forcing it out (ice not broken), not a ghost, not after the ice broke', () => {
+  const act3 = { act: 3 as const };
+  const out = (who: Partial<Player>, found: string[] = []) => pair({ ...act3, ...red({ found }), players: [player({ ...alexAt, ...who })] },
+    { ...act3, ...red({ found }), players: [player({ ...inside, ...who })] });
+  assert.deepEqual(out({}), ['redDoorCreak']);
+  assert.deepEqual(out({ ghost: true }), [], 'a ghost walks out silently');
+  assert.deepEqual(out({}, ['a', 'b', 'c'].slice(0, REDROOM.need)), [], 'the door is open once the ice broke');
+  assert.deepEqual(out({ held: 'ear' }), [], 'walked out by the ear');
+});
+
+test('ice crack per difference, ice break at REDROOM.need; louder inside', () => {
+  const step = (from: number, to: number, at = inside) => cues(
+    snap(100, { act: 3, ...red({ found: ['a', 'b', 'c'].slice(0, from) }), players: [player(at)] }),
+    snap(101, { act: 3, ...red({ found: ['a', 'b', 'c'].slice(0, to) }), players: [player(at)] }), 'alex');
+  assert.deepEqual(names(step(0, 1)), ['iceCrack']);
+  assert.deepEqual(names(step(1, 2)), ['iceCrack']);
+  assert.deepEqual(names(step(2, 3)), ['iceBreak']);
+  assert.deepEqual(names(step(2, 2)), []);
+  assert.ok(step(0, 1)[0].volume > step(0, 1, alexAt).filter((c) => c.name === 'iceCrack')[0].volume);
+});
+
+test('thermostat: rip, hang, drop each once; ghost ping once per ping', () => {
+  const t = (from: string | undefined, to: string) => pair({ act: 3, ...red({ thermostat: to }) },
+    from ? { act: 3, ...red({ thermostat: from }) } : { act: 3 });
+  assert.deepEqual(t('wall', 'sebi'), ['thermostatRip']);
+  assert.deepEqual(t(undefined, 'sebi'), ['thermostatRip'], 'the flip snapshot itself');
+  assert.deepEqual(t('carried', 'hung'), ['thermostatHang']);
+  assert.deepEqual(t('carried', 'floor'), ['dropThud']);
+  assert.deepEqual(t('sebi', 'ice'), []);
+  assert.deepEqual(t('ice', 'carried'), []);
+  assert.deepEqual(pair({ act: 3, ...red({ ping: { id: 'clock', until: 200 } }) }, { act: 3, ...red() }), ['ghostPing']);
+  assert.deepEqual(pair({ act: 3, ...red({ ping: { id: 'clock', until: 200 } }) }, { act: 3, ...red({ ping: { id: 'clock', until: 200 } }) }), []);
+});
+
+test('footsteps, teeth, heartbeat, red door hum: phones only, never on the TV', () => {
+  const walking = (tick: number, act: 1 | 3 = 1) => [snap(tick - 1, { act, sebi: sebi({ x: 5, z: 7 }) }),
+    snap(tick, { act, sebi: sebi({ x: 5.1, z: 7 }) })] as const;
+  const [a, b] = walking(HZ / 2);
+  assert.deepEqual(names(cues(a, b, 'alex')), ['footstep'], 'his step, every half second');
+  assert.deepEqual(names(cues(a, b)), [], 'TV: no steps');
+  assert.deepEqual(names(cues(...walking(HZ / 2 + 1), 'alex')), [], 'not between steps');
+  const [c, d] = walking(3 * HZ, 3);
+  assert.deepEqual(names(cues(c, d, 'alex')).sort(), ['footstep', 'teethGrind']);
+  assert.deepEqual(names(cues(c, d)), []);
+  // Heartbeat: hidden in the spot he is holding a check on.
+  const hidden = { players: [player({ hidden: 'builtInWardrobe' })], sebi: sebi({ check: { spot: 'builtInWardrobe', phase: 'hold' } }) };
+  assert.deepEqual(names(cues(snap(HZ - 1, hidden), snap(HZ, hidden), 'alex')), ['heartbeat']);
+  assert.deepEqual(names(cues(snap(HZ - 1, hidden), snap(HZ, hidden))), [], 'TV');
+  const other = { ...hidden, sebi: sebi({ check: { spot: 'bed', phase: 'hold' } }) };
+  assert.deepEqual(names(cues(snap(HZ - 1, other), snap(HZ, other), 'alex')), [], 'another spot');
+  const warn = { ...hidden, sebi: sebi({ check: { spot: 'builtInWardrobe', phase: 'warn' } }) };
+  assert.deepEqual(names(cues(snap(HZ - 1, warn), snap(HZ, warn), 'alex')), [], 'only while he holds the check');
+  // Red door hum: near the door in the hall, every 2 s.
+  const door = centre(RED.door);
+  const hum = { act: 3 as const, ...red(), players: [player({ x: door.x - .5, z: door.z })] };
+  assert.deepEqual(names(cues(snap(2 * HZ - 1, hum), snap(2 * HZ, hum), 'alex')), ['redDoorHum']);
+  assert.deepEqual(names(cues(snap(2 * HZ - 1, hum), snap(2 * HZ, hum))), [], 'TV');
+  const ghost = { ...hum, players: [player({ x: door.x - .5, z: door.z, ghost: true })] };
+  assert.deepEqual(names(cues(snap(2 * HZ - 1, ghost), snap(2 * HZ, ghost), 'alex')), [], 'a ghost has no ears in the hall');
+});
+
+test('no cues after a gap of more than 3 ticks, outside play, or on the first snapshot / a rematch', () => {
+  const busy: Partial<Snapshot> = { knock: { room: 'kitchen', tick: 104 }, closed: ['kitchen', 'bath'], windows: ['kitchen'],
+    water: ['sink'], clothes: [{ id: 1, x: 5, z: 7 }], players: [player({ held: 'ear' })] };
+  assert.equal(cues(snap(100), snap(103, busy), 'alex').length, 7, 'a 3-tick gap still plays');
+  assert.deepEqual(cues(snap(100), snap(104, busy), 'alex'), [], 'a page that was away');
+  assert.deepEqual(cues(snap(100, { phase: 'lobby' }), snap(101, busy), 'alex'), [], 'the first playing snapshot');
+  assert.deepEqual(cues(snap(100), snap(101, { ...busy, phase: 'won' }), 'alex'), [], 'the result');
+  // The phone builds a new page with first = the new round's snapshot: cues(first, first) is empty.
+  const first = snap(1, busy);
+  assert.deepEqual(cues(first, first, 'alex'), []);
+  assert.deepEqual(cues(first, first), []);
+});
+
+test('every name cues() can return exists in SOUNDS; the unused ones are listed', () => {
+  const code = readFileSync('shared/cues.ts', 'utf8');
+  const used = new Set([...code.matchAll(/add\('(\w+)'/g), ...code.matchAll(/'(\w+)' : '(\w+)'/g)].flatMap((m) => m.slice(1)));
+  for (const name of used) assert.ok(name in SOUNDS, name);
+  assert.equal(Object.keys(SOUNDS).length, 21, '2 older + 19 placeholders');
+  const unused = Object.keys(SOUNDS).filter((name) => !used.has(name));
+  // staticBurst/powerCut are played by the flip sting; wrongTouch (a wrong USE in the red room) has no trigger yet.
+  assert.deepEqual(unused.sort(), ['powerCut', 'staticBurst']);
+});

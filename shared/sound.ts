@@ -184,6 +184,8 @@ const files = new Map<string, Promise<AudioBuffer | undefined>>();
 export function play(name: SoundName, volume = 1) {
   try {
     const { context: ctx, out } = audio();
+    // No tap or key yet on this page: the sound is dropped, not queued (they would all play at once at the first tap).
+    if (ctx.state !== 'running') return;
     const gain = ctx.createGain();
     gain.gain.value = volume;
     gain.connect(out);

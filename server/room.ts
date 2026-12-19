@@ -60,7 +60,7 @@ export class Room {
   private noises: Noise[] = [];
   private knock?: { room: string; tick: number };
   /** The red door, from the flip on. `alarm`: a wrong USE in the red room, Sebi comes to look at once. */
-  private red: RedState & { alarm: boolean } = { thermostat: 'wall', found: [], opened: false, alarm: false };
+  private red: RedState & { alarm: boolean } = { thermostat: 'wall', found: [], opened: false, alarm: false, wrong: 0 };
   /** Ticks of flips not yet sent to the screens as a `sting`. */
   private stings: number[] = [];
 
@@ -196,7 +196,7 @@ export class Room {
     this.burned = [];
     this.noises = [];
     this.knock = undefined;
-    this.red = { thermostat: 'wall', found: [], opened: false, alarm: false };
+    this.red = { thermostat: 'wall', found: [], opened: false, alarm: false, wrong: 0 };
     this.stings = [];
     for (const session of this.sessions.values()) {
       session.input = undefined;
@@ -449,6 +449,7 @@ export class Room {
       else {
         // Not a difference (or one already used): the noise brings Sebi to the door.
         this.red.alarm = true;
+        this.red.wrong = (this.red.wrong ?? 0) + 1;
         this.noises.push({ kind: 'clue', loud: true, ...redPoints.hall });
       }
     }
@@ -649,7 +650,7 @@ export class Room {
       phase: this.phase, tick: this.round.elapsed, players, closed: [...this.closed], dark: [...this.dark],
       windows: [...this.windows], clothes: this.clothes.map(({ id, x, z }) => ({ id, x, z })), water: [...this.water.keys()],
       knock: this.knock,
-      red: this.round.act === 3 ? { thermostat: this.red.thermostat, at: this.red.at, found: [...this.red.found],
+      red: this.round.act === 3 ? { thermostat: this.red.thermostat, at: this.red.at, found: [...this.red.found], wrong: this.red.wrong,
         opened: this.red.opened, ping: this.red.ping && this.red.ping.until > this.round.elapsed ? this.red.ping : undefined } : undefined,
       sebi: this.sebi?.snapshot(),
       participants: this.phase === 'won' ? [...this.participants] : undefined,

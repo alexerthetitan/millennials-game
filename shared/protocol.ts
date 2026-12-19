@@ -62,6 +62,8 @@ export interface RedState {
   at?: { x: number; z: number };
   /** Differences found so far (ids from shared/level/red.ts); the ice breaks at REDROOM.need. */
   found: string[];
+  /** Wrong touches in the red room so far (each one makes a noise). */
+  wrong?: number;
   /** Someone has been through the red door. */
   opened: boolean;
   /** A ghost's ping: this difference glows for the living until tick `until`. */

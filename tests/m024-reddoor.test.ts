@@ -499,7 +499,7 @@ test('a rematch resets the red door, the ice, the carrier and the ring', () => {
   t.room.tick();
   assert.equal(t.room.snapshot().phase, 'lost');
   assert.equal(t.room.navigate('replay').ok, true);
-  assert.deepEqual({ ...t.inside.red }, { thermostat: 'wall', found: [], opened: false, alarm: false });
+  assert.deepEqual({ ...t.inside.red }, { thermostat: 'wall', found: [], opened: false, alarm: false, wrong: 0 });
   assert.equal(t.session('alex').carrying, undefined);
   assert.equal(t.session('alex').exiting, undefined);
   assert.equal(t.room.snapshot().red, undefined);

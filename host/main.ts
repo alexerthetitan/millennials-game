@@ -12,6 +12,9 @@ import { connect } from '../shared/connection.ts';
 import { ro } from '../shared/strings.ro.ts';
 import { audio, createMusic, play as sound } from '../shared/sound.ts';
 import { createVoice } from '../shared/voice.ts';
+import { lateness } from '../shared/late.ts';
+
+const lag = lateness();
 import { cues } from '../shared/cues.ts';
 
 app.innerHTML = `<section class="lobby">
@@ -97,7 +100,7 @@ connect((socket) => {
       cancelMovie();
       cancelMovie = undefined;
     }
-    if (heard && state.tick > heard.tick) for (const cue of cues(heard, state)) sound(cue.name, cue.volume * .6);
+    if (lag(state.tick) < 500 && heard && state.tick > heard.tick) for (const cue of cues(heard, state)) sound(cue.name, cue.volume * .6);
     heard = state;
     saved.observe(state.cleared);
     // Also on the result screen: his last line comes with the win.

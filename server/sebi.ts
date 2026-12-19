@@ -143,8 +143,9 @@ export class Sebi {
   private get reading() { return this.state === 'Routine' && this.arrived && this.destination.activity === 'bill'; }
 
   /** Say a line, unless he is still mid-sentence or said this one less than `gap` seconds ago. */
-  private say(id: string, now: number, gap = 0) {
-    if (now < this.quietUntil || now < (this.spoke.get(id) ?? -Infinity) + gap * HZ) return;
+  /** `urgent`: said over whatever he is saying (he found or corrected someone: that cannot wait for a sentence to end). */
+  private say(id: string, now: number, gap = 0, urgent = false) {
+    if (!urgent && now < this.quietUntil || now < (this.spoke.get(id) ?? -Infinity) + gap * HZ) return;
     this.line = { id, n: ++this.lines, tick: now };
     // Quiet until the recording has ended (a line with no recording, W01, is a subtitle only).
     const seconds = LINE_SECONDS[id];
@@ -212,7 +213,7 @@ export class Sebi {
     const lecture = this.lecture!;
     lecture.tick();
     const now = world.round.elapsed;
-    if (lecture.missed) this.say('L22', now, 6);
+    if (lecture.missed) this.say('L22', now, 6, true);
     if (!lecture.done) return;
     // Before 16 °C the lecture ends with a sweater.
     if (lecture.outcome === 'sitcom' && !this.asked) this.say('L09', now);
@@ -401,7 +402,7 @@ export class Sebi {
       this.check = undefined;
       const found = world.found('red');
       if (found.length) {
-        this.say('L16', now);
+        this.say('L16', now, 0, true);
         this.startChase(found[0]);
         this.grab(found[0]);
         return;
@@ -489,7 +490,7 @@ export class Sebi {
     if (!world.burned.includes(check.spot)) world.burned.push(check.spot);
     const found = world.found(check.spot);
     if (found.length) {
-      this.say('L16', world.round.elapsed);
+      this.say('L16', world.round.elapsed, 0, true);
       this.startChase(found[0]);
       this.grab(found[0]);
       return;

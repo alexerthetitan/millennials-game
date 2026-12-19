@@ -3,6 +3,7 @@
 // is no live voice effect. Opus in Ogg first, AAC (.m4a) where the browser cannot play it (iOS Safari).
 // Browser only (import.meta.glob), like level/sources.ts.
 import { EYE_HEIGHT, HZ } from './constants.ts';
+import { lateness } from './late.ts';
 import type { Snapshot } from './protocol.ts';
 import { audio } from './sound.ts';
 
@@ -76,13 +77,17 @@ export function createVoice({ positional, volume }: VoiceOptions) {
   }
 
   let asked = 0;
+  const lag = lateness();
+  let retired = false;
   async function speak(id: string, state: Snapshot, centred: boolean) {
     const horror = state.act === 3;
     // Loading and decoding take a moment: a line that a newer one has overtaken meanwhile stays unsaid.
     const mine = ++asked;
     const buffer = await decode(id, horror);
-    if (!buffer || disposed || mine !== asked) return;
+    if (!buffer || disposed && !retired || mine !== asked) return;
     const { context: ctx, out } = audio();
+    // No tap or key yet on this page: nothing is queued for later.
+    if (ctx.state !== 'running') return;
     // One mouth: a new line cuts the one before it.
     try { current?.source.stop(); } catch { /* Already ended. */ }
     const source = ctx.createBufferSource();
@@ -125,13 +130,19 @@ export function createVoice({ positional, volume }: VoiceOptions) {
         }
       }
       if (current?.panner && state.sebi) place(current.panner, state.sebi);
+      const late = lag(state.tick);
       const say = state.sebi?.say;
       // No line yet: a new round (a rematch starts his count again).
       if (!say) { heard = -1; return; }
       if (say.n === heard) return;
       heard = say.n;
       // A line that started a while ago (this page just joined, or was offline) is not played late.
-      if (state.tick - say.tick <= 1.5 * HZ) void speak(say.id, state, centred);
+      if (state.tick - say.tick <= 1.5 * HZ && late < 1000) void speak(say.id, state, centred);
+    },
+    /** The round is over for this page: his last line (the win) is still said, nothing after it. */
+    finish(state: Snapshot) {
+      this.update(state);
+      disposed = retired = true;
     },
     dispose() {
       disposed = true;

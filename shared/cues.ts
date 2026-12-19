@@ -47,6 +47,7 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   if (red) {
     const inside = ear ? inRed(ear) : true;
     if (red.found.length > (old?.found.length ?? 0)) add(red.found.length >= REDROOM.need ? 'iceBreak' : 'iceCrack', inside ? 1 : .35);
+    if ((red.wrong ?? 0) > (old?.wrong ?? 0)) add('wrongTouch', inside ? 1 : .3);
     if (red.thermostat !== old?.thermostat) {
       if (red.thermostat === 'sebi') add('thermostatRip', .8);
       if (red.thermostat === 'hung') add('thermostatHang', 1);

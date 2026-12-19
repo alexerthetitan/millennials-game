@@ -107,7 +107,7 @@ connect((socket) => {
       } else receive.update(state);
       return;
     }
-    receive?.dispose();
+    receive?.dispose(state.phase === 'won' ? state : undefined);
     receive = undefined;
     if (state.phase === 'won' || state.phase === 'lost') {
       app.replaceChildren(resultScreen(state));

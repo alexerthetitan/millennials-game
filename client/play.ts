@@ -18,6 +18,7 @@ import { ACTS, HABIT, REDROOM, RUN } from '../shared/constants.ts';
 import { inRed, RED } from '../shared/level/apartment.ts';
 import { CAMERA, feeds, feedView } from '../shared/level/cameras.ts';
 import { createVoice } from '../shared/voice.ts';
+import { lateness } from '../shared/late.ts';
 import { settings, type Device } from './device.ts';
 import { cues } from '../shared/cues.ts';
 import { audio, play as sound } from '../shared/sound.ts';
@@ -166,7 +167,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     renderer = new WebGLRenderer({ antialias: true, stencil: true }); // stencil: the target outline mask
   } catch {
     root.textContent = controls.noGraphics;
-    return { update() {}, dispose: leave };
+    return { update() {}, dispose: () => leave() };
   }
   root.prepend(renderer.domElement);
   const world = createWorld();
@@ -436,12 +437,14 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   };
   const interval = setInterval(send, TICK_MS);
 
+  const lag = lateness();
   function receive(state: Snapshot) {
     if (state.tick < latest.tick) return;
     stats?.snapshot();
     online = true;
     // Snapshots arrive at 20 Hz but two can land in one frame: cues compare consecutive ones, never skip any.
-    for (const cue of cues(latest, state, me)) sound(cue.name, cue.volume);
+    // Not for snapshots handled long after they were sent (the page was frozen): old news.
+    if (lag(state.tick) < 500) for (const cue of cues(latest, state, me)) sound(cue.name, cue.volume);
     latest = state;
     clock.push(state);
     const player = state.players.find((p) => p.character === me)!;
@@ -576,7 +579,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     world.update(state, me);
     renderer.render(world.scene, camera);
   });
-  return { update: receive, dispose() {
+  return { update: receive, dispose(final?: Snapshot) {
     disposed = true;
     online = false;
     controller.abort();
@@ -587,7 +590,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     snow.dispose();
     socket.off('lecture', sermon.show);
     sermon.dispose();
-    voice.dispose();
+    // On a win his last line is still said over the result screen.
+    if (final) voice.finish(final); else voice.dispose();
     clearInterval(interval);
     observer.disconnect();
     renderer.setAnimationLoop(null);
