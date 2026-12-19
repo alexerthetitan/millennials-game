@@ -107,9 +107,7 @@ class M:
         self.wood_dark = pbr('andrei_beech_edge', 'ash_veneer', tint=hex_rgb('#b8915f'), contrast=.4, res=r, normal_strength=.3)
         self.red = pbr('andrei_wardrobe_red', 'ash_veneer', tint=hex_rgb('#6a1917'), contrast=.6, res=r, normal_strength=.6)
         self.red_in = pbr('andrei_wardrobe_red_inside', 'ash_veneer', tint=hex_rgb('#7a1f1c'), contrast=.5, res=r, normal_strength=.5)
-        self.bricks = [pbr(f'andrei_brick_{i}', 'clay_plaster', tint=hex_rgb(c), contrast=1.0, res=r, normal_strength=1.2)
-                       for i, c in enumerate(('#4a2520', '#5a2d24', '#3d1f1b', '#633427'))]
-        self.mortar = pbr('andrei_mortar', 'clay_plaster', tint=hex_rgb('#3b3531'), contrast=.8, res=r)
+        self.brick = pbr('andrei_brick', 'brick_wall_001', tint=hex_rgb('#4f2a22'), contrast=.9, res=r, normal_strength=1.2)
         self.rug = pbr('andrei_rug', 'curly_teddy_natural', tint=hex_rgb('#b9ae9c'), contrast=1.3, res=r, normal_strength=1.6)
         self.curtain = pbr('andrei_curtain', 'velour_velvet', tint=hex_rgb('#c08a24'), contrast=.5, res=r, normal_strength=.5)
         self.leather = pbr('andrei_chair_mesh', 'fabric_leather_02', tint=hex_rgb('#1b1b1c'), contrast=.3, res=r)
@@ -565,49 +563,16 @@ def wardrobe(ctx, m):
 
 
 def brick_column(ctx, m):
-    """The dark brick column between the wardrobe and the door: brick by brick (running bond, bonded corners)
-    around a mortar core; the face against the wardrobe only shows above it (1.9 m)."""
+    """The dark brick column between the wardrobe and the door (M-021 step 3): one bevelled box with a CC0 brick
+    PBR set (brick_wall_001) in world-scale UVs. It used to be built brick by brick (4.7k polygons, thousands of
+    lightmap islands), which made the bake give it a single dark probe value. A plain box unwraps into a few
+    islands, so its faces get a real lightmap. 1 mm off the north wall and the wardrobe side, 0.5 mm off floor
+    (end of build) and ceiling."""
     x0, x1, z0, z1 = 4.227, 4.227 + .4242, WALL_N, WALL_N + .5455
-    rnd = random.Random(21)
     p = P()
-    inset = .012
-    p.box(x0 + inset, x1 - inset, z0 + .008, z1 - inset, 0, H, m.mortar, bev=0)   # back 8 mm off the brick ends
-    ch = H / 35
-    blen, gap, deep = .24, .011, .1
-    for c in range(35):
-        y0, y1 = c * ch + gap / 2, (c + 1) * ch - gap / 2
-        if c == 0:
-            y1 = .064               # bottom course top clear of the skirting top (0.07 m), no shared plane
-        corner_front = c % 2 == 0
-        west = (c + 1) * ch > 1.9                    # this course has bricks on the face above the wardrobe
-        faces = [  # (axis, fixed value, start, end, outward sign)
-            ('z', z1, x0 if (corner_front or not west) else x0 + deep, x1 if corner_front else x1 - deep, 1),
-            ('x', x1, z1 - deep if corner_front else z1, z0, 1),
-        ]
-        if west:
-            faces.append(('x', x0, z1 - deep if corner_front else z1, z0, -1))
-        for axis, fixed, a, b, sign in faces:
-            L = abs(b - a)
-            d = 1 if b > a else -1
-            off = (blen / 2 if c % 2 else 0) + (.06 if axis == 'x' else 0)
-            cuts = [0.0]
-            s = blen - off if off else blen
-            while s < L - .06:
-                cuts.append(s); s += blen + gap
-            cuts.append(L)
-            for i in range(len(cuts) - 1):
-                u0, u1 = cuts[i] + (gap / 2 if i else 0), cuts[i + 1] - (gap / 2 if i < len(cuts) - 2 else 0)
-                if u1 - u0 < .03:
-                    continue
-                out = fixed + sign * rnd.uniform(-.002, .002)
-                inner = fixed - sign * deep
-                p0, p1 = a + d * u0, a + d * u1
-                mat = m.bricks[rnd.randrange(len(m.bricks))]
-                if axis == 'z':
-                    p.box(p0, p1, inner, out, y0, y1, mat, bev=.005)
-                else:
-                    p.box(inner, out, p0, p1, y0, y1, mat, bev=.005)
-    ob = p.object('andrei__andreiBrickColumn', ctx.col, uv_scale=2.5)
+    p.box(x0 + .001, x1, z0 + .001, z1, 0, H - .001, m.brick, bev=.006, seg=1)
+    # brick_wall_001 tiles every ~1.1 m (about 5 bricks of 21.5 cm + joints across, 14 courses of 6.5 cm + joints up).
+    ob = p.object('andrei__andreiBrickColumn', ctx.col, uv_scale=1 / 1.1)
     ctx.furniture(ob, 'andreiBrickColumn')
 
 

@@ -48,8 +48,10 @@ function basis(bytes, mime, max, kind) {
   writeFileSync(input, bytes);
   const [w, h] = size(bytes);
   const scale = Math.min(1, max / Math.max(w, h));
-  const args = ['-ktx2', '-mipmap', '-comp_level', '2', '-q', kind === 'normal' ? '200' : '160', '-output_file', output];
-  if (kind !== 'colour') args.push('-linear');
+  // Lightmaps (M-021 bake v2): smooth gradients, so the highest ETC1S quality (UASTC was 5x the size).
+  const q = kind === 'lightmap' ? '255' : kind === 'normal' ? '200' : '160';
+  const args = ['-ktx2', '-mipmap', '-comp_level', '2', '-q', q, '-output_file', output];
+  if (kind !== 'colour' && kind !== 'lightmap') args.push('-linear');
   if (kind === 'normal') args.push('-normal_map');
   // Block-compressed formats want sizes in multiples of 4.
   const four = (v) => Math.max(4, Math.round(v / 4) * 4);
@@ -119,13 +121,13 @@ for (const file of readdirSync(join(src, 'lightmaps')).filter((f) => f.endsWith(
   const bytes = readFileSync(join(src, 'lightmaps', file));
   const [w] = size(bytes);
   const name = file.replace(/\.png$/, '');
-  const full = basis(bytes, 'image/png', w, 'colour');
-  const lite = basis(bytes, 'image/png', Math.max(128, w / 2), 'colour');
+  const full = basis(bytes, 'image/png', w, 'lightmap');
+  const lite = basis(bytes, 'image/png', Math.max(128, w / 2), 'lightmap');
   writeFileSync(join(dst, 'lightmaps', `${name}.ktx2`), full);
   writeFileSync(join(dst, 'lightmaps', `${name}-lite.ktx2`), lite);
   tvMaps += full.length; phoneMaps += lite.length;
 }
-for (const [room, info] of Object.entries(maps)) manifest.rooms[room] = { scale: info.scale, size: info.size };
+for (const [room, info] of Object.entries(maps)) manifest.rooms[room] = { scale: info.scale, size: info.size, ...(info.denoise ? { denoise: info.denoise } : {}) };
 manifest.bytes.tvLightmaps = tvMaps;
 manifest.bytes.phoneLightmaps = phoneMaps;
 manifest.bytes.tvTotal = manifest.bytes.tv + tvMaps;

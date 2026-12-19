@@ -1,45 +1,53 @@
 {
- "generated": "2026-12-19T01:16:22.597Z",
+ "generated": "2026-12-19T05:33:48.911Z",
  "rooms": {
   "living": {
-   "scale": 0.6795,
-   "size": 1024
+   "scale": 0.7011,
+   "size": 2048,
+   "denoise": "oidn"
   },
   "kitchen": {
-   "scale": 0.9493,
-   "size": 1024
+   "scale": 0.942,
+   "size": 2048,
+   "denoise": "oidn"
   },
   "bath": {
-   "scale": 0.5391,
-   "size": 1024
+   "scale": 0.5168,
+   "size": 2048,
+   "denoise": "oidn"
   },
   "sebi": {
-   "scale": 0.8217,
-   "size": 1024
+   "scale": 0.8377,
+   "size": 2048,
+   "denoise": "oidn"
   },
   "andrei": {
-   "scale": 0.8009,
-   "size": 1024
+   "scale": 0.7964,
+   "size": 2048,
+   "denoise": "oidn"
   },
   "gaming": {
-   "scale": 0.7153,
-   "size": 1024
+   "scale": 0.7774,
+   "size": 2048,
+   "denoise": "oidn"
   },
   "bath2": {
-   "scale": 1.2651,
-   "size": 1024
+   "scale": 1.5037,
+   "size": 2048,
+   "denoise": "oidn"
   },
   "hall": {
-   "scale": 1.888,
-   "size": 1024
+   "scale": 1.6129,
+   "size": 2048,
+   "denoise": "oidn"
   }
  },
  "bytes": {
-  "tv": 40353268,
-  "phone": 13219572,
-  "tvLightmaps": 2378595,
-  "phoneLightmaps": 844663,
-  "tvTotal": 42731863,
-  "phoneTotal": 14064235
+  "tv": 40088720,
+  "phone": 13043024,
+  "tvLightmaps": 6963926,
+  "phoneLightmaps": 2560791,
+  "tvTotal": 47052646,
+  "phoneTotal": 15603815
  }
 }

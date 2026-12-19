@@ -3,7 +3,6 @@
 All textures are CC0 from Poly Haven (https://polyhaven.com/license). Downloaded by tools/textures/fetch.py.
 
 - `brick_wall_001` · https://polyhaven.com/a/brick_wall_001 · CC0 · brick_wall_001_diff_1k.jpg, brick_wall_001_nor_gl_1k.jpg, brick_wall_001_rough_1k.jpg
-- `clay_plaster` · https://polyhaven.com/a/clay_plaster · CC0 · clay_plaster_diff_1k.jpg, clay_plaster_nor_gl_1k.jpg, clay_plaster_rough_1k.jpg
 - `ash_veneer` · https://polyhaven.com/a/ash_veneer · CC0 · ash_veneer_diff_1k.jpg, ash_veneer_nor_gl_1k.jpg, ash_veneer_rough_1k.jpg
 - `curly_teddy_natural` · https://polyhaven.com/a/curly_teddy_natural · CC0 · curly_teddy_natural_diff_1k.jpg, curly_teddy_natural_nor_gl_1k.jpg, curly_teddy_natural_rough_1k.jpg
 - `cotton_jersey` · https://polyhaven.com/a/cotton_jersey · CC0 · cotton_jersey_diff_1k.jpg, cotton_jersey_nor_gl_1k.jpg, cotton_jersey_rough_1k.jpg

@@ -1,6 +1,6 @@
 """Build the whole apartment, bake two lightmaps per room and export the GLBs.
 
-blender -b --factory-startup -P tools/blender/bake.py -- [--rooms living,kitchen] [--samples 384] [--size 1024]
+blender -b --factory-startup -P tools/blender/bake.py -- [--rooms living,kitchen] [--samples 160] [--size 2048]
                                                         [--no-bake] [--out tools/out]
 
 Output (tools/out/, gitignored; tools/gltf/pack.mjs turns it into shared/apartment/):
@@ -12,6 +12,10 @@ Output (tools/out/, gitignored; tools/gltf/pack.mjs turns it into shared/apartme
 
 Irradiance only (no albedo): the game multiplies it by the material's base colour, so textures stay sharp at any
 lightmap resolution. Doors are not baked (they open and close); the game lights them with the room's level.
+
+Bake v2 (M-021): 2048 atlas with a bigger share for walls and floors, Intel Open Image Denoise (compositor Denoise
+node, HDR) guided by a per-UV-island colour and the object-space normal baked into the same atlas, so it never blurs
+across two islands packed side by side; 8-bit output dithered against banding.
 """
 import json, math, os, sys
 import bpy
@@ -29,7 +33,7 @@ ROOMS = [r['id'] for r in lib.LAYOUT['rooms']]
 
 def args():
     a = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
-    o = {'rooms': ROOMS, 'samples': 384, 'size': 1024, 'bake': True, 'out': os.path.join(lib.TOOLS, 'out')}
+    o = {'rooms': ROOMS, 'samples': 160, 'size': 2048, 'bake': True, 'out': os.path.join(lib.TOOLS, 'out')}
     if '--rooms' in a: o['rooms'] = a[a.index('--rooms') + 1].split(',')
     if '--samples' in a: o['samples'] = int(a[a.index('--samples') + 1])
     if '--size' in a: o['size'] = int(a[a.index('--size') + 1])
@@ -66,19 +70,28 @@ def tag(objs, room):
 
 
 # Lightmap atlas budget: walls, floors and ceilings matter most on screen, small props least.
-ARCH_SHARE = .55     # share of the atlas for shell surfaces (walls, floors, ceilings); furniture gets the rest
-PROBE_MAX = .6       # objects smaller than this (m) get one small square: a per-object light probe
+ARCH_SHARE = .65     # share of the atlas for shell surfaces (walls, floors, ceilings); furniture gets the rest
+PROBE_MAX = .4       # objects smaller than this (m) get one small square: a per-object light probe
 PROBE_TRIS = 2000    # decor denser than this is a probe too (coats, plants, book rows)
 PROBE_TEXELS = 16    # side of a probe square in lightmap texels (8 on the half-size phone maps: two 4x4 blocks)
 ISLAND_MAX = 120     # furniture that unwraps into more islands than this becomes a big probe instead
 BIG_PROBE_TEXELS = 32
-LIGHTMAP_SIZE = [1024]  # set from --size in main()
+LIGHTMAP_SIZE = [2048]  # set from --size in main()
+ISLAND_GAP = 10 / 2048  # atlas fraction between packed lightmap islands
+OPEN_PIECE = .3      # hinged parts ('__open_': toilet lids and seats, wardrobe doors) bigger than this get real islands
+
+
+def bake_margin():
+    """Bake dilation in texels: 6 at 1024, scaled with the atlas so mip levels still see filled margins."""
+    return max(6, round(6 * LIGHTMAP_SIZE[0] / 1024))
 
 
 def kind_of(o):
     if o.name.startswith('shell__'):
         return 'arch' if max(o.dimensions) >= PROBE_MAX else 'probe'
     tris = sum(len(p.vertices) - 2 for p in o.data.polygons)
+    if '__open_' in o.name and max(o.dimensions) > OPEN_PIECE:
+        return 'piece'  # a one-texel probe makes a toilet lid one flat colour
     if max(o.dimensions) < PROBE_MAX or ('__decor__' in o.name and tris > PROBE_TRIS):
         return 'probe'
     return 'piece'
@@ -143,7 +156,8 @@ def lightmap_uv(objs, margin):
                 d.uv = d.uv * boost
     edit(unwrap)
     bpy.ops.uv.select_all(action='SELECT')
-    bpy.ops.uv.pack_islands(rotate=True, scale=True, margin=margin, shape_method='AABB')
+    # FRACTION: the gap is `margin` of the atlas in texels, whatever the island scale (SCALED shrank it).
+    bpy.ops.uv.pack_islands(rotate=True, scale=True, margin=margin, margin_method='FRACTION', shape_method='AABB')
     bpy.ops.object.mode_set(mode='OBJECT')
 
     size = LIGHTMAP_SIZE[0]
@@ -169,16 +183,21 @@ def lightmap_uv(objs, margin):
         for k, o in enumerate(group):
             me = o.data
             data = me.uv_layers['lightmap'].data
-            xs = [v.co.x for v in me.vertices] or [0]
-            ys = [v.co.y for v in me.vertices] or [0]
-            x0, y0 = min(xs), min(ys)
-            sx, sy = max(max(xs) - x0, 1e-4), max(max(ys) - y0, 1e-4)
+            # Project along the object's thinnest axis: top-down for most props, but a picture or a mirror on a
+            # wall seen from above has zero area (no texel at all).
+            lo = [min((v.co[a] for v in me.vertices), default=0) for a in range(3)]
+            hi = [max((v.co[a] for v in me.vertices), default=0) for a in range(3)]
+            ext = [hi[a] - lo[a] for a in range(3)]
+            thin = 2 if min(ext[0], ext[1]) * 3 >= ext[2] else (0 if ext[0] < ext[1] else 1)
+            ax, ay = [a for a in range(3) if a != thin]
+            x0, y0 = lo[ax], lo[ay]
+            sx, sy = max(ext[ax], 1e-4), max(ext[ay], 1e-4)
             u0 = (k % per_row) * cell + margin_uv
             v0 = 1 - band + offset + (k // per_row) * cell + margin_uv
             squares.append((u0 - margin_uv, v0 - margin_uv, cell))
             for li in range(len(me.loops)):
                 co = me.vertices[me.loops[li].vertex_index].co
-                data[li].uv = (u0 + (co.x - x0) / sx * inner, v0 + (co.y - y0) / sy * inner)
+                data[li].uv = (u0 + (co[ax] - x0) / sx * inner, v0 + (co[ay] - y0) / sy * inner)
     counts = {k: sum(1 for v in kinds.values() if v == k) for k in ('arch', 'piece', 'big', 'probe')}
     print(f'lightmap atlas {objs[0].get("room")}: {counts}, shell boost {boost:.2f}, probe band {band:.3f}, borrowers {len(borrowers)}, '
           f'{time.time() - started:.0f} s', flush=True)
@@ -233,10 +252,10 @@ def bake_room(room, objs, lights, state, size, samples):
     for o in objs:
         o.select_set(True)
     bpy.context.view_layer.objects.active = objs[0]
-    scene.render.bake.margin = 6
+    scene.render.bake.margin = bake_margin()
     scene.render.bake.margin_type = 'EXTEND'
     scene.render.bake.use_clear = True
-    bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, use_clear=True, margin=6)
+    bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, use_clear=True, margin=bake_margin())
     for m, node in added:
         m.node_tree.nodes.remove(node)
     px = np.array(img.pixels[:], dtype=np.float32).reshape(size, size, 4)
@@ -244,18 +263,161 @@ def bake_room(room, objs, lights, state, size, samples):
     return px
 
 
-def smooth(rgb, mask, passes=2):
-    """Edge-aware-ish denoise: average with neighbours that were baked (mask), keep empty texels out."""
+def bake_features(room, objs, size):
+    """Denoiser guides baked into the same atlas, plus the true coverage of the islands.
+    'interior': texels the lightmap triangles really cover (an EMIT bake with no margin); 'albedo': white there,
+    black in the gaps between islands (the islands never touch: ISLAND_GAP), so OIDN never blurs one island's light
+    into another. Not random per-island colours: on dense pieces (the brick column) they read as texture and
+    darkened the light. 'normal': the object-space normal (keeps creases)."""
+    ids = bpy.data.images.new(f'lmid_{room}', size, size, float_buffer=True, alpha=True)
+    nrm = bpy.data.images.new(f'lmn_{room}', size, size, float_buffer=True, alpha=True)
+    mat = bpy.data.materials.new(f'lmguide_{room}')
+    mat.use_nodes = True
+    nt = mat.node_tree
+    bsdf = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
+    bsdf.inputs['Emission Color'].default_value = (1, 1, 1, 1)
+    bsdf.inputs['Emission Strength'].default_value = 1.0
+    tex = nt.nodes.new('ShaderNodeTexImage'); tex.image = ids
+    nt.nodes.active = tex
+    saved = {}
+    for o in objs:
+        me = o.data
+        if me.name in saved:
+            continue  # linked duplicates share the mesh: one set of slots
+        # Object-linked slots would keep their own (image-less) material and break the EMIT bake.
+        assert all(s.link == 'DATA' for s in o.material_slots), f'{o.name}: object-linked material slot'
+        saved[me.name] = list(me.materials)
+        if not saved[me.name]:
+            me.materials.append(None)
+        me.uv_layers.active = me.uv_layers['lightmap']
+        # Swap each slot in place: materials.clear() would reset every face's material_index to 0
+        # (multi-material meshes then exported with their first material only).
+        for i in range(len(me.materials)):
+            me.materials[i] = mat
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in objs:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = objs[0]
+    scene = bpy.context.scene
+    samples = scene.cycles.samples
+    scene.cycles.samples = 1
+    bpy.ops.object.bake(type='EMIT', use_clear=True, margin=0)
+    tex.image = nrm
+    bpy.ops.object.bake(type='NORMAL', normal_space='OBJECT', use_clear=True, margin=bake_margin(), margin_type='EXTEND')
+    scene.cycles.samples = samples
+    for o in objs:
+        me = o.data
+        if me.name not in saved:
+            continue
+        mats = saved.pop(me.name)
+        if mats:
+            for i, m in enumerate(mats):
+                me.materials[i] = m
+        else:
+            me.materials.pop(index=0)
+    bpy.data.materials.remove(mat)
+    px = np.array(ids.pixels[:], np.float32).reshape(size, size, 4)
+    interior = px[..., 3] > .5
+    a = np.repeat(interior[..., None], 3, 2).astype(np.float32)
+    n = np.array(nrm.pixels[:], np.float32).reshape(size, size, 4)[..., :3] * 2 - 1
+    bpy.data.images.remove(ids)
+    bpy.data.images.remove(nrm)
+    return a, n, interior
+
+
+def debug_light(name, raw, final, size):
+    """BAKE_DEBUG=obj1,obj2: mean light at each polygon's lightmap centroid, raw Cycles vs the shipped map."""
+    o = bpy.data.objects.get(name)
+    if not o:
+        print('DEBUG no object', name)
+        return
+    layer = o.data.uv_layers['lightmap'].data
+    pts = []
+    for poly in o.data.polygons:
+        uv = sum((layer[i].uv for i in poly.loop_indices), layer[poly.loop_indices[0]].uv * 0) / len(poly.loop_indices)
+        pts.append((min(size - 1, int(uv.y * size)), min(size - 1, int(uv.x * size))))
+    r = np.array([raw[y, x].mean() for y, x in pts]); f = np.array([final[y, x].mean() for y, x in pts])
+    print(f'DEBUG {name}: polys {len(pts)} raw mean {r.mean():.4f} final mean {f.mean():.4f} '
+          f'dark raw {np.mean(r < .02) * 100:.0f}% final {np.mean(f < .02) * 100:.0f}%')
+
+
+def refill(rgb, interior, mask, steps):
+    """Margin texels (baked mask minus the islands' true interior) take the mean of their already-filled neighbours,
+    one ring per step, starting from the island edge. OIDN darkens the outer ring of Blender's dilation (no
+    neighbours there), and bilinear sampling at an island's edge reads that ring: dark seams at every join."""
     out = rgb.copy()
-    m = mask.astype(np.float32)[..., None]
-    for _ in range(passes):
-        acc = out * m
-        wsum = m.copy()
-        for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-            acc += np.roll(np.roll(out * m, dy, 0), dx, 1) * .5
-            wsum += np.roll(np.roll(m, dy, 0), dx, 1) * .5
-        out = np.where(wsum > 0, acc / np.maximum(wsum, 1e-6), out)
+    have = interior.copy()
+    h, w = have.shape
+    for _ in range(steps):
+        acc = np.zeros_like(out)
+        cnt = np.zeros((h, w), np.float32)
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                if not dy and not dx:
+                    continue
+                src = np.zeros((h, w), bool)
+                val = np.zeros_like(out)
+                ys, yd = (slice(0, h - dy), slice(dy, h)) if dy >= 0 else (slice(-dy, h), slice(0, h + dy))
+                xs, xd = (slice(0, w - dx), slice(dx, w)) if dx >= 0 else (slice(-dx, w), slice(0, w + dx))
+                src[yd, xd] = have[ys, xs]
+                val[yd, xd] = out[ys, xs]
+                acc += val * src[..., None]
+                cnt += src
+        new = ~have & (cnt > 0) & mask
+        out[new] = acc[new] / cnt[new][:, None]
+        have |= new
+        if not new.any():
+            break
     return out
+
+
+def oidn(rgb, albedo, normal):
+    """Intel Open Image Denoise through the compositor's Denoise node (HDR, albedo + normal guides)."""
+    h, w, _ = rgb.shape
+    scene = bpy.context.scene
+
+    def image(name, arr):
+        im = bpy.data.images.new(name, w, h, float_buffer=True, alpha=True)
+        im.colorspace_settings.name = 'Non-Color'
+        im.pixels.foreach_set(np.concatenate([arr, np.ones((h, w, 1), np.float32)], 2).astype(np.float32).ravel())
+        return im
+    imgs = [image('dn_rgb', rgb), image('dn_alb', albedo), image('dn_nrm', normal)]
+    tree = bpy.data.node_groups.new('denoise', 'CompositorNodeTree')
+    previous = scene.compositing_node_group
+    scene.compositing_node_group = tree
+    nodes = [tree.nodes.new('CompositorNodeImage') for _ in imgs]
+    for node, im in zip(nodes, imgs):
+        node.image = im
+    den = tree.nodes.new('CompositorNodeDenoise')
+    den.inputs['HDR'].default_value = True
+    out = tree.nodes.new('NodeGroupOutput')
+    tree.interface.new_socket('Image', in_out='OUTPUT', socket_type='NodeSocketColor')
+    tree.links.new(nodes[0].outputs['Image'], den.inputs['Image'])
+    tree.links.new(nodes[1].outputs['Image'], den.inputs['Albedo'])
+    tree.links.new(nodes[2].outputs['Image'], den.inputs['Normal'])
+    tree.links.new(den.outputs['Image'], out.inputs[0])
+    r = scene.render
+    saved = (r.resolution_x, r.resolution_y, r.resolution_percentage, r.filepath, r.image_settings.file_format,
+             scene.cycles.samples, [o.hide_render for o in scene.objects])
+    r.resolution_x, r.resolution_y, r.resolution_percentage = w, h, 100
+    r.image_settings.file_format = 'OPEN_EXR'
+    r.filepath = os.path.join(bpy.app.tempdir, 'denoised.exr')
+    scene.cycles.samples = 1
+    for o in scene.objects:
+        o.hide_render = True
+    bpy.ops.render.render(write_still=True)
+    res = bpy.data.images.load(r.filepath)
+    px = np.array(res.pixels[:], np.float32).reshape(h, w, 4)[..., :3]
+    bpy.data.images.remove(res)
+    for o, hidden in zip(scene.objects, saved[6]):
+        o.hide_render = hidden
+    r.resolution_x, r.resolution_y, r.resolution_percentage, r.filepath, r.image_settings.file_format = saved[:5]
+    scene.cycles.samples = saved[5]
+    scene.compositing_node_group = previous
+    bpy.data.node_groups.remove(tree)
+    for im in imgs:
+        bpy.data.images.remove(im)
+    return np.maximum(px, 0)
 
 
 def fill_probes(rgb, mask, squares, size):
@@ -353,16 +515,26 @@ def main():
     for room in ROOMS:
         objs = room_objects(room)
         tag(objs, room)
-        squares = lightmap_uv(objs, margin=2.5 / o['size'] * 2)
+        # 10 texels between islands at 2048 (5 on the phones' 1024 maps, more than one ETC1S block): the 12-texel
+        # bake dilation fills the gap from both sides, so mips and 4x4 blocks rarely mix two islands' light.
+        squares = lightmap_uv(objs, margin=ISLAND_GAP)
         if not o['bake'] or room not in o['rooms']:
             continue
         # Borrowers (rug tufts) only reuse the base's texels; baking them would overwrite the atlas.
         baked = [ob for ob in objs if not ob.get('lightmap_from')]
         maps = {s: bake_room(room, baked, lights, s, o['size'], o['samples']) for s in ('off', 'on')}
+        albedo, normal, interior = bake_features(room, baked, o['size'])
         mask = maps['off'][..., 3] > 0
         baked_mask = mask.copy()  # fill_probes widens the mask to whole probe cells; both states start the same
-        on = clean_chroma(fill_probes(smooth(maps['on'][..., :3], mask), mask, squares, o['size']), mask)
-        off = clean_chroma(fill_probes(smooth(maps['off'][..., :3], baked_mask), baked_mask.copy(), squares, o['size']), mask)
+        steps = bake_margin() + 2
+
+        def clean(rgb, m):
+            return clean_chroma(fill_probes(refill(oidn(rgb, albedo, normal), interior, m | interior, steps), m,
+                                            squares, o['size']), m)
+        on = clean(maps['on'][..., :3], mask)
+        off = clean(maps['off'][..., :3], baked_mask.copy())
+        for name in filter(None, os.environ.get('BAKE_DEBUG', '').split(',')):
+            debug_light(name, maps['on'][..., :3], on, o['size'])
         # Raw float maps, so the encoding can change without a 35-minute re-bake.
         np.save(os.path.join(o['out'], 'lightmaps', f'{room}-on.npy'), on.astype(np.float16))
         np.save(os.path.join(o['out'], 'lightmaps', f'{room}-off.npy'), off.astype(np.float16))
@@ -373,8 +545,12 @@ def main():
         for s, rgb in (('on', on), ('off', off)):
             v = np.clip(rgb / scale, 0, 1)
             enc = np.where(v <= .0031308, v * 12.92, 1.055 * v ** (1 / 2.4) - .055)  # sRGB OETF
+            # Triangular dither of ±1 LSB, same pattern for both states (no shimmer when the switch flips):
+            # smooth dim gradients (ceilings above a lamp) otherwise band in 8 bits.
+            rng = np.random.default_rng(11)
+            enc = np.clip(enc + (rng.random(enc.shape[:2]) - rng.random(enc.shape[:2]))[..., None] / 255, 0, 1)
             save_png(os.path.join(o['out'], 'lightmaps', f'{room}-{s}.png'), enc.astype(np.float32))
-        manifest[room] = {'scale': round(scale, 4), 'size': o['size'], 'encoding': 'srgb'}
+        manifest[room] = {'scale': round(scale, 4), 'size': o['size'], 'encoding': 'srgb', 'denoise': 'oidn'}
         print(f'baked {room}: scale {scale:.3f}, {mask.mean() * 100:.0f}% texels used')
         json.dump(manifest, open(manifest_path, 'w'), indent=1)
     for l in lights:

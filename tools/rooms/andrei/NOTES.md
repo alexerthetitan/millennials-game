@@ -115,3 +115,12 @@ in the exported GLB has base colour + normal + roughness maps (checked on the GL
   glass: andrei_glass (alpha .35), andrei_screen and andrei_spot_bulb (emission kept).
 - Imported models (planter_pot_clay, plastic_crate_01, potted_plant_04) keep their own full maps.
 - Whites capped at #e4e3df (shoes, garment, white plastic), blacks at ≥ #1c1c1c.
+
+## M-021 step 3: brick column as one box
+`andrei__andreiBrickColumn` was brick by brick (4 738 polygons, thousands of lightmap islands → the bake gave it one
+dark probe value). Now one bevelled box (26 polygons / 44 triangles, 5 smart-project islands with bake.py's
+settings, max dimension 2.6 m → a 'piece' with a real lightmap), same footprint and height (x 4.228..4.651,
+z 5.228..5.773, 0.0005..2.5995 m: 1 mm off the north wall and wardrobe side, 0.5 mm off floor and ceiling).
+Material `andrei_brick`: Poly Haven brick_wall_001 (diff/nor/rough 1k), tint #4f2a22, contrast .9, normal 1.2,
+world UVs with one tile = 1.1 m (≈ 5 bricks of 21.5 cm across, 14 courses of 6.5 cm up). clay_plaster (old
+bricks/mortar) dropped from textures.json. Room audit: 0 `andrei__` overlaps; check.json clean (112 164 tris).
