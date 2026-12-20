@@ -1,3 +1,13 @@
+## Audio files available (added by Claude lead, 2026-12-20, between runs)
+- SFX in `shared/audio/sfx/<cue>.m4a`, already wired in `shared/sound.ts` (17 of 21 cues): powerCut, teethGrind, footstep,
+  doorCreak, redDoorCreak, redDoorHum, iceCrack, iceBreak, wrongTouch, dropThud, waterRun, heartbeat, ghostTurn, ghostPing,
+  radiatorKnock, clothesDrop, thermostatHang. Still synth: staticBurst, windowOpen, thermostatRip, earGrab (Xer is looking).
+- Ambience beds, NOT wired yet (`createMusic` in `shared/sound.ts` still synthesises): `shared/audio/ambience/room-act1.m4a`
+  (calm room tone, 60 s), `tension-act2.m4a` (dark noise drone, 64 s, seamless loop), `horror-act3.m4a` (deep rumble, 60 s,
+  seamless loop). All mono AAC at -16 LUFS: play them at low gain under the voice and loop with a short crossfade.
+- No music in the packs (no loopable comedy bed, no chase stems): the sitcom bed and any chase layer stay synthesised.
+- All files are sound-library previews for private play only (Xer's decision); replace before any public release.
+
 # M-025 · Lighting and atmosphere pass + F2 layout editor · BUILT (step 2 waits for Xer)
 
 STATUS: DONE except step 2 (unattended run, 2026-12-20, one Opus 5.5 lead; brief `logs/m025/brief.md`)

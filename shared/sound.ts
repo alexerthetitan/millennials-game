@@ -1,7 +1,7 @@
 // Every sound that is not Sebi's voice. Most play a recorded file from ./audio/sfx (AAC, mono, loudness-matched to
 // the voice at -16 LUFS, peaks capped at -1.5 dBTP). The files are sound-library PREVIEWS for private play only:
-// replace them with licensed or CC0 files before any public release. Sounds without a file (static, radiator knock,
-// window, thermostat rip/hang, ear grab, clothes drop) are still synthesised here with Web Audio until Xer finds
+// replace them with licensed or CC0 files before any public release. Sounds without a file (static, window,
+// thermostat rip, ear grab) are still synthesised here with Web Audio until Xer finds
 // recordings: give the entry a `file` (`new URL('./audio/sfx/<name>.m4a', import.meta.url).href`) and play() uses it.
 // If a file fails to load or decode, play() falls back to the synth.
 // One AudioContext per page, resumed on the first tap or key (browsers start it suspended).
@@ -113,7 +113,7 @@ export const SOUNDS = {
     grit(ctx, out, at, .05, 700, .12);
   } },
   /** A ghost knocking on a radiator: two metallic knocks. */
-  radiatorKnock: { synth(ctx, out, at) {
+  radiatorKnock: { file: new URL('./audio/sfx/radiatorKnock.m4a', import.meta.url).href, synth(ctx, out, at) {
     for (const t of [0, .19]) {
       ring(ctx, out, at + t, 640, .22, .5);
       ring(ctx, out, at + t, 1510, .12, .25);
@@ -149,14 +149,14 @@ export const SOUNDS = {
     thump(ctx, out, at + .05, 160, 50, .3, .5);
   } },
   /** The thermostat clicks back onto its mount. */
-  thermostatHang: { synth(ctx, out, at) {
+  thermostatHang: { file: new URL('./audio/sfx/thermostatHang.m4a', import.meta.url).href, synth(ctx, out, at) {
     ring(ctx, out, at, 880, .09, .4);
     ring(ctx, out, at + .11, 1320, .2, .4);
   } },
   /** The thermostat (or anything heavy) hits the floor. */
   dropThud: { file: new URL('./audio/sfx/dropThud.m4a', import.meta.url).href, synth(ctx, out, at) { thump(ctx, out, at, 120, 38, .3, .7); } },
   /** Clothes landing on the floor. */
-  clothesDrop: { synth(ctx, out, at) { grit(ctx, out, at, .22, 420, .3); } },
+  clothesDrop: { file: new URL('./audio/sfx/clothesDrop.m4a', import.meta.url).href, synth(ctx, out, at) { grit(ctx, out, at, .22, 420, .3); } },
   /** A tap or the shower turned on. */
   waterRun: { file: new URL('./audio/sfx/waterRun.m4a', import.meta.url).href, synth(ctx, out, at) { grit(ctx, out, at, 1.4, 3400, .16); } },
   /** Sebi opening a window: the latch, then the wind. */
