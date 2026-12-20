@@ -52,13 +52,15 @@ repo copy). Briefs: `logs/m026/tester-brief.md`, `logs/m026/reviewer-brief.md`; 
   Look runs logs/m028/look/r-*, r2-*. M-028 tester running in the worktree scratchpad/m028-t (logs/m028/tester/ there).
 - Tester: 6/6 PASS; its laptop lock-hint note is fixed in client/style.css (lands with the M-029 commit).
 
-## M-029 · Systemic horror · IN PROGRESS (all 5 steps coded, uncommitted at the time of writing)
+## M-029 · Systemic horror · COMMITTED b0b5a83 (steps 1–5); tester running, then the report
 - Steps 1–5 in the working tree: server/horror.ts (Director), fake voice (sebi.fake), red one-at-a-time + TV inset
   (host/inset.ts), Sebi on the ceiling (state 'Ceiling', snapshot sebi.ceiling, client pose in shared/world.ts), horror
   talk (short lines first in act 3, a synthesised breath after his lines on phones in act 3).
 - check passes; sims: sebi 20/20 (ceilings 1–2 a round, fakes 0–2), run 17/20, win 12.2 min.
 - Look runs logs/m029/look/d-*, r2-*, c2-* (looked at). Reviewer + tester launched on the whole diff.
-- Next: fixes from the reviewer/tester → one commit "M-029: steps 1-5" (shared files; DECISIONS entry) → report →
+- Reviewer: 1 important (a dropped phone locked the red room) + minors fixed before the commit. Sims after: sebi 20/20,
+  run 16/20, win 11.9 min.
+- Next: tester results → fixes (own commit) → report →
   STATUS: ALL_DONE in vault + repo Codex/PROGRESS.md → remove worktrees head026, m027-head, m028-t.
 
 ## Audio files available (added by Claude lead, 2026-12-20, between runs)
