@@ -8,7 +8,10 @@ repo copy). Briefs: `logs/m026/tester-brief.md`, `logs/m026/reviewer-brief.md`; 
 - Steps 1+2 DONE (commit 27f1f95): radiators + thermostat master switch; voice files/durations/subtitles for the 41 v2
   lines copied (wired in step 8). Tester-12 all PASS (valve 2.50 s, 600/1800 ticks a degree with 3/1 open, alert→off
   0.9–2.3 s, untape 6.0 s); reviewer 3 findings fixed. Sim-sebi 20/20.
-- NEXT: step 3 (Sebi closes radiators: lure kind 'radiator', R pool with escalation), then 4 cycles, 5 lecture cap,
+- Step 3 DONE (commit 0222d39): radiator lure (seen fresh / noticed after 45 s), closes in 2 s, rest 12 s, R5,R1,R3,R2,R4.
+  Tester-3 PASS (line→closed 1.95 s, unseen pulled at 44.95 s, rest 12.0 s, flip closes Andrei's); reviewer fixes in.
+  Sim 20/20, 277 opened / 122 closed over 20 rounds. Phones have no subtitles (only the TV caption): unchanged.
+- NEXT: step 4 cycles (calm/signs/hunt/release as a cycle layer in Sebi), then 5 lecture cap,
   6 chase music, 7 thermostat moves + tape, 8 voice pools + ambience beds, 9 pacing (sim-run.ts still bots holding:
   rewrite to radiators), full browser round, report.
 
