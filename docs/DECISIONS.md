@@ -349,3 +349,12 @@
 - First-round hints (step 6): shown until this phone has played one round (localStorage `played`, set when any round
   ends or is left). The TV line drops "Caloriferele încălzesc" for "Calorifere 3/8 · ~1 min/grad" (the pace for the
   player count over the open radiators; open windows are not subtracted).
+- Step 7 (furniture opens like furniture): the GLB's own `__open_` parts are kept out of the room batch and hang
+  from pivots (drawers slide out of the piece's front whatever the sign in the extras; hinges and lids turn about
+  the bbox edge that makes them swing out, since quantization moved the origins). Only parts at the container's
+  opening height move; the rest of a piece stays baked. Drawer bodies were baked inside the cabinet (black), so
+  their lightmap uv is set to the middle of the front panel's largest face triangle; colour stays their own.
+  Items ride out on top of the drawer (the body is a closed box in the model). Pieces without parts (living desk,
+  balcony boxes) use a stand-in of their own material and a texel from the middle of their top (the front of the
+  desk is baked dark over the knee hole). The toolbox keeps its M-027 stand-in. The card names 14 pieces; the game
+  has 11 openable containers, all covered.

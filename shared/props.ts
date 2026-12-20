@@ -7,6 +7,7 @@ import { doors, roomAt, type RoomId } from './level/apartment.ts';
 import { BARRICADE_DOOR, BUILD_HEIGHT, buildPoint, containers, frontPoint, fusePoint, ICONS, TOOLBOX, type Container, type ItemKind } from './level/items.ts';
 import { mountPoint } from './level/apartment.ts';
 import type { Snapshot } from './protocol.ts';
+import type { OpenPart, PieceSkin } from './level/model.ts';
 
 const ease = (t: number) => t * t * (3 - 2 * t);
 
@@ -42,6 +43,119 @@ interface Opening {
   /** The dark inside, over the baked front, while it is open. */
   hole: THREE.Mesh;
   root: THREE.Group;
+  /** M-030 step 7: the piece's own moving parts from the GLB (drawers slide, doors and flaps swing on their hinge). */
+  parts: Part[];
+  /** World offset a drawer's contents ride out by when fully open, and the top of the drawer they lie in. */
+  slide?: THREE.Vector3;
+  top?: number;
+}
+
+/** One moving part: a pivot group the GLB node now hangs from (at its hinge line, or at the origin for a drawer). */
+interface Part { pivot: THREE.Group; offset?: THREE.Vector3; axis?: THREE.Vector3; angle?: number }
+
+/** Blender's local axes in glTF space (tools/rooms README: X → x, Y → −z, Z → y). */
+const AXES: Record<string, THREE.Vector3> = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 0, -1), z: new THREE.Vector3(0, 1, 0) };
+
+/** A drawer's or flap's body (the tray or shelf behind its front panel) was baked inside the cabinet, black: it
+ *  takes the light of the front panel (the centre of its largest front-facing triangle, which is always inside its
+ *  lightmap island). Only the lightmap uv changes; the colour stays its own. Phones carry no normals, so faces go
+ *  by position along `out` (world, unit). */
+function relight(node: THREE.Object3D, out: THREE.Vector3, geo: <T extends THREE.BufferGeometry>(g: T) => T) {
+  const meshes: THREE.Mesh[] = [];
+  node.traverse((m) => { if (m instanceof THREE.Mesh && m.geometry.attributes.uv1) meshes.push(m); });
+  const v = new THREE.Vector3();
+  const spans = new Map(meshes.map((m) => {
+    m.updateMatrixWorld(true);
+    const position = m.geometry.attributes.position, ds: number[] = [], box = new THREE.Box3();
+    for (let i = 0; i < position.count; i++) {
+      box.expandByPoint(v.fromBufferAttribute(position, i).applyMatrix4(m.matrixWorld));
+      ds.push(v.dot(out));
+    }
+    const size = box.getSize(new THREE.Vector3());
+    return [m, { ds, depth: Math.max(...ds) - Math.min(...ds), area: size.x * size.y + size.y * size.z + size.x * size.z }] as const;
+  }));
+  const panel = meshes.filter((m) => spans.get(m)!.depth < .1).sort((a, b) => spans.get(b)!.area - spans.get(a)!.area)[0];
+  if (!panel) return;
+  const { ds } = spans.get(panel)!, top = Math.max(...ds), uv1 = panel.geometry.attributes.uv1;
+  const position = panel.geometry.attributes.position, index = panel.geometry.index;
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  let light: [number, number] | undefined, largest = 0;
+  const triangles = (index ? index.count : position.count) / 3;
+  for (let t = 0; t < triangles; t++) {
+    const [i, j, k] = [0, 1, 2].map((n) => index ? index.getX(t * 3 + n) : t * 3 + n);
+    if (ds[i] < top - .003 || ds[j] < top - .003 || ds[k] < top - .003) continue;
+    a.fromBufferAttribute(position, i); b.fromBufferAttribute(position, j); c.fromBufferAttribute(position, k);
+    const area = b.sub(a).cross(c.sub(a)).length();
+    if (area > largest) {
+      largest = area;
+      light = [(uv1.getX(i) + uv1.getX(j) + uv1.getX(k)) / 3, (uv1.getY(i) + uv1.getY(j) + uv1.getY(k)) / 3];
+    }
+  }
+  if (!light) return;
+  for (const m of meshes) {
+    if (spans.get(m)!.depth < .1) continue;
+    const g = geo(m.geometry.clone()), uv = g.attributes.uv1;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, light[0], light[1]);
+    uv.needsUpdate = true;
+    m.geometry = g;
+  }
+}
+
+/** Hang `node` from a new pivot under its parent: a drawer slides `open_max` metres along its axis; a hinge turns
+ *  `open_max` degrees about its axis through the edge of the part that makes it swing out of the front (the GLB was
+ *  quantized, so the origin is no longer on the hinge line). `front`: the piece's front, world, unit. */
+function rig(node: THREE.Object3D, front: THREE.Vector3, geo: <T extends THREE.BufferGeometry>(g: T) => T): Part | undefined {
+  const parent = node.parent;
+  const kind = node.userData.open_kind, axis = AXES[node.userData.open_axis as string], max = Number(node.userData.open_max);
+  if (!parent || !axis || !Number.isFinite(max) || (kind !== 'drawer' && kind !== 'hinge' && kind !== 'lid')) return undefined;
+  parent.updateMatrixWorld(true);
+  relight(node, front, geo);
+  const inverse = parent.matrixWorld.clone().invert();
+  const world = new THREE.Box3().setFromObject(node);
+  const box = new THREE.Box3();
+  for (let i = 0; i < 8; i++) {
+    box.expandByPoint(new THREE.Vector3(i & 1 ? world.max.x : world.min.x, i & 2 ? world.max.y : world.min.y, i & 4 ? world.max.z : world.min.z)
+      .applyMatrix4(inverse));
+  }
+  const pivot = new THREE.Group();
+  pivot.name = node.name + '__pivot';
+  parent.add(pivot);
+  const move = (at: THREE.Vector3) => {
+    node.matrix.premultiply(new THREE.Matrix4().makeTranslation(-at.x, -at.y, -at.z));
+    node.matrix.decompose(node.position, node.quaternion, node.scale);
+    pivot.position.copy(at);
+    pivot.add(node);
+  };
+  if (kind === 'drawer') {
+    move(new THREE.Vector3());
+    // Out of the front whatever the sign says: a piece the layout turned round would slide into its wall.
+    const offset = axis.clone().multiplyScalar(max);
+    if (offset.clone().transformDirection(parent.matrixWorld).dot(front) < 0) offset.negate();
+    return { pivot, offset };
+  }
+  const angle = THREE.MathUtils.degToRad(max);
+  const centre = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
+  const local = front.clone().transformDirection(inverse);
+  // The leaf's width: the larger of the two directions across the hinge axis.
+  const across = (['x', 'y', 'z'] as const).filter((k) => Math.abs(axis[k]) < .5).sort((a, b) => size[b] - size[a])[0];
+  const w = new THREE.Vector3().setComponent('xyz'.indexOf(across), size[across] / 2);
+  const swing = (p: THREE.Vector3) => centre.clone().sub(p).applyAxisAngle(axis, angle).add(p).sub(centre).dot(local);
+  const a = centre.clone().add(w), b = centre.clone().sub(w);
+  move(swing(a) >= swing(b) ? a : b);
+  return { pivot, axis, angle };
+}
+
+/** A copy of `g` that samples one texel of a piece's own maps (`skin`): its colour and its baked light. A hair of
+ *  spread keeps the UV derivatives non-zero (normal maps need them). */
+function skinned(g: THREE.BufferGeometry, skin: PieceSkin) {
+  const uv = g.attributes.uv;
+  for (const [name, at] of [['uv', skin.uv], ['uv1', skin.uv1]] as const) {
+    if (!at || !uv) continue;
+    const list = new Float32Array(uv.count * 2);
+    for (let i = 0; i < uv.count; i++) { list[i * 2] = at[0] + (uv.getX(i) - .5) * .004; list[i * 2 + 1] = at[1] + (uv.getY(i) - .5) * .004; }
+    g.setAttribute(name, new THREE.BufferAttribute(list, 2));
+  }
+  return g;
 }
 
 export function createProps() {
@@ -154,7 +268,7 @@ export function createProps() {
     root.add(moving);
     group.add(root);
     roomOf.set(root, c.room);
-    openings.set(c.id, { c, t: 0, open: false, moving, hole, root });
+    openings.set(c.id, { c, t: 0, open: false, moving, hole, root, parts: [] });
     // The outline: the piece's front band (from the floor to the top of the opening).
     const shape = geo(new THREE.BoxGeometry(c.box.w, c.high, c.box.d));
     shape.translate(c.box.x + c.box.w / 2, c.high / 2, c.box.z + c.box.d / 2);
@@ -233,7 +347,14 @@ export function createProps() {
       const step = dt * 1000 / ITEMS.swingMs;
       o.t = Math.max(0, Math.min(1, o.t + (o.open ? step : -step)));
       const k = ease(o.t);
-      o.moving.visible = o.t > 0;
+      for (const part of o.parts) {
+        if (part.offset) part.pivot.position.copy(part.offset).multiplyScalar(k);
+        else part.pivot.quaternion.setFromAxisAngle(part.axis!, part.angle! * k);
+      }
+      // (The world shows every prop once at load to compile it: the stand-ins are hidden again here every frame.)
+      if (o.parts.length) { o.moving.visible = false; o.hole.visible = o.c.id === 'fridge' && o.t > 0; continue; }
+      // The balcony lid hangs from the props group itself (the feeds' show() reads `want`).
+      if (o.moving.parent === group) want(o.moving, o.t > 0); else o.moving.visible = o.t > 0;
       o.hole.visible = o.t > 0;
       if (o.hole.userData.rim) (o.hole.userData.rim as THREE.Object3D).visible = o.t > 0;
       // Swung well back, so the leaf does not cover the view of the inside (tester M-027).
@@ -243,6 +364,7 @@ export function createProps() {
     }
     // Items: loose ones always, the ones inside only once their piece is open.
     const seen = new Set<number>();
+    let shelved = 0;
     for (const thing of view?.things ?? []) {
       const o = thing.in ? openings.get(thing.in) : undefined;
       if (o && o.t < .5) continue;
@@ -257,9 +379,19 @@ export function createProps() {
       // In a drawer, it rides out with it. Behind a door it would sit under the dark inside (a plane on the front),
       // so it floats just in front of it; in a box it sits in the open mouth, over the lid's hole.
       const style = o?.c.style;
-      const out = style === 'drawer' ? ease(o!.t) * .32 : style === 'doors' ? .17 : 0;
-      const lift = style === 'box' ? o!.c.high - thing.y + .07 : thing.in ? .08 : .1;
-      sprite.position.set(thing.x + (o ? o.c.front.x * out : 0), thing.y + lift, thing.z + (o ? o.c.front.z * out : 0));
+      if (o?.slide) {
+        // M-030: in a real drawer, on its bottom, riding out with it.
+        const k = ease(o.t);
+        sprite.position.set(thing.x + o.slide.x * k, (o.top ?? thing.y) + .07, thing.z + o.slide.z * k);
+      } else if (o?.c.id === 'fridge' && o.parts.length) {
+        // On the fridge's two lit shelves, every other one up a shelf.
+        const n = o.c.front, index = shelved++;
+        sprite.position.set(thing.x + n.x * .19, o.c.low + (index % 2 ? .48 : .18), thing.z + n.z * .19);
+      } else {
+        const out = style === 'drawer' ? ease(o!.t) * .32 : style === 'doors' ? .17 : 0;
+        const lift = style === 'box' ? (o!.top ?? o!.c.high) - thing.y + .07 : thing.in ? .08 : .1;
+        sprite.position.set(thing.x + (o ? o.c.front.x * out : 0), thing.y + lift, thing.z + (o ? o.c.front.z * out : 0));
+      }
       roomOf.set(sprite, roomAt(thing));
     }
     for (const [id, sprite] of sprites) {
@@ -308,5 +440,79 @@ export function createProps() {
     for (const m of materials) m.dispose();
     for (const t of textures) t.dispose();
   }
-  return { group, update, show, shapes, dispose };
+  /** M-030 step 7: the loaded flat's own moving parts and skins replace the stand-in leaf, drawer and lid. Called once
+   *  the model is in the scene. */
+  function attach(model: { openParts: OpenPart[]; skins: Map<string, PieceSkin> }) {
+    for (const o of openings.values()) {
+      const c = o.c, front = new THREE.Vector3(c.front.x, 0, c.front.z);
+      const nodes = (model.openParts ?? []).filter((p) => p.id === c.id);
+      if (nodes.length) {
+        o.parts = nodes.map((p) => rig(p.node, front, geo)).filter((p): p is Part => !!p);
+        const drawers = o.parts.filter((p) => p.offset);
+        if (drawers.length && drawers.length === o.parts.length) {
+          // Their contents ride out with the drawers (the mean slide, in world space) and lie on the drawer's floor.
+          const slide = new THREE.Vector3();
+          for (const d of drawers) slide.add(d.offset!.clone().transformDirection(d.pivot.parent!.matrixWorld).multiplyScalar(d.offset!.length()));
+          o.slide = slide.divideScalar(drawers.length);
+          // On the drawer: its body is a closed box in the model, an item inside would not show.
+          o.top = Math.max(...nodes.map((p) => new THREE.Box3().setFromObject(p.node).max.y));
+        }
+        o.moving.visible = false;
+        if (c.id === 'fridge') {
+          // The inside: a lit box on the body's front, the door's size, with two glass shelves (the door keeps its photo).
+          const door = new THREE.Box3().setFromObject(nodes[0].node), size = door.getSize(new THREE.Vector3());
+          const width = Math.max(size.x, size.z) * .92, height = size.y * .9;
+          o.hole.geometry = geo(new THREE.BoxGeometry(width, height, .05));
+          o.hole.material = fridgeLight;
+          o.hole.position.set(0, (door.min.y + door.max.y) / 2 - c.low, -.02);
+          for (const shelf of o.hole.children) shelf.position.z = .026;
+          (o.hole.children[0] as THREE.Mesh).position.y = .18 + c.low - (door.min.y + door.max.y) / 2 - .04;
+          (o.hole.children[1] as THREE.Mesh).position.y = .48 + c.low - (door.min.y + door.max.y) / 2 - .04;
+        }
+        continue;
+      }
+      const skin = model.skins?.get(c.id);
+      if (!skin) continue;
+      const material = mat(skin.material.clone());
+      materials.pop(); // shared with the flat: a clone would compile a new program; use the piece's own
+      material.dispose();
+      const own = skin.material;
+      if (c.style === 'box' && c.id !== TOOLBOX) {
+        // The balcony stack: the lid is the top box's own size and look, hinged at its back (no tray wider than it).
+        const b = skin.box, n = c.front, size = b.getSize(new THREE.Vector3());
+        const along = n.x !== 0, across = along ? size.z : size.x, depth = along ? size.x : size.z;
+        const centre = b.getCenter(new THREE.Vector3());
+        const hinge = new THREE.Group();
+        hinge.position.set(centre.x - n.x * depth / 2, b.max.y + .008, centre.z - n.z * depth / 2);
+        // Yaw first, then the lid's lift about its own hinge line (update() sets rotation.x).
+        hinge.rotation.order = 'YXZ';
+        hinge.rotation.y = Math.atan2(n.x, n.z);
+        const lid = new THREE.Mesh(skinned(geo(new THREE.BoxGeometry(across, .012, depth)), skin), own);
+        lid.position.set(0, 0, depth / 2);
+        hinge.add(lid);
+        hinge.visible = false;
+        o.root.remove(o.moving);
+        group.add(hinge);
+        roomOf.set(hinge, c.room);
+        o.moving = hinge;
+        o.top = b.max.y;
+        o.hole.geometry = geo(new THREE.PlaneGeometry(across * .9, depth * .9));
+        o.hole.rotation.x = -Math.PI / 2;
+        // The dark mouth: over the top box itself (the collider is wider than the box).
+        o.root.updateMatrixWorld(true);
+        o.hole.position.copy(o.root.worldToLocal(new THREE.Vector3(centre.x, b.max.y + .004, centre.z)));
+        const rim = o.hole.userData.rim as THREE.Object3D | undefined;
+        if (rim) { rim.removeFromParent(); o.hole.userData.rim = undefined; }
+      } else {
+        // A drawer (or leaf) of the piece's own material and colour.
+        o.moving.traverse((m) => {
+          if (!(m instanceof THREE.Mesh)) return;
+          m.geometry = skinned(m.geometry, skin);
+          m.material = own;
+        });
+      }
+    }
+  }
+
+  return { group, update, show, shapes, dispose, attach };
 }

@@ -15,6 +15,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { CLOTHES_FROM, DOOR_ROOMS, PLAN, rooms, straddlers, taps, WIDEN, widen, type RoomId } from './apartment.ts';
 import { hideSpots } from './motion.ts';
+import { containerById, containers } from './items.ts';
 import { CURVE_PARS, curved, curveUniforms, currentLook, roomLight, setLook, type RoomLight } from './look.ts';
 import { centreOf, currentLayout, defaultBox, LOCKED, pending, type Layout } from './layout.ts';
 
@@ -79,6 +80,9 @@ export interface ApartmentModel {
   movables: Movable[];
   /** The meshes of the thermostat on Sebi's wall (hidden while it is behind the red door). */
   thermostat: THREE.Mesh[];
+  /** M-030 step 7: the moving parts of the pieces that open (by container id), and the skin of a piece without any. */
+  openParts: OpenPart[];
+  skins: Map<string, PieceSkin>;
   /** Every room's on and off lightmap, to upload before the first switch is flipped. */
   lightmaps: THREE.Texture[];
   setDark(dark: readonly string[]): void;
@@ -89,6 +93,11 @@ export interface ApartmentModel {
   useProbes(renderer: ThreeRenderer, environment?: THREE.Texture, background?: THREE.Color, again?: boolean): void;
   dispose(): void;
 }
+
+/** M-030: a moving part of a piece that opens, as loaded (its extras are in userData: open_kind, open_axis, open_max). */
+export interface OpenPart { id: string; node: THREE.Object3D }
+/** A piece's own material, with the uv / uv1 of one texel of its front (its colour and its baked light). */
+export interface PieceSkin { id: string; material: THREE.Material; uv?: [number, number]; uv1?: [number, number]; box: THREE.Box3 }
 
 /** Fetch with progress (0..1) over the response body. */
 async function download(url: string, progress: (done: number) => void) {
@@ -705,6 +714,57 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
       break;
     }
   });
+  // M-030 step 7: the pieces that open. Their own moving parts (`<room>__<piece>__open_<part>` nodes, README of
+  // tools/rooms) at the height of the opening stay their own meshes, so props.ts can swing and slide them. A piece
+  // without such parts gets a skin: its own material and a texel of its own front (colour and baked light), for the
+  // drawer or lid props.ts builds for it.
+  root.updateMatrixWorld(true);
+  const openParts: OpenPart[] = [];
+  root.traverse((node) => {
+    const m = /^[a-z0-9]+__([A-Za-z0-9]+)__open_/.exec(node.name);
+    const c = m && containerById(m[1]);
+    if (!c || !node.parent) return;
+    const box = new THREE.Box3().setFromObject(node);
+    const y = (box.min.y + box.max.y) / 2;
+    if (y < c.low - .06 || y > c.high + .06) return;
+    node.traverse((mesh) => { if (mesh instanceof THREE.Mesh) mesh.userData.loose = true; });
+    openParts.push({ id: c.id, node });
+  });
+  const skins = new Map<string, PieceSkin>();
+  for (const c of containers) {
+    if (openParts.some((p) => p.id === c.id)) continue;
+    let piece: THREE.Object3D | undefined;
+    root.traverse((node) => { if (!piece && new RegExp(`^[a-z0-9]+__${c.id}$`).test(node.name)) piece = node; });
+    if (!piece) continue;
+    // The balcony stack opens at its top box; anything else at the whole piece.
+    const top = piece.children.find((child) => /battered_box/.test(child.name)) ?? piece;
+    let best: THREE.Mesh | undefined, size = -1;
+    top.traverse((mesh) => {
+      if (!(mesh instanceof THREE.Mesh) || Array.isArray(mesh.material) || mesh.material.transparent) return;
+      const s = new THREE.Box3().setFromObject(mesh).getSize(new THREE.Vector3());
+      if (s.x * s.y * s.z > size) { size = s.x * s.y * s.z; best = mesh; }
+    });
+    if (!best) continue;
+    // The texel: the middle of the triangle nearest the middle of its top, which is always lit (the front of a desk's
+    // drawer row sits over its knee hole, baked dark). A triangle's middle is inside its lightmap island; a corner
+    // vertex may not be.
+    const lid = new THREE.Box3().setFromObject(top);
+    const aim = new THREE.Vector3((lid.min.x + lid.max.x) / 2, lid.max.y, (lid.min.z + lid.max.z) / 2);
+    const position = best.geometry.attributes.position, index = best.geometry.index, v = new THREE.Vector3();
+    let near = [0, 0, 0], far = Infinity;
+    for (let t = 0; t < (index ? index.count : position.count) / 3; t++) {
+      const ids = [0, 1, 2].map((n) => index ? index.getX(t * 3 + n) : t * 3 + n);
+      v.set(0, 0, 0);
+      for (const i of ids) v.add(new THREE.Vector3().fromBufferAttribute(position, i).applyMatrix4(best.matrixWorld));
+      const d = v.divideScalar(3).distanceToSquared(aim);
+      if (d < far) { far = d; near = ids; }
+    }
+    const pick = (name: string) => {
+      const a = best!.geometry.attributes[name];
+      return a ? [near.reduce((sum, i) => sum + a.getX(i), 0) / 3, near.reduce((sum, i) => sum + a.getY(i), 0) / 3] as [number, number] : undefined;
+    };
+    skins.set(c.id, { id: c.id, material: best.material as THREE.Material, uv: pick('uv'), uv1: pick('uv1'), box: new THREE.Box3().setFromObject(top) });
+  }
   if (!editable) batch(root, nodesByRoom);
 
   const shapes = new Map<string, THREE.BufferGeometry>();
@@ -892,5 +952,5 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     for (const [room, list] of panes) for (const { mesh, glass } of list) mesh.material = open.includes(room) ? draft : glass;
   }
   return { root, leaves, shapes, byRoom: nodesByRoom, thermostat, mirrors, lightmaps: [...textures.values()], setDark, setWindows, useProbes, paintDoor,
-    dispose, movables: editable ? movables : [] };
+    dispose, movables: editable ? movables : [], openParts, skins };
 }

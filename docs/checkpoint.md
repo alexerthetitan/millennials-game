@@ -10,9 +10,16 @@ below that is not DONE; never redo a DONE step.
 - Steps 2–6 DONE in one commit (they share client/play.ts): hold, thermostat label, menu (client/help.ts, Room.quit),
   drop button, first-round hints + TV pace line. Two reviewers, all findings fixed. Tester runs on that commit in a
   worktree (logs/m030/tester-26/); fix its findings in a follow-up commit.
-- Step 7 IN PROGRESS: model.ts keeps `__open_` parts loose + records skins; props.ts attach() rigs them (rig(),
-  skinned()). Still to do: world.ts calls props.attach(model) after createRedRoom; screenshots before/after.
-- Steps 8–11: TODO
+- Steps 2–6 tester (logs/m030/tester-26/): all PASS; fixes committed fca448f (leave buttons, Esc sheet).
+- Step 7 DONE (commit after this line's commit: 'M-030: step 7'); shots logs/m030/step7/sheet-1/2.png; reviewer 1–4 fixed.
+  Shot script: logs/m030/look/furniture.ts (OUT, PREFIX, PORT_SHIFT, ONLY env); sheet.ts makes contact sheets.
+- Steps 8–9 IN PROGRESS: Blender agent (logs/m030/blender-brief.md) builds hall mirror `hall__decor__mirror`,
+  shoeCabinet2, kitchenStoolWest2 (colliders already in apartment.ts + items.ts container + apartment.json export,
+  uncommitted). bake.py (uncommitted) now applies apartment-layout.json before baking (apply_layout, stamps a
+  `layout` extra [x,z,rot]) and bakes v3 AO (bake_ao). TODO: model.ts arrangeModel skips nodes whose `layout`
+  extra matches the entry; model.ts mirrors += 'hall'; full bake (~35 min+) → tools/gltf/pack.mjs → shots.
+- Step 10 IN PROGRESS: items Blender agent (logs/m030/items-brief.md) → shared/items/items.glb. TODO: game code.
+- Step 11: TODO
 
 ## M-031 · Sebi 3D model: TODO (after M-030 report)
 

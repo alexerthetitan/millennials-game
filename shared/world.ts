@@ -248,6 +248,8 @@ export function createWorld(security = false) {
     scene.add(loaded.root);
     red = createRedRoom(loaded, !security);
     scene.add(red.holder, red.thermostat);
+    // M-030 step 7: after the red copy (it copies Sebi's room shut), the pieces' own parts swing and slide.
+    props.attach(loaded);
     lamp.caster(red.thermostat);
     lamp.locate(loaded.root);
     // The red room is a copy of Sebi's: it receives too, or its materials would need a second pipeline at the flip.
