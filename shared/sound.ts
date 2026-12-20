@@ -73,7 +73,8 @@ function sweep(ctx: AudioContext, out: AudioNode, at: number, from: number, to: 
 }
 
 type Synth = (ctx: AudioContext, out: AudioNode, at: number) => void;
-interface Sound { synth: Synth; file?: string }
+/** `files`: variations, one picked at random per play (never the same one twice in a row). */
+interface Sound { synth: Synth; file?: string; files?: readonly string[] }
 
 /** Sounds by name: a recorded file where there is one, the synth otherwise. Keep the names. */
 export const SOUNDS = {
@@ -108,7 +109,7 @@ export const SOUNDS = {
     for (let i = 0; i < 5; i++) grit(ctx, out, at + i * .11, .09, 1800 + i * 90, .22);
   } },
   /** One of Sebi's steps on the parquet. */
-  footstep: { file: new URL('./audio/sfx/footstep.m4a', import.meta.url).href, synth(ctx, out, at) {
+  footstep: { files: [1, 2, 3, 4, 5, 6].map((n) => new URL(`./audio/sfx/footstep-${n}.m4a`, import.meta.url).href), synth(ctx, out, at) {
     thump(ctx, out, at, 95, 48, .12, .5);
     grit(ctx, out, at, .05, 700, .12);
   } },
@@ -182,6 +183,15 @@ export const SOUNDS = {
 export type SoundName = keyof typeof SOUNDS;
 
 const files = new Map<string, Promise<AudioBuffer | undefined>>();
+const last = new Map<string, number>();
+/** The file to play: the one file, or a random variation that is not the last one played. */
+function pick(name: string, sound: Sound) {
+  if (!sound.files?.length) return sound.file;
+  let i = Math.floor(Math.random() * sound.files.length);
+  if (sound.files.length > 1 && i === last.get(name)) i = (i + 1 + Math.floor(Math.random() * (sound.files.length - 1))) % sound.files.length;
+  last.set(name, i);
+  return sound.files[i];
+}
 
 /** Play a named sound now, at `volume` 0..1. Never throws: a page without audio just stays silent. */
 export function play(name: SoundName, volume = 1) {
@@ -193,12 +203,13 @@ export function play(name: SoundName, volume = 1) {
     gain.gain.value = volume;
     gain.connect(out);
     const sound: Sound = SOUNDS[name];
-    if (!sound.file) { sound.synth(ctx, gain, ctx.currentTime + .005); return; }
-    if (!files.has(sound.file)) {
-      files.set(sound.file, fetch(sound.file).then((r) => r.arrayBuffer()).then((b) => ctx.decodeAudioData(b))
+    const file = pick(name, sound);
+    if (!file) { sound.synth(ctx, gain, ctx.currentTime + .005); return; }
+    if (!files.has(file)) {
+      files.set(file, fetch(file).then((r) => r.arrayBuffer()).then((b) => ctx.decodeAudioData(b))
         .catch(() => undefined));
     }
-    void files.get(sound.file)!.then((buffer) => {
+    void files.get(file)!.then((buffer) => {
       if (!buffer) { sound.synth(ctx, gain, ctx.currentTime + .005); return; }
       const source = ctx.createBufferSource();
       source.buffer = buffer;
