@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { Room } from '../server/room.ts';
 import { HZ, ROUND } from '../shared/constants.ts';
 import { landmarks } from '../shared/level/apartment.ts';
-import { answerLecture, closeWindows, keepRadiatorsOpen, skipErrand, stickToward, walkTo } from './places.ts';
+import { answerLecture, calm, closeWindows, keepRadiatorsOpen, skipErrand, stickToward, walkTo } from './places.ts';
 
 // These scripted rounds test heat and results; Sebi's ear eject has its own tests.
 function start() {
@@ -42,6 +42,8 @@ test('walk to a radiator, turn the valve, keep the thermostat on, win, return an
   // The other seven are opened by hand in their own tests; here they open at once, and Rada keeps the thermostat on:
   // whenever Sebi switches it off she walks over and taps it.
   inside.open = ['sebi', 'living', 'kitchen', 'andrei', 'gaming', 'bath', 'bath2', 'hall'];
+  // The alert trips are what this round counts; his hunts have their own tests (m026-cycles).
+  calm(room);
   let offs = 0;
   const back = (socket: string, me: () => { x: number; z: number }, to: { x: number; z: number }) => {
     if (Math.hypot(me().x - to.x, me().z - to.z) < .05) return true;

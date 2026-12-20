@@ -21,7 +21,7 @@
 import { type HeatControls, type Lure, type Noise, Sebi, type World } from '../server/sebi.ts';
 import type { Stat } from '../server/room.ts';
 import { ThermalRound } from '../server/thermal.ts';
-import { ACTS, CHECK, HEAT, HZ, REDROOM, ROUND, WALK_SPEED, type Character } from '../shared/constants.ts';
+import { ACTS, CHECK, CYCLE, HEAT, HZ, REDROOM, ROUND, WALK_SPEED, type Character } from '../shared/constants.ts';
 import type { Player } from '../shared/protocol.ts';
 import { sebiTakes } from '../shared/data/sebi-questions.ts';
 import { doors, heaters, inRed, landmarks, radiators, RED, roomAt, rooms, taps, type Point, type RoomId } from '../shared/level/apartment.ts';
@@ -106,6 +106,12 @@ function simulate(index: number) {
   let violations = 0;
   let unfinishedChecks = 0, longestCheckTicks = 0, checkTicks = 0;
   let routineInHunt = 0, hallSpeed = 0, roomSpeed = 0;
+  // M-026 step 4: his rhythm. Phase lengths (signs/hunt/release ticks, phases that started and ended inside the
+  // round), catches per phase (a catch in the tea is a failure), and hunts that never started.
+  const phaseRuns: Record<string, number[]> = { calm: [], signs: [], hunt: [], release: [] };
+  let phaseTicks = 0, phaseName = 'calm', teaCatches = 0, huntCatches = 0, calmCatches = 0, badPhase = 0;
+  // A talk the player asked for is not a catch.
+  let talkedAt = -1, huntCaught = false, huntsStarted = 0;
   let noisesHeard = 0;
   const windowOpenAt = new Map<string, number>();
   const lures: Lure[] = [];
@@ -271,7 +277,7 @@ function simulate(index: number) {
         if (at) {
           Object.assign(bot.player, at);
           const asked = round.act < 3 || script() < .5;
-          if (asked) seb.talk(bot.player);
+          if (asked && seb.talk(bot.player)) talkedAt = round.elapsed;
           const roll = script();
           bot.drop = roll < .12 ? 'walk' : roll < .24 ? 'lecture' : undefined;
           events.push(`${seconds(round.elapsed)}s ${bot.player.character} ${asked ? 'talks to him' : 'stands in front of him'} (act ${round.act})`);
@@ -471,6 +477,28 @@ function simulate(index: number) {
       if (checkTicks === longestCheck) { unfinishedChecks++; events.push(`${seconds(round.elapsed)}s check of ${pose.check.spot} never ends`); }
     }
     if (pose.state !== previous.state) events.push(`${seconds(round.elapsed)}s ${pose.state} / ${pose.activity} (${room})`);
+    const phaseNow = pose.cycle?.phase ?? 'calm';
+    if (phaseNow !== phaseName) {
+      // The stare of the flip resets the calm; a phase cut by the flip is not measured.
+      // Signs cut short by a lecture go straight to the tea (by design): only signs that became a hunt are measured.
+      if (!(round.flipTick !== undefined && round.elapsed - round.flipTick < phaseTicks)
+        && !(phaseName === 'signs' && phaseNow !== 'hunt')
+        // A catch ends a hunt early (the lecture leads to the tea): only hunts without one are measured.
+        && !(phaseName === 'hunt' && huntCaught)) phaseRuns[phaseName].push(phaseTicks);
+      huntCaught = false;
+      events.push(`${seconds(round.elapsed)}s cycle ${phaseName} → ${phaseNow} after ${seconds(phaseTicks)} s`);
+      const order = { calm: 'signs', signs: 'hunt', hunt: 'release', release: 'calm' } as Record<string, string>;
+      if (order[phaseName] !== phaseNow && !(phaseName === 'signs' && phaseNow === 'release') && !(phaseNow === 'calm' && round.flipTick !== undefined && round.elapsed - round.flipTick <= 2)) badPhase++;
+      if (phaseNow === 'hunt') huntsStarted++;
+      phaseName = phaseNow;
+      phaseTicks = 0;
+    }
+    phaseTicks++;
+    if (pose.state === 'EjectPlayer' && previous.state !== 'EjectPlayer' && round.elapsed - talkedAt > 1) {
+      const was = pose.cycle?.phase ?? 'calm';
+      if (was === 'release') { teaCatches++; events.push(`${seconds(round.elapsed)}s CATCH IN THE TEA`); }
+      else if (was === 'hunt') { huntCatches++; huntCaught = true; } else calmCatches++;
+    }
     if (round.act === 3 && round.flipTick !== undefined && round.elapsed > round.flipTick + ACTS.stareTicks
       && pose.state === 'Routine') routineInHunt++;
     if (round.act === 3 && pose.moving && pose.state === 'Hunt') {
@@ -511,6 +539,8 @@ function simulate(index: number) {
     stuck, maxStillSeconds: seconds(maxStill), violations, windowsOpened,
     checks1: checks[1], checks2: checks[2], checks3: checks[3], unfinishedChecks,
     longestCheckSeconds: seconds(longestCheckTicks), routineInHunt, noises: noisesHeard,
+    hunts: huntsStarted, teaCatches, huntCatches, calmCatches, badPhase,
+    phaseRuns,
     hallSpeed: +hallSpeed.toFixed(2), roomSpeed: +roomSpeed.toFixed(2), visits: previous.visits,
     radiatorsOpened: heat.opened, radiatorsClosed: heat.closes, heatOffs: heat.offs, thermostatMoves: heat.moves, flipAt: round.flipTick === undefined ? '-' : seconds(round.flipTick),
     lures: `${placed.clothes}/${placed.water}/${placed.light}`, taken: `${taken.clothes}/${taken.water}/${taken.light}`,
@@ -554,7 +584,7 @@ const results = Array.from({ length: roundCount }, (_, index) => simulate(index)
 console.table(results.map(({ roomTicks: _r, events: _e, takenClothes: _c, takenWater: _w, takenLight: _l, outcomes: _o,
   grabs: _g, catches: _k, unended: _u, longestWalk: _lw, longWalks: _ls, drops: _d, captiveWalls: _cw, worstTarget: _wt,
   badTargets: _bt, ghostTarget: _gt, ghosts: _gh, cutByFlip: _cf, knocks: _kn, followed: _fo, reached: _re, ignoredIn: _ig,
-  iceAt: _ia, hungAt: _ha, cracks: _cr, wrongUses: _wu, slipsFound: _sf, carrierCaught: _cc, redChecks: _rc, longestAway: _la, redCracksOut: _ro, ...row }) => row));
+  iceAt: _ia, hungAt: _ha, cracks: _cr, wrongUses: _wu, slipsFound: _sf, carrierCaught: _cc, redChecks: _rc, longestAway: _la, redCracksOut: _ro, phaseRuns: _pr, hunts: _hu, teaCatches: _tc, huntCatches: _hc, calmCatches: _cc2, badPhase: _bp, ...row }) => row));
 console.log('Step 4 catches (catches = sitcom/survive/escape/ghost)');
 console.table(results.map(({ round, act, grabs, catches, cutByFlip, unended, longestWalk, longWalks, drops, captiveWalls, worstTarget, badTargets, ghostTarget, ghosts }) =>
   ({ round, act, grabs, catches, cutByFlip, unended, longestWalk, longWalks, drops, captiveWalls, worstTarget, badTargets, ghostTarget, ghosts })));
@@ -599,15 +629,28 @@ const total = (key: 'takenClothes' | 'takenWater' | 'takenLight' | 'fixed' | 'dr
 console.log(`Lures (placed/taken columns are clothes/water/light): taken clothes ${total('takenClothes')}, water ${total('takenWater')}, `
   + `light ${total('takenLight')}; stretches fixed ${total('fixed')}, dropped ${total('dropped')}, still open ${total('open')}; `
   + `followed in act 3 (piles/taps left from act 2) ${total('act3Pulls')}; longest Distracted ${Math.max(...results.map((r) => +r.longestDistracted))} s`);
+// M-026 step 4: the rhythm.
+const runs = (key: string) => results.flatMap((r) => r.phaseRuns[key]).map((t) => t / HZ);
+const span = (list: number[]) => list.length ? `${Math.min(...list).toFixed(1)}–${Math.max(...list).toFixed(1)} s (n ${list.length})` : '-';
+console.table(results.map(({ round, hunts, huntCatches, calmCatches, teaCatches, badPhase }) => ({ round, hunts, huntCatches, calmCatches, teaCatches, badPhase })));
+console.log(`Cycle: calm ${span(runs('calm'))}, signs ${span(runs('signs'))}, hunt ${span(runs('hunt'))}, tea ${span(runs('release'))}`);
+// The hunt can run over its time by a chase and a lecture (up to ~1 min); signs and tea never.
+// Signs wait for him to be free (a chase can be on); the tea clock stops for the 3 s stare after an escape.
+const badSigns = runs('signs').filter((s) => s < CYCLE.signsHorror[0] - .1 || s > CYCLE.signs[1] + 20);
+const badTea = runs('release').filter((s) => s < CYCLE.release[0] - .1 || s > CYCLE.release[1] + 3.1);
+const badHunt = runs('hunt').filter((s) => s < CYCLE.hunt[0] - .1);
+console.log(`Out of range: signs ${badSigns.length}, tea ${badTea.length}, short hunts ${badHunt.length}`);
 if (process.argv.includes('--events')) {
   for (const r of results) { console.log(`Round ${r.round} / variant ${r.variant}`); for (const e of r.events) console.log(`  ${e}`); }
 }
 const failures = results.filter((r) => r.stuck || r.violations || r.unfinishedChecks || r.routineInHunt
+  || r.teaCatches || r.badPhase || !r.hunts
   || r.checks1 || r.act !== 3 || (r.hallSpeed && r.roomSpeed && r.hallSpeed <= r.roomSpeed) || r.open
   || r.unended || r.longWalks || r.badTargets || r.ghostTarget || r.captiveWalls);
 console.log(`${results.length - failures.length}/${results.length} rounds passed (never stuck, no wall, every check ends, `
   + `no act 1 checks, reaches act 3, hunts faster in the hall, every lure ends, every catch ends, no ear walk over 25 s, `
   + `no chase of a ghost or an offline player over 3 s, captive never in a wall).`);
+if (badSigns.length || badTea.length || badHunt.length) { console.error('Cycle phases out of range'); process.exitCode = 1; }
 if (failures.length) {
   console.error(`Failed rounds: ${failures.map((r) => r.round).join(', ')}`);
   process.exitCode = 1;

@@ -68,6 +68,18 @@ export const HUNT = {
   spareTicks: 4 * HZ,
 } as const;
 
+/** M-026, Sebi's rhythm (fun pass B): calm (his habits) → signs (lights flicker, a warning line, the TV says so)
+ *  → hunt (fast, whoever he sees is caught) → release (tea in the kitchen, nobody caught). Seconds, [min, max].
+ *  In the horror act the signs are shorter and calm is shorter; outside a hunt, act 3 catches only up close. */
+export const CYCLE = {
+  calm: { 1: [100, 130], 2: [60, 80], 3: [35, 50] } as Record<1 | 2 | 3, readonly [number, number]>,
+  signs: [5, 8], signsHorror: [3, 4], hunt: [20, 30], release: [30, 40],
+  /** Hunting speed (m/s) in every act; the hall boost of act 3 still applies on top. */
+  huntWalk: 1.9,
+  /** Act 3 outside a hunt: he catches only whoever he sees this close. */
+  closeCatch: 1.6,
+} as const;
+
 /** Lures (gameplay v2 §6b): clothes thrown on the floor, a light a player switched on, water left running. He walks
  *  over, fixes it for `fixTicks`, and ignores that kind of lure for `cooldownTicks` from the moment it pulled him
  *  (so turning the tap off before he arrives still costs the cooldown), and every lure for `gapTicks` after one

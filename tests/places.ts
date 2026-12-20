@@ -115,6 +115,13 @@ export function skipErrand(room: Room) {
   (room as unknown as { red: { thermostat: string } }).red.thermostat = 'hung';
 }
 
+/** M-026: Sebi stays in the calm of his rhythm (no signs, hunt or tea) for tests of what he does in between.
+ *  Takes a Sebi or a Room (whose current Sebi it is). */
+export function calm(target: unknown) {
+  const sebi = ((target as { sebi?: unknown }).sebi ?? target) as { cycleLeft: number };
+  sebi.cycleLeft = Infinity;
+}
+
 /** M-026: helpers off-screen keep every radiator open (Sebi closes them; they open them again). Call once per tick. */
 export function keepRadiatorsOpen(room: Room) {
   const inside = room as unknown as { open: string[] };

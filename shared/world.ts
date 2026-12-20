@@ -10,7 +10,7 @@ import { LURE } from './constants.ts';
 import { pieceRoom, RADIUS } from './level/motion.ts';
 import type { Snapshot } from './protocol.ts';
 import { ro } from './strings.ro.ts';
-import { AMBIENT, FOG, HAZE, setLook } from './level/look.ts';
+import { AMBIENT, FOG, HAZE, flicker, flickerLevel, setLook } from './level/look.ts';
 import { createKeyLight } from './level/keylight.ts';
 import { createHeaters } from './heaters.ts';
 
@@ -326,8 +326,13 @@ export function createWorld(security = false) {
         || !!stat && (stat.carried || stat.room !== 'sebi');
     }
     const sebi = state.sebi;
-    npcRoom = sebi ? roomAt(sebi) : undefined;
-    npc.group.visible = !!sebi;
+    // M-026: in the horror act the cameras lose him during a hunt (the TV only; the phones still see him).
+    const lostOnCameras = security && horror && sebi?.cycle?.phase === 'hunt';
+    npcRoom = sebi && !lostOnCameras ? roomAt(sebi) : undefined;
+    npc.group.visible = !!sebi && !lostOnCameras;
+    // M-026: the signs of a hunt: the lights of the room he stands in flicker.
+    const signs = sebi?.cycle?.phase === 'signs' ? roomAt(sebi) : undefined;
+    flicker(signs, signs ? flickerLevel(performance.now()) : 1);
     if (sebi) {
       npc.group.position.set(sebi.x, 0, sebi.z);
       npc.group.rotation.y = sebi.yaw;

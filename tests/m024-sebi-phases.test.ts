@@ -11,7 +11,7 @@ import { landmarks, roomAt } from '../shared/level/apartment.ts';
 import { canHide, hideSpots, spotRoom, standSpot, targetsInView } from '../shared/level/motion.ts';
 import { sees } from '../server/navigation.ts';
 import type { Player } from '../shared/protocol.ts';
-import { answerLecture, behind, inFront, sebiAnswer } from './places.ts';
+import { answerLecture, behind, calm as rhythmCalm, inFront, sebiAnswer } from './places.ts';
 
 /** Open kitchen floor north of the lecture spot (step 4 releases there). */
 const SWEATER_DIR = { x: 0, z: -1 };
@@ -39,6 +39,7 @@ const seeded = (seed: number) => () => { seed = (seed * 16807) % 2147483647; ret
 test('act 1: the routine visits every stop, opens the window at the air stop and switches lights off', () => {
   for (const variant of [0, 1]) {
     const sebi = new Sebi(variant);
+    rhythmCalm(sebi);
     const round = new ThermalRound();
     const w = world(round);
     const reached: string[] = [];
@@ -211,6 +212,8 @@ test('act 3 hunts after the stare: never Routine, faster in the hall than in roo
   const w = world(round);
   (round as unknown as { phase: string }).phase = 'playing';
   sebi.flip();
+  // His act 3 walk between rooms (the calm of his rhythm; a hunt is faster still, see m026-cycles).
+  rhythmCalm(sebi);
   const states = new Set<string>();
   let hall = 0, rooms = 0, ticks = 0;
   for (; ticks < 300 * HZ; ticks++) {

@@ -4,6 +4,7 @@ import { heaters, RED, roomAt } from '../shared/level/apartment.ts';
 import { redObjective } from '../shared/highlight.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 import { feeds, roomOccupants, timer, two } from './cameras.ts';
+import { lost } from './focus.ts';
 
 const cream = '#fff6db';
 const navy = '#111e2c';
@@ -140,20 +141,25 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     ctx.lineTo(77, 299);
     ctx.lineTo(85, 303);
     ctx.stroke();
-    const urgent = state.tick < flashUntil || npc?.state === 'GoToThermostat';
+    const phase = npc?.cycle?.phase;
+    const urgent = state.tick < flashUntil || npc?.state === 'GoToThermostat' || phase === 'signs' || phase === 'hunt';
     const open = state.windows.map((id) => roomNames[id as keyof typeof roomNames]).join(', ');
     // Act 3: where the thermostat is, with the ice counter while it is frozen in.
     const objective = state.red && redObjective(state)
       + (state.red.thermostat === 'ice' ? ' · ' + redDoor.ice(Math.min(state.red.found.length, REDROOM.need), REDROOM.need) : '');
     // One line, most pressing first: the alert, the gas-bill safe window, an open window, the next alert.
     const watch = state.tick < flashUntil ? monitor.alert
+      // M-026: the signs and the hunt beat everything; the tea is a safe window like the gas bill.
+      : phase === 'signs' ? monitor.signs
+      : phase === 'hunt' ? monitor.hunting
+      : phase === 'release' && npc?.cycle ? monitor.tea(npc.cycle.left)
       : objective ? objective
       : npc?.state === 'GoToThermostat' ? monitor.approaching
       : npc?.left ? monitor.safe(npc.left)
       : npc?.state === 'Stuck' ? monitor.stuck
       : open ? monitor.draft(open)
       : npc?.nextAlert ? monitor.next(npc.nextAlert) : monitor.calm;
-    const calm = !urgent && (npc?.left || npc?.state === 'Stuck' || !open);
+    const calm = !urgent && (npc?.left || npc?.state === 'Stuck' || phase === 'release' || !open);
     // The label keeps its place while the line fits beside it; a long line gets the whole row.
     const font = (size: number) => '800 ' + size + 'px "Avenir Next", system-ui, sans-serif';
     ctx.font = font(26);
@@ -274,9 +280,11 @@ export function createOverlay(canvas: HTMLCanvasElement) {
       caption = voice[npc.say.id] ?? '';
       captionUntil = state.tick + Math.max(3 * HZ, caption.length * 1.4);
     }
-    const speaking = npc && state.tick < captionUntil ? roomAt(npc) : undefined;
+    // M-026: in an act 3 hunt the cameras lose him; no caption on a feed either (it would give his room away: the
+    // phones still hear him, positioned).
+    const speaking = npc && state.tick < captionUntil && !lost(state) ? roomAt(npc) : undefined;
     const key = [canvas.width, canvas.height, remaining, stamp, state.temperature, state.heating,
-      Math.floor(state.holdTicks / HZ), npc?.state, npc?.nextAlert, state.tick < flashUntil,
+      Math.floor(state.holdTicks / HZ), npc?.state, npc?.nextAlert, state.tick < flashUntil, npc?.cycle?.phase, npc?.cycle?.left,
       debug && npc?.seen.length, ...roster, [...hiding].join(), [...away].join(), state.windows.join(), npc?.left, state.knock && state.tick - state.knock.tick < 2 * HZ && state.knock.tick,
       speaking && said, state.act, state.red?.thermostat, state.red?.found.length,
       state.heat?.open.join(), JSON.stringify(state.heat?.thermostat), state.heat?.thermostat.shown && state.tick % 10 < 6,

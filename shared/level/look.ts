@@ -81,6 +81,24 @@ export function setLook(horror: boolean, dark: readonly string[] = darkLook) {
 }
 setLook(false);
 
+let flickering: RoomId | undefined;
+/** M-026, the signs of a hunt: the room's light at `level` (1 = as set by setLook). Uniform values only, so it
+ *  never compiles anything. `room` undefined puts the last flickering room back. */
+export function flicker(room: RoomId | undefined, level: number) {
+  if (flickering && flickering !== room) tintAt(flickering, 1);
+  flickering = room;
+  if (room) tintAt(room, level);
+}
+function tintAt(room: RoomId, level: number) {
+  const look = horrorLook || darkLook.includes(room) ? HORROR_LOOK : LOOK[room];
+  lights.get(room)!.tint.value.set(look.tint).multiplyScalar(look.gain * level);
+}
+/** A failing bulb: mostly on, short dips, now and then nearly out. */
+export function flickerLevel(ms: number) {
+  const t = ms / 1000, n = Math.sin(t * 37.1) + Math.sin(t * 23.3 + 1.7) + .6 * Math.sin(t * 61.7);
+  return n > 1.55 ? .15 : n > .9 ? .4 : 1;
+}
+
 /** GLSL for a lightmap texel through the room's curve (phones and the TV's WebGL path). */
 export const CURVE_PARS = 'uniform float lightCurve;\nuniform vec3 lightTint;';
 export const curved = (texel: string) => `( pow( max( ${texel}, vec3( 0.0 ) ), vec3( lightCurve ) ) * lightTint )`;

@@ -5,7 +5,7 @@ import { Sebi } from '../server/sebi.ts';
 import { ThermalRound } from '../server/thermal.ts';
 import { HEAT, HZ } from '../shared/constants.ts';
 import { heaters, roomAt, walls } from '../shared/level/apartment.ts';
-import { door, heatWorld, piece, world } from './places.ts';
+import { calm, door, heatWorld, piece, world } from './places.ts';
 
 test('Sebi sees forward within a 90 degree cone and five metre range', () => {
   // In the open living room, over the rug.
@@ -66,6 +66,7 @@ const degreeSeconds = HEAT.degreeTicks / heaters.length / HZ;
 function simulate(variant: 0 | 1) {
   const round = new ThermalRound();
   const sebi = new Sebi(variant);
+  calm(sebi);
   const closed = ['sebi'];
   const snapshot = () => sebi.snapshot();
   const heat = heatWorld(heaters.map((h) => h.room));

@@ -154,7 +154,10 @@ export interface LectureView {
 }
 
 export type SebiState = 'Routine' | 'GoToThermostat' | 'Investigate' | 'Lecture'
-  | 'Debate' | 'Distracted' | 'EjectPlayer' | 'Stare' | 'Check' | 'Hunt' | 'Stuck' | 'Carry' | 'RedCheck';
+  | 'Debate' | 'Distracted' | 'EjectPlayer' | 'Stare' | 'Check' | 'Hunt' | 'Stuck' | 'Carry' | 'RedCheck'
+  | 'Signs' | 'Tea';
+/** M-026: where Sebi is in his rhythm (see CYCLE). */
+export type CyclePhase = 'calm' | 'signs' | 'hunt' | 'release';
 export interface SebiSnapshot extends Intent {
   state: SebiState;
   activity: string;
@@ -177,4 +180,6 @@ export interface SebiSnapshot extends Intent {
   lure?: { kind: 'clothes' | 'light' | 'water' | 'radiator'; id: string };
   /** Seconds left of the gas bill: the safe window the TV announces. */
   left?: number;
+  /** M-026: his rhythm and the seconds left of this phase (signs, hunt and tea are announced). */
+  cycle?: { phase: CyclePhase; left: number };
 }

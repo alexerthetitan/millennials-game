@@ -1,4 +1,4 @@
-import { ACTS, CHECK, EJECT, HABIT, HEAR, HEAT, HUNT, HZ, LECTURE, LURE, REDROOM, SEBI, type Act, type Character } from '../shared/constants.ts';
+import { ACTS, CHECK, CYCLE, EJECT, HABIT, HEAR, HEAT, HUNT, HZ, LECTURE, LURE, REDROOM, SEBI, type Act, type Character } from '../shared/constants.ts';
 import { LINE_SECONDS } from '../shared/voice-lines.ts';
 import { Lecture, TakeDeck, type Outcome } from './lecture.ts';
 import { doors, inRed, landmarks, RED, roomAt, rooms, type Point, type RoomId } from '../shared/level/apartment.ts';
@@ -10,6 +10,7 @@ import { route, sees } from './navigation.ts';
 import { routines } from './routines.ts';
 import type { ThermalRound } from './thermal.ts';
 import type { Stat } from './room.ts';
+import type { CyclePhase } from '../shared/protocol.ts';
 
 /** M-026: what he can do to the heating. Closing a radiator, switching the thermostat off, lifting it off its wall to
  *  carry it, and hanging it (taped) in another room. */
@@ -33,6 +34,9 @@ export interface Lure extends Point { kind: 'clothes' | 'light' | 'water' | 'rad
 const LURE_LINE = { clothes: 'L05', light: 'L08', water: 'W01' } as const;
 /** M-026: what he says closing a radiator, in escalation order (1st mild, then annoyed, then a threat), per round. */
 export const RADIATOR_LINES = ['R5', 'R1', 'R3', 'R2', 'R4'] as const;
+/** M-026: the warning when a hunt is coming (signs), and the tea line of the release. */
+export const WARNINGS = ['H1', 'H2', 'H3', 'H4'] as const;
+export const TEA = ['E1', 'E2'] as const;
 
 /** What Sebi reads and changes each tick: the round, doors, lights and windows (he opens doors on his way, turns
  *  lights off and opens windows as habits), the sounds of this tick, and the players he could see (hidden ones are
@@ -112,6 +116,14 @@ export class Sebi {
   private lureFree = 0;
   /** Radiators he closed this round (M-026): picks the next line of the radiator pool. */
   closes = 0;
+  /** M-026, his rhythm: the phase and the ticks left in it (a phase that is up waits until he is free to change). */
+  private cycle: CyclePhase = 'calm';
+  private cycleLeft = 0;
+  /** At the kettle (his tea line said). */
+  private brewing = false;
+  private cycles = 0;
+  /** Where the players are (connected, not hidden): a hunt heads for their rooms. */
+  private prey: Point[] = [];
   /** Which leg of a red-door trip he is on (carrying the thermostat there, or one of his checks), and when the next
    *  check is due. */
   private errand = 0;
@@ -137,7 +149,11 @@ export class Sebi {
     const { x, z, yaw, seconds } = this.destination;
     this.pose = { x, z, yaw };
     this.remaining = seconds * HZ;
+    this.cycleLeft = this.span(CYCLE.calm[1]);
   }
+
+  /** A random length in [min, max] seconds, in ticks. */
+  private span([min, max]: readonly [number, number]) { return Math.round((min + (max - min) * this.random()) * HZ); }
 
   /** A new furniture layout (M-025 step 0): step out of a piece that now stands where he does, and plan the walk he
    *  is on again around the moved pieces. */
@@ -157,6 +173,7 @@ export class Sebi {
   private get speed() {
     if (this.state === 'EjectPlayer') return this.holding ? SEBI.walk : EJECT.chase;
     if (this.state === 'GoToThermostat') return SEBI.response * SEBI.speedFactor ** this.alerts;
+    if (this.cycle === 'hunt' && this.state === 'Hunt') return CYCLE.huntWalk * (roomAt(this.pose) === 'hall' ? HUNT.hallBoost : 1);
     if (this.act < 3) return SEBI.walk;
     // Act 3: quicker than a sneaking player everywhere, and fast in the hall (rooms stay survivable).
     return HUNT.walk * (roomAt(this.pose) === 'hall' ? HUNT.hallBoost : 1);
@@ -194,8 +211,57 @@ export class Sebi {
       this.path = route(this.pose, redPoints.entry);
       return;
     }
-    if (world.round.act === 3) this.hunt();
+    if (this.cycle === 'release') this.travel('Tea', landmarks.lecture.sebi);
+    else if (world.round.act === 3 || this.cycle === 'hunt') this.hunt();
     else this.travel('Routine', this.destination);
+  }
+
+  /** Free to change phase: walking his routine or the flat, not dealing with anyone, not on an errand. */
+  private free(world: World) {
+    return !this.busy && !this.reading && !inRed(this.pose)
+      && (this.state === 'Routine' || this.state === 'Hunt' || this.state === 'Investigate' || this.state === 'Tea')
+      && !(world.round.act === 3 && world.red.thermostat === 'wall');
+  }
+
+  /** The rhythm (fun pass B). Runs every tick before his state machine. */
+  private rhythm(world: World) {
+    const now = world.round.elapsed, act = world.round.act;
+    if (this.cycleLeft > 0) this.cycleLeft--;
+    if (this.cycleLeft > 0) return;
+    if (this.cycle === 'calm') {
+      if (!this.free(world) || this.state === 'Tea') return;
+      // Signs: he stops, the lights around him flicker, a warning line; time to hide.
+      this.cycle = 'signs';
+      this.cycleLeft = this.span(act === 3 ? CYCLE.signsHorror : CYCLE.signs);
+      this.check = this.lure = undefined;
+      this.state = 'Signs';
+      this.path = [];
+      this.say(WARNINGS[this.cycles % WARNINGS.length], now, 0, true);
+    } else if (this.cycle === 'signs') {
+      if (this.state !== 'Signs') { if (!this.free(world)) return; }
+      this.cycle = 'hunt';
+      this.cycleLeft = this.span(CYCLE.hunt);
+      this.hunt();
+      this.pause = 0;
+    } else if (this.cycle === 'hunt') {
+      // A chase or a lecture in progress finishes first; the lecture itself sends him to the tea.
+      if (this.busy || this.state === 'RedCheck') return;
+      this.release(world);
+    } else {
+      this.cycle = 'calm';
+      this.cycleLeft = this.span(CYCLE.calm[act]);
+      this.cycles++;
+      if (this.state === 'Tea') this.carryOn(world);
+    }
+  }
+
+  /** The release: off to the kitchen for tea; nobody is caught until it is drunk. */
+  private release(world: World) {
+    this.cycle = 'release';
+    this.cycleLeft = this.span(CYCLE.release);
+    this.check = this.lure = undefined;
+    if (!this.busy) this.travel('Tea', landmarks.lecture.sebi);
+    void world;
   }
 
   private resume(world: World) {
@@ -207,13 +273,14 @@ export class Sebi {
     this.trail = [];
     this.lecture = undefined;
     this.state = 'Routine';
-    if (thermostat && world.round.act < 3) this.travel('GoToThermostat', this.dial(world));
+    if (thermostat && world.round.act < 3 && this.cycle !== 'release') this.travel('GoToThermostat', this.dial(world));
     else this.carryOn(world);
   }
 
   /** Sebi saw `player` use something in front of him: he comes for their ear. */
   prank(player: Player) {
-    if (this.busy || this.reading || !this.seen.includes(player.character)) return false;
+    // M-026: the tea is a safe window, pranks included.
+    if (this.busy || this.reading || this.cycle === 'release' || !this.seen.includes(player.character)) return false;
     this.startChase(player);
     return true;
   }
@@ -247,6 +314,12 @@ export class Sebi {
     this.released = { character: lecture.character, outcome: lecture.outcome, asked: this.asked };
     // 2/3 at midnight: the player runs, and he gives them a few seconds before he hunts again.
     const escape = lecture.outcome === 'escape';
+    // M-026: a catch in a hunt (or a lecture that started in the signs) ends the hunt: the release follows the lecture (he is in the kitchen, the kettle is
+    // right there). A catch in the calm (a prank he saw, his room) sends him back to what he was doing.
+    if (this.cycle === 'hunt' || this.cycle === 'signs') {
+      this.cycle = 'release';
+      this.cycleLeft = this.span(CYCLE.release);
+    }
     this.resume(world);
     if (escape) {
       this.state = 'Stare';
@@ -340,6 +413,7 @@ export class Sebi {
 
   private travel(state: SebiState, target: Point) {
     const path = route(this.pose, target);
+    if (state === 'Tea') this.brewing = false;
     this.state = state;
     this.path = path;
     if (state === 'Routine') this.arrived = false;
@@ -358,6 +432,9 @@ export class Sebi {
     this.state = 'Stare';
     // One more: this tick's own countdown runs right after the flip.
     this.stare = ACTS.stareTicks + 1;
+    // The horror act starts calm (after his errand), on the act 3 clock.
+    this.cycle = 'calm';
+    this.cycleLeft = this.span(CYCLE.calm[3]);
     const lens = feeds.find((feed) => feed.id === roomAt(this.pose));
     if (lens) this.pose.yaw = Math.atan2(-(lens.x - this.pose.x), -(lens.z - this.pose.z));
   }
@@ -537,10 +614,16 @@ export class Sebi {
 
   /** Act 3 has no routine: he walks from room to room, stops, looks, checks a hiding spot, moves on. */
   private hunt() {
-    // Andrei's room is behind the red door now: not part of the flat any more.
-    const options = rooms.map((room) => room.id).filter((id) => id !== roomAt(this.pose) && id !== RED.door);
-    this.huntRoom = options[Math.floor(this.random() * options.length)] ?? 'hall';
-    this.pause = HUNT.pauseTicks;
+    // Andrei's room is behind the red door in act 3: not part of the flat any more.
+    const here = roomAt(this.pose);
+    const flat = rooms.map((room) => room.id).filter((id) => id !== RED.door || this.act < 3);
+    const options = flat.filter((id) => id !== here);
+    // M-026: a hunt heads for a room where a player is (he knows the flat's noises), his own included; otherwise any
+    // other room.
+    const warm = this.cycle === 'hunt' ? [...new Set(this.prey.map((p) => roomAt(p)))].filter((id) => flat.includes(id)) : [];
+    const from = warm.length ? warm : options;
+    this.huntRoom = from[Math.floor(this.random() * from.length)] ?? 'hall';
+    this.pause = this.cycle === 'hunt' ? HZ : HUNT.pauseTicks;
     this.state = 'Hunt';
     this.path = route(this.pose, landmarks.patrol[this.huntRoom]);
   }
@@ -596,8 +679,11 @@ export class Sebi {
         this.errand = this.fixing = 0;
         while (this.nextAlert !== null && round.temperature >= this.nextAlert) this.alerts++;
         this.travel('Carry', this.dial(world));
-      } else this.hunt();
+      } else if (this.cycle === 'release') this.travel('Tea', landmarks.lecture.sebi);
+      else this.hunt();
     }
+    this.prey = world.players.filter((p) => p.connected).map((p) => ({ x: p.x, z: p.z }));
+    if (this.state !== 'Stare') this.rhythm(world);
     // A check of the red room is due (sooner with every crack, at once after a wrong USE in there).
     // A timed look waits until he is free; a wrong USE pulls him from a lure or a walk to the heat as well. Never
     // from a look into a hiding spot he is standing at, a lecture or an ear walk.
@@ -611,7 +697,8 @@ export class Sebi {
     }
     if (!this.busy && !this.reading && !inRed(this.pose) && this.state !== 'RedCheck') {
       const mounted = world.red.thermostat === 'wall' || world.red.thermostat === 'hung';
-      if (mounted && this.nextAlert !== null && round.temperature >= this.nextAlert) {
+      // Alerts wait for the calm (a hunt or the tea first): they count as one trip when he gets to them.
+      if (mounted && this.cycle === 'calm' && this.state !== 'Signs' && this.nextAlert !== null && round.temperature >= this.nextAlert) {
         // Alerts missed while he was busy count as one: a single trip to the thermostat.
         while (this.nextAlert !== null && round.temperature >= this.nextAlert) this.alerts++;
         if (round.act < 3) this.say(this.alerts <= 1 ? 'L01' : round.temperature >= 13 ? 'L02' : 'L03', now, 8);
@@ -620,8 +707,8 @@ export class Sebi {
         this.travel('GoToThermostat', this.dial(world));
       }
       // On his way to a lure, or fixing it, he does not turn for footsteps (they would restart the fix forever).
-      if (this.state !== 'Distracted') this.listen(world);
-      this.tempt(world);
+      if (this.state !== 'Distracted' && (this.cycle === 'calm' || this.cycle === 'hunt') && this.state !== 'Signs') this.listen(world);
+      if (this.cycle === 'calm') this.tempt(world);
     }
     // The lure he was walking to is gone (someone turned the water off): never mind.
     if (this.state === 'Distracted' && !world.lures.some((l) => l.kind === this.lure?.kind && l.id === this.lure.id)) {
@@ -674,7 +761,7 @@ export class Sebi {
         case 'Hunt':
           if (this.pause === HUNT.pauseTicks) this.say('L14', now, HUNT.mutterSeconds);
           if (--this.pause > 0) break;
-          if (!this.huntRoom || !this.startCheck(this.huntRoom, world)) this.hunt();
+          if (round.act === 1 || !this.huntRoom || !this.startCheck(this.huntRoom, world)) this.hunt();
           break;
         case 'Routine': {
           const stop = this.destination;
@@ -706,16 +793,29 @@ export class Sebi {
         case 'RedCheck':
           this.redCheck(world);
           break;
+        case 'Signs':
+          // He stands and looks around, slowly.
+          this.pose.yaw += .045;
+          break;
+        case 'Tea':
+          if (!this.brewing) {
+            this.brewing = true;
+            this.pose.yaw = landmarks.lecture.sebi.yaw;
+            this.say(TEA[this.cycles % TEA.length], now);
+          }
+          break;
         case 'Debate': case 'Stare': break;
         case 'Lecture': break;
       }
     }
     this.seen = this.reading ? []
       : players.filter((p) => p.connected && this.sight(p, world)).map((p) => p.character);
-    if (this.busy || this.reading) return;
-    if (round.act === 3) {
-      // The hunt: whoever he sees gets the lecture.
-      const prey = players.find((p) => this.seen.includes(p.character) && (this.spared.get(p.character) ?? 0) <= now);
+    if (this.busy || this.reading || this.cycle === 'release') return;
+    const hunting = this.cycle === 'hunt';
+    if (round.act === 3 || hunting) {
+      // The hunt: whoever he sees gets the lecture. Act 3 outside a hunt: only whoever he walks into.
+      const prey = players.find((p) => this.seen.includes(p.character) && (this.spared.get(p.character) ?? 0) <= now
+        && (hunting || Math.hypot(p.x - this.pose.x, p.z - this.pose.z) <= CYCLE.closeCatch));
       if (prey) {
         this.say(`L17_${prey.character}`, now, 12);
         this.startChase(prey);
@@ -739,6 +839,7 @@ export class Sebi {
       visits: this.visits, seen: [...this.seen], ejections: this.ejections, lectures: this.lectures, target: this.target,
       ...(check ? { check } : {}), ...(this.line ? { say: this.line } : {}),
       ...(this.lure && this.state === 'Distracted' ? { lure: { kind: this.lure.kind, id: this.lure.id } } : {}),
-      ...(this.reading ? { left: Math.ceil(this.remaining / HZ) } : {}) };
+      ...(this.reading ? { left: Math.ceil(this.remaining / HZ) } : {}),
+      cycle: { phase: this.cycle, left: Math.ceil(this.cycleLeft / HZ) } };
   }
 }

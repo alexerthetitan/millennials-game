@@ -16,7 +16,7 @@ import { doors, inRed, landmarks, RED, roomAt, type Point } from '../shared/leve
 import { clues, redPoints } from '../shared/level/red.ts';
 import { blocked, canHide, distanceTo, hideSpots, RADIUS, targetsInView, type Scene } from '../shared/level/motion.ts';
 import type { RedState, SebiState, UseKind } from '../shared/protocol.ts';
-import { facing, sebiAnswer } from './places.ts';
+import { calm, facing, sebiAnswer } from './places.ts';
 
 type Pose = { x: number; z: number; yaw: number };
 type Session = { character: string | null; pose: Pose; ghost?: boolean; hidden?: string; carrying?: string; exiting?: number };
@@ -302,6 +302,7 @@ test('his looks into the red room: 40 s after the errand, then 34 / 28 / 22 s wi
   t.hideIn('rada', 'redBed');
   assert.equal(t.seat('rada').hidden, 'redBed');
   t.held.rada = { breath: true };
+  calm(t.inside.sebi);
   let out = t.inside.round.elapsed;
   assert.equal(t.inner().redAt - out, REDROOM.checkTicks, 'the first look is due 40 s after the errand');
   for (const cracks of [0, 1, 2, 3]) {

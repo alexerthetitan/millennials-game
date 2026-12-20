@@ -147,3 +147,23 @@
 - Every room has a radiator (8): the five shell radiators under windows, towel rails in both baths, a panel in the hall.
   Ghost knocks work on all eight.
 - Steps 1 and 2 were committed together: without radiators, cutting hold-to-heat leaves no way to heat.
+- Step 4, Sebi's rhythm is a layer on top of his state machine (`cycle` calm → signs → hunt → release), with numbers in
+  `CYCLE` (calm 100–130 / 60–80 / 35–50 s per act, signs 5–8 s, act 3 3–4 s, hunt 20–30 s, tea 30–40 s). A phase that
+  is up waits until he is free (not chasing, lecturing, reading the bill, on the red-room errand), so a phase can run
+  long but never cuts a chase or a lecture in half.
+- Signs: he stops and turns on the spot, says a warning (H1–H4, urgent), the lights of the room he stands in flicker
+  (uniform-only dips, nothing compiles), the TV's watch line says "Sebi se uită după voi".
+- Hunt, all acts: faster walk (1.9 m/s, × hall boost), heads for a room with a player in it (random among them),
+  whoever he sees is caught. Act 1 hunts do not search hiding spots (act 1 still has no checks); acts 2–3 do. In act 3
+  the TV cameras do not show him during a hunt (phones still do), and the focus does not follow him.
+- Release = tea at the kitchen spot (E1/E2), nobody is caught; the TV shows "liber N s" like the gas bill. A lecture
+  that started in a hunt or in the signs goes straight to the release (talking to him during the signs defuses that
+  hunt, at the price of a lecture). A catch in the calm (a prank he saw, his room) does not.
+- Act 3 calm: he still walks the flat (state Hunt, normal speed) but catches only within 1.6 m.
+- Alerts, lures and noises wait for the calm (noises also count during a hunt); an alert pending through a hunt is
+  answered after the tea.
+- The tea is safe from pranks too (he sees them, he does not come). A wrong USE in the red room waits out the tea and
+  the signs in act 3 as well (he answers it once he is free).
+- A hunt can target any room with a player in it, his own included; Andrei's room is excluded only in act 3.
+- Act 3 hunt: no caption on any TV feed (it would show where he is); the phones still hear him.
+- "Quieter" horror signs: deferred to step 8 (voice volumes); step 4 only makes them shorter (3–4 s).
