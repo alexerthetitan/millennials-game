@@ -104,6 +104,54 @@ export interface Snapshot {
   paused?: boolean;
   /** M-027: furniture, items and builds. */
   items?: ItemsView;
+  /** M-028: the "Cine a dat drumul la căldură?" vote, while it runs and while its result is shown. */
+  vote?: VoteView;
+  /** M-028: a lecture's take, for everyone but the lectured player to vote on (only while they pick). */
+  advice?: AdviceView;
+  /** M-028: the end of a round: stars (won rounds) and the recap's titles. */
+  recap?: RecapView;
+}
+export interface VoteView {
+  id: number;
+  /** What he found: a radiator (its room) or the living-room TV. */
+  reason: 'radiator' | 'tv';
+  room?: string;
+  /** The living players: the faces on the phones. */
+  candidates: Character[];
+  /** Everyone who may vote (ghosts too), and who already has. */
+  voters: Character[];
+  voted: Character[];
+  counts: Partial<Record<Character, number>>;
+  /** Seconds left to vote (0 once the result is in). */
+  left: number;
+  /** Called to the kitchen. `unanimous`: every vote went to them. */
+  result?: Character;
+  unanimous?: boolean;
+  /** With the result, when known: whether the one called really did it (the recap says so; no phone shows it). */
+  guilty?: boolean;
+}
+export interface AdviceView {
+  /** The player in the lecture, and the take they are answering. */
+  character: Character;
+  key: string;
+  index: number;
+  total: number;
+  topic: string;
+  take: string;
+  answers: [string, string];
+  /** Votes for answer 0 and answer 1 so far, and who voted. */
+  split: [number, number];
+  voted: Character[];
+  seconds?: number;
+  midnight?: boolean;
+}
+export type RecapTitle = 'caught' | 'snitch' | 'favorite' | 'survivor';
+export interface RecapView {
+  /** Won rounds: 1–3 (see STARS). */
+  stars?: 1 | 2 | 3;
+  /** Round length in seconds. */
+  seconds: number;
+  titles: { key: RecapTitle; character: Character; n?: number }[];
 }
 export interface RedState {
   thermostat: 'wall' | 'sebi' | 'ice' | 'carried' | 'floor' | 'hung';
@@ -154,6 +202,9 @@ export interface Commands {
   ghost: (action: GhostAction) => void;
   /** The TV opened (true) or closed its F2 layout editor (dev only, M-025): the round stands still meanwhile. */
   edit: (on: boolean) => void;
+  /** M-028: a vote in "Cine a fost?" (a living player's character), and advice in someone else's lecture (0/1). */
+  vote: (character: Character) => void;
+  advise: (choice: number) => void;
 }
 export type GhostAction = { kind: 'knock'; room: string } | { kind: 'ping' };
 export interface Events {
@@ -182,6 +233,8 @@ export interface LectureView {
   /** Midnight: right answers so far. */
   score?: number;
   outcome?: 'sitcom' | 'survive' | 'escape' | 'ghost';
+  /** M-028: what the others voted Sebi would say (answer 0, answer 1), while the take is open. */
+  advice?: [number, number];
 }
 
 export type LureKind = 'clothes' | 'light' | 'water' | 'radiator' | 'zara' | 'cupon' | 'tv';

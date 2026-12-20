@@ -276,3 +276,25 @@
   is part of the TV unit's mesh), so it follows the room's visibility on the feeds and the layout. It decodes only
   while its TV is on and the plane was drawn in the last 0.7 s (frustum and room culling skip onBeforeRender). Sebi's
   TV is on in act 1; the living one while the remote's lure is on.
+
+## M-028 · Blame vote, stars and recap
+- Steps 1 (vote) and 2 (group lecture advice) share one commit: they share the poll card, the TV banner and the
+  protocol; step 3 (stars) and step 4 (recap) are separate commits.
+- "Cine a fost?": it starts when Sebi closes a radiator or switches the living-room TV off, and only with ≥ 2 living
+  players (the faces). Every connected player votes, ghosts too; nobody can vote for themselves. 5 s, closes early
+  when all have voted; a tie (or no votes) is drawn among the tied; the result shows 4 s. A player who joins or
+  reconnects during a poll votes in the next one.
+- The one voted is called: Sebi says V3 when the vote was unanimous (V1/V2 otherwise, or when V3 was said in the last
+  4 minutes) and comes for them without needing to see them, for up to 25 s (VOTE.callTicks; a plain chase gives up
+  in 6 s). He refuses (and says nothing) when he is busy (a lecture, his tea, stunned, the red room, Stare), when
+  pranks are off, or when he spares that player; a player who is hidden at the verdict, or hides during the called
+  chase, is not looked for (he only heard the name). The recap's snitch counts only votes that really sent someone.
+- Advice: the take of each lecture is shown to the others (phones, laptop, TV) during the pick; they vote A/B, the
+  lectured player sees the split live. Votes are taken only while the pick is open. The take and the two answers are
+  public (the answers in the same order everywhere, so they give nothing away); Sebi's right answer stays private.
+- Stars: 1 = won; 2 = won and nobody became a ghost; 3 = also under 11 minutes, or every lecture passed with 0 wrong
+  answers. A round with no lectures counts as "every lecture passed" (the simplest reading). Saved per level on the
+  TV (localStorage `millennials.level1.stars`, the best only). Question for Xer.
+- Recap titles: most caught; snitch of the night (most votes that sent someone to a lecture); Sebi's favourite
+  (fewest catches; only with > 1 player and not the most caught); last survivor (only when someone became a ghost:
+  the one living player, or the last ghost if all are).

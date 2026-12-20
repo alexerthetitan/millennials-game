@@ -11,6 +11,7 @@ import { approachable, outlineState, redObjective, shapeKey, useLabel } from '..
 import { targetShapes } from '../shared/level/blockout.ts';
 import { createOutline } from './outline.ts';
 import { lectureScreen } from './lecture.ts';
+import { pollCard } from './poll.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 import { caught, controls, desktop as keyboard, hiding, itemNames, monitor, redDoor, ro, roomNames } from '../shared/strings.ro.ts';
 import { createWorld } from '../shared/world.ts';
@@ -102,6 +103,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     sheetOpen = !!view;
     sermon.show(view);
   });
+  // M-028: "Cine a fost?" and the advice in someone else's lecture (the laptop's digits vote while it is up).
+  const ballot = pollCard(root, socket, me);
+  let pollOpen = false;
   // Sebi's voice comes from where he stands; in your own lecture he talks straight at you.
   const voice = createVoice({ positional: true, volume: 1 });
   const chase = createChase();
@@ -155,7 +159,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   function choose(i: number) {
     if (!pocket[i]) return;
     picked = picked === i ? undefined : i;
-    aimed.what = '';
+    aimed.what = undefined; // never equal to a fresh key ('' is "nothing aimed"): USE is redrawn (tester M-027)
     drawBag();
   }
   function discard(i: number) {
@@ -464,6 +468,11 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     window.addEventListener('keydown', (e) => {
       if (e.repeat) return;
       const letters = performance.now() - sheetAt > 600;
+      // M-028: a vote card up (and no lecture sheet of your own): the digits vote.
+      // Only when the digit names an enabled choice: otherwise it still picks a bag slot (review M-028).
+      const vote = pollOpen && !sheetOpen && /^Digit[1-4]$/.test(e.code)
+        ? root.querySelector<HTMLButtonElement>(`#poll:not([hidden]) button[data-poll="${e.code.slice(5)}"]:enabled`) : null;
+      if (vote) { vote.click(); return; }
       // M-027: 1–5 pick a slot, G drops the picked item (the digits answer the lecture while its sheet is up).
       if (!sheetOpen && !ghost && /^Digit[1-5]$/.test(e.code)) { choose(Number(e.code.slice(5)) - 1); return; }
       if (!sheetOpen && !ghost && e.code === 'KeyG' && picked !== undefined) { discard(picked); return; }
@@ -527,6 +536,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     clock.push(state);
     const player = state.players.find((p) => p.character === me)!;
     voice.update(state, { x: player.x, z: player.z, yaw }, player.held === 'lecture');
+    pollOpen = ballot.update(state);
     chase.set(chaseLevel(state, me));
     if (held !== !!player.held || notice.hidden === (player.held === 'ear')) {
       held = !!player.held;
@@ -559,7 +569,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       pocket = [...items];
       const again = kind ? pocket.indexOf(kind) : -1;
       picked = again >= 0 ? again : undefined;
-      aimed.what = '';
+      aimed.what = undefined; // redraw USE (tester M-027)
       drawBag();
     }
     world.setTorch(player.torch ? ITEMS.headTorch : 1);
@@ -698,6 +708,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     snow.dispose();
     socket.off('lecture', sermon.show);
     sermon.dispose();
+    ballot.dispose();
     chase.dispose();
     // On a win his last line is still said over the result screen.
     if (final) voice.finish(final); else voice.dispose();

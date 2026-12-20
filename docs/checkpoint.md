@@ -33,18 +33,21 @@ repo copy). Briefs: `logs/m026/tester-brief.md`, `logs/m026/reviewer-brief.md`; 
   tea line). Report written: Codex/Reports/M-026 - report.md. M-026 DONE.
 - NEXT was M-027.
 
-## M-027 · Items, inventory, co-op builds, TV video · IN PROGRESS
-- Steps 1–5 DONE (commit d140467): containers + items (shared/level/items.ts), server Items (server/items.ts), props
-  (shared/props.ts), bag on the phone/laptop bar (client/play.ts), cues. Reviewer-1 11 findings fixed (logs/m027/review-1),
-  tester (logs/m027/tester) 7/8 PASS + check 1 partial → fixed (shut aim left of the middle, items right of it; full bag;
-  opaque bag + name caption; lit fridge; balcony box rim; toolbox moved onto the shoe cabinet; fuse box at 2.1 m with a
-  bolt; tags only near or once started). Sims: sebi 20/20; sim-run 15/20 (40 rounds: 35/40 vs 36/40 on M-026 head, noise).
-  Look shots logs/m027/look/ (d-*, e-* after the fixes).
-- Step 6 (TV video) built, uncommitted at the time of writing: shared/tvs.ts, shared/video/*.mp4 (tools/video/make-tv.mjs),
-  hooks in shared/world.ts. Look shots logs/m027/look/tv3-* (both TVs, horror), fps with 4x CPU throttle 70.6 on / 72.6 off
-  (-2.8 %), paused when off / looked away (tv4-facts.json). Reviewer-2 running on logs/m027/step6.diff.
-- Then: commit step 6, a short tester re-check of the tester's fixes (optional), report Codex/Reports/M-027 - report.md
-  (item spawn table: SPAWNS in shared/level/items.ts), then M-028.
+## M-027 · Items, inventory, co-op builds, TV video · DONE in code (report still to write)
+- Steps 1–5 DONE (commit d140467), step 6 TV video DONE (commit cc6b681; reviewer-2 fixes in: blank map first, play()
+  back-off, prepare()). Tester-2 re-check (logs/m027/tester-2/): 0 console errors in 11 runs; shut/full bag/bag/TV PASS;
+  stale USE label after unpicking fixed in the M-028 steps 1–2 commit. Visual notes for the report (not fixed): fridge
+  inside panel + door photos, balcony box open tray too wide, fuse box behind the temperature pill from a stand, TVs not
+  visible on any camera feed, "USE" in English when the bag is full, trap tag reads like a bag count.
+- Still to do: Codex/Reports/M-027 - report.md (spawn table from SPAWNS; fps re-measure quietly with logs/m027/look/fps.ts).
+
+## M-028 · Blame vote, stars, recap · IN PROGRESS
+- Steps 1–2 (vote + group lecture advice) DONE (commit "M-028: steps 1-2"). Reviewer-1 8 findings: 1–5, 7 fixed, 6 is a
+  question (stars with no lectures), 8 minor. Sims after the fixes: sebi 20/20; run 17/20 wins, flip 6.7, win 12.1, polls
+  8.6/round, stars 1★×12 2★×5. Look shots logs/m028/look/a-*, b-* (laptop card re-shot after the CSS fix).
+- Step 3 (stars on result + level card, host/progress.ts) and step 4 (host/recorder.ts + host/recap.ts) are built in the
+  working tree; look run logs/m028/look/r-* (recap with 3 stills, 0.20 ms a still, stars saved). Next: reviewer on
+  steps 3–4, commit each, M-028 tester (TV + 2 phones + laptop), report, then M-029.
 
 ## Audio files available (added by Claude lead, 2026-12-20, between runs)
 - SFX in `shared/audio/sfx/<cue>.m4a`, already wired in `shared/sound.ts` (17 of 21 cues): powerCut, teethGrind, footstep,

@@ -160,3 +160,12 @@ export const ITEMS = {
   /** The head torch: how much brighter than the phone's own in act 3. */
   headTorch: 1.7,
 } as const;
+
+/** M-028: "Cine a dat drumul la căldură?" When Sebi finds a radiator open (or the living TV on), every phone gets
+ *  `ticks` to vote; the result stays on the screens for `showTicks`. */
+/** `callTicks`: how long he goes after the one called before he gives up (a plain chase gives up in 6 s). */
+export const VOTE = { ticks: 5 * HZ, showTicks: 4 * HZ, callTicks: 25 * HZ } as const;
+
+/** M-028: stars at the end of a won round: 1 won, 2 + nobody became a ghost, 3 + under `fastTicks` or every lecture
+ *  passed (no wrong answer). */
+export const STARS = { fastTicks: 11 * 60 * HZ } as const;

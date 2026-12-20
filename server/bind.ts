@@ -97,6 +97,9 @@ export function bind(io: Hub, room: Room, url: string, qr: string, { layout }: {
       room.answer(peer.id, choice);
       whisper(peer.id);
     });
+    // M-028: a vote and advice change what every screen shows: published on the next tick.
+    peer.on('vote', (character) => { if (!editing.size) room.vote(peer.id, character); });
+    peer.on('advise', (choice) => { if (!editing.size) room.advise(peer.id, choice); });
     peer.on('disconnect', () => {
       phones.delete(peer.id);
       room.disconnect(peer.id);

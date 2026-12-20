@@ -1,6 +1,6 @@
 import type { Connection } from '../shared/connection.ts';
 import type { LectureView } from '../shared/protocol.ts';
-import { lecture as text } from '../shared/strings.ro.ts';
+import { lecture as text, poll } from '../shared/strings.ro.ts';
 
 /** The private lecture overlay. The server decides every stage; the phone only shows it and sends a choice. */
 export function lectureScreen(root: HTMLElement, socket: Connection) {
@@ -12,6 +12,9 @@ export function lectureScreen(root: HTMLElement, socket: Connection) {
   root.append(panel);
   let shown = '';
   let timer: HTMLElement | undefined;
+  // M-028: what the others voted, live under the two answers.
+  let advice: HTMLElement | undefined;
+  const split = (view: LectureView) => view.advice && view.advice[0] + view.advice[1] ? poll.split(view.advice[0], view.advice[1]) : poll.splitNone;
   let grumbling: ReturnType<typeof setInterval> | undefined;
 
   function button(label: string, choice: number, kind = '') {
@@ -31,10 +34,11 @@ export function lectureScreen(root: HTMLElement, socket: Connection) {
     const key = view ? view.stage + ':' + view.index : '';
     if (key === shown) {
       if (timer && view?.seconds !== undefined) timer.textContent = text.seconds(view.seconds);
+      if (advice && view) advice.textContent = split(view);
       return;
     }
     shown = key;
-    timer = undefined;
+    timer = advice = undefined;
     clearInterval(grumbling);
     panel.hidden = !view || view.stage === 'done';
     panel.dataset.stage = view?.stage ?? '';
@@ -74,6 +78,8 @@ export function lectureScreen(root: HTMLElement, socket: Connection) {
     if (view.stage === 'pick') {
       line('p', text.pick, 'prompt');
       row.append(button(view.answers[0], 0, 'a'), button(view.answers[1], 1, 'b'));
+      card.append(row);
+      advice = line('p', split(view), 'advice');
     } else if (view.stage === 'right') {
       line('p', text.right, 'right');
     } else if (view.stage === 'miss') {
@@ -91,7 +97,7 @@ export function lectureScreen(root: HTMLElement, socket: Connection) {
       let i = 0;
       grumbling = setInterval(() => { noise.textContent = text.sounds[++i % text.sounds.length]; }, 420);
     }
-    if (row.childElementCount) card.append(row);
+    if (row.childElementCount && view.stage !== 'pick') card.append(row);
   }
 
   return {

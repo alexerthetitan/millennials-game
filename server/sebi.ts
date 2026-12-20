@@ -1,4 +1,4 @@
-import { ACTS, CHECK, CYCLE, EJECT, HABIT, HEAR, HEAT, HUNT, HZ, ITEMS, LECTURE, LURE, REDROOM, SEBI, TALK, type Act, type Character } from '../shared/constants.ts';
+import { ACTS, CHECK, CYCLE, EJECT, HABIT, HEAR, HEAT, HUNT, HZ, ITEMS, LECTURE, LURE, REDROOM, SEBI, TALK, VOTE, type Act, type Character } from '../shared/constants.ts';
 import { LINE_SECONDS } from '../shared/voice-lines.ts';
 import { Lecture, TakeDeck, type Outcome } from './lecture.ts';
 import { doors, inRed, landmarks, RED, roomAt, rooms, type Point, type Rect, type RoomId } from '../shared/level/apartment.ts';
@@ -86,6 +86,9 @@ export class Pool {
   }
 }
 export const TEA = ['E1', 'E2'] as const;
+/** M-028: the vote's result. V3 when every vote went to the one called, else V1/V2. */
+export const BLAME_LINES = ['V1', 'V2'] as const;
+export const UNANIMOUS_LINE = 'V3';
 /** M-026 step 7: when he takes the thermostat off the wall, and when he tapes it somewhere else. */
 export const MOVE_LINES = ['T1', 'T3'] as const;
 export const TAPE_LINE = 'T2';
@@ -309,6 +312,8 @@ export class Sebi {
     horror: new Pool(HORROR_IDLE, () => this.random()),
     move: new Pool(MOVE_LINES, () => this.random(), true),
     radiator: new Pool(RADIATOR_LINES, () => this.random(), true),
+    blame: new Pool(BLAME_LINES, () => this.random()),
+    unanimous: new Pool([UNANIMOUS_LINE], () => this.random()),
   };
   /** Name lines (L17_<name>) once per player per act. */
   private named = new Map<Character, Act>();
@@ -497,7 +502,7 @@ export class Sebi {
     if (lecture.outcome === 'sitcom' && !this.asked) this.say('L09', now);
     this.lectures++;
     if (!this.asked) this.lectured.set(lecture.character, world.round.act);
-    this.released = { character: lecture.character, outcome: lecture.outcome, asked: this.asked };
+    this.released = { character: lecture.character, outcome: lecture.outcome, asked: this.asked, perfect: lecture.stats.wrong === 0 };
     // 2/3 at midnight: the player runs, and he gives them a few seconds before he hunts again.
     const escape = lecture.outcome === 'escape';
     // M-026: a catch in a hunt (or a lecture that started in the signs) ends the hunt: the release follows the lecture (he is in the kitchen, the kettle is
@@ -515,7 +520,8 @@ export class Sebi {
   }
   /** The player whose lecture ended this tick, and how (the Room applies it: sweater, ghost, nothing). */
   /** `asked`: the player started this lecture themselves ("Ia-l la vorbă"). */
-  private released: { character: Character; outcome: Outcome; asked: boolean } | null = null;
+  /** `perfect`: no wrong answer (M-028 stars). */
+  private released: { character: Character; outcome: Outcome; asked: boolean; perfect: boolean } | null = null;
   private asked = false;
   /** M-026: the act in which each player last had a lecture they did not ask for; the second catch of an act is a
    *  sweater instead. */
@@ -543,7 +549,27 @@ export class Sebi {
     this.chased = 0;
     this.lastSeen = { x: player.x, z: player.z };
     this.asked = false;
+    this.called = false;
     this.path = route(this.pose, player);
+  }
+  /** M-028: he chases a player the vote named: he knows where they are (no sight needed), unless they hide. */
+  private called = false;
+
+  /** M-028: the vote named `player`: he says the result and comes for them. Not while he is busy with someone, on an
+   *  errand, in his tea, stunned, or sparing them. */
+  call(player: Player, unanimous: boolean) {
+    const now = this.lastTick;
+    if (!this.ejects || this.busy || this.reading || this.cycle === 'release' || this.stunned > 0 || this.state === 'RedCheck' || inRed(this.pose)
+      || (this.spared.get(player.character) ?? 0) > now) return false;
+    this.check = this.lure = undefined;
+    this.startChase(player);
+    this.called = true;
+    // The result's line only when he does come for them. V3 when unanimous (V1/V2 if V3 was said in the last 4
+    // minutes); a line queued behind his sentence is not replaced by the fallback (review M-028).
+    if (!this.sayFrom(unanimous ? this.pools.unanimous : this.pools.blame, now, 'news') && unanimous && !this.queued) {
+      this.sayFrom(this.pools.blame, now, 'news');
+    }
+    return true;
   }
 
   /** The ear is his: from here the player trails him to the kitchen (player spot first, then his own, so the two
@@ -552,6 +578,7 @@ export class Sebi {
    *  on the spot (slowed 20 s) and he leaves them be for as long. */
   private catch(player: Player, world: World) {
     if (this.cycle === 'hunt') this.huntCaught = true;
+    this.caught.push(player.character);
     if (this.lectured.get(player.character) !== world.round.act) { this.grab(player); return; }
     const now = world.round.elapsed;
     this.say('L09', now, 0, 'urgent');
@@ -560,6 +587,13 @@ export class Sebi {
     this.resume(world);
     // (In a hunt, resume() → carryOn() goes on hunting the others.)
     this.spared.set(player.character, now + HABIT.capSweaterTicks);
+  }
+  /** M-028: everyone he caught since the last call (the ear or the cap's sweater; not a lecture someone asked for). */
+  private caught: Character[] = [];
+  takeCaught() {
+    const list = this.caught;
+    this.caught = [];
+    return list;
   }
   /** Who got the cap's sweater this tick (the Room slows them). */
   takeSweatered() {
@@ -591,12 +625,13 @@ export class Sebi {
    *  then he looks where he saw them last (and, from act 2, into the hiding spot they slipped into). */
   private chase(world: World) {
     const player = world.players.find((p) => p.character === this.target);
-    const visible = !!player?.connected && this.sight(player, world);
+    const visible = !!player?.connected && (this.called || this.sight(player, world));
     if (player && visible) this.lastSeen = { x: player.x, z: player.z };
     this.lost = visible ? 0 : this.lost + 1;
-    if (!player?.connected || this.lost > EJECT.lostTicks || ++this.chased > EJECT.maxTicks[world.round.act]) {
+    if (!player?.connected || this.lost > EJECT.lostTicks || ++this.chased > (this.called ? VOTE.callTicks : EJECT.maxTicks[world.round.act])) {
       // He knows the hiding spot only if he watched them crawl in (he saw them a tick ago).
-      const spot = this.target && this.lost <= 1 && world.hiding(this.target);
+      // A player the vote named who hides is not looked for (he only knew where they stood, review M-028).
+      const spot = !this.called && this.target && this.lost <= 1 && world.hiding(this.target);
       const seenAt = this.lastSeen;
       this.resume(world);
       if (this.state === 'GoToThermostat') return;

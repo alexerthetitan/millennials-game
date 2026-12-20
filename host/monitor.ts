@@ -15,6 +15,7 @@ import type { ThreeRenderer, TvKit } from '../shared/level/model.ts';
 import { ACTS } from '../shared/constants.ts';
 import { createStatic } from '../shared/static.ts';
 import { nextFocus, type Focus } from './focus.ts';
+import { createBanner } from './votes.ts';
 
 type Region = { x: number; y: number; w: number; h: number };
 
@@ -145,6 +146,8 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   const auto = !params.has('quality') && attempt < 2;
   host.dataset.attempt = String(attempt);
   const snow = createStatic(host);
+  const banner = createBanner(host);
+  banner.update(first);
   let gone = false;
   const giveBack = () => {
     if (gone || disposed) return;
@@ -306,10 +309,12 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   return { update(state: Snapshot) {
     stats?.snapshot();
     clock.push(state);
+    banner.update(state);
     if ((state.act === 3) !== horror) host.classList.toggle('horror', horror = state.act === 3);
   }, sting() { void snow.play(ACTS.stingMs); }, dispose() {
     disposed = true;
     snow.dispose();
+    banner.dispose();
     window.removeEventListener('resize', resize);
     if (backend) {
       backend.renderer.setAnimationLoop(null);

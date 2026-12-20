@@ -204,22 +204,24 @@ test('keys: WASD and arrows give the joystick\'s world deltas; W walks just unde
 });
 
 /** Runs the desktop keydown handler from play.ts on a list of key presses; returns what it clicked or pressed. */
-function keydown(events: { code: string; at: number; repeat?: boolean }[], { ghost = false, sheetAt = 0, knockReady = true, pingReady = true, sheetOpen = true, picked = undefined as number | undefined } = {}) {
+function keydown(events: { code: string; at: number; repeat?: boolean }[], { ghost = false, sheetAt = 0, knockReady = true, pingReady = true, sheetOpen = true, picked = undefined as number | undefined, pollOpen = false } = {}) {
   const src = grab("    window.addEventListener('keydown', (e) => {\n      if (e.repeat) return;", '    }, { signal: controller.signal });\n');
   const clicks: string[] = [];
   const button = (name: string) => ({ click: () => clicks.push(name) });
   let pressing = false;
   let handler: (e: unknown) => void = () => {};
-  const root = { querySelector: (sel: string) => { const m = /data-key="(\w)"/.exec(sel); return m ? button('answer ' + m[1]) : null; } };
+  // The vote card offers choices 1–3 here (a 4th digit names no button).
+  const root = { querySelector: (sel: string) => { const m = /data-key="(\w)"/.exec(sel), v = /data-poll="([1-3])"/.exec(sel);
+    return m ? button('answer ' + m[1]) : v ? button('vote ' + v[1]) : null; } };
   const haunt = { querySelector: (sel: string) => button(sel) };
   let now = 0;
   new Function('window', 'performance', 'root', 'haunt', 'knock', 'ping', 'ghost', 'sheetAt', 'controller', 'send', 'setPressing',
-    'sheetOpen', 'picked', 'choose', 'discard',
+    'sheetOpen', 'picked', 'choose', 'discard', 'pollOpen',
     src.replace('pressing = true;', 'setPressing();'))(
     { addEventListener: (_t: string, fn: (e: unknown) => void) => { handler = fn; } }, { now: () => now }, root, haunt,
     { disabled: !knockReady, click: () => clicks.push('knock') }, { disabled: !pingReady, click: () => clicks.push('ping') },
     ghost, sheetAt, { signal: undefined }, () => {}, () => { pressing = true; clicks.push('E down'); },
-    sheetOpen, picked, (i: number) => clicks.push('slot ' + (i + 1)), (i: number) => clicks.push('drop ' + (i + 1)));
+    sheetOpen, picked, (i: number) => clicks.push('slot ' + (i + 1)), (i: number) => clicks.push('drop ' + (i + 1)), pollOpen);
   for (const e of events) { now = e.at; handler({ code: e.code, repeat: !!e.repeat }); }
   return { clicks, pressing };
 }
@@ -234,6 +236,10 @@ test('E presses USE (held until keyup); 1/2 and A/B answer a lecture, letters on
   assert.deepEqual(keydown([{ code: 'Digit1', at: 0 }, { code: 'Digit5', at: 10 }, { code: 'KeyG', at: 20 }], { sheetOpen: false }).clicks,
     ['slot 1', 'slot 5']);
   assert.deepEqual(keydown([{ code: 'KeyG', at: 20 }], { sheetOpen: false, picked: 2 }).clicks, ['drop 3']);
+  // M-028: a vote card up: a digit that names a choice votes, any other still picks a slot; your own lecture sheet takes 1/2 first.
+  assert.deepEqual(keydown([{ code: 'Digit1', at: 0 }, { code: 'Digit4', at: 10 }, { code: 'Digit5', at: 20 }], { sheetOpen: false, pollOpen: true }).clicks,
+    ['vote 1', 'slot 4', 'slot 5']);
+  assert.deepEqual(keydown([{ code: 'Digit2', at: 0 }], { sheetOpen: true, pollOpen: true }).clicks, ['answer B']);
   // The keyup half: E released → tap (doors, hiding) and the hold ends.
   assert.match(play, /window\.addEventListener\('keyup', \(e\) => \{\s*if \(e\.code !== 'KeyE' \|\| !pressing\) return;\s*pressing = false;\s*tap\(\);\s*send\(\);/);
 });

@@ -231,7 +231,9 @@ test('the lecture screen goes privately to the lectured phone only', () => {
   for (let i = 0; i < 40 * HZ && !sent.a.lecture.some((v) => v?.stage === 'pick'); i++) tick();
   assert.ok(sent.a.lecture.some((v) => v?.stage === 'pick'), 'Alex gets the lecture');
   assert.equal(sent.b.lecture.length, 0, 'Rada gets nothing');
-  assert.ok(publicStates.every((s) => !JSON.stringify(s).includes(sent.a.lecture.at(-1)!.take)), 'no take in public snapshots');
+  // M-028 step 2: the others see the take to advise (snapshot.advice); nowhere else in the public snapshot.
+  assert.ok(publicStates.every((s) => !JSON.stringify({ ...s, advice: undefined }).includes(sent.a.lecture.at(-1)!.take)), 'no take outside advice');
+  assert.ok(publicStates.some((s) => s.advice?.character === 'alex' && s.advice.take === sent.a.lecture.at(-1)!.take), 'the take is advice for the others');
   const before = sent.a.lecture.length;
   tick();
   assert.equal(sent.a.lecture.length, before, 'unchanged screens are not resent');

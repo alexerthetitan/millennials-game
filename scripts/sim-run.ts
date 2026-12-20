@@ -97,7 +97,8 @@ function simulate(index: number) {
   room.navigate(1);
   const sessions = [...(room as unknown as { sessions: Map<string, { pose: Point & { yaw: number } }> }).sessions.values()];
   const stats = { ten: 0, flip: 0, ice: 0, broken: 0, hung: 0, end: 0, lectures: 0, midnight: 0, ghosts: 0, wrong: 0, windows: 0, lures: 0,
-    opened: 0, offs: 0, moves: 0, radiatorTicks: 0, result: 'clock' as string };
+    opened: 0, offs: 0, moves: 0, radiatorTicks: 0, polls: 0, stars: undefined as number | undefined, result: 'clock' as string };
+  let lastPoll = 0;
   // Where the thermostat hangs, since when, and whether the team saw where it went (the TV names it for 2 s).
   let statRoom = 'sebi', movedAt = -Infinity, statSeen = true, openBefore = 0, wasOn = true;
   // Where the TV last showed him (the cameras lose him in act 3 hunts).
@@ -141,6 +142,16 @@ function simulate(index: number) {
     openBefore = heat.open.length;
     if (stat.on && !stat.tape && !stat.carried) stats.radiatorTicks += heat.open.length;
 
+    // M-028: "Cine a fost?": each bot votes a second or two in, for another living player at random.
+    if (state.vote && state.vote.id !== lastPoll) { lastPoll = state.vote.id; stats.polls++; }
+    if (state.vote && state.vote.result === undefined && state.vote.left <= 3) {
+      bots.forEach((bot, i) => {
+        const c = CHARACTERS[i];
+        if (state.vote!.voted.includes(c) || !state.vote!.voters.includes(c)) return;
+        const others = state.vote!.candidates.filter((x) => x !== c);
+        if (others.length) room.vote(bot.socket, others[Math.floor(random() * others.length)]);
+      });
+    }
     bots.forEach((bot, i) => {
       const me = state.players.find((p) => p.character === CHARACTERS[i])!;
       const pose = sessions[i].pose;
@@ -342,6 +353,7 @@ function simulate(index: number) {
     stats.result = after.phase === 'playing' ? 'clock' : after.phase;
     if (after.phase !== 'playing') {
       stats.result += ' ' + after.temperature + '°';
+      stats.stars = after.recap?.stars;
       break;
     }
   }
@@ -351,18 +363,19 @@ function simulate(index: number) {
 
 const min = (ticks: number) => ticks ? (ticks / HZ / 60).toFixed(1) : '  - ';
 const results = [];
-console.log('round  10°   flip   ice  broken  hung   end   result      lectures(midnight) ghosts wrong lures windows opened offs moves radiators');
+console.log('round  10°   flip   ice  broken  hung   end   result      lectures(midnight) ghosts wrong lures windows opened offs moves radiators polls stars');
 for (let i = 0; i < rounds; i++) {
   const r = simulate(i);
   results.push(r);
   console.log(String(i).padStart(4), ' ', min(r.ten).padStart(4), ' ', min(r.flip).padStart(4), ' ', min(r.ice).padStart(4), ' ', min(r.broken).padStart(4), ' ',
     min(r.hung).padStart(4), ' ', min(r.end).padStart(4), ' ', r.result.padEnd(10), ' ', (r.lectures + '(' + r.midnight + ')').padEnd(8),
     '         ', r.ghosts, '    ', r.wrong, '   ', r.lures, '   ', r.windows, '     ', r.opened, '   ', r.offs, '   ', r.moves, '   ',
-    (r.radiatorTicks / Math.max(1, r.end)).toFixed(1));
+    (r.radiatorTicks / Math.max(1, r.end)).toFixed(1), '     ', r.polls, '   ', r.stars ?? '-');
 }
 const wins = results.filter((r) => r.result.startsWith('won'));
 const avg = (list: number[]) => list.length ? (list.reduce((a, b) => a + b, 0) / list.length / HZ / 60).toFixed(1) : '-';
 const flips = results.filter((r) => r.flip).map((r) => r.flip);
 console.log('\nwins ' + wins.length + '/' + rounds + ' · flip at minute ' + avg(flips) + ' (' + flips.length + ' rounds) · win at minute '
   + avg(wins.map((r) => r.end)) + ' · wins inside 10-14 min: ' + wins.filter((r) => r.end >= 10 * 60 * HZ && r.end <= 14 * 60 * HZ).length
-  + ' · target flip ' + ACTS.horror + ' °C');
+  + ' · target flip ' + ACTS.horror + ' °C · polls/round ' + (results.reduce((a, r) => a + r.polls, 0) / rounds).toFixed(1)
+  + ' · stars ' + [1, 2, 3].map((n) => n + '★×' + wins.filter((r) => r.stars === n).length).join(' '));

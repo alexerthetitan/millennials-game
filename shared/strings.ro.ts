@@ -316,3 +316,48 @@ export const itemNames: Record<string, string> = {
   cheie: 'cheia de calorifer', galeata: 'găleata', carpa: 'cârpa', banda: 'banda adezivă', moneda: 'moneda', guma: 'guma',
   ciorapi: 'ciorapii', ulei: 'uleiul', foarfeca: 'foarfeca',
 };
+
+/** M-028: "Cine a fost?" on every phone and the TV, and the group vote in someone else's lecture. */
+export const poll = {
+  radiator: 'Cine a dat drumul la căldură?',
+  tv: 'Cine a pornit televizorul?',
+  where: (room: string) => 'Sebi a găsit caloriferul deschis: ' + room,
+  whereTv: 'Sebi a găsit televizorul pornit în sufragerie',
+  pick: 'Votează pe cineva (nu pe tine)',
+  sent: 'Ai votat. Așteptăm…',
+  you: 'tu',
+  seconds: (s: number) => s + ' s',
+  votes: (n: number) => n === 1 ? '1 vot' : n + ' voturi',
+  called: (name: string) => name + ', la bucătărie!',
+  calledMe: 'Tu! La bucătărie, la predică!',
+  unanimous: 'Unanim.',
+  advise: (name: string) => name + ' e la predică',
+  adviseAsk: 'Ce vrea Sebi să audă? Votează, apoi strigă la el!',
+  split: (a: number, b: number) => 'Ceilalți zic: A ' + a + ' · B ' + b,
+  splitNone: 'Ceilalți încă n-au votat',
+};
+
+/** M-028: stars and the recap on the TV at the end of a round. */
+export const recap = {
+  title: 'Reluarea serii',
+  skip: 'Mai departe',
+  moments: {
+    catch: (name: string) => 'Prima prindere: ' + name,
+    vote: (name: string, votes: string) => 'Cine a fost? ' + name + ' (' + votes + ')',
+    escape: (name: string) => 'Evadare din camera roșie: ' + name,
+    ghost: (name: string) => 'Ultima fantomă: ' + name,
+  },
+  guilty: 'Și chiar a fost!',
+  innocent: 'Nici măcar n-a fost!',
+  titles: { caught: 'Cel mai prins', snitch: 'Turnătorul serii', favorite: 'Favoritul lui Sebi', survivor: 'Ultimul supraviețuitor' },
+  detail: {
+    caught: (n: number) => n === 1 ? '1 prindere' : n + ' prinderi',
+    snitch: (n: number) => n === 1 ? '1 vot care a trimis pe cineva la predică' : n + ' voturi care au trimis lumea la predică',
+    favorite: (n: number) => n === 0 ? 'nicio prindere' : n === 1 ? 'o singură prindere' : n + ' prinderi',
+    survivor: () => 'nicio predică pierdută la miezul nopții',
+  },
+  stars: (n: number) => n + ' din 3 stele',
+  rules: ['câștigat', 'nicio fantomă', 'sub 11 minute sau toate predicile trecute'],
+  time: (seconds: number) => Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0'),
+  empty: 'Nimic de reluat: Sebi n-a prins pe nimeni.',
+};

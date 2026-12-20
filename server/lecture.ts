@@ -45,6 +45,9 @@ export class TakeDeck {
  * 2/3 they escape, 0–1/3 they are a ghost for the rest of the run.
  */
 export class Lecture {
+  private static made = 0;
+  /** Tells one lecture from the next (the group vote's key, M-028). */
+  readonly serial = ++Lecture.made;
   readonly character: Character;
   readonly midnight: boolean;
   private readonly takes: SebiTake[];

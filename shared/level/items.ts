@@ -127,7 +127,8 @@ export function slotIn(c: Container, index: number, count: number): Point & { y:
   return { x: f.x - n.x * .12, z: f.z - n.z * .12, y: (c.low + c.high) / 2 };
 }
 
-/** Where USE aims to shut an open piece: 0.35 m left of its middle (its items lie right of it), within its span. */
+/** Where USE aims to shut an open piece: 0.35 m to one side of its middle (seen from the front: right; its items lie
+ *  left of it, tester-2 M-027), within its span. */
 export function shutPoint(c: Container): Point {
   const [a, b] = c.span, length = c.front.x !== 0 ? c.box.d : c.box.w;
   const mid = (a + b) / 2;

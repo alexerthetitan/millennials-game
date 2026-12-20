@@ -307,3 +307,52 @@ body.desktop #rotate { display: none !important }
 #bag .slot.picked kbd { color: #162435 }
 .play.desktop #bag { left: auto; right: calc(var(--edge) + var(--right)); transform: none; bottom: calc(var(--edge) + var(--bottom)) }
 .play.ghost #bag, .play.hiding #bag { display: none }
+
+/* M-028: the vote card ("Cine a fost?") and the advice in someone else's lecture. Top middle, clear of the stick
+   and USE: the player keeps moving while they vote. */
+#poll { position: absolute; top: calc(15cqh + var(--top, 0px)); left: 50%; transform: translateX(-50%); z-index: 7; width: min(60%, 40em) }
+#poll[hidden] { display: none }
+#poll .card { display: grid; gap: 1.2cqh; background: #fff8e6; color: #162435; border: 3px solid #162435; border-radius: 3cqh;
+  padding: 2cqh 3cqh 2.4cqh; box-shadow: 0 1cqh 0 #162435; transform: rotate(-.6deg) }
+#poll header { display: flex; align-items: center; justify-content: space-between; gap: 2cqh }
+#poll h2 { font-size: 5.6cqh; line-height: 1.05; font-weight: 900; margin: 0 }
+#poll .timer { min-width: 7cqh; padding: .4cqh 1.6cqh; border-radius: 3cqh; background: #b0304f; color: white; font-size: 4.4cqh;
+  text-align: center; font-variant-numeric: tabular-nums }
+#poll .where, #poll .prompt { margin: 0; font-size: 3.6cqh; font-weight: 750; color: #5b6475 }
+#poll .prompt { color: #162435 }
+#poll .prompt.result { font-size: 5cqh; font-weight: 900; color: #b0304f }
+#poll .take { margin: 0; font-size: 4.2cqh; font-weight: 800; line-height: 1.15 }
+#poll .faces { display: flex; gap: 1.6cqh; justify-content: center }
+#poll .faces button { position: relative; flex: 1 1 0; max-width: 24cqh; display: grid; justify-items: center; gap: .4cqh;
+  padding: 1cqh .6cqh 1.2cqh; border: 3px solid #162435; border-radius: 2.4cqh; background: #fff; color: #162435;
+  font-size: 3.4cqh; font-weight: 850; box-shadow: 0 .7cqh 0 #162435 }
+#poll .faces .avatar { width: 12cqh; height: 12cqh }
+#poll .faces button:disabled { opacity: .55; box-shadow: none }
+#poll .faces button.mine { background: #ffce5c; outline: 4px solid var(--tint) }
+#poll .faces button.called { background: #ff3c6e; color: white; opacity: 1; transform: scale(1.08) rotate(-2deg) }
+#poll .count { position: absolute; top: -1.6cqh; right: -1.2cqh; min-width: 5.4cqh; padding: .2cqh 1cqh; border-radius: 3cqh;
+  background: #162435; color: white; font-style: normal; font-size: 3.4cqh; font-weight: 900 }
+#poll .count:empty { display: none }
+#poll .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6cqh }
+#poll .choices button { position: relative; min-height: 11cqh; padding: 1cqh 1.6cqh; border: 3px solid #162435; border-radius: 2.4cqh;
+  background: #ffce5c; color: #162435; font-size: 3.4cqh; line-height: 1.15; font-weight: 800; box-shadow: 0 .7cqh 0 #162435; text-align: left }
+#poll .choices .b { background: #8fdcff }
+#poll .choices button.mine { outline: 4px solid #162435; outline-offset: 2px }
+/* The lectured player: what the others think, under the two answers. */
+#lecture .advice { margin: 0; font-weight: 800; font-size: .86em; color: #5b6475; text-align: center }
+.play.horror #poll .card { background: #e9dfcf; box-shadow: 0 1cqh 0 #000 }
+#poll .timer { white-space: nowrap }
+/* Laptop: the same card, smaller (the bar is 1080 px tall). */
+.play.desktop #poll { width: min(44%, 46em); top: calc(12cqh + var(--top, 0px)) }
+.play.desktop #poll h2 { font-size: 3.6cqh }
+.play.desktop #poll .timer { font-size: 3cqh }
+.play.desktop #poll .where, .play.desktop #poll .prompt, .play.desktop #poll .faces button, .play.desktop #poll .choices button { font-size: 2.4cqh }
+.play.desktop #poll .prompt.result { font-size: 3.4cqh }
+.play.desktop #poll .take { font-size: 2.8cqh }
+.play.desktop #poll .faces .avatar { width: 8cqh; height: 8cqh }
+.play.desktop #poll .faces button { max-width: 16cqh }
+.play.desktop #poll .choices button { min-height: 7cqh }
+.play.desktop #poll .count { font-size: 2.4cqh; min-width: 3.8cqh }
+#poll kbd { display: none }
+.play.desktop #poll kbd { display: block; position: absolute; top: .6cqh; left: .8cqh; padding: 0 .8cqh; border-radius: .6cqh;
+  background: #162435; color: white; font: 800 2cqh/1.5 system-ui, sans-serif }

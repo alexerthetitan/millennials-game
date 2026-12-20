@@ -2,13 +2,14 @@ import { Sebi, type HeatControls, type Lure, type Noise } from './sebi.ts';
 import { ThermalRound } from './thermal.ts';
 import { radiatorStand, tvStand } from './navigation.ts';
 import { Items } from './items.ts';
+import { Advice, Ballot, type Reason } from './vote.ts';
 import { allTargets, BARRICADE_DOOR, BLEED_ROOM, buildPoint, containerById, fusePoint, TRAP_ROOM, type BuildId, type ItemKind } from '../shared/level/items.ts';
-import { CHARACTERS, CHECK, GHOST, HABIT, HEAT, HZ, ITEMS, LURE, REDROOM, RESERVE_MS, RUN, WALK_SPEED, type Character } from '../shared/constants.ts';
+import { CHARACTERS, CHECK, GHOST, HABIT, HEAT, HZ, ITEMS, LURE, REDROOM, RESERVE_MS, RUN, STARS, WALK_SPEED, type Character } from '../shared/constants.ts';
 import { CLOTHES_FROM, doors, furniture, heaters, inRed, landmarks, mountPoint, RED, roomAt, rooms, spawns, type RoomId } from '../shared/level/apartment.ts';
 import { approach, blocked, canHide, freeNear, distanceTo, doorsInReach, exitSpot, fixturesInReach, move, nearby, pieceRoom, RADIUS, targetsInView, throughWall,
   windowInReach, type Scene } from '../shared/level/motion.ts';
 import { clues, redPoints } from '../shared/level/red.ts';
-import type { GhostAction, Intent, JoinResult, LectureView, Player, RedState, Result, Snapshot, UseKind, UseRequest } from '../shared/protocol.ts';
+import type { AdviceView, GhostAction, Intent, JoinResult, LectureView, Player, RecapView, RedState, Result, Snapshot, UseKind, UseRequest } from '../shared/protocol.ts';
 
 /** The thermostat (M-026): on its wall in `room` unless Sebi carries it; `tape` ticks of held USE still needed to
  *  pull his tape off (0: none); `shown`: tick until which the TV shows where he put it; `last`: the room it came from. */
@@ -82,6 +83,16 @@ export class Room {
   private stat: Stat = freshStat();
   /** M-027: furniture, items, build spots. */
   private items = new Items();
+  // ── M-028: the votes, and what the end of the round needs (stars, the recap's titles).
+  private ballot = new Ballot();
+  private advice = new Advice();
+  /** Who last opened each radiator, and who switched the living TV on (the vote's truth). */
+  private openedBy = new Map<RoomId, Character>();
+  private tvBy?: Character;
+  /** Catches per player (the ear or the cap's sweater), ghosts in the order they fell, every lecture's result. */
+  private catches = new Map<Character, number>();
+  private ghosts: Character[] = [];
+  private lectureLog: { character: Character; perfect: boolean }[] = [];
 
   private readonly now: () => number;
   private readonly ejects: boolean;
@@ -225,6 +236,13 @@ export class Room {
     this.open = [];
     this.openedAt.clear();
     this.stat = freshStat();
+    this.ballot = new Ballot();
+    this.advice = new Advice();
+    this.openedBy.clear();
+    this.tvBy = undefined;
+    this.catches.clear();
+    this.ghosts = [];
+    this.lectureLog = [];
     for (const session of this.sessions.values()) {
       session.input = undefined;
       session.ack = undefined;
@@ -495,6 +513,9 @@ export class Room {
     this.breath();
     const released = this.sebi?.takeReleased();
     const freed = released && [...this.sessions.values()].find((s) => s.character === released.character);
+    if (released) this.lectureLog.push({ character: released.character, perfect: released.perfect });
+    for (const character of this.sebi?.takeCaught() ?? []) this.catches.set(character, (this.catches.get(character) ?? 0) + 1);
+    this.votes();
     // Before 16 °C a lecture costs time and leaves a sweater on you; at midnight 0–1 right answers make a ghost.
     // A lecture the player asked for ("Ia-l la vorbă") has no penalty (§8b).
     if (freed && released.outcome === 'sitcom' && !released.asked) freed.sweaterUntil = this.round.elapsed + HABIT.sweaterTicks;
@@ -512,6 +533,7 @@ export class Room {
     }
     if (freed && released.outcome === 'ghost') {
       freed.ghost = true;
+      this.ghosts.push(released.character);
       freed.hidden = freed.carrying = undefined;
       // A ghost holds nothing: what they carried falls where they were caught, for the others (review M-027).
       this.spill(freed);
@@ -670,12 +692,16 @@ export class Room {
 
   private fix(lure: Lure) {
     if (lure.kind === 'zara' || lure.kind === 'cupon') this.items.remove(Number(lure.id));
-    if (lure.kind === 'tv') this.items.tvSince = undefined;
+    if (lure.kind === 'tv') {
+      this.items.tvSince = undefined;
+      this.blame('tv', undefined, this.tvBy);
+    }
     if (lure.kind === 'clothes') this.clothes = this.clothes.filter((pile) => String(pile.id) !== lure.id);
     if (lure.kind === 'water') this.water.delete(lure.id);
     if (lure.kind === 'radiator') {
       this.open = this.open.filter((room) => room !== lure.id);
       this.openedAt.delete(lure.id as RoomId);
+      this.blame('radiator', lure.id, this.openedBy.get(lure.id as RoomId));
     }
     if (lure.kind === 'light') {
       this.bait.delete(lure.id);
@@ -736,6 +762,7 @@ export class Room {
       } else if (ticks >= HEAT.valveTicks) {
         const room = target!.id as RoomId;
         if (!this.open.includes(room)) { this.open.push(room); this.openedAt.set(room, this.round.elapsed); }
+        if (player.character) this.openedBy.set(room, player.character);
         player.valve = undefined;
         // Turning a valve is a prank like any other: Sebi comes for the ear if he watched it.
         const me = this.players().find((p) => p.character === player.character);
@@ -832,7 +859,10 @@ export class Room {
       return;
     }
     if (kind === 'telecomanda') {
-      if (roomAt(pose) === 'living' && this.items.tvSince === undefined) this.items.tvSince = now;
+      if (roomAt(pose) === 'living' && this.items.tvSince === undefined) {
+        this.items.tvSince = now;
+        this.tvBy = player.character ?? undefined;
+      }
       return;
     }
     if (kind === 'siguranta') {
@@ -952,6 +982,87 @@ export class Room {
     });
   }
 
+  // ── M-028 ──────────────────────────────────────────────────────────────────────────────────────────────────────
+  /** Everyone in this round who is still connected may vote (ghosts too); the living are the faces to vote for. */
+  private electorate() {
+    const all = [...this.sessions.values()].filter((s) => s.character && s.socket && this.participants.has(s.character));
+    return { voters: all.map((s) => s.character!), candidates: all.filter((s) => !s.ghost).map((s) => s.character!) };
+  }
+
+  /** Sebi found what someone switched on: who was it? */
+  private blame(reason: Reason, room: string | undefined, culprit: Character | undefined) {
+    const { voters, candidates } = this.electorate();
+    this.ballot.start(this.round.elapsed, reason, candidates, voters, { room, culprit });
+  }
+
+  /** The poll's clock, and the group vote's take. */
+  private votes() {
+    const verdict = this.ballot.tick(this.round.elapsed);
+    if (verdict) {
+      const player = this.players().find((p) => p.character === verdict.character && !p.ghost && !p.hidden);
+      if (player && this.sebi?.call(player, verdict.unanimous)) this.ballot.credit();
+    }
+    const lecture = this.sebi?.lecture;
+    this.advice.sync(lecture ? lecture.serial + ':' + lecture.view().index : '');
+  }
+
+  vote(socket: string, choice: unknown) {
+    const character = this.find(socket)?.[1].character;
+    if (this.phase !== 'playing' || !character || !this.participants.has(character)) return false;
+    return this.ballot.vote(character, choice);
+  }
+
+  /** Advice in someone else's lecture: what Sebi wants to hear (the answer's index on everyone's buttons). */
+  advise(socket: string, choice: unknown) {
+    const character = this.find(socket)?.[1].character;
+    const lecture = this.sebi?.lecture;
+    if (this.phase !== 'playing' || !character || !lecture || lecture.character === character || !this.participants.has(character)) return false;
+    if (lecture.view().stage !== 'pick') return false;
+    return this.advice.add(lecture.serial + ':' + lecture.view().index, character, choice);
+  }
+
+  /** The take on the others' phones, only while the lectured player picks. */
+  private adviceView(): AdviceView | undefined {
+    const lecture = this.sebi?.lecture;
+    const view = lecture?.view();
+    if (!lecture || view?.stage !== 'pick') return;
+    return { character: lecture.character, key: lecture.serial + ':' + view.index, index: view.index, total: view.total,
+      topic: view.topic, take: view.take, answers: view.answers, split: this.advice.split, voted: this.advice.voted,
+      seconds: view.seconds, ...(view.midnight ? { midnight: true } : {}) };
+  }
+
+  /** Stars for a won round: 1 won, 2 + nobody became a ghost, 3 + under 11 minutes or every lecture passed. */
+  private stars(): 1 | 2 | 3 {
+    if (this.ghosts.length) return 1;
+    return this.round.elapsed <= STARS.fastTicks || this.lectureLog.every((l) => l.perfect) ? 3 : 2;
+  }
+
+  /** The recap's titles: caught most, the snitch (votes that sent someone to the kitchen), Sebi's favourite (caught
+   *  least), the last survivor (once someone became a ghost). */
+  private recap(): RecapView {
+    const who = CHARACTERS.filter((c) => this.participants.has(c));
+    const titles: RecapView['titles'] = [];
+    const best = (score: (c: Character) => number, low = false) => {
+      let pick: Character | undefined;
+      for (const c of who) if (pick === undefined || (low ? score(c) < score(pick) : score(c) > score(pick))) pick = c;
+      return pick;
+    };
+    const caught = (c: Character) => this.catches.get(c) ?? 0;
+    const most = best(caught);
+    if (most && caught(most) > 0) titles.push({ key: 'caught', character: most, n: caught(most) });
+    const snitched = (c: Character) => this.ballot.snitched.get(c) ?? 0;
+    const snitch = best(snitched);
+    if (snitch && snitched(snitch) > 0) titles.push({ key: 'snitch', character: snitch, n: snitched(snitch) });
+    const favorite = best(caught, true);
+    if (favorite && who.length > 1 && favorite !== most) titles.push({ key: 'favorite', character: favorite, n: caught(favorite) });
+    if (this.ghosts.length) {
+      const living = who.filter((c) => !this.ghosts.includes(c));
+      const last = living.length === 1 ? living[0] : !living.length ? this.ghosts[this.ghosts.length - 1] : undefined;
+      if (last) titles.push({ key: 'survivor', character: last });
+    }
+    return { seconds: Math.round(this.round.elapsed / HZ), titles, ...(this.phase === 'won' ? { stars: this.stars() } : {}) };
+  }
+
   /** A phone's answer to the lecture on its screen. */
   answer(socket: string, choice: unknown) {
     const character = this.find(socket)?.[1].character;
@@ -963,7 +1074,9 @@ export class Room {
   lectureView(socket: string): LectureView | null {
     const character = this.find(socket)?.[1].character;
     const lecture = this.sebi?.lecture;
-    return this.phase === 'playing' && character && lecture?.character === character ? lecture.view() : null;
+    if (this.phase !== 'playing' || !character || lecture?.character !== character) return null;
+    const view = lecture.view();
+    return view.stage === 'pick' ? { ...view, advice: this.advice.split } : view;
   }
 
   snapshot(): Snapshot {
@@ -983,6 +1096,9 @@ export class Room {
       participants: this.phase === 'won' ? [...this.participants] : undefined,
       allOut: this.phase === 'lost' && this.round.allOut ? true : undefined,
       ...(this.phase === 'playing' ? { items: this.items.view(this.round.elapsed) } : {}),
+      ...(this.phase === 'playing' && this.ballot.busy ? { vote: this.ballot.view(this.round.elapsed) } : {}),
+      ...(this.phase === 'playing' ? { advice: this.adviceView() } : {}),
+      ...(this.phase === 'won' || this.phase === 'lost' ? { recap: this.recap() } : {}),
     };
   }
 }
