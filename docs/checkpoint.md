@@ -28,8 +28,11 @@ settings switch with uniforms only (no shader compile at the flip).
 - Step 4 (pools, bloom .35, glowing windows on WebGPU). Tester-4: +0 compiles at a switch, flip +3 (same as step 3),
   0 errors; WebGL haze found and fixed (sky gain WebGPU only). TV fps noisy that run: Xer's own Chrome was busy.
 
+- Step 5 (fog per room, palette; no window shafts). Tester-5: per-feed fog proven, +0 compiles at a switch, flip +3
+  (as before), 0 errors, TV fps same as step 4 (63–65 vs 62–63; Xer's Chrome and Blender busy on the Mac).
+
 ## Next
-- Step 5 (fog per room, palette), step 6 (focus
+- Step 6 (focus
   feed with AO/SSR, the rest cheap; context-loss checks; 10-minute GPU run).
 
 # M-024 · Gameplay v2 (+ M-023 laptop players) · BUILT, in review

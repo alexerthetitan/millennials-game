@@ -21,15 +21,32 @@ export interface RoomLook {
 
 const base: RoomLook = { curve: 1.7, gain: 1.18, tint: '#ffffff' };
 /** Acts 1–2. Small rooms with white tiles take less (they were not the flat ones). */
+// Step 5 palette: each room leans one way, a little (warm living room and hall, amber for Sebi, clean daylight in the
+// kitchen, cool tiles in the baths, a green note for Andrei's plants, the blue of a screen in the gaming room).
 export const LOOK: Record<RoomId, RoomLook> = {
-  living: { ...base },
-  kitchen: { ...base },
-  bath: { ...base, curve: 1.45, gain: 1.1 },
-  bath2: { ...base, curve: 1.45, gain: 1.08 },
-  sebi: { ...base },
-  andrei: { ...base },
-  gaming: { ...base },
-  hall: { ...base, curve: 1.5, gain: 1.1 },
+  living: { ...base, tint: '#fff3e4' },
+  kitchen: { ...base, tint: '#fdfcf6' },
+  bath: { ...base, curve: 1.45, gain: 1.12, tint: '#f2f7ff' },
+  bath2: { ...base, curve: 1.45, gain: 1.1, tint: '#f2f7ff' },
+  sebi: { ...base, gain: 1.2, tint: '#ffeedb' },
+  andrei: { ...base, tint: '#f5fbee' },
+  gaming: { ...base, tint: '#eef2ff' },
+  hall: { ...base, curve: 1.5, gain: 1.12, tint: '#fff0dc' },
+};
+
+/** Step 5, fog per room: a low haze in acts 1–2 (distance only: the far corner of a room sinks a little), thick and
+ *  black in the horror act. Linear fog, metres from the eye. Phones' act 3 stays M-024's (the torch beam ends in the
+ *  dark); the TV's is gentler (its night grade brightens the picture 1.9x). A ghost watching has none. */
+export const FOG = {
+  phone: { day: [2.5, 26], horror: [1.2, 8.5] },
+  // TV day: the feeds look across whole rooms (5–6 m to the far corner): about a fifth of the haze there.
+  tv: { day: [2, 18], horror: [2.4, 14] },
+  none: [60, 90],
+} as const;
+/** The haze each room's distance sinks into in acts 1–2 (its own dim tone). */
+export const HAZE: Record<RoomId, string> = {
+  living: '#4b4036', kitchen: '#45463f', bath: '#4b5257', bath2: '#4b5257', sebi: '#4b3e34', andrei: '#3e4438',
+  gaming: '#3b4050', hall: '#463b31',
 };
 /** Act 3 and switched-off rooms: the "off" lightmaps are already dark; the curve would only crush them to black. */
 export const HORROR_LOOK: RoomLook = { curve: 1.1, gain: 1, tint: '#ffffff' };

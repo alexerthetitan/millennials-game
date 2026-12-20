@@ -118,3 +118,10 @@
   Bloom .15 → .35 on both TV paths, threshold 2.4 unchanged (emissive lamps only). The WebGPU TV's daylight behind
   the windows is HDR (×3.4) so windows glow a little; the WebGL fallback keeps it plain, because three's
   UnrealBloomPass spread it into a haze over the rooms (tester-4).
+- Step 5, atmosphere: fog on the TV too (made at load, so nothing compiles later), set per room for each TV feed
+  and for the phone's eye (`fogFor`): acts 1–2 a low haze in the room's own dim tone (phone 2.5–26 m, TV 2–18 m),
+  switched-off rooms into black; act 3 black (phone 1.2–8.5 m as in M-024, TV gentler 2.4–14 m under its night
+  grade), red inside the red room; none for a ghost watching. Per-room palette = a light tint on each room's
+  lightmap (warm living room and hall, amber Sebi, clean kitchen, cool baths, green note for Andrei, blue for the
+  gaming room). Tester-5 proved each WebGPU feed gets its own room's fog. Window shafts (optional) not built:
+  the bloom on the windows (step 4) carries the daylight, and a shaft is one more transparent layer on the phones.

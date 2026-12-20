@@ -10,7 +10,7 @@ import { LURE } from './constants.ts';
 import { pieceRoom, RADIUS } from './level/motion.ts';
 import type { Snapshot } from './protocol.ts';
 import { ro } from './strings.ro.ts';
-import { AMBIENT, setLook } from './level/look.ts';
+import { AMBIENT, FOG, HAZE, setLook } from './level/look.ts';
 import { createKeyLight } from './level/keylight.ts';
 
 const palette = { ...COLORS, sebi: '#ff406e' };
@@ -99,8 +99,6 @@ export const NIGHT = '#05080d';
 export const SKY_GAIN = 3.4;
 const NIGHT_FOG = new THREE.Color(NIGHT), RED_FOG = new THREE.Color('#16040a');
 const NOTHING: ReadonlySet<RoomId> = new Set();
-/** Phone fog: off in acts 1–2 (far away), black and close in the horror act, so the torch beam ends in the dark. */
-const FOG = { clear: [60, 90], horror: [1.2, 8.5] } as const;
 
 export function createWorld(security = false) {
   const scene = new THREE.Scene();
@@ -141,9 +139,18 @@ export function createWorld(security = false) {
   if (import.meta.env?.DEV) (globalThis as { __key?: typeof lamp }).__key = lamp;
   let darkRooms: readonly string[] = [];
   scene.add(frame, ...leaves.values(), ...surfaces.values(), sun, sky);
-  // Phones only. Set from the start (far away), so the flip moves two numbers and compiles nothing.
-  const fog = security ? undefined : new THREE.Fog(NIGHT, ...FOG.clear);
-  if (fog) scene.fog = fog;
+  // Fog on every page from the start, so the flip and each room only move numbers and compile nothing (step 5).
+  const fog = new THREE.Fog(NIGHT, ...(security ? FOG.tv : FOG.phone).day);
+  scene.fog = fog;
+  const hazes = new Map(rooms.map(({ id }) => [id, new THREE.Color(HAZE[id])]));
+  /** Fog for the room being drawn (TV feed) or the eye's room (phone). */
+  function fogFor(room: RoomId | undefined, red = false) {
+    const [near, far] = spectator && !security ? FOG.none : (security ? FOG.tv : FOG.phone)[horror ? 'horror' : 'day'];
+    fog.near = near;
+    fog.far = far;
+    // A switched-off room sinks into the dark, not into its lit haze.
+    fog.color.copy(horror ? red ? RED_FOG : NIGHT_FOG : room && !darkRooms.includes(room) ? hazes.get(room)! : NIGHT_FOG);
+  }
   let horror = false;
   /** What the windows show: daylight (HDR on the TV) or night. */
   const outside = (colour: THREE.Color, night: boolean) =>
@@ -163,7 +170,7 @@ export function createWorld(security = false) {
     // Every baked surface's lightmap curve (look.ts): uniforms only.
     setLook(on);
     lamp.pools(darkRooms, on);
-    if (fog) [fog.near, fog.far] = on && !spectator ? FOG.horror : FOG.clear;
+    fogFor(eyeRoom);
     if (model) outside(scene.background as THREE.Color, on);
   }
   /** A ghost watches through the room cameras: no torch, no fog (the page grades the picture itself). */
@@ -426,6 +433,7 @@ export function createWorld(security = false) {
     // From the flip on, Andrei's camera is the red room's: nothing of the flat is in its picture.
     const behind = horror && id === RED.door;
     const seen = behind ? NOTHING : SEEN_FROM.get(id)!;
+    fogFor(id);
     lamp.aim(behind ? undefined : id, !horror && !darkRooms.includes(id));
     // Only what stands in the lit room casts (walls do not stop the key light).
     piles.forEach((pile, i) => lamp.caster(pile, pileRooms[i] === id));
@@ -453,7 +461,7 @@ export function createWorld(security = false) {
     piles.forEach((pile, i) => lamp.caster(pile, pileRooms[i] === eyeRoom));
     if (red) lamp.caster(red.thermostat, propRoom === eyeRoom);
     for (const { room, glass } of mirrors) glass.visible = room === eyeRoom;
-    if (fog) fog.color.copy(horror && inRed(eye) ? RED_FOG : NIGHT_FOG);
+    fogFor(eyeRoom, inRed(eye));
   }
   function dispose() {
     lamp.dispose();
