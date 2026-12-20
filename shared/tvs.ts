@@ -1,0 +1,155 @@
+// M-027 step 6: the in-game TVs play a looping muted video. Sebi's dresser TV (on in act 1, his habit) and the
+// living-room TV on the TV unit (on = the remote's lure). Xer's clip is not here yet: placeholder loops from tools/video/make-tv.mjs,
+// a horror variant in act 3. A video decodes only while its TV is on and was drawn in the last moment (frustum and
+// room visibility decide that: three skips the mesh, so onBeforeRender does not run and the video pauses).
+import * as THREE from 'three';
+import type { Snapshot } from './protocol.ts';
+
+const CLIPS = {
+  normal: new URL('./video/sebi-tv.mp4', import.meta.url).href,
+  horror: new URL('./video/sebi-tv-horror.mp4', import.meta.url).href,
+};
+/** How long after its last draw a video keeps decoding (a feed redraws at least this often). */
+const SEEN_MS = 700;
+/** Sebi's TV screen in the model node's own frame (sebi__decor__tv, quantized positions: ±1 across the mesh). */
+const SEBI_SCREEN = { width: 1.974 * .985, height: 1.13 * .98, x: 0, y: .06, z: .0089, out: .006 };
+/** The living-room TV is part of the TV unit's mesh (its black glass, kit_black_glass): the screen in the frame of the
+ *  unit's unnamed mesh node (the child that is not a drawer). */
+// Measured in the running game (the batched glass ends at x 10.49 with the node at 9.53): the glass runs 0…+1.06
+// along the node's x, not ±0.53 as the accessor bounds read, so its middle is +0.53.
+const LIVING_SCREEN = { width: 1.0597 * .98, height: .6085 * .98, x: .53, y: .2951, z: .0216, out: .006 };
+/** Both screens face the room on the model's -z side (no node rotation in the bake). */
+const FACING = -1;
+
+type Screen = {
+  id: 'sebi' | 'living';
+  mesh: THREE.Mesh;
+  material: THREE.MeshBasicMaterial;
+  video: HTMLVideoElement;
+  texture: THREE.VideoTexture;
+  clip: string;
+  drawnAt: number;
+  /** Back to the black texel while a new clip loads. */
+  reset?: () => void;
+  /** After a refused play() (autoplay blocked: iOS low power, data saver): no new try before this time. */
+  retryAt: number;
+};
+
+export function createTvs() {
+  const group = new THREE.Group();
+  group.name = 'tvs';
+  const geometries: THREE.BufferGeometry[] = [];
+  const geo = <T extends THREE.BufferGeometry>(g: T) => { geometries.push(g); return g; };
+  const blank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
+  blank.colorSpace = THREE.SRGBColorSpace;
+  blank.needsUpdate = true;
+  // The videos live in the page, out of sight (the harness and the tests read their paused state there).
+  // Pages only (the node tests stub a bare document: no TVs there).
+  const dom = typeof document !== 'undefined' && !!document.body && typeof HTMLVideoElement !== 'undefined';
+  const shelf = dom ? document.createElement('div') : undefined;
+  if (shelf) {
+    shelf.hidden = true;
+    shelf.className = 'tv-videos';
+    document.body.append(shelf);
+  }
+
+  function screen(id: Screen['id'], width: number, height: number): Screen {
+    const video = document.createElement('video');
+    video.dataset.tv = id;
+    video.muted = true;
+    video.defaultMuted = true;
+    video.setAttribute('muted', '');
+    video.loop = true;
+    video.playsInline = true;
+    video.setAttribute('playsinline', '');
+    video.preload = 'none';
+    video.crossOrigin = 'anonymous';
+    shelf?.append(video);
+    const texture = new THREE.VideoTexture(video);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    // A map from the start: adding one later would compile a new shader variant mid-round (review M-027). Until the
+    // video has a frame it is a black texel (WebGPU warns when asked to copy a video with no frame yet); swapping one
+    // map for another keeps the shader.
+    const material = new THREE.MeshBasicMaterial({ map: blank, toneMapped: false });
+    video.addEventListener('loadeddata', () => { material.map = texture; });
+    const mesh = new THREE.Mesh(geo(new THREE.PlaneGeometry(width, height)), material);
+    mesh.name = `tv-screen__${id}`;
+    mesh.visible = false;
+    const s: Screen = { id, mesh, material, video, texture, clip: '', drawnAt: -1e9, retryAt: 0 };
+    s.reset = () => { material.map = blank; };
+    mesh.onBeforeRender = () => { s.drawnAt = performance.now(); };
+    return s;
+  }
+
+  // Each screen hangs off its model node, so it follows the room's visibility on the TV feeds and the F2 layout.
+  const sebi = !dom ? undefined : screen('sebi', SEBI_SCREEN.width, SEBI_SCREEN.height);
+  const living = !dom ? undefined : screen('living', LIVING_SCREEN.width, LIVING_SCREEN.height);
+
+  function hang(s: Screen | undefined, node: THREE.Object3D | undefined, at: typeof SEBI_SCREEN) {
+    if (!s || !node) return;
+    // Just in front of the model's own (black) screen, facing the room.
+    s.mesh.position.set(at.x, at.y, at.z + FACING * at.out / node.scale.z);
+    s.mesh.rotation.y = FACING < 0 ? Math.PI : 0;
+    node.add(s.mesh);
+  }
+
+  function attach(root: THREE.Object3D) {
+    hang(sebi, root.getObjectByName('sebi__decor__tv'), SEBI_SCREEN);
+    const unit = root.getObjectByName('living__livingTvUnit');
+    hang(living, unit?.children.find((c) => !c.name.includes('open_drawer')), LIVING_SCREEN);
+  }
+
+  function drive(s: Screen | undefined, on: boolean, clip: string, now: number) {
+    if (!s) return;
+    s.mesh.visible = on;
+    if (!on) {
+      if (!s.video.paused) s.video.pause();
+      return;
+    }
+    if (s.clip !== clip) {
+      s.clip = clip;
+      s.retryAt = 0;
+      s.reset?.();
+      s.video.src = clip;
+      s.video.load();
+      // Drawn just now or not, give the new clip a first look.
+      s.drawnAt = now;
+    }
+    const seen = now - s.drawnAt < SEEN_MS;
+    if (seen && s.video.paused && now >= s.retryAt) {
+      // Once per refusal, then every 3 s (not every frame).
+      s.retryAt = now + 3000;
+      s.video.play().then(() => { s.retryAt = 0; }, () => {});
+    }
+    else if (!seen && !s.video.paused) s.video.pause();
+  }
+
+  function update(state: Snapshot, horror: boolean) {
+    const now = performance.now();
+    const clip = horror ? CLIPS.horror : CLIPS.normal;
+    const tv = state.phase === 'playing' ? state.items?.tv : undefined;
+    drive(sebi, !!tv?.sebi, clip, now);
+    drive(living, !!tv?.living, clip, now);
+  }
+
+  /** world.prepare(): drawn once while every shader is compiled, so the first TV switched on compiles nothing. */
+  function prepare() {
+    for (const s of [sebi, living]) if (s?.mesh.parent) s.mesh.visible = true;
+  }
+
+  function dispose() {
+    for (const s of [sebi, living]) {
+      if (!s) continue;
+      s.video.pause();
+      s.video.removeAttribute('src');
+      s.video.load();
+      s.texture.dispose();
+      s.material.dispose();
+      s.mesh.removeFromParent();
+    }
+    shelf?.remove();
+    for (const g of geometries) g.dispose();
+    blank.dispose();
+  }
+  return { group, attach, update, prepare, dispose };
+}

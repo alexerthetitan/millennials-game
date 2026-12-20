@@ -4,7 +4,7 @@ Prompt: Opus 5.5 lead, subagents Opus 5.5 · medium (tester TV + 2 phones + 1 la
 Reports go to vault `Codex/Reports/M-02x - report.md`; at the end append `STATUS: ALL_DONE` to Codex/PROGRESS.md (vault and
 repo copy). Briefs: `logs/m026/tester-brief.md`, `logs/m026/reviewer-brief.md`; screenshot harness `logs/m026/look/`.
 
-## M-026 · Core loop v3 · IN PROGRESS
+## M-026 · Core loop v3 · DONE
 - Steps 1+2 DONE (commit 27f1f95): radiators + thermostat master switch; voice files/durations/subtitles for the 41 v2
   lines copied (wired in step 8). Tester-12 all PASS (valve 2.50 s, 600/1800 ticks a degree with 3/1 open, alert→off
   0.9–2.3 s, untape 6.0 s); reviewer 3 findings fixed. Sim-sebi 20/20.
@@ -31,7 +31,20 @@ repo copy). Briefs: `logs/m026/tester-brief.md`, `logs/m026/reviewer-brief.md`; 
   win 12.3 min, 14 inside 10–14. Sebi sim 20/20.
 - Full browser round (tester-full): all 8 items PASS; its 2 bugs fixed (kitchen radiator closed from the hall, lost
   tea line). Report written: Codex/Reports/M-026 - report.md. M-026 DONE.
-- NEXT: M-027 (Task 27). Plan: items + containers in shared/level/items.ts, server state in server/items.ts.
+- NEXT was M-027.
+
+## M-027 · Items, inventory, co-op builds, TV video · IN PROGRESS
+- Steps 1–5 DONE (commit d140467): containers + items (shared/level/items.ts), server Items (server/items.ts), props
+  (shared/props.ts), bag on the phone/laptop bar (client/play.ts), cues. Reviewer-1 11 findings fixed (logs/m027/review-1),
+  tester (logs/m027/tester) 7/8 PASS + check 1 partial → fixed (shut aim left of the middle, items right of it; full bag;
+  opaque bag + name caption; lit fridge; balcony box rim; toolbox moved onto the shoe cabinet; fuse box at 2.1 m with a
+  bolt; tags only near or once started). Sims: sebi 20/20; sim-run 15/20 (40 rounds: 35/40 vs 36/40 on M-026 head, noise).
+  Look shots logs/m027/look/ (d-*, e-* after the fixes).
+- Step 6 (TV video) built, uncommitted at the time of writing: shared/tvs.ts, shared/video/*.mp4 (tools/video/make-tv.mjs),
+  hooks in shared/world.ts. Look shots logs/m027/look/tv3-* (both TVs, horror), fps with 4x CPU throttle 70.6 on / 72.6 off
+  (-2.8 %), paused when off / looked away (tv4-facts.json). Reviewer-2 running on logs/m027/step6.diff.
+- Then: commit step 6, a short tester re-check of the tester's fixes (optional), report Codex/Reports/M-027 - report.md
+  (item spawn table: SPAWNS in shared/level/items.ts), then M-028.
 
 ## Audio files available (added by Claude lead, 2026-12-20, between runs)
 - SFX in `shared/audio/sfx/<cue>.m4a`, already wired in `shared/sound.ts` (17 of 21 cues): powerCut, teethGrind, footstep,

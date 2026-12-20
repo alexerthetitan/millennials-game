@@ -14,6 +14,7 @@ import { AMBIENT, FOG, HAZE, flicker, flickerLevel, setLook } from './level/look
 import { createKeyLight } from './level/keylight.ts';
 import { createHeaters } from './heaters.ts';
 import { createProps } from './props.ts';
+import { createTvs } from './tvs.ts';
 
 const palette = { ...COLORS, sebi: '#ff406e' };
 /** Grey a dropped player's character is blended toward. */
@@ -224,6 +225,9 @@ export function createWorld(security = false) {
   scene.add(heat.group);
   const props = createProps();
   scene.add(props.group);
+  // M-027 step 6: the TVs in the flat play a muted loop while on and in view.
+  const tvs = createTvs();
+  scene.add(tvs.group);
   let wallGone = false;
   for (const { group, tag } of characters.values()) {
     tag.visible = !security;
@@ -278,6 +282,7 @@ export function createWorld(security = false) {
         scene.add(glass);
       }
     }
+    tvs.attach(loaded.root);
     // The water falls from the model's own tap or shower head, where it has one.
     for (const [id, { mesh }] of streams) {
       const node = STREAMS[id].node && loaded.root.getObjectByName(STREAMS[id].node!);
@@ -328,6 +333,7 @@ export function createWorld(security = false) {
     for (const [id, stream] of streams) stream.mesh.visible = stream.on = state.water.includes(id);
     heat.update(state, performance.now());
     props.update(state, performance.now(), me ? state.players.find((p) => p.character === me) : undefined);
+    tvs.update(state, horror);
     if (red) {
       const at = red.update(state, me, performance.now());
       propRoom = at && roomAt(at);
@@ -393,6 +399,9 @@ export function createWorld(security = false) {
     // Lure props too: the first dropped pile or running tap must not compile a shader mid-round.
     for (const pile of piles) pile.visible = true;
     for (const stream of streams.values()) stream.mesh.visible = true;
+    // M-027: the TV screens and every furniture prop (open insides, leaves, lids, boards, puddle, tags, icons).
+    tvs.prepare();
+    props.group.traverse((o) => { o.visible = true; });
     if (red) red.holder.visible = red.thermostat.visible = true;
     murk.visible = true;
     for (const { glass } of mirrors) glass.visible = true;
@@ -502,6 +511,7 @@ export function createWorld(security = false) {
     lamp.dispose();
     heat.dispose();
     props.dispose();
+    tvs.dispose();
     red?.dispose();
     for (const { glass } of mirrors) glass.dispose();
     TORCH.value = 0;
