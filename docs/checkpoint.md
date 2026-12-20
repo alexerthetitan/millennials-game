@@ -1,6 +1,6 @@
-# M-025 · Lighting and atmosphere pass + F2 layout editor · IN PROGRESS
+# M-025 · Lighting and atmosphere pass + F2 layout editor · BUILT (step 2 waits for Xer)
 
-STATUS: IN PROGRESS (unattended run, 2026-12-20, one Opus 5.5 lead; brief `logs/m025/brief.md`)
+STATUS: DONE except step 2 (unattended run, 2026-12-20, one Opus 5.5 lead; brief `logs/m025/brief.md`)
 
 ## Plan (one commit each, `npm run check` before each, tester + reviewer before each commit)
 0 F2 layout editor (dev only) · 1 ambient down · 3 cheap real-time shadows · 4 warm focused lights + bloom ·
@@ -44,8 +44,9 @@ settings switch with uniforms only (no shader compile at the flip).
   flip, act 3), 0 warnings (the empty red-room cracks draw at load is gone), flip frame TV 25 ms, phone 10 ms.
 
 ## Next
-- The report (`Codex/Reports/M-025 - report.md` in the vault) and the "after" look shots. Then Xer: arrange the
-  furniture with F2, then the step 2 re-bake.
+- Report written (vault `Codex/Reports/M-025 - report.md`); after shots in `logs/look-M-025/after-*`, pairs in
+  `logs/look-M-025/pairs/`. Next is Xer: arrange the furniture with F2, then the step 2 re-bake; re-run the
+  10-minute GPU check on AC power / the real TV.
 
 # M-024 · Gameplay v2 (+ M-023 laptop players) · BUILT, in review
 
