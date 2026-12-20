@@ -14,6 +14,7 @@ import { createOverlay } from './overlay.ts';
 import type { ThreeRenderer, TvKit } from '../shared/level/model.ts';
 import { ACTS } from '../shared/constants.ts';
 import { createStatic } from '../shared/static.ts';
+import { nextFocus, type Focus } from './focus.ts';
 
 type Region = { x: number; y: number; w: number; h: number };
 
@@ -26,7 +27,8 @@ interface Backend {
   /** New size or preset. */
   configure(quality: Quality, regions: readonly Region[], width: number, height: number): void;
   /** Draw feed `index` (its rooms are shown). `offscreen`: through the kept target (always on WebGPU). */
-  draw(index: number, region: Region, offscreen: boolean): void;
+  /** `focus`: the feed that gets the heavy effects (WebGPU, M-025 step 6); WebGL draws every feed alike. */
+  draw(index: number, region: Region, offscreen: boolean, focus: boolean): void;
   finish(quality: Quality, offscreen: boolean): void;
   /** Compile everything for the round while the loading bar is still up. `pause`/`resume`: the animation loop. */
   prepare(pause: () => void, resume: () => void): Promise<void>;
@@ -52,7 +54,7 @@ async function webgpuBackend(canvas: HTMLCanvasElement, world: ReturnType<typeof
   return {
     name: 'webgpu', renderer, kit: gpuKit,
     configure: (quality, regions, width, height) => wall.configure(quality, regions, width, height),
-    draw: (index) => wall.draw(index),
+    draw: (index, _region, _offscreen, focus) => wall.draw(index, focus),
     finish: () => wall.present(),
     async prepare(pause, resume) {
       // Every scene material, with every room, leaf and actor shown (world.prepare), so no shader compiles
@@ -60,7 +62,11 @@ async function webgpuBackend(canvas: HTMLCanvasElement, world: ReturnType<typeof
       // the loop had already drawn this one. The loop pauses: the pass keeps its target bound across the awaits.
       pause();
       try {
-        await world.prepare(renderer, cameras[0], null, () => wall.warm(), () => wall.draw(0));
+        // `draw`: both graphs of every feed once (the focus moves mid-round: neither may compile then); the first
+        // also renders the key light's shadow pass with every caster in view.
+        await world.prepare(renderer, cameras[0], null, () => wall.warm(), () => {
+          for (const [i] of cameras.entries()) { wall.draw(i, true); wall.draw(i, false); }
+        });
       } finally {
         resume();
       }
@@ -215,11 +221,18 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
     window.addEventListener('resize', resize);
     // Shaders and lightmaps go up front while the loading bar is still the excuse, not mid-round.
     let ready = false;
+    // The first frames after prepare draw every feed's heavy graph too: the load-time draw alone does not keep its
+    // SSR/GTAO pipelines (the step-6 tester saw each built again on the feed's first focus, 2 per feed).
+    // Two frames: stride is 1 or 2, so every feed is drawn in one of them.
+    let warmFrames = 0;
     void startApartment('tv', chosen.renderer, world, host, chosen.kit,
       () => chosen.prepare(() => chosen.renderer.setAnimationLoop(null),
-        () => { if (!disposed) chosen.renderer.setAnimationLoop(loop); }))
+        () => { if (!disposed) { warmFrames = 2; chosen.renderer.setAnimationLoop(loop); } }))
       .finally(() => { ready = true; });
     let frames = 0;
+    // Step 6: the feed with the heavy effects (Sebi's room first; it starts on the first feed).
+    const rooms = feeds.map((feed) => feed.id);
+    let focus: Focus = { index: 0, since: -Infinity };
     let windowStart = 0, settledAt = 0, previous = 0, slow = 0;
     const window_: number[] = [];
     let cpuSum = 0;
@@ -263,13 +276,17 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       world.scene.updateMatrixWorld();
       const offscreen = chosen.keeps(quality, !!world.model);
       if (offscreen !== wasOffscreen) { wasOffscreen = offscreen; full = true; }
+      focus = nextFocus(state, rooms, focus, now);
+      canvas.dataset.focus = String(focus.index);
       for (const [index] of cameras.entries()) {
         if (offscreen && !full && (index + frames) % quality.stride) continue;
         world.showRoom(feeds[index].id);
-        chosen.draw(index, regions[index], offscreen);
+        if (warmFrames > 0 && index !== focus.index && chosen.name === 'webgpu') chosen.draw(index, regions[index], offscreen, true);
+        chosen.draw(index, regions[index], offscreen, index === focus.index);
         if (chosen.name === 'webgl') (chosen.renderer as WebGLRenderer).render(world.scene, cameras[index]);
       }
       full = false;
+      if (warmFrames > 0) warmFrames--;
       chosen.finish(quality, offscreen);
       paint(state);
       canvas.dataset.frame = String(++frames);

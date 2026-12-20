@@ -125,3 +125,13 @@
   lightmap (warm living room and hall, amber Sebi, clean kitchen, cool baths, green note for Andrei, blue for the
   gaming room). Tester-5 proved each WebGPU feed gets its own room's fog. Window shafts (optional) not built:
   the bloom on the windows (step 4) carries the daylight, and a shaft is one more transparent layer on the phones.
+- Step 6, TV GPU budget: one focused feed draws the preset's full graph (GTAO + SSR + TAA); the other seven draw the
+  same scene pass through a cheap graph (TAA, bloom and grade only), at full rate (a 15 fps wall looked choppier
+  than the cheaper picture costs). Focus (`host/focus.ts`): Sebi's room scores 3, each visible player 1; it moves
+  only when beaten and after holding 2.5 s. Every graph of every feed is drawn once at load, and that load draw also
+  shows the red room (30 m east, out of every camera's view until the flip): the flip now builds 0 WebGPU pipelines
+  (M-024: 5, steps 3–5: 3). The load-time draw alone did not keep the heavy graphs' SSR/GTAO pipelines (each feed's
+  first focus built 2 again, cause in three's node rebuild not found): the first 2 loop frames, still under the
+  loading bar, also draw every feed's heavy graph; 0 pipelines since load after that. The WebGL 2 fallback keeps its one whole-screen AO pass (no per-feed graphs there).
+  Context loss: unchanged from M-024 (TV restarts the monitor after every loss with a backoff, WebGL from the
+  second start; phones reload after 4 s without a restore, spaced to 30 s; neither ever gives up); verified again.

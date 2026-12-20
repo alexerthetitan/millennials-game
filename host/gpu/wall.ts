@@ -47,7 +47,11 @@ interface Feed {
   target: THREE.RenderTarget;
   /** 1 / the target's size, for the sharpening taps. */
   texel: { value: THREE.Vector2 };
+  /** With every effect of the preset: drawn for the focused feed (M-025 step 6). */
   pipeline: THREE.RenderPipeline;
+  /** Without ambient occlusion and screen-space reflections: the seven feeds out of focus. The same pipeline as
+   *  `pipeline` when the preset has neither. */
+  cheap: THREE.RenderPipeline;
   plane: THREE.Mesh;
   /** The feed's scene pass, built once with every output any preset reads: a preset change rebuilds only the
    *  effects after it, never the scene's materials for a new output layout (that froze the TV for seconds on an
@@ -57,6 +61,7 @@ interface Feed {
   /** Every effect node of the current graph that owns render targets or materials (RenderPipeline.dispose frees
    *  none). */
   owned: { dispose(): void }[];
+  cheapOwned: { dispose(): void }[];
 }
 
 /** Every output the effects read: colour, view normals (GTAO, SSR), metal/roughness (SSR), motion (TRAA). */
@@ -95,7 +100,8 @@ export function createGpuWall(renderer: THREE.WebGPURenderer, scene: THREE.Scene
     composite.add(plane);
     const scenePass = pass(scene, camera);
     scenePass.setMRT(sceneOutputs());
-    return { camera, target, texel, plane, scenePass, pipeline: new THREE.RenderPipeline(renderer), owned: [] };
+    const empty = new THREE.RenderPipeline(renderer);
+    return { camera, target, texel, plane, scenePass, pipeline: empty, cheap: empty, owned: [], cheapOwned: [] };
   });
   let effects: Effects | undefined;
   // While a feed draws, the renderer reports the feed's size as its drawing buffer: every effect node (pass,
@@ -108,14 +114,23 @@ export function createGpuWall(renderer: THREE.WebGPURenderer, scene: THREE.Scene
 
   /** Free a feed's graph: its pass, effect nodes and the render-to-texture copies they made. */
   function release(feed: Feed) {
-    for (const node of feed.owned) node.dispose();
+    for (const node of [...feed.owned, ...feed.cheapOwned]) node.dispose();
     feed.owned = [];
+    feed.cheapOwned = [];
+    if (feed.cheap !== feed.pipeline) feed.cheap.dispose();
     feed.pipeline.dispose();
   }
 
   function build(feed: Feed, fx: Effects) {
-    const { camera, scenePass } = feed;
     release(feed);
+    [feed.pipeline, feed.owned] = graph(feed, fx);
+    if (fx.ao || fx.ssr) [feed.cheap, feed.cheapOwned] = graph(feed, { ...fx, ao: false, ssr: false });
+    else feed.cheap = feed.pipeline;
+  }
+
+  /** One effect graph over the feed's scene pass. */
+  function graph(feed: Feed, fx: Effects): [THREE.RenderPipeline, { dispose(): void }[]] {
+    const { camera, scenePass } = feed;
     const owned: { dispose(): void }[] = [];
     const colour = scenePass.getTextureNode('output');
     const depth = scenePass.getTextureNode('depth');
@@ -153,10 +168,10 @@ export function createGpuWall(renderer: THREE.WebGPURenderer, scene: THREE.Scene
       if ((resolved.beautyNode as AnyNode).isRTTNode) owned.push(resolved.beautyNode);
       result = resolved;
     }
-    feed.owned = owned;
-    feed.pipeline = new THREE.RenderPipeline(renderer, result);
+    const pipeline = new THREE.RenderPipeline(renderer, result);
     // Linear HDR into the feed's target; tone mapping and sRGB happen once, on the screen pass.
-    feed.pipeline.outputColorTransform = false;
+    pipeline.outputColorTransform = false;
+    return [pipeline, owned];
   }
 
   /** Sizes, tile positions and (when the preset changed) the effect graphs. `width`/`height`: the screen's. */
@@ -209,13 +224,13 @@ export function createGpuWall(renderer: THREE.WebGPURenderer, scene: THREE.Scene
     if (rebuild) buildScreen(fx);
   }
 
-  /** Render feed `index` into its target (the caller has shown that feed's rooms). */
-  function draw(index: number) {
+  /** Render feed `index` into its target (the caller has shown that feed's rooms). `focus` false: the cheap graph. */
+  function draw(index: number, focus = true) {
     const feed = feeds[index];
     feedSize = regions[index];
     try {
       renderer.setRenderTarget(feed.target);
-      feed.pipeline.render();
+      (focus ? feed.pipeline : feed.cheap).render();
     } finally {
       feedSize = null;
       // TRAA jitters the camera and clears it after the render; an exception in between must not leave it.

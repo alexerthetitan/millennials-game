@@ -405,10 +405,19 @@ export function createWorld(security = false) {
     if (renderer.shadowMap) {
       const casters = [...[...characters.values()].map(({ group }) => group), npc.group, ...piles, ...red ? [red.thermostat] : []];
       const culled: THREE.Object3D[] = [];
-      for (const caster of casters) {
-        lamp.caster(caster);
-        caster.traverse((node) => { if (node.frustumCulled) { culled.push(node); node.frustumCulled = false; } });
+      for (const caster of casters) lamp.caster(caster);
+      // The red room too (30 m east, out of every camera's view until the flip): its props are drawn for real
+      // here, or the WebGPU TV builds their pipelines at the flip (M-024/M-025 testers: 3 of them).
+      for (const object of [...casters, ...red ? [red.holder] : []]) {
+        object.traverse((node) => { if (node.frustumCulled) { culled.push(node); node.frustumCulled = false; } });
       }
+      // An empty draw range (the cracks before the first find) would be an empty draw, a GPU warning: one segment.
+      const empty: THREE.BufferGeometry[] = [];
+      if (red) red.holder.traverse((node) => {
+        node.visible = true;
+        const geometry = (node as THREE.Mesh).geometry;
+        if (geometry?.drawRange.count === 0) { empty.push(geometry); geometry.setDrawRange(0, 2); }
+      });
       if (lamp.catcher) lamp.catcher.visible = true;
       lamp.aim('living');
       scene.updateMatrixWorld();
@@ -421,6 +430,7 @@ export function createWorld(security = false) {
         gl.setRenderTarget(previous);
       }
       for (const node of culled) node.frustumCulled = true;
+      for (const geometry of empty) geometry.setDrawRange(0, 0);
       lamp.aim(undefined);
     }
     for (const [leaf, shown] of leavesShown) leaf.visible = shown;

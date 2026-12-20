@@ -31,9 +31,21 @@ settings switch with uniforms only (no shader compile at the flip).
 - Step 5 (fog per room, palette; no window shafts). Tester-5: per-feed fog proven, +0 compiles at a switch, flip +3
   (as before), 0 errors, TV fps same as step 4 (63–65 vs 62–63; Xer's Chrome and Blender busy on the Mac).
 
+- Step 6 (TV GPU budget): `host/focus.ts` picks the focused feed (Sebi's room 3, each player 1, held 2.5 s); it
+  draws the preset's full graph (GTAO + SSR + TAA), the other seven a cheap graph (TAA, bloom, grade). The red room
+  is drawn at load. Tester-6: flip builds 0 WebGPU pipelines (step 5: 3, M-024: 5); longest frame within 3 s of the
+  flip TV 18 ms (step 5: 257–259, M-024: 191–200), phone 10–18 ms; TV act 1 on high 79–81 fps (step 5: 72–74,
+  M-024: 97–98); focused vs cheap picture differs by ~2/255 on average. Context loss: phone 4 in a row restore
+  (115–238 ms, no reload); TV 5 in a row restart (WebGL 2 from the second, 3.7–11.7 s). 10-minute run (TV high +
+  one phone, act 3 from 300 s through the server room object): 0 context losses, 0 errors, TV min 51.9 / median
+  81.1 fps in act 1, 76.9 / 89.5 in act 3, phone ≥ 99.9 (median 120). The Mac was on BATTERY (AC never came back).
+  Tester bug fixed after: each feed's first focus built its SSR + GTAO pipelines (10 since load); now the first 2
+  loop frames draw every heavy graph, and a re-run (logs/m025/step6/fix/) built 0 pipelines since load (focus walk,
+  flip, act 3), 0 warnings (the empty red-room cracks draw at load is gone), flip frame TV 25 ms, phone 10 ms.
+
 ## Next
-- Step 6 (focus
-  feed with AO/SSR, the rest cheap; context-loss checks; 10-minute GPU run).
+- The report (`Codex/Reports/M-025 - report.md` in the vault) and the "after" look shots. Then Xer: arrange the
+  furniture with F2, then the step 2 re-bake.
 
 # M-024 · Gameplay v2 (+ M-023 laptop players) · BUILT, in review
 
