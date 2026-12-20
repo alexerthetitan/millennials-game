@@ -447,7 +447,7 @@ export class Room {
     if (!this.sebi || !this.ejects) return;
     const now = this.round.elapsed;
     this.director.tick({
-      now, act: this.round.act, hunting: this.sebi.hunting,
+      now, act: this.round.act, hunting: this.sebi.hunting || this.sebi.aloft, sebiRoom: this.sebi.room,
       eyes: [...this.sessions.values()].filter((s) => s.character && s.socket && !s.ghost && !s.hidden).map((s) => s.pose),
       closed: this.closed, stuck: this.locked,
       tvOn: this.items.tvSince !== undefined,

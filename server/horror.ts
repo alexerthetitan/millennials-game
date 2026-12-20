@@ -14,8 +14,10 @@ export interface Change { kind: ChangeKind; room: RoomId; id?: string; tick: num
 export interface Stage {
   now: number;
   act: number;
-  /** A hunt or a chase of a player is on. */
+  /** A hunt or a chase of a player is on, or he is on a ceiling (the TV is zoomed on one room). */
   hunting: boolean;
+  /** The room Sebi stands in: nothing changes by itself next to him. */
+  sebiRoom?: RoomId;
   /** Living players who can look (connected, not hidden): position and heading. */
   eyes: { x: number; z: number; yaw: number }[];
   closed: readonly string[];
@@ -82,7 +84,7 @@ export class Director {
   }
 
   private options(stage: Stage) {
-    const unseen = (room: RoomId, at?: Point, door?: string) => room !== RED.door && !watched(room, stage.eyes, stage.closed, at, door);
+    const unseen = (room: RoomId, at?: Point, door?: string) => room !== RED.door && room !== stage.sebiRoom && !watched(room, stage.eyes, stage.closed, at, door);
     const list: { kind: ChangeKind; room: RoomId; id?: string; apply(): void }[] = [];
     for (const door of stage.closed) {
       if (stage.stuck.includes(door) || door === RED.door) continue;

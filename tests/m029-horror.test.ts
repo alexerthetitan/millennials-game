@@ -188,3 +188,14 @@ test('horror talk: the talk budget is halved (40 s vs 20 s) and a pool takes its
   // Only long ones left in the bag: they are still said.
   assert.ok(pool.draw(() => true, short));
 });
+
+test('director: nothing changes in the room Sebi stands in, nor while he is on a ceiling', () => {
+  const d = new Director(() => 0);
+  d.reset(0);
+  const now = HORROR.changeTicks[1] + 1;
+  // Nobody looks anywhere; only the TV (living) and the hall's clothes are on offer.
+  assert.equal(d.tick(stage({ now, hunting: true }).s), undefined, 'not while aloft (the Room passes it as hunting)');
+  // The clothes are already out: the living-room TV is the one option, and he stands in the living room.
+  assert.equal(d.tick(stage({ now: now + 10 * HZ, sebiRoom: 'living', clothesInHall: true }).s), undefined, 'not next to him');
+  assert.equal(d.tick(stage({ now: now + 11 * HZ, sebiRoom: 'kitchen', clothesInHall: true }).s)?.kind, 'tv', 'once he is elsewhere');
+});

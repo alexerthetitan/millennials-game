@@ -50,7 +50,7 @@ export function createInset(host: HTMLElement) {
       if (!region) return;
       const begin = performance.now();
       // Half the screen's pixels at most: the copy is scaled up by CSS, a security camera is soft anyway.
-      const w = Math.round(source.width * (want.mode === 'zoom' ? .75 : .5)), h = Math.round(w * region.h / region.w);
+      const w = Math.round(source.width * (want.mode === 'zoom' ? .75 : .34)), h = Math.round(w * region.h / region.w);
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
       ctx.drawImage(source, region.x, source.height - region.y - region.h, region.w, region.h, 0, 0, w, h);
       last = performance.now() - begin;

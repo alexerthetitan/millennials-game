@@ -590,6 +590,9 @@ export class Sebi {
 
   /** The player Sebi is lecturing or holding by the ear cannot move or use anything. */
   /** M-029: a hunt, or a chase of a player (the director waits). */
+  /** M-029: on a ceiling (the TV zooms one feed), and the room he stands in, for the director. */
+  get aloft() { return this.state === 'Ceiling'; }
+  get room() { return roomAt(this.pose); }
   get hunting() { return this.cycle === 'hunt' || this.state === 'EjectPlayer'; }
 
   frozen(): Character | undefined {
