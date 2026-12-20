@@ -180,3 +180,14 @@
   Measured: about −27 dB RMS at full level (voice at −16 LUFS), peak −8.5 dB.
 - Chase music review fixes: it fades when the phone goes offline; it keeps playing while a hunt searches the player's
   room; no chase for a player in a sweater (he leaves them alone) or in the red room for a hunt of Andrei's room.
+- Step 7, thermostat moves: from act 2 on, every switch-off ends with him lifting it (T1/T3), carrying it (state
+  Relocate: nothing distracts him, no catches; it does not heat while carried) to a random other room (not where it
+  hung, nor where it hung before that; never Andrei's room in act 3) and taping it there (T2, 6 s to free). The TV's
+  thermostat tag blinks on that feed for 2 s, then shows the tape. Act 1 only switches it off. At the act 3 rip it comes
+  off whatever wall it was on (or out of his hands, if the flip catches him moving it).
+- Sebi's rhythm clock keeps counting through a stare (each phase change still waits until he is free): the tea now
+  ends on time (30–40 s) even after an escape.
+- Step 7 review: the TV names the thermostat's room only for the 2 s after a move (the HUD line and the feed tag);
+  afterwards "Termostat lipit cu bandă" / "Termostat oprit" with no room, unless it hangs on his own wall. From act 2
+  the move replaces the look under his own bed after a switch-off. T2 (taped) is urgent so a short carry does not lose
+  it. The rip remembers where it hung, so the first act 3 move never goes back there.

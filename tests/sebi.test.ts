@@ -75,7 +75,11 @@ function simulate(variant: 0 | 1) {
   function until(predicate: () => boolean, seconds: number, message: string) {
     for (let tick = 0; tick < seconds * HZ && !predicate(); tick++) {
       if (!heat.stat.on && backAt === Infinity) backAt = round.elapsed + 3 * HZ;
-      if (round.elapsed >= backAt && snapshot().state !== 'GoToThermostat') { heat.stat.on = true; backAt = Infinity; }
+      // (M-026 step 7: once he has taped it somewhere else, the helper untapes it too.)
+      if (round.elapsed >= backAt && snapshot().state !== 'GoToThermostat' && !heat.stat.carried) {
+        Object.assign(heat.stat, { on: true, tape: 0 });
+        backAt = Infinity;
+      }
       round.tick({ radiators: heat.heating(), windows: 0, away: false });
       sebi.tick(w);
     }

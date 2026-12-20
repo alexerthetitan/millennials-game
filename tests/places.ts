@@ -124,8 +124,11 @@ export function calm(target: unknown) {
 
 /** M-026: helpers off-screen keep every radiator open (Sebi closes them; they open them again). Call once per tick. */
 export function keepRadiatorsOpen(room: Room) {
-  const inside = room as unknown as { open: string[] };
+  const inside = room as unknown as { open: string[]; stat: Stat };
   inside.open = ['sebi', 'living', 'kitchen', 'andrei', 'gaming', 'bath', 'bath2', 'hall'];
+  // M-026 step 7: they also find the thermostat he moved, untape it and put it back on his wall (still off: switching
+  // it on is the test's own player). The moves have their own tests (m026-thermostat).
+  if (!inside.stat.carried && (inside.stat.room !== 'sebi' || inside.stat.tape)) Object.assign(inside.stat, { room: 'sebi', tape: 0 });
 }
 
 /** A helper off-screen shuts every window Sebi opened (M-024 pacing: at 20 s a degree one open window, -1 °C per 15 s,

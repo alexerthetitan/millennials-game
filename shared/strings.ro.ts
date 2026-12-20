@@ -167,8 +167,8 @@ export const monitor = {
   hold: (s: number) => 'Mai rezistați ' + s + ' s',
   /** M-026: the heating's state on the TV, most pressing first. */
   radiators: (n: number, of: number) => 'Calorifere ' + n + '/' + of,
-  thermostatOff: (room: string) => 'Termostat oprit · ' + room,
-  thermostatTaped: (room: string) => 'Termostat lipit cu bandă · ' + room,
+  thermostatOff: (room?: string) => 'Termostat oprit' + (room ? ' · ' + room : ''),
+  thermostatTaped: (room?: string) => 'Termostat lipit cu bandă' + (room ? ' · ' + room : ''),
   thermostatMoving: 'Sebi mută termostatul…',
   thermostatMoved: (room: string) => 'Termostatul e acum în ' + room,
   /** Tags on a camera feed: the radiator, and the thermostat when it hangs in that room. */
@@ -183,6 +183,7 @@ export const monitor = {
     Lecture: 'Predică', Debate: 'Dezbatere', Distracted: 'Distras', EjectPlayer: 'Duce de ureche', Stare: 'Se uită fix',
     Check: 'Verifică ascunzătorile', Hunt: 'Vânează', Stuck: 'Blocat la vorbă',
     Carry: 'Duce termostatul', RedCheck: 'Verifică ușa roșie', Signs: 'Se uită după voi', Tea: 'Își face ceai',
+    Relocate: 'Mută termostatul',
   },
   visible: 'Vede',
   knock: 'TOC! TOC!',

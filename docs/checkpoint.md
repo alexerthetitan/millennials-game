@@ -19,9 +19,15 @@ repo copy). Briefs: `logs/m026/tester-brief.md`, `logs/m026/reviewer-brief.md`; 
   Sim: 0–3 lectures he chose per round (mean 2.3), 0 second lectures, 36 sweaters. Test tests/m026-cap.test.ts.
 - Step 6 DONE (chase music, shared/chase.ts + createChase in shared/sound.ts; recorded in Chrome: about -27 dB RMS at
   full level, peak -8.5 dB, 3 s fade; `logs/m026/step6/`). Reviewer fixes in.
-- NEXT: 7 thermostat moves +
-  tape, 8 voice pools + ambience beds, 9 pacing (sim-run.ts still bots holding: rewrite to radiators), full browser
-  round, report.
+- Tester-4 (step 4) all PASS: signs 6.1 s standing still, hunt 21.5 s, tea 34 s, flicker -33% / -51% dips on TV and
+  phone (10/40 frames), act 3 TV hides him in a hunt, laptop caught like a phone. Noted: on the phone, Sebi's name tag
+  can sit behind the top temperature pill when he is close.
+- Step 7 DONE (thermostat moves + tape, acts 2–3; TV names the room only for 2 s). Sim 20/20, 0–4 moves a round, 0 bad.
+- Step 8 IN PROGRESS: ambience beds (createAmbience in shared/sound.ts, host/main.ts) written and recorded
+  (`logs/m026/step8/`, about -30 dB RMS, no dip at the loop point); voice pools/budget in Sebi.say still to do.
+- NEXT: finish 8 (voice layer: pools without repeats, 20 s budget / 40 s in horror, 4-min rule, names once per player
+  per act, C/P/D/X2–X5 lines, softer horror warning), tester for steps 5–8, 9 pacing (rewrite sim-run.ts bots to
+  radiators), full browser round, report.
 
 ## Audio files available (added by Claude lead, 2026-12-20, between runs)
 - SFX in `shared/audio/sfx/<cue>.m4a`, already wired in `shared/sound.ts` (17 of 21 cues): powerCut, teethGrind, footstep,

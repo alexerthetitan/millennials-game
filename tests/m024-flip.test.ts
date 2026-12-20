@@ -11,9 +11,14 @@ import { atHallSwitch, facing } from './places.ts';
 // M-024 step 1 (M-026: radiators instead of hold-to-heat): the 16 °C flip (power cut, Sebi stares, one sting to every screen).
 const code = 'ABCD';
 type Pose = { x: number; z: number; yaw: number };
-type Inside = { sessions: Map<string, { character: string | null; pose: Pose }>; round: ThermalRound; open: string[]; stat: { on: boolean } };
+type Inside = { sessions: Map<string, { character: string | null; pose: Pose }>; round: ThermalRound; open: string[];
+  stat: { on: boolean; tape: number; carried: boolean; room: string } };
 /** M-026: every radiator open and the thermostat kept on (a player switches it back at once): the fastest heat. */
-const heatAll = (inside: Inside) => { inside.open = rooms.map((r) => r.id); inside.stat.on = true; };
+const heatAll = (inside: Inside) => {
+  inside.open = rooms.map((r) => r.id);
+  // (M-026 step 7: a moved, taped thermostat is put back and untaped too.)
+  Object.assign(inside.stat, { on: true, tape: 0, carried: false, room: 'sebi' });
+};
 const atDial = landmarks.thermostat;
 
 function start() {

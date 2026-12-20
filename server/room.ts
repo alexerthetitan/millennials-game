@@ -431,7 +431,11 @@ export class Room {
       players: this.players().filter((p) => !p.hidden && !p.ghost), found: (spot) => this.found(spot),
       hiding: (character) => [...this.sessions.values()].find((s) => s.character === character)?.hidden,
       red: { thermostat: this.red.thermostat, cracks: this.red.found.length, alarm: this.red.alarm, occupied: this.redOccupied(),
-        rip: () => { this.red.thermostat = 'sebi'; }, place: () => { this.red.thermostat = 'ice'; } },
+        rip: () => {
+          this.red.thermostat = 'sebi';
+          // M-026: wherever it hung (or was being moved to), off the wall it comes; it goes back up on his wall.
+          this.stat = { ...this.stat, room: 'sebi', carried: false, tape: 0, last: this.stat.room };
+        }, place: () => { this.red.thermostat = 'ice'; } },
       heat: this.heatControls() });
     if (this.sebi?.snapshot().state === 'RedCheck' || this.red.thermostat !== 'ice' && !this.redOccupied()) this.red.alarm = false;
     this.noises = [];

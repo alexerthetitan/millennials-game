@@ -107,6 +107,9 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     const accent = hot ? '#ffae65' : '#8adbf9';
     const stat = state.heat?.thermostat;
     const where = stat && (roomNames[stat.room as keyof typeof roomNames] ?? stat.room);
+    // M-026 step 7: where he moved it is shown for 2 s only; afterwards the TV names no room (on his own wall it is no
+    // secret).
+    const told = stat && (stat.room === 'sebi' || !!stat.shown) ? where : undefined;
     const away = state.red && state.red.thermostat !== 'hung' && state.red.thermostat !== 'wall';
     const opened = state.heat?.open.length ?? 0;
     // M-026: the heating, most pressing first: the finale, the thermostat (moving, just moved, taped, off), the radiators.
@@ -114,8 +117,8 @@ export function createOverlay(canvas: HTMLCanvasElement) {
       : away ? redDoor.behind
       : stat?.carried ? monitor.thermostatMoving
       : stat?.shown && where ? monitor.thermostatMoved(where)
-      : stat?.tape && where ? monitor.thermostatTaped(where)
-      : stat && !stat.on && where ? monitor.thermostatOff(where)
+      : stat?.tape ? monitor.thermostatTaped(told)
+      : stat && !stat.on ? monitor.thermostatOff(told)
       : hot ? monitor.heating + ' · ' + monitor.radiators(opened, heaters.length) : monitor.cooling;
     const fitted = [28, 24, 20].find((px) => { ctx.font = '800 ' + px + 'px "Avenir Next", system-ui, sans-serif';
       return ctx.measureText(status).width <= 440; }) ?? 18;
@@ -338,7 +341,7 @@ export function createOverlay(canvas: HTMLCanvasElement) {
       occupants(roster[i], hiding, away, h);
       radiator(w, !!state.heat?.open.includes(id), state.heating, !(state.act === 3 && id === RED.door));
       const stat = state.heat?.thermostat;
-      if (stat && stat.room === id && !stat.carried && (!state.red || state.red.thermostat === 'hung')) {
+      if (stat && stat.room === id && !stat.carried && (stat.room === 'sebi' || stat.shown) && (!state.red || state.red.thermostat === 'hung')) {
         thermostatTag(w, stat.on && !stat.tape, !!stat.tape, !!stat.shown && state.tick % 10 < 6);
       }
       if (state.knock?.room === id && state.tick - state.knock.tick < 2 * HZ) {

@@ -134,7 +134,8 @@ function simulate(index: number) {
   // Step 6: the red door. `job`: what the red bot does next; its own random stream keeps the rest unchanged.
   const redScript = seeded(7000 + index);
   const red = { thermostat: 'wall' as ThermostatPlace, cracks: 0, alarm: false, at: undefined as Point | undefined,
-    rip: () => { red.thermostat = 'sebi'; }, place: () => { red.thermostat = 'ice'; } };
+    // As the Room: the rip takes it off whatever wall it hung on (M-026 step 7).
+    rip: () => { red.thermostat = 'sebi'; Object.assign(heat.stat, { room: 'sebi', carried: false, tape: 0, last: heat.stat.room }); }, place: () => { red.thermostat = 'ice'; } };
   const found: string[] = [];
   let redBot: Bot | undefined, job: 'enter' | 'clue' | 'carry' | 'fetch' | 'done' = 'enter', jobAt = Infinity;
   let redOut: number | undefined, redCracksOut = 0, alarmAt: number | undefined;
@@ -149,14 +150,21 @@ function simulate(index: number) {
   // 6-14 s after Sebi opened it.
   const heat = { open: [] as RoomId[], stat: { room: 'sebi' as RoomId, on: true, tape: 0, carried: false } as Stat,
     closes: 0, offs: 0, moves: 0, rooms: new Set<RoomId>(), openedAt: new Map<RoomId, number>(), opened: 0 };
-  let nextValve = (20 + 7 * index) * HZ, onAt = Infinity;
+  let nextValve = (20 + 7 * index) * HZ, onAt = Infinity, badMoves = 0;
   const controls: HeatControls = {
     get open() { return heat.open; }, get thermostat() { return heat.stat; },
     get mounted() { return !heat.stat.carried && (red.thermostat === 'wall' && round.act < 3 || red.thermostat === 'hung'); },
     close: (room) => { heat.open = heat.open.filter((r) => r !== room); heat.closes++; },
     off: () => { heat.stat.on = false; heat.offs++; onAt = round.elapsed + (6 + Math.floor(script() * 9)) * HZ; },
     lift: () => { heat.stat.last = heat.stat.room; heat.stat.carried = true; },
-    mount: (room, tape) => { Object.assign(heat.stat, { room, carried: false, on: false, tape: tape ? HEAT.untapeTicks : 0 });
+    mount: (room, tape) => {
+      // M-026 step 7 checks: a new room each time (not where it hung, nor before that), never behind the red door in act 3.
+      if (room === heat.stat.room || room === heat.stat.last || round.act === 3 && room === RED.door) {
+        badMoves++;
+        events.push(`${seconds(round.elapsed)}s BAD MOVE to ${room} (was ${heat.stat.room}, before ${heat.stat.last})`);
+      }
+      events.push(`${seconds(round.elapsed)}s thermostat taped in ${room}`);
+      Object.assign(heat.stat, { room, carried: false, on: false, tape: tape ? HEAT.untapeTicks : 0 });
       heat.moves++; heat.rooms.add(room); onAt = round.elapsed + (10 + Math.floor(script() * 10)) * HZ; },
   };
   let previous = seb.snapshot();
@@ -550,7 +558,7 @@ function simulate(index: number) {
     stuck, maxStillSeconds: seconds(maxStill), violations, windowsOpened,
     checks1: checks[1], checks2: checks[2], checks3: checks[3], unfinishedChecks,
     longestCheckSeconds: seconds(longestCheckTicks), routineInHunt, noises: noisesHeard,
-    hunts: huntsStarted, caughtLectures, capBreaks, sweaters: seb.sweaters, teaCatches, huntCatches, calmCatches, badPhase,
+    hunts: huntsStarted, badMoves, caughtLectures, capBreaks, sweaters: seb.sweaters, teaCatches, huntCatches, calmCatches, badPhase,
     phaseRuns,
     hallSpeed: +hallSpeed.toFixed(2), roomSpeed: +roomSpeed.toFixed(2), visits: previous.visits,
     radiatorsOpened: heat.opened, radiatorsClosed: heat.closes, heatOffs: heat.offs, thermostatMoves: heat.moves, flipAt: round.flipTick === undefined ? '-' : seconds(round.flipTick),
@@ -595,7 +603,7 @@ const results = Array.from({ length: roundCount }, (_, index) => simulate(index)
 console.table(results.map(({ roomTicks: _r, events: _e, takenClothes: _c, takenWater: _w, takenLight: _l, outcomes: _o,
   grabs: _g, catches: _k, unended: _u, longestWalk: _lw, longWalks: _ls, drops: _d, captiveWalls: _cw, worstTarget: _wt,
   badTargets: _bt, ghostTarget: _gt, ghosts: _gh, cutByFlip: _cf, knocks: _kn, followed: _fo, reached: _re, ignoredIn: _ig,
-  iceAt: _ia, hungAt: _ha, cracks: _cr, wrongUses: _wu, slipsFound: _sf, carrierCaught: _cc, redChecks: _rc, longestAway: _la, redCracksOut: _ro, phaseRuns: _pr, hunts: _hu, teaCatches: _tc, huntCatches: _hc, calmCatches: _cc2, badPhase: _bp, caughtLectures: _cl, capBreaks: _cb, sweaters: _sw, ...row }) => row));
+  iceAt: _ia, hungAt: _ha, cracks: _cr, wrongUses: _wu, slipsFound: _sf, carrierCaught: _cc, redChecks: _rc, longestAway: _la, redCracksOut: _ro, phaseRuns: _pr, hunts: _hu, teaCatches: _tc, huntCatches: _hc, calmCatches: _cc2, badPhase: _bp, caughtLectures: _cl, capBreaks: _cb, badMoves: _bm, sweaters: _sw, ...row }) => row));
 console.log('Step 4 catches (catches = sitcom/survive/escape/ghost)');
 console.table(results.map(({ round, act, grabs, catches, cutByFlip, unended, longestWalk, longWalks, drops, captiveWalls, worstTarget, badTargets, ghostTarget, ghosts }) =>
   ({ round, act, grabs, catches, cutByFlip, unended, longestWalk, longWalks, drops, captiveWalls, worstTarget, badTargets, ghostTarget, ghosts })));
@@ -646,18 +654,19 @@ const span = (list: number[]) => list.length ? `${Math.min(...list).toFixed(1)}�
 console.table(results.map(({ round, hunts, huntCatches, calmCatches, teaCatches, badPhase, caughtLectures, capBreaks, sweaters }) =>
   ({ round, hunts, huntCatches, calmCatches, teaCatches, badPhase, caughtLectures, capBreaks, sweaters })));
 const lecturesPerRound = results.map((r) => r.caughtLectures);
+console.log(`Thermostat moves (acts 2–3): ${results.map((r) => r.thermostatMoves).join(' ')} per round; bad moves ${results.reduce((a, r) => a + r.badMoves, 0)}`);
 console.log(`Lecture cap: lectures he chose per round ${Math.min(...lecturesPerRound)}–${Math.max(...lecturesPerRound)} (mean ${(lecturesPerRound.reduce((a, b) => a + b, 0) / results.length).toFixed(1)}), second lectures ${results.reduce((a, r) => a + r.capBreaks, 0)}, sweaters instead ${results.reduce((a, r) => a + r.sweaters, 0)}`);
 console.log(`Cycle: calm ${span(runs('calm'))}, signs ${span(runs('signs'))}, hunt ${span(runs('hunt'))}, tea ${span(runs('release'))}`);
 // The hunt can run over its time by a chase and a lecture (up to ~1 min); signs and tea never.
-// Signs wait for him to be free (a chase can be on); the tea clock stops for the 3 s stare after an escape.
+// Signs wait for him to be free (a chase can be on). The tea ends on time (+ a tick).
 const badSigns = runs('signs').filter((s) => s < CYCLE.signsHorror[0] - .1 || s > CYCLE.signs[1] + 20);
-const badTea = runs('release').filter((s) => s < CYCLE.release[0] - .1 || s > CYCLE.release[1] + 3.1);
+const badTea = runs('release').filter((s) => s < CYCLE.release[0] - .1 || s > CYCLE.release[1] + .1);
 const badHunt = runs('hunt').filter((s) => s < CYCLE.hunt[0] - .1);
 console.log(`Out of range: signs ${badSigns.length}, tea ${badTea.length}, short hunts ${badHunt.length}`);
 if (process.argv.includes('--events')) {
   for (const r of results) { console.log(`Round ${r.round} / variant ${r.variant}`); for (const e of r.events) console.log(`  ${e}`); }
 }
-const failures = results.filter((r) => r.stuck || r.violations || r.unfinishedChecks || r.routineInHunt || r.capBreaks
+const failures = results.filter((r) => r.stuck || r.violations || r.unfinishedChecks || r.routineInHunt || r.capBreaks || r.badMoves
   || r.teaCatches || r.badPhase || !r.hunts
   || r.checks1 || r.act !== 3 || (r.hallSpeed && r.roomSpeed && r.hallSpeed <= r.roomSpeed) || r.open
   || r.unended || r.longWalks || r.badTargets || r.ghostTarget || r.captiveWalls);

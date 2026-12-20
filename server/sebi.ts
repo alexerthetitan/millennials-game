@@ -37,6 +37,9 @@ export const RADIATOR_LINES = ['R5', 'R1', 'R3', 'R2', 'R4'] as const;
 /** M-026: the warning when a hunt is coming (signs), and the tea line of the release. */
 export const WARNINGS = ['H1', 'H2', 'H3', 'H4'] as const;
 export const TEA = ['E1', 'E2'] as const;
+/** M-026 step 7: when he takes the thermostat off the wall, and when he tapes it somewhere else. */
+export const MOVE_LINES = ['T1', 'T3'] as const;
+export const TAPE_LINE = 'T2';
 
 /** What Sebi reads and changes each tick: the round, doors, lights and windows (he opens doors on his way, turns
  *  lights off and opens windows as habits), the sounds of this tick, and the players he could see (hidden ones are
@@ -180,7 +183,8 @@ export class Sebi {
   }
   /** While he deals with a player, alerts and the heating wait until he is done. */
   private get busy() {
-    return this.state === 'EjectPlayer' || this.state === 'Lecture' || this.state === 'Stare' || this.state === 'Carry';
+    return this.state === 'EjectPlayer' || this.state === 'Lecture' || this.state === 'Stare' || this.state === 'Carry'
+      || this.state === 'Relocate';
   }
   /** Reading the gas bill at the kitchen table: the announced safe window, nothing pulls him away. */
   private get reading() { return this.state === 'Routine' && this.arrived && this.destination.activity === 'bill'; }
@@ -468,6 +472,22 @@ export class Sebi {
     if (lens) this.pose.yaw = Math.atan2(-(lens.x - this.pose.x), -(lens.z - this.pose.z));
   }
 
+  /** M-026 step 7: off the wall and to another room (never where it hung, nor where it hung before that; never behind
+   *  the red door), where he tapes it. Nothing distracts him on the way. */
+  private relocate(world: World) {
+    const stat = world.heat!.thermostat;
+    const options = rooms.map((room) => room.id)
+      .filter((id) => id !== stat.room && id !== stat.last && !(world.round.act === 3 && id === RED.door));
+    this.moving = options[Math.floor(this.random() * options.length)] ?? 'kitchen';
+    world.heat!.lift();
+    this.say(MOVE_LINES[this.moves % MOVE_LINES.length], world.round.elapsed, 0);
+    this.moves++;
+    this.travel('Relocate', mountStand(this.moving));
+  }
+  private moving?: RoomId;
+  /** Times he moved the thermostat this round. */
+  moves = 0;
+
   /** Where he stands to reach the thermostat: on whatever wall it hangs now (M-026). */
   private dial(world: World) {
     this.dialAt = mountStand(world.heat?.thermostat.room ?? 'sebi');
@@ -476,10 +496,10 @@ export class Sebi {
   private dialAt = mountStand('sebi');
 
   /** Off to the thermostat now, as at an alert (not while he deals with a player or reads the bill). */
-  summon() {
+  summon(world?: World) {
     if (this.busy || this.reading || this.state === 'GoToThermostat') return false;
     this.check = undefined;
-    this.travel('GoToThermostat', this.dialAt);
+    this.travel('GoToThermostat', world ? this.dial(world) : this.dialAt);
     return true;
   }
 
@@ -713,7 +733,8 @@ export class Sebi {
       else this.hunt();
     }
     this.prey = world.players.filter((p) => p.connected).map((p) => ({ x: p.x, z: p.z }));
-    if (this.state !== 'Stare') this.rhythm(world);
+    // The clock runs through a stare too; every change of phase waits until he is free.
+    this.rhythm(world);
     // A check of the red room is due (sooner with every crack, at once after a wrong USE in there).
     // A timed look waits until he is free; a wrong USE pulls him from a lure or a walk to the heat as well. Never
     // from a look into a hiding spot he is standing at, a lecture or an ear walk.
@@ -777,7 +798,11 @@ export class Sebi {
         case 'GoToThermostat':
           this.visits++;
           // M-026: he switches the heating off. Every open radiator goes cold until someone switches it back on.
-          if (world.heat?.mounted) world.heat.off();
+          if (world.heat?.mounted) {
+            world.heat.off();
+            // From act 2 on he takes it with him and tapes it to another room's wall (step 7).
+            if (round.act >= 2) { this.relocate(world); break; }
+          }
           // From act 2 on he does not just leave: he looks under his own bed first.
           if (round.act === 1 || !this.startCheck('sebi', world)) this.carryOn(world);
           break;
@@ -833,6 +858,13 @@ export class Sebi {
             this.pose.yaw = landmarks.lecture.sebi.yaw;
             this.say(TEA[this.cycles % TEA.length], now);
           }
+          break;
+        case 'Relocate':
+          world.heat?.mount(this.moving!, true);
+          // Urgent: a short carry would lose it under the lift line, and it is the news (it is taped now).
+          this.say(TAPE_LINE, now, 0, true);
+          this.moving = undefined;
+          this.carryOn(world);
           break;
         case 'Debate': case 'Stare': break;
         case 'Lecture': break;
