@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "space": "game world metres after WIDEN (apartment.ts p()), x east, z south, origin plan px (73,73); x/z = footprint centre, rot = degrees counter-clockwise from above, from = centre before the move",
+  "pieces": [
+    {
+      "id": "bath2Sink",
+      "x": 5.55,
+      "z": 11.85,
+      "rot": 0,
+      "from": {
+        "x": 5.546,
+        "z": 11.849
+      }
+    },
+    {
+      "id": "gamingDesk",
+      "x": 4.85,
+      "z": 11.4,
+      "rot": 0,
+      "from": {
+        "x": 4.901,
+        "z": 11.469
+      }
+    },
+    {
+      "id": "cubeShelf",
+      "x": 7.05,
+      "z": 4.95,
+      "rot": 0,
+      "from": {
+        "x": 6.705,
+        "z": 5.061
+      }
+    },
+    {
+      "id": "shoeRack",
+      "x": 7.45,
+      "z": 8.65,
+      "rot": 0,
+      "from": {
+        "x": 7.576,
+        "z": 8.288
+      }
+    },
+    {
+      "id": "washingMachine",
+      "x": 6.5,
+      "z": 4.1,
+      "rot": 270,
+      "from": {
+        "x": 6.341,
+        "z": 4.106
+      }
+    },
+    {
+      "id": "kitchenStoolSouth",
+      "x": 11.35,
+      "z": 6,
+      "rot": 0,
+      "from": {
+        "x": 11.387,
+        "z": 6.394
+      }
+    },
+    {
+      "id": "kitchenStoolWest",
+      "x": 10.3,
+      "z": 5,
+      "rot": 270,
+      "from": {
+        "x": 10.462,
+        "z": 5.757
+      }
+    }
+  ]
+}
