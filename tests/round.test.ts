@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Room } from '../server/room.ts';
-import { HZ, ROUND } from '../shared/constants.ts';
+import { HEAT, HZ, ROUND } from '../shared/constants.ts';
 import { landmarks } from '../shared/level/apartment.ts';
 import { answerLecture, calm, closeWindows, keepRadiatorsOpen, skipErrand, stickToward, walkTo } from './places.ts';
 
@@ -19,6 +19,8 @@ function start() {
 
 test('walk to a radiator, turn the valve, keep the thermostat on, win, return and replay with saved progress', () => {
   const room = start();
+  // M-030: two players heat faster (PACE); this round counts his trips at the M-026 pace.
+  (room as unknown as { round: { degreeTicks: number } }).round.degreeTicks = HEAT.degreeTicks;
   // Step 6: the thermostat stays on the wall (the red-door errand has its own tests).
   skipErrand(room);
   const inside = room as unknown as { open: string[]; stat: { on: boolean } };

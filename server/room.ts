@@ -5,7 +5,7 @@ import { Items } from './items.ts';
 import { Advice, Ballot, type Reason } from './vote.ts';
 import { Director } from './horror.ts';
 import { allTargets, BARRICADE_DOOR, BLEED_ROOM, buildPoint, containerById, fusePoint, TRAP_ROOM, type BuildId, type ItemKind } from '../shared/level/items.ts';
-import { CHARACTERS, CHECK, GHOST, HABIT, HEAT, HZ, ITEMS, LURE, REDROOM, RESERVE_MS, RUN, STARS, WALK_SPEED, type Character } from '../shared/constants.ts';
+import { CHARACTERS, CHECK, degreeTicksFor, GHOST, HABIT, HEAT, HZ, ITEMS, LURE, REDROOM, RESERVE_MS, RUN, STARS, WALK_SPEED, type Character } from '../shared/constants.ts';
 import { CLOTHES_FROM, doors, furniture, heaters, inRed, landmarks, mountPoint, RED, roomAt, rooms, spawns, type RoomId } from '../shared/level/apartment.ts';
 import { approach, blocked, canHide, freeNear, distanceTo, doorsInReach, exitSpot, fixturesInReach, move, nearby, pieceRoom, RADIUS, targetsInView, throughWall,
   windowInReach, type Scene } from '../shared/level/motion.ts';
@@ -257,9 +257,10 @@ export class Room {
       if (session.character) session.pose = { ...spawns[CHARACTERS.indexOf(session.character)] };
       if (session.character) Object.assign(session.pose, freeNear(session.pose, []));
     }
-    this.round = new ThermalRound();
-    this.items = new Items();
     this.participants = new Set(this.players().filter((p) => p.connected).map((p) => p.character));
+    // M-030: the heating's pace follows how many start the round (a later drop does not speed it up).
+    this.round = new ThermalRound(degreeTicksFor(this.participants.size));
+    this.items = new Items();
     this.sebi = new Sebi(undefined, { ejects: this.ejects, freeTalk: this.freeTalk });
     this.setPhase('playing');
     return { ok: true };
@@ -1122,7 +1123,7 @@ export class Room {
     const { temperature, heating, holdTicks, act, flipTick } = this.round;
     return {
       temperature, heating, holdTicks, act, flipTick, cleared: this.cleared,
-      heat: { open: [...this.open], thermostat: { room: this.stat.room, on: this.stat.on,
+      heat: { open: [...this.open], degreeSeconds: this.round.degreeTicks / HZ, thermostat: { room: this.stat.room, on: this.stat.on,
         ...(this.stat.tape ? { tape: this.stat.tape / HEAT.untapeTicks } : {}), ...(this.stat.carried ? { carried: true } : {}),
         ...(this.stat.shown && this.stat.shown > this.round.elapsed ? { shown: this.stat.shown } : {}) } },
       phase: this.phase, tick: this.round.elapsed, players, closed: [...this.closed], dark: [...this.dark],

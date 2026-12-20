@@ -324,3 +324,13 @@
   upside-down pose of the current Sebi, no animation (the 3D model is not part of this run).
 - Horror talk (step 5): the talk budget was already halved in act 3 (M-026). A pool now picks a line of ≤ 3 s first. On
   phones, in act 3, a line that plays to its end is followed by a quiet synthesised breath from where he is.
+
+## M-030 · Playtest 1 fixes (2026-12-20)
+- Pacing (step 1): seconds per degree per open radiator by the players who START the round (a later drop or rejoin
+  does not change it): `PACE = [90, 125, 140, 160]` for 1, 2, 3, 4+ players. The card's first table (55/85/120/150)
+  ended the bot rounds at 8–10 min (solo flip at 3.2 min). Sims, 20 rounds each (`node scripts/sim-run.ts 20 <n>`):
+  2 players 14/20 won, win at 11.4 min; 3: 15/20, 11.8; 4: 14/20, 12.4. Solo: 10/20 at 90 s (40 rounds: 20/40, win at
+  10.7 min). Solo stays near half at every pace tried (65–90 s) because every solo loss is a lost midnight lecture:
+  with one player, one ghost is the whole team. That is the lecture rule, not the heat; left as a question for Xer.
+  The bots play near-perfectly (they know where Sebi is from the TV); humans will be slower, which the bigger
+  numbers do not account for.

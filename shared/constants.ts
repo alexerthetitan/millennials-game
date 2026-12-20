@@ -29,6 +29,7 @@ export const ROUND = {
  *  the thermostat after moving it: `untapeTicks` of held USE pull the tape off (scissors, M-027: `scissorsTicks`).
  *  The TV shows the thermostat's new room for `shownTicks`. */
 export const HEAT = {
+  /** M-026's single pace (tests, and the default of a bare ThermalRound). A round uses PACE by player count (M-030). */
   degreeTicks: 150 * HZ, valveTicks: 2.5 * HZ, closeTicks: 2 * HZ, untapeTicks: 6 * HZ, scissorsTicks: HZ,
   shownTicks: 2 * HZ, reach: 1,
   /** An open radiator he has not seen pulls him anyway once it has been open this long (he feels the warmth). */
@@ -36,6 +37,13 @@ export const HEAT = {
   /** Rest after closing one before the next radiator can pull him. */
   restTicks: 12 * HZ,
 } as const;
+
+/** M-030 step 1: seconds per degree per open radiator, by the number of players who started the round (1, 2, 3,
+ *  4+). Solo, 150 s needed ~3.8 radiators open nonstop for 15 min against Sebi closing them: it could not be won.
+ *  The card's first table (55/85/120/150) ended the pacing sim's rounds at 8–10 min; these hit 10–14 min (see
+ *  docs/DECISIONS.md, M-030 step 1). The 4+ value is no longer HEAT.degreeTicks. */
+export const PACE = [90, 125, 140, 160] as const;
+export const degreeTicksFor = (players: number) => PACE[Math.min(PACE.length, Math.max(1, Math.round(players))) - 1] * HZ;
 
 /** The acts follow the highest temperature reached: comedy, unease from `unease`, horror from `horror` (the flip).
  *  The horror never flips back: from there the temperature cannot fall under `horror`. */

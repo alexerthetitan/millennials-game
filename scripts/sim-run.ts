@@ -10,15 +10,19 @@
 //   lurer   opens a tap when Sebi heads for the thermostat
 // From the flip: heater and helper go through the red door, find three differences (now and then a wrong one),
 // hide and hold their breath when he looks in, carry the thermostat back and hang it; then all three heat again.
-// Run: node scripts/sim-run.ts [rounds]     Prints one line per round and the spread.
+// Run: node scripts/sim-run.ts [rounds] [players 1-4, default 3]     Prints one line per round and the spread.
+// M-030: with one bot it does every job (windows too); a fourth bot is a second helper.
 import { Room } from '../server/room.ts';
 import { route, sees } from '../server/navigation.ts';
-import { ACTS, CHARACTERS, HZ, REDROOM, ROUND } from '../shared/constants.ts';
+import { ACTS, CHARACTERS, HZ, PACE, REDROOM, ROUND } from '../shared/constants.ts';
 import { heaters, inRed, landmarks, mounts, RED, roomAt, rooms, taps, windows, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { approach, blocked, distanceTo, doorsInReach, heaterInReach, hideSpots, mountStand, spotRoom, windowInReach } from '../shared/level/motion.ts';
 import { clues, redPoints } from '../shared/level/red.ts';
 
 const rounds = Number(process.argv[2]) || 20;
+const players = Math.min(4, Math.max(1, Number(process.argv[3]) || 3));
+// PACE=<seconds>: try another seconds-per-degree for this player count (tuning only; the game reads shared/constants.ts).
+if (process.env.PACE) (PACE as unknown as number[])[players - 1] = Number(process.env.PACE);
 /** How often a bot picks Sebi's take in a midnight lecture, and how often it touches a wrong object. */
 const SKILL = { take: .6, wrongClue: .2, searchTicks: 7 * HZ, reactTicks: 1.5 * HZ, findTicks: 20 * HZ,
   /** How often the team catches the TV naming the thermostat's new room in its 2 s. */
@@ -87,7 +91,7 @@ function simulate(index: number) {
   const real = Math.random;
   Math.random = seeded(100 + index);
   const room = new Room('TEST', () => 0);
-  const bots: Bot[] = (['heater', 'helper', 'lurer'] as const).map((role, i) => {
+  const bots: Bot[] = (['heater', 'helper', 'lurer', 'helper'] as const).slice(0, players).map((role, i) => {
     const socket = 'bot' + i;
     room.join(socket, 'TEST');
     room.pick(socket, CHARACTERS[i]);
@@ -271,7 +275,7 @@ function simulate(index: number) {
         return;
       }
       // Jobs: windows first (helper).
-      const open = bot.role === 'helper' ? windows.find((w) => state.windows.includes(w.room)) : undefined;
+      const open = bot.role === 'helper' || bot.role === 'heater' && players === 1 ? windows.find((w) => state.windows.includes(w.room)) : undefined;
       if (open) {
         const at = windowStands.get(open.room)!;
         intent = walk(bot, pose, at);
@@ -379,7 +383,7 @@ for (let i = 0; i < rounds; i++) {
 const wins = results.filter((r) => r.result.startsWith('won'));
 const avg = (list: number[]) => list.length ? (list.reduce((a, b) => a + b, 0) / list.length / HZ / 60).toFixed(1) : '-';
 const flips = results.filter((r) => r.flip).map((r) => r.flip);
-console.log('\nwins ' + wins.length + '/' + rounds + ' · flip at minute ' + avg(flips) + ' (' + flips.length + ' rounds) · win at minute '
+console.log('\nplayers ' + players + ' · ' + PACE[players - 1] + ' s/degree · wins ' + wins.length + '/' + rounds + ' · flip at minute ' + avg(flips) + ' (' + flips.length + ' rounds) · win at minute '
   + avg(wins.map((r) => r.end)) + ' · wins inside 10-14 min: ' + wins.filter((r) => r.end >= 10 * 60 * HZ && r.end <= 14 * 60 * HZ).length
   + ' · target flip ' + ACTS.horror + ' °C · polls/round ' + (results.reduce((a, r) => a + r.polls, 0) / rounds).toFixed(1)
   + ' · stars ' + [1, 2, 3].map((n) => n + '★×' + wins.filter((r) => r.stars === n).length).join(' '));

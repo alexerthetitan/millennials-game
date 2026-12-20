@@ -75,7 +75,8 @@ export interface Snapshot {
   /** At least one open radiator heats this tick (the thermostat is on). */
   heating: boolean;
   /** M-026: rooms whose radiator is open, and the thermostat. */
-  heat?: { open: string[]; thermostat: ThermostatView };
+  /** `degreeSeconds`: M-030, seconds per degree for one open radiator in this round (the pace for the player count). */
+  heat?: { open: string[]; degreeSeconds?: number; thermostat: ThermostatView };
   /** 1 comedy, 2 unease (from 10 °C), 3 horror (from 16 °C, never back). */
   act: Act;
   /** Server tick of the 16 °C flip, once it has happened. */

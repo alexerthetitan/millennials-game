@@ -23,6 +23,9 @@ export class ThermalRound {
   flipTick?: number;
   private warm = 0;
   private cool = 0;
+  /** M-030: ticks of one open radiator per degree (PACE: depends on how many play). */
+  readonly degreeTicks: number;
+  constructor(degreeTicks: number = HEAT.degreeTicks) { this.degreeTicks = degreeTicks; }
 
   /** Everyone is out (all ghosts): the run is lost before the clock. */
   fail() {
@@ -43,8 +46,8 @@ export class ThermalRound {
       if (this.heating) {
         // Each open radiator adds its share; the part of a degree already warmed is kept when the heat stops.
         this.warm += radiators;
-        if (this.warm >= HEAT.degreeTicks) {
-          this.warm -= HEAT.degreeTicks;
+        if (this.warm >= this.degreeTicks) {
+          this.warm -= this.degreeTicks;
           this.temperature = Math.min(ROUND.target, this.temperature + ROUND.degreesPerStep);
         }
       }
@@ -68,5 +71,5 @@ export class ThermalRound {
   }
 
   /** The part of the next degree already warmed (0..1), for the HUD bar. */
-  get progress() { return this.warm / HEAT.degreeTicks; }
+  get progress() { return this.warm / this.degreeTicks; }
 }
