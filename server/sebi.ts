@@ -280,7 +280,8 @@ export class Sebi {
   /** Sebi saw `player` use something in front of him: he comes for their ear. */
   prank(player: Player) {
     // M-026: the tea is a safe window, pranks included.
-    if (this.busy || this.reading || this.cycle === 'release' || !this.seen.includes(player.character)) return false;
+    if (this.busy || this.reading || this.cycle === 'release' || !this.seen.includes(player.character)
+      || (this.spared.get(player.character) ?? 0) > this.lastTick) return false;
     this.startChase(player);
     return true;
   }
@@ -311,6 +312,7 @@ export class Sebi {
     // Before 16 °C the lecture ends with a sweater.
     if (lecture.outcome === 'sitcom' && !this.asked) this.say('L09', now);
     this.lectures++;
+    if (!this.asked) this.lectured.set(lecture.character, world.round.act);
     this.released = { character: lecture.character, outcome: lecture.outcome, asked: this.asked };
     // 2/3 at midnight: the player runs, and he gives them a few seconds before he hunts again.
     const escape = lecture.outcome === 'escape';
@@ -331,6 +333,14 @@ export class Sebi {
   /** `asked`: the player started this lecture themselves ("Ia-l la vorbă"). */
   private released: { character: Character; outcome: Outcome; asked: boolean } | null = null;
   private asked = false;
+  /** M-026: the act in which each player last had a lecture they did not ask for; the second catch of an act is a
+   *  sweater instead. */
+  private lectured = new Map<Character, Act>();
+  private sweatered: Character | null = null;
+  /** Sweaters put on instead of a lecture this round (sims and tests). */
+  sweaters = 0;
+  /** The round clock at his last tick (prank() comes from the Room, between ticks). */
+  private lastTick = 0;
   takeReleased() {
     const who = this.released;
     this.released = null;
@@ -354,6 +364,25 @@ export class Sebi {
 
   /** The ear is his: from here the player trails him to the kitchen (player spot first, then his own, so the two
    *  end up face to face). */
+  /** He has them (M-026 lecture cap): the ear and the lecture, or, for someone he already lectured this act, a sweater
+   *  on the spot (slowed 20 s) and he leaves them be for as long. */
+  private catch(player: Player, world: World) {
+    if (this.lectured.get(player.character) !== world.round.act) { this.grab(player); return; }
+    const now = world.round.elapsed;
+    this.say('L09', now, 0, true);
+    this.sweatered = player.character;
+    this.sweaters++;
+    this.resume(world);
+    // (In a hunt, resume() → carryOn() goes on hunting the others.)
+    this.spared.set(player.character, now + HABIT.capSweaterTicks);
+  }
+  /** Who got the cap's sweater this tick (the Room slows them). */
+  takeSweatered() {
+    const who = this.sweatered;
+    this.sweatered = null;
+    return who;
+  }
+
   private grab(player: Player) {
     this.holding = true;
     // He pulls them to him first (two steps a tick, a yank), standing still until they are an arm (EJECT.trail)
@@ -393,7 +422,7 @@ export class Sebi {
       }
       return;
     }
-    if (Math.hypot(player.x - this.pose.x, player.z - this.pose.z) <= EJECT.grab) { this.grab(player); return; }
+    if (Math.hypot(player.x - this.pose.x, player.z - this.pose.z) <= EJECT.grab) { this.catch(player, world); return; }
     if (--this.reroute <= 0) {
       this.reroute = EJECT.rerouteTicks;
       this.path = route(this.pose, player);
@@ -510,7 +539,7 @@ export class Sebi {
       if (found.length) {
         this.say('L16', now, 0, true);
         this.startChase(found[0]);
-        this.grab(found[0]);
+        this.catch(found[0], world);
         return;
       }
       this.path = route(this.pose, redPoints.entry);
@@ -604,7 +633,7 @@ export class Sebi {
     if (found.length) {
       this.say('L16', world.round.elapsed, 0, true);
       this.startChase(found[0]);
-      this.grab(found[0]);
+      this.catch(found[0], world);
       return;
     }
     const next = check.queue.shift();
@@ -672,6 +701,7 @@ export class Sebi {
     if (round.phase !== 'playing') return;
     const now = round.elapsed;
     this.act = round.act;
+    this.lastTick = round.elapsed;
     if (this.state === 'Stare' && --this.stare <= 0) {
       this.stare = 0;
       // Right after the flip he takes the thermostat behind the red door; later stares just end in the hunt.
@@ -821,7 +851,8 @@ export class Sebi {
         this.startChase(prey);
       }
     } else if (this.ejects) {
-      const intruder = players.find((p) => this.seen.includes(p.character) && roomAt(p) === 'sebi');
+      const intruder = players.find((p) => this.seen.includes(p.character) && roomAt(p) === 'sebi'
+        && (this.spared.get(p.character) ?? 0) <= now);
       if (intruder) {
         this.say('L07', now, 15);
         this.startChase(intruder);

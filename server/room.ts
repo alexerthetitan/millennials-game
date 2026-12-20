@@ -443,6 +443,18 @@ export class Room {
     // Before 16 °C a lecture costs time and leaves a sweater on you; at midnight 0–1 right answers make a ghost.
     // A lecture the player asked for ("Ia-l la vorbă") has no penalty (§8b).
     if (freed && released.outcome === 'sitcom' && !released.asked) freed.sweaterUntil = this.round.elapsed + HABIT.sweaterTicks;
+    // M-026: a second catch in the act: the sweater, 20 s, no lecture.
+    const capped = this.sebi?.takeSweatered();
+    const wrapped = capped && [...this.sessions.values()].find((s) => s.character === capped);
+    if (wrapped) {
+      wrapped.sweaterUntil = this.round.elapsed + HABIT.capSweaterTicks;
+      // Caught with the thermostat: it falls where they stand, as with any catch.
+      if (wrapped.carrying === 'thermostat') {
+        this.red.thermostat = 'floor';
+        this.red.at = { x: wrapped.pose.x, z: wrapped.pose.z };
+        wrapped.carrying = undefined;
+      }
+    }
     if (freed && released.outcome === 'ghost') {
       freed.ghost = true;
       freed.hidden = freed.carrying = undefined;

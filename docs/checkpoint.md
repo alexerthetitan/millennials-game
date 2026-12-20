@@ -11,9 +11,15 @@ repo copy). Briefs: `logs/m026/tester-brief.md`, `logs/m026/reviewer-brief.md`; 
 - Step 3 DONE (commit 0222d39): radiator lure (seen fresh / noticed after 45 s), closes in 2 s, rest 12 s, R5,R1,R3,R2,R4.
   Tester-3 PASS (line→closed 1.95 s, unseen pulled at 44.95 s, rest 12.0 s, flip closes Andrei's); reviewer fixes in.
   Sim 20/20, 277 opened / 122 closed over 20 rounds. Phones have no subtitles (only the TV caption): unchanged.
-- NEXT: step 4 cycles (calm/signs/hunt/release as a cycle layer in Sebi), then 5 lecture cap,
-  6 chase music, 7 thermostat moves + tape, 8 voice pools + ambience beds, 9 pacing (sim-run.ts still bots holding:
-  rewrite to radiators), full browser round, report.
+- Step 4 DONE (commit 09deb93): Sebi's rhythm calm → signs (flicker + H line + TV banner) → hunt (fast, sight = catch,
+  act 3 cameras lose him) → tea (safe, "liber N s"). Sim 20/20 with cycle checks (signs 3.0–7.7 s, hunts 20.4–54.6 s
+  without a catch, tea 30.1–42.0 s, 0 tea catches). Reviewer fixes in (tea safe from pranks, Andrei's room huntable in
+  acts 1–2). Tester-4 was still running at commit: read `logs/m026/tester-4/` and fix what it found in a follow-up.
+- Step 5 (lecture cap) DONE (commit below; reviewer fixes in: no re-catch in his room, carrier drops the thermostat): second catch of an act = 20 s sweater (HABIT.capSweaterTicks), L09, spared 20 s.
+  Sim: 0–3 lectures he chose per round (mean 2.3), 0 second lectures, 36 sweaters. Test tests/m026-cap.test.ts.
+- NEXT: commit step 5, then 6 chase music (synth, per phone by distance, TV quieter, 3 s fade), 7 thermostat moves +
+  tape, 8 voice pools + ambience beds, 9 pacing (sim-run.ts still bots holding: rewrite to radiators), full browser
+  round, report.
 
 ## Audio files available (added by Claude lead, 2026-12-20, between runs)
 - SFX in `shared/audio/sfx/<cue>.m4a`, already wired in `shared/sound.ts` (17 of 21 cues): powerCut, teethGrind, footstep,

@@ -112,6 +112,8 @@ function simulate(index: number) {
   let phaseTicks = 0, phaseName = 'calm', teaCatches = 0, huntCatches = 0, calmCatches = 0, badPhase = 0;
   // A talk the player asked for is not a catch.
   let talkedAt = -1, huntCaught = false, huntsStarted = 0;
+  const lectureCount = new Map<string, number>();
+  let caughtLectures = 0, capBreaks = 0;
   let noisesHeard = 0;
   const windowOpenAt = new Map<string, number>();
   const lures: Lure[] = [];
@@ -406,6 +408,15 @@ function simulate(index: number) {
     }
     // As the Room does: the released player gets the outcome; the captive is placed where he says.
     const out = seb.takeReleased();
+    // M-026 step 5: one lecture he chose per player per act; the second catch is a sweater (the sim only counts it).
+    const wrapped = seb.takeSweatered();
+    if (wrapped) events.push(`${seconds(round.elapsed)}s ${wrapped} gets the cap sweater`);
+    if (out && !out.asked) {
+      const key = out.character + '@' + round.act;
+      lectureCount.set(key, (lectureCount.get(key) ?? 0) + 1);
+      caughtLectures++;
+      if (lectureCount.get(key)! > 1) { capBreaks++; events.push(`${seconds(round.elapsed)}s SECOND LECTURE for ${key}`); }
+    }
     if (out) {
       released++;
       outcomes[out.outcome]++;
@@ -539,7 +550,7 @@ function simulate(index: number) {
     stuck, maxStillSeconds: seconds(maxStill), violations, windowsOpened,
     checks1: checks[1], checks2: checks[2], checks3: checks[3], unfinishedChecks,
     longestCheckSeconds: seconds(longestCheckTicks), routineInHunt, noises: noisesHeard,
-    hunts: huntsStarted, teaCatches, huntCatches, calmCatches, badPhase,
+    hunts: huntsStarted, caughtLectures, capBreaks, sweaters: seb.sweaters, teaCatches, huntCatches, calmCatches, badPhase,
     phaseRuns,
     hallSpeed: +hallSpeed.toFixed(2), roomSpeed: +roomSpeed.toFixed(2), visits: previous.visits,
     radiatorsOpened: heat.opened, radiatorsClosed: heat.closes, heatOffs: heat.offs, thermostatMoves: heat.moves, flipAt: round.flipTick === undefined ? '-' : seconds(round.flipTick),
@@ -584,7 +595,7 @@ const results = Array.from({ length: roundCount }, (_, index) => simulate(index)
 console.table(results.map(({ roomTicks: _r, events: _e, takenClothes: _c, takenWater: _w, takenLight: _l, outcomes: _o,
   grabs: _g, catches: _k, unended: _u, longestWalk: _lw, longWalks: _ls, drops: _d, captiveWalls: _cw, worstTarget: _wt,
   badTargets: _bt, ghostTarget: _gt, ghosts: _gh, cutByFlip: _cf, knocks: _kn, followed: _fo, reached: _re, ignoredIn: _ig,
-  iceAt: _ia, hungAt: _ha, cracks: _cr, wrongUses: _wu, slipsFound: _sf, carrierCaught: _cc, redChecks: _rc, longestAway: _la, redCracksOut: _ro, phaseRuns: _pr, hunts: _hu, teaCatches: _tc, huntCatches: _hc, calmCatches: _cc2, badPhase: _bp, ...row }) => row));
+  iceAt: _ia, hungAt: _ha, cracks: _cr, wrongUses: _wu, slipsFound: _sf, carrierCaught: _cc, redChecks: _rc, longestAway: _la, redCracksOut: _ro, phaseRuns: _pr, hunts: _hu, teaCatches: _tc, huntCatches: _hc, calmCatches: _cc2, badPhase: _bp, caughtLectures: _cl, capBreaks: _cb, sweaters: _sw, ...row }) => row));
 console.log('Step 4 catches (catches = sitcom/survive/escape/ghost)');
 console.table(results.map(({ round, act, grabs, catches, cutByFlip, unended, longestWalk, longWalks, drops, captiveWalls, worstTarget, badTargets, ghostTarget, ghosts }) =>
   ({ round, act, grabs, catches, cutByFlip, unended, longestWalk, longWalks, drops, captiveWalls, worstTarget, badTargets, ghostTarget, ghosts })));
@@ -632,7 +643,10 @@ console.log(`Lures (placed/taken columns are clothes/water/light): taken clothes
 // M-026 step 4: the rhythm.
 const runs = (key: string) => results.flatMap((r) => r.phaseRuns[key]).map((t) => t / HZ);
 const span = (list: number[]) => list.length ? `${Math.min(...list).toFixed(1)}–${Math.max(...list).toFixed(1)} s (n ${list.length})` : '-';
-console.table(results.map(({ round, hunts, huntCatches, calmCatches, teaCatches, badPhase }) => ({ round, hunts, huntCatches, calmCatches, teaCatches, badPhase })));
+console.table(results.map(({ round, hunts, huntCatches, calmCatches, teaCatches, badPhase, caughtLectures, capBreaks, sweaters }) =>
+  ({ round, hunts, huntCatches, calmCatches, teaCatches, badPhase, caughtLectures, capBreaks, sweaters })));
+const lecturesPerRound = results.map((r) => r.caughtLectures);
+console.log(`Lecture cap: lectures he chose per round ${Math.min(...lecturesPerRound)}–${Math.max(...lecturesPerRound)} (mean ${(lecturesPerRound.reduce((a, b) => a + b, 0) / results.length).toFixed(1)}), second lectures ${results.reduce((a, r) => a + r.capBreaks, 0)}, sweaters instead ${results.reduce((a, r) => a + r.sweaters, 0)}`);
 console.log(`Cycle: calm ${span(runs('calm'))}, signs ${span(runs('signs'))}, hunt ${span(runs('hunt'))}, tea ${span(runs('release'))}`);
 // The hunt can run over its time by a chase and a lecture (up to ~1 min); signs and tea never.
 // Signs wait for him to be free (a chase can be on); the tea clock stops for the 3 s stare after an escape.
@@ -643,7 +657,7 @@ console.log(`Out of range: signs ${badSigns.length}, tea ${badTea.length}, short
 if (process.argv.includes('--events')) {
   for (const r of results) { console.log(`Round ${r.round} / variant ${r.variant}`); for (const e of r.events) console.log(`  ${e}`); }
 }
-const failures = results.filter((r) => r.stuck || r.violations || r.unfinishedChecks || r.routineInHunt
+const failures = results.filter((r) => r.stuck || r.violations || r.unfinishedChecks || r.routineInHunt || r.capBreaks
   || r.teaCatches || r.badPhase || !r.hunts
   || r.checks1 || r.act !== 3 || (r.hallSpeed && r.roomSpeed && r.hallSpeed <= r.roomSpeed) || r.open
   || r.unended || r.longWalks || r.badTargets || r.ghostTarget || r.captiveWalls);

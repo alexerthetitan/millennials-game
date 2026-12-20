@@ -167,3 +167,9 @@
 - A hunt can target any room with a player in it, his own included; Andrei's room is excluded only in act 3.
 - Act 3 hunt: no caption on any TV feed (it would show where he is); the phones still hear him.
 - "Quieter" horror signs: deferred to step 8 (voice volumes); step 4 only makes them shorter (3–4 s).
+- Step 5, lecture cap: a lecture counts toward the cap only if he chose it (a catch); one the player asked for ("Ia-l
+  la vorbă") does not. The second catch of an act (any way: hunt, chase, his room, a hiding spot he searched) is the
+  sweater on the spot for 20 s (slowed to half, the phone's sweater banner), with L09, and he leaves that player alone
+  for the same 20 s. In a hunt, he goes on hunting the others. The act-3 midnight lecture is capped the same way.
+- A capped catch of the thermostat carrier drops the thermostat where they stand, as any catch does. A wrapped player
+  is left alone for the 20 s everywhere: his room, pranks, hunts.

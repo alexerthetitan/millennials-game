@@ -56,7 +56,9 @@ export const SEBI = {
 
 /** Sebi's habits (gameplay v2 §6). Act 2: he may skip a stop (`skip`) or go back to his room early (`early`), and
  *  stays `dwell` of the usual time. The sweater he leaves on a caught player slows them for `sweaterTicks`. */
-export const HABIT = { early: .3, skip: .3, dwell: .7, sweaterTicks: 5 * HZ, sweaterSlow: .5 } as const;
+export const HABIT = { early: .3, skip: .3, dwell: .7, sweaterTicks: 5 * HZ, sweaterSlow: .5,
+  /** M-026 lecture cap: one lecture per player per act; a second catch is this sweater, on the spot, instead. */
+  capSweaterTicks: 20 * HZ } as const;
 /** How far he hears a running player (metres), per act. */
 export const HEAR = { unease: 4.5, horror: 9 } as const;
 /** Checking a hiding spot: a second of warning, then everyone inside holds their breath this long. */
