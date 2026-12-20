@@ -1,11 +1,17 @@
 const heatLogo = new URL('./brand/logo-da-caldura-transparent.webp', import.meta.url).href;
 import type { Destination, Snapshot } from './protocol.ts';
-import { monitor, ro } from './strings.ro.ts';
+import { monitor, recap, ro } from './strings.ro.ts';
 
 const lock = `<svg viewBox="0 0 32 36" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3">
   <rect x="3" y="15" width="26" height="18" rx="4"/><path d="M8 15V10a8 8 0 0 1 16 0v5M16 21v6"/></svg>`;
 
-export function levelScreen(state: Snapshot, navigate: (target: Destination) => void) {
+/** M-028: 0–3 stars, filled and empty, with a label for screen readers. */
+export function starRow(n: number, className = 'stars') {
+  return `<span class="${className}" role="img" aria-label="${recap.stars(n)}">${[1, 2, 3].map((i) => `<b class="${i <= n ? 'on' : ''}">★</b>`).join('')}</span>`;
+}
+
+/** `stars`: the best saved for level 1 (M-028). */
+export function levelScreen(state: Snapshot, navigate: (target: Destination) => void, stars = 0) {
   const section = document.createElement('section');
   section.className = 'levels';
   const enough = state.players.some((p) => p.connected);
@@ -13,7 +19,7 @@ export function levelScreen(state: Snapshot, navigate: (target: Destination) => 
     <p>${enough ? ro.apartment : ro.errors.needPlayer}</p>
     <div class="cards">
       <button class="heat" ${enough ? '' : 'disabled'}>
-        <img src="${heatLogo}" alt="${ro.title}"><strong>${ro.level} · ${ro.title}</strong>
+        <img src="${heatLogo}" alt="${ro.title}"><strong>${ro.level} · ${ro.title}</strong>${starRow(stars)}
       </button>
       ${[2, 3].map((id) => `<button aria-disabled="true">${id === 2 && state.cleared
         ? `<strong>${ro.soon}</strong>`
@@ -32,7 +38,9 @@ export function resultScreen(state: Snapshot, navigate?: (target: Destination) =
   section.className = 'levels result';
   section.innerHTML = `<img src="${heatLogo}" alt="${ro.title}">
     <h1>${state.phase === 'won' ? ro.win : state.allOut ? ro.loseGhosts : ro.lose}</h1>
-    <h2>${monitor.degrees(state.temperature)}</h2>`;
+    <h2>${monitor.degrees(state.temperature)}</h2>
+    ${state.phase === 'won' && state.recap?.stars ? starRow(state.recap.stars, 'stars earned')
+      + `<ul class="rules">${recap.rules.map((rule, i) => `<li class="${i < state.recap!.stars! ? 'on' : ''}">${'★'.repeat(i + 1)} ${rule}</li>`).join('')}</ul>` : ''}`;
   if (!navigate && state.phase === 'won') {
     section.classList.add('celebration');
     const confetti = document.createElement('div');

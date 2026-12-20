@@ -59,3 +59,16 @@ h2 { line-height: 1.15; letter-spacing: -.04em }
 .result img { height: min(32dvh, 46vw) }
 .result .primary { width: min(17rem, 80vw) }
 .performance { position: fixed; z-index: 15; bottom: calc(6px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); pointer-events: none; background: #041121e6; border-radius: .6em; padding: .45em .7em; color: #b2ffe3; font: bold clamp(10px, 1.45vw, 16px) ui-monospace, monospace; white-space: nowrap }
+/* M-028: stars on the level card (the best so far) and on the result screen (this round). */
+.stars { display: inline-flex; gap: .15em; font-size: 1.5em; line-height: 1 }
+.stars b { color: #16243533; -webkit-text-stroke: 2px #162435 }
+.stars b.on { color: #ffb400; text-shadow: 0 .06em 0 #162435 }
+.stars.earned { font-size: 3.2em }
+.stars.earned b.on { animation: star-pop .5s cubic-bezier(.3, 1.6, .5, 1) both }
+.stars.earned b:nth-child(2) { animation-delay: .25s }
+.stars.earned b:nth-child(3) { animation-delay: .5s }
+@keyframes star-pop { from { transform: scale(0) rotate(-40deg) } }
+.result .rules { list-style: none; margin: 0; padding: 0; display: grid; gap: .25em; font-weight: 750; text-align: left }
+.result .rules li { opacity: .45 }
+.result .rules li.on { opacity: 1 }
+@media (prefers-reduced-motion: reduce) { .stars.earned b.on { animation: none } }

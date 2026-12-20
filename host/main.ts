@@ -141,6 +141,7 @@ connect((socket) => {
     if (lag(state.tick) < 500 && heard && state.tick > heard.tick) for (const cue of cues(heard, state)) sound(cue.name, cue.volume * .6);
     heard = state;
     saved.observe(state.cleared);
+    if (newWin) saved.record(state.recap?.stars);
     // Also on the result screen: his last line comes with the win.
     voice.update(state);
     chase.set(chaseLevel(state));
@@ -174,7 +175,7 @@ connect((socket) => {
       return;
     }
     if (state.phase === 'select') {
-      app.replaceChildren(levelScreen(state, navigate));
+      app.replaceChildren(levelScreen(state, navigate, saved.stars()));
       focus(oldIndex);
       return;
     }

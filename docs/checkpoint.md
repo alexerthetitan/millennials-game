@@ -45,7 +45,9 @@ repo copy). Briefs: `logs/m026/tester-brief.md`, `logs/m026/reviewer-brief.md`; 
 - Steps 1–2 (vote + group lecture advice) DONE (commit "M-028: steps 1-2"). Reviewer-1 8 findings: 1–5, 7 fixed, 6 is a
   question (stars with no lectures), 8 minor. Sims after the fixes: sebi 20/20; run 17/20 wins, flip 6.7, win 12.1, polls
   8.6/round, stars 1★×12 2★×5. Look shots logs/m028/look/a-*, b-* (laptop card re-shot after the CSS fix).
-- Step 3 (stars on result + level card, host/progress.ts) and step 4 (host/recorder.ts + host/recap.ts) are built in the
+- Step 3 DONE (commit "M-028: step 3"): stars on the result screen (rules list) and the best on the level card. Reviewer-2
+  checked it with step 4 (no step 3 bug; 3 stars with no lectures stays a question for Xer).
+- Step 4 (host/recorder.ts + host/recap.ts) are built in the
   working tree; look run logs/m028/look/r-* (recap with 3 stills, 0.20 ms a still, stars saved). Next: reviewer on
   steps 3–4, commit each, M-028 tester (TV + 2 phones + laptop), report, then M-029.
 
