@@ -1014,9 +1014,10 @@ export class Sebi {
           break;
         case 'Tea':
           if (!this.brewing) {
-            this.brewing = true;
             this.pose.yaw = landmarks.lecture.sebi.yaw;
-            this.sayFrom(this.pools.tea, now);
+            // Tried every tick at the kettle until it fits the talk budget (a lecture or a "lost you" just before
+            // used to cost the tea its line for good).
+            this.brewing = this.sayFrom(this.pools.tea, now);
           }
           break;
         case 'Relocate':

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { route } from '../server/navigation.ts';
 import { heaters, landmarks, roomAt, windows, type Point, type RoomId } from '../shared/level/apartment.ts';
-import { blocked, distanceTo, heaterInReach, targetsInView, windowInReach } from '../shared/level/motion.ts';
+import { approach, blocked, distanceTo, heaterInReach, targetsInView, windowInReach } from '../shared/level/motion.ts';
 
 // M-026 step 9 (found by the pacing bots): every radiator and window can be used from floor a player can walk to,
 // and an open window is the target over the radiator under it.
@@ -71,4 +71,19 @@ test('the kitchen radiator reaches over the counter, not through a wall or from 
       if (roomAt(at) !== 'kitchen' && !blocked(at, [])) assert.notEqual(heaterInReach(at)?.room, 'kitchen', `from ${roomAt(at)} at ${x.toFixed(2)}, ${z.toFixed(2)}`);
     }
   }
+});
+
+test('Sebi closes every radiator (and answers a ghost knock on it) from floor he can walk to, in its own room (he closed the kitchen one from the hall)', async () => {
+  const { radiatorStand } = await import('../server/navigation.ts');
+  for (const h of heaters) {
+    const room = h.room as RoomId, at = radiatorStand(room);
+    assert.equal(roomAt(at), room, room);
+    assert.ok(route(landmarks.patrol.hall, at).length > 0, `${room}: no route from the hall`);
+    assert.ok(distanceTo(at, h.box) < 2, `${room}: ${distanceTo(at, h.box).toFixed(2)} m off`);
+  }
+});
+
+test('the plain spot in front of the kitchen radiator is cut off: walking there would have ended where he stood', () => {
+  const kitchen = heaters.find((h) => h.room === 'kitchen')!;
+  assert.equal(route(landmarks.patrol.hall, approach(kitchen.box, 'kitchen')).length, 0);
 });

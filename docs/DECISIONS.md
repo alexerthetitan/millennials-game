@@ -227,6 +227,10 @@
   degree per radiator, and Sebi's alert speed-up stops at ×1.25 (3.25 m/s; it reached 5 m/s by minute 10 now that
   every alert also moves the thermostat). 20 rounds: 15 won, flip at minute 7.1, win at minute 12.3 on average, 14
   inside 10–14 min (both numbers are design changes: questions for Xer).
+- Full-round fixes: Sebi walks to a radiator (to close it, or for a ghost's knock) at the walkable floor nearest its
+  front that he can reach, in its own room (`radiatorStand`, navigation.ts): the plain spot in front of the kitchen
+  radiator is cut off by furniture, so the empty route counted as arrived and he closed it from the hall. The tea line
+  is tried every tick at the kettle until it fits the talk budget (one try lost it after a lecture or a "lost you").
 - Step 9, level bugs the bots found: the kitchen radiator could not be opened at all (the kitchen furniture leaves no
   walkable floor within 1 m of it; the nearest is 1.65 m): it gets a 1.9 m reach (same room, no wall), furniture
   untouched. With an open window in reach the radiator under it steps back as a USE target (their scores tied, and a

@@ -26,7 +26,7 @@ import type { Player } from '../shared/protocol.ts';
 import { sebiTakes } from '../shared/data/sebi-questions.ts';
 import { doors, heaters, inRed, landmarks, radiators, RED, roomAt, rooms, taps, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { clues, redPoints, type ThermostatPlace } from '../shared/level/red.ts';
-import { route } from '../server/navigation.ts';
+import { radiatorStand, route } from '../server/navigation.ts';
 import { approach, blocked, pieceRoom } from '../shared/level/motion.ts';
 
 const roundCount = 20;
@@ -222,7 +222,7 @@ function simulate(index: number) {
       const open = radiators.filter((r) => r !== RED.door);
       const room = open[Math.floor(knocker() * open.length)];
       const heater = heaters.find((h) => h.room === room)!;
-      noises.push({ kind: 'knock', loud: true, ...approach(heater.box, heater.room) });
+      noises.push({ kind: 'knock', loud: true, ...radiatorStand(heater.room) });
       knocks++;
       knockedNow = room;
       nextKnock = tick + (10 + Math.floor(knocker() * 16)) * HZ;
@@ -364,7 +364,7 @@ function simulate(index: number) {
     // M-026: open radiators are lures as in the Room (seen while fresh, noticed anyway after HEAT.noticeTicks).
     const warm: Lure[] = heat.open.filter((r) => !(round.act === 3 && r === RED.door)).map((room) => {
       const h = heaters.find((x) => x.room === room)!, since = heat.openedAt.get(room) ?? 0;
-      return { kind: 'radiator', id: room, since, ...approach(h.box, room),
+      return { kind: 'radiator', id: room, since, ...radiatorStand(room),
         look: round.elapsed - since < HEAT.noticeTicks ? [{ x: h.box.x + h.box.w / 2 + h.normal.x * .3, z: h.box.z + h.box.d / 2 + h.normal.z * .3 }] : undefined };
     });
     const world: World = { round, closed, dark, windows, burned, noises, lures: [...lures, ...warm].sort((a, b) => a.since - b.since), fix,

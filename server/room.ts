@@ -1,5 +1,6 @@
 import { Sebi, type HeatControls, type Lure, type Noise } from './sebi.ts';
 import { ThermalRound } from './thermal.ts';
+import { radiatorStand } from './navigation.ts';
 import { CHARACTERS, CHECK, GHOST, HABIT, HEAT, HZ, LURE, REDROOM, RESERVE_MS, RUN, WALK_SPEED, type Character } from '../shared/constants.ts';
 import { CLOTHES_FROM, doors, furniture, heaters, inRed, landmarks, RED, roomAt, rooms, spawns, type RoomId } from '../shared/level/apartment.ts';
 import { approach, blocked, canHide, freeNear, distanceTo, doorsInReach, exitSpot, fixturesInReach, move, nearby, pieceRoom, RADIUS, targetsInView, windowInReach,
@@ -569,7 +570,7 @@ export class Room {
       if (!heater || this.round.act === 3 && heater.room === RED.door) return;
       player.knockAt = now + GHOST.cooldownTicks;
       this.knock = { room: heater.room, tick: now };
-      this.noises.push({ kind: 'knock', loud: true, ...approach(heater.box, heater.room) });
+      this.noises.push({ kind: 'knock', loud: true, ...radiatorStand(heater.room) });
     }
     if (action.kind === 'ping' && now >= (player.pingAt ?? 0) && this.redPing()) player.pingAt = now + GHOST.cooldownTicks;
   }
@@ -605,7 +606,7 @@ export class Room {
       if (this.round.act === 3 && room === RED.door) continue;
       const heater = heaters.find((h) => h.room === room)!;
       const since = this.openedAt.get(room) ?? 0;
-      list.push({ kind: 'radiator', id: room, since, ...approach(heater.box, room),
+      list.push({ kind: 'radiator', id: room, since, ...radiatorStand(room),
         look: this.round.elapsed - since < HEAT.noticeTicks
           ? [{ x: heater.box.x + heater.box.w / 2 + heater.normal.x * .3, z: heater.box.z + heater.box.d / 2 + heater.normal.z * .3 }] : undefined });
     }

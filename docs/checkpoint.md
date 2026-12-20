@@ -29,8 +29,9 @@ repo copy). Briefs: `logs/m026/tester-brief.md`, `logs/m026/reviewer-brief.md`; 
 - Step 9 DONE (pacing): sim-run bots play radiators with a player's knowledge; HEAT.degreeTicks 150 s, alert speed
   cap ×1.25; kitchen radiator reach 1.9 m; open window beats the radiator under it. 20 rounds: 15 won, flip 7.1 min,
   win 12.3 min, 14 inside 10–14. Sebi sim 20/20.
-- NEXT: full browser round (tester-full running against the tree), then report Codex/Reports/M-026 - report.md, then
-  M-027 (read its task note first).
+- Full browser round (tester-full): all 8 items PASS; its 2 bugs fixed (kitchen radiator closed from the hall, lost
+  tea line). Report written: Codex/Reports/M-026 - report.md. M-026 DONE.
+- NEXT: M-027 (Task 27). Plan: items + containers in shared/level/items.ts, server state in server/items.ts.
 
 ## Audio files available (added by Claude lead, 2026-12-20, between runs)
 - SFX in `shared/audio/sfx/<cue>.m4a`, already wired in `shared/sound.ts` (17 of 21 cues): powerCut, teethGrind, footstep,

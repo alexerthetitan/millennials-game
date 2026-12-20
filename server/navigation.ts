@@ -1,6 +1,6 @@
 import { EYE_HEIGHT, SEBI } from '../shared/constants.ts';
-import { doors, fromRed, furniture, inRed, roomAt, toRed, walls, type Point, type Rect } from '../shared/level/apartment.ts';
-import { blocked } from '../shared/level/motion.ts';
+import { doors, fromRed, furniture, heaters, inRed, landmarks, roomAt, toRed, walls, type Point, type Rect, type RoomId } from '../shared/level/apartment.ts';
+import { approach, blocked } from '../shared/level/motion.ts';
 import type { Intent } from '../shared/protocol.ts';
 import { onLayout } from '../shared/level/layout.ts';
 
@@ -90,4 +90,42 @@ export function route(from: Point, to: Point): Point[] {
     path.push(point(node));
   }
   return path.reverse();
+}
+
+/** The walkable point nearest `target` that can be reached from `from` (M-026: the plain spot in front of a fixture
+ *  can be a pocket cut off by furniture, as at the kitchen radiator; route() to it found nothing, so he "arrived"
+ *  where he stood and closed it from the hall). */
+export function reachableNear(target: Point, from: Point): Point {
+  // Floor in the target's own room only (a nearer cell can lie behind a wall), never in the red room.
+  const room = roomAt(target);
+  if (inRed(from) || inRed(target)) return target;
+  const start = closest(from);
+  const seen = new Uint8Array(walkable.length);
+  const queue = [start];
+  seen[start] = 1;
+  let best = start, distance = Infinity;
+  for (let i = 0; i < queue.length; i++) {
+    const current = queue[i], p = point(current);
+    const d = Math.hypot(target.x - p.x, target.z - p.z);
+    if (d < distance && roomAt(p) === room) { best = current; distance = d; }
+    for (const offset of directions) {
+      const next = current + offset;
+      if (!walkable[next] || seen[next]) continue;
+      seen[next] = 1;
+      queue.push(next);
+    }
+  }
+  return point(best);
+}
+
+/** Where Sebi stands to close a radiator: in front of it, on floor he can walk to from the room's middle (cached; a
+ *  new furniture layout drops the cache). */
+const radiatorStands = new Map<string, Point>();
+onLayout(() => radiatorStands.clear());
+export function radiatorStand(room: RoomId): Point {
+  if (!radiatorStands.has(room)) {
+    const heater = heaters.find((h) => h.room === room)!;
+    radiatorStands.set(room, reachableNear(approach(heater.box, room), landmarks.patrol[room]));
+  }
+  return radiatorStands.get(room)!;
 }

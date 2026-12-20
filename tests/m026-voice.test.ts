@@ -151,3 +151,16 @@ test('act 3: at a spot someone hides in he whispers X4 instead of L20; an empty 
   assert.equal(said(true), 'X4');
   assert.equal(said(false), 'L20');
 });
+
+test('the tea line waits for the budget instead of being lost', () => {
+  const round = new ThermalRound();
+  const sebi = new Sebi(0, { random: () => .3 });
+  const w = world({ round, closed: [], dark: [], players: [] });
+  const inner = sebi as unknown as Record<string, unknown> & { say: Say };
+  // A talk line just now: the budget is used up for 20 s.
+  inner.say.call(sebi, 'L11', 0);
+  Object.assign(inner, { cycle: 'release', cycleLeft: 1e6, state: 'Tea', path: [], quietUntil: 0 });
+  const ids: string[] = [];
+  for (let i = 0; i < 30 * HZ; i++) { round.tick(); sebi.tick(w); const id = sebi.snapshot().say?.id; if (id && !ids.includes(id)) ids.push(id); }
+  assert.ok(ids.some((id) => /^E[12]$/.test(id)), ids.join());
+});
