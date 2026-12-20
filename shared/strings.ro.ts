@@ -91,6 +91,16 @@ export const controls = {
   emptySlot: 'Loc liber', full: 'Ai mâinile pline (5 obiecte)',
   noGraphics: 'Nu pot porni grafica 3D. Încearcă un browser cu WebGL 2.',
   loadingApartment: 'Se încarcă apartamentul…',
+  // M-030 step 2: a tap on a radiator explains the hold; a disabled USE says why.
+  holdHint: 'Ține apăsat ca să deschizi robinetul',
+  // M-030 step 6: a player's first round only, each once when it first matters.
+  firstHints: { radiator: 'Ține apăsat USE pe calorifer 2,5 s', flicker: 'Luminile pâlpâie: ascunde-te!',
+    item: 'Atinge USE ca să-l iei în geantă' },
+  earHeld: 'Sebi te ține de ureche', lectureHeld: 'Predică',
+  // M-030 step 3: the thermostat on and untaped answers with a read-only label.
+  // M-030 step 5: the drop button by the bag, and a full bag in front of an item.
+  dropIt: 'Aruncă', dropItKey: 'Aruncă · G', dropItem: (name: string) => 'Aruncă ' + name + ' pe jos', bagFull: 'Geanta e plină',
+  statOn: 'PORNIT', statOnHint: 'Termostat · pornit · deschideți caloriferele',
 };
 
 export const caught = {
@@ -135,6 +145,34 @@ export const desktop = {
   invert: 'Inversează axa Y',
   note: 'Jocul merge mai departe cât ești în meniu.',
 };
+/** M-030 step 4: the menu (phone "?" top left, Esc on a laptop, the lobby too): how to play, controls, leave. */
+export const help = {
+  open: 'Meniu și ajutor', button: '?', close: 'Închide',
+  tabs: { how: 'Cum se joacă', controls: 'Comenzi', leave: 'Ieși din cameră' },
+  how: [
+    ['Scopul', 'Încălziți apartamentul la 23 °C înainte să se termine timpul.'],
+    ['Caloriferele', 'Ține apăsat USE 2,5 s pe un calorifer ca să-i deschizi robinetul. Cu cât sunt mai multe deschise, cu atât se încălzește mai repede. Termostatul trebuie să fie pornit.'],
+    ['Sebi', 'Le închide la loc. Când pâlpâie luminile, ascunde-te: vine după voi. Sub pat ține degetul nemișcat pe cercul de respirație cât se uită.'],
+    ['Obiecte și construcții', 'Ia obiecte din mobilă în geantă. O construcție cere 3 piese, puse în ordine, la locul ei.'],
+  ] as [string, string][],
+  phone: [
+    ['Joystick (stânga jos)', 'mergi; împins până la capăt alergi, iar Sebi te aude'],
+    ['Restul ecranului', 'trage cu degetul ca să te uiți în jur'],
+    ['USE', 'atinge: ușă, lumină, obiect · ține apăsat: calorifer, bandă, ușa roșie din interior'],
+    ['Geanta (jos)', 'atinge un loc ca să alegi obiectul; „Aruncă” sau o apăsare lungă îl lasă jos'],
+  ] as [string, string][],
+  laptop: [
+    ['WASD · Shift', 'mergi · alergi'], ['Mouse', 'te uiți în jur'],
+    ['E', 'USE (apăsat scurt sau ținut, ca pe telefon)'], ['1–5 · G', 'alegi un obiect din geantă · îl lași jos'],
+    ['Space', 'îți ții respirația sub pat'], ['Esc', 'meniul acesta'],
+  ] as [string, string][],
+  laptopTitle: 'Pe laptop', phoneTitle: 'Pe telefon',
+  leaveLobby: 'Ieși din cameră? Personajul tău rămâne liber pentru altcineva.',
+  leaveRound: 'Ieși din cameră? Runda continuă fără tine. Cu același cod te poți întoarce pe același personaj.',
+  confirm: 'Da, ies', stay: 'Rămân',
+  running: 'Jocul merge mai departe cât e deschis meniul.',
+};
+
 export const hiding = {
   bed: 'Te-ai ascuns sub pat',
   wardrobe: 'Te-ai ascuns în dulap',
@@ -181,6 +219,9 @@ export const monitor = {
   hold: (s: number) => 'Mai rezistați ' + s + ' s',
   /** M-026: the heating's state on the TV, most pressing first. */
   radiators: (n: number, of: number) => 'Calorifere ' + n + '/' + of,
+  /** M-030 step 6: how fast it heats now ("~1 min/grad", "~40 s/grad"). */
+  pace: (seconds: number) => seconds < 60 ? '~' + Math.max(5, Math.round(seconds / 5) * 5) + ' s/grad'
+    : '~' + String(Math.round(seconds / 30) / 2).replace('.', ',') + ' min/grad',
   thermostatOff: (room?: string) => 'Termostat oprit' + (room ? ' · ' + room : ''),
   thermostatTaped: (room?: string) => 'Termostat lipit cu bandă' + (room ? ' · ' + room : ''),
   thermostatMoving: 'Sebi mută termostatul…',

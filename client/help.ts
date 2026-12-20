@@ -1,0 +1,70 @@
+import { help } from '../shared/strings.ro.ts';
+
+/** M-030 step 4: the menu sheet with three tabs (how to play, controls, leave the room). The phone opens it from a "?"
+ *  button top left, a laptop with Esc, the lobby from its own "?". The game keeps running while it is open. */
+export type Tab = 'how' | 'controls' | 'leave';
+
+export interface Sheet {
+  el: HTMLElement;
+  open(tab?: Tab): void;
+  close(): void;
+  readonly isOpen: boolean;
+}
+
+const rows = (list: [string, string][]) => list.map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join('');
+
+/** `inRound`: the leave tab's wording (a round keeps the seat for a rejoin, the lobby frees it). `extra`: more
+ *  content on the controls tab (the laptop's mouse settings). */
+export function helpSheet(parent: HTMLElement, { desktop, inRound, onQuit, onClose, extra }: {
+  desktop: boolean; inRound: boolean; onQuit: () => void; onClose?: () => void; extra?: HTMLElement;
+}): Sheet {
+  const el = document.createElement('div');
+  el.className = 'help-sheet';
+  el.hidden = true;
+  el.setAttribute('role', 'dialog');
+  el.setAttribute('aria-label', help.open);
+  const controls = desktop
+    ? `<h3>${help.laptopTitle}</h3><ul>${rows(help.laptop)}</ul>`
+    : `<ul>${rows(help.phone)}</ul><h3>${help.laptopTitle}</h3><ul class="small">${rows(help.laptop)}</ul>`;
+  el.innerHTML = `<div class="help-card">
+    <nav>${(Object.keys(help.tabs) as Tab[]).map((t) => `<button data-tab="${t}">${help.tabs[t]}</button>`).join('')}
+      <button class="help-close" aria-label="${help.close}">✕</button></nav>
+    <section data-tab="how"><ol>${help.how.map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join('')}</ol></section>
+    <section data-tab="controls">${controls}</section>
+    <section data-tab="leave"><p>${inRound ? help.leaveRound : help.leaveLobby}</p>
+      <div class="help-leave"><button class="help-quit">${help.confirm}</button><button class="help-stay">${help.stay}</button></div></section>
+    <small>${help.running}</small></div>`;
+  if (extra) el.querySelector('section[data-tab="controls"]')!.append(extra);
+  parent.append(el);
+  let tab: Tab = 'how';
+  function show(next: Tab) {
+    tab = next;
+    for (const b of el.querySelectorAll<HTMLButtonElement>('nav button[data-tab]')) b.classList.toggle('on', b.dataset.tab === tab);
+    for (const s of el.querySelectorAll<HTMLElement>('section')) s.hidden = s.dataset.tab !== tab;
+  }
+  for (const b of el.querySelectorAll<HTMLButtonElement>('nav button[data-tab]')) b.onclick = () => show(b.dataset.tab as Tab);
+  // Taps on the sheet never reach the look area or the joystick under it.
+  el.addEventListener('pointerdown', (e) => e.stopPropagation());
+  const sheet: Sheet = {
+    el,
+    open(next = tab) { show(next); el.hidden = false; },
+    close() { if (el.hidden) return; el.hidden = true; onClose?.(); },
+    get isOpen() { return !el.hidden; },
+  };
+  el.querySelector<HTMLButtonElement>('.help-close')!.onclick = () => sheet.close();
+  el.querySelector<HTMLButtonElement>('.help-stay')!.onclick = () => show('how');
+  el.querySelector<HTMLButtonElement>('.help-quit')!.onclick = () => { el.hidden = true; onQuit(); };
+  show('how');
+  return sheet;
+}
+
+/** The round "?" button (phones; a laptop has Esc). */
+export function helpButton(onClick: () => void) {
+  const button = document.createElement('button');
+  button.className = 'help-button';
+  button.textContent = help.button;
+  button.setAttribute('aria-label', help.open);
+  button.addEventListener('pointerdown', (e) => e.stopPropagation());
+  button.onclick = onClick;
+  return button;
+}

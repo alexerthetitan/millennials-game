@@ -100,6 +100,11 @@ export function bind(io: Hub, room: Room, url: string, qr: string, { layout }: {
     // M-028: a vote and advice change what every screen shows: published on the next tick.
     peer.on('vote', (character) => { if (!editing.size) room.vote(peer.id, character); });
     peer.on('advise', (choice) => { if (!editing.size) room.advise(peer.id, choice); });
+    peer.on('quit', () => {
+      phones.delete(peer.id);
+      room.quit(peer.id);
+      publish();
+    });
     peer.on('disconnect', () => {
       phones.delete(peer.id);
       room.disconnect(peer.id);

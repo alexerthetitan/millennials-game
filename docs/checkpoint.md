@@ -1,3 +1,23 @@
+# Run (asked by Xer 2026-12-20): M-030 playtest-1 fixes → M-031 Sebi 3D model · IN PROGRESS
+
+Lead: Claude Code, Opus 5.5 · high. Keep `public/levels/apartment-layout.json` (Xer's F2 layout, 776a144) intact.
+Reports: vault `Codex/Reports/M-030 - report.md`, then `M-031 - report.md`. On "continue": resume at the first step
+below that is not DONE; never redo a DONE step.
+
+## M-030 · Playtest 1 fixes
+- Step 1 DONE (7bfc387): PACE [90,125,140,160]; sims logs/m030/step1/final-*.txt, tune*.txt; reviewer fixes in
+  (solo 90, DECISIONS entry). Solo 10/20 (lecture ghosts), 2–4 players in range.
+- Steps 2–6 DONE in one commit (they share client/play.ts): hold, thermostat label, menu (client/help.ts, Room.quit),
+  drop button, first-round hints + TV pace line. Two reviewers, all findings fixed. Tester runs on that commit in a
+  worktree (logs/m030/tester-26/); fix its findings in a follow-up commit.
+- Step 7 IN PROGRESS: model.ts keeps `__open_` parts loose + records skins; props.ts attach() rigs them (rig(),
+  skinned()). Still to do: world.ts calls props.attach(model) after createRedRoom; screenshots before/after.
+- Steps 8–11: TODO
+
+## M-031 · Sebi 3D model: TODO (after M-030 report)
+
+---
+
 # Fun-pass run (unattended): M-026 → M-027 → M-028 → M-029 · ALL DONE (nothing to resume)
 
 Prompt: Opus 5.5 lead, subagents Opus 5.5 · medium (tester TV + 2 phones + 1 laptop, reviewer per commit, Sebi sims).

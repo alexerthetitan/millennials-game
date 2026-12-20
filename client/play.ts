@@ -1,3 +1,4 @@
+import { helpButton, helpSheet } from './help.ts';
 import { PerspectiveCamera, WebGLRenderer } from 'three';
 import { COLORS, EYE_HEIGHT, ROUND, TICK_MS, type Character } from '../shared/constants.ts';
 import type { Connection } from '../shared/connection.ts';
@@ -6,7 +7,7 @@ import { prediction } from './prediction.ts';
 import { timeline } from '../shared/interpolation.ts';
 import { radiators, roomAt } from '../shared/level/apartment.ts';
 import { hideSpots, targetInView, throughWall } from '../shared/level/motion.ts';
-import { BARRICADE_DOOR, fusePoint, ICONS, targetWithItems, type ItemKind } from '../shared/level/items.ts';
+import { allTargets, BARRICADE_DOOR, fusePoint, ICONS, type ItemKind } from '../shared/level/items.ts';
 import { approachable, outlineState, redObjective, shapeKey, useLabel } from '../shared/highlight.ts';
 import { targetShapes } from '../shared/level/blockout.ts';
 import { createOutline } from './outline.ts';
@@ -39,7 +40,8 @@ async function landscape() {
   } catch { /* The portrait overlay remains the fallback. */ }
 }
 
-export function play(app: HTMLElement, socket: Connection, me: Character, first: Snapshot, kind: Device = 'phone') {
+/** `quit`: the menu's "Ieși din cameră" (M-030), handled by the page (main.ts). */
+export function play(app: HTMLElement, socket: Connection, me: Character, first: Snapshot, kind: Device = 'phone', quit?: () => void) {
   // M-023: a laptop or PC player. Same page, same messages; keyboard and mouse instead of joystick and USE button.
   const desktop = kind === 'desktop';
   document.body.classList.add('in-game');
@@ -73,11 +75,12 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     <div id="sweater" role="status" hidden>${hiding.sweater}</div>
     <div id="draft" role="status" hidden></div>
     <div id="redbusy" role="status" hidden></div>
+    <div id="tip" role="status" hidden></div>
     <div id="carry" role="status" hidden>${hiding.carrying}</div>
     <div id="quest" role="status" hidden></div>
     <div id="keys" ${desktop ? '' : 'hidden'}>${keyboard.hints}</div>
     <div id="lock" hidden>${keyboard.click}</div>
-    <div id="menu" hidden><h2>${keyboard.paused}</h2>
+    <div id="menu" hidden><h2>${keyboard.paused}</h2><span class="help-slot"></span>
       <label>${keyboard.sensitivity}<input type="range" min="0.2" max="3" step="0.1"></label>
       <label><input type="checkbox"> ${keyboard.invert}</label>
       <button class="resume">${keyboard.resume}</button><small>${keyboard.note}</small></div>
@@ -111,6 +114,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const voice = createVoice({ positional: true, volume: 1 });
   const chase = createChase();
   let held = false;
+  /** Why this player is held (M-030: the USE button says so). */
+  let heldBy: 'ear' | 'lecture' | undefined;
   let hidden: string | undefined;
   let inside: ReturnType<typeof targetInView> | undefined;
   const shelter = root.querySelector<HTMLElement>('#hiding')!;
@@ -145,6 +150,14 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     button.oncontextmenu = (e) => e.preventDefault();
     return button;
   });
+  // M-030 step 5: with a slot picked, "Aruncă" next to the bag drops it (the long press still works).
+  const dropIt = document.createElement('button');
+  dropIt.className = 'dropit';
+  dropIt.hidden = true;
+  dropIt.textContent = desktop ? controls.dropItKey : controls.dropIt;
+  dropIt.onpointerdown = (e) => e.stopPropagation();
+  dropIt.onclick = () => { if (picked !== undefined) discard(picked); };
+  bag.append(dropIt);
   function drawBag() {
     slots.forEach((button, i) => {
       const kind = pocket[i];
@@ -157,6 +170,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     });
     const kind = picked === undefined ? undefined : pocket[picked];
     bag.dataset.name = kind ? itemNames[kind] : '';
+    dropIt.hidden = !kind;
+    if (kind) dropIt.setAttribute('aria-label', controls.dropItem(itemNames[kind]));
   }
   function choose(i: number) {
     if (!pocket[i]) return;
@@ -168,7 +183,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const kind = pocket[i];
     if (!kind || !online || held) return;
     socket.emit('interact', { kind: 'discard', yaw, id: kind, slot: i });
-    if (picked === i) picked = undefined;
+    if (picked === i) { picked = undefined; drawBag(); }
     navigator.vibrate?.(40);
   }
   /** What USE does with the picked item here, if anything (otherwise USE works on the target as usual). */
@@ -197,6 +212,11 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let started = false;
   const quest = root.querySelector<HTMLElement>('#quest')!;
   const menu = root.querySelector<HTMLElement>('#menu')!;
+  // ── M-030 step 4: the menu sheet. Phone: a "?" top left opens it over the HUD (the round goes on; the stick lets
+  // go). Laptop: it is part of the Esc menu, next to the mouse settings.
+  const sheet = helpSheet(desktop ? menu.querySelector<HTMLElement>('.help-slot')! : root, { desktop, inRound: true, onQuit: () => quit?.() });
+  if (desktop) { sheet.el.classList.add('embedded'); sheet.open(); }
+  else root.append(helpButton(() => { reset(); sheet.open(); }));
   const ice = root.querySelector<HTMLElement>('#ice')!;
   const spirit = root.querySelector<HTMLElement>('#ghost')!;
   let ghost = false;
@@ -354,6 +374,35 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   /** USE held down: a radiator's valve, the thermostat's tape (M-026), the red room's door from inside. Sent with
    *  every input, so letting go (or a dropped connection) stops the hold by itself. */
   let pressing = false;
+  /** M-030 step 2: the radiator a hold started on stays the target while it is anywhere in front (see updateAim). */
+  let grip: string | undefined;
+  let pressAt = 0;
+  function press() {
+    pressing = true;
+    pressAt = performance.now();
+    grip = selected?.kind === 'radiator' ? selected.id : undefined;
+  }
+  function release() {
+    pressing = false;
+    grip = undefined;
+  }
+  // A short line above USE for a couple of seconds (the hold hint; M-030's first-round hints use it too).
+  const tip = root.querySelector<HTMLElement>('#tip')!;
+  let tipTimer: ReturnType<typeof setTimeout> | undefined;
+  function toast(text: string, ms = 2000) {
+    tip.textContent = text;
+    tip.hidden = false;
+    clearTimeout(tipTimer);
+    tipTimer = setTimeout(() => { tip.hidden = true; }, ms);
+  }
+  // M-030 step 6: first-round hints (this phone has never finished a round): each once, when it first matters.
+  const firstRound = (() => { try { return !localStorage.getItem('played'); } catch { return false; } })();
+  const hinted = new Set<keyof typeof controls.firstHints>();
+  function hint(key: keyof typeof controls.firstHints) {
+    if (!firstRound || hinted.has(key)) return;
+    hinted.add(key);
+    toast(controls.firstHints[key], 4000);
+  }
   const holding = () => pressing && !held && !hidden && (selected?.kind === 'radiator' || selected?.kind === 'exit'
     || selected?.kind === 'thermostat' && !!latest.heat?.thermostat.tape);
   function send() {
@@ -377,7 +426,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     keys.clear();
     strafe = forward = 0;
     finger = pointer = null;
-    pressing = breathing = false;
+    release();
+    breathing = false;
     lungs.classList.remove('held');
     handle.style.transform = '';
     send();
@@ -434,6 +484,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       return;
     }
     if (selected && selected.kind !== 'radiator') socket.emit('interact', { kind: selected.kind, yaw, id: selected.id });
+    // A tap on a closed radiator does nothing: say that it is a hold.
+    if (selected?.kind === 'radiator' && !latest.heat?.open.includes(selected.id) && performance.now() - pressAt < 600) toast(controls.holdHint);
   };
   use.onclick = tap;
   // ── Laptop and PC (M-023): mouse look under pointer lock, E = USE (held where the phone holds), 1/2 or A/B answer
@@ -486,25 +538,26 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
         if (e.code === 'KeyE' && !knock.disabled) knock.click();
         if (e.code === 'KeyQ' && !ping.disabled) ping.click();
       } else if (e.code === 'KeyE') {
-        pressing = true;
+        press();
         send();
       }
     }, { signal: controller.signal });
     window.addEventListener('keyup', (e) => {
       if (e.code !== 'KeyE' || !pressing) return;
-      pressing = false;
+      release();
       tap();
       send();
     }, { signal: controller.signal });
   }
   use.onpointerdown = (e) => {
-    pressing = true;
+    press();
     use.setPointerCapture(e.pointerId);
     send();
   };
   use.onpointerup = use.onpointercancel = use.onlostpointercapture = () => {
     if (!pressing) return;
-    pressing = false;
+    // The click (tap()) comes after this: keep pressAt, drop only the grip.
+    release();
     send();
   };
   circle.onpointerdown = (e) => {
@@ -539,7 +592,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const player = state.players.find((p) => p.character === me)!;
     voice.update(state, { x: player.x, z: player.z, yaw }, player.held === 'lecture');
     pollOpen = ballot.update(state);
+    if (state.sebi?.cycle?.phase === 'signs' && !ghost) hint('flicker');
     chase.set(chaseLevel(state, me));
+    heldBy = player.held;
     if (held !== !!player.held || notice.hidden === (player.held === 'ear')) {
       held = !!player.held;
       notice.hidden = player.held !== 'ear';
@@ -635,9 +690,19 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // No aim point: the target is the nearest usable object in front. Hidden, the only action is to come out:
     // no outline, USE stays live.
     const kind = picked === undefined ? undefined : pocket[picked];
-    selected = held || ghost ? undefined : inside ?? targetWithItems(player, yaw, { windows: latest.windows, carrying,
+    const options = held || ghost || inside ? [] : allTargets(player, yaw, { windows: latest.windows, carrying,
       act: latest.act, red: latest.red, sebi: approachable(latest.sebi) ? latest.sebi : undefined, heat: latest.heat,
       items: latest.items, selected: kind, full: pocket.length >= ITEMS.slots });
+    // M-030 step 2: a held valve stays the target while it is still one in front (the server counts on it the same way).
+    const kept = pressing && grip ? options.find((o) => o.kind === 'radiator' && o.id === grip) : undefined;
+    if (pressing && grip && !kept) grip = undefined;
+    selected = held || ghost ? undefined : inside ?? kept ?? options[0];
+    if (selected?.kind === 'radiator' && !latest.heat?.open.includes(selected.id)) hint('radiator');
+    if (selected?.kind === 'pick') hint('item');
+    // M-030 step 5: a full bag in front of an item says so (it used to be a grey "USE").
+    const full = !selected && !held && !ghost && !hidden && pocket.length >= ITEMS.slots
+      && allTargets(player, yaw, { windows: latest.windows, carrying, act: latest.act, red: latest.red, heat: latest.heat,
+        items: latest.items, selected: kind })[0]?.kind === 'pick';
     // A barricaded door does not open for anyone while the boards hold.
     if (selected?.kind === 'door' && selected.id === BARRICADE_DOOR
       && latest.items?.builds.some((b) => b.id === 'barricade' && b.until !== undefined && !b.done)) selected = undefined;
@@ -653,22 +718,28 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // M-029: someone else is in the red room: its door does not open.
     const occupant = selected?.kind === 'red' && latest.red?.inside && latest.red.inside !== me ? latest.red.inside : undefined;
     const what = (selected ? selected.kind + ':' + selected.id : '') + (action ? '|' + action.text : '') + (occupant ? '|busy' : '')
+      + (heldBy ? '|held:' + heldBy : '') + (full ? '|full' : '')
       + (selected?.kind === 'open' ? ':' + latest.items?.open.includes(selected.id) : '');
-    const tapeKey = String(!!latest.heat?.thermostat.tape);
+    const tapeKey = String(!!latest.heat?.thermostat.tape) + String(!!latest.heat?.thermostat.on);
     if (key === aimed.key && state === aimed.state && closed === aimed.closed && hidden === aimed.hidden && what === aimed.what
       && tapeKey === aimed.tape) return;
     Object.assign(aimed, { key, state, closed, hidden, what, tape: tapeKey });
     const taped = !!latest.heat?.thermostat.tape;
-    const text = occupant ? controls.redBusy : action ? action.text : selected?.kind === 'open' ? latest.items?.open.includes(selected.id) ? controls.shut : controls.openUp
-      : selected?.kind === 'pick' ? controls.pick : useLabel(selected, !!hidden, taped);
+    // M-030 step 3: on and untaped, the thermostat only says that it works (USE stays grey, the line says what to do).
+    const working = selected?.kind === 'thermostat' && !!latest.heat?.thermostat.on && !taped;
+    // M-030 step 2: held by the ear or in a lecture, the greyed button says why instead of "USE".
+    const reason = heldBy === 'ear' ? controls.earHeld : heldBy === 'lecture' ? controls.lectureHeld : full && !action ? controls.bagFull : '';
+    const text = reason || (occupant ? controls.redBusy : action ? action.text : selected?.kind === 'open' ? latest.items?.open.includes(selected.id) ? controls.shut : controls.openUp
+      : selected?.kind === 'pick' ? controls.pick : useLabel(selected, !!hidden, taped, working));
     if (use.textContent !== text) use.textContent = text;
-    use.classList.toggle('long', text.length > 5); // 'Ascunde-te' fits on one line in the round button
+    use.classList.toggle('long', text.length > 5);
+    use.classList.toggle('reason', !!reason); // 'Ascunde-te' fits on one line in the round button
     // The action stays available to screen readers; the screen only shows the outline.
     const thing = selected?.kind === 'pick' ? latest.items?.things.find((t) => String(t.id) === selected!.id) : undefined;
-    use.setAttribute('aria-label', occupant ? controls.redBusyAria(ro.characters[occupant]) : action ? action.aria : selected?.kind === 'open'
+    use.setAttribute('aria-label', reason || (occupant ? controls.redBusyAria(ro.characters[occupant]) : action ? action.aria : selected?.kind === 'open'
       ? latest.items?.open.includes(selected.id) ? controls.shutPiece : controls.openPiece
       : thing ? controls.pickItem(itemNames[thing.kind]) : !selected ? controls.use : selected.kind === 'thermostat'
-      ? taped ? controls.untape : controls.heat : selected.kind === 'radiator' ? controls.radiator
+      ? taped ? controls.untape : working ? controls.statOnHint : controls.heat : selected.kind === 'radiator' ? controls.radiator
       : selected.kind === 'light' ? state === 'off' ? controls.on : controls.off
       : selected.kind === 'hide' ? hidden ? controls.unhide : controls.hide
       : selected.kind === 'window' ? controls.closeWindow : selected.kind === 'talk' ? controls.talkTo
@@ -677,12 +748,14 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       : selected.kind === 'red' ? controls.redDoor : selected.kind === 'exit' ? controls.leave
       : selected.kind === 'take' ? controls.takeThermostat : selected.kind === 'hang' ? controls.hangUp
       : selected.kind === 'clue' ? controls.touch
-      : closed ? controls.open : controls.close);
+      : closed ? controls.open : controls.close));
     root.dataset.target = action ? action.kind + ':' + (selected?.id ?? pocket[picked!]) : selected ? selected.kind + ':' + selected.id + ':' + state : '';
-    use.disabled = !selected && !action || !!occupant;
-    // M-029: the reason, in full, above the button while you aim at the shut red door.
-    redBusy.hidden = !occupant;
+    use.disabled = !selected && !action || !!occupant || working && !action;
+    // M-029: the reason, in full, above the button while you aim at the shut red door (M-030: and the working thermostat).
+    redBusy.hidden = !occupant && !working;
+    redBusy.classList.toggle('info', !occupant && working);
     if (occupant) redBusy.textContent = controls.redBusyHint(ro.characters[occupant]);
+    else if (working) redBusy.textContent = controls.statOnHint;
   }
   receive(first);
   renderer.setAnimationLoop((now) => {
@@ -706,6 +779,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   });
   return { update: receive, dispose(final?: Snapshot) {
     disposed = true;
+    // A round played (won, lost or left): no first-round hints from now on (review M-030: a loss never reached here).
+    try { localStorage.setItem('played', '1'); } catch { /* private mode */ }
+    clearTimeout(tipTimer);
     online = false;
     controller.abort();
     socket.off('disconnect', offline);

@@ -46,3 +46,17 @@ test('one open radiator solo warms a degree in PACE[0] seconds', () => {
   round.tick({ radiators: 1, windows: 0, away: false });
   assert.equal(round.temperature, 1);
 });
+
+test('step 3: the thermostat on and untaped is a target in reach (read-only), ranked behind a usable one', async () => {
+  const { targetsInView } = await import('../shared/level/motion.ts');
+  const { mounts } = await import('../shared/level/apartment.ts');
+  const { mountStand } = await import('../shared/level/motion.ts');
+  const stand = mountStand('sebi');
+  const box = mounts.sebi.box;
+  const yaw = Math.atan2(-(box.x + box.w / 2 - stand.x), -(box.z + box.d / 2 - stand.z));
+  const heat = (on: boolean, tape = 0) => ({ open: [], thermostat: { room: 'sebi', on, tape } });
+  const on = targetsInView(stand, yaw, { heat: heat(true) as never }).find((t) => t.kind === 'thermostat');
+  const off = targetsInView(stand, yaw, { heat: heat(false) as never }).find((t) => t.kind === 'thermostat');
+  assert.ok(on && off, 'a target both on and off');
+  assert.ok(Math.abs(on.score - off.score - .7) < 1e-9, 'working: ranked .7 behind (behind talking to Sebi, .6)');
+});

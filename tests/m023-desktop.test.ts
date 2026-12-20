@@ -217,7 +217,7 @@ function keydown(events: { code: string; at: number; repeat?: boolean }[], { gho
   let now = 0;
   new Function('window', 'performance', 'root', 'haunt', 'knock', 'ping', 'ghost', 'sheetAt', 'controller', 'send', 'setPressing',
     'sheetOpen', 'picked', 'choose', 'discard', 'pollOpen',
-    src.replace('pressing = true;', 'setPressing();'))(
+    src.replace('press();', 'setPressing();'))(
     { addEventListener: (_t: string, fn: (e: unknown) => void) => { handler = fn; } }, { now: () => now }, root, haunt,
     { disabled: !knockReady, click: () => clicks.push('knock') }, { disabled: !pingReady, click: () => clicks.push('ping') },
     ghost, sheetAt, { signal: undefined }, () => {}, () => { pressing = true; clicks.push('E down'); },
@@ -241,7 +241,7 @@ test('E presses USE (held until keyup); 1/2 and A/B answer a lecture, letters on
     ['vote 1', 'slot 4', 'slot 5']);
   assert.deepEqual(keydown([{ code: 'Digit2', at: 0 }], { sheetOpen: true, pollOpen: true }).clicks, ['answer B']);
   // The keyup half: E released → tap (doors, hiding) and the hold ends.
-  assert.match(play, /window\.addEventListener\('keyup', \(e\) => \{\s*if \(e\.code !== 'KeyE' \|\| !pressing\) return;\s*pressing = false;\s*tap\(\);\s*send\(\);/);
+  assert.match(play, /window\.addEventListener\('keyup', \(e\) => \{\s*if \(e\.code !== 'KeyE' \|\| !pressing\) return;\s*release\(\);\s*tap\(\);\s*send\(\);/);
 });
 
 test('ghost keys: ←/→ cycle the cameras, E knocks, Q pings (only when ready), E is not USE', () => {

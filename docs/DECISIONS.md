@@ -334,3 +334,18 @@
   with one player, one ghost is the whole team. That is the lecture rule, not the heat; left as a question for Xer.
   The bots play near-perfectly (they know where Sebi is from the TV); humans will be slower, which the bigger
   numbers do not account for.
+- Radiator hold (step 2): the phone keeps the radiator the hold started on as its target while it is anywhere in front
+  (not only the top one), and the server counts on the valve already in progress. A tap under 0.6 s on a closed
+  radiator shows the hold hint for 2 s. Held by the ear or in a lecture, the grey USE says "Sebi te ține de ureche" /
+  "Predică".
+- Thermostat (step 3): on and untaped it is a target ranked .7 behind (behind the light switch next to it and behind
+  "Ia-l la vorbă"); USE reads "PORNIT" (grey) and a green line above it says "Termostat · pornit · deschideți
+  caloriferele".
+- Menu (step 4): one sheet, three tabs. Phone: "?" top left (the room tag moves right). Laptop: inside the Esc menu
+  with the mouse settings. Lobby: its own "?" once joined. Leaving in the lobby or level select deletes the seat at
+  once; in a round or on the result screen it is a dropped phone (the saved token rejoins the same character).
+- Drop button (step 5): "Aruncă" beside the bag while a slot is picked, outside the bar's flow (the slots never move).
+  A full bag in front of an item reads "Geanta e plină".
+- First-round hints (step 6): shown until this phone has played one round (localStorage `played`, set when any round
+  ends or is left). The TV line drops "Caloriferele încălzesc" for "Calorifere 3/8 · ~1 min/grad" (the pace for the
+  player count over the open radiators; open windows are not subtracted).

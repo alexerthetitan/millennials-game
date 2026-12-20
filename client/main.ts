@@ -3,6 +3,7 @@ import '../shared/lobby.css';
 import './style.css';
 import { setupInstall } from './install.ts';
 import { play } from './play.ts';
+import { helpButton, helpSheet, type Sheet } from './help.ts';
 import { device, force, forced, watchInput } from './device.ts';
 import { app, avatar, logo } from '../shared/lobby.ts';
 import { CHARACTERS, COLORS, type Character } from '../shared/constants.ts';
@@ -97,6 +98,30 @@ connect((socket) => {
     }
   }
 
+  // M-030 step 4: "Ieși din cameră". The lobby frees the character at once (the server forgets the seat); in a round the
+  // seat waits as for a dropped phone, and the saved token brings the player back to it with the same code.
+  function quit() {
+    socket.emit('quit');
+    receive?.dispose();
+    receive = undefined;
+    saved.forget();
+    code = '';
+    me = null;
+    lobbyHelp?.close();
+    lobbyButton.hidden = true;
+    if (!app.contains(lobby)) app.replaceChildren(lobby);
+    showForm();
+  }
+  // The lobby's own menu (how to play, controls, leave), once joined.
+  let lobbyHelp: Sheet | undefined;
+  const lobbyButton = helpButton(() => {
+    lobbyHelp ??= helpSheet(lobby as HTMLElement, { desktop: device() === 'desktop', inRound: false, onQuit: quit });
+    lobbyHelp.open();
+  });
+  lobbyButton.classList.add('lobby-help');
+  lobbyButton.hidden = true;
+  lobby.append(lobbyButton);
+
   socket.on('connect', () => code ? join(code, true) : showForm());
   // The furniture layout (M-025) comes first on connection. A new one saved mid-round (the TV's F2 editor, dev only):
   // this phone's flat was built with the old one, so the page starts again (it rejoins the same seat).
@@ -118,7 +143,8 @@ connect((socket) => {
       if (!me) { app.innerHTML = `<h1>${ro.errors.started}</h1>`; return; }
       if (!receive) {
         socket.emit('device', device());
-        receive = play(app, socket, me, state, device());
+        lobbyHelp?.close();
+        receive = play(app, socket, me, state, device(), quit);
       } else receive.update(state);
       return;
     }
@@ -129,6 +155,7 @@ connect((socket) => {
       return;
     }
     if (!app.contains(lobby)) app.replaceChildren(lobby);
+    lobbyButton.hidden = false;
     if (!me) {
       if (state.phase === 'lobby') choose(state);
       else panel.textContent = ro.waiting;

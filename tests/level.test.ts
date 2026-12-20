@@ -264,10 +264,10 @@ test('USE picks the closest visible control and ignores unreachable or off-camer
   const east = -Math.PI / 2, south = Math.PI;
   // Where Sebi stands to switch it off, facing the thermostat on the wall left of his door.
   const thermostat = landmarks.thermostat;
-  // M-026: the thermostat is a target only while it is off (or taped); on, there is nothing to do there.
+  // M-026: the thermostat is a target while it is off (or taped); M-030: on, it is still one (a read-only label).
   const statOff = { heat: { open: [], thermostat: { room: 'sebi', on: false } } };
   assert.equal(targetInView(thermostat, east, statOff)?.kind, 'thermostat');
-  assert.equal(targetInView(thermostat, east)?.kind, undefined, 'on: no target');
+  assert.equal(targetInView(thermostat, east)?.kind, 'thermostat', 'on: the read-only label');
   assert.equal(targetInView(thermostat, -east, statOff), undefined);
   // In the bath, right behind the same wall, facing it: out of reach through the wall.
   const throughWall = { x: 5.1, z: thermostat.z };

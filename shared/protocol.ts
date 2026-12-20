@@ -210,6 +210,9 @@ export interface Commands {
   /** M-028: a vote in "Cine a fost?" (a living player's character), and advice in someone else's lecture (0/1). */
   vote: (character: Character) => void;
   advise: (choice: number) => void;
+  /** M-030: "Ieși din cameră" from the phone menu: the lobby frees the character at once; a round keeps the seat for
+   *  a rejoin with the same code (the reconnect rule), as if the phone had dropped. */
+  quit: () => void;
 }
 export type GhostAction = { kind: 'knock'; room: string } | { kind: 'ping' };
 export interface Events {

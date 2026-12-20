@@ -205,6 +205,15 @@ export class Room {
     } else this.sessions.delete(match[0]);
   }
 
+  /** M-030 step 4: a player leaves on purpose (the phone menu). Lobby and level select: the character is free at
+   *  once. A round or its result: like a dropped phone (the seat waits for a rejoin). */
+  quit(socket: string) {
+    const match = this.find(socket);
+    if (!match) return;
+    if (this.waiting || !match[1].character) { this.sessions.delete(match[0]); return; }
+    this.disconnect(socket);
+  }
+
   restore() { this.cleared = true; }
 
   navigate(target: unknown): Result {
@@ -779,6 +788,13 @@ export class Room {
     return this.players().filter((p) => out.includes(p.character));
   }
 
+  /** M-030 step 2: the hold keeps counting on the radiator it started on while that one is still a target in front
+   *  (small steps and turns are fine); only then the best radiator (or the taped thermostat) in view. */
+  private holdTarget(player: Session, targets: ReturnType<typeof targetsInView>) {
+    const holdable = targets.filter((t) => t.kind === 'radiator' || t.kind === 'thermostat' && this.stat.tape > 0);
+    return holdable.find((t) => player.valve?.on === 'radiator:' + t.id) ?? holdable[0];
+  }
+
   /** M-026: USE held on a closed radiator's valve opens it after HEAT.valveTicks; held on the taped thermostat it pulls
    *  the tape off. The hold must stay on the same target with a live input stream; letting go starts over. */
   private valves(frozen?: Character) {
@@ -786,8 +802,7 @@ export class Room {
       const target = player.character && player.socket && player.input?.hold && !player.hidden && !player.carrying && !player.ghost
         && player.character !== frozen && this.round.elapsed - (player.lastInput ?? 0) <= HZ / 4
         // Any valid hold target in view, not just the top one: the phone picked it from its own predicted pose.
-        ? targetsInView(player.pose, player.input.yaw, this.scene(player))
-          .find((t) => t.kind === 'radiator' || t.kind === 'thermostat' && this.stat.tape > 0) : undefined;
+        ? this.holdTarget(player, targetsInView(player.pose, player.input.yaw, this.scene(player))) : undefined;
       const on = target?.kind === 'radiator' ? 'radiator:' + target.id
         : target?.kind === 'thermostat' && this.stat.tape > 0 ? 'tape' : undefined;
       if (!on) { player.valve = undefined; continue; }

@@ -119,7 +119,9 @@ export function createOverlay(canvas: HTMLCanvasElement) {
       : stat?.shown && where ? monitor.thermostatMoved(where)
       : stat?.tape ? monitor.thermostatTaped(told)
       : stat && !stat.on ? monitor.thermostatOff(told)
-      : hot ? monitor.heating + ' · ' + monitor.radiators(opened, heaters.length) : monitor.cooling;
+      // M-030 step 6: with the speed (this round's pace for its player count, over the open radiators).
+      : hot ? monitor.radiators(opened, heaters.length) + (state.heat?.degreeSeconds && opened
+        ? ' · ' + monitor.pace(state.heat.degreeSeconds / opened) : '') : monitor.cooling;
     const fitted = [28, 24, 20].find((px) => { ctx.font = '800 ' + px + 'px "Avenir Next", system-ui, sans-serif';
       return ctx.measureText(status).width <= 440; }) ?? 18;
     text(status, 43, 186, fitted, stat?.shown || stat?.carried || stat?.tape ? '#ff795d' : cream);

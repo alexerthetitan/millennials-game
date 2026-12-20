@@ -288,8 +288,9 @@ export function targetsInView(pos: Point, yaw: number, scene: Scene = {}) {
   const stat = scene.heat?.thermostat ?? { room: 'sebi', on: true };
   const mounted = (place === 'wall' && (scene.act ?? 1) < 3 || place === 'hung') && !stat.carried;
   const statBox = mounts[stat.room as RoomId]?.box;
-  if (mounted && statBox && (!stat.on || stat.tape) && mountInReach(pos, stat.room)) {
-    consider('thermostat', stat.room, statBox.x + statBox.w / 2, statBox.z + statBox.d / 2);
+  // M-030 step 3: on and untaped it is still a target (a read-only label, ranked behind anything usable next to it, Sebi's "talk" (.6) too).
+  if (mounted && statBox && mountInReach(pos, stat.room)) {
+    consider('thermostat', stat.room, statBox.x + statBox.w / 2, statBox.z + statBox.d / 2, !stat.on || stat.tape ? 0 : .7);
   }
   const mount = near.thermostat && scene.carrying === 'thermostat' ? 'hang' : undefined;
   function consider(kind: UseKind, id: string, x: number, z: number, handicap = 0, cone = Math.PI * .29) {
