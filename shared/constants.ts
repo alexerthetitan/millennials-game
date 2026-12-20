@@ -11,19 +11,30 @@ export const EYE_HEIGHT = 1.53;
 /** Lobby and level select keep a dropped player's character this long. */
 export const RESERVE_MS = 15_000;
 
-/** Hold-to-heat (gameplay v2): the temperature rises only while someone holds USE on the thermostat. */
+/** The round's temperature (M-026, core loop v3: hold-to-heat is gone; open radiators heat, see HEAT). */
 export const ROUND = {
   start: 0, target: 23, degreesPerStep: 1,
-  /** One holder warms a degree in this long; each extra holder adds `extraHolder` of that speed (up to four).
-   *  20 s: scripts/sim-run.ts bots (three, near-perfect timing) flip near minute 6 and win near 9.5; people are slower. */
-  riseTicks: 20 * HZ, extraHolder: .5,
   /** Each open window costs a degree in this long. */
   windowTicks: 15 * HZ,
   /** Thermostat away behind the red door: a degree in this long, never under ACTS.horror. */
   awayTicks: 20 * HZ,
-  /** Finale: hold USE at 23 °C this long. Letting go drains it at the same speed. */
+  /** Finale: the flat must stay heated at 23 °C this long (thermostat on, a radiator open). Losing the heat
+   *  drains it at the same speed. */
   holdTicks: 15 * HZ, durationTicks: 15 * 60 * HZ,
   reach: 1,
+} as const;
+
+/** M-026: the radiators. Each open one warms the flat while the thermostat is on and on a wall (n open: n times as
+ *  fast). USE held on a closed valve opens it in `valveTicks`; Sebi closes one in `closeTicks`. In acts 2–3 he tapes
+ *  the thermostat after moving it: `untapeTicks` of held USE pull the tape off (scissors, M-027: `scissorsTicks`).
+ *  The TV shows the thermostat's new room for `shownTicks`. */
+export const HEAT = {
+  degreeTicks: 90 * HZ, valveTicks: 2.5 * HZ, closeTicks: 2 * HZ, untapeTicks: 6 * HZ, scissorsTicks: HZ,
+  shownTicks: 2 * HZ, reach: 1,
+  /** An open radiator he has not seen pulls him anyway once it has been open this long (he feels the warmth). */
+  noticeTicks: 45 * HZ,
+  /** Rest after closing one before the next radiator can pull him. */
+  restTicks: 12 * HZ,
 } as const;
 
 /** The acts follow the highest temperature reached: comedy, unease from `unease`, horror from `horror` (the flip).

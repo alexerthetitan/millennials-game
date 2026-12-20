@@ -153,7 +153,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   }
   const gauge = root.querySelector<HTMLElement>('.scale i')!;
   let selected: ReturnType<typeof targetInView> | undefined;
-  const aimed: { key?: string; state?: string; closed?: boolean; hidden?: string; what?: string } = { state: 'none' };
+  const aimed: { key?: string; state?: string; closed?: boolean; hidden?: string; what?: string; tape?: string } = { state: 'none' };
   const joystick = root.querySelector<HTMLElement>('#stick')!;
   const handle = joystick.querySelector('i')!;
   const look = root.querySelector<HTMLElement>('#look')!;
@@ -225,7 +225,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (!model || disposed) return;
     world.scene.remove(outline.mesh);
     outline.dispose();
-    outline = createOutline(new Map([...targetShapes(), ...model.shapes, ...world.redShapes ?? []]));
+    outline = createOutline(new Map([...targetShapes(), ...model.shapes, ...world.redShapes ?? [], ...world.heatShapes]));
     world.scene.add(outline.mesh);
     aimed.key = undefined;
   });
@@ -274,11 +274,11 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const z = -u * Math.sin(yaw) - v * Math.cos(yaw);
     return { x, z, yaw };
   }
-  /** USE held down on the thermostat: hold-to-heat. Sent with every input, so letting go (or a dropped
-   *  connection) stops the heating by itself. */
+  /** USE held down: a radiator's valve, the thermostat's tape (M-026), the red room's door from inside. Sent with
+   *  every input, so letting go (or a dropped connection) stops the hold by itself. */
   let pressing = false;
-  // The same hold opens the red room's door from inside (three seconds, see REDROOM.exitTicks).
-  const holding = () => pressing && !held && !hidden && (selected?.kind === 'thermostat' || selected?.kind === 'exit');
+  const holding = () => pressing && !held && !hidden && (selected?.kind === 'radiator' || selected?.kind === 'exit'
+    || selected?.kind === 'thermostat' && !!latest.heat?.thermostat.tape);
   function send() {
     if (!online) return;
     local.sent(++sequence, performance.now());
@@ -351,7 +351,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   function offline() { online = false; reset(); }
   socket.on('disconnect', offline);
   const tap = () => {
-    if (online && !held && selected && selected.kind !== 'thermostat') {
+    if (online && !held && selected && selected.kind !== 'radiator') {
       socket.emit('interact', { kind: selected.kind, yaw, id: selected.id });
     }
   };
@@ -488,10 +488,12 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       ice.textContent = cracks;
       ice.hidden = !cracks;
     }
-    const leaving = String(player.exiting ?? '');
+    // The ring on USE: the red door from inside, a radiator's valve, the thermostat's tape.
+    const ring = player.exiting ?? player.valve;
+    const leaving = String(ring ?? '');
     if (use.dataset.leaving !== leaving) {
       use.dataset.leaving = leaving;
-      use.style.setProperty('--leave', String(player.exiting ?? 0));
+      use.style.setProperty('--leave', String(ring ?? 0));
     }
     if (ghost !== !!player.ghost) {
       ghost = !!player.ghost;
@@ -532,7 +534,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // No aim point: the target is the nearest usable object in front. Hidden, the only action is to come out:
     // no outline, USE stays live.
     selected = held || ghost ? undefined : inside ?? targetInView(player, yaw, { windows: latest.windows, carrying,
-      act: latest.act, red: latest.red, sebi: approachable(latest.sebi) ? latest.sebi : undefined });
+      act: latest.act, red: latest.red, sebi: approachable(latest.sebi) ? latest.sebi : undefined, heat: latest.heat });
     const state = selected ? outlineState(selected.kind, selected.id, latest) : undefined;
     // No shape for what has no fixed place (a drop, Sebi himself, the thermostat lying on the floor).
     const loose = selected?.kind === 'drop' || selected?.kind === 'talk' || selected?.kind === 'take' && latest.red?.thermostat === 'floor';
@@ -540,14 +542,17 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     outline.show(key, state ?? 'neutral', now, renderer);
     const closed = !!selected && latest.closed.includes(selected.id);
     const what = selected && selected.kind + ':' + selected.id;
-    if (key === aimed.key && state === aimed.state && closed === aimed.closed && hidden === aimed.hidden && what === aimed.what) return;
-    Object.assign(aimed, { key, state, closed, hidden, what });
-    const text = useLabel(selected, !!hidden);
+    const tapeKey = String(!!latest.heat?.thermostat.tape);
+    if (key === aimed.key && state === aimed.state && closed === aimed.closed && hidden === aimed.hidden && what === aimed.what
+      && tapeKey === aimed.tape) return;
+    Object.assign(aimed, { key, state, closed, hidden, what, tape: tapeKey });
+    const taped = !!latest.heat?.thermostat.tape;
+    const text = useLabel(selected, !!hidden, taped);
     if (use.textContent !== text) use.textContent = text;
     use.classList.toggle('long', text.length > 5); // 'Ascunde-te' fits on one line in the round button
     // The action stays available to screen readers; the screen only shows the outline.
     use.setAttribute('aria-label', !selected ? controls.use : selected.kind === 'thermostat'
-      ? controls.heat
+      ? taped ? controls.untape : controls.heat : selected.kind === 'radiator' ? controls.radiator
       : selected.kind === 'light' ? state === 'off' ? controls.on : controls.off
       : selected.kind === 'hide' ? hidden ? controls.unhide : controls.hide
       : selected.kind === 'window' ? controls.closeWindow : selected.kind === 'talk' ? controls.talkTo

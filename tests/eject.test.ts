@@ -176,13 +176,14 @@ test('an eject that interrupts the walk to the thermostat resumes it afterwards'
   const players: Player[] = [];
   // Hold-to-heat: a scripted holder keeps USE down while `held`; in v2 Sebi no longer switches anything off.
   let held = false;
-  const step = () => { heat.tick({ holders: held ? 1 : 0, windows: 0, away: false }); sebi.tick(world({ round: heat, closed: [], dark: [], players })); };
+  const step = () => { heat.tick({ radiators: held ? 1 : 0, windows: 0, away: false }); sebi.tick(world({ round: heat, closed: [], dark: [], players })); };
   // Send him to the far end of the hallway first, then start the heating.
   assert.equal(roomAt(farHall), 'hall');
   sebi.investigate(farHall);
   for (let i = 0; i < 12 * HZ && roomAt(sebi.snapshot()) !== 'hall'; i++) step();
   for (let i = 0; i < 2 * HZ; i++) step();
   held = true;
+  sebi.summon();
   step();
   assert.equal(sebi.snapshot().state, 'GoToThermostat');
   // Wait until he steps into his room, then stand right in front of him.

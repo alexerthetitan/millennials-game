@@ -1,7 +1,7 @@
 import type { UseKind } from '../protocol.ts';
-import { HIDE, LECTURE, LURE, REDROOM, ROUND } from '../constants.ts';
-import { CLOTHES_FROM, doors, fromRed, furniture, inRed, landmarks, RED, roomAt, rooms, taps, toRed, walls, windows, type Point,
-  type Rect, type RoomId } from './apartment.ts';
+import { HEAT, HIDE, LECTURE, LURE, REDROOM, ROUND } from '../constants.ts';
+import { CLOTHES_FROM, doors, fromRed, furniture, heaters, inRed, landmarks, mounts, RED, roomAt, rooms, taps, toRed, walls, windows,
+  type Point, type Rect, type RoomId } from './apartment.ts';
 import { clues, redPoints, redSpots } from './red.ts';
 import type { RedState } from '../protocol.ts';
 import { onCamera } from './cameras.ts';
@@ -135,6 +135,30 @@ export interface Scene {
   red?: Pick<RedState, 'thermostat' | 'at' | 'found'>;
   /** What this player carries: with clothes in their arms the only action is to throw them down. */
   carrying?: string;
+  /** M-026: open radiators (rooms) and the thermostat (on its wall in `room`, unless carried). Without it every
+   *  radiator is closed and the thermostat hangs, on, in Sebi's room. */
+  heat?: { open: readonly string[]; thermostat?: { room: string; on: boolean; tape?: number; carried?: boolean } };
+}
+
+/** The thermostat's wall mount in `room` is within reach from pos (same room, no wall in between). */
+export function mountInReach(pos: Point, room: string) {
+  const mount = mounts[room as RoomId];
+  return !!mount && !inRed(pos) && roomAt(pos) === room && distanceTo(pos, mount.box) <= ROUND.reach && !throughWall(pos, mount.box);
+}
+
+/** Where Sebi (or a test) stands to reach the thermostat on its wall in `room`: free floor in front of the mount. */
+export function mountStand(room: string): Point {
+  if (room === 'sebi') return landmarks.thermostat;
+  const mount = mounts[room as RoomId];
+  return freeNear(approach(mount.box, room as RoomId), []);
+}
+
+/** This room's radiator, when it is within reach from pos (a radiator can stand behind a bench: the reach is
+ *  generous). */
+export function heaterInReach(pos: Point) {
+  const id = roomAt(pos);
+  if (inRed(pos)) return undefined;
+  return heaters.find((h) => h.room === id && distanceTo(pos, h.box) < HEAT.reach && !throughWall(pos, h.box));
 }
 
 /** Where to stand at a fixture: 0.4 m off its edge, on the side of the room's middle. */
@@ -243,9 +267,15 @@ export function targetsInView(pos: Point, yaw: number, scene: Scene = {}) {
     consider('take', 'thermostat', scene.red.at.x, scene.red.at.z);
   }
   const near = nearby(pos);
-  // The wall mount in Sebi's room: the thermostat while it hangs there, the empty mount for whoever carries it back.
-  const mount = near.thermostat ? place === 'wall' && (scene.act ?? 1) < 3 || place === 'hung' ? 'thermostat'
-    : scene.carrying === 'thermostat' ? 'hang' : undefined : undefined;
+  // The thermostat on its wall (M-026: wherever Sebi last taped it): a target while it is off or taped; the empty
+  // mount in Sebi's room for whoever carries it back from the red room.
+  const stat = scene.heat?.thermostat ?? { room: 'sebi', on: true };
+  const mounted = (place === 'wall' && (scene.act ?? 1) < 3 || place === 'hung') && !stat.carried;
+  const statBox = mounts[stat.room as RoomId]?.box;
+  if (mounted && statBox && (!stat.on || stat.tape) && mountInReach(pos, stat.room)) {
+    consider('thermostat', stat.room, statBox.x + statBox.w / 2, statBox.z + statBox.d / 2);
+  }
+  const mount = near.thermostat && scene.carrying === 'thermostat' ? 'hang' : undefined;
   function consider(kind: UseKind, id: string, x: number, z: number, handicap = 0, cone = Math.PI * .29) {
     const dx = x - pos.x, dz = z - pos.z;
     const distance = Math.hypot(dx, dz);
@@ -275,6 +305,11 @@ export function targetsInView(pos: Point, yaw: number, scene: Scene = {}) {
     // Only when looking straight at him, and anything else in front wins: nobody asks for a lecture by accident
     // while reaching for the door or the thermostat behind him.
     consider('talk', 'sebi', scene.sebi.x, scene.sebi.z, .6, Math.PI * .12);
+  }
+  const heater = heaterInReach(pos);
+  if (heater && !scene.carrying && !scene.heat?.open.includes(heater.room)) {
+    const b = heater.box;
+    consider('radiator', heater.room, clamp(pos.x, b.x, b.x + b.w), clamp(pos.z, b.z, b.z + b.d));
   }
   const open = windowInReach(pos, scene.windows);
   if (open) consider('window', open.room, clamp(pos.x, open.box.x, open.box.x + open.box.w), clamp(pos.z, open.box.z, open.box.z + open.box.d));

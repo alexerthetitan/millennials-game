@@ -46,11 +46,14 @@ test('every line the server can say has a normal and a horror recording, Ogg and
     assert.equal(line.files.horror.m4a, `horror/m4a/${id}.m4a`);
   }
   // Nothing recorded that the server can never say.
-  assert.deepEqual(manifest.lines.map((l) => l.id).filter((id) => !ids.has(id)), [], 'recorded but never said');
+  // Line bank v2 pools are wired as they get their triggers (M-026 step 8 names every pool); until then the ids
+  // not yet spoken must at least be v2 lines.
+  const unsaid = manifest.lines.filter((l) => !ids.has(l.id));
+  assert.deepEqual(unsaid.filter((l) => (l as { bank?: string }).bank !== 'v2').map((l) => l.id), [], 'recorded but never said');
 });
 
 test('LINE_SECONDS equals the manifest durations, id for id', () => {
-  assert.equal(manifest.lines.length, 27);
+  assert.equal(manifest.lines.length, 68, '27 v1 lines + 41 line bank v2 lines (M-026)');
   assert.deepEqual(Object.keys(LINE_SECONDS).sort(), manifest.lines.map((l) => l.id).sort());
   for (const line of manifest.lines) assert.equal(LINE_SECONDS[line.id], line.duration_s, line.id);
 });

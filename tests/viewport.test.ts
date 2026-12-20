@@ -36,7 +36,7 @@ for (const [w, h, notch, bottom] of [[932, 430, 59, 21], [844, 390, 47, 21], [66
 }
 test('Romanian copy uses comma-below characters', () => {
   assert.equal(controls.use, 'USE');
-  assert.equal(controls.heat, 'Termostat · Ține apăsat ca să dai căldura');
+  assert.equal(controls.heat, 'Pornește căldura de la termostat');
   assert.equal(controls.hold, 'ȚINE');
   assert.doesNotMatch(readFileSync('shared/strings.ro.ts', 'utf8'), /[\u015e\u015f\u0162\u0163]/);
 });

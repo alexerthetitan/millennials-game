@@ -184,8 +184,42 @@ export const furniture = [
   item('bath2Sink', 'sink', box(421, 838, 457, 872), .85),
 ];
 export type Piece = typeof furniture[number];
-/** Rooms with a radiator (one under each window) that a ghost can knock on. */
-export const radiators = windows.map((w) => w.room);
+/** M-026: one radiator per room, the core of the round (USE turns its valve open, Sebi closes it). `box`: its
+ *  footprint against the wall (not solid). `shell`: the Blender shell already draws it (the panel radiator under each
+ *  window, tools/blender/shell.py); the other three (towel rails in both bathrooms, a panel in the hall) are drawn
+ *  by world.ts. `normal`: the way its front faces, into the room. */
+export const heaters = [
+  { room: 'living', box: box(819, 174, 824, 286), shell: true, normal: { x: -1, z: 0 } },
+  { room: 'kitchen', box: box(873, 430, 878, 510), shell: true, normal: { x: -1, z: 0 } },
+  { room: 'sebi', box: box(80, 142, 85, 358), shell: true, normal: { x: 1, z: 0 } },
+  { room: 'andrei', box: box(196, 456, 201, 584), shell: true, normal: { x: 1, z: 0 } },
+  { room: 'gaming', box: box(196, 706, 201, 834), shell: true, normal: { x: 1, z: 0 } },
+  { room: 'bath', box: box(398, 215, 403, 265), shell: false, normal: { x: 1, z: 0 } },
+  { room: 'bath2', box: box(421, 772, 426, 818), shell: false, normal: { x: 1, z: 0 } },
+  { room: 'hall', box: box(588, 595, 593, 665), shell: false, normal: { x: -1, z: 0 } },
+] as const satisfies readonly { room: RoomId; box: Rect; shell: boolean; normal: Point }[];
+export type Heater = typeof heaters[number];
+/** Rooms with a radiator that a ghost can knock on (every room since M-026). */
+export const radiators: readonly RoomId[] = heaters.map((h) => h.room);
+
+/** M-026: where the thermostat can hang, one wall spot per room, 1.45 m up, near the light switch but not over a
+ *  door or behind tall furniture. Sebi's room is its own wall mount (the model's thermostat); in acts 2–3 he moves
+ *  it to another room after every switch-off. `normal`: the way the wall faces, into the room. */
+export const mounts: Record<RoomId, { box: Rect; normal: Point }> = {
+  sebi: { box: box(385, 283, 389, 298), normal: { x: -1, z: 0 } },
+  living: { box: box(605, 380, 619, 382), normal: { x: 0, z: -1 } },
+  kitchen: { box: box(655, 389, 669, 391), normal: { x: 0, z: 1 } },
+  bath: { box: box(403, 312, 417, 314), normal: { x: 0, z: -1 } },
+  andrei: { box: box(414, 533, 416, 547), normal: { x: -1, z: 0 } },
+  gaming: { box: box(414, 765, 416, 779), normal: { x: -1, z: 0 } },
+  bath2: { box: box(513, 765, 515, 779), normal: { x: -1, z: 0 } },
+  hall: { box: box(591, 705, 593, 719), normal: { x: -1, z: 0 } },
+};
+/** The middle of a mount, on the wall face. */
+export const mountPoint = (room: RoomId): Point => {
+  const { box: b } = mounts[room];
+  return { x: b.x + b.w / 2, z: b.z + b.d / 2 };
+};
 /** Sinks and showers whose water can be left running (a lure). */
 export const taps = furniture.filter((piece) => ['bathSink', 'bathtub', 'bath2Sink', 'bath2Shower'].includes(piece.id));
 /** Sebi's clothes are taken from his dresser. */

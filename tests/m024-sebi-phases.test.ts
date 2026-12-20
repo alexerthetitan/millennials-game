@@ -114,7 +114,7 @@ test('the gas bill is a safe window: he sees and hears nobody, left counts 10 to
   const left: number[] = [];
   while (sebi.snapshot().left !== undefined) {
     noises.splice(0, noises.length, { kind: 'knock', loud: true, x: landmarks.patrol.gaming.x, z: landmarks.patrol.gaming.z });
-    sebi.heatingStarted(round.elapsed);
+    sebi.summon();
     round.tick();
     sebi.tick(w);
     const s = sebi.snapshot();

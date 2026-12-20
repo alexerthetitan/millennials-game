@@ -2,17 +2,18 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Room } from '../server/room.ts';
 import type { ThermalRound } from '../server/thermal.ts';
-import { ACTS, HZ, ROUND } from '../shared/constants.ts';
+import { ACTS, HEAT, HZ, ROUND } from '../shared/constants.ts';
 import { landmarks, roomAt, rooms } from '../shared/level/apartment.ts';
 import { feeds } from '../shared/level/cameras.ts';
 import { nearby } from '../shared/level/motion.ts';
-import { atHallSwitch, center, facing, farHall, piece } from './places.ts';
+import { atHallSwitch, facing } from './places.ts';
 
-// M-024 step 1: hold-to-heat in the Room, and the 16 °C flip (power cut, Sebi stares, one sting to every screen).
+// M-024 step 1 (M-026: radiators instead of hold-to-heat): the 16 °C flip (power cut, Sebi stares, one sting to every screen).
 const code = 'ABCD';
 type Pose = { x: number; z: number; yaw: number };
-type Inside = { sessions: Map<string, { character: string | null; pose: Pose }>; round: ThermalRound };
-const dial = center(piece('thermostat').box);
+type Inside = { sessions: Map<string, { character: string | null; pose: Pose }>; round: ThermalRound; open: string[]; stat: { on: boolean } };
+/** M-026: every radiator open and the thermostat kept on (a player switches it back at once): the fastest heat. */
+const heatAll = (inside: Inside) => { inside.open = rooms.map((r) => r.id); inside.stat.on = true; };
 const atDial = landmarks.thermostat;
 
 function start() {
@@ -34,68 +35,8 @@ function start() {
   return { room, inside, place, input };
 }
 
-test('in reach and facing the dial, a held USE heats; a tap on the thermostat does nothing', () => {
-  assert.equal(roomAt(atDial), 'sebi');
-  assert.equal(nearby(atDial).thermostat, true);
-  const { room, inside, place, input } = start();
-  place('alex', atDial);
-  room.interact('one', 'thermostat');
-  for (let i = 0; i < ROUND.riseTicks + 1; i++) room.tick();
-  assert.equal(inside.round.temperature, 0, 'a tap does not heat');
-  for (let i = 0; i < ROUND.riseTicks; i++) {
-    input('alex', facing(atDial, dial), true);
-    room.tick();
-  }
-  assert.equal(inside.round.temperature, 1, 'held in reach, facing the dial: +1 °C in 6 s');
-  assert.equal(room.snapshot().heating, true);
-});
-
-test('holding needs reach, facing the dial and a live input stream', () => {
-  const { room, inside, place, input } = start();
-  place('alex', farHall);
-  assert.equal(roomAt(farHall), 'hall');
-  for (let i = 0; i < 2 * ROUND.riseTicks; i++) {
-    input('alex', facing(farHall, dial), true);
-    room.tick();
-  }
-  assert.equal(inside.round.temperature, 0, 'out of reach: no heat');
-  assert.equal(room.snapshot().heating, false);
-  place('alex', atDial);
-  for (let i = 0; i < 2 * ROUND.riseTicks; i++) {
-    input('alex', facing(atDial, dial) + Math.PI, true);
-    room.tick();
-  }
-  assert.equal(inside.round.temperature, 0, 'looking away: no heat');
-  for (let i = 0; i < 2 * ROUND.riseTicks; i++) {
-    input('alex', facing(atDial, dial), false);
-    room.tick();
-  }
-  assert.equal(inside.round.temperature, 0, 'not held: no heat');
-  // One held input, then silence: the hold goes stale after a quarter second.
-  input('alex', facing(atDial, dial), true);
-  for (let i = 0; i < 2 * ROUND.riseTicks; i++) room.tick();
-  assert.equal(inside.round.temperature, 0, 'a stale hold does not heat');
-  assert.equal(room.snapshot().heating, false);
-});
-
-test('two players holding heat at 1.5x: a degree in riseTicks / 1.5 (13.35 s at 20 s a degree)', () => {
-  const { room, inside, place, input } = start();
-  const beside = { x: atDial.x, z: atDial.z + .3 };
-  assert.equal(nearby(beside).thermostat, true);
-  place('alex', atDial);
-  place('rada', beside);
-  let ticks = 0;
-  while (inside.round.temperature === 0 && ticks < ROUND.riseTicks) {
-    input('alex', facing(atDial, dial), true);
-    input('rada', facing(beside, dial), true);
-    room.tick();
-    ticks++;
-  }
-  assert.equal(ticks, Math.ceil(ROUND.riseTicks / (1 + ROUND.extraHolder)));
-});
-
 test('at 16 °C the power goes, switches die, Sebi stares into his room camera for 4 s, and one sting goes out', () => {
-  const { room, inside, place, input } = start();
+  const { room, inside, place } = start();
   place('alex', atDial);
   place('rada', atHallSwitch.player);
   assert.equal(nearby(atHallSwitch.player).light, 'hall');
@@ -106,9 +47,10 @@ test('at 16 °C the power goes, switches die, Sebi stares into his room camera f
   assert.equal(room.takeSting(), undefined);
 
   inside.round.temperature = ACTS.horror - 1;
+  heatAll(inside);
   let flipped = false;
-  for (let i = 0; i < ROUND.riseTicks + 1 && !flipped; i++) {
-    input('alex', facing(atDial, dial), true);
+  for (let i = 0; i < HEAT.degreeTicks + 1 && !flipped; i++) {
+    heatAll(inside);
     room.tick();
     flipped = room.snapshot().act === 3;
   }
@@ -149,23 +91,18 @@ test('at 16 °C the power goes, switches die, Sebi stares into his room camera f
   room.interact('two', 'light');
   assert.equal(room.snapshot().dark.length, rooms.length, 'still dead 30 s later');
 
-  for (let i = 0; i < 3 * ROUND.riseTicks; i++) {
-    input('alex', facing(atDial, dial), true);
-    room.tick();
-  }
+  for (let i = 0; i < 3 * HEAT.degreeTicks; i++) room.tick();
   assert.equal(room.takeSting(), undefined, 'no second sting');
   assert.equal(room.snapshot().flipTick, state.flipTick);
   assert.ok(room.snapshot().temperature >= ACTS.horror);
 });
 
 test('a replay resets the act, the darkness and the stings', () => {
-  const { room, inside, place, input } = start();
+  const { room, inside, place } = start();
   place('alex', atDial);
   inside.round.temperature = ACTS.horror - 1;
-  for (let i = 0; i < ROUND.riseTicks + 1; i++) {
-    input('alex', facing(atDial, dial), true);
-    room.tick();
-  }
+  heatAll(inside);
+  for (let i = 0; i < HEAT.degreeTicks + 1 && room.snapshot().act < 3; i++) { heatAll(inside); room.tick(); }
   assert.equal(room.snapshot().act, 3);
   for (let i = 0; i < ROUND.durationTicks && room.playing; i++) room.tick();
   assert.equal(room.snapshot().phase, 'lost');

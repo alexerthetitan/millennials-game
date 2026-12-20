@@ -12,8 +12,13 @@ import { Room } from '../server/room.ts';
 const lit = { heating: false, dark: [] as never[] };
 
 test('outline colours: thermostat and lights show on/off, doors and items are yellow', () => {
-  assert.equal(outlineState('thermostat', 'sebi', { heating: true, dark: [] }), 'on');
-  assert.equal(outlineState('thermostat', 'sebi', { heating: false, dark: [] }), 'off');
+  // M-026: the thermostat's own switch (on and untaped = on); a radiator is on while open.
+  const stat = (on: boolean, tape = 0) => ({ heating: false, dark: [], heat: { open: ['living'], thermostat: { room: 'sebi' as const, on, tape } } });
+  assert.equal(outlineState('thermostat', 'sebi', stat(true)), 'on');
+  assert.equal(outlineState('thermostat', 'sebi', stat(false)), 'off');
+  assert.equal(outlineState('thermostat', 'sebi', stat(true, 40)), 'off', 'taped');
+  assert.equal(outlineState('radiator', 'living', stat(true)), 'on');
+  assert.equal(outlineState('radiator', 'kitchen', stat(true)), 'off');
   assert.equal(outlineState('light', 'living', lit), 'on');
   assert.equal(outlineState('light', 'living', { heating: false, dark: ['living'] as never[] }), 'off');
   assert.equal(outlineState('light', 'kitchen', { heating: false, dark: ['living'] as never[] }), 'on', 'only that room is dark');
@@ -68,11 +73,13 @@ test('the outline pulses softly once per second', () => {
   assert.ok(PULSE.min >= .5, 'soft: never fades out');
 });
 
-test('the USE button reads "Ascunde-te" at a hiding spot, "Ieși" while hidden, "ȚINE" on the thermostat, otherwise "USE"', () => {
+test('the USE button reads "Ascunde-te" at a hiding spot, "Ieși" while hidden, PORNEȘTE/ȚINE/ROTEȘTE on the heating, otherwise "USE"', () => {
   assert.equal(useLabel(undefined, false), 'USE');
   assert.equal(useLabel({ kind: 'door' }, false), 'USE');
   assert.equal(useLabel({ kind: 'light' }, false), 'USE');
-  assert.equal(useLabel({ kind: 'thermostat' }, false), 'ȚINE', 'hold-to-heat');
+  assert.equal(useLabel({ kind: 'thermostat' }, false), 'PORNEȘTE', 'M-026: a tap switches the heating on');
+  assert.equal(useLabel({ kind: 'thermostat' }, false, true), 'ȚINE', 'taped: hold to pull the tape off');
+  assert.equal(useLabel({ kind: 'radiator' }, false), 'ROTEȘTE', 'hold to turn the valve');
   assert.equal(useLabel({ kind: 'hide' }, false), 'Ascunde-te');
   assert.equal(useLabel({ kind: 'hide' }, true), 'Ieși');
   assert.equal(useLabel(undefined, true), 'Ieși');
@@ -81,7 +88,7 @@ test('the USE button reads "Ascunde-te" at a hiding spot, "Ieși" while hidden, 
   assert.equal(bed?.kind, 'hide');
   assert.equal(useLabel(bed, false), 'Ascunde-te');
   const play = readFileSync('client/play.ts', 'utf8');
-  assert.match(play, /useLabel\(selected, !!hidden\)/);
+  assert.match(play, /useLabel\(selected, !!hidden, taped\)/);
 });
 
 test('no reticle or aim dot on the phone or the TV', () => {
@@ -99,7 +106,7 @@ test('only an object in reach is outlined: the switch near the living door, noth
   const atSwitch = targetInView(bySwitch, facingSouth)!;
   assert.deepEqual([atSwitch.kind, atSwitch.id], ['light', 'living']);
   assert.equal(targetInView(byDoor, facingSouth)?.kind, 'door');
-  assert.equal(targetInView(landmarks.thermostat, facingEast)?.kind, 'thermostat');
+  assert.equal(targetInView(landmarks.thermostat, facingEast, { heat: { open: [], thermostat: { room: 'sebi', on: false } } })?.kind, 'thermostat');
   const couch = piece('livingSofa').box;
   const onCouch = { x: widen(9.5), z: couch.z + couch.d + .37 };
   assert.equal(roomAt(onCouch), 'living');

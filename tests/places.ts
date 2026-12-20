@@ -1,10 +1,10 @@
 // Named test poses on plan v3, derived from the level data where possible.
 // Each test asserts the preconditions it relies on (room, sight, reach), so a layout change fails loudly.
-import { EYE_HEIGHT, HZ, WALK_SPEED } from '../shared/constants.ts';
-import { doors, furniture, landmarks, rooms, widen, type Point, type Rect } from '../shared/level/apartment.ts';
+import { EYE_HEIGHT, HEAT, HZ, WALK_SPEED } from '../shared/constants.ts';
+import { doors, furniture, landmarks, rooms, widen, type Point, type Rect, type RoomId } from '../shared/level/apartment.ts';
 import { route } from '../server/navigation.ts';
-import type { World } from '../server/sebi.ts';
-import type { Room } from '../server/room.ts';
+import type { HeatControls, World } from '../server/sebi.ts';
+import type { Room, Stat } from '../server/room.ts';
 import { sebiTakes } from '../shared/data/sebi-questions.ts';
 import type { LectureView } from '../shared/protocol.ts';
 
@@ -70,6 +70,21 @@ export const world = (w: Pick<World, 'round' | 'closed' | 'dark' | 'players'> & 
 /** Step 6: the World's red door, for tests before the flip or after it is over (the thermostat back on the wall,
  *  so no errand and no red checks). */
 export const noRed = (): World['red'] => ({ thermostat: 'hung', cracks: 0, alarm: false, rip: () => {}, place: () => {} });
+
+/** M-026: the World's heating for Sebi-only tests: radiators open in `open`, the thermostat in Sebi's room (on). The
+ *  returned object is also the live state the test reads (offs, moves, tape). */
+export function heatWorld(open: RoomId[] = []) {
+  const stat: Stat = { room: 'sebi', on: true, tape: 0, carried: false };
+  const log = { offs: 0, moves: [] as RoomId[], closed: [] as RoomId[] };
+  const controls: HeatControls = {
+    open, thermostat: stat, mounted: true,
+    close: (room) => { const i = open.indexOf(room); if (i >= 0) open.splice(i, 1); log.closed.push(room); },
+    off: () => { stat.on = false; log.offs++; },
+    lift: () => { stat.last = stat.room; stat.carried = true; controls.mounted = false; },
+    mount: (room, tape) => { Object.assign(stat, { room, carried: false, on: false, tape: tape ? HEAT.untapeTicks : 0 }); controls.mounted = true; log.moves.push(room); },
+  };
+  return { controls, stat, open, log, heating: () => controls.mounted && stat.on && !stat.tape ? open.length : 0 };
+}
 
 /** The button index of Sebi's own answer on a lecture screen. */
 export const sebiAnswer = (view: LectureView) => view.answers.indexOf(sebiTakes.find((t) => t.take === view.take)!.answerSebi);

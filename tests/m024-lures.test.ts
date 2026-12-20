@@ -282,7 +282,7 @@ test('running footsteps next to him while he fixes a pile do not stop the fix (a
     const me = sebi.snapshot();
     // A player jogging 2 m from him every tick from the moment he starts fixing.
     noises.splice(0, noises.length, ...(saidAt === undefined ? [] : [{ kind: 'run' as const, x: me.x + 2, z: me.z }]));
-    round.tick({ holders: 0, windows: 0, away: false });
+    round.tick({ radiators: 0, windows: 0, away: false });
     sebi.tick(w);
     if (saidAt === undefined && sebi.snapshot().say?.id === 'L05') saidAt = round.elapsed;
     if (saidAt !== undefined) states.add(sebi.snapshot().state);
@@ -300,7 +300,7 @@ test('abuse: tap on, he leaves, tap off before he arrives, tap on again: no pull
   const lures: Lure[] = [];
   const w = world({ round, closed: [], dark: [], players: [], lures, fix: (l) => lures.splice(lures.indexOf(l), 1) });
   const inner = sebi as unknown as { remaining: number; arrived: boolean; path: unknown[] };
-  const step = () => { round.tick({ holders: 0, windows: 0, away: false }); sebi.tick(w); };
+  const step = () => { round.tick({ radiators: 0, windows: 0, away: false }); sebi.tick(w); };
   // Let him settle at his first stop.
   for (let i = 0; i < 2 * HZ; i++) step();
   assert.equal(sebi.snapshot().state, 'Routine');
@@ -338,7 +338,7 @@ test('after any lure ends no lure of any kind pulls him for 8 s', () => {
   const lures: Lure[] = [{ kind: 'clothes', id: '1', ...pile, since: 0 }];
   let fixedAt: number | undefined;
   const w = world({ round, closed: [], dark: [], players: [], lures, fix: (l) => { lures.splice(lures.indexOf(l), 1); fixedAt = round.elapsed; } });
-  const step = () => { round.tick({ holders: 0, windows: 0, away: false }); sebi.tick(w); };
+  const step = () => { round.tick({ radiators: 0, windows: 0, away: false }); sebi.tick(w); };
   for (let i = 0; i < 60 * HZ && fixedAt === undefined; i++) step();
   assert.ok(fixedAt !== undefined);
   lures.push({ kind: 'water', id: 'bathSink', ...tapPose('bathSink'), since: round.elapsed - LURE.delayTicks });
@@ -354,31 +354,33 @@ test('the gas bill is not interrupted by a lure; he follows it after', () => {
   const round = t.inside.round;
   const lures: Lure[] = [];
   const w = world({ round, closed: [], dark: [], players: [], lures, fix: (l) => lures.splice(lures.indexOf(l), 1) });
-  for (let i = 0; i < 120 * HZ && sebi.snapshot().left === undefined; i++) { round.tick({ holders: 0, windows: 0, away: false }); sebi.tick(w); }
+  for (let i = 0; i < 120 * HZ && sebi.snapshot().left === undefined; i++) { round.tick({ radiators: 0, windows: 0, away: false }); sebi.tick(w); }
   assert.ok(sebi.snapshot().left !== undefined, 'reading the bill');
   lures.push({ kind: 'clothes', id: '1', x: landmarks.patrol.hall.x, z: landmarks.patrol.hall.z, since: round.elapsed },
     { kind: 'water', id: 'bathSink', ...tapPose('bathSink'), since: round.elapsed });
   while (sebi.snapshot().left !== undefined) {
-    round.tick({ holders: 0, windows: 0, away: false });
+    round.tick({ radiators: 0, windows: 0, away: false });
     sebi.tick(w);
     if (sebi.snapshot().left !== undefined) assert.equal(sebi.snapshot().state, 'Routine');
   }
   let distracted = false;
   for (let i = 0; i < 5 * HZ && !distracted; i++) {
-    round.tick({ holders: 0, windows: 0, away: false });
+    round.tick({ radiators: 0, windows: 0, away: false });
     sebi.tick(w);
     distracted = sebi.snapshot().state === 'Distracted';
   }
   assert.ok(distracted, 'the lure pulls him once the bill is done');
 });
 
-test('an alert beats a lure: someone heating sends him to the thermostat mid-lure', () => {
+test('an alert beats a lure: the heat reaching 5 °C sends him to the thermostat mid-lure', () => {
   const t = start();
   t.throwClothes(living);
   t.place('alex', tapPose('bath2Sink'));
   assert.ok(t.until(() => t.sebi().state === 'Distracted', 10 * HZ));
-  t.place('rada', landmarks.thermostat);
-  assert.ok(t.until(() => t.sebi().state !== 'Distracted', 3 * HZ, () => t.input('rada', facing(landmarks.thermostat, dial), true)));
+  // M-026: the heat reaches an alert (5 °C) while he fixes the pile.
+  (t.inside as unknown as { open: string[] }).open = ['living', 'kitchen'];
+  t.inside.round.temperature = 5;
+  assert.ok(t.until(() => t.sebi().state !== 'Distracted', 3 * HZ));
   assert.equal(t.room.snapshot().heating, true);
   assert.equal(t.sebi().state, 'GoToThermostat');
   assert.equal(t.room.snapshot().clothes.length, 1, 'the pile is still there');

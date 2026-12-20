@@ -9,14 +9,14 @@ import { Lecture, TakeDeck } from '../server/lecture.ts';
 import { Room } from '../server/room.ts';
 import { Sebi, type World } from '../server/sebi.ts';
 import { ThermalRound } from '../server/thermal.ts';
-import { ACTS, EJECT, HABIT, HUNT, HZ, LECTURE, ROUND, SEBI } from '../shared/constants.ts';
+import { ACTS, EJECT, HABIT, HEAT, HUNT, HZ, LECTURE, SEBI } from '../shared/constants.ts';
 import { sebiTakes } from '../shared/data/sebi-questions.ts';
 import { approachable, useLabel } from '../shared/highlight.ts';
 import { doors, landmarks, roomAt } from '../shared/level/apartment.ts';
 import { blocked, canHide, targetsInView } from '../shared/level/motion.ts';
 import type { Player, SebiState } from '../shared/protocol.ts';
 import { controls } from '../shared/strings.ro.ts';
-import { behind, byAndreiBed, center, door, facing, farHall, inFront, piece, sebiAnswer, skipErrand, stickToward, walkTo, world } from './places.ts';
+import { behind, byAndreiBed, center, door, facing, farHall, inFront, piece, sebiAnswer, skipErrand, stickToward, world } from './places.ts';
 
 type Pose = { x: number; z: number; yaw: number };
 type Session = { character: string | null; pose: Pose; hidden?: string; ghost?: boolean };
@@ -129,22 +129,26 @@ function followEarWalk(t: Setup, character: string) {
   return { opened: closedBefore.filter((id) => !t.room.snapshot().closed.includes(id)), firstMove };
 }
 
-/** Heat in one-holder ticks: whole degrees x riseTicks plus the partial degree in progress. */
-const heatProgress = (round: ThermalRound) => round.temperature * ROUND.riseTicks + (round as unknown as { warm: number }).warm;
+/** Heat in one-radiator ticks: whole degrees x degreeTicks plus the partial degree in progress. */
+const heatProgress = (round: ThermalRound) => round.temperature * HEAT.degreeTicks + (round as unknown as { warm: number }).warm;
 
-test('(a) seen heating: he comes to the dial, chases, takes the ear, walks to the kitchen and lectures; sitcom + sweater', () => {
+test('(a) at his radiator: he comes back, chases, takes the ear, walks to the kitchen and lectures; sitcom + sweater', () => {
   const t = setup();
   t.place('rada', { x: 9.5, z: 3.8 });
   t.inside.sebi.investigate(farHall);
   assert.ok(t.run(15, () => roomAt(t.sebi()) === 'hall'));
   const alex = () => t.seat('alex');
-  assert.ok(walkTo(landmarks.thermostat, alex, (x, z) => t.room.input('p0', { x, z, yaw: 0 }), () => t.room.tick()));
-  let heated = false;
-  assert.ok(t.run(30, () => t.sebi().state === 'EjectPlayer', () => {
-    t.room.input('p0', { x: 0, z: 0, yaw: facing(alex(), dial), hold: true } as never);
-    heated ||= t.room.snapshot().heating;
-  }), 'he comes for Alex');
-  assert.ok(heated, 'Alex was heating');
+  // M-026: Alex opens Sebi's radiator from the balcony (a 2.5 s hold on the valve), then waits in his room.
+  t.place('alex', { x: .5, z: 2.9 });
+  let turning = false;
+  assert.ok(t.run(5, () => t.room.snapshot().heat!.open.includes('sebi'), () => {
+    t.room.input('p0', { x: 0, z: 0, yaw: Math.PI / 2, hold: true } as never);
+    turning ||= (alex().valve ?? 0) > 0;
+  }), 'the radiator opens');
+  assert.ok(turning, 'Alex was turning the valve');
+  t.place('alex', inFront);
+  t.inside.sebi.summon();
+  assert.ok(t.run(60, () => t.sebi().state === 'EjectPlayer'), 'he comes for Alex');
   assert.equal(t.sebi().target, 'alex');
   assert.ok(t.run(5, () => alex().held === 'ear'));
   followEarWalk(t, 'alex');
@@ -208,19 +212,15 @@ test('(d) "Ia-l la vorbă": USE "VORBĂ" starts the same sequence, no sweater af
   assert.equal(controls.talk, 'VORBĂ');
   t.talk('alex');
   assert.equal(t.seat('alex').held, 'ear');
-  // A whole lecture is shorter than one degree at 20 s a degree, so this counts heat in ticks (degrees x riseTicks +
-  // the partial degree), not whole degrees.
+  // M-026: an open radiator keeps heating through the lecture (counted in one-radiator ticks).
+  (t.inside as unknown as { open: string[] }).open = ['living'];
   const start = heatProgress(t.inside.round);
   t.plans.alex = [true, false, true];
   let heating = 0;
-  const radaHolds = () => {
-    t.room.input('p1', { x: 0, z: 0, yaw: facing(t.seat('rada'), dial), hold: true } as never);
-    if (t.inside.round.heating) heating++;
-  };
-  assert.ok(t.run(60, () => t.sebi().lectures === 1, radaHolds));
+  assert.ok(t.run(60, () => t.sebi().lectures === 1, () => { if (t.inside.round.heating) heating++; }));
   const gained = heatProgress(t.inside.round) - start;
-  assert.ok(heating >= 5 * HZ, `Rada held the heat through the lecture (${heating / HZ} s)`);
-  assert.ok(gained >= heating - 2, `Rada heated meanwhile (${gained} of ${heating} ticks)`);
+  assert.ok(heating >= 5 * HZ, `the radiator heated through the lecture (${heating / HZ} s)`);
+  assert.ok(gained >= heating - 2, `heat gained meanwhile (${gained} of ${heating} ticks)`);
   assert.equal(t.seat('rada').held, undefined);
   assert.equal(t.seat('alex').sweater, undefined, 'a lecture you asked for has no penalty (§8b)');
 });
@@ -256,19 +256,21 @@ test('talk only when he is approachable and within reach; highlight.approachable
 
 test('talk is offered only when aiming almost straight at him, and any other target in front wins', () => {
   const at = landmarks.thermostat;
+  // M-026: the dial is a target only while it is off.
+  const statOff = { open: [], thermostat: { room: 'sebi', on: false } };
   const toDial = facing(at, dial);
   const sebiAt = (angle: number, d: number) => ({ x: at.x - Math.sin(toDial + angle) * d, z: at.z - Math.cos(toDial + angle) * d, yaw: 0 });
   // Sebi right between the player and the dial: USE takes the dial.
   const between = sebiAt(0, .5);
-  assert.equal(targetsInView(at, toDial, { sebi: between })[0]?.kind, 'thermostat');
+  assert.equal(targetsInView(at, toDial, { heat: statOff, sebi: between })[0]?.kind, 'thermostat');
   // Sebi off to the side: aimed at the dial → the dial; aimed right at him → talk; a bit off him (> π·0.12) → no talk.
   for (const side of [.75, -.75]) {
     const s = sebiAt(side, .8);
     if (blocked(s, [])) continue;
-    assert.equal(targetsInView(at, toDial, { sebi: s })[0]?.kind, 'thermostat', `side ${side}: aiming at the dial`);
-    assert.equal(targetsInView(at, facing(at, s), { sebi: s })[0]?.kind, 'talk', `side ${side}: aiming at him`);
+    assert.equal(targetsInView(at, toDial, { heat: statOff, sebi: s })[0]?.kind, 'thermostat', `side ${side}: aiming at the dial`);
+    assert.equal(targetsInView(at, facing(at, s), { heat: statOff, sebi: s })[0]?.kind, 'talk', `side ${side}: aiming at him`);
     const off = facing(at, s) + Math.sign(side) * Math.PI * .14;
-    assert.ok(!targetsInView(at, off, { sebi: s }).some((o) => o.kind === 'talk'), `side ${side}: just outside his cone`);
+    assert.ok(!targetsInView(at, off, { heat: statOff, sebi: s }).some((o) => o.kind === 'talk'), `side ${side}: just outside his cone`);
   }
 });
 
@@ -412,20 +414,22 @@ test('midnight 3/3: he survives, Sebi stays Stuck 15 s talking to him, then he i
   assert.ok(t.run(30, () => t.sebi().state === 'Stuck'));
   assert.equal(t.room.lectureView('p0')!.outcome, 'survive');
   assert.equal(t.room.lectureView('p0')!.score, 3);
-  // 15 s stuck is shorter than one degree at 20 s a degree: count heat in ticks, not whole degrees.
+  // 15 s stuck is shorter than one degree: count heat in ticks, not whole degrees.
+  (t.inside as unknown as { open: string[] }).open = ['living'];
   const start = heatProgress(t.inside.round);
   let stuck = 0, heating = 0;
   const rada = () => t.seat('rada');
   t.run(20, () => t.sebi().state !== 'Stuck', () => {
     stuck++;
     if (t.inside.round.heating) heating++;
-    if (near(rada(), landmarks.thermostat, .05)) t.room.input('p1', { x: 0, z: 0, yaw: facing(rada(), dial), hold: true } as never);
+    // M-026: an open radiator heats; Rada stands at the dial and switches it back on whenever it is off.
+    if (near(rada(), landmarks.thermostat, .05)) { if (!t.room.snapshot().heat!.thermostat.on) t.room.interact('p1', 'thermostat'); }
     else { const [x, z] = stickToward(rada(), landmarks.thermostat); t.room.input('p1', { x, z, yaw: 0 }); }
     assert.equal(t.seat('alex').held, 'lecture', 'he keeps talking to Alex');
     assert.equal(rada().held, undefined, 'Rada is free');
   });
   assert.ok(Math.abs(stuck - LECTURE.midnight.stuckTicks) <= 2, `stuck ${stuck / HZ} s`);
-  assert.ok(heating >= 5 * HZ, `Rada held the heat while he was stuck (${heating / HZ} s)`);
+  assert.ok(heating >= 5 * HZ, `the heat ran while he was stuck (${heating / HZ} s)`);
   assert.ok(heatProgress(t.inside.round) - start >= heating - 2, `Rada heated (${heatProgress(t.inside.round) - start} of ${heating} ticks)`);
   assert.equal(t.sebi().lectures, 1);
   assert.equal(t.seat('alex').held, undefined);

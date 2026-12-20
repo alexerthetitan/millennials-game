@@ -128,6 +128,8 @@ export function targetKeyOf(name: string, extras: Record<string, unknown>): stri
   const light = /^shell__([a-z0-9]+)__switch(?:_rocker)?$/i.exec(name);
   if (light) keys.push(`light:${light[1]}`);
   if (/thermostat/i.test(name)) keys.push('thermostat:sebi');
+  const radiator = /^shell__([a-z0-9]+)__window\d+_radiator$/i.exec(name);
+  if (radiator) keys.push(`radiator:${radiator[1]}`);
   const pane = /^shell__([a-z0-9]+)__window\d+_(?:frame|glass)$/i.exec(name);
   if (pane) keys.push(`window:${pane[1]}`);
   if (typeof extras.furniture === 'string' && HIDE_IDS.has(extras.furniture)) keys.push(`hide:${extras.furniture}`);

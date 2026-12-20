@@ -9,8 +9,10 @@ export type OutlineState = keyof typeof OUTLINE;
 
 /** On/off objects show their state; everything without one (doors, items, hiding spots) is neutral. */
 export function outlineState(kind: UseKind | 'item' | 'hide', id: string,
-  state: Pick<Snapshot, 'heating' | 'dark'> & Partial<Pick<Snapshot, 'water'>>): OutlineState {
-  if (kind === 'thermostat') return state.heating ? 'on' : 'off';
+  state: Pick<Snapshot, 'heating' | 'dark'> & Partial<Pick<Snapshot, 'water' | 'heat'>>): OutlineState {
+  // M-026: the thermostat is a target only while off or taped; a radiator only while closed.
+  if (kind === 'thermostat') return state.heat?.thermostat.on && !state.heat.thermostat.tape ? 'on' : 'off';
+  if (kind === 'radiator') return state.heat?.open.includes(id) ? 'on' : 'off';
   if (kind === 'light') return state.dark.includes(id as never) ? 'off' : 'on';
   // Only an open window is a target, and open is the bad state.
   if (kind === 'window') return 'off';
@@ -37,11 +39,12 @@ export function pulse(ms: number) {
   return PULSE.min + (PULSE.max - PULSE.min) * wave;
 }
 
-/** The text on the USE button: "Ascunde-te" at a hiding spot, "Ieși" while hidden, "ȚINE" at the thermostat
- *  (hold-to-heat), otherwise "USE". */
-export function useLabel(target: { kind: UseKind | 'hide' } | undefined, hidden: boolean) {
+/** The text on the USE button: "Ascunde-te" at a hiding spot, "Ieși" while hidden, "ROTEȘTE" at a radiator's valve,
+ *  "PORNEȘTE" at a switched-off thermostat ("ȚINE" while it is taped), otherwise "USE". */
+export function useLabel(target: { kind: UseKind | 'hide' } | undefined, hidden: boolean, taped = false) {
   if (hidden) return controls.exit;
-  if (target?.kind === 'thermostat') return controls.hold;
+  if (target?.kind === 'thermostat') return taped ? controls.hold : controls.start;
+  if (target?.kind === 'radiator') return controls.turn;
   if (target?.kind === 'clothes') return controls.take;
   if (target?.kind === 'talk') return controls.talk;
   if (target?.kind === 'drop') return controls.drop;

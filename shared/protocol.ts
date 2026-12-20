@@ -25,13 +25,31 @@ export interface Player extends Intent {
   carrying?: 'clothes' | 'thermostat';
   /** Holding USE on the red room's door: 0..1 of the three seconds it takes to slip out. */
   exiting?: number;
+  /** M-026: holding USE on a radiator's valve (or on the thermostat's tape): 0..1 of the way there. */
+  valve?: number;
+}
+
+/** M-026: the thermostat. It switches the heating on and off; Sebi turns it off at every alert and, from act 2, carries
+ *  it to another room and tapes it to the wall there. */
+export interface ThermostatView {
+  /** The room whose wall it hangs on (the last one while it is carried or, in act 3, away behind the red door). */
+  room: string;
+  on: boolean;
+  /** Taped to the wall: 0..1 of the tape still on (USE held pulls it off). */
+  tape?: number;
+  /** Sebi is carrying it to its next room. */
+  carried?: boolean;
+  /** Tick until which the TV shows the room it went to. */
+  shown?: number;
 }
 
 export interface Snapshot {
   phase: 'lobby' | 'select' | 'playing' | 'won' | 'lost';
   temperature: number;
-  /** Someone is holding USE on the thermostat this tick. */
+  /** At least one open radiator heats this tick (the thermostat is on). */
   heating: boolean;
+  /** M-026: rooms whose radiator is open, and the thermostat. */
+  heat?: { open: string[]; thermostat: ThermostatView };
   /** 1 comedy, 2 unease (from 10 °C), 3 horror (from 16 °C, never back). */
   act: Act;
   /** Server tick of the 16 °C flip, once it has happened. */
@@ -80,7 +98,9 @@ export type JoinResult = { ok: true; token: string; character: Character | null 
 export type Destination = 'select' | 'lobby' | 'replay' | 1;
 /** `clothes`: take Sebi's clothes from his dresser; `drop`: throw them on the floor; `tap`: a sink or shower. */
 /** `talk`: "Ia-l la vorbă", USE on Sebi himself starts a lecture on purpose. */
-export type UseKind = 'door' | 'light' | 'thermostat' | 'hide' | 'window' | 'clothes' | 'drop' | 'tap' | 'talk'
+/** `radiator`: hold USE on a closed radiator's valve to open it (M-026). `thermostat`: tap to switch the heating
+ *  back on, hold to pull Sebi's tape off. */
+export type UseKind = 'door' | 'light' | 'thermostat' | 'hide' | 'window' | 'clothes' | 'drop' | 'tap' | 'talk' | 'radiator'
   /** The red door from the hall, a red-room object, the door back out (held), the thermostat (out of the broken
    *  ice or off the floor), and its mount on Sebi's wall. */
   | 'red' | 'clue' | 'exit' | 'take' | 'hang';
@@ -91,7 +111,7 @@ export interface Commands {
   probe: (reply: () => void) => void;
   navigate: (target: Destination, reply: (result: Result) => void) => void;
   restore: () => void;
-  /** `hold`: USE is held down (hold-to-heat). `breath`: the thumb rests on the breath circle (hiding check). */
+  /** `hold`: USE is held down (a radiator valve, the thermostat's tape, the red room's door). `breath`: the thumb rests on the breath circle (hiding check). */
   input: (intent: Intent & { seq: number; hold?: boolean; breath?: boolean }) => void;
   interact: (request: UseRequest) => void;
   join: (code: string, token: string | null, reply: (result: JoinResult) => void) => void;

@@ -12,6 +12,7 @@ import type { Snapshot } from './protocol.ts';
 import { ro } from './strings.ro.ts';
 import { AMBIENT, FOG, HAZE, setLook } from './level/look.ts';
 import { createKeyLight } from './level/keylight.ts';
+import { createHeaters } from './heaters.ts';
 
 const palette = { ...COLORS, sebi: '#ff406e' };
 /** Grey a dropped player's character is blended toward. */
@@ -210,6 +211,9 @@ export function createWorld(security = false) {
     }
   }
   scene.add(murk);
+  // M-026: radiators the shell lacks, valve knobs, the warm glow of an open one, Sebi's tape on the thermostat.
+  const heat = createHeaters();
+  scene.add(heat.group);
   let wallGone = false;
   for (const { group, tag } of characters.values()) {
     tag.visible = !security;
@@ -312,10 +316,14 @@ export function createWorld(security = false) {
       pile.rotation.y = heap.id * 2.4;
     });
     for (const [id, stream] of streams) stream.mesh.visible = stream.on = state.water.includes(id);
+    heat.update(state, performance.now());
     if (red) {
       const at = red.update(state, me, performance.now());
       propRoom = at && roomAt(at);
-      wallGone = !!state.red && state.red.thermostat !== 'wall' && state.red.thermostat !== 'hung';
+      const stat = state.heat?.thermostat;
+      // Off Sebi's wall: behind the red door, in someone's hands, or (M-026) taped to another room's wall.
+      wallGone = !!state.red && state.red.thermostat !== 'wall' && state.red.thermostat !== 'hung'
+        || !!stat && (stat.carried || stat.room !== 'sebi');
     }
     const sebi = state.sebi;
     npcRoom = sebi ? roomAt(sebi) : undefined;
@@ -475,6 +483,7 @@ export function createWorld(security = false) {
   }
   function dispose() {
     lamp.dispose();
+    heat.dispose();
     red?.dispose();
     for (const { glass } of mirrors) glass.dispose();
     TORCH.value = 0;
@@ -488,5 +497,5 @@ export function createWorld(security = false) {
     });
   }
   return { scene, update, showRoom, attach, prepare, dispose, setSpectator, view, setSkyGain, get model() { return model; },
-    get redShapes() { return red?.shapes; }, keyLight: lamp.light };
+    get redShapes() { return red?.shapes; }, heatShapes: heat.shapes, keyLight: lamp.light };
 }

@@ -1,20 +1,22 @@
-import { ACTS, ROUND, type Act } from '../shared/constants.ts';
+import { ACTS, HEAT, ROUND, type Act } from '../shared/constants.ts';
 
 /** What moves the temperature this tick. */
 export interface Heat {
-  /** Players holding USE on the thermostat. */
-  holders: number;
+  /** Open radiators that heat right now (M-026: the thermostat is on and on a wall; 0 otherwise). */
+  radiators: number;
   /** Open windows. */
   windows: number;
   /** The thermostat is off its wall (behind the red door or being carried): no heating, slow loss. */
   away: boolean;
 }
-const idle: Heat = { holders: 0, windows: 0, away: false };
+const idle: Heat = { radiators: 0, windows: 0, away: false };
 
 export class ThermalRound {
   phase: 'playing' | 'won' | 'lost' = 'playing';
   temperature: number = ROUND.start;
+  /** At least one radiator heats this tick. */
   heating = false;
+  /** Ticks the flat has been kept heated at 23 °C (the finale). */
   holdTicks = 0;
   elapsed = 0;
   act: Act = 1;
@@ -30,22 +32,22 @@ export class ThermalRound {
   }
   allOut = false;
 
-  tick({ holders, windows, away }: Heat = idle) {
+  tick({ radiators, windows, away }: Heat = idle) {
     if (this.phase !== 'playing') return;
     this.elapsed++;
-    this.heating = holders > 0 && !away;
+    this.heating = radiators > 0 && !away;
     if (this.heating && this.temperature >= ROUND.target) {
       if (++this.holdTicks >= ROUND.holdTicks) this.phase = 'won';
     } else {
       if (this.holdTicks > 0) this.holdTicks--;
       if (this.heating) {
-        this.warm += 1 + (Math.min(holders, 4) - 1) * ROUND.extraHolder;
-        if (this.warm >= ROUND.riseTicks) {
-          this.warm -= ROUND.riseTicks;
+        // Each open radiator adds its share; the part of a degree already warmed is kept when the heat stops.
+        this.warm += radiators;
+        if (this.warm >= HEAT.degreeTicks) {
+          this.warm -= HEAT.degreeTicks;
           this.temperature = Math.min(ROUND.target, this.temperature + ROUND.degreesPerStep);
         }
       }
-      // Letting go keeps the part of a degree already warmed: at 20 s a degree, losing it made short holds worthless.
     }
     const floor = this.act === 3 ? ACTS.horror : ROUND.start;
     // Whole numbers (a common multiple of the two rates), so a degree is lost on the exact tick, never one late.
@@ -64,4 +66,7 @@ export class ThermalRound {
     }
     if (this.elapsed >= ROUND.durationTicks && this.phase === 'playing') this.phase = 'lost';
   }
+
+  /** The part of the next degree already warmed (0..1), for the HUD bar. */
+  get progress() { return this.warm / HEAT.degreeTicks; }
 }

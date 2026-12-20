@@ -106,7 +106,7 @@ test('replay after a win starts a fresh round and the next win lists who played 
     // Hold-to-heat: the last finale tick is held by a scripted holder, then the Room picks up the result.
     const round = (room as unknown as { round: ThermalRound }).round;
     Object.assign(round, { temperature: ROUND.target, holdTicks: ROUND.holdTicks - 1 });
-    round.tick({ holders: 1, windows: 0, away: false });
+    round.tick({ radiators: 1, windows: 0, away: false });
     room.tick();
   };
   assert.equal(room.start().ok, true);

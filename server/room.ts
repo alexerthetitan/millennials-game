@@ -1,11 +1,16 @@
-import { Sebi, type Lure, type Noise } from './sebi.ts';
+import { Sebi, type HeatControls, type Lure, type Noise } from './sebi.ts';
 import { ThermalRound } from './thermal.ts';
-import { CHARACTERS, CHECK, GHOST, HABIT, HZ, LURE, REDROOM, RESERVE_MS, RUN, WALK_SPEED, type Character } from '../shared/constants.ts';
-import { CLOTHES_FROM, doors, furniture, inRed, landmarks, radiators, RED, roomAt, rooms, spawns, windows as glazing, type RoomId } from '../shared/level/apartment.ts';
+import { CHARACTERS, CHECK, GHOST, HABIT, HEAT, HZ, LURE, REDROOM, RESERVE_MS, RUN, WALK_SPEED, type Character } from '../shared/constants.ts';
+import { CLOTHES_FROM, doors, furniture, heaters, inRed, landmarks, RED, roomAt, rooms, spawns, type RoomId } from '../shared/level/apartment.ts';
 import { approach, blocked, canHide, freeNear, distanceTo, doorsInReach, exitSpot, fixturesInReach, move, nearby, pieceRoom, RADIUS, targetsInView, windowInReach,
   type Scene } from '../shared/level/motion.ts';
 import { clues, redPoints } from '../shared/level/red.ts';
 import type { GhostAction, Intent, JoinResult, LectureView, Player, RedState, Result, Snapshot, UseKind, UseRequest } from '../shared/protocol.ts';
+
+/** The thermostat (M-026): on its wall in `room` unless Sebi carries it; `tape` ticks of held USE still needed to
+ *  pull his tape off (0: none); `shown`: tick until which the TV shows where he put it; `last`: the room it came from. */
+export interface Stat { room: RoomId; on: boolean; tape: number; carried: boolean; shown?: number; last?: RoomId }
+const freshStat = (): Stat => ({ room: 'sebi', on: true, tape: 0, carried: false });
 
 interface Session {
   socket: string | null;
@@ -29,6 +34,8 @@ interface Session {
   device?: 'phone' | 'desktop';
   /** Ticks of USE held on the red room's door so far. */
   exiting?: number;
+  /** M-026: ticks of USE held on a closed radiator's valve or on the thermostat's tape, and on which one. */
+  valve?: { on: string; ticks: number };
   /** Lost the midnight lecture: out for the rest of the run (a ghost). */
   ghost?: boolean;
   /** Ticks at which the ghost's knock and ping are ready again. */
@@ -63,6 +70,9 @@ export class Room {
   private red: RedState & { alarm: boolean } = { thermostat: 'wall', found: [], opened: false, alarm: false, wrong: 0 };
   /** Ticks of flips not yet sent to the screens as a `sting`. */
   private stings: number[] = [];
+  /** M-026: rooms whose radiator is open, and the thermostat (where it hangs, on or off, its tape in ticks). */
+  private open: RoomId[] = [];
+  private stat: Stat = freshStat();
 
   private readonly now: () => number;
   private readonly ejects: boolean;
@@ -198,10 +208,13 @@ export class Room {
     this.knock = undefined;
     this.red = { thermostat: 'wall', found: [], opened: false, alarm: false, wrong: 0 };
     this.stings = [];
+    this.open = [];
+    this.stat = freshStat();
     for (const session of this.sessions.values()) {
       session.input = undefined;
       session.ack = undefined;
       session.hidden = session.slipped = session.sweaterUntil = session.carrying = session.ghost = session.knockAt = session.pingAt = session.exiting = undefined;
+      session.valve = undefined;
       // A spawn a moved piece of furniture now covers (M-025 layout) gives way to the nearest free floor.
       if (session.character) session.pose = { ...spawns[CHARACTERS.indexOf(session.character)] };
       if (session.character) Object.assign(session.pose, freeNear(session.pose, []));
@@ -278,13 +291,26 @@ export class Room {
   }
 
   private signature() {
-    return [this.closed, this.dark, this.windows, [...this.water.keys()], this.piles, this.red.found, this.red.thermostat].join('|');
+    return [this.closed, this.dark, this.windows, [...this.water.keys()], this.piles, this.red.found, this.red.thermostat, this.open,
+      this.stat.on].join('|');
+  }
+
+  /** The thermostat hangs on a wall right now (not in Sebi's hands, not away behind the red door). */
+  private get mounted() {
+    // 'wall' until the flip (from the flip until Sebi rips it off it no longer counts), 'hung' once a player has
+    // brought it back from the red room (or a test skipped the errand).
+    return !this.stat.carried && (this.red.thermostat === 'wall' && this.round.act < 3 || this.red.thermostat === 'hung');
+  }
+
+  /** Open radiators that heat this tick: the thermostat must be on, on its wall and free of tape. */
+  private get heaters() {
+    return this.mounted && this.stat.on && !this.stat.tape ? this.open.length : 0;
   }
 
   /** The state the USE targets depend on. */
   private scene(player?: Session): Scene {
     return { windows: this.windows, carrying: player?.carrying, act: this.round.act, red: this.red,
-      sebi: this.sebi?.approachable ? this.sebi.snapshot() : undefined };
+      sebi: this.sebi?.approachable ? this.sebi.snapshot() : undefined, heat: { open: this.open, thermostat: this.stat } };
   }
 
   /** "Ia-l la vorbă": the player asks for a lecture, to keep Sebi busy in the kitchen. */
@@ -298,8 +324,13 @@ export class Room {
     const { light } = nearby(player.pose);
     const reach = doorsInReach(player.pose);
     const door = (reach.find((d) => d.id === id) ?? reach[0])?.id;
-    // Hold-to-heat: the thermostat follows the held USE button in the input stream (see holders()), not a tap.
-    if (kind === 'thermostat') return;
+    // M-026: a tap switches the heating back on (once Sebi's tape is off: that is a hold, see valves()). A radiator's
+    // valve is a hold too.
+    if (kind === 'thermostat') {
+      if (this.mounted && !this.stat.tape && !this.stat.on && (!id || id === this.stat.room)) this.stat.on = true;
+      return;
+    }
+    if (kind === 'radiator') return;
     if (kind === 'red' || kind === 'clue' || kind === 'take' || kind === 'hang') {
       const target = aimed ? id : targetsInView(player.pose, player.input?.yaw ?? player.pose.yaw, this.scene(player))
         .find((option) => option.kind === kind && (!id || option.id === id))?.id;
@@ -359,7 +390,8 @@ export class Room {
     const held = { character: this.sebi?.frozen() };
     // From the flip until the thermostat hangs on Sebi's wall again nothing heats, and the flat slowly cools.
     const away = this.round.act === 3 && this.red.thermostat !== 'hung';
-    this.round.tick({ holders: this.holders(held.character), windows: this.windows.length, away });
+    this.valves(held.character);
+    this.round.tick({ radiators: this.heaters, windows: this.windows.length, away });
     if (this.round.flipTick === this.round.elapsed) this.flip();
     this.phase = this.round.phase;
     if (this.phase === 'won') {
@@ -396,7 +428,8 @@ export class Room {
       players: this.players().filter((p) => !p.hidden && !p.ghost), found: (spot) => this.found(spot),
       hiding: (character) => [...this.sessions.values()].find((s) => s.character === character)?.hidden,
       red: { thermostat: this.red.thermostat, cracks: this.red.found.length, alarm: this.red.alarm, occupied: this.redOccupied(),
-        rip: () => { this.red.thermostat = 'sebi'; }, place: () => { this.red.thermostat = 'ice'; } } });
+        rip: () => { this.red.thermostat = 'sebi'; }, place: () => { this.red.thermostat = 'ice'; } },
+      heat: this.heatControls() });
     if (this.sebi?.snapshot().state === 'RedCheck' || this.red.thermostat !== 'ice' && !this.redOccupied()) this.red.alarm = false;
     this.noises = [];
     // After the reset: the creak of a forced red door is heard on his next tick.
@@ -472,6 +505,8 @@ export class Room {
     if (kind === 'hang' && player.carrying === 'thermostat') {
       player.carrying = undefined;
       this.red.thermostat = 'hung';
+      // Back on Sebi's wall, switched on and free of tape.
+      this.stat = { ...this.stat, room: 'sebi', on: true, tape: 0, carried: false };
     }
   }
 
@@ -507,12 +542,12 @@ export class Room {
     if (this.phase !== 'playing' || !player?.ghost || !action) return;
     const now = this.round.elapsed;
     if (action.kind === 'knock' && now >= (player.knockAt ?? 0) && (!this.knock || now >= this.knock.tick + GHOST.gapTicks)) {
-      const pane = glazing.find((w) => w.room === action.room && radiators.includes(w.room));
+      const heater = heaters.find((h) => h.room === action.room);
       // From the flip Andrei's room is sealed behind the red door (and its camera shows the red room).
-      if (!pane || this.round.act === 3 && pane.room === RED.door) return;
+      if (!heater || this.round.act === 3 && heater.room === RED.door) return;
       player.knockAt = now + GHOST.cooldownTicks;
-      this.knock = { room: pane.room, tick: now };
-      this.noises.push({ kind: 'knock', loud: true, ...approach(pane.box, pane.room) });
+      this.knock = { room: heater.room, tick: now };
+      this.noises.push({ kind: 'knock', loud: true, ...approach(heater.box, heater.room) });
     }
     if (action.kind === 'ping' && now >= (player.pingAt ?? 0) && this.redPing()) player.pingAt = now + GHOST.cooldownTicks;
   }
@@ -585,16 +620,46 @@ export class Room {
     return this.players().filter((p) => out.includes(p.character));
   }
 
-  /** Players holding USE on the thermostat right now: in reach, facing it, free to act, with a live input stream. */
-  private holders(frozen?: Character) {
-    let count = 0;
+  /** M-026: USE held on a closed radiator's valve opens it after HEAT.valveTicks; held on the taped thermostat it pulls
+   *  the tape off. The hold must stay on the same target with a live input stream; letting go starts over. */
+  private valves(frozen?: Character) {
     for (const player of this.sessions.values()) {
-      if (!player.character || !player.socket || !player.input?.hold || player.hidden || player.carrying || player.ghost
-        || player.character === frozen) continue;
-      if (this.round.elapsed - (player.lastInput ?? 0) > HZ / 4) continue;
-      if (targetsInView(player.pose, player.input.yaw, this.scene(player)).some((target) => target.kind === 'thermostat')) count++;
+      const target = player.character && player.socket && player.input?.hold && !player.hidden && !player.carrying && !player.ghost
+        && player.character !== frozen && this.round.elapsed - (player.lastInput ?? 0) <= HZ / 4
+        // Any valid hold target in view, not just the top one: the phone picked it from its own predicted pose.
+        ? targetsInView(player.pose, player.input.yaw, this.scene(player))
+          .find((t) => t.kind === 'radiator' || t.kind === 'thermostat' && this.stat.tape > 0) : undefined;
+      const on = target?.kind === 'radiator' ? 'radiator:' + target.id
+        : target?.kind === 'thermostat' && this.stat.tape > 0 ? 'tape' : undefined;
+      if (!on) { player.valve = undefined; continue; }
+      const ticks = player.valve?.on === on ? player.valve.ticks + 1 : 1;
+      player.valve = { on, ticks };
+      if (on === 'tape') {
+        this.stat.tape = Math.max(0, this.stat.tape - 1);
+        if (!this.stat.tape) player.valve = undefined;
+      } else if (ticks >= HEAT.valveTicks) {
+        const room = target!.id as RoomId;
+        if (!this.open.includes(room)) this.open.push(room);
+        player.valve = undefined;
+        // Turning a valve is a prank like any other: Sebi comes for the ear if he watched it.
+        const me = this.players().find((p) => p.character === player.character);
+        if (me) this.sebi?.prank(me);
+      }
     }
-    return count;
+  }
+
+  /** What Sebi can do to the heating (M-026): close a radiator, switch the thermostat off, carry it away, tape it. */
+  private heatControls(): HeatControls {
+    return {
+      open: this.open, thermostat: this.stat, mounted: this.mounted,
+      close: (room) => { this.open = this.open.filter((r) => r !== room); },
+      off: () => { this.stat.on = false; },
+      lift: () => { this.stat.last = this.stat.room; this.stat.carried = true; },
+      mount: (room, tape) => {
+        this.stat = { ...this.stat, room, carried: false, on: false, tape: tape ? HEAT.untapeTicks : 0,
+          shown: this.round.elapsed + HEAT.shownTicks };
+      },
+    };
   }
 
   /** 16 °C: the power goes (every room dark, switches dead), Sebi stares into the camera, every screen gets the static. */
@@ -624,7 +689,7 @@ export class Room {
   private players() {
     const left = (at?: number) => Math.max(0, Math.ceil(((at ?? 0) - this.round.elapsed) / HZ));
     return [...this.sessions.values()].flatMap(({ character, socket, pose, ack, droppedAt, hidden, sweaterUntil, carrying, ghost,
-      knockAt, pingAt, exiting, device }) => {
+      knockAt, pingAt, exiting, device, valve }) => {
       if (!character) return [];
       const reconnect = droppedAt === undefined ? undefined
         : Math.max(0, Math.ceil((RESERVE_MS - (this.now() - droppedAt)) / 1000));
@@ -635,6 +700,8 @@ export class Room {
         ...(hidden && this.phase === 'playing' ? { hidden } : {}), ...(carrying && this.phase === 'playing' ? { carrying } : {}),
         ...(ghost && this.phase === 'playing' ? { ghost, knockIn: left(knockAt), pingIn: left(pingAt) } : {}),
         ...(exiting && this.phase === 'playing' ? { exiting: Math.min(1, exiting / REDROOM.exitTicks) } : {}),
+        ...(valve && this.phase === 'playing' ? { valve: Math.min(1, valve.on === 'tape'
+          ? 1 - this.stat.tape / HEAT.untapeTicks : valve.ticks / HEAT.valveTicks) } : {}),
         ...(this.phase === 'playing' && (sweaterUntil ?? 0) > this.round.elapsed ? { sweater: true } : {}) }];
     });
   }
@@ -658,6 +725,9 @@ export class Room {
     const { temperature, heating, holdTicks, act, flipTick } = this.round;
     return {
       temperature, heating, holdTicks, act, flipTick, cleared: this.cleared,
+      heat: { open: [...this.open], thermostat: { room: this.stat.room, on: this.stat.on,
+        ...(this.stat.tape ? { tape: this.stat.tape / HEAT.untapeTicks } : {}), ...(this.stat.carried ? { carried: true } : {}),
+        ...(this.stat.shown && this.stat.shown > this.round.elapsed ? { shown: this.stat.shown } : {}) } },
       phase: this.phase, tick: this.round.elapsed, players, closed: [...this.closed], dark: [...this.dark],
       windows: [...this.windows], clothes: this.clothes.map(({ id, x, z }) => ({ id, x, z })), water: [...this.water.keys()],
       knock: this.knock,

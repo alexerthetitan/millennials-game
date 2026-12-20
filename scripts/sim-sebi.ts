@@ -18,12 +18,13 @@
 // is free again; on time = started within 3 s of due), alarm checks (after a wrong USE) and their delay, and the
 // longest stretch he is away from the hunt on red-door business (Carry + RedCheck).
 // Run: node scripts/sim-sebi.ts   (exit code 1 when a round breaks one of the rules)
-import { type Lure, type Noise, Sebi, type World } from '../server/sebi.ts';
+import { type HeatControls, type Lure, type Noise, Sebi, type World } from '../server/sebi.ts';
+import type { Stat } from '../server/room.ts';
 import { ThermalRound } from '../server/thermal.ts';
-import { ACTS, CHECK, HZ, REDROOM, ROUND, WALK_SPEED, type Character } from '../shared/constants.ts';
+import { ACTS, CHECK, HEAT, HZ, REDROOM, ROUND, WALK_SPEED, type Character } from '../shared/constants.ts';
 import type { Player } from '../shared/protocol.ts';
 import { sebiTakes } from '../shared/data/sebi-questions.ts';
-import { doors, inRed, landmarks, radiators, RED, roomAt, rooms, taps, windows as glazing, type Point, type RoomId } from '../shared/level/apartment.ts';
+import { doors, heaters, inRed, landmarks, radiators, RED, roomAt, rooms, taps, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { clues, redPoints, type ThermostatPlace } from '../shared/level/red.ts';
 import { route } from '../server/navigation.ts';
 import { approach, blocked, pieceRoom } from '../shared/level/motion.ts';
@@ -135,24 +136,31 @@ function simulate(index: number) {
    *  while he is busy; `cracksRose`: a crack happened inside the current gap. */
   let due: number | undefined, cracksRose = false;
 
-  // Scripted heater: holds from a varied start, lets go when Sebi reaches the dial in acts 1-2; in act 3 it holds
-  // in bursts. A scripted player closes each window 6-14 s after Sebi opened it.
-  let on = false;
-  let heatAt = (20 + 7 * index) * HZ;
-  let offAt = Infinity;
+  // M-026: a scripted player opens a closed radiator every 8-20 s (never in the room Sebi stands in), switches the
+  // thermostat back on 6-14 s after he switched it off, and pulls his tape off. A scripted player closes each window
+  // 6-14 s after Sebi opened it.
+  const heat = { open: [] as RoomId[], stat: { room: 'sebi' as RoomId, on: true, tape: 0, carried: false } as Stat,
+    closes: 0, offs: 0, moves: 0, rooms: new Set<RoomId>() };
+  let nextValve = (20 + 7 * index) * HZ, onAt = Infinity;
+  const controls: HeatControls = {
+    get open() { return heat.open; }, get thermostat() { return heat.stat; },
+    get mounted() { return !heat.stat.carried && (red.thermostat === 'wall' && round.act < 3 || red.thermostat === 'hung'); },
+    close: (room) => { heat.open = heat.open.filter((r) => r !== room); heat.closes++; },
+    off: () => { heat.stat.on = false; heat.offs++; onAt = round.elapsed + (6 + Math.floor(script() * 9)) * HZ; },
+    lift: () => { heat.stat.last = heat.stat.room; heat.stat.carried = true; },
+    mount: (room, tape) => { Object.assign(heat.stat, { room, carried: false, on: false, tape: tape ? HEAT.untapeTicks : 0 });
+      heat.moves++; heat.rooms.add(room); onAt = round.elapsed + (10 + Math.floor(script() * 10)) * HZ; },
+  };
   let previous = seb.snapshot();
 
   for (let tick = 0; tick < ROUND.durationTicks && round.phase === 'playing'; tick++) {
-    if (!on && tick >= heatAt) {
-      on = true;
-      seb.heatingStarted(round.elapsed);
-      if (round.act === 3) offAt = tick + (8 + Math.floor(script() * 10)) * HZ;
+    if (tick >= nextValve) {
+      const shut = heaters.map((h) => h.room).filter((r) => !heat.open.includes(r) && r !== roomAt(previous) && !(round.act === 3 && r === RED.door));
+      const room = shut[Math.floor(script() * shut.length)];
+      if (room) heat.open.push(room);
+      nextValve = tick + (8 + Math.floor(script() * 13)) * HZ;
     }
-    if (on && round.act === 3 && tick >= offAt) {
-      on = false;
-      heatAt = tick + (2 + Math.floor(script() * 4)) * HZ;
-      offAt = Infinity;
-    }
+    if (tick >= onAt && controls.mounted) { heat.stat.tape = 0; heat.stat.on = true; onAt = Infinity; }
     for (const [room, at] of windowOpenAt) {
       if (tick >= at) {
         windows.splice(windows.indexOf(room), 1);
@@ -160,7 +168,8 @@ function simulate(index: number) {
         events.push(`${seconds(tick)}s window ${room} closed by the scripted player`);
       }
     }
-    round.tick({ holders: on ? 1 : 0, windows: windows.length, away: round.act === 3 && red.thermostat !== 'hung' });
+    const heating = controls.mounted && heat.stat.on && !heat.stat.tape ? heat.open.length : 0;
+    round.tick({ radiators: heating, windows: windows.length, away: round.act === 3 && red.thermostat !== 'hung' });
     if (round.flipTick === round.elapsed) {
       // The flip ends a lecture or an ear walk on the spot (by design): no release, the captive is just free.
       if (seb.lecture || seb.captive()) { cutByFlip++; events.push(`${seconds(round.elapsed)}s the flip cuts a catch`); }
@@ -187,8 +196,8 @@ function simulate(index: number) {
       // Step 6: the Room refuses a knock in Andrei's room after the flip (it is behind the red door).
       const open = radiators.filter((r) => r !== RED.door);
       const room = open[Math.floor(knocker() * open.length)];
-      const pane = glazing.find((w) => w.room === room)!;
-      noises.push({ kind: 'knock', loud: true, ...approach(pane.box, pane.room) });
+      const heater = heaters.find((h) => h.room === room)!;
+      noises.push({ kind: 'knock', loud: true, ...approach(heater.box, heater.room) });
       knocks++;
       knockedNow = room;
       nextKnock = tick + (10 + Math.floor(knocker() * 16)) * HZ;
@@ -311,6 +320,7 @@ function simulate(index: number) {
       } else if (job === 'carry') {
         if (stepBot(bot, WALK_SPEED * REDROOM.carrySlow)) {
           red.thermostat = 'hung'; hungAt = tick; job = 'done'; redBot = undefined;
+          Object.assign(heat.stat, { room: 'sebi', on: true, tape: 0, carried: false });
           events.push(`${seconds(tick)}s thermostat hung back on Sebi's wall`);
         }
       } else if (job === 'fetch') {
@@ -334,7 +344,7 @@ function simulate(index: number) {
         return [bot.player];
       },
       hiding: (character) => bots.find((b) => b.player.character === character)?.hidden,
-      red: { thermostat: red.thermostat, cracks: red.cracks, alarm: red.alarm, rip: red.rip, place: red.place } };
+      red: { thermostat: red.thermostat, cracks: red.cracks, alarm: red.alarm, rip: red.rip, place: red.place }, heat: controls };
     const stateBefore = seb.snapshot().state;
     seb.tick(world);
     // Step 6 metrics. A red check starts when he turns to RedCheck from the hunt.
@@ -441,10 +451,6 @@ function simulate(index: number) {
     longestDistracted = Math.max(longestDistracted, distractedRun);
     roomTicks.set(room, (roomTicks.get(room) ?? 0) + 1);
 
-    if (on && round.act < 3 && pose.visits > previous.visits) {
-      on = false;
-      heatAt = round.elapsed + (1 + index % 3) * HZ;
-    }
     // Checks: one counted when a new spot starts; it must end (no check left, or another spot) in time.
     if (pose.check && (!previous.check || previous.check.spot !== pose.check.spot)) {
       checks[round.act]++;
@@ -497,6 +503,7 @@ function simulate(index: number) {
     checks1: checks[1], checks2: checks[2], checks3: checks[3], unfinishedChecks,
     longestCheckSeconds: seconds(longestCheckTicks), routineInHunt, noises: noisesHeard,
     hallSpeed: +hallSpeed.toFixed(2), roomSpeed: +roomSpeed.toFixed(2), visits: previous.visits,
+    radiatorsClosed: heat.closes, heatOffs: heat.offs, thermostatMoves: heat.moves, flipAt: round.flipTick === undefined ? '-' : seconds(round.flipTick),
     lures: `${placed.clothes}/${placed.water}/${placed.light}`, taken: `${taken.clothes}/${taken.water}/${taken.light}`,
     // A round won while he fixes a lure is fine (step 4's catches shift the timing; it happens now).
     fixed, dropped, open: previous.state === 'Distracted' && round.phase !== 'won' ? 1 : 0, act3Pulls, longestDistracted: seconds(longestDistracted),
@@ -520,7 +527,7 @@ function loop(variant: number) {
   const stops: string[] = [];
   const opened: string[] = [];
   for (let tick = 0; tick < 240 * HZ; tick++) {
-    round.tick({ holders: 0, windows: windows.length, away: false });
+    round.tick({ radiators: 0, windows: windows.length, away: false });
     const before = windows.length;
     seb.tick(world);
     if (windows.length > before) { opened.push(windows[windows.length - 1]); windows.length = 0; }

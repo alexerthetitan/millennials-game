@@ -187,18 +187,19 @@ test('both phones and TV get the final result once, then a new room restores the
   // M-024 step 2: in act 3 Sebi catches whoever he sees, so Rada holds too and heats while he lectures Alex.
   const rada = () => tv.snapshot()!.players.find((p) => p.character === 'rada')!;
   assert.ok(walkTo(landmarks.thermostat, rada, (x, z) => second.listeners.input!({x, z, yaw: 0, seq: tv.snapshot()!.tick + 1}), tick));
-  // Hold-to-heat: USE held in the input stream, facing the dial, every tick until the finale is won.
-  // Step 4: released in the kitchen after a lecture, each walks back to the dial and holds again.
+  // M-026: every radiator open (the valves have their own tests); both stand by the dial and tap it back on
+  // whenever Sebi switched it off. Released in the kitchen after a lecture, each walks back to the dial.
+  (game as unknown as { open: string[] }).open = ['sebi', 'living', 'kitchen', 'andrei', 'gaming', 'bath', 'bath2', 'hall'];
   const send = (phone: TestSocket, me: () => { x: number; z: number }, yaw: number) => {
     const seq = tv.snapshot()!.tick + 1;
     if (Math.hypot(me().x - landmarks.thermostat.x, me().z - landmarks.thermostat.z) < .05) {
-      phone.listeners.input!({ x: 0, z: 0, yaw, seq, hold: true });
+      phone.listeners.input!({ x: 0, z: 0, yaw, seq });
+      if (!tv.snapshot()!.heat!.thermostat.on) phone.listeners.interact!({ kind: 'thermostat', id: 'sebi', yaw, pitch: aim.pitch });
       return;
     }
     const [x, z] = stickToward(me(), landmarks.thermostat);
     phone.listeners.input!({ x, z, yaw: 0, seq });
   };
-  // Two holders at 1.5x: 23 degrees are 5.1 min of holding at 20 s a degree, plus the catches: run up to the clock.
   for (let i = 0; i < ROUND.durationTicks && tv.snapshot()?.phase === 'playing'; i++) {
     send(first, alex, aim.yaw);
     send(second, rada, facing(rada(), dial));

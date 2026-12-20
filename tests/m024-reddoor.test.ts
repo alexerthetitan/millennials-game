@@ -158,9 +158,11 @@ test('the whole way: flip, stare 4 s, the errand (L23), red door, 3 differences,
   t.use('alex', 'hang', 'sebi', landmarks.thermostat);
   assert.equal(t.red()!.thermostat, 'hung');
   assert.equal(t.seat('alex').carrying, undefined);
-  t.held.alex = { hold: true };
+  // M-026: hung back on its wall, on (and untaped): the open radiators heat again.
+  (t.room as unknown as { open: string[] }).open = ['living'];
   t.run(.2);
-  assert.equal(t.room.snapshot().heating, true, 'hold-to-heat works again');
+  assert.equal(t.room.snapshot().heat!.thermostat.on, true);
+  assert.equal(t.room.snapshot().heating, true, 'the radiators heat again');
 });
 
 test('nothing interrupts the errand: a player in his face, a ghost knock, a loud noise', () => {

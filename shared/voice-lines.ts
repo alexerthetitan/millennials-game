@@ -1,5 +1,5 @@
 // How long each of Sebi's recorded lines lasts, in seconds (from shared/audio/sebi/manifest.json, `duration_s`;
 // regenerate when the manifest changes). The server uses it so he never starts a line over the end of the last.
 export const LINE_SECONDS: Record<string, number> = {
-  L01: 5.91, L02: 4.91, L03: 4.04, L04: 4.73, L05: 5.67, L06: 5.79, L07: 2.87, L08: 2.92, L09: 4.69, L10: 4.58, L11: 3.23, L12: 3.22, L13: 2.23, L14: 2.95, L15: 3.87, L16: 4.47, L17_alex: 2.44, L17_rada: 2.36, L17_marica: 2.43, L17_klax: 2.42, L18: 4.07, L19: 5.96, L20: 4.53, L21: 2.84, L22: 3.17, L23: 2.65, L24: 5.0,
+  L01: 5.91, L02: 4.91, L03: 4.04, L04: 4.73, L05: 5.67, L06: 5.79, L07: 2.87, L08: 2.92, L09: 4.69, L10: 4.58, L11: 3.23, L12: 3.22, L13: 2.23, L14: 2.95, L15: 3.87, L16: 4.47, L17_alex: 2.44, L17_rada: 2.36, L17_marica: 2.43, L17_klax: 2.42, L18: 4.07, L19: 5.96, L20: 4.53, L21: 2.84, L22: 3.17, L23: 2.65, L24: 5.0, R1: 3.61, R2: 3.98, R3: 3.99, R4: 3.0, R5: 2.7, T1: 3.27, T2: 3.6, T3: 3.0, H1: 1.9, H2: 1.81, H3: 1.35, H4: 4.3, C1: 1.92, C2: 1.96, C3: 2.18, P1: 2.92, P2: 2.76, P3: 2.49, E1: 2.74, E2: 4.97, V1: 3.98, V2: 3.51, V3: 2.03, I1: 3.25, I2: 2.87, I3: 3.42, I4: 3.39, I5: 2.94, I6: 3.82, I7: 4.17, I8: 3.27, I9: 3.47, I10: 3.43, X1: 2.54, X2: 3.37, X3: 3.69, X4: 1.44, X5: 3.54, D1: 5.14, D2: 2.27, D3: 3.13,
 };

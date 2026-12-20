@@ -1,6 +1,6 @@
 import { COLORS, HZ, REDROOM, ROUND, type Character } from '../shared/constants.ts';
 import { monitor, redDoor, ro, roomNames, voice } from '../shared/strings.ro.ts';
-import { RED, roomAt } from '../shared/level/apartment.ts';
+import { heaters, RED, roomAt } from '../shared/level/apartment.ts';
 import { redObjective } from '../shared/highlight.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 import { feeds, roomOccupants, timer, two } from './cameras.ts';
@@ -104,11 +104,21 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     text(remaining, 320, 104, 96, cream, 'center', true);
     const hot = state.heating;
     const accent = hot ? '#ffae65' : '#8adbf9';
-    const status = hot && state.temperature >= ROUND.target
-      ? monitor.hold(Math.ceil((ROUND.holdTicks - state.holdTicks) / HZ))
-      : hot ? monitor.heating
-      : state.red && state.red.thermostat !== 'hung' && state.red.thermostat !== 'wall' ? redDoor.behind : monitor.cooling;
-    text(status, 43, 186, 28, cream);
+    const stat = state.heat?.thermostat;
+    const where = stat && (roomNames[stat.room as keyof typeof roomNames] ?? stat.room);
+    const away = state.red && state.red.thermostat !== 'hung' && state.red.thermostat !== 'wall';
+    const opened = state.heat?.open.length ?? 0;
+    // M-026: the heating, most pressing first: the finale, the thermostat (moving, just moved, taped, off), the radiators.
+    const status = hot && state.temperature >= ROUND.target ? monitor.hold(Math.ceil((ROUND.holdTicks - state.holdTicks) / HZ))
+      : away ? redDoor.behind
+      : stat?.carried ? monitor.thermostatMoving
+      : stat?.shown && where ? monitor.thermostatMoved(where)
+      : stat?.tape && where ? monitor.thermostatTaped(where)
+      : stat && !stat.on && where ? monitor.thermostatOff(where)
+      : hot ? monitor.heating + ' · ' + monitor.radiators(opened, heaters.length) : monitor.cooling;
+    const fitted = [28, 24, 20].find((px) => { ctx.font = '800 ' + px + 'px "Avenir Next", system-ui, sans-serif';
+      return ctx.measureText(status).width <= 440; }) ?? 18;
+    text(status, 43, 186, fitted, stat?.shown || stat?.carried || stat?.tape ? '#ff795d' : cream);
     text(monitor.degrees(state.temperature), 595, 186, 34, accent, 'right');
     pill(43, 217, 450, 18, '#35475a');
     const width = 450 * state.temperature / ROUND.target;
@@ -210,6 +220,43 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     }
   }
 
+  /** M-026: the room's radiator under the REC tag, glowing orange while open. */
+  /** The radiator of this room: grey bars + OPRIT when closed; orange bars when open, with heat waves while it heats
+   *  (open but the thermostat off or taped: no waves, nothing comes out). */
+  function radiator(w: number, open: boolean, warm: boolean, shown: boolean) {
+    if (!shown) return;
+    const x = w - 129, y = 64;
+    pill(x, y, 110, 36, open ? '#5a1f0cd9' : '#101925d9', 10);
+    const bars = open ? 5 : 3;
+    for (let k = 0; k < bars; k++) pill(x + 12 + k * 9, y + 8, 6, 20, open ? warm ? '#ff8a4c' : '#a8603e' : '#6d7f92', 2);
+    if (open && warm) {
+      ctx.strokeStyle = '#ffc27a';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      for (const dx of [70, 82, 94]) {
+        ctx.moveTo(x + dx, y + 30);
+        ctx.bezierCurveTo(x + dx - 5, y + 22, x + dx + 5, y + 14, x + dx, y + 6);
+      }
+      ctx.stroke();
+    } else if (!open) text(monitor.off, x + 72, y + 19, 14, '#8fa1b3', 'center');
+  }
+  /** The thermostat hangs in this room: a small dial, green when it heats, red when off, taped when Sebi taped it. */
+  function thermostatTag(w: number, on: boolean, taped: boolean, flash: boolean) {
+    const x = w - 129, y = 106;
+    pill(x, y, 110, 36, flash ? '#c81b25' : '#101925d9', 10);
+    pill(x + 10, y + 7, 30, 22, on ? '#2fe37a' : '#ff3348', 5);
+    text(monitor.dial, x + 25, y + 19, 16, navy, 'center');
+    if (taped) {
+      ctx.fillStyle = '#d8c79a';
+      ctx.save();
+      ctx.translate(x + 25, y + 18);
+      ctx.rotate(-.5);
+      ctx.fillRect(-20, -4, 40, 8);
+      ctx.restore();
+    }
+    text(on ? monitor.on : taped ? monitor.tape : monitor.off, x + 74, y + 19, 15, '#ffffff', 'center');
+  }
+
   return (state: Snapshot) => {
     const date = new Date();
     const stamp = [date.getHours(), date.getMinutes(), date.getSeconds()].map(two).join(':');
@@ -232,6 +279,7 @@ export function createOverlay(canvas: HTMLCanvasElement) {
       Math.floor(state.holdTicks / HZ), npc?.state, npc?.nextAlert, state.tick < flashUntil,
       debug && npc?.seen.length, ...roster, [...hiding].join(), [...away].join(), state.windows.join(), npc?.left, state.knock && state.tick - state.knock.tick < 2 * HZ && state.knock.tick,
       speaking && said, state.act, state.red?.thermostat, state.red?.found.length,
+      state.heat?.open.join(), JSON.stringify(state.heat?.thermostat), state.heat?.thermostat.shown && state.tick % 10 < 6,
       state.players.find((p) => p.carrying === 'thermostat')?.character].join('|');
     if (key === previous) return;
     previous = key;
@@ -280,6 +328,11 @@ export function createOverlay(canvas: HTMLCanvasElement) {
       text(monitor.recording, w - 92, 38, 18, '#ffffff');
       text(stamp, w - 21, h - 35, 23, '#ffffff', 'right', true);
       occupants(roster[i], hiding, away, h);
+      radiator(w, !!state.heat?.open.includes(id), state.heating, !(state.act === 3 && id === RED.door));
+      const stat = state.heat?.thermostat;
+      if (stat && stat.room === id && !stat.carried && (!state.red || state.red.thermostat === 'hung')) {
+        thermostatTag(w, stat.on && !stat.tape, !!stat.tape, !!stat.shown && state.tick % 10 < 6);
+      }
       if (state.knock?.room === id && state.tick - state.knock.tick < 2 * HZ) {
         pill(w / 2 - 120, h / 2 - 34, 240, 68, '#07101ad9', 14);
         text(monitor.knock, w / 2, h / 2, 40, '#ffd658', 'center');

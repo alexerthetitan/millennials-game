@@ -4,13 +4,25 @@ import { Lecture, TakeDeck, type Outcome } from './lecture.ts';
 import { doors, inRed, landmarks, RED, roomAt, rooms, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { redPoints, type ThermostatPlace } from '../shared/level/red.ts';
 import { feeds } from '../shared/level/cameras.ts';
-import { distanceTo, freeNear, hideSpots, RADIUS, spotRoom, standSpot } from '../shared/level/motion.ts';
+import { distanceTo, freeNear, hideSpots, mountStand, RADIUS, spotRoom, standSpot } from '../shared/level/motion.ts';
 import type { Intent, Player, SebiSnapshot, SebiState } from '../shared/protocol.ts';
 import { route, sees } from './navigation.ts';
 import { routines } from './routines.ts';
 import type { ThermalRound } from './thermal.ts';
+import type { Stat } from './room.ts';
 
-const control = landmarks.thermostat;
+/** M-026: what he can do to the heating. Closing a radiator, switching the thermostat off, lifting it off its wall to
+ *  carry it, and hanging it (taped) in another room. */
+export interface HeatControls {
+  open: readonly RoomId[];
+  thermostat: Readonly<Stat>;
+  /** It hangs on a wall right now. */
+  mounted: boolean;
+  close(room: RoomId): void;
+  off(): void;
+  lift(): void;
+  mount(room: RoomId, tape: boolean): void;
+}
 
 /** A sound Sebi can walk toward. `loud` ones (a radiator knock, a creak) carry through the whole flat. */
 export interface Noise extends Point { kind: 'run' | 'knock' | 'clue' | 'creak'; loud?: boolean }
@@ -44,6 +56,8 @@ export interface World {
    *  off his wall, he sets it in the ice). */
   /** `occupied`: someone living, or the dropped thermostat, is in the red room. */
   red: { thermostat: ThermostatPlace; cracks: number; alarm: boolean; occupied?: boolean; rip(): void; place(): void };
+  /** M-026: the radiators and the thermostat. Left out by older tests: the thermostat then hangs in his room. */
+  heat?: HeatControls;
 }
 
 interface Check { spot: string; ticks: number; queue: string[] }
@@ -58,7 +72,6 @@ export class Sebi {
   private arrived = true;
   private investigation = 0;
   private path: Point[] = [];
-  private baited = false;
   private alerts = 0;
   private visits = 0;
   private seen: Character[] = [];
@@ -83,8 +96,6 @@ export class Sebi {
   private act: Act = 1;
   /** This routine stop's arrival habits (window, hiding-spot check) are done. */
   private habitDone = false;
-  /** Act 3: he may walk to the heat again from this tick on. */
-  private heatAt = 0;
   /** The hiding spot he is walking to or checking, and the ones after it. */
   private check?: Check;
   private checks = 0;
@@ -192,7 +203,7 @@ export class Sebi {
     this.trail = [];
     this.lecture = undefined;
     this.state = 'Routine';
-    if (thermostat && world.round.act < 3) this.travel('GoToThermostat', control);
+    if (thermostat && world.round.act < 3) this.travel('GoToThermostat', this.dial(world));
     else this.carryOn(world);
   }
 
@@ -347,16 +358,19 @@ export class Sebi {
     if (lens) this.pose.yaw = Math.atan2(-(lens.x - this.pose.x), -(lens.z - this.pose.z));
   }
 
-  /** The first time anyone heats he walks over; in the horror act the heat pulls him every time (with a rest). */
-  heatingStarted(now = 0) {
-    if (this.busy || this.reading || this.state === 'GoToThermostat') return;
-    if (this.act < 3 ? this.baited : now < this.heatAt) return;
-    if (!this.baited) this.say('L01', now);
-    else if (this.act === 3) this.say('L18', now, 40);
-    this.baited = true;
-    this.heatAt = now + HUNT.heatTicks;
+  /** Where he stands to reach the thermostat: on whatever wall it hangs now (M-026). */
+  private dial(world: World) {
+    this.dialAt = mountStand(world.heat?.thermostat.room ?? 'sebi');
+    return this.dialAt;
+  }
+  private dialAt = mountStand('sebi');
+
+  /** Off to the thermostat now, as at an alert (not while he deals with a player or reads the bill). */
+  summon() {
+    if (this.busy || this.reading || this.state === 'GoToThermostat') return false;
     this.check = undefined;
-    this.travel('GoToThermostat', control);
+    this.travel('GoToThermostat', this.dialAt);
+    return true;
   }
 
   investigate(point: Point) {
@@ -571,7 +585,7 @@ export class Sebi {
       if (world.red.thermostat === 'wall' && round.act === 3) {
         this.errand = this.fixing = 0;
         while (this.nextAlert !== null && round.temperature >= this.nextAlert) this.alerts++;
-        this.travel('Carry', control);
+        this.travel('Carry', this.dial(world));
       } else this.hunt();
     }
     // A check of the red room is due (sooner with every crack, at once after a wrong USE in there).
@@ -586,14 +600,14 @@ export class Sebi {
       this.travel('RedCheck', redPoints.hall);
     }
     if (!this.busy && !this.reading && !inRed(this.pose) && this.state !== 'RedCheck') {
-      if (round.heating) this.heatingStarted(now);
       const mounted = world.red.thermostat === 'wall' || world.red.thermostat === 'hung';
       if (mounted && this.nextAlert !== null && round.temperature >= this.nextAlert) {
         // Alerts missed while he was busy count as one: a single trip to the thermostat.
         while (this.nextAlert !== null && round.temperature >= this.nextAlert) this.alerts++;
-        if (round.act < 3) this.say(round.temperature >= 13 ? 'L02' : 'L03', now, 8);
+        if (round.act < 3) this.say(this.alerts <= 1 ? 'L01' : round.temperature >= 13 ? 'L02' : 'L03', now, 8);
+        else this.say('L18', now, 40);
         this.check = undefined;
-        this.travel('GoToThermostat', control);
+        this.travel('GoToThermostat', this.dial(world));
       }
       // On his way to a lure, or fixing it, he does not turn for footsteps (they would restart the fix forever).
       if (this.state !== 'Distracted') this.listen(world);
@@ -635,6 +649,8 @@ export class Sebi {
           break;
         case 'GoToThermostat':
           this.visits++;
+          // M-026: he switches the heating off. Every open radiator goes cold until someone switches it back on.
+          if (world.heat?.mounted) world.heat.off();
           // From act 2 on he does not just leave: he looks under his own bed first.
           if (round.act === 1 || !this.startCheck('sebi', world)) this.carryOn(world);
           break;

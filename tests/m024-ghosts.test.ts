@@ -8,7 +8,7 @@ import { Room } from '../server/room.ts';
 import { Sebi } from '../server/sebi.ts';
 import { ThermalRound } from '../server/thermal.ts';
 import { ACTS, GHOST, HZ, ROUND, SEBI, WALK_SPEED } from '../shared/constants.ts';
-import { furniture, landmarks, radiators, roomAt } from '../shared/level/apartment.ts';
+import { radiators, roomAt } from '../shared/level/apartment.ts';
 import { blocked } from '../shared/level/motion.ts';
 import type { SebiState } from '../shared/protocol.ts';
 import { ro } from '../shared/strings.ro.ts';
@@ -19,8 +19,6 @@ type Session = { character: string | null; pose: Pose; ghost?: boolean };
 type Inside = { sessions: Map<string, Session>; round: ThermalRound; sebi: Sebi };
 const seeded = (seed: number) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 const away = { x: 3.6, z: 10.3 };
-const thermostat = furniture.find((p) => p.id === 'thermostat')!.box;
-const dial = { x: thermostat.x + thermostat.w / 2, z: thermostat.z + thermostat.d / 2 };
 
 function setup(characters = ['alex', 'rada']) {
   const room = new Room('ABCD');
@@ -100,8 +98,8 @@ function knockDuring(t: Setup, ghost: string) {
   return { before, after: t.sebi().state };
 }
 
-test('the radiators are the five rooms with a window; the ghost constants are 20 s, 10 s and 70 %', () => {
-  assert.deepEqual([...radiators].sort(), ['andrei', 'gaming', 'kitchen', 'living', 'sebi']);
+test('every room has a radiator (M-026: 8, towel rails in the baths, a panel in the hall); the ghost constants are 20 s, 10 s and 70 %', () => {
+  assert.deepEqual([...radiators].sort(), ['andrei', 'bath', 'bath2', 'gaming', 'hall', 'kitchen', 'living', 'sebi']);
   assert.equal(GHOST.cooldownTicks, 20 * HZ);
   assert.equal(GHOST.gapTicks, 10 * HZ);
   assert.equal(GHOST.speed, .7);
@@ -145,10 +143,10 @@ test('a knock: the snapshot carries it and the 20 s rest; Sebi walks to that roo
   assert.equal(t.seat('alex').knockIn, Math.max(0, Math.ceil((at + GHOST.cooldownTicks - now) / HZ)), 'counts down');
 });
 
-test('knocks only on a radiator: hall, baths and junk are refused and keep the cooldown', () => {
+test('knocks only on a radiator: junk is refused and keeps the cooldown', () => {
   const t = setup();
   t.session('alex').ghost = true;
-  for (const where of ['hall', 'bath', 'bath2', 'nowhere', '']) {
+  for (const where of ['nowhere', '', 'red', 'balcony']) {
     t.knock('alex', where);
     assert.equal(t.room.snapshot().knock, undefined, where);
     assert.equal(t.seat('alex').knockIn, 0, where);
@@ -229,7 +227,7 @@ test('a knock does not pull him off a hiding check at the spot, an ear walk, a l
   // On the thermostat walk.
   const thermo = setup();
   thermo.session('alex').ghost = true;
-  thermo.inside.sebi.heatingStarted(thermo.inside.round.elapsed);
+  thermo.inside.sebi.summon();
   assert.equal(thermo.sebi().state, 'GoToThermostat');
   assert.equal(knockDuring(thermo, 'alex').after, 'GoToThermostat');
   // The ear walk and the lecture: Alex is caught, Klax is the ghost.
@@ -298,9 +296,9 @@ test('a living player’s win is everyone’s; all of this round’s players gho
   // Step 6: at 23 °C the thermostat must be back on the wall, or nothing heats.
   skipErrand(t.room);
   Object.assign(t.inside.round, { temperature: ROUND.target, holdTicks: ROUND.holdTicks - 3 });
-  t.place('rada', landmarks.thermostat);
-  t.run(1, () => t.room.snapshot().phase !== 'playing',
-    () => t.room.input('p1', { x: 0, z: 0, yaw: facing(landmarks.thermostat, dial), hold: true } as never));
+  // M-026: an open radiator with the thermostat on keeps the finale going.
+  (t.inside as unknown as { open: string[] }).open = ['living'];
+  t.run(1, () => t.room.snapshot().phase !== 'playing');
   const won = t.room.snapshot();
   assert.equal(won.phase, 'won');
   assert.ok(won.participants!.includes('alex'), 'the ghost is in the win');

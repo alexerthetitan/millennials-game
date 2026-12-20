@@ -3,9 +3,9 @@ import test from 'node:test';
 import { sees } from '../server/navigation.ts';
 import { Sebi } from '../server/sebi.ts';
 import { ThermalRound } from '../server/thermal.ts';
-import { HZ, ROUND } from '../shared/constants.ts';
-import { roomAt, walls } from '../shared/level/apartment.ts';
-import { door, farHall, piece, world } from './places.ts';
+import { HEAT, HZ } from '../shared/constants.ts';
+import { heaters, roomAt, walls } from '../shared/level/apartment.ts';
+import { door, heatWorld, piece, world } from './places.ts';
 
 test('Sebi sees forward within a 90 degree cone and five metre range', () => {
   // In the open living room, over the rug.
@@ -59,98 +59,48 @@ test('switching off a room shortens vision to 1.2 metres', () => {
   assert.equal(sees(facingEast, { x: 6.75, z: 5.6 }, [], ['hall']), true);
 });
 
-/** Seconds one holder takes for a degree. */
-const degreeSeconds = ROUND.riseTicks / HZ;
+/** M-026: a degree with every radiator open. */
+const degreeSeconds = HEAT.degreeTicks / heaters.length / HZ;
 
+/** All eight radiators open; a scripted player switches the thermostat back on 3 s after he switched it off. */
 function simulate(variant: 0 | 1) {
   const round = new ThermalRound();
   const sebi = new Sebi(variant);
   const closed = ['sebi'];
   const snapshot = () => sebi.snapshot();
-  // Hold-to-heat: a scripted holder keeps USE down from startHeating() until Sebi reaches the thermostat
-  // (in v2 he no longer switches it off; the scripted player lets go when he arrives).
-  let on = false;
-
+  const heat = heatWorld(heaters.map((h) => h.room));
+  let backAt = Infinity;
+  const w = world({ round, closed, dark: [], players: [], heat: heat.controls });
   function until(predicate: () => boolean, seconds: number, message: string) {
     for (let tick = 0; tick < seconds * HZ && !predicate(); tick++) {
-      const visits = sebi.snapshot().visits;
-      round.tick({ holders: on ? 1 : 0, windows: 0, away: false });
-      sebi.tick(world({ round, closed, dark: [], players: [] }));
-      if (sebi.snapshot().visits > visits) on = false;
+      if (!heat.stat.on && backAt === Infinity) backAt = round.elapsed + 3 * HZ;
+      if (round.elapsed >= backAt && snapshot().state !== 'GoToThermostat') { heat.stat.on = true; backAt = Infinity; }
+      round.tick({ radiators: heat.heating(), windows: 0, away: false });
+      sebi.tick(w);
     }
     assert.ok(predicate(), message);
   }
-
-  function investigateAwayFromThermostat() {
-    sebi.investigate(farHall);
-    until(() => roomAt(snapshot()) === 'hall', 12, 'Sebi should reach the hallway');
-    assert.equal(snapshot().state, 'Investigate');
-  }
-
-  function startHeating() {
-    assert.equal(on, false);
-    on = true;
-    sebi.heatingStarted();
-  }
-
-  function openBait() {
-    investigateAwayFromThermostat();
-    startHeating();
-    assert.equal(snapshot().state, 'GoToThermostat');
-    assert.equal(snapshot().alerts, 0);
-    const openingSpeed = snapshot().speed;
-    until(() => snapshot().visits === 1, 12, 'Sebi should reach the thermostat on the first activation');
-    assert.equal(on, false, 'the holder let go when he arrived');
-    assert.equal(snapshot().state, 'Routine');
-    return openingSpeed;
-  }
-
-  return { round, heating: () => on, snapshot, until, startHeating, openBait, investigateAwayFromThermostat };
+  return { round, heat, snapshot, until };
 }
 
-test('the first heating activation interrupts investigation and Sebi switches it off only after reaching the thermostat', () => {
+test('an alert sends him to the thermostat, and he switches the heating off when he gets there', () => {
   const scenario = simulate(0);
-  scenario.openBait();
-  scenario.investigateAwayFromThermostat();
-  scenario.startHeating();
-  assert.equal(scenario.heating(), true);
-  assert.equal(scenario.snapshot().state, 'Investigate');
-  assert.equal(scenario.snapshot().visits, 1);
+  scenario.until(() => scenario.snapshot().state === 'GoToThermostat', 5 * degreeSeconds + 40, 'the 5 °C alert');
+  assert.equal(scenario.heat.stat.on, true, 'still on while he walks');
+  scenario.until(() => scenario.snapshot().visits === 1, 20, 'he reaches the thermostat');
+  assert.equal(scenario.heat.log.offs, 1);
+  assert.equal(scenario.heat.stat.on, false, 'switched off at the dial');
 });
 
 test('watch alerts through the 23 degree finale compound Sebi’s response speed by 10 percent', () => {
   const scenario = simulate(1);
-  const openingSpeed = scenario.openBait();
-  // M-024 step 2: from 16 °C he hunts and walks to the heat every 25 s at most, so the one-trip-per-alert count only
-  // holds in acts 1-2; the act 3 alerts are checked for the speed-up and the count only.
-  const temperatures = [5, 10, 13];
-
-  for (const [index, threshold] of temperatures.entries()) {
-    assert.equal(scenario.snapshot().nextAlert, threshold);
-    scenario.investigateAwayFromThermostat();
-    scenario.startHeating();
-    // One holder: a degree per ROUND.riseTicks (20 s), from wherever the last step left the temperature.
-    const degrees = threshold - 1 - scenario.round.temperature;
-    scenario.until(() => scenario.round.temperature === threshold - 1, degrees * degreeSeconds + 2, `temperature should reach ${threshold - 1} degrees`);
-    assert.equal(scenario.snapshot().alerts, index);
-    assert.equal(scenario.snapshot().visits, index + 1);
-    scenario.until(() => scenario.round.temperature === threshold, degreeSeconds + 2, `temperature should reach ${threshold} degrees`);
-    // At 20 s a degree his routine has moved on by now: if he is reading a bill the alert waits until he is done.
-    scenario.until(() => scenario.snapshot().state === 'GoToThermostat', 30, `Sebi should answer the ${threshold} degree alert`);
-    const response = scenario.snapshot();
-    assert.equal(response.state, 'GoToThermostat');
-    assert.equal(response.alerts, index + 1);
-    assert.ok(Math.abs(response.speed - openingSpeed * 1.1 ** (index + 1)) < 1e-8, `unexpected speed at ${threshold} degrees`);
-    scenario.until(() => scenario.snapshot().visits === index + 2, 12, `Sebi should reach the thermostat after the ${threshold} degree alert`);
-    assert.equal(scenario.heating(), false);
-  }
-
-  for (let i = 0; i < 200 && scenario.round.phase === 'playing'; i++) {
-    if (!scenario.heating()) scenario.startHeating();
-    // Up to three degrees between two alerts (13 → 16 °C), plus the part of a degree kept from the hold before.
-    scenario.until(() => scenario.round.phase !== 'playing' || !scenario.heating(), 4 * degreeSeconds, 'heats on');
-    const { alerts, speed } = scenario.snapshot();
-    assert.ok(Math.abs(speed - openingSpeed * 1.1 ** alerts) < 1e-8 || scenario.snapshot().state !== 'GoToThermostat');
+  scenario.until(() => scenario.snapshot().state === 'GoToThermostat', 5 * degreeSeconds + 40, 'the first alert');
+  const openingSpeed = scenario.snapshot().speed / 1.1;
+  for (let i = 0; i < 400 && scenario.round.phase === 'playing'; i++) {
+    scenario.until(() => scenario.round.phase !== 'playing' || scenario.snapshot().state === 'GoToThermostat', 60, 'heats on');
+    const { alerts, speed, state } = scenario.snapshot();
+    if (state === 'GoToThermostat') assert.ok(Math.abs(speed - openingSpeed * 1.1 ** alerts) < 1e-8, `speed after ${alerts} alerts`);
+    scenario.until(() => scenario.round.phase !== 'playing' || scenario.snapshot().state !== 'GoToThermostat', 30, 'he gets there');
   }
   assert.equal(scenario.round.phase, 'won', 'heating reaches and holds the final target after all alerts');
   assert.equal(scenario.snapshot().alerts, 7);

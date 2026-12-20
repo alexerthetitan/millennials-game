@@ -3,10 +3,10 @@
 // real room's meshes and materials (no new textures to download); the differences are small overlays drawn here.
 import * as THREE from 'three';
 import { REDROOM } from './constants.ts';
-import { RED, fromRed } from './level/apartment.ts';
+import { RED, fromRed, mountPoint, mounts, type RoomId } from './level/apartment.ts';
 import { torchPatch, type ApartmentModel } from './level/model.ts';
 import { clues, redPoints, redSpots } from './level/red.ts';
-import type { RedState } from './protocol.ts';
+import type { RedState, Snapshot } from './protocol.ts';
 
 function canvas(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) {
   const el = document.createElement('canvas');
@@ -184,9 +184,34 @@ export function createRedRoom(model: ApartmentModel, phone: boolean) {
   cracks.geometry.setDrawRange(0, 0);
 
   // The thermostat itself: dark body, lit display. Not under `shift`: it leaves the red room.
+  // M-026: its face is drawn (plastic body, display, dial) so it reads as a thermostat on any wall; the display is lit
+  // while it is on. Two textures on one material: switching swaps the map, never the program.
+  const dialFace = (lit: boolean) => canvas(136, 96, (c) => {
+    c.fillStyle = '#ddd7cb';
+    c.fillRect(0, 0, 136, 96);
+    c.fillStyle = '#b9b2a4';
+    c.fillRect(0, 88, 136, 8);
+    c.fillStyle = lit ? '#ff8a1e' : '#2a2420';
+    c.fillRect(14, 14, 70, 36);
+    if (lit) {
+      c.fillStyle = '#3a1a05';
+      c.font = 'bold 26px sans-serif';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText('23°', 49, 33);
+    }
+    c.fillStyle = '#8f887a';
+    c.beginPath();
+    c.arc(108, 32, 16, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = '#5d574c';
+    for (let k = 0; k < 4; k++) c.fillRect(16 + k * 18, 64, 12, 12);
+  });
+  const faces = { on: dialFace(true), off: dialFace(false) };
+  const front = new THREE.MeshBasicMaterial({ map: faces.on });
   const thermostat = new THREE.Mesh(new THREE.BoxGeometry(.17, .12, .05), [
-    ...Array.from({ length: 4 }, () => new THREE.MeshBasicMaterial({ color: '#1b1d21' })),
-    new THREE.MeshBasicMaterial({ color: '#ff8a1e' }), new THREE.MeshBasicMaterial({ color: '#1b1d21' }),
+    ...Array.from({ length: 4 }, () => new THREE.MeshBasicMaterial({ color: '#c9c2b4' })),
+    front, new THREE.MeshBasicMaterial({ color: '#c9c2b4' }),
   ]);
   thermostat.visible = false;
   // A ghost's ping: a small mark over one object, for the living.
@@ -227,7 +252,7 @@ export function createRedRoom(model: ApartmentModel, phone: boolean) {
 
   let shown = -1;
   /** `eye`: the phone's own player (their thermostat-in-hand is not drawn, the HUD says it). `time` in ms. */
-  function update(state: { act?: number; red?: RedState; sebi?: { x: number; z: number; yaw: number };
+  function update(state: { act?: number; red?: RedState; sebi?: { x: number; z: number; yaw: number }; heat?: Snapshot['heat'];
     players: { character: string; x: number; z: number; yaw: number; carrying?: string; ghost?: boolean }[] },
   eye: string | undefined, time: number) {
     const red = state.red;
@@ -235,7 +260,12 @@ export function createRedRoom(model: ApartmentModel, phone: boolean) {
       painted = !!red;
       model.paintDoor(RED.door, painted ? '#b3121c' : undefined);
     }
-    for (const mesh of model.thermostat) mesh.visible = !red || red.thermostat === 'wall' || red.thermostat === 'hung';
+    // M-026: on a wall (before the flip, or hung again) it may hang in another room than Sebi's, or be in his hands.
+    const stat = state.heat?.thermostat;
+    const onWall = !red || red.thermostat === 'wall' || red.thermostat === 'hung';
+    const elsewhere = onWall && !!stat && !stat.carried && stat.room !== 'sebi' && stat.room in mounts;
+    const moving = onWall && !!stat?.carried;
+    for (const mesh of model.thermostat) mesh.visible = onWall && !elsewhere && !moving;
     const found = red?.found.length ?? 0;
     if (found !== shown) {
       shown = found;
@@ -246,9 +276,14 @@ export function createRedRoom(model: ApartmentModel, phone: boolean) {
     cracks.visible = block.visible && found > 0;
     const place = red?.thermostat;
     const carrier = place === 'carried' ? state.players.find((p) => p.carrying === 'thermostat') : undefined;
-    const hand = place === 'sebi' ? state.sebi : carrier;
-    thermostat.visible = place === 'ice' || place === 'floor' || !!hand && (place === 'sebi' || carrier?.character !== eye);
-    if (place === 'ice') {
+    const hand = place === 'sebi' || moving ? state.sebi : carrier;
+    thermostat.visible = place === 'ice' || place === 'floor' || elsewhere || !!hand && (place === 'sebi' || moving || carrier?.character !== eye);
+    front.map = stat && !stat.on && onWall ? faces.off : faces.on;
+    if (elsewhere) {
+      const at = mountPoint(stat.room as RoomId), n = mounts[stat.room as RoomId].normal;
+      thermostat.position.set(at.x + n.x * .025, 1.45, at.z + n.z * .025);
+      thermostat.rotation.set(0, Math.atan2(n.x, n.z), 0);
+    } else if (place === 'ice') {
       thermostat.position.set(redPoints.ice.x, .97, redPoints.ice.z);
       thermostat.rotation.set(0, Math.PI, 0);
     } else if (place === 'floor' && red?.at) {
@@ -274,6 +309,8 @@ export function createRedRoom(model: ApartmentModel, phone: boolean) {
         material.dispose();
       }
     }
+    faces.on.dispose();
+    faces.off.dispose();
     if (painted) model.paintDoor(RED.door);
     for (const shape of shapes.values()) shape.dispose();
   }
