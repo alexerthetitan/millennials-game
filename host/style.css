@@ -89,3 +89,17 @@
 @keyframes recap-in { from { opacity: 0 } }
 @keyframes recap-card { from { opacity: 0; transform: translateY(1em) scale(.9) } }
 @media (prefers-reduced-motion: reduce) { .recap, .recap .moment, .recap .titles li { animation: none } }
+
+/* M-029: one feed large. The red room while a living player is alone in it (bottom middle, over the bottom row and the
+   panel's lowest strip, clear of its lines); Sebi on a ceiling, his feed over the whole wall for 2–3 s. */
+.monitor .tv-inset { position: absolute; z-index: 6; margin: 0; pointer-events: none; background: #000; overflow: hidden }
+.monitor .tv-inset canvas { display: block; width: 100%; height: 100% }
+.monitor .tv-inset figcaption { position: absolute; left: 1.2vw; top: 1vw; padding: .25em .7em; border-radius: .4em; background: #8b0f18;
+  color: #fff; font: 800 clamp(14px, 1.5vw, 30px) / 1.2 system-ui, sans-serif; letter-spacing: .02em }
+.monitor .tv-inset.red { left: 29%; bottom: 0; width: 42%; height: 42%; border: .35vw solid #c0141f; box-shadow: 0 0 3vw #c0141f99;
+  animation: inset-in .35s ease-out both }
+.monitor .tv-inset.zoom { inset: 0; animation: inset-zoom .6s cubic-bezier(.2, .8, .2, 1) both }
+.monitor .tv-inset.zoom figcaption { background: #000c; color: #ff4b55 }
+@keyframes inset-in { from { opacity: 0; transform: translateY(8%) scale(.92) } }
+@keyframes inset-zoom { from { transform: scale(.34); opacity: .4 } }
+@media (prefers-reduced-motion: reduce) { .monitor .tv-inset.red, .monitor .tv-inset.zoom { animation: none } }

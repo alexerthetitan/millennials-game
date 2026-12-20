@@ -1,4 +1,4 @@
-import { ACTS, CHECK, CYCLE, EJECT, HABIT, HEAR, HEAT, HUNT, HZ, ITEMS, LECTURE, LURE, REDROOM, SEBI, TALK, VOTE, type Act, type Character } from '../shared/constants.ts';
+import { ACTS, CHECK, CYCLE, EJECT, HABIT, HEAR, HEAT, HUNT, HZ, ITEMS, LECTURE, LURE, REDROOM, SEBI, TALK, VOTE, HORROR, type Act, type Character } from '../shared/constants.ts';
 import { LINE_SECONDS } from '../shared/voice-lines.ts';
 import { Lecture, TakeDeck, type Outcome } from './lecture.ts';
 import { doors, inRed, landmarks, RED, roomAt, rooms, type Point, type Rect, type RoomId } from '../shared/level/apartment.ts';
@@ -49,6 +49,8 @@ export const CHASE_LINES = ['C1', 'C2', 'C3'] as const;
 export const LOST_LINES = ['P2', 'P1', 'P3'] as const;
 export const IDLE_LINES = ['D1', 'D2', 'D3'] as const;
 export const HORROR_IDLE = ['X2', 'X3'] as const;
+/** M-029 step 2: what the fake voice says from a room he is not in (lines that do not give away where he is). */
+export const FAKE_LINES = ['H1', 'H2', 'H3', 'X2', 'X3'] as const;
 
 /** A pool of wordings for one event (voice note): drawn at random, none again until the pool is used up, never the
  *  same twice running. An `ordered` pool escalates on its first pass (mild, annoyed, threat: the manifest's
@@ -70,7 +72,7 @@ export class Pool {
   }
   /** The next line, among those `ok` allows (the 4-minute rule); undefined when none may be said now. Nothing is
    *  used up unless it is returned. */
-  draw(ok: (id: string) => boolean = () => true) {
+  draw(ok: (id: string) => boolean = () => true, prefer?: (id: string) => boolean) {
     if (this.ordered && this.next < this.ids.length) {
       const id = this.ids[this.next];
       if (!ok(id)) return undefined;
@@ -78,8 +80,10 @@ export class Pool {
       return (this.last = id);
     }
     if (!this.bag.length) this.bag = [...this.ids];
-    const fresh = this.bag.filter((id) => ok(id) && (id !== this.last || this.ids.length === 1));
-    if (!fresh.length) return undefined;
+    const all = this.bag.filter((id) => ok(id) && (id !== this.last || this.ids.length === 1));
+    if (!all.length) return undefined;
+    const liked = prefer ? all.filter(prefer) : [];
+    const fresh = liked.length ? liked : all;
     const id = fresh[Math.floor(this.random() * fresh.length)];
     this.bag.splice(this.bag.indexOf(id), 1);
     return (this.last = id);
@@ -199,7 +203,7 @@ export class Sebi {
   private errand = 0;
   private redAt = Infinity;
   /** His latest line (manifest id) and how many he has said, so every screen plays each one once. */
-  private line?: { id: string; n: number; tick: number };
+  private line?: { id: string; n: number; tick: number; soft?: boolean; from?: Point };
   private lines = 0;
   private quietUntil = 0;
   private spoke = new Map<string, number>();
@@ -252,7 +256,7 @@ export class Sebi {
   /** While he deals with a player, alerts and the heating wait until he is done. */
   private get busy() {
     return this.state === 'EjectPlayer' || this.state === 'Lecture' || this.state === 'Stare' || this.state === 'Carry'
-      || this.state === 'Relocate';
+      || this.state === 'Relocate' || this.state === 'Ceiling';
   }
   /** Reading the gas bill at the kitchen table: the announced safe window, nothing pulls him away. */
   private get reading() { return this.state === 'Routine' && this.arrived && this.destination.activity === 'bill'; }
@@ -272,6 +276,7 @@ export class Sebi {
     if (!this.freeTalk && kind !== 'urgent' && now < last + TALK.repeatTicks) return false;
     if (!this.freeTalk && kind === 'talk' && now < this.talkedAt + this.budget) return false;
     this.line = { id, n: ++this.lines, tick: now, ...(soft ? { soft: true } : {}) };
+    this.lineAt = now;
     // Quiet until the recording has ended (a line with no recording, W01, is a subtitle only).
     const seconds = LINE_SECONDS[id];
     if (seconds) this.quietUntil = now + Math.ceil((seconds + .4) * HZ);
@@ -287,10 +292,14 @@ export class Sebi {
     if (kind === 'news' && now < this.quietUntil) { this.queued = { pool, until: now + TALK.queueTicks }; return false; }
     if (kind !== 'urgent' && now < this.quietUntil) return false;
     if (kind === 'talk' && !this.freeTalk && now < this.talkedAt + this.budget) return false;
-    const id = pool.draw((line) => this.freeTalk || now >= (this.spoke.get(line) ?? -Infinity) + TALK.repeatTicks);
+    // M-029 step 5: in the horror act a pool's short lines come first (its talk budget is already halved, M-026).
+    const short = this.act === 3 ? (line: string) => (LINE_SECONDS[line] ?? 0) <= TALK.horrorShort : undefined;
+    const id = pool.draw((line) => this.freeTalk || now >= (this.spoke.get(line) ?? -Infinity) + TALK.repeatTicks, short);
     return id !== undefined && this.say(id, now, 0, kind, soft);
   }
   private talkedAt = -Infinity;
+  /** When he last said anything (M-029 step 5). */
+  private lineAt = -Infinity;
   private queued?: { pool: Pool; until: number };
   /** The lecture he said L22 in (once per lecture). */
   private slapped?: object;
@@ -314,7 +323,14 @@ export class Sebi {
     radiator: new Pool(RADIATOR_LINES, () => this.random(), true),
     blame: new Pool(BLAME_LINES, () => this.random()),
     unanimous: new Pool([UNANIMOUS_LINE], () => this.random()),
+    fake: new Pool(FAKE_LINES, () => this.random()),
   };
+  /** M-029 step 4: the ceiling moments so far, the one under way (its room, the camera's heading, ticks up there). */
+  ceilings = 0;
+  private ceiling?: { room: RoomId; facing: number; ticks: number; up: boolean; walk: number };
+  /** M-029 step 2: when the fake voice last spoke, and how many times (sims). */
+  private fakedAt = -Infinity;
+  fakes = 0;
   /** Name lines (L17_<name>) once per player per act. */
   private named = new Map<Character, Act>();
   /** A catch happened in this hunt (a hunt without one ends with a "lost you" line). */
@@ -347,6 +363,92 @@ export class Sebi {
     const near = players.some((p) => this.seen.includes(p.character) || !inRed(p) && Math.hypot(p.x - this.pose.x, p.z - this.pose.z) < TALK.idleRange);
     if (near) return;
     if (this.sayFrom(act === 3 ? this.pools.horror : this.pools.idle, now)) this.idleAt = now + TALK.idleTicks;
+  }
+
+  /** M-029 step 4 (§8): off to a room (one with a player in it if he can), to a spot in front of its camera. */
+  private climb(world: World) {
+    const flat = rooms.map((room) => room.id).filter((id) => id !== RED.door && id !== this.lockedRoom());
+    const warm = [...new Set(world.players.filter((p) => p.connected && !inRed(p)).map((p) => roomAt(p)))].filter((id) => flat.includes(id));
+    const options = (warm.length ? warm : flat).filter((id) => feeds.some((f) => f.id === id));
+    const room = options[Math.floor(this.random() * options.length)];
+    const lens = feeds.find((f) => f.id === room);
+    if (!room || !lens) return false;
+    // Along the camera's aim, ceilingFrom metres out: he fills the feed when he turns.
+    const ax = lens.tx - lens.x, az = lens.tz - lens.z, length = Math.hypot(ax, az) || 1;
+    let spot: Point = freeNear({ x: lens.x + ax / length * HORROR.ceilingFrom, z: lens.z + az / length * HORROR.ceilingFrom }, world.closed);
+    if (roomAt(spot) !== room) spot = landmarks.patrol[room as keyof typeof landmarks.patrol];
+    this.check = this.lure = undefined;
+    this.ceiling = { room, facing: Math.atan2(-(lens.x - spot.x), -(lens.z - spot.z)), ticks: 0, up: false, walk: 0 };
+    this.ceilings++;
+    this.travel('Ceiling', spot);
+    return true;
+  }
+
+  /** On the way up: a walk that takes too long (a door barricaded on the way) is given up, and the hunt starts from
+   *  where he is. */
+  private toCeiling() {
+    const c = this.ceiling;
+    if (this.state !== 'Ceiling' || !c || c.up || !this.path.length || ++c.walk <= HORROR.walkTicks) return;
+    this.ceiling = undefined;
+    this.huntFrom(roomAt(this.pose));
+  }
+
+  /** The hunt from a room: after the ceiling, or a walk to it given up. */
+  private huntFrom(room: RoomId) {
+    this.cycle = 'hunt';
+    this.cycleLeft = this.span(CYCLE.hunt);
+    this.huntCaught = false;
+    this.huntRoom = room;
+    this.state = 'Hunt';
+    this.pause = HZ;
+    const middle = landmarks.patrol[room as keyof typeof landmarks.patrol];
+    this.path = middle ? route(this.pose, middle) : [];
+  }
+
+  /** Up there: climb, turn the face to the camera slowly, stare (X1, the TV zooms), then the hunt from this room. */
+  private onCeiling(world: World) {
+    const c = this.ceiling!;
+    const now = world.round.elapsed;
+    if (!c.up) { c.up = true; this.pose.yaw = c.facing + Math.PI; }
+    c.ticks++;
+    const turnFrom = HORROR.climbTicks, stareFrom = turnFrom + HORROR.turnTicks, end = stareFrom + HORROR.stareTicks;
+    if (c.ticks > turnFrom && c.ticks <= stareFrom) {
+      const t = (c.ticks - turnFrom) / HORROR.turnTicks;
+      // Slowly: ease in and out from his back to the lens.
+      this.pose.yaw = c.facing + Math.PI * (1 - (t * t * (3 - 2 * t)));
+    }
+    // X1 over anything he says; a second time within 4 minutes he stares in silence (the anti-repetition rule).
+    if (c.ticks === stareFrom + 1 && now >= (this.spoke.get('X1') ?? -Infinity) + TALK.repeatTicks) this.say('X1', now, 0, 'urgent');
+    if (c.ticks < end) return;
+    // Down, and the hunt starts here.
+    this.ceiling = undefined;
+    this.huntFrom(c.room);
+  }
+
+  /** M-029 step 2, the fake voice (horror act): now and then one of his lines comes from a room he is not in, the one
+   *  nearest a player with nobody in it (so it is heard, and looks like a lure). The TV still shows where he is. At
+   *  most once per 90 s; only when he is quiet and free (not in a hunt's chase, a lecture or the red room). */
+  private fake(world: World) {
+    const now = world.round.elapsed;
+    if (world.round.act !== 3 || this.freeTalk || now < this.fakedAt + HORROR.fakeTicks || now < this.quietUntil) return;
+    // Never right on top of another line of his: it must sound like a second voice, not his next sentence.
+    if (now < this.lineAt + TALK.fakeGapTicks) return;
+    if (this.busy || this.reading || inRed(this.pose) || this.random() * HORROR.fakeMeanTicks >= 1) return;
+    const players = world.players.filter((p) => p.connected && !inRed(p));
+    if (!players.length) return;
+    const mine = roomAt(this.pose);
+    const taken = new Set(players.map((p) => roomAt(p)));
+    const patrol = landmarks.patrol as Record<string, Point>;
+    let best: { room: RoomId; d: number } | undefined;
+    for (const { id } of rooms) {
+      if (id === mine || id === RED.door || taken.has(id) || !patrol[id]) continue;
+      const d = Math.min(...players.map((p) => Math.hypot(p.x - patrol[id].x, p.z - patrol[id].z)));
+      if (!best || d < best.d) best = { room: id, d };
+    }
+    if (!best || !this.sayFrom(this.pools.fake, now, 'news')) return;
+    this.line = { ...this.line!, from: { ...patrol[best.room] } };
+    this.fakedAt = now;
+    this.fakes++;
   }
 
   /** The round is won: his last word, back in his normal voice, over anything he was saying. */
@@ -383,6 +485,8 @@ export class Sebi {
     if (this.cycleLeft > 0) return;
     if (this.cycle === 'calm') {
       if (!this.free(world) || this.state === 'Tea') return;
+      // M-029 step 4: in act 3, once or twice, the calm ends with him on a ceiling instead of the usual signs.
+      if (act === 3 && this.ceilings < HORROR.ceilings && (this.ceilings === 0 || this.random() < .5) && this.climb(world)) return;
       // Signs: he stops, the lights around him flicker, a warning line; time to hide.
       this.cycle = 'signs';
       this.cycleLeft = this.span(act === 3 ? CYCLE.signsHorror : CYCLE.signs);
@@ -485,6 +589,9 @@ export class Sebi {
   get approachable() { return !this.busy && !this.reading; }
 
   /** The player Sebi is lecturing or holding by the ear cannot move or use anything. */
+  /** M-029: a hunt, or a chase of a player (the director waits). */
+  get hunting() { return this.cycle === 'hunt' || this.state === 'EjectPlayer'; }
+
   frozen(): Character | undefined {
     if (this.state === 'Lecture' || (this.state === 'EjectPlayer' && this.holding)) return this.target ?? undefined;
   }
@@ -1006,6 +1113,7 @@ export class Sebi {
     this.prey = world.players.filter((p) => p.connected).map((p) => ({ x: p.x, z: p.z }));
     this.sayQueued(now);
     this.mutter(world);
+    this.fake(world);
     // The clock runs through a stare too; every change of phase waits until he is free.
     this.rhythm(world);
     // A check of the red room is due (sooner with every crack, at once after a wrong USE in there).
@@ -1047,6 +1155,7 @@ export class Sebi {
       this.walk(closed, round.act === 3);
       if (this.holding) this.trail.push({ x: this.pose.x, z: this.pose.z });
     }
+    this.toCeiling();
     if (!this.path.length) {
       switch (this.state) {
         case 'EjectPlayer':
@@ -1142,6 +1251,9 @@ export class Sebi {
           this.moving = undefined;
           this.carryOn(world);
           break;
+        case 'Ceiling':
+          this.onCeiling(world);
+          break;
         case 'Debate': case 'Stare': break;
         case 'Lecture': break;
       }
@@ -1184,6 +1296,8 @@ export class Sebi {
       ...(this.lure && this.state === 'Distracted' ? { lure: { kind: this.lure.kind, id: this.lure.id } } : {}),
       ...(this.reading ? { left: Math.ceil(this.remaining / HZ) } : {}),
       cycle: { phase: this.cycle, left: Math.ceil(this.cycleLeft / HZ) },
+      ...(this.state === 'Ceiling' && this.ceiling?.up ? { ceiling: { room: this.ceiling.room,
+        zoom: this.ceiling.ticks > HORROR.climbTicks + HORROR.turnTicks * .75 } } : {}),
       // The room a hunt heads for, and searches on arrival (acts 2–3 check its hiding spots).
       ...(this.cycle === 'hunt' && (this.state === 'Hunt' || this.state === 'Check') && this.huntRoom ? { heading: this.huntRoom } : {}) };
   }

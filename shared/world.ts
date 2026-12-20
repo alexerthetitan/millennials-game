@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { CHARACTERS, COLORS, type Character } from './constants.ts';
 import { buildApartment } from './level/blockout.ts';
 import { TORCH, type ApartmentModel, type ThreeRenderer } from './level/model.ts';
-import { DOOR_ROOMS, furniture, inRed, RED, roomAt, rooms, taps, type RoomId } from './level/apartment.ts';
+import { DOOR_ROOMS, furniture, inRed, RED, roomAt, rooms, taps, WALL_HEIGHT, type RoomId } from './level/apartment.ts';
 import { createRedRoom } from './redroom.ts';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { PLAN, WIDEN } from './level/apartment.ts';
@@ -351,8 +351,11 @@ export function createWorld(security = false) {
     const signs = sebi?.cycle?.phase === 'signs' ? roomAt(sebi) : undefined;
     flicker(signs, signs ? flickerLevel(performance.now()) : 1);
     if (sebi) {
-      npc.group.position.set(sebi.x, 0, sebi.z);
-      npc.group.rotation.y = sebi.yaw;
+      // M-029 step 4 (§8): on the ceiling, upside down, a slight sway (no cling animation: a static pose), no name tag.
+      const up = !!sebi.ceiling;
+      npc.group.position.set(sebi.x, up ? WALL_HEIGHT - .02 : 0, sebi.z);
+      npc.group.rotation.set(up ? Math.PI : 0, up ? sebi.yaw + Math.PI : sebi.yaw, up ? .05 * Math.sin(performance.now() / 700) : 0, 'YXZ');
+      npc.tag.visible = !up;
       npc.material.color.set(palette.sebi).multiplyScalar(state.dark.includes(npcRoom!) ? .4 : 1);
       npc.material.emissive.set(palette.sebi).multiplyScalar(horror && (security || spectator) ? .3 : 0);
     }

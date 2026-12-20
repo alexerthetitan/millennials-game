@@ -72,6 +72,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     <div id="breath" role="alert" hidden><i></i><strong>${hiding.breathWarn}</strong><span>${desktop ? hiding.breathKey : hiding.breath}</span></div>
     <div id="sweater" role="status" hidden>${hiding.sweater}</div>
     <div id="draft" role="status" hidden></div>
+    <div id="redbusy" role="status" hidden></div>
     <div id="carry" role="status" hidden>${hiding.carrying}</div>
     <div id="quest" role="status" hidden></div>
     <div id="keys" ${desktop ? '' : 'hidden'}>${keyboard.hints}</div>
@@ -118,6 +119,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const circle = lungs.querySelector<HTMLElement>('i')!;
   const sweater = root.querySelector<HTMLElement>('#sweater')!;
   const draft = root.querySelector<HTMLElement>('#draft')!;
+  const redBusy = root.querySelector<HTMLElement>('#redbusy')!;
   let breathing = false;
   let slowed = false;
   let rest = { x: 0, y: 0 };
@@ -648,20 +650,22 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const key = selected && !hidden && !loose ? shapeKey(selected.kind, selected.id, latest.closed) : undefined;
     outline.show(key, state ?? 'neutral', now, renderer);
     const closed = !!selected && latest.closed.includes(selected.id);
-    const what = (selected ? selected.kind + ':' + selected.id : '') + (action ? '|' + action.text : '')
+    // M-029: someone else is in the red room: its door does not open.
+    const occupant = selected?.kind === 'red' && latest.red?.inside && latest.red.inside !== me ? latest.red.inside : undefined;
+    const what = (selected ? selected.kind + ':' + selected.id : '') + (action ? '|' + action.text : '') + (occupant ? '|busy' : '')
       + (selected?.kind === 'open' ? ':' + latest.items?.open.includes(selected.id) : '');
     const tapeKey = String(!!latest.heat?.thermostat.tape);
     if (key === aimed.key && state === aimed.state && closed === aimed.closed && hidden === aimed.hidden && what === aimed.what
       && tapeKey === aimed.tape) return;
     Object.assign(aimed, { key, state, closed, hidden, what, tape: tapeKey });
     const taped = !!latest.heat?.thermostat.tape;
-    const text = action ? action.text : selected?.kind === 'open' ? latest.items?.open.includes(selected.id) ? controls.shut : controls.openUp
+    const text = occupant ? controls.redBusy : action ? action.text : selected?.kind === 'open' ? latest.items?.open.includes(selected.id) ? controls.shut : controls.openUp
       : selected?.kind === 'pick' ? controls.pick : useLabel(selected, !!hidden, taped);
     if (use.textContent !== text) use.textContent = text;
     use.classList.toggle('long', text.length > 5); // 'Ascunde-te' fits on one line in the round button
     // The action stays available to screen readers; the screen only shows the outline.
     const thing = selected?.kind === 'pick' ? latest.items?.things.find((t) => String(t.id) === selected!.id) : undefined;
-    use.setAttribute('aria-label', action ? action.aria : selected?.kind === 'open'
+    use.setAttribute('aria-label', occupant ? controls.redBusyAria(ro.characters[occupant]) : action ? action.aria : selected?.kind === 'open'
       ? latest.items?.open.includes(selected.id) ? controls.shutPiece : controls.openPiece
       : thing ? controls.pickItem(itemNames[thing.kind]) : !selected ? controls.use : selected.kind === 'thermostat'
       ? taped ? controls.untape : controls.heat : selected.kind === 'radiator' ? controls.radiator
@@ -675,7 +679,10 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       : selected.kind === 'clue' ? controls.touch
       : closed ? controls.open : controls.close);
     root.dataset.target = action ? action.kind + ':' + (selected?.id ?? pocket[picked!]) : selected ? selected.kind + ':' + selected.id + ':' + state : '';
-    use.disabled = !selected && !action;
+    use.disabled = !selected && !action || !!occupant;
+    // M-029: the reason, in full, above the button while you aim at the shut red door.
+    redBusy.hidden = !occupant;
+    if (occupant) redBusy.textContent = controls.redBusyHint(ro.characters[occupant]);
   }
   receive(first);
   renderer.setAnimationLoop((now) => {

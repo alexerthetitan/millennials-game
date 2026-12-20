@@ -304,3 +304,23 @@
   kitchen as that player's lost lecture began; the server sends the order of the ghosts, since a lost round's last
   ghost is never seen in a 'playing' snapshot). Shown 14 s (Enter / click skips) after the win's celebration, or at
   once after a loss, then the result screen. A catch in the last 0.45 s of a round has no still.
+
+## M-029 · Systemic horror
+- The five steps share one commit: they share server/sebi.ts, server/room.ts, shared/protocol.ts and the tests, and
+  were reviewed and browser-tested together.
+- Director (step 1): act 3 only, one change every 40–60 s, never while he hunts or chases. Options: close an open door
+  (not a stuck one, not the red door, nobody sees either side), clothes in the hall, the living-room TV on. "Unseen" =
+  no player in that room, and no player sees its middle or the changed thing within 12 m and a 60° half-cone. Dropped:
+  moving a chair (furniture is batched into one mesh on the phones) and opening windows (wins fell from 17/20 to 10/20 in
+  the pacing sim). A TV the director switched on starts no "Cine a fost?" when he switches it off.
+- Fake voice (step 2): at most one per 90 s (≈ one per 30 s chance after that), only when he is quiet, not busy and
+  not in the red room, never within 15 s of his own last line. From the empty room (not his, not red, nobody in it)
+  nearest a player by walking distance; lines H1–H3, X2, X3.
+- Red room (step 3): one living player at a time; a player he holds does not count as inside. The others get "ÎNCHIS"
+  (disabled) and a hint with the name. The TV shows the red feed as an inset over the lower middle with the name.
+- Ceiling (step 4): the first act-3 calm ends with him on a ceiling; one more time at even odds. Room: one a player is in
+  (not red, not a barricaded one), else any. Climb 1 s, turn 2 s, stare 2.5 s (the TV zooms that feed once he is
+  three-quarters turned), X1 (silent if said in the last 4 min), then the hunt from that room. The cling is a static
+  upside-down pose of the current Sebi, no animation (the 3D model is not part of this run).
+- Horror talk (step 5): the talk budget was already halved in act 3 (M-026). A pool now picks a line of ≤ 3 s first. On
+  phones, in act 3, a line that plays to its end is followed by a quiet synthesised breath from where he is.

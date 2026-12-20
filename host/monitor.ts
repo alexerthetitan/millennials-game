@@ -17,6 +17,7 @@ import { createStatic } from '../shared/static.ts';
 import { nextFocus, type Focus } from './focus.ts';
 import { createBanner } from './votes.ts';
 import type { Recorder } from './recorder.ts';
+import { createInset } from './inset.ts';
 
 type Region = { x: number; y: number; w: number; h: number };
 
@@ -149,6 +150,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   host.dataset.attempt = String(attempt);
   const snow = createStatic(host);
   const banner = createBanner(host);
+  const inset = createInset(host);
   banner.update(first);
   let gone = false;
   const giveBack = () => {
@@ -303,6 +305,9 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
         canvas.dataset.recapMs = Math.max(...costs).toFixed(2);
         captured = true;
       }
+      // M-029: the red room (someone alone in it) or Sebi on a ceiling, shown large.
+      inset.frame(state, canvas, regions);
+      canvas.dataset.insetMs = inset.cost().toFixed(2);
       paint(state);
       canvas.dataset.frame = String(++frames);
       canvas.dataset.calls = String(chosen.calls());
@@ -330,6 +335,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
     disposed = true;
     snow.dispose();
     banner.dispose();
+    inset.dispose();
     window.removeEventListener('resize', resize);
     if (backend) {
       backend.renderer.setAnimationLoop(null);

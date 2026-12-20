@@ -7,6 +7,32 @@ import { lateness } from './late.ts';
 import type { Snapshot } from './protocol.ts';
 import { audio } from './sound.ts';
 
+/** M-029 step 5: in the horror act a slow breath follows each of his lines, from where he spoke (synthesised: the
+ *  packs have no breath). Filtered noise, in then out, about 1.6 s, quiet. */
+function breathe(ctx: AudioContext, into: AudioNode, at: number) {
+  const length = Math.round(ctx.sampleRate * 1.7);
+  const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
+  const noise = ctx.createBufferSource();
+  noise.buffer = buffer;
+  const band = new BiquadFilterNode(ctx, { type: 'bandpass', frequency: 520, Q: .7 });
+  const level = ctx.createGain();
+  const g = level.gain;
+  g.setValueAtTime(0, at);
+  // In (rising, rougher), a pause, out (longer, lower).
+  g.linearRampToValueAtTime(.16, at + .45);
+  g.linearRampToValueAtTime(.02, at + .7);
+  g.linearRampToValueAtTime(.12, at + .95);
+  g.linearRampToValueAtTime(0, at + 1.65);
+  band.frequency.setValueAtTime(700, at);
+  band.frequency.linearRampToValueAtTime(380, at + 1.6);
+  noise.connect(band).connect(level).connect(into);
+  noise.start(at);
+  noise.stop(at + 1.7);
+  return noise;
+}
+
 const files = import.meta.glob('./audio/sebi/**/*.{ogg,m4a}', { query: '?url', import: 'default', eager: true }) as
   Record<string, string>;
 
@@ -39,8 +65,11 @@ export function createVoice({ positional, volume }: VoiceOptions) {
   };
   let heard = -1;
   let fetched = 0;
-  let current: { source: AudioBufferSourceNode; panner?: PannerNode } | undefined;
+  let current: { source: AudioBufferSourceNode; panner?: PannerNode; fixed?: boolean } | undefined;
   let disposed = false;
+  /** The breath after his last line (M-029), cut by the next line. */
+  let breathing: AudioBufferSourceNode | undefined;
+  const hush = () => { try { breathing?.stop(); } catch { /* Already ended. */ } breathing = undefined; };
 
   /** Fetch every line of one variant ahead of time, one after another, so nothing waits on the network later. */
   async function preload(horror: boolean) {
@@ -88,8 +117,9 @@ export function createVoice({ positional, volume }: VoiceOptions) {
     const { context: ctx, out } = audio();
     // No tap or key yet on this page: nothing is queued for later.
     if (ctx.state !== 'running') return;
-    // One mouth: a new line cuts the one before it.
+    // One mouth: a new line cuts the one before it, and a breath still to come.
     try { current?.source.stop(); } catch { /* Already ended. */ }
+    hush();
     const source = ctx.createBufferSource();
     source.buffer = buffer;
     const gain = ctx.createGain();
@@ -99,12 +129,18 @@ export function createVoice({ positional, volume }: VoiceOptions) {
     if (positional && !centred && state.sebi) {
       panner = new PannerNode(ctx, { panningModel: 'equalpower', distanceModel: 'inverse', refDistance: 2.2, rolloffFactor: 1.4,
         maxDistance: 30 });
-      place(panner, state.sebi);
+      place(panner, state.sebi.say?.id === id && state.sebi.say.from || state.sebi);
       source.connect(panner).connect(gain);
     } else source.connect(gain);
     gain.connect(out);
-    const playing = current = { source, panner };
-    source.onended = () => { if (current === playing) current = undefined; };
+    const playing = current = { source, panner, fixed: !!(state.sebi?.say?.id === id && state.sebi.say.from) };
+    // Not after the lines said to this player face to face (the lecture), nor on the TV.
+    const breath = state.act === 3 && !centred;
+    source.onended = () => {
+      // A line cut by the next one gets no breath; one that ran out does (phones, horror act).
+      if (current === playing && breath && positional && !disposed) breathing = breathe(ctx, panner ?? gain, ctx.currentTime + .35);
+      if (current === playing) current = undefined;
+    };
     source.start();
   }
 
@@ -130,13 +166,16 @@ export function createVoice({ positional, volume }: VoiceOptions) {
           listener.setOrientation(fx, 0, fz, 0, 1, 0);
         }
       }
-      if (current?.panner && state.sebi) place(current.panner, state.sebi);
+      // A fake line stays where it was said from; his own voice follows him.
+      if (current?.panner && !current.fixed && state.sebi) place(current.panner, state.sebi);
       const late = lag(state.tick);
       const say = state.sebi?.say;
       // No line yet: a new round (a rematch starts his count again).
       if (!say) { heard = -1; return; }
       if (say.n === heard) return;
       heard = say.n;
+      // M-029: the fake voice is for the phones only (from an empty room); the TV's speakers would give it away.
+      if (say.from && !positional) return;
       // A line that started a while ago (this page just joined, or was offline) is not played late.
       if (state.tick - say.tick <= 1.5 * HZ && late < 1000) void speak(say.id, state, centred);
     },
@@ -148,6 +187,7 @@ export function createVoice({ positional, volume }: VoiceOptions) {
     dispose() {
       disposed = true;
       try { current?.source.stop(); } catch { /* Already ended. */ }
+      hush();
     },
   };
 }

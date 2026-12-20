@@ -61,6 +61,9 @@ function toMidnight(t: Setup) {
   // Step 6: this file is about the hunt after the stare, not the red-door errand (tests/m024-reddoor.test.ts).
   skipErrand(t.room);
   (t.inside.sebi as unknown as { alerts: number }).alerts = SEBI.alerts.filter((a) => a <= 16).length;
+  // M-029: this file is about his hunt, not the ceiling moment (tests/m029-horror.test.ts) or the director.
+  (t.inside.sebi as unknown as { ceilings: number }).ceilings = 2;
+  (t.inside as unknown as { director: { nextAt: number } }).director.nextAt = Infinity;
   t.room.tick();
   assert.ok(t.run(ACTS.stareTicks / HZ + 1, () => t.sebi().state !== 'Stare'));
 }

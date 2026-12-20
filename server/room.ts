@@ -3,6 +3,7 @@ import { ThermalRound } from './thermal.ts';
 import { radiatorStand, tvStand } from './navigation.ts';
 import { Items } from './items.ts';
 import { Advice, Ballot, type Reason } from './vote.ts';
+import { Director } from './horror.ts';
 import { allTargets, BARRICADE_DOOR, BLEED_ROOM, buildPoint, containerById, fusePoint, TRAP_ROOM, type BuildId, type ItemKind } from '../shared/level/items.ts';
 import { CHARACTERS, CHECK, GHOST, HABIT, HEAT, HZ, ITEMS, LURE, REDROOM, RESERVE_MS, RUN, STARS, WALK_SPEED, type Character } from '../shared/constants.ts';
 import { CLOTHES_FROM, doors, furniture, heaters, inRed, landmarks, mountPoint, RED, roomAt, rooms, spawns, type RoomId } from '../shared/level/apartment.ts';
@@ -86,6 +87,8 @@ export class Room {
   // ── M-028: the votes, and what the end of the round needs (stars, the recap's titles).
   private ballot = new Ballot();
   private advice = new Advice();
+  /** M-029: the horror act's changes of the flat. */
+  private director = new Director();
   /** Who last opened each radiator, and who switched the living TV on (the vote's truth). */
   private openedBy = new Map<RoomId, Character>();
   private tvBy?: Character;
@@ -238,6 +241,7 @@ export class Room {
     this.stat = freshStat();
     this.ballot = new Ballot();
     this.advice = new Advice();
+    this.director.reset(0);
     this.openedBy.clear();
     this.tvBy = undefined;
     this.catches.clear();
@@ -438,6 +442,28 @@ export class Room {
 
   get playing() { return this.phase === 'playing'; }
 
+  /** M-029 step 1: the horror act's director changes the flat where nobody is looking. */
+  private changes() {
+    if (!this.sebi || !this.ejects) return;
+    const now = this.round.elapsed;
+    this.director.tick({
+      now, act: this.round.act, hunting: this.sebi.hunting,
+      eyes: [...this.sessions.values()].filter((s) => s.character && s.socket && !s.ghost && !s.hidden).map((s) => s.pose),
+      closed: this.closed, stuck: this.locked,
+      tvOn: this.items.tvSince !== undefined,
+      // A pile of its own never pushes a player's pile out (the cap): only with room to spare (review M-029).
+      clothesInHall: this.clothes.length >= LURE.piles || this.clothes.some((pile) => roomAt(pile) === 'hall'),
+      pile: freeNear(landmarks.patrol.hall, this.closed), tvAt: tvStand(),
+      open: (door) => { this.closed = this.closed.filter((id) => id !== door); },
+      clothes: () => {
+        const at = freeNear(landmarks.patrol.hall, this.closed);
+        this.clothes.push({ id: ++this.piles, x: at.x, z: at.z, since: now });
+        if (this.clothes.length > LURE.piles) this.clothes.shift();
+      },
+      tv: () => { this.items.tvSince = now; this.tvBy = undefined; },
+    });
+  }
+
   /** M-027: doors nobody opens right now (a barricade holding). */
   private get locked(): string[] {
     const barricade = this.items.builds.get('barricade')!;
@@ -508,6 +534,7 @@ export class Room {
       heat: this.heatControls() });
     if (this.sebi?.snapshot().state === 'RedCheck' || this.red.thermostat !== 'ice' && !this.redOccupied()) this.red.alarm = false;
     this.noises = [];
+    this.changes();
     // After the reset: the creak of a forced red door is heard on his next tick.
     this.leaving(held.character);
     this.breath();
@@ -573,8 +600,18 @@ export class Room {
       .filter((at) => !blocked(at, this.closed) && roomAt(at) === roomAt(redPoints.hall));
   }
 
+  /** M-029 step 3: the living player in the red room, if any (ghosts drift in and out as they like). */
+  private redInside(): Character | undefined {
+    // The one he holds by the ear is on the way out (his, not theirs): not counted. Nor is a dropped phone: it would
+    // lock the door (and the thermostat in the ice) until it came back.
+    const held = this.sebi?.frozen();
+    return [...this.sessions.values()].find((s) => s.character && s.socket && s.character !== held && !s.ghost && inRed(s.pose))?.character ?? undefined;
+  }
+
   /** The red door and what is behind it. */
   private redUse(player: Session, kind: 'red' | 'clue' | 'take' | 'hang', id: string) {
+    // One living player at a time: the others find the door shut until they come out (fun pass §2 D, "on your own").
+    if (kind === 'red' && this.redInside() && this.redInside() !== player.character) return;
     if (kind === 'red') {
       // Through the red door: into the copy of Sebi's room, just inside its door.
       player.pose = { ...redPoints.entry, yaw: Math.PI / 2 };
@@ -694,7 +731,8 @@ export class Room {
     if (lure.kind === 'zara' || lure.kind === 'cupon') this.items.remove(Number(lure.id));
     if (lure.kind === 'tv') {
       this.items.tvSince = undefined;
-      this.blame('tv', undefined, this.tvBy);
+      // A TV that switched itself on (M-029's director) has nobody to blame: no vote (review M-029).
+      if (this.tvBy) this.blame('tv', undefined, this.tvBy);
     }
     if (lure.kind === 'clothes') this.clothes = this.clothes.filter((pile) => String(pile.id) !== lure.id);
     if (lure.kind === 'water') this.water.delete(lure.id);
@@ -1091,7 +1129,8 @@ export class Room {
       windows: [...this.windows], clothes: this.clothes.map(({ id, x, z }) => ({ id, x, z })), water: [...this.water.keys()],
       knock: this.knock,
       red: this.round.act === 3 ? { thermostat: this.red.thermostat, at: this.red.at, found: [...this.red.found], wrong: this.red.wrong,
-        opened: this.red.opened, ping: this.red.ping && this.red.ping.until > this.round.elapsed ? this.red.ping : undefined } : undefined,
+        opened: this.red.opened, ping: this.red.ping && this.red.ping.until > this.round.elapsed ? this.red.ping : undefined,
+        ...(this.redInside() ? { inside: this.redInside() } : {}) } : undefined,
       sebi: this.sebi?.snapshot(),
       participants: this.phase === 'won' ? [...this.participants] : undefined,
       allOut: this.phase === 'lost' && this.round.allOut ? true : undefined,

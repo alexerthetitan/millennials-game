@@ -146,6 +146,10 @@ test('Room: a called chase outlasts a plain one (6 s); a called player who hides
 
 test('Room: a player hiding when called is not found; a lone player gets no vote; the living TV starts one too', () => {
   const { room, inside, session, socket } = start(['alex', 'rada']);
+  // A TV nobody switched on (M-029's director) starts no vote; one a player switched on does.
+  inside.fix({ kind: 'tv', id: 'living', x: 0, z: 0, since: 0 });
+  assert.equal(room.snapshot().vote, undefined);
+  (inside as unknown as { tvBy: string }).tvBy = 'alex';
   inside.fix({ kind: 'tv', id: 'living', x: 0, z: 0, since: 0 });
   assert.equal(room.snapshot().vote?.reason, 'tv');
   room.vote(socket('alex'), 'rada');

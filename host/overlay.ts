@@ -278,7 +278,8 @@ export function createOverlay(canvas: HTMLCanvasElement) {
       lastAlerts = npc.alerts;
       flashUntil = state.tick + 2 * HZ;
     }
-    if (npc?.say && npc.say.n !== said) {
+    // The fake voice (M-029) has no caption on the TV: it is heard only on the phones, from an empty room.
+    if (npc?.say && npc.say.n !== said && !npc.say.from) {
       said = npc.say.n;
       caption = voice[npc.say.id] ?? '';
       captionUntil = state.tick + Math.max(3 * HZ, caption.length * 1.4);

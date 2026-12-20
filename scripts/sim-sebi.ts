@@ -110,6 +110,7 @@ function simulate(index: number) {
   // round), catches per phase (a catch in the tea is a failure), and hunts that never started.
   const phaseRuns: Record<string, number[]> = { calm: [], signs: [], hunt: [], release: [] };
   let phaseTicks = 0, phaseName = 'calm', teaCatches = 0, huntCatches = 0, calmCatches = 0, badPhase = 0;
+  let ceilingsSeen = 0;
   // A talk the player asked for is not a catch.
   let talkedAt = -1, huntCaught = false, huntsStarted = 0;
   const linesSaid: { id: string; at: number; act: number }[] = [];
@@ -525,7 +526,10 @@ function simulate(index: number) {
       huntCaught = false;
       events.push(`${seconds(round.elapsed)}s cycle ${phaseName} → ${phaseNow} after ${seconds(phaseTicks)} s`);
       const order = { calm: 'signs', signs: 'hunt', hunt: 'release', release: 'calm' } as Record<string, string>;
-      if (order[phaseName] !== phaseNow && !(phaseName === 'signs' && phaseNow === 'release') && !(phaseNow === 'calm' && round.flipTick !== undefined && round.elapsed - round.flipTick <= 2)) badPhase++;
+      // M-029: a ceiling moment replaces the signs (calm → hunt) once or twice in act 3.
+      const fromCeiling = phaseName === 'calm' && phaseNow === 'hunt' && seb.ceilings > ceilingsSeen;
+      ceilingsSeen = seb.ceilings;
+      if (order[phaseName] !== phaseNow && !fromCeiling && !(phaseName === 'signs' && phaseNow === 'release') && !(phaseNow === 'calm' && round.flipTick !== undefined && round.elapsed - round.flipTick <= 2)) badPhase++;
       if (phaseNow === 'hunt') huntsStarted++;
       phaseName = phaseNow;
       phaseTicks = 0;
@@ -593,6 +597,8 @@ function simulate(index: number) {
     knocks, followed, reached, ignoredIn,
     iceAt: iceAt === undefined ? '-' : seconds(iceAt), hungAt: hungAt === undefined ? '-' : seconds(hungAt), cracks: found.length,
     wrongUses, slipsFound, carrierCaught, redChecks, longestAway: seconds(longestAway), redCracksOut,
+    // M-029: the ceiling moments and the fake voice lines of the round.
+    ceilings: seb.ceilings, fakes: seb.fakes,
     outcomes, takenClothes: taken.clothes, takenWater: taken.water, takenLight: taken.light, roomTicks, events,
   };
 }
@@ -689,6 +695,7 @@ const lecturesPerRound = results.map((r) => r.caughtLectures);
   const pools = ['R', 'T', 'H', 'C', 'P', 'E', 'D', 'X'].map((k) => `${k} ${all.filter((l) => l.id[0] === k && /^[A-Z]\d$/.test(l.id)).length}`);
   const lost = results.map((r) => r.lost.split('/').map(Number)).reduce((a, [x, y]) => [a[0] + x, a[1] + y], [0, 0]);
   console.log(`Hunts with no catch that ended with a "lost you" line: ${lost[0]}/${lost[1]}`);
+  console.log(`M-029: ceiling moments per round ${results.map((r) => r.ceilings).join(' ')}; fake voice lines per round ${results.map((r) => r.fakes).join(' ')}`);
   console.log(`Voice: ${(all.length / minutes).toFixed(1)} lines a minute (act 3 ${(all.filter((l) => l.act === 3).length / Math.max(1, results.reduce((a, r) => a + (r.flipAt === '-' ? 0 : (+r.seconds - +r.flipAt) / 60), 0))).toFixed(1)}), non-urgent repeats within 4 min ${repeats}; v2 pools heard: ${pools.join(', ')}`);
   const count = (re: RegExp) => all.filter((l) => re.test(l.id)).length;
   const moves = results.reduce((a, r) => a + r.thermostatMoves, 0), closes = results.reduce((a, r) => a + r.radiatorsClosed, 0);

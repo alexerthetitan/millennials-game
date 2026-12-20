@@ -129,7 +129,8 @@ test('the horror act hunt warning is soft', () => {
   Object.assign(round, { act: 3 });
   const sebi = new Sebi(0);
   const w = world({ round, closed: [], dark: [], players: [] });
-  Object.assign(sebi as unknown as Record<string, unknown>, { cycleLeft: 1, state: 'Investigate', path: [] });
+  // M-029: both ceiling moments already used, so this calm ends with the signs.
+  Object.assign(sebi as unknown as Record<string, unknown>, { cycleLeft: 1, state: 'Investigate', path: [], ceilings: 2 });
   for (let i = 0; i < 5 && sebi.snapshot().cycle?.phase !== 'signs'; i++) { round.tick(); sebi.tick(w); }
   assert.equal(sebi.snapshot().cycle?.phase, 'signs');
   assert.match(sebi.snapshot().say!.id, /^H[1-4]$/);

@@ -137,7 +137,7 @@ body.in-game {
 #breath { position: absolute; inset: 0; z-index: 6; display: grid; place-content: center; justify-items: center; gap: 1.6cqh;
   background: radial-gradient(circle at 50% 46%, #0000 18%, #05080dcc 70%); color: #fff6db; text-align: center;
   font-weight: 800; pointer-events: none }
-#breath[hidden], #sweater[hidden], #draft[hidden] { display: none }
+#breath[hidden], #sweater[hidden], #draft[hidden], #redbusy[hidden] { display: none }
 #breath i { width: 30cqh; height: 30cqh; border-radius: 50%; border: .9cqh solid #ff5a4c; background: #ff5a4c33;
   pointer-events: auto; touch-action: none; animation: heartbeat .9s ease-in-out infinite }
 #breath.held i { background: #76e2c255; border-color: #76e2c2; animation-duration: 1.5s }
@@ -148,6 +148,8 @@ body.in-game {
   border-radius: 99px; font-weight: 800; font-size: 3.4cqh; pointer-events: none; white-space: nowrap }
 #sweater { bottom: 9cqh; background: #ffd658; color: #111e2c }
 #draft { top: 13cqh; background: #bfe6ffe6; color: #0e2a40 }
+#redbusy { position: absolute; left: 50%; bottom: 22cqh; transform: translateX(-50%); z-index: 5; padding: 1.2cqh 3cqh; border-radius: 99px;
+  font-weight: 800; font-size: 3.4cqh; pointer-events: none; white-space: nowrap; background: #8b0f18f0; color: #fff }
 #carry { position: absolute; left: 50%; top: 21cqh; transform: translateX(-50%); z-index: 5; padding: 1.2cqh 3cqh;
   border-radius: 99px; font-weight: 800; font-size: 3.2cqh; pointer-events: none; white-space: nowrap;
   background: #c3a0ffe6; color: #111e2c }
@@ -279,6 +281,8 @@ body.desktop #rotate { display: none !important }
 #keys { position: absolute; left: calc(var(--edge) + var(--left)); bottom: calc(var(--edge) + var(--bottom)); z-index: 4; padding: 1cqh 2.2cqh;
   border-radius: 1.4cqh; background: #101f34c9; color: #dfe9f5; font-size: min(2.5cqh, 22px); font-weight: 700; pointer-events: none; max-width: 38cqw }
 #keys[hidden], #lock[hidden], #menu[hidden] { display: none }
+/* M-028 tester: the click-to-look hint never peeks out from under the vote card. */
+.play:has(#poll:not([hidden])) #lock { display: none }
 #lock { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); z-index: 4; padding: 1.6cqh 3.4cqh; border-radius: 99px;
   background: #101f34e6; color: #fff8df; font-size: 3.4cqh; font-weight: 800; pointer-events: none }
 #menu { position: absolute; inset: 0; z-index: 9; display: grid; place-content: center; justify-items: center; gap: 2.4cqh;

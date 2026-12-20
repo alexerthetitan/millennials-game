@@ -28,14 +28,14 @@ function crosses(from: Point, to: Point, box: Rect) {
 }
 
 /** `range`: a fixed sight range instead of the lit/dark one (the horror act: he sees the torches). */
-export function sees(from: Intent, target: Point, closed: string[], dark: string[], range?: number): boolean {
+export function sees(from: Intent, target: Point, closed: string[], dark: string[], range?: number, halfCone: number = SEBI.halfCone): boolean {
   // The red room is Sebi's room again, far from the flat: nobody sees in or out of it.
   if (inRed(from) !== inRed(target)) return false;
-  if (inRed(from)) return sees(fromRed(from), fromRed(target), [], dark, range);
+  if (inRed(from)) return sees(fromRed(from), fromRed(target), [], dark, range, halfCone);
   const dx = target.x - from.x, dz = target.z - from.z;
   const distance = Math.hypot(dx, dz);
   if (distance > (range ?? (dark.includes(roomAt(target)) ? SEBI.darkSight : SEBI.sight))) return false;
-  if (-Math.sin(from.yaw) * dx - Math.cos(from.yaw) * dz < distance * Math.cos(SEBI.halfCone) - 1e-8) return false;
+  if (-Math.sin(from.yaw) * dx - Math.cos(from.yaw) * dz < distance * Math.cos(halfCone) - 1e-8) return false;
   return !occluders.some((box) => crosses(from, target, box))
     && !doors.some((d) => closed.includes(d.id) && crosses(from, target, d.box));
 }

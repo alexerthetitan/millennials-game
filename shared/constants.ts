@@ -94,7 +94,10 @@ export const TALK = { gapTicks: 20 * HZ, horrorGapTicks: 40 * HZ, repeatTicks: 2
   /** Act 3: he whispers X5 at a player this close to the red door (outside it). */
   redDoorRange: 2.5,
   /** News held back by his own sentence is said when it ends, if that is within this long. */
-  queueTicks: 5 * HZ } as const;
+  queueTicks: 5 * HZ,
+  /** M-029: the fake voice waits this long after any line of his; in the horror act a pool picks a line of at most
+   *  `horrorShort` seconds when it has one (the talk budget itself is halved since M-026: horrorGapTicks). */
+  fakeGapTicks: 15 * HZ, horrorShort: 3 } as const;
 
 /** Lures (gameplay v2 §6b): clothes thrown on the floor, a light a player switched on, water left running. He walks
  *  over, fixes it for `fixTicks`, and ignores that kind of lure for `cooldownTicks` from the moment it pulled him
@@ -169,3 +172,12 @@ export const VOTE = { ticks: 5 * HZ, showTicks: 4 * HZ, callTicks: 25 * HZ } as 
 /** M-028: stars at the end of a won round: 1 won, 2 + nobody became a ghost, 3 + under `fastTicks` or every lecture
  *  passed (no wrong answer). */
 export const STARS = { fastTicks: 11 * 60 * HZ } as const;
+
+/** M-029, the horror act's systems. `changeTicks`: one change of the flat every 40–60 s where nobody looks; `lookRange`
+ *  / `lookHalfCone`: what a phone is taken to see from another room (wider than Sebi's cone). */
+export const HORROR = { changeTicks: [40 * HZ, 60 * HZ], lookRange: 12, lookHalfCone: Math.PI / 3,
+  /** The fake voice: at most once per 90 s, on average 30 s after that once he is quiet. */
+  fakeTicks: 90 * HZ, fakeMeanTicks: 30 * HZ,
+  /** Sebi on the ceiling (§8): at most twice in act 3 (the second time at even odds); 1 s to climb, 2 s to turn his
+   *  face to the camera, 2.5 s staring (the TV zooms that feed; X1), then the hunt starts from that room. */
+  ceilings: 2, walkTicks: 20 * HZ, climbTicks: HZ, turnTicks: 2 * HZ, stareTicks: 2.5 * HZ, ceilingFrom: 2.2 } as const;

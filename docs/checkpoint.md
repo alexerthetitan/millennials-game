@@ -33,7 +33,7 @@ repo copy). Briefs: `logs/m026/tester-brief.md`, `logs/m026/reviewer-brief.md`; 
   tea line). Report written: Codex/Reports/M-026 - report.md. M-026 DONE.
 - NEXT was M-027.
 
-## M-027 · Items, inventory, co-op builds, TV video · DONE in code (report still to write)
+## M-027 · Items, inventory, co-op builds, TV video · DONE (report written)
 - Steps 1–5 DONE (commit d140467), step 6 TV video DONE (commit cc6b681; reviewer-2 fixes in: blank map first, play()
   back-off, prepare()). Tester-2 re-check (logs/m027/tester-2/): 0 console errors in 11 runs; shut/full bag/bag/TV PASS;
   stale USE label after unpicking fixed in the M-028 steps 1–2 commit. Visual notes for the report (not fixed): fridge
@@ -41,7 +41,7 @@ repo copy). Briefs: `logs/m026/tester-brief.md`, `logs/m026/reviewer-brief.md`; 
   visible on any camera feed, "USE" in English when the bag is full, trap tag reads like a bag count.
 - Still to do: Codex/Reports/M-027 - report.md (spawn table from SPAWNS; fps re-measure quietly with logs/m027/look/fps.ts).
 
-## M-028 · Blame vote, stars, recap · IN PROGRESS
+## M-028 · Blame vote, stars, recap · DONE (report written)
 - Steps 1–2 (vote + group lecture advice) DONE (commit "M-028: steps 1-2"). Reviewer-1 8 findings: 1–5, 7 fixed, 6 is a
   question (stars with no lectures), 8 minor. Sims after the fixes: sebi 20/20; run 17/20 wins, flip 6.7, win 12.1, polls
   8.6/round, stars 1★×12 2★×5. Look shots logs/m028/look/a-*, b-* (laptop card re-shot after the CSS fix).
@@ -50,7 +50,16 @@ repo copy). Briefs: `logs/m026/tester-brief.md`, `logs/m026/reviewer-brief.md`; 
 - Step 4 DONE (commit "M-028: step 4"): host/recorder.ts + host/recap.ts. Reviewer-2: 1 bug (the last ghost of a lost
   round) fixed + vote id + empty text + whole-frame timing (capture frame 10.10 ms vs mean 10.79 ms; the copy 0.20 ms).
   Look runs logs/m028/look/r-*, r2-*. M-028 tester running in the worktree scratchpad/m028-t (logs/m028/tester/ there).
-- Next: tester results → fixes, then Codex/Reports/M-028 - report.md, then M-029 (draft director in scratchpad/horror.ts).
+- Tester: 6/6 PASS; its laptop lock-hint note is fixed in client/style.css (lands with the M-029 commit).
+
+## M-029 · Systemic horror · IN PROGRESS (all 5 steps coded, uncommitted at the time of writing)
+- Steps 1–5 in the working tree: server/horror.ts (Director), fake voice (sebi.fake), red one-at-a-time + TV inset
+  (host/inset.ts), Sebi on the ceiling (state 'Ceiling', snapshot sebi.ceiling, client pose in shared/world.ts), horror
+  talk (short lines first in act 3, a synthesised breath after his lines on phones in act 3).
+- check passes; sims: sebi 20/20 (ceilings 1–2 a round, fakes 0–2), run 17/20, win 12.2 min.
+- Look runs logs/m029/look/d-*, r2-*, c2-* (looked at). Reviewer + tester launched on the whole diff.
+- Next: fixes from the reviewer/tester → one commit "M-029: steps 1-5" (shared files; DECISIONS entry) → report →
+  STATUS: ALL_DONE in vault + repo Codex/PROGRESS.md → remove worktrees head026, m027-head, m028-t.
 
 ## Audio files available (added by Claude lead, 2026-12-20, between runs)
 - SFX in `shared/audio/sfx/<cue>.m4a`, already wired in `shared/sound.ts` (17 of 21 cues): powerCut, teethGrind, footstep,

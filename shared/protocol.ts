@@ -167,6 +167,8 @@ export interface RedState {
   opened: boolean;
   /** A ghost's ping: this difference glows for the living until tick `until`. */
   ping?: { id: string; until: number };
+  /** M-029: the living player in the red room (it lets in one at a time). */
+  inside?: Character;
 }
 
 /** `host`: the TV's own browser tried to join as a player (M-023: the host never plays). */
@@ -242,11 +244,13 @@ export interface LectureView {
 export type LureKind = 'clothes' | 'light' | 'water' | 'radiator' | 'zara' | 'cupon' | 'tv';
 export type SebiState = 'Routine' | 'GoToThermostat' | 'Investigate' | 'Lecture'
   | 'Debate' | 'Distracted' | 'EjectPlayer' | 'Stare' | 'Check' | 'Hunt' | 'Stuck' | 'Carry' | 'RedCheck'
-  | 'Signs' | 'Tea' | 'Relocate';
+  | 'Signs' | 'Tea' | 'Relocate' | 'Ceiling';
 /** M-026: where Sebi is in his rhythm (see CYCLE). */
 export type CyclePhase = 'calm' | 'signs' | 'hunt' | 'release';
 export interface SebiSnapshot extends Intent {
   state: SebiState;
+  /** M-029 step 4: he is on the ceiling of `room`, staring at its camera; `zoom` while the TV fills the screen with it. */
+  ceiling?: { room: RoomId; zoom: boolean };
   activity: string;
   variant: number;
   alerts: number;
@@ -263,7 +267,8 @@ export interface SebiSnapshot extends Intent {
   /** His latest voice line (id from the voice manifest) and its running number, so each is played once. */
   /** `tick`: when he started it, so a page that was away does not play an old line late. */
   /** `soft`: played quieter (the horror act's hunt warning). */
-  say?: { id: string; n: number; tick: number; soft?: boolean };
+  /** `from`: M-029's fake voice, said from another room than his (the voice plays there; the TV shows where he is). */
+  say?: { id: string; n: number; tick: number; soft?: boolean; from?: { x: number; z: number } };
   /** The lure he is walking to or fixing. */
   lure?: { kind: LureKind; id: string };
   /** Seconds left of the gas bill: the safe window the TV announces. */

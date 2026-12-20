@@ -75,6 +75,11 @@ export const controls = {
   talk: 'VORBĂ', talkTo: 'Ia-l la vorbă pe Sebi',
   hang: 'PUNE', hangUp: 'Pune termostatul la loc pe perete', takeThermostat: 'Ia termostatul',
   redDoor: 'Intră pe ușa roșie', leave: 'Ține apăsat ca să ieși', touch: 'Atinge obiectul',
+  // M-029: the red room takes one living player at a time.
+  redBusy: 'ÎNCHIS', redBusyAria: (name: string) => `Ușa roșie nu se deschide: ${name} e înăuntru`,
+  redBusyHint: (name: string) => `Ușa nu se deschide: ${name} e înăuntru`,
+  /** The TV's large red-room feed. */
+  redInside: (name: string) => `Camera roșie · ${name}`,
   // M-027: furniture, items, builds.
   openUp: 'DESCHIDE', shut: 'ÎNCHIDE', pick: 'IA', place: 'PUNE', throwIt: 'ARUNCĂ', give: 'DĂ-I', wear: 'POARTĂ',
   tvOn: 'PORNEȘTE', fuseIn: 'PUNE',
@@ -191,7 +196,7 @@ export const monitor = {
     Routine: 'Rutină', GoToThermostat: 'Spre termostat', Investigate: 'Investighează',
     Lecture: 'Predică', Debate: 'Dezbatere', Distracted: 'Distras', EjectPlayer: 'Duce de ureche', Stare: 'Se uită fix',
     Check: 'Verifică ascunzătorile', Hunt: 'Vânează', Stuck: 'Blocat la vorbă',
-    Carry: 'Duce termostatul', RedCheck: 'Verifică ușa roșie', Signs: 'Se uită după voi', Tea: 'Își face ceai',
+    Carry: 'Duce termostatul', RedCheck: 'Verifică ușa roșie', Signs: 'Se uită după voi', Tea: 'Își face ceai', Ceiling: 'Pe tavan',
     Relocate: 'Mută termostatul',
   },
   visible: 'Vede',

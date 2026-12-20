@@ -251,6 +251,8 @@ test('the red room is unreachable before the flip', () => {
 test('the flat cools 1 °C / 20 s while the thermostat is away, never under 16; not once it hangs again', () => {
   const t = setup(['alex']);
   toIce(t);
+  // M-029: the horror act's director held off for this test (it only changes what this test does not look at).
+  (t.inside as unknown as { director: { nextAt: number } }).director.nextAt = Infinity;
   t.inside.round.temperature = 18;
   t.run(20);
   assert.equal(t.room.snapshot().temperature, 17);
@@ -453,7 +455,10 @@ test('the thermostat is never lost: caught in the flat or in the red room, a dro
   toIce(v);
   enter(v, 'alex');
   crack(v, 'alex');
-  enter(v, 'rada');
+  // M-029: the door lets in one living player at a time; the take race is still checked with rada put inside.
+  v.use('rada', 'red', RED.door, doorMiddle);
+  assert.equal(inRed(v.session('rada').pose), false, 'the red door does not open while alex is inside');
+  v.session('rada').pose = { ...redPoints.entry, yaw: Math.PI / 2 };
   const ya = v.aim('alex', 'take', 'thermostat', redPoints.ice);
   const yr = v.aim('rada', 'take', 'thermostat', redPoints.ice);
   v.room.use(v.socket('alex'), { kind: 'take', yaw: ya, id: 'thermostat' });
@@ -526,4 +531,20 @@ test('the creak of the forced red door is heard (he turns toward it)', () => {
   t.place('alex', parked);
   t.run(.2);
   assert.equal(t.sebi().state, 'Investigate', `he heard the creak (${t.sebi().state})`);
+});
+
+test('M-029: one at a time in the red room; a player whose phone dropped inside does not lock it', () => {
+  const t = setup();
+  toIce(t);
+  (t.inside as unknown as { director: { nextAt: number } }).director.nextAt = Infinity;
+  enter(t, 'alex');
+  assert.equal(t.red()?.inside, 'alex');
+  // Rada at the door: refused.
+  t.use('rada', 'red', RED.door, doorMiddle);
+  assert.ok(!inRed(t.session('rada').pose), 'rada waits outside');
+  // Alex's phone drops: the door is free again.
+  t.room.disconnect(t.socket('alex'));
+  t.room.tick();
+  assert.equal(t.red()?.inside, undefined);
+  enter(t, 'rada');
 });
