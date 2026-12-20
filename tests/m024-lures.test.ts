@@ -3,7 +3,7 @@ import test from 'node:test';
 import { Room } from '../server/room.ts';
 import { Sebi, type Lure, type Noise } from '../server/sebi.ts';
 import type { ThermalRound } from '../server/thermal.ts';
-import { ACTS, HZ, LURE, SEBI } from '../shared/constants.ts';
+import { ACTS, HZ, ITEMS, LURE, SEBI } from '../shared/constants.ts';
 import { CLOTHES_FROM, landmarks, roomAt, rooms, taps } from '../shared/level/apartment.ts';
 import { approach, pieceRoom, targetsInView } from '../shared/level/motion.ts';
 import { center, facing, piece, skipErrand, world } from './places.ts';
@@ -11,7 +11,7 @@ import { center, facing, piece, skipErrand, world } from './places.ts';
 // M-024 step 3, "Lures" (gameplay v2 §6b): clothes on the floor, a light a player switched on, water left running.
 const code = 'LURE';
 type Pose = { x: number; z: number; yaw: number };
-type Session = { character: string | null; pose: Pose; hidden?: string; carrying?: string };
+type Session = { character: string | null; pose: Pose; hidden?: string; carrying?: string; items?: string[] };
 type InnerSebi = { pose: Pose; path: unknown[]; state: string; frozen(): string | undefined };
 type Inside = { sessions: Map<string, Session>; round: ThermalRound; sebi: InnerSebi; closed: string[]; dark: string[];
   lures(): Lure[] };
@@ -25,7 +25,6 @@ const livingSwitch = rooms.find((r) => r.id === 'living')!.switch;
 const atLivingSwitch = { x: livingSwitch.x, z: livingSwitch.z - .5 };
 /** In the hall, looking at the living-room door and the room behind it (10 m sight for lit rooms). */
 const hallLookingIn = { x: 6.0, z: 5.6, yaw: facing({ x: 6.0, z: 5.6 }, landmarks.patrol.living) };
-const dial = center(piece('thermostat').box);
 
 function start() {
   const room = new Room(code, undefined, { ejects: false, freeTalk: true });
@@ -53,20 +52,19 @@ function start() {
     for (let i = 0; i < max; i++) { each?.(); room.tick(); if (done()) return true; }
     return false;
   };
-  /** Alex takes a pile at Sebi's dresser and throws it down at `at`. Returns the tick of the drop. */
+  /** Alex throws Sebi's clothes (M-027: an item from his dresser) down at `at`. Returns the tick of the throw. */
   const throwClothes = (at: { x: number; z: number }) => {
-    place('alex', { ...atDresser, yaw: facing(atDresser, center(dresser)) });
-    use('alex', 'clothes', CLOTHES_FROM);
-    assert.equal(session('alex').carrying, 'clothes', 'picked up');
+    const alex = session('alex');
+    alex.items = ['haine'];
     place('alex', at);
-    use('alex', 'drop', 'clothes');
-    assert.equal(session('alex').carrying, undefined, 'thrown down');
+    room.use('one', { kind: 'item', yaw: alex.pose.yaw, slot: 0, id: 'haine' });
+    assert.deepEqual(alex.items, [], 'thrown down');
     return inside.round.elapsed;
   };
   return { room, inside, session, place, use, input, sebi, until, throwClothes };
 }
 
-test('clothes: he notices the pile from another room after the delay, walks over, picks it up in 4 s, says L05, goes back', () => {
+test('clothes: he notices the pile from another room after the delay, walks over, folds it in 10 s, says L05, goes back', () => {
   const t = start();
   const dropped = t.throwClothes(living);
   const pile = t.room.snapshot().clothes;
@@ -82,7 +80,7 @@ test('clothes: he notices the pile from another room after the delay, walks over
   const said = t.inside.round.elapsed;
   assert.ok(Math.hypot(t.sebi().x - pile[0].x, t.sebi().z - pile[0].z) < .5, 'at the pile');
   assert.ok(t.until(() => t.room.snapshot().clothes.length === 0, 10 * HZ), 'pile gone');
-  assert.ok(Math.abs(t.inside.round.elapsed - said - (LURE.fixTicks - 1)) <= 1, `fix took ${t.inside.round.elapsed - said} ticks`);
+  assert.ok(Math.abs(t.inside.round.elapsed - said - (ITEMS.foldTicks - 1)) <= 1, `fix took ${t.inside.round.elapsed - said} ticks`);
   assert.equal(t.sebi().state, 'Routine', 'back to the routine');
   assert.equal(t.sebi().lure, undefined);
 });
@@ -189,50 +187,37 @@ test('cooldown: 30 s per kind from the pull; a second pile during it is ignored,
   assert.equal(t.room.snapshot().clothes.length, 0);
 });
 
-test('carrying: only drop is offered, no heating or hiding; piles are capped; hidden or caught players cannot pick up', () => {
+test('M-027: his clothes are an item in his dresser; hidden or caught players cannot pick them up; piles are capped', () => {
   const t = start();
   const pose = { ...atDresser, yaw: facing(atDresser, center(dresser)) };
-  assert.deepEqual(targetsInView(pose, pose.yaw).map((o) => o.kind), ['clothes']);
-  assert.deepEqual(targetsInView(pose, pose.yaw, { carrying: 'clothes' }).map((o) => o.kind), ['drop']);
-  const atDial = landmarks.thermostat;
-  assert.deepEqual(targetsInView(atDial, facing(atDial, dial), { carrying: 'clothes' }).map((o) => o.kind), ['drop']);
-  // Carrying, a held USE at the dial does not heat.
+  const view = () => t.room.snapshot().items!;
+  assert.ok(!targetsInView(pose, pose.yaw).some((o) => (o.kind as string) === 'clothes'), 'no clothes target any more');
+  const alex = t.session('alex');
   t.place('alex', pose);
-  t.use('alex', 'clothes', CLOTHES_FROM);
-  assert.equal(t.room.snapshot().players.find((p) => p.character === 'alex')!.carrying, 'clothes', 'in the snapshot');
-  t.place('alex', atDial);
-  for (let i = 0; i < 2 * HZ; i++) { t.input('alex', facing(atDial, dial), true); t.room.tick(); }
-  assert.equal(t.room.snapshot().heating, false, 'cannot heat with full arms');
-  t.use('alex', 'door', 'sebi');
-  assert.equal(t.session('alex').carrying, 'clothes', 'a door USE does nothing while carrying');
-  t.room.hide('one', 'sebi');
-  assert.equal(t.session('alex').hidden, undefined, 'cannot hide with full arms');
-  t.use('alex', 'drop', 'clothes');
+  t.use('alex', 'open', CLOTHES_FROM);
+  assert.ok(view().open.includes(CLOTHES_FROM), 'the dresser opens');
+  const clothes = view().things.find((thing) => thing.kind === 'haine')!;
+  assert.equal(clothes.in, CLOTHES_FROM);
+  // In front of that drawer (the dresser is 2.3 m long).
+  const before = { x: clothes.x, z: clothes.z - .75 };
+  t.place('alex', { ...before, yaw: facing(before, clothes) });
+  // Hidden: USE only comes out.
+  alex.hidden = 'sebi';
+  t.use('alex', 'pick', String(clothes.id));
+  assert.equal(alex.items?.length ?? 0, 0, 'hidden cannot pick up');
+  alex.hidden = undefined;
+  t.inside.sebi.frozen = () => 'alex';
+  t.use('alex', 'pick', String(clothes.id));
+  assert.equal(alex.items?.length ?? 0, 0, 'caught cannot pick up');
+  delete (t.inside.sebi as Partial<InnerSebi>).frozen;
+  t.use('alex', 'pick', String(clothes.id));
+  assert.deepEqual(alex.items, ['haine']);
   // Max piles.
   for (let i = 0; i < LURE.piles + 2; i++) t.throwClothes({ x: 6 + i * .3, z: 9.4 });
   const piles = t.room.snapshot().clothes;
   assert.equal(piles.length, LURE.piles, 'capped');
-  const thrown = 1 + LURE.piles + 2;
+  const thrown = LURE.piles + 2;
   assert.deepEqual(piles.map((p) => p.id), Array.from({ length: LURE.piles }, (_, i) => thrown - LURE.piles + 1 + i), 'oldest piles go first');
-  // Hidden: USE only comes out.
-  const alex = t.session('alex');
-  t.place('alex', pose);
-  alex.hidden = 'sebi';
-  t.use('alex', 'clothes', CLOTHES_FROM);
-  assert.equal(alex.carrying, undefined, 'hidden cannot pick up');
-  alex.hidden = undefined;
-  // Caught (held by the ear or lectured): no pick up; being caught empties the arms.
-  t.inside.sebi.frozen = () => 'alex';
-  t.use('alex', 'clothes', CLOTHES_FROM);
-  assert.equal(alex.carrying, undefined, 'caught cannot pick up');
-  delete (t.inside.sebi as Partial<InnerSebi>).frozen;
-  t.use('alex', 'clothes', CLOTHES_FROM);
-  assert.equal(alex.carrying, 'clothes');
-  // Step 4: the arms empty where the Room places the captive (on the ear walk and in the kitchen lecture).
-  t.inside.sebi.frozen = () => 'alex';
-  (t.inside.sebi as unknown as { captive: () => object }).captive = () => ({ character: 'alex', x: alex.pose.x, z: alex.pose.z });
-  t.room.tick();
-  assert.equal(alex.carrying, undefined, 'caught: the clothes are gone');
 });
 
 test('act 3 (the hunt): a pile dropped in the hunt pulls him out of it (design §7); light lures are impossible', () => {
@@ -289,7 +274,7 @@ test('running footsteps next to him while he fixes a pile do not stop the fix (a
   }
   assert.ok(saidAt !== undefined, 'reached the pile');
   assert.ok(fixedAt !== undefined, 'the fix ends');
-  assert.ok(Math.abs(fixedAt! - saidAt! - (LURE.fixTicks - 1)) <= 1, `fix took ${(fixedAt! - saidAt!) / HZ} s with footsteps`);
+  assert.ok(Math.abs(fixedAt! - saidAt! - (ITEMS.foldTicks - 1)) <= 1, `fix took ${(fixedAt! - saidAt!) / HZ} s with footsteps`);
   assert.ok(!states.has('Investigate'), `did not turn for the footsteps while fixing: ${[...states]}`);
 });
 

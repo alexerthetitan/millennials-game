@@ -3,6 +3,7 @@
 import { HZ, REDROOM, type Character } from './constants.ts';
 import { inRed, RED, doors } from './level/apartment.ts';
 import type { Snapshot } from './protocol.ts';
+import { containerById } from './level/items.ts';
 import type { SoundName } from './sound.ts';
 
 export interface Cue { name: SoundName; volume: number }
@@ -41,6 +42,22 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     if (player.ghost && !was?.ghost) add('ghostTurn', player.character === me ? 1 : .5);
     // Out of the red room before the ice broke: the door was forced.
     if (was && !player.ghost && inRed(was) && !inRed(player) && !player.held && (now.red?.found.length ?? 0) < REDROOM.need) add('redDoorCreak', .9);
+  }
+
+  // M-027: furniture opened or shut (a slam is loud), a wrong part's clank, an item dropped on the floor.
+  const items = now.items, prior = before.items;
+  if (items && prior) {
+    for (const id of [...items.open.filter((c) => !prior.open.includes(c)), ...prior.open.filter((c) => !items.open.includes(c))]) {
+      const piece = containerById(id);
+      if (!piece || items.slam?.id === id && items.slam.tick !== prior.slam?.tick) continue;
+      add('doorCreak', near(ear, { x: piece.box.x + piece.box.w / 2, z: piece.box.z + piece.box.d / 2 }, 6) * .45);
+    }
+    if (items.slam && items.slam.tick !== prior.slam?.tick) {
+      const piece = containerById(items.slam.id);
+      if (piece) add('dropThud', near(ear, { x: piece.box.x + piece.box.w / 2, z: piece.box.z + piece.box.d / 2 }, 12));
+    }
+    if (items.clank && items.clank.tick !== prior.clank?.tick) add('wrongTouch', near(ear, items.clank, 14));
+    if (items.drop && items.drop.tick !== prior.drop?.tick) add('dropThud', near(ear, items.drop, 8) * .6);
   }
 
   const red = now.red, old = before.red;

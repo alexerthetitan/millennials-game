@@ -1,6 +1,7 @@
 import type { Act, Character } from './constants.ts';
 import type { Layout } from './level/layout.ts';
 import type { RoomId } from './level/apartment.ts';
+import type { BuildId, ItemKind } from './level/items.ts';
 
 export interface Intent { x: number; z: number; yaw: number }
 export interface Player extends Intent {
@@ -28,6 +29,30 @@ export interface Player extends Intent {
   exiting?: number;
   /** M-026: holding USE on a radiator's valve (or on the thermostat's tape): 0..1 of the way there. */
   valve?: number;
+  /** M-027: the inventory, at most ITEMS.slots (only this player's phone shows it). */
+  items?: ItemKind[];
+  /** M-027: wears the head torch (a lanterna in the inventory). */
+  torch?: boolean;
+}
+
+/** M-027: an item in the flat: in a piece of furniture (`in`), or lying loose (on top of a piece or on the floor). */
+/** `thrown`: a lure lying where it was thrown (nobody picks it back up). */
+export interface Thing { id: number; kind: ItemKind; in?: string; thrown?: boolean; x: number; z: number; y: number }
+/** M-027: a build spot. `n` parts in of `total`; `until`: its effect holds until this tick (the barricade, the jam). */
+export interface BuildView { id: BuildId; n: number; total: number; until?: number; done?: boolean }
+export interface ItemsView {
+  /** Open furniture (container ids, shared/level/items.ts). */
+  open: string[];
+  things: Thing[];
+  builds: BuildView[];
+  /** The living-room TV is on (a lure); Sebi's own TV plays in act 1. */
+  tv: { living: boolean; sebi: boolean };
+  /** The latest slam, clank and drop (the screens play each once). */
+  slam?: { id: string; tick: number };
+  clank?: { x: number; z: number; tick: number };
+  drop?: { x: number; z: number; tick: number };
+  /** The fuse is in: every light is on until this tick. */
+  fuse?: number;
 }
 
 /** M-026: the thermostat. It switches the heating on and off; Sebi turns it off at every alert and, from act 2, carries
@@ -77,6 +102,8 @@ export interface Snapshot {
   red?: RedState;
   /** The round stands still: the TV is in the F2 layout editor (dev only, M-025). */
   paused?: boolean;
+  /** M-027: furniture, items and builds. */
+  items?: ItemsView;
 }
 export interface RedState {
   thermostat: 'wall' | 'sebi' | 'ice' | 'carried' | 'floor' | 'hung';
@@ -104,10 +131,13 @@ export type Destination = 'select' | 'lobby' | 'replay' | 1;
 export type UseKind = 'door' | 'light' | 'thermostat' | 'hide' | 'window' | 'clothes' | 'drop' | 'tap' | 'talk' | 'radiator'
   /** The red door from the hall, a red-room object, the door back out (held), the thermostat (out of the broken
    *  ice or off the floor), and its mount on Sebi's wall. */
-  | 'red' | 'clue' | 'exit' | 'take' | 'hang';
+  | 'red' | 'clue' | 'exit' | 'take' | 'hang'
+  /** M-027: open or shut a piece of furniture; pick an item up; put the selected item into a build spot; use the
+   *  selected item; drop it (a long press on its slot). */
+  | 'open' | 'pick' | 'place' | 'item' | 'discard';
 /** `id`: the target the phone outlined; the server takes it when it is still valid from the player's pose.
  *  `pitch` is ignored since M-019 (the target is the nearest usable object in front); kept for older clients. */
-export interface UseRequest { kind: UseKind; yaw: number; id?: string; pitch?: number }
+export interface UseRequest { kind: UseKind; yaw: number; id?: string; pitch?: number; slot?: number }
 export interface Commands {
   probe: (reply: () => void) => void;
   navigate: (target: Destination, reply: (result: Result) => void) => void;
@@ -154,6 +184,7 @@ export interface LectureView {
   outcome?: 'sitcom' | 'survive' | 'escape' | 'ghost';
 }
 
+export type LureKind = 'clothes' | 'light' | 'water' | 'radiator' | 'zara' | 'cupon' | 'tv';
 export type SebiState = 'Routine' | 'GoToThermostat' | 'Investigate' | 'Lecture'
   | 'Debate' | 'Distracted' | 'EjectPlayer' | 'Stare' | 'Check' | 'Hunt' | 'Stuck' | 'Carry' | 'RedCheck'
   | 'Signs' | 'Tea' | 'Relocate';
@@ -179,7 +210,7 @@ export interface SebiSnapshot extends Intent {
   /** `soft`: played quieter (the horror act's hunt warning). */
   say?: { id: string; n: number; tick: number; soft?: boolean };
   /** The lure he is walking to or fixing. */
-  lure?: { kind: 'clothes' | 'light' | 'water' | 'radiator'; id: string };
+  lure?: { kind: LureKind; id: string };
   /** Seconds left of the gas bill: the safe window the TV announces. */
   left?: number;
   /** M-026: his rhythm and the seconds left of this phase (signs, hunt and tea are announced). */

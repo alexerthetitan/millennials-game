@@ -291,3 +291,19 @@ body.desktop #rotate { display: none !important }
 .play.horror #keys, .play.horror #lock { background: #171110e0; color: #efe6d2 }
 .play.horror.desktop #use::before { background: #140b0a; color: #efe6d2 }
 .device { margin-top: 1em; background: none; border: 1px solid #fff5; color: inherit; font: inherit; font-size: .85em; padding: .5em 1em; border-radius: 2em; opacity: .85 }
+/* M-027: the inventory, five small slots on the bottom bar between the stick and USE. Tap to pick one, hold to drop it. */
+#bag { position: absolute; left: 50%; bottom: calc(3.2cqh + var(--bottom)); transform: translateX(-50%); z-index: 4;
+  display: flex; gap: 1cqh; padding: .9cqh 1.2cqh; border-radius: 2.2cqh; background: #101f34 }
+/* Opaque: an item lying in the world behind the bar must not look as if it were in the bag (tester M-027). */
+#bag .slot { position: relative; width: 9.5cqh; aspect-ratio: 1; padding: 0; border-radius: 1.6cqh; font-size: 5.6cqh; line-height: 1;
+  background: #1c2e47; border: 2px solid #ffffff2e; color: inherit; touch-action: none; -webkit-user-select: none; user-select: none }
+#bag .slot:disabled { background: #15243a; border-color: #ffffff1a }
+/* The picked item's name over the bar (the emoji alone did not say "ulei" or "cuie"). */
+#bag[data-name]:not([data-name=""])::before { content: attr(data-name); position: absolute; left: 50%; bottom: calc(100% + 1cqh);
+  transform: translateX(-50%); white-space: nowrap; padding: .6cqh 1.6cqh; border-radius: 1.4cqh; background: #101f34; color: #fff8df;
+  font: 800 3.2cqh/1.1 system-ui, sans-serif }
+#bag .slot.picked { background: #ffda51; border-color: #fff8df; box-shadow: 0 0 0 .5cqh #162435 inset }
+#bag .slot kbd { position: absolute; left: .7cqh; top: .5cqh; font: 700 2.2cqh system-ui; opacity: .75; color: #fff8df }
+#bag .slot.picked kbd { color: #162435 }
+.play.desktop #bag { left: auto; right: calc(var(--edge) + var(--right)); transform: none; bottom: calc(var(--edge) + var(--bottom)) }
+.play.ghost #bag, .play.hiding #bag { display: none }

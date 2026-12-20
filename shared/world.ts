@@ -13,6 +13,7 @@ import { ro } from './strings.ro.ts';
 import { AMBIENT, FOG, HAZE, flicker, flickerLevel, setLook } from './level/look.ts';
 import { createKeyLight } from './level/keylight.ts';
 import { createHeaters } from './heaters.ts';
+import { createProps } from './props.ts';
 
 const palette = { ...COLORS, sebi: '#ff406e' };
 /** Grey a dropped player's character is blended toward. */
@@ -162,9 +163,16 @@ export function createWorld(security = false) {
     skyGain = gain;
     if (model) outside(scene.background as THREE.Color, horror);
   }
+  /** M-027: the head torch makes the phone's own beam brighter (the gain while it is on). */
+  let torchGain = 1;
+  function setTorch(gain: number) {
+    if (gain === torchGain) return;
+    torchGain = gain;
+    if (horror && !security && !spectator) TORCH.value = gain;
+  }
   function setHorror(on: boolean) {
     horror = on;
-    TORCH.value = on && !security && !spectator ? 1 : 0;
+    TORCH.value = on && !security && !spectator ? torchGain : 0;
     // TV: the power is out, so what the bake does not cover (door leaves, frames) goes as dark as the rooms;
     // the people keep a faint glow of their own colour so the night cameras still show them.
     if (security) scene.environmentIntensity = on ? AMBIENT.horrorEnvironment : AMBIENT.environment;
@@ -214,6 +222,8 @@ export function createWorld(security = false) {
   // M-026: radiators the shell lacks, valve knobs, the warm glow of an open one, Sebi's tape on the thermostat.
   const heat = createHeaters();
   scene.add(heat.group);
+  const props = createProps();
+  scene.add(props.group);
   let wallGone = false;
   for (const { group, tag } of characters.values()) {
     tag.visible = !security;
@@ -317,6 +327,7 @@ export function createWorld(security = false) {
     });
     for (const [id, stream] of streams) stream.mesh.visible = stream.on = state.water.includes(id);
     heat.update(state, performance.now());
+    props.update(state, performance.now(), me ? state.players.find((p) => p.character === me) : undefined);
     if (red) {
       const at = red.update(state, me, performance.now());
       propRoom = at && roomAt(at);
@@ -471,6 +482,7 @@ export function createWorld(security = false) {
     for (const [character, { group }] of characters) group.visible = locations.get(character) === id;
     piles.forEach((pile, i) => { pile.visible = pileRooms[i] !== undefined && seen.has(pileRooms[i]!); });
     for (const stream of streams.values()) stream.mesh.visible = stream.on && seen.has(stream.room);
+    props.show(seen);
   }
   /** Phones: the red room is only drawn for an eye that is inside it. */
   function view(eye: { x: number; z: number }, yaw?: number) {
@@ -489,6 +501,7 @@ export function createWorld(security = false) {
   function dispose() {
     lamp.dispose();
     heat.dispose();
+    props.dispose();
     red?.dispose();
     for (const { glass } of mirrors) glass.dispose();
     TORCH.value = 0;
@@ -502,5 +515,5 @@ export function createWorld(security = false) {
     });
   }
   return { scene, update, showRoom, attach, prepare, dispose, setSpectator, view, setSkyGain, get model() { return model; },
-    get redShapes() { return red?.shapes; }, heatShapes: heat.shapes, keyLight: lamp.light };
+    get redShapes() { return red?.shapes; }, heatShapes: heat.shapes, propShapes: props.shapes, setTorch, keyLight: lamp.light };
 }

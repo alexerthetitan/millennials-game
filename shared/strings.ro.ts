@@ -75,6 +75,15 @@ export const controls = {
   talk: 'VORBĂ', talkTo: 'Ia-l la vorbă pe Sebi',
   hang: 'PUNE', hangUp: 'Pune termostatul la loc pe perete', takeThermostat: 'Ia termostatul',
   redDoor: 'Intră pe ușa roșie', leave: 'Ține apăsat ca să ieși', touch: 'Atinge obiectul',
+  // M-027: furniture, items, builds.
+  openUp: 'DESCHIDE', shut: 'ÎNCHIDE', pick: 'IA', place: 'PUNE', throwIt: 'ARUNCĂ', give: 'DĂ-I', wear: 'POARTĂ',
+  tvOn: 'PORNEȘTE', fuseIn: 'PUNE',
+  openPiece: 'Deschide', shutPiece: 'Închide', pickItem: (name: string) => 'Ia ' + name,
+  placePart: (name: string) => 'Pune ' + name + ' aici', throwItem: (name: string) => 'Aruncă ' + name + ' pe jos',
+  giveTea: 'Dă-i ceaiul lui Sebi', wearSweater: 'Îmbracă puloverul', remote: 'Pornește televizorul din sufragerie',
+  fuse: 'Pune siguranța în tablou',
+  inventory: 'Obiectele tale', slot: (name: string) => name + ' · atinge ca să-l alegi, ține apăsat ca să-l lași jos',
+  emptySlot: 'Loc liber', full: 'Ai mâinile pline (5 obiecte)',
   noGraphics: 'Nu pot porni grafica 3D. Încearcă un browser cu WebGL 2.',
   loadingApartment: 'Se încarcă apartamentul…',
 };
@@ -110,7 +119,7 @@ export const redDoor = {
 };
 /** Laptop and PC players (M-023): key hints instead of the joystick and the USE button, and the Esc menu. */
 export const desktop = {
-  hints: 'WASD mers · Shift fugă · E folosește · Space ține-ți respirația · Esc meniu',
+  hints: 'WASD mers · Shift fugă · E folosește · 1–5 alege un obiect · G îl lasă jos · Space ține-ți respirația · Esc meniu',
   ghostHints: '← → schimbă camera · E bate în calorifer · Q arată un obiect',
   lectureHints: 'Răspunde cu 1 / 2 sau A / B',
   key: 'E',
@@ -298,4 +307,12 @@ export const voice: Record<string, string> = {
   D1: 'Unu, doi... gazul, curentul... nu ne ajung.',
   D2: 'Pff, iar s-a dus apa caldă.',
   D3: 'Pe bune, cine bea atâta apă în casa asta?',
+};
+
+/** M-027: the items (design "Fun pass" §7). */
+export const itemNames: Record<string, string> = {
+  zara: 'revista Zara', cupon: 'cuponul Zara', haine: 'hainele lui Sebi', telecomanda: 'telecomanda', siguranta: 'siguranța',
+  lanterna: 'lanterna frontală', pulover: 'puloverul', ceai: 'ceaiul', scandura: 'scândura', cuie: 'cuiele', ciocan: 'ciocanul',
+  cheie: 'cheia de calorifer', galeata: 'găleata', carpa: 'cârpa', banda: 'banda adezivă', moneda: 'moneda', guma: 'guma',
+  ciorapi: 'ciorapii', ulei: 'uleiul', foarfeca: 'foarfeca',
 };

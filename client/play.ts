@@ -5,16 +5,17 @@ import { metrics } from '../shared/metrics.ts';
 import { prediction } from './prediction.ts';
 import { timeline } from '../shared/interpolation.ts';
 import { radiators, roomAt } from '../shared/level/apartment.ts';
-import { hideSpots, targetInView } from '../shared/level/motion.ts';
+import { hideSpots, targetInView, throughWall } from '../shared/level/motion.ts';
+import { BARRICADE_DOOR, fusePoint, ICONS, targetWithItems, type ItemKind } from '../shared/level/items.ts';
 import { approachable, outlineState, redObjective, shapeKey, useLabel } from '../shared/highlight.ts';
 import { targetShapes } from '../shared/level/blockout.ts';
 import { createOutline } from './outline.ts';
 import { lectureScreen } from './lecture.ts';
 import type { Snapshot } from '../shared/protocol.ts';
-import { caught, controls, desktop as keyboard, hiding, monitor, redDoor, ro, roomNames } from '../shared/strings.ro.ts';
+import { caught, controls, desktop as keyboard, hiding, itemNames, monitor, redDoor, ro, roomNames } from '../shared/strings.ro.ts';
 import { createWorld } from '../shared/world.ts';
 import { startApartment } from '../shared/level/loading.ts';
-import { ACTS, HABIT, REDROOM, RUN } from '../shared/constants.ts';
+import { ACTS, HABIT, ITEMS, REDROOM, RUN } from '../shared/constants.ts';
 import { inRed, RED } from '../shared/level/apartment.ts';
 import { CAMERA, feeds, feedView } from '../shared/level/cameras.ts';
 import { createVoice } from '../shared/voice.ts';
@@ -65,6 +66,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     <div class="temperature" aria-label="${monitor.temperature}"><b></b>
       <span class="scale"><i></i></span><strong>${monitor.degrees(ROUND.target)}</strong></div>
     <button id="use" disabled>${controls.use}</button>
+    <div id="bag" role="toolbar" aria-label="${controls.inventory}"></div>
     <div id="hiding" role="status" hidden><strong></strong><span>${hiding.detail}</span></div>
     <div id="breath" role="alert" hidden><i></i><strong>${hiding.breathWarn}</strong><span>${desktop ? hiding.breathKey : hiding.breath}</span></div>
     <div id="sweater" role="status" hidden>${hiding.sweater}</div>
@@ -117,6 +119,73 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let rest = { x: 0, y: 0 };
   let drafts = '';
   const carry = root.querySelector<HTMLElement>('#carry')!;
+  // ── M-027: the inventory on the bottom bar. A tap picks a slot (USE then uses or places that item), a long press
+  // drops it on the floor. The server holds the list; the pick is this phone's own.
+  const bag = root.querySelector<HTMLElement>('#bag')!;
+  let pocket: ItemKind[] = [];
+  let picked: number | undefined;
+  const slots = Array.from({ length: ITEMS.slots }, (_, i) => {
+    const button = document.createElement('button');
+    button.className = 'slot';
+    bag.append(button);
+    let timer: ReturnType<typeof setTimeout> | undefined, long = false;
+    button.onpointerdown = (e) => {
+      e.stopPropagation();
+      long = false;
+      timer = setTimeout(() => { long = true; discard(i); }, 550);
+    };
+    button.onpointerup = button.onpointercancel = button.onpointerleave = () => clearTimeout(timer);
+    button.onclick = () => { if (!long) choose(i); };
+    button.oncontextmenu = (e) => e.preventDefault();
+    return button;
+  });
+  function drawBag() {
+    slots.forEach((button, i) => {
+      const kind = pocket[i];
+      const text = kind ? ICONS[kind] : '';
+      if (button.textContent !== text) button.textContent = text;
+      if (desktop && kind) button.insertAdjacentHTML('afterbegin', `<kbd>${i + 1}</kbd>`);
+      button.classList.toggle('picked', picked === i && !!kind);
+      button.disabled = !kind;
+      button.setAttribute('aria-label', kind ? controls.slot(itemNames[kind]) : controls.emptySlot);
+    });
+    const kind = picked === undefined ? undefined : pocket[picked];
+    bag.dataset.name = kind ? itemNames[kind] : '';
+  }
+  function choose(i: number) {
+    if (!pocket[i]) return;
+    picked = picked === i ? undefined : i;
+    aimed.what = '';
+    drawBag();
+  }
+  function discard(i: number) {
+    const kind = pocket[i];
+    if (!kind || !online || held) return;
+    socket.emit('interact', { kind: 'discard', yaw, id: kind, slot: i });
+    if (picked === i) picked = undefined;
+    navigator.vibrate?.(40);
+  }
+  /** What USE does with the picked item here, if anything (otherwise USE works on the target as usual). */
+  let action: { kind: 'item' | 'place'; text: string; aria: string } | undefined;
+  function itemAction(target: ReturnType<typeof targetInView> | undefined, at: { x: number; z: number }) {
+    const kind = picked === undefined ? undefined : pocket[picked];
+    if (!kind) return undefined;
+    const name = itemNames[kind];
+    if (target?.kind === 'place') return { kind: 'place' as const, text: controls.place, aria: controls.placePart(name) };
+    if (kind === 'zara' || kind === 'cupon' || kind === 'haine') return { kind: 'item' as const, text: controls.throwIt, aria: controls.throwItem(name) };
+    if (kind === 'telecomanda' && roomAt(at) === 'living' && !latest.items?.tv.living) return { kind: 'item' as const, text: controls.tvOn, aria: controls.remote };
+    const fuse = fusePoint();
+    if (kind === 'siguranta' && roomAt(at) === 'hall' && Math.hypot(fuse.x - at.x, fuse.z - at.z) <= ITEMS.buildReach) {
+      return { kind: 'item' as const, text: controls.fuseIn, aria: controls.fuse };
+    }
+    if (kind === 'pulover' && slowed) return { kind: 'item' as const, text: controls.wear, aria: controls.wearSweater };
+    const sebi = latest.sebi;
+    if (kind === 'ceai' && sebi && approachable(sebi) && !inRed(sebi) && Math.hypot(sebi.x - at.x, sebi.z - at.z) <= ITEMS.giveReach
+      && (roomAt(sebi) === roomAt(at) || !throughWall(at, { x: sebi.x, z: sebi.z, w: 0, d: 0 }))) {
+      return { kind: 'item' as const, text: controls.give, aria: controls.giveTea };
+    }
+    return undefined;
+  }
   let carrying: 'clothes' | 'thermostat' | undefined;
   /** Desktop: the mouse has been locked once (so a free mouse now means Esc, not "not started yet"). */
   let started = false;
@@ -227,7 +296,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (!model || disposed) return;
     world.scene.remove(outline.mesh);
     outline.dispose();
-    outline = createOutline(new Map([...targetShapes(), ...model.shapes, ...world.redShapes ?? [], ...world.heatShapes]));
+    outline = createOutline(new Map([...targetShapes(), ...model.shapes, ...world.redShapes ?? [], ...world.heatShapes, ...world.propShapes]));
     world.scene.add(outline.mesh);
     aimed.key = undefined;
   });
@@ -353,9 +422,12 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   function offline() { online = false; reset(); chase.set(0); }
   socket.on('disconnect', offline);
   const tap = () => {
-    if (online && !held && selected && selected.kind !== 'radiator') {
-      socket.emit('interact', { kind: selected.kind, yaw, id: selected.id });
+    if (!online || held) return;
+    if (action && picked !== undefined) {
+      socket.emit('interact', { kind: action.kind, yaw, id: action.kind === 'place' ? selected!.id : pocket[picked], slot: picked });
+      return;
     }
+    if (selected && selected.kind !== 'radiator') socket.emit('interact', { kind: selected.kind, yaw, id: selected.id });
   };
   use.onclick = tap;
   // ── Laptop and PC (M-023): mouse look under pointer lock, E = USE (held where the phone holds), 1/2 or A/B answer
@@ -392,6 +464,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     window.addEventListener('keydown', (e) => {
       if (e.repeat) return;
       const letters = performance.now() - sheetAt > 600;
+      // M-027: 1–5 pick a slot, G drops the picked item (the digits answer the lecture while its sheet is up).
+      if (!sheetOpen && !ghost && /^Digit[1-5]$/.test(e.code)) { choose(Number(e.code.slice(5)) - 1); return; }
+      if (!sheetOpen && !ghost && e.code === 'KeyG' && picked !== undefined) { discard(picked); return; }
       const answer = e.code === 'Digit1' || letters && e.code === 'KeyA' ? 'A' : e.code === 'Digit2' || letters && e.code === 'KeyB' ? 'B' : '';
       if (answer) root.querySelector<HTMLButtonElement>(`#lecture:not([hidden]) .choices button[data-key="${answer}"]:enabled`)?.click();
       if (ghost) {
@@ -477,6 +552,17 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // The breath circle takes the place of the "press USE to come out" card: coming out now gets you found.
     if (shelter.hidden !== (!hidden || !!check)) shelter.hidden = !hidden || !!check;
     if (slowed !== !!player.sweater) sweater.hidden = !(slowed = !!player.sweater);
+    const items = player.items ?? [];
+    if (items.join() !== pocket.join()) {
+      // The pick stays on the same item if it is still there (a slot before it may have gone).
+      const kind = picked === undefined ? undefined : pocket[picked];
+      pocket = [...items];
+      const again = kind ? pocket.indexOf(kind) : -1;
+      picked = again >= 0 ? again : undefined;
+      aimed.what = '';
+      drawBag();
+    }
+    world.setTorch(player.torch ? ITEMS.headTorch : 1);
     // Clothes show a chip; the thermostat is the objective line below.
     if (carrying !== player.carrying) carry.hidden = (carrying = player.carrying) !== 'clothes';
     const goal = ghost ? '' : redObjective(state, me);
@@ -536,25 +622,38 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (label.textContent !== room) label.textContent = room;
     // No aim point: the target is the nearest usable object in front. Hidden, the only action is to come out:
     // no outline, USE stays live.
-    selected = held || ghost ? undefined : inside ?? targetInView(player, yaw, { windows: latest.windows, carrying,
-      act: latest.act, red: latest.red, sebi: approachable(latest.sebi) ? latest.sebi : undefined, heat: latest.heat });
+    const kind = picked === undefined ? undefined : pocket[picked];
+    selected = held || ghost ? undefined : inside ?? targetWithItems(player, yaw, { windows: latest.windows, carrying,
+      act: latest.act, red: latest.red, sebi: approachable(latest.sebi) ? latest.sebi : undefined, heat: latest.heat,
+      items: latest.items, selected: kind, full: pocket.length >= ITEMS.slots });
+    // A barricaded door does not open for anyone while the boards hold.
+    if (selected?.kind === 'door' && selected.id === BARRICADE_DOOR
+      && latest.items?.builds.some((b) => b.id === 'barricade' && b.until !== undefined && !b.done)) selected = undefined;
+    action = held || ghost || hidden ? undefined : itemAction(selected, player);
+    // A picked item used where you stand: no outline (a part goes into the spot it names).
+    if (action?.kind === 'item') selected = undefined;
     const state = selected ? outlineState(selected.kind, selected.id, latest) : undefined;
     // No shape for what has no fixed place (a drop, Sebi himself, the thermostat lying on the floor).
     const loose = selected?.kind === 'drop' || selected?.kind === 'talk' || selected?.kind === 'take' && latest.red?.thermostat === 'floor';
     const key = selected && !hidden && !loose ? shapeKey(selected.kind, selected.id, latest.closed) : undefined;
     outline.show(key, state ?? 'neutral', now, renderer);
     const closed = !!selected && latest.closed.includes(selected.id);
-    const what = selected && selected.kind + ':' + selected.id;
+    const what = (selected ? selected.kind + ':' + selected.id : '') + (action ? '|' + action.text : '')
+      + (selected?.kind === 'open' ? ':' + latest.items?.open.includes(selected.id) : '');
     const tapeKey = String(!!latest.heat?.thermostat.tape);
     if (key === aimed.key && state === aimed.state && closed === aimed.closed && hidden === aimed.hidden && what === aimed.what
       && tapeKey === aimed.tape) return;
     Object.assign(aimed, { key, state, closed, hidden, what, tape: tapeKey });
     const taped = !!latest.heat?.thermostat.tape;
-    const text = useLabel(selected, !!hidden, taped);
+    const text = action ? action.text : selected?.kind === 'open' ? latest.items?.open.includes(selected.id) ? controls.shut : controls.openUp
+      : selected?.kind === 'pick' ? controls.pick : useLabel(selected, !!hidden, taped);
     if (use.textContent !== text) use.textContent = text;
     use.classList.toggle('long', text.length > 5); // 'Ascunde-te' fits on one line in the round button
     // The action stays available to screen readers; the screen only shows the outline.
-    use.setAttribute('aria-label', !selected ? controls.use : selected.kind === 'thermostat'
+    const thing = selected?.kind === 'pick' ? latest.items?.things.find((t) => String(t.id) === selected!.id) : undefined;
+    use.setAttribute('aria-label', action ? action.aria : selected?.kind === 'open'
+      ? latest.items?.open.includes(selected.id) ? controls.shutPiece : controls.openPiece
+      : thing ? controls.pickItem(itemNames[thing.kind]) : !selected ? controls.use : selected.kind === 'thermostat'
       ? taped ? controls.untape : controls.heat : selected.kind === 'radiator' ? controls.radiator
       : selected.kind === 'light' ? state === 'off' ? controls.on : controls.off
       : selected.kind === 'hide' ? hidden ? controls.unhide : controls.hide
@@ -565,8 +664,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       : selected.kind === 'take' ? controls.takeThermostat : selected.kind === 'hang' ? controls.hangUp
       : selected.kind === 'clue' ? controls.touch
       : closed ? controls.open : controls.close);
-    root.dataset.target = selected ? selected.kind + ':' + selected.id + ':' + state : '';
-    use.disabled = !selected;
+    root.dataset.target = action ? action.kind + ':' + (selected?.id ?? pocket[picked!]) : selected ? selected.kind + ':' + selected.id + ':' + state : '';
+    use.disabled = !selected && !action;
   }
   receive(first);
   renderer.setAnimationLoop((now) => {

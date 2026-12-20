@@ -118,7 +118,7 @@ function simulate(index: number) {
   let noisesHeard = 0;
   const windowOpenAt = new Map<string, number>();
   const lures: Lure[] = [];
-  const taken = { clothes: 0, water: 0, light: 0, radiator: 0 }, placed = { clothes: 0, water: 0, light: 0 };
+  const taken: Record<string, number> = { clothes: 0, water: 0, light: 0, radiator: 0 }, placed = { clothes: 0, water: 0, light: 0 };
   let fixed = 0, dropped = 0, act3Pulls = 0, distractedRun = 0, longestDistracted = 0, piles = 0;
   let nextLure = (15 + 3 * index) * HZ, lureTurn = index % 3;
   let fixedThisTick = false;

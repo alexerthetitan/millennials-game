@@ -90,6 +90,8 @@ let currentJson = 'null';
  *  rebuild it when a layout is applied. */
 export function onLayout(rebuild: () => void) {
   listeners.push(rebuild);
+  /** Stop listening (per-round state, M-027). */
+  return () => { const i = listeners.indexOf(rebuild); if (i >= 0) listeners.splice(i, 1); };
 }
 /** The layout in force (undefined: the flat as measured). */
 export function currentLayout() {

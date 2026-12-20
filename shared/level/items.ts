@@ -1,0 +1,270 @@
+// M-027: openable furniture, the items in it, and the co-op build spots (design "Fun pass" §6–§7, Task 27).
+// Pure data and geometry, shared by the server (what is where), the pages (what to draw, what USE does) and tests.
+import { ITEMS } from '../constants.ts';
+import type { UseKind } from '../protocol.ts';
+import { doors, furniture, heaters, inRed, landmarks, mountPoint, roomAt, type Point, type Rect, type RoomId } from './apartment.ts';
+import { onLayout } from './layout.ts';
+import { blocked, distanceTo, pieceRoom, rank, targetsInView, throughWall, type Scene } from './motion.ts';
+
+export const ITEM_KINDS = ['zara', 'cupon', 'haine', 'telecomanda', 'siguranta', 'lanterna', 'pulover', 'ceai',
+  'scandura', 'cuie', 'ciocan', 'cheie', 'galeata', 'carpa', 'banda', 'moneda', 'guma', 'ciorapi', 'ulei', 'foarfeca'] as const;
+export type ItemKind = typeof ITEM_KINDS[number];
+
+/** The small icon on the bottom bar and over the item in the flat. */
+export const ICONS: Record<ItemKind, string> = {
+  zara: '📰', cupon: '🎟️', haine: '👕', telecomanda: '📺', siguranta: '🔌', lanterna: '🔦', pulover: '🧶', ceai: '🍵',
+  scandura: '🪵', cuie: '📌', ciocan: '🔨', cheie: '🔧', galeata: '🪣', carpa: '🧽', banda: '🩹', moneda: '🪙',
+  guma: '🍬', ciorapi: '🧦', ulei: '🫗', foarfeca: '✂️',
+};
+
+/** How a piece opens: doors swing on a hinge, a drawer slides out, a box's lid lifts. */
+export type Style = 'doors' | 'drawer' | 'box';
+export interface Container {
+  id: string;
+  style: Style;
+  /** Its footprint (the toolbox is not a furniture piece: it sits on the hall's cube shelf). */
+  box: Rect;
+  /** Height of the opening's bottom and top above the floor. */
+  low: number; high: number;
+  room: RoomId;
+  /** The side it opens towards (unit, into the room). */
+  front: Point;
+  /** The part of that side with free floor in front (0..1 along it): what is inside shows there (a long counter
+   *  has stools and a table in front of its middle). */
+  span: [number, number];
+}
+
+const OPENABLE: { id: string; style: Style; low: number; high: number; front?: Point }[] = [
+  { id: 'fridge', style: 'doors', low: .9, high: 1.6 },
+  { id: 'kitchenCounter', style: 'drawer', low: .62, high: .82 },
+  { id: 'washingMachine', style: 'doors', low: .2, high: .6 },
+  { id: 'shoeCabinet', style: 'doors', low: .2, high: .9 },
+  { id: 'sebiDresser', style: 'drawer', low: .5, high: .72 },
+  { id: 'sebiNightstand', style: 'drawer', low: .3, high: .45 },
+  { id: 'livingDesk', style: 'drawer', low: .55, high: .7 },
+  { id: 'livingTvUnit', style: 'drawer', low: .15, high: .4 },
+  { id: 'gamingDesk', style: 'drawer', low: .55, high: .7 },
+  // Their east side faces the balcony wall: opened from the north end, the way in.
+  { id: 'balconyBoxes', style: 'box', low: .9, high: 1.15, front: { x: 0, z: -1 } },
+];
+/** The toolbox on the hall's shoe cabinet. */
+export const TOOLBOX = 'toolbox';
+
+/** The side of `box` with free floor in front of it (the one nearest the room's middle among the free ones). */
+function frontOf(box: Rect, room: RoomId): Point {
+  const middle = landmarks.patrol[room];
+  const c = { x: box.x + box.w / 2, z: box.z + box.d / 2 };
+  const sides: Point[] = [{ x: 1, z: 0 }, { x: -1, z: 0 }, { x: 0, z: 1 }, { x: 0, z: -1 }];
+  // A long piece opens on a long side (a desk's drawer is not in its end).
+  const long = Math.max(box.w, box.d) > 1.5 * Math.min(box.w, box.d);
+  const score = (n: Point) => {
+    const free = spanOf(box, n, room);
+    const at = { x: c.x + n.x * (box.w / 2 + .45), z: c.z + n.z * (box.d / 2 + .45) };
+    const short = long && (n.x !== 0 ? box.w > box.d : box.d > box.w);
+    return (free ? 0 : 100) + (short ? 5 : 0) + Math.hypot(middle.x - at.x, middle.z - at.z);
+  };
+  return sides.sort((a, b) => score(a) - score(b))[0];
+}
+
+/** The stretch of side `n` of `box` with free floor 0.45 m in front, as fractions along it; undefined if none. */
+function spanOf(box: Rect, n: Point, room: RoomId): [number, number] | undefined {
+  const along = n.x !== 0;
+  let lo = Infinity, hi = -Infinity;
+  for (let i = 0; i <= 10; i++) {
+    const t = .05 + .9 * i / 10;
+    const at = along
+      ? { x: box.x + box.w / 2 + n.x * (box.w / 2 + .45), z: box.z + box.d * t }
+      : { x: box.x + box.w * t, z: box.z + box.d / 2 + n.z * (box.d / 2 + .45) };
+    if (blocked(at, []) || roomAt(at) !== room) continue;
+    lo = Math.min(lo, t); hi = Math.max(hi, t);
+  }
+  return lo <= hi ? [lo, hi] : undefined;
+}
+
+export const containers: Container[] = [];
+function fillContainers() {
+  containers.length = 0;
+  for (const entry of OPENABLE) {
+    const piece = furniture.find((f) => f.id === entry.id);
+    if (!piece || piece.hidden) continue;
+    const room = pieceRoom(piece.box);
+    const front = entry.front ?? frontOf(piece.box, room);
+    containers.push({ ...entry, box: piece.box, room, front, span: spanOf(piece.box, front, room) ?? [0, 1] });
+  }
+  // On top of the hall shoe cabinet, at its far end from the fuse box (the cube shelf's top is full of decor: the reed
+  // sticks went through it, tester M-027).
+  const shelf = furniture.find((f) => f.id === 'shoeCabinet');
+  if (shelf && !shelf.hidden) {
+    const s = shelf.box, room = pieceRoom(s), front = frontOf(s, room);
+    const wide = s.w >= s.d;
+    const box = wide ? { x: s.x + s.w - .4, z: s.z + s.d / 2 - .08, w: .32, d: .16 } : { x: s.x + s.w / 2 - .08, z: s.z + s.d - .4, w: .16, d: .32 };
+    containers.push({ id: TOOLBOX, style: 'box', box, low: shelf.height, high: shelf.height + .18, room, front, span: [0, 1] });
+  }
+}
+fillContainers();
+onLayout(fillContainers);
+
+export const containerById = (id: string) => containers.find((c) => c.id === id);
+
+/** A point on a container's front face, `t` of the way along it (the middle of its free stretch by default). */
+export function frontPoint(c: Container, t = (c.span[0] + c.span[1]) / 2): Point {
+  const { box: b, front: n } = c;
+  return n.x !== 0
+    ? { x: b.x + b.w / 2 + n.x * b.w / 2, z: b.z + b.d * t }
+    : { x: b.x + b.w * t, z: b.z + b.d / 2 + n.z * b.d / 2 };
+}
+
+/** Where the `index`-th of `count` items shows inside an open container (on its front, spread along it). */
+export function slotIn(c: Container, index: number, count: number): Point & { y: number } {
+  const { front: n } = c;
+  // Spread over the free stretch right of its middle (at most 0.75 m of it): left of the middle is where USE aims to
+  // shut it again (shutPoint), so an item never stands in the way of shutting (tester M-027).
+  const [a, b] = c.span, length = n.x !== 0 ? c.box.d : c.box.w;
+  const half = Math.min((b - a) / 2, .75 / length), mid = (a + b) / 2;
+  const t = mid + .06 / length + ((index + 1) / (count + 1)) * (half - .06 / length);
+  const f = frontPoint(c, t);
+  // A hand's breadth in from the front, so it sits in the opening.
+  return { x: f.x - n.x * .12, z: f.z - n.z * .12, y: (c.low + c.high) / 2 };
+}
+
+/** Where USE aims to shut an open piece: 0.35 m left of its middle (its items lie right of it), within its span. */
+export function shutPoint(c: Container): Point {
+  const [a, b] = c.span, length = c.front.x !== 0 ? c.box.d : c.box.w;
+  const mid = (a + b) / 2;
+  return frontPoint(c, Math.max(a, mid - .35 / length));
+}
+
+/** Where items lie loose at the start (on top of a piece, not inside). */
+const ON_TOP: Record<string, { piece: string; y: number }> = {
+  coffeeTable: { piece: 'coffeeTable', y: .47 },
+  livingSofa: { piece: 'livingSofa', y: .5 },
+};
+
+/** Each item's places: one is picked per round (the little shuffle), the first is the usual one. A place is a
+ *  container id, or a piece the item lies on top of. Every build's parts sit in different rooms. */
+export const SPAWNS: Record<ItemKind, readonly string[]> = {
+  zara: ['coffeeTable', 'livingSofa'],
+  cupon: ['gamingDesk', 'livingDesk'],
+  haine: ['sebiDresser'],
+  telecomanda: ['livingSofa', 'coffeeTable'],
+  siguranta: ['shoeCabinet'],
+  lanterna: ['gamingDesk', 'shoeCabinet'],
+  pulover: ['sebiDresser', 'shoeCabinet'],
+  ceai: ['kitchenCounter', 'fridge'],
+  scandura: ['balconyBoxes'],
+  cuie: ['livingDesk', 'livingTvUnit'],
+  ciocan: [TOOLBOX],
+  cheie: ['livingDesk', 'livingTvUnit'],
+  galeata: ['balconyBoxes'],
+  carpa: ['washingMachine'],
+  banda: ['kitchenCounter', 'fridge'],
+  moneda: ['livingTvUnit', 'livingDesk'],
+  guma: ['sebiNightstand'],
+  ciorapi: ['sebiDresser', 'sebiNightstand'],
+  ulei: ['kitchenCounter', 'fridge'],
+  foarfeca: ['kitchenCounter', 'livingDesk'],
+};
+
+/** A loose spot on top of a piece, for the `index`-th item lying there. */
+export function onTop(place: string, index: number): (Point & { y: number }) | undefined {
+  const top = ON_TOP[place];
+  const piece = top && furniture.find((f) => f.id === top.piece);
+  if (!piece) return undefined;
+  const b = piece.box;
+  const wide = b.w >= b.d;
+  const t = .3 + .4 * (index % 2);
+  return { x: b.x + (wide ? b.w * t : b.w / 2), z: b.z + (wide ? b.d / 2 : b.d * t), y: top.y };
+}
+export const isTop = (place: string) => place in ON_TOP;
+
+// ── Co-op builds ────────────────────────────────────────────────────────────────────────────────────────────────
+export type BuildId = 'barricade' | 'bleed' | 'jam' | 'trap';
+/** The parts in order. The spot only ever shows how many are in ("1/3"), never what comes next. */
+export const RECIPES: Record<BuildId, readonly ItemKind[]> = {
+  barricade: ['scandura', 'cuie', 'ciocan'],
+  bleed: ['cheie', 'galeata', 'carpa'],
+  jam: ['banda', 'moneda', 'guma'],
+  trap: ['ciorapi', 'ulei'],
+};
+export const BUILDS = Object.keys(RECIPES) as BuildId[];
+/** The door the barricade goes on (the gaming room's, from the hall). */
+export const BARRICADE_DOOR = 'gaming';
+/** The radiator a bleed works on. */
+export const BLEED_ROOM: RoomId = 'living';
+/** The window the trap goes under. */
+export const TRAP_ROOM: RoomId = 'living';
+
+/** Where a build spot is. The jam follows the thermostat (its wall `statRoom`). */
+export function buildPoint(id: BuildId, statRoom: string = 'sebi', mount?: (room: RoomId) => Point): Point {
+  if (id === 'barricade') {
+    const d = doors.find((door) => door.id === BARRICADE_DOOR)!.box;
+    return { x: d.x + d.w / 2, z: d.z + d.d / 2 };
+  }
+  if (id === 'bleed') {
+    const h = heaters.find((r) => r.room === BLEED_ROOM)!;
+    return { x: h.box.x + h.box.w / 2 + h.normal.x * .1, z: h.box.z + h.box.d / 2 + h.normal.z * .1 };
+  }
+  if (id === 'trap') return { x: landmarks.airLiving.x, z: landmarks.airLiving.z };
+  return mount ? mount(statRoom as RoomId) : landmarks.thermostat;
+}
+/** Height of the "N/3" label over a spot. */
+export const BUILD_HEIGHT: Record<BuildId, number> = { barricade: 1.3, bleed: .9, jam: 1.75, trap: .35 };
+
+// ── USE targets ─────────────────────────────────────────────────────────────────────────────────────────────────
+type Candidate = { kind: UseKind; id: string; distance: number; score: number };
+
+/** Furniture to open or shut, items to pick up and (with an item picked on the bottom bar) build spots. */
+export function itemTargets(pos: Point, yaw: number, scene: Scene): Candidate[] {
+  const view = scene.items;
+  if (!view || scene.carrying || inRed(pos)) return [];
+  const out: Candidate[] = [];
+  const room = roomAt(pos);
+  const consider = (kind: UseKind, id: string, at: Point, handicap = 0) => {
+    const ranked = rank(pos, yaw, at.x, at.z, handicap);
+    if (ranked) out.push({ kind, id, ...ranked });
+  };
+  for (const c of containers) {
+    if (c.room !== room || distanceTo(pos, c.box) > ITEMS.reach || throughWall(pos, c.box)) continue;
+    // Open, it shuts from left of its middle; its items lie right of it (tester M-027: a piece with an item in the
+    // middle could not be shut).
+    const open = view.open.includes(c.id);
+    consider('open', c.id, open ? shutPoint(c) : frontPoint(c), .05);
+  }
+  for (const thing of view.things) {
+    // A full bag takes nothing more: no pick target (USE then shuts the piece).
+    if (scene.full || thing.thrown || thing.in && !view.open.includes(thing.in)) continue;
+    const spot = { x: thing.x, z: thing.z, w: 0, d: 0 };
+    if (roomAt(thing) !== room || Math.hypot(thing.x - pos.x, thing.z - pos.z) > ITEMS.pickReach || throughWall(pos, spot)) continue;
+    // In front of its furniture: it wins over shutting the doors again.
+    consider('pick', String(thing.id), thing, -.1);
+  }
+  if (scene.selected) {
+    for (const build of view.builds) {
+      // Done, or working right now (a barricade holding, a jam running, a trap set): nothing more goes in.
+      if (build.done || build.until !== undefined) continue;
+      const at = buildPoint(build.id, scene.heat?.thermostat?.room, mountPoint);
+      const spot = { x: at.x, z: at.z, w: 0, d: 0 };
+      if (Math.hypot(at.x - pos.x, at.z - pos.z) > ITEMS.buildReach || throughWall(pos, spot)) continue;
+      // A door's spot is on its leaf: from the hall side only (barricaded from outside).
+      if (build.id === 'barricade' && room !== 'hall') continue;
+      if (build.id !== 'barricade' && roomAt(at) !== room && build.id !== 'jam') continue;
+      consider('place', build.id, at, -.2);
+    }
+  }
+  return out;
+}
+
+/** Every USE target in front, best first: the flat's own (motion.ts) and M-027's. */
+export function allTargets(pos: Point, yaw: number, scene: Scene = {}) {
+  const base = targetsInView(pos, yaw, scene);
+  if (scene.carrying === 'clothes') return base;
+  return [...base, ...itemTargets(pos, yaw, scene)].sort((a, b) => a.score - b.score);
+}
+export const targetWithItems = (pos: Point, yaw: number, scene: Scene = {}) => allTargets(pos, yaw, scene)[0];
+
+/** The fuse box: on the hall wall above the shoe cabinet (where the fuse is kept). `y`: its height. */
+export function fusePoint(): Point & { y: number } {
+  const b = furniture.find((f) => f.id === 'shoeCabinet')!.box;
+  // Above the coats on the hooks (at 1.6 m it was hidden among them).
+  return { x: b.x + .03, z: b.z + b.d / 2, y: 2.1 };
+}

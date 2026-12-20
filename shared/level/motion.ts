@@ -3,7 +3,7 @@ import { HEAT, HIDE, LECTURE, LURE, REDROOM, ROUND } from '../constants.ts';
 import { CLOTHES_FROM, doors, fromRed, furniture, heaters, inRed, landmarks, mounts, RED, roomAt, rooms, taps, toRed, walls, windows,
   type Point, type Rect, type RoomId } from './apartment.ts';
 import { clues, redPoints, redSpots } from './red.ts';
-import type { RedState } from '../protocol.ts';
+import type { ItemsView, RedState } from '../protocol.ts';
 import { onCamera } from './cameras.ts';
 import { onLayout } from './layout.ts';
 
@@ -138,6 +138,12 @@ export interface Scene {
   /** M-026: open radiators (rooms) and the thermostat (on its wall in `room`, unless carried). Without it every
    *  radiator is closed and the thermostat hangs, on, in Sebi's room. */
   heat?: { open: readonly string[]; thermostat?: { room: string; on: boolean; tape?: number; carried?: boolean } };
+  /** M-027: furniture, items and builds (shared/level/items.ts adds their targets), and the item picked on the
+   *  bottom bar (build spots are targets only with one picked). */
+  items?: ItemsView;
+  /** M-027: the bag is full (no pick targets). */
+  full?: boolean;
+  selected?: string;
 }
 
 /** The thermostat's wall mount in `room` is within reach from pos (same room, no wall in between). */
@@ -172,10 +178,11 @@ export function approach(box: Rect, room: RoomId): Point {
 /** The room a piece of furniture stands in. */
 export const pieceRoom = (box: Rect) => roomAt({ x: box.x + box.w / 2, z: box.z + box.d / 2 });
 
-/** Sinks, showers and Sebi's dresser within reach, from inside their room. */
+/** Sinks and showers within reach, from inside their room. (M-027: Sebi's dresser opens like other furniture; his
+ *  clothes are an item in it.) */
 export function fixturesInReach(pos: Point) {
   const id = roomAt(pos);
-  return furniture.filter((piece) => (taps.includes(piece) || piece.id === CLOTHES_FROM)
+  return furniture.filter((piece) => taps.includes(piece)
     && distanceTo(pos, piece.box) < LURE.reach && pieceRoom(piece.box) === id && !throughWall(pos, piece.box));
 }
 // The kitchen's window is behind the table and the corner bench: 1.75 m from the nearest free floor.
@@ -188,7 +195,7 @@ export function windowInReach(pos: Point, open: readonly string[] = []) {
 }
 
 /** Is there a wall between pos and the nearest point of r? */
-function throughWall(pos: Point, r: Rect) {
+export function throughWall(pos: Point, r: Rect) {
   const end = { x: clamp(pos.x, r.x, r.x + r.w), z: clamp(pos.z, r.z, r.z + r.d) };
   return walls.some((wall) => crosses(pos, end, wall));
 }
@@ -235,6 +242,15 @@ export function nearby(pos: Point) {
 /** Ranking: how far off the facing direction (radians) plus this much per metre of distance. Facing a door picks the
  *  door even with its switch closer; between two objects in the same direction the nearer one wins. */
 const PER_METRE = .25;
+/** The rank of a target at (x, z) from pos facing yaw (lower is better), or undefined outside the cone. */
+export function rank(pos: Point, yaw: number, x: number, z: number, handicap = 0, cone = Math.PI * .29) {
+  const dx = x - pos.x, dz = z - pos.z;
+  const distance = Math.hypot(dx, dz);
+  const forward = -dx * Math.sin(yaw) - dz * Math.cos(yaw);
+  if (forward < distance * Math.cos(cone)) return undefined;
+  const angle = distance > 1e-6 ? Math.acos(Math.min(1, forward / distance)) : 0;
+  return { distance, score: angle + PER_METRE * distance + handicap };
+}
 
 // The USE target: the nearest usable object in front of the character, within reach and on this side of the
 // walls, ranked by how straight ahead it is, then by distance. No reticle and no pitch: looking up or
@@ -277,12 +293,8 @@ export function targetsInView(pos: Point, yaw: number, scene: Scene = {}) {
   }
   const mount = near.thermostat && scene.carrying === 'thermostat' ? 'hang' : undefined;
   function consider(kind: UseKind, id: string, x: number, z: number, handicap = 0, cone = Math.PI * .29) {
-    const dx = x - pos.x, dz = z - pos.z;
-    const distance = Math.hypot(dx, dz);
-    const forward = -dx * Math.sin(yaw) - dz * Math.cos(yaw);
-    if (forward < distance * Math.cos(cone)) return;
-    const angle = distance > 1e-6 ? Math.acos(Math.min(1, forward / distance)) : 0;
-    candidates.push({ kind, id, distance, score: angle + PER_METRE * distance + handicap });
+    const ranked = rank(pos, yaw, x, z, handicap, cone);
+    if (ranked) candidates.push({ kind, id, ...ranked });
   }
   if (mount) consider(mount, 'sebi', thermostat.x + thermostat.w / 2, thermostat.z + thermostat.d / 2);
   // Every door in reach, not only the nearest: a nearer door off to the side must not hide the one ahead.

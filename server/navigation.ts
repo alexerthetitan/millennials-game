@@ -129,3 +129,11 @@ export function radiatorStand(room: RoomId): Point {
   }
   return radiatorStands.get(room)!;
 }
+
+/** Where Sebi stands to switch the living-room TV off (M-027). */
+let tvSpot: Point | undefined;
+onLayout(() => { tvSpot = undefined; });
+export function tvStand(): Point {
+  const unit = furniture.find((f) => f.id === 'livingTvUnit')!;
+  return tvSpot ??= reachableNear(approach(unit.box, 'living'), landmarks.patrol.living);
+}

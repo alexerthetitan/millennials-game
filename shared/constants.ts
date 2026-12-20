@@ -137,3 +137,26 @@ export const LECTURE = {
   /** Sebi gives up after a minute: he is busy (no alerts) for the whole lecture. */
   maxTicks: 60 * HZ,
 } as const;
+
+/** M-027: openable furniture, items, the 5-slot inventory and the co-op builds. */
+export const ITEMS = {
+  slots: 5,
+  /** Reach to a piece of furniture's front, to an item, to a build spot, to Sebi (tea). */
+  reach: .95, pickReach: 1.1, buildReach: 1.2, giveReach: 1.8,
+  /** How long the doors take to swing (the pages animate it; the server only knows open or shut). */
+  swingMs: 280,
+  /** A door shut within this long of opening it, or while running, is a slam (Sebi hears it this far). */
+  slamTicks: HZ * .6, slamRange: 10,
+  /** A dropped item, a wrong part at a build spot: heard this far (any act). */
+  dropRange: 6, clankRange: 14,
+  /** What he does with each thrown item (ticks), act 3 in brackets where it differs. */
+  zaraTicks: 8 * HZ, zaraHorrorTicks: 4 * HZ, couponTicks: 12 * HZ, foldTicks: 10 * HZ, foldHorrorTicks: 6 * HZ,
+  tvFixTicks: 3 * HZ, teaTicks: 15 * HZ,
+  /** The fuse: every light on for `fuseTicks`, Sebi stunned for `stunTicks`. */
+  fuseTicks: 10 * HZ, stunTicks: 5 * HZ,
+  /** Builds: a barricaded door holds `barricadeTicks`, the jammed thermostat `jamTicks`, the bled radiator heats
+   *  `bleed` times as much for the rest of the round, the window trap holds him `slipTicks` (once). */
+  barricadeTicks: 45 * HZ, jamTicks: 30 * HZ, bleed: 2, slipTicks: 5 * HZ, trapReach: .9,
+  /** The head torch: how much brighter than the phone's own in act 3. */
+  headTorch: 1.7,
+} as const;

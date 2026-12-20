@@ -236,3 +236,43 @@
   untouched. With an open window in reach the radiator under it steps back as a USE target (their scores tied, and a
   tap on a radiator does nothing, so the window could not be closed while that radiator was shut); every other
   target keeps its rank.
+
+## M-027 (items, inventory, co-op builds, TV video)
+- Steps 1–5 are one commit: openable furniture, the items in it, the 5-slot bag, the flat items, the builds and the
+  scissors share one server model (server/items.ts) and one target list (shared/level/items.ts); none works without
+  the others (same as M-026 steps 1–2).
+- Openable pieces: fridge, kitchen counter (drawer), washing machine, shoe cabinet, Sebi's dresser and nightstand
+  (drawers), the living desk and TV unit (drawers), the gaming desk (drawer), the balcony boxes (lid) and a red
+  toolbox on the hall cube shelf (lid; the model has none). They open on the long side that faces free floor; the
+  opening is drawn over the baked front (a dark inside, a door leaf / drawer / lid moving over 0.28 s). Shutting
+  within 0.6 s of opening, or while running, is a slam (10 m noise Sebi hears); dropping is a 6 m noise.
+- Spawns: each item has one to three fixed places, one drawn per round (table in the report). Items on top of a
+  piece (the magazine on the coffee table, the remote on the sofa) lie there in sight.
+- The bag: tap a slot to pick it (yellow), USE then places it at a build spot or uses it where you stand; a 0.55 s
+  long press drops it (laptop: 1–5 pick, G drops; the digits answer the lecture while its sheet is up). With nothing
+  usable here, USE works on the target as before.
+- Co-op: the task note says "parts are spread so no single player can carry a full recipe at once". With 5 slots one
+  player could carry any recipe, so the simplest reading is spatial: every spawn combination puts a build's parts in
+  at least two rooms (tested). No rule refuses a pick: refusing it would reveal which parts belong together, and the
+  recipes are hidden. Question for Xer.
+- Builds: the part order is the recipe order (scândură → cuie → ciocan, …); a wrong part clanks (14 m noise) and stays
+  in the hand. The barricade goes on the gaming-room door from the hall, holds 45 s, shuts the door and nobody (Sebi,
+  players) opens it; the bleed doubles the living-room radiator for the round; the jam stops Sebi switching the
+  thermostat off for 30 s; the trap lies under the living-room window and drops him 5 s once.
+- Flat items: the magazine and the coupons are thrown 1 m ahead and stay a lure until he has read / saved them (they
+  cannot be picked back up); his clothes (once per run) make him fold 10 s (6 s in act 3) and check his own room next;
+  the remote switches the living-room TV on (a lure); the fuse (once, at the hall fuse box) lights the flat 10 s and
+  stuns him 5 s (a light switched by hand meanwhile keeps that choice); the head torch makes the own beam ×1.7 in
+  act 3; the sweater item takes the sweater slow off; tea handed to him (1.8 m, same room or no wall between) sits him
+  15 s; scissors cut the thermostat tape in 1 s.
+- Review fixes: using an item or opening furniture in front of him is a prank like any switch (the fuse and the tea
+  are not); a ghost or a dropped phone spills the bag on the floor; Sebi only stops at the barricade when his path
+  leads into the gaming room; a working build spot is no target and makes no noise; the barricade's leaf never shuts
+  on Sebi; furniture contents follow a new layout through Room.relayout (no listener of their own).
+- Step 6, TV video: two 8 s placeholder loops from `tools/video/make-tv.mjs` (ffmpeg test pattern + a caption drawn
+  by headless Chrome, as this ffmpeg has no drawtext): `shared/video/sebi-tv.mp4` (720p H.264, 1.1 MB) and the act 3
+  `sebi-tv-horror.mp4` (grey, red, grain, a full-frame static burst the last 0.5 s of every 4 s; 0.4 MB). A muted,
+  playsinline video per TV, drawn on a plane hung off the model's own TV node (Sebi's dresser TV; the living-room TV
+  is part of the TV unit's mesh), so it follows the room's visibility on the feeds and the layout. It decodes only
+  while its TV is on and the plane was drawn in the last 0.7 s (frustum and room culling skip onBeforeRender). Sebi's
+  TV is on in act 1; the living one while the remote's lure is on.

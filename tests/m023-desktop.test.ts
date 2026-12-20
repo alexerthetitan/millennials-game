@@ -204,7 +204,7 @@ test('keys: WASD and arrows give the joystick\'s world deltas; W walks just unde
 });
 
 /** Runs the desktop keydown handler from play.ts on a list of key presses; returns what it clicked or pressed. */
-function keydown(events: { code: string; at: number; repeat?: boolean }[], { ghost = false, sheetAt = 0, knockReady = true, pingReady = true } = {}) {
+function keydown(events: { code: string; at: number; repeat?: boolean }[], { ghost = false, sheetAt = 0, knockReady = true, pingReady = true, sheetOpen = true, picked = undefined as number | undefined } = {}) {
   const src = grab("    window.addEventListener('keydown', (e) => {\n      if (e.repeat) return;", '    }, { signal: controller.signal });\n');
   const clicks: string[] = [];
   const button = (name: string) => ({ click: () => clicks.push(name) });
@@ -214,10 +214,12 @@ function keydown(events: { code: string; at: number; repeat?: boolean }[], { gho
   const haunt = { querySelector: (sel: string) => button(sel) };
   let now = 0;
   new Function('window', 'performance', 'root', 'haunt', 'knock', 'ping', 'ghost', 'sheetAt', 'controller', 'send', 'setPressing',
+    'sheetOpen', 'picked', 'choose', 'discard',
     src.replace('pressing = true;', 'setPressing();'))(
     { addEventListener: (_t: string, fn: (e: unknown) => void) => { handler = fn; } }, { now: () => now }, root, haunt,
     { disabled: !knockReady, click: () => clicks.push('knock') }, { disabled: !pingReady, click: () => clicks.push('ping') },
-    ghost, sheetAt, { signal: undefined }, () => {}, () => { pressing = true; clicks.push('E down'); });
+    ghost, sheetAt, { signal: undefined }, () => {}, () => { pressing = true; clicks.push('E down'); },
+    sheetOpen, picked, (i: number) => clicks.push('slot ' + (i + 1)), (i: number) => clicks.push('drop ' + (i + 1)));
   for (const e of events) { now = e.at; handler({ code: e.code, repeat: !!e.repeat }); }
   return { clicks, pressing };
 }
@@ -228,6 +230,10 @@ test('E presses USE (held until keyup); 1/2 and A/B answer a lecture, letters on
   assert.deepEqual(keydown([{ code: 'KeyA', at: 500 }, { code: 'KeyB', at: 599 }], { sheetAt: 0 }).clicks, [], 'A is also "walk left"');
   assert.deepEqual(keydown([{ code: 'KeyA', at: 601 }, { code: 'KeyB', at: 700 }], { sheetAt: 0 }).clicks, ['answer A', 'answer B']);
   assert.deepEqual(keydown([{ code: 'KeyC', at: 900 }, { code: 'Digit3', at: 900 }]).clicks, []);
+  // M-027: without a lecture sheet, 1–5 pick an inventory slot and G drops the picked item.
+  assert.deepEqual(keydown([{ code: 'Digit1', at: 0 }, { code: 'Digit5', at: 10 }, { code: 'KeyG', at: 20 }], { sheetOpen: false }).clicks,
+    ['slot 1', 'slot 5']);
+  assert.deepEqual(keydown([{ code: 'KeyG', at: 20 }], { sheetOpen: false, picked: 2 }).clicks, ['drop 3']);
   // The keyup half: E released → tap (doors, hiding) and the hold ends.
   assert.match(play, /window\.addEventListener\('keyup', \(e\) => \{\s*if \(e\.code !== 'KeyE' \|\| !pressing\) return;\s*pressing = false;\s*tap\(\);\s*send\(\);/);
 });
