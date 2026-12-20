@@ -191,3 +191,31 @@
   afterwards "Termostat lipit cu bandă" / "Termostat oprit" with no room, unless it hangs on his own wall. From act 2
   the move replaces the look under his own bed after a switch-off. T2 (taped) is urgent so a short carry does not lose
   it. The rip remembers where it hung, so the first act 3 move never goes back there.
+- Step 8 (voice + ambience): Sebi's talk budget lives in `say()`, with three kinds of line.
+  `talk` (most lines): waits for his sentence, one per 20 s (40 s in act 3), never the same line within 4 min; it
+  uses the budget. `urgent` (catches L16/L17/C, the cap L09, the hunt warning H, L22, the tape T2): over anything,
+  outside the budget, and it does not use the budget up (else the lines after a chase never fit: the review measured
+  T1/T3 0 of 11, R 0). `news` (a lift T1/T3, a radiator closed R, "lost you" P, the act 3 whispers X4/X5): waits for
+  his sentence and the 4-minute rule, not the budget; held back by his own sentence it is queued for up to 5 s. The
+  spec lists only catch, "Vă văd" and the warning as exempt: `news` is my addition (question for Xer).
+  Pools follow the manifest's `bank_v2.escalation_order` on their first pass (H1→H4, C1→C3, P2→P1→P3,
+  R5→R1→R3→R2→R4, T1→T3), then draw at random with no repeat until used up; D, E, X2/X3 are random from the start.
+  A pool line is drawn only when it can be said (a held-back line keeps its place), and pool lines keep the 4-minute
+  rule even when urgent (another wording, or nothing). Fixed single urgent lines (L16, L17_x, L09, L22, T2) are
+  exempt from the 4-minute rule; L22 at most once per lecture and 30 s apart.
+  Your name (L17_<name>) once per player per act, then the C pool. P ends every hunt with no catch. Idle muttering
+  (D in acts 1–2, X2/X3 in act 3) only in the calm with nobody within 6 m or in view, at most one per 45 s. X4 replaces
+  L20 at a hiding spot someone is in during an act 3 check; X5 at a player within 2.5 m of the red door in act 3 (X1 is
+  M-029's). The act 3 hunt warning plays at half volume (`say.soft`).
+  Not built: "some events get only a sound when a line just played" (no sigh/cough recordings in the packs).
+  Ambience: `createAmbience()` replaces `createMusic` on the TV: the act's bed from shared/audio/ambience at .22/.26/.32,
+  every loop pass crossfading into the next over 2.5 s (equal power: sine in, cosine out; queued 15 s ahead), a 2 s
+  crossfade when the act changes.
+- Step 8, from the step 5–7 tester: in act 3, once the thermostat is hung back, the red-door objective gives way to
+  the usual heat status when Sebi switches it off, carries or tapes it (it kept saying "la loc"), and its text no
+  longer says "ține-l apăsat" (hold-to-heat is gone).
+- Step 8 sim fixes (old bugs the new random draws exposed): at the flip, Sebi standing in Andrei's room or its doorway
+  is put out in the hall like the players (on the free hall spot farthest from them), and a thermostat taped in Andrei's room or in his hands mid-move goes back
+  on Sebi's wall (before, he walked through the shut red door to fetch it). Sebi also opens a door his next stretch of
+  path runs through, not only one next to a waypoint. The sim's wall check follows the waypoints he walked this tick
+  (the straight midpoint of a step that turned a corner was a false positive).

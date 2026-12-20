@@ -38,7 +38,7 @@ const seeded = (seed: number) => () => { seed = (seed * 16807) % 2147483647; ret
 
 test('act 1: the routine visits every stop, opens the window at the air stop and switches lights off', () => {
   for (const variant of [0, 1]) {
-    const sebi = new Sebi(variant);
+    const sebi = new Sebi(variant, { freeTalk: true });
     rhythmCalm(sebi);
     const round = new ThermalRound();
     const w = world(round);
@@ -63,7 +63,7 @@ test('act 1: the routine visits every stop, opens the window at the air stop and
 });
 
 function roomRound(ejects = true) {
-  const room = new Room('ABCD', undefined, { ejects });
+  const room = new Room('ABCD', undefined, { ejects, freeTalk: true });
   ['alex', 'rada'].forEach((character, i) => { room.join('p' + i, 'ABCD'); room.pick('p' + i, character); });
   assert.equal(room.start().ok, true);
   const inside = room as unknown as {
@@ -100,7 +100,7 @@ test('an open window cools a degree per 15 s through the Room; USE on it closes 
 });
 
 test('the gas bill is a safe window: he sees and hears nobody, left counts 10 to 1', () => {
-  const sebi = new Sebi(0);
+  const sebi = new Sebi(0, { freeTalk: true });
   const round = new ThermalRound();
   const noises: Noise[] = [];
   const players: Player[] = [];
@@ -131,7 +131,7 @@ test('the gas bill is a safe window: he sees and hears nobody, left counts 10 to
 
 /** Sebi walks into the gaming room (two spots) in act 2 or 3 and checks; returns the spots in check order. */
 function checkGaming(n: 2 | 3, burned: string[] = []) {
-  const sebi = new Sebi(0, { random: seeded(7) });
+  const sebi = new Sebi(0, { freeTalk: true, random: seeded(7) });
   const round = new ThermalRound();
   act(round, n);
   const w = world(round, { burned });
@@ -206,7 +206,7 @@ test('hold your breath: a hidden player holding breath stays hidden, one who let
 });
 
 test('act 3 hunts after the stare: never Routine, faster in the hall than in rooms', () => {
-  const sebi = new Sebi(1, { random: seeded(3) });
+  const sebi = new Sebi(1, { freeTalk: true, random: seeded(3) });
   const round = new ThermalRound();
   act(round, 3);
   const w = world(round);
@@ -330,7 +330,7 @@ test('a hidden player whose phone drops during the check counts as not holding b
 });
 
 test('act 3: a player he just let go is spared for 4 s, then caught again', () => {
-  const sebi = new Sebi(0, { random: seeded(5) });
+  const sebi = new Sebi(0, { freeTalk: true, random: seeded(5) });
   const round = new ThermalRound();
   act(round, 3);
   calm(sebi, round);
@@ -362,7 +362,7 @@ test('act 3: a player he just let go is spared for 4 s, then caught again', () =
 });
 
 test('the gas bill is the full 10 s in act 2 too', () => {
-  const sebi = new Sebi(0);
+  const sebi = new Sebi(0, { freeTalk: true });
   const round = new ThermalRound();
   act(round, 2);
   calm(sebi, round);

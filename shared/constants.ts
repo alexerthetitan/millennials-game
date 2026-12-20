@@ -82,6 +82,17 @@ export const CYCLE = {
   closeCatch: 1.6,
 } as const;
 
+/** M-026 step 8, Sebi's talk budget (voice note, anti-repetition rules): at most one line per `gapTicks` (twice that
+ *  in the horror act: silence is scarier); urgent lines (catches, the hunt warning) are exempt. The same line never
+ *  twice within `repeatTicks`. Idle lines only with nobody within `idleRange` m, at most one per `idleTicks`. */
+export const TALK = { gapTicks: 20 * HZ, horrorGapTicks: 40 * HZ, repeatTicks: 240 * HZ, idleRange: 6, idleTicks: 45 * HZ,
+  /** The hunt warning in the horror act plays at this share of the volume (quieter signs). */
+  softVolume: .5,
+  /** Act 3: he whispers X5 at a player this close to the red door (outside it). */
+  redDoorRange: 2.5,
+  /** News held back by his own sentence is said when it ends, if that is within this long. */
+  queueTicks: 5 * HZ } as const;
+
 /** Lures (gameplay v2 §6b): clothes thrown on the floor, a light a player switched on, water left running. He walks
  *  over, fixes it for `fixTicks`, and ignores that kind of lure for `cooldownTicks` from the moment it pulled him
  *  (so turning the tap off before he arrives still costs the cooldown), and every lure for `gapTicks` after one

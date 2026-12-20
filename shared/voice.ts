@@ -2,7 +2,7 @@
 // manifest; ids kept). Below 16 °C a line plays its normal file; from 16 °C its pre-rendered "Posedat" file. There
 // is no live voice effect. Opus in Ogg first, AAC (.m4a) where the browser cannot play it (iOS Safari).
 // Browser only (import.meta.glob), like level/sources.ts.
-import { EYE_HEIGHT, HZ } from './constants.ts';
+import { EYE_HEIGHT, HZ, TALK } from './constants.ts';
 import { lateness } from './late.ts';
 import type { Snapshot } from './protocol.ts';
 import { audio } from './sound.ts';
@@ -93,7 +93,8 @@ export function createVoice({ positional, volume }: VoiceOptions) {
     const source = ctx.createBufferSource();
     source.buffer = buffer;
     const gain = ctx.createGain();
-    gain.gain.value = volume;
+    // The horror act's hunt warning is said quieter (M-026).
+    gain.gain.value = volume * (state.sebi?.say?.id === id && state.sebi.say.soft ? TALK.softVolume : 1);
     let panner: PannerNode | undefined;
     if (positional && !centred && state.sebi) {
       panner = new PannerNode(ctx, { panningModel: 'equalpower', distanceModel: 'inverse', refDistance: 2.2, rolloffFactor: 1.4,

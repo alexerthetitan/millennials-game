@@ -46,7 +46,7 @@ test('act 1: calm, then signs (he stops, warning line), a hunt, tea in the kitch
   assert.ok(calm >= CYCLE.calm[1][0] * HZ - 1, `calm ${calm / HZ} s`);
   assert.equal(t.phase(), 'signs');
   assert.equal(t.sebi.snapshot().state, 'Signs');
-  assert.equal(t.sebi.snapshot().say?.id, WARNINGS[0], 'the first warning line');
+  assert.ok(WARNINGS.includes(t.sebi.snapshot().say?.id as never), 'a warning line (pool H, M-026 step 8)');
   const at = { ...inner(t.sebi).pose };
   let moved = 0, signs = 0;
   while (t.phase() === 'signs' && signs < 20 * HZ) {
@@ -82,7 +82,7 @@ test('the tea is made in the kitchen with a tea line', () => {
   }
   assert.equal(roomAt(t.sebi.snapshot()), 'kitchen');
   assert.ok(Math.hypot(t.sebi.snapshot().x - landmarks.lecture.sebi.x, t.sebi.snapshot().z - landmarks.lecture.sebi.z) < .3);
-  assert.equal(said, TEA[0]);
+  assert.ok(TEA.includes(said as never), 'a tea line');
 });
 
 test('in a hunt anyone he sees is caught (act 1 too); in the calm a player in the hall is not', () => {

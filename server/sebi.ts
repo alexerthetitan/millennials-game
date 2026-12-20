@@ -1,7 +1,7 @@
-import { ACTS, CHECK, CYCLE, EJECT, HABIT, HEAR, HEAT, HUNT, HZ, LECTURE, LURE, REDROOM, SEBI, type Act, type Character } from '../shared/constants.ts';
+import { ACTS, CHECK, CYCLE, EJECT, HABIT, HEAR, HEAT, HUNT, HZ, LECTURE, LURE, REDROOM, SEBI, TALK, type Act, type Character } from '../shared/constants.ts';
 import { LINE_SECONDS } from '../shared/voice-lines.ts';
 import { Lecture, TakeDeck, type Outcome } from './lecture.ts';
-import { doors, inRed, landmarks, RED, roomAt, rooms, type Point, type RoomId } from '../shared/level/apartment.ts';
+import { doors, inRed, landmarks, RED, roomAt, rooms, type Point, type Rect, type RoomId } from '../shared/level/apartment.ts';
 import { redPoints, type ThermostatPlace } from '../shared/level/red.ts';
 import { feeds } from '../shared/level/cameras.ts';
 import { distanceTo, freeNear, hideSpots, mountStand, RADIUS, spotRoom, standSpot } from '../shared/level/motion.ts';
@@ -36,6 +36,48 @@ const LURE_LINE = { clothes: 'L05', light: 'L08', water: 'W01' } as const;
 export const RADIATOR_LINES = ['R5', 'R1', 'R3', 'R2', 'R4'] as const;
 /** M-026: the warning when a hunt is coming (signs), and the tea line of the release. */
 export const WARNINGS = ['H1', 'H2', 'H3', 'H4'] as const;
+/** M-026 step 8 pools: he sees you in a hunt (after your name line of the act), he lost you (a hunt with no catch),
+ *  idle muttering alone (acts 1–2), and the horror act's own lines (X1 is M-029's ceiling moment). */
+export const CHASE_LINES = ['C1', 'C2', 'C3'] as const;
+export const LOST_LINES = ['P2', 'P1', 'P3'] as const;
+export const IDLE_LINES = ['D1', 'D2', 'D3'] as const;
+export const HORROR_IDLE = ['X2', 'X3'] as const;
+
+/** A pool of wordings for one event (voice note): drawn at random, none again until the pool is used up, never the
+ *  same twice running. An `ordered` pool escalates on its first pass (mild, annoyed, threat: the manifest's
+ *  escalation_order), then draws at random like the others. */
+/** How a line meets the talk budget (see Sebi.say). */
+type Kind = 'talk' | 'news' | 'urgent';
+
+export class Pool {
+  private bag: string[] = [];
+  private last?: string;
+  private next = 0;
+  private readonly ids: readonly string[];
+  private readonly random: () => number;
+  private readonly ordered: boolean;
+  constructor(ids: readonly string[], random: () => number, ordered = false) {
+    this.ids = ids;
+    this.random = random;
+    this.ordered = ordered;
+  }
+  /** The next line, among those `ok` allows (the 4-minute rule); undefined when none may be said now. Nothing is
+   *  used up unless it is returned. */
+  draw(ok: (id: string) => boolean = () => true) {
+    if (this.ordered && this.next < this.ids.length) {
+      const id = this.ids[this.next];
+      if (!ok(id)) return undefined;
+      this.next++;
+      return (this.last = id);
+    }
+    if (!this.bag.length) this.bag = [...this.ids];
+    const fresh = this.bag.filter((id) => ok(id) && (id !== this.last || this.ids.length === 1));
+    if (!fresh.length) return undefined;
+    const id = fresh[Math.floor(this.random() * fresh.length)];
+    this.bag.splice(this.bag.indexOf(id), 1);
+    return (this.last = id);
+  }
+}
 export const TEA = ['E1', 'E2'] as const;
 /** M-026 step 7: when he takes the thermostat off the wall, and when he tapes it somewhere else. */
 export const MOVE_LINES = ['T1', 'T3'] as const;
@@ -70,6 +112,13 @@ export interface World {
 }
 
 interface Check { spot: string; ticks: number; queue: string[] }
+
+/** Does the straight walk from `a` to `b` come within his radius of `box` (a door leaf)? */
+function crosses(a: Point, b: Point, box: Rect) {
+  const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / .05));
+  for (let i = 0; i <= n; i++) if (distanceTo({ x: a.x + (b.x - a.x) * i / n, z: a.z + (b.z - a.z) * i / n }, box) < RADIUS + .02) return true;
+  return false;
+}
 
 export class Sebi {
   private variant: number;
@@ -144,9 +193,10 @@ export class Sebi {
 
   /** `ejects: false` only for flow tests that walk a scripted player into his room. `random`: seeded in sims. */
   constructor(variant = Math.floor(Math.random() * routines.length),
-    { ejects = true, random = Math.random }: { ejects?: boolean; random?: () => number } = {}) {
+    { ejects = true, random = Math.random, freeTalk = false }: { ejects?: boolean; random?: () => number; freeTalk?: boolean } = {}) {
     this.variant = variant;
     this.ejects = ejects;
+    this.freeTalk = freeTalk;
     this.random = random;
     this.deck = new TakeDeck(random);
     const { x, z, yaw, seconds } = this.destination;
@@ -189,15 +239,94 @@ export class Sebi {
   /** Reading the gas bill at the kitchen table: the announced safe window, nothing pulls him away. */
   private get reading() { return this.state === 'Routine' && this.arrived && this.destination.activity === 'bill'; }
 
-  /** Say a line, unless he is still mid-sentence or said this one less than `gap` seconds ago. */
-  /** `urgent`: said over whatever he is saying (he found or corrected someone: that cannot wait for a sentence to end). */
-  private say(id: string, now: number, gap = 0, urgent = false) {
-    if (!urgent && now < this.quietUntil || now < (this.spoke.get(id) ?? -Infinity) + gap * HZ) return;
-    this.line = { id, n: ++this.lines, tick: now };
+  /** Say a line, unless he is still mid-sentence or said this one less than `gap` seconds ago. M-026 step 8, the talk
+   *  budget: at most one line per 20 s (40 s in the horror act), and never the same line within 4 minutes. Three kinds:
+   *  - `talk` (the default): waits for the end of his sentence, the budget and the 4-minute rule; it uses the budget.
+   *  - `news` (the thermostat moved, he lost you, the act 3 whispers): waits for his sentence and the 4-minute rule,
+   *    not the budget, and does not use it up.
+   *  - `urgent` (a catch, the cap, the hunt warning, the tape): said over whatever he is saying, outside the budget;
+   *    it does not use the budget up either (else the lines after a chase would never fit).
+   *  `soft`: played quieter. Returns whether he said it. */
+  private say(id: string, now: number, gap = 0, kind: Kind = 'talk', soft = false) {
+    const last = this.spoke.get(id) ?? -Infinity;
+    if (now < last + gap * HZ) return false;
+    if (kind !== 'urgent' && now < this.quietUntil) return false;
+    if (!this.freeTalk && kind !== 'urgent' && now < last + TALK.repeatTicks) return false;
+    if (!this.freeTalk && kind === 'talk' && now < this.talkedAt + this.budget) return false;
+    this.line = { id, n: ++this.lines, tick: now, ...(soft ? { soft: true } : {}) };
     // Quiet until the recording has ended (a line with no recording, W01, is a subtitle only).
     const seconds = LINE_SECONDS[id];
     if (seconds) this.quietUntil = now + Math.ceil((seconds + .4) * HZ);
     this.spoke.set(id, now);
+    if (kind === 'talk') this.talkedAt = now;
+    return true;
+  }
+  private get budget() { return this.act === 3 ? TALK.horrorGapTicks : TALK.gapTicks; }
+  /** Say the next line of a pool, if he may talk now; drawn only then, so a held-back line does not use up its place
+   *  in the escalation. The 4-minute rule holds for pool lines of every kind (a pool has another wording ready). */
+  private sayFrom(pool: Pool, now: number, kind: Kind = 'talk', soft = false) {
+    // News he is mid-sentence for waits for the sentence to end (a few seconds at most), instead of being lost.
+    if (kind === 'news' && now < this.quietUntil) { this.queued = { pool, until: now + TALK.queueTicks }; return false; }
+    if (kind !== 'urgent' && now < this.quietUntil) return false;
+    if (kind === 'talk' && !this.freeTalk && now < this.talkedAt + this.budget) return false;
+    const id = pool.draw((line) => this.freeTalk || now >= (this.spoke.get(line) ?? -Infinity) + TALK.repeatTicks);
+    return id !== undefined && this.say(id, now, 0, kind, soft);
+  }
+  private talkedAt = -Infinity;
+  private queued?: { pool: Pool; until: number };
+  /** The lecture he said L22 in (once per lecture). */
+  private slapped?: object;
+  /** A queued news line, said as soon as his sentence ends. */
+  private sayQueued(now: number) {
+    const queued = this.queued;
+    if (!queued || now < this.quietUntil) return;
+    this.queued = undefined;
+    if (now <= queued.until) this.sayFrom(queued.pool, now, 'news');
+  }
+  /** Tests that predate the talk budget (M-026 step 8): only each line's own gap and the quiet window, no idle talk. */
+  private readonly freeTalk: boolean;
+  private pools = {
+    warning: new Pool(WARNINGS, () => this.random(), true),
+    chase: new Pool(CHASE_LINES, () => this.random(), true),
+    lost: new Pool(LOST_LINES, () => this.random(), true),
+    tea: new Pool(TEA, () => this.random()),
+    idle: new Pool(IDLE_LINES, () => this.random()),
+    horror: new Pool(HORROR_IDLE, () => this.random()),
+    move: new Pool(MOVE_LINES, () => this.random(), true),
+    radiator: new Pool(RADIATOR_LINES, () => this.random(), true),
+  };
+  /** Name lines (L17_<name>) once per player per act. */
+  private named = new Map<Character, Act>();
+  /** A catch happened in this hunt (a hunt without one ends with a "lost you" line). */
+  private huntCaught = false;
+  /** Sims: hunts that ended with no catch, with and without the "lost you" line (the budget can hold it back). */
+  lostLines = 0;
+  lostMissed = 0;
+  private idleAt = 0;
+  /** Out of the budget right now (mid-sentence, or a line less than 20 s / 40 s ago). */
+  private hushed(now: number) {
+    return now < this.quietUntil || now < this.talkedAt + (this.act === 3 ? TALK.horrorGapTicks : TALK.gapTicks);
+  }
+
+  /** M-026 step 8: him living there. In the calm, with nobody near: muttering (acts 1–2) or the horror lines (act 3).
+   *  Act 3: someone lingering at the red door hears X5. */
+  private mutter(world: World) {
+    const now = world.round.elapsed, act = world.round.act;
+    if (this.freeTalk || this.cycle !== 'calm' || this.busy || this.reading || this.state === 'Signs' || now < this.idleAt) return;
+    const players = world.players.filter((p) => p.connected);
+    // X5 is news: it waits only for his sentence (and the 4-minute rule), not the budget.
+    if (act === 3 && now >= this.quietUntil) {
+      const door = doors.find((d) => d.id === RED.door)!.box;
+      const at = { x: door.x + door.w / 2, z: door.z + door.d / 2 };
+      if (players.some((p) => !inRed(p) && Math.hypot(p.x - at.x, p.z - at.z) <= TALK.redDoorRange) && this.say('X5', now, 0, 'news')) {
+        this.idleAt = now + TALK.idleTicks;
+        return;
+      }
+    }
+    if (this.hushed(now)) return;
+    const near = players.some((p) => this.seen.includes(p.character) || !inRed(p) && Math.hypot(p.x - this.pose.x, p.z - this.pose.z) < TALK.idleRange);
+    if (near) return;
+    if (this.sayFrom(act === 3 ? this.pools.horror : this.pools.idle, now)) this.idleAt = now + TALK.idleTicks;
   }
 
   /** The round is won: his last word, back in his normal voice, over anything he was saying. */
@@ -240,7 +369,9 @@ export class Sebi {
       this.check = this.lure = undefined;
       this.state = 'Signs';
       this.path = [];
-      this.say(WARNINGS[this.cycles % WARNINGS.length], now, 0, true);
+      // Act 3: shorter signs, and quieter.
+      this.sayFrom(this.pools.warning, now, 'urgent', act === 3);
+      this.huntCaught = false;
     } else if (this.cycle === 'signs') {
       if (this.state !== 'Signs') { if (!this.free(world)) return; }
       this.cycle = 'hunt';
@@ -250,6 +381,10 @@ export class Sebi {
     } else if (this.cycle === 'hunt') {
       // A chase or a lecture in progress finishes first; the lecture itself sends him to the tea.
       if (this.busy || this.state === 'RedCheck') return;
+      // The end of a hunt is news like its start: outside the budget, but never over a sentence.
+      // (Queued while he finishes a sentence counts too: it plays a moment later.)
+      if (!this.huntCaught && (this.sayFrom(this.pools.lost, now, 'news') || this.queued?.pool === this.pools.lost)) this.lostLines++;
+      else if (!this.huntCaught) this.lostMissed++;
       this.release(world);
     } else {
       this.cycle = 'calm';
@@ -311,7 +446,9 @@ export class Sebi {
     const lecture = this.lecture!;
     lecture.tick();
     const now = world.round.elapsed;
-    if (lecture.missed) this.say('L22', now, 6, true);
+    // A real gap: in the horror act missed answers came every few seconds, and he talked more than in the comedy.
+    // Once per lecture, too: the slap is the point, not a refrain.
+    if (lecture.missed && this.slapped !== lecture && this.say('L22', now, 30, 'urgent')) this.slapped = lecture;
     if (!lecture.done) return;
     // Before 16 °C the lecture ends with a sweater.
     if (lecture.outcome === 'sitcom' && !this.asked) this.say('L09', now);
@@ -371,9 +508,10 @@ export class Sebi {
   /** He has them (M-026 lecture cap): the ear and the lecture, or, for someone he already lectured this act, a sweater
    *  on the spot (slowed 20 s) and he leaves them be for as long. */
   private catch(player: Player, world: World) {
+    if (this.cycle === 'hunt') this.huntCaught = true;
     if (this.lectured.get(player.character) !== world.round.act) { this.grab(player); return; }
     const now = world.round.elapsed;
-    this.say('L09', now, 0, true);
+    this.say('L09', now, 0, 'urgent');
     this.sweatered = player.character;
     this.sweaters++;
     this.resume(world);
@@ -454,7 +592,9 @@ export class Sebi {
 
   /** The 16 °C flip: whatever he was doing stops (a lecture or an ear walk ends there), and he turns to the
    *  camera of the room he is in and stares into the lens. After it he hunts. */
-  flip() {
+  /** `spots`: free hall floor to put him on if he stood in Andrei's room; `players`: where they stand now (he takes
+   *  the spot farthest from them, never on top of someone the flip just put out in the hall). */
+  flip(spots: Point[] = [redPoints.hall], players: Point[] = []) {
     this.resumeThermostat = false;
     this.target = null;
     this.holding = false;
@@ -468,6 +608,15 @@ export class Sebi {
     // The horror act starts calm (after his errand), on the act 3 clock.
     this.cycle = 'calm';
     this.cycleLeft = this.span(CYCLE.calm[3]);
+    // A thermostat he was carrying is hung back on his wall by the Room (M-026 step 7).
+    this.moving = undefined;
+    // Andrei's door shuts for good: if he stood in that room or its doorway, he is out in the hall, like the players.
+    const leaf = doors.find((door) => door.id === RED.door)!.box;
+    if (roomAt(this.pose) === RED.door || distanceTo(this.pose, leaf) < RADIUS) {
+      const room = (at: Point) => Math.min(Infinity, ...players.map((p) => Math.hypot(p.x - at.x, p.z - at.z)));
+      const spot = [...spots].sort((a, b) => room(b) - room(a))[0] ?? redPoints.hall;
+      this.pose = { ...this.pose, x: spot.x, z: spot.z };
+    }
     const lens = feeds.find((feed) => feed.id === roomAt(this.pose));
     if (lens) this.pose.yaw = Math.atan2(-(lens.x - this.pose.x), -(lens.z - this.pose.z));
   }
@@ -480,7 +629,7 @@ export class Sebi {
       .filter((id) => id !== stat.room && id !== stat.last && !(world.round.act === 3 && id === RED.door));
     this.moving = options[Math.floor(this.random() * options.length)] ?? 'kitchen';
     world.heat!.lift();
-    this.say(MOVE_LINES[this.moves % MOVE_LINES.length], world.round.elapsed, 0);
+    this.sayFrom(this.pools.move, world.round.elapsed, 'news');
     this.moves++;
     this.travel('Relocate', mountStand(this.moving));
   }
@@ -557,7 +706,7 @@ export class Sebi {
       this.check = undefined;
       const found = world.found('red');
       if (found.length) {
-        this.say('L16', now, 0, true);
+        this.say('L16', now, 0, 'urgent');
         this.startChase(found[0]);
         this.catch(found[0], world);
         return;
@@ -593,7 +742,9 @@ export class Sebi {
     const lure = this.lure!;
     const radiator = lure.kind === 'radiator';
     if (this.fixing === 0) {
-      this.say(lure.kind === 'radiator' ? RADIATOR_LINES[this.closes % RADIATOR_LINES.length] : LURE_LINE[lure.kind], world.round.elapsed);
+      // Closing a radiator is the round's own news (R escalates: mild, annoyed, threat): outside the budget.
+      if (lure.kind === 'radiator') this.sayFrom(this.pools.radiator, world.round.elapsed, 'news');
+      else this.say(LURE_LINE[lure.kind], world.round.elapsed);
     }
     if (++this.fixing < (radiator ? HEAT.closeTicks : LURE.fixTicks)) return;
     world.fix(lure);
@@ -645,13 +796,17 @@ export class Sebi {
     const check = this.check!;
     const box = hideSpots.find((spot) => spot.id === check.spot)!.box;
     this.pose.yaw = Math.atan2(-(box.x + box.w / 2 - this.pose.x), -(box.z + box.d / 2 - this.pose.z));
-    if (check.ticks === 0) this.say(world.round.act === 3 ? 'L20' : 'L15', world.round.elapsed, 20);
+    if (check.ticks === 0) {
+      // Act 3: over a spot someone holds their breath in, he whispers instead.
+      const someone = world.round.act === 3 && world.players.some((p) => p.connected && world.hiding(p.character) === check.spot);
+      if (!someone || !this.say('X4', world.round.elapsed, 0, 'news')) this.say(world.round.act === 3 ? 'L20' : 'L15', world.round.elapsed);
+    }
     if (++check.ticks < CHECK.warnTicks + CHECK.holdTicks) return;
     this.checks++;
     if (!world.burned.includes(check.spot)) world.burned.push(check.spot);
     const found = world.found(check.spot);
     if (found.length) {
-      this.say('L16', world.round.elapsed, 0, true);
+      this.say('L16', world.round.elapsed, 0, 'urgent');
       this.startChase(found[0]);
       this.catch(found[0], world);
       return;
@@ -705,7 +860,10 @@ export class Sebi {
       if (distance < 1e-8) { this.path.shift(); continue; }
       for (const door of doors) {
         const index = closed.indexOf(door.id);
-        if (index >= 0 && !(sealed && door.id === RED.door) && distanceTo(next, door.box) <= RADIUS + SEBI.grid) closed.splice(index, 1);
+        // He opens a door his next stretch of path runs through (not only one next to a waypoint: long straight
+        // stretches skipped over a doorway and walked him into the leaf).
+        if (index >= 0 && !(sealed && door.id === RED.door)
+          && (distanceTo(next, door.box) <= RADIUS + SEBI.grid || crosses(this.pose, next, door.box))) closed.splice(index, 1);
       }
       const step = Math.min(distance, budget);
       this.pose.x += dx * step / distance;
@@ -733,6 +891,8 @@ export class Sebi {
       else this.hunt();
     }
     this.prey = world.players.filter((p) => p.connected).map((p) => ({ x: p.x, z: p.z }));
+    this.sayQueued(now);
+    this.mutter(world);
     // The clock runs through a stare too; every change of phase waits until he is free.
     this.rhythm(world);
     // A check of the red room is due (sooner with every crack, at once after a wrong USE in there).
@@ -856,13 +1016,13 @@ export class Sebi {
           if (!this.brewing) {
             this.brewing = true;
             this.pose.yaw = landmarks.lecture.sebi.yaw;
-            this.say(TEA[this.cycles % TEA.length], now);
+            this.sayFrom(this.pools.tea, now);
           }
           break;
         case 'Relocate':
           world.heat?.mount(this.moving!, true);
           // Urgent: a short carry would lose it under the lift line, and it is the news (it is taped now).
-          this.say(TAPE_LINE, now, 0, true);
+          this.say(TAPE_LINE, now, 0, 'urgent');
           this.moving = undefined;
           this.carryOn(world);
           break;
@@ -879,7 +1039,11 @@ export class Sebi {
       const prey = players.find((p) => this.seen.includes(p.character) && (this.spared.get(p.character) ?? 0) <= now
         && (hunting || Math.hypot(p.x - this.pose.x, p.z - this.pose.z) <= CYCLE.closeCatch));
       if (prey) {
-        this.say(`L17_${prey.character}`, now, 12);
+        // Your name once per act; after that one of the chase lines.
+        if (this.named.get(prey.character) !== round.act) {
+          this.named.set(prey.character, round.act);
+          this.say(`L17_${prey.character}`, now, 0, 'urgent');
+        } else this.sayFrom(this.pools.chase, now, 'urgent');
         this.startChase(prey);
       }
     } else if (this.ejects) {

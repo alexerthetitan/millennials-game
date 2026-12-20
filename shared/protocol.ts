@@ -176,7 +176,8 @@ export interface SebiSnapshot extends Intent {
   check?: { spot: string; phase: 'coming' | 'warn' | 'hold' };
   /** His latest voice line (id from the voice manifest) and its running number, so each is played once. */
   /** `tick`: when he started it, so a page that was away does not play an old line late. */
-  say?: { id: string; n: number; tick: number };
+  /** `soft`: played quieter (the horror act's hunt warning). */
+  say?: { id: string; n: number; tick: number; soft?: boolean };
   /** The lure he is walking to or fixing. */
   lure?: { kind: 'clothes' | 'light' | 'water' | 'radiator'; id: string };
   /** Seconds left of the gas bill: the safe window the TV announces. */

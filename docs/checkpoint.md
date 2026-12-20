@@ -23,11 +23,14 @@ repo copy). Briefs: `logs/m026/tester-brief.md`, `logs/m026/reviewer-brief.md`; 
   phone (10/40 frames), act 3 TV hides him in a hunt, laptop caught like a phone. Noted: on the phone, Sebi's name tag
   can sit behind the top temperature pill when he is close.
 - Step 7 DONE (thermostat moves + tape, acts 2–3; TV names the room only for 2 s). Sim 20/20, 0–4 moves a round, 0 bad.
-- Step 8 IN PROGRESS: ambience beds (createAmbience in shared/sound.ts, host/main.ts) written and recorded
-  (`logs/m026/step8/`, about -30 dB RMS, no dip at the loop point); voice pools/budget in Sebi.say still to do.
-- NEXT: finish 8 (voice layer: pools without repeats, 20 s budget / 40 s in horror, 4-min rule, names once per player
-  per act, C/P/D/X2–X5 lines, softer horror warning), tester for steps 5–8, 9 pacing (rewrite sim-run.ts bots to
-  radiators), full browser round, report.
+- Tester-57 (steps 5–7) all PASS: sweater 0.48× speed, L09, 20 s spared; chase gain .349 at 2 m → .089 at 10 m, TV .4×,
+  fade 3.0 s; 11 moves valid, untape 6.0 s (touch and E). Weak: the carried thermostat is hard to see on the TV feeds.
+- Step 8 DONE (voice kinds talk/news/urgent, pools with escalation, ambience beds; flip + door fixes). Sim 20/20.
+- Step 9 IN PROGRESS (uncommitted): scripts/sim-run.ts bots rewritten for radiators; window wins over the radiator
+  under it (shared/level/motion.ts); kitchen radiator reach 1.9 m (shared/level/apartment.ts; the M-025 layout put its
+  floor out of reach); tests/m026-reach.test.ts. First 20 rounds: 19/20 won at 8.9 min (too fast, flip 5.3 min).
+  NEXT: tune HEAT.degreeTicks (~110 s) and cap Sebi's alert speed (2.6×1.1^alerts reaches 5 m/s), re-run, review,
+  commit; then full browser round (TV + 2 phones + laptop), report M-026.
 
 ## Audio files available (added by Claude lead, 2026-12-20, between runs)
 - SFX in `shared/audio/sfx/<cue>.m4a`, already wired in `shared/sound.ts` (17 of 21 cues): powerCut, teethGrind, footstep,

@@ -208,66 +208,81 @@ export function play(name: SoundName, volume = 1) {
   } catch { /* No audio on this page. */ }
 }
 
-/** Placeholder music beds (TV only): a light sitcom loop for acts 1 and 2, a low drone for the horror act. */
-export function createMusic() {
-  let stop = () => {};
-  let current: 'sitcom' | 'horror' | undefined;
-  function start(bed: 'sitcom' | 'horror') {
-    if (bed === current) return;
-    stop();
-    current = bed;
+/** M-026: the ambience beds (TV only), replacing the synthesised music: a calm room tone in act 1, a dark drone in
+ *  act 2, a deep rumble in act 3 (sound-library previews, -16 LUFS: played low, under Sebi's voice). Each bed loops
+ *  with a crossfade (the next pass starts `overlap` s before the last one ends); a new act crossfades beds. */
+const BEDS = {
+  1: new URL('./audio/ambience/room-act1.m4a', import.meta.url).href,
+  2: new URL('./audio/ambience/tension-act2.m4a', import.meta.url).href,
+  3: new URL('./audio/ambience/horror-act3.m4a', import.meta.url).href,
+} as const;
+export const AMBIENCE = { level: { 1: .22, 2: .26, 3: .32 }, overlap: 2.5, fade: 2 } as const;
+
+const RISE = Float32Array.from({ length: 64 }, (_, i) => Math.sin(i / 63 * Math.PI / 2));
+const FALL = Float32Array.from({ length: 64 }, (_, i) => Math.cos(i / 63 * Math.PI / 2));
+
+export function createAmbience() {
+  const buffers = new Map<number, Promise<AudioBuffer | undefined>>();
+  let current: { bed: 1 | 2 | 3; gain: GainNode; timer: ReturnType<typeof setTimeout> | undefined; sources: AudioBufferSourceNode[] } | undefined;
+  const load = (ctx: AudioContext, bed: 1 | 2 | 3) => {
+    if (!buffers.has(bed)) {
+      buffers.set(bed, fetch(BEDS[bed]).then((r) => r.arrayBuffer()).then((b) => ctx.decodeAudioData(b)).catch(() => undefined));
+    }
+    return buffers.get(bed)!;
+  };
+  function fadeOut(playing: NonNullable<typeof current>) {
+    const ctx = playing.gain.context;
+    clearTimeout(playing.timer);
+    playing.timer = undefined;
+    playing.gain.gain.cancelScheduledValues(ctx.currentTime);
+    playing.gain.gain.setValueAtTime(playing.gain.gain.value, ctx.currentTime);
+    playing.gain.gain.linearRampToValueAtTime(0, ctx.currentTime + AMBIENCE.fade);
+    setTimeout(() => {
+      for (const source of playing.sources) try { source.stop(); } catch { /* Ended. */ }
+      playing.gain.disconnect();
+    }, AMBIENCE.fade * 1000 + 200);
+  }
+  function start(bed: 1 | 2 | 3) {
+    if (current?.bed === bed) return;
     try {
       const { context: ctx, out } = audio();
+      if (current) fadeOut(current);
       const gain = ctx.createGain();
       gain.gain.value = 0;
-      gain.gain.linearRampToValueAtTime(bed === 'sitcom' ? .05 : .11, ctx.currentTime + 1.5);
       gain.connect(out);
-      const nodes: AudioScheduledSourceNode[] = [];
-      let timer: ReturnType<typeof setInterval> | undefined;
-      if (bed === 'sitcom') {
-        // A bouncy I–vi–IV–V arpeggio, one note every 240 ms.
-        const chords = [[262, 330, 392], [220, 262, 330], [175, 220, 262], [196, 247, 294]];
-        let step = 0;
-        timer = setInterval(() => {
-          if (ctx.state !== 'running') return;
-          const chord = chords[Math.floor(step / 8) % chords.length];
-          const note = ctx.createOscillator();
-          note.type = 'triangle';
-          note.frequency.value = chord[step % 3] * (step % 8 === 7 ? 2 : 1);
-          note.connect(envelope(ctx, gain, ctx.currentTime, .22, 1, .01));
-          note.start();
-          note.stop(ctx.currentTime + .25);
-          step++;
-        }, 240);
-      } else {
-        // Two detuned low sines beating against each other, and a thin high tone that drifts.
-        for (const [frequency, level] of [[55, .8], [58.3, .7], [831, .04]]) {
-          const tone = ctx.createOscillator();
-          tone.frequency.value = frequency;
+      const playing: NonNullable<typeof current> = current = { bed, gain, timer: undefined, sources: [] };
+      void load(ctx, bed).then((buffer) => {
+        if (!buffer || current !== playing) return;
+        gain.gain.setValueAtTime(0, ctx.currentTime);
+        gain.gain.linearRampToValueAtTime(AMBIENCE.level[bed], ctx.currentTime + AMBIENCE.fade);
+        // One pass: fades in over the overlap, out over the overlap; the next one is queued to start as it fades.
+        const pass = (at: number) => {
+          if (current !== playing) return;
+          const source = ctx.createBufferSource();
+          source.buffer = buffer;
           const part = ctx.createGain();
-          part.gain.value = level;
-          tone.connect(part).connect(gain);
-          tone.start();
-          nodes.push(tone);
-        }
-        const drift = ctx.createOscillator();
-        drift.frequency.value = .07;
-        const depth = ctx.createGain();
-        depth.gain.value = 9;
-        drift.connect(depth).connect((nodes[2] as OscillatorNode).frequency);
-        drift.start();
-        nodes.push(drift);
-      }
-      stop = () => {
-        clearInterval(timer);
-        gain.gain.cancelScheduledValues(ctx.currentTime);
-        gain.gain.setTargetAtTime(0, ctx.currentTime, .15);
-        for (const node of nodes) node.stop(ctx.currentTime + 1);
-        setTimeout(() => gain.disconnect(), 1200);
-      };
-    } catch { stop = () => {}; }
+          const end = at + buffer.duration;
+          // Equal-power seam: sine in, cosine out, so the two passes add up to a steady level (no 3 dB dip).
+          part.gain.value = 0;
+          part.gain.setValueCurveAtTime(RISE, at, AMBIENCE.overlap);
+          part.gain.setValueCurveAtTime(FALL, end - AMBIENCE.overlap, AMBIENCE.overlap);
+          source.connect(part).connect(gain);
+          source.start(at);
+          source.stop(end);
+          playing.sources = [...playing.sources.filter((s) => s !== source).slice(-1), source];
+          source.onended = () => part.disconnect();
+          const next = end - AMBIENCE.overlap;
+          // Queued well ahead (a throttled tab's timers run late): the start time itself is exact on the audio clock.
+          playing.timer = setTimeout(() => pass(Math.max(next, ctx.currentTime + .05)), Math.max(0, (next - ctx.currentTime - 15) * 1000));
+        };
+        pass(ctx.currentTime + .05);
+      });
+    } catch { /* No audio on this page. */ }
   }
-  return { start, stop() { stop(); stop = () => {}; current = undefined; } };
+  return {
+    start,
+    stop() { if (current) fadeOut(current); current = undefined; },
+  };
 }
 
 /** M-026: the chase layer (synthesised; no chase stems in the sound packs). A driving 150 bpm loop: a low pulse in

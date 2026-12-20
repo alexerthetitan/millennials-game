@@ -10,7 +10,7 @@ import { app, avatar, logo } from '../shared/lobby.ts';
 import { CHARACTERS } from '../shared/constants.ts';
 import { connect } from '../shared/connection.ts';
 import { ro } from '../shared/strings.ro.ts';
-import { audio, createChase, createMusic, play as sound } from '../shared/sound.ts';
+import { audio, createAmbience, createChase, play as sound } from '../shared/sound.ts';
 import { chaseLevel } from '../shared/chase.ts';
 import { createVoice } from '../shared/voice.ts';
 import { lateness } from '../shared/late.ts';
@@ -58,7 +58,7 @@ connect((socket) => {
   // GPU losses of the camera wall this round, and when the next start may happen (1 s, 2 s, 4 s ... 10 s apart).
   let losses = 0;
   let resumeAt = 0;
-  const music = createMusic();
+  const music = createAmbience();
   const chase = createChase();
   let heard: Snapshot | undefined;
   // The TV says every line (it also shows it as a subtitle), a little under the phones.
@@ -145,7 +145,7 @@ connect((socket) => {
     voice.update(state);
     chase.set(chaseLevel(state));
     if (state.phase === 'playing') {
-      music.start(state.act === 3 ? 'horror' : 'sitcom');
+      music.start(state.act);
       if (!receive) {
         if (Date.now() < resumeAt || editing) return;
         receive = startMonitor(app, state, socket, { attempt: losses, lost() {

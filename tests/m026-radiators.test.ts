@@ -14,7 +14,7 @@ type Inside = { sessions: Map<string, { character: string | null; pose: Pose }>;
   sebi: { pose: Pose; path: unknown[]; closes: number; investigate(p: { x: number; z: number }): void }; open: string[]; openedAt: Map<string, number>; lures(): Lure[] };
 
 function start() {
-  const room = new Room(code, undefined, { ejects: false });
+  const room = new Room(code, undefined, { ejects: false, freeTalk: true });
   for (const [socket, character] of [['one', 'alex'], ['two', 'rada']] as const) {
     room.join(socket, code);
     room.pick(socket, character);

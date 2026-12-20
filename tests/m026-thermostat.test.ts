@@ -52,8 +52,14 @@ test('act 2: off, carried (nothing on it while he walks), taped in another room 
   assert.equal(t.heat.stat.carried, true);
   assert.equal(t.heat.stat.on, false);
   assert.equal(t.heat.heating(), 0, 'no heat while it is in his hands');
-  assert.equal(t.sebi.snapshot().say?.id, MOVE_LINES[0]);
-  for (let i = 0; i < 60 * HZ && t.sebi.snapshot().state === 'Relocate'; i++) { t.step(); carried ||= t.heat.stat.carried; }
+  // T1 or T3: at once, or when the alert line he is still saying ends (the news line waits for his sentence).
+  let lift = false;
+  for (let i = 0; i < 60 * HZ && t.sebi.snapshot().state === 'Relocate'; i++) {
+    lift ||= MOVE_LINES.includes(t.sebi.snapshot().say?.id as never);
+    t.step();
+    carried ||= t.heat.stat.carried;
+  }
+  assert.ok(lift, 'T1 or T3 while he carries it');
   assert.ok(carried);
   assert.equal(t.heat.stat.carried, false);
   assert.notEqual(t.heat.stat.room, 'sebi');
@@ -102,4 +108,16 @@ test('nothing distracts him while he carries it (no catch, no phase change)', ()
     t.step();
     assert.equal(t.sebi.snapshot().cycle?.phase, 'calm');
   }
+});
+
+test('act 3: once hung back, the objective gives way when Sebi switches it off, carries or tapes it again', async () => {
+  const { redObjective } = await import('../shared/highlight.ts');
+  const { redDoor } = await import('../shared/strings.ro.ts');
+  const red = { thermostat: 'hung' as const, found: [], opened: true, wrong: 0 };
+  const base = { red, players: [] };
+  assert.equal(redObjective({ ...base, heat: { open: [], thermostat: { room: 'sebi', on: true } } }), redDoor.hung);
+  assert.equal(redObjective({ ...base, heat: { open: [], thermostat: { room: 'sebi', on: false } } }), '');
+  assert.equal(redObjective({ ...base, heat: { open: [], thermostat: { room: 'sebi', on: false, carried: true } } }), '');
+  assert.equal(redObjective({ ...base, heat: { open: [], thermostat: { room: 'kitchen', on: false, tape: 1 } } }), '');
+  assert.doesNotMatch(redDoor.hung, /ține-l apăsat/, 'no hold-to-heat wording left');
 });

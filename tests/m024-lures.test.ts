@@ -28,7 +28,7 @@ const hallLookingIn = { x: 6.0, z: 5.6, yaw: facing({ x: 6.0, z: 5.6 }, landmark
 const dial = center(piece('thermostat').box);
 
 function start() {
-  const room = new Room(code, undefined, { ejects: false });
+  const room = new Room(code, undefined, { ejects: false, freeTalk: true });
   for (const [socket, character] of [['one', 'alex'], ['two', 'rada']] as const) {
     room.join(socket, code);
     room.pick(socket, character);
@@ -153,7 +153,7 @@ test('the light lure needs line of sight: the room Room hands Sebi has look poin
   t.use('alex', 'light', 'living');
   const lure = t.inside.lures().find((l) => l.kind === 'light')!;
   assert.ok(lure?.look?.length, 'a light lure carries look points');
-  const sebi = new Sebi(0);
+  const sebi = new Sebi(0, { freeTalk: true });
   const round = t.inside.round;
   for (let i = 0; i < LURE.delayTicks; i++) round.tick();
   // Same hall pose, but the living-room door shut: he cannot see in.
@@ -266,7 +266,7 @@ test('act 3 (the hunt): a pile dropped in the hunt pulls him out of it (design Â
 });
 
 test('running footsteps next to him while he fixes a pile do not stop the fix (act 2)', () => {
-  const sebi = new Sebi(0);
+  const sebi = new Sebi(0, { freeTalk: true });
   const t = start();
   const round = t.inside.round;
   Object.assign(round as unknown as { act: number; temperature: number }, { act: 2, temperature: 11 });
@@ -294,7 +294,7 @@ test('running footsteps next to him while he fixes a pile do not stop the fix (a
 });
 
 test('abuse: tap on, he leaves, tap off before he arrives, tap on again: no pull for 30 s, his routine goes on', () => {
-  const sebi = new Sebi(0);
+  const sebi = new Sebi(0, { freeTalk: true });
   const t = start();
   const round = t.inside.round;
   const lures: Lure[] = [];
@@ -331,7 +331,7 @@ test('abuse: tap on, he leaves, tap off before he arrives, tap on again: no pull
 });
 
 test('after any lure ends no lure of any kind pulls him for 8 s', () => {
-  const sebi = new Sebi(0);
+  const sebi = new Sebi(0, { freeTalk: true });
   const t = start();
   const round = t.inside.round;
   const pile = { x: landmarks.patrol.hall.x, z: landmarks.patrol.hall.z };
@@ -349,7 +349,7 @@ test('after any lure ends no lure of any kind pulls him for 8 s', () => {
 });
 
 test('the gas bill is not interrupted by a lure; he follows it after', () => {
-  const sebi = new Sebi(0);
+  const sebi = new Sebi(0, { freeTalk: true });
   const t = start();
   const round = t.inside.round;
   const lures: Lure[] = [];

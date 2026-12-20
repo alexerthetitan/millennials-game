@@ -104,7 +104,7 @@ export const redDoor = {
   mine: 'Duci termostatul · pune-l la loc în camera lui Sebi',
   carried: (name: string) => name + ' duce termostatul',
   floor: 'Termostatul e pe jos!',
-  hung: 'Termostatul e la loc · ține-l apăsat până la 23 °C',
+  hung: 'Termostatul e la loc · deschideți caloriferele până la 23 °C',
   curtain: 'Te-ai ascuns după draperii',
   leaving: 'Ușa scârțâie… ține apăsat',
 };

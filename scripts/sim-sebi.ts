@@ -112,6 +112,7 @@ function simulate(index: number) {
   let phaseTicks = 0, phaseName = 'calm', teaCatches = 0, huntCatches = 0, calmCatches = 0, badPhase = 0;
   // A talk the player asked for is not a catch.
   let talkedAt = -1, huntCaught = false, huntsStarted = 0;
+  const linesSaid: { id: string; at: number; act: number }[] = [];
   const lectureCount = new Map<string, number>();
   let caughtLectures = 0, capBreaks = 0;
   let noisesHeard = 0;
@@ -196,7 +197,13 @@ function simulate(index: number) {
       for (let i = lures.length - 1; i >= 0; i--) if (roomAt(lures[i]) === RED.door) lures.splice(i, 1);
       // ...and its radiator goes cold, as in the Room.
       heat.open = heat.open.filter((r) => r !== RED.door);
-      seb.flip();
+      // ...and a thermostat taped in there, or in his hands, goes back on Sebi's wall.
+      if (heat.stat.carried || heat.stat.room === RED.door) Object.assign(heat.stat, { room: 'sebi', carried: false, tape: 0 });
+      // As the Room does: if he stood in there, the free hall spot farthest from the players.
+      const hall = [[0, 0], [0, 1.5], [0, -1.5], [.9, .75], [.9, -.75], [0, 2.3], [0, -2.3], [.9, 2.3], [.9, -2.3]]
+        .map(([dx, dz]) => ({ x: redPoints.hall.x + dx, z: redPoints.hall.z + dz }))
+        .filter((at) => !blocked(at, closed) && roomAt(at) === roomAt(redPoints.hall));
+      seb.flip([...hall, landmarks.patrol.hall], bots.filter((b) => b.player.connected).map((b) => b.player));
       events.push(`${seconds(round.elapsed)}s flip at ${round.temperature} °C`);
     }
     // A running player somewhere near Sebi every ~12 s from act 2 on (3-8 m away, on a patrol point).
@@ -371,7 +378,13 @@ function simulate(index: number) {
       hiding: (character) => bots.find((b) => b.player.character === character)?.hidden,
       red: { thermostat: red.thermostat, cracks: red.cracks, alarm: red.alarm, rip: red.rip, place: red.place }, heat: controls };
     const stateBefore = seb.snapshot().state;
+    // The waypoints ahead of him, to check the path he actually walks this tick (a step can turn a corner).
+    // (walk() shifts the same array; a new route replaces it, and then only the straight step is known.)
+    const pathBefore = (seb as unknown as { path: Point[] }).path, lengthBefore = pathBefore.length;
+    const ahead = pathBefore.slice(0, 8).map((q) => ({ x: q.x, z: q.z }));
     seb.tick(world);
+    const pathAfter = (seb as unknown as { path: Point[] }).path;
+    const walked = pathAfter === pathBefore ? ahead.slice(0, lengthBefore - pathAfter.length) : [];
     // Step 6 metrics. A red check starts when he turns to RedCheck from the hunt.
     const now = seb.snapshot();
     if (now.state === 'RedCheck') red.alarm = false;
@@ -496,6 +509,11 @@ function simulate(index: number) {
       if (checkTicks === longestCheck) { unfinishedChecks++; events.push(`${seconds(round.elapsed)}s check of ${pose.check.spot} never ends`); }
     }
     if (pose.state !== previous.state) events.push(`${seconds(round.elapsed)}s ${pose.state} / ${pose.activity} (${room})`);
+    // M-026 step 8: what he says (the talk budget, the pools).
+    if (pose.say && pose.say.n !== previous.say?.n) {
+      linesSaid.push({ id: pose.say.id, at: round.elapsed, act: round.act });
+      events.push(`${seconds(round.elapsed)}s says ${pose.say.id}${pose.say.soft ? ' (soft)' : ''}`);
+    }
     const phaseNow = pose.cycle?.phase ?? 'calm';
     if (phaseNow !== phaseName) {
       // The stare of the flip resets the calm; a phase cut by the flip is not measured.
@@ -537,10 +555,12 @@ function simulate(index: number) {
     stuckNow = stuckHere;
 
     // Through a wall or a closed door: the pose, and the midpoint of this tick's step, must be free floor.
-    const mid = { x: (pose.x + previous.x) / 2, z: (pose.z + previous.z) / 2 };
+    const line = [previous, ...walked, pose];
+    const mids = line.slice(1).map((q, i) => ({ x: (q.x + line[i].x) / 2, z: (q.z + line[i].z) / 2 }));
     // Step 6: through the red door is a teleport (hall ↔ 30 m east): no midpoint there.
-    const teleport = Math.hypot(pose.x - previous.x, pose.z - previous.z) > 5;
-    if (![pose.x, pose.z, pose.yaw].every(Number.isFinite) || blocked(pose, closed) || (!teleport && blocked(mid, closed))) {
+    // So is the flip putting him out of Andrei's room into the hall.
+    const teleport = Math.hypot(pose.x - previous.x, pose.z - previous.z) > 5 || round.flipTick === round.elapsed;
+    if (![pose.x, pose.z, pose.yaw].every(Number.isFinite) || blocked(pose, closed) || (!teleport && [...walked, ...mids].some((q) => blocked(q, closed)))) {
       if (!violations) events.push(`${seconds(round.elapsed)}s WALL at ${room} (${pose.x.toFixed(2)}, ${pose.z.toFixed(2)})`);
       violations++;
     }
@@ -558,7 +578,7 @@ function simulate(index: number) {
     stuck, maxStillSeconds: seconds(maxStill), violations, windowsOpened,
     checks1: checks[1], checks2: checks[2], checks3: checks[3], unfinishedChecks,
     longestCheckSeconds: seconds(longestCheckTicks), routineInHunt, noises: noisesHeard,
-    hunts: huntsStarted, badMoves, caughtLectures, capBreaks, sweaters: seb.sweaters, teaCatches, huntCatches, calmCatches, badPhase,
+    hunts: huntsStarted, badMoves, linesSaid, lost: `${seb.lostLines}/${seb.lostLines + seb.lostMissed}`, caughtLectures, capBreaks, sweaters: seb.sweaters, teaCatches, huntCatches, calmCatches, badPhase,
     phaseRuns,
     hallSpeed: +hallSpeed.toFixed(2), roomSpeed: +roomSpeed.toFixed(2), visits: previous.visits,
     radiatorsOpened: heat.opened, radiatorsClosed: heat.closes, heatOffs: heat.offs, thermostatMoves: heat.moves, flipAt: round.flipTick === undefined ? '-' : seconds(round.flipTick),
@@ -603,7 +623,7 @@ const results = Array.from({ length: roundCount }, (_, index) => simulate(index)
 console.table(results.map(({ roomTicks: _r, events: _e, takenClothes: _c, takenWater: _w, takenLight: _l, outcomes: _o,
   grabs: _g, catches: _k, unended: _u, longestWalk: _lw, longWalks: _ls, drops: _d, captiveWalls: _cw, worstTarget: _wt,
   badTargets: _bt, ghostTarget: _gt, ghosts: _gh, cutByFlip: _cf, knocks: _kn, followed: _fo, reached: _re, ignoredIn: _ig,
-  iceAt: _ia, hungAt: _ha, cracks: _cr, wrongUses: _wu, slipsFound: _sf, carrierCaught: _cc, redChecks: _rc, longestAway: _la, redCracksOut: _ro, phaseRuns: _pr, hunts: _hu, teaCatches: _tc, huntCatches: _hc, calmCatches: _cc2, badPhase: _bp, caughtLectures: _cl, capBreaks: _cb, badMoves: _bm, sweaters: _sw, ...row }) => row));
+  iceAt: _ia, hungAt: _ha, cracks: _cr, wrongUses: _wu, slipsFound: _sf, carrierCaught: _cc, redChecks: _rc, longestAway: _la, redCracksOut: _ro, phaseRuns: _pr, hunts: _hu, teaCatches: _tc, huntCatches: _hc, calmCatches: _cc2, badPhase: _bp, caughtLectures: _cl, capBreaks: _cb, badMoves: _bm, linesSaid: _ls2, lost: _lo, sweaters: _sw, ...row }) => row));
 console.log('Step 4 catches (catches = sitcom/survive/escape/ghost)');
 console.table(results.map(({ round, act, grabs, catches, cutByFlip, unended, longestWalk, longWalks, drops, captiveWalls, worstTarget, badTargets, ghostTarget, ghosts }) =>
   ({ round, act, grabs, catches, cutByFlip, unended, longestWalk, longWalks, drops, captiveWalls, worstTarget, badTargets, ghostTarget, ghosts })));
@@ -654,6 +674,28 @@ const span = (list: number[]) => list.length ? `${Math.min(...list).toFixed(1)}�
 console.table(results.map(({ round, hunts, huntCatches, calmCatches, teaCatches, badPhase, caughtLectures, capBreaks, sweaters }) =>
   ({ round, hunts, huntCatches, calmCatches, teaCatches, badPhase, caughtLectures, capBreaks, sweaters })));
 const lecturesPerRound = results.map((r) => r.caughtLectures);
+{
+  // Voice: lines a minute, repeats of one line within 4 min, and the v2 pools heard.
+  const all = results.flatMap((r) => r.linesSaid.map((l) => ({ ...l, round: r.round })));
+  const minutes = results.reduce((a, r) => a + +r.seconds / 60, 0);
+  let repeats = 0;
+  for (const r of results) {
+    const lastAt = new Map<string, number>();
+    for (const l of r.linesSaid) {
+      if ((l.at - (lastAt.get(l.id) ?? -Infinity)) < 240 * HZ && !/^(L16|L17_|L22|L09|T2)/.test(l.id)) repeats++;
+      lastAt.set(l.id, l.at);
+    }
+  }
+  const pools = ['R', 'T', 'H', 'C', 'P', 'E', 'D', 'X'].map((k) => `${k} ${all.filter((l) => l.id[0] === k && /^[A-Z]\d$/.test(l.id)).length}`);
+  const lost = results.map((r) => r.lost.split('/').map(Number)).reduce((a, [x, y]) => [a[0] + x, a[1] + y], [0, 0]);
+  console.log(`Hunts with no catch that ended with a "lost you" line: ${lost[0]}/${lost[1]}`);
+  console.log(`Voice: ${(all.length / minutes).toFixed(1)} lines a minute (act 3 ${(all.filter((l) => l.act === 3).length / Math.max(1, results.reduce((a, r) => a + (r.flipAt === '-' ? 0 : (+r.seconds - +r.flipAt) / 60), 0))).toFixed(1)}), non-urgent repeats within 4 min ${repeats}; v2 pools heard: ${pools.join(', ')}`);
+  const count = (re: RegExp) => all.filter((l) => re.test(l.id)).length;
+  const moves = results.reduce((a, r) => a + r.thermostatMoves, 0), closes = results.reduce((a, r) => a + r.radiatorsClosed, 0);
+  console.log(`Voice coverage: lift T1/T3 ${count(/^T[13]$/)} for ${moves} moves, radiator R ${count(/^R\d$/)} for ${closes} closes, `
+    + `check L15/L20 ${count(/^L(15|20)$/)}, X4 ${count(/^X4$/)}, X5 ${count(/^X5$/)}, lecture openers L11-13/L19 ${count(/^L1[1-3]$|^L19$/)}`);
+  if (repeats) process.exitCode = 1;
+}
 console.log(`Thermostat moves (acts 2–3): ${results.map((r) => r.thermostatMoves).join(' ')} per round; bad moves ${results.reduce((a, r) => a + r.badMoves, 0)}`);
 console.log(`Lecture cap: lectures he chose per round ${Math.min(...lecturesPerRound)}–${Math.max(...lecturesPerRound)} (mean ${(lecturesPerRound.reduce((a, b) => a + b, 0) / results.length).toFixed(1)}), second lectures ${results.reduce((a, r) => a + r.capBreaks, 0)}, sweaters instead ${results.reduce((a, r) => a + r.sweaters, 0)}`);
 console.log(`Cycle: calm ${span(runs('calm'))}, signs ${span(runs('signs'))}, hunt ${span(runs('hunt'))}, tea ${span(runs('release'))}`);

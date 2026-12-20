@@ -62,7 +62,7 @@ type Talker = { say(id: string, now: number, gap?: number): void };
 const talk = (sebi: Sebi) => sebi as unknown as Talker;
 
 test('after a line he is quiet for its length + 0.4 s: two triggers in a row give one line', () => {
-  const sebi = new Sebi(0);
+  const sebi = new Sebi(0, { freeTalk: true });
   talk(sebi).say('L01', 100);
   talk(sebi).say('L02', 101);
   assert.equal(sebi.snapshot().say?.id, 'L01', 'the second trigger is dropped, not queued');
@@ -72,14 +72,14 @@ test('after a line he is quiet for its length + 0.4 s: two triggers in a row giv
   talk(sebi).say('L02', 100 + quiet);
   assert.equal(sebi.snapshot().say?.id, 'L02', 'right after the window');
   // The window follows the line: L13 (2.23 s) is short.
-  const short = new Sebi(0);
+  const short = new Sebi(0, { freeTalk: true });
   talk(short).say('L13', 0);
   talk(short).say('L02', Math.ceil((2.23 + .4) * HZ));
   assert.equal(short.snapshot().say?.id, 'L02');
 });
 
 test('the same line is not repeated within its gap, another line can be', () => {
-  const sebi = new Sebi(0);
+  const sebi = new Sebi(0, { freeTalk: true });
   talk(sebi).say('L07', 0, 15);
   talk(sebi).say('L07', 10 * HZ, 15);
   assert.equal(sebi.snapshot().say?.n, 1, 'L07 again after 10 s: no');
@@ -88,14 +88,14 @@ test('the same line is not repeated within its gap, another line can be', () => 
 });
 
 test('W01 (no recording) is a subtitle only and does not silence him', () => {
-  const sebi = new Sebi(0);
+  const sebi = new Sebi(0, { freeTalk: true });
   talk(sebi).say('W01', 0);
   talk(sebi).say('L02', 1);
   assert.equal(sebi.snapshot().say?.id, 'L02');
 });
 
 test('say.n counts up and say.tick is the tick the line started', () => {
-  const sebi = new Sebi(0);
+  const sebi = new Sebi(0, { freeTalk: true });
   const seen: { id: string; n: number; tick: number }[] = [];
   let at = 40;
   for (const id of ['L01', 'L02', 'L03', 'L04']) {
@@ -110,7 +110,7 @@ test('say.n counts up and say.tick is the tick the line started', () => {
 });
 
 test('priority: only the win line (concede) cuts in; a catch (L17) or stare line during a line is dropped', () => {
-  const sebi = new Sebi(0);
+  const sebi = new Sebi(0, { freeTalk: true });
   talk(sebi).say('L14', 0);
   talk(sebi).say('L17_alex', 5, 12);
   assert.equal(sebi.snapshot().say?.id, 'L14', 'the catch line waits for nothing: it is lost (no priority in say())');
@@ -163,7 +163,7 @@ import type { Player } from '../shared/protocol.ts';
 
 /** Sebi at a hiding spot with Alex inside, not holding breath: the lines he says through the check. */
 function checkLines(act: 2 | 3, spot: string) {
-  const sebi = new Sebi(0);
+  const sebi = new Sebi(0, { freeTalk: true });
   const round = new ThermalRound();
   Object.assign(round as unknown as { act: number; temperature: number }, { act, temperature: act === 2 ? 11 : 17 });
   (sebi as unknown as { alerts: number }).alerts = SEBI.alerts.filter((t) => t <= round.temperature).length;

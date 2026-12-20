@@ -79,10 +79,13 @@ export class Room {
   private readonly now: () => number;
   private readonly ejects: boolean;
 
-  constructor(code: string, now: () => number = Date.now, { ejects = true } = {}) {
+  /** Tests only: Sebi talks without the M-026 talk budget. */
+  private readonly freeTalk: boolean;
+  constructor(code: string, now: () => number = Date.now, { ejects = true, freeTalk = false } = {}) {
     this.code = code;
     this.now = now;
     this.ejects = ejects;
+    this.freeTalk = freeTalk;
   }
 
   /** Lobby and level select time out dropped players; a round and its result never do. */
@@ -224,7 +227,7 @@ export class Room {
     }
     this.round = new ThermalRound();
     this.participants = new Set(this.players().filter((p) => p.connected).map((p) => p.character));
-    this.sebi = new Sebi(undefined, { ejects: this.ejects });
+    this.sebi = new Sebi(undefined, { ejects: this.ejects, freeTalk: this.freeTalk });
     this.setPhase('playing');
     return { ok: true };
   }
@@ -714,7 +717,10 @@ export class Room {
     this.bait.delete(RED.door);
     // ...and its radiator goes cold: nobody can reach it any more.
     this.open = this.open.filter((room) => room !== RED.door);
-    this.sebi?.flip();
+    // A thermostat taped in his room, or in Sebi's hands mid-move, goes back on Sebi's wall: he fetches it from there.
+    if (this.stat.carried || this.stat.room === RED.door) this.stat = { ...this.stat, room: 'sebi', carried: false, tape: 0 };
+    // His spot: one of these, farthest from the players (the hall's middle too, when three were put out).
+    this.sebi?.flip([...spots, landmarks.patrol.hall], [...this.sessions.values()].filter((p) => p.character && !p.ghost).map((p) => p.pose));
     this.stings.push(this.round.elapsed);
   }
 

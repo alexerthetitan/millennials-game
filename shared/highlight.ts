@@ -55,13 +55,18 @@ export function useLabel(target: { kind: UseKind | 'hide' } | undefined, hidden:
 }
 
 /** Act 3's one-line objective: where the thermostat is and what to do about it. `me`: the phone's own player. */
-export function redObjective(state: Pick<Snapshot, 'red' | 'players'>, me?: string) {
+export function redObjective(state: Pick<Snapshot, 'red' | 'players'> & Partial<Pick<Snapshot, 'heat'>>, me?: string) {
   const red = state.red;
   if (!red) return '';
   if (red.thermostat === 'wall' || red.thermostat === 'sebi') return redDoor.taken;
   if (red.thermostat === 'ice') return red.found.length >= 3 ? redDoor.broken : redDoor.behind;
   if (red.thermostat === 'floor') return redDoor.floor;
-  if (red.thermostat === 'hung') return redDoor.hung;
+  // Hung back: the red-door part is over. Once Sebi has switched it off, moved or taped it again, the screens show
+  // that like in acts 1–2 (M-026), not "back in place".
+  if (red.thermostat === 'hung') {
+    const stat = state.heat?.thermostat;
+    return !stat || stat.on && !stat.tape && !stat.carried && stat.room === 'sebi' ? redDoor.hung : '';
+  }
   const carrier = state.players.find((p) => p.carrying === 'thermostat')?.character;
   return carrier === me ? redDoor.mine : carrier && CHARACTERS.includes(carrier) ? redDoor.carried(ro.characters[carrier]) : redDoor.floor;
 }
