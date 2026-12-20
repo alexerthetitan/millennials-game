@@ -109,7 +109,7 @@ function simulate(index: number) {
   let noisesHeard = 0;
   const windowOpenAt = new Map<string, number>();
   const lures: Lure[] = [];
-  const taken = { clothes: 0, water: 0, light: 0 }, placed = { clothes: 0, water: 0, light: 0 };
+  const taken = { clothes: 0, water: 0, light: 0, radiator: 0 }, placed = { clothes: 0, water: 0, light: 0 };
   let fixed = 0, dropped = 0, act3Pulls = 0, distractedRun = 0, longestDistracted = 0, piles = 0;
   let nextLure = (15 + 3 * index) * HZ, lureTurn = index % 3;
   let fixedThisTick = false;
@@ -140,7 +140,7 @@ function simulate(index: number) {
   // thermostat back on 6-14 s after he switched it off, and pulls his tape off. A scripted player closes each window
   // 6-14 s after Sebi opened it.
   const heat = { open: [] as RoomId[], stat: { room: 'sebi' as RoomId, on: true, tape: 0, carried: false } as Stat,
-    closes: 0, offs: 0, moves: 0, rooms: new Set<RoomId>() };
+    closes: 0, offs: 0, moves: 0, rooms: new Set<RoomId>(), openedAt: new Map<RoomId, number>(), opened: 0 };
   let nextValve = (20 + 7 * index) * HZ, onAt = Infinity;
   const controls: HeatControls = {
     get open() { return heat.open; }, get thermostat() { return heat.stat; },
@@ -157,7 +157,7 @@ function simulate(index: number) {
     if (tick >= nextValve) {
       const shut = heaters.map((h) => h.room).filter((r) => !heat.open.includes(r) && r !== roomAt(previous) && !(round.act === 3 && r === RED.door));
       const room = shut[Math.floor(script() * shut.length)];
-      if (room) heat.open.push(room);
+      if (room) { heat.open.push(room); heat.openedAt.set(room, round.elapsed); heat.opened++; }
       nextValve = tick + (8 + Math.floor(script() * 13)) * HZ;
     }
     if (tick >= onAt && controls.mounted) { heat.stat.tape = 0; heat.stat.on = true; onAt = Infinity; }
@@ -178,6 +178,8 @@ function simulate(index: number) {
       if (!closed.includes(RED.door)) closed.push(RED.door);
       // ...and lures left in his room are gone.
       for (let i = lures.length - 1; i >= 0; i--) if (roomAt(lures[i]) === RED.door) lures.splice(i, 1);
+      // ...and its radiator goes cold, as in the Room.
+      heat.open = heat.open.filter((r) => r !== RED.door);
       seb.flip();
       events.push(`${seconds(round.elapsed)}s flip at ${round.temperature} °C`);
     }
@@ -229,7 +231,8 @@ function simulate(index: number) {
     const windowsBefore = windows.length;
     fixedThisTick = false;
     const fix = (lure: Lure) => {
-      lures.splice(lures.findIndex((l) => l.kind === lure.kind && l.id === lure.id), 1);
+      if (lure.kind === 'radiator') controls.close(lure.id as RoomId);
+      else lures.splice(lures.findIndex((l) => l.kind === lure.kind && l.id === lure.id), 1);
       if (lure.kind === 'light' && !dark.includes(lure.id)) dark.push(lure.id);
       fixedThisTick = true;
       events.push(`${seconds(round.elapsed)}s fixed ${lure.kind} ${lure.id}`);
@@ -335,7 +338,13 @@ function simulate(index: number) {
       }
     }
     const redHidden = (b: Bot) => b === redBot && !!b.hidden;
-    const world: World = { round, closed, dark, windows, burned, noises, lures: [...lures].sort((a, b) => a.since - b.since), fix,
+    // M-026: open radiators are lures as in the Room (seen while fresh, noticed anyway after HEAT.noticeTicks).
+    const warm: Lure[] = heat.open.filter((r) => !(round.act === 3 && r === RED.door)).map((room) => {
+      const h = heaters.find((x) => x.room === room)!, since = heat.openedAt.get(room) ?? 0;
+      return { kind: 'radiator', id: room, since, ...approach(h.box, room),
+        look: round.elapsed - since < HEAT.noticeTicks ? [{ x: h.box.x + h.box.w / 2 + h.normal.x * .3, z: h.box.z + h.box.d / 2 + h.normal.z * .3 }] : undefined };
+    });
+    const world: World = { round, closed, dark, windows, burned, noises, lures: [...lures, ...warm].sort((a, b) => a.since - b.since), fix,
       players: bots.filter((b) => !b.ghost && !redHidden(b)).map((b) => b.player),
       found: (spot) => {
         const bot = spot === 'red' && redBot?.hidden && redBot.slips ? redBot : undefined;
@@ -503,10 +512,12 @@ function simulate(index: number) {
     checks1: checks[1], checks2: checks[2], checks3: checks[3], unfinishedChecks,
     longestCheckSeconds: seconds(longestCheckTicks), routineInHunt, noises: noisesHeard,
     hallSpeed: +hallSpeed.toFixed(2), roomSpeed: +roomSpeed.toFixed(2), visits: previous.visits,
-    radiatorsClosed: heat.closes, heatOffs: heat.offs, thermostatMoves: heat.moves, flipAt: round.flipTick === undefined ? '-' : seconds(round.flipTick),
+    radiatorsOpened: heat.opened, radiatorsClosed: heat.closes, heatOffs: heat.offs, thermostatMoves: heat.moves, flipAt: round.flipTick === undefined ? '-' : seconds(round.flipTick),
     lures: `${placed.clothes}/${placed.water}/${placed.light}`, taken: `${taken.clothes}/${taken.water}/${taken.light}`,
     // A round won while he fixes a lure is fine (step 4's catches shift the timing; it happens now).
-    fixed, dropped, open: previous.state === 'Distracted' && round.phase !== 'won' ? 1 : 0, act3Pulls, longestDistracted: seconds(longestDistracted),
+    // A lure still being fixed when the clock runs out is fine (M-026: radiators make that common); one held longer
+    // than a fix can take is stuck.
+    fixed, dropped, open: previous.state === 'Distracted' && round.phase !== 'won' && distractedRun > 20 * HZ ? 1 : 0, act3Pulls, longestDistracted: seconds(longestDistracted),
     grabs, catches: `${outcomes.sitcom}/${outcomes.survive}/${outcomes.escape}/${outcomes.ghost}`,
     unended: grabs - released - openCatch - cutByFlip, cutByFlip, longestWalk: seconds(longestWalk), longWalks, drops, captiveWalls,
     worstTarget: seconds(worstTarget), badTargets, ghostTarget, ghosts: bots.filter((b) => b.ghost).length,

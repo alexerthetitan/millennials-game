@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { Room } from '../server/room.ts';
 import { HZ, ROUND } from '../shared/constants.ts';
 import { landmarks } from '../shared/level/apartment.ts';
-import { answerLecture, closeWindows, skipErrand, stickToward, walkTo } from './places.ts';
+import { answerLecture, closeWindows, keepRadiatorsOpen, skipErrand, stickToward, walkTo } from './places.ts';
 
 // These scripted rounds test heat and results; Sebi's ear eject has its own tests.
 function start() {
@@ -59,6 +59,7 @@ test('walk to a radiator, turn the valve, keep the thermostat on, win, return an
     answerLecture(room, 'a');
     answerLecture(room, 'b');
     closeWindows(room);
+    keepRadiatorsOpen(room);
     room.tick();
   }
   assert.ok(offs >= 3, `Rada switched it back on ${offs} times`);

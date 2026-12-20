@@ -72,6 +72,8 @@ export class Room {
   private stings: number[] = [];
   /** M-026: rooms whose radiator is open, and the thermostat (where it hangs, on or off, its tape in ticks). */
   private open: RoomId[] = [];
+  /** When each open radiator was opened (Sebi notices a fresh one only by seeing it). */
+  private openedAt = new Map<RoomId, number>();
   private stat: Stat = freshStat();
 
   private readonly now: () => number;
@@ -209,6 +211,7 @@ export class Room {
     this.red = { thermostat: 'wall', found: [], opened: false, alarm: false, wrong: 0 };
     this.stings = [];
     this.open = [];
+    this.openedAt.clear();
     this.stat = freshStat();
     for (const session of this.sessions.values()) {
       session.input = undefined;
@@ -577,12 +580,26 @@ export class Room {
         x: room.switch.x + (middle.x - room.switch.x) * k, z: room.switch.z + (middle.z - room.switch.z) * k,
         look: [middle, ...(door ? [{ x: door.x + door.w / 2, z: door.z + door.d / 2 }] : [])] });
     }
+    // M-026: every open radiator (not the sealed room's after the flip). Seen when he looks at it while it is fresh;
+    // after HEAT.noticeTicks he notices it anyway (the warm air), wherever he is.
+    for (const room of this.open) {
+      if (this.round.act === 3 && room === RED.door) continue;
+      const heater = heaters.find((h) => h.room === room)!;
+      const since = this.openedAt.get(room) ?? 0;
+      list.push({ kind: 'radiator', id: room, since, ...approach(heater.box, room),
+        look: this.round.elapsed - since < HEAT.noticeTicks
+          ? [{ x: heater.box.x + heater.box.w / 2 + heater.normal.x * .3, z: heater.box.z + heater.box.d / 2 + heater.normal.z * .3 }] : undefined });
+    }
     return list.sort((a, b) => a.since - b.since);
   }
 
   private fix(lure: Lure) {
     if (lure.kind === 'clothes') this.clothes = this.clothes.filter((pile) => String(pile.id) !== lure.id);
     if (lure.kind === 'water') this.water.delete(lure.id);
+    if (lure.kind === 'radiator') {
+      this.open = this.open.filter((room) => room !== lure.id);
+      this.openedAt.delete(lure.id as RoomId);
+    }
     if (lure.kind === 'light') {
       this.bait.delete(lure.id);
       if (!this.dark.includes(lure.id)) this.dark = [...this.dark, lure.id];
@@ -639,7 +656,7 @@ export class Room {
         if (!this.stat.tape) player.valve = undefined;
       } else if (ticks >= HEAT.valveTicks) {
         const room = target!.id as RoomId;
-        if (!this.open.includes(room)) this.open.push(room);
+        if (!this.open.includes(room)) { this.open.push(room); this.openedAt.set(room, this.round.elapsed); }
         player.valve = undefined;
         // Turning a valve is a prank like any other: Sebi comes for the ear if he watched it.
         const me = this.players().find((p) => p.character === player.character);
@@ -652,7 +669,7 @@ export class Room {
   private heatControls(): HeatControls {
     return {
       open: this.open, thermostat: this.stat, mounted: this.mounted,
-      close: (room) => { this.open = this.open.filter((r) => r !== room); },
+      close: (room) => { this.open = this.open.filter((r) => r !== room); this.openedAt.delete(room); },
       off: () => { this.stat.on = false; },
       lift: () => { this.stat.last = this.stat.room; this.stat.carried = true; },
       mount: (room, tape) => {
@@ -679,6 +696,8 @@ export class Room {
     // Nothing in the sealed room may pull Sebi through its door: lures left there are gone.
     this.clothes = this.clothes.filter((pile) => roomAt(pile) !== RED.door);
     this.bait.delete(RED.door);
+    // ...and its radiator goes cold: nobody can reach it any more.
+    this.open = this.open.filter((room) => room !== RED.door);
     this.sebi?.flip();
     this.stings.push(this.round.elapsed);
   }

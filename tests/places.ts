@@ -115,6 +115,12 @@ export function skipErrand(room: Room) {
   (room as unknown as { red: { thermostat: string } }).red.thermostat = 'hung';
 }
 
+/** M-026: helpers off-screen keep every radiator open (Sebi closes them; they open them again). Call once per tick. */
+export function keepRadiatorsOpen(room: Room) {
+  const inside = room as unknown as { open: string[] };
+  inside.open = ['sebi', 'living', 'kitchen', 'andrei', 'gaming', 'bath', 'bath2', 'hall'];
+}
+
 /** A helper off-screen shuts every window Sebi opened (M-024 pacing: at 20 s a degree one open window, -1 °C per 15 s,
  *  out-cools a lone holder, so rounds about heat alone need someone on the windows). Windows have their own tests. */
 export function closeWindows(room: Room) {

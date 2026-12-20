@@ -1,4 +1,4 @@
-import { ACTS, CHECK, EJECT, HABIT, HEAR, HUNT, HZ, LECTURE, LURE, REDROOM, SEBI, type Act, type Character } from '../shared/constants.ts';
+import { ACTS, CHECK, EJECT, HABIT, HEAR, HEAT, HUNT, HZ, LECTURE, LURE, REDROOM, SEBI, type Act, type Character } from '../shared/constants.ts';
 import { LINE_SECONDS } from '../shared/voice-lines.ts';
 import { Lecture, TakeDeck, type Outcome } from './lecture.ts';
 import { doors, inRed, landmarks, RED, roomAt, rooms, type Point, type RoomId } from '../shared/level/apartment.ts';
@@ -29,8 +29,10 @@ export interface Noise extends Point { kind: 'run' | 'knock' | 'clue' | 'creak';
 
 /** Something a player set up to pull him away: he walks to `x, z` and fixes it. `since`: the tick it appeared.
  *  A light only counts once he sees `look` (the lit room through its door) from where he is. */
-export interface Lure extends Point { kind: 'clothes' | 'light' | 'water'; id: string; since: number; look?: Point[] }
+export interface Lure extends Point { kind: 'clothes' | 'light' | 'water' | 'radiator'; id: string; since: number; look?: Point[] }
 const LURE_LINE = { clothes: 'L05', light: 'L08', water: 'W01' } as const;
+/** M-026: what he says closing a radiator, in escalation order (1st mild, then annoyed, then a threat), per round. */
+export const RADIATOR_LINES = ['R5', 'R1', 'R3', 'R2', 'R4'] as const;
 
 /** What Sebi reads and changes each tick: the round, doors, lights and windows (he opens doors on his way, turns
  *  lights off and opens windows as habits), the sounds of this tick, and the players he could see (hidden ones are
@@ -108,6 +110,8 @@ export class Sebi {
   private lureAt: Partial<Record<Lure['kind'], number>> = {};
   /** No lure pulls him before this tick (a short breath after each one). */
   private lureFree = 0;
+  /** Radiators he closed this round (M-026): picks the next line of the radiator pool. */
+  closes = 0;
   /** Which leg of a red-door trip he is on (carrying the thermostat there, or one of his checks), and when the next
    *  check is due. */
   private errand = 0;
@@ -446,11 +450,13 @@ export class Sebi {
     if (this.state !== 'Routine' && this.state !== 'Hunt' && this.state !== 'Investigate') return;
     const now = world.round.elapsed;
     if (now < this.lureFree) return;
+    // A light is seen from across a room; an open radiator only from where he could see a player (M-026).
     const lure = world.lures.find((l) => now - l.since >= LURE.delayTicks && now >= (this.lureAt[l.kind] ?? 0)
-      && (!l.look || l.look.some((point) => sees(this.pose, point, world.closed, [], LURE.lightSight))));
+      && (!l.look || l.look.some((point) => sees(this.pose, point, world.closed, l.kind === 'radiator' ? world.dark : [],
+        l.kind === 'radiator' ? undefined : LURE.lightSight))));
     if (!lure) return;
     this.lure = lure;
-    this.lureAt[lure.kind] = now + LURE.cooldownTicks;
+    this.lureAt[lure.kind] = now + (lure.kind === 'radiator' ? HEAT.restTicks : LURE.cooldownTicks);
     this.fixing = 0;
     this.check = undefined;
     this.travel('Distracted', lure);
@@ -459,10 +465,14 @@ export class Sebi {
   /** At the lure: his line, a few seconds of fixing, then it is gone and he goes back to what he was doing. */
   private fixLure(world: World) {
     const lure = this.lure!;
-    if (this.fixing === 0) this.say(LURE_LINE[lure.kind], world.round.elapsed);
-    if (++this.fixing < LURE.fixTicks) return;
+    const radiator = lure.kind === 'radiator';
+    if (this.fixing === 0) {
+      this.say(lure.kind === 'radiator' ? RADIATOR_LINES[this.closes % RADIATOR_LINES.length] : LURE_LINE[lure.kind], world.round.elapsed);
+    }
+    if (++this.fixing < (radiator ? HEAT.closeTicks : LURE.fixTicks)) return;
     world.fix(lure);
-    this.lureAt[lure.kind] = world.round.elapsed + LURE.cooldownTicks;
+    if (radiator) this.closes++;
+    this.lureAt[lure.kind] = world.round.elapsed + (radiator ? HEAT.restTicks : LURE.cooldownTicks);
     this.lureFree = world.round.elapsed + LURE.gapTicks;
     this.lure = undefined;
     this.carryOn(world);
