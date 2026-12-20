@@ -151,6 +151,8 @@ export interface RecapView {
   stars?: 1 | 2 | 3;
   /** Round length in seconds. */
   seconds: number;
+  /** Who became a ghost, in order (the last one ends a lost round in the same snapshot, M-028 review). */
+  ghosts?: Character[];
   titles: { key: RecapTitle; character: Character; n?: number }[];
 }
 export interface RedState {

@@ -47,9 +47,10 @@ repo copy). Briefs: `logs/m026/tester-brief.md`, `logs/m026/reviewer-brief.md`; 
   8.6/round, stars 1★×12 2★×5. Look shots logs/m028/look/a-*, b-* (laptop card re-shot after the CSS fix).
 - Step 3 DONE (commit "M-028: step 3"): stars on the result screen (rules list) and the best on the level card. Reviewer-2
   checked it with step 4 (no step 3 bug; 3 stars with no lectures stays a question for Xer).
-- Step 4 (host/recorder.ts + host/recap.ts) are built in the
-  working tree; look run logs/m028/look/r-* (recap with 3 stills, 0.20 ms a still, stars saved). Next: reviewer on
-  steps 3–4, commit each, M-028 tester (TV + 2 phones + laptop), report, then M-029.
+- Step 4 DONE (commit "M-028: step 4"): host/recorder.ts + host/recap.ts. Reviewer-2: 1 bug (the last ghost of a lost
+  round) fixed + vote id + empty text + whole-frame timing (capture frame 10.10 ms vs mean 10.79 ms; the copy 0.20 ms).
+  Look runs logs/m028/look/r-*, r2-*. M-028 tester running in the worktree scratchpad/m028-t (logs/m028/tester/ there).
+- Next: tester results → fixes, then Codex/Reports/M-028 - report.md, then M-029 (draft director in scratchpad/horror.ts).
 
 ## Audio files available (added by Claude lead, 2026-12-20, between runs)
 - SFX in `shared/audio/sfx/<cue>.m4a`, already wired in `shared/sound.ts` (17 of 21 cues): powerCut, teethGrind, footstep,

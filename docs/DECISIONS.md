@@ -298,3 +298,9 @@
 - Recap titles: most caught; snitch of the night (most votes that sent someone to a lecture); Sebi's favourite
   (fewest catches; only with > 1 player and not the most caught); last survivor (only when someone became a ghost:
   the one living player, or the last ghost if all are).
+- Recap (step 4): the TV keeps up to three stills (480×270) copied from the camera wall right after a frame is drawn:
+  the first catch (its room, 0.45 s after, as the wall trails the snapshot), the "Cine a fost?" result with the most
+  votes (where the one called stood) and the first escape from the red room (hall), or else the last ghost (the
+  kitchen as that player's lost lecture began; the server sends the order of the ghosts, since a lost round's last
+  ghost is never seen in a 'playing' snapshot). Shown 14 s (Enter / click skips) after the win's celebration, or at
+  once after a loss, then the result screen. A catch in the last 0.45 s of a round has no still.

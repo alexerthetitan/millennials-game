@@ -6,6 +6,8 @@ import { levelScreen, resultScreen } from '../shared/levels.ts';
 import '../shared/lobby.css';
 import './style.css';
 import { startMonitor } from './monitor.ts';
+import { showRecap } from './recap.ts';
+import { createRecorder } from './recorder.ts';
 import { app, avatar, logo } from '../shared/lobby.ts';
 import { CHARACTERS } from '../shared/constants.ts';
 import { connect } from '../shared/connection.ts';
@@ -106,6 +108,8 @@ connect((socket) => {
     receive?.sting();
   });
   const saved = progress();
+  // M-028: the recap's moments, taken from the wall during each round.
+  const recorder = createRecorder();
   let phase: Snapshot['phase'] = 'lobby';
   let cancelMovie: (() => void) | undefined;
   let result: Snapshot;
@@ -133,8 +137,11 @@ connect((socket) => {
     const oldIndex = state.phase !== 'playing' && phase === state.phase
       ? [...app.querySelectorAll('button:not(:disabled)')].findIndex((b) => b === document.activeElement) : 0;
     const newWin = state.phase === 'won' && phase !== 'won';
+    // M-028: a round that just ended (won or lost) gets its recap; a new round starts a fresh recorder.
+    const newEnd = (state.phase === 'won' || state.phase === 'lost') && phase === 'playing';
+    if (state.phase === 'playing' && phase !== 'playing') recorder.reset();
     phase = state.phase;
-    if (phase !== 'won' && cancelMovie) {
+    if (phase !== 'won' && phase !== 'lost' && cancelMovie) {
       cancelMovie();
       cancelMovie = undefined;
     }
@@ -146,10 +153,11 @@ connect((socket) => {
     voice.update(state);
     chase.set(chaseLevel(state));
     if (state.phase === 'playing') {
+      recorder.observe(state);
       music.start(state.act);
       if (!receive) {
         if (Date.now() < resumeAt || editing) return;
-        receive = startMonitor(app, state, socket, { attempt: losses, lost() {
+        receive = startMonitor(app, state, socket, { attempt: losses, recorder, lost() {
           receive?.dispose();
           receive = undefined;
           resumeAt = Date.now() + Math.min(10_000, 1000 * 2 ** losses);
@@ -170,7 +178,10 @@ connect((socket) => {
     music.stop();
     if (state.phase === 'won' || state.phase === 'lost') {
       result = state;
-      if (newWin) cancelMovie = celebrate(app, state, socket, () => showResult(0));
+      if (newEnd) recorder.end(state);
+      const recap = () => { cancelMovie = showRecap(app, result, recorder.list(), () => showResult(0)); };
+      if (newWin) cancelMovie = celebrate(app, state, socket, recap);
+      else if (newEnd) recap();
       else if (!cancelMovie) showResult(oldIndex);
       return;
     }

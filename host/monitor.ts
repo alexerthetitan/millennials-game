@@ -16,6 +16,7 @@ import { ACTS } from '../shared/constants.ts';
 import { createStatic } from '../shared/static.ts';
 import { nextFocus, type Focus } from './focus.ts';
 import { createBanner } from './votes.ts';
+import type { Recorder } from './recorder.ts';
 
 type Region = { x: number; y: number; w: number; h: number };
 
@@ -128,10 +129,11 @@ function webglBackend(canvas: HTMLCanvasElement, world: ReturnType<typeof create
 /** `attempt`: how many times this round's wall lost its GPU before (0: first start). After a loss the wall comes back
  *  on the lighter WebGL 2 renderer, then also on the low preset. `lost`: the GPU context or device is gone; the caller
  *  disposes this monitor and starts a new one (host/main.ts), as often as it takes. */
-export interface MonitorOptions { attempt?: number; lost?: () => void }
+/** `recorder`: takes the recap's stills from the wall (M-028). */
+export interface MonitorOptions { attempt?: number; lost?: () => void; recorder?: Recorder }
 
 export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connection,
-  { attempt = 0, lost }: MonitorOptions = {}) {
+  { attempt = 0, lost, recorder }: MonitorOptions = {}) {
   app.innerHTML = `<div class="monitor"><canvas id="feeds" aria-label="${monitor.feeds}"></canvas>
     <canvas id="overlay" aria-label="${monitor.time}, ${monitor.temperature}, ${monitor.watch}"></canvas></div>`;
   let canvas = app.querySelector<HTMLCanvasElement>('#feeds')!;
@@ -171,6 +173,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   let full = true;
   let aimedAct = 1;
   let wasOffscreen = false;
+  let captured = false;
 
   function resize() {
     if (!backend) return;
@@ -291,11 +294,23 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       full = false;
       if (warmFrames > 0) warmFrames--;
       chosen.finish(quality, offscreen);
+      // M-028: a recap moment is due: copy its room's tile right after the wall was drawn (same task, so the
+      // drawing buffer still holds it).
+      const moment = recorder?.due(now);
+      if (moment !== undefined) {
+        recorder!.take(canvas, regions[moment], now);
+        const costs = recorder!.costs();
+        canvas.dataset.recapMs = Math.max(...costs).toFixed(2);
+        captured = true;
+      }
       paint(state);
       canvas.dataset.frame = String(++frames);
       canvas.dataset.calls = String(chosen.calls());
       // Main-thread ms per frame spent drawing the wall (mean of the last 60 frames): the TV's CPU cost.
-      cpuSum += performance.now() - begin;
+      const spent = performance.now() - begin;
+      cpuSum += spent;
+      // M-028: the whole frame's CPU time on a frame that took a recap still, against the running mean (review).
+      if (captured) { canvas.dataset.recapFrameMs = spent.toFixed(2); captured = false; }
       if (frames % 60 === 0) { canvas.dataset.cpu = (cpuSum / 60).toFixed(2); cpuSum = 0; }
     };
     chosen.renderer.setAnimationLoop(loop);

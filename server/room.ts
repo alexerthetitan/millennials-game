@@ -1060,7 +1060,7 @@ export class Room {
       const last = living.length === 1 ? living[0] : !living.length ? this.ghosts[this.ghosts.length - 1] : undefined;
       if (last) titles.push({ key: 'survivor', character: last });
     }
-    return { seconds: Math.round(this.round.elapsed / HZ), titles, ...(this.phase === 'won' ? { stars: this.stars() } : {}) };
+    return { seconds: Math.round(this.round.elapsed / HZ), titles, ghosts: [...this.ghosts], ...(this.phase === 'won' ? { stars: this.stars() } : {}) };
   }
 
   /** A phone's answer to the lecture on its screen. */
