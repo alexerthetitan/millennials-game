@@ -403,11 +403,13 @@ body.desktop #rotate { display: none !important }
 .help-card section p { margin: 0 0 2cqh; font-weight: 700 }
 .help-leave { display: flex; gap: 2cqh }
 .help-leave button { padding: 1.4cqh 4cqh; border-radius: 99px; font-weight: 900; font-size: inherit }
-.help-quit { background: #c8202a; color: #fff; border: 2px solid #162435 }
-.help-stay { background: #ffda51; color: #162435; border: 2px solid #162435 }
+.help-leave .help-quit { background: #c8202a; color: #fff; border: 2px solid #162435 }
+.help-leave .help-stay { background: #ffda51; color: #162435; border: 2px solid #162435 }
 .help-card > small { display: block; margin-top: 1.6cqh; opacity: .6 }
 .help-sheet.embedded { position: static; background: none; padding: 0 }
-.help-sheet.embedded .help-card { max-height: 52cqh }
+.help-sheet.embedded .help-card { max-height: 60cqh; font-size: .9em }
+/* The menu has its own "the game keeps running" note. */
+.help-sheet.embedded .help-card > small { display: none }
 #menu { overflow: auto; place-content: safe center }
 .help-card { touch-action: pan-y; overscroll-behavior: contain }
 .help-sheet.embedded .help-close { display: none }
