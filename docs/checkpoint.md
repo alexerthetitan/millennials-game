@@ -1,4 +1,4 @@
-# Fun-pass run (unattended): M-026 → M-027 → M-028 → M-029 · IN PROGRESS
+# Fun-pass run (unattended): M-026 → M-027 → M-028 → M-029 · ALL DONE (nothing to resume)
 
 Prompt: Opus 5.5 lead, subagents Opus 5.5 · medium (tester TV + 2 phones + 1 laptop, reviewer per commit, Sebi sims).
 Reports go to vault `Codex/Reports/M-02x - report.md`; at the end append `STATUS: ALL_DONE` to Codex/PROGRESS.md (vault and
@@ -52,7 +52,7 @@ repo copy). Briefs: `logs/m026/tester-brief.md`, `logs/m026/reviewer-brief.md`; 
   Look runs logs/m028/look/r-*, r2-*. M-028 tester running in the worktree scratchpad/m028-t (logs/m028/tester/ there).
 - Tester: 6/6 PASS; its laptop lock-hint note is fixed in client/style.css (lands with the M-029 commit).
 
-## M-029 · Systemic horror · COMMITTED b0b5a83 (steps 1–5); tester running, then the report
+## M-029 · Systemic horror · DONE (b0b5a83 steps 1–5, 4ed916c tester fixes; report written)
 - Steps 1–5 in the working tree: server/horror.ts (Director), fake voice (sebi.fake), red one-at-a-time + TV inset
   (host/inset.ts), Sebi on the ceiling (state 'Ceiling', snapshot sebi.ceiling, client pose in shared/world.ts), horror
   talk (short lines first in act 3, a synthesised breath after his lines on phones in act 3).
@@ -60,8 +60,8 @@ repo copy). Briefs: `logs/m026/tester-brief.md`, `logs/m026/reviewer-brief.md`; 
 - Look runs logs/m029/look/d-*, r2-*, c2-* (looked at). Reviewer + tester launched on the whole diff.
 - Reviewer: 1 important (a dropped phone locked the red room) + minors fixed before the commit. Sims after: sebi 20/20,
   run 16/20, win 11.9 min.
-- Next: tester results → fixes (own commit) → report →
-  STATUS: ALL_DONE in vault + repo Codex/PROGRESS.md → remove worktrees head026, m027-head, m028-t.
+- Tester: 6/6 PASS, 0 console errors; its 3 issues fixed in 4ed916c (red frame over its own tile, no director change
+  while he is on a ceiling or in his room). Reports M-026…M-029 written; STATUS: ALL_DONE appended; worktrees removed.
 
 ## Audio files available (added by Claude lead, 2026-12-20, between runs)
 - SFX in `shared/audio/sfx/<cue>.m4a`, already wired in `shared/sound.ts` (17 of 21 cues): powerCut, teethGrind, footstep,

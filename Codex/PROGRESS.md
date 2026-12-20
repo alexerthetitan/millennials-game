@@ -21,3 +21,7 @@ STATUS: IN PROGRESS (card M-019 only; Run 4 is checked)
 iPhone checks stay with Xer. Original assets, package-lock.json and scripts/codex-loop.sh stay untracked and untouched. Browser checks: headed Chrome on the DELL U2414H (top-left -192,-1080) via logs/harness.ts. Restart `npm run dev` before playing.
 
 On resume read Codex/PROGRESS.md and git status first. Never redo a committed step. Do not push.
+
+## Fun-pass run M-026 → M-029 (2026-12-20)
+- M-026 … M-029 DONE on main (last commit 4ed916c); reports in Codex/Reports/M-026 … M-029 - report.md.
+STATUS: ALL_DONE
