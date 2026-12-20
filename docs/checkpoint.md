@@ -1,3 +1,17 @@
+# Fun-pass run (unattended): M-026 → M-027 → M-028 → M-029 · IN PROGRESS
+
+Prompt: Opus 5.5 lead, subagents Opus 5.5 · medium (tester TV + 2 phones + 1 laptop, reviewer per commit, Sebi sims).
+Reports go to vault `Codex/Reports/M-02x - report.md`; at the end append `STATUS: ALL_DONE` to Codex/PROGRESS.md (vault and
+repo copy). Briefs: `logs/m026/tester-brief.md`, `logs/m026/reviewer-brief.md`; screenshot harness `logs/m026/look/`.
+
+## M-026 · Core loop v3 · IN PROGRESS
+- Steps 1+2 DONE (commit 27f1f95): radiators + thermostat master switch; voice files/durations/subtitles for the 41 v2
+  lines copied (wired in step 8). Tester-12 all PASS (valve 2.50 s, 600/1800 ticks a degree with 3/1 open, alert→off
+  0.9–2.3 s, untape 6.0 s); reviewer 3 findings fixed. Sim-sebi 20/20.
+- NEXT: step 3 (Sebi closes radiators: lure kind 'radiator', R pool with escalation), then 4 cycles, 5 lecture cap,
+  6 chase music, 7 thermostat moves + tape, 8 voice pools + ambience beds, 9 pacing (sim-run.ts still bots holding:
+  rewrite to radiators), full browser round, report.
+
 ## Audio files available (added by Claude lead, 2026-12-20, between runs)
 - SFX in `shared/audio/sfx/<cue>.m4a`, already wired in `shared/sound.ts` (17 of 21 cues): powerCut, teethGrind, footstep,
   doorCreak, redDoorCreak, redDoorHum, iceCrack, iceBreak, wrongTouch, dropThud, waterRun, heartbeat, ghostTurn, ghostPing,

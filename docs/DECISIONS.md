@@ -135,3 +135,15 @@
   loading bar, also draw every feed's heavy graph; 0 pipelines since load after that. The WebGL 2 fallback keeps its one whole-screen AO pass (no per-feed graphs there).
   Context loss: unchanged from M-024 (TV restarts the monitor after every loss with a backoff, WebGL from the
   second start; phones reload after 4 s without a restore, spaced to 30 s; neither ever gives up); verified again.
+
+## M-026 (fun pass, core loop v3)
+- Radiator valve = a 2.5 s hold with a ring on the USE button (not a phone gesture): it reuses the hold the red-room
+  door already has, works the same on the laptop (E held), and a tap can never open one by accident.
+- The thermostat became the heating's master switch: radiators heat only while it is on, on a wall and untaped. It
+  starts on. Sebi's temperature alerts send him to switch it off (the old "he walks over when someone heats" bait is
+  gone with hold-to-heat). A tap switches it back on. This is what makes step 7 (he carries it off and tapes it) bite.
+- Letting go after the 6 s untape hold also counts as the tap that switches it on (the button's click): one action.
+- Win: 23 °C kept heated (an open radiator + the thermostat on) for 15 s; heat lost at 23 °C drains the 15 s.
+- Every room has a radiator (8): the five shell radiators under windows, towel rails in both baths, a panel in the hall.
+  Ghost knocks work on all eight.
+- Steps 1 and 2 were committed together: without radiators, cutting hold-to-heat leaves no way to heat.
