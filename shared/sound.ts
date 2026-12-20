@@ -1,6 +1,9 @@
-// Every sound that is not Sebi's voice. PLACEHOLDERS: all of them are synthesised here with Web Audio, so the game
-// ships no ambience or SFX files yet. Xer drops in a sound pack later: give an entry of SOUNDS a file
-// (`file: new URL('./audio/<name>.ogg', import.meta.url).href`) and play() uses it instead of the synth.
+// Every sound that is not Sebi's voice. Most play a recorded file from ./audio/sfx (AAC, mono, loudness-matched to
+// the voice at -16 LUFS, peaks capped at -1.5 dBTP). The files are sound-library PREVIEWS for private play only:
+// replace them with licensed or CC0 files before any public release. Sounds without a file (static, radiator knock,
+// window, thermostat rip/hang, ear grab, clothes drop) are still synthesised here with Web Audio until Xer finds
+// recordings: give the entry a `file` (`new URL('./audio/sfx/<name>.m4a', import.meta.url).href`) and play() uses it.
+// If a file fails to load or decode, play() falls back to the synth.
 // One AudioContext per page, resumed on the first tap or key (browsers start it suspended).
 let context: AudioContext | undefined;
 let master: GainNode | undefined;
@@ -72,7 +75,7 @@ function sweep(ctx: AudioContext, out: AudioNode, at: number, from: number, to: 
 type Synth = (ctx: AudioContext, out: AudioNode, at: number) => void;
 interface Sound { synth: Synth; file?: string }
 
-/** Placeholder sounds by name. Keep the names when the real pack comes in. */
+/** Sounds by name: a recorded file where there is one, the synth otherwise. Keep the names. */
 export const SOUNDS = {
   /** The 1 s white-noise burst with a 60 Hz hum under the TV static at the 16 °C flip. */
   staticBurst: { synth(ctx, out, at) {
@@ -86,7 +89,7 @@ export const SOUNDS = {
     hum.stop(at + 1);
   } },
   /** "Clac": the fuse goes and every light dies. */
-  powerCut: { synth(ctx, out, at) {
+  powerCut: { file: new URL('./audio/sfx/powerCut.m4a', import.meta.url).href, synth(ctx, out, at) {
     const click = noise(ctx, .08);
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
@@ -101,11 +104,11 @@ export const SOUNDS = {
     thud.stop(at + .3);
   } },
   /** Sebi grinding his teeth, close by in the horror act. */
-  teethGrind: { synth(ctx, out, at) {
+  teethGrind: { file: new URL('./audio/sfx/teethGrind.m4a', import.meta.url).href, synth(ctx, out, at) {
     for (let i = 0; i < 5; i++) grit(ctx, out, at + i * .11, .09, 1800 + i * 90, .22);
   } },
   /** One of Sebi's steps on the parquet. */
-  footstep: { synth(ctx, out, at) {
+  footstep: { file: new URL('./audio/sfx/footstep.m4a', import.meta.url).href, synth(ctx, out, at) {
     thump(ctx, out, at, 95, 48, .12, .5);
     grit(ctx, out, at, .05, 700, .12);
   } },
@@ -117,29 +120,29 @@ export const SOUNDS = {
     }
   } },
   /** A room door opening or closing. */
-  doorCreak: { synth(ctx, out, at) { sweep(ctx, out, at, 210, 330, .32, .16, 'sawtooth'); } },
+  doorCreak: { file: new URL('./audio/sfx/doorCreak.m4a', import.meta.url).href, synth(ctx, out, at) { sweep(ctx, out, at, 210, 330, .32, .16, 'sawtooth'); } },
   /** The red room's door forced open from inside: long and loud. */
-  redDoorCreak: { synth(ctx, out, at) {
+  redDoorCreak: { file: new URL('./audio/sfx/redDoorCreak.m4a', import.meta.url).href, synth(ctx, out, at) {
     sweep(ctx, out, at, 150, 420, 1.1, .32, 'sawtooth');
     sweep(ctx, out, at + .2, 310, 190, .9, .18, 'square');
   } },
   /** The low hum of the red door, heard near it. */
-  redDoorHum: { synth(ctx, out, at) {
+  redDoorHum: { file: new URL('./audio/sfx/redDoorHum.m4a', import.meta.url).href, synth(ctx, out, at) {
     sweep(ctx, out, at, 49, 51, 2.2, .3, 'sine');
     sweep(ctx, out, at, 98.5, 97, 2.2, .12, 'sine');
   } },
   /** One crack in the ice around the thermostat. */
-  iceCrack: { synth(ctx, out, at) {
+  iceCrack: { file: new URL('./audio/sfx/iceCrack.m4a', import.meta.url).href, synth(ctx, out, at) {
     grit(ctx, out, at, .06, 5200, .5);
     ring(ctx, out, at + .02, 2900, .18, .22);
   } },
   /** The ice breaks: the thermostat is free. */
-  iceBreak: { synth(ctx, out, at) {
+  iceBreak: { file: new URL('./audio/sfx/iceBreak.m4a', import.meta.url).href, synth(ctx, out, at) {
     for (let i = 0; i < 7; i++) grit(ctx, out, at + i * .045, .08, 6200 - i * 500, .45);
     ring(ctx, out, at + .1, 1900, .6, .25);
   } },
   /** USE on something in the red room that is not a difference. */
-  wrongTouch: { synth(ctx, out, at) { thump(ctx, out, at, 180, 60, .35, .6); } },
+  wrongTouch: { file: new URL('./audio/sfx/wrongTouch.m4a', import.meta.url).href, synth(ctx, out, at) { thump(ctx, out, at, 180, 60, .35, .6); } },
   /** Sebi rips the thermostat off the wall. */
   thermostatRip: { synth(ctx, out, at) {
     grit(ctx, out, at, .18, 1200, .5);
@@ -151,30 +154,30 @@ export const SOUNDS = {
     ring(ctx, out, at + .11, 1320, .2, .4);
   } },
   /** The thermostat (or anything heavy) hits the floor. */
-  dropThud: { synth(ctx, out, at) { thump(ctx, out, at, 120, 38, .3, .7); } },
+  dropThud: { file: new URL('./audio/sfx/dropThud.m4a', import.meta.url).href, synth(ctx, out, at) { thump(ctx, out, at, 120, 38, .3, .7); } },
   /** Clothes landing on the floor. */
   clothesDrop: { synth(ctx, out, at) { grit(ctx, out, at, .22, 420, .3); } },
   /** A tap or the shower turned on. */
-  waterRun: { synth(ctx, out, at) { grit(ctx, out, at, 1.4, 3400, .16); } },
+  waterRun: { file: new URL('./audio/sfx/waterRun.m4a', import.meta.url).href, synth(ctx, out, at) { grit(ctx, out, at, 1.4, 3400, .16); } },
   /** Sebi opening a window: the latch, then the wind. */
   windowOpen: { synth(ctx, out, at) {
     ring(ctx, out, at, 420, .08, .3);
     grit(ctx, out, at + .1, .9, 900, .14);
   } },
   /** One heartbeat while holding your breath in a hiding spot. */
-  heartbeat: { synth(ctx, out, at) {
+  heartbeat: { file: new URL('./audio/sfx/heartbeat.m4a', import.meta.url).href, synth(ctx, out, at) {
     thump(ctx, out, at, 70, 42, .16, .8);
     thump(ctx, out, at + .22, 62, 40, .18, .55);
   } },
   /** Sebi's hand closes on an ear. */
   earGrab: { synth(ctx, out, at) { sweep(ctx, out, at, 520, 180, .22, .3, 'triangle'); } },
   /** A player becomes a ghost. */
-  ghostTurn: { synth(ctx, out, at) {
+  ghostTurn: { file: new URL('./audio/sfx/ghostTurn.m4a', import.meta.url).href, synth(ctx, out, at) {
     sweep(ctx, out, at, 660, 220, 1.2, .2, 'sine');
     sweep(ctx, out, at, 668, 226, 1.2, .2, 'sine');
   } },
   /** A ghost's ping on a red-room object. */
-  ghostPing: { synth(ctx, out, at) { ring(ctx, out, at, 1760, .5, .25); } },
+  ghostPing: { file: new URL('./audio/sfx/ghostPing.m4a', import.meta.url).href, synth(ctx, out, at) { ring(ctx, out, at, 1760, .5, .25); } },
 } satisfies Record<string, Sound>;
 export type SoundName = keyof typeof SOUNDS;
 
