@@ -61,6 +61,13 @@ export function bind(io: Hub, room: Room, url: string, qr: string, { layout }: {
       peer.emit('state', snapshot());
       peer.on('edit', (on) => edit(peer.id, on === true));
       peer.on('restore', () => { room.restore(); publish(); });
+      // M-030 step 11: the mode screen makes the room; the lobby (code, QR) comes with it.
+      peer.on('mode', (id, reply) => {
+        if (typeof reply !== 'function') return;
+        const result = room.chooseMode(id);
+        reply(result);
+        if (result.ok) publish();
+      });
       peer.on('navigate', (target, reply) => {
         if (typeof reply !== 'function') return;
         const result = room.navigate(target);
@@ -100,6 +107,7 @@ export function bind(io: Hub, room: Room, url: string, qr: string, { layout }: {
     // M-028: a vote and advice change what every screen shows: published on the next tick.
     peer.on('vote', (character) => { if (!editing.size) room.vote(peer.id, character); });
     peer.on('advise', (choice) => { if (!editing.size) room.advise(peer.id, choice); });
+    peer.on('ready', () => { if (room.ready(peer.id)) publish(); });
     peer.on('quit', () => {
       phones.delete(peer.id);
       room.quit(peer.id);

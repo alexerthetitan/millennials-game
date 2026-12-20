@@ -416,3 +416,33 @@ body.desktop #rotate { display: none !important }
 #menu .help-slot { display: block; width: min(92vw, 118cqh) }
 .play.horror .help-button { background: #171110e0; color: #efe6d2; border-color: #6b5a4e }
 .play.desktop #bag .dropit { left: auto; right: calc(100% + 1.2cqh) }
+/* M-030 step 11: the phone's loading screen: the how-to pages (short, paged here), SUNT GATA under them; its fill
+   is the flat's loading progress. */
+.loading-phone { text-align: left; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: .5em; max-height: 86dvh }
+.loading-phone h2 { margin: 0 }
+.loading-phone .howto { grid-template-rows: minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); gap: .4em; min-height: 0; overflow: hidden; align-self: stretch; height: 100% }
+.loading-phone .howto-page { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: .7em .9em; gap: .3em; font-size: .92em; box-shadow: none }
+.loading-phone .howto-page > i { font-size: 2em }
+.loading-phone .howto-page h2 { font-size: 1.1em }
+.loading-phone .howto-page p { text-align: center }
+.loading-phone .howto-page .columns { grid-template-columns: 1fr; gap: .4em }
+.loading-phone .howto-page .columns h3 { display: none }
+.loading-phone .howto-nav > button { width: 2.4em; height: 2.4em; font-size: 1em }
+.loading-phone .ready { position: relative; overflow: hidden }
+.loading-phone .ready:disabled { opacity: 1; color: #484655; background: linear-gradient(90deg, #ffda51 var(--done, 0%), #e2d7bf var(--done, 0%)) }
+.loading-phone .ready.waiting:disabled { background: #e2d7bf }
+/* The loading screen takes the whole phone (no logo, no install button): the pages need the room. */
+.phone:has(.loading-phone) { max-width: min(96vw, 46rem); display: flex; justify-content: center; padding-block: max(.8rem, env(safe-area-inset-top)) .8rem }
+.phone:has(.loading-phone) > .brand, .phone:has(.loading-phone) #install { display: none }
+.phone:has(.loading-phone) #panel { grid-area: auto; width: 100% }
+.loading-phone { height: calc(100dvh - 3.2rem); max-height: none }
+.loading-phone .howto-page { justify-content: center }
+@media (orientation: landscape) and (max-height: 550px) {
+  .loading-phone { grid-template-columns: 1fr 13em; grid-template-rows: auto minmax(0, 1fr); column-gap: 1em }
+  .loading-phone h2 { grid-column: 1 / -1; font-size: 1.1em }
+  .loading-phone .howto { grid-row: 2 }
+  .loading-phone .ready { grid-row: 2; align-self: end }
+}
+#bag .slot img { width: 88%; height: 88%; object-fit: contain; pointer-events: none; display: block; margin: auto }
+.loading-phone .howto-page .keys { font-size: .82em }
+.howto-nav button { -webkit-tap-highlight-color: transparent }

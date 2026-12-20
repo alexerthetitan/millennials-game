@@ -20,7 +20,8 @@ const addresses = Object.entries(interfaces)
 const lan = process.env.LAN_IP || addresses[0] || '127.0.0.1';
 const url = 'http://' + lan + ':5174/';
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-const room = new Room(Array.from({ length: 4 }, () => alphabet[randomInt(alphabet.length)]).join(''));
+// M-030 step 11: the TV opens on the mode screen; START goes through a loading screen with READY.
+const room = new Room(Array.from({ length: 4 }, () => alphabet[randomInt(alphabet.length)]).join(''), Date.now, { flow: true });
 const qr = new QRCode(-1, 0);
 qr.addData(url);
 qr.make();

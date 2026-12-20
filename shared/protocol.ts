@@ -12,6 +12,8 @@ export interface Player extends Intent {
   reconnect?: number;
   /** What they play on (M-023), for the icon in the TV lobby. */
   device?: 'phone' | 'desktop';
+  /** M-030 step 11, on the loading screen: pressed READY. */
+  ready?: boolean;
   /** Sebi is walking this player out by the ear, or lecturing them. */
   held?: 'ear' | 'lecture';
   /** The bed or wardrobe this player is hiding in. */
@@ -70,7 +72,11 @@ export interface ThermostatView {
 }
 
 export interface Snapshot {
-  phase: 'lobby' | 'select' | 'playing' | 'won' | 'lost';
+  /** M-030 step 11: 'mode' the TV's game-mode screen (no room yet); 'loading' after START until every connected
+   *  player pressed READY. */
+  phase: 'mode' | 'lobby' | 'select' | 'loading' | 'playing' | 'won' | 'lost';
+  /** M-030 step 11: the room's mode (none on the mode screen). */
+  mode?: { id: string; min: number; max: number };
   temperature: number;
   /** At least one open radiator heats this tick (the thermostat is on). */
   heating: boolean;
@@ -173,7 +179,7 @@ export interface RedState {
 }
 
 /** `host`: the TV's own browser tried to join as a player (M-023: the host never plays). */
-export type Failure = { ok: false; error: 'wrongCode' | 'taken' | 'started' | 'needPlayer' | 'invalid' | 'host' };
+export type Failure = { ok: false; error: 'wrongCode' | 'taken' | 'started' | 'needPlayer' | 'invalid' | 'host' | 'noRoom' | 'full' };
 export type Result = { ok: true } | Failure;
 export type JoinResult = { ok: true; token: string; character: Character | null } | Failure;
 export type Destination = 'select' | 'lobby' | 'replay' | 1;
@@ -213,6 +219,10 @@ export interface Commands {
   /** M-030: "Ieși din cameră" from the phone menu: the lobby frees the character at once; a round keeps the seat for
    *  a rejoin with the same code (the reconnect rule), as if the phone had dropped. */
   quit: () => void;
+  /** M-030 step 11: the TV picked a game mode (it makes the room with it). */
+  mode: (id: string, reply: (result: Result) => void) => void;
+  /** M-030 step 11: this phone loaded the round and pressed READY. */
+  ready: () => void;
 }
 export type GhostAction = { kind: 'knock'; room: string } | { kind: 'ping' };
 export interface Events {

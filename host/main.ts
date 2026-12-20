@@ -16,6 +16,9 @@ import { audio, createAmbience, createChase, play as sound } from '../shared/sou
 import { chaseLevel } from '../shared/chase.ts';
 import { createVoice } from '../shared/voice.ts';
 import { lateness } from '../shared/late.ts';
+import { loadingScreen, modeScreen } from './stages.ts';
+import { prefetchApartment } from '../shared/level/model.ts';
+import { apartmentSources } from '../shared/level/sources.ts';
 
 const lag = lateness();
 import { cues } from '../shared/cues.ts';
@@ -124,9 +127,12 @@ connect((socket) => {
     });
   }
   const focus = menuControls(app, () => {
-    if (phase !== 'lobby') navigate(phase === 'select' ? 'lobby' : 'select');
+    if (phase !== 'lobby') navigate(phase === 'select' || phase === 'loading' ? 'lobby' : 'select');
   });
-  start.onclick = () => navigate('select');
+  // M-030 step 11: the mode was picked before the lobby, so START goes straight to the loading screen.
+  start.onclick = () => navigate(1);
+  let modes: HTMLElement | undefined;
+  let loader: ReturnType<typeof loadingScreen> | undefined;
   socket.on('welcome', (code, url, qr) => {
     if (saved.restore()) socket.emit('restore');
     lobby.querySelector('#code')!.textContent = code;
@@ -152,6 +158,9 @@ connect((socket) => {
     // Also on the result screen: his last line comes with the win.
     voice.update(state);
     chase.set(chaseLevel(state));
+    // Screens of other phases are built afresh next time (a round or the level list may have replaced them).
+    if (state.phase !== 'loading' && loader) { loader.dispose(); loader = undefined; }
+    if (state.phase !== 'mode') modes = undefined;
     if (state.phase === 'playing') {
       recorder.observe(state);
       music.start(state.act);
@@ -190,12 +199,36 @@ connect((socket) => {
       focus(oldIndex);
       return;
     }
+    if (state.phase === 'mode') {
+      if (!modes || !app.contains(modes)) {
+        const screen = modeScreen((id) => socket.emit('mode', id, (reply) => {
+          if (!reply.ok) screen.querySelector('.message')!.textContent = ro.errors[reply.error];
+        }));
+        modes = screen;
+        app.replaceChildren(screen);
+        focus();
+      }
+      return;
+    }
+    if (state.phase === 'loading') {
+      if (!loader || !app.contains(loader.section)) {
+        loader?.dispose();
+        loader = loadingScreen(() => navigate('lobby'));
+        app.replaceChildren(loader.section);
+        // The TV's own flat downloads meanwhile (its monitor then only parses it).
+        const sources = apartmentSources('tv');
+        if (sources) void prefetchApartment(sources).catch(() => {});
+      }
+      loader.update(state);
+      return;
+    }
     if (!app.contains(lobby)) app.replaceChildren(lobby);
     const count = state.players.filter((p) => p.connected).length;
-    start.disabled = count < 1;
+    const min = Math.max(1, state.mode?.min ?? 1);
+    start.disabled = count < min;
     if (!start.disabled && document.activeElement !== start) focus();
     message.textContent = count < 1 ? ro.errors.needPlayer : '';
-    document.querySelector('#count')!.textContent = count + ' / 4';
+    document.querySelector('#count')!.textContent = count + ' / ' + (state.mode?.max ?? 4);
     document.querySelector('#roster')!.innerHTML = CHARACTERS.map((key) => {
       const player = state.players.find((p) => p.character === key);
       const status = !player ? ro.empty : player.connected ? ro.ready

@@ -55,6 +55,8 @@ export const ro = {
     needPlayer: 'E nevoie de cel puțin un jucător.',
     invalid: 'Alegere indisponibilă.',
     host: 'Televizorul doar arată camerele. Intră de pe telefonul sau laptopul tău.',
+    noRoom: 'Camera nu e gata încă. Alegeți jocul pe televizor.',
+    full: 'Camera e plină.',
   },
 };
 
@@ -407,3 +409,50 @@ export const recap = {
   time: (seconds: number) => Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0'),
   empty: 'Nimic de reluat: Sebi n-a prins pe nimeni.',
 };
+
+/** M-030 step 11: the TV's game-mode screen and the loading screen before a round. */
+export const modes = {
+  title: 'Alege jocul',
+  pick: 'Alege',
+  heat: { title: 'Dă Căldura!', line: 'Încălziți apartamentul lui Sebi la 23 °C, pe ascuns.' },
+  players: (a: number, b: number) => `${a}–${b} jucători`,
+  solo: 'merge și singur',
+  minutes: (n: number) => `~${n} min`,
+};
+export const loading = {
+  title: 'Cum se joacă',
+  waiting: 'Runda începe când toată lumea a apăsat SUNT GATA.',
+  state: { loading: 'se încarcă', ready: 'gata', away: 'deconectat' },
+  back: 'Înapoi la cameră',
+  prev: 'Înapoi', next: 'Mai departe',
+  page: (i: number, n: number) => `${i} / ${n}`,
+  /** The how-to pages: the TV shows `tv` (all of it), each phone its `phone` line. `controls`: the page lists the
+   *  controls (help.phone / help.laptop) instead. Not the first-round hints' words: those come later, in the flat. */
+  pages: [
+    { icon: '🌡️', title: 'Scopul: 23 °C', phone: 'Ajungeți la 23 °C și rămâneți acolo 15 s, înainte să treacă cele 15 minute. Până la trei stele.',
+      tv: ['E frig la Sebi acasă. Aveți 15 minute să încălziți apartamentul la 23 °C.',
+        'Când termometrul ajunge la 23 °C, țineți-l acolo 15 secunde: ați câștigat.',
+        'Stele: una pentru victorie, una dacă nimeni nu ajunge fantomă, una pentru sub 11 minute sau toate predicile trecute.'] },
+    { icon: '♨️', title: 'Caloriferele și termostatul', phone: 'Robinetul unui calorifer se deschide în 2,5 s. Termostatul trebuie să fie pornit; banda lui Sebi: 6 s sau foarfeca.',
+      tv: ['Robinetul unui calorifer se deschide în 2,5 secunde de USE ținut. Cu cât sunt mai multe deschise, cu atât se încălzește mai repede.',
+        'Sebi le închide la loc. Mai oprește termostatul, îl mută în altă cameră și îl lipește cu bandă.',
+        'Banda se dezlipește ținând apăsat USE 6 s, sau dintr-o mișcare cu foarfeca.'] },
+    { icon: '🧔', title: 'Sebi și predicile', phone: 'Când vine Sebi, sub pat sau în dulap. Prins de ureche = predică: ghicește ce ar zice el; ceilalți votează.',
+      tv: ['Când pâlpâie luminile, Sebi vine după voi: ascundeți-vă sub pat sau în dulap. Sub pat țineți degetul nemișcat pe cercul de respirație cât se uită.',
+        'Pe cine prinde îl duce de ureche la bucătărie, la predică: ghicește ce ar zice Sebi. Ceilalți votează și îi strigă răspunsul.',
+        'Când găsește un calorifer deschis, toată lumea votează: „Cine a fost?”'] },
+    { icon: '🎒', title: 'Obiecte și construcții', phone: 'Obiectele din mobilă intră în geantă (5 locuri); alegi unul din geantă și îl folosești cu USE. Patru construcții, piesele în ordine.',
+      tv: ['Deschideți mobila: în sertare și dulapuri sunt obiecte. Unul intră în geantă dintr-o atingere pe USE; geanta are 5 locuri.',
+        'Atinge un loc din geantă ca să alegi obiectul, apoi îl folosești cu USE. „Aruncă” sau o apăsare lungă îl lasă jos.',
+        'Construcții, cu piesele puse în ordine la locul lor: baricada la ușa camerei de gaming (scândură, cuie, ciocan) · caloriferul din sufragerie aerisit (cheie, găleată, cârpă) · termostatul blocat (bandă, monedă, gumă) · capcana sub geamul din sufragerie (ciorapi, ulei).'] },
+    { icon: '🎮', title: 'Comenzi', phone: '', tv: [], controls: true },
+    { icon: '🌙', title: 'Actele și groaza', phone: 'De la 10 °C actul 2, de la 16 °C actul 3: ușa roșie. Cine pică predica de la miezul nopții devine fantomă.',
+      tv: ['Actul 1 e o seară obișnuită. De la 10 °C începe actul 2: Sebi devine tot mai bănuitor.',
+        'De la 16 °C, actul 3: miezul nopții. Termostatul ajunge după ușa roșie: găsiți trei diferențe în camera roșie ca să-l scoateți și aduceți-l înapoi.',
+        'Cine pică predica de la miezul nopții devine fantomă până la sfârșit și ajută de pe margine.'] },
+  ] as { icon: string; title: string; phone: string; tv: string[]; controls?: boolean }[],
+  ready: 'SUNT GATA',
+  readying: (percent: number) => `Se încarcă… ${percent}%`,
+  waitOthers: 'Ești gata. Așteptăm restul echipei.',
+};
+

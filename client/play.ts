@@ -17,6 +17,8 @@ import type { Snapshot } from '../shared/protocol.ts';
 import { caught, controls, desktop as keyboard, hiding, itemNames, monitor, redDoor, ro, roomNames } from '../shared/strings.ro.ts';
 import { createWorld } from '../shared/world.ts';
 import { startApartment } from '../shared/level/loading.ts';
+import { createHand } from './hand.ts';
+import { itemIcons } from '../shared/items/models.ts';
 import { ACTS, HABIT, ITEMS, REDROOM, RUN } from '../shared/constants.ts';
 import { inRed, RED } from '../shared/level/apartment.ts';
 import { CAMERA, feeds, feedView } from '../shared/level/cameras.ts';
@@ -158,12 +160,20 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   dropIt.onpointerdown = (e) => e.stopPropagation();
   dropIt.onclick = () => { if (picked !== undefined) discard(picked); };
   bag.append(dropIt);
+  let bagIcons: Map<ItemKind, string> | undefined;
+  void itemIcons().then((icons) => { if (disposed) return; bagIcons = icons; drawBag(); });
   function drawBag() {
     slots.forEach((button, i) => {
       const kind = pocket[i];
-      const text = kind ? ICONS[kind] : '';
-      if (button.textContent !== text) button.textContent = text;
-      if (desktop && kind) button.insertAdjacentHTML('afterbegin', `<kbd>${i + 1}</kbd>`);
+      // M-030 step 10: the model's picture once it is drawn, the emoji until then (or if items.glb fails).
+      const picture = kind ? bagIcons?.get(kind) : undefined;
+      const look = kind ? (picture ? 'model:' : 'emoji:') + kind : '';
+      if (button.dataset.look !== look) {
+        button.dataset.look = look;
+        if (picture) button.innerHTML = `<img src="${picture}" alt="" draggable="false">`;
+        else button.textContent = kind ? ICONS[kind] : '';
+        if (desktop && kind) button.insertAdjacentHTML('afterbegin', `<kbd>${i + 1}</kbd>`);
+      }
       button.classList.toggle('picked', picked === i && !!kind);
       button.disabled = !kind;
       button.setAttribute('aria-label', kind ? controls.slot(itemNames[kind]) : controls.emptySlot);
@@ -268,6 +278,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   }
   root.prepend(renderer.domElement);
   const world = createWorld();
+  const hand = createHand();
   // A lost GPU context (memory pressure, a GPU process restart) freezes the picture. three restores its own state
   // when the browser hands the context back; the reflection probes were rendered into it, so they are taken again.
   // No answer within 4 s: reload, the saved token rejoins the seat. Never give up: every loss is handled the same
@@ -318,7 +329,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   // (the blockout's stay for anything the model does not name).
   // Shaders (the probe reflections of step 6 included) compile behind the loading bar, not at first sight.
   void startApartment('phone', renderer, world, root, undefined,
-    () => world.prepare(renderer, camera, null)).then((model) => {
+    () => { hand.compile(renderer); return world.prepare(renderer, camera, null); }, { bar: false }).then((model) => {
     if (!model || disposed) return;
     world.scene.remove(outline.mesh);
     outline.dispose();
@@ -762,7 +773,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (upright() || document.hidden) return;
     stats?.frame(now);
     const state = clock.sample(now);
-    const player = local.frame(intent(), ghost ? [] : latest.closed, now,
+    const wish = intent();
+    const player = local.frame(wish, ghost ? [] : latest.closed, now,
       (ghost ? .7 : slowed ? HABIT.sweaterSlow : 1) * (carrying === 'thermostat' ? REDROOM.carrySlow : 1));
     if (ghost) {
       const { x, z, tx, tz } = feedView(feeds[feed], latest.act);
@@ -776,6 +788,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     world.view(camera.position, ghost ? undefined : yaw);
     world.update(state, me);
     renderer.render(world.scene, camera);
+    hand.hold(ghost || hidden || held || picked === undefined ? undefined : pocket[picked], now);
+    hand.draw(renderer, camera, now, !!(wish.x || wish.z), latest.dark.includes(roomAt(player) ?? ''));
   });
   return { update: receive, dispose(final?: Snapshot) {
     disposed = true;
@@ -799,6 +813,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     observer.disconnect();
     renderer.setAnimationLoop(null);
     outline.dispose();
+    hand.dispose();
     world.dispose();
     renderer.dispose();
     leave();

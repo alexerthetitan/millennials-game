@@ -12,7 +12,11 @@
 // hide and hold their breath when he looks in, carry the thermostat back and hang it; then all three heat again.
 // Run: node scripts/sim-run.ts [rounds] [players 1-4, default 3]     Prints one line per round and the spread.
 // M-030: with one bot it does every job (windows too); a fourth bot is a second helper.
+import { pathToFileURL } from 'node:url';
 import { Room } from '../server/room.ts';
+import { readLayout } from '../server/layout.ts';
+import { useLayout } from '../shared/level/layout.ts';
+import type { Snapshot } from '../shared/protocol.ts';
 import { route, sees } from '../server/navigation.ts';
 import { ACTS, CHARACTERS, HZ, PACE, REDROOM, ROUND } from '../shared/constants.ts';
 import { heaters, inRed, landmarks, mounts, RED, roomAt, rooms, taps, windows, type Point, type RoomId } from '../shared/level/apartment.ts';
@@ -86,20 +90,15 @@ interface Bot {
   radiator?: RoomId;
 }
 
-function simulate(index: number) {
+/** M-030: the bots, attachable to any Room with a round running: `sockets[i]` plays CHARACTERS[i]. Each server tick:
+ *  before() (they read the snapshot and send input and USE like phones), room.tick(), after() (stats; false once the
+ *  round ended). logs/m030 uses it to play a round through the real server while the phone pages are joined. */
+export function drive(room: Room, sockets: string[], index: number) {
   const random = seeded(4000 + index);
-  const real = Math.random;
-  Math.random = seeded(100 + index);
-  const room = new Room('TEST', () => 0);
-  const bots: Bot[] = (['heater', 'helper', 'lurer', 'helper'] as const).slice(0, players).map((role, i) => {
-    const socket = 'bot' + i;
-    room.join(socket, 'TEST');
-    room.pick(socket, CHARACTERS[i]);
-    return { socket, role, path: [], wait: 0, seq: 0, search: 0, away: 0 };
-  });
-  room.navigate('select');
-  room.navigate(1);
-  const sessions = [...(room as unknown as { sessions: Map<string, { pose: Point & { yaw: number } }> }).sessions.values()];
+  const bots: Bot[] = (['heater', 'helper', 'lurer', 'helper'] as const).slice(0, sockets.length).map((role, i) =>
+    ({ socket: sockets[i], role, path: [], wait: 0, seq: 1e6, search: 0, away: 0 }));
+  const all = (room as unknown as { sessions: Map<string, { socket: string | null; pose: Point & { yaw: number } }> }).sessions;
+  const sessions = sockets.map((socket) => [...all.values()].find((session) => session.socket === socket)!);
   const stats = { ten: 0, flip: 0, ice: 0, broken: 0, hung: 0, end: 0, lectures: 0, midnight: 0, ghosts: 0, wrong: 0, windows: 0, lures: 0,
     opened: 0, offs: 0, moves: 0, radiatorTicks: 0, polls: 0, stars: undefined as number | undefined, changes: '', result: 'clock' as string };
   let lastPoll = 0;
@@ -123,7 +122,9 @@ function simulate(index: number) {
     return { x: (next.x - pose.x) / d * pace, z: (next.z - pose.z) / d * pace, yaw: face(pose, next), there: false };
   }
 
-  for (let tick = 0; tick < ROUND.durationTicks + 10 * HZ && room.playing; tick++) {
+  function before(tick: number) {
+    // A page that reloads rejoins its seat under a new socket: the bot follows the seat.
+    bots.forEach((bot, i) => { bot.socket = sessions[i].socket ?? bot.socket; });
     const state = room.snapshot();
     const sebi = state.sebi!;
     const red = state.red;
@@ -275,7 +276,7 @@ function simulate(index: number) {
         return;
       }
       // Jobs: windows first (helper).
-      const open = bot.role === 'helper' || bot.role === 'heater' && players === 1 ? windows.find((w) => state.windows.includes(w.room)) : undefined;
+      const open = bot.role === 'helper' || bot.role === 'heater' && bots.length === 1 ? windows.find((w) => state.windows.includes(w.room)) : undefined;
       if (open) {
         const at = windowStands.get(open.room)!;
         intent = walk(bot, pose, at);
@@ -348,8 +349,10 @@ function simulate(index: number) {
         (inRed(p) ? 'RED' : roomAt(p)) + (p.hidden ? ':hid' : '') + (p.held ? ':' + p.held : '') + (p.ghost ? ':ghost' : '') + (p.carrying ? ':carry' : '')
         + (sessions[i] && (room as never as { sessions: Map<string, { input?: { hold?: boolean } }> }) && [...(room as never as { sessions: Map<string, { input?: { hold?: boolean } }> }).sessions.values()][i].input?.hold ? ':HOLD' : '')).join(' '));
     }
+    return state;
+  }
+  function after(tick: number, state: Snapshot) {
     const before = state.sebi!.lectures;
-    room.tick();
     const after = room.snapshot();
     if (after.sebi && after.sebi.lectures > before) { stats.lectures++; if (after.act === 3) stats.midnight++; }
     if (after.phase === 'playing') stats.ghosts = after.players.filter((p) => p.ghost).length;
@@ -362,14 +365,38 @@ function simulate(index: number) {
     if (after.phase !== 'playing') {
       stats.result += ' ' + after.temperature + '°';
       stats.stars = after.recap?.stars;
-      break;
+      return false;
     }
+    return true;
+  }
+  return { before, after, stats };
+}
+
+function simulate(index: number) {
+  const real = Math.random;
+  Math.random = seeded(100 + index);
+  const room = new Room('TEST', () => 0);
+  const sockets = Array.from({ length: players }, (_, i) => 'bot' + i);
+  sockets.forEach((socket, i) => { room.join(socket, 'TEST'); room.pick(socket, CHARACTERS[i]); });
+  room.navigate('select');
+  room.navigate(1);
+  const bots = drive(room, sockets, index);
+  for (let tick = 0; tick < ROUND.durationTicks + 10 * HZ && room.playing; tick++) {
+    const state = bots.before(tick);
+    room.tick();
+    if (!bots.after(tick, state)) break;
   }
   Math.random = real;
-  return stats;
+  return bots.stats;
 }
 
 const min = (ticks: number) => ticks ? (ticks / HZ / 60).toFixed(1) : '  - ';
+// Imported (logs/m030): only drive() is wanted.
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) main();
+function main() {
+// M-030: the furniture where the real server has it (public/levels/apartment-layout.json, Xer's F2 layout);
+// NOLAYOUT=1 for the plan's own places.
+if (process.env.NOLAYOUT !== '1') useLayout(readLayout());
 const results = [];
 console.log('round  10°   flip   ice  broken  hung   end   result      lectures(midnight) ghosts wrong lures windows opened offs moves radiators polls stars changes');
 for (let i = 0; i < rounds; i++) {
@@ -387,3 +414,4 @@ console.log('\nplayers ' + players + ' · ' + PACE[players - 1] + ' s/degree · 
   + avg(wins.map((r) => r.end)) + ' · wins inside 10-14 min: ' + wins.filter((r) => r.end >= 10 * 60 * HZ && r.end <= 14 * 60 * HZ).length
   + ' · target flip ' + ACTS.horror + ' °C · polls/round ' + (results.reduce((a, r) => a + r.polls, 0) / rounds).toFixed(1)
   + ' · stars ' + [1, 2, 3].map((n) => n + '★×' + wins.filter((r) => r.stars === n).length).join(' '));
+}

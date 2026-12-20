@@ -358,3 +358,35 @@
   balcony boxes) use a stand-in of their own material and a texel from the middle of their top (the front of the
   desk is baked dark over the knee hole). The toolbox keeps its M-027 stand-in. The card names 14 pieces; the game
   has 11 openable containers, all covered.
+- Steps 8–9 (mirror, two pieces, re-bake): the hall mirror is a glass plane on the hall-side end face of the
+  hall/bath divider (x 6.64–7.25, floor trim 0.08 m up to 1.99 m: the arch springs at 2.0 m, so not 2.1); the phone
+  draws its reflection only while the eye is in the hall (mirrors list 'bath', 'bath2', 'hall'; the reflector faces
+  the room found a step to either side). The second black chair is a copy of the measured black one at the table's
+  west end (the black one itself sits at the NW corner after Xer's layout; its first spot was free and clears the
+  lecture spot); the second shoe cabinet is north of the shoe rack along the same wall, a container like the first
+  (doors, low .2–.9 m), not a hiding spot (the first is not one either). The bake applies
+  public/levels/apartment-layout.json itself (the same rules as arrangeModel: furniture turns about its collider
+  centre and carries its riders) and stamps each moved node with a `layout` extra [x, z, rot]; the game skips a node
+  whose stamp matches its layout entry, so nothing moves twice. The layout file stays as it is: the colliders still
+  come from it. A piece moved again in F2 after this bake moves from its baked place (dev-only, a re-bake fixes it).
+  AO: distance .35 m, strength .55, multiplied into both lightmaps before the denoise.
+- Step 10 (items): one GLB of 20 models (tools/items/build.py, own modelling, ~400 KB, not quantized). In the flat
+  and in the hand an item is shown at least 16 cm / 7 cm across and at most 42 cm / 11 cm (a 2.4 cm coin must read
+  at a metre on a phone); a sprite with the emoji until the GLB is in, and for good if it fails. The bag's pictures
+  are drawn once per page by a throwaway WebGL context (flat things from higher up). The hand is a second pass over
+  a cleared depth buffer (walls never cut it), dimmed in a dark room. The TV shows items lying in the flat only.
+- Step 11 (mode → lobby → loading → ready): modes list in shared/modes.ts ("Dă Căldura!": min 1, max 4, best 2–4,
+  ~15 min; the card shows "2–4 jucători · merge și singur" since step 1 paced solo). The real server's Room starts
+  on the mode screen ({ flow: true }); tests and sims keep the old direct start. A dropped seat holds the start for
+  its 15 s (then sweep() frees it and the READY rest start); its READY resets when it rejoins (the page may have
+  reloaded); the phone says READY again if a reconnect lost it. The TV can go back from loading to the lobby (button,
+  Esc). Replay after a result goes through the loading screen again (each phone loads the flat anew there, not over
+  the HUD). Phones load the whole flat (GLB parsed, lightmaps decoded) on the loading screen with a throwaway WebGL
+  context for the KTX2 format check; the round's startApartment takes it, and phones never show the in-round bar
+  (a phone that rejoins mid-round sees the blockout until its flat is in). The TV only pre-downloads its GLB there
+  (its renderer and kit are made with the monitor) and keeps its bar. How-to: 6 pages (the card's follow-up list);
+  the TV turns a page every 14 s (28 s quiet after a click); each phone pages on its own (arrows, dots, swipe).
+  Pictures on the pages are emoji, not illustrations.
+- Sims (M-030): scripts/sim-run.ts now loads public/levels/apartment-layout.json like the real server (NOLAYOUT=1
+  for the plan's places); its bots are drive(), also used by logs/m030/look/round.ts to play a round through the
+  real stack.

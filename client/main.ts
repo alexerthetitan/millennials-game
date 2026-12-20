@@ -9,7 +9,11 @@ import { app, avatar, logo } from '../shared/lobby.ts';
 import { CHARACTERS, COLORS, type Character } from '../shared/constants.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 import { connect } from '../shared/connection.ts';
-import { ro } from '../shared/strings.ro.ts';
+import { loading, ro } from '../shared/strings.ro.ts';
+import { dropPreloaded, preloadApartment } from '../shared/level/model.ts';
+import { controlsFor, howTo } from '../shared/howto.ts';
+import { itemIcons } from '../shared/items/models.ts';
+import { apartmentSources } from '../shared/level/sources.ts';
 import { useLayout } from '../shared/level/layout.ts';
 
 app.innerHTML = `<section class="phone">${logo}<div id="panel"></div><p role="alert" id="error"></p></section>`;
@@ -98,12 +102,66 @@ connect((socket) => {
     }
   }
 
+  // M-030 step 11: the loading screen. The how-to pages (short, paged on this phone); the flat loads meanwhile and
+  // SUNT GATA lights once it has. A READY lost in a reconnect is said again.
+  let loaded: Promise<unknown> | undefined;
+  let percent = 0;
+  let pressed = false;
+  let pager: ReturnType<typeof howTo> | undefined;
+  /** Each loading screen's own callbacks: an older one's late progress or end is ignored. */
+  let generation = 0;
+  function showLoading(state: Snapshot, character: Character) {
+    const ready = !!state.players.find((p) => p.character === character)?.ready;
+    let button = panel.querySelector<HTMLButtonElement>('.loading-phone .ready');
+    if (!button) {
+      pager?.dispose();
+      pager = howTo('phone', controlsFor(device() === 'desktop' ? 'laptop' : 'phone'));
+      panel.innerHTML = `<div class="loading-phone"><h2>${loading.title}</h2></div>`;
+      const box = panel.querySelector('.loading-phone')!;
+      box.append(pager.element);
+      box.insertAdjacentHTML('beforeend', `<button class="primary ready" disabled><span></span></button>`);
+      button = box.querySelector<HTMLButtonElement>('.ready')!;
+      const press = button;
+      press.onclick = () => { pressed = true; paint(); socket.emit('ready'); };
+    }
+    const sources = apartmentSources('phone');
+    if (!loaded) {
+      percent = 0;
+      pressed = false;
+      const mine = ++generation;
+      // The bag's pictures are drawn here too, not in the round's first second.
+      void itemIcons();
+      // No packed flat (a dev checkout): nothing to wait for. A failed load lights the button too (the round keeps
+      // the blockout, as before). Back to the lobby and START again: the same load carries on (preloadApartment
+      // hands it back with this screen's progress).
+      loaded = sources ? preloadApartment('phone', sources, (done) => {
+        if (mine === generation) { percent = Math.min(99, Math.round(done * 100)); paint(); }
+      }).catch((e: unknown) => console.warn('apartment: preload failed', e)) : Promise.resolve();
+      void loaded.then(() => { if (mine === generation) { percent = 100; paint(); } });
+    }
+    // A READY the server has not got (a reconnect lost it): said again on every such state (it ignores repeats).
+    if (pressed && !ready && percent >= 100) socket.emit('ready');
+    paint();
+    function paint() {
+      const b = panel.querySelector<HTMLButtonElement>('.loading-phone .ready');
+      if (!b) return;
+      const waiting = pressed || ready;
+      b.disabled = waiting || percent < 100;
+      b.classList.toggle('waiting', waiting);
+      b.style.setProperty('--done', `${percent}%`);
+      b.querySelector('span')!.textContent = waiting ? loading.waitOthers : percent < 100 ? loading.readying(percent) : loading.ready;
+    }
+  }
+
   // M-030 step 4: "Ieși din cameră". The lobby frees the character at once (the server forgets the seat); in a round the
   // seat waits as for a dropped phone, and the saved token brings the player back to it with the same code.
   function quit() {
     socket.emit('quit');
     receive?.dispose();
     receive = undefined;
+    dropPreloaded();
+    generation++;
+    loaded = undefined;
     saved.forget();
     code = '';
     me = null;
@@ -139,6 +197,14 @@ connect((socket) => {
   socket.on('state', (state) => {
     pause.style.display = state.paused ? '' : 'none';
     if (!code) return;
+    // Out of the loading screen: a round takes the flat loaded ahead (play.ts); anything else lets it go.
+    if (state.phase !== 'loading' && loaded) {
+      // Back in the lobby the load carries on for the next START; leaving the room (quit) lets it go.
+      generation++;
+      loaded = undefined;
+      pager?.dispose();
+      pager = undefined;
+    }
     if (state.phase === 'playing') {
       if (!me) { app.innerHTML = `<h1>${ro.errors.started}</h1>`; return; }
       if (!receive) {
@@ -156,6 +222,7 @@ connect((socket) => {
     }
     if (!app.contains(lobby)) app.replaceChildren(lobby);
     lobbyButton.hidden = false;
+    if (state.phase === 'loading' && me) { showLoading(state, me); return; }
     if (!me) {
       if (state.phase === 'lobby') choose(state);
       else panel.textContent = ro.waiting;

@@ -3,18 +3,20 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { controls } from '../strings.ro.ts';
-import { loadApartment, type ApartmentModel, type Profile, type ThreeRenderer, type TvKit } from './model.ts';
+import { loadApartment, takePreloaded, type ApartmentModel, type Profile, type ThreeRenderer, type TvKit } from './model.ts';
 import { apartmentSources } from './sources.ts';
 import { DAYLIGHT } from '../world.ts';
 
 interface Attachable { attach(model: ApartmentModel, environment?: THREE.Texture): void }
 
 /** `prepare`: run once the model is attached, before the loading bar goes (the TV compiles its shaders and draws
- *  its first full frame there, so the freeze is behind the bar, not in the round). */
+ *  its first full frame there, so the freeze is behind the bar, not in the round). `bar: false` (phones, M-030
+ *  step 11): no bar over the round's HUD; the loading screen showed the progress, and loaded the flat ahead. */
 export function startApartment(profile: Profile, renderer: ThreeRenderer, world: Attachable, host: HTMLElement,
-  kit?: TvKit, prepare?: () => Promise<void>) {
+  kit?: TvKit, prepare?: () => Promise<void>, { bar: showBar = true } = {}) {
   const sources = apartmentSources(profile);
   if (!sources) return Promise.resolve(undefined);
+  const preloaded = takePreloaded(sources);
   const bar = document.createElement('div');
   bar.className = 'apartment-loading';
   bar.setAttribute('role', 'progressbar');
@@ -26,11 +28,13 @@ export function startApartment(profile: Profile, renderer: ThreeRenderer, world:
   const fill = bar.querySelector('i')!;
   Object.assign(fill.style, { display: 'block', height: '6px', marginTop: '5px', borderRadius: '3px',
     background: '#ffda51', width: '0%', transition: 'width .2s' });
-  host.append(bar);
-  return loadApartment(profile, sources, renderer, (done) => {
+  if (showBar && !preloaded) host.append(bar);
+  const progress = (done: number) => {
     fill.style.width = `${Math.round(done * 100)}%`;
     bar.setAttribute('aria-valuenow', String(Math.round(done * 100)));
-  }, kit).then(async (model) => {
+  };
+  const load = () => loadApartment(profile, sources, renderer, progress, kit);
+  return (preloaded ? preloaded.catch(load) : load()).then(async (model) => {
     let environment: THREE.Texture | undefined;
     if (profile === 'tv') {
       if (kit) environment = kit.environment(renderer);

@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { ITEMS } from './constants.ts';
 import { doors, roomAt, type RoomId } from './level/apartment.ts';
+import { itemModel, loadItems } from './items/models.ts';
 import { BARRICADE_DOOR, BUILD_HEIGHT, buildPoint, containers, frontPoint, fusePoint, ICONS, TOOLBOX, type Container, type ItemKind } from './level/items.ts';
 import { mountPoint } from './level/apartment.ts';
 import type { Snapshot } from './protocol.ts';
@@ -298,7 +299,16 @@ export function createProps() {
     }
     return icons.get(kind)!;
   };
-  const sprites = new Map<number, THREE.Sprite>();
+  // M-030 step 10: each item as its low-poly model once items.glb is in, the emoji sprite until then (or for good).
+  const sprites = new Map<number, THREE.Object3D>();
+  // One coin under the floor, for good: the items' shader compiles with the flat (prepare()), not when the first
+  // drawer opens. Frustum-culled, never drawn.
+  void loadItems().then((found) => {
+    const coin = found && itemModel('moneda');
+    if (!coin) return;
+    coin.position.set(0, -20, 0);
+    group.add(coin);
+  });
 
   // ── Build spots ──
   const counts = new Map<string, THREE.SpriteMaterial>();
@@ -370,27 +380,41 @@ export function createProps() {
       if (o && o.t < .5) continue;
       seen.add(thing.id);
       let sprite = sprites.get(thing.id);
+      if (sprite && (sprite as THREE.Sprite).isSprite && itemModel(thing.kind)) {
+        group.remove(sprite);
+        roomOf.delete(sprite);
+        sprite = undefined;
+      }
       if (!sprite) {
-        sprite = new THREE.Sprite(icon(thing.kind));
-        sprite.scale.setScalar(.2);
+        const model = itemModel(thing.kind);
+        if (model) {
+          model.rotation.y = thing.id * 2.399; // the golden angle: neighbours never lie alike
+          sprite = model;
+        } else {
+          sprite = new THREE.Sprite(icon(thing.kind));
+          sprite.scale.setScalar(.2);
+        }
         sprites.set(thing.id, sprite);
         group.add(sprite);
       }
+      // A sprite is drawn around its centre, a model stands on its base: the base goes where the icon's middle was,
+      // less its half height.
+      const sink = (sprite as THREE.Sprite).isSprite ? 0 : .09;
       // In a drawer, it rides out with it. Behind a door it would sit under the dark inside (a plane on the front),
       // so it floats just in front of it; in a box it sits in the open mouth, over the lid's hole.
       const style = o?.c.style;
       if (o?.slide) {
         // M-030: in a real drawer, on its bottom, riding out with it.
         const k = ease(o.t);
-        sprite.position.set(thing.x + o.slide.x * k, (o.top ?? thing.y) + .07, thing.z + o.slide.z * k);
+        sprite.position.set(thing.x + o.slide.x * k, (o.top ?? thing.y) + .07 - sink, thing.z + o.slide.z * k);
       } else if (o?.c.id === 'fridge' && o.parts.length) {
         // On the fridge's two lit shelves, every other one up a shelf.
         const n = o.c.front, index = shelved++;
-        sprite.position.set(thing.x + n.x * .19, o.c.low + (index % 2 ? .48 : .18), thing.z + n.z * .19);
+        sprite.position.set(thing.x + n.x * .19, o.c.low + (index % 2 ? .48 : .18) - sink, thing.z + n.z * .19);
       } else {
         const out = style === 'drawer' ? ease(o!.t) * .32 : style === 'doors' ? .17 : 0;
         const lift = style === 'box' ? (o!.top ?? o!.c.high) - thing.y + .07 : thing.in ? .08 : .1;
-        sprite.position.set(thing.x + (o ? o.c.front.x * out : 0), thing.y + lift, thing.z + (o ? o.c.front.z * out : 0));
+        sprite.position.set(thing.x + (o ? o.c.front.x * out : 0), thing.y + lift - sink, thing.z + (o ? o.c.front.z * out : 0));
       }
       roomOf.set(sprite, roomAt(thing));
     }

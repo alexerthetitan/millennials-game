@@ -4,6 +4,7 @@ import { radiatorStand, tvStand } from './navigation.ts';
 import { Items } from './items.ts';
 import { Advice, Ballot, type Reason } from './vote.ts';
 import { Director } from './horror.ts';
+import { MODES, modeById, type Mode } from '../shared/modes.ts';
 import { allTargets, BARRICADE_DOOR, BLEED_ROOM, buildPoint, containerById, fusePoint, TRAP_ROOM, type BuildId, type ItemKind } from '../shared/level/items.ts';
 import { CHARACTERS, CHECK, degreeTicksFor, GHOST, HABIT, HEAT, HZ, ITEMS, LURE, REDROOM, RESERVE_MS, RUN, STARS, WALK_SPEED, type Character } from '../shared/constants.ts';
 import { CLOTHES_FROM, doors, furniture, heaters, inRed, landmarks, mountPoint, RED, roomAt, rooms, spawns, type RoomId } from '../shared/level/apartment.ts';
@@ -26,6 +27,8 @@ interface Session {
   lastInput?: number;
   /** Set while a dropped player waits in the lobby or level select. */
   droppedAt?: number;
+  /** M-030 step 11: pressed READY on the loading screen. */
+  ready?: boolean;
   shown?: number;
   /** The bed or wardrobe this player is hiding in. */
   hidden?: string;
@@ -54,6 +57,10 @@ export class Room {
   readonly code: string;
   private sessions = new Map<string, Session>();
   private phase: Snapshot['phase'] = 'lobby';
+  /** M-030 step 11: the mode this room plays (set by the TV's mode screen in the real server). */
+  private mode: Mode | undefined = MODES[0];
+  /** The real server's flow: mode screen first, then a loading screen with READY. Off: tests start at once. */
+  private readonly flow: boolean;
   private cleared = false;
   private participants = new Set<Character>();
   private sebi?: Sebi;
@@ -102,15 +109,17 @@ export class Room {
 
   /** Tests only: Sebi talks without the M-026 talk budget. */
   private readonly freeTalk: boolean;
-  constructor(code: string, now: () => number = Date.now, { ejects = true, freeTalk = false } = {}) {
+  constructor(code: string, now: () => number = Date.now, { ejects = true, freeTalk = false, flow = false } = {}) {
     this.code = code;
+    this.flow = flow;
+    if (flow) { this.phase = 'mode'; this.mode = undefined; }
     this.now = now;
     this.ejects = ejects;
     this.freeTalk = freeTalk;
   }
 
   /** Lobby and level select time out dropped players; a round and its result never do. */
-  private get waiting() { return this.phase === 'lobby' || this.phase === 'select'; }
+  private get waiting() { return this.phase === 'lobby' || this.phase === 'select' || this.phase === 'loading'; }
 
   private setPhase(next: Snapshot['phase']) {
     const was = this.waiting;
@@ -139,7 +148,8 @@ export class Room {
       if (seconds !== session.shown) changed = true;
       session.shown = seconds;
     }
-    return changed;
+    // Loading: a READY still missing may have just been freed.
+    return this.launch() || changed;
   }
 
   private find(socket: string) {
@@ -147,6 +157,7 @@ export class Room {
   }
 
   join(socket: string, code: string, token?: string | null): JoinResult {
+    if (this.phase === 'mode') return { ok: false, error: 'noRoom' };
     if (code !== this.code) return { ok: false, error: 'wrongCode' };
     const existing = this.find(socket);
     if (existing) return { ok: true, token: existing[0], character: existing[1].character };
@@ -158,6 +169,8 @@ export class Room {
       if (this.playing && saved.character) this.participants.add(saved.character);
       saved.input = undefined;
       saved.ack = undefined;
+      // Loading: the page may have reloaded and lost its download; it says READY again once it has the flat.
+      saved.ready = false;
       return { ok: true, token, character: saved.character };
     }
     if (this.phase !== 'lobby') return { ok: false, error: 'started' };
@@ -182,6 +195,7 @@ export class Room {
     if ([...this.sessions.values()].some((s) => s.character === character)) {
       return { ok: false, error: 'taken' };
     }
+    if (this.mode && [...this.sessions.values()].filter((s) => s.character).length >= this.mode.max) return { ok: false, error: 'full' };
     session.character = character;
     session.pose = { ...spawns[CHARACTERS.indexOf(character)] };
     return { ok: true };
@@ -218,17 +232,70 @@ export class Room {
 
   navigate(target: unknown): Result {
     const result = this.phase === 'won' || this.phase === 'lost';
+    if (this.phase === 'mode') return { ok: false, error: 'invalid' };
+    // Loading: the TV can only go back to the lobby (a phone that never finishes must not hold the room).
+    if (this.phase === 'loading') {
+      if (target !== 'lobby') return { ok: false, error: 'invalid' };
+      this.setPhase('lobby');
+      return { ok: true };
+    }
     if (target === 'select' && this.phase !== 'select') {
-      if (this.phase === 'lobby' && !this.players().some((p) => p.connected)) {
-        return { ok: false, error: 'needPlayer' };
-      }
+      if (this.phase === 'lobby' && !this.enough()) return { ok: false, error: 'needPlayer' };
       this.setPhase('select');
     } else if (target === 'lobby' && (result || this.phase === 'select')) {
       this.setPhase('lobby');
-    } else if ((target === 1 && this.phase === 'select') || (target === 'replay' && result)) {
-      return this.start();
+    } else if (target === 1 && (this.phase === 'select' || this.phase === 'lobby')) {
+      return this.load();
+    } else if (target === 'replay' && result) {
+      // Again through the loading screen: each phone loads the flat anew there, not over the round's HUD.
+      return this.load();
     } else return { ok: false, error: 'invalid' };
     return { ok: true };
+  }
+
+  /** Enough connected players for the mode (at least one). */
+  private enough() {
+    const connected = this.players().filter((p) => p.connected).length;
+    return connected >= Math.max(1, this.mode?.min ?? 1);
+  }
+
+  /** M-030 step 11: the TV's mode screen picked `id`: the room is made with it (the lobby, its code and QR). */
+  chooseMode(id: unknown): Result {
+    const mode = modeById(id);
+    if (!mode) return { ok: false, error: 'invalid' };
+    if (this.phase !== 'mode') return this.mode?.id === mode.id ? { ok: true } : { ok: false, error: 'started' };
+    this.mode = mode;
+    this.setPhase('lobby');
+    return { ok: true };
+  }
+
+  /** After START: the loading screen (the real server), or the round at once (tests). */
+  private load(): Result {
+    if (!this.enough()) return { ok: false, error: 'needPlayer' };
+    if (!this.flow) return this.start();
+    for (const session of this.sessions.values()) session.ready = false;
+    this.setPhase('loading');
+    return { ok: true };
+  }
+
+  /** A phone loaded the round and pressed READY. True when every screen needs a fresh snapshot. */
+  ready(socket: string) {
+    const session = this.find(socket)?.[1];
+    if (this.phase !== 'loading' || !session?.character || session.ready) return false;
+    session.ready = true;
+    this.launch();
+    return true;
+  }
+
+  /** Loading: the round starts once every seated player is connected and READY. A player who dropped holds the
+   *  start for the lobby's 15 s (back with the same code, or freed by sweep()); no seat left goes back to the lobby.
+   *  True when the phase changed. */
+  private launch() {
+    if (this.phase !== 'loading') return false;
+    const seated = [...this.sessions.values()].filter((s) => s.character);
+    if (!seated.length) { this.setPhase('lobby'); return true; }
+    if (!seated.every((s) => s.ready && s.socket !== null)) return false;
+    return this.start().ok;
   }
 
   start(): Result {
@@ -1018,14 +1085,14 @@ export class Room {
   private players() {
     const left = (at?: number) => Math.max(0, Math.ceil(((at ?? 0) - this.round.elapsed) / HZ));
     return [...this.sessions.values()].flatMap(({ character, socket, pose, ack, droppedAt, hidden, sweaterUntil, carrying, ghost,
-      knockAt, pingAt, exiting, device, valve, items }) => {
+      knockAt, pingAt, exiting, device, valve, items, ready }) => {
       if (!character) return [];
       const reconnect = droppedAt === undefined ? undefined
         : Math.max(0, Math.ceil((RESERVE_MS - (this.now() - droppedAt)) / 1000));
       const frozen = this.phase === 'playing' && this.sebi?.frozen() === character;
       const held = !frozen ? {} : { held: this.sebi?.lecture ? 'lecture' as const : 'ear' as const };
       return [{ character, ack, connected: socket !== null, ...pose, ...(reconnect === undefined ? {} : { reconnect }), ...held,
-        ...(device ? { device } : {}),
+        ...(device ? { device } : {}), ...(this.phase === 'loading' ? { ready: !!ready } : {}),
         ...(hidden && this.phase === 'playing' ? { hidden } : {}), ...(carrying && this.phase === 'playing' ? { carrying } : {}),
         ...(ghost && this.phase === 'playing' ? { ghost, knockIn: left(knockAt), pingIn: left(pingAt) } : {}),
         ...(exiting && this.phase === 'playing' ? { exiting: Math.min(1, exiting / REDROOM.exitTicks) } : {}),
@@ -1141,7 +1208,8 @@ export class Room {
       heat: { open: [...this.open], degreeSeconds: this.round.degreeTicks / HZ, thermostat: { room: this.stat.room, on: this.stat.on,
         ...(this.stat.tape ? { tape: this.stat.tape / HEAT.untapeTicks } : {}), ...(this.stat.carried ? { carried: true } : {}),
         ...(this.stat.shown && this.stat.shown > this.round.elapsed ? { shown: this.stat.shown } : {}) } },
-      phase: this.phase, tick: this.round.elapsed, players, closed: [...this.closed], dark: [...this.dark],
+      phase: this.phase, ...(this.mode ? { mode: { id: this.mode.id, min: this.mode.min, max: this.mode.max } } : {}),
+      tick: this.round.elapsed, players, closed: [...this.closed], dark: [...this.dark],
       windows: [...this.windows], clothes: this.clothes.map(({ id, x, z }) => ({ id, x, z })), water: [...this.water.keys()],
       knock: this.knock,
       red: this.round.act === 3 ? { thermostat: this.red.thermostat, at: this.red.at, found: [...this.red.found], wrong: this.red.wrong,

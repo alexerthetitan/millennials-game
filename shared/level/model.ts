@@ -100,6 +100,59 @@ export interface OpenPart { id: string; node: THREE.Object3D }
 export interface PieceSkin { id: string; material: THREE.Material; uv?: [number, number]; uv1?: [number, number]; box: THREE.Box3 }
 
 /** Fetch with progress (0..1) over the response body. */
+/** M-030 step 11: GLBs fetched ahead (the TV, while the loading screen is up), taken once by loadApartment. */
+const fetched = new Map<string, Promise<ArrayBuffer>>();
+
+export async function prefetchApartment(sources: Sources, progress: (done: number) => void = () => {}) {
+  const glbShare = .85;
+  if (!fetched.has(sources.glb)) fetched.set(sources.glb, download(sources.glb, (done) => progress(done * glbShare)));
+  const glb = fetched.get(sources.glb)!;
+  glb.catch(() => fetched.delete(sources.glb));
+  await glb;
+  const urls = rooms.flatMap((room) => (['on', 'off'] as const).map((state) => sources.lightmap(room.id, state)))
+    .filter((url): url is string => !!url);
+  let done = 0;
+  await Promise.all(urls.map((url) => fetch(url).then((r) => r.arrayBuffer()).catch(() => undefined)
+    .finally(() => progress(glbShare + (1 - glbShare) * ++done / urls.length))));
+  progress(1);
+}
+
+/** M-030 step 11 follow-up: a phone's flat loaded whole (downloaded, parsed, its lightmaps decoded) while the how-to
+ *  pages are up, so the round starts on it with no loading bar over the HUD. Taken once by startApartment. A
+ *  throwaway WebGL context only tells the KTX2 decoder which formats this GPU reads; nothing is uploaded with it. */
+const ahead = new Map<string, { model: Promise<ApartmentModel>; progress: (done: number) => void }>();
+
+export function preloadApartment(profile: Profile, sources: Sources, progress: (done: number) => void) {
+  const known = ahead.get(sources.glb);
+  if (known) { known.progress = progress; return known.model; }
+  let probe: THREE.WebGLRenderer;
+  try {
+    probe = new THREE.WebGLRenderer({ canvas: document.createElement('canvas'), antialias: false });
+  } catch (error) {
+    return Promise.reject(error);
+  }
+  const entry = { progress, model: Promise.resolve(undefined as unknown as ApartmentModel) };
+  entry.model = loadApartment(profile, sources, probe, (done) => entry.progress(done)).finally(() => {
+    probe.dispose();
+    probe.forceContextLoss();
+  });
+  entry.model.catch(() => { if (ahead.get(sources.glb) === entry) ahead.delete(sources.glb); });
+  ahead.set(sources.glb, entry);
+  return entry.model;
+}
+
+export function takePreloaded(sources: Sources) {
+  const entry = ahead.get(sources.glb);
+  ahead.delete(sources.glb);
+  return entry?.model;
+}
+
+/** Back to the lobby or out of the room: what was loaded ahead is let go. */
+export function dropPreloaded() {
+  ahead.clear();
+  fetched.clear();
+}
+
 async function download(url: string, progress: (done: number) => void) {
   const response = await fetch(url);
   if (!response.ok || !response.body) throw new Error(`${url}: ${response.status}`);
@@ -408,6 +461,15 @@ export interface Movable {
 /** Decor that stands on the floor but belongs to a wall, window or door: never moved by the layout editor. */
 const FIXED_DECOR = /curtain|door|pipe|radiator|blind|riser/i;
 
+/** M-030 step 9: the bake (tools/blender/bake.py apply_layout) moved this piece already and says so in its
+ *  `layout` extra [x, z, rot]: the same move is not applied twice (the colliders still take it from the file). */
+function bakedIn(node: THREE.Object3D, entry: { x: number; z: number; rot: number }) {
+  const baked = node.userData?.layout;
+  if (!Array.isArray(baked) || baked.length !== 3) return false;
+  const [x, z, rot] = baked.map(Number);
+  return Math.abs(x - entry.x) < 1e-3 && Math.abs(z - entry.z) < 1e-3 && Math.abs(((rot - entry.rot) % 360 + 360) % 360) < 1e-3;
+}
+
 /** Place `group` so its node turns by `rot` degrees about `pivot` and that pivot lands on `to`. */
 export function placeGroup(group: THREE.Object3D, pivot: { x: number; z: number }, to: { x: number; z: number }, rot: number) {
   const turn = rot * Math.PI / 180;
@@ -471,7 +533,7 @@ export function arrangeModel(root: THREE.Group, layout: Layout | undefined, edit
     // it at the target is not moved again. A turn alone cannot be recognised: a rebuild that bakes the layout in must
     // drop those entries from the file (docs/DECISIONS.md).
     const centre = m.bounds.getCenter(new THREE.Vector3());
-    if (!entry || !pending(entry, { x: centre.x, z: centre.z })) continue;
+    if (!entry || !pending(entry, { x: centre.x, z: centre.z }) || bakedIn(m.node, entry)) continue;
     for (const g of [m, ...m.riders]) placeGroup(g.group, m.pivot, entry, entry.rot);
     if (!entry.hidden) continue;
     for (const g of [m, ...m.riders]) {
@@ -540,7 +602,10 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     }
   }
   const glbShare = .8;
-  const glb = await download(sources.glb, (done) => progress(done * glbShare));
+  const ahead = fetched.get(sources.glb);
+  fetched.delete(sources.glb);
+  const glb = ahead ? await ahead.then((bytes) => { progress(glbShare); return bytes; }, () => download(sources.glb, (done) => progress(done * glbShare)))
+    : await download(sources.glb, (done) => progress(done * glbShare));
   const gltf = await loader.parseAsync(glb, '');
   const textures = new Map<string, THREE.Texture>();
   let loaded = 0;
@@ -683,7 +748,8 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     if (!nodesByRoom.has(room)) nodesByRoom.set(room, []);
     nodesByRoom.get(room)!.push(child);
   }
-  const mirrors = (['bath', 'bath2'] as const).flatMap((room) => {
+  // M-030 step 8: the hall's mirror on the divider wall's end reflects too.
+  const mirrors = (['bath', 'bath2', 'hall'] as const).flatMap((room) => {
     const glass = root.getObjectByName(`${room}__decor__mirror`);
     if (!glass) return [];
     const box = new THREE.Box3().setFromObject(glass);
