@@ -29,7 +29,7 @@ export const ROUND = {
  *  the thermostat after moving it: `untapeTicks` of held USE pull the tape off (scissors, M-027: `scissorsTicks`).
  *  The TV shows the thermostat's new room for `shownTicks`. */
 export const HEAT = {
-  degreeTicks: 90 * HZ, valveTicks: 2.5 * HZ, closeTicks: 2 * HZ, untapeTicks: 6 * HZ, scissorsTicks: HZ,
+  degreeTicks: 150 * HZ, valveTicks: 2.5 * HZ, closeTicks: 2 * HZ, untapeTicks: 6 * HZ, scissorsTicks: HZ,
   shownTicks: 2 * HZ, reach: 1,
   /** An open radiator he has not seen pulls him anyway once it has been open this long (he feels the warmth). */
   noticeTicks: 45 * HZ,
@@ -50,6 +50,9 @@ export type Act = 1 | 2 | 3;
 
 export const SEBI = {
   grid: .1, walk: 1.4, response: 2.6, speedFactor: 1.1,
+  /** M-026 step 9: the alert speed-up stops here (×1.25, 3.25 m/s): with the thermostat moving at every alert it
+   *  used to reach 5 m/s by minute 10, far past a running player (2 m/s). */
+  responseCap: 1.25,
   alerts: [5, 10, 13, 16, 19, 22, ROUND.target],
   sight: 5, darkSight: 1.2, halfCone: Math.PI / 4, investigateTicks: 3 * HZ,
 } as const;

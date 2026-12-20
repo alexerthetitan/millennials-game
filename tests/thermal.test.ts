@@ -24,8 +24,9 @@ function ticksPerDegree(radiators: number) {
   return ticks;
 }
 
-test('the constants match the design: 90 s a degree for one radiator, 2.5 s valve, 6 s tape, 15 s finale, 15 min round', () => {
-  assert.equal(HEAT.degreeTicks, 90 * HZ);
+// M-026 step 9 (pacing): 150 s a degree for one radiator (was 90 s: bots that play well won at minute 8.9).
+test('the constants match the design: 150 s a degree for one radiator, 2.5 s valve, 6 s tape, 15 s finale, 15 min round', () => {
+  assert.equal(HEAT.degreeTicks, 150 * HZ);
   assert.equal(HEAT.valveTicks, 2.5 * HZ);
   assert.equal(HEAT.untapeTicks, 6 * HZ);
   assert.equal(ROUND.holdTicks, holdDuration);

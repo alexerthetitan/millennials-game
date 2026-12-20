@@ -158,7 +158,7 @@ export function mountStand(room: string): Point {
 export function heaterInReach(pos: Point) {
   const id = roomAt(pos);
   if (inRed(pos)) return undefined;
-  return heaters.find((h) => h.room === id && distanceTo(pos, h.box) < HEAT.reach && !throughWall(pos, h.box));
+  return heaters.find((h) => h.room === id && distanceTo(pos, h.box) < ('reach' in h ? h.reach : HEAT.reach) && !throughWall(pos, h.box));
 }
 
 /** Where to stand at a fixture: 0.4 m off its edge, on the side of the room's middle. */
@@ -306,12 +306,14 @@ export function targetsInView(pos: Point, yaw: number, scene: Scene = {}) {
     // while reaching for the door or the thermostat behind him.
     consider('talk', 'sebi', scene.sebi.x, scene.sebi.z, .6, Math.PI * .12);
   }
+  const open = windowInReach(pos, scene.windows);
   const heater = heaterInReach(pos);
   if (heater && !scene.carrying && !scene.heat?.open.includes(heater.room)) {
     const b = heater.box;
-    consider('radiator', heater.room, clamp(pos.x, b.x, b.x + b.w), clamp(pos.z, b.z, b.z + b.d));
+    // An open window wins over the radiator under it (they share the wall, so their scores tie, and a tap on a
+    // radiator does nothing): the radiator steps back only then, so nothing else changes rank.
+    consider('radiator', heater.room, clamp(pos.x, b.x, b.x + b.w), clamp(pos.z, b.z, b.z + b.d), open ? .15 : 0);
   }
-  const open = windowInReach(pos, scene.windows);
   if (open) consider('window', open.room, clamp(pos.x, open.box.x, open.box.x + open.box.w), clamp(pos.z, open.box.z, open.box.z + open.box.d));
   for (const spot of hideSpots) {
     const b = spot.box;

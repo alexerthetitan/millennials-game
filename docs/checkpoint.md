@@ -26,11 +26,11 @@ repo copy). Briefs: `logs/m026/tester-brief.md`, `logs/m026/reviewer-brief.md`; 
 - Tester-57 (steps 5–7) all PASS: sweater 0.48× speed, L09, 20 s spared; chase gain .349 at 2 m → .089 at 10 m, TV .4×,
   fade 3.0 s; 11 moves valid, untape 6.0 s (touch and E). Weak: the carried thermostat is hard to see on the TV feeds.
 - Step 8 DONE (voice kinds talk/news/urgent, pools with escalation, ambience beds; flip + door fixes). Sim 20/20.
-- Step 9 IN PROGRESS (uncommitted): scripts/sim-run.ts bots rewritten for radiators; window wins over the radiator
-  under it (shared/level/motion.ts); kitchen radiator reach 1.9 m (shared/level/apartment.ts; the M-025 layout put its
-  floor out of reach); tests/m026-reach.test.ts. First 20 rounds: 19/20 won at 8.9 min (too fast, flip 5.3 min).
-  NEXT: tune HEAT.degreeTicks (~110 s) and cap Sebi's alert speed (2.6×1.1^alerts reaches 5 m/s), re-run, review,
-  commit; then full browser round (TV + 2 phones + laptop), report M-026.
+- Step 9 DONE (pacing): sim-run bots play radiators with a player's knowledge; HEAT.degreeTicks 150 s, alert speed
+  cap ×1.25; kitchen radiator reach 1.9 m; open window beats the radiator under it. 20 rounds: 15 won, flip 7.1 min,
+  win 12.3 min, 14 inside 10–14. Sebi sim 20/20.
+- NEXT: full browser round (tester-full running against the tree), then report Codex/Reports/M-026 - report.md, then
+  M-027 (read its task note first).
 
 ## Audio files available (added by Claude lead, 2026-12-20, between runs)
 - SFX in `shared/audio/sfx/<cue>.m4a`, already wired in `shared/sound.ts` (17 of 21 cues): powerCut, teethGrind, footstep,

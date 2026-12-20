@@ -187,17 +187,19 @@ export type Piece = typeof furniture[number];
 /** M-026: one radiator per room, the core of the round (USE turns its valve open, Sebi closes it). `box`: its
  *  footprint against the wall (not solid). `shell`: the Blender shell already draws it (the panel radiator under each
  *  window, tools/blender/shell.py); the other three (towel rails in both bathrooms, a panel in the hall) are drawn
- *  by world.ts. `normal`: the way its front faces, into the room. */
+ *  by world.ts. `normal`: the way its front faces, into the room. `reach`: further than HEAT.reach where furniture
+ *  keeps players away from it (the kitchen's is behind the kitchen furniture: the nearest floor a player
+ *  can walk to is 1.65 m off). */
 export const heaters = [
   { room: 'living', box: box(819, 174, 824, 286), shell: true, normal: { x: -1, z: 0 } },
-  { room: 'kitchen', box: box(873, 430, 878, 510), shell: true, normal: { x: -1, z: 0 } },
+  { room: 'kitchen', box: box(873, 430, 878, 510), shell: true, normal: { x: -1, z: 0 }, reach: 1.9 },
   { room: 'sebi', box: box(80, 142, 85, 358), shell: true, normal: { x: 1, z: 0 } },
   { room: 'andrei', box: box(196, 456, 201, 584), shell: true, normal: { x: 1, z: 0 } },
   { room: 'gaming', box: box(196, 706, 201, 834), shell: true, normal: { x: 1, z: 0 } },
   { room: 'bath', box: box(398, 215, 403, 265), shell: false, normal: { x: 1, z: 0 } },
   { room: 'bath2', box: box(421, 772, 426, 818), shell: false, normal: { x: 1, z: 0 } },
   { room: 'hall', box: box(588, 595, 593, 665), shell: false, normal: { x: -1, z: 0 } },
-] as const satisfies readonly { room: RoomId; box: Rect; shell: boolean; normal: Point }[];
+] as const satisfies readonly { room: RoomId; box: Rect; shell: boolean; normal: Point; reach?: number }[];
 export type Heater = typeof heaters[number];
 /** Rooms with a radiator that a ghost can knock on (every room since M-026). */
 export const radiators: readonly RoomId[] = heaters.map((h) => h.room);

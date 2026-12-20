@@ -1,22 +1,30 @@
-// Pacing simulation (M-024): whole rounds through the real Room with three walking bots that play like a decent
-// team, to see how long a run takes (design: the flip near minute 7, the win near minute 12, inside 10-14).
-// The bots only use what a player has: joystick input, USE, hiding, holding breath, lecture answers.
-//   heater  holds the thermostat, walks away when Sebi comes for it, comes back when he has gone
-//   helper  closes windows, holds too when there is nothing else to do
-//   lurer   opens a tap when Sebi heads for the heat, holds too in between
+// Pacing simulation (M-024, radiators since M-026): whole rounds through the real Room with three walking bots that
+// play like a decent team, to see how long a run takes (design: the flip near minute 7, the win near minute 12,
+// inside 10-14). The bots only use what a player has: joystick input, USE (tap and hold), hiding, holding breath,
+// lecture answers.
+//   all     open closed radiators (USE held 2.5 s on the valve), never while Sebi can see them; hide in his signs and
+//           hunts when he is near
+//   heater  switches the thermostat back on after Sebi, or holds 6 s to pull his tape off; it finds a moved
+//           thermostat when the TV names the room, or after looking for 20 s
+//   helper  closes windows; helps with the thermostat from act 2
+//   lurer   opens a tap when Sebi heads for the thermostat
 // From the flip: heater and helper go through the red door, find three differences (now and then a wrong one),
 // hide and hold their breath when he looks in, carry the thermostat back and hang it; then all three heat again.
 // Run: node scripts/sim-run.ts [rounds]     Prints one line per round and the spread.
 import { Room } from '../server/room.ts';
 import { route, sees } from '../server/navigation.ts';
 import { ACTS, CHARACTERS, HZ, REDROOM, ROUND } from '../shared/constants.ts';
-import { inRed, landmarks, roomAt, taps, windows, type Point } from '../shared/level/apartment.ts';
-import { approach, blocked, doorsInReach, hideSpots, spotRoom } from '../shared/level/motion.ts';
+import { heaters, inRed, landmarks, mounts, RED, roomAt, rooms, taps, windows, type Point, type RoomId } from '../shared/level/apartment.ts';
+import { approach, blocked, distanceTo, doorsInReach, heaterInReach, hideSpots, mountStand, spotRoom, windowInReach } from '../shared/level/motion.ts';
 import { clues, redPoints } from '../shared/level/red.ts';
 
 const rounds = Number(process.argv[2]) || 20;
 /** How often a bot picks Sebi's take in a midnight lecture, and how often it touches a wrong object. */
-const SKILL = { take: .6, wrongClue: .2, searchTicks: 7 * HZ, reactTicks: 1.5 * HZ };
+const SKILL = { take: .6, wrongClue: .2, searchTicks: 7 * HZ, reactTicks: 1.5 * HZ, findTicks: 20 * HZ,
+  /** How often the team catches the TV naming the thermostat's new room in its 2 s. */
+  catchShown: .6,
+  /** Act 3 hunts: the cameras lose him; a bot still hears/sees him this close. */
+  hearRange: 4 };
 
 function seeded(seed: number) {
   let a = seed >>> 0;
@@ -47,10 +55,31 @@ function standBy(clue: { x: number; z: number; reach: number }): Point {
   return best;
 }
 
+/** Where to stand to use a fixture: free floor reachable from the room's middle where `ok` holds, as near the
+ *  fixture as possible (the plain approach point can be inside furniture). */
+type Box = { x: number; z: number; w: number; d: number };
+function standAt(box: Box, room: RoomId, ok: (at: Point) => boolean): Point {
+  let best: Point = approach(box, room), score = Infinity;
+  for (let x = box.x - 2.5; x <= box.x + box.w + 2.5; x += .05) {
+    for (let z = box.z - 2.5; z <= box.z + box.d + 2.5; z += .05) {
+      const at = { x, z }, d = distanceTo(at, box);
+      if (d < .3 || d >= score || blocked(at, []) || !ok(at) || !route(landmarks.patrol[room], at).length) continue;
+      best = at; score = d;
+    }
+  }
+  return best;
+}
+/** The point of a fixture to look at: its nearest point (the middle of a long radiator can be out of view). */
+const nearest = (box: Box, from: Point) => ({ x: Math.min(Math.max(from.x, box.x), box.x + box.w), z: Math.min(Math.max(from.z, box.z), box.z + box.d) });
+const windowStands = new Map(windows.map((w) => [w.room, standAt(w.box, w.room, (at) => windowInReach(at, [w.room])?.room === w.room)]));
+const heaterStands = new Map(heaters.map((h) => [h.room, standAt(h.box, h.room as RoomId, (at) => heaterInReach(at)?.room === h.room)]));
+
 interface Bot {
   socket: string; role: 'heater' | 'helper' | 'lurer'; path: Point[]; goal?: Point; wait: number; seq: number;
   /** The red-room object it is looking for, and how long it still searches. */
   clue?: string; search: number; away: number;
+  /** The radiator it is on its way to open. */
+  radiator?: RoomId;
 }
 
 function simulate(index: number) {
@@ -68,7 +97,11 @@ function simulate(index: number) {
   room.navigate(1);
   const sessions = [...(room as unknown as { sessions: Map<string, { pose: Point & { yaw: number } }> }).sessions.values()];
   const stats = { ten: 0, flip: 0, ice: 0, broken: 0, hung: 0, end: 0, lectures: 0, midnight: 0, ghosts: 0, wrong: 0, windows: 0, lures: 0,
-    result: 'clock' as string };
+    opened: 0, offs: 0, moves: 0, radiatorTicks: 0, result: 'clock' as string };
+  // Where the thermostat hangs, since when, and whether the team saw where it went (the TV names it for 2 s).
+  let statRoom = 'sebi', movedAt = -Infinity, statSeen = true, openBefore = 0, wasOn = true;
+  // Where the TV last showed him (the cameras lose him in act 3 hunts).
+  let lastSeen: Point = { x: 0, z: 0 };
   let lectureSeen = '';
 
   function walk(bot: Bot, pose: Point, to: Point, run = false) {
@@ -97,6 +130,16 @@ function simulate(index: number) {
     if (iceBroken && !stats.broken) stats.broken = tick;
     if (red?.thermostat === 'hung' && !stats.hung) stats.hung = tick;
     stats.windows = Math.max(stats.windows, state.windows.length);
+    const heat = state.heat!;
+    const stat = heat.thermostat;
+    // The TV names the new room for 2 s: the team catches it or not (then someone has to go and look).
+    if (stat.room !== statRoom && !stat.carried) { statRoom = stat.room; movedAt = tick; statSeen = random() < SKILL.catchShown; stats.moves++; }
+    const statKnown = statSeen || tick - movedAt > SKILL.findTicks;
+    if (wasOn && !stat.on) stats.offs++;
+    wasOn = stat.on;
+    if (heat.open.length > openBefore) stats.opened += heat.open.length - openBefore;
+    openBefore = heat.open.length;
+    if (stat.on && !stat.tape && !stat.carried) stats.radiatorTicks += heat.open.length;
 
     bots.forEach((bot, i) => {
       const me = state.players.find((p) => p.character === CHARACTERS[i])!;
@@ -119,12 +162,15 @@ function simulate(index: number) {
         return;
       }
       if (me.held) { send(); return; }
-      const sebiNear = inRed(sebi) === inRed(pose) ? far(sebi, pose) : 99;
+      // What this player knows of him: the TV, except in an act 3 hunt, where only what is close is heard.
+      const lost = state.act === 3 && sebi.cycle?.phase === 'hunt';
+      const him: Point = !lost || inRed(sebi) === inRed(pose) && far(sebi, pose) < SKILL.hearRange ? sebi : lastSeen;
+      const sebiNear = inRed(him) === inRed(pose) ? far(him, pose) : 99;
 
       // Hidden: hold the breath while he looks, come out when he is away.
       if (me.hidden) {
         breath = !!sebi.check;
-        if (!sebi.check && (sebiNear > 6 || inRed(sebi) !== inRed(pose) || roomAt(sebi) !== roomAt(pose) && sebiNear > 3.5) && --bot.away <= 0) room.hide(bot.socket, null);
+        if (!sebi.check && (sebiNear > 6 || inRed(him) !== inRed(pose) || roomAt(him) !== roomAt(pose) && sebiNear > 3.5) && --bot.away <= 0) room.hide(bot.socket, null);
         send();
         return;
       }
@@ -176,9 +222,13 @@ function simulate(index: number) {
       const thermostatHere = !red || red.thermostat === 'hung' || red.thermostat === 'wall';
       // Flee: he is coming for the heat or for someone, and he is close.
       // In the hunt: he is in this room, or close and looking this way (the team watches him on the TV).
-      const busy = sebi.state === 'Distracted' || sebi.state === 'Lecture' || sebi.state === 'Stuck' || sebi.state === 'RedCheck';
-      const threat = state.act === 3
-        ? !busy && !inRed(sebi) && (roomAt(sebi) === roomAt(pose) && sebiNear < 7 || sebiNear < 6 && sees(sebi, pose, state.closed, state.dark, 6))
+      const busy = sebi.state === 'Distracted' || sebi.state === 'Lecture' || sebi.state === 'Stuck' || sebi.state === 'RedCheck'
+        || sebi.state === 'Tea';
+      const phase = sebi.cycle?.phase ?? 'calm';
+      // In sight of each other (a player sees him, not his view cone): him turned towards the player.
+      const seen = sees({ ...him, yaw: face(him, pose) }, pose, state.closed, state.dark, 6);
+      const threat = state.act === 3 || phase === 'hunt' || phase === 'signs'
+        ? !busy && !inRed(him) && (roomAt(him) === roomAt(pose) && sebiNear < 7 || sebiNear < 6 && seen)
         : hunting && sebiNear < 6;
       if (threat && (bot.wait = Math.max(bot.wait, 1)) && --bot.search <= -SKILL.reactTicks) {
         if (state.act === 1 || !hideHere()) intent = walk(bot, pose, landmarks.patrol[roomAt(pose) === 'living' ? 'gaming' : 'living'], state.act === 3);
@@ -209,16 +259,17 @@ function simulate(index: number) {
         send();
         return;
       }
-      // Jobs before holding.
+      // Jobs: windows first (helper).
       const open = bot.role === 'helper' ? windows.find((w) => state.windows.includes(w.room)) : undefined;
       if (open) {
-        const at = approach(open.box, open.room);
+        const at = windowStands.get(open.room)!;
         intent = walk(bot, pose, at);
-        if (intent.there) room.use(bot.socket, { kind: 'window', yaw: face(pose, middle(open.box)) });
+        // A plain tap (no id): whatever is the top target there, as on a phone that has not picked one.
+        if (intent.there) room.use(bot.socket, { kind: 'window', yaw: face(pose, nearest(open.box, pose)) });
         send();
         return;
       }
-      if (bot.role === 'lurer' && hunting && !state.water.length && tick > bot.wait) {
+      if (bot.role === 'lurer' && sebi.state === 'GoToThermostat' && !state.water.length && tick > bot.wait) {
         const tap = taps.find((t) => t.id === 'bath2Sink') ?? taps[0];
         const at = approach(tap.box, roomAt(middle(tap.box)));
         intent = walk(bot, pose, at);
@@ -230,12 +281,53 @@ function simulate(index: number) {
         send();
         return;
       }
-      // Hold the heat (a step apart so three fit).
-      const spot = { x: landmarks.thermostat.x - i * .32, z: landmarks.thermostat.z };
-      intent = walk(bot, pose, spot);
-      if (far(pose, landmarks.thermostat) < ROUND.reach) { hold = true; intent.yaw = face(pose, { x: 4.77, z: 3.3 }); }
+      // The thermostat: switched off (tap it on) or taped (hold 6 s), once the team knows where it hangs.
+      const fixer = bot.role === 'heater' || bot.role === 'helper' && state.act >= 2;
+      if (fixer && thermostatHere && !stat.on && !stat.carried && statKnown && sebi.state !== 'Relocate'
+        && !(roomAt(him) === stat.room && sebiNear < 5)) {
+        const stand = mountStand(stat.room);
+        const mount = mounts[stat.room as RoomId];
+        intent = walk(bot, pose, stand);
+        if (far(pose, stand) < .35) {
+          intent.yaw = face(pose, middle(mount.box));
+          if (stat.tape) hold = true;
+          else room.use(bot.socket, { kind: 'thermostat', yaw: intent.yaw, id: stat.room });
+        }
+        send();
+        return;
+      }
+      // Radiators: the nearest closed one nobody else is on, away from Sebi, never in his view.
+      const taken = new Set(bots.filter((b) => b !== bot).map((b) => b.radiator));
+      const closed = heaters.filter((h) => !heat.open.includes(h.room) && !(state.act === 3 && h.room === RED.door)
+        && !(roomAt(him) === h.room && !inRed(him)) && !taken.has(h.room));
+      if (bot.radiator && (heat.open.includes(bot.radiator) || !closed.some((h) => h.room === bot.radiator))) bot.radiator = undefined;
+      if (!bot.radiator && closed.length) {
+        bot.radiator = closed.sort((a, b) => far(heaterStands.get(a.room)!, pose) - far(heaterStands.get(b.room)!, pose))[0].room as RoomId;
+      }
+      if (bot.radiator) {
+        const heater = heaters.find((h) => h.room === bot.radiator)!;
+        const at = heaterStands.get(heater.room)!;
+        intent = walk(bot, pose, at);
+        if (far(pose, at) < .35) {
+          intent.yaw = face(pose, nearest(heater.box, pose));
+          // Not while he watches: turning a valve in his view is a prank (the ear).
+          // Not with him in the room or close by in sight (turning a valve he watches is a prank: the ear).
+          hold = !(roomAt(him) === roomAt(pose) || seen && sebiNear < 5);
+        }
+        send();
+        return;
+      }
+      // Nothing to do: wait in a room away from him.
+      const quiet = rooms.map((r) => r.id).filter((id) => id !== RED.door && id !== roomAt(him))
+        .sort((a, b) => far(landmarks.patrol[b as RoomId], him) - far(landmarks.patrol[a as RoomId], him))[i % 2];
+      intent = walk(bot, pose, landmarks.patrol[quiet as RoomId]);
       send();
     });
+    if (!(state.act === 3 && sebi.cycle?.phase === 'hunt')) lastSeen = { x: sebi.x, z: sebi.z };
+    if (process.env.TRACE2 === String(index) && tick % (10 * HZ) === 0) {
+      console.log(min(tick), state.temperature + '°', sebi.state, roomAt(sebi), JSON.stringify(state.heat), 'win', state.windows.join(','), '|',
+        bots.map((b, k) => `${b.role}:${roomAt(sessions[k].pose)}:${b.radiator ?? '-'}${state.players[k].held ? ':' + state.players[k].held : ''}${state.players[k].hidden ? ':hid' : ''}`).join(' '));
+    }
     if (process.env.TRACE === String(index) && tick % (5 * HZ) === 0 && state.act === 3) {
       console.log(min(tick), state.temperature + '°', sebi.state, inRed(sebi) ? 'RED' : roomAt(sebi), red?.thermostat, '|', state.players.map((p, i) =>
         (inRed(p) ? 'RED' : roomAt(p)) + (p.hidden ? ':hid' : '') + (p.held ? ':' + p.held : '') + (p.ghost ? ':ghost' : '') + (p.carrying ? ':carry' : '')
@@ -259,13 +351,14 @@ function simulate(index: number) {
 
 const min = (ticks: number) => ticks ? (ticks / HZ / 60).toFixed(1) : '  - ';
 const results = [];
-console.log('round  10°   flip   ice  broken  hung   end   result      lectures(midnight) ghosts wrong lures windows');
+console.log('round  10°   flip   ice  broken  hung   end   result      lectures(midnight) ghosts wrong lures windows opened offs moves radiators');
 for (let i = 0; i < rounds; i++) {
   const r = simulate(i);
   results.push(r);
   console.log(String(i).padStart(4), ' ', min(r.ten).padStart(4), ' ', min(r.flip).padStart(4), ' ', min(r.ice).padStart(4), ' ', min(r.broken).padStart(4), ' ',
     min(r.hung).padStart(4), ' ', min(r.end).padStart(4), ' ', r.result.padEnd(10), ' ', (r.lectures + '(' + r.midnight + ')').padEnd(8),
-    '         ', r.ghosts, '    ', r.wrong, '   ', r.lures, '   ', r.windows);
+    '         ', r.ghosts, '    ', r.wrong, '   ', r.lures, '   ', r.windows, '     ', r.opened, '   ', r.offs, '   ', r.moves, '   ',
+    (r.radiatorTicks / Math.max(1, r.end)).toFixed(1));
 }
 const wins = results.filter((r) => r.result.startsWith('won'));
 const avg = (list: number[]) => list.length ? (list.reduce((a, b) => a + b, 0) / list.length / HZ / 60).toFixed(1) : '-';

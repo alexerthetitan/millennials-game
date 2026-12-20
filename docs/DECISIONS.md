@@ -219,3 +219,16 @@
   on Sebi's wall (before, he walked through the shut red door to fetch it). Sebi also opens a door his next stretch of
   path runs through, not only one next to a waypoint. The sim's wall check follows the waypoints he walked this tick
   (the straight midpoint of a step that turned a corner was a false positive).
+- Step 9 (pacing): `scripts/sim-run.ts` bots play the radiator loop with what a player has: they open closed
+  radiators (USE held 2.5 s) unless Sebi is in that room or close by in sight, switch the thermostat back on or pull
+  his tape off (the team catches the TV naming a moved one's room 60 % of the time, else finds it after 20 s), close
+  windows with a plain tap, hide in signs and hunts, and do the act 3 red room as before. They know where Sebi is from
+  the TV, except in act 3 hunts (only his last seen place, or him within 4 m). HEAT.degreeTicks 90 s → 150 s per
+  degree per radiator, and Sebi's alert speed-up stops at ×1.25 (3.25 m/s; it reached 5 m/s by minute 10 now that
+  every alert also moves the thermostat). 20 rounds: 15 won, flip at minute 7.1, win at minute 12.3 on average, 14
+  inside 10–14 min (both numbers are design changes: questions for Xer).
+- Step 9, level bugs the bots found: the kitchen radiator could not be opened at all (the kitchen furniture leaves no
+  walkable floor within 1 m of it; the nearest is 1.65 m): it gets a 1.9 m reach (same room, no wall), furniture
+  untouched. With an open window in reach the radiator under it steps back as a USE target (their scores tied, and a
+  tap on a radiator does nothing, so the window could not be closed while that radiator was shut); every other
+  target keeps its rank.

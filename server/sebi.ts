@@ -225,7 +225,7 @@ export class Sebi {
   }
   private get speed() {
     if (this.state === 'EjectPlayer') return this.holding ? SEBI.walk : EJECT.chase;
-    if (this.state === 'GoToThermostat') return SEBI.response * SEBI.speedFactor ** this.alerts;
+    if (this.state === 'GoToThermostat') return SEBI.response * Math.min(SEBI.speedFactor ** this.alerts, SEBI.responseCap);
     if (this.cycle === 'hunt' && this.state === 'Hunt') return CYCLE.huntWalk * (roomAt(this.pose) === 'hall' ? HUNT.hallBoost : 1);
     if (this.act < 3) return SEBI.walk;
     // Act 3: quicker than a sneaking player everywhere, and fast in the hall (rooms stay survivable).

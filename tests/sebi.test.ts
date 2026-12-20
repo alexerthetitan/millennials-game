@@ -3,7 +3,7 @@ import test from 'node:test';
 import { sees } from '../server/navigation.ts';
 import { Sebi } from '../server/sebi.ts';
 import { ThermalRound } from '../server/thermal.ts';
-import { HEAT, HZ } from '../shared/constants.ts';
+import { HEAT, HZ, SEBI } from '../shared/constants.ts';
 import { heaters, roomAt, walls } from '../shared/level/apartment.ts';
 import { calm, door, heatWorld, piece, world } from './places.ts';
 
@@ -97,14 +97,14 @@ test('an alert sends him to the thermostat, and he switches the heating off when
   assert.equal(scenario.heat.stat.on, false, 'switched off at the dial');
 });
 
-test('watch alerts through the 23 degree finale compound Sebi’s response speed by 10 percent', () => {
+test('watch alerts through the 23 degree finale compound Sebi’s response speed by 10 percent, up to ×1.25', () => {
   const scenario = simulate(1);
   scenario.until(() => scenario.snapshot().state === 'GoToThermostat', 5 * degreeSeconds + 40, 'the first alert');
   const openingSpeed = scenario.snapshot().speed / 1.1;
   for (let i = 0; i < 400 && scenario.round.phase === 'playing'; i++) {
-    scenario.until(() => scenario.round.phase !== 'playing' || scenario.snapshot().state === 'GoToThermostat', 60, 'heats on');
+    scenario.until(() => scenario.round.phase !== 'playing' || scenario.snapshot().state === 'GoToThermostat', 4 * degreeSeconds + 20, 'heats on');
     const { alerts, speed, state } = scenario.snapshot();
-    if (state === 'GoToThermostat') assert.ok(Math.abs(speed - openingSpeed * 1.1 ** alerts) < 1e-8, `speed after ${alerts} alerts`);
+    if (state === 'GoToThermostat') assert.ok(Math.abs(speed - openingSpeed * Math.min(1.1 ** alerts, SEBI.responseCap)) < 1e-8, `speed after ${alerts} alerts`);
     scenario.until(() => scenario.round.phase !== 'playing' || scenario.snapshot().state !== 'GoToThermostat', 30, 'he gets there');
   }
   assert.equal(scenario.round.phase, 'won', 'heating reaches and holds the final target after all alerts');
