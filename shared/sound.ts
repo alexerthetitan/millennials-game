@@ -269,3 +269,93 @@ export function createMusic() {
   }
   return { start, stop() { stop(); stop = () => {}; current = undefined; } };
 }
+
+/** M-026: the chase layer (synthesised; no chase stems in the sound packs). A driving 150 bpm loop: a low pulse in
+ *  eighths, a thump on the beat, a tense minor-second stab every bar and offbeat ticks. `set(level)` 0–1 follows the
+ *  danger; going to 0 fades out over `fade` s. The scheduler sleeps while it is silent (no CPU when nothing chases). */
+export function createChase({ fade = 3 } = {}) {
+  const beat = 60 / 150, eighth = beat / 2;
+  let gain: GainNode | undefined;
+  let timer: ReturnType<typeof setInterval> | undefined;
+  let next = 0, step = 0, level = 0, silentSince = 0;
+  let hiss: AudioBuffer | undefined;
+  /** The offbeat tick: one short noise buffer, made once and replayed (no garbage per beat). */
+  function tick(ctx: AudioContext, out: AudioNode, at: number) {
+    if (!hiss) {
+      hiss = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * .05), ctx.sampleRate);
+      const data = hiss.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    }
+    const source = ctx.createBufferSource();
+    source.buffer = hiss;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'highpass';
+    filter.frequency.value = 6000;
+    source.connect(filter).connect(envelope(ctx, out, at, .05, .25, .004));
+    source.start(at);
+  }
+  function voice(ctx: AudioContext, out: AudioNode, type: OscillatorType, frequency: number, at: number, seconds: number, peak: number, cutoff?: number) {
+    const osc = ctx.createOscillator();
+    osc.type = type;
+    osc.frequency.value = frequency;
+    let node: AudioNode = osc;
+    if (cutoff) {
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = cutoff;
+      node = osc.connect(filter);
+    }
+    node.connect(envelope(ctx, out, at, seconds, peak, .006));
+    osc.start(at);
+    osc.stop(at + seconds + .05);
+  }
+  function schedule() {
+    const { context: ctx } = audio();
+    if (ctx.state !== 'running' || !gain) return;
+    if (level === 0 && gain.gain.value < .002) {
+      if (!silentSince) silentSince = ctx.currentTime;
+      // Silent for a while: sleep until the next set() above 0.
+      if (ctx.currentTime - silentSince > fade + 1) { clearInterval(timer); timer = undefined; return; }
+    } else silentSince = 0;
+    if (next < ctx.currentTime) next = ctx.currentTime + .05;
+    while (next < ctx.currentTime + .25) {
+      const bar = Math.floor(step / 8) % 4, inBar = step % 8;
+      // Bass: A1, and a step up to B♭1 in the last bar (the tension turns).
+      voice(ctx, gain, 'sawtooth', bar === 3 ? 58.27 : 55, next, eighth * .9, .5, 220);
+      if (inBar % 2 === 0) thump(ctx, gain, next, 120, 45, .18, .9);
+      if (inBar % 2 === 1) tick(ctx, gain, next);
+      // The stab: A4 against B♭4, on the first beat of every bar and the "and" of beat 3.
+      if (inBar === 0 || inBar === 5) {
+        voice(ctx, gain, 'sawtooth', 440, next, .22, .12, 2400);
+        voice(ctx, gain, 'sawtooth', 466.16, next, .22, .1, 2400);
+      }
+      next += eighth;
+      step++;
+    }
+  }
+  function set(target: number) {
+    try {
+      const { context: ctx, out } = audio();
+      if (!gain) {
+        gain = ctx.createGain();
+        gain.gain.value = 0;
+        gain.connect(out);
+      }
+      target = Math.max(0, Math.min(1, target));
+      if (Math.abs(target - level) < .02 && (target > 0 || level === 0)) return;
+      const t = ctx.currentTime;
+      gain.gain.cancelScheduledValues(t);
+      gain.gain.setValueAtTime(gain.gain.value, t);
+      // Up quickly (he is coming), down slowly (he lost you): `fade` s to silence.
+      if (target > level) gain.gain.setTargetAtTime(target * .35, t, .25);
+      else if (target === 0) gain.gain.linearRampToValueAtTime(0, t + fade);
+      else gain.gain.setTargetAtTime(target * .35, t, .6);
+      level = target;
+      if (target > 0 && !timer) { silentSince = 0; timer = setInterval(schedule, 60); }
+    } catch { /* No audio on this page. */ }
+  }
+  return {
+    set,
+    dispose() { clearInterval(timer); timer = undefined; gain?.disconnect(); gain = undefined; level = 0; },
+  };
+}

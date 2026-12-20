@@ -21,7 +21,8 @@ import { createVoice } from '../shared/voice.ts';
 import { lateness } from '../shared/late.ts';
 import { settings, type Device } from './device.ts';
 import { cues } from '../shared/cues.ts';
-import { audio, play as sound } from '../shared/sound.ts';
+import { audio, createChase, play as sound } from '../shared/sound.ts';
+import { chaseLevel } from '../shared/chase.ts';
 import { createStatic } from '../shared/static.ts';
 import { DAYLIGHT, NIGHT } from '../shared/world.ts';
 import { Color } from 'three';
@@ -101,6 +102,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   });
   // Sebi's voice comes from where he stands; in your own lecture he talks straight at you.
   const voice = createVoice({ positional: true, volume: 1 });
+  const chase = createChase();
   let held = false;
   let hidden: string | undefined;
   let inside: ReturnType<typeof targetInView> | undefined;
@@ -348,7 +350,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   window.addEventListener('blur', reset, options);
   portrait.addEventListener('change', reset, options);
   document.addEventListener('visibilitychange', reset, options);
-  function offline() { online = false; reset(); }
+  function offline() { online = false; reset(); chase.set(0); }
   socket.on('disconnect', offline);
   const tap = () => {
     if (online && !held && selected && selected.kind !== 'radiator') {
@@ -450,6 +452,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     clock.push(state);
     const player = state.players.find((p) => p.character === me)!;
     voice.update(state, { x: player.x, z: player.z, yaw }, player.held === 'lecture');
+    chase.set(chaseLevel(state, me));
     if (held !== !!player.held || notice.hidden === (player.held === 'ear')) {
       held = !!player.held;
       notice.hidden = player.held !== 'ear';
@@ -596,6 +599,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     snow.dispose();
     socket.off('lecture', sermon.show);
     sermon.dispose();
+    chase.dispose();
     // On a win his last line is still said over the result screen.
     if (final) voice.finish(final); else voice.dispose();
     clearInterval(interval);

@@ -17,7 +17,9 @@ repo copy). Briefs: `logs/m026/tester-brief.md`, `logs/m026/reviewer-brief.md`; 
   acts 1–2). Tester-4 was still running at commit: read `logs/m026/tester-4/` and fix what it found in a follow-up.
 - Step 5 (lecture cap) DONE (commit below; reviewer fixes in: no re-catch in his room, carrier drops the thermostat): second catch of an act = 20 s sweater (HABIT.capSweaterTicks), L09, spared 20 s.
   Sim: 0–3 lectures he chose per round (mean 2.3), 0 second lectures, 36 sweaters. Test tests/m026-cap.test.ts.
-- NEXT: commit step 5, then 6 chase music (synth, per phone by distance, TV quieter, 3 s fade), 7 thermostat moves +
+- Step 6 DONE (chase music, shared/chase.ts + createChase in shared/sound.ts; recorded in Chrome: about -27 dB RMS at
+  full level, peak -8.5 dB, 3 s fade; `logs/m026/step6/`). Reviewer fixes in.
+- NEXT: 7 thermostat moves +
   tape, 8 voice pools + ambience beds, 9 pacing (sim-run.ts still bots holding: rewrite to radiators), full browser
   round, report.
 

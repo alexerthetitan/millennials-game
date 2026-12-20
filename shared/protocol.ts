@@ -1,5 +1,6 @@
 import type { Act, Character } from './constants.ts';
 import type { Layout } from './level/layout.ts';
+import type { RoomId } from './level/apartment.ts';
 
 export interface Intent { x: number; z: number; yaw: number }
 export interface Player extends Intent {
@@ -182,4 +183,6 @@ export interface SebiSnapshot extends Intent {
   left?: number;
   /** M-026: his rhythm and the seconds left of this phase (signs, hunt and tea are announced). */
   cycle?: { phase: CyclePhase; left: number };
+  /** M-026: in a hunt, the room he is heading for (a phone in that room hears the chase layer). */
+  heading?: RoomId;
 }

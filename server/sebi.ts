@@ -871,6 +871,8 @@ export class Sebi {
       ...(check ? { check } : {}), ...(this.line ? { say: this.line } : {}),
       ...(this.lure && this.state === 'Distracted' ? { lure: { kind: this.lure.kind, id: this.lure.id } } : {}),
       ...(this.reading ? { left: Math.ceil(this.remaining / HZ) } : {}),
-      cycle: { phase: this.cycle, left: Math.ceil(this.cycleLeft / HZ) } };
+      cycle: { phase: this.cycle, left: Math.ceil(this.cycleLeft / HZ) },
+      // The room a hunt heads for, and searches on arrival (acts 2–3 check its hiding spots).
+      ...(this.cycle === 'hunt' && (this.state === 'Hunt' || this.state === 'Check') && this.huntRoom ? { heading: this.huntRoom } : {}) };
   }
 }

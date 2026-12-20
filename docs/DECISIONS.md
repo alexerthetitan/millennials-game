@@ -173,3 +173,10 @@
   for the same 20 s. In a hunt, he goes on hunting the others. The act-3 midnight lecture is capped the same way.
 - A capped catch of the thermostat carrier drops the thermostat where they stand, as any catch does. A wrapped player
   is left alone for the 20 s everywhere: his room, pranks, hunts.
+- Step 6, chase music: synthesised (the packs have no chase stems; "replace before public release"): 150 bpm low pulse,
+  thump, minor-second stab, offbeat ticks. A phone hears it while Sebi chases its player (any phase), or while he hunts
+  and sees them or heads for their room; level 1 within 2 m down to 0.25 at 12 m; it stops once he holds the ear.
+  Rises in ~0.25 s, fades to silence over 3 s when the danger ends. The TV plays it at 0.4 whenever anyone is in danger.
+  Measured: about −27 dB RMS at full level (voice at −16 LUFS), peak −8.5 dB.
+- Chase music review fixes: it fades when the phone goes offline; it keeps playing while a hunt searches the player's
+  room; no chase for a player in a sweater (he leaves them alone) or in the red room for a hunt of Andrei's room.
