@@ -1,4 +1,4 @@
-# Run (asked by Xer 2026-12-21): M-032 "Scara blocului", the stairwell loop · IN PROGRESS
+# Run (asked by Xer 2026-12-21): M-032 "Scara blocului", the stairwell loop, and M-032b · FINISHED (M-032 PARTLY DONE)
 Card: vault Handoff/Task 32 - Stairwell loop.md. Main session writes the code; one Opus review of the full diff at the end.
 Base commit 248c3fb. Raw logs: logs/m032/. Design choices: docs/DECISIONS.md, M-032.
 - Rules of steps 1, 3, 4, 5, 6 (server, shared, tests/m032-stairs.test.ts): DONE, npm run check passes. Nothing drawn yet.
@@ -9,7 +9,9 @@ Base commit 248c3fb. Raw logs: logs/m032/. Design choices: docs/DECISIONS.md, M-
 - Bot sims: 2 series run (49bd535, logs/m032/sims/): 1p 6/20, 2p 15/20, 3p 19/20, 4p 16/20; sim-sebi 20/20. Solo is under
   M-030's 11/20 in both series: reported and left (token budget), a question for Xer.
 - M-032b (sounds, clips, montage, English buttons): DONE (a4ad775), shots logs/m032/look/clip-*.jpg.
-- Opus review of 248c3fb..HEAD: IN PROGRESS. Then: fixes, check, commit, report, Codex/PROGRESS.md.
+- Opus review of 248c3fb..a2416d6: DONE, 10 findings, all fixed (41a5aad).
+- Report: vault Codex/Reports/M-032 - report.md; Codex/PROGRESS.md updated. PARTLY DONE only for the solo win rate.
+Nothing to resume. Waiting for Xer's review; do not start another card.
 
 # Run (asked by Xer 2026-12-20): M-030 playtest-1 fixes → M-031 Sebi 3D model · DONE
 
