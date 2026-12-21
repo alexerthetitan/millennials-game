@@ -19,8 +19,8 @@ Claude (chat) is the lead: it writes the cards and reviews the work. Xer decides
 - Final message to Xer: at most 10 lines (each card's status, the weakest result, what to try on the phone).
 
 ## Subagents (always pass `model`)
-- Opus 5.5: you (the main session) and the diff reviewer before each commit.
-- Sonnet 5.5 (`model: "sonnet"`): tester, browser and screenshot checks, sims, perf, Blender agents.
+- Opus 5.6: you (the main session) and the diff reviewer before each commit.
+- Sonnet 5.6 (`model: "sonnet"`): tester, browser and screenshot checks, sims, perf, Blender agents.
 - Haiku 5.5 (`model: "haiku"`): file search, asset scans, reading logs.
 - You write the game code unless the card says an orchestrator/worker setup. Subagents return results only (raw logs go to `logs/`). Never two agents editing the same files.
 
