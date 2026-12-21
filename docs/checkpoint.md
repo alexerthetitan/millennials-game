@@ -4,8 +4,12 @@ Base commit 248c3fb. Raw logs: logs/m032/. Design choices: docs/DECISIONS.md, M-
 - Rules of steps 1, 3, 4, 5, 6 (server, shared, tests/m032-stairs.test.ts): DONE, npm run check passes. Nothing drawn yet.
 - Landing, stairwell camera, front door leaf, floor looks, anomalies, phone + TV text: DONE (shared/stairwell.ts,
   host/floorsign.ts); shots looked at: logs/m032/look/*.jpg (script stairs.ts).
-- Bot sims (scripts/sim-run.ts learns the climb) and the real-stack 2-phone round: IN PROGRESS (Sonnet, logs/m032/sims, logs/m032/round)
-- Then: perf look, Opus review of 248c3fb..HEAD, fixes, report.
+- Real-stack round with 2 phones: WON, every scripted check passed (logs/m032/round/). Fps (phone page, CPU 4x, on battery):
+  landing 240, floor 3 173, act 3 at home 111.
+- Bot sims: 2 series run (49bd535, logs/m032/sims/): 1p 6/20, 2p 15/20, 3p 19/20, 4p 16/20; sim-sebi 20/20. Solo is under
+  M-030's 11/20 in both series: reported and left (token budget), a question for Xer.
+- M-032b (sounds, clips, montage, English buttons): DONE (a4ad775), shots logs/m032/look/clip-*.jpg.
+- Opus review of 248c3fb..HEAD: IN PROGRESS. Then: fixes, check, commit, report, Codex/PROGRESS.md.
 
 # Run (asked by Xer 2026-12-20): M-030 playtest-1 fixes → M-031 Sebi 3D model · DONE
 

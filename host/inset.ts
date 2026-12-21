@@ -16,7 +16,8 @@ export function insetFor(state: Snapshot): { index: number; mode: InsetMode } | 
     const index = feeds.findIndex((f) => f.id === stare.room);
     if (index >= 0) return { index, mode: 'zoom' };
   }
-  if (state.act === 3 && state.red?.inside) return { index: feeds.findIndex((f) => f.id === RED.door), mode: 'red' };
+  // Not on the climb: that feed is the stairwell's (M-032).
+  if (state.act === 3 && state.red?.inside && !state.stairs) return { index: feeds.findIndex((f) => f.id === RED.door), mode: 'red' };
   return undefined;
 }
 

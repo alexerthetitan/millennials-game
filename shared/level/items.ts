@@ -5,6 +5,7 @@ import type { UseKind } from '../protocol.ts';
 import { doors, furniture, heaters, inRed, landmarks, mountPoint, roomAt, type Point, type Rect, type RoomId } from './apartment.ts';
 import { onLayout } from './layout.ts';
 import { blocked, distanceTo, pieceRoom, rank, targetsInView, throughWall, type Scene } from './motion.ts';
+import { HOME } from './stairs.ts';
 
 export const ITEM_KINDS = ['zara', 'cupon', 'haine', 'telecomanda', 'siguranta', 'lanterna', 'pulover', 'ceai',
   'scandura', 'cuie', 'ciocan', 'cheie', 'galeata', 'carpa', 'banda', 'moneda', 'guma', 'ciorapi', 'ulei', 'foarfeca'] as const;
@@ -244,7 +245,8 @@ export function itemTargets(pos: Point, yaw: number, scene: Scene): Candidate[] 
     // In front of its furniture: it wins over shutting the doors again.
     consider('pick', String(thing.id), thing, -.1);
   }
-  if (scene.selected) {
+  // M-032: the build spots are at home, not on the floors.
+  if (scene.selected && !(scene.stairs && scene.stairs.floor < HOME)) {
     for (const build of view.builds) {
       // Done, or working right now (a barricade holding, a jam running, a trap set): nothing more goes in.
       if (build.done || build.until !== undefined) continue;

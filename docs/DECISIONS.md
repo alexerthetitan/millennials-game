@@ -477,3 +477,7 @@
 - radiatorTurn plays only on the phone of the player who holds the valve (the snapshot does not say who is turning one) and fades out when the hold is let go.
 - TV clips: a clip that ends moves its own TV to the next; the living-room TV starts on clip 3, Sebi's on clip 1. The montage's sound comes from the living-room TV when it is on, otherwise from Sebi's; if the browser refuses sound, that TV stays mute.
 - The button by the bag and the thrown items read DROP; the reasons on a greyed USE (held, lecture, full bag) are lines, so they stay Romanian.
+
+## M-032 · after the Opus review (2026-12-21)
+- A bag that falls on the climb (caught, or a dropped phone): only the floor's own item falls there; everything else waits in the hall at home, because a floor is never visited again and a build part must not be lost.
+- When the front door shuts at home, whatever lies on the landing is moved into the hall, and Sebi gives up a walk that would have ended out there.

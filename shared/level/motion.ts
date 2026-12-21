@@ -304,7 +304,7 @@ export function targetsInView(pos: Point, yaw: number, scene: Scene = {}) {
   if (mounted && statBox && mountInReach(pos, stat.room)) {
     consider('thermostat', stat.room, statBox.x + statBox.w / 2, statBox.z + statBox.d / 2, !stat.on || stat.tape ? 0 : .7);
   }
-  const mount = near.thermostat && scene.carrying === 'thermostat' && (!stairs || stairs.floor >= TOP) ? 'hang' : undefined;
+  const mount = near.thermostat && scene.carrying === 'thermostat' && (!stairs || stairs.floor > TOP || stairs.floor === TOP && !stairs.spotted) ? 'hang' : undefined;
   function consider(kind: UseKind, id: string, x: number, z: number, handicap = 0, cone = Math.PI * .29) {
     const ranked = rank(pos, yaw, x, z, handicap, cone);
     if (ranked) candidates.push({ kind, id, ...ranked });

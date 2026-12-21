@@ -12,7 +12,9 @@ import { FRONT_OPEN, landmarks, onStairs, RED, roomAt, stairPoints, type Point }
 import { containerById, containers, allTargets } from '../shared/level/items.ts';
 import { ANOMALIES, FLOORS, HOME, TOP } from '../shared/level/stairs.ts';
 import { blocked, move } from '../shared/level/motion.ts';
-import { redObjective } from '../shared/highlight.ts';
+import { insetFor } from '../host/inset.ts';
+import type { Snapshot } from '../shared/protocol.ts';
+import { approachable, redObjective } from '../shared/highlight.ts';
 import { redPoints } from '../shared/level/red.ts';
 
 type Session = { character: string | null; pose: Point & { yaw: number }; ghost?: boolean; hidden?: string; carrying?: string; items?: string[]; quietUntil?: number };
@@ -48,6 +50,9 @@ function setup(characters = ['alex', 'rada']) {
 type T = ReturnType<typeof setup>;
 function climbTo(t: T, floor: number) {
   t.out();
+  climbOn(t, floor);
+}
+function climbOn(t: T, floor: number) {
   while (t.view()!.floor < floor) {
     const at = t.view()!.floor;
     if (at >= 1 && at < TOP) t.grab();
@@ -254,4 +259,64 @@ test('a rematch starts without a stairwell', () => {
   assert.equal(t.room.navigate('replay').ok, true);
   const state = t.room.snapshot();
   assert.deepEqual([state.stairs, state.extra, state.closed.length], [undefined, undefined, 0]);
+});
+
+test('review: a bag dropped on a floor waits at home, only the floor\'s own item falls there', () => {
+  const t = setup();
+  climbTo(t, 1);
+  const own = FLOORS[0].item;
+  t.session('rada').items = ['scandura', own, 'cuie'];
+  t.room.disconnect('p1');
+  const loose = t.inside.items.things.filter((x) => !x.in).map((x) => x.kind);
+  assert.ok(loose.includes(own) && !loose.includes('scandura'), loose.join());
+  climbOn(t, HOME);
+  const home = t.inside.items.things.filter((x) => ['scandura', 'cuie'].includes(x.kind) && !x.in && !onStairs(x));
+  assert.ok(home.length >= 2, 'both parts are in the flat');
+  assert.ok(home.every((x) => !blocked(x, t.inside.closed)));
+});
+
+test('review: at home the shut door leaves nothing on the landing, and Sebi does not walk out through it', () => {
+  const t = setup();
+  climbTo(t, HOME);
+  t.inside.items.put('scandura', { x: 9, z: 12 }, 0, false);
+  t.inside.items.oldTv = { x: 9, z: 12, since: 0 };
+  const sebi = t.inside.sebi as unknown as { state: string; pose: Point & { yaw: number }; path: Point[] };
+  Object.assign(sebi, { state: 'Distracted', pose: { ...landmarks.patrol.kitchen, yaw: 0 }, path: route(landmarks.patrol.kitchen, { x: 9, z: 12 }) });
+  assert.ok(onStairs(sebi.path.at(-1)!));
+  for (const c of ['alex', 'rada']) { t.place(c, landmarks.patrol.gaming); t.session(c).ghost = c === 'rada'; }
+  t.inside.red.thermostat = 'hung';
+  t.session('alex').carrying = undefined;
+  t.room.tick();
+  assert.equal(t.inside.climb, undefined);
+  assert.ok(![...t.inside.items.things, t.inside.items.oldTv!].some((x) => onStairs(x)));
+  for (let i = 0; i < 30 * HZ; i++) { t.room.tick(); assert.ok(!onStairs(t.room.snapshot().sebi!), 'tick ' + i); }
+});
+
+test('review: who opened a radiator at home is not mixed up with the floors', () => {
+  const t = setup();
+  const by = (t.room as unknown as { openedBy: Map<string, string> }).openedBy;
+  by.set('living', 'alex');
+  climbTo(t, 1);
+  assert.equal(by.size, 0);
+  by.set('living', 'rada');
+  climbOn(t, HOME);
+  assert.equal(by.get('living'), 'alex');
+});
+
+test('review: on a floor no build spot is offered, and a spotted top floor offers no hook for the thermostat', () => {
+  const at = { x: landmarks.thermostat.x, z: landmarks.thermostat.z };
+  const items = { open: [], things: [], builds: [{ id: 'jam' as const, n: 0, total: 3 }], tv: { living: false, sebi: false } };
+  const kinds = (floor: number, more = {}) => allTargets(at, -Math.PI / 2, { act: 3, items, selected: 'banda', carrying: 'thermostat',
+    red: { thermostat: 'carried', found: [] } as never, stairs: { floor, gate: false, ...more } as never }).map((x) => x.kind);
+  assert.ok(!kinds(1).includes('place'));
+  assert.ok(kinds(TOP).includes('hang'));
+  assert.ok(!kinds(TOP, { spotted: true }).includes('hang'));
+  assert.ok(kinds(HOME).includes('hang') && kinds(HOME).includes('place'));
+});
+
+test('review: the red-room inset and TALK stay off where they mean nothing', () => {
+  const state = { act: 3, red: { inside: 'rada' }, sebi: { state: 'Stairs' } } as unknown as Snapshot;
+  assert.equal(insetFor(state)?.mode, 'red');
+  assert.equal(insetFor({ ...state, stairs: { floor: 0 } } as unknown as Snapshot), undefined);
+  assert.equal(approachable(state.sebi), false);
 });

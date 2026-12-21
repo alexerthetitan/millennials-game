@@ -21,7 +21,7 @@ const freshStat = (): Stat => ({ room: 'sebi', on: true, tape: 0, carried: false
 
 /** M-032: the climb. `entered`: someone has walked into this floor's flat; `home`: our flat as it was left. */
 interface Climb { floor: number; since: number; entered: boolean; spotted: boolean; looped: boolean; anomaly?: Anomaly['id'];
-  home?: { closed: string[]; windows: string[]; open: RoomId[]; openedAt: [RoomId, number][]; items: Items; clothes: { id: number; x: number; z: number; since: number }[] } }
+  home?: { closed: string[]; windows: string[]; open: RoomId[]; openedAt: [RoomId, number][]; openedBy: [RoomId, Character][]; items: Items; clothes: { id: number; x: number; z: number; since: number }[] } }
 
 interface Session {
   socket: string | null;
@@ -804,7 +804,7 @@ export class Room {
     const c = this.climb!, now = this.round.elapsed;
     if (c.floor === 0) {
       this.items.tvSince = this.items.fuse = undefined;
-      c.home = { closed: this.closed.filter((id) => id !== 'sebi'), windows: this.windows, open: this.open, openedAt: [...this.openedAt], items: this.items, clothes: this.clothes };
+      c.home = { closed: this.closed.filter((id) => id !== 'sebi'), windows: this.windows, open: this.open, openedAt: [...this.openedAt], openedBy: [...this.openedBy], items: this.items, clothes: this.clothes };
     }
     Object.assign(c, { floor, since: now, entered: false, spotted: false });
     const others = ANOMALIES.filter((a) => a.id !== c.anomaly);
@@ -812,6 +812,7 @@ export class Room {
     this.water.clear();
     this.bait.clear();
     this.openedAt.clear();
+    this.openedBy.clear();
     this.burned = [];
     this.noises = [];
     this.dark = rooms.map((room) => room.id);
@@ -819,6 +820,7 @@ export class Room {
       const home = c.home!;
       Object.assign(this, { closed: home.closed, windows: home.windows, open: home.open, items: home.items, clothes: home.clothes });
       for (const [room] of home.openedAt) this.openedAt.set(room, now);
+      for (const [room, by] of home.openedBy) this.openedBy.set(room, by);
     } else {
       // Another flat: every door open but the red one, nothing in it but this floor's item.
       const theme = floorOf(floor);
@@ -855,6 +857,11 @@ export class Room {
       if (onStairs(s.pose)) s.pose = { ...s.pose, x: 8.0, z: 9.7 };
       Object.assign(s.pose, freeNear(s.pose, this.closed));
     }
+    // What lies on the landing comes in too, and he forgets whatever he was after out there.
+    const inside = { x: 8.0, z: 9.7 };
+    for (const thing of [...this.items.things, ...this.clothes]) if (onStairs(thing)) Object.assign(thing, inside);
+    if (this.items.oldTv && onStairs(this.items.oldTv)) Object.assign(this.items.oldTv, inside);
+    this.sebi?.shutIn();
     this.sebi?.place(freeNear(this.sebi.snapshot(), this.closed));
     this.climb = undefined;
   }
@@ -1067,7 +1074,15 @@ export class Room {
   /** Everything in someone's bag falls on the floor around them (caught for good, or gone from the room). */
   private spill(player: Session) {
     const items = player.items ?? [];
+    const c = this.climb, floorItem = c && floorOf(c.floor)?.item;
     items.forEach((kind, i) => {
+      // M-032: a floor is left behind for good. Only its own item falls there (the way up needs it); the rest waits at
+      // home, in the hall, so no build part is ever lost.
+      if (c?.home && c.floor < HOME && kind !== floorItem) {
+        const spot = this.hallSpots()[i] ?? redPoints.hall;
+        c.home.items.put(kind, spot, this.round.elapsed, false);
+        return;
+      }
       const at = freeNear({ x: player.pose.x + Math.sin(i * 1.3) * .35, z: player.pose.z + Math.cos(i * 1.3) * .35 }, this.closed);
       this.items.put(kind, at, this.round.elapsed, false);
     });

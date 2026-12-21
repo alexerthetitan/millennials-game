@@ -300,7 +300,8 @@ export function createProps() {
     return icons.get(kind)!;
   };
   // M-030 step 10: each item as its low-poly model once items.glb is in, the emoji sprite until then (or for good).
-  const sprites = new Map<number, THREE.Object3D>();
+  /** By kind and id: another floor's items count from 1 again (M-032). */
+  const sprites = new Map<string, THREE.Object3D>();
   // One coin under the floor, for good: the items' shader compiles with the flat (prepare()), not when the first
   // drawer opens. Frustum-culled, never drawn.
   void loadItems().then((found) => {
@@ -373,13 +374,14 @@ export function createProps() {
       else o.moving.rotation.x = -k * 1.9;
     }
     // Items: loose ones always, the ones inside only once their piece is open.
-    const seen = new Set<number>();
+    const seen = new Set<string>();
     let shelved = 0;
     for (const thing of view?.things ?? []) {
       const o = thing.in ? openings.get(thing.in) : undefined;
       if (o && o.t < .5) continue;
-      seen.add(thing.id);
-      let sprite = sprites.get(thing.id);
+      const key = thing.kind + thing.id;
+      seen.add(key);
+      let sprite = sprites.get(key);
       if (sprite && (sprite as THREE.Sprite).isSprite && itemModel(thing.kind)) {
         group.remove(sprite);
         roomOf.delete(sprite);
@@ -394,7 +396,7 @@ export function createProps() {
           sprite = new THREE.Sprite(icon(thing.kind));
           sprite.scale.setScalar(.2);
         }
-        sprites.set(thing.id, sprite);
+        sprites.set(key, sprite);
         group.add(sprite);
       }
       // A sprite is drawn around its centre, a model stands on its base: the base goes where the icon's middle was,

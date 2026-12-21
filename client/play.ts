@@ -258,11 +258,13 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const pingable = state.red?.thermostat === 'ice' && state.red.found.length < REDROOM.need;
     const knockText = !radiator ? caught.noRadiator : player.knockIn ? caught.wait(caught.knock, player.knockIn) : caught.knock;
     const pingText = !pingable ? caught.pingIdle : player.pingIn ? caught.wait(caught.ping, player.pingIn) : caught.ping;
-    const sebi = state.sebi ? caught.ghostSebi(roomNames[roomAt(state.sebi)]) : '';
-    const key = [room, knockText, pingText, sebi].join('|');
+    // M-032: on the climb Andrei's camera is the stairwell's, and Sebi may be a floor below (nowhere to show).
+    const name = room === RED.door && state.stairs ? stairwell.room : roomNames[room];
+    const sebi = state.sebi && !state.sebi.away ? caught.ghostSebi(onStairs(state.sebi) ? stairwell.room : roomNames[roomAt(state.sebi)]) : '';
+    const key = [name, knockText, pingText, sebi].join('|');
     if (key === haunted) return;
     haunted = key;
-    haunt.querySelector('b')!.textContent = roomNames[room];
+    haunt.querySelector('b')!.textContent = name;
     haunt.querySelector('span')!.textContent = sebi;
     knock.textContent = knockText;
     knock.disabled = !radiator || !!player.knockIn;

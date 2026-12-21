@@ -827,6 +827,18 @@ export class Sebi {
   }
   private coming = 0;
 
+  /** M-032: the front door shut at home: a walk that would end on the landing is over (he looks through the flat; a
+   *  player he is after was brought in: he plans the way to them again). */
+  shutIn() {
+    const end = this.path.at(-1);
+    if (!end || !onStairs(end)) return;
+    this.path = [];
+    this.reroute = 0;
+    if (this.target) return;
+    this.lure = this.check = undefined;
+    this.hunt();
+  }
+
   /** On the stairs: out of sight, then up the last flight, then a hunt on this floor. */
   private climbStairs() {
     this.coming--;

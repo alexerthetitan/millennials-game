@@ -42,7 +42,7 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   }
   if (!arrived && now.windows.length > before.windows.length) add('windowOpen', personal ? .6 : .5);
   if (now.water.length > before.water.length) add('waterRun', personal ? .6 : .4);
-  if (now.clothes.length > before.clothes.length) add('clothesDrop', near(ear, now.clothes[now.clothes.length - 1], 8));
+  if (!arrived && now.clothes.length > before.clothes.length) add('clothesDrop', near(ear, now.clothes[now.clothes.length - 1], 8));
   for (const player of now.players) {
     const was = before.players.find((p) => p.character === player.character);
     if (player.held === 'ear' && was?.held !== 'ear') add('earGrab', near(ear, player, 10));
