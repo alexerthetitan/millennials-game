@@ -89,11 +89,17 @@ connect((socket) => {
     });
   }
 
+  /** What the panel shows: drawn again only when that changes (the faces are pictures; a redraw could also eat a tap). */
+  let shown = '';
   function choose(state: Snapshot) {
+    const free = CHARACTERS.filter((key) => !state.players.some((player) => player.character === key));
+    const next = 'choose ' + free.join();
+    if (next === shown && panel.querySelector('.choices')) return;
+    shown = next;
     panel.innerHTML = `<h2>${ro.choose}</h2><div class="choices"></div>`;
     for (const key of CHARACTERS) {
       const button = document.createElement('button');
-      button.disabled = state.players.some((player) => player.character === key);
+      button.disabled = !free.includes(key);
       button.innerHTML = avatar(key) + ro.characters[key] + (button.disabled ? `<small>${ro.takenLabel}</small>` : '');
       button.onclick = () => socket.emit('pick', key, (result) => {
         if (result.ok) me = key;
@@ -231,6 +237,9 @@ connect((socket) => {
       else panel.textContent = ro.waiting;
       return;
     }
+    const next = 'mine ' + me;
+    if (next === shown && panel.querySelector('.mine')) return;
+    shown = next;
     panel.innerHTML = `<div class="mine" style="background:${COLORS[me]}">${avatar(me)}
       <h2>${ro.characters[me]}</h2></div><p>${ro.waiting}</p>`;
   });

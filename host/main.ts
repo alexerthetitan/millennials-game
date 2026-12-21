@@ -146,6 +146,7 @@ connect((socket) => {
   };
   let modes: HTMLElement | undefined;
   let loader: ReturnType<typeof loadingScreen> | undefined;
+  let seated = '';
   socket.on('welcome', (code, url, qr) => {
     if (saved.restore()) socket.emit('restore');
     if (saved.calm()) socket.emit('calm', true);
@@ -247,7 +248,7 @@ connect((socket) => {
     if (!start.disabled && document.activeElement !== start && document.activeElement !== calm) focus();
     message.textContent = count < 1 ? ro.errors.needPlayer : '';
     document.querySelector('#count')!.textContent = count + ' / ' + (state.mode?.max ?? 4);
-    document.querySelector('#roster')!.innerHTML = CHARACTERS.map((key) => {
+    const seats = CHARACTERS.map((key) => {
       const player = state.players.find((p) => p.character === key);
       const status = !player ? ro.empty : player.connected ? ro.ready
         : player.reconnect !== undefined ? ro.reconnecting(player.reconnect) : ro.offline;
@@ -255,5 +256,7 @@ connect((socket) => {
       return `<div class="seat ${look}">${avatar(key)}
         <b>${ro.characters[key]}${player?.device ? ' ' + (player.device === 'desktop' ? '💻' : '📱') : ''}</b><span>${status}</span></div>`;
     }).join('');
+    // Drawn again only when something changed: the faces are pictures now.
+    if (seats !== seated) lobby.querySelector('#roster')!.innerHTML = seated = seats;
   });
 });

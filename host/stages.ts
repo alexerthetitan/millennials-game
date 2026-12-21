@@ -38,14 +38,16 @@ export function loadingScreen(back: () => void) {
   section.querySelector('.slot')!.replaceWith(pager.element);
   section.querySelector<HTMLButtonElement>('.back')!.onclick = back;
   const roster = section.querySelector('.ready-roster')!;
+  let drawn = '';
   function update(state: Snapshot) {
-    roster.innerHTML = CHARACTERS.flatMap((key) => {
+    const seats = CHARACTERS.flatMap((key) => {
       const player = state.players.find((p) => p.character === key);
       if (!player) return [];
       const status = !player.connected ? loading.state.away : player.ready ? loading.state.ready : loading.state.loading;
       const look = !player.connected ? 'away' : player.ready ? 'ready' : 'loading';
       return [`<div class="seat ${look}">${avatar(key)}<b>${ro.characters[key]}</b><span>${status}</span></div>`];
     }).join('');
+    if (seats !== drawn) roster.innerHTML = drawn = seats;
   }
   return { section, update, dispose: () => pager.dispose() };
 }

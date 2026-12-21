@@ -1,8 +1,16 @@
+# Run (asked by Xer 2026-12-22): M-035 menus, tutorial, glass HUD · IN PROGRESS
+Card: vault Handoff/Task 35 - Menus, tutorial and glass HUD.md. Base commit 4d2c4dc. No push. Raw logs, scripts: logs/m035/.
+Reference (read only): /Volumes/Xer/Millenials/Ress/Art/UI/Redesign-M035/. The horror skin (.play.horror, .monitor.horror) stays
+as it is, except the dimmed strip and name pill on the TV wall. Nunito approved by Xer (shared/brand/fonts).
+- Step 1 (tokens, avatars, font): DONE.
+- Extra from Xer: the gaming room's name is "Camera lui Marică" (own commit): next.
+- Steps 2-6, perf pass (base = git worktree of 4d2c4dc), Opus diff review, report: to do.
+
 # Run (asked by Xer 2026-12-22): M-009 step 0 and part A only · DONE
 Card: vault Handoff/Task 09 - Playtest pass.md. Base commit 851d1d1. Raw logs: logs/m009/.
 - Step 0 6a9f663 · blocker fix b977ad7 (stale lecture sheet after a lock) · README and guide 7d4093c.
 - 4-phone round won (13.7 min) and lost, party accidents, fps: see vault Codex/Reports/M-009 - report.md.
-Nothing to resume. Parts B-D are Xer's. M-034 (solo second chance) is not built. Do not start another card.
+Nothing to resume. Parts B-D are Xer's. M-034 (solo second chance) is not built.
 
 # Run (asked by Xer 2026-12-21): M-032 "Scara blocului", the stairwell loop, and M-032b · FINISHED (M-032 PARTLY DONE)
 Card: vault Handoff/Task 32 - Stairwell loop.md. Main session writes the code; one Opus review of the full diff at the end.
