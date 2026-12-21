@@ -1081,6 +1081,7 @@ def build(ctx):
     bench(ctx, M, pieces['cornerBenchSide'], side=True)
     table(ctx, M, pieces['kitchenTable'])
     chair(ctx, M, pieces['kitchenStoolWest'], 'kitchenStoolWest', (1, 0), M['chairblack'], M['blackfabric'])
+    chair(ctx, M, pieces['kitchenStoolWest2'], 'kitchenStoolWest2', (1, 0), M['chairblack'], M['blackfabric'])   # M-030
     chair(ctx, M, pieces['kitchenStoolSouth'], 'kitchenStoolSouth', (0, -1), M['chairwood'], M['floral'])
     boiler_and_ship(ctx, M)
     blind(ctx, M)

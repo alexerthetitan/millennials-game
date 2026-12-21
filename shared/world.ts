@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { CHARACTERS, COLORS, type Character } from './constants.ts';
 import { buildApartment } from './level/blockout.ts';
 import { TORCH, type ApartmentModel, type ThreeRenderer } from './level/model.ts';
-import { DOOR_ROOMS, furniture, inRed, RED, roomAt, rooms, taps, WALL_HEIGHT, type RoomId } from './level/apartment.ts';
+import { DOOR_ROOMS, furniture, inRed, RED, roomAt, rooms, taps, WALL_HEIGHT, walls, type RoomId } from './level/apartment.ts';
 import { createRedRoom } from './redroom.ts';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { PLAN, WIDEN } from './level/apartment.ts';
@@ -259,8 +259,12 @@ export function createWorld(security = false) {
         const size = box.getSize(new THREE.Vector3()), centre = box.getCenter(new THREE.Vector3());
         // The glass is thin along the wall's normal; it faces into its room.
         const alongX = size.x < size.z;
-        const area = rooms.find((entry) => entry.id === room)!.areas[0];
-        const inward = alongX ? Math.sign(area.x + area.w / 2 - centre.x) : Math.sign(area.z + area.d / 2 - centre.z);
+        // It faces the side where its own room is, out of its wall (the hall's divider end has the hall on both
+        // hands, and roomAt counts the wall block as hall: a step out that lands in a wall is the back).
+        const step = (s: number) => (alongX ? { x: centre.x + s * .3, z: centre.z } : { x: centre.x, z: centre.z + s * .3 });
+        const open = (s: number) => roomAt(step(s)) === room
+          && !walls.some((b) => step(s).x >= b.x && step(s).x <= b.x + b.w && step(s).z >= b.z && step(s).z <= b.z + b.d);
+        const inward = open(1) ? 1 : -1;
         const w = alongX ? size.z : size.x, h = size.y;
         // An arched mirror gets an arched reflection: straight sides, a half circle on top.
         const outline = new THREE.Shape().moveTo(-w / 2, -h / 2).lineTo(w / 2, -h / 2).lineTo(w / 2, h / 2 - w / 2)
@@ -273,7 +277,14 @@ export function createWorld(security = false) {
         glass.visible = false;
         // The player sees themselves: their own body is drawn for the mirror's picture only.
         const draw = glass.onBeforeRender;
+        // The picture is the whole mirrored view sampled by projection, so it takes the screen's shape (long side 512),
+        // not the glass's.
+        const target = glass.getRenderTarget(), screen = new THREE.Vector2();
         glass.onBeforeRender = function (...args) {
+          args[0].getDrawingBufferSize(screen);
+          const long = Math.max(screen.x, screen.y, 1);
+          const tw = Math.max(64, Math.round(512 * screen.x / long)), th = Math.max(64, Math.round(512 * screen.y / long));
+          if (target.width !== tw || target.height !== th) target.setSize(tw, th);
           if (self) self.visible = true;
           if (selfTag) selfTag.visible = false;
           draw.apply(this, args);

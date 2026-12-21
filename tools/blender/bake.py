@@ -263,6 +263,35 @@ def bake_room(room, objs, lights, state, size, samples):
     return px
 
 
+# Bake v3 (M-025 step 2, in M-030): ambient occlusion over a short reach, multiplied into both light states, so
+# corners, wall/floor joins and the floor under furniture get their contact shadow from the bake (the phones have
+# no live AO, the TV's GTAO only sees what is on screen).
+AO_DISTANCE = .35   # metres: corners and the gap under a sofa, not whole rooms
+AO_STRENGTH = .55   # 0 = v2 look, 1 = full AO
+
+
+def bake_ao(objs, size):
+    scene = bpy.context.scene
+    scene.world.light_settings.distance = AO_DISTANCE
+    img = bpy.data.images.new('lm_ao', size, size, float_buffer=True, alpha=True)
+    img.generated_color = (0, 0, 0, 0)
+    added = []
+    for m in {m for o in objs for m in o.data.materials if m}:
+        node = m.node_tree.nodes.new('ShaderNodeTexImage')
+        node.image = img
+        m.node_tree.nodes.active = node
+        added.append((m, node))
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in objs:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = objs[0]
+    bpy.ops.object.bake(type='AO', use_clear=True, margin=bake_margin(), margin_type='EXTEND')
+    for m, node in added:
+        m.node_tree.nodes.remove(node)
+    px = np.array(img.pixels[:], dtype=np.float32).reshape(size, size, 4)
+    bpy.data.images.remove(img)
+    return px
+
 def bake_features(room, objs, size):
     """Denoiser guides baked into the same atlas, plus the true coverage of the islands.
     'interior': texels the lightmap triangles really cover (an EMIT bake with no margin); 'albedo': white there,
@@ -475,6 +504,110 @@ def save_png(path, rgb01):
     bpy.data.images.remove(img)
 
 
+# ---------------------------------------------------------------- M-030 step 9: Xer's furniture layout, baked in
+LAYOUT_FILE = os.path.join(lib.TOOLS, '..', 'public', 'levels', 'apartment-layout.json')
+# shared/level/layout.ts LOCKED / SAME and model.ts FIXED_DECOR: the same rules the game applies at load.
+LAYOUT_LOCKED = {'thermostat', 'sebiDresser', 'sebiNightstand', 'sebiShelf'}
+LAYOUT_SAME = .05
+FIXED_DECOR = ('curtain', 'door', 'pipe', 'radiator', 'blind', 'riser')
+
+
+def world_bounds(ob):
+    """(min, max) game-space corners (x, y up, z south) of `ob` and its children."""
+    from mathutils import Vector
+    lo, hi = [math.inf] * 3, [-math.inf] * 3
+    for o in [ob, *ob.children_recursive]:
+        if o.type != 'MESH':
+            continue
+        for corner in o.bound_box:
+            v = o.matrix_world @ Vector(corner)
+            g = (v.x, v.z, -v.y)
+            lo = [min(a, b) for a, b in zip(lo, g)]
+            hi = [max(a, b) for a, b in zip(hi, g)]
+    return (lo, hi) if lo[0] < math.inf else None
+
+
+def apply_layout():
+    """Move, turn and drop pieces as public/levels/apartment-layout.json says, exactly as model.ts arrangeModel does
+    at load (furniture turns about its collider's centre, decor standing on it rides along, floor decor moves on its
+    own; the shell, doors, wall decor and LOCKED pieces stay). Each moved piece carries the move as its `layout`
+    extra [x, z, rot]: the game sees it is already there and leaves it; the colliders still come from the file.
+    The file's x are the game's (after WIDEN); this scene is the plan as measured, so a piece goes to unwiden(x) and
+    its riders carry the same extra: the game's stretch moves every stamped node by x - unwiden(x) as one piece
+    (model.ts widenModel), which lands it on x."""
+    from mathutils import Matrix, Vector
+    if not os.path.exists(LAYOUT_FILE):
+        print('layout: no file, the flat as measured')
+        return
+    entries = {p['id']: p for p in json.load(open(LAYOUT_FILE)).get('pieces', []) if p.get('id') not in LAYOUT_LOCKED}
+    boxes = {f['id']: f['box'] for f in lib.LAYOUT['furniture']}
+    items = []
+    for ob in bpy.data.objects:
+        if ob.parent is not None or '__' not in ob.name:
+            continue
+        room = ob.name.split('__')[0]
+        if room not in ROOMS:
+            continue
+        bounds = world_bounds(ob)
+        if not bounds:
+            continue
+        lo, hi = bounds
+        fid = ob.get('furniture')
+        box = boxes.get(fid) if isinstance(fid, str) else None
+        centre = ((lo[0] + hi[0]) / 2, (lo[2] + hi[2]) / 2)
+        pivot = (box['x'] + box['w'] / 2, box['z'] + box['d'] / 2) if box else centre
+        items.append({'ob': ob, 'id': fid if box else ob.name, 'furniture': fid if box else None, 'lo': lo, 'hi': hi,
+                      'centre': centre, 'pivot': pivot, 'riders': [], 'source': ob.get('lightmap_from')})
+    pieces = [m for m in items if m['furniture']]
+    free = []
+    for m in items:
+        if m['furniture']:
+            if m['furniture'] not in LAYOUT_LOCKED:
+                free.append(m)
+            continue
+        host = next((o for o in items if m['source'] and o['ob'].name == m['source']), None)
+        if not host and m['lo'][1] >= .05:
+            cx, cz = m['centre']
+            for p in pieces:
+                b = boxes[p['furniture']]
+                if b['x'] - .02 <= cx <= b['x'] + b['w'] + .02 and b['z'] - .02 <= cz <= b['z'] + b['d'] + .02 \
+                        and m['lo'][1] <= p['hi'][1] + .15:
+                    host = p
+                    break
+        if host:
+            host['riders'].append(m)
+        elif m['lo'][1] < .3 and not any(k in m['ob'].name.lower() for k in FIXED_DECOR):
+            free.append(m)
+    moved, dropped = 0, 0
+    for m in free:
+        e = entries.get(m['id'])
+        if not e:
+            continue
+        near = lambda a, b: math.hypot(a[0] - b[0], a[1] - b[1]) <= LAYOUT_SAME
+        to, was = (lib.unwiden(e['x']), e['z']), (lib.unwiden(e['from']['x']), e['from']['z'])
+        if near(m['centre'], to) and not near(m['centre'], was):
+            continue  # already there (pending() false)
+        if e.get('hidden'):
+            for g in [m, *m['riders']]:
+                for o in [g['ob'], *g['ob'].children_recursive]:
+                    bpy.data.objects.remove(o, do_unlink=True)
+            dropped += 1
+            continue
+        # Game (x, z) → Blender (x, −z): a turn counter-clockwise seen from above is +rot about Blender Z.
+        px, pz = m['pivot']
+        turn = Matrix.Translation(Vector((to[0], -e['z'], 0))) @ Matrix.Rotation(math.radians(e['rot']), 4, 'Z') \
+            @ Matrix.Translation(Vector((-px, pz, 0)))
+        for g in [m, *m['riders']]:
+            g['ob'].matrix_world = turn @ g['ob'].matrix_world
+        # The game reads this extra and does not move the piece a second time (model.ts arrangeModel).
+        for g in [m, *m['riders']]:
+            g['ob']['layout'] = [float(e['x']), float(e['z']), float(e['rot'])]
+        moved += 1
+        print(f"layout: {m['id']} → ({e['x']:.2f}, {e['z']:.2f}) rot {e['rot']} with {len(m['riders'])} riders")
+    bpy.context.view_layer.update()
+    print(f'layout: {moved} moved, {dropped} dropped')
+
+
 def export(path):
     bpy.ops.object.select_all(action='DESELECT')
     for o in bpy.data.objects:
@@ -505,6 +638,7 @@ def main():
         if ctx.ceiling_light:
             lights += shell.ceiling_lights([room])
     lights += [ob for ob in bpy.data.objects if ob.type == 'LIGHT' and '__light__' in ob.name and ob not in lights]
+    apply_layout()
     for l in lights:
         l['room'] = l.get('room') or l.name.split('__')[0]
     for door in bpy.data.objects:
@@ -523,6 +657,10 @@ def main():
         # Borrowers (rug tufts) only reuse the base's texels; baking them would overwrite the atlas.
         baked = [ob for ob in objs if not ob.get('lightmap_from')]
         maps = {s: bake_room(room, baked, lights, s, o['size'], o['samples']) for s in ('off', 'on')}
+        ao = bake_ao(baked, o['size'])
+        shade = 1 - AO_STRENGTH * (1 - np.clip(ao[..., :1], 0, 1))
+        for state in maps.values():
+            state[..., :3] *= np.where(ao[..., 3:] > 0, shade, 1)
         albedo, normal, interior = bake_features(room, baked, o['size'])
         mask = maps['off'][..., 3] > 0
         baked_mask = mask.copy()  # fill_probes widens the mask to whole probe cells; both states start the same

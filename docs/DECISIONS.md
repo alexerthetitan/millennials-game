@@ -370,6 +370,22 @@
   whose stamp matches its layout entry, so nothing moves twice. The layout file stays as it is: the colliders still
   come from it. A piece moved again in F2 after this bake moves from its baked place (dev-only, a re-bake fixes it).
   AO: distance .35 m, strength .55, multiplied into both lightmaps before the denoise.
+- Steps 8–9, plan space (found in the after-shots): the Blender scene is the plan AS MEASURED and the game stretches
+  it (WIDEN). tools/layout/export.ts wrote the game's widened numbers, so the re-export for the two new pieces moved
+  every wall east of the hall wall 0.485 m in the model and the game widened it again (a wall over the living room's
+  picture, the camera inside the kitchen wall). Now export.ts writes plan numbers (apartment.ts unwiden(); pieces
+  across the band keep their measured box from `straddlers`) and also exports WIDEN; it reproduces the committed
+  file exactly plus the two pieces (tests/m030-widen.test.ts). The hall mirror is drawn in game x through unwiden()
+  so the game's stretch gives it its 8 mm rims; widenModel stretches `hall__decor__mirror*` like the old divider
+  mirror. The bake places a laid-out piece at unwiden(x) and stamps it and its riders; widenModel moves a stamped
+  node as one piece by x − unwiden(x), which lands it on x. Re-baked. Known limit (review): a laid-out piece
+  wider than the band and standing across it (the cube shelf, game x 6.60–7.50) is baked rigid in plan space, so
+  the shadow and AO it leaves on the floor and the wall stub get the shell's stretch, not its move; side-by-side
+  shots of the old and new pack show no visible difference there (logs/m030/step9/shots/shelf-cmp.png). Also: once
+  baked, F2 still matches what rides on a piece by its measured spot (dev only).
+- The phone's mirror picture takes the screen's shape (long side 512, sized as it renders; was a fixed 512×256): a
+  Reflector renders the whole mirrored view and samples it by projection. The glass faces out of its wall (roomAt
+  counts the divider block as hall on both sides).
 - Step 10 (items): one GLB of 20 models (tools/items/build.py, own modelling, ~400 KB, not quantized). In the flat
   and in the hand an item is shown at least 16 cm / 7 cm across and at most 42 cm / 11 cm (a 2.4 cm coin must read
   at a metre on a phone); a sprite with the emoji until the GLB is in, and for good if it fails. The bag's pictures

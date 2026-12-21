@@ -28,6 +28,10 @@ import { doors, heaters, inRed, landmarks, radiators, RED, roomAt, rooms, taps, 
 import { clues, redPoints, type ThermostatPlace } from '../shared/level/red.ts';
 import { radiatorStand, route } from '../server/navigation.ts';
 import { approach, blocked, pieceRoom } from '../shared/level/motion.ts';
+import { readLayout } from '../server/layout.ts';
+import { useLayout } from '../shared/level/layout.ts';
+// M-030: the furniture where the real server has it (Xer's F2 layout); NOLAYOUT=1 for the plan's own places.
+if (process.env.NOLAYOUT !== '1') useLayout(readLayout());
 
 const roundCount = 20;
 /** No movement this long outside a lecture, the gas bill, a check or the stare is a stuck event. */

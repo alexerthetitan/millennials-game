@@ -35,7 +35,7 @@ About 89.8k triangles.
 ## Decor placement
 - AC unit: on the corridor (east) face of the arch header, above the arch (x 6.772, z 5.12–5.94, 2.2–2.49 m).
 - Malma-style frames (stepped dark border, mirror centre): on the divider wall above the shoe cabinet. The
-  intercom is next to the front door. The narrow white-framed mirror is on the north end face of the divider wall.
+  intercom is next to the front door. The divider wall's north end face carries a full-face mirror since M-030 (see below).
 - Lavender shelf: on the west corridor wall between Andrei's door and the gaming door. The plant shelf is on the
   kitchen-side wall.
 - Lights: the hall has no ceiling fixture. Every hall photo that shows the ceiling (video-hol1, -hol3, -hol4,
@@ -138,3 +138,23 @@ from the wall and 3 cm lower inside the shade (`sconce(..., out=.03, drop=.03)`)
 views: `nook` (toward the Sebi and bath doors) and `seccam` (the hall security camera, lens 13.4 ≈ 74° vertical fov
 at 16:9). Preview mean brightness: nook 162 → 138 and near-white pixels 2.7 % → 1.05 %; washer view 120 → 104;
 the front-door corridor stays the same (172). `preview/a7_before_*.png` are the 70 W renders.
+
+## M-030 steps 8–9: hall mirror, second shoe cabinet
+- Mirror (`divider_mirror()`): the narrow white-framed mirror (x 6.646–6.762, 0.9–1.78 m; it had no tilt) is
+  replaced by one that covers the whole north end face of the divider wall (the arch jamb). Nothing else was on
+  that face (probed: only the wall, the skirting and the arch's spring end), so nothing moved.
+  `hall__decor__mirror` is the glass only (the game puts a live reflection over its bounding box): a flat 5 mm slab,
+  x 6.6445–7.2487, y 0.0825–1.9885, z 6.2435–6.2485 (front 14.5 mm proud of the wall face at z 6.258), material
+  `hall_mirror`. `hall__decor__mirror_frame`: 8 mm white frame round it (x 6.636–7.2572 = the full face, y
+  0.074–1.997, 18 mm proud) and a 9 mm backing board behind the glass, 0.5 mm clear of the glass all round.
+  Bottom: 1 mm above the skirting top (0.073 m, shell.py N/S runs). Top: 1.997 m, not 2.1 m: the arch springs from
+  this face at 2.0 m (`shell.arch_header`) and its soffit leaves the face plane above that, so the face itself is
+  only 2.0 m tall. Every part is axis-aligned (straight, square to the wall).
+- Second shoe cabinet: `shoe_cabinet(ctx, M, b, fid)` takes the furniture id; `hall__shoeCabinet2` at the
+  `shoeCabinet2` collider (x 7.258–7.546, z 7.182–8.318), front facing +x, with the same open parts and extras as
+  the first: `hall__shoeCabinet2__open_flap_<col>_<row>` (hinge, y, +22°) and `__open_drawer_<col>` (drawer, x,
+  +0.2 m). Nothing on its top (the key bowl and keys stay on the first cabinet).
+- In the preview the `shoeRack` collider (z 7.985–8.59) overlaps the new cabinet (run.py does not apply Xer's
+  furniture layout; the bake moves the rack to z 8.35–8.95).
+- Views `preview/m030_mirror_front.png`, `m030_mirror_angle.png`, `m030_cabinet2.png` (rendered by a scratch script,
+  not in views.json).

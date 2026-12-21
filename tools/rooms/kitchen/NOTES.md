@@ -93,3 +93,10 @@ base colour + normal + roughness maps (checked in the GLB: all `BNR`), 0 flat. W
   (#e6e6e2), `kit_cast_iron` (metallic .3), `kit_letters`; ceramic `kit_oven_enamel`, `kit_plate`; rubber
   `kit_door_seal`; paper `kit_paper`, `kit_label`; cardboard `kit_cardboard`, `kit_nuts`; fabric `kit_black_fabric`.
 - Imported Poly Haven models (chairs re-finished above, ship, wine bottles, cutting board) keep their full maps.
+
+## M-030 step 9: second black chair
+- `kitchen__kitchenStoolWest2` (+ `__cushion`): the same `chair()` as `kitchenStoolWest` (black wood, black seat
+  cushion), facing +x (toward the table's west end), at the `kitchenStoolWest2` collider. Its collider is now the
+  same box as `kitchenStoolWest` (x 10.242–10.682, z 5.530–5.985), so in the preview (no Xer furniture layout) the
+  two chairs stand inside each other; the bake's layout is expected to separate them. Views
+  `preview/m030_chairs.png`, `m030_chairs_side.png` (scratch script, not in views.json).

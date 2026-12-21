@@ -13,16 +13,56 @@ below that is not DONE; never redo a DONE step.
 - Steps 2–6 tester (logs/m030/tester-26/): all PASS; fixes committed fca448f (leave buttons, Esc sheet).
 - Step 7 DONE (commit after this line's commit: 'M-030: step 7'); shots logs/m030/step7/sheet-1/2.png; reviewer 1–4 fixed.
   Shot script: logs/m030/look/furniture.ts (OUT, PREFIX, PORT_SHIFT, ONLY env); sheet.ts makes contact sheets.
-- Steps 8–9 IN PROGRESS: Blender agent (logs/m030/blender-brief.md) builds hall mirror `hall__decor__mirror`,
-  shoeCabinet2, kitchenStoolWest2 (colliders already in apartment.ts + items.ts container + apartment.json export,
-  uncommitted). bake.py (uncommitted) now applies apartment-layout.json before baking (apply_layout, stamps a
-  `layout` extra [x,z,rot]) and bakes v3 AO (bake_ao). TODO: model.ts arrangeModel skips nodes whose `layout`
-  extra matches the entry; model.ts mirrors += 'hall'; full bake (~35 min+) → tools/gltf/pack.mjs → shots.
-- Step 10 IN PROGRESS: items Blender agent (logs/m030/items-brief.md) → shared/items/items.glb. TODO: game code.
-- Step 11: TODO
+- Steps 8–9 IN PROGRESS (uncommitted: apartment.ts colliders, items.ts shoeCabinet2, tools/layout/apartment.json,
+  bake.py apply_layout + AO, model.ts bakedIn + 'hall' mirror, world.ts mirror facing, hall/kitchen build.py).
+  Full v3 bake running (started 23:46, slow under load) → logs/m030/step9/bake.log → tools/out/. When it ends:
+  "before" shots of every room from the OLD pack first (git stash nothing: shoot with HEAD's shared/apartment, e.g.
+  a worktree), then `node tools/gltf/pack.mjs` → shared/apartment/, "after" shots, mirror reflecting a player,
+  the two new pieces, reviewer, commit "M-030: steps 8-9".
+- Steps 10–11 DONE (d7704c9, one commit: shared play.ts/main.ts). Reviewers (2 passes) + tester-11 findings fixed.
+  Shots logs/m030/step10/, step11/, tester-11/. Tests m030-flow, m030-flow-rules, m030-hint-words.
+- Done-when runs: real-stack solo WON 9.2 min 3★ (logs/m030/round1), 2p WON 10.8 min 3★ (round2) (seed 7, FLOW=1,
+  layout). Sims with layout: 1p 11/20 · 2p 17/20 · 3p 19/20 · 4p 18/20; sim-sebi (now with layout) 20/20.
+  Uncommitted: scripts/sim-sebi.ts loads the layout (commit with 8–9).
+- Steps 8–9 (02:30): first bake (bake.log) was WRONG: tools/layout/apartment.json had been re-exported in game
+  (widened) numbers → shell double-widened. Fixed (export.ts unwiden, lib.unwiden, hall mirror u(), bake.py stamps
+  riders + unwiden, model.ts stamped shift + mirror regex, world.ts mirror facing/target size, test m030-widen).
+  RE-BAKE DONE 04:09 (bake2.log, all 8 rooms), packed (pack2.log), after-shots taken and looked at (cmp-*.png,
+  after-pieces.png, after-cab2.png, after-rest.png): all good. Review patch logs/m030/step9/review.patch → reviewer
+  done (2 important: mirror target → screen shape FIXED; cube shelf across band → no visible diff, logged; stamp test added). Committing M-030 steps 8–9. M-030-only world.ts = scratchpad world-m030.ts (rebuild: HEAD + mirror open()/walls + target size).
+  Was, when done: node tools/gltf/pack.mjs; rooms.ts PREFIX=after-, mirror.ts PREFIX=after-,
+  furniture.ts ONLY=shoeCabinet2 PREFIX=after-; compare with before-*; reviewer; commit (world.ts: M-030 hunks only —
+  mirror facing/target in world.ts are M-030; see logs/m031/m030-world.patch + new hunks); report; then GO for perf.
+- Steps 8–9 still IN PROGRESS: "before" shots taken (logs/m030/step9/shots/before-*.png, look/rooms.ts). Bake slow
+  (living 30 min under load; kitchen running at 00:42). After bake: pack, after-shots (same script PREFIX=after-),
+  mirror + player shot, the two pieces, reviewer, commit, then the report.
 
-## M-031 · Sebi 3D model: TODO (after M-030 report)
-
+## M-031 · Sebi 3D model · IN PROGRESS (built while the M-030 bake runs; commit only after M-030 is committed + reported)
+- Uncommitted, NEW files: tools/sebi/pack.mjs → shared/sebi/{tv,phone}/sebi.glb + possessed-*.ktx2 (face UASTC, rest
+  ETC1S) + shared/sebi/lipsync-{normal,horror}.json; shared/sebi/{rig,talk,actor}.ts; tests/m031-sebi.test.ts.
+- Uncommitted EDITS that are M-031's (not M-030's): shared/world.ts (useSebi, sebi getter, thermostat in his hands,
+  prepare uploads possessed maps; M-030's own world.ts hunk is saved as logs/m031/m030-world.patch: for the M-030
+  steps 8–9 commit use `git apply --cached logs/m031/m030-world.patch` instead of `git add shared/world.ts`),
+  shared/level/loading.ts (await useSebi before prepare), shared/voice.ts (onStart), host/monitor.ts (heard),
+  host/main.ts + client/main.ts (prefetchSebi, voice onStart), client/play.ts (voice onStart).
+- Checked (logs/m031/look/*.ts scripts, PORT_SHIFT=300): idle/walk/run/sprint; foot slide ≤0.1 m/s at 1.4/1.7/2.6/3.25
+  (gait.ts); lecture mouth = Rhubarb cue (talk.ts), mouth timed from the page's sound; possessed + horror lipsync;
+  carry on TV (hands), ear walk (arm back to the held player), ceiling zoom (upside down, faces lens), far end of the
+  living room on the wall reads (no rim light needed so far); capsule fallback when sebi.glb fails (fallback.ts).
+- Since: diff reviewer (logs/m031/review, 12 findings) all fixed: bones restored before the mixer (chest drift),
+  keylight recast + noCast, possessed maps copy the glTF sampler, KTX2 loader disposed after load, skeleton/maps
+  disposed, disposed-world guard, 10 s Sebi wait in loading.ts, gait hysteresis (2.15/3.0 ±.15), say() timing.
+  Image-reviewer round 1 fixes: contact-shadow disc, camera-wall lift .16, posture, ceiling nod. Red room, recap
+  still (recap-recap.png, real round) DONE. DECISIONS updated. npm run check passes.
+- Image reviewer round 2 (logs/m031/review/images-2.md) fixed: ceiling face white = WebGPU kept the head's old
+  emissive texture after a slot swap (head emissiveMap now fixed on the glow map; TV glow ×12); washed out under
+  lamps = key light near his head (world.ts `near` dimming, keylight.lampAt); disc tinted by fog (fog:false).
+  Ceiling scene now uses the real flip (scenes.ts). Sim-sebi 20/20 (logs/m031/sim/sim-sebi-2.txt). Check passes.
+- Perf agent RUNNING in background, waiting for logs/m031/perf/GO (brief logs/m031/perf/brief.md): create GO only
+  after the bake is done AND `node tools/gltf/pack.mjs` + the M-030 after-shots are finished.
+- TODO: M-030 steps 8–9 (see above) → commit → M-030 report; then GO for perf; then M-031 commits (small: pack+assets,
+  rig/talk/actor+tests, world/loading/voice wiring), report Codex/Reports/M-031.md with images, PROGRESS.md
+  (vault Codex/PROGRESS.md + repo Codex/PROGRESS.md).
 ---
 
 # Fun-pass run (unattended): M-026 → M-027 → M-028 → M-029 · ALL DONE (nothing to resume)

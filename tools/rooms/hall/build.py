@@ -3,16 +3,16 @@
 Furniture: cubeShelf (black-brown Kallax lying across the opening, fabric boxes as drawers, plush toy on top),
 washingMachine (front loader with hinged porthole and detergent drawer), builtInWardrobe (open built-in coat
 corner: coats on a hook board, white shelf column, wire shoe shelf on top, shoes below), shoeCabinet (grey-oak
-cabinet with tilt-out flaps and top drawers), shoeRack (black metal rack with shoes).
+cabinet with tilt-out flaps and top drawers; shoeCabinet2 is a second one, M-030), shoeRack (black metal rack with shoes).
 Decor: square dark frames with mirror centres, black floating shelves with lavender / a plant, the AC unit above
-the arch, the intercom, the narrow mirror on the divider wall end, detergent bottles, key bowl, wall lamps.
+the arch, the intercom, the full-face mirror on the divider wall end (glass hall__decor__mirror), detergent bottles, key bowl, wall lamps.
 
 All coordinates are game plan metres: x (right), z (down the plan), y (up); lib.bl converts to Blender.
 """
 import math, random
 import bpy, bmesh
 from mathutils import Matrix, Vector
-from lib import bl, hex_rgb, pbr, world_uv, import_model, fit_to
+from lib import bl, hex_rgb, pbr, world_uv, import_model, fit_to, unwiden
 
 COL = None
 ROOM = 'hall'
@@ -593,9 +593,10 @@ def bar_handle(name, x, zc, y, half, M):
             tube(name + '_p1', [(x, zc + half - .01, y), (x + .022, zc + half - .01, y)], .005, M['brushed'], seg=8)]
 
 
-def shoe_cabinet(ctx, M, b):
+def shoe_cabinet(ctx, M, b, fid='shoeCabinet'):
     """Grey-oak shoe cabinet, two columns: a top drawer and two tilt-out flaps each (shoe bins pivot at the
-    bottom front edge, top tilts toward the corridor)."""
+    bottom front edge, top tilts toward the corridor). fid: the furniture id (shoeCabinet, shoeCabinet2); every
+    object name carries it, so both cabinets have unique names."""
     x0, x1, z0, z1 = b['x'] + .002, b['x'] + b['w'] - .022, b['z'], b['z'] + b['d']
     H = 1.0
     fx = x1 - .018          # front plane of the carcass (faces +x)
@@ -615,8 +616,8 @@ def shoe_cabinet(ctx, M, b):
     for k, y in enumerate((.43, .82)):
         p.append(rbox(f'sc_rail{k}a', xb, fx, z0 + .016, zm - .008, y, y + .014, gi, .001))
         p.append(rbox(f'sc_rail{k}b', xb, fx, zm + .008, z1 - .016, y, y + .014, gi, .001))
-    root = join(p, 'sc')
-    ctx.furniture(root, 'shoeCabinet')
+    root = join(p, 'sc' if fid == 'shoeCabinet' else f'sc_{fid}')
+    ctx.furniture(root, fid)
     for c, (a0, a1) in enumerate(((z0 + .003, zm - .003), (zm + .003, z1 - .003))):
         hz = (a0 + a1) / 2
         for r, (y0, y1) in enumerate(((.045, .43), (.435, .82))):
@@ -626,11 +627,11 @@ def shoe_cabinet(ctx, M, b):
             fl.append(rbox(f'sc_bin{c}{r}_side0', fx - .17, fx, a0 + .015, a0 + .027, y0 + .01, y1 - .08, gi, .002))
             fl.append(rbox(f'sc_bin{c}{r}_side1', fx - .17, fx, a1 - .027, a1 - .015, y0 + .01, y1 - .08, gi, .002))
             fl.append(rbox(f'sc_bin{c}{r}_floor', fx - .17, fx, a0 + .027, a1 - .027, y0 + .01, y0 + .022, gi, .002))
-            open_part(fl, root, 'shoeCabinet', f'flap_{c}_{r}', (x1, hz, y0 + .0015), 'hinge', 'y', 22)
+            open_part(fl, root, fid, f'flap_{c}_{r}', (x1, hz, y0 + .0015), 'hinge', 'y', 22)
         dr = [rbox(f'sc_drawer{c}', fx, x1, a0, a1, .8355, H - .0245, g, .003, 2)]
         dr += bar_handle(f'sc_drawer{c}_h', x1, hz, (.8355 + H - .0245) / 2, .1, M)
         dr.append(rbox(f'sc_drawer{c}_box', fx - .23, fx, a0 + .015, a1 - .015, .845, .92, gi, .002))
-        open_part(dr, root, 'shoeCabinet', f'drawer_{c}', (x1, hz, .84), 'drawer', 'x', .2)
+        open_part(dr, root, fid, f'drawer_{c}', (x1, hz, .84), 'drawer', 'x', .2)
     return root
 
 
@@ -761,11 +762,32 @@ def intercom(M):
 
 
 def divider_mirror(M):
-    """Narrow mirror on the north end face of the divider wall (the pillar next to the arch)."""
-    z = 6.258
-    p = [rbox('pm_frame', 6.646, 6.762, z - .014, z, .9, 1.78, M['white'], .004, 2),
-         rbox('pm_glass', 6.656, 6.752, z - .017, z - .013, .915, 1.765, M['mirror'], .001)]
-    return decor(p, 'divider_mirror')
+    """M-030 step 8: full mirror on the north end face of the divider wall (the arch jamb next to the arch).
+    It covers the whole face: x 6.636-7.257 in the game (the wall block, widened), from 1 mm above the skirting top (shell.py: N/S
+    runs .07 + .003 = .073 m, 12 mm deep) to 3 mm under the arch's spring line (shell.arch_header, 2.0 m: above
+    it the arch soffit curves out of this face). Straight, every part axis-aligned (square to the wall).
+    hall__decor__mirror is the glass only (the game puts a live reflection over its bounding box): a 5 mm slab,
+    front 14.5 mm proud of the wall. hall__decor__mirror_frame: an 8 mm white frame (18 mm proud) round it and a
+    backing board behind it, both clear of the glass by 0.5 mm.
+    The x below are the game's; u() puts them in the plan space this scene is built in (the wall block is 6.636-
+    6.773 here; the game stretches it and the mirror with it, so the 8 mm rims come out 8 mm)."""
+    z = 6.258                          # wall face (game -z is north, out of the wall)
+    u = unwiden
+    xa, xb = 6.636, 6.636 + .621212    # the wall block's width (game)
+    ya, yb = .074, 1.997
+    r = .008                           # frame rim width
+    zf = z - .018                      # frame front
+    w = M['white']
+    fr = [rbox('mf_stile_w', u(xa), u(xa + r), zf, z, ya, yb, w, .002, 2),
+          rbox('mf_stile_e', u(xb - r), u(xb), zf, z, ya, yb, w, .002, 2),
+          rbox('mf_rail_bottom', u(xa + r), u(xb - r), zf, z, ya, ya + r, w, .002, 2),
+          rbox('mf_rail_top', u(xa + r), u(xb - r), zf, z, yb - r, yb, w, .002, 2),
+          rbox('mf_back', u(xa + r), u(xb - r), z - .009, z, ya + r, yb - r, w, .001, 1)]   # backing board, 9 mm
+    decor(fr, 'mirror_frame')
+    g = .0005
+    glass = decor([rbox('mg', u(xa + r + g), u(xb - r - g), z - .0145, z - .0095, ya + r + g, yb - r - g, M['mirror'], .001, 1)],
+                  'mirror')
+    return glass
 
 
 def sconce(M, n, x, z, y, nx, nz, watts=70.0, out=0.0, drop=0.0):
@@ -838,6 +860,7 @@ def build(ctx):
     kallax(ctx, M, boxes['cubeShelf'])
     wardrobe(ctx, M, boxes['builtInWardrobe'])
     shoe_cabinet(ctx, M, boxes['shoeCabinet'])
+    shoe_cabinet(ctx, M, boxes['shoeCabinet2'], 'shoeCabinet2')   # M-030: same cabinet, nothing on top
     shoe_rack(ctx, M, boxes['shoeRack'])
 
     sb = boxes['shoeCabinet']

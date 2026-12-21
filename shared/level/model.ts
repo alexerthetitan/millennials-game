@@ -13,7 +13,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { CLOTHES_FROM, DOOR_ROOMS, PLAN, rooms, straddlers, taps, WIDEN, widen, type RoomId } from './apartment.ts';
+import { CLOTHES_FROM, DOOR_ROOMS, PLAN, rooms, straddlers, taps, unwiden, WIDEN, widen, type RoomId } from './apartment.ts';
 import { hideSpots } from './motion.ts';
 import { containerById, containers } from './items.ts';
 import { CURVE_PARS, curved, curveUniforms, currentLook, roomLight, setLook, type RoomLight } from './look.ts';
@@ -407,12 +407,23 @@ export function widenModel(root: THREE.Group) {
   const plans = meshes.map((mesh) => {
     const box = new THREE.Box3().setFromBufferAttribute(mesh.geometry.getAttribute('position') as THREE.BufferAttribute)
       .applyMatrix4(mesh.matrixWorld);
-    const plan = { mesh, world: mesh.matrixWorld.clone(), east: box.min.x >= to, across: box.max.x > from && box.min.x < to };
+    const plan: { mesh: THREE.Mesh; world: THREE.Matrix4; east: boolean; across: boolean; by?: number } =
+      { mesh, world: mesh.matrixWorld.clone(), east: box.min.x >= to, across: box.max.x > from && box.min.x < to };
     // Only the shell (walls, floors, ceilings, frames) and the mirror on the wall's end stretch. Furniture and
     // decor keep their shape: a piece that stands across the band stays or moves whole, as its collider does.
     let named: THREE.Object3D = mesh;
     while (named.parent && !named.name.includes('__') && named.parent !== root) named = named.parent;
-    if (/^(?:shell|door)__/i.test(named.name) || /divider_mirror/i.test(named.name)) return plan;
+    // (M-030 step 8 renamed it: hall__decor__mirror and its frame.)
+    if (/^(?:shell|door)__/i.test(named.name) || /divider_mirror|^hall__decor__mirror/i.test(named.name)) return plan;
+    // M-030: a piece the bake already stood where the layout says (and its riders) carry its `layout` extra; the bake
+    // put it at unwiden(x), so it moves as one piece by x - unwiden(x) and lands on x.
+    for (let node: THREE.Object3D | null = mesh; node && node !== root; node = node.parent) {
+      const stamp = node.userData?.layout;
+      if (Array.isArray(stamp) && stamp.length === 3) {
+        const x = Number(stamp[0]);
+        return { ...plan, across: false, east: false, by: x - unwiden(x) };
+      }
+    }
     const cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2;
     const piece = straddlers.find((s) => cx >= s.x - .05 && cx <= s.x + s.w + .05 && cz >= s.z - .05 && cz <= s.z + s.d + .05);
     if (!piece && !plan.across) return plan;
@@ -420,7 +431,7 @@ export function widenModel(root: THREE.Group) {
   });
   const stretched: THREE.Mesh[] = [];
   const inverse = new THREE.Matrix4();
-  for (const { mesh, world, east, across } of plans) {
+  for (const { mesh, world, east, across, by } of plans) {
     const skinned = (mesh as THREE.SkinnedMesh).isSkinnedMesh || (mesh as THREE.InstancedMesh).isInstancedMesh
       || Object.keys(mesh.geometry.morphAttributes).length > 0 || world.determinant() < 0;
     if (across && !skinned) {
@@ -434,6 +445,9 @@ export function widenModel(root: THREE.Group) {
       mesh.geometry = baked;
       world.identity();
       stretched.push(mesh);
+    } else if (by !== undefined) {
+      if (Math.abs(by) < 1e-9) continue;
+      world.premultiply(inverse.makeTranslation(by, 0, 0));
     } else if (east || across) world.premultiply(inverse.makeTranslation(shift, 0, 0));
     else continue;
     mesh.matrix.copy(inverse.copy(mesh.parent!.matrixWorld).invert()).multiply(world);

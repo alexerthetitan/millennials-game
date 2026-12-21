@@ -12,6 +12,21 @@ LAYOUT = json.load(open(os.path.join(TOOLS, 'layout', 'apartment.json')))
 WALL_HEIGHT = LAYOUT['WALL_HEIGHT']
 
 
+def unwiden(x):
+    """A game x (metres, after apartment.ts WIDEN) back to the plan as measured: the space this scene is built in
+    (the game stretches the loaded model, model.ts widenModel). The same as apartment.ts unwiden()."""
+    plan, w = LAYOUT['PLAN'], LAYOUT['WIDEN']
+    px = x * plan['pxPerMetre'] + plan['origin']['x']
+    end = w['to'] + w['by']
+    if px <= w['from']:
+        pass
+    elif px >= end:
+        px -= w['by']
+    else:
+        px = w['from'] + (px - w['from']) * (w['to'] - w['from']) / (end - w['from'])
+    return (px - plan['origin']['x']) / plan['pxPerMetre']
+
+
 def bl(x, z, y=0.0):
     """Game (x, z) plan metres + height y → Blender coordinates."""
     return (x, -z, y)

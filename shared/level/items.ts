@@ -39,6 +39,7 @@ const OPENABLE: { id: string; style: Style; low: number; high: number; front?: P
   { id: 'kitchenCounter', style: 'drawer', low: .62, high: .82 },
   { id: 'washingMachine', style: 'doors', low: .2, high: .6 },
   { id: 'shoeCabinet', style: 'doors', low: .2, high: .9 },
+  { id: 'shoeCabinet2', style: 'doors', low: .2, high: .9 },
   { id: 'sebiDresser', style: 'drawer', low: .5, high: .72 },
   { id: 'sebiNightstand', style: 'drawer', low: .3, high: .45 },
   { id: 'livingDesk', style: 'drawer', low: .55, high: .7 },

@@ -18,6 +18,13 @@ const wide = (px: number) => px + WIDEN.by * Math.min(1, Math.max(0, (px - WIDEN
 export function widen(x: number) {
   return (wide(x * PLAN.pxPerMetre + PLAN.origin.x) - PLAN.origin.x) / PLAN.pxPerMetre;
 }
+/** The inverse: a game x (metres) back to the plan as measured, the space the Blender scene is built in (M-030). */
+export function unwiden(x: number) {
+  const px = x * PLAN.pxPerMetre + PLAN.origin.x, end = WIDEN.to + WIDEN.by;
+  const plan = px <= WIDEN.from ? px : px >= end ? px - WIDEN.by
+    : WIDEN.from + (px - WIDEN.from) * (WIDEN.to - WIDEN.from) / (end - WIDEN.from);
+  return (plan - PLAN.origin.x) / PLAN.pxPerMetre;
+}
 export const p = (x: number, z: number): Point => ({ x: m(wide(x), PLAN.origin.x), z: m(z, PLAN.origin.z) });
 /** Box from plan pixel corners [x0, z0) to [x1, z1). */
 const box = (x0: number, z0: number, x1: number, z1: number): Rect =>
@@ -139,6 +146,10 @@ export const furniture = [
   item('kitchenTable', 'table', box(754, 428, 828, 478), .75),
   item('kitchenStoolWest', 'chair', box(717, 438, 746, 468), .45),
   item('kitchenStoolSouth', 'chair', box(778, 482, 807, 508), .45),
+  // M-030 step 9 (Xer): a second black chair, the same as kitchenStoolWest, at the table's free west end facing it:
+  // the black one's measured spot (apartment-layout.json moved that one to the table's north-west corner). Any
+  // closer to the wall and the lecture spot (landmarks.lecture.player) would stand in it.
+  item('kitchenStoolWest2', 'chair', box(717, 438, 746, 468), .45),
   item('kitchenBins', 'bin', box(602, 515, 624, 545), .45),
   item('kitchenCounter', 'counter', box(625, 513, 879, 545), .9),
   // Halls (the cube shelf sits 10 px left of the plan so the glass door keeps a 0.68 m way through)
@@ -147,6 +158,9 @@ export const furniture = [
   item('builtInWardrobe', 'wardrobe', box(482, 659, 511, 733), 2.4),
   item('shoeRack', 'rack', box(530, 600, 552, 640), .5),
   item('shoeCabinet', 'cabinet', box(520, 664, 539, 739), 1.0),
+  // M-030 step 9 (Xer): a second shoe cabinet, the same, on the divider wall north of the shoe rack (the rack stands
+  // between the two in apartment-layout.json; it is moved off this spot there).
+  item('shoeCabinet2', 'cabinet', box(520, 547, 539, 622), 1.0),
   // Bath
   item('bathtub', 'tub', box(401, 146, 512, 192), .55),
   // Against the east wall (the plan draws them 10 cm off it; the renders and the room model have them on the wall).
