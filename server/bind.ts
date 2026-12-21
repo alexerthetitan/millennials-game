@@ -61,6 +61,7 @@ export function bind(io: Hub, room: Room, url: string, qr: string, { layout }: {
       peer.emit('state', snapshot());
       peer.on('edit', (on) => edit(peer.id, on === true));
       peer.on('restore', () => { room.restore(); publish(); });
+      peer.on('calm', (on) => { room.calm = on === true; publish(); });
       // M-030 step 11: the mode screen makes the room; the lobby (code, QR) comes with it.
       peer.on('mode', (id, reply) => {
         if (typeof reply !== 'function') return;
@@ -124,7 +125,7 @@ export function bind(io: Hub, room: Room, url: string, qr: string, { layout }: {
     if (room.playing) {
       room.tick();
       const sting = room.takeSting();
-      if (sting !== undefined) io.to('public').emit('sting', sting);
+      if (sting !== undefined) io.to('public').emit('sting', sting, room.calm);
       publish();
     } else if (room.sweep()) publish();
   };

@@ -12,7 +12,8 @@ import { createRecorder } from './recorder.ts';
 import { app, avatar, logo } from '../shared/lobby.ts';
 import { CHARACTERS } from '../shared/constants.ts';
 import { connect } from '../shared/connection.ts';
-import { ro } from '../shared/strings.ro.ts';
+import { ro, safety } from '../shared/strings.ro.ts';
+import { createWarning } from './warning.ts';
 import { audio, createAmbience, createChase, play as sound, preload } from '../shared/sound.ts';
 import { chaseLevel } from '../shared/chase.ts';
 import { createVoice } from '../shared/voice.ts';
@@ -38,6 +39,7 @@ app.innerHTML = `<section class="lobby">
       <div id="roster"></div>
       <button id="start" class="primary" disabled>${ro.start} &nbsp; →</button>
       <p id="message" role="status">${ro.errors.needPlayer}</p>
+      <button id="calm" type="button" role="switch" aria-checked="false"><i></i>${safety.calm}</button>
     </div>
   </div>
 </section>`;
@@ -108,10 +110,10 @@ connect((socket) => {
     receive.dispose();
     receive = undefined;
   });
-  socket.on('sting', () => {
+  socket.on('sting', (_tick, still) => {
     sound('powerCut');
-    sound('staticBurst');
-    receive?.sting();
+    if (!still) sound('staticBurst');
+    receive?.sting(still);
   });
   const saved = progress();
   // M-028: the recap's moments, taken from the wall during each round.
@@ -134,15 +136,27 @@ connect((socket) => {
   });
   // M-030 step 11: the mode was picked before the lobby, so START goes straight to the loading screen.
   start.onclick = () => navigate(1);
+  // M-009 step 0: the warning before the first round, and the switch (the room's: every phone follows it).
+  const warning = createWarning();
+  const calm = lobby.querySelector<HTMLButtonElement>('#calm')!;
+  calm.onclick = () => {
+    const on = calm.getAttribute('aria-checked') !== 'true';
+    saved.setCalm(on);
+    socket.emit('calm', on);
+  };
   let modes: HTMLElement | undefined;
   let loader: ReturnType<typeof loadingScreen> | undefined;
   socket.on('welcome', (code, url, qr) => {
     if (saved.restore()) socket.emit('restore');
+    if (saved.calm()) socket.emit('calm', true);
+    warning.room(code);
     lobby.querySelector('#code')!.textContent = code;
     lobby.querySelector('#url')!.textContent = url;
     drawQr(qr);
   });
   socket.on('state', (state) => {
+    warning.update(state.phase);
+    calm.setAttribute('aria-checked', String(!!state.calm));
     const oldIndex = state.phase !== 'playing' && phase === state.phase
       ? [...app.querySelectorAll('button:not(:disabled)')].findIndex((b) => b === document.activeElement) : 0;
     const newWin = state.phase === 'won' && phase !== 'won';
@@ -230,7 +244,7 @@ connect((socket) => {
     const count = state.players.filter((p) => p.connected).length;
     const min = Math.max(1, state.mode?.min ?? 1);
     start.disabled = count < min;
-    if (!start.disabled && document.activeElement !== start) focus();
+    if (!start.disabled && document.activeElement !== start && document.activeElement !== calm) focus();
     message.textContent = count < 1 ? ro.errors.needPlayer : '';
     document.querySelector('#count')!.textContent = count + ' / ' + (state.mode?.max ?? 4);
     document.querySelector('#roster')!.innerHTML = CHARACTERS.map((key) => {

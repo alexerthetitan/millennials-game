@@ -69,6 +69,8 @@ export class Room {
   /** The real server's flow: mode screen first, then a loading screen with READY. Off: tests start at once. */
   private readonly flow: boolean;
   private cleared = false;
+  /** M-009: no full-screen static in this room (kept from round to round). */
+  calm = false;
   private participants = new Set<Character>();
   private sebi?: Sebi;
   private round = new ThermalRound();
@@ -1366,7 +1368,7 @@ export class Room {
       heat: { open: [...this.open], degreeSeconds: this.round.degreeTicks / HZ, thermostat: { room: this.stat.room, on: this.stat.on,
         ...(this.stat.tape ? { tape: this.stat.tape / HEAT.untapeTicks } : {}), ...(this.stat.carried ? { carried: true } : {}),
         ...(this.stat.shown && this.stat.shown > this.round.elapsed ? { shown: this.stat.shown } : {}) } },
-      phase: this.phase, ...(this.mode ? { mode: { id: this.mode.id, min: this.mode.min, max: this.mode.max } } : {}),
+      phase: this.phase, ...(this.calm ? { calm: true } : {}), ...(this.mode ? { mode: { id: this.mode.id, min: this.mode.min, max: this.mode.max } } : {}),
       tick: this.round.elapsed, players, closed: [...this.closed], dark: [...this.dark],
       windows: [...this.windows], clothes: this.clothes.map(({ id, x, z }) => ({ id, x, z })), water: [...this.water.keys()],
       knock: this.knock,

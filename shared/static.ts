@@ -20,6 +20,9 @@ void main() {
   gl_FragColor = vec4(vec3(snow * line * bar), 1.);
 }`;
 
+/** M-009: how black the calm flip is at `t` (0-1 of its length): in over the first 35 %, out over the last 25 %. */
+export const fadeLevel = (t: number) => Math.max(0, Math.min(1, t / .35, (1 - t) / .25));
+
 export function createStatic(host: HTMLElement) {
   const canvas = document.createElement('canvas');
   canvas.className = 'static';
@@ -80,14 +83,25 @@ export function createStatic(host: HTMLElement) {
       ctx.putImageData(image, 0, 0);
     };
   }
+  // M-009: without static, a plain black sheet that fades in and out over the same time.
+  const black = document.createElement('div');
+  black.className = 'fade-black';
+  black.setAttribute('aria-hidden', 'true');
+  Object.assign(black.style, { position: 'absolute', inset: '0', zIndex: '40', background: '#000', opacity: '0', display: 'none', pointerEvents: 'none' });
+  host.append(black);
   let frame = 0;
   let playing = false;
 
-  /** Show the static for `ms`. Resolves when it is gone. */
-  function play(ms: number) {
+  /** Show the static for `ms` (`calm`: fade to black and back instead). Resolves when it is gone. */
+  function play(ms: number, calm = false) {
     if (playing) return Promise.resolve();
     playing = true;
-    canvas.style.display = 'block';
+    const sheet = calm ? black : canvas;
+    sheet.style.display = 'block';
+    const paint = (elapsed: number) => {
+      if (calm) black.style.opacity = String(fadeLevel(elapsed / ms));
+      else draw(elapsed / 1000);
+    };
     const start = performance.now();
     // For the sync check (tests and the tester): when this screen started its sting, in wall-clock ms.
     canvas.dataset.startedAt = String(Date.now());
@@ -95,17 +109,17 @@ export function createStatic(host: HTMLElement) {
       const step = (now: number) => {
         const elapsed = now - start;
         if (elapsed >= ms) {
-          canvas.style.display = 'none';
+          sheet.style.display = 'none';
           playing = false;
           done();
           return;
         }
-        draw(elapsed / 1000);
+        paint(elapsed);
         frame = requestAnimationFrame(step);
       };
-      draw(0);
+      paint(0);
       frame = requestAnimationFrame(step);
     });
   }
-  return { play, dispose() { cancelAnimationFrame(frame); playing = false; release(); canvas.remove(); } };
+  return { play, dispose() { cancelAnimationFrame(frame); playing = false; release(); canvas.remove(); black.remove(); } };
 }

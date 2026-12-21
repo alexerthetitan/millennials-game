@@ -74,6 +74,8 @@ export interface ThermostatView {
 }
 
 export interface Snapshot {
+  /** M-009: the room plays without full-screen static (the TV lobby's switch). */
+  calm?: boolean;
   /** M-030 step 11: 'mode' the TV's game-mode screen (no room yet); 'loading' after START until every connected
    *  player pressed READY. */
   phase: 'mode' | 'lobby' | 'select' | 'loading' | 'playing' | 'won' | 'lost';
@@ -243,6 +245,8 @@ export interface Commands {
   /** M-030: "Ieși din cameră" from the phone menu: the lobby frees the character at once; a round keeps the seat for
    *  a rejoin with the same code (the reconnect rule), as if the phone had dropped. */
   quit: () => void;
+  /** M-009 step 0: the TV's switch "no full-screen static", for every screen of the room. */
+  calm: (on: boolean) => void;
   /** M-030 step 11: the TV picked a game mode (it makes the room with it). */
   mode: (id: string, reply: (result: Result) => void) => void;
   /** M-030 step 11: this phone loaded the round and pressed READY. */
@@ -255,7 +259,8 @@ export interface Events {
   /** Private to the lectured phone; null when there is no lecture for it. */
   lecture: (view: LectureView | null) => void;
   /** The 16 °C flip: every screen plays the 1 s static now (not through the snapshot delay). */
-  sting: (tick: number) => void;
+  /** `calm` (M-009): a plain fade to black of the same length instead, no static. */
+  sting: (tick: number, calm: boolean) => void;
   /** The furniture layout in force (M-025), sent first on connection and again whenever its file changes. */
   layout: (layout: Layout | null) => void;
 }

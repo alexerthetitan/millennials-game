@@ -330,11 +330,11 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   // there and the burst would only sound at the player's next touch.
   try { audio(); } catch { /* No audio on this page. */ }
   const snow = createStatic(root);
-  const sting = () => {
+  const sting = (_tick: number, calm: boolean) => {
     sound('powerCut');
-    sound('staticBurst');
+    if (!calm) sound('staticBurst');
     navigator.vibrate?.(200);
-    void snow.play(ACTS.stingMs);
+    void snow.play(ACTS.stingMs, calm);
   };
   socket.on('sting', sting);
   let outline = createOutline(targetShapes());

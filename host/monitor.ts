@@ -337,7 +337,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
     banner.update(state);
     sign.update(state);
     if ((state.act === 3) !== horror) host.classList.toggle('horror', horror = state.act === 3);
-  }, sting() { void snow.play(ACTS.stingMs); },
+  }, sting(calm: boolean) { void snow.play(ACTS.stingMs, calm); },
   /** M-031: the TV's voice started a line: Sebi's mouth follows the sound. */
   heard(id: string, horror: boolean, seconds: number) { world.sebi?.heard(id, horror, seconds); }, dispose() {
     disposed = true;

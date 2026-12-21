@@ -60,6 +60,12 @@ export const ro = {
   },
 };
 
+/** M-009 step 0: the TV's warning before the first round, and the lobby's switch against full-screen static. */
+export const safety = {
+  warning: 'Atenție: jocul are lumini intermitente, sunete bruște și scene horror.',
+  ok: 'Am înțeles',
+  calm: 'Fără paraziți pe tot ecranul',
+};
 export const roomNames = {
   living: 'Sufragerie', kitchen: 'Bucătărie', hall: 'Hol',
   bath: 'Baie', bath2: 'Baia 2',

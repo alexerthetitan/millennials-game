@@ -481,3 +481,9 @@
 ## M-032 · after the Opus review (2026-12-21)
 - A bag that falls on the climb (caught, or a dropped phone): only the floor's own item falls there; everything else waits in the hall at home, because a floor is never visited again and a build part must not be lost.
 - When the front door shuts at home, whatever lies on the landing is moved into the hall, and Sebi gives up a walk that would have ended out there.
+
+## M-009 · Step 0, flashing-light warning and static switch (2026-12-22)
+- The warning is a modal over the TV's menus (first seen on the mode screen), once per server run: it is remembered by room code in the tab, so a TV refresh does not repeat it and a new evening does. It never covers a running round.
+- The switch belongs to the room; the flip event carries it, so a phone that rejoined a moment ago obeys it too. The computer that set it remembers it and sends it again after a server restart.
+- With the switch on, the static's own noise burst is not played (its picture is gone); the power-cut sound and the vibration stay, as the card says. The fade goes to black in 0.35 s and comes back in the last 0.25 s of the same 1 s.
+- The lobby's logo is a little smaller, so the switch fits on a 1080p screen without scrolling.
