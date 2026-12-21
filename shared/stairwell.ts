@@ -275,7 +275,7 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
   };
   const top = (id: string) => { const p = furniture.find((f) => f.id === id)!; return { x: p.box.x + p.box.w / 2, y: (p.height ?? .5) + .012, z: p.box.z + p.box.d / 2 }; };
 
-  const poster = decal({ map: picture(192, 256, unicorn) }, .3), pinkRug = decal({ map: picture(256, 160, carpet('#ff8fd0', '#ffd9f0', '#b07bff')) });
+  const poster = decal({ map: picture(192, 256, unicorn) }, .3, .1), pinkRug = decal({ map: picture(256, 160, carpet('#ff8fd0', '#ffd9f0', '#b07bff')) }, .16, .1);
   const plush = prop({ vertexColors: true }, phone, .2);
   if (!phone) plush.color.multiplyScalar(NIGHT_TV);
   theme('unicorn', (room, holder) => {
