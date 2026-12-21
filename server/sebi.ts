@@ -1,7 +1,7 @@
-import { ACTS, CHECK, CYCLE, EJECT, HABIT, HEAR, HEAT, HUNT, HZ, ITEMS, LECTURE, LURE, REDROOM, SEBI, TALK, VOTE, HORROR, type Act, type Character } from '../shared/constants.ts';
+import { ACTS, CHECK, CYCLE, EJECT, HABIT, HEAR, HEAT, HUNT, HZ, ITEMS, LECTURE, LURE, REDROOM, SEBI, STAIRS, TALK, VOTE, HORROR, type Act, type Character } from '../shared/constants.ts';
 import { LINE_SECONDS } from '../shared/voice-lines.ts';
 import { Lecture, TakeDeck, type Outcome } from './lecture.ts';
-import { doors, inRed, landmarks, RED, roomAt, rooms, type Point, type Rect, type RoomId } from '../shared/level/apartment.ts';
+import { doors, inRed, landmarks, onStairs, RED, roomAt, rooms, stairPoints, type Point, type Rect, type RoomId } from '../shared/level/apartment.ts';
 import { redPoints, type ThermostatPlace } from '../shared/level/red.ts';
 import { feeds } from '../shared/level/cameras.ts';
 import { distanceTo, freeNear, hideSpots, mountStand, RADIUS, spotRoom, standSpot } from '../shared/level/motion.ts';
@@ -256,7 +256,7 @@ export class Sebi {
   /** While he deals with a player, alerts and the heating wait until he is done. */
   private get busy() {
     return this.state === 'EjectPlayer' || this.state === 'Lecture' || this.state === 'Stare' || this.state === 'Carry'
-      || this.state === 'Relocate' || this.state === 'Ceiling';
+      || this.state === 'Relocate' || this.state === 'Ceiling' || this.state === 'Stairs';
   }
   /** Reading the gas bill at the kitchen table: the announced safe window, nothing pulls him away. */
   private get reading() { return this.state === 'Routine' && this.arrived && this.destination.activity === 'bill'; }
@@ -809,6 +809,38 @@ export class Sebi {
     if (lens) this.pose.yaw = Math.atan2(-(lens.x - this.pose.x), -(lens.z - this.pose.z));
   }
 
+  /** M-032: the group went up a floor. Whatever he was doing ends; he is a floor below and gets here in
+   *  STAIRS.followTicks, hunting. */
+  follow() {
+    this.resumeThermostat = this.holding = this.brewing = this.called = false;
+    this.target = null;
+    this.lecture = this.check = this.lure = this.moving = this.ceiling = this.queued = undefined;
+    this.trail = [];
+    this.path = [];
+    this.seen = [];
+    this.pull = this.stunned = this.stare = 0;
+    this.redAt = Infinity;
+    this.cycle = 'calm';
+    this.state = 'Stairs';
+    this.coming = STAIRS.followTicks;
+    this.pose = { ...stairPoints.below, yaw: Math.PI / 2 };
+  }
+  private coming = 0;
+
+  /** On the stairs: out of sight, then up the last flight, then a hunt on this floor. */
+  private climbStairs() {
+    this.coming--;
+    const { below, top } = stairPoints;
+    const t = Math.max(0, this.coming) / STAIRS.stepsTicks;
+    if (t < 1) this.pose.x = top.x + (below.x - top.x) * t;
+    if (this.coming > 0) return;
+    this.cycle = 'hunt';
+    this.cycleLeft = this.span(CYCLE.hunt);
+    this.huntCaught = false;
+    this.hunt();
+    this.pause = 0;
+  }
+
   /** M-026 step 7: off the wall and to another room (never where it hung, nor where it hung before that; never behind
    *  the red door), where he tapes it. Nothing distracts him on the way. */
   private relocate(world: World) {
@@ -1043,7 +1075,10 @@ export class Sebi {
     this.huntRoom = from[Math.floor(this.random() * from.length)] ?? 'hall';
     this.pause = this.cycle === 'hunt' ? HZ : HUNT.pauseTicks;
     this.state = 'Hunt';
-    this.path = route(this.pose, landmarks.patrol[this.huntRoom]);
+    // M-032: nobody in the flat, someone on the landing: he looks there.
+    const stairs = this.cycle === 'hunt' && !warm.length && this.prey.some((p) => onStairs(p));
+    if (stairs) this.huntRoom = 'hall';
+    this.path = route(this.pose, stairs ? stairPoints.middle : landmarks.patrol[this.huntRoom]);
   }
 
   /** The routine moves on. Act 2: he skips steps and turns up in his room early. */
@@ -1101,6 +1136,8 @@ export class Sebi {
     this.act = round.act;
     this.lastTick = round.elapsed;
     this.locked = world.locked ?? [];
+    this.prey = world.players.filter((p) => p.connected).map((p) => ({ x: p.x, z: p.z }));
+    if (this.state === 'Stairs') { this.climbStairs(); return; }
     // M-027: stunned (the fuse, the window trap): he stands where he is; the world goes on around him.
     if (this.stunned > 0) { this.stunned--; this.sayQueued(now); return; }
     if (this.state === 'Stare' && --this.stare <= 0) {
@@ -1113,7 +1150,6 @@ export class Sebi {
       } else if (this.cycle === 'release') this.travel('Tea', landmarks.lecture.sebi);
       else this.hunt();
     }
-    this.prey = world.players.filter((p) => p.connected).map((p) => ({ x: p.x, z: p.z }));
     this.sayQueued(now);
     this.mutter(world);
     this.fake(world);
@@ -1292,8 +1328,8 @@ export class Sebi {
       spot: this.check.spot,
       phase: this.path.length ? 'coming' as const : this.check.ticks < CHECK.warnTicks ? 'warn' as const : 'hold' as const,
     };
-    return { ...this.pose, state: this.lecture?.stuck ? 'Stuck' : this.state, variant: this.variant, activity: this.destination.activity,
-      moving: this.path.length > 0, alerts: this.alerts, speed: this.speed, nextAlert: this.nextAlert,
+    return { ...this.pose, ...(this.state === 'Stairs' && this.coming > STAIRS.stepsTicks ? { away: true } : {}), state: this.lecture?.stuck ? 'Stuck' : this.state, variant: this.variant, activity: this.destination.activity,
+      moving: this.path.length > 0 || this.state === 'Stairs' && this.coming <= STAIRS.stepsTicks, alerts: this.alerts, speed: this.speed, nextAlert: this.nextAlert,
       visits: this.visits, seen: [...this.seen], ejections: this.ejections, lectures: this.lectures, target: this.target,
       ...(check ? { check } : {}), ...(this.line ? { say: this.line } : {}),
       ...(this.lure && this.state === 'Distracted' ? { lure: { kind: this.lure.kind, id: this.lure.id } } : {}),

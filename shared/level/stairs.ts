@@ -1,0 +1,23 @@
+// M-032 "Scara blocului": the floors of the climb and the top floor's anomalies. Pure data, shared by server and pages.
+// Every floor is the same flat (same coordinates, colliders and containers); only what is in it and its look change.
+import type { ItemKind } from './items.ts';
+import type { Point, RoomId } from './apartment.ts';
+
+export interface Floor { id: 'unicorn' | 'bunica' | 'gore'; item: ItemKind; spawns: readonly string[] }
+/** Floors 1–3. `spawns`: the furniture its item may be in (one is picked). */
+export const FLOORS: readonly Floor[] = [
+  { id: 'unicorn', item: 'papuci', spawns: ['shoeCabinet', 'sebiDresser', 'gamingDesk'] },
+  { id: 'bunica', item: 'bunica', spawns: ['livingTvUnit', 'kitchenCounter', 'sebiNightstand'] },
+  { id: 'gore', item: 'boiler', spawns: ['washingMachine', 'livingDesk', 'gamingDesk'] },
+];
+/** Floor 0 is our flat with its door open; `TOP` looks like home but is not; `HOME` is the real one. */
+export const TOP = FLOORS.length + 1, HOME = TOP + 1;
+export const floorOf = (floor: number): Floor | undefined => FLOORS[floor - 1];
+
+/** The one thing wrong on the top floor. `y`, `w`, `h`: the picture on its wall; `normal`: the way it faces. */
+export interface Anomaly extends Point { id: 'portrait' | 'clock' | 'door'; room: RoomId; y: number; w: number; h: number; normal: Point; reach: number }
+export const ANOMALIES: readonly Anomaly[] = [
+  { id: 'portrait', room: 'living', x: 10.2, z: 4.66, y: 1.75, w: .7, h: .95, normal: { x: 0, z: -1 }, reach: 1.7 },
+  { id: 'clock', room: 'kitchen', x: 8.84, z: 5.58, y: 1.35, w: .5, h: .24, normal: { x: 0, z: 1 }, reach: 1.4 },
+  { id: 'door', room: 'hall', x: 8.35, z: 7.5, y: .95, w: .62, h: 1.9, normal: { x: -1, z: 0 }, reach: 1.4 },
+];

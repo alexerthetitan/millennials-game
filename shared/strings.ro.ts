@@ -134,6 +134,26 @@ export const redDoor = {
   curtain: 'Te-ai ascuns după draperii',
   leaving: 'Ușa scârțâie… ține apăsat',
 };
+/** M-032: the stairwell loop in act 3. */
+export const stairwell = {
+  room: 'Scara blocului',
+  floor: (n: number) => 'ETAJUL ' + n + '/3',
+  almost: 'ACASĂ?', home: 'ACASĂ',
+  /** What each floor is, under its number. */
+  themes: { unicorn: 'Vecina cu unicornii', bunica: 'La Bunica', gore: 'Aici nu mai locuiește nimeni' },
+  climb: (n: number) => 'Urcă pe scară cu termostatul · etajul ' + n + '/3',
+  find: (n: number, item: string) => 'Etajul ' + n + '/3 · găsiți ' + item,
+  back: (n: number) => 'Etajul ' + n + '/3 · înapoi pe scară cu termostatul',
+  wait: (here: number, all: number) => 'Toți pe scară, cu termostatul · ' + here + '/' + all,
+  up: 'Toți sunt aici · USE pe scară, în sus',
+  odd: 'Acasă? Ceva nu e la locul lui · găsiți ce',
+  looped: 'Nu era acasă! Căutați ce nu e la locul lui',
+  spotted: 'Nu e acasă! Înapoi pe scară, încă un etaj',
+  sebi: 'Sebi urcă pe scară!',
+  lift: 'DEFECT',
+  quiet: 'Papuci în picioare: nu te aude 30 s',
+  slippers: 'Pune papucii', granny: 'Pornește televizorul Bunicii', boiler: 'Pornește boilerul: +1 °C',
+};
 /** Laptop and PC players (M-023): key hints instead of the joystick and the USE button, and the Esc menu. */
 export const desktop = {
   hints: 'WASD mers · Shift fugă · E folosește · 1–5 alege un obiect · G îl lasă jos · Space ține-ți respirația · Esc meniu',
@@ -240,7 +260,7 @@ export const monitor = {
     Lecture: 'Predică', Debate: 'Dezbatere', Distracted: 'Distras', EjectPlayer: 'Duce de ureche', Stare: 'Se uită fix',
     Check: 'Verifică ascunzătorile', Hunt: 'Vânează', Stuck: 'Blocat la vorbă',
     Carry: 'Duce termostatul', RedCheck: 'Verifică ușa roșie', Signs: 'Se uită după voi', Tea: 'Își face ceai', Ceiling: 'Pe tavan',
-    Relocate: 'Mută termostatul',
+    Relocate: 'Mută termostatul', Stairs: 'Urcă pe scară',
   },
   visible: 'Vede',
   knock: 'TOC! TOC!',
@@ -363,6 +383,7 @@ export const itemNames: Record<string, string> = {
   lanterna: 'lanterna frontală', pulover: 'puloverul', ceai: 'ceaiul', scandura: 'scândura', cuie: 'cuiele', ciocan: 'ciocanul',
   cheie: 'cheia de calorifer', galeata: 'găleata', carpa: 'cârpa', banda: 'banda adezivă', moneda: 'moneda', guma: 'guma',
   ciorapi: 'ciorapii', ulei: 'uleiul', foarfeca: 'foarfeca',
+  papuci: 'papucii de casă', bunica: 'telecomanda Bunicii', boiler: 'cheia de la boiler',
 };
 
 /** M-028: "Cine a fost?" on every phone and the TV, and the group vote in someone else's lecture. */

@@ -271,7 +271,7 @@ export function createOverlay(canvas: HTMLCanvasElement) {
   return (state: Snapshot) => {
     const date = new Date();
     const stamp = [date.getHours(), date.getMinutes(), date.getSeconds()].map(two).join(':');
-    const remaining = timer(state.tick);
+    const remaining = timer(state.tick, state.extra);
     const roster = feeds.map((feed) => roomOccupants(state, feed.id));
     const hiding = new Set(state.players.filter((p) => p.hidden).map((p) => p.character));
     const away = new Set(state.players.filter((p) => !p.connected).map((p) => p.character));

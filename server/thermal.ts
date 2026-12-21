@@ -34,6 +34,14 @@ export class ThermalRound {
     this.allOut = true;
   }
   allOut = false;
+  /** M-032: ticks added to the clock (the climb). */
+  extra = 0;
+  /** M-032: the boiler key, a degree at once. False at the target (nothing to add). */
+  boost() {
+    if (this.phase !== 'playing' || this.temperature >= ROUND.target) return false;
+    this.temperature = Math.min(ROUND.target, this.temperature + ROUND.degreesPerStep);
+    return true;
+  }
 
   tick({ radiators, windows, away }: Heat = idle) {
     if (this.phase !== 'playing') return;
@@ -67,7 +75,7 @@ export class ThermalRound {
       this.act = 3;
       this.flipTick = this.elapsed;
     }
-    if (this.elapsed >= ROUND.durationTicks && this.phase === 'playing') this.phase = 'lost';
+    if (this.elapsed >= ROUND.durationTicks + this.extra && this.phase === 'playing') this.phase = 'lost';
   }
 
   /** The part of the next degree already warmed (0..1), for the HUD bar. */

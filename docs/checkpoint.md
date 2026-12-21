@@ -1,3 +1,9 @@
+# Run (asked by Xer 2026-12-21): M-032 "Scara blocului", the stairwell loop · IN PROGRESS
+Card: vault Handoff/Task 32 - Stairwell loop.md. Main session writes the code; one Opus review of the full diff at the end.
+Base commit 248c3fb. Raw logs: logs/m032/. Design choices: docs/DECISIONS.md, M-032.
+- Rules of steps 1, 3, 4, 5, 6 (server, shared, tests/m032-stairs.test.ts): DONE, npm run check passes. Nothing drawn yet.
+- Landing, camera, floor looks, phone + TV text: IN PROGRESS (shared/stairwell.ts)
+
 # Run (asked by Xer 2026-12-20): M-030 playtest-1 fixes → M-031 Sebi 3D model · DONE
 
 STATUS: DONE. Nothing to resume. M-030 committed (last d09c96a), M-031 committed (3 commits, see git log),

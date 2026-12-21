@@ -1,11 +1,11 @@
 import { EYE_HEIGHT, SEBI } from '../shared/constants.ts';
-import { doors, fromRed, furniture, heaters, inRed, landmarks, roomAt, toRed, walls, type Point, type Rect, type RoomId } from '../shared/level/apartment.ts';
+import { doors, FRONT_OPEN, fromRed, frontDoor, furniture, heaters, inRed, landingWalls, landmarks, roomAt, toRed, walls, type Point, type Rect, type RoomId } from '../shared/level/apartment.ts';
 import { approach, blocked } from '../shared/level/motion.ts';
 import type { Intent } from '../shared/protocol.ts';
 import { onLayout } from '../shared/level/layout.ts';
 
 const occluders: Rect[] = [];
-const fillOccluders = () => occluders.splice(0, occluders.length, ...walls,
+const fillOccluders = () => occluders.splice(0, occluders.length, ...walls.filter((wall) => wall !== frontDoor), ...landingWalls,
   ...furniture.filter((item) => item.height >= EYE_HEIGHT && !item.hidden).map((item) => item.box));
 fillOccluders();
 
@@ -37,15 +37,16 @@ export function sees(from: Intent, target: Point, closed: string[], dark: string
   if (distance > (range ?? (dark.includes(roomAt(target)) ? SEBI.darkSight : SEBI.sight))) return false;
   if (-Math.sin(from.yaw) * dx - Math.cos(from.yaw) * dz < distance * Math.cos(halfCone) - 1e-8) return false;
   return !occluders.some((box) => crosses(from, target, box))
+    && (closed.includes(FRONT_OPEN) || !crosses(from, target, frontDoor))
     && !doors.some((d) => closed.includes(d.id) && crosses(from, target, d.box));
 }
 
 const step = SEBI.grid;
-const width = Math.ceil(Math.max(...walls.map((r) => r.x + r.w)) / step);
-const height = Math.ceil(Math.max(...walls.map((r) => r.z + r.d)) / step);
+const width = Math.ceil(Math.max(...[...walls, ...landingWalls].map((r) => r.x + r.w)) / step);
+const height = Math.ceil(Math.max(...[...walls, ...landingWalls].map((r) => r.z + r.d)) / step);
 const point = (index: number) => ({ x: index % width * step, z: Math.floor(index / width) * step });
 const walkable = new Uint8Array(width * height);
-const fillWalkable = () => { for (let i = 0; i < walkable.length; i++) walkable[i] = Number(!blocked(point(i), [])); };
+const fillWalkable = () => { for (let i = 0; i < walkable.length; i++) walkable[i] = Number(!blocked(point(i), [FRONT_OPEN])); };
 fillWalkable();
 // A furniture layout (F2 editor) moves colliders: Sebi's grid and sight lines follow.
 onLayout(() => { fillOccluders(); fillWalkable(); });

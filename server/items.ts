@@ -1,7 +1,7 @@
 // M-027: the state of the flat's furniture, items and build spots for one round. The Room applies what they do
 // (lures, noises, Sebi); this keeps what is where.
 import { ITEMS } from '../shared/constants.ts';
-import { BUILDS, containerById, containers, isTop, ITEM_KINDS, onTop, RECIPES, slotIn, SPAWNS, type BuildId, type ItemKind } from '../shared/level/items.ts';
+import { BUILDS, containerById, containers, isTop, onTop, RECIPES, slotIn, SPAWNS, type BuildId, type ItemKind } from '../shared/level/items.ts';
 import type { BuildView, ItemsView, Thing } from '../shared/protocol.ts';
 import type { RoomId } from '../shared/level/apartment.ts';
 
@@ -25,10 +25,13 @@ export class Items {
   /** Items that work once per run and have been used (Sebi's clothes, the fuse). */
   readonly spent = new Set<ItemKind>();
 
-  constructor(random: () => number = Math.random) {
+  /** M-032: a TV the grandmother's remote switched on somewhere (a lure). */
+  oldTv?: { x: number; z: number; since: number };
+
+  /** `spawns`: what is in this flat and where it may be (a floor of the climb has one item). */
+  constructor(random: () => number = Math.random, spawns: Partial<Record<ItemKind, readonly string[]>> = SPAWNS) {
     for (const id of BUILDS) this.builds.set(id, { n: 0 });
-    for (const kind of ITEM_KINDS) {
-      const places = SPAWNS[kind];
+    for (const [kind, places] of Object.entries(spawns) as [ItemKind, readonly string[]][]) {
       const place = places[Math.floor(random() * places.length)] ?? places[0];
       if (isTop(place)) {
         const index = this.things.filter((t) => t.place === place).length;
@@ -123,6 +126,7 @@ export class Items {
           ...(b.done ? { done: true } : {}) };
       }),
       tv: { living: this.tvSince !== undefined, sebi: this.sebiTv },
+      ...(this.oldTv ? { oldTv: { x: this.oldTv.x, z: this.oldTv.z } } : {}),
       ...(this.slam ? { slam: this.slam } : {}),
       ...(this.clank ? { clank: this.clank } : {}),
       ...(this.drop ? { drop: this.drop } : {}),

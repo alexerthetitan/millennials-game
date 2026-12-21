@@ -1,4 +1,5 @@
-import { controls, redDoor } from './strings.ro.ts';
+import { controls, itemNames, redDoor, stairwell } from './strings.ro.ts';
+import { floorOf, HOME, TOP } from './level/stairs.ts';
 import { CHARACTERS } from './constants.ts';
 import { ro } from './strings.ro.ts';
 import type { Snapshot, UseKind } from './protocol.ts';
@@ -55,9 +56,18 @@ export function useLabel(target: { kind: UseKind | 'hide' } | undefined, hidden:
 }
 
 /** Act 3's one-line objective: where the thermostat is and what to do about it. `me`: the phone's own player. */
-export function redObjective(state: Pick<Snapshot, 'red' | 'players'> & Partial<Pick<Snapshot, 'heat'>>, me?: string) {
+export function redObjective(state: Pick<Snapshot, 'red' | 'players'> & Partial<Pick<Snapshot, 'heat' | 'stairs'>>, me?: string) {
   const red = state.red;
   if (!red) return '';
+  // M-032: the climb, except while the thermostat lies on the floor; at home the usual lines are right again.
+  const stairs = state.stairs;
+  if (stairs && stairs.floor < HOME && red.thermostat !== 'floor') {
+    const { floor, here, all } = stairs, item = floorOf(floor)?.item;
+    if (stairs.gate) return stairwell.up;
+    if (floor === 0) return here ? stairwell.wait(here, all) : stairwell.climb(1);
+    if (floor === TOP) return stairs.spotted ? here ? stairwell.wait(here, all) : stairwell.spotted : stairs.looped ? stairwell.looped : stairwell.odd;
+    return !stairs.found ? stairwell.find(floor, itemNames[item!]) : here ? stairwell.wait(here, all) : stairwell.back(floor);
+  }
   if (red.thermostat === 'wall' || red.thermostat === 'sebi') return redDoor.taken;
   if (red.thermostat === 'ice') return red.found.length >= 3 ? redDoor.broken : redDoor.behind;
   if (red.thermostat === 'floor') return redDoor.floor;

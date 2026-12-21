@@ -14,7 +14,7 @@ export function two(n: number) {
   return String(n).padStart(2, '0');
 }
 
-export function timer(tick: number): string {
-  const seconds = Math.max(0, Math.ceil((ROUND.durationTicks - tick) / HZ));
+export function timer(tick: number, extra = 0): string {
+  const seconds = Math.max(0, Math.ceil((ROUND.durationTicks + extra - tick) / HZ));
   return two(Math.floor(seconds / 60)) + ':' + two(seconds % 60);
 }

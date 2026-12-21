@@ -8,13 +8,16 @@ import { blocked, distanceTo, pieceRoom, rank, targetsInView, throughWall, type 
 
 export const ITEM_KINDS = ['zara', 'cupon', 'haine', 'telecomanda', 'siguranta', 'lanterna', 'pulover', 'ceai',
   'scandura', 'cuie', 'ciocan', 'cheie', 'galeata', 'carpa', 'banda', 'moneda', 'guma', 'ciorapi', 'ulei', 'foarfeca'] as const;
-export type ItemKind = typeof ITEM_KINDS[number];
+/** M-032: one per floor of the climb, used back home. They are not in the flat at the start. */
+export const FLOOR_ITEMS = ['papuci', 'bunica', 'boiler'] as const;
+export type ItemKind = typeof ITEM_KINDS[number] | typeof FLOOR_ITEMS[number];
 
 /** The small icon on the bottom bar and over the item in the flat. */
 export const ICONS: Record<ItemKind, string> = {
   zara: '📰', cupon: '🎟️', haine: '👕', telecomanda: '📺', siguranta: '🔌', lanterna: '🔦', pulover: '🧶', ceai: '🍵',
   scandura: '🪵', cuie: '📌', ciocan: '🔨', cheie: '🔧', galeata: '🪣', carpa: '🧽', banda: '🩹', moneda: '🪙',
   guma: '🍬', ciorapi: '🧦', ulei: '🫗', foarfeca: '✂️',
+  papuci: '🥿', bunica: '📟', boiler: '🗝️',
 };
 
 /** How a piece opens: doors swing on a hinge, a drawer slides out, a box's lid lifts. */
@@ -144,7 +147,7 @@ const ON_TOP: Record<string, { piece: string; y: number }> = {
 
 /** Each item's places: one is picked per round (the little shuffle), the first is the usual one. A place is a
  *  container id, or a piece the item lies on top of. Every build's parts sit in different rooms. */
-export const SPAWNS: Record<ItemKind, readonly string[]> = {
+export const SPAWNS: Record<typeof ITEM_KINDS[number], readonly string[]> = {
   zara: ['coffeeTable', 'livingSofa'],
   cupon: ['gamingDesk', 'livingDesk'],
   haine: ['sebiDresser'],
@@ -182,7 +185,7 @@ export const isTop = (place: string) => place in ON_TOP;
 // ── Co-op builds ────────────────────────────────────────────────────────────────────────────────────────────────
 export type BuildId = 'barricade' | 'bleed' | 'jam' | 'trap';
 /** The parts in order. The spot only ever shows how many are in ("1/3"), never what comes next. */
-export const RECIPES: Record<BuildId, readonly ItemKind[]> = {
+export const RECIPES: Record<BuildId, readonly (typeof ITEM_KINDS[number])[]> = {
   barricade: ['scandura', 'cuie', 'ciocan'],
   bleed: ['cheie', 'galeata', 'carpa'],
   jam: ['banda', 'moneda', 'guma'],
@@ -218,7 +221,8 @@ type Candidate = { kind: UseKind; id: string; distance: number; score: number };
 /** Furniture to open or shut, items to pick up and (with an item picked on the bottom bar) build spots. */
 export function itemTargets(pos: Point, yaw: number, scene: Scene): Candidate[] {
   const view = scene.items;
-  if (!view || scene.carrying || inRed(pos)) return [];
+  // On the climb the thermostat's carrier searches too (a solo player has nobody else to do it).
+  if (!view || scene.carrying && !(scene.stairs && scene.carrying === 'thermostat') || inRed(pos)) return [];
   const out: Candidate[] = [];
   const room = roomAt(pos);
   const consider = (kind: UseKind, id: string, at: Point, handicap = 0) => {

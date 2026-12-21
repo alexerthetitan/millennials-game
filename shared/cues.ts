@@ -1,7 +1,7 @@
 // Which placeholder sound (shared/sound.ts) plays when: worked out from two snapshots in a row, so the phone and
 // the TV need no extra messages. Pure: the pages call play() with what this returns.
 import { HZ, REDROOM, type Character } from './constants.ts';
-import { inRed, RED, doors } from './level/apartment.ts';
+import { FRONT_OPEN, frontDoor, inRed, RED, doors } from './level/apartment.ts';
 import type { Snapshot } from './protocol.ts';
 import { containerById } from './level/items.ts';
 import type { SoundName } from './sound.ts';
@@ -15,6 +15,8 @@ function near(ear: { x: number; z: number } | undefined, at: { x: number; z: num
 }
 
 const doorAt = new Map(doors.map((door) => [door.id as string, { x: door.box.x + door.box.w / 2, z: door.box.z + door.box.d / 2 }]));
+// M-032: the front door is in `closed` as a token while it stands open.
+doorAt.set(FRONT_OPEN, { x: frontDoor.x + frontDoor.w / 2, z: frontDoor.z });
 
 /** `me`: the phone's own player; without it (the TV) everything plays at an even, lower volume and footsteps,
  *  teeth and heartbeats (things you only hear in person) are left out. */
@@ -31,7 +33,8 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   if (now.knock && now.knock.tick !== before.knock?.tick) add('radiatorKnock', .9);
   for (const id of [...now.closed.filter((d) => !before.closed.includes(d)), ...before.closed.filter((d) => !now.closed.includes(d))]) {
     const at = doorAt.get(id);
-    if (at) add('doorCreak', near(ear, at, 9));
+    // The front door is heard through the whole flat.
+    if (at) add(id === FRONT_OPEN ? 'redDoorCreak' : 'doorCreak', id === FRONT_OPEN ? .9 : near(ear, at, 9));
   }
   if (now.windows.length > before.windows.length) add('windowOpen', personal ? .6 : .5);
   if (now.water.length > before.water.length) add('waterRun', personal ? .6 : .4);
@@ -76,8 +79,14 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     if (ear && door && !inside && now.tick % (2 * HZ) === 0) add('redDoorHum', near(ear, door, 4.5));
   }
 
+  // M-032: up a flight; the anomaly spotted.
+  if (now.stairs && now.stairs.since !== before.stairs?.since) add('doorCreak', .8);
+  if (now.stairs?.spotted && !before.stairs?.spotted) add('ghostPing', .8);
+
   const sebi = now.sebi, was = before.sebi;
-  if (personal && ear && sebi && was && inRed(sebi) === inRed(ear)) {
+  // His steps on the stairs, in every flat and on the TV: the warning that he is almost here.
+  if (sebi?.state === 'Stairs' && !sebi.away && now.tick % (HZ / 2) === 0) add('footstep', .8);
+  else if (personal && ear && sebi && was && !sebi.away && !was.away && inRed(sebi) === inRed(ear)) {
     // His steps, twice a second while he walks; from the flip on his teeth too.
     const moved = Math.hypot(sebi.x - was.x, sebi.z - was.z) > .01;
     if (moved && now.tick % (HZ / 2) === 0) add('footstep', near(ear, sebi, now.act === 3 ? 11 : 7) * .8);

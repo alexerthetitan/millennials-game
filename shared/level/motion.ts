@@ -1,9 +1,10 @@
 import type { UseKind } from '../protocol.ts';
-import { HEAT, HIDE, LECTURE, LURE, REDROOM, ROUND } from '../constants.ts';
-import { CLOTHES_FROM, doors, fromRed, furniture, heaters, inRed, landmarks, mounts, RED, roomAt, rooms, taps, toRed, walls, windows,
+import { HEAT, HIDE, LECTURE, LURE, REDROOM, ROUND, STAIRS } from '../constants.ts';
+import { ANOMALIES, TOP } from './stairs.ts';
+import { CLOTHES_FROM, doors, FRONT_OPEN, fromRed, frontDoor, landingWalls, onStairs, stairPoints, furniture, heaters, inRed, landmarks, mounts, RED, roomAt, rooms, taps, toRed, walls, windows,
   type Point, type Rect, type RoomId } from './apartment.ts';
 import { clues, redPoints, redSpots } from './red.ts';
-import type { ItemsView, RedState } from '../protocol.ts';
+import type { ItemsView, RedState, StairsView } from '../protocol.ts';
 import { onCamera } from './cameras.ts';
 import { onLayout } from './layout.ts';
 
@@ -12,7 +13,7 @@ const thermostat = furniture.find((piece) => piece.kind === 'thermostat')!.box;
 // Rebuilt in place when a furniture layout is applied (the boxes are the furniture's own objects, so a moved piece
 // is already where it stands; a hidden one leaves the list).
 const solids: Rect[] = [];
-const fillSolids = () => solids.splice(0, solids.length, ...walls, ...furniture.filter((piece) => piece.solid && !piece.hidden).map((piece) => piece.box));
+const fillSolids = () => solids.splice(0, solids.length, ...walls.filter((wall) => wall !== frontDoor), ...landingWalls, ...furniture.filter((piece) => piece.solid && !piece.hidden).map((piece) => piece.box));
 fillSolids();
 const clamp = (n: number, a: number, b: number) => Math.min(Math.max(a, n), b);
 export function distanceTo({ x, z }: Point, r: Rect) {
@@ -23,6 +24,7 @@ export function blocked(at: Point, closed: string[]): boolean {
   // The red room: Sebi's room again, with its door shut for good (the way out is USE on that door).
   if (inRed(at)) return roomAt(fromRed(at)) !== 'sebi' || blocked(fromRed(at), ['sebi']);
   return solids.some((box) => distanceTo(at, box) < RADIUS - 1e-8)
+    || !closed.includes(FRONT_OPEN) && distanceTo(at, frontDoor) < RADIUS - 1e-8
     || doors.some((door) => closed.includes(door.id) && distanceTo(at, door.box) < RADIUS - 1e-8);
 }
 
@@ -35,7 +37,7 @@ export function freeNear(at: Point, closed: string[]): Point {
     for (let i = 0; i < steps; i++) {
       const a = i / steps * 2 * Math.PI;
       const p = { x: Math.round((at.x + r * Math.cos(a)) * 1000) / 1000, z: Math.round((at.z + r * Math.sin(a)) * 1000) / 1000 };
-      if (inRed(p) === inRed(at) && !blocked(p, closed)) return p;
+      if (inRed(p) === inRed(at) && onStairs(p) === onStairs(at) && !blocked(p, closed)) return p;
     }
   }
   return { x: at.x, z: at.z };
@@ -65,6 +67,7 @@ function walk(pos: Point, dx: number, dz: number, closed: string[]): Point {
     const next = { x: current.x + dx / steps, z: current.z + dz / steps };
     for (let pass = 0; pass < 3; pass++) {
       for (const box of solids) slide(next, box);
+      if (!closed.includes(FRONT_OPEN)) slide(next, frontDoor);
       for (const door of doors) if (closed.includes(door.id)) slide(next, door.box);
     }
     if (!blocked(next, closed)) current = next;
@@ -143,6 +146,8 @@ export interface Scene {
   items?: ItemsView;
   /** M-027: the bag is full (no pick targets). */
   full?: boolean;
+  /** M-032: the climb, from the front door opening until the thermostat hangs at home. */
+  stairs?: Pick<StairsView, 'floor' | 'gate' | 'anomaly' | 'spotted'>;
   selected?: string;
 }
 
@@ -282,6 +287,12 @@ export function targetsInView(pos: Point, yaw: number, scene: Scene = {}) {
   if (place === 'floor' && scene.red?.at && !scene.carrying && Math.hypot(scene.red.at.x - pos.x, scene.red.at.z - pos.z) <= REDROOM.reach) {
     consider('take', 'thermostat', scene.red.at.x, scene.red.at.z);
   }
+  const stairs = scene.stairs;
+  if (stairs?.gate && onStairs(pos) && Math.hypot(stairPoints.up.x - pos.x, stairPoints.up.z - pos.z) <= STAIRS.reach) {
+    consider('up', 'stairs', stairPoints.up.x, stairPoints.up.z);
+  }
+  const odd = stairs?.anomaly && !stairs.spotted ? ANOMALIES.find((a) => a.id === stairs.anomaly) : undefined;
+  if (odd && roomAt(pos) === odd.room && Math.hypot(odd.x - pos.x, odd.z - pos.z) <= odd.reach) consider('anomaly', odd.id, odd.x, odd.z);
   const near = nearby(pos);
   // The thermostat on its wall (M-026: wherever Sebi last taped it): a target while it is off or taped; the empty
   // mount in Sebi's room for whoever carries it back from the red room.
@@ -292,7 +303,7 @@ export function targetsInView(pos: Point, yaw: number, scene: Scene = {}) {
   if (mounted && statBox && mountInReach(pos, stat.room)) {
     consider('thermostat', stat.room, statBox.x + statBox.w / 2, statBox.z + statBox.d / 2, !stat.on || stat.tape ? 0 : .7);
   }
-  const mount = near.thermostat && scene.carrying === 'thermostat' ? 'hang' : undefined;
+  const mount = near.thermostat && scene.carrying === 'thermostat' && (!stairs || stairs.floor >= TOP) ? 'hang' : undefined;
   function consider(kind: UseKind, id: string, x: number, z: number, handicap = 0, cone = Math.PI * .29) {
     const ranked = rank(pos, yaw, x, z, handicap, cone);
     if (ranked) candidates.push({ kind, id, ...ranked });
@@ -303,7 +314,7 @@ export function targetsInView(pos: Point, yaw: number, scene: Scene = {}) {
     // In the horror act Andrei's door is the red door: it does not open, it takes you through.
     const red = scene.act === 3 && door.id === RED.door;
     // Shut until he has set the thermostat in the ice and come back out.
-    if (red && (roomAt(pos) !== 'hall' || place === 'wall' || place === 'sebi')) continue;
+    if (red && (!!stairs?.floor || roomAt(pos) !== 'hall' || place === 'wall' || place === 'sebi')) continue;
     consider(red ? 'red' : 'door', door.id, door.box.x + door.box.w / 2, door.box.z + door.box.d / 2);
   }
   if (near.light) {

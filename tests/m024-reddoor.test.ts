@@ -33,7 +33,8 @@ const doorLeaf = doors.find((d) => d.id === RED.door)!.box;
 const doorMiddle = { x: doorLeaf.x + doorLeaf.w / 2, z: doorLeaf.z + doorLeaf.d / 2 };
 
 function setup(characters = ['alex', 'rada']) {
-  const room = new Room('REDD');
+  // M-032 put the stairwell between the red door and the wall: its own tests are in m032-stairs.test.ts.
+  const room = new Room('REDD', Date.now, { stairs: false });
   const tokens = characters.map((character, i) => {
     const joined = room.join('p' + i, 'REDD');
     room.pick('p' + i, character);

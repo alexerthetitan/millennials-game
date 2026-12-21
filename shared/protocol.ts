@@ -55,6 +55,8 @@ export interface ItemsView {
   drop?: { x: number; z: number; tick: number };
   /** The fuse is in: every light is on until this tick. */
   fuse?: number;
+  /** M-032: the grandmother's TV, playing here (a lure). */
+  oldTv?: { x: number; z: number };
 }
 
 /** M-026: the thermostat. It switches the heating on and off; Sebi turns it off at every alert and, from act 2, carries
@@ -111,12 +113,32 @@ export interface Snapshot {
   paused?: boolean;
   /** M-027: furniture, items and builds. */
   items?: ItemsView;
+  /** M-032: the climb, and the ticks it added to the round's clock. */
+  stairs?: StairsView;
+  extra?: number;
   /** M-028: the "Cine a dat drumul la căldură?" vote, while it runs and while its result is shown. */
   vote?: VoteView;
   /** M-028: a lecture's take, for everyone but the lectured player to vote on (only while they pick). */
   advice?: AdviceView;
   /** M-028: the end of a round: stars (won rounds) and the recap's titles. */
   recap?: RecapView;
+}
+/** M-032: `floor` 0 our flat with its door open, 1–3 the themed floors, 4 the one that looks like home, 5 home. */
+export interface StairsView {
+  floor: number;
+  /** Tick of arrival on this floor. */
+  since: number;
+  /** The way up is open: every living player is on the landing with what this floor asks for. */
+  gate: boolean;
+  /** Living players on the landing, and all of them. */
+  here: number;
+  all: number;
+  /** Someone holds this floor's item. */
+  found?: boolean;
+  /** Top floor: what is wrong here, whether it was spotted, and whether the loop has sent them back already. */
+  anomaly?: string;
+  spotted?: boolean;
+  looped?: boolean;
 }
 export interface VoteView {
   id: number;
@@ -193,7 +215,9 @@ export type UseKind = 'door' | 'light' | 'thermostat' | 'hide' | 'window' | 'clo
   | 'red' | 'clue' | 'exit' | 'take' | 'hang'
   /** M-027: open or shut a piece of furniture; pick an item up; put the selected item into a build spot; use the
    *  selected item; drop it (a long press on its slot). */
-  | 'open' | 'pick' | 'place' | 'item' | 'discard';
+  | 'open' | 'pick' | 'place' | 'item' | 'discard'
+  /** M-032: the flight up (everyone goes), and the top floor's anomaly. */
+  | 'up' | 'anomaly';
 /** `id`: the target the phone outlined; the server takes it when it is still valid from the player's pose.
  *  `pitch` is ignored since M-019 (the target is the nearest usable object in front); kept for older clients. */
 export interface UseRequest { kind: UseKind; yaw: number; id?: string; pitch?: number; slot?: number }
@@ -258,13 +282,15 @@ export interface LectureView {
 export type LureKind = 'clothes' | 'light' | 'water' | 'radiator' | 'zara' | 'cupon' | 'tv';
 export type SebiState = 'Routine' | 'GoToThermostat' | 'Investigate' | 'Lecture'
   | 'Debate' | 'Distracted' | 'EjectPlayer' | 'Stare' | 'Check' | 'Hunt' | 'Stuck' | 'Carry' | 'RedCheck'
-  | 'Signs' | 'Tea' | 'Relocate' | 'Ceiling';
+  | 'Signs' | 'Tea' | 'Relocate' | 'Ceiling' | 'Stairs';
 /** M-026: where Sebi is in his rhythm (see CYCLE). */
 export type CyclePhase = 'calm' | 'signs' | 'hunt' | 'release';
 export interface SebiSnapshot extends Intent {
   state: SebiState;
   /** M-029 step 4: he is on the ceiling of `room`, staring at its camera; `zoom` while the TV fills the screen with it. */
   ceiling?: { room: RoomId; zoom: boolean };
+  /** M-032: a floor below, out of sight. */
+  away?: boolean;
   activity: string;
   variant: number;
   alerts: number;

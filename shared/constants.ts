@@ -129,6 +129,11 @@ export const HIDE = { reach: .7 } as const;
 /** The red room (§7): `need` of the five differences crack the ice. Sebi looks in every `checkTicks`, sooner by
  *  `checkStep` per crack. Leaving before the ice is broken: hold USE on the door for `exitTicks` (it creaks).
  *  The thermostat's carrier walks at `carrySlow` of the normal speed. */
+/** M-032: the stairwell. Sebi reaches a floor `followTicks` after the group; the last `stepsTicks` he is on the stairs
+ *  (heard, and on the stairwell camera). `clockTicks`: added to the round's clock when the front door opens. The timer
+ *  light: on for `lightOn` seconds, off for `lightOff`. `quietTicks`: the slippers. */
+export const STAIRS = { followTicks: 40 * HZ, stepsTicks: 7 * HZ, clockTicks: 3 * 60 * HZ, reach: 1.2, lightOn: 25, lightOff: 7,
+  quietTicks: 30 * HZ } as const;
 export const REDROOM = {
   need: 3, checkTicks: 40 * HZ, checkStep: 6 * HZ, exitTicks: 3 * HZ, carrySlow: .7, ripTicks: 1.5 * HZ, reach: 1.1,
 } as const;

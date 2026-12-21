@@ -47,6 +47,30 @@ export const inRed = (at: Point) => at.x >= RED.dx - 1;
 export const toRed = <T extends Point>(at: T): T => ({ ...at, x: at.x + RED.dx });
 export const fromRed = <T extends Point>(at: T): T => ({ ...at, x: at.x - RED.dx });
 
+/** M-032: the stairwell landing, right outside the front door (metres). Every floor of the climb uses this one landing
+ *  and the flat's own coordinates. `w`, `d`: the floor one can walk on; the two flights go off its east side. */
+export const LANDING = { x: 7.258, z: 10.318, w: 3, d: 2.98 } as const;
+/** In the round's `closed` list: the front door stands open (it is the one door that is shut by default). */
+export const FRONT_OPEN = 'front:open';
+export const stairPoints = {
+  middle: { x: 8.75, z: 11.9 } as Point,
+  /** The foot of the flight up: USE here takes everyone up. */
+  up: { x: 10.2, z: 11.08 } as Point,
+  /** Sebi comes up the other flight: out of sight, and the top of it. */
+  below: { x: 12.7, z: 12.55 } as Point,
+  top: { x: 9.95, z: 12.55 } as Point,
+  /** Where the four stand on arrival, facing the flat's door. */
+  arrive: [{ x: 8.1, z: 11.9 }, { x: 8.75, z: 11.9 }, { x: 8.4, z: 12.6 }, { x: 9.1, z: 12.6 }] as Point[],
+};
+export const landingWalls: Rect[] = [
+  { x: LANDING.x + 1.1, z: 10.242, w: 2, d: .076 }, { x: LANDING.x - .08, z: LANDING.z, w: .08, d: LANDING.d },
+  { x: LANDING.x - .08, z: LANDING.z + LANDING.d, w: LANDING.w + .2, d: .08 }, { x: LANDING.x + LANDING.w, z: LANDING.z, w: .08, d: LANDING.d },
+];
+/** On the landing or its flights. */
+export const onStairs = (at: Point) => at.z >= LANDING.z - .02 && at.x >= LANDING.x && at.x < RED.dx - 1;
+/** Height of the flight down at x (Sebi climbing it). */
+export const stairHeight = (at: Point) => onStairs(at) ? -Math.max(0, at.x - LANDING.x - LANDING.w) * .62 : 0;
+
 // Areas run to the middle of the walls, so a doorway belongs to one side or the other.
 // The balcony (closed, glazed) is part of Sebi's room; both halls are one room, 'hall'.
 export const rooms = [
@@ -64,12 +88,17 @@ export type RoomId = typeof rooms[number]['id'];
 export function roomAt({ x, z }: Point): RoomId {
   // The red room takes Andrei's place: his door leads there, his camera shows it.
   if (x >= RED.dx - 1) return RED.door;
+  // M-032: so does the landing (his camera shows the stairwell during the climb).
+  if (onStairs({ x, z })) return RED.door;
   return rooms.find((room) => room.areas.some((r) =>
     x >= r.x && x < r.x + r.w && z >= r.z && z < r.z + r.d))?.id ?? 'hall';
 }
 
 // The plan draws a wall between the hall and the nook in front of Sebi's door (416-425 × 323-386);
 // video 2 walks straight through it, so the nook is open to the hall here.
+/** The front door: a wall for movement until the stairwell opens (M-032: FRONT_OPEN in the round's `closed` list). The
+ *  Blender shell draws it. */
+export const frontDoor = box(529, 749, 583, 754);
 export const walls = [
   // Sebi's room and the closed balcony
   box(73, 100, 394, 105), box(73, 105, 78, 401), box(73, 396, 394, 401),
@@ -96,8 +125,7 @@ export const walls = [
   // Bath 2 (filmed in video 3, plan v3.5)
   box(416, 754, 421, 872), box(416, 749, 440, 754), box(495, 749, 520, 754), box(515, 754, 520, 877),
   box(421, 872, 520, 877),
-  // The front door is shut for good: a wall for movement; the Blender shell (tools/blender/shell.py) draws it as a door.
-  box(529, 749, 583, 754),
+  frontDoor,
 ];
 
 // Door id = the room it leads into. The hall sees every door; a room only its own.
@@ -110,8 +138,7 @@ export const doors = [
   { id: 'gaming', box: box(416, 685, 425, 741), glass: false },
   { id: 'bath2', box: box(440, 749, 495, 754), glass: false },
 ] as const;
-/** The front door stays shut (drawn, never opened). The balcony doorway has no leaf. */
-export const frontDoor = box(529, 749, 583, 754);
+/** The balcony doorway has no leaf. */
 export const balconyDoorway = box(130, 168, 139, 231);
 
 /** Glazing for the look and the daylight bake. `sill`/`top` in metres above the floor. */
