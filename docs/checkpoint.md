@@ -2,7 +2,10 @@
 Card: vault Handoff/Task 32 - Stairwell loop.md. Main session writes the code; one Opus review of the full diff at the end.
 Base commit 248c3fb. Raw logs: logs/m032/. Design choices: docs/DECISIONS.md, M-032.
 - Rules of steps 1, 3, 4, 5, 6 (server, shared, tests/m032-stairs.test.ts): DONE, npm run check passes. Nothing drawn yet.
-- Landing, camera, floor looks, phone + TV text: IN PROGRESS (shared/stairwell.ts)
+- Landing, stairwell camera, front door leaf, floor looks, anomalies, phone + TV text: DONE (shared/stairwell.ts,
+  host/floorsign.ts); shots looked at: logs/m032/look/*.jpg (script stairs.ts).
+- Bot sims (scripts/sim-run.ts learns the climb) and the real-stack 2-phone round: IN PROGRESS (Sonnet, logs/m032/sims, logs/m032/round)
+- Then: perf look, Opus review of 248c3fb..HEAD, fixes, report.
 
 # Run (asked by Xer 2026-12-20): M-030 playtest-1 fixes → M-031 Sebi 3D model · DONE
 

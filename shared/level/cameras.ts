@@ -1,4 +1,4 @@
-import { furniture, RED, walls, WALL_HEIGHT, widen, type Point, type Rect, type RoomId } from './apartment.ts';
+import { furniture, LANDING, RED, walls, WALL_HEIGHT, widen, type Point, type Rect, type RoomId } from './apartment.ts';
 import { onLayout } from './layout.ts';
 
 export interface Feed {
@@ -31,10 +31,13 @@ export const feeds: Feed[] = [
 ].map((feed) => ({ ...feed, id: feed.id as RoomId, x: widen(feed.x), tx: widen(feed.tx) }));
 
 /** The feed as it is in this act: from the flip on, Andrei's camera is the red room's (the copy of Sebi's camera). */
-export function feedView(feed: Feed, act: number): Feed {
+export function feedView(feed: Feed, act: number, stairs = false): Feed {
   if (act !== 3 || feed.id !== RED.door) return feed;
+  if (stairs) return { ...feed, ...STAIR_CAMERA };
   return redFeed ??= redView(feed);
 }
+/** M-032: during the climb it is the stairwell's: from its south-west corner, over the door, the lift and both flights. */
+const STAIR_CAMERA = { x: LANDING.x + .2, z: LANDING.z + LANDING.d - .2, tx: 9.5, tz: 11.1 };
 let redFeed: Feed | undefined;
 function redView(feed: Feed): Feed {
   const { x, z, tx, tz } = feeds.find((entry) => entry.id === 'sebi')!;

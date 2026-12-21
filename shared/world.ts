@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import { CHARACTERS, COLORS, type Character } from './constants.ts';
 import { buildApartment } from './level/blockout.ts';
 import { TORCH, type ApartmentModel, type ThreeRenderer } from './level/model.ts';
-import { DOOR_ROOMS, furniture, inRed, RED, roomAt, rooms, taps, WALL_HEIGHT, walls, type RoomId } from './level/apartment.ts';
+import { DOOR_ROOMS, furniture, inRed, onStairs, RED, roomAt, rooms, stairHeight, taps, WALL_HEIGHT, walls, type RoomId } from './level/apartment.ts';
 import { createRedRoom } from './redroom.ts';
+import { createStairwell } from './stairwell.ts';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { PLAN, WIDEN } from './level/apartment.ts';
 import { LURE } from './constants.ts';
@@ -102,7 +103,7 @@ export const NIGHT = '#05080d';
  *  like a camera looking into the light). Phones have no bloom and keep the plain colour. */
 export const SKY_GAIN = 3.4;
 const NIGHT_FOG = new THREE.Color(NIGHT), RED_FOG = new THREE.Color('#16040a');
-const NOTHING: ReadonlySet<RoomId> = new Set();
+const NOTHING: ReadonlySet<RoomId> = new Set(), HALL: ReadonlySet<RoomId> = new Set(['hall']);
 
 export function createWorld(security = false) {
   const scene = new THREE.Scene();
@@ -196,6 +197,8 @@ export function createWorld(security = false) {
   let last: Snapshot | undefined;
   // Behind the red door (built from the loaded apartment; the blockout has no red room).
   let red: ReturnType<typeof createRedRoom> | undefined;
+  // M-032: outside the front door, and the floors' looks.
+  let stairs: ReturnType<typeof createStairwell> | undefined;
   let propRoom: RoomId | undefined;
   // Phones: the bathroom mirrors really reflect (each only while the eye is in its bathroom).
   const mirrors: { room: RoomId; glass: Reflector }[] = [];
@@ -251,6 +254,8 @@ export function createWorld(security = false) {
     scene.add(loaded.root);
     red = createRedRoom(loaded, !security);
     scene.add(red.holder, red.thermostat);
+    stairs = createStairwell(loaded, !security);
+    scene.add(stairs.group);
     // M-030 step 7: after the red copy (it copies Sebi's room shut), the pieces' own parts swing and slide.
     props.attach(loaded);
     lamp.caster(red.thermostat);
@@ -350,6 +355,7 @@ export function createWorld(security = false) {
     heat.update(state, performance.now());
     props.update(state, performance.now(), me ? state.players.find((p) => p.character === me) : undefined);
     tvs.update(state, horror);
+    stairs?.update(state, performance.now());
     if (red) {
       const at = red.update(state, me, performance.now());
       propRoom = at && roomAt(at);
@@ -361,15 +367,15 @@ export function createWorld(security = false) {
     const sebi = state.sebi;
     // M-026: in the horror act the cameras lose him during a hunt (the TV only; the phones still see him).
     const lostOnCameras = security && horror && sebi?.cycle?.phase === 'hunt';
-    npcRoom = sebi && !lostOnCameras ? roomAt(sebi) : undefined;
-    npc.group.visible = !!sebi && !lostOnCameras;
+    npcRoom = sebi && !sebi.away && !lostOnCameras ? roomAt(sebi) : undefined;
+    npc.group.visible = !!sebi && !sebi.away && !lostOnCameras;
     // M-026: the signs of a hunt: the lights of the room he stands in flicker.
     const signs = sebi?.cycle?.phase === 'signs' ? roomAt(sebi) : undefined;
     flicker(signs, signs ? flickerLevel(performance.now()) : 1);
     if (sebi) {
       // M-029 step 4 (§8): on the ceiling, upside down, a slight sway (no cling animation: a static pose), no name tag.
       const up = !!sebi.ceiling;
-      npc.group.position.set(sebi.x, up ? WALL_HEIGHT - .02 : 0, sebi.z);
+      npc.group.position.set(sebi.x, up ? WALL_HEIGHT - .02 : stairHeight(sebi), sebi.z);
       npc.group.rotation.set(up ? Math.PI : 0, up ? sebi.yaw + Math.PI : sebi.yaw, up ? .05 * Math.sin(performance.now() / 700) : 0, 'YXZ');
       npc.tag.visible = !up;
       npc.material.color.set(palette.sebi).multiplyScalar(state.dark.includes(npcRoom!) ? .4 : 1);
@@ -437,6 +443,8 @@ export function createWorld(security = false) {
     tvs.prepare();
     props.group.traverse((o) => { o.visible = true; });
     if (red) red.holder.visible = red.thermostat.visible = true;
+    stairs?.prepare();
+    for (const texture of stairs?.textures ?? []) renderer.initTexture(texture);
     murk.visible = true;
     for (const { glass } of mirrors) glass.visible = true;
     // The phone's shadow catcher and lamp pools too (also in the mirrors' variant).
@@ -477,7 +485,7 @@ export function createWorld(security = false) {
       for (const caster of casters) lamp.caster(caster);
       // The red room too (30 m east, out of every camera's view until the flip): its props are drawn for real
       // here, or the WebGPU TV builds their pipelines at the flip (M-024/M-025 testers: 3 of them).
-      for (const object of [...casters, ...red ? [red.holder] : []]) {
+      for (const object of [...casters, ...red ? [red.holder] : [], ...stairs ? [stairs.group] : []]) {
         object.traverse((node) => { if (node.frustumCulled) { culled.push(node); node.frustumCulled = false; } });
       }
       // An empty draw range (the cracks before the first find) would be an empty draw, a GPU warning: one segment.
@@ -510,8 +518,9 @@ export function createWorld(security = false) {
   }
   function showRoom(id: RoomId) {
     // From the flip on, Andrei's camera is the red room's: nothing of the flat is in its picture.
-    const behind = horror && id === RED.door;
-    const seen = behind ? NOTHING : SEEN_FROM.get(id)!;
+    const behind = horror && id === RED.door, out = behind && !!stairs?.climbing;
+    // M-032: during the climb it is the stairwell's, looking in through the open front door.
+    const seen = out ? HALL : behind ? NOTHING : SEEN_FROM.get(id)!;
     fogFor(id);
     lamp.aim(behind ? undefined : id, !horror && !darkRooms.includes(id));
     // Only what stands in the lit room casts (walls do not stop the key light).
@@ -519,7 +528,7 @@ export function createWorld(security = false) {
     if (red) lamp.caster(red.thermostat, propRoom === id);
     if (model) for (const [room, nodes] of model.byRoom) for (const node of nodes) node.visible = seen.has(room);
     if (red) {
-      red.holder.visible = behind;
+      red.holder.visible = behind && !out;
       if (wallGone) for (const mesh of model!.thermostat) mesh.visible = false;
       red.thermostat.visible = propRoom !== undefined && (propRoom === id || seen.has(propRoom));
     }
@@ -528,6 +537,7 @@ export function createWorld(security = false) {
     piles.forEach((pile, i) => { pile.visible = pileRooms[i] !== undefined && seen.has(pileRooms[i]!); });
     for (const stream of streams.values()) stream.mesh.visible = stream.on && seen.has(stream.room);
     props.show(seen);
+    stairs?.show(seen, out || id === 'hall');
   }
   /** Phones: the red room is only drawn for an eye that is inside it. */
   function view(eye: { x: number; z: number }, yaw?: number) {
@@ -540,7 +550,7 @@ export function createWorld(security = false) {
     lamp.caster(npc.group, npcRoom === eyeRoom);
     piles.forEach((pile, i) => lamp.caster(pile, pileRooms[i] === eyeRoom));
     if (red) lamp.caster(red.thermostat, propRoom === eyeRoom);
-    for (const { room, glass } of mirrors) glass.visible = room === eyeRoom;
+    for (const { room, glass } of mirrors) glass.visible = room === eyeRoom && !onStairs(eye);
     fogFor(eyeRoom, inRed(eye));
   }
   /** M-031: load Sebi's final model into his group (the world keeps the capsule until it is in, or if it fails). */
@@ -563,6 +573,7 @@ export function createWorld(security = false) {
     props.dispose();
     tvs.dispose();
     red?.dispose();
+    stairs?.dispose();
     for (const { glass } of mirrors) glass.dispose();
     TORCH.value = 0;
     model?.dispose();
@@ -575,5 +586,5 @@ export function createWorld(security = false) {
     });
   }
   return { scene, update, showRoom, attach, prepare, dispose, setSpectator, view, setSkyGain, get model() { return model; },
-    get redShapes() { return red?.shapes; }, useSebi, get sebi() { return sebiModel; }, heatShapes: heat.shapes, propShapes: props.shapes, setTorch, keyLight: lamp.light };
+    get redShapes() { return red?.shapes; }, get stairShapes() { return stairs?.shapes; }, useSebi, get sebi() { return sebiModel; }, heatShapes: heat.shapes, propShapes: props.shapes, setTorch, keyLight: lamp.light };
 }

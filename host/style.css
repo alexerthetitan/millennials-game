@@ -104,3 +104,10 @@
 @keyframes inset-in { from { opacity: 0; transform: translateY(8%) scale(.92) } }
 @keyframes inset-zoom { from { transform: scale(.34); opacity: .4 } }
 @media (prefers-reduced-motion: reduce) { .monitor .tv-inset.red, .monitor .tv-inset.zoom { animation: none } }
+
+/* M-032: the floor the group just reached. */
+.monitor .tv-floor { position: absolute; inset: 0; z-index: 8; display: grid; place-content: center; justify-items: center; gap: 1.2vh;
+  pointer-events: none; background: #000a; color: #f4ecd4; text-align: center; font-family: "Avenir Next", system-ui, sans-serif }
+.monitor .tv-floor[hidden] { display: none }
+.monitor .tv-floor strong { font-size: 13vw; line-height: 1; font-weight: 900 }
+.monitor .tv-floor span { font-size: 3vw; font-weight: 700 }

@@ -14,7 +14,7 @@ import { createOutline } from './outline.ts';
 import { lectureScreen } from './lecture.ts';
 import { pollCard } from './poll.ts';
 import type { Snapshot } from '../shared/protocol.ts';
-import { caught, controls, desktop as keyboard, hiding, itemNames, monitor, redDoor, ro, roomNames } from '../shared/strings.ro.ts';
+import { caught, controls, desktop as keyboard, hiding, itemNames, monitor, redDoor, ro, roomNames, stairwell } from '../shared/strings.ro.ts';
 import { createWorld } from '../shared/world.ts';
 import { startApartment } from '../shared/level/loading.ts';
 import { createHand } from './hand.ts';
@@ -22,6 +22,8 @@ import { itemIcons } from '../shared/items/models.ts';
 import { ACTS, HABIT, ITEMS, REDROOM, RUN } from '../shared/constants.ts';
 import { inRed, RED } from '../shared/level/apartment.ts';
 import { CAMERA, feeds, feedView } from '../shared/level/cameras.ts';
+import { HOME } from '../shared/level/stairs.ts';
+import { FRONT_OPEN, onStairs } from '../shared/level/apartment.ts';
 import { createVoice } from '../shared/voice.ts';
 import { lateness } from '../shared/late.ts';
 import { settings, type Device } from './device.ts';
@@ -203,6 +205,11 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const kind = picked === undefined ? undefined : pocket[picked];
     if (!kind) return undefined;
     const name = itemNames[kind];
+    // M-032: the floors' items are for home; on the climb only the sweater and the tea work (as on the server).
+    if (latest.stairs && latest.stairs.floor < HOME && kind !== 'pulover' && kind !== 'ceai') return undefined;
+    if (kind === 'papuci') return { kind: 'item' as const, text: controls.wear, aria: stairwell.slippers };
+    if (kind === 'bunica' && !latest.items?.oldTv) return { kind: 'item' as const, text: controls.tvOn, aria: stairwell.granny };
+    if (kind === 'boiler' && latest.temperature < ROUND.target) return { kind: 'item' as const, text: controls.start, aria: stairwell.boiler };
     if (target?.kind === 'place') return { kind: 'place' as const, text: controls.place, aria: controls.placePart(name) };
     if (kind === 'zara' || kind === 'cupon' || kind === 'haine') return { kind: 'item' as const, text: controls.throwIt, aria: controls.throwItem(name) };
     if (kind === 'telecomanda' && roomAt(at) === 'living' && !latest.items?.tv.living) return { kind: 'item' as const, text: controls.tvOn, aria: controls.remote };
@@ -335,7 +342,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (!model || disposed) return;
     world.scene.remove(outline.mesh);
     outline.dispose();
-    outline = createOutline(new Map([...targetShapes(), ...model.shapes, ...world.redShapes ?? [], ...world.heatShapes, ...world.propShapes]));
+    outline = createOutline(new Map([...targetShapes(), ...model.shapes, ...world.redShapes ?? [], ...world.stairShapes ?? [], ...world.heatShapes, ...world.propShapes]));
     world.scene.add(outline.mesh);
     aimed.key = undefined;
   });
@@ -494,6 +501,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (!online || held) return;
     if (action && picked !== undefined) {
       socket.emit('interact', { kind: action.kind, yaw, id: action.kind === 'place' ? selected!.id : pocket[picked], slot: picked });
+      if (pocket[picked] === 'papuci') toast(stairwell.quiet, 4000);
       return;
     }
     if (selected && selected.kind !== 'radiator') socket.emit('interact', { kind: selected.kind, yaw, id: selected.id });
@@ -690,22 +698,24 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (root.classList.contains('horror') !== (state.act === 3)) root.classList.toggle('horror', state.act === 3);
     if (root.classList.contains('heating') !== state.heating) root.classList.toggle('heating', state.heating);
     if (ghost) hauntPanel(player, state);
-    local.reconcile(player, ghost ? [] : state.closed, performance.now());
+    local.reconcile(player, ghost ? outdoors(state) : state.closed, performance.now());
     const degrees = monitor.degrees(state.temperature);
     if (reading.textContent !== degrees) {
       reading.textContent = degrees;
       gauge.style.width = 100 * state.temperature / ROUND.target + '%';
     }
   }
+  /** M-032: a ghost floats through every door, and through the front one only while it is open (like the server's). */
+  const outdoors = (state: Snapshot) => state.closed.includes(FRONT_OPEN) ? [FRONT_OPEN] : [];
   function updateAim(player: { x: number; z: number }, now: number) {
-    const room = inRed(player) ? redDoor.room : roomNames[roomAt(player)];
+    const room = onStairs(player) ? stairwell.room : inRed(player) ? redDoor.room : roomNames[roomAt(player)];
     if (label.textContent !== room) label.textContent = room;
     // No aim point: the target is the nearest usable object in front. Hidden, the only action is to come out:
     // no outline, USE stays live.
     const kind = picked === undefined ? undefined : pocket[picked];
     const options = held || ghost || inside ? [] : allTargets(player, yaw, { windows: latest.windows, carrying,
       act: latest.act, red: latest.red, sebi: approachable(latest.sebi) ? latest.sebi : undefined, heat: latest.heat,
-      items: latest.items, selected: kind, full: pocket.length >= ITEMS.slots });
+      items: latest.items, selected: kind, full: pocket.length >= ITEMS.slots, stairs: latest.stairs });
     // M-030 step 2: a held valve stays the target while it is still one in front (the server counts on it the same way).
     const kept = pressing && grip ? options.find((o) => o.kind === 'radiator' && o.id === grip) : undefined;
     if (pressing && grip && !kept) grip = undefined;
@@ -715,7 +725,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // M-030 step 5: a full bag in front of an item says so (it used to be a grey "USE").
     const full = !selected && !held && !ghost && !hidden && pocket.length >= ITEMS.slots
       && allTargets(player, yaw, { windows: latest.windows, carrying, act: latest.act, red: latest.red, heat: latest.heat,
-        items: latest.items, selected: kind })[0]?.kind === 'pick';
+        items: latest.items, selected: kind, stairs: latest.stairs })[0]?.kind === 'pick';
     // A barricaded door does not open for anyone while the boards hold.
     if (selected?.kind === 'door' && selected.id === BARRICADE_DOOR
       && latest.items?.builds.some((b) => b.id === 'barricade' && b.until !== undefined && !b.done)) selected = undefined;
@@ -761,6 +771,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       : selected.kind === 'red' ? controls.redDoor : selected.kind === 'exit' ? controls.leave
       : selected.kind === 'take' ? controls.takeThermostat : selected.kind === 'hang' ? controls.hangUp
       : selected.kind === 'clue' ? controls.touch
+      : selected.kind === 'up' ? stairwell.goUp : selected.kind === 'anomaly' ? stairwell.notHome
       : closed ? controls.open : controls.close));
     root.dataset.target = action ? action.kind + ':' + (selected?.id ?? pocket[picked!]) : selected ? selected.kind + ':' + selected.id + ':' + state : '';
     use.disabled = !selected && !action || !!occupant || working && !action;
@@ -776,10 +787,10 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     stats?.frame(now);
     const state = clock.sample(now);
     const wish = intent();
-    const player = local.frame(wish, ghost ? [] : latest.closed, now,
+    const player = local.frame(wish, ghost ? outdoors(latest) : latest.closed, now,
       (ghost ? .7 : slowed ? HABIT.sweaterSlow : 1) * (carrying === 'thermostat' ? REDROOM.carrySlow : 1));
     if (ghost) {
-      const { x, z, tx, tz } = feedView(feeds[feed], latest.act);
+      const { x, z, tx, tz } = feedView(feeds[feed], latest.act, !!latest.stairs);
       camera.position.set(x, CAMERA.height, z);
       camera.lookAt(tx, CAMERA.aimHeight, tz);
     } else {

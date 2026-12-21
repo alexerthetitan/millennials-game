@@ -67,6 +67,27 @@ let horrorLook = false;
 let darkLook: readonly string[] = [];
 /** The look now: act 3 or not, and the rooms switched off. */
 export const currentLook = () => ({ horror: horrorLook, dark: darkLook });
+/** M-032: a floor of the climb tints every room (and the phones' torch); `level` dims them all (its flicker). */
+const THEMES: Record<string, { tint: string; gain: number; torch: string }> = {
+  unicorn: { tint: '#ff9ed8', gain: 2.1, torch: '#ffc4e8' },
+  bunica: { tint: '#ffcf94', gain: 1.7, torch: '#ffe2ba' },
+  gore: { tint: '#ff8d80', gain: 1.6, torch: '#ffc9c0' },
+};
+let theme: { id: string; level: number } | undefined;
+/** The colour of the phones' torch (model.ts torchPatch). */
+export const TORCH_TINT = { value: new THREE.Color(1, 1, 1) };
+export function setTheme(id: string | undefined, level = 1) {
+  if (theme?.id === id && (theme?.level ?? 1) === level) return;
+  theme = id === undefined ? undefined : { id, level };
+  TORCH_TINT.value.set(id === undefined ? '#ffffff' : THEMES[id].torch);
+  setLook(horrorLook);
+}
+function themed(light: RoomLight) {
+  if (!theme) return;
+  const { tint, gain } = THEMES[theme.id];
+  light.tint.value.multiply(themeColour.set(tint)).multiplyScalar(gain * theme.level);
+}
+const themeColour = new THREE.Color();
 /** Acts 1–2 (`horror` false) or act 3; `dark`: rooms whose switch is off (their 'off' lightmap is already dark,
  *  so they take the near-neutral curve too). Called at load, at the flip and on every switch. */
 export function setLook(horror: boolean, dark: readonly string[] = darkLook) {
@@ -77,6 +98,7 @@ export function setLook(horror: boolean, dark: readonly string[] = darkLook) {
     const light = lights.get(id)!;
     light.curve.value = look.curve;
     light.tint.value.set(look.tint).multiplyScalar(look.gain);
+    themed(light);
   }
 }
 setLook(false);
@@ -92,6 +114,7 @@ export function flicker(room: RoomId | undefined, level: number) {
 function tintAt(room: RoomId, level: number) {
   const look = horrorLook || darkLook.includes(room) ? HORROR_LOOK : LOOK[room];
   lights.get(room)!.tint.value.set(look.tint).multiplyScalar(look.gain * level);
+  themed(lights.get(room)!);
 }
 /** A failing bulb: mostly on, short dips, now and then nearly out. */
 export function flickerLevel(ms: number) {

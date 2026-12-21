@@ -17,7 +17,7 @@ export const floorOf = (floor: number): Floor | undefined => FLOORS[floor - 1];
 /** The one thing wrong on the top floor. `y`, `w`, `h`: the picture on its wall; `normal`: the way it faces. */
 export interface Anomaly extends Point { id: 'portrait' | 'clock' | 'door'; room: RoomId; y: number; w: number; h: number; normal: Point; reach: number }
 export const ANOMALIES: readonly Anomaly[] = [
-  { id: 'portrait', room: 'living', x: 10.2, z: 4.66, y: 1.75, w: .7, h: .95, normal: { x: 0, z: -1 }, reach: 1.7 },
+  { id: 'portrait', room: 'living', x: 10.12, z: 4.66, y: 1.78, w: .5, h: .9, normal: { x: 0, z: -1 }, reach: 1.7 },
   { id: 'clock', room: 'kitchen', x: 8.84, z: 5.58, y: 1.35, w: .5, h: .24, normal: { x: 0, z: 1 }, reach: 1.4 },
   { id: 'door', room: 'hall', x: 8.35, z: 7.5, y: .95, w: .62, h: 1.9, normal: { x: -1, z: 0 }, reach: 1.4 },
 ];

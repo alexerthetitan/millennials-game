@@ -8,7 +8,7 @@ import { torchPatch, type ApartmentModel } from './level/model.ts';
 import { clues, redPoints, redSpots } from './level/red.ts';
 import type { RedState, Snapshot } from './protocol.ts';
 
-function canvas(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) {
+export function canvas(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) {
   const el = document.createElement('canvas');
   el.width = w;
   el.height = h;
@@ -19,7 +19,7 @@ function canvas(w: number, h: number, draw: (c: CanvasRenderingContext2D) => voi
 }
 
 /** A scroll with Sebi's face where the brush painting was. */
-function face(c: CanvasRenderingContext2D) {
+export function face(c: CanvasRenderingContext2D) {
   c.fillStyle = '#d9cfb4';
   c.fillRect(0, 0, 128, 288);
   c.fillStyle = '#5a1712';
@@ -87,7 +87,7 @@ function feed(c: CanvasRenderingContext2D) {
 }
 
 /** Lit only by the torch on phones (like the rest of the dark flat); a dim picture of itself on the TV. */
-function prop(options: THREE.MeshBasicMaterialParameters, phone: boolean, glow = .16) {
+export function prop(options: THREE.MeshBasicMaterialParameters, phone: boolean, glow = .16) {
   const material = new THREE.MeshBasicMaterial(options);
   if (phone) {
     material.onBeforeCompile = (shader) => {

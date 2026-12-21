@@ -151,6 +151,8 @@ export const stairwell = {
   spotted: 'Nu e acasă! Înapoi pe scară, încă un etaj',
   sebi: 'Sebi urcă pe scară!',
   lift: 'DEFECT',
+  carried: 'Termostatul e la voi',
+  goUp: 'Urcă pe scară', notHome: 'Asta nu e acasă',
   quiet: 'Papuci în picioare: nu te aude 30 s',
   slippers: 'Pune papucii', granny: 'Pornește televizorul Bunicii', boiler: 'Pornește boilerul: +1 °C',
 };

@@ -18,6 +18,7 @@ import { nextFocus, type Focus } from './focus.ts';
 import { createBanner } from './votes.ts';
 import type { Recorder } from './recorder.ts';
 import { createInset } from './inset.ts';
+import { createFloorSign } from './floorsign.ts';
 
 type Region = { x: number; y: number; w: number; h: number };
 
@@ -151,6 +152,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   const snow = createStatic(host);
   const banner = createBanner(host);
   const inset = createInset(host);
+  const sign = createFloorSign(host);
   banner.update(first);
   let gone = false;
   const giveBack = () => {
@@ -173,7 +175,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   let disposed = false;
   const regions: Region[] = [];
   let full = true;
-  let aimedAct = 1;
+  let aimedAct = 1, aimedStairs = false;
   let wasOffscreen = false;
   let captured = false;
 
@@ -268,11 +270,12 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       }
       previous = now;
       const state = clock.sample(now);
-      if (state.act !== aimedAct) {
+      if (state.act !== aimedAct || !!state.stairs !== aimedStairs) {
         // The flip moves Andrei's camera behind the red door.
         aimedAct = state.act;
+        aimedStairs = !!state.stairs;
         feeds.forEach((feed, i) => {
-          const { x, z, tx, tz } = feedView(feed, state.act);
+          const { x, z, tx, tz } = feedView(feed, state.act, aimedStairs);
           cameras[i].position.set(x, CAMERA.height, z);
           cameras[i].lookAt(tx, CAMERA.aimHeight, tz);
           cameras[i].updateMatrixWorld();
@@ -332,6 +335,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
     stats?.snapshot();
     clock.push(state);
     banner.update(state);
+    sign.update(state);
     if ((state.act === 3) !== horror) host.classList.toggle('horror', horror = state.act === 3);
   }, sting() { void snow.play(ACTS.stingMs); },
   /** M-031: the TV's voice started a line: Sebi's mouth follows the sound. */
@@ -340,6 +344,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
     snow.dispose();
     banner.dispose();
     inset.dispose();
+    sign.dispose();
     window.removeEventListener('resize', resize);
     if (backend) {
       backend.renderer.setAnimationLoop(null);

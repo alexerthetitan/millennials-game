@@ -1,10 +1,11 @@
 import { COLORS, HZ, REDROOM, ROUND, type Character } from '../shared/constants.ts';
-import { monitor, redDoor, ro, roomNames, voice } from '../shared/strings.ro.ts';
+import { monitor, redDoor, ro, roomNames, stairwell, voice } from '../shared/strings.ro.ts';
 import { heaters, RED, roomAt } from '../shared/level/apartment.ts';
 import { redObjective } from '../shared/highlight.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 import { feeds, roomOccupants, timer, two } from './cameras.ts';
 import { lost } from './focus.ts';
+import { floorName } from './floorsign.ts';
 
 const cream = '#fff6db';
 const navy = '#111e2c';
@@ -114,6 +115,7 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     const opened = state.heat?.open.length ?? 0;
     // M-026: the heating, most pressing first: the finale, the thermostat (moving, just moved, taped, off), the radiators.
     const status = hot && state.temperature >= ROUND.target ? monitor.hold(Math.ceil((ROUND.holdTicks - state.holdTicks) / HZ))
+      : state.stairs && state.red?.thermostat === 'carried' ? stairwell.carried
       : away ? redDoor.behind
       : stat?.carried ? monitor.thermostatMoving
       : stat?.shown && where ? monitor.thermostatMoved(where)
@@ -153,7 +155,9 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     const objective = state.red && redObjective(state)
       + (state.red.thermostat === 'ice' ? ' · ' + redDoor.ice(Math.min(state.red.found.length, REDROOM.need), REDROOM.need) : '');
     // One line, most pressing first: the alert, the gas-bill safe window, an open window, the next alert.
-    const watch = state.tick < flashUntil ? monitor.alert
+    // M-032: on the climb the objective comes first, and Sebi on the stairs before it.
+    const watch = state.stairs && objective ? npc?.state === 'Stairs' && !npc.away ? stairwell.sebi : objective
+      : state.tick < flashUntil ? monitor.alert
       // M-026: the signs and the hunt beat everything; the tea is a safe window like the gas bill.
       : phase === 'signs' ? monitor.signs
       : phase === 'hunt' ? monitor.hunting
@@ -294,7 +298,7 @@ export function createOverlay(canvas: HTMLCanvasElement) {
       debug && npc?.seen.length, ...roster, [...hiding].join(), [...away].join(), state.windows.join(), npc?.left, state.knock && state.tick - state.knock.tick < 2 * HZ && state.knock.tick,
       speaking && said, state.act, state.red?.thermostat, state.red?.found.length,
       state.heat?.open.join(), JSON.stringify(state.heat?.thermostat), state.heat?.thermostat.shown && state.tick % 10 < 6,
-      state.players.find((p) => p.carrying === 'thermostat')?.character].join('|');
+      state.players.find((p) => p.carrying === 'thermostat')?.character, JSON.stringify(state.stairs), npc?.away].join('|');
     if (key === previous) return;
     previous = key;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -315,12 +319,13 @@ export function createOverlay(canvas: HTMLCanvasElement) {
       ctx.fillStyle = fade;
       ctx.fillRect(0, 0, w, h);
       // The camera behind the red door has no name, and its picture is red.
-      const behind = state.act === 3 && id === RED.door;
+      const landing = !!state.stairs && id === RED.door;
+      const behind = state.act === 3 && id === RED.door && !landing;
       if (behind) {
         ctx.fillStyle = '#7a000030';
         ctx.fillRect(0, 0, w, h);
       }
-      const name = behind ? redDoor.room : roomNames[id];
+      const name = landing ? stairwell.room + (state.stairs!.floor ? ' · ' + floorName(state.stairs!.floor) : '') : behind ? redDoor.room : roomNames[id];
       if (state.act === 3) {
         // Room names on torn strips of paper, a red dot in front.
         ctx.font = '800 28px "Avenir Next", system-ui, sans-serif';

@@ -454,3 +454,18 @@
   the phone (412×915, CPU 4×) holds 120 fps either way; uncapped, TV low −4.4 %, medium −0.8 %, high +2.4 % (noise),
   phone 130 → 122 fps. Under the 10 % bar and far over 30 fps on the phone, so no LOD. The uncapped series was cut short
   (TV low and medium had one or two pairs; a third and fourth were being added when the run was stopped).
+
+## M-032 · Scara blocului (2026-12-21)
+- Per-step commits: the server rules of steps 1, 3, 4, 5 and 6 share the same files, so they are one commit; the landing, floor looks and screen text (steps 2, 3, 6) are the next one. The Opus review runs once, on the full diff (Xer's prompt overrides AGENTS.md's review per commit).
+- The landing is real floor right outside the real front door (its door is in `closed` as the token `front:open` while it stands open), so movement, sight and Sebi's paths need no special case. Its camera replaces Andrei's on the TV during the climb.
+- The "inner hall door" that shuts is Sebi's (the way to the thermostat's wall): it does not open from the hall while the front door waits for the group.
+- Every floor is the same flat at the same coordinates. Home (doors, windows, radiators, items, clothes) is put away on the first flight and comes back untouched on the last one.
+- The way up opens with every living, connected player on the landing, one of them with the thermostat, and the floor's item in a living player's bag (design §4: "You find the item and then go up"). Ghosts and dropped phones come along and are not waited for. USE on the flight by any of them takes everyone up.
+- The items work at home only (as the card says), so nobody can waste one on the way; the sweater and the tea still work on the climb.
+- cheia de la boiler: the card gives a choice; +1 °C at once was the simpler one (no locked spot in the flat). papuci: no running noise for 30 s. telecomanda Bunicii: her small TV appears where the player stands and lures him once.
+- Top floor: one of three anomalies (Sebi's picture in the living room, 23:00 on the fridge, a red door in the hall). A miss = going up without spotting it, or hanging the thermostat there: back to the landing once with another anomaly; a second miss leads home anyway. Going up asks that someone has walked into the flat on this visit.
+- The carrier may hide and search furniture during the climb (a solo player always holds the thermostat).
+- Sebi: a `Stairs` state on every arrival, home included: 33 s out of sight, 7 s on the lower flight (visible, steps on every screen), then a hunt. If everyone is still on the landing he comes there.
+- At home the front door shuts once the thermostat hangs, Sebi is in and he holds nobody; whoever is still outside is put in the hall.
+- Clock: +3 min when the front door opens, so acts 1–2 keep their M-030 timing; the third star's limit moves by the same 3 min.
+- Looks: a tint per floor on every baked surface and on the phones' torch, plus flat pictures and a few boxes, all built at load. The gore is flat red paint shapes.

@@ -16,7 +16,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { CLOTHES_FROM, DOOR_ROOMS, PLAN, rooms, straddlers, taps, unwiden, WIDEN, widen, type RoomId } from './apartment.ts';
 import { hideSpots } from './motion.ts';
 import { containerById, containers } from './items.ts';
-import { CURVE_PARS, curved, curveUniforms, currentLook, roomLight, setLook, type RoomLight } from './look.ts';
+import { CURVE_PARS, curved, curveUniforms, currentLook, roomLight, setLook, type RoomLight, TORCH_TINT } from './look.ts';
 import { centreOf, currentLayout, defaultBox, LOCKED, pending, type Layout } from './layout.ts';
 
 const ROOM_IDS: ReadonlySet<string> = new Set(rooms.map((r) => r.id));
@@ -220,19 +220,20 @@ export const TORCH = { value: 0 };
 /** `room`: whose lightmap curve (look.ts) the material's lightmap goes through; none = as baked. */
 export function torchPatch(shader: THREE.WebGLProgramParametersWithUniforms, room?: RoomId) {
   shader.uniforms.torch = TORCH;
+  shader.uniforms.torchTint = TORCH_TINT;
   curveUniforms(shader, room);
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', '#include <common>\nvarying vec3 vTorch;')
     .replace('#include <project_vertex>', '#include <project_vertex>\nvTorch = mvPosition.xyz;');
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', '#include <common>\nuniform float torch;\nvarying vec3 vTorch;\n' + CURVE_PARS)
+    .replace('#include <common>', '#include <common>\nuniform float torch;\nuniform vec3 torchTint;\nvarying vec3 vTorch;\n' + CURVE_PARS)
     .replace('lightMapTexel.rgb * lightMapIntensity * RECIPROCAL_PI', curved('lightMapTexel.rgb') + ' * lightMapIntensity * RECIPROCAL_PI')
     .replace('#include <envmap_fragment>', `float torchDistance = length( vTorch );
 	float torchAxis = - vTorch.z / max( torchDistance, 1e-4 );
 	float torchBeam = smoothstep( 0.78, 0.96, torchAxis ) / ( 1.0 + 0.2 * torchDistance * torchDistance );
 	// Dimmer on what is right in front of the lens: a wall at arm's length must not burn out to white.
 	torchBeam *= mix( 0.42, 1.0, smoothstep( 0.3, 1.6, torchDistance ) );
-	outgoingLight += diffuseColor.rgb * torch * torchBeam * 1.35;
+	outgoingLight += diffuseColor.rgb * torch * torchBeam * 1.35 * torchTint;
 	#include <envmap_fragment>`);
 }
 

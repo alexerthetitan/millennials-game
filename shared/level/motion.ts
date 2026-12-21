@@ -292,7 +292,8 @@ export function targetsInView(pos: Point, yaw: number, scene: Scene = {}) {
     consider('up', 'stairs', stairPoints.up.x, stairPoints.up.z);
   }
   const odd = stairs?.anomaly && !stairs.spotted ? ANOMALIES.find((a) => a.id === stairs.anomaly) : undefined;
-  if (odd && roomAt(pos) === odd.room && Math.hypot(odd.x - pos.x, odd.z - pos.z) <= odd.reach) consider('anomaly', odd.id, odd.x, odd.z);
+  if (odd && roomAt(pos) === odd.room && Math.hypot(odd.x - pos.x, odd.z - pos.z) <= odd.reach
+    && !throughWall(pos, { x: odd.x + odd.normal.x * .1, z: odd.z + odd.normal.z * .1, w: 0, d: 0 })) consider('anomaly', odd.id, odd.x, odd.z);
   const near = nearby(pos);
   // The thermostat on its wall (M-026: wherever Sebi last taped it): a target while it is off or taped; the empty
   // mount in Sebi's room for whoever carries it back from the red room.
