@@ -1,4 +1,10 @@
-# Run (asked by Xer 2026-12-20): M-030 playtest-1 fixes → M-031 Sebi 3D model · IN PROGRESS
+# Run (asked by Xer 2026-12-20): M-030 playtest-1 fixes → M-031 Sebi 3D model · DONE
+
+STATUS: DONE. Nothing to resume. M-030 committed (last d09c96a), M-031 committed (3 commits, see git log),
+reports in the vault: Codex/Reports/M-030 - report.md and Codex/Reports/M-031.md; Codex/PROGRESS.md updated.
+Waiting for Xer's review; do not start another card.
+
+## Working notes from the run (history, not a to-do)
 
 Lead: Claude Code, Opus 5.5 · high. Keep `public/levels/apartment-layout.json` (Xer's F2 layout, 776a144) intact.
 Reports: vault `Codex/Reports/M-030 - report.md`, then `M-031 - report.md`. On "continue": resume at the first step
@@ -29,7 +35,7 @@ below that is not DONE; never redo a DONE step.
   riders + unwiden, model.ts stamped shift + mirror regex, world.ts mirror facing/target size, test m030-widen).
   RE-BAKE DONE 04:09 (bake2.log, all 8 rooms), packed (pack2.log), after-shots taken and looked at (cmp-*.png,
   after-pieces.png, after-cab2.png, after-rest.png): all good. Review patch logs/m030/step9/review.patch → reviewer
-  done (2 important: mirror target → screen shape FIXED; cube shelf across band → no visible diff, logged; stamp test added). Committing M-030 steps 8–9. M-030-only world.ts = scratchpad world-m030.ts (rebuild: HEAD + mirror open()/walls + target size).
+  done (2 important: mirror target → screen shape FIXED; cube shelf across band → no visible diff, logged; stamp test added). M-030 COMMITTED d09c96a; report + PROGRESS written. M-031: perf GO created (perf agent measuring → logs/m031/perf/); then M-031 commits + report. M-030-only world.ts = scratchpad world-m030.ts (rebuild: HEAD + mirror open()/walls + target size).
   Was, when done: node tools/gltf/pack.mjs; rooms.ts PREFIX=after-, mirror.ts PREFIX=after-,
   furniture.ts ONLY=shoeCabinet2 PREFIX=after-; compare with before-*; reviewer; commit (world.ts: M-030 hunks only —
   mirror facing/target in world.ts are M-030; see logs/m031/m030-world.patch + new hunks); report; then GO for perf.

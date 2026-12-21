@@ -15,6 +15,7 @@ import { createKeyLight } from './level/keylight.ts';
 import { createHeaters } from './heaters.ts';
 import { createProps } from './props.ts';
 import { createTvs } from './tvs.ts';
+import { createSebiActor, type SebiActor } from './sebi/actor.ts';
 
 const palette = { ...COLORS, sebi: '#ff406e' };
 /** Grey a dropped player's character is blended toward. */
@@ -57,7 +58,7 @@ function actor(character: Character | 'sebi') {
   const eyes = new THREE.Mesh(new THREE.BoxGeometry(.24, .078, .08), new THREE.MeshBasicMaterial({ color: '#202a40' }));
   eyes.position.set(0, 1.43, -.15);
   group.add(body, tag, eyes);
-  return { group, material, tag };
+  return { group, material, tag, parts: [body, eyes] as THREE.Object3D[] };
 }
 
 /** Lure props: Sebi's clothes in a heap on the floor, and water running from a tap or a shower head. Simple shapes
@@ -124,6 +125,8 @@ export function createWorld(security = false) {
   npc.group.visible = false;
   scene.add(npc.group);
   let npcRoom: RoomId | undefined;
+  let sebiModel: SebiActor | undefined;
+  const held = new THREE.Vector3();
   const piles = Array.from({ length: LURE.piles }, clothesPile);
   const pileRooms: (RoomId | undefined)[] = [];
   const streams = new Map(taps.map((piece) => [piece.id, { mesh: waterStream(piece.id), room: pieceRoom(piece.box), on: false }]));
@@ -371,6 +374,21 @@ export function createWorld(security = false) {
       npc.tag.visible = !up;
       npc.material.color.set(palette.sebi).multiplyScalar(state.dark.includes(npcRoom!) ? .4 : 1);
       npc.material.emissive.set(palette.sebi).multiplyScalar(horror && (security || spectator) ? .3 : 0);
+      // M-031: the final model, once loaded (the capsule meanwhile, and for good if it fails).
+      // The key light (acts 1–2, a lit room) is a physical spot at the ceiling lamp: his head passes 0.3–0.7 m from
+      // it. Inverse square from 1.4 m in, so up close he keeps the brightness he has at 1.4 m (never under .2).
+      const dark = state.dark.includes(npcRoom!);
+      const lampAt = !horror && !dark && npcRoom ? lamp.lampAt(npcRoom) : undefined;
+      let near = 1;
+      if (lampAt) {
+        const d = Math.hypot(sebi.x - lampAt.x, (up ? WALL_HEIGHT - .45 : 1.6) - lampAt.y, sebi.z - lampAt.z);
+        near = Math.max(.2, Math.min(1, (d / 1.4) ** 2));
+      }
+      sebiModel?.update(state, dark, performance.now(), near);
+      // The thermostat he carries sits in the model's hands (the red room's code puts it in front of the capsule).
+      if (sebiModel?.carrying && red?.thermostat.visible && sebiModel.holdPoint(held)) {
+        red.thermostat.position.set(held.x, held.y - .04, held.z);
+      }
     }
     locations.clear();
     const own = me && state.players.find((p) => p.character === me);
@@ -425,6 +443,8 @@ export function createWorld(security = false) {
     if (lamp.catcher) lamp.catcher.visible = true;
     lamp.pools([], false);
     for (const texture of model.lightmaps) renderer.initTexture(texture);
+    // M-031: the possessed look's maps too (the flip swaps them in).
+    for (const texture of sebiModel?.textures ?? []) renderer.initTexture(texture);
     // Shadows on from the first compile: turning them on later would recompile every lit material.
     if (renderer.shadowMap) {
       renderer.shadowMap.enabled = true;
@@ -523,7 +543,21 @@ export function createWorld(security = false) {
     for (const { room, glass } of mirrors) glass.visible = room === eyeRoom;
     fogFor(eyeRoom, inRed(eye));
   }
+  /** M-031: load Sebi's final model into his group (the world keeps the capsule until it is in, or if it fails). */
+  function useSebi(profile: 'tv' | 'phone', renderer: ThreeRenderer, transcoder: string) {
+    // A world left while its flat was loading (back to the lobby, a replay) gets no model (it would never be freed).
+    if (disposed) return Promise.resolve();
+    if (sebiModel) return sebiModel.loaded;
+    // The camera wall lifts him a little out of dim rooms (M-031 image review); the phones see him as lit.
+    sebiModel = createSebiActor(npc.group, npc.parts, profile, transcoder, renderer, { lift: security ? .16 : 0 });
+    // The key light's caster list was made from the capsule's meshes.
+    void sebiModel.loaded.then(() => lamp.recast(npc.group));
+    return sebiModel.loaded;
+  }
+  let disposed = false;
   function dispose() {
+    disposed = true;
+    sebiModel?.dispose();
     lamp.dispose();
     heat.dispose();
     props.dispose();
@@ -541,5 +575,5 @@ export function createWorld(security = false) {
     });
   }
   return { scene, update, showRoom, attach, prepare, dispose, setSpectator, view, setSkyGain, get model() { return model; },
-    get redShapes() { return red?.shapes; }, heatShapes: heat.shapes, propShapes: props.shapes, setTorch, keyLight: lamp.light };
+    get redShapes() { return red?.shapes; }, useSebi, get sebi() { return sebiModel; }, heatShapes: heat.shapes, propShapes: props.shapes, setTorch, keyLight: lamp.light };
 }

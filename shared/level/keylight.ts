@@ -166,6 +166,8 @@ export function createKeyLight(scene: THREE.Scene, phone: boolean) {
   }
   return {
     light, catcher, locate, aim,
+    /** Where room `id`'s key light hangs (its lamp), once the flat is located. */
+    lampAt(id: RoomId) { return placed.get(id)?.at; },
     /** Phones: the pools of the rooms whose lamp is on (none in the horror act). */
     pools(dark: readonly string[], horror: boolean) {
       for (const [room, pool] of pools) {
@@ -180,11 +182,14 @@ export function createKeyLight(scene: THREE.Scene, phone: boolean) {
       let list = meshes.get(object);
       if (!list) {
         list = [];
-        object.traverse((node) => { if ((node as THREE.Mesh).isMesh) list!.push(node); });
+        // `noCast`: a mesh that never casts (Sebi's contact disc, his mouth's insides).
+        object.traverse((node) => { if ((node as THREE.Mesh).isMesh && !node.userData.noCast) list!.push(node); });
         meshes.set(object, list);
       }
       for (const mesh of list) mesh.castShadow = on;
     },
+    /** The meshes under `object` changed (Sebi's model replaced the capsule): list them again next time. */
+    recast(object: THREE.Object3D) { meshes.delete(object); },
     dispose() {
       light.dispose();
       catcher?.geometry.dispose();

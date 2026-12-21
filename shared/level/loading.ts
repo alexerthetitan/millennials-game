@@ -7,7 +7,13 @@ import { loadApartment, takePreloaded, type ApartmentModel, type Profile, type T
 import { apartmentSources } from './sources.ts';
 import { DAYLIGHT } from '../world.ts';
 
-interface Attachable { attach(model: ApartmentModel, environment?: THREE.Texture): void }
+/** How long the round's start waits for Sebi's model after the flat is in. */
+const SEBI_WAIT_MS = 10000;
+
+interface Attachable {
+  attach(model: ApartmentModel, environment?: THREE.Texture): void;
+  useSebi?(profile: Profile, renderer: ThreeRenderer, transcoder: string): Promise<void>;
+}
 
 /** `prepare`: run once the model is attached, before the loading bar goes (the TV compiles its shaders and draws
  *  its first full frame there, so the freeze is behind the bar, not in the round). `bar: false` (phones, M-030
@@ -47,6 +53,10 @@ export function startApartment(profile: Profile, renderer: ThreeRenderer, world:
     // M-021: per-room reflections from the baked rooms themselves (phones: glossy surfaces only, step 6).
     model.useProbes(renderer, environment, new THREE.Color(DAYLIGHT));
     world.attach(model, environment);
+    // M-031: Sebi's model before the shaders are compiled, so his are too; a stalled download does not hold the round
+    // (the capsule plays on, the model comes in when it arrives).
+    await Promise.race([world.useSebi?.(profile, renderer, sources.transcoder),
+      new Promise((done) => setTimeout(done, SEBI_WAIT_MS))]);
     if (prepare) {
       try { await prepare(); } catch (error) { console.warn('apartment: prepare failed', error); }
     }

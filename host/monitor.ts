@@ -319,6 +319,8 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       if (frames % 60 === 0) { canvas.dataset.cpu = (cpuSum / 60).toFixed(2); cpuSum = 0; }
     };
     chosen.renderer.setAnimationLoop(loop);
+    // Dev only: the perf runs read the renderer's counters (draw calls, triangles, textures).
+    if (import.meta.env?.DEV) (globalThis as { __renderer?: unknown }).__renderer = chosen.renderer;
   }, (error: unknown) => {
     console.error('monitor: no renderer', error);
     app.textContent = controls.noGraphics;
@@ -331,7 +333,9 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
     clock.push(state);
     banner.update(state);
     if ((state.act === 3) !== horror) host.classList.toggle('horror', horror = state.act === 3);
-  }, sting() { void snow.play(ACTS.stingMs); }, dispose() {
+  }, sting() { void snow.play(ACTS.stingMs); },
+  /** M-031: the TV's voice started a line: Sebi's mouth follows the sound. */
+  heard(id: string, horror: boolean, seconds: number) { world.sebi?.heard(id, horror, seconds); }, dispose() {
     disposed = true;
     snow.dispose();
     banner.dispose();

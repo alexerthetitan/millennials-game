@@ -1,3 +1,4 @@
+import { prefetchSebi } from '../shared/sebi/rig.ts';
 import { resultScreen } from '../shared/levels.ts';
 import '../shared/lobby.css';
 import './style.css';
@@ -131,6 +132,8 @@ connect((socket) => {
       const mine = ++generation;
       // The bag's pictures are drawn here too, not in the round's first second.
       void itemIcons();
+      // M-031: Sebi's model downloads on the loading screen too.
+      void prefetchSebi('phone').catch(() => {});
       // No packed flat (a dev checkout): nothing to wait for. A failed load lights the button too (the round keeps
       // the blockout, as before). Back to the lobby and START again: the same load carries on (preloadApartment
       // hands it back with this screen's progress).

@@ -1,3 +1,4 @@
+import { prefetchSebi } from '../shared/sebi/rig.ts';
 import { celebrate } from './celebration.ts';
 import { menuControls } from './menu.ts';
 import type { Destination, Snapshot } from '../shared/protocol.ts';
@@ -67,7 +68,8 @@ connect((socket) => {
   const chase = createChase();
   let heard: Snapshot | undefined;
   // The TV says every line (it also shows it as a subtitle), a little under the phones.
-  const voice = createVoice({ positional: false, volume: .7 });
+  const voice = createVoice({ positional: false, volume: .7,
+    onStart: (id, horror, seconds) => receive?.heard(id, horror, seconds) });
   // Made at page start so its resume-on-first-key listeners are in place long before the sting.
   try { audio(); } catch { /* No audio on this page. */ }
   // M-025 step 0: F2 opens the furniture editor (dev only: the production build has no editor and no save).
@@ -218,6 +220,7 @@ connect((socket) => {
         // The TV's own flat downloads meanwhile (its monitor then only parses it).
         const sources = apartmentSources('tv');
         if (sources) void prefetchApartment(sources).catch(() => {});
+        void prefetchSebi('tv').catch(() => {});
       }
       loader.update(state);
       return;

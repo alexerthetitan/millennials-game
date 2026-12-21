@@ -113,7 +113,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const ballot = pollCard(root, socket, me);
   let pollOpen = false;
   // Sebi's voice comes from where he stands; in your own lecture he talks straight at you.
-  const voice = createVoice({ positional: true, volume: 1 });
+  const voice = createVoice({ positional: true, volume: 1,
+    onStart: (id, horror, seconds) => world.sebi?.heard(id, horror, seconds) });
   const chase = createChase();
   let held = false;
   /** Why this player is held (M-030: the USE button says so). */
@@ -277,6 +278,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     return { update() {}, dispose: () => leave() };
   }
   root.prepend(renderer.domElement);
+  if (import.meta.env?.DEV) (globalThis as { __renderer?: unknown }).__renderer = renderer;
   const world = createWorld();
   const hand = createHand();
   // A lost GPU context (memory pressure, a GPU process restart) freezes the picture. three restores its own state

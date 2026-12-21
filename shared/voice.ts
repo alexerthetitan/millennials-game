@@ -53,9 +53,11 @@ export interface VoiceOptions {
   /** Phones: the line comes from where Sebi stands, quieter with distance. The TV plays every line the same. */
   positional: boolean;
   volume: number;
+  /** M-031: a line has just started to sound on this page (Sebi's mouth follows it). */
+  onStart?: (id: string, horror: boolean, seconds: number) => void;
 }
 
-export function createVoice({ positional, volume }: VoiceOptions) {
+export function createVoice({ positional, volume, onStart }: VoiceOptions) {
   let format = preferred();
   // Compressed bytes are kept (about 60 kB a line); a line is decoded when it is spoken, not before.
   const bytes = new Map<string, Promise<ArrayBuffer | undefined>>();
@@ -142,6 +144,8 @@ export function createVoice({ positional, volume }: VoiceOptions) {
       if (current === playing) current = undefined;
     };
     source.start();
+    // Not the fake voice: that one is not his mouth (M-029).
+    if (!playing.fixed) onStart?.(id, horror, buffer.duration);
   }
 
   return {

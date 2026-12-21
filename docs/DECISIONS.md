@@ -406,3 +406,51 @@
 - Sims (M-030): scripts/sim-run.ts now loads public/levels/apartment-layout.json like the real server (NOLAYOUT=1
   for the plan's places); its bots are drive(), also used by logs/m030/look/round.ts to play a round through the
   real stack.
+
+## M-031 · Sebi 3D model
+- Pack: tools/sebi/pack.mjs reads Xer's Sebi_final(.glb/_possessed) read-only and writes shared/sebi/{tv,phone}/sebi.glb
+  (same mesh, skeleton, 37 clips; morph tracks dropped: the game drives the face), KTX2 textures (body/hands ETC1S;
+  the face UASTC: ETC1S left blue-grey blotches on the skin), TV 2048 colour + 1024 normal maps, phone 1024 and no
+  normal maps; meshopt + quantize. The possessed look ships as 4 KTX2 maps (body, head, hands, head glow) because
+  only those differ (checked: same normal maps, same mouth materials). Lip sync ships as one JSON per voice (all 68
+  lines: Rhubarb cues + the loudness envelope at 30 fps).
+- One skinned model per page, swapped into the capsule's group (the world keeps placing it: floor/ceiling, yaw, the
+  hunt's "lost on cameras"). The capsule stays until the model is in, and for good if it fails (fallback tested).
+  The model loads after the flat and before its shaders are compiled (loading.ts); the bytes are fetched on the
+  loading screen.
+- Possessed: from act 3 (16 °C), maps swapped on the same materials; the head carries the glow map from the start at
+  zero strength, so the flip swaps textures and a colour, never a shader. Glow ×2.5 the export's (the eyes must read
+  on a camera tile).
+- Gait from his ground speed (eased): idle < .15 m/s (turn clips when he turns on the spot), walk up to 2.15, run up
+  to 3.0, sprint above, ±.15 m/s hysteresis: the thresholds sit between the game's speeds (walk 1.4, hunt 1.7–1.9,
+  hall hunt 2.3–2.6, alerts 2.86–3.25), so jitter does not flip the gait. Each gait plays at speed ÷ its own planted-foot speed, measured from the clip at
+  load: foot slide measured ≤ .18 m/s at 1.4 / 1.9 / 2.6 / 3.25 m/s (logs/m031/look/gait.ts).
+- Talk: Xer's preview talk director (planner, chunks, nods, blinks) ported to TypeScript unchanged; upper-body
+  additive layers over the gait, fingers never animated. A line's mouth is timed from the page's own sound when it
+  plays there (voice onStart), otherwise from the snapshot (measured ~150 ms before the world shows the line). Procedural turns
+  are undone before the mixer each frame (three writes a bone only when its mixed value changes: a held pose took the
+  breath turn again every frame and the chest drifted). Style per
+  phase: lecture/eject/debate → lecture style + annoyed brows/frown; act 3 → horror style + horror stare.
+- The M-029 fake voice (said from another room) moves no mouth: on the TV it would give the trick away. W01 (no
+  recording, subtitle only) gets a rough syllable mouth for its subtitle time.
+- Holding: no carry or ear clip in the pack, so two procedural arm poses over the clips: carrying = forearms level,
+  hands together at the waist (the thermostat is drawn between his hands); the ear walk = right arm back and up
+  (the held player trails 0.6 m behind, EJECT.trail).
+- The ceiling cling plays the idle upside down (no cling clip), neck and head bent towards the room's camera (+18°,
+  +24°) so the face, not the crown, faces the lens. The zoom is M-029's upscaled tile: the face reads, the red eyes
+  only just.
+- Camera wall: no extra light. The image reviewer found him dark and floating at a feed's far end, so the camera wall
+  (only) lifts his own maps as emissive ×.16 (the same materials on phones get none), and every page draws a soft
+  contact-shadow disc under his feet (not on the ceiling). Cheaper than a rim light (no light, no shader change).
+- Shadows: his meshes join the key light's caster list once the model is in (the list was made from the capsule);
+  teeth, tongue and the mouth's inside never cast.
+- Near the key light (acts 1–2) his colour is scaled by (distance from his head to the lamp / 1.4 m)², never under
+  .2: the physical spot (decay 2) is tuned for the capsule and washed his face out under the lamp.
+- The head's emissive slot always holds the glow map (swapping it for the lift at the flip left the old texture
+  bound on WebGPU: a white face); on the camera wall the head's lift goes into its colour and the possessed glow is
+  ×12 (phones ×2.5): even so, on the ceiling zoom the eyes are a few red pixels (the zoom upscales a tile).
+- Loading: the round's start waits at most 10 s for his model; a stalled download leaves the capsule until it lands.
+- GPU budget (logs/m031/perf, capsule vs model, adjacent A/B): with the frame cap every TV preset is within 1.3 % and
+  the phone (412×915, CPU 4×) holds 120 fps either way; uncapped, TV low −4.4 %, medium −0.8 %, high +2.4 % (noise),
+  phone 130 → 122 fps. Under the 10 % bar and far over 30 fps on the phone, so no LOD. The uncapped series was cut short
+  (TV low and medium had one or two pairs; a third and fourth were being added when the run was stopped).
