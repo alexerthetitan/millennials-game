@@ -1,0 +1,149 @@
+// M-031: the final Sebi inside the world's Sebi group, in place of the capsule. The world keeps placing the group
+// (floor or ceiling, yaw); this reads the snapshot for what the model should do: gait from how fast he moves, the
+// talk director and lip sync when a line starts, the mood, holding the thermostat, an ear, the possessed look.
+// If the model does not load, the capsule stays (and nothing here runs).
+import * as THREE from 'three';
+import { HZ } from '../constants.ts';
+import { LINE_SECONDS } from '../voice-lines.ts';
+import type { Snapshot } from '../protocol.ts';
+import { loadSebi, type SebiProfile, type SebiRig } from './rig.ts';
+
+export interface SebiActor {
+  readonly ready: boolean;
+  /** He has the thermostat in his hands (this frame). */
+  readonly carrying: boolean;
+  /** Settles once the model is in, or has failed (then the capsule stays). */
+  readonly loaded: Promise<void>;
+  /** `near`: 0–1, his colour kept near the room's key light (1 away from it). */
+  update(state: Snapshot, dark: boolean, now: number, near?: number): void;
+  /** The page's voice started a line now: the mouth follows the sound exactly (otherwise it follows the snapshot). */
+  heard(id: string, horror: boolean, seconds: number): void;
+  /** Where his hands meet, world space (a carried thermostat sits there). */
+  holdPoint(out: THREE.Vector3): THREE.Vector3 | undefined;
+  /** Textures to upload ahead (the possessed look). */
+  readonly textures: THREE.Texture[];
+  dispose(): void;
+}
+
+/** `capsule`: the meshes the model replaces (hidden once it has loaded). */
+/** A soft dark disc under his feet: on a camera tile a figure without one seems to float (the image review). */
+function contactShadow() {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 64;
+  const ctx = canvas.getContext('2d')!;
+  const gradient = ctx.createRadialGradient(32, 32, 4, 32, 32, 32);
+  gradient.addColorStop(0, 'rgba(0,0,0,.55)');
+  gradient.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, 64, 64);
+  const texture = new THREE.CanvasTexture(canvas);
+  const disc = new THREE.Mesh(new THREE.PlaneGeometry(.9, .9),
+    new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false, toneMapped: false, fog: false }));
+  disc.rotation.x = -Math.PI / 2;
+  disc.position.y = .012;
+  disc.renderOrder = 1;
+  disc.userData.noCast = true;
+  return disc;
+}
+
+/** `lift`: the camera wall's self-light (see loadSebi). */
+export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], profile: SebiProfile, transcoder: string,
+  renderer: THREE.WebGLRenderer | object, { lift = 0 } = {}): SebiActor {
+  const shadow = contactShadow();
+  let rig: SebiRig | undefined;
+  let gone = false;
+  const loading = loadSebi(profile, renderer, transcoder, { lift }).then((loaded) => {
+    if (gone) { loaded.dispose(); return; }
+    rig = loaded;
+    // The capsule's group is stretched (×1.12 high); the model has its own height (1.80 m).
+    rig.root.scale.y = 1 / group.scale.y;
+    group.add(rig.root, shadow);
+    for (const part of capsule) part.visible = false;
+  }, (error: unknown) => console.warn('sebi: model failed to load, the capsule stays', error));
+
+  let last: { x: number; z: number; yaw: number; at: number } | undefined;
+  let carrying = false;
+  let speed = 0, turn = 0, heardN = -1, spokenAt = -Infinity, shown = '';
+  /** The voice usually starts before the world shows the line (it plays on arrival, the world ~120 ms later). */
+  let early: { id: string; at: number; seconds: number } | undefined;
+  return {
+    get ready() { return !!rig; },
+    get carrying() { return !!rig && carrying; },
+    loaded: loading,
+    update(state, dark, now, near = 1) {
+      const sebi = state.sebi;
+      if (!rig || !sebi) { last = undefined; return; }
+      // Speed and turning from his pose between frames (the snapshot's are 20 Hz, interpolated by the world), eased.
+      if (last) {
+        const dt = Math.max(1e-3, (now - last.at) / 1000);
+        const d = Math.hypot(sebi.x - last.x, sebi.z - last.z) / dt;
+        let dy = sebi.yaw - last.yaw;
+        dy = Math.atan2(Math.sin(dy), Math.cos(dy)) / dt;
+        const k = 1 - Math.exp(-dt * 8);
+        // A jump (a teleport to the ceiling, a reset) is not a sprint.
+        speed += ((d > 9 ? 0 : d) - speed) * k;
+        turn += (dy - turn) * k;
+      }
+      const dt = last ? Math.min(.1, (now - last.at) / 1000) : 0;
+      last = { x: sebi.x, z: sebi.z, yaw: sebi.yaw, at: now };
+      const horror = state.act === 3;
+      rig.possess(horror);
+      // A new line: the snapshot says when it started; the page's own voice (heard) corrects it to the sound.
+      const say = sebi.say;
+      if (say && say.n !== heardN) {
+        heardN = say.n;
+        const late = (state.tick - say.tick) / HZ;
+        // The fake voice (M-029) is said from another room: his own mouth stays shut (it would give the trick away).
+        if (!say.from && late < 1.5) {
+          spokenAt = now;
+          shown = say.id;
+          // Timed from the sound if this page already started it; else a guess (no sound here, or not yet decoded):
+          // measured, the sound began ~150 ms before the world showed the line (it plays on arrival; the world is a
+          // little behind and `late` counts from the older snapshot of the pair).
+          const sound = early?.id === say.id && now - early.at < 1500 ? early : undefined;
+          rig.say(say.id, horror ? 'horror' : 'normal', sound ? sound.at : now - 120 - late * 1000,
+            sound?.seconds ?? LINE_SECONDS[say.id] ?? 2.2);
+          if (import.meta.env?.DEV) (globalThis as { __sebiTimed?: string[] }).__sebiTimed = [
+            ...(globalThis as { __sebiTimed?: string[] }).__sebiTimed ?? [], `${say.id}:${sound ? 'sound' : 'guess'}`];
+        }
+        early = undefined;
+      }
+      const s = sebi.state;
+      const stat = state.heat?.thermostat;
+      const carry = s === 'Carry' || state.red?.thermostat === 'sebi'
+        || !!stat?.carried && !state.players.some((p) => p.carrying === 'thermostat');
+      const up = !!sebi.ceiling;
+      carrying = carry && !up;
+      rig.update(dt, {
+        speed: up ? 0 : speed, turn: up ? 0 : turn,
+        mood: horror && (s === 'Hunt' || s === 'Stare' || s === 'Ceiling' || up) ? 'stare'
+          : s === 'Lecture' || s === 'Debate' || s === 'EjectPlayer' ? 'annoyed' : 'calm',
+        dark, near, carry, ear: s === 'EjectPlayer', ceiling: up,
+      }, now);
+      // The disc is the floor's: not on the ceiling.
+      shadow.visible = !up;
+    },
+    heard(id, horror, seconds) {
+      if (!rig) return;
+      const at = performance.now();
+      // The line the mouth already shows (a slow decode): re-timed to the sound. Otherwise kept for when the world
+      // shows it.
+      if (id === shown && at - spokenAt < 2500) {
+        rig.say(id, horror ? 'horror' : 'normal', at, seconds);
+        if (import.meta.env?.DEV) (globalThis as { __sebiTimed?: string[] }).__sebiTimed?.push(`${id}:re-timed`);
+      }
+      else early = { id, at, seconds };
+    },
+    holdPoint(out) { return rig?.holdPoint(out); },
+    get textures() { return rig?.textures ?? []; },
+    dispose() {
+      gone = true;
+      shadow.geometry.dispose();
+      shadow.material.map?.dispose();
+      shadow.material.dispose();
+      shadow.removeFromParent();
+      rig?.dispose();
+      rig?.root.removeFromParent();
+    },
+  };
+}

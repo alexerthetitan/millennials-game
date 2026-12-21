@@ -1,0 +1,410 @@
+// M-031: Sebi's final model (shared/sebi/<tv|phone>/sebi.glb, packed by tools/sebi/pack.mjs). One skinned mesh,
+// one skeleton, one mixer: the locomotion clips follow his speed and turning, the talk director moves the upper body
+// while a line plays, Rhubarb visemes move the mouth (a loudness-like mouth for lines without cues), expressions
+// per situation, and the possessed look (its own base-colour maps and a glow on the head) from the horror act on.
+// The world keeps the capsule until this is in, and for good if it fails to load.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { applyProcedural, driveTalk, evalPlan, planLine, setupTalkActions, turnBone, type Plan, type TalkPhase, type TalkState } from './talk.ts';
+
+export type SebiProfile = 'tv' | 'phone';
+/** What the world tells the model each frame. */
+export interface SebiLook {
+  /** Ground speed, m/s, and turning, rad/s (from his pose between frames). */
+  speed: number;
+  turn: number;
+  /** annoyed: a lecture, an ear catch, an eject. stare: possessed and after someone. */
+  mood: 'calm' | 'annoyed' | 'stare';
+  dark: boolean;
+  /** 0–1: how much of his own colour to keep near the room's key light (1 away from it; see world.ts). */
+  near: number;
+  /** Both hands out in front (the thermostat); the right hand up at a head's height beside him (an ear). */
+  carry: boolean;
+  ear: boolean;
+  /** Upside down on the ceiling (M-029): his face turns up to the lens. */
+  ceiling: boolean;
+}
+type Cue = [number, string];
+type LineSync = { phase: string; pool?: string; d: number; c: Cue[]; f: number; e: number[] };
+
+/** The camera wall's head lift through its colour, per unit of `lift` (≈ the body's emissive lift at mid light). */
+const HEAD_LIFT = 2.5;
+const VISEME_NAMES = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'X'].map((v) => [v, 'viseme_' + v] as const);
+const LOCOMOTION = ['Idle01', 'Walk', 'Run', 'Sprint', 'TurnLeft', 'TurnRight'] as const;
+type Gait = typeof LOCOMOTION[number];
+
+const glb = (profile: SebiProfile) => new URL(`./${profile}/sebi.glb`, import.meta.url).href;
+const possessedMap = (profile: SebiProfile, name: string) => new URL(`./${profile}/possessed-${name}.ktx2`, import.meta.url).href;
+const syncUrl = { normal: new URL('./lipsync-normal.json', import.meta.url).href, horror: new URL('./lipsync-horror.json', import.meta.url).href };
+const syncs: Partial<Record<'normal' | 'horror', Promise<Record<string, LineSync>>>> = {};
+const lipsync = (variant: 'normal' | 'horror') =>
+  (syncs[variant] ??= fetch(syncUrl[variant]).then((r) => r.json() as Promise<Record<string, LineSync>>).catch((): Record<string, LineSync> => ({})));
+
+/** The model's bytes, fetched once (the loading screen starts this, so the round only parses them). */
+const bytes = new Map<SebiProfile, Promise<ArrayBuffer>>();
+export function prefetchSebi(profile: SebiProfile) {
+  let got = bytes.get(profile);
+  if (!got) {
+    got = fetch(glb(profile)).then((r) => r.ok ? r.arrayBuffer() : Promise.reject(new Error(`sebi.glb: ${r.status}`)));
+    // A failed fetch is tried again next time.
+    got.catch(() => bytes.delete(profile));
+    bytes.set(profile, got);
+    // The possessed maps too, into the browser's cache (the model loads them right after the mesh).
+    for (const name of ['body', 'head', 'hands', 'glow']) void fetch(possessedMap(profile, name)).catch(() => {});
+  }
+  return got;
+}
+
+export interface SebiRig {
+  /** Feet at y = 0, facing -z (the game's forward), 1.80 m tall. */
+  root: THREE.Group;
+  /** Between his hands, in world space (where a carried thing sits). */
+  holdPoint(out: THREE.Vector3): THREE.Vector3 | undefined;
+  update(dt: number, look: SebiLook, now: number): void;
+  /** A line starts at `start` (performance.now() ms); `duration` seconds for a line with no cues. */
+  say(id: string, variant: 'normal' | 'horror', start: number, duration?: number): void;
+  hush(): void;
+  possess(on: boolean): void;
+  /** The possessed look's maps (uploaded ahead by the world's prepare, so the flip does not upload them). */
+  textures: THREE.Texture[];
+  dispose(): void;
+}
+
+/** `lift`: the camera wall's self-light from his own colours (0 on the phones): he stands out of a dim room on a small
+ *  tile (the image review: at the far end of a room he merged into the wall). */
+export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRenderer | object, transcoder: string,
+  { lift = 0 } = {}): Promise<SebiRig> {
+  const ktx2 = new KTX2Loader().setTranscoderPath(transcoder).detectSupport(renderer as THREE.WebGLRenderer);
+  const loader = new GLTFLoader().setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder);
+  const gltf = await loader.parseAsync(await prefetchSebi(profile), '');
+  const model = gltf.scene;
+  const root = new THREE.Group();
+  root.name = 'sebi-model';
+  // glTF faces +z; the game's actors face -z.
+  model.rotation.y = Math.PI;
+  root.add(model);
+  const meshes: THREE.SkinnedMesh[] = [];
+  const bones: Record<string, THREE.Bone> = {};
+  model.traverse((o) => {
+    const mesh = o as THREE.SkinnedMesh;
+    if (mesh.isMesh) {
+      const material = mesh.material as THREE.MeshStandardMaterial;
+      // The mouth's insides (teeth, tongue, lips' inner side) never show in a shadow.
+      const inside = /^Sebi_(Mouth|Teeth|Tongue|Lip)/.test(material.name);
+      mesh.castShadow = !inside;
+      if (inside) mesh.userData.noCast = true;
+      mesh.receiveShadow = false;
+      // The skinned bounds lag the pose (a raised arm, the ceiling): never culled by a stale box. (The TV draws him
+      // only in his room's feed anyway: the world hides his group in the others.)
+      mesh.frustumCulled = false;
+      meshes.push(mesh);
+      if (material.name.startsWith('Sebi_Mouth')) material.side = THREE.DoubleSide;
+    }
+    if ((o as THREE.Bone).isBone) bones[o.name] = o as THREE.Bone;
+  });
+  // Scale to 1.80 m whatever the export's units.
+  const box = new THREE.Box3().setFromObject(model);
+  const height = box.max.y - box.min.y;
+  if (height > .5) model.scale.multiplyScalar(1.8 / height);
+  model.updateMatrixWorld(true);
+  model.position.y -= new THREE.Box3().setFromObject(model).min.y;
+
+  const mixer = new THREE.AnimationMixer(model);
+  const clips = gltf.animations;
+  const actions = new Map<Gait, THREE.AnimationAction>();
+  for (const name of LOCOMOTION) {
+    const clip = clips.find((c) => c.name === name);
+    if (!clip) continue;
+    // Only rotations below the hips (the hips' height bob stays; no root travel: he moves by the server's pose).
+    const action = mixer.clipAction(clip);
+    action.setEffectiveWeight(0).play();
+    actions.set(name, action);
+  }
+  // The gaits' own ground speed (m/s at timeScale 1): how fast a planted foot (within 1.5 cm of its lowest) moves
+  // back under the hips in the clip. Played at (his speed / this), the planted foot stays put on the floor.
+  const natural = new Map<Gait, number>();
+  const hips = bones.Hips;
+  const v = new THREE.Vector3(), h = new THREE.Vector3(), scratch = new THREE.Vector3();
+  for (const [name, action] of actions) {
+    if (name === 'Idle01' || name.startsWith('Turn') || !hips || !bones.LeftFoot || !bones.RightFoot) continue;
+    for (const other of actions.values()) other.setEffectiveWeight(0);
+    action.setEffectiveWeight(1);
+    const length = action.getClip().duration, steps = 60;
+    const samples: { y: number; z: number }[][] = [[], []];
+    for (let i = 0; i < steps; i++) {
+      action.time = length * i / steps;
+      mixer.update(0);
+      model.updateMatrixWorld(true);
+      hips.getWorldPosition(h);
+      [bones.LeftFoot, bones.RightFoot].forEach((foot, f) => {
+        foot.getWorldPosition(v);
+        samples[f].push({ y: v.y, z: v.z - h.z });
+      });
+    }
+    const rates: number[] = [];
+    for (const foot of samples) {
+      const low = Math.min(...foot.map((p) => p.y));
+      for (let i = 0; i < steps; i++) {
+        const a = foot[i], b = foot[(i + 1) % steps];
+        if (a.y < low + .015 && b.y < low + .015) rates.push(Math.abs(b.z - a.z) / (length / steps));
+      }
+    }
+    rates.sort((a, b) => a - b);
+    if (rates.length) natural.set(name, THREE.MathUtils.clamp(rates[Math.floor(rates.length / 2)], .6, 9));
+  }
+  for (const action of actions.values()) { action.setEffectiveWeight(0); action.time = 0; }
+  const talk = setupTalkActions(mixer, clips);
+
+  // Face: morph weights eased toward targets.
+  const morphs = meshes.filter((m) => m.morphTargetDictionary);
+  const weights = new Map<string, number>();
+  const targets = new Map<string, number>();
+  const setTarget = (name: string, value: number) => targets.set(name, value);
+  function applyMorphs(dt: number) {
+    const k = 1 - Math.exp(-dt * 18);
+    for (const [name, target] of targets) {
+      const value = (weights.get(name) ?? 0) + (target - (weights.get(name) ?? 0)) * k;
+      weights.set(name, value);
+      for (const mesh of morphs) {
+        const i = mesh.morphTargetDictionary![name];
+        if (i !== undefined) mesh.morphTargetInfluences![i] = value;
+      }
+    }
+  }
+
+  // Locomotion state.
+  let gait: Gait = 'Idle01';
+  actions.get('Idle01')?.setEffectiveWeight(1);
+  const fade = .25;
+  const blend = new Map<Gait, number>(LOCOMOTION.map((g) => [g, g === 'Idle01' ? 1 : 0]));
+  /** Thresholds between the game's speeds (walk 1.4, hunt 1.7–1.9, hall hunt 2.3–2.6, alerts 2.86–3.25), with
+   *  ±.15 m/s hysteresis so interpolation jitter does not flip the gait back and forth. */
+  const RUN_FROM = 2.15, SPRINT_FROM = 3.0, HYST = .15;
+  function choose(look: SebiLook): Gait {
+    const v = look.speed, was = gait;
+    if (v < .15) return Math.abs(look.turn) > 1.2 ? (look.turn > 0 ? 'TurnLeft' : 'TurnRight') : 'Idle01';
+    const run = RUN_FROM + (was === 'Run' || was === 'Sprint' ? -HYST : HYST);
+    const sprint = SPRINT_FROM + (was === 'Sprint' ? -HYST : HYST);
+    if (v < run) return 'Walk';
+    if (v < sprint || !actions.has('Sprint')) return 'Run';
+    return 'Sprint';
+  }
+
+  // Talking.
+  let lineId = '', seed = 1, asked = 0;
+  let plan: Plan | undefined, planStart = 0, cues: Cue[] | undefined, lineEnd = 0, fakeNext = 0, fakeShape = 'X';
+  let variantNow: 'normal' | 'horror' = 'normal';
+  let blinkAt = 0, blinkT = -1;
+  let possessed = false;
+  let mood: SebiLook['mood'] = 'calm';
+  let carryW = 0, earW = 0, ceilingW = 0;
+  /** Every bone a procedural turn touches, with its pose as the clips left it this frame. */
+  const rest = new Map(['UpperChest', 'Neck', 'Head', 'LeftUpperArm', 'LeftLowerArm', 'RightUpperArm', 'RightLowerArm']
+    .filter((name) => bones[name]).map((name) => [bones[name], bones[name].quaternion.clone()] as const));
+  let lastLook: SebiLook | undefined;
+  /** Dev: when each line's mouth was timed from (the snapshot's guess, then the voice's real start). */
+  const starts: number[] = [];
+
+  // The possessed look: the body, head and hand base-colour maps swapped (the normal maps and the mouth stay) and a
+  // glow on the head. Loaded with the model, and swapped on the same materials: the head carries the glow map from the
+  // start at zero strength, so the flip changes textures and a colour, never a shader (no compile mid-round).
+  const materials = meshes.map((m) => m.material as THREE.MeshStandardMaterial);
+  const looks = new Map<THREE.MeshStandardMaterial, { normal: THREE.Texture | null; possessed: THREE.Texture }>();
+  const extraMaps: THREE.Texture[] = [];
+  let glowMaterial: THREE.MeshStandardMaterial | undefined;
+  let glowMap: THREE.Texture | undefined;
+  let level = 1;
+  /** Maps and self-light for the current look and room light. Every swap keeps the same shader: a material that ever
+   *  has an emissive map has one from the start (the head's glow, or its own colours when lifted). */
+  function paint() {
+    for (const [m, look] of looks) {
+      m.map = possessed ? look.possessed : look.normal;
+      m.color.copy(m.userData.base as THREE.Color).multiplyScalar(level);
+      if (m === glowMaterial) {
+        // The head's emissive slot always holds the glow map (WebGPU kept the old texture bound when the slot was
+        // swapped at the flip: the face glowed white). ×2.5 the export's glow when possessed: the eyes must read on
+        // a camera tile. The camera wall's lift goes into the head's colour instead.
+        m.emissiveMap = glowMap!;
+        // The camera wall (lift) more: its tiles are small and the ceiling zoom is an upscaled tile.
+        m.emissive.setScalar(possessed ? (lift ? 12 : 2.5) : 0);
+        if (lift) m.color.multiplyScalar(1 + HEAD_LIFT * lift);
+      } else if (lift) {
+        m.emissiveMap = m.map;
+        m.emissive.setScalar(lift * level);
+      }
+    }
+  }
+  try {
+    const [body, head, hands, glow] = await Promise.all(['body', 'head', 'hands', 'glow'].map((name) =>
+      ktx2.loadAsync(possessedMap(profile, name))));
+    for (const t of [body, head, hands, glow]) { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; extraMaps.push(t); }
+    // The glTF maps' sampler (repeat, filters) on the swapped-in maps: a different one would change the WebGPU
+    // pipeline's key at the flip (a build mid-round) and clamp the UVs on WebGL.
+    const like = (to: THREE.Texture, from: THREE.Texture | null) => {
+      if (!from) return;
+      to.wrapS = from.wrapS; to.wrapT = from.wrapT; to.minFilter = from.minFilter; to.magFilter = from.magFilter;
+      to.anisotropy = from.anisotropy; to.channel = from.channel;
+    };
+    for (const m of materials) {
+      const map = /Body/.test(m.name) ? body : /Head/.test(m.name) ? head : /Hands/.test(m.name) ? hands : undefined;
+      if (!map) continue;
+      like(map, m.map);
+      looks.set(m, { normal: m.map, possessed: map });
+      if (/Head/.test(m.name)) { like(glow, m.map); glowMap = glow; glowMaterial = m; }
+    }
+  } catch (error) {
+    console.warn('sebi: possessed maps failed (he stays as he is in the horror act)', error);
+  }
+  // Every texture is made: the loader's transcoder workers go (one pool a round otherwise).
+  ktx2.dispose();
+  for (const m of materials) m.userData.base = m.color.clone();
+  // Body, head and hands without the possessed maps (they failed): still lifted on the camera wall.
+  if (!looks.size) for (const m of materials) if (/Body|Head|Hands/.test(m.name)) looks.set(m, { normal: m.map, possessed: m.map! });
+  paint();
+  for (const m of looks.keys()) m.needsUpdate = true;
+
+  const rig: SebiRig = {
+    root,
+    holdPoint(out) {
+      if (!bones.LeftHand || !bones.RightHand) return undefined;
+      return out.copy(bones.LeftHand.getWorldPosition(scratch)).add(bones.RightHand.getWorldPosition(v)).multiplyScalar(.5);
+    },
+    update(dt, look, now) {
+      lastLook = look;
+      mood = look.mood;
+      // Gait: one target, the others fade out; the walk and run play at the speed he moves (no sliding feet).
+      const next = choose(look);
+      if (next !== gait) gait = next;
+      for (const [name, action] of actions) {
+        const want = name === gait ? 1 : 0;
+        const w = blend.get(name)! + Math.sign(want - blend.get(name)!) * Math.min(Math.abs(want - blend.get(name)!), dt / fade);
+        blend.set(name, w);
+        action.setEffectiveWeight(w);
+        const own = natural.get(name);
+        action.timeScale = own ? THREE.MathUtils.clamp(look.speed / own, .5, 1.6) : 1;
+      }
+      // Talk: the director's chunks before the mixer, the head and breath after it.
+      let state: TalkState | undefined;
+      const t = (now - planStart) / 1000;
+      if (plan) {
+        if (t > plan.dur + 1.2) { plan = undefined; driveTalk(talk, { chunks: [] }); }
+        else { state = evalPlan(plan, t); driveTalk(talk, state); }
+      }
+      // The mixer writes a bone only when its mixed value changed (three's PropertyMixer): restore the bones the
+      // procedural turns moved last frame, or a held pose would take the turn again every frame (the chest drifted).
+      for (const [bone, q] of rest) bone.quaternion.copy(q);
+      mixer.update(dt);
+      for (const [bone, q] of rest) q.copy(bone.quaternion);
+      if (state) applyProcedural(model, { chest: bones.UpperChest, neck: bones.Neck, head: bones.Head }, state);
+      // Holding poses over whatever the clips do (no carry or ear clip in the pack): eased in and out.
+      carryW += (Number(look.carry) - carryW) * Math.min(1, dt * 6);
+      earW += (Number(look.ear && !look.carry) - earW) * Math.min(1, dt * 6);
+      // His own axes: x his left, y up, z his front; a negative turn about x swings an arm forward.
+      // Carry: upper arms a little forward and in, forearms level, hands together at the waist.
+      if (carryW > .01) for (const [side, inward] of [['Left', -1], ['Right', 1]] as const) {
+        turnBone(model, bones[side + 'UpperArm'], -30 * carryW, 0, 14 * inward * carryW);
+        turnBone(model, bones[side + 'LowerArm'], -62 * carryW, 22 * inward * carryW, 0);
+      }
+      // Posture: Idle01 and Walk hang the head forward (the image review: hunched next to the LOCKED model); a little
+      // up. On the ceiling (upside down) he nods toward his chest instead: his face turns up to the camera above.
+      ceilingW += (Number(look.ceiling) - ceilingW) * Math.min(1, dt * 3);
+      turnBone(model, bones.Neck, -4 + 18 * ceilingW, 0, 0);
+      turnBone(model, bones.Head, -6 + 24 * ceilingW, 0, 0);
+      // The ear: the held player trails 0.6 m behind him (EJECT.trail): the right arm reaches back and up.
+      if (earW > .01) {
+        turnBone(model, bones.RightUpperArm, 70 * earW, 0, -12 * earW);
+        turnBone(model, bones.RightLowerArm, -18 * earW, 0, 0);
+      }
+      // Mouth: the cue at this moment; a line with no cues opens and closes on a rough syllable rhythm.
+      let shape = 'X';
+      if (cues && now < lineEnd) {
+        const c = cues.findLast((q) => q[0] <= t);
+        shape = c ? c[1] : 'X';
+      } else if (!cues && now < lineEnd) {
+        if (now > fakeNext) { fakeShape = ['B', 'C', 'D', 'E', 'F', 'X', 'C', 'B'][Math.floor(Math.random() * 8)]; fakeNext = now + 80 + Math.random() * 110; }
+        shape = fakeShape;
+      }
+      for (const [v, name] of VISEME_NAMES) setTarget(name, v === shape ? 1 : 0);
+      // Expressions: annoyed (brows and frown), the possessed stare, otherwise a neutral face.
+      const stare = possessed && look.mood !== 'calm' || variantNow === 'horror' && !!plan;
+      setTarget('horror_stare', stare ? 1 : 0);
+      setTarget('brows_angry', !stare && mood === 'annoyed' ? .7 : 0);
+      setTarget('frown', !stare && mood === 'annoyed' ? .5 : 0);
+      setTarget('eyes_wide', stare ? .4 : 0);
+      // Blinks: the director's during a line, otherwise every 2.5–6.5 s (rarely when possessed).
+      let blink = 0;
+      if (state) blink = state.blink;
+      else {
+        if (now > blinkAt) { blinkT = now; blinkAt = now + (possessed ? 6000 : 2500) + Math.random() * 4000; }
+        const d = (now - blinkT) / 1000;
+        blink = d < .07 ? d / .07 : d < .2 ? 1 - (d - .07) / .13 : 0;
+      }
+      weights.set('blink_L', blink); weights.set('blink_R', blink);
+      targets.set('blink_L', blink); targets.set('blink_R', blink);
+      applyMorphs(dt);
+      // A dark room: the model dims like the capsule did (the baked flat has no light for him there).
+      // Near the key light (decay 2, tuned for the capsule's middle) his face took 4–50× the light: scaled back
+      // (steps of .05: a repaint is only colours, but not every frame).
+      const want = Math.round((look.dark ? .45 : 1) * look.near * 20) / 20;
+      if (want !== level) {
+        level = want;
+        for (const m of materials) if (!looks.has(m)) m.color.copy(m.userData.base as THREE.Color).multiplyScalar(level);
+        paint();
+      }
+    },
+    say(id, variant, start, duration) {
+      starts.push(start);
+      // The same line again (re-timed to its sound): the same gestures, only shifted.
+      if (id !== lineId) seed = (Math.random() * 1e9) | 0;
+      lineId = id;
+      const mine = ++asked;
+      void lipsync(variant).then((all) => {
+        // A newer line (or re-timing) came while this one's cues loaded.
+        if (mine !== asked) return;
+        variantNow = variant;
+        planStart = start;
+        const line = all[id];
+        const phase: TalkPhase = variant === 'horror' ? 'horror' : mood === 'annoyed' ? 'lecture'
+          : line?.phase === 'lecture' || line?.phase === 'unease' || line?.phase === 'win' ? line.phase as TalkPhase : 'comedy';
+        if (line) {
+          cues = line.c;
+          lineEnd = start + line.d * 1000;
+          plan = planLine({ env: line.e, fps: line.f, phase, seed, clipLen: talk.clipLen });
+        } else {
+          // W01 and the M-029 fake voice: no cues, a rough mouth for the length of the sound.
+          cues = undefined;
+          const seconds = duration ?? 2;
+          lineEnd = start + seconds * 1000;
+          const env = Array.from({ length: Math.ceil(seconds * 30) }, (_, i) => .55 + .35 * Math.sin(i * .9) * Math.sin(i * .23));
+          plan = planLine({ env, fps: 30, phase, seed, clipLen: talk.clipLen });
+        }
+      });
+    },
+    hush() { lineEnd = 0; },
+    possess(on) {
+      if (on === possessed) return;
+      possessed = on;
+      paint();
+    },
+    textures: extraMaps,
+    dispose() {
+      mixer.stopAllAction();
+      mixer.uncacheRoot(model);
+      meshes[0]?.skeleton.dispose();
+      for (const map of extraMaps) map.dispose();
+      for (const mesh of meshes) mesh.geometry.dispose();
+      for (const m of materials) {
+        for (const map of [m.map, m.normalMap, m.emissiveMap]) map?.dispose();
+        m.dispose();
+      }
+      for (const [, look] of looks) { look.normal?.dispose(); look.possessed.dispose(); }
+    },
+  };
+  // Dev builds: the live rig for the test scripts (gait weights, morphs, talk).
+  if (import.meta.env?.DEV) (globalThis as { __sebiCount?: number }).__sebiCount = ((globalThis as { __sebiCount?: number }).__sebiCount ?? 0) + 1;
+  if (import.meta.env?.DEV) (globalThis as { __sebi?: unknown }).__sebi = { rig, mixer, actions, blend, weights, natural, talk, bones,
+    get look() { return lastLook; }, get poses() { return { carryW, earW, ceilingW }; }, get line() { return { cues, planStart, lineEnd, talking: !!plan, variant: variantNow, starts }; } };
+  return rig;
+}
