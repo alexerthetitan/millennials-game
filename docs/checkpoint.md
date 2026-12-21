@@ -3,7 +3,7 @@ Card: vault Handoff/Task 35 - Menus, tutorial and glass HUD.md. Base commit 4d2c
 Reference (read only): /Volumes/Xer/Millenials/Ress/Art/UI/Redesign-M035/. The horror skin (.play.horror, .monitor.horror) stays
 as it is, except the dimmed strip and name pill on the TV wall. Nunito approved by Xer (shared/brand/fonts).
 - Step 1 (tokens, avatars, font): DONE.
-- Extra from Xer: the gaming room's name is "Camera lui Marică" (own commit): next.
+- Extra from Xer: the gaming room's name is "Camera lui Marică": DONE (no voice line says "gaming"; vault lines for the lead in Codex/Notes, at the end).
 - Steps 2-6, perf pass (base = git worktree of 4d2c4dc), Opus diff review, report: to do.
 
 # Run (asked by Xer 2026-12-22): M-009 step 0 and part A only · DONE

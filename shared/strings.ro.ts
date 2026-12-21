@@ -69,7 +69,7 @@ export const safety = {
 export const roomNames = {
   living: 'Sufragerie', kitchen: 'Bucătărie', hall: 'Hol',
   bath: 'Baie', bath2: 'Baia 2',
-  sebi: 'Camera lui Sebi', andrei: 'Camera lui Andrei', gaming: 'Camera gaming',
+  sebi: 'Camera lui Sebi', andrei: 'Camera lui Andrei', gaming: 'Camera lui Marică',
 };
 /** The short texts ON the action buttons are English (AGENTS.md); lines, hints and aria labels are Romanian. */
 export const controls = {
@@ -474,7 +474,7 @@ export const loading = {
     { icon: '🎒', title: 'Obiecte și construcții', phone: 'Obiectele din mobilă intră în geantă (5 locuri); alegi unul din geantă și îl folosești cu USE. Patru construcții, piesele în ordine.',
       tv: ['Deschideți mobila: în sertare și dulapuri sunt obiecte. Unul intră în geantă dintr-o atingere pe USE; geanta are 5 locuri.',
         'Atinge un loc din geantă ca să alegi obiectul, apoi îl folosești cu USE. „DROP” sau o apăsare lungă îl lasă jos.',
-        'Construcții, cu piesele puse în ordine la locul lor: baricada la ușa camerei de gaming (scândură, cuie, ciocan) · caloriferul din sufragerie aerisit (cheie, găleată, cârpă) · termostatul blocat (bandă, monedă, gumă) · capcana sub geamul din sufragerie (ciorapi, ulei).'] },
+        'Construcții, cu piesele puse în ordine la locul lor: baricada la ușa camerei lui Marică (scândură, cuie, ciocan) · caloriferul din sufragerie aerisit (cheie, găleată, cârpă) · termostatul blocat (bandă, monedă, gumă) · capcana sub geamul din sufragerie (ciorapi, ulei).'] },
     { icon: '🎮', title: 'Comenzi', phone: '', tv: [], controls: true },
     { icon: '🌙', title: 'Actele și groaza', phone: 'De la 10 °C actul 2, de la 16 °C actul 3: ușa roșie. Cine pică predica de la miezul nopții devine fantomă.',
       tv: ['Actul 1 e o seară obișnuită. De la 10 °C începe actul 2: Sebi devine tot mai bănuitor.',
