@@ -1,8 +1,8 @@
-# Run (asked by Xer 2026-12-22): M-009 step 0 and part A only · IN PROGRESS
-Card: vault Handoff/Task 09 - Playtest pass.md. Base commit 851d1d1. Raw logs: logs/m009/. Do not build M-034. Part A: fix only blockers.
-- Step 0 (warning, static switch): DONE, shots looked at (logs/m009/step0/).
-- Part A 1-3 (rounds, accidents): two Sonnet testers running (logs/m009/round, logs/m009/accidents). 4 (fps) after them: TODO.
-- Part A 5-6 (README.md, docs/HOW-TO-PLAY-TEST.md): written, not committed. 7 (tuning list) goes in the report: TODO.
+# Run (asked by Xer 2026-12-22): M-009 step 0 and part A only · DONE
+Card: vault Handoff/Task 09 - Playtest pass.md. Base commit 851d1d1. Raw logs: logs/m009/.
+- Step 0 6a9f663 · blocker fix b977ad7 (stale lecture sheet after a lock) · README and guide 7d4093c.
+- 4-phone round won (13.7 min) and lost, party accidents, fps: see vault Codex/Reports/M-009 - report.md.
+Nothing to resume. Parts B-D are Xer's. M-034 (solo second chance) is not built. Do not start another card.
 
 # Run (asked by Xer 2026-12-21): M-032 "Scara blocului", the stairwell loop, and M-032b · FINISHED (M-032 PARTLY DONE)
 Card: vault Handoff/Task 32 - Stairwell loop.md. Main session writes the code; one Opus review of the full diff at the end.

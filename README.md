@@ -59,7 +59,7 @@ Heat Sebi's apartment to **23 °C** and keep it there for **15 seconds**. You ha
 
 From 16 °C a failed lecture turns you into a **ghost** for the rest of the round. Ghosts watch the cameras, knock on radiators to lure Sebi and point out a difference in the red room.
 
-**Stars:** one for winning, one if nobody became a ghost, one for a fast round or for passing every lecture. A recap with stills follows; then **Joacă din nou**, **Alege nivelul** or **Înapoi în lobby**. **Niveluri** on the TV leaves a running round.
+**Stars:** one for winning, a second if nobody became a ghost, and a third on top of that for a fast round (14 minutes with the stairwell) or for passing every lecture. A recap with stills follows; then **Joacă din nou**, **Alege nivelul** or **Înapoi în lobby**. **Niveluri** on the TV leaves a running round.
 
 The numbers are in `shared/constants.ts`. Design choices are in `docs/DECISIONS.md`.
 
