@@ -83,7 +83,9 @@ export function bind(io: Hub, room: Room, url: string, qr: string, { layout }: {
       const result = room.join(peer.id, code, token);
       if (result.ok) {
         peer.join('public');
-        phones.set(peer.id, { peer, sent: 'null' });
+        // Nothing sent yet on this connection: a phone that slept through the end of its lecture still shows the
+        // sheet, so "no lecture" is news to it (M-009).
+        phones.set(peer.id, { peer, sent: '' });
       }
       reply(result);
       if (result.ok) publish();

@@ -201,6 +201,19 @@ test('no lecture when Sebi does not see it, when nothing changed, or inside his 
   assert.equal(idle.sebi().state === 'Lecture', false, 'out of reach of the thermostat nothing happens');
 });
 
+test('M-009: a phone that comes back after its lecture ended is told so (its old sheet must go)', () => {
+  const room = new Room('ABCD');
+  const got: (LectureView | null)[] = [];
+  let connect: Parameters<Hub['on']>[1] = () => {};
+  bind({ on: (_e, handle) => { connect = handle; }, to: () => ({ emit() {} }) as never }, room, 'url', 'qr');
+  const on: Record<string, (...args: never[]) => void> = {};
+  connect({ id: 'back', handshake: { headers: { origin: 'http://x:5174' } }, join() {},
+    emit: (name: string, view: LectureView | null) => { if (name === 'lecture') got.push(view); },
+    on: (name: string, h: (...args: never[]) => void) => { on[name] = h; } } as never);
+  (on.join as (c: string, t: null, r: () => void) => void)('ABCD', null, () => {});
+  assert.deepEqual(got, [null]);
+});
+
 test('the lecture screen goes privately to the lectured phone only', () => {
   const room = new Room('ABCD');
   const sent: Record<string, { lecture: (LectureView | null)[] }> = {};
@@ -230,7 +243,7 @@ test('the lecture screen goes privately to the lectured phone only', () => {
   // Step 4: the lecture starts once he has walked Alex to the kitchen.
   for (let i = 0; i < 40 * HZ && !sent.a.lecture.some((v) => v?.stage === 'pick'); i++) tick();
   assert.ok(sent.a.lecture.some((v) => v?.stage === 'pick'), 'Alex gets the lecture');
-  assert.equal(sent.b.lecture.length, 0, 'Rada gets nothing');
+  assert.ok(sent.b.lecture.every((v) => v === null), 'Rada gets nothing but "no lecture"');
   // M-028 step 2: the others see the take to advise (snapshot.advice); nowhere else in the public snapshot.
   assert.ok(publicStates.every((s) => !JSON.stringify({ ...s, advice: undefined }).includes(sent.a.lecture.at(-1)!.take)), 'no take outside advice');
   assert.ok(publicStates.some((s) => s.advice?.character === 'alex' && s.advice.take === sent.a.lecture.at(-1)!.take), 'the take is advice for the others');
