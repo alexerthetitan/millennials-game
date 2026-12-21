@@ -416,7 +416,7 @@ body.desktop #rotate { display: none !important }
 #menu .help-slot { display: block; width: min(92vw, 118cqh) }
 .play.horror .help-button { background: #171110e0; color: #efe6d2; border-color: #6b5a4e }
 .play.desktop #bag .dropit { left: auto; right: calc(100% + 1.2cqh) }
-/* M-030 step 11: the phone's loading screen: the how-to pages (short, paged here), SUNT GATA under them; its fill
+/* M-030 step 11: the phone's loading screen: the how-to pages (short, paged here), READY under them; its fill
    is the flat's loading progress. */
 .loading-phone { text-align: left; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: .5em; max-height: 86dvh }
 .loading-phone h2 { margin: 0 }

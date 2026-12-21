@@ -58,7 +58,7 @@ function setup(characters = ['alex', 'rada'], beforeStart: (room: Room) => void 
     for (let i = 0; i < seconds * HZ && !until(); i++) { answer(); each(); room.tick(); }
     return until();
   };
-  /** USE "VORBĂ" aimed straight at Sebi from where `character` stands. */
+  /** USE "TALK" aimed straight at Sebi from where `character` stands. */
   const talk = (character: string) => {
     const at = seat(character);
     room.use(socket(character), { kind: 'talk', yaw: facing(at, sebi()), id: 'sebi' });
@@ -201,7 +201,7 @@ test('(c) an intruder in his room: chase, ear, the walk opens the closed doors o
   assert.ok(opened.includes('kitchen'), `he opened the kitchen door (opened: ${opened.join(', ')})`);
 });
 
-test('(d) "Ia-l la vorbă": USE "VORBĂ" starts the same sequence, no sweater after; the other player heats meanwhile', () => {
+test('(d) "Ia-l la vorbă": USE "TALK" starts the same sequence, no sweater after; the other player heats meanwhile', () => {
   const t = setup();
   t.place('rada', landmarks.thermostat);
   t.besideSebi('alex', 1.1);
@@ -209,7 +209,7 @@ test('(d) "Ia-l la vorbă": USE "VORBĂ" starts the same sequence, no sweater af
   const targets = targetsInView(at, facing(at, t.sebi()), { windows: [], sebi: t.sebi() });
   assert.deepEqual(targets.map((o) => o.kind), ['talk']);
   assert.equal(useLabel(targets[0], false), controls.talk);
-  assert.equal(controls.talk, 'VORBĂ');
+  assert.equal(controls.talk, 'TALK');
   t.talk('alex');
   assert.equal(t.seat('alex').held, 'ear');
   // M-026: an open radiator keeps heating through the lecture (counted in one-radiator ticks).

@@ -232,7 +232,7 @@ export function createWorld(security = false) {
   const props = createProps();
   scene.add(props.group);
   // M-027 step 6: the TVs in the flat play a muted loop while on and in view.
-  const tvs = createTvs();
+  const tvs = createTvs(security);
   scene.add(tvs.group);
   let wallGone = false;
   for (const { group, tag } of characters.values()) {

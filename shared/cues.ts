@@ -1,4 +1,4 @@
-// Which placeholder sound (shared/sound.ts) plays when: worked out from two snapshots in a row, so the phone and
+// Which sound (shared/sound.ts) plays when: worked out from two snapshots in a row, so the phone and
 // the TV need no extra messages. Pure: the pages call play() with what this returns.
 import { HZ, REDROOM, type Character } from './constants.ts';
 import { FRONT_OPEN, frontDoor, inRed, RED, doors } from './level/apartment.ts';
@@ -31,12 +31,16 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   const personal = !!me;
 
   if (now.knock && now.knock.tick !== before.knock?.tick) add('radiatorKnock', .9);
-  for (const id of [...now.closed.filter((d) => !before.closed.includes(d)), ...before.closed.filter((d) => !now.closed.includes(d))]) {
-    const at = doorAt.get(id);
-    // The front door is heard through the whole flat.
-    if (at) add(id === FRONT_OPEN ? 'redDoorCreak' : 'doorCreak', id === FRONT_OPEN ? .9 : near(ear, at, 9));
+  // M-032: up a flight is another flat: its doors and furniture did not just move.
+  const arrived = !!now.stairs?.floor && now.stairs.since !== before.stairs?.since;
+  if (!arrived) for (const id of new Set([...now.closed, ...before.closed])) {
+    const shut = now.closed.includes(id), at = doorAt.get(id);
+    if (shut === before.closed.includes(id) || !at) continue;
+    // The front door (its token means open) is heard through the whole flat.
+    if (id === FRONT_OPEN) add(shut ? 'redDoorCreak' : 'doorClose', shut ? .9 : 1);
+    else add(shut ? 'doorClose' : 'doorOpen', near(ear, at, 9));
   }
-  if (now.windows.length > before.windows.length) add('windowOpen', personal ? .6 : .5);
+  if (!arrived && now.windows.length > before.windows.length) add('windowOpen', personal ? .6 : .5);
   if (now.water.length > before.water.length) add('waterRun', personal ? .6 : .4);
   if (now.clothes.length > before.clothes.length) add('clothesDrop', near(ear, now.clothes[now.clothes.length - 1], 8));
   for (const player of now.players) {
@@ -49,11 +53,13 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
 
   // M-027: furniture opened or shut (a slam is loud), a wrong part's clank, an item dropped on the floor.
   const items = now.items, prior = before.items;
-  if (items && prior) {
+  if (items && prior && !arrived) {
     for (const id of [...items.open.filter((c) => !prior.open.includes(c)), ...prior.open.filter((c) => !items.open.includes(c))]) {
       const piece = containerById(id);
       if (!piece || items.slam?.id === id && items.slam.tick !== prior.slam?.tick) continue;
-      add('doorCreak', near(ear, { x: piece.box.x + piece.box.w / 2, z: piece.box.z + piece.box.d / 2 }, 6) * .45);
+      const opened = items.open.includes(id), volume = near(ear, { x: piece.box.x + piece.box.w / 2, z: piece.box.z + piece.box.d / 2 }, 6);
+      if (piece.style === 'drawer') add(opened ? 'drawerOpen' : 'drawerClose', volume);
+      else add(opened ? 'cupboardOpen' : 'cupboardClose', volume);
     }
     if (items.slam && items.slam.tick !== prior.slam?.tick) {
       const piece = containerById(items.slam.id);
@@ -80,7 +86,7 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   }
 
   // M-032: up a flight; the anomaly spotted.
-  if (now.stairs && now.stairs.since !== before.stairs?.since) add('doorCreak', .8);
+  if (arrived) add('doorOpen', 1);
   if (now.stairs?.spotted && !before.stairs?.spotted) add('ghostPing', .8);
 
   const sebi = now.sebi, was = before.sebi;

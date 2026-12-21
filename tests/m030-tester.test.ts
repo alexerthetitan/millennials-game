@@ -51,11 +51,11 @@ test('step 2: turning fully away mid-hold stops it (the count starts over)', () 
   assert.ok(!inside.open.includes('hall'), 'still closed after 4 s held');
 });
 
-test('step 3: the thermostat label: PORNIT while it works, PORNEȘTE off, ȚINE taped', () => {
+test('step 3: the thermostat label: ON while it works, TURN ON off, HOLD taped', () => {
   const stat = { kind: 'thermostat' as const };
-  assert.equal(useLabel(stat, false, false, true), 'PORNIT');
-  assert.equal(useLabel(stat, false, false, false), 'PORNEȘTE');
-  assert.equal(useLabel(stat, false, true, false), 'ȚINE');
+  assert.equal(useLabel(stat, false, false, true), 'ON');
+  assert.equal(useLabel(stat, false, false, false), 'TURN ON');
+  assert.equal(useLabel(stat, false, true, false), 'HOLD');
 });
 
 test('step 6: the TV pace text', () => {

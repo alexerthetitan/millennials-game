@@ -469,3 +469,11 @@
 - At home the front door shuts once the thermostat hangs, Sebi is in and he holds nobody; whoever is still outside is put in the hall.
 - Clock: +3 min when the front door opens, so acts 1–2 keep their M-030 timing; the third star's limit moves by the same 3 min.
 - Looks: a tint per floor on every baked surface and on the phones' torch, plus flat pictures and a few boxes, all built at load. The gore is flat red paint shapes.
+
+## M-032b · Sounds and clips add-on (2026-12-21)
+- Mix: every sound names its kind, and one `MIX` table in shared/sound.ts holds the gains (the card's starting values); `play()` applies it on top of the cue's volume. thermostatRip and thermostatHang are not in the card's list: they count as events (1).
+- Furniture by its style: drawers get the drawer sounds; doors, the balcony box and the toolbox (hinged lids) the cupboard ones. The front door keeps the red door's creak when it opens and gets `doorClose` when it shuts.
+- Arriving on another floor swaps the flat's whole state in one tick: the door, window and furniture cues of that tick are skipped, one `doorOpen` plays.
+- radiatorTurn plays only on the phone of the player who holds the valve (the snapshot does not say who is turning one) and fades out when the hold is let go.
+- TV clips: a clip that ends moves its own TV to the next; the living-room TV starts on clip 3, Sebi's on clip 1. The montage's sound comes from the living-room TV when it is on, otherwise from Sebi's; if the browser refuses sound, that TV stays mute.
+- The button by the bag and the thrown items read DROP; the reasons on a greyed USE (held, lecture, full bag) are lines, so they stay Romanian.

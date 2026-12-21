@@ -39,9 +39,9 @@ test('nothing happens, nothing plays (phone and TV)', () => {
 test('one cue per event: knock, doors, window, water, clothes', () => {
   assert.deepEqual(pair({ knock: { room: 'kitchen', tick: 101 } }), ['radiatorKnock']);
   assert.deepEqual(pair({ knock: { room: 'kitchen', tick: 90 } }, { knock: { room: 'kitchen', tick: 90 } }), [], 'same knock twice: once');
-  assert.deepEqual(pair({ closed: ['kitchen'] }), ['doorCreak'], 'a door closes');
-  assert.deepEqual(pair({ closed: [] }, { closed: ['kitchen'] }), ['doorCreak'], 'a door opens');
-  assert.deepEqual(pair({ closed: ['kitchen', 'bath'] }, { closed: ['kitchen'] }), ['doorCreak'], 'only the changed one');
+  assert.deepEqual(pair({ closed: ['kitchen'] }), ['doorClose'], 'a door closes');
+  assert.deepEqual(pair({ closed: [] }, { closed: ['kitchen'] }), ['doorOpen'], 'a door opens');
+  assert.deepEqual(pair({ closed: ['kitchen', 'bath'] }, { closed: ['kitchen'] }), ['doorClose'], 'only the changed one');
   assert.deepEqual(pair({ windows: ['kitchen'] }), ['windowOpen']);
   assert.deepEqual(pair({ windows: [] }, { windows: ['kitchen'] }), [], 'closing a window: no cue');
   assert.deepEqual(pair({ water: ['sink'] }), ['waterRun']);
@@ -147,8 +147,8 @@ test('every name cues() can return exists in SOUNDS; the unused ones are listed'
   const code = readFileSync('shared/cues.ts', 'utf8');
   const used = new Set([...code.matchAll(/add\('(\w+)'/g), ...code.matchAll(/'(\w+)' : '(\w+)'/g)].flatMap((m) => m.slice(1)));
   for (const name of used) assert.ok(name in SOUNDS, name);
-  assert.equal(Object.keys(SOUNDS).length, 21, '2 older + 19 placeholders');
+  assert.equal(Object.keys(SOUNDS).length, 27, '21 of M-024, doors split in two, drawers, cupboards and the valve (M-032b)');
   const unused = Object.keys(SOUNDS).filter((name) => !used.has(name));
-  // staticBurst/powerCut are played by the flip sting; wrongTouch (a wrong USE in the red room) has no trigger yet.
-  assert.deepEqual(unused.sort(), ['powerCut', 'staticBurst']);
+  // staticBurst/powerCut are played by the flip sting, radiatorTurn by the phone whose thumb is on the valve; wrongTouch (a wrong USE in the red room) has no trigger yet.
+  assert.deepEqual(unused.sort(), ['powerCut', 'radiatorTurn', 'staticBurst']);
 });

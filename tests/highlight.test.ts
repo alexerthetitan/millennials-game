@@ -73,21 +73,21 @@ test('the outline pulses softly once per second', () => {
   assert.ok(PULSE.min >= .5, 'soft: never fades out');
 });
 
-test('the USE button reads "Ascunde-te" at a hiding spot, "Ieși" while hidden, PORNEȘTE/ȚINE/ROTEȘTE on the heating, otherwise "USE"', () => {
+test('the USE button reads HIDE at a hiding spot, EXIT while hidden, TURN ON/HOLD/TURN on the heating, otherwise "USE"', () => {
   assert.equal(useLabel(undefined, false), 'USE');
   assert.equal(useLabel({ kind: 'door' }, false), 'USE');
   assert.equal(useLabel({ kind: 'light' }, false), 'USE');
-  assert.equal(useLabel({ kind: 'thermostat' }, false), 'PORNEȘTE', 'M-026: a tap switches the heating on');
-  assert.equal(useLabel({ kind: 'thermostat' }, false, true), 'ȚINE', 'taped: hold to pull the tape off');
-  assert.equal(useLabel({ kind: 'thermostat' }, false, false, true), 'PORNIT', 'M-030: on and untaped, a read-only label');
-  assert.equal(useLabel({ kind: 'radiator' }, false), 'ROTEȘTE', 'hold to turn the valve');
-  assert.equal(useLabel({ kind: 'hide' }, false), 'Ascunde-te');
-  assert.equal(useLabel({ kind: 'hide' }, true), 'Ieși');
-  assert.equal(useLabel(undefined, true), 'Ieși');
+  assert.equal(useLabel({ kind: 'thermostat' }, false), 'TURN ON', 'M-026: a tap switches the heating on');
+  assert.equal(useLabel({ kind: 'thermostat' }, false, true), 'HOLD', 'taped: hold to pull the tape off');
+  assert.equal(useLabel({ kind: 'thermostat' }, false, false, true), 'ON', 'M-030: on and untaped, a read-only label');
+  assert.equal(useLabel({ kind: 'radiator' }, false), 'TURN', 'hold to turn the valve');
+  assert.equal(useLabel({ kind: 'hide' }, false), 'HIDE');
+  assert.equal(useLabel({ kind: 'hide' }, true), 'EXIT');
+  assert.equal(useLabel(undefined, true), 'EXIT');
   // Real targets: by Andrei's bed the label switches; turned to the door it is USE again.
   const bed = targetInView(byAndreiBed, byAndreiBed.yaw);
   assert.equal(bed?.kind, 'hide');
-  assert.equal(useLabel(bed, false), 'Ascunde-te');
+  assert.equal(useLabel(bed, false), 'HIDE');
   const play = readFileSync('client/play.ts', 'utf8');
   assert.match(play, /useLabel\(selected, !!hidden, taped, working\)/);
 });

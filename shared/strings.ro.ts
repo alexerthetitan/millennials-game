@@ -65,26 +65,27 @@ export const roomNames = {
   bath: 'Baie', bath2: 'Baia 2',
   sebi: 'Camera lui Sebi', andrei: 'Camera lui Andrei', gaming: 'Camera gaming',
 };
+/** The short texts ON the action buttons are English (AGENTS.md); lines, hints and aria labels are Romanian. */
 export const controls = {
-  heat: 'Pornește căldura de la termostat', hold: 'ȚINE', start: 'PORNEȘTE', turn: 'ROTEȘTE',
+  heat: 'Pornește căldura de la termostat', hold: 'HOLD', start: 'TURN ON', turn: 'TURN',
   radiator: 'Calorifer · ține apăsat ca să-i deschizi robinetul', untape: 'Termostat lipit cu bandă · ține apăsat ca s-o dezlipești',
   move: 'Mișcare', look: 'Privește în jur', use: 'USE',
   open: 'Deschide ușa', close: 'Închide ușa', on: 'Aprinde lumina', off: 'Stinge lumina',
-  hide: 'Ascunde-te', unhide: 'Ieși din ascunzătoare', exit: 'Ieși',
+  hide: 'HIDE', hideHere: 'Ascunde-te', unhide: 'Ieși din ascunzătoare', exit: 'EXIT',
   closeWindow: 'Închide geamul',
-  take: 'IA', drop: 'ARUNCĂ', takeClothes: 'Ia hainele lui Sebi', dropClothes: 'Aruncă hainele pe jos',
+  take: 'TAKE', drop: 'DROP', takeClothes: 'Ia hainele lui Sebi', dropClothes: 'Aruncă hainele pe jos',
   tapOn: 'Dă drumul la apă', tapOff: 'Oprește apa',
-  talk: 'VORBĂ', talkTo: 'Ia-l la vorbă pe Sebi',
-  hang: 'PUNE', hangUp: 'Pune termostatul la loc pe perete', takeThermostat: 'Ia termostatul',
+  talk: 'TALK', talkTo: 'Ia-l la vorbă pe Sebi',
+  hang: 'PLACE', hangUp: 'Pune termostatul la loc pe perete', takeThermostat: 'Ia termostatul',
   redDoor: 'Intră pe ușa roșie', leave: 'Ține apăsat ca să ieși', touch: 'Atinge obiectul',
   // M-029: the red room takes one living player at a time.
-  redBusy: 'ÎNCHIS', redBusyAria: (name: string) => `Ușa roșie nu se deschide: ${name} e înăuntru`,
+  redBusy: 'LOCKED', redBusyAria: (name: string) => `Ușa roșie nu se deschide: ${name} e înăuntru`,
   redBusyHint: (name: string) => `Ușa nu se deschide: ${name} e înăuntru`,
   /** The TV's large red-room feed. */
   redInside: (name: string) => `Camera roșie · ${name}`,
   // M-027: furniture, items, builds.
-  openUp: 'DESCHIDE', shut: 'ÎNCHIDE', pick: 'IA', place: 'PUNE', throwIt: 'ARUNCĂ', give: 'DĂ-I', wear: 'POARTĂ',
-  tvOn: 'PORNEȘTE', fuseIn: 'PUNE',
+  openUp: 'OPEN', shut: 'CLOSE', pick: 'TAKE', place: 'PLACE', throwIt: 'DROP', give: 'GIVE', wear: 'WEAR',
+  tvOn: 'TURN ON', fuseIn: 'PLACE',
   openPiece: 'Deschide', shutPiece: 'Închide', pickItem: (name: string) => 'Ia ' + name,
   placePart: (name: string) => 'Pune ' + name + ' aici', throwItem: (name: string) => 'Aruncă ' + name + ' pe jos',
   giveTea: 'Dă-i ceaiul lui Sebi', wearSweater: 'Îmbracă puloverul', remote: 'Pornește televizorul din sufragerie',
@@ -101,8 +102,8 @@ export const controls = {
   earHeld: 'Sebi te ține de ureche', lectureHeld: 'Predică',
   // M-030 step 3: the thermostat on and untaped answers with a read-only label.
   // M-030 step 5: the drop button by the bag, and a full bag in front of an item.
-  dropIt: 'Aruncă', dropItKey: 'Aruncă · G', dropItem: (name: string) => 'Aruncă ' + name + ' pe jos', bagFull: 'Geanta e plină',
-  statOn: 'PORNIT', statOnHint: 'Termostat · pornit · deschideți caloriferele',
+  dropIt: 'DROP', dropItKey: 'DROP · G', dropItem: (name: string) => 'Aruncă ' + name + ' pe jos', bagFull: 'Geanta e plină',
+  statOn: 'ON', statOnHint: 'Termostat · pornit · deschideți caloriferele',
 };
 
 export const caught = {
@@ -183,7 +184,7 @@ export const help = {
     ['Joystick (stânga jos)', 'mergi; împins până la capăt alergi, iar Sebi te aude'],
     ['Restul ecranului', 'trage cu degetul ca să te uiți în jur'],
     ['USE', 'atinge: ușă, lumină, obiect · ține apăsat: calorifer, bandă, ușa roșie din interior'],
-    ['Geanta (jos)', 'atinge un loc ca să alegi obiectul; „Aruncă” sau o apăsare lungă îl lasă jos'],
+    ['Geanta (jos)', 'atinge un loc ca să alegi obiectul; „DROP” sau o apăsare lungă îl lasă jos'],
   ] as [string, string][],
   laptop: [
     ['WASD · Shift', 'mergi · alergi'], ['Mouse', 'te uiți în jur'],
@@ -444,7 +445,7 @@ export const modes = {
 };
 export const loading = {
   title: 'Cum se joacă',
-  waiting: 'Runda începe când toată lumea a apăsat SUNT GATA.',
+  waiting: 'Runda începe când toată lumea a apăsat READY.',
   state: { loading: 'se încarcă', ready: 'gata', away: 'deconectat' },
   back: 'Înapoi la cameră',
   prev: 'Înapoi', next: 'Mai departe',
@@ -466,7 +467,7 @@ export const loading = {
         'Când găsește un calorifer deschis, toată lumea votează: „Cine a fost?”'] },
     { icon: '🎒', title: 'Obiecte și construcții', phone: 'Obiectele din mobilă intră în geantă (5 locuri); alegi unul din geantă și îl folosești cu USE. Patru construcții, piesele în ordine.',
       tv: ['Deschideți mobila: în sertare și dulapuri sunt obiecte. Unul intră în geantă dintr-o atingere pe USE; geanta are 5 locuri.',
-        'Atinge un loc din geantă ca să alegi obiectul, apoi îl folosești cu USE. „Aruncă” sau o apăsare lungă îl lasă jos.',
+        'Atinge un loc din geantă ca să alegi obiectul, apoi îl folosești cu USE. „DROP” sau o apăsare lungă îl lasă jos.',
         'Construcții, cu piesele puse în ordine la locul lor: baricada la ușa camerei de gaming (scândură, cuie, ciocan) · caloriferul din sufragerie aerisit (cheie, găleată, cârpă) · termostatul blocat (bandă, monedă, gumă) · capcana sub geamul din sufragerie (ciorapi, ulei).'] },
     { icon: '🎮', title: 'Comenzi', phone: '', tv: [], controls: true },
     { icon: '🌙', title: 'Actele și groaza', phone: 'De la 10 °C actul 2, de la 16 °C actul 3: ușa roșie. Cine pică predica de la miezul nopții devine fantomă.',
@@ -474,7 +475,7 @@ export const loading = {
         'De la 16 °C, actul 3: miezul nopții. Termostatul ajunge după ușa roșie: găsiți trei diferențe în camera roșie ca să-l scoateți și aduceți-l înapoi.',
         'Cine pică predica de la miezul nopții devine fantomă până la sfârșit și ajută de pe margine.'] },
   ] as { icon: string; title: string; phone: string; tv: string[]; controls?: boolean }[],
-  ready: 'SUNT GATA',
+  ready: 'READY',
   readying: (percent: number) => `Se încarcă… ${percent}%`,
   waitOthers: 'Ești gata. Așteptăm restul echipei.',
 };

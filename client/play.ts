@@ -28,7 +28,7 @@ import { createVoice } from '../shared/voice.ts';
 import { lateness } from '../shared/late.ts';
 import { settings, type Device } from './device.ts';
 import { cues } from '../shared/cues.ts';
-import { audio, createChase, play as sound } from '../shared/sound.ts';
+import { audio, createChase, play as sound, preload } from '../shared/sound.ts';
 import { chaseLevel } from '../shared/chase.ts';
 import { createStatic } from '../shared/static.ts';
 import { DAYLIGHT, NIGHT } from '../shared/world.ts';
@@ -118,6 +118,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const voice = createVoice({ positional: true, volume: 1,
     onStart: (id, horror, seconds) => world.sebi?.heard(id, horror, seconds) });
   const chase = createChase();
+  preload('powerCut', 'staticBurst', 'radiatorTurn');
+  /** M-032b: the valve's sound while this player turns it. */
+  let turning: (() => void) | undefined;
   let held = false;
   /** Why this player is held (M-030: the USE button says so). */
   let heldBy: 'ear' | 'lecture' | undefined;
@@ -155,7 +158,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     button.oncontextmenu = (e) => e.preventDefault();
     return button;
   });
-  // M-030 step 5: with a slot picked, "Aruncă" next to the bag drops it (the long press still works).
+  // M-030 step 5: with a slot picked, DROP next to the bag drops it (the long press still works).
   const dropIt = document.createElement('button');
   dropIt.className = 'dropit';
   dropIt.hidden = true;
@@ -405,6 +408,13 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   function release() {
     pressing = false;
     grip = undefined;
+  }
+  /** The valve turns while the hold counts on a closed radiator; let go (or caught, or turned away) and it stops. */
+  function valve() {
+    const on = online && holding() && selected?.kind === 'radiator' && !latest.heat?.open.includes(selected.id);
+    if (on === !!turning) return;
+    turning?.();
+    turning = on ? sound('radiatorTurn') : undefined;
   }
   // A short line above USE for a couple of seconds (the hold hint; M-030's first-round hints use it too).
   const tip = root.querySelector<HTMLElement>('#tip')!;
@@ -756,7 +766,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       : selected?.kind === 'pick' ? controls.pick : useLabel(selected, !!hidden, taped, working));
     if (use.textContent !== text) use.textContent = text;
     use.classList.toggle('long', text.length > 5);
-    use.classList.toggle('reason', !!reason); // 'Ascunde-te' fits on one line in the round button
+    use.classList.toggle('reason', !!reason); // the longer reasons go on two lines
     // The action stays available to screen readers; the screen only shows the outline.
     const thing = selected?.kind === 'pick' ? latest.items?.things.find((t) => String(t.id) === selected!.id) : undefined;
     use.setAttribute('aria-label', reason || (occupant ? controls.redBusyAria(ro.characters[occupant]) : action ? action.aria : selected?.kind === 'open'
@@ -764,7 +774,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       : thing ? controls.pickItem(itemNames[thing.kind]) : !selected ? controls.use : selected.kind === 'thermostat'
       ? taped ? controls.untape : working ? controls.statOnHint : controls.heat : selected.kind === 'radiator' ? controls.radiator
       : selected.kind === 'light' ? state === 'off' ? controls.on : controls.off
-      : selected.kind === 'hide' ? hidden ? controls.unhide : controls.hide
+      : selected.kind === 'hide' ? hidden ? controls.unhide : controls.hideHere
       : selected.kind === 'window' ? controls.closeWindow : selected.kind === 'talk' ? controls.talkTo
       : selected.kind === 'clothes' ? controls.takeClothes : selected.kind === 'drop' ? controls.dropClothes
       : selected.kind === 'tap' ? state === 'on' ? controls.tapOff : controls.tapOn
@@ -798,6 +808,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       camera.rotation.set(pitch, yaw, 0, 'YXZ');
     }
     updateAim(player, now);
+    valve();
     world.view(camera.position, ghost ? undefined : yaw);
     world.update(state, me);
     renderer.render(world.scene, camera);
@@ -806,6 +817,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   });
   return { update: receive, dispose(final?: Snapshot) {
     disposed = true;
+    turning?.();
     // A round played (won, lost or left): no first-round hints from now on (review M-030: a loss never reached here).
     try { localStorage.setItem('played', '1'); } catch { /* private mode */ }
     clearTimeout(tipTimer);

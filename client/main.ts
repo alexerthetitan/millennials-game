@@ -104,7 +104,7 @@ connect((socket) => {
   }
 
   // M-030 step 11: the loading screen. The how-to pages (short, paged on this phone); the flat loads meanwhile and
-  // SUNT GATA lights once it has. A READY lost in a reconnect is said again.
+  // READY lights once it has. A READY lost in a reconnect is said again.
   let loaded: Promise<unknown> | undefined;
   let percent = 0;
   let pressed = false;

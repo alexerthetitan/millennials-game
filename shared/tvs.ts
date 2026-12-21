@@ -1,14 +1,17 @@
 // M-027 step 6: the in-game TVs play a looping muted video. Sebi's dresser TV (on in act 1, his habit) and the
-// living-room TV on the TV unit (on = the remote's lure). Xer's clip is not here yet: placeholder loops from tools/video/make-tv.mjs,
-// a horror variant in act 3. A video decodes only while its TV is on and was drawn in the last moment (frustum and
+// living-room TV on the TV unit (on = the remote's lure). M-032b: Xer's five clips one after another, each TV from its own
+// place in the list; in act 3 the horror montage, looped, with its sound on the host page only (from one TV). A video decodes only while its TV is on and was drawn in the last moment (frustum and
 // room visibility decide that: three skips the mesh, so onBeforeRender does not run and the video pauses).
 import * as THREE from 'three';
 import type { Snapshot } from './protocol.ts';
+import { MIX } from './sound.ts';
 
-const CLIPS = {
-  normal: new URL('./video/sebi-tv.mp4', import.meta.url).href,
-  horror: new URL('./video/sebi-tv-horror.mp4', import.meta.url).href,
-};
+const CLIPS = [
+  new URL('./video/sebi-tv-1.webm', import.meta.url).href, new URL('./video/sebi-tv-2.webm', import.meta.url).href,
+  new URL('./video/sebi-tv-3.webm', import.meta.url).href, new URL('./video/sebi-tv-4.webm', import.meta.url).href,
+  new URL('./video/sebi-tv-5.webm', import.meta.url).href,
+];
+const HORROR = new URL('./video/sebi-tv-horror.webm', import.meta.url).href;
 /** How long after its last draw a video keeps decoding (a feed redraws at least this often). */
 const SEEN_MS = 700;
 /** Sebi's TV screen in the model node's own frame (sebi__decor__tv, quantized positions: ±1 across the mesh). */
@@ -28,6 +31,10 @@ type Screen = {
   video: HTMLVideoElement;
   texture: THREE.VideoTexture;
   clip: string;
+  /** Its place in CLIPS. */
+  next: number;
+  /** The browser refused to play it with sound: muted for good. */
+  refused?: boolean;
   drawnAt: number;
   /** Back to the black texel while a new clip loads. */
   reset?: () => void;
@@ -35,7 +42,8 @@ type Screen = {
   retryAt: number;
 };
 
-export function createTvs() {
+/** `sound`: the camera wall's page (the phones' TVs are always mute). */
+export function createTvs(sound = false) {
   const group = new THREE.Group();
   group.name = 'tvs';
   const geometries: THREE.BufferGeometry[] = [];
@@ -53,13 +61,12 @@ export function createTvs() {
     document.body.append(shelf);
   }
 
-  function screen(id: Screen['id'], width: number, height: number): Screen {
+  function screen(id: Screen['id'], width: number, height: number, next: number): Screen {
     const video = document.createElement('video');
     video.dataset.tv = id;
     video.muted = true;
     video.defaultMuted = true;
     video.setAttribute('muted', '');
-    video.loop = true;
     video.playsInline = true;
     video.setAttribute('playsinline', '');
     video.preload = 'none';
@@ -75,15 +82,17 @@ export function createTvs() {
     const mesh = new THREE.Mesh(geo(new THREE.PlaneGeometry(width, height)), material);
     mesh.name = `tv-screen__${id}`;
     mesh.visible = false;
-    const s: Screen = { id, mesh, material, video, texture, clip: '', drawnAt: -1e9, retryAt: 0 };
+    const s: Screen = { id, mesh, material, video, texture, clip: '', next, drawnAt: -1e9, retryAt: 0 };
     s.reset = () => { material.map = blank; };
+    // The next clip (the montage loops, so it never ends).
+    video.addEventListener('ended', () => { s.next = (s.next + 1) % CLIPS.length; });
     mesh.onBeforeRender = () => { s.drawnAt = performance.now(); };
     return s;
   }
 
   // Each screen hangs off its model node, so it follows the room's visibility on the TV feeds and the F2 layout.
-  const sebi = !dom ? undefined : screen('sebi', SEBI_SCREEN.width, SEBI_SCREEN.height);
-  const living = !dom ? undefined : screen('living', LIVING_SCREEN.width, LIVING_SCREEN.height);
+  const sebi = !dom ? undefined : screen('sebi', SEBI_SCREEN.width, SEBI_SCREEN.height, 0);
+  const living = !dom ? undefined : screen('living', LIVING_SCREEN.width, LIVING_SCREEN.height, 2);
 
   function hang(s: Screen | undefined, node: THREE.Object3D | undefined, at: typeof SEBI_SCREEN) {
     if (!s || !node) return;
@@ -99,37 +108,44 @@ export function createTvs() {
     hang(living, unit?.children.find((c) => !c.name.includes('open_drawer')), LIVING_SCREEN);
   }
 
-  function drive(s: Screen | undefined, on: boolean, clip: string, now: number) {
+  function drive(s: Screen | undefined, on: boolean, horror: boolean, loud: boolean, now: number) {
     if (!s) return;
     s.mesh.visible = on;
     if (!on) {
       if (!s.video.paused) s.video.pause();
       return;
     }
+    const clip = horror ? HORROR : CLIPS[s.next];
     if (s.clip !== clip) {
       s.clip = clip;
       s.retryAt = 0;
       s.reset?.();
+      s.video.loop = horror;
       s.video.src = clip;
       s.video.load();
       // Drawn just now or not, give the new clip a first look.
       s.drawnAt = now;
     }
+    const muted = !loud || !!s.refused;
+    if (s.video.muted !== muted) { s.video.muted = muted; s.video.volume = MIX.montage; }
     const seen = now - s.drawnAt < SEEN_MS;
     if (seen && s.video.paused && now >= s.retryAt) {
       // Once per refusal, then every 3 s (not every frame).
       s.retryAt = now + 3000;
-      s.video.play().then(() => { s.retryAt = 0; }, () => {});
+      s.video.play().then(() => { s.retryAt = 0; }, (error: unknown) => {
+        // Not allowed with sound (nobody has clicked on this page yet): the picture alone, right away.
+        if (!s.video.muted && (error as DOMException)?.name === 'NotAllowedError') { s.refused = true; s.retryAt = 0; }
+      });
     }
     else if (!seen && !s.video.paused) s.video.pause();
   }
 
   function update(state: Snapshot, horror: boolean) {
     const now = performance.now();
-    const clip = horror ? CLIPS.horror : CLIPS.normal;
     const tv = state.phase === 'playing' ? state.items?.tv : undefined;
-    drive(sebi, !!tv?.sebi, clip, now);
-    drive(living, !!tv?.living, clip, now);
+    // One of the two has the montage's sound, so it does not double.
+    drive(living, !!tv?.living, horror, sound && horror, now);
+    drive(sebi, !!tv?.sebi, horror, sound && horror && !tv?.living, now);
   }
 
   /** world.prepare(): drawn once while every shader is compiled, so the first TV switched on compiles nothing. */

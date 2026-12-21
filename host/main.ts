@@ -13,7 +13,7 @@ import { app, avatar, logo } from '../shared/lobby.ts';
 import { CHARACTERS } from '../shared/constants.ts';
 import { connect } from '../shared/connection.ts';
 import { ro } from '../shared/strings.ro.ts';
-import { audio, createAmbience, createChase, play as sound } from '../shared/sound.ts';
+import { audio, createAmbience, createChase, play as sound, preload } from '../shared/sound.ts';
 import { chaseLevel } from '../shared/chase.ts';
 import { createVoice } from '../shared/voice.ts';
 import { lateness } from '../shared/late.ts';
@@ -66,6 +66,7 @@ connect((socket) => {
   let resumeAt = 0;
   const music = createAmbience();
   const chase = createChase();
+  preload('powerCut', 'staticBurst');
   let heard: Snapshot | undefined;
   // The TV says every line (it also shows it as a subtitle), a little under the phones.
   const voice = createVoice({ positional: false, volume: .7,
