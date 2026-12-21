@@ -1,6 +1,10 @@
 # Millennials: The Game
 
-Local multiplayer browser party game. The laptop or TV shows the host view. Phones join as players.
+Local multiplayer browser party game. The laptop or TV shows Sebi's security cameras. One to four phones (or other laptops) join as players.
+
+**Hosting an evening?** Read [docs/HOW-TO-PLAY-TEST.md](docs/HOW-TO-PLAY-TEST.md), it is one page.
+
+**Warning:** the game has flashing lights, sudden sounds and horror scenes.
 
 ## Setup
 
@@ -25,32 +29,39 @@ LAN_IP=192.168.1.42 npm run dev
 2. Open the printed host URL on the laptop (port **5173**).
 3. Scan the host's QR code with each phone, or open the printed phone URL (port **5174**) and enter the printed **four-letter room code**.
 4. Pick a character on one to four phones. Phones wait for the TV to start the round.
-5. On the TV use **Start**, then **Dă Căldura!**. Click, or use the arrow keys and Enter. Esc goes back.
+5. On the TV press **Start**. Everyone sees the how-to pages while the flat loads; the round begins when every player has pressed **READY** on their phone.
+
+Before that, the TV shows a flashing-light warning (once per server start), then the mode screen: pick **Dă Căldura!**. The TV works with clicks, or with the arrow keys and Enter; Esc goes back.
+
+**Fără paraziți pe tot ecranul** (TV lobby) replaces the one-second full-screen static at 16 °C with a fade to black, on the TV and on every phone. This computer remembers it. It does not remove the flickering room lights or the clips on the TVs in the flat.
 
 Use the laptop's LAN address on phones, not `localhost`. The Socket.io server uses port **3000**. All three ports must be reachable on the local network.
 
 Refreshing a player's existing tab resumes that player and their character. Keep the same tab for reconnection. Restarting the server resets the room and players. Use the newly printed room code.
 
-## Levels and heating
+## The round
 
-The TV controls navigation. **Niveluri** returns everyone to level selection during play. After the round use **Joacă din nou**, **Alege nivelul** or **Înapoi în lobby**. Winning reveals level 2 as a disabled **În curând** card, with that unlock saved on the TV. Level 3 stays locked.
+Heat Sebi's apartment to **23 °C** and keep it there for **15 seconds**. You have **15 minutes**, plus 3 once the stairwell opens. The round is lost when the time runs out or when everyone is a ghost.
 
-In **Dă Căldura!**, move within reach of the red thermostat in Sebi's bedroom and use Interact to toggle the heating. Temperature starts at 0 °C. With heating on it rises by 1 °C every 3 seconds. With heating off it falls by 1 °C every 10 seconds, down to a minimum of 0 °C. Reach 23 °C and keep the heating on for 15 seconds to win. The round is lost after 8 minutes.
+- **Radiators.** Hold USE for 2.5 s on a radiator to open its valve. The more are open, the faster it warms up. The thermostat must be on, on its wall and free of tape. An open window costs heat. The pace depends on how many players start (90, 125, 140 or 160 s per degree per open radiator, for 1, 2, 3 or 4 players).
+- **Sebi closes them.** He also switches the thermostat off, moves it to another room and tapes it (hold USE 6 s, or use the scissors). His watch alerts him at 5, 10, 13, 16, 19, 22 and 23 °C.
+- **Signs, then a hunt.** When the lights flicker, hide under a bed or in a wardrobe (USE). If he checks your spot, keep your finger still on the breath circle. Running makes noise from 10 °C on.
+- **Lectures.** Caught, you are taken by the ear to the kitchen: guess what Sebi would say about three of his takes. The others vote on the answer. The takes are in `shared/data/sebi-questions.ts`.
+- **"Cine a fost?"** When he finds a radiator open, everybody votes on who did it.
+- **Items.** Open drawers and cupboards, take items (5 slots), use them with USE or drop them. Some are lures. Four builds take their parts in order: a barricade on the gaming room's door (plank, nails, hammer), the bled living-room radiator (wrench, bucket, cloth), the jammed thermostat (tape, coin, gum), the trap under the living-room window (stockings, oil).
 
-## Sebi and watch alerts
+**Acts.** Act 1 is a sitcom. From **10 °C** (act 2) Sebi gets suspicious. At **16 °C** the power goes and act 3, the horror act, begins:
 
-Sebi follows one of two routine variants, cycling between his bedroom, the kitchen, the bathroom and the hall. Darkness shortens his vision range. The first time heating starts, he immediately heads to the thermostat to switch it off. After each intervention, turn the heating back on to keep progressing.
+1. Sebi takes the thermostat behind the **red door**. One player at a time goes in, finds three differences to break the ice and carries it out.
+2. The front door opens: **the stairwell**. Three floors, each with one item to find. The way up opens only when every living player is on the landing with the thermostat and the floor's item. Sebi arrives about 40 s after you.
+3. The top floor looks like home, but something is wrong. Find it and press USE on it; miss it and you are sent back once.
+4. At home, hang the thermostat on Sebi's wall, open the radiators and reach 23 °C.
 
-The watch triggers once at 5, 10, 13, 16, 19, 22 and 23 °C. The last alert sends Sebi directly to the thermostat. His response starts at 2.6 m/s and compounds by 10% per alert. Restart heating if he interrupts the final hold.
+From 16 °C a failed lecture turns you into a **ghost** for the rest of the round. Ghosts watch the cameras, knock on radiators to lure Sebi and point out a difference in the red room.
 
-Debate and distracted states are stubs. Prank items are not available yet.
+**Stars:** one for winning, one if nobody became a ghost, one for a fast round or for passing every lecture. A recap with stills follows; then **Joacă din nou**, **Alege nivelul** or **Înapoi în lobby**. **Niveluri** on the TV leaves a running round.
 
-## Getting caught and hiding
-
-- **In Sebi's room.** If Sebi sees you in his bedroom, he runs at you (2.4 m/s), grabs you by the ear within 0.7 m and walks you out to the hallway by the door. Your phone shows "Sebi te-a prins în camera lui!" and the stick does nothing until he lets go. He gives up if you leave his room first or he loses sight of you for 2 s.
-- **Pranking in front of him.** If you switch a light, a door or the heating while Sebi sees you (outside his room), he walks over and lectures you. You are frozen. Your phone, and only yours, shows 3 of his hot takes: pick what Sebi would say. Right: next take. Wrong: his full take (8 s, cannot be skipped), then "De acord" / "Nu". "Nu" makes him grumble for 5 s. No answer in 15 s counts as wrong. After one minute Sebi gives up whatever stage he is in. Locking your phone does not end it: you come back to the same take.
-- **Hiding.** Look at a bed or a wardrobe up close (yellow frame) and press USE. You cannot move, but Sebi never sees you, not even standing right in front of the bed. Press USE again to come out where you went in. Other phones do not draw you; the TV keeps your name tag, dimmed, with a closed-eye icon. Hiding is also how you shake him off when he is chasing you in his room.
-- The takes live in `shared/data/sebi-questions.ts` (`id, topic, take, answerSebi, answerOther, fullTake`). The 20 takes come from the vault note; the answers are placeholders until Sebi's sheet comes back. Replace the array with an export of the sheet, no code change needed.
+The numbers are in `shared/constants.ts`. Design choices are in `docs/DECISIONS.md`.
 
 ## Controls
 
@@ -58,26 +69,26 @@ Joining, choosing a character and waiting support portrait orientation. During p
 
 Move with the left joystick on a phone, or use WASD or the arrow keys on a keyboard. Drag on the right side of the view to look around.
 
-Face a nearby door, light switch, the thermostat or a hiding spot: the nearest usable object in front of you gets a thin pulsing outline on its own shape (green = on, red = off, yellow = no on/off). There is no reticle. Tap **USE** to act on it; at a hiding spot the button reads **Ascunde-te**, and **Ieși** while hidden. The top bar shows the current temperature and the 23 °C target. Doors start open and all room lights start on. Door and light changes are shared by everyone.
+Face something usable: the nearest one in front of you gets a thin pulsing outline. The button says what it does (USE, OPEN, TAKE, HOLD, HIDE, TURN ON, DROP…). Tap it, or hold it where it says so. Push the joystick all the way to run. The bag is at the bottom: tap a slot to pick an item. **?** (top left) opens the help and "leave the room".
 
-Inventory and sabotage are reserved for later cards.
+On a laptop: WASD, Shift to run, mouse to look, E for USE, 1-5 and G for the bag, Space to hold your breath, Esc for the menu. The TV's own browser cannot join as a player.
 
 ## Host view
 
-The host shows eight security cameras around a central HUD with temperature, round progress and watch alerts. Add `?debug` to the host URL to show NPC debug information. Use `?fps=1` on either display for frame rate, round-trip latency and time since the last snapshot.
+The host shows eight security cameras around a central panel with the time, the temperature and what Sebi is up to. During the stairwell the bottom middle feed is the landing. Add `?debug` to the host URL to show NPC debug information. Use `?fps=1` on either display for frame rate, round-trip latency and time since the last snapshot.
 
 ## The apartment (M-019)
 
 Sebi's apartment is modelled 1:1 from the plan and the photos in Blender and loads in the background while the simple blockout stays playable (a thin bar shows the download; if the files are missing the blockout stays). Light comes from baked lightmaps, two per room (light on / off), swapped by the light switches on the TV and the phones alike.
 
 - TV: full materials, reflections, tone mapping. Quality presets `high` (ambient occlusion + bloom), `medium`, `low` are picked automatically from the frame rate (steps down under 45 fps); force one with `?quality=high|medium|low` on the host URL.
-- Phones: base colour + lightmaps, a lighter mesh and smaller textures, no post-processing. Download: phone about 13 MB, TV about 36 MB (cached after the first load).
+- Phones: base colour + lightmaps, a lighter mesh and smaller textures, no post-processing. Download: phone about 16 MB, TV about 47 MB (cached after the first load).
 - Rebuild after changing a room: `tools/rooms/README.md` (one Blender script per room), then bake and pack:
   `/Volumes/Blender/Blender.app/Contents/MacOS/Blender -b --factory-startup -P tools/blender/bake.py -- --samples 192 --size 1024` (about 35 min) and `node tools/gltf/pack.mjs`. Moving furniture means a re-bake.
 
 ## Dropping out
 
-In the lobby and the level select a phone that drops out keeps its character for 15 seconds; the TV shows a countdown, then the character is free again. During a round and on its result screen there is no limit: reopen the page or the Home Screen app and the phone rejoins with the same character and position.
+In the lobby, the level select and the loading screen a phone that drops out keeps its character for 15 seconds; the TV shows a countdown, then the character is free again. During a round and on its result screen there is no limit: reopen the page or the Home Screen app and the phone rejoins with the same character and position. What it carried falls to the floor, so the others can pick it up. The TV page can be refreshed too. **The server cannot:** if it stops, the round is lost.
 
 ## Winning
 
