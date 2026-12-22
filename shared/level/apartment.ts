@@ -63,6 +63,8 @@ export const stairPoints = {
   top: { x: 9.95, z: 12.55 } as Point,
   /** Where the four stand on arrival, facing the flat's door. */
   arrive: [{ x: 8.1, z: 11.9 }, { x: 8.75, z: 11.9 }, { x: 8.4, z: 12.6 }, { x: 9.1, z: 12.6 }] as Point[],
+  /** On the landing of floor 23: in front of its sofa (M-050). */
+  arriveTop: [{ x: 8.1, z: 11.5 }, { x: 8.75, z: 11.5 }, { x: 8.4, z: 12.15 }, { x: 9.1, z: 12.15 }] as Point[],
 };
 export const landingWalls: Rect[] = [
   { x: LANDING.x + 1.1, z: 10.242, w: 2, d: .076 }, { x: LANDING.x - .08, z: LANDING.z, w: .08, d: LANDING.d },

@@ -25,6 +25,10 @@ export const GRANNY = {
   /** In front of the living room's door, facing it: her left hand reaches the leaf by its handle. */
   post: { x: 8, z: 3.98, yaw: 0 },
 } as const;
+/** M-050: the plush sofa on the landing of floor 23, against its south wall, facing north. M-052's Adiță sleeps on it. */
+export const SOFA = { id: 'landing:sofa', x: 8.378, z: 12.838, box: { x: 7.273, z: 12.42, w: 2.21, d: .84 } } as const;
+/** Furniture that is only there on one floor of the climb: solid while its id is in the round's `closed` list. */
+export const VISITORS = [GRANNY, GRANNY.set, SOFA] as const;
 /** M-042, floor 3: the cupboard with the padlock (a container id), and the rooms whose wall may hold a digit of its code:
  *  not the hall, where the cupboard is, nor Andrei's, behind the red door, nor the two farthest ones (the climb must not
  *  get longer). */

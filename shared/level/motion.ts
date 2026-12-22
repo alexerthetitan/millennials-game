@@ -1,6 +1,6 @@
 import type { UseKind } from '../protocol.ts';
 import { HEAT, HIDE, LECTURE, LURE, REDROOM, ROUND, STAIRS } from '../constants.ts';
-import { ANOMALIES, GRANNY, TOP } from './stairs.ts';
+import { ANOMALIES, TOP, VISITORS } from './stairs.ts';
 import { talkPoint } from '../adita/story.ts';
 import { CLOTHES_FROM, doors, FRONT_OPEN, NO_DOORS, fromRed, frontDoor, landingWalls, onStairs, stairPoints, furniture, heaters, inRed, landmarks, mounts, RED, roomAt, rooms, taps, toRed, walls, windows,
   type Point, type Rect, type RoomId } from './apartment.ts';
@@ -27,7 +27,7 @@ export function blocked(at: Point, closed: string[]): boolean {
   if (inRed(at)) return roomAt(fromRed(at)) !== 'sebi' || blocked(fromRed(at), ['sebi']);
   return solids.some((box) => distanceTo(at, box) < RADIUS - 1e-8)
     || !closed.includes(FRONT_OPEN) && distanceTo(at, frontDoor) < RADIUS - 1e-8
-    || [GRANNY, GRANNY.set].some(({ id, box }) => closed.includes(id) && distanceTo(at, box) < RADIUS - 1e-8)
+    || VISITORS.some(({ id, box }) => closed.includes(id) && distanceTo(at, box) < RADIUS - 1e-8)
     || !closed.includes(NO_DOORS) && doors.some((door) => distanceTo(at, leafBox(door, closed)) < RADIUS - 1e-8);
 }
 /** Where a door's leaf stands: in its opening, or beside it when open. */
@@ -90,7 +90,7 @@ function walk(pos: Point, dx: number, dz: number, closed: string[]): Point {
     for (let pass = 0; pass < 3; pass++) {
       for (const box of solids) slide(next, box);
       if (!closed.includes(FRONT_OPEN)) slide(next, frontDoor);
-      for (const { id, box } of [GRANNY, GRANNY.set]) if (closed.includes(id)) slide(next, box);
+      for (const { id, box } of VISITORS) if (closed.includes(id)) slide(next, box);
       if (!closed.includes(NO_DOORS)) for (const door of doors) slide(next, leafBox(door, closed));
     }
     if (!blocked(next, closed)) current = next;

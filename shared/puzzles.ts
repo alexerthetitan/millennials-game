@@ -6,6 +6,8 @@ import { mountPoint, mounts, type RoomId } from './level/apartment.ts';
 import { createParlour } from './granny/parlour.ts';
 import { containerById, frontPoint } from './level/items.ts';
 import { PADLOCK } from './level/stairs.ts';
+import { dialNumbers } from './decor/pictures.ts';
+import { padlock as padlockShape } from './decor/shapes.ts';
 import { NIGHT_TV, solid } from './lowpoly.ts';
 import type { PuzzleView, SecretView, Snapshot } from './protocol.ts';
 import { canvas, prop } from './redroom.ts';
@@ -54,10 +56,14 @@ export function createPuzzles(phone: boolean) {
     return mesh;
   };
   // ── The padlock on its cupboard, and the digits on the walls (each drawn only on the phone that sees it) ───────
-  const cupboard = containerById(PADLOCK), padlock = put(group, solid([{ at: [0, 0, 0], size: [.035, .12, .13], color: '#d7a63a' }, { at: [0, .1, -.042], size: [.018, .1, .018], color: '#c9ced4' },
-    { at: [0, .1, .042], size: [.018, .1, .018], color: '#c9ced4' }, { at: [0, .15, 0], size: [.018, .018, .1], color: '#c9ced4' },
-    ...[-.035, 0, .035].map((z) => ({ at: [.018, 0, z] as [number, number, number], size: [.012, .05, .024] as [number, number, number], color: '#1c1a18' }))]), matter({ vertexColors: true }, .3));
-  if (cupboard) { const at = frontPoint(cupboard); padlock.position.set(at.x + .03, .62, at.z); padlock.scale.setScalar(1.3); }
+  const cupboard = containerById(PADLOCK), padlock = new THREE.Group(), { body, dials } = padlockShape(), numbers = dialNumbers();
+  numbers.wrapT = THREE.RepeatWrapping;
+  textures.push(numbers);
+  group.add(padlock);
+  put(padlock, body, matter({ vertexColors: true }, .3));
+  put(padlock, dials, matter({ map: numbers, vertexColors: true }, .3));
+  // Its strap lies across the two doors, just off them.
+  if (cupboard) { const at = frontPoint(cupboard); padlock.position.set(at.x + .03, .62, at.z); padlock.rotation.y = Math.PI / 2; padlock.scale.setScalar(1.55); }
   const digits = !phone ? [] : [1, 2, 3].map(() => {
     const map = canvas(192, 256, () => {});
     textures.push(map);

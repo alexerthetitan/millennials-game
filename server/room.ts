@@ -1,6 +1,6 @@
 import { Sebi, type HeatControls, type Lure, type Noise } from './sebi.ts';
 import { ThermalRound } from './thermal.ts';
-import { radiatorStand, seatGranny, tvStand } from './navigation.ts';
+import { radiatorStand, seatVisitors, tvStand } from './navigation.ts';
 import { Items } from './items.ts';
 import { Lock, puzzleOf, type Puzzle, type Slip } from './puzzles.ts';
 import { Adverts, type Parlour } from './granny.ts';
@@ -20,7 +20,7 @@ import { inSweep, openLeaves, SWING_MS } from '../shared/level/swing.ts';
 import { approach, blocked, canHide, freeNear, distanceTo, doorsInReach, exitSpot, fixturesInReach, move, nearby, pieceRoom, RADIUS, stepAside, targetsInView, throughWall,
   windowInReach, type Scene } from '../shared/level/motion.ts';
 import { clues, drawClues, redPoints } from '../shared/level/red.ts';
-import { ANOMALIES, floorOf, GRANNY, HOME, PADLOCK, TOP, type Anomaly } from '../shared/level/stairs.ts';
+import { ANOMALIES, floorOf, GRANNY, HOME, PADLOCK, SOFA, TOP, type Anomaly } from '../shared/level/stairs.ts';
 import type { AdviceView, GhostAction, Intent, JoinResult, LectureView, MistakeView, PageView, Player, RecapView, RedState, SecretView, Result, SebiState, Snapshot, StairsView, UseKind, UseRequest } from '../shared/protocol.ts';
 
 /** The thermostat (M-026): on its wall in `room` unless Sebi carries it; `tape` ticks of held USE still needed to
@@ -780,7 +780,7 @@ export class Room {
 
   tick() {
     if (this.phase !== 'playing') return;
-    seatGranny(this.closed);
+    seatVisitors(this.closed);
     const held = { character: this.sebi?.frozen() };
     // From the flip until the thermostat hangs on Sebi's wall again nothing heats, and the flat slowly cools.
     const away = this.round.act === 3 && this.red.thermostat !== 'hung';
@@ -1103,12 +1103,14 @@ export class Room {
       // M-042: Bunica sits in front of her own TV. The flat's stays off: it would call Sebi in there.
       // M-049: and her lamp is on, the only one on the climb.
       if (theme?.id === 'bunica') { this.closed.push(GRANNY.id, GRANNY.set.id); this.lamp(true); }
+      if (floor === TOP) this.closed.push(SOFA.id);
     }
     this.tvBy = undefined;
     let n = 0;
+    const spots = floor === TOP ? stairPoints.arriveTop : stairPoints.arrive;
     for (const s of this.sessions.values()) {
       if (!s.character) continue;
-      s.pose = { ...stairPoints.arrive[n++ % stairPoints.arrive.length], yaw: 0 };
+      s.pose = { ...spots[n++ % spots.length], yaw: 0 };
       s.hidden = s.input = s.valve = s.exiting = s.slipped = s.checked = undefined;
     }
     this.sebi?.follow(this.solo ? STAIRS.followSoloTicks : STAIRS.followTicks);

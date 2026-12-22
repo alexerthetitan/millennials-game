@@ -1,7 +1,7 @@
 import { EYE_HEIGHT, SEBI } from '../shared/constants.ts';
 import { doors, FRONT_OPEN, fromRed, frontDoor, furniture, heaters, inRed, landingWalls, landmarks, roomAt, toRed, walls, type Point, type Rect, type RoomId } from '../shared/level/apartment.ts';
 import { approach, blocked } from '../shared/level/motion.ts';
-import { GRANNY } from '../shared/level/stairs.ts';
+import { VISITORS } from '../shared/level/stairs.ts';
 import type { Intent } from '../shared/protocol.ts';
 import { onLayout } from '../shared/level/layout.ts';
 
@@ -47,15 +47,15 @@ const width = Math.ceil(Math.max(...[...walls, ...landingWalls].map((r) => r.x +
 const height = Math.ceil(Math.max(...[...walls, ...landingWalls].map((r) => r.z + r.d)) / step);
 const point = (index: number) => ({ x: index % width * step, z: Math.floor(index / width) * step });
 const walkable = new Uint8Array(width * height);
-let parlour = '';
-const fillWalkable = () => { const closed = [FRONT_OPEN, ...parlour.split(',')]; for (let i = 0; i < walkable.length; i++) walkable[i] = Number(!blocked(point(i), closed)); };
+let visiting = '';
+const fillWalkable = () => { const closed = [FRONT_OPEN, ...visiting.split(',')]; for (let i = 0; i < walkable.length; i++) walkable[i] = Number(!blocked(point(i), closed)); };
 fillWalkable();
-/** M-042: Bunica's armchair and her TV, while they are in the round's `closed` list. A Room says so at the start of each of
- *  its ticks: every path of that tick goes round them. */
-export function seatGranny(closed: readonly string[]) {
-  const now = [GRANNY.id, GRANNY.set.id].filter((id) => closed.includes(id)).join();
-  if (now === parlour) return;
-  parlour = now;
+/** M-042: Bunica's armchair and her TV, M-050: the last landing's sofa, while they are in the round's `closed` list. A Room
+ *  says so at the start of each of its ticks: every path of that tick goes round them. */
+export function seatVisitors(closed: readonly string[]) {
+  const now = VISITORS.map(({ id }) => id).filter((id) => closed.includes(id)).join();
+  if (now === visiting) return;
+  visiting = now;
   fillWalkable();
 }
 // A furniture layout (F2 editor) moves colliders: Sebi's grid and sight lines follow.

@@ -6,10 +6,12 @@ import { HZ, STAIRS } from './constants.ts';
 import { frontDoor, FRONT_OPEN, LANDING, roomAt, stairPoints, WALL_HEIGHT, type RoomId } from './level/apartment.ts';
 import { flickerLevel, setTheme, STEADY_DIM } from './level/look.ts';
 import { torchPatch, type ApartmentModel } from './level/model.ts';
-import { ANOMALIES, floorOf, HOME, TOP, type Floor } from './level/stairs.ts';
+import { ANOMALIES, floorOf, HOME, SOFA, TOP, type Floor } from './level/stairs.ts';
 import { NIGHT_TV, solid } from './lowpoly.ts';
 import { createPuzzles } from './puzzles.ts';
 import { createDecor } from './decor/decor.ts';
+import { plushCloth } from './decor/pictures.ts';
+import { plushSofa } from './decor/shapes.ts';
 import { canvas, prop } from './redroom.ts';
 import type { Snapshot } from './protocol.ts';
 import { liftDoors } from './adita/story.ts';
@@ -137,7 +139,8 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
   put(landing, plane(east - door1, H, (east - door1) / WALL_WIDE), wall, (door1 + east) / 2, H / 2, north);
   put(landing, plane(door0 - X, H, (door0 - X) / WALL_WIDE), wall, (X + door0) / 2, H / 2, north);
   put(landing, plane(door1 - door0, H - lintel, .4, .18), hallMaterial({ color: '#9a9276' }), (door0 + door1) / 2, (H + lintel) / 2, north);
-  put(landing, plane(D, H, D / WALL_WIDE), wall, X, H / 2, Z + D / 2, Math.PI / 2);
+  // In front of the flat's skirting, which came 12 mm through it as a white strip (M-050).
+  put(landing, plane(D, H, D / WALL_WIDE), wall, X + .02, H / 2, Z + D / 2, Math.PI / 2);
   put(landing, plane(W, H, W / WALL_WIDE), wall, X + W / 2, H / 2, south, Math.PI);
   put(landing, plane(W, D, W / FLOOR_WIDE, D / FLOOR_WIDE), floor, X + W / 2, .004, Z + D / 2, 0, -Math.PI / 2);
   put(landing, plane(W, D), hallMaterial({ color: '#8d8875' }), X + W / 2, H, Z + D / 2, 0, Math.PI / 2);
@@ -176,6 +179,25 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
   const bulb = new THREE.MeshBasicMaterial({ color: '#fff0c0' });
   put(landing, new THREE.CylinderGeometry(.16, .13, .08, 16), bulb, X + W / 2, H - .04, Z + D / 2);
 
+  // M-050: the sofa of the last landing, and the dark under it.
+  const sofa = new THREE.Group(), plush = plushSofa(), weave = plushCloth();
+  textures.push(weave);
+  weave.wrapS = weave.wrapT = THREE.RepeatWrapping;
+  sofa.position.set(SOFA.x, 0, SOFA.z);
+  landing.add(sofa);
+  put(sofa, plush.cloth, hallMaterial({ map: weave, vertexColors: true, side: THREE.FrontSide }), 0, 0, 0);
+  put(sofa, plush.wood, hallMaterial({ vertexColors: true, side: THREE.FrontSide }), 0, 0, 0);
+  const under = picture(128, 64, (c) => {
+    const edge = (x0: number, y0: number, x1: number, y1: number) => {
+      const fall = c.createLinearGradient(x0, y0, x1, y1);
+      fall.addColorStop(0, 'rgba(0,0,0,0)'); fall.addColorStop(.14, 'rgba(0,0,0,1)'); fall.addColorStop(.86, 'rgba(0,0,0,1)'); fall.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = fall; c.fillRect(0, 0, 128, 64);
+      c.globalCompositeOperation = 'destination-in';
+    };
+    edge(0, 0, 128, 0); edge(0, 0, 0, 64);
+  });
+  put(sofa, plane(2.5, 1.1), hallMaterial({ map: under, transparent: true, opacity: .6, depthWrite: false, side: THREE.FrontSide }), 0, .012, -.06, 0, -Math.PI / 2);
+
   // ── The front door's leaf: it hangs from its hinge and swings out against the landing's west wall ──────────────
   const pivot = new THREE.Group();
   const leaf = model.leaves.get('front');
@@ -203,6 +225,9 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
     if (!phone) material.color.multiplyScalar(NIGHT_TV);
     const mesh = put(group, plane(a.w, a.h), material, a.x + a.normal.x * .03, a.y, a.z + a.normal.z * .03, Math.atan2(a.normal.x, a.normal.z));
     mesh.visible = false;
+    // The portrait hangs in a thin frame, like the room's other pictures.
+    if (a.id === 'portrait') put(mesh, solid([-1, 1].flatMap((k) => [{ at: [k * a.w / 2, 0, 0] as [number, number, number], size: [.022, a.h + .022, .03] as [number, number, number], color: '#2a1c14' },
+      { at: [0, k * a.h / 2, 0] as [number, number, number], size: [a.w, .022, .03] as [number, number, number], color: '#2a1c14' }])), prop({ vertexColors: true }, phone, .22), 0, 0, 0);
     shapes.set('anomaly:' + a.id, new THREE.BoxGeometry(a.normal.x ? .05 : a.w, a.h, a.normal.x ? a.w : .05).translate(a.x + a.normal.x * .03, a.y, a.z + a.normal.z * .03));
     return [a.id as string, { mesh, room: a.room }];
   }));
@@ -233,6 +258,7 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
       sign.map = signs[floorNow ?? 0];
       themeNow = floorNow === undefined ? undefined : floorOf(floorNow)?.id;
     }
+    sofa.visible = s?.floor === TOP;
     anomaly = s?.floor === TOP ? s.anomaly : undefined;
     // M-039: out at the first moment of the scare, back on when the plan says so.
     const into = s?.scare ? (state.tick - s.scare.tick) / HZ : 0;

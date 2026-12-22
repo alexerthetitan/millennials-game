@@ -706,3 +706,15 @@
 - **Her films' sound is decoded at 22 kHz,** when the climb begins, and dropped after floor 2 (about 14 MB while it is there).
 - **The models come after Adiță's,** 4 to 6 s into the round and drawn once under the floor. On a phone that comes back during the climb hers comes first. Until then her chair is empty and the rule works the same.
 - **Bots:** half of them walk on in the first break, because nobody tells them. No number was tuned.
+
+## M-050 (2026-12-22, unattended night run): decor of the stair floors
+- **Nothing of the flat is changed to dress a floor.** A dressed sofa is a second mesh hung on the real one, which waits on a layer no camera looks at. Going home is only switching back, and nothing is loaded or compiled on arrival.
+- **Blood glows a little on the TV:** the floors get no light at all in act 3, so no brightness helped there. On the living room's floor the pool and the drag marks now show faintly. On the phone it is only the torch.
+- **The rats and cockroaches run along paths laid beforehand** (`tools/decor/walks.ts`, 37 KB). After a new bake or a moved piece of furniture that tool has to run again. They keep off the padlock, the digits and whatever lies on the floor.
+- **They are silent:** no sound in the repo fits, and none was made.
+- **The toys of floor 1 stay on the hall's floor:** they are M-042's puzzle, not decor.
+- **On floor 23 the group arrives a step nearer to the door** (`arriveTop`): two of the usual four spots are inside the sofa.
+- **The portrait of floor 23 has a thin dark frame,** as the living room's other pictures.
+- **The white strip on the landing** was the flat's own skirting, 12 mm through the wall: the wall is now 2 cm further in.
+- **The way up on floor 23 is still there.** The mock-up shows only the way down; that is M-051.
+

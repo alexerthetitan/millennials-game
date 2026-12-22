@@ -3,8 +3,14 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
 import type { ApartmentModel } from '../shared/level/model.ts';
+import { Room } from '../server/room.ts';
+import { route, seatVisitors } from '../server/navigation.ts';
+import { ACTS } from '../shared/constants.ts';
+import { FRONT_OPEN, stairPoints } from '../shared/level/apartment.ts';
+import { blocked, move, RADIUS } from '../shared/level/motion.ts';
+import { redPoints } from '../shared/level/red.ts';
 import { containerById, frontPoint } from '../shared/level/items.ts';
-import { DIGIT_ROOMS, PADLOCK } from '../shared/level/stairs.ts';
+import { DIGIT_ROOMS, HOME, PADLOCK, SOFA, TOP } from '../shared/level/stairs.ts';
 import { createDresser, PUT_AWAY } from '../shared/decor/dresser.ts';
 import { MARKS } from '../shared/decor/floors.ts';
 import { STAINS } from '../shared/decor/pictures.ts';
@@ -97,4 +103,45 @@ test('M-050: rats and cockroaches run, stop and run on without a jump, off the p
     }
     assert.ok(still > 30 && still < 580, 'it stops, and it runs');
   }
+});
+
+test('M-050: the sofa of floor 23 is solid only there, nobody arrives in it, and Sebi and the players get past', () => {
+  const there = [FRONT_OPEN, SOFA.id], spots = stairPoints.arriveTop;
+  assert.ok(blocked({ x: SOFA.x, z: SOFA.z }, there) && !blocked({ x: SOFA.x, z: SOFA.z }, [FRONT_OPEN]));
+  for (const at of [...spots, stairPoints.top, stairPoints.middle]) assert.ok(!blocked(at, there), `${at.x}, ${at.z}`);
+  spots.forEach((a, i) => spots.slice(i + 1).forEach((b) => assert.ok(Math.hypot(a.x - b.x, a.z - b.z) >= 2 * RADIUS)));
+  assert.ok(!blocked({ x: SOFA.x, z: 12.2 }, there), 'room to walk along its front');
+  assert.ok(move({ x: SOFA.x, z: 12 }, 0, 1, there).z < SOFA.box.z, 'nobody walks into it');
+  seatVisitors(there);
+  try {
+    const inside = { x: SOFA.box.x - RADIUS + .01, z: SOFA.box.z - RADIUS + .01, w: SOFA.box.w + 2 * RADIUS - .02, d: SOFA.box.d + 2 * RADIUS - .02 };
+    for (const to of [...spots, { x: 7.8, z: 9.5 }]) {
+      const path = route(stairPoints.top, to);
+      assert.ok(path.length, `no way to ${to.x}, ${to.z}`);
+      for (const p of path) assert.ok(p.x < inside.x || p.x > inside.x + inside.w || p.z < inside.z || p.z > inside.z + inside.d, `through the sofa at ${p.x}, ${p.z}`);
+    }
+  } finally { seatVisitors([]); }
+});
+
+test('M-050: a round has the sofa in its list on floor 23 only', () => {
+  type Player = { character: string | null; pose: { x: number; z: number; yaw: number }; carrying?: string };
+  const room = new Room('SOFA'), inside = room as unknown as { sessions: Map<string, Player>; round: { temperature: number }; red: object; leave(s: Player, creak: boolean): void; arrive(floor: number): void };
+  room.join('p0', 'SOFA');
+  room.pick('p0', 'alex');
+  assert.equal(room.start().ok, true);
+  inside.round.temperature = ACTS.horror;
+  room.tick();
+  const alex = [...inside.sessions.values()].find((s) => s.character === 'alex')!;
+  inside.red = { ...inside.red, thermostat: 'carried', found: ['a', 'b', 'c'] };
+  alex.carrying = 'thermostat';
+  alex.pose = { ...redPoints.entry, yaw: 0 };
+  inside.leave(alex, false);
+  const seen: boolean[] = [];
+  for (const floor of [1, 2, 3, TOP, TOP, HOME]) { 
+    inside.arrive(floor);
+    const { closed } = room.snapshot();
+    seen.push(closed.includes(SOFA.id));
+    assert.ok(!blocked(alex.pose, closed), `free on arrival at ${floor}`);
+  }
+  assert.deepEqual(seen, [false, false, false, true, true, false]);
 });
