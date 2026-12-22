@@ -1,3 +1,11 @@
+# Run (unattended night run, 2026-12-22): M-052 Adiță in the lift before floor 23 · DONE
+Card: vault Handoff/Task 52 - Adita in the lift before floor 23.md. Base commit 99deacc. Not pushed. Report: vault Codex/Reports/M-052 - report.md.
+- Steps 1 and 7 (old scare out, new pack): e97067e. Steps 2 to 5 (lift, server, screens, fallbacks) with the tests: 12e352d. Light on the TV: a26bfcc. Opus review fixes, bots, docs: the commit after it. Choices: docs/DECISIONS.md, M-052.
+- Code: shared/adita/story.ts (LIFT = the timetable in seconds from the press; doors, light, thuds, shake, cameras as pure functions), show.ts (what each screen does), sound.ts (LIFT_MIX), model.ts (`scene()`), the lift in shared/stairwell.ts, `press()`, `lifting()`, `makeWay()` and `openTop()` in server/room.ts, `shot` in host/monitor.ts. Tests: tests/m052-lift.test.ts.
+- For M-051: `openTop()` is the one place that opens the door of 23, once per climb. For M-033 B: the comment at the top of server/scares.ts (places, `held`).
+- New pack: `LIFT=<folder of Adita-M052> node tools/adita/pack.mjs`.
+- Scripts and raw logs: logs/m052/ (run.sh NAME SCRIPT PORT SECONDS: look.ts stills with CALM, Q, BLOCK, BLOCKON, TIMES; round.ts with N=4|1 and SLOW: the hit's spread and long frames; none.ts; audio.ts loudness). Nothing to resume.
+
 # Run (unattended night run, 2026-12-22): M-050 decor of the stair floors · DONE
 Card: vault Handoff/Task 50 - Decor of the stair floors.md. Base commit db020fb. Not pushed. Report: vault Codex/Reports/M-050 - report.md.
 - Steps 1 to 3 (floors 1, 2, 3; one commit, they are one table over the same code): 6840bc8. Step 4 (rats, cockroaches): 274bb60. Step 5 (sofa, padlock, portrait, white strip): bedaa23, which failed `npm run check`; fixed in 4e87e75. Pictures freed at home: 4695b37. Opus review fixes: 80f71d5. Choices: docs/DECISIONS.md, M-050.

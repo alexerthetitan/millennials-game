@@ -18,6 +18,8 @@
 // aloud after a few seconds of talking. Toys: slowly along the quiet path, now and then a careless crossing. Bunica:
 // stand still when the TV warns, now and then too late. Padlock: everyone reads their own digits off the walls, then
 // one types the code, now and then a wrong one.
+// M-052, the last landing: the bot nearest to the lift presses its button (PRESS=0: nobody does), then they wait for the
+// door of 23. LIFT=0: no screen has him, the door is open at once.
 // Run: node scripts/sim-run.ts [rounds] [players 1-4, default 3]     Prints one line per round and the spread.
 // M-030: with one bot it does every job (windows too); a fourth bot is a second helper.
 import { pathToFileURL } from 'node:url';
@@ -31,6 +33,7 @@ import { ACTS, CHARACTERS, HZ, ITEMS, PACE, REDROOM, ROUND, STAIRS } from '../sh
 import { heaters, inRed, landmarks, mountPoint, mounts, onStairs, RED, roomAt, rooms, stairPoints, taps, windows, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { approach, blocked, distanceTo, doorsInReach, heaterInReach, hideSpots, mountStand, spotRoom, targetsInView, throughWall, windowInReach } from '../shared/level/motion.ts';
 import { containers, frontPoint, itemTargets, type Container } from '../shared/level/items.ts';
+import { LIFT_SCENE } from '../shared/adita/story.ts';
 import { ANOMALIES, floorOf, HOME, PADLOCK, TOP } from '../shared/level/stairs.ts';
 import { clues, redPoints } from '../shared/level/red.ts';
 
@@ -262,6 +265,14 @@ export function drive(room: Room, sockets: string[], index: number) {
         if (far(pose, at) < .8) room.use(bot.socket, { kind: 'take', yaw: face(pose, at), id: 'thermostat' });
         return intent;
       }
+    }
+    if (stairs.lift && !stairs.lift.open) {
+      const nearestBot = bots.map((_, k) => k).filter(able).sort((a, b) => far(sessions[a].pose, LIFT_SCENE) - far(sessions[b].pose, LIFT_SCENE))[0];
+      if (stairs.lift.from !== undefined || nearestBot !== i || process.env.PRESS === '0') return intent;
+      intent = walk(bot, pose, { x: LIFT_SCENE.x, z: LIFT_SCENE.z + 1 });
+      intent.yaw = face(pose, LIFT_SCENE);
+      if (tick - visit.at > SKILL.reactTicks) room.use(bot.socket, { kind: 'lift', yaw: intent.yaw, id: 'lift' });
+      return intent;
     }
     const floor = floorOf(stairs.floor), item = floor?.item, puzzle = stairs.puzzle;
     if (item && !stairs.found) {
@@ -729,6 +740,7 @@ function simulate(index: number) {
   sockets.forEach((socket, i) => { room.join(socket, 'TEST'); room.pick(socket, CHARACTERS[i]); });
   room.navigate('select');
   room.navigate(1);
+  if (process.env.LIFT !== '0') room.prepared('tv', true);
   const bots = drive(room, sockets, index);
   // M-032: the climb adds its own minutes to the clock.
   for (let tick = 0; tick < ROUND.durationTicks + STAIRS.clockTicks + 10 * HZ && room.playing; tick++) {

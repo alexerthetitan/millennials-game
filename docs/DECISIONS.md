@@ -718,3 +718,19 @@
 - **The white strip on the landing** was the flat's own skirting, 12 mm through the wall: the wall is now 2 cm further in.
 - **The way up on floor 23 is still there.** The mock-up shows only the way down; that is M-051.
 
+## M-052 (2026-12-22, unattended night run): Adiță in the lift before floor 23
+- **Nothing of the flat is hidden for the cabin:** its volume has no triangle of the flat in it, on the TV or the phone. Only the landing's own wall got a hole.
+- **"OPEN" reaches 1.75 m,** not the usual 1.5 m: from one of the arrival spots the lift is 1.71 m away.
+- **Who stands in his way is put beside it in the black** (8.25 s), on the nearest free place, not on an arrival spot: two of the four arrival spots are on his way to the sofa.
+- **The clock gets its time back tick by tick,** the waiting (40 s at most) and the scene. The flat goes on cooling meanwhile, as on the whole climb.
+- **Sebi sets off when the door opens,** not when they arrive.
+- **The TV is full screen from the press until 1.2 s after the door opens,** so that the door is seen to swing. Its clock and labels are hidden for those 21 s; subtitles stay. Players closer than 0.75 m to its camera are not drawn.
+- **A vote that is running when they arrive on the last landing is dropped,** and no other scare can start until the door is open.
+- **Scares off:** the same clip without the face, the scream and the silence; he lurches out in the dark. **Calm switch:** the light goes down and the face comes up slowly, nothing flickers or shakes.
+- **A screen without his model** goes black at the hit for as long as the others, without face or scream, and keeps the subtitles. **With no screen ready** there is no lift scene and the door is open at once, as before. A phone that gets ready while they wait joins in.
+- **On the TV he is lit at 0.4 of a small tile's light** in the scene, or his skin and shoes burn out full screen.
+- **The clip PassedOut stays in the TV's pack:** the scene after the credits uses it. The phone's pack is without it.
+- **L05 is the quiet hum of the shaft,** looped until the door opens.
+- **A13, A15 and H02 are out of the repo** (the bell, the names, the old ending). They are in git and on the SSD.
+- **The scare after the credits is untouched;** the old encore in the recap went with the old scare.
+- **Bots press the button** (`scripts/sim-run.ts`; PRESS=0 waits the 40 s, LIFT=0 plays without him).
