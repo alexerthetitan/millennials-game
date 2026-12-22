@@ -21,6 +21,8 @@ export const TONE = { value: 0 };
 /** M-033: 1 in act 3 (0 with ?look=old): the torch shines back from tiles, lacquer and blood, players' torches show on the
  *  cameras, blood on Sebi. A number too: nothing compiles at the flip. */
 export const WET = { value: 0 };
+/** The same for the possessed Sebi, who is as bloody on the climb's clean floors as at home. */
+export const SOAKED_NOW = { value: 0 };
 /** M-040 B4, phones in acts 1-2: 1 with the fine grain of walls and cloth, and with the reflections on tiles and lacquer;
  *  0 on a phone that cannot keep up (client/lighter.ts). Uniforms: nothing compiles when they change. */
 export const DETAIL = { value: 1 }, GLOSS = { value: 1 };
@@ -106,8 +108,10 @@ export function roomLight(room: RoomId | undefined): RoomLight {
 
 let horrorLook = false;
 let darkLook: readonly string[] = [];
+/** M-033: the night look is wanted (not by the win scene, nor by the reflections of acts 1-2's dark rooms), and not on this floor. */
+let nightLook = true, cleanFloor = false;
 /** The look now: act 3 or not, and the rooms switched off. */
-export const currentLook = () => ({ horror: horrorLook, dark: darkLook });
+export const currentLook = () => ({ horror: horrorLook, dark: darkLook, night: nightLook });
 /** M-032: a floor of the climb tints every room (and the phones' torch); `level` dims them all (its flicker). */
 const THEMES: Record<string, { tint: string; gain: number; torch: string }> = {
   // M-050: only a breath of colour; the floors' own things say where one is.
@@ -122,7 +126,13 @@ export function setTheme(id: string | undefined, level = 1) {
   if (theme?.id === id && (theme?.level ?? 1) === level) return;
   theme = id === undefined ? undefined : { id, level };
   TORCH_TINT.value.set(id === undefined ? '#ffffff' : THEMES[id].torch);
-  setLook(horrorLook);
+  setLook(horrorLook, darkLook, nightLook);
+}
+/** M-033: the climb's floors without blood look as they did. */
+export function setCleanFloor(on: boolean) {
+  if (on === cleanFloor) return;
+  cleanFloor = on;
+  setLook(horrorLook, darkLook, nightLook);
 }
 function themed(light: RoomLight) {
   if (!theme) return;
@@ -132,16 +142,19 @@ function themed(light: RoomLight) {
 const themeColour = new THREE.Color();
 /** Acts 1–2 (`horror` false) or act 3; `dark`: rooms whose switch is off (their 'off' lightmap is already dark,
  *  so they take the near-neutral curve too). Called at load, at the flip and on every switch. */
-export function setLook(horror: boolean, dark: readonly string[] = darkLook) {
+export function setLook(horror: boolean, dark: readonly string[] = darkLook, night = true) {
+  nightLook = night;
   horrorLook = horror;
   darkLook = dark;
   TONE.value = horror || old ? 0 : 1;
-  WET.value = horror && !old ? 1 : 0;
+  SOAKED_NOW.value = horror && night && !old ? 1 : 0;
+  WET.value = SOAKED_NOW.value && !cleanFloor ? 1 : 0;
   for (const { id } of rooms) {
     const look = lookOf(id);
     const light = lights.get(id)!;
     light.curve.value = look.curve;
-    light.cap.value = WET.value && dark.includes(id) ? NIGHT_CAP : 0;
+    // A floor of the climb has a gain of its own over its lightmaps, for the dark.
+    light.cap.value = WET.value && !theme && dark.includes(id) ? NIGHT_CAP : 0;
     light.tint.value.set(look.tint).multiplyScalar(look.gain);
     themed(light);
   }
@@ -155,7 +168,7 @@ export const oldLook = () => old;
 /** The old picture on or off: tests, and the probes act 3's lit rooms reflect. */
 export function setOldLook(on: boolean) {
   old = on;
-  setLook(horrorLook);
+  setLook(horrorLook, darkLook, nightLook);
 }
 
 let flickering: RoomId | undefined;

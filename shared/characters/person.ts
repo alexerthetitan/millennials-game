@@ -6,7 +6,7 @@
 //   cloth   rough, a little light caught at its edges
 //   hair    (what is nearly black on a head, dark cloth too) hardly any shine
 import * as THREE from 'three';
-import { TONE, TORCH_TINT, WET } from '../level/look.ts';
+import { TONE, TORCH_TINT, SOAKED_NOW } from '../level/look.ts';
 import { TORCH, TORCH_SHINE } from '../level/model.ts';
 import { createStanding, type Standing } from './light.ts';
 
@@ -29,7 +29,7 @@ export const PERSON = {
 } as const;
 
 /** M-033, act 3: the possessed Sebi. `map`: his blood in his own texture layout; `part`: where a material finds its share
- *  of it, and whether it is skin. A layer over his approved maps, worked in the shader by WET, so it comes with the flip. */
+ *  of it, and whether it is skin. A layer over his approved maps, worked in the shader by SOAKED_NOW, so it comes with the flip. */
 export interface Soaked { map: THREE.Texture; part: (material: string) => SoakedPart | undefined }
 export interface SoakedPart { channel?: 'r' | 'g'; skin: boolean; eyes: boolean }
 export const SOAKED = {
@@ -91,7 +91,7 @@ function patch(material: THREE.MeshStandardMaterial, light: Standing, soaked?: S
     shader.vertexShader = personVertex(shader.vertexShader);
     shader.fragmentShader = personShader(shader.fragmentShader);
     if (!part) return;
-    Object.assign(shader.uniforms, { wet: WET, torch: TORCH, torchTint: TORCH_TINT, bloodMap: { value: soaked!.map } });
+    Object.assign(shader.uniforms, { wet: SOAKED_NOW, torch: TORCH, torchTint: TORCH_TINT, bloodMap: { value: soaked!.map } });
     shader.fragmentShader = soakedShader(shader.fragmentShader, part);
   };
   material.customProgramCacheKey = () => part ? `person-soaked-${part.channel}-${part.skin}-${part.eyes}` : 'person';

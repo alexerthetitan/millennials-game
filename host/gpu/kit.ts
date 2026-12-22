@@ -123,14 +123,16 @@ function bounced(): AnyNode {
 }
 class OnDoor extends ShadedByKey {
   door!: DoorLight;
+  /** A jamb's lightmap has the torch's bounce already. */
+  baked = false;
   indirectDiffuse(builder: AnyNode) {
     const newLook: AnyNode = uniform(0).onRenderUpdate(() => TONE.value), { irradiance, iblIrradiance } = builder.context;
-    irradiance.assign(mix(irradiance.add(bounced()), doorIrradiance(this.door), newLook));
+    irradiance.assign(mix(this.baked ? irradiance : irradiance.add(bounced()), doorIrradiance(this.door), newLook));
     iblIrradiance.mulAssign(newLook.oneMinus());
     super.indirectDiffuse(builder);
   }
 }
-const onDoor = (door: DoorLight) => { const model = new OnDoor(); model.door = door; return model; };
+const onDoor = (door: DoorLight, baked = false) => Object.assign(new OnDoor(), { door, baked });
 
 class BakedMaterial extends THREE.MeshStandardNodeMaterial {
   probe: PMREM | null = null;
@@ -142,7 +144,7 @@ class BakedMaterial extends THREE.MeshStandardNodeMaterial {
     return super.customProgramCacheKey() + '|look:' + this.light.id + (this.door ? '|door:' + this.door.plane.toArray().join() : '');
   }
   setupLightingModel() {
-    return this.door ? onDoor(this.door) : new ShadedByKey();
+    return this.door ? onDoor(this.door, true) : new ShadedByKey();
   }
   setupEnvironment() {
     return this.probe ? new RadianceOnly((this.probe as AnyNode).mul(probeGain())) : null;

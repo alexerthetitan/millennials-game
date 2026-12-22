@@ -380,7 +380,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
         if (guest) {
           // One camera is enough for the shaders; its lamp must be on for the shadow's (too faint to see).
           guest.visible = index === (shot ? LANDING : LIVING);
-          if (guest.visible && !world.keyLight.intensity) { world.keyLight.intensity = 1e-6; world.keyLight.shadow.autoUpdate = true; }
+          if (guest.visible) { world.keyLight.intensity ||= 1e-6; world.keyLight.shadow.autoUpdate = true; }
         }
         if (warmFrames > 0 && index !== focus.index && chosen.name === 'webgpu') chosen.draw(index, regions[index], offscreen, true);
         chosen.draw(index, regions[index], offscreen, index === focus.index);

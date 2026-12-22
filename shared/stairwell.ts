@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { HZ, STAIRS } from './constants.ts';
 import { frontDoor, FRONT_OPEN, LANDING, roomAt, stairPoints, WALL_HEIGHT, type RoomId } from './level/apartment.ts';
-import { flickerLevel, setTheme, STEADY_DIM, WET } from './level/look.ts';
+import { flickerLevel, setCleanFloor, setTheme, STEADY_DIM, WET } from './level/look.ts';
 import { torchPatch, type ApartmentModel } from './level/model.ts';
 import { ANOMALIES, floorOf, HOME, SOFA, TOP, type Floor } from './level/stairs.ts';
 import { NIGHT_TV, solid } from './lowpoly.ts';
@@ -340,6 +340,7 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
       if (floorNow === HOME) decor.release();
     }
     // M-033: at home in act 3 the flat is as it was left. Floor 23 stays clean: its wrong things must be the only ones.
+    setCleanFloor(floorNow !== undefined && floorNow !== HOME && floorOf(floorNow)?.id !== 'gore');
     themeNow = floorNow === undefined || floorNow === HOME ? WET.value ? 'home' : undefined : floorOf(floorNow)?.id;
     sofa.visible = s?.floor === TOP;
     // M-052: the lift: its doors, its cabin, and the landing's light while he comes out of it.
@@ -394,6 +395,7 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
 
   function dispose() {
     setTheme(undefined);
+    setCleanFloor(false);
     puzzles.dispose();
     plushes.dispose();
     decor.dispose();

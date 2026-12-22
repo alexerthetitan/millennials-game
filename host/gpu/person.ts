@@ -3,11 +3,11 @@ import * as THREE from 'three/webgpu';
 import { cameraWorldMatrix, diffuseColor, dot, float, materialEmissive, materialRoughness, mix, normalView, normalWorld, positionViewDirection, smoothstep, texture, uniform, uniformArray, vec3, vec4 } from 'three/tsl';
 import { PERSON, SOAKED, type PersonKit } from '../../shared/characters/person.ts';
 import type { Light, Standing } from '../../shared/characters/light.ts';
-import { TONE, WET } from '../../shared/level/look.ts';
+import { TONE, SOAKED_NOW } from '../../shared/level/look.ts';
 
 type AnyNode = any;
 const look = (): AnyNode => uniform(0).onRenderUpdate(() => TONE.value);
-const wet = (): AnyNode => uniform(0).onRenderUpdate(() => WET.value);
+const wet = (): AnyNode => uniform(0).onRenderUpdate(() => SOAKED_NOW.value);
 const rgb = (c: readonly number[]): AnyNode => vec3(...c as [number, number, number]);
 const luma = (c: AnyNode): AnyNode => dot(c, vec3(.2126, .7152, .0722));
 

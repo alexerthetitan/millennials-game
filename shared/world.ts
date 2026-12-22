@@ -367,8 +367,8 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     if ((state.act === 3) !== horror) setHorror(state.act === 3);
     if (model) {
       // Re-walks every material: only when a switch actually changed something.
-      const key = state.dark.join();
-      if (key !== darkKey) { darkKey = key; model.setDark(state.dark); setLook(horror, state.dark); lamp.pools(state.dark, horror); }
+      const key = state.dark.join() + '|' + WET.value;
+      if (key !== darkKey) { darkKey = key; setLook(horror, state.dark); model.setDark(state.dark); lamp.pools(state.dark, horror); }
       const open = state.windows.join() + (state.act === 3 ? '|night' : '');
       if (open !== windowKey) { windowKey = open; model.setWindows(state.windows, state.act === 3); }
     } else {
@@ -694,6 +694,8 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     sun.color.set('#ffe2c0');
     sun.position.set(0, .8, 2.4);
     sun.updateMatrixWorld();
+    // Not as a torch left it (M-033).
+    lamp.aim(undefined);
     const own = { distance: lamp.light.distance, decay: lamp.light.decay, penumbra: lamp.light.penumbra };
     const all = rooms.map((room) => room.id);
     let was: boolean | undefined;
@@ -705,7 +707,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
       lights(dark: boolean, torch: number, from?: THREE.Vector3, at?: THREE.Vector3) {
         if (dark !== was) {
           was = dark;
-          setLook(dark, dark ? all : []);
+          setLook(dark, dark ? all : [], false);
           flat.setDark(dark ? all : []);
           scene.environmentIntensity = dark ? AMBIENT.horrorEnvironment : fill().environment;
           sun.intensity = dark ? 0 : .3;

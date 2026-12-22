@@ -896,3 +896,17 @@
 - **A friend's slap tilts to the right when it is across the face** (their right hand comes from your left) and to the left from behind. No hold and no overshoot.
 - **Two sweater catches within 1.1 s** (two players huddled together, both lectured already): the first one's last 0.3 s is cut without a fade. Left as it is.
 - `CATCH_SLAP` in shared/constants.ts holds it all; `on: false` is the game before the card.
+
+## M-033, part A (2026-12-22, unattended night run): the realistic horror look
+- **No stop after the bathroom.** The card wants Xer to look first; at night the self-check took its place (two rounds against a Blender picture of the same views), then the rest of the flat followed.
+- **The story:** washed in the tub, dragged down the hall, in at the red door, and in the red room it ends. Every mark is placed by hand in shared/decor/horror.ts. They come with the power cut and only at home. **Floors 1, 2 and 23 of the climb look as before** (no torch on the cameras, no shine): on 23 its wrong things have to be the only ones. Sebi is bloody everywhere in act 3.
+- **A player's torch shows on the cameras.** Until now a torch lit nothing on the TV, so the blood would have been black on black. The wall has one light with a shadow; in act 3 it is the torch of one player per camera (the first one who is not hidden, blind or a ghost). Two players in one room: only one torch shows. The shadow is drawn for the focused feed only.
+- **Empty rooms stay as dark on the TV as before.** Blood on a floor glows very faintly there; without a torch it is hardly seen.
+- **Night behind the windows** (`normal/window_night`) at home in act 3, not in the win scene and not in the red room. The windows' frames were baked in daylight and stayed white; in dark rooms the baked light is now capped (`NIGHT_CAP`).
+- **Doors on the phones are dark in act 3** until the torch finds them. They stood there as bright as by day. The red door stays brighter: it is the way on.
+- **The gore set** (a torn cloth, a bandage, three lumps, bone splinters, a saw) is only in the red room and on floor 3 of the climb, no pliers. Rats run around it, cockroaches over it.
+- **Floor 3 of the climb:** same places as in M-050, now with bumps and shine, and less bright, because the torch lights it.
+- **Sebi's blood is a mask, not new maps:** 14 KB on the phone. The stains are thrown on him from the front, so his back is clean. His face has no blood; only its shine changes (sweat, wet eyes).
+- **`?blood=red`** (constant `RED_BLOOD` in host/redblood.ts, off): the filter keeps whatever is truly red, so the red door, his eyes and the red room's floor stay red too.
+- **The win scene is as before**, its dark opening included: no blood on Sebi there (`setLook(…, false)`).
+- **`?look=old`** gives the old act 3 back in full, Sebi included. It is read when the page loads.

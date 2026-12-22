@@ -1104,7 +1104,7 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
   /** A room's probe now: act 3's lit rooms (the fuse) have their own. */
   const probeOf = (room: RoomId, dark: readonly string[]) => {
     const set = probes?.get(room);
-    return dark.includes(room) ? TONE.value ? set?.off : set?.oldOff ?? set?.off : TONE.value ? set?.on : set?.old ?? set?.on;
+    return dark.includes(room) ? TONE.value ? set?.off : (WET.value || room === 'hall' ? set?.oldOff : undefined) ?? set?.off : TONE.value ? set?.on : set?.old ?? set?.on;
   };
   const relight = () => setDark(darkNow);
   function setDark(dark: readonly string[]) {
@@ -1185,11 +1185,14 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     // The probes hold the acts 1–2 look (both switch states); a recapture in act 3 must not bake the horror curve
     // into them for later rounds.
     const look = currentLook();
+    // The torch on the cameras is not a part of the room either.
+    const bounce = BOUNCE.level.value;
+    BOUNCE.level.value = 0;
     const view = sheets?.visible ?? false, late = VIEW_NIGHT.value > 0, plain = oldLook();
     const stage = (state: ProbeState, all: readonly string[], byNight = false) => {
       const dark = state === 'off' ? all : [];
       setOldLook(plain || state === 'old');
-      setLook(dark.length > 0, dark);
+      setLook(dark.length > 0, dark, byNight);
       setDark(dark);
       showView(TONE.value > 0 || byNight, byNight);
     };
@@ -1219,7 +1222,7 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
           if (mirrorLike(entry.source) && entry.material.combine === THREE.MixOperation) entry.base.copy(entry.source.color);
         }
         setOldLook(plain);
-        setLook(look.horror, look.dark);
+        setLook(look.horror, look.dark, look.night);
         setDark(keep);
         TORCH.value = torch;
         return;
@@ -1243,12 +1246,13 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
         }
       }
       setOldLook(plain);
-      setLook(look.horror, look.dark);
+      setLook(look.horror, look.dark, look.night);
       setDark(keep);
     } finally {
       setOldLook(plain);
-      setLook(look.horror, look.dark);
+      setLook(look.horror, look.dark, look.night);
       showView(view, late);
+      BOUNCE.level.value = bounce;
     }
   }
 

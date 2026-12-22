@@ -24,7 +24,7 @@ export function createDecor(model: ApartmentModel, phone: boolean, photo: (pictu
   const cloths: THREE.Texture[] = [];
   const cloth = (t: THREE.Texture) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; cloths.push(t); return drawn(t); };
   const wet = (bumps: PictureId, rough: PictureId) => phone ? { bumps: texture(bumps) } : { bumps: texture(bumps), rough: texture(rough) };
-  const dresser = createDresser(model, texture, wet('bumps', 'rough'), wet('goreBumps', 'goreRough'));
+  const dresser = createDresser(model, texture, oldLook() ? undefined : wet('bumps', 'rough'), wet('goreBumps', 'goreRough'));
   unicorns(dresser, texture);
   bunica(dresser, texture, cloth);
   const blood = oldLook() ? OLD_BLOOD : BLOOD;

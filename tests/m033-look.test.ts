@@ -11,7 +11,7 @@ import { HERDS } from '../shared/decor/walks-data.ts';
 import { newStep, readWalks, walk } from '../shared/decor/walks.ts';
 import { fromRed, furniture, rooms } from '../shared/level/apartment.ts';
 import { DIGIT, digitSpot } from '../shared/level/digits.ts';
-import { roomLight, setLook, setOldLook, TONE, WET } from '../shared/level/look.ts';
+import { currentLook, roomLight, setCleanFloor, setLook, setOldLook, setTheme, SOAKED_NOW, TONE, WET } from '../shared/level/look.ts';
 import { clues, redPoints } from '../shared/level/red.ts';
 import { DIGIT_ROOMS } from '../shared/level/stairs.ts';
 
@@ -89,4 +89,23 @@ test('M-033: red blood on the cameras is off unless asked for, and keeps blood, 
   assert.ok(kept(.25, .04, .035) > .9, 'blood');
   assert.ok(kept(.5, .36, .24) < 0 && kept(.3, .22, .17) < 0, 'wood and skin stay grey');
   assert.ok(kept(.2, .2, .2) < 0);
+});
+
+test('M-033: the win scene, the reflections of acts 1-2 and the climb\'s clean floors keep the old dark', () => {
+  const all = rooms.map(({ id }) => id), now = () => [WET.value, SOAKED_NOW.value, roomLight('living').cap.value > 0 ? 1 : 0];
+  try {
+    setLook(true, all, false);
+    assert.deepEqual([...now(), TONE.value], [0, 0, 0, 0], 'the win scene in the dark');
+    assert.equal(currentLook().night, false);
+    setTheme('gore');
+    assert.deepEqual(now(), [0, 0, 0], 'a theme does not bring the night back');
+    setTheme(undefined);
+    setLook(true, all);
+    assert.deepEqual(now(), [1, 1, 1]);
+    setCleanFloor(true);
+    assert.deepEqual(now(), [0, 1, 0], 'floor 23: only he is bloody');
+    setCleanFloor(false);
+    setTheme('gore');
+    assert.deepEqual(now(), [1, 1, 0], 'floor 3: wet, and as bright as its own gain');
+  } finally { setTheme(undefined); setCleanFloor(false); setLook(false, []); }
 });

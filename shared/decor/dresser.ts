@@ -114,7 +114,7 @@ export function createDresser(model: ApartmentModel, texture: (id: PictureId) =>
       stain(room: RoomId, { id, on: names, size = 1, gain, glow, flip, tint, ...patch }: Stained) {
         const { atlas, part, wide, high } = STAINS[id];
         const blood = atlas === 'blood';
-        this.lay(room, names, texture(atlas), { ...patch, w: wide * size, h: high * size, part: flip ? [part[2], part[1], part[0], part[3]] : part }, { roughness: .9, gain, glow, color: tint, wet: blood ? wet : undefined }, blood ? 2 : 1);
+        this.lay(room, names, texture(atlas), { ...patch, w: wide * size, h: high * size, part: flip ? [part[2], part[1], part[0], part[3]] : part }, { roughness: blood && !wet ? .3 : .9, gain, glow, color: tint, wet: blood ? wet : undefined }, blood ? 2 : 1);
       },
       /** A flat picture that hangs by itself, all of it in one light. */
       hang(room: RoomId, map: THREE.Texture, { at, normal, w, h, part = [0, 0, 1, 1] }: Patch, from: Lamp, skin: Skin = {}) {
