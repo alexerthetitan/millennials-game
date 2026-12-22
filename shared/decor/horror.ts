@@ -2,7 +2,7 @@
 // washed in the bathtub and dragged down the hall to the red door; on the way they held on to things. Placed by hand,
 // off everything that lies about, opens or is hidden in. Metres, the flat's own coordinates.
 import type { RoomId } from '../level/apartment.ts';
-import type { Dresser, Stained } from './dresser.ts';
+import type { Dresser, GorePiece, Stained } from './dresser.ts';
 import type { V } from './surface.ts';
 
 const UP: V = [0, 1, 0], DOWN: V = [0, -1, 0], EAST: V = [1, 0, 0], WEST: V = [-1, 0, 0], NORTH: V = [0, 0, -1], SOUTH: V = [0, 0, 1];
@@ -75,13 +75,41 @@ export const HOME_MARKS: readonly HomeMark[] = [
   { room: 'bath2', id: 'leak_ring', on: FLOOR, at: [5.95, 0, 11.1], normal: UP, size: 1, tint: '#8a7a68' },
 ];
 
+/** The red room, in Sebi's room's coordinates: here the trail ends. Off the ten things to look at, the ice and the way there. */
+export const RED_MARKS: readonly HomeMark[] = [
+  { room: 'sebi', id: 'blood_drag_1', on: FLOOR, at: [3.75, 0, 3.9], normal: UP, size: .95, turn: -.49 },
+  { room: 'sebi', id: 'blood_drag_2', on: FLOOR, at: [2.95, 0, 3.5], normal: UP, size: 1.1, turn: -.4 },
+  { room: 'sebi', id: 'blood_pool_1', on: FLOOR, at: [2.2, 0, 3.32], normal: UP, size: 1.7, turn: .5 },
+  { room: 'sebi', id: 'blood_splatter_1', on: FLOOR, at: [1.75, 0, 2.95], normal: UP, size: 1.1 },
+  { room: 'sebi', id: 'blood_hand_1', on: FLOOR, at: [3.05, 0, 3.02], normal: UP, size: 1.15, turn: 1.9 },
+  { room: 'sebi', id: 'blood_hand_2', on: FLOOR, at: [3.42, 0, 3.32], normal: UP, size: 1.2, turn: 2.2 },
+  { room: 'sebi', id: 'blood_splatter_4', on: /^paint_sebi$/, at: [4.788, 1.15, 3.42], normal: WEST, size: 1.1 },
+  { room: 'sebi', id: 'blood_drip_2', on: /^paint_sebi$/, at: [4.1, 1.9, .485], normal: SOUTH, size: 1.6 },
+  { room: 'sebi', id: 'mould_spots', on: CEILING, at: [2.4, 2.6, 3.2], normal: DOWN, size: 2.2 },
+  { room: 'sebi', id: 'leak_ring', on: CEILING, at: [3.6, 2.6, 1.8], normal: DOWN, size: 1.5, tint: '#a08868' },
+];
+export const RED_SET: readonly GorePiece[] = [
+  { room: 'sebi', id: 'cloth', at: [2.3, 0, 3.2], turn: .5 },
+  { room: 'sebi', id: 'saw', at: [1.66, 0, 2.9], turn: 1.25 },
+  { room: 'sebi', id: 'lump1', at: [2.72, 0, 3.5], turn: .3 },
+  { room: 'sebi', id: 'lump2', at: [1.95, 0, 3.62], turn: 2 },
+  { room: 'sebi', id: 'lump3', at: [2.5, 0, 2.85], turn: 1.1 },
+  { room: 'sebi', id: 'bones', at: [2.3, 0, 3.78], turn: .8 },
+  { room: 'sebi', id: 'bandage', at: [1.62, 0, 3.42], turn: -.9 },
+];
+
 /** How bright the pictures are, blood and grime, and how much of the blood on a floor a camera sees without any light. */
 export const TONES = { phone: { blood: 1.25, grime: .8 }, tv: { blood: 1.5, grime: .8 }, glow: .25, tint: '#f0cdb8' } as const;
 
-export function home(dresser: Dresser, phone: boolean) {
-  const f = dresser.floor('home'), { blood, grime } = phone ? TONES.phone : TONES.tv;
-  for (const { room, ...mark } of HOME_MARKS) {
+function paint(dresser: Dresser, theme: 'home' | 'red', marks: readonly HomeMark[], phone: boolean) {
+  const f = dresser.floor(theme), { blood, grime } = phone ? TONES.phone : TONES.tv;
+  for (const { room, ...mark } of marks) {
     const red = /^blood|^soaked/.test(mark.id);
     f.stain(room, { tint: red ? TONES.tint : undefined, ...mark, gain: red ? blood : grime, glow: red && mark.normal === UP ? TONES.glow : undefined });
   }
+}
+export const home = (dresser: Dresser, phone: boolean) => paint(dresser, 'home', HOME_MARKS, phone);
+export function redRoom(dresser: Dresser, phone: boolean) {
+  paint(dresser, 'red', RED_MARKS, phone);
+  for (const piece of RED_SET) dresser.floor('red').gore(piece, phone ? TONES.phone.blood : TONES.tv.blood, TONES.glow);
 }

@@ -278,6 +278,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     scene.add(red.holder, red.thermostat);
     stairs = createStairwell(loaded, !security);
     scene.add(stairs.group);
+    red.inside.add(stairs.redDecor);
     // M-030 step 7: after the red copy (it copies Sebi's room shut), the pieces' own parts swing and slide.
     props.attach(loaded);
     // After the red copy and the stairwell (they take Sebi's and the front door's leaf as modelled).

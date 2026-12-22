@@ -28,6 +28,10 @@ export const PICTURE = {
   // M-033: how wet the blood is. The phone's one picture has bumps in red and green and roughness in blue; the TV has two.
   bumps: { files: [new URL('../stairwell/blood_bumps.webp', import.meta.url).href, new URL('../stairwell/blood_wet_phone.webp', import.meta.url).href], plain: '#8080c0', wide: 1, high: 1, data: true },
   rough: { files: [new URL('../stairwell/blood_rough.webp', import.meta.url).href, ''], plain: '#808080', wide: 1, high: 1, data: true },
+  // The gore set's one atlas (tools/blender/gore_set.py), the same three ways.
+  gore: { files: [new URL('../stairwell/gore.webp', import.meta.url).href, new URL('../stairwell/gore_phone.webp', import.meta.url).href], plain: '#2a0806', wide: 1, high: 1 },
+  goreBumps: { files: [new URL('../stairwell/gore_bumps.webp', import.meta.url).href, new URL('../stairwell/gore_wet_phone.webp', import.meta.url).href], plain: '#8080c0', wide: 1, high: 1, data: true },
+  goreRough: { files: [new URL('../stairwell/gore_rough.webp', import.meta.url).href, ''], plain: '#808080', wide: 1, high: 1, data: true },
   grime: { files: [new URL('../stairwell/grime_atlas.webp', import.meta.url).href, new URL('../stairwell/grime_atlas_phone.webp', import.meta.url).href], plain: 'transparent', wide: 1, high: 1 },
 } as const satisfies Record<string, Picture>;
 export type PictureId = keyof typeof PICTURE;

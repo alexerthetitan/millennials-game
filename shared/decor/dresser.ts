@@ -7,11 +7,12 @@ import { rooms, type RoomId } from '../level/apartment.ts';
 import type { ApartmentModel, Skin } from '../level/model.ts';
 import type { Floor } from '../level/stairs.ts';
 import { PICTURE, STAINS, type PictureId, type StainId } from './pictures.ts';
+import { GORE } from './gore-data.ts';
 import { build, type Part } from './shapes.ts';
 import { cling, inLight, lit, tiled, type Patch, type V } from './surface.ts';
 
-/** The climb's floors, and M-033: the flat itself in act 3. */
-export type Theme = Floor['id'] | 'home';
+/** The climb's floors, and M-033: the flat itself in act 3, and the red room (in Sebi's room's coordinates). */
+export type Theme = Floor['id'] | 'home' | 'red';
 /** A layer no camera looks at: the flat's own mesh waits there while another one stands in for it. */
 export const PUT_AWAY = 30;
 
@@ -21,8 +22,23 @@ export interface Stained extends Omit<Patch, 'w' | 'h' | 'part'> { id: StainId; 
 
 const FLOOR = /^floor_/;
 
+export type GoreId = keyof typeof GORE;
+/** One piece of the gore set standing at `at` (its lowest point), `turn` about the upright. */
+export interface GorePiece { room: RoomId; id: GoreId; at: V; turn?: number; size?: number }
+/** A piece's numbers (gore-data.ts) as a geometry. */
+export function goreShape(id: GoreId) {
+  const { corners, triangles, data } = GORE[id], raw = Uint8Array.from(atob(data), (c) => c.charCodeAt(0)).buffer;
+  const uv = corners * 6, index = uv + corners * 4, normal = index + triangles * 6;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(new Int16Array(raw, 0, corners * 3), (v) => v / 32767), 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(Float32Array.from(new Uint16Array(raw, uv, corners * 2), (v) => v / 65535), 2));
+  g.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from(new Int8Array(raw, normal, corners * 3), (v) => v / 127), 3));
+  g.setIndex(new THREE.BufferAttribute(new Uint16Array(raw, index, triangles * 3), 1));
+  return g;
+}
+
 /** `wet`: the bumps and the roughness of the blood atlas. */
-export function createDresser(model: ApartmentModel, texture: (id: PictureId) => THREE.Texture, wet?: Skin['wet']) {
+export function createDresser(model: ApartmentModel, texture: (id: PictureId) => THREE.Texture, wet?: Skin['wet'], goreWet?: Skin['wet']) {
   const group = new THREE.Group();
   group.name = 'decor';
   const geometries: THREE.BufferGeometry[] = [], holders = new Map<Theme, Map<RoomId, THREE.Group>>();
@@ -119,6 +135,12 @@ export function createDresser(model: ApartmentModel, texture: (id: PictureId) =>
         const spot = light(room, from);
         if (spot) pile(theme, room, 'copy' + mesh.uuid, { gain }, 0, inLight(g.clone().rotateY(turn).translate(...at as [number, number, number]), spot.uv1), mesh.material as THREE.Material);
       },
+      /** M-033: a piece of the gore set. */
+      gore({ room, id, at, turn = 0, size = 1 }: GorePiece, gain: number, glow?: number) {
+        const spot = light(room, { at });
+        if (spot) pile(theme, room, 'gore', { map: texture('gore'), wet: goreWet, gain, glow, roughness: 1 }, 0,
+          inLight(goreShape(id).scale(size, size, size).rotateY(turn).translate(at[0], at[1] + .006, at[2]), spot.uv1));
+      },
       /** Small solid things, together one mesh a room: `turn` about the upright, in the light of `from`. */
       put(room: RoomId, at: V, parts: readonly Part[], { turn = 0, from = { at }, gain = 1.25 }: { turn?: number; from?: Lamp; gain?: number } = {}) {
         const spot = light(room, from);
@@ -154,7 +176,7 @@ export function createDresser(model: ApartmentModel, texture: (id: PictureId) =>
   }
   /** `seen`: the rooms in this camera's picture (undefined: a phone, everything). */
   function show(seen: ReadonlySet<RoomId> | undefined) {
-    for (const [theme, byRoom] of holders) for (const [room, parts] of byRoom) parts.visible = theme === worn && (!seen || seen.has(room));
+    for (const [theme, byRoom] of holders) if (theme !== 'red') for (const [room, parts] of byRoom) parts.visible = theme === worn && (!seen || seen.has(room));
   }
   /** Everything at once, for the shaders; the next wear() puts it right. */
   function prepare() {

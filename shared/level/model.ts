@@ -1288,6 +1288,8 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     }
     // One pass: three would draw a two-sided picture twice.
     if (skin.decal) Object.assign(material, { forceSinglePass: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+    // M-033: a wet thing lies in the pool, not under it.
+    else if (skin.wet) Object.assign(material, { polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8 });
     if (skin.glow && isStandard(material)) Object.assign(material, { emissive: new THREE.Color('#ffffff'), emissiveMap: skin.map, emissiveIntensity: skin.glow });
     // The probes were taken before it came (useProbes() sets this for the others).
     if (probes && isStandard(material)) material.envMapIntensity = 1;

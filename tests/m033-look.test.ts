@@ -1,11 +1,17 @@
 // M-033: act 3's blood and dirt at home, and the numbers that turn the night look on and off.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { HOME_MARKS } from '../shared/decor/horror.ts';
+import { GORE_FLOOR } from '../shared/decor/floors.ts';
+import { GORE } from '../shared/decor/gore-data.ts';
+import { goreShape, type GoreId } from '../shared/decor/dresser.ts';
+import { HOME_MARKS, RED_MARKS, RED_SET } from '../shared/decor/horror.ts';
 import { STAINS } from '../shared/decor/pictures.ts';
-import { rooms } from '../shared/level/apartment.ts';
+import { HERDS } from '../shared/decor/walks-data.ts';
+import { newStep, readWalks, walk } from '../shared/decor/walks.ts';
+import { fromRed, furniture, rooms } from '../shared/level/apartment.ts';
 import { DIGIT, digitSpot } from '../shared/level/digits.ts';
 import { roomLight, setLook, setOldLook, TONE, WET } from '../shared/level/look.ts';
+import { clues, redPoints } from '../shared/level/red.ts';
 import { DIGIT_ROOMS } from '../shared/level/stairs.ts';
 
 test('M-033: every mark lies in its own room and none covers one of the four digits', () => {
@@ -39,4 +45,38 @@ test('M-033: the night look is on in act 3 only, and never with ?look=old', () =
   setOldLook(false);
   setLook(false, []);
   assert.equal(WET.value, 0);
+});
+
+test('M-033: the gore set: whole, small, and standing on the floor', () => {
+  let triangles = 0;
+  for (const id of Object.keys(GORE) as GoreId[]) {
+    const g = goreShape(id), size = (g.computeBoundingBox(), g.boundingBox!);
+    assert.equal(g.index!.count, GORE[id].triangles * 3);
+    assert.ok(Math.max(...g.index!.array) < GORE[id].corners);
+    assert.ok(Math.abs(size.min.y) < .004 && size.max.y < .1, `${id} stands on y = 0 and nobody trips over it`);
+    triangles += GORE[id].triangles;
+  }
+  assert.ok(triangles < 8000, `${triangles} triangles`);
+});
+
+const solidAt = ({ x, z }: { x: number; z: number }) => furniture.some(({ solid, box }) => solid && x > box.x && x < box.x + box.w && z > box.z && z < box.z + box.d);
+
+test('M-033: the gore lies on free floor, off the rats and off the way to the ice', () => {
+  for (const { room, id, at } of [...GORE_FLOOR, ...RED_SET]) assert.ok(!solidAt({ x: at[0], z: at[2] }), `${id} in ${room} is inside something`);
+  const step = newStep();
+  // Cockroaches are everywhere, and walk over it.
+  for (const herd of HERDS) if (herd.kind === 'rat') for (const one of readWalks(herd)) for (let t = 0; t < 40; t += .05) {
+    const { at } = walk(one, t, step);
+    if (one.normal.y > .5) for (const piece of GORE_FLOOR) if (piece.room === herd.room && at.y < .1)
+      assert.ok(Math.hypot(at.x - piece.at[0], at.z - piece.at[2]) > .1, `a ${herd.kind} runs through the ${piece.id} in ${herd.room}`);
+  }
+  const ice = fromRed(redPoints.stand), door = fromRed(redPoints.entry);
+  for (const { id, at } of RED_SET) {
+    assert.ok(Math.hypot(at[0] - ice.x, at[2] - ice.z) > .6 && Math.hypot(at[0] - door.x, at[2] - door.z) > .8, id);
+    for (const clue of clues.map(fromRed)) assert.ok(Math.hypot(at[0] - clue.x, at[2] - clue.z) > .5, id);
+  }
+  for (const { id, at } of RED_MARKS) if (at[1] > .1 && at[1] < 2.5) for (const clue of clues) {
+    const real = fromRed(clue);
+    assert.ok(Math.hypot(at[0] - real.x, at[1] - clue.y, at[2] - real.z) > .45, `${id} on ${clue.id}`);
+  }
 });
