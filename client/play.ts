@@ -30,7 +30,7 @@ import { ACTS, HABIT, HZ, ITEMS, NOTEBOOK, REDROOM, RUN } from '../shared/consta
 import { inRed, RED } from '../shared/level/apartment.ts';
 import { CAMERA, feeds, feedView } from '../shared/level/cameras.ts';
 import { HOME, PUZZLE_ROOM } from '../shared/level/stairs.ts';
-import { FRONT_OPEN, onStairs } from '../shared/level/apartment.ts';
+import { FRONT_OPEN, NO_DOORS, onStairs } from '../shared/level/apartment.ts';
 import { createVoice } from '../shared/voice.ts';
 import { lateness } from '../shared/late.ts';
 import { settings, type Device } from './device.ts';
@@ -812,7 +812,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     }
   }
   /** M-032: a ghost floats through every door, and through the front one only while it is open (like the server's). */
-  const outdoors = (state: Snapshot) => state.closed.includes(FRONT_OPEN) ? [FRONT_OPEN] : [];
+  const outdoors = (state: Snapshot) => state.closed.includes(FRONT_OPEN) ? [NO_DOORS, FRONT_OPEN] : [NO_DOORS];
   function updateAim(player: { x: number; z: number }, now: number) {
     const room = onStairs(player) ? stairwell.room : inRed(player) ? redDoor.room : roomNames[roomAt(player)];
     if (label.textContent !== room) label.textContent = room;

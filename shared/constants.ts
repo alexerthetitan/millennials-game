@@ -59,6 +59,8 @@ export const ACTS = {
 export type Act = 1 | 2 | 3;
 
 export const SEBI = {
+  /** `doorAhead`: how far before a door that swings towards him he opens it, metres of his way. */
+  doorAhead: 1.6,
   grid: .1, walk: 1.4, response: 2.6, speedFactor: 1.1,
   /** M-026 step 9: the alert speed-up stops here (×1.25, 3.25 m/s): with the thermostat moving at every alert it
    *  used to reach 5 m/s by minute 10, far past a running player (2 m/s). */

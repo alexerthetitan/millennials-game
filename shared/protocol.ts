@@ -114,6 +114,8 @@ export interface Snapshot {
   participants?: Character[];
   sebi?: SebiSnapshot;
   closed: string[];
+  /** The door shut last was slammed: the screens swing it fast (its id stays until the next door moves). */
+  slam?: string;
   dark: string[];
   /** Rooms whose window Sebi left open: each cools the flat until someone closes it. */
   windows: string[];

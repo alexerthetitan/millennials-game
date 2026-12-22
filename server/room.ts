@@ -14,8 +14,9 @@ import { LINE_SECONDS } from '../shared/voice-lines.ts';
 import { MODES, modeById, type Mode } from '../shared/modes.ts';
 import { allTargets, BARRICADE_DOOR, BLEED_ROOM, buildPoint, containerById, fusePoint, TRAP_ROOM, type BuildId, type ItemKind } from '../shared/level/items.ts';
 import { CHARACTERS, CHECK, degreeTicksFor, GHOST, HABIT, HEAT, HZ, ITEMS, LOADING_MS, LURE, NOTEBOOK, PUZZLE, REDROOM, RESERVE_MS, RUN, STAIRS, STARS, WALK_SPEED, type Character } from '../shared/constants.ts';
-import { CLOTHES_FROM, doors, FRONT_OPEN, furniture, heaters, inRed, landmarks, mountPoint, onStairs, RED, roomAt, rooms, spawns, stairPoints, type RoomId } from '../shared/level/apartment.ts';
-import { approach, blocked, canHide, freeNear, distanceTo, doorsInReach, exitSpot, fixturesInReach, move, nearby, pieceRoom, RADIUS, targetsInView, throughWall,
+import { CLOTHES_FROM, doors, FRONT_OPEN, furniture, heaters, inRed, landmarks, mountPoint, NO_DOORS, onStairs, RED, roomAt, rooms, spawns, stairPoints, type RoomId } from '../shared/level/apartment.ts';
+import { inSweep, SWING_MS } from '../shared/level/swing.ts';
+import { approach, blocked, canHide, freeNear, distanceTo, doorsInReach, exitSpot, fixturesInReach, move, nearby, pieceRoom, RADIUS, stepAside, targetsInView, throughWall,
   windowInReach, type Scene } from '../shared/level/motion.ts';
 import { clues, drawClues, redPoints } from '../shared/level/red.ts';
 import { ANOMALIES, floorOf, GRANNY, HOME, PADLOCK, TOP, type Anomaly } from '../shared/level/stairs.ts';
@@ -81,6 +82,9 @@ interface Session {
   nextPage?: Session['page'];
 }
 
+/** How long a door's swing pushes people aside (the screens' SWING_MS). */
+const SWING_TICKS = Math.ceil(SWING_MS / 1000 * HZ);
+
 export class Room {
   readonly code: string;
   private sessions = new Map<string, Session>();
@@ -100,6 +104,11 @@ export class Room {
   private sebi?: Sebi;
   private round = new ThermalRound();
   private closed: string[] = [];
+  /** The doors as the last tick left them (undefined: they were just set, nobody saw them move), those still
+   *  swinging, and the one slammed last. */
+  private shutBefore?: string[];
+  private swinging: { id: string; left: number }[] = [];
+  private slam?: string;
   private dark: string[] = [];
   /** Rooms whose window is open. */
   private windows: string[] = [];
@@ -376,6 +385,7 @@ export class Room {
     if (this.phase === 'playing') return { ok: false, error: 'started' };
     if (!this.players().some((p) => p.connected)) return { ok: false, error: 'needPlayer' };
     this.closed = [];
+    this.shutBefore = this.slam = undefined;
     this.dark = [];
     this.windows = [];
     this.clothes = [];
@@ -666,7 +676,49 @@ export class Room {
     // A ghost is no body: it does not hold a door open.
     if ([...this.sessions.values()].some((s) => s.character && !s.ghost && distanceTo(s.pose, box) < RADIUS)) return;
     if (this.sebi && distanceTo(this.sebi.snapshot(), box) < RADIUS) return;
+    // Nor does it shut on somebody who has nowhere to step.
+    if ([...this.sessions.values()].some((s) => s.character && !s.ghost && !s.hidden && inSweep(door, s.pose, RADIUS)
+      && !stepAside(door, s.pose, [...this.closed, door]))) return;
     this.closed.push(door);
+  }
+
+  /** Shut a door at once and hard, whoever does it (both screens swing it fast; it is heard like a slammed piece of
+   *  furniture). Whoever stands in its way steps aside as at any door. False when it is shut already or a body is in
+   *  the doorway. */
+  slamDoor(id: string): boolean {
+    const box = doors.find((door) => door.id === id)?.box;
+    if (!box || this.closed.includes(id)) return false;
+    if ([...this.sessions.values()].some((s) => s.character && !s.ghost && !s.hidden && distanceTo(s.pose, box) < RADIUS)) return false;
+    this.closed.push(id);
+    this.slam = id;
+    this.noises.push({ kind: 'slam', range: ITEMS.slamRange, x: box.x + box.w / 2, z: box.z + box.d / 2 });
+    return true;
+  }
+
+  /** Every tick, whoever moved a door (a player, Sebi, the horror director, a barricade): the players in the way of its
+   *  leaf step out of its reach while it swings. */
+  private swing() {
+    const before = this.shutBefore;
+    this.shutBefore = [...this.closed];
+    if (!before) { this.swinging = []; return; }
+    for (const { id } of doors) {
+      if (before.includes(id) === this.closed.includes(id)) continue;
+      this.swinging = [...this.swinging.filter((s) => s.id !== id), { id, left: SWING_TICKS }];
+      if (this.slam && (this.slam !== id || !this.closed.includes(id))) this.slam = undefined;
+    }
+    const held = this.sebi?.frozen();
+    for (const swing of this.swinging) {
+      for (const s of this.sessions.values()) {
+        if (!s.character || s.ghost || s.hidden || s.character === held || !inSweep(swing.id, s.pose, RADIUS)) continue;
+        const others = [...this.sessions.values()].filter((o) => o !== s && o.character && !o.ghost && !o.hidden).map((o) => o.pose);
+        const to = stepAside(swing.id, s.pose, this.closed, others) ?? stepAside(swing.id, s.pose, this.closed);
+        if (!to) continue;
+        const k = 1 / swing.left;
+        s.pose = { ...move(s.pose, (to.x - s.pose.x) * k, (to.z - s.pose.z) * k, this.closed), yaw: s.pose.yaw };
+      }
+      swing.left--;
+    }
+    this.swinging = this.swinging.filter((s) => s.left > 0);
   }
 
   get playing() { return this.phase === 'playing'; }
@@ -733,9 +785,9 @@ export class Room {
       // A held, lectured or hidden player's input is acknowledged but does not move them.
       if (player.character === held?.character || player.hidden) continue;
       if (player.ghost) {
-        // A ghost drifts through closed doors, at a walk, and makes no sound.
+        // A ghost drifts through doors, shut or open, at a walk, and makes no sound.
         const drift = WALK_SPEED / HZ * GHOST.speed;
-        player.pose = { ...move(player.pose, x * drift, z * drift, this.climb ? [FRONT_OPEN] : []), yaw };
+        player.pose = { ...move(player.pose, x * drift, z * drift, this.climb ? [NO_DOORS, FRONT_OPEN] : [NO_DOORS]), yaw };
         continue;
       }
       const step = WALK_SPEED / HZ * ((player.sweaterUntil ?? 0) > this.round.elapsed ? HABIT.sweaterSlow : 1)
@@ -766,6 +818,7 @@ export class Room {
           this.stat = { ...this.stat, room: 'sebi', carried: false, tape: 0, last: this.stat.room };
         }, place: () => { this.red.thermostat = 'ice'; } },
       heat: this.heatControls() });
+    this.swing();
     if (this.sebi?.snapshot().state === 'RedCheck' || this.red.thermostat !== 'ice' && !this.redOccupied()) this.red.alarm = false;
     this.noises = [];
     this.changes();
@@ -1018,6 +1071,7 @@ export class Room {
     this.dark = rooms.map((room) => room.id);
     if (floor === HOME) {
       const home = c.home!;
+      this.shutBefore = undefined;
       Object.assign(this, { closed: home.closed, windows: home.windows, open: home.open, items: home.items, clothes: home.clothes });
       for (const [room] of home.openedAt) this.openedAt.set(room, now);
       for (const [room, by] of home.openedBy) this.openedBy.set(room, by);
@@ -1025,6 +1079,7 @@ export class Room {
       // Another flat: every door open but the red one, nothing in it but this floor's item.
       const theme = floorOf(floor);
       this.closed = [RED.door, FRONT_OPEN];
+      this.shutBefore = undefined;
       this.windows = [];
       this.open = [];
       this.clothes = [];
@@ -1626,7 +1681,7 @@ export class Room {
         ...(this.stat.tape ? { tape: this.stat.tape / HEAT.untapeTicks } : {}), ...(this.stat.carried ? { carried: true } : {}),
         ...(this.stat.shown && this.stat.shown > this.round.elapsed ? { shown: this.stat.shown } : {}) } },
       phase: this.phase, ...(this.calm ? { calm: true } : {}), ...(scaresOn() ? {} : { noScares: true }), ...(this.mode ? { mode: { id: this.mode.id, min: this.mode.min, max: this.mode.max } } : {}),
-      tick: this.round.elapsed, players, closed: [...this.closed], dark: [...this.dark],
+      tick: this.round.elapsed, players, closed: [...this.closed], ...(this.slam ? { slam: this.slam } : {}), dark: [...this.dark],
       windows: [...this.windows], clothes: this.clothes.map(({ id, x, z }) => ({ id, x, z })), water: [...this.water.keys()],
       knock: this.knock,
       ...(this.climb && this.phase === 'playing' ? { stairs: this.stairsView() } : {}), ...(this.round.extra ? { extra: this.round.extra } : {}),

@@ -2,8 +2,9 @@ import type { UseKind } from '../protocol.ts';
 import { HEAT, HIDE, LECTURE, LURE, REDROOM, ROUND, STAIRS } from '../constants.ts';
 import { ANOMALIES, GRANNY, TOP } from './stairs.ts';
 import { talkPoint } from '../adita/story.ts';
-import { CLOTHES_FROM, doors, FRONT_OPEN, fromRed, frontDoor, landingWalls, onStairs, stairPoints, furniture, heaters, inRed, landmarks, mounts, RED, roomAt, rooms, taps, toRed, walls, windows,
+import { CLOTHES_FROM, doors, FRONT_OPEN, NO_DOORS, fromRed, frontDoor, landingWalls, onStairs, stairPoints, furniture, heaters, inRed, landmarks, mounts, RED, roomAt, rooms, taps, toRed, walls, windows,
   type Point, type Rect, type RoomId } from './apartment.ts';
+import { inSweep, openLeaves } from './swing.ts';
 import { clues, redPoints, redSpots } from './red.ts';
 import type { ItemsView, RedState, StairsView } from '../protocol.ts';
 import { onCamera } from './cameras.ts';
@@ -27,7 +28,23 @@ export function blocked(at: Point, closed: string[]): boolean {
   return solids.some((box) => distanceTo(at, box) < RADIUS - 1e-8)
     || !closed.includes(FRONT_OPEN) && distanceTo(at, frontDoor) < RADIUS - 1e-8
     || closed.includes(GRANNY.id) && distanceTo(at, GRANNY.box) < RADIUS - 1e-8
-    || doors.some((door) => closed.includes(door.id) && distanceTo(at, door.box) < RADIUS - 1e-8);
+    || !closed.includes(NO_DOORS) && doors.some((door) => distanceTo(at, leafBox(door, closed)) < RADIUS - 1e-8);
+}
+/** Where a door's leaf stands: in its opening, or beside it when open. */
+const leafBox = (door: typeof doors[number], closed: readonly string[]): Rect => closed.includes(door.id) ? door.box : openLeaves.get(door.id)!;
+
+/** Where somebody standing in the way of a door's leaf steps to while it swings: the nearest free floor of the room
+ *  out of its reach, in a straight walk. Undefined when there is none (the door cannot shut on them). */
+export function stepAside(id: string, at: Point, closed: string[], others: readonly Point[] = []): Point | undefined {
+  const free = (p: Point) => !inSweep(id, p, RADIUS) && roomAt(p) === roomAt(at) && !blocked(p, closed)
+    && !solids.some((box) => crosses(at, p, box)) && others.every((o) => Math.hypot(o.x - p.x, o.z - p.z) >= 2 * RADIUS);
+  for (let r = .05; r <= 1.2; r += .05) {
+    for (let i = 0; i < 24; i++) {
+      const a = i / 24 * 2 * Math.PI, p = { x: at.x + r * Math.cos(a), z: at.z + r * Math.sin(a) };
+      if (free(p)) return p;
+    }
+  }
+  return undefined;
 }
 
 /** Nothing solid within `r` of `at` (doors not counted): room for a thing lying on the floor (M-042). */
@@ -74,7 +91,7 @@ function walk(pos: Point, dx: number, dz: number, closed: string[]): Point {
       for (const box of solids) slide(next, box);
       if (!closed.includes(FRONT_OPEN)) slide(next, frontDoor);
       if (closed.includes(GRANNY.id)) slide(next, GRANNY.box);
-      for (const door of doors) if (closed.includes(door.id)) slide(next, door.box);
+      if (!closed.includes(NO_DOORS)) for (const door of doors) slide(next, leafBox(door, closed));
     }
     if (!blocked(next, closed)) current = next;
   }

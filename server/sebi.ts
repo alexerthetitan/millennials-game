@@ -1,6 +1,7 @@
 import { ACTS, CHECK, CYCLE, EJECT, HABIT, HEAR, HEAT, HUNT, HZ, ITEMS, LECTURE, LURE, REDROOM, SEBI, STAIRS, TALK, VOTE, HORROR, type Act, type Character } from '../shared/constants.ts';
 import { LINE_SECONDS } from '../shared/voice-lines.ts';
 import { Lecture, TakeDeck, type Outcome } from './lecture.ts';
+import { fromHinge } from '../shared/level/swing.ts';
 import { doors, inRed, landmarks, onStairs, RED, roomAt, rooms, stairPoints, type Point, type Rect, type RoomId } from '../shared/level/apartment.ts';
 import { redPoints, type ThermostatPlace } from '../shared/level/red.ts';
 import { feeds } from '../shared/level/cameras.ts';
@@ -1135,6 +1136,20 @@ export class Sebi {
     this.travel('Routine', this.destination);
   }
 
+  /** A door that swings towards him opens while he is still out of its leaf's reach: is it that close on his way? */
+  private ahead(door: typeof doors[number]) {
+    const { distance, angle } = fromHinge(door.id, this.pose);
+    if (angle <= 0 || distance > SEBI.doorAhead + door.box.w + door.box.d) return false;
+    let from: Point = this.pose, walked = 0;
+    for (const next of this.path) {
+      if (crosses(from, next, door.box)) return walked + distanceTo(from, door.box) <= SEBI.doorAhead;
+      walked += Math.hypot(next.x - from.x, next.z - from.z);
+      if (walked > SEBI.doorAhead) return false;
+      from = next;
+    }
+    return false;
+  }
+
   private walk(closed: string[], sealed: boolean) {
     let budget = this.speed / HZ;
     while (budget > 0 && this.path.length) {
@@ -1153,7 +1168,7 @@ export class Sebi {
         // He opens a door his next stretch of path runs through (not only one next to a waypoint: long straight
         // stretches skipped over a doorway and walked him into the leaf).
         if (index >= 0 && !(sealed && door.id === RED.door)
-          && (distanceTo(next, door.box) <= RADIUS + SEBI.grid || crosses(this.pose, next, door.box))) closed.splice(index, 1);
+          && (distanceTo(next, door.box) <= RADIUS + SEBI.grid || crosses(this.pose, next, door.box) || this.ahead(door))) closed.splice(index, 1);
       }
       const step = Math.min(distance, budget);
       this.pose.x += dx * step / distance;

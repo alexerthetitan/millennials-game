@@ -19,6 +19,7 @@ import { createTvs } from './tvs.ts';
 import { createSebiActor, type SebiActor } from './sebi/actor.ts';
 import { createPlayerActor, LIFT, type PlayerActor } from './players/actor.ts';
 import { playerLoader } from './players/rig.ts';
+import { createDoors, type Doors } from './doors.ts';
 import { loadAdita, type Adita } from './adita/model.ts';
 import { mouthAt } from './adita/story.ts';
 
@@ -202,6 +203,8 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
   }
   let model: ApartmentModel | undefined;
   let last: Snapshot | undefined;
+  /** The leaves that swing: the blockout's until the flat has loaded. */
+  let swings: Doors = createDoors(leaves, scene);
   // Behind the red door (built from the loaded apartment; the blockout has no red room).
   let red: ReturnType<typeof createRedRoom> | undefined;
   // M-032: outside the front door, and the floors' looks.
@@ -257,7 +260,8 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     model = loaded;
     darkKey = undefined;
     windowKey = '';
-    scene.remove(frame, ...leaves.values(), ...surfaces.values());
+    scene.remove(frame, ...surfaces.values());
+    for (const leaf of leaves.values()) leaf.parent?.removeFromParent();
     for (const mesh of [frame, ...leaves.values(), ...surfaces.values()]) { mesh.geometry.dispose(); mesh.material.dispose(); }
     scene.add(loaded.root);
     red = createRedRoom(loaded, !security);
@@ -267,6 +271,8 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     scene.add(stairs.group);
     // M-030 step 7: after the red copy (it copies Sebi's room shut), the pieces' own parts swing and slide.
     props.attach(loaded);
+    // After the red copy and the stairwell (they take Sebi's and the front door's leaf as modelled).
+    swings = createDoors(loaded.leaves, loaded.root);
     lamp.caster(red.thermostat);
     lamp.locate(loaded.root);
     // The red room is a copy of Sebi's: it receives too, or its materials would need a second pipeline at the flip.
@@ -351,13 +357,12 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
       if (key !== darkKey) { darkKey = key; model.setDark(state.dark); setLook(horror, state.dark); lamp.pools(state.dark, horror); }
       const open = state.windows.join() + (state.act === 3 ? '|night' : '');
       if (open !== windowKey) { windowKey = open; model.setWindows(state.windows, state.act === 3); }
-      for (const [id, leaf] of model.leaves) leaf.visible = state.closed.includes(id as RoomId);
     } else {
       for (const [id, surface] of surfaces) {
         surface.material.color.set(state.dark.includes(id) ? '#526588' : '#ffffff');
       }
-      for (const [id, leaf] of leaves) leaf.visible = state.closed.includes(id);
     }
+    swings.update(state, roundNow());
     piles.forEach((pile, i) => {
       const heap = state.clothes[i];
       pile.visible = !!heap;
@@ -571,6 +576,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     piles.forEach((pile, i) => { pile.visible = pileRooms[i] !== undefined && seen.has(pileRooms[i]!); });
     for (const stream of streams.values()) stream.mesh.visible = stream.on && seen.has(stream.room);
     props.show(seen);
+    swings.show(seen);
     stairs?.show(seen, out || id === 'hall');
   }
   /** Phones: the red room is only drawn for an eye that is inside it. */
@@ -628,7 +634,8 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     const stay = new Set<THREE.Object3D>([flat.root, lamp.light, lamp.light.target, sun, sky]);
     for (const child of scene.children) if (!stay.has(child)) child.visible = false;
     for (const [room, nodes] of flat.byRoom) for (const node of nodes) node.visible = living.has(room);
-    for (const leaf of flat.leaves.values()) leaf.visible = true;
+    for (const id of swings.ids) swings.set(id, 0);
+    swings.show(living);
     tvs.stop();
     flat.setWindows([], true);
     outside(scene.background as THREE.Color, true);
@@ -643,7 +650,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     let was: boolean | undefined;
     return {
       sebi,
-      door(shut: boolean) { const leaf = flat.leaves.get('living'); if (leaf) leaf.visible = shut; },
+      door(shut: boolean) { swings.set('living', shut ? 0 : 1); },
       /** The lamps on, or act 3's dark with the key light as a torch of `torch` candela from the camera's side
        *  (or `from` there, `at` that). */
       lights(dark: boolean, torch: number, from?: THREE.Vector3, at?: THREE.Vector3) {

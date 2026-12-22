@@ -52,6 +52,8 @@ export const fromRed = <T extends Point>(at: T): T => ({ ...at, x: at.x - RED.dx
 export const LANDING = { x: 7.258, z: 10.318, w: 3, d: 2.98 } as const;
 /** In the round's `closed` list: the front door stands open (it is the one door that is shut by default). */
 export const FRONT_OPEN = 'front:open';
+/** M-048, in the `closed` list a ghost moves with: no door of the flat stops it, shut or open. */
+export const NO_DOORS = 'doors:none';
 export const stairPoints = {
   middle: { x: 8.75, z: 11.9 } as Point,
   /** The foot of the flight up: USE here takes everyone up. */
@@ -294,7 +296,7 @@ export const landmarks = {
   lecture: { sebi: { ...p(672, 453), yaw: -Math.PI / 2 }, player: { ...p(700, 453), yaw: Math.PI / 2 } },
   /** Where he stops to look around in each room when he has no routine (act 3). */
   patrol: {
-    living: p(700, 300), kitchen: p(690, 470), hall: p(490, 560), bath: p(440, 250), bath2: p(448, 800),
+    living: p(700, 300), kitchen: p(690, 470), hall: p(490, 560), bath: p(440, 250), bath2: p(456, 800),
     sebi: p(300, 300), andrei: p(300, 520), gaming: p(300, 750),
   },
 } as const;

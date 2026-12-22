@@ -254,6 +254,8 @@ test('the server toggles a nearby room light and enforces a closed door during p
 
   room.interact('one', 'door');
   assert.deepEqual(room.snapshot().closed, []);
+  // The leaf swung into the room: Alex has stepped aside, and walks back to the doorway.
+  walk(inDoorway);
   advance(0, 1, 8);
   const crossed = room.snapshot().players.find((player) => player.character === 'alex');
   assert.ok(crossed);

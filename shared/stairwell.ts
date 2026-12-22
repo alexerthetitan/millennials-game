@@ -258,10 +258,13 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
     if (!phone) m.color.multiplyScalar(tv);
     return m;
   };
+  /** M-048: the bath's free wall is the narrow stretch between its corner and the open door's leaf; metres. */
+  const BATH = { wide: .52, along: .07 };
   /** The free stretch of wall in every room (the thermostat's mounts); `lift` metres above its middle. */
   const onWall = (holder: THREE.Group, room: RoomId, material: THREE.Material, w: number, h: number, y: number, along = 0) => {
-    const at = mountPoint(room), n = mounts[room].normal;
-    return put(holder, plane(w, h), material, at.x + n.x * .03 + Math.abs(n.z) * along, y, at.z + n.z * .03 + Math.abs(n.x) * along, Math.atan2(n.x, n.z));
+    const at = mountPoint(room), n = mounts[room].normal, fit = room === 'bath' ? Math.min(1, BATH.wide / w) : 1;
+    if (room === 'bath') along = BATH.along;
+    return put(holder, plane(w * fit, h * fit), material, at.x + n.x * .03 + Math.abs(n.z) * along, y, at.z + n.z * .03 + Math.abs(n.x) * along, Math.atan2(n.x, n.z));
   };
   /** The living room's mount is behind a shelf: its pictures go between the shelves, narrower. */
   const shelf = (room: RoomId) => room === 'living' ? 1.47 : 0;
@@ -328,7 +331,7 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
   const stains = [1, 7, 13].map((seed) => decal({ map: picture(256, 256, stain(seed)) }, .16, .8)), palm = decal({ map: picture(128, 160, hand) }, .16, .8);
   theme('gore', (room, holder, i) => {
     onWall(holder, room, stains[i % 3], 1.1, 1.1, 1.45);
-    onWall(holder, room, palm, .22, .27, 1.2, .62);
+    onWall(holder, room, palm, .22, .27, room === 'bath' ? .95 : 1.2, .62);
     onFloor(holder, room, stains[(i + 1) % 3], 2, 1.7, .15 * (i % 3 - 1), .3);
   });
 

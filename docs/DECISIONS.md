@@ -678,3 +678,10 @@
 - **A mouse is left out of the touch check:** it makes no touches, so on a laptop with a touch screen a tap would otherwise stop it.
 - **"Atingeri pierdute" waits 300 ms** for the pointer event before it counts, so a late event is not called lost. A finger that a newer one replaced is not counted. If the browser loses the touch event too, nothing is counted; the next touch anywhere then frees the stick.
 - **Left as the card has it:** with two fingers on the same control, the newer one lifted and its pointer event lost, the control stays held until the other finger lifts too or a new touch takes over.
+
+## M-048 (2026-12-22, unattended night run): doors swing on their hinges
+- **The lead's patch went in as written.** Added here: ghosts, and the bath's wall decor on the climb.
+- **Ghosts pass open leaves too.** They moved with an empty `closed` list, which now means "every leaf stands open and is solid". `NO_DOORS` in that list switches the doors off for them, on the server and on their phone.
+- **The bath's free wall on the climb is 52 cm** between the corner and the open leaf, so the unicorn poster, the carpet and the stain are drawn smaller there and the hand print hangs under the stain (it hung over the doorway before).
+- **Rugs under an open leaf stay:** they lie 2.7 cm over the leaf's bottom edge on the climb, which does not show.
+- **Open leaves hide part of the picture on the TV** in Baie, Baia 2 and Marică's room. Left so: that is what a real door does in front of those cameras (a question for Xer).
