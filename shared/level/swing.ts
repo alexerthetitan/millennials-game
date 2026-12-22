@@ -5,8 +5,9 @@ import { doors, type Point, type Rect } from './apartment.ts';
 
 /** `end`: the hinge is at the low (0) or high (1) end of the opening. `out`: the side it opens to, along the wall's
  *  normal. `max`: degrees when open. `tuck`: metres the leaf slips into its hinge side on the way past something its tip would
- *  scrape. */
-interface Swing { end: 0 | 1; out: -1 | 1; max: number; tuck?: number }
+ *  scrape. `short`: metres its solid part ends before the tip, where a full leaf would lock a body in
+ *  between itself and the furniture. */
+interface Swing { end: 0 | 1; out: -1 | 1; max: number; tuck?: number; short?: number }
 const SWINGS: Record<typeof doors[number]['id'], Swing> = {
   living: { end: 0, out: -1, max: 88 },
   kitchen: { end: 0, out: 1, max: 88 },
@@ -15,8 +16,8 @@ const SWINGS: Record<typeof doors[number]['id'], Swing> = {
   sebi: { end: 1, out: -1, max: 88 },
   // The crate and the brick column stand right behind it: the handle needs the last degrees.
   andrei: { end: 0, out: -1, max: 84 },
-  gaming: { end: 0, out: -1, max: 88 },
-  bath2: { end: 0, out: 1, max: 88 },
+  gaming: { end: 0, out: -1, max: 88, short: .28 },
+  bath2: { end: 0, out: 1, max: 88, short: .12 },
 };
 
 /** Milliseconds from shut to open (or back), and for a slam. */
@@ -35,7 +36,8 @@ export const hinges = new Map<string, Hinge>(doors.map(({ id, box: b }) => {
 
 /** The floor an open leaf stands on (as if at 90 degrees). */
 export const openLeaves = new Map<string, Rect>([...hinges].map(([id, h]) => {
-  const a = { x: h.x + h.out.x * h.length, z: h.z + h.out.z * h.length }, b = { x: h.x + h.along.x * LEAF, z: h.z + h.along.z * LEAF };
+  const long = h.length - ((SWINGS as Record<string, Swing>)[id].short ?? 0);
+  const a = { x: h.x + h.out.x * long, z: h.z + h.out.z * long }, b = { x: h.x + h.along.x * LEAF, z: h.z + h.along.z * LEAF };
   const x = Math.min(h.x, a.x, b.x), z = Math.min(h.z, a.z, b.z);
   return [id, { x, z, w: Math.max(h.x, a.x, b.x) - x, d: Math.max(h.z, a.z, b.z) - z }] as const;
 }));

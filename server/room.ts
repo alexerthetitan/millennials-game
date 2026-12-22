@@ -14,8 +14,8 @@ import { LINE_SECONDS } from '../shared/voice-lines.ts';
 import { MODES, modeById, type Mode } from '../shared/modes.ts';
 import { allTargets, BARRICADE_DOOR, BLEED_ROOM, buildPoint, containerById, fusePoint, TRAP_ROOM, type BuildId, type ItemKind } from '../shared/level/items.ts';
 import { CHARACTERS, CHECK, degreeTicksFor, GHOST, HABIT, HEAT, HZ, ITEMS, LOADING_MS, LURE, NOTEBOOK, PUZZLE, REDROOM, RESERVE_MS, RUN, STAIRS, STARS, WALK_SPEED, type Character } from '../shared/constants.ts';
-import { CLOTHES_FROM, doors, FRONT_OPEN, furniture, heaters, inRed, landmarks, mountPoint, NO_DOORS, onStairs, RED, roomAt, rooms, spawns, stairPoints, type RoomId } from '../shared/level/apartment.ts';
-import { inSweep, SWING_MS } from '../shared/level/swing.ts';
+import { CLOTHES_FROM, doors, FRONT_OPEN, furniture, heaters, inRed, landmarks, mountPoint, NO_DOORS, onStairs, RED, roomAt, rooms, spawns, stairPoints, type Point, type RoomId } from '../shared/level/apartment.ts';
+import { inSweep, openLeaves, SWING_MS } from '../shared/level/swing.ts';
 import { approach, blocked, canHide, freeNear, distanceTo, doorsInReach, exitSpot, fixturesInReach, move, nearby, pieceRoom, RADIUS, stepAside, targetsInView, throughWall,
   windowInReach, type Scene } from '../shared/level/motion.ts';
 import { clues, drawClues, redPoints } from '../shared/level/red.ts';
@@ -107,7 +107,7 @@ export class Room {
   /** The doors as the last tick left them (undefined: they were just set, nobody saw them move), those still
    *  swinging, and the one slammed last. */
   private shutBefore?: string[];
-  private swinging: { id: string; left: number }[] = [];
+  private swinging: { id: string; left: number; /** Where each one steps to. */ to: Map<Session, Point> }[] = [];
   private slam?: string;
   private dark: string[] = [];
   /** Rooms whose window is open. */
@@ -672,23 +672,25 @@ export class Room {
       this.closed = this.closed.filter((id) => id !== door);
       return;
     }
-    const box = doors.find((entry) => entry.id === door)!.box;
-    // A ghost is no body: it does not hold a door open.
-    if ([...this.sessions.values()].some((s) => s.character && !s.ghost && distanceTo(s.pose, box) < RADIUS)) return;
-    if (this.sebi && distanceTo(this.sebi.snapshot(), box) < RADIUS) return;
-    // Nor does it shut on somebody who has nowhere to step.
-    if ([...this.sessions.values()].some((s) => s.character && !s.ghost && !s.hidden && inSweep(door, s.pose, RADIUS)
-      && !stepAside(door, s.pose, [...this.closed, door]))) return;
+    if (this.inTheWay(door)) return;
     this.closed.push(door);
   }
 
+  /** Nobody shuts a door on a body in its opening, nor on somebody who has nowhere to step out of the leaf's way. */
+  private inTheWay(id: string) {
+    const box = doors.find((door) => door.id === id)!.box;
+    // A ghost is no body: it does not hold a door open.
+    return [...this.sessions.values()].some((s) => s.character && !s.ghost && (distanceTo(s.pose, box) < RADIUS
+      || !s.hidden && inSweep(id, s.pose, RADIUS) && !stepAside(id, s.pose, [...this.closed, id])))
+      || !!this.sebi && distanceTo(this.sebi.snapshot(), box) < RADIUS;
+  }
+
   /** Shut a door at once and hard, whoever does it (both screens swing it fast; it is heard like a slammed piece of
-   *  furniture). Whoever stands in its way steps aside as at any door. False when it is shut already or a body is in
-   *  the doorway. */
+   *  furniture). Whoever stands in its way steps aside as at any door. False when it is shut already or
+   *  somebody is in the way (inTheWay). */
   slamDoor(id: string): boolean {
     const box = doors.find((door) => door.id === id)?.box;
-    if (!box || this.closed.includes(id)) return false;
-    if ([...this.sessions.values()].some((s) => s.character && !s.ghost && !s.hidden && distanceTo(s.pose, box) < RADIUS)) return false;
+    if (!box || this.closed.includes(id) || this.inTheWay(id)) return false;
     this.closed.push(id);
     this.slam = id;
     this.noises.push({ kind: 'slam', range: ITEMS.slamRange, x: box.x + box.w / 2, z: box.z + box.d / 2 });
@@ -703,18 +705,22 @@ export class Room {
     if (!before) { this.swinging = []; return; }
     for (const { id } of doors) {
       if (before.includes(id) === this.closed.includes(id)) continue;
-      this.swinging = [...this.swinging.filter((s) => s.id !== id), { id, left: SWING_TICKS }];
+      this.swinging = [...this.swinging.filter((s) => s.id !== id), { id, left: SWING_TICKS, to: new Map() }];
       if (this.slam && (this.slam !== id || !this.closed.includes(id))) this.slam = undefined;
     }
     const held = this.sebi?.frozen();
     for (const swing of this.swinging) {
       for (const s of this.sessions.values()) {
-        if (!s.character || s.ghost || s.hidden || s.character === held || !inSweep(swing.id, s.pose, RADIUS)) continue;
+        if (!s.character || s.ghost || s.hidden || s.character === held) continue;
+        // In its way, or in the place it comes to rest. Who has started to step finishes (half way may be too near a wall).
+        if (!swing.to.has(s) && !inSweep(swing.id, s.pose, RADIUS) && (this.closed.includes(swing.id) || distanceTo(s.pose, openLeaves.get(swing.id)!) >= RADIUS)) continue;
         const others = [...this.sessions.values()].filter((o) => o !== s && o.character && !o.ghost && !o.hidden).map((o) => o.pose);
-        const to = stepAside(swing.id, s.pose, this.closed, others) ?? stepAside(swing.id, s.pose, this.closed);
+        const to = swing.to.get(s) ?? stepAside(swing.id, s.pose, this.closed, others) ?? stepAside(swing.id, s.pose, this.closed);
         if (!to) continue;
+        swing.to.set(s, to);
         const k = 1 / swing.left;
-        s.pose = { ...move(s.pose, (to.x - s.pose.x) * k, (to.z - s.pose.z) * k, this.closed), yaw: s.pose.yaw };
+        // Straight there (stepAside looked for walls and furniture on the way): the open leaf they stand in would hold them.
+        s.pose = { x: s.pose.x + (to.x - s.pose.x) * k, z: s.pose.z + (to.z - s.pose.z) * k, yaw: s.pose.yaw };
       }
       swing.left--;
     }

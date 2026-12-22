@@ -1,13 +1,18 @@
 import { TICK_MS, WALK_SPEED } from '../shared/constants.ts';
 import type { Point } from '../shared/level/apartment.ts';
-import { move } from '../shared/level/motion.ts';
+import { blocked, move } from '../shared/level/motion.ts';
 import type { Intent, Player } from '../shared/protocol.ts';
+
+/** A correction that walking has not made by then goes through whatever is in the way. */
+const STUCK_MS = 400;
 
 export function prediction(initial: Player, now = performance.now()) {
   let pos: Point = { x: initial.x, z: initial.z };
   let residual = { x: 0, z: 0 };
   let last = now;
   let lastAck = -1;
+  /** Since when the server's place is out of reach (undefined: it is not). */
+  let apart: number | undefined;
   const sentAt = new Map<number, number>();
   const frames: { start: number; end: number; vx: number; vz: number }[] = [];
 
@@ -25,7 +30,13 @@ export function prediction(initial: Player, now = performance.now()) {
     frames.push({ start: at - dt, end: at, vx, vz });
     while (frames.length && frames[0].end < at - 1500) frames.shift();
     const blend = 1 - Math.exp(-dt / 125);
-    pos = move(pos, vx * dt + residual.x * blend, vz * dt + residual.z * blend, closed);
+    // M-048: a door's leaf swung onto this spot, or between here and the place the server moved the player to: the
+    // correction goes straight there, or the leaf would hold it off for good.
+    const inside = blocked(pos, closed);
+    if (inside || apart !== undefined && at - apart > STUCK_MS) {
+      const next = inside ? pos : move(pos, vx * dt, vz * dt, closed);
+      pos = { x: next.x + residual.x * blend, z: next.z + residual.z * blend };
+    } else pos = move(pos, vx * dt + residual.x * blend, vz * dt + residual.z * blend, closed);
     residual.x *= 1 - blend;
     residual.z *= 1 - blend;
     return pos;
@@ -48,6 +59,8 @@ export function prediction(initial: Player, now = performance.now()) {
       }
     }
     residual = { x: target.x - pos.x, z: target.z - pos.z };
+    if (Math.hypot(residual.x, residual.z) < .1) apart = undefined;
+    else apart ??= at;
     if (Math.hypot(residual.x, residual.z) > .85 || at - last > 500) {
       pos = target;
       residual = { x: 0, z: 0 };

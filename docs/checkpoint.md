@@ -1,3 +1,10 @@
+# Run (unattended night run, 2026-12-22): M-048 doors swing on their hinges · DONE
+Card: vault Handoff/Task 48 - Doors swing on their hinges.md. Base commit 4c36374. Not pushed. Report: vault Codex/Reports/M-048 - report.md.
+- The lead's patch and the first fixes: bcc9e38. Opus review fixes (nobody stuck in or behind a leaf): the commit after it. Choices: docs/DECISIONS.md, M-048.
+- Code: shared/level/swing.ts (hinge, side, angle, `tuck`, `short`), shared/doors.ts (the swing on both screens), leafBox() and stepAside() in shared/level/motion.ts, NO_DOORS (ghosts), swing(), inTheWay() and slamDoor() in server/room.ts, ahead() in server/sebi.ts, STUCK_MS in client/prediction.ts, BATH in shared/stairwell.ts. Tests: tests/m048-doors.test.ts.
+- `room.slamDoor(id)` is for Bunica (M-033): nothing calls it yet.
+- Scripts and raw logs: logs/m048/ (stuck.ts: every start position in a leaf's way, 1 s; ab.ts stutter and stills, c.ts leaf against scene, e.ts and e3.ts phone feel, f.ts red door). Nothing to resume.
+
 # Run (unattended night run, 2026-12-22): M-047 the phone's stick lets go · built, NOT PROVEN until Xer's test on a real iPhone
 Card: vault Handoff/Task 47 - Phone stick lets go.md. Base commit de9a04f, one commit. Not pushed. Report: vault Codex/Reports/M-047 - report.md.
 - Code: client/hold.ts (createHolds: the stick, #look, USE and the breath circle in client/play.ts), `lost` in shared/metrics.ts ("Atingeri pierdute" on a phone with ?fps=1). Tests: tests/m047-hold.test.ts. Choices: docs/DECISIONS.md, M-047.

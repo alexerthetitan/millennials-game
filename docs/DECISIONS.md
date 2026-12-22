@@ -685,3 +685,6 @@
 - **The bath's free wall on the climb is 52 cm** between the corner and the open leaf, so the unicorn poster, the carpet and the stain are drawn smaller there and the hand print hangs under the stain (it hung over the doorway before).
 - **Rugs under an open leaf stay:** they lie 2.7 cm over the leaf's bottom edge on the climb, which does not show.
 - **Open leaves hide part of the picture on the TV** in Baie, Baia 2 and Marică's room. Left so: that is what a real door does in front of those cameras (a question for Xer).
+- **After the review, somebody stepping out of a leaf's way goes straight to their free spot**, not through collision: the open leaf they stood in held them there. The phone does the same when the server's place is out of its reach (`client/prediction.ts`).
+- **The solid part of two open leaves is shorter than the picture** (gaming 28 cm, bath2 12 cm, `short` in `shared/level/swing.ts`): a full one locked a player in between the leaf and the furniture. A body can overlap the tip of those two leaves.
+- **`slamDoor` refuses what USE refuses** (`inTheWay`): also with Sebi in the opening, and when a player has nowhere to step.
