@@ -8,8 +8,9 @@ import { contactShadow, disposeShadow } from '../sebi/body.ts';
 import type { PlayerRig } from './rig.ts';
 import { doing, isJump, stride } from './moves.ts';
 
-/** The camera wall's self-light: as Sebi's in acts 1–2, and enough to find them in the horror act. */
-export const LIFT = { day: .16, horror: .6 } as const;
+/** Self-light. The camera wall: a little out of dim rooms in acts 1–2 (like Sebi's), enough to find them in the horror
+ *  act; `ghost`: the phone of a ghost, watching through the cameras. */
+export const LIFT = { day: .05, horror: .12, ghost: .35 } as const;
 /** What a switched-off room leaves of their colours (Sebi's number). */
 const DARK = .45;
 

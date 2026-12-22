@@ -4,6 +4,9 @@ import { existsSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
 import { CHARACTERS } from '../shared/constants.ts';
+import { smoothHull } from '../client/outline.ts';
+import { walls } from '../shared/level/apartment.ts';
+import { PERSON_REACH, personInView } from '../shared/level/motion.ts';
 import { createPlayerActor } from '../shared/players/actor.ts';
 import { PLAYER_MODELS } from '../shared/players/models.ts';
 import { chooseGait, createMoves, doing, isJump, pace, POOLS, RUN_FROM, SCALE, stride, type Gait, type Mood } from '../shared/players/moves.ts';
@@ -131,4 +134,30 @@ test('M-038: a model that does not load leaves that player the capsule', async (
     assert.equal(freed, 1);
     assert.equal(capsule.visible, true);
   } finally { console.warn = warn; }
+});
+
+test('M-038: the outlined player is within a step, in front, the straightest one, and never behind a wall', () => {
+  const me = { x: 9.5, z: 3.3 }, east = -Math.PI / 2;
+  const at = (name: string, x: number, z: number) => ({ name, x, z });
+  assert.equal(personInView(me, east, [at('ahead', 10.3, 3.3)])?.name, 'ahead');
+  assert.equal(personInView(me, east, [at('far', me.x + PERSON_REACH + .05, 3.3)]), undefined);
+  assert.equal(personInView(me, east, [at('behind', 8.9, 3.3)]), undefined);
+  assert.equal(personInView(me, east, [at('side', 10, 3.7), at('ahead', 10.3, 3.35)])?.name, 'ahead');
+  // The living room's south wall, away from its door: 40 cm on either side of it.
+  const wall = walls.find((w) => w.w > 1.5 && w.d < .4)!;
+  const x = wall.x + wall.w / 2, near = { x, z: wall.z - .2 }, south = Math.PI;
+  assert.equal(personInView(near, south, [at('beyond', x, wall.z + wall.d + .2)]), undefined);
+});
+
+test('M-038: the outline of a model has one normal per place, and moves with the skeleton', () => {
+  const box = new THREE.BoxGeometry(1, 1, 1);
+  box.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(24 * 4), 4));
+  box.setAttribute('skinWeight', new THREE.BufferAttribute(new Float32Array(24 * 4), 4));
+  const hull = smoothHull(box), at = hull.getAttribute('position'), normal = hull.getAttribute('normal');
+  assert.equal(hull.getAttribute('skinIndex'), box.getAttribute('skinIndex'));
+  assert.equal(hull.index, box.index);
+  for (let i = 0; i < at.count; i++) for (const axis of ['getX', 'getY', 'getZ'] as const) {
+    // A cube's corner: the three faces' normals averaged point out along the diagonal.
+    assert.ok(Math.abs(normal[axis](i) - Math.sign(at[axis](i)) / Math.sqrt(3)) < 1e-6);
+  }
 });

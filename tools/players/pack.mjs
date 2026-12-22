@@ -1,10 +1,12 @@
 // M-037, M-038: the players' models (and Adiță, passed out, for the TV). Reads Xer's exports (read-only) and writes
-//   shared/players/tv/<id>.glb      body map 2048, face 1024 (the win scene's close-ups are drawn from these too)
+//   shared/players/tv/<id>.glb      body map 2048, face 1024 (the win scene's close-ups are drawn from these too), and a
+//                                   192 px glow map per material: their own colours with black lifted and white held
+//                                   down, for the night cameras (its strength is 0 in the file, the round sets it)
 //   shared/players/phone/<id>.glb   every map 512
 // KTX2 (Basis), meshopt-compressed, quantized; every clip kept; no scale changed.
 // Never simplify these meshes (gltf-transform / meshopt `simplify`): it opens holes in the shirts. They were reduced in
 // Blender already. The round and the win scene use the same files (shared/players/models.ts).
-// Run: node tools/players/pack.mjs [tv|phone] [id ...]   (needs `basisu` and `npm install` in tools/gltf, like tools/gltf/pack.mjs)
+// Run: node tools/players/pack.mjs [tv|phone] [id ...]   (needs `basisu`, `ffmpeg` and `npm install` in tools/gltf, like tools/gltf/pack.mjs)
 // SRC=<folder with Characters/ and Cutscene-M037/> to read another copy.
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
@@ -35,6 +37,21 @@ const COLOUR = Number(process.env.COLOUR ?? (phone ? 512 : 2048)), FACE = Number
 
 const work = mkdtempSync(join(tmpdir(), 'players-pack-'));
 let n = 0;
+/** The night cameras' map: a black shirt and a white hat a few steps apart instead of a hundred, the hue kept. */
+function glow(texture) {
+  const size = 192, input = join(work, `glow${n}.${texture.getMimeType() === 'image/png' ? 'png' : 'jpg'}`), output = join(work, `glow${n++}-out.png`);
+  writeFileSync(input, Buffer.from(texture.getImage()));
+  const raw = ['-f', 'rawvideo', '-pix_fmt', 'rgb24'], area = `scale=${size}:${size}:flags=area`;
+  const pixels = execFileSync('ffmpeg', ['-v', 'error', '-i', input, '-vf', area, ...raw, '-'], { maxBuffer: 1 << 24 });
+  const linear = (v) => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
+  const srgb = (v) => Math.round(255 * Math.min(1, v <= .0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - .055));
+  for (let i = 0; i < pixels.length; i += 3) {
+    const c = [0, 1, 2].map((k) => linear(pixels[i + k]) + .03), l = .2126 * c[0] + .7152 * c[1] + .0722 * c[2];
+    c.forEach((v, k) => { pixels[i + k] = srgb(v / l * l ** .45); });
+  }
+  execFileSync('ffmpeg', ['-v', 'error', '-y', ...raw, '-s', `${size}x${size}`, '-i', '-', output], { input: pixels });
+  return readFileSync(output);
+}
 function basis(texture, face) {
   const ext = texture.getMimeType() === 'image/png' ? 'png' : 'jpg';
   const input = join(work, `in${n}.${ext}`), output = join(work, `out${n++}.ktx2`);
@@ -91,6 +108,10 @@ for (const [id, file] of Object.entries(FILES)) {
   }
   // Adiță's hair: a weaker highlight as roughness, not as the one physical material of the scene (a shader of its own).
   for (const m of root.listMaterials()) if (m.getExtension('KHR_materials_specular')) m.setExtension('KHR_materials_specular', null).setRoughnessFactor(.88);
+  if (!phone && id !== 'adita') for (const m of root.listMaterials()) {
+    const colour = m.getBaseColorTexture();
+    if (colour) m.setEmissiveTexture(doc.createTexture(colour.getName() + '_glow').setImage(glow(colour)).setMimeType('image/png'));
+  }
   for (const texture of root.listTextures()) basis(texture, faces.has(texture));
   doc.createExtension(KHRTextureBasisu).setRequired(true);
   await doc.transform(prune(), dedup(), reorder({ encoder: MeshoptEncoder }), quantize());

@@ -78,9 +78,10 @@ function createRig(character: Character, model: THREE.Object3D, clips: THREE.Ani
   for (const mesh of meshes) mesh.onBeforeRender = () => { drawn = true; };
 
   // Their own colours as self-light, at zero until asked for: the slot is there from the start, so nothing recompiles.
+  // The TV's files bring a map for it (black lifted, white held down: tools/players/pack.mjs); phones use the colours.
   const materials = [...new Set(meshes.map((m) => m.material as THREE.MeshStandardMaterial))];
   for (const m of materials) {
-    m.emissiveMap = m.map;
+    m.emissiveMap ??= m.map;
     m.emissive.setScalar(0);
     m.userData.base = m.color.clone();
     m.needsUpdate = true;
@@ -228,7 +229,7 @@ function createRig(character: Character, model: THREE.Object3D, clips: THREE.Ani
       root.removeFromParent();
       for (const skeleton of new Set(meshes.map((m) => m.skeleton))) skeleton.dispose();
       for (const mesh of meshes) mesh.geometry.dispose();
-      for (const m of materials) { m.map?.dispose(); m.dispose(); }
+      for (const m of materials) { m.map?.dispose(); m.emissiveMap?.dispose(); m.dispose(); }
     },
   };
   return rig;

@@ -257,6 +257,21 @@ export function rank(pos: Point, yaw: number, x: number, z: number, handicap = 0
   return { distance, score: angle + PER_METRE * distance + handicap };
 }
 
+/** M-038: the player a phone outlines: the best one within a step, in front, on this side of the walls. Nothing can be
+ *  done to them; the outline only says who it is. */
+export const PERSON_REACH = 1;
+export function personInView<P extends Point>(pos: Point, yaw: number, people: readonly P[]): P | undefined {
+  let best: P | undefined, score = Infinity;
+  for (const person of people) {
+    const ranked = rank(pos, yaw, person.x, person.z);
+    if (!ranked || ranked.distance > PERSON_REACH || ranked.score >= score) continue;
+    if (throughWall(pos, { x: person.x, z: person.z, w: 0, d: 0 })) continue;
+    best = person;
+    score = ranked.score;
+  }
+  return best;
+}
+
 // The USE target: the nearest usable object in front of the character, within reach and on this side of the
 // walls, ranked by how straight ahead it is, then by distance. No reticle and no pitch: looking up or
 // down never changes it (M-019).

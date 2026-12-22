@@ -61,7 +61,7 @@ function actor(character: Character | 'sebi') {
   const eyes = new THREE.Mesh(new THREE.BoxGeometry(.24, .078, .08), new THREE.MeshBasicMaterial({ color: '#202a40' }));
   eyes.position.set(0, 1.43, -.15);
   group.add(body, tag, eyes);
-  return { group, material, tag, parts: [body, eyes] as THREE.Object3D[] };
+  return { group, material, tag, parts: [body, eyes] as THREE.Object3D[], body: [body] };
 }
 
 /** Lure props: Sebi's clothes in a heap on the floor, and water running from a tap or a shower head. Simple shapes
@@ -443,7 +443,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
       if (!actor?.rig) return;
       const room = roomAt(at), dark = state.dark.includes(room);
       actor.update(player, state, { at, dark, near: nearLamp(at, actor.rig.height - .15, room, dark, 2),
-        glow: horror && (security || spectator) ? LIFT.horror : security ? LIFT.day * (dark ? .45 : 1) : 0,
+        glow: security ? horror ? LIFT.horror : LIFT.day * (dark ? .45 : 1) : horror && spectator ? LIFT.ghost : 0,
         grey: player.connected ? undefined : OFFLINE,
         hand: player.held === 'ear' ? sebiModel?.pullPoint(pull) : undefined }, now);
       // The thermostat they carry sits between their hands (the red room's code puts it in front of the capsule).
@@ -681,5 +681,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     });
   }
   return { scene, update, showRoom, strike, attach, prepare, dispose, setSpectator, view, setSkyGain, get model() { return model; },
-    get redShapes() { return red?.shapes; }, get stairShapes() { return stairs?.shapes; }, useSebi, get sebi() { return sebiModel; }, usePlayers, models, heatShapes: heat.shapes, propShapes: props.shapes, setTorch, keyLight: lamp.light };
+    get redShapes() { return red?.shapes; }, get stairShapes() { return stairs?.shapes; }, useSebi, get sebi() { return sebiModel; }, usePlayers,
+    /** M-038: the meshes that show a player now: the model's, or the capsule. */
+    bodyOf(who: Character): readonly THREE.Mesh[] { return models.get(who)?.rig?.meshes ?? characters.get(who)!.body; }, heatShapes: heat.shapes, propShapes: props.shapes, setTorch, keyLight: lamp.light };
 }

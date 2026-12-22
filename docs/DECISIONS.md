@@ -543,3 +543,6 @@
 - Carry: Sebi's pose, a little lower and wider, because the players' arms hang closer in and the hands crossed.
 - "MxArgue1" is 17 s long: pieces of 4 s.
 - A dropped player: idle, their colours multiplied by the same grey as the capsule's.
+- The outline is drawn for this phone's camera only, not in the mirrors. While clothes are carried the target is always "drop": that is no object, so a player can still light up.
+- **The TV files got one small extra map per material** (192 px): their own colours with black lifted and white held down. In the night cameras' hard contrast, black clothes vanished and white ones burned out when lit from the plain colours. It is off in the win scene. Phones use the plain colours.
+- Under a ceiling lamp the players keep a little more colour than Sebi does (his rule leaves a face quite dark there); his own look is unchanged.

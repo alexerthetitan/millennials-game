@@ -7,11 +7,11 @@ import { metrics } from '../shared/metrics.ts';
 import { prediction } from './prediction.ts';
 import { timeline } from '../shared/interpolation.ts';
 import { radiators, roomAt } from '../shared/level/apartment.ts';
-import { hideSpots, targetInView, throughWall } from '../shared/level/motion.ts';
+import { hideSpots, personInView, targetInView, throughWall } from '../shared/level/motion.ts';
 import { allTargets, BARRICADE_DOOR, fusePoint, ICONS, type ItemKind } from '../shared/level/items.ts';
 import { approachable, outlineState, redObjective, shapeKey, useLabel } from '../shared/highlight.ts';
 import { targetShapes } from '../shared/level/blockout.ts';
-import { createOutline } from './outline.ts';
+import { createOutline, createPeopleOutline, PEOPLE_LAYER } from './outline.ts';
 import { lectureScreen } from './lecture.ts';
 import { pollCard } from './poll.ts';
 import type { Snapshot } from '../shared/protocol.ts';
@@ -341,11 +341,18 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   socket.on('sting', sting);
   let outline = createOutline(targetShapes());
   world.scene.add(outline.mesh);
+  // M-038: the player within reach, in their colour.
+  const people = createPeopleOutline((who) => world.bodyOf(who));
+  camera.layers.enable(PEOPLE_LAYER);
   // The realistic apartment loads in the background; its real meshes then become the outline shapes
   // (the blockout's stay for anything the model does not name).
   // Shaders (the probe reflections of step 6 included) compile behind the loading bar, not at first sight.
   void startApartment('phone', renderer, world, root, undefined,
-    () => { hand.compile(renderer); return world.prepare(renderer, camera, null); }, { bar: false }).then((model) => {
+    () => {
+      hand.compile(renderer);
+      for (const player of latest.players) if (player.character !== me) people.make(player.character);
+      return world.prepare(renderer, camera, null);
+    }, { bar: false }).then((model) => {
     if (!model || disposed) return;
     world.scene.remove(outline.mesh);
     outline.dispose();
@@ -761,6 +768,11 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const loose = selected?.kind === 'drop' || selected?.kind === 'talk' || selected?.kind === 'take' && latest.red?.thermostat === 'floor';
     const key = selected && !hidden && !loose ? shapeKey(selected.kind, selected.id, latest.closed) : undefined;
     outline.show(key, state ?? 'neutral', now, renderer);
+    // Only one outline at a time: whatever USE would act on (an object, Sebi) comes first. Clothes in the arms can be
+    // dropped anywhere: that is no object.
+    const person = selected && selected.kind !== 'drop' || held || ghost || hidden ? undefined
+      : personInView(player, yaw, latest.players.filter((p) => p.character !== me && !p.hidden && !p.ghost));
+    people.show(person?.character, now, renderer);
     const closed = !!selected && latest.closed.includes(selected.id);
     // M-029: someone else is in the red room: its door does not open.
     const occupant = selected?.kind === 'red' && latest.red?.inside && latest.red.inside !== me ? latest.red.inside : undefined;
@@ -855,6 +867,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     observer.disconnect();
     renderer.setAnimationLoop(null);
     outline.dispose();
+    people.dispose();
     hand.dispose();
     world.dispose();
     renderer.dispose();
