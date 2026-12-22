@@ -4,6 +4,9 @@
 // per situation, and the possessed look (its own base-colour maps and a glow on the head) from the horror act on.
 // The world keeps the capsule until this is in, and for good if it fails to load.
 import * as THREE from 'three';
+import { dress } from '../characters/person.ts';
+import type { Standing } from '../characters/light.ts';
+import { TONE } from '../level/look.ts';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -30,6 +33,8 @@ export interface SebiLook {
 type Cue = [number, string];
 type LineSync = { phase: string; pool?: string; d: number; c: Cue[]; f: number; e: number[] };
 
+/** M-040: how much of the camera wall's lift is left in a dark room of acts 1-2. */
+const DARK_LIFT = .15;
 /** The camera wall's head lift through its colour, per unit of `lift` (≈ the body's emissive lift at mid light). */
 const HEAD_LIFT = 2.5;
 const VISEME_NAMES = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'X'].map((v) => [v, 'viseme_' + v] as const);
@@ -61,6 +66,8 @@ export function prefetchSebi(profile: SebiProfile) {
 export interface SebiRig {
   /** Feet at y = 0, facing -z (the game's forward), 1.80 m tall. */
   root: THREE.Group;
+  /** M-040: the light he stands in. */
+  light: Standing;
   /** Between his hands, in world space (where a carried thing sits). */
   holdPoint(out: THREE.Vector3): THREE.Vector3 | undefined;
   /** M-038: the hand that pulls an ear, world space. */
@@ -101,7 +108,6 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       const inside = /^Sebi_(Mouth|Teeth|Tongue|Lip)/.test(material.name);
       mesh.castShadow = !inside;
       if (inside) mesh.userData.noCast = true;
-      mesh.receiveShadow = false;
       // The skinned bounds lag the pose (a raised arm, the ceiling): never culled by a stale box. (The TV draws him
       // only in his room's feed anyway: the world hides his group in the others.)
       mesh.frustumCulled = false;
@@ -110,6 +116,8 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
     }
     if ((o as THREE.Bone).isBone) bones[o.name] = o as THREE.Bone;
   });
+  // M-040: the light of the spot he stands on, and one kind of skin and cloth for everybody.
+  const light = dress(model);
   // Scale to 1.80 m whatever the export's units.
   const box = new THREE.Box3().setFromObject(model);
   const height = box.max.y - box.min.y;
@@ -192,6 +200,8 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   let glowMaterial: THREE.MeshStandardMaterial | undefined;
   let glowMap: THREE.Texture | undefined;
   let level = 1;
+  /** The camera wall's lift now: in the new picture he is lit like the room, so only a dark room needs a little. */
+  let raise = TONE.value ? 0 : lift;
   /** Maps and self-light for the current look and room light. Every swap keeps the same shader: a material that ever
    *  has an emissive map has one from the start (the head's glow, or its own colours when lifted). */
   function paint() {
@@ -205,10 +215,10 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
         m.emissiveMap = glowMap!;
         // The camera wall (lift) more: its tiles are small and the ceiling zoom is an upscaled tile.
         m.emissive.setScalar(possessed ? (lift ? 12 : 2.5) : 0);
-        if (lift) m.color.multiplyScalar(1 + HEAD_LIFT * lift);
+        if (raise) m.color.multiplyScalar(1 + HEAD_LIFT * raise);
       } else if (lift) {
         m.emissiveMap = m.map;
-        m.emissive.setScalar(lift * level);
+        m.emissive.setScalar(raise * level);
       }
     }
   }
@@ -242,7 +252,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   for (const m of looks.keys()) m.needsUpdate = true;
 
   const rig: SebiRig = {
-    root,
+    root, light,
     holdPoint(out) {
       if (!bones.LeftHand || !bones.RightHand) return undefined;
       return out.copy(bones.LeftHand.getWorldPosition(scratch)).add(bones.RightHand.getWorldPosition(v)).multiplyScalar(.5);
@@ -324,9 +334,11 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       // A dark room: the model dims like the capsule did (the baked flat has no light for him there).
       // Near the key light (decay 2, tuned for the capsule's middle) his face took 4–50× the light: scaled back
       // (steps of .05: a repaint is only colours, but not every frame).
-      const want = Math.round((look.dark ? .45 : 1) * look.near * 20) / 20;
-      if (want !== level) {
+      const fresh = TONE.value > 0, want = fresh ? 1 : Math.round((look.dark ? .45 : 1) * look.near * 20) / 20;
+      const up = !fresh ? lift : look.dark ? lift * DARK_LIFT : 0;
+      if (want !== level || up !== raise) {
         level = want;
+        raise = up;
         for (const m of materials) if (!looks.has(m)) m.color.copy(m.userData.base as THREE.Color).multiplyScalar(level);
         paint();
       }
@@ -366,7 +378,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       paint();
     },
     puppet() {
-      lift = 0;
+      lift = raise = 0;
       level = 1;
       for (const m of materials) {
         m.color.copy(m.userData.base as THREE.Color);

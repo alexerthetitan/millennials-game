@@ -7,18 +7,23 @@
 import * as THREE from 'three/webgpu';
 import {
   cameraWorldMatrix, materialLightMap, materialReference, normalView, pmremTexture, positionViewDirection, positionWorld,
-  atan, cameraPosition, dot, float, mix, roughness, texture, uniform, vec2, vec3,
+  atan, cameraPosition, dot, float, mix, roughness, smoothstep, texture, uniform, vec2, vec3,
 } from 'three/tsl';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { KEY_SHADE, type ThreeRenderer, type TvKit } from '../../shared/level/model.ts';
+import { type DoorLight, KEY_SHADE, type ThreeRenderer, type TvKit } from '../../shared/level/model.ts';
 import type { ProbeBox } from '../../shared/level/probes.ts';
 import { VIEW } from '../../shared/level/view.ts';
-import { TONE, type RoomLight } from '../../shared/level/look.ts';
+import { fill, TONE, type RoomLight } from '../../shared/level/look.ts';
 
 type Builder = { context: Record<string, unknown> };
 type PMREM = ReturnType<typeof pmremTexture>;
 // TSL's typings track GLSL types per node; this mixes a material reference into vector maths.
 type AnyNode = any;
+
+/** M-040: three scales a probe in a node by the scene's environment intensity, which is the studio fill of the people
+ *  (look.ts): metal, mirrors and doors showed a third of their room's light. In acts 1-2 a probe counts in full, as
+ *  on WebGL. A number per render: the flip compiles nothing. */
+const probeGain = (): AnyNode => uniform(1).onRenderUpdate(() => TONE.value ? 1 / fill().environment : 1);
 
 /** Reflections only: the environment's diffuse term goes into a throwaway variable (the lightmap is the diffuse
  *  light of a baked surface; the probe's irradiance on top lit floors twice). */
@@ -41,13 +46,17 @@ class RadianceOnly extends THREE.EnvironmentNode {
  *  surfaces sample the probe around their normal, not the walls and windows along the mirror ray. */
 function boxProjected(box: ProbeBox) {
   const probe = uniform(box.position), lo = uniform(box.min), hi = uniform(box.max);
+  // M-040, acts 1-2: what hangs outside the room's box (the mirror on the hall's divider) looks from the box's edge:
+  // from outside it saw only the back of its own wall, black.
+  const newLook: AnyNode = uniform(0).onRenderUpdate(() => TONE.value);
+  const at: AnyNode = mix(positionWorld, positionWorld.clamp(lo, hi), newLook);
   const mirror = positionViewDirection.negate().reflect(normalView);
   const r = roughness.pow4().mix(mirror, normalView).normalize().transformDirection(cameraWorldMatrix);
   // No division by an exact zero component: |r| at least 1e-5, keeping its sign (sign(0) counts as +).
   const d = r.abs().max(1e-5).mul(r.sign().add(.5).sign());
-  const far = hi.sub(positionWorld).div(d).max(lo.sub(positionWorld).div(d));
+  const far = hi.sub(at).div(d).max(lo.sub(at).div(d));
   const t = far.x.min(far.y).min(far.z).max(0);
-  return positionWorld.add(r.mul(t)).sub(probe).normalize();
+  return at.add(r.mul(t)).sub(probe).normalize();
 }
 
 /** M-040, acts 1-2: the bake has the lamp's light already, so the key light only takes light away from a baked surface
@@ -82,19 +91,37 @@ class ShadedByKey extends THREE.PhysicalLightingModel {
   }
 }
 
+/** M-040, acts 1-2: what falls on a door leaf or its jamb, each side its own room's measured light (model.ts). */
+function doorIrradiance(door: DoorLight): AnyNode {
+  const first = uniform(new THREE.Vector3()).onRenderUpdate(() => door.first.value), second = uniform(new THREE.Vector3()).onRenderUpdate(() => door.second.value);
+  const side: AnyNode = (positionWorld as AnyNode).dot(vec3(door.plane.x, door.plane.y, door.plane.z)).add(door.plane.w);
+  return mix(first as AnyNode, second as AnyNode, smoothstep(-.05, .05, side)).mul(Math.PI);
+}
+class OnDoor extends ShadedByKey {
+  door!: DoorLight;
+  indirectDiffuse(builder: AnyNode) {
+    const newLook: AnyNode = uniform(0).onRenderUpdate(() => TONE.value), { irradiance, iblIrradiance } = builder.context;
+    irradiance.assign(mix(irradiance, doorIrradiance(this.door), newLook));
+    iblIrradiance.mulAssign(newLook.oneMinus());
+    super.indirectDiffuse(builder);
+  }
+}
+const onDoor = (door: DoorLight) => { const model = new OnDoor(); model.door = door; return model; };
+
 class BakedMaterial extends THREE.MeshStandardNodeMaterial {
   probe: PMREM | null = null;
   box!: ProbeBox;
   light!: RoomLight;
+  door?: DoorLight;
   /** Rooms differ only in uniforms the lightmap node reads: keep their builds apart (they would share one). */
   customProgramCacheKey() {
-    return super.customProgramCacheKey() + '|look:' + this.light.id;
+    return super.customProgramCacheKey() + '|look:' + this.light.id + (this.door ? '|door:' + this.door.plane.toArray().join() : '');
   }
   setupLightingModel() {
-    return new ShadedByKey();
+    return this.door ? onDoor(this.door) : new ShadedByKey();
   }
   setupEnvironment() {
-    return this.probe ? new RadianceOnly(this.probe) : null;
+    return this.probe ? new RadianceOnly((this.probe as AnyNode).mul(probeGain())) : null;
   }
   /** M-025 step 1: the lightmap through the room's curve (look.ts), as on the phones and the WebGL path. The
    *  uniforms follow the shared values every render: the flip changes numbers, not the pipeline. */
@@ -111,8 +138,15 @@ class BakedMaterial extends THREE.MeshStandardNodeMaterial {
 
 class ProbeLitMaterial extends THREE.MeshStandardNodeMaterial {
   probe: PMREM | null = null;
+  door?: DoorLight;
+  customProgramCacheKey() {
+    return super.customProgramCacheKey() + (this.door ? '|door:' + this.door.plane.toArray().join() : '');
+  }
+  setupLightingModel() {
+    return this.door ? onDoor(this.door) : super.setupLightingModel();
+  }
   setupEnvironment(builder: THREE.NodeBuilder) {
-    return this.probe ? new THREE.EnvironmentNode(this.probe) : super.setupEnvironment(builder);
+    return this.probe ? new THREE.EnvironmentNode((this.probe as AnyNode).mul(probeGain())) : super.setupEnvironment(builder);
   }
 }
 
@@ -135,10 +169,11 @@ export function perFeedLight(light: THREE.SpotLight) {
 }
 
 export const gpuKit: TvKit = {
-  baked(source, box, light) {
+  baked(source, box, light, door) {
     const material = copyStandard(new BakedMaterial(), source);
     material.box = box;
     material.light = light;
+    material.door = door;
     return material as unknown as THREE.MeshStandardMaterial;
   },
   // The same lookup as view.ts's GLSL.
@@ -154,8 +189,10 @@ export const gpuKit: TvKit = {
     material.colorNode = texture(map, vec2(across.add(.5).add(west.select(float(VIEW.west), float(0))), v)).rgb.mul(VIEW.gain);
     return material;
   },
-  probeLit(source) {
-    return copyStandard(new ProbeLitMaterial(), source) as unknown as THREE.MeshStandardMaterial;
+  probeLit(source, door) {
+    const material = copyStandard(new ProbeLitMaterial(), source);
+    material.door = door;
+    return material as unknown as THREE.MeshStandardMaterial;
   },
   setProbe(material, texture) {
     const m = material as unknown as BakedMaterial | ProbeLitMaterial;

@@ -5,6 +5,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import type { Character } from '../../shared/constants.ts';
+import { dress } from '../../shared/characters/person.ts';
 import { ADITA_MODEL, prefetchPlayer } from '../../shared/players/models.ts';
 import { lipsync } from '../../shared/sebi/rig.ts';
 import { createProps, type SceneProps } from './props.ts';
@@ -37,6 +38,7 @@ export function createCast(renderer: object, transcoder: string) {
 
   async function load(loader: GLTFLoader, bytes: Promise<ArrayBuffer>) {
     const gltf = await loader.parseAsync(await bytes, '');
+    dress(gltf.scene);
     const puppet = new Puppet(gltf.scene, gltf.animations);
     for (const mesh of puppet.meshes) {
       // The skinned bounds lag the pose.

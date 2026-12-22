@@ -3,6 +3,8 @@
 // stays, and the other players still get theirs.
 import * as THREE from 'three';
 import type { Character } from '../constants.ts';
+import { roomAt } from '../level/apartment.ts';
+import { TONE } from '../level/look.ts';
 import type { Player, Snapshot } from '../protocol.ts';
 import { contactShadow, disposeShadow } from '../sebi/body.ts';
 import type { PlayerRig } from './rig.ts';
@@ -11,6 +13,8 @@ import { doing, isJump, stride } from './moves.ts';
 /** Self-light. The camera wall: a little out of dim rooms in acts 1–2 (like Sebi's), enough to find them in the horror
  *  act; `ghost`: the phone of a ghost, watching through the cameras. */
 export const LIFT = { day: .05, horror: .12, ghost: .35 } as const;
+/** M-040, acts 1-2: they are lit like the room; on the wall a dark room leaves them this much. */
+export const DARK_LIFT = .012;
 /** What a switched-off room leaves of their colours (Sebi's number). */
 const DARK = .45;
 
@@ -78,7 +82,9 @@ export function createPlayerActor(character: Character, group: THREE.Group, caps
         hips = walk.hips;
       } else back = false;
       rig.update(step, { speed, turn, back, hips, doing: doing(player, state), hand: sight.hand }, now);
-      rig.paint((sight.dark ? DARK : 1) * sight.near, sight.glow, sight.grey);
+      rig.light.at(roomAt(at), at.x, at.z, sight.dark, step);
+      if (TONE.value) rig.paint(1, sight.glow && sight.dark ? DARK_LIFT : 0, sight.grey);
+      else rig.paint((sight.dark ? DARK : 1) * sight.near, sight.glow, sight.grey);
     },
     dispose() {
       gone = true;

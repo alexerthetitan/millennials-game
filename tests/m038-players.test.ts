@@ -3,6 +3,7 @@ import test from 'node:test';
 import { existsSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
+import { TONE } from '../shared/level/look.ts';
 import { CHARACTERS } from '../shared/constants.ts';
 import { smoothHull } from '../client/outline.ts';
 import { walls } from '../shared/level/apartment.ts';
@@ -145,7 +146,7 @@ test('M-038: a model that loads replaces its capsule, whatever happened to the o
   try {
     const parts = () => { const group = new THREE.Group(), capsule = new THREE.Mesh(); group.add(capsule); return { group, capsule }; };
     let freed = 0, came = 0, painted: unknown[] = [];
-    const rig = { root: new THREE.Group(), drawn: true, update() {}, paint(...how: unknown[]) { painted = how; }, dispose() { freed++; } } as unknown as PlayerRig;
+    const rig = { root: new THREE.Group(), drawn: true, update() {}, light: { at() {} }, paint(...how: unknown[]) { painted = how; }, dispose() { freed++; } } as unknown as PlayerRig;
     const one = parts(), two = parts();
     const missing = createPlayerActor('klax', one.group, [one.capsule], Promise.reject(new Error('404')), () => assert.fail('no model'));
     const there = createPlayerActor('rada', two.group, [two.capsule], Promise.resolve(rig), () => { came++; });
@@ -153,7 +154,13 @@ test('M-038: a model that loads replaces its capsule, whatever happened to the o
     assert.deepEqual([one.capsule.visible, two.capsule.visible, came, warned.length], [true, false, 1, 1]);
     assert.ok(two.group.children.includes(rig.root) && two.group.children.length === 3, 'the model and its contact shadow');
     there.update(player({ character: 'rada' }), { phase: 'playing' } as Snapshot, { at: player(), dark: true, near: 1, glow: .12 }, 16);
-    assert.deepEqual(painted, [.45, .12, undefined]);
+    // Acts 1 and 2: the measured light of a dark room is dark already, a phone lifts them a little (M-040 B2).
+    assert.deepEqual(painted, [1, .012, undefined]);
+    const look = TONE.value;
+    TONE.value = 0;
+    try { there.update(player({ character: 'rada' }), { phase: 'playing' } as Snapshot, { at: player(), dark: true, near: 1, glow: .12 }, 32); }
+    finally { TONE.value = look; }
+    assert.deepEqual(painted, [.45, .12, undefined], 'act 3 and ?look=old');
     there.dispose();
     assert.deepEqual([freed, there.rig], [1, undefined]);
     missing.dispose();

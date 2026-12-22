@@ -1,6 +1,7 @@
 // M-037: a character posed by hand for the win scene: clips at a given time, then bone turns and two-bone IK on top.
 // Every frame starts from the clips, so a pose depends on the clock only (a skip lands on the right one).
 import * as THREE from 'three';
+import type { Standing } from '../../shared/characters/light.ts';
 
 export const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const RAD = Math.PI / 180;
@@ -14,9 +15,11 @@ export class Puppet {
   private readonly clips: Map<string, THREE.AnimationClip>;
   private readonly playing = new Set<THREE.AnimationAction>();
   private readonly mixer: THREE.AnimationMixer;
+  private readonly light?: Standing;
 
   constructor(model: THREE.Object3D, clips: readonly THREE.AnimationClip[], mixer?: THREE.AnimationMixer) {
     this.root.add(model);
+    this.light = model.userData.light as Standing | undefined;
     this.mixer = mixer ?? new THREE.AnimationMixer(model);
     this.clips = new Map(clips.map((clip) => [clip.name, clip]));
     model.traverse((o) => {
@@ -28,6 +31,8 @@ export class Puppet {
   place(x: number, z: number, yaw: number, y = 0) {
     this.root.position.set(x, y, z);
     this.root.rotation.set(0, yaw, 0);
+    // M-040: lit like the spot they stand on (the scene is in the living room).
+    this.light?.at('living', x, z, false, 0);
     this.root.updateMatrixWorld(true);
   }
 

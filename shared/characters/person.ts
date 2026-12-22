@@ -1,0 +1,135 @@
+// M-040 B2: the one material setup of everybody in the game: Sebi, the players, Adiță. dress(model) right after a model
+// is loaded, then light.at(...) every frame (light.ts). In acts 1-2 a person is lit by the measured light of the spot
+// they stand on, the lamp's share of it cut by the key light's shadow; in act 3 and with ?look=old everything is as it
+// was (TONE, a number: nothing compiles at the flip).
+//   skin    found by its colour: the light wraps around it, red furthest (as under real skin), and a soft shine
+//   cloth   rough, a little light caught at its edges
+//   hair    (what is nearly black on a head, dark cloth too) hardly any shine
+import * as THREE from 'three';
+import { TONE } from '../level/look.ts';
+import { createStanding, type Standing } from './light.ts';
+
+export const PERSON = {
+  /** How much of the light's direction is left in skin, per colour: order 1 and order 2 of the nine. */
+  wrap1: [.86, .96, 1], wrap2: [.45, .8, 1],
+  /** The edge of a shadow on skin: below 1 the light reaches further into it. */
+  edge: [.6, .95, 1.1],
+  /** Roughness: skin (its dark and its light parts), hair and black cloth, everything else. */
+  skin: [.62, .46], hair: .92, cloth: .86,
+  /** Light caught at the outline, times the light there. */
+  sheen: { cloth: .1, skin: .05 },
+  /** Their texture is a puzzle of small patches: the small mipmaps mix neighbours (blue shirt on bare legs, from afar). */
+  mips: -1.5,
+  /** The key's shadow is looked up 2.5 cm off a surface; on a head that is outside the hat, and the forehead was lit. */
+  offset: .2,
+  /** How steeply the key light comes down (1: from right above) where its shadow begins and where it is whole: at the
+   *  edge of its cone nobody knows what is in shadow, and a hard line ran across a face. */
+  cone: [.47, .7],
+} as const;
+
+/** The WebGPU wall's node material for a person (host/gpu/person.ts); set before any model loads. */
+export type PersonKit = (source: THREE.MeshStandardMaterial, light: Standing) => THREE.MeshStandardMaterial;
+let kit: PersonKit | undefined;
+export function usePersonKit(it: PersonKit | undefined) { kit = it; }
+
+/** Every material under `model`, dressed; the light they stand in. */
+export function dress(model: THREE.Object3D): Standing {
+  const light = createStanding(), done = new Map<THREE.Material, THREE.Material>();
+  model.traverse((node) => {
+    const mesh = node as THREE.Mesh;
+    if (!mesh.isMesh || Array.isArray(mesh.material)) return;
+    // The key light's shadow falls on them too (a chin on a neck, one on another).
+    mesh.receiveShadow = true;
+    const source = mesh.material as THREE.MeshStandardMaterial;
+    if (!source.isMeshStandardMaterial) return;
+    if (!done.has(source)) {
+      if (kit) done.set(source, kit(source, light));
+      else { patch(source, light); done.set(source, source); }
+    }
+    mesh.material = done.get(source)!;
+  });
+  model.userData.light = light;
+  return light;
+}
+
+const f = (n: number) => n.toFixed(3);
+const v3 = (v: readonly number[]) => `vec3( ${v.map(f).join(', ')} )`;
+const PARS = /* glsl */`
+uniform vec3 bodyRest[ 9 ];
+uniform vec3 bodyLamp[ 9 ];
+uniform float newLook;
+vec3 bodyLight( const in vec3 c[ 9 ], const in vec3 n, const in vec3 k1, const in vec3 k2 ) {
+	return max( c[ 0 ] + k1 * ( c[ 1 ] * n.x + c[ 2 ] * n.y + c[ 3 ] * n.z )
+		+ k2 * ( c[ 4 ] * n.x * n.y + c[ 5 ] * n.y * n.z + c[ 6 ] * ( 3.0 * n.y * n.y - 1.0 ) + c[ 7 ] * n.x * n.z + c[ 8 ] * ( n.x * n.x - n.z * n.z ) ), vec3( 0.0 ) );
+}
+/** 1 on skin: red over green over blue, neither grey nor a red shirt. */
+float skinOf( const in vec3 c ) {
+	float rg = c.r / max( c.g, 1e-3 ), gb = c.g / max( c.b, 1e-3 );
+	return smoothstep( 1.25, 1.6, rg ) * ( 1.0 - smoothstep( 3.6, 5.0, rg ) ) * smoothstep( 1.05, 1.3, gb ) * smoothstep( 0.02, 0.07, c.r );
+}
+`;
+
+/** WebGL: the phones and the TV without WebGPU. */
+function patch(material: THREE.MeshStandardMaterial, light: Standing) {
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, { bodyRest: { value: light.rest }, bodyLamp: { value: light.lamp }, newLook: TONE });
+    shader.vertexShader = personVertex(shader.vertexShader);
+    shader.fragmentShader = personShader(shader.fragmentShader);
+  };
+  material.customProgramCacheKey = () => 'person';
+}
+
+export function personVertex(vertex: string) {
+  const chunk = THREE.ShaderChunk.shadowmap_vertex, bias = 'spotLightShadows[ i ].shadowNormalBias';
+  if (!chunk.includes(bias)) throw new Error('person: three changed its shadow chunk');
+  return vertex.replace('#include <common>', '#include <common>\nuniform float newLook;')
+    .replace('#include <shadowmap_vertex>', chunk.replace(bias, `${bias} * mix( 1.0, ${f(PERSON.offset)}, newLook )`));
+}
+
+export function personShader(fragment: string) {
+  const chunk = THREE.ShaderChunk.lights_fragment_begin, maps = THREE.ShaderChunk.lights_fragment_maps;
+  const info = 'getSpotLightInfo( spotLight, geometryPosition, directLight );', apply = /RE_Direct\( directLight,[^;]*;/;
+  const sun = 'getDirectionalLightInfo( directionalLight, directLight );', spotAt = chunk.indexOf('( NUM_SPOT_LIGHTS > 0 )');
+  const spotEnd = chunk.indexOf('( NUM_SUN_LIGHTS > 0 )'), radiance = 'vec3 radiance = vec3( 0.0 );', ibl = 'iblIrradiance += getIBLIrradiance( geometryNormal );';
+  const spot = chunk.slice(spotAt, spotEnd);
+  if (spotAt < 0 || spotEnd < spotAt || !spot.includes(info) || !apply.test(spot) || !chunk.includes(sun) || !chunk.includes(radiance)
+    || !maps.includes(ibl) || !maps.includes('radiance += iblRadiance;')) throw new Error('person: three changed its light chunks');
+  const lights = (chunk.slice(0, spotAt)
+    // The key light: its shadow and its highlight; its diffuse light is in the measured light.
+    + spot.replace(info, `${info}\n\t\tfloat keyFull = dot( directLight.color, vec3( 0.3333 ) );`).replace(apply, (call) => `
+		vec3 keyFrom = transformDirectionByInverseViewMatrix( directLight.direction, viewMatrix );
+		keySeen = keyFull > 1e-5 ? mix( 1.0, dot( directLight.color, vec3( 0.3333 ) ) / keyFull, newLook * smoothstep( ${f(PERSON.cone[0])}, ${f(PERSON.cone[1])}, keyFrom.y ) ) : 1.0;
+		vec3 beforeKey = reflectedLight.directDiffuse, beforeShine = reflectedLight.directSpecular;
+		${call}
+		reflectedLight.directDiffuse = mix( reflectedLight.directDiffuse, beforeKey, newLook );
+		// Its highlight is as strong as the measured lamp, not as the spot, which burns a head right under it.
+		float keyShare = min( 1.0, PI * dot( bodyLight( bodyLamp, keyFrom, vec3( 1.0 ), vec3( 1.0 ) ), vec3( 0.3333 ) ) / max( keyFull, 1e-5 ) );
+		reflectedLight.directSpecular = mix( reflectedLight.directSpecular, beforeShine + ( reflectedLight.directSpecular - beforeShine ) * keyShare, newLook );`)
+    + chunk.slice(spotEnd))
+    .replace(sun, `${sun}\n\t\tdirectLight.color *= 1.0 - newLook;`)
+    .replace(radiance, `${radiance}
+	vec3 bodyN = transformNormalByInverseViewMatrix( geometryNormal, viewMatrix );
+	vec3 seen3 = mix( vec3( keySeen ), pow( vec3( keySeen ), ${v3(PERSON.edge)} ), skin );
+	vec3 bodyK1 = mix( vec3( 1.0 ), ${v3(PERSON.wrap1)}, skin ), bodyK2 = mix( vec3( 1.0 ), ${v3(PERSON.wrap2)}, skin );
+	vec3 onBody = bodyLight( bodyRest, bodyN, bodyK1, bodyK2 ) + bodyLight( bodyLamp, bodyN, bodyK1, bodyK2 ) * seen3;
+	irradiance = mix( irradiance, onBody * PI, newLook );
+	// What a rough surface sends back of the room at its outline.
+	float rim = pow( 1.0 - saturate( dot( geometryNormal, geometryViewDir ) ), 4.0 );
+	reflectedLight.indirectSpecular += onBody * newLook * rim * mix( ${f(PERSON.sheen.cloth)}, ${f(PERSON.sheen.skin)}, skin );
+	// The TV's studio reflections, as bright as the room.
+	float roomLevel = mix( 1.0, min( 1.0, dot( bodyRest[ 0 ] + bodyLamp[ 0 ], vec3( 1.2 ) ) ), newLook );`);
+  const map = 'texture2D( map, vMapUv )', mapped = THREE.ShaderChunk.map_fragment.replace(map, `texture2D( map, vMapUv, newLook * ${f(PERSON.mips)} )`);
+  if (!THREE.ShaderChunk.map_fragment.includes(map)) throw new Error('person: three changed its map chunk');
+  return fragment
+    .replace('#include <common>', '#include <common>\n' + PARS)
+    .replace('#include <map_fragment>', mapped)
+    .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+	float skin = skinOf( diffuseColor.rgb ) * step( metalness, 0.5 );
+	float bodyLuma = dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
+	float bodyRough = mix( mix( ${f(PERSON.hair)}, ${f(PERSON.cloth)}, smoothstep( 0.02, 0.06, bodyLuma ) ), mix( ${f(PERSON.skin[0])}, ${f(PERSON.skin[1])}, smoothstep( 0.1, 0.45, bodyLuma ) ), skin );
+	if ( metalness < 0.5 && roughness > 0.45 ) roughnessFactor = mix( roughnessFactor, bodyRough, newLook );
+	float keySeen = 1.0;`)
+    .replace('#include <lights_fragment_begin>', lights)
+    .replace('#include <lights_fragment_maps>', maps.replace(ibl, 'iblIrradiance += getIBLIrradiance( geometryNormal ) * ( 1.0 - newLook );')
+      .replace('radiance += iblRadiance;', 'radiance += iblRadiance * roomLevel;'));
+}

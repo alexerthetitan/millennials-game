@@ -125,12 +125,16 @@ def main():
         return
     p = VIEWS['people']
     for who in p['ids']:
-        if only and not {f'who-{who}-full', f'who-{who}-close'} & only:
+        if only and not {f'who-{who}-full', f'who-{who}-close', f'tvwho-{who}'} & only:
             continue
         people = person(who, p['at'], p['full'])
         for shot, pitch in (('full', -.28), ('close', .06)):
             phone(p[shot], p['at'], pitch)
             shoot(f'who-{who}-{shot}', (1082, 500))
+        # And from the living room's camera, as the TV shows them.
+        v = VIEWS['tv']['living']
+        camera((v['x'], v['z'], CAMERA['height']), (v['tx'], v['tz'], CAMERA['aim']), CAMERA['fov'])
+        shoot(f'tvwho-{who}', (960, 540))
         for o in people:
             bpy.data.objects.remove(o, do_unlink=True)
         for a in list(bpy.data.actions):

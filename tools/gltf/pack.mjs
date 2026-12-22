@@ -66,8 +66,12 @@ async function pack(target, max, lite) {
   await MeshoptEncoder.ready;
   const doc = await io.read(join(src, 'apartment.glb'));
   const root = doc.getRoot();
+  const shiny = new Set();
   if (lite) {
+    const ROUGH = { plastic_gloss: .28, ceramic: .1, metal_brushed: .34, glass: .05 };
     for (const m of root.listMaterials()) {
+      const kind = m.getExtras()?.pbr_kind;
+      if (m.getMetallicFactor() >= .5 || (kind ? ROUGH[kind] ?? 1 : m.getRoughnessFactor()) < .45) shiny.add(m);
       m.setNormalTexture(null).setMetallicRoughnessTexture(null).setOcclusionTexture(null).setEmissiveTexture(null);
     }
   }
@@ -87,7 +91,8 @@ async function pack(target, max, lite) {
     // Phones draw MeshBasic (base colour x lightmap): no normals, normal maps or roughness maps needed.
     // (The USE outline computes its own normals from positions.)
     for (const m of root.listMaterials()) m.setNormalTexture(null).setMetallicRoughnessTexture(null).setOcclusionTexture(null);
-    for (const mesh of root.listMeshes()) for (const p of mesh.listPrimitives()) p.setAttribute('NORMAL', null);
+    // M-040: only what reflects keeps its normals (model.ts glossy(); told before the maps go), so round metal is round.
+    for (const mesh of root.listMeshes()) for (const p of mesh.listPrimitives()) if (!shiny.has(p.getMaterial())) p.setAttribute('NORMAL', null);
     await doc.transform(prune({ keepAttributes: true, keepSolidTextures: true }), weld());
   }
   const kinds = new Map();

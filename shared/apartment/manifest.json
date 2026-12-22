@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-22T09:09:23.245Z",
+ "generated": "2026-12-22T09:56:29.311Z",
  "rooms": {
   "living": {
    "scale": 0.9346,
@@ -44,10 +44,10 @@
  },
  "bytes": {
   "tv": 41454620,
-  "phone": 13809016,
+  "phone": 14493384,
   "tvLightmaps": 6713980,
   "phoneLightmaps": 2483044,
   "tvTotal": 48168600,
-  "phoneTotal": 16292060
+  "phoneTotal": 16976428
  }
 }

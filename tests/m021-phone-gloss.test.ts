@@ -34,13 +34,13 @@ test('phone reflections patch the real MeshBasic shader: per-fragment, box-proje
   const shader = { uniforms: THREE.UniformsUtils.clone(lib.uniforms), vertexShader: lib.vertexShader,
     fragmentShader: lib.fragmentShader } as unknown as THREE.WebGLProgramParametersWithUniforms;
   phoneReflect(shader, probeBox('bath2'), 2, 1);
-  assert.match(shader.vertexShader, /#ifdef USE_ENVMAP\s+vProbeWorld = /, 'only with an envMap');
-  // The phone GLB has no normals (pack.mjs): the face normal comes from derivatives, never from objectNormal.
+  assert.match(shader.vertexShader, /#ifdef USE_ENVMAP\s+vProbeNormal = [^;]+;\s+vProbeWorld = /, 'only with an envMap');
+  // Matte parts of the phone GLB have no normals (pack.mjs): their face normal comes from derivatives, never from objectNormal.
   assert.doesNotMatch(shader.vertexShader, /objectNormal \)/);
   assert.match(shader.fragmentShader, /cross\( dFdx\( vProbeWorld \), dFdy\( vProbeWorld \) \)/);
   assert.match(shader.fragmentShader, /probeView = normalize\( vProbeWorld - cameraPosition \)/);
   assert.match(shader.fragmentShader, /reflectVec = probeParallax\( reflect\( probeView, probeN \) \)/);
-  assert.match(shader.fragmentShader, /textureCube\( envMap, envMapRotation \* reflectVec, probeBlur \) \* probeFres;/);
+  assert.match(shader.fragmentShader, /envRaw = textureCube\( envMap, envMapRotation \* reflectVec, probeBlur \);\s+vec4 envColor = envRaw \* probeFres;/);
   // Clamped: 1 - |dot| can round below 0 for unit vectors, and pow() of a negative base is NaN (black planes).
   assert.match(shader.fragmentShader, /0\.04 \+ 0\.96 \* pow\( max\( 1\.0 - abs\( dot\( probeView, probeN \) \), 0\.0 \), 5\.0 \)/);
   assert.doesNotMatch(shader.fragmentShader, /#include <envmap_fragment>/);

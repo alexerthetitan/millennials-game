@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { HZ } from '../constants.ts';
 import { LINE_SECONDS } from '../voice-lines.ts';
 import type { Snapshot } from '../protocol.ts';
+import { roomAt } from '../level/apartment.ts';
 import { contactShadow, disposeShadow } from './body.ts';
 import { loadSebi, type SebiProfile, type SebiRig } from './rig.ts';
 
@@ -101,6 +102,7 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
         || !!stat?.carried && !state.players.some((p) => p.carrying === 'thermostat');
       const up = !!sebi.ceiling;
       carrying = carry && !up;
+      rig.light.at(roomAt(sebi), sebi.x, sebi.z, dark, speed > 9 ? 0 : dt);
       rig.update(dt, {
         speed: up ? 0 : speed, turn: up ? 0 : turn,
         mood: horror && (s === 'Hunt' || s === 'Stare' || s === 'Ceiling' || up) ? 'stare'

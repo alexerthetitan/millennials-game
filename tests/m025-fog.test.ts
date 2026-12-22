@@ -28,7 +28,7 @@ function world(security: boolean, attach = true) {
     root.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial()));
     root.updateMatrixWorld(true);
     const model = { root, leaves: new Map(), shapes: new Map(), byRoom: new Map(), lightmaps: [], mirrors: [],
-      thermostat: [], setDark() {}, setWindows() {}, showView: () => false, lookFrom() {}, paintDoor() {}, dispose() {} };
+      thermostat: [], setDark() {}, setWindows() {}, showView: () => false, paintDoor() {}, dispose() {} };
     w.attach(model as never);
   }
   return w;

@@ -13,7 +13,9 @@ export interface ProbeBox { position: THREE.Vector3; min: THREE.Vector3; max: TH
 
 /** Probe spots moved off the area's middle: bath 2's middle is 12 cm from the shower cabin, whose wall then filled
  *  every reflection (the mirror showed one flat tan slab). x, z in metres. */
-export const PROBE_SPOT: Partial<Record<RoomId, readonly [number, number]>> = { bath2: [5.55, 10.85] };
+export const PROBE_SPOT: Partial<Record<RoomId, readonly [number, number]>> = { bath2: [5.55, 10.85],
+  // M-040: in front of the mirror on the hall's divider: from the middle of the hall it showed only itself, black.
+  hall: [6.85, 5.5] };
 
 /** The room's box for parallax correction and the probe's spot in its middle. L-shaped rooms (the hall) use their
  *  biggest area: its walls are where most of its reflections land. */
@@ -90,8 +92,12 @@ export const PHONE_PROBE_TOOLS: ProbeTools = {
  *  blurred by `blur` mip levels for rough surfaces. `fresnel` 1 (lacquer, tiles, glass): Schlick from F0 0.04, so
  *  the reflection shows at grazing angles and not as a haze over a surface seen head-on; 0 (mirrors, metal): flat.
  *  Only active once the material has its envMap. */
+/** M-040: glossy pieces bring their normals now (pack.mjs), so a round tap is round; what has none keeps the face's.
+ *  `metal`: in acts 1-2 it shows only the room, tinted with this colour (needs the look's `newLook`, torchPatch). */
 export function phoneReflect(shader: THREE.WebGLProgramParametersWithUniforms, box: ProbeBox, blur: number,
-  fresnel: number) {
+  fresnel: number, metal?: THREE.Color) {
+  shader.uniforms.probeMetal = { value: metal ?? new THREE.Color(0, 0, 0) };
+  shader.uniforms.probeMetalShare = { value: metal ? .94 : 0 };
   shader.uniforms.probePosition = { value: box.position };
   shader.uniforms.probeMin = { value: box.min };
   shader.uniforms.probeMax = { value: box.max };
@@ -103,21 +109,24 @@ export function phoneReflect(shader: THREE.WebGLProgramParametersWithUniforms, b
   const chunk = THREE.ShaderChunk.envmap_fragment;
   if (!chunk.includes(lookup) || !chunk.includes(reflect)) throw new Error('probes: three changed envmap_fragment');
   shader.vertexShader = shader.vertexShader
-    .replace('#include <common>', '#include <common>\nvarying vec3 vProbeWorld;')
+    .replace('#include <common>', '#include <common>\nvarying vec3 vProbeWorld;\nvarying vec3 vProbeNormal;')
     .replace(vertex, `${vertex}
 #ifdef USE_ENVMAP
+  vProbeNormal = mat3( modelMatrix ) * normal;
   vProbeWorld = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;
 #endif`);
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', `#include <common>\n${PROBE_PARALLAX}\nuniform float probeBlur;\nuniform float probeFresnel;`)
+    .replace('#include <common>', `#include <common>\n${PROBE_PARALLAX}\nuniform float probeBlur;\nuniform float probeFresnel;\nuniform vec3 probeMetal;\nuniform float probeMetalShare;\nvarying vec3 vProbeNormal;`)
     .replace('#include <envmap_fragment>', chunk
       .replace(reflect, `vec3 probeView = normalize( vProbeWorld - cameraPosition );
 		// Face normal from the screen-space derivatives of the world position, turned toward the viewer.
 		vec3 probeN = normalize( cross( dFdx( vProbeWorld ), dFdy( vProbeWorld ) ) );
+		if ( dot( vProbeNormal, vProbeNormal ) > 1e-6 ) probeN = normalize( vProbeNormal );
 		probeN = dot( probeN, probeView ) > 0.0 ? - probeN : probeN;
 		float probeFres = mix( 1.0, 0.04 + 0.96 * pow( max( 1.0 - abs( dot( probeView, probeN ) ), 0.0 ), 5.0 ), probeFresnel );
 		vec3 reflectVec = probeParallax( reflect( probeView, probeN ) );`)
-      .replace(lookup, 'vec4 envColor = textureCube( envMap, envMapRotation * reflectVec, probeBlur ) * probeFres;'));
+      .replace(lookup, 'vec4 envRaw = textureCube( envMap, envMapRotation * reflectVec, probeBlur );\n\t\tvec4 envColor = envRaw * probeFres;')
+      .replace(/#endif\s*$/, '\toutgoingLight = mix( outgoingLight, envRaw.rgb * probeMetal, probeMetalShare * newLook );\n#endif\n'));
 }
 
 /** Phones: before each room's capture show only that room and the rooms behind its doors (null: show all again).

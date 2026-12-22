@@ -6,6 +6,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import type { Character } from '../constants.ts';
+import { dress } from '../characters/person.ts';
 import { groundSpeeds } from '../sebi/body.ts';
 import { turnBone } from '../sebi/talk.ts';
 import { PLAYER_MODELS, prefetchPlayer, type PlayerProfile } from './models.ts';
@@ -73,10 +74,11 @@ function createRig(character: Character, model: THREE.Object3D, clips: THREE.Ani
     const mesh = o as THREE.SkinnedMesh;
     if (!mesh.isMesh) return;
     mesh.castShadow = true;
-    mesh.receiveShadow = false;
     mesh.boundingSphere = ball.clone().applyMatrix4(mesh.matrixWorld.clone().invert());
     meshes.push(mesh);
   });
+  /** M-040: the light of the spot they stand on. */
+  const light = dress(model);
   // A player nobody sees keeps still: the renderer says who was drawn.
   let drawn = true;
   for (const mesh of meshes) mesh.onBeforeRender = () => { drawn = true; };
@@ -122,7 +124,7 @@ function createRig(character: Character, model: THREE.Object3D, clips: THREE.Ani
   const a = new THREE.Vector3(), b = new THREE.Vector3(), slide = new THREE.Vector3(), facing = new THREE.Quaternion();
 
   const rig = {
-    root, meshes, ground,
+    root, meshes, ground, light,
     height: PLAYER_MODELS[character].top,
     /** Somebody drew them since the last update. */
     get drawn() { return drawn; },

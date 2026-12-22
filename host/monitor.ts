@@ -13,6 +13,7 @@ import { feeds } from './cameras.ts';
 import { CAMERA, feedView } from '../shared/level/cameras.ts';
 import { createOverlay } from './overlay.ts';
 import type { ThreeRenderer, TvKit } from '../shared/level/model.ts';
+import { usePersonKit } from '../shared/characters/person.ts';
 import { ACTS } from '../shared/constants.ts';
 import { createStatic } from '../shared/static.ts';
 import { nextFocus, type Focus } from './focus.ts';
@@ -59,13 +60,14 @@ interface Backend {
 
 async function webgpuBackend(canvas: HTMLCanvasElement, world: ReturnType<typeof createWorld>,
   cameras: PerspectiveCamera[]): Promise<Backend> {
-  const [{ createGpuRenderer, createGpuWall }, { gpuKit, perFeedLight }] = await Promise.all([import('./gpu/wall.ts'), import('./gpu/kit.ts')]);
+  const [{ createGpuRenderer, createGpuWall }, { gpuKit, perFeedLight }, { personKit }] = await Promise.all([import('./gpu/wall.ts'), import('./gpu/kit.ts'), import('./gpu/person.ts')]);
   const renderer = await createGpuRenderer(canvas);
   const backend = renderer.backend as { isWebGPUBackend?: boolean };
   // three's own WebGL fallback inside WebGPURenderer would skip the tuned WebGL 2 path below: use that instead.
   if (!backend.isWebGPUBackend) { renderer.dispose(); throw new Error('no WebGPU adapter'); }
   // Tone mapping: the wall's own last pass (host/gpu/wall.ts).
   renderer.info.autoReset = false;
+  usePersonKit(personKit);
   const wall = createGpuWall(renderer, world.scene, cameras);
   perFeedLight(world.keyLight);
   world.setSkyGain(SKY_GAIN);
@@ -101,6 +103,7 @@ async function webgpuBackend(canvas: HTMLCanvasElement, world: ReturnType<typeof
 
 function webglBackend(canvas: HTMLCanvasElement, world: ReturnType<typeof createWorld>,
   cameras: PerspectiveCamera[]): Backend {
+  usePersonKit(undefined);
   const renderer = new WebGLRenderer({ canvas, antialias: true });
   useTone(renderer, 'aces');
   renderer.setScissorTest(true);
