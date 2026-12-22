@@ -1,5 +1,5 @@
-// M-032 "Scara blocului": the front door opens when the thermostat leaves the red room, the group climbs three themed
-// floors together (each asks for its item), the top floor hides one anomaly, Sebi follows a floor behind, and the
+// M-032 "Scara blocului", with M-051's order: Sebi takes the thermostat at the red door, the group goes up three themed floors
+// together (each has a hiding place to search), floor 23 has seven wrong things, Sebi follows a floor behind, and the
 // thermostat only hangs in the real home. Then the door shuts and the round goes on as before.
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -7,10 +7,10 @@ import { Room } from '../server/room.ts';
 import { route, sees } from '../server/navigation.ts';
 import type { Items } from '../server/items.ts';
 import type { ThermalRound } from '../server/thermal.ts';
-import { ACTS, HZ, ROUND, STAIRS } from '../shared/constants.ts';
+import { ACTS, HZ, ROUND, SNATCH, STAIRS } from '../shared/constants.ts';
 import { FRONT_OPEN, landmarks, onStairs, RED, roomAt, stairPoints, type Point } from '../shared/level/apartment.ts';
 import { containerById, allTargets, isTop } from '../shared/level/items.ts';
-import { ANOMALIES, FLOORS, HOME, TOP } from '../shared/level/stairs.ts';
+import { ANOMALIES, EXTRAS, FLOORS, HOME, TOP } from '../shared/level/stairs.ts';
 import { blocked, move } from '../shared/level/motion.ts';
 import { insetFor } from '../host/inset.ts';
 import type { Snapshot } from '../shared/protocol.ts';
@@ -19,7 +19,7 @@ import { redPoints } from '../shared/level/red.ts';
 
 type Session = { character: string | null; pose: Point & { yaw: number }; ghost?: boolean; hidden?: string; carrying?: string; items?: string[]; quietUntil?: number };
 type Inside = { sessions: Map<string, Session>; round: ThermalRound; closed: string[]; items: Items; open: string[]; noises: { kind: string }[];
-  red: { thermostat: string; found: string[]; at?: Point }; climb?: { floor: number; anomaly?: string }; leave(s: Session, creak: boolean): void;
+  red: { thermostat: string; found: string[]; at?: Point }; climb?: { floor: number; done?: number; odd: string[] }; breaks(s: Session, id: string): void; leave(s: Session, creak: boolean): void;
   sebi: { state: string; pose: Point & { yaw: number }; coming: number } };
 
 /** A round in act 3 with `alex` coming out of the red room, the thermostat in hand; Sebi parked, not hunting. */
@@ -43,9 +43,21 @@ function setup(characters = ['alex', 'rada']) {
   const place = (c: string, at: Point, yaw = 0) => { session(c).pose = { x: at.x, z: at.z, yaw }; };
   const landing = () => characters.forEach((c, i) => place(c, stairPoints.arrive[i]));
   const up = () => { place('alex', { x: 9.6, z: stairPoints.up.z }, -Math.PI / 2); room.use(socket('alex'), { kind: 'up', yaw: -Math.PI / 2, id: 'stairs' }); };
-  const grab = (c = 'alex') => { session(c).items = [...session(c).items ?? [], FLOORS[inside.climb!.floor - 1].item]; };
+  const run = (ticks: number) => { for (let i = 0; i < ticks; i++) room.tick(); };
+  /** This floor is finished: its hiding place is open; on floor 23 every wrong thing is found and alex has the thermostat. */
+  const finish = () => {
+    const c = inside.climb!;
+    if (c.floor < TOP) { c.done = inside.round.elapsed; return; }
+    for (const p of characters) if (!session(p).ghost) place(p, landmarks.patrol.hall);
+    run(2);
+    for (const { id } of ANOMALIES) inside.breaks(session('alex'), id);
+    calm();
+    inside.red.thermostat = 'carried';
+    session('alex').carrying = 'thermostat';
+  };
+  const down = () => { place('alex', { x: 9.4, z: stairPoints.top.z }, -Math.PI / 2); room.use(socket('alex'), { kind: 'down', yaw: -Math.PI / 2, id: 'stairs' }); };
   const view = () => room.snapshot().stairs;
-  return { room, inside, session, socket, out, place, landing, up, grab, view, calm };
+  return { room, inside, session, socket, out, place, landing, up, down, finish, run, view, calm };
 }
 type T = ReturnType<typeof setup>;
 function climbTo(t: T, floor: number) {
@@ -55,10 +67,11 @@ function climbTo(t: T, floor: number) {
 function climbOn(t: T, floor: number) {
   while (t.view()!.floor < floor) {
     const at = t.view()!.floor;
-    if (at >= 1 && at < TOP) t.grab();
-    if (at === TOP) { t.place('alex', landmarks.patrol.hall); t.room.tick(); t.room.interact(t.socket('alex'), 'anomaly', undefined, true); }
+    t.run(SNATCH.goneTicks + 1);
+    t.calm();
+    if (at) t.finish();
     t.landing();
-    t.up();
+    if (at === TOP) t.down(); else t.up();
     assert.equal(t.view()!.floor, at + 1);
     t.calm();
   }
@@ -80,25 +93,26 @@ test('the front door is a wall until the stairwell opens; then hall and landing 
   assert.equal(sees(eye, { x: 7.8, z: 11.5 }, [FRONT_OPEN], []), true);
 });
 
-test('step 1: the thermostat leaves the red room: the front door opens, Sebi\'s door shuts, the clock gets its minutes', () => {
+test('step 1: the thermostat leaves the red room: Sebi takes it, the front door opens, the clock gets its minutes', () => {
   const t = setup();
   assert.equal(t.view(), undefined);
   t.out();
+  assert.equal(t.view()!.taken!.how, 'snatch');
+  t.run(SNATCH.doorTicks + 1);
   const state = t.room.snapshot();
-  assert.ok(state.closed.includes(FRONT_OPEN) && state.closed.includes('sebi'));
+  assert.ok(state.closed.includes(FRONT_OPEN) && !state.closed.includes('sebi'));
   assert.equal(state.extra, STAIRS.clockTicks);
-  assert.match(redObjective(state), /Urcă pe scară cu termostatul · etajul 1\/3/);
-  // From the hall Sebi's door does not open, and the thermostat does not hang.
-  t.place('alex', { x: 5.3, z: 4.3 }, Math.PI / 2);
-  t.room.interact('p0', 'door', 'sebi', true);
-  assert.ok(t.room.snapshot().closed.includes('sebi'));
-  t.room.interact('p0', 'hang', 'sebi', true);
-  assert.equal(t.room.snapshot().red!.thermostat, 'carried');
+  assert.equal(t.session('alex').carrying, undefined);
+  t.run(SNATCH.goneTicks);
+  assert.equal(t.room.snapshot().red!.thermostat, 'hidden');
+  assert.match(redObjective(t.room.snapshot()), /Căutați termostatul/);
 });
 
-test('step 4: the way up opens only with every living player on the landing, the thermostat and the floor\'s item', () => {
+test('step 4: the way up opens only with every living player on the landing and the hiding place searched', () => {
   const t = setup();
   t.out();
+  t.run(SNATCH.goneTicks);
+  t.calm();
   t.place('alex', stairPoints.middle);
   assert.equal(t.view()!.gate, false, 'rada is still inside');
   t.up();
@@ -108,40 +122,35 @@ test('step 4: the way up opens only with every living player on the landing, the
   t.up();
   assert.equal(t.view()!.floor, 1);
   for (const c of ['alex', 'rada']) assert.ok(onStairs(t.session(c).pose));
-  assert.equal(t.view()!.gate, false, 'the slippers are still in the flat');
-  t.grab('rada');
-  assert.equal(t.view()!.gate, true);
+  // The button is there, but nothing happens before the floor is finished.
+  t.up();
+  assert.equal(t.view()!.floor, 1);
+  assert.equal(t.view()!.gate, false);
+  t.finish();
+  assert.equal(t.view()!.gate, true, 'without its item: nobody needs it');
   // A ghost and a dropped phone are not waited for.
   t.place('rada', landmarks.patrol.living);
   assert.equal(t.view()!.gate, false);
-  t.session('alex').items = ['papuci'];
   t.session('rada').ghost = true;
   assert.equal(t.view()!.gate, true);
   t.session('rada').ghost = false;
   t.room.disconnect('p1');
   assert.equal(t.view()!.gate, true);
-  // The thermostat on the floor: nobody goes up without it.
-  t.session('alex').carrying = undefined;
-  assert.equal(t.view()!.gate, false);
 });
 
-test('step 3: every floor is a fresh flat with one item the thermostat\'s carrier can find and take', () => {
+test('step 3: every floor is a fresh flat with its item in the hiding place and two small things elsewhere', () => {
   for (const floor of FLOORS) for (const id of floor.spawns) assert.ok(containerById(id) || isTop(id), id);
   const t = setup(['alex']);
   climbTo(t, 1);
-  const things = t.inside.items.things;
-  assert.deepEqual(things.map((x) => x.kind), ['papuci']);
-  // M-042: it lies in the open, in the room the TV names.
-  assert.equal(roomAt(things[0]), 'bath');
-  assert.equal(things[0].in, undefined);
-  const from = { x: things[0].x - .5, z: things[0].z }, yaw = -Math.PI / 2;
+  const things = t.inside.items.things, own = things.find((x) => x.kind === 'papuci')!;
+  assert.equal(things.length, 3);
+  assert.equal(roomAt(own), 'bath');
+  assert.ok(things.filter((x) => x !== own).every((x) => EXTRAS.includes(x.kind as never) && x.in && roomAt(x) !== 'bath' && roomAt(x) !== RED.door));
+  const from = { x: own.x - .5, z: own.z }, yaw = -Math.PI / 2;
   assert.equal(blocked(from, []), false);
-  const scene = () => ({ carrying: 'thermostat', act: 3, items: t.room.snapshot().items, stairs: t.view() });
-  assert.ok(allTargets(from, yaw, scene()).some((o) => o.kind === 'pick'));
   t.place('alex', from, yaw);
   t.room.use('p0', { kind: 'pick', yaw });
   assert.deepEqual(t.session('alex').items, ['papuci']);
-  assert.equal(t.view()!.found, true);
 });
 
 test('step 5: Sebi is out of sight, then on the stairs, then on the floor 40 s after the group, hunting', () => {
@@ -163,28 +172,38 @@ test('step 5: Sebi is out of sight, then on the stairs, then on the floor 40 s a
   assert.ok(!onStairs(here), 'he walked into the flat');
 });
 
-test('step 6: missing the anomaly sends the group back once; spotting it leads home', () => {
+test('step 6: floor 23: everything wrong has to go, then the thermostat comes off its wall and the way is down', () => {
   const t = setup();
   climbTo(t, TOP);
-  const first = t.view()!.anomaly;
-  assert.ok(ANOMALIES.some((a) => a.id === first));
-  t.landing();
-  assert.equal(t.view()!.gate, false, 'nobody has looked yet');
-  // Hanging it on this wall is the miss.
-  t.place('alex', landmarks.thermostat, -Math.PI / 2);
-  t.room.interact('p0', 'hang', 'sebi', true);
-  assert.deepEqual([t.view()!.floor, t.view()!.looped], [TOP, true]);
-  assert.notEqual(t.view()!.anomaly, first);
-  assert.equal(t.room.snapshot().red!.thermostat, 'carried');
+  assert.equal(t.view()!.odd!.length, ANOMALIES.length);
+  for (const c of ['alex', 'rada']) t.place(c, landmarks.patrol.hall);
+  t.run(2);
+  assert.ok(t.view()!.shut && t.view()!.hello !== undefined, 'the door slams behind them');
+  const take = () => { t.place('alex', landmarks.thermostat, -Math.PI / 2); t.room.use('p0', { kind: 'take', yaw: -Math.PI / 2, id: 'thermostat' }); };
+  take();
+  assert.equal(t.session('alex').carrying, undefined, 'it holds');
+  for (const [n, odd] of ANOMALIES.entries()) {
+    // Through a real USE on it.
+    let at: Point | undefined;
+    for (let r = .4; r <= odd.reach && !at; r += .1) for (let a = -1; a <= 1 && !at; a += .1) {
+      const turn = Math.atan2(odd.normal.x, odd.normal.z) + a, p = { x: odd.x + Math.sin(turn) * r, z: odd.z + Math.cos(turn) * r };
+      if (!blocked(p, []) && allTargets(p, turn, { act: 3, stairs: t.view() }).some((o) => o.id === odd.id)) at = p;
+    }
+    t.place('alex', at!, Math.atan2(-(odd.x - at!.x), -(odd.z - at!.z)));
+    t.room.use('p0', { kind: 'anomaly', yaw: t.session('alex').pose.yaw, id: odd.id });
+    assert.equal(t.view()!.find!.n, n + 1, odd.id);
+    assert.equal(!!t.view()!.shut, n + 1 < ANOMALIES.length);
+  }
   t.calm();
-  // Spotted, through a real USE on it.
-  const odd = ANOMALIES.find((a) => a.id === t.view()!.anomaly)!;
-  t.place('alex', { x: odd.x + odd.normal.x * .9, z: odd.z + odd.normal.z * .9 }, Math.atan2(odd.normal.x, odd.normal.z));
-  t.room.tick();
-  t.room.use('p0', { kind: 'anomaly', yaw: t.session('alex').pose.yaw, id: odd.id });
-  assert.equal(t.view()!.spotted, true);
+  t.landing();
+  t.down();
+  assert.equal(t.view()!.floor, TOP, 'not without it');
+  take();
+  assert.equal(t.session('alex').carrying, 'thermostat');
   t.landing();
   t.up();
+  assert.equal(t.view()!.floor, TOP, 'there is no way up');
+  t.down();
   assert.equal(t.view()!.floor, HOME);
 });
 
@@ -194,7 +213,7 @@ test('each anomaly can be reached and used from free floor in its room', () => {
     for (let r = .4; r <= odd.reach && !ok; r += .1) for (let a = -1; a <= 1 && !ok; a += .1) {
       const n = Math.atan2(odd.normal.x, odd.normal.z) + a, at = { x: odd.x + Math.sin(n) * r, z: odd.z + Math.cos(n) * r };
       if (blocked(at, []) || !route(landmarks.patrol[odd.room], at).length) continue;
-      ok = allTargets(at, n, { act: 3, carrying: 'thermostat', stairs: { floor: TOP, gate: false, anomaly: odd.id } })[0]?.kind === 'anomaly';
+      ok = allTargets(at, n, { act: 3, carrying: 'thermostat', stairs: { floor: TOP, gate: false, odd: [odd.id] } })[0]?.kind === 'anomaly';
     }
     assert.ok(ok, odd.id);
   }
@@ -304,14 +323,13 @@ test('review: who opened a radiator at home is not mixed up with the floors', ()
   assert.equal(by.get('living'), 'alex');
 });
 
-test('review: on a floor no build spot is offered, and a spotted top floor offers no hook for the thermostat', () => {
+test('review: on a floor no build spot is offered, and only home has a hook for the thermostat', () => {
   const at = { x: landmarks.thermostat.x, z: landmarks.thermostat.z };
   const items = { open: [], things: [], builds: [{ id: 'jam' as const, n: 0, total: 3 }], tv: { living: false, sebi: false } };
-  const kinds = (floor: number, more = {}) => allTargets(at, -Math.PI / 2, { act: 3, items, selected: 'banda', carrying: 'thermostat',
-    red: { thermostat: 'carried', found: [] } as never, stairs: { floor, gate: false, ...more } as never }).map((x) => x.kind);
+  const kinds = (floor: number) => allTargets(at, -Math.PI / 2, { act: 3, items, selected: 'banda', carrying: 'thermostat',
+    red: { thermostat: 'carried', found: [] } as never, stairs: { floor, gate: false } as never }).map((x) => x.kind);
   assert.ok(!kinds(1).includes('place'));
-  assert.ok(kinds(TOP).includes('hang'));
-  assert.ok(!kinds(TOP, { spotted: true }).includes('hang'));
+  assert.ok(!kinds(TOP).includes('hang'));
   assert.ok(kinds(HOME).includes('hang') && kinds(HOME).includes('place'));
 });
 

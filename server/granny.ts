@@ -30,7 +30,7 @@ const RIGHT = 128 * Math.PI / 180;
 
 export class Adverts implements Puzzle {
   private readonly random: () => number;
-  private tv: 'show' | 'warn' | 'adverts' = 'show';
+  tv: 'show' | 'warn' | 'adverts' = 'show';
   private since: number;
   /** When the TV changes next; not before somebody has been in the living room. */
   private until = Infinity;

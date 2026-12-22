@@ -517,7 +517,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     hinted.add(key);
     toast(controls.firstHints[key], 4000);
   }
-  const holding = () => pressing && !held && !hidden && (selected?.kind === 'radiator' || selected?.kind === 'exit'
+  const holding = () => pressing && !held && !hidden && (selected?.kind === 'radiator' || selected?.kind === 'exit' || selected?.kind === 'search'
     || selected?.kind === 'thermostat' && !!latest.heat?.thermostat.tape);
   function send() {
     if (!online) return;
@@ -591,6 +591,16 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (selected?.kind === 'lock') { if (pad.open) pad.close(); else pad.show(); return; }
     // M-051: a locked door only says so.
     if (selected?.kind === 'door' && lockedDoor(latest, selected.id)) { sound('lockRattle', .5); toast(stairwell.locked); return; }
+    // M-051: what is still missing for the stairs, and what does not come off its wall yet, only this phone says.
+    const climb = latest.stairs;
+    if (climb && (selected?.kind === 'up' || selected?.kind === 'down') && !climb.gate) {
+      toast(selected.kind === 'up' && climb.floor && climb.done === undefined ? stairwell.notYet(climb.floor)
+        : selected.kind === 'down' && climb.here === climb.all ? stairwell.withoutIt : stairwell.waitAll(climb.here, climb.all), 2500);
+      return;
+    }
+    if (selected?.kind === 'front') { sound('lockRattle', .5); toast(stairwell.locked); return; }
+    if (selected?.kind === 'take' && latest.red?.thermostat === 'hidden' && climb?.odd?.length) { toast(stairwell.holds, 2500); return; }
+    if (selected?.kind === 'search') { if (performance.now() - pressAt < 600) toast(stairwell.search); return; }
     if (selected && selected.kind !== 'radiator') socket.emit('interact', { kind: selected.kind, yaw, id: selected.id });
     // A tap on a closed radiator does nothing: say that it is a hold.
     if (selected?.kind === 'radiator' && !latest.heat?.open.includes(selected.id) && performance.now() - pressAt < 600) toast(controls.holdHint);
@@ -866,7 +876,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const state = selected ? outlineState(selected.kind, selected.id, latest) : undefined;
     // No shape for what has no fixed place (a drop, Sebi himself, the thermostat lying on the floor).
     const loose = selected?.kind === 'drop' || selected?.kind === 'talk' || selected?.kind === 'adita' || selected?.kind === 'take' && latest.red?.thermostat === 'floor';
-    const key = selected && !hidden && !loose ? shapeKey(selected.kind, selected.id, latest.closed) : undefined;
+    // M-051: on floor 23 it hangs on Sebi's wall.
+    const key = selected?.kind === 'take' && latest.red?.thermostat === 'hidden' ? 'hang:sebi' : selected && !hidden && !loose ? shapeKey(selected.kind, selected.id, latest.closed) : undefined;
     outline.show(key, state ?? 'neutral', now, renderer);
     // Only one outline at a time: whatever USE would act on (an object, Sebi) comes first. Clothes in the arms can be
     // dropped anywhere: that is no object.
@@ -910,7 +921,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       : selected.kind === 'red' ? controls.redDoor : selected.kind === 'exit' ? controls.leave
       : selected.kind === 'take' ? controls.takeThermostat : selected.kind === 'hang' ? controls.hangUp
       : selected.kind === 'clue' ? controls.touch
-      : selected.kind === 'lift' ? stairwell.openLift : selected.kind === 'up' ? stairwell.goUp : selected.kind === 'anomaly' ? stairwell.notHome
+      : selected.kind === 'lift' ? stairwell.openLift : selected.kind === 'up' ? stairwell.goUp : selected.kind === 'down' ? stairwell.goDown
+      : selected.kind === 'search' ? stairwell.search : selected.kind === 'front' ? stairwell.frontDoor : selected.kind === 'anomaly' ? stairwell.notHome
       : closed ? controls.open : controls.close));
     root.dataset.target = action ? action.kind + ':' + (selected?.id ?? pocket[picked!]) : selected ? selected.kind + ':' + selected.id + ':' + state : '';
     use.disabled = !selected && !action || !!occupant || working && !action;

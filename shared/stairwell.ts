@@ -9,6 +9,8 @@ import { torchPatch, type ApartmentModel } from './level/model.ts';
 import { ANOMALIES, floorOf, HOME, SOFA, TOP, type Floor } from './level/stairs.ts';
 import { NIGHT_TV, solid } from './lowpoly.ts';
 import { createPuzzles } from './puzzles.ts';
+import { createHideouts } from './hideouts.ts';
+import { createWrong } from './wrong.ts';
 import { createDecor } from './decor/decor.ts';
 import { plushCloth } from './decor/pictures.ts';
 import { plushSofa } from './decor/shapes.ts';
@@ -267,22 +269,31 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
   const decor = createDecor(model, phone, ({ files, plain }) => photo(files, plain), (t) => { textures.push(t); return t; });
   group.add(decor.group);
 
-  // ── The top floor's anomalies, the grandmother's TV ────────────────────────────────────────────────────────────
+  // ── Floor 23's wrong things, the grandmother's TV ────────────────────────────────────────────────────────────
   const shapes = new Map<string, THREE.BufferGeometry>();
   shapes.set('lift:lift', liftShape);
   shapes.set('up:stairs', new THREE.BoxGeometry(run * 3, rise * 3, flight).translate(east + run * 1.5, rise * 1.5, stairPoints.up.z));
-  const odd = new Map(ANOMALIES.map((a) => {
+  const FLAT = new Set(['portrait', 'clock', 'door']);
+  const odd = new Map(ANOMALIES.filter((a) => FLAT.has(a.id)).map((a) => {
     const draw = a.id === 'portrait' ? decor.texture('smiley') : a.id === 'clock' ? picture(128, 60, clock) : picture(128, 384, oddDoor);
     const material = a.id === 'clock' ? new THREE.MeshBasicMaterial({ map: draw }) : prop({ map: draw }, phone, .22);
-    if (!phone) material.color.multiplyScalar(NIGHT_TV);
+    if (!phone) material.color.multiplyScalar(NIGHT_TV * (a.id === 'door' ? 6 : 2.4));
     const mesh = put(group, plane(a.w, a.h), material, a.x + a.normal.x * .03, a.y, a.z + a.normal.z * .03, Math.atan2(a.normal.x, a.normal.z));
     mesh.visible = false;
     // The portrait hangs in a thin frame, like the room's other pictures.
     if (a.id === 'portrait') put(mesh, solid([-1, 1].flatMap((k) => [{ at: [k * a.w / 2, 0, 0] as [number, number, number], size: [.022, a.h + .022, .03] as [number, number, number], color: '#2a1c14' },
       { at: [0, k * a.h / 2, 0] as [number, number, number], size: [a.w, .022, .03] as [number, number, number], color: '#2a1c14' }])), prop({ vertexColors: true }, phone, .22), 0, 0, 0);
-    shapes.set('anomaly:' + a.id, new THREE.BoxGeometry(a.normal.x ? .05 : a.w, a.h, a.normal.x ? a.w : .05).translate(a.x + a.normal.x * .03, a.y, a.z + a.normal.z * .03));
+    if (a.id === 'clock') put(mesh, solid([{ at: [0, 0, -.045], size: [a.w + .03, a.h + .03, .08], color: '#17171b' }]), prop({ vertexColors: true }, phone, .22), 0, 0, 0);
+    shapes.set('anomaly:' + a.id, new THREE.BoxGeometry(a.w, a.h, .05).rotateY(Math.atan2(a.normal.x, a.normal.z)).translate(a.x + a.normal.x * .03, a.y, a.z + a.normal.z * .03));
     return [a.id as string, { mesh, room: a.room }];
   }));
+  // M-051: the other four, the way they break, and the glow of a hint; the signs of the hiding places on the floors below.
+  const wrong = createWrong(phone), hideouts = createHideouts(phone);
+  group.add(wrong.group, hideouts.group);
+  textures.push(...wrong.textures, ...hideouts.textures);
+  for (const a of ANOMALIES) if (!FLAT.has(a.id)) shapes.set('anomaly:' + a.id, wrong.shape(a));
+  shapes.set('down:stairs', new THREE.BoxGeometry(run * 2, .12, flight).translate(east + run, .02, stairPoints.top.z));
+  shapes.set('front:front', new THREE.BoxGeometry(frontDoor.w, 2.05, .05).translate(frontDoor.x + frontDoor.w / 2, 1.02, frontDoor.z + frontDoor.d / 2));
   const set = new THREE.Group();
   set.visible = false;
   group.add(set);
@@ -296,7 +307,8 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
   group.add(puzzles.group);
   textures.push(...puzzles.textures);
 
-  let floorNow: number | undefined, themeNow: Theme | undefined, anomaly: string | undefined, setRoom: RoomId | undefined, open = 0, last = 0, lamp = 1;
+  let wrongNow: readonly string[] | undefined;
+  let floorNow: number | undefined, themeNow: Theme | undefined, setRoom: RoomId | undefined, open = 0, last = 0, lamp = 1;
   /** The snapshots' ticks in seconds, made smooth between two of them; 0: nothing has begun. */
   let time = 0;
 
@@ -308,9 +320,11 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
     time += Math.min(.2, (now - last) / 1000);
     time = !last || Math.abs(tick - time) > .4 ? tick : time + (tick - time) * .06;
     last = now;
-    // M-052: on the last landing they come to a shut door; nobody sees the one of the floor below swing shut.
-    if (state.stairs?.floor === TOP && floorNow !== undefined && floorNow !== TOP) open = state.closed.includes(FRONT_OPEN) ? 1 : 0;
-    open = Math.max(0, Math.min(1, open + (state.closed.includes(FRONT_OPEN) ? dt : -dt) / .9));
+    // M-052: on another landing they come to another door; nobody sees the one of the floor below swing shut.
+    if (floorNow !== undefined && state.stairs && state.stairs.floor !== floorNow) open = state.closed.includes(FRONT_OPEN) ? 1 : 0;
+    // M-051: the door of 23 slams behind them.
+    const slam = s?.floor === TOP && s.shut && s.hello !== undefined;
+    open = Math.max(0, Math.min(1, open + (state.closed.includes(FRONT_OPEN) ? dt / .9 : -dt / (slam ? .16 : .9))));
     pivot.rotation.y = -open * open * (3 - 2 * open) * 1.62;
     if (s?.floor !== floorNow) {
       floorNow = s?.floor;
@@ -329,7 +343,9 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
     leaves.forEach((leaf, i) => { const side = i ? 1 : -1; leaf.position.x = liftX + side * (.235 + .425 * doors) + shake * (i ? 1 : .6); });
     CABIN.value = lift ? cabinLamp(t, !!state.calm) : 0;
     tube.color.set('#d8ffe6').multiplyScalar(CABIN.value * (phone ? 1 : .8));
-    anomaly = s?.floor === TOP ? s.anomaly : undefined;
+    wrongNow = s?.floor === TOP ? s.odd : undefined;
+    wrong.update(state, time);
+    hideouts.update(state, time);
     // The timer starts again when he is out.
     const scripted = t === undefined ? undefined : liftLight(t, !!state.calm);
     const level = !s ? 1 : scripted ?? timerLight(state.tick, Math.max(s.since, from === undefined ? 0 : from + LIFT.light * HZ));
@@ -351,7 +367,9 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
     landing.visible = floorNow !== undefined && onLanding;
     decor.wear(themeNow);
     decor.show(seen);
-    for (const [id, { mesh, room }] of odd) mesh.visible = id === anomaly && (!seen || seen.has(room));
+    for (const [id, { mesh, room }] of odd) mesh.visible = !!wrongNow && (wrongNow.includes(id) || wrong.breaking(id)) && (!seen || seen.has(room));
+    wrong.show(seen);
+    hideouts.show(seen);
     set.visible = setRoom !== undefined && (!seen || seen.has(setRoom));
     puzzles.show(seen);
   }
@@ -367,9 +385,11 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
     setTheme(undefined);
     puzzles.dispose();
     decor.dispose();
+    wrong.dispose();
+    hideouts.dispose();
     for (const mesh of made) { mesh.geometry.dispose(); (mesh.material as THREE.Material).dispose(); }
     for (const texture of textures) texture.dispose();
     for (const shape of shapes.values()) shape.dispose();
   }
-  return { group, landing, shapes, pictures: Promise.all(loading), parlour: puzzles.parlour, get torch() { return puzzles.torch; }, textures, get lamp() { return lamp; }, /** M-052: the lamp in the lift. */ get cabin() { return CABIN.value; }, get clock() { return time; }, update, show, prepare, rest, bare, dispose, get climbing() { return floorNow !== undefined; }, get home() { return floorNow === undefined || floorNow === HOME; } };
+  return { group, landing, shapes, pictures: Promise.all(loading), parlour: puzzles.parlour, get torch() { return Math.min(puzzles.torch, hideouts.torch); }, textures, get lamp() { return lamp; }, /** M-052: the lamp in the lift. */ get cabin() { return CABIN.value; }, get clock() { return time; }, update, show, prepare, rest, bare, dispose, get climbing() { return floorNow !== undefined; }, get home() { return floorNow === undefined || floorNow === HOME; } };
 }

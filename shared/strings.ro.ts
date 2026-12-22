@@ -126,7 +126,7 @@ export const caught = {
   ping: 'Arată un indiciu',
   pingIdle: 'Indiciu: în camera roșie',
   /** M-051: one help per floor of the climb. */
-  helps: { rainbow: 'Arată-le culorile o clipă', adverts: 'Bate pe scară: Sebi întârzie' } as Partial<Record<string, string>>, helped: 'Ai ajutat la etajul ăsta',
+  helps: { rainbow: 'Arată-le culorile o clipă', adverts: 'Bate pe scară: Sebi întârzie', lock: 'Alungă gândacii de pe o cifră', odd: 'Luminează o anomalie' } as Partial<Record<string, string>>, helped: 'Ai ajutat la etajul ăsta',
   wait: (label: string, s: number) => label + ' · ' + s + ' s',
   previous: 'Camera anterioară',
   next: 'Camera următoare',
@@ -141,7 +141,7 @@ export const redDoor = {
   taken: 'Sebi a luat termostatul!',
   behind: 'Termostatul e după ușa roșie',
   broken: 'Gheața s-a spart · ia termostatul!',
-  mine: 'Duci termostatul · pune-l la loc în camera lui Sebi',
+  mine: 'Duci termostatul · pune-\u2060l la loc în camera lui Sebi',
   carried: (name: string) => name + ' duce termostatul',
   floor: 'Termostatul e pe jos!',
   hung: 'Termostatul e la loc · deschideți caloriferele până la 23 °C',
@@ -151,26 +151,35 @@ export const redDoor = {
 /** M-032: the stairwell loop in act 3. */
 export const stairwell = {
   room: 'Scara blocului',
-  floor: (n: number) => 'ETAJUL ' + n + '/3',
-  almost: 'ACASĂ?', home: 'ACASĂ',
+  /** M-051: no sign says how many floors there are. */
+  floor: (n: number) => 'ETAJUL ' + n,
+  almost: 'ETAJUL 23', home: 'PARTER',
   /** What each floor is, under its number. */
   themes: { unicorn: 'Vecina cu unicornii', bunica: 'La Bunica', gore: 'Aici nu mai locuiește nimeni' },
-  climb: (n: number) => 'Urcă pe scară cu termostatul · etajul ' + n + '/3',
-  /** M-042: the item and where it is. */
-  find: (n: number, goal: string) => 'Etajul ' + n + '/3 · ' + goal,
-  goals: { unicorn: 'papucii de casă sunt în Baie, pe WC', bunica: 'telecomanda Bunicii e pe măsuța ei din Sufragerie', gore: 'cheia de la boiler e în dulapul cu lacăt din Hol' },
-  back: (n: number) => 'Etajul ' + n + '/3 · înapoi pe scară cu termostatul',
-  wait: (here: number, all: number) => 'Toți pe scară, cu termostatul · ' + here + '/' + all,
+  /** M-051: Sebi has the thermostat; every floor asks for the same. */
+  goal: 'Găsiți termostatul',
+  taken: 'Sebi a luat termostatul!', everywhere: 'Căutați-l peste tot: în fiecare cameră, dulap și sertar.',
+  climb: 'Căutați termostatul · urcați pe scară',
+  back: 'Nu e aici · înapoi pe scară',
+  wait: (here: number, all: number) => 'Toți pe scară · ' + here + '/' + all,
   up: 'Toți sunt aici · USE pe scară, în sus',
-  odd: 'Acasă? Ceva nu e la locul lui · găsiți ce',
-  looped: 'Nu era acasă! Căutați ce nu e la locul lui',
-  spotted: 'Nu e acasă! Înapoi pe scară, încă un etaj',
+  down: 'Toți sunt aici · USE pe scară, în jos',
+  onWall: 'Luați termostatul din Camera lui Sebi', carryDown: 'Cu termostatul, jos pe scară',
+  /** M-051: USE on the flight up before its time, on that phone only. */
+  notYet: (n: number) => 'Sus e încuiat · terminați întâi etajul ' + n, waitAll: (here: number, all: number) => 'Așteptați-i pe toți · ' + here + '/' + all,
+  withoutIt: 'Luați întâi termostatul',
+  /** Sebi's notes in the three hiding places, and what the screens say after them. */
+  notes: { unicorn: 'Rece.', bunica: 'Tot rece.', gore: 'Căldicel. Nu vă bucurați.' }, noteBy: 'Sebi', notHere: 'Nu e aici', goOn: 'căutați mai sus',
+  /** Floor 23: a find (never how many are left), a hint, the thermostat before the last find. */
+  foundOdd: (name: string) => name + ' a găsit o anomalie',
+  more: (n: number) => n <= 3 ? 'Mai aveți câteva...' : n <= 5 ? 'Încă puțin...' : n === 6 ? 'Încă una și scăpați!' : '',
+  hint: (room: string) => 'Ceva nu e bine în ' + room, holds: 'Încă nu. Ceva nu e la locul lui.',
   sebi: 'Sebi urcă pe scară!',
   lift: 'DEFECT',
   /** M-052, before floor 23. */
   inLift: 'E ceva în lift · deschideți-l', openLift: 'Deschide liftul',
-  carried: 'Termostatul e la voi',
-  goUp: 'Urcă pe scară', notHome: 'Asta nu e acasă',
+  carried: 'Termostatul e la voi', gone: 'Termostatul a dispărut',
+  goUp: 'Urcă pe scară', goDown: 'Coboară pe scară', notHome: 'Asta nu e la locul ei', search: 'Ține apăsat: caută în dulap', frontDoor: 'Ușa de la intrare',
   quiet: 'Papuci în picioare: nu te aude 30 s',
   locked: 'Încuiat',
   mistakes: { rainbow: 'Pe lângă!', adverts: 'Bunica: Cine-i acolo?', lock: 'Cod greșit!' },
@@ -291,7 +300,7 @@ export const monitor = {
     Lecture: 'Predică', Debate: 'Dezbatere', Distracted: 'Distras', EjectPlayer: 'Duce de ureche', Stare: 'Se uită fix',
     Check: 'Verifică ascunzătorile', Hunt: 'Vânează', Stuck: 'Blocat la vorbă',
     Carry: 'Duce termostatul', RedCheck: 'Verifică ușa roșie', Signs: 'Se uită după voi', Tea: 'Își face ceai', Ceiling: 'Pe tavan',
-    Relocate: 'Mută termostatul', Stairs: 'Urcă pe scară',
+    Relocate: 'Mută termostatul', Stairs: 'Urcă pe scară', Snatch: 'Fuge cu termostatul',
   },
   visible: 'Vede',
   knock: 'TOC! TOC!',

@@ -41,7 +41,7 @@ Refreshing a player's existing tab resumes that player and their character. Keep
 
 ## The round
 
-Heat Sebi's apartment to **23 °C** and keep it there for **15 seconds**. You have **15 minutes**, plus 3 once the stairwell opens. The round is lost when the time runs out or when everyone is a ghost.
+Heat Sebi's apartment to **23 °C** and keep it there for **15 seconds**. You have **15 minutes**, plus 5 once the stairwell opens. The round is lost when the time runs out or when everyone is a ghost.
 
 - **Radiators.** Hold USE for 2.5 s on a radiator to open its valve. The more are open, the faster it warms up. The thermostat must be on, on its wall and free of tape. An open window costs heat. The pace depends on how many players start (90, 125, 140 or 160 s per degree per open radiator, for 1, 2, 3 or 4 players).
 - **Sebi closes them.** He also switches the thermostat off, moves it to another room and tapes it (hold USE 6 s, or use the scissors). His watch alerts him at 5, 10, 13, 16, 19, 22 and 23 °C.
@@ -54,13 +54,13 @@ Heat Sebi's apartment to **23 °C** and keep it there for **15 seconds**. You ha
 **Acts.** Act 1 is a sitcom. From **10 °C** (act 2) Sebi gets suspicious. At **16 °C** the power goes and act 3, the horror act, begins:
 
 1. Sebi takes the thermostat behind the **red door**. One player at a time goes in, finds three differences to break the ice and carries it out. Five objects out of ten are wrong, and another five every round.
-2. The front door opens: **the stairwell**. Three floors, each with one item and a puzzle that guards it. Your phones know different things, so talk: which toys squeak and the digits of the padlock's code. Bunica's floor tells nobody anything: watch her, and her TV. A mistake makes a loud noise and brings Sebi 5 s sooner. The way up opens only when every living player is on the landing with the thermostat and the floor's item. Sebi arrives about 40 s after you (90 s if you play alone).
-3. On the last landing the door of 23 stays shut: something is knocking in the lift. Press USE on it (after 40 seconds it opens by itself); the clock stands still meanwhile. Then the door opens. The top floor looks like home, but something is wrong. Find it and press USE on it; miss it and you are sent back once.
-4. At home, hang the thermostat on Sebi's wall, open the radiators and reach 23 °C.
+2. Outside the red door Sebi takes the thermostat out of your hands and runs. The front door opens: **the stairwell**. Three floors with other people's flats. Look for the thermostat on each of them; every flat has something of its own going on, and one place in it where nobody could look before. The way up opens once that place was searched and every living player is on the landing. Sebi arrives a while after you.
+3. On the last landing the door of 23 stays shut: something is knocking in the lift. Press USE on it (after 40 seconds it opens by itself); the clock stands still meanwhile. Then the door opens, you go in, and it slams behind you. The flat looks like home, but not everything in it belongs there. Press USE on whatever is wrong until the door opens again, take the thermostat off Sebi's wall and go **down**.
+4. On the ground floor you are home. Hang the thermostat on Sebi's wall, open the radiators and reach 23 °C.
 
-From 16 °C a failed lecture turns you into a **ghost** for the rest of the round. Ghosts watch the cameras, knock on radiators to lure Sebi and point out a difference in the red room. If you started the round alone, Sebi lets you go once; the second failed lecture after 16 °C ends the round.
+From 16 °C a failed lecture turns you into a **ghost** for the rest of the round. Ghosts watch the cameras, knock on radiators to lure Sebi point out a difference in the red room, and have one way to help on each floor of the climb. If you started the round alone, Sebi lets you go once; the second failed lecture after 16 °C ends the round.
 
-**Stars:** one for winning, a second if nobody became a ghost, and a third on top of that for a fast round (14 minutes with the stairwell) or for passing every lecture. A recap with stills follows; then **Joacă din nou**, **Alege nivelul** or **Înapoi în lobby**. **Niveluri** on the TV pauses a running round and can end it.
+**Stars:** one for winning, a second if nobody became a ghost, and a third on top of that for a fast round (16 minutes with the stairwell) or for passing every lecture. A recap with stills follows; then **Joacă din nou**, **Alege nivelul** or **Înapoi în lobby**. **Niveluri** on the TV pauses a running round and can end it.
 
 The numbers are in `shared/constants.ts`. Design choices are in `docs/DECISIONS.md`.
 

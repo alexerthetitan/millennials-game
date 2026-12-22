@@ -1,8 +1,10 @@
 // Which sound (shared/sound.ts) plays when: worked out from two snapshots in a row, so the phone and
 // the TV need no extra messages. Pure: the pages call play() with what this returns.
-import { HZ, REDROOM, type Character } from './constants.ts';
+import { HZ, REDROOM, SEARCH, SNATCH, type Character } from './constants.ts';
 import { FRONT_OPEN, frontDoor, inRed, onStairs, RED, roomAt, doors } from './level/apartment.ts';
 import { digitSpot } from './level/digits.ts';
+import { hideout } from './level/hideouts.ts';
+import { floorOf, TOP } from './level/stairs.ts';
 import type { Snapshot } from './protocol.ts';
 import { containerById } from './level/items.ts';
 import type { SoundName } from './sound.ts';
@@ -87,9 +89,31 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     if (ear && door && !inside && now.tick % (2 * HZ) === 0) add('redDoorHum', near(ear, door, 4.5));
   }
 
-  // M-032: up a flight; the anomaly spotted.
+  // M-032: up a flight.
   if (arrived) add('doorOpen', 1);
-  if (now.stairs?.spotted && !before.stairs?.spotted) add('ghostPing', .8);
+  const stairs = now.stairs, climbed = before.stairs, tick = now.tick;
+  // M-051: Sebi was busy: the light goes, the thermostat is gone, steps run up the stairs.
+  if (stairs?.taken?.how === 'dark') {
+    const t = tick - stairs.taken.tick;
+    if (!climbed?.taken) { add('torchOut', .9); add('thermostatRip', .7); }
+    if (t > SNATCH.darkTicks / 2 && t < SNATCH.stepsTicks && t % 4 === 0) add('footstep', .8 * (1 - t / SNATCH.stepsTicks * .8));
+  }
+  if (stairs && !arrived && stairs.floor) {
+    // The hiding place clicks like a thermostat for whoever is near; open, somebody walks about overhead.
+    const theme = floorOf(stairs.floor)?.id;
+    if (theme && stairs.done === undefined && personal && ear && tick % SEARCH.clickTicks === 0 && !onStairs(ear)) {
+      const { sign } = hideout(theme), far = Math.hypot(sign.x - ear.x, sign.z - ear.z);
+      if (far < SEARCH.clickRange) add('statClick', .5 * (1 - far / SEARCH.clickRange) + .15);
+    }
+    if (theme && stairs.done !== undefined) {
+      const t = tick - stairs.done;
+      if (t >= SEARCH.noteTicks && t < SEARCH.noteTicks + 2.5 * HZ && t % 9 === 0) add('stepsAbove', .9);
+    }
+    // Floor 23: its door slams; each find breaks.
+    if (stairs.floor === TOP && stairs.hello !== undefined && climbed?.hello === undefined) add('dropThud', 1);
+    if (stairs.find && stairs.find.tick !== climbed?.find?.tick) add(stairs.odd?.length ? 'iceCrack' : 'iceBreak', .9);
+    if (stairs.glow && !climbed?.glow) add('ghostPing', .6);
+  }
 
   // M-042: a mistake in a floor's puzzle.
   const slip = now.stairs?.mistake;

@@ -2,7 +2,10 @@
 // couch watches them). Step 4: Sebi on the ceiling, his feed zoomed to the whole screen for 2–3 s. The tile is copied
 // out of the wall's canvas right after the wall is drawn (like the recap's stills), so no camera renders twice.
 import { feeds } from '../shared/level/cameras.ts';
-import { RED } from '../shared/level/apartment.ts';
+import { SEARCH, SNATCH } from '../shared/constants.ts';
+import { RED, type RoomId } from '../shared/level/apartment.ts';
+import { hideout } from '../shared/level/hideouts.ts';
+import { floorOf } from '../shared/level/stairs.ts';
 import { controls, ro, roomNames } from '../shared/strings.ro.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 
@@ -16,6 +19,10 @@ export function insetFor(state: Snapshot): { index: number; mode: InsetMode } | 
     const index = feeds.findIndex((f) => f.id === stare.room);
     if (index >= 0) return { index, mode: 'zoom' };
   }
+  // M-051: Sebi with the thermostat in the hall; the hiding place somebody has just opened.
+  const stairs = state.stairs, theme = stairs && floorOf(stairs.floor)?.id, zoom = (room: RoomId) => ({ index: feeds.findIndex((f) => f.id === room), mode: 'zoom' as const });
+  if (stairs?.taken?.how === 'snatch' && state.tick < stairs.taken.tick + SNATCH.sayTicks) return zoom('hall');
+  if (theme && stairs.done !== undefined && state.tick < stairs.done + SEARCH.lookTicks) return zoom(hideout(theme).room);
   // Not on the climb: that feed is the stairwell's (M-032).
   if (state.act === 3 && state.red?.inside && !state.stairs) return { index: feeds.findIndex((f) => f.id === RED.door), mode: 'red' };
   return undefined;

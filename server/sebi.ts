@@ -1,4 +1,4 @@
-import { ACTS, CHECK, CYCLE, EJECT, HABIT, HEAR, HEAT, HUNT, HZ, ITEMS, LECTURE, LURE, REDROOM, SEBI, STAIRS, TALK, VOTE, HORROR, type Act, type Character } from '../shared/constants.ts';
+import { ACTS, CHECK, CYCLE, EJECT, HABIT, HEAR, HEAT, HUNT, HZ, ITEMS, LECTURE, LURE, REDROOM, SEBI, SNATCH, STAIRS, TALK, VOTE, HORROR, type Act, type Character } from '../shared/constants.ts';
 import { LINE_SECONDS } from '../shared/voice-lines.ts';
 import { Lecture, TakeDeck, type Outcome } from './lecture.ts';
 import { fromHinge } from '../shared/level/swing.ts';
@@ -262,7 +262,7 @@ export class Sebi {
   /** While he deals with a player, alerts and the heating wait until he is done. */
   private get busy() {
     return this.state === 'EjectPlayer' || this.state === 'Lecture' || this.state === 'Stare' || this.state === 'Carry'
-      || this.state === 'Relocate' || this.state === 'Ceiling' || this.state === 'Stairs';
+      || this.state === 'Relocate' || this.state === 'Ceiling' || this.state === 'Stairs' || this.state === 'Snatch';
   }
   /** Reading the gas bill at the kitchen table: the announced safe window, nothing pulls him away. */
   private get reading() { return this.state === 'Routine' && this.arrived && this.destination.activity === 'bill'; }
@@ -840,6 +840,20 @@ export class Sebi {
     this.pose = { ...stairPoints.below, yaw: Math.PI / 2 };
   }
   private coming = 0;
+
+  /** M-051: he is at `at` with his hand out to whoever has just come through the red door (`to`), and off to the stairs with
+   *  what they carried. Nothing distracts him; he comes back when the group goes up a floor. */
+  snatch(at: Point, to: Point, now: number) {
+    this.follow(Infinity);
+    this.state = 'Snatch';
+    this.reached = 0;
+    this.pose = { ...at, yaw: Math.atan2(-(to.x - at.x), -(to.z - at.z)) };
+    this.path = [...route(at, stairPoints.arrive[1]), stairPoints.top, stairPoints.below];
+    this.say('T1', now, 0, 'urgent');
+  }
+  private reached = 0;
+  /** Nobody is caught before tick `until`. */
+  spare(who: readonly Character[], until: number) { for (const c of who) this.spared.set(c, Math.max(until, this.spared.get(c) ?? 0)); }
   /** M-039: ticks until he reaches the landing (Infinity: he is not on his way up). */
   get due() { return this.state === 'Stairs' ? this.coming : Infinity; }
 
@@ -1158,8 +1172,8 @@ export class Sebi {
     return false;
   }
 
-  private walk(closed: string[], sealed: boolean) {
-    let budget = this.speed / HZ;
+  private walk(closed: string[], sealed: boolean, speed = this.speed) {
+    let budget = speed / HZ;
     while (budget > 0 && this.path.length) {
       const next = this.path[0];
       const dx = next.x - this.pose.x, dz = next.z - this.pose.z;
@@ -1196,6 +1210,11 @@ export class Sebi {
     this.locked = world.locked ?? [];
     this.prey = world.players.filter((p) => p.connected).map((p) => ({ x: p.x, z: p.z }));
     if (this.state === 'Stairs') { this.climbStairs(); return; }
+    if (this.state === 'Snatch') {
+      if (++this.reached > SNATCH.grabTicks) this.walk(closed, false, SNATCH.speed);
+      if (!this.path.length) this.follow(Infinity);
+      return;
+    }
     // M-027: stunned (the fuse, the window trap): he stands where he is; the world goes on around him.
     if (this.stunned > 0) { this.stunned--; this.sayQueued(now); return; }
     if (this.state === 'Stare' && --this.stare <= 0) {

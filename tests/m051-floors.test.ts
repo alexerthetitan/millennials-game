@@ -7,18 +7,20 @@ import type { Lock, Puzzle, Rainbow } from '../server/puzzles.ts';
 import { route } from '../server/navigation.ts';
 import { announce } from '../shared/announce.ts';
 import { COLOURS, colourName } from '../shared/rainbow.ts';
-import { blocked } from '../shared/level/motion.ts';
-import { ACTS, GHOST, HZ, RAINBOW, RATS, ROACHES, STAIRS } from '../shared/constants.ts';
+import { blocked, targetsInView } from '../shared/level/motion.ts';
+import { ACTS, GHOST, HZ, LAST, RAINBOW, RATS, ROACHES, SEARCH, SNATCH, STAIRS } from '../shared/constants.ts';
 import { ratRuns, torchAfter } from '../shared/roaches.ts';
 import { digitSpot, lights } from '../shared/level/digits.ts';
 import { containerById, frontPoint } from '../shared/level/items.ts';
-import { DIGIT_ROOMS, PADLOCK } from '../shared/level/stairs.ts';
+import { onCamera } from '../shared/level/cameras.ts';
+import { ANOMALIES, DIGIT_ROOMS, HOME, PADLOCK, SEARCHED, TOP } from '../shared/level/stairs.ts';
 import { redPoints } from '../shared/level/red.ts';
-import type { Point, RoomId } from '../shared/level/apartment.ts';
+import { FRONT_OPEN, landmarks, onStairs, roomAt, stairPoints, type Point, type RoomId } from '../shared/level/apartment.ts';
 
 type Session = { socket: string | null; character: string | null; pose: Point & { yaw: number }; ghost?: boolean; hidden?: string; carrying?: string; items?: string[] };
 type Inside = { sessions: Map<string, Session>; round: ThermalRound; climb?: { floor: number; since: number; puzzle?: Puzzle; hurried: number }; arrive(floor: number): void;
-  closed: string[]; red: { thermostat: string; found: string[] }; leave(s: Session, creak: boolean): void; sebi: { state: string; coming: number } };
+  closed: string[]; red: { thermostat: string; found: string[] }; leave(s: Session, creak: boolean): void; openTop(): void;
+  sebi: { state: string; coming: number; pose: Point & { yaw: number }; snapshot(): { state: string }; frozen(): string | undefined } };
 
 /** A group on `floor`; Sebi on the stairs, far away. */
 function setup(floor: number, characters = ['alex', 'rada', 'marica']) {
@@ -227,4 +229,225 @@ test('cockroaches: a ghost bares one digit for 4 s; a wrong code puts the torche
   assert.deepEqual(runs, ratRuns(1, here), 'the same on every screen');
   assert.ok(runs.every((r, i) => Math.hypot(r.by.x - here[i % 2].x, r.by.z - here[i % 2].z) < .4 && Math.hypot(r.from.x - here[i % 2].x, r.from.z - here[i % 2].z) > .5));
   assert.deepEqual(ratRuns(1, []), []);
+});
+
+// ── Step 4: Sebi takes the thermostat, the hiding places ─────────────────────────────────────────────────────────
+type Game = ReturnType<typeof setup>;
+const land = (t: Game, who = ['alex', 'rada', 'marica']) => who.forEach((c, i) => { t.session(c).pose = { ...stairPoints.arrive[i], yaw: 0 }; });
+const press = (t: Game, who = 'alex', kind: 'up' | 'down' = 'up') => {
+  const at = kind === 'up' ? stairPoints.up : stairPoints.top;
+  t.session(who).pose = { x: at.x - .65, z: kind === 'up' ? at.z : 12.1, yaw: 0 };
+  t.room.use(t.socket(who), { kind, id: 'stairs', yaw: Math.atan2(-.65, -(at.z - t.session(who).pose.z)) });
+};
+/** Stands in front of a wrong thing and faces it. */
+const facing = (id: string) => {
+  const odd = ANOMALIES.find((a) => a.id === id)!;
+  for (let d = .4; d <= odd.reach; d += .1) for (let k = 0; k < 24; k++) {
+    const at = { x: odd.x + d * Math.cos(k * Math.PI / 12), z: odd.z + d * Math.sin(k * Math.PI / 12) }, yaw = Math.atan2(-(odd.x - at.x), -(odd.z - at.z));
+    if (roomAt(at) === odd.room && !blocked(at, []) && route({ x: 8, z: 9.2 }, at).length && targetsInView(at, yaw, { act: 3, stairs: { floor: TOP, gate: false, odd: [id] } } as never)[0]?.kind === 'anomaly') return { ...at, yaw };
+  }
+  assert.fail(id + ' cannot be reached');
+};
+const find = (t: Game, id: string, who = 'alex') => { t.session(who).pose = facing(id); t.room.use(t.socket(who), { kind: 'anomaly', id, yaw: t.session(who).pose.yaw }); };
+/** On floor 23 with its door just slammed behind them. */
+function top(characters?: string[]) {
+  const t = setup(TOP, characters);
+  t.inside.openTop();
+  t.inside.sebi.coming = 1e6;
+  for (const [i, c] of (characters ?? ['alex', 'rada', 'marica']).entries()) t.session(c).pose = { x: 8, z: 9.4 - i * .5, yaw: 0 };
+  t.run(1);
+  assert.notEqual(t.view().hello, undefined, 'all are in: it slams');
+  return t;
+}
+
+test('the snatch: he grabs it and runs for the stairs; the door opens, nobody holds it, no page is told where it is', () => {
+  const t = setup(0);
+  assert.equal(t.view().taken!.how, 'snatch');
+  assert.equal(t.inside.sebi.snapshot().state, 'Snatch');
+  assert.equal(t.session('alex').carrying, 'thermostat');
+  t.run(Math.round(SNATCH.grabTicks) + 1);
+  assert.equal(t.session('alex').carrying, undefined);
+  assert.equal(t.room.snapshot().red!.thermostat, 'sebi');
+  t.run(SNATCH.goneTicks);
+  assert.ok(t.inside.closed.includes(FRONT_OPEN));
+  assert.equal(t.room.snapshot().red!.thermostat, 'hidden');
+  // Up at once, while he still runs with it: hidden all the same.
+  t.inside.red.thermostat = 'sebi';
+  land(t);
+  assert.equal(t.view().gate, true, 'our own floor has nothing to search');
+  press(t);
+  assert.equal(t.view().floor, 1);
+  t.room.use('p0', { kind: 'hang', yaw: 0, id: 'thermostat' });
+  assert.equal(t.room.snapshot().red!.thermostat, 'hidden');
+});
+
+test('the snatch while he lectures somebody else: the light goes and it is gone at once; the climb begins all the same', () => {
+  const t = setup(0), inside = t.inside as unknown as { climb: unknown; snatch(s: Session): void };
+  inside.climb = undefined;
+  t.inside.red.thermostat = 'carried';
+  t.session('alex').carrying = 'thermostat';
+  t.inside.sebi.state = 'Lecture';
+  inside.snatch(t.session('alex'));
+  assert.equal(t.view().taken!.how, 'dark');
+  assert.equal(t.session('alex').carrying, undefined);
+  t.inside.sebi.state = 'Stairs';
+  t.run(SNATCH.doorTicks + 1);
+  assert.ok(t.inside.closed.includes(FRONT_OPEN));
+});
+
+test('the carrier drops, or everybody but one does, in the middle of the snatch: it is still taken and the way is free', () => {
+  const t = setup(0);
+  t.run(3);
+  t.room.disconnect('p0');
+  t.room.disconnect('p1');
+  t.run(SNATCH.goneTicks + 2);
+  assert.equal(t.room.snapshot().red!.thermostat, 'hidden');
+  assert.equal(t.room.join('p9', 'FLOO', t.tokens[0]).ok, true);
+  land(t);
+  assert.equal(t.view().gate, true);
+});
+
+test('USE on the flight up: nothing before the floor is searched, nothing while somebody is missing, no item needed', () => {
+  const t = setup(3), lock = t.inside.climb!.puzzle as Lock, front = frontPoint(containerById(PADLOCK)!);
+  land(t);
+  press(t);
+  assert.equal(t.view().floor, 3, 'not searched');
+  t.session('alex').pose = { x: front.x + .5, z: front.z, yaw: Math.PI / 2 };
+  t.room.unlock('p0', lock.code);
+  assert.notEqual(t.view().done, undefined);
+  t.run(SEARCH.doorTicks + 1);
+  t.session('rada').pose = { x: 8, z: 7, yaw: 0 };
+  land(t, ['alex', 'marica']);
+  press(t);
+  assert.equal(t.view().floor, 3, 'rada is missing');
+  assert.deepEqual([t.view().here, t.view().all], [2, 3]);
+  t.session('rada').pose = { x: 8.4, z: 12.1, yaw: 0 };
+  press(t);
+  assert.equal(t.view().floor, TOP, 'the floor passed without its item');
+});
+
+test('floors 2 and 3 open by themselves; the cabinet takes 6 s of USE in all, only while the TV runs its adverts', () => {
+  for (const floor of [2, 3]) {
+    const t = setup(floor);
+    t.run(SEARCH.doorTicks + 1);
+    assert.ok(t.inside.closed.includes(FRONT_OPEN), 'floor ' + floor);
+  }
+  const t = setup(2), puzzle = t.inside.climb!.puzzle as unknown as { tv: string; tick(...a: unknown[]): unknown };
+  const cabinet = containerById(SEARCHED)!, at = frontPoint(cabinet), n = cabinet.front;
+  const hold = (ticks: number, tv: string) => {
+    for (let i = 0; i < ticks; i++) {
+      Object.defineProperty(puzzle, 'tv', { value: tv, writable: true, configurable: true });
+      t.session('alex').pose = { x: at.x + n.x * .5, z: at.z + n.z * .5, yaw: Math.atan2(n.x, n.z) };
+      t.room.input('p0', { x: 0, z: 0, yaw: Math.atan2(n.x, n.z), hold: true });
+      (t.inside as unknown as { valves(): void }).valves();
+    }
+  };
+  hold(SEARCH.holdTicks / 2, 'show');
+  const half = t.view().search!;
+  assert.ok(half > .4 && half < .6, String(half));
+  hold(SEARCH.holdTicks, 'watch');
+  assert.equal(t.view().search, half, 'nothing while she looks');
+  hold(SEARCH.holdTicks / 2 + 1, 'show');
+  assert.notEqual(t.view().done, undefined);
+});
+
+test('Sebi due on a floor whose door is still shut finds nobody locked in for good', () => {
+  const t = setup(1);
+  t.inside.sebi.coming = 1;
+  t.run(60 * HZ);
+  assert.ok(t.inside.closed.includes(FRONT_OPEN) || t.view().shut, 'said on every page');
+  t.inside.sebi.coming = 1e6;
+  for (let i = 0; i < 400 * HZ && t.view().done === undefined; i += HZ) t.run(HZ);
+  assert.ok(t.room.snapshot().phase !== 'playing' || t.inside.closed.includes(FRONT_OPEN));
+});
+
+// ── Step 5: floor 23 ─────────────────────────────────────────────────────────────────────────────────────────────
+test('floor 23: one wrong thing in each open room, each can be reached and is in the picture of its room\'s camera', () => {
+  assert.equal(new Set(ANOMALIES.map((a) => a.room)).size, 7);
+  for (const odd of ANOMALIES) { facing(odd.id); assert.ok(onCamera(odd.room, odd, odd.y + .1), odd.id); }
+});
+
+test('floor 23: the door slams behind all, or 10 s after the first; who is outside stands in the hall, a phone that dropped too', () => {
+  const t = setup(TOP);
+  t.inside.openTop();
+  t.inside.sebi.coming = 1e6;
+  t.room.disconnect('p2');
+  t.session('alex').pose = { x: 8, z: 8.4, yaw: 0 };
+  t.session('rada').pose = { ...stairPoints.arriveTop[1], yaw: 0 };
+  t.run(LAST.waitTicks - 2);
+  assert.equal(t.view().hello, undefined);
+  t.run(4);
+  assert.notEqual(t.view().hello, undefined);
+  assert.equal(t.view().shut, true);
+  for (const c of ['rada', 'marica']) { assert.ok(!onStairs(t.session(c).pose), c); assert.ok(!blocked(t.session(c).pose, t.inside.closed), c); }
+  assert.equal(t.room.join('p8', 'FLOO', t.tokens[2]).ok, true);
+  t.run(2);
+  assert.equal(roomAt(t.session('marica').pose), 'hall');
+});
+
+test('floor 23: seven finds in any order, the thermostat holds until the last, then down to the ground floor and home', () => {
+  const t = top(), ids = ANOMALIES.map((a) => a.id).reverse(), wall = { x: 4.77, z: 3.3 }, stand = landmarks.thermostat;
+  const take = (who: string) => { t.session(who).pose = { ...stand, yaw: Math.atan2(-(wall.x - stand.x), -(wall.z - stand.z)) }; t.room.use(t.socket(who), { kind: 'take', id: 'thermostat', yaw: t.session(who).pose.yaw }); };
+  for (const [i, id] of ids.entries()) {
+    take('rada');
+    assert.equal(t.session('rada').carrying, undefined, 'not yet');
+    assert.ok(t.view().shut);
+    // 6/7: the finder's phone drops and comes back.
+    if (i === 6) { t.room.disconnect('p2'); t.run(5); assert.equal(t.room.join('p2', 'FLOO', t.tokens[2]).ok, true); assert.equal(t.view().odd!.length, 1); }
+    find(t, id, i % 2 ? 'alex' : 'marica');
+    assert.equal(t.view().find!.n, i + 1);
+    assert.equal(t.view().odd!.length, 6 - i);
+  }
+  assert.equal(t.view().shut, undefined, 'open for good');
+  take('rada');
+  assert.equal(t.session('rada').carrying, 'thermostat');
+  // Without it nobody goes down; the carrier's phone drops, somebody else picks it up.
+  t.session('rada').pose = { ...stairPoints.arriveTop[0], yaw: 0 };
+  t.room.disconnect('p1');
+  assert.equal(t.room.snapshot().red!.thermostat, 'floor');
+  t.session('alex').pose = { ...stairPoints.arriveTop[2], yaw: 0 };
+  t.session('marica').pose = { ...stairPoints.arriveTop[3], yaw: 0 };
+  assert.equal(t.view().gate, false);
+  const at = t.session('rada').pose;
+  t.session('marica').pose = { x: at.x + .5, z: at.z, yaw: Math.PI / 2 };
+  t.room.use('p2', { kind: 'take', id: 'thermostat', yaw: Math.PI / 2 });
+  assert.equal(t.session('marica').carrying, 'thermostat');
+  assert.equal(t.view().gate, true);
+  press(t, 'alex', 'down');
+  assert.equal(t.view().floor, HOME);
+  assert.equal(t.session('marica').carrying, 'thermostat');
+});
+
+test('floor 23: a room is named after a silence, then the thing glows; a find starts it again; sooner alone', () => {
+  for (const [who, wait] of [[['alex', 'rada'], LAST.hintTicks], [['alex'], LAST.hintSoloTicks]] as const) {
+    const t = top([...who]);
+    t.run(wait - 2);
+    assert.equal(t.view().hint, undefined);
+    t.run(3);
+    const room = t.view().hint!.room;
+    assert.ok(ANOMALIES.some((a) => a.room === room));
+    assert.equal(t.view().glow, undefined);
+    t.run(LAST.glowTicks);
+    const glowing = t.view().glow!.id;
+    assert.equal(ANOMALIES.find((a) => a.id === glowing)!.room, room);
+    find(t, glowing);
+    assert.deepEqual([t.view().hint, t.view().glow], [undefined, undefined]);
+  }
+});
+
+test('floor 23: a ghost makes one thing glow for 6 s; no Sebi before the last find; the last living one caught ends the round', () => {
+  const t = top();
+  t.session('marica').ghost = true;
+  t.run(1);
+  t.room.ghost('p2', { kind: 'help' });
+  assert.ok(t.view().glow);
+  t.run(LAST.helpTicks + 1);
+  assert.equal(t.view().glow, undefined);
+  t.inside.sebi.coming = STAIRS.followTicks;
+  const due = t.inside.sebi.coming;
+  t.run(100);
+  assert.ok(t.inside.sebi.snapshot().state === 'Stairs' && (t.inside.sebi.coming >= due - 100), 'on the stairs');
+  t.session('alex').ghost = t.session('rada').ghost = true;
+  t.run(3);
+  assert.equal(t.room.snapshot().phase, 'lost');
 });

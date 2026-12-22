@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Room } from '../server/room.ts';
 import { DRUNK, Drunk } from '../server/adita.ts';
-import { ACTS, HZ } from '../shared/constants.ts';
+import { ACTS, HZ, SEARCH, SNATCH } from '../shared/constants.ts';
 import { stairPoints, type Point } from '../shared/level/apartment.ts';
 import { allTargets } from '../shared/level/items.ts';
-import { FLOORS, HOME, TOP } from '../shared/level/stairs.ts';
+import { HOME, TOP } from '../shared/level/stairs.ts';
 import { blocked } from '../shared/level/motion.ts';
 import { redPoints } from '../shared/level/red.ts';
 import { ADITA_SOUNDS, type AditaSound } from '../shared/adita/lines.ts';
@@ -17,7 +17,7 @@ import type { ThermalRound } from '../server/thermal.ts';
 
 type Session = { character: string | null; pose: Point & { yaw: number }; ghost?: boolean; hidden?: string; carrying?: string; items?: string[] };
 type Inside = { sessions: Map<string, Session>; round: ThermalRound; phase: string; closed: string[];
-  red: { thermostat: string; found: string[] }; climb?: { floor: number; since: number; entered: boolean; spotted: boolean; anomaly?: string; adita: Drunk };
+  red: { thermostat: string; found: string[] }; climb?: { floor: number; since: number; entered: boolean; done?: number; hello?: number; odd: string[]; adita: Drunk };
   leave(s: Session, creak: boolean): void; arrive(floor: number): void; openTop(): void; goUp(): void;
   sebi: { state: string; pose: Point & { yaw: number }; coming: number; frozen(): string | undefined } };
 
@@ -45,19 +45,27 @@ function climb(floor: number, { ready = true, characters = ['alex', 'rada'] } = 
     inside.arrive(n);
     park();
     landing();
-    const item = FLOORS[n - 1]?.item;
-    if (item) session('alex').items = [item];
-    if (n === TOP) { inside.openTop(); park(); Object.assign(inside.climb!, { entered: true, spotted: true }); }
+    if (n < TOP) { inside.climb!.done = 1; for (let i = 0; i <= SEARCH.doorTicks; i++) room.tick(); landing(); }
+    if (n === TOP) {
+      inside.openTop();
+      park();
+      Object.assign(inside.climb!, { entered: true, hello: 1, odd: [] });
+      inside.red.thermostat = 'carried';
+      session('alex').carrying = 'thermostat';
+    }
   };
   const up = () => { place('alex', { x: 9.6, z: stairPoints.up.z }, -Math.PI / 2); room.use('p0', { kind: 'up', yaw: -Math.PI / 2, id: 'stairs' }); };
   out();
+  for (let i = 0; i <= SNATCH.goneTicks; i++) room.tick();
+  park();
   landing();
   if (floor > 0) to(floor);
   return { room, inside, session, place, landing, to, up, out, park, view: () => room.snapshot().stairs };
 }
 test('the last flight goes straight home: no scare on it, and he is not on the landing there', () => {
   const t = climb(TOP), extra = t.inside.round.extra;
-  t.up();
+  t.place('alex', { x: 9.4, z: stairPoints.top.z }, -Math.PI / 2);
+  t.room.use('p0', { kind: 'down', yaw: -Math.PI / 2, id: 'stairs' });
   assert.equal(t.view()!.floor, HOME);
   assert.equal(t.view()!.adita, undefined);
   assert.equal(t.inside.round.extra, extra);
@@ -70,7 +78,7 @@ test('he is in nobody\'s way: the gate, the walls and the order of USE do not kn
     assert.ok(t.view()!.adita, 'he is here');
     assert.equal(t.view()!.gate, true);
     const point = talkPoint(t.view()!.adita!.place)!;
-    const stairs = { floor, spotted: false, adita: t.view()!.adita };
+    const stairs = { floor, adita: t.view()!.adita };
     // Wherever both are in reach, he never comes before the stairs, a door or an item; alone he can be talked to.
     let both = 0, alone = 0;
     for (const gate of [true, false]) for (let x = 8.2; x < 10; x += .1) for (let z = 10.6; z < 12.4; z += .1) {
@@ -80,7 +88,7 @@ test('he is in nobody\'s way: the gate, the walls and the order of USE do not kn
       const list = allTargets({ x, z }, yaw, scene as never).map((o) => o.kind as string);
       const at = list.indexOf('adita');
       if (at === 0 && !gate) alone++;
-      for (const kind of ['up', 'door', 'pick', 'open']) if (at >= 0 && list.includes(kind)) { both++; assert.ok(list.indexOf(kind) < at, `${kind} before him at ${x},${z}`); }
+      for (const kind of [...gate ? ['up'] : [], 'door', 'pick', 'open']) if (at >= 0 && list.includes(kind)) { both++; assert.ok(list.indexOf(kind) < at, `${kind} before him at ${x},${z}`); }
     }
     assert.ok(alone > 0, `floor ${floor}: he can be talked to`);
     if (floor < 2) assert.ok(both > 0, `floor ${floor}: he is by the stairs`);

@@ -6,6 +6,7 @@ import { TORCH, type ApartmentModel, type ThreeRenderer } from './level/model.ts
 import { DOOR_ROOMS, furniture, inRed, onStairs, RED, roomAt, rooms, stairHeight, taps, WALL_HEIGHT, walls, type RoomId } from './level/apartment.ts';
 import { createRedRoom } from './redroom.ts';
 import { createStairwell } from './stairwell.ts';
+import { TOP } from './level/stairs.ts';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { PLAN, WIDEN } from './level/apartment.ts';
 import { LURE } from './constants.ts';
@@ -382,7 +383,8 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
       propRoom = at && roomAt(at);
       const stat = state.heat?.thermostat;
       // Off Sebi's wall: behind the red door, in someone's hands, or (M-026) taped to another room's wall.
-      wallGone = !!state.red && state.red.thermostat !== 'wall' && state.red.thermostat !== 'hung'
+      // M-051: on floor 23 it hangs there again.
+      wallGone = !!state.red && state.red.thermostat !== 'wall' && state.red.thermostat !== 'hung' && !(state.red.thermostat === 'hidden' && state.stairs?.floor === TOP)
         || !!stat && (stat.carried || stat.room !== 'sebi');
     }
     const sebi = state.sebi;

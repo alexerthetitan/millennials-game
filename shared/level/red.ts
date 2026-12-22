@@ -84,5 +84,5 @@ export const redPoints = {
   exit: toRed({ x: 4.8, z: 4.33 }),
 };
 
-/** Where the thermostat is from the flip on. */
-export type ThermostatPlace = 'wall' | 'sebi' | 'ice' | 'carried' | 'floor' | 'hung';
+/** Where the thermostat is from the flip on. `hidden`: Sebi took it up the stairs (M-051); nobody is told where. */
+export type ThermostatPlace = 'wall' | 'sebi' | 'ice' | 'carried' | 'floor' | 'hung' | 'hidden';

@@ -3,11 +3,13 @@
 import type { ItemKind } from './items.ts';
 import type { Point, RoomId } from './apartment.ts';
 
+/** M-051: what may lie in the floors' other cupboards: only what helps right there. */
+export const EXTRAS = ['ceai', 'pulover', 'lanterna'] as const satisfies readonly ItemKind[];
 export interface Floor { id: 'unicorn' | 'bunica' | 'gore'; item: ItemKind; spawns: readonly string[] }
-/** Floors 1–3. `spawns`: the one place its item is in (M-042: the objective names it, the floor's puzzle guards it). */
+/** Floors 1–3. `spawns`: the one place its item is in: this floor's hiding place (M-051, hideouts.ts). */
 export const FLOORS: readonly Floor[] = [
   { id: 'unicorn', item: 'papuci', spawns: ['bathToilet'] },
-  { id: 'bunica', item: 'bunica', spawns: ['coffeeTable'] },
+  { id: 'bunica', item: 'bunica', spawns: ['livingTvUnit'] },
   { id: 'gore', item: 'boiler', spawns: ['shoeCabinet2'] },
 ];
 /** M-049, floor 2: Bunica's armchair in the living room, her old TV on its stand, the place she slams the door from. She
@@ -34,16 +36,30 @@ export const VISITORS = [GRANNY, GRANNY.set, SOFA] as const;
  *  get longer). */
 export const PADLOCK = 'shoeCabinet2';
 export const DIGIT_ROOMS = ['living', 'kitchen', 'bath', 'sebi'] as const satisfies readonly RoomId[];
+/** M-051, floor 2: the cabinet by Bunica's TV. It takes a while to go through (SEARCH.holdTicks). */
+export const SEARCHED = 'livingTvUnit';
 /** M-046: where each floor's puzzle is: a ghost's camera opens there. */
 export const PUZZLE_ROOM = { rainbow: 'hall', adverts: 'living', lock: 'hall' } as const satisfies Record<string, RoomId>;
-/** Floor 0 is our flat with its door open; `TOP` looks like home but is not; `HOME` is the real one. */
+/** Floor 0 is our flat with its door open; `TOP` is floor 23, which looks like home; `HOME` is the real one, downstairs. */
 export const TOP = FLOORS.length + 1, HOME = TOP + 1;
 export const floorOf = (floor: number): Floor | undefined => FLOORS[floor - 1];
 
-/** The one thing wrong on the top floor. `y`, `w`, `h`: the picture on its wall; `normal`: the way it faces. */
-export interface Anomaly extends Point { id: 'portrait' | 'clock' | 'door'; room: RoomId; y: number; w: number; h: number; normal: Point; reach: number }
+/** The seven wrong things of floor 23, one in each open room (M-051). `y`, `w`, `h`: the picture on its wall, or the thing's
+ *  size; `normal`: the way it faces; `reach`: how close USE needs to be. */
+export interface Anomaly extends Point { id: 'portrait' | 'clock' | 'door' | 'tub' | 'feet' | 'chair' | 'cake'; room: RoomId; y: number; w: number; h: number; normal: Point; reach: number }
 export const ANOMALIES: readonly Anomaly[] = [
-  { id: 'portrait', room: 'living', x: 10.12, z: 4.66, y: 1.78, w: .5, h: .9, normal: { x: 0, z: -1 }, reach: 1.7 },
-  { id: 'clock', room: 'kitchen', x: 8.84, z: 5.58, y: 1.35, w: .5, h: .24, normal: { x: 0, z: 1 }, reach: 1.4 },
-  { id: 'door', room: 'hall', x: 8.35, z: 7.5, y: .95, w: .62, h: 1.9, normal: { x: -1, z: 0 }, reach: 1.4 },
+  // Over the sofa, where the TV's camera has it too.
+  { id: 'portrait', room: 'living', x: 10.07, z: .12, y: 1.62, w: .5, h: .9, normal: { x: 0, z: 1 }, reach: 1.7 },
+  // On the tiles over the counter: the fridge stands behind the open door, and its top is taken (M-050).
+  { id: 'clock', room: 'kitchen', x: 10.4, z: 7.15, y: 1.2, w: .5, h: .24, normal: { x: 0, z: -1 }, reach: 1.4 },
+  // Between Andrei's door and Marică's, down the corridor the TV's camera looks along.
+  { id: 'door', room: 'hall', x: 5.34, z: 8.1, y: .95, w: .62, h: 1.9, normal: { x: 1, z: 0 }, reach: 1.4 },
+  // The tub, full to the rim with something black.
+  { id: 'tub', room: 'bath', x: 5.81, z: 1.72, y: .5, w: 1.5, h: .12, normal: { x: 0, z: 1 }, reach: 1.4 },
+  // Two feet under the curtain by the balcony door.
+  { id: 'feet', room: 'sebi', x: 1.3, z: 2.62, y: .1, w: .42, h: .2, normal: { x: 1, z: 0 }, reach: 1.5 },
+  // A gaming chair, from the ceiling.
+  { id: 'chair', room: 'gaming', x: 3.55, z: 10.3, y: 1.95, w: .62, h: 1.2, normal: { x: 1, z: 0 }, reach: 1.6 },
+  // A cake with lit candles in the sink: the open door hides the shower from the TV's camera.
+  { id: 'cake', room: 'bath2', x: 5.55, z: 11.82, y: 1.0, w: .34, h: .34, normal: { x: 0, z: -1 }, reach: 1.5 },
 ];

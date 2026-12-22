@@ -149,6 +149,7 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     // M-026: the heating, most pressing first: the finale, the thermostat (moving, just moved, taped, off), the radiators.
     const status = hot && state.temperature >= ROUND.target ? monitor.hold(Math.ceil((ROUND.holdTicks - state.holdTicks) / HZ))
       : state.stairs && state.red?.thermostat === 'carried' ? stairwell.carried
+      : state.red?.thermostat === 'hidden' ? stairwell.gone
       : away ? redDoor.behind
       : stat?.carried ? monitor.thermostatMoving
       : stat?.shown && where ? monitor.thermostatMoved(where)

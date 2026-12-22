@@ -216,6 +216,6 @@ test('stars: 1 won, 2 + nobody a ghost, 3 + under 11 minutes or every lecture pa
 
 test('M-036: the third star rule names the limit of this round, the stairwell included', () => {
   assert.equal(starMinutes({}), 11);
-  assert.equal(starMinutes({ extra: STAIRS.clockTicks }), 14);
-  assert.match(recap.rules(starMinutes({ extra: STAIRS.clockTicks }))[2], /^sub 14 minute/);
+  assert.equal(starMinutes({ extra: STAIRS.clockTicks }), 16);
+  assert.match(recap.rules(starMinutes({ extra: STAIRS.clockTicks }))[2], /^sub 16 minute/);
 });

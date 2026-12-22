@@ -5,7 +5,7 @@ import type { UseKind } from '../protocol.ts';
 import { doors, furniture, heaters, inRed, landmarks, mountPoint, RED, roomAt, type Point, type Rect, type RoomId } from './apartment.ts';
 import { onLayout } from './layout.ts';
 import { blocked, distanceTo, pieceRoom, rank, targetsInView, throughWall, type Scene } from './motion.ts';
-import { HOME, PADLOCK } from './stairs.ts';
+import { HOME, PADLOCK, SEARCHED } from './stairs.ts';
 
 export const ITEM_KINDS = ['zara', 'cupon', 'haine', 'telecomanda', 'siguranta', 'lanterna', 'pulover', 'ceai',
   'scandura', 'cuie', 'ciocan', 'cheie', 'galeata', 'carpa', 'banda', 'moneda', 'guma', 'ciorapi', 'ulei', 'foarfeca'] as const;
@@ -247,6 +247,8 @@ export function itemTargets(pos: Point, yaw: number, scene: Scene): Candidate[] 
     // M-042: the padlock on it comes first.
     const puzzle = scene.stairs?.puzzle;
     if (c.id === PADLOCK && puzzle?.kind === 'lock' && !puzzle.open) { consider('lock', c.id, frontPoint(c)); continue; }
+    // M-051: Bunica's cabinet is full of things: it is searched, not opened.
+    if (c.id === SEARCHED && puzzle?.kind === 'adverts' && scene.stairs?.done === undefined) { consider('search', c.id, frontPoint(c)); continue; }
     consider('open', c.id, open ? shutPoint(c) : frontPoint(c), .05);
   }
   for (const thing of view.things) {

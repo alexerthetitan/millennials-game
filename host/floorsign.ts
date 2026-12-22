@@ -1,4 +1,4 @@
-// M-032 step 4: "ETAJUL N/3" big over the camera wall when the group reaches a floor.
+// M-032 step 4: "ETAJUL N" big over the camera wall when the group reaches a floor.
 import { HZ } from '../shared/constants.ts';
 import { floorOf, HOME, TOP } from '../shared/level/stairs.ts';
 import type { Snapshot } from '../shared/protocol.ts';
@@ -23,9 +23,9 @@ export function createFloorSign(host: HTMLElement) {
       const theme = floorOf(s.floor)?.id, name = document.createElement('strong');
       name.textContent = floorName(s.floor);
       box.replaceChildren(name);
-      if (theme || s.looped && s.floor === TOP) {
+      if (theme) {
         const line = document.createElement('span');
-        line.textContent = theme ? stairwell.themes[theme] : stairwell.looped;
+        line.textContent = stairwell.themes[theme];
         box.append(line);
       }
     },

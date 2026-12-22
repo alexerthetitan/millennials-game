@@ -137,7 +137,7 @@ export const HIDE = { reach: .7 } as const;
  *  with one player, M-034: a search alone takes about 108 s); the last `stepsTicks` he is on the stairs
  *  (heard, and on the stairwell camera). `clockTicks`: added to the round's clock when the front door opens. The timer
  *  light: on for `lightOn` seconds, off for `lightOff`. `quietTicks`: the slippers. */
-export const STAIRS = { followTicks: 40 * HZ, followSoloTicks: 90 * HZ, stepsTicks: 7 * HZ, clockTicks: 3 * 60 * HZ, reach: 1.5, lightOn: 25, lightOff: 7,
+export const STAIRS = { followTicks: 40 * HZ, followSoloTicks: 90 * HZ, stepsTicks: 7 * HZ, clockTicks: 5 * 60 * HZ, reach: 1.5, lightOn: 25, lightOff: 7,
   /** M-051: the rainbow floor takes longer than the toys did. */
   followRainbowTicks: 60 * HZ,
   quietTicks: 30 * HZ } as const;
@@ -154,6 +154,18 @@ export const PUZZLE = {
  *  cockroaches off it in `clearTicks` (two lights: half of it); without light they are back after `backTicks`. The digit is
  *  read until they are on it again (`cover`, of 1 = all gone). A ghost's help: one digit bare for `helpTicks`. */
 export const ROACHES = { reach: 2.5, angle: Math.PI / 9, clearTicks: 3 * HZ, backTicks: 4 * HZ, cover: .2, helpTicks: 4 * HZ } as const;
+/** M-051: Sebi at the red door. He stands there with his hand out for `grabTicks`, takes the thermostat and runs (`speed` m/s);
+ *  the front door swings open at `doorTicks`; nobody is caught before `truceTicks`. Busy with somebody: the light is out for
+ *  `darkTicks`, steps on the stairs for `stepsTicks`. The screens say it from `sayTicks` on, for `bannerTicks`. */
+export const SNATCH = { grabTicks: .7 * HZ, doorTicks: 1 * HZ, speed: 4.4, goneTicks: 5 * HZ, truceTicks: 8 * HZ, darkTicks: 1 * HZ, stepsTicks: 3 * HZ,
+  sayTicks: 2.8 * HZ, bannerTicks: 5 * HZ } as const;
+/** M-051, the hiding places: `holdTicks` of USE in all for the cabinet on floor 2; the doors of floors 2 and 3 open after
+ *  `doorTicks`; a click every `clickTicks`, heard `clickRange` metres away; the TV looks at the open place for `lookTicks`, the
+ *  screens read Sebi's note for `noteTicks` and say `goOnTicks` long to go on; steps overhead from `noteTicks` on. */
+export const SEARCH = { holdTicks: 6 * HZ, doorTicks: 1 * HZ, clickTicks: 1.5 * HZ, clickRange: 3, lookTicks: 3.5 * HZ, noteTicks: 3.5 * HZ, goOnTicks: 3.5 * HZ } as const;
+/** M-051, floor 23: the door slams `waitTicks` after the first one is in, at the latest. After `hintTicks` without a find a room
+ *  is named, `glowTicks` later the thing in it glows. A ghost's help: one glows for `helpTicks`. */
+export const LAST = { waitTicks: 10 * HZ, hintTicks: 30 * HZ, hintSoloTicks: 18 * HZ, glowTicks: 12 * HZ, helpTicks: 6 * HZ, sayTicks: 3 * HZ, breakTicks: 1.2 * HZ } as const;
 /** A wrong code: every torch out for `darkTicks`, `count` rats. */
 export const RATS = { darkTicks: 4 * HZ, count: 13 } as const;
 /** M-051, floor 1: the colours lie open for `showTicks`, everything is grey for `greyTicks`, then a colour is called and there

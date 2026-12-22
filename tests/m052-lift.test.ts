@@ -10,7 +10,7 @@ import { FRONT_OPEN, LANDING, onStairs, stairPoints, type Point } from '../share
 import { allTargets } from '../shared/level/items.ts';
 import { blocked, RADIUS } from '../shared/level/motion.ts';
 import { redPoints } from '../shared/level/red.ts';
-import { HOME, SOFA, TOP } from '../shared/level/stairs.ts';
+import { SOFA, TOP } from '../shared/level/stairs.ts';
 import { redObjective, useLabel } from '../shared/highlight.ts';
 import { ADITA_SOUNDS } from '../shared/adita/lines.ts';
 import { cabinLamp, hitAt, LIFT, LIFT_CLEAR, LIFT_SCENE, liftDoors, liftLight, liftLine, liftShake, liftShot, offWay, SCARE, standStill, thuds, thudsBetween, type LiftView } from '../shared/adita/story.ts';
@@ -98,7 +98,7 @@ test('a press: the timetable, one hit, the door on time, the clock and Sebi star
   assert.equal(t.inside.round.elapsed, from + LIFT.open * HZ);
   assert.deepEqual([t.lift()!.open, t.seen.opened], [true, 1]);
   assert.equal(t.inside.round.extra - extra, t.inside.round.elapsed - came, 'every second of it is given back');
-  assert.ok(t.inside.sebi.due > STAIRS.followTicks - 2 * HZ && t.inside.sebi.due <= STAIRS.followTicks, 'his time counts from the door');
+  assert.equal(t.inside.sebi.due, Infinity, 'he stays away while they look for what is wrong (M-051)');
   assert.equal(t.room.scares.mayHit('other'), true);
   t.run(5);
   assert.ok(t.seen.opened === 1 && t.room.scares.hits.length === 1);
@@ -171,24 +171,6 @@ test('no screen has him: no lift, the door of 23 is open at once, as before', ()
   t.run(50);
   assert.ok(t.lift() === undefined && t.seen.opened === 1 && t.room.scares.hits.length === 0);
   assert.equal(t.inside.round.extra, extra);
-});
-
-test('back to the last landing in the same climb: the door is open and he sleeps on', () => {
-  const t = landing();
-  t.press();
-  t.run(LIFT.open + 1);
-  const lift = t.lift()!;
-  Object.assign(t.inside.climb, { entered: true });
-  t.inside.goUp();
-  assert.ok(t.view().floor === TOP && t.view().looped);
-  assert.deepEqual(t.lift(), lift);
-  assert.ok(t.inside.closed.includes(FRONT_OPEN) && t.view().adita === undefined);
-  t.run(LIFT.alone + LIFT.open);
-  assert.equal(t.room.scares.hits.length, 1);
-  t.inside.arrive(HOME);
-  assert.ok(!t.lift() && !t.view().adita, 'not at home');
-  t.inside.openTop();
-  assert.equal(t.inside.closed.filter((id) => id === FRONT_OPEN).length, 1);
 });
 
 test('nobody walks from just before the hit until the light is back; in the black his way is cleared', () => {

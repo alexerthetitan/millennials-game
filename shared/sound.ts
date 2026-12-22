@@ -260,6 +260,9 @@ export const SOUNDS = {
     for (let i = 0; i < 44; i++) grit(ctx, out, at + .4 + i * .055 + Math.random() * .04, .03, 1500 + Math.random() * 1400, .1 + .16 * Math.sin(i / 44 * Math.PI));
     for (let i = 0; i < 6; i++) sweep(ctx, out, at + .6 + i * .42 + Math.random() * .15, 2900 + Math.random() * 900, 2300, .09, .06, 'triangle');
   } },
+  /** M-051: the relay of a thermostat, somewhere close; somebody walking about overhead. */
+  statClick: { mix: 'events', synth(ctx, out, at) { grit(ctx, out, at, .012, 3400, .5); thump(ctx, out, at + .004, 900, 500, .02, .25); grit(ctx, out, at + .09, .01, 2600, .25); } },
+  stepsAbove: { mix: 'events', synth(ctx, out, at) { thump(ctx, out, at, 95, 42, .16, .75); grit(ctx, out, at + .03, .09, 240, .3); } },
   lockRattle: { mix: 'events', synth(ctx, out, at) {
     for (let i = 0; i < 5; i++) { grit(ctx, out, at + i * .07, .06, 2300 - i * 150, .5); thump(ctx, out, at + i * .07, 210, 120, .06, .45); }
   } },

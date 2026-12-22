@@ -1,5 +1,5 @@
-import { controls, redDoor, stairwell } from './strings.ro.ts';
-import { floorOf, HOME, TOP } from './level/stairs.ts';
+import { controls, redDoor, roomNames, stairwell } from './strings.ro.ts';
+import { HOME, TOP } from './level/stairs.ts';
 import { CHARACTERS } from './constants.ts';
 import { ro } from './strings.ro.ts';
 import type { PuzzleView, Snapshot, UseKind } from './protocol.ts';
@@ -24,13 +24,13 @@ export function outlineState(kind: UseKind | 'item' | 'hide', id: string,
 /** Can a player walk up to Sebi and start a lecture ("Ia-l la vorbă")? Not while he deals with someone, stares,
  *  or reads the gas bill. Mirrors Sebi.approachable on the server. */
 export function approachable(sebi: Snapshot['sebi']) {
-  return !!sebi && !['EjectPlayer', 'Lecture', 'Stare', 'Stuck', 'Stairs'].includes(sebi.state) && sebi.left === undefined;
+  return !!sebi && !['EjectPlayer', 'Lecture', 'Stare', 'Stuck', 'Stairs', 'Snatch'].includes(sebi.state) && sebi.left === undefined;
 }
 
 /** Which visible shape outlines a target: a door shows its leaf when closed and its frame when open. */
 export function shapeKey(kind: UseKind | 'hide', id: string, closed: readonly string[]) {
   // M-042: the padlock's cupboard, whole.
-  if (kind === 'lock') return `open:${id}`;
+  if (kind === 'lock' || kind === 'search') return `open:${id}`;
   if (kind === 'door') return `door:${id}:${closed.includes(id) ? 'closed' : 'open'}`;
   return `${kind}:${id}`;
 }
@@ -55,6 +55,7 @@ export function useLabel(target: { kind: UseKind | 'hide' } | undefined, hidden:
   if (target?.kind === 'hang') return controls.hang;
   if (target?.kind === 'exit') return controls.exit;
   if (target?.kind === 'lift') return controls.openUp;
+  if (target?.kind === 'search') return controls.hold;
   return target?.kind === 'hide' ? controls.hide : controls.use;
 }
 
@@ -73,11 +74,13 @@ export function redObjective(state: Pick<Snapshot, 'red' | 'players'> & Partial<
   // M-052: whatever is in the lift comes first, and while it comes out there is nothing to do.
   if (stairs?.lift && !stairs.lift.open) return stairs.lift.from === undefined ? stairwell.inLift : '';
   if (stairs && stairs.floor < HOME && red.thermostat !== 'floor') {
-    const { floor, here, all } = stairs, theme = floorOf(floor);
+    const { floor, here, all } = stairs;
+    // M-051: nobody carries it up: what they look for is the thermostat, and what is in the way they see for themselves.
+    if (floor === TOP) return stairs.odd?.length !== 0 ? stairs.hint ? stairwell.hint(roomNames[stairs.hint.room]) : stairwell.goal
+      : stairs.gate ? stairwell.down : red.thermostat !== 'carried' ? stairwell.onWall : here ? stairwell.wait(here, all) : stairwell.carryDown;
     if (stairs.gate) return stairwell.up;
-    if (floor === 0) return here ? stairwell.wait(here, all) : stairwell.climb(1);
-    if (floor === TOP) return stairs.spotted ? here ? stairwell.wait(here, all) : stairwell.spotted : stairs.looped ? stairwell.looped : stairwell.odd;
-    return !stairs.found ? stairwell.find(floor, stairwell.goals[theme!.id]) : here ? stairwell.wait(here, all) : stairwell.back(floor);
+    if (floor && stairs.done === undefined || stairs.taken && stairs.shut) return stairwell.goal;
+    return here ? stairwell.wait(here, all) : floor ? stairwell.back : stairwell.climb;
   }
   if (red.thermostat === 'wall' || red.thermostat === 'sebi') return redDoor.taken;
   if (red.thermostat === 'ice') return red.found.length >= 3 ? redDoor.broken : redDoor.behind;
@@ -93,12 +96,15 @@ export function redObjective(state: Pick<Snapshot, 'red' | 'players'> & Partial<
 }
 
 /** M-051: what a ghost can do for the living on this floor (a key of `caught.helps`), and whether it would do anything now. */
-export function helpOf(state: Pick<Snapshot, 'stairs'>): PuzzleView['kind'] | undefined {
+export function helpOf(state: Pick<Snapshot, 'stairs'>): PuzzleView['kind'] | 'odd' | undefined {
   const puzzle = state.stairs?.puzzle;
-  return puzzle?.kind === 'adverts' || puzzle?.kind === 'rainbow' && !puzzle.open ? puzzle.kind : undefined;
+  if (state.stairs?.odd?.length && state.stairs.hello !== undefined) return 'odd';
+  return puzzle?.kind === 'adverts' || puzzle?.kind === 'lock' && !puzzle.open || puzzle?.kind === 'rainbow' && !puzzle.open ? puzzle.kind : undefined;
 }
 export function helpReady(state: Pick<Snapshot, 'stairs' | 'sebi'>) {
   const puzzle = state.stairs?.puzzle;
+  if (state.stairs?.odd?.length) return !state.stairs.glow;
+  if (puzzle?.kind === 'lock') return puzzle.digits.some((d) => d.digit === undefined);
   if (puzzle?.kind === 'rainbow') return puzzle.phase === 'call' && !puzzle.colours;
   // The knock only reaches him before his last flight.
   return state.sebi?.state === 'Stairs' && !!state.sebi.away;

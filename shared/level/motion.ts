@@ -167,7 +167,7 @@ export interface Scene {
   /** M-027: the bag is full (no pick targets). */
   full?: boolean;
   /** M-032: the climb, from the front door opening until the thermostat hangs at home. */
-  stairs?: Pick<StairsView, 'floor' | 'gate' | 'anomaly' | 'spotted'> & Pick<StairsView, 'adita' | 'puzzle' | 'lift'>;
+  stairs?: Pick<StairsView, 'floor' | 'gate'> & Partial<Pick<StairsView, 'odd' | 'shut' | 'done' | 'adita' | 'puzzle' | 'lift'>>;
   selected?: string;
 }
 
@@ -323,8 +323,16 @@ export function targetsInView(pos: Point, yaw: number, scene: Scene = {}) {
     consider('take', 'thermostat', scene.red.at.x, scene.red.at.z);
   }
   const stairs = scene.stairs;
-  if (stairs?.gate && onStairs(pos) && Math.hypot(stairPoints.up.x - pos.x, stairPoints.up.z - pos.z) <= STAIRS.reach) {
-    consider('up', 'stairs', stairPoints.up.x, stairPoints.up.z);
+  // M-051: always there on floors 0 to 3; what is still missing, the phone says. From floor 23 it goes down, once all is found.
+  if (stairs && stairs.floor < TOP && onStairs(pos) && Math.hypot(stairPoints.up.x - pos.x, stairPoints.up.z - pos.z) <= STAIRS.reach) {
+    // Not free yet: it only tells what is missing, and comes after everything else here, Adiță too.
+    consider('up', 'stairs', stairPoints.up.x, stairPoints.up.z, stairs.gate ? 0 : 20);
+  }
+  if (stairs?.floor === TOP && !stairs.shut && !stairs.odd?.length && onStairs(pos) && Math.hypot(stairPoints.top.x - pos.x, stairPoints.top.z - pos.z) <= STAIRS.reach) {
+    consider('down', 'stairs', stairPoints.top.x, stairPoints.top.z);
+  }
+  if (stairs?.floor === TOP && stairs.shut && distanceTo(pos, frontDoor) <= .8) {
+    consider('front', 'front', clamp(pos.x, frontDoor.x, frontDoor.x + frontDoor.w), frontDoor.z + frontDoor.d / 2, .05);
   }
   // M-052: something is in the lift of the last landing.
   if (stairs?.lift && stairs.lift.from === undefined && onStairs(pos) && Math.hypot(LIFT_SCENE.x - pos.x, LIFT_SCENE.z - pos.z) <= LIFT.reach) {
@@ -333,8 +341,7 @@ export function targetsInView(pos: Point, yaw: number, scene: Scene = {}) {
   // M-039: a word with Adiță, only when he would answer and there is nothing else to do here: his score is worse than any.
   const drunk = stairs?.adita?.free && onStairs(pos) ? talkPoint(stairs.adita.place) : undefined;
   if (drunk && Math.hypot(drunk.x - pos.x, drunk.z - pos.z) <= STAIRS.reach) consider('adita', 'adita', drunk.x, drunk.z, 10);
-  const odd = stairs?.anomaly && !stairs.spotted ? ANOMALIES.find((a) => a.id === stairs.anomaly) : undefined;
-  if (odd && roomAt(pos) === odd.room && Math.hypot(odd.x - pos.x, odd.z - pos.z) <= odd.reach
+  for (const odd of ANOMALIES) if (stairs?.odd?.includes(odd.id) && roomAt(pos) === odd.room && Math.hypot(odd.x - pos.x, odd.z - pos.z) <= odd.reach
     && !throughWall(pos, { x: odd.x + odd.normal.x * .1, z: odd.z + odd.normal.z * .1, w: 0, d: 0 })) consider('anomaly', odd.id, odd.x, odd.z);
   const near = nearby(pos);
   // The thermostat on its wall (M-026: wherever Sebi last taped it): a target while it is off or taped; the empty
@@ -346,7 +353,9 @@ export function targetsInView(pos: Point, yaw: number, scene: Scene = {}) {
   if (mounted && statBox && mountInReach(pos, stat.room)) {
     consider('thermostat', stat.room, statBox.x + statBox.w / 2, statBox.z + statBox.d / 2, !stat.on || stat.tape ? 0 : .7);
   }
-  const mount = near.thermostat && scene.carrying === 'thermostat' && (!stairs || stairs.floor > TOP || stairs.floor === TOP && !stairs.spotted) ? 'hang' : undefined;
+  const mount = near.thermostat && scene.carrying === 'thermostat' && (!stairs || stairs.floor > TOP) ? 'hang' : undefined;
+  // M-051: on floor 23 it hangs on Sebi's wall (it does not come off before the last wrong thing is gone).
+  if (place === 'hidden' && stairs?.floor === TOP && near.thermostat && !scene.carrying) consider('take', 'thermostat', thermostat.x + thermostat.w / 2, thermostat.z + thermostat.d / 2);
   function consider(kind: UseKind, id: string, x: number, z: number, handicap = 0, cone = Math.PI * .29) {
     const ranked = rank(pos, yaw, x, z, handicap, cone);
     if (ranked) candidates.push({ kind, id, ...ranked });

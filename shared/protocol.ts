@@ -1,3 +1,4 @@
+import type { ThermostatPlace } from './level/red.ts';
 import type { Act, Character } from './constants.ts';
 import type { Layout } from './level/layout.ts';
 import type { RoomId } from './level/apartment.ts';
@@ -145,7 +146,7 @@ export interface Snapshot {
   /** M-044: in a round and on its recap. */
   pages?: PagesFound;
 }
-/** M-032: `floor` 0 our flat with its door open, 1–3 the themed floors, 4 the one that looks like home, 5 home. */
+/** M-032: `floor` 0 our flat with its door open, 1–3 the themed floors, 4 floor 23, which looks like home, 5 home (the ground floor). */
 export interface StairsView {
   floor: number;
   /** Tick of arrival on this floor. */
@@ -155,12 +156,22 @@ export interface StairsView {
   /** Living players on the landing, and all of them. */
   here: number;
   all: number;
-  /** Someone holds this floor's item. */
-  found?: boolean;
-  /** Top floor: what is wrong here, whether it was spotted, and whether the loop has sent them back already. */
-  anomaly?: string;
-  spotted?: boolean;
-  looped?: boolean;
+  /** M-051, floor 0: Sebi has just taken the thermostat: out of their hands, or in the dark (he was busy with somebody). */
+  taken?: { tick: number; how: 'snatch' | 'dark' };
+  /** This floor's flat was entered at this tick (floor 23: its door slammed behind them). */
+  hello?: number;
+  /** The front door is shut. */
+  shut?: true;
+  /** This floor's hiding place was opened at this tick: the way up is free. Before that, on floor 2: how far they have searched
+   *  the cabinet, 0 to 1. */
+  done?: number;
+  search?: number;
+  /** Floor 23: the wrong things nobody has found (ANOMALIES); the last find, the `n`-th; the room a hint named at `tick`; the
+   *  thing that glows (`until` a tick, or until it is found). */
+  odd?: string[];
+  find?: { n: number; id: string; by: Character; tick: number };
+  hint?: { room: RoomId; tick: number };
+  glow?: { id: string; until?: number };
   /** M-039: Adiță on this landing. */
   adita?: AditaView;
   /** M-052, on the last landing: something is in the lift, and what became of it. */
@@ -243,7 +254,7 @@ export interface RecapView {
   titles: { key: RecapTitle; character: Character; n?: number }[];
 }
 export interface RedState {
-  thermostat: 'wall' | 'sebi' | 'ice' | 'carried' | 'floor' | 'hung';
+  thermostat: ThermostatPlace;
   /** Where it lies, when it was dropped on the floor. */
   at?: { x: number; z: number };
   /** M-043: this round's five wrong objects (ids from shared/level/red.ts). */
@@ -278,8 +289,10 @@ export type UseKind = 'door' | 'light' | 'thermostat' | 'hide' | 'window' | 'clo
   | 'open' | 'pick' | 'place' | 'item' | 'discard'
   /** M-044: a page of Sebi's notebook (no bag slot). */
   | 'page'
-  /** M-032: the flight up (everyone goes), and the top floor's anomaly. */
+  /** M-032: the flight up (everyone goes), and floor 23's wrong things. */
   | 'up' | 'anomaly'
+  /** M-051: the cabinet of floor 2 (held); from floor 23 the flight down; the shut front door (it only says so). */
+  | 'search' | 'down' | 'front'
   /** M-052: the button of the lift on the last landing. */
   | 'lift'
   /** M-039: a word with Adiță. */
@@ -371,7 +384,9 @@ export interface LectureView {
 export type LureKind = 'clothes' | 'light' | 'water' | 'radiator' | 'zara' | 'cupon' | 'tv';
 export type SebiState = 'Routine' | 'GoToThermostat' | 'Investigate' | 'Lecture'
   | 'Debate' | 'Distracted' | 'EjectPlayer' | 'Stare' | 'Check' | 'Hunt' | 'Stuck' | 'Carry' | 'RedCheck'
-  | 'Signs' | 'Tea' | 'Relocate' | 'Ceiling' | 'Stairs';
+  | 'Signs' | 'Tea' | 'Relocate' | 'Ceiling' | 'Stairs'
+  /** M-051: takes the thermostat out of somebody's hands at the red door and runs up the stairs with it. */
+  | 'Snatch';
 /** M-026: where Sebi is in his rhythm (see CYCLE). */
 export type CyclePhase = 'calm' | 'signs' | 'hunt' | 'release';
 export interface SebiSnapshot extends Intent {
