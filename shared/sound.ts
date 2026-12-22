@@ -221,6 +221,17 @@ export const SOUNDS = {
     ring(ctx, out, at, 760, .09, .3);
     grit(ctx, out, at, .04, 1200, .25);
   } },
+  /** M-058: a flat hand on a cheek: a dry crack, the skin under it, hardly any body. */
+  slap: { mix: 'events', synth(ctx, out, at) {
+    const crack = noise(ctx, .09), high = ctx.createBiquadFilter();
+    high.type = 'highpass';
+    high.frequency.value = 900;
+    crack.connect(high).connect(envelope(ctx, out, at, .075, 1, .001));
+    crack.start(at);
+    grit(ctx, out, at, .11, 1500, .9);
+    grit(ctx, out, at + .012, .07, 3200, .4);
+    thump(ctx, out, at, 240, 110, .07, .45);
+  } },
   sebiAu: { mix: 'events', file: sfx('sebiAu'), synth(ctx, out, at) { sweep(ctx, out, at + .06, 260, 170, .4, .3, 'triangle'); } },
   sebiAuHorror: { mix: 'events', file: sfx('sebiAuHorror'), synth(ctx, out, at) { sweep(ctx, out, at + .06, 130, 70, .5, .35, 'sawtooth'); } },
   /** The cockroach spray, and Sebi coughing in it. */

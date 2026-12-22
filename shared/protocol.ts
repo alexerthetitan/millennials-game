@@ -6,6 +6,7 @@ import type { BuildId, ItemKind } from './level/items.ts';
 import type { PlushPose } from './level/plush.ts';
 import type { AditaPlace, LiftView } from './adita/story.ts';
 import type { AditaSound } from './adita/lines.ts';
+import type { SlapSide } from './players/slap/table.ts';
 
 export interface Intent { x: number; z: number; yaw: number }
 export interface Player extends Intent {
@@ -48,7 +49,12 @@ export interface Player extends Intent {
   items?: ItemKind[];
   /** M-027: wears the head torch (a lanterna in the inventory). */
   torch?: boolean;
+  /** M-058: slapped somebody a moment ago (no SLAP yet); got one a moment ago (nobody slaps them yet). */
+  slapRest?: true;
+  slapSafe?: true;
 }
+/** M-058: `by` slaps `to`, from the press at `tick` until both clips have ended. `hit`: from the hit on, whether it met them. */
+export interface SlapView { by: Character; to: Character; side: SlapSide; tick: number; hit?: boolean }
 
 /** M-027: an item in the flat: in a piece of furniture (`in`), or lying loose (on top of a piece or on the floor). */
 /** `thrown`: a lure lying where it was thrown (nobody picks it back up). */
@@ -158,6 +164,8 @@ export interface Snapshot {
   recap?: RecapView;
   /** M-044: in a round and on its recap. */
   pages?: PagesFound;
+  /** M-058: while there is one. */
+  slaps?: SlapView[];
 }
 /** M-055. `shut`: the door is locked, since `since`; `force`: how far it gives, 0 to 1; `bang`: the tick of the latest blow on it;
  *  `cut`: the walk there was cut short at this tick. */
@@ -320,7 +328,9 @@ export type UseKind = 'door' | 'light' | 'thermostat' | 'hide' | 'window' | 'clo
   /** M-039: a word with Adiță. */
   | 'adita'
   /** M-042: the padlock: opens the keypad on the phone (the code itself goes through `unlock`). */
-  | 'lock';
+  | 'lock'
+  /** M-058: a friend (`id`: their character), with nothing else to do. */
+  | 'slap';
 /** `id`: the target the phone outlined; the server takes it when it is still valid from the player's pose.
  *  `pitch` is ignored since M-019 (the target is the nearest usable object in front); kept for older clients. */
 export interface UseRequest { kind: UseKind; yaw: number; id?: string; pitch?: number; slot?: number; /** With `place`: what the phone saw in that slot. */ item?: string }

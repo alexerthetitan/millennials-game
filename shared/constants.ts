@@ -298,6 +298,12 @@ export const SHUT = { bang: [3, 5], range: 14, least: .3 } as const;
  *  `beside` (m) the item goes first. */
 export const NOTEBOOK = { pages: 6, perRound: 2, sayTicks: 5 * HZ, calmTicks: 3 * HZ, beside: .2 } as const;
 
+/** M-058, a slap for a friend: USE with nothing else to do. It changes nothing in the round. `horror`: also from 16 °C on and in the
+ *  stairwell. A slapper waits `restTicks`; whoever got one is left alone for `safeTicks`. Further apart than `miss` metres at the hit
+ *  it misses. For the picture only: the slapper slides `slide` metres at most, whoever gets it turns `turn` radians at most.
+ *  `on`: the whole thing. */
+export const SLAP = { on: true as boolean, horror: false as boolean, restTicks: 20 * HZ, safeTicks: 5 * HZ, miss: 1.2, slide: .5, turn: Math.PI / 4 } as const;
+
 /** M-028: "Cine a dat drumul la căldură?" When Sebi finds a radiator open (or the living TV on), every phone gets
  *  `ticks` to vote; the result stays on the screens for `showTicks`. */
 /** `callTicks`: how long he goes after the one called before he gives up (a plain chase gives up in 6 s). */
