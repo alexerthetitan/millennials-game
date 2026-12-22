@@ -10,7 +10,8 @@ import { timeline } from '../shared/interpolation.ts';
 import { radiators, roomAt } from '../shared/level/apartment.ts';
 import { hideSpots, personInView, targetInView, throughWall } from '../shared/level/motion.ts';
 import { allTargets, BARRICADE_DOOR, fusePoint, ICONS, type ItemKind } from '../shared/level/items.ts';
-import { approachable, helpOf, helpReady, outlineState, redObjective, shapeKey, useLabel } from '../shared/highlight.ts';
+import { createAnnouncer } from '../shared/announce.ts';
+import { approachable, helpOf, helpReady, lockedDoor, outlineState, redObjective, shapeKey, useLabel } from '../shared/highlight.ts';
 import { targetShapes } from '../shared/level/blockout.ts';
 import { createOutline, createPeopleOutline, PEOPLE_LAYER } from './outline.ts';
 import { lectureScreen } from './lecture.ts';
@@ -26,7 +27,7 @@ import { createHand } from './hand.ts';
 import { createLighter, LIGHTER } from './lighter.ts';
 import { DETAIL, GLOSS } from '../shared/level/look.ts';
 import { itemIcons } from '../shared/items/models.ts';
-import { ACTS, HABIT, HZ, ITEMS, NOTEBOOK, REDROOM, RUN } from '../shared/constants.ts';
+import { ACTS, HABIT, HZ, ITEMS, NOTEBOOK, RAINBOW, REDROOM, RUN } from '../shared/constants.ts';
 import { inRed, RED } from '../shared/level/apartment.ts';
 import { CAMERA, feeds, feedView } from '../shared/level/cameras.ts';
 import { HOME, PUZZLE_ROOM } from '../shared/level/stairs.ts';
@@ -97,6 +98,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     <div id="tip" role="status" hidden></div>
     <div id="carry" role="status" hidden>${hiding.carrying}</div>
     <div id="quest" role="status" hidden></div>
+    <div id="glitter" aria-hidden="true" hidden></div>
     <div id="keys" ${desktop ? '' : 'hidden'}>${keyboard.hints}</div>
     <div id="lock" hidden>${keyboard.click}</div>
     <div id="menu" hidden><h2>${keyboard.paused}</h2><span class="help-slot"></span>
@@ -127,6 +129,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     sermon.show(view);
   });
   const pad = keypad(root, socket);
+  const announcer = createAnnouncer(root);
+  const glitter = root.querySelector<HTMLElement>('#glitter')!;
   // M-044: a page of Sebi's notebook, on its finder's phone only. The player stands still while reading.
   const leaf = pageScreen(root, socket, desktop);
   // A USE still held down lets go: the page is over the button.
@@ -441,6 +445,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let sequence = 0;
   /** M-042: the last puzzle mistake shown. */
   let slipped = first.stairs?.mistake?.tick;
+  /** M-051: the round whose glitter is up. */
+  let glittered: number | undefined, glitterTimer: ReturnType<typeof setTimeout> | undefined;
   /** M-044: the last page found that this phone knows of. */
   let paged = first.pages?.last?.tick;
   let latest = first;
@@ -583,6 +589,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     }
     // Again closes it: a laptop's mouse is locked and cannot reach the ×.
     if (selected?.kind === 'lock') { if (pad.open) pad.close(); else pad.show(); return; }
+    // M-051: a locked door only says so.
+    if (selected?.kind === 'door' && lockedDoor(latest, selected.id)) { sound('lockRattle', .5); toast(stairwell.locked); return; }
     if (selected && selected.kind !== 'radiator') socket.emit('interact', { kind: selected.kind, yaw, id: selected.id });
     // A tap on a closed radiator does nothing: say that it is a hold.
     if (selected?.kind === 'radiator' && !latest.heat?.open.includes(selected.id) && performance.now() - pressAt < 600) toast(controls.holdHint);
@@ -758,6 +766,15 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       }
     }
     pad.update(state, player, held || ghost || !!hidden || state.sebi?.target === me);
+    announcer.update(state, pollOpen || pad.open || sheetOpen || leaf.open);
+    // M-051: whoever stood on the wrong square has the unicorn's glitter in their eyes. It covers no control.
+    const floor = state.stairs?.puzzle, off = floor?.kind === 'rainbow' && floor.wrong?.includes(me) && !ghost ? floor.since : undefined;
+    if (off !== undefined && off !== glittered) {
+      glitter.hidden = false;
+      clearTimeout(glitterTimer);
+      glitterTimer = setTimeout(() => { glitter.hidden = true; }, RAINBOW.glitterTicks / HZ * 1000);
+    }
+    glittered = off;
     const slip = state.stairs?.mistake;
     if (slip && slip.tick !== slipped && state.tick - slip.tick < HZ) toast(stairwell.mistakes[slip.kind] + (slip.hurry ? ' ' + stairwell.hurry : ''), 2500);
     slipped = slip?.tick;
@@ -940,6 +957,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // A round played (won, lost or left): no first-round hints from now on (review M-030: a loss never reached here).
     try { localStorage.setItem('played', '1'); } catch { /* private mode */ }
     clearTimeout(tipTimer);
+    clearTimeout(glitterTimer);
     clearTimeout(questTimer);
     clearTimeout(drunkTimer);
     adita?.leave();
@@ -955,6 +973,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     sermon.dispose();
     ballot.dispose();
     pad.dispose();
+    announcer.dispose();
     leaf.dispose();
     chase.dispose();
     bunica.dispose();

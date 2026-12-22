@@ -138,16 +138,25 @@ export const HIDE = { reach: .7 } as const;
  *  (heard, and on the stairwell camera). `clockTicks`: added to the round's clock when the front door opens. The timer
  *  light: on for `lightOn` seconds, off for `lightOff`. `quietTicks`: the slippers. */
 export const STAIRS = { followTicks: 40 * HZ, followSoloTicks: 90 * HZ, stepsTicks: 7 * HZ, clockTicks: 3 * 60 * HZ, reach: 1.5, lightOn: 25, lightOff: 7,
+  /** M-051: the rainbow floor takes longer than the toys did. */
+  followRainbowTicks: 60 * HZ,
   quietTicks: 30 * HZ } as const;
 /** M-042: one puzzle per floor of the climb. A mistake is a loud noise and brings Sebi `hurryTicks` closer, at most
  *  `hurries` times per floor (never past his last flight of steps).
- *  Toys: `toys` on the floor of the hall, `squeaky` of them squeak when a player's middle comes within `step` metres.
- *  A path always exists that stays `quiet` metres from every squeaky one (half of 0.8 m, plus a toy's own 0.1 m).
  *  Adverts (M-049): GRANNY_TIMES below. `lockTicks`: the padlock's rest after a wrong code. */
 export const PUZZLE = {
   hurryTicks: 5 * HZ, hurries: 3,
-  toys: 24, squeaky: 12, step: .28, quiet: .5, gap: .36,
+  /** M-051: how long a floor's opening message stays, from the first step into the flat. */
+  helloTicks: 4 * HZ,
   lockTicks: 3 * HZ, lockReach: 1.15,
+} as const;
+/** M-051, floor 1: the colours lie open for `showTicks`, everything is grey for `greyTicks`, then a colour is called and there
+ *  are `runTicks` to stand on it; `checkTicks` with the colours back, `restTicks` until the next round. It starts with all the
+ *  living in the hall, or `startTicks` after the first one. The bathroom opens after `need` rounds that count or `most` in
+ *  all. A square's middle is `reach` at most from whoever stands on it (x and z apart). */
+export const RAINBOW = {
+  startTicks: 8 * HZ, showTicks: 3 * HZ, greyTicks: .7 * HZ, runTicks: 5 * HZ, checkTicks: 2.5 * HZ, restTicks: 1 * HZ, need: 3, most: 6, reach: .5, glimpseTicks: 1 * HZ,
+  glitterTicks: 3 * HZ,
 } as const;
 /** M-049, Bunica's evening. The first adverts begin `firstTicks` after the first player walks into her living room; later
  *  shows run `show` seconds (min, max). `warnTicks`: the advert is heard, the lamp fails; then `advertTicks` of dark, in

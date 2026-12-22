@@ -1,16 +1,16 @@
 // M-042: what the floors' puzzles look like. Built when the flat loads and only shown or moved later. The TV and the
 // phones draw the same things (M-051: nobody knows more than the others).
 import * as THREE from 'three';
-import { PUZZLE } from './constants.ts';
 import { mountPoint, mounts, type RoomId } from './level/apartment.ts';
 import { createParlour } from './granny/parlour.ts';
 import { containerById, frontPoint } from './level/items.ts';
 import { PADLOCK } from './level/stairs.ts';
 import { dialNumbers } from './decor/pictures.ts';
 import { padlock as padlockShape } from './decor/shapes.ts';
-import { NIGHT_TV, solid } from './lowpoly.ts';
+import { NIGHT_TV } from './lowpoly.ts';
 import type { PuzzleView, Snapshot } from './protocol.ts';
 import { canvas, prop } from './redroom.ts';
+import { createRainbow } from './rainbow-floor.ts';
 
 /** Where a digit of the padlock's code hangs in `room` (its middle). No stain of floor 3 comes near it (M-050). */
 export const DIGIT = { w: .42, h: .56 };
@@ -34,17 +34,10 @@ export function createPuzzles(phone: boolean) {
     return material;
   };
 
-  // ── Toys: little plush unicorns, all alike ─────────────────────────────────────────────────────────────────────
-  const legs = [[-.05, -.03], [-.05, .03], [.05, -.03], [.05, .03]].map(([x, z]) =>
-    ({ at: [x, .025, z] as [number, number, number], size: [.03, .05, .03] as [number, number, number], color: '#ffd9f0' }));
-  const toys = keep(new THREE.InstancedMesh(solid([
-    { at: [0, .085, 0], size: [.17, .08, .09], color: '#ffffff' }, { at: [.09, .16, 0], size: [.09, .085, .075], color: '#ffffff' },
-    { at: [.1, .235, 0], size: [.018, .08, .018], color: '#ffd23c' }, { at: [.045, .165, 0], size: [.035, .12, .06], color: '#c86bff' },
-    { at: [-.1, .09, 0], size: [.04, .1, .04], color: '#ff8fd0' }, ...legs]), matter({ vertexColors: true }, .3), PUZZLE.toys));
-  // A red ring under each toy that squeaks. Its own light: it reads in the dark.
-  const rings = keep(new THREE.InstancedMesh(new THREE.RingGeometry(.13, .2, 28).rotateX(-Math.PI / 2),
-    new THREE.MeshBasicMaterial({ color: '#ff2a3c', transparent: true, opacity: .9, depthWrite: false }), PUZZLE.toys));
-  for (const mesh of [toys, rings]) { mesh.frustumCulled = false; group.add(mesh); }
+  // ── The rainbow floor (M-051) ─────────────────────────────────────────────────────────────────────────────────
+  const rainbow = createRainbow(phone);
+  group.add(rainbow.group);
+  textures.push(rainbow.texture);
 
   // ── Bunica, her armchair and her TV (M-049) ───────────────────────────────────────────────────────────────────
   const parlour = createParlour(phone);
@@ -96,49 +89,24 @@ export function createPuzzles(phone: boolean) {
     });
   }
 
-  let puzzle: PuzzleView | undefined, laid = '', marked = '';
-  const matrix = new THREE.Matrix4(), turn = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), at = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
-  // Every frame comes by here: only a new snapshot is worth a look.
-  let seenToys: readonly number[] | undefined;
-  function lay() {
-    if (puzzle?.kind !== 'toys' || puzzle.toys === seenToys) return;
-    seenToys = puzzle.toys;
-    const spots = puzzle.toys, key = spots.join();
-    if (key !== laid) {
-      laid = key;
-      for (let i = 0; i < PUZZLE.toys; i++) {
-        at.set(spots[i * 2] / 100, spots[i * 2] === undefined ? -9 : 0, (spots[i * 2 + 1] ?? 0) / 100);
-        if (spots[i * 2] === undefined) at.x = 0;
-        toys.setMatrixAt(i, matrix.compose(at, turn.setFromAxisAngle(up, i * 2.4), one));
-      }
-      toys.instanceMatrix.needsUpdate = true;
-    }
-    const loud = puzzle.squeaky, mark = key + '|' + loud.join();
-    if (mark === marked) return;
-    marked = mark;
-    turn.identity();
-    loud.forEach((i, n) => rings.setMatrixAt(n, matrix.compose(at.set(spots[i * 2] / 100, .02, spots[i * 2 + 1] / 100), turn, one)));
-    rings.count = loud.length;
-    rings.instanceMatrix.needsUpdate = true;
-  }
-
+  let puzzle: PuzzleView | undefined;
   function update(state: Snapshot) {
     puzzle = state.stairs?.puzzle;
-    lay();
+    rainbow.update(puzzle, state.tick);
     write();
     parlour.update(state);
   }
   /** `seen`: the rooms in this camera's picture (undefined: the phone, everything). */
   function show(seen: ReadonlySet<RoomId> | undefined) {
-    toys.visible = puzzle?.kind === 'toys' && (!seen || seen.has('hall'));
+    rainbow.show(seen);
     parlour.show(seen);
     padlock.visible = puzzle?.kind === 'lock' && !puzzle.open && (!seen || seen.has('hall'));
     for (const { mesh, room } of digits) mesh.visible = puzzle?.kind === 'lock' && !!room && (!seen || seen.has(room));
-    rings.visible = toys.visible;
   }
   function dispose() {
     parlour.dispose();
-    for (const mesh of made) { mesh.geometry.dispose(); (mesh.material as THREE.Material).dispose(); if (mesh instanceof THREE.InstancedMesh) mesh.dispose(); }
+    rainbow.dispose();
+    for (const mesh of made) { mesh.geometry.dispose(); (mesh.material as THREE.Material).dispose(); }
   }
   return { group, parlour, textures, update, show, dispose };
 }

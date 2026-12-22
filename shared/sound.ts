@@ -243,12 +243,15 @@ export const SOUNDS = {
     sweep(ctx, out, at, 660, 220, 1.2, .2, 'sine');
     sweep(ctx, out, at, 668, 226, 1.2, .2, 'sine');
   } },
-  /** M-042: a plush toy stepped on: in, then out. Drawn here, no file. */
+  /** M-042: a plush toy squeezed: in, then out. Drawn here, no file. M-051: the unicorn's call. */
   toySqueak: { mix: 'events', synth(ctx, out, at) {
     sweep(ctx, out, at, 900, 1900, .13, .5, 'triangle');
     sweep(ctx, out, at + .15, 1700, 800, .2, .42, 'triangle');
     grit(ctx, out, at, .3, 2600, .1);
   } },
+  /** M-051: a run of little bells, and a dull no. */
+  glitter: { mix: 'events', synth(ctx, out, at) { [1320, 1660, 1980, 2640].forEach((f, i) => ring(ctx, out, at + i * .07, f, .35, .16)); } },
+  buzzer: { mix: 'events', synth(ctx, out, at) { sweep(ctx, out, at, 190, 120, .45, .3, 'sawtooth'); grit(ctx, out, at, .3, 500, .12); } },
   /** M-042: the padlock: a wrong code rattles against the doors, the right one clicks open. */
   lockRattle: { mix: 'events', synth(ctx, out, at) {
     for (let i = 0; i < 5; i++) { grit(ctx, out, at + i * .07, .06, 2300 - i * 150, .5); thump(ctx, out, at + i * .07, 210, 120, .06, .45); }

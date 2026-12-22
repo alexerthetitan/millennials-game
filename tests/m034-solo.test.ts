@@ -148,8 +148,8 @@ for (const [who, seconds] of [[['alex'], 90], [['alex', 'rada'], 40]] as const) 
     t.session().carrying = 'thermostat';
     t.session().pose = { ...redPoints.entry, yaw: 0 };
     t.inside.leave(t.session(), false);
-    // The first flight up, through the same function as every other floor (home included).
-    (t.room as unknown as { arrive(floor: number): void }).arrive(1);
+    // Up to a floor where standing still is no mistake (the rainbow floor has its own time, M-051).
+    (t.room as unknown as { arrive(floor: number): void }).arrive(2);
     for (const c of who) t.session(c).pose = { ...landmarks.patrol.gaming, yaw: 0 };
     let away = 0, stairs = 0;
     while (t.room.snapshot().sebi!.state === 'Stairs' && away + stairs < 200 * HZ) {

@@ -93,10 +93,16 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   // M-042: a mistake in a floor's puzzle.
   const slip = now.stairs?.mistake;
   if (slip && slip.tick !== before.stairs?.mistake?.tick) {
-    if (slip.kind === 'toys') add('toySqueak', Math.max(.45, near(ear, slip, 12)));
+    if (slip.kind === 'rainbow') add('buzzer', .8);
     if (slip.kind === 'lock') add('lockRattle', Math.max(.45, near(ear, slip, 12)));
   }
   const tv = now.stairs?.puzzle, prev = before.stairs?.puzzle;
+  // M-051: the unicorn: the colours light up, one is called, a round counts.
+  if (tv?.kind === 'rainbow' && prev?.kind === 'rainbow' && !arrived && tv.phase !== prev.phase) {
+    if (tv.phase === 'show') add('glitter', .5);
+    if (tv.phase === 'call') add('toySqueak', .9);
+    if (tv.phase === 'check' && tv.counted) add('glitter', .9);
+  }
   if (tv?.kind === 'lock' && tv.open && prev?.kind === 'lock' && !prev.open) add('lockOpen', .8);
 
   const sebi = now.sebi, was = before.sebi;

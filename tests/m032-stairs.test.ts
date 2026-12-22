@@ -146,7 +146,7 @@ test('step 3: every floor is a fresh flat with one item the thermostat\'s carrie
 
 test('step 5: Sebi is out of sight, then on the stairs, then on the floor 40 s after the group, hunting', () => {
   const t = setup();
-  climbTo(t, 1);
+  climbTo(t, 2);
   t.inside.sebi.coming = STAIRS.followTicks;
   t.place('alex', landmarks.patrol.gaming);
   t.place('rada', landmarks.patrol.gaming);

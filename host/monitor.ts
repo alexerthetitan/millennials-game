@@ -22,6 +22,7 @@ import { createBanner } from './votes.ts';
 import type { Recorder } from './recorder.ts';
 import { createInset } from './inset.ts';
 import { createFloorSign } from './floorsign.ts';
+import { createAnnouncer } from '../shared/announce.ts';
 import { createCast, type Cast } from './win/cast.ts';
 import { playScene, type SceneOptions } from './win/scene.ts';
 import type { Playing } from './win/video.ts';
@@ -180,6 +181,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   const banner = createBanner(host);
   const inset = createInset(host);
   const sign = createFloorSign(host);
+  const announcer = createAnnouncer(host);
   banner.update(first);
   let gone = false;
   // M-037: the win scene's people, loaded during the round, and the scene itself once the round is won.
@@ -421,6 +423,9 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
     clock.push(state);
     banner.update(state);
     sign.update(state);
+    announcer.update(state, !!state.vote);
+    const puzzle = state.stairs?.puzzle;
+    host.classList.toggle('rainbow', puzzle?.kind === 'rainbow' && !puzzle.open);
     if ((state.act === 3) !== horror) host.classList.toggle('horror', horror = state.act === 3);
   }, sting(calm: boolean) { void snow.play(ACTS.stingMs, calm); },
   /** M-031: the TV's voice started a line: Sebi's mouth follows the sound. */
@@ -458,6 +463,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       banner.dispose();
       inset.dispose();
       sign.dispose();
+      announcer.dispose();
       resize();
       return playScene(panel, { canvas, scene: world.scene, camera, set, lost(callback) { filmLost = callback; }, dispose,
         start(frame) {
@@ -483,6 +489,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
     banner.dispose();
     inset.dispose();
     sign.dispose();
+    announcer.dispose();
     window.removeEventListener('resize', resize);
     if (backend) {
       backend.renderer.setAnimationLoop(null);

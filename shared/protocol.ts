@@ -171,8 +171,11 @@ export interface StairsView {
 }
 /** M-042, for every screen: nobody knows more than the others (M-051). */
 export type PuzzleView =
-  /** `toys`: x, z, x, z… in centimetres; `squeaky`: indices into them. */
-  { kind: 'toys'; toys: number[]; squeaky: number[] }
+  /** M-051, the rainbow floor: `squares` x, z, x, z… of their middles, in centimetres. `colours`: which colour (COLOURS in
+   *  shared/rainbow.ts) lies on each, only while they are lit. `call`: the colour to run to; `wrong`: who stood elsewhere;
+   *  `counted`: the round just checked counts. `open`: it is over, the bathroom is open. */
+  { kind: 'rainbow'; phase: 'idle' | 'show' | 'grey' | 'call' | 'check'; since: number; squares: readonly number[]; colours?: number[]; call?: number;
+    wrong?: Character[]; counted?: true; open?: true }
   /** M-049, Bunica's TV: her show, the warning (the advert is on, the lamp fails), or the adverts in the dark; `since`: the
    *  tick it began. `film`: the show or the advert was at second `from` at tick `at`; `breaks`: how many
    *  breaks of adverts there were. `takes`: which neck crack, which

@@ -126,13 +126,15 @@ export const caught = {
   ping: 'Arată un indiciu',
   pingIdle: 'Indiciu: în camera roșie',
   /** M-051: one help per floor of the climb. */
-  helps: { adverts: 'Bate pe scară: Sebi întârzie' } as Partial<Record<string, string>>, helped: 'Ai ajutat la etajul ăsta',
+  helps: { rainbow: 'Arată-le culorile o clipă', adverts: 'Bate pe scară: Sebi întârzie' } as Partial<Record<string, string>>, helped: 'Ai ajutat la etajul ăsta',
   wait: (label: string, s: number) => label + ' · ' + s + ' s',
   previous: 'Camera anterioară',
   next: 'Camera următoare',
 };
 
 /** The red door (act 3): the objective line on the phone and the TV, and the ice counter. */
+/** M-051, floor 1: what the unicorn calls. */
+export const rainbow = { colours: { red: 'ROȘU', yellow: 'GALBEN', green: 'VERDE', blue: 'ALBASTRU', purple: 'MOV' } };
 export const redDoor = {
   room: '???',
   ice: (found: number, need: number) => 'Gheață ' + found + '/' + need,
@@ -170,7 +172,8 @@ export const stairwell = {
   carried: 'Termostatul e la voi',
   goUp: 'Urcă pe scară', notHome: 'Asta nu e acasă',
   quiet: 'Papuci în picioare: nu te aude 30 s',
-  mistakes: { toys: 'Chiț!', adverts: 'Bunica: Cine-i acolo?', lock: 'Cod greșit!' },
+  locked: 'Încuiat',
+  mistakes: { rainbow: 'Pe lângă!', adverts: 'Bunica: Cine-i acolo?', lock: 'Cod greșit!' },
   /** The padlock's keypad. The dots under its places are the dots by the digits on the walls. */
   keypad: { title: 'Codul lacătului', hint: 'Punctele de pe perete arată locul cifrei', wrong: 'Greșit', back: 'Șterge', close: 'Închide', digit: (n: number) => 'Cifra ' + n, open: 'Formează codul lacătului' },
   hurry: 'Sebi vine mai repede',

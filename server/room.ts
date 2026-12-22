@@ -2,7 +2,7 @@ import { Sebi, type HeatControls, type Lure, type Noise } from './sebi.ts';
 import { ThermalRound } from './thermal.ts';
 import { radiatorStand, seatVisitors, tvStand } from './navigation.ts';
 import { Items } from './items.ts';
-import { Lock, puzzleOf, type Puzzle, type Slip } from './puzzles.ts';
+import { Lock, puzzleOf, Rainbow, type Puzzle, type Slip } from './puzzles.ts';
 import { Adverts, type Parlour } from './granny.ts';
 import { Notebook } from './notebook.ts';
 import { Advice, Ballot, type Reason } from './vote.ts';
@@ -666,6 +666,8 @@ export class Room {
       else this.water.set(tap.id, this.round.elapsed);
     }
     if (kind !== 'door' || !door || (this.round.act === 3 && door === RED.door) || this.locked.includes(door) || this.bolted.includes(door)) return;
+    // M-051: once open, floor 1's bathroom stays open.
+    if (this.rainbow && door === 'bath') return;
     // M-032: with the front door open, Sebi's door stays shut from the hall: the way home is up the stairs.
     if (this.climb?.floor === 0 && door === 'sebi' && roomAt(player.pose) !== 'sebi') return;
     if (this.closed.includes(door)) {
@@ -754,8 +756,11 @@ export class Room {
   /** M-027: doors nobody opens right now (a barricade holding). */
   private get locked(): string[] {
     const barricade = this.items.builds.get('barricade')!;
-    return barricade.until !== undefined && barricade.until > this.round.elapsed ? [BARRICADE_DOOR] : [];
+    // M-051: nor the bathroom of floor 1, before the unicorn has had enough.
+    return [...barricade.until !== undefined && barricade.until > this.round.elapsed ? [BARRICADE_DOOR] : [], ...this.rainbow && !this.rainbow.open ? ['bath'] : []];
   }
+
+  private get rainbow() { const puzzle = this.climb?.puzzle; return puzzle instanceof Rainbow ? puzzle : undefined; }
 
   /** M-049: the door Bunica holds shut. Not for Sebi: he opens it. */
   private get bolted(): string[] {
@@ -1052,6 +1057,7 @@ export class Room {
       // M-042: Bunica sits in front of her own TV. The flat's stays off: it would call Sebi in there.
       // M-049: and her lamp is on, the only one on the climb.
       if (theme?.id === 'bunica') { this.closed.push(GRANNY.id, GRANNY.set.id); this.lamp(true); }
+      if (theme?.id === 'unicorn') this.closed.push('bath');
       if (floor === TOP) this.closed.push(SOFA.id);
     }
     this.tvBy = undefined;
@@ -1071,7 +1077,7 @@ export class Room {
   }
 
   // ── M-052: Adiță in the lift before floor 23 ───────────────────────────────────────────────────────────────────
-  private get followTicks() { return this.solo ? STAIRS.followSoloTicks : STAIRS.followTicks; }
+  private get followTicks() { return this.solo ? STAIRS.followSoloTicks : this.climb?.floor === 1 ? STAIRS.followRainbowTicks : STAIRS.followTicks; }
   /** They stand before the shut door of 23: something is in the lift, or he is on his way to the sofa. */
   private get atLift() { return !!this.climb?.lift && !this.climb.opened; }
 
@@ -1129,6 +1135,7 @@ export class Room {
   /** What she can do to the flat (server/granny.ts decides when). */
   private readonly parlour: Parlour = ((room: Room) => ({
     get closed() { return room.closed; },
+    get hunted() { return !!room.sebi?.hunting; },
     lamp: (on) => room.lamp(on),
     chair: (solid) => {
       room.closed = room.closed.filter((id) => id !== GRANNY.id);
@@ -1211,6 +1218,7 @@ export class Room {
       const held = this.sebi?.frozen();
       for (const slip of c.puzzle.tick(now, living.map((s) => ({ character: s.character!, x: s.pose.x, z: s.pose.z,
         moved: s.character === held || s.hidden ? 0 : s.moved ?? 0, hidden: !!s.hidden, held: s.character === held })), this.parlour)) this.slip(slip);
+      if (this.rainbow?.open && this.closed.includes('bath')) this.closed = this.closed.filter((id) => id !== 'bath');
     }
     if (c.floor !== HOME || this.red.thermostat !== 'hung') return;
     // Not while he is on the stairs or in the doorway, nor while he has someone (he may be walking them in).

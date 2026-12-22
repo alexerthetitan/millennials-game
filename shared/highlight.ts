@@ -58,6 +58,12 @@ export function useLabel(target: { kind: UseKind | 'hide' } | undefined, hidden:
   return target?.kind === 'hide' ? controls.hide : controls.use;
 }
 
+/** M-051: USE on this door says that it is locked (floor 1's bathroom, until the unicorn has had enough). */
+export function lockedDoor(state: Pick<Snapshot, 'stairs'>, id: string) {
+  const puzzle = state.stairs?.puzzle;
+  return id === 'bath' && puzzle?.kind === 'rainbow' && !puzzle.open;
+}
+
 /** Act 3's one-line objective: where the thermostat is and what to do about it. `me`: the phone's own player. */
 export function redObjective(state: Pick<Snapshot, 'red' | 'players'> & Partial<Pick<Snapshot, 'heat' | 'stairs'>>, me?: string) {
   const red = state.red;
@@ -89,9 +95,11 @@ export function redObjective(state: Pick<Snapshot, 'red' | 'players'> & Partial<
 /** M-051: what a ghost can do for the living on this floor (a key of `caught.helps`), and whether it would do anything now. */
 export function helpOf(state: Pick<Snapshot, 'stairs'>): PuzzleView['kind'] | undefined {
   const puzzle = state.stairs?.puzzle;
-  return puzzle?.kind === 'adverts' ? puzzle.kind : undefined;
+  return puzzle?.kind === 'adverts' || puzzle?.kind === 'rainbow' && !puzzle.open ? puzzle.kind : undefined;
 }
 export function helpReady(state: Pick<Snapshot, 'stairs' | 'sebi'>) {
+  const puzzle = state.stairs?.puzzle;
+  if (puzzle?.kind === 'rainbow') return puzzle.phase === 'call' && !puzzle.colours;
   // The knock only reaches him before his last flight.
   return state.sebi?.state === 'Stairs' && !!state.sebi.away;
 }

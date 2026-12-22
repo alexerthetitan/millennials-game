@@ -28,7 +28,6 @@ import { readLayout } from '../server/layout.ts';
 import { useLayout } from '../shared/level/layout.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 import { route, sees } from '../server/navigation.ts';
-import { quietPath, TOY_WALK } from '../server/puzzles.ts';
 import { ACTS, CHARACTERS, HZ, ITEMS, PACE, REDROOM, ROUND, STAIRS } from '../shared/constants.ts';
 import { heaters, inRed, landmarks, mountPoint, mounts, onStairs, RED, roomAt, rooms, stairPoints, taps, windows, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { approach, blocked, distanceTo, doorsInReach, heaterInReach, hideSpots, mountStand, spotRoom, targetsInView, throughWall, windowInReach } from '../shared/level/motion.ts';
@@ -52,11 +51,13 @@ const SKILL = { take: .6, wrongClue: .2, searchTicks: 7 * HZ, reactTicks: 1.5 * 
   /** M-032: how long a bot looks into a piece it opened; how near and how far off its facing (radians) the top
    *  floor's anomaly catches its eye; how long it looks around a room; how often a whole visit misses it. */
   lookTicks: 1.5 * HZ, noticeRange: 3.5, noticeAngle: .9, noticeTicks: .5 * HZ, aroundTicks: 3 * HZ, missAnomaly: .2,
-  /** M-042: seconds of reading and talking before anybody moves (alone: reading only); the pace between the toys and
-   *  how often a crossing is careless; how long the TV's warning takes to sink in, and how long when they miss it (the
+  /** M-042: seconds of reading and talking before anybody moves (alone: reading only); how long the TV's warning takes to sink in, and how long when they miss it (the
    *  grace ends 1 s after it starts), and how often they do; looking at a digit and saying it; typing a code, and how often a digit is wrong. */
-  talkTicks: 4 * HZ, readTicks: 2 * HZ, toyPace: .4, careless: .35, freezeTicks: [.3 * HZ, .8 * HZ], lateTicks: [1 * HZ, 1.6 * HZ], late: .15, unaware: .5,
+  talkTicks: 4 * HZ, readTicks: 2 * HZ, freezeTicks: [.3 * HZ, .8 * HZ], lateTicks: [1 * HZ, 1.6 * HZ], late: .15, unaware: .5,
   digitTicks: 2.5 * HZ, typeTicks: 3.5 * HZ, wrongCode: .15,
+  /** M-051: how far around it a bot takes in the unicorn's colours, how often it gets a square wrong, how long until it runs
+   *  (and how much longer each next one takes). */
+  colourRange: 4.5, colourSlip: .12, runAfter: [.7 * HZ, .25 * HZ],
   /** M-044: reading a notebook page out loud (the phone shows nothing else meanwhile). */
   pageTicks: 8 * HZ } as const;
 /** M-044: PAGES=0: nobody looks for the notebook's pages. */
@@ -159,8 +160,10 @@ interface Bot {
   /** M-032: the piece it is searching or the lookout it is looking around from, how long it still looks, and how
    *  long the anomaly has been in front of it. */
   piece?: string; lookout?: string; look: number; notice: number;
-  /** M-042: its way through the toys, and the TV tick it stops at (`still`) once the warning has sunk in. */
-  quiet?: { to: Point; path: Point[]; loud: Point[] }; warned?: number; still: number;
+  /** M-051: the colours it keeps in mind (of the round dealt at tick `dealt`), the square it runs to. */
+  colours?: number[]; dealt?: number; square?: Point;
+  /** The TV tick it stops at (`still`) once the warning has sunk in. */
+  warned?: number; still: number;
   /** The digit of the padlock it has gone for. */
   digit?: number;
   /** M-044: how long the page has been up. */
@@ -204,7 +207,7 @@ export function drive(room: Room, sockets: string[], index: number) {
     return { x: (next.x - pose.x) / d * pace, z: (next.z - pose.z) / d * pace, yaw: face(pose, next), there: false };
   }
 
-  /** M-042: a walk on the climb. Through the toys it keeps to the quiet path; in Bunica's room it stops for the adverts (once it has learnt that). */
+  /** M-042: a walk on the climb: in Bunica's room it stops for the adverts (once it has learnt that). */
   function step(bot: Bot, pose: Point, to: Point, state: Snapshot, tick: number) {
     const puzzle = state.stairs!.puzzle;
     if (puzzle?.kind === 'adverts') {
@@ -224,32 +227,26 @@ export function drive(room: Room, sockets: string[], index: number) {
         return { x: 0, z: 0, yaw: face(pose, to), there: false };
       }
     }
-    if (puzzle?.kind !== 'toys') return walk(bot, pose, to);
-    // The toys lie between the front door and the bathroom; anywhere else (the slippers fell elsewhere) it just walks.
-    const end = onStairs(to) ? TOY_WALK.from : TOY_WALK.to, start = onStairs(to) ? TOY_WALK.to : TOY_WALK.from;
-    const there = roomAt(pose) === roomAt(to) && onStairs(pose) === onStairs(to);
-    if (there || !onStairs(to) && roomAt(to) !== 'bath') { bot.quiet = undefined; return walk(bot, pose, to); }
-    if (roomAt(pose) !== 'hall' || onStairs(pose)) {
-      bot.quiet = undefined;
-      return walk(bot, pose, !onStairs(pose) && roomAt(pose) !== 'bath' ? to : far(pose, start) < .3 ? end : start);
+    return walk(bot, pose, to);
+  }
+
+  /** M-051, the rainbow floor: it looks at the colours (now and then it gets one wrong), waits in the middle and runs. */
+  function dance(bot: Bot, i: number, puzzle: Extract<NonNullable<NonNullable<Snapshot['stairs']>['puzzle']>, { kind: 'rainbow' }>, pose: Point, tick: number) {
+    const squares = Array.from({ length: puzzle.squares.length / 2 }, (_, n) => ({ x: puzzle.squares[n * 2] / 100, z: puzzle.squares[n * 2 + 1] / 100 }));
+    if (puzzle.phase === 'show' && puzzle.colours && bot.dealt !== puzzle.since) {
+      bot.dealt = puzzle.since;
+      // What it keeps in mind: a few of the squares, those around it best.
+      bot.colours = squares.map((at, n) => far(at, pose) < SKILL.colourRange && random() > SKILL.colourSlip ? puzzle.colours![n] : -1);
     }
-    if (bot.quiet?.to !== end) {
-      // Said aloud by the phone that sees them; a careless crossing overlooks a few.
-      const toys = Array.from({ length: puzzle.toys.length / 2 }, (_, n) => ({ x: puzzle.toys[n * 2] / 100, z: puzzle.toys[n * 2 + 1] / 100 }));
-      const avoid = puzzle.squeaky.map((n) => toys[n]);
-      if (random() < SKILL.careless) avoid.splice(Math.floor(random() * avoid.length), 4);
-      const path = quietPath(avoid, .42, pose, end);
-      bot.quiet = { to: end, loud: avoid, path: path.length ? path : quietPath(avoid, .3, pose, end) };
+    if (puzzle.phase === 'call' && tick - puzzle.since >= SKILL.runAfter[0] + i * SKILL.runAfter[1]) {
+      const known = squares.filter((_, n) => bot.colours?.[n] === puzzle.call).sort((a, b) => far(a, pose) - far(b, pose));
+      // It has forgotten: it follows somebody, or guesses.
+      if (!bot.square) bot.square = known[0] ?? bots.find((b, k) => k !== i && b.square)?.square ?? squares[Math.floor(random() * squares.length)];
+      return walk(bot, pose, bot.square, true);
     }
-    const path = bot.quiet.path;
-    // The ordinary walk plans anew from where this one ends.
-    if (path.length) bot.path = [];
-    while (path.length && far(pose, path[0]) < .12) path.shift();
-    if (!path.length || far(pose, path[0]) > .6) { if (far(pose, end) > .5) bot.quiet = undefined; return walk(bot, pose, to); }
-    const at = path[0], d = far(pose, at);
-    // Slowly only where one that squeaks is near.
-    const pace = bot.quiet.loud.some((toy) => far(toy, pose) < .9) ? SKILL.toyPace : .6;
-    return { x: (at.x - pose.x) / d * pace, z: (at.z - pose.z) / d * pace, yaw: face(pose, at), there: false };
+    if (puzzle.phase === 'call' || puzzle.phase === 'check') return { x: 0, z: 0, yaw: 0 };
+    bot.square = undefined;
+    return walk(bot, pose, squares[[2, 3, 1, 4][i]] ?? squares[0]);
   }
 
   /** M-032: what a living bot does on the climb when nothing is after it. */
@@ -280,6 +277,7 @@ export function drive(room: Room, sockets: string[], index: number) {
       // They read the goal and tell each other what their phones say.
       if (tick - visit.at < (bots.filter((_, k) => able(k)).length > 1 ? SKILL.talkTicks : SKILL.readTicks)) return walk(bot, pose, stairPoints.arrive[i]);
       const hands = bots.map((_, k) => k).filter(able);
+      if (puzzle?.kind === 'rainbow' && !puzzle.open) return dance(bot, i, puzzle, pose, tick);
       if (puzzle?.kind === 'lock' && !puzzle.open) {
         // First the digits this phone sees; then the one nearest to the lock types what was said.
         const left = puzzle.digits.filter((d) => !visit.told.has(d.place) && !bots.some((b, k) => k !== i && able(k) && b.digit === d.place));
@@ -445,7 +443,7 @@ export function drive(room: Room, sockets: string[], index: number) {
     const climbing = !!stairs && stairs.floor < HOME;
     if (stairs && stairs.since !== visit.since) {
       visit = { since: stairs.since, searched: new Set(), visited: new Set(), blind: random() < SKILL.missAnomaly, finder: -1, at: tick, told: new Map(), slipped: 0, wrong: random() < SKILL.wrongCode };
-      for (const bot of bots) { bot.piece = bot.lookout = bot.radiator = bot.quiet = bot.warned = undefined; bot.notice = 0; bot.path = []; }
+      for (const bot of bots) { bot.piece = bot.lookout = bot.radiator = bot.square = bot.dealt = bot.warned = undefined; bot.notice = 0; bot.path = []; }
       lastSeen = stairPoints.below;
     }
     // The TV names the new room for 2 s: the team catches it or not (then someone has to go and look).
@@ -697,8 +695,8 @@ export function drive(room: Room, sockets: string[], index: number) {
     }
     // M-042: TRACE3=<round>: the climb second by second.
     if (process.env.TRACE3 === String(index) && state.stairs && tick % HZ === 0) {
-      console.log(tick, 'floor', state.stairs.floor, sebi.state, state.stairs.found ? 'found' : '', JSON.stringify({ ...state.stairs.puzzle, toys: undefined }), '|',
-        bots.map((b, k) => `${(onStairs(sessions[k].pose) ? 'stairs' : roomAt(sessions[k].pose))}:${sessions[k].pose.x.toFixed(2)},${sessions[k].pose.z.toFixed(2)}${b.quiet ? ' q' + b.quiet.path.length : ''}${state.players[k].hidden ? ':hid' : ''}${state.players[k].held ? ':held' : ''}${state.players[k].ghost ? ':ghost' : ''} ${b.piece ?? ''}`).join(' | '));
+      console.log(tick, 'floor', state.stairs.floor, sebi.state, state.stairs.found ? 'found' : '', JSON.stringify({ ...state.stairs.puzzle, squares: undefined }), '|',
+        bots.map((b, k) => `${(onStairs(sessions[k].pose) ? 'stairs' : roomAt(sessions[k].pose))}:${sessions[k].pose.x.toFixed(2)},${sessions[k].pose.z.toFixed(2)}${state.players[k].hidden ? ':hid' : ''}${state.players[k].held ? ':held' : ''}${state.players[k].ghost ? ':ghost' : ''} ${b.piece ?? ''}`).join(' | '));
     }
     return state;
   }

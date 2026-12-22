@@ -12,6 +12,8 @@ import type { Puzzle, Slip, Step } from './puzzles.ts';
 /** What she can do to the flat. */
 export interface Parlour {
   closed: readonly string[];
+  /** M-051: Sebi is after them (the rainbow floor waits). */
+  hunted: boolean;
   lamp(on: boolean): void;
   /** Her armchair is in the way, or not. */
   chair(solid: boolean): void;

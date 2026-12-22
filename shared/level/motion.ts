@@ -47,9 +47,6 @@ export function stepAside(id: string, at: Point, closed: string[], others: reado
   return undefined;
 }
 
-/** Nothing solid within `r` of `at` (doors not counted): room for a thing lying on the floor (M-042). */
-export const clearFloor = (at: Point, r: number) => !solids.some((box) => distanceTo(at, box) < r);
-
 /** The nearest free floor to `at` (rings of 5 cm, up to 3 m), on the same side of the red-room line; `at` itself
  *  when it is free or nothing is. For a pose a new furniture layout has put inside a piece (M-025 step 0). */
 export function freeNear(at: Point, closed: string[]): Point {

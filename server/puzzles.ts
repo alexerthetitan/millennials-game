@@ -1,114 +1,17 @@
 // M-042: the puzzle of one floor of the climb. Every screen gets the same `view` (M-051: no secrets). The Room feeds it the
 // players' steps (tick) and makes the noise for each mistake (Slip).
-import { PUZZLE } from '../shared/constants.ts';
-import { doors, FRONT_OPEN, frontDoor, roomAt, type Point, type RoomId } from '../shared/level/apartment.ts';
-import { blocked, clearFloor, distanceTo } from '../shared/level/motion.ts';
+import { PUZZLE, RAINBOW } from '../shared/constants.ts';
+import { FRONT_OPEN, onStairs, roomAt, type Point, type RoomId } from '../shared/level/apartment.ts';
+import { blocked } from '../shared/level/motion.ts';
+import { COLOURS } from '../shared/rainbow.ts';
 import { DIGIT_ROOMS, type Floor } from '../shared/level/stairs.ts';
 import type { Character } from '../shared/constants.ts';
 import type { MistakeView, PuzzleView } from '../shared/protocol.ts';
 import { Adverts, type Parlour } from './granny.ts';
-import { route } from './navigation.ts';
 
 export type Slip = Pick<MistakeView, 'kind' | 'x' | 'z'>;
 /** A living, connected player this tick; `moved`: metres they walked by themselves; `held`: Sebi has them. */
 export interface Step extends Point { character: Character; moved: number; hidden?: boolean; held?: boolean }
-
-/** The hall's two ends of the walk the toys lie on: just inside the front door, and in front of the bathroom's. */
-export const TOY_WALK = { from: { x: 7.95, z: 10.05 }, to: { x: 5.85, z: 4.05 } } as const;
-const GRID = .05, LEFT = 5.2, TOP = 3.9, COLS = 66, ROWS = 128;
-const spot = (i: number): Point => ({ x: LEFT + i % COLS * GRID, z: TOP + Math.floor(i / COLS) * GRID });
-const apart = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
-
-/** The hall's floor a player can stand on. Not kept: the furniture may move between two climbs (M-025). */
-function hallFloor() {
-  const free = new Uint8Array(COLS * ROWS);
-  for (let i = 0; i < free.length; i++) { const at = spot(i); free[i] = Number(roomAt(at) === 'hall' && !blocked(at, [FRONT_OPEN])); }
-  return free;
-}
-
-/** The shortest walk through the hall that stays `clear` metres from every one of `avoid`; empty when there is none. */
-export function quietPath(avoid: readonly Point[], clear: number = PUZZLE.quiet, from: Point = TOY_WALK.from, to: Point = TOY_WALK.to, free = hallFloor()): Point[] {
-  const open = free.slice();
-  const r = Math.ceil(clear / GRID);
-  for (const at of avoid) {
-    const x0 = Math.round((at.x - LEFT) / GRID), z0 = Math.round((at.z - TOP) / GRID);
-    for (let z = Math.max(0, z0 - r); z <= Math.min(ROWS - 1, z0 + r); z++) for (let x = Math.max(0, x0 - r); x <= Math.min(COLS - 1, x0 + r); x++) {
-      const dx = LEFT + x * GRID - at.x, dz = TOP + z * GRID - at.z;
-      if (dx * dx + dz * dz < clear * clear) open[z * COLS + x] = 0;
-    }
-  }
-  const nearest = (at: Point) => {
-    let best = -1, distance = .5;
-    const x0 = Math.round((at.x - LEFT) / GRID), z0 = Math.round((at.z - TOP) / GRID);
-    for (let z = Math.max(0, z0 - 10); z <= Math.min(ROWS - 1, z0 + 10); z++) for (let x = Math.max(0, x0 - 10); x <= Math.min(COLS - 1, x0 + 10); x++) {
-      const i = z * COLS + x, d = open[i] ? apart(spot(i), at) : Infinity;
-      if (d < distance) { best = i; distance = d; }
-    }
-    return best;
-  };
-  const start = nearest(from), end = nearest(to);
-  if (start < 0 || end < 0) return [];
-  const parent = new Int32Array(open.length).fill(-1), queue = [start];
-  parent[start] = start;
-  for (let i = 0; i < queue.length && parent[end] < 0; i++) {
-    const at = queue[i], x = at % COLS;
-    for (const next of [x ? at - 1 : -1, x < COLS - 1 ? at + 1 : -1, at - COLS, at + COLS]) {
-      if (next < 0 || next >= open.length || !open[next] || parent[next] >= 0) continue;
-      parent[next] = at;
-      queue.push(next);
-    }
-  }
-  if (parent[end] < 0) return [];
-  const path = [spot(end)];
-  for (let at = end; at !== start; at = parent[at]) path.push(spot(parent[at]));
-  return path.reverse();
-}
-
-/** A new floor of toys: all alike, half of them squeak. There is always a quiet path (0.8 m wide, both ways), and as a
- *  rule none past all the toys: somebody has to say which ones may be stepped on. */
-export function layToys(random: () => number = Math.random): { toys: Point[]; squeaky: number[] } {
-  const free = hallFloor(), walk = route(TOY_WALK.from, TOY_WALK.to);
-  const leaves = [frontDoor, ...doors.map((d) => d.box)];
-  // Room for a toy: off the walls and the doorways, along the walk.
-  const places: Point[] = [];
-  for (let i = 0; i < free.length; i++) {
-    const at = spot(i);
-    if (roomAt(at) === 'hall' && clearFloor(at, .11) && leaves.every((box) => distanceTo(at, box) > .32) && walk.some((p) => apart(p, at) < 1.1)) places.push(at);
-  }
-  const shuffled = () => {
-    const list = [...places];
-    for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
-    return list;
-  };
-  let best: { toys: Point[]; squeaky: number[] } | undefined;
-  for (let turn = 0; turn < 12; turn++) {
-    const loud: Point[] = [], soft: Point[] = [];
-    const fits = (at: Point) => [...loud, ...soft].every((o) => apart(o, at) >= PUZZLE.gap);
-    let tries = 0;
-    for (const at of shuffled()) {
-      if (loud.length === PUZZLE.squeaky || tries >= 60) break;
-      if (!fits(at)) continue;
-      tries++;
-      if (quietPath([...loud, at], PUZZLE.quiet, TOY_WALK.from, TOY_WALK.to, free).length) loud.push(at);
-    }
-    const want = PUZZLE.toys - PUZZLE.squeaky;
-    let past = quietPath([...loud, ...soft], PUZZLE.step, TOY_WALK.from, TOY_WALK.to, free);
-    while (past.length && soft.length < want) {
-      const on = past.filter((at) => fits(at) && clearFloor(at, .11) && leaves.every((box) => distanceTo(at, box) > .32));
-      if (!on.length) break;
-      soft.push(on[Math.floor(random() * on.length)]);
-      past = quietPath([...loud, ...soft], PUZZLE.step, TOY_WALK.from, TOY_WALK.to, free);
-    }
-    for (const at of shuffled()) if (soft.length < want && fits(at)) soft.push(at);
-    // Mixed, so that a toy's number says nothing.
-    const all = [...loud.map((at) => ({ at, loud: true })), ...soft.map((at) => ({ at, loud: false }))];
-    for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [all[i], all[j]] = [all[j], all[i]]; }
-    const laid = { toys: all.map((t) => t.at), squeaky: all.flatMap((t, i) => t.loud ? [i] : []) };
-    if (!best || laid.toys.length > best.toys.length) best = laid;
-    if (loud.length === PUZZLE.squeaky && soft.length === want && !past.length) return laid;
-  }
-  return best!;
-}
 
 export interface Puzzle {
   /** One tick: the mistakes made in it. `flat`: what Bunica can do to it. */
@@ -119,38 +22,118 @@ export interface Puzzle {
 }
 /** The puzzle of floor `id`, from tick `now` on. */
 export function puzzleOf(id: Floor['id'], now: number, random: () => number = Math.random): Puzzle {
-  return id === 'unicorn' ? new Toys(random) : id === 'bunica' ? new Adverts(now, random) : new Lock(random);
+  return id === 'unicorn' ? new Rainbow(now, random) : id === 'bunica' ? new Adverts(now, random) : new Lock(random);
 }
 
-/** Floor 1: some of the toys on the hall's floor squeak; every screen shows which. */
-export class Toys implements Puzzle {
-  readonly toys: Point[];
-  readonly squeaky: number[];
-  /** The squeaky toys each player stands on: one squeaks again only after they stepped off it. */
-  private under = new Map<Character, Set<number>>();
+/** Floor 1: the hall's squares, five colours, each on two of them at least. They light up, go grey, and the unicorn calls one:
+ *  a round counts when all the living stand on it. It always ends: after RAINBOW.most rounds the door opens anyway. */
+export class Rainbow implements Puzzle {
+  private readonly random: () => number;
+  readonly squares: Point[];
+  private readonly flatSquares: readonly number[];
+  colours: number[] = [];
+  phase: 'idle' | 'show' | 'grey' | 'call' | 'check' = 'idle';
+  call = 0;
+  open = false;
+  private since: number;
+  private entered?: number;
+  private wrong: Character[] = [];
+  private counted = false;
+  private glimpse = 0;
+  private now: number;
+  good = 0;
+  rounds = 0;
 
-  constructor(random: () => number = Math.random) {
-    ({ toys: this.toys, squeaky: this.squeaky } = layToys(random));
+  constructor(now: number, random: () => number = Math.random) {
+    this.random = random;
+    this.since = this.now = now;
+    this.squares = hallSquares();
+    this.flatSquares = this.squares.flatMap(({ x, z }) => [Math.round(x * 100), Math.round(z * 100)]);
   }
 
-  tick(_now: number, players: readonly Step[]): Slip[] {
-    const slips: Slip[] = [];
-    for (const { character, x, z, moved } of players) {
-      const was = this.under.get(character), on = new Set<number>();
-      for (const i of this.squeaky) {
-        const d = apart(this.toys[i], { x, z });
-        if (d < PUZZLE.step || was?.has(i) && d < PUZZLE.step + .08) on.add(i);
+  /** The square somebody stands on (its number), or -1. */
+  on(at: Point): number {
+    let best = -1, near: number = RAINBOW.reach;
+    this.squares.forEach((s, i) => {
+      const d = Math.max(Math.abs(s.x - at.x), Math.abs(s.z - at.z));
+      if (d <= near) { best = i; near = d; }
+    });
+    return roomAt(at) === 'hall' ? best : -1;
+  }
+
+  private to(phase: Rainbow['phase'], now: number) { this.phase = phase; this.since = now; }
+
+  tick(now: number, players: readonly Step[], flat: Parlour): Slip[] {
+    this.now = now;
+    if (this.open) return [];
+    const into = now - this.since;
+    if (this.phase === 'idle') {
+      if (this.entered === undefined) {
+        if (players.some((p) => !onStairs(p))) this.entered = now;
+        return [];
       }
-      this.under.set(character, on);
-      const fresh = [...on].find((i) => !was?.has(i));
-      if (fresh !== undefined && moved > 0) slips.push({ kind: 'toys', x: this.toys[fresh].x, z: this.toys[fresh].z });
+      const all = players.length > 0 && players.every((p) => roomAt(p) === 'hall' || p.hidden || p.held);
+      const ready = this.rounds ? into >= RAINBOW.restTicks : now >= this.entered + PUZZLE.helloTicks && (all || now >= this.entered + RAINBOW.startTicks);
+      // Not while he hunts them: it goes on when he is calm.
+      if (!ready || flat.hunted) return [];
+      this.colours = this.deal();
+      this.wrong = [];
+      this.to('show', now);
+    } else if (this.phase === 'show' && into >= RAINBOW.showTicks) this.to('grey', now);
+    else if (this.phase === 'grey' && into >= RAINBOW.greyTicks) {
+      const others = COLOURS.map((_, i) => i).filter((i) => !this.rounds || i !== this.call);
+      this.call = others[Math.floor(this.random() * others.length)];
+      this.to('call', now);
+    } else if (this.phase === 'call' && into >= RAINBOW.runTicks) {
+      // Whoever hides, or whom Sebi has, is not judged.
+      const judged = players.filter((p) => !p.hidden && !p.held), off = judged.filter((p) => this.colours[this.on(p)] !== this.call);
+      this.wrong = off.map((p) => p.character);
+      this.counted = judged.length > 0 && !off.length;
+      this.rounds++;
+      if (this.counted) this.good++;
+      this.to('check', now);
+      if (off.length) return [{ kind: 'rainbow', x: off[0].x, z: off[0].z }];
+    } else if (this.phase === 'check' && into >= RAINBOW.checkTicks) {
+      this.open = this.good >= RAINBOW.need || this.rounds >= RAINBOW.most;
+      this.to('idle', now);
     }
-    return slips;
+    return [];
+  }
+
+  private deal() {
+    const list = this.squares.map((_, i) => i < COLOURS.length * 2 ? i % COLOURS.length : Math.floor(this.random() * COLOURS.length));
+    for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(this.random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
+    return list;
+  }
+
+  /** A ghost's help: the colours once more, while the living run. */
+  help(now: number) {
+    if (this.phase !== 'call' || now < this.glimpse) return false;
+    this.glimpse = now + RAINBOW.glimpseTicks;
+    return true;
   }
 
   view(): PuzzleView {
-    return { kind: 'toys', squeaky: [...this.squeaky], toys: this.toys.flatMap(({ x, z }) => [Math.round(x * 100), Math.round(z * 100)]) };
+    const lit = this.phase === 'show' || this.phase === 'check' || this.phase === 'call' && this.now < this.glimpse;
+    return { kind: 'rainbow', phase: this.phase, since: this.since, squares: this.flatSquares, ...(lit ? { colours: [...this.colours] } : {}),
+      ...(this.phase === 'call' || this.phase === 'check' ? { call: this.call } : {}), ...(this.phase === 'check' && this.wrong.length ? { wrong: [...this.wrong] } : {}),
+      ...(this.phase === 'check' && this.counted ? { counted: true } : {}), ...(this.open ? { open: true } : {}) };
   }
+}
+
+/** Where the hall's squares may lie (their middles): the nook, the cross hall, both corridors. */
+const SQUARES: readonly Point[] = [{ x: 5.4, z: 4.3 }, { x: 5.9, z: 5.2 }, { x: 5.9, z: 6.1 }, { x: 6.8, z: 6.05 }, { x: 7.85, z: 6.1 }, { x: 7.9, z: 5.2 },
+  ...[7, 7.9, 8.8, 9.7].flatMap((z) => [{ x: 5.9, z }, { x: 7.85, z }])];
+/** Those a player can stand on. Not kept: the furniture may move between two climbs (M-025). */
+function hallSquares() {
+  return SQUARES.filter((s) => {
+    let free = 0;
+    for (let x = -.4; x <= .41; x += .1) for (let z = -.4; z <= .41; z += .1) {
+      const at = { x: s.x + x, z: s.z + z };
+      if (roomAt(at) === 'hall' && !blocked(at, [FRONT_OPEN, 'bath'])) free++;
+    }
+    return free >= 8;
+  });
 }
 
 /** Floor 3: the key is behind a padlock. Its three digits are on the walls of three rooms. */
