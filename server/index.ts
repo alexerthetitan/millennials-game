@@ -2,13 +2,24 @@ import { randomInt } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
 import { networkInterfaces } from 'node:os';
+import { fileURLToPath } from 'node:url';
 import { PORT, TICK_MS } from '../shared/constants.ts';
 import { bind, HEARTBEAT, type Hub } from './bind.ts';
+import { errorLog } from './errors.ts';
 import { Room } from './room.ts';
 import { readLayout, watchLayout } from './layout.ts';
 import { currentLayout, useLayout } from '../shared/level/layout.ts';
 
 const require = createRequire(import.meta.url);
+// M-046: whatever nobody caught is logged and the round goes on. Before the server listens (the port is taken) it is the
+// end, as ever: there is no round yet.
+const failed = errorLog(fileURLToPath(new URL('../logs/server-errors.log', import.meta.url)));
+let listening = false;
+process.on('uncaughtException', (error) => {
+  if (listening) { failed(error, 'uncaught'); return; }
+  console.error(error);
+  process.exit(1);
+});
 const { Server } = require('socket.io');
 const QRCode = require('qrcode-terminal/vendor/QRCode');
 const interfaces = networkInterfaces();
@@ -42,8 +53,9 @@ watchLayout((layout) => {
   room.relayout();
   io.to('layout').emit('layout', layout ?? null);
 });
-const tick = bind(io, room, url, matrix, { layout: currentLayout });
+const tick = bind(io, room, url, matrix, { layout: currentLayout, failed });
 http.listen(PORT, '0.0.0.0', () => {
+  listening = true;
   console.log('\nHost     http://' + lan + ':5173/\nPhone    ' + url + '\nRoom     ' + room.code + '\n');
   setInterval(tick, TICK_MS);
 });

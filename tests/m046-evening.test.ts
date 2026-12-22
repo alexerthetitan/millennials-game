@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
 import { bind, type Hub } from '../server/bind.ts';
+import { errorLog } from '../server/errors.ts';
 import { TakeDeck } from '../server/lecture.ts';
 import { Room } from '../server/room.ts';
 import { HZ, type Character } from '../shared/constants.ts';
@@ -102,11 +106,11 @@ test('a phone given up after a ping it never answered has used that time already
 // ── Step 3: pause ────────────────────────────────────────────────────────────────────────────────────────────────
 type Handler = (...args: unknown[]) => unknown;
 /** The server's shell with fake pages: `page(id, host)` connects one and returns its messages. */
-function served(room: Room) {
+function served(room: Room, failed?: (error: unknown, where: string) => void) {
   let connect: Parameters<Hub['on']>[1] = () => {};
   const states: Snapshot[] = [];
   const hub: Hub = { on: (_event, handle) => { connect = handle; }, to: () => ({ emit: (name: string, state: Snapshot) => { if (name === 'state') states.push(state); } }) as never };
-  const tick = bind(hub, room, 'url', 'qr');
+  const tick = bind(hub, room, 'url', 'qr', { failed });
   return { tick, states, page(id: string, port = 5174) {
     const handlers: Record<string, Handler[]> = {};
     connect({ id, handshake: { headers: { origin: 'http://x:' + port } }, join() {}, emit() {},
@@ -181,4 +185,56 @@ test('the round’s clock stands still in a pause: nothing is late after it, the
   assert.equal(clock.sample(start + 60 + 100).tick, 100, 'no jump: still the usual 100 ms behind');
   await new Promise((done) => setTimeout(done, 60));
   assert.equal(ran, 1);
+});
+
+// ── Step 4: one error ────────────────────────────────────────────────────────────────────────────────────────────
+test('a tick that throws does not stop the next one, a broken message does not stop the room, and tests still see both', () => {
+  const room = new Room('EVEN'), errors: string[] = [];
+  const { tick, states, page } = served(room, (error, where) => errors.push(where + ': ' + (error as Error).message));
+  const tv = page('tv', 5173), alex = page('a');
+  alex('join', 'EVEN', null, () => {});
+  alex('pick', 'alex', () => {});
+  tv('navigate', 1, () => {});
+  tick();
+  const honest = room.tick.bind(room), at = room.snapshot().tick;
+  room.tick = () => { room.tick = honest; throw new Error('once'); };
+  const sent = states.length;
+  tick();
+  tick();
+  assert.deepEqual(errors, ['tick: once']);
+  assert.equal(room.snapshot().tick, at + 1);
+  assert.equal(states.length, sent + 2, 'the screens get their picture in both');
+  const pick = room.pick;
+  room.pick = () => { throw new Error('broken'); };
+  const replies: unknown[] = [];
+  alex('pick', 'rada', (reply: unknown) => replies.push(reply));
+  assert.deepEqual(replies, [{ ok: false, error: 'invalid' }], 'the phone is not left waiting');
+  room.pick = pick;
+  // Rubbish in every message.
+  for (const rubbish of [undefined, null, 7, 'x', {}, [], { kind: {} , yaw: 0, id: {} }, { x: {}, z: null, yaw: NaN }]) {
+    for (const name of ['input', 'interact', 'answer', 'unlock', 'ghost', 'vote', 'advise', 'device', 'fold', 'ready', 'loaded', 'join', 'pick', 'adita', 'probe']) alex(name, rubbish, rubbish);
+    for (const name of ['navigate', 'mode', 'pause', 'edit', 'calm', 'recap', 'scared']) if (name !== 'navigate' || rubbish !== 'x') tv(name, rubbish, rubbish);
+    tick();
+  }
+  assert.ok(room.playing && room.snapshot().tick > at + 5);
+  // Without the server's shell nothing is caught.
+  const loud = new Room('EVEN'), bare = served(loud);
+  loud.sweep = () => { throw new Error('loud'); };
+  assert.throws(() => bare.tick(), /loud/);
+});
+
+test('the same error is written once per 10 s, with its stack', () => {
+  let now = 0;
+  const dir = mkdtempSync(join(tmpdir(), 'm046-')), lines: string[] = [];
+  const log = errorLog(join(dir, 'logs', 'errors.log'), { now: () => now, print: (text) => lines.push(text) });
+  const fail = (text: string) => new Error(text);
+  for (; now < 10_000; now += 50) log(fail('again ' + now), 'tick');
+  assert.equal(lines.length, 1);
+  assert.match(lines[0], /tick: Error: again 0\n\s+at /);
+  log(new TypeError('other'), 'tick');
+  assert.equal(lines.length, 2, 'another error is not held back');
+  log(fail('again'), 'tick');
+  assert.match(lines[2], /199 more/);
+  assert.equal(readFileSync(join(dir, 'logs', 'errors.log'), 'utf8'), lines.join('\n') + '\n');
+  rmSync(dir, { recursive: true });
 });

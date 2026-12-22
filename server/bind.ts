@@ -19,8 +19,18 @@ export interface Hub {
   to(channel: string): Pick<Peer, 'emit'>;
 }
 
-/** `layout`: the furniture layout in force (M-025), sent to every page as it connects. */
-export function bind(io: Hub, room: Room, url: string, qr: string, { layout }: { layout?: () => Layout | undefined } = {}) {
+/** `layout`: the furniture layout in force (M-025), sent to every page as it connects. `failed` (M-046, the real server):
+ *  told of every error in a tick or a message, and everything goes on without it. Tests and sims leave it out: there an
+ *  error is thrown as it is. */
+export function bind(io: Hub, room: Room, url: string, qr: string,
+  { layout, failed }: { layout?: () => Layout | undefined; failed?: (error: unknown, where: string) => void } = {}) {
+  function attempt(where: string, act: () => void, otherwise?: () => void) {
+    if (!failed) { act(); return; }
+    try { act(); } catch (error) {
+      failed(error, where);
+      if (otherwise) attempt(where + ', the reply', otherwise);
+    }
+  }
   // TVs in the F2 layout editor: while any is, the round stands still (no tick, no USE) and says so.
   const editing = new Set<string>();
   // M-046: TVs that paused the round (Esc, "Niveluri"). The same standstill; it ends with the round or with that TV.
@@ -63,15 +73,28 @@ export function bind(io: Hub, room: Room, url: string, qr: string, { layout }: {
     }
   }
   function publish() {
-    io.to('public').emit('state', snapshot());
-    for (const id of phones.keys()) whisper(id);
+    attempt('snapshot', () => io.to('public').emit('state', snapshot()));
+    for (const id of phones.keys()) attempt('private screens', () => whisper(id));
   }
   // M-023: the TV's browser never plays. A join from the same machine and the same browser as an open TV page is
   // refused (another browser on that machine still works, e.g. for tests).
   const hosts = new Map<string, string>();
   const who = (peer: Peer) => peer.handshake.address === undefined ? peer.id
     : peer.handshake.address.replace(/^::ffff:/, '').replace(/^::1$/, '127.0.0.1') + '|' + (peer.handshake.headers['user-agent'] ?? '');
-  io.on('connection', (peer) => {
+  io.on('connection', (page) => {
+    // Every message of this page through attempt(); a reply it waits for comes in any case.
+    const peer: Pick<Peer, 'id' | 'handshake' | 'on' | 'emit' | 'join'> = {
+      id: page.id, handshake: page.handshake,
+      emit: (name, ...args) => page.emit(name, ...args),
+      join: (channel) => page.join(channel),
+      on(name, handler) {
+        page.on(name, ((...args: unknown[]) => {
+          const reply = args.at(-1);
+          attempt('message ' + name, () => (handler as (...args: unknown[]) => void)(...args),
+            typeof reply === 'function' ? () => reply({ ok: false, error: 'invalid' }) : undefined);
+        }) as typeof handler);
+      },
+    };
     peer.on('probe', (reply) => { if (typeof reply === 'function') reply(); });
     // Before anything else: a page builds the flat from it.
     peer.join('layout');
@@ -90,7 +113,7 @@ export function bind(io: Hub, room: Room, url: string, qr: string, { layout }: {
       });
       peer.join('public');
       peer.emit('welcome', room.code, url, qr);
-      peer.emit('state', snapshot());
+      attempt('snapshot', () => peer.emit('state', snapshot()));
       peer.on('edit', (on) => edit(peer.id, on === true));
       // Any TV may go on with it, whichever one paused.
       peer.on('pause', (on) => change(() => { if (on !== true) pausing.clear(); else if (room.playing) pausing.add(peer.id); }));
@@ -167,13 +190,13 @@ export function bind(io: Hub, room: Room, url: string, qr: string, { layout }: {
   return () => {
     if (room.playing && still()) return;
     if (room.playing) {
-      room.tick();
+      attempt('tick', () => room.tick());
       const sting = room.takeSting();
       if (sting !== undefined) io.to('public').emit('sting', sting, room.calm);
       publish();
-    } else {
+    } else attempt('between rounds', () => {
       room.idle();
       if (room.sweep()) publish();
-    }
+    });
   };
 }
