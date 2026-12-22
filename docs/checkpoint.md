@@ -2,7 +2,7 @@
 Card: vault Handoff/Task 40 - Realistic look, normal game.md. Base commit d058efb. Not pushed. Report: vault Codex/Reports/M-040 - report.md.
 - B1 and B2 (reflections, doors, people): d4cc043. B1 floors (stairwell pictures): 0dc9d23. B3 and B5 (TV): 9499507. B4 (phones): 0a2834c. Possessed Sebi fix: 4715075. Opus review fixes: 7f32623. Choices: docs/DECISIONS.md, M-040 part B.
 - Code: shared/characters/ (light.ts and light-data.ts = Cycles' light at 165 spots and both sides of the doors, person.ts = the one material setup, WebGL), host/gpu/person.ts (the same on WebGPU), probeGain and LAMP in host/gpu/kit.ts, `others` in host/quality.ts (feeds out of focus at half rate), wallSheet() and PICTURE in shared/stairwell.ts, grainTexture() in shared/level/model.ts, DETAIL and GLOSS in look.ts, client/lighter.ts (slow phones), aimProbes() and NEW_SPOT in probes.ts. Tests: tests/m040-*.test.ts.
-- A person's WebGPU material reads its own `map` and `color` through nodes: whoever changes a material's picture must check both renderers (the possessed Sebi was lost for a few hours that way).
+- A person's WebGPU material reads its own `map` and `color` through nodes: whoever changes a material's picture must check both renderers (the possessed Sebi was lost that way during this run, fixed in 4715075).
 - New light data after a new bake or layout: `node tools/light/points.ts > points.json`, then tools/light/bake.py (one minute).
 - Scripts: logs/m040b/ (all.sh NAME: every view beside the reference in 70 s; who.sh NAME: people; floors.ts, close.ts, round.out, perf/). Pictures before part B: logs/m040/b0.
 - Left out: eye highlights, cloth normal maps, a 2048 shadow map, doors as shadow casters (reasons in DECISIONS). Nothing to resume.
