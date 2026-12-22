@@ -206,7 +206,7 @@ export function drive(room: Room, sockets: string[], index: number) {
   const all = (room as unknown as { sessions: Map<string, { socket: string | null; pose: Point & { yaw: number } }> }).sessions;
   const sessions = sockets.map((socket) => [...all.values()].find((session) => session.socket === socket)!);
   const stats = { chanceUsed: false, ten: 0, flip: 0, ice: 0, broken: 0, hung: 0, end: 0, lectures: 0, captures: [] as Capture[], ghosts: 0, wrong: 0, windows: 0, lures: 0,
-    opened: 0, offs: 0, moves: 0, radiatorTicks: 0, polls: 0, stars: undefined as number | undefined, changes: '', scares: undefined as Room['scares'] | undefined, result: 'clock' as string,
+    opened: 0, offs: 0, moves: 0, radiatorTicks: 0, polls: 0, stars: undefined as number | undefined, changes: '', scares: undefined as Room['scares'] | undefined, shades: undefined as Room['shades'] | undefined, result: 'clock' as string,
     // M-032: the tick the climb first showed each floor (0 = the front door opens), when it ended (the door shuts),
     // whether the top floor sent them back, the last floor reached, and why a lost round was lost.
     pages: 0, slips: [0, 0, 0], floorAt: [] as number[], climbEnd: 0, hints: 0, slam: 0, all: 0, floor: -1, lost: '',
@@ -927,6 +927,7 @@ function simulate(index: number) {
   }
   Math.random = real;
   bots.stats.scares = room.scares;
+  bots.stats.shades = room.shades;
   return bots.stats;
 }
 
@@ -988,6 +989,8 @@ console.log('captures per round ' + (all.length / rounds).toFixed(2) + ' · firs
 // M-033 B: what the director did (its rules: tests/m033-scares.test.ts).
 const scared = results.flatMap((r) => r.scares && r.flip ? [r.scares] : []), hits = scared.flatMap((s) => s.hits.filter((h) => KINDS.includes(h.id as Scare))), falses = scared.flatMap((s) => s.falses);
 const kindsOf = (list: { id: string }[]) => KINDS.map((k) => k + ' ' + list.filter((h) => h.id === k).length).join(', ');
+const sighted = results.flatMap((r) => r.shades && r.flip ? [r.shades.seen] : []), sightings = sighted.flat();
+console.log('silhouettes in ' + sighted.length + ' rounds: ' + sightings.length + ' (per round ' + [0, 1, 2, 3, 4].map((n) => n + '×' + sighted.filter((s) => s.length === n).length).join(' ') + '), ' + sightings.filter((s) => !s.who).length + ' on the TV, ' + sightings.filter((s) => s.omen).length + ' meant to have a scare after them');
 console.log('scares in ' + scared.length + ' rounds: ' + hits.length + ' (' + kindsOf(hits) + '; per round ' + [0, 1, 2, 3].map((n) => n + '×' + scared.filter((s) => s.hits.filter((h) => KINDS.includes(h.id as Scare)).length === n).length).join(' ')
   + ') · false alarms ' + falses.length + ' (' + kindsOf(falses) + ') · Adiță ' + scared.filter((s) => s.hits.some((h) => h.id === 'adita')).length
   + ' · shortest gap before one, s: ' + Math.min(...scared.flatMap((s) => s.clock.flatMap((c, i) => i && KINDS.includes(c.by as Scare) && s.clock[i - 1].by !== 'catch' ? [(c.tick - s.clock[i - 1].tick) / HZ] : []))).toFixed(0));

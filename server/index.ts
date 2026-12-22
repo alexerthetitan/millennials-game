@@ -8,6 +8,7 @@ import { bind, HEARTBEAT, type Hub } from './bind.ts';
 import { errorLog } from './errors.ts';
 import { Room } from './room.ts';
 import { FALSES, HITS, type Force } from './scares.ts';
+import { shadeSpot } from '../shared/level/shades.ts';
 import type { Scare } from '../shared/protocol.ts';
 import { readLayout, watchLayout } from './layout.ts';
 import { currentLayout, useLayout } from '../shared/level/layout.ts';
@@ -36,10 +37,11 @@ const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 // M-030 step 11: the TV opens on the mode screen; START goes through a loading screen with READY.
 const room = new Room(Array.from({ length: 4 }, () => alphabet[randomInt(alphabet.length)]).join(''), Date.now, { flow: true });
 // Dev: SCARE=mirror/behind npm run dev plays that scare (or false alarm: SCARE=tv/frozen) whenever its moment comes, without the
-// director's clocks. The names: HITS and FALSES in scares.ts.
+// director's clocks. The names: HITS and FALSES in scares.ts. SCARE=shade/hall-west: the black silhouette (SHADE_SPOTS).
 const [scare, variant] = (process.env.SCARE ?? '').split('/');
 if (scare) {
-  if (scare in HITS && (!variant || ([...HITS[scare as Scare], ...FALSES[scare as Scare]] as string[]).includes(variant))) room.force({ scare, variant } as Force);
+  if (scare === 'shade' && shadeSpot(variant)) room.shades.force = variant;
+  else if (scare in HITS && (!variant || ([...HITS[scare as Scare], ...FALSES[scare as Scare]] as string[]).includes(variant))) room.force({ scare, variant } as Force);
   else console.error('SCARE: there is no ' + process.env.SCARE);
 }
 const qr = new QRCode(-1, 0);

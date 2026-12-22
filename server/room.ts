@@ -11,6 +11,7 @@ import { Advice, Ballot, type Reason } from './vote.ts';
 import { Director, watched } from './horror.ts';
 import { Drunk } from './adita.ts';
 import { Scares, type Force, type ScareStage } from './scares.ts';
+import { Shades } from './shades.ts';
 import { Plushes } from './plush.ts';
 import { hitAt, LIFT, LIFT_CLEAR, offWay, placeOn, standStill, type LiftView } from '../shared/adita/story.ts';
 import { lineSeconds } from '../shared/voice-lines.ts';
@@ -172,6 +173,8 @@ export class Room {
   scares = new Scares();
   /** M-033 B: tests and the dev switch (server/index.ts). */
   force(scare?: Force) { this.scares.force = scare; }
+  /** M-033 B: the black silhouette. */
+  shades = new Shades();
   private aware = new Set<string>();
   /** Who last opened each radiator, and who switched the living TV on (the vote's truth). */
   private openedBy = new Map<RoomId, Character>();
@@ -435,6 +438,7 @@ export class Room {
     this.slaps = [];
     this.climb = undefined;
     this.scares = new Scares(this.scares);
+    this.shades = new Shades(this.shades);
     for (const session of this.sessions.values()) {
       session.input = undefined;
       session.ack = undefined;
@@ -879,6 +883,13 @@ export class Room {
     return this.scares.take().map(({ to, omen }) => ({ omen, to: to && [...this.sessions.values()].find((s) => s.character === to)?.socket }))
       .filter((o, i, all) => o.to !== null && (o.to || all[i].omen.scare === 'tv'));
   }
+  /** The same for the silhouette; a phone that is not there is not told. */
+  takeShades() {
+    return this.shades.take().flatMap(({ to, shade }) => {
+      const socket = to && [...this.sessions.values()].find((s) => s.character === to)?.socket;
+      return to && !socket ? [] : [{ shade, to: socket || undefined }];
+    });
+  }
 
   /** M-027: doors nobody opens right now (a barricade holding). */
   private get locked(): string[] {
@@ -979,7 +990,12 @@ export class Room {
       this.catches.set(character, (this.catches.get(character) ?? 0) + 1);
       if (this.round.act === 3) this.scares.caught(character, released.some((r) => r.character === character && r.outcome === 'ghost'), this.stage());
     }
-    if (this.sebi && this.ejects) this.scares.tick(this.stage());
+    if (this.sebi && this.ejects) {
+      const stage = this.stage();
+      this.shades.tick(stage, this.scares);
+      // One thing at a time.
+      this.scares.tick(this.shades.on ? { ...stage, calm: false } : stage);
+    }
     this.votes();
     this.reading();
     for (const { character, outcome, asked, perfect } of released) {

@@ -12,8 +12,8 @@ export type DoublePose = 'stand' | 'stare' | 'face' | 'reach';
 export interface Double {
   readonly root: THREE.Group;
   pose(name: DoublePose, more?: { mouth?: number; turn?: number }): void;
-  /** On his feet, facing `yaw` (forward is -sin, -cos). `size`: 1 is his own. */
-  stand(x: number, y: number, z: number, yaw: number, size?: number): void;
+  /** On his feet, facing `yaw` (forward is -sin, -cos). `size`: 1 is his own. `thin`: flat like paper, to fit behind a window. */
+  stand(x: number, y: number, z: number, yaw: number, size?: number, thin?: number): void;
   /** Before a camera, looking into it: the face or the palm `far` metres away, `x` right and `y` up from the middle of the picture,
    *  turned by `roll`. Drawn small and close (it looks the same), so nothing of the flat is ever between. */
   before(camera: THREE.Camera, part: 'face' | 'hand', far: number, x?: number, y?: number, roll?: number, near?: number): void;
@@ -61,8 +61,8 @@ export function createDouble(model: THREE.Group, idle: THREE.AnimationClip | und
       const weights: Record<string, number> = { horror_stare: 1, eyes_wide: name === 'face' ? .7 : .4, viseme_D: mouth };
       for (const mesh of faces) for (const [key, i] of Object.entries(mesh.morphTargetDictionary!)) mesh.morphTargetInfluences![i] = weights[key] ?? 0;
     },
-    stand(x, y, z, yaw, size = 1) {
-      root.scale.setScalar(size);
+    stand(x, y, z, yaw, size = 1, thin = 1) {
+      root.scale.set(size, size, size * thin);
       root.position.set(x, y, z);
       root.rotation.set(0, yaw, 0, 'YXZ');
       root.updateMatrixWorld(true);

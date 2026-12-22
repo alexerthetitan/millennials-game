@@ -19,12 +19,13 @@ import { createOutline, createPeopleOutline, PEOPLE_LAYER } from './outline.ts';
 import { createTilt } from './hits.ts';
 import { BLOOD, createBlood, grabbed } from './blood.ts';
 import { createOmens, HIT } from './omens.ts';
+import { createShades } from './shades.ts';
 import { roundNow } from '../shared/pause.ts';
 import { lectureScreen } from './lecture.ts';
 import { keypad } from './keypad.ts';
 import { pageScreen } from './page.ts';
 import { pollCard } from './poll.ts';
-import type { Omen, PageView, Snapshot } from '../shared/protocol.ts';
+import type { Omen, PageView, Shade, Snapshot } from '../shared/protocol.ts';
 import { caught, controls, desktop as keyboard, hiding, itemNames, lockup, monitor, notebook, redDoor, ro, roomNames, stairwell } from '../shared/strings.ro.ts';
 import { createWorld } from '../shared/world.ts';
 import { startApartment } from '../shared/level/loading.ts';
@@ -347,6 +348,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const omens = createOmens(root, world, camera, blood);
   const omen = (it: Omen) => { if (online && !ghost) omens.tell(it); };
   socket.on('omen', omen);
+  const shades = createShades(world), shade = (it: Shade) => { if (online && !ghost) shades.tell(it); };
+  socket.on('shade', shade);
   const hand = createHand(() => {
     const { left, top } = renderer.domElement.getBoundingClientRect();
     return [use, bag, dropIt].map((button) => {
@@ -631,7 +634,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   window.addEventListener('blur', reset, options);
   portrait.addEventListener('change', reset, options);
   document.addEventListener('visibilitychange', reset, options);
-  function offline() { online = false; reset(); chase.set(0); blood.clear(); omens.clear(); }
+  function offline() { online = false; reset(); chase.set(0); blood.clear(); omens.clear(); shades.clear(); }
   socket.on('disconnect', offline);
   const tap = () => {
     if (!online) return;
@@ -927,7 +930,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
         root.querySelector('#keys')!.textContent = ghost ? keyboard.ghostHints : keyboard.hints;
       }
       world.setSpectator(ghost);
-      if (ghost) omens.clear();
+      if (ghost) { omens.clear(); shades.clear(); }
       if (ghost) {
         camera.fov = CAMERA.fov;
         camera.updateProjectionMatrix();
@@ -1085,6 +1088,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const guest = world.warm();
     if (guest) world.scene.add(guest);
     omens.frame(roundNow(), { x: player.x, z: player.z, yaw }, latest, held, !!hidden);
+    if (!ghost) shades.frame(roundNow(), { x: player.x, z: player.z, yaw }, latest.closed, !held && !hidden && latest.phase === 'playing' && latest.sebi?.cycle?.phase !== 'hunt');
     tone(renderer);
     renderer.render(world.scene, camera);
     guest?.removeFromParent();
@@ -1110,6 +1114,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     socket.off('disconnect', offline);
     socket.off('sting', sting);
     socket.off('omen', omen);
+    socket.off('shade', shade);
+    shades.clear();
     omens.dispose();
     clearTimeout(waiting);
     clearTimeout(steady);

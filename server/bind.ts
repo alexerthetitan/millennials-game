@@ -73,6 +73,7 @@ export function bind(io: Hub, room: Room, url: string, qr: string,
   function publish() {
     // M-033 B: before the snapshot, so a phone knows how a catch goes on when it sees it.
     attempt('omens', () => { for (const { to, omen } of room.takeOmens()) if (to) phones.get(to)?.peer.emit('omen', omen); else for (const tv of tvs.values()) tv.emit('omen', omen); });
+    attempt('shades', () => { for (const { to, shade } of room.takeShades()) if (to) phones.get(to)?.peer.emit('shade', shade); else for (const tv of tvs.values()) tv.emit('shade', shade); });
     attempt('snapshot', () => io.to('public').emit('state', snapshot()));
     for (const id of phones.keys()) attempt('private screens', () => whisper(id));
   }

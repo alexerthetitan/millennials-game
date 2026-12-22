@@ -154,6 +154,18 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     double.root.visible = where === 'seen';
     return double;
   }
+  /** M-033 B: the black silhouette: his shape again, in one flat black that no lamp, torch or haze touches. */
+  const black = new THREE.MeshBasicMaterial({ color: 0x000000, fog: false, transparent: true });
+  let shade: Double | undefined, shaded: 'mirror' | 'seen' | RoomId | undefined;
+  /** `level`: 1 is there, 0 is not. */
+  function showShade(where?: typeof shaded, level = 1) {
+    black.opacity = level;
+    if (!shade || where === shaded) return shade;
+    shaded = where;
+    if (where) scene.add(shade.root); else shade.root.removeFromParent();
+    shade.root.visible = where === 'seen';
+    return shade;
+  }
   // M-025 step 3: one shadow-casting key light, moved to the room being drawn (keylight.ts).
   const lamp = createKeyLight(scene, !security);
   // Dev test hook: the key light of this page (TV or phone).
@@ -200,14 +212,16 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
   /** M-049: what is left of the torch while Bunica changes. */
   let failing = 1;
   /** M-033 B: what a scare leaves of the torch. */
-  let dimmed = 1;
+  let dimmed = 1, dimmer = 1;
   function setDim(level: number) { if (level !== dimmed) { dimmed = level; beam(); } }
+  /** And the silhouette, as it goes. */
+  function setShadeDim(level: number) { if (level !== dimmer) { dimmer = level; beam(); } }
   /** M-055: the light that drives him off, and the dark after it. */
   const torchlight = createTorchlight(), sill = security ? undefined : createSill(scene);
   let ray = { beam: 1, glow: 0 };
   function beam() {
     const on = horror && !security && !spectator;
-    TORCH.value = on ? torchGain * failing * ray.beam * dimmed : 0;
+    TORCH.value = on ? torchGain * failing * ray.beam * dimmed * dimmer : 0;
     AFTERGLOW.value = on ? ray.glow * GLOW : 0;
   }
   function setHorror(on: boolean) {
@@ -264,7 +278,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
   }
   scene.add(murk);
   // Dev test hook: where the glass of this phone's mirrors is.
-  if (import.meta.env?.DEV) (globalThis as { __world?: unknown }).__world = { scene, double: showDouble, mirrors: () => mirrors.map(({ room, glass }) => {
+  if (import.meta.env?.DEV) (globalThis as { __world?: unknown }).__world = { scene, double: showDouble, shade: showShade, mirrors: () => mirrors.map(({ room, glass }) => {
     const box = new THREE.Box3().setFromObject(glass), way = new THREE.Vector3(0, 0, 1).applyQuaternion(glass.quaternion);
     return { room, min: box.min.toArray(), max: box.max.toArray(), way: way.toArray() };
   }) };
@@ -344,7 +358,9 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
           const him = doubled === 'mirror' ? double : undefined, wet = SOAKED_NOW.value;
           // As small as he is in there, the torch on his damp face is a white blot: his eyes have to show.
           if (him) { him.root.visible = true; SOAKED_NOW.value = 0; }
+          if (shade && shaded === 'mirror') shade.root.visible = true;
           draw.apply(this, args);
+          if (shade && shaded === 'mirror') shade.root.visible = false;
           if (him) { him.root.visible = false; SOAKED_NOW.value = wet; }
           stairs?.reflect(true);
           if (self) self.visible = false;
@@ -471,7 +487,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     murk.visible = horror;
     const now = roundNow();
     // M-033 B: nobody would see him in the hall's mirror through it: it thins while he is there.
-    if (doubled === 'mirror' || veil.opacity < VEIL) veil.opacity = Math.max(.03, Math.min(VEIL, veil.opacity + (now - veiledAt) / 1000 * (doubled === 'mirror' ? -2.4 : .7)));
+    if (doubled === 'mirror' || shaded === 'mirror' || veil.opacity < VEIL) veil.opacity = Math.max(.03, Math.min(VEIL, veil.opacity + (now - veiledAt) / 1000 * (doubled === 'mirror' || shaded === 'mirror' ? -2.4 : .7)));
     veiledAt = now;
     if (slaps && state.players.length > 1) for (const { character } of state.players) slapClips.want(character);
     const hands = slapping.update(state, now, drawnAt);
@@ -528,6 +544,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     for (const { group } of characters.values()) group.visible = true;
     npc.group.visible = true;
     if (double) { showDouble('seen'); double.pose('stand'); double.stand(npc.group.position.x, 0, npc.group.position.z, 0); }
+    if (shade) { showShade('seen'); shade.pose('stand'); shade.stand(npc.group.position.x, 0, npc.group.position.z, 0); }
     // Lure props too: the first dropped pile or running tap must not compile a shader mid-round.
     for (const heap of heaps) heap.showAll();
     for (const stream of streams.values()) stream.mesh.visible = true;
@@ -610,6 +627,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
       lamp.aim(undefined);
     }
     showDouble();
+    showShade();
     for (const [leaf, shown] of leavesShown) leaf.visible = shown;
     if (red) red.holder.visible = red.thermostat.visible = false;
     for (const { glass } of mirrors) glass.visible = false;
@@ -640,6 +658,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     }
     npc.group.visible = npcRoom === id && doubled !== id;
     if (double && doubled) double.root.visible = doubled === id;
+    if (shade && shaded) shade.root.visible = shaded === id;
     for (const [character, { group }] of characters) group.visible = locations.get(character) === id && !(eye && Math.hypot(group.position.x - eye.x, group.position.z - eye.z) < .75);
     piles.forEach((pile, i) => { pile.visible = pileRooms[i] !== undefined && seen.has(pileRooms[i]!); });
     for (const stream of streams.values()) stream.mesh.visible = stream.on && seen.has(stream.room);
@@ -671,7 +690,9 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     // The key light's caster list was made from the capsule's meshes.
     void sebiModel.loaded.then(() => {
       lamp.recast(npc.group);
-      if (!disposed) double ??= sebiModel!.double();
+      if (disposed) return;
+      double ??= sebiModel!.double();
+      shade ??= sebiModel!.double(black);
     });
     return sebiModel.loaded;
   }
@@ -846,6 +867,8 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     for (const actor of models.values()) actor.dispose();
     lamp.dispose();
     double?.dispose();
+    shade?.dispose();
+    black.dispose();
     heat.dispose();
     props.dispose();
     for (const heap of heaps) heap.dispose();
@@ -872,5 +895,5 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     /** M-038: a player's model came in (perhaps after prepare(), on a slow connection). */
     set onModel(f: (who: Character, group: THREE.Group) => void) { onModel = f; },
     /** M-038: the meshes that show a player now: the model's, or the capsule. */
-    bodyOf(who: Character): readonly THREE.Mesh[] { return models.get(who)?.rig?.meshes ?? characters.get(who)!.body; }, heatShapes: heat.shapes, propShapes: props.shapes, setTorch, setDim, double: showDouble, keyLight: lamp.light };
+    bodyOf(who: Character): readonly THREE.Mesh[] { return models.get(who)?.rig?.meshes ?? characters.get(who)!.body; }, heatShapes: heat.shapes, propShapes: props.shapes, setTorch, setDim, double: showDouble, setShadeDim, shade: showShade, keyLight: lamp.light };
 }

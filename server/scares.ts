@@ -4,7 +4,7 @@
 // Adiță (M-039/M-052, his scene in the lift before floor 23, the same every round): he has one of the round's 3 places for himself
 // from the start and may always hit; from the group's arrival on that landing until the door of 23 opens nothing else may
 // (`held`, set by the room); his hit restarts the gap.
-import { SCARES, type Character } from '../shared/constants.ts';
+import { HZ, SCARES, type Character } from '../shared/constants.ts';
 import { roomAt, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { facing, MIRRORS } from '../shared/level/mirrors.ts';
 import type { FalseVariant, Omen, OmenCue, Scare, ScareVariant } from '../shared/protocol.ts';
@@ -129,9 +129,14 @@ export class Scares {
     const before = this.clock.at(-1);
     return !!before && now - before.tick >= this.gapTicks && !this.resting(now);
   }
-  /** M-033 B, the silhouette: one time in five a real scare follows it. The next build-up begins then. */
-  follow(at: number) { this.nextAt = at; this.sure = true; }
-  private sure = false;
+  /** By the clocks and what is left of the round, the mirror or the TV may hit now: the two that need nobody caught or hidden. */
+  due(now: number) {
+    return this.on && this.begun && this.ready(now) && !this.build && (['mirror', 'tv'] as const).some((kind) => this.drawn.includes(kind) && !this.kinds.includes(kind) && this.mayHit(kind));
+  }
+  /** M-033 B, the silhouette: sometimes a real scare follows it. The next build-up begins then. */
+  follow(at: number) { this.nextAt = at; this.sureUntil = at + SCARES.follow; }
+  /** Until then it hits if it may, and one that had to be dropped is tried again at once. */
+  private sureUntil = -Infinity;
 
   private draw() {
     const left = [...KINDS], count = this.random() < .5 ? 2 : 3;
@@ -177,12 +182,14 @@ export class Scares {
   private hit(build: Build, variant: ScareVariant, now: number) {
     this.tell(build, 'hit', { variant });
     this.last[build.scare] = variant;
+    this.sureUntil = -Infinity;
     this.record(build.scare, now, build.who, variant);
     this.finish(now);
   }
   private fade(build: Build, now: number, variant: FalseVariant, told = false) {
     if (!told) this.tell(build, 'fade', { variant });
     this.falses.push({ id: build.scare, tick: now, variant });
+    this.sureUntil = -Infinity;
     this.finish(now);
   }
   private drop(now: number) {
@@ -192,9 +199,8 @@ export class Scares {
   }
   private finish(now: number) {
     this.build = undefined;
-    this.sure = false;
     this.ended = now;
-    this.nextAt = now + (this.force ? 60 : this.span(SCARES.pause));
+    this.nextAt = now + (this.force ? 60 : now < this.sureUntil ? HZ : this.span(SCARES.pause));
   }
 
   /** Every tick of the round. */
@@ -229,7 +235,7 @@ export class Scares {
     if (this.force && this.force.scare !== scare) return false;
     const { now } = stage, may = this.may(scare, stage, who);
     if (!may && !this.mayFade(scare, stage)) return false;
-    if (!may && !this.force && !this.sure && this.random() >= SCARES.early) { this.nextAt = now + this.span(SCARES.pause); return true; }
+    if (!may && !this.force && now >= this.sureUntil && this.random() >= SCARES.early) { this.nextAt = now + this.span(SCARES.pause); return true; }
     const room = tv ?? roomAt(stage.phones.find((p) => p.who === who)!);
     const ticks = this.force ? 60 : this.span(this.random() < SCARES.short ? SCARES.brief : scare === 'mirror' ? SCARES.mirror : SCARES.build);
     const cues = [...CUES].sort(() => this.random() - .5).slice(0, this.random() < .5 ? 1 : 2);
@@ -300,7 +306,7 @@ export class Scares {
     const list = scare === 'hiding' ? HITS.hiding.filter((v) => (v === 'face') === /bed/i.test(build.spot!))
       // Nobody looks twice: a false alarm, so there has to be room for one.
       : HITS[scare].filter((v) => v !== 'second' || this.force || this.falses.length < this.quota);
-    const odds = this.force || this.sure ? 1 : scare === 'hiding' ? SCARES.hiding : SCARES.odds;
+    const odds = this.force || now < this.sureUntil ? 1 : scare === 'hiding' ? SCARES.hiding : SCARES.odds;
     const variant = build.may && this.may(scare, stage, build.who) && this.random() < odds ? this.variant(scare, list) : undefined;
     if (!variant) {
       const all = FALSES[scare], forced = all.find((v) => v === this.force?.variant);

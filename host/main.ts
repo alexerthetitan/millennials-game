@@ -129,6 +129,7 @@ connect((socket) => {
     receive = undefined;
   });
   socket.on('omen', (omen) => receive?.omen(omen));
+  socket.on('shade', (shade) => receive?.shade(shade));
   socket.on('sting', (_tick, still) => {
     sound('powerCut');
     if (!still) sound('staticBurst');

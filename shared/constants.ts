@@ -255,6 +255,8 @@ export const SCARES = {
   first: .6, later: .25, walk: [1.5 * HZ, 5 * HZ],
   /** Hiding: the chance after a check; he is `gone` metres away, then the silence; no longer than `leave` for him to go. */
   hiding: 1 / 3, gone: 2.5, silence: [2 * HZ, 6 * HZ], leave: 14 * HZ,
+  /** After a silhouette it is tried for this long. */
+  follow: 14 * HZ,
 } as const;
 
 /** M-055, caught from 16 °C on: locked in `room`. A walk there of more than `walkTicks` is cut; he puts them in within `putTicks`
@@ -279,6 +281,28 @@ export const LOCKUP = {
   calm: [35, 50],
   /** No scare of the director's until this long after they are free; the line on the phone. */
   quietTicks: 10 * HZ, sayTicks: 3 * HZ,
+} as const;
+
+/** M-033 B: the black silhouette (server/shades.ts). */
+export const SHADES = {
+  /** So many a round, this far apart (the first one counts from the flip). `wall`: looks for a place on the TV
+   *  first; as it nearly always finds one there, about a third of them end up on it. */
+  round: [2, 4], gap: [40 * HZ, 150 * HZ], wall: .25,
+  /** On a phone at most this long, on the TV so long, and sliding past. */
+  stay: 6 * HZ, shown: [1 * HZ, 2 * HZ], slide: Math.round(.45 * HZ),
+  /** Gone after being looked at (within `straight` radians of the middle) for so many seconds, or from `near` metres on. */
+  look: [.3, 1.5], straight: .2, near: 4, far: 11,
+  /** It comes this far off the middle of their picture (radians); what slides, within `sight`. */
+  aside: .3, edge: 1.2, sight: .5,
+  /** The real one is so many metres from it and from who sees it, where the hall is one of the two rooms. */
+  away: 4,
+  /** As soon as the clocks allow a scare again, one comes first this often, if its own gap allows it; the scare's build-up begins so
+   *  much later. (Even so about one sighting in twelve has a scare after it: there are five times as many sightings as scares.) */
+  omen: 1, follow: [1 * HZ, 3 * HZ],
+  /** Looks for a place every so many ticks; for one kind of screen this long. */
+  every: 5, patience: 30 * HZ,
+  /** Taller than he is. */
+  size: 1.08,
 } as const;
 
 /** M-027: openable furniture, items, the 5-slot inventory and the co-op builds. */

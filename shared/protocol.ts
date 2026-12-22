@@ -121,6 +121,8 @@ export interface Omen {
   others?: RoomId[];
   spot?: string;
 }
+/** M-033 B: the black silhouette, for the one screen that shows it: at this spot (shared/level/shades.ts; on the TV for `ticks`), or gone. */
+export interface Shade { n: number; spot?: string; ticks?: number }
 export type ScareVariant = 'behind' | 'doorway' | 'second' | 'grab' | 'walk' | 'ghost' | 'face' | 'eye' | 'hand' | 'tile' | 'full' | 'cut';
 export type FalseVariant = 'nobody' | 'silent' | 'back' | 'normal' | 'frozen' | 'door';
 
@@ -413,6 +415,7 @@ export interface Events {
   hint: (text: string) => void;
   /** M-033 B: private to the one screen a scare or a false alarm is for: a phone, or the TV. */
   omen: (omen: Omen) => void;
+  shade: (shade: Shade) => void;
   /** The 16 °C flip: every screen plays the 1 s static now (not through the snapshot delay). */
   /** `calm` (M-009): a plain fade to black of the same length instead, no static. */
   sting: (tick: number, calm: boolean) => void;
