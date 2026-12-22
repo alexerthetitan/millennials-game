@@ -12,10 +12,11 @@ import { hideSpots, personInView, targetInView } from '../shared/level/motion.ts
 import { allTargets, ICONS, placeOf, shutBy, type ItemKind } from '../shared/level/items.ts';
 import { pickedUse } from '../shared/level/picked.ts';
 import { createAnnouncer, playing } from '../shared/announce.ts';
+import { landing, maySlap } from '../shared/level/slap.ts';
 import { approachable, helpOf, helpReady, lockedDoor, outlineState, redObjective, shapeKey, useLabel } from '../shared/highlight.ts';
 import { targetShapes } from '../shared/level/blockout.ts';
 import { createOutline, createPeopleOutline, PEOPLE_LAYER } from './outline.ts';
-import { onCaught, onGhost } from './hits.ts';
+import { createNudge, onCaught, onGhost } from './hits.ts';
 import { lectureScreen } from './lecture.ts';
 import { keypad } from './keypad.ts';
 import { pageScreen } from './page.ts';
@@ -421,7 +422,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const granny = async () => {
       if (!disposed) await world.useGranny('phone', renderer, transcoder, camera).catch((error) => console.warn('granny: not on this phone, her chair stays empty', error));
     };
-    drunkTimer = setTimeout(() => void (latest.stairs ? granny().then(drunk) : drunk().then(granny)), latest.stairs ? 0 : ADITA_AFTER);
+    drunkTimer = setTimeout(() => { world.useSlaps(); void (latest.stairs ? granny().then(drunk) : drunk().then(granny)); }, latest.stairs ? 0 : ADITA_AFTER);
   });
   /** The realistic flat is drawn: the loading before it does not count as slow. */
   let flatShown = false;
@@ -495,6 +496,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let pressAt = 0;
   /** M-054: this press began on a door that is held shut: once it gives, letting go is not a tap that shuts it again. */
   let pried = false;
+  /** M-058: the friend USE would slap now (nothing else to do). */
+  let cheek: Character | undefined;
+  const nudge = createNudge();
   function press() {
     pressing = true;
     pressAt = performance.now();
@@ -615,6 +619,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const broke = pried && !prying;
     pried = false;
     if (broke) return;
+    if (cheek) { socket.emit('interact', { kind: 'slap', yaw, id: cheek }); return; }
     if (action && picked !== undefined) {
       socket.emit('interact', { kind: action.kind, yaw, id: action.kind === 'place' ? selected!.id : pocket[picked], slot: picked, ...(action.kind === 'place' ? { item: pocket[picked] } : {}) });
       if (action.text === controls.wear) toast(stairwell.quiet, 4000);
@@ -746,6 +751,11 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // Not for snapshots handled long after they were sent (the page was frozen): old news.
     const late = lag(state.tick);
     if (late < 500) for (const cue of cues(latest, state, me)) sound(cue.name, cue.volume, cue.spot);
+    if (late < 500) for (const slap of landing(latest, state)) if (slap.by === me || slap.to === me) {
+      const got = slap.to === me;
+      navigator.vibrate?.(got ? 70 : 30);
+      if (!state.calm) nudge.hit(got, slap.side);
+    }
     if (latest.paused && !state.paused) sermon.wake();
     latest = state;
     clock.push(state);
@@ -950,12 +960,15 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const person = selected && selected.kind !== 'drop' || held || ghost || hidden ? undefined
       : personInView(player, yaw, latest.players.filter((p) => p.character !== me && !p.hidden && !p.ghost));
     people.show(person?.character, now, renderer);
+    // M-058: only with nothing at all to use, nothing picked, nothing in the arms (the server asks the same).
+    cheek = person && !options.length && !selected && !action && !full && picked === undefined && !carrying && world.slapReady(me, person.character)
+      && maySlap(latest, me, { ...player, yaw }, person.character) ? person.character : undefined;
     const closed = !!selected && latest.closed.includes(selected.id);
     // M-029: someone else is in the red room: its door does not open.
     const occupant = selected?.kind === 'red' && latest.red?.inside && latest.red.inside !== me ? latest.red.inside : undefined;
     const what = (selected ? selected.kind + ':' + selected.id : '') + (action ? '|' + action.text : '') + (occupant ? '|busy' : '')
       + (heldBy ? '|held:' + heldBy : '') + (full ? '|full' : '')
-      + (selected?.kind === 'open' ? ':' + latest.items?.open.includes(selected.id) : '') + (prying ? '|shut' : '') + (forcing ? '|force' : '') + (chained ? '|chain' : '') + (swing() ? '|hit' : '');
+      + (selected?.kind === 'open' ? ':' + latest.items?.open.includes(selected.id) : '') + (prying ? '|shut' : '') + (forcing ? '|force' : '') + (chained ? '|chain' : '') + (swing() ? '|hit' : '') + (cheek ? '|slap:' + cheek : '');
     const tapeKey = String(!!latest.heat?.thermostat.tape) + String(!!latest.heat?.thermostat.on);
     if (key === aimed.key && state === aimed.state && closed === aimed.closed && hidden === aimed.hidden && what === aimed.what
       && tapeKey === aimed.tape) return;
@@ -965,7 +978,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const working = selected?.kind === 'thermostat' && !!latest.heat?.thermostat.on && !taped;
     // M-030 step 2: held by the ear or in a lecture, the greyed button says why instead of "USE".
     const reason = swing() ? '' : heldBy === 'ear' ? controls.earHeld : heldBy === 'lecture' ? controls.lectureHeld : full && !action ? controls.bagFull : '';
-    const text = swing() ? controls.hit : reason || (occupant ? controls.redBusy : action ? action.text : selected?.kind === 'open' ? latest.items?.open.includes(selected.id) ? controls.shut : controls.openUp
+    const text = swing() ? controls.hit : cheek ? controls.slap : reason || (occupant ? controls.redBusy : action ? action.text : selected?.kind === 'open' ? latest.items?.open.includes(selected.id) ? controls.shut : controls.openUp
       : forcing ? controls.force : prying ? controls.hold : selected?.kind === 'pick' || selected?.kind === 'page' ? controls.pick : useLabel(selected, !!hidden, taped, working));
     if (use.textContent !== text) use.textContent = text;
     use.classList.toggle('long', text.length > 5);
@@ -973,7 +986,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     use.classList.toggle('reason', !!reason); // the longer reasons go on two lines
     // The action stays available to screen readers; the screen only shows the outline.
     const thing = selected?.kind === 'pick' ? latest.items?.things.find((t) => String(t.id) === selected!.id) : undefined;
-    use.setAttribute('aria-label', swing() ? controls.hitAria : reason || (occupant ? controls.redBusyAria(ro.characters[occupant]) : action ? action.aria : selected?.kind === 'open'
+    use.setAttribute('aria-label', swing() ? controls.hitAria : cheek ? controls.slapAria(ro.characters[cheek]) : reason || (occupant ? controls.redBusyAria(ro.characters[occupant]) : action ? action.aria : selected?.kind === 'open'
       ? latest.items?.open.includes(selected.id) ? controls.shutPiece : controls.openPiece
       : prying ? pryText() : chained ? controls.chainOff : thing ? controls.pickItem(itemNames[thing.kind]) : !selected ? controls.use : selected.kind === 'thermostat'
       ? taped ? controls.untape : working ? controls.statOnHint : controls.heat : selected.kind === 'radiator' ? controls.radiator
@@ -991,8 +1004,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       : selected.kind === 'lift' ? stairwell.openLift : selected.kind === 'up' ? stairwell.goUp : selected.kind === 'down' ? stairwell.goDown
       : selected.kind === 'search' ? stairwell.search : selected.kind === 'front' ? stairwell.frontDoor : selected.kind === 'anomaly' ? stairwell.notHome
       : closed ? controls.open : controls.close));
-    root.dataset.target = action ? action.kind + ':' + (selected?.id ?? pocket[picked!]) : selected ? selected.kind + ':' + selected.id + ':' + state : '';
-    use.disabled = !swing() && !selected && !action || !!occupant || working && !action;
+    root.dataset.target = action ? action.kind + ':' + (selected?.id ?? pocket[picked!]) : selected ? selected.kind + ':' + selected.id + ':' + state : cheek ? 'slap:' + cheek : '';
+    use.disabled = !swing() && !cheek && !selected && !action || !!occupant || working && !action;
     // M-029: the reason, in full, above the button while you aim at the shut red door (M-030: and the working thermostat).
     redBusy.hidden = !occupant && !working;
     redBusy.classList.toggle('info', !occupant && working);
@@ -1020,7 +1033,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       camera.lookAt(tx, CAMERA.aimHeight, tz);
     } else {
       camera.position.set(player.x, EYE_HEIGHT, player.z);
-      camera.rotation.set(pitch, yaw, 0, 'YXZ');
+      const push = nudge.at(now);
+      camera.rotation.set(pitch + push.pitch, yaw + push.yaw, push.roll, 'YXZ');
     }
     updateAim(player, now);
     valve();

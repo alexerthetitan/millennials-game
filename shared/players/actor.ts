@@ -8,6 +8,7 @@ import { TONE } from '../level/look.ts';
 import type { Player, Snapshot } from '../protocol.ts';
 import { contactShadow, disposeShadow } from '../sebi/body.ts';
 import type { PlayerRig } from './rig.ts';
+import type { SlapPose } from './slapping.ts';
 import { doing, isJump, stride } from './moves.ts';
 
 /** Self-light. The camera wall: a little out of dim rooms in acts 1–2 (like Sebi's), enough to find them in the horror
@@ -28,6 +29,7 @@ export interface PlayerSight {
   glow: number;
   grey?: THREE.Color;
   hand?: THREE.Vector3;
+  slap?: SlapPose;
 }
 
 export type PlayerActor = ReturnType<typeof createPlayerActor>;
@@ -81,7 +83,10 @@ export function createPlayerActor(character: Character, group: THREE.Group, caps
         back = walk.back;
         hips = walk.hips;
       } else back = false;
-      rig.update(step, { speed, turn, back, hips, doing: doing(player, state), hand: sight.hand }, now);
+      rig.update(step, { speed, turn, back, hips, doing: doing(player, state), hand: sight.hand, slap: sight.slap }, now);
+      // Its shadow slides along (a flat disc in the group).
+      const { slap } = sight, c = Math.cos(at.yaw), s = Math.sin(at.yaw);
+      if (shadow) { shadow.position.x = slap ? slap.x * c - slap.z * s : 0; shadow.position.z = slap ? slap.x * s + slap.z * c : 0; }
       rig.light.at(roomAt(at), at.x, at.z, sight.dark, step);
       if (TONE.value) rig.paint(1, sight.glow && sight.dark ? DARK_LIFT : 0, sight.grey);
       else rig.paint((sight.dark ? DARK : 1) * sight.near, sight.glow, sight.grey);

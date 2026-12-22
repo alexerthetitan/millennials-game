@@ -107,7 +107,7 @@ export const controls = {
   holdHint: 'Ține apăsat ca să deschizi robinetul', breakOut: 'Ține apăsat ca să spargi scândurile',
   // M-054: the finds of the floors.
   force: 'FORCE', forceDoor: 'Ține apăsat ca să forțezi ușa',
-  unchain: 'Ține apăsat ca să scoți lanțul', chainOff: 'Scoate lanțul', hit: 'HIT', hitAria: 'Dă-i cu făcălețul', spray: 'SPRAY', sprayAria: 'Dă cu sprayul', putCake: 'Pune tortul jos',
+  unchain: 'Ține apăsat ca să scoți lanțul', chainOff: 'Scoate lanțul', hit: 'HIT', hitAria: 'Dă-i cu făcălețul', slap: 'SLAP', slapAria: (name: string) => 'Dă-i o palmă lui ' + name, spray: 'SPRAY', sprayAria: 'Dă cu sprayul', putCake: 'Pune tortul jos',
   // M-030 step 6: a player's first round only, each once when it first matters.
   firstHints: { radiator: 'Ține apăsat USE pe calorifer 2,5 s', flicker: 'Luminile pâlpâie: ascunde-te!', dim: 'Lumina scade: ascunde-te!',
     item: 'Atinge USE ca să-l iei în geantă' },

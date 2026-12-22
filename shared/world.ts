@@ -9,7 +9,7 @@ import { createStairwell } from './stairwell.ts';
 import { TOP } from './level/stairs.ts';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { PLAN, WIDEN } from './level/apartment.ts';
-import { LURE } from './constants.ts';
+import { LURE, SLAP } from './constants.ts';
 import { pieceRoom, RADIUS } from './level/motion.ts';
 import type { Snapshot } from './protocol.ts';
 import { AMBIENT, dayFog, fill, FOG, HAZE, flicker, flickerLevel, setLook, setOldLook, STEADY_DIM, TONE } from './level/look.ts';
@@ -19,6 +19,8 @@ import { createProps } from './props.ts';
 import { createTvs } from './tvs.ts';
 import { createSebiActor, type SebiActor } from './sebi/actor.ts';
 import { createPlayerActor, LIFT, type PlayerActor } from './players/actor.ts';
+import { createSlapClips } from './players/slaps.ts';
+import { createSlapping } from './players/slapping.ts';
 import { playerLoader } from './players/rig.ts';
 import { createDoors, type Doors } from './doors.ts';
 import { createSill } from './sill.ts';
@@ -123,6 +125,9 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
   let sebiModel: SebiActor | undefined;
   // M-038: the players' models, each in its own capsule's group once it has loaded.
   const models = new Map<Character, PlayerActor>();
+  // M-058: the slaps, their clips once useSlaps() was called.
+  const slapClips = createSlapClips(), slapping = createSlapping(slapClips.clip);
+  let slaps = false;
   let enlist: ((who: Character) => void) | undefined;
   let onModel: ((who: Character, group: THREE.Group) => void) | undefined;
   const held = new THREE.Vector3(), pull = new THREE.Vector3();
@@ -447,6 +452,8 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
       ? characters.get(me)!.group : undefined;
     murk.visible = horror;
     const now = roundNow();
+    if (slaps && state.players.length > 1) for (const { character } of state.players) slapClips.want(character);
+    const hands = slapping.update(state, now, (who) => who === me && eyePose || state.players.find((p) => p.character === who));
     for (const [id, { group, material }] of characters) {
       const player = state.players.find((p) => p.character === id);
       if (player) enlist?.(id);
@@ -479,7 +486,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
       actor.update(player, state, { at, dark, near: nearLamp(at, actor.rig.height - .15, room, dark, 2),
         glow: security ? horror ? LIFT.horror : LIFT.day * (dark ? .45 : 1) : horror && spectator ? LIFT.ghost : 0,
         grey: player.connected ? undefined : OFFLINE,
-        hand: player.held === 'ear' ? sebiModel?.pullPoint(pull) : undefined }, now);
+        hand: player.held === 'ear' ? sebiModel?.pullPoint(pull) : undefined, slap: hands.get(player.character) }, now);
       // The thermostat they carry sits between their hands (the red room's code puts it in front of the capsule).
       if (player.carrying === 'thermostat' && player.character !== me && red?.thermostat.visible && actor.rig.holdPoint(held)) {
         red.thermostat.position.set(held.x, held.y - .04, held.z);
@@ -810,7 +817,9 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
       for (const material of [node.material].flat()) material.dispose();
     });
   }
-  return { scene, update, showRoom, strike, attach, prepare, undress() { stairs?.bare(); }, dispose, setSpectator, view, setSkyGain, get model() { return model; },
+  return { /** M-058: fetch the slaps' clips now (behind the round); may this one slap that one on this screen? */
+    useSlaps() { slaps = SLAP.on; }, slapReady: slapClips.ready,
+    scene, update, showRoom, strike, attach, prepare, undress() { stairs?.bare(); }, dispose, setSpectator, view, setSkyGain, get model() { return model; },
     useAdita, useGranny, warm, get redShapes() { return red?.shapes; }, get stairShapes() { return stairs?.shapes; }, get plush() { return stairs?.plush; }, useSebi, get sebi() { return sebiModel; }, usePlayers,
     /** M-038: a player's model came in (perhaps after prepare(), on a slow connection). */
     set onModel(f: (who: Character, group: THREE.Group) => void) { onModel = f; },

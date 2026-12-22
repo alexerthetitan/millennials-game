@@ -10,6 +10,7 @@ import { dress } from '../characters/person.ts';
 import { groundSpeeds } from '../sebi/body.ts';
 import { turnBone } from '../sebi/talk.ts';
 import { PLAYER_MODELS, prefetchPlayer, type PlayerProfile } from './models.ts';
+import type { SlapPose } from './slapping.ts';
 import { chooseGait, createMoves, pace, type Doing, type Gait, type Strides } from './moves.ts';
 
 export interface PlayerLook {
@@ -22,6 +23,8 @@ export interface PlayerLook {
   doing: Doing;
   /** Where Sebi's pulling hand is, for the ear (world space). */
   hand?: THREE.Vector3;
+  /** M-058: a slap, given or got, over all of it. */
+  slap?: SlapPose;
 }
 
 /** Seconds a clip takes to come in or go out: a gesture is gone this soon after the first step. */
@@ -37,6 +40,9 @@ const SLIDE = .32;
 const strideTables = new Map<Character, Record<'Walk' | 'Run', Strides>>();
 /** The bones the poses turn. */
 const POSED = ['Spine', 'UpperChest', 'Neck', 'Head', 'LeftUpperArm', 'LeftLowerArm', 'RightUpperArm', 'RightLowerArm'];
+
+/** M-058: what of a slap a walking body leaves to its legs, and what is left for one with something in its arms. */
+const LEGS = /^(Hips|(Left|Right)(UpperLeg|LowerLeg|Foot|Toes))$/, NECK = /^(Neck|Head|LeftEye|RightEye)$/;
 
 export type PlayerRig = Awaited<ReturnType<ReturnType<typeof playerLoader>['load']>>;
 
@@ -121,6 +127,22 @@ function createRig(character: Character, model: THREE.Object3D, clips: THREE.Ani
   let gait: Gait = 'Idle', playing: string | undefined;
   let carry = 0, reach = 0, ear = 0, bend = 1, twist = 0, pacing = 0, steps = { scale: 1, share: 1 };
   const rest = new Map(POSED.filter((name) => bones[name]).map((name) => [bones[name], bones[name].quaternion.clone()] as const));
+  // M-058: the slap over it. `under`: the bones it has turned, as the clips left them; `legs`, `arms`: its share of those.
+  const under = new Map<THREE.Object3D, { q: THREE.Quaternion; p: THREE.Vector3 }>();
+  let slapped = false, legs = 1, arms = 1;
+  const goal = new THREE.Quaternion(), shift = new THREE.Vector3();
+  function overlay({ clip, t, weight }: SlapPose) {
+    for (const { bone: name, what, at } of clip) {
+      const bone = bones[name];
+      if (!bone) continue;
+      const share = weight * (LEGS.test(name) ? Math.min(legs, arms) : NECK.test(name) ? 1 : arms);
+      if (share < .001) continue;
+      if (!under.has(bone)) under.set(bone, { q: bone.quaternion.clone(), p: bone.position.clone() });
+      const v = at(t);
+      if (what === 'position') bone.position.lerp(shift.set(v[0], v[1], v[2]), share);
+      else bone.quaternion.slerp(goal.set(v[0], v[1], v[2], v[3]), share);
+    }
+  }
   const a = new THREE.Vector3(), b = new THREE.Vector3(), slide = new THREE.Vector3(), facing = new THREE.Quaternion();
 
   const rig = {
@@ -168,10 +190,17 @@ function createRig(character: Character, model: THREE.Object3D, clips: THREE.Ani
       if (short && idle) idle.setEffectiveWeight(idle.getEffectiveWeight() + short);
       // The mixer writes a bone only when its mixed value changed: take last frame's turns back first (see Sebi's rig).
       for (const [bone, q] of rest) bone.quaternion.copy(q);
+      if (under.size) { for (const [bone, { q, p }] of under) { bone.quaternion.copy(q); bone.position.copy(p); } under.clear(); }
       mixer.update(dt);
       for (const [bone, q] of rest) q.copy(bone.quaternion);
 
       const ease = (value: number, on: boolean, rate = 6) => value + (Number(on) - value) * Math.min(1, dt * rate);
+      // The legs keep walking, the arms keep what they carry. From the first frame of a slap on, eased only within it.
+      const { slap } = look, quick = slap && slapped ? 8 : 1e6;
+      slapped = !!slap;
+      legs = ease(legs, gait === 'Idle', quick);
+      arms = ease(arms, !doing.carry, quick);
+      if (slap) overlay(slap);
       carry = ease(carry, doing.carry);
       reach = ease(reach, doing.reach && !doing.carry);
       ear = ease(ear, doing.ear, 5);
@@ -225,6 +254,11 @@ function createRig(character: Character, model: THREE.Object3D, clips: THREE.Ani
         turnBone(model, bones.Spine, 0, -turned * .3, 0);
         turnBone(model, bones.UpperChest, 0, -turned * .35, 0);
         turnBone(model, bones.Head, 0, -turned * .35, 0);
+      }
+      if (slap) {
+        model.rotation.y += slap.turn;
+        root.getWorldQuaternion(facing).invert();
+        model.position.add(shift.set(slap.x, 0, slap.z).applyQuaternion(facing));
       }
     },
     /** Where the hands meet, world space (a carried thermostat sits there). */

@@ -1,0 +1,70 @@
+// M-058: how a slap looks, worked out by every screen for itself from the snapshot: which moment of which clip, and how far the
+// slapper is drawn from where they really stand, so that the hand meets the head. The players themselves do not move.
+import { SLAP, TICK_MS, type Character } from '../constants.ts';
+import { move } from '../level/motion.ts';
+import type { Intent, SlapView, Snapshot } from '../protocol.ts';
+import { SLAP_CLIP } from './slap/table.ts';
+import { slapClip, type SlapClip } from './slaps.ts';
+
+/** What the rig plays over its own clips. `weight` 0 to 1; `x`, `z` metres in the world and `turn` radians: on top of where they stand. */
+export interface SlapPose { clip: SlapClip; t: number; weight: number; x: number; z: number; turn: number }
+const { start, hit, end } = SLAP_CLIP;
+/** Seconds: in, out, and gone when it is broken off (or missed). */
+const FADE_IN = .12, FADE_OUT = .25, BREAK = .1;
+/** They stand right this long before the hit, and stay a moment after it. */
+const EARLY = .15, REST = .12;
+/** The slapper turns this far at most from where they look. */
+const TWIST = 1.3;
+const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v: number, most: number) => Math.max(-most, Math.min(most, v));
+const smooth = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u * u * (3 - 2 * u); };
+
+/** 0 to 1: how much of the slide and the turns there is at `t` (clip seconds). */
+export const lean = (t: number) => t < hit ? smooth((t - start) / (hit - EARLY - start)) : 1 - smooth((t - hit - REST) / (end - hit - REST));
+
+/** Where both are drawn at the hit: the slapper's slide and turn, the turn of whoever gets it. */
+export function lineUp(slap: Pick<SlapView, 'by' | 'to' | 'side'>, by: Intent, to: Intent, closed: string[]) {
+  const away = slap.side === 'back' ? Math.PI : 0, toward = Math.atan2(-(by.x - to.x), -(by.z - to.z));
+  const turned = clamp(wrap(toward + away - to.yaw), SLAP.turn), faces = to.yaw + turned + away;
+  const far = SLAP_CLIP.distance[slap.side][slap.by][slap.to] ?? .65;
+  let dx = to.x - Math.sin(faces) * far - by.x, dz = to.z - Math.cos(faces) * far - by.z;
+  const k = Math.min(1, SLAP.slide / (Math.hypot(dx, dz) || 1));
+  // Like their own steps: along a wall or a table, never into it.
+  const at = move(by, dx * k, dz * k, closed);
+  dx = at.x - by.x; dz = at.z - by.z;
+  return { x: dx, z: dz, turn: clamp(wrap(Math.atan2(-(to.x - at.x), -(to.z - at.z)) - by.yaw), TWIST), turned };
+}
+
+export function createSlapping(clip: (who: Character, name: string) => SlapClip | undefined) {
+  interface Playing { slap: SlapView; since: number; cut?: number; missed?: number }
+  const playing = new Map<string, Playing>();
+  const poses = new Map<Character, SlapPose>();
+  return {
+    /** `now`: ms on the round's clock. `at`: where somebody is drawn, undefined when they are not. */
+    update(state: Snapshot, now: number, at: (who: Character) => Intent | undefined): ReadonlyMap<Character, SlapPose> {
+      poses.clear();
+      if (!state.slaps && !playing.size) return poses;
+      const live = new Set<string>();
+      for (const slap of state.slaps ?? []) {
+        const key = slap.tick + slap.by, it = playing.get(key);
+        live.add(key);
+        if (it) it.slap = slap; else playing.set(key, { slap, since: now - (state.tick - slap.tick) * TICK_MS });
+      }
+      for (const [key, it] of playing) {
+        const { slap } = it, t = start + (now - it.since) / 1000, by = at(slap.by), to = at(slap.to);
+        if (!live.has(key)) it.cut ??= now;
+        if (slap.hit === false) it.missed ??= now;
+        const left = (from: number | undefined) => from === undefined ? 1 : 1 - (now - from) / 1000 / BREAK, broken = left(it.cut);
+        if (t >= end || broken <= 0 || !by || !to) { if (!live.has(key)) playing.delete(key); continue; }
+        const weight = Math.max(0, Math.min(1, (t - start) / FADE_IN, (end - t) / FADE_OUT)) * broken, k = lean(t) * broken;
+        const line = lineUp(slap, by, to, state.closed);
+        const give = clip(slap.by, slapClip(slap.side, slap.to)), take = clip(slap.to, slapClip(slap.side));
+        // Without both there is no slap to see.
+        if (!give || !take) continue;
+        poses.set(slap.by, { clip: give, t, weight, x: line.x * k, z: line.z * k, turn: line.turn * k });
+        const met = Math.max(0, left(it.missed));
+        poses.set(slap.to, { clip: take, t, weight: weight * met, x: 0, z: 0, turn: line.turned * k * met });
+      }
+      return poses;
+    },
+  };
+}

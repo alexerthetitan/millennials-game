@@ -18,8 +18,12 @@ useLayout(JSON.parse(readFileSync(new URL('../public/levels/apartment-layout.jso
 type Session = { character: Character; pose: Intent; hidden?: string; ghost?: boolean; carrying?: string; valve?: unknown; exiting?: number; sweaterUntil?: number; socket: string | null; items?: string[] };
 type Inside = { sessions: Map<string, Session>; round: { elapsed: number; temperature: number }; closed: string[]; sebi: { pose: Intent }; phase: string };
 
+/** Every round of this file is dealt the same: what lies about must not decide whether USE is free. */
+const deal = () => { let seed = 5; Math.random = () => (seed = seed * 16807 % 2147483647) / 2147483647; };
+
 /** Free floor of the living room with nothing in reach whichever way one looks, and a metre of the same round it. */
 const MIDDLE = (() => {
+  deal();
   const room = new Room('FREE');
   room.join('p', 'FREE');
   room.pick('p', 'alex');
@@ -35,6 +39,7 @@ const who = ['alex', 'rada', 'marica', 'klax'] as const;
 
 /** Alex looks north at Rada, 0.7 m away, who looks back at them. The other two stand far off. */
 function setup() {
+  deal();
   const room = new Room('SLAP', undefined, { ejects: false });
   who.forEach((c, i) => { room.join('p' + i, 'SLAP'); room.pick('p' + i, c); });
   room.start();
@@ -212,26 +217,21 @@ test('M-058: one sound at the hit: on the TV, near on the two phones, none far a
 
 test('M-058: with and without slaps it is the same round: Sebi, positions, doors, catches, the recap', () => {
   const play = (slaps: boolean) => {
-    let seed = 11;
-    const random = Math.random;
-    Math.random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-    try {
-      const s = setup(), log: unknown[] = [];
-      // At 12 °C he hears whoever runs.
-      s.inside.round.temperature = 12;
-      let given = 0;
-      for (let i = 0; i < 90 * HZ; i++) {
-        // Alex and Rada walk side by side, up and down; every now and then one slaps the other.
-        const x = Math.sin(i / 6) * .4;
-        s.room.input('p0', { x, z: 0, yaw: 0, seq: i });
-        s.room.input('p1', { x, z: 0, yaw: 0, seq: i });
-        if (slaps && i % 5 === 0) { given += Number(s.slap('alex', 'rada')); given += Number(s.slap('rada', 'alex', Math.PI)); }
-        s.room.tick();
-        const { players, slaps: _, ...rest } = s.room.snapshot();
-        log.push(JSON.stringify([rest, players.map(({ slapRest: _a, slapSafe: _b, ...p }) => p)]));
-      }
-      return { log, given, recap: (s.room as unknown as { recap(): unknown }).recap() };
-    } finally { Math.random = random; }
+    const s = setup(), log: unknown[] = [];
+    // At 12 °C he hears whoever runs.
+    s.inside.round.temperature = 12;
+    let given = 0;
+    for (let i = 0; i < 90 * HZ; i++) {
+      // Alex and Rada walk side by side, up and down; every now and then one slaps the other.
+      const x = Math.sin(i / 6) * .4;
+      s.room.input('p0', { x, z: 0, yaw: 0, seq: i });
+      s.room.input('p1', { x, z: 0, yaw: 0, seq: i });
+      if (slaps && i % 5 === 0) { given += Number(s.slap('alex', 'rada')); given += Number(s.slap('rada', 'alex', Math.PI)); }
+      s.room.tick();
+      const { players, slaps: _, ...rest } = s.room.snapshot();
+      log.push(JSON.stringify([rest, players.map(({ slapRest: _a, slapSafe: _b, ...p }) => p)]));
+    }
+    return { log, given, recap: (s.room as unknown as { recap(): unknown }).recap() };
   };
   const without = play(false), withThem = play(true);
   assert.ok(withThem.given >= 4, `${withThem.given} slaps`);
