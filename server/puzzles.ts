@@ -1,7 +1,8 @@
 // M-042: the puzzle of one floor of the climb. Every screen gets the same `view` (M-051: no secrets). The Room feeds it the
 // players' steps (tick) and makes the noise for each mistake (Slip).
-import { PUZZLE, RAINBOW } from '../shared/constants.ts';
+import { PUZZLE, RAINBOW, ROACHES } from '../shared/constants.ts';
 import { FRONT_OPEN, onStairs, roomAt, type Point, type RoomId } from '../shared/level/apartment.ts';
+import { lights } from '../shared/level/digits.ts';
 import { blocked } from '../shared/level/motion.ts';
 import { COLOURS } from '../shared/rainbow.ts';
 import { DIGIT_ROOMS, type Floor } from '../shared/level/stairs.ts';
@@ -11,7 +12,7 @@ import { Adverts, type Parlour } from './granny.ts';
 
 export type Slip = Pick<MistakeView, 'kind' | 'x' | 'z'>;
 /** A living, connected player this tick; `moved`: metres they walked by themselves; `held`: Sebi has them. */
-export interface Step extends Point { character: Character; moved: number; hidden?: boolean; held?: boolean }
+export interface Step extends Point { character: Character; yaw: number; moved: number; hidden?: boolean; held?: boolean }
 
 export interface Puzzle {
   /** One tick: the mistakes made in it. `flat`: what Bunica can do to it. */
@@ -138,17 +139,38 @@ function hallSquares() {
 
 /** Floor 3: the key is behind a padlock. Its three digits are on the walls of three rooms. */
 export class Lock implements Puzzle {
-  readonly digits: { room: RoomId; place: number; digit: number }[];
+  readonly digits: { room: RoomId; place: number; digit: number; /** How far the cockroaches are off it, 0 to 1. */ gone: number; bare: boolean }[];
   open = false;
+  /** A ghost's help: this digit stays bare until tick `until`. */
+  private freed?: { place: number; until: number };
+  private readonly random: () => number;
   private wait = 0;
 
   constructor(random: () => number = Math.random) {
+    this.random = random;
     const free: RoomId[] = [...DIGIT_ROOMS];
-    this.digits = [1, 2, 3].map((place) => ({ place, digit: Math.floor(random() * 10), room: free.splice(Math.floor(random() * free.length), 1)[0] }));
+    this.digits = [1, 2, 3].map((place) => ({ place, digit: Math.floor(random() * 10), room: free.splice(Math.floor(random() * free.length), 1)[0], gone: 0, bare: false }));
   }
   get code() { return this.digits.map((d) => d.digit).join(''); }
 
-  tick(): Slip[] { return []; }
+  tick(now: number, players: readonly Step[]): Slip[] {
+    if (this.open) return [];
+    for (const d of this.digits) {
+      const on = Math.min(2, players.filter((p) => !p.hidden && !p.held && lights(p, d.room)).length);
+      const freed = this.freed?.place === d.place && now < this.freed.until;
+      d.gone = freed ? 1 : Math.max(0, Math.min(1, d.gone + (on ? on / ROACHES.clearTicks : -1 / ROACHES.backTicks)));
+      d.bare = d.gone > 1 - 1e-6 || d.bare && d.gone > ROACHES.cover;
+    }
+    return [];
+  }
+
+  /** The cockroaches leave one digit alone for a while. */
+  help(now: number) {
+    const covered = this.digits.filter((d) => !d.bare);
+    if (this.open || !covered.length) return false;
+    this.freed = { place: covered[Math.floor(this.random() * covered.length)].place, until: now + ROACHES.helpTicks };
+    return true;
+  }
 
   /** Three digits typed at the lock: right, wrong, or not taken (open already, or still resting). */
   enter(digits: string, now: number): 'open' | 'wrong' | undefined {
@@ -159,6 +181,8 @@ export class Lock implements Puzzle {
   }
 
   view(): PuzzleView {
-    return { kind: 'lock', open: this.open, ...(this.wait ? { wait: this.wait } : {}), digits: this.open ? [] : this.digits.map((d) => ({ ...d })) };
+    return { kind: 'lock', open: this.open, ...(this.wait ? { wait: this.wait } : {}), digits: this.open ? [] : this.digits
+      // Sorted by room: their order must not tell the place in the code.
+      .map(({ room, gone, bare, place, digit }) => ({ room, gone: Math.round(gone * 50) / 50, ...(bare ? { place, digit } : {}) })).sort((a, b) => a.room < b.room ? -1 : 1) };
   }
 }

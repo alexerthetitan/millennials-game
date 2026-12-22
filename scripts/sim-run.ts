@@ -33,7 +33,8 @@ import { heaters, inRed, landmarks, mountPoint, mounts, onStairs, RED, roomAt, r
 import { approach, blocked, distanceTo, doorsInReach, heaterInReach, hideSpots, mountStand, spotRoom, targetsInView, throughWall, windowInReach } from '../shared/level/motion.ts';
 import { containers, frontPoint, itemTargets, type Container } from '../shared/level/items.ts';
 import { LIFT, LIFT_SCENE } from '../shared/adita/story.ts';
-import { ANOMALIES, floorOf, HOME, PADLOCK, TOP } from '../shared/level/stairs.ts';
+import { lights } from '../shared/level/digits.ts';
+import { ANOMALIES, DIGIT_ROOMS, floorOf, HOME, PADLOCK, TOP } from '../shared/level/stairs.ts';
 import { clues, redPoints } from '../shared/level/red.ts';
 
 const rounds = Number(process.argv[2]) || 20;
@@ -133,14 +134,15 @@ const oddStand = (odd: typeof ANOMALIES[number]) => stand('odd:' + odd.id, odd, 
 /** M-042: where a room's digit hangs, and where to read it from. */
 const digitAt = (room: RoomId): Point => ({ x: mountPoint(room).x + (room === 'living' ? 1.47 : 0), z: mountPoint(room).z });
 const digitStands = new Map<RoomId, Point>();
-/** The first place in the room, coming from the landing, that sees it from the front, at most 2.8 m away (logs/m042/dist: it reads from there). */
+/** The first place in the room, coming from the landing, that sees it from the front, at most 2.1 m away: from there its light drives the cockroaches off (M-051). */
 const digitStand = (room: RoomId) => {
-  const at = digitAt(room), n = mounts[room].normal, near = { x: at.x + n.x * .1, z: at.z + n.z * .1, w: 0, d: 0 };
+  const at = digitAt(room), n = mounts[room].normal;
   let best = digitStands.get(room), score = Infinity;
   if (best) return best;
-  for (let x = at.x - 2.8; x <= at.x + 2.8; x += .2) for (let z = at.z - 2.8; z <= at.z + 2.8; z += .2) {
+  for (let x = at.x - 2.1; x <= at.x + 2.1; x += .15) for (let z = at.z - 2.1; z <= at.z + 2.1; z += .15) {
     const from = { x, z }, d = far(from, at), front = (x - at.x) * n.x + (z - at.z) * n.z;
-    if (d > 2.8 || front < d * .5 || roomAt(from) !== room || blocked(from, []) || throughWall(from, near)) continue;
+    if (d > 2.1 || front < d * .5 || blocked(from, []) 
+      || [-.36, 0, .36].some((dx) => [-.36, 0, .36].some((dz) => roomAt({ x: x + dx, z: z + dz }) !== room)) || !lights({ ...from, yaw: face(from, at) }, room)) continue;
     const way = route(stairPoints.arrive[0], from);
     const length = way.reduce((sum, p, k) => sum + far(p, way[k - 1] ?? stairPoints.arrive[0]), 0);
     if (way.length && length < score) { best = from; score = length; }
@@ -164,8 +166,8 @@ interface Bot {
   colours?: number[]; dealt?: number; square?: Point;
   /** The TV tick it stops at (`still`) once the warning has sunk in. */
   warned?: number; still: number;
-  /** The digit of the padlock it has gone for. */
-  digit?: number;
+  /** The room it looks for a digit of the padlock in. */
+  digit?: RoomId;
   /** M-044: how long the page has been up. */
   read: number;
 }
@@ -185,7 +187,7 @@ export function drive(room: Room, sockets: string[], index: number) {
     // whether the top floor sent them back, the last floor reached, and why a lost round was lost.
     pages: 0, slips: [0, 0, 0], floorAt: [] as number[], climbEnd: 0, looped: false, floor: -1, lost: '' };
   // M-032: what the team knows about the flight it is on (forgotten on every arrival).
-  let visit = { since: -1, searched: new Set<string>(), visited: new Set<string>(), blind: false, finder: -1, at: 0, told: new Map<number, number>(), slipped: 0, wrong: false };
+  let visit = { since: -1, searched: new Set<string>(), visited: new Set<string>(), blind: false, finder: -1, at: 0, told: new Map<number, number>(), looked: new Set<RoomId>(), slipped: 0, wrong: false };
   let lastPoll = 0;
   // Where the thermostat hangs, since when, and whether the team saw where it went (the TV names it for 2 s).
   let statRoom = 'sebi', movedAt = -Infinity, statSeen = true, openBefore = 0, wasOn = true;
@@ -279,17 +281,19 @@ export function drive(room: Room, sockets: string[], index: number) {
       const hands = bots.map((_, k) => k).filter(able);
       if (puzzle?.kind === 'rainbow' && !puzzle.open) return dance(bot, i, puzzle, pose, tick);
       if (puzzle?.kind === 'lock' && !puzzle.open) {
-        // First the digits this phone sees; then the one nearest to the lock types what was said.
-        const left = puzzle.digits.filter((d) => !visit.told.has(d.place) && !bots.some((b, k) => k !== i && able(k) && b.digit === d.place));
-        if (bot.digit !== undefined && visit.told.has(bot.digit)) bot.digit = undefined;
-        const digit = left.find((d) => d.place === bot.digit) ?? left.sort((a, b) => far(pose, digitStand(a.room)) - far(pose, digitStand(b.room)))[0];
-        bot.digit = digit?.place;
-        if (digit) {
-          const at = digitStand(digit.room);
+        // Nobody knows which rooms: they share them out, and wait with the light on the cockroaches where there are some.
+        const done = (r: RoomId) => visit.looked.has(r) || bots.some((b, k) => k !== i && able(k) && b.digit === r);
+        if (bot.digit && visit.looked.has(bot.digit)) bot.digit = undefined;
+        const goal = visit.told.size === 3 ? undefined : bot.digit ?? DIGIT_ROOMS.filter((r) => !done(r)).sort((a, b) => far(pose, digitStand(a)) - far(pose, digitStand(b)))[0];
+        bot.digit = goal;
+        if (goal) {
+          const at = digitStand(goal), patch = puzzle.digits.find((d) => d.room === goal);
           intent = walk(bot, pose, at);
           if (far(pose, at) < .35) {
-            intent.yaw = face(pose, digitAt(digit.room));
-            if (++bot.look >= SKILL.digitTicks) { visit.told.set(digit.place, digit.digit); bot.look = 0; }
+            intent.yaw = face(pose, digitAt(goal));
+            if (!patch) { if (++bot.look >= HZ) { visit.looked.add(goal); bot.look = 0; } }
+            else if (patch.digit === undefined) bot.look = 0;
+            else if (++bot.look >= SKILL.digitTicks / 2) { visit.told.set(patch.place!, patch.digit); visit.looked.add(goal); bot.look = 0; }
           } else bot.look = 0;
           return intent;
         }
@@ -442,7 +446,7 @@ export function drive(room: Room, sockets: string[], index: number) {
     // M-032: away from home (the landing and the floors): no jobs, and the flat's radiators are put away.
     const climbing = !!stairs && stairs.floor < HOME;
     if (stairs && stairs.since !== visit.since) {
-      visit = { since: stairs.since, searched: new Set(), visited: new Set(), blind: random() < SKILL.missAnomaly, finder: -1, at: tick, told: new Map(), slipped: 0, wrong: random() < SKILL.wrongCode };
+      visit = { since: stairs.since, searched: new Set(), visited: new Set(), blind: random() < SKILL.missAnomaly, finder: -1, at: tick, told: new Map(), looked: new Set(), slipped: 0, wrong: random() < SKILL.wrongCode };
       for (const bot of bots) { bot.piece = bot.lookout = bot.radiator = bot.square = bot.dealt = bot.warned = undefined; bot.notice = 0; bot.path = []; }
       lastSeen = stairPoints.below;
     }

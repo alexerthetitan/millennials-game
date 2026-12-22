@@ -1,7 +1,8 @@
 // Which sound (shared/sound.ts) plays when: worked out from two snapshots in a row, so the phone and
 // the TV need no extra messages. Pure: the pages call play() with what this returns.
 import { HZ, REDROOM, type Character } from './constants.ts';
-import { FRONT_OPEN, frontDoor, inRed, RED, doors } from './level/apartment.ts';
+import { FRONT_OPEN, frontDoor, inRed, onStairs, RED, roomAt, doors } from './level/apartment.ts';
+import { digitSpot } from './level/digits.ts';
 import type { Snapshot } from './protocol.ts';
 import { containerById } from './level/items.ts';
 import type { SoundName } from './sound.ts';
@@ -103,6 +104,12 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     if (tv.phase === 'call') add('toySqueak', .9);
     if (tv.phase === 'check' && tv.counted) add('glitter', .9);
   }
+  // M-051: the cockroaches on a digit, for whoever is close to one: a rustle, livelier while they run from the light.
+  if (personal && ear && tv?.kind === 'lock') for (const { room, gone } of tv.digits) {
+    const spot = digitSpot(room), run = prev?.kind === 'lock' && gone > (prev.digits.find((d) => d.room === room)?.gone ?? gone);
+    if (now.tick % (run ? HZ / 2 : HZ) === 0 && roomAt(ear) === room && !onStairs(ear)) add('skitter', near(ear, spot, 5) * (run ? .8 : .45));
+  }
+  if (slip?.kind === 'lock' && slip.tick !== before.stairs?.mistake?.tick) { add('torchOut', .8); if (!now.noScares) add('ratRun', .8); }
   if (tv?.kind === 'lock' && tv.open && prev?.kind === 'lock' && !prev.open) add('lockOpen', .8);
 
   const sebi = now.sebi, was = before.sebi;

@@ -37,6 +37,9 @@ test('padlock: the digits are there for everybody, the code opens it, a wrong on
   const front = frontPoint(containerById(PADLOCK)!), at = { x: front.x + .5, z: front.z }, yaw = Math.PI / 2;
   const t = setup(3), lock = t.inside.climb!.puzzle as unknown as Lock;
   const told = () => { const p = t.view().puzzle!; return p.kind === 'lock' ? p.digits : []; };
+  // M-051: under cockroaches; every light on them for long enough shows them all.
+  assert.ok(told().every((d) => d.digit === undefined && d.place === undefined));
+  for (const d of lock.digits) d.gone = d.bare = 1 as never;
   const digits = told();
   assert.equal(new Set(digits.map((d) => d.room)).size, 3);
   assert.ok(digits.every((d) => DIGIT_ROOMS.includes(d.room as never)));

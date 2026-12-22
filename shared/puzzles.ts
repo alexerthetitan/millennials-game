@@ -1,7 +1,9 @@
 // M-042: what the floors' puzzles look like. Built when the flat loads and only shown or moved later. The TV and the
 // phones draw the same things (M-051: nobody knows more than the others).
 import * as THREE from 'three';
-import { mountPoint, mounts, type RoomId } from './level/apartment.ts';
+import { HZ } from './constants.ts';
+import type { RoomId } from './level/apartment.ts';
+import { DIGIT, digitSpot } from './level/digits.ts';
 import { createParlour } from './granny/parlour.ts';
 import { containerById, frontPoint } from './level/items.ts';
 import { PADLOCK } from './level/stairs.ts';
@@ -11,15 +13,9 @@ import { NIGHT_TV } from './lowpoly.ts';
 import type { PuzzleView, Snapshot } from './protocol.ts';
 import { canvas, prop } from './redroom.ts';
 import { createRainbow } from './rainbow-floor.ts';
+import { createPatches, createRats, torchAfter } from './roaches.ts';
 
-/** Where a digit of the padlock's code hangs in `room` (its middle). No stain of floor 3 comes near it (M-050). */
-export const DIGIT = { w: .42, h: .56 };
-export function digitSpot(room: RoomId) {
-  const at = mountPoint(room), { normal } = mounts[room], living = room === 'living';
-  // The living room's bit of wall is behind a shelf: over the TV unit instead. In the small bathroom it hangs above
-  // the shelf with the bottles.
-  return { x: at.x + normal.x * .045 + (living ? 1.47 : 0), y: living ? 1.72 : room === 'bath2' ? 1.95 : 1.5, z: at.z + normal.z * .045, normal };
-}
+export { DIGIT, digitSpot } from './level/digits.ts';
 
 export function createPuzzles(phone: boolean) {
   const group = new THREE.Group();
@@ -67,7 +63,7 @@ export function createPuzzles(phone: boolean) {
   let written = '';
   /** Pale chalk with a dark edge: it reads on the wallpaper and on the red stains, close up and across a room. */
   function write() {
-    const mine = puzzle?.kind === 'lock' ? puzzle.digits : [], key = JSON.stringify(mine);
+    const mine = puzzle?.kind === 'lock' ? puzzle.digits.filter((d) => d.digit !== undefined) : [], key = JSON.stringify(mine);
     if (key === written) return;
     written = key;
     digits.forEach((spot, i) => {
@@ -79,8 +75,8 @@ export function createPuzzles(phone: boolean) {
       c.textAlign = 'center'; c.lineJoin = 'round'; c.strokeStyle = '#150406'; c.fillStyle = '#fff4d8';
       c.font = '900 200px system-ui, sans-serif'; c.lineWidth = 26;
       c.strokeText(String(d.digit), 96, 176); c.fillText(String(d.digit), 96, 176);
-      for (let k = 0; k < d.place; k++) {
-        c.beginPath(); c.arc(96 + (k - (d.place - 1) / 2) * 46, 226, 13, 0, 7); c.lineWidth = 14; c.stroke(); c.fill();
+      for (let k = 0; k < d.place!; k++) {
+        c.beginPath(); c.arc(96 + (k - (d.place! - 1) / 2) * 46, 226, 13, 0, 7); c.lineWidth = 14; c.stroke(); c.fill();
       }
       spot.map.needsUpdate = true;
       const { x, y, z, normal } = digitSpot(d.room);
@@ -89,11 +85,20 @@ export function createPuzzles(phone: boolean) {
     });
   }
 
-  let puzzle: PuzzleView | undefined;
-  function update(state: Snapshot) {
+  // ── The cockroaches on them, and the rats (M-051) ─────────────────────────────────────────────────────────────
+  const patches = createPatches(phone), rats = createRats(phone);
+  group.add(patches.group, rats.group);
+
+  let puzzle: PuzzleView | undefined, torch = 1;
+  /** `time`: the snapshots' ticks in seconds, made smooth. */
+  function update(state: Snapshot, time = state.tick / HZ) {
     puzzle = state.stairs?.puzzle;
     rainbow.update(puzzle, state.tick);
     write();
+    patches.update(puzzle?.kind === 'lock' ? puzzle.digits : [], time);
+    const slip = state.stairs?.mistake;
+    rats.update(slip, state.players, time, !!state.noScares);
+    torch = slip?.kind === 'lock' ? torchAfter(time - slip.tick / HZ, state.calm) : 1;
     parlour.update(state);
   }
   /** `seen`: the rooms in this camera's picture (undefined: the phone, everything). */
@@ -101,12 +106,16 @@ export function createPuzzles(phone: boolean) {
     rainbow.show(seen);
     parlour.show(seen);
     padlock.visible = puzzle?.kind === 'lock' && !puzzle.open && (!seen || seen.has('hall'));
+    patches.show(puzzle?.kind === 'lock', seen);
+    rats.show(seen);
     for (const { mesh, room } of digits) mesh.visible = puzzle?.kind === 'lock' && !!room && (!seen || seen.has(room));
   }
   function dispose() {
     parlour.dispose();
     rainbow.dispose();
+    patches.dispose();
+    rats.dispose();
     for (const mesh of made) { mesh.geometry.dispose(); (mesh.material as THREE.Material).dispose(); }
   }
-  return { group, parlour, textures, update, show, dispose };
+  return { group, parlour, textures, /** What is left of every torch: they go out on a wrong code. */ get torch() { return torch; }, update, show, dispose };
 }

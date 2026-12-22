@@ -2,6 +2,7 @@
 Card: vault Handoff/Task 51 - New floor puzzles and floor 23.md. Base commit 51dd7b3. Not pushed.
 - Step 1 (no secrets, a ghost's help per floor): DONE, 1f33022.
 - Step 2 (floor 1, the rainbow floor): DONE. `Rainbow` in server/puzzles.ts, RAINBOW in shared/constants.ts, shared/rainbow.ts and shared/rainbow-floor.ts (the look), shared/announce.ts (the big line on every screen).
+- Step 3 (floor 3, cockroaches and rats): DONE. `Lock` in server/puzzles.ts, ROACHES and RATS in shared/constants.ts, shared/level/digits.ts (where, who lights it), shared/roaches.ts (the look, the torches).
 
 # Run (unattended night run, 2026-12-22): M-052 Adiță in the lift before floor 23 · DONE
 Card: vault Handoff/Task 52 - Adita in the lift before floor 23.md. Base commit 99deacc. Not pushed. Report: vault Codex/Reports/M-052 - report.md.

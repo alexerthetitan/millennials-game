@@ -3,8 +3,9 @@
 // the start and may always hit; from the group's arrival on that landing until the door of 23 opens nothing else may hit
 // (`held`, set by the room); his hit restarts the 90 to 180 s gap (count it from the last of `hits`).
 /** `adita-post`: the scene after the credits (M-045). The round is over by then: it takes none of the 3 places.
+ *  `rats`: they answer a wrong code on floor 3 (M-051): none of the 3 places, but the gap to the next scare counts from them.
  *  `other`: whatever M-033 B brings. */
-export type ScareId = 'adita' | 'adita-post' | 'other';
+export type ScareId = 'adita' | 'adita-post' | 'rats' | 'other';
 /** How many scares a round has room for, his included. */
 export const PLACES = 3;
 

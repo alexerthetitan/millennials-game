@@ -3,14 +3,18 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Room } from '../server/room.ts';
 import type { ThermalRound } from '../server/thermal.ts';
-import type { Puzzle, Rainbow } from '../server/puzzles.ts';
+import type { Lock, Puzzle, Rainbow } from '../server/puzzles.ts';
 import { route } from '../server/navigation.ts';
 import { announce } from '../shared/announce.ts';
 import { COLOURS, colourName } from '../shared/rainbow.ts';
 import { blocked } from '../shared/level/motion.ts';
-import { ACTS, GHOST, RAINBOW, STAIRS } from '../shared/constants.ts';
+import { ACTS, GHOST, HZ, RAINBOW, RATS, ROACHES, STAIRS } from '../shared/constants.ts';
+import { ratRuns, torchAfter } from '../shared/roaches.ts';
+import { digitSpot, lights } from '../shared/level/digits.ts';
+import { containerById, frontPoint } from '../shared/level/items.ts';
+import { DIGIT_ROOMS, PADLOCK } from '../shared/level/stairs.ts';
 import { redPoints } from '../shared/level/red.ts';
-import type { Point } from '../shared/level/apartment.ts';
+import type { Point, RoomId } from '../shared/level/apartment.ts';
 
 type Session = { socket: string | null; character: string | null; pose: Point & { yaw: number }; ghost?: boolean; hidden?: string; carrying?: string; items?: string[] };
 type Inside = { sessions: Map<string, Session>; round: ThermalRound; climb?: { floor: number; since: number; puzzle?: Puzzle; hurried: number }; arrive(floor: number): void;
@@ -163,4 +167,64 @@ test('rainbow: no new round while Sebi hunts, a ghost shows the colours for a se
   assert.equal(p.rounds, before);
   for (let i = 0; i < 3000; i++) p.tick(now++, [], { hunted: false } as never);
   assert.ok(p.open, 'nobody judged: it still opens');
+});
+
+/** In front of the digit of `room`, `off` radians beside it, `d` metres away. */
+const before = (room: RoomId, d = 1.2, off = 0) => {
+  const s = digitSpot(room), x = s.x + s.normal.x * d, z = s.z + s.normal.z * d;
+  return { x, z, yaw: Math.atan2(-(s.x - x), -(s.z - z)) + off };
+};
+const patches = (t: ReturnType<typeof setup>) => { const p = t.view().puzzle!; assert.ok(p.kind === 'lock'); return p.digits; };
+
+test('cockroaches: 3 s of light bares a digit, two lights take half, and they come back over it', () => {
+  const t = setup(3), lock = t.inside.climb!.puzzle as Lock, [a, b] = lock.digits;
+  assert.doesNotMatch(JSON.stringify(t.view().puzzle), /"digit":|"place":/, 'nobody is told what is under them');
+  for (const room of DIGIT_ROOMS) assert.ok(lights(before(room), room) && !lights(before(room, 1.2, .5), room) && !lights(before(room, 2.6), room), room);
+  t.session('alex').pose = before(a.room);
+  t.run(ROACHES.clearTicks - 2);
+  assert.equal(patches(t).find((d) => d.room === a.room)!.digit, undefined);
+  t.run(3);
+  assert.deepEqual(patches(t).filter((d) => d.digit !== undefined).map((d) => [d.room, d.place, d.digit]), [[a.room, 1, a.digit]]);
+  // He looks away: still readable for a moment, gone after 4 s.
+  t.session('alex').pose = before(a.room, 1.2, Math.PI);
+  t.run(ROACHES.backTicks / 2);
+  assert.equal(patches(t).find((d) => d.room === a.room)!.digit, a.digit);
+  t.run(ROACHES.backTicks / 2 + 1);
+  assert.deepEqual(patches(t).map((d) => [d.gone, d.digit]), [[0, undefined], [0, undefined], [0, undefined]]);
+  // Two of them, and a third does not make it faster still.
+  for (const [i, c] of ['alex', 'rada', 'marica'].entries()) t.session(c).pose = before(b.room, 1 + i * .5);
+  t.run(ROACHES.clearTicks / 2 + 1);
+  assert.equal(patches(t).find((d) => d.room === b.room)!.place, 2);
+  // Whoever hides holds no light.
+  t.run(ROACHES.backTicks);
+  for (const c of ['alex', 'rada', 'marica']) t.session(c).hidden = 'builtInWardrobe';
+  t.run(ROACHES.backTicks + 1);
+  assert.equal(patches(t).find((d) => d.room === b.room)!.gone, 0);
+});
+
+test('cockroaches: a ghost bares one digit for 4 s; a wrong code puts the torches out and calls the rats', () => {
+  const t = setup(3);
+  t.session('marica').ghost = true;
+  t.run(1);
+  t.room.ghost('p2', { kind: 'help' });
+  t.run(1);
+  assert.equal(patches(t).filter((d) => d.digit !== undefined).length, 1);
+  t.run(ROACHES.helpTicks + ROACHES.backTicks);
+  assert.equal(patches(t).filter((d) => d.digit !== undefined).length, 0);
+  const front = frontPoint(containerById(PADLOCK)!), lock = t.inside.climb!.puzzle as Lock;
+  t.session('alex').pose = { x: front.x + .5, z: front.z, yaw: Math.PI / 2 };
+  t.room.unlock('p0', lock.code === '000' ? '111' : '000');
+  assert.equal(t.room.scares.hits.at(-1)!.id, 'rats');
+  assert.ok(t.room.scares.mayHit('other') && t.room.scares.hits.filter((h) => h.id === 'other').length === 0, 'none of the three places');
+  for (const calm of [false, true]) {
+    const levels = Array.from({ length: 100 }, (_, i) => torchAfter(i / 20, calm));
+    assert.equal(torchAfter(2, calm), 0);
+    assert.equal(torchAfter(RATS.darkTicks / HZ, calm), 1);
+    if (calm) assert.ok(levels.every((v, i) => !i || Math.abs(v - levels[i - 1]) < .1), 'a plain fade');
+  }
+  const here = [t.session('alex').pose, before('living')], runs = ratRuns(1, here);
+  assert.equal(runs.length, RATS.count);
+  assert.deepEqual(runs, ratRuns(1, here), 'the same on every screen');
+  assert.ok(runs.every((r, i) => Math.hypot(r.by.x - here[i % 2].x, r.by.z - here[i % 2].z) < .4 && Math.hypot(r.from.x - here[i % 2].x, r.from.z - here[i % 2].z) > .5));
+  assert.deepEqual(ratRuns(1, []), []);
 });

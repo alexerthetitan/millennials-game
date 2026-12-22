@@ -183,8 +183,9 @@ export type PuzzleView =
   | { kind: 'adverts'; tv: 'show' | 'warn' | 'adverts'; since: number; film: { at: number; from: number }; breaks: number;
     granny: GrannyView; takes: [number, number, number]; bolted?: true }
   /** The padlock: open for good once the code was right; after a wrong one it takes no code until tick `wait`. `digits`: on
-   *  the wall of `room`, `place` 1 to 3 in the code. */
-  | { kind: 'lock'; open: boolean; wait?: number; digits: { room: RoomId; place: number; digit: number }[] };
+   *  the wall of `room`, under cockroaches (M-051): `gone` 0 to 1; which digit it is and its `place`, 1 to 3 in the code, only
+   *  while it can be read. */
+  | { kind: 'lock'; open: boolean; wait?: number; digits: { room: RoomId; gone: number; place?: number; digit?: number }[] };
 /** Where Bunica stands and what she does since tick `since`. `yaw`: atan2(dx, dz) of the way she faces. `look`: how far to
  *  her left her head turns in these adverts (radians). */
 export interface GrannyView { act: 'sit' | 'stand' | 'chase' | 'slam' | 'back' | 'down'; since: number; x: number; z: number; yaw: number; look: number }

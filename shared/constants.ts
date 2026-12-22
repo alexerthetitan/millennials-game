@@ -150,6 +150,12 @@ export const PUZZLE = {
   helloTicks: 4 * HZ,
   lockTicks: 3 * HZ, lockReach: 1.15,
 } as const;
+/** M-051, floor 3: a light on a digit from `reach` metres at most, `angle` radians off its middle at most, drives the
+ *  cockroaches off it in `clearTicks` (two lights: half of it); without light they are back after `backTicks`. The digit is
+ *  read until they are on it again (`cover`, of 1 = all gone). A ghost's help: one digit bare for `helpTicks`. */
+export const ROACHES = { reach: 2.5, angle: Math.PI / 9, clearTicks: 3 * HZ, backTicks: 4 * HZ, cover: .2, helpTicks: 4 * HZ } as const;
+/** A wrong code: every torch out for `darkTicks`, `count` rats. */
+export const RATS = { darkTicks: 4 * HZ, count: 13 } as const;
 /** M-051, floor 1: the colours lie open for `showTicks`, everything is grey for `greyTicks`, then a colour is called and there
  *  are `runTicks` to stand on it; `checkTicks` with the colours back, `restTicks` until the next round. It starts with all the
  *  living in the hall, or `startTicks` after the first one. The bathroom opens after `need` rounds that count or `most` in

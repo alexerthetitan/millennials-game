@@ -1191,7 +1191,10 @@ export class Room {
     this.pranked(player, () => {
       const said = lock.enter(digits, this.round.elapsed);
       if (said === 'open') this.items.toggle(PADLOCK, this.round.elapsed, false);
-      if (said === 'wrong') this.slip({ kind: 'lock', x: box.x + box.w, z: box.z + box.d / 2 });
+      if (said !== 'wrong') return;
+      this.slip({ kind: 'lock', x: box.x + box.w, z: box.z + box.d / 2 });
+      // The rats (M-051): nothing else jumps at them right after.
+      if (scaresOn()) this.scares.record('rats', this.round.elapsed);
     });
   }
 
@@ -1216,7 +1219,7 @@ export class Room {
       !!this.sebi?.lecture || !!said && now < said.tick + (LINE_SECONDS[said.id] ?? 3) * HZ);
     if (c.puzzle) {
       const held = this.sebi?.frozen();
-      for (const slip of c.puzzle.tick(now, living.map((s) => ({ character: s.character!, x: s.pose.x, z: s.pose.z,
+      for (const slip of c.puzzle.tick(now, living.map((s) => ({ character: s.character!, x: s.pose.x, z: s.pose.z, yaw: s.pose.yaw,
         moved: s.character === held || s.hidden ? 0 : s.moved ?? 0, hidden: !!s.hidden, held: s.character === held })), this.parlour)) this.slip(slip);
       if (this.rainbow?.open && this.closed.includes('bath')) this.closed = this.closed.filter((id) => id !== 'bath');
     }

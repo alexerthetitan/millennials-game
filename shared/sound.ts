@@ -253,6 +253,13 @@ export const SOUNDS = {
   glitter: { mix: 'events', synth(ctx, out, at) { [1320, 1660, 1980, 2640].forEach((f, i) => ring(ctx, out, at + i * .07, f, .35, .16)); } },
   buzzer: { mix: 'events', synth(ctx, out, at) { sweep(ctx, out, at, 190, 120, .45, .3, 'sawtooth'); grit(ctx, out, at, .3, 500, .12); } },
   /** M-042: the padlock: a wrong code rattles against the doors, the right one clicks open. */
+  /** M-051, floor 3: cockroaches on the wallpaper; every torch dies; a dozen rats over the parquet. */
+  skitter: { mix: 'events', synth(ctx, out, at) { for (let i = 0; i < 14; i++) grit(ctx, out, at + i * .055 + Math.random() * .03, .018, 5200 + Math.random() * 2600, .16); } },
+  torchOut: { mix: 'events', synth(ctx, out, at) { grit(ctx, out, at, .05, 2600, .4); thump(ctx, out, at + .05, 120, 50, .3, .5); } },
+  ratRun: { mix: 'events', synth(ctx, out, at) {
+    for (let i = 0; i < 44; i++) grit(ctx, out, at + .4 + i * .055 + Math.random() * .04, .03, 1500 + Math.random() * 1400, .1 + .16 * Math.sin(i / 44 * Math.PI));
+    for (let i = 0; i < 6; i++) sweep(ctx, out, at + .6 + i * .42 + Math.random() * .15, 2900 + Math.random() * 900, 2300, .09, .06, 'triangle');
+  } },
   lockRattle: { mix: 'events', synth(ctx, out, at) {
     for (let i = 0; i < 5; i++) { grit(ctx, out, at + i * .07, .06, 2300 - i * 150, .5); thump(ctx, out, at + i * .07, 210, 120, .06, .45); }
   } },

@@ -342,7 +342,7 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
     setRoom = tv && roomAt(tv);
     if (tv) set.position.set(tv.x, 0, tv.z);
     decor.update(now, state.items?.things ?? []);
-    puzzles.update(state);
+    puzzles.update(state, time);
     show(undefined, true);
   }
 
@@ -371,5 +371,5 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
     for (const texture of textures) texture.dispose();
     for (const shape of shapes.values()) shape.dispose();
   }
-  return { group, landing, shapes, pictures: Promise.all(loading), parlour: puzzles.parlour, textures, get lamp() { return lamp; }, /** M-052: the lamp in the lift. */ get cabin() { return CABIN.value; }, get clock() { return time; }, update, show, prepare, rest, bare, dispose, get climbing() { return floorNow !== undefined; }, get home() { return floorNow === undefined || floorNow === HOME; } };
+  return { group, landing, shapes, pictures: Promise.all(loading), parlour: puzzles.parlour, get torch() { return puzzles.torch; }, textures, get lamp() { return lamp; }, /** M-052: the lamp in the lift. */ get cabin() { return CABIN.value; }, get clock() { return time; }, update, show, prepare, rest, bare, dispose, get climbing() { return floorNow !== undefined; }, get home() { return floorNow === undefined || floorNow === HOME; } };
 }

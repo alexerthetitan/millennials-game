@@ -395,7 +395,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     // M-049: Bunica's lamp fails: for that second it goes before his signs.
     const hers = stairs?.parlour.lamp;
     // And the torch with it, in her room and at its door.
-    const left = eyeRoom === 'living' || eyeRoom === 'hall' ? stairs?.parlour.torch ?? 1 : 1;
+    const left = Math.min(stairs?.torch ?? 1, eyeRoom === 'living' || eyeRoom === 'hall' ? stairs?.parlour.torch ?? 1 : 1);
     if (left !== failing) { failing = left; beam(); }
     if (hers !== undefined) flicker('living', hers);
     else flicker(signs, signs ? flickerLevel(roundNow(), state.calm && STEADY_DIM.room) : 1);
