@@ -1,6 +1,6 @@
 # Run (unattended night run, 2026-12-22): M-052 Adiță in the lift before floor 23 · DONE
 Card: vault Handoff/Task 52 - Adita in the lift before floor 23.md. Base commit 99deacc. Not pushed. Report: vault Codex/Reports/M-052 - report.md.
-- Steps 1 and 7 (old scare out, new pack): e97067e. Steps 2 to 5 (lift, server, screens, fallbacks) with the tests: 12e352d. Light on the TV: a26bfcc. Opus review fixes, bots, docs: the commit after it. Choices: docs/DECISIONS.md, M-052.
+- Steps 1 and 7 (old scare out, new pack): e97067e. Steps 2 to 5 (lift, server, screens, fallbacks) with the tests: 12e352d. Light on the TV: a26bfcc. Bots, docs: b8d1490. Opus review fixes: 2e07e91. Choices: docs/DECISIONS.md, M-052.
 - Code: shared/adita/story.ts (LIFT = the timetable in seconds from the press; doors, light, thuds, shake, cameras as pure functions), show.ts (what each screen does), sound.ts (LIFT_MIX), model.ts (`scene()`), the lift in shared/stairwell.ts, `press()`, `lifting()`, `makeWay()` and `openTop()` in server/room.ts, `shot` in host/monitor.ts. Tests: tests/m052-lift.test.ts.
 - For M-051: `openTop()` is the one place that opens the door of 23, once per climb. For M-033 B: the comment at the top of server/scares.ts (places, `held`).
 - New pack: `LIFT=<folder of Adita-M052> node tools/adita/pack.mjs`.
