@@ -52,7 +52,7 @@ const SKILL = { take: .6, wrongClue: .2, searchTicks: 7 * HZ, reactTicks: 1.5 * 
   /** M-042: seconds of reading and talking before anybody moves (alone: reading only); the pace between the toys and
    *  how often a crossing is careless; how long the TV's warning takes to sink in, and how long when they miss it (the
    *  grace ends 1 s after it starts), and how often they do; looking at a digit and saying it; typing a code, and how often a digit is wrong. */
-  talkTicks: 4 * HZ, readTicks: 2 * HZ, toyPace: .4, careless: .35, freezeTicks: [.3 * HZ, .8 * HZ], lateTicks: [1 * HZ, 1.6 * HZ], late: .15,
+  talkTicks: 4 * HZ, readTicks: 2 * HZ, toyPace: .4, careless: .35, freezeTicks: [.3 * HZ, .8 * HZ], lateTicks: [1 * HZ, 1.6 * HZ], late: .15, unaware: .5,
   digitTicks: 2.5 * HZ, typeTicks: 3.5 * HZ, wrongCode: .15,
   /** M-044: reading a notebook page out loud (the phone shows nothing else meanwhile). */
   pageTicks: 8 * HZ } as const;
@@ -199,18 +199,23 @@ export function drive(room: Room, sockets: string[], index: number) {
     return { x: (next.x - pose.x) / d * pace, z: (next.z - pose.z) / d * pace, yaw: face(pose, next), there: false };
   }
 
-  /** M-042: a walk on the climb. Through the toys it keeps to the quiet path; in Bunica's room it stops for the adverts. */
+  /** M-042: a walk on the climb. Through the toys it keeps to the quiet path; in Bunica's room it stops for the adverts (once it has learnt that). */
   function step(bot: Bot, pose: Point, to: Point, state: Snapshot, tick: number) {
     const puzzle = state.stairs!.puzzle;
     if (puzzle?.kind === 'adverts') {
+      const inside = roomAt(pose) === 'living';
+      // M-049: she is up: out of there, all of them.
+      if (inside && (puzzle.granny.act === 'stand' || puzzle.granny.act === 'chase')) return walk(bot, pose, { x: 7.95, z: 6 }, true);
       if (puzzle.tv === 'show') bot.warned = undefined;
       else if (bot.warned === undefined) {
-        const [from, till] = random() < SKILL.late ? SKILL.lateTicks : SKILL.freezeTicks;
+        // Nobody is told the rule: in the first break of the evening half of them walk on.
+        const [from, till] = puzzle.breaks === 1 && random() < SKILL.unaware ? [6 * HZ, 6 * HZ] : random() < SKILL.late ? SKILL.lateTicks : SKILL.freezeTicks;
         bot.warned = tick;
         bot.still = tick + from + random() * (till - from);
       }
+      // Inside they freeze, in the hall they wait for the show.
       const next = bot.path[0];
-      if (bot.warned !== undefined && tick >= bot.still && (roomAt(pose) === 'living' || next && roomAt(next) === 'living' && far(pose, next) < .6)) {
+      if (bot.warned !== undefined && (inside ? tick >= bot.still : next && roomAt(next) === 'living' && far(pose, next) < 1)) {
         return { x: 0, z: 0, yaw: face(pose, to), there: false };
       }
     }
