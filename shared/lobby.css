@@ -9,9 +9,6 @@
   background: #0d1a36;
   --ink: #162435;
   --paper: #fffbef;
-  --orange: #ff7547;
-  --shadow: 0 .32rem 0 var(--ink);
-  --line: 3px solid var(--ink);
   /* M-035: frosted glass for surfaces, the logos' yellow tape for the main action. */
   --navy: #0b1224;
   --cream: #fff6df;
@@ -127,9 +124,8 @@ h2 { font-weight: 900; line-height: 1.15 }
 
 /* The TV's loading screen before a round. */
 .loading-tv { position: absolute; inset: 0; width: calc(1160 * var(--u)); height: calc(660 * var(--u)); margin: auto; display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; gap: calc(14 * var(--u)) }
-.loading-tv header { display: flex; align-items: center; justify-content: space-between }
-.loading-tv h1 { font-size: calc(38 * var(--u)) }
-.loading-tv .back { font-size: calc(20 * var(--u)); font-weight: 800; padding: calc(11 * var(--u)) calc(22 * var(--u)) }
+.loading-tv h1 { font-size: calc(38 * var(--u)); line-height: calc(48 * var(--u)) }
+.loading-tv .back { position: absolute; top: 0; right: 0; font-size: calc(20 * var(--u)); font-weight: 800; padding: calc(11 * var(--u)) calc(22 * var(--u)) }
 .howto-tv { gap: calc(14 * var(--u)) }
 .howto-tv .howto-page { grid-template-columns: calc(400 * var(--u)) 1fr; border-radius: calc(34 * var(--u)) }
 .howto-tv .howto-page .art { padding: calc(26 * var(--u)) }

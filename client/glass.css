@@ -35,6 +35,8 @@
 
 .play #bag .slot { background: rgb(255 255 255 / .13); border: 0; border-radius: 2.6cqh }
 .play #bag { border-radius: 3.6cqh }
+.play.no-blur #bag { --glass: rgb(16 28 54 / .95) }
+.play.horror.no-blur #bag { --glass: rgb(30 9 13 / .95) }
 .play #bag .slot.picked { background: var(--sun); box-shadow: none }
 .play #bag[data-name]:not([data-name=""])::before { font-family: var(--font); background: var(--pane); color: var(--cream); border-radius: 9em }
 .play #bag .dropit { font-family: var(--font); font-weight: 900; background: #d61f45; border: 0 }

@@ -16,7 +16,7 @@ dialog svg { height: 1.5em; vertical-align: middle; margin-right: .4em; color: v
 #panel label { font-weight: 900; font-size: 1.2em }
 #panel input { width: 100%; padding: .12em; border-radius: .4em; background: var(--glass); border: 2px solid rgb(255 255 255 / .34); color: var(--sun); font: 900 2.7em/1.25 var(--font); letter-spacing: .15em; text-indent: .15em; text-align: center }
 #panel h1 { font-size: 1.6em }
-.choices { display: grid; grid-template-columns: 1fr 1fr; gap: .7em; margin: .8em 0 1em }
+#panel .choices { display: grid; grid-template-columns: 1fr 1fr; gap: .7em; margin: .8em 0 1em }
 #panel .choices button { display: grid; justify-items: center; align-content: center; gap: .3em; padding: .8em .3em; border-radius: 1.4em }
 #panel .choices b { font-weight: 900; font-size: 1.15em; line-height: 1.1 }
 #panel .choices small { font-size: .76em; font-weight: 800; line-height: 1.1 }
@@ -36,7 +36,7 @@ dialog svg { height: 1.5em; vertical-align: middle; margin-right: .4em; color: v
   #install { grid-column: 1; font-size: .72em; justify-self: center }
   .phone #error { margin: .3em 0; grid-column: 1 }
   #panel { grid-area: 1 / 2 / span 3; align-self: center; min-width: 0 }
-  .choices { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6em; margin: .6em 0 .8em }
+  #panel .choices { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6em; margin: .6em 0 .8em }
   #panel .choices .avatar { width: min(100%, 24dvh) }
 }
 body.in-game {
@@ -77,7 +77,6 @@ body.in-game {
 .play canvas { display: block; width: 100%; height: 100% }
 .play button { font: inherit; background: #142438dc; border: 2px solid #fff9; box-shadow: none; border-radius: 2em; padding: .8em 1em }
 .play button:disabled { opacity: .7 }
-.play button:focus-visible { outline-color: #197fac }
 .location { position: absolute; top: calc(var(--edge) + var(--top)); left: calc(var(--edge) + var(--left)); display: flex; align-items: center; gap: .75em; padding: .32em 1em .32em .32em; background: #122335de; border-radius: 2em; pointer-events: none }
 #look { position: absolute; inset: 0 0 0 50%; touch-action: none; cursor: grab }
 #stick { position: absolute; bottom: calc(var(--edge) + var(--bottom)); left: calc(var(--edge) + var(--left)); width: 33cqh; aspect-ratio: 1; background: #13233765; border: 3px solid #fff9; border-radius: 100%; display: grid; place-items: center; touch-action: none }
@@ -126,7 +125,8 @@ body.in-game {
 #lecture .right { font-weight: 800; color: #12804a; font-size: 1.15em }
 #lecture .wrong { font-weight: 800; color: #b0304f }
 #lecture blockquote { margin: 0; padding: .4em .7em; border-left: 5px solid #ff3c6e; background: #ffe9ee; border-radius: .4em; font-size: .95em; line-height: 1.3 }
-#lecture .choices { display: grid; grid-template-columns: 1fr 1fr; gap: .6em }
+#lecture .choices { display: grid; grid-template-columns: 1fr 1fr; gap: .6em; margin-top: .6em }
+#lecture .choices button, #poll .choices button { display: flex; align-items: center; justify-content: center }
 #lecture .choices button { min-height: 3em; padding: .45em .7em; font-size: .98em; line-height: 1.15; border: 3px solid #162435; border-radius: .8em; box-shadow: 0 .22em 0 #162435; background: #ffce5c; color: #162435; font-weight: 800 }
 #lecture .choices .b, #lecture .choices .disagree { background: #8fdcff }
 #lecture .choices button:disabled { opacity: .5 }
@@ -174,13 +174,10 @@ body.in-game {
   border-radius: 99px; font-weight: 800; font-size: 3.2cqh; pointer-events: none; white-space: nowrap;
   background: #c3a0ffe6; color: #111e2c }
 #carry[hidden] { display: none }
-/* Act 3: where the thermostat is (one line), and the ice counter on a scrap of paper. */
+/* Act 3: where the thermostat is (one line). */
 #quest { position: absolute; left: 50%; top: calc(15.8cqh + var(--top)); transform: translateX(-50%); z-index: 5; padding: 1cqh 3cqh;
   border-radius: 1cqh; font-weight: 800; font-size: 3.1cqh; pointer-events: none; white-space: nowrap;
   background: #1a0306d9; color: #f3d9c8; border: 1px solid #7a0f16 }
-#ice { position: absolute; right: 3cqh; top: 22cqh; z-index: 5; padding: 1.2cqh 2.4cqh; font-weight: 800;
-  font-size: 3.4cqh; pointer-events: none; background: #e9dfc6; color: #2a1512; transform: rotate(-3deg);
-  box-shadow: 0 .6cqh 1.4cqh #000a; font-family: Georgia, serif }
 #quest[hidden], #ice[hidden] { display: none }
 /* Holding the red room's door: the button fills up over three seconds. */
 #use[data-leaving]:not([data-leaving=""]) { background-image: conic-gradient(#d0202a calc(var(--leave) * 1turn), transparent 0) }
@@ -236,7 +233,7 @@ body.in-game {
 .play.horror :is(#carry, #draft, #sweater, #tip) { background: var(--pane); color: var(--cream); box-shadow: var(--rim) }
 .play.horror #hiding strong { color: #ff8d7a }
 .play.horror #poll :is(.faces button.mine, .choices button), .play.horror .help-card :is(nav button.on, .help-stay) { background: #8f1420; color: var(--cream) }
-.play.horror #poll .choices .b { background: #4a3236 }
+.play.horror #poll .choices button.b { background: #4a3236 }
 #lecture.midnight {
   --blood: #9a1219; --dried: #5e0b10; font-family: system-ui, sans-serif;
   --paper: radial-gradient(ellipse 34% 26% at 88% 12%, #7a0f1622, #7a0f1600 70%),
@@ -246,8 +243,8 @@ body.in-game {
   --hand: 'Noteworthy', 'Chalkboard SE', 'Segoe Print', 'Comic Sans MS', cursive;
 }
 /* The ice counter in the red room, under the "?". */
-#ice { background: var(--pane); color: var(--cream); font-family: inherit; border: 1px solid var(--line); box-shadow: var(--rim); transform: none;
-  font-size: 4.4cqh; padding: 1.4cqh 3.2cqh; left: calc(var(--edge) + var(--left)); right: auto; top: calc(var(--edge) + var(--top) + 14cqh); border-radius: 9em }
+#ice { position: absolute; z-index: 5; pointer-events: none; font-weight: 800; background: var(--pane); color: var(--cream); border: 1px solid var(--line); box-shadow: var(--rim);
+  font-size: 4.4cqh; padding: 1.4cqh 3.2cqh; left: calc(var(--edge) + var(--left)); top: calc(var(--edge) + var(--top) + 14cqh); border-radius: 9em }
 /* Midnight lecture: the same card, as a taped sheet of squared paper; Sebi (a placeholder) leans in from the left. */
 #lecture.midnight { background: radial-gradient(ellipse 60% 80% at 20% 60%, #2a0a0ccc, #050304f2); justify-items: end; color: #2a1a16 }
 #lecture.midnight::before { content: ''; position: absolute; left: 3%; bottom: 0; width: 30%; height: 86%; pointer-events: none;
@@ -262,7 +259,7 @@ body.in-game {
 #lecture.midnight header { color: var(--dried); font-size: .86em; padding-bottom: .2em; border-bottom: 2px solid var(--blood); justify-self: start }
 #lecture.midnight .topic { display: inline-block; margin-left: .7em; padding: .05em .7em; border: 2px solid var(--blood); border-radius: 50%;
   transform: rotate(-3deg); font-family: var(--hand) }
-#lecture.midnight h2 { color: var(--blood); text-align: center; font-size: clamp(1.1em, 6.4dvh, 1.9em) }
+#lecture.midnight h2 { font-weight: 700; letter-spacing: -.04em; color: var(--blood); text-align: center; font-size: clamp(1.1em, 6.4dvh, 1.9em) }
 #lecture.midnight .prompt { color: var(--dried); text-align: center; font-family: var(--hand); font-size: 1.25em; text-decoration: underline; text-underline-offset: .2em }
 #lecture.midnight .timer { color: var(--blood); font-size: 1.15em }
 #lecture.midnight .timer::after { content: ''; position: absolute; left: 22%; top: 96%; width: .22em; height: .9em; background: var(--blood); border-radius: 30% 30% 50% 50% / 10% 10% 90% 90% }
@@ -307,7 +304,7 @@ body.desktop #rotate { display: none !important }
 /* M-027: the inventory, five small slots on the bottom bar between the stick and USE. Tap to pick one, hold to drop it. */
 #bag { position: absolute; left: 50%; bottom: calc(3.2cqh + var(--bottom)); transform: translateX(-50%); z-index: 4;
   display: flex; gap: 1cqh; padding: .9cqh 1.2cqh; border-radius: 2.2cqh; background: #101f34 }
-/* Opaque: an item lying in the world behind the bar must not look as if it were in the bag (tester M-027). */
+/* Opaque: an item lying in the world behind the bar must not look as if it were in the bag (tester M-027). M-035: glass blurs it; without the blur the bar is all but opaque. */
 #bag .slot { position: relative; width: 9.5cqh; aspect-ratio: 1; padding: 0; border-radius: 1.6cqh; font-size: 5.6cqh; line-height: 1;
   background: #1c2e47; border: 2px solid #ffffff2e; color: inherit; touch-action: none; -webkit-user-select: none; user-select: none }
 #bag .slot:disabled { background: #15243a; border-color: #ffffff1a }
@@ -350,7 +347,7 @@ body.desktop #rotate { display: none !important }
 #poll .count { position: absolute; top: -1.6cqh; right: -1.2cqh; min-width: 5.4cqh; padding: .2cqh 1cqh; border-radius: 3cqh;
   background: #162435; color: white; font-style: normal; font-size: 3.4cqh; font-weight: 900 }
 #poll .count:empty { display: none }
-#poll .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6cqh }
+#poll .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6cqh; margin-top: .6em }
 #poll .choices button { position: relative; min-height: 11cqh; padding: 1cqh 1.6cqh; border: 3px solid #162435; border-radius: 2.4cqh;
   background: #ffce5c; color: #162435; font-size: 3.4cqh; line-height: 1.15; font-weight: 800; box-shadow: 0 .7cqh 0 #162435; text-align: left }
 #poll .choices .b { background: #8fdcff }

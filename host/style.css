@@ -59,6 +59,9 @@
 .result-actions button { min-width: 10em }
 .result-actions .primary { width: auto; padding-inline: 2em }
 .monitor .exit { position: absolute; z-index: 7; bottom: 1.1vh; left: 50%; transform: translateX(-50%); font-size: clamp(12px,1vw,20px); padding: .38em 1em }
+.monitor:not(.horror) .exit { background: rgb(13 24 50 / .8) }
+.monitor.horror .exit { background: #fffbef; color: #162435; border: 3px solid #162435; border-radius: 1.05rem; box-shadow: 0 .32rem 0 #162435 }
+.monitor.horror .tv-poll h2 { letter-spacing: -.04em }
 .monitor .exit:active:enabled { transform: translate(-50%, 3px) }
 .monitor .performance { left: 1%; transform: none; bottom: 6vh }
 .cinematic { position: fixed; inset: 0; background: #18223c; cursor: pointer; touch-action: manipulation }
@@ -128,7 +131,7 @@
 .recap .titles div { display: grid; text-align: left; line-height: 1.15 }
 .recap .titles small { font-weight: 800; color: var(--sun); font-size: .85em }
 .recap .titles strong { font-size: 1.2em }
-.recap .titles span { font-size: .85em; font-weight: 700; opacity: .86 }
+.recap .titles div span { font-size: .85em; font-weight: 700; opacity: .86 }
 .recap .skip { min-width: 10em }
 @keyframes recap-in { from { opacity: 0 } }
 @keyframes recap-card { from { opacity: 0; transform: translateY(1em) scale(.9) } }

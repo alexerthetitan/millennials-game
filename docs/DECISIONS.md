@@ -9,7 +9,8 @@
 - Picking a character takes two taps, the face and then "Intră în joc", as in the approved preview.
 - The how-to pages are three or four short lines, the same on the TV and the phone; the longer explanations stay in the "?" menu.
   The TV shows the phone's controls; a laptop player sees the keyboard's on their own screen.
-- The phone HUD's blur is on four small panels (plus the vote and act 3's alert). Under 50 fps over 120 frames it goes for good, the tint stays.
+- The phone HUD's blur is on four small panels (plus the vote and act 3's alert). After two windows of 120 frames in a row under 50 fps
+  (not counting a round's first 5 s) it goes for good, the tint stays; the bag then turns all but opaque.
 - Act 3's phone HUD is dark red glass (Xer). A lit USE stays solid blood red, so that it still reads apart from an idle one.
 - The TV overlay is a 2D canvas and cannot blur what is under it: the middle tile has a still, blurred beforehand.
 - More than two or three players in one room: their names take a second row on that camera.

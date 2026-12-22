@@ -8,7 +8,8 @@ lecture stay as they are, except the dimmed strip and name pill on the wall. Nun
 - Shots: logs/m035/shots.ts (scenes), sheet.ts (contact sheets), fps.ts.
 - Steps 5-6 on the TV (strips, name pills, dimmed in act 3): DONE f2756ff. Changed by Xer 2026-12-22 02:08: the phone's
   pill says only the room, on the player's colour; the phone HUD in act 3 is dark red glass (TV wall and midnight lecture stay): DONE.
-- Perf pass (base = git worktree of 4d2c4dc), Opus diff review, report: to do.
+- Perf pass, Opus review and its fixes: DONE. Report: Codex/Reports/M-035 - report.md. Nothing to resume; waits for Xer (iPhone check).
+- STATUS: ALL_DONE (M-035)
 
 # Run (asked by Xer 2026-12-22): M-009 step 0 and part A only · DONE
 Card: vault Handoff/Task 09 - Playtest pass.md. Base commit 851d1d1. Raw logs: logs/m009/.

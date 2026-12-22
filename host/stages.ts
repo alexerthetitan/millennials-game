@@ -41,8 +41,9 @@ export function loadingScreen(back: () => void) {
   const section = document.createElement('section');
   section.className = 'loading-tv';
   const pager = howTo('tv', { auto: 14000 });
-  section.innerHTML = `<header><h1>${loading.title}</h1><button type="button" class="back glass">${loading.back}</button></header>
-    <div class="slot"></div><div class="ready-roster"></div><p class="message" role="status">${loading.waiting}</p>`;
+  section.innerHTML = `<h1>${loading.title}</h1>
+    <div class="slot"></div><div class="ready-roster"></div><p class="message" role="status">${loading.waiting}</p>
+    <button type="button" class="back glass">${loading.back}</button>`; // Last: Enter with nothing focused presses the first button.
   section.querySelector('.slot')!.replaceWith(pager.element);
   section.querySelector<HTMLButtonElement>('.back')!.onclick = back;
   const roster = section.querySelector('.ready-roster')!;
