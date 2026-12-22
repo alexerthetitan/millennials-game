@@ -13,7 +13,7 @@ You need: this laptop (on a TV if you have one), 1 to 4 phones, and one Wi-Fi ne
 3. It prints a **Host** address, a **Phone** address and a four-letter **Room** code. Leave this window open. **If it closes, the round is lost.**
 4. Open the **Host** address in Chrome, make it full screen, press **Am înțeles**, then pick **Dă Căldura!**. That first click also lets the browser play sound.
 
-If flashing static is a problem for someone, turn on **Fără paraziți pe tot ecranul** in the lobby. Lights still flicker in the game.
+If flashing is a problem for someone, turn on **Fără paraziți și lumini care pâlpâie** in the lobby: no full-screen static, and the lights go dim and steady instead of flickering. The horror clip on the TV sets inside the flat still has quick cuts.
 
 ## Connect the phones
 1. Each phone scans the QR code on the TV, then types the four letters shown under it.

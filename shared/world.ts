@@ -11,7 +11,7 @@ import { LURE } from './constants.ts';
 import { pieceRoom, RADIUS } from './level/motion.ts';
 import type { Snapshot } from './protocol.ts';
 import { ro } from './strings.ro.ts';
-import { AMBIENT, FOG, HAZE, flicker, flickerLevel, setLook } from './level/look.ts';
+import { AMBIENT, FOG, HAZE, flicker, flickerLevel, setLook, STEADY_DIM } from './level/look.ts';
 import { createKeyLight } from './level/keylight.ts';
 import { createHeaters } from './heaters.ts';
 import { createProps } from './props.ts';
@@ -369,9 +369,9 @@ export function createWorld(security = false) {
     const lostOnCameras = security && horror && sebi?.cycle?.phase === 'hunt';
     npcRoom = sebi && !sebi.away && !lostOnCameras ? roomAt(sebi) : undefined;
     npc.group.visible = !!sebi && !sebi.away && !lostOnCameras;
-    // M-026: the signs of a hunt: the lights of the room he stands in flicker.
+    // M-026: the signs of a hunt: the lights of the room he stands in flicker (or go dim, M-036).
     const signs = sebi?.cycle?.phase === 'signs' ? roomAt(sebi) : undefined;
-    flicker(signs, signs ? flickerLevel(performance.now()) : 1);
+    flicker(signs, signs ? flickerLevel(performance.now(), state.calm && STEADY_DIM.room) : 1);
     if (sebi) {
       // M-029 step 4 (§8): on the ceiling, upside down, a slight sway (no cling animation: a static pose), no name tag.
       const up = !!sebi.ceiling;

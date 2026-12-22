@@ -626,7 +626,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const player = state.players.find((p) => p.character === me)!;
     voice.update(state, { x: player.x, z: player.z, yaw }, player.held === 'lecture');
     pollOpen = ballot.update(state);
-    if (state.sebi?.cycle?.phase === 'signs' && !ghost) hint('flicker');
+    if (state.sebi?.cycle?.phase === 'signs' && !ghost) hint(state.calm ? 'dim' : 'flicker');
     chase.set(chaseLevel(state, me));
     heldBy = player.held;
     if (held !== !!player.held || notice.hidden === (player.held === 'ear')) {

@@ -63,11 +63,11 @@ export const ro = {
   },
 };
 
-/** M-009 step 0: the TV's warning before the first round, and the lobby's switch against full-screen static. */
+/** M-009 step 0: the TV's warning before the first round, and the lobby's switch against static and flickering light. */
 export const safety = {
   warning: 'Atenție: jocul are lumini intermitente, sunete bruște și scene horror.',
   ok: 'Am înțeles',
-  calm: 'Fără paraziți pe tot ecranul',
+  calm: 'Fără paraziți și lumini care pâlpâie',
 };
 export const roomNames = {
   living: 'Sufragerie', kitchen: 'Bucătărie', hall: 'Hol',
@@ -106,7 +106,7 @@ export const controls = {
   // M-030 step 2: a tap on a radiator explains the hold; a disabled USE says why.
   holdHint: 'Ține apăsat ca să deschizi robinetul',
   // M-030 step 6: a player's first round only, each once when it first matters.
-  firstHints: { radiator: 'Ține apăsat USE pe calorifer 2,5 s', flicker: 'Luminile pâlpâie: ascunde-te!',
+  firstHints: { radiator: 'Ține apăsat USE pe calorifer 2,5 s', flicker: 'Luminile pâlpâie: ascunde-te!', dim: 'Lumina scade: ascunde-te!',
     item: 'Atinge USE ca să-l iei în geantă' },
   earHeld: 'Sebi te ține de ureche', lectureHeld: 'Predică',
   // M-030 step 3: the thermostat on and untaped answers with a read-only label.

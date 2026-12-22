@@ -116,8 +116,12 @@ function tintAt(room: RoomId, level: number) {
   lights.get(room)!.tint.value.set(look.tint).multiplyScalar(look.gain * level);
   themed(lights.get(room)!);
 }
-/** A failing bulb: mostly on, short dips, now and then nearly out. */
-export function flickerLevel(ms: number) {
+/** M-036, the lobby's switch against flashing: a dim, perfectly still light instead. `room` is the hunt's warning, so it
+ *  must be plainly darker; `floor` is a whole floor of the climb, where players still have to search. */
+export const STEADY_DIM = { room: .2, floor: .4 } as const;
+/** A failing bulb: mostly on, short dips, now and then nearly out. `steady`: no flicker, this level all the time. */
+export function flickerLevel(ms: number, steady?: number | false) {
+  if (steady) return steady;
   const t = ms / 1000, n = Math.sin(t * 37.1) + Math.sin(t * 23.3 + 1.7) + .6 * Math.sin(t * 61.7);
   return n > 1.55 ? .15 : n > .9 ? .4 : 1;
 }

@@ -5,6 +5,7 @@ import { Room } from '../server/room.ts';
 import { bind, type Hub } from '../server/bind.ts';
 import { fadeLevel } from '../shared/static.ts';
 import { progress } from '../host/progress.ts';
+import { flickerLevel, STEADY_DIM } from '../shared/level/look.ts';
 import { ACTS } from '../shared/constants.ts';
 
 test('the TV sets it, phones cannot, it outlives a round, and the flip carries it', () => {
@@ -48,4 +49,11 @@ test('the calm flip only goes to black once and back, and the computer remembers
   assert.equal(progress(storage).calm(), false);
   progress(storage).setCalm(true);
   assert.equal(progress(storage).calm(), true);
+});
+
+test('M-036: with the switch on the lights are dim and never change; off, they flicker as before', () => {
+  const at = Array.from({ length: 8 * 60 }, (_, i) => i * 1000 / 60);
+  for (const level of Object.values(STEADY_DIM)) assert.deepEqual([...new Set(at.map((ms) => flickerLevel(ms, level)))], [level]);
+  assert.ok(STEADY_DIM.room <= .25, 'plainly darker: it still says "hide"');
+  assert.deepEqual([...new Set(at.map((ms) => flickerLevel(ms)))].sort(), [.15, .4, 1]);
 });

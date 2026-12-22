@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { HZ, STAIRS } from './constants.ts';
 import { frontDoor, FRONT_OPEN, furniture, LANDING, mountPoint, mounts, roomAt, rooms, stairPoints, WALL_HEIGHT, type RoomId } from './level/apartment.ts';
-import { flickerLevel, setTheme } from './level/look.ts';
+import { flickerLevel, setTheme, STEADY_DIM } from './level/look.ts';
 import { torchPatch, type ApartmentModel } from './level/model.ts';
 import { ANOMALIES, floorOf, HOME, TOP, type Floor } from './level/stairs.ts';
 import { canvas, face, prop } from './redroom.ts';
@@ -348,7 +348,7 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
     LAMP.value = level;
     for (const { material, base } of lit) material.color.copy(base).multiplyScalar(level);
     bulb.color.set('#fff0c0').multiplyScalar(level);
-    setTheme(themeNow, themeNow === 'gore' ? flickerLevel(now) : 1);
+    setTheme(themeNow, themeNow === 'gore' ? flickerLevel(now, state.calm && STEADY_DIM.floor) : 1);
     const tv = state.items?.oldTv;
     setRoom = tv && roomAt(tv);
     if (tv) set.position.set(tv.x, 0, tv.z);
