@@ -173,7 +173,7 @@ function world(security: boolean) {
   const flat = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
   root.add(flat);
   const model = { root, leaves: new Map(), shapes: new Map(), byRoom: new Map(), lightmaps: [], mirrors: [],
-    thermostat: [], setDark() {}, setWindows() {}, showView: () => false, paintDoor() {}, dispose() {} };
+    thermostat: [], walls: new Map(), setDark() {}, setWindows() {}, showView: () => false, paintDoor() {}, dispose() {} };
   w.attach(model as never);
   return { w, flat };
 }
@@ -252,7 +252,7 @@ test('(tester-3 bug) world.ts attach(): the red-room copy receives shadows like 
   const bed = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
   root.add(bed);
   const model = { root, leaves: new Map(), shapes: new Map(), byRoom: new Map([['sebi', [bed]]]), lightmaps: [], mirrors: [],
-    thermostat: [], setDark() {}, setWindows() {}, showView: () => false, paintDoor() {}, dispose() {} };
+    thermostat: [], walls: new Map(), setDark() {}, setWindows() {}, showView: () => false, paintDoor() {}, dispose() {} };
   w.attach(model as never);
   const red = w.scene.getObjectByName('red')!;
   const copies: THREE.Mesh[] = [];

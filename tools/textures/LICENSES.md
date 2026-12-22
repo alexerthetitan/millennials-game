@@ -11,3 +11,5 @@ All textures are CC0 from Poly Haven (https://polyhaven.com/license). Downloaded
 
 `tools/textures/own/` (five tile sets) and `shared/stairwell/` are Xer's own textures of 2026-12-22 (M-040), made from
 images he had generated and paid for; the pack's originals (2048 px) are on the SSD, `Ress/Art/Textures-M040-M033/`.
+`shared/stairwell/*.webp` come from the same pack's `floors/` (resized, WebP); `rug_fur*.webp` is Poly Haven's CC0
+`curly_teddy_natural` in grey.

@@ -113,6 +113,8 @@ export interface ApartmentModel {
   /** Its texture, sent to the GPU under the loading bar. */
   view?: THREE.Texture;
   dispose(): void;
+  /** The painted walls of a room (no tiles), world space, as loaded. */
+  walls: ReadonlyMap<RoomId, readonly THREE.BufferGeometry[]>;
 }
 
 /** M-030: a moving part of a piece that opens, as loaded (its extras are in userData: open_kind, open_axis, open_max). */
@@ -727,6 +729,8 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
   const movables = arrangeModel(root, currentLayout(), editable);
   const leaves = new Map<string, THREE.Object3D>();
   const pieces = new Map<string, THREE.BufferGeometry[]>();
+  /** The painted walls (no tiles), world space, before the meshes are merged: the stairwell floors' wallpaper. */
+  const walls = new Map<RoomId, THREE.BufferGeometry[]>();
   // One material per (source material, room): the lightmap is a material property and rooms swap separately.
   const byRoom = new Map<RoomId, THREE.Material[]>();
   // Lamp shades and bulbs: emissive in the bake's 'on' state; they follow their room's switch.
@@ -791,6 +795,10 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     const room = !door && node.geometry.hasAttribute('uv1') ? roomOf(node, root) : undefined;
     const sourceMaterial = node.material as THREE.MeshStandardMaterial;
     shade(sourceMaterial);
+    if (/^shell__[a-z0-9]+__walls/.test(named.name) && /^paint_/.test(sourceMaterial.name)) {
+      const of = roomOf(node, root);
+      if (of) walls.set(of, [...walls.get(of) ?? [], worldPositions(node)]);
+    }
     // Unbaked parts on the TV are lit by their room's probe: one clone per room, so each follows its own switch.
     // Phones: glossy unbaked parts too, for their room's probe.
     const lightRoom = room ?? (!door && (profile === 'tv' || glossy(sourceMaterial)) ? roomOf(node, root) : undefined);
@@ -1189,5 +1197,5 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     for (const [room, list] of panes) for (const { mesh, glass } of list) mesh.material = open.includes(room) ? draft : glass;
   }
   return { root, leaves, shapes, byRoom: nodesByRoom, thermostat, mirrors, lightmaps: [...textures.values()], setDark, setWindows, showView, view: picture, useProbes, paintDoor,
-    dispose, movables: editable ? movables : [], openParts, skins };
+    dispose, movables: editable ? movables : [], openParts, skins, walls };
 }

@@ -38,6 +38,39 @@ function fade(c: Ctx, x: number, y: number, w: number, h: number, from: string, 
 const WALL_PICTURE = [new URL('./stairwell/stair_wall.jpg', import.meta.url).href, new URL('./stairwell/stair_wall_phone.jpg', import.meta.url).href];
 const FLOOR_PICTURE = [new URL('./stairwell/stair_floor_terrazzo.jpg', import.meta.url).href, new URL('./stairwell/stair_floor_terrazzo_phone.jpg', import.meta.url).href];
 const WALL_WIDE = 1.22, FLOOR_WIDE = .8;
+/** M-040: Xer's pictures for the two lived-in floors; `wide` and `high` in metres (a wallpaper: one tile). */
+const PICTURE = {
+  persian: { files: [new URL('./stairwell/persian_rug.webp', import.meta.url).href, new URL('./stairwell/persian_rug_phone.webp', import.meta.url).href], wide: 2.8, high: 1.89 },
+  serai: { files: [new URL('./stairwell/rapirea_din_serai.webp', import.meta.url).href, new URL('./stairwell/rapirea_din_serai_phone.webp', import.meta.url).href], wide: 1.2, high: .805 },
+  doily: { files: [new URL('./stairwell/doily.webp', import.meta.url).href, new URL('./stairwell/doily_phone.webp', import.meta.url).href], wide: .46, high: .46 },
+  poster: { files: [new URL('./stairwell/unicorn_poster.webp', import.meta.url).href, new URL('./stairwell/unicorn_poster_phone.webp', import.meta.url).href], wide: .62, high: .82 },
+  roses: { files: [new URL('./stairwell/wallpaper_bunica.webp', import.meta.url).href, new URL('./stairwell/wallpaper_bunica_phone.webp', import.meta.url).href], wide: .75, high: .75 },
+  fur: { files: [new URL('./stairwell/rug_fur.webp', import.meta.url).href, new URL('./stairwell/rug_fur_phone.webp', import.meta.url).href], wide: 1, high: 1 },
+  unicorns: { files: [new URL('./stairwell/wallpaper_unicorn.webp', import.meta.url).href, new URL('./stairwell/wallpaper_unicorn_phone.webp', import.meta.url).href], wide: .75, high: .63 },
+} as const;
+/** A room's painted walls as one sheet, 4 mm in front of them, its picture `wide` by `high` metres a tile. */
+export function wallSheet(parts: readonly THREE.BufferGeometry[], wide: number, high: number) {
+  const at: number[] = [], uv: number[] = [];
+  const [a, b, c, n] = [0, 1, 2, 3].map(() => new THREE.Vector3());
+  for (const part of parts) {
+    const flat = part.index ? part.toNonIndexed() : part, p = flat.getAttribute('position');
+    for (let i = 0; i < p.count; i += 3) {
+      a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1); c.fromBufferAttribute(p, i + 2);
+      n.copy(b).sub(a).cross(new THREE.Vector3().copy(c).sub(a)).normalize();
+      if (!(Math.abs(n.y) < .3)) continue;
+      const alongX = Math.abs(n.z) > Math.abs(n.x);
+      for (const v of [a, b, c]) {
+        at.push(v.x + n.x * .004, v.y, v.z + n.z * .004);
+        uv.push((alongX ? v.x * Math.sign(n.z) : -v.z * Math.sign(n.x)) / wide, v.y / high);
+      }
+    }
+    if (flat !== part) flat.dispose();
+  }
+  const sheet = new THREE.BufferGeometry();
+  sheet.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
+  sheet.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  return sheet;
+}
 /** Two shut lift doors with a paper sign taped over them. */
 function lift(c: Ctx) {
   c.fillStyle = '#3f4447'; c.fillRect(0, 0, 128, 256);
@@ -57,38 +90,6 @@ const number = (label: string) => (c: Ctx) => {
   c.fillStyle = '#1d3f6e'; c.textAlign = 'center'; c.textBaseline = 'middle';
   c.font = '800 104px system-ui, sans-serif'; c.fillText(label, 80, 86);
 };
-function unicorn(c: Ctx) {
-  fade(c, 0, 0, 192, 256, '#ff8fd0', '#ffd9f0');
-  ['#ff5a6e', '#ffb347', '#ffe95c', '#6fdc8c', '#5cb8ff', '#b07bff'].forEach((color, i) => {
-    c.strokeStyle = color; c.lineWidth = 9; c.beginPath(); c.arc(96, 250, 150 - i * 9, Math.PI, 0); c.stroke();
-  });
-  c.fillStyle = '#fff';
-  c.beginPath(); c.ellipse(104, 190, 44, 60, .3, 0, 7); c.fill();
-  c.beginPath(); c.ellipse(84, 128, 38, 25, .45, 0, 7); c.fill();
-  c.beginPath(); c.moveTo(108, 108); c.lineTo(122, 78); c.lineTo(126, 118); c.fill();
-  c.fillStyle = '#ffd23c'; c.beginPath(); c.moveTo(84, 108); c.lineTo(76, 46); c.lineTo(100, 104); c.fill();
-  c.fillStyle = '#c86bff'; for (let i = 0; i < 6; i++) { c.beginPath(); c.arc(126 + i * 4, 112 + i * 20, 15, 0, 7); c.fill(); }
-  c.fillStyle = '#35204a'; c.beginPath(); c.arc(80, 122, 5, 0, 7); c.fill();
-}
-/** An oriental carpet in one colour family. */
-const carpet = (field: string, edge: string, detail: string) => (c: Ctx) => {
-  c.fillStyle = edge; c.fillRect(0, 0, 256, 160);
-  c.fillStyle = detail; for (let i = 0; i < 26; i++) { c.fillRect(4 + i * 10, 5, 5, 8); c.fillRect(4 + i * 10, 147, 5, 8); }
-  c.fillStyle = field; c.fillRect(18, 18, 220, 124);
-  for (const [r, color] of [[56, detail], [44, edge], [30, field], [16, detail]] as [number, string][]) {
-    c.fillStyle = color; c.beginPath(); c.moveTo(128 - r * 1.5, 80); c.lineTo(128, 80 - r); c.lineTo(128 + r * 1.5, 80); c.lineTo(128, 80 + r); c.fill();
-  }
-  for (const [x, y] of [[40, 38], [216, 38], [40, 122], [216, 122]]) { c.fillStyle = detail; c.beginPath(); c.arc(x, y, 11, 0, 7); c.fill(); }
-};
-function doily(c: Ctx) {
-  c.fillStyle = '#fbf7ea';
-  for (let i = 0; i < 16; i++) { c.beginPath(); c.arc(64 + 50 * Math.cos(i * Math.PI / 8), 64 + 50 * Math.sin(i * Math.PI / 8), 12, 0, 7); c.fill(); }
-  c.beginPath(); c.arc(64, 64, 50, 0, 7); c.fill();
-  c.globalCompositeOperation = 'destination-out';
-  for (const [r, n, s] of [[40, 16, 4], [27, 10, 4], [14, 6, 3]]) {
-    for (let i = 0; i < n; i++) { c.beginPath(); c.arc(64 + r * Math.cos(i * 2 * Math.PI / n), 64 + r * Math.sin(i * 2 * Math.PI / n), s, 0, 7); c.fill(); }
-  }
-}
 /** Stylised: flat red paint shapes, no detail. */
 const stain = (seed: number) => (c: Ctx) => {
   const at = (i: number) => { const n = Math.sin((i + seed) * 127.1) * 43758.5; return n - Math.floor(n); };
@@ -164,7 +165,7 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
   };
   /** A picture from a file, tiled. Its plain colour stands in until it is there (and if it never comes). */
   const loading: Promise<void>[] = [];
-  const photo = ([tv, small]: string[], plain: string) => {
+  const photo = ([tv, small]: readonly string[], plain: string) => {
     const texture = picture(4, 4, (c) => { c.fillStyle = plain; c.fillRect(0, 0, 4, 4); });
     texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
     texture.anisotropy = 4;
@@ -265,20 +266,34 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
   /** The living room's mount is behind a shelf: its pictures go between the shelves, narrower. */
   const shelf = (room: RoomId) => room === 'living' ? 1.47 : 0;
   const largest = (room: RoomId) => [...rooms.find((r) => r.id === room)!.areas].sort((a, b) => b.w * b.d - a.w * a.d)[0];
-  const onFloor = (holder: THREE.Group, room: RoomId, material: THREE.Material, long: number, short: number, dx = 0, dz = 0) => {
+  const onFloor = (holder: THREE.Group, room: RoomId, material: THREE.Material, long: number, short: number, dx = 0, dz = 0, tile = 0) => {
     // The hall: its stretch from the front door to the kitchen (the divider wall stands in its middle).
     const a = room === 'hall' ? { x: 7.35, z: 7, w: 1.05, d: 3 } : largest(room), wide = a.w >= a.d;
-    const w = Math.min(long, (wide ? a.w : a.d) * .8), d = Math.min(short, (wide ? a.d : a.w) * .72);
-    put(holder, plane(w, d).rotateX(-Math.PI / 2), material, a.x + a.w / 2 + dx, .035, a.z + a.d / 2 + dz, wide ? 0 : Math.PI / 2);
+    // Smaller in a small room, never squeezed.
+    const fit = Math.min(1, (wide ? a.w : a.d) * .8 / long, (wide ? a.d : a.w) * .72 / short), w = long * fit, d = short * fit;
+    put(holder, plane(w, d, tile ? w / tile : 1, tile ? d / tile : 1).rotateX(-Math.PI / 2), material, a.x + a.w / 2 + dx, .035, a.z + a.d / 2 + dz, wide ? 0 : Math.PI / 2);
   };
   const top = (id: string) => { const p = furniture.find((f) => f.id === id)!; return { x: p.box.x + p.box.w / 2, y: (p.height ?? .5) + .012, z: p.box.z + p.box.d / 2 }; };
 
-  const poster = decal({ map: picture(192, 256, unicorn) }, .3, .1), pinkRug = decal({ map: picture(256, 160, carpet('#ff8fd0', '#ffd9f0', '#b07bff')) }, .16, .1);
+  /** Wallpaper on a room's painted walls. It multiplies what is drawn behind it, so the bake, the floor's tint and the
+   *  torch light it like the wall itself. `paper`: brings the picture's ground back to white, or every wall turns dark. */
+  const paper = (id: Theme, { files, wide, high }: { files: readonly string[]; wide: number; high: number }, ground: number) => {
+    const material = new THREE.MeshBasicMaterial({ map: photo(files, '#e8e0d8'), transparent: true, depthWrite: false, fog: false, toneMapped: false,
+      blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
+      polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    material.color.setScalar(ground);
+    // Before the posters and carpets that hang on it.
+    for (const [room, parts] of model.walls) put(themes.get(id)!.get(room)!, wallSheet(parts, wide, high), material, 0, 0, 0).renderOrder = -1;
+    for (const parts of themes.get(id)!.values()) parts.name = 'floor-' + id;
+  };
+  const poster = decal({ map: photo(PICTURE.poster.files, '#f0b8dc') }, .3, .1);
+  // Plain: the toys lie on it, and every one has to be seen (M-042).
+  const pinkRug = decal({ map: photo(PICTURE.fur.files, '#c8c8c8'), color: '#ffa6dc' }, .16, .1);
   const plush = prop({ vertexColors: true }, phone, .2);
   if (!phone) plush.color.multiplyScalar(NIGHT_TV);
   theme('unicorn', (room, holder) => {
     onWall(holder, room, poster, room === 'living' ? .52 : .62, room === 'living' ? .7 : .82, room === 'living' ? 1.75 : 1.62, shelf(room));
-    onFloor(holder, room, pinkRug, 2.6, 1.7);
+    onFloor(holder, room, pinkRug, 2.6, 1.7, 0, 0, PICTURE.fur.wide);
   });
   {
     // One plush unicorn, on the coffee table: blocky, so it reads from the camera.
@@ -289,13 +304,23 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
         ({ at: [x, .08, z] as [number, number, number], size: [.05, .16, .05] as [number, number, number], color: '#ffd9f0' }))]);
     put(themes.get('unicorn')!.get('living')!, body, plush, at.x, at.y, at.z, .5);
   }
-  const rugs = [carpet('#8d2424', '#3d1414', '#d8a94e'), carpet('#2f4a63', '#7a2a22', '#d9c8a0')].map((draw) => decal({ map: picture(256, 160, draw) }, .16, .6));
-  const lace = decal({ map: picture(128, 128, doily) }, .24);
-  theme('bunica', (room, holder, i) => {
-    onFloor(holder, room, rugs[i % 2], 3, 1.9);
-    // The carpet on the wall.
-    onWall(holder, room, rugs[(i + 1) % 2], room === 'living' ? .52 : 1.15, .8, room === 'living' ? 1.75 : 1.65, shelf(room));
+  const { persian, serai } = PICTURE;
+  // The rug lies back a little: Bunica, her TV and the remote stand out from it.
+  const rug = decal({ map: photo(persian.files, '#7a2a26'), color: '#b9aca6' }, .16, .6), carpet = decal({ map: photo(serai.files, '#5a3a30') }, .16, .6);
+  const lace = decal({ map: photo(PICTURE.doily.files, '#e9e0cc') }, .24);
+  theme('bunica', (room, holder) => {
+    onFloor(holder, room, rug, persian.wide, persian.high);
+    // "Răpirea din serai", whole: on the living room's empty west wall (between the shelves is no room for it).
+    if (room === 'living') {
+      // Where that wall stands (Xer's layout moves walls).
+      const wall = new THREE.Mesh(wallSheet(model.walls.get(room) ?? [], 1, 1)), z = 3.5;
+      const hit = new THREE.Raycaster(new THREE.Vector3(8.3, 1.62, z), new THREE.Vector3(-1, 0, 0)).intersectObject(wall)[0];
+      if (hit) put(holder, plane(serai.wide, serai.high), carpet, hit.point.x + .025, 1.62, z, Math.PI / 2);
+      wall.geometry.dispose();
+    } else onWall(holder, room, carpet, serai.wide, serai.high, 1.65);
   });
+  paper('bunica', PICTURE.roses, 1.2);
+  paper('unicorn', PICTURE.unicorns, 1.2);
   for (const [id, room] of [['coffeeTable', 'living'], ['kitchenTable', 'kitchen'], ['sebiDresser', 'sebi'], ['gamingDesk', 'gaming'], ['shoeCabinet', 'hall'], ['shoeCabinet2', 'hall'], ['livingDesk', 'living']] as [string, RoomId][]) {
     const at = top(id);
     put(themes.get('bunica')!.get(room)!, plane(.46, .46).rotateX(-Math.PI / 2), lace, at.x, at.y, at.z, .3);
