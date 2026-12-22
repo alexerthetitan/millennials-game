@@ -1,6 +1,6 @@
 // M-042: the puzzle of one floor of the climb. Every screen gets the same `view` (M-051: no secrets). The Room feeds it the
 // players' steps (tick) and makes the noise for each mistake (Slip).
-import { PUZZLE, RAINBOW, RATS, ROACHES } from '../shared/constants.ts';
+import { ITEMS, PUZZLE, RAINBOW, RATS, ROACHES } from '../shared/constants.ts';
 import { FRONT_OPEN, onStairs, roomAt, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { lights } from '../shared/level/digits.ts';
 import { blocked } from '../shared/level/motion.ts';
@@ -154,6 +154,8 @@ export class Lock implements Puzzle {
   open = false;
   /** A ghost's help: this digit stays bare until tick `until`. */
   private freed?: { place: number; until: number };
+  /** M-054: sprayed: this wall stays free of them until then. */
+  private sprayed?: { place: number; until: number };
   private readonly random: () => number;
   private wait = 0;
   /** After a wrong code every torch is out until then: no light, no fleeing. */
@@ -170,7 +172,7 @@ export class Lock implements Puzzle {
     if (this.open) return [];
     for (const d of this.digits) {
       const on = now < this.dark ? 0 : Math.min(2, players.filter((p) => !p.hidden && !p.held && lights(p, d.room)).length);
-      const freed = this.freed?.place === d.place && now < this.freed.until;
+      const freed = [this.freed, this.sprayed].some((f) => f?.place === d.place && now < f.until);
       d.gone = freed ? 1 : Math.max(0, Math.min(1, d.gone + (on ? on / ROACHES.clearTicks : -1 / ROACHES.backTicks)));
       d.bare = d.gone > 1 - 1e-6 || d.bare && d.gone > ROACHES.cover;
     }
@@ -182,6 +184,14 @@ export class Lock implements Puzzle {
     const covered = this.digits.filter((d) => !d.bare);
     if (this.open || !covered.length) return false;
     this.freed = { place: covered[Math.floor(this.random() * covered.length)].place, until: now + ROACHES.helpTicks };
+    return true;
+  }
+
+  /** M-054: the spray on the wall of `room`. False when there is nothing on it to spray. */
+  spray(room: RoomId, now: number) {
+    const digit = this.digits.find((d) => d.room === room);
+    if (this.open || !digit) return false;
+    this.sprayed = { place: digit.place, until: now + ITEMS.bareTicks };
     return true;
   }
 

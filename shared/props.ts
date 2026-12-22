@@ -108,6 +108,8 @@ function relight(node: THREE.Object3D, out: THREE.Vector3, geo: <T extends THREE
 /** Hang `node` from a new pivot under its parent: a drawer slides `open_max` metres along its axis; a hinge turns
  *  `open_max` degrees about its axis through the edge of the part that makes it swing out of the front (the GLB was
  *  quantized, so the origin is no longer on the hinge line). `front`: the piece's front, world, unit. */
+/** M-054: a find thrown on the floor lies tipped over in this. */
+const SPILT: Partial<Record<ItemKind, string>> = { dulceata: '#7d1022', sclipici: '#ff7ad9' };
 function rig(node: THREE.Object3D, front: THREE.Vector3, geo: <T extends THREE.BufferGeometry>(g: T) => T): Part | undefined {
   const parent = node.parent;
   const kind = node.userData.open_kind, axis = AXES[node.userData.open_axis as string], max = Number(node.userData.open_max);
@@ -383,6 +385,24 @@ export function createProps() {
   boards.visible = false;
   group.add(boards);
   roomOf.set(boards, 'hall');
+  // M-054: the bicycle chain, hung across the door at handle height.
+  const chain = new THREE.Group(), LINKS = 15;
+  const link = geo(new THREE.TorusGeometry(.036, .011, 6, 12)), steel = mat(new THREE.MeshStandardMaterial({ color: '#8d949c', roughness: .35, metalness: .7 }));
+  for (let i = 0; i < LINKS; i++) {
+    const ring = new THREE.Mesh(link, steel), t = i / (LINKS - 1) * 2 - 1;
+    ring.position.set(t * .42, .98 + t * t * .14, .075);
+    ring.rotation.set(i % 2 ? Math.PI / 2 : 0, 0, t * .5);
+    ring.scale.x = 1.35;
+    chain.add(ring);
+  }
+  chain.visible = false;
+  group.add(chain);
+  roomOf.set(chain, 'hall');
+  const blot = geo(new THREE.CircleGeometry(.24, 18)), spills = new Map<string, THREE.Material>();
+  const spill = (color: string) => {
+    if (!spills.has(color)) spills.set(color, mat(new THREE.MeshStandardMaterial({ color, roughness: .25, metalness: .1 })));
+    return spills.get(color)!;
+  };
   const trap = buildPoint('trap');
   const puddle = new THREE.Mesh(geo(new THREE.CircleGeometry(.32, 20)),
     mat(new THREE.MeshStandardMaterial({ color: '#d8b84a', roughness: .05, metalness: .3, transparent: true, opacity: .7 })));
@@ -438,7 +458,17 @@ export function createProps() {
       }
       if (!sprite) {
         const model = itemModel(thing.kind);
-        if (model) {
+        const spilt = thing.thrown && SPILT[thing.kind];
+        if (model && spilt) {
+          // M-054: tipped over in what came out of it.
+          const pool = new THREE.Mesh(blot, spill(spilt));
+          pool.rotation.x = -Math.PI / 2;
+          pool.position.y = -.004;
+          model.rotation.z = Math.PI / 2;
+          model.position.set(.05, .05, 0);
+          sprite = new THREE.Group().add(pool, model);
+          sprite.rotation.y = thing.id * 2.399;
+        } else if (model) {
           model.rotation.y = thing.id * 2.399; // the golden angle: neighbours never lie alike
           sprite = model;
         } else {
@@ -534,6 +564,8 @@ export function createProps() {
     const barricade = view?.builds.find((b) => b.id === 'barricade');
     if (barricade?.until && barricade.door) boards.scale.x = across(boards, barricade.door) + .2;
     want(boards, !!barricade?.until);
+    if (view?.chain) across(chain, view.chain.door);
+    want(chain, !!view?.chain);
     want(puddle, !!view?.builds.find((b) => b.id === 'trap')?.until);
   }
 

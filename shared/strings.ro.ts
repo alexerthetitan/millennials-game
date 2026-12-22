@@ -105,6 +105,8 @@ export const controls = {
   loadingApartment: 'Se încarcă apartamentul…',
   // M-030 step 2: a tap on a radiator explains the hold; a disabled USE says why.
   holdHint: 'Ține apăsat ca să deschizi robinetul', breakOut: 'Ține apăsat ca să spargi scândurile',
+  // M-054: the finds of the floors.
+  unchain: 'Ține apăsat ca să scoți lanțul', chainOff: 'Scoate lanțul', hit: 'HIT', hitAria: 'Dă-i cu făcălețul', spray: 'SPRAY', sprayAria: 'Dă cu sprayul', putCake: 'Pune tortul jos',
   // M-030 step 6: a player's first round only, each once when it first matters.
   firstHints: { radiator: 'Ține apăsat USE pe calorifer 2,5 s', flicker: 'Luminile pâlpâie: ascunde-te!', dim: 'Lumina scade: ascunde-te!',
     item: 'Atinge USE ca să-l iei în geantă' },
@@ -477,6 +479,7 @@ export const itemNames: Record<string, string> = {
   cheie: 'cheia de calorifer', galeata: 'găleata', carpa: 'cârpa', banda: 'banda adezivă', moneda: 'moneda', guma: 'guma',
   ciorapi: 'ciorapii', ulei: 'uleiul', foarfeca: 'foarfeca',
   papuci: 'papucii de casă', bunica: 'telecomanda Bunicii', boiler: 'cheia de la boiler',
+  sclipici: 'sclipiciul', tort: 'tortul cu unicorn', dulceata: 'dulceața Bunicii', facalet: 'făcălețul Bunicii', spray: 'sprayul de gândaci', lant: 'lanțul de bicicletă',
 };
 
 /** M-054: what a phone says when USE is pressed with an item picked. Only that phone. A key per build: `in`, a part went in ·
@@ -540,6 +543,9 @@ export const itemHints = {
     siguranta: 'Undeva pe hol e un tablou electric.', telecomanda: 'Prea departe de televizor.', ceai: 'E pentru Sebi. Trebuie dat din mână în mână.',
     lanterna: 'Luminează singură, din geantă.', foarfeca: 'Bună la bandă. A lui, nu a noastră.',
     bunica: 'Merge deja serialul.', boiler: 'E deja 23. Nu forțăm.',
+    // The finds of the floors: also said as they are taken.
+    sclipici: 'De aruncat unde calcă Sebi.', tort: 'Cui îi place dulcele în casa asta?', dulceata: 'Un borcan spart se aude departe.',
+    facalet: 'Bunica știe cum se folosește. Când te ține cineva de ureche...', spray: 'Pentru gândaci. Sau pentru cine mai bate la cap.', lant: 'Pe o ușă închisă ar sta perfect.',
   } as Partial<Record<string, string>>,
   tvOn: 'Merge deja.',
   busy: 'Acum n-are chef de ceai.',

@@ -26,6 +26,11 @@ export class Items {
   /** Items that work once per run and have been used (Sebi's clothes, the fuse). */
   readonly spent = new Set<ItemKind>();
 
+  /** M-054: the bicycle chain; what the screens hear of the pin and the spray. */
+  chain?: { door: string; until: number };
+  hit?: { x: number; z: number; tick: number };
+  spray?: { x: number; z: number; tick: number; cough?: boolean };
+
   /** M-032: a TV the grandmother's remote switched on somewhere (a lure). */
   oldTv?: { x: number; z: number; since: number };
 
@@ -134,6 +139,13 @@ export class Items {
 
   /** M-054: the door the boards hold shut now. */
   boarded(now: number) { const b = this.builds.get('barricade')!; return b.until !== undefined && b.until > now ? b.door : undefined; }
+  /** Every door something holds shut now. */
+  shut(now: number) { const boards = this.boarded(now); return [...boards ? [boards] : [], ...this.chain && this.chain.until > now ? [this.chain.door] : []]; }
+  /** Whatever holds `door` gives (any door without it): boards and chain. */
+  unlock(door?: string) {
+    if (!door || this.builds.get('barricade')!.door === door) this.unboard();
+    if (!door || this.chain?.door === door) this.chain = undefined;
+  }
   /** They give (their time is up, somebody broke out, the red room, the climb). */
   unboard() { const b = this.builds.get('barricade')!; if (b.until !== undefined) { b.until = undefined; b.done = true; } }
   /** The jammed thermostat: armed until Sebi tries to switch it off, then ITEMS.jamTicks. */
@@ -163,6 +175,7 @@ export class Items {
       ...(this.slam ? { slam: this.slam } : {}),
       ...(this.clank ? { clank: this.clank } : {}),
       ...(this.drop ? { drop: this.drop } : {}),
+      ...(this.chain && this.chain.until > now ? { chain: { ...this.chain } } : {}), ...(this.hit ? { hit: this.hit } : {}), ...(this.spray ? { spray: this.spray } : {}),
       ...(this.fuse && this.fuse.until > now ? { fuse: this.fuse.until } : {}),
     };
   }

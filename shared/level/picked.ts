@@ -4,20 +4,20 @@ import { ITEMS, ROUND } from '../constants.ts';
 import { approachable } from '../highlight.ts';
 import type { Snapshot, UseKind } from '../protocol.ts';
 import { inRed, roomAt, type Point } from './apartment.ts';
-import { fusePoint, isPart, type ItemKind } from './items.ts';
+import { FINDS, fusePoint, isPart, type ItemKind } from './items.ts';
 import { rank, throughWall } from './motion.ts';
-import { atHome } from './stairs.ts';
+import { atHome, TOP } from './stairs.ts';
 
 /** A door to open, a drawer, a hiding place… go before the item in the hand. A radiator, a switch or a tap does not:
  *  "the magazine can be thrown by the radiator". */
 const FIRST: ReadonlySet<UseKind> = new Set(['door', 'open', 'pick', 'page', 'hide', 'red', 'exit', 'clue', 'take', 'hang', 'lock', 'search',
   'up', 'down', 'lift', 'front', 'anomaly', 'clothes', 'drop']);
 type State = Pick<Snapshot, 'temperature'> & Partial<Pick<Snapshot, 'stairs' | 'items' | 'sebi'>>;
-export type Picked = 'place' | 'throw' | 'wear' | 'tvOn' | 'start' | 'fuse' | 'give';
+export type Picked = 'spray' | 'putDown' | 'place' | 'throw' | 'wear' | 'tvOn' | 'start' | 'fuse' | 'give';
 
 /** `target`: what USE would act on without the item. Undefined: USE works on that, as with nothing picked. */
 export function pickedUse(kind: ItemKind, target: { kind: UseKind; score?: number } | undefined, at: Point, yaw: number, state: State): Picked | undefined {
-  if (target?.kind === 'place') return isPart(kind) ? 'place' : undefined;
+  if (target?.kind === 'place') return isPart(kind) || kind === 'lant' ? 'place' : undefined;
   const first = !!target && FIRST.has(target.kind), door = target?.kind === 'door';
   const sebi = state.sebi;
   // The tea: he is right there. With a door in front as well, whichever of the two is more in front.
@@ -26,6 +26,11 @@ export function pickedUse(kind: ItemKind, target: { kind: UseKind; score?: numbe
       || roomAt(sebi) !== roomAt(at) && throughWall(at, { x: sebi.x, z: sebi.z, w: 0, d: 0 })) return undefined;
     const his = rank(at, yaw, sebi.x, sebi.z);
     return door && !(his && his.score < (target.score ?? Infinity)) ? undefined : 'give';
+  }
+  // M-054: the finds of the floors work there too, not on floor 23. The rolling pin and the chain have moments of their own.
+  if ((FINDS as readonly string[]).includes(kind)) {
+    if (first || inRed(at) || state.stairs?.floor === TOP) return undefined;
+    return kind === 'sclipici' || kind === 'dulceata' ? 'throw' : kind === 'tort' ? 'putDown' : kind === 'spray' ? 'spray' : undefined;
   }
   // M-032: the rest is for home.
   if (inRed(at) || !atHome(state.stairs?.floor, at)) return undefined;

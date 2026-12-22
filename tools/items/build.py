@@ -1,8 +1,8 @@
-"""M-030 step 10: the 20 bag items, modelled from scratch (low-poly, flat Principled materials).
+"""M-030 step 10: the 25 bag items (M-054: six finds of the floors, no sweater), modelled from scratch (low-poly, flat Principled materials).
 
 Run:  B=/Volumes/Blender/Blender.app/Contents/MacOS/Blender
       $B -b --factory-startup -P tools/items/build.py [-- --no-render]
-Writes shared/items/items.glb, tools/items/preview/<id>.png (256 px) + sheet.png (4 x 5), and
+Writes shared/items/items.glb, tools/items/preview/<id>.png (256 px) + sheet.png (5 x 5), and
 logs/m030/items/stats.json. All dimensions below are in centimetres; Item.finish() scales to metres.
 Blender axes: X right, -Y front (= glTF +Z after export_yup), Z up.
 """
@@ -33,8 +33,11 @@ PALETTE = {
     'strap':     ((0.16, 0.17, 0.19), 0.90, 0.0),
     'housing':   ((0.88, 0.64, 0.17), 0.45, 0.0),
     'lens':      ((0.98, 0.95, 0.80), 0.08, 0.0),
-    'wool':      ((0.50, 0.15, 0.17), 1.00, 0.0),
-    'wool_dk':   ((0.33, 0.09, 0.11), 1.00, 0.0),
+    'pink':      ((0.93, 0.42, 0.66), 0.30, 0.0),
+    'lilac':     ((0.62, 0.42, 0.86), 0.45, 0.0),
+    'gold':      ((0.96, 0.76, 0.28), 0.30, 0.4),
+    'jam':       ((0.55, 0.05, 0.10), 0.10, 0.0),
+    'spraycan':  ((0.16, 0.50, 0.28), 0.35, 0.2),
     'mug':       ((0.74, 0.37, 0.25), 0.30, 0.0),
     'tea':       ((0.36, 0.17, 0.06), 0.08, 0.0),
     'wood':      ((0.76, 0.57, 0.37), 0.80, 0.0),
@@ -465,30 +468,6 @@ def lanterna():
     return it
 
 
-def pulover():
-    it = Item('pulover', ['wool', 'wool_dk'], note='folded burgundy knit sweater: soft slab, chevron cable rows, ribbed hem, crew-neck opening')
-    it.add(rbox(28, 22, 5.0, 2.0, 3), 0, M((0, 0, 2.5)), True)
-    top = 5.0
-    zt = top + 0.03
-    for cx in (-6.0, 0.0, 6.0):                                   # knit chevron columns (printed shading)
-        for k in range(7):
-            y = -6.0 + k * 2.0
-            it.add(quad_line((cx - 1.1, y + 0.8), (cx, y), 0.35, zt), 1, fix=False)
-            it.add(quad_line((cx, y), (cx + 1.1, y + 0.8), 0.35, zt), 1, fix=False)
-    for x in (-10.2, 10.2):                                       # folded-sleeve creases
-        it.add(quad_line((x, -7.5), (x, 9.0), 0.18, zt), 1, fix=False)
-    it.add(rbox(25.6, 3.4, 0.3, 0.12, 1), 0, M((0, -8.7, top + 0.02)))  # ribbed hem band along the front edge
-    for k in range(24):
-        x = -12.3 + k * 1.07
-        it.add(quad_line((x, -10.2), (x, -7.2), 0.38, top + 0.18), 1, fix=False)
-    hole = [(3.2 * math.cos(a), 9.0 + 2.6 * math.sin(a)) for a in [math.radians(180 + 22.5 * k) for k in range(9)]]
-    it.add(flat_poly(hole, zt), 1, fix=False)                     # neck opening
-    rib = [(3.9 * math.cos(a), 9.0 + 3.3 * math.sin(a)) for a in [math.radians(180 + 22.5 * k) for k in range(9)]]
-    for p, q in zip(rib, rib[1:]):
-        it.add(seg_box(p, q, 0.9, top - 0.1, top + 0.3), 0, None, True)
-    return it
-
-
 def ceai():
     it = Item('ceai', ['mug', 'tea', 'paper'], origin=(0, 0), el=34,
               note='terracotta mug of dark tea, D handle, tea-bag string and paper tag over the front rim')
@@ -770,8 +749,88 @@ def foarfeca():
     return it
 
 
-ITEMS = [zara, cupon, haine, telecomanda, siguranta, lanterna, pulover, ceai, scandura, cuie, ciocan, cheie,
-         galeata, carpa, banda, moneda, guma, ciorapi, ulei, foarfeca]
+def sclipici():
+    it = Item('sclipici', ['pink', 'gold', 'white'], el=24, note='round jar of pink glitter, white lid, gold flakes')
+    it.add(lathe([(0, 0), (3.1, 0), (3.4, 0.3), (3.4, 5.6), (2.9, 6.3), (0, 6.3)], 20), 0, None, True)
+    it.add(lathe([(0, 6.2), (3.1, 6.2), (3.1, 8.0), (2.8, 8.3), (0, 8.3)], 20), 2, None, True)
+    for k in range(26):                                           # flakes all round, a little proud of the jar
+        a, z = math.radians(k * 137.5), 0.9 + (k * 0.618 % 1) * 4.4
+        it.add(rbox(0.75, 0.12, 0.75), 1, M((3.4 * math.cos(a), 3.4 * math.sin(a), z), (0, 45 + k * 31, math.degrees(a) + 90)))
+    return it
+
+
+def tort():
+    it = Item('tort', ['porcelain', 'pink', 'gold'], el=30, note='small round cake, pink icing with drips, unicorn horn and ears')
+    it.add(lathe([(0, 0), (9.5, 0), (10, 0.3), (10, 0.8), (0, 0.8)], 28), 0, None, True)      # plate
+    it.add(lathe([(0, 0.8), (7.6, 0.8), (7.8, 1.1), (7.8, 6.6), (0, 6.6)], 28), 0, None, True)
+    it.add(lathe([(0, 6.4), (8.0, 6.4), (8.1, 7.0), (7.7, 7.5), (0, 7.5)], 28), 1, None, True)
+    for k in range(12):                                           # drips
+        a, l = 2 * math.pi * k / 12, 1.2 + (k * 0.618 % 1) * 1.8
+        it.add(rbox(1.7, 0.7, l + 0.8, 0.3, 1), 1, M((7.85 * math.cos(a), 7.85 * math.sin(a), 6.8 - l / 2), (0, 0, math.degrees(a) + 90)), True)
+    horn = [(0, 7.4)] + [(1.3 * (1 - k / 9) + (0.12 if k % 2 else 0), 7.4 + k * 0.85) for k in range(9)] + [(0, 15.4)]
+    it.add(lathe(horn, 14), 2, M((0, -1.0, 0)))
+    for x in (-3.2, 3.2):                                         # ears
+        it.add(lathe([(0, 0), (1.2, 0), (0.7, 1.7), (0, 2.8)], 8), 1, M((x, 0.6, 7.3), (0, 12 if x > 0 else -12, 0), (1, 0.5, 1)))
+    for k in range(6):                                            # sprinkles
+        a = 2 * math.pi * k / 6 + 0.4
+        it.add(rbox(0.9, 0.3, 0.3), 2, M((5.6 * math.cos(a), 5.6 * math.sin(a), 7.6), (0, 0, k * 57)))
+    return it
+
+
+def dulceata():
+    it = Item('dulceata', ['jam', 'cloth', 'white'], el=22, note="Bunica's jam: dark red jar, yellow cloth over the lid, paper label")
+    it.add(lathe([(0, 0), (3.6, 0), (4.0, 0.4), (4.0, 7.6), (3.4, 8.6), (3.4, 9.2), (0, 9.2)], 24), 0, None, True)
+    it.add(lathe([(0, 9.0), (3.7, 9.0), (3.75, 10.2), (3.4, 10.5), (0, 10.6)], 24), 1, None, True)
+    it.add(lathe([(3.55, 9.05), (3.7, 9.3), (4.9, 7.9, 0.07), (4.7, 7.8, 0.07)], 48, True, 12), 1, None, True)  # its frill
+    it.add(sweep([Vector((3.72 * math.cos(a), 3.72 * math.sin(a), 9.2)) for a in [2 * math.pi * k / 20 for k in range(20)]], circle(0.18, 6), closed=True), 2, None, True)
+    lab = [(4.08 * math.cos(a), 4.08 * math.sin(a)) for a in [math.radians(-125 + 7 * k) for k in range(11)]]
+    for p, q in zip(lab, lab[1:]):
+        it.add(seg_box(p, q, 0.12, 2.2, 6.0), 2)
+    return it
+
+
+def facalet():
+    it = Item('facalet', ['wood', 'wood_dk'], note='wooden rolling pin with turned handles')
+    prof = [(0, -21), (0.9, -20.9), (1.35, -20), (1.3, -17), (0.85, -14.6), (0.85, -14.1), (2.5, -14.0), (2.75, -13.6),
+            (2.75, 13.6), (2.5, 14.0), (0.85, 14.1), (0.85, 14.6), (1.3, 17), (1.35, 20), (0.9, 20.9), (0, 21)]
+    it.add(lathe(prof, 20), 0, M((0, 0, 2.75), (0, 90, 0)), True)
+    for x in (-13.0, 13.0):
+        it.add(lathe([(2.74, -0.25), (2.82, -0.2), (2.82, 0.2), (2.74, 0.25)], 20, True), 1, M((x, 0, 2.75), (0, 90, 0)), True)
+    return it
+
+
+def spray():
+    it = Item('spray', ['spraycan', 'plastic_k', 'label'], el=20, note='green insect spray can, yellow band with a cockroach, black nozzle')
+    it.add(lathe([(0, 0), (3.0, 0), (3.2, 0.3), (3.2, 14.5), (2.6, 15.6), (1.5, 16.1), (0, 16.1)], 24), 0, None, True)
+    it.add(lathe([(3.18, 4.6), (3.26, 4.7), (3.26, 11.4), (3.18, 11.5)], 24, True), 2, None, True)
+    it.add(lathe([(0, 16.0), (1.2, 16.0), (1.2, 17.6), (0.9, 18.0), (0, 18.0)], 14), 1, None, True)
+    it.add(rbox(0.7, 0.9, 0.7), 1, M((0, -1.2, 17.2)))
+    for dz, r in ((0, 1.0), (1.35, 0.6)):                         # the cockroach: body, head, legs, feelers
+        it.add(lathe([(0, 0), (r, 0), (r * 0.7, 0.25), (0, 0.35)], 12), 1, M((0, -3.18, 7.6 + dz), (90, 0, 0), (0.75, 1.25, 1)))
+    for z in (6.9, 7.6, 8.3):
+        for sgn in (-1, 1):
+            it.add(rbox(1.3, 0.14, 0.2), 1, M((sgn * 1.15, -3.06, z), (0, sgn * -22, sgn * 21)))
+    for sgn in (-1, 1):
+        it.add(rbox(0.16, 0.14, 1.3), 1, M((sgn * 0.45, -3.27, 9.9), (0, sgn * 22, 0)))
+    return it
+
+
+def lant():
+    it = Item('lant', ['steel', 'steel_dk', 'orange'], el=42, note='bicycle chain in a loop, side plates and rollers, orange lock')
+    n, rx, ry = 30, 11.0, 7.6
+    at = [Vector((rx * math.cos(2 * math.pi * k / n), ry * math.sin(2 * math.pi * k / n), 0)) for k in range(n)]
+    for k in range(n):
+        p, q = at[k], at[(k + 1) % n]
+        for z in ((0.0, 0.3), (1.5, 1.8)) if k % 2 else ((0.3, 0.6), (1.2, 1.5)):
+            it.add(seg_box(p.xy, q.xy, 1.15, *z), k % 2)
+        it.add(lathe([(0, 0), (0.42, 0), (0.42, 1.95), (0, 1.95)], 8), 1, M(tuple(p)), True)
+    it.add(rbox(6.0, 4.2, 3.2, 0.7, 2), 2, M((0, -7.6, 1.6)), True)
+    it.add(lathe([(0, 0), (0.9, 0), (0.9, 0.2), (0, 0.25)], 12), 1, M((0, -9.65, 1.7), (90, 0, 0)))
+    return it
+
+
+ITEMS = [zara, cupon, haine, telecomanda, siguranta, lanterna, ceai, scandura, cuie, ciocan, cheie,
+         galeata, carpa, banda, moneda, guma, ciorapi, ulei, foarfeca, sclipici, tort, dulceata, facalet, spray, lant]
 
 
 # ---------------------------------------------------------------- scene, export, previews
@@ -875,9 +934,9 @@ def previews(items):
         img.pixels.foreach_set(a.ravel())
         img.save()
         bpy.data.images.remove(img)
-    if len(items) != 20:
+    if len(items) != 25:
         return
-    S, C, Rw = 256, 4, 5
+    S, C, Rw = 256, 5, 5
     sheet = np.zeros((Rw * S, C * S, 4), dtype=np.float32)
     for k, it in enumerate(items):
         img = bpy.data.images.load(os.path.join(PREV, f'{it.id}.png'))

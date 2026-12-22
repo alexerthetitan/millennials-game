@@ -244,6 +244,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const name = itemNames[kind], item = (text: string, aria: string) => ({ kind: 'item' as const, text, aria });
     switch (does) {
       case 'place': return { kind: 'place', text: controls.place, aria: controls.placePart(name) };
+      case 'putDown': return item(controls.drop, controls.putCake);
+      case 'spray': return item(controls.spray, controls.sprayAria);
       case 'throw': return item(controls.throwIt, controls.throwItem(name));
       case 'wear': return item(controls.wear, stairwell.slippers);
       case 'tvOn': return item(controls.tvOn, kind === 'bunica' ? stairwell.granny : controls.remote);
@@ -507,6 +509,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let itemSays = false;
   /** M-054: the door in front is boarded up from outside: USE is a hold. */
   let prying = false;
+  /** M-054: the one thing USE does while he has this player by the ear. */
+  const swing = () => heldBy === 'ear' && !ghost && pocket.includes('facalet');
   function toast(text: string, ms = 2000) {
     itemSays = false;
     tip.textContent = text;
@@ -594,7 +598,10 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   function offline() { online = false; reset(); chase.set(0); }
   socket.on('disconnect', offline);
   const tap = () => {
-    if (!online || held) return;
+    if (!online) return;
+    // M-054: by the ear, with Bunica's rolling pin in the bag.
+    if (swing()) { socket.emit('interact', { kind: 'item', yaw, id: 'facalet', slot: pocket.indexOf('facalet') }); navigator.vibrate?.(60); return; }
+    if (held) return;
     if (action && picked !== undefined) {
       socket.emit('interact', { kind: action.kind, yaw, id: action.kind === 'place' ? selected!.id : pocket[picked], slot: picked });
       if (pocket[picked] === 'papuci') toast(stairwell.quiet, 4000);
@@ -603,7 +610,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // Again closes it: a laptop's mouse is locked and cannot reach the ×.
     if (selected?.kind === 'lock') { if (pad.open) pad.close(); else pad.show(); return; }
     // M-054: boarded up: a hold, not a tap.
-    if (prying) { if (performance.now() - pressAt < 600) toast(controls.breakOut); return; }
+    if (prying) { if (performance.now() - pressAt < 600) toast(pryText()); return; }
     // M-051: a locked door only says so.
     if (selected?.kind === 'door' && lockedDoor(latest, selected.id)) { sound('lockRattle', .5); toast(stairwell.locked); return; }
     // M-051: what is still missing for the stairs, and what does not come off its wall yet, only this phone says.
@@ -877,6 +884,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const outdoors = (state: Snapshot) => state.closed.includes(FRONT_OPEN) ? [NO_DOORS, FRONT_OPEN] : [NO_DOORS];
   /** M-054: the door he and whoever is in there with him cannot open: this player is in its room. */
   const shutIn = (at: { x: number; z: number }) => selected?.kind === 'door' && !inRed(at) && !onStairs(at) && roomAt(at) === selected.id && shutBy(latest.items, selected.id);
+  const pryText = () => selected && shutBy(latest.items, selected.id) === 'chain' ? controls.unchain : controls.breakOut;
   function updateAim(player: { x: number; z: number }, now: number) {
     const room = onStairs(player) ? stairwell.room : inRed(player) ? redDoor.room : roomNames[roomAt(player)];
     if (label.textContent !== room) label.textContent = room;
@@ -885,7 +893,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const kind = picked === undefined ? undefined : pocket[picked];
     const options = held || ghost || inside ? [] : allTargets(player, yaw, { windows: latest.windows, carrying,
       act: latest.act, red: latest.red, sebi: approachable(latest.sebi) ? latest.sebi : undefined, heat: latest.heat,
-      items: latest.items, selected: kind, full: pocket.length >= ITEMS.slots, stairs: latest.stairs });
+      items: latest.items, selected: kind, full: pocket.length >= ITEMS.slots, stairs: latest.stairs, closed: latest.closed });
     // M-030 step 2: a held valve stays the target while it is still one in front (the server counts on it the same way).
     const kept = pressing && grip ? options.find((o) => o.kind === 'radiator' && o.id === grip) : undefined;
     if (pressing && grip && !kept) grip = undefined;
@@ -897,8 +905,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       && allTargets(player, yaw, { windows: latest.windows, carrying, act: latest.act, red: latest.red, heat: latest.heat,
         items: latest.items, selected: kind, stairs: latest.stairs })[0]?.kind === 'pick';
     // A barricaded door does not open for anyone while the boards hold.
-    // M-054: from inside, USE held breaks them.
-    if (selected?.kind === 'door' && shutBy(latest.items, selected.id) && !shutIn(player)) selected = undefined;
+    // M-054: from inside, USE held breaks them. A chain comes off from outside with a tap.
+    const chained = selected?.kind === 'door' && shutBy(latest.items, selected.id) === 'chain' && !shutIn(player);
+    if (selected?.kind === 'door' && shutBy(latest.items, selected.id) === 'boards' && !shutIn(player)) selected = undefined;
     // M-049: nor the one Bunica holds shut.
     if (selected?.kind === 'door' && selected.id === 'living' && latest.stairs?.puzzle?.kind === 'adverts' && latest.stairs.puzzle.bolted) selected = undefined;
     prying = !!selected && !hidden && !held && !!shutIn(player);
@@ -921,7 +930,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const occupant = selected?.kind === 'red' && latest.red?.inside && latest.red.inside !== me ? latest.red.inside : undefined;
     const what = (selected ? selected.kind + ':' + selected.id : '') + (action ? '|' + action.text : '') + (occupant ? '|busy' : '')
       + (heldBy ? '|held:' + heldBy : '') + (full ? '|full' : '')
-      + (selected?.kind === 'open' ? ':' + latest.items?.open.includes(selected.id) : '') + (prying ? '|shut' : '');
+      + (selected?.kind === 'open' ? ':' + latest.items?.open.includes(selected.id) : '') + (prying ? '|shut' : '') + (chained ? '|chain' : '') + (swing() ? '|hit' : '');
     const tapeKey = String(!!latest.heat?.thermostat.tape) + String(!!latest.heat?.thermostat.on);
     if (key === aimed.key && state === aimed.state && closed === aimed.closed && hidden === aimed.hidden && what === aimed.what
       && tapeKey === aimed.tape) return;
@@ -930,17 +939,18 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // M-030 step 3: on and untaped, the thermostat only says that it works (USE stays grey, the line says what to do).
     const working = selected?.kind === 'thermostat' && !!latest.heat?.thermostat.on && !taped;
     // M-030 step 2: held by the ear or in a lecture, the greyed button says why instead of "USE".
-    const reason = heldBy === 'ear' ? controls.earHeld : heldBy === 'lecture' ? controls.lectureHeld : full && !action ? controls.bagFull : '';
-    const text = reason || (occupant ? controls.redBusy : action ? action.text : selected?.kind === 'open' ? latest.items?.open.includes(selected.id) ? controls.shut : controls.openUp
+    const reason = swing() ? '' : heldBy === 'ear' ? controls.earHeld : heldBy === 'lecture' ? controls.lectureHeld : full && !action ? controls.bagFull : '';
+    const text = swing() ? controls.hit : reason || (occupant ? controls.redBusy : action ? action.text : selected?.kind === 'open' ? latest.items?.open.includes(selected.id) ? controls.shut : controls.openUp
       : prying ? controls.hold : selected?.kind === 'pick' || selected?.kind === 'page' ? controls.pick : useLabel(selected, !!hidden, taped, working));
     if (use.textContent !== text) use.textContent = text;
     use.classList.toggle('long', text.length > 5);
+    use.classList.toggle('hit', swing());
     use.classList.toggle('reason', !!reason); // the longer reasons go on two lines
     // The action stays available to screen readers; the screen only shows the outline.
     const thing = selected?.kind === 'pick' ? latest.items?.things.find((t) => String(t.id) === selected!.id) : undefined;
-    use.setAttribute('aria-label', reason || (occupant ? controls.redBusyAria(ro.characters[occupant]) : action ? action.aria : selected?.kind === 'open'
+    use.setAttribute('aria-label', swing() ? controls.hitAria : reason || (occupant ? controls.redBusyAria(ro.characters[occupant]) : action ? action.aria : selected?.kind === 'open'
       ? latest.items?.open.includes(selected.id) ? controls.shutPiece : controls.openPiece
-      : prying ? controls.breakOut : thing ? controls.pickItem(itemNames[thing.kind]) : !selected ? controls.use : selected.kind === 'thermostat'
+      : prying ? pryText() : chained ? controls.chainOff : thing ? controls.pickItem(itemNames[thing.kind]) : !selected ? controls.use : selected.kind === 'thermostat'
       ? taped ? controls.untape : working ? controls.statOnHint : controls.heat : selected.kind === 'radiator' ? controls.radiator
       : selected.kind === 'light' ? state === 'off' ? controls.on : controls.off
       : selected.kind === 'hide' ? hidden ? controls.unhide : controls.hideHere
@@ -957,7 +967,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       : selected.kind === 'search' ? stairwell.search : selected.kind === 'front' ? stairwell.frontDoor : selected.kind === 'anomaly' ? stairwell.notHome
       : closed ? controls.open : controls.close));
     root.dataset.target = action ? action.kind + ':' + (selected?.id ?? pocket[picked!]) : selected ? selected.kind + ':' + selected.id + ':' + state : '';
-    use.disabled = !selected && !action || !!occupant || working && !action;
+    use.disabled = !swing() && !selected && !action || !!occupant || working && !action;
     // M-029: the reason, in full, above the button while you aim at the shut red door (M-030: and the working thermostat).
     redBusy.hidden = !occupant && !working;
     redBusy.classList.toggle('info', !occupant && working);

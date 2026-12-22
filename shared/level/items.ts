@@ -2,16 +2,18 @@
 // Pure data and geometry, shared by the server (what is where), the pages (what to draw, what USE does) and tests.
 import { ITEMS, NOTEBOOK } from '../constants.ts';
 import type { ItemsView, UseKind } from '../protocol.ts';
-import { doors, furniture, heaters, inRed, landmarks, mountPoint, RED, roomAt, type Point, type Rect, type RoomId } from './apartment.ts';
+import { doors, furniture, heaters, inRed, landmarks, mountPoint, onStairs, RED, roomAt, type Point, type Rect, type RoomId } from './apartment.ts';
 import { onLayout } from './layout.ts';
 import { blocked, distanceTo, pieceRoom, rank, targetsInView, throughWall, type Scene } from './motion.ts';
-import { HOME, PADLOCK, SEARCHED } from './stairs.ts';
+import { floorOf, HOME, PADLOCK, SEARCHED, TOP } from './stairs.ts';
 
 export const ITEM_KINDS = ['zara', 'cupon', 'haine', 'telecomanda', 'siguranta', 'lanterna', 'ceai',
   'scandura', 'cuie', 'ciocan', 'cheie', 'galeata', 'carpa', 'banda', 'moneda', 'guma', 'ciorapi', 'ulei', 'foarfeca'] as const;
 /** M-032: one per floor of the climb, used back home. They are not in the flat at the start. */
 export const FLOOR_ITEMS = ['papuci', 'bunica', 'boiler'] as const;
-export type ItemKind = typeof ITEM_KINDS[number] | typeof FLOOR_ITEMS[number];
+/** M-054: what lies in the cupboards of floors 1 to 3 (two of them each, stairs.ts): of use there and at home, once. */
+export const FINDS = ['sclipici', 'tort', 'dulceata', 'facalet', 'spray', 'lant'] as const;
+export type ItemKind = typeof ITEM_KINDS[number] | typeof FLOOR_ITEMS[number] | typeof FINDS[number];
 
 /** The small icon on the bottom bar and over the item in the flat. */
 export const ICONS: Record<ItemKind, string> = {
@@ -19,6 +21,7 @@ export const ICONS: Record<ItemKind, string> = {
   scandura: '🪵', cuie: '📌', ciocan: '🔨', cheie: '🔧', galeata: '🪣', carpa: '🧽', banda: '🩹', moneda: '🪙',
   guma: '🍬', ciorapi: '🧦', ulei: '🫗', foarfeca: '✂️',
   papuci: '🥿', bunica: '📟', boiler: '🗝️',
+  sclipici: '✨', tort: '🎂', dulceata: '🍓', facalet: '🥖', spray: '🧴', lant: '⛓️',
 };
 
 /** How a piece opens: doors swing on a hinge, a drawer slides out, a box's lid lifts. */
@@ -206,12 +209,20 @@ export const fits = (build: BuildId, kind: ItemKind) => (RECIPES[build] as reado
 export const isPart = (kind: ItemKind) => BUILDS.some((id) => fits(id, kind));
 /** M-054: a barricade goes on any door of the flat, from the hall. Its USE target names the door: 'barricade:kitchen'. */
 export const placeId = (build: BuildId, door?: string) => door ? build + ':' + door : build;
-export const placeOf = (id: string) => { const [build, door] = id.split(':'); return { build: build as BuildId, door }; };
+export const placeOf = (id: string) => { const [build, door] = id.split(':'); return { build: build as BuildId | 'chain', door }; };
 /** Not Andrei's from 16 °C on (the red door). */
 export const canBoard = (door: string, act: number | undefined) => doors.some((d) => d.id === door) && !(act === 3 && door === RED.door);
 /** What holds this door shut right now. */
-export function shutBy(items: Pick<ItemsView, 'builds'> | undefined, door: string): 'boards' | undefined {
+export function shutBy(items: Pick<ItemsView, 'builds' | 'chain'> | undefined, door: string): 'boards' | 'chain' | undefined {
+  if (items?.chain?.door === door) return 'chain';
   return items?.builds.some((b) => b.id === 'barricade' && b.door === door && b.until !== undefined && !b.done) ? 'boards' : undefined;
+}
+/** The bicycle chain: on any door that is shut, from the hall. On the climb only on floors 1 to 3; not on the red door, nor on
+ *  Bunica's, which has a lock of its own, nor on a bathroom the unicorn keeps locked. */
+export function canChain(door: string, scene: Pick<Scene, 'act' | 'stairs' | 'closed' | 'items'>) {
+  const floor = scene.stairs?.floor, puzzle = scene.stairs?.puzzle;
+  return !!scene.closed?.includes(door) && canBoard(door, scene.act) && !shutBy(scene.items, door) && floor !== 0 && floor !== TOP
+    && !(door === 'living' && floor !== undefined && floorOf(floor)?.id === 'bunica') && !(door === 'bath' && puzzle?.kind === 'rainbow' && !puzzle.open);
 }
 /** The radiator a bleed works on. */
 export const BLEED_ROOM: RoomId = 'living';
@@ -306,6 +317,11 @@ export function itemTargets(pos: Point, yaw: number, scene: Scene): Candidate[] 
     });
     const mine = placed.filter((p) => p.mine);
     out.push(...(mine.length ? mine : placed).map((p) => p.target));
+  }
+  if (part === 'lant' && room === 'hall' && !onStairs(pos)) for (const { id } of doors) {
+    const at = buildPoint('barricade', undefined, undefined, id);
+    if (!canChain(id, scene) || Math.hypot(at.x - pos.x, at.z - pos.z) > ITEMS.buildReach || throughWall(pos, { x: at.x, z: at.z, w: 0, d: 0 })) continue;
+    consider('place', 'chain:' + id, at, -1);
   }
   return out;
 }

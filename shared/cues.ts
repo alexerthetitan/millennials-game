@@ -72,6 +72,18 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
       if (piece) add('dropThud', near(ear, { x: piece.box.x + piece.box.w / 2, z: piece.box.z + piece.box.d / 2 }, 12));
     }
     if (items.clank && items.clank.tick !== prior.clank?.tick) add('wrongTouch', near(ear, items.clank, 14));
+    // M-054: the finds: the chain on or off, the rolling pin, the spray, the jar.
+    if (items.chain?.door !== prior.chain?.door) { const at = doorAt.get((items.chain ?? prior.chain)!.door); if (at) add('lockRattle', near(ear, at, 9)); }
+    if (items.hit && items.hit.tick !== prior.hit?.tick) {
+      const volume = Math.max(.35, near(ear, items.hit, 14));
+      add('bonk', volume);
+      add(now.act === 3 ? 'sebiAuHorror' : 'sebiAu', volume);
+    }
+    if (items.spray && items.spray.tick !== prior.spray?.tick) {
+      add('sprayHiss', near(ear, items.spray, 9));
+      if (items.spray.cough) add('cough', Math.max(.35, near(ear, items.spray, 14)));
+    }
+    for (const thing of items.things) if (thing.kind === 'dulceata' && thing.thrown && !prior.things.some((t) => t.id === thing.id)) add('iceBreak', Math.max(.35, near(ear, thing, 14)));
     if (items.drop && items.drop.tick !== prior.drop?.tick) add('dropThud', near(ear, items.drop, 8) * .6);
   }
 

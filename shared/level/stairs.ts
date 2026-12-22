@@ -3,14 +3,13 @@
 import type { ItemKind } from './items.ts';
 import { onStairs, type Point, type RoomId } from './apartment.ts';
 
-/** M-051: what may lie in the floors' other cupboards: only what helps right there. */
-export const EXTRAS = ['ceai', 'lanterna'] as const satisfies readonly ItemKind[];
-export interface Floor { id: 'unicorn' | 'bunica' | 'gore'; item: ItemKind; spawns: readonly string[] }
+/** `finds`: M-054, what lies in two of the floor's other cupboards. */
+export interface Floor { id: 'unicorn' | 'bunica' | 'gore'; item: ItemKind; spawns: readonly string[]; finds: readonly [ItemKind, ItemKind] }
 /** Floors 1–3. `spawns`: the one place its item is in: this floor's hiding place (M-051, hideouts.ts). */
 export const FLOORS: readonly Floor[] = [
-  { id: 'unicorn', item: 'papuci', spawns: ['bathToilet'] },
-  { id: 'bunica', item: 'bunica', spawns: ['livingTvUnit'] },
-  { id: 'gore', item: 'boiler', spawns: ['shoeCabinet2'] },
+  { id: 'unicorn', item: 'papuci', spawns: ['bathToilet'], finds: ['sclipici', 'tort'] },
+  { id: 'bunica', item: 'bunica', spawns: ['livingTvUnit'], finds: ['dulceata', 'facalet'] },
+  { id: 'gore', item: 'boiler', spawns: ['shoeCabinet2'], finds: ['spray', 'lant'] },
 ];
 /** M-049, floor 2: Bunica's armchair in the living room, her old TV on its stand, the place she slams the door from. She
  *  faces +z in her own file, so `yaw` = atan2(dx, dz) of the way she looks. The door is 63 degrees to her left: whoever

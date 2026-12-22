@@ -245,6 +245,12 @@ export const ITEMS = {
   barricadeTicks: 45 * HZ, shutInTicks: 30 * HZ, breakTicks: 6 * HZ, jamTicks: 30 * HZ, bleed: 2, slipTicks: 5 * HZ, trapReach: 1,
   /** M-054: the same item at the same place gets a new hint (and clanks again) after `hintTicks`; a hint shows for `hintMs`. */
   hintTicks: 4 * HZ, hintMs: 3500,
+  /** M-054, the finds of the floors: the glitter stops him within `glitterReach` for `glitterTicks`; the cake and the jam are
+   *  lures; hit with the rolling pin he stands for `hitTicks` and leaves that player alone for `hitSpareTicks`; the spray
+   *  reaches `sprayReach` (`coughTicks`; on floor 3 it keeps a wall bare for `bareTicks`); the chain holds a door for
+   *  `chainTicks`, and from inside it is off in `unchainTicks` of holding USE. */
+  glitterReach: 1, glitterTicks: 8 * HZ, cakeTicks: 10 * HZ, jamCleanTicks: 8 * HZ, hitTicks: 4 * HZ, hitSpareTicks: 8 * HZ,
+  sprayReach: 2, coughTicks: 4 * HZ, bareTicks: 10 * HZ, chainTicks: 15 * HZ, unchainTicks: 3 * HZ,
   /** The head torch: how much brighter than the phone's own in act 3. */
   headTorch: 1.7,
 } as const;

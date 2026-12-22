@@ -31,7 +31,7 @@ export interface HeatControls {
 
 /** A sound Sebi can walk toward. `loud` ones (a radiator knock, a creak) carry through the whole flat. */
 export interface Noise extends Point {
-  kind: 'run' | 'knock' | 'clue' | 'creak' | 'slam' | 'clank' | 'drop' | 'puzzle';
+  kind: 'run' | 'knock' | 'clue' | 'creak' | 'slam' | 'clank' | 'drop' | 'puzzle' | 'smash';
   loud?: boolean;
   /** M-027: heard within this many metres in any act (a slammed door, a wrong part, a dropped item). */
   range?: number;
@@ -40,7 +40,9 @@ export interface Noise extends Point {
 /** Something a player set up to pull him away: he walks to `x, z` and fixes it. `since`: the tick it appeared.
  *  A light only counts once he sees `look` (the lit room through its door) from where he is. */
 export interface Lure extends Point { kind: LureKind; id: string; since: number; look?: Point[] }
-const LURE_LINE = { clothes: 'L05', light: 'L08', water: 'W01', zara: 'I1', cupon: 'I2', tv: 'I10' } as const;
+const LURE_LINE = { clothes: 'L05', light: 'L08', water: 'W01', zara: 'I1', cupon: 'I2', tv: 'I10', tort: 'I8', dulceata: 'I5' } as const;
+/** M-054: the unicorn's cake and Bunica's jam pull him in any phase, on a floor too. */
+const isTreat = (kind: LureKind | undefined) => kind === 'tort' || kind === 'dulceata';
 /** M-026: what he says closing a radiator, in escalation order (1st mild, then annoyed, then a threat), per round. */
 export const RADIATOR_LINES = ['R5', 'R1', 'R3', 'R2', 'R4'] as const;
 /** M-026: the warning when a hunt is coming (signs), and the tea line of the release. */
@@ -549,7 +551,7 @@ export class Sebi {
       this.pause = 0;
     } else if (this.cycle === 'hunt') {
       // A chase or a lecture in progress finishes first; the lecture itself sends him to the tea.
-      if (this.busy || this.state === 'RedCheck') return;
+      if (this.busy || this.state === 'RedCheck' || this.treated) return;
       // The end of a hunt is news like its start: outside the budget, but never over a sentence.
       // (Queued while he finishes a sentence counts too: it plays a moment later.)
       if (!this.huntCaught && (this.sayFrom(this.pools.lost, now, 'news') || this.queued?.pool === this.pools.lost)) this.lostLines++;
@@ -621,6 +623,46 @@ export class Sebi {
     void why;
     return true;
   }
+
+  // ── M-054: the finds of the floors ─────────────────────────────────────────────────────────────────────────────
+  /** Glitter or spray: he stops for `ticks`, on his way to somebody's ear too (not with it in his hand), and lets them be.
+   *  `line` comes `after` ticks later. */
+  halt(ticks: number, line: string, after = 0) {
+    const chasing = this.state === 'EjectPlayer' && !this.holding;
+    if (this.stunned > 0 || this.busy && !chasing) return false;
+    if (chasing) this.shake(ticks + HUNT.spareTicks);
+    this.stunned = ticks;
+    this.seen = [];
+    if (after) {
+      this.quietUntil = this.lastTick + after;
+      this.queued = { line, until: this.lastTick + ticks };
+    } else this.say(line, this.lastTick, 0, 'urgent');
+    return true;
+  }
+  /** The rolling pin, by whoever he has by the ear: he lets go and stands there, dizzy. */
+  hit(who: Character | null) {
+    if (!who || this.state !== 'EjectPlayer' || !this.holding || this.target !== who) return false;
+    this.shake(ITEMS.hitSpareTicks);
+    this.stunned = ITEMS.hitTicks;
+    this.seen = [];
+    return true;
+  }
+  /** Whoever he was after is free, for `ticks` at least. He goes on with something else once he can move again (tick()). */
+  private shake(ticks: number) {
+    if (this.target) this.spared.set(this.target, Math.max(this.lastTick + ticks, this.spared.get(this.target) ?? 0));
+    this.target = null;
+    this.holding = this.called = false;
+    this.trail = [];
+    this.path = [];
+    this.pull = 0;
+    this.state = 'Investigate';
+    this.shaken = true;
+  }
+  private shaken = false;
+  /** Somebody turned the boiler up: he says so, unless he is in the middle of something. */
+  boiler() { if (!this.busy && !this.reading && this.stunned <= 0 && this.state !== 'Check') this.say('I9', this.lastTick, 0, 'news'); }
+  /** At the cake, or cleaning up the jam: he looks at nothing else. */
+  private get treated() { return this.state === 'Distracted' && isTreat(this.lure?.kind); }
 
   /** M-027: a player hands him a tea: he sits down with it on the spot (the release, ITEMS.teaTicks). */
   offerTea(now: number) {
@@ -887,7 +929,7 @@ export class Sebi {
    *  hunting. */
   follow(ticks: number = STAIRS.followTicks) {
     this.sweep = this.held = this.pen = undefined;
-    this.warned = this.blocked = false;
+    this.warned = this.blocked = this.shaken = false;
     this.resumeThermostat = this.holding = this.brewing = this.called = false;
     this.target = null;
     this.lecture = this.check = this.lure = this.moving = this.ceiling = this.queued = undefined;
@@ -971,7 +1013,7 @@ export class Sebi {
     if (this.busy || this.state === 'Leave') return;
     if (sweep.left > 0) sweep.left--;
     // Standing at a hiding place he finishes his look.
-    if (sweep.left <= 0 && !sweep.over && !(this.state === 'Check' && !this.path.length)) this.leaveFloor();
+    if (sweep.left <= 0 && !sweep.over && !(this.state === 'Check' && !this.path.length) && !this.treated) this.leaveFloor();
   }
 
   /** Back to the stairs. Whoever stands in his way is caught, nobody else (the calm's rule). */
@@ -1172,15 +1214,17 @@ export class Sebi {
   }
 
   /** A lure pulls him off his routine (not off an alert, a check in progress or a player he is dealing with). */
-  private tempt(world: World) {
+  private tempt(world: World, treats = false) {
     // M-054: shut in, what is in there with him still works.
-    if (this.state !== 'Routine' && this.state !== 'Hunt' && this.state !== 'Investigate'
+    const checking = this.state === 'Check' && this.path.length > 0;
+    if (this.state !== 'Routine' && this.state !== 'Hunt' && this.state !== 'Investigate' && !checking
       && !(this.state === 'Locked' && !this.busy && this.held?.state !== 'GoToThermostat')) return;
     const now = world.round.elapsed;
-    if (now < this.lureFree) return;
     // A light is seen from across a room; an open radiator only from where he could see a player (M-026).
-    const lure = world.lures.find((l) => now - l.since >= LURE.delayTicks && now >= (this.lureAt[l.kind] ?? 0)
-      && !this.cut(l)
+    // `treats`: in a hunt and on a floor only the cake and the jam do it; those do not wait for the last lure's pause either.
+    const lure = world.lures.find((l) => (isTreat(l.kind) || !treats && !checking && now >= this.lureFree)
+      && now - l.since >= LURE.delayTicks && now >= (this.lureAt[l.kind] ?? 0)
+      && !this.cut(l) && !(isTreat(l.kind) && world.barred?.includes(roomAt(l)))
       && (!l.look || l.look.some((point) => sees(this.pose, point, world.closed, l.kind === 'radiator' ? world.dark : [],
         l.kind === 'radiator' ? undefined : LURE.lightSight))));
     if (!lure) return;
@@ -1198,7 +1242,9 @@ export class Sebi {
     if (this.fixing === 0) {
       // Closing a radiator is the round's own news (R escalates: mild, annoyed, threat): outside the budget.
       if (lure.kind === 'radiator') this.sayFrom(this.pools.radiator, world.round.elapsed, 'news');
-      else this.say(LURE_LINE[lure.kind], world.round.elapsed);
+      else if (isTreat(lure.kind)) {
+        if (!this.say(LURE_LINE[lure.kind], world.round.elapsed, 0, 'news')) this.queued = { line: LURE_LINE[lure.kind], until: world.round.elapsed + TALK.queueTicks };
+      } else this.say(LURE_LINE[lure.kind], world.round.elapsed);
     }
     if (++this.fixing < this.fixTicks(lure.kind, world.round.act)) return;
     world.fix(lure);
@@ -1217,6 +1263,8 @@ export class Sebi {
     if (kind === 'clothes') return act === 3 ? ITEMS.foldHorrorTicks : ITEMS.foldTicks;
     if (kind === 'zara') return act === 3 ? ITEMS.zaraHorrorTicks : ITEMS.zaraTicks;
     if (kind === 'cupon') return ITEMS.couponTicks;
+    if (kind === 'tort') return ITEMS.cakeTicks;
+    if (kind === 'dulceata') return ITEMS.jamCleanTicks;
     if (kind === 'tv') return ITEMS.tvFixTicks;
     return LURE.fixTicks;
   }
@@ -1447,6 +1495,7 @@ export class Sebi {
     }
     // M-027: stunned (the fuse, the window trap): he stands where he is; the world goes on around him.
     if (this.stunned > 0) { this.stunned--; this.sayQueued(now); return; }
+    if (this.shaken) { this.shaken = false; this.resume(world); }
     if (this.state === 'Stare' && --this.stare <= 0) {
       this.stare = 0;
       // Right after the flip he takes the thermostat behind the red door; later stares just end in the hunt.
@@ -1488,6 +1537,7 @@ export class Sebi {
       // On his way to a lure, or fixing it, he does not turn for footsteps (they would restart the fix forever).
       if (this.state !== 'Distracted' && this.state !== 'Leave' && this.state !== 'Locked' && !this.sweep?.over && (this.cycle === 'calm' || this.cycle === 'hunt') && this.state !== 'Signs') this.listen(world);
       if (this.cycle === 'calm' && !this.sweep) this.tempt(world);
+      else if (this.cycle === 'hunt' && !this.sweep?.over) this.tempt(world, true);
     }
     // The lure he was walking to is gone (someone turned the water off): never mind.
     if (this.state === 'Distracted' && !world.lures.some((l) => l.kind === this.lure?.kind && l.id === this.lure.id)) {
@@ -1616,7 +1666,7 @@ export class Sebi {
     }
     this.seen = this.reading ? []
       : players.filter((p) => p.connected && this.sight(p, world)).map((p) => p.character);
-    if (this.busy || this.reading || this.cycle === 'release') return;
+    if (this.busy || this.reading || this.cycle === 'release' || this.treated && !this.path.length) return;
     const hunting = this.cycle === 'hunt';
     if (round.act === 3 || hunting) {
       // The hunt: whoever he sees gets the lecture. Act 3 outside a hunt: only whoever he walks into.
@@ -1652,7 +1702,7 @@ export class Sebi {
       ...(sweep && here ? { sweep: stairs && !sweep.going ? 'warn' as const : stairs || this.state === 'Leave' ? 'leave' as const : 'here' as const } : {}),
       ...(sweep && here && stairs ? { steps: Math.round((sweep.going ? .7 * sweep.going / SWEEP.goneTicks : 1 - .7 * this.coming / SWEEP.warnTicks) * 100) / 100 } : {}), state: this.lecture?.stuck ? 'Stuck' : this.state, variant: this.variant, activity: this.destination.activity,
       ...(this.pen ? { shut: this.pen } : {}), ...(this.bang.tick ? { bang: this.bang.tick } : {}),
-      moving: this.path.length > 0 && !this.blocked || stairs && here, alerts: this.alerts, speed: this.speed, nextAlert: this.nextAlert,
+      moving: this.path.length > 0 && !this.blocked && this.stunned <= 0 || stairs && here, alerts: this.alerts, speed: this.speed, nextAlert: this.nextAlert,
       visits: this.visits, seen: [...this.seen], ejections: this.ejections, lectures: this.lectures, target: this.target,
       ...(check ? { check } : {}), ...(this.line ? { say: this.line } : {}),
       ...(this.lure && this.state === 'Distracted' ? { lure: { kind: this.lure.kind, id: this.lure.id } } : {}),

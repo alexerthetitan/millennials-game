@@ -184,6 +184,22 @@ export const SOUNDS = {
       grit(ctx, out, at + t + .05, .05, 1500, .1 * k);
     }
   } },
+  /** M-054: the rolling pin on Sebi's head, and what he says to that (cut from the start of U1, both takes). */
+  bonk: { mix: 'events', synth(ctx, out, at) {
+    thump(ctx, out, at, 330, 150, .12, .9);
+    ring(ctx, out, at, 760, .09, .3);
+    grit(ctx, out, at, .04, 1200, .25);
+  } },
+  sebiAu: { mix: 'events', file: sfx('sebiAu'), synth(ctx, out, at) { sweep(ctx, out, at + .06, 260, 170, .4, .3, 'triangle'); } },
+  sebiAuHorror: { mix: 'events', file: sfx('sebiAuHorror'), synth(ctx, out, at) { sweep(ctx, out, at + .06, 130, 70, .5, .35, 'sawtooth'); } },
+  /** The cockroach spray, and Sebi coughing in it. */
+  sprayHiss: { mix: 'events', synth(ctx, out, at) { grit(ctx, out, at, .7, 5200, .35); } },
+  cough: { mix: 'events', synth(ctx, out, at) {
+    for (const [t, k] of [[0, 1], [.32, .7], [.85, .9], [1.1, .6]]) {
+      grit(ctx, out, at + t, .13, 900, .5 * k);
+      sweep(ctx, out, at + t, 210, 120, .12, .3 * k, 'sawtooth');
+    }
+  } },
   /** A ghost knocking on a radiator: two metallic knocks. */
   radiatorKnock: { mix: 'events', file: sfx('radiatorKnock'), synth(ctx, out, at) {
     for (const t of [0, .19]) {

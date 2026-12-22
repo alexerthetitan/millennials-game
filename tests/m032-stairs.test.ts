@@ -10,7 +10,7 @@ import type { ThermalRound } from '../server/thermal.ts';
 import { ACTS, HZ, ROUND, SNATCH, STAIRS } from '../shared/constants.ts';
 import { FRONT_OPEN, landmarks, onStairs, RED, roomAt, stairPoints, type Point } from '../shared/level/apartment.ts';
 import { containerById, allTargets, isTop } from '../shared/level/items.ts';
-import { ANOMALIES, EXTRAS, FLOORS, HOME, TOP } from '../shared/level/stairs.ts';
+import { ANOMALIES, FLOORS, HOME, TOP } from '../shared/level/stairs.ts';
 import { blocked, move } from '../shared/level/motion.ts';
 import { insetFor } from '../host/inset.ts';
 import type { Snapshot } from '../shared/protocol.ts';
@@ -145,7 +145,7 @@ test('step 3: every floor is a fresh flat with its item in the hiding place and 
   const things = t.inside.items.things, own = things.find((x) => x.kind === 'papuci')!;
   assert.equal(things.length, 3);
   assert.equal(roomAt(own), 'bath');
-  assert.ok(things.filter((x) => x !== own).every((x) => EXTRAS.includes(x.kind as never) && x.in && roomAt(x) !== 'bath' && roomAt(x) !== RED.door));
+  assert.ok(things.filter((x) => x !== own).every((x) => (FLOORS[0].finds as readonly string[]).includes(x.kind) && x.in && roomAt(x) !== 'bath' && roomAt(x) !== RED.door));
   const from = { x: own.x - .5, z: own.z }, yaw = -Math.PI / 2;
   assert.equal(blocked(from, []), false);
   t.place('alex', from, yaw);

@@ -1,9 +1,9 @@
-// M-030 step 10: the 20 low-poly items (shared/items/items.glb, one root node per item id, resting on y = 0, front
+// M-030 step 10: the 25 low-poly items (shared/items/items.glb, one root node per item id, resting on y = 0, front
 // toward +z; built by tools/items/build.py). The same models lie in the flat, ride in your hand and, rendered once
 // per page, are the bag's icons. Until the GLB is in (or if it fails) the emoji stay: every caller handles undefined.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { ITEM_KINDS, type ItemKind } from '../level/items.ts';
+import { FINDS, ITEM_KINDS, type ItemKind } from '../level/items.ts';
 
 const url = new URL('./items.glb', import.meta.url).href;
 let models: Map<string, THREE.Object3D> | undefined;
@@ -68,7 +68,7 @@ export function itemIcons(size = 128) {
     sun.position.set(1, 2, 1.5);
     scene.add(sun);
     const camera = new THREE.PerspectiveCamera(28, 1, .005, 20);
-    for (const kind of ITEM_KINDS) {
+    for (const kind of [...ITEM_KINDS, ...FINDS]) {
       const source = found.get(kind);
       if (!source) continue;
       const model = source.clone(true);

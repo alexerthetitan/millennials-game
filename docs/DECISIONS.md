@@ -789,3 +789,11 @@
 - A player breaking out opens the door; when the time is up it stays shut and works again.
 - The sweater: the light behind the stitches is one warm colour, no copy of the picture. The preview's clock runs 1.35 times faster, so it is over the head in 1.5 s. A phone that comes back in the middle of it starts with the collar on. The knit on the player's body on the other screens is left out (every character model would need its own torso mask). Its text moved above the bag, which it covered.
 - A slow that runs through the flip loses the sweater and goes on as cold legs.
+- **The finds:** each floor's two cupboards hold exactly its own two, so all six can be had in one climb. What is not used on a floor comes along; falling out of a ghost's bag it waits at home, like any item.
+- The glitter works within 1 m of where it lands, now or later, and stops a chase; not while he holds somebody, lectures or stares. After the glitter, the spray or the pin he leaves whoever he was after alone for a few seconds (the pin: 8 s from the hit, 4 of them standing).
+- On a floor, a chase ended by one of these also ends his visit (the rule for every chase there).
+- The cake and the jam also pull him in a hunt and on a floor; other lures still work only in the calm. While he eats or cleans he catches nobody, but a prank in front of him still counts. The jar is heard in the whole flat.
+- The spray needs no aim: he within 2 m comes first, then the wall with a digit in the same room. With neither it is not used up.
+- The chain: the button is PLACE; it needs a shut door. From inside, USE held for 3 s takes it off and opens the door; from outside a tap takes it off and the door stays shut. On the red door only before 16 °C. Sebi bangs behind it, but says nothing.
+- "Au!" is the first 0.6 s of U1, both takes, quieter by 6 dB, on top of a dull knock made in code. The cough and the hiss are made in code.
+- I9 (the boiler) is said only if he is not mid-sentence and not checking a hiding place.

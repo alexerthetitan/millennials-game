@@ -62,6 +62,10 @@ export interface ItemsView {
   slam?: { id: string; tick: number };
   clank?: { x: number; z: number; tick: number };
   drop?: { x: number; z: number; tick: number };
+  /** M-054: the bicycle chain on a door; the latest hit with the rolling pin, and spray (`cough`: Sebi got it). */
+  chain?: { door: string; until: number };
+  hit?: { x: number; z: number; tick: number };
+  spray?: { x: number; z: number; tick: number; cough?: boolean };
   /** The fuse is in: every light is on until this tick. */
   fuse?: number;
   /** M-032: the grandmother's TV, playing here (a lure). */
@@ -385,7 +389,7 @@ export interface LectureView {
   advice?: [number, number];
 }
 
-export type LureKind = 'clothes' | 'light' | 'water' | 'radiator' | 'zara' | 'cupon' | 'tv';
+export type LureKind = 'clothes' | 'light' | 'water' | 'radiator' | 'zara' | 'cupon' | 'tv' | 'tort' | 'dulceata';
 export type SebiState = 'Routine' | 'GoToThermostat' | 'Investigate' | 'Lecture'
   | 'Debate' | 'Distracted' | 'EjectPlayer' | 'Stare' | 'Check' | 'Hunt' | 'Stuck' | 'Carry' | 'RedCheck'
   | 'Signs' | 'Tea' | 'Relocate' | 'Ceiling' | 'Stairs'
