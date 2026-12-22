@@ -1,3 +1,11 @@
+# Run (unattended night run, 2026-12-22): M-049 Bunica turns at the adverts · DONE
+Card: vault Handoff/Task 49 - Bunica turns at the adverts.md. Base commit cb9680d. Not pushed. Report: vault Codex/Reports/M-049 - report.md.
+- Step 3 and 4, the rules on the server (with the packed assets): 2aefd3b. Steps 1 and 2, model, chair, TV, films: 9f7b421. Sound: the commit after it. Bots: the one after that. Torches in the blink: d084a07. Opus review fixes, decisions: c23c32d. Choices: docs/DECISIONS.md, M-049.
+- Code: server/granny.ts (her evening as a state machine; `Parlour` = what she may do to the flat, built in server/room.ts with putOut, shutOut, bolted), GRANNY_TIMES and GRANNY_FILMS in shared/constants.ts, GRANNY in shared/level/stairs.ts, shared/granny/ (act.ts pure: clip, lamp, torch, film second; light.ts and host/gpu/granny.ts the light in her materials; model.ts; parlour.ts; sound.ts), useGranny() and the queue in warm() in shared/world.ts. Assets: tools/granny/pack.mjs. Tests: tests/m049-granny.test.ts.
+- The secret of floor 2, "Reclame! Nu mișcați" and the block figure of M-042 are gone. M-051 adds the opening message and the goal line. M-033 finds her model in shared/granny/model.ts.
+- A new video screen needs `DECODE_VIDEO_TEXTURE` in its defines (parlour.ts), or WebGL shows it washed out. shared/tvs.ts still has that fault.
+- Scripts and raw logs: logs/m049/ (run.sh NAME SCRIPT PORT: round.ts TV and two phones, look.ts with PART=a|b|c, seat.ts, blink.ts, hear.ts with WHO=tv, film.ts, compile.ts, perf.ts alone; sims.sh NAME DIR). Never leave a copy of the repo's tests under logs/: `npm run check` runs them. Nothing to resume.
+
 # Run (unattended night run, 2026-12-22): M-048 doors swing on their hinges · DONE
 Card: vault Handoff/Task 48 - Doors swing on their hinges.md. Base commit 4c36374. Not pushed. Report: vault Codex/Reports/M-048 - report.md.
 - The lead's patch and the first fixes: bcc9e38. Opus review fixes (nobody stuck in or behind a leaf): the commit after it. Choices: docs/DECISIONS.md, M-048.
