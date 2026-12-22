@@ -403,7 +403,7 @@ export class Room {
     this.round = new ThermalRound(degreeTicksFor(this.participants.size));
     this.items = new Items();
     this.items.hide(this.notebook.begin());
-    this.sebi = new Sebi(undefined, { ejects: this.ejects, freeTalk: this.freeTalk });
+    this.sebi = new Sebi(undefined, { ejects: this.ejects, freeTalk: this.freeTalk, stale: this.sebi?.takesUsed });
     this.setPhase('playing');
     return { ok: true };
   }

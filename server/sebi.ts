@@ -217,17 +217,20 @@ export class Sebi {
 
   /** `ejects: false` only for flow tests that walk a scripted player into his room. `random`: seeded in sims. */
   constructor(variant = Math.floor(Math.random() * routines.length),
-    { ejects = true, random = Math.random, freeTalk = false }: { ejects?: boolean; random?: () => number; freeTalk?: boolean } = {}) {
+    { ejects = true, random = Math.random, freeTalk = false, stale }: { ejects?: boolean; random?: () => number; freeTalk?: boolean; stale?: TakeDeck['used'] } = {}) {
     this.variant = variant;
     this.ejects = ejects;
     this.freeTalk = freeTalk;
     this.random = random;
-    this.deck = new TakeDeck(random);
+    this.deck = new TakeDeck(random, undefined, stale);
     const { x, z, yaw, seconds } = this.destination;
     this.pose = { x, z, yaw };
     this.remaining = seconds * HZ;
     this.cycleLeft = this.span(CYCLE.calm[1]);
   }
+
+  /** M-046: the takes of this round's lectures: last in the next round's. */
+  get takesUsed() { return this.deck.used; }
 
   /** A random length in [min, max] seconds, in ticks. */
   private span([min, max]: readonly [number, number]) { return Math.round((min + (max - min) * this.random()) * HZ); }

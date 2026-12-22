@@ -11,10 +11,15 @@ export class TakeDeck {
   private pile: SebiTake[] = [];
   private readonly random: () => number;
   private readonly takes: readonly SebiTake[];
+  /** M-046: the last round's takes: under all the others in this round's first pile. */
+  private stale: readonly SebiTake[];
+  /** Every take drawn so far. */
+  readonly used = new Set<SebiTake>();
 
-  constructor(random: () => number = Math.random, takes: readonly SebiTake[] = sebiTakes) {
+  constructor(random: () => number = Math.random, takes: readonly SebiTake[] = sebiTakes, stale: Iterable<SebiTake> = []) {
     this.random = random;
     this.takes = takes;
+    this.stale = [...stale];
   }
 
   draw(count: number) {
@@ -27,8 +32,13 @@ export class TakeDeck {
           const j = Math.floor(this.random() * (i + 1));
           [this.pile[i], this.pile[j]] = [this.pile[j], this.pile[i]];
         }
+        // Drawn from the end.
+        if (this.stale.length) this.pile = [...this.pile.filter((take) => this.stale.includes(take)), ...this.pile.filter((take) => !this.stale.includes(take))];
+        this.stale = [];
       }
-      hand.push(this.pile.pop()!);
+      const take = this.pile.pop()!;
+      this.used.add(take);
+      hand.push(take);
     }
     return hand;
   }

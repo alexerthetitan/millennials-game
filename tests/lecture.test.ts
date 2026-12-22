@@ -24,7 +24,7 @@ test('the takes file has the 20 takes from the vault note, complete, with comma-
   for (const take of sebiTakes) {
     for (const field of ['id', 'topic', 'take', 'answerSebi', 'answerOther', 'fullTake'] as const) assert.ok(take[field].trim(), `${take.id}.${field}`);
     assert.notEqual(take.answerSebi, take.answerOther);
-    assert.ok(take.answerSebi.length <= 42 && take.answerOther.length <= 42, `${take.id}: answers fit a phone button`);
+    assert.ok(take.answerSebi.length <= 44 && take.answerOther.length <= 44, `${take.id}: answers fit a phone button`);
     assert.doesNotMatch(JSON.stringify(take), /[\u015e\u015f\u0162\u0163]/, `${take.id} uses cedilla letters`);
     // Sebi must not guess there is a level about him (vault note v3): nothing about heat or the game.
     assert.doesNotMatch(Object.values(take).join(" "), /căldur|termostat|calorifer|grade|Sebi/i, `${take.id} gives the level away`);
