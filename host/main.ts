@@ -3,17 +3,18 @@ import { celebrate } from './celebration.ts';
 import { menuControls } from './menu.ts';
 import type { Destination, Snapshot } from '../shared/protocol.ts';
 import { progress } from './progress.ts';
-import { levelScreen, resultScreen } from '../shared/levels.ts';
+import { heatLogo, levelScreen, resultScreen } from '../shared/levels.ts';
 import '../shared/lobby.css';
 import './style.css';
 import { startMonitor } from './monitor.ts';
 import { showRecap } from './recap.ts';
 import { createRecorder } from './recorder.ts';
-import { app, avatar, logo } from '../shared/lobby.ts';
+import { app, avatar, chevron } from '../shared/lobby.ts';
 import { CHARACTERS } from '../shared/constants.ts';
 import { connect } from '../shared/connection.ts';
 import { ro, safety } from '../shared/strings.ro.ts';
 import { createWarning } from './warning.ts';
+import { playIntro } from './intro.ts';
 import { audio, createAmbience, createChase, play as sound, preload } from '../shared/sound.ts';
 import { chaseLevel } from '../shared/chase.ts';
 import { createVoice } from '../shared/voice.ts';
@@ -26,21 +27,27 @@ const lag = lateness();
 import { cues } from '../shared/cues.ts';
 import { useLayout } from '../shared/level/layout.ts';
 
+const check = `<svg viewBox="0 0 24 24" class="check" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="m7 12.5 3.4 3.4L17 9"/></svg>`;
+/** What the player plays on, next to the name. */
+const devices = {
+  phone: '<svg viewBox="0 0 24 24" class="device" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>',
+  desktop: '<svg viewBox="0 0 24 24" class="device" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="2"/><path d="M2 19.5h20"/></svg>',
+};
+
 app.innerHTML = `<section class="lobby">
-  ${logo}
-  <div class="columns">
-    <div class="ticket">
+  <div class="left">
+    <img class="brand" src="${heatLogo}" alt="${ro.title}">
+    <div class="ticket glass">
       <canvas id="qr" role="img" aria-label="${ro.scan}"></canvas>
-      <div><h2>${ro.code}</h2><strong id="code"></strong></div>
-      <p>${ro.scan}<br><b id="url"></b></p>
+      <div><h2>${ro.code}</h2><strong id="code"></strong><p>${ro.scanOr}<br><b id="url"></b></p></div>
     </div>
-    <div class="team">
-      <h2>${ro.team} <span id="count"></span></h2>
-      <div id="roster"></div>
-      <button id="start" class="primary" disabled>${ro.start} &nbsp; →</button>
-      <p id="message" role="status">${ro.errors.needPlayer}</p>
-      <button id="calm" type="button" role="switch" aria-checked="false"><i></i>${safety.calm}</button>
-    </div>
+  </div>
+  <div class="team glass">
+    <header><h1>${ro.team}</h1><span id="count"></span></header>
+    <div id="roster"></div>
+    <p id="message" role="status">${ro.errors.needPlayer}</p>
+    <button id="start" class="tape" disabled>${ro.start} ${chevron}</button>
+    <button id="calm" type="button" role="switch" aria-checked="false"><i></i>${safety.calm}</button>
   </div>
 </section>`;
 
@@ -138,6 +145,9 @@ connect((socket) => {
   start.onclick = () => navigate(1);
   // M-009 step 0: the warning before the first round, and the switch (the room's: every phone follows it).
   const warning = createWarning();
+  // M-035: the studio's intro first; the warning waits for it.
+  let seen: Snapshot['phase'] | undefined;
+  const intro = playIntro(() => { if (seen) warning.update(seen); });
   const calm = lobby.querySelector<HTMLButtonElement>('#calm')!;
   calm.onclick = () => {
     const on = calm.getAttribute('aria-checked') !== 'true';
@@ -152,11 +162,13 @@ connect((socket) => {
     if (saved.calm()) socket.emit('calm', true);
     warning.room(code);
     lobby.querySelector('#code')!.textContent = code;
-    lobby.querySelector('#url')!.textContent = url;
+    lobby.querySelector('#url')!.textContent = url.replace(/^https?:\/\/|\/$/g, '');
     drawQr(qr);
   });
   socket.on('state', (state) => {
-    warning.update(state.phase);
+    seen = state.phase;
+    if (state.phase === 'playing') intro.end();
+    if (!intro.playing) warning.update(state.phase);
     calm.setAttribute('aria-checked', String(!!state.calm));
     const oldIndex = state.phase !== 'playing' && phase === state.phase
       ? [...app.querySelectorAll('button:not(:disabled)')].findIndex((b) => b === document.activeElement) : 0;
@@ -254,7 +266,7 @@ connect((socket) => {
         : player.reconnect !== undefined ? ro.reconnecting(player.reconnect) : ro.offline;
       const look = player?.connected ? 'ready' : player ? 'reserved' : '';
       return `<div class="seat ${look}">${avatar(key)}
-        <b>${ro.characters[key]}${player?.device ? ' ' + (player.device === 'desktop' ? '💻' : '📱') : ''}</b><span>${status}</span></div>`;
+        <b>${ro.characters[key]}</b>${player?.device ? devices[player.device] : ''}<span>${look === 'ready' ? check : ''}${status}</span></div>`;
     }).join('');
     // Drawn again only when something changed: the faces are pictures now.
     if (seats !== seated) lobby.querySelector('#roster')!.innerHTML = seated = seats;

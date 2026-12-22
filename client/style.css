@@ -1,31 +1,43 @@
-.phone { margin: auto; min-height: 100dvh; padding: max(1.5rem, env(safe-area-inset-top)) 1.4rem; max-width: 29rem; text-align: center; font-size: clamp(17px, 4.7vw, 21px); display: flex; flex-direction: column; justify-content: center }
-.phone .brand { width: min(100%, 38dvh); margin: 0 auto 1em; transform: rotate(-2deg) }
-#install { display: flex; align-items: center; justify-content: center; gap: .6em; padding: .5em; font-size: .84em }
-#install img { width: 2.4em; border-radius: .6em }
+.phone { margin: auto; min-height: 100dvh; padding: max(1.4rem, env(safe-area-inset-top)) 1.25rem max(1.4rem, env(safe-area-inset-bottom)); max-width: 29rem; text-align: center; font-size: clamp(17px, 4.7vw, 21px);
+  display: flex; flex-direction: column; justify-content: center }
+.phone .brand { width: min(100%, 38dvh); margin: 0 auto 1em }
+.phone:has(.choices) .brand { height: 17dvh; margin-bottom: .6em }
+#install { display: flex; align-items: center; justify-content: center; align-self: center; gap: .6em; padding: .4em 1.1em .4em .5em; font-size: .84em; margin-top: 1em }
+#install img { width: 2.2em; border-radius: 50% }
 #install[hidden] { display: none }
-dialog { width: min(90vw, 22rem); border: var(--line); border-radius: 1.4em; background: var(--paper); color: var(--ink); padding: 1.4em }
-dialog::backdrop { background: #10152aaa }
+dialog { width: min(90vw, 22rem); border: 1px solid rgb(255 255 255 / .24); border-radius: 1.4em; background: #13203f; color: var(--cream); padding: 1.4em }
+dialog::backdrop { background: #070d1ccc }
 dialog li { margin: 1em 0; font-weight: 700 }
-dialog svg { height: 1.5em; vertical-align: middle; margin-right: .4em; color: #1466c4 }
-.phone p { font-size: .9em; font-weight: 650; margin: 1.2em 0 0 }
+dialog .primary { width: 100%; background: var(--sun); color: var(--navy); border: 0; font-weight: 900 }
+dialog svg { height: 1.5em; vertical-align: middle; margin-right: .4em; color: var(--sun) }
+.phone p { font-size: .9em; font-weight: 700; margin: .4em 0 0 }
+.phone .tape { width: 100%; padding: .75em 1em; font-size: 1.15em }
 #panel form { display: grid; gap: .8em }
-#panel label { font-weight: 800 }
-#panel input { width: 100%; padding: .18em; border-radius: .38em; background: var(--paper); border: var(--line); font: 900 2.7em/1.2 ui-monospace, monospace; letter-spacing: .15em; text-align: center }
-.choices { display: grid; grid-template-columns: 1fr 1fr; gap: .85em; margin-top: 1.2em }
-.choices button { display: flex; flex-direction: column; align-items: center; padding: .65em .3em }
-.choices .avatar { width: min(8.7vh, 5em) }
-.mine { border: var(--line); border-radius: 1.3em; padding: 1em; box-shadow: var(--shadow) }
-.mine .avatar { width: 6.5em }
-#error { color: #952806; min-height: 1.2em }
+#panel label { font-weight: 900; font-size: 1.2em }
+#panel input { width: 100%; padding: .12em; border-radius: .4em; background: var(--glass); border: 2px solid rgb(255 255 255 / .34); color: var(--sun); font: 900 2.7em/1.25 var(--font); letter-spacing: .15em; text-indent: .15em; text-align: center }
+#panel h1 { font-size: 1.6em }
+.choices { display: grid; grid-template-columns: 1fr 1fr; gap: .7em; margin: .8em 0 1em }
+#panel .choices button { display: grid; justify-items: center; align-content: center; gap: .3em; padding: .8em .3em; border-radius: 1.4em }
+#panel .choices b { font-weight: 900; font-size: 1.15em; line-height: 1.1 }
+#panel .choices small { font-size: .76em; font-weight: 800; line-height: 1.1 }
+#panel .choices .avatar { width: min(15dvh, 6.4em) }
+#panel .choices button:disabled { opacity: 1 }
+#panel .choices button:disabled .avatar { filter: grayscale(1); opacity: .5 }
+#panel .choices button:disabled b { opacity: .7 }
+#panel .choices [aria-pressed="true"] { background: rgb(13 24 50 / .76); border-color: var(--sun); box-shadow: 0 0 0 2px var(--sun) }
+.mine { display: grid; justify-items: center; gap: .7em; border-radius: 1.6em; padding: 1.4em 1em }
+.mine .avatar { width: 7.5em }
+.mine h1 { color: var(--navy); padding: .1em .8em .15em; border-radius: 2em }
+#error { color: #ffb0a0; min-height: 1.2em }
 @media (orientation: landscape) and (max-height: 550px) {
-  .phone { max-width: 95vw; display: grid; grid-template-columns: 42% 52%; justify-content: space-between; align-content: center; padding: .8rem }
-  .phone .brand { align-self: end }
-  #install { grid-column: 1; font-size: .72em }
+  .phone { max-width: none; font-size: clamp(15px, 4.7dvh, 21px); display: grid; grid-template-columns: 34% 1fr; column-gap: 3%; align-content: center;
+    padding: max(.7rem, env(safe-area-inset-top)) max(1.2rem, env(safe-area-inset-right)) max(.7rem, env(safe-area-inset-bottom)) max(1.2rem, env(safe-area-inset-left)) }
+  .phone .brand, .phone:has(.choices) .brand { align-self: end; height: auto; max-height: 52dvh; margin-bottom: .3em }
+  #install { grid-column: 1; font-size: .72em; justify-self: center }
   .phone #error { margin: .3em 0; grid-column: 1 }
-  #panel { grid-area: 1 / 2 / span 3 }
-  .choices { gap: .6em; margin-top: .6em }
-  .choices button { flex-direction: row; font-size: .82em; justify-content: center; flex-wrap: wrap }
-  .choices .avatar { width: 2.5em }
+  #panel { grid-area: 1 / 2 / span 3; align-self: center; min-width: 0 }
+  .choices { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6em; margin: .6em 0 .8em }
+  #panel .choices .avatar { width: min(100%, 24dvh) }
 }
 body.in-game {
   --left: env(safe-area-inset-left, 0px);
@@ -65,6 +77,7 @@ body.in-game {
 .play canvas { display: block; width: 100%; height: 100% }
 .play button { font: inherit; background: #142438dc; border: 2px solid #fff9; box-shadow: none; border-radius: 2em; padding: .8em 1em }
 .play button:disabled { opacity: .7 }
+.play button:focus-visible { outline-color: #197fac }
 .location { position: absolute; top: calc(var(--edge) + var(--top)); left: calc(var(--edge) + var(--left)); display: flex; align-items: center; gap: .75em; padding: .32em 1em .32em .32em; background: #122335de; border-radius: 2em; pointer-events: none }
 .location b { padding: .32em .85em; border-radius: 2em; color: var(--ink) }
 #look { position: absolute; inset: 0 0 0 50%; touch-action: none; cursor: grab }
@@ -304,7 +317,7 @@ body.desktop #rotate { display: none !important }
 #menu small { opacity: .7 }
 .play.horror #keys, .play.horror #lock { background: #171110e0; color: #efe6d2 }
 .play.horror.desktop #use::before { background: #140b0a; color: #efe6d2 }
-.device { margin-top: 1em; background: none; border: 1px solid #fff5; color: inherit; font: inherit; font-size: .85em; padding: .5em 1em; border-radius: 2em; opacity: .85 }
+.device { background: none; border-color: #fff5; font-weight: 700; font-size: .85em; padding: .5em 1em }
 /* M-027: the inventory, five small slots on the bottom bar between the stick and USE. Tap to pick one, hold to drop it. */
 #bag { position: absolute; left: 50%; bottom: calc(3.2cqh + var(--bottom)); transform: translateX(-50%); z-index: 4;
   display: flex; gap: 1cqh; padding: .9cqh 1.2cqh; border-radius: 2.2cqh; background: #101f34 }

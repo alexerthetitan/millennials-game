@@ -48,7 +48,7 @@ Heat Sebi's apartment to **23 °C** and keep it there for **15 seconds**. You ha
 - **Signs, then a hunt.** When the lights flicker, hide under a bed or in a wardrobe (USE). If he checks your spot, keep your finger still on the breath circle. Running makes noise from 10 °C on.
 - **Lectures.** Caught, you are taken by the ear to the kitchen: guess what Sebi would say about three of his takes. The others vote on the answer. The takes are in `shared/data/sebi-questions.ts`.
 - **"Cine a fost?"** When he finds a radiator open, everybody votes on who did it.
-- **Items.** Open drawers and cupboards, take items (5 slots), use them with USE or drop them. Some are lures. Four builds take their parts in order: a barricade on the gaming room's door (plank, nails, hammer), the bled living-room radiator (wrench, bucket, cloth), the jammed thermostat (tape, coin, gum), the trap under the living-room window (stockings, oil).
+- **Items.** Open drawers and cupboards, take items (5 slots), use them with USE or drop them. Some are lures. Four builds take their parts in order: a barricade on the door of Marică's room (plank, nails, hammer), the bled living-room radiator (wrench, bucket, cloth), the jammed thermostat (tape, coin, gum), the trap under the living-room window (stockings, oil).
 
 **Acts.** Act 1 is a sitcom. From **10 °C** (act 2) Sebi gets suspicious. At **16 °C** the power goes and act 3, the horror act, begins:
 

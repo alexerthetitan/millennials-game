@@ -4,9 +4,9 @@
 @font-face { font-family: Nunito; font-weight: 200 1000; font-display: swap; src: url(./brand/fonts/nunito-latin-wght-normal.woff2) format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD }
 :root {
-  font-family: "Avenir Next", "Trebuchet MS", system-ui, sans-serif;
-  color: #162435;
-  background: #fff3d4;
+  font-family: var(--font);
+  color: var(--cream);
+  background: #0d1a36;
   --ink: #162435;
   --paper: #fffbef;
   --orange: #ff7547;
@@ -19,33 +19,35 @@
   --mint: #5fe3a1;
   --call: #c9116a;
   --glass: rgb(13 24 50 / .56);
+  /* One pixel of the 1280x720 TV design, on any screen. */
+  --u: min(100vw / 1280, 100dvh / 720);
   --font: Nunito, "Avenir Next", "Trebuchet MS", system-ui, sans-serif;
 }
 * { box-sizing: border-box }
 body, h1, h2, p { margin: 0 }
-body {
-  min-height: 100dvh;
-  background: radial-gradient(#dfcda5 1px, transparent 1.4px) 0 0/19px 19px;
-}
+body { min-height: 100dvh }
+/* The menus' room: a still, blurred once when it was made. Not under a round. */
+body::before { content: ''; position: fixed; inset: 0; z-index: -1;
+  background: linear-gradient(180deg, rgb(9 16 38 / .18), rgb(9 16 38 / .62)), url(./brand/room.jpg) center / cover }
+body.in-game::before, body:has(.monitor)::before { display: none }
 button, input { color: inherit; font: inherit }
 button {
-  background: var(--paper);
-  border: var(--line);
-  padding: .8em 1em;
+  background: rgb(255 255 255 / .12);
+  border: 1px solid rgb(255 255 255 / .28);
+  padding: .8em 1.4em;
   font-weight: 850;
   cursor: pointer;
-  box-shadow: var(--shadow);
-  border-radius: 1.05rem;
+  border-radius: 2em;
   touch-action: manipulation;
-  transition: transform .12s, box-shadow .12s;
+  transition: transform .12s;
 }
-button:active:enabled { transform: translateY(4px); box-shadow: none }
-button:focus-visible, input:focus-visible { outline: 4px solid #197fac; outline-offset: 4px }
-button:disabled { cursor: default; opacity: .58; box-shadow: none }
-.primary { background: var(--orange); width: 100% }
-.brand { display: block; margin: auto; object-fit: contain; filter: drop-shadow(6px 6px 0 #162435) }
-h1 { font-weight: 1000; line-height: 1.02; letter-spacing: -.045em; transform: rotate(-2deg) }
-h2 { line-height: 1.15; letter-spacing: -.04em }
+button:active:enabled { transform: translateY(3px) }
+button:focus-visible, input:focus-visible { outline: 4px solid var(--sun); outline-offset: 4px }
+button:disabled { cursor: default; opacity: .58 }
+.brand { display: block; margin: auto; object-fit: contain }
+h1 { font-weight: 900; line-height: 1.05; text-wrap: balance }
+h2 { font-weight: 900; line-height: 1.15 }
+.chevron { width: .8em; height: .8em; vertical-align: -.06em; fill: none; stroke: currentColor; stroke-width: 3.6; stroke-linecap: round; stroke-linejoin: round }
 .avatar { display: block; position: relative; width: 3.2em; aspect-ratio: 1; flex-shrink: 0; border-radius: 50%; overflow: hidden;
   background: var(--c); box-shadow: 0 0 0 max(2px, .09em) var(--cream) }
 .avatar img { position: absolute; left: -9%; top: -3%; width: 118%; height: 118%; max-width: none }
@@ -54,26 +56,28 @@ h2 { line-height: 1.15; letter-spacing: -.04em }
   -webkit-backdrop-filter: blur(12px) saturate(1.5); backdrop-filter: blur(12px) saturate(1.5);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / .34), inset 0 -1px 0 rgb(255 255 255 / .06), 0 14px 34px rgb(4 8 22 / .34) }
 /* The main action: a torn strip of tape. The strip is a layer of its own, so the focus ring is not cut off with it. */
-.tape { position: relative; isolation: isolate; background: none; border: 0; box-shadow: none; color: var(--navy); font-weight: 900 }
+.tape { position: relative; isolation: isolate; background: none; border: 0; border-radius: .3em; box-shadow: none; color: var(--navy); font-weight: 900 }
 .tape::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--sun);
   clip-path: polygon(0 12%, 2% 0, 34% 4%, 67% 0, 98% 5%, 100% 30%, 99% 62%, 100% 92%, 97% 100%, 61% 96%, 28% 100%, 2% 95%, 1% 58%) }
 .tape:disabled { opacity: 1 }
 .tape:disabled::before { background: #8d93a6 }
 #connection:not(:empty) {
   position: fixed; z-index: 20; left: 50%; top: max(1rem,env(safe-area-inset-top));
-  transform: translateX(-50%); background: var(--ink); color: white; padding: .8em 1.35em;
-  border-radius: 1em; box-shadow: 0 0 0 2px white; font-weight: 700; text-align: center;
+  transform: translateX(-50%); background: var(--navy); color: var(--cream); padding: .7em 1.35em;
+  border-radius: 2em; box-shadow: 0 0 0 1px rgb(255 255 255 / .3), 0 8px 24px rgb(4 8 22 / .5); font-weight: 700; text-align: center;
 }
 
 .levels { max-width: 90rem; margin: auto; min-height: 100dvh; padding: 5dvh max(5vw, env(safe-area-inset-left), env(safe-area-inset-right)) max(5dvh, env(safe-area-inset-bottom)); text-align: center; display: grid; align-content: center; justify-items: center; gap: 3dvh; font-size: clamp(15px, 1.65vw, 32px) }
 .levels h1 { font-size: 2.4em }
 .levels p { font-weight: 750 }
 .cards { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5vw }
-.cards button { display: grid; align-content: center; justify-items: center; gap: .7em; padding: 1em .7em; min-height: 37dvh; min-width: 0 }
-.cards button:disabled { opacity: 1; background: #e2d7bf; color: #484655; border-style: dashed }
-.cards .heat, .cards .heat:disabled { background: #ffce5c; border: var(--line); box-shadow: var(--shadow); transform: rotate(-2deg); color: var(--ink) }
+.cards button { display: grid; align-content: center; justify-items: center; gap: .7em; padding: 1em .7em; min-height: 37dvh; min-width: 0;
+  border-radius: 1.4em; background: var(--glass); border-color: rgb(255 255 255 / .2) }
+.cards button:disabled { opacity: 1 }
+.cards .heat { background: #ffcf3d; color: var(--navy); border: 0; box-shadow: 0 0 0 4px var(--cream), 0 18px 40px rgb(4 8 22 / .45) }
+.cards .heat:disabled { opacity: .7 }
 .cards img { width: 100%; max-height: 30dvh; object-fit: contain }
-.cards svg { width: 2.3em }
+.cards svg { width: 2.3em; color: var(--sun) }
 .cards strong { font-size: 1.15em }
 @media (orientation: portrait) {
   .cards { grid-template-columns: repeat(2, 1fr); gap: 1em }
@@ -82,12 +86,14 @@ h2 { line-height: 1.15; letter-spacing: -.04em }
   .cards img { max-height: 22dvh }
 }
 .result img { height: min(32dvh, 46vw) }
-.result .primary { width: min(17rem, 80vw) }
+.result .primary { width: min(17rem, 80vw); padding-block: 1em }
 .performance { position: fixed; z-index: 15; bottom: calc(6px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); pointer-events: none; background: #041121e6; border-radius: .6em; padding: .45em .7em; color: #b2ffe3; font: bold clamp(10px, 1.45vw, 16px) ui-monospace, monospace; white-space: nowrap }
 /* M-028: stars on the level card (the best so far) and on the result screen (this round). */
 .stars { display: inline-flex; gap: .15em; font-size: 1.5em; line-height: 1 }
-.stars b { color: #16243533; -webkit-text-stroke: 2px #162435 }
-.stars b.on { color: #ffb400; text-shadow: 0 .06em 0 #162435 }
+.stars b { color: rgb(255 246 223 / .28) }
+.stars b.on { color: var(--sun) }
+.cards .heat .stars b { color: rgb(11 18 36 / .25) }
+.cards .heat .stars b.on { color: var(--navy) }
 .stars.earned { font-size: 3.2em }
 .stars.earned b.on { animation: star-pop .5s cubic-bezier(.3, 1.6, .5, 1) both }
 .stars.earned b:nth-child(2) { animation-delay: .25s }
@@ -97,24 +103,20 @@ h2 { line-height: 1.15; letter-spacing: -.04em }
 .result .rules li { opacity: .45 }
 .result .rules li.on { opacity: 1 }
 @media (prefers-reduced-motion: reduce) { .stars.earned b.on { animation: none } }
-/* M-030 step 11: the TV's mode screen (one card per mode) and the loading screen before a round. */
-.modes .cards { grid-template-columns: minmax(0, 32rem); justify-content: center }
-.modes .cards button { background: #ffce5c; border: var(--line); box-shadow: var(--shadow); transform: rotate(-1.5deg); color: var(--ink) }
-.modes .cards span { font-weight: 650; max-width: 24em }
-.modes .cards small { font-weight: 800; opacity: .75 }
+/* M-030 step 11: the TV's loading screen before a round. */
 .loading-tv { max-width: 80rem; margin: auto; min-height: 100dvh; padding: 3dvh 4vw; display: grid; align-content: center; gap: 2.4dvh; text-align: center; font-size: clamp(14px, 1.45vw, 30px); position: relative }
 .loading-tv h1 { font-size: 2em; margin: 0 }
 .loading-tv .ready-roster { display: flex; justify-content: center; gap: 1.2vw; flex-wrap: wrap }
 .loading-tv .seat { min-width: 9em }
 .loading-tv .seat.loading { opacity: .65 }
 .loading-tv .seat.loading span::after { content: '…' }
-.loading-tv .seat.ready { background: #bdf2c9 }
+.loading-tv .seat.ready { background: rgb(95 227 161 / .3) }
 .loading-tv .seat.away { opacity: .4; border-style: dashed }
 .loading-tv .message { font-weight: 800; margin: 0 }
-.loading-tv .back { position: absolute; left: 2vw; top: 2dvh; font-size: .8em; padding: .5em 1em; background: var(--paper); border: var(--line); border-radius: .8em; font-weight: 750 }
+.loading-tv .back { position: absolute; left: 2vw; top: 2dvh; font-size: .8em; padding: .5em 1em; font-weight: 750 }
 /* The how-to pages (shared/howto.ts): one page, Prev/Next and dots under it. */
 .howto { display: grid; gap: .8em; min-height: 0 }
-.howto-page { display: grid; justify-items: center; align-content: start; gap: .45em; padding: 1.2em 1.6em; background: var(--paper); border: var(--line); border-radius: 1em; box-shadow: var(--shadow); touch-action: pan-y; user-select: none }
+.howto-page { display: grid; justify-items: center; align-content: start; gap: .45em; padding: 1.2em 1.6em; background: var(--paper); color: var(--ink); border: var(--line); border-radius: 1em; box-shadow: var(--shadow); touch-action: pan-y; user-select: none }
 .howto-page > i { font-style: normal; font-size: 3em; line-height: 1.1 }
 .howto-page h2 { margin: 0; font-size: 1.35em }
 .howto-page .lines { margin: 0; padding: 0; list-style: none; display: grid; gap: .6em; text-align: left; font-weight: 600; line-height: 1.35; max-width: 46em }

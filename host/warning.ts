@@ -30,7 +30,7 @@ export function createWarning(host: HTMLElement = document.body, storage: () => 
   function show() {
     dialog = document.createElement('dialog');
     dialog.className = 'safety';
-    dialog.innerHTML = `<p>${safety.warning}</p><button type="button" class="primary">${safety.ok}</button>`;
+    dialog.innerHTML = `<p>${safety.warning}</p><button type="button" class="tape">${safety.ok}</button>`;
     dialog.querySelector('button')!.onclick = dismiss;
     dialog.addEventListener('cancel', (event) => event.preventDefault());
     addEventListener('keydown', keys, true);

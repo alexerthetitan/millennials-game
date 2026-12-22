@@ -1,12 +1,12 @@
 import { prefetchSebi } from '../shared/sebi/rig.ts';
-import { resultScreen } from '../shared/levels.ts';
+import { heatLogo, resultScreen } from '../shared/levels.ts';
 import '../shared/lobby.css';
 import './style.css';
 import { setupInstall } from './install.ts';
 import { play } from './play.ts';
 import { helpButton, helpSheet, type Sheet } from './help.ts';
 import { device, force, forced, watchInput } from './device.ts';
-import { app, avatar, logo } from '../shared/lobby.ts';
+import { app, avatar, brandLogo, chevron } from '../shared/lobby.ts';
 import { CHARACTERS, COLORS, type Character } from '../shared/constants.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 import { connect } from '../shared/connection.ts';
@@ -17,9 +17,16 @@ import { itemIcons } from '../shared/items/models.ts';
 import { apartmentSources } from '../shared/level/sources.ts';
 import { useLayout } from '../shared/level/layout.ts';
 
-app.innerHTML = `<section class="phone">${logo}<div id="panel"></div><p role="alert" id="error"></p></section>`;
+app.innerHTML = `<section class="phone"><img class="brand" alt=""><div id="panel"></div><p role="alert" id="error"></p></section>`;
 setupInstall(app.querySelector('.phone')!);
 const panel = document.querySelector('#panel')!;
+const brand = app.querySelector<HTMLImageElement>('.brand')!;
+/** The whole game's logo until the player is in a room, then the logo of the room's game. */
+function showLogo(inRoom: boolean) {
+  brand.alt = inRoom ? ro.title : ro.brand;
+  brand.src = inRoom ? heatLogo : brandLogo;
+}
+showLogo(false);
 const error = document.querySelector('#error')!;
 
 const lobby = app.firstElementChild!;
@@ -42,9 +49,11 @@ connect((socket) => {
   // What the player really uses decides the layout, until the round starts.
   watchInput(() => { relabel(); if (code) socket.emit('device', device()); });
   function showForm() {
+    showLogo(false);
+    shown = '';
     panel.innerHTML = `<form><label for="code">${ro.code}</label>
       <input id="code" maxlength="4" autocapitalize="characters" spellcheck="false" autocomplete="off">
-      <button class="primary" disabled>${ro.join} &nbsp; →</button><p>${ro.wifi}</p>
+      <button class="tape" disabled>${ro.join} ${chevron}</button><p>${ro.wifi}</p>
       <button type="button" class="device"></button></form>`;
     const toggle = panel.querySelector<HTMLButtonElement>('.device')!;
     const label = () => {
@@ -83,6 +92,7 @@ connect((socket) => {
       }
       me = result.character;
       code = value;
+      showLogo(true);
       socket.emit('device', device());
       saved.keep(code, result.token);
       error.textContent = '';
@@ -91,22 +101,37 @@ connect((socket) => {
 
   /** What the panel shows: drawn again only when that changes (the faces are pictures; a redraw could also eat a tap). */
   let shown = '';
+  /** The face tapped so far; "Intră în joc" takes it. */
+  let wish: Character | undefined;
   function choose(state: Snapshot) {
     const free = CHARACTERS.filter((key) => !state.players.some((player) => player.character === key));
+    if (wish && !free.includes(wish)) wish = undefined;
     const next = 'choose ' + free.join();
     if (next === shown && panel.querySelector('.choices')) return;
     shown = next;
-    panel.innerHTML = `<h2>${ro.choose}</h2><div class="choices"></div>`;
-    for (const key of CHARACTERS) {
-      const button = document.createElement('button');
-      button.disabled = !free.includes(key);
-      button.innerHTML = avatar(key) + ro.characters[key] + (button.disabled ? `<small>${ro.takenLabel}</small>` : '');
-      button.onclick = () => socket.emit('pick', key, (result) => {
+    panel.innerHTML = `<h1>${ro.choose}</h1><div class="choices">${CHARACTERS.map((key) => `<button class="glass" data-pick="${key}"
+      ${free.includes(key) ? '' : 'disabled'}>${avatar(key)}<b>${ro.characters[key]}</b><small></small></button>`).join('')}</div>
+      <button class="tape enter">${ro.join} ${chevron}</button>`;
+    const enter = panel.querySelector<HTMLButtonElement>('.enter')!;
+    const buttons = [...panel.querySelectorAll<HTMLButtonElement>('[data-pick]')];
+    const mark = () => {
+      for (const button of buttons) {
+        const mine = button.dataset.pick === wish;
+        button.setAttribute('aria-pressed', String(mine));
+        button.querySelector('small')!.textContent = button.disabled ? ro.takenLabel : mine ? ro.chosen : ro.empty;
+      }
+      enter.disabled = !wish;
+    };
+    for (const button of buttons) button.onclick = () => { wish = button.dataset.pick as Character; error.textContent = ''; mark(); };
+    enter.onclick = () => {
+      const key = wish;
+      if (!key) return;
+      socket.emit('pick', key, (result) => {
         if (result.ok) me = key;
         error.textContent = result.ok ? '' : ro.errors[result.error];
       });
-      panel.querySelector('.choices')!.append(button);
-    }
+    };
+    mark();
   }
 
   // M-030 step 11: the loading screen. The how-to pages (short, paged on this phone); the flat loads meanwhile and
@@ -240,7 +265,6 @@ connect((socket) => {
     const next = 'mine ' + me;
     if (next === shown && panel.querySelector('.mine')) return;
     shown = next;
-    panel.innerHTML = `<div class="mine" style="background:${COLORS[me]}">${avatar(me)}
-      <h2>${ro.characters[me]}</h2></div><p>${ro.waiting}</p>`;
+    panel.innerHTML = `<div class="mine glass">${avatar(me)}<h1 style="background:${COLORS[me]}">${ro.characters[me]}</h1><p>${ro.waiting}</p></div>`;
   });
 });

@@ -1,4 +1,4 @@
-const heatLogo = new URL('./brand/logo-da-caldura-transparent.webp', import.meta.url).href;
+export const heatLogo = new URL('./brand/logo-da-caldura-transparent.webp', import.meta.url).href;
 import type { Destination, Snapshot } from './protocol.ts';
 import { monitor, recap, ro } from './strings.ro.ts';
 
@@ -62,7 +62,7 @@ export function resultScreen(state: Snapshot, navigate?: (target: Destination) =
       const button = document.createElement('button');
       button.textContent = title;
       if (target === 'replay') {
-        button.className = 'primary';
+        button.className = 'primary tape';
         button.disabled = !state.players.some((p) => p.connected);
       }
       button.onclick = () => navigate(target);

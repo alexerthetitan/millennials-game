@@ -1,6 +1,7 @@
 export const ro = {
   title: 'Dă Căldura!',
   brand: 'Millennials',
+  studio: 'Divine Integrity Studio',
   sebi: 'Sebi',
   install: 'Adaugă pe ecranul principal',
   openSafari: 'Deschide în Safari',
@@ -17,8 +18,10 @@ export const ro = {
   code: 'Codul camerei',
   join: 'Intră în joc',
   scan: 'Scanează cu telefonul',
+  scanOr: 'Scanează cu telefonul sau intră pe',
   choose: 'Pe cine alegi?',
   takenLabel: 'Ocupat',
+  chosen: 'Ales',
   team: 'Gașca ta',
   ready: 'Pregătit',
   empty: 'Liber',
@@ -443,11 +446,13 @@ export const recap = {
 /** M-030 step 11: the TV's game-mode screen and the loading screen before a round. */
 export const modes = {
   title: 'Alege jocul',
-  pick: 'Alege',
-  heat: { title: 'Dă Căldura!', line: 'Încălziți apartamentul lui Sebi la 23 °C, pe ascuns.' },
+  hint: 'Telefoanele voastre sunt controllerele',
+  play: 'Joacă',
+  soon: 'În curând',
+  heat: { title: 'Dă Căldura!', line: 'Încălziți apartamentul lui Sebi la 23 °C, pe\u00a0ascuns.' },
   players: (a: number, b: number) => `${a}–${b} jucători`,
-  solo: 'merge și singur',
-  minutes: (n: number) => `~${n} min`,
+  solo: 'sau singur',
+  minutes: (n: number) => `Cam ${n} minute`,
 };
 export const loading = {
   title: 'Cum se joacă',
