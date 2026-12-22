@@ -4,6 +4,11 @@ import { radiatorStand, tvStand } from './navigation.ts';
 import { Items } from './items.ts';
 import { Advice, Ballot, type Reason } from './vote.ts';
 import { Director } from './horror.ts';
+import { Drunk, Endings, excuse } from './adita.ts';
+import { Scares, scaresOn } from './scares.ts';
+import { placeOn, planEncore, planScare, SCARE, type ScarePlan } from '../shared/adita/story.ts';
+import type { AditaSound } from '../shared/adita/lines.ts';
+import { LINE_SECONDS } from '../shared/voice-lines.ts';
 import { MODES, modeById, type Mode } from '../shared/modes.ts';
 import { allTargets, BARRICADE_DOOR, BLEED_ROOM, buildPoint, containerById, fusePoint, TRAP_ROOM, type BuildId, type ItemKind } from '../shared/level/items.ts';
 import { CHARACTERS, CHECK, degreeTicksFor, GHOST, HABIT, HEAT, HZ, ITEMS, LURE, REDROOM, RESERVE_MS, RUN, STAIRS, STARS, WALK_SPEED, type Character } from '../shared/constants.ts';
@@ -20,7 +25,9 @@ export interface Stat { room: RoomId; on: boolean; tape: number; carried: boolea
 const freshStat = (): Stat => ({ room: 'sebi', on: true, tape: 0, carried: false });
 
 /** M-032: the climb. `entered`: someone has walked into this floor's flat; `home`: our flat as it was left. */
+/** M-039: `adita`: the drunk on this climb's landings; `scare`: while it plays, the way home waits for its end. */
 interface Climb { floor: number; since: number; entered: boolean; spotted: boolean; looped: boolean; anomaly?: Anomaly['id'];
+  adita: Drunk; scare?: ScarePlan;
   home?: { closed: string[]; windows: string[]; open: RoomId[]; openedAt: [RoomId, number][]; openedBy: [RoomId, Character][]; items: Items; clothes: { id: number; x: number; z: number; since: number }[] } }
 
 interface Session {
@@ -113,6 +120,14 @@ export class Room {
   /** M-032: from the thermostat leaving the red room until it hangs at home. */
   private climb?: Climb;
   private readonly stairs: boolean;
+  /** M-039: the evening's endings, the round's hits, the screens that have Adiță ready, what he said after the last hit. */
+  private endings = new Endings();
+  scares = new Scares();
+  private aware = new Set<string>();
+  private sorry?: AditaSound;
+  /** Ending C is still owed: on the recap, if they win. `encore`: its ticks left, once the recap is up. */
+  private owed = false;
+  private encore?: number;
   /** Who last opened each radiator, and who switched the living TV on (the vote's truth). */
   private openedBy = new Map<RoomId, Character>();
   private tvBy?: Character;
@@ -351,6 +366,9 @@ export class Room {
     this.ghosts = [];
     this.lectureLog = [];
     this.climb = undefined;
+    this.scares = new Scares();
+    this.owed = false;
+    this.encore = undefined;
     for (const session of this.sessions.values()) {
       session.input = undefined;
       session.ack = undefined;
@@ -404,7 +422,8 @@ export class Room {
     // An id that is no longer valid means the player saw a different object lit: do nothing rather than guess.
     const target = request.id === undefined ? options[0]
       : options.find((o) => o.id === request.id && o.kind === request.kind);
-    if (target?.kind === 'talk') { if (request.kind === 'talk') this.talk(player); }
+    if (target?.kind === 'adita') { if (request.kind === 'adita') this.climb?.adita.use(this.round.elapsed); }
+    else if (target?.kind === 'talk') { if (request.kind === 'talk') this.talk(player); }
     // A tap on the way out only works once the ice is broken; before that the door is held (see leaving()).
     else if (target?.kind === 'exit') { if (request.kind === 'exit' && this.red.found.length >= REDROOM.need) this.leave(player, false); }
     else if (target?.kind === 'hide') { if (request.kind === 'hide') this.hide(socket, target.id); }
@@ -438,7 +457,7 @@ export class Room {
 
   /** `id`: which door, when several are in reach (the USE target); defaults to the nearest. */
   /** `aimed`: use() already checked that this target is in front of the player. */
-  interact(socket: string, kind: Exclude<UseKind, 'hide' | 'talk' | 'exit'>, id?: string, aimed = false) {
+  interact(socket: string, kind: Exclude<UseKind, 'hide' | 'talk' | 'exit' | 'adita'>, id?: string, aimed = false) {
     const player = this.find(socket)?.[1];
     if (this.phase !== 'playing' || !player?.character || player.hidden || player.ghost) return;
     if (this.sebi?.frozen() === player.character) return;
@@ -482,7 +501,8 @@ export class Room {
     return { windows: this.windows, carrying: player?.carrying, act: this.round.act, red: this.red,
       sebi: this.sebi?.approachable ? this.sebi.snapshot() : undefined, heat: { open: this.open, thermostat: this.stat },
       items: this.items.view(this.round.elapsed), full: (player?.items?.length ?? 0) >= ITEMS.slots,
-      stairs: this.climb && { floor: this.climb.floor, gate: this.gate, anomaly: this.climb.anomaly, spotted: this.climb.spotted } };
+      stairs: this.climb && { floor: this.climb.floor, gate: this.gate, anomaly: this.climb.anomaly, spotted: this.climb.spotted,
+        adita: this.climb.scare ? undefined : this.climb.adita.view(this.round.elapsed) } };
   }
 
   /** "Ia-l la vorbă": the player asks for a lecture, to keep Sebi busy in the kitchen. */
@@ -492,7 +512,7 @@ export class Room {
     if (me) this.sebi?.talk(me);
   }
 
-  private apply(player: Session, kind: Exclude<UseKind, 'hide' | 'talk' | 'exit'>, id?: string, aimed = false) {
+  private apply(player: Session, kind: Exclude<UseKind, 'hide' | 'talk' | 'exit' | 'adita'>, id?: string, aimed = false) {
     const { light } = nearby(player.pose);
     const reach = doorsInReach(player.pose);
     const door = (reach.find((d) => d.id === id) ?? reach[0])?.id;
@@ -638,7 +658,8 @@ export class Room {
     this.itemsTick();
     this.climbing();
     const locked = this.locked;
-    this.sebi?.tick({ round: this.round, closed: this.closed, locked, dark: this.dark, windows, burned: this.burned, noises: this.noises,
+    // M-039: he stays where he is while the scare has the stairs.
+    if (!this.climb?.scare) this.sebi?.tick({ round: this.round, closed: this.closed, locked, dark: this.dark, windows, burned: this.burned, noises: this.noises,
       chance: this.chance, lures: this.lures(), fix: (lure) => this.fix(lure),
       players: this.players().filter((p) => !p.hidden && !p.ghost), found: (spot) => this.found(spot),
       hiding: (character) => [...this.sessions.values()].find((s) => s.character === character)?.hidden,
@@ -785,7 +806,8 @@ export class Room {
   // ── M-032: the stairwell ───────────────────────────────────────────────────────────────────────────────────────
   /** The thermostat is out of the red room: the front door creaks open, Sebi's door (the way to its wall) shuts. */
   private openStairs() {
-    this.climb = { floor: 0, since: this.round.elapsed, entered: false, spotted: false, looped: false };
+    this.climb = { floor: 0, since: this.round.elapsed, entered: false, spotted: false, looped: false, adita: new Drunk() };
+    this.climb.adita.move('floor', this.round.elapsed);
     this.round.extra += STAIRS.clockTicks;
     this.closed.push(FRONT_OPEN);
     if (this.closed.includes('sebi')) return;
@@ -804,7 +826,7 @@ export class Room {
    *  (its item in someone's bag; on the top floor, that someone went in to look). */
   private get gate() {
     const c = this.climb, living = this.living();
-    if (!c || c.floor === HOME || !living.length || this.sebi?.frozen()) return false;
+    if (!c || c.scare || c.floor === HOME || !living.length || this.sebi?.frozen()) return false;
     if (!living.every((s) => onStairs(s.pose)) || !living.some((s) => s.carrying === 'thermostat')) return false;
     const item = floorOf(c.floor)?.item;
     return item ? living.some((s) => s.items?.includes(item)) : c.floor !== TOP || c.entered;
@@ -814,8 +836,59 @@ export class Room {
    *  back to the same landing, once, with something else wrong. */
   private goUp() {
     const c = this.climb!;
+    if (c.scare) return;
     if (c.floor === TOP && !c.spotted && !c.looped) { c.looped = true; this.arrive(TOP); return; }
+    if (c.floor === TOP && this.scare()) return;
     this.arrive(c.floor + 1);
+  }
+
+  /** M-039: the last flight. Adiță's ending plays before they are home; the way there (climbing()) waits only for its
+   *  ticks, never for a screen. False when no screen has him: straight home, as without him. */
+  private scare() {
+    const c = this.climb!, now = this.round.elapsed;
+    if (!this.aware.size) return false;
+    const drawn = this.endings.draw();
+    const loud = scaresOn() && this.scares.mayHit('adita') && !this.sebiNear() && !this.ballot.busy;
+    const ending = loud ? drawn : 'D', living = this.living();
+    const name = living[Math.floor(Math.random() * living.length)]?.character ?? undefined;
+    c.scare = planScare(now, ending, SCARE.minDark + Math.random() * (SCARE.maxDark - SCARE.minDark), name);
+    // The clock gets the held time back.
+    this.round.extra += Math.round(c.scare.end * HZ);
+    // C is seen on the recap, or not at all.
+    if (ending === 'C') this.owed = true;
+    else this.endings.used(ending);
+    return true;
+  }
+
+  /** Sebi is on the stairs, due there within 8 s, or has someone. */
+  private sebiNear() {
+    const he = this.sebi?.snapshot();
+    return !!he && (this.sebi!.due <= 8 * HZ || onStairs(he) && he.state !== 'Stairs' || !!this.sebi!.frozen());
+  }
+
+  /** M-039: a screen has Adiță and his scare ready, or no longer. */
+  prepared(socket: string, on: boolean) {
+    if (on) this.aware.add(socket);
+    else this.aware.delete(socket);
+  }
+
+  /** The TV opened the recap of a won round: ending C, if it is owed. */
+  recapShown(): ScarePlan | undefined {
+    if (this.phase !== 'won' || !this.owed) return undefined;
+    this.owed = false;
+    if (!this.aware.size || !scaresOn() || !this.scares.mayHit('adita')) return undefined;
+    const plan = planEncore(SCARE.recapFrom + Math.random() * (SCARE.recapTo - SCARE.recapFrom));
+    this.encore = Math.round(plan.hit! * HZ);
+    return plan;
+  }
+  /** Between rounds, 20 times a second: ending C counts as seen once it has hit. */
+  idle() {
+    if (this.encore === undefined) return;
+    if (this.phase !== 'won') { this.encore = undefined; return; }
+    if (--this.encore > 0) return;
+    this.encore = undefined;
+    this.endings.used('C');
+    this.scares.record('adita', this.round.elapsed);
   }
 
   private arrive(floor: number) {
@@ -824,7 +897,11 @@ export class Room {
       this.items.tvSince = this.items.fuse = undefined;
       c.home = { closed: this.closed.filter((id) => id !== 'sebi'), windows: this.windows, open: this.open, openedAt: [...this.openedAt], openedBy: [...this.openedBy], items: this.items, clothes: this.clothes };
     }
-    Object.assign(c, { floor, since: now, entered: false, spotted: false });
+    const scared = c.scare;
+    Object.assign(c, { floor, since: now, entered: false, spotted: false, scare: undefined });
+    const place = scared ? 'asleep' : placeOn(floor);
+    c.adita.move(place, now);
+    if (scared) c.adita.say(scared.hit === undefined ? 'A17' : this.sorry = excuse(this.sorry), now);
     const others = ANOMALIES.filter((a) => a.id !== c.anomaly);
     c.anomaly = floor === TOP ? others[Math.floor(Math.random() * others.length)].id : undefined;
     this.water.clear();
@@ -864,7 +941,17 @@ export class Room {
   private climbing() {
     const c = this.climb;
     if (!c) return;
-    if (this.living().some((s) => !onStairs(s.pose))) c.entered = true;
+    const living = this.living(), now = this.round.elapsed;
+    if (living.some((s) => !onStairs(s.pose))) c.entered = true;
+    if (c.scare) {
+      const { tick, hit, end } = c.scare;
+      if (hit !== undefined && now === tick + Math.round(hit * HZ)) this.scares.record('adita', now);
+      if (now >= tick + Math.round(end * HZ)) this.arrive(HOME);
+      return;
+    }
+    const said = this.sebi?.snapshot().say;
+    c.adita.tick(now, living.some((s) => onStairs(s.pose)),
+      !!this.sebi?.lecture || !!said && now < said.tick + (LINE_SECONDS[said.id] ?? 3) * HZ);
     if (c.floor !== HOME || this.red.thermostat !== 'hung') return;
     // Not while he is on the stairs or in the doorway, nor while he has someone (he may be walking them in).
     const he = this.sebi?.snapshot();
@@ -890,7 +977,8 @@ export class Room {
     const living = this.living(), item = floorOf(c.floor)?.item;
     return { floor: c.floor, since: c.since, gate: this.gate, here: living.filter((s) => onStairs(s.pose)).length, all: living.length,
       ...(item && living.some((s) => s.items?.includes(item)) ? { found: true } : {}),
-      ...(c.anomaly ? { anomaly: c.anomaly } : {}), ...(c.spotted ? { spotted: true } : {}), ...(c.looped ? { looped: true } : {}) };
+      ...(c.anomaly ? { anomaly: c.anomaly } : {}), ...(c.spotted ? { spotted: true } : {}), ...(c.looped ? { looped: true } : {}),
+      ...(c.scare ? { scare: c.scare } : { adita: c.adita.view(this.round.elapsed) }) };
   }
 
   /** Holding USE on the red room's door (before the ice is broken it takes REDROOM.exitTicks without letting go). */

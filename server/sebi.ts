@@ -836,6 +836,8 @@ export class Sebi {
     this.pose = { ...stairPoints.below, yaw: Math.PI / 2 };
   }
   private coming = 0;
+  /** M-039: ticks until he reaches the landing (Infinity: he is not on his way up). */
+  get due() { return this.state === 'Stairs' ? this.coming : Infinity; }
 
   /** M-032: the front door shut at home: a walk that would end on the landing is over (he looks through the flat; a
    *  player he is after was brought in: he plans the way to them again). */

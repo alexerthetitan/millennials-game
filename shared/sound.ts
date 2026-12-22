@@ -5,13 +5,18 @@
 // One AudioContext per page, resumed on the first tap or key (browsers start it suspended).
 let context: AudioContext | undefined;
 let master: GainNode | undefined;
+/** M-039: after the master, everything the game plays goes through here: shut for the silence before a scare. */
+let house: GainNode | undefined;
+/** The master's level. */
+export const MASTER = .9;
 
 export function audio() {
   if (!context) {
     context = new AudioContext();
     master = context.createGain();
-    master.gain.value = .9;
-    master.connect(context.destination);
+    master.gain.value = MASTER;
+    house = context.createGain();
+    master.connect(house).connect(context.destination);
     // iPhones: play with the ringer switch on silent too (Safari 16.4+; ignored elsewhere).
     try { (navigator as unknown as { audioSession?: { type: string } }).audioSession!.type = 'playback'; } catch { /* Not there. */ }
     const resume = () => { if (context!.state === 'suspended') void context!.resume(); };
@@ -19,6 +24,22 @@ export function audio() {
     resume();
   }
   return { context, out: master! };
+}
+
+function glide(param: AudioParam, to: number, seconds: number, at: number) {
+  param.cancelScheduledValues(at);
+  param.setValueAtTime(param.value, at);
+  param.linearRampToValueAtTime(to, at + Math.max(.01, seconds));
+}
+/** M-039: the master to `to` over `seconds` (MASTER is home). */
+export function setMaster(to: number, seconds: number) {
+  const { context: ctx } = audio();
+  glide(master!.gain, to, seconds, ctx.currentTime);
+}
+/** M-039: everything out within `seconds` (or back). */
+export function hush(on: boolean, seconds = .1) {
+  const { context: ctx } = audio();
+  glide(house!.gain, on ? 0 : 1, seconds, ctx.currentTime);
 }
 
 function noise(ctx: AudioContext, seconds: number) {

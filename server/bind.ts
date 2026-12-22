@@ -55,7 +55,13 @@ export function bind(io: Hub, room: Room, url: string, qr: string, { layout }: {
     const host = origin && /^http:\/\/[^/]+:5173$/.test(origin);
     if (host) {
       hosts.set(peer.id, who(peer));
-      peer.on('disconnect', () => { hosts.delete(peer.id); edit(peer.id, false); });
+      peer.on('disconnect', () => { hosts.delete(peer.id); room.prepared(peer.id, false); edit(peer.id, false); });
+      peer.on('adita', (ready) => room.prepared(peer.id, ready === true));
+      // M-039: the fourth ending comes over the recap.
+      peer.on('recap', () => {
+        const plan = room.recapShown();
+        if (plan) io.to('public').emit('scare', plan);
+      });
       peer.join('public');
       peer.emit('welcome', room.code, url, qr);
       peer.emit('state', snapshot());
@@ -101,6 +107,7 @@ export function bind(io: Hub, room: Room, url: string, qr: string, { layout }: {
     peer.on('input', (intent) => room.input(peer.id, intent));
     peer.on('interact', (request) => { if (!editing.size) room.use(peer.id, request); });
     peer.on('ghost', (action) => { if (!editing.size) room.ghost(peer.id, action); });
+    peer.on('adita', (ready) => { if (phones.has(peer.id)) room.prepared(peer.id, ready === true); });
     peer.on('device', (kind) => { if (room.device(peer.id, kind)) publish(); });
     peer.on('answer', (choice) => {
       if (editing.size) return;
@@ -114,11 +121,13 @@ export function bind(io: Hub, room: Room, url: string, qr: string, { layout }: {
     peer.on('loaded', () => { if (room.loaded(peer.id)) publish(); });
     peer.on('quit', () => {
       phones.delete(peer.id);
+      room.prepared(peer.id, false);
       room.quit(peer.id);
       publish();
     });
     peer.on('disconnect', () => {
       phones.delete(peer.id);
+      room.prepared(peer.id, false);
       room.disconnect(peer.id);
       publish();
     });
@@ -130,6 +139,9 @@ export function bind(io: Hub, room: Room, url: string, qr: string, { layout }: {
       const sting = room.takeSting();
       if (sting !== undefined) io.to('public').emit('sting', sting, room.calm);
       publish();
-    } else if (room.sweep()) publish();
+    } else {
+      room.idle();
+      if (room.sweep()) publish();
+    }
   };
 }

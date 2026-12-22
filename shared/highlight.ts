@@ -47,7 +47,7 @@ export function useLabel(target: { kind: UseKind | 'hide' } | undefined, hidden:
   if (target?.kind === 'thermostat') return taped ? controls.hold : working ? controls.statOn : controls.start;
   if (target?.kind === 'radiator') return controls.turn;
   if (target?.kind === 'clothes') return controls.take;
-  if (target?.kind === 'talk') return controls.talk;
+  if (target?.kind === 'talk' || target?.kind === 'adita') return controls.talk;
   if (target?.kind === 'drop') return controls.drop;
   if (target?.kind === 'take') return controls.take;
   if (target?.kind === 'hang') return controls.hang;
@@ -61,6 +61,7 @@ export function redObjective(state: Pick<Snapshot, 'red' | 'players'> & Partial<
   if (!red) return '';
   // M-032: the climb, except while the thermostat lies on the floor; at home the usual lines are right again.
   const stairs = state.stairs;
+  if (stairs?.scare) return '';
   if (stairs && stairs.floor < HOME && red.thermostat !== 'floor') {
     const { floor, here, all } = stairs, item = floorOf(floor)?.item;
     if (stairs.gate) return stairwell.up;

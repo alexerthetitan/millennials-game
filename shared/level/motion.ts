@@ -1,6 +1,7 @@
 import type { UseKind } from '../protocol.ts';
 import { HEAT, HIDE, LECTURE, LURE, REDROOM, ROUND, STAIRS } from '../constants.ts';
 import { ANOMALIES, TOP } from './stairs.ts';
+import { talkPoint } from '../adita/story.ts';
 import { CLOTHES_FROM, doors, FRONT_OPEN, fromRed, frontDoor, landingWalls, onStairs, stairPoints, furniture, heaters, inRed, landmarks, mounts, RED, roomAt, rooms, taps, toRed, walls, windows,
   type Point, type Rect, type RoomId } from './apartment.ts';
 import { clues, redPoints, redSpots } from './red.ts';
@@ -147,7 +148,7 @@ export interface Scene {
   /** M-027: the bag is full (no pick targets). */
   full?: boolean;
   /** M-032: the climb, from the front door opening until the thermostat hangs at home. */
-  stairs?: Pick<StairsView, 'floor' | 'gate' | 'anomaly' | 'spotted'>;
+  stairs?: Pick<StairsView, 'floor' | 'gate' | 'anomaly' | 'spotted'> & Pick<Partial<StairsView>, 'adita'>;
   selected?: string;
 }
 
@@ -306,6 +307,9 @@ export function targetsInView(pos: Point, yaw: number, scene: Scene = {}) {
   if (stairs?.gate && onStairs(pos) && Math.hypot(stairPoints.up.x - pos.x, stairPoints.up.z - pos.z) <= STAIRS.reach) {
     consider('up', 'stairs', stairPoints.up.x, stairPoints.up.z);
   }
+  // M-039: a word with Adiță, only when he would answer and there is nothing else to do here: his score is worse than any.
+  const drunk = stairs?.adita?.free && onStairs(pos) ? talkPoint(stairs.adita.place) : undefined;
+  if (drunk && Math.hypot(drunk.x - pos.x, drunk.z - pos.z) <= STAIRS.reach) consider('adita', 'adita', drunk.x, drunk.z, 10);
   const odd = stairs?.anomaly && !stairs.spotted ? ANOMALIES.find((a) => a.id === stairs.anomaly) : undefined;
   if (odd && roomAt(pos) === odd.room && Math.hypot(odd.x - pos.x, odd.z - pos.z) <= odd.reach
     && !throughWall(pos, { x: odd.x + odd.normal.x * .1, z: odd.z + odd.normal.z * .1, w: 0, d: 0 })) consider('anomaly', odd.id, odd.x, odd.z);

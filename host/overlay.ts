@@ -1,5 +1,5 @@
 import { COLORS, HZ, REDROOM, ROUND, type Character } from '../shared/constants.ts';
-import { monitor, redDoor, ro, roomNames, stairwell, voice } from '../shared/strings.ro.ts';
+import { adita, monitor, redDoor, ro, roomNames, stairwell, voice } from '../shared/strings.ro.ts';
 import { heaters, RED, roomAt } from '../shared/level/apartment.ts';
 import { redObjective } from '../shared/highlight.ts';
 import type { Snapshot } from '../shared/protocol.ts';
@@ -71,6 +71,8 @@ export function createOverlay(canvas: HTMLCanvasElement) {
   let said = 0;
   let caption = '';
   let captionUntil = 0;
+  // M-039: Adiță's, on the stairwell's.
+  let drunkSaid = '';
   function pill(x: number, y: number, w: number, h: number, color: string, radius = h / 2) {
     ctx.fillStyle = color;
     ctx.beginPath();
@@ -361,6 +363,8 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     // M-026: in an act 3 hunt the cameras lose him; no caption on a feed either (it would give his room away: the
     // phones still hear him, positioned).
     const speaking = npc && state.tick < captionUntil && !lost(state) ? roomAt(npc) : undefined;
+    const drunk = state.stairs?.adita?.line;
+    drunkSaid = drunk ? adita.lines[drunk.id] ?? '' : '';
     const key = [canvas.width, canvas.height, remaining, stamp, state.temperature, state.heating,
       Math.floor(state.holdTicks / HZ), npc?.state, npc?.nextAlert, state.tick < flashUntil, npc?.cycle?.phase, npc?.cycle?.left,
       debug && npc?.seen.length, ...roster, [...hiding].join(), [...away].join(), state.windows.join(), npc?.left, state.knock && state.tick - state.knock.tick < 2 * HZ && state.knock.tick,
@@ -420,9 +424,10 @@ export function createOverlay(canvas: HTMLCanvasElement) {
         pill(w / 2 - 120, h / 2 - 34, 240, 68, '#07101ad9', 14);
         text(monitor.knock, w / 2, h / 2, 40, '#ffd658', 'center');
       }
-      if (speaking === id && caption) {
+      const said = speaking === id && caption ? ro.sebi + ': ' + caption : landing && drunkSaid ? adita.name + ': ' + drunkSaid : '';
+      if (said) {
         ctx.font = face(22);
-        const lines = wrap(ro.sebi + ': ' + caption, w - 80);
+        const lines = wrap(said, w - 80);
         const top = h - 24 - Math.max(46, chips) - lines.length * 28;
         pill(26, top - 8, w - 52, lines.length * 28 + 14, '#07101ad9', 10);
         lines.forEach((line, n) => text(line, w / 2, top + 13 + n * 28, 22, cream, 'center'));

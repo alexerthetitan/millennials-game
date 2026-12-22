@@ -24,6 +24,10 @@ import { playScene } from './win/scene.ts';
 import type { Playing } from './win/video.ts';
 import type { Character } from '../shared/constants.ts';
 import { apartmentSources } from '../shared/level/sources.ts';
+import type { AditaShow } from '../shared/adita/show.ts';
+
+/** M-039: ms from the wall being ready to loading Adiță (after the win scene's people have begun). */
+const ADITA_AFTER = 6000;
 
 /** The camera that becomes the win scene's (its room is where the scene is). */
 const LIVING = feeds.findIndex((feed) => feed.id === 'living');
@@ -144,10 +148,12 @@ function webglBackend(canvas: HTMLCanvasElement, world: ReturnType<typeof create
  *  on the lighter WebGL 2 renderer, then also on the low preset. `lost`: the GPU context or device is gone; the caller
  *  disposes this monitor and starts a new one (host/main.ts), as often as it takes. */
 /** `recorder`: takes the recap's stills from the wall (M-028). */
-export interface MonitorOptions { attempt?: number; lost?: () => void; recorder?: Recorder }
+/** `adita`: M-039, the drunk on the stairs, kept from wall to wall. */
+export interface MonitorOptions { attempt?: number; lost?: () => void; recorder?: Recorder; adita?: AditaShow }
 
 export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connection,
-  { attempt = 0, lost, recorder }: MonitorOptions = {}) {
+  { attempt = 0, lost, recorder, adita }: MonitorOptions = {}) {
+  if (adita) first = adita.filter(first);
   app.innerHTML = `<div class="monitor"><canvas id="feeds" aria-label="${monitor.feeds}"></canvas>
     <canvas id="overlay" aria-label="${monitor.time}, ${monitor.temperature}, ${monitor.watch}"></canvas></div>`;
   let canvas = app.querySelector<HTMLCanvasElement>('#feeds')!;
@@ -171,6 +177,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   let cast: Cast | undefined;
   let filming = false;
   let filmLost: ((reason: unknown) => void) | undefined;
+  let drunkTimer: ReturnType<typeof setTimeout> | undefined;
   let latest = first;
   const giveBack = () => {
     if (gone || disposed) return;
@@ -266,6 +273,12 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
         if (disposed || !transcoder || !world.model || attempt >= 2 || quality.name === 'low') return;
         cast = createCast(chosen.renderer, transcoder);
         cast.want(latest.players.map((p) => p.character));
+      }).then(() => {
+        const transcoder = apartmentSources('tv')?.transcoder;
+        if (!adita || !transcoder || !world.model) return;
+        drunkTimer = setTimeout(() => {
+          if (!disposed && !filming) void adita.load(transcoder, () => world.useAdita('tv', chosen.renderer, transcoder));
+        }, ADITA_AFTER);
       });
     let frames = 0;
     // Step 6: the feed with the heavy effects (Sebi's room first; it starts on the first feed).
@@ -312,7 +325,8 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       }
       chosen.renderer.info.reset();
       world.update(state);
-      const guest = cast?.warm();
+      // One of them at a time: the win scene's people, then Adiță.
+      const guest = cast?.warm() ?? world.warm();
       if (cast) canvas.dataset.cast = cast.ready(state.players.map((p) => p.character)) ? 'ready' : 'loading';
       if (guest) world.scene.add(guest);
       world.scene.updateMatrixWorld();
@@ -371,6 +385,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   return { update(state: Snapshot) {
     stats?.snapshot();
     latest = state;
+    if (adita) state = adita.filter(state);
     cast?.want(state.players.map((p) => p.character));
     clock.push(state);
     banner.update(state);
@@ -431,6 +446,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   function dispose() {
     if (disposed) return;
     disposed = true;
+    clearTimeout(drunkTimer);
     cast?.dispose();
     snow.dispose();
     banner.dispose();

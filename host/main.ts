@@ -29,6 +29,7 @@ import { apartmentSources } from '../shared/level/sources.ts';
 const lag = lateness();
 import { cues } from '../shared/cues.ts';
 import { useLayout } from '../shared/level/layout.ts';
+import { createAditaShow, type AditaShow } from '../shared/adita/show.ts';
 
 const check = `<svg viewBox="0 0 24 24" class="check" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="m7 12.5 3.4 3.4L17 9"/></svg>`;
 /** What the player plays on, next to the name. */
@@ -75,6 +76,10 @@ connect((socket) => {
   let receive: ReturnType<typeof startMonitor> | undefined;
   // GPU losses of the camera wall this round, and when the next start may happen (1 s, 2 s, 4 s ... 10 s apart).
   let losses = 0;
+  // M-039: Adiță's face and sounds, from the round to the recap after a win (the fourth ending comes there).
+  let adita: AditaShow | undefined;
+  let still = false;
+  socket.on('scare', (plan) => { if (phase === 'won') adita?.encore(plan, still); });
   let resumeAt = 0;
   const music = createAmbience();
   const chase = createChase();
@@ -185,11 +190,17 @@ connect((socket) => {
       void prefetchVideo();
     }
     phase = state.phase;
+    still = !!state.calm;
+    if (phase === 'playing') {
+      adita ??= createAditaShow({ profile: 'tv', tell: (ready) => socket.emit('adita', ready) });
+      state = adita.filter(state);
+    } else if (phase === 'won') { if (newWin) adita?.leave(); } else { adita?.dispose(); adita = undefined; }
     if (phase !== 'won' && phase !== 'lost' && cancelMovie) {
       cancelMovie();
       cancelMovie = undefined;
     }
-    if (lag(state.tick) < 500 && heard && state.tick > heard.tick) for (const cue of cues(heard, state)) sound(cue.name, cue.volume * .6);
+    const late = lag(state.tick);
+    if (late < 500 && heard && state.tick > heard.tick) for (const cue of cues(heard, state)) sound(cue.name, cue.volume * .6);
     heard = state;
     saved.observe(state.cleared);
     if (newWin) saved.record(state.recap?.stars);
@@ -200,6 +211,7 @@ connect((socket) => {
       if (ending !== 'drawn') voice.hush();
     } else if (state.phase !== 'won') ending = undefined;
     if (!ending || ending === 'drawn') voice.update(state);
+    if (phase === 'playing') adita?.update(state, { late });
     chase.set(chaseLevel(state));
     // Screens of other phases are built afresh next time (a round or the level list may have replaced them).
     if (state.phase !== 'loading' && loader) { loader.dispose(); loader = undefined; }
@@ -209,7 +221,7 @@ connect((socket) => {
       music.start(state.act);
       if (!receive) {
         if (Date.now() < resumeAt || editing) return;
-        receive = startMonitor(app, state, socket, { attempt: losses, recorder, lost() {
+        receive = startMonitor(app, state, socket, { attempt: losses, recorder, adita, lost() {
           receive?.dispose();
           receive = undefined;
           resumeAt = Date.now() + Math.min(10_000, 1000 * 2 ** losses);
@@ -234,7 +246,10 @@ connect((socket) => {
     if (state.phase === 'won' || state.phase === 'lost') {
       result = state;
       if (newEnd) recorder.end(state);
-      const recap = () => { cancelMovie = showRecap(app, result, recorder.list(), () => showResult(0)); };
+      const recap = () => {
+        if (state.phase === 'won') socket.emit('recap');
+        cancelMovie = showRecap(app, result, recorder.list(), () => showResult(0));
+      };
       if (newWin) cancelMovie = celebrate(app, state, socket, recap, { photos: FACES, ending,
         // His line for the win, unless the scene or the video has said it already.
         onDrawn: (t) => { if (t < LINES_AT.L24) voice.say('L24', result); },

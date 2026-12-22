@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { CHARACTERS, COLORS, type Character } from './constants.ts';
+import { CHARACTERS, COLORS, HZ, type Character } from './constants.ts';
 import { buildApartment } from './level/blockout.ts';
 import { TORCH, type ApartmentModel, type ThreeRenderer } from './level/model.ts';
 import { DOOR_ROOMS, furniture, inRed, onStairs, RED, roomAt, rooms, stairHeight, taps, WALL_HEIGHT, walls, type RoomId } from './level/apartment.ts';
@@ -19,6 +19,8 @@ import { createTvs } from './tvs.ts';
 import { createSebiActor, type SebiActor } from './sebi/actor.ts';
 import { createPlayerActor, LIFT, type PlayerActor } from './players/actor.ts';
 import { playerLoader } from './players/rig.ts';
+import { loadAdita, type Adita } from './adita/model.ts';
+import { mouthAt } from './adita/story.ts';
 
 const palette = { ...COLORS, sebi: '#ff406e' };
 /** Grey a dropped player's character is blended toward. */
@@ -371,6 +373,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     props.update(state, performance.now(), me ? state.players.find((p) => p.character === me) : undefined);
     tvs.update(state, horror);
     stairs?.update(state, performance.now());
+    drunkUpdate(state);
     if (red) {
       const at = red.update(state, me, performance.now());
       propRoom = at && roomAt(at);
@@ -662,9 +665,64 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
       },
     };
   }
+  // ── M-039: Adiță, the drunk on the stairs ─────────────────────────────────────────────────────────────────────────
+  let drunk: Adita | undefined, settled: (() => void) | undefined;
+  /** Not drawn yet: a mesh at a time, far under the floor, so nothing of him compiles or uploads when the door opens. */
+  let cold: THREE.Object3D[] = [], warming = 0;
+  const cellar = new THREE.Group();
+  cellar.position.y = -40;
+  /** Load him behind the round and draw him once (warm()). Resolves when he can stand on the landing. */
+  async function useAdita(profile: 'tv' | 'phone', renderer: ThreeRenderer, transcoder: string, camera?: THREE.Camera) {
+    if (disposed || drunk || !stairs) throw new Error('adita: no stairs to put him on');
+    const him = await loadAdita(profile, renderer, transcoder);
+    if (disposed) { him.dispose(); throw new Error('adita: the round is over'); }
+    drunk = him;
+    cellar.add(him.root);
+    him.update('floor', { t: 0, mouth: 0, lamp: 1 });
+    for (const texture of him.textures) renderer.initTexture(texture);
+    if (camera) await (renderer as THREE.WebGLRenderer).compileAsync(cellar, camera, scene);
+    for (const mesh of him.meshes) mesh.frustumCulled = false;
+    cold = [...him.meshes];
+    await new Promise<void>((done) => { settled = done; });
+  }
+  /** Once a frame: what to add to the scene for this frame's draw, or nothing. */
+  function warm(): THREE.Object3D | undefined {
+    if (!drunk || !settled) return undefined;
+    // Four frames each: a feed of the camera wall may be drawn every second frame only.
+    const turn = Math.floor(warming++ / 4);
+    if (turn < cold.length) {
+      cold.forEach((mesh, i) => { mesh.visible = i === turn; for (let o = mesh.parent; o && o !== cellar; o = o.parent) if (i === turn) o.visible = true; });
+      return cellar;
+    }
+    for (const mesh of cold) { mesh.visible = true; mesh.frustumCulled = true; }
+    drunk.root.visible = false;
+    stairs!.landing.add(drunk.root);
+    settled();
+    settled = undefined;
+    return undefined;
+  }
+  /** His own clock: the ticks, made smooth between two snapshots. */
+  let drunkClock = 0, drunkAt = 0;
+  function drunkUpdate(state: Snapshot) {
+    if (!drunk || settled) return;
+    const view = state.stairs?.adita, seen = !!view && view.place !== 'above' && view.place !== 'far' && !state.stairs?.scare;
+    drunk.root.visible = seen;
+    if (!seen) { drunkAt = 0; return; }
+    const now = performance.now(), tick = state.tick / HZ;
+    drunkClock += Math.min(.2, (now - drunkAt) / 1000);
+    if (!drunkAt || Math.abs(tick - drunkClock) > .4) drunkClock = tick;
+    else drunkClock += (tick - drunkClock) * .06;
+    drunkAt = now;
+    const { line } = view;
+    drunk.update(view.place, { t: drunkClock - state.stairs!.since / HZ, lamp: stairs!.lamp,
+      mouth: line ? mouthAt(line.id, drunkClock - line.tick / HZ) : 0 });
+  }
   let disposed = false;
   function dispose() {
     disposed = true;
+    drunk?.dispose();
+    drunk = undefined;
+    settled?.();
     sebiModel?.dispose();
     for (const actor of models.values()) actor.dispose();
     lamp.dispose();
@@ -685,7 +743,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     });
   }
   return { scene, update, showRoom, strike, attach, prepare, dispose, setSpectator, view, setSkyGain, get model() { return model; },
-    get redShapes() { return red?.shapes; }, get stairShapes() { return stairs?.shapes; }, useSebi, get sebi() { return sebiModel; }, usePlayers,
+    useAdita, warm, get redShapes() { return red?.shapes; }, get stairShapes() { return stairs?.shapes; }, useSebi, get sebi() { return sebiModel; }, usePlayers,
     /** M-038: a player's model came in (perhaps after prepare(), on a slow connection). */
     set onModel(f: (who: Character, group: THREE.Group) => void) { onModel = f; },
     /** M-038: the meshes that show a player now: the model's, or the capsule. */

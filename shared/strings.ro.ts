@@ -84,7 +84,7 @@ export const controls = {
   closeWindow: 'Închide geamul',
   take: 'TAKE', drop: 'DROP', takeClothes: 'Ia hainele lui Sebi', dropClothes: 'Aruncă hainele pe jos',
   tapOn: 'Dă drumul la apă', tapOff: 'Oprește apa',
-  talk: 'TALK', talkTo: 'Ia-l la vorbă pe Sebi',
+  talk: 'TALK', talkTo: 'Ia-l la vorbă pe Sebi', talkAdita: 'Vorbește cu Adiță',
   hang: 'PLACE', hangUp: 'Pune termostatul la loc pe perete', takeThermostat: 'Ia termostatul',
   redDoor: 'Intră pe ușa roșie', leave: 'Ține apăsat ca să ieși', touch: 'Atinge obiectul',
   // M-029: the red room takes one living player at a time.
@@ -316,6 +316,26 @@ export const editor = {
   hidden: 'Piesă ascunsă (Ctrl+Z o aduce înapoi)',
 };
 
+/** M-039: Adiță, the drunk on the stairs: his lines as subtitles (the vault's "Adiță - voice and lines"). */
+export const adita = {
+  name: 'Adiță',
+  lines: {
+    A01: 'Bună dimineața, București! Bună dimineața, România!',
+    A02: 'Șefu\'... scările astea urcă sau coboară?',
+    A03: 'Nu dorm, mă. Țin blocul să nu cadă.',
+    A04: 'Voi... la ce etaj stați, mă?',
+    A05: 'Stau la douăzeci și trei. Cum adică... n-are blocul atâtea etaje?',
+    A06: 'Cine sună? Mama?... Nu!',
+    A07: 'Am urcat un etaj... și am coborât două.',
+    A08: 'Am chemat liftul aseară. Vine... vine.',
+    A09: 'Ăla cu termostatul iar țipă? Zi-i că mie mi-e cald.',
+    A10: 'Lăsați-mă, mă, că vă ajung din urmă. Încet... dar vă ajung.',
+    A11: 'Nu mai urcați... că mă amețiți.',
+    A15: 'What the fuck is going on?',
+    A16: 'Pardon. Credeam că e ușa mea.',
+    A17: 'Mamă... încă cinci minute...',
+  } as Record<string, string>,
+};
 /** Sebi's voice lines as subtitles, by the id in the voice manifest (Art/Audio/Sebi/manifest.json). */
 export const voice: Record<string, string> = {
   L01: 'Băi! Cine a dat drumul la căldură?! Puneți-vă un pulover... nu suntem la Hidroelectrica!',

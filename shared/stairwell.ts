@@ -10,6 +10,7 @@ import { torchPatch, type ApartmentModel } from './level/model.ts';
 import { ANOMALIES, floorOf, HOME, TOP, type Floor } from './level/stairs.ts';
 import { canvas, face, prop } from './redroom.ts';
 import type { Snapshot } from './protocol.ts';
+import { liftDoors } from './adita/story.ts';
 import { stairwell as text } from './strings.ro.ts';
 
 type Ctx = CanvasRenderingContext2D;
@@ -220,7 +221,15 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
   parts.push({ at: [liftX, 2.07, north + .03], size: [1.0, .1, .08], color: '#2f3335' }, { at: [liftX - .48, 1, north + .03], size: [.07, 2.05, .08], color: '#2f3335' },
     { at: [liftX + .48, 1, north + .03], size: [.07, 2.05, .08], color: '#2f3335' }, { at: [liftX + .6, 1.1, north + .02], size: [.1, .17, .04], color: '#20262a' });
   put(landing, solid(parts), hallMaterial({ vertexColors: true, side: THREE.FrontSide }), 0, 0, 0);
-  put(landing, plane(.9, 2.02), hallMaterial({ map: picture(128, 256, lift) }), liftX, 1.01, north + .02);
+  // Two halves over black: they open once, in one of Adiță's endings (M-039). Each slides behind itself, into its outer
+  // edge (there is no room in the wall for it).
+  const liftArt = hallMaterial({ map: picture(128, 256, lift) });
+  put(landing, plane(.9, 2.02), new THREE.MeshBasicMaterial({ color: '#010101' }), liftX, 1.01, north + .012);
+  const halves = [-1, 1].map((side) => {
+    const half = plane(.45, 2.02), uv = half.getAttribute('uv');
+    for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) / 2 + (side < 0 ? 0 : .5));
+    return put(landing, half.translate(-side * .225, 0, 0), liftArt, liftX + side * .45, 1.01, north + .02);
+  });
   const signs = ['P', '1', '2', '3', '23', 'P'].map((label) => picture(160, 160, number(label)));
   const sign = hallMaterial({ map: signs[0] });
   put(landing, plane(.4, .4), sign, 8.53, 1.75, north + .015);
@@ -329,7 +338,7 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
   prop({ vertexColors: true }, phone, .3), 0, 0, 0);
   put(set, plane(.44, .33), new THREE.MeshBasicMaterial({ map: picture(128, 96, oldScreen) }), 0, .31, .205);
 
-  let floorNow: number | undefined, themeNow: Theme | undefined, anomaly: string | undefined, setRoom: RoomId | undefined, open = 0, last = 0;
+  let floorNow: number | undefined, themeNow: Theme | undefined, anomaly: string | undefined, setRoom: RoomId | undefined, open = 0, last = 0, lamp = 1;
 
   function update(state: Snapshot, now: number) {
     const s = state.stairs;
@@ -344,7 +353,12 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
       themeNow = floorNow === undefined ? undefined : floorOf(floorNow)?.id;
     }
     anomaly = s?.floor === TOP ? s.anomaly : undefined;
-    const level = s ? timerLight(state.tick, s.since) : 1;
+    // M-039: out at the first moment of the scare, back on when the plan says so.
+    const into = s?.scare ? (state.tick - s.scare.tick) / HZ : 0;
+    const level = !s ? 1 : s.scare ? into < s.scare.dark ? 0 : 1 : timerLight(state.tick, s.since);
+    const doors = s?.scare ? liftDoors(s.scare, into) : 0;
+    for (const half of halves) half.scale.x = 1 - .93 * doors;
+    lamp = level;
     LAMP.value = level;
     for (const { material, base } of lit) material.color.copy(base).multiplyScalar(level);
     bulb.color.set('#fff0c0').multiplyScalar(level);
@@ -371,5 +385,5 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
     for (const texture of textures) texture.dispose();
     for (const shape of shapes.values()) shape.dispose();
   }
-  return { group, shapes, textures, update, show, prepare, dispose, get climbing() { return floorNow !== undefined; }, get home() { return floorNow === undefined || floorNow === HOME; } };
+  return { group, landing, shapes, textures, get lamp() { return lamp; }, update, show, prepare, dispose, get climbing() { return floorNow !== undefined; }, get home() { return floorNow === undefined || floorNow === HOME; } };
 }

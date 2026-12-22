@@ -2,6 +2,8 @@ import type { Act, Character } from './constants.ts';
 import type { Layout } from './level/layout.ts';
 import type { RoomId } from './level/apartment.ts';
 import type { BuildId, ItemKind } from './level/items.ts';
+import type { AditaPlace, ScarePlan } from './adita/story.ts';
+import type { AditaSound } from './adita/lines.ts';
 
 export interface Intent { x: number; z: number; yaw: number }
 export interface Player extends Intent {
@@ -143,6 +145,16 @@ export interface StairsView {
   anomaly?: string;
   spotted?: boolean;
   looped?: boolean;
+  /** M-039: Adiță on this landing, and the scare while it plays. */
+  adita?: AditaView;
+  scare?: ScarePlan;
+}
+export interface AditaView {
+  place: AditaPlace;
+  /** What he is saying, since `tick`; `n` counts his lines. */
+  line?: { id: AditaSound; n: number; tick: number };
+  /** USE on him would get an answer now. */
+  free?: boolean;
 }
 export interface VoteView {
   id: number;
@@ -221,7 +233,9 @@ export type UseKind = 'door' | 'light' | 'thermostat' | 'hide' | 'window' | 'clo
    *  selected item; drop it (a long press on its slot). */
   | 'open' | 'pick' | 'place' | 'item' | 'discard'
   /** M-032: the flight up (everyone goes), and the top floor's anomaly. */
-  | 'up' | 'anomaly';
+  | 'up' | 'anomaly'
+  /** M-039: a word with Adiță. */
+  | 'adita';
 /** `id`: the target the phone outlined; the server takes it when it is still valid from the player's pose.
  *  `pitch` is ignored since M-019 (the target is the nearest usable object in front); kept for older clients. */
 export interface UseRequest { kind: UseKind; yaw: number; id?: string; pitch?: number; slot?: number }
@@ -255,6 +269,10 @@ export interface Commands {
   ready: () => void;
   /** The loading screen: this phone has loaded the flat. */
   loaded: () => void;
+  /** M-039: this screen has Adiță and his scare ready (or not any more). */
+  adita: (ready: boolean) => void;
+  /** M-039: the TV opened the recap of a won round. */
+  recap: () => void;
 }
 export type GhostAction = { kind: 'knock'; room: string } | { kind: 'ping' };
 export interface Events {
@@ -265,6 +283,8 @@ export interface Events {
   /** The 16 °C flip: every screen plays the 1 s static now (not through the snapshot delay). */
   /** `calm` (M-009): a plain fade to black of the same length instead, no static. */
   sting: (tick: number, calm: boolean) => void;
+  /** M-039: Adiță's scare over the recap (the ones on the stairs are in the snapshot). */
+  scare: (plan: ScarePlan) => void;
   /** The furniture layout in force (M-025), sent first on connection and again whenever its file changes. */
   layout: (layout: Layout | null) => void;
 }

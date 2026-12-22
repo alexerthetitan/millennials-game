@@ -1,0 +1,172 @@
+// M-039: Adiță's sounds: the humming (harmless while it lasts), his lines from where he is, and the scare's. The hit is
+// the loudest sound of the whole game: S01 plays at gain 1 straight into the destination, past MIX and the master. Never
+// level it, normalise it or turn it down; if the difference is too small, the rest comes down (SHY).
+import type { Character } from '../constants.ts';
+import { audio, hush, MASTER, setMaster } from '../sound.ts';
+import { ADITA_SOUNDS, type AditaSound } from './lines.ts';
+import { SCARE, voicePoint, type AditaPlace, type ScarePlan } from './story.ts';
+
+/** Where the master glides on the last landing (over `stairs` seconds) and under the recap (`recap`), so that the hit
+ *  is at least 12 dB over what they heard before the silence. */
+export const SHY = { level: .4, stairs: 20, recap: 4 } as const;
+/** The humming's level in each place, under his voice; `far` and `above` come muffled through the stairwell. */
+const HUM: Record<AditaPlace, number> = { floor: .8, steps: .8, lift: .8, above: .9, far: .5, asleep: 0 };
+/** H02 is cut off mid-note at its very end: only that end is played. */
+const LAST_NOTE = .25;
+
+const files = import.meta.glob('./audio/*.m4a', { query: '?url', import: 'default', eager: true }) as Record<string, string>;
+const url = (id: AditaSound) => files[`./audio/${ADITA_SOUNDS[id].file}.m4a`];
+const nameOf = (who: Character) => `A13_name_${who}` as AditaSound;
+
+/** `positional`: phones hear him from where he is; the TV says everything evenly. */
+export function createAditaSound({ positional, volume }: { positional: boolean; volume: number }) {
+  const bytes = new Map<AditaSound, Promise<ArrayBuffer>>(), decoded = new Map<AditaSound, AudioBuffer>();
+  const load = (id: AditaSound) => {
+    if (!bytes.has(id)) bytes.set(id, fetch(url(id)).then((r) => r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${id}: ${r.status}`))));
+    return bytes.get(id)!;
+  };
+  // decodeAudioData empties the buffer it is given: a copy.
+  const decode = async (id: AditaSound) => decoded.get(id) ?? audio().context.decodeAudioData((await load(id)).slice(0));
+  let gone = false;
+
+  function panner(place: AditaPlace) {
+    const { x, y, z } = voicePoint(place);
+    return new PannerNode(audio().context, { panningModel: 'equalpower', distanceModel: 'inverse', refDistance: 1.8, rolloffFactor: 1.3,
+      maxDistance: 30, positionX: x, positionY: y, positionZ: z });
+  }
+  const running = () => audio().context.state === 'running';
+
+  // ── The humming ────────────────────────────────────────────────────────────────────────────────────────────────
+  let hum: { place: AditaPlace; gain: GainNode; source: AudioBufferSourceNode } | undefined;
+  function stopHum(seconds: number) {
+    if (!hum) return;
+    const { gain, source } = hum, t = audio().context.currentTime;
+    gain.gain.cancelScheduledValues(t);
+    gain.gain.setValueAtTime(gain.gain.value, t);
+    gain.gain.linearRampToValueAtTime(0, t + seconds);
+    source.stop(t + seconds + .02);
+    hum = undefined;
+  }
+  function startHum(place: AditaPlace) {
+    const buffer = decoded.get('H01');
+    if (!buffer || !running()) return;
+    const { context: ctx, out } = audio();
+    const source = new AudioBufferSourceNode(ctx, { buffer, loop: true }), gain = ctx.createGain();
+    gain.gain.value = 0;
+    gain.gain.linearRampToValueAtTime(HUM[place] * (positional ? 1 : volume * .6), ctx.currentTime + .4);
+    let end: AudioNode = source;
+    if (place === 'above' || place === 'far') end = end.connect(new BiquadFilterNode(ctx, { type: 'lowpass', frequency: place === 'far' ? 420 : 620, Q: .5 }));
+    if (positional) end = end.connect(panner(place));
+    end.connect(gain).connect(out);
+    // Not from its first note every time.
+    source.start(0, Math.random() * buffer.duration);
+    hum = { place, gain, source };
+  }
+
+  // ── His lines ──────────────────────────────────────────────────────────────────────────────────────────────────
+  let line: { gain: GainNode; source: AudioBufferSourceNode } | undefined, asked = 0, talking = false;
+  function stopLine() {
+    asked++;
+    talking = false;
+    if (!line) return;
+    const t = audio().context.currentTime;
+    line.gain.gain.setTargetAtTime(0, t, .03);
+    line.source.stop(t + .15);
+    line = undefined;
+  }
+
+  // ── The scare ──────────────────────────────────────────────────────────────────────────────────────────────────
+  let scheduled: AudioBufferSourceNode[] = [], timers: ReturnType<typeof setTimeout>[] = [];
+  /** Straight to the destination, past the silence; `gain` 1 for the hit. `at`: seconds from now (a little late: from inside the sound). */
+  function direct(id: AditaSound, at: number, gain: number, offset = 0) {
+    const buffer = decoded.get(id), { context: ctx } = audio();
+    if (!buffer || !running() || at < -.3) return;
+    const source = new AudioBufferSourceNode(ctx, { buffer });
+    if (gain === 1) source.connect(ctx.destination);
+    else source.connect(new GainNode(ctx, { gain })).connect(ctx.destination);
+    source.start(ctx.currentTime + Math.max(0, at), offset + Math.max(0, -at));
+    scheduled.push(source);
+  }
+  /** The lift's bell, for the first time in years: two soft partials. */
+  function bell(at: number) {
+    const { context: ctx } = audio();
+    if (!running() || at < 0) return;
+    for (const [f, peak, seconds] of [[1318, .16, 1.1], [2637, .05, .5]] as const) {
+      const tone = new OscillatorNode(ctx, { frequency: f }), gain = new GainNode(ctx, { gain: 0 }), t = ctx.currentTime + at;
+      gain.gain.setValueAtTime(0, t);
+      gain.gain.linearRampToValueAtTime(peak, t + .004);
+      gain.gain.exponentialRampToValueAtTime(.0001, t + seconds);
+      tone.connect(gain).connect(ctx.destination);
+      tone.start(t);
+      tone.stop(t + seconds);
+    }
+  }
+  const later = (seconds: number, run: () => void) => { timers.push(setTimeout(run, Math.max(0, seconds * 1000))); };
+
+  return {
+    /** Everything that must start on the instant, decoded before the front door opens; the lines only fetched. */
+    async prepare() {
+      const now: AditaSound[] = ['S01', 'S02', 'H01', 'H02', 'A13_name_alex', 'A13_name_rada', 'A13_name_marica', 'A13_name_klax'];
+      await Promise.all(now.map(async (id) => { const buffer = await decode(id); if (!gone) decoded.set(id, buffer); }));
+      for (const id of Object.keys(ADITA_SOUNDS) as AditaSound[]) if (!now.includes(id)) void load(id).catch(() => bytes.delete(id));
+    },
+    /** With every snapshot: where he hums from (undefined: he is not there, or the scare has begun). */
+    hum(place: AditaPlace | undefined) {
+      const wanted = talking || !place || !HUM[place] ? undefined : place;
+      if (hum && hum.place !== wanted) stopHum(.25);
+      if (wanted && !hum) startHum(wanted);
+    },
+    /** A line of his, `late` seconds after it began. */
+    async say(id: AditaSound, place: AditaPlace | undefined, late = 0) {
+      stopLine();
+      const mine = asked;
+      talking = true;
+      // The humming waits as long as the line lasts, heard here or not.
+      later(ADITA_SOUNDS[id].seconds - late, () => { if (mine === asked) talking = false; });
+      const buffer = await decode(id).catch(() => undefined);
+      if (!buffer || gone || mine !== asked || !running()) return;
+      const { context: ctx, out } = audio();
+      const source = new AudioBufferSourceNode(ctx, { buffer }), gain = new GainNode(ctx, { gain: volume });
+      (positional && place ? source.connect(panner(place)) : source).connect(gain).connect(out);
+      source.start(0, Math.min(late, buffer.duration));
+      line = { gain, source };
+    },
+    stopLine,
+    /** The last landing, and the recap that ends with his face: the whole game a little quieter, too slowly to notice. */
+    shy(seconds: number) { setMaster(SHY.level, seconds); },
+    bold(seconds = 1) { setMaster(MASTER, seconds); },
+    /** The whole scare, on the audio clock. `t`: seconds since it began (it may have begun a moment ago). */
+    scare(plan: ScarePlan, t: number) {
+      this.cancel();
+      stopLine();
+      const recap = plan.tick < 0, { hit, dark } = plan;
+      const quiet = recap ? hit! - SCARE.hush : 0;
+      later(quiet - t, () => { hush(true); stopHum(.03); });
+      if (!recap && t < LAST_NOTE) direct('H02', 0, SHY.level * HUM.far, ADITA_SOUNDS.H02.seconds - LAST_NOTE + t);
+      if (plan.name) direct(nameOf(plan.name), SCARE.nameAt - t, .3);
+      if (plan.ending === 'B') bell(dark + SCARE.bell - t);
+      else if (hit !== undefined) direct('S02', hit - SCARE.breath - t, 1);
+      if (hit !== undefined) {
+        direct('S01', hit - t, 1);
+        later(hit + SCARE.hit - t, () => setMaster(MASTER, 1));
+        later(hit + SCARE.hit + SCARE.quietAfter - t, () => hush(false, .05));
+      } else later(dark - t, () => { setMaster(MASTER, 1); hush(false, .1); });
+    },
+    /** Not going to happen after all (the round was left): nothing scheduled plays, and the sound is back. */
+    cancel() {
+      for (const timer of timers) clearTimeout(timer);
+      timers = [];
+      for (const source of scheduled) try { source.stop(); } catch { /* Ended. */ }
+      scheduled = [];
+      talking = false;
+      hush(false, .05);
+    },
+    dispose() {
+      gone = true;
+      this.cancel();
+      stopHum(.1);
+      stopLine();
+      setMaster(MASTER, 1);
+    },
+  };
+}

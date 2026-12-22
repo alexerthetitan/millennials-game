@@ -34,6 +34,11 @@ import { chaseLevel } from '../shared/chase.ts';
 import { createStatic } from '../shared/static.ts';
 import { DAYLIGHT, NIGHT } from '../shared/world.ts';
 import { Color } from 'three';
+import type { AditaShow } from '../shared/adita/show.ts';
+import { apartmentSources } from '../shared/level/sources.ts';
+
+/** M-039: ms from the flat being in to loading Adiță. */
+const ADITA_AFTER = 4000;
 
 async function landscape() {
   try {
@@ -46,7 +51,8 @@ async function landscape() {
 }
 
 /** `quit`: the menu's "Ieși din cameră" (M-030), handled by the page (main.ts). */
-export function play(app: HTMLElement, socket: Connection, me: Character, first: Snapshot, kind: Device = 'phone', quit?: () => void) {
+export function play(app: HTMLElement, socket: Connection, me: Character, first: Snapshot, kind: Device = 'phone', quit?: () => void, adita?: AditaShow) {
+  if (adita) first = adita.filter(first);
   // M-023: a laptop or PC player. Same page, same messages; keyboard and mouse instead of joystick and USE button.
   const desktop = kind === 'desktop';
   document.body.classList.add('in-game');
@@ -345,6 +351,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const people = createPeopleOutline((who) => world.bodyOf(who));
   // A model that came after prepare() (a slow connection): its outline and shaders now, not when somebody comes close.
   let prepared = false;
+  let drunkTimer: ReturnType<typeof setTimeout> | undefined;
   world.onModel = (who, group) => {
     if (!prepared || disposed) return;
     if (who !== me) people.make(who);
@@ -367,6 +374,11 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     outline = createOutline(new Map([...targetShapes(), ...model.shapes, ...world.redShapes ?? [], ...world.stairShapes ?? [], ...world.heatShapes, ...world.propShapes]));
     world.scene.add(outline.mesh);
     aimed.key = undefined;
+    // M-039: Adiță comes behind the round's first seconds, long before the front door opens.
+    const { transcoder } = apartmentSources('phone')!;
+    drunkTimer = setTimeout(() => {
+      if (!disposed) void adita?.load(transcoder, () => world.useAdita('phone', renderer, transcoder, camera));
+    }, ADITA_AFTER);
   });
   function resize() {
     const { clientWidth: w, clientHeight: h } = root;
@@ -631,16 +643,20 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
 
   const lag = lateness();
   function receive(state: Snapshot) {
+    if (adita) state = adita.filter(state);
     if (state.tick < latest.tick) return;
     stats?.snapshot();
     online = true;
     // Snapshots arrive at 20 Hz but two can land in one frame: cues compare consecutive ones, never skip any.
     // Not for snapshots handled long after they were sent (the page was frozen): old news.
-    if (lag(state.tick) < 500) for (const cue of cues(latest, state, me)) sound(cue.name, cue.volume);
+    const late = lag(state.tick);
+    if (late < 500) for (const cue of cues(latest, state, me)) sound(cue.name, cue.volume);
     latest = state;
     clock.push(state);
     const player = state.players.find((p) => p.character === me)!;
     voice.update(state, { x: player.x, z: player.z, yaw }, player.held === 'lecture');
+    // After the voice: it puts the listener where the player stands.
+    adita?.update(state, { late, ghost: !!player.ghost });
     pollOpen = ballot.update(state);
     if (state.sebi?.cycle?.phase === 'signs' && !ghost) hint(state.calm ? 'dim' : 'flicker');
     chase.set(chaseLevel(state, me));
@@ -773,7 +789,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (action?.kind === 'item') selected = undefined;
     const state = selected ? outlineState(selected.kind, selected.id, latest) : undefined;
     // No shape for what has no fixed place (a drop, Sebi himself, the thermostat lying on the floor).
-    const loose = selected?.kind === 'drop' || selected?.kind === 'talk' || selected?.kind === 'take' && latest.red?.thermostat === 'floor';
+    const loose = selected?.kind === 'drop' || selected?.kind === 'talk' || selected?.kind === 'adita' || selected?.kind === 'take' && latest.red?.thermostat === 'floor';
     const key = selected && !hidden && !loose ? shapeKey(selected.kind, selected.id, latest.closed) : undefined;
     outline.show(key, state ?? 'neutral', now, renderer);
     // Only one outline at a time: whatever USE would act on (an object, Sebi) comes first. Clothes in the arms can be
@@ -810,6 +826,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       : selected.kind === 'light' ? state === 'off' ? controls.on : controls.off
       : selected.kind === 'hide' ? hidden ? controls.unhide : controls.hideHere
       : selected.kind === 'window' ? controls.closeWindow : selected.kind === 'talk' ? controls.talkTo
+      : selected.kind === 'adita' ? controls.talkAdita
       : selected.kind === 'clothes' ? controls.takeClothes : selected.kind === 'drop' ? controls.dropClothes
       : selected.kind === 'tap' ? state === 'on' ? controls.tapOff : controls.tapOn
       : selected.kind === 'red' ? controls.redDoor : selected.kind === 'exit' ? controls.leave
@@ -847,7 +864,10 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     valve();
     world.view(camera.position, ghost ? undefined : yaw);
     world.update(state, me);
+    const guest = world.warm();
+    if (guest) world.scene.add(guest);
     renderer.render(world.scene, camera);
+    guest?.removeFromParent();
     hand.hold(ghost || hidden || held || picked === undefined ? undefined : pocket[picked], now);
     hand.draw(renderer, camera, now, !!(wish.x || wish.z), latest.dark.includes(roomAt(player) ?? ''));
   });
@@ -858,6 +878,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     try { localStorage.setItem('played', '1'); } catch { /* private mode */ }
     clearTimeout(tipTimer);
     clearTimeout(questTimer);
+    clearTimeout(drunkTimer);
+    adita?.leave();
     online = false;
     controller.abort();
     socket.off('disconnect', offline);
