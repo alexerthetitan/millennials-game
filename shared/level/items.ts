@@ -202,6 +202,9 @@ export const RECIPES: Record<BuildId, readonly (typeof ITEM_KINDS[number])[]> = 
   trap: ['ciorapi', 'ulei'],
 };
 export const BUILDS = Object.keys(RECIPES) as BuildId[];
+/** M-054: only a build's parts get PLACE; `fits`: this build's recipe holds it. */
+export const fits = (build: BuildId, kind: ItemKind) => (RECIPES[build] as readonly ItemKind[]).includes(kind);
+export const isPart = (kind: ItemKind) => BUILDS.some((id) => fits(id, kind));
 /** The door the barricade goes on (the gaming room's, from the hall). */
 export const BARRICADE_DOOR = 'gaming';
 /** The radiator a bleed works on. */
@@ -217,7 +220,10 @@ export function buildPoint(id: BuildId, statRoom: string = 'sebi', mount?: (room
   }
   if (id === 'bleed') {
     const h = heaters.find((r) => r.room === BLEED_ROOM)!;
-    return { x: h.box.x + h.box.w / 2 + h.normal.x * .1, z: h.box.z + h.box.d / 2 + h.normal.z * .1 };
+    // M-054: at its far end, where the valve is: at least 0.8 m from the trap under the window's middle.
+    const c = { x: h.box.x + h.box.w / 2, z: h.box.z + h.box.d / 2 };
+    const end = h.normal.x ? { x: c.x, z: h.box.z + h.box.d - .04 } : { x: h.box.x + h.box.w - .04, z: c.z };
+    return { x: end.x + h.normal.x * .1, z: end.z + h.normal.z * .1 };
   }
   if (id === 'trap') return { x: landmarks.airLiving.x, z: landmarks.airLiving.z };
   return mount ? mount(statRoom as RoomId) : landmarks.thermostat;
@@ -268,7 +274,10 @@ export function itemTargets(pos: Point, yaw: number, scene: Scene): Candidate[] 
     consider('page', String(page.id), page, crowded ? 0 : -.1);
   }
   // M-032: the build spots are at home, not on the floors.
-  if (scene.selected && !(scene.stairs && scene.stairs.floor < HOME)) {
+  // M-054: only a part gets PLACE, and the spot whose recipe holds it goes first, however near another one is.
+  const part = scene.selected as ItemKind | undefined;
+  if (part && isPart(part) && !(scene.stairs && scene.stairs.floor < HOME)) {
+    const spots: { id: BuildId; at: Point }[] = [];
     for (const build of view.builds) {
       // Done, or working right now (a barricade holding, a jam running, a trap set): nothing more goes in.
       if (build.done || build.until !== undefined) continue;
@@ -278,8 +287,15 @@ export function itemTargets(pos: Point, yaw: number, scene: Scene): Candidate[] 
       // A door's spot is on its leaf: from the hall side only (barricaded from outside).
       if (build.id === 'barricade' && room !== 'hall') continue;
       if (build.id !== 'barricade' && roomAt(at) !== room && build.id !== 'jam') continue;
-      consider('place', build.id, at, -.2);
+      spots.push({ id: build.id, at });
     }
+    const placed = spots.flatMap(({ id, at }) => {
+      const mine = fits(id, part);
+      const ranked = rank(pos, yaw, at.x, at.z, mine ? -1 : -.2);
+      return ranked ? [{ mine, target: { kind: 'place' as const, id, ...ranked } }] : [];
+    });
+    const mine = placed.filter((p) => p.mine);
+    out.push(...(mine.length ? mine : placed).map((p) => p.target));
   }
   return out;
 }

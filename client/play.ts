@@ -8,8 +8,9 @@ import { createHolds } from './hold.ts';
 import { prediction } from './prediction.ts';
 import { timeline } from '../shared/interpolation.ts';
 import { radiators, roomAt } from '../shared/level/apartment.ts';
-import { hideSpots, personInView, targetInView, throughWall } from '../shared/level/motion.ts';
-import { allTargets, BARRICADE_DOOR, fusePoint, ICONS, type ItemKind } from '../shared/level/items.ts';
+import { hideSpots, personInView, targetInView } from '../shared/level/motion.ts';
+import { allTargets, BARRICADE_DOOR, ICONS, type ItemKind } from '../shared/level/items.ts';
+import { pickedUse } from '../shared/level/picked.ts';
 import { createAnnouncer, playing } from '../shared/announce.ts';
 import { approachable, helpOf, helpReady, lockedDoor, outlineState, redObjective, shapeKey, useLabel } from '../shared/highlight.ts';
 import { targetShapes } from '../shared/level/blockout.ts';
@@ -30,7 +31,7 @@ import { itemIcons } from '../shared/items/models.ts';
 import { ACTS, HABIT, HZ, ITEMS, NOTEBOOK, RAINBOW, REDROOM, RUN } from '../shared/constants.ts';
 import { inRed, RED } from '../shared/level/apartment.ts';
 import { CAMERA, feeds, feedView } from '../shared/level/cameras.ts';
-import { HOME, PUZZLE_ROOM } from '../shared/level/stairs.ts';
+import { PUZZLE_ROOM } from '../shared/level/stairs.ts';
 import { standStill } from '../shared/adita/story.ts';
 import { FRONT_OPEN, NO_DOORS, onStairs } from '../shared/level/apartment.ts';
 import { createGrannySound } from '../shared/granny/sound.ts';
@@ -230,29 +231,20 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   }
   /** What USE does with the picked item here, if anything (otherwise USE works on the target as usual). */
   let action: { kind: 'item' | 'place'; text: string; aria: string } | undefined;
-  function itemAction(target: ReturnType<typeof targetInView> | undefined, at: { x: number; z: number }) {
+  function itemAction(target: ReturnType<typeof targetInView> | undefined, at: { x: number; z: number }): typeof action {
     const kind = picked === undefined ? undefined : pocket[picked];
-    if (!kind) return undefined;
-    const name = itemNames[kind];
-    // M-032: the floors' items are for home; on the climb only the sweater and the tea work (as on the server).
-    if (latest.stairs && latest.stairs.floor < HOME && kind !== 'pulover' && kind !== 'ceai') return undefined;
-    if (kind === 'papuci') return { kind: 'item' as const, text: controls.wear, aria: stairwell.slippers };
-    if (kind === 'bunica' && !latest.items?.oldTv) return { kind: 'item' as const, text: controls.tvOn, aria: stairwell.granny };
-    if (kind === 'boiler' && latest.temperature < ROUND.target) return { kind: 'item' as const, text: controls.start, aria: stairwell.boiler };
-    if (target?.kind === 'place') return { kind: 'place' as const, text: controls.place, aria: controls.placePart(name) };
-    if (kind === 'zara' || kind === 'cupon' || kind === 'haine') return { kind: 'item' as const, text: controls.throwIt, aria: controls.throwItem(name) };
-    if (kind === 'telecomanda' && roomAt(at) === 'living' && !latest.items?.tv.living) return { kind: 'item' as const, text: controls.tvOn, aria: controls.remote };
-    const fuse = fusePoint();
-    if (kind === 'siguranta' && roomAt(at) === 'hall' && Math.hypot(fuse.x - at.x, fuse.z - at.z) <= ITEMS.buildReach) {
-      return { kind: 'item' as const, text: controls.fuseIn, aria: controls.fuse };
+    const does = kind && pickedUse(kind, target, at, yaw, latest, slowed);
+    if (!does) return undefined;
+    const name = itemNames[kind], item = (text: string, aria: string) => ({ kind: 'item' as const, text, aria });
+    switch (does) {
+      case 'place': return { kind: 'place', text: controls.place, aria: controls.placePart(name) };
+      case 'throw': return item(controls.throwIt, controls.throwItem(name));
+      case 'wear': return item(controls.wear, kind === 'papuci' ? stairwell.slippers : controls.wearSweater);
+      case 'tvOn': return item(controls.tvOn, kind === 'bunica' ? stairwell.granny : controls.remote);
+      case 'start': return item(controls.start, stairwell.boiler);
+      case 'fuse': return item(controls.fuseIn, controls.fuse);
+      case 'give': return item(controls.give, controls.giveTea);
     }
-    if (kind === 'pulover' && slowed) return { kind: 'item' as const, text: controls.wear, aria: controls.wearSweater };
-    const sebi = latest.sebi;
-    if (kind === 'ceai' && sebi && approachable(sebi) && !inRed(sebi) && Math.hypot(sebi.x - at.x, sebi.z - at.z) <= ITEMS.giveReach
-      && (roomAt(sebi) === roomAt(at) || !throughWall(at, { x: sebi.x, z: sebi.z, w: 0, d: 0 }))) {
-      return { kind: 'item' as const, text: controls.give, aria: controls.giveTea };
-    }
-    return undefined;
   }
   let carrying: 'clothes' | 'thermostat' | undefined;
   /** Desktop: the mouse has been locked once (so a free mouse now means Esc, not "not started yet"). */
