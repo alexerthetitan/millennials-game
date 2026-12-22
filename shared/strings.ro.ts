@@ -238,6 +238,8 @@ export const lecture = {
   survive: 'Ai scăpat! Dar Sebi nu se mai oprește din vorbit…',
   stuck: 'Sebi e blocat cu tine. Ceilalți au liber!',
   escape: 'Ai scăpat la limită. Fugi!',
+  /** M-034: a solo player's first lost midnight lecture. */
+  chance: 'Ai picat, dar Sebi te iartă. E ultima ta șansă!',
   ghost: 'Ai picat. Ești fantomă până la sfârșit.',
 };
 

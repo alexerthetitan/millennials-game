@@ -129,10 +129,11 @@ export const HIDE = { reach: .7 } as const;
 /** The red room (§7): `need` of the five differences crack the ice. Sebi looks in every `checkTicks`, sooner by
  *  `checkStep` per crack. Leaving before the ice is broken: hold USE on the door for `exitTicks` (it creaks).
  *  The thermostat's carrier walks at `carrySlow` of the normal speed. */
-/** M-032: the stairwell. Sebi reaches a floor `followTicks` after the group; the last `stepsTicks` he is on the stairs
+/** M-032: the stairwell. Sebi reaches a floor `followTicks` after the group (`followSoloTicks` in a round that started
+ *  with one player, M-034: a search alone takes about 108 s); the last `stepsTicks` he is on the stairs
  *  (heard, and on the stairwell camera). `clockTicks`: added to the round's clock when the front door opens. The timer
  *  light: on for `lightOn` seconds, off for `lightOff`. `quietTicks`: the slippers. */
-export const STAIRS = { followTicks: 40 * HZ, stepsTicks: 7 * HZ, clockTicks: 3 * 60 * HZ, reach: 1.5, lightOn: 25, lightOff: 7,
+export const STAIRS = { followTicks: 40 * HZ, followSoloTicks: 90 * HZ, stepsTicks: 7 * HZ, clockTicks: 3 * 60 * HZ, reach: 1.5, lightOn: 25, lightOff: 7,
   quietTicks: 30 * HZ } as const;
 export const REDROOM = {
   need: 3, checkTicks: 40 * HZ, checkStep: 6 * HZ, exitTicks: 3 * HZ, carrySlow: .7, ripTicks: 1.5 * HZ, reach: 1.1,
@@ -148,7 +149,9 @@ export const LECTURE = {
   /** "Ia-l la vorbă": how close a player must stand to start a lecture on purpose. */
   talk: 1.3,
   /** From 16 °C: a short clock per pick, a beat after each, the result, and the 3/3 bonus (he stays stuck talking). */
-  midnight: { pickTicks: 8 * HZ, beatTicks: 1.2 * HZ, resultTicks: 3 * HZ, stuckTicks: 15 * HZ, headStartTicks: 3 * HZ },
+  midnight: { pickTicks: 8 * HZ, beatTicks: 1.2 * HZ, resultTicks: 3 * HZ, stuckTicks: 15 * HZ, headStartTicks: 3 * HZ,
+    /** M-034, a solo player's second chance: Sebi walks off and does not take them again for this long. */
+    chanceTicks: 10 * HZ },
   pickTicks: 15 * HZ, rightTicks: 1.5 * HZ, fullTicks: 8 * HZ, verdictTicks: 10 * HZ, grumbleTicks: 5 * HZ,
   /** Sebi gives up after a minute: he is busy (no alerts) for the whole lecture. */
   maxTicks: 60 * HZ,

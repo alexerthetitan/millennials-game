@@ -119,6 +119,8 @@ export interface World {
   found(spot: string): Player[];
   /** The hiding spot a player is in, if any (he saw them slip into it). */
   hiding(character: Character): string | undefined;
+  /** M-034: a midnight lecture lost now is forgiven (a solo player's one second chance is still there). */
+  chance?: boolean;
   /** The red door: where the thermostat is, how cracked the ice is, and his two moves in it (he rips the thermostat
    *  off his wall, he sets it in the ice). */
   /** `occupied`: someone living, or the dropped thermostat, is in the red room. */
@@ -611,17 +613,25 @@ export class Sebi {
     // Before 16 °C the lecture ends with a sweater.
     if (lecture.outcome === 'sitcom' && !this.asked) this.say('L09', now);
     this.lectures++;
-    if (!this.asked) this.lectured.set(lecture.character, world.round.act);
+    // M-034: a forgiven lecture does not count for the cap: the next catch is a lecture again, and that one is the last.
+    if (lecture.outcome === 'chance') this.lectured.delete(lecture.character);
+    else if (!this.asked) this.lectured.set(lecture.character, world.round.act);
     this.released = { character: lecture.character, outcome: lecture.outcome, asked: this.asked, perfect: lecture.stats.wrong === 0 };
     // 2/3 at midnight: the player runs, and he gives them a few seconds before he hunts again.
     const escape = lecture.outcome === 'escape';
+    // M-034: the second chance. He leaves the kitchen, on a full calm: signs come before he hunts again.
+    const chance = lecture.outcome === 'chance';
     // M-026: a catch in a hunt (or a lecture that started in the signs) ends the hunt: the release follows the lecture (he is in the kitchen, the kettle is
     // right there). A catch in the calm (a prank he saw, his room) sends him back to what he was doing.
-    if (this.cycle === 'hunt' || this.cycle === 'signs') {
+    if (chance) {
+      this.cycle = 'calm';
+      this.cycleLeft = this.span(CYCLE.calm[3]);
+    } else if (this.cycle === 'hunt' || this.cycle === 'signs') {
       this.cycle = 'release';
       this.cycleLeft = this.span(CYCLE.release);
     }
     this.resume(world);
+    if (chance) this.spared.set(lecture.character, now + LECTURE.midnight.chanceTicks);
     if (escape) {
       this.state = 'Stare';
       this.stare = LECTURE.midnight.headStartTicks;
@@ -809,9 +819,9 @@ export class Sebi {
     if (lens) this.pose.yaw = Math.atan2(-(lens.x - this.pose.x), -(lens.z - this.pose.z));
   }
 
-  /** M-032: the group went up a floor. Whatever he was doing ends; he is a floor below and gets here in
-   *  STAIRS.followTicks, hunting. */
-  follow() {
+  /** M-032: the group went up a floor. Whatever he was doing ends; he is a floor below and gets here in `ticks`,
+   *  hunting. */
+  follow(ticks: number = STAIRS.followTicks) {
     this.resumeThermostat = this.holding = this.brewing = this.called = false;
     this.target = null;
     this.lecture = this.check = this.lure = this.moving = this.ceiling = this.queued = undefined;
@@ -822,7 +832,7 @@ export class Sebi {
     this.redAt = Infinity;
     this.cycle = 'calm';
     this.state = 'Stairs';
-    this.coming = STAIRS.followTicks;
+    this.coming = ticks;
     this.pose = { ...stairPoints.below, yaw: Math.PI / 2 };
   }
   private coming = 0;
@@ -1222,7 +1232,7 @@ export class Sebi {
             this.trail = [];
             this.state = 'Lecture';
             this.pose.yaw = landmarks.lecture.sebi.yaw;
-            this.lecture = new Lecture(this.target, { midnight: round.act === 3, random: this.random, deck: this.deck });
+            this.lecture = new Lecture(this.target, { midnight: round.act === 3, chance: world.chance, random: this.random, deck: this.deck });
             this.lecture.begin();
             // Midnight has its own opener; the sitcom lecture starts with one of his three.
             this.say(round.act === 3 ? 'L19' : ['L11', 'L12', 'L13'][Math.floor(this.random() * 3)], now);

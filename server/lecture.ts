@@ -4,7 +4,7 @@ import type { LectureView } from '../shared/protocol.ts';
 
 type Stage = LectureView['stage'];
 /** How a lecture ended. `sitcom`: before 16 °C, nothing but lost time. After 16 °C the answers decide. */
-export type Outcome = 'sitcom' | 'survive' | 'escape' | 'ghost';
+export type Outcome = 'sitcom' | 'survive' | 'escape' | 'chance' | 'ghost';
 
 /** The 20 hot takes, shuffled once per run: no take comes up twice until all of them have been used. */
 export class TakeDeck {
@@ -42,7 +42,8 @@ export class TakeDeck {
  *
  * Midnight (from 16 °C): three quick picks against a short clock, a beat after each, then the result:
  * 3/3 the player survives and Sebi stays stuck talking to them for a while (a distraction for the team),
- * 2/3 they escape, 0–1/3 they are a ghost for the rest of the run.
+ * 2/3 they escape, 0–1/3 they are a ghost for the rest of the run
+ * (M-034: with `chance`, a solo player's second chance, Sebi lets them go instead).
  */
 export class Lecture {
   private static made = 0;
@@ -50,6 +51,7 @@ export class Lecture {
   readonly serial = ++Lecture.made;
   readonly character: Character;
   readonly midnight: boolean;
+  private readonly chance: boolean;
   private readonly takes: SebiTake[];
   private readonly flipped: boolean[];
   private index = 0;
@@ -59,10 +61,11 @@ export class Lecture {
   private disagreed = 0;
   private total = 0;
 
-  constructor(character: Character, { midnight = false, random = Math.random, deck = new TakeDeck(random) }:
-    { midnight?: boolean; random?: () => number; deck?: TakeDeck } = {}) {
+  constructor(character: Character, { midnight = false, chance = false, random = Math.random, deck = new TakeDeck(random) }:
+    { midnight?: boolean; chance?: boolean; random?: () => number; deck?: TakeDeck } = {}) {
     this.character = character;
     this.midnight = midnight;
+    this.chance = chance;
     this.takes = deck.draw(LECTURE.topics);
     this.flipped = this.takes.map(() => random() < .5);
   }
@@ -75,7 +78,7 @@ export class Lecture {
   get score() { return this.takes.length - this.wrong; }
   get outcome(): Outcome {
     if (!this.midnight) return 'sitcom';
-    return this.wrong === 0 ? 'survive' : this.wrong === 1 ? 'escape' : 'ghost';
+    return this.wrong === 0 ? 'survive' : this.wrong === 1 ? 'escape' : this.chance ? 'chance' : 'ghost';
   }
   /** The team's free window after a perfect midnight lecture: Sebi keeps talking to the player. */
   get stuck() { return this.stage === 'stuck'; }

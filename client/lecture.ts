@@ -60,8 +60,8 @@ export function lectureScreen(root: HTMLElement, socket: Connection) {
     if (view.stage === 'result' || view.stage === 'stuck') {
       line('header', text.midnight(view.total, view.total));
       line('h2', text.score(view.score ?? 0, view.total), 'score');
-      line('p', view.stage === 'stuck' ? text.stuck : text[view.outcome === 'survive' ? 'survive' : view.outcome === 'escape' ? 'escape' : 'ghost'],
-        view.outcome === 'ghost' ? 'wrong' : 'right');
+      line('p', view.stage === 'stuck' ? text.stuck : text[!view.outcome || view.outcome === 'sitcom' ? 'ghost' : view.outcome],
+        view.outcome === 'ghost' || view.outcome === 'chance' ? 'wrong' : 'right');
       if (view.seconds !== undefined) timer = line('small', text.seconds(view.seconds), 'timer');
       return;
     }

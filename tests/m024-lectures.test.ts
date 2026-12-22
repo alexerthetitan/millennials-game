@@ -516,6 +516,8 @@ test('every player of the round a ghost: lost at once; a seat that dropped in th
   // Rada's phone dropped in the lobby and she never played: Alex alone becoming a ghost loses the round.
   const lobby = setup(['alex', 'rada'], (room) => room.disconnect('p1'));
   lobby.place('rada', away);
+  // M-034: that round started with one player; its second chance is already used here (tests/m034-solo.test.ts).
+  (lobby.room as unknown as { chance: boolean }).chance = false;
   toMidnight(lobby);
   talkedToKitchen(lobby, 'alex');
   lobby.plans.alex = [false, false, false];

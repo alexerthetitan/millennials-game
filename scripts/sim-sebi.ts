@@ -129,7 +129,7 @@ function simulate(index: number) {
   let fixedThisTick = false;
   const bots: Bot[] = (['alex', 'rada'] as Character[]).map((character, i) => ({ ghost: false,
     player: { character, connected: true, x: parked.x + i * .5, z: parked.z, yaw: 0 } }));
-  const outcomes = { sitcom: 0, survive: 0, escape: 0, ghost: 0 };
+  const outcomes = { sitcom: 0, survive: 0, escape: 0, chance: 0, ghost: 0 };
   let grabs = 0, released = 0, walkTicks = 0, longestWalk = 0, longWalks = 0, drops = 0, captiveWalls = 0;
   let badTargetTicks = 0, worstTarget = 0, badTargets = 0, ghostTarget = 0, nextCatch = (25 + 2 * index) * HZ;
   let wasHolding = false, cutByFlip = 0;

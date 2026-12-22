@@ -283,7 +283,8 @@ export interface LectureView {
   midnight?: boolean;
   /** Midnight: right answers so far. */
   score?: number;
-  outcome?: 'sitcom' | 'survive' | 'escape' | 'ghost';
+  /** `chance` (M-034): lost, but a solo player's one second chance of the round takes it. */
+  outcome?: 'sitcom' | 'survive' | 'escape' | 'chance' | 'ghost';
   /** M-028: what the others voted Sebi would say (answer 0, answer 1), while the take is open. */
   advice?: [number, number];
 }

@@ -53,11 +53,11 @@ Heat Sebi's apartment to **23 °C** and keep it there for **15 seconds**. You ha
 **Acts.** Act 1 is a sitcom. From **10 °C** (act 2) Sebi gets suspicious. At **16 °C** the power goes and act 3, the horror act, begins:
 
 1. Sebi takes the thermostat behind the **red door**. One player at a time goes in, finds three differences to break the ice and carries it out.
-2. The front door opens: **the stairwell**. Three floors, each with one item to find. The way up opens only when every living player is on the landing with the thermostat and the floor's item. Sebi arrives about 40 s after you.
+2. The front door opens: **the stairwell**. Three floors, each with one item to find. The way up opens only when every living player is on the landing with the thermostat and the floor's item. Sebi arrives about 40 s after you (90 s if you play alone).
 3. The top floor looks like home, but something is wrong. Find it and press USE on it; miss it and you are sent back once.
 4. At home, hang the thermostat on Sebi's wall, open the radiators and reach 23 °C.
 
-From 16 °C a failed lecture turns you into a **ghost** for the rest of the round. Ghosts watch the cameras, knock on radiators to lure Sebi and point out a difference in the red room.
+From 16 °C a failed lecture turns you into a **ghost** for the rest of the round. Ghosts watch the cameras, knock on radiators to lure Sebi and point out a difference in the red room. If you started the round alone, Sebi lets you go once; the second failed lecture after 16 °C ends the round.
 
 **Stars:** one for winning, a second if nobody became a ghost, and a third on top of that for a fast round (14 minutes with the stairwell) or for passing every lecture. A recap with stills follows; then **Joacă din nou**, **Alege nivelul** or **Înapoi în lobby**. **Niveluri** on the TV leaves a running round.
 

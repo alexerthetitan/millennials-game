@@ -511,3 +511,11 @@
 - Win film: the friends have their photo avatars; Sebi stays drawn (there is no photo avatar of him). A photo that is not loaded falls back to the drawn face.
 - Sofa cushions: the packed GLBs were patched (material and UV scale only) instead of a full re-bake: the lightmaps hold irradiance only, no colour. The Blender script and tools/out/ have the same change.
 - The act 3 objective on phones shows for 5 s, top right; a changed count ("3/4") is a new text and shows it again. The TV keeps its line.
+
+## M-034 · Solo second chance (2026-12-22, unattended night run)
+- "Started with one player" = one connected player when the round starts. A seat whose phone dropped in the lobby does not count, and if it comes back in the round it is still a solo round (one chance in all, 90 s).
+- After the forgiven lecture Sebi goes on a full calm (35–50 s, then his signs) and walks out of the kitchen instead of having his tea there; for 10 s he does not take the player at all (`LECTURE.midnight.chanceTicks`).
+- A forgiven lecture does not count for M-026's cap (one lecture per act, then sweaters). Otherwise the next catch would be a sweater and a second lecture could not happen by a catch. A passed lecture (2/3, 3/3) counts as before, so after one of those a solo player gets sweaters for the rest of act 3, chance unused.
+- "The thermostat stays as it was": as with every catch, a carried thermostat lies where the player was caught; the forgiven lecture changes nothing more. The bag stays with the player.
+- The forgiven lecture keeps the 2nd star (nobody became a ghost), but it is a failed lecture for the 3rd.
+- The phone says it on the result sheet for its usual 3 s; the TV says nothing.

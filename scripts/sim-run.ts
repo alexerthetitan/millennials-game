@@ -30,6 +30,8 @@ import { ANOMALIES, floorOf, HOME, TOP } from '../shared/level/stairs.ts';
 import { clues, redPoints } from '../shared/level/red.ts';
 
 const rounds = Number(process.argv[2]) || 20;
+// FROM=<n>: start at round n (the same seeds as in one long series), to split a series over several processes.
+const first = Number(process.env.FROM) || 0;
 const players = Math.min(4, Math.max(1, Number(process.argv[3]) || 3));
 // PACE=<seconds>: try another seconds-per-degree for this player count (tuning only; the game reads shared/constants.ts).
 if (process.env.PACE) (PACE as unknown as number[])[players - 1] = Number(process.env.PACE);
@@ -133,7 +135,7 @@ export function drive(room: Room, sockets: string[], index: number) {
     ({ socket: sockets[i], role, path: [], wait: 0, seq: 1e6, search: 0, away: 0, look: 0, notice: 0 }));
   const all = (room as unknown as { sessions: Map<string, { socket: string | null; pose: Point & { yaw: number } }> }).sessions;
   const sessions = sockets.map((socket) => [...all.values()].find((session) => session.socket === socket)!);
-  const stats = { ten: 0, flip: 0, ice: 0, broken: 0, hung: 0, end: 0, lectures: 0, midnight: 0, ghosts: 0, wrong: 0, windows: 0, lures: 0,
+  const stats = { chanceUsed: false, ten: 0, flip: 0, ice: 0, broken: 0, hung: 0, end: 0, lectures: 0, midnight: 0, ghosts: 0, wrong: 0, windows: 0, lures: 0,
     opened: 0, offs: 0, moves: 0, radiatorTicks: 0, polls: 0, stars: undefined as number | undefined, changes: '', result: 'clock' as string,
     // M-032: the tick the climb first showed each floor (0 = the front door opens), when it ended (the door shuts),
     // whether the top floor sent them back, the last floor reached, and why a lost round was lost.
@@ -540,6 +542,8 @@ export function drive(room: Room, sockets: string[], index: number) {
     stats.changes = (room as unknown as { director: { log: { kind: string }[] } }).director.log.map((c) => c.kind[0]).join('');
     const npc = (room as unknown as { sebi?: { ceilings: number; fakes: number } }).sebi;
     stats.changes += ' ^' + (npc?.ceilings ?? 0) + ' ~' + (npc?.fakes ?? 0);
+    // M-034: a solo round whose one second chance is gone.
+    stats.chanceUsed = players === 1 && !(room as unknown as { chance: boolean }).chance;
     stats.result = after.phase === 'playing' ? 'clock' : after.phase;
     if (after.phase !== 'playing') {
       // The snapshot of an ended round no longer says who is a ghost: ask the seats.
@@ -582,9 +586,9 @@ if (process.env.NOLAYOUT !== '1') useLayout(readLayout());
 const results: ReturnType<typeof simulate>[] = [];
 console.log('round  10°   flip   ice  broken  hung   end   result      lectures(midnight) ghosts wrong lures windows opened offs moves radiators polls stars changes   | climb s: floor0 1 2 3 top home, looped, last floor');
 for (let i = 0; i < rounds; i++) {
-  const r = simulate(i);
+  const r = simulate(first + i);
   results.push(r);
-  console.log(String(i).padStart(4), ' ', min(r.ten).padStart(4), ' ', min(r.flip).padStart(4), ' ', min(r.ice).padStart(4), ' ', min(r.broken).padStart(4), ' ',
+  console.log(String(first + i).padStart(4), ' ', min(r.ten).padStart(4), ' ', min(r.flip).padStart(4), ' ', min(r.ice).padStart(4), ' ', min(r.broken).padStart(4), ' ',
     min(r.hung).padStart(4), ' ', min(r.end).padStart(4), ' ', r.result.padEnd(10), ' ', (r.lectures + '(' + r.midnight + ')').padEnd(8),
     '         ', r.ghosts, '    ', r.wrong, '   ', r.lures, '   ', r.windows, '     ', r.opened, '   ', r.offs, '   ', r.moves, '   ',
     (r.radiatorTicks / Math.max(1, r.end)).toFixed(1), '     ', r.polls, '   ', r.stars ?? '-', '  ', r.changes || '-', '  |', [0, 1, 2, 3, TOP, HOME].map((f) => floorSeconds(r, f)?.toFixed(0) ?? '-').join(' '),
@@ -609,6 +613,7 @@ console.log('climb, front door to home, s: ' + spread(results.filter((r) => r.fl
 console.log('per floor, s: ' + [0, 1, 2, 3, TOP, HOME].map((f) => (f === HOME ? 'home (to the door shut)' : f === TOP ? 'top' : 'floor ' + f)
   + ' ' + spread(results.flatMap((r) => floorSeconds(r, f) ?? []))).join(' · '));
 const climbed = results.filter((r) => r.floorAt[TOP]);
+if (players === 1) console.log('second chance used: ' + results.filter((r) => r.chanceUsed).length + '/' + rounds + ' rounds, ' + wins.filter((r) => r.chanceUsed).length + ' of them won');
 console.log('sent back by the top floor: ' + results.filter((r) => r.looped).length + '/' + climbed.length + ' rounds that got there');
 const losses = results.filter((r) => !r.result.startsWith('won'));
 console.log('lost: ' + (losses.map((r) => (r.lost || 'other') + (r.floor < 0 ? ' (before the climb)' : r.climbEnd ? ' (after the climb)' : ' (floor ' + r.floor + ')')).join(', ') || 'none'));

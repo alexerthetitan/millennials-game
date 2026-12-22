@@ -73,6 +73,10 @@ export class Room {
   /** M-009: no full-screen static in this room (kept from round to round). */
   calm = false;
   private participants = new Set<Character>();
+  /** M-034: the round started with one player, and their one second chance after a lost midnight lecture is unused.
+   *  Both belong to the round, not to a phone: a refresh or a late seat changes neither. */
+  private solo = false;
+  private chance = false;
   private sebi?: Sebi;
   private round = new ThermalRound();
   private closed: string[] = [];
@@ -358,6 +362,7 @@ export class Room {
       if (session.character) Object.assign(session.pose, freeNear(session.pose, []));
     }
     this.participants = new Set(this.players().filter((p) => p.connected).map((p) => p.character));
+    this.solo = this.chance = this.participants.size === 1;
     // M-030: the heating's pace follows how many start the round (a later drop does not speed it up).
     this.round = new ThermalRound(degreeTicksFor(this.participants.size));
     this.items = new Items();
@@ -634,7 +639,7 @@ export class Room {
     this.climbing();
     const locked = this.locked;
     this.sebi?.tick({ round: this.round, closed: this.closed, locked, dark: this.dark, windows, burned: this.burned, noises: this.noises,
-      lures: this.lures(), fix: (lure) => this.fix(lure),
+      chance: this.chance, lures: this.lures(), fix: (lure) => this.fix(lure),
       players: this.players().filter((p) => !p.hidden && !p.ghost), found: (spot) => this.found(spot),
       hiding: (character) => [...this.sessions.values()].find((s) => s.character === character)?.hidden,
       red: { thermostat: this.red.thermostat, cracks: this.red.found.length, alarm: this.red.alarm, occupied: this.redOccupied(),
@@ -670,6 +675,8 @@ export class Room {
         wrapped.carrying = undefined;
       }
     }
+    // M-034: the second chance is spent. They stay alive in the kitchen; bag and progress are as they were.
+    if (released?.outcome === 'chance') this.chance = false;
     if (freed && released.outcome === 'ghost') {
       freed.ghost = true;
       this.ghosts.push(released.character);
@@ -850,7 +857,7 @@ export class Room {
       s.pose = { ...stairPoints.arrive[n++ % stairPoints.arrive.length], yaw: 0 };
       s.hidden = s.input = s.valve = s.exiting = s.slipped = s.checked = undefined;
     }
-    this.sebi?.follow();
+    this.sebi?.follow(this.solo ? STAIRS.followSoloTicks : STAIRS.followTicks);
   }
 
   /** Every tick of the climb: someone walked in; at home, once the thermostat hangs and Sebi is in, the door shuts. */
