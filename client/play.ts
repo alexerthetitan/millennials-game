@@ -9,7 +9,7 @@ import { timeline } from '../shared/interpolation.ts';
 import { radiators, roomAt } from '../shared/level/apartment.ts';
 import { hideSpots, personInView, targetInView, throughWall } from '../shared/level/motion.ts';
 import { allTargets, BARRICADE_DOOR, fusePoint, ICONS, type ItemKind } from '../shared/level/items.ts';
-import { approachable, outlineState, puzzleLine, redObjective, shapeKey, useLabel } from '../shared/highlight.ts';
+import { approachable, ghostLine, outlineState, puzzleLine, redObjective, shapeKey, useLabel } from '../shared/highlight.ts';
 import { targetShapes } from '../shared/level/blockout.ts';
 import { createOutline, createPeopleOutline, PEOPLE_LAYER } from './outline.ts';
 import { lectureScreen } from './lecture.ts';
@@ -25,7 +25,7 @@ import { itemIcons } from '../shared/items/models.ts';
 import { ACTS, HABIT, HZ, ITEMS, NOTEBOOK, REDROOM, RUN } from '../shared/constants.ts';
 import { inRed, RED } from '../shared/level/apartment.ts';
 import { CAMERA, feeds, feedView } from '../shared/level/cameras.ts';
-import { HOME } from '../shared/level/stairs.ts';
+import { HOME, PUZZLE_ROOM } from '../shared/level/stairs.ts';
 import { FRONT_OPEN, onStairs } from '../shared/level/apartment.ts';
 import { createVoice } from '../shared/voice.ts';
 import { lateness } from '../shared/late.ts';
@@ -127,7 +127,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const learn = (view: SecretView | null) => { secret = view; world.tell(view); riddles(); };
   socket.on('secret', learn);
   function riddles() {
-    const line = ghost ? '' : puzzleLine(latest, secret);
+    const line = ghost ? ghostLine(latest, secret) : puzzleLine(latest, secret);
     if (riddle.textContent !== line) riddle.textContent = line;
     riddle.hidden = !line;
     riddle.classList.toggle('mine', !!secret);
@@ -275,6 +275,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const ping = haunt.querySelector<HTMLButtonElement>('.ping')!;
   let feed = Math.max(0, feeds.findIndex((entry) => entry.id === roomAt(first.players.find((p) => p.character === me)!)));
   let haunted = '';
+  /** M-046: the floor whose puzzle this ghost's camera has turned to. */
+  let shownFloor: number | undefined;
   haunt.querySelector<HTMLButtonElement>('.prev')!.onclick = () => { feed = (feed + feeds.length - 1) % feeds.length; };
   haunt.querySelector<HTMLButtonElement>('.next')!.onclick = () => { feed = (feed + 1) % feeds.length; };
   knock.onclick = () => socket.emit('ghost', { kind: 'knock', room: feeds[feed].id });
@@ -786,6 +788,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
         feed = Math.max(0, feeds.findIndex((entry) => entry.id === roomAt(player)));
       }
     }
+    const puzzle = ghost ? state.stairs?.puzzle : undefined;
+    if (puzzle && shownFloor !== state.stairs!.floor) feed = feeds.findIndex((entry) => entry.id === PUZZLE_ROOM[puzzle.kind]);
+    if (!state.stairs || puzzle) shownFloor = state.stairs?.floor;
     const open = state.windows.map((room) => roomNames[room as keyof typeof roomNames]).join(', ');
     if (open !== drafts) {
       drafts = open;

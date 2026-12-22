@@ -1048,11 +1048,12 @@ export class Room {
    *  ghost). With nobody left to tell, it waits for the first one back. */
   private confide() { this.climb?.puzzle?.deal(this.living().map((s) => s.character!)); }
 
-  /** Private to this phone: what it alone knows, or null. */
+  /** Private to this phone: what it alone knows, or null. A ghost's phone knows it all (M-046): they can only say it,
+   *  and the living keep their own, so no floor waits for a ghost. */
   secretView(socket: string): SecretView | null {
     const session = this.find(socket)?.[1], c = this.climb;
-    if (this.phase !== 'playing' || !session?.character || session.ghost || !c?.puzzle || c.scare) return null;
-    return c.puzzle.secret(session.character);
+    if (this.phase !== 'playing' || !session?.character || !c?.puzzle || c.scare) return null;
+    return session.ghost ? c.puzzle.all() : c.puzzle.secret(session.character);
   }
 
   /** The padlock's keypad, on the phone of someone who stands at it (not while Sebi has them or is after them). */

@@ -16,6 +16,8 @@ const mint = '#76e2c2';
 const bone = '#f0e6d4';
 const drip = new Path2D('M2 0h22c-3 1-4 3-4 7 0 3-1 4-2 4s-2-1-2-4-1-4-3-4-3 3-3 9c0 5-1 8-2.5 8S5 17 5 11 5 1 2 0z');
 
+const haunted = (state: Snapshot) => state.players.some((p) => p.ghost && p.connected);
+
 export function createOverlay(canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext('2d')!;
   let previous = '';
@@ -204,7 +206,9 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     const open = state.windows.map((id) => roomNames[id as keyof typeof roomNames]).join(', ');
     // Act 3: where the thermostat is, with the ice counter while it is frozen in.
     // M-042: and who knows this floor's secret, until its item is in a bag.
-    const wise = state.stairs?.found ? '' : whoKnows(state.stairs?.puzzle);
+    const known = state.stairs?.found ? '' : whoKnows(state.stairs?.puzzle);
+    // M-046: a ghost's phone sees it too.
+    const wise = known && haunted(state) ? known + ' · ' + stairwell.ghostsKnow : known;
     const objective = state.red && redObjective(state) + (wise && ' · ' + wise)
       + (state.red.thermostat === 'ice' ? ' · ' + redDoor.ice(Math.min(state.red.found.length, REDROOM.need), REDROOM.need) : '');
     // One line, most pressing first: the alert, the gas-bill safe window, an open window, the next alert.
@@ -410,7 +414,7 @@ export function createOverlay(canvas: HTMLCanvasElement) {
       debug && npc?.seen.length, ...roster, [...hiding].join(), [...away].join(), state.windows.join(), npc?.left, state.knock && state.tick - state.knock.tick < 2 * HZ && state.knock.tick,
       speaking && said, state.act, state.red?.thermostat, state.red?.found.length,
       state.heat?.open.join(), JSON.stringify(state.heat?.thermostat), state.heat?.thermostat.shown && state.tick % 10 < 6,
-      state.players.find((p) => p.carrying === 'thermostat')?.character, JSON.stringify(state.stairs), npc?.away].join('|');
+      state.players.find((p) => p.carrying === 'thermostat')?.character, JSON.stringify(state.stairs), npc?.away, haunted(state)].join('|');
     if (key === previous) return;
     previous = key;
     night = state.act === 3;

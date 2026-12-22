@@ -61,6 +61,14 @@ export function useLabel(target: { kind: UseKind | 'hide' } | undefined, hidden:
 export function whoKnows(puzzle: PuzzleView | undefined) {
   return puzzle?.knows.length && !(puzzle.kind === 'lock' && puzzle.open) ? stairwell.knows[puzzle.kind](puzzle.knows.map((c) => ro.characters[c])) : '';
 }
+/** M-046: a ghost's line: the seconds, the digits in order (their dots tell the place, as on the walls), or what the
+ *  marks in the picture mean. */
+export function ghostLine(state: Pick<Snapshot, 'stairs' | 'players' | 'tick'>, secret: SecretView | null) {
+  if (!secret || !state.stairs?.puzzle) return '';
+  if (secret.kind === 'toys') return stairwell.ghosts.toys;
+  if (secret.kind === 'lock') return stairwell.ghosts.lock([...secret.digits].sort((a, b) => a.place - b.place).map((d) => d.digit + ' ' + '•'.repeat(d.place)));
+  return puzzleLine(state, secret);
+}
 /** M-042: the phone's own line about the puzzle: what it alone sees, or what to mind and whom to ask. */
 export function puzzleLine(state: Pick<Snapshot, 'stairs' | 'players' | 'tick'>, secret: SecretView | null) {
   const puzzle = state.stairs?.puzzle;

@@ -174,6 +174,9 @@ export const stairwell = {
   mine: { toys: 'Cerc roșu = jucăria chițăie. Doar tu vezi!', toysSolo: 'Cerc roșu = jucăria chițăie',
     show: (s: number) => 'Reclame în ' + s + ' s', adverts: (s: number) => 'Reclame! Nu mișcați încă ' + s + ' s',
     lock: (rooms: string[]) => (rooms.length > 1 ? 'Vezi cifre în: ' : 'Vezi o cifră în: ') + rooms.join(', ') },
+  /** M-046: a ghost's phone sees it all, and can only say it out loud; the TV says that they know. */
+  ghosts: { toys: 'Cerc roșu = jucăria chițăie. Spune-le!', lock: (digits: string[]) => 'Codul lacătului: ' + digits.join('  ') },
+  ghostsKnow: 'Fantomele știu și ele',
   others: { lock: 'Codul are 3 cifre, pe pereți', toys: 'Unele jucării chițăie', adverts: 'La reclame, nimeni nu mișcă în Sufragerie' },
   freeze: 'Reclame! Nu mișcați',
   /** On her TV, in the adverts. */

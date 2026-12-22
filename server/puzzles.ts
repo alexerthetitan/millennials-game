@@ -118,6 +118,8 @@ export interface Puzzle {
   /** For every screen, and for one phone. */
   view(): PuzzleView;
   secret(character: Character): SecretView | null;
+  /** M-046: everything there is to know, for the ghosts. */
+  all(): SecretView | null;
 }
 /** The puzzle of floor `id`, from tick `now` on. */
 export function puzzleOf(id: Floor['id'], now: number, random: () => number = Math.random): Puzzle {
@@ -169,8 +171,9 @@ export class Toys implements Puzzle {
     return { kind: 'toys', knows: this.owner.list, toys: this.toys.flatMap(({ x, z }) => [Math.round(x * 100), Math.round(z * 100)]) };
   }
   secret(character: Character): SecretView | null {
-    return character === this.owner.who ? { kind: 'toys', squeaky: [...this.squeaky] } : null;
+    return character === this.owner.who ? this.all() : null;
   }
+  all(): SecretView { return { kind: 'toys', squeaky: [...this.squeaky] }; }
 }
 
 /** Floor 2: Bunica watches her show; in the adverts she turns around, and nobody may move in the living room. One phone
@@ -210,8 +213,9 @@ export class Adverts implements Puzzle {
 
   view(): PuzzleView { return { kind: 'adverts', knows: this.owner.list, tv: this.tv, since: this.since }; }
   secret(character: Character): SecretView | null {
-    return character === this.owner.who ? { kind: 'adverts', at: this.until + (this.tv === 'show' ? PUZZLE.warnTicks : 0) } : null;
+    return character === this.owner.who ? this.all() : null;
   }
+  all(): SecretView { return { kind: 'adverts', at: this.until + (this.tv === 'show' ? PUZZLE.warnTicks : 0) }; }
 }
 
 /** Floor 3: the key is behind a padlock. Its three digits are on the walls of three rooms, each seen by one phone only. */
@@ -252,8 +256,10 @@ export class Lock implements Puzzle {
     const knows = [...new Set(this.digits.flatMap((d) => d.who ?? []))];
     return { kind: 'lock', knows, open: this.open, ...(this.wait ? { wait: this.wait } : {}) };
   }
-  secret(character: Character): SecretView | null {
-    const digits = this.digits.filter((d) => d.who === character).map(({ room, place, digit }) => ({ room, place, digit }));
+  secret(character: Character): SecretView | null { return this.told((d) => d.who === character); }
+  all(): SecretView | null { return this.told(() => true); }
+  private told(which: (digit: Lock['digits'][number]) => boolean): SecretView | null {
+    const digits = this.digits.filter(which).map(({ room, place, digit }) => ({ room, place, digit }));
     return digits.length && !this.open ? { kind: 'lock', digits } : null;
   }
 }

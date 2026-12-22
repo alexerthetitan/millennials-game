@@ -12,6 +12,7 @@ import { allTargets, containerById, frontPoint } from '../shared/level/items.ts'
 import { blocked, distanceTo } from '../shared/level/motion.ts';
 import { DIGIT_ROOMS, GRANNY, PADLOCK } from '../shared/level/stairs.ts';
 import { redPoints } from '../shared/level/red.ts';
+import { ghostLine } from '../shared/highlight.ts';
 import type { SecretView } from '../shared/protocol.ts';
 
 type Session = { socket: string | null; character: string | null; pose: Point & { yaw: number }; ghost?: boolean; carrying?: string; items?: string[] };
@@ -171,12 +172,12 @@ test('padlock: whoever drops, the others see their digits; down to one phone all
   assert.deepEqual(seen().sort(), [0, 1, 2]);
   t.session('marica').ghost = true;
   t.room.tick();
-  assert.deepEqual(seen(), [3, 0, 0]);
+  assert.deepEqual(seen(), [3, 0, 3], 'all three on the living phone, and on the ghost\'s (M-046)');
 });
 
 test('the one who knows drops, becomes a ghost or leaves: another living phone knows at once', () => {
   const t = setup(1);
-  const wise = () => t.secrets().findIndex(Boolean);
+  const wise = () => t.secrets().findIndex((secret, i) => secret && !t.session(['alex', 'rada', 'marica'][i]).ghost);
   const first = wise();
   t.room.disconnect('p' + first);
   assert.ok(wise() >= 0 && wise() !== first, 'before the next tick');
@@ -224,3 +225,30 @@ test('the secret goes to its phone only, and again after a reconnect', () => {
   assert.ok(back.peer.secret.at(-1), 'and again after a reconnect');
 });
 
+
+test('M-046: a ghost\'s phone knows it all and can do nothing with it; the living keep theirs, the snapshot says nothing', () => {
+  for (const floor of [1, 2, 3]) {
+    const t = setup(floor, ['alex', 'rada']);
+    const before = t.secrets();
+    t.session('rada').ghost = true;
+    t.room.tick();
+    const [living, ghost] = t.secrets();
+    assert.ok(living, 'alone among the living, alex knows enough to go on');
+    if (floor !== 2 && before[0]) assert.ok(JSON.stringify(living).length >= JSON.stringify(before[0]).length, 'nothing is taken from them');
+    assert.deepEqual(ghost, living);
+    const line = ghostLine(t.room.snapshot(), ghost);
+    if (ghost!.kind === 'lock') {
+      const lock = t.inside.climb!.puzzle as unknown as Lock, [a, b, c] = lock.code;
+      assert.equal(line, `Codul lacătului: ${a} •  ${b} ••  ${c} •••`);
+      const box = frontPoint(containerById(PADLOCK)!);
+      t.session('rada').pose = { x: box.x + .5, z: box.z, yaw: Math.PI / 2 };
+      t.room.unlock('p1', lock.code);
+      assert.equal(lock.open, false, 'a ghost types no code');
+    } else assert.ok(line);
+    assert.ok(!t.view().puzzle!.knows.includes('rada'));
+    assert.ok(!/squeaky|"digits"|"at"/.test(JSON.stringify(t.view().puzzle)));
+    t.room.disconnect('p1');
+    assert.equal(t.room.join('back', 'PUZZ', t.tokens[1]).ok, true);
+    assert.deepEqual(t.room.secretView('back'), t.room.secretView('p0'), 'and again after a reconnect');
+  }
+});

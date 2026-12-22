@@ -19,6 +19,8 @@ export const GRANNY = { id: 'bunica:chair', x: 10.08, z: 2.85, box: { x: 9.83, z
  *  get longer). */
 export const PADLOCK = 'shoeCabinet2';
 export const DIGIT_ROOMS = ['living', 'kitchen', 'bath', 'sebi'] as const satisfies readonly RoomId[];
+/** M-046: where each floor's puzzle is: a ghost's camera opens there. */
+export const PUZZLE_ROOM = { toys: 'hall', adverts: 'living', lock: 'hall' } as const satisfies Record<string, RoomId>;
 /** Floor 0 is our flat with its door open; `TOP` looks like home but is not; `HOME` is the real one. */
 export const TOP = FLOORS.length + 1, HOME = TOP + 1;
 export const floorOf = (floor: number): Floor | undefined => FLOORS[floor - 1];

@@ -485,3 +485,6 @@ body.desktop #rotate { display: none !important }
 .paused.menu p { padding: .35em .9em; border-radius: .5em; border: 1px solid rgb(255 255 255 / .2); font-size: clamp(30px, 11vmin, 54px) }
 .paused.horror { background: rgb(20 4 8 / .55) }
 .paused.horror p { background: rgb(38 10 15 / .92); border-color: rgb(214 72 72 / .5); color: #f0e6d4 }
+
+/* M-046: a ghost's line stands clear of the note that says they are out. */
+.play.ghost #puzzle { top: calc(5cqh + var(--top)) }
