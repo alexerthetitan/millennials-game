@@ -1,0 +1,72 @@
+/* M-035: the round's HUD in acts 1 and 2: frosted glass. Act 3 keeps its paper and blood skin (style.css, "Horror
+   UI"), so every rule here is scoped to :not(.horror) or :not(.midnight). Only looks change, never places or sizes.
+   The tint alone is readable; the blur sits on four small panels and goes away (.no-blur, client/blur.ts) when the
+   phone cannot afford it. */
+.play:not(.horror) { --glass: rgb(13 24 50 / .62); --rim: inset 0 1px 0 rgb(255 255 255 / .34), 0 5px 16px rgb(4 8 22 / .28);
+  font-family: var(--font); color: var(--cream) }
+.play:not(.horror).no-blur { --glass: rgb(13 24 50 / .76) }
+.play:not(.horror) :is(.temperature, #stick, #bag, #poll .card) { background: var(--glass); border: 1px solid rgb(255 255 255 / .2); box-shadow: var(--rim);
+  -webkit-backdrop-filter: blur(12px) saturate(1.5); backdrop-filter: blur(12px) saturate(1.5) }
+.play:not(.horror).no-blur :is(.temperature, #stick, #bag, #poll .card) { -webkit-backdrop-filter: none; backdrop-filter: none }
+.play:not(.horror) :is(.location, .help-button, #keys, #lock, #hiding, #spirit button, #spirit .where) { background: rgb(13 24 50 / .76); color: var(--cream); border: 1px solid rgb(255 255 255 / .24) }
+.play:not(.horror) button:focus-visible { outline-color: var(--sun) }
+.play:not(.horror) .help-button { font-weight: 900 }
+/* The "?" sits in the middle of its circle, in every act. */
+.help-button:not([hidden]) { display: grid; place-items: center; line-height: 1 }
+
+.play:not(.horror) .temperature { font-weight: 900 }
+.play:not(.horror) .temperature strong { color: inherit; font-weight: 900 }
+.play:not(.horror) .scale { background: rgb(255 255 255 / .24); overflow: hidden }
+.play:not(.horror) .scale::after, .play:not(.horror) .scale i::after { display: none }
+.play:not(.horror) .scale i { border: 0; border-radius: 1em; background: linear-gradient(90deg, #4db4ff, var(--sun)) }
+
+.play:not(.horror) #stick { --glass: rgb(13 24 50 / .34) }
+.play:not(.horror) #stick i { background: var(--cream); border: 0; box-shadow: 0 4px 10px rgb(4 8 22 / .4) }
+.play:not(.horror) #use { font-weight: 900; letter-spacing: 0; background: rgb(13 24 50 / .6); border: 1px solid rgb(255 255 255 / .28); color: var(--cream) }
+.play:not(.horror) #use:enabled { background-color: var(--sun); border-color: var(--sun); color: var(--navy); box-shadow: 0 0 0 .9cqh var(--cream), 0 1.4cqh 0 .9cqh var(--navy) }
+.play:not(.horror) #use:active:enabled { box-shadow: 0 0 0 .9cqh var(--cream) }
+.play:not(.horror).heating #use:enabled { background-color: #ff8a4c; border-color: #ff8a4c; box-shadow: 0 0 0 .9cqh var(--cream), 0 0 3cqh 1.4cqh #ff8a4caa }
+.play:not(.horror).desktop #use::before { background: var(--navy); color: var(--cream) }
+
+.play:not(.horror) #bag .slot { background: rgb(255 255 255 / .13); border: 0; border-radius: 2.6cqh }
+.play:not(.horror) #bag { border-radius: 3.6cqh }
+.play:not(.horror) #bag .slot.picked { background: var(--sun); box-shadow: none }
+.play:not(.horror) #bag[data-name]:not([data-name=""])::before { font-family: var(--font); background: rgb(13 24 50 / .82); color: var(--cream); border-radius: 9em }
+.play:not(.horror) #bag .dropit { font-family: var(--font); font-weight: 900; background: #d61f45; border: 0 }
+
+/* Short notices: dark glass for what is happening, colour only where it means something. */
+.play:not(.horror) #tip { background: var(--cream); color: var(--navy); box-shadow: 0 5px 16px rgb(4 8 22 / .4) }
+.play:not(.horror) #hiding strong { color: var(--sun) }
+.play:not(.horror) #caught { background: var(--call); border: 0; color: #fff; box-shadow: 0 8px 24px rgb(4 8 22 / .5) }
+.play:not(.horror) #menu .resume { background: var(--sun); color: var(--navy); border: 0 }
+
+/* The vote and the advice. */
+.play:not(.horror) #poll .card { --glass: rgb(13 24 50 / .7); color: var(--cream); border-radius: 5cqh; transform: none }
+.play:not(.horror).no-blur #poll .card { --glass: rgb(13 24 50 / .84) }
+.play:not(.horror) #poll :is(.where, .prompt, .prompt.result) { color: inherit }
+.play:not(.horror) #poll .timer { background: var(--call); font-weight: 900 }
+.play:not(.horror) #poll .faces button { background: rgb(255 255 255 / .13); color: inherit; border: 0; border-radius: 4cqh; box-shadow: none; font-weight: 900 }
+.play:not(.horror) #poll .faces button.mine { background: var(--sun); color: var(--navy); outline: 0; opacity: 1 }
+.play:not(.horror) #poll .faces button.called { background: var(--call); color: #fff; transform: scale(1.06) }
+.play:not(.horror) #poll .count { background: var(--cream); color: var(--navy) }
+.play:not(.horror) #poll .choices button { background: var(--sun); color: var(--navy); border: 0; border-radius: 3.4cqh; box-shadow: none }
+.play:not(.horror) #poll .choices .b { background: #8fdcff }
+.play:not(.horror) #poll .choices button.mine { outline: 4px solid var(--cream) }
+
+/* The evening lecture (the midnight one is a paper sheet). */
+#lecture:not(.midnight) { font-family: var(--font); background: rgb(7 13 28 / .72) }
+#lecture:not(.midnight) .card { background: #13203f; color: var(--cream); border: 1px solid rgb(255 255 255 / .24); border-radius: 1.4em; box-shadow: 0 14px 34px rgb(4 8 22 / .5); transform: none }
+#lecture:not(.midnight) :is(header, .wrong, .grumble) { color: #ffb0a0 }
+#lecture:not(.midnight) :is(.timer, .advice) { color: inherit }
+#lecture:not(.midnight) .right { color: var(--mint) }
+#lecture:not(.midnight) blockquote { background: rgb(255 255 255 / .1); border-left-color: var(--sun) }
+#lecture:not(.midnight) .choices button { background: var(--sun); color: var(--navy); border: 0; box-shadow: none; border-radius: 1.1em; font-weight: 900 }
+#lecture:not(.midnight) .choices :is(.b, .disagree) { background: #8fdcff }
+
+/* The "?" sheet, in the lobby and in acts 1 and 2. */
+:is(.phone, .play:not(.horror)) .help-sheet:not(.embedded) { background: rgb(7 13 28 / .72) }
+:is(.phone, .play:not(.horror)) .help-card { background: #13203f; color: var(--cream); font-family: var(--font); border: 1px solid rgb(255 255 255 / .22); border-radius: 4cqh; box-shadow: 0 14px 34px rgb(4 8 22 / .5) }
+:is(.phone, .play:not(.horror)) .help-card nav button { background: rgb(255 255 255 / .12); color: inherit; border: 0 }
+:is(.phone, .play:not(.horror)) .help-card nav button.on { background: var(--sun); color: var(--navy) }
+:is(.phone, .play:not(.horror)) .help-leave .help-quit { background: #d61f45; color: #fff; border: 0 }
+:is(.phone, .play:not(.horror)) .help-leave .help-stay { background: var(--sun); color: var(--navy); border: 0 }

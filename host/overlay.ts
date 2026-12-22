@@ -6,6 +6,7 @@ import type { Snapshot } from '../shared/protocol.ts';
 import { feeds, roomOccupants, timer, two } from './cameras.ts';
 import { lost } from './focus.ts';
 import { floorName } from './floorsign.ts';
+import { heatLogo } from '../shared/levels.ts';
 
 const cream = '#fff6db';
 const navy = '#111e2c';
@@ -23,6 +24,14 @@ const HORROR: Record<string, string> = {
 export function createOverlay(canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext('2d')!;
   let previous = '';
+  // M-035: acts 1 and 2 are set in Nunito on glass; act 3 keeps its own letters and paper. The canvas cannot blur what
+  // is under it, so the middle tile has a still of the room, blurred when it was made.
+  let night = false;
+  const face = (px: number) => night ? `800 ${px}px "Avenir Next", system-ui, sans-serif` : `900 ${px}px Nunito, "Avenir Next", system-ui, sans-serif`;
+  const picture = (src: string) => { const image = new Image(); image.onload = () => { previous = ''; }; image.src = src; return image; };
+  const still = picture(new URL('../shared/brand/room.jpg', import.meta.url).href);
+  const logo = picture(heatLogo);
+  void document.fonts.load('900 30px Nunito', 'a\u0103\u021b').then(() => { previous = ''; });
   const debug = new URLSearchParams(location.search).has('debug');
   let lastAlerts = 0;
   let flashUntil = 0;
@@ -43,7 +52,7 @@ export function createOverlay(canvas: HTMLCanvasElement) {
   function text(value: string, x: number, y: number, size: number, color: string,
     align: CanvasTextAlign = 'left', mono = false) {
     ctx.fillStyle = tone(color);
-    ctx.font = mono ? 'bold ' + size + 'px ui-monospace, monospace' : '800 ' + size + 'px "Avenir Next", system-ui, sans-serif';
+    ctx.font = mono ? 'bold ' + size + 'px ui-monospace, monospace' : face(size);
     ctx.textAlign = align;
     ctx.textBaseline = 'middle';
     ctx.fillText(value, x, y);
@@ -89,11 +98,38 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     ctx.restore();
   }
 
+  /** Acts 1 and 2: the still of the room, and the pane over it. */
+  function glass(w: number, h: number) {
+    ctx.fillStyle = '#0d1a36';
+    ctx.fillRect(0, 0, w, h);
+    if (still.complete && still.naturalWidth) ctx.drawImage(still, 0, 0, w, h);
+    ctx.beginPath();
+    ctx.roundRect(11, 11, w - 22, h - 22, 30);
+    ctx.fillStyle = 'rgb(13 24 50 / .66)';
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff40';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+  /** The time, every digit in a cell of the same width so that it does not jump about each second. */
+  function clock(value: string, right: number, y: number, size: number) {
+    ctx.font = face(size);
+    const cell = ctx.measureText('0').width;
+    let x = right;
+    for (const char of [...value].reverse()) {
+      const width = /\d/.test(char) ? cell : ctx.measureText(char).width;
+      text(char, x - width / 2, y, size, cream, 'center');
+      x -= width;
+    }
+  }
+
   function hud(w: number, h: number, remaining: string, state: Snapshot) {
     paper = state.act === 3;
-    ctx.fillStyle = tone(navy);
-    ctx.fillRect(0, 0, w, h);
-    if (paper) sheet(w, h);
+    if (paper) {
+      ctx.fillStyle = tone(navy);
+      ctx.fillRect(0, 0, w, h);
+      sheet(w, h);
+    } else glass(w, h);
     const x = w / 2;
     const top = h / 2 - 180;
     ctx.save();
@@ -102,8 +138,14 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     const heading = debug && npc
       ? ro.sebi + ' · ' + monitor.states[npc.state] + ' · ' + monitor.visible + ' ' + npc.seen.length
       : monitor.time.toLocaleUpperCase('ro');
-    text(heading, 320, 38, 22, '#b3c9d6', 'center');
-    text(remaining, 320, 104, 96, cream, 'center', true);
+    if (paper) {
+      text(heading, 320, 38, 22, '#b3c9d6', 'center');
+      text(remaining, 320, 104, 96, cream, 'center', true);
+    } else {
+      if (debug && npc) text(heading, 320, 14, 18, cream, 'center');
+      if (logo.complete && logo.naturalWidth) ctx.drawImage(logo, 34, 24, 116 * logo.naturalWidth / logo.naturalHeight, 116);
+      clock(remaining, 606, 84, 100);
+    }
     const hot = state.heating;
     const accent = hot ? '#ffae65' : '#8adbf9';
     const stat = state.heat?.thermostat;
@@ -124,30 +166,61 @@ export function createOverlay(canvas: HTMLCanvasElement) {
       // M-030 step 6: with the speed (this round's pace for its player count, over the open radiators).
       : hot ? monitor.radiators(opened, heaters.length) + (state.heat?.degreeSeconds && opened
         ? ' · ' + monitor.pace(state.heat.degreeSeconds / opened) : '') : monitor.cooling;
-    const fitted = [28, 24, 20].find((px) => { ctx.font = '800 ' + px + 'px "Avenir Next", system-ui, sans-serif';
-      return ctx.measureText(status).width <= 440; }) ?? 18;
-    text(status, 43, 186, fitted, stat?.shown || stat?.carried || stat?.tape ? '#ff795d' : cream);
-    text(monitor.degrees(state.temperature), 595, 186, 34, accent, 'right');
-    pill(43, 217, 450, 18, '#35475a');
+    const fitted = [28, 24, 20].find((px) => { ctx.font = face(px);
+      return ctx.measureText(status).width <= (paper ? 440 : 410); }) ?? 18;
     const width = 450 * state.temperature / ROUND.target;
-    if (width) pill(43, 217, width, 18, accent);
-    for (let i = 1; i < ROUND.target; i++) {
-      ctx.fillStyle = paper ? '#e8dfc8' : navy;
-      ctx.fillRect(43 + i * 450 / ROUND.target, 217, 2, 18);
+    if (paper) {
+      text(status, 43, 186, fitted, stat?.shown || stat?.carried || stat?.tape ? '#ff795d' : cream);
+      text(monitor.degrees(state.temperature), 595, 186, 34, accent, 'right');
+      pill(43, 217, 450, 18, '#35475a');
+      if (width) pill(43, 217, width, 18, accent);
+      for (let i = 1; i < ROUND.target; i++) {
+        ctx.fillStyle = '#e8dfc8';
+        ctx.fillRect(43 + i * 450 / ROUND.target, 217, 2, 18);
+      }
+      pill(37 + width, 211, 13, 30, accent);
+      text(monitor.degrees(ROUND.target), 597, 228, 28, '#ffb076', 'right');
+      pill(38, 266, 564, 66, '#203449', 17);
+      pill(69, 274, 17, 50, mint, 4);
+      pill(60, 281, 35, 36, mint, 9);
+      pill(64, 285, 27, 28, '#d6c9ad', 6);
+      ctx.strokeStyle = tone(mint);
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(77, 290);
+      ctx.lineTo(77, 299);
+      ctx.lineTo(85, 303);
+      ctx.stroke();
+    } else {
+      text(status, 34, 178, fitted, stat?.shown || stat?.carried || stat?.tape ? '#ffb0a0' : cream);
+      const goal = ' / ' + monitor.degrees(ROUND.target);
+      text(goal, 606, 178, 30, cream, 'right');
+      text(String(state.temperature), 606 - ctx.measureText(goal).width, 178, 30, hot ? '#ffd92e' : '#8adbf9', 'right');
+      pill(34, 206, 572, 22, '#ffffff38');
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(34, 206, 572, 22, 11);
+      ctx.clip();
+      const warm = ctx.createLinearGradient(34, 0, 34 + Math.max(1, 572 * state.temperature / ROUND.target), 0);
+      warm.addColorStop(0, '#4db4ff');
+      warm.addColorStop(1, '#ffd92e');
+      ctx.fillStyle = warm;
+      ctx.beginPath();
+      ctx.roundRect(34, 206, 572 * state.temperature / ROUND.target, 22, 11);
+      ctx.fill();
+      ctx.restore();
+      pill(34, 254, 572, 76, '#ffffff1f', 21);
+      ctx.strokeStyle = '#5fe3a1';
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(70, 292, 15, 0, 7);
+      ctx.moveTo(70, 283);
+      ctx.lineTo(70, 292);
+      ctx.lineTo(76, 296);
+      ctx.stroke();
+      ctx.lineCap = 'butt';
     }
-    pill(37 + width, 211, 13, 30, accent);
-    text(monitor.degrees(ROUND.target), 597, 228, 28, '#ffb076', 'right');
-    pill(38, 266, 564, 66, '#203449', 17);
-    pill(69, 274, 17, 50, mint, 4);
-    pill(60, 281, 35, 36, mint, 9);
-    pill(64, 285, 27, 28, paper ? '#d6c9ad' : navy, 6);
-    ctx.strokeStyle = tone(mint);
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(77, 290);
-    ctx.lineTo(77, 299);
-    ctx.lineTo(85, 303);
-    ctx.stroke();
     const phase = npc?.cycle?.phase;
     const urgent = state.tick < flashUntil || npc?.state === 'GoToThermostat' || phase === 'signs' || phase === 'hunt';
     const open = state.windows.map((id) => roomNames[id as keyof typeof roomNames]).join(', ');
@@ -170,14 +243,14 @@ export function createOverlay(canvas: HTMLCanvasElement) {
       : npc?.nextAlert ? monitor.next(npc.nextAlert) : monitor.calm;
     const calm = !urgent && (npc?.left || npc?.state === 'Stuck' || phase === 'release' || !open);
     // The label keeps its place while the line fits beside it; a long line gets the whole row.
-    const font = (size: number) => '800 ' + size + 'px "Avenir Next", system-ui, sans-serif';
-    ctx.font = font(26);
-    const room = 576 - 114 - ctx.measureText(monitor.watch).width - 22;
-    const size = [25, 21].find((px) => { ctx.font = font(px); return ctx.measureText(watch).width <= room; });
-    if (size) text(monitor.watch, 114, 301, 26, cream);
-    else ctx.font = font(21);
-    const fits = size ?? (ctx.measureText(watch).width <= 462 ? 21 : 18);
-    text(watch, 576, 301, fits, urgent ? '#ff795d' : calm ? mint : '#9fd8ff', 'right');
+    ctx.font = face(26);
+    const [labelAt, endAt, row] = paper ? [114, 576, 301] : [98, 586, 294];
+    const room = endAt - labelAt - ctx.measureText(monitor.watch).width - 22;
+    const size = [25, 21].find((px) => { ctx.font = face(px); return ctx.measureText(watch).width <= room; });
+    if (size) text(monitor.watch, labelAt, row, 26, cream);
+    else ctx.font = face(21);
+    const fits = size ?? (ctx.measureText(watch).width <= endAt - labelAt ? 21 : 18);
+    text(watch, endAt, row, fits, urgent ? paper ? '#ff795d' : '#ffb0a0' : calm ? mint : '#9fd8ff', 'right');
     if (paper) {
       // One drop of blood hangs from the level of the bar.
       ctx.fillStyle = '#8d1017';
@@ -222,7 +295,7 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     for (const id of list) {
       const label = ro.characters[id];
       const hidden = hiding.has(id);
-      ctx.font = '800 23px "Avenir Next", system-ui, sans-serif';
+      ctx.font = face(23);
       const icon = hidden ? 30 : 0;
       const width = Math.ceil(ctx.measureText(label).width) + 32 + icon;
       // A phone that dropped mid-round keeps its chip, faded, until it is back.
@@ -301,6 +374,7 @@ export function createOverlay(canvas: HTMLCanvasElement) {
       state.players.find((p) => p.carrying === 'thermostat')?.character, JSON.stringify(state.stairs), npc?.away].join('|');
     if (key === previous) return;
     previous = key;
+    night = state.act === 3;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     const scale = Math.min(canvas.width / 1920, canvas.height / 1080);
     const w = canvas.width / 3 / scale;
@@ -328,7 +402,7 @@ export function createOverlay(canvas: HTMLCanvasElement) {
       const name = landing ? stairwell.room + (state.stairs!.floor ? ' · ' + floorName(state.stairs!.floor) : '') : behind ? redDoor.room : roomNames[id];
       if (state.act === 3) {
         // Room names on torn strips of paper, a red dot in front.
-        ctx.font = '800 28px "Avenir Next", system-ui, sans-serif';
+        ctx.font = face(28);
         const tag = ctx.measureText(name).width + 62;
         ctx.save();
         ctx.translate(14, 16);
@@ -357,7 +431,7 @@ export function createOverlay(canvas: HTMLCanvasElement) {
         text(monitor.knock, w / 2, h / 2, 40, '#ffd658', 'center');
       }
       if (speaking === id && caption) {
-        ctx.font = '800 22px "Avenir Next", system-ui, sans-serif';
+        ctx.font = face(22);
         const lines = wrap(ro.sebi + ': ' + caption, w - 80);
         const top = h - 70 - lines.length * 28;
         pill(26, top - 8, w - 52, lines.length * 28 + 14, '#07101ad9', 10);

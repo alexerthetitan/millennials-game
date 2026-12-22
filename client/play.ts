@@ -1,3 +1,4 @@
+import { blurGuard } from './blur.ts';
 import { helpButton, helpSheet } from './help.ts';
 import { PerspectiveCamera, WebGLRenderer } from 'three';
 import { COLORS, EYE_HEIGHT, ROUND, TICK_MS, type Character } from '../shared/constants.ts';
@@ -794,7 +795,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     else if (working) redBusy.textContent = controls.statOnHint;
   }
   receive(first);
+  const guardBlur = blurGuard(root);
   renderer.setAnimationLoop((now) => {
+    guardBlur(now);
     if (upright() || document.hidden) return;
     stats?.frame(now);
     const state = clock.sample(now);

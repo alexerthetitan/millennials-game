@@ -91,6 +91,20 @@
 .monitor .tv-poll .split div.b i { background: #8fdcff }
 .monitor .tv-poll .split span, .monitor .tv-poll .split b { position: relative }
 .monitor .tv-poll .split div { isolation: isolate }
+.monitor.horror { font-family: "Avenir Next", "Trebuchet MS", system-ui, sans-serif }
+.monitor .tv-poll .timer { white-space: nowrap }
+/* M-035: acts 1 and 2, on glass. It covers the whole middle tile, so the still behind it is its own (act 3 keeps the paper). */
+.monitor:not(.horror) .tv-poll { background: linear-gradient(rgb(13 24 50 / .72), rgb(13 24 50 / .84)), url(../shared/brand/room.jpg) center / cover; color: var(--cream); border: 1px solid rgb(255 255 255 / .24); border-radius: 2.6vh }
+.monitor:not(.horror) .tv-poll h2 { font-size: 3vh }
+.monitor:not(.horror) .tv-poll .where { color: inherit; opacity: .86 }
+.monitor:not(.horror) .tv-poll .timer { background: var(--call); font-weight: 900 }
+.monitor:not(.horror) .tv-poll figure { background: rgb(255 255 255 / .12); border: 0; border-radius: 1.8vh; padding: .9vh .5vw; font-weight: 900 }
+.monitor:not(.horror) .tv-poll figure i { background: var(--cream); color: var(--navy) }
+.monitor:not(.horror) .tv-poll figure.called { background: var(--call); transform: scale(1.06) }
+.monitor:not(.horror) .tv-poll .result { color: var(--sun) }
+.monitor:not(.horror) .tv-poll .split div { background: rgb(255 255 255 / .12); border: 0; border-radius: 1.4vh }
+.monitor:not(.horror) .tv-poll .split i { background: #a8700a }
+.monitor:not(.horror) .tv-poll .split div.b i { background: #1c6fa8 }
 
 /* M-028: the recap after a round: the stars, three stills from the wall with captions, the titles. */
 .recap { min-height: 100dvh; box-sizing: border-box; padding: 4vh 5vw; display: grid; grid-template-rows: auto 1fr auto auto; gap: 3vh;
