@@ -20,20 +20,21 @@ export function grabbed(before: Snapshot | undefined, now: Snapshot, me: Charact
   const mine = now.players.find((p) => p.character === me), was = before?.players.find((p) => p.character === me);
   const held = now.phase === 'playing' && now.act === 3 && mine?.held === 'ear';
   const caught = !!was && before!.phase === 'playing' && now.phase === 'playing' && now.act === 3 && now.tick - before!.tick <= 3
-    && (held && was.held !== 'ear' || !!mine?.ghost && !was.ghost && was.locked !== 'in' && was.held !== 'ear');
+    && (held && was.held !== 'ear' || !!mine?.ghost && !was.ghost && was.locked !== 'in' && !was.held);
   return { caught, held };
 }
 
 const ease = (a: number, b: number, x: number) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
 /** The picture `t` seconds after the hit, let go `gone` seconds ago. All 0 to 1: how much of the splash is there, how far it has run
  *  down, the edges, the flash, the swell of the veins, and all of it. */
-export function bloodAt(t: number, gone: number | undefined, calm: boolean) {
+/** `close`: it closes in from the edges, without the splash. */
+export function bloodAt(t: number, gone: number | undefined, calm: boolean, close = false) {
   const start = calm ? BLOOD.calm : BLOOD.hit, beat = (t % BLOOD.beat) / BLOOD.beat;
   return {
-    splash: calm ? ease(0, BLOOD.calm, t) : ease(-.02, .05, t),
+    splash: close ? 0 : calm ? ease(0, BLOOD.calm, t) : ease(-.02, .05, t),
     run: Math.max(0, Math.min(1, (t - start) / BLOOD.run)),
-    edge: ease(start * .6, start + 1, t),
-    flash: calm ? 0 : Math.max(0, 1 - t / BLOOD.flash),
+    edge: close ? ease(0, .7, t) : ease(start * .6, start + 1, t),
+    flash: calm || close ? 0 : Math.max(0, 1 - t / BLOOD.flash),
     // Up in a third of a beat, down in the rest: slow and small, never a blink.
     swell: calm ? .5 : ease(0, .34, beat) * (1 - ease(.34, 1, beat)),
     all: gone === undefined ? 1 : Math.max(0, Math.min(1, 1 - gone / BLOOD.fade)),
@@ -104,7 +105,7 @@ export function createBlood() {
   mesh.frustumCulled = false;
   const scene = new Scene(), camera = new Camera();
   scene.add(mesh);
-  let on: number | undefined, off: number | undefined, soft = false;
+  let on: number | undefined, off: number | undefined, soft = false, closing = false;
   const pictures = Promise.all([Promise.all(picture.hits.map(load)), Promise.all(picture.edges.map(load)), load(picture.veins)]).then(([a, b, c]) => {
     if (gone) { for (const map of [...a, ...b, c]) map.dispose(); return; }
     [hits, edges, veins] = [a, b, c];
@@ -127,7 +128,10 @@ export function createBlood() {
       on = now;
       off = undefined;
       soft = calm;
+      closing = false;
     },
+    /** M-033 B: only the edges, before the last face. */
+    close(now: number, calm: boolean) { this.hit(now, calm); closing = true; },
     /** Let go (or a ghost): it fades. */
     release(now: number) { if (on !== undefined) off ??= now; },
     /** At once: a connection that was gone, another round. */
@@ -137,12 +141,13 @@ export function createBlood() {
     since(now: number) { return on === undefined ? undefined : (now - on) / 1000; },
     /** Radians on top of the look: a short shake with the hit. */
     shake(now: number) {
-      const t = on === undefined || soft ? BLOOD.shake : (now - on) / 1000, k = t >= 0 && t < BLOOD.shake ? (1 - t / BLOOD.shake) ** 2 * .035 : 0;
+      const t = on === undefined || soft || closing ? BLOOD.shake : (now - on) / 1000, k = t >= 0 && t < BLOOD.shake ? (1 - t / BLOOD.shake) ** 2 * .035 : 0;
       return { pitch: k * Math.sin(t * 71), roll: k * Math.cos(t * 58) };
     },
     draw(renderer: WebGLRenderer, now: number) {
-      if (on === undefined) return;
-      const look = bloodAt(Math.max(0, now - on) / 1000, off === undefined ? undefined : (now - off) / 1000, soft);
+      // `hit` may lie ahead: his face is first.
+      if (on === undefined || now < on) return;
+      const look = bloodAt((now - on) / 1000, off === undefined ? undefined : (now - off) / 1000, soft, closing);
       if (look.all <= 0) { on = off = undefined; return; }
       for (const name of ['splash', 'run', 'edge', 'flash', 'swell', 'all'] as const) uniforms[name].value = look[name];
       renderer.getDrawingBufferSize(uniforms.res.value);

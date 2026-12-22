@@ -7,7 +7,7 @@ import { createPost } from './post.ts';
 import { metrics } from '../shared/metrics.ts';
 import type { Connection } from '../shared/connection.ts';
 import { timeline } from '../shared/interpolation.ts';
-import type { Snapshot } from '../shared/protocol.ts';
+import type { Omen, Snapshot } from '../shared/protocol.ts';
 import { controls, monitor } from '../shared/strings.ro.ts';
 import { createWorld, SKY_GAIN } from '../shared/world.ts';
 import { feeds } from './cameras.ts';
@@ -22,6 +22,7 @@ import { nextFocus, type Focus } from './focus.ts';
 import { createBanner } from './votes.ts';
 import type { Recorder } from './recorder.ts';
 import { createInset } from './inset.ts';
+import { createOmens } from './omens.ts';
 import { createFloorSign } from './floorsign.ts';
 import { createAnnouncer } from '../shared/announce.ts';
 import { createCast, type Cast } from './win/cast.ts';
@@ -208,6 +209,8 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
     camera.lookAt(tx, CAMERA.aimHeight, tz);
     return camera;
   });
+  // M-033 B: the scares of the wall itself.
+  const omens = createOmens(host, world, cameras);
   let backend: Backend | undefined;
   let disposed = false;
   const regions: Region[] = [];
@@ -359,6 +362,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       }
       chosen.renderer.info.reset();
       world.update(state);
+      omens.before(state);
       // One of them at a time: the win scene's people, then Adiță.
       const guest = cast?.warm() ?? world.warm();
       if (cast) {
@@ -400,6 +404,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
         captured = true;
       }
       // M-029: the red room (someone alone in it) or Sebi on a ceiling, shown large.
+      omens.frame(canvas, regions);
       inset.frame(state, canvas, regions);
       canvas.dataset.insetMs = inset.cost().toFixed(2);
       paint(state, !!shot);
@@ -435,7 +440,8 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
     const puzzle = state.stairs?.puzzle;
     host.classList.toggle('rainbow', puzzle?.kind === 'rainbow' && !puzzle.open);
     if ((state.act === 3) !== horror) host.classList.toggle('horror', horror = state.act === 3);
-  }, sting(calm: boolean) { void snow.play(ACTS.stingMs, calm); },
+  }, /** M-033 B: a scare or a false alarm of the wall's. */ omen(it: Omen) { if (!filming) omens.tell(it); },
+  sting(calm: boolean) { void snow.play(ACTS.stingMs, calm); },
   /** M-031: the TV's voice started a line: Sebi's mouth follows the sound. */
   heard(id: string, horror: boolean, seconds: number) { world.sebi?.heard(id, horror, seconds); },
   /** M-037: the win scene can play now, with everybody in `who`. */
@@ -470,6 +476,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       snow.dispose();
       banner.dispose();
       inset.dispose();
+      omens.dispose();
       sign.dispose();
       announcer.dispose();
       resize();
@@ -496,6 +503,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
     snow.dispose();
     banner.dispose();
     inset.dispose();
+    omens.dispose();
     sign.dispose();
     announcer.dispose();
     window.removeEventListener('resize', resize);

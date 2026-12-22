@@ -18,12 +18,13 @@ import { targetShapes } from '../shared/level/blockout.ts';
 import { createOutline, createPeopleOutline, PEOPLE_LAYER } from './outline.ts';
 import { createTilt } from './hits.ts';
 import { BLOOD, createBlood, grabbed } from './blood.ts';
+import { createOmens, HIT } from './omens.ts';
 import { roundNow } from '../shared/pause.ts';
 import { lectureScreen } from './lecture.ts';
 import { keypad } from './keypad.ts';
 import { pageScreen } from './page.ts';
 import { pollCard } from './poll.ts';
-import type { PageView, Snapshot } from '../shared/protocol.ts';
+import type { Omen, PageView, Snapshot } from '../shared/protocol.ts';
 import { caught, controls, desktop as keyboard, hiding, itemNames, lockup, monitor, notebook, redDoor, ro, roomNames, stairwell } from '../shared/strings.ro.ts';
 import { createWorld } from '../shared/world.ts';
 import { startApartment } from '../shared/level/loading.ts';
@@ -153,7 +154,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const voice = createVoice({ positional: true, volume: 1,
     onStart: (id, horror, seconds) => world.sebi?.heard(id, horror, seconds) });
   const chase = createChase();
-  preload('powerCut', 'staticBurst', 'radiatorTurn', 'sebiScreech', 'bloodHit', 'heartbeat');
+  preload('powerCut', 'staticBurst', 'radiatorTurn', 'sebiScreech', 'bloodHit', 'heartbeat', 'omenCreak', 'omenBreath', 'omenHit', 'omenSlam');
   /** M-032b: the valve's sound while this player turns it. */
   let turning: (() => void) | undefined;
   let held = false;
@@ -342,6 +343,10 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   root.prepend(renderer.domElement);
   if (import.meta.env?.DEV) (globalThis as { __renderer?: unknown }).__renderer = renderer;
   const world = createWorld(false, first.players.map((p) => p.character));
+  /** M-033 B: the scares and false alarms that are for this phone alone. */
+  const omens = createOmens(root, world, camera, blood);
+  const omen = (it: Omen) => { if (online && !ghost) omens.tell(it); };
+  socket.on('omen', omen);
   const hand = createHand(() => {
     const { left, top } = renderer.domElement.getBoundingClientRect();
     return [use, bag, dropIt].map((button) => {
@@ -626,7 +631,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   window.addEventListener('blur', reset, options);
   portrait.addEventListener('change', reset, options);
   document.addEventListener('visibilitychange', reset, options);
-  function offline() { online = false; reset(); chase.set(0); blood.clear(); }
+  function offline() { online = false; reset(); chase.set(0); blood.clear(); omens.clear(); }
   socket.on('disconnect', offline);
   const tap = () => {
     if (!online) return;
@@ -764,6 +769,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   function receive(state: Snapshot) {
     if (adita) state = adita.filter(state);
     if (state.tick < latest.tick) return;
+    // M-033 B: he has them for good; his face is first, then the ghost's screen.
+    const last = omens.holds(roundNow()) && state.phase === 'playing' && state.players.some((p) => p.character === me && p.ghost);
+    if (last) state = { ...state, players: state.players.map((p) => p.character === me ? { ...p, ghost: undefined, hidden: undefined, held: 'slap' } : p) };
     stats?.snapshot();
     online = true;
     // Snapshots arrive at 20 Hz but two can land in one frame: cues compare consecutive ones, never skip any.
@@ -784,16 +792,17 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // M-033: from 16 °C on a catch is blood on this phone's glass, for as long as he holds them.
     const grab = grabbed(latest, state, me);
     if (grab.caught && late < 500) {
-      blood.hit(roundNow(), !!state.calm);
+      const splash = () => { sound('bloodHit'); navigator.vibrate?.(180); };
       beats = 0;
-      sound('bloodHit');
-      navigator.vibrate?.(180);
+      // His face may come before it.
+      if (omens.bloody) setTimeout(() => { if (!disposed && online) splash(); }, HIT.grab * 1000);
+      else { blood.hit(roundNow(), !!state.calm); splash(); }
     }
-    if (!grab.held) blood.release(roundNow() + (grab.caught ? BLOOD.hit * 1000 : 0));
+    if (!grab.held && !last) blood.release(roundNow() + (grab.caught ? BLOOD.hit * 1000 : 0));
     latest = state;
     clock.push(state);
     const player = state.players.find((p) => p.character === me)!;
-    voice.update(state, { x: player.x, z: player.z, yaw }, player.held === 'lecture', !!state.lockup?.shut && player.locked === 'in' && !!state.sebi && roomAt(state.sebi) !== LOCKUP.room);
+    voice.update(omens.muted && state.sebi?.say ? { ...state, sebi: { ...state.sebi, say: undefined } } : state, { x: player.x, z: player.z, yaw }, player.held === 'lecture', !!state.lockup?.shut && player.locked === 'in' && !!state.sebi && roomAt(state.sebi) !== LOCKUP.room);
     // After the voice: it puts the listener where the player stands.
     adita?.update(state, { late, ghost: !!player.ghost });
     bunica.update(state, player);
@@ -918,6 +927,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
         root.querySelector('#keys')!.textContent = ghost ? keyboard.ghostHints : keyboard.hints;
       }
       world.setSpectator(ghost);
+      if (ghost) omens.clear();
       if (ghost) {
         camera.fov = CAMERA.fov;
         camera.updateProjectionMatrix();
@@ -1074,6 +1084,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     world.update(state, me, spot?.build === 'barricade' ? spot.door : undefined);
     const guest = world.warm();
     if (guest) world.scene.add(guest);
+    omens.frame(roundNow(), { x: player.x, z: player.z, yaw }, latest, held, !!hidden);
     tone(renderer);
     renderer.render(world.scene, camera);
     guest?.removeFromParent();
@@ -1098,6 +1109,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     controller.abort();
     socket.off('disconnect', offline);
     socket.off('sting', sting);
+    socket.off('omen', omen);
+    omens.dispose();
     clearTimeout(waiting);
     clearTimeout(steady);
     snow.dispose();

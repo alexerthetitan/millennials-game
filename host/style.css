@@ -198,6 +198,12 @@
 :is(#calm, #scares)[aria-checked="true"] i { background: #1fa869 }
 :is(#calm, #scares)[aria-checked="true"] i::after { translate: calc(20 * var(--u)) 0 }
 
+/* M-033 B: a camera that cuts out: its tile, copied, in the act's own look; `full`: over the whole wall. */
+.monitor .tv-omen { position: absolute; display: block; width: 33.34%; height: 33.34%; pointer-events: none; filter: grayscale(.82) brightness(1.9) contrast(1.12) }
+.monitor .tv-omen[hidden] { display: none }
+.monitor .tv-omen.full { left: 0 !important; top: 0 !important; width: 100%; height: 100%; z-index: 6 }
+.monitor.redblood .tv-omen { filter: url(#redblood) }
+
 /* M-035: the studio's intro. */
 .intro { position: fixed; inset: 0; z-index: 30; background: #080708; display: grid; place-items: center; cursor: pointer; transition: opacity .28s }
 .intro.gone { opacity: 0; pointer-events: none }

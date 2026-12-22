@@ -12,6 +12,7 @@ import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import type { SlapPose } from '../players/slapping.ts';
 import { groundSpeeds } from './body.ts';
+import { createDouble, type Double } from './double.ts';
 import { applyProcedural, driveTalk, evalPlan, planLine, setupTalkActions, turnBone, type Plan, type TalkPhase, type TalkState } from './talk.ts';
 
 export type SebiProfile = 'tv' | 'phone';
@@ -89,6 +90,8 @@ export interface SebiRig {
   /** M-037: hands the model to the win scene, which poses it itself from then on: clips stopped, face at rest, his own
    *  colours with no camera lift. Only possess() and dispose() may be used after it. */
   puppet(): { model: THREE.Object3D; mixer: THREE.AnimationMixer; clips: THREE.AnimationClip[] };
+  /** M-033 B: one more of him, for the scares (`material`: in this instead of his own). The caller frees it. */
+  double(material?: THREE.Material): Double;
   /** The possessed look's maps (uploaded ahead by the world's prepare, so the flip does not upload them). */
   textures: THREE.Texture[];
   dispose(): void;
@@ -420,6 +423,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       possessed = on;
       paint();
     },
+    double: (material) => createDouble(root, clips.find((clip) => clip.name === 'Idle01'), material),
     puppet() {
       lift = raise = 0;
       level = 1;

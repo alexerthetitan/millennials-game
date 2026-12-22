@@ -19,4 +19,27 @@ ffmpeg -v error -y -i $S/dropThud.m4a -i $S/clothesDrop.m4a -i $S/waterRun.m4a -
 [2:a]aresample=48000,atrim=0.35:0.95,asetpts=PTS-STARTPTS,asetrate=48000*0.7,aresample=48000,highpass=f=300,lowpass=f=3200,afade=t=in:d=0.01,afade=t=out:st=0.12:d=0.6,volume=1.3,adelay=25[wet];
 [thud][cloth][wet]amix=inputs=3:normalize=0:duration=longest,atrim=0:1.1,afade=t=out:st=0.7:d=0.4[mix]" -map "[mix]" -ac 1 -ar 48000 $T/bloodHit.wav
 level bloodHit -15
+# A floorboard behind you: the red door's creak, short and low.
+ffmpeg -v error -y -i $S/redDoorCreak.m4a -filter_complex "[0:a]aresample=48000,atrim=0.15:1.1,asetpts=PTS-STARTPTS,asetrate=48000*0.72,aresample=48000,highpass=f=140,lowpass=f=2400,afade=t=in:d=0.03,afade=t=out:st=0.55:d=0.5,atrim=0:1.1" -ac 1 -ar 48000 $T/omenCreak.wav
+level omenCreak -26
+# One slow breath at your ear: in, a stop, out (the running water is the noise).
+ffmpeg -v error -y -i $S/waterRun.m4a -i $S/waterRun.m4a -filter_complex "
+[0:a]aresample=48000,atrim=0.3:1.3,asetpts=PTS-STARTPTS,highpass=f=700,lowpass=f=2600,afade=t=in:d=0.75:curve=qsin,afade=t=out:st=0.8:d=0.2,volume=0.8[in];
+[1:a]aresample=48000,atrim=0.3:1.8,asetpts=PTS-STARTPTS,asetrate=48000*0.8,aresample=48000,highpass=f=260,lowpass=f=1500,afade=t=in:d=0.12,afade=t=out:st=0.3:d=1.3:curve=qsin,volume=1.2,adelay=1250[out];
+[in][out]amix=inputs=2:normalize=0:duration=longest,atrim=0:3" -ac 1 -ar 48000 $T/omenBreath.wav
+level omenBreath -24
+# The hit: a drop, something torn, his voice an octave down. Under a second.
+ffmpeg -v error -y -i $S/powerCut.m4a -i $S/sebiScreech.m4a -i $S/sebiAuHorror.m4a -i $S/teethGrind.m4a -filter_complex "
+[0:a]aresample=48000,asetrate=48000*0.7,aresample=48000,volume=1.4[drop];
+[1:a]aresample=48000,atrim=0:0.7,asetrate=48000*0.8,aresample=48000,highpass=f=300,volume=1.0[tear];
+[2:a]aresample=48000,asetrate=48000*0.5,aresample=48000,atrim=0:0.9,volume=1.2[voice];
+[3:a]aresample=48000,asetrate=48000*1.3,aresample=48000,atrim=0:0.6,volume=0.7[teeth];
+[drop][tear][voice][teeth]amix=inputs=4:normalize=0:duration=longest,atrim=0:0.95,afade=t=out:st=0.5:d=0.45" -ac 1 -ar 48000 $T/omenHit.wav
+level omenHit -13
+# A hand against the wardrobe's door.
+ffmpeg -v error -y -i $S/doorClose.m4a -i $S/dropThud.m4a -filter_complex "
+[0:a]aresample=48000,asetrate=48000*0.8,aresample=48000,volume=1.4[door];
+[1:a]aresample=48000,asetrate=48000*0.9,aresample=48000,volume=1.6[thud];
+[door][thud]amix=inputs=2:normalize=0:duration=longest,atrim=0:0.9,afade=t=out:st=0.5:d=0.4" -ac 1 -ar 48000 $T/omenSlam.wav
+level omenSlam -14
 rm -r "$T"

@@ -60,6 +60,13 @@ export function hush(on: boolean, seconds = .1) {
   const { context: ctx } = audio();
   glide(house!.gain, on ? 0 : 1, seconds, ctx.currentTime);
 }
+/** M-033 B: everything down to `level` of itself for a while (1: back). */
+export function duck(level: number, seconds: number) {
+  try {
+    const { context: ctx } = audio();
+    glide(house!.gain, level, seconds, ctx.currentTime);
+  } catch { /* No audio on this page. */ }
+}
 /** M-045: the same silence, written on the audio clock ahead of time (hush(false) calls it off). */
 export function silence(from: number, to: number) {
   const { context: ctx } = audio(), gain = house!.gain, start = Math.max(from, ctx.currentTime);
@@ -346,6 +353,11 @@ export const SOUNDS = {
     grit(ctx, out, at + .06, .07, 3100, .4);
     thump(ctx, out, at + .12, 190, 90, .14, .5);
   } },
+  /** M-033 B: the scares (tools/scares/sounds.sh): a floorboard and a breath behind you, the hit, a hand on the wardrobe's door. */
+  omenCreak: { mix: 'events', file: sfx('omenCreak'), synth(ctx, out, at) { grit(ctx, out, at, .5, 420, .12); } },
+  omenBreath: { mix: 'events', file: sfx('omenBreath'), synth(ctx, out, at) { grit(ctx, out, at, .8, 1300, .08); grit(ctx, out, at + 1.2, 1.2, 700, .09); } },
+  omenHit: { mix: 'events', file: sfx('omenHit'), synth(ctx, out, at) { thump(ctx, out, at, 120, 36, .5, .9); grit(ctx, out, at, .4, 1900, .5); } },
+  omenSlam: { mix: 'events', file: sfx('omenSlam'), synth(ctx, out, at) { thump(ctx, out, at, 150, 50, .25, .9); grit(ctx, out, at, .08, 900, .5); } },
   /** A ghost's ping on a red-room object. */
   ghostPing: { mix: 'events', file: sfx('ghostPing'), synth(ctx, out, at) { ring(ctx, out, at, 1760, .5, .25); } },
 } satisfies Record<string, Sound>;

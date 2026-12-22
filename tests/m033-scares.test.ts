@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { bloodAt } from '../client/blood.ts';
+import { HIT, reflected, through } from '../client/omens.ts';
+import { planOf, shotAt, veil } from '../host/omens.ts';
 import { FALSES, HITS, KINDS, PLACES, Scares, type Phone, type ScareStage } from '../server/scares.ts';
 import { HZ, SCARES, type Character } from '../shared/constants.ts';
 import { landmarks, roomAt, type RoomId } from '../shared/level/apartment.ts';
 import { facing, MIRRORS } from '../shared/level/mirrors.ts';
-import { hideSpots, spotRoom, standSpot as standing } from '../shared/level/motion.ts';
+import { blocked, hideSpots, spotRoom, standSpot as standing } from '../shared/level/motion.ts';
 import type { Omen, Scare } from '../shared/protocol.ts';
 
 // M-033 B: the scare director. The same numbers every run.
@@ -166,4 +169,46 @@ test('the dev switch: the named scare or false alarm, without the clocks', () =>
     }
     assert.ok(seen.some((o) => o.variant === variant && o.step === ((FALSES[scare] as readonly string[]).includes(variant) ? 'fade' : 'hit')), scare + '/' + variant + ' ' + JSON.stringify(seen.slice(0, 4)));
   }
+});
+
+test('the mirrors: before each of them, on every floor there is, he stands where the glass shows him, beside their own reflection', () => {
+  let places = 0, doorways = 0;
+  for (const mirror of MIRRORS) for (let far = .7; far <= SCARES.reach; far += .1) for (let aside = -.3; aside <= .3; aside += .1) {
+    const { way } = mirror, eye = { x: mirror.x + way.x * far - way.z * aside, z: mirror.z + way.z * far + way.x * aside };
+    const look = { ...eye, yaw: Math.atan2(-(mirror.x - eye.x), -(mirror.z - eye.z)) };
+    if (roomAt(eye) !== mirror.room || blocked(eye, []) || !facing(look, mirror, SCARES.reach, SCARES.cone)) continue;
+    for (const variant of ['behind', 'doorway'] as const) {
+      const at = reflected(look, mirror, variant, []), cross = through(eye, mirror, at);
+      places++;
+      if (Math.abs(cross) < mirror.half && Math.abs(cross - through(eye, mirror, eye)) > .07) doorways++;
+      assert.ok((at.x - eye.x) * way.x + (at.z - eye.z) * way.z > .05, 'behind them');
+    }
+  }
+  assert.ok(places > 60 && doorways / places > .95, `${doorways} of ${places}`);
+  const eye = { ...glass('bath') };
+  assert.equal(facing(eye, MIRRORS[0], SCARES.reach, SCARES.cone), true);
+  assert.equal(facing({ ...eye, yaw: eye.yaw + 1 }, MIRRORS[0], SCARES.reach, SCARES.cone), false, 'looks away');
+  assert.equal(facing({ ...eye, x: 7.6 }, MIRRORS[0], SCARES.reach, SCARES.cone), false, 'from behind the glass');
+});
+
+test('the hits are short: under a second each, one cut before him on the TV, a smooth fade with the calm switch', () => {
+  assert.ok(Object.values(HIT).every((seconds) => seconds < 1));
+  for (const variant of [...HITS.tv, ...FALSES.tv]) {
+    const plan = planOf(variant), lens = plan.filter((p) => p.shot === 'lens');
+    assert.equal(lens.length, (HITS.tv as readonly string[]).includes(variant) ? 1 : 0, variant);
+    for (const part of lens) assert.ok(plan[plan.indexOf(part) + 1].from - part.from < 1 && plan[plan.indexOf(part) - 1].shot === 'snow');
+    assert.equal(plan.at(-1)!.shot, 'live');
+    // Black by the time the picture changes, and never a jump.
+    for (let t = 0, last = 0; t < 3; t += .01) {
+      const now = veil(plan, t);
+      assert.ok(Math.abs(now - last) < .08, `${variant} at ${t.toFixed(2)}`);
+      if (shotAt(plan, t).shot !== shotAt(plan, t + .01).shot) assert.ok(now > .9 || shotAt(plan, t).shot !== 'snow');
+      last = now;
+    }
+  }
+});
+
+test('the blood before the last face: only the edges, no splash and no flash', () => {
+  for (let t = 0; t < 2; t += .05) { const look = bloodAt(t, undefined, false, true); assert.ok(look.splash === 0 && look.flash === 0); }
+  assert.ok(bloodAt(HIT.close, undefined, false, true).edge > .95);
 });

@@ -85,7 +85,7 @@ connect((socket) => {
   let resumeAt = 0;
   const music = createAmbience();
   const chase = createChase();
-  preload('powerCut', 'staticBurst', 'sebiScreech');
+  preload('powerCut', 'staticBurst', 'sebiScreech', 'omenHit');
   let heard: Snapshot | undefined;
   // The TV says every line (it also shows it as a subtitle), a little under the phones.
   const bunica = createGrannySound({ positional: false });
@@ -128,6 +128,7 @@ connect((socket) => {
     receive.dispose();
     receive = undefined;
   });
+  socket.on('omen', (omen) => receive?.omen(omen));
   socket.on('sting', (_tick, still) => {
     sound('powerCut');
     if (!still) sound('staticBurst');
