@@ -7,8 +7,9 @@ import { ADITA_SOUNDS, type AditaSound } from './lines.ts';
 import { SCARE, voicePoint, type AditaPlace, type ScarePlan } from './story.ts';
 
 /** Where the master glides on the last landing (over `stairs` seconds) and under the recap (`recap`), so that the hit
- *  is at least 12 dB over what they heard before the silence. */
-export const SHY = { level: .4, stairs: 20, recap: 4 } as const;
+ *  is at least 12 dB over what they heard before the silence (at .4 Sebi's loudest line was 11 dB under it, at .3 it
+ *  is 13.6). */
+export const SHY = { level: .3, stairs: 20, recap: 4 } as const;
 /** The humming's level in each place, under his voice; `far` and `above` come muffled through the stairwell. */
 const HUM: Record<AditaPlace, number> = { floor: .8, steps: .8, lift: .8, above: .9, far: .5, asleep: 0 };
 /** H02 is cut off mid-note at its very end: only that end is played. */
