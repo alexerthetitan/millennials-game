@@ -56,13 +56,17 @@ function boxProjected(box: ProbeBox) {
 class ShadedByKey extends THREE.PhysicalLightingModel {
   shade: AnyNode = null;
   direct(data: AnyNode, builder: AnyNode) {
-    const { lightNode, lightColor, lightDirection } = data;
+    const { lightNode, lightDirection } = data;
     const newLook: AnyNode = uniform(0).onRenderUpdate(() => TONE.value);
     if (lightNode?.baseColorNode) {
       const mean = (c: AnyNode) => dot(c, vec3(1 / 3));
-      // The key's colour with and without its shadow; `lightColor` is the first, dimmed by cone and distance.
+      // The key's colour with and without its shadow. `lightColor` has the shadow in it already (0 in the middle of
+      // one), so the cone and the distance are worked out again from the colour without it.
       const seen: AnyNode = mean(lightNode.colorNode).div(mean(lightNode.baseColorNode).max(1e-5)).clamp(0, 1);
-      const full = mean(lightNode.baseColorNode).mul(mean(lightColor).div(mean(lightNode.colorNode).max(1e-5)));
+      const own = lightNode.colorNode;
+      lightNode.colorNode = lightNode.baseColorNode;
+      const full = mean(lightNode.setupDirect(builder).lightColor);
+      lightNode.colorNode = own;
       const at = full.mul(normalView.dot(lightDirection).clamp());
       const share = at.div(at.add(KEY_SHADE.half)).mul(KEY_SHADE.most);
       this.shade = float(1).sub(share.mul(newLook).mul(seen.oneMinus())).toVar();

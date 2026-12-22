@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { currentLayout, LAYOUT_SPACE, parseLayout, placedBox, useLayout, defaultBox, type Layout } from '../shared/level/layout.ts';
+import { EXPOSURE, TONE } from '../shared/level/look.ts';
 import { loadApartment, placeGroup, type ApartmentModel, type Movable } from '../shared/level/model.ts';
 import { apartmentSources } from '../shared/level/sources.ts';
 import { editor as text } from '../shared/strings.ro.ts';
@@ -41,7 +42,9 @@ export function openEditor(host: HTMLElement, onClose: () => void) {
   const field = (key: string) => root.querySelector<HTMLElement>(`[data-k="${key}"]`)!;
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  // As the game's acts 1 and 2 (M-040).
+  renderer.toneMapping = TONE.value ? THREE.AgXToneMapping : THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = TONE.value ? EXPOSURE : 1;
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(DAYLIGHT);

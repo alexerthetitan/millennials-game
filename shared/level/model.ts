@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import type { WebGPURenderer } from 'three/webgpu';
 import {
-  boxProject, PHONE_PROBE_TOOLS, phoneReflect, probeBox, renderProbes, type ProbeBox, type ProbeTools, type Probes,
+  boxProject, PHONE_PROBE_TOOLS, phoneReflect, probeBox, renderProbes, type ProbeBox, type ProbeState, type ProbeTools, type Probes,
 } from './probes.ts';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
@@ -17,7 +17,7 @@ import { CLOTHES_FROM, DOOR_ROOMS, PLAN, rooms, straddlers, taps, unwiden, WIDEN
 import { hideSpots } from './motion.ts';
 import { containerById, containers } from './items.ts';
 import { loadView, viewMaterial, viewSheets } from './view.ts';
-import { CURVE_PARS, curved, curveUniforms, currentLook, DOOR_LIGHT, roomLight, setLook, TONE, type RoomLight, TORCH_TINT } from './look.ts';
+import { CURVE_PARS, curved, curveUniforms, currentLook, DOOR_LIGHT, oldLook, roomLight, setLook, setOldLook, TONE, type RoomLight, TORCH_TINT } from './look.ts';
 import { centreOf, currentLayout, defaultBox, LOCKED, pending, type Layout } from './layout.ts';
 
 const ROOM_IDS: ReadonlySet<string> = new Set(rooms.map((r) => r.id));
@@ -254,7 +254,7 @@ export function torchPatch(shader: THREE.WebGLProgramParametersWithUniforms, roo
 
 /** M-040, acts 1-2: the bake already has the lamp's light, so on a baked surface the key light only takes light away
  *  where something that moves stands in it. `share`: how much of the light there can be the lamp's (at most `most`). */
-export const KEY_SHADE = { half: .5, most: .75 } as const;
+export const KEY_SHADE = { half: .2, most: .75 } as const;
 /** three's direct light chunk with that rule in its spot light loop (the flat has one light, the key). */
 function keyShades() {
   const chunk = THREE.ShaderChunk.lights_fragment_begin, at = chunk.indexOf('( NUM_SPOT_LIGHTS > 0 )');
@@ -901,12 +901,17 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     if (kit) kit.setProbe(material, probe);
     else if (material.envMap !== probe) material.envMap = probe;
   }
+  /** A room's probe now: act 3's lit rooms (the fuse) have their own. */
+  const probeOf = (room: RoomId, dark: readonly string[]) => {
+    const set = probes?.get(room);
+    return dark.includes(room) ? set?.off : TONE.value ? set?.on : set?.old ?? set?.on;
+  };
   function setDark(dark: readonly string[]) {
     darkNow = dark;
     for (const [room, materials] of byRoom) {
       const state = dark.includes(room) ? 'off' : 'on';
       const map = textures.get(`${room}-${state}`);
-      const probe = probes?.get(room)?.[state];
+      const probe = probeOf(room, dark);
       if (probe) {
         for (const material of materials) {
           if (isStandard(material)) setProbe(material, probe);
@@ -930,13 +935,13 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     if (probes) {
       for (const { material, rooms: lightRooms } of unbaked) {
         const room = lightRooms.find((r) => !dark.includes(r)) ?? lightRooms[0];
-        const probe = probes.get(room)?.[dark.includes(room) ? 'off' : 'on'];
+        const probe = probeOf(room, dark);
         if (probe) setProbe(material, probe);
       }
     }
     for (const { material, room, base } of phoneGlossy) {
       if (!material.lightMap) material.color.copy(base).multiplyScalar(TONE.value ? DOOR_LIGHT[room][dark.includes(room) ? 'off' : 'on'] : dark.includes(room) ? DOOR_LEVEL.dark : 1);
-      const probe = probes?.get(room)?.[dark.includes(room) ? 'off' : 'on'];
+      const probe = probeOf(room, dark);
       // Same-size cube targets: a switch is a texture binding, not a new shader.
       if (probe && material.envMap !== probe) {
         if (!material.envMap) material.needsUpdate = true;
@@ -986,7 +991,14 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     // The probes hold the acts 1–2 look (both switch states); a recapture in act 3 must not bake the horror curve
     // into them for later rounds.
     const look = currentLook();
-    const view = sheets?.visible ?? false;
+    const view = sheets?.visible ?? false, plain = oldLook();
+    const stage = (state: ProbeState, all: readonly string[]) => {
+      const dark = state === 'off' ? all : [];
+      setOldLook(plain || state === 'old');
+      setLook(dark.length > 0, dark);
+      setDark(dark);
+      showView(TONE.value > 0);
+    };
     setLook(false, []);
     try {
       if (profile === 'phone') {
@@ -1005,13 +1017,14 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
         // The 'off' captures darken every room (as on the TV), unbaked gloss parts included (setDark).
         const all = [...byRoom.keys(), ...ids];
         // The 'off' pass with the curve dark rooms are drawn with (look.ts).
-        const capture = (dark: readonly string[]) => { setLook(dark.length > 0, dark.length ? all : []); setDark(dark.length ? all : []); showView(TONE.value > 0); };
+        const capture = (state: ProbeState) => stage(state, all);
         probes = renderProbes(renderer as THREE.WebGLRenderer, root, ids, capture, undefined, background,
           PHONE_PROBE_TOOLS, show);
         // Mirrors and light metal stood in with a flat 'reflected room' grey (phoneColour); now they reflect it.
         for (const entry of phoneGlossy) {
           if (mirrorLike(entry.source) && entry.material.combine === THREE.MixOperation) entry.base.copy(entry.source.color);
         }
+        setOldLook(plain);
         setLook(look.horror, look.dark);
         setDark(keep);
         TORCH.value = torch;
@@ -1026,7 +1039,7 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
       for (const { material } of unbaked) { material.envMapIntensity = 1; material.needsUpdate = true; }
       probes = renderProbes(renderer as THREE.WebGLRenderer, root, [...byRoom.keys()],
         // The dark pass as act 3 sees it (M-040: also when the rooms are switched off in acts 1-2).
-        (dark) => { setLook(dark.length > 0, dark); setDark(dark); showView(TONE.value > 0); }, environment, background,
+        (state) => stage(state, [...byRoom.keys()]), environment, background,
         kit?.tools);
       for (const materials of byRoom.values()) {
         for (const material of materials) {
@@ -1035,9 +1048,11 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
           if (isStandard(material)) { material.envMapIntensity = 1; material.needsUpdate = true; }
         }
       }
+      setOldLook(plain);
       setLook(look.horror, look.dark);
       setDark(keep);
     } finally {
+      setOldLook(plain);
       setLook(look.horror, look.dark);
       showView(view);
     }
@@ -1045,6 +1060,7 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
 
   function dispose() {
     probes?.dispose();
+    picture?.dispose();
     root.traverse((node) => { if (node instanceof THREE.Mesh) node.geometry.dispose(); });
     for (const material of owned) {
       for (const value of Object.values(material)) if (value instanceof THREE.Texture) value.dispose();

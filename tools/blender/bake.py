@@ -17,7 +17,7 @@ Bake v2 (M-021): 2048 atlas with a bigger share for walls and floors, Intel Open
 node, HDR) guided by a per-UV-island colour and the object-space normal baked into the same atlas, so it never blurs
 across two islands packed side by side; 8-bit output dithered against banding.
 """
-import json, math, os, sys
+import json, math, os, sys, time
 import bpy
 import numpy as np
 
@@ -76,9 +76,10 @@ def tag(objs, room):
 ARCH_SHARE = .65     # share of the atlas for shell surfaces (walls, floors, ceilings); furniture gets the rest
 PROBE_MAX = .4       # objects smaller than this (m) get one small square: a per-object light probe
 PROBE_TRIS = 2000    # decor denser than this is a probe too (coats, plants, book rows)
-PROBE_TEXELS = 16    # side of a probe square in lightmap texels (8 on the half-size phone maps: two 4x4 blocks)
+PROBE_TEXELS = 24    # side of one of a probe's six squares in lightmap texels (12 on the half-size phone maps)
 ISLAND_MAX = 120     # furniture that unwraps into more islands than this becomes a big probe instead
-BIG_PROBE_TEXELS = 32
+BIG_PROBE_TEXELS = 96
+PROBE_FLOOR = .15    # a probe's texel is never darker than this share of its square's bright end (hidden inner faces)
 LIGHTMAP_SIZE = [2048]  # set from --size in main()
 ISLAND_GAP = 10 / 2048  # atlas fraction between packed lightmap islands
 OPEN_PIECE = .3      # hinged parts ('__open_': toilet lids and seats, wardrobe doors) bigger than this get real islands
@@ -104,9 +105,10 @@ def lightmap_uv(objs, margin):
     """Shared atlas for all objects of a room in UV1 ('lightmap').
     - shell surfaces ('arch'): smart-projected, then scaled up to about ARCH_SHARE of the atlas;
     - furniture ('piece'): smart-projected at an even texel density;
-    - small or very dense props ('probe'): one PROBE_TEXELS square each in a band along the top of the atlas,
-      seeing the object top-down, so it takes the light of its spot without thousands of tiny islands;
-    - furniture that unwraps into more than ISLAND_MAX islands ('big'): one BIG_PROBE_TEXELS square the same way;
+    - small or very dense props ('probe'): six PROBE_TEXELS squares each along the top and right of the atlas, the
+      object seen from its six sides, outermost faces last (they win), so it is shaded without thousands of tiny
+      islands (M-040; before, one square with one value: bedding, coats and kettles were flat shapes);
+    - furniture that unwraps into more than ISLAND_MAX islands ('big'): six BIG_PROBE_TEXELS squares the same way;
     - objects with a 'lightmap_from' property (rug tufts) take no space: they reuse the base's UVs."""
     import time
     started = time.time()
@@ -164,49 +166,71 @@ def lightmap_uv(objs, margin):
     bpy.ops.object.mode_set(mode='OBJECT')
 
     size = LIGHTMAP_SIZE[0]
-    margin_uv = 3 / size
-    rows_used = 0.0
-    bands = []
-    for texels, group in ((BIG_PROBE_TEXELS, [o for o in probes if kinds[o.name] == 'big']),
-                          (PROBE_TEXELS, [o for o in probes if kinds[o.name] == 'probe'])):
-        if not group:
-            continue
-        cell = texels / size
-        per_row = max(1, int(1 / cell))
-        rows = (len(group) + per_row - 1) // per_row
-        bands.append((cell, per_row, rows_used, group))
-        rows_used += rows * cell
-    band = rows_used
+    # The squares lie in rings along the top and the right of what is left of the atlas.
+    left = 1.0
+    cells = {}
+    for texels, kind in ((BIG_PROBE_TEXELS, 'big'), (PROBE_TEXELS, 'probe')):
+        cell, free = texels / size, []
+        group = [o for o in probes if kinds[o.name] == kind]
+        while len(free) < 6 * len(group):
+            n = int(left / cell)
+            left -= cell
+            free += [(k * cell, left) for k in range(n)] + [(left, k * cell) for k in range(n - 1)]
+        for k, o in enumerate(group):
+            cells[o.name] = (cell, free[6 * k:6 * k + 6])
+    band = 1 - left
     for o in unwrap:
         for d in o.data.uv_layers['lightmap'].data:
-            d.uv = (d.uv.x * (1 - band), d.uv.y * (1 - band))
-    squares = []  # probe cells in UV (u0, v0, side), filled with one light value after the bake
-    for cell, per_row, offset, group in bands:
-        inner = cell - 2 * margin_uv
-        for k, o in enumerate(group):
-            me = o.data
-            data = me.uv_layers['lightmap'].data
-            # Project along the object's thinnest axis: top-down for most props, but a picture or a mirror on a
-            # wall seen from above has zero area (no texel at all).
-            lo = [min((v.co[a] for v in me.vertices), default=0) for a in range(3)]
-            hi = [max((v.co[a] for v in me.vertices), default=0) for a in range(3)]
-            ext = [hi[a] - lo[a] for a in range(3)]
-            thin = 2 if min(ext[0], ext[1]) * 3 >= ext[2] else (0 if ext[0] < ext[1] else 1)
-            ax, ay = [a for a in range(3) if a != thin]
-            x0, y0 = lo[ax], lo[ay]
-            sx, sy = max(ext[ax], 1e-4), max(ext[ay], 1e-4)
-            u0 = (k % per_row) * cell + margin_uv
-            v0 = 1 - band + offset + (k // per_row) * cell + margin_uv
-            squares.append((u0 - margin_uv, v0 - margin_uv, cell))
-            for li in range(len(me.loops)):
-                co = me.vertices[me.loops[li].vertex_index].co
-                data[li].uv = (u0 + (co[ax] - x0) / sx * inner, v0 + (co[ay] - y0) / sy * inner)
+            d.uv = (d.uv.x * left, d.uv.y * left)
+    margin_uv = 3 / size
+    squares = []  # per probe: its cells in UV (u0, v0, side), filled up after the bake
+    for o in probes:
+        cell, free = cells[o.name]
+        six_sides(o, cell - 2 * margin_uv, [(u + margin_uv, v + margin_uv) for u, v in free])
+        squares.append([(u, v, cell) for u, v in free])
     counts = {k: sum(1 for v in kinds.values() if v == k) for k in ('arch', 'piece', 'big', 'probe')}
     print(f'lightmap atlas {objs[0].get("room")}: {counts}, shell boost {boost:.2f}, probe band {band:.3f}, borrowers {len(borrowers)}, '
           f'{time.time() - started:.0f} s', flush=True)
     for o in borrowers:
         borrow_lightmap(o, bpy.data.objects[o['lightmap_from']])
     return squares
+
+
+def side_of(normal):
+    """0-5: the axis a face looks along (-x, +x, -y, +y, -z, +z)."""
+    axis = max(range(3), key=lambda a: abs(normal[a]))
+    return axis * 2 + (normal[axis] > 0)
+
+
+def six_sides(o, inner, corners):
+    """The object's lightmap UVs: each face projected into the square of the side it looks to. Faces are sorted so the
+    outermost of a side comes last: the bake keeps the last face on a texel."""
+    import bmesh as _bm
+    me = o.data
+    bm = _bm.new()
+    bm.from_mesh(me)
+
+    def depth(f):
+        k = side_of(f.normal)
+        return f.calc_center_median()[k // 2] * (1 if k % 2 else -1)
+    for f in bm.faces:
+        f.index = 0
+    order = sorted(bm.faces, key=depth)
+    for i, f in enumerate(order):
+        f.index = i
+    bm.faces.sort()
+    bm.to_mesh(me)
+    bm.free()
+    data = me.uv_layers['lightmap'].data
+    lo = [min((v.co[a] for v in me.vertices), default=0) for a in range(3)]
+    ext = [max(max((v.co[a] for v in me.vertices), default=0) - lo[a], 1e-4) for a in range(3)]
+    for poly in me.polygons:
+        k = side_of(poly.normal)
+        ax, ay = [a for a in range(3) if a != k // 2]
+        u0, v0 = corners[k]
+        for li in poly.loop_indices:
+            co = me.vertices[me.loops[li].vertex_index].co
+            data[li].uv = (u0 + (co[ax] - lo[ax]) / ext[ax] * inner, v0 + (co[ay] - lo[ay]) / ext[ay] * inner)
 
 
 def borrow_lightmap(ob, base):
@@ -236,6 +260,59 @@ def borrow_lightmap(ob, base):
         uv = barycentric_transform(hit, a, b, c, ua, ub, uc)
         lm.data[loop.index].uv = (uv.x, uv.y)
     bm.free()
+
+
+RAYS = ('visible_camera', 'visible_diffuse', 'visible_glossy', 'visible_transmission', 'visible_volume_scatter',
+        'visible_shadow')
+
+
+def joined(objs):
+    """Everything the room bakes as one object in world space, in place of the originals (hidden while it exists); one
+    more for the objects some rays go through (the hall's lamp shades cast no shadow: joined with the rest they shut
+    their bulbs in). Returns them and the function that puts the originals back.
+    Cycles loads the whole flat again for every object it bakes: 44 times per light state in the living room."""
+    dg = bpy.context.evaluated_depsgraph_get()
+    groups = {}
+    named = {n.uv_map for o in objs for m in o.data.materials if m and m.use_nodes
+             for n in m.node_tree.nodes if n.type == 'UVMAP' and n.uv_map}
+    assert named <= {'UVMap'}, f'materials ask for other UV maps: {named}'
+    for o in objs:
+        me = bpy.data.meshes.new_from_object(o.evaluated_get(dg), preserve_all_data_layers=True, depsgraph=dg)
+        me.transform(o.matrix_world)
+        if o.matrix_world.determinant() < 0:
+            me.flip_normals()
+        me.uv_layers.active = me.uv_layers['lightmap']
+        # Every material finds its own UV map under one name, whatever the piece called it.
+        me.uv_layers[0].name = 'UVMap'
+        me.uv_layers[0].active_render = True
+        part = bpy.data.objects.new('bake_part', me)
+        bpy.context.scene.collection.objects.link(part)
+        rays = tuple(getattr(o, r) for r in RAYS)
+        for r, on in zip(RAYS, rays):
+            setattr(part, r, on)
+        groups.setdefault(rays, []).append(part)
+    hidden = [(o, o.hide_render) for o in objs]
+    for o in objs:
+        o.hide_render = True
+    ones = []
+    for parts in groups.values():
+        bpy.ops.object.select_all(action='DESELECT')
+        for part in parts:
+            part.select_set(True)
+        bpy.context.view_layer.objects.active = parts[0]
+        if len(parts) > 1:
+            bpy.ops.object.join()
+        one = bpy.context.view_layer.objects.active
+        one.data.uv_layers.active = one.data.uv_layers['lightmap']
+        one.data.uv_layers['UVMap'].active_render = True
+        ones.append(one)
+
+    def drop():
+        for one in ones:
+            bpy.data.objects.remove(one, do_unlink=True)
+        for o, was in hidden:
+            o.hide_render = was
+    return ones, drop
 
 
 def bake_room(room, objs, lights, state, size, samples):
@@ -270,7 +347,8 @@ def bake_room(room, objs, lights, state, size, samples):
 # corners, wall/floor joins and the floor under furniture get their contact shadow from the bake (the phones have
 # no live AO, the TV's GTAO only sees what is on screen).
 AO_DISTANCE = .35   # metres: corners and the gap under a sofa, not whole rooms
-AO_STRENGTH = .55   # 0 = v2 look, 1 = full AO
+# 0 = as Cycles lights it, 1 = full AO. M-040: acts 1-2 come close to the Cycles pictures, the dark act keeps its look.
+AO_STRENGTH = {'on': .2, 'off': .55}
 
 
 def bake_ao(objs, size):
@@ -453,21 +531,25 @@ def oidn(rgb, albedo, normal):
 
 
 def fill_probes(rgb, mask, squares, size):
-    """A probe square sees its object top-down, so undersides and lit tops overlap in it and the last face baked
-    wins (a black bathtub, a dark sink). A probe stands for one light value: the mean of its brightest fifth."""
+    """A probe square's empty texels take their nearest covered ones, a side without any the object's mean; what lies
+    inside (a kettle's bowl, the back of a coat) never blackens an outer face."""
     out = rgb.copy()
-    for u, v, side in squares:
-        c0, r0 = int(round(u * size)), int(round(v * size))
-        n = max(1, int(round(side * size)))
-        cell = rgb[r0:r0 + n, c0:c0 + n]
-        used = mask[r0:r0 + n, c0:c0 + n]
-        if not used.any():
+    for cells in squares:
+        spans = [(int(round(v * size)), int(round(u * size)), max(1, int(round(side * size)))) for u, v, side in cells]
+        lit = [rgb[r:r + n, c:c + n][mask[r:r + n, c:c + n]] for r, c, n in spans]
+        if not any(len(t) for t in lit):
             continue
-        texels = cell[used]
-        lum = texels.mean(axis=1)
-        value = texels[lum >= np.percentile(lum, 80)].mean(axis=0)
-        out[r0:r0 + n, c0:c0 + n] = value
-        mask[r0:r0 + n, c0:c0 + n] = True
+        mean = np.concatenate([t for t in lit if len(t)]).mean(axis=0)
+        for (r, c, n), texels in zip(spans, lit):
+            if len(texels):
+                bright = texels[texels.mean(axis=1) >= np.percentile(texels.mean(axis=1), 80)].mean(axis=0)
+                used = mask[r:r + n, c:c + n]
+                value = np.maximum(rgb[r:r + n, c:c + n], bright * PROBE_FLOOR)
+                value = refill(value, used, np.ones_like(used), 2 * n)
+            else:
+                value = np.broadcast_to(mean, (n, n, 3))
+            out[r:r + n, c:c + n] = value
+            mask[r:r + n, c:c + n] = True
     return out
 
 
@@ -666,12 +748,16 @@ def main():
             continue
         # Borrowers (rug tufts) only reuse the base's texels; baking them would overwrite the atlas.
         baked = [ob for ob in objs if not ob.get('lightmap_from')]
-        maps = {s: bake_room(room, baked, lights, s, o['size'], o['samples']) for s in ('off', 'on')}
-        ao = bake_ao(baked, o['size'])
-        shade = 1 - AO_STRENGTH * (1 - np.clip(ao[..., :1], 0, 1))
-        for state in maps.values():
+        started = time.time()
+        ones, drop = joined(baked)
+        maps = {s: bake_room(room, ones, lights, s, o['size'], o['samples']) for s in ('off', 'on')}
+        ao = bake_ao(ones, o['size'])
+        for name, state in maps.items():
+            shade = 1 - AO_STRENGTH[name] * (1 - np.clip(ao[..., :1], 0, 1))
             state[..., :3] *= np.where(ao[..., 3:] > 0, shade, 1)
-        albedo, normal, interior = bake_features(room, baked, o['size'])
+        albedo, normal, interior = bake_features(room, ones, o['size'])
+        drop()
+        print(f'light of {room}: {time.time() - started:.0f} s', flush=True)
         mask = maps['off'][..., 3] > 0
         baked_mask = mask.copy()  # fill_probes widens the mask to whole probe cells; both states start the same
         steps = bake_margin() + 2
@@ -686,9 +772,9 @@ def main():
         # Raw float maps, so the encoding can change without a 35-minute re-bake.
         np.save(os.path.join(o['out'], 'lightmaps', f'{room}-on.npy'), on.astype(np.float16))
         np.save(os.path.join(o['out'], 'lightmaps', f'{room}-off.npy'), off.astype(np.float16))
-        # The 97th percentile, not the max: bulb hot spots may clip, the rest of the room keeps its 8-bit precision
+        # The 98.5th percentile, not the max: bulb hot spots may clip, the rest of the room keeps its 8-bit precision
         # (a scale of 11-12 from a hot spot left dim rooms with visible per-channel rounding).
-        scale = float(np.percentile(on[mask].max(axis=1), 97)) if mask.any() else 1.0
+        scale = float(np.percentile(on[mask].max(axis=1), 98.5)) if mask.any() else 1.0
         scale = max(scale, 1e-3)
         for s, rgb in (('on', on), ('off', off)):
             v = np.clip(rgb / scale, 0, 1)
@@ -699,7 +785,7 @@ def main():
             enc = np.clip(enc + (rng.random(enc.shape[:2]) - rng.random(enc.shape[:2]))[..., None] / 255, 0, 1)
             save_png(os.path.join(o['out'], 'lightmaps', f'{room}-{s}.png'), enc.astype(np.float32))
         manifest[room] = {'scale': round(scale, 4), 'size': o['size'], 'encoding': 'srgb', 'denoise': 'oidn'}
-        print(f'baked {room}: scale {scale:.3f}, {mask.mean() * 100:.0f}% texels used')
+        print(f'baked {room}: scale {scale:.3f}, {mask.mean() * 100:.0f}% texels used, {time.time() - started:.0f} s', flush=True)
         json.dump(manifest, open(manifest_path, 'w'), indent=1)
     for l in lights:
         l.hide_render = False

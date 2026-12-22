@@ -649,8 +649,8 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
       lights(dark: boolean, torch: number, from?: THREE.Vector3, at?: THREE.Vector3) {
         if (dark !== was) {
           was = dark;
-          flat.setDark(dark ? all : []);
           setLook(dark, dark ? all : []);
+          flat.setDark(dark ? all : []);
           scene.environmentIntensity = dark ? AMBIENT.horrorEnvironment : fill().environment;
           sun.intensity = dark ? 0 : .3;
           Object.assign(lamp.light, own);

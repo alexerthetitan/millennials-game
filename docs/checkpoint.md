@@ -1,6 +1,6 @@
 # Run (unattended night run, 2026-12-22): M-040 realistic look, PART A only · IN PROGRESS
 Card: vault Handoff/Task 40 - Realistic look, normal game.md. Base commit b19bd9d. Not pushed. Report (not written yet): vault Codex/Reports/M-040 - report.md, status PARTLY DONE (part B missing).
-- Textures: 75652e4, fixed in 3a0461e. A1 (references) and A2 (exposure, colour): the commit after it. A3 (new bake) and A4 (window view): open. Choices: docs/DECISIONS.md, M-040.
+- Textures: 75652e4, fixed in 3a0461e. A1 (references) and A2 (exposure, colour): a774064. A4 (window view): 17ba3cc. A3 (new bake, Opus review fixes): the commit after it. Open: perf pass, bot round, report. Choices: docs/DECISIONS.md, M-040.
 - Code: TONE, fill(), DOOR_LIGHT, setOldLook() in shared/level/look.ts; shared/level/tone.ts (AgX or the old curve, WebGL); the same mix in host/gpu/wall.ts (WebGPU); ShadedByKey in host/gpu/kit.ts. `?look=old` = the old picture. Tests: tests/m040-look.test.ts.
 - Scripts: tools/blender/reference.py; logs/m040/ (shoot.ts, shootall.sh OUT ROOT, measure.mjs REF A B, ref/ Cycles, before/ old game, backup/ the lightmaps and models as they were). logs/m040/old is a git worktree of 3a0461e: `git worktree remove --force logs/m040/old` at the end.
 - A new living export needs a matching living bake: never pack one without the other.

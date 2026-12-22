@@ -4,7 +4,7 @@
 // studio — and go dark with the switch (hunt-1 A10, A24, A25, A29: floor glare and light leaking with lights off).
 import * as THREE from 'three';
 import { rooms, WALL_HEIGHT, type RoomId } from './apartment.ts';
-import { fill } from './look.ts';
+import { fill, oldLook } from './look.ts';
 
 export const PROBE_HEIGHT = 1.3;
 export const PROBE_SIZE = 128;
@@ -124,18 +124,21 @@ export function phoneReflect(shader: THREE.WebGLProgramParametersWithUniforms, b
  *  The walls hide the rest anyway; skipping them cuts the 96 small renders' draws. */
 export type ProbeShow = (room: RoomId | null) => void;
 
+/** `old`: the lit rooms as act 3 shows them (M-040: acts 1-2 have another look), for the fuse. */
+export type ProbeState = 'on' | 'off' | 'old';
+export type ProbeSet = Record<'on' | 'off', THREE.Texture> & { old?: THREE.Texture };
 export interface Probes {
-  get(room: RoomId): Record<'on' | 'off', THREE.Texture> | undefined;
+  get(room: RoomId): ProbeSet | undefined;
   dispose(): void;
 }
 
-/** Render every room's probe for both switch states. `setDark` switches the lightmaps; the caller restores them.
+/** Render every room's probe for both switch states. `stage` puts the flat in one; the caller restores it.
  *  The materials must not reflect anything yet (no feedback, no studio light caught in the probes): baked ones at
  *  envMapIntensity 0. `environment` lights the unbaked parts (door leaves) in the lit state only; with the lights
  *  off they stay black in the probe, so nothing bright comes back through reflections. `background`: what the
  *  windows show (daylight). */
 export function renderProbes(renderer: THREE.WebGLRenderer, root: THREE.Object3D, ids: RoomId[],
-  setDark: (dark: readonly string[]) => void, environment?: THREE.Texture, background = new THREE.Color(0),
+  stage: (state: ProbeState) => void, environment?: THREE.Texture, background = new THREE.Color(0),
   tools: ProbeTools = WEBGL_PROBE_TOOLS, show?: ProbeShow): Probes {
   const size = tools.size ?? PROBE_SIZE;
   // With PMREM one capture target is filtered into a new one per probe; without, every probe keeps its own target.
@@ -148,14 +151,14 @@ export function renderProbes(renderer: THREE.WebGLRenderer, root: THREE.Object3D
   scene.background = background;
   const parent = root.parent;
   scene.add(root);
-  const maps = new Map<RoomId, Record<'on' | 'off', THREE.Texture>>();
+  const maps = new Map<RoomId, ProbeSet>();
   const targets: THREE.RenderTarget[] = [];
   try {
-  for (const state of ['on', 'off'] as const) {
-    setDark(state === 'on' ? [] : ids);
+  for (const state of oldLook() ? ['on', 'off'] as const : ['on', 'off', 'old'] as const) {
+    stage(state);
     // Door leaves and frames at the strength the game draws them (M-025 step 1).
     scene.environmentIntensity = fill().environment;
-    scene.environment = state === 'on' ? environment ?? null : null;
+    scene.environment = state === 'off' ? null : environment ?? null;
     for (const room of ids) {
       show?.(room);
       camera.position.copy(probeBox(room).position);
@@ -168,7 +171,7 @@ export function renderProbes(renderer: THREE.WebGLRenderer, root: THREE.Object3D
       const probe = pmrem ? pmrem.fromCubemap(camera.renderTarget.texture) : camera.renderTarget;
       targets.push(probe);  // disposing only .texture would leave its framebuffer behind
       probe.texture.name = `probe-${room}-${state}`;
-      if (!maps.has(room)) maps.set(room, {} as Record<'on' | 'off', THREE.Texture>);
+      if (!maps.has(room)) maps.set(room, {} as ProbeSet);
       maps.get(room)![state] = probe.texture;
     }
   }

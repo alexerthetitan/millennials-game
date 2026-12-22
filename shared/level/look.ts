@@ -134,7 +134,8 @@ function lookOf(id: RoomId) {
   return TONE.value ? AS_BAKED : horrorLook || darkLook.includes(id) ? HORROR_LOOK : LOOK[id];
 }
 setLook(false);
-/** Dev only (tests compare both looks on one page): the old picture on or off. */
+export const oldLook = () => old;
+/** The old picture on or off: tests, and the probes act 3's lit rooms reflect. */
 export function setOldLook(on: boolean) {
   old = on;
   setLook(horrorLook);

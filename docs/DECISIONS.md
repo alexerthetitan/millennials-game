@@ -648,3 +648,7 @@
 - **The night photo is not used.** Act 3 has to look the same as before, so its windows stay the plain dark they were.
 - **Soft glow at the windows** on the WebGPU TV in acts 1 and 2 (bloom from 1.05, strength .14); the WebGL fallback and act 3 keep theirs.
 - **A faint white sheen on the phones' baked surfaces** (1.2 %) in acts 1 and 2: Cycles gives one to every material, and without it the blue wall was much too strong.
+- **New bake (A3), all eight rooms:** 512 samples (160 before), 2048 px, float data until the last step. It is worth it mostly for the many small pieces that had one flat colour (TV cabinet, shelves, clothes, kettle, Sebi's bed cover): they have six baked sides now. The room is joined into one object for the bake, so a room takes 2 to 4 minutes (11 before); objects that let light through (the hall's lamp shades) stay separate, or they shut their bulbs in.
+- **Contact shadows from the bake** are weaker with the lights on (.2, was .55) because Cycles has them already, and as before with the lights off.
+- **Act 3 after the new bake:** same light and colours, but those small pieces are shaded there too, so Sebi's bed cover is darker than the flat grey it was. Lit rooms in act 3 (the fuse) reflect a third set of room pictures taken in the old look.
+- **The F2 editor** shows the flat with the same exposure as acts 1 and 2.
