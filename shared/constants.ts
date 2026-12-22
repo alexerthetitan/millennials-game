@@ -167,7 +167,9 @@ export const REDROOM = {
 
 /** Ghosts keep playing: a radiator knock (a loud lure) and a ping on a red-room difference, each with its own rest. */
 /** `gapTicks`: no radiator knock within this long of the last one, whoever knocked (three ghosts must not pin him). */
-export const GHOST = { cooldownTicks: 20 * HZ, gapTicks: 10 * HZ, speed: .7, pingTicks: 6 * HZ } as const;
+export const GHOST = { cooldownTicks: 20 * HZ, gapTicks: 10 * HZ, speed: .7, pingTicks: 6 * HZ,
+  /** M-051, the help per floor: how much later Sebi comes to Bunica's. */
+  delayTicks: 5 * HZ } as const;
 
 /** Caught: Sebi takes the player by the ear to the kitchen and lectures them on three of his hot takes. */
 export const LECTURE = {

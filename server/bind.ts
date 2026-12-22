@@ -45,8 +45,8 @@ export function bind(io: Hub, room: Room, url: string, qr: string,
   };
   const edit = (id: string, on: boolean) => change(() => { if (on) editing.add(id); else editing.delete(id); });
   // Lecture screens are private: each phone gets only its own, and only when it changes.
-  // M-042: so is what a phone knows about a floor's puzzle. M-044: and a page of the notebook.
-  const phones = new Map<string, { peer: Peer; sent: string; secret: string; page: string; pages: string }>();
+  // M-044: so is a page of the notebook.
+  const phones = new Map<string, { peer: Peer; sent: string; page: string; pages: string }>();
   function whisper(id: string) {
     const phone = phones.get(id);
     if (!phone) return;
@@ -55,11 +55,6 @@ export function bind(io: Hub, room: Room, url: string, qr: string,
     if (json !== phone.sent) {
       phone.sent = json;
       phone.peer.emit('lecture', view);
-    }
-    const secret = room.secretView(id), known = JSON.stringify(secret);
-    if (known !== phone.secret) {
-      phone.secret = known;
-      phone.peer.emit('secret', secret);
     }
     const page = room.pageView(id), leaf = JSON.stringify(page);
     if (leaf !== phone.page) {
@@ -138,7 +133,7 @@ export function bind(io: Hub, room: Room, url: string, qr: string,
         peer.join('public');
         // Nothing sent yet on this connection: a phone that slept through the end of its lecture still shows the
         // sheet, so "no lecture" is news to it (M-009).
-        phones.set(peer.id, { peer, sent: '', secret: '', page: '', pages: '' });
+        phones.set(peer.id, { peer, sent: '', page: '', pages: '' });
       }
       reply(result);
       if (result.ok) publish();

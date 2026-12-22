@@ -8,7 +8,6 @@ import { Room } from '../server/room.ts';
 import type { ThermalRound } from '../server/thermal.ts';
 import { ACTS, GRANNY_FILMS, GRANNY_TIMES as T, HZ, PUZZLE, WALK_SPEED } from '../shared/constants.ts';
 import { filmAt, headTime, heardAt, lampLevel, pose, possessed, SWAP, torchLevel, type Adverts as View } from '../shared/granny/act.ts';
-import { ghostLine, puzzleLine, whoKnows } from '../shared/highlight.ts';
 import { doors, FRONT_OPEN, landmarks, roomAt, stairPoints, type Point } from '../shared/level/apartment.ts';
 import { blocked, distanceTo, move } from '../shared/level/motion.ts';
 import { redPoints } from '../shared/level/red.ts';
@@ -99,16 +98,11 @@ test('the clock: nothing before somebody comes in; 5 s, 1.2 s of warning, 6 s in
   assert.equal(t.mistakes(), 0);
 });
 
-test('nobody knows anything: no secret, no line, no countdown, for the living, the ghosts and after a reconnect', () => {
+test('nobody knows anything: no countdown, for the living, the ghosts and after a reconnect', () => {
   const t = setup(['alex', 'rada', 'marica']);
   t.session('marica').ghost = true;
   const quiet = () => {
-    for (let i = 0; i < 3; i++) if (t.room.secretView('p' + i)) assert.fail('a secret');
     const now = t.room.snapshot();
-    assert.deepEqual(now.stairs!.puzzle!.knows, []);
-    assert.equal(whoKnows(now.stairs!.puzzle), '');
-    assert.equal(puzzleLine(now, null), '');
-    assert.equal(ghostLine(now, null), '');
     assert.ok(!/"at":\d+,"until"|until|"next"/.test(JSON.stringify(now.stairs!.puzzle)));
   };
   quiet();
@@ -269,7 +263,7 @@ test('Sebi opens her door; a floor change leaves nothing of hers behind', () => 
 });
 
 test('the picture: she changes in the dark, never more than three flashes a second, and a steady fade for who asked for it', () => {
-  const view = (tv: View['tv'], look = 1.2): View => ({ kind: 'adverts', knows: [], tv, since: 0, film: { at: 0, from: 17 }, breaks: 1, takes: [0, 0, 0],
+  const view = (tv: View['tv'], look = 1.2): View => ({ kind: 'adverts', tv, since: 0, film: { at: 0, from: 17 }, breaks: 1, takes: [0, 0, 0],
     granny: { act: 'sit', since: 0, ...GRANNY.stand, yaw: 0, look } });
   assert.ok(!possessed(view('warn'), SWAP - .01) && possessed(view('warn'), SWAP) && possessed(view('adverts'), 9) && !possessed(view('show'), 0));
   assert.ok(lampLevel(view('warn'), SWAP) < .06 && lampLevel(view('show'), 0) < .06);

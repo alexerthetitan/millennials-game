@@ -1,3 +1,7 @@
+# Run (unattended night run, 2026-12-22): M-051 new floor puzzles and floor 23 · IN PROGRESS
+Card: vault Handoff/Task 51 - New floor puzzles and floor 23.md. Base commit 51dd7b3. Not pushed.
+- Step 1 (no secrets, a ghost's help per floor): DONE. The toys of floor 1 show their rings to everybody until step 2.
+
 # Run (unattended night run, 2026-12-22): M-052 Adiță in the lift before floor 23 · DONE
 Card: vault Handoff/Task 52 - Adita in the lift before floor 23.md. Base commit 99deacc. Not pushed. Report: vault Codex/Reports/M-052 - report.md.
 - Steps 1 and 7 (old scare out, new pack): e97067e. Steps 2 to 5 (lift, server, screens, fallbacks) with the tests: 12e352d. Light on the TV: a26bfcc. Bots, docs: b8d1490. Opus review fixes: 2e07e91. Choices: docs/DECISIONS.md, M-052.

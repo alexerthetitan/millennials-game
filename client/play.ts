@@ -10,14 +10,14 @@ import { timeline } from '../shared/interpolation.ts';
 import { radiators, roomAt } from '../shared/level/apartment.ts';
 import { hideSpots, personInView, targetInView, throughWall } from '../shared/level/motion.ts';
 import { allTargets, BARRICADE_DOOR, fusePoint, ICONS, type ItemKind } from '../shared/level/items.ts';
-import { approachable, ghostLine, outlineState, puzzleLine, redObjective, shapeKey, useLabel } from '../shared/highlight.ts';
+import { approachable, helpOf, helpReady, outlineState, redObjective, shapeKey, useLabel } from '../shared/highlight.ts';
 import { targetShapes } from '../shared/level/blockout.ts';
 import { createOutline, createPeopleOutline, PEOPLE_LAYER } from './outline.ts';
 import { lectureScreen } from './lecture.ts';
 import { keypad } from './keypad.ts';
 import { pageScreen } from './page.ts';
 import { pollCard } from './poll.ts';
-import type { PageView, SecretView, Snapshot } from '../shared/protocol.ts';
+import type { PageView, Snapshot } from '../shared/protocol.ts';
 import { caught, controls, desktop as keyboard, hiding, itemNames, monitor, notebook, redDoor, ro, roomNames, stairwell } from '../shared/strings.ro.ts';
 import { createWorld } from '../shared/world.ts';
 import { startApartment } from '../shared/level/loading.ts';
@@ -97,7 +97,6 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     <div id="tip" role="status" hidden></div>
     <div id="carry" role="status" hidden>${hiding.carrying}</div>
     <div id="quest" role="status" hidden></div>
-    <div id="puzzle" role="status" hidden></div>
     <div id="keys" ${desktop ? '' : 'hidden'}>${keyboard.hints}</div>
     <div id="lock" hidden>${keyboard.click}</div>
     <div id="menu" hidden><h2>${keyboard.paused}</h2><span class="help-slot"></span>
@@ -111,7 +110,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       <button class="prev" aria-label="${caught.previous}">◀</button>
       <div class="where"><b></b><span></span></div>
       <button class="next" aria-label="${caught.next}">▶</button>
-      <button class="knock"></button><button class="ping"></button>
+      <button class="knock"></button><button class="ping"></button><button class="help"></button>
     </div>
   </div>`;
   const root = app.querySelector<HTMLElement>('.play')!;
@@ -127,17 +126,6 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     sheetOpen = !!view;
     sermon.show(view);
   });
-  // M-042: what this phone alone knows about a floor's puzzle.
-  let secret: SecretView | null = null;
-  const riddle = root.querySelector<HTMLElement>('#puzzle')!;
-  const learn = (view: SecretView | null) => { secret = view; world.tell(view); riddles(); };
-  socket.on('secret', learn);
-  function riddles() {
-    const line = ghost ? ghostLine(latest, secret) : puzzleLine(latest, secret);
-    if (riddle.textContent !== line) riddle.textContent = line;
-    riddle.hidden = !line;
-    riddle.classList.toggle('mine', !!secret);
-  }
   const pad = keypad(root, socket);
   // M-044: a page of Sebi's notebook, on its finder's phone only. The player stands still while reading.
   const leaf = pageScreen(root, socket, desktop);
@@ -280,6 +268,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const haunt = root.querySelector<HTMLElement>('#spirit')!;
   const knock = haunt.querySelector<HTMLButtonElement>('.knock')!;
   const ping = haunt.querySelector<HTMLButtonElement>('.ping')!;
+  const assist = haunt.querySelector<HTMLButtonElement>('.help')!;
   let feed = Math.max(0, feeds.findIndex((entry) => entry.id === roomAt(first.players.find((p) => p.character === me)!)));
   let haunted = '';
   /** M-046: the floor whose puzzle this ghost's camera has turned to. */
@@ -288,6 +277,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   haunt.querySelector<HTMLButtonElement>('.next')!.onclick = () => { feed = (feed + 1) % feeds.length; };
   knock.onclick = () => socket.emit('ghost', { kind: 'knock', room: feeds[feed].id });
   ping.onclick = () => socket.emit('ghost', { kind: 'ping' });
+  assist.onclick = () => socket.emit('ghost', { kind: 'help' });
   function hauntPanel(player: Snapshot['players'][number], state: Snapshot) {
     const room = feeds[feed].id;
     const radiator = radiators.includes(room as never) && !(state.act === 3 && room === RED.door);
@@ -298,7 +288,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // M-032: on the climb Andrei's camera is the stairwell's, and Sebi may be a floor below (nowhere to show).
     const name = room === RED.door && state.stairs ? stairwell.room : roomNames[room];
     const sebi = state.sebi && !state.sebi.away ? caught.ghostSebi(onStairs(state.sebi) ? stairwell.room : roomNames[roomAt(state.sebi)]) : '';
-    const key = [name, knockText, pingText, sebi].join('|');
+    // M-051: on a floor of the climb, one help for the living instead of the red room's.
+    const help = helpOf(state), ready = !!help && !player.helped && helpReady(state);
+    const key = [name, knockText, pingText, sebi, help, ready, player.helped].join('|');
     if (key === haunted) return;
     haunted = key;
     haunt.querySelector('b')!.textContent = name;
@@ -307,6 +299,10 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     knock.disabled = !radiator || !!player.knockIn;
     ping.textContent = pingText;
     ping.disabled = !pingable || !!player.pingIn;
+    ping.hidden = !!state.stairs;
+    assist.hidden = !help;
+    assist.textContent = !help ? '' : player.helped ? caught.helped : caught.helps[help] ?? '';
+    assist.disabled = !ready;
   }
   const gauge = root.querySelector<HTMLElement>('.scale i')!;
   let selected: ReturnType<typeof targetInView> | undefined;
@@ -644,7 +640,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
         if (e.code === 'ArrowLeft') haunt.querySelector<HTMLButtonElement>('.prev')!.click();
         if (e.code === 'ArrowRight') haunt.querySelector<HTMLButtonElement>('.next')!.click();
         if (e.code === 'KeyE' && !knock.disabled) knock.click();
-        if (e.code === 'KeyQ' && !ping.disabled) ping.click();
+        if (e.code === 'KeyQ' && !assist.hidden) assist.click();
+        else if (e.code === 'KeyQ' && !ping.disabled) ping.click();
       } else if (e.code === 'KeyE') {
         press();
         send();
@@ -760,7 +757,6 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
         }, 5000);
       }
     }
-    riddles();
     pad.update(state, player, held || ghost || !!hidden || state.sebi?.target === me);
     const slip = state.stairs?.mistake;
     if (slip && slip.tick !== slipped && state.tick - slip.tick < HZ) toast(stairwell.mistakes[slip.kind] + (slip.hurry ? ' ' + stairwell.hurry : ''), 2500);
@@ -955,7 +951,6 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     clearTimeout(steady);
     snow.dispose();
     socket.off('lecture', sermon.show);
-    socket.off('secret', learn);
     socket.off('page', read);
     sermon.dispose();
     ballot.dispose();

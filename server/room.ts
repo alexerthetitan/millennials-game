@@ -20,7 +20,7 @@ import { approach, blocked, canHide, freeNear, distanceTo, doorsInReach, exitSpo
   windowInReach, type Scene } from '../shared/level/motion.ts';
 import { clues, drawClues, redPoints } from '../shared/level/red.ts';
 import { ANOMALIES, floorOf, GRANNY, HOME, PADLOCK, SOFA, TOP, type Anomaly } from '../shared/level/stairs.ts';
-import type { AdviceView, GhostAction, Intent, JoinResult, LectureView, MistakeView, PageView, Player, RecapView, RedState, SecretView, Result, SebiState, Snapshot, StairsView, UseKind, UseRequest } from '../shared/protocol.ts';
+import type { AdviceView, GhostAction, Intent, JoinResult, LectureView, MistakeView, PageView, Player, RecapView, RedState, Result, SebiState, Snapshot, StairsView, UseKind, UseRequest } from '../shared/protocol.ts';
 
 /** The thermostat (M-026): on its wall in `room` unless Sebi carries it; `tape` ticks of held USE still needed to
  *  pull his tape off (0: none); `shown`: tick until which the TV shows where he put it; `last`: the room it came from. */
@@ -79,6 +79,8 @@ interface Session {
   /** Ticks at which the ghost's knock and ping are ready again. */
   knockAt?: number;
   pingAt?: number;
+  /** M-051: the arrival tick of the floor this ghost has helped on. */
+  helpedAt?: number;
   /** M-044: the page on this phone. Not `open` yet: Sebi is after them, it opens once he lets go. */
   page?: PageView & { open?: boolean; wait?: number };
   /** One more, taken before the first could open. */
@@ -283,8 +285,6 @@ export class Room {
       // M-049: nobody stands in Bunica's room without a phone: back in the hall, whatever she does meanwhile.
       if (this.playing && this.climb?.puzzle instanceof Adverts && !match[1].ghost && roomAt(match[1].pose) === 'living'
         && this.sebi?.frozen() !== match[1].character) this.putOut(match[1]);
-      // M-042: what this phone alone knew goes to another one at once.
-      this.confide();
       if (this.waiting) match[1].droppedAt = this.now() - silent;
     } else this.sessions.delete(match[0]);
   }
@@ -414,7 +414,7 @@ export class Room {
     for (const session of this.sessions.values()) {
       session.input = undefined;
       session.ack = undefined;
-      session.hidden = session.slipped = session.sweaterUntil = session.carrying = session.ghost = session.knockAt = session.pingAt = session.exiting = undefined;
+      session.hidden = session.slipped = session.sweaterUntil = session.carrying = session.ghost = session.knockAt = session.pingAt = session.helpedAt = session.exiting = undefined;
       session.valve = session.quietUntil = session.page = session.nextPage = undefined;
       session.items = [];
       // A spawn a moved piece of furniture now covers (M-025 layout) gives way to the nearest free floor.
@@ -1065,7 +1065,6 @@ export class Room {
     this.sebi?.follow(this.followTicks);
     const theme = floorOf(floor)?.id;
     c.puzzle = theme && puzzleOf(theme, now);
-    this.confide();
     this.scares.held = this.atLift;
     if (this.atLift) this.ballot.drop();
     if (floor === TOP && !c.lift) this.openTop();
@@ -1123,19 +1122,6 @@ export class Room {
       }
       if (best) s.pose = { ...best, yaw: s.pose.yaw };
     }
-  }
-
-  // ── M-042: a puzzle on each floor ──────────────────────────────────────────────────────────────────────────────
-  /** Who knows what: dealt on arrival, and dealt again at once when someone who knew is gone (a dropped phone, a
-   *  ghost). With nobody left to tell, it waits for the first one back. */
-  private confide() { this.climb?.puzzle?.deal(this.living().map((s) => s.character!)); }
-
-  /** Private to this phone: what it alone knows, or null. A ghost's phone knows it all (M-046): they can only say it,
-   *  and the living keep their own, so no floor waits for a ghost. */
-  secretView(socket: string): SecretView | null {
-    const session = this.find(socket)?.[1], c = this.climb;
-    if (this.phase !== 'playing' || !session?.character || !c?.puzzle) return null;
-    return session.ghost ? c.puzzle.all() : c.puzzle.secret(session.character);
   }
 
   // ── M-049: Bunica ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -1222,7 +1208,6 @@ export class Room {
     c.adita.tick(now, living.some((s) => onStairs(s.pose)),
       !!this.sebi?.lecture || !!said && now < said.tick + (LINE_SECONDS[said.id] ?? 3) * HZ);
     if (c.puzzle) {
-      this.confide();
       const held = this.sebi?.frozen();
       for (const slip of c.puzzle.tick(now, living.map((s) => ({ character: s.character!, x: s.pose.x, z: s.pose.z,
         moved: s.character === held || s.hidden ? 0 : s.moved ?? 0, hidden: !!s.hidden, held: s.character === held })), this.parlour)) this.slip(slip);
@@ -1283,6 +1268,18 @@ export class Room {
       this.noises.push({ kind: 'knock', loud: true, ...radiatorStand(heater.room) });
     }
     if (action.kind === 'ping' && now >= (player.pingAt ?? 0) && this.redPing()) player.pingAt = now + GHOST.cooldownTicks;
+    const c = this.climb;
+    if (action.kind === 'help' && c && player.helpedAt !== c.since && this.help(now)) player.helpedAt = c.since;
+  }
+
+  /** M-051: a ghost's one help on this floor. False when it would change nothing now: it is not spent then. */
+  private help(now: number) {
+    const puzzle = this.climb!.puzzle;
+    if (!(puzzle instanceof Adverts)) return !!puzzle?.help?.(now);
+    // At Bunica's: a knock down the stairs. Sebi goes back to look.
+    if (!this.sebi?.delay(GHOST.delayTicks)) return false;
+    this.knock = { room: 'hall', tick: now };
+    return true;
   }
 
   /** Light up one red-room difference the living have not found yet. False when there is nothing to show. */
@@ -1625,7 +1622,7 @@ export class Room {
   private players() {
     const left = (at?: number) => Math.max(0, Math.ceil(((at ?? 0) - this.round.elapsed) / HZ));
     return [...this.sessions.values()].flatMap(({ character, socket, pose, ack, droppedAt, hidden, sweaterUntil, carrying, ghost,
-      knockAt, pingAt, exiting, device, valve, items, ready, loaded }) => {
+      knockAt, pingAt, helpedAt, exiting, device, valve, items, ready, loaded }) => {
       if (!character) return [];
       const reconnect = droppedAt === undefined ? undefined
         : Math.max(0, Math.ceil(this.left(droppedAt) / 1000));
@@ -1634,7 +1631,7 @@ export class Room {
       return [{ character, ack, connected: socket !== null, ...pose, ...(reconnect === undefined ? {} : { reconnect }), ...held,
         ...(device ? { device } : {}), ...(this.phase === 'loading' ? { ready: !!ready, ...(loaded ? { loaded } : {}) } : {}),
         ...(hidden && this.phase === 'playing' ? { hidden } : {}), ...(carrying && this.phase === 'playing' ? { carrying } : {}),
-        ...(ghost && this.phase === 'playing' ? { ghost, knockIn: left(knockAt), pingIn: left(pingAt) } : {}),
+        ...(ghost && this.phase === 'playing' ? { ghost, knockIn: left(knockAt), pingIn: left(pingAt), ...(helpedAt !== undefined && helpedAt === this.climb?.since ? { helped: true } : {}) } : {}),
         ...(exiting && this.phase === 'playing' ? { exiting: Math.min(1, exiting / REDROOM.exitTicks) } : {}),
         ...(valve && this.phase === 'playing' ? { valve: Math.min(1, valve.on === 'tape'
           ? 1 - this.stat.tape / HEAT.untapeTicks : valve.ticks / HEAT.valveTicks) } : {}),

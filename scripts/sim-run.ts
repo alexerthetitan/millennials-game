@@ -14,7 +14,7 @@
 // furniture of the room the TV names piece by piece until the floor's item shows; on the top floor walk the rooms and notice
 // the anomaly only when near it and roughly facing it (and on some visits not at all); hide from Sebi as in act 3;
 // pick the thermostat up where its carrier was caught. At home: hang it, and use the floors' items.
-// M-042, the puzzles of floors 1-3: one bot fetches the item, the others wait on the landing; a phone's secret is said
+// M-042, the puzzles of floors 1-3: one bot fetches the item, the others wait on the landing; what one reads is said
 // aloud after a few seconds of talking. Toys: slowly along the quiet path, now and then a careless crossing. Bunica:
 // stand still when the TV warns, now and then too late. Padlock: everyone reads their own digits off the walls, then
 // one types the code, now and then a wrong one.
@@ -161,6 +161,8 @@ interface Bot {
   piece?: string; lookout?: string; look: number; notice: number;
   /** M-042: its way through the toys, and the TV tick it stops at (`still`) once the warning has sunk in. */
   quiet?: { to: Point; path: Point[]; loud: Point[] }; warned?: number; still: number;
+  /** The digit of the padlock it has gone for. */
+  digit?: number;
   /** M-044: how long the page has been up. */
   read: number;
 }
@@ -233,9 +235,8 @@ export function drive(room: Room, sockets: string[], index: number) {
     }
     if (bot.quiet?.to !== end) {
       // Said aloud by the phone that sees them; a careless crossing overlooks a few.
-      const loud = sockets.map((_, k) => room.secretView(bots[k].socket)).find((v) => v?.kind === 'toys');
       const toys = Array.from({ length: puzzle.toys.length / 2 }, (_, n) => ({ x: puzzle.toys[n * 2] / 100, z: puzzle.toys[n * 2 + 1] / 100 }));
-      const avoid = loud?.kind === 'toys' ? loud.squeaky.map((n) => toys[n]) : toys;
+      const avoid = puzzle.squeaky.map((n) => toys[n]);
       if (random() < SKILL.careless) avoid.splice(Math.floor(random() * avoid.length), 4);
       const path = quietPath(avoid, .42, pose, end);
       bot.quiet = { to: end, loud: avoid, path: path.length ? path : quietPath(avoid, .3, pose, end) };
@@ -281,8 +282,10 @@ export function drive(room: Room, sockets: string[], index: number) {
       const hands = bots.map((_, k) => k).filter(able);
       if (puzzle?.kind === 'lock' && !puzzle.open) {
         // First the digits this phone sees; then the one nearest to the lock types what was said.
-        const mine = room.secretView(bot.socket), left = mine?.kind === 'lock' ? mine.digits.filter((d) => !visit.told.has(d.place)) : [];
-        const digit = left.sort((a, b) => far(pose, digitStand(a.room)) - far(pose, digitStand(b.room)))[0];
+        const left = puzzle.digits.filter((d) => !visit.told.has(d.place) && !bots.some((b, k) => k !== i && able(k) && b.digit === d.place));
+        if (bot.digit !== undefined && visit.told.has(bot.digit)) bot.digit = undefined;
+        const digit = left.find((d) => d.place === bot.digit) ?? left.sort((a, b) => far(pose, digitStand(a.room)) - far(pose, digitStand(b.room)))[0];
+        bot.digit = digit?.place;
         if (digit) {
           const at = digitStand(digit.room);
           intent = walk(bot, pose, at);
@@ -309,7 +312,7 @@ export function drive(room: Room, sockets: string[], index: number) {
       }
       // One goes in, the others wait on the landing: not the one whose phone guides, if there is a choice.
       const goalRoom = containers.find((c) => c.id === floor.spawns[0])?.room ?? (floor.id === 'bunica' ? 'living' : 'bath');
-      const fetcher = hands.sort((a, b) => Number(!!puzzle?.knows.includes(CHARACTERS[a])) - Number(!!puzzle?.knows.includes(CHARACTERS[b])) || a - b)[0];
+      const fetcher = hands[0];
       if (fetcher !== i) return step(bot, pose, stairPoints.arrive[i], state, tick);
       // Seen: lying on the floor (the team watched it fall), or in an open piece of the room the bot is in.
       const thing = view.things.find((t) => t.kind === item && (!t.in || view.open.includes(t.in) && roomAt(t) === roomAt(pose)));

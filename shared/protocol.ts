@@ -29,6 +29,8 @@ export interface Player extends Intent {
   /** Ghosts: seconds until the radiator knock and the red-room ping are ready again (0: ready). */
   knockIn?: number;
   pingIn?: number;
+  /** Ghosts, M-051: this floor's help is spent. */
+  helped?: boolean;
   /** What they carry in their arms: Sebi's clothes, to throw on the floor as a lure. */
   carrying?: 'clothes' | 'thermostat';
   /** Holding USE on the red room's door: 0..1 of the three seconds it takes to slip out. */
@@ -163,31 +165,28 @@ export interface StairsView {
   adita?: AditaView;
   /** M-052, on the last landing: something is in the lift, and what became of it. */
   lift?: LiftView;
-  /** M-042: this floor's puzzle, and the last mistake made on it. Never what only one phone knows (see SecretView). */
+  /** M-042: this floor's puzzle, and the last mistake made on it. Every screen gets the same facts (M-051). */
   puzzle?: PuzzleView;
   mistake?: MistakeView;
 }
-/** M-042, for every screen. `knows`: who has something the others do not see. */
-export type PuzzleView = { knows: Character[] } & (
-  /** `toys`: x, z, x, z… in centimetres. Which of them squeak is a secret. */
-  { kind: 'toys'; toys: number[] }
+/** M-042, for every screen: nobody knows more than the others (M-051). */
+export type PuzzleView =
+  /** `toys`: x, z, x, z… in centimetres; `squeaky`: indices into them. */
+  { kind: 'toys'; toys: number[]; squeaky: number[] }
   /** M-049, Bunica's TV: her show, the warning (the advert is on, the lamp fails), or the adverts in the dark; `since`: the
    *  tick it began. `film`: the show or the advert was at second `from` at tick `at`; `breaks`: how many
    *  breaks of adverts there were. `takes`: which neck crack, which
    *  voice and which laugh. `bolted`: she holds the living room's door shut. */
   | { kind: 'adverts'; tv: 'show' | 'warn' | 'adverts'; since: number; film: { at: number; from: number }; breaks: number;
     granny: GrannyView; takes: [number, number, number]; bolted?: true }
-  /** The padlock: open for good once the code was right; after a wrong one it takes no code until tick `wait`. */
-  | { kind: 'lock'; open: boolean; wait?: number });
+  /** The padlock: open for good once the code was right; after a wrong one it takes no code until tick `wait`. `digits`: on
+   *  the wall of `room`, `place` 1 to 3 in the code. */
+  | { kind: 'lock'; open: boolean; wait?: number; digits: { room: RoomId; place: number; digit: number }[] };
 /** Where Bunica stands and what she does since tick `since`. `yaw`: atan2(dx, dz) of the way she faces. `look`: how far to
  *  her left her head turns in these adverts (radians). */
 export interface GrannyView { act: 'sit' | 'stand' | 'chase' | 'slam' | 'back' | 'down'; since: number; x: number; z: number; yaw: number; look: number }
 /** `hurry`: it brought Sebi closer. */
 export interface MistakeView { n: number; kind: PuzzleView['kind']; x: number; z: number; tick: number; hurry?: boolean }
-/** M-042: what this phone alone knows (nobody knows more about Bunica, M-049). `squeaky`: indices into the toys;
- *  `digits`: the ones this phone sees, on the wall of `room`, `place` 1 to 3 in the code. */
-export type SecretView = { kind: 'toys'; squeaky: number[] }
-  | { kind: 'lock'; digits: { room: RoomId; place: number; digit: number }[] };
 export interface AditaView {
   place: AditaPlace;
   /** What he is saying, since `tick`; `n` counts his lines. */
@@ -327,14 +326,13 @@ export interface Commands {
   /** M-045: his face has jumped at them after the credits. */
   scared: () => void;
 }
-export type GhostAction = { kind: 'knock'; room: string } | { kind: 'ping' };
+/** `help` (M-051): this floor's one help for the living. */
+export type GhostAction = { kind: 'knock'; room: string } | { kind: 'ping' } | { kind: 'help' };
 export interface Events {
   welcome: (code: string, url: string, qr: string) => void;
   state: (snapshot: Snapshot) => void;
   /** Private to the lectured phone; null when there is no lecture for it. */
   lecture: (view: LectureView | null) => void;
-  /** M-042: private to one phone: what it alone knows about this floor's puzzle; null when nothing. */
-  secret: (view: SecretView | null) => void;
   /** M-044: private to the finder: the page to show; null puts it away. */
   page: (view: PageView | null) => void;
   /** M-044: the pages this phone may read again in the "?" menu (from the recap on), in order. */

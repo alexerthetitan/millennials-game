@@ -1,8 +1,6 @@
-// M-042: a puzzle on each floor of the climb. What only one phone knows never reaches the snapshot, goes on to another
-// phone when that one is gone, and no floor can get stuck.
+// M-042: a puzzle on each floor of the climb. Every screen knows the same (M-051), and no floor can get stuck.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { bind, type Hub } from '../server/bind.ts';
 import { Room } from '../server/room.ts';
 import { layToys, Lock, quietPath, TOY_WALK, type Toys } from '../server/puzzles.ts';
 import type { Adverts } from '../server/granny.ts';
@@ -13,8 +11,6 @@ import { allTargets, containerById, frontPoint } from '../shared/level/items.ts'
 import { blocked, distanceTo } from '../shared/level/motion.ts';
 import { DIGIT_ROOMS, PADLOCK } from '../shared/level/stairs.ts';
 import { redPoints } from '../shared/level/red.ts';
-import { ghostLine } from '../shared/highlight.ts';
-import type { SecretView } from '../shared/protocol.ts';
 
 type Session = { socket: string | null; character: string | null; pose: Point & { yaw: number }; ghost?: boolean; carrying?: string; items?: string[] };
 type Inside = { sessions: Map<string, Session>; round: ThermalRound; climb?: { floor: number; puzzle?: Toys | Adverts | Lock; hurried: number }; arrive(floor: number): void;
@@ -36,7 +32,6 @@ function setup(floor: number, characters = ['alex', 'rada', 'marica']) {
   for (let f = 1; f <= floor; f++) inside.arrive(f);
   inside.sebi.coming = 1e6;
   const socket = (c: string) => 'p' + characters.indexOf(c);
-  const secrets = () => characters.map((_, i) => room.secretView('p' + i));
   /** The player stands at `at`, then walks a little on the spot. */
   const step = (c: string, at: Point) => {
     session(c).pose = { ...at, yaw: 0 };
@@ -44,7 +39,7 @@ function setup(floor: number, characters = ['alex', 'rada', 'marica']) {
     room.tick();
     room.input(socket(c), { x: 0, z: 0, yaw: 0 });
   };
-  return { room, inside, tokens, session, socket, secrets, step, view: () => room.snapshot().stairs!, puzzle: () => inside.climb!.puzzle as Toys };
+  return { room, inside, tokens, session, socket, step, view: () => room.snapshot().stairs!, puzzle: () => inside.climb!.puzzle as Toys };
 }
 
 test('toys: 24, half of them squeak, and a quiet path 0.8 m wide always leads there and back', () => {
@@ -64,14 +59,10 @@ test('toys: 24, half of them squeak, and a quiet path 0.8 m wide always leads th
   }
 });
 
-test('toys: one phone knows, the snapshot never says which; a mistake is a loud noise and brings Sebi 5 s closer, three times', () => {
+test('toys: every screen knows which; a mistake is a loud noise and brings Sebi 5 s closer, three times', () => {
   const t = setup(1);
-  const wise = t.secrets().filter(Boolean) as SecretView[];
-  assert.equal(wise.length, 1);
-  assert.deepEqual(wise[0], { kind: 'toys', squeaky: t.puzzle().squeaky });
-  const json = JSON.stringify(t.room.snapshot());
-  assert.ok(!json.includes('squeaky') && !json.includes(JSON.stringify(t.puzzle().squeaky)));
-  assert.equal(t.view().puzzle!.knows.length, 1);
+  const seen = t.view().puzzle!;
+  assert.deepEqual(seen.kind === 'toys' && seen.squeaky, t.puzzle().squeaky);
   const { toys, squeaky } = t.puzzle(), soft = toys.findIndex((_, i) => !squeaky.includes(i));
   t.step('rada', toys[soft]);
   assert.equal(t.view().mistake, undefined, 'a quiet toy is quiet');
@@ -92,19 +83,14 @@ test('toys: one phone knows, the snapshot never says which; a mistake is a loud 
   assert.equal(t.inside.sebi.coming, STAIRS.stepsTicks - 1);
 });
 
-test('padlock: the digits are dealt around, the code opens it, a wrong one costs a mistake and 3 s', () => {
+test('padlock: the digits are there for everybody, the code opens it, a wrong one costs a mistake and 3 s', () => {
   const front = frontPoint(containerById(PADLOCK)!), at = { x: front.x + .5, z: front.z }, yaw = Math.PI / 2;
-  for (const names of [['alex', 'rada'], ['alex', 'rada', 'marica'], ['alex', 'rada', 'marica', 'klax']]) {
-    const counts = setup(3, names).secrets().map((s) => s?.kind === 'lock' ? s.digits.length : 0).sort();
-    assert.deepEqual(counts, { 2: [1, 2], 3: [1, 1, 1], 4: [0, 1, 1, 1] }[names.length]);
-  }
   const t = setup(3), lock = t.inside.climb!.puzzle as unknown as Lock;
-  const digits = t.secrets().flatMap((s) => s?.kind === 'lock' ? s.digits : []);
+  const told = () => { const p = t.view().puzzle!; return p.kind === 'lock' ? p.digits : []; };
+  const digits = told();
   assert.equal(new Set(digits.map((d) => d.room)).size, 3);
   assert.ok(digits.every((d) => DIGIT_ROOMS.includes(d.room as never)));
   assert.equal([1, 2, 3].map((p) => digits.find((d) => d.place === p)!.digit).join(''), lock.code);
-  const shown = t.view().puzzle!;
-  assert.deepEqual(Object.keys(shown).sort(), ['kind', 'knows', 'open']);
   // The cupboard offers the lock, not its doors.
   const kinds = () => allTargets(at, yaw, { carrying: undefined, act: 3, items: t.room.snapshot().items, stairs: t.view() }).filter((o) => o.id === PADLOCK).map((o) => o.kind);
   assert.deepEqual(kinds(), ['lock']);
@@ -124,97 +110,9 @@ test('padlock: the digits are dealt around, the code opens it, a wrong one costs
   t.room.unlock('p1', lock.code);
   assert.equal(lock.open, true);
   assert.deepEqual(t.room.snapshot().items!.open, [PADLOCK]);
-  assert.deepEqual(t.secrets(), [null, null, null]);
+  assert.deepEqual(told(), []);
   assert.deepEqual(kinds(), ['open']);
   const key = t.room.snapshot().items!.things[0];
   t.room.use('p1', { kind: 'pick', yaw: Math.atan2(-(key.x - at.x), -(key.z - at.z)), id: String(key.id) });
   assert.deepEqual(t.session('rada').items, ['boiler']);
-});
-
-test('padlock: whoever drops, the others see their digits; down to one phone all three are still there', () => {
-  const t = setup(3);
-  const seen = () => t.secrets().map((s) => s?.kind === 'lock' ? s.digits.length : 0);
-  t.room.disconnect('p1');
-  assert.deepEqual(seen().sort(), [0, 1, 2]);
-  t.session('marica').ghost = true;
-  t.room.tick();
-  assert.deepEqual(seen(), [3, 0, 3], 'all three on the living phone, and on the ghost\'s (M-046)');
-});
-
-test('the one who knows drops, becomes a ghost or leaves: another living phone knows at once', () => {
-  const t = setup(1);
-  const wise = () => t.secrets().findIndex((secret, i) => secret && !t.session(['alex', 'rada', 'marica'][i]).ghost);
-  const first = wise();
-  t.room.disconnect('p' + first);
-  assert.ok(wise() >= 0 && wise() !== first, 'before the next tick');
-  const second = wise();
-  t.session(['alex', 'rada', 'marica'][second]).ghost = true;
-  t.room.tick();
-  const third = wise();
-  assert.ok(third >= 0 && third !== second && third !== first);
-  // The last one drops as well: it waits, and whoever is back first knows it.
-  t.room.disconnect('p' + third);
-  t.room.join('again', 'PUZZ', t.tokens[first]);
-  t.room.tick();
-  assert.ok(t.room.secretView('again'));
-});
-
-test('solo: the one phone knows everything', () => {
-  assert.ok(setup(1, ['alex']).room.secretView('p0'));
-  const all = setup(3, ['alex']).room.secretView('p0');
-  assert.ok(all?.kind === 'lock' && all.digits.length === 3);
-});
-
-test('the secret goes to its phone only, and again after a reconnect', () => {
-  const t = setup(1, ['alex', 'rada']);
-  type Heard = { id: string; handshake: { headers: object }; secret: (SecretView | null)[]; on: (e: string, f: (...a: never[]) => void) => void; emit: (e: string, v: never) => void; join: () => void };
-  let connect: (peer: Heard) => void = () => {};
-  const hub = { on: (_: string, f: (peer: Heard) => void) => { connect = f; }, to: () => ({ emit: () => {} }) };
-  const tick = bind(hub as unknown as Hub, t.room, '', '');
-  const phone = (id: string, token: string) => {
-    const handlers = new Map<string, (...a: unknown[]) => void>();
-    const peer: Heard = { id, handshake: { headers: {} }, secret: [], on: (e, f) => { handlers.set(e, f as never); }, emit: (e, v) => { if (e === 'secret') peer.secret.push(v); }, join: () => {} };
-    connect(peer);
-    handlers.get('join')!('PUZZ', token, () => {});
-    return { peer, drop: () => handlers.get('disconnect')!() };
-  };
-  const phones = [phone('a', t.tokens[0]), phone('b', t.tokens[1])];
-  tick();
-  const wise = phones.findIndex((p) => p.peer.secret.at(-1));
-  assert.deepEqual(phones[1 - wise].peer.secret, [null]);
-  assert.equal(phones[wise].peer.secret.filter(Boolean).length, 1, 'sent once');
-  phones[wise].drop();
-  assert.ok(phones[1 - wise].peer.secret.at(-1), 'handed over at once');
-  phones[1 - wise].drop();
-  const back = phone('c', t.tokens[1 - wise]);
-  tick();
-  assert.ok(back.peer.secret.at(-1), 'and again after a reconnect');
-});
-
-
-test('M-046: a ghost\'s phone knows it all and can do nothing with it; the living keep theirs, the snapshot says nothing', () => {
-  for (const floor of [1, 3]) {
-    const t = setup(floor, ['alex', 'rada']);
-    const before = t.secrets();
-    t.session('rada').ghost = true;
-    t.room.tick();
-    const [living, ghost] = t.secrets();
-    assert.ok(living, 'alone among the living, alex knows enough to go on');
-    if (before[0]) assert.ok(JSON.stringify(living).length >= JSON.stringify(before[0]).length, 'nothing is taken from them');
-    assert.deepEqual(ghost, living);
-    const line = ghostLine(t.room.snapshot(), ghost);
-    if (ghost!.kind === 'lock') {
-      const lock = t.inside.climb!.puzzle as unknown as Lock, [a, b, c] = lock.code;
-      assert.equal(line, `Codul lacătului: ${a} •  ${b} ••  ${c} •••`);
-      const box = frontPoint(containerById(PADLOCK)!);
-      t.session('rada').pose = { x: box.x + .5, z: box.z, yaw: Math.PI / 2 };
-      t.room.unlock('p1', lock.code);
-      assert.equal(lock.open, false, 'a ghost types no code');
-    } else assert.ok(line);
-    assert.ok(!t.view().puzzle!.knows.includes('rada'));
-    assert.ok(!/squeaky|"digits"|"at"/.test(JSON.stringify(t.view().puzzle)));
-    t.room.disconnect('p1');
-    assert.equal(t.room.join('back', 'PUZZ', t.tokens[1]).ok, true);
-    assert.deepEqual(t.room.secretView('back'), t.room.secretView('p0'), 'and again after a reconnect');
-  }
 });

@@ -53,15 +53,12 @@ export class Adverts implements Puzzle {
     this.granny = { act: 'sit', since: now, ...GRANNY.stand, yaw: GRANNY.yaw, look: 0 };
   }
 
-  deal() { /* Nobody knows more than the others. */ }
-  secret() { return null; }
-  all() { return null; }
   /** Nobody opens her door now (Sebi does). */
   get bolted() { return this.bolt !== undefined; }
 
   view(): PuzzleView {
     const { x, z, yaw } = this.granny, fine = (n: number) => Math.round(n * 1000) / 1000;
-    return { kind: 'adverts', knows: [], tv: this.tv, since: this.since, film: { ...this.film }, breaks: this.breaks, takes: [...this.takes],
+    return { kind: 'adverts', tv: this.tv, since: this.since, film: { ...this.film }, breaks: this.breaks, takes: [...this.takes],
       granny: { ...this.granny, x: fine(x), z: fine(z), yaw: fine(yaw) }, ...(this.bolted ? { bolted: true } : {}) };
   }
 

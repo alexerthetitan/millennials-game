@@ -23,7 +23,7 @@ class TestSocket {
   readonly handshake: { headers: { origin: string } };
   readonly listeners: Partial<Incoming> = {};
   readonly rooms = new Set<string>();
-  readonly messages: { [Event in keyof Events]: Parameters<Events[Event]>[] } = { welcome: [], state: [], lecture: [], secret: [], page: [], pages: [], sting: [], layout: [] };
+  readonly messages: { [Event in keyof Events]: Parameters<Events[Event]>[] } = { welcome: [], state: [], lecture: [], page: [], pages: [], sting: [], layout: [] };
 
   constructor(id: string, origin: string) {
     this.id = id;

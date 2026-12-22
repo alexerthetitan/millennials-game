@@ -79,7 +79,7 @@ test('play has a single action, no reticle and no target label, and a top temper
   assert.equal(living.match(/<button /g)?.length, 1, 'the phone HUD: only USE');
   assert.match(living, /<button id="use"/);
   assert.equal(menu.match(/<button /g)?.length, 1, 'the laptop menu: resume');
-  assert.equal(play.match(/<div id="spirit"[\s\S]*?\n    <\/div>/)![0].match(/<button /g)?.length, 4, 'the ghost panel');
+  assert.equal(play.match(/<div id="spirit"[\s\S]*?\n    <\/div>/)![0].match(/<button /g)?.length, 5, 'the ghost panel');
   assert.match(play, /id="use" disabled/);
   assert.doesNotMatch(play, /id="target"/, 'M-018 replaced the action label with an outline');
   assert.match(play, /createOutline\(targetShapes\(\)\)/);

@@ -2,7 +2,7 @@ import { COLORS, HZ, NOTEBOOK, REDROOM, ROUND, type Character } from '../shared/
 import { liftLine } from '../shared/adita/story.ts';
 import { adita, monitor, notebook, redDoor, ro, roomNames, stairwell, voice } from '../shared/strings.ro.ts';
 import { heaters, RED, roomAt } from '../shared/level/apartment.ts';
-import { redObjective, whoKnows } from '../shared/highlight.ts';
+import { redObjective } from '../shared/highlight.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 import { feeds, roomOccupants, timer, two } from './cameras.ts';
 import { lost } from './focus.ts';
@@ -16,8 +16,6 @@ const mint = '#76e2c2';
 /** Act 3's cream, on dark red glass. */
 const bone = '#f0e6d4';
 const drip = new Path2D('M2 0h22c-3 1-4 3-4 7 0 3-1 4-2 4s-2-1-2-4-1-4-3-4-3 3-3 9c0 5-1 8-2.5 8S5 17 5 11 5 1 2 0z');
-
-const haunted = (state: Snapshot) => state.players.some((p) => p.ghost && p.connected);
 
 export function createOverlay(canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext('2d')!;
@@ -206,11 +204,7 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     const urgent = state.tick < flashUntil || npc?.state === 'GoToThermostat' || phase === 'signs' || phase === 'hunt';
     const open = state.windows.map((id) => roomNames[id as keyof typeof roomNames]).join(', ');
     // Act 3: where the thermostat is, with the ice counter while it is frozen in.
-    // M-042: and who knows this floor's secret, until its item is in a bag.
-    const known = state.stairs?.found ? '' : whoKnows(state.stairs?.puzzle);
-    // M-046: a ghost's phone sees it too.
-    const wise = known && haunted(state) ? known + ' · ' + stairwell.ghostsKnow : known;
-    const objective = state.red && redObjective(state) + (wise && ' · ' + wise)
+    const objective = state.red && redObjective(state)
       + (state.red.thermostat === 'ice' ? ' · ' + redDoor.ice(Math.min(state.red.found.length, REDROOM.need), REDROOM.need) : '');
     // One line, most pressing first: the alert, the gas-bill safe window, an open window, the next alert.
     // M-032: on the climb the objective comes first, and Sebi on the stairs before it.
@@ -406,7 +400,7 @@ export function createOverlay(canvas: HTMLCanvasElement) {
       debug && npc?.seen.length, ...roster, [...hiding].join(), [...away].join(), state.windows.join(), npc?.left, state.knock && state.tick - state.knock.tick < 2 * HZ && state.knock.tick,
       speaking && said, state.act, state.red?.thermostat, state.red?.found.length,
       state.heat?.open.join(), JSON.stringify(state.heat?.thermostat), state.heat?.thermostat.shown && state.tick % 10 < 6,
-      state.players.find((p) => p.carrying === 'thermostat')?.character, JSON.stringify(state.stairs), npc?.away, haunted(state), wide, drunkSaid].join('|');
+      state.players.find((p) => p.carrying === 'thermostat')?.character, JSON.stringify(state.stairs), npc?.away, wide, drunkSaid].join('|');
     if (key === previous) return;
     previous = key;
     night = state.act === 3;

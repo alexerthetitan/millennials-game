@@ -851,6 +851,14 @@ export class Sebi {
     return true;
   }
 
+  /** M-051: a ghost's knock on the way up: he is `ticks` later. False when he is not on his way, or already on the last
+   *  flight. */
+  delay(ticks: number) {
+    if (this.state !== 'Stairs' || this.coming <= STAIRS.stepsTicks || !Number.isFinite(this.coming)) return false;
+    this.coming += ticks;
+    return true;
+  }
+
   /** M-032: the front door shut at home: a walk that would end on the landing is over (he looks through the flat; a
    *  player he is after was brought in: he plans the way to them again). */
   shutIn() {

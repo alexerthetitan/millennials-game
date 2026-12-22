@@ -1,8 +1,8 @@
-import { controls, redDoor, roomNames, stairwell } from './strings.ro.ts';
+import { controls, redDoor, stairwell } from './strings.ro.ts';
 import { floorOf, HOME, TOP } from './level/stairs.ts';
 import { CHARACTERS } from './constants.ts';
 import { ro } from './strings.ro.ts';
-import type { PuzzleView, SecretView, Snapshot, UseKind } from './protocol.ts';
+import type { PuzzleView, Snapshot, UseKind } from './protocol.ts';
 
 /** Outline colours for the selected USE target. Items and hiding spots (M-006, M-007) use `neutral`. */
 export const OUTLINE = { on: '#2fe37a', off: '#ff3348', neutral: '#ffd21f' } as const;
@@ -58,30 +58,6 @@ export function useLabel(target: { kind: UseKind | 'hide' } | undefined, hidden:
   return target?.kind === 'hide' ? controls.hide : controls.use;
 }
 
-/** M-042: who knows something about this floor's puzzle, never what (the TV's line, and the other phones'). */
-export function whoKnows(puzzle: PuzzleView | undefined) {
-  return puzzle?.knows.length && puzzle.kind !== 'adverts' && !(puzzle.kind === 'lock' && puzzle.open) ? stairwell.knows[puzzle.kind](puzzle.knows.map((c) => ro.characters[c])) : '';
-}
-/** M-046: a ghost's line: the digits in order (their dots tell the place, as on the walls), or what the
- *  marks in the picture mean. */
-export function ghostLine(state: Pick<Snapshot, 'stairs' | 'players' | 'tick'>, secret: SecretView | null) {
-  if (!secret || !state.stairs?.puzzle) return '';
-  if (secret.kind === 'toys') return stairwell.ghosts.toys;
-  if (secret.kind === 'lock') return stairwell.ghosts.lock([...secret.digits].sort((a, b) => a.place - b.place).map((d) => d.digit + ' ' + '•'.repeat(d.place)));
-  return puzzleLine(state, secret);
-}
-/** M-042: the phone's own line about the puzzle: what it alone sees, or what to mind and whom to ask. */
-export function puzzleLine(state: Pick<Snapshot, 'stairs' | 'players' | 'tick'>, secret: SecretView | null) {
-  const puzzle = state.stairs?.puzzle;
-  if (!puzzle) return '';
-  // M-049: Bunica's floor says nothing: what they see and hear is all anybody gets.
-  if (puzzle.kind === 'adverts') return '';
-  if (puzzle.kind === 'lock' && puzzle.open) return '';
-  if (secret?.kind === 'lock') return stairwell.mine.lock(secret.digits.map((d) => roomNames[d.room]));
-  if (secret?.kind === 'toys') return state.players.length > 1 ? stairwell.mine.toys : stairwell.mine.toysSolo;
-  return stairwell.others[puzzle.kind] + ' · ' + whoKnows(puzzle);
-}
-
 /** Act 3's one-line objective: where the thermostat is and what to do about it. `me`: the phone's own player. */
 export function redObjective(state: Pick<Snapshot, 'red' | 'players'> & Partial<Pick<Snapshot, 'heat' | 'stairs'>>, me?: string) {
   const red = state.red;
@@ -108,4 +84,14 @@ export function redObjective(state: Pick<Snapshot, 'red' | 'players'> & Partial<
   }
   const carrier = state.players.find((p) => p.carrying === 'thermostat')?.character;
   return carrier === me ? redDoor.mine : carrier && CHARACTERS.includes(carrier) ? redDoor.carried(ro.characters[carrier]) : redDoor.floor;
+}
+
+/** M-051: what a ghost can do for the living on this floor (a key of `caught.helps`), and whether it would do anything now. */
+export function helpOf(state: Pick<Snapshot, 'stairs'>): PuzzleView['kind'] | undefined {
+  const puzzle = state.stairs?.puzzle;
+  return puzzle?.kind === 'adverts' ? puzzle.kind : undefined;
+}
+export function helpReady(state: Pick<Snapshot, 'stairs' | 'sebi'>) {
+  // The knock only reaches him before his last flight.
+  return state.sebi?.state === 'Stairs' && !!state.sebi.away;
 }
