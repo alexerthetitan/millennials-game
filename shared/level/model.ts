@@ -342,6 +342,14 @@ export function glossy(m: THREE.MeshStandardMaterial) {
 export function glows(m: THREE.MeshStandardMaterial) {
   return m.emissiveIntensity > 0 && (m.emissive.r + m.emissive.g + m.emissive.b > .05 || !!m.emissiveMap);
 }
+/** M-040, acts 1-2: a lamp's glass without a glow of its own in the model hung dark in a lit room (the gaming room's). */
+function shade(m: THREE.MeshStandardMaterial) {
+  if (/lamp_glass$/.test(m.name) && !glows(m)) {
+    m.emissive.set('#ffe0b0');
+    m.emissiveIntensity = 1;
+    m.userData.newGlow = true;
+  }
+}
 /** Phone colour: MeshBasic shows no reflections, so metal and mirror glass (chrome, taps, mirrors) would come
  *  out as their dark base colour; they get a light grey as if they reflected the room. */
 export function mirrorLike(m: THREE.MeshStandardMaterial) {
@@ -782,6 +790,7 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     // Baked = has the lightmap UV and is not a door leaf (leaves move, so they follow DOOR_LEVEL instead).
     const room = !door && node.geometry.hasAttribute('uv1') ? roomOf(node, root) : undefined;
     const sourceMaterial = node.material as THREE.MeshStandardMaterial;
+    shade(sourceMaterial);
     // Unbaked parts on the TV are lit by their room's probe: one clone per room, so each follows its own switch.
     // Phones: glossy unbaked parts too, for their room's probe.
     const lightRoom = room ?? (!door && (profile === 'tv' || glossy(sourceMaterial)) ? roomOf(node, root) : undefined);
@@ -1022,7 +1031,7 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     }
     lightDoors();
     for (const { room, material, source } of lamps) {
-      const on = !dark.includes(room);
+      const on = !dark.includes(room) && (!!TONE.value || !source.userData.newGlow);
       if (isStandard(material)) material.emissiveIntensity = on ? source.emissiveIntensity : 0;
       else if (material instanceof THREE.MeshBasicMaterial) {
         // MeshBasic has no emission: a lit shade shows its glow colour (its lightmap is dropped above), an off one

@@ -22,8 +22,9 @@ type AnyNode = any;
 
 /** M-040: three scales a probe in a node by the scene's environment intensity, which is the studio fill of the people
  *  (look.ts): metal, mirrors and doors showed a third of their room's light. In acts 1-2 a probe counts in full, as
- *  on WebGL. A number per render: the flip compiles nothing. */
-const probeGain = (): AnyNode => uniform(1).onRenderUpdate(() => TONE.value ? 1 / fill().environment : 1);
+ *  on WebGL. A number per render: the flip compiles nothing. Rough paint and wood keep the third: in full it laid a
+ *  grey veil on them that the reference pictures do not have. */
+const probeGain = (): AnyNode => mix(uniform(1).onRenderUpdate(() => TONE.value ? 1 / fill().environment : 1), 1, smoothstep(.4, .7, roughness));
 
 /** Reflections only: the environment's diffuse term goes into a throwaway variable (the lightmap is the diffuse
  *  light of a baked surface; the probe's irradiance on top lit floors twice). */
