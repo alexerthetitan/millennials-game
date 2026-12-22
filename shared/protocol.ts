@@ -3,6 +3,7 @@ import type { Act, Character } from './constants.ts';
 import type { Layout } from './level/layout.ts';
 import type { RoomId } from './level/apartment.ts';
 import type { BuildId, ItemKind } from './level/items.ts';
+import type { PlushPose } from './level/plush.ts';
 import type { AditaPlace, LiftView } from './adita/story.ts';
 import type { AditaSound } from './adita/lines.ts';
 
@@ -194,7 +195,14 @@ export interface StairsView {
   /** M-042: this floor's puzzle, and the last mistake made on it. Every screen gets the same facts (M-051). */
   puzzle?: PuzzleView;
   mistake?: MistakeView;
+  /** M-056, on floor 1. */
+  plush?: PlushView;
 }
+/** M-056: the four plush animals, in the order of PLUSH_KINDS (shared/level/plush.ts). `yaw`: atan2(dx, dz) of the way the body
+ *  faces; `turn`, `nod`: the head, from there; `step`: metres walked so far; `lean`: round a corner. The server moves them; a phone
+ *  holds what it is looking at. `cut`: from this tick the TV's pictures of these rooms are dark: one is about to be gone. */
+export interface PlushAnimal extends Intent { pose: PlushPose; turn: number; nod: number; step: number; lean?: -1 | 1 }
+export interface PlushView { animals: PlushAnimal[]; cut?: { tick: number; rooms: RoomId[] } }
 /** M-042, for every screen: nobody knows more than the others (M-051). */
 export type PuzzleView =
   /** M-051, the rainbow floor: `squares` x, z, x, z… of their middles, in centimetres. `colours`: which colour (COLOURS in

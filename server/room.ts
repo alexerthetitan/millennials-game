@@ -11,6 +11,7 @@ import { Advice, Ballot, type Reason } from './vote.ts';
 import { Director } from './horror.ts';
 import { Drunk } from './adita.ts';
 import { Scares, scaresOn } from './scares.ts';
+import { Plushes } from './plush.ts';
 import { hitAt, LIFT, LIFT_CLEAR, offWay, placeOn, standStill, type LiftView } from '../shared/adita/story.ts';
 import { lineSeconds } from '../shared/voice-lines.ts';
 import { itemHints } from '../shared/strings.ro.ts';
@@ -46,6 +47,8 @@ interface Climb { floor: number; since: number; entered: boolean;
   lift?: LiftView; opened?: boolean;
   /** M-042: this floor's puzzle, its last mistake, how many of them brought Sebi closer. */
   puzzle?: Puzzle; mistake?: MistakeView; hurried: number;
+  /** M-056, floor 1: the plush animals. */
+  plush?: Plushes;
   home?: { closed: string[]; windows: string[]; open: RoomId[]; openedAt: [RoomId, number][]; openedBy: [RoomId, Character][]; items: Items; clothes: { id: number; x: number; z: number; since: number }[] } }
 
 /** M-044: a page that waits does not open over these: he is looking for somebody. */
@@ -942,6 +945,21 @@ export class Room {
       if (session.carrying !== 'thermostat' || inRed(session.pose) || !['EjectPlayer', 'LockUp'].includes(sebi.state)) this.letFall(session);
       session.pose = { x: captive.x, z: captive.z, yaw: captive.yaw ?? Math.atan2(-(sebi.x - captive.x), -(sebi.z - captive.z)) };
     }
+    // Last of all: everybody stands where the screens will show them.
+    this.stalk();
+  }
+
+  /** M-056: the plush animals' tick. */
+  private stalk() {
+    const c = this.climb, sebi = this.sebi;
+    if (!c?.plush) return;
+    const game = this.rainbow;
+    c.plush.tick({ now: this.round.elapsed, closed: this.closed, swinging: this.swinging.map((s) => s.id),
+      players: [...this.sessions.values()].filter((s) => s.character && !s.ghost && this.participants.has(s.character))
+        .map((s) => ({ character: s.character!, x: s.pose.x, z: s.pose.z, yaw: s.pose.yaw, looks: !!s.socket && !s.hidden, hidden: !!s.hidden })),
+      game: !!game && !game.open, round: !!game && !game.open && game.phase !== 'idle', done: c.done,
+      hunted: !!sebi?.about, warned: sebi?.snapshot().sweep === 'warn', leaving: this.gate, solo: this.living().length < 2,
+      things: this.items.things.filter((thing) => !thing.in) });
   }
 
   /** Caught for good. */
@@ -1157,7 +1175,7 @@ export class Room {
       c.home = { closed: this.closed, windows: this.windows, open: this.open, openedAt: [...this.openedAt], openedBy: [...this.openedBy], items: this.items, clothes: this.clothes };
     }
     Object.assign(c, { floor, since: now, entered: false, taken: undefined, hello: undefined, done: undefined, inside: undefined, find: undefined, hint: undefined, glow: undefined,
-      search: SEARCH.holdTicks, odd: floor === TOP ? ANOMALIES.map((a) => a.id) : [], puzzle: undefined, mistake: undefined, hurried: 0 });
+      search: SEARCH.holdTicks, odd: floor === TOP ? ANOMALIES.map((a) => a.id) : [], puzzle: undefined, mistake: undefined, hurried: 0, plush: undefined });
     // M-052: once per climb there is something in the lift of the last landing.
     if (floor === TOP && !c.opened && this.aware.size) c.lift = {};
     c.adita.move(floor !== TOP || !c.opened && !c.lift ? placeOn(floor) : c.opened ? undefined : 'inside', now);
@@ -1203,6 +1221,7 @@ export class Room {
     else this.sebi?.follow(this.followTicks);
     const theme = floorOf(floor)?.id;
     c.puzzle = theme && puzzleOf(theme, now);
+    if (theme === 'unicorn') c.plush = new Plushes();
     this.scares.held = this.atLift;
     if (this.atLift) this.ballot.drop();
     if (floor === TOP && !c.lift) this.openTop();
@@ -1213,7 +1232,11 @@ export class Room {
   private extras({ id: theme, finds }: Floor) {
     const pick = <T>(list: T[]) => list.splice(Math.floor(Math.random() * list.length), 1)[0];
     const places = containers.filter((c) => c.room !== RED.door && c.id !== PADLOCK && c.id !== SEARCHED && !(theme === 'unicorn' && c.room === 'bath')).map((c) => c.id);
-    return Object.fromEntries(finds.map((kind) => [kind, [pick(places)]]));
+    // M-056: something to go into Sebi's room for: one of floor 1's two is always in there.
+    const sebis = theme === 'unicorn' ? places.filter((id) => id === 'sebiDresser' || id === 'sebiNightstand') : [], first = sebis.length ? pick(sebis) : undefined;
+    if (first) places.splice(places.indexOf(first), 1);
+    const lucky = Math.floor(Math.random() * finds.length);
+    return Object.fromEntries(finds.map((kind, i) => [kind, [first && i === lucky ? first : pick(places)]]));
   }
 
   // ── M-052: Adiță in the lift before floor 23 ───────────────────────────────────────────────────────────────────
@@ -1409,7 +1432,7 @@ export class Room {
       ...(c.taken ? { taken: c.taken } : {}), ...(c.hello !== undefined ? { hello: c.hello } : {}), ...(this.closed.includes(FRONT_OPEN) ? {} : { shut: true }),
       ...(c.done !== undefined ? { done: c.done } : c.search < SEARCH.holdTicks && c.floor === 2 ? { search: Math.round((1 - c.search / SEARCH.holdTicks) * 100) / 100 } : {}),
       ...(top ? { odd: [...c.odd], ...(c.find ? { find: c.find } : {}), ...(c.hint ? { hint: { room: ANOMALIES.find((a) => a.id === c.hint!.id)!.room, tick: c.hint.tick } } : {}), ...(c.glow ? { glow: c.glow } : {}) } : {}),
-      ...(c.puzzle ? { puzzle: c.puzzle.view() } : {}), ...(c.mistake ? { mistake: c.mistake } : {}),
+      ...(c.puzzle ? { puzzle: c.puzzle.view() } : {}), ...(c.mistake ? { mistake: c.mistake } : {}), ...(c.plush ? { plush: c.plush.view(this.round.elapsed) } : {}),
       adita: c.adita.view(this.round.elapsed), ...(c.floor === TOP && c.lift ? { lift: c.lift } : {}) };
   }
 

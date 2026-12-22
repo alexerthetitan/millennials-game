@@ -187,6 +187,21 @@ export const RAINBOW = {
   /** M-053: a new round so long after Sebi has left. */
   backTicks: 2 * HZ,
 } as const;
+/** M-056, floor 1: four plush animals that walk only while no living player has them in view. `cone` radians to either side and
+ *  `range` metres count as seen (wider than any phone's picture); they stay still until nobody has seen them for `calmTicks`.
+ *  `near`: how close the next place may be to the player it follows, one step closer each time it was seen and left alone;
+ *  never closer than the last one. `crowd`: at most two of them that close to one player (alone: `crowdSolo`).
+ *  It begins with the first player `inside` metres into Sebi's room, or `lateTicks` after the bathroom opened, or once Sebi has
+ *  searched the floor. The rabbit is alone until it was seen, or for `aloneTicks`; the others come `gapTicks` apart.
+ *  `cutTicks`: the TV's pictures of a place go dark this long before one is suddenly there or gone, and `darkTicks` in all.
+ *  `doorway`: metres that stay free to walk in every doorway. While the colours are played they change rooms at most
+ *  every `roomTicks`. `rest`: seconds they stay at a place nobody looks at. */
+export const PLUSH = {
+  cone: Math.PI / 3, range: 14, calmTicks: .6 * HZ, speed: 1.2, near: [5, 3.5, 2, 1.2], crowd: 2.5, crowdSolo: 4, inside: 1,
+  lateTicks: 20 * HZ, aloneTicks: 15 * HZ, gapTicks: 12 * HZ, cutTicks: .5 * HZ, darkTicks: 1 * HZ, doorway: .7, roomTicks: 10 * HZ, rest: [7, 14],
+  /** The steps behind the nearest phone: once in so long, this far, at this volume. */
+  stepsMs: 20_000, stepsRange: 4,
+} as const;
 /** M-049, Bunica's evening. The first adverts begin `firstTicks` after the first player walks into her living room; later
  *  shows run `show` seconds (min, max). `warnTicks`: the advert is heard, the lamp fails; then `advertTicks` of dark, in
  *  which moving counts after `graceTicks`. She stands up (`standTicks`), runs at `speed` m/s after whoever is nearest,
