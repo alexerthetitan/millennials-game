@@ -171,6 +171,11 @@ export const SOUNDS = {
     thump(ctx, out, at, 95, 48, .12, .5);
     grit(ctx, out, at, .05, 700, .12);
   } },
+  /** M-053: the same steps on the stairs, the warning before he comes: over the music in every room. */
+  stairStep: { mix: 'events', files: takes('footstep', 6), synth(ctx, out, at) {
+    thump(ctx, out, at, 95, 48, .12, .5);
+    grit(ctx, out, at, .05, 700, .12);
+  } },
   /** A ghost knocking on a radiator: two metallic knocks. */
   radiatorKnock: { mix: 'events', file: sfx('radiatorKnock'), synth(ctx, out, at) {
     for (const t of [0, .19]) {

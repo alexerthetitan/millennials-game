@@ -305,7 +305,7 @@ test('his steps on the stairs grow louder for everybody and fade as he goes', ()
   t.hide('rada', 'sebiBed');
   t.inside.sebi.coming = SWEEP.warnTicks;
   let before = t.at();
-  const heard = (list: number[], now: Snapshot) => { const tv = cues(before, now).find((c) => c.name === 'footstep'), phone = cues(before, now, 'alex').find((c) => c.name === 'footstep'); if (tv && now.sebi!.state === 'Stairs') { assert.equal(phone?.volume, tv.volume); list.push(tv.volume); } before = now; };
+  const heard = (list: number[], now: Snapshot) => { const tv = cues(before, now).find((c) => c.name === 'stairStep'), phone = cues(before, now, 'alex').find((c) => c.name === 'stairStep'); if (tv && now.sebi!.state === 'Stairs') { assert.equal(phone?.volume, tv.volume); list.push(tv.volume); } before = now; };
   t.until(() => { heard(up, t.at()); return t.sweep() === 'here'; }, 12 * HZ);
   t.until(() => { heard(down, t.at()); return !!t.at().sebi!.away; }, 2 * minutes);
   assert.ok(up.length >= 18 && up[0] < .4 && up.at(-1)! > .9 && up.every((v, i) => !i || v > up[i - 1]), up.join(' '));

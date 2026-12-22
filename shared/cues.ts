@@ -139,7 +139,7 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   const sebi = now.sebi, was = before.sebi;
   // His steps on the stairs, in every flat and on the TV: the warning that he is almost here.
   // M-053: on the floors they come up louder and louder, and fade when he goes.
-  if (sebi?.state === 'Stairs' && !sebi.away) { if (now.tick % (HZ / 2) === 0) add('footstep', sebi.steps ?? .8); }
+  if (sebi?.state === 'Stairs' && !sebi.away) { if (now.tick % (HZ / 2) === 0) sebi.steps === undefined ? add('footstep', .8) : add('stairStep', sebi.steps); }
   else if (personal && ear && sebi && was && !sebi.away && !was.away && inRed(sebi) === inRed(ear)) {
     // His steps, twice a second while he walks; from the flip on his teeth too.
     const moved = Math.hypot(sebi.x - was.x, sebi.z - was.z) > .01;
