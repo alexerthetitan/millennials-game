@@ -4,6 +4,7 @@ import { PerspectiveCamera, WebGLRenderer } from 'three';
 import { COLORS, EYE_HEIGHT, ROUND, TICK_MS, type Character } from '../shared/constants.ts';
 import type { Connection } from '../shared/connection.ts';
 import { metrics } from '../shared/metrics.ts';
+import { createHolds } from './hold.ts';
 import { prediction } from './prediction.ts';
 import { timeline } from '../shared/interpolation.ts';
 import { radiators, roomAt } from '../shared/level/apartment.ts';
@@ -310,7 +311,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const joystick = root.querySelector<HTMLElement>('#stick')!;
   const handle = joystick.querySelector('i')!;
   const look = root.querySelector<HTMLElement>('#look')!;
-  const stats = metrics(root, socket);
+  /** M-047: touches whose end the browser never reported to the control (shown with ?fps=1). */
+  let lostTouches = 0;
+  const stats = metrics(root, socket, desktop ? undefined : () => lostTouches);
   const clock = timeline(first);
   const camera = new PerspectiveCamera(66, 1, .035, 24);
   const controller = new AbortController();
@@ -441,8 +444,6 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let pitch = -.13;
   let strafe = 0;
   let forward = 0;
-  let finger: number | null = null;
-  let pointer: number | null = null;
   let lastX = 0;
   let lastY = 0;
   let online = true;
@@ -513,8 +514,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     socket.emit('input', { ...intent(), seq: sequence, hold: holding(), breath: breathing || keys.has('Space') });
   }
 
+  const holds = createHolds(controller.signal, () => { lostTouches++; });
   function stick(e: PointerEvent) {
-    if (e.pointerId !== finger) return;
     const { left, top, width } = joystick.getBoundingClientRect();
     const x = e.clientX - left - width / 2;
     const y = e.clientY - top - width / 2;
@@ -523,48 +524,37 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     strafe = x / scale;
     forward = -y / scale;
     handle.style.transform = 'translate(' + strafe * radius + 'px,' + -forward * radius + 'px)';
+    send();
   }
   function reset() {
     keys.clear();
     strafe = forward = 0;
-    finger = pointer = null;
+    holds.drop();
     release();
     breathing = false;
     lungs.classList.remove('held');
     handle.style.transform = '';
     send();
   }
-  joystick.onpointerdown = (e) => {
-    if (finger !== null) return;
-    finger = e.pointerId;
-    joystick.setPointerCapture(finger);
-    stick(e);
-    send();
-  };
-  joystick.onpointermove = (e) => { if (finger === e.pointerId) { stick(e); send(); } };
-  joystick.onlostpointercapture = (e) => {
-    if (e.pointerId !== finger) return;
-    finger = null;
+  holds.hold(joystick, { down: stick, move: stick, up() {
     strafe = forward = 0;
     handle.style.transform = '';
     send();
-  };
-  look.onpointerdown = (e) => {
-    if (pointer !== null) return;
-    pointer = e.pointerId;
-    look.setPointerCapture(pointer);
-    lastX = e.clientX;
-    lastY = e.clientY;
-  };
-  look.onpointermove = (e) => {
-    if (e.pointerId !== pointer) return;
-    yaw -= (e.clientX - lastX) * .008;
-    pitch = Math.max(-1.22, Math.min(1.15, pitch - (e.clientY - lastY) * .006));
-    lastX = e.clientX;
-    lastY = e.clientY;
-    send();
-  };
-  look.onlostpointercapture = () => { pointer = null; };
+  } });
+  holds.hold(look, {
+    down(e) {
+      lastX = e.clientX;
+      lastY = e.clientY;
+    },
+    move(e) {
+      yaw -= (e.clientX - lastX) * .008;
+      pitch = Math.max(-1.22, Math.min(1.15, pitch - (e.clientY - lastY) * .006));
+      lastX = e.clientX;
+      lastY = e.clientY;
+      send();
+    },
+    up() {},
+  });
   const options = { signal: controller.signal };
   // Space holds the breath: it must not also press the focused USE button (which would crawl out of the spot).
   const breathKey = (e: KeyboardEvent) => {
@@ -658,34 +648,33 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       send();
     }, { signal: controller.signal });
   }
-  use.onpointerdown = (e) => {
-    press();
-    use.setPointerCapture(e.pointerId);
-    send();
-  };
-  use.onpointerup = use.onpointercancel = use.onlostpointercapture = () => {
-    if (!pressing) return;
-    // The click (tap()) comes after this: keep pressAt, drop only the grip.
-    release();
-    send();
-  };
-  circle.onpointerdown = (e) => {
-    breathing = true;
-    rest = { x: e.clientX, y: e.clientY };
-    circle.setPointerCapture(e.pointerId);
-    lungs.classList.add('held');
-    send();
-  };
-  // A thumb that slides off the spot it rested on lets the breath go.
-  circle.onpointermove = (e) => {
-    if (breathing && Math.hypot(e.clientX - rest.x, e.clientY - rest.y) > 26) circle.onpointerup!(e);
-  };
-  circle.onpointerup = circle.onpointercancel = circle.onlostpointercapture = () => {
-    if (!breathing) return;
-    breathing = false;
-    lungs.classList.remove('held');
-    send();
-  };
+  holds.hold(use, {
+    down() {
+      press();
+      send();
+    },
+    up() {
+      if (!pressing) return;
+      // The click (tap()) comes after this: keep pressAt, drop only the grip.
+      release();
+      send();
+    },
+  });
+  const exhale = holds.hold(circle, {
+    down(e) {
+      breathing = true;
+      rest = { x: e.clientX, y: e.clientY };
+      lungs.classList.add('held');
+      send();
+    },
+    // A thumb that slides off the spot it rested on lets the breath go.
+    move(e) { if (Math.hypot(e.clientX - rest.x, e.clientY - rest.y) > 26) exhale(); },
+    up() {
+      breathing = false;
+      lungs.classList.remove('held');
+      send();
+    },
+  });
   const interval = setInterval(send, TICK_MS);
 
   const lag = lateness();

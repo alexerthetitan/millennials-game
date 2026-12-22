@@ -1,7 +1,8 @@
 import type { Connection } from './connection.ts';
 import { monitor } from './strings.ro.ts';
 
-export function metrics(root: HTMLElement, socket: Connection) {
+/** `lost`: a phone's count of touches whose end went missing (M-047). */
+export function metrics(root: HTMLElement, socket: Connection, lost?: () => number) {
   if (new URLSearchParams(location.search).get('fps') !== '1') return;
   const label = document.createElement('output');
   label.className = 'performance';
@@ -20,7 +21,7 @@ export function metrics(root: HTMLElement, socket: Connection) {
       }
       if (now - start < 500) return;
       const fps = Math.round(1000 * frames / (now - start));
-      label.textContent = monitor.metrics(fps, ping, Math.max(0, Math.round(now - received)));
+      label.textContent = monitor.metrics(fps, ping, Math.max(0, Math.round(now - received)), lost?.());
       frames = 0;
       start = now;
     },

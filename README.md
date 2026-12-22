@@ -76,7 +76,7 @@ On a laptop: WASD, Shift to run, mouse to look, E for USE, 1-5 and G for the bag
 
 ## Host view
 
-The host shows eight security cameras around a central panel with the time, the temperature and what Sebi is up to. The faces at the bottom left of a camera picture say who is in that room (with a closed eye: hidden), in the colours of the strip along its top. From 16 °C the bottom middle feed is the red room's, and during the stairwell the landing's. Add `?debug` to the host URL to show NPC debug information. Use `?fps=1` on either display for frame rate, round-trip latency and time since the last snapshot.
+The host shows eight security cameras around a central panel with the time, the temperature and what Sebi is up to. The faces at the bottom left of a camera picture say who is in that room (with a closed eye: hidden), in the colours of the strip along its top. From 16 °C the bottom middle feed is the red room's, and during the stairwell the landing's. Add `?debug` to the host URL to show NPC debug information. Use `?fps=1` on either display for frame rate, round-trip latency and time since the last snapshot. On a phone it also counts "Atingeri pierdute": touches whose end the browser never reported and the touch check had to catch.
 
 ## The apartment (M-019)
 

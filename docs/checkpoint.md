@@ -1,3 +1,8 @@
+# Run (unattended night run, 2026-12-22): M-047 the phone's stick lets go · built, NOT PROVEN until Xer's test on a real iPhone
+Card: vault Handoff/Task 47 - Phone stick lets go.md. Base commit de9a04f, one commit. Not pushed. Report: vault Codex/Reports/M-047 - report.md.
+- Code: client/hold.ts (createHolds: the stick, #look, USE and the breath circle in client/play.ts), `lost` in shared/metrics.ts ("Atingeri pierdute" on a phone with ?fps=1). Tests: tests/m047-hold.test.ts. Choices: docs/DECISIONS.md, M-047.
+- Scripts and raw logs: logs/m047/ (touch.ts: real multi-touch in Chrome, pointer events withheld on demand). Nothing to resume.
+
 # Run (unattended night run, 2026-12-22): M-040 realistic look, PART B · PARTLY DONE (a few B2 and B3 details left out)
 Card: vault Handoff/Task 40 - Realistic look, normal game.md. Base commit d058efb. Not pushed. Report: vault Codex/Reports/M-040 - report.md.
 - B1 and B2 (reflections, doors, people): d4cc043. B1 floors (stairwell pictures): 0dc9d23. B3 and B5 (TV): 9499507. B4 (phones): 0a2834c. Possessed Sebi fix: 4715075. Opus review fixes: 7f32623. Choices: docs/DECISIONS.md, M-040 part B.

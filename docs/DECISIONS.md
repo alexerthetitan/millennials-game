@@ -672,3 +672,9 @@
 - **The hall has two pairs of room pictures for reflections:** one from in front of its mirror (acts 1 and 2; from the middle of the hall the mirror was black), one from the middle, as before (act 3, `?look=old`).
 - **In act 3's look nobody has a shadow on them,** as before; in acts 1 and 2 a chin shades a neck and one person another.
 - **WebGL fallback against WebGPU, known differences:** the small lamp reflection, no grain, and the shadow on a person is looked up closer to the skin on WebGL (three's node for it takes one distance for everything).
+
+## M-047 (2026-12-22, unattended night run): the phone's stick always lets go
+- **One helper, `client/hold.ts`, for the stick, the look area, USE and the breath circle.** USE and the breath circle had the same fault (only their own pointer events ended them), so all four got the touch check instead of four copies of it.
+- **A mouse is left out of the touch check:** it makes no touches, so on a laptop with a touch screen a tap would otherwise stop it.
+- **"Atingeri pierdute" waits 300 ms** for the pointer event before it counts, so a late event is not called lost. A finger that a newer one replaced is not counted. If the browser loses the touch event too, nothing is counted; the next touch anywhere then frees the stick.
+- **Left as the card has it:** with two fingers on the same control, the newer one lifted and its pointer event lost, the control stays held until the other finger lifts too or a new touch takes over.
