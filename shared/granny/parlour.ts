@@ -7,7 +7,7 @@ import { solid } from '../lowpoly.ts';
 import { frozen, roundNow } from '../pause.ts';
 import type { Snapshot } from '../protocol.ts';
 import { GRANNY_FILMS, HZ } from '../constants.ts';
-import { candle, filmAt, lampLevel, pose, possessed, tickClock, type Adverts, type Clip } from './act.ts';
+import { candle, SWAP, filmAt, lampLevel, pose, possessed, tickClock, torchLevel, type Adverts, type Clip } from './act.ts';
 import { grannyLight, litBy } from './light.ts';
 import type { Granny } from './model.ts';
 
@@ -138,7 +138,7 @@ export function createParlour(phone: boolean) {
   cold.position.set(GRANNY.set.x + .7 * Math.sin(GRANNY.set.yaw), .013, GRANNY.set.z + .7 * Math.cos(GRANNY.set.yaw));
 
   // ── Herself ────────────────────────────────────────────────────────────────────────────────────────────────────
-  let granny: Granny | undefined, p: Adverts | undefined, lamp: number | undefined;
+  let granny: Granny | undefined, p: Adverts | undefined, lamp: number | undefined, torch = 1;
   const clock = tickClock(), at = { x: 0, z: 0, yaw: 0, set: false };
   let now: { clip: Clip; time: number; seat: number } | undefined, from: typeof now, changed = 0, last = 0, wasDark = false;
   const spot = new THREE.Vector3(), glass = new THREE.Vector3(GRANNY.set.x + .3 * Math.sin(GRANNY.set.yaw), top + .25, GRANNY.set.z + .3 * Math.cos(GRANNY.set.yaw));
@@ -155,14 +155,18 @@ export function createParlour(phone: boolean) {
     const puzzle = state.phase === 'playing' ? state.stairs?.puzzle : undefined;
     p = puzzle?.kind === 'adverts' ? puzzle : undefined;
     lamp = undefined;
+    torch = 1;
     const ms = roundNow(), dt = Math.min(.1, (ms - last) / 1000);
     last = ms;
     if (!p) { drive(undefined, 0); now = from = undefined; at.set = false; return; }
     const s = clock(state.tick, ms), t = Math.max(0, s - p.since / HZ), g = p.granny, dark = possessed(p, t), on = lampLevel(p, t, state.calm);
     if (on < 1) lamp = on;
+    torch = torchLevel(p, t, state.calm);
     drive(p, s - p.film.at / HZ);
     // The films' own brightness, seen on her and on the floor: it moves a little, never in jumps.
-    const tv = on * (.86 + .14 * Math.sin(s * 2.3) * Math.sin(s * 1.1 + 1)), flame = dark ? candle(s) : 0;
+    const tv = on * (.86 + .14 * Math.sin(s * 2.3) * Math.sin(s * 1.1 + 1)), 
+      // The candle catches as the dark ends: what it lights first is already the other one.
+      flame = dark && !(p.tv === 'warn' && t < SWAP + .08) ? candle(s) : 0;
     picture.color.setScalar(level.screen * Math.min(1, on * 1.1));
     if (!at.set) Object.assign(at, { x: g.x, z: g.z, yaw: g.yaw, set: true });
     const k = 1 - Math.exp(-dt * 14), turn = Math.atan2(Math.sin(g.yaw - at.yaw), Math.cos(g.yaw - at.yaw));
@@ -204,6 +208,8 @@ export function createParlour(phone: boolean) {
     group, textures: [blank, soft] as THREE.Texture[], update, show, dispose,
     /** Her lamp's level while it fails, undefined when it is steady. */
     get lamp() { return lamp; },
+    /** What is left of the torches near her, 0 to 1. */
+    get torch() { return torch; },
     /** Her model, once it has been drawn (world.ts useGranny). */
     seat(it: Granny) { granny = it; group.add(it.root); },
   };

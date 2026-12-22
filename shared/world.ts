@@ -182,11 +182,14 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
   function setTorch(gain: number) {
     if (gain === torchGain) return;
     torchGain = gain;
-    if (horror && !security && !spectator) TORCH.value = gain;
+    beam();
   }
+  /** M-049: what is left of the torch while Bunica changes. */
+  let failing = 1;
+  function beam() { TORCH.value = horror && !security && !spectator ? torchGain * failing : 0; }
   function setHorror(on: boolean) {
     horror = on;
-    TORCH.value = on && !security && !spectator ? torchGain : 0;
+    beam();
     // Every baked surface's lightmap curve and the tone mapping (look.ts): uniforms only.
     setLook(on);
     refill();
@@ -395,6 +398,9 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     const signs = sebi?.cycle?.phase === 'signs' ? roomAt(sebi) : undefined;
     // M-049: Bunica's lamp fails: for that second it goes before his signs.
     const hers = stairs?.parlour.lamp;
+    // And the torch with it, in her room and at its door.
+    const left = eyeRoom === 'living' || eyeRoom === 'hall' ? stairs?.parlour.torch ?? 1 : 1;
+    if (left !== failing) { failing = left; beam(); }
     if (hers !== undefined) flicker('living', hers);
     else flicker(signs, signs ? flickerLevel(roundNow(), state.calm && STEADY_DIM.room) : 1);
     if (sebi) {

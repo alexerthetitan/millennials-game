@@ -130,7 +130,8 @@ export async function loadGranny(profile: GrannyProfile, renderer: object, trans
     face(possessed: boolean, glow: number, t: number) {
       if (possessed !== isDark) { isDark = possessed; cloth!.map = possessed ? dark : good; }
       heads[0].visible = !possessed;
-      heads[1].visible = candle.visible = flame.visible = possessed;
+      heads[1].visible = candle.visible = possessed;
+      flame.visible = possessed && glow > 0;
       if (!possessed) return;
       for (const m of wax) m.emissive.set('#ff8a3a').multiplyScalar(.55 * glow);
       root.updateWorldMatrix(true, true);

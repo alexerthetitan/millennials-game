@@ -29,6 +29,13 @@ export function lampLevel(p: Adverts, t: number, calm = false) {
   if (p.tv === 'show' && p.breaks) return calm ? Math.min(1, .04 + t) : steps(BACK, t);
   return 1;
 }
+/** The phones' torches in and before her room: out for the same moment, or they would show her change. */
+export function torchLevel(p: Adverts, t: number, calm = false) {
+  const up = (from: number, seconds: number) => Math.max(0, Math.min(1, (t - from) / seconds));
+  if (p.tv === 'warn') return calm ? t < SWAP ? 1 - up(0, SWAP - .02) : up(SWAP + .1, .6) : t >= .42 && t < .6 ? 0 : 1;
+  if (p.tv === 'show' && p.breaks) return calm ? up(0, 1) : t < .16 ? 0 : 1;
+  return 1;
+}
 export const possessed = (p: Adverts, t: number) => p.tv === 'adverts' || p.tv === 'warn' && t >= SWAP;
 
 /** The clip and its second; `t` since the TV's change, `at` since hers. `seat`: how much of her is still on the chair. */

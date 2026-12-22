@@ -7,7 +7,7 @@ import type { Adverts } from '../server/granny.ts';
 import { Room } from '../server/room.ts';
 import type { ThermalRound } from '../server/thermal.ts';
 import { ACTS, GRANNY_FILMS, GRANNY_TIMES as T, HZ, PUZZLE, WALK_SPEED } from '../shared/constants.ts';
-import { filmAt, headTime, heardAt, lampLevel, pose, possessed, SWAP, type Adverts as View } from '../shared/granny/act.ts';
+import { filmAt, headTime, heardAt, lampLevel, pose, possessed, SWAP, torchLevel, type Adverts as View } from '../shared/granny/act.ts';
 import { ghostLine, puzzleLine, whoKnows } from '../shared/highlight.ts';
 import { doors, FRONT_OPEN, landmarks, roomAt, stairPoints, type Point } from '../shared/level/apartment.ts';
 import { blocked, distanceTo, move } from '../shared/level/motion.ts';
@@ -273,6 +273,10 @@ test('the picture: she changes in the dark, never more than three flashes a seco
     granny: { act: 'sit', since: 0, ...GRANNY.stand, yaw: 0, look } });
   assert.ok(!possessed(view('warn'), SWAP - .01) && possessed(view('warn'), SWAP) && possessed(view('adverts'), 9) && !possessed(view('show'), 0));
   assert.ok(lampLevel(view('warn'), SWAP) < .06 && lampLevel(view('show'), 0) < .06);
+  for (const calm of [false, true]) {
+    assert.ok(torchLevel(view('warn'), SWAP, calm) < .02 && torchLevel(view('show'), 0, calm) === 0, 'nor does a torch show it');
+    assert.ok(torchLevel(view('warn'), 1.2, calm) > .99 && torchLevel(view('adverts'), 0, calm) === 1);
+  }
   assert.equal(lampLevel({ ...view('show'), breaks: 0 }, 0), 1, 'nothing to come back from');
   for (const calm of [false, true]) for (const tv of ['warn', 'show'] as const) {
     let ups = 0, was = lampLevel(view(tv), 0, calm);
