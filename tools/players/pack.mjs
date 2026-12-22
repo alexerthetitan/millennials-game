@@ -3,10 +3,12 @@
 //                                   192 px glow map per material: their own colours with black lifted and white held
 //                                   down, for the night cameras (its strength is 0 in the file, the round sets it)
 //   shared/players/phone/<id>.glb   every map 512
+//   shared/players/slap/<id>.glb    M-058: the slaps, clips only (skeleton, no mesh), the same file for the TV and the phones;
+//                                   and table.ts, the numbers of slaps.json
 // KTX2 (Basis), meshopt-compressed, quantized; every clip kept; no scale changed.
 // Never simplify these meshes (gltf-transform / meshopt `simplify`): it opens holes in the shirts. They were reduced in
 // Blender already. The round and the win scene use the same files (shared/players/models.ts).
-// Run: node tools/players/pack.mjs [tv|phone] [id ...]   (needs `basisu`, `ffmpeg` and `npm install` in tools/gltf, like tools/gltf/pack.mjs)
+// Run: node tools/players/pack.mjs [tv|phone|slap] [id ...]   (needs `basisu`, `ffmpeg` and `npm install` in tools/gltf, like tools/gltf/pack.mjs)
 // SRC=<folder with Characters/ and Cutscene-M037/> to read another copy.
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
@@ -21,13 +23,13 @@ const repo = join(here, '..', '..');
 const require = createRequire(join(repo, 'tools', 'gltf', 'package.json'));
 const { NodeIO } = require('@gltf-transform/core');
 const { ALL_EXTENSIONS, EXTMeshoptCompression, KHRTextureBasisu } = require('@gltf-transform/extensions');
-const { dedup, prune, quantize, reorder } = require('@gltf-transform/functions');
+const { dedup, prune, quantize, reorder, resample } = require('@gltf-transform/functions');
 const { MeshoptEncoder } = require('meshoptimizer');
 
 const SRC = process.env.SRC ?? '/Volumes/Xer/Millenials/Ress/Art';
 const wanted = process.argv.slice(2);
-const profile = wanted[0] === 'phone' ? 'phone' : 'tv';
-if (['tv', 'phone'].includes(wanted[0])) wanted.shift();
+const profile = ['phone', 'slap'].includes(wanted[0]) ? wanted[0] : 'tv';
+if (['tv', 'phone', 'slap'].includes(wanted[0])) wanted.shift();
 const phone = profile === 'phone';
 const OUT = process.env.OUT ?? join(repo, 'shared', 'players', profile);
 const player = (id) => join(SRC, 'Characters', 'Players-M060', `${id}_${profile}.glb`);
@@ -69,7 +71,46 @@ function basis(texture, face, id) {
 await MeshoptEncoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder });
 mkdirSync(OUT, { recursive: true });
-for (const [id, file] of Object.entries(FILES)) {
+/** M-058. Every bone keeps its track, the still ones too: without one it would fall back to the rest pose. */
+async function slaps() {
+  const from = join(SRC, 'Characters', 'Slaps-M058'), ids = ['alex', 'rada', 'marica', 'klax'];
+  const { start, hit, end, distance } = JSON.parse(readFileSync(join(from, 'slaps.json'), 'utf8'));
+  for (const id of ids) {
+    if (wanted.length && !wanted.includes(id)) continue;
+    const doc = await io.read(join(from, `${id}_slap.glb`)), root = doc.getRoot();
+    const clips = root.listAnimations(), names = clips.map((clip) => clip.getName()).sort().join();
+    const want = ['SlapFaceHit', 'SlapBackHit', ...ids.filter((o) => o !== id).flatMap((o) => [`SlapFace_${o}`, `SlapBack_${o}`])].sort().join();
+    if (names !== want) throw new Error(`${id}: ${names}`);
+    for (const clip of clips) for (const channel of clip.listChannels()) {
+      if (channel.getSampler().getInterpolation() === 'CUBICSPLINE') linear(doc, channel.getSampler(), channel.getTargetPath() === 'rotation');
+    }
+    const tracks = clips.map((clip) => clip.listChannels().length);
+    await doc.transform(resample({ tolerance: 1e-6 }), dedup(), prune({ keepLeaves: true }));
+    if (clips.some((clip, i) => clip.listChannels().length !== tracks[i])) throw new Error(`${id}: a track is gone`);
+    doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.FILTER });
+    const out = join(OUT, `${id}.glb`);
+    await io.write(out, doc);
+    console.log(profile, id, clips.length, 'clips,', tracks[0], 'tracks,', (statSync(out).size / 1e6).toFixed(2), 'MB');
+  }
+  const rows = (side) => Object.entries(distance[side]).map(([by, to]) => `    ${by}: { ${Object.entries(to).map(([who, d]) => `${who}: ${d}`).join(', ')} },`).join('\n');
+  writeFileSync(join(OUT, 'table.ts'), `// M-058, written by tools/players/pack.mjs slap (slaps.json): the slaps' clock in clip seconds, and how far apart the two stand,
+// in metres: distance[side][slapper][slapped].
+import type { Character } from '../../constants.ts';
+
+export type SlapSide = 'face' | 'back';
+type Pairs = { readonly [by in Character]: { readonly [to in Character]?: number } };
+export const SLAP_CLIP: { readonly start: number; readonly hit: number; readonly end: number; readonly distance: { readonly [side in SlapSide]: Pairs } } = {
+  start: ${start}, hit: ${hit}, end: ${end},
+  distance: { face: {
+${rows('face')}
+  }, back: {
+${rows('back')}
+  } },
+};
+`);
+}
+if (profile === 'slap') await slaps();
+else for (const [id, file] of Object.entries(FILES)) {
   if (wanted.length && !wanted.includes(id)) continue;
   const doc = await io.read(file);
   const root = doc.getRoot();
