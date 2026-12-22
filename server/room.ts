@@ -13,7 +13,7 @@ import type { AditaSound } from '../shared/adita/lines.ts';
 import { LINE_SECONDS } from '../shared/voice-lines.ts';
 import { MODES, modeById, type Mode } from '../shared/modes.ts';
 import { allTargets, BARRICADE_DOOR, BLEED_ROOM, buildPoint, containerById, fusePoint, TRAP_ROOM, type BuildId, type ItemKind } from '../shared/level/items.ts';
-import { CHARACTERS, CHECK, degreeTicksFor, GHOST, HABIT, HEAT, HZ, ITEMS, LURE, NOTEBOOK, PUZZLE, REDROOM, RESERVE_MS, RUN, STAIRS, STARS, WALK_SPEED, type Character } from '../shared/constants.ts';
+import { CHARACTERS, CHECK, degreeTicksFor, GHOST, HABIT, HEAT, HZ, ITEMS, LOADING_MS, LURE, NOTEBOOK, PUZZLE, REDROOM, RESERVE_MS, RUN, STAIRS, STARS, WALK_SPEED, type Character } from '../shared/constants.ts';
 import { CLOTHES_FROM, doors, FRONT_OPEN, furniture, heaters, inRed, landmarks, mountPoint, onStairs, RED, roomAt, rooms, spawns, stairPoints, type RoomId } from '../shared/level/apartment.ts';
 import { approach, blocked, canHide, freeNear, distanceTo, doorsInReach, exitSpot, fixturesInReach, move, nearby, pieceRoom, RADIUS, targetsInView, throughWall,
   windowInReach, type Scene } from '../shared/level/motion.ts';
@@ -181,23 +181,29 @@ export class Room {
     if (!this.waiting) for (const session of this.sessions.values()) session.droppedAt = undefined;
   }
 
-  /** Frees characters whose 15 s ran out. True when the TV needs a fresh snapshot. */
+  /** What is left of a dropped player's time, in ms: until their character is free (lobby, level select), or until the
+   *  others start without them (loading, M-046: the seat stays). */
+  private left(droppedAt: number) {
+    return (this.phase === 'loading' ? LOADING_MS : RESERVE_MS) - (this.now() - droppedAt);
+  }
+
+  /** Frees characters whose time ran out. True when the TV needs a fresh snapshot. */
   sweep() {
     if (!this.waiting) return false;
     let changed = false;
     for (const [token, session] of this.sessions) {
       if (session.droppedAt === undefined) continue;
-      const left = RESERVE_MS - (this.now() - session.droppedAt);
-      if (left <= 0) {
+      const left = this.left(session.droppedAt);
+      if (left <= 0 && this.phase !== 'loading') {
         this.sessions.delete(token);
         changed = true;
         continue;
       }
-      const seconds = Math.ceil(left / 1000);
+      const seconds = Math.max(0, Math.ceil(left / 1000));
       if (seconds !== session.shown) changed = true;
       session.shown = seconds;
     }
-    // Loading: a READY still missing may have just been freed.
+    // Loading: the READY still missing may be one nobody waits for any longer.
     return this.launch() || changed;
   }
 
@@ -250,7 +256,8 @@ export class Room {
     return { ok: true };
   }
 
-  disconnect(socket: string) {
+  /** `silent`: ms the phone had already said nothing when its connection was given up. */
+  disconnect(socket: string, silent = 0) {
     const match = this.find(socket);
     if (!match) return;
     match[1].input = undefined;
@@ -266,7 +273,7 @@ export class Room {
       if (this.playing) this.spill(match[1]);
       // M-042: what this phone alone knew goes to another one at once.
       this.confide();
-      if (this.waiting) match[1].droppedAt = this.now();
+      if (this.waiting) match[1].droppedAt = this.now() - silent;
     } else this.sessions.delete(match[0]);
   }
 
@@ -346,14 +353,20 @@ export class Room {
     return true;
   }
 
-  /** Loading: the round starts once every seated player is connected and READY. A player who dropped holds the
-   *  start for the lobby's 15 s (back with the same code, or freed by sweep()); no seat left goes back to the lobby.
+  /** Loading: the round starts once every connected player is READY. A player who dropped holds the start for
+   *  LOADING_MS; then it starts without them, and their token brings them back into it as who they were (M-046). With
+   *  nobody connected there is no round to start: after RESERVE_MS back to the lobby, where sweep() frees the seats.
    *  True when the phase changed. */
   private launch() {
     if (this.phase !== 'loading') return false;
     const seated = [...this.sessions.values()].filter((s) => s.character);
     if (!seated.length) { this.setPhase('lobby'); return true; }
-    if (!seated.every((s) => s.ready && s.socket !== null)) return false;
+    if (seated.every((s) => s.socket === null)) {
+      if (seated.some((s) => this.now() - (s.droppedAt ?? this.now()) < RESERVE_MS)) return false;
+      this.setPhase('lobby');
+      return true;
+    }
+    if (!seated.every((s) => s.socket !== null ? s.ready : s.droppedAt !== undefined && this.left(s.droppedAt) <= 0)) return false;
     return this.start().ok;
   }
 
@@ -1489,7 +1502,7 @@ export class Room {
       knockAt, pingAt, exiting, device, valve, items, ready, loaded }) => {
       if (!character) return [];
       const reconnect = droppedAt === undefined ? undefined
-        : Math.max(0, Math.ceil((RESERVE_MS - (this.now() - droppedAt)) / 1000));
+        : Math.max(0, Math.ceil(this.left(droppedAt) / 1000));
       const frozen = this.phase === 'playing' && this.sebi?.frozen() === character;
       const held = !frozen ? {} : { held: this.sebi?.lecture ? 'lecture' as const : 'ear' as const };
       return [{ character, ack, connected: socket !== null, ...pose, ...(reconnect === undefined ? {} : { reconnect }), ...held,

@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
 import { networkInterfaces } from 'node:os';
 import { PORT, TICK_MS } from '../shared/constants.ts';
-import { bind, type Hub } from './bind.ts';
+import { bind, HEARTBEAT, type Hub } from './bind.ts';
 import { Room } from './room.ts';
 import { readLayout, watchLayout } from './layout.ts';
 import { currentLayout, useLayout } from '../shared/level/layout.ts';
@@ -31,6 +31,7 @@ const http = createServer();
 const io: Hub = new Server(http, {
   cors: { origin: /^http:\/\/[^/]+:517[34]$/ },
   maxHttpBufferSize: 8192,
+  ...HEARTBEAT,
 });
 // M-025: the furniture layout from the F2 editor, before the first page connects; a saved change reaches every page.
 useLayout(readLayout());

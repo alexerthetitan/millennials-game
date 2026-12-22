@@ -6,10 +6,13 @@ interface Peer {
   id: string;
   /** `address` and the user agent are absent in tests (fake peers). */
   handshake: { address?: string; headers: { origin?: string; 'user-agent'?: string } };
-  on<K extends keyof Commands | 'disconnect'>(name: K, handler: (Commands & { disconnect: () => void })[K]): void;
+  on<K extends keyof Commands | 'disconnect'>(name: K, handler: (Commands & { disconnect: (reason?: string) => void })[K]): void;
   emit<K extends keyof Events>(name: K, ...args: Parameters<Events[K]>): void;
   join(channel: string): void;
 }
+
+/** socket.io's heartbeat (index.ts): a phone that says nothing for `pingTimeout` ms after a ping is gone. */
+export const HEARTBEAT = { pingInterval: 10_000, pingTimeout: 20_000 } as const;
 
 export interface Hub {
   on(event: 'connection', handle: (peer: Peer) => void): void;
@@ -145,10 +148,11 @@ export function bind(io: Hub, room: Room, url: string, qr: string, { layout }: {
       room.quit(peer.id);
       publish();
     });
-    peer.on('disconnect', () => {
+    peer.on('disconnect', (reason) => {
       phones.delete(peer.id);
       room.prepared(peer.id, false);
-      room.disconnect(peer.id);
+      // M-046: a phone that locks often closes nothing: its time counts from the ping it did not answer.
+      room.disconnect(peer.id, reason === 'ping timeout' ? HEARTBEAT.pingTimeout : 0);
       publish();
     });
   });

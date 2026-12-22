@@ -24,12 +24,12 @@ function setup() {
   };
 }
 
-test('lobby: a dropped player who returns within 15 s keeps the character', () => {
+test('lobby: a dropped player who returns within 60 s keeps the character', () => {
   const { room, tokens, wait, seat } = setup();
   room.disconnect('one');
-  assert.equal(seat('alex')?.reconnect, 15);
-  wait(10_000);
-  assert.equal(seat('alex')?.reconnect, 5);
+  assert.equal(seat('alex')?.reconnect, 60);
+  wait(50_000);
+  assert.equal(seat('alex')?.reconnect, 10);
   assert.equal(room.join('three', code).ok, true);
   assert.equal(room.pick('three', 'alex').ok, false, 'reserved character cannot be taken');
   const back = room.join('one-again', code, tokens.one);
@@ -41,7 +41,7 @@ test('lobby: a dropped player who returns within 15 s keeps the character', () =
   assert.equal(seat('alex')?.connected, true, 'a returned player is never timed out');
 });
 
-test('lobby: after 15 s the character is free for another phone and the old token is new', () => {
+test('lobby: after 60 s the character is free for another phone and the old token is new', () => {
   const { room, tokens, wait, seat } = setup();
   room.disconnect('one');
   assert.equal(wait(RESERVE_MS - 1), true);
@@ -55,7 +55,7 @@ test('lobby: after 15 s the character is free for another phone and the old toke
   assert.equal(late.character, null, 'an expired token joins as a new player');
 });
 
-test('level select uses the same 15 s and a player without a character leaves at once', () => {
+test('level select uses the same 60 s and a player without a character leaves at once', () => {
   const { room, wait, seat } = setup();
   assert.equal(room.join('watcher', code).ok, true);
   assert.equal(room.navigate('select').ok, true);
@@ -89,7 +89,7 @@ test('in game: no timer; a player who returns after 60 s gets character and pose
   assert.deepEqual([after.x, after.z, after.yaw], [before.x, before.z, before.yaw]);
 });
 
-test('results keep absent players; going back to the lobby starts their 15 s then', () => {
+test('results keep absent players; going back to the lobby starts their 60 s then', () => {
   const { room, tokens, wait, seat } = setup();
   assert.equal(room.start().ok, true);
   room.disconnect('two');
@@ -98,7 +98,7 @@ test('results keep absent players; going back to the lobby starts their 15 s the
   wait(120_000);
   assert.equal(seat('rada')?.reconnect, undefined, 'no timer on the result screen');
   assert.equal(room.navigate('lobby').ok, true);
-  assert.equal(seat('rada')?.reconnect, 15);
+  assert.equal(seat('rada')?.reconnect, 60);
   wait(RESERVE_MS - 1000);
   assert.equal(seat('rada')?.reconnect, 1);
   const back = room.join('two-again', code, tokens.two);
@@ -134,6 +134,6 @@ test('the server publishes the TV countdown once a second and the freed seat', (
   sent.length = 0;
   for (let ms = 0; ms <= RESERVE_MS; ms += 1000 / HZ) { clock = ms; tick(); }
   const countdown = sent.map((s) => s.players[0]?.reconnect);
-  assert.deepEqual(countdown, [15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, undefined]);
+  assert.deepEqual(countdown, [...Array.from({ length: 60 }, (_, i) => 60 - i), undefined]);
   assert.equal(sent.at(-1)!.players.length, 0);
 });

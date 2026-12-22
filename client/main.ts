@@ -8,6 +8,7 @@ import './glass.css';
 import './page.css';
 import { setupInstall } from './install.ts';
 import { play } from './play.ts';
+import { keepAwake } from './awake.ts';
 import { helpButton, helpSheet, setPages, type Sheet } from './help.ts';
 import { device, force, forced, watchInput } from './device.ts';
 import { app, avatar, brandLogo, chevron } from '../shared/lobby.ts';
@@ -45,6 +46,7 @@ const saved = {
   },
   forget() { localStorage.removeItem('room'); },
 };
+const awake = keepAwake();
 connect((socket) => {
   let code = saved.room();
   let me: Character | null = null;
@@ -96,6 +98,7 @@ connect((socket) => {
       }
       me = result.character;
       code = value;
+      awake.start();
       showLogo(true);
       socket.emit('device', device());
       adita?.announce();
@@ -200,6 +203,7 @@ connect((socket) => {
   // seat waits as for a dropped phone, and the saved token brings the player back to it with the same code.
   function quit() {
     socket.emit('quit');
+    awake.stop();
     receive?.dispose();
     receive = undefined;
     sober();

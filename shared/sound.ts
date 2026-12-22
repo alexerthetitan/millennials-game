@@ -19,8 +19,12 @@ export function audio() {
     master.connect(house).connect(context.destination);
     // iPhones: play with the ringer switch on silent too (Safari 16.4+; ignored elsewhere).
     try { (navigator as unknown as { audioSession?: { type: string } }).audioSession!.type = 'playback'; } catch { /* Not there. */ }
-    const resume = () => { if (context!.state === 'suspended') void context!.resume(); };
-    for (const type of ['pointerdown', 'keydown', 'touchend'] as const) addEventListener(type, resume, { passive: true });
+    // M-046: whatever it is that is not `running`: after a locked screen or a call iOS says `interrupted`. In every tap,
+    // and as soon as the page is seen again.
+    const resume = () => { if (context!.state !== 'running') void context!.resume().catch(() => {}); };
+    for (const type of ['pointerdown', 'keydown', 'touchend', 'click'] as const) addEventListener(type, resume, { passive: true });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) resume(); });
+    addEventListener('pageshow', resume);
     resume();
   }
   return { context, out: master! };

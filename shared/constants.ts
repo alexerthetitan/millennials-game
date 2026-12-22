@@ -9,7 +9,9 @@ export const WALK_SPEED = 2;
 export const RUN = { threshold: .62 } as const;
 export const EYE_HEIGHT = 1.53;
 /** Lobby and level select keep a dropped player's character this long. */
-export const RESERVE_MS = 15_000;
+export const RESERVE_MS = 60_000;
+/** M-046: the loading screen waits this long for a dropped phone; the round then starts without it and its seat stays. */
+export const LOADING_MS = 45_000;
 
 /** The round's temperature (M-026, core loop v3: hold-to-heat is gone; open radiators heat, see HEAT). */
 export const ROUND = {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Room } from '../server/room.ts';
-import { RESERVE_MS } from '../shared/constants.ts';
+import { LOADING_MS, RESERVE_MS } from '../shared/constants.ts';
 
 // M-030 step 11: mode screen → lobby → loading screen → READY → round (the real server's flow).
 
@@ -42,7 +42,7 @@ test('START opens the loading screen; the round starts when every connected play
   assert.equal(room.snapshot().players.every((p) => p.ready === undefined), true, 'READY is only shown while loading');
 });
 
-test('a phone that drops while loading holds the start for its 15 s: back with its token it loads again, or it is freed', () => {
+test('a phone that drops while loading holds the start for 45 s: back with its token it loads again, or the others start', () => {
   let now = 0;
   const room = new Room('FLOW', () => now, { flow: true });
   room.chooseMode('heat');
@@ -51,10 +51,10 @@ test('a phone that drops while loading holds the start for its 15 s: back with i
   room.navigate(1);
   room.ready('b');
   room.disconnect('b');
-  assert.equal(room.snapshot().players.find((p) => p.character === 'rada')?.reconnect, 15, 'the lobby rule: 15 s');
+  assert.equal(room.snapshot().players.find((p) => p.character === 'rada')?.reconnect, 45, 'M-046: 45 s');
   room.ready('a');
   room.sweep();
-  assert.equal(room.snapshot().phase, 'loading', 'a dropped player holds the start while its 15 s run');
+  assert.equal(room.snapshot().phase, 'loading', 'a dropped player holds the start while its 45 s run');
   const back = room.join('b2', 'FLOW', rada);
   assert.ok(back.ok && back.character === 'rada', 'the same token takes the seat back');
   assert.equal(room.snapshot().players.find((p) => p.character === 'rada')?.ready, false, 'a reloaded page loads again');
@@ -68,10 +68,10 @@ test('a phone that drops while loading holds the start for its 15 s: back with i
   freed.navigate(1);
   freed.ready('a');
   freed.disconnect('b');
-  now += RESERVE_MS + 1;
+  now += LOADING_MS + 1;
   freed.sweep();
-  assert.equal(freed.snapshot().phase, 'playing', 'the 15 s ran out: the seat is freed and the READY rest start');
-  assert.deepEqual(freed.snapshot().players.map((p) => p.character), ['alex']);
+  assert.equal(freed.snapshot().phase, 'playing', 'the 45 s ran out: the READY rest start');
+  assert.deepEqual(freed.snapshot().players.map((p) => p.connected), [true, false], 'rada keeps her seat');
 
   const empty = new Room('FLOW', () => now, { flow: true });
   empty.chooseMode('heat');
@@ -82,7 +82,7 @@ test('a phone that drops while loading holds the start for its 15 s: back with i
   assert.equal(empty.snapshot().phase, 'loading', 'a solo player who reloads keeps the loading screen');
   now += RESERVE_MS + 1;
   empty.sweep();
-  assert.equal(empty.snapshot().phase, 'lobby', 'nobody left after 15 s: back to the lobby');
+  assert.equal(empty.snapshot().phase, 'lobby', 'nobody left after 60 s: back to the lobby');
 });
 
 test('the TV can go back from the loading screen to the lobby; replay goes through the loading screen again', () => {

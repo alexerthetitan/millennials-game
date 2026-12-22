@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Room } from '../server/room.ts';
 import type { ThermalRound } from '../server/thermal.ts';
-import { RESERVE_MS, ROUND } from '../shared/constants.ts';
+import { LOADING_MS, RESERVE_MS, ROUND } from '../shared/constants.ts';
 
 // M-030 step 11 (tester): the flow's server rules that tests/m030-flow.test.ts does not pin down.
 
@@ -86,7 +86,7 @@ test('quit during loading frees the seat at once; the READY ones then start on t
   assert.equal(phase(room), 'playing', 'the server tick (sweep) starts it');
 });
 
-test('a phone that drops during loading holds the start; back before 15 s it is on the loading screen, READY reset', () => {
+test('a phone that drops during loading holds the start; back before 45 s it is on the loading screen, READY reset', () => {
   let now = 0;
   const room = new Room('FLOW', () => now, { flow: true });
   room.chooseMode('heat');
@@ -97,7 +97,7 @@ test('a phone that drops during loading holds the start; back before 15 s it is 
   room.disconnect('b');
   room.ready('a');
   assert.equal(phase(room), 'loading', 'rada dropped: alex waits for her');
-  now += RESERVE_MS - 1000;
+  now += LOADING_MS - 1000;
   room.sweep();
   assert.equal(phase(room), 'loading');
   assert.equal(room.snapshot().players.find((p) => p.character === 'rada')?.reconnect, 1);
@@ -109,11 +109,11 @@ test('a phone that drops during loading holds the start; back before 15 s it is 
   assert.equal(view?.reconnect, undefined, 'the countdown is gone');
   now += 5000;
   assert.equal(room.sweep(), false);
-  assert.equal(phase(room), 'loading', 'not freed after the old 15 s, and still not READY');
+  assert.equal(phase(room), 'loading', 'no start after the old 45 s, and still not READY');
   assert.equal(room.ready('b2'), true);
   assert.equal(phase(room), 'playing');
 });
-test('a dropped seat that is not back in 15 s is freed during loading, then the READY ones start', () => {
+test('dropped seats that are not back in 45 s are not waited for: the READY ones start, the seats stay', () => {
   let now = 0;
   const room = new Room('FLOW', () => now, { flow: true });
   room.chooseMode('heat');
@@ -126,16 +126,15 @@ test('a dropped seat that is not back in 15 s is freed during loading, then the 
   room.disconnect('c');
   room.ready('a');
   assert.equal(phase(room), 'loading', 'two seats away hold the start');
-  now = RESERVE_MS + 1;
+  now = LOADING_MS + 1;
   room.sweep();
-  assert.equal(phase(room), 'loading', 'rada freed, marica still has 3 s');
-  assert.equal(room.snapshot().players.some((p) => p.character === 'rada'), false);
-  now = RESERVE_MS + 3001;
+  assert.equal(phase(room), 'loading', 'marica still has 3 s');
+  now = LOADING_MS + 3001;
   room.sweep();
-  assert.equal(phase(room), 'playing', 'both freed: alex starts');
-  assert.deepEqual(room.snapshot().players.map((p) => p.character), ['alex']);
+  assert.equal(phase(room), 'playing', 'alex starts');
+  assert.deepEqual(room.snapshot().players.map((p) => p.character), ['alex', 'rada', 'marica']);
 });
-test('everyone drops during loading: loading stays until the 15 s run out, then the lobby', () => {
+test('everyone drops during loading: loading stays until the 60 s run out, then the lobby', () => {
   let now = 0;
   const room = new Room('FLOW', () => now, { flow: true });
   room.chooseMode('heat');
@@ -146,16 +145,16 @@ test('everyone drops during loading: loading stays until the 15 s run out, then 
   room.disconnect('b');
   now += RESERVE_MS - 200;
   room.sweep();
-  assert.equal(phase(room), 'loading', 'still waiting just before 15 s');
+  assert.equal(phase(room), 'loading', 'still waiting just before 60 s');
   assert.equal(room.join('a2', 'FLOW', alex).ok, true, 'alex can come back to it');
   room.disconnect('a2');
   now += 300;
   room.sweep();
-  assert.equal(phase(room), 'loading', "alex's new drop has its own 15 s");
-  assert.equal(room.snapshot().players.some((p) => p.character === 'rada'), false, 'rada freed');
+  assert.equal(phase(room), 'loading', "alex's new drop has its own 60 s");
   now += RESERVE_MS;
   assert.equal(room.sweep(), true);
   assert.equal(phase(room), 'lobby');
+  room.sweep();
   assert.equal(room.snapshot().players.length, 0, 'freed');
 });
 test('replay from a result goes through the loading screen again, READY reset; so does a level from the select', () => {

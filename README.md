@@ -89,7 +89,7 @@ Sebi's apartment is modelled 1:1 from the plan and the photos in Blender and loa
 
 ## Dropping out
 
-In the lobby, the level select and the loading screen a phone that drops out keeps its character for 15 seconds; the TV shows a countdown, then the character is free again. During a round and on its result screen there is no limit: reopen the page or the Home Screen app and the phone rejoins with the same character and position. What it carried falls to the floor, so the others can pick it up. The TV page can be refreshed too. **The server cannot:** if it stops, the round is lost.
+In the lobby and the level select a phone that drops out keeps its character for 60 seconds; the TV shows a countdown, then the character is free again. The loading screen waits at most 45 seconds for it; then the round starts without it, and the phone comes back into the round as the same character. During a round and on its result screen there is no limit: reopen the page or the Home Screen app and the phone rejoins with the same character and position. What it carried falls to the floor, so the others can pick it up. The TV page can be refreshed too. **The server cannot:** if it stops, the round is lost.
 
 ## Winning
 
