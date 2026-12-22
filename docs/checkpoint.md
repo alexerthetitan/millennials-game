@@ -1,10 +1,19 @@
-# Run (unattended night run, 2026-12-22): M-040 realistic look, PART A only · PART A DONE, part B open
+# Run (unattended night run, 2026-12-22): M-040 realistic look, PART B · PARTLY DONE (a few B2 and B3 details left out)
+Card: vault Handoff/Task 40 - Realistic look, normal game.md. Base commit d058efb. Not pushed. Report: vault Codex/Reports/M-040 - report.md.
+- B1 and B2 (reflections, doors, people): d4cc043. B1 floors (stairwell pictures): 0dc9d23. B3 and B5 (TV): 9499507. B4 (phones): 0a2834c. Possessed Sebi fix: 4715075. Opus review fixes: 7f32623. Choices: docs/DECISIONS.md, M-040 part B.
+- Code: shared/characters/ (light.ts and light-data.ts = Cycles' light at 165 spots and both sides of the doors, person.ts = the one material setup, WebGL), host/gpu/person.ts (the same on WebGPU), probeGain and LAMP in host/gpu/kit.ts, `others` in host/quality.ts (feeds out of focus at half rate), wallSheet() and PICTURE in shared/stairwell.ts, grainTexture() in shared/level/model.ts, DETAIL and GLOSS in look.ts, client/lighter.ts (slow phones), aimProbes() and NEW_SPOT in probes.ts. Tests: tests/m040-*.test.ts.
+- A person's WebGPU material reads its own `map` and `color` through nodes: whoever changes a material's picture must check both renderers (the possessed Sebi was lost for a few hours that way).
+- New light data after a new bake or layout: `node tools/light/points.ts > points.json`, then tools/light/bake.py (one minute).
+- Scripts: logs/m040b/ (all.sh NAME: every view beside the reference in 70 s; who.sh NAME: people; floors.ts, close.ts, round.out, perf/). Pictures before part B: logs/m040/b0.
+- Left out: eye highlights, cloth normal maps, a 2048 shadow map, doors as shadow casters (reasons in DECISIONS). Nothing to resume.
+
+# Run (unattended night run, 2026-12-22): M-040 realistic look, PART A only · DONE
 Card: vault Handoff/Task 40 - Realistic look, normal game.md. Base commit b19bd9d. Not pushed. Report: vault Codex/Reports/M-040 - report.md, status PARTLY DONE (part B missing).
 - Textures: 75652e4, fixed in 3a0461e. A1 and A2 (references, exposure): a774064. A4 (window view): 17ba3cc. A3 (new bake, Opus review fixes): 808852d. Phone doors: aa9322f. Choices: docs/DECISIONS.md, M-040.
 - Code: TONE, fill(), DOOR_LIGHT, setOldLook() in shared/level/look.ts; shared/level/tone.ts (AgX or the old curve, WebGL) and the same mix in host/gpu/wall.ts (WebGPU); ShadedByKey and view() in host/gpu/kit.ts; shared/level/view.ts (window photo); SHEEN, KEY_SHADE, lookFrom() in model.ts; probe state `old` in probes.ts. `?look=old` = the old picture. Tests: tests/m040-look.test.ts.
 - Bake: tools/blender/bake.py joins a room into one object (2 to 4 min a room at 512 samples). tools/out is the new bake; the one before it is in logs/m040/backup/. A new export needs a matching bake: never pack one without the other (tools/gltf/uvcmp.mjs compares two exports).
 - Scripts: tools/blender/reference.py; logs/m040/ (shoot.ts, shootall.sh OUT here|ROOT, measure.mjs REF A B, ref/ Cycles, before/ old game, final/ now, hitch.ts, fuse.ts, shadow.ts, perf/). For a "before" run, make a git worktree of 3a0461e and pass it as ROOT.
-- Next: part B (B1 materials and floors, B2 characters, B3 shadows, B4 phones), starting from the weakest pairs in the report.
+- Part B followed in its own run (above).
 
 # Run (unattended night run, 2026-12-22): M-041 leftovers and the full round · DONE
 Card: vault Handoff/Task 41 - Leftovers and final round.md. Base commit 01fce46. Not pushed. Report: vault Codex/Reports/M-041 - report.md.
