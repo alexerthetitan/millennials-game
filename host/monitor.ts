@@ -20,7 +20,7 @@ import type { Recorder } from './recorder.ts';
 import { createInset } from './inset.ts';
 import { createFloorSign } from './floorsign.ts';
 import { createCast, type Cast } from './win/cast.ts';
-import { playScene } from './win/scene.ts';
+import { playScene, type SceneOptions } from './win/scene.ts';
 import type { Playing } from './win/video.ts';
 import type { Character } from '../shared/constants.ts';
 import { apartmentSources } from '../shared/level/sources.ts';
@@ -328,7 +328,10 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       world.update(state);
       // One of them at a time: the win scene's people, then Adiță.
       const guest = cast?.warm() ?? world.warm();
-      if (cast) canvas.dataset.cast = cast.ready(state.players.map((p) => p.character)) ? 'ready' : 'loading';
+      if (cast) {
+        canvas.dataset.cast = cast.ready(state.players.map((p) => p.character)) ? 'ready' : 'loading';
+        canvas.dataset.after = cast.after;
+      }
       if (guest) world.scene.add(guest);
       world.scene.updateMatrixWorld();
       const offscreen = chosen.keeps(quality, !!world.model);
@@ -401,7 +404,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
 
   /** M-037: the round is won: this wall's renderer, flat and Sebi become the win scene, full screen in `panel`. The
    *  wall itself is over and frees everything when the scene ends, fails or is stopped. */
-  function film(panel: HTMLElement, who: readonly Character[], options: { from: number; calm: boolean }, onEnd: () => void,
+  function film(panel: HTMLElement, who: readonly Character[], options: SceneOptions, onEnd: () => void,
     onFail: (t: number) => void): Playing {
     const chosen = backend!, camera = cameras[LIVING];
     const draw = () => {

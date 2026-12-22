@@ -254,7 +254,8 @@ connect((socket) => {
       if (newWin) cancelMovie = celebrate(app, state, socket, recap, { photos: FACES, ending,
         // His line for the win, unless the scene or the video has said it already.
         onDrawn: (t) => { if (t < LINES_AT.L24) voice.say('L24', result); },
-        scene: filmed ? (panel, options, onEnd, onFail) => wall!.film(panel, state.participants ?? [], options, onEnd, onFail) : undefined });
+        scene: filmed ? (panel, options, onEnd, onFail) => wall!.film(panel, state.participants ?? [],
+          { ...options, spared: !!state.noScares, onScare: () => socket.emit('scared') }, onEnd, onFail) : undefined });
       else if (newEnd) recap();
       else if (!cancelMovie) showResult(oldIndex);
       return;

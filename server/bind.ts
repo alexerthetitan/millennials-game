@@ -74,6 +74,7 @@ export function bind(io: Hub, room: Room, url: string, qr: string, { layout }: {
       hosts.set(peer.id, who(peer));
       peer.on('disconnect', () => { hosts.delete(peer.id); room.prepared(peer.id, false); edit(peer.id, false); });
       peer.on('adita', (ready) => room.prepared(peer.id, ready === true));
+      peer.on('scared', () => room.scaredAfter());
       // M-039: the fourth ending comes over the recap.
       peer.on('recap', () => {
         const plan = room.recapShown();

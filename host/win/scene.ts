@@ -7,7 +7,7 @@ import type { Cast } from './cast.ts';
 import { Puppet } from './puppet.ts';
 import { dropScore, playScore } from './score.ts';
 import { pose, type Stage } from './shots.ts';
-import { createPace, skipTo, WIN_SECONDS } from './timeline.ts';
+import { AFTER, createPace, CREDITS_AT, SCARE_AT, sceneSeconds, skipTo, spare } from './timeline.ts';
 import { createTitles } from './titles.ts';
 import type { Playing } from './video.ts';
 
@@ -27,8 +27,11 @@ export interface Screen {
 /** Slower than this over a whole window, the video looks better. */
 const TOO_SLOW = { fps: 20, windowMs: 2500 } as const;
 
+/** `spared`: no scares in this room. `onScare`: once, as his face jumps at them after the credits (M-045). */
+export interface SceneOptions { from: number; calm: boolean; spared?: boolean; onScare?: () => void }
+
 export function playScene(panel: HTMLElement, screen: Screen, people: ReturnType<Cast['take']>, who: readonly Character[],
-  { from, calm }: { from: number; calm: boolean }, onEnd: () => void, onFail: (t: number) => void): Playing {
+  { from, calm, spared = false, onScare }: SceneOptions, onEnd: () => void, onFail: (t: number) => void): Playing {
   const { scene, camera, set } = screen;
   const sebi = new Puppet(set.sebi.model, set.sebi.clips, set.sebi.mixer);
   for (const [character, puppet] of people.players) puppet.root.visible = who.includes(character);
@@ -37,9 +40,9 @@ export function playScene(panel: HTMLElement, screen: Screen, people: ReturnType
   const faces = sebi.meshes.filter((mesh) => mesh.morphTargetDictionary);
   const body = (mesh: THREE.Mesh) => /Body|Hands/.test((mesh.material as THREE.Material).name);
   const stage: Stage = {
-    cast: who, camera, calm, sebi, adita: people.adita, props: people.props,
+    cast: who, camera, calm, spared, wake: people.wake, sebi, adita: people.adita, props: people.props,
     players: new Map([...people.players].filter(([character]) => who.includes(character))),
-    lights(dark, torch) { set.lights(dark, torch); set.sebi.possess(dark); },
+    lights(dark, torch, from, at) { set.lights(dark, torch, from, at); set.sebi.possess(dark); },
     door: set.door,
     face(morphs) {
       for (const mesh of faces) for (const [name, i] of Object.entries(mesh.morphTargetDictionary!)) mesh.morphTargetInfluences![i] = morphs[name] ?? 0;
@@ -52,8 +55,10 @@ export function playScene(panel: HTMLElement, screen: Screen, people: ReturnType
     headless(on) { for (const mesh of sebi.meshes) mesh.visible = !on || body(mesh); },
   };
   panel.append(screen.canvas);
-  const titles = createTitles(panel, true);
-  let active = true, t = from;
+  const titles = createTitles(panel, people.wake && { spared, calm });
+  const wakes = !!people.wake, seconds = sceneSeconds(wakes);
+  screen.canvas.dataset.after = wakes ? 'wake' : 'none';
+  let active = true, t = from, scared = false;
   let zero: number | undefined;
   let hush = () => {};
   const pace = createPace(TOO_SLOW.windowMs);
@@ -80,7 +85,7 @@ export function playScene(panel: HTMLElement, screen: Screen, people: ReturnType
     hush();
     zero = now - at * 1000;
     pace.restart(now);
-    hush = playScore(at);
+    hush = playScore(at, wakes ? { cast: who, spared } : undefined);
   }
   screen.lost(fail);
   screen.start((now) => {
@@ -89,11 +94,13 @@ export function playScene(panel: HTMLElement, screen: Screen, people: ReturnType
       // The clock starts with the first picture, not before it.
       if (zero === undefined) begin(now, from);
       t = (now - zero!) / 1000;
-      if (t >= WIN_SECONDS) { stop(); onEnd(); return; }
+      if (wakes && spared && spare(t) !== t) { t = spare(t); begin(now, t); }
+      if (t >= seconds) { stop(); onEnd(); return; }
       const fps = pace.frame(now);
       if (fps !== undefined) {
         screen.canvas.dataset.fps = fps.toFixed(1);
-        if (fps < TOO_SLOW.fps && !document.hidden) { fail(`${fps.toFixed(1)} fps`); return; }
+        // Once he is up nothing better could take over.
+        if (fps < TOO_SLOW.fps && !document.hidden && t < CREDITS_AT + AFTER.wake) { fail(`${fps.toFixed(1)} fps`); return; }
       }
       if (import.meta.env?.DEV) {
         // Dev: the screenshots and the tests hold the clock at a moment.
@@ -103,12 +110,13 @@ export function playScene(panel: HTMLElement, screen: Screen, people: ReturnType
       }
       pose(stage, t);
       titles.at(t);
+      if (wakes && !spared && !scared && t >= CREDITS_AT + SCARE_AT.from) { scared = true; onScare?.(); }
     } catch (error) { fail(error); }
   });
   return {
     skip() {
       if (!active) return;
-      const to = skipTo(t);
+      const to = skipTo(t, wakes);
       if (to === undefined) { stop(); onEnd(); }
       else { t = to; begin(performance.now(), to); }
     },

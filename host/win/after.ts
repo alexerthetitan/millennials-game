@@ -1,10 +1,12 @@
-// M-045: after "Ați câștigat!": one camera that never moves again. While the credits roll everybody leaves; Adiță stays
-// on the floor with the bill on his face. As in shots.ts, the whole picture follows from the clock alone.
+// M-045: after "Ați câștigat!": one camera that never moves again. While the credits roll everybody leaves; then Adiță
+// wakes up, takes the bill off his face, looks for the others and finds the audience. As in shots.ts, the whole picture follows from the clock alone.
 import * as THREE from 'three';
 import { exits, GET_UP, spot, STRIDE, walked, type Exit } from './leave.ts';
+import { V, type Puppet } from './puppet.ts';
 import type { Stage } from './shots.ts';
-import { AFTER } from './timeline.ts';
-import { V } from './puppet.ts';
+import { AFTER, CREDITS_AT } from './timeline.ts';
+import type { Wake } from './wake.ts';
+import { BILL, MOUTH, WAKE } from './wake/data.ts';
 
 const { clamp } = THREE.MathUtils;
 const PI = Math.PI, DEGREES = 180 / PI;
@@ -12,22 +14,20 @@ const ease = (a: number, b: number, t: number) => THREE.MathUtils.smoothstep(t, 
 
 /** Where Adiță lies (his root: the clips move him from there). */
 export const BED = { x: 9.62, z: 3.42, yaw: PI / 2, up: .012 } as const;
-/** The bill in his root's space: x, y, z, then a quaternion; flat on the floor, printed side up, at rest. */
-export type BillRow = readonly [number, number, number, number, number, number, number];
-/** On his face (the first frame of the wake-up clip). */
-const ON_FACE: BillRow = [.14, .245, -.59, -.0597, 0, 0, -.9982];
 /** The sheet's own geometry stands upright. */
 const FLAT = new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), -PI / 2);
 
 /** `t`: seconds after the title appeared, from AFTER.cut on. */
 export function after(s: Stage, t: number) {
+  // Behind the black of "The End" the scare that was left out must not show.
+  if (s.spared) t = Math.min(t, AFTER.spared);
   s.camera.near = .05;
   s.camera.position.set(11.75, 1.5, 3.4);
   s.camera.fov = 56;
   s.camera.lookAt(8.5, .65, 3.3);
   s.props.aside(true);
   exits(s.cast).forEach((exit, i) => leave(s, exit, i, t));
-  layBill(s, ON_FACE);
+  wakeUp(s, s.wake!, t);
   s.props.zs.forEach((z, i) => {
     if (t > AFTER.wake - .6) return;
     const age = (t - i * .4 + 1.6) % 1.6;
@@ -38,13 +38,35 @@ export function after(s: Stage, t: number) {
   });
 }
 
-function layBill(s: Stage, [x, y, z, ...turn]: BillRow) {
-  const { bill } = s.props;
-  s.adita.place(BED.x, BED.z, BED.yaw, BED.up);
+/** Asleep in the pose of the shots before; then his clip, the bill, the mouth and the eyes from the one clock. */
+function wakeUp(s: Stage, { puppet, face }: Wake, t: number) {
+  s.adita.root.visible = false;
+  puppet.root.visible = true;
+  // His root stays: the clip moves him.
+  puppet.place(BED.x, BED.z, BED.yaw, BED.up);
+  const since = Math.max(0, t - AFTER.wake), frame = since * WAKE.fps, now = Math.floor(frame + 1e-6);
+  if (t < AFTER.wake) puppet.clip('PassedOut', (t + CREDITS_AT) * 4 / 4.8);
+  else puppet.clip('PostCredits', Math.min(since, WAKE.seconds - .02));
+  const within = ([from, to]: readonly [number, number]) => now >= from && now < to;
+  const scare = within(WAKE.scare), last = MOUTH.length - 1, a = Math.min(now, last), b = Math.min(now + 1, last);
+  face({ mouth: MOUTH[a] + (MOUTH[b] - MOUTH[a]) * (frame - now), scare, asleep: within(WAKE.eyesClosed) });
+  layBill(s, puppet, frame);
+  if (!scare) return;
+  // The room goes dark; one cold light close under the lens.
+  s.lights(true, 7, V(11.8, 1.15, 3.15), V(11.2, 1.5, 3.4));
+  if (s.calm) return;
+  const shake = t * 60;
+  s.camera.position.y += Math.sin(shake * 1.7) * .006;
+  s.camera.position.z += Math.sin(shake) * .008;
+}
+/** The bill at `frame` of its way: on his face, in his hand, on the floor. */
+function layBill(s: Stage, him: Puppet, frame: number) {
+  const { bill } = s.props, i = Math.min(Math.floor(frame), BILL.length - 1), next = Math.min(i + 1, BILL.length - 1), k = frame % 1;
+  const [x, y, z, ...turn] = BILL[i], [x1, y1, z1, ...turn1] = BILL[next];
   bill.visible = true;
   bill.scale.setScalar(1);
-  bill.position.copy(s.adita.at(x, y, z));
-  bill.quaternion.copy(s.adita.root.quaternion).multiply(new THREE.Quaternion(...turn)).multiply(FLAT);
+  bill.position.copy(him.at(x + (x1 - x) * k, y + (y1 - y) * k, z + (z1 - z) * k));
+  bill.quaternion.copy(him.root.quaternion).multiply(new THREE.Quaternion(...turn).slerp(new THREE.Quaternion(...turn1), k)).multiply(FLAT);
 }
 
 /** One of them: stands and looks at the one on the floor, then walks out past him. */

@@ -648,8 +648,9 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     return {
       sebi,
       door(shut: boolean) { const leaf = flat.leaves.get('living'); if (leaf) leaf.visible = shut; },
-      /** The lamps on, or act 3's dark with the key light as a torch of `torch` candela from the camera's side. */
-      lights(dark: boolean, torch: number) {
+      /** The lamps on, or act 3's dark with the key light as a torch of `torch` candela from the camera's side
+       *  (or `from` there, `at` that). */
+      lights(dark: boolean, torch: number, from?: THREE.Vector3, at?: THREE.Vector3) {
         if (dark !== was) {
           was = dark;
           flat.setDark(dark ? all : []);
@@ -667,6 +668,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
           }
         }
         if (dark) lamp.light.intensity = torch;
+        if (dark && from && at) { lamp.light.position.copy(from); lamp.light.target.position.copy(at); lamp.light.updateMatrixWorld(); lamp.light.target.updateMatrixWorld(); }
       },
     };
   }

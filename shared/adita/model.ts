@@ -14,9 +14,12 @@ const FILES = {
   tv: { model: new URL('./tv/adita.glb', import.meta.url).href, head: new URL('./tv/scare-head.ktx2', import.meta.url).href, body: new URL('./tv/scare-body.ktx2', import.meta.url).href },
   phone: { model: new URL('./phone/adita.glb', import.meta.url).href, head: new URL('./phone/scare-head.ktx2', import.meta.url).href, body: new URL('./phone/scare-body.ktx2', import.meta.url).href },
 } as const;
+/** The TV's colour maps of his changed face and clothes: the scene after the credits has them too (M-045). */
+export const ADITA_SCARE_MAPS = { head: FILES.tv.head, body: FILES.tv.body } as const;
 
 const bytes = new Map<string, Promise<ArrayBuffer>>();
-function fetchModel(profile: AditaProfile) {
+/** The model's bytes, fetched once per page. */
+export function prefetchAdita(profile: AditaProfile) {
   const url = FILES[profile].model;
   let got = bytes.get(url);
   if (!got) {
@@ -68,7 +71,7 @@ function open(model: THREE.Object3D, clips: THREE.AnimationClip[]) {
 }
 const loaderFor = (renderer: object, transcoder: string) => new KTX2Loader().setTranscoderPath(transcoder).detectSupport(renderer as THREE.WebGLRenderer);
 async function parse(profile: AditaProfile, ktx2: KTX2Loader) {
-  const gltf = await new GLTFLoader().setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder).parseAsync(await fetchModel(profile), '');
+  const gltf = await new GLTFLoader().setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder).parseAsync(await prefetchAdita(profile), '');
   return { model: gltf.scene, ...open(gltf.scene, gltf.animations) };
 }
 

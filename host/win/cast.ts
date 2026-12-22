@@ -10,6 +10,7 @@ import { lipsync } from '../../shared/sebi/rig.ts';
 import { createProps, type SceneProps } from './props.ts';
 import { Puppet } from './puppet.ts';
 import { loadScore } from './score.ts';
+import { loadWake, type Wake } from './wake.ts';
 
 type Sync = Awaited<ReturnType<typeof lipsync>>;
 /** The camera wall's frames between two things drawn ahead, and how many frames each is drawn (a feed may be drawn
@@ -25,6 +26,10 @@ export function createCast(renderer: object, transcoder: string) {
   let gone = false, failed = false, busy = false;
   /** Not drawn yet: a mesh of a model at a time, the small things by the handful. */
   const cold: THREE.Object3D[][] = [];
+  /** M-045: Adiță for the scene after the credits comes last, and nothing waits for him. `late`: his meshes not drawn yet,
+   *  the ones with two looks twice. */
+  let wake: Wake | undefined, wakeFailed = false, showingLate = false;
+  const late: { mesh: THREE.Object3D; scare: boolean }[] = [];
   // Drawn ahead here: under the floor, out of every camera's sight.
   const cellar = new THREE.Group();
   cellar.position.y = -40;
@@ -44,6 +49,22 @@ export function createCast(renderer: object, transcoder: string) {
     puppet.root.updateMatrixWorld(true);
     return puppet;
   }
+  async function loadLast(loader: GLTFLoader, ktx2: KTX2Loader) {
+    await wait(400);
+    try {
+      const him = await loadWake(loader, ktx2);
+      if (gone) { him.dispose(); return; }
+      wake = him;
+      late.push(...him.puppet.meshes.map((mesh) => ({ mesh, scare: false })), ...him.twofold.map((mesh) => ({ mesh, scare: true })));
+      cellar.add(him.puppet.root);
+      him.puppet.root.updateMatrixWorld(true);
+    } catch (error) {
+      wakeFailed = true;
+      if (!gone) console.warn('win scene: nothing after the credits', error);
+    }
+  }
+  /** He can wake up: here, and drawn once in both looks. */
+  const wakeReady = () => !!wake && !late.length && !(shown && showingLate);
   async function run() {
     busy = true;
     const ktx2 = new KTX2Loader().setTranscoderPath(transcoder).detectSupport(renderer as THREE.WebGLRenderer);
@@ -71,6 +92,7 @@ export function createCast(renderer: object, transcoder: string) {
         await wait(400);
         players.set(next, await load(loader, prefetchPlayer(next, 'tv')));
       }
+      if (!wake && !wakeFailed && !gone) await loadLast(loader, ktx2);
     } catch (error) {
       // The video plays instead.
       if (!gone) { failed = true; console.warn('win scene: not ready, the video will play', error); }
@@ -88,13 +110,20 @@ export function createCast(renderer: object, transcoder: string) {
     },
     /** Everybody in `who` is here and drawn once. */
     ready(who: readonly Character[]) {
-      return !gone && !!adita && !!props && !!sync && !cold.length && !shown && who.length > 0 && who.every((c) => players.has(c));
+      return !gone && !!adita && !!props && !!sync && !cold.length && (!shown || showingLate) && who.length > 0 && who.every((c) => players.has(c));
     },
+    /** M-045: 'ready' when the scene after the credits can follow. */
+    get after() { return wakeFailed ? 'none' : wakeReady() ? 'ready' : 'loading'; },
     /** Once a frame while the wall draws: the group to add to the scene for this frame, or nothing. */
     warm(): THREE.Object3D | undefined {
       if (!shown) {
-        if (!cold.length || ++frame < EVERY) return undefined;
-        shown = cold.shift()!;
+        if (!cold.length && !late.length || ++frame < EVERY) return undefined;
+        showingLate = !cold.length;
+        if (showingLate) {
+          const { mesh, scare } = late.shift()!;
+          wake!.look(scare);
+          shown = [mesh];
+        } else shown = cold.shift()!;
         cellar.traverse((o) => { if ((o as THREE.Mesh).isMesh || (o as THREE.Sprite).isSprite) o.visible = false; });
         for (const one of shown) for (let o: THREE.Object3D | null = one; o; o = o.parent) o.visible = true;
         frame = 0;
@@ -110,13 +139,17 @@ export function createCast(renderer: object, transcoder: string) {
       const stage = new THREE.Group();
       stage.add(props!.root, adita!.root);
       for (const puppet of players.values()) stage.add(puppet.root);
+      const him = wakeReady() ? wake : undefined;
+      if (him) stage.add(him.puppet.root);
       stage.traverse((o) => { o.visible = true; });
-      return { stage, players, adita: adita!, props: props!, sync: sync! };
+      return { stage, players, adita: adita!, props: props!, sync: sync!, wake: him };
     },
     dispose() {
       gone = true;
       props?.dispose();
       adita?.dispose();
+      wake?.dispose();
+      late.length = 0;
       for (const puppet of players.values()) puppet.dispose();
       players.clear();
       cold.length = 0;

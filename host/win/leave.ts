@@ -52,6 +52,12 @@ export function walked(exit: Exit, t: number) {
   const since = Math.max(0, t - exit.start);
   return SPEED * (since < RAMP ? since * since / RAMP / 2 : since - RAMP / 2);
 }
+/** When their feet come down: the clip's do at a quarter and three quarters of its 2/3 s. */
+export function footfalls(exit: Exit) {
+  const times: number[] = [];
+  for (let way = STRIDE[exit.who] / 6; way < exit.length; way += STRIDE[exit.who] / 3) times.push(exit.start + RAMP / 2 + way / SPEED);
+  return times;
+}
 function on(path: readonly Point[], way: number): Point {
   let left = Math.max(0, way);
   for (let i = 1; i < path.length; i++) {

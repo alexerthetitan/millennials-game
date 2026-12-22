@@ -88,6 +88,8 @@ export interface ThermostatView {
 export interface Snapshot {
   /** M-009: the room plays without full-screen static (the TV lobby's switch). */
   calm?: boolean;
+  /** M-045: the scares are switched off in this room. */
+  noScares?: boolean;
   /** M-030 step 11: 'mode' the TV's game-mode screen (no room yet); 'loading' after START until every connected
    *  player pressed READY. */
   phase: 'mode' | 'lobby' | 'select' | 'loading' | 'playing' | 'won' | 'lost';
@@ -310,6 +312,8 @@ export interface Commands {
   adita: (ready: boolean) => void;
   /** M-039: the TV opened the recap of a won round. */
   recap: () => void;
+  /** M-045: his face has jumped at them after the credits. */
+  scared: () => void;
 }
 export type GhostAction = { kind: 'knock'; room: string } | { kind: 'ping' };
 export interface Events {

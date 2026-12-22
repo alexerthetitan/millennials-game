@@ -41,6 +41,16 @@ export function hush(on: boolean, seconds = .1) {
   const { context: ctx } = audio();
   glide(house!.gain, on ? 0 : 1, seconds, ctx.currentTime);
 }
+/** M-045: the same silence, written on the audio clock ahead of time (hush(false) calls it off). */
+export function silence(from: number, to: number) {
+  const { context: ctx } = audio(), gain = house!.gain, start = Math.max(from, ctx.currentTime);
+  if (to <= start) return;
+  gain.cancelScheduledValues(ctx.currentTime);
+  gain.setValueAtTime(1, start);
+  gain.linearRampToValueAtTime(0, start + .02);
+  gain.setValueAtTime(0, to - .01);
+  gain.linearRampToValueAtTime(1, to);
+}
 
 function noise(ctx: AudioContext, seconds: number) {
   const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * seconds), ctx.sampleRate);

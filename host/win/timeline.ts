@@ -1,5 +1,6 @@
 // M-037: the win cutscene's one clock, in seconds. The 3D scene and the fallback video share it (the video is the
 // reference the scene was built from), so a scene that fails half way hands its time over to the video.
+import { WAKE } from './wake/data.ts';
 
 /** Shot 1 is the last of the horror; here the lights come on and the song starts. */
 export const LIGHTS_AT = 1.9;
@@ -15,12 +16,27 @@ export const LINES_AT = { D1: 8.6, L24: 16.2 } as const;
 export const KNEES_AT = 14.72;
 
 /** M-045, seconds after CREDITS_AT. `cut`: to the camera that stays; then the credits' panel comes, scrolls and goes;
- *  `wake`: everybody has left, the music is over. */
-export const AFTER = { cut: 2, title: [1.85, 2], slide: [2.6, 3.4], scroll: [3.4, 24], away: [25.2, 25.9], wake: 26.5 } as const;
+ *  `wake`: everybody has left, the music is over, and Adiță's clip starts (wake/data.ts counts from here). `spared`: with
+ *  the scares switched off it cuts from here to `black`; `words`: "The End". */
+export const AFTER = { cut: 2, title: [1.85, 2], slide: [2.6, 3.4], scroll: [3.4, 24], away: [25.2, 25.9], wake: 26.5,
+  spared: 42.5, black: 50.5, words: 51, end: 54.7 } as const;
+/** His face: seconds after CREDITS_AT. */
+export const SCARE_AT = { from: AFTER.wake + WAKE.scare[0] / WAKE.fps, to: AFTER.wake + WAKE.scare[1] / WAKE.fps } as const;
+/** The switch against flashing lights: his face comes out of the black in this many seconds. */
+export const CALM_FACE = .15;
 
-/** Where a skip at `t` lands: the credits, or nothing left to see (the recap). */
-export function skipTo(t: number): number | undefined {
-  return t < CREDITS_AT ? CREDITS_AT : undefined;
+/** How long the scene lasts: Adiță wakes up after the credits, or (`wakes` false) they end it as M-037's. */
+export const sceneSeconds = (wakes: boolean) => wakes ? CREDITS_AT + AFTER.end : WIN_SECONDS;
+/** The clock with the scares switched off: straight over the scare to "The End". */
+export function spare(t: number) {
+  const since = t - CREDITS_AT;
+  return since >= AFTER.spared && since < AFTER.black ? CREDITS_AT + AFTER.black : t;
+}
+
+/** Where a skip at `t` lands: the credits, then Adiță waking up (if he `wakes`), then nothing left to see (the recap). */
+export function skipTo(t: number, wakes = false): number | undefined {
+  if (t < CREDITS_AT) return CREDITS_AT;
+  return wakes && t < CREDITS_AT + AFTER.wake ? CREDITS_AT + AFTER.wake : undefined;
 }
 
 /** Best first: the 3D scene, the video of it, the old drawn film (always there). A win never waits for the first two. */
@@ -30,6 +46,8 @@ export function pickEnding(ready: { scene: boolean; video: boolean }): Ending {
 }
 /** What takes over when `ending` breaks at `t`: the next best one, or nothing during the credits (the recap opens). */
 export function afterFailure(ending: Ending, t: number, video: boolean): Ending | undefined {
+  // The video has nothing after the credits.
+  if (t >= CREDITS_AT + AFTER.wake) return undefined;
   // `video`: it is there to play. One that has just failed is not tried again.
   if (ending === 'scene' && video) return 'video';
   return t < CREDITS_AT ? 'drawn' : undefined;
@@ -60,6 +78,10 @@ export const SONG: readonly (readonly [number, number])[] = [[LIGHTS_AT, 0], [1.
 /** The credits' song: straight in, out over the last 3 s. */
 export const CREDITS_SONG: readonly (readonly [number, number])[] = [[CREDITS_AT, 0], [CREDITS_AT + .1, .6],
   [WIN_SECONDS - 3, .6], [WIN_SECONDS, 0]];
+/** M-045: the same song, over before Adiță wakes up; its first bars again under "The End". */
+export const LEAVING_SONG: typeof CREDITS_SONG = [[CREDITS_AT, 0], [CREDITS_AT + .1, .6], [CREDITS_AT + 22.5, .6], [CREDITS_AT + 25.8, 0]];
+const END_SONG_AT = CREDITS_AT + AFTER.wake + 24.3;
+export const END_SONG: typeof CREDITS_SONG = [[END_SONG_AT, 0], [END_SONG_AT + .05, .5], [END_SONG_AT + 2.6, .5], [END_SONG_AT + 3.6, 0]];
 export function levelAt(curve: readonly (readonly [number, number])[], t: number) {
   if (t <= curve[0][0]) return curve[0][1];
   for (let i = 1; i < curve.length; i++) {

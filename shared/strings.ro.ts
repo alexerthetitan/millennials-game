@@ -467,6 +467,15 @@ export const win = {
     split: 'Sebi: Dar factura o împărțim la toți.',
     sums: 'Sebi: Vă trimit eu calculele.',
   },
+  /** M-045: Adiță, after the credits (Xer's words). */
+  wake: {
+    what: 'Adiță: Ce-i asta, mă?',
+    where: 'Adiță: Băăă, unde sunteți?',
+    done: "Adiță: Ce dreacu' am mai făcut de data asta?",
+    looking: "Adiță: Voi la ce dreacu' vă uitați?",
+    laugh: 'Adiță: V-au cam sărit chiloții, este?',
+  },
+  theEnd: 'The End',
   degrees: '23 °C',
   after: '(factura rămâne la el)',
   skip: 'Enter: sari peste',

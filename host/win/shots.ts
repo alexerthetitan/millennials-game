@@ -7,6 +7,7 @@ import { after } from './after.ts';
 import { DOOR, LINE, OPENING, partyPlaces, SEBI, splitPlaces, walkOrder } from './places.ts';
 import { rnd, type SceneProps } from './props.ts';
 import { V, type Puppet } from './puppet.ts';
+import type { Wake } from './wake.ts';
 import { AFTER, CREDITS_AT, LIGHTS_AT, LINES_AT, SHOTS } from './timeline.ts';
 
 const { clamp, lerp } = THREE.MathUtils;
@@ -23,7 +24,7 @@ export interface Stage {
   props: SceneProps;
   camera: THREE.PerspectiveCamera;
   /** Act 3's dark flat and the possessed Sebi, or the lights on. `torch`: the beam from the camera's side. */
-  lights(dark: boolean, torch: number): void;
+  lights(dark: boolean, torch: number, from?: THREE.Vector3, at?: THREE.Vector3): void;
   /** The living room's door leaf. */
   door(shut: boolean): void;
   /** Sebi's face: morphs by name, everything else at rest. */
@@ -32,6 +33,10 @@ export interface Stage {
   mouth(id: 'D1' | 'L24', t: number): Record<string, number>;
   /** Only his hands and shirt: his eyes are the camera (shot 4). */
   headless(on: boolean): void;
+  /** M-045: Adiță for the scene after the credits; without him the still stays to the end. */
+  wake?: Wake;
+  /** No scares in this room. */
+  spared: boolean;
   /** The lobby's switch against flashing lights. */
   calm: boolean;
 }
@@ -52,7 +57,8 @@ export function pose(s: Stage, t: number) {
   // Out of the picture until shot 8 finds him.
   s.adita.root.visible = t < SHOTS.knees || t >= SHOTS.door;
   s.props.bill.visible = t > 7.8;
-  if (t >= CREDITS_AT + AFTER.cut) { after(s, t - CREDITS_AT); return; }
+  if (s.wake) s.wake.puppet.root.visible = false;
+  if (s.wake && t >= CREDITS_AT + AFTER.cut) { after(s, t - CREDITS_AT); return; }
   s.props.aside(false);
   s.sebi.root.visible = true;
   for (const player of s.players.values()) player.root.visible = true;

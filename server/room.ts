@@ -962,6 +962,15 @@ export class Room {
     this.encore = Math.round(plan.hit! * HZ);
     return plan;
   }
+  /** M-045: the TV's scene after the credits has just scared them. Once is enough: an ending C that waits for this recap
+   *  counts as seen. */
+  scaredAfter() {
+    if (this.phase !== 'won' || this.scares.hits.some(({ id }) => id === 'adita-post')) return;
+    this.scares.record('adita-post', this.round.elapsed);
+    if (!this.owed) return;
+    this.owed = false;
+    this.endings.used('C');
+  }
   /** Between rounds, 20 times a second: ending C counts as seen once it has hit. */
   idle() {
     if (this.encore === undefined) return;
@@ -1600,7 +1609,7 @@ export class Room {
       heat: { open: [...this.open], degreeSeconds: this.round.degreeTicks / HZ, thermostat: { room: this.stat.room, on: this.stat.on,
         ...(this.stat.tape ? { tape: this.stat.tape / HEAT.untapeTicks } : {}), ...(this.stat.carried ? { carried: true } : {}),
         ...(this.stat.shown && this.stat.shown > this.round.elapsed ? { shown: this.stat.shown } : {}) } },
-      phase: this.phase, ...(this.calm ? { calm: true } : {}), ...(this.mode ? { mode: { id: this.mode.id, min: this.mode.min, max: this.mode.max } } : {}),
+      phase: this.phase, ...(this.calm ? { calm: true } : {}), ...(scaresOn() ? {} : { noScares: true }), ...(this.mode ? { mode: { id: this.mode.id, min: this.mode.min, max: this.mode.max } } : {}),
       tick: this.round.elapsed, players, closed: [...this.closed], dark: [...this.dark],
       windows: [...this.windows], clothes: this.clothes.map(({ id, x, z }) => ({ id, x, z })), water: [...this.water.keys()],
       knock: this.knock,
