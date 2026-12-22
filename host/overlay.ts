@@ -1,5 +1,6 @@
 import { TOP } from '../shared/level/stairs.ts';
-import { COLORS, HZ, NOTEBOOK, PLUSH, REDROOM, ROUND, type Character } from '../shared/constants.ts';
+import { darkRooms } from '../shared/level/plush.ts';
+import { COLORS, HZ, NOTEBOOK, REDROOM, ROUND, type Character } from '../shared/constants.ts';
 import { liftLine } from '../shared/adita/story.ts';
 import { lockup, adita, monitor, notebook, redDoor, ro, roomNames, stairwell, voice } from '../shared/strings.ro.ts';
 import { heaters, RED, roomAt } from '../shared/level/apartment.ts';
@@ -404,7 +405,7 @@ export function createOverlay(canvas: HTMLCanvasElement) {
       text: stairwell.mistakes[mistake.kind] + (mistake.hurry ? ' ' + stairwell.hurry : '') } : undefined;
     const find = state.pages?.last && state.tick - state.pages.last.tick < NOTEBOOK.sayTicks ? state.pages.last : undefined;
     // M-056: the cameras of the rooms a plush animal goes from and to are gone for a moment: nobody sees it leave.
-    const plush = state.stairs?.plush, gone = plush?.cut && state.tick >= plush.cut.tick && state.tick < plush.cut.tick + PLUSH.darkTicks ? plush.cut.rooms : [];
+    const gone = darkRooms(state);
     const key = [gone.join(), canvas.width, !!slip, find?.tick, canvas.height, remaining, stamp, state.temperature, state.heating,
       Math.floor(state.holdTicks / HZ), npc?.state, npc?.nextAlert, state.tick < flashUntil, npc?.cycle?.phase, npc?.cycle?.left,
       debug && npc?.seen.length, ...roster, [...hiding].join(), [...away].join(), state.windows.join(), npc?.left, state.knock && state.tick - state.knock.tick < 2 * HZ && state.knock.tick,

@@ -6,6 +6,7 @@ import { containers, frontPoint } from './items.ts';
 import { onLayout } from './layout.ts';
 import { blocked, crosses, distanceTo, hideSpots, RADIUS, spotRoom, throughWall } from './motion.ts';
 import { inSweep } from './swing.ts';
+import type { Snapshot } from '../protocol.ts';
 
 /** In the order they come. The snapshot has them in this order too. */
 export const PLUSH_KINDS = ['rabbit', 'bear', 'cat', 'lamb'] as const;
@@ -135,3 +136,9 @@ export function places(closed: readonly string[]) {
 /** The rooms they may be in while the colours are played: all but the hall. */
 export const offSquares = (at: Point) => roomAt(at) as RoomId !== 'hall';
 export { PLACES as PLUSH_PLACES, RADIUS as PLUSH_WALK };
+
+/** The rooms whose cameras are gone for a moment on the TV: from one of them an animal goes, in another it appears. */
+export function darkRooms(state: Pick<Snapshot, 'tick' | 'stairs'>): readonly RoomId[] {
+  const cut = state.stairs?.plush?.cut;
+  return cut && state.tick >= cut.tick && state.tick < cut.tick + PLUSH.darkTicks ? cut.rooms : [];
+}

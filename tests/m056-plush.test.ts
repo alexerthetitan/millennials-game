@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { Room } from '../server/room.ts';
+import { interest } from '../host/focus.ts';
 import { onHisWay, type Plushes } from '../server/plush.ts';
 import type { Sebi } from '../server/sebi.ts';
 import type { ThermalRound } from '../server/thermal.ts';
@@ -14,7 +15,7 @@ import { useLayout } from '../shared/level/layout.ts';
 import { hideSpots, spotRoom, standSpot } from '../shared/level/motion.ts';
 import { redPoints } from '../shared/level/red.ts';
 import { containerById } from '../shared/level/items.ts';
-import { FAREWELL, freeWidth, inPicture, mayStand, PLUSH_PLACES, SEBI_HALL, SEBI_ROOM, seatOf } from '../shared/level/plush.ts';
+import { darkRooms, FAREWELL, freeWidth, inPicture, mayStand, PLUSH_PLACES, SEBI_HALL, SEBI_ROOM, seatOf } from '../shared/level/plush.ts';
 import type { Intent, PlushAnimal, Snapshot } from '../shared/protocol.ts';
 import { createGaze } from '../shared/plush/gaze.ts';
 import { createSteps } from '../shared/plush/steps.ts';
@@ -374,4 +375,25 @@ test('the fabric steps: behind you, on the nearest phone, once in 20 s, gone whe
   steps(alone, 'alex', { ...eye, yaw: .4 }, 300); assert.equal(stopped, 1);
   steps(alone, 'alex', eye, 19_000); assert.equal(started, 1);
   steps(alone, 'alex', eye, 20_200); assert.equal(started, 2);
+});
+
+test('the TV: both cameras of a jump are dark before and after it; the big picture is not held by Sebi a floor below', () => {
+  const t = setup();
+  t.place('alex', { x: 3.4, z: 3.4 }, Math.PI / 2);
+  t.until(() => !!t.at().stairs!.plush!.cut, 4);
+  let was = t.at(), jumps = 0;
+  t.run(3, () => {
+    const now = t.at();
+    now.stairs!.plush!.animals.forEach((a, i) => {
+      const from = was.stairs!.plush!.animals[i];
+      if (apart(a, from) < .3) return;
+      jumps++;
+      for (const p of [a, from]) for (const s of [was, now]) assert.ok(darkRooms(s).includes(roomAt(p)!), roomAt(p));
+    });
+    was = now;
+  });
+  assert.equal(jumps, 1);
+  assert.deepEqual(darkRooms(was), []);
+  assert.equal(was.sebi!.away, true);
+  assert.equal(interest(was, ['andrei'])[0], 0);
 });
