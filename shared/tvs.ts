@@ -150,6 +150,11 @@ export function createTvs(sound = false) {
     drive(sebi, !!tv?.sebi, horror, loud && !tv?.living, now);
   }
 
+  /** The round is over and nothing calls update() again: both off (their sound goes past the game's master). */
+  function stop() {
+    for (const s of [sebi, living]) drive(s, false, false, false, 0);
+  }
+
   /** world.prepare(): drawn once while every shader is compiled, so the first TV switched on compiles nothing. */
   function prepare() {
     for (const s of [sebi, living]) if (s?.mesh.parent) s.mesh.visible = true;
@@ -169,5 +174,5 @@ export function createTvs(sound = false) {
     for (const g of geometries) g.dispose();
     blank.dispose();
   }
-  return { group, attach, update, prepare, dispose };
+  return { group, attach, update, stop, prepare, dispose };
 }

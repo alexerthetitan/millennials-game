@@ -136,7 +136,7 @@ function play(from: number, after?: Afterwards): () => void {
       }
       if (spared || hit < from) return;
       // Straight to the speakers, past the master and the silence: the loudest sound of the scene. Never level it.
-      silence(zero + hit - SILENCE, zero + hit + WAKE.hit.seconds);
+      silence(zero + hit - SILENCE - .02, zero + hit + WAKE.hit.seconds);
       say('hit', hit, ctx.destination);
     }
     // The horror's low hum, the four sad notes, and the chord as they find Adiță.

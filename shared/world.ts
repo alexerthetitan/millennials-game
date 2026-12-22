@@ -634,6 +634,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     for (const child of scene.children) if (!stay.has(child)) child.visible = false;
     for (const [room, nodes] of flat.byRoom) for (const node of nodes) node.visible = living.has(room);
     for (const leaf of flat.leaves.values()) leaf.visible = true;
+    tvs.stop();
     flat.setWindows([], true);
     outside(scene.background as THREE.Color, true);
     [fog.near, fog.far] = FOG.none;

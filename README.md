@@ -93,7 +93,7 @@ In the lobby, the level select and the loading screen a phone that drops out kee
 
 ## Winning
 
-The TV plays a 27-second cutscene in Sebi's living room with the players who won, then the credits (about 27 seconds), then the recap. Enter or a click skips to the credits, a second one to the recap. The cutscene's models load while you play; if they are not ready, or the 3D fails, the TV plays the same cutscene as a video, and without the video the old drawn celebration. Phones display confetti while waiting for the TV. A timeout goes directly to the result menu.
+The TV plays a 27-second cutscene in Sebi's living room with the players who won, then the credits (about 27 seconds), then the recap. While the credits roll everybody leaves the room; then comes a scene after the credits (28 seconds) with Adiță and a jumpscare. Enter or a click skips to the credits, a second one to that scene, a third one to the recap. If its files are missing, the credits end in the recap. The cutscene's models load while you play; if they are not ready, or the 3D fails, the TV plays the same cutscene as a video, and without the video the old drawn celebration. Phones display confetti while waiting for the TV. A timeout goes directly to the result menu.
 
 ## Checks
 

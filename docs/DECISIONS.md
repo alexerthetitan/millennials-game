@@ -598,3 +598,17 @@
 - **Recap:** the line is there at 0/6 too, whenever a recap is shown; a round with nothing but pages found also gets a recap.
 - **Font:** Patrick Hand (OFL 1.1, in shared/brand/fonts), so the pages look the same on Android and iPhone and have ă â î ș ț.
 - **Bots** (scripts/sim-run.ts) look for pages when they have nothing to do and read for 8 s. `PAGES=0` turns that off.
+
+## M-045 (2026-12-22, unattended night run): the scene after the credits
+- **If Adiță's files are missing or late, nobody leaves either.** The credits are then M-037's to the second (still from above, wide panel, 26.8 s), as the card says for anything missing.
+- **One model.** The clip was made on M-039's model, so only the clip (193 kB) and six sounds (292 kB) are new. The model and the scare maps are M-039's files, already in the page's memory. The credits' music is M-037's file with an earlier fade: `credits-song-26s.m4a` is the same recording.
+- **Fewer players:** each one leaves as long after the one before as in the full line, so there is no hole. Alone, the room is empty after about 15 s and Adiță sleeps on until 26.5.
+- **Rada walks a little wider than in the preview:** there they brushed through Marică.
+- **Steps.** The Walk clip's own speed was measured per character (2.22 to 2.47 m/s; the prototype used 2.28 for all). The sound of each step falls when the foot does.
+- **The last second before the hit is empty.** His third step falls in it and is not heard, as in the preview. The card says both "only his steps" and "fully silent for at least 1 s"; silence won.
+- **His voice** plays at the gains of `postcredits.json` through the TV's master (0.9), like his lines on the stairs: 0.9 dB under the preview.
+- **Scares switched off:** the picture before the cut is held under the black, so no frame of what was left out shows. `Snapshot.noScares` tells the TV; nothing sets it until M-033 builds the switch.
+- **Ending C:** it counts as seen when his face has really jumped after the credits. Skipped before that, the recap has its hit as before.
+- **Too slow or broken:** during the credits the video takes over, as before; once he is awake a break opens the recap, and a low frame rate no longer ends the scene.
+- **Two bottles** stand by the back wall from the cut on, out of his way.
+- Steps 2 to 5 of the card are one commit: they share the clock, the loader and the sound.
