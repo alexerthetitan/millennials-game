@@ -1,3 +1,9 @@
+# Run (unattended night run, 2026-12-22): M-043 the red room changes every round · DONE
+Card: vault Handoff/Task 43 - Red room changes every round.md. Base commit 97d772d. Not pushed. Report: vault Codex/Reports/M-043 - report.md.
+- Step 1 (draw, rules, sims, tests): 5fdf796. Step 2 (the ten looks): b749873. Step 3 (checks, Opus review fixes, decisions): the commit after it. Choices: docs/DECISIONS.md, M-043.
+- Code: shared/level/red.ts (pool, drawClues), RedState.drawn, shared/redroom.ts (looks: real and wrong meshes per id; carve() cuts an object out of the copy's merged meshes). Tests: m024-reddoor, m043-redlook.
+- Scripts and raw logs: logs/m043/ (look.ts stills with DRAWN=<ids>, pair.sh normal beside wrong, pass.ts two rounds in a row, compile.ts, perf.ts, sim*.out). Nothing to resume.
+
 # Run (unattended night run, 2026-12-22): M-039 Adiță on the stairs and the mega jumpscare · DONE
 Card: vault Handoff/Task 39 - Adita on the stairs and the mega jumpscare.md. Base commit ad3dc1c. Not pushed. Report: vault Codex/Reports/M-039 - report.md.
 - Step 1 (pack, model, face stage): f559d75. Steps 2 to 5 (landings, scare, endings, switches): 6ec1f71. Then the tuning and the fixes after the picture and Opus reviews. Choices: docs/DECISIONS.md, M-039.
