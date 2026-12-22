@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { celebrate } from '../host/celebration.ts';
-import { LINE, partyPlaces, SEBI, walkOrder } from '../host/win/places.ts';
+import { LINE, partyPlaces, SEBI, splitPlaces, walkOrder } from '../host/win/places.ts';
 import { CREDITS_AT, CREDITS_SONG, KNEES_AT, levelAt, LIGHTS_AT, LINES_AT, SHOTS, SONG, WIN_SECONDS } from '../host/win/timeline.ts';
 import { CHARACTERS, type Character } from '../shared/constants.ts';
 import { PLAYER_MODELS } from '../shared/players/models.ts';
@@ -27,6 +27,15 @@ test('M-037: with four players the places are the video\'s', () => {
   const places = partyPlaces(CHARACTERS);
   const x = (c: Character) => places.get(c)!.x;
   assert.deepEqual([x('rada'), x('klax'), x('alex'), x('marica')], [9, 9.76, 10.44, 11.2]);
+});
+
+test('M-037: "o împărțim la toți": one place each, and nobody behind Sebi unless all four play', () => {
+  const hidden = splitPlaces(CHARACTERS).get('marica')!;
+  for (const cast of casts) {
+    const list = [...splitPlaces(cast).values()];
+    assert.equal(new Set(list).size, cast.length);
+    assert.equal(list.includes(hidden), cast.length === 4, cast.join());
+  }
 });
 
 test('M-037: the last one out finds Adiță, however few they are', () => {
@@ -71,9 +80,10 @@ test('M-037: a scene that cannot start, or breaks, leaves the next ending on the
     window: { addEventListener() {}, removeEventListener() {} }, requestAnimationFrame: () => 1, cancelAnimationFrame() {} });
   const state: any = { phase: 'won', participants: ['alex'], players: [] };
   const root = node('div');
-  const run = (scene: any, onEnd = () => {}) => celebrate(root, state, { emit() {}, on() {}, off() {} } as any, onEnd, { ending: 'scene', scene });
+  const run = (scene: any, onEnd = () => {}, calm = false) => celebrate(root, { ...state, calm }, { emit() {}, on() {}, off() {} } as any, onEnd, { ending: 'scene', scene });
   run(() => { throw new Error('no GPU'); });
   assert.equal(root.children[0].dataset.ending, 'drawn', 'no video here either: the drawn film');
+  run((_p: any, options: any) => { assert.deepEqual(options, { from: 0, calm: true }, 'the switch: the whole scene, with a steady torch'); return { skip() {}, stop() {} }; }, undefined, true)();
   let fail: (t: number) => void = () => {}, ended = 0;
   const start = (_p: any, options: any, _end: any, onFail: any) => { assert.deepEqual(options, { from: 0, calm: false }); fail = onFail; return { skip() {}, stop() {} }; };
   run(start, () => ended++);

@@ -3,7 +3,7 @@
 // nothing between frames, so a skip lands on the right picture.
 import * as THREE from 'three';
 import type { Character } from '../../shared/constants.ts';
-import { DOOR, LINE, OPENING, partyPlaces, SEBI, SPLIT, walkOrder } from './places.ts';
+import { DOOR, LINE, OPENING, partyPlaces, SEBI, splitPlaces, walkOrder } from './places.ts';
 import { rnd, type SceneProps } from './props.ts';
 import { V, type Puppet } from './puppet.ts';
 import { CREDITS_AT, LIGHTS_AT, LINES_AT, SHOTS } from './timeline.ts';
@@ -222,8 +222,9 @@ function share(s: Stage, t: number) {
   const { sebi } = s;
   const u = t - LINES_AT.L24;
   const leave = ease(3, 5, u);
+  const places = splitPlaces(s.cast);
   everyone(s, (c, i, who) => {
-    const { x, z } = SPLIT[who], go = leave * (1 + i * .1);
+    const { x, z } = places.get(who)!, go = leave * (1 + i * .1);
     c.place(x - go * .6, z + go * .3, 1.25, .015);
     c.clip(i % 2 ? 'IdleF01' : 'Idle01', t - 3.2 + i, { name: 'Walk', share: leave > .01 && leave < .99 ? .6 : 0, t: -(t - 3.2) * .5 });
     c.look(V(SEBI.x, 1.1, SEBI.z), 1 - ease(1.7, 2, u) * .3);

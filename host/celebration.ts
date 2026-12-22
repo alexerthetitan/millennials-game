@@ -56,13 +56,13 @@ export function celebrate(root: HTMLElement, state: Snapshot, socket: Connection
         console.warn('win scene: could not start', error);
         failed(t);
       }
-    } else if (what === 'video') playing = playVideo(panel, t, finish, failed);
+    // The lobby's switch against flashing lights: the video starts after its torch flicker (the scene has a steady one).
+    } else if (what === 'video') playing = playVideo(panel, state.calm ? Math.max(t, LIGHTS_AT) : t, finish, failed);
     else playing = playDrawn(panel, cast, socket, finish, photos);
   }
   panel.addEventListener('click', skip);
   window.addEventListener('keydown', key);
-  // The lobby's switch against flashing lights: the video starts after its torch flicker.
-  play(ending, state.calm ? LIGHTS_AT : 0);
+  play(ending, 0);
   return dispose;
 }
 

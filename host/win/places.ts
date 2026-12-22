@@ -34,9 +34,21 @@ export const OPENING: Record<Character, Place> = {
   marica: { x: 9.6, z: 2.2, yaw: -.35, up: 0 }, klax: { x: 7.6, z: 2.1, yaw: .4, up: 0 },
 };
 /** Shot 7, down from the table on Sebi's west side: "o împărțim la toți". */
-export const SPLIT: Record<Character, { x: number; z: number }> = {
+const SPLIT: Record<Character, { x: number; z: number }> = {
   alex: { x: 8.62, z: 2.12 }, rada: { x: 8.98, z: 1.62 }, marica: { x: 9.42, z: 1.32 }, klax: { x: 8.2, z: 2.65 },
 };
+/** The same places from the most to the least visible: Sebi, close to the camera, covers the last ones. */
+const IN_SIGHT: readonly Character[] = ['alex', 'klax', 'rada', 'marica'];
+/** Shot 7's places: their own with four players; with fewer, the ones Sebi does not hide. */
+export function splitPlaces(cast: readonly Character[]) {
+  const open = IN_SIGHT.slice(0, cast.length);
+  const places = new Map<Character, { x: number; z: number }>();
+  const line = LINE.filter((c) => cast.includes(c));
+  for (const c of line) if (open.includes(c)) places.set(c, SPLIT[c]);
+  const free = open.filter((c) => !places.has(c));
+  for (const c of line) if (!places.has(c)) places.set(c, SPLIT[free.shift()!]);
+  return places;
+}
 /** Sebi, in front of the coffee table. */
 export const SEBI = { x: 10.09, z: 2.55 };
 /** The living room's door. */
