@@ -33,7 +33,7 @@ LAN_IP=192.168.1.42 npm run dev
 
 Before that, the TV shows a flashing-light warning (once per server start), then the mode screen: pick **Dă Căldura!**. The TV works with clicks, or with the arrow keys and Enter; Esc goes back.
 
-**Fără paraziți pe tot ecranul** (TV lobby) replaces the one-second full-screen static at 16 °C with a fade to black, on the TV and on every phone. This computer remembers it. It does not remove the flickering room lights or the clips on the TVs in the flat.
+**Fără paraziți și lumini care pâlpâie** (TV lobby) replaces the one-second full-screen static at 16 °C with a fade to black, and flickering room lights with a steady dim light, on the TV and on every phone. This computer remembers it. The clips on the TVs in the flat keep their quick cuts.
 
 Use the laptop's LAN address on phones, not `localhost`. The Socket.io server uses port **3000**. All three ports must be reachable on the local network.
 
@@ -45,7 +45,7 @@ Heat Sebi's apartment to **23 °C** and keep it there for **15 seconds**. You ha
 
 - **Radiators.** Hold USE for 2.5 s on a radiator to open its valve. The more are open, the faster it warms up. The thermostat must be on, on its wall and free of tape. An open window costs heat. The pace depends on how many players start (90, 125, 140 or 160 s per degree per open radiator, for 1, 2, 3 or 4 players).
 - **Sebi closes them.** He also switches the thermostat off, moves it to another room and tapes it (hold USE 6 s, or use the scissors). His watch alerts him at 5, 10, 13, 16, 19, 22 and 23 °C.
-- **Signs, then a hunt.** When the lights flicker, hide under a bed or in a wardrobe (USE). If he checks your spot, keep your finger still on the breath circle. Running makes noise from 10 °C on.
+- **Signs, then a hunt.** When the lights flicker (or go dim, with the switch on), hide under a bed or in a wardrobe (USE). If he checks your spot, keep your finger still on the breath circle. Running makes noise from 10 °C on.
 - **Lectures.** Caught, you are taken by the ear to the kitchen: guess what Sebi would say about three of his takes. The others vote on the answer. The takes are in `shared/data/sebi-questions.ts`.
 - **"Cine a fost?"** When he finds a radiator open, everybody votes on who did it.
 - **Items.** Open drawers and cupboards, take items (5 slots), use them with USE or drop them. Some are lures. Four builds take their parts in order: a barricade on the door of Marică's room (plank, nails, hammer), the bled living-room radiator (wrench, bucket, cloth), the jammed thermostat (tape, coin, gum), the trap under the living-room window (stockings, oil).
@@ -60,7 +60,7 @@ Heat Sebi's apartment to **23 °C** and keep it there for **15 seconds**. You ha
 
 From 16 °C a failed lecture turns you into a **ghost** for the rest of the round. Ghosts watch the cameras, knock on radiators to lure Sebi and point out a difference in the red room. If you started the round alone, Sebi lets you go once; the second failed lecture after 16 °C ends the round.
 
-**Stars:** one for winning, a second if nobody became a ghost, and a third on top of that for a fast round (14 minutes with the stairwell) or for passing every lecture. A recap with stills follows; then **Joacă din nou**, **Alege nivelul** or **Înapoi în lobby**. **Niveluri** on the TV leaves a running round.
+**Stars:** one for winning, a second if nobody became a ghost, and a third on top of that for a fast round (14 minutes with the stairwell) or for passing every lecture. A recap with stills follows; then **Joacă din nou**, **Alege nivelul** or **Înapoi în lobby**. **Niveluri** on the TV pauses a running round and can end it.
 
 The numbers are in `shared/constants.ts`. Design choices are in `docs/DECISIONS.md`.
 
@@ -76,14 +76,14 @@ On a laptop: WASD, Shift to run, mouse to look, E for USE, 1-5 and G for the bag
 
 ## Host view
 
-The host shows eight security cameras around a central panel with the time, the temperature and what Sebi is up to. During the stairwell the bottom middle feed is the landing. Add `?debug` to the host URL to show NPC debug information. Use `?fps=1` on either display for frame rate, round-trip latency and time since the last snapshot.
+The host shows eight security cameras around a central panel with the time, the temperature and what Sebi is up to. The faces at the bottom left of a camera picture say who is in that room (with a closed eye: hidden), in the colours of the strip along its top. From 16 °C the bottom middle feed is the red room's, and during the stairwell the landing's. Add `?debug` to the host URL to show NPC debug information. Use `?fps=1` on either display for frame rate, round-trip latency and time since the last snapshot.
 
 ## The apartment (M-019)
 
 Sebi's apartment is modelled 1:1 from the plan and the photos in Blender and loads in the background while the simple blockout stays playable (a thin bar shows the download; if the files are missing the blockout stays). Light comes from baked lightmaps, two per room (light on / off), swapped by the light switches on the TV and the phones alike.
 
 - TV: full materials, reflections, tone mapping. Quality presets `high` (ambient occlusion + bloom), `medium`, `low` are picked automatically from the frame rate (steps down under 45 fps); force one with `?quality=high|medium|low` on the host URL.
-- Phones: base colour + lightmaps, a lighter mesh and smaller textures, no post-processing. Download: phone about 16 MB, TV about 47 MB (cached after the first load), plus 28 MB for the win cutscene, fetched during the first round.
+- Phones: base colour + lightmaps, a lighter mesh and smaller textures, no post-processing. Download: phone about 43 MB, TV about 123 MB with everything up to the win cutscene (part of it is fetched during the first round; cached afterwards).
 - Rebuild after changing a room: `tools/rooms/README.md` (one Blender script per room), then bake and pack:
   `/Volumes/Blender/Blender.app/Contents/MacOS/Blender -b --factory-startup -P tools/blender/bake.py -- --samples 192 --size 1024` (about 35 min) and `node tools/gltf/pack.mjs`. Moving furniture means a re-bake.
 

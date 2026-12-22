@@ -1,3 +1,9 @@
+# Run (unattended night run, 2026-12-22): M-041 leftovers and the full round · DONE
+Card: vault Handoff/Task 41 - Leftovers and final round.md. Base commit 01fce46. Not pushed. Report: vault Codex/Reports/M-041 - report.md.
+- Step 1 (leftovers): 6aaace5. Step 2 (full rounds): no blocker found, no code changed. Step 3 (README, HOW-TO): the commit after it. Choices: docs/DECISIONS.md, M-041.
+- Code: occupants() and closedEye() in host/overlay.ts, SMILEYS and `pictures` in shared/redroom.ts (files in shared/redroom/), the phone's vote strip in client/style.css, `calm` in shared/howto.ts and setCalm() in client/help.ts. Tests: tests/m041-leftovers.test.ts.
+- Scripts and raw logs: logs/m041/ (round/round.ts: a whole won round with bots, 15 min, SEED=n; lose.ts PART=ghosts|back; solo.ts; two.ts: three rounds on one TV page; perf.ts; look.ts, room.ts, red.sh: stills). Run nothing beside round.ts or perf.ts. Nothing to resume.
+
 # Run (unattended night run, 2026-12-22): M-046 evening safety fixes · DONE
 Card: vault Handoff/Task 46 - Evening safety fixes.md. Base commit 58c9666. Not pushed. Report: vault Codex/Reports/M-046 - report.md.
 - Step 1 (lecture answers): 34f7da2. Step 2 (phones that lock): 1829ef3. Step 3 (pause): 4c74794. Step 4 (errors): 389f111. Step 5 (ghosts know the stair secrets): 2e6d6cc. Opus review fixes, decisions, README: ccc09ba. Choices: docs/DECISIONS.md, M-046.

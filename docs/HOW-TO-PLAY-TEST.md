@@ -30,7 +30,9 @@ If flashing is a problem for someone, turn on **Fără paraziți și lumini care
 
 ## Restart
 - **Another round:** on the TV, **Joacă din nou**.
-- **Stop a round or add a player:** on the TV, **Niveluri**, then back to the lobby.
+- **Pause:** Esc or **Niveluri** on the TV. **Continuă** goes on.
+- **Stop a round or add a player:** the same, then **Termină runda** and back to the lobby.
+- **Skip the ending:** Enter on the TV, once for the credits, again for the scene after them, again for the recap.
 - **The TV looks wrong:** refresh the TV page. The round goes on.
 - **Everything is stuck:** Ctrl+C in the Terminal, `npm run dev`, refresh the TV, join again with the **new** code.
 
