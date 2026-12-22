@@ -25,6 +25,7 @@ import { createWorld } from '../shared/world.ts';
 import { startApartment } from '../shared/level/loading.ts';
 import { tone, useTone } from '../shared/level/tone.ts';
 import { createHand } from './hand.ts';
+import { createSweater } from './sweater.ts';
 import { createLighter, LIGHTER } from './lighter.ts';
 import { DETAIL, GLOSS } from '../shared/level/look.ts';
 import { itemIcons } from '../shared/items/models.ts';
@@ -93,7 +94,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     <div id="bag" role="toolbar" aria-label="${controls.inventory}"></div>
     <div id="hiding" role="status" hidden><strong></strong><span>${hiding.detail}</span></div>
     <div id="breath" role="alert" hidden><i></i><strong>${hiding.breathWarn}</strong><span>${desktop ? hiding.breathKey : hiding.breath}</span></div>
-    <div id="sweater" role="status" hidden>${hiding.sweater}</div>
+    <div id="sweater" role="status" hidden></div>
     <div id="draft" role="status" hidden></div>
     <div id="redbusy" role="status" hidden></div>
     <div id="tip" role="status" hidden></div>
@@ -162,6 +163,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const redBusy = root.querySelector<HTMLElement>('#redbusy')!;
   let breathing = false;
   let slowed = false;
+  /** M-054: the sweater is on (undefined: this page has not heard yet). */
+  let dressed: boolean | undefined;
+  const wool = createSweater();
   let rest = { x: 0, y: 0 };
   let drafts = '';
   const carry = root.querySelector<HTMLElement>('#carry')!;
@@ -392,6 +396,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   void startApartment('phone', renderer, world, root, undefined,
     () => {
       hand.compile(renderer);
+      wool.compile(renderer);
       for (const player of latest.players) if (player.character !== me) people.make(player.character);
       prepared = true;
       return world.prepare(renderer, camera, null);
@@ -756,7 +761,14 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (check && lungs.dataset.phase !== check) lungs.dataset.phase = check;
     // The breath circle takes the place of the "press USE to come out" card: coming out now gets you found.
     if (shelter.hidden !== (!hidden || !!check)) shelter.hidden = !hidden || !!check;
-    if (slowed !== !!player.sweater) sweater.hidden = !(slowed = !!player.sweater);
+    // M-054: before 16 °C it is a sweater over the head; from then on only the legs are cold.
+    if (player.sweater && !dressed) wool.wear(performance.now(), dressed === undefined);
+    else if (!player.sweater && dressed) wool.shed(performance.now());
+    dressed = !!player.sweater;
+    if (player.ghost) wool.drop();
+    const slow = player.sweater ? hiding.sweater : player.cold ? hiding.cold : '';
+    if (slow !== sweater.textContent) sweater.textContent = slow;
+    if (slowed === !slow) sweater.hidden = !(slowed = !!slow);
     const items = player.items ?? [];
     if (items.join() !== pocket.join()) {
       // The pick stays on the same item if it is still there (a slot before it may have gone).
@@ -982,6 +994,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     guest?.removeFromParent();
     hand.hold(ghost || hidden || held || picked === undefined ? undefined : pocket[picked], now);
     hand.draw(renderer, camera, now, !!(wish.x || wish.z), latest.dark.includes(roomAt(player) ?? ''));
+    wool.draw(renderer, now);
   });
   return { update: receive, /** M-044: the menu's list of pages changed. */ pages: () => sheet.refresh(), dispose(final?: Snapshot) {
     disposed = true;
@@ -1008,6 +1021,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     pad.dispose();
     announcer.dispose();
     leaf.dispose();
+    wool.dispose();
     chase.dispose();
     bunica.dispose();
     // On a win his last line is still said over the result screen.

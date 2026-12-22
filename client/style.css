@@ -173,7 +173,7 @@ body.in-game {
 @keyframes heartbeat { 0%, 40%, 100% { transform: scale(1) } 12% { transform: scale(1.09) } 26% { transform: scale(1.04) } }
 #sweater, #draft { position: absolute; left: 50%; transform: translateX(-50%); z-index: 5; padding: 1.2cqh 3cqh;
   border-radius: 99px; font-weight: 800; font-size: 3.4cqh; pointer-events: none; white-space: nowrap }
-#sweater { bottom: 9cqh; background: #ffd658; color: #111e2c }
+#sweater { bottom: 20cqh; background: #ffd658; color: #111e2c }
 #draft { top: calc(15.8cqh + var(--top)); background: #bfe6ffe6; color: #0e2a40 }
 #redbusy { position: absolute; left: 50%; bottom: 22cqh; transform: translateX(-50%); z-index: 5; padding: 1.2cqh 3cqh; border-radius: 99px;
   font-weight: 800; font-size: 3.4cqh; pointer-events: none; white-space: nowrap; background: #8b0f18f0; color: #fff }

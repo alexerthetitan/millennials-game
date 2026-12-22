@@ -245,6 +245,8 @@ export const hiding = {
   breath: 'Ține-ți respirația: degetul nemișcat pe cerc',
   breathKey: 'Ține-ți respirația: ține apăsat Space',
   sweater: 'Sebi ți-a pus un pulover. Abia te miști…',
+  /** From 16 °C: the same slow, no sweater. */
+  cold: 'Ți-au înghețat picioarele. Abia te miști…',
   draft: (rooms: string) => 'Geam deschis · ' + rooms,
   carrying: 'Duci hainele lui Sebi · aruncă-le undeva ca să-l atragi',
 };

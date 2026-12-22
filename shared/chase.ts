@@ -10,7 +10,7 @@ function danger(state: Snapshot, character: Character): number {
   const sebi = state.sebi;
   const player = state.players.find((p) => p.character === character);
   // Held by the ear, or wearing the cap's sweater (he leaves them alone): no chase for them.
-  if (!sebi || !player || player.ghost || !player.connected || player.held || player.sweater) return 0;
+  if (!sebi || !player || player.ghost || !player.connected || player.held || player.sweater || player.cold) return 0;
   const chased = sebi.state === 'EjectPlayer' && sebi.target === character;
   const hunted = sebi.cycle?.phase === 'hunt' && (sebi.state === 'Hunt' || sebi.state === 'Check')
     && (sebi.seen.includes(character) || !inRed(player) && sebi.heading === roomAt(player));

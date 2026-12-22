@@ -23,8 +23,9 @@ export interface Player extends Intent {
   held?: 'ear' | 'lecture';
   /** The bed or wardrobe this player is hiding in. */
   hidden?: string;
-  /** Sebi left a sweater on them: slowed for a few seconds. */
+  /** Sebi left a sweater on them: slowed for a few seconds. M-054: from 16 °C on there is no sweater, only `cold` legs. */
   sweater?: boolean;
+  cold?: boolean;
   /** Lost the midnight lecture: a ghost for the rest of the run. Sebi cannot see or catch them any more. */
   ghost?: boolean;
   /** Ghosts: seconds until the radiator knock and the red-room ping are ready again (0: ready). */

@@ -50,6 +50,8 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   for (const player of now.players) {
     const was = before.players.find((p) => p.character === player.character);
     if (player.held === 'ear' && was?.held !== 'ear') add('earGrab', near(ear, player, 10));
+    // M-054: the sweater goes over a head: wool over the ears for the one in it.
+    if (player.sweater && was && !was.sweater) add('clothesDrop', player.character === me ? 1 : near(ear, player, 8) * .6);
     if (player.ghost && !was?.ghost) add('ghostTurn', player.character === me ? 1 : .5);
     // Out of the red room before the ice broke: the door was forced.
     if (was && !player.ghost && inRed(was) && !inRed(player) && !player.held && (now.red?.found.length ?? 0) < REDROOM.need) add('redDoorCreak', .9);

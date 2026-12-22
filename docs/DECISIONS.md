@@ -787,3 +787,5 @@
 - B1 comes with his first bang, B2 and B3 later; behind a chain (step 5) he only bangs.
 - The jam is spent when he takes the thermostat off its wall another way and at the flip, also in the middle of its 30 s.
 - A player breaking out opens the door; when the time is up it stays shut and works again.
+- The sweater: the light behind the stitches is one warm colour, no copy of the picture. The preview's clock runs 1.35 times faster, so it is over the head in 1.5 s. A phone that comes back in the middle of it starts with the collar on. The knit on the player's body on the other screens is left out (every character model would need its own torso mask). Its text moved above the bag, which it covered.
+- A slow that runs through the flip loses the sweater and goes on as cold legs.
