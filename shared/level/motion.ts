@@ -153,7 +153,7 @@ export interface Scene {
   /** M-027: the bag is full (no pick targets). */
   full?: boolean;
   /** M-032: the climb, from the front door opening until the thermostat hangs at home. */
-  stairs?: Pick<StairsView, 'floor' | 'gate' | 'anomaly' | 'spotted'> & Pick<Partial<StairsView>, 'adita'>;
+  stairs?: Pick<StairsView, 'floor' | 'gate' | 'anomaly' | 'spotted'> & Pick<StairsView, 'adita' | 'puzzle'>;
   selected?: string;
 }
 

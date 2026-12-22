@@ -193,6 +193,25 @@ body.in-game {
   font-weight: 800; font-size: 3.2cqh; pointer-events: none; white-space: nowrap; background: var(--pane); color: var(--cream); border: 1px solid var(--line) }
 #puzzle.mine { background: #ffda51; color: #162435 }
 #puzzle[hidden] { display: none }
+/* M-042: the padlock's keypad, on the right where the thumb is; the stick stays free. */
+#keypad { position: absolute; right: calc(var(--edge) + var(--right)); top: 50%; transform: translateY(-50%); z-index: 7; width: 74cqh; max-height: 92cqh; padding: 2.4cqh; display: grid; gap: 1.6cqh;
+  border-radius: 4cqh; background: #1a0306f2; color: var(--cream); border: 1px solid #d64848; box-shadow: 0 1cqh 4cqh rgb(0 0 0 / .6); font-family: var(--font) }
+#keypad[hidden] { display: none }
+#keypad header { display: flex; align-items: center; justify-content: space-between }
+#keypad h2 { margin: 0; font-size: 4.4cqh; font-weight: 900 }
+#keypad p { margin: 0; text-align: center; font-size: 3cqh; font-weight: 750 }
+#keypad button { min-width: 0; padding: 0; border: 0; border-radius: 2.4cqh; height: max(12.5cqh, 44px); font: 900 6.4cqh/1 var(--font); background: rgb(255 205 195 / .16); color: var(--cream) }
+#keypad button:active { background: #b3131f }
+#keypad .close { width: max(11cqh, 44px); height: max(11cqh, 44px); font-size: 6cqh }
+#keypad .code { display: flex; justify-content: center; gap: 2cqh }
+#keypad .code span { display: grid; justify-items: center; width: 12cqh }
+#keypad .code b { width: 100%; height: 12cqh; display: grid; place-items: center; border-radius: 2cqh; background: #000a; color: #ffda51; font-size: 8.4cqh; line-height: 1 }
+#keypad .code i { font-style: normal; font-size: 4cqh; line-height: 1; letter-spacing: .1em }
+#keypad .keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.2cqh }
+#keypad .back { grid-column: span 2 }
+#keypad.resting .code b { color: #ff5a4c }
+#keypad.resting .keys { opacity: .4 }
+.play:has(#keypad:not([hidden])) :is(#use, #bag, #tip, #puzzle, #quest) { visibility: hidden }
 @media (prefers-reduced-motion: reduce) { #quest { transition: none } }
 #quest[hidden], #ice[hidden] { display: none }
 /* Holding the red room's door: the button fills up over three seconds. */

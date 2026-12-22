@@ -5,7 +5,7 @@ import type { UseKind } from '../protocol.ts';
 import { doors, furniture, heaters, inRed, landmarks, mountPoint, roomAt, type Point, type Rect, type RoomId } from './apartment.ts';
 import { onLayout } from './layout.ts';
 import { blocked, distanceTo, pieceRoom, rank, targetsInView, throughWall, type Scene } from './motion.ts';
-import { HOME } from './stairs.ts';
+import { HOME, PADLOCK } from './stairs.ts';
 
 export const ITEM_KINDS = ['zara', 'cupon', 'haine', 'telecomanda', 'siguranta', 'lanterna', 'pulover', 'ceai',
   'scandura', 'cuie', 'ciocan', 'cheie', 'galeata', 'carpa', 'banda', 'moneda', 'guma', 'ciorapi', 'ulei', 'foarfeca'] as const;
@@ -235,6 +235,9 @@ export function itemTargets(pos: Point, yaw: number, scene: Scene): Candidate[] 
     // Open, it shuts from left of its middle; its items lie right of it (tester M-027: a piece with an item in the
     // middle could not be shut).
     const open = view.open.includes(c.id);
+    // M-042: the padlock on it comes first.
+    const puzzle = scene.stairs?.puzzle;
+    if (c.id === PADLOCK && puzzle?.kind === 'lock' && !puzzle.open) { consider('lock', c.id, frontPoint(c)); continue; }
     consider('open', c.id, open ? shutPoint(c) : frontPoint(c), .05);
   }
   for (const thing of view.things) {

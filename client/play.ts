@@ -13,6 +13,7 @@ import { approachable, outlineState, puzzleLine, redObjective, shapeKey, useLabe
 import { targetShapes } from '../shared/level/blockout.ts';
 import { createOutline, createPeopleOutline, PEOPLE_LAYER } from './outline.ts';
 import { lectureScreen } from './lecture.ts';
+import { keypad } from './keypad.ts';
 import { pollCard } from './poll.ts';
 import type { SecretView, Snapshot } from '../shared/protocol.ts';
 import { caught, controls, desktop as keyboard, hiding, itemNames, monitor, redDoor, ro, roomNames, stairwell } from '../shared/strings.ro.ts';
@@ -130,6 +131,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     riddle.hidden = !line;
     riddle.classList.toggle('mine', !!secret);
   }
+  const pad = keypad(root, socket);
   // M-028: "Cine a fost?" and the advice in someone else's lecture (the laptop's digits vote while it is up).
   const ballot = pollCard(root, socket, me);
   let pollOpen = false;
@@ -559,6 +561,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       if (pocket[picked] === 'papuci') toast(stairwell.quiet, 4000);
       return;
     }
+    if (selected?.kind === 'lock') { pad.show(); return; }
     if (selected && selected.kind !== 'radiator') socket.emit('interact', { kind: selected.kind, yaw, id: selected.id });
     // A tap on a closed radiator does nothing: say that it is a hold.
     if (selected?.kind === 'radiator' && !latest.heat?.open.includes(selected.id) && performance.now() - pressAt < 600) toast(controls.holdHint);
@@ -603,6 +606,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       const vote = pollOpen && !sheetOpen && /^Digit[1-4]$/.test(e.code)
         ? root.querySelector<HTMLButtonElement>(`#poll:not([hidden]) button[data-poll="${e.code.slice(5)}"]:enabled`) : null;
       if (vote) { vote.click(); return; }
+      // M-042: the padlock's keypad takes the digits while it is up.
+      if (!sheetOpen && !ghost && pad.key(e.code)) return;
       // M-027: 1–5 pick a slot, G drops the picked item (the digits answer the lecture while its sheet is up).
       if (!sheetOpen && !ghost && /^Digit[1-5]$/.test(e.code)) { choose(Number(e.code.slice(5)) - 1); return; }
       if (!sheetOpen && !ghost && e.code === 'KeyG' && picked !== undefined) { discard(picked); return; }
@@ -728,6 +733,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       }
     }
     riddles();
+    pad.update(state, player, held || ghost || !!hidden || state.sebi?.target === me);
     const slip = state.stairs?.mistake;
     if (slip && slip.tick !== slipped && state.tick - slip.tick < HZ) toast(stairwell.mistakes[slip.kind] + (slip.hurry ? ' ' + stairwell.hurry : ''), 2500);
     slipped = slip?.tick;
@@ -845,6 +851,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       : selected.kind === 'hide' ? hidden ? controls.unhide : controls.hideHere
       : selected.kind === 'window' ? controls.closeWindow : selected.kind === 'talk' ? controls.talkTo
       : selected.kind === 'adita' ? controls.talkAdita
+      : selected.kind === 'lock' ? stairwell.keypad.open
       : selected.kind === 'clothes' ? controls.takeClothes : selected.kind === 'drop' ? controls.dropClothes
       : selected.kind === 'tap' ? state === 'on' ? controls.tapOff : controls.tapOn
       : selected.kind === 'red' ? controls.redDoor : selected.kind === 'exit' ? controls.leave
@@ -909,6 +916,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     socket.off('secret', learn);
     sermon.dispose();
     ballot.dispose();
+    pad.dispose();
     chase.dispose();
     // On a win his last line is still said over the result screen.
     if (final) voice.finish(final); else voice.dispose();

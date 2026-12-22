@@ -4,17 +4,18 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { bind, type Hub } from '../server/bind.ts';
 import { Room } from '../server/room.ts';
-import { layToys, quietPath, TOY_WALK, type Adverts, type Toys } from '../server/puzzles.ts';
+import { layToys, Lock, quietPath, TOY_WALK, type Adverts, type Toys } from '../server/puzzles.ts';
 import type { ThermalRound } from '../server/thermal.ts';
 import { ACTS, HZ, PUZZLE, STAIRS } from '../shared/constants.ts';
 import { FRONT_OPEN, frontDoor, landmarks, roomAt, type Point } from '../shared/level/apartment.ts';
+import { allTargets, containerById, frontPoint } from '../shared/level/items.ts';
 import { blocked, distanceTo } from '../shared/level/motion.ts';
-import { GRANNY } from '../shared/level/stairs.ts';
+import { DIGIT_ROOMS, GRANNY, PADLOCK } from '../shared/level/stairs.ts';
 import { redPoints } from '../shared/level/red.ts';
 import type { SecretView } from '../shared/protocol.ts';
 
 type Session = { socket: string | null; character: string | null; pose: Point & { yaw: number }; ghost?: boolean; carrying?: string; items?: string[] };
-type Inside = { sessions: Map<string, Session>; round: ThermalRound; climb?: { floor: number; puzzle?: Toys | Adverts; hurried: number }; arrive(floor: number): void;
+type Inside = { sessions: Map<string, Session>; round: ThermalRound; climb?: { floor: number; puzzle?: Toys | Adverts | Lock; hurried: number }; arrive(floor: number): void;
   red: { thermostat: string; found: string[] }; leave(s: Session, creak: boolean): void; sebi: { state: string; coming: number }; noises: { kind: string }[] };
 
 /** A group on `floor`; Sebi on the stairs, `coming` ticks away. */
@@ -124,6 +125,55 @@ test('adverts: 6-10 s of show, a warning, 3 s of adverts; moving in there counts
   assert.ok(Math.hypot(things[0].x - GRANNY.x, things[0].z - GRANNY.z) < 1.2);
 });
 
+test('padlock: the digits are dealt around, the code opens it, a wrong one costs a mistake and 3 s', () => {
+  const front = frontPoint(containerById(PADLOCK)!), at = { x: front.x + .5, z: front.z }, yaw = Math.PI / 2;
+  for (const names of [['alex', 'rada'], ['alex', 'rada', 'marica'], ['alex', 'rada', 'marica', 'klax']]) {
+    const counts = setup(3, names).secrets().map((s) => s?.kind === 'lock' ? s.digits.length : 0).sort();
+    assert.deepEqual(counts, { 2: [1, 2], 3: [1, 1, 1], 4: [0, 1, 1, 1] }[names.length]);
+  }
+  const t = setup(3), lock = t.inside.climb!.puzzle as unknown as Lock;
+  const digits = t.secrets().flatMap((s) => s?.kind === 'lock' ? s.digits : []);
+  assert.equal(new Set(digits.map((d) => d.room)).size, 3);
+  assert.ok(digits.every((d) => DIGIT_ROOMS.includes(d.room as never)));
+  assert.equal([1, 2, 3].map((p) => digits.find((d) => d.place === p)!.digit).join(''), lock.code);
+  const shown = t.view().puzzle!;
+  assert.deepEqual(Object.keys(shown).sort(), ['kind', 'knows', 'open']);
+  // The cupboard offers the lock, not its doors.
+  const kinds = () => allTargets(at, yaw, { carrying: undefined, act: 3, items: t.room.snapshot().items, stairs: t.view() }).filter((o) => o.id === PADLOCK).map((o) => o.kind);
+  assert.deepEqual(kinds(), ['lock']);
+  t.session('rada').pose = { ...at, yaw };
+  t.room.use('p1', { kind: 'open', yaw, id: PADLOCK });
+  assert.deepEqual(t.room.snapshot().items!.open, []);
+  // Too far away, and nonsense: not taken at all.
+  const wrong = lock.code === '000' ? '111' : '000';
+  t.room.unlock('p0', wrong);
+  for (const bad of ['12', '1234', 'abc', 123, null]) t.room.unlock('p1', bad);
+  assert.equal(t.view().mistake, undefined);
+  t.room.unlock('p1', wrong);
+  assert.equal(t.view().mistake!.kind, 'lock');
+  t.room.unlock('p1', lock.code);
+  assert.equal(lock.open, false, 'it rests for 3 s');
+  for (let i = 0; i < PUZZLE.lockTicks; i++) t.room.tick();
+  t.room.unlock('p1', lock.code);
+  assert.equal(lock.open, true);
+  assert.deepEqual(t.room.snapshot().items!.open, [PADLOCK]);
+  assert.deepEqual(t.secrets(), [null, null, null]);
+  assert.deepEqual(kinds(), ['open']);
+  const key = t.room.snapshot().items!.things[0];
+  t.room.use('p1', { kind: 'pick', yaw: Math.atan2(-(key.x - at.x), -(key.z - at.z)), id: String(key.id) });
+  assert.deepEqual(t.session('rada').items, ['boiler']);
+});
+
+test('padlock: whoever drops, the others see their digits; down to one phone all three are still there', () => {
+  const t = setup(3);
+  const seen = () => t.secrets().map((s) => s?.kind === 'lock' ? s.digits.length : 0);
+  t.room.disconnect('p1');
+  assert.deepEqual(seen().sort(), [0, 1, 2]);
+  t.session('marica').ghost = true;
+  t.room.tick();
+  assert.deepEqual(seen(), [3, 0, 0]);
+});
+
 test('the one who knows drops, becomes a ghost or leaves: another living phone knows at once', () => {
   const t = setup(1);
   const wise = () => t.secrets().findIndex(Boolean);
@@ -144,6 +194,8 @@ test('the one who knows drops, becomes a ghost or leaves: another living phone k
 
 test('solo: the one phone knows everything', () => {
   for (const floor of [1, 2]) assert.ok(setup(floor, ['alex']).room.secretView('p0'));
+  const all = setup(3, ['alex']).room.secretView('p0');
+  assert.ok(all?.kind === 'lock' && all.digits.length === 3);
 });
 
 test('the secret goes to its phone only, and again after a reconnect', () => {

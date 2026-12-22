@@ -157,12 +157,15 @@ export type PuzzleView = { knows: Character[] } & (
   /** `toys`: x, z, x, z… in centimetres. Which of them squeak is a secret. */
   { kind: 'toys'; toys: number[] }
   /** Bunica's TV: her show, a moment's warning, or the adverts (she turns around). `since`: the tick it began. */
-  | { kind: 'adverts'; tv: 'show' | 'warn' | 'adverts'; since: number });
+  | { kind: 'adverts'; tv: 'show' | 'warn' | 'adverts'; since: number }
+  /** The padlock: open for good once the code was right; after a wrong one it takes no code until tick `wait`. */
+  | { kind: 'lock'; open: boolean; wait?: number });
 /** `hurry`: it brought Sebi closer. */
 export interface MistakeView { n: number; kind: PuzzleView['kind']; x: number; z: number; tick: number; hurry?: boolean }
 /** M-042: what this phone alone knows. `squeaky`: indices into the toys; `at`: the tick the adverts start (or end, while
- *  they run). */
-export type SecretView = { kind: 'toys'; squeaky: number[] } | { kind: 'adverts'; at: number };
+ *  they run); `digits`: the ones this phone sees, on the wall of `room`, `place` 1 to 3 in the code. */
+export type SecretView = { kind: 'toys'; squeaky: number[] } | { kind: 'adverts'; at: number }
+  | { kind: 'lock'; digits: { room: RoomId; place: number; digit: number }[] };
 export interface AditaView {
   place: AditaPlace;
   /** What he is saying, since `tick`; `n` counts his lines. */
@@ -251,7 +254,9 @@ export type UseKind = 'door' | 'light' | 'thermostat' | 'hide' | 'window' | 'clo
   /** M-032: the flight up (everyone goes), and the top floor's anomaly. */
   | 'up' | 'anomaly'
   /** M-039: a word with Adiță. */
-  | 'adita';
+  | 'adita'
+  /** M-042: the padlock: opens the keypad on the phone (the code itself goes through `unlock`). */
+  | 'lock';
 /** `id`: the target the phone outlined; the server takes it when it is still valid from the player's pose.
  *  `pitch` is ignored since M-019 (the target is the nearest usable object in front); kept for older clients. */
 export interface UseRequest { kind: UseKind; yaw: number; id?: string; pitch?: number; slot?: number }
@@ -265,6 +270,8 @@ export interface Commands {
   join: (code: string, token: string | null, reply: (result: JoinResult) => void) => void;
   pick: (character: Character, reply: (result: Result) => void) => void;
   answer: (choice: number) => void;
+  /** M-042: three digits for the padlock this player stands at. */
+  unlock: (digits: string) => void;
   /** Phone or laptop: sent after joining and when the player flips the switch on the join screen. */
   device: (kind: 'phone' | 'desktop') => void;
   /** A ghost's job: knock on the radiator of a room (a lure), or ping one red-room difference for the living. */

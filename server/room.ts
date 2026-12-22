@@ -2,7 +2,7 @@ import { Sebi, type HeatControls, type Lure, type Noise } from './sebi.ts';
 import { ThermalRound } from './thermal.ts';
 import { radiatorStand, seatGranny, tvStand } from './navigation.ts';
 import { Items } from './items.ts';
-import { puzzleOf, type Puzzle, type Slip } from './puzzles.ts';
+import { Lock, puzzleOf, type Puzzle, type Slip } from './puzzles.ts';
 import { Advice, Ballot, type Reason } from './vote.ts';
 import { Director } from './horror.ts';
 import { Drunk, Endings, excuse } from './adita.ts';
@@ -17,7 +17,7 @@ import { CLOTHES_FROM, doors, FRONT_OPEN, furniture, heaters, inRed, landmarks, 
 import { approach, blocked, canHide, freeNear, distanceTo, doorsInReach, exitSpot, fixturesInReach, move, nearby, pieceRoom, RADIUS, targetsInView, throughWall,
   windowInReach, type Scene } from '../shared/level/motion.ts';
 import { clues, drawClues, redPoints } from '../shared/level/red.ts';
-import { ANOMALIES, floorOf, GRANNY, HOME, TOP, type Anomaly } from '../shared/level/stairs.ts';
+import { ANOMALIES, floorOf, GRANNY, HOME, PADLOCK, TOP, type Anomaly } from '../shared/level/stairs.ts';
 import type { AdviceView, GhostAction, Intent, JoinResult, LectureView, MistakeView, Player, RecapView, RedState, SecretView, Result, Snapshot, StairsView, UseKind, UseRequest } from '../shared/protocol.ts';
 
 /** The thermostat (M-026): on its wall in `room` unless Sebi carries it; `tape` ticks of held USE still needed to
@@ -509,7 +509,7 @@ export class Room {
     return { windows: this.windows, carrying: player?.carrying, act: this.round.act, red: this.red,
       sebi: this.sebi?.approachable ? this.sebi.snapshot() : undefined, heat: { open: this.open, thermostat: this.stat },
       items: this.items.view(this.round.elapsed), full: (player?.items?.length ?? 0) >= ITEMS.slots,
-      stairs: this.climb && { floor: this.climb.floor, gate: this.gate, anomaly: this.climb.anomaly, spotted: this.climb.spotted,
+      stairs: this.climb && { floor: this.climb.floor, gate: this.gate, anomaly: this.climb.anomaly, spotted: this.climb.spotted, puzzle: this.climb.puzzle?.view(),
         adita: this.climb.scare ? undefined : this.climb.adita.view(this.round.elapsed) } };
   }
 
@@ -530,7 +530,8 @@ export class Room {
       if (this.mounted && !this.stat.tape && !this.stat.on && (!id || id === this.stat.room)) this.stat.on = true;
       return;
     }
-    if (kind === 'radiator') return;
+    // The keypad is the phone's own; the code comes through unlock().
+    if (kind === 'radiator' || kind === 'lock') return;
     if (kind === 'up' || kind === 'anomaly') {
       if (!aimed && !targetsInView(player.pose, player.input?.yaw ?? player.pose.yaw, this.scene(player)).some((o) => o.kind === kind)) return;
       if (kind === 'up') { if (this.gate) this.goUp(); }
@@ -960,6 +961,21 @@ export class Room {
     const session = this.find(socket)?.[1], c = this.climb;
     if (this.phase !== 'playing' || !session?.character || session.ghost || !c?.puzzle || c.scare) return null;
     return c.puzzle.secret(session.character);
+  }
+
+  /** The padlock's keypad, on the phone of someone who stands at it (not while Sebi has them or is after them). */
+  unlock(socket: string, digits: unknown) {
+    const player = this.find(socket)?.[1], lock = this.climb?.puzzle;
+    if (this.phase !== 'playing' || !player?.character || player.ghost || player.hidden || !(lock instanceof Lock)) return;
+    if (typeof digits !== 'string' || !/^\d{3}$/.test(digits)) return;
+    if (this.sebi?.frozen() === player.character || this.sebi?.snapshot().target === player.character) return;
+    const box = containerById(PADLOCK)!.box;
+    if (roomAt(player.pose) !== 'hall' || distanceTo(player.pose, box) > PUZZLE.lockReach || throughWall(player.pose, box)) return;
+    this.pranked(player, () => {
+      const said = lock.enter(digits, this.round.elapsed);
+      if (said === 'open') this.items.toggle(PADLOCK, this.round.elapsed, false);
+      if (said === 'wrong') this.slip({ kind: 'lock', x: box.x + box.w, z: box.z + box.d / 2 });
+    });
   }
 
   /** A mistake: everyone hears it, and Sebi is here sooner; once he is here it is only a loud noise. */

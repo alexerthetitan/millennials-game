@@ -95,9 +95,11 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   if (slip && slip.tick !== before.stairs?.mistake?.tick) {
     if (slip.kind === 'toys') add('toySqueak', Math.max(.45, near(ear, slip, 12)));
     if (slip.kind === 'adverts') add('grannyCall', Math.max(.45, near(ear, slip, 12)));
+    if (slip.kind === 'lock') add('lockRattle', Math.max(.45, near(ear, slip, 12)));
   }
   // Bunica's TV: a murmur while her show runs, a jingle before the adverts.
   const tv = now.stairs?.puzzle, prev = before.stairs?.puzzle;
+  if (tv?.kind === 'lock' && tv.open && prev?.kind === 'lock' && !prev.open) add('lockOpen', .8);
   if (tv?.kind === 'adverts') {
     if (tv.tv === 'warn' && !(prev?.kind === 'adverts' && prev.tv === 'warn')) add('advertJingle', Math.max(.3, near(ear, GRANNY.tv, 9)));
     if (tv.tv === 'show' && (now.tick - tv.since) % (2 * HZ) === 0) add('tvShow', near(ear, GRANNY.tv, 8) * .6);

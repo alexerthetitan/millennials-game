@@ -2,9 +2,9 @@
 // to every screen, `secret` to one phone. The Room says who is there (deal), feeds it their steps (tick) and makes the
 // noise for each mistake (Slip).
 import { HZ, PUZZLE } from '../shared/constants.ts';
-import { doors, FRONT_OPEN, frontDoor, roomAt, type Point } from '../shared/level/apartment.ts';
+import { doors, FRONT_OPEN, frontDoor, roomAt, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { blocked, clearFloor, distanceTo } from '../shared/level/motion.ts';
-import { GRANNY, type Floor } from '../shared/level/stairs.ts';
+import { DIGIT_ROOMS, GRANNY, type Floor } from '../shared/level/stairs.ts';
 import type { Character } from '../shared/constants.ts';
 import type { MistakeView, PuzzleView, SecretView } from '../shared/protocol.ts';
 import { route } from './navigation.ts';
@@ -120,8 +120,8 @@ export interface Puzzle {
   secret(character: Character): SecretView | null;
 }
 /** The puzzle of floor `id`, from tick `now` on. */
-export function puzzleOf(id: Floor['id'], now: number, random: () => number = Math.random): Puzzle | undefined {
-  return id === 'unicorn' ? new Toys(random) : id === 'bunica' ? new Adverts(now, random) : undefined;
+export function puzzleOf(id: Floor['id'], now: number, random: () => number = Math.random): Puzzle {
+  return id === 'unicorn' ? new Toys(random) : id === 'bunica' ? new Adverts(now, random) : new Lock(random);
 }
 
 /** One phone knows; it stays with that player until they are gone. */
@@ -211,5 +211,49 @@ export class Adverts implements Puzzle {
   view(): PuzzleView { return { kind: 'adverts', knows: this.owner.list, tv: this.tv, since: this.since }; }
   secret(character: Character): SecretView | null {
     return character === this.owner.who ? { kind: 'adverts', at: this.until + (this.tv === 'show' ? PUZZLE.warnTicks : 0) } : null;
+  }
+}
+
+/** Floor 3: the key is behind a padlock. Its three digits are on the walls of three rooms, each seen by one phone only. */
+export class Lock implements Puzzle {
+  private readonly random: () => number;
+  readonly digits: { room: RoomId; place: number; digit: number; who?: Character }[];
+  open = false;
+  private wait = 0;
+
+  constructor(random: () => number = Math.random) {
+    this.random = random;
+    const free: RoomId[] = [...DIGIT_ROOMS];
+    this.digits = [1, 2, 3].map((place) => ({ place, digit: Math.floor(random() * 10), room: free.splice(Math.floor(random() * free.length), 1)[0] }));
+  }
+  get code() { return this.digits.map((d) => d.digit).join(''); }
+
+  /** Dealt around: a digit without an owner goes to one of those who see the fewest. */
+  deal(living: readonly Character[]) {
+    if (!living.length) return;
+    for (const digit of this.digits) {
+      if (digit.who && living.includes(digit.who)) continue;
+      const seen = (c: Character) => this.digits.filter((d) => d !== digit && d.who === c).length;
+      const fewest = Math.min(...living.map(seen)), list = living.filter((c) => seen(c) === fewest);
+      digit.who = list[Math.floor(this.random() * list.length)];
+    }
+  }
+  tick(): Slip[] { return []; }
+
+  /** Three digits typed at the lock: right, wrong, or not taken (open already, or still resting). */
+  enter(digits: string, now: number): 'open' | 'wrong' | undefined {
+    if (this.open || now < this.wait) return undefined;
+    if (digits === this.code) { this.open = true; return 'open'; }
+    this.wait = now + PUZZLE.lockTicks;
+    return 'wrong';
+  }
+
+  view(): PuzzleView {
+    const knows = [...new Set(this.digits.flatMap((d) => d.who ?? []))];
+    return { kind: 'lock', knows, open: this.open, ...(this.wait ? { wait: this.wait } : {}) };
+  }
+  secret(character: Character): SecretView | null {
+    const digits = this.digits.filter((d) => d.who === character).map(({ room, place, digit }) => ({ room, place, digit }));
+    return digits.length && !this.open ? { kind: 'lock', digits } : null;
   }
 }

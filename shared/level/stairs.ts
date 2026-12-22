@@ -8,12 +8,16 @@ export interface Floor { id: 'unicorn' | 'bunica' | 'gore'; item: ItemKind; spaw
 export const FLOORS: readonly Floor[] = [
   { id: 'unicorn', item: 'papuci', spawns: ['gamingDesk'] },
   { id: 'bunica', item: 'bunica', spawns: ['coffeeTable'] },
-  { id: 'gore', item: 'boiler', spawns: ['washingMachine', 'livingDesk', 'gamingDesk'] },
+  { id: 'gore', item: 'boiler', spawns: ['shoeCabinet2'] },
 ];
 /** M-042, floor 2: Bunica on her chair in the living room, facing her TV on the coffee table, her back to the door. `id`:
  *  in the round's `closed` list while she sits there (nobody walks through her). `turn`: how far she turns to face the
  *  door during the adverts (radians). */
 export const GRANNY = { id: 'bunica:chair', x: 10.08, z: 2.85, box: { x: 9.83, z: 2.6, w: .5, d: .5 }, tv: { x: 10.31, z: 1.97, y: .45 }, turn: 2.36 } as const;
+/** M-042, floor 3: the cupboard with the padlock (a container id), and the rooms whose wall may hold a digit of its code:
+ *  every one but the hall, where the cupboard is, and Andrei's, behind the red door. */
+export const PADLOCK = 'shoeCabinet2';
+export const DIGIT_ROOMS = ['living', 'kitchen', 'bath', 'bath2', 'sebi', 'gaming'] as const satisfies readonly RoomId[];
 /** Floor 0 is our flat with its door open; `TOP` looks like home but is not; `HOME` is the real one. */
 export const TOP = FLOORS.length + 1, HOME = TOP + 1;
 export const floorOf = (floor: number): Floor | undefined => FLOORS[floor - 1];

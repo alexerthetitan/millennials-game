@@ -1,4 +1,4 @@
-import { controls, redDoor, stairwell } from './strings.ro.ts';
+import { controls, redDoor, roomNames, stairwell } from './strings.ro.ts';
 import { floorOf, HOME, TOP } from './level/stairs.ts';
 import { CHARACTERS, HZ } from './constants.ts';
 import { ro } from './strings.ro.ts';
@@ -29,6 +29,8 @@ export function approachable(sebi: Snapshot['sebi']) {
 
 /** Which visible shape outlines a target: a door shows its leaf when closed and its frame when open. */
 export function shapeKey(kind: UseKind | 'hide', id: string, closed: readonly string[]) {
+  // M-042: the padlock's cupboard, whole.
+  if (kind === 'lock') return `open:${id}`;
   if (kind === 'door') return `door:${id}:${closed.includes(id) ? 'closed' : 'open'}`;
   return `${kind}:${id}`;
 }
@@ -57,7 +59,7 @@ export function useLabel(target: { kind: UseKind | 'hide' } | undefined, hidden:
 
 /** M-042: who knows something about this floor's puzzle, never what (the TV's line, and the other phones'). */
 export function whoKnows(puzzle: PuzzleView | undefined) {
-  return puzzle?.knows.length ? stairwell.knows[puzzle.kind](puzzle.knows.map((c) => ro.characters[c])) : '';
+  return puzzle?.knows.length && !(puzzle.kind === 'lock' && puzzle.open) ? stairwell.knows[puzzle.kind](puzzle.knows.map((c) => ro.characters[c])) : '';
 }
 /** M-042: the phone's own line about the puzzle: what it alone sees, or what to mind and whom to ask. */
 export function puzzleLine(state: Pick<Snapshot, 'stairs' | 'players' | 'tick'>, secret: SecretView | null) {
@@ -68,6 +70,8 @@ export function puzzleLine(state: Pick<Snapshot, 'stairs' | 'players' | 'tick'>,
     return puzzle.tv === 'adverts' ? stairwell.mine.adverts(left) : stairwell.mine.show(left);
   }
   if (puzzle.kind === 'adverts' && puzzle.tv === 'adverts') return stairwell.freeze;
+  if (puzzle.kind === 'lock' && puzzle.open) return '';
+  if (secret?.kind === 'lock') return stairwell.mine.lock(secret.digits.map((d) => roomNames[d.room]));
   if (secret?.kind === 'toys') return state.players.length > 1 ? stairwell.mine.toys : stairwell.mine.toysSolo;
   return stairwell.others[puzzle.kind] + ' · ' + whoKnows(puzzle);
 }

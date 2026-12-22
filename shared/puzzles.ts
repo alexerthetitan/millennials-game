@@ -2,8 +2,9 @@
 // phones draw the same things; what one phone alone knows (tell) is drawn on that phone only.
 import * as THREE from 'three';
 import { PUZZLE } from './constants.ts';
-import type { RoomId } from './level/apartment.ts';
-import { GRANNY } from './level/stairs.ts';
+import { mountPoint, mounts, type RoomId } from './level/apartment.ts';
+import { containerById, frontPoint } from './level/items.ts';
+import { GRANNY, PADLOCK } from './level/stairs.ts';
 import { ball, NIGHT_TV, solid } from './lowpoly.ts';
 import type { PuzzleView, SecretView, Snapshot } from './protocol.ts';
 import { canvas, prop } from './redroom.ts';
@@ -95,6 +96,45 @@ export function createPuzzles(phone: boolean) {
     textures.push(map);
     return put(set, new THREE.PlaneGeometry(.42, .31).translate(0, .26, .184), material);
   });
+  // ── The padlock on its cupboard, and the digits on the walls (each drawn only on the phone that sees it) ───────
+  const cupboard = containerById(PADLOCK), padlock = put(group, solid([{ at: [0, 0, 0], size: [.035, .12, .13], color: '#d7a63a' }, { at: [0, .1, -.042], size: [.018, .1, .018], color: '#c9ced4' },
+    { at: [0, .1, .042], size: [.018, .1, .018], color: '#c9ced4' }, { at: [0, .15, 0], size: [.018, .018, .1], color: '#c9ced4' },
+    ...[-.035, 0, .035].map((z) => ({ at: [.018, 0, z] as [number, number, number], size: [.012, .05, .024] as [number, number, number], color: '#1c1a18' }))]), matter({ vertexColors: true }, .3));
+  if (cupboard) { const at = frontPoint(cupboard); padlock.position.set(at.x + .03, .62, at.z); padlock.scale.setScalar(1.3); }
+  const digits = !phone ? [] : [1, 2, 3].map(() => {
+    const map = canvas(192, 256, () => {});
+    textures.push(map);
+    return { map, room: undefined as RoomId | undefined, mesh: put(group, new THREE.PlaneGeometry(.42, .56),
+      prop({ map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8 }, phone, .5)) };
+  });
+  for (const { mesh } of digits) mesh.renderOrder = 1;
+  let written = '';
+  /** Pale chalk with a dark edge: it reads on the wallpaper and on the red stains, close up and across a room. */
+  function write() {
+    const mine = secret?.kind === 'lock' ? secret.digits : [], key = JSON.stringify(mine);
+    if (key === written) return;
+    written = key;
+    digits.forEach((spot, i) => {
+      const d = mine[i];
+      spot.room = d?.room;
+      if (!d) return;
+      const c = (spot.map.image as HTMLCanvasElement).getContext('2d')!;
+      c.clearRect(0, 0, 192, 256);
+      c.textAlign = 'center'; c.lineJoin = 'round'; c.strokeStyle = '#150406'; c.fillStyle = '#fff4d8';
+      c.font = '900 200px system-ui, sans-serif'; c.lineWidth = 26;
+      c.strokeText(String(d.digit), 96, 176); c.fillText(String(d.digit), 96, 176);
+      for (let k = 0; k < d.place; k++) {
+        c.beginPath(); c.arc(96 + (k - (d.place - 1) / 2) * 46, 226, 13, 0, 7); c.lineWidth = 14; c.stroke(); c.fill();
+      }
+      spot.map.needsUpdate = true;
+      const at = mountPoint(d.room), n = mounts[d.room].normal, living = d.room === 'living';
+      // The living room's bit of wall is behind a shelf: over the TV unit instead, as with the floors' pictures.
+      // In the small bathroom it hangs above the shelf with the bottles.
+      spot.mesh.position.set(at.x + n.x * .045 + (living ? 1.47 : 0), living ? 1.72 : d.room === 'bath2' ? 1.95 : 1.5, at.z + n.z * .045);
+      spot.mesh.rotation.y = Math.atan2(n.x, n.z);
+    });
+  }
+
   let turned = 0, drawn = 0;
   function sit(now: number) {
     if (puzzle?.kind !== 'adverts') { turned = 0; return; }
@@ -133,7 +173,7 @@ export function createPuzzles(phone: boolean) {
     sit(performance.now());
   }
   /** What this phone alone knows. */
-  function tell(view: SecretView | null) { secret = view; lay(); }
+  function tell(view: SecretView | null) { secret = view; lay(); write(); }
   /** `seen`: the rooms in this camera's picture (undefined: the phone, everything). */
   function show(seen: ReadonlySet<RoomId> | undefined) {
     toys.visible = puzzle?.kind === 'toys' && (!seen || seen.has('hall'));
@@ -145,6 +185,8 @@ export function createPuzzles(phone: boolean) {
       screens[1].visible = loud;
       eyes.visible = turned > .5;
     }
+    padlock.visible = puzzle?.kind === 'lock' && !puzzle.open && (!seen || seen.has('hall'));
+    for (const { mesh, room } of digits) mesh.visible = puzzle?.kind === 'lock' && secret?.kind === 'lock' && !!room;
     if (rings) rings.visible = toys.visible && secret?.kind === 'toys';
   }
   function dispose() {

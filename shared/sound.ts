@@ -232,6 +232,15 @@ export const SOUNDS = {
     sweep(ctx, out, at, 170, 210, .22, .4, 'sawtooth');
     sweep(ctx, out, at + .26, 200, 340, .4, .45, 'sawtooth');
   } },
+  /** M-042: the padlock: a wrong code rattles against the doors, the right one clicks open. */
+  lockRattle: { mix: 'events', synth(ctx, out, at) {
+    for (let i = 0; i < 5; i++) { grit(ctx, out, at + i * .07, .06, 2300 - i * 150, .5); thump(ctx, out, at + i * .07, 210, 120, .06, .45); }
+  } },
+  lockOpen: { mix: 'events', synth(ctx, out, at) {
+    ring(ctx, out, at, 1250, .07, .4);
+    grit(ctx, out, at + .06, .07, 3100, .4);
+    thump(ctx, out, at + .12, 190, 90, .14, .5);
+  } },
   /** A ghost's ping on a red-room object. */
   ghostPing: { mix: 'events', file: sfx('ghostPing'), synth(ctx, out, at) { ring(ctx, out, at, 1760, .5, .25); } },
 } satisfies Record<string, Sound>;
