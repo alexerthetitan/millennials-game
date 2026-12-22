@@ -314,7 +314,8 @@ export class Sebi {
   private talkedAt = -Infinity;
   /** When he last said anything (M-029 step 5). */
   private lineAt = -Infinity;
-  private queued?: { pool: Pool; until: number };
+  /** `line`: this one, whatever he has said lately (the tape line); else the pool's next. */
+  private queued?: { pool?: Pool; line?: string; until: number };
   /** The lecture he said L22 in (once per lecture). */
   private slapped?: object;
   /** A queued news line, said as soon as his sentence ends. */
@@ -322,13 +323,17 @@ export class Sebi {
     const queued = this.queued;
     if (!queued || now < this.quietUntil) return;
     this.queued = undefined;
-    if (now <= queued.until) this.sayFrom(queued.pool, now, 'news');
+    if (now > queued.until) return;
+    if (queued.line) this.say(queued.line, now, 0, 'urgent');
+    else if (queued.pool) this.sayFrom(queued.pool, now, 'news');
   }
   /** The thermostat is taped to its new wall. Urgent: a short carry would lose the line under the lift line, and it is
    *  the news. In the horror act the lift line is twice as long, its end the point of it: this one waits (M-057). */
   private taped(now: number) {
-    if (this.act === 3 && now < this.quietUntil && MOVE_LINES.some((id) => id === this.line?.id)) this.sayFrom(this.pools.tape, now, 'news');
-    else this.say(TAPE_LINE, now, 0, 'urgent');
+    if (this.act === 3 && now < this.quietUntil && MOVE_LINES.some((id) => id === this.line?.id)) { this.queued = { line: TAPE_LINE, until: now + TALK.horrorQueueTicks }; return; }
+    // A lift line that never got its turn comes too late now.
+    if (this.queued?.pool === this.pools.move) this.queued = undefined;
+    this.say(TAPE_LINE, now, 0, 'urgent');
   }
   /** Tests that predate the talk budget (M-026 step 8): only each line's own gap and the quiet window, no idle talk. */
   private readonly freeTalk: boolean;
@@ -340,7 +345,6 @@ export class Sebi {
     idle: new Pool(IDLE_LINES, () => this.random()),
     horror: new Pool(HORROR_IDLE, () => this.random()),
     move: new Pool(MOVE_LINES, () => this.random(), true),
-    tape: new Pool([TAPE_LINE], () => this.random()),
     radiator: new Pool(RADIATOR_LINES, () => this.random(), true),
     blame: new Pool(BLAME_LINES, () => this.random()),
     unanimous: new Pool([UNANIMOUS_LINE], () => this.random()),

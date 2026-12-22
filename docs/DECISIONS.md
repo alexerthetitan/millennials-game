@@ -762,3 +762,13 @@
 - **Who is in Bunica's room while she is up is hers:** he does not chase them, seen through the door or not. A phone that drops in hiding is left alone while he is on the floor. After a lecture the same player is safe from him for 13 s, his way out.
 - **Nobody comes on floor 23 any more,** not after a wrong find either. On the ground floor he comes as before.
 - **Step 3 (he follows down the stairs) is left out:** it failed two rounds of sims. 12 s behind (20 s alone) made a round alone 3.3 min longer; 25 s (60 s alone) cost 3 of 20 wins alone (limit 2). The code is not in the repo.
+
+## M-057 (2026-12-22, unattended night run): Sebi's possessed voice, new style
+- **The server says which take is heard** (`horror` in Sebi's `say`), settled when he starts the line. The phones, the TV, the mouth and the captions follow it, so the flip to 16 °C never changes a line under way. Before, each page looked at the act itself.
+- **L24, S1, S2 and S3 have no entry in `HORROR_SECONDS`,** so they always play normal. L24's old possessed file stays on disk, unused, as the card asks.
+- **W01 ("Cine a lăsat apa să curgă?!") is heard from now on.** The server already said it as text only; with its new file in place it plays, below and above 16 °C. The other 26 new lines are not said by anything yet.
+- **S1 to S3 have no mouth cues** in the files the card came with. They get the rough mouth that lines without cues always had, when M-054 or M-055 says them.
+- **The midnight question** is on the phone from the start and can be answered at once. Its 8 s start when L19 has ended, and only if he really says L19 (not twice within 4 minutes).
+- **The tape line (T2) waits for the lift line (T1, T3) in the horror act.** Not in the card: with the longer lines T2 cut the end of T1 or T3 in 12 of 14 cases in the sims (5 of 14 before). Before 16 °C it is as it was. The 4-minute rule still does not hold for T2, and a lift line that never got its turn is dropped when T2 is said.
+- **The simulated players** answer a midnight question 2 s after it appears, as before, not 2 s after its clock starts.
+- **The caption** stays 0.4 s longer than the sound, the same margin as his own silence, and never shorter than before.

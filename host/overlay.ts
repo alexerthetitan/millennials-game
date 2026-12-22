@@ -390,7 +390,7 @@ export function createOverlay(canvas: HTMLCanvasElement) {
       said = npc.say.n;
       caption = voice[npc.say.id] ?? '';
       // At least until the sound has ended (M-057).
-      captionUntil = state.tick + Math.max(3 * HZ, caption.length * 1.4, ((lineSeconds(npc.say.id, !!npc.say.horror) ?? 0) + .4) * HZ);
+      captionUntil = npc.say.tick + Math.max(3 * HZ, caption.length * 1.4, ((lineSeconds(npc.say.id, !!npc.say.horror) ?? 0) + .4) * HZ);
     }
     // M-026: in an act 3 hunt the cameras lose him; no caption on a feed either (it would give his room away: the
     // phones still hear him, positioned).

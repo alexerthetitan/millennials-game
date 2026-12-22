@@ -84,12 +84,23 @@ test('horror act: the tape line waits for the end of the line he lifted the ther
   for (const act of [2, 3]) {
     const { inner, said } = possessed();
     inner.act = act;
+    // Said a minute before: the 4-minute rule does not hold for it.
+    (inner as unknown as { spoke: Map<string, number> }).spoke.set('T2', -60 * HZ);
     inner.say('T1', 0, 0, 'news');
     inner.taped(3 * HZ);
     assert.equal(said()!.id, act === 3 ? 'T1' : 'T2', 'act ' + act);
     for (let now = 4 * HZ; now < 10 * HZ; now++) inner.sayQueued(now);
     assert.deepEqual([said()!.id, said()!.tick], ['T2', act === 3 ? ticks(5.96) : 3 * HZ]);
   }
+});
+
+test('horror act: a lift line still waiting for its turn is not said after the tape line', () => {
+  const { inner, said } = possessed();
+  inner.say('L18', 0, 0, 'urgent');
+  inner.sayFrom((inner as unknown as { pools: { move: Pool } }).pools.move, HZ, 'news');
+  inner.taped(4 * HZ);
+  for (let now = 4 * HZ; now < 15 * HZ; now++) inner.sayQueued(now);
+  assert.deepEqual([said()!.id, said()!.n], ['T2', 2]);
 });
 
 test('a line under way at the flip to 16 °C keeps its normal take and its length', () => {

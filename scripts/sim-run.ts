@@ -208,7 +208,7 @@ export function drive(room: Room, sockets: string[], index: number) {
   let statRoom = 'sebi', movedAt = -Infinity, statSeen = true, openBefore = 0, wasOn = true;
   // Where the TV last showed him (the cameras lose him in act 3 hunts).
   let lastSeen: Point = { x: 0, z: 0 };
-  let lectureSeen = '';
+  let lectureSeen = '', asked = { key: '', at: 0 };
 
   function walk(bot: Bot, pose: Point, to: Point, run = false) {
     if (!bot.goal || far(bot.goal, to) > .05 || !bot.path.length) {
@@ -549,8 +549,9 @@ export function drive(room: Room, sockets: string[], index: number) {
       // A lecture: answer after a second of thought.
       const lecture = room.lectureView(bot.socket);
       if (lecture) {
-        const key = bot.socket + lecture.index + lecture.stage;
-        if (lecture.stage === 'pick' && key !== lectureSeen && (lecture.seconds ?? 9) <= 6) {
+        const key = bot.socket + lecture.index + lecture.stage, now = room.snapshot().tick;
+        if (asked.key !== key) asked = { key, at: now };
+        if (lecture.stage === 'pick' && key !== lectureSeen && (lecture.midnight ? now - asked.at >= 2 * HZ : (lecture.seconds ?? 9) <= 6)) {
           lectureSeen = key;
           const lectureState = (room as unknown as { sebi: { lecture: { flipped: boolean[]; index: number } } }).sebi.lecture;
           const sebiChoice = lectureState.flipped[lectureState.index] ? 1 : 0;
