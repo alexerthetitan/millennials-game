@@ -62,15 +62,15 @@
 .play #poll .choices .b { background: #8fdcff }
 .play #poll .choices button.mine { outline: 4px solid var(--cream) }
 
-/* The evening lecture (the midnight one is a paper sheet). */
-#lecture:not(.midnight) { font-family: var(--font); background: rgb(7 13 28 / .72) }
-#lecture:not(.midnight) .card { background: #13203f; color: var(--cream); border: 1px solid rgb(255 255 255 / .24); border-radius: 1.4em; box-shadow: 0 14px 34px rgb(4 8 22 / .5); transform: none }
-#lecture:not(.midnight) :is(header, .wrong, .grumble) { color: #ffb0a0 }
-#lecture:not(.midnight) :is(.timer, .advice) { color: inherit }
-#lecture:not(.midnight) .right { color: var(--mint) }
-#lecture:not(.midnight) blockquote { background: rgb(255 255 255 / .1); border-left-color: var(--sun) }
-#lecture:not(.midnight) .choices button { background: var(--sun); color: var(--navy); border: 0; box-shadow: none; border-radius: 1.1em; font-weight: 900 }
-#lecture:not(.midnight) .choices :is(.b, .disagree) { background: #8fdcff }
+/* The lecture. */
+.play #lecture { font-family: var(--font); background: rgb(7 13 28 / .72) }
+.play #lecture .card { background: #13203f; color: var(--cream); border: 1px solid rgb(255 255 255 / .24); border-radius: 1.4em; box-shadow: 0 14px 34px rgb(4 8 22 / .5); transform: none }
+.play #lecture :is(header, .wrong, .grumble) { color: #ffb0a0 }
+.play #lecture :is(.timer, .advice) { color: inherit }
+.play #lecture .right { color: var(--mint) }
+.play #lecture blockquote { background: rgb(255 255 255 / .1); border-left-color: var(--sun) }
+.play #lecture .choices button { background: var(--sun); color: var(--navy); border: 0; box-shadow: none; border-radius: 1.1em; font-weight: 900 }
+.play #lecture .choices :is(.b, .disagree) { background: #8fdcff }
 
 /* The "?" sheet, in the lobby and in the round. */
 :is(.phone, .play) .help-sheet:not(.embedded) { background: rgb(7 13 28 / .72) }

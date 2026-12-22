@@ -24,7 +24,7 @@ export function outlineState(kind: UseKind | 'item' | 'hide', id: string,
 /** Can a player walk up to Sebi and start a lecture ("Ia-l la vorbă")? Not while he deals with someone, stares,
  *  or reads the gas bill. Mirrors Sebi.approachable on the server. */
 export function approachable(sebi: Snapshot['sebi']) {
-  return !!sebi && !['EjectPlayer', 'Lecture', 'Stare', 'Stuck', 'Stairs', 'Snatch'].includes(sebi.state) && sebi.left === undefined;
+  return !!sebi && !['EjectPlayer', 'Lecture', 'Stare', 'Stairs', 'Snatch', 'LockUp', 'Flee'].includes(sebi.state) && sebi.left === undefined;
 }
 
 /** Which visible shape outlines a target: a door shows its leaf when closed and its frame when open. */

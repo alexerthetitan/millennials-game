@@ -44,7 +44,8 @@ test('every line the server can say has a normal and a horror recording, Ogg and
   // Line bank v2 pools are wired as they get their triggers (M-026 step 8 names every pool); until then the ids
   // not yet spoken must at least be v2 lines, or v3 ones (M-057: M-054 and M-055 say them).
   const unsaid = manifest.lines.filter((l) => !ids.has(l.id));
-  assert.deepEqual(unsaid.filter((l) => !['v2', 'v3'].includes((l as { bank?: string }).bank ?? '')).map((l) => l.id), [], 'recorded but never said');
+  // M-055: L09, L19 and L22 belonged to the midnight lecture and its sweaters.
+  assert.deepEqual(unsaid.filter((l) => !['L09', 'L19', 'L22'].includes(l.id)).filter((l) => !['v2', 'v3'].includes((l as { bank?: string }).bank ?? '')).map((l) => l.id), [], 'recorded but never said');
 });
 
 test('LINE_SECONDS equals the manifest durations, id for id', () => {

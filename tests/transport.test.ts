@@ -6,7 +6,7 @@ import { bind, type Hub } from '../server/bind.ts';
 import { Room } from '../server/room.ts';
 import type { Commands, Events, JoinResult, Result, Snapshot } from '../shared/protocol.ts';
 import { furniture, landmarks } from '../shared/level/apartment.ts';
-import { center, closeWindows, keepRadiatorsOpen, facing, pitchTo, sebiAnswer, skipErrand, stickToward, walkTo } from './places.ts';
+import { center, closeWindows, keepRadiatorsOpen, facing, pitchTo, sebiAnswer, skipErrand, stickToward, walkTo, uncaught } from './places.ts';
 
 const code = 'ABCD';
 const hostOrigin = 'http://127.0.0.1:5173';
@@ -210,6 +210,7 @@ test('both phones and TV get the final result once, then a new room restores the
       else if (view?.stage === 'verdict') phone.listeners.answer!(0);
     }
     closeWindows(game);
+    uncaught(game);
     keepRadiatorsOpen(game);
     tick();
     save.observe(tv.snapshot()!.cleared);

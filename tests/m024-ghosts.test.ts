@@ -266,7 +266,7 @@ test('the red-room ping with nothing to show (act 1; act 3 with the thermostat o
   assert.equal(t.sebi().state, state);
 });
 
-test('a hacked ghost: input moves it at 70 % at most, makes no noise, and it cannot hide, use doors or answer', () => {
+test('a hacked ghost: input moves it at 70 % at most, makes no noise, and it cannot hide or use doors', () => {
   const t = setup(['alex', 'rada', 'klax']);
   t.session('alex').ghost = true;
   toMidnight(t);
@@ -283,14 +283,6 @@ test('a hacked ghost: input moves it at 70 % at most, makes no noise, and it can
   assert.deepEqual(t.room.snapshot().closed, closed);
   t.room.hide('p0', 'andreiBed');
   assert.equal(t.seat('alex').hidden, undefined);
-  // Rada is lectured; the ghost's answers do not count for her.
-  talk(t, 'rada');
-  assert.ok(t.run(60, () => t.room.lectureView('p1')?.stage === 'pick'));
-  const view = t.room.lectureView('p1')!;
-  assert.equal(t.room.lectureView('p0'), null, 'the ghost sees no lecture of its own');
-  t.room.answer('p0', sebiAnswer(view));
-  assert.equal(t.room.lectureView('p1')!.stage, 'pick', 'Rada’s pick untouched');
-  assert.equal(t.room.lectureView('p1')!.index, view.index);
 });
 
 test('a living player’s win is everyone’s; all of this round’s players ghosts: lost, "Sebi v-a prins pe toți!"', () => {

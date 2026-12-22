@@ -218,14 +218,14 @@ test('floor 2: no advert starts while he is about, he stays out of her room whil
   assert.ok(GRANNY.id);
 });
 
-test('he sees somebody: the lecture, then straight out and the full quiet; up close only on his way out', () => {
+test('he sees somebody: Baia 2 (M-055), then straight out and the full quiet; up close only on his way out', () => {
   const t = setup(3);
   t.place('alex', landmarks.patrol.hall);
   t.hide('rada', 'gamingBed');
   t.inside.sebi.coming = SWEEP.warnTicks;
   t.until(() => t.sweep() === 'here', 12 * HZ);
   t.inside.sebi.sweep!.rooms = ['hall', 'hall', 'hall'];
-  t.until(() => t.at().sebi!.state === 'Lecture', minutes);
+  t.until(() => t.at().sebi!.state === 'LockUp', minutes);
   assert.equal(t.at().sebi!.target, 'alex');
   t.until(() => t.at().sebi!.state === 'Leave', 2 * minutes);
   t.until(() => !!t.at().sebi!.away, 20 * HZ);

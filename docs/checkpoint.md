@@ -1,3 +1,9 @@
+# Run (unattended night run, 2026-12-22): M-055 locked in Baia 2 · IN PROGRESS
+Card: vault Handoff/Task 55 - Horror lecture, keep him in sight.md. Base commit 10bbda2. Not pushed. Choices: docs/DECISIONS.md, M-055. `logs/c.sh "message"` checks and commits.
+- Steps 1 and 2 (server: lock-up, watch, light, hunt; plain phone texts and FORCE): DONE. server/lockup.ts, `guarding()` in server/sebi.ts, `lockIn()` in server/room.ts, LOCKUP in shared/constants.ts. Tests: tests/m055-lockup.test.ts.
+- Bots of step 4 in scripts/sim-run.ts (`escape()`, `rescue()`): DONE. `logs/m055/fast.sh NAME`: 20 rounds for 1 to 4 players in 20 s; wins 20/15/16/18 (main: 20/17/16/18), 75 % of first captures free without help. LOCK='{"spareTicks":..}' tries other numbers.
+- Step 3 (look and sound): next. Then the rest of step 4 (real pages, sound levels, fps, missing tests), review, report.
+
 # Run (unattended night run, 2026-12-22): M-054 item hints and item fixes · DONE
 Card: vault Handoff/Task 54 - Item hints and item fixes.md. Base commit a1650eb. Not pushed. Report: vault Codex/Reports/M-054 - report.md. Choices: docs/DECISIONS.md, M-054. `logs/c.sh "message"` checks and commits.
 - Step 1 (who gets PLACE): DONE, 5ec87f7. Step 2 (private hints): DONE, b79acc2. Step 3 (barricade on any door, jam, one Zara, no sweater item): DONE; its model leaves the GLB with step 5's rebuild; e9c9dd1. Step 4 (sweater over the head): DONE, client/sweater.ts; `cold` in the snapshot from 16 °C; stills and fps: logs/m054/wool/, logs/m054/wool.out (run.sh NAME SCRIPT PORT).

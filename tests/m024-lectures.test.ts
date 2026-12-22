@@ -1,22 +1,21 @@
 // M-024 step 4, "Lectures" (gameplay v2 §5 "Ia-l la vorbă", §8, §8b): every catch is chase → ear → the walk to the
 // kitchen → a face-to-face lecture there. Before 16 °C the sitcom lecture and the sweater (a catch, not a talk);
-// from 16 °C the midnight lecture (3 takes, 8 s each): 3/3 survive and he stays stuck 15 s, 2/3 escape with a 3 s
-// head start, 0–1/3 ghost.
+// from 16 °C on Baia 2 (tests/m055-lockup.test.ts).
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { roomOccupants } from '../host/cameras.ts';
-import { Lecture, TakeDeck } from '../server/lecture.ts';
+import { TakeDeck } from '../server/lecture.ts';
 import { Room } from '../server/room.ts';
 import { Sebi, type World } from '../server/sebi.ts';
 import { ThermalRound } from '../server/thermal.ts';
-import { ACTS, EJECT, HABIT, HEAT, HUNT, HZ, LECTURE, SEBI } from '../shared/constants.ts';
+import { ACTS, EJECT, HABIT, HEAT, HZ, LECTURE, LOCKUP, SEBI } from '../shared/constants.ts';
 import { sebiTakes } from '../shared/data/sebi-questions.ts';
 import { approachable, useLabel } from '../shared/highlight.ts';
 import { doors, landmarks, roomAt } from '../shared/level/apartment.ts';
 import { blocked, canHide, targetsInView } from '../shared/level/motion.ts';
 import type { Player, SebiState } from '../shared/protocol.ts';
 import { controls } from '../shared/strings.ro.ts';
-import { behind, byAndreiBed, center, door, facing, farHall, inFront, piece, sebiAnswer, skipErrand, stickToward, world } from './places.ts';
+import { behind, byAndreiBed, center, door, facing, farHall, inFront, piece, sebiAnswer, skipErrand, world } from './places.ts';
 
 type Pose = { x: number; z: number; yaw: number };
 type Session = { character: string | null; pose: Pose; hidden?: string; ghost?: boolean };
@@ -157,7 +156,6 @@ test('(a) at his radiator: he comes back, chases, takes the ear, walks to the ki
   assert.ok(near(t.sebi(), landmarks.lecture.sebi, .05), 'Sebi by the fridge');
   assert.ok(Math.abs(t.sebi().yaw - landmarks.lecture.sebi.yaw) < 1e-6, 'facing the player');
   const view = t.room.lectureView('p0')!;
-  assert.equal(view.midnight, false, 'before 16 °C: the sitcom lecture');
   assert.equal(view.seconds, LECTURE.pickTicks / HZ);
   t.plans.alex = [true, false, true];
   assert.ok(t.run(60, () => t.sebi().lectures === 1));
@@ -183,7 +181,6 @@ test('(b) found in a hiding check: the ear at once, then the kitchen lecture', (
   followEarWalk(t, 'alex');
   assert.equal(t.sebi().state, 'Lecture');
   assert.equal(roomAt(t.seat('alex')), 'kitchen');
-  assert.equal(t.room.lectureView('p0')!.midnight, false);
 });
 
 test('(c) an intruder in his room: chase, ear, the walk opens the closed doors on the way, kitchen lecture', () => {
@@ -246,11 +243,10 @@ test('talk only when he is approachable and within reach; highlight.approachable
   assert.equal(t.sebi().target, 'alex', 'no talk while he lectures');
   assert.equal(t.seat('rada').held, undefined);
   const sebi = new Sebi(0);
-  for (const state of ['Routine', 'GoToThermostat', 'Investigate', 'Check', 'Hunt', 'Distracted', 'EjectPlayer', 'Lecture', 'Stare'] as const) {
+  for (const state of ['Routine', 'GoToThermostat', 'Investigate', 'Check', 'Hunt', 'Distracted', 'EjectPlayer', 'Lecture', 'Stare', 'LockUp', 'Watch', 'Flee'] as const) {
     inner(sebi).state = state;
     assert.equal(approachable(sebi.snapshot()), sebi.approachable, state);
   }
-  assert.equal(approachable({ ...sebi.snapshot(), state: 'Stuck' }), false);
   assert.equal(approachable({ ...sebi.snapshot(), state: 'Routine', left: 5 }), false, 'reading the gas bill');
 });
 
@@ -339,30 +335,6 @@ test('gives up the chase after 2 s out of sight, then looks where he saw them la
   assert.ok(chased <= EJECT.maxTicks[2] + 1, `but not forever (${chased / HZ} s)`);
 });
 
-test('midnight lecture: 3 distinct takes, 8 s per pick, a timeout counts as wrong', () => {
-  const lecture = new Lecture('alex', { midnight: true, random: seeded(4) });
-  lecture.begin();
-  const takes = new Set<string>();
-  assert.equal(lecture.view().midnight, true);
-  assert.equal(LECTURE.midnight.pickTicks, 8 * HZ);
-  for (let index = 0; index < 3; index++) {
-    const view = lecture.view();
-    assert.equal(view.stage, 'pick');
-    assert.equal(view.index, index);
-    assert.equal(view.seconds, 8);
-    takes.add(view.take);
-    for (let i = 0; i < LECTURE.midnight.pickTicks - 1; i++) lecture.tick();
-    assert.equal(lecture.view().stage, 'pick', 'still the full 8 s');
-    lecture.tick();
-    assert.equal(lecture.view().stage, 'miss', 'timeout = wrong');
-    assert.equal(lecture.view().score, 0);
-    for (let i = 0; i < LECTURE.midnight.beatTicks; i++) lecture.tick();
-  }
-  assert.equal(takes.size, 3);
-  assert.equal(lecture.view().stage, 'result');
-  assert.equal(lecture.view().outcome, 'ghost');
-});
-
 test('TakeDeck: 20 distinct takes before any repeat across lectures, then a fresh shuffle; one deck per run', () => {
   const deck = new TakeDeck(seeded(9));
   const seq: string[] = [];
@@ -393,87 +365,41 @@ test('TakeDeck: 20 distinct takes before any repeat across lectures, then a fres
   assert.equal(new Set(topics.slice(0, 20)).size, 20, 'no take twice in one run before all 20 are used');
 });
 
-/** Act 3, Rada out of the way (her phone dropped after the start: still in the run, but he cannot see her). */
-function midnight(plan: boolean[] | undefined) {
+/** Locked in Baia 2 (M-055) until his time is up: a ghost. */
+function lost(t: Setup, character: string) {
+  t.besideSebi(character);
+  t.talk(character);
+  assert.ok(t.run(20, () => t.seat(character).locked === 'in'));
+  return t.run(LOCKUP.limitTicks / HZ + 5, () => !!t.session(character).ghost);
+}
+
+test('a ghost: not seen, not caught, not on the TV roster, cannot talk or heat', () => {
   const t = setup();
+  // Rada's phone dropped after the start: still in the run, but he cannot see her.
   t.place('rada', away);
   t.room.disconnect('p1');
   toMidnight(t);
-  talkedToKitchen(t, 'alex');
-  t.plans.alex = plan;
-  assert.equal(t.room.lectureView('p0')!.midnight, true);
-  return t;
-}
-
-test('midnight 3/3: he survives, Sebi stays Stuck 15 s talking to him, then he is free; Rada heats meanwhile', () => {
-  const t = setup();
-  t.place('rada', away);
-  toMidnight(t);
-  talkedToKitchen(t, 'alex');
-  t.plans.alex = [true, true, true];
-  assert.ok(t.run(30, () => t.sebi().state === 'Stuck'));
-  assert.equal(t.room.lectureView('p0')!.outcome, 'survive');
-  assert.equal(t.room.lectureView('p0')!.score, 3);
-  // 15 s stuck is shorter than one degree: count heat in ticks, not whole degrees.
-  (t.inside as unknown as { open: string[] }).open = ['living'];
-  const start = heatProgress(t.inside.round);
-  let stuck = 0, heating = 0;
-  const rada = () => t.seat('rada');
-  t.run(20, () => t.sebi().state !== 'Stuck', () => {
-    stuck++;
-    if (t.inside.round.heating) heating++;
-    // M-026: an open radiator heats; Rada stands at the dial and switches it back on whenever it is off.
-    if (near(rada(), landmarks.thermostat, .05)) { if (!t.room.snapshot().heat!.thermostat.on) t.room.interact('p1', 'thermostat'); }
-    else { const [x, z] = stickToward(rada(), landmarks.thermostat); t.room.input('p1', { x, z, yaw: 0 }); }
-    assert.equal(t.seat('alex').held, 'lecture', 'he keeps talking to Alex');
-    assert.equal(rada().held, undefined, 'Rada is free');
-  });
-  assert.ok(Math.abs(stuck - LECTURE.midnight.stuckTicks) <= 2, `stuck ${stuck / HZ} s`);
-  assert.ok(heating >= 5 * HZ, `the heat ran while he was stuck (${heating / HZ} s)`);
-  assert.ok(heatProgress(t.inside.round) - start >= heating - 2, `Rada heated (${heatProgress(t.inside.round) - start} of ${heating} ticks)`);
-  assert.equal(t.sebi().lectures, 1);
+  assert.ok(lost(t, 'alex'));
+  assert.equal(t.seat('alex').ghost, true);
   assert.equal(t.seat('alex').held, undefined);
-  assert.equal(t.seat('alex').ghost, undefined);
-  assert.equal(t.seat('alex').sweater, undefined, 'no sweater after 16 °C');
-});
-
-test('midnight 2/3: he escapes with a 3 s head start (Sebi stares)', () => {
-  const t = midnight([true, false, true]);
-  assert.ok(t.run(30, () => t.sebi().lectures === 1));
-  assert.equal(t.seat('alex').ghost, undefined);
-  assert.equal(t.seat('alex').held, undefined);
-  assert.equal(t.sebi().state, 'Stare');
-  let stare = 0;
-  t.run(10, () => t.sebi().state !== 'Stare', () => { stare++; });
-  assert.ok(Math.abs(stare - LECTURE.midnight.headStartTicks) <= 1, `stared ${stare / HZ} s`);
-  assert.ok(LECTURE.midnight.headStartTicks <= HUNT.spareTicks, 'the spare time covers the head start');
-});
-
-for (const right of [1, 0]) {
-  test(`midnight ${right}/3: a ghost — not seen, not caught, not on the TV roster, cannot talk or heat`, () => {
-    const t = midnight([right === 1, false, false]);
-    assert.ok(t.run(40, () => t.sebi().lectures === 1));
-    assert.equal(t.seat('alex').ghost, true);
-    assert.equal(t.seat('alex').held, undefined);
-    assert.equal(t.room.snapshot().phase, 'playing', 'Rada is still in the run');
-    for (const id of ['kitchen', 'living', 'hall', 'sebi'] as const) assert.ok(!roomOccupants(t.room.snapshot(), id).includes('alex'));
-    t.run(10, () => false, () => {
-      const s = t.sebi();
-      t.place('alex', { x: s.x - Math.sin(s.yaw) * .5, z: s.z - Math.cos(s.yaw) * .5 });
-      assert.ok(!t.sebi().seen.includes('alex'));
-      assert.notEqual(t.sebi().target, 'alex');
-    });
-    t.besideSebi('alex', 1);
-    t.talk('alex');
-    assert.notEqual(t.sebi().target, 'alex', 'a ghost cannot talk him into a lecture');
-    t.place('alex', landmarks.thermostat);
-    for (let i = 0; i < 3 * HZ; i++) {
-      t.room.input('p0', { x: 0, z: 0, yaw: facing(landmarks.thermostat, dial), hold: true } as never);
-      t.room.tick();
-    }
-    assert.equal(t.room.snapshot().heating, false, 'a ghost does not heat');
+  assert.equal(t.room.snapshot().phase, 'playing', 'Rada is still in the run');
+  for (const id of ['kitchen', 'living', 'hall', 'sebi'] as const) assert.ok(!roomOccupants(t.room.snapshot(), id).includes('alex'));
+  t.run(10, () => false, () => {
+    const s = t.sebi();
+    t.place('alex', { x: s.x - Math.sin(s.yaw) * .5, z: s.z - Math.cos(s.yaw) * .5 });
+    assert.ok(!t.sebi().seen.includes('alex'));
+    assert.notEqual(t.sebi().target, 'alex');
   });
-}
+  t.besideSebi('alex', 1);
+  t.talk('alex');
+  assert.notEqual(t.sebi().target, 'alex', 'a ghost cannot talk him into a lecture');
+  t.place('alex', landmarks.thermostat);
+  for (let i = 0; i < 3 * HZ; i++) {
+    t.room.input('p0', { x: 0, z: 0, yaw: facing(landmarks.thermostat, dial), hold: true } as never);
+    t.room.tick();
+  }
+  assert.equal(t.room.snapshot().heating, false, 'a ghost does not heat');
+});
 
 test('ghosts are no bodies: a ghost in a doorway does not stop a door closing, nor push a hider’s exit aside', () => {
   const closeWith = (ghost: boolean) => {
@@ -509,9 +435,7 @@ test('every player of the round a ghost: lost at once; a seat that dropped in th
   t.place('rada', away);
   toMidnight(t);
   t.session('rada').ghost = true;
-  talkedToKitchen(t, 'alex');
-  t.plans.alex = [false, false, true];
-  assert.ok(t.run(40, () => t.room.snapshot().phase !== 'playing'));
+  lost(t, 'alex');
   assert.equal(t.room.snapshot().phase, 'lost');
   // Rada's phone dropped in the lobby and she never played: Alex alone becoming a ghost loses the round.
   const lobby = setup(['alex', 'rada'], (room) => room.disconnect('p1'));
@@ -519,26 +443,12 @@ test('every player of the round a ghost: lost at once; a seat that dropped in th
   // M-034: that round started with one player; its second chance is already used here (tests/m034-solo.test.ts).
   (lobby.room as unknown as { chance: boolean }).chance = false;
   toMidnight(lobby);
-  talkedToKitchen(lobby, 'alex');
-  lobby.plans.alex = [false, false, false];
-  assert.ok(lobby.run(40, () => lobby.room.snapshot().phase !== 'playing'));
+  lost(lobby, 'alex');
+  assert.ok(lobby.run(20, () => lobby.room.snapshot().phase !== 'playing'));
   assert.equal(lobby.room.snapshot().phase, 'lost');
 });
 
-test('a captive whose phone drops mid-walk or mid-lecture never freezes Sebi', () => {
-  // Mid-walk, at midnight: the walk ends in the kitchen and the lecture runs on its timeouts (3 misses = ghost).
-  const walk = setup();
-  walk.place('rada', away);
-  walk.room.disconnect('p1');
-  toMidnight(walk);
-  walk.besideSebi('alex');
-  walk.talk('alex');
-  walk.room.tick();
-  walk.room.disconnect('p0');
-  const bound = 15 + 3 * (LECTURE.midnight.pickTicks + LECTURE.midnight.beatTicks) / HZ + LECTURE.midnight.resultTicks / HZ + 2;
-  assert.ok(walk.run(bound, () => !['EjectPlayer', 'Lecture', 'Stuck'].includes(walk.sebi().state)), `free within ${bound} s`);
-  assert.equal(walk.sebi().target, null);
-  assert.equal(walk.seat('alex').ghost, true, 'an unanswered midnight lecture is lost');
+test('a captive whose phone drops mid-lecture never freezes Sebi', () => {
   // Mid-lecture, act 1: the one-minute cap ends it.
   const talk = setup();
   talk.place('rada', away);

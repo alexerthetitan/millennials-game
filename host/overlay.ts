@@ -1,7 +1,7 @@
 import { TOP } from '../shared/level/stairs.ts';
 import { COLORS, HZ, NOTEBOOK, REDROOM, ROUND, type Character } from '../shared/constants.ts';
 import { liftLine } from '../shared/adita/story.ts';
-import { adita, monitor, notebook, redDoor, ro, roomNames, stairwell, voice } from '../shared/strings.ro.ts';
+import { lockup, adita, monitor, notebook, redDoor, ro, roomNames, stairwell, voice } from '../shared/strings.ro.ts';
 import { heaters, RED, roomAt } from '../shared/level/apartment.ts';
 import { redObjective } from '../shared/highlight.ts';
 import type { Snapshot } from '../shared/protocol.ts';
@@ -206,14 +206,16 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     ctx.stroke();
     ctx.lineCap = 'butt';
     const phase = npc?.cycle?.phase;
-    const urgent = !npc?.shut && (state.tick < flashUntil || npc?.state === 'GoToThermostat' || phase === 'signs' || phase === 'hunt' || !!npc?.sweep);
+    const urgent = !!state.lockup?.shut || !npc?.shut && (state.tick < flashUntil || npc?.state === 'GoToThermostat' || phase === 'signs' || phase === 'hunt' || !!npc?.sweep);
     const open = state.windows.map((id) => roomNames[id as keyof typeof roomNames]).join(', ');
     // Act 3: where the thermostat is, with the ice counter while it is frozen in.
     const objective = state.red && redObjective(state)
       + (state.red.thermostat === 'ice' ? ' · ' + redDoor.ice(Math.min(state.red.found.length, REDROOM.need), REDROOM.need) : '');
     // One line, most pressing first: the alert, the gas-bill safe window, an open window, the next alert.
     // M-032: on the climb the objective comes first, and Sebi on the stairs before it.
-    const watch = state.stairs && objective ? npc?.sweep && npc.sweep !== 'warn' ? stairwell.searching : npc?.state === 'Stairs' && !npc.away ? stairwell.sebi : objective
+    // M-055: somebody is locked in Baia 2: that comes before all of it.
+    const locked = state.lockup?.shut ? state.players.filter((p) => p.locked === 'in').map((p) => ro.characters[p.character]) : [];
+    const watch = locked.length ? lockup.told(locked) : state.stairs && objective ? npc?.sweep && npc.sweep !== 'warn' ? stairwell.searching : npc?.state === 'Stairs' && !npc.away ? stairwell.sebi : objective
       : npc?.shut ? monitor.shutIn(roomNames[npc.shut])
       : state.tick < flashUntil ? monitor.alert
       // M-026: the signs and the hunt beat everything; the tea is a safe window like the gas bill.
@@ -223,10 +225,9 @@ export function createOverlay(canvas: HTMLCanvasElement) {
       : objective ? objective
       : npc?.state === 'GoToThermostat' ? monitor.approaching
       : npc?.left ? monitor.safe(npc.left)
-      : npc?.state === 'Stuck' ? monitor.stuck
       : open ? monitor.draft(open)
       : npc?.nextAlert ? monitor.next(npc.nextAlert) : monitor.calm;
-    const calm = !urgent && (npc?.left || npc?.state === 'Stuck' || npc?.shut || phase === 'release' || !open);
+    const calm = !urgent && (npc?.left || npc?.shut || phase === 'release' || !open);
     // The label keeps its place while the line fits beside it; a long line gets the whole row, a very long one two lines.
     const labelAt = 98, endAt = 586;
     ctx.font = face(26);

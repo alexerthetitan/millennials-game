@@ -141,6 +141,23 @@ export function radiatorStand(room: RoomId): Point {
   return radiatorStands.get(room)!;
 }
 
+/** M-055: in the hall before the door of `room` (every room has one onto it), facing it; the spot on the other side. */
+const doorSides = new Map<string, { hall: Intent; inside: Point }>();
+onLayout(() => doorSides.clear());
+export function doorSide(room: RoomId) {
+  let side = doorSides.get(room);
+  if (!side) {
+    const { box } = doors.find((door) => door.id === room)!;
+    const at = { x: box.x + box.w / 2, z: box.z + box.d / 2 }, across = box.w > box.d ? { x: 0, z: 1 } : { x: 1, z: 0 };
+    const off = (k: number) => ({ x: at.x + across.x * k, z: at.z + across.z * k });
+    const k = roomAt(off(.5)) === 'hall' ? 1 : -1;
+    const hall = reachableNear(off(k * .5), landmarks.patrol.hall);
+    side = { hall: { ...hall, yaw: Math.atan2(-(at.x - hall.x), -(at.z - hall.z)) }, inside: off(-k * .6) };
+    doorSides.set(room, side);
+  }
+  return side;
+}
+
 /** Where Sebi stands to switch the living-room TV off (M-027). */
 let tvSpot: Point | undefined;
 onLayout(() => { tvSpot = undefined; });

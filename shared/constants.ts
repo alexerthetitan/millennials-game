@@ -214,13 +214,30 @@ export const LECTURE = {
   topics: 3, reach: 1.1,
   /** "Ia-l la vorbă": how close a player must stand to start a lecture on purpose. */
   talk: 1.3,
-  /** From 16 °C: a short clock per pick, a beat after each, the result, and the 3/3 bonus (he stays stuck talking). */
-  midnight: { pickTicks: 8 * HZ, beatTicks: 1.2 * HZ, resultTicks: 3 * HZ, stuckTicks: 15 * HZ, headStartTicks: 3 * HZ,
-    /** M-034, a solo player's second chance: Sebi walks off and does not take them again for this long. */
-    chanceTicks: 10 * HZ },
   pickTicks: 15 * HZ, rightTicks: 1.5 * HZ, fullTicks: 8 * HZ, verdictTicks: 10 * HZ, grumbleTicks: 5 * HZ,
   /** Sebi gives up after a minute: he is busy (no alerts) for the whole lecture. */
   maxTicks: 60 * HZ,
+} as const;
+
+/** M-055, caught from 16 °C on: locked in `room`. A walk there of more than `walkTicks` is cut; he puts them in within `putTicks`
+ *  (boards on the door first: `breakTicks`). The door gives after `forceTicks` of held USE from inside, `outsideTicks` from the
+ *  hall, both together add up; it bangs every `bangTicks`, and he hears that within `hear` metres: he stands before the door for
+ *  `standTicks`. After `limitTicks` (alone: `limitSoloTicks`) he comes back in. Until then he goes from door to door (`stop`
+ *  seconds at each) and is back at this one within `passTicks`. */
+export const LOCKUP = {
+  room: 'bath2', walkTicks: 12 * HZ, putTicks: 1.2 * HZ, breakTicks: 1.5 * HZ, forceTicks: 8 * HZ, outsideTicks: 3 * HZ, bangTicks: HZ,
+  hear: 4, burst: 8, standTicks: 4 * HZ, limitTicks: 45 * HZ, limitSoloTicks: 60 * HZ, collectTicks: .9 * HZ, stop: [2, 3], passTicks: 15 * HZ,
+  /** At the open door he looks in for this long; nobody there: it is over. */
+  lookTicks: 1.5 * HZ,
+  /** Captures a player gets out of (the next one makes a ghost). */
+  most: 2,
+  /** The one light: on him within `angle` radians and `reach` metres for `litTicks`; then he runs (`flee` m/s), and after
+   *  `fleeTicks` hunts for `hunt` seconds. The torch is dead for `deadTicks`. */
+  angle: Math.PI / 12, reach: 5, litTicks: .5 * HZ, flee: 4.2, fleeTicks: 5 * HZ, hunt: [20, 25], deadTicks: 25 * HZ,
+  /** Once free, he does not take the same player again for this long (it was one lecture per act; the bot rounds set the number). */
+  spareTicks: 240 * HZ,
+  /** No scare of the director's until this long after they are free; the line on the phone. */
+  quietTicks: 10 * HZ, sayTicks: 3 * HZ,
 } as const;
 
 /** M-027: openable furniture, items, the 5-slot inventory and the co-op builds. */

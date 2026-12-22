@@ -27,8 +27,8 @@ import { Room } from '../server/room.ts';
 import { readLayout } from '../server/layout.ts';
 import { useLayout } from '../shared/level/layout.ts';
 import type { Snapshot } from '../shared/protocol.ts';
-import { route, sees } from '../server/navigation.ts';
-import { ACTS, CHARACTERS, HZ, ITEMS, PACE, REDROOM, ROUND, STAIRS } from '../shared/constants.ts';
+import { doorSide, route, sees } from '../server/navigation.ts';
+import { ACTS, CHARACTERS, HZ, ITEMS, LOCKUP, PACE, REDROOM, ROUND, STAIRS } from '../shared/constants.ts';
 import { heaters, inRed, landmarks, mountPoint, mounts, onStairs, RED, roomAt, rooms, stairPoints, taps, windows, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { approach, blocked, distanceTo, doorsInReach, heaterInReach, hideSpots, mountStand, spotRoom, standSpot, targetsInView, throughWall, windowInReach } from '../shared/level/motion.ts';
 import { containers, frontPoint, itemTargets, type Container } from '../shared/level/items.ts';
@@ -43,8 +43,8 @@ const first = Number(process.env.FROM) || 0;
 const players = Math.min(4, Math.max(1, Number(process.argv[3]) || 3));
 // PACE=<seconds>: try another seconds-per-degree for this player count (tuning only; the game reads shared/constants.ts).
 if (process.env.PACE) (PACE as unknown as number[])[players - 1] = Number(process.env.PACE);
-/** How often a bot picks Sebi's take in a midnight lecture, and how often it touches a wrong object. */
-const SKILL = { take: .6, wrongClue: .2, searchTicks: 7 * HZ, reactTicks: 1.5 * HZ, findTicks: 20 * HZ,
+/** How often a bot touches a wrong object, and how good it is at everything else. */
+const SKILL = { wrongClue: .2, searchTicks: 7 * HZ, reactTicks: 1.5 * HZ, findTicks: 20 * HZ,
   /** How often the team catches the TV naming the thermostat's new room in its 2 s. */
   catchShown: .6,
   /** Act 3 hunts: the cameras lose him; a bot still hears/sees him this close. */
@@ -63,8 +63,15 @@ const SKILL = { take: .6, wrongClue: .2, searchTicks: 7 * HZ, reactTicks: 1.5 * 
   /** M-053: at Sebi's warning they run for the nearest hiding place, after a moment (alone or not); some are too late, one in the bathroom
    *  hears nothing; some let their breath go. */
   hideAfter: [.8 * HZ, 2.5 * HZ], hideLate: .12, lateAfter: [4 * HZ, 7 * HZ], bathroom: .06, bathAfter: [10 * HZ, 16 * HZ], breathSlip: .08,
+  /** M-055, locked in Baia 2: seconds until it tries the door; how close it lets him come before it stops banging (it hears him; the last push waits longer), and
+   *  how often it never listens; how often a friend comes to the door, and after how long; out again: how long until it has seen him
+   *  and turned the torch on him, how far off it aims (radians), and how often it only runs; how often it gropes about in the dark after it before it finds a hiding place. */
+  lockTalk: [3 * HZ, 10 * HZ], listens: 2, lastPush: 3.5, deaf: .25, helps: .5, helpAfter: [6 * HZ, 14 * HZ], turnAfter: [.5 * HZ, 2 * HZ], aimOff: .25, runs: .3,
+  fleeLate: .4, fleeAfter: [1 * HZ, 3 * HZ], fleeLateAfter: [8 * HZ, 16 * HZ],
   /** M-044: reading a notebook page out loud (the phone shows nothing else meanwhile). */
   pageTicks: 8 * HZ } as const;
+/** M-055: a player locked in: which bot, which time for them, when, when they got out, with the light or not, helped from the hall, and the end. */
+interface Capture { who: number; n: number; at: number; out?: number; way: string; helped?: true; end?: 'free' | 'caught' | 'clock' | 'again' | 'round' }
 /** M-044: PAGES=0: nobody looks for the notebook's pages. */
 const SEEK = process.env.PAGES !== '0';
 
@@ -194,7 +201,7 @@ export function drive(room: Room, sockets: string[], index: number) {
     ({ socket: sockets[i], role, path: [], wait: 0, seq: 1e6, search: 0, away: 0, look: 0, notice: 0, still: 0, read: 0 }));
   const all = (room as unknown as { sessions: Map<string, { socket: string | null; pose: Point & { yaw: number } }> }).sessions;
   const sessions = sockets.map((socket) => [...all.values()].find((session) => session.socket === socket)!);
-  const stats = { chanceUsed: false, ten: 0, flip: 0, ice: 0, broken: 0, hung: 0, end: 0, lectures: 0, midnight: 0, ghosts: 0, wrong: 0, windows: 0, lures: 0,
+  const stats = { chanceUsed: false, ten: 0, flip: 0, ice: 0, broken: 0, hung: 0, end: 0, lectures: 0, captures: [] as Capture[], ghosts: 0, wrong: 0, windows: 0, lures: 0,
     opened: 0, offs: 0, moves: 0, radiatorTicks: 0, polls: 0, stars: undefined as number | undefined, changes: '', result: 'clock' as string,
     // M-032: the tick the climb first showed each floor (0 = the front door opens), when it ended (the door shuts),
     // whether the top floor sent them back, the last floor reached, and why a lost round was lost.
@@ -495,6 +502,64 @@ export function drive(room: Room, sockets: string[], index: number) {
     return go;
   }
 
+  /** M-055: what each bot means to do about this capture. */
+  interface Plan { at: number; push: number; deaf: boolean; runs: boolean; turn: number; off: number; seen?: number; hide?: number; spot?: string; help?: { who: number; from: number } }
+  const plans = new Map<number, Plan>();
+  const span = ([from, till]: readonly [number, number] | readonly number[]) => from + random() * (till - from);
+  const jail = doorSide(LOCKUP.room);
+  function plan(i: number, state: Snapshot, tick: number): Plan {
+    const since = state.lockup!.since, old = plans.get(i);
+    if (old?.at === since) return old;
+    const others = bots.map((_, k) => k).filter((k) => { const p = state.players.find((x) => x.character === CHARACTERS[k])!; return k !== i && !p.ghost && !p.locked && !p.held; });
+    const nearest = others.sort((a, b) => far(sessions[a].pose, jail.hall) - far(sessions[b].pose, jail.hall))[0];
+    const made: Plan = { at: since, push: tick + span(SKILL.lockTalk), deaf: random() < SKILL.deaf, runs: random() < SKILL.runs, turn: span(SKILL.turnAfter), off: (random() * 2 - 1) * SKILL.aimOff,
+      help: nearest !== undefined && random() < SKILL.helps ? { who: nearest, from: tick + span(SKILL.helpAfter) } : undefined };
+    plans.set(i, made);
+    return made;
+  }
+  /** Locked in: push while he is not at the door. Out: the torch on him when he comes into view, then under cover until it is over. */
+  function escape(bot: Bot, i: number, state: Snapshot, me: Snapshot['players'][number], pose: Point & { yaw: number }, tick: number): { x: number; z: number; yaw: number; hold?: boolean } {
+    const sebi = state.sebi!, mine = plan(i, state, tick), near = far(sebi, pose), stay = { x: 0, z: 0, yaw: pose.yaw };
+    if (me.locked === 'in') {
+      const go: { x: number; z: number; yaw: number; hold?: boolean } = walk(bot, pose, jail.inside);
+      if (far(pose, jail.inside) > .3) return go;
+      // Through the door it hears his steps, not where he stands. The last push waits until they are further off.
+      const near = far(sebi, jail.hall), clear = near > (state.lockup!.force > .85 ? SKILL.lastPush : SKILL.listens);
+      return { x: 0, z: 0, yaw: jail.hall.yaw + Math.PI, hold: state.lockup!.shut && tick >= mine.push && (mine.deaf || clear) };
+    }
+    const seen = sebi.state !== 'Flee' && sees({ ...sebi, yaw: face(sebi, pose) }, pose, state.closed, [], 7);
+    if (me.flare && seen && !mine.runs && near < LOCKUP.reach) {
+      mine.seen ??= tick;
+      if (tick - mine.seen >= mine.turn) return { ...stay, yaw: face(pose, sebi) + mine.off * Math.max(0, 1 - (tick - mine.seen - mine.turn) / HZ) };
+      return stay;
+    }
+    mine.seen = undefined;
+    mine.hide ??= tick + (random() < SKILL.fleeLate ? span(SKILL.fleeLateAfter) : span(SKILL.fleeAfter));
+    if (tick < mine.hide && me.blind) return stay;
+    const spots = hideSpots.filter((s) => !s.id.startsWith('red') && spotRoom.get(s.id) !== RED.door && spotRoom.get(s.id) !== LOCKUP.room && spotRoom.get(s.id) !== roomAt(sebi));
+    const length = (to: Point) => route(pose, to).reduce((sum, p, k, way) => sum + (k ? far(p, way[k - 1]) : 0), 0);
+    mine.spot ??= spots.sort((a, b) => length(hideStand(a.id)) - length(hideStand(b.id)))[0]?.id;
+    if (!mine.spot) return stay;
+    for (const door of doorsInReach(pose)) if (state.closed.includes(door.id) && bot.path.length && far(middle(door.box), bot.path[0]) < 1.2 && door.id !== RED.door) room.use(bot.socket, { kind: 'door', yaw: face(pose, middle(door.box)), id: door.id });
+    // In the dark after the light it feels its way.
+    const go = walk(bot, pose, hideStand(mine.spot), !me.blind);
+    room.hide(bot.socket, mine.spot);
+    return go;
+  }
+  /** Somebody is locked in and this bot means to get them out. */
+  function rescue(bot: Bot, i: number, state: Snapshot, pose: Point & { yaw: number }, tick: number) {
+    if (!state.lockup?.shut) return undefined;
+    const them = [...plans].find(([k, p]) => p.at === state.lockup!.since && p.help?.who === i && tick >= p.help.from && state.players[k].locked === 'in');
+    if (!them || far(state.sebi!, jail.hall) < SKILL.lastPush && far(pose, state.sebi!) < 7) return undefined;
+    const go: { x: number; z: number; yaw: number; hold?: boolean } = walk(bot, pose, jail.hall);
+    if (far(pose, jail.hall) < .3) {
+      Object.assign(go, { x: 0, z: 0, yaw: jail.hall.yaw, hold: true });
+      const open = stats.captures.findLast((c) => c.who === them[0] && !c.end);
+      if (open) open.helped = true;
+    }
+    return go;
+  }
+
   function before(tick: number) {
     // A page that reloads rejoins its seat under a new socket: the bot follows the seat.
     bots.forEach((bot, i) => { bot.socket = sessions[i].socket ?? bot.socket; });
@@ -551,11 +616,11 @@ export function drive(room: Room, sockets: string[], index: number) {
       if (lecture) {
         const key = bot.socket + lecture.index + lecture.stage, now = room.snapshot().tick;
         if (asked.key !== key) asked = { key, at: now };
-        if (lecture.stage === 'pick' && key !== lectureSeen && (lecture.midnight ? now - asked.at >= 2 * HZ : (lecture.seconds ?? 9) <= 6)) {
+        if (lecture.stage === 'pick' && key !== lectureSeen && (lecture.seconds ?? 9) <= 6) {
           lectureSeen = key;
           const lectureState = (room as unknown as { sebi: { lecture: { flipped: boolean[]; index: number } } }).sebi.lecture;
           const sebiChoice = lectureState.flipped[lectureState.index] ? 1 : 0;
-          const right = random() < (lecture.midnight ? SKILL.take : .5);
+          const right = random() < .5;
           room.answer(bot.socket, right ? sebiChoice : 1 - sebiChoice);
         } else if (lecture.stage === 'verdict' && key !== lectureSeen) { lectureSeen = key; room.answer(bot.socket, 0); }
         send();
@@ -581,10 +646,15 @@ export function drive(room: Room, sockets: string[], index: number) {
       // Hidden: hold the breath while he looks, come out when he is away.
       if (me.hidden) {
         breath = !!sebi.check && !bot.plan?.lets;
+        if (me.locked) { send(); return; }
         if (!sebi.check && !steps && !(climbing && sebi.sweep) && (sebiNear > 6 || inRed(him) !== inRed(pose) || roomAt(him) !== roomAt(pose) && sebiNear > 3.5) && --bot.away <= 0) room.hide(bot.socket, null);
         send();
         return;
       }
+      // M-055: locked in Baia 2, or out of it and not free yet; or off to let somebody out.
+      if (me.locked) { intent = escape(bot, i, state, me, pose, tick); hold = !!(intent as { hold?: boolean }).hold; send(); return; }
+      const help = !me.carrying && !inRed(pose) && !onStairs(pose) && rescue(bot, i, state, pose, tick);
+      if (help) { intent = help; hold = !!help.hold; send(); return; }
       const hideHere = () => {
         if (onStairs(pose)) return false;
         const here = inRed(pose) ? 'red' : roomAt(pose);
@@ -601,7 +671,11 @@ export function drive(room: Room, sockets: string[], index: number) {
       // ── Inside the red room ──
       if (inRed(pose)) {
         if (sebi.state === 'RedCheck' || sebi.check?.spot === 'red') { hideHere(); send(); return; }
-        if (me.carrying === 'thermostat' || iceBroken && red?.thermostat !== 'ice') {
+        // M-055: whoever carried it was caught in here: it lies where they stood.
+        if (red?.thermostat === 'floor' && red.at && inRed(red.at) && !me.carrying) {
+          intent = walk(bot, pose, red.at);
+          if (far(pose, red.at) < .8) room.use(bot.socket, { kind: 'take', yaw: face(pose, red.at), id: 'thermostat' });
+        } else if (me.carrying === 'thermostat' || iceBroken && red?.thermostat !== 'ice') {
           // Out: a tap on the door once the ice is broken.
           intent = walk(bot, pose, { x: redPoints.exit.x - .5, z: redPoints.exit.z });
           if (far(pose, redPoints.exit) < .9) room.use(bot.socket, { kind: 'exit', yaw: face(pose, redPoints.exit), id: 'red' });
@@ -641,7 +715,7 @@ export function drive(room: Room, sockets: string[], index: number) {
       }
       // Flee: he is coming for the heat or for someone, and he is close.
       // In the hunt: he is in this room, or close and looking this way (the team watches him on the TV).
-      const busy = sebi.state === 'Distracted' || sebi.state === 'Lecture' || sebi.state === 'Stuck' || sebi.state === 'RedCheck'
+      const busy = sebi.state === 'Distracted' || sebi.state === 'Lecture' || sebi.state === 'RedCheck'
         || sebi.state === 'Tea';
       const phase = sebi.cycle?.phase ?? 'calm';
       // In sight of each other (a player sees him, not his view cone): him turned towards the player.
@@ -681,7 +755,7 @@ export function drive(room: Room, sockets: string[], index: number) {
       }
       if (red && !thermostatHere) {
         // The thermostat is behind the red door: heater and helper go in once the ice has set.
-        if (bot.role !== 'lurer' && red.thermostat === 'ice') {
+        if (bot.role !== 'lurer' && (red.thermostat === 'ice' || red.thermostat === 'floor' && red.at && inRed(red.at))) {
           intent = walk(bot, pose, redPoints.hall);
           if (intent.there) room.use(bot.socket, { kind: 'red', yaw: face(pose, { x: 5.26, z: 6.19 }), id: 'andrei' });
         } else if (red.thermostat === 'floor' && red.at
@@ -783,7 +857,18 @@ export function drive(room: Room, sockets: string[], index: number) {
   function after(tick: number, state: Snapshot) {
     const before = state.sebi!.lectures;
     const after = room.snapshot();
-    if (after.sebi && after.sebi.lectures > before) { stats.lectures++; if (after.act === 3) stats.midnight++; }
+    if (after.sebi && after.sebi.lectures > before) stats.lectures++;
+    // M-055: every capture of the horror act and how it ended.
+    after.players.forEach((p, i) => {
+      const open = stats.captures.findLast((c) => c.who === i && !c.end), jail = (room as unknown as { sebi: { lockup: { locks(who: string): number } } }).sebi?.lockup;
+      const locks = p.character && jail ? jail.locks(p.character) : 0;
+      if (p.locked === 'in' && (!open || open.n !== locks)) { if (open) open.end = 'again'; stats.captures.push({ who: i, n: locks, at: tick, way: '' }); return; }
+      if (!open) return;
+      if (p.locked === 'out' && !open.out) open.out = tick;
+      if (p.blind && !open.way) open.way = 'light';
+      if (p.ghost) open.end = open.out ? 'caught' : 'clock';
+      else if (!p.locked) open.end = after.phase === 'playing' ? 'free' : 'round';
+    });
     if (after.phase === 'playing') stats.ghosts = after.players.filter((p) => p.ghost).length;
     stats.end = tick;
     const now = after.sebi?.sweep, on = (after.stairs?.floor ?? 0) - 1;
@@ -846,12 +931,12 @@ function main() {
 // NOLAYOUT=1 for the plan's own places.
 if (process.env.NOLAYOUT !== '1') useLayout(readLayout());
 const results: ReturnType<typeof simulate>[] = [];
-console.log('round  10°   flip   ice  broken  hung   end   result      lectures(midnight) ghosts wrong lures windows opened offs moves radiators polls stars changes   | climb s: floor0 1 2 3 top home, hints, last floor');
+console.log('round  10°   flip   ice  broken  hung   end   result      lectures(captures) ghosts wrong lures windows opened offs moves radiators polls stars changes   | climb s: floor0 1 2 3 top home, hints, last floor');
 for (let i = 0; i < rounds; i++) {
   const r = simulate(first + i);
   results.push(r);
   console.log(String(first + i).padStart(4), ' ', min(r.ten).padStart(4), ' ', min(r.flip).padStart(4), ' ', min(r.ice).padStart(4), ' ', min(r.broken).padStart(4), ' ',
-    min(r.hung).padStart(4), ' ', min(r.end).padStart(4), ' ', r.result.padEnd(10), ' ', (r.lectures + '(' + r.midnight + ')').padEnd(8),
+    min(r.hung).padStart(4), ' ', min(r.end).padStart(4), ' ', r.result.padEnd(10), ' ', (r.lectures + '(' + r.captures.length + ')').padEnd(8),
     '         ', r.ghosts, '    ', r.wrong, '   ', r.lures, '   ', r.windows, '     ', r.opened, '   ', r.offs, '   ', r.moves, '   ',
     (r.radiatorTicks / Math.max(1, r.end)).toFixed(1), '     ', r.polls, '   ', r.stars ?? '-', '  ', r.changes || '-', '  |', [0, 1, 2, 3, TOP, HOME].map((f) => floorSeconds(r, f)?.toFixed(0) ?? '-').join(' '),
     r.hints ? r.hints + ' hints' : '', r.floor < 0 ? '-' : r.floor);
@@ -886,6 +971,13 @@ console.log('Sebi on floors 1 2 3, warnings per round: ' + [0, 1, 2].map((f) => 
   + ' · caught in a visit: ' + results.reduce((a, r) => a + r.caught, 0));
 console.log('notebook pages per round: ' + (results.reduce((a, r) => a + r.pages, 0) / rounds).toFixed(2) + ', both found in ' + results.filter((r) => r.pages === 2).length + '/' + rounds);
 console.log('hints on floor 23 per round: ' + (climbed.reduce((sum, r) => sum + r.hints, 0) / Math.max(1, climbed.length)).toFixed(2) + ' (' + climbed.length + ' rounds that got there)');
+// M-055: a player's first capture, second and later, by how it ended.
+const all = results.flatMap((r) => r.captures), kinds = ['free', 'caught', 'clock', 'again', 'round'] as const;
+const tally = (list: Capture[]) => list.length + ': ' + kinds.map((k) => k + ' ' + list.filter((c) => (c.end ?? 'round') === k).length).join(', ');
+const alone = all.filter((c) => c.n === 1 && !c.helped), judged = alone.filter((c) => c.end && c.end !== 'round');
+console.log('captures per round ' + (all.length / rounds).toFixed(2) + ' · first, no help ' + tally(alone) + ' = ' + (100 * judged.filter((c) => c.end === 'free').length / Math.max(1, judged.length)).toFixed(0) + ' % free'
+  + ' · first, helped ' + tally(all.filter((c) => c.n === 1 && c.helped)) + ' · later ' + tally(all.filter((c) => c.n > 1))
+  + ' · by the light ' + all.filter((c) => c.way === 'light').length + ' · locked in for s ' + spread(all.filter((c) => c.out).map((c) => (c.out! - c.at) / HZ)));
 const losses = results.filter((r) => !r.result.startsWith('won'));
 console.log('lost: ' + (losses.map((r) => (r.lost || 'other') + (r.floor < 0 ? ' (before the climb)' : r.climbEnd ? ' (after the climb)' : ' (floor ' + r.floor + ')')).join(', ') || 'none'));
 }

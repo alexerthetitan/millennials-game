@@ -225,8 +225,7 @@ body.in-game {
 #quest[hidden], #ice[hidden] { display: none }
 /* Holding the red room's door: the button fills up over three seconds. */
 #use[data-leaving]:not([data-leaving=""]) { background-image: conic-gradient(#d0202a calc(var(--leave) * 1turn), transparent 0) }
-/* Midnight lecture results and the ghost banner (the full horror skin is in the horror UI block). */
-#lecture .score { font-size: 13cqh; line-height: 1; margin: 1cqh 0 }
+/* The ghost banner (the full horror skin is in the horror UI block). */
 #ghost { position: absolute; left: 50%; top: 19cqh; transform: translateX(-50%); z-index: 5; display: grid; gap: .4cqh;
   padding: 1.4cqh 3.4cqh; border-radius: 3cqh; background: #dfe9f5d9; color: #111e2c; text-align: center;
   pointer-events: none; font-weight: 800 }
@@ -255,8 +254,7 @@ body.in-game {
 
 /* ───── Horror UI (act 3, from 16 °C) ─────
    The same screens, element for element: only colours and materials change. The phone's HUD is the glass of glass.css in
-   dark red (Xer, M-035); the midnight lecture is a sheet of paper, tape and blood (locked reference:
-   Art/UI/Horror/midnight-lecture-horror.png). */
+   dark red (Xer, M-035). */
 .play.horror { --glass: rgb(30 9 13 / .58); --pane: rgb(30 9 13 / .8); --round: rgb(58 14 20 / .62); --pad: rgb(30 9 13 / .42); --line: rgb(214 72 72 / .34); --card: #1c090d;
   --rim: inset 0 1px 0 rgb(255 170 160 / .26), 0 5px 18px rgb(0 0 0 / .5); --cream: #e9dfcd; --call: #b3131f }
 .play.horror.no-blur { --glass: rgb(30 9 13 / .78); --round: rgb(58 14 20 / .8); --pad: rgb(30 9 13 / .6) }
@@ -278,45 +276,9 @@ body.in-game {
 .play.horror #hiding strong { color: #ff8d7a }
 .play.horror #poll :is(.faces button.mine, .choices button), .play.horror .help-card :is(nav button.on, .help-stay) { background: #8f1420; color: var(--cream) }
 .play.horror #poll .choices button.b { background: #4a3236 }
-#lecture.midnight {
-  --blood: #9a1219; --dried: #5e0b10; font-family: system-ui, sans-serif;
-  --paper: radial-gradient(ellipse 34% 26% at 88% 12%, #7a0f1622, #7a0f1600 70%),
-    repeating-linear-gradient(0deg, #56789a2e 0 1px, #0000 1px 1.15em),
-    repeating-linear-gradient(90deg, #56789a2e 0 1px, #0000 1px 1.15em),
-    linear-gradient(165deg, #f0e9d7, #ddd2b9);
-  --hand: 'Noteworthy', 'Chalkboard SE', 'Segoe Print', 'Comic Sans MS', cursive;
-}
 /* The ice counter in the red room, under the "?". */
 #ice { position: absolute; z-index: 5; pointer-events: none; font-weight: 800; background: var(--pane); color: var(--cream); border: 1px solid var(--line); box-shadow: var(--rim);
   font-size: 4.4cqh; padding: 1.4cqh 3.2cqh; left: calc(var(--edge) + var(--left)); top: calc(var(--edge) + var(--top) + 14cqh); border-radius: 9em }
-/* Midnight lecture: the same card, as a taped sheet of squared paper; Sebi (a placeholder) leans in from the left. */
-#lecture.midnight { background: radial-gradient(ellipse 60% 80% at 20% 60%, #2a0a0ccc, #050304f2); justify-items: end; color: #2a1a16 }
-#lecture.midnight::before { content: ''; position: absolute; left: 3%; bottom: 0; width: 30%; height: 86%; pointer-events: none;
-  background: radial-gradient(ellipse 30% 17% at 50% 19%, #1c1211 98%, #0000 100%), radial-gradient(ellipse 22% 14% at 50% 24%, #3a2420 98%, #0000 100%),
-    radial-gradient(ellipse 62% 44% at 50% 78%, #4a1216 98%, #0000 100%);
-  filter: drop-shadow(0 0 3cqh #000) }
-#lecture.midnight .card { width: min(64%, 46em); margin-right: 2%; background: var(--paper); border: 0; border-radius: .15em; box-shadow: 0 .5em 1.6em #000c;
-  transform: rotate(.6deg); padding: 1.1em 1.4em 1em; overflow: auto }
-#lecture.midnight .card::before, #lecture.midnight .card::after { content: ''; position: absolute; width: 4.6em; height: 1.4em; background: #d9c58fd9 }
-#lecture.midnight .card::before { left: -1.3em; top: .35em; transform: rotate(-38deg) }
-#lecture.midnight .card::after { right: -1.3em; bottom: .45em; transform: rotate(-36deg) }
-#lecture.midnight header { color: var(--dried); font-size: .86em; padding-bottom: .2em; border-bottom: 2px solid var(--blood); justify-self: start }
-#lecture.midnight .topic { display: inline-block; margin-left: .7em; padding: .05em .7em; border: 2px solid var(--blood); border-radius: 50%;
-  transform: rotate(-3deg); font-family: var(--hand) }
-#lecture.midnight h2 { font-weight: 700; letter-spacing: -.04em; color: var(--blood); text-align: center; font-size: clamp(1.1em, 6.4dvh, 1.9em) }
-#lecture.midnight .prompt { color: var(--dried); text-align: center; font-family: var(--hand); font-size: 1.25em; text-decoration: underline; text-underline-offset: .2em }
-#lecture.midnight .timer { color: var(--blood); font-size: 1.15em }
-#lecture.midnight .timer::after { content: ''; position: absolute; left: 22%; top: 96%; width: .22em; height: .9em; background: var(--blood); border-radius: 30% 30% 50% 50% / 10% 10% 90% 90% }
-#lecture.midnight .choices { gap: 1em; margin-top: .3em }
-#lecture.midnight .choices button { position: relative; background: repeating-linear-gradient(0deg, #0000 0 1.25em, #7c97b84d 1.25em calc(1.25em + 1px)), #f3eddc;
-  color: #5e0b10; border: 0; border-radius: .1em; box-shadow: 0 .25em .6em #0008; padding: .7em .7em .7em 2.6em; text-align: left;
-  font-family: var(--hand); font-size: 1.08em; transform: rotate(-.8deg) }
-#lecture.midnight .choices .b { transform: rotate(.9deg); background: repeating-linear-gradient(0deg, #0000 0 1.25em, #7c97b84d 1.25em calc(1.25em + 1px)), #f3eddc }
-#lecture.midnight .choices button::before { content: attr(data-key); position: absolute; left: .5em; top: .55em; width: 1.5em; height: 1.5em; display: grid; place-items: center;
-  border: 2px solid var(--blood); border-radius: 50%; font-family: system-ui, sans-serif; font-weight: 900; font-size: .9em }
-#lecture.midnight .choices button::after { content: ''; position: absolute; left: 36%; top: -.5em; width: 3.4em; height: 1em; background: #d9c58fd9; transform: rotate(-3deg) }
-#lecture.midnight .right { color: #1f6b3c }
-#lecture.midnight .wrong, #lecture.midnight .score { color: var(--blood) }
 
 /* ───── Laptop and PC players (M-023) ─────
    The same HUD; key hints take the place of the joystick and the USE button keeps its label with its key. */

@@ -4,12 +4,9 @@
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
-import { Lecture } from '../server/lecture.ts';
 import { CHASE_LINES, Pool, Sebi, WARNINGS } from '../server/sebi.ts';
-import { ThermalRound } from '../server/thermal.ts';
-import { CHECK, CYCLE, HORROR, HZ, LECTURE, TALK } from '../shared/constants.ts';
+import { CHECK, CYCLE, HORROR, HZ, TALK } from '../shared/constants.ts';
 import { HORROR_SECONDS, isPossessed, LINE_SECONDS, lineSeconds } from '../shared/voice-lines.ts';
-import { world } from './places.ts';
 
 type Files = { ogg: string; m4a: string };
 type Line = { id: string; duration_s: number; horror_duration_s?: number; horror_style?: string; horror_voice_start_s?: number; files: Files & { horror?: Files } };
@@ -132,44 +129,7 @@ test('the lines fit the moments they are said in', () => {
   for (const id of WARNINGS) assert.ok(HORROR_SECONDS[id] < CYCLE.signsHorror[id === 'H4' ? 1 : 0] + .2, id);
   assert.ok(HORROR_SECONDS.X1 <= HORROR.stareTicks / HZ);
   // Catches and chases speak at once.
-  for (const id of ['L16', 'L09', 'L22', 'L17_alex', 'L17_rada', 'L17_marica', 'L17_klax', ...CHASE_LINES]) {
+  for (const id of ['L16', 'L17_alex', 'L17_rada', 'L17_marica', 'L17_klax', ...CHASE_LINES]) {
     assert.equal(lines.find((l) => l.id === id)!.horror_style, 'instant', id);
-  }
-});
-
-test("the first midnight question's clock starts when L19 has ended; it can be answered before that", () => {
-  const wait = Math.ceil(8.13 * HZ), pick = LECTURE.midnight.pickTicks;
-  const lecture = new Lecture('alex', { midnight: true, random: () => 0 });
-  lecture.begin(wait);
-  assert.equal(lecture.view().stage, 'pick', 'on the phone from the start');
-  for (let i = 0; i < wait; i++) { assert.equal(lecture.view().seconds, pick / HZ); lecture.tick(); }
-  for (let i = 0; i < pick - 1; i++) lecture.tick();
-  assert.equal(lecture.view().stage, 'pick');
-  assert.equal(lecture.view().seconds, 1);
-  lecture.tick();
-  assert.equal(lecture.view().stage, 'miss');
-  const quick = new Lecture('alex', { midnight: true, random: () => 0 });
-  quick.begin(wait);
-  quick.tick();
-  quick.answer(0);
-  assert.notEqual(quick.view().stage, 'pick');
-  for (let i = 0; i < LECTURE.midnight.beatTicks; i++) quick.tick();
-  assert.equal(quick.view().seconds, pick / HZ, 'the second question has its own clock');
-});
-
-test('in the kitchen: the clock waits only for an L19 that is said', () => {
-  for (const heard of [true, false]) {
-    const round = new ThermalRound();
-    Object.assign(round, { act: 3 });
-    const sebi = new Sebi(0, { random: () => .3 }), inner = sebi as unknown as Inner & Record<string, unknown>;
-    const w = world({ round, closed: [], dark: [], players: [] });
-    // L19 less than 4 minutes ago: he says nothing.
-    if (!heard) (inner.spoke as Map<string, number>).set('L19', 0);
-    Object.assign(inner, { act: 3, state: 'EjectPlayer', holding: true, target: 'alex', path: [], pull: 0 });
-    round.tick();
-    sebi.tick(w);
-    assert.equal(sebi.snapshot().say?.id, heard ? 'L19' : undefined);
-    for (let i = 0; i < 6 * HZ; i++) { round.tick(); sebi.tick(w); }
-    assert.equal(sebi.lecture!.view().seconds, heard ? 8 : 2);
   }
 });

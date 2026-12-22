@@ -1,6 +1,6 @@
 // Named test poses on plan v3, derived from the level data where possible.
 // Each test asserts the preconditions it relies on (room, sight, reach), so a layout change fails loudly.
-import { EYE_HEIGHT, HEAT, HZ, WALK_SPEED } from '../shared/constants.ts';
+import { CHARACTERS, EYE_HEIGHT, HEAT, HZ, WALK_SPEED } from '../shared/constants.ts';
 import { doors, furniture, landmarks, rooms, widen, type Point, type Rect, type RoomId } from '../shared/level/apartment.ts';
 import { route } from '../server/navigation.ts';
 import type { HeatControls, World } from '../server/sebi.ts';
@@ -135,4 +135,11 @@ export function keepRadiatorsOpen(room: Room) {
  *  out-cools a lone holder, so rounds about heat alone need someone on the windows). Windows have their own tests. */
 export function closeWindows(room: Room) {
   (room as unknown as { windows: string[] }).windows.length = 0;
+}
+
+/** M-055: from 16 °C on nobody is caught, for tests of a whole round: a capture is a round of its own (m055-lockup). Call
+ *  once per tick. */
+export function uncaught(room: Room) {
+  const { sebi, round } = room as unknown as { sebi?: { spare(who: readonly string[], until: number): void }; round: { act: number } };
+  if (round.act === 3) sebi?.spare(CHARACTERS, Infinity);
 }

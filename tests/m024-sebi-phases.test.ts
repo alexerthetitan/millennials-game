@@ -11,7 +11,7 @@ import { landmarks, roomAt } from '../shared/level/apartment.ts';
 import { canHide, hideSpots, spotRoom, standSpot, targetsInView } from '../shared/level/motion.ts';
 import { sees } from '../server/navigation.ts';
 import type { Player } from '../shared/protocol.ts';
-import { answerLecture, behind, calm as rhythmCalm, inFront, sebiAnswer } from './places.ts';
+import { answerLecture, behind, calm as rhythmCalm, inFront } from './places.ts';
 
 /** Open kitchen floor north of the lecture spot (step 4 releases there). */
 const SWEATER_DIR = { x: 0, z: -1 };
@@ -327,38 +327,6 @@ test('a hidden player whose phone drops during the check counts as not holding b
   assert.equal(seat('alex').connected, false);
   assert.equal(seat('alex').hidden, undefined, 'found');
   assert.equal(room.snapshot().sebi!.target, 'alex');
-});
-
-test('act 3: a player he just let go is spared for 4 s, then caught again', () => {
-  const sebi = new Sebi(0, { freeTalk: true, random: seeded(5) });
-  const round = new ThermalRound();
-  act(round, 3);
-  calm(sebi, round);
-  const alex = { character: 'alex', connected: true, x: 0, z: 0, yaw: 0 } as Player;
-  const w = world(round, { players: [alex] });
-  sebi.flip();
-  // Step 4: Alex stands 0.6 m in front of him (within grab), follows the ear walk, and answers 3/3 in the kitchen.
-  const step = () => {
-    const p = sebi.snapshot();
-    const held = sebi.captive();
-    if (held) Object.assign(alex, { x: held.x, z: held.z });
-    else Object.assign(alex, { x: p.x - Math.sin(p.yaw) * .6, z: p.z - Math.cos(p.yaw) * .6 });
-    const v = sebi.lecture?.view();
-    if (v?.stage === 'pick') sebi.lecture!.answer(sebiAnswer(v));
-    round.tick();
-    sebi.tick(w);
-  };
-  let i = 0;
-  for (; i < 30 * HZ && sebi.snapshot().state !== 'EjectPlayer'; i++) step();
-  assert.equal(sebi.snapshot().target, 'alex', 'caught in the hunt');
-  for (i = 0; i < 120 * HZ && sebi.snapshot().lectures === 0; i++) step();
-  assert.equal(sebi.snapshot().lectures, 1, 'the lecture ends');
-  const released = round.elapsed;
-  for (i = 0; i < 20 * HZ && sebi.snapshot().state !== 'EjectPlayer'; i++) step();
-  const again = round.elapsed - released;
-  assert.equal(sebi.snapshot().state, 'EjectPlayer', 'chased again later');
-  assert.ok(again >= HUNT.spareTicks, `not within 4 s (re-caught after ${again / HZ} s)`);
-  assert.ok(again <= HUNT.spareTicks + 2 * HZ, `but right after (${again / HZ} s)`);
 });
 
 test('the gas bill is the full 10 s in act 2 too', () => {

@@ -773,6 +773,27 @@
 - **The simulated players** answer a midnight question 2 s after it appears, as before, not 2 s after its clock starts.
 - **The caption** stays 0.4 s longer than the sound, the same margin as his own silence, and never shorter than before.
 
+## M-055 · Horror capture: locked in Baia 2 (2026-12-22, unattended run)
+- From 16 °C on every catch is the walk to Baia 2; the sweater of the second catch (L09), the cap (L19) and L22 are not said any more.
+- Caught again before being free, or for the third time: a ghost on the spot, without the walk. Alone, with the second chance left: locked in once
+  more; that time does not count as a capture. When the clock ran out the door keeps what was forced, after a new walk it starts at zero.
+- Free without the light: when he comes by, finds the door open and nobody there (he looks in for 1.5 s). At most about 15 s after they got out.
+- The torch is always on, so any half second of him in it within 5 m counts, meant or not. While it is on him he does not grab that player.
+- Somebody caught while others are in there goes in with them, and the clock starts again; whoever was out and not caught is free. Light on him
+  while he holds a friend by the ear frees the friend.
+- A dropped phone inside: the clock runs on. Dropped outside: nobody catches them, they are free with the others.
+- While he watches the hall: no tea, votes and pranks do not count, ghosts' knocks do not pull him away. Cake, jam, glitter, spray, rolling pin
+  and the fuse work.
+- A thermostat in hand comes along and falls in the hall in front of Baia 2. Caught in the red room it falls there, as before.
+- The door giving is louder than a bang: he hears it within 8 m (`LOCKUP.burst`). His first way does not lead to the door next to it.
+- After the light he hunts that one player; others he takes only when he walks into them (1.6 m).
+- Once free, he leaves that player alone for 240 s (`LOCKUP.spareTicks`). Until now it was one lecture per player and act; without either, a team of
+  four was caught 7 times a round and won 1 of 20. The bot rounds chose the number.
+- The thermostat comes out of the red room while somebody is locked in: he leaves them, grabs it and runs (M-051), and they are free, the door is
+  a normal door again. With him in the flat the whole team waited 95 s on the landing.
+- Baia 2 has about half a square metre of free floor in Xer's layout: several people in there stand close together, and when the door gives its
+  leaf pushes the one behind it into the doorway.
+
 ## M-054 (2026-12-22, unattended night run): item hints and item fixes
 - What goes before a picked item that is no part: doors, furniture, things to pick up, hiding places, the red door and the climb's targets. What comes after it: radiators, switches, taps, windows, the thermostat, talking. So every door opens with the magazine in hand, and it can still be thrown by a radiator. The remote, the fuse and the tea have one place each; there they give way to a door only (the tea to a door that is more in front than Sebi).
 - A part that belongs to a spot also beats what is in front of that spot (the radiator's valve, the open window), or the socks would need a lucky angle. Holding USE still turns the valve.

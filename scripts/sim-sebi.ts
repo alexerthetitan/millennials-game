@@ -21,12 +21,12 @@
 import { type HeatControls, type Lure, type Noise, Sebi, type World } from '../server/sebi.ts';
 import type { Stat } from '../server/room.ts';
 import { ThermalRound } from '../server/thermal.ts';
-import { ACTS, CHECK, CYCLE, HEAT, HZ, REDROOM, ROUND, WALK_SPEED, type Character } from '../shared/constants.ts';
+import { ACTS, CHECK, CYCLE, HEAT, HZ, LOCKUP, REDROOM, ROUND, WALK_SPEED, type Character } from '../shared/constants.ts';
 import type { Player } from '../shared/protocol.ts';
 import { sebiTakes } from '../shared/data/sebi-questions.ts';
 import { doors, heaters, inRed, landmarks, radiators, RED, roomAt, rooms, taps, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { drawClues, redPoints, type ThermostatPlace } from '../shared/level/red.ts';
-import { radiatorStand, route } from '../server/navigation.ts';
+import { doorSide, radiatorStand, route } from '../server/navigation.ts';
 import { approach, blocked, pieceRoom } from '../shared/level/motion.ts';
 import { readLayout } from '../server/layout.ts';
 import { useLayout } from '../shared/level/layout.ts';
@@ -129,7 +129,10 @@ function simulate(index: number) {
   let fixedThisTick = false;
   const bots: Bot[] = (['alex', 'rada'] as Character[]).map((character, i) => ({ ghost: false,
     player: { character, connected: true, x: parked.x + i * .5, z: parked.z, yaw: 0 } }));
-  const outcomes = { sitcom: 0, survive: 0, escape: 0, chance: 0, ghost: 0 };
+  const outcomes = { sitcom: 0, free: 0, chance: 0, ghost: 0 };
+  // M-055: what a bot locked in Baia 2 does: pushes the door from this tick on (or not at all), then stands in the hall with its torch on him until `slip`, and off.
+  const locked = new Map<Character, { push: number; slip?: number }>();
+  let lockIns = 0, escapes = 0;
   let grabs = 0, released = 0, walkTicks = 0, longestWalk = 0, longWalks = 0, drops = 0, captiveWalls = 0;
   let badTargetTicks = 0, worstTarget = 0, badTargets = 0, ghostTarget = 0, nextCatch = (25 + 2 * index) * HZ;
   let wasHolding = false, cutByFlip = 0;
@@ -290,7 +293,7 @@ function simulate(index: number) {
         events.push(`${seconds(round.elapsed)}s ${lectured.player.character} drops the phone mid-lecture`);
       }
     }
-    if (tick >= nextCatch && seb.approachable) {
+    if (tick >= nextCatch && seb.approachable && !seb.lockup.active) {
       const bot = bots.find((b) => !b.ghost && b !== redBot && b.player.connected && b !== bots[(tick / catchEvery | 0) % 2 ? 0 : 1]) ?? bots.find((b) => !b.ghost && b !== redBot && b.player.connected);
       if (bot) {
         const s = seb.snapshot();
@@ -314,7 +317,7 @@ function simulate(index: number) {
       redBot = [...bots].reverse().find((b) => !b.ghost);
       if (redBot) { jobAt = tick + 3 * HZ; redBot.path = undefined; }
     }
-    const busyBot = redBot && (seb.captive()?.character === redBot.player.character || seb.lecture?.character === redBot.player.character);
+    const busyBot = redBot && (seb.captive()?.character === redBot.player.character || seb.lecture?.character === redBot.player.character || !!seb.lockup.state(redBot.player.character));
     if (redBot && !busyBot && redBot.player.connected) {
       const bot = redBot;
       const coming = seb.snapshot().state === 'RedCheck';
@@ -381,7 +384,31 @@ function simulate(index: number) {
         return [bot.player];
       },
       hiding: (character) => bots.find((b) => b.player.character === character)?.hidden,
-      red: { thermostat: red.thermostat, cracks: red.cracks, alarm: red.alarm, rip: red.rip, place: red.place }, heat: controls };
+      red: { thermostat: red.thermostat, cracks: red.cracks, alarm: red.alarm, rip: red.rip, place: red.place }, heat: controls,
+      lockIn: (who) => {
+        const inside = bots.filter((b) => !b.ghost && !inRed(b.player) && (b.player.character === who || roomAt(b.player) === LOCKUP.room));
+        for (const b of inside) {
+          Object.assign(b.player, doorSide(LOCKUP.room).inside); b.path = undefined;
+          locked.set(b.player.character, { push: script() < .2 ? Infinity : tick + Math.floor((2 + script() * 10) * HZ) });
+        }
+        if (!closed.includes(LOCKUP.room)) closed.push(LOCKUP.room);
+        lockIns++;
+        events.push(`${seconds(round.elapsed)}s ${inside.map((b) => b.player.character).join(' and ')} locked in`);
+        return inside.map((b) => b.player.character);
+      } };
+    for (const b of bots) {
+      const who = b.player.character, plan = locked.get(who), state = seb.lockup.state(who);
+      if (!plan) continue;
+      if (!state) { locked.delete(who); if (!b.ghost && b !== redBot) Object.assign(b.player, parked); continue; }
+      if (state === 'in' && seb.lockup.shut && tick >= plan.push && seb.lockup.push('in', round.elapsed)) {
+        closed.splice(closed.indexOf(LOCKUP.room), 1); escapes++;
+        events.push(`${seconds(round.elapsed)}s ${who} breaks out`);
+      } else if (state === 'out' && !seb.captive()) {
+        if (plan.slip === undefined) { plan.slip = tick + Math.floor((1 + script() * 5) * HZ); Object.assign(b.player, doorSide(LOCKUP.room).hall); }
+        if (tick === plan.slip) Object.assign(b.player, parked);
+        b.player.yaw = Math.atan2(-(previous.x - b.player.x), -(previous.z - b.player.z));
+      }
+    }
     const stateBefore = seb.snapshot().state;
     // The waypoints ahead of him, to check the path he actually walks this tick (a step can turn a corner).
     // (walk() shifts the same array; a new route replaces it, and then only the straight step is known.)
@@ -433,18 +460,18 @@ function simulate(index: number) {
       }
     }
     // As the Room does: the released player gets the outcome; the captive is placed where he says.
-    const out = seb.takeReleased();
+    const outs = seb.takeReleased();
     // M-026 step 5: one lecture he chose per player per act; the second catch is a sweater (the sim only counts it).
     const wrapped = seb.takeSweatered();
     if (wrapped) events.push(`${seconds(round.elapsed)}s ${wrapped} gets the cap sweater`);
-    if (out && !out.asked) {
-      const key = out.character + '@' + round.act;
-      lectureCount.set(key, (lectureCount.get(key) ?? 0) + 1);
-      caughtLectures++;
-      if (lectureCount.get(key)! > 1) { capBreaks++; events.push(`${seconds(round.elapsed)}s SECOND LECTURE for ${key}`); }
-    }
-    if (out) {
-      released++;
+    for (const out of outs) {
+      if (!out.asked && out.outcome === 'sitcom') {
+        const key = out.character + '@' + round.act;
+        lectureCount.set(key, (lectureCount.get(key) ?? 0) + 1);
+        caughtLectures++;
+        if (lectureCount.get(key)! > 1) { capBreaks++; events.push(`${seconds(round.elapsed)}s SECOND LECTURE for ${key}`); }
+      }
+      if (out.outcome !== 'chance') released++;
       outcomes[out.outcome]++;
       const bot = bots.find((b) => b.player.character === out.character)!;
       if (out.outcome === 'ghost') bot.ghost = true;
@@ -533,7 +560,9 @@ function simulate(index: number) {
       // M-029: a ceiling moment replaces the signs (calm → hunt) once or twice in act 3.
       const fromCeiling = phaseName === 'calm' && phaseNow === 'hunt' && seb.ceilings > ceilingsSeen;
       ceilingsSeen = seb.ceilings;
-      if (order[phaseName] !== phaseNow && !fromCeiling && !(phaseName === 'signs' && phaseNow === 'release') && !(phaseNow === 'calm' && round.flipTick !== undefined && round.elapsed - round.flipTick <= 2)) badPhase++;
+      if (order[phaseName] !== phaseNow && !fromCeiling && !(phaseName === 'signs' && phaseNow === 'release') && !(phaseNow === 'calm' && round.flipTick !== undefined && round.elapsed - round.flipTick <= 2)
+        // M-055: a capture ends the hunt, and the light starts one of its own.
+        && !(seb.lockup.active || pose.state === 'LockUp' || round.elapsed - seb.lockup.over <= 2)) badPhase++;
       if (phaseNow === 'hunt') huntsStarted++;
       phaseName = phaseNow;
       phaseTicks = 0;
@@ -551,7 +580,7 @@ function simulate(index: number) {
     }
 
     const moved = Math.hypot(pose.x - previous.x, pose.z - previous.z) > 1e-6;
-    const excused = pose.state === 'Lecture' || pose.state === 'Stuck' || pose.state === 'Check' || pose.state === 'Stare' || pose.left !== undefined;
+    const excused = pose.state === 'Lecture' || pose.state === 'Check' || pose.state === 'Stare' || pose.left !== undefined;
     still = moved || excused ? 0 : still + 1;
     maxStill = Math.max(maxStill, still);
     stillTravel = pose.moving && !moved ? stillTravel + 1 : 0;
@@ -575,7 +604,7 @@ function simulate(index: number) {
     previous = pose;
   }
   // A catch still open when the round ends is not a catch that never ended; any other grab must have a release.
-  const openCatch = seb.lecture || seb.captive() ? 1 : 0;
+  const openCatch = (seb.lecture || seb.captive() ? 1 : 0) + seb.lockup.inside.length + seb.lockup.out.length;
   // A round won in the middle of a check is fine; a check still open on a lost round is not.
   // Step 6: a round can now be lost on time (both bots ghosts, the thermostat stuck in the ice); a check that started
   // less than `longestCheck` before that end is still running, not stuck (a stuck one was counted above).
@@ -595,7 +624,7 @@ function simulate(index: number) {
     // A lure still being fixed when the clock runs out is fine (M-026: radiators make that common); one held longer
     // than a fix can take is stuck.
     fixed, dropped, open: previous.state === 'Distracted' && round.phase !== 'won' && distractedRun > 20 * HZ ? 1 : 0, act3Pulls, longestDistracted: seconds(longestDistracted),
-    grabs, catches: `${outcomes.sitcom}/${outcomes.survive}/${outcomes.escape}/${outcomes.ghost}`,
+    grabs, catches: `${outcomes.sitcom}/${outcomes.free}/${outcomes.ghost}`,
     unended: grabs - released - openCatch - cutByFlip, cutByFlip, longestWalk: seconds(longestWalk), longWalks, drops, captiveWalls,
     worstTarget: seconds(worstTarget), badTargets, ghostTarget, ghosts: bots.filter((b) => b.ghost).length,
     knocks, followed, reached, ignoredIn,
@@ -603,7 +632,7 @@ function simulate(index: number) {
     wrongUses, slipsFound, carrierCaught, redChecks, longestAway: seconds(longestAway), redCracksOut,
     // M-029: the ceiling moments and the fake voice lines of the round.
     ceilings: seb.ceilings, fakes: seb.fakes,
-    outcomes, takenClothes: taken.clothes, takenWater: taken.water, takenLight: taken.light, roomTicks, events,
+    lockIns, escapes, outcomes, takenClothes: taken.clothes, takenWater: taken.water, takenLight: taken.light, roomTicks, events,
   };
 }
 
@@ -630,16 +659,16 @@ console.log('Act 1 loop, nobody heating (240 s)');
 console.table([0, 1].map(loop));
 
 const results = Array.from({ length: roundCount }, (_, index) => simulate(index));
-console.table(results.map(({ roomTicks: _r, events: _e, takenClothes: _c, takenWater: _w, takenLight: _l, outcomes: _o,
+console.table(results.map(({ roomTicks: _r, events: _e, takenClothes: _c, takenWater: _w, takenLight: _l, outcomes: _o, lockIns: _li, escapes: _es,
   grabs: _g, catches: _k, unended: _u, longestWalk: _lw, longWalks: _ls, drops: _d, captiveWalls: _cw, worstTarget: _wt,
   badTargets: _bt, ghostTarget: _gt, ghosts: _gh, cutByFlip: _cf, knocks: _kn, followed: _fo, reached: _re, ignoredIn: _ig,
   iceAt: _ia, hungAt: _ha, cracks: _cr, wrongUses: _wu, slipsFound: _sf, carrierCaught: _cc, redChecks: _rc, longestAway: _la, redCracksOut: _ro, phaseRuns: _pr, hunts: _hu, teaCatches: _tc, huntCatches: _hc, calmCatches: _cc2, badPhase: _bp, caughtLectures: _cl, capBreaks: _cb, badMoves: _bm, linesSaid: _ls2, lost: _lo, sweaters: _sw, ...row }) => row));
-console.log('Step 4 catches (catches = sitcom/survive/escape/ghost)');
+console.log('Step 4 catches (catches = sitcom/free/ghost)');
 console.table(results.map(({ round, act, grabs, catches, cutByFlip, unended, longestWalk, longWalks, drops, captiveWalls, worstTarget, badTargets, ghostTarget, ghosts }) =>
   ({ round, act, grabs, catches, cutByFlip, unended, longestWalk, longWalks, drops, captiveWalls, worstTarget, badTargets, ghostTarget, ghosts })));
-const outcomeTotal = (key: 'sitcom' | 'survive' | 'escape' | 'ghost') => results.reduce((sum, r) => sum + r.outcomes[key], 0);
-console.log(`Catches: ${results.reduce((s, r) => s + r.grabs, 0)} grabs; sitcom ${outcomeTotal('sitcom')}, survive ${outcomeTotal('survive')}, `
-  + `escape ${outcomeTotal('escape')}, ghost ${outcomeTotal('ghost')}; never ended ${results.reduce((s, r) => s + r.unended, 0)}; `
+const outcomeTotal = (key: 'sitcom' | 'free' | 'ghost') => results.reduce((sum, r) => sum + r.outcomes[key], 0);
+console.log(`Catches: ${results.reduce((s, r) => s + r.grabs, 0)} grabs; sitcom ${outcomeTotal('sitcom')}, free ${outcomeTotal('free')}, `
+  + `ghost ${outcomeTotal('ghost')}; locked in ${results.reduce((s, r) => s + r.lockIns, 0)} times, broken out ${results.reduce((s, r) => s + r.escapes, 0)}; never ended ${results.reduce((s, r) => s + r.unended, 0)}; `
   + `longest grab-to-kitchen ${Math.max(...results.map((r) => +r.longestWalk))} s; ear walks > 25 s ${results.reduce((s, r) => s + r.longWalks, 0)}; `
   + `phone drops ${results.reduce((s, r) => s + r.drops, 0)}; longest chase of a ghost/offline target ${Math.max(...results.map((r) => +r.worstTarget))} s`);
 const ignored: Record<string, number> = {};
@@ -728,6 +757,6 @@ console.log(`${results.length - failures.length}/${results.length} rounds passed
   + `no chase of a ghost or an offline player over 3 s, captive never in a wall).`);
 if (badSigns.length || badTea.length || badHunt.length) { console.error('Cycle phases out of range'); process.exitCode = 1; }
 if (failures.length) {
-  console.error(`Failed rounds: ${failures.map((r) => r.round).join(', ')}`);
+  console.error(`Failed rounds: ${failures.map((r) => r.round + ' (' + (['stuck', 'violations', 'unfinishedChecks', 'routineInHunt', 'capBreaks', 'badMoves', 'teaCatches', 'badPhase', 'open', 'unended', 'longWalks', 'badTargets', 'ghostTarget', 'captiveWalls', 'checks1'] as const).filter((k) => r[k]).join(' ') + (r.hunts ? '' : ' no hunt') + ' act ' + r.act + ')').join(', ')}`);
   process.exitCode = 1;
 }

@@ -106,6 +106,7 @@ export const controls = {
   // M-030 step 2: a tap on a radiator explains the hold; a disabled USE says why.
   holdHint: 'Ține apăsat ca să deschizi robinetul', breakOut: 'Ține apăsat ca să spargi scândurile',
   // M-054: the finds of the floors.
+  force: 'FORCE', forceDoor: 'Ține apăsat ca să forțezi ușa',
   unchain: 'Ține apăsat ca să scoți lanțul', chainOff: 'Scoate lanțul', hit: 'HIT', hitAria: 'Dă-i cu făcălețul', spray: 'SPRAY', sprayAria: 'Dă cu sprayul', putCake: 'Pune tortul jos',
   // M-030 step 6: a player's first round only, each once when it first matters.
   firstHints: { radiator: 'Ține apăsat USE pe calorifer 2,5 s', flicker: 'Luminile pâlpâie: ascunde-te!', dim: 'Lumina scade: ascunde-te!',
@@ -119,7 +120,7 @@ export const controls = {
 
 export const caught = {
   ear: 'Sebi te-a prins!',
-  earDetail: 'Te duce de ureche la bucătărie…',
+  earDetail: 'Te duce de ureche la bucătărie…', earHorror: 'Te duce de ureche în Baia 2…',
   ghost: 'Ești fantomă',
   ghostDetail: 'Sebi nu te mai vede. Ajută-i pe ceilalți.',
   ghostSebi: (room: string) => 'Sebi: ' + room,
@@ -132,6 +133,13 @@ export const caught = {
   wait: (label: string, s: number) => label + ' · ' + s + ' s',
   previous: 'Camera anterioară',
   next: 'Camera următoare',
+};
+
+/** M-055: caught from 16 °C on. No text says what drives him away. */
+export const lockup = {
+  inside: 'Te-a închis în Baia 2.',
+  told: (names: string[]) => names.length < 2 ? names.join() + ' e sub cheie în Baia 2!'
+    : names.slice(0, -1).join(', ') + ' și ' + names[names.length - 1] + ' sunt sub cheie în Baia 2!',
 };
 
 /** The red door (act 3): the objective line on the phone and the TV, and the ice counter. */
@@ -266,15 +274,6 @@ export const lecture = {
   // Made-up grumbling, not real words.
   sounds: ['Hrrmpf…', 'Blârgh-mârț…', 'Pfrr-tâc…', 'Mrrr-bâl-bâl…', 'Tz-tz-tz…', 'Hâm-zâm-bâm…', 'Gnnrr-ști…'],
   seconds: (s: number) => s + ' s',
-  midnight: (i: number, n: number) => 'Predica de la miezul nopții · ' + i + '/' + n,
-  miss: 'Greșit. Sebi scrâșnește din dinți…',
-  score: (right: number, n: number) => right + '/' + n,
-  survive: 'Ai scăpat! Dar Sebi nu se mai oprește din vorbit…',
-  stuck: 'Sebi e blocat cu tine. Ceilalți au liber!',
-  escape: 'Ai scăpat la limită. Fugi!',
-  /** M-034: a solo player's first lost midnight lecture. */
-  chance: 'Ai picat, dar Sebi te iartă. E ultima ta șansă!',
-  ghost: 'Ai picat. Ești fantomă până la sfârșit.',
 };
 
 export const monitor = {
@@ -306,9 +305,10 @@ export const monitor = {
   states: {
     Routine: 'Rutină', GoToThermostat: 'Spre termostat', Investigate: 'Investighează',
     Lecture: 'Predică', Debate: 'Dezbatere', Distracted: 'Distras', EjectPlayer: 'Duce de ureche', Stare: 'Se uită fix',
-    Check: 'Verifică ascunzătorile', Hunt: 'Vânează', Stuck: 'Blocat la vorbă',
+    Check: 'Verifică ascunzătorile', Hunt: 'Vânează',
     Carry: 'Duce termostatul', RedCheck: 'Verifică ușa roșie', Signs: 'Se uită după voi', Tea: 'Își face ceai', Ceiling: 'Pe tavan',
     Relocate: 'Mută termostatul', Stairs: 'Urcă pe scară', Snatch: 'Fuge cu termostatul', Leave: 'Pleacă', Locked: 'Bate în ușă',
+    LockUp: 'Încuie Baia 2', Watch: 'Ascultă la uși', Flee: 'Fuge de lumină',
   },
   visible: 'Vede',
   knock: 'TOC! TOC!',
@@ -319,7 +319,6 @@ export const monitor = {
   /** M-054: behind boards or a chain. */
   shutIn: (room: string) => 'Sebi e închis în ' + room + '!',
   tea: (s: number) => 'Sebi își face ceai · liber ' + s + ' s',
-  stuck: 'Sebi e blocat la vorbă · liber',
   draft: (rooms: string) => 'Geam deschis: ' + rooms,
   feeds: 'Camere de supraveghere',
 };

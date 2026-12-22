@@ -8,6 +8,7 @@
 // nothing enters Andrei's real room. A ghost's ping lights an unfound difference for 6 s (20 s rest).
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { doorSide } from '../server/navigation.ts';
 import { Room } from '../server/room.ts';
 import { Sebi } from '../server/sebi.ts';
 import { ThermalRound } from '../server/thermal.ts';
@@ -326,7 +327,7 @@ test('his looks into the red room: 40 s after the errand, then 34 / 28 / 22 s wi
   }
 });
 
-test('hiding inside: breath held = safe (bed and curtain); let go = by the ear to the kitchen, a midnight lecture', () => {
+test('hiding inside: breath held = safe (bed and curtain); let go = by the ear to Baia 2', () => {
   for (const spot of ['redBed', 'redCurtain']) {
     for (const breath of [true, false]) {
       const t = setup(['alex']);
@@ -344,9 +345,8 @@ test('hiding inside: breath held = safe (bed and curtain); let go = by the ear t
         assert.notEqual(t.sebi().state, 'EjectPlayer');
       } else {
         assert.equal(t.sebi().state, 'EjectPlayer', `${spot}: found`);
-        assert.ok(t.run(40, () => !!t.room.lectureView(t.socket('alex'))), 'to the kitchen');
-        assert.equal(roomAt(t.sebi()), 'kitchen');
-        assert.equal(t.room.lectureView(t.socket('alex'))!.midnight, true);
+        assert.ok(t.run(40, () => t.seat('alex').locked === 'in'), 'to Baia 2');
+        assert.equal(roomAt(t.seat('alex')), 'bath2');
       }
     }
   }
@@ -412,7 +412,7 @@ test('the carrier walks at 70 % and cannot hide', () => {
 });
 
 test('the thermostat is never lost: caught in the flat or in the red room, a dropped phone, two takes in one tick', () => {
-  // Caught in the flat: it falls there; the other player takes it.
+  // Caught in the flat: it goes along as far as the door of Baia 2 (M-055); the other player takes it.
   const t = setup(['alex', 'rada']);
   toIce(t);
   enter(t, 'alex');
@@ -420,15 +420,13 @@ test('the thermostat is never lost: caught in the flat or in the red room, a dro
   t.use('alex', 'take', 'thermostat', redPoints.ice);
   t.use('alex', 'exit', 'red', redPoints.exit);
   // A carrier cannot start a lecture on purpose: stand where he sees them, and wait.
-  let where = { ...t.session('alex').pose };
   assert.ok(t.run(30, () => t.red()!.thermostat === 'floor', () => {
     const s = t.sebi();
     const at = { x: s.x - Math.sin(s.yaw) * .9, z: s.z - Math.cos(s.yaw) * .9 };
     if (t.sebi().state !== 'EjectPlayer' && !inRed(s) && !blocked(at, t.room.snapshot().closed) && roomAt(at) === roomAt(s)) t.place('alex', at);
-    if (t.sebi().state !== 'EjectPlayer') where = { ...t.session('alex').pose };
   }), 'caught');
-  assert.ok(Math.hypot(t.red()!.at!.x - where.x, t.red()!.at!.z - where.z) < .6, 'where the carrier was caught');
-  assert.equal(inRed(t.red()!.at!), false);
+  const { hall } = doorSide('bath2');
+  assert.ok(Math.hypot(t.red()!.at!.x - hall.x, t.red()!.at!.z - hall.z) < .6, 'in the hall, at the door he locks');
   assert.equal(t.seat('alex').carrying, undefined);
   t.use('rada', 'take', 'thermostat', t.red()!.at!);
   assert.equal(t.seat('rada').carrying, 'thermostat');

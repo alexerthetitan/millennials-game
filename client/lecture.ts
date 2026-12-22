@@ -54,23 +54,8 @@ export function lectureScreen(root: HTMLElement, socket: Connection) {
       card.append(element);
       return element;
     };
-    // Set before the first screen: the midnight lecture is a paper sheet from its "coming" stage on.
-    panel.classList.toggle('midnight', !!view.midnight);
     if (view.stage === 'coming') { line('h2', text.coming, 'coming'); return; }
-    if (view.stage === 'result' || view.stage === 'stuck') {
-      line('header', text.midnight(view.total, view.total));
-      line('h2', text.score(view.score ?? 0, view.total), 'score');
-      line('p', view.stage === 'stuck' ? text.stuck : text[!view.outcome || view.outcome === 'sitcom' ? 'ghost' : view.outcome],
-        view.outcome === 'ghost' || view.outcome === 'chance' ? 'wrong' : 'right');
-      if (view.seconds !== undefined) timer = line('small', text.seconds(view.seconds), 'timer');
-      return;
-    }
-    // The topic is its own element: the midnight sheet circles it in red.
-    const head = line('header', (view.midnight ? text.midnight : text.title)(view.index + 1, view.total) + ' · ');
-    const topic = document.createElement('span');
-    topic.className = 'topic';
-    topic.textContent = view.topic;
-    head.append(topic);
+    line('header', text.title(view.index + 1, view.total) + ' · ' + view.topic);
     line('h2', view.take, 'take');
     if (view.seconds !== undefined) timer = line('small', text.seconds(view.seconds), 'timer');
     const row = document.createElement('div');
@@ -82,8 +67,6 @@ export function lectureScreen(root: HTMLElement, socket: Connection) {
       advice = line('p', split(view), 'advice');
     } else if (view.stage === 'right') {
       line('p', text.right, 'right');
-    } else if (view.stage === 'miss') {
-      line('p', text.miss, 'wrong');
     } else if (view.stage === 'full' || view.stage === 'verdict') {
       line('p', text.wrong, 'wrong');
       line('blockquote', view.fullTake ?? '');

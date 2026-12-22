@@ -20,7 +20,7 @@ import { keypad } from './keypad.ts';
 import { pageScreen } from './page.ts';
 import { pollCard } from './poll.ts';
 import type { PageView, Snapshot } from '../shared/protocol.ts';
-import { caught, controls, desktop as keyboard, hiding, itemNames, monitor, notebook, redDoor, ro, roomNames, stairwell } from '../shared/strings.ro.ts';
+import { caught, controls, desktop as keyboard, hiding, itemNames, lockup, monitor, notebook, redDoor, ro, roomNames, stairwell } from '../shared/strings.ro.ts';
 import { createWorld } from '../shared/world.ts';
 import { startApartment } from '../shared/level/loading.ts';
 import { tone, useTone } from '../shared/level/tone.ts';
@@ -29,7 +29,7 @@ import { createSweater } from './sweater.ts';
 import { createLighter, LIGHTER } from './lighter.ts';
 import { DETAIL, GLOSS } from '../shared/level/look.ts';
 import { itemIcons } from '../shared/items/models.ts';
-import { ACTS, HABIT, HZ, ITEMS, NOTEBOOK, RAINBOW, REDROOM, RUN } from '../shared/constants.ts';
+import { ACTS, HABIT, HZ, ITEMS, LOCKUP, NOTEBOOK, RAINBOW, REDROOM, RUN } from '../shared/constants.ts';
 import { inRed, RED } from '../shared/level/apartment.ts';
 import { CAMERA, feeds, feedView } from '../shared/level/cameras.ts';
 import { PUZZLE_ROOM } from '../shared/level/stairs.ts';
@@ -447,6 +447,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   /** M-042: the last puzzle mistake shown. */
   let slipped = first.stairs?.mistake?.tick;
   let warned = false;
+  /** M-055: who is locked in Baia 2. */
+  let jailed: Character[] = [];
   /** M-051: the round whose glitter is up. */
   let glittered: number | undefined, glitterTimer: ReturnType<typeof setTimeout> | undefined;
   /** M-044: the last page found that this phone knows of. */
@@ -510,8 +512,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let tipTimer: ReturnType<typeof setTimeout> | undefined;
   /** M-054: the line in it is an item's: it gives way to the vote, the keypad, a lecture, a page, the big line. */
   let itemSays = false;
-  /** M-054: the door in front is boarded up from outside: USE is a hold. */
-  let prying = false;
+  /** M-054: the door in front is boarded up from outside: USE is a hold. M-055: or it is Baia 2's, locked (`forcing`). */
+  let prying = false, forcing = false;
   /** M-054: the one thing USE does while he has this player by the ear. */
   const swing = () => heldBy === 'ear' && !ghost && pocket.includes('facalet');
   function toast(text: string, ms = 2000) {
@@ -754,6 +756,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (held !== !!player.held || notice.hidden === (player.held === 'ear')) {
       held = !!player.held;
       notice.hidden = player.held !== 'ear';
+      notice.querySelector('span')!.textContent = state.act === 3 ? caught.earHorror : caught.earDetail;
       root.classList.toggle('held', held);
     }
     if (hidden !== player.hidden) {
@@ -831,6 +834,10 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (slip && slip.tick !== slipped && state.tick - slip.tick < HZ) toast(stairwell.mistakes[slip.kind] + (slip.hurry ? ' ' + stairwell.hurry : ''), 2500);
     slipped = slip?.tick;
     // M-044: somebody found a page: they read it out (on their own phone it is over this line).
+    // M-055: who he has just locked in, once: on their phone and on the others'.
+    const inThere = state.players.filter((p) => p.locked === 'in').map((p) => p.character), fresh = inThere.filter((c) => !jailed.includes(c));
+    if (fresh.length) toast(fresh.includes(me) ? lockup.inside : lockup.told(fresh.map((c) => ro.characters[c])), LOCKUP.sayTicks / HZ * 1000);
+    jailed = inThere;
     const find = state.pages?.last;
     if (find && find.tick !== paged && state.tick - find.tick < HZ) {
       toast(notebook.found(ro.characters[find.character], state.pages!.found, state.pages!.total), NOTEBOOK.sayTicks / HZ * 1000);
@@ -890,7 +897,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const outdoors = (state: Snapshot) => state.closed.includes(FRONT_OPEN) ? [NO_DOORS, FRONT_OPEN] : [NO_DOORS];
   /** M-054: the door he and whoever is in there with him cannot open: this player is in its room. */
   const shutIn = (at: { x: number; z: number }) => selected?.kind === 'door' && !inRed(at) && !onStairs(at) && roomAt(at) === selected.id && shutBy(latest.items, selected.id);
-  const pryText = () => selected && shutBy(latest.items, selected.id) === 'chain' ? controls.unchain : controls.breakOut;
+  const pryText = () => forcing ? controls.forceDoor : selected && shutBy(latest.items, selected.id) === 'chain' ? controls.unchain : controls.breakOut;
   function updateAim(player: { x: number; z: number }, now: number) {
     const room = onStairs(player) ? stairwell.room : inRed(player) ? redDoor.room : roomNames[roomAt(player)];
     if (label.textContent !== room) label.textContent = room;
@@ -910,13 +917,16 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const full = !selected && !held && !ghost && !hidden && pocket.length >= ITEMS.slots
       && allTargets(player, yaw, { windows: latest.windows, carrying, act: latest.act, red: latest.red, heat: latest.heat,
         items: latest.items, selected: kind, stairs: latest.stairs })[0]?.kind === 'pick';
+    // M-055: Baia 2, locked: it gives from inside and from the hall.
+    forcing = selected?.kind === 'door' && selected.id === LOCKUP.room && !!latest.lockup?.shut && !hidden && !held && !inRed(player) && !onStairs(player)
+      && [LOCKUP.room as string, 'hall'].includes(roomAt(player));
     // A barricaded door does not open for anyone while the boards hold.
     // M-054: from inside, USE held breaks them. A chain comes off from outside with a tap.
     const chained = selected?.kind === 'door' && shutBy(latest.items, selected.id) === 'chain' && !shutIn(player);
-    if (selected?.kind === 'door' && shutBy(latest.items, selected.id) === 'boards' && !shutIn(player)) selected = undefined;
+    if (selected?.kind === 'door' && shutBy(latest.items, selected.id) === 'boards' && !forcing && !shutIn(player)) selected = undefined;
     // M-049: nor the one Bunica holds shut.
     if (selected?.kind === 'door' && selected.id === 'living' && latest.stairs?.puzzle?.kind === 'adverts' && latest.stairs.puzzle.bolted) selected = undefined;
-    prying = !!selected && !hidden && !held && !!shutIn(player);
+    prying = !!selected && !hidden && !held && (forcing || !!shutIn(player));
     action = held || ghost || hidden ? undefined : itemAction(selected, player, full);
     // A picked item used where you stand: no outline (a part goes into the spot it names).
     if (action?.kind === 'item') selected = undefined;
@@ -936,7 +946,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const occupant = selected?.kind === 'red' && latest.red?.inside && latest.red.inside !== me ? latest.red.inside : undefined;
     const what = (selected ? selected.kind + ':' + selected.id : '') + (action ? '|' + action.text : '') + (occupant ? '|busy' : '')
       + (heldBy ? '|held:' + heldBy : '') + (full ? '|full' : '')
-      + (selected?.kind === 'open' ? ':' + latest.items?.open.includes(selected.id) : '') + (prying ? '|shut' : '') + (chained ? '|chain' : '') + (swing() ? '|hit' : '');
+      + (selected?.kind === 'open' ? ':' + latest.items?.open.includes(selected.id) : '') + (prying ? '|shut' : '') + (forcing ? '|force' : '') + (chained ? '|chain' : '') + (swing() ? '|hit' : '');
     const tapeKey = String(!!latest.heat?.thermostat.tape) + String(!!latest.heat?.thermostat.on);
     if (key === aimed.key && state === aimed.state && closed === aimed.closed && hidden === aimed.hidden && what === aimed.what
       && tapeKey === aimed.tape) return;
@@ -947,7 +957,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // M-030 step 2: held by the ear or in a lecture, the greyed button says why instead of "USE".
     const reason = swing() ? '' : heldBy === 'ear' ? controls.earHeld : heldBy === 'lecture' ? controls.lectureHeld : full && !action ? controls.bagFull : '';
     const text = swing() ? controls.hit : reason || (occupant ? controls.redBusy : action ? action.text : selected?.kind === 'open' ? latest.items?.open.includes(selected.id) ? controls.shut : controls.openUp
-      : prying ? controls.hold : selected?.kind === 'pick' || selected?.kind === 'page' ? controls.pick : useLabel(selected, !!hidden, taped, working));
+      : forcing ? controls.force : prying ? controls.hold : selected?.kind === 'pick' || selected?.kind === 'page' ? controls.pick : useLabel(selected, !!hidden, taped, working));
     if (use.textContent !== text) use.textContent = text;
     use.classList.toggle('long', text.length > 5);
     use.classList.toggle('hit', swing());

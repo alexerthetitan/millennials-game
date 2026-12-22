@@ -51,10 +51,10 @@ test('fourteen degrees: D5 around then only', () => {
   }
 });
 
-test('every line these pools and events name is recorded; only the midnight ones (G) wait for M-055', () => {
+test('every line these pools and events name is recorded, and said', () => {
   for (const id of [...CHASE_LINES, ...IDLE_LINES, ...LEAVE_LINES, ...SLIP_LINES, ...SWEATER_LINES]) assert.ok(id in LINE_SECONDS, id);
   const code = readFileSync('server/sebi.ts', 'utf8') + readFileSync('server/room.ts', 'utf8');
   const v3 = Object.keys(LINE_SECONDS).filter((id) => /^(B[1-3]|U[12]|S[1-3]|F1|J[12]|K1|M[1-4]|C[4-6]|D[4-6]|G[1-4]|W01)$/.test(id));
   assert.equal(v3.length, 27);
-  assert.deepEqual(v3.filter((id) => !code.includes(`'${id}'`)), ['G1', 'G2', 'G3', 'G4']);
+  assert.deepEqual(v3.filter((id) => !code.includes(`'${id}'`)), []);
 });

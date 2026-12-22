@@ -26,7 +26,11 @@ export interface Player extends Intent {
   /** Sebi left a sweater on them: slowed for a few seconds. M-054: from 16 °C on there is no sweater, only `cold` legs. */
   sweater?: boolean;
   cold?: boolean;
-  /** Lost the midnight lecture: a ghost for the rest of the run. Sebi cannot see or catch them any more. */
+  /** M-055: locked in Baia 2, or out of it and not free yet. `flare`: the torch is charged, he runs from it. `blind`: it is dead. */
+  locked?: 'in' | 'out';
+  flare?: true;
+  blind?: true;
+  /** Caught for good: a ghost for the rest of the run. Sebi cannot see or catch them any more. */
   ghost?: boolean;
   /** Ghosts: seconds until the radiator knock and the red-room ping are ready again (0: ready). */
   knockIn?: number;
@@ -147,11 +151,16 @@ export interface Snapshot {
   vote?: VoteView;
   /** M-028: a lecture's take, for everyone but the lectured player to vote on (only while they pick). */
   advice?: AdviceView;
+  /** M-055: somebody is locked in Baia 2, or just got out of it. */
+  lockup?: LockupView;
   /** M-028: the end of a round: stars (won rounds) and the recap's titles. */
   recap?: RecapView;
   /** M-044: in a round and on its recap. */
   pages?: PagesFound;
 }
+/** M-055. `shut`: the door is locked, since `since`; `force`: how far it gives, 0 to 1; `bang`: the tick of the latest blow on it;
+ *  `cut`: the walk there was cut short at this tick. */
+export interface LockupView { shut?: true; since: number; force: number; bang?: number; cut?: number }
 /** M-032: `floor` 0 our flat with its door open, 1–3 the themed floors, 4 floor 23, which looks like home, 5 home (the ground floor). */
 export interface StairsView {
   floor: number;
@@ -247,7 +256,6 @@ export interface AdviceView {
   split: [number, number];
   voted: Character[];
   seconds?: number;
-  midnight?: boolean;
 }
 export type RecapTitle = 'caught' | 'snitch' | 'favorite' | 'survivor';
 export interface RecapView {
@@ -370,8 +378,7 @@ export interface Events {
 }
 
 export interface LectureView {
-  /** Midnight only: `miss` (a wrong pick), `result` (the score and what it means), `stuck` (3/3: he keeps talking). */
-  stage: 'coming' | 'pick' | 'right' | 'miss' | 'full' | 'verdict' | 'grumble' | 'result' | 'stuck' | 'done';
+  stage: 'coming' | 'pick' | 'right' | 'full' | 'verdict' | 'grumble' | 'done';
   index: number;
   total: number;
   topic: string;
@@ -379,26 +386,22 @@ export interface LectureView {
   answers: [string, string];
   fullTake?: string;
   seconds?: number;
-  /** The midnight lecture (from 16 °C): the answers decide between surviving, escaping and becoming a ghost. */
-  midnight?: boolean;
-  /** Midnight: right answers so far. */
-  score?: number;
-  /** `chance` (M-034): lost, but a solo player's one second chance of the round takes it. */
-  outcome?: 'sitcom' | 'survive' | 'escape' | 'chance' | 'ghost';
   /** M-028: what the others voted Sebi would say (answer 0, answer 1), while the take is open. */
   advice?: [number, number];
 }
 
 export type LureKind = 'clothes' | 'light' | 'water' | 'radiator' | 'zara' | 'cupon' | 'tv' | 'tort' | 'dulceata';
 export type SebiState = 'Routine' | 'GoToThermostat' | 'Investigate' | 'Lecture'
-  | 'Debate' | 'Distracted' | 'EjectPlayer' | 'Stare' | 'Check' | 'Hunt' | 'Stuck' | 'Carry' | 'RedCheck'
+  | 'Debate' | 'Distracted' | 'EjectPlayer' | 'Stare' | 'Check' | 'Hunt' | 'Carry' | 'RedCheck'
   | 'Signs' | 'Tea' | 'Relocate' | 'Ceiling' | 'Stairs'
   /** M-051: takes the thermostat out of somebody's hands at the red door and runs up the stairs with it. */
   | 'Snatch'
   /** M-053: on his way out of a floor he has searched. */
   | 'Leave'
   /** M-054: shut in a room by boards or a chain: at its door, banging on it. */
-  | 'Locked';
+  | 'Locked'
+  /** M-055: puts somebody into Baia 2 and locks it; goes from door to door while they are in there; runs from the light. */
+  | 'LockUp' | 'Watch' | 'Flee';
 /** M-026: where Sebi is in his rhythm (see CYCLE). */
 export type CyclePhase = 'calm' | 'signs' | 'hunt' | 'release';
 export interface SebiSnapshot extends Intent {

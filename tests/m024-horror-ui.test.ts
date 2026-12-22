@@ -43,49 +43,22 @@ function screen() {
   const panel = root.children[0];
   return { lecture, panel, sent };
 }
-const view = (stage: LectureView['stage'], midnight: boolean): LectureView => ({
+const view = (stage: LectureView['stage']): LectureView => ({
   stage, index: 0, total: 3, topic: 'Psihologie', take: 'Toată lumea ar trebui să meargă la terapie.',
-  answers: ['De acord.', 'Nu.'], midnight, seconds: stage === 'pick' ? 5 : undefined, score: midnight ? 0 : undefined,
+  answers: ['De acord.', 'Nu.'], seconds: stage === 'pick' ? 5 : undefined,
 });
 
-test('step 8: the lecture answers carry their A/B key and the topic is its own element (both lectures)', () => {
-  for (const midnight of [false, true]) {
-    const { lecture, panel, sent } = screen();
-    lecture.show(view('pick', midnight));
-    assert.equal(panel.hidden, false);
-    assert.equal(panel.classList.contains('midnight'), midnight);
-    const card = panel.children[0];
-    const header = card.children.find((n) => n.tag === 'header')!;
-    assert.equal(header.textContent, (midnight ? text.midnight : text.title)(1, 3) + ' · ');
-    const topic = header.children.find((n) => n.className === 'topic');
-    assert.equal(topic?.textContent, 'Psihologie');
-    const buttons = panel.querySelectorAll('button');
-    assert.deepEqual(buttons.map((b) => [b.textContent, b.dataset.key]), [['De acord.', 'A'], ['Nu.', 'B']]);
-    buttons[1].onclick!();
-    assert.deepEqual(sent, [['answer', 1]]);
-    assert.ok(buttons.every((b) => b.disabled), 'one tap locks both answers');
-    lecture.dispose();
-  }
-});
-
-test('step 8: the midnight result keeps the midnight sheet; the sitcom lecture never gets it', () => {
-  const { lecture, panel } = screen();
-  lecture.show(view('pick', true));
-  lecture.show({ ...view('result', true), score: 2, outcome: 'escape' });
-  assert.equal(panel.classList.contains('midnight'), true);
-  lecture.show(view('pick', false));
-  assert.equal(panel.classList.contains('midnight'), false, 'a later sitcom lecture is plain again');
-  lecture.dispose();
-});
-
-// BUG (step 8, found by the tester): client/lecture.ts sets the `midnight` class only after the `coming` stage has
-// returned, so the first screen of a midnight lecture ("Sebi te-a văzut!…") is the plain sitcom card
-// (screenshot logs/m024/tester-78/run2/h-L0-coming-alex.png).
-test('step 8: the midnight lecture is a paper sheet from its first screen (coming)', () => {
-  const { lecture, panel } = screen();
-  lecture.show(view('coming', true));
+test('step 8: the lecture answers carry their A/B key', () => {
+  const { lecture, panel, sent } = screen();
+  lecture.show(view('pick'));
   assert.equal(panel.hidden, false);
-  assert.equal(panel.classList.contains('midnight'), true);
+  const header = panel.children[0].children.find((n) => n.tag === 'header')!;
+  assert.equal(header.textContent, text.title(1, 3) + ' · Psihologie');
+  const buttons = panel.querySelectorAll('button');
+  assert.deepEqual(buttons.map((b) => [b.textContent, b.dataset.key]), [['De acord.', 'A'], ['Nu.', 'B']]);
+  buttons[1].onclick!();
+  assert.deepEqual(sent, [['answer', 1]]);
+  assert.ok(buttons.every((b) => b.disabled), 'one tap locks both answers');
   lecture.dispose();
 });
 

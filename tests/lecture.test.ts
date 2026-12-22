@@ -167,7 +167,6 @@ test('a prank he sees outside his room: chase, ear, walk to the kitchen, lecture
   assert.equal(room.lectureView('b'), null, 'the other phone never gets the lecture');
   const view = room.lectureView('a')!;
   assert.equal(view.stage, 'pick');
-  assert.equal(view.midnight, false);
   const start = seat('alex');
   room.input('a', { x: 1, z: 0, yaw: 0, seq: 50 });
   room.interact('a', 'light');
