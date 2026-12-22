@@ -1,3 +1,9 @@
+# Run (unattended night run, 2026-12-22): M-050 decor of the stair floors · IN PROGRESS
+Card: vault Handoff/Task 50 - Decor of the stair floors.md. Base commit db020fb. Not pushed.
+- DONE steps 1 to 3 (floors 1, 2, 3): one commit, because the three floors are one table of pieces over the same code. Seen on phone and TV, lit and in the dark, beside the target pictures.
+- TO DO: step 4 critters, step 5 sofa, padlock, portrait and the white gap, then compile check, one perf pass, Opus review, report.
+- Code: shared/decor/ (decor.ts what the stairwell uses, floors.ts the three floors as data, dresser.ts the hands, surface.ts geometry on baked surfaces, shapes.ts small things, pictures.ts), coat() and surfaces() in shared/level/model.ts, tools/decor/flat.ts (the flat in Node). Tests: tests/m050-decor.test.ts. Scripts: logs/m050/ (run.sh NAME look PORT with FLOOR, LIGHT, ONLY).
+
 # Run (unattended night run, 2026-12-22): M-049 Bunica turns at the adverts · DONE
 Card: vault Handoff/Task 49 - Bunica turns at the adverts.md. Base commit cb9680d. Not pushed. Report: vault Codex/Reports/M-049 - report.md.
 - Step 3 and 4, the rules on the server (with the packed assets): 2aefd3b. Steps 1 and 2, model, chair, TV, films: 9f7b421. Sound: the commit after it. Bots: the one after that. Torches in the blink: d084a07. Opus review fixes, decisions: c23c32d. Choices: docs/DECISIONS.md, M-049.

@@ -1,0 +1,165 @@
+// M-050: dresses the flat as the climb's floors: Sebi's own things in other cloth and paint, pictures and stains laid on
+// his walls and floors, a few small things. All of it is built once, when the flat loads, and only shown and hidden after
+// that: nothing of the flat itself is changed, so the real one is back as soon as a floor is put away.
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { rooms, type RoomId } from '../level/apartment.ts';
+import type { ApartmentModel, Skin } from '../level/model.ts';
+import type { Floor } from '../level/stairs.ts';
+import { PICTURE, STAINS, type PictureId, type StainId } from './pictures.ts';
+import { build, type Part } from './shapes.ts';
+import { cling, inLight, lit, tiled, type Patch, type V } from './surface.ts';
+
+export type Theme = Floor['id'];
+/** A layer no camera looks at: the flat's own mesh waits there while another one stands in for it. */
+export const PUT_AWAY = 30;
+
+/** Where a thing takes its light: this point of the surfaces called `on` (the room's floor when not given). */
+export interface Lamp { at: V; on?: RegExp; normal?: V }
+export interface Stained extends Omit<Patch, 'w' | 'h' | 'part'> { id: StainId; on: RegExp; size?: number; gain?: number; glow?: number }
+
+const FLOOR = /^floor_/;
+
+export function createDresser(model: ApartmentModel, texture: (id: PictureId) => THREE.Texture) {
+  const group = new THREE.Group();
+  group.name = 'decor';
+  const geometries: THREE.BufferGeometry[] = [], holders = new Map<Theme, Map<RoomId, THREE.Group>>();
+  /** The stand-ins: `mesh` hangs under the real `from`, so it moves with a drawer and shows with its room. */
+  const swaps: { theme: Theme; from: THREE.Mesh; mesh?: THREE.Mesh }[] = [];
+  const found = new Map<RoomId, ReturnType<ApartmentModel['surfaces']>>();
+  /** What lies in a room, by material, until finish() makes one mesh of each kind. */
+  const piles = new Map<string, { theme: Theme; room: RoomId; skin: Skin; from?: THREE.Material; order: number; parts: THREE.BufferGeometry[] }>();
+
+  function on(room: RoomId, names: RegExp) {
+    if (!found.has(room)) found.set(room, model.surfaces(room));
+    const meshes = found.get(room)!.filter(({ name }) => names.test(name)).map(({ mesh }) => mesh);
+    if (!meshes.length) console.warn(`decor: no ${names} in ${room}`);
+    return meshes;
+  }
+  const keep = <T extends THREE.BufferGeometry>(g: T) => { geometries.push(g); return g; };
+  function holder(theme: Theme, room: RoomId) {
+    if (!holders.has(theme)) holders.set(theme, new Map(rooms.map(({ id }) => {
+      const parts = new THREE.Group();
+      parts.name = `floor-${theme}`;
+      parts.visible = false;
+      group.add(parts);
+      return [id, parts] as const;
+    })));
+    return holders.get(theme)!.get(room)!;
+  }
+  function pile(theme: Theme, room: RoomId, key: string, skin: Skin, order: number, part: THREE.BufferGeometry, from?: THREE.Material) {
+    const id = [theme, room, key, order].join();
+    if (!piles.has(id)) piles.set(id, { theme, room, skin, from, order, parts: [] });
+    piles.get(id)!.parts.push(part);
+  }
+
+  /** One floor's hands. */
+  function floor(theme: Theme) {
+    /** The light at a point, for a thing or a picture standing in it. */
+    function light(room: RoomId, { at, on: names = FLOOR, normal }: Lamp) {
+      const spot = lit(on(room, names), at, normal);
+      if (!spot) console.warn(`decor: nothing under ${at} in ${room}`);
+      return spot;
+    }
+    /** Sebi's own things called `names` in other cloth. `cut`: how the new picture lies on them; `from`: their light,
+     *  where the lightmap under them is dark. */
+    function swap(room: RoomId, names: RegExp, skin: Skin & { picture?: PictureId }, cut?: (mesh: THREE.Mesh) => THREE.BufferGeometry, from?: Lamp) {
+      const { picture, ...rest } = skin, coats = new Map<THREE.Material, THREE.Material>(), spot = from && light(room, from);
+      for (const mesh of on(room, names)) {
+        const own = mesh.material as THREE.Material;
+        if (!coats.has(own)) coats.set(own, model.coat(room, picture ? { map: texture(picture), ...rest } : rest, own));
+        let geometry = mesh.geometry as THREE.BufferGeometry;
+        if (cut) geometry = keep(cut(mesh));
+        if (spot) geometry = keep(inLight(cut ? geometry : geometry.clone(), spot.uv1));
+        const stand = new THREE.Mesh(geometry, coats.get(own));
+        stand.matrixAutoUpdate = false;
+        stand.visible = false;
+        mesh.add(stand);
+        swaps.push({ theme, from: mesh, mesh: stand });
+      }
+    }
+    return {
+      swap, light,
+      /** The same with a picture tiled over them, at its own size or `scale` times that. */
+      paper(room: RoomId, names: RegExp, picture: PictureId, skin: Skin = {}, scale = 1, from?: Lamp) {
+        const { wide, high } = PICTURE[picture];
+        swap(room, names, { picture, ...skin }, (mesh) => tiled(mesh, wide * scale, high * scale), from);
+      },
+      gone(room: RoomId, names: RegExp) { for (const from of on(room, names)) swaps.push({ theme, from }); },
+      /** A picture on the surfaces called `names`, in their light. 'own': more of what is there. */
+      lay(room: RoomId, names: RegExp, map: THREE.Texture | 'own', patch: Patch, skin: Skin = {}, order = 1) {
+        const meshes = on(room, names), own = map === 'own', sheet = cling(meshes, own ? { ...patch, part: 'own' } : patch);
+        if (!sheet) { console.warn(`decor: nothing at ${patch.at} in ${room}`); return; }
+        pile(theme, room, [own ? map : map.uuid, skin.color, skin.tint, skin.gain, skin.glow, skin.roughness].join('|'), { ...own ? {} : { map }, decal: true, ...skin }, order, sheet, own ? meshes[0].material as THREE.Material : undefined);
+      },
+      /** Blood runs brighter than its picture (`gain`, `glow`): act 3's rooms are dark. */
+      stain(room: RoomId, { id, on: names, size = 1, gain, glow, ...patch }: Stained) {
+        const { atlas, part, wide, high } = STAINS[id];
+        this.lay(room, names, texture(atlas), { ...patch, w: wide * size, h: high * size, part }, { roughness: atlas === 'blood' ? .3 : .9, gain, glow }, atlas === 'blood' ? 2 : 1);
+      },
+      /** A flat picture that hangs by itself, all of it in one light. */
+      hang(room: RoomId, map: THREE.Texture, { at, normal, w, h, part = [0, 0, 1, 1] }: Patch, from: Lamp, skin: Skin = {}) {
+        const spot = light(room, from);
+        if (!spot || part === 'own') return;
+        const g = new THREE.PlaneGeometry(w, h).toNonIndexed(), uv = g.getAttribute('uv');
+        for (let i = 0; i < uv.count; i++) uv.setXY(i, part[0] + (part[2] - part[0]) * uv.getX(i), part[1] + (part[3] - part[1]) * uv.getY(i));
+        g.rotateY(Math.atan2(normal[0], normal[2])).translate(...at as [number, number, number]);
+        pile(theme, room, 'hang' + map.uuid, { map, ...skin }, 0, inLight(g, spot.uv1));
+      },
+      /** A round of lace, or any see-through picture, lying at `at` on what `from` names. */
+      doily(room: RoomId, map: THREE.Texture, at: V, size: number, from: Lamp) {
+        const spot = light(room, from);
+        if (spot) pile(theme, room, 'doily', { map, decal: true }, 1, inLight(new THREE.PlaneGeometry(size, size).toNonIndexed().rotateX(-Math.PI / 2).translate(...at as [number, number, number]), spot.uv1));
+      },
+      /** One more of `mesh`: its geometry `g` (about its own middle) at another place. */
+      copy(room: RoomId, mesh: THREE.Mesh, g: THREE.BufferGeometry, at: V, turn: number, from: Lamp, gain = 1) {
+        const spot = light(room, from);
+        if (spot) pile(theme, room, 'copy' + mesh.uuid, { gain }, 0, inLight(g.clone().rotateY(turn).translate(...at as [number, number, number]), spot.uv1), mesh.material as THREE.Material);
+      },
+      /** Small solid things, together one mesh a room: `turn` about the upright, in the light of `from`. */
+      put(room: RoomId, at: V, parts: readonly Part[], { turn = 0, from = { at }, gain = 1.25 }: { turn?: number; from?: Lamp; gain?: number } = {}) {
+        const spot = light(room, from);
+        if (!spot) return;
+        for (const shiny of [true, false]) {
+          const some = parts.filter((part) => !!part.look === shiny);
+          if (some.length) pile(theme, room, 'thing' + shiny + gain, { vertexColors: true, gain, roughness: shiny ? .3 : .85 }, 0,
+            inLight(build(some).rotateY(turn).translate(...at as [number, number, number]), spot.uv1));
+        }
+      },
+    };
+  }
+
+  /** After the last piece: one mesh per room and material, lit as the flat is now. */
+  function finish() {
+    for (const { theme, room, skin, from, order, parts } of piles.values()) {
+      const mesh = new THREE.Mesh(keep(parts.length > 1 ? mergeGeometries(parts)! : parts[0]), model.coat(room, skin, from));
+      if (parts.length > 1) for (const part of parts) part.dispose();
+      mesh.renderOrder = order;
+      holder(theme, room).add(mesh);
+    }
+    piles.clear();
+    model.relight();
+  }
+
+  let worn: Theme | 'all' | undefined;
+  /** The floor's own things in, everything else as at home. */
+  function wear(theme: Theme | undefined) {
+    if (theme === worn) return;
+    worn = theme;
+    for (const { from, mesh } of swaps) { from.layers.set(0); if (mesh) mesh.visible = false; }
+    if (theme) for (const swap of swaps) if (swap.theme === theme) { swap.from.layers.set(PUT_AWAY); if (swap.mesh) swap.mesh.visible = true; }
+  }
+  /** `seen`: the rooms in this camera's picture (undefined: a phone, everything). */
+  function show(seen: ReadonlySet<RoomId> | undefined) {
+    for (const [theme, byRoom] of holders) for (const [room, parts] of byRoom) parts.visible = theme === worn && (!seen || seen.has(room));
+  }
+  /** Everything at once, for the shaders; the next wear() puts it right. */
+  function prepare() {
+    worn = 'all';
+    for (const { from, mesh } of swaps) { from.layers.set(0); if (mesh) mesh.visible = true; }
+  }
+  function dispose() { for (const g of geometries) g.dispose(); }
+  return { group, on, floor, holder, finish, wear, show, prepare, dispose, get worn() { return worn; } };
+}
+export type Dresser = ReturnType<typeof createDresser>;
+export type Hands = ReturnType<Dresser['floor']>;

@@ -99,9 +99,10 @@ let darkLook: readonly string[] = [];
 export const currentLook = () => ({ horror: horrorLook, dark: darkLook });
 /** M-032: a floor of the climb tints every room (and the phones' torch); `level` dims them all (its flicker). */
 const THEMES: Record<string, { tint: string; gain: number; torch: string }> = {
-  unicorn: { tint: '#ff9ed8', gain: 2.1, torch: '#ffc4e8' },
-  bunica: { tint: '#ffcf94', gain: 1.7, torch: '#ffe2ba' },
-  gore: { tint: '#ff8d80', gain: 1.6, torch: '#ffc9c0' },
+  // M-050: only a breath of colour; the floors' own things say where one is.
+  unicorn: { tint: '#ffe0f0', gain: 1.75, torch: '#ffeef7' },
+  bunica: { tint: '#ffe6c4', gain: 1.6, torch: '#fff0dc' },
+  gore: { tint: '#ecd6cc', gain: 1.9, torch: '#fff0ea' },
 };
 let theme: { id: string; level: number } | undefined;
 /** The colour of the phones' torch (model.ts torchPatch). */

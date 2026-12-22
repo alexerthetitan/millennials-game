@@ -1,0 +1,31 @@
+// M-050: the three lived-in floors of the climb, in one: what stairwell.ts loads, shows and puts away.
+import * as THREE from 'three';
+import type { RoomId } from '../level/apartment.ts';
+import type { ApartmentModel } from '../level/model.ts';
+import { createDresser, type Theme } from './dresser.ts';
+import { bunica, gore, unicorns } from './floors.ts';
+import { PICTURE, type Picture, type PictureId } from './pictures.ts';
+
+const BLOOD = { phone: 1.9, tv: 2.6, glow: 1.4 };
+
+/** `photo`: a picture from its file; `drawn`: takes over a drawn one. Both are freed by the stairwell. */
+export function createDecor(model: ApartmentModel, phone: boolean, photo: (picture: Picture) => THREE.Texture, drawn: (t: THREE.Texture) => THREE.Texture) {
+  const loaded = new Map<PictureId, THREE.Texture>();
+  const texture = (id: PictureId) => {
+    if (!loaded.has(id)) loaded.set(id, photo(PICTURE[id]));
+    return loaded.get(id)!;
+  };
+  const cloth = (t: THREE.Texture) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return drawn(t); };
+  const dresser = createDresser(model, texture);
+  unicorns(dresser, texture);
+  bunica(dresser, texture, cloth);
+  gore(dresser, phone ? BLOOD.phone : BLOOD.tv, BLOOD.glow);
+  dresser.finish();
+  return {
+    group: dresser.group, texture,
+    wear(theme: Theme | undefined) { dresser.wear(theme); },
+    show(seen: ReadonlySet<RoomId> | undefined) { dresser.show(seen); },
+    prepare: dresser.prepare,
+    dispose: dresser.dispose,
+  };
+}

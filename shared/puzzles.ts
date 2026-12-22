@@ -10,6 +10,15 @@ import { NIGHT_TV, solid } from './lowpoly.ts';
 import type { PuzzleView, SecretView, Snapshot } from './protocol.ts';
 import { canvas, prop } from './redroom.ts';
 
+/** Where a digit of the padlock's code hangs in `room` (its middle). No stain of floor 3 comes near it (M-050). */
+export const DIGIT = { w: .42, h: .56 };
+export function digitSpot(room: RoomId) {
+  const at = mountPoint(room), { normal } = mounts[room], living = room === 'living';
+  // The living room's bit of wall is behind a shelf: over the TV unit instead. In the small bathroom it hangs above
+  // the shelf with the bottles.
+  return { x: at.x + normal.x * .045 + (living ? 1.47 : 0), y: living ? 1.72 : room === 'bath2' ? 1.95 : 1.5, z: at.z + normal.z * .045, normal };
+}
+
 export function createPuzzles(phone: boolean) {
   const group = new THREE.Group();
   group.name = 'puzzles';
@@ -52,7 +61,7 @@ export function createPuzzles(phone: boolean) {
   const digits = !phone ? [] : [1, 2, 3].map(() => {
     const map = canvas(192, 256, () => {});
     textures.push(map);
-    return { map, room: undefined as RoomId | undefined, mesh: put(group, new THREE.PlaneGeometry(.42, .56),
+    return { map, room: undefined as RoomId | undefined, mesh: put(group, new THREE.PlaneGeometry(DIGIT.w, DIGIT.h),
       prop({ map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8 }, phone, .5)) };
   });
   for (const { mesh } of digits) mesh.renderOrder = 1;
@@ -75,11 +84,9 @@ export function createPuzzles(phone: boolean) {
         c.beginPath(); c.arc(96 + (k - (d.place - 1) / 2) * 46, 226, 13, 0, 7); c.lineWidth = 14; c.stroke(); c.fill();
       }
       spot.map.needsUpdate = true;
-      const at = mountPoint(d.room), n = mounts[d.room].normal, living = d.room === 'living';
-      // The living room's bit of wall is behind a shelf: over the TV unit instead, as with the floors' pictures.
-      // In the small bathroom it hangs above the shelf with the bottles.
-      spot.mesh.position.set(at.x + n.x * .045 + (living ? 1.47 : 0), living ? 1.72 : d.room === 'bath2' ? 1.95 : 1.5, at.z + n.z * .045);
-      spot.mesh.rotation.y = Math.atan2(n.x, n.z);
+      const { x, y, z, normal } = digitSpot(d.room);
+      spot.mesh.position.set(x, y, z);
+      spot.mesh.rotation.y = Math.atan2(normal.x, normal.z);
     });
   }
 

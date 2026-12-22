@@ -1,0 +1,74 @@
+// M-050: the pieces laid on the flat's surfaces, the stains of floor 3, and the flat itself after a floor is put away.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import * as THREE from 'three';
+import type { ApartmentModel } from '../shared/level/model.ts';
+import { DIGIT_ROOMS } from '../shared/level/stairs.ts';
+import { createDresser, PUT_AWAY } from '../shared/decor/dresser.ts';
+import { MARKS } from '../shared/decor/floors.ts';
+import { STAINS } from '../shared/decor/pictures.ts';
+import { cling, lit, tiled } from '../shared/decor/surface.ts';
+import { DIGIT, digitSpot } from '../shared/puzzles.ts';
+
+/** A 4 x 3 m floor made of two triangles, its lightmap from 0 to 1 across it. */
+function slab() {
+  const g = new THREE.PlaneGeometry(4, 3).rotateX(-Math.PI / 2);
+  g.setAttribute('uv1', g.getAttribute('uv').clone());
+  const mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial());
+  mesh.updateMatrixWorld();
+  return mesh;
+}
+
+test('M-050: a picture is cut to its size, over both triangles, and takes the light of the surface behind it', () => {
+  const floor = slab(), piece = cling([floor], { at: [.5, 0, .2], normal: [0, 1, 0], w: 1, h: .5, turn: .4 })!;
+  const p = piece.getAttribute('position'), light = piece.getAttribute('uv1');
+  let area = 0;
+  const [a, b, c] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  for (let i = 0; i < p.count; i += 3) {
+    a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1); c.fromBufferAttribute(p, i + 2);
+    area += b.sub(a).cross(c.sub(a)).length() / 2;
+  }
+  assert.ok(Math.abs(area - .5) < 1e-4, `${area} square metres`);
+  for (let i = 0; i < p.count; i++) {
+    assert.ok(Math.abs(light.getX(i) - (p.getX(i) / 4 + .5)) < 1e-4);
+    assert.ok(Math.abs(light.getY(i) - (.5 - p.getZ(i) / 3)) < 1e-4);
+  }
+  assert.equal(cling([floor], { at: [9, 0, 0], normal: [0, 1, 0], w: 1, h: 1 }), undefined, 'nothing there');
+});
+
+test('M-050: a thing takes its light from the point under it; a paper tiles in metres', () => {
+  const spot = lit([slab()], [1, .8, -.6])!;
+  assert.ok(Math.abs(spot.uv1[0] - .75) < 1e-6 && Math.abs(spot.uv1[1] - .7) < 1e-6 && Math.abs(spot.at.y) < 1e-6);
+  const uv = tiled(slab(), 2, 1).getAttribute('uv'), xs = Array.from({ length: uv.count }, (_, i) => uv.getX(i));
+  assert.ok(Math.abs(Math.max(...xs) - Math.min(...xs) - 2) < 1e-6);
+});
+
+test('M-050: no stain of floor 3 covers a digit of the code', () => {
+  for (const { room, id, at, normal, size } of MARKS()) {
+    if (Math.abs(normal[1]) > .5 || !(DIGIT_ROOMS as readonly string[]).includes(room)) continue;
+    const spot = digitSpot(room);
+    if (spot.normal.x * normal[0] + spot.normal.z * normal[2] < .5) continue;
+    const { wide, high } = STAINS[id], along = Math.abs(normal[0]) ? Math.abs(at[2] - spot.z) : Math.abs(at[0] - spot.x);
+    assert.ok(along > (wide * size + DIGIT.w) / 2 || Math.abs(at[1] - spot.y) > (high * size + DIGIT.h) / 2, `${id} in ${room}`);
+  }
+});
+
+test('M-050: a floor put away leaves the flat as it was: every surface seen again, its material its own', () => {
+  const floor = slab(), own = floor.material, coats: THREE.Material[] = [];
+  const model = { surfaces: () => [{ name: 'floor_wood', mesh: floor }], relight() {}, coat() { const m = new THREE.MeshBasicMaterial(); coats.push(m); return m; } } as unknown as ApartmentModel;
+  const dresser = createDresser(model, () => new THREE.Texture()), first = dresser.floor('unicorn'), second = dresser.floor('gore');
+  first.swap('living', /^floor_/, { color: '#ff0000' });
+  second.gone('living', /^floor_/);
+  dresser.finish();
+  const stand = floor.children[0] as THREE.Mesh, seen = () => [floor.layers.isEnabled(0), stand.visible];
+  assert.deepEqual(seen(), [true, false]);
+  dresser.wear('unicorn');
+  assert.deepEqual(seen(), [false, true]);
+  assert.ok(floor.layers.isEnabled(PUT_AWAY));
+  dresser.wear('gore');
+  assert.deepEqual(seen(), [false, false]);
+  dresser.prepare();
+  dresser.wear(undefined);
+  assert.deepEqual(seen(), [true, false]);
+  assert.equal(floor.material, own);
+});

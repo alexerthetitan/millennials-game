@@ -370,7 +370,7 @@ export function createRedRoom(model: ApartmentModel, phone: boolean) {
   look('sign', [letters(true)], [love]);
   const loveAtHome = love.clone();
   loveAtHome.userData.room = 'sebi';
-  // Under the carpet and the stains that two floors of the stairwell hang on this wall.
+  // Before the stains that floor 3 of the climb has on this wall.
   loveAtHome.renderOrder = -1;
   model.root.add(loveAtHome);
   model.byRoom.get('sebi')?.push(loveAtHome);

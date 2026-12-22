@@ -113,8 +113,23 @@ export interface ApartmentModel {
   /** Its texture, sent to the GPU under the loading bar. */
   view?: THREE.Texture;
   dispose(): void;
-  /** The painted walls of a room (no tiles), world space, as loaded. */
-  walls: ReadonlyMap<RoomId, readonly THREE.BufferGeometry[]>;
+  /** M-050: what the bake lights in a room, by the name of its material in Blender. */
+  surfaces(room: RoomId): Surface[];
+  /** M-050: a new material in a room's baked light (it follows the switches, the probes, the phone's torch and the climb's
+   *  tint like the rest of the room): `from` in other colours, or a plain one. Call relight() after the last one. */
+  coat(room: RoomId, skin: Skin, from?: THREE.Material): THREE.Material;
+  relight(): void;
+}
+
+export interface Surface { name: string; mesh: THREE.Mesh }
+/** `map` null: the plain colour (the weave and shine stay). A new `map` lies in its own way, so the old weave goes. */
+export interface Skin {
+  map?: THREE.Texture | null; color?: THREE.ColorRepresentation; tint?: THREE.ColorRepresentation; gain?: number;
+  roughness?: number; metalness?: number; vertexColors?: boolean; side?: THREE.Side;
+  /** A see-through picture lying on the surface behind it. */
+  decal?: boolean;
+  /** TV: this much of the picture shows without any light, for a camera in a dark room. */
+  glow?: number;
 }
 
 /** M-030: a moving part of a piece that opens, as loaded (its extras are in userData: open_kind, open_axis, open_max). */
@@ -771,8 +786,6 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
   const movables = arrangeModel(root, currentLayout(), editable);
   const leaves = new Map<string, THREE.Object3D>();
   const pieces = new Map<string, THREE.BufferGeometry[]>();
-  /** The painted walls (no tiles), world space, before the meshes are merged: the stairwell floors' wallpaper. */
-  const walls = new Map<RoomId, THREE.BufferGeometry[]>();
   // One material per (source material, room): the lightmap is a material property and rooms swap separately.
   const byRoom = new Map<RoomId, THREE.Material[]>();
   // Lamp shades and bulbs: emissive in the bake's 'on' state; they follow their room's switch.
@@ -810,6 +823,66 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     }
     return doorLights.get(door)!;
   }
+  /** M-050: what each baked surface was made from, for coat(). */
+  const origins = new Map<THREE.Material, { source: THREE.MeshStandardMaterial; room: RoomId }>();
+  /** The material a surface is drawn with: its own light, its room's switch, reflections and torch, on this renderer. */
+  function build(sourceMaterial: THREE.MeshStandardMaterial, room: RoomId | undefined, door?: string, lightRoom = room, between?: DoorLight) {
+    // CC0 exports sometimes mark matte plastic as metal (the rubber duck): metal at roughness 1 renders black.
+    // roughnessOf: a detail-kind metal has roughness factor 1 under its roughness map (M-021).
+    if (sourceMaterial.metalness >= .5 && roughnessOf(sourceMaterial) > .8) sourceMaterial.metalness = 0;
+    const material: THREE.Material = profile === 'phone'
+      ? new THREE.MeshBasicMaterial({ map: sourceMaterial.map, color: phoneColour(sourceMaterial),
+        transparent: sourceMaterial.transparent, opacity: sourceMaterial.opacity, side: sourceMaterial.side,
+        alphaTest: sourceMaterial.alphaTest, vertexColors: sourceMaterial.vertexColors })
+      : kit && room ? kit.baked(sourceMaterial, probeBox(room), roomLight(room), between)
+      : kit && (door || lightRoom) ? kit.probeLit(sourceMaterial, between)
+      : sourceMaterial.clone();
+    // TV: the lightmap carries all diffuse light; the environment would add a flat floor of light on matte
+    // surfaces (switching a room off barely showed), so only glossy and metal surfaces reflect it.
+    if (isStandard(material)) {
+      material.envMapIntensity = glossy(sourceMaterial) ? .35 : 0;
+      // Baked surfaces take their diffuse light from the lightmap only: drop the environment's diffuse term
+      // (it lit glossy floors whether the room light was on or off), keep its reflections. The kit's baked
+      // node material does the same in its own lighting.
+      if (room && !kit) bakedOnly(material, room, between);
+      else if (!kit && between) leafOnly(material, between);
+    }
+    const gloss = profile === 'phone' && lightRoom ? phoneGloss(sourceMaterial) : undefined;
+    if (material instanceof THREE.MeshBasicMaterial) {
+      material.onBeforeCompile = (shader) => torchPatch(shader, room, sheenOf(sourceMaterial), between, grainOf(sourceMaterial));
+      material.customProgramCacheKey = () => 'phone-torch' + (between ? '-door' : '');
+    }
+    if (gloss && material instanceof THREE.MeshBasicMaterial) {
+      const box = probeBox(lightRoom!);
+      // The torch first: phoneReflect rewrites the envmap chunk the torch term sits in front of.
+      material.onBeforeCompile = (shader) => { torchPatch(shader, room, sheenOf(sourceMaterial), between, grainOf(sourceMaterial)); phoneReflect(shader, box, gloss.blur, gloss.fresnel, phoneMetal(sourceMaterial)); };
+      material.customProgramCacheKey = () => 'phone-torch-probe' + (between ? '-door' : '');
+      material.combine = gloss.combine;
+      material.reflectivity = gloss.reflectivity;
+      phoneGlossy.push({ material, room: lightRoom!, source: sourceMaterial, base: material.color.clone() });
+    }
+    if (room && glows(sourceMaterial)) lamps.push({ room, material, source: sourceMaterial });
+    owned.push(material);
+    // Metal and mirrors bake black (no diffuse); the phone shows their flat 'reflected room' grey instead.
+    if (room && !(profile === 'phone' && mirrorLike(sourceMaterial))) {
+      if (!byRoom.has(room)) byRoom.set(room, []);
+      byRoom.get(room)!.push(material);
+    }
+    // TV, not baked (door leaves, parts without a lightmap UV): lit by the probe of the room they are in (a door
+    // leaf: its first room, the other one when only that one is lit), so they go dark with the switch.
+    if (!room && isStandard(material)) {
+      const rooms_ = door ? DOOR_ROOMS.get(door) : lightRoom ? [lightRoom] : undefined;
+      if (rooms_?.length) unbaked.push({ material, rooms: rooms_ });
+    }
+    if (door && DOOR_ROOMS.has(door)) {
+      if (!byDoor.has(door)) byDoor.set(door, []);
+      const m = material as THREE.MeshBasicMaterial | THREE.MeshStandardMaterial;
+      byDoor.get(door)!.push({ material: m, base: m.color.clone() });
+    }
+    material.name = sourceMaterial.name;
+    if (room && !door) origins.set(material, { source: sourceMaterial, room });
+    return material;
+  }
   const clones = new Map<string, THREE.Material>();
   const sources_ = new Map<string, THREE.Material>();
   const owned: THREE.Material[] = [];
@@ -837,10 +910,6 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     const room = !door && node.geometry.hasAttribute('uv1') ? roomOf(node, root) : undefined;
     const sourceMaterial = node.material as THREE.MeshStandardMaterial;
     shade(sourceMaterial);
-    if (/^shell__[a-z0-9]+__walls/.test(named.name) && /^paint_/.test(sourceMaterial.name)) {
-      const of = roomOf(node, root);
-      if (of) walls.set(of, [...walls.get(of) ?? [], worldPositions(node)]);
-    }
     // Unbaked parts on the TV are lit by their room's probe: one clone per room, so each follows its own switch.
     // Phones: glossy unbaked parts too, for their room's probe.
     const lightRoom = room ?? (!door && (profile === 'tv' || glossy(sourceMaterial)) ? roomOf(node, root) : undefined);
@@ -848,61 +917,7 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     const jamb = !door ? /^shell__[a-z0-9]+__jamb_([a-z0-9]+)_/i.exec(named.name)?.[1] : undefined;
     const between = lightOf(door ?? jamb);
     const id = `${sourceMaterial.uuid}:${room ?? '-'}:${door ?? '-'}:${lightRoom ?? '-'}:${jamb ?? '-'}`;
-    if (!clones.has(id)) {
-      // CC0 exports sometimes mark matte plastic as metal (the rubber duck): metal at roughness 1 renders black.
-      // roughnessOf: a detail-kind metal has roughness factor 1 under its roughness map (M-021).
-      if (sourceMaterial.metalness >= .5 && roughnessOf(sourceMaterial) > .8) sourceMaterial.metalness = 0;
-      const material = profile === 'phone'
-        ? new THREE.MeshBasicMaterial({ map: sourceMaterial.map, color: phoneColour(sourceMaterial),
-          transparent: sourceMaterial.transparent, opacity: sourceMaterial.opacity, side: sourceMaterial.side,
-          alphaTest: sourceMaterial.alphaTest, vertexColors: sourceMaterial.vertexColors })
-        : kit && room ? kit.baked(sourceMaterial, probeBox(room), roomLight(room), between)
-        : kit && (door || lightRoom) ? kit.probeLit(sourceMaterial, between)
-        : sourceMaterial.clone();
-      // TV: the lightmap carries all diffuse light; the environment would add a flat floor of light on matte
-      // surfaces (switching a room off barely showed), so only glossy and metal surfaces reflect it.
-      if (isStandard(material)) {
-        material.envMapIntensity = glossy(sourceMaterial) ? .35 : 0;
-        // Baked surfaces take their diffuse light from the lightmap only: drop the environment's diffuse term
-        // (it lit glossy floors whether the room light was on or off), keep its reflections. The kit's baked
-        // node material does the same in its own lighting.
-        if (room && !kit) bakedOnly(material, room, between);
-        else if (!kit && between) leafOnly(material, between);
-      }
-      const gloss = profile === 'phone' && lightRoom ? phoneGloss(sourceMaterial) : undefined;
-      if (material instanceof THREE.MeshBasicMaterial) {
-        material.onBeforeCompile = (shader) => torchPatch(shader, room, sheenOf(sourceMaterial), between, grainOf(sourceMaterial));
-        material.customProgramCacheKey = () => 'phone-torch' + (between ? '-door' : '');
-      }
-      if (gloss && material instanceof THREE.MeshBasicMaterial) {
-        const box = probeBox(lightRoom!);
-        // The torch first: phoneReflect rewrites the envmap chunk the torch term sits in front of.
-        material.onBeforeCompile = (shader) => { torchPatch(shader, room, sheenOf(sourceMaterial), between, grainOf(sourceMaterial)); phoneReflect(shader, box, gloss.blur, gloss.fresnel, phoneMetal(sourceMaterial)); };
-        material.customProgramCacheKey = () => 'phone-torch-probe' + (between ? '-door' : '');
-        material.combine = gloss.combine;
-        material.reflectivity = gloss.reflectivity;
-        phoneGlossy.push({ material, room: lightRoom!, source: sourceMaterial, base: material.color.clone() });
-      }
-      if (room && glows(sourceMaterial)) lamps.push({ room, material, source: sourceMaterial });
-      clones.set(id, material);
-      owned.push(material);
-      // Metal and mirrors bake black (no diffuse); the phone shows their flat 'reflected room' grey instead.
-      if (room && !(profile === 'phone' && mirrorLike(sourceMaterial))) {
-        if (!byRoom.has(room)) byRoom.set(room, []);
-        byRoom.get(room)!.push(material);
-      }
-      // TV, not baked (door leaves, parts without a lightmap UV): lit by the probe of the room they are in (a door
-      // leaf: its first room, the other one when only that one is lit), so they go dark with the switch.
-      if (!room && isStandard(material)) {
-        const rooms_ = door ? DOOR_ROOMS.get(door) : lightRoom ? [lightRoom] : undefined;
-        if (rooms_?.length) unbaked.push({ material, rooms: rooms_ });
-      }
-      if (door && DOOR_ROOMS.has(door)) {
-        if (!byDoor.has(door)) byDoor.set(door, []);
-        const m = material as THREE.MeshBasicMaterial | THREE.MeshStandardMaterial;
-        byDoor.get(door)!.push({ material: m, base: m.color.clone() });
-      }
-    }
+    if (!clones.has(id)) clones.set(id, build(sourceMaterial, room, door, lightRoom, between));
     sources_.set(sourceMaterial.uuid, sourceMaterial);
     node.material = clones.get(id)!;
     node.matrixAutoUpdate = false;
@@ -1039,6 +1054,7 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     const set = probes?.get(room);
     return dark.includes(room) ? TONE.value ? set?.off : set?.oldOff ?? set?.off : TONE.value ? set?.on : set?.old ?? set?.on;
   };
+  const relight = () => setDark(darkNow);
   function setDark(dark: readonly string[]) {
     darkNow = dark;
     aimProbes();
@@ -1184,6 +1200,38 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     }
   }
 
+  function surfaces(room: RoomId) {
+    const found: Surface[] = [];
+    for (const node of nodesByRoom.get(room) ?? []) node.traverse((mesh) => {
+      const origin = mesh instanceof THREE.Mesh && !Array.isArray(mesh.material) ? origins.get(mesh.material) : undefined;
+      if (origin?.room === room) found.push({ name: origin.source.name, mesh: mesh as THREE.Mesh });
+    });
+    return found;
+  }
+  function coat(room: RoomId, skin: Skin, from?: THREE.Material) {
+    const source = (from && origins.get(from)?.source.clone()) ?? new THREE.MeshStandardMaterial({ roughness: .8, metalness: 0 });
+    if (skin.map !== undefined) source.map = skin.map;
+    if (skin.map || skin.roughness !== undefined) {
+      source.roughnessMap = source.metalnessMap = null;
+      source.roughness = skin.roughness ?? .85;
+      source.metalness = skin.metalness ?? 0;
+      delete source.userData.pbr_kind;
+    }
+    if (skin.map) source.normalMap = source.aoMap = null;
+    if (skin.map || skin.color !== undefined) source.color.set(skin.color ?? '#ffffff');
+    if (skin.tint !== undefined) source.color.multiply(new THREE.Color(skin.tint));
+    source.color.multiplyScalar(skin.gain ?? 1);
+    source.vertexColors = !!skin.vertexColors;
+    if (skin.side !== undefined) source.side = skin.side;
+    if (skin.decal) source.transparent = true;
+    const material = build(source, room);
+    if (skin.decal) Object.assign(material, { depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+    if (skin.glow && isStandard(material)) Object.assign(material, { emissive: new THREE.Color('#ffffff'), emissiveMap: skin.map, emissiveIntensity: skin.glow });
+    // The probes were taken before it came (useProbes() sets this for the others).
+    if (probes && isStandard(material)) material.envMapIntensity = 1;
+    return material;
+  }
+
   function dispose() {
     grain?.dispose();
     probes?.dispose();
@@ -1243,5 +1291,5 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     for (const [room, list] of panes) for (const { mesh, glass } of list) mesh.material = open.includes(room) ? draft : glass;
   }
   return { root, leaves, shapes, byRoom: nodesByRoom, thermostat, mirrors, lightmaps: [...textures.values()], setDark, setWindows, showView, view: picture, useProbes, paintDoor,
-    dispose, movables: editable ? movables : [], openParts, skins, walls };
+    dispose, movables: editable ? movables : [], openParts, skins, surfaces, coat, relight };
 }
