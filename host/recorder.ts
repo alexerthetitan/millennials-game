@@ -1,10 +1,11 @@
-import type { Character } from '../shared/constants.ts';
+import { LOCKUP, type Character } from '../shared/constants.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 import { inRed, roomAt, type RoomId } from '../shared/level/apartment.ts';
 import { feeds } from '../shared/level/cameras.ts';
 
 export type MomentKind = 'catch' | 'vote' | 'escape' | 'ghost';
-/** Internal: the kitchen when a lecture starts, kept per player (it becomes the ghost still if that lecture is lost). */
+/** Internal: the kitchen when a lecture starts, or Baia 2 when its door shuts (M-055), kept per player (it becomes the ghost still
+ *  if that is how it ends). */
 type Kind = MomentKind | 'lecture';
 export interface Moment { kind: MomentKind; character: Character; image: HTMLCanvasElement; votes?: number; guilty?: boolean }
 type Region = { x: number; y: number; w: number; h: number };
@@ -50,6 +51,7 @@ export function createRecorder() {
         && !pending.some((p) => p.kind === 'escape')) want('escape', player.character, 'hall', now);
       // The kitchen as the lecture starts: if it ends in a ghost, that still is the ghost's moment.
       if (player.held === 'lecture' && was.held !== 'lecture') want('lecture', player.character, 'kitchen', now);
+      if (player.locked === 'in' && was.locked !== 'in') want('lecture', player.character, LOCKUP.room, now);
       // The last ghost wins the slot: a later one replaces it.
       if (player.ghost && !was.ghost) ghost(player.character);
     }

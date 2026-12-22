@@ -15,6 +15,7 @@ import { createAnnouncer, playing } from '../shared/announce.ts';
 import { approachable, helpOf, helpReady, lockedDoor, outlineState, redObjective, shapeKey, useLabel } from '../shared/highlight.ts';
 import { targetShapes } from '../shared/level/blockout.ts';
 import { createOutline, createPeopleOutline, PEOPLE_LAYER } from './outline.ts';
+import { onCaught, onGhost } from './hits.ts';
 import { lectureScreen } from './lecture.ts';
 import { keypad } from './keypad.ts';
 import { pageScreen } from './page.ts';
@@ -109,6 +110,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       <button class="resume">${keyboard.resume}</button><small>${keyboard.note}</small></div>
     <div id="ice" role="status" hidden></div>
     <div id="caught" role="alert" hidden><strong>${caught.ear}</strong><span>${caught.earDetail}</span></div>
+    <div id="cut" hidden></div>
     <div id="ghost" role="status" hidden><strong>${caught.ghost}</strong><span>${caught.ghostDetail}</span></div>
     <div id="spirit" hidden>
       <button class="prev" aria-label="${caught.previous}">◀</button>
@@ -266,7 +268,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   if (desktop) { sheet.el.classList.add('embedded'); sheet.open(); }
   else root.append(helpButton(() => { reset(); sheet.open(); }));
   const ice = root.querySelector<HTMLElement>('#ice')!;
-  const spirit = root.querySelector<HTMLElement>('#ghost')!;
+  const spirit = root.querySelector<HTMLElement>('#ghost')!, cutBlack = root.querySelector<HTMLElement>('#cut')!;
   let ghost = false;
   // A ghost watches the flat through the room cameras, one at a time, and does the ghost jobs from there.
   const haunt = root.querySelector<HTMLElement>('#spirit')!;
@@ -448,7 +450,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let slipped = first.stairs?.mistake?.tick;
   let warned = false;
   /** M-055: who is locked in Baia 2. */
-  let jailed: Character[] = [];
+  let jailed: Character[] = [], cutAt: number | undefined;
+  const blackout = () => { cutBlack.hidden = false; cutBlack.getAnimations().forEach((a) => a.cancel()); void cutBlack.animate([{ opacity: 1 }, { opacity: 1, offset: .45 }, { opacity: 0 }], 1100).finished.catch(() => {}).then(() => { cutBlack.hidden = true; }); };
   /** M-051: the round whose glitter is up. */
   let glittered: number | undefined, glitterTimer: ReturnType<typeof setTimeout> | undefined;
   /** M-044: the last page found that this phone knows of. */
@@ -740,12 +743,12 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // Snapshots arrive at 20 Hz but two can land in one frame: cues compare consecutive ones, never skip any.
     // Not for snapshots handled long after they were sent (the page was frozen): old news.
     const late = lag(state.tick);
-    if (late < 500) for (const cue of cues(latest, state, me)) sound(cue.name, cue.volume);
+    if (late < 500) for (const cue of cues(latest, state, me)) sound(cue.name, cue.volume, cue.spot);
     if (latest.paused && !state.paused) sermon.wake();
     latest = state;
     clock.push(state);
     const player = state.players.find((p) => p.character === me)!;
-    voice.update(state, { x: player.x, z: player.z, yaw }, player.held === 'lecture');
+    voice.update(state, { x: player.x, z: player.z, yaw }, player.held === 'lecture', !!state.lockup?.shut && player.locked === 'in' && !!state.sebi && roomAt(state.sebi) !== LOCKUP.room);
     // After the voice: it puts the listener where the player stands.
     adita?.update(state, { late, ghost: !!player.ghost });
     bunica.update(state, player);
@@ -756,6 +759,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (held !== !!player.held || notice.hidden === (player.held === 'ear')) {
       held = !!player.held;
       notice.hidden = player.held !== 'ear';
+      if (player.held === 'ear' && state.act === 3) onCaught();
       notice.querySelector('span')!.textContent = state.act === 3 ? caught.earHorror : caught.earDetail;
       root.classList.toggle('held', held);
     }
@@ -838,6 +842,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const inThere = state.players.filter((p) => p.locked === 'in').map((p) => p.character), fresh = inThere.filter((c) => !jailed.includes(c));
     if (fresh.length) toast(fresh.includes(me) ? lockup.inside : lockup.told(fresh.map((c) => ro.characters[c])), LOCKUP.sayTicks / HZ * 1000);
     jailed = inThere;
+    // Too long a way there: dark, the door slams, and they are inside.
+    if (state.lockup?.cut !== undefined && state.lockup.cut !== cutAt && player.locked === 'in') { cutAt = state.lockup.cut; if (state.tick - cutAt < HZ) blackout(); }
     const find = state.pages?.last;
     if (find && find.tick !== paged && state.tick - find.tick < HZ) {
       toast(notebook.found(ro.characters[find.character], state.pages!.found, state.pages!.total), NOTEBOOK.sayTicks / HZ * 1000);
@@ -859,6 +865,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     }
     if (ghost !== !!player.ghost) {
       ghost = !!player.ghost;
+      if (ghost) onGhost();
       spirit.hidden = haunt.hidden = !ghost;
       root.classList.toggle('ghost', ghost);
       if (desktop) {

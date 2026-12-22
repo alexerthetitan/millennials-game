@@ -113,6 +113,8 @@ body.in-game {
   .result:has(.rules) > .rules { grid-area: 3 / 2; font-size: clamp(14px, 4.3dvh, 18px); line-height: 1.25; text-wrap: balance }
 }
 @media (prefers-reduced-motion: reduce) { .confetti i { animation-play-state: paused } }
+/* M-055: the walk to Baia 2 cut short: nothing for a moment. */
+#cut { position: absolute; inset: 0; z-index: 19; background: #000; pointer-events: none }
 #caught { position: absolute; z-index: 6; left: 50%; top: 22%; transform: translateX(-50%) rotate(-2deg); display: grid; gap: .2em; text-align: center;
   background: #ff3c6e; color: #fff8e6; border: 3px solid #162435; border-radius: 1em; padding: .6em 1.2em; box-shadow: 0 .3em 0 #162435; pointer-events: none; animation: tug .5s ease-in-out infinite alternate }
 #caught[hidden] { display: none }

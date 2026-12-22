@@ -105,9 +105,10 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
       rig.light.at(roomAt(sebi), sebi.x, sebi.z, dark, speed > 9 ? 0 : dt);
       rig.update(dt, {
         speed: up ? 0 : speed, turn: up ? 0 : turn,
-        mood: horror && (s === 'Hunt' || s === 'Stare' || s === 'Ceiling' || up) ? 'stare'
+        mood: horror && (s === 'Hunt' || s === 'Stare' || s === 'Ceiling' || s === 'Watch' || s === 'LockUp' || up) ? 'stare'
           : s === 'Lecture' || s === 'Debate' || s === 'EjectPlayer' ? 'annoyed' : 'calm',
-        dark, near, carry, ear: s === 'EjectPlayer', ceiling: up,
+        dark, near, carry, ear: s === 'EjectPlayer' || s === 'LockUp' && state.players.some((p) => p.held === 'ear'), ceiling: up,
+        cower: s === 'Flee', listen: s === 'Watch' && speed < .2,
       }, now);
       // The disc is the floor's: not on the ceiling.
       shadow.visible = !up;

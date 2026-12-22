@@ -163,6 +163,7 @@
 /* Over the red room's own tile (bottom middle): the panel's status strip (the ice count) and the neighbours stay clear. */
 .monitor .tv-inset.red { left: 33.33%; bottom: 0; width: 33.34%; height: 33.34%; border: .3vw solid #c0141f; box-shadow: 0 0 2.4vw #c0141f99;
   animation: inset-in .35s ease-out both }
+.monitor .tv-inset.locked { left: 33.33%; bottom: 0; width: 33.34%; height: 33.34%; border: .3vw solid #c0141f; box-shadow: 0 0 2.4vw #c0141f99 }
 .monitor .tv-inset.zoom { inset: 0; animation: inset-zoom .6s cubic-bezier(.2, .8, .2, 1) both }
 .monitor .tv-inset.zoom figcaption { background: #000c; color: #ff4b55 }
 @keyframes inset-in { from { opacity: 0; transform: translateY(8%) scale(.92) } }

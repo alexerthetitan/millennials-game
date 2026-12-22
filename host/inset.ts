@@ -2,7 +2,7 @@
 // couch watches them). Step 4: Sebi on the ceiling, his feed zoomed to the whole screen for 2–3 s. The tile is copied
 // out of the wall's canvas right after the wall is drawn (like the recap's stills), so no camera renders twice.
 import { feeds } from '../shared/level/cameras.ts';
-import { SEARCH, SNATCH } from '../shared/constants.ts';
+import { HZ, LOCKUP, SEARCH, SNATCH } from '../shared/constants.ts';
 import { RED, type RoomId } from '../shared/level/apartment.ts';
 import { hideout } from '../shared/level/hideouts.ts';
 import { floorOf } from '../shared/level/stairs.ts';
@@ -10,7 +10,7 @@ import { controls, ro, roomNames } from '../shared/strings.ro.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 
 type Region = { x: number; y: number; w: number; h: number };
-export type InsetMode = 'red' | 'zoom';
+export type InsetMode = 'red' | 'zoom' | 'locked';
 
 /** Which feed is shown large right now, if any: the ceiling stare first, then the red room. */
 export function insetFor(state: Snapshot): { index: number; mode: InsetMode } | undefined {
@@ -23,6 +23,13 @@ export function insetFor(state: Snapshot): { index: number; mode: InsetMode } | 
   const stairs = state.stairs, theme = stairs && floorOf(stairs.floor)?.id, zoom = (room: RoomId) => ({ index: feeds.findIndex((f) => f.id === room), mode: 'zoom' as const });
   if (stairs?.taken?.how === 'snatch' && state.tick < stairs.taken.tick + SNATCH.sayTicks) return zoom('hall');
   if (theme && stairs.done !== undefined && state.tick < stairs.done + SEARCH.lookTicks) return zoom(hideout(theme).room);
+  // M-055: somebody is locked in Baia 2: its camera when they have just gone in or throw themselves against the door, else the hall
+  // with him in it.
+  const jail = state.lockup;
+  if (jail?.shut) {
+    const inside = state.tick - jail.since < 4 * HZ || jail.bang !== undefined && state.tick - jail.bang < 2 * HZ;
+    return { index: feeds.findIndex((f) => f.id === (inside ? LOCKUP.room : 'hall')), mode: 'locked' };
+  }
   // Not on the climb: that feed is the stairwell's (M-032).
   if (state.act === 3 && state.red?.inside && !state.stairs) return { index: feeds.findIndex((f) => f.id === RED.door), mode: 'red' };
   return undefined;

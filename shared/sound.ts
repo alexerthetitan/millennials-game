@@ -3,6 +3,7 @@
 // files are sound-library PREVIEWS for private play only: replace them with licensed or CC0 files before any public
 // release. If a file fails to load or decode, play() falls back to the synth.
 // One AudioContext per page, resumed on the first tap or key (browsers start it suspended).
+import { EYE_HEIGHT } from './constants.ts';
 import { freeze, frozen } from './pause.ts';
 
 let context: AudioContext | undefined;
@@ -184,6 +185,36 @@ export const SOUNDS = {
       grit(ctx, out, at + t + .05, .05, 1500, .1 * k);
     }
   } },
+  /** M-055, locked in Baia 2: a shoulder against the door, once a second; the bolt; his breath through the wood; what he does in the
+   *  light (made from his own K1, see tools/sebi/screech.sh); a torch that dies: a click, and a hum running down. */
+  doorShove: { mix: 'events', synth(ctx, out, at) {
+    thump(ctx, out, at, 115, 46, .2, .85);
+    grit(ctx, out, at + .01, .08, 380, .35);
+    grit(ctx, out, at + .05, .09, 1700, .14);
+  } },
+  bolt: { mix: 'events', synth(ctx, out, at) {
+    grit(ctx, out, at, .09, 1500, .3);
+    ring(ctx, out, at + .1, 480, .09, .3);
+    thump(ctx, out, at + .1, 210, 90, .12, .6);
+  } },
+  doorBreath: { mix: 'events', synth(ctx, out, at) {
+    for (const [t, seconds, from, to, peak] of [[0, .75, 520, 820, .3], [.95, 1.1, 640, 330, .36]]) {
+      const source = noise(ctx, seconds), band = new BiquadFilterNode(ctx, { type: 'bandpass', frequency: from, Q: .9 }), level = ctx.createGain();
+      band.frequency.linearRampToValueAtTime(to, at + t + seconds);
+      level.gain.setValueAtTime(0, at + t);
+      level.gain.linearRampToValueAtTime(peak, at + t + seconds * .45);
+      level.gain.linearRampToValueAtTime(0, at + t + seconds);
+      source.connect(band).connect(level).connect(out);
+      source.start(at + t);
+    }
+  } },
+  sebiScreech: { mix: 'events', file: sfx('sebiScreech'), synth(ctx, out, at) { sweep(ctx, out, at, 1500, 620, .9, .3, 'sawtooth'); } },
+  torchDies: { mix: 'events', synth(ctx, out, at) {
+    grit(ctx, out, at, .02, 3600, .5);
+    thump(ctx, out, at, 700, 300, .03, .3);
+    sweep(ctx, out, at + .03, 210, 34, 1.5, .2, 'sawtooth');
+    sweep(ctx, out, at + .03, 420, 60, 1.1, .1, 'sine');
+  } },
   /** M-054: the rolling pin on Sebi's head, and what he says to that (cut from the start of U1, both takes). */
   bonk: { mix: 'events', synth(ctx, out, at) {
     thump(ctx, out, at, 330, 150, .12, .9);
@@ -329,9 +360,15 @@ export function preload(...names: SoundName[]) {
   } catch { /* No audio on this page. */ }
 }
 
+/** M-055: where a sound comes from (its loudness is in the volume already, this is left and right), and whether a shut door is
+ *  between: only what is under `DULL` Hz comes through. The listener is where voice.ts put it. */
+export interface Spot { x: number; z: number; dull?: boolean }
+export const DULL = 620;
+export function dulled(ctx: AudioContext) { return new BiquadFilterNode(ctx, { type: 'lowpass', frequency: DULL, Q: .4 }); }
+
 /** Play a named sound now, at `volume` 0..1 (times its kind's MIX gain). Never throws: a page without audio just stays
  *  silent. Returns a stop (a quick fade), for the sounds that end with what the player does. */
-export function play(name: SoundName, volume = 1): () => void {
+export function play(name: SoundName, volume = 1, spot?: Spot): () => void {
   try {
     const { context: ctx, out } = audio();
     // No tap or key yet on this page: the sound is dropped, not queued (they would all play at once at the first tap).
@@ -339,7 +376,10 @@ export function play(name: SoundName, volume = 1): () => void {
     const sound: Sound = SOUNDS[name];
     const gain = ctx.createGain();
     gain.gain.value = volume * MIX[sound.mix];
-    gain.connect(out);
+    if (spot) {
+      const side = new PannerNode(ctx, { panningModel: 'equalpower', distanceModel: 'inverse', rolloffFactor: 0, positionX: spot.x, positionY: EYE_HEIGHT, positionZ: spot.z });
+      (spot.dull ? gain.connect(dulled(ctx)) : gain).connect(side).connect(out);
+    } else gain.connect(out);
     const file = pick(name, sound);
     let stopped = false;
     let source: AudioBufferSourceNode | undefined;

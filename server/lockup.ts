@@ -2,7 +2,7 @@ import { LOCKUP, type Character } from '../shared/constants.ts';
 import type { LockupView } from '../shared/protocol.ts';
 
 /** One player's record of the round. `locks`: how often he locked them in; `light`: their one light has gone (used, or not needed);
- *  `aim`: ticks it has been on him; `dark`: their torch is dead until this tick. */
+ *  `aim`: ticks it has been on him; `dark`: their torch is dead until this tick, for `deadTicks`. */
 interface Cell { locks: number; state?: 'in' | 'out'; light?: true; aim: number; dark?: number }
 
 /** M-055: Baia 2, locked: who is in there, who is out and not free yet, and how far its door gives. Sebi (server/sebi.ts) says
@@ -79,12 +79,12 @@ export class Lockup {
     const cell = this.cell(who);
     cell.aim = on ? cell.aim + 1 : 0;
     if (cell.aim < LOCKUP.litTicks) return false;
-    Object.assign(cell, { aim: 0, light: true, dark: now + LOCKUP.deadTicks });
+    Object.assign(cell, { aim: 0, light: true, dark: now + LOCKUP.dieTicks + LOCKUP.deadTicks });
     return true;
   }
   /** He is in somebody's light right now: he does not reach out. */
   dazzled(who: Character) { return (this.cells.get(who)?.aim ?? 0) > 0; }
-  blind(who: Character, now: number) { return (this.cells.get(who)?.dark ?? 0) > now; }
+  blind(who: Character, now: number) { const dark = this.cells.get(who)?.dark ?? 0; return dark > now && now >= dark - LOCKUP.deadTicks; }
 
   /** Free, or a ghost. */
   release(who: readonly Character[], now: number) {

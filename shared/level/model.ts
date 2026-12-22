@@ -255,6 +255,8 @@ export function roomOf(node: THREE.Object3D, root: THREE.Object3D): RoomId | und
  *  material's shader: a cone along the view axis that fades with distance, added on top of the dark lightmap.
  *  One shared uniform: 0 off, 1 on. Compiled in from the start, so the flip changes a number, not a program. */
 export const TORCH = { value: 0 };
+/** M-055: with the torch dead, the outline of what is within about a metre and a half. */
+export const AFTERGLOW = { value: 0 };
 /** M-040, acts 1-2: the white light every surface sends back beside its colour (fitted on the living room's blue wall).
  *  Without it the phones' blue wall and red cupboards came out much stronger than in the Cycles pictures. Shiny
  *  surfaces have their room's reflection for it. */
@@ -290,6 +292,7 @@ export function grainTexture() {
 /** `room`: whose lightmap curve (look.ts) the material's lightmap goes through; none = as baked. */
 export function torchPatch(shader: THREE.WebGLProgramParametersWithUniforms, room?: RoomId, sheen = 0, door?: DoorLight, weave = 0) {
   shader.uniforms.torch = TORCH;
+  shader.uniforms.afterglow = AFTERGLOW;
   shader.uniforms.detail = DETAIL;
   shader.uniforms.weave = { value: room ? weave : 0 };
   shader.uniforms.grainMap = { value: grainTexture() };
@@ -301,7 +304,7 @@ export function torchPatch(shader: THREE.WebGLProgramParametersWithUniforms, roo
     .replace('#include <common>', '#include <common>\nvarying vec3 vTorch;\nvarying vec3 vGrain;')
     .replace('#include <project_vertex>', '#include <project_vertex>\nvTorch = mvPosition.xyz;\nvGrain = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz * 2.0;');
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', '#include <common>\nuniform float torch;\nuniform float newLook;\nuniform float sheen;\nuniform vec3 torchTint;\nuniform float detail;\nuniform float weave;\nuniform sampler2D grainMap;\nvarying vec3 vTorch;\nvarying vec3 vGrain;\n' + CURVE_PARS)
+    .replace('#include <common>', '#include <common>\nuniform float afterglow;\nuniform float torch;\nuniform float newLook;\nuniform float sheen;\nuniform vec3 torchTint;\nuniform float detail;\nuniform float weave;\nuniform sampler2D grainMap;\nvarying vec3 vTorch;\nvarying vec3 vGrain;\n' + CURVE_PARS)
     .replace('lightMapTexel.rgb * lightMapIntensity * RECIPROCAL_PI', curved('lightMapTexel.rgb') + ' * lightMapIntensity * RECIPROCAL_PI')
     .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n\tdiffuseColor.rgb = mix( diffuseColor.rgb, vec3( 1.0 ), sheen * newLook );')
     .replace('#include <map_fragment>', `#include <map_fragment>
@@ -318,7 +321,7 @@ export function torchPatch(shader: THREE.WebGLProgramParametersWithUniforms, roo
 	float torchBeam = smoothstep( 0.78, 0.96, torchAxis ) / ( 1.0 + 0.2 * torchDistance * torchDistance );
 	// Dimmer on what is right in front of the lens: a wall at arm's length must not burn out to white.
 	torchBeam *= mix( 0.42, 1.0, smoothstep( 0.3, 1.6, torchDistance ) );
-	outgoingLight += diffuseColor.rgb * torch * torchBeam * 1.35 * torchTint;
+	outgoingLight += diffuseColor.rgb * ( torch * torchBeam * 1.35 + afterglow * ( 1.0 - smoothstep( 0.3, 1.9, torchDistance ) ) ) * torchTint;
 	#include <envmap_fragment>`);
   if (!door) return;
   doorSides(shader, door);

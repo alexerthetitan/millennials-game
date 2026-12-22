@@ -2,7 +2,7 @@ import { roundNow } from './pause.ts';
 import * as THREE from 'three';
 import { CHARACTERS, COLORS, HZ, type Character } from './constants.ts';
 import { buildApartment } from './level/blockout.ts';
-import { TORCH, type ApartmentModel, type ThreeRenderer } from './level/model.ts';
+import { AFTERGLOW, TORCH, type ApartmentModel, type ThreeRenderer } from './level/model.ts';
 import { DOOR_ROOMS, furniture, inRed, onStairs, RED, roomAt, rooms, stairHeight, taps, WALL_HEIGHT, walls, type RoomId } from './level/apartment.ts';
 import { createRedRoom } from './redroom.ts';
 import { createStairwell } from './stairwell.ts';
@@ -21,6 +21,8 @@ import { createSebiActor, type SebiActor } from './sebi/actor.ts';
 import { createPlayerActor, LIFT, type PlayerActor } from './players/actor.ts';
 import { playerLoader } from './players/rig.ts';
 import { createDoors, type Doors } from './doors.ts';
+import { createSill } from './sill.ts';
+import { createTorchlight } from './torchlight.ts';
 import { loadAdita, type Adita } from './adita/model.ts';
 import { loadGranny, type Granny } from './granny/model.ts';
 import { liftLine, mouthAt } from './adita/story.ts';
@@ -93,6 +95,8 @@ export const DAY_GAIN = 1.5;
 const BEHIND = '#2a2a2a';
 const NIGHT_FOG = new THREE.Color(NIGHT), RED_FOG = new THREE.Color('#16040a');
 const NOTHING: ReadonlySet<RoomId> = new Set(), HALL: ReadonlySet<RoomId> = new Set(['hall']);
+/** M-055: how bright the outline is that a dead torch leaves. */
+const GLOW = .11;
 
 /** `cast`: who plays, so their models load with the flat (whoever comes later loads when they appear). */
 export function createWorld(security = false, cast: readonly Character[] = []) {
@@ -187,7 +191,14 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
   }
   /** M-049: what is left of the torch while Bunica changes. */
   let failing = 1;
-  function beam() { TORCH.value = horror && !security && !spectator ? torchGain * failing : 0; }
+  /** M-055: the light that drives him off, and the dark after it. */
+  const torchlight = createTorchlight(), sill = security ? undefined : createSill(scene);
+  let ray = { beam: 1, glow: 0 };
+  function beam() {
+    const on = horror && !security && !spectator;
+    TORCH.value = on ? torchGain * failing * ray.beam : 0;
+    AFTERGLOW.value = on ? ray.glow * GLOW : 0;
+  }
   function setHorror(on: boolean) {
     horror = on;
     beam();
@@ -400,6 +411,12 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     // And the torch with it, in her room and at its door.
     const left = Math.min(stairs?.torch ?? 1, eyeRoom === 'living' || eyeRoom === 'hall' ? stairs?.parlour.torch ?? 1 : 1);
     if (left !== failing) { failing = left; beam(); }
+    const mine = me && state.players.find((p) => p.character === me);
+    if (mine && !security) {
+      const lit = torchlight(state, mine, eyePose ?? mine, roundNow());
+      if (lit.beam !== ray.beam || lit.glow !== ray.glow) { ray = lit; beam(); }
+      sill?.update(state, mine.ghost ? undefined : mine, roundNow());
+    }
     if (hers !== undefined) flicker('living', hers);
     else flicker(signs, signs ? flickerLevel(roundNow(), state.calm && STEADY_DIM.room) : 1);
     if (sebi) {
@@ -489,6 +506,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     stairs?.prepare();
     for (const texture of [...stairs?.textures ?? [], ...red?.textures ?? []]) renderer.initTexture(texture);
     murk.visible = true;
+    if (sill) sill.group.visible = true;
     for (const { glass } of mirrors) glass.visible = true;
     // The phone's shadow catcher and lamp pools too (also in the mirrors' variant).
     if (lamp.catcher) lamp.catcher.visible = true;
@@ -778,7 +796,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     red?.dispose();
     stairs?.dispose();
     for (const { glass } of mirrors) glass.dispose();
-    TORCH.value = 0;
+    TORCH.value = AFTERGLOW.value = 0;
     model?.dispose();
     scene.environment?.dispose();
     scene.traverse((node) => {

@@ -265,7 +265,7 @@ test('the light: half a second within 5 m and 15 degrees, he runs, catches nobod
   assert.ok(t.run(2, () => t.sebi().state === 'Flee', () => { ticks++; }));
   assert.equal(ticks, LOCKUP.litTicks);
   assert.equal(t.sebi().say?.id, 'G3');
-  assert.deepEqual([t.seat('alex').flare, t.seat('alex').blind, t.seat('alex').locked], [undefined, true, 'out']);
+  assert.deepEqual([t.seat('alex').flare, t.seat('alex').blind, t.seat('alex').locked], [undefined, undefined, 'out']);
   // Through Rada, who stands in his way: nobody is caught.
   const lit = t.room.snapshot().tick, from = { ...t.session('alex').pose };
   let near = Infinity;
@@ -322,6 +322,7 @@ test('the light works once a round, also after a refresh; later only sneaking he
   t.light('alex');
   assert.ok(t.run(2, () => t.sebi().state === 'Flee'));
   refresh();
+  t.run(LOCKUP.dieTicks / HZ + .1);
   assert.deepEqual([t.seat('alex').flare, t.seat('alex').blind], [undefined, true]);
   t.place('alex', { x: 1.2, z: 1.6 });
   t.inner.spared.set('alex', 1e9);

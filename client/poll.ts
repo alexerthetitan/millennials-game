@@ -8,6 +8,7 @@ import { poll as text, ro, roomNames } from '../shared/strings.ro.ts';
  *  something switched on, and the advice vote (A/B) while someone else is in a lecture. The server keeps the count;
  *  the card shows it and sends one choice (a new one replaces it until the poll closes). Digits 1–4 on a laptop. */
 export function pollCard(root: HTMLElement, socket: Connection, me: Character) {
+  let horror = false;
   const panel = document.createElement('section');
   panel.id = 'poll';
   panel.hidden = true;
@@ -86,7 +87,7 @@ export function pollCard(root: HTMLElement, socket: Connection, me: Character) {
     card.append(row);
     prompt = document.createElement('p');
     prompt.className = 'prompt';
-    prompt.textContent = vote.result ? (vote.result === me ? text.calledMe : text.called(ro.characters[vote.result]))
+    prompt.textContent = vote.result ? (vote.result === me ? horror ? text.calledMeHorror : text.calledMe : text.called(ro.characters[vote.result]))
       + (vote.unanimous ? ' ' + text.unanimous : '') : vote.voted.includes(me) ? text.sent : text.pick;
     if (vote.result) prompt.classList.add('result');
     card.append(prompt);
@@ -114,6 +115,7 @@ export function pollCard(root: HTMLElement, socket: Connection, me: Character) {
 
   /** Returns whether the card is up (the laptop's digits then vote). */
   function update(state: Snapshot) {
+    horror = state.act === 3;
     const vote = state.phase === 'playing' ? state.vote : undefined;
     const advice = state.phase === 'playing' && !vote && state.advice && state.advice.character !== me ? state.advice : undefined;
     const next = vote ? 'v' + vote.id + ':' + (vote.result ?? '') : advice ? 'a' + advice.key : '';

@@ -27,6 +27,9 @@ export interface SebiLook {
   /** Both hands out in front (the thermostat); the right hand up at a head's height beside him (an ear). */
   carry: boolean;
   ear: boolean;
+  /** M-055: running from a light, an arm over his face; an ear to a door. */
+  cower?: boolean;
+  listen?: boolean;
   /** Upside down on the ceiling (M-029): his face turns up to the lens. */
   ceiling: boolean;
 }
@@ -183,7 +186,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   let blinkAt = 0, blinkT = -1;
   let possessed = false;
   let mood: SebiLook['mood'] = 'calm';
-  let carryW = 0, earW = 0, ceilingW = 0;
+  let carryW = 0, earW = 0, ceilingW = 0, cowerW = 0, listenW = 0;
   /** Every bone a procedural turn touches, with its pose as the clips left it this frame. */
   const rest = new Map(['UpperChest', 'Neck', 'Head', 'LeftUpperArm', 'LeftLowerArm', 'RightUpperArm', 'RightLowerArm']
     .filter((name) => bones[name]).map((name) => [bones[name], bones[name].quaternion.clone()] as const));
@@ -288,6 +291,8 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       // Holding poses over whatever the clips do (no carry or ear clip in the pack): eased in and out.
       carryW += (Number(look.carry) - carryW) * Math.min(1, dt * 6);
       earW += (Number(look.ear && !look.carry) - earW) * Math.min(1, dt * 6);
+      cowerW += (Number(!!look.cower) - cowerW) * Math.min(1, dt * 10);
+      listenW += (Number(!!look.listen && !look.cower) - listenW) * Math.min(1, dt * 4);
       // His own axes: x his left, y up, z his front; a negative turn about x swings an arm forward.
       // Carry: upper arms a little forward and in, forearms level, hands together at the waist.
       if (carryW > .01) for (const [side, inward] of [['Left', -1], ['Right', 1]] as const) {
@@ -303,6 +308,19 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       if (earW > .01) {
         turnBone(model, bones.RightUpperArm, 70 * earW, 0, -12 * earW);
         turnBone(model, bones.RightLowerArm, -18 * earW, 0, 0);
+      }
+      // M-055: bent over, the right arm across his eyes, whatever his legs do.
+      if (cowerW > .01) {
+        turnBone(model, bones.UpperChest, 24 * cowerW, 0, 0);
+        turnBone(model, bones.Head, 16 * cowerW, -14 * cowerW, 0);
+        turnBone(model, bones.RightUpperArm, -124 * cowerW, 0, 22 * cowerW);
+        turnBone(model, bones.RightLowerArm, -28 * cowerW, 78 * cowerW, 0);
+      }
+      // An ear to the door.
+      if (listenW > .01) {
+        turnBone(model, bones.UpperChest, 13 * listenW, 0, 0);
+        turnBone(model, bones.Neck, 0, 34 * listenW, 0);
+        turnBone(model, bones.Head, 0, 38 * listenW, 8 * listenW);
       }
       // Mouth: the cue at this moment; a line with no cues opens and closes on a rough syllable rhythm.
       let shape = 'X';
@@ -407,6 +425,6 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   // Dev builds: the live rig for the test scripts (gait weights, morphs, talk).
   if (import.meta.env?.DEV) (globalThis as { __sebiCount?: number }).__sebiCount = ((globalThis as { __sebiCount?: number }).__sebiCount ?? 0) + 1;
   if (import.meta.env?.DEV) (globalThis as { __sebi?: unknown }).__sebi = { rig, mixer, actions, blend, weights, natural, talk, bones,
-    get look() { return lastLook; }, get poses() { return { carryW, earW, ceilingW }; }, get line() { return { cues, planStart, lineEnd, talking: !!plan, variant: variantNow, starts }; } };
+    get look() { return lastLook; }, get poses() { return { carryW, earW, ceilingW, cowerW, listenW }; }, get line() { return { cues, planStart, lineEnd, talking: !!plan, variant: variantNow, starts }; } };
   return rig;
 }

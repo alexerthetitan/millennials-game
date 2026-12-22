@@ -6,7 +6,7 @@
 import { EYE_HEIGHT, HZ, TALK } from './constants.ts';
 import { lateness } from './late.ts';
 import type { Snapshot } from './protocol.ts';
-import { audio, sounding } from './sound.ts';
+import { audio, DULL, sounding } from './sound.ts';
 import { isPossessed } from './voice-lines.ts';
 
 /** M-029 step 5: in the horror act a slow breath follows each of his lines, from where he spoke (synthesised: the
@@ -66,7 +66,9 @@ export function createVoice({ positional, volume, onStart }: VoiceOptions) {
   };
   let heard = -1;
   let fetched = 0;
-  let current: { source: AudioBufferSourceNode; panner?: PannerNode; fixed?: boolean } | undefined;
+  let current: { source: AudioBufferSourceNode; panner?: PannerNode; door?: BiquadFilterNode; fixed?: boolean } | undefined;
+  /** M-055: he is behind a shut door. */
+  let muffled = false;
   let disposed = false;
   /** The breath after his last line (M-029), cut by the next line. */
   let breathing: AudioBufferSourceNode | undefined;
@@ -106,6 +108,7 @@ export function createVoice({ positional, volume, onStart }: VoiceOptions) {
     } else panner.setPosition(at.x, 1.6, at.z);
   }
 
+  const OPEN = 20000;
   let asked = 0;
   const lag = lateness();
   let retired = false;
@@ -125,17 +128,18 @@ export function createVoice({ positional, volume, onStart }: VoiceOptions) {
     const gain = ctx.createGain();
     // The horror act's hunt warning is said quieter (M-026).
     gain.gain.value = volume * (state.sebi?.say?.id === id && state.sebi.say.soft ? TALK.softVolume : 1);
-    let panner: PannerNode | undefined;
+    let panner: PannerNode | undefined, door: BiquadFilterNode | undefined;
     if (positional && !centred && state.sebi) {
       // M-053: called up the stairs, his warning is heard in every room: it falls to about half, no further.
       const far = state.sebi.say?.id === id && state.sebi.sweep === 'warn';
       panner = new PannerNode(ctx, { panningModel: 'equalpower', distanceModel: far ? 'linear' : 'inverse', refDistance: 2.2, rolloffFactor: far ? .8 : 1.4,
         maxDistance: 30 });
       place(panner, state.sebi.say?.id === id && state.sebi.say.from || state.sebi);
-      source.connect(panner).connect(gain);
+      door = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: muffled ? DULL * 1.5 : OPEN, Q: .4 });
+      source.connect(panner).connect(door).connect(gain);
     } else source.connect(gain);
     gain.connect(out);
-    const playing = current = { source, panner, fixed: !!(state.sebi?.say?.id === id && state.sebi.say.from) };
+    const playing = current = { source, panner, door, fixed: !!(state.sebi?.say?.id === id && state.sebi.say.from) };
     // Not after the lines said to this player face to face (the lecture), nor on the TV.
     const breath = horror && !centred;
     source.onended = () => {
@@ -150,8 +154,9 @@ export function createVoice({ positional, volume, onStart }: VoiceOptions) {
 
   return {
     /** With every snapshot. `ear`: where this page's listener stands and looks (phones). `centred`: the line is
-     *  spoken to this player face to face (their lecture), so it comes from the middle, full volume. */
-    update(state: Snapshot, ear?: { x: number; z: number; yaw: number }, centred = false) {
+     *  spoken to this player face to face (their lecture), so it comes from the middle, full volume. `behind`: a shut door
+     *  is between them (M-055). */
+    update(state: Snapshot, ear?: { x: number; z: number; yaw: number }, centred = false, behind = false) {
       if (disposed) return;
       // The second variant is fetched when the flat starts to turn (act 2), well before it is needed.
       if (fetched === 0) { fetched = 1; void preload(false); }
@@ -169,6 +174,10 @@ export function createVoice({ positional, volume, onStart }: VoiceOptions) {
           listener.setPosition(ear.x, EYE_HEIGHT, ear.z);
           listener.setOrientation(fx, 0, fz, 0, 1, 0);
         }
+      }
+      if (behind !== muffled) {
+        muffled = behind;
+        current?.door?.frequency.setTargetAtTime(behind ? DULL * 1.5 : OPEN, audio().context.currentTime, .08);
       }
       // A fake line stays where it was said from; his own voice follows him.
       if (current?.panner && !current.fixed && state.sebi) place(current.panner, state.sebi);

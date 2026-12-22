@@ -791,6 +791,19 @@
   four was caught 7 times a round and won 1 of 20. The bot rounds chose the number.
 - The thermostat comes out of the red room while somebody is locked in: he leaves them, grabs it and runs (M-051), and they are free, the door is
   a normal door again. With him in the flat the whole team waited 95 s on the landing.
+- The torch dies 1.1 s after he starts to run, not at once: otherwise nobody sees him cover his face.
+- What flares the torch: charged, and he is in the picture within 7 m with no wall or shut door between. It is 1.9 times as bright then.
+- With the torch dead everything within about 1.9 m keeps a faint outline (a uniform in the phone shader, no new light).
+- The strip of light under the door is there while the door is shut, brighter when he is within 2.6 m, with two shoes in it within 1.1 m.
+- Steps, teeth and breath get a side only while somebody is locked in or not free yet; through the door they, and his voice, lose everything
+  above 620 Hz (voice 930 Hz). His distance is in the volume, as before.
+- The screech is his own K1 and the cry of U1, faster (tools/sebi/screech.sh): loudest 100 ms at -13 dBFS, between the other sounds (-20) and his
+  voice (-10), far under the scare on the stairs. With "Sperieturi: oprite" at a third of the volume and dull.
+- The TV shows one big tile, the red room's place: Baia 2 for the first 4 s and while somebody pushes, else the hall with him in it.
+- The ghost's picture in the recap is Baia 2 as its door shut.
+- M-033 B: `onCaught()` and `onGhost()` in client/hits.ts, empty, each called once from client/play.ts.
+- The "?" page says "Prins? Te închide în Baia 2: ține apăsat pe ușă."; the light is not in it, nor in the README. The vote's result says "Vine
+  după tine!" in the horror act instead of the kitchen.
 - Baia 2 has about half a square metre of free floor in Xer's layout: several people in there stand close together, and when the door gives its
   leaf pushes the one behind it into the doorway.
 

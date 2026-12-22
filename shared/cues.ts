@@ -1,15 +1,15 @@
 // Which sound (shared/sound.ts) plays when: worked out from two snapshots in a row, so the phone and
 // the TV need no extra messages. Pure: the pages call play() with what this returns.
-import { HZ, REDROOM, SEARCH, SHUT, SNATCH, type Character } from './constants.ts';
+import { HZ, LOCKUP, REDROOM, SEARCH, SHUT, SNATCH, type Character } from './constants.ts';
 import { FRONT_OPEN, frontDoor, inRed, onStairs, RED, roomAt, doors } from './level/apartment.ts';
 import { digitSpot } from './level/digits.ts';
 import { hideout } from './level/hideouts.ts';
 import { floorOf, TOP } from './level/stairs.ts';
 import type { Snapshot } from './protocol.ts';
 import { containerById } from './level/items.ts';
-import type { SoundName } from './sound.ts';
+import type { SoundName, Spot } from './sound.ts';
 
-export interface Cue { name: SoundName; volume: number }
+export interface Cue { name: SoundName; volume: number; /** M-055: where from. */ spot?: Spot }
 
 /** How loud something at `at` is for a listener at `ear` (full volume within a metre, silent at `range`). */
 function near(ear: { x: number; z: number } | undefined, at: { x: number; z: number }, range: number) {
@@ -25,13 +25,16 @@ doorAt.set(FRONT_OPEN, { x: frontDoor.x + frontDoor.w / 2, z: frontDoor.z });
  *  teeth and heartbeats (things you only hear in person) are left out. */
 export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   const list: Cue[] = [];
-  const add = (name: SoundName, volume = 1) => { if (volume > .02) list.push({ name, volume: Math.min(1, volume) }); };
+  const add = (name: SoundName, volume = 1, spot?: Spot) => { if (volume > .02) list.push({ name, volume: Math.min(1, volume), ...(spot ? { spot } : {}) }); };
   if (now.phase !== 'playing' || before.phase !== 'playing') return list;
   // After a gap (a reconnect, a sleeping tab) the changes are old news: no burst of late sounds.
   if (now.tick - before.tick > 3) return list;
   const mine = me && now.players.find((p) => p.character === me);
   const ear = mine && !mine.ghost ? mine : undefined;
   const personal = !!me;
+  // M-055: while somebody is locked in, or not free yet, he is heard from where he is: left, right, and dull through the door.
+  const jail = now.lockup, boxed = !!jail?.shut && mine?.locked === 'in';
+  const from = (at: { x: number; z: number }): Spot | undefined => personal && jail ? { x: at.x, z: at.z, ...(boxed && roomAt(at) !== LOCKUP.room ? { dull: true } : {}) } : undefined;
 
   if (now.knock && now.knock.tick !== before.knock?.tick) add('radiatorKnock', .9);
   // M-032: up a flight is another flat: its doors and furniture did not just move.
@@ -151,6 +154,14 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   if (tv?.kind === 'lock' && tv.open && prev?.kind === 'lock' && !prev.open) add('lockOpen', .8);
 
   const sebi = now.sebi, was = before.sebi;
+  // M-055: the bolt, the shoulder against the door, his breath behind it, what the light does to him, and to the torch.
+  const door = doorAt.get(LOCKUP.room)!, old55 = before.lockup;
+  if (jail?.shut && jail.since !== old55?.since) add('bolt', Math.max(personal ? .25 : .5, near(ear, door, 10)), from(door));
+  if (jail?.bang !== undefined && jail.bang !== old55?.bang) add('doorShove', Math.max(personal ? .12 : .4, near(ear, door, 13)), boxed ? undefined : from(door));
+  if (personal && ear && jail?.shut && sebi?.state === 'Watch' && was && Math.hypot(sebi.x - door.x, sebi.z - door.z) < .8 && Math.hypot(sebi.x - was.x, sebi.z - was.z) < .01
+    && now.tick % Math.round(2.3 * HZ) === 0) add('doorBreath', near(ear, sebi, 4) * .9, from(sebi));
+  if (sebi?.state === 'Flee' && was?.state !== 'Flee') add('sebiScreech', (now.noScares ? .35 : 1) * Math.max(.3, near(ear, sebi, 16)), now.noScares ? { x: sebi.x, z: sebi.z, dull: true } : from(sebi));
+  if (personal && mine?.blind && !before.players.find((p) => p.character === me)?.blind) add('torchDies', .9);
   // M-054: shut in, he bangs on the door: every screen hears it, near ones louder.
   if (sebi?.bang && sebi.bang !== was?.bang) add('doorBang', Math.max(SHUT.least, near(ear, sebi, SHUT.range)));
   // His steps on the stairs, in every flat and on the TV: the warning that he is almost here.
@@ -159,8 +170,8 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   else if (personal && ear && sebi && was && !sebi.away && !was.away && inRed(sebi) === inRed(ear)) {
     // His steps, twice a second while he walks; from the flip on his teeth too.
     const moved = Math.hypot(sebi.x - was.x, sebi.z - was.z) > .01;
-    if (moved && now.tick % (HZ / 2) === 0) add('footstep', near(ear, sebi, now.act === 3 ? 11 : 7) * .8);
-    if (now.act === 3 && now.tick % (3 * HZ) === 0) add('teethGrind', near(ear, sebi, 7));
+    if (moved && now.tick % (HZ / 2) === 0) add('footstep', near(ear, sebi, now.act === 3 ? 11 : 7) * .8, from(sebi));
+    if (now.act === 3 && now.tick % (3 * HZ) === 0) add('teethGrind', near(ear, sebi, 7), from(sebi));
   }
   if (personal && mine?.hidden && sebi?.check?.phase === 'hold' && now.tick % HZ === 0
     && (sebi.check.spot === mine.hidden || sebi.check.spot === 'red' && mine.hidden.startsWith('red'))) add('heartbeat', 1);

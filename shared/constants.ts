@@ -232,8 +232,9 @@ export const LOCKUP = {
   /** Captures a player gets out of (the next one makes a ghost). */
   most: 2,
   /** The one light: on him within `angle` radians and `reach` metres for `litTicks`; then he runs (`flee` m/s), and after
-   *  `fleeTicks` hunts for `hunt` seconds. The torch is dead for `deadTicks`. */
-  angle: Math.PI / 12, reach: 5, litTicks: .5 * HZ, flee: 4.2, fleeTicks: 5 * HZ, hunt: [20, 25], deadTicks: 25 * HZ,
+   *  `fleeTicks` hunts for `hunt` seconds. `dieTicks` after it hit him (he is seen running) the torch
+   *  is dead for `deadTicks`. */
+  angle: Math.PI / 12, reach: 5, litTicks: .5 * HZ, flee: 4.2, dieTicks: 1.1 * HZ, fleeTicks: 5 * HZ, hunt: [20, 25], deadTicks: 25 * HZ,
   /** Once free, he does not take the same player again for this long (it was one lecture per act; the bot rounds set the number). */
   spareTicks: 240 * HZ,
   /** No scare of the director's until this long after they are free; the line on the phone. */

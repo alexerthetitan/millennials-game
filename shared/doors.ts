@@ -1,6 +1,7 @@
 // The flat's doors on both screens: each leaf hangs from its hinge and swings (shared/level/swing.ts). The server only
 // knows open or shut (`closed`); TV and phones run the same swing from the same snapshots.
 import * as THREE from 'three';
+import { LOCKUP } from './constants.ts';
 import { DOOR_ROOMS, type RoomId } from './level/apartment.ts';
 import { RADIUS } from './level/motion.ts';
 import { fromHinge, hinges, inSweep, SLAM_MS, SWING_MS } from './level/swing.ts';
@@ -10,8 +11,10 @@ import type { Snapshot } from './protocol.ts';
 const WAIT_MS = 500;
 /** After a slam the leaf rattles in its frame: radians, milliseconds. */
 const RATTLE = .03, RATTLE_MS = 260;
+/** M-055: forced from inside, it jumps further. */
+const SHOVE = .055;
 
-interface Door { id: string; pivot: THREE.Group; turn: number; /** 0 shut … 1 open. */ t: number; open: boolean; since: number; slam: boolean; rattle: number }
+interface Door { id: string; pivot: THREE.Group; turn: number; /** 0 shut … 1 open. */ t: number; open: boolean; since: number; slam: boolean; rattle: number; shove?: boolean }
 
 export function createDoors(leaves: ReadonlyMap<string, THREE.Object3D>, parent: THREE.Object3D) {
   const list: Door[] = [];
@@ -45,7 +48,7 @@ export function createDoors(leaves: ReadonlyMap<string, THREE.Object3D>, parent:
     const turn = h.max * Math.sign(h.along.z * h.out.x - h.along.x * h.out.z);
     list.push({ id, pivot, turn, t: 0, open: false, since: -Infinity, slam: false, rattle: 0 });
   }
-  let last: number | undefined, floor: number | undefined;
+  let last: number | undefined, floor: number | undefined, bang: number | undefined;
 
   const smooth = THREE.MathUtils.smoothstep;
   const pose = (d: Door, angle: number) => {
@@ -57,13 +60,15 @@ export function createDoors(leaves: ReadonlyMap<string, THREE.Object3D>, parent:
   const eased = (d: Door) => d.slam ? 1 - (1 - d.t) ** 2 : d.t * d.t * (3 - 2 * d.t);
 
   /** `now`: the round's clock (it stands still in a pause). */
-  function update(state: Pick<Snapshot, 'closed' | 'players' | 'sebi' | 'stairs' | 'slam'>, now: number) {
+  function update(state: Pick<Snapshot, 'closed' | 'players' | 'sebi' | 'stairs' | 'slam' | 'lockup'>, now: number) {
     const dt = last === undefined ? 0 : now - last;
     // The first picture, a page that slept, another floor of the climb: the doors just stand as they are.
     const jump = last === undefined || dt > 1000 || dt < 0 || state.stairs?.floor !== floor;
     last = now;
     floor = state.stairs?.floor;
     const bodies = [...state.players.filter((p) => !p.hidden && !p.ghost), ...state.sebi && !state.sebi.away && !state.sebi.ceiling ? [state.sebi] : []];
+    const shoved = state.lockup?.shut && state.lockup.bang !== undefined && state.lockup.bang !== bang;
+    bang = state.lockup?.bang;
     for (const d of list) {
       const open = !state.closed.includes(d.id);
       if (jump) { Object.assign(d, { open, t: open ? 1 : 0, rattle: 0 }); pose(d, d.t); continue; }
@@ -78,10 +83,10 @@ export function createDoors(leaves: ReadonlyMap<string, THREE.Object3D>, parent:
         d.t = open ? Math.min(1, d.t + step) : Math.max(0, d.t - step);
         // Nobody is swept through: the leaf stops at a body until it has stepped aside.
         if (now - d.since < WAIT_MS && !d.slam && bodies.some((at) => hits(d, at, before))) d.t = before;
-        if (!d.t && d.slam) d.rattle = now;
-      }
+        if (!d.t && d.slam) Object.assign(d, { rattle: now, shove: false });
+      } else if (shoved && d.id === LOCKUP.room && !open) Object.assign(d, { rattle: now, shove: true });
       const shake = d.rattle && now - d.rattle < RATTLE_MS ? 1 - (now - d.rattle) / RATTLE_MS : 0;
-      pose(d, eased(d) + (shake ? RATTLE * shake * Math.abs(Math.sin((now - d.rattle) / 28)) : 0));
+      pose(d, eased(d) + (shake ? (d.shove ? SHOVE : RATTLE) * shake * Math.abs(Math.sin((now - d.rattle) / 28)) : 0));
     }
   }
   /** Is this body between the leaf's last place and its next one? */
