@@ -12,6 +12,8 @@ import { TOP } from '../level/stairs.ts';
 
 /** The black outlasts the server's by this much: the pictures run 100 ms behind the snapshots. */
 const AFTER = .1, OPEN = .18;
+/** The scream is handed to the audio clock only this long before the hit: a phone that was locked meanwhile has another one. */
+const AHEAD = 1;
 /** The switch against flashing lights: the face comes and goes slowly, and does not shake. */
 const CALM = .15;
 
@@ -78,7 +80,7 @@ export function createAditaShow({ profile, tell }: { profile: AditaProfile; tell
 
   // ── The hit ────────────────────────────────────────────────────────────────────────────────────────────────────
   /** `from`: when the lift's button was pressed, on the round's clock. */
-  let playing: { from: number; calm: boolean; hit?: number } | undefined, frame = 0;
+  let playing: { from: number; calm: boolean; face?: boolean; hit?: number } | undefined, frame = 0;
   function begin(from: number, calm: boolean) {
     stop();
     playing = { from, calm };
@@ -96,10 +98,15 @@ export function createAditaShow({ profile, tell }: { profile: AditaProfile; tell
     if (!playing) return;
     const { from, calm } = playing, into = (roundNow() - from) / 1000 - LIFT.hit, over = SCARE.hit + SCARE.black + AFTER;
     if (into > over + OPEN) { stop(); return; }
+    // His face and the scream come together or not at all.
+    if (into >= -AHEAD && playing.face === undefined) {
+      playing.face = !!face && into < .1;
+      if (playing.face) sound.scream(-into);
+    }
     let black = 0, seen = 0;
     if (into >= 0) {
       black = into > over ? 1 - (into - over) / OPEN : calm ? Math.min(1, into / CALM) : 1;
-      if (into < SCARE.hit && face) {
+      if (into < SCARE.hit && face && playing.face) {
         face.draw(into, calm);
         seen = calm ? Math.min(1, into / CALM, (SCARE.hit - into) / CALM) : 1;
         if (playing.hit === undefined) {
@@ -145,7 +152,7 @@ export function createAditaShow({ profile, tell }: { profile: AditaProfile; tell
         if (pressed === undefined) { stop(); sound.cancel(); }
         else {
           const from = zero + pressed * 1000 / HZ, t = (roundNow() - from) / 1000, hits = hitAt(state) !== undefined;
-          if (t < LIFT.open) sound.scene(t, { hits, face: !!face && !ghost, calm: !!state.calm });
+          if (t < LIFT.open) sound.scene(t, { hits, calm: !!state.calm });
           // The face only with the face; a phone that comes back after the hit has missed it.
           if (hits && !ghost && t < LIFT.hit) begin(from, !!state.calm);
         }

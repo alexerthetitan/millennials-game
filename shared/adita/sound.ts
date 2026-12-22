@@ -156,8 +156,8 @@ export function createAditaSound({ positional, volume }: { positional: boolean; 
     /** Something hits the doors from inside. */
     thud({ kind, loud }: Thud) { play(kind ? 'L02' : 'L01', DOORS, LIFT_MIX.thud * loud); },
     /** The whole scene, on the audio clock. `t`: seconds since the press (it may have been a while ago). `hits`: his face
-     *  comes in this room, `face`: on this screen too; without it the others are heard. */
-    scene(t: number, { hits, face, calm }: { hits: boolean; face: boolean; calm: boolean }) {
+     *  comes in this room (see scream()). */
+    scene(t: number, { hits, calm }: { hits: boolean; calm: boolean }) {
       this.cancel();
       stopLine();
       stopHum(calm ? .2 : .03);
@@ -168,12 +168,13 @@ export function createAditaSound({ positional, volume }: { positional: boolean; 
       if (t > hit) { setMaster(MASTER, .1); if (t > back) return; }
       else setMaster(SHY.level, SHY.press);
       later(dark - t, () => hush(true));
-      if (face) {
-        direct('S02', hit - SCARE.breath - t, 1);
-        direct('S01', hit - t, 1);
-      }
       later(hit + SCARE.hit - t, () => setMaster(MASTER, .3));
       later(back - t, () => hush(false, .05));
+    },
+    /** The breath and the scream of the hit, `at` seconds from now; a screen without his face only hears the others'. */
+    scream(at: number) {
+      direct('S02', at - SCARE.breath, 1);
+      direct('S01', at, 1);
     },
     /** Not going to happen after all (the round was left): nothing scheduled plays, and the sound is back. */
     cancel() {

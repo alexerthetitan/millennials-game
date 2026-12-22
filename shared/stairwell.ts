@@ -308,6 +308,8 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
     time += Math.min(.2, (now - last) / 1000);
     time = !last || Math.abs(tick - time) > .4 ? tick : time + (tick - time) * .06;
     last = now;
+    // M-052: on the last landing they come to a shut door; nobody sees the one of the floor below swing shut.
+    if (state.stairs?.floor === TOP && floorNow !== undefined && floorNow !== TOP) open = state.closed.includes(FRONT_OPEN) ? 1 : 0;
     open = Math.max(0, Math.min(1, open + (state.closed.includes(FRONT_OPEN) ? dt : -dt) / .9));
     pivot.rotation.y = -open * open * (3 - 2 * open) * 1.62;
     if (s?.floor !== floorNow) {

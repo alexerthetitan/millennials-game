@@ -33,7 +33,7 @@ import { ACTS, CHARACTERS, HZ, ITEMS, PACE, REDROOM, ROUND, STAIRS } from '../sh
 import { heaters, inRed, landmarks, mountPoint, mounts, onStairs, RED, roomAt, rooms, stairPoints, taps, windows, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { approach, blocked, distanceTo, doorsInReach, heaterInReach, hideSpots, mountStand, spotRoom, targetsInView, throughWall, windowInReach } from '../shared/level/motion.ts';
 import { containers, frontPoint, itemTargets, type Container } from '../shared/level/items.ts';
-import { LIFT_SCENE } from '../shared/adita/story.ts';
+import { LIFT, LIFT_SCENE } from '../shared/adita/story.ts';
 import { ANOMALIES, floorOf, HOME, PADLOCK, TOP } from '../shared/level/stairs.ts';
 import { clues, redPoints } from '../shared/level/red.ts';
 
@@ -743,7 +743,7 @@ function simulate(index: number) {
   if (process.env.LIFT !== '0') room.prepared('tv', true);
   const bots = drive(room, sockets, index);
   // M-032: the climb adds its own minutes to the clock.
-  for (let tick = 0; tick < ROUND.durationTicks + STAIRS.clockTicks + 10 * HZ && room.playing; tick++) {
+  for (let tick = 0; tick < ROUND.durationTicks + STAIRS.clockTicks + (LIFT.alone + LIFT.open + 10) * HZ && room.playing; tick++) {
     const state = bots.before(tick);
     room.tick();
     if (!bots.after(tick, state)) break;
