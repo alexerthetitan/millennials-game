@@ -75,6 +75,8 @@ export function playVideo(panel: HTMLElement, from: number, onEnd: () => void, o
   });
   return {
     skip() {
+      // A key or a click: the sound is allowed from here on.
+      video.muted = false;
       const to = skipTo(video.currentTime);
       if (to === undefined) end();
       else { video.currentTime = to; movedAt = performance.now(); }

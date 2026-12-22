@@ -183,6 +183,8 @@ export function createVoice({ positional, volume, onStart }: VoiceOptions) {
       // A line that started a while ago (this page just joined, or was offline) is not played late.
       if (state.tick - say.tick <= 1.5 * HZ && late < 1000) void speak(say.id, state, centred);
     },
+    /** M-037: this line now, whatever the snapshot says. */
+    say(id: string, state: Snapshot) { if (!disposed) void speak(id, state, true); },
     /** M-037: quiet now: the line being said stops, and one still loading stays unsaid. */
     hush() {
       asked++;

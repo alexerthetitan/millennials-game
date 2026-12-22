@@ -37,12 +37,28 @@ const EFFECTS: readonly (readonly [Name, number, number])[] = [
   ...Array.from({ length: 9 }, (_, i) => [i % 2 ? 'step2' : 'step1', SHOTS.door + .1 + i * .24, .5] as const),
 ];
 
-/** Play from `from` seconds into the scene. Silent when the page has no sound yet (no key or click). */
+/** Play from `from` seconds into the scene. A page without sound yet (no key or click) joins in when it gets it. */
 export function playScore(from: number): () => void {
   let stop = () => {};
   try {
+    const { context } = audio();
+    if (context.state === 'running') return play(from);
+    const asked = performance.now();
+    const wake = () => {
+      if (context.state !== 'running') return;
+      context.removeEventListener('statechange', wake);
+      stop = play(from + (performance.now() - asked) / 1000);
+    };
+    context.addEventListener('statechange', wake);
+    return () => { context.removeEventListener('statechange', wake); stop(); };
+  } catch (error) { console.warn('win scene: no sound', error); }
+  return stop;
+}
+
+function play(from: number): () => void {
+  let stop = () => {};
+  try {
     const { context: ctx, out } = audio();
-    if (ctx.state !== 'running') return stop;
     const bus = ctx.createGain();
     bus.gain.value = MIX.film;
     bus.connect(out);

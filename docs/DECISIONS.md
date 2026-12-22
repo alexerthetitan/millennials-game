@@ -519,3 +519,16 @@
 - "The thermostat stays as it was": as with every catch, a carried thermostat lies where the player was caught; the forgiven lecture changes nothing more. The bag stays with the player.
 - The forgiven lecture keeps the 2nd star (nobody became a ghost), but it is a failed lecture for the 3rd.
 - The phone says it on the result sheet for its usual 3 s; the TV says nothing.
+
+## M-037 · 3D win cutscene and credits (2026-12-22, unattended night run)
+- **The songs are commercial recordings** (`host/win/audio/win-song.m4a`, `credits-song.m4a`, and the same ones inside `win-cutscene.mp4`). Fine for private play; replace all three files if the game is ever published. The credits list no audio sources, as the card says.
+- Steps 3 to 6 are one commit: the scene, its sound, its titles and the credits share the same files and clock.
+- One world: the scene is drawn by the round's own renderer, in the round's own flat, with the round's Sebi. The living-room feed becomes one full-screen region. A second renderer would have doubled the TV's memory.
+- The light is only what the round already has (nothing recompiles in the film): the key spotlight is the torch in the dark, with real shadows, which the reference video does not have; the sun light is the fill.
+- The cast (five packed models, about 12 MB) loads after the round has started, one at a time, and is drawn a mesh at a time under the floor, so that the film's first frame builds no shaders. A win before that is ready plays the video.
+- The scene hands over to the video at the same second if it breaks, if the GPU is lost, or under 20 fps for 2.5 s. The low preset and a TV that has lost its GPU twice never load the cast: they play the video.
+- The switch against flashing lights: the scene keeps its dark opening with a steady, dim torch and one plain cut to light. The video cannot do that, so it starts at 1.9 s, after its flicker.
+- Fewer players: the ones who play take the places nobody hides (on the table first; in "o împărțim la toți" the spot behind Sebi is used only with four). The last one out is the one who finds Adiță.
+- The TV's own voice line for a win (L24) is hushed while the film runs, because the film says it at 16.2 s. The phones keep their current win screen and line (the lead's decision).
+- Packed models: the meshes are untouched (no simplification); Adiță's cubic keys are baked to linear at 30 a second (the packer broke the tangents); faces are UASTC at 1024 px, the hat ETC1S, hair without the specular extension, to stay near 2.5 MB each.
+- The bill is set in Arial, as in the reference picture.

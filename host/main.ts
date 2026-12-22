@@ -1,7 +1,7 @@
 import { prefetchSebi } from '../shared/sebi/rig.ts';
 import { celebrate } from './celebration.ts';
 import { prefetchVideo, videoReady } from './win/video.ts';
-import { pickEnding, type Ending } from './win/timeline.ts';
+import { LINES_AT, pickEnding, type Ending } from './win/timeline.ts';
 import { menuControls } from './menu.ts';
 import type { Destination, Snapshot } from '../shared/protocol.ts';
 import { progress } from './progress.ts';
@@ -235,6 +235,8 @@ connect((socket) => {
       if (newEnd) recorder.end(state);
       const recap = () => { cancelMovie = showRecap(app, result, recorder.list(), () => showResult(0)); };
       if (newWin) cancelMovie = celebrate(app, state, socket, recap, { photos: FACES, ending,
+        // His line for the win, unless the scene or the video has said it already.
+        onDrawn: (t) => { if (t < LINES_AT.L24) voice.say('L24', result); },
         scene: filmed ? (panel, options, onEnd, onFail) => wall!.film(panel, state.participants ?? [], options, onEnd, onFail) : undefined });
       else if (newEnd) recap();
       else if (!cancelMovie) showResult(oldIndex);

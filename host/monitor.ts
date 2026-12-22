@@ -170,12 +170,12 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   // M-037: the win scene's people, loaded during the round, and the scene itself once the round is won.
   let cast: Cast | undefined;
   let filming = false;
-  let filmLost: (() => void) | undefined;
+  let filmLost: ((reason: unknown) => void) | undefined;
   let latest = first;
   const giveBack = () => {
     if (gone || disposed) return;
     gone = true;
-    if (filming) { filmLost?.(); return; }
+    if (filming) { filmLost?.('the GPU context was lost'); return; }
     console.warn('monitor: the GPU context was lost, starting the wall again');
     lost?.();
   };
@@ -388,35 +388,44 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   function film(panel: HTMLElement, who: readonly Character[], options: { from: number; calm: boolean }, onEnd: () => void,
     onFail: (t: number) => void): Playing {
     const chosen = backend!, camera = cameras[LIVING];
-    chosen.renderer.setAnimationLoop(null);
-    const set = world.strike();
-    if (!set || !cast) { dispose(); throw new Error('the win scene is not ready'); }
-    filming = true;
-    snow.dispose();
-    banner.dispose();
-    inset.dispose();
-    sign.dispose();
-    resize();
-    return playScene(panel, { canvas, scene: world.scene, camera, set, lost(callback) { filmLost = callback; }, dispose,
-      start(frame) {
-        chosen.renderer.setAnimationLoop((now: number) => {
-          frame(now);
-          if (disposed) return;
-          // Framed for 16:9: a narrower screen sees the same width.
-          camera.aspect = innerWidth / innerHeight;
-          if (camera.aspect < 16 / 9) camera.fov = 2 * Math.atan(Math.tan(camera.fov * Math.PI / 360) * 16 / 9 / camera.aspect) * 180 / Math.PI;
-          camera.updateProjectionMatrix();
-          camera.updateMatrixWorld();
-          chosen.renderer.info.reset();
-          world.scene.updateMatrixWorld();
-          const offscreen = chosen.keeps(quality, true), region = regions[LIVING];
-          chosen.lens(camera, region.h);
-          chosen.draw(LIVING, region, offscreen, true);
-          if (chosen.name === 'webgl') (chosen.renderer as WebGLRenderer).render(world.scene, camera);
-          chosen.finish(quality, offscreen);
-          canvas.dataset.calls = String(chosen.calls());
-        });
-      } }, cast.take(), who, options, onEnd, onFail);
+    const draw = () => {
+      // Framed for 16:9: a narrower screen sees the same width.
+      camera.aspect = innerWidth / innerHeight;
+      if (camera.aspect < 16 / 9) camera.fov = 2 * Math.atan(Math.tan(camera.fov * Math.PI / 360) * 16 / 9 / camera.aspect) * 180 / Math.PI;
+      camera.updateProjectionMatrix();
+      camera.updateMatrixWorld();
+      chosen.renderer.info.reset();
+      world.scene.updateMatrixWorld();
+      const offscreen = chosen.keeps(quality, true), region = regions[LIVING];
+      chosen.lens(camera, region.h);
+      chosen.draw(LIVING, region, offscreen, true);
+      if (chosen.name === 'webgl') (chosen.renderer as WebGLRenderer).render(world.scene, camera);
+      chosen.finish(quality, offscreen);
+      canvas.dataset.calls = String(chosen.calls());
+    };
+    try {
+      chosen.renderer.setAnimationLoop(null);
+      const set = world.strike();
+      if (!set || !cast) throw new Error('the win scene is not ready');
+      filming = true;
+      snow.dispose();
+      banner.dispose();
+      inset.dispose();
+      sign.dispose();
+      resize();
+      return playScene(panel, { canvas, scene: world.scene, camera, set, lost(callback) { filmLost = callback; }, dispose,
+        start(frame) {
+          chosen.renderer.setAnimationLoop((now: number) => {
+            frame(now);
+            if (disposed) return;
+            try { draw(); } catch (error) { filmLost?.(error); }
+          });
+        } }, cast.take(), who, options, onEnd, onFail);
+    } catch (error) {
+      // Nobody else holds this wall any more.
+      dispose();
+      throw error;
+    }
   }
 
   function dispose() {

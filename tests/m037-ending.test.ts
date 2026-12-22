@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { celebrate } from '../host/celebration.ts';
-import { afterFailure, CREDITS_AT, LIGHTS_AT, pickEnding, skipTo, WIN_SECONDS } from '../host/win/timeline.ts';
+import { afterFailure, createPace, CREDITS_AT, LIGHTS_AT, pickEnding, skipTo, WIN_SECONDS } from '../host/win/timeline.ts';
+import { prefetchVideo, videoReady } from '../host/win/video.ts';
 import type { Connection } from '../shared/connection.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 
@@ -120,4 +121,40 @@ test('M-037: refused sound plays muted; a video that cannot play leaves the draw
   assert.equal(p.panel.children[0].tag, 'canvas');
   p.enter();
   assert.equal(ended, 1, 'the drawn film has no credits: one skip ends it');
+});
+
+test('M-037: the frame rate guard sees a slow TV, not a hidden page or a slow first second', () => {
+  const run = (step: number, from: number, to: number, pace: ReturnType<typeof createPace>) => {
+    const seen: number[] = [];
+    for (let now = from; now < to; now += step) { const fps = pace.frame(now); if (fps !== undefined) seen.push(fps); }
+    return seen;
+  };
+  const slow = createPace(2500);
+  slow.restart(0);
+  assert.ok(run(100, 0, 8000, slow).every((fps) => fps < 12) && run(100, 8000, 12000, slow).length);
+  const good = createPace(2500);
+  good.restart(0);
+  assert.equal(good.frame(900), undefined, 'one long first frame');
+  assert.ok(run(1000 / 60, 1000, 9000, good).every((fps) => fps > 55));
+  good.restart(60000);
+  assert.ok(run(1000 / 60, 60000, 68000, good).every((fps) => fps > 55), 'back after 51 s hidden');
+});
+
+test('M-037: a scene that breaks at 7 s hands that second to the video; only the drawn film asks for his line', async () => {
+  const fetched = globalThis.fetch;
+  globalThis.fetch = (() => Promise.resolve({ ok: true, blob: () => Promise.resolve(new Blob(['x'], { type: 'video/mp4' })) })) as Any;
+  try { await prefetchVideo(); } finally { globalThis.fetch = fetched; }
+  assert.equal(videoReady(), true);
+  const p = page();
+  const asked: number[] = [];
+  const scene = (_p: Any, _o: Any, _e: Any, onFail: Any) => { fail = onFail; return { skip() {}, stop() {} }; };
+  let fail: (t: number) => void = () => {};
+  celebrate(p.root, state, socket, () => {}, { ending: 'scene', scene, onDrawn: (t) => asked.push(t) });
+  fail(7);
+  assert.equal(p.panel.dataset.ending, 'video');
+  assert.equal(p.videos[0].currentTime, 7);
+  p.videos[0].fire('error');
+  assert.equal(p.panel.dataset.ending, 'drawn');
+  assert.deepEqual(asked, [7]);
+  p.enter();
 });

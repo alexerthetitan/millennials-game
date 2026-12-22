@@ -32,6 +32,25 @@ export function afterFailure(ending: Ending, t: number, video: boolean): Ending 
 }
 
 /** The song's level over the scene: up with the lights, under each of his lines, out as he falls to his knees. */
+/** The scene's frame rate over whole windows. It starts counting a second late, after the first frame's work and after
+ *  a page that was hidden (no frames are drawn there). */
+export function createPace(windowMs: number, graceMs = 1000) {
+  let from = 0, frames = 0;
+  return {
+    restart(now: number) { from = now + graceMs; frames = 0; },
+    /** Once per frame: the rate of a window that has just ended. */
+    frame(now: number): number | undefined {
+      if (now < from) return undefined;
+      frames++;
+      if (now - from <= windowMs) return undefined;
+      const fps = 1000 * frames / (now - from);
+      from = now;
+      frames = 0;
+      return fps;
+    },
+  };
+}
+
 export const SONG: readonly (readonly [number, number])[] = [[LIGHTS_AT, 0], [1.93, .62], [8.4, .62], [8.7, .2], [10.4, .2],
   [10.7, .5], [12, .5], [12.3, .2], [13.8, .2], [14.1, .62], [KNEES_AT, .62], [14.9, 0]];
 /** The credits' song: straight in, out over the last 3 s. */

@@ -7,7 +7,7 @@ import type { Cast } from './cast.ts';
 import { Puppet } from './puppet.ts';
 import { dropScore, playScore } from './score.ts';
 import { pose, type Stage } from './shots.ts';
-import { skipTo, WIN_SECONDS } from './timeline.ts';
+import { createPace, skipTo, WIN_SECONDS } from './timeline.ts';
 import { createTitles } from './titles.ts';
 import type { Playing } from './video.ts';
 
@@ -19,8 +19,8 @@ export interface Screen {
   set: NonNullable<ReturnType<ReturnType<typeof createWorld>['strike']>>;
   /** Run `frame` on every animation frame, then draw the camera's picture. */
   start(frame: (now: number) => void): void;
-  /** Called when the GPU goes away. */
-  lost(callback: () => void): void;
+  /** Called when the GPU goes away or a picture cannot be drawn. */
+  lost(callback: (reason: unknown) => void): void;
   /** Free the renderer, the flat and the cast. */
   dispose(): void;
 }
@@ -56,14 +56,18 @@ export function playScene(panel: HTMLElement, screen: Screen, people: ReturnType
   let active = true, t = from;
   let zero: number | undefined;
   let hush = () => {};
-  let windowAt = 0, frames = 0;
+  const pace = createPace(TOO_SLOW.windowMs);
+  const shown = () => pace.restart(performance.now());
+  document.addEventListener('visibilitychange', shown);
 
   function stop() {
     if (!active) return;
     active = false;
+    document.removeEventListener('visibilitychange', shown);
     hush();
     dropScore();
-    screen.dispose();
+    // A renderer that cannot even be freed must not keep the recap or the video from opening.
+    try { screen.dispose(); } catch (error) { console.warn('win scene: not freed', error); }
     screen.canvas.remove();
   }
   function fail(reason: unknown) {
@@ -75,11 +79,10 @@ export function playScene(panel: HTMLElement, screen: Screen, people: ReturnType
   function begin(now: number, at: number) {
     hush();
     zero = now - at * 1000;
-    windowAt = now;
-    frames = 0;
+    pace.restart(now);
     hush = playScore(at);
   }
-  screen.lost(() => fail('the GPU context was lost'));
+  screen.lost(fail);
   screen.start((now) => {
     if (!active) return;
     try {
@@ -87,14 +90,11 @@ export function playScene(panel: HTMLElement, screen: Screen, people: ReturnType
       if (zero === undefined) begin(now, from);
       t = (now - zero!) / 1000;
       if (t >= WIN_SECONDS) { stop(); onEnd(); return; }
-      if (now - windowAt > TOO_SLOW.windowMs) {
-        const fps = 1000 * frames / (now - windowAt);
+      const fps = pace.frame(now);
+      if (fps !== undefined) {
         screen.canvas.dataset.fps = fps.toFixed(1);
         if (fps < TOO_SLOW.fps && !document.hidden) { fail(`${fps.toFixed(1)} fps`); return; }
-        windowAt = now;
-        frames = 0;
       }
-      frames++;
       if (import.meta.env?.DEV) {
         // Dev: the screenshots and the tests hold the clock at a moment.
         const hold = (globalThis as { __winHold?: number }).__winHold;
@@ -107,6 +107,7 @@ export function playScene(panel: HTMLElement, screen: Screen, people: ReturnType
   });
   return {
     skip() {
+      if (!active) return;
       const to = skipTo(t);
       if (to === undefined) { stop(); onEnd(); }
       else { t = to; begin(performance.now(), to); }
