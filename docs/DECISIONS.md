@@ -845,3 +845,17 @@
 - C4 to C6 come after C1 to C3 in the chase pool; D4 and D6 join the idle lines; D5 is said only from 13.5 to 14.5 °C.
 - F1 and U1/U2 only when the fuse or the oil really stops him. G1 to G4 wait for M-055.
 - **After the review:** boards begun on Andrei's door before 16 °C fall in the hall at the flip and can be used on another door. Whoever carries the thermostat can still hold USE to get out of a shut room. A PLACE request names the item, so a double tap never uses the next one in the bag. Nobody can talk to Sebi while he stands dizzy.
+
+## M-056 (2026-12-22, unattended night run): plush animals that stalk you on floor 1
+- **In view** means within 60 degrees of where a player looks and 14 m, or anywhere in the phone's real picture when it is tipped (its pitch is sent with the input since this card), with no wall and no wooden door between. Furniture does not count as cover: rather seen too often than not enough. One sees through the glass doors. Ghosts, hidden and disconnected players do not count.
+- **The phone** keeps an animal as it was shown last while either its old or its new place is in the picture (shared/plush/gaze.ts). So for a moment two phones may show it at different places.
+- **The mirror in the hall** does not show them: behind a player's back they walk, and there it would be seen.
+- **"Cut to another camera first":** the TV always shows all cameras, so those of the old and the new place go dark for 1 s round a jump, also in the big picture and on a ghost's phone. No flash.
+- **While the colours are played** there is no way round the squares, so they change rooms only by such a jump, at most every 25 s (10 s gave 4 to 5 dark cameras a minute).
+- **Sebi's door:** the nook before it is as narrow as the door, so the rabbit looks round the corner of the hall about 0.7 m further on. The sides of most doors inside the rooms are taken by leaves and switches; the places by hand are in `PLUSH_PLACES`. The 2 m and 1.2 m steps also use any other free floor.
+- One caught in the middle of a step may stand in a doorway or before a cupboard until nobody looks. They have no collider, so nobody is blocked; Sebi walks through one that did not get out of his way (3 of 16 in the test).
+- One that nobody looks at moves on every 7 to 14 s.
+- One of floor 1's two finds is always in Sebi's dresser or nightstand, so there is a reason to go in.
+- **The fur:** five layers of real geometry with a hair picture, only on the TV's focused feed (WebGPU has no shader patches here). Phones and the small feeds have the picture alone. While Sebi waits a floor below, the focus no longer stays on the empty landing.
+- **The end:** they stay in the front doorway until nobody looks, also when Sebi comes.
+- **Sound:** made in code, at most once in 20 s on the phone nearest to one that walks behind it within 4 m.

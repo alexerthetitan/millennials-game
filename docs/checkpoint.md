@@ -1,3 +1,10 @@
+# Run (unattended night run, 2026-12-22): M-056 plush animals that stalk you · DONE
+Card: vault Handoff/Task 56 - Plush animals that stalk you.md. Base commit b87b94e. Not pushed. Report: vault Codex/Reports/M-056 - report.md. Choices: docs/DECISIONS.md, M-056. `logs/c.sh "message"` checks and commits.
+- Server (steps 2, 2b, 3, 4): DONE, d16f526. server/plush.ts, `stalk()` in server/room.ts, shared/level/plush.ts (places, `inPicture()`, `darkRooms()`), PLUSH in shared/constants.ts.
+- Look and sound (step 1, 2b, 3): DONE, 4311f4b, ee390ad. shared/plush/: toys.ts (the patterns), model.ts (poses), gaze.ts (what a phone holds), steps.ts (sound).
+- Opus review fixes: fd6876b (`pitch` in the input, glass doors, mirror, Sebi at the doorway).
+- Tests: tests/m056-plush.test.ts (SIM_MINUTES=200). Scripts: logs/m056/sim200.sh; `logs/m056/run.sh NAME look|real|perf PORT SECONDS` (ONLY=sofa,empty,near,peek,door,tv,mirror for look; ports 20 apart). Nothing to resume.
+
 # Run (unattended night run, 2026-12-22): M-055 locked in Baia 2 · PARTLY DONE (all built, two bot targets missed)
 Card: vault Handoff/Task 55 - Horror lecture, keep him in sight.md. Base commit 10bbda2. Not pushed. Report: vault Codex/Reports/M-055 - report.md. Choices: docs/DECISIONS.md, M-055. `logs/c.sh "message"` checks and commits.
 - Steps 1 and 2 (server: lock-up, watch, light, hunt; plain phone texts and FORCE): DONE. server/lockup.ts, `guarding()` in server/sebi.ts, `lockIn()` in server/room.ts, LOCKUP in shared/constants.ts. Tests: tests/m055-lockup.test.ts.
