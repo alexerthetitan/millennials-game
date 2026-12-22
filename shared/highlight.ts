@@ -1,6 +1,6 @@
 import { controls, redDoor, stairwell } from './strings.ro.ts';
 import { floorOf, HOME, TOP } from './level/stairs.ts';
-import { CHARACTERS } from './constants.ts';
+import { CHARACTERS, HZ } from './constants.ts';
 import { ro } from './strings.ro.ts';
 import type { PuzzleView, SecretView, Snapshot, UseKind } from './protocol.ts';
 
@@ -60,10 +60,15 @@ export function whoKnows(puzzle: PuzzleView | undefined) {
   return puzzle?.knows.length ? stairwell.knows[puzzle.kind](puzzle.knows.map((c) => ro.characters[c])) : '';
 }
 /** M-042: the phone's own line about the puzzle: what it alone sees, or what to mind and whom to ask. */
-export function puzzleLine(state: Pick<Snapshot, 'stairs' | 'players'>, secret: SecretView | null) {
+export function puzzleLine(state: Pick<Snapshot, 'stairs' | 'players' | 'tick'>, secret: SecretView | null) {
   const puzzle = state.stairs?.puzzle;
   if (!puzzle) return '';
-  if (secret) return state.players.length > 1 ? stairwell.mine.toys : stairwell.mine.toysSolo;
+  if (puzzle.kind === 'adverts' && secret?.kind === 'adverts') {
+    const left = Math.max(1, Math.ceil((secret.at - state.tick) / HZ));
+    return puzzle.tv === 'adverts' ? stairwell.mine.adverts(left) : stairwell.mine.show(left);
+  }
+  if (puzzle.kind === 'adverts' && puzzle.tv === 'adverts') return stairwell.freeze;
+  if (secret?.kind === 'toys') return state.players.length > 1 ? stairwell.mine.toys : stairwell.mine.toysSolo;
   return stairwell.others[puzzle.kind] + ' · ' + whoKnows(puzzle);
 }
 

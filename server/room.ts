@@ -1,8 +1,8 @@
 import { Sebi, type HeatControls, type Lure, type Noise } from './sebi.ts';
 import { ThermalRound } from './thermal.ts';
-import { radiatorStand, tvStand } from './navigation.ts';
+import { radiatorStand, seatGranny, tvStand } from './navigation.ts';
 import { Items } from './items.ts';
-import { Puzzle, type Slip } from './puzzles.ts';
+import { puzzleOf, type Puzzle, type Slip } from './puzzles.ts';
 import { Advice, Ballot, type Reason } from './vote.ts';
 import { Director } from './horror.ts';
 import { Drunk, Endings, excuse } from './adita.ts';
@@ -17,7 +17,7 @@ import { CLOTHES_FROM, doors, FRONT_OPEN, furniture, heaters, inRed, landmarks, 
 import { approach, blocked, canHide, freeNear, distanceTo, doorsInReach, exitSpot, fixturesInReach, move, nearby, pieceRoom, RADIUS, targetsInView, throughWall,
   windowInReach, type Scene } from '../shared/level/motion.ts';
 import { clues, drawClues, redPoints } from '../shared/level/red.ts';
-import { ANOMALIES, floorOf, HOME, TOP, type Anomaly } from '../shared/level/stairs.ts';
+import { ANOMALIES, floorOf, GRANNY, HOME, TOP, type Anomaly } from '../shared/level/stairs.ts';
 import type { AdviceView, GhostAction, Intent, JoinResult, LectureView, MistakeView, Player, RecapView, RedState, SecretView, Result, Snapshot, StairsView, UseKind, UseRequest } from '../shared/protocol.ts';
 
 /** The thermostat (M-026): on its wall in `room` unless Sebi carries it; `tape` ticks of held USE still needed to
@@ -627,6 +627,7 @@ export class Room {
 
   tick() {
     if (this.phase !== 'playing') return;
+    seatGranny(this.closed.includes(GRANNY.id));
     const held = { character: this.sebi?.frozen() };
     // From the flip until the thermostat hangs on Sebi's wall again nothing heats, and the flat slowly cools.
     const away = this.round.act === 3 && this.red.thermostat !== 'hung';
@@ -933,8 +934,8 @@ export class Room {
       this.open = [];
       this.clothes = [];
       this.items = new Items(Math.random, theme ? { [theme.item]: theme.spawns } : {});
-      // The grandmother left her TV on.
-      if (theme?.id === 'bunica') this.items.tvSince = now;
+      // M-042: Bunica sits in front of her own TV. The flat's stays off: it would call Sebi in there.
+      if (theme?.id === 'bunica') this.closed.push(GRANNY.id);
     }
     this.tvBy = undefined;
     let n = 0;
@@ -945,7 +946,7 @@ export class Room {
     }
     this.sebi?.follow(this.solo ? STAIRS.followSoloTicks : STAIRS.followTicks);
     const theme = floorOf(floor)?.id;
-    if (theme && Puzzle.on(theme)) c.puzzle = new Puzzle(theme);
+    c.puzzle = theme && puzzleOf(theme, now);
     this.confide();
   }
 

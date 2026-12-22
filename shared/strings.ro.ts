@@ -154,7 +154,7 @@ export const stairwell = {
   climb: (n: number) => 'Urcă pe scară cu termostatul · etajul ' + n + '/3',
   /** M-042: the item and where it is. */
   find: (n: number, goal: string) => 'Etajul ' + n + '/3 · ' + goal,
-  goals: { unicorn: 'papucii de casă sunt în biroul din Camera lui Marică', bunica: 'găsiți telecomanda Bunicii', gore: 'găsiți cheia de la boiler' },
+  goals: { unicorn: 'papucii de casă sunt în biroul din Camera lui Marică', bunica: 'telecomanda Bunicii e pe măsuța ei din Sufragerie', gore: 'găsiți cheia de la boiler' },
   back: (n: number) => 'Etajul ' + n + '/3 · înapoi pe scară cu termostatul',
   wait: (here: number, all: number) => 'Toți pe scară, cu termostatul · ' + here + '/' + all,
   up: 'Toți sunt aici · USE pe scară, în sus',
@@ -167,11 +167,16 @@ export const stairwell = {
   goUp: 'Urcă pe scară', notHome: 'Asta nu e acasă',
   quiet: 'Papuci în picioare: nu te aude 30 s',
   /** M-042, on the TV: who knows, never what. */
-  knows: { toys: (names: string[]) => names.join(' și ') + (names.length > 1 ? ' văd' : ' vede') + ' drumul' },
+  knows: { toys: (names: string[]) => names.join(' și ') + (names.length > 1 ? ' văd' : ' vede') + ' drumul',
+    adverts: (names: string[]) => names.join(' și ') + (names.length > 1 ? ' știu' : ' știe') + ' când vin reclamele' },
   /** M-042, on the phones: what only this one sees, and what the others go by. */
-  mine: { toys: 'Cerc roșu = jucăria chițăie. Doar tu vezi!', toysSolo: 'Cerc roșu = jucăria chițăie' },
-  others: { toys: 'Unele jucării chițăie' },
-  mistakes: { toys: 'Chiț!' },
+  mine: { toys: 'Cerc roșu = jucăria chițăie. Doar tu vezi!', toysSolo: 'Cerc roșu = jucăria chițăie',
+    show: (s: number) => 'Reclame în ' + s + ' s', adverts: (s: number) => 'Reclame! Nu mișcați încă ' + s + ' s' },
+  others: { toys: 'Unele jucării chițăie', adverts: 'La reclame, nimeni nu mișcă în Sufragerie' },
+  freeze: 'Reclame! Nu mișcați',
+  /** On her TV, in the adverts. */
+  advert: ['REDUCERI', '-50%'],
+  mistakes: { toys: 'Chiț!', adverts: 'Bunica: Cine-i acolo?' },
   hurry: 'Sebi vine mai repede',
   slippers: 'Pune papucii', granny: 'Pornește televizorul Bunicii', boiler: 'Pornește boilerul: +1 °C',
 };

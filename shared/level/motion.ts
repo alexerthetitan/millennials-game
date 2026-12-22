@@ -1,6 +1,6 @@
 import type { UseKind } from '../protocol.ts';
 import { HEAT, HIDE, LECTURE, LURE, REDROOM, ROUND, STAIRS } from '../constants.ts';
-import { ANOMALIES, TOP } from './stairs.ts';
+import { ANOMALIES, GRANNY, TOP } from './stairs.ts';
 import { talkPoint } from '../adita/story.ts';
 import { CLOTHES_FROM, doors, FRONT_OPEN, fromRed, frontDoor, landingWalls, onStairs, stairPoints, furniture, heaters, inRed, landmarks, mounts, RED, roomAt, rooms, taps, toRed, walls, windows,
   type Point, type Rect, type RoomId } from './apartment.ts';
@@ -26,6 +26,7 @@ export function blocked(at: Point, closed: string[]): boolean {
   if (inRed(at)) return roomAt(fromRed(at)) !== 'sebi' || blocked(fromRed(at), ['sebi']);
   return solids.some((box) => distanceTo(at, box) < RADIUS - 1e-8)
     || !closed.includes(FRONT_OPEN) && distanceTo(at, frontDoor) < RADIUS - 1e-8
+    || closed.includes(GRANNY.id) && distanceTo(at, GRANNY.box) < RADIUS - 1e-8
     || doors.some((door) => closed.includes(door.id) && distanceTo(at, door.box) < RADIUS - 1e-8);
 }
 
@@ -72,6 +73,7 @@ function walk(pos: Point, dx: number, dz: number, closed: string[]): Point {
     for (let pass = 0; pass < 3; pass++) {
       for (const box of solids) slide(next, box);
       if (!closed.includes(FRONT_OPEN)) slide(next, frontDoor);
+      if (closed.includes(GRANNY.id)) slide(next, GRANNY.box);
       for (const door of doors) if (closed.includes(door.id)) slide(next, door.box);
     }
     if (!blocked(next, closed)) current = next;

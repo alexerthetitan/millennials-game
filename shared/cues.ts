@@ -4,6 +4,7 @@ import { HZ, REDROOM, type Character } from './constants.ts';
 import { FRONT_OPEN, frontDoor, inRed, RED, doors } from './level/apartment.ts';
 import type { Snapshot } from './protocol.ts';
 import { containerById } from './level/items.ts';
+import { GRANNY } from './level/stairs.ts';
 import type { SoundName } from './sound.ts';
 
 export interface Cue { name: SoundName; volume: number }
@@ -91,7 +92,16 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
 
   // M-042: a mistake in a floor's puzzle.
   const slip = now.stairs?.mistake;
-  if (slip && slip.tick !== before.stairs?.mistake?.tick) add('toySqueak', Math.max(.45, near(ear, slip, 12)));
+  if (slip && slip.tick !== before.stairs?.mistake?.tick) {
+    if (slip.kind === 'toys') add('toySqueak', Math.max(.45, near(ear, slip, 12)));
+    if (slip.kind === 'adverts') add('grannyCall', Math.max(.45, near(ear, slip, 12)));
+  }
+  // Bunica's TV: a murmur while her show runs, a jingle before the adverts.
+  const tv = now.stairs?.puzzle, prev = before.stairs?.puzzle;
+  if (tv?.kind === 'adverts') {
+    if (tv.tv === 'warn' && !(prev?.kind === 'adverts' && prev.tv === 'warn')) add('advertJingle', Math.max(.3, near(ear, GRANNY.tv, 9)));
+    if (tv.tv === 'show' && (now.tick - tv.since) % (2 * HZ) === 0) add('tvShow', near(ear, GRANNY.tv, 8) * .6);
+  }
 
   const sebi = now.sebi, was = before.sebi;
   // His steps on the stairs, in every flat and on the TV: the warning that he is almost here.

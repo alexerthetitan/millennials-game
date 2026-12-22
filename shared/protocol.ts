@@ -155,11 +155,14 @@ export interface StairsView {
 /** M-042, for every screen. `knows`: who has something the others do not see. */
 export type PuzzleView = { knows: Character[] } & (
   /** `toys`: x, z, x, z… in centimetres. Which of them squeak is a secret. */
-  { kind: 'toys'; toys: number[] });
+  { kind: 'toys'; toys: number[] }
+  /** Bunica's TV: her show, a moment's warning, or the adverts (she turns around). `since`: the tick it began. */
+  | { kind: 'adverts'; tv: 'show' | 'warn' | 'adverts'; since: number });
 /** `hurry`: it brought Sebi closer. */
-export interface MistakeView { n: number; kind: 'toys'; x: number; z: number; tick: number; hurry?: boolean }
-/** M-042: what this phone alone knows. `squeaky`: indices into the toys. */
-export type SecretView = { kind: 'toys'; squeaky: number[] };
+export interface MistakeView { n: number; kind: PuzzleView['kind']; x: number; z: number; tick: number; hurry?: boolean }
+/** M-042: what this phone alone knows. `squeaky`: indices into the toys; `at`: the tick the adverts start (or end, while
+ *  they run). */
+export type SecretView = { kind: 'toys'; squeaky: number[] } | { kind: 'adverts'; at: number };
 export interface AditaView {
   place: AditaPlace;
   /** What he is saying, since `tick`; `n` counts his lines. */

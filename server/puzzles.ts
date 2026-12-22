@@ -1,10 +1,10 @@
 // M-042: the puzzle of one floor of the climb. Everybody sees the floor, only some phones know what matters: `view` goes
 // to every screen, `secret` to one phone. The Room says who is there (deal), feeds it their steps (tick) and makes the
 // noise for each mistake (Slip).
-import { PUZZLE } from '../shared/constants.ts';
+import { HZ, PUZZLE } from '../shared/constants.ts';
 import { doors, FRONT_OPEN, frontDoor, roomAt, type Point } from '../shared/level/apartment.ts';
 import { blocked, clearFloor, distanceTo } from '../shared/level/motion.ts';
-import type { Floor } from '../shared/level/stairs.ts';
+import { GRANNY, type Floor } from '../shared/level/stairs.ts';
 import type { Character } from '../shared/constants.ts';
 import type { MistakeView, PuzzleView, SecretView } from '../shared/protocol.ts';
 import { route } from './navigation.ts';
@@ -110,31 +110,46 @@ export function layToys(random: () => number = Math.random): { toys: Point[]; sq
   return best!;
 }
 
-export class Puzzle {
-  static on(id: Floor['id']) { return id === 'unicorn'; }
-  readonly kind = 'toys' as const;
+export interface Puzzle {
+  /** `living`: the living, connected players. Whoever knew something and is gone hands it on. */
+  deal(living: readonly Character[]): void;
+  /** One tick: the mistakes made in it. */
+  tick(now: number, players: readonly Step[]): Slip[];
+  /** For every screen, and for one phone. */
+  view(): PuzzleView;
+  secret(character: Character): SecretView | null;
+}
+/** The puzzle of floor `id`, from tick `now` on. */
+export function puzzleOf(id: Floor['id'], now: number, random: () => number = Math.random): Puzzle | undefined {
+  return id === 'unicorn' ? new Toys(random) : id === 'bunica' ? new Adverts(now, random) : undefined;
+}
+
+/** One phone knows; it stays with that player until they are gone. */
+class Owner {
+  who?: Character;
   private readonly random: () => number;
-  /** The one who sees which toys squeak. */
-  private owner?: Character;
+  constructor(random: () => number) { this.random = random; }
+  deal(living: readonly Character[]) {
+    if (living.length && (!this.who || !living.includes(this.who))) this.who = living[Math.floor(this.random() * living.length)];
+  }
+  get list() { return this.who ? [this.who] : []; }
+}
+
+/** Floor 1: some of the toys on the hall's floor squeak; one phone sees which. */
+export class Toys implements Puzzle {
+  private readonly owner: Owner;
   readonly toys: Point[];
   readonly squeaky: number[];
   /** The squeaky toys each player stands on: one squeaks again only after they stepped off it. */
   private under = new Map<Character, Set<number>>();
 
-  constructor(_id: Floor['id'], random: () => number = Math.random) {
-    this.random = random;
+  constructor(random: () => number = Math.random) {
+    this.owner = new Owner(random);
     ({ toys: this.toys, squeaky: this.squeaky } = layToys(random));
   }
 
-  private one<T>(list: readonly T[]) { return list[Math.floor(this.random() * list.length)]; }
+  deal(living: readonly Character[]) { this.owner.deal(living); }
 
-  /** `living`: the living, connected players. Whoever knew something and is gone hands it on. */
-  deal(living: readonly Character[]) {
-    if (!living.length) return;
-    if (!this.owner || !living.includes(this.owner)) this.owner = this.one(living);
-  }
-
-  /** One tick: the mistakes made in it. */
   tick(_now: number, players: readonly Step[]): Slip[] {
     const slips: Slip[] = [];
     for (const { character, x, z, moved } of players) {
@@ -151,10 +166,50 @@ export class Puzzle {
   }
 
   view(): PuzzleView {
-    return { kind: 'toys', knows: this.owner ? [this.owner] : [], toys: this.toys.flatMap(({ x, z }) => [Math.round(x * 100), Math.round(z * 100)]) };
+    return { kind: 'toys', knows: this.owner.list, toys: this.toys.flatMap(({ x, z }) => [Math.round(x * 100), Math.round(z * 100)]) };
+  }
+  secret(character: Character): SecretView | null {
+    return character === this.owner.who ? { kind: 'toys', squeaky: [...this.squeaky] } : null;
+  }
+}
+
+/** Floor 2: Bunica watches her show; in the adverts she turns around, and nobody may move in the living room. One phone
+ *  sees the seconds left. */
+export class Adverts implements Puzzle {
+  private readonly owner: Owner;
+  private readonly random: () => number;
+  private tv: 'show' | 'warn' | 'adverts' = 'show';
+  private since: number;
+  private until: number;
+  /** She calls out once per break. */
+  private called = false;
+
+  constructor(now: number, random: () => number = Math.random) {
+    this.owner = new Owner(random);
+    this.random = random;
+    this.since = now;
+    this.until = now + this.show();
+  }
+  private show() { const [a, b] = PUZZLE.show; return Math.round((a + this.random() * (b - a)) * HZ); }
+
+  deal(living: readonly Character[]) { this.owner.deal(living); }
+
+  tick(now: number, players: readonly Step[]): Slip[] {
+    if (now >= this.until) {
+      this.since = now;
+      if (this.tv === 'show') { this.tv = 'warn'; this.until = now + PUZZLE.warnTicks; }
+      else if (this.tv === 'warn') { this.tv = 'adverts'; this.until = now + PUZZLE.advertTicks; this.called = false; }
+      else { this.tv = 'show'; this.until = now + this.show(); }
+    }
+    if (this.tv !== 'adverts' || this.called || now - this.since < PUZZLE.graceTicks) return [];
+    // A real step: not the last centimetre of sliding along a wall.
+    if (!players.some((p) => p.moved > .01 && roomAt(p) === 'living')) return [];
+    this.called = true;
+    return [{ kind: 'adverts', x: GRANNY.x, z: GRANNY.z }];
   }
 
+  view(): PuzzleView { return { kind: 'adverts', knows: this.owner.list, tv: this.tv, since: this.since }; }
   secret(character: Character): SecretView | null {
-    return character === this.owner ? { kind: 'toys', squeaky: [...this.squeaky] } : null;
+    return character === this.owner.who ? { kind: 'adverts', at: this.until + (this.tv === 'show' ? PUZZLE.warnTicks : 0) } : null;
   }
 }

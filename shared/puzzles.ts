@@ -3,9 +3,31 @@
 import * as THREE from 'three';
 import { PUZZLE } from './constants.ts';
 import type { RoomId } from './level/apartment.ts';
-import { NIGHT_TV, solid } from './lowpoly.ts';
+import { GRANNY } from './level/stairs.ts';
+import { ball, NIGHT_TV, solid } from './lowpoly.ts';
 import type { PuzzleView, SecretView, Snapshot } from './protocol.ts';
-import { prop } from './redroom.ts';
+import { canvas, prop } from './redroom.ts';
+import { stairwell as text } from './strings.ro.ts';
+
+type Ctx = CanvasRenderingContext2D;
+/** Two people in a drawing room, blue and a little blurred. */
+function soap(c: Ctx) {
+  c.fillStyle = '#6f9db8'; c.fillRect(0, 0, 128, 96);
+  c.fillStyle = '#4b7894'; c.fillRect(0, 62, 128, 34); c.fillStyle = '#a9cbd8'; c.fillRect(48, 12, 32, 34);
+  for (const [x, color] of [[36, '#26384f'], [92, '#5a3346']] as [number, string][]) {
+    c.fillStyle = color; c.beginPath(); c.arc(x, 44, 14, 0, 7); c.fill(); c.fillRect(x - 19, 58, 38, 38);
+  }
+  for (let y = 0; y < 96; y += 3) { c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(0, y, 128, 1); }
+}
+function advert(c: Ctx) {
+  c.fillStyle = '#ffd21f'; c.fillRect(0, 0, 128, 96);
+  c.fillStyle = '#ff3b1f'; c.beginPath();
+  for (let i = 0; i < 24; i++) { const r = i % 2 ? 40 : 62, a = i * Math.PI / 12; c.lineTo(64 + r * Math.cos(a), 48 + r * .74 * Math.sin(a)); }
+  c.fill();
+  c.fillStyle = '#fff'; c.textAlign = 'center';
+  c.font = '900 19px system-ui, sans-serif'; c.fillText(text.advert[0], 64, 44);
+  c.font = '900 28px system-ui, sans-serif'; c.fillText(text.advert[1], 64, 70);
+}
 
 export function createPuzzles(phone: boolean) {
   const group = new THREE.Group();
@@ -31,6 +53,56 @@ export function createPuzzles(phone: boolean) {
   const rings = phone ? keep(new THREE.InstancedMesh(new THREE.RingGeometry(.13, .2, 28).rotateX(-Math.PI / 2),
     new THREE.MeshBasicMaterial({ color: '#ff2a3c', transparent: true, opacity: .9, depthWrite: false }), PUZZLE.toys)) : undefined;
   for (const mesh of [toys, rings]) if (mesh) { mesh.frustumCulled = false; group.add(mesh); }
+
+  // ── Bunica on her chair, and her TV ────────────────────────────────────────────────────────────────────────────
+  const parlour = new THREE.Group();
+  group.add(parlour);
+  const wool = matter({ vertexColors: true }, .3), put = (parent: THREE.Object3D, geometry: THREE.BufferGeometry, material: THREE.Material) => {
+    const mesh = keep(new THREE.Mesh(geometry, material));
+    parent.add(mesh);
+    return mesh;
+  };
+  const chair = new THREE.Group();
+  chair.position.set(GRANNY.x, 0, GRANNY.z);
+  parlour.add(chair);
+  // The chair, her skirt and slippers: these stay as they are. She faces away from the door (-z).
+  put(chair, solid([{ at: [0, .42, 0], size: [.5, .06, .48], color: '#6b4327' }, { at: [0, .8, .24], size: [.5, .7, .05], color: '#7a4e2d' },
+    ...[[-.22, -.2], [.22, -.2], [-.22, .22], [.22, .22]].map(([x, z]) => ({ at: [x, .2, z] as [number, number, number], size: [.05, .4, .05] as [number, number, number], color: '#4a2d19' })),
+    { at: [0, .5, -.1], size: [.4, .14, .44], color: '#3c3550' }, { at: [0, .27, -.3], size: [.38, .46, .1], color: '#3c3550' },
+    { at: [-.09, .04, -.36], size: [.1, .08, .2], color: '#8a5a66' }, { at: [.09, .04, -.36], size: [.1, .08, .2], color: '#8a5a66' }]), wool);
+  // What turns: her back, the shawl, the grey bun; and the face one would rather not see.
+  const bust = new THREE.Group();
+  bust.position.set(0, .56, .02);
+  chair.add(bust);
+  put(bust, solid([{ at: [0, .2, 0], size: [.34, .42, .24], color: '#3c3550' }, { at: [0, .33, .01], size: [.46, .2, .32], color: '#9b2f3f' },
+    { at: [0, .18, .07], size: [.3, .16, .24], color: '#8a2837' }, { at: [-.2, .16, -.12], size: [.09, .1, .26], color: '#9b2f3f' }, { at: [.2, .16, -.12], size: [.09, .1, .26], color: '#9b2f3f' },
+    { at: [0, .11, -.26], size: [.14, .08, .08], color: '#c9a98f' }]), wool);
+  put(bust, ball([{ at: [0, .56, 0], size: [.12, .14, .125], color: '#c9b09c' }, { at: [0, .6, .03], size: [.135, .125, .125], color: '#a7a7ad' },
+    { at: [0, .7, .1], size: [.07, .065, .07], color: '#b9b9c0' }]), wool);
+  put(bust, solid([{ at: [-.048, .575, -.115], size: [.05, .04, .02], color: '#120b0b' }, { at: [.048, .575, -.115], size: [.05, .04, .02], color: '#120b0b' },
+    { at: [0, .485, -.112], size: [.075, .016, .02], color: '#3a1417' }, { at: [0, .54, -.13], size: [.022, .045, .03], color: '#b89a86' }]), wool);
+  const stare = new THREE.MeshBasicMaterial({ color: '#ffe7a0' });
+  if (!phone) stare.color.multiplyScalar(.5);
+  const eyes = put(bust, solid([{ at: [-.048, .575, -.128], size: [.013, .013, .006], color: '#ffffff' }, { at: [.048, .575, -.128], size: [.013, .013, .006], color: '#ffffff' }]), stare);
+  const set = new THREE.Group();
+  set.position.set(GRANNY.tv.x, GRANNY.tv.y, GRANNY.tv.z);
+  parlour.add(set);
+  put(set, solid([{ at: [0, .25, 0], size: [.52, .42, .36], color: '#6b4327' }, { at: [0, .02, 0], size: [.4, .05, .3], color: '#2a1a10' },
+    { at: [.12, .6, 0], size: [.015, .32, .015], color: '#b9b9b9', tilt: -.5 }, { at: [-.12, .6, 0], size: [.015, .32, .015], color: '#b9b9b9', tilt: .5 }]), wool);
+  const screens = [soap, advert].map((draw) => {
+    const map = canvas(128, 96, draw), material = new THREE.MeshBasicMaterial({ map });
+    if (!phone) material.color.multiplyScalar(.6);
+    textures.push(map);
+    return put(set, new THREE.PlaneGeometry(.42, .31).translate(0, .26, .184), material);
+  });
+  let turned = 0, drawn = 0;
+  function sit(now: number) {
+    if (puzzle?.kind !== 'adverts') { turned = 0; return; }
+    const dt = Math.min(.1, (now - drawn) / 1000);
+    drawn = now;
+    turned = Math.max(0, Math.min(1, turned + (puzzle.tv === 'adverts' ? dt : -dt) / .3));
+    bust.rotation.y = GRANNY.turn * turned * turned * (3 - 2 * turned);
+  }
 
   let puzzle: PuzzleView | undefined, secret: SecretView | null = null, laid = '', marked = '';
   const matrix = new THREE.Matrix4(), turn = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), at = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
@@ -58,12 +130,21 @@ export function createPuzzles(phone: boolean) {
   function update(state: Snapshot) {
     puzzle = state.stairs?.puzzle;
     lay();
+    sit(performance.now());
   }
   /** What this phone alone knows. */
   function tell(view: SecretView | null) { secret = view; lay(); }
   /** `seen`: the rooms in this camera's picture (undefined: the phone, everything). */
   function show(seen: ReadonlySet<RoomId> | undefined) {
     toys.visible = puzzle?.kind === 'toys' && (!seen || seen.has('hall'));
+    parlour.visible = puzzle?.kind === 'adverts' && (!seen || seen.has('living'));
+    if (puzzle?.kind === 'adverts') {
+      // The warning: the picture jumps between the two.
+      const loud = puzzle.tv === 'adverts' || puzzle.tv === 'warn' && performance.now() % 160 < 80;
+      screens[0].visible = !loud;
+      screens[1].visible = loud;
+      eyes.visible = turned > .5;
+    }
     if (rings) rings.visible = toys.visible && secret?.kind === 'toys';
   }
   function dispose() {

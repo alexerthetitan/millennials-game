@@ -9,7 +9,7 @@ import type { Items } from '../server/items.ts';
 import type { ThermalRound } from '../server/thermal.ts';
 import { ACTS, HZ, ROUND, STAIRS } from '../shared/constants.ts';
 import { FRONT_OPEN, landmarks, onStairs, RED, roomAt, stairPoints, type Point } from '../shared/level/apartment.ts';
-import { containerById, containers, allTargets } from '../shared/level/items.ts';
+import { containerById, containers, allTargets, isTop } from '../shared/level/items.ts';
 import { ANOMALIES, FLOORS, HOME, TOP } from '../shared/level/stairs.ts';
 import { blocked, move } from '../shared/level/motion.ts';
 import { insetFor } from '../host/inset.ts';
@@ -126,7 +126,7 @@ test('step 4: the way up opens only with every living player on the landing, the
 });
 
 test('step 3: every floor is a fresh flat with one item the thermostat\'s carrier can find and take', () => {
-  for (const floor of FLOORS) for (const id of floor.spawns) assert.ok(containerById(id), id);
+  for (const floor of FLOORS) for (const id of floor.spawns) assert.ok(containerById(id) || isTop(id), id);
   const t = setup(['alex']);
   climbTo(t, 1);
   const things = t.inside.items.things;
