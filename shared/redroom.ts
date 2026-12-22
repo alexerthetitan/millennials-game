@@ -7,6 +7,7 @@ import { REDROOM } from './constants.ts';
 import { RED, fromRed, mountPoint, mounts, type RoomId } from './level/apartment.ts';
 import { torchPatch, type ApartmentModel } from './level/model.ts';
 import { clues, redPoints, redSpots } from './level/red.ts';
+import { TOP } from './level/stairs.ts';
 import type { RedState, Snapshot } from './protocol.ts';
 
 export function canvas(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) {
@@ -527,7 +528,7 @@ export function createRedRoom(model: ApartmentModel, phone: boolean) {
 
   let shown = -1;
   /** `eye`: the phone's own player (their thermostat-in-hand is not drawn, the HUD says it). `time` in ms. */
-  function update(state: { act?: number; red?: RedState; sebi?: { x: number; z: number; yaw: number }; heat?: Snapshot['heat'];
+  function update(state: { act?: number; red?: RedState; sebi?: { x: number; z: number; yaw: number }; heat?: Snapshot['heat']; stairs?: Snapshot['stairs'];
     players: { character: string; x: number; z: number; yaw: number; carrying?: string; ghost?: boolean }[] },
   eye: string | undefined, time: number) {
     const red = state.red;
@@ -540,7 +541,9 @@ export function createRedRoom(model: ApartmentModel, phone: boolean) {
     const onWall = !red || red.thermostat === 'wall' || red.thermostat === 'hung';
     const elsewhere = onWall && !!stat && !stat.carried && stat.room !== 'sebi' && stat.room in mounts;
     const moving = onWall && !!stat?.carried;
-    for (const mesh of model.thermostat) mesh.visible = onWall && !elsewhere && !moving;
+    // M-051: on floor 23 it hangs on Sebi's wall again, until the last find.
+    const last = red?.thermostat === 'hidden' && state.stairs?.floor === TOP;
+    for (const mesh of model.thermostat) mesh.visible = last || onWall && !elsewhere && !moving;
     for (const [id, { real, wrong }] of looks) {
       const off = !!red?.drawn?.includes(id);
       for (const object of real) object.visible = !off;

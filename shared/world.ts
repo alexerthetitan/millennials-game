@@ -384,8 +384,8 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
       const stat = state.heat?.thermostat;
       // Off Sebi's wall: behind the red door, in someone's hands, or (M-026) taped to another room's wall.
       // M-051: on floor 23 it hangs there again.
-      wallGone = !!state.red && state.red.thermostat !== 'wall' && state.red.thermostat !== 'hung' && !(state.red.thermostat === 'hidden' && state.stairs?.floor === TOP)
-        || !!stat && (stat.carried || stat.room !== 'sebi');
+      wallGone = !(state.red?.thermostat === 'hidden' && state.stairs?.floor === TOP)
+        && (!!state.red && state.red.thermostat !== 'wall' && state.red.thermostat !== 'hung' || !!stat && (stat.carried || stat.room !== 'sebi'));
     }
     const sebi = state.sebi;
     // M-026: in the horror act the cameras lose him during a hunt (the TV only; the phones still see him).

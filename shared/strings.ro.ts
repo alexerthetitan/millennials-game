@@ -168,7 +168,7 @@ export const stairwell = {
   down: 'Toți sunt aici · USE pe scară, în jos',
   onWall: 'Luați termostatul din Camera lui Sebi', carryDown: 'Cu termostatul, jos pe scară',
   /** M-051: USE on the flight up before its time, on that phone only. */
-  notYet: (n: number) => 'Sus e încuiat · terminați întâi etajul ' + n, waitAll: (here: number, all: number) => 'Așteptați-i pe toți · ' + here + '/' + all,
+  notYet: (n: number) => 'Sus e încuiat · terminați întâi etajul\u00a0' + n, waitAll: (here: number, all: number) => 'Așteptați-i pe toți · ' + here + '/' + all,
   withoutIt: 'Luați întâi termostatul',
   /** Sebi's notes in the three hiding places, and what the screens say after them. */
   notes: { unicorn: 'Rece.', bunica: 'Tot rece.', gore: 'Căldicel. Nu vă bucurați.' }, noteBy: 'Sebi', notHere: 'Nu e aici', goOn: 'căutați mai sus',

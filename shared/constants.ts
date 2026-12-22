@@ -165,7 +165,7 @@ export const SNATCH = { grabTicks: .7 * HZ, doorTicks: 1 * HZ, speed: 4.4, goneT
 export const SEARCH = { holdTicks: 6 * HZ, doorTicks: 1 * HZ, clickTicks: 1.5 * HZ, clickRange: 3, lookTicks: 3.5 * HZ, noteTicks: 3.5 * HZ, goOnTicks: 3.5 * HZ } as const;
 /** M-051, floor 23: the door slams `waitTicks` after the first one is in, at the latest. After `hintTicks` without a find a room
  *  is named, `glowTicks` later the thing in it glows. A ghost's help: one glows for `helpTicks`. */
-export const LAST = { waitTicks: 10 * HZ, hintTicks: 30 * HZ, hintSoloTicks: 18 * HZ, glowTicks: 12 * HZ, helpTicks: 6 * HZ, sayTicks: 3 * HZ, breakTicks: 1.2 * HZ } as const;
+export const LAST = { waitTicks: 10 * HZ, hintTicks: 22 * HZ, hintSoloTicks: 15 * HZ, glowTicks: 8 * HZ, helpTicks: 6 * HZ, sayTicks: 3 * HZ, breakTicks: 1.2 * HZ } as const;
 /** A wrong code: every torch out for `darkTicks`, `count` rats. */
 export const RATS = { darkTicks: 4 * HZ, count: 13 } as const;
 /** M-051, floor 1: the colours lie open for `showTicks`, everything is grey for `greyTicks`, then a colour is called and there
@@ -173,7 +173,7 @@ export const RATS = { darkTicks: 4 * HZ, count: 13 } as const;
  *  living in the hall, or `startTicks` after the first one. The bathroom opens after `need` rounds that count or `most` in
  *  all. A square's middle is `reach` at most from whoever stands on it (x and z apart). */
 export const RAINBOW = {
-  startTicks: 8 * HZ, showTicks: 3 * HZ, greyTicks: .7 * HZ, runTicks: 5 * HZ, checkTicks: 2.5 * HZ, restTicks: 1 * HZ, need: 3, most: 6, reach: .5, glimpseTicks: 1 * HZ,
+  startTicks: 8 * HZ, showTicks: 3 * HZ, greyTicks: .7 * HZ, runTicks: 5 * HZ, checkTicks: 2 * HZ, restTicks: .5 * HZ, need: 3, most: 6, reach: .5, glimpseTicks: 1 * HZ,
   glitterTicks: 3 * HZ,
 } as const;
 /** M-049, Bunica's evening. The first adverts begin `firstTicks` after the first player walks into her living room; later

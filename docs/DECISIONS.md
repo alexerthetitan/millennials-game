@@ -734,3 +734,17 @@
 - **A13, A15 and H02 are out of the repo** (the bell, the names, the old ending). They are in git and on the SSD.
 - **The scare after the credits is untouched;** the old encore in the recap went with the old scare.
 - **Bots press the button** (`scripts/sim-run.ts`; PRESS=0 waits the 40 s, LIFT=0 plays without him).
+
+## M-051 (2026-12-22, unattended night run): new floor puzzles and floor 23
+- The climb has no secrets: every phone and the TV get the same snapshot. A ghost has one help per floor (`help()` in server/room.ts); it is not spent when it would change nothing.
+- Rainbow: a round needs 2 s to be judged and .5 s of rest (the card gives no number). The squares follow the hall's free floor, two or more of each colour.
+- Rats have their own scare id: they answer a wrong code, take none of the round's three places, and the next scare counts its gap from them.
+- "Searched" is the moment the hiding place opens (bathroom door, cabinet, padlock). What lies inside, and whether anybody takes it, changes nothing.
+- After the snatch Sebi is out of the flat until he is due on a floor. A phone that drops with the thermostat in its hands during the grab changes nothing: it is gone all the same. Whoever is up the stairs before he is out of sight finds it hidden too.
+- Bonus items on the floors: tea, sweater, headlamp; two of them in two cupboards or drawers drawn each round, never in the padlocked one or in Bunica's cabinet.
+- Floor 23: the clock hangs over the counter (the fridge stands behind the open door and M-050 put things on it), the extra door is in the corridor between Andrei's and Marica's doors, the portrait over the sofa, the cake in the sink: only there both a player at the door and the TV's camera have them. The black tub gets a shining rim on the TV: black on black showed nothing. The second wrong thing per room is left out.
+- Floor 23: no loop back to the landing. Sebi waits on the stairs until the last find and then follows as on any floor. USE on the shut door says "Încuiat".
+- Hints on floor 23 come sooner than on the card (22 s, 15 s alone, the glow 8 s later; the card: 45, 25 and 20 s): the bots needed about 120 s with the card's numbers, 60 to 90 s is the target.
+- The climb adds 5 minutes to the round's clock (was 3): it takes about 2 minutes longer now, and with 3 minutes the bots won 6 of 10 rounds with 4 players (20 of 20 before the card). The third star's limit follows (16 minutes).
+- The opening message gives way to a lecture everywhere: it is not shown later. A page that comes back in the middle of it has only the small line.
+- A ghost's button on floor 3 says "Sperie gândacii", not what is under them.

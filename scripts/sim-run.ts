@@ -52,7 +52,7 @@ const SKILL = { take: .6, wrongClue: .2, searchTicks: 7 * HZ, reactTicks: 1.5 * 
   /** M-032: how long a bot looks into a piece it opened; how near and how far off its facing (radians) the top
    *  floor's anomaly catches its eye; how long it looks around a room; how often one of them does not see that a
    *  thing is wrong (until a hint names its room). */
-  lookTicks: 1.5 * HZ, noticeRange: 3.5, noticeAngle: .9, noticeTicks: .5 * HZ, aroundTicks: 3 * HZ, missAnomaly: .3,
+  lookTicks: 1.5 * HZ, noticeRange: 4, noticeAngle: .9, noticeTicks: .5 * HZ, aroundTicks: 3 * HZ, missAnomaly: .3,
   /** M-042: seconds of reading and talking before anybody moves (alone: reading only); how long the TV's warning takes to sink in, and how long when they miss it (the
    *  grace ends 1 s after it starts), and how often they do; looking at a digit and saying it; typing a code, and how often a digit is wrong. */
   talkTicks: 4 * HZ, readTicks: 2 * HZ, freezeTicks: [.3 * HZ, .8 * HZ], lateTicks: [1 * HZ, 1.6 * HZ], late: .15, unaware: .5,
@@ -369,7 +369,7 @@ export function drive(room: Room, sockets: string[], index: number) {
       const hinted = stairs.hint?.room, glow = stairs.glow?.id;
       const sees = (odd: typeof ANOMALIES[number]) => {
         const off = Math.abs(Math.atan2(Math.sin(face(pose, odd) - pose.yaw), Math.cos(face(pose, odd) - pose.yaw)));
-        return roomAt(pose) === odd.room && far(pose, odd) <= SKILL.noticeRange && off <= SKILL.noticeAngle && !throughWall(pose, { x: odd.x + odd.normal.x * .1, z: odd.z + odd.normal.z * .1, w: 0, d: 0 });
+        return roomAt(pose) === odd.room && far(pose, odd) <= (odd.id === glow ? 8 : SKILL.noticeRange) && off <= SKILL.noticeAngle && !throughWall(pose, { x: odd.x + odd.normal.x * .1, z: odd.z + odd.normal.z * .1, w: 0, d: 0 });
       };
       const left = ANOMALIES.filter((a) => stairs.odd!.includes(a.id)), mine = (id: string) => bots.some((b, k) => k !== i && able(k) && b.odd === id);
       for (const odd of left) if (!visit.blindTo.has(i + odd.id)) visit.blindTo.set(i + odd.id, random() < SKILL.missAnomaly);
