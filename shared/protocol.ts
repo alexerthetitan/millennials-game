@@ -171,9 +171,10 @@ export type PuzzleView = { knows: Character[] } & (
   /** `toys`: x, z, x, z… in centimetres. Which of them squeak is a secret. */
   { kind: 'toys'; toys: number[] }
   /** M-049, Bunica's TV: her show, the warning (the advert is on, the lamp fails), or the adverts in the dark; `since`: the
-   *  tick it began. `film`: the show or the advert was at second `from` at tick `at`. `takes`: which neck crack, which
+   *  tick it began. `film`: the show or the advert was at second `from` at tick `at`; `breaks`: how many
+   *  breaks of adverts there were. `takes`: which neck crack, which
    *  voice and which laugh. `bolted`: she holds the living room's door shut. */
-  | { kind: 'adverts'; tv: 'show' | 'warn' | 'adverts'; since: number; film: { at: number; from: number };
+  | { kind: 'adverts'; tv: 'show' | 'warn' | 'adverts'; since: number; film: { at: number; from: number }; breaks: number;
     granny: GrannyView; takes: [number, number, number]; bolted?: true }
   /** The padlock: open for good once the code was right; after a wrong one it takes no code until tick `wait`. */
   | { kind: 'lock'; open: boolean; wait?: number });

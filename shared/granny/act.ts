@@ -1,0 +1,68 @@
+// M-049: what Bunica, her lamp and her TV look like at a moment, from the server's ticks alone: a phone that comes back in
+// the middle sees the same as the others.
+import { GRANNY_FILMS, GRANNY_TIMES as T, HZ } from '../constants.ts';
+import type { PuzzleView } from '../protocol.ts';
+
+export type Adverts = Extract<PuzzleView, { kind: 'adverts' }>;
+export const CLIPS = ['SitIdle', 'HeadTurn', 'StandUp', 'Run', 'SlamDoor', 'SitDown'] as const;
+export type Clip = typeof CLIPS[number];
+
+/** How far to her left her head is turned at each frame of HeadTurn (30 a second), degrees; it stays there. */
+const TURNED = [0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 5, 9, 14, 19, 23, 26, 28, 28, 29, 30, 30, 31, 32, 36, 41, 47, 54, 60, 65, 69, 71, 71, 71, 72, 73, 76,
+  81, 87, 93, 100, 107, 112, 116, 119, 120, 121, 124, 128];
+/** The second of HeadTurn at which her head is `look` radians round. */
+export function headTime(look: number) {
+  const at = TURNED.findIndex((d) => d >= Math.round(look * 180 / Math.PI) - 1);
+  return (at < 0 ? TURNED.length - 1 : at) / 30;
+}
+
+/** In the warning she changes at this second, in the dark between two flickers. */
+export const SWAP = .5;
+/** Her lamp and her TV, as [until second, level] steps: the warning and the show's return. At most three flashes in any
+ *  second. `calm` (the lobby's switch): down, dark, and slowly up again. */
+const WARN = [[.1, .35], [.42, .9], [.6, .04], [.95, .7], [1.2, .25]] as const, BACK = [[.16, .04], [.4, .8], [.52, .15]] as const;
+const steps = (list: readonly (readonly [number, number])[], t: number) => list.find(([until]) => t < until)?.[1] ?? 1;
+export function lampLevel(p: Adverts, t: number, calm = false) {
+  if (p.tv === 'warn') return calm ? Math.max(.04, 1 - t / (SWAP - .02) * .96) : steps(WARN, t);
+  // The first show of the evening has no blink: nothing went before it.
+  if (p.tv === 'show' && p.breaks) return calm ? Math.min(1, .04 + t) : steps(BACK, t);
+  return 1;
+}
+export const possessed = (p: Adverts, t: number) => p.tv === 'adverts' || p.tv === 'warn' && t >= SWAP;
+
+/** The clip and its second; `t` since the TV's change, `at` since hers. `seat`: how much of her is still on the chair. */
+export function pose(p: Adverts, t: number, at: number): { clip: Clip; time: number; seat: 0 | 1 } {
+  const { act, look } = p.granny;
+  if (act === 'stand') return { clip: 'StandUp', time: Math.min(at, T.standTicks / HZ), seat: 1 };
+  if (act === 'chase' || act === 'back') return { clip: 'Run', time: at * T.speed / 2.6 % (16 / 30), seat: 0 };
+  if (act === 'slam') return { clip: 'SlamDoor', time: Math.min(at, 2.4), seat: 0 };
+  if (act === 'down') return { clip: 'SitDown', time: Math.min(at, 1.5), seat: 1 };
+  if (p.tv === 'adverts') return { clip: 'HeadTurn', time: Math.min(t, headTime(look)), seat: 1 };
+  if (possessed(p, t)) return { clip: 'HeadTurn', time: 0, seat: 1 };
+  return { clip: 'SitIdle', time: at % 4, seat: 1 };
+}
+
+/** Which second of which film is on, `t` seconds after it began here. */
+export function filmAt(p: Adverts, t: number) {
+  const film = p.tv === 'show' ? 'show' as const : 'ad' as const;
+  return { film, at: (p.film.from + Math.max(0, t)) % GRANNY_FILMS[film] };
+}
+
+/** The candle: slow breathing, quick trembling, now and then a deep dip. */
+export function candle(t: number) {
+  const dip = Math.max(0, Math.sin(t * .83) * Math.sin(t * 2.17) - .72) * 2.2;
+  return Math.max(.25, 1 + .07 * Math.sin(t * 9.1) + .06 * Math.sin(t * 15.7 + 1) + .04 * Math.sin(t * 31.3) - dip);
+}
+
+/** A page's own clock in seconds: the ticks, made smooth between two snapshots. */
+export function tickClock() {
+  let clock = 0, last = 0;
+  return (tick: number, now: number) => {
+    const at = tick / HZ;
+    clock += Math.min(.2, (now - last) / 1000);
+    if (!last || Math.abs(at - clock) > .4) clock = at;
+    else clock += (at - clock) * .06;
+    last = now;
+    return clock;
+  };
+}

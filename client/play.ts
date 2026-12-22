@@ -406,9 +406,12 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     aimed.key = undefined;
     // M-039: Adiță comes behind the round's first seconds, long before the front door opens.
     const { transcoder } = apartmentSources('phone')!;
-    drunkTimer = setTimeout(() => {
-      if (!disposed) void adita?.load(transcoder, () => world.useAdita('phone', renderer, transcoder, camera));
-    }, ADITA_AFTER);
+    const drunk = async () => { if (!disposed) await adita?.load(transcoder, () => world.useAdita('phone', renderer, transcoder, camera)); };
+    // M-049: then Bunica; before him, and at once, on a phone that comes back while the others climb.
+    const granny = async () => {
+      if (!disposed) await world.useGranny('phone', renderer, transcoder, camera).catch((error) => console.warn('granny: not on this phone, her chair stays empty', error));
+    };
+    drunkTimer = setTimeout(() => void (latest.stairs ? granny().then(drunk) : drunk().then(granny)), latest.stairs ? 0 : ADITA_AFTER);
   });
   /** The realistic flat is drawn: the loading before it does not count as slow. */
   let flatShown = false;

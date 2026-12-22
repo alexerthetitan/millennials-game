@@ -2,7 +2,6 @@
 //   shared/granny/{tv,phone}/granny.glb       body, both heads, the candle's wax, the six clips
 //   shared/granny/{tv,phone}/possessed.ktx2   the body's colours while she is possessed (same UVs)
 //   shared/granny/audio/*.m4a, shared/granny/video/*.webm   copied as they are (levelled already)
-//   shared/granny/clips.ts                    how far her head is turned, 30 times a second of HeadTurn
 // KTX2 (Basis), meshopt-compressed, quantized. Never simplify these meshes. The two faces are never blended.
 // Run: node tools/granny/pack.mjs   (needs `basisu` and `npm install` in tools/gltf)   SRC=<another copy of the folder>
 import { createRequire } from 'node:module';

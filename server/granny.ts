@@ -61,7 +61,7 @@ export class Adverts implements Puzzle {
 
   view(): PuzzleView {
     const { x, z, yaw } = this.granny, fine = (n: number) => Math.round(n * 1000) / 1000;
-    return { kind: 'adverts', knows: [], tv: this.tv, since: this.since, film: { ...this.film }, takes: [...this.takes],
+    return { kind: 'adverts', knows: [], tv: this.tv, since: this.since, film: { ...this.film }, breaks: this.breaks, takes: [...this.takes],
       granny: { ...this.granny, x: fine(x), z: fine(z), yaw: fine(yaw) }, ...(this.bolted ? { bolted: true } : {}) };
   }
 

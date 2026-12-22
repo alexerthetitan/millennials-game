@@ -14,6 +14,7 @@ import { CAMERA, feedView } from '../shared/level/cameras.ts';
 import { createOverlay } from './overlay.ts';
 import type { ThreeRenderer, TvKit } from '../shared/level/model.ts';
 import { usePersonKit } from '../shared/characters/person.ts';
+import { useGrannyKit } from '../shared/granny/light.ts';
 import { ACTS } from '../shared/constants.ts';
 import { createStatic } from '../shared/static.ts';
 import { nextFocus, type Focus } from './focus.ts';
@@ -61,6 +62,7 @@ interface Backend {
 async function webgpuBackend(canvas: HTMLCanvasElement, world: ReturnType<typeof createWorld>,
   cameras: PerspectiveCamera[]): Promise<Backend> {
   const [{ createGpuRenderer, createGpuWall }, { gpuKit, perFeedLight }, { personKit }] = await Promise.all([import('./gpu/wall.ts'), import('./gpu/kit.ts'), import('./gpu/person.ts')]);
+  const { grannyKit } = await import('./gpu/granny.ts');
   const renderer = await createGpuRenderer(canvas);
   const backend = renderer.backend as { isWebGPUBackend?: boolean };
   // three's own WebGL fallback inside WebGPURenderer would skip the tuned WebGL 2 path below: use that instead.
@@ -68,6 +70,7 @@ async function webgpuBackend(canvas: HTMLCanvasElement, world: ReturnType<typeof
   // Tone mapping: the wall's own last pass (host/gpu/wall.ts).
   renderer.info.autoReset = false;
   usePersonKit(personKit);
+  useGrannyKit(grannyKit);
   const wall = createGpuWall(renderer, world.scene, cameras);
   perFeedLight(world.keyLight);
   world.setSkyGain(SKY_GAIN);
@@ -104,6 +107,7 @@ async function webgpuBackend(canvas: HTMLCanvasElement, world: ReturnType<typeof
 function webglBackend(canvas: HTMLCanvasElement, world: ReturnType<typeof createWorld>,
   cameras: PerspectiveCamera[]): Backend {
   usePersonKit(undefined);
+  useGrannyKit(undefined);
   const renderer = new WebGLRenderer({ canvas, antialias: true });
   useTone(renderer, 'aces');
   renderer.setScissorTest(true);
@@ -276,11 +280,12 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
         cast.want(latest.players.map((p) => p.character));
       }).then(() => {
         const transcoder = apartmentSources('tv')?.transcoder;
-        // Nor Adiță on a wall that has given up twice: the climb plays without him there.
-        if (!adita || disposed || !transcoder || !world.model || attempt >= 2) return;
-        drunkTimer = setTimeout(() => {
-          if (!disposed && !filming) void adita.load(transcoder, () => world.useAdita('tv', chosen.renderer, transcoder));
-        }, ADITA_AFTER);
+        // Nor Adiță and Bunica on a wall that has given up twice: the climb plays without them there.
+        if (disposed || !transcoder || !world.model || attempt >= 2) return;
+        drunkTimer = setTimeout(() => void (async () => {
+          if (!disposed && !filming) await adita?.load(transcoder, () => world.useAdita('tv', chosen.renderer, transcoder));
+          if (!disposed && !filming) await world.useGranny('tv', chosen.renderer, transcoder);
+        })().catch((error) => console.warn('granny: not on this screen, her chair stays empty', error)), ADITA_AFTER);
       });
     let frames = 0;
     // Step 6: the feed with the heavy effects (Sebi's room first; it starts on the first feed).
