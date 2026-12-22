@@ -247,6 +247,7 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
     const tv = state.items?.oldTv;
     setRoom = tv && roomAt(tv);
     if (tv) set.position.set(tv.x, 0, tv.z);
+    decor.update(now, state.items?.things ?? []);
     puzzles.update(state);
     show(undefined, true);
   }

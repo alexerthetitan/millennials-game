@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import type { RoomId } from '../level/apartment.ts';
 import type { ApartmentModel } from '../level/model.ts';
+import { createCritters, type Lying } from './critters.ts';
 import { createDresser, type Theme } from './dresser.ts';
 import { bunica, gore, unicorns } from './floors.ts';
 import { PICTURE, type Picture, type PictureId } from './pictures.ts';
@@ -20,12 +21,15 @@ export function createDecor(model: ApartmentModel, phone: boolean, photo: (pictu
   unicorns(dresser, texture);
   bunica(dresser, texture, cloth);
   gore(dresser, phone ? BLOOD.phone : BLOOD.tv, BLOOD.glow);
+  const critters = createCritters(model, (room) => dresser.holder('gore', room));
   dresser.finish();
   return {
     group: dresser.group, texture,
     wear(theme: Theme | undefined) { dresser.wear(theme); },
     show(seen: ReadonlySet<RoomId> | undefined) { dresser.show(seen); },
+    /** `things`: what lies about on the floor. */
+    update(now: number, things: readonly Lying[]) { if (dresser.worn === 'gore') critters.update(now, things); },
     prepare: dresser.prepare,
-    dispose: dresser.dispose,
+    dispose() { critters.dispose(); dresser.dispose(); },
   };
 }

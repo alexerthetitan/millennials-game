@@ -3,11 +3,14 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
 import type { ApartmentModel } from '../shared/level/model.ts';
-import { DIGIT_ROOMS } from '../shared/level/stairs.ts';
+import { containerById, frontPoint } from '../shared/level/items.ts';
+import { DIGIT_ROOMS, PADLOCK } from '../shared/level/stairs.ts';
 import { createDresser, PUT_AWAY } from '../shared/decor/dresser.ts';
 import { MARKS } from '../shared/decor/floors.ts';
 import { STAINS } from '../shared/decor/pictures.ts';
 import { cling, lit, tiled } from '../shared/decor/surface.ts';
+import { HERDS } from '../shared/decor/walks-data.ts';
+import { newStep, readWalks, walk } from '../shared/decor/walks.ts';
 import { DIGIT, digitSpot } from '../shared/puzzles.ts';
 
 /** A 4 x 3 m floor made of two triangles, its lightmap from 0 to 1 across it. */
@@ -71,4 +74,27 @@ test('M-050: a floor put away leaves the flat as it was: every surface seen agai
   dresser.wear(undefined);
   assert.deepEqual(seen(), [true, false]);
   assert.equal(floor.material, own);
+});
+
+test('M-050: rats and cockroaches run, stop and run on without a jump, off the padlock and the digits', () => {
+  const lock = frontPoint(containerById(PADLOCK)!), step = newStep(), last = new THREE.Vector3();
+  const count = new Map(HERDS.map((herd) => [`${herd.room} ${herd.kind}`, readWalks(herd).length]));
+  for (const room of ['living', 'hall', 'sebi', 'gaming']) assert.ok([4, 5].includes(count.get(`${room} rat`)!));
+  assert.ok(count.get('kitchen roach')! >= 90 && count.get('bath roach')! >= 45 && count.get('bath2 roach')! >= 45);
+  for (const herd of HERDS) for (const one of readWalks(herd)) {
+    let still = 0;
+    for (let t = 0; t < 30; t += .05) {
+      const { at, ahead } = walk(one, t, step);
+      if (t) assert.ok(at.distanceTo(last) <= one.speed * .05 + 1e-3, `a jump in ${herd.room}`);
+      if (t && at.distanceTo(last) < 1e-6) still++;
+      last.copy(at);
+      assert.ok(Math.abs(ahead.length() - 1) < 1e-3 && Math.abs(ahead.dot(one.normal)) < .02);
+      if (herd.room === 'hall') assert.ok(Math.hypot(at.x - lock.x, at.z - lock.z) > .35);
+      if (one.normal.y < .5 && (DIGIT_ROOMS as readonly string[]).includes(herd.room)) {
+        const spot = digitSpot(herd.room);
+        assert.ok(Math.hypot(at.x - spot.x, at.y - spot.y, at.z - spot.z) > .3, `on the digit in ${herd.room}`);
+      }
+    }
+    assert.ok(still > 30 && still < 580, 'it stops, and it runs');
+  }
 });
