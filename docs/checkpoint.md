@@ -1,4 +1,4 @@
-# Run (asked by Xer 2026-12-22): M-035 menus, tutorial, glass HUD · IN PROGRESS
+# Run (asked by Xer 2026-12-22): M-035 menus, tutorial, glass HUD · DONE
 Card: vault Handoff/Task 35 - Menus, tutorial and glass HUD.md. Base commit 4d2c4dc. No push. Raw logs, scripts: logs/m035/.
 Reference (read only): /Volumes/Xer/Millenials/Ress/Art/UI/Redesign-M035/. The TV's horror wall (.monitor.horror) and the midnight
 lecture stay as they are, except the dimmed strip and name pill on the wall. Nunito approved by Xer (shared/brand/fonts).
