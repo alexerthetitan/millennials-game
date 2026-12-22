@@ -176,6 +176,14 @@ export const SOUNDS = {
     thump(ctx, out, at, 95, 48, .12, .5);
     grit(ctx, out, at, .05, 700, .12);
   } },
+  /** M-054: Sebi's fists on a door that does not open: three dull blows, the boards rattle. */
+  doorBang: { mix: 'events', synth(ctx, out, at) {
+    for (const [t, k] of [[0, 1], [.2, .85], [.44, 1]]) {
+      thump(ctx, out, at + t, 130, 52, .18, .95 * k);
+      grit(ctx, out, at + t, .07, 420, .4 * k);
+      grit(ctx, out, at + t + .05, .05, 1500, .1 * k);
+    }
+  } },
   /** A ghost knocking on a radiator: two metallic knocks. */
   radiatorKnock: { mix: 'events', file: sfx('radiatorKnock'), synth(ctx, out, at) {
     for (const t of [0, .19]) {

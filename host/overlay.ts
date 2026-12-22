@@ -206,7 +206,7 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     ctx.stroke();
     ctx.lineCap = 'butt';
     const phase = npc?.cycle?.phase;
-    const urgent = state.tick < flashUntil || npc?.state === 'GoToThermostat' || phase === 'signs' || phase === 'hunt' || !!npc?.sweep;
+    const urgent = !npc?.shut && (state.tick < flashUntil || npc?.state === 'GoToThermostat' || phase === 'signs' || phase === 'hunt' || !!npc?.sweep);
     const open = state.windows.map((id) => roomNames[id as keyof typeof roomNames]).join(', ');
     // Act 3: where the thermostat is, with the ice counter while it is frozen in.
     const objective = state.red && redObjective(state)
@@ -214,6 +214,7 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     // One line, most pressing first: the alert, the gas-bill safe window, an open window, the next alert.
     // M-032: on the climb the objective comes first, and Sebi on the stairs before it.
     const watch = state.stairs && objective ? npc?.sweep && npc.sweep !== 'warn' ? stairwell.searching : npc?.state === 'Stairs' && !npc.away ? stairwell.sebi : objective
+      : npc?.shut ? monitor.shutIn(roomNames[npc.shut])
       : state.tick < flashUntil ? monitor.alert
       // M-026: the signs and the hunt beat everything; the tea is a safe window like the gas bill.
       : phase === 'signs' ? monitor.signs
@@ -225,7 +226,7 @@ export function createOverlay(canvas: HTMLCanvasElement) {
       : npc?.state === 'Stuck' ? monitor.stuck
       : open ? monitor.draft(open)
       : npc?.nextAlert ? monitor.next(npc.nextAlert) : monitor.calm;
-    const calm = !urgent && (npc?.left || npc?.state === 'Stuck' || phase === 'release' || !open);
+    const calm = !urgent && (npc?.left || npc?.state === 'Stuck' || npc?.shut || phase === 'release' || !open);
     // The label keeps its place while the line fits beside it; a long line gets the whole row, a very long one two lines.
     const labelAt = 98, endAt = 586;
     ctx.font = face(26);

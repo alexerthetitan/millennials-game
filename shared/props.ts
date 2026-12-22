@@ -4,9 +4,9 @@
 import { roundNow } from './pause.ts';
 import * as THREE from 'three';
 import { ITEMS, NOTEBOOK } from './constants.ts';
-import { doors, roomAt, type RoomId } from './level/apartment.ts';
+import { DOOR_ROOMS, doors, roomAt, type RoomId } from './level/apartment.ts';
 import { itemModel, loadItems } from './items/models.ts';
-import { BARRICADE_DOOR, BUILD_HEIGHT, buildPoint, containers, frontPoint, fusePoint, ICONS, TOOLBOX, type Container, type ItemKind } from './level/items.ts';
+import { BUILD_HEIGHT, buildPoint, containers, frontPoint, fusePoint, ICONS, TOOLBOX, type Container, type ItemKind } from './level/items.ts';
 import { mountPoint } from './level/apartment.ts';
 import type { Snapshot } from './protocol.ts';
 import type { OpenPart, PieceSkin } from './level/model.ts';
@@ -363,14 +363,22 @@ export function createProps() {
   };
   const tags = new Map<string, THREE.Sprite>();
   // The barricade's boards across the door, the trap's socks and oil.
-  const leaf = doors.find((d) => d.id === BARRICADE_DOOR)!.box;
+  // M-054: any door's, on its hall side: laid along x round its middle, moved to the door they are on.
   const boards = new THREE.Group();
-  const across = leaf.w > leaf.d;
   for (const y of [.75, 1.35]) {
-    const board = new THREE.Mesh(geo(new THREE.BoxGeometry(across ? leaf.w + .2 : .03, .14, across ? .03 : leaf.d + .2)), wood);
-    board.position.set(leaf.x + leaf.w / 2 + (across ? 0 : .06), y, leaf.z + leaf.d / 2 + (across ? .06 : 0));
-    board.rotation[across ? 'z' : 'x'] = y > 1 ? .12 : -.1;
+    const board = new THREE.Mesh(geo(new THREE.BoxGeometry(1, .14, .03)), wood);
+    board.position.set(0, y, .06);
+    board.rotation.z = y > 1 ? .12 : -.1;
     boards.add(board);
+  }
+  /** On `door`, facing the hall. */
+  function across(o: THREE.Object3D, door: string) {
+    const { x, z, w, d } = doors.find((other) => other.id === door)!.box, wide = w > d;
+    // The two rooms are on its minus and its plus side.
+    const plus = DOOR_ROOMS.get(door)![1] === 'hall';
+    o.position.set(x + w / 2, 0, z + d / 2);
+    o.rotation.y = (wide ? 0 : Math.PI / 2) + (plus ? 0 : Math.PI);
+    return Math.max(w, d);
   }
   boards.visible = false;
   group.add(boards);
@@ -387,8 +395,9 @@ export function createProps() {
   /** What update() wants shown; a TV feed (show()) hides further what is not in its rooms. */
   const want = (o: THREE.Object3D, v: boolean) => { o.userData.want = v; o.visible = v; };
   let last = roundNow();
-  /** `eye`: the phone's own player (build tags show up close, or once a part is in); none on the TV. */
-  function update(state: Snapshot, now: number, eye?: { x: number; z: number }) {
+  /** `eye`: the phone's own player (build tags show up close, or once a part is in); none on the TV. `aim`: the door this
+   *  player would put a plank on (M-054: an unstarted barricade shows only there). */
+  function update(state: Snapshot, now: number, eye?: { x: number; z: number }, aim?: string) {
     const dt = Math.min(.1, (now - last) / 1000);
     last = now;
     const view = state.items;
@@ -510,18 +519,20 @@ export function createProps() {
         tags.set(build.id, tag);
         group.add(tag);
       }
-      const at = buildPoint(build.id, stat?.room, mountPoint);
+      const door = build.door ?? aim, boarding = build.id === 'barricade';
+      const at = buildPoint(build.id, stat?.room, mountPoint, door);
       // Up close, or once someone has put a part in: a room full of "0/3" tags read as clutter (tester M-027).
-      const near = !!eye && Math.hypot(eye.x - at.x, eye.z - at.z) <= 2.5;
+      const near = boarding ? !!aim : !!eye && Math.hypot(eye.x - at.x, eye.z - at.z) <= 2.5;
       const gone = build.done || build.until !== undefined || build.n === 0 && !near
         || build.id === 'jam' && (!stat || stat.carried || state.red && state.red.thermostat !== 'hung');
       want(tag, !gone);
       if (gone) continue;
       tag.material = count(`${build.n}/${build.total}`);
       tag.position.set(at.x, BUILD_HEIGHT[build.id], at.z);
-      roomOf.set(tag, build.id === 'barricade' ? 'hall' : roomAt(at));
+      roomOf.set(tag, boarding ? 'hall' : roomAt(at));
     }
     const barricade = view?.builds.find((b) => b.id === 'barricade');
+    if (barricade?.until && barricade.door) boards.scale.x = across(boards, barricade.door) + .2;
     want(boards, !!barricade?.until);
     want(puddle, !!view?.builds.find((b) => b.id === 'trap')?.until);
   }

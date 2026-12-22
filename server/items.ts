@@ -12,7 +12,8 @@ export class Items {
   private openedAt = new Map<string, number>();
   things: Placed[] = [];
   private next = 1;
-  readonly builds = new Map<BuildId, { n: number; until?: number; done?: boolean }>();
+  /** `door`: the barricade's, from its first part on. */
+  readonly builds = new Map<BuildId, { n: number; until?: number; done?: boolean; door?: string }>();
   /** The living-room TV: on since this tick (a lure), or undefined. */
   tvSince?: number;
   sebiTv = true;
@@ -34,7 +35,10 @@ export class Items {
   /** `spawns`: what is in this flat and where it may be (a floor of the climb has one item). */
   constructor(random: () => number = Math.random, spawns: Partial<Record<ItemKind, readonly string[]>> = SPAWNS) {
     for (const id of BUILDS) this.builds.set(id, { n: 0 });
+    // M-054: one Zara lure a round, the magazine or the coupon.
+    const spare = spawns.zara && spawns.cupon && (random() < .5 ? 'zara' : 'cupon');
     for (const [kind, places] of Object.entries(spawns) as [ItemKind, readonly string[]][]) {
+      if (kind === spare) continue;
       const place = places[Math.floor(random() * places.length)] ?? places[0];
       if (isTop(place)) {
         const index = this.things.filter((t) => t.place === place).length;
@@ -119,12 +123,23 @@ export class Items {
 
   /** Put a part into a build spot: true when it is the next one of the recipe (it goes in); otherwise it stays with the
    *  player (M-054: only a part that does not belong there clanks, in the Room). */
-  place(id: BuildId, kind: ItemKind) {
+  place(id: BuildId, kind: ItemKind, door?: string) {
     const build = this.builds.get(id)!;
     if (build.done || build.until !== undefined || RECIPES[id][build.n] !== kind) return false;
+    if (door && build.door !== undefined && build.door !== door) return false;
     build.n++;
+    if (door) build.door = door;
     return true;
   }
+
+  /** M-054: the door the boards hold shut now. */
+  boarded(now: number) { const b = this.builds.get('barricade')!; return b.until !== undefined && b.until > now ? b.door : undefined; }
+  /** They give (their time is up, somebody broke out, the red room, the climb). */
+  unboard() { const b = this.builds.get('barricade')!; if (b.until !== undefined) { b.until = undefined; b.done = true; } }
+  /** The jammed thermostat: armed until Sebi tries to switch it off, then ITEMS.jamTicks. */
+  fiddle(now: number) { const b = this.builds.get('jam')!; if (b.until === Number.MAX_SAFE_INTEGER) b.until = now + ITEMS.jamTicks; }
+  /** Off the wall another way: what is stuck in it is spent. */
+  unjam() { const b = this.builds.get('jam')!; if (b.until !== undefined) { b.until = undefined; b.done = true; } }
 
   /** A build whose last part just went in. */
   complete(id: BuildId) {
@@ -140,7 +155,7 @@ export class Items {
       builds: BUILDS.map((id): BuildView => {
         const b = this.builds.get(id)!;
         return { id, n: b.n, total: RECIPES[id].length, ...(b.until !== undefined && b.until > now ? { until: b.until } : {}),
-          ...(b.done ? { done: true } : {}) };
+          ...(b.done ? { done: true } : {}), ...(b.door ? { door: b.door } : {}) };
       }),
       ...(this.pages.length ? { pages: this.pages.map((page) => ({ ...page })) } : {}),
       tv: { living: this.tvSince !== undefined, sebi: this.sebiTv },

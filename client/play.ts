@@ -9,7 +9,7 @@ import { prediction } from './prediction.ts';
 import { timeline } from '../shared/interpolation.ts';
 import { radiators, roomAt } from '../shared/level/apartment.ts';
 import { hideSpots, personInView, targetInView } from '../shared/level/motion.ts';
-import { allTargets, BARRICADE_DOOR, ICONS, type ItemKind } from '../shared/level/items.ts';
+import { allTargets, ICONS, placeOf, shutBy, type ItemKind } from '../shared/level/items.ts';
 import { pickedUse } from '../shared/level/picked.ts';
 import { createAnnouncer, playing } from '../shared/announce.ts';
 import { approachable, helpOf, helpReady, lockedDoor, outlineState, redObjective, shapeKey, useLabel } from '../shared/highlight.ts';
@@ -234,14 +234,14 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   /** `free`: USE has something else to say (a full bag). */
   function itemAction(target: ReturnType<typeof targetInView> | undefined, at: { x: number; z: number }, free = false): typeof action {
     const kind = picked === undefined ? undefined : pocket[picked];
-    const does = kind && pickedUse(kind, target, at, yaw, latest, slowed);
+    const does = kind && pickedUse(kind, target, at, yaw, latest);
     // M-054: nothing to do with it here, and nothing else in front: USE asks the server for the item's line.
     if (!does) return kind && !target && !free ? { kind: 'item', text: controls.use, aria: controls.askItem(itemNames[kind]) } : undefined;
     const name = itemNames[kind], item = (text: string, aria: string) => ({ kind: 'item' as const, text, aria });
     switch (does) {
       case 'place': return { kind: 'place', text: controls.place, aria: controls.placePart(name) };
       case 'throw': return item(controls.throwIt, controls.throwItem(name));
-      case 'wear': return item(controls.wear, kind === 'papuci' ? stairwell.slippers : controls.wearSweater);
+      case 'wear': return item(controls.wear, stairwell.slippers);
       case 'tvOn': return item(controls.tvOn, kind === 'bunica' ? stairwell.granny : controls.remote);
       case 'start': return item(controls.start, stairwell.boiler);
       case 'fuse': return item(controls.fuseIn, controls.fuse);
@@ -500,6 +500,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let tipTimer: ReturnType<typeof setTimeout> | undefined;
   /** M-054: the line in it is an item's: it gives way to the vote, the keypad, a lecture, a page, the big line. */
   let itemSays = false;
+  /** M-054: the door in front is boarded up from outside: USE is a hold. */
+  let prying = false;
   function toast(text: string, ms = 2000) {
     itemSays = false;
     tip.textContent = text;
@@ -523,7 +525,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     hinted.add(key);
     toast(controls.firstHints[key], 4000);
   }
-  const holding = () => pressing && !held && !hidden && (selected?.kind === 'radiator' || selected?.kind === 'exit' || selected?.kind === 'search'
+  const holding = () => pressing && !held && !hidden && (selected?.kind === 'radiator' || prying || selected?.kind === 'exit' || selected?.kind === 'search'
     || selected?.kind === 'thermostat' && !!latest.heat?.thermostat.tape);
   function send() {
     if (!online) return;
@@ -595,6 +597,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     }
     // Again closes it: a laptop's mouse is locked and cannot reach the ×.
     if (selected?.kind === 'lock') { if (pad.open) pad.close(); else pad.show(); return; }
+    // M-054: boarded up: a hold, not a tap.
+    if (prying) { if (performance.now() - pressAt < 600) toast(controls.breakOut); return; }
     // M-051: a locked door only says so.
     if (selected?.kind === 'door' && lockedDoor(latest, selected.id)) { sound('lockRattle', .5); toast(stairwell.locked); return; }
     // M-051: what is still missing for the stairs, and what does not come off its wall yet, only this phone says.
@@ -859,6 +863,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   }
   /** M-032: a ghost floats through every door, and through the front one only while it is open (like the server's). */
   const outdoors = (state: Snapshot) => state.closed.includes(FRONT_OPEN) ? [NO_DOORS, FRONT_OPEN] : [NO_DOORS];
+  /** M-054: the door he and whoever is in there with him cannot open: this player is in its room. */
+  const shutIn = (at: { x: number; z: number }) => selected?.kind === 'door' && !inRed(at) && !onStairs(at) && roomAt(at) === selected.id && shutBy(latest.items, selected.id);
   function updateAim(player: { x: number; z: number }, now: number) {
     const room = onStairs(player) ? stairwell.room : inRed(player) ? redDoor.room : roomNames[roomAt(player)];
     if (label.textContent !== room) label.textContent = room;
@@ -879,10 +885,11 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       && allTargets(player, yaw, { windows: latest.windows, carrying, act: latest.act, red: latest.red, heat: latest.heat,
         items: latest.items, selected: kind, stairs: latest.stairs })[0]?.kind === 'pick';
     // A barricaded door does not open for anyone while the boards hold.
-    if (selected?.kind === 'door' && selected.id === BARRICADE_DOOR
-      && latest.items?.builds.some((b) => b.id === 'barricade' && b.until !== undefined && !b.done)) selected = undefined;
+    // M-054: from inside, USE held breaks them.
+    if (selected?.kind === 'door' && shutBy(latest.items, selected.id) && !shutIn(player)) selected = undefined;
     // M-049: nor the one Bunica holds shut.
     if (selected?.kind === 'door' && selected.id === 'living' && latest.stairs?.puzzle?.kind === 'adverts' && latest.stairs.puzzle.bolted) selected = undefined;
+    prying = !!selected && !hidden && !held && !!shutIn(player);
     action = held || ghost || hidden ? undefined : itemAction(selected, player, full);
     // A picked item used where you stand: no outline (a part goes into the spot it names).
     if (action?.kind === 'item') selected = undefined;
@@ -902,7 +909,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const occupant = selected?.kind === 'red' && latest.red?.inside && latest.red.inside !== me ? latest.red.inside : undefined;
     const what = (selected ? selected.kind + ':' + selected.id : '') + (action ? '|' + action.text : '') + (occupant ? '|busy' : '')
       + (heldBy ? '|held:' + heldBy : '') + (full ? '|full' : '')
-      + (selected?.kind === 'open' ? ':' + latest.items?.open.includes(selected.id) : '');
+      + (selected?.kind === 'open' ? ':' + latest.items?.open.includes(selected.id) : '') + (prying ? '|shut' : '');
     const tapeKey = String(!!latest.heat?.thermostat.tape) + String(!!latest.heat?.thermostat.on);
     if (key === aimed.key && state === aimed.state && closed === aimed.closed && hidden === aimed.hidden && what === aimed.what
       && tapeKey === aimed.tape) return;
@@ -913,7 +920,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // M-030 step 2: held by the ear or in a lecture, the greyed button says why instead of "USE".
     const reason = heldBy === 'ear' ? controls.earHeld : heldBy === 'lecture' ? controls.lectureHeld : full && !action ? controls.bagFull : '';
     const text = reason || (occupant ? controls.redBusy : action ? action.text : selected?.kind === 'open' ? latest.items?.open.includes(selected.id) ? controls.shut : controls.openUp
-      : selected?.kind === 'pick' || selected?.kind === 'page' ? controls.pick : useLabel(selected, !!hidden, taped, working));
+      : prying ? controls.hold : selected?.kind === 'pick' || selected?.kind === 'page' ? controls.pick : useLabel(selected, !!hidden, taped, working));
     if (use.textContent !== text) use.textContent = text;
     use.classList.toggle('long', text.length > 5);
     use.classList.toggle('reason', !!reason); // the longer reasons go on two lines
@@ -921,7 +928,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const thing = selected?.kind === 'pick' ? latest.items?.things.find((t) => String(t.id) === selected!.id) : undefined;
     use.setAttribute('aria-label', reason || (occupant ? controls.redBusyAria(ro.characters[occupant]) : action ? action.aria : selected?.kind === 'open'
       ? latest.items?.open.includes(selected.id) ? controls.shutPiece : controls.openPiece
-      : thing ? controls.pickItem(itemNames[thing.kind]) : !selected ? controls.use : selected.kind === 'thermostat'
+      : prying ? controls.breakOut : thing ? controls.pickItem(itemNames[thing.kind]) : !selected ? controls.use : selected.kind === 'thermostat'
       ? taped ? controls.untape : working ? controls.statOnHint : controls.heat : selected.kind === 'radiator' ? controls.radiator
       : selected.kind === 'light' ? state === 'off' ? controls.on : controls.off
       : selected.kind === 'hide' ? hidden ? controls.unhide : controls.hideHere
@@ -967,7 +974,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     updateAim(player, now);
     valve();
     world.view(camera.position, ghost ? undefined : yaw);
-    world.update(state, me);
+    world.update(state, me, action?.kind === 'place' && selected ? placeOf(selected.id).door : undefined);
     const guest = world.warm();
     if (guest) world.scene.add(guest);
     tone(renderer);

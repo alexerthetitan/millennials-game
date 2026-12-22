@@ -1,6 +1,6 @@
 // Which sound (shared/sound.ts) plays when: worked out from two snapshots in a row, so the phone and
 // the TV need no extra messages. Pure: the pages call play() with what this returns.
-import { HZ, REDROOM, SEARCH, SNATCH, type Character } from './constants.ts';
+import { HZ, REDROOM, SEARCH, SHUT, SNATCH, type Character } from './constants.ts';
 import { FRONT_OPEN, frontDoor, inRed, onStairs, RED, roomAt, doors } from './level/apartment.ts';
 import { digitSpot } from './level/digits.ts';
 import { hideout } from './level/hideouts.ts';
@@ -137,6 +137,8 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   if (tv?.kind === 'lock' && tv.open && prev?.kind === 'lock' && !prev.open) add('lockOpen', .8);
 
   const sebi = now.sebi, was = before.sebi;
+  // M-054: shut in, he bangs on the door: every screen hears it, near ones louder.
+  if (sebi?.bang && sebi.bang !== was?.bang) add('doorBang', Math.max(SHUT.least, near(ear, sebi, SHUT.range)));
   // His steps on the stairs, in every flat and on the TV: the warning that he is almost here.
   // M-053: on the floors they come up louder and louder, and fade when he goes.
   if (sebi?.state === 'Stairs' && !sebi.away) { if (now.tick % (HZ / 2) === 0) sebi.steps === undefined ? add('footstep', .8) : add('stairStep', sebi.steps); }

@@ -348,7 +348,8 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     return Math.max(.2, Math.min(1, (1 + rest) / (close + rest)));
   }
   let windowKey = '';
-  function update(state: Snapshot, me?: Character) {
+  /** `aim`: the door this phone's player would board up (props.ts). */
+  function update(state: Snapshot, me?: Character, aim?: string) {
     last = state;
     darkRooms = state.dark;
     if ((state.act === 3) !== horror) setHorror(state.act === 3);
@@ -374,7 +375,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     });
     for (const [id, stream] of streams) stream.mesh.visible = stream.on = state.water.includes(id);
     heat.update(state, roundNow());
-    props.update(state, roundNow(), me ? state.players.find((p) => p.character === me) : undefined);
+    props.update(state, roundNow(), me ? state.players.find((p) => p.character === me) : undefined, aim);
     tvs.update(state, horror);
     stairs?.update(state, roundNow());
     drunkUpdate(state);

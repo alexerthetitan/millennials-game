@@ -1,7 +1,8 @@
 # Run (unattended night run, 2026-12-22): M-054 item hints and item fixes · IN PROGRESS
 Card: vault Handoff/Task 54 - Item hints and item fixes.md. Base commit a1650eb. Not pushed. Choices: docs/DECISIONS.md, M-054. `logs/c.sh "message"` checks and commits.
-- Step 1 (who gets PLACE): DONE, 5ec87f7. Step 2 (private hints): DONE.
+- Step 1 (who gets PLACE): DONE, 5ec87f7. Step 2 (private hints): DONE, b79acc2. Step 3 (barricade on any door, jam, one Zara, no sweater item): DONE; its model leaves the GLB with step 5's rebuild.
 - Code: shared/level/picked.ts (what USE does with the picked item), server/hints.ts, `itemHints` in shared/strings.ro.ts, `takeHint()` in server/room.ts, event `hint`. Tests: tests/m054-hints.test.ts.
+- Barricade: `placeId()`, `shutBy()` in shared/level/items.ts; `boarded()`, `unboard()`, `fiddle()`, `unjam()` in server/items.ts; `shut()`, `shutOn()` in server/room.ts; `cut()`, `imprisoned()`, `freed()`, `banging()` and the state `Locked` in server/sebi.ts; `shut`, `bang` in the snapshot. Tests: tests/m054-barricade.test.ts.
 
 # Run (unattended night run, 2026-12-22): M-057 Sebi's possessed voice, new style · DONE
 Card: vault Handoff/Task 57 - Sebi's possessed voice, new style.md. Base commit 88ab8a2. Not pushed. Report: vault Codex/Reports/M-057 - report.md. Choices: docs/DECISIONS.md, M-057.

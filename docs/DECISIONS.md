@@ -780,3 +780,10 @@
 - "The same item at the same place": a build spot, or "here" for everything else, so walking a step with the plank does not repeat its line within 4 s. A line for a part that went in, or for something just picked up, always comes.
 - "Nu, nu": the character's own line, then the two shared ones, then their own again.
 - Floor 0 (our own flat with its front door already open) counts as home for the magazine, the coupon, his clothes, the remote and the fuse; the build spots stay off, as before. In the red room everything but the tea and the torch says "Asta e bună acasă, nu aici.".
+- Barricade: with one of its parts picked every door seen from the hall offers PLACE; once the plank is up, the other doors only answer "Scândura e la altă ușă.", so nails or a hammer in the hand must be put away to open another door. Socks or a coin at an unstarted door open the door as usual.
+- Shut in, Sebi drops what he was doing and goes to the door; a lecture in the kitchen, a player he is after in there, a lure in there and the thermostat on that room's wall come first. His rhythm stands still while he is at the door. Shut in with the thermostat he switches it off but does not carry it away. If the signs were on, they turn into the hunt.
+- Holding somebody by the ear he waits at a boarded door, from either side, until it gives; they stay in his hand (45 s at most). No second lecture place was invented for a boarded kitchen.
+- A vote for somebody behind a boarded door does not send him; a chase that ends behind one counts as lost.
+- B1 comes with his first bang, B2 and B3 later; behind a chain (step 5) he only bangs.
+- The jam is spent when he takes the thermostat off its wall another way and at the flip, also in the middle of its 30 s.
+- A player breaking out opens the door; when the time is up it stays shut and works again.

@@ -97,14 +97,14 @@ export const controls = {
   tvOn: 'TURN ON', fuseIn: 'PLACE',
   openPiece: 'Deschide', shutPiece: 'Închide', pickItem: (name: string) => 'Ia ' + name,
   placePart: (name: string) => 'Pune ' + name + ' aici', throwItem: (name: string) => 'Aruncă ' + name + ' pe jos',
-  giveTea: 'Dă-i ceaiul lui Sebi', askItem: (item: string) => 'Încearcă ' + item + ' aici', wearSweater: 'Îmbracă puloverul', remote: 'Pornește televizorul din sufragerie',
+  giveTea: 'Dă-i ceaiul lui Sebi', askItem: (item: string) => 'Încearcă ' + item + ' aici', remote: 'Pornește televizorul din sufragerie',
   fuse: 'Pune siguranța în tablou',
   inventory: 'Obiectele tale', slot: (name: string) => name + ' · atinge ca să-l alegi, ține apăsat ca să-l lași jos',
   emptySlot: 'Loc liber', full: 'Ai mâinile pline (5 obiecte)',
   noGraphics: 'Nu pot porni grafica 3D. Încearcă un browser cu WebGL 2.',
   loadingApartment: 'Se încarcă apartamentul…',
   // M-030 step 2: a tap on a radiator explains the hold; a disabled USE says why.
-  holdHint: 'Ține apăsat ca să deschizi robinetul',
+  holdHint: 'Ține apăsat ca să deschizi robinetul', breakOut: 'Ține apăsat ca să spargi scândurile',
   // M-030 step 6: a player's first round only, each once when it first matters.
   firstHints: { radiator: 'Ține apăsat USE pe calorifer 2,5 s', flicker: 'Luminile pâlpâie: ascunde-te!', dim: 'Lumina scade: ascunde-te!',
     item: 'Atinge USE ca să-l iei în geantă' },
@@ -304,7 +304,7 @@ export const monitor = {
     Lecture: 'Predică', Debate: 'Dezbatere', Distracted: 'Distras', EjectPlayer: 'Duce de ureche', Stare: 'Se uită fix',
     Check: 'Verifică ascunzătorile', Hunt: 'Vânează', Stuck: 'Blocat la vorbă',
     Carry: 'Duce termostatul', RedCheck: 'Verifică ușa roșie', Signs: 'Se uită după voi', Tea: 'Își face ceai', Ceiling: 'Pe tavan',
-    Relocate: 'Mută termostatul', Stairs: 'Urcă pe scară', Snatch: 'Fuge cu termostatul', Leave: 'Pleacă',
+    Relocate: 'Mută termostatul', Stairs: 'Urcă pe scară', Snatch: 'Fuge cu termostatul', Leave: 'Pleacă', Locked: 'Bate în ușă',
   },
   visible: 'Vede',
   knock: 'TOC! TOC!',
@@ -312,6 +312,8 @@ export const monitor = {
   // M-026, his rhythm.
   signs: 'Sebi se uită după voi',
   hunting: 'Sebi vă vânează!',
+  /** M-054: behind boards or a chain. */
+  shutIn: (room: string) => 'Sebi e închis în ' + room + '!',
   tea: (s: number) => 'Sebi își face ceai · liber ' + s + ' s',
   stuck: 'Sebi e blocat la vorbă · liber',
   draft: (rooms: string) => 'Geam deschis: ' + rooms,
@@ -469,7 +471,7 @@ export const voice: Record<string, string> = {
 /** M-027: the items (design "Fun pass" §7). */
 export const itemNames: Record<string, string> = {
   zara: 'revista Zara', cupon: 'cuponul Zara', haine: 'hainele lui Sebi', telecomanda: 'telecomanda', siguranta: 'siguranța',
-  lanterna: 'lanterna frontală', pulover: 'puloverul', ceai: 'ceaiul', scandura: 'scândura', cuie: 'cuiele', ciocan: 'ciocanul',
+  lanterna: 'lanterna frontală', ceai: 'ceaiul', scandura: 'scândura', cuie: 'cuiele', ciocan: 'ciocanul',
   cheie: 'cheia de calorifer', galeata: 'găleata', carpa: 'cârpa', banda: 'banda adezivă', moneda: 'moneda', guma: 'guma',
   ciorapi: 'ciorapii', ulei: 'uleiul', foarfeca: 'foarfeca',
   papuci: 'papucii de casă', bunica: 'telecomanda Bunicii', boiler: 'cheia de la boiler',

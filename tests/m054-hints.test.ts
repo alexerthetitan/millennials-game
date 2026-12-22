@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { doors, DOOR_ROOMS, heaters, landmarks, mountPoint, roomAt, type Point } from '../shared/level/apartment.ts';
-import { allTargets, buildPoint, BUILDS, fits, isPart, ITEM_KINDS, FLOOR_ITEMS, RECIPES, type BuildId, type ItemKind } from '../shared/level/items.ts';
+import { allTargets, buildPoint, BUILDS, fits, isPart, ITEM_KINDS, placeId, FLOOR_ITEMS, RECIPES, type BuildId, type ItemKind } from '../shared/level/items.ts';
 import { blocked, distanceTo } from '../shared/level/motion.ts';
 import { pickedUse } from '../shared/level/picked.ts';
 import { ITEMS } from '../shared/constants.ts';
@@ -89,12 +89,12 @@ function start() {
   room.tick();
   /** Stand 0.6 m in front of a spot, on free floor of the room it is used from, and press PLACE with `kind`. */
   const place = (id: BuildId, kind: ItemKind) => {
-    const at = buildPoint(id, 'sebi', mountPoint), look = around(at, 1, id === 'barricade' ? 'hall' : id === 'jam' ? 'sebi' : 'living')
-      .find((p) => allTargets(p, facing(p, at), { items: room.snapshot().items, selected: kind }).some((o) => o.kind === 'place' && o.id === id))!;
+    const target = placeId(id, id === 'barricade' ? 'gaming' : undefined), at = buildPoint(id, 'sebi', mountPoint), look = around(at, 1, id === 'barricade' ? 'hall' : id === 'jam' ? 'sebi' : 'living')
+      .find((p) => allTargets(p, facing(p, at), { items: room.snapshot().items, selected: kind }).some((o) => o.kind === 'place' && o.id === target))!;
     alex.pose = { ...look, yaw: facing(look, at) };
     alex.items = [kind];
     inside.noises.length = 0;
-    room.use('one', { kind: 'place', yaw: alex.pose.yaw, id, slot: 0 });
+    room.use('one', { kind: 'place', yaw: alex.pose.yaw, id: target, slot: 0 });
     return { line: room.takeHint('one'), clank: inside.noises.some((n) => n.kind === 'clank'), kept: alex.items.length === 1 };
   };
   const item = (kind: ItemKind, at: Point = landmarks.patrol.hall) => {
@@ -149,7 +149,7 @@ test('a part that does not belong clanks and says "nu, nu", once per 4 s; the li
 test('an item with nothing to do here has its line, and a player who cannot answer gets none', () => {
   const t = start();
   for (const kind of KINDS) {
-    if (['zara', 'cupon', 'haine', 'papuci', 'pulover'].includes(kind)) continue; // they work anywhere at home
+    if (['zara', 'cupon', 'haine', 'papuci'].includes(kind)) continue; // they work anywhere at home
     if (kind === 'bunica') t.inside.items.oldTv = { x: 0, z: 0, since: 0 };
     if (kind === 'boiler') (t.inside.round as { temperature: number }).temperature = 23;
     t.wait(ITEMS.hintTicks);
@@ -184,6 +184,6 @@ test('the lines: one for every item, none names a whole recipe or how many parts
     assert.ok((itemHints.builds[id].missing as Record<string, Record<string, string[]>>)[part]?.[next]?.length, `${id}: ${part} before ${next}`);
   }
   for (const kind of KINDS) {
-    if (!['zara', 'cupon', 'haine', 'papuci', 'pulover'].includes(kind)) assert.ok(itemHints.notHere[kind], kind);
+    if (!['zara', 'cupon', 'haine', 'papuci'].includes(kind)) assert.ok(itemHints.notHere[kind], kind);
   }
 });

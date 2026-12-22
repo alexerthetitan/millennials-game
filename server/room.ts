@@ -14,7 +14,7 @@ import { hitAt, LIFT, LIFT_CLEAR, offWay, placeOn, standStill, type LiftView } f
 import { lineSeconds } from '../shared/voice-lines.ts';
 import { itemHints } from '../shared/strings.ro.ts';
 import { MODES, modeById, type Mode } from '../shared/modes.ts';
-import { allTargets, BARRICADE_DOOR, BLEED_ROOM, buildPoint, containerById, containers, fits, fusePoint, TRAP_ROOM, type BuildId, type ItemKind } from '../shared/level/items.ts';
+import { allTargets, BLEED_ROOM, buildPoint, containerById, containers, fits, fusePoint, placeOf, TRAP_ROOM, type BuildId, type ItemKind } from '../shared/level/items.ts';
 import { CHARACTERS, CHECK, degreeTicksFor, GHOST, HABIT, HEAT, HZ, ITEMS, LOADING_MS, LURE, NOTEBOOK, PUZZLE, REDROOM, RESERVE_MS, RUN, SEARCH, SNATCH, LAST, STAIRS, STARS, WALK_SPEED, type Character } from '../shared/constants.ts';
 import { frontDoor, CLOTHES_FROM, doors, FRONT_OPEN, furniture, heaters, inRed, LANDING, landmarks, mountPoint, NO_DOORS, onStairs, RED, roomAt, rooms, spawns, stairPoints, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { inSweep, openLeaves, SWING_MS } from '../shared/level/swing.ts';
@@ -766,9 +766,9 @@ export class Room {
 
   /** M-027: doors nobody opens right now (a barricade holding). */
   private get locked(): string[] {
-    const barricade = this.items.builds.get('barricade')!;
+    const boards = this.items.boarded(this.round.elapsed);
     // M-051: nor the bathroom of floor 1, before the unicorn has had enough.
-    return [...barricade.until !== undefined && barricade.until > this.round.elapsed ? [BARRICADE_DOOR] : [], ...this.rainbow && !this.rainbow.open ? ['bath'] : []];
+    return [...boards ? [boards] : [], ...this.rainbow && !this.rainbow.open ? ['bath'] : []];
   }
 
   private get rainbow() { const puzzle = this.climb?.puzzle; return puzzle instanceof Rainbow ? puzzle : undefined; }
@@ -845,6 +845,7 @@ export class Room {
       red: { thermostat: this.red.thermostat, cracks: this.red.found.length, alarm: this.red.alarm, occupied: this.redOccupied(),
         rip: () => {
           this.red.thermostat = 'sebi';
+          this.items.unjam();
           // M-026: wherever it hung (or was being moved to), off the wall it comes; it goes back up on his wall.
           this.stat = { ...this.stat, room: 'sebi', carried: false, tape: 0, last: this.stat.room };
         }, place: () => { this.red.thermostat = 'ice'; } },
@@ -940,6 +941,8 @@ export class Room {
       player.pose = { ...redPoints.entry, yaw: Math.PI / 2 };
       player.input = undefined;
       this.red.opened = true;
+      // M-054: nothing may keep him from it, or them from the way back.
+      this.items.unboard();
     }
     if (kind === 'clue') {
       if (this.red.drawn.includes(id)) { if (!this.red.found.includes(id) && this.red.thermostat === 'ice') this.red.found.push(id); }
@@ -988,6 +991,7 @@ export class Room {
     const how = !this.sebi || this.sebi.frozen() || this.sebi.lecture || !!he && ['Lecture', 'Debate', 'Stuck'].includes(he.state) ? 'dark' : 'snatch';
     this.climb = { floor: 0, since: now, entered: false, adita: new Drunk(), hurried: 0, taken: { tick: now, how }, search: 0, odd: [], quiet: now };
     this.climb.adita.move('floor', now);
+    this.items.unboard();
     this.round.extra += STAIRS.clockTicks;
     this.sebi?.spare(CHARACTERS, now + SNATCH.truceTicks);
     if (how === 'dark') { this.vanish(); return; }
@@ -1508,9 +1512,12 @@ export class Room {
   /** M-030 step 2: the hold keeps counting on the radiator it started on while that one is still a target in front
    *  (small steps and turns are fine); only then the best radiator (or the taped thermostat) in view. */
   private holdTarget(player: Session, targets: ReturnType<typeof targetsInView>) {
-    const holdable = targets.filter((t) => t.kind === 'radiator' || t.kind === 'search' || t.kind === 'thermostat' && this.stat.tape > 0);
-    return holdable.find((t) => player.valve?.on === 'radiator:' + t.id || player.valve?.on === 'search' && t.kind === 'search') ?? holdable[0];
+    const holdable = targets.filter((t) => t.kind === 'radiator' || t.kind === 'search' || t.kind === 'thermostat' && this.stat.tape > 0 || t.kind === 'door' && this.shutOn(player, t.id));
+    return holdable.find((t) => player.valve?.on === t.kind + ':' + t.id || player.valve?.on === 'search' && t.kind === 'search') ?? holdable[0];
   }
+
+  /** M-054: the boards on the door of the room this player is in: held, they give from inside. */
+  private shutOn(player: Session, door: string) { return roomAt(player.pose) === door && !inRed(player.pose) && !onStairs(player.pose) && this.items.boarded(this.round.elapsed) === door; }
 
   /** M-026: USE held on a closed radiator's valve opens it after HEAT.valveTicks; held on the taped thermostat it pulls
    *  the tape off. The hold must stay on the same target with a live input stream; letting go starts over. */
@@ -1520,7 +1527,7 @@ export class Room {
         && player.character !== frozen && this.round.elapsed - (player.lastInput ?? 0) <= HZ / 4
         // Any valid hold target in view, not just the top one: the phone picked it from its own predicted pose.
         ? this.holdTarget(player, allTargets(player.pose, player.input.yaw, this.scene(player))) : undefined;
-      const on = target?.kind === 'radiator' ? 'radiator:' + target.id
+      const on = target?.kind === 'radiator' || target?.kind === 'door' ? target.kind + ':' + target.id
         : target?.kind === 'search' ? 'search' : target?.kind === 'thermostat' && this.stat.tape > 0 ? 'tape' : undefined;
       if (!on) { player.valve = undefined; continue; }
       const ticks = player.valve?.on === on ? player.valve.ticks + 1 : 1;
@@ -1537,6 +1544,11 @@ export class Room {
         const cut = player.items?.includes('foarfeca') ? HEAT.untapeTicks / HEAT.scissorsTicks : 1;
         this.stat.tape = Math.max(0, this.stat.tape - cut);
         if (!this.stat.tape) player.valve = undefined;
+      } else if (target!.kind === 'door') {
+        if (ticks < ITEMS.breakTicks) continue;
+        player.valve = undefined;
+        this.items.unboard();
+        this.closed = this.closed.filter((id) => id !== target!.id);
       } else if (ticks >= HEAT.valveTicks) {
         const room = target!.id as RoomId;
         if (!this.open.includes(room)) { this.open.push(room); this.openedAt.set(room, this.round.elapsed); }
@@ -1571,15 +1583,17 @@ export class Room {
     }
     const part = items[slot ?? -1];
     if (!part) return;
-    const build = id as BuildId;
+    const { build, door } = placeOf(id);
     const spot = this.items.builds.get(build);
     // Done or working right now: nothing goes in, and nothing clanks (review M-027).
     if (!spot || spot.done || spot.until !== undefined) return;
-    const at = buildPoint(build, this.stat.room, mountPoint);
+    const at = buildPoint(build, this.stat.room, mountPoint, door);
     const hints = (player.hints ??= new Hints());
-    if (!this.items.place(build, part)) {
+    if (!this.items.place(build, part, door)) {
       // Pressed again at once: nothing, and no second clank either (M-054).
-      if (!hints.fresh(part, build, now)) return;
+      if (!hints.fresh(part, id, now)) return;
+      // The plank is on another door.
+      if (door && spot.door !== undefined && spot.door !== door) { hints.say(itemHints.otherDoor); return; }
       // A right part too early only says what is missing. One that does not belong there clanks, and Sebi hears it.
       if (fits(build, part)) { hints.missing(build, part, spot.n); return; }
       this.items.clank = { ...at, tick: now };
@@ -1590,7 +1604,7 @@ export class Room {
     items.splice(slot!, 1);
     const last = this.items.complete(build);
     hints.went(build, part, last);
-    if (last) this.build(build);
+    if (last && this.build(build) === 'inside') hints.say(itemHints.shutIn);
   }
 
   /** Everything in someone's bag falls on the floor around them (caught for good, or gone from the room). */
@@ -1611,22 +1625,28 @@ export class Room {
     player.items = [];
   }
 
-  /** A build's last part went in: it works. */
-  private build(id: BuildId) {
+  /** A build's last part went in: it works. `inside`: the boards shut Sebi in. */
+  private build(id: BuildId): 'inside' | undefined {
     const b = this.items.builds.get(id)!, now = this.round.elapsed;
     if (id === 'bleed') { b.done = true; return; }
-    if (id === 'trap') { b.until = Number.MAX_SAFE_INTEGER; return; }
-    b.until = now + (id === 'barricade' ? ITEMS.barricadeTicks : ITEMS.jamTicks);
-    if (id === 'barricade' && !this.closed.includes(BARRICADE_DOOR)) {
-      this.closed.push(BARRICADE_DOOR);
-      // Nobody stays inside the leaf that just shut, Sebi neither (review M-027).
-      for (const s of this.sessions.values()) if (s.character && !s.hidden) Object.assign(s.pose, freeNear(s.pose, this.closed));
-      if (this.sebi) {
-        const pose = this.sebi.snapshot();
-        const free = freeNear({ x: pose.x, z: pose.z }, this.closed);
-        if (free.x !== pose.x || free.z !== pose.z) this.sebi.place(free);
-      }
-    }
+    // The trap waits for him, and so does the jam (M-054: its time starts when he tries the switch).
+    if (id === 'trap' || id === 'jam') { b.until = Number.MAX_SAFE_INTEGER; return; }
+    this.shut(b.door!);
+    const inside = this.sebi?.room === b.door && !inRed(this.sebi!.snapshot());
+    b.until = now + (inside ? ITEMS.shutInTicks : ITEMS.barricadeTicks);
+    return inside ? 'inside' : undefined;
+  }
+
+  /** M-054: this door shuts now, whoever stands in it: they step out of its opening first, Sebi too (review M-027). */
+  private shut(id: string) {
+    if (this.closed.includes(id)) return;
+    const box = doors.find((door) => door.id === id)!.box, closed = [...this.closed, id];
+    const inIt = (at: Point) => distanceTo(at, box) < RADIUS;
+    for (const s of this.sessions.values()) if (s.character && !s.hidden && !s.ghost && inIt(s.pose)) Object.assign(s.pose, freeNear(s.pose, closed));
+    const he = this.sebi?.snapshot();
+    if (he && inIt(he)) this.sebi!.place(freeNear({ x: he.x, z: he.z }, closed));
+    // Somebody behind its leaf with nowhere to step: it shuts all the same.
+    if (!this.slamDoor(id)) { this.closed.push(id); this.slam = id; }
   }
 
   /** M-027: the picked item (bottom bar slot `slot`) used where the player stands, or dropped. */
@@ -1688,12 +1708,6 @@ export class Room {
       this.sebi?.stun(ITEMS.stunTicks);
       return;
     }
-    if (kind === 'pulover') {
-      if ((player.sweaterUntil ?? 0) <= now) return;
-      used();
-      player.sweaterUntil = undefined;
-      return;
-    }
     not(notHere[kind]);
   }
 
@@ -1734,10 +1748,10 @@ export class Room {
     const jam = this.items.builds.get('jam')!;
     return {
       open: this.open, thermostat: this.stat, mounted: this.mounted,
-      jammed: jam.until !== undefined && jam.until > this.round.elapsed,
+      jammed: jam.until !== undefined && jam.until > this.round.elapsed, fiddle: () => this.items.fiddle(this.round.elapsed),
       close: (room) => { this.open = this.open.filter((r) => r !== room); this.openedAt.delete(room); },
       off: () => { this.stat.on = false; },
-      lift: () => { this.stat.last = this.stat.room; this.stat.carried = true; },
+      lift: () => { this.items.unjam(); this.stat.last = this.stat.room; this.stat.carried = true; },
       mount: (room, tape) => {
         this.stat = { ...this.stat, room, carried: false, on: false, tape: tape ? HEAT.untapeTicks : 0,
           shown: this.round.elapsed + HEAT.shownTicks };
@@ -1748,6 +1762,8 @@ export class Room {
   /** 16 °C: the power goes (every room dark, switches dead), Sebi stares into the camera, every screen gets the static. */
   private flip() {
     this.dark = rooms.map((room) => room.id);
+    this.items.unjam();
+    if (this.items.boarded(this.round.elapsed) === RED.door) this.items.unboard();
     // Andrei's door turns red and stays shut: whoever is in his room is put out in the hall first.
     if (!this.closed.includes(RED.door)) this.closed.push(RED.door);
     const leaf = doors.find((door) => door.id === RED.door)!.box;
@@ -1789,7 +1805,7 @@ export class Room {
         ...(ghost && this.phase === 'playing' ? { ghost, knockIn: left(knockAt), pingIn: left(pingAt), ...(helpedAt !== undefined && helpedAt === this.climb?.since ? { helped: true } : {}) } : {}),
         ...(exiting && this.phase === 'playing' ? { exiting: Math.min(1, exiting / REDROOM.exitTicks) } : {}),
         ...(valve && this.phase === 'playing' ? { valve: Math.min(1, valve.on === 'tape'
-          ? 1 - this.stat.tape / HEAT.untapeTicks : valve.on === 'search' ? 1 - (this.climb?.search ?? 0) / SEARCH.holdTicks : valve.ticks / HEAT.valveTicks) } : {}),
+          ? 1 - this.stat.tape / HEAT.untapeTicks : valve.on === 'search' ? 1 - (this.climb?.search ?? 0) / SEARCH.holdTicks : valve.ticks / (valve.on.startsWith('door:') ? ITEMS.breakTicks : HEAT.valveTicks)) } : {}),
         ...(this.phase === 'playing' && (sweaterUntil ?? 0) > this.round.elapsed ? { sweater: true } : {}),
         ...(this.phase === 'playing' && items?.length ? { items: [...items], ...(items.includes('lanterna') ? { torch: true } : {}) } : {}) }];
     });

@@ -1,4 +1,4 @@
-import { ACTS, CHECK, CYCLE, EJECT, HABIT, HEAR, HEAT, HUNT, HZ, ITEMS, LECTURE, LURE, REDROOM, SEBI, SNATCH, STAIRS, SWEEP, TALK, VOTE, HORROR, type Act, type Character } from '../shared/constants.ts';
+import { ACTS, CHECK, CYCLE, EJECT, HABIT, HEAR, HEAT, HUNT, HZ, ITEMS, LECTURE, LURE, REDROOM, SEBI, SHUT, SNATCH, STAIRS, SWEEP, TALK, VOTE, HORROR, type Act, type Character } from '../shared/constants.ts';
 import { isPossessed, LINE_SECONDS, lineSeconds } from '../shared/voice-lines.ts';
 import { Lecture, TakeDeck, type Outcome } from './lecture.ts';
 import { fromHinge } from '../shared/level/swing.ts';
@@ -24,8 +24,9 @@ export interface HeatControls {
   off(): void;
   lift(): void;
   mount(room: RoomId, tape: boolean): void;
-  /** M-027: the players jammed it (a coin and gum in the switch): he cannot switch it off. */
+  /** M-027: the players jammed it (a coin and gum in the switch): he cannot switch it off. M-054: `fiddle`: he tries. */
   jammed?: boolean;
+  fiddle?(): void;
 }
 
 /** A sound Sebi can walk toward. `loud` ones (a radiator knock, a creak) carry through the whole flat. */
@@ -97,6 +98,9 @@ export const UNANIMOUS_LINE = 'V3';
 /** M-026 step 7: when he takes the thermostat off the wall, and when he tapes it somewhere else. */
 export const MOVE_LINES = ['T1', 'T3'] as const;
 export const TAPE_LINE = 'T2';
+/** M-054: shut in behind boards (B1 comes with the first bang), and the thermostat that does not switch off. */
+export const SHUT_LINES = ['B2', 'B3'] as const;
+export const JAM_LINES = ['J1', 'J2'] as const;
 
 /** What Sebi reads and changes each tick: the round, doors, lights and windows (he opens doors on his way, turns
  *  lights off and opens windows as habits), the sounds of this tick, and the players he could see (hidden ones are
@@ -111,8 +115,10 @@ export interface World {
   burned: string[];
   noises: Noise[];
   lures: Lure[];
-  /** M-027: doors barricaded shut: he cannot open them (he waits at one, or hunts elsewhere). */
+  /** M-027: doors barricaded shut: he cannot open them (he waits at one, or hunts elsewhere; M-054: from inside he bangs on
+   *  it). `chained`: the one held by a chain, not by boards. */
   locked?: string[];
+  chained?: string;
   /** He has dealt with the lure: the clothes are picked up, the light or the water is off. */
   fix(lure: Lure): void;
   players: Player[];
@@ -204,6 +210,12 @@ export class Sebi {
   private ownRoomNext = false;
   /** M-027: doors barricaded shut this tick. */
   private locked: string[] = [];
+  /** M-054: shut in: the room, what he was on his way to do (he goes on with it when the door gives), at the door already,
+   *  ticks to the next bang, the latest one, and how many so far. */
+  private pen?: RoomId;
+  private held?: { state: SebiState; end: Point };
+  private blocked = false;
+  private bang = { left: 0, tick: 0, n: 0 };
   private cycles = 0;
   /** Where the players are (connected, not hidden): a hunt heads for their rooms. */
   private prey: Point[] = [];
@@ -268,7 +280,8 @@ export class Sebi {
   /** While he deals with a player, alerts and the heating wait until he is done. */
   private get busy() {
     return this.state === 'EjectPlayer' || this.state === 'Lecture' || this.state === 'Stare' || this.state === 'Carry'
-      || this.state === 'Relocate' || this.state === 'Ceiling' || this.state === 'Stairs' || this.state === 'Snatch';
+      || this.state === 'Relocate' || this.state === 'Ceiling' || this.state === 'Stairs' || this.state === 'Snatch'
+      || this.state === 'Locked' && (this.held?.state === 'Carry' || this.held?.state === 'Relocate');
   }
   /** Reading the gas bill at the kitchen table: the announced safe window, nothing pulls him away. */
   private get reading() { return this.state === 'Routine' && this.arrived && this.destination.activity === 'bill'; }
@@ -349,6 +362,8 @@ export class Sebi {
     blame: new Pool(BLAME_LINES, () => this.random()),
     unanimous: new Pool([UNANIMOUS_LINE], () => this.random()),
     fake: new Pool(FAKE_LINES, () => this.random()),
+    shut: new Pool(SHUT_LINES, () => this.random(), true),
+    jam: new Pool(JAM_LINES, () => this.random(), true),
   };
   /** M-029 step 4: the ceiling moments so far, the one under way (its room, the camera's heading, ticks up there). */
   ceilings = 0;
@@ -373,7 +388,7 @@ export class Sebi {
    *  Act 3: someone lingering at the red door hears X5. */
   private mutter(world: World) {
     const now = world.round.elapsed, act = world.round.act;
-    if (this.sweep || this.freeTalk || this.cycle !== 'calm' || this.busy || this.reading || this.state === 'Signs' || now < this.idleAt) return;
+    if (this.sweep || this.freeTalk || this.pen || this.cycle !== 'calm' || this.busy || this.reading || this.state === 'Signs' || now < this.idleAt) return;
     const players = world.players.filter((p) => p.connected);
     // X5 is news: it waits only for his sentence (and the 4-minute rule), not the budget.
     if (act === 3 && now >= this.quietUntil) {
@@ -392,7 +407,7 @@ export class Sebi {
 
   /** M-029 step 4 (§8): off to a room (one with a player in it if he can), to a spot in front of its camera. */
   private climb(world: World) {
-    const flat = rooms.map((room) => room.id).filter((id) => id !== RED.door && id !== this.lockedRoom());
+    const flat = rooms.map((room) => room.id).filter((id) => id !== RED.door && !this.cutOff(id));
     const warm = [...new Set(world.players.filter((p) => p.connected && !inRed(p)).map((p) => roomAt(p)))].filter((id) => flat.includes(id));
     const options = (warm.length ? warm : flat).filter((id) => feeds.some((f) => f.id === id));
     const room = options[Math.floor(this.random() * options.length)];
@@ -456,7 +471,7 @@ export class Sebi {
   private fake(world: World) {
     const now = world.round.elapsed;
     // M-053: not on the floors either: his hunt lines are the warning there.
-    if (world.round.act !== 3 || this.sweep || this.freeTalk || now < this.fakedAt + HORROR.fakeTicks || now < this.quietUntil) return;
+    if (world.round.act !== 3 || this.sweep || this.pen || this.freeTalk || now < this.fakedAt + HORROR.fakeTicks || now < this.quietUntil) return;
     // Never right on top of another line of his: it must sound like a second voice, not his next sentence.
     if (now < this.lineAt + TALK.fakeGapTicks) return;
     if (this.busy || this.reading || inRed(this.pose) || this.random() * HORROR.fakeMeanTicks >= 1) return;
@@ -507,6 +522,8 @@ export class Sebi {
 
   /** The rhythm (fun pass B). Runs every tick before his state machine. */
   private rhythm(world: World) {
+    // M-054: behind a barricaded door his time stands still.
+    if (this.state === 'Locked') return;
     if (this.sweep) { this.sweeping(); return; }
     const now = world.round.elapsed, act = world.round.act;
     if (this.cycleLeft > 0) this.cycleLeft--;
@@ -582,7 +599,7 @@ export class Sebi {
 
   /** "Ia-l la vorbă": a player walked up to him and asked for it. He takes the ear on the spot. */
   talk(player: Player) {
-    if (!this.approachable || Math.hypot(player.x - this.pose.x, player.z - this.pose.z) > LECTURE.talk) return false;
+    if (!this.approachable || this.cut(player) || Math.hypot(player.x - this.pose.x, player.z - this.pose.z) > LECTURE.talk) return false;
     this.startChase(player);
     this.grab(player);
     this.asked = true;
@@ -694,7 +711,8 @@ export class Sebi {
 
   /** He goes for a player's ear: seen in his room, seen pranking, seen at all in the horror act, found hiding. */
   private startChase(player: Player) {
-    this.resumeThermostat = this.state === 'GoToThermostat';
+    this.resumeThermostat = this.state === 'GoToThermostat' || this.state === 'Locked' && this.held?.state === 'GoToThermostat';
+    this.held = undefined;
     this.check = this.lure = undefined;
     this.state = 'EjectPlayer';
     this.target = player.character;
@@ -714,7 +732,7 @@ export class Sebi {
    *  errand, in his tea, stunned, or sparing them. */
   call(player: Player, unanimous: boolean) {
     const now = this.lastTick;
-    if (!this.ejects || this.busy || this.reading || this.cycle === 'release' || this.stunned > 0 || this.state === 'RedCheck' || this.state === 'Leave' || inRed(this.pose) || this.barred.includes(roomAt(player))
+    if (!this.ejects || this.busy || this.reading || this.cycle === 'release' || this.stunned > 0 || this.state === 'RedCheck' || this.state === 'Leave' || inRed(this.pose) || this.cut(player) || this.barred.includes(roomAt(player))
       || (this.spared.get(player.character) ?? 0) > now) return false;
     this.check = this.lure = undefined;
     this.startChase(player);
@@ -780,7 +798,8 @@ export class Sebi {
    *  then he looks where he saw them last (and, from act 2, into the hiding spot they slipped into). */
   private chase(world: World) {
     const player = world.players.find((p) => p.character === this.target);
-    const barred = !!player && !!world.barred?.includes(roomAt(player));
+    // M-054: nor through a barricaded door.
+    const barred = !!player && (!!world.barred?.includes(roomAt(player)) || this.cut(player));
     const visible = !!player?.connected && !barred && (this.called || this.sight(player, world));
     if (player && visible) this.lastSeen = { x: player.x, z: player.z };
     this.lost = visible ? 0 : this.lost + 1;
@@ -788,7 +807,7 @@ export class Sebi {
       // He knows the hiding spot only if he watched them crawl in (he saw them a tick ago).
       // A player the vote named who hides is not looked for (he only knew where they stood, review M-028).
       const spot = !this.called && this.target && this.lost <= 1 && world.hiding(this.target);
-      const seenAt = this.lastSeen;
+      const seenAt = this.lastSeen && !this.cut(this.lastSeen) ? this.lastSeen : undefined;
       if (this.sweep) {
         // M-053: a last look where he saw them, then he goes.
         this.resume(world, true);
@@ -838,6 +857,7 @@ export class Sebi {
    *  the spot farthest from them, never on top of someone the flip just put out in the hall). */
   flip(spots: Point[] = [redPoints.hall], players: Point[] = []) {
     this.resumeThermostat = false;
+    this.held = undefined;
     this.target = null;
     this.holding = false;
     this.trail = [];
@@ -866,8 +886,8 @@ export class Sebi {
   /** M-032: the group went up a floor. Whatever he was doing ends; he is a floor below and gets here in `ticks`,
    *  hunting. */
   follow(ticks: number = STAIRS.followTicks) {
-    this.sweep = undefined;
-    this.warned = false;
+    this.sweep = this.held = this.pen = undefined;
+    this.warned = this.blocked = false;
     this.resumeThermostat = this.holding = this.brewing = this.called = false;
     this.target = null;
     this.lecture = this.check = this.lure = this.moving = this.ceiling = this.queued = undefined;
@@ -911,7 +931,7 @@ export class Sebi {
     sweep.left = SWEEP.searchTicks;
     sweep.checks = 0;
     sweep.over = false;
-    const flat = rooms.map((room) => room.id).filter((id) => id !== RED.door && id !== this.lockedRoom() && !world.barred?.includes(id));
+    const flat = rooms.map((room) => room.id).filter((id) => id !== RED.door && !this.cutOff(id) && !world.barred?.includes(id));
     const pick = (from: readonly RoomId[]) => from[Math.floor(this.random() * from.length)];
     const warm = [...new Set((world.about ?? []).map((p) => onStairs(p) ? 'hall' as RoomId : roomAt(p)))];
     const next = flat.filter((id) => [...DOOR_ROOMS.values()].some((sides) => sides.includes(id) && sides.some((side) => side !== id && warm.includes(side))));
@@ -937,7 +957,7 @@ export class Sebi {
     const sweep = this.sweep!;
     this.check = this.lure = undefined;
     let room: RoomId | undefined;
-    if (!sweep.over && sweep.left > 0) do room = sweep.rooms.shift(); while (room && (this.barred.includes(room) || room === this.lockedRoom()));
+    if (!sweep.over && sweep.left > 0) do room = sweep.rooms.shift(); while (room && (this.barred.includes(room) || this.cutOff(room)));
     if (!room) { this.leaveFloor(); return; }
     this.huntRoom = room;
     this.pause = SWEEP.lookTicks;
@@ -1057,7 +1077,7 @@ export class Sebi {
   private relocate(world: World) {
     const stat = world.heat!.thermostat;
     const options = rooms.map((room) => room.id)
-      .filter((id) => id !== stat.room && id !== stat.last && !(world.round.act === 3 && id === RED.door));
+      .filter((id) => id !== stat.room && id !== stat.last && !(world.round.act === 3 && id === RED.door) && !this.cutOff(id));
     this.moving = options[Math.floor(this.random() * options.length)] ?? 'kitchen';
     world.heat!.lift();
     this.sayFrom(this.pools.move, world.round.elapsed, 'news');
@@ -1153,12 +1173,14 @@ export class Sebi {
 
   /** A lure pulls him off his routine (not off an alert, a check in progress or a player he is dealing with). */
   private tempt(world: World) {
-    if (this.state !== 'Routine' && this.state !== 'Hunt' && this.state !== 'Investigate') return;
+    // M-054: shut in, what is in there with him still works.
+    if (this.state !== 'Routine' && this.state !== 'Hunt' && this.state !== 'Investigate'
+      && !(this.state === 'Locked' && !this.busy && this.held?.state !== 'GoToThermostat')) return;
     const now = world.round.elapsed;
     if (now < this.lureFree) return;
     // A light is seen from across a room; an open radiator only from where he could see a player (M-026).
     const lure = world.lures.find((l) => now - l.since >= LURE.delayTicks && now >= (this.lureAt[l.kind] ?? 0)
-      && !this.behindLock(l)
+      && !this.cut(l)
       && (!l.look || l.look.some((point) => sees(this.pose, point, world.closed, l.kind === 'radiator' ? world.dark : [],
         l.kind === 'radiator' ? undefined : LURE.lightSight))));
     if (!lure) return;
@@ -1199,13 +1221,56 @@ export class Sebi {
     return LURE.fixTicks;
   }
 
-  /** M-027: the room behind a barricaded door (from where he stands). */
-  private lockedRoom(): RoomId | undefined {
-    return this.locked.length ? this.locked.map((id) => id as RoomId).find((id) => roomAt(this.pose) !== id) : undefined;
+  /** M-027, M-054: a barricaded door between him and `room`: its own, or the one of the room he is shut in (every room has
+   *  exactly one door, onto the hall). */
+  private cutOff(room: RoomId) {
+    const here = inRed(this.pose) || onStairs(this.pose) ? 'hall' : roomAt(this.pose);
+    return room !== here && (this.locked.includes(room) || this.locked.includes(here));
   }
-  private behindLock(at: Point) {
-    const room = this.lockedRoom();
-    return !!room && roomAt(at) === room;
+  cut(at: Point) { return !!this.locked.length && this.cutOff(inRed(at) || onStairs(at) ? 'hall' : roomAt(at)); }
+
+  // ── M-054: shut in ─────────────────────────────────────────────────────────────────────────────────────────────
+  /** Every tick: is he behind boards or a chain? Then he drops what he was doing and goes to the door; what he can finish in
+   *  there (a lecture in the kitchen, a player he is after, a lure, the thermostat) comes first. Once it gives he goes on. */
+  private imprisoned(world: World) {
+    const here = inRed(this.pose) || onStairs(this.pose) ? 'hall' : roomAt(this.pose);
+    this.pen = this.locked.includes(here) ? here : undefined;
+    if (this.state === 'Locked') { if (!this.pen) this.freed(world); return; }
+    if (!this.pen || this.holding || this.state === 'Lecture' || this.state === 'Stare' || this.state === 'EjectPlayer') return;
+    const idle = this.state === 'Routine' || this.state === 'Hunt' || this.state === 'Investigate' || this.state === 'Signs' || this.state === 'Tea';
+    if (!idle && !this.path.some((p) => roomAt(p) !== here)) return;
+    // He was about to look for them: whoever is in there with him has had the warning.
+    if (this.cycle === 'signs') { this.cycle = 'hunt'; this.cycleLeft = this.span(CYCLE.hunt); }
+    this.held = { state: this.state, end: this.path.at(-1) ?? { x: this.pose.x, z: this.pose.z } };
+    this.state = 'Locked';
+    this.bang = { ...this.bang, left: 0, n: 0 };
+    this.path = route(this.pose, landmarks.patrol.hall);
+  }
+
+  /** The door gave: on with what he was on his way to. On a floor he has had enough. */
+  private freed(world: World) {
+    const held = this.held;
+    this.held = undefined;
+    this.blocked = false;
+    if (this.sweep) { this.leaveFloor(); return; }
+    if (held?.state === 'GoToThermostat') { this.travel('GoToThermostat', this.dial(world)); return; }
+    if (held && ['Carry', 'Relocate', 'RedCheck', 'Ceiling', 'Distracted', 'Check'].includes(held.state)) {
+      this.state = held.state;
+      this.path = route(this.pose, held.end);
+      return;
+    }
+    this.lure = undefined;
+    this.carryOn(world);
+  }
+
+  /** At the shut door, from inside: a bang every 3 to 5 s, and what he thinks of the boards. */
+  private banging(world: World) {
+    if (!this.pen || !this.blocked || this.state !== 'Locked' && !this.holding || --this.bang.left > 0) return;
+    const now = world.round.elapsed;
+    this.bang = { left: this.span(SHUT.bang), tick: now, n: this.bang.n + 1 };
+    if (world.chained === this.pen || this.holding) return;
+    if (this.bang.n === 1) this.say('B1', now, 0, 'urgent');
+    else if (this.bang.n % 2) this.sayFrom(this.pools.shut, now, 'news');
   }
 
   /** Walk toward the loudest thing he can hear: running from act 2 on (further in act 3), loud noises always. */
@@ -1216,7 +1281,7 @@ export class Sebi {
     for (const noise of world.noises) {
       const distance = Math.hypot(noise.x - this.pose.x, noise.z - this.pose.z);
       if (!noise.loud && distance > Math.max(range, noise.range ?? 0)) continue;
-      if (this.behindLock(noise) || world.barred?.includes(roomAt(noise))) continue;
+      if (this.cut(noise) || world.barred?.includes(roomAt(noise))) continue;
       if (distance < nearest) { best = noise; nearest = distance; }
     }
     if (best) this.investigate(best);
@@ -1227,7 +1292,7 @@ export class Sebi {
   private startCheck(room: RoomId, world: World) {
     // M-027: after his clothes were taken from his drawer, he looks in his own room first.
     if (this.ownRoomNext && !this.sweep) { this.ownRoomNext = false; room = 'sebi'; }
-    if (this.lockedRoom() === room) return false;
+    if (this.cutOff(room)) return false;
     // The red room has its own look (RedCheck); roomAt() there names the sealed room behind the door.
     if (inRed(this.pose) || world.round.act === 3 && room === RED.door) return false;
     const near = (id: string) => {
@@ -1285,7 +1350,7 @@ export class Sebi {
     if (this.sweep) { this.nextRoom(); return; }
     // Andrei's room is behind the red door in act 3: not part of the flat any more.
     const here = roomAt(this.pose);
-    const flat = rooms.map((room) => room.id).filter((id) => (id !== RED.door || this.act < 3) && id !== this.lockedRoom());
+    const flat = rooms.map((room) => room.id).filter((id) => (id !== RED.door || this.act < 3) && !this.cutOff(id));
     const options = flat.filter((id) => id !== here);
     // M-026: a hunt heads for a room where a player is (he knows the flat's noises), his own included; otherwise any
     // other room.
@@ -1335,16 +1400,19 @@ export class Sebi {
 
   private walk(closed: string[], sealed: boolean, speed = this.speed) {
     let budget = speed / HZ;
+    this.blocked = false;
     while (budget > 0 && this.path.length) {
       const next = this.path[0];
       const dx = next.x - this.pose.x, dz = next.z - this.pose.z;
       const distance = Math.hypot(dx, dz);
       if (distance < 1e-8) { this.path.shift(); continue; }
-      // M-027: a barricaded door does not open: he stops at it (and bangs on it) until the boards give. Only when
-      // his path goes into that room: walking past it (the bath2 doorway is next to it) he goes on (review M-027).
-      const behind = this.lockedRoom();
-      if (behind && this.path.some((p) => roomAt(p) === behind) && doors.some((door) => this.locked.includes(door.id)
-        && (crosses(this.pose, next, door.box) || distanceTo(next, door.box) <= RADIUS + SEBI.grid))) break;
+      // M-027: a barricaded door does not open: he stops at it until the boards give. Only when his path leads through
+      // it: walking past it (the bath2 doorway is next to the gaming room's) he goes on (review M-027).
+      if (this.locked.length) {
+        const inside = (p: Point, id: string) => !onStairs(p) && !inRed(p) && roomAt(p) === id;
+        if (doors.some((door) => this.locked.includes(door.id) && this.path.some((p) => inside(p, door.id) !== inside(this.pose, door.id))
+          && (crosses(this.pose, next, door.box) || distanceTo(next, door.box) <= RADIUS + SEBI.grid))) { this.blocked = true; break; }
+      }
       for (const door of doors) {
         const index = closed.indexOf(door.id);
         if (this.locked.includes(door.id)) continue;
@@ -1394,6 +1462,7 @@ export class Sebi {
     this.fake(world);
     // The clock runs through a stare too; every change of phase waits until he is free.
     this.rhythm(world);
+    this.imprisoned(world);
     // A check of the red room is due (sooner with every crack, at once after a wrong USE in there).
     // A timed look waits until he is free; a wrong USE pulls him from a lure or a walk to the heat as well. Never
     // from a look into a hiding spot he is standing at, a lecture or an ear walk.
@@ -1408,7 +1477,7 @@ export class Sebi {
     if (!this.busy && !this.reading && !inRed(this.pose) && this.state !== 'RedCheck') {
       const mounted = world.red.thermostat === 'wall' || world.red.thermostat === 'hung';
       // Alerts wait for the calm (a hunt or the tea first): they count as one trip when he gets to them.
-      if (mounted && this.cycle === 'calm' && this.state !== 'Signs' && this.nextAlert !== null && round.temperature >= this.nextAlert) {
+      if (mounted && this.cycle === 'calm' && this.state !== 'Signs' && this.nextAlert !== null && round.temperature >= this.nextAlert && !this.cut(this.dial(world))) {
         // Alerts missed while he was busy count as one: a single trip to the thermostat.
         while (this.nextAlert !== null && round.temperature >= this.nextAlert) this.alerts++;
         if (round.act < 3) this.say(this.alerts <= 1 ? 'L01' : round.temperature >= 13 ? 'L02' : 'L03', now, 8);
@@ -1417,7 +1486,7 @@ export class Sebi {
         this.travel('GoToThermostat', this.dial(world));
       }
       // On his way to a lure, or fixing it, he does not turn for footsteps (they would restart the fix forever).
-      if (this.state !== 'Distracted' && this.state !== 'Leave' && !this.sweep?.over && (this.cycle === 'calm' || this.cycle === 'hunt') && this.state !== 'Signs') this.listen(world);
+      if (this.state !== 'Distracted' && this.state !== 'Leave' && this.state !== 'Locked' && !this.sweep?.over && (this.cycle === 'calm' || this.cycle === 'hunt') && this.state !== 'Signs') this.listen(world);
       if (this.cycle === 'calm' && !this.sweep) this.tempt(world);
     }
     // The lure he was walking to is gone (someone turned the water off): never mind.
@@ -1431,8 +1500,9 @@ export class Sebi {
     if (this.holding && this.pull > 0) this.pull = Math.max(0, this.pull - 2);
     else {
       this.walk(closed, round.act === 3);
-      if (this.holding) this.trail.push({ x: this.pose.x, z: this.pose.z });
+      if (this.holding && !this.blocked) this.trail.push({ x: this.pose.x, z: this.pose.z });
     }
+    this.banging(world);
     this.toCeiling();
     if (!this.path.length) {
       switch (this.state) {
@@ -1461,11 +1531,13 @@ export class Sebi {
           this.visits++;
           // M-026: he switches the heating off. Every open radiator goes cold until someone switches it back on.
           // M-027: jammed (tape, a coin, gum): he fiddles with it and gives up.
-          if (world.heat?.mounted && world.heat.jammed) { this.carryOn(world); break; }
+          // M-054: that is when its time starts.
+          if (world.heat?.mounted && world.heat.jammed) { world.heat.fiddle?.(); this.sayFrom(this.pools.jam, now, 'news'); this.carryOn(world); break; }
           if (world.heat?.mounted) {
             world.heat.off();
             // From act 2 on he takes it with him and tapes it to another room's wall (step 7).
-            if (round.act >= 2) { this.relocate(world); break; }
+            // Not while he is shut in with it (M-054).
+            if (round.act >= 2 && !this.pen) { this.relocate(world); break; }
           }
           // From act 2 on he does not just leave: he looks under his own bed first.
           if (round.act === 1 || !this.startCheck('sebi', world)) this.carryOn(world);
@@ -1538,7 +1610,7 @@ export class Sebi {
         case 'Leave':
           this.goDown();
           break;
-        case 'Debate': case 'Stare': break;
+        case 'Debate': case 'Stare': case 'Locked': break;
         case 'Lecture': break;
       }
     }
@@ -1579,7 +1651,8 @@ export class Sebi {
     return { ...this.pose, ...(stairs && !here ? { away: true } : {}),
       ...(sweep && here ? { sweep: stairs && !sweep.going ? 'warn' as const : stairs || this.state === 'Leave' ? 'leave' as const : 'here' as const } : {}),
       ...(sweep && here && stairs ? { steps: Math.round((sweep.going ? .7 * sweep.going / SWEEP.goneTicks : 1 - .7 * this.coming / SWEEP.warnTicks) * 100) / 100 } : {}), state: this.lecture?.stuck ? 'Stuck' : this.state, variant: this.variant, activity: this.destination.activity,
-      moving: this.path.length > 0 || stairs && here, alerts: this.alerts, speed: this.speed, nextAlert: this.nextAlert,
+      ...(this.pen ? { shut: this.pen } : {}), ...(this.bang.tick ? { bang: this.bang.tick } : {}),
+      moving: this.path.length > 0 && !this.blocked || stairs && here, alerts: this.alerts, speed: this.speed, nextAlert: this.nextAlert,
       visits: this.visits, seen: [...this.seen], ejections: this.ejections, lectures: this.lectures, target: this.target,
       ...(check ? { check } : {}), ...(this.line ? { say: this.line } : {}),
       ...(this.lure && this.state === 'Distracted' ? { lure: { kind: this.lure.kind, id: this.lure.id } } : {}),

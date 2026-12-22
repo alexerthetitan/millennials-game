@@ -48,7 +48,8 @@ export interface Player extends Intent {
 /** `thrown`: a lure lying where it was thrown (nobody picks it back up). */
 export interface Thing { id: number; kind: ItemKind; in?: string; thrown?: boolean; x: number; z: number; y: number }
 /** M-027: a build spot. `n` parts in of `total`; `until`: its effect holds until this tick (the barricade, the jam). */
-export interface BuildView { id: BuildId; n: number; total: number; until?: number; done?: boolean }
+/** `door`: M-054, the barricade's, from its first part on. */
+export interface BuildView { id: BuildId; n: number; total: number; until?: number; done?: boolean; door?: string }
 export interface ItemsView {
   /** Open furniture (container ids, shared/level/items.ts). */
   open: string[];
@@ -390,7 +391,9 @@ export type SebiState = 'Routine' | 'GoToThermostat' | 'Investigate' | 'Lecture'
   /** M-051: takes the thermostat out of somebody's hands at the red door and runs up the stairs with it. */
   | 'Snatch'
   /** M-053: on his way out of a floor he has searched. */
-  | 'Leave';
+  | 'Leave'
+  /** M-054: shut in a room by boards or a chain: at its door, banging on it. */
+  | 'Locked';
 /** M-026: where Sebi is in his rhythm (see CYCLE). */
 export type CyclePhase = 'calm' | 'signs' | 'hunt' | 'release';
 export interface SebiSnapshot extends Intent {
@@ -403,6 +406,9 @@ export interface SebiSnapshot extends Intent {
   sweep?: 'warn' | 'here' | 'leave';
   /** How loud his steps on the stairs are, 0 to 1 (only then). */
   steps?: number;
+  /** M-054: the room he is shut in, and the tick of his latest bang on its door. */
+  shut?: RoomId;
+  bang?: number;
   activity: string;
   variant: number;
   alerts: number;

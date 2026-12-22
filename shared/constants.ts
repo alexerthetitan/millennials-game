@@ -239,14 +239,18 @@ export const ITEMS = {
   tvFixTicks: 3 * HZ, teaTicks: 15 * HZ,
   /** The fuse: every light on for `fuseTicks`, Sebi stunned for `stunTicks`. */
   fuseTicks: 10 * HZ, stunTicks: 5 * HZ,
-  /** Builds: a barricaded door holds `barricadeTicks`, the jammed thermostat `jamTicks`, the bled radiator heats
+  /** Builds: a barricaded door holds `barricadeTicks` (`shutInTicks` with Sebi inside; a player in there breaks out in
+   *  `breakTicks` of holding USE), the jammed thermostat `jamTicks`, the bled radiator heats
    *  `bleed` times as much for the rest of the round, the window trap holds him `slipTicks` (once). */
-  barricadeTicks: 45 * HZ, jamTicks: 30 * HZ, bleed: 2, slipTicks: 5 * HZ, trapReach: 1,
+  barricadeTicks: 45 * HZ, shutInTicks: 30 * HZ, breakTicks: 6 * HZ, jamTicks: 30 * HZ, bleed: 2, slipTicks: 5 * HZ, trapReach: 1,
   /** M-054: the same item at the same place gets a new hint (and clanks again) after `hintTicks`; a hint shows for `hintMs`. */
   hintTicks: 4 * HZ, hintMs: 3500,
   /** The head torch: how much brighter than the phone's own in act 3. */
   headTorch: 1.7,
 } as const;
+
+/** M-054: shut in a room, he bangs on its door every `bang` seconds; heard this far on a phone, and never silent. */
+export const SHUT = { bang: [3, 5], range: 14, least: .3 } as const;
 
 /** M-044: the pages of Sebi's notebook: `perRound` of them lie in the flat, in different rooms; the TV says who found one
  *  for `sayTicks`. One taken while Sebi was after its finder opens after `calmTicks` of peace. With an item closer than

@@ -4,7 +4,7 @@ import type { ItemKind } from './items.ts';
 import { onStairs, type Point, type RoomId } from './apartment.ts';
 
 /** M-051: what may lie in the floors' other cupboards: only what helps right there. */
-export const EXTRAS = ['ceai', 'pulover', 'lanterna'] as const satisfies readonly ItemKind[];
+export const EXTRAS = ['ceai', 'lanterna'] as const satisfies readonly ItemKind[];
 export interface Floor { id: 'unicorn' | 'bunica' | 'gore'; item: ItemKind; spawns: readonly string[] }
 /** Floors 1–3. `spawns`: the one place its item is in: this floor's hiding place (M-051, hideouts.ts). */
 export const FLOORS: readonly Floor[] = [

@@ -6,10 +6,12 @@ import type { ThermalRound } from '../server/thermal.ts';
 import { route } from '../server/navigation.ts';
 import { HEAT, HZ, ITEMS } from '../shared/constants.ts';
 import { doors, landmarks, mountPoint, roomAt, type Point } from '../shared/level/apartment.ts';
-import { allTargets, BARRICADE_DOOR, buildPoint, containers, frontPoint, fusePoint, ITEM_KINDS, onTop, RECIPES, shutPoint, slotIn, SPAWNS, TOOLBOX, type ItemKind } from '../shared/level/items.ts';
+import { allTargets, buildPoint, containers, frontPoint, fusePoint, ITEM_KINDS, onTop, RECIPES, shutPoint, slotIn, SPAWNS, TOOLBOX, type ItemKind } from '../shared/level/items.ts';
 import { blocked } from '../shared/level/motion.ts';
 import { facing, world } from './places.ts';
 
+/** The door these tests board up (M-054: any door will do). */
+const BARRICADE_DOOR = 'gaming';
 // M-027: openable furniture, items, the 5-slot inventory, co-op builds, scissors.
 const code = 'ITEM';
 type Pose = { x: number; z: number; yaw: number };
@@ -219,16 +221,10 @@ test('the fuse: at the box in the hall, every light on for 10 s and Sebi stands 
   assert.deepEqual(t.room.snapshot().dark.sort(), ['kitchen', 'living'], 'the lights go back');
 });
 
-test('the sweater cancels the sweater penalty; the head torch shows in the snapshot; scissors cut the tape in 1 s', () => {
+test('the head torch shows in the snapshot; scissors cut the tape in 1 s', () => {
   const t = start();
   const alex = t.session('alex');
-  alex.items = ['pulover', 'lanterna'];
-  t.use('alex', 'item', 'pulover', 0);
-  assert.equal(alex.items.length, 2, 'no sweater on: nothing');
-  alex.sweaterUntil = t.inside.round.elapsed + 20 * HZ;
-  t.use('alex', 'item', 'pulover', 0);
-  assert.deepEqual(alex.items, ['lanterna']);
-  assert.equal(alex.sweaterUntil, undefined);
+  alex.items = ['lanterna'];
   assert.equal(t.room.snapshot().players.find((p) => p.character === 'alex')!.torch, true);
   // Tape on the thermostat in Sebi's room; scissors in the inventory.
   Object.assign(t.inside.stat, { room: 'sebi', on: false, tape: HEAT.untapeTicks });
@@ -270,16 +266,16 @@ test('builds: only N/total shows; a wrong part clanks (Sebi hears) and stays; th
   const spot = () => t.view().builds.find((b) => b.id === 'barricade')!;
   assert.deepEqual(Object.keys(spot()).sort(), ['id', 'n', 'total'], 'nothing but the count');
   // M-054: a right part too early makes no noise; one that does not belong there clanks.
-  t.use('alex', 'place', 'barricade', 0);
+  t.use('alex', 'place', 'barricade:gaming', 0);
   assert.equal(spot().n, 0);
   assert.ok(!t.inside.noises.some((n) => n.kind === 'clank'), 'no clank');
-  t.use('alex', 'place', 'barricade', 3);
-  assert.ok(t.inside.noises.some((n) => n.kind === 'clank'), 'clank');
-  assert.deepEqual(alex.items, ['cuie', 'scandura', 'ciocan', 'ciorapi'], 'the wrong part stays');
-  t.use('alex', 'place', 'barricade', 1);
+  t.use('alex', 'place', 'barricade:gaming', 1);
   assert.equal(spot().n, 1);
-  t.use('alex', 'place', 'barricade', 0);
-  t.use('alex', 'place', 'barricade', 0);
+  t.use('alex', 'place', 'barricade:gaming', 2);
+  assert.ok(t.inside.noises.some((n) => n.kind === 'clank'), 'clank');
+  assert.deepEqual(alex.items, ['cuie', 'ciocan', 'ciorapi'], 'the wrong part stays');
+  t.use('alex', 'place', 'barricade:gaming', 0);
+  t.use('alex', 'place', 'barricade:gaming', 0);
   assert.equal(spot().n, 3);
   assert.ok(spot().until, 'active');
   assert.ok(t.room.snapshot().closed.includes(BARRICADE_DOOR), 'shut');
@@ -292,7 +288,7 @@ test('builds: only N/total shows; a wrong part clanks (Sebi hears) and stays; th
   // A working spot takes nothing more and makes no (silent) clank Sebi would hear.
   alex.items = ['scandura'];
   t.place('alex', hall, at);
-  t.use('alex', 'place', 'barricade', 0);
+  t.use('alex', 'place', 'barricade:gaming', 0);
   assert.ok(!t.inside.noises.some((n) => n.kind === 'clank'), 'no clank at a holding barricade');
   assert.deepEqual(alex.items, ['scandura']);
 });

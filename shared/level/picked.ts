@@ -16,7 +16,7 @@ type State = Pick<Snapshot, 'temperature'> & Partial<Pick<Snapshot, 'stairs' | '
 export type Picked = 'place' | 'throw' | 'wear' | 'tvOn' | 'start' | 'fuse' | 'give';
 
 /** `target`: what USE would act on without the item. Undefined: USE works on that, as with nothing picked. */
-export function pickedUse(kind: ItemKind, target: { kind: UseKind; score?: number } | undefined, at: Point, yaw: number, state: State, slowed = false): Picked | undefined {
+export function pickedUse(kind: ItemKind, target: { kind: UseKind; score?: number } | undefined, at: Point, yaw: number, state: State): Picked | undefined {
   if (target?.kind === 'place') return isPart(kind) ? 'place' : undefined;
   const first = !!target && FIRST.has(target.kind), door = target?.kind === 'door';
   const sebi = state.sebi;
@@ -27,7 +27,6 @@ export function pickedUse(kind: ItemKind, target: { kind: UseKind; score?: numbe
     const his = rank(at, yaw, sebi.x, sebi.z);
     return door && !(his && his.score < (target.score ?? Infinity)) ? undefined : 'give';
   }
-  if (kind === 'pulover') return slowed && !first ? 'wear' : undefined;
   // M-032: the rest is for home.
   if (inRed(at) || !atHome(state.stairs?.floor, at)) return undefined;
   if (kind === 'telecomanda') return !door && roomAt(at) === 'living' && !state.items?.tv.living ? 'tvOn' : undefined;

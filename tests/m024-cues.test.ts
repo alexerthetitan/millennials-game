@@ -147,7 +147,7 @@ test('every name cues() can return exists in SOUNDS; the unused ones are listed'
   const code = readFileSync('shared/cues.ts', 'utf8');
   const used = new Set([...code.matchAll(/add\('(\w+)'/g), ...code.matchAll(/'(\w+)' : '(\w+)'/g)].flatMap((m) => m.slice(1)));
   for (const name of used) assert.ok(name in SOUNDS, name);
-  assert.equal(Object.keys(SOUNDS).length, 38, '21 of M-024, doors split in two, drawers, cupboards and the valve (M-032b), the climb\'s puzzles (M-042, M-051), his steps on the stairs (M-053)');
+  assert.equal(Object.keys(SOUNDS).length, 39, '21 of M-024, doors split in two, drawers, cupboards and the valve (M-032b), the climb\'s puzzles (M-042, M-051), his steps on the stairs (M-053)');
   const unused = Object.keys(SOUNDS).filter((name) => !used.has(name));
   // staticBurst/powerCut are played by the flip sting, radiatorTurn by the phone whose thumb is on the valve; wrongTouch (a wrong USE in the red room) has no trigger yet.
   assert.deepEqual(unused.sort(), ['powerCut', 'radiatorTurn', 'staticBurst']);

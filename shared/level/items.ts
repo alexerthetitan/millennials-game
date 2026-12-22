@@ -1,13 +1,13 @@
 // M-027: openable furniture, the items in it, and the co-op build spots (design "Fun pass" §6–§7, Task 27).
 // Pure data and geometry, shared by the server (what is where), the pages (what to draw, what USE does) and tests.
 import { ITEMS, NOTEBOOK } from '../constants.ts';
-import type { UseKind } from '../protocol.ts';
+import type { ItemsView, UseKind } from '../protocol.ts';
 import { doors, furniture, heaters, inRed, landmarks, mountPoint, RED, roomAt, type Point, type Rect, type RoomId } from './apartment.ts';
 import { onLayout } from './layout.ts';
 import { blocked, distanceTo, pieceRoom, rank, targetsInView, throughWall, type Scene } from './motion.ts';
 import { HOME, PADLOCK, SEARCHED } from './stairs.ts';
 
-export const ITEM_KINDS = ['zara', 'cupon', 'haine', 'telecomanda', 'siguranta', 'lanterna', 'pulover', 'ceai',
+export const ITEM_KINDS = ['zara', 'cupon', 'haine', 'telecomanda', 'siguranta', 'lanterna', 'ceai',
   'scandura', 'cuie', 'ciocan', 'cheie', 'galeata', 'carpa', 'banda', 'moneda', 'guma', 'ciorapi', 'ulei', 'foarfeca'] as const;
 /** M-032: one per floor of the climb, used back home. They are not in the flat at the start. */
 export const FLOOR_ITEMS = ['papuci', 'bunica', 'boiler'] as const;
@@ -15,7 +15,7 @@ export type ItemKind = typeof ITEM_KINDS[number] | typeof FLOOR_ITEMS[number];
 
 /** The small icon on the bottom bar and over the item in the flat. */
 export const ICONS: Record<ItemKind, string> = {
-  zara: '📰', cupon: '🎟️', haine: '👕', telecomanda: '📺', siguranta: '🔌', lanterna: '🔦', pulover: '🧶', ceai: '🍵',
+  zara: '📰', cupon: '🎟️', haine: '👕', telecomanda: '📺', siguranta: '🔌', lanterna: '🔦', ceai: '🍵',
   scandura: '🪵', cuie: '📌', ciocan: '🔨', cheie: '🔧', galeata: '🪣', carpa: '🧽', banda: '🩹', moneda: '🪙',
   guma: '🍬', ciorapi: '🧦', ulei: '🫗', foarfeca: '✂️',
   papuci: '🥿', bunica: '📟', boiler: '🗝️',
@@ -164,7 +164,6 @@ export const SPAWNS: Record<typeof ITEM_KINDS[number], readonly string[]> = {
   telecomanda: ['livingSofa', 'coffeeTable'],
   siguranta: ['shoeCabinet'],
   lanterna: ['gamingDesk', 'shoeCabinet'],
-  pulover: ['sebiDresser', 'shoeCabinet'],
   ceai: ['kitchenCounter', 'fridge'],
   scandura: ['balconyBoxes'],
   cuie: ['livingDesk', 'livingTvUnit'],
@@ -205,17 +204,24 @@ export const BUILDS = Object.keys(RECIPES) as BuildId[];
 /** M-054: only a build's parts get PLACE; `fits`: this build's recipe holds it. */
 export const fits = (build: BuildId, kind: ItemKind) => (RECIPES[build] as readonly ItemKind[]).includes(kind);
 export const isPart = (kind: ItemKind) => BUILDS.some((id) => fits(id, kind));
-/** The door the barricade goes on (the gaming room's, from the hall). */
-export const BARRICADE_DOOR = 'gaming';
+/** M-054: a barricade goes on any door of the flat, from the hall. Its USE target names the door: 'barricade:kitchen'. */
+export const placeId = (build: BuildId, door?: string) => door ? build + ':' + door : build;
+export const placeOf = (id: string) => { const [build, door] = id.split(':'); return { build: build as BuildId, door }; };
+/** Not Andrei's from 16 °C on (the red door). */
+export const canBoard = (door: string, act: number | undefined) => doors.some((d) => d.id === door) && !(act === 3 && door === RED.door);
+/** What holds this door shut right now. */
+export function shutBy(items: Pick<ItemsView, 'builds'> | undefined, door: string): 'boards' | undefined {
+  return items?.builds.some((b) => b.id === 'barricade' && b.door === door && b.until !== undefined && !b.done) ? 'boards' : undefined;
+}
 /** The radiator a bleed works on. */
 export const BLEED_ROOM: RoomId = 'living';
 /** The window the trap goes under. */
 export const TRAP_ROOM: RoomId = 'living';
 
-/** Where a build spot is. The jam follows the thermostat (its wall `statRoom`). */
-export function buildPoint(id: BuildId, statRoom: string = 'sebi', mount?: (room: RoomId) => Point): Point {
+/** Where a build spot is; a barricade is at its `door`. The jam follows the thermostat (its wall `statRoom`). */
+export function buildPoint(id: BuildId, statRoom: string = 'sebi', mount?: (room: RoomId) => Point, door = 'gaming'): Point {
   if (id === 'barricade') {
-    const d = doors.find((door) => door.id === BARRICADE_DOOR)!.box;
+    const d = doors.find((other) => other.id === door)!.box;
     return { x: d.x + d.w / 2, z: d.z + d.d / 2 };
   }
   if (id === 'bleed') {
@@ -277,20 +283,24 @@ export function itemTargets(pos: Point, yaw: number, scene: Scene): Candidate[] 
   // M-054: only a part gets PLACE, and the spot whose recipe holds it goes first, however near another one is.
   const part = scene.selected as ItemKind | undefined;
   if (part && isPart(part) && !(scene.stairs && scene.stairs.floor < HOME)) {
-    const spots: { id: BuildId; at: Point }[] = [];
+    const spots: { id: string; build: BuildId; at: Point }[] = [];
+    const reach = (id: string, build: BuildId, at: Point) => {
+      if (Math.hypot(at.x - pos.x, at.z - pos.z) <= ITEMS.buildReach && !throughWall(pos, { x: at.x, z: at.z, w: 0, d: 0 })) spots.push({ id, build, at });
+    };
     for (const build of view.builds) {
       // Done, or working right now (a barricade holding, a jam running, a trap set): nothing more goes in.
       if (build.done || build.until !== undefined) continue;
+      if (build.id === 'barricade') {
+        // On the hall side only. One of its parts: at every door (the first one picks it; after that the others say so).
+        // Any other part only fails where the boards already are.
+        if (room === 'hall') for (const { id } of doors) if (canBoard(id, scene.act) && (fits('barricade', part) || build.door === id)) reach(placeId('barricade', id), 'barricade', buildPoint('barricade', undefined, undefined, id));
+        continue;
+      }
       const at = buildPoint(build.id, scene.heat?.thermostat?.room, mountPoint);
-      const spot = { x: at.x, z: at.z, w: 0, d: 0 };
-      if (Math.hypot(at.x - pos.x, at.z - pos.z) > ITEMS.buildReach || throughWall(pos, spot)) continue;
-      // A door's spot is on its leaf: from the hall side only (barricaded from outside).
-      if (build.id === 'barricade' && room !== 'hall') continue;
-      if (build.id !== 'barricade' && roomAt(at) !== room && build.id !== 'jam') continue;
-      spots.push({ id: build.id, at });
+      if (roomAt(at) === room || build.id === 'jam') reach(build.id, build.id, at);
     }
-    const placed = spots.flatMap(({ id, at }) => {
-      const mine = fits(id, part);
+    const placed = spots.flatMap(({ id, build, at }) => {
+      const mine = fits(build, part);
       const ranked = rank(pos, yaw, at.x, at.z, mine ? -1 : -.2);
       return ranked ? [{ mine, target: { kind: 'place' as const, id, ...ranked } }] : [];
     });
