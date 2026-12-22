@@ -1,3 +1,10 @@
+# Run (unattended night run, 2026-12-22): M-046 evening safety fixes · DONE
+Card: vault Handoff/Task 46 - Evening safety fixes.md. Base commit 58c9666. Not pushed. Report: vault Codex/Reports/M-046 - report.md.
+- Step 1 (lecture answers): 34f7da2. Step 2 (phones that lock): 1829ef3. Step 3 (pause): 4c74794. Step 4 (errors): 389f111. Step 5 (ghosts know the stair secrets): 2e6d6cc. Opus review fixes, decisions, README: ccc09ba. Choices: docs/DECISIONS.md, M-046.
+- Code: client/awake.ts (screen on), shared/pause.ts (the pages' round clock: use roundNow/roundTimeout for anything a pause must hold), host/pause.ts (panel), `pausing` in server/bind.ts, server/errors.ts, ghostLine in shared/highlight.ts, LOADING_MS beside RESERVE_MS. Tests: tests/m046-evening.test.ts, late.test.ts.
+- Not proven until a real iPhone was tried: the screen staying on and the sound after a lock.
+- Scripts and raw logs: logs/m046/ (PART=A|B|C|D run.sh NAME round PORT: loading, lecture and pause, act 3 and the dark, ghosts; about a minute each). Nothing to resume.
+
 # Run (unattended night run, 2026-12-22): M-045 the scene after the credits · DONE
 Card: vault Handoff/Task 45 - Post-credits scene with Adita.md. Base commit 92a5f1c. Not pushed. Report: vault Codex/Reports/M-045 - report.md.
 - Step 1 (everybody leaves): c5842ed. Steps 2 to 5 (Adiță, scare, "The End", skips, switches): 049e34b. Opus review fixes, decisions, README: eb31405. Sebi clear of the table, checkpoint: the commit after it. Choices: docs/DECISIONS.md, M-045.
