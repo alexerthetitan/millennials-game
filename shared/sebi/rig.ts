@@ -48,6 +48,8 @@ const LOCOMOTION = ['Idle01', 'Walk', 'Run', 'Sprint', 'TurnLeft', 'TurnRight'] 
 type Gait = typeof LOCOMOTION[number];
 
 const glb = (profile: SebiProfile) => new URL(`./${profile}/sebi.glb`, import.meta.url).href;
+/** M-033: his blood (tools/blender/sebi_blood.py), a layer over the possessed maps: red the clothes', green the hands'. */
+const BLOOD = { tv: new URL('./tv/blood.webp', import.meta.url).href, phone: new URL('./phone/blood.webp', import.meta.url).href };
 const possessedMap = (profile: SebiProfile, name: string) => new URL(`./${profile}/possessed-${name}.ktx2`, import.meta.url).href;
 const syncUrl = { normal: new URL('./lipsync-normal.json', import.meta.url).href, horror: new URL('./lipsync-horror.json', import.meta.url).href };
 const syncs: Partial<Record<'normal' | 'horror', Promise<Record<string, LineSync>>>> = {};
@@ -65,6 +67,7 @@ export function prefetchSebi(profile: SebiProfile) {
     bytes.set(profile, got);
     // The possessed maps too, into the browser's cache (the model loads them right after the mesh).
     for (const name of ['body', 'head', 'hands', 'glow']) void fetch(possessedMap(profile, name)).catch(() => {});
+    void fetch(BLOOD[profile]).catch(() => {});
   }
   return got;
 }
@@ -123,7 +126,10 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
     if ((o as THREE.Bone).isBone) bones[o.name] = o as THREE.Bone;
   });
   // M-040: the light of the spot he stands on, and one kind of skin and cloth for everybody.
-  const light = dress(model);
+  const blood = await new THREE.TextureLoader().loadAsync(BLOOD[profile]).catch(() => new THREE.Texture());
+  blood.flipY = false;
+  const light = dress(model, blood.image ? { map: blood, part: (name) => /Body/.test(name) ? { channel: 'r', skin: false, eyes: false } : /Hands/.test(name) ? { channel: 'g', skin: true, eyes: false }
+    : /Head/.test(name) ? { skin: true, eyes: true } : undefined } : undefined);
   // Scale to 1.80 m whatever the export's units.
   const box = new THREE.Box3().setFromObject(model);
   const height = box.max.y - box.min.y;
@@ -215,7 +221,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   // start at zero strength, so the flip changes textures and a colour, never a shader (no compile mid-round).
   const materials = meshes.map((m) => m.material as THREE.MeshStandardMaterial);
   const looks = new Map<THREE.MeshStandardMaterial, { normal: THREE.Texture | null; possessed: THREE.Texture }>();
-  const extraMaps: THREE.Texture[] = [];
+  const extraMaps: THREE.Texture[] = blood.image ? [blood] : [];
   let glowMaterial: THREE.MeshStandardMaterial | undefined;
   let glowMap: THREE.Texture | undefined;
   let level = 1;

@@ -1,6 +1,7 @@
 // M-033: act 3's blood and dirt at home, and the numbers that turn the night look on and off.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { redBlood, REDNESS } from '../host/redblood.ts';
 import { GORE_FLOOR } from '../shared/decor/floors.ts';
 import { GORE } from '../shared/decor/gore-data.ts';
 import { goreShape, type GoreId } from '../shared/decor/dresser.ts';
@@ -79,4 +80,13 @@ test('M-033: the gore lies on free floor, off the rats and off the way to the ic
     const real = fromRed(clue);
     assert.ok(Math.hypot(at[0] - real.x, at[1] - clue.y, at[2] - real.z) > .45, `${id} on ${clue.id}`);
   }
+});
+
+test('M-033: red blood on the cameras is off unless asked for, and keeps blood, not wood or skin', () => {
+  assert.equal(redBlood(''), false);
+  assert.equal(redBlood('?renderer=webgl&blood=red'), true);
+  const kept = (r: number, g: number, b: number) => REDNESS.red * r + REDNESS.rest * (g + b) / 2 + REDNESS.from;
+  assert.ok(kept(.25, .04, .035) > .9, 'blood');
+  assert.ok(kept(.5, .36, .24) < 0 && kept(.3, .22, .17) < 0, 'wood and skin stay grey');
+  assert.ok(kept(.2, .2, .2) < 0);
 });

@@ -1,12 +1,14 @@
 // The WebGPU wall's side of shared/characters/person.ts (M-040 B2): the same light, skin, cloth and hair as node material.
 import * as THREE from 'three/webgpu';
-import { cameraWorldMatrix, diffuseColor, dot, float, materialRoughness, mix, normalView, normalWorld, positionViewDirection, smoothstep, texture, uniform, uniformArray, vec3, vec4 } from 'three/tsl';
-import { PERSON, type PersonKit } from '../../shared/characters/person.ts';
+import { cameraWorldMatrix, diffuseColor, dot, float, materialEmissive, materialRoughness, mix, normalView, normalWorld, positionViewDirection, smoothstep, texture, uniform, uniformArray, vec3, vec4 } from 'three/tsl';
+import { PERSON, SOAKED, type PersonKit } from '../../shared/characters/person.ts';
 import type { Light, Standing } from '../../shared/characters/light.ts';
-import { TONE } from '../../shared/level/look.ts';
+import { TONE, WET } from '../../shared/level/look.ts';
 
 type AnyNode = any;
 const look = (): AnyNode => uniform(0).onRenderUpdate(() => TONE.value);
+const wet = (): AnyNode => uniform(0).onRenderUpdate(() => WET.value);
+const rgb = (c: readonly number[]): AnyNode => vec3(...c as [number, number, number]);
 const luma = (c: AnyNode): AnyNode => dot(c, vec3(.2126, .7152, .0722));
 
 /** 1 on skin (person.ts skinOf). */
@@ -74,19 +76,29 @@ class PersonMaterial extends THREE.MeshStandardNodeMaterial {
   }
 }
 
-export const personKit: PersonKit = (source, light) => {
+export const personKit: PersonKit = (source, light, soaked) => {
   const material = new PersonMaterial();
   THREE.MeshStandardMaterial.prototype.copy.call(material as unknown as THREE.MeshStandardMaterial, source);
   material.standing = light;
   // The material's own map and colour every time it is drawn: Sebi's changes to the possessed one at the flip, and a
   // room's darkness and a caught player's grey are colours (rig.ts paint). Both held
   // here: the shadow pass draws these nodes with a stand-in material that has neither.
-  if (source.map) material.colorNode = (texture(source.map) as AnyNode).bias(look().mul(PERSON.mips)).onObjectUpdate(() => material.map)
-    .mul(vec4(uniform(material.color), 1));
+  const part = soaked?.part(source.name), mask: AnyNode = part?.channel && (texture(soaked!.map) as AnyNode)[part.channel];
+  if (source.map) {
+    const own: AnyNode = (texture(source.map) as AnyNode).bias(look().mul(PERSON.mips)).onObjectUpdate(() => material.map).mul(vec4(uniform(material.color), 1));
+    // M-033: the blood over whichever map he wears (person.ts soakedShader).
+    material.colorNode = mask ? vec4(mix(own.rgb, mix(rgb(SOAKED.thin), rgb(SOAKED.thick), smoothstep(.45, .95, mask)).mul(uniform(material.color)), mask.mul(wet())), own.a) : own;
+  }
+  // The wall lifts him with his own colours: not through the blood.
+  if (mask && !part!.eyes) material.emissiveNode = (materialEmissive as AnyNode).mul(mask.mul(wet()).mul(.85).oneMinus());
   if (source.metalness < .5 && source.roughness > .45) {
     const l = luma(diffuseColor.rgb), skin = skinOf(diffuseColor.rgb);
     const rough = mix(mix(float(PERSON.hair), PERSON.cloth, smoothstep(.02, .06, l)), mix(float(PERSON.skin[0]), PERSON.skin[1], smoothstep(.1, .45, l)), skin);
-    material.roughnessNode = mix(materialRoughness, rough, look());
+    let all: AnyNode = mix(materialRoughness, rough, look());
+    if (part?.skin) all = mix(all, SOAKED.damp, wet().mul(smoothstep(.02, .08, dot(diffuseColor.rgb, vec3(1 / 3)))));
+    if (mask) all = mix(all, SOAKED.rough, wet().mul(mask));
+    if (part?.eyes) all = mix(all, SOAKED.eyes, wet().mul(smoothstep(.2, 1, (materialEmissive as AnyNode).r)));
+    material.roughnessNode = all;
   }
   return material as unknown as THREE.MeshStandardMaterial;
 };

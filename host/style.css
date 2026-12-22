@@ -70,6 +70,8 @@
 /* Horror act: the power is cut, the cameras switch to a cold night picture (the rooms are drawn dark; this lifts and
    drains them like a night-vision camera). The static canvas (shared/static.ts) covers the cut. */
 .monitor.horror #feeds { filter: grayscale(.82) brightness(1.9) contrast(1.12) }
+/* M-033, ?blood=red (redblood.ts): the same picture, and what is red stays red. */
+.monitor.horror.redblood #feeds { filter: url(#redblood) }
 /* The rainbow floor (M-051) is a game of colours: while it runs, the cameras see them. */
 .monitor.horror.rainbow #feeds { filter: grayscale(.12) brightness(1.9) contrast(1.12) }
 

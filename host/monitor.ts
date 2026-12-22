@@ -1,3 +1,4 @@
+import { redBlood, redFilter } from './redblood.ts';
 import { PerspectiveCamera, WebGLRenderer } from 'three';
 import { startApartment } from '../shared/level/loading.ts';
 import { tone, useTone } from '../shared/level/tone.ts';
@@ -421,6 +422,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
 
   let horror = first.act === 3;
   host.classList.toggle('horror', horror);
+  if (redBlood(location.search)) { host.classList.add('redblood'); host.insertAdjacentHTML('beforeend', redFilter()); }
   return { update(state: Snapshot) {
     stats?.snapshot();
     latest = state;

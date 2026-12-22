@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import * as THREE from 'three';
 import { createStanding, lightAt, nine } from '../shared/characters/light.ts';
 import { points } from '../shared/characters/light-data.ts';
-import { dress, personShader, personVertex } from '../shared/characters/person.ts';
+import { dress, personShader, personVertex, soakedShader } from '../shared/characters/person.ts';
 import { TONE } from '../shared/level/look.ts';
 import { aimProbes, probeBox } from '../shared/level/probes.ts';
 import { rooms } from '../shared/level/apartment.ts';
@@ -73,4 +73,17 @@ test('M-040: the hall reflects from its mirror in acts 1-2 and from its middle i
     assert.notDeepEqual(position.toArray(), fresh);
     assert.equal(probeBox('hall').position, position, 'one vector for all');
   } finally { TONE.value = was; aimProbes(); }
+});
+
+test('M-033: the possessed layer fits the person shader, does nothing at WET 0, and leaves his face without blood', () => {
+  const base = personShader(THREE.ShaderLib.standard.fragmentShader);
+  const hands = soakedShader(base, { channel: 'g', skin: true, eyes: false }), head = soakedShader(base, { skin: true, eyes: true });
+  assert.match(hands, /float bloodOn = wet \* texture2D\( bloodMap, vMapUv \)\.g;/);
+  assert.match(head, /float bloodOn = 0\.0;/);
+  for (const shader of [hands, head]) {
+    assert.match(shader, /dampOn = wet \*/);
+    assert.match(shader, /if \( wet \* torch > 0\.0 \)/);
+    assert.equal(shader.split('uniform float wet;').length, 2);
+    assert.ok(shader.indexOf('float bloodOn') < shader.indexOf('mix( roughnessFactor, 0.340, dampOn )'));
+  }
 });

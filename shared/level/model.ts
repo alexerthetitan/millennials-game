@@ -296,7 +296,7 @@ export function grainTexture() {
 }
 /** M-033, act 3 on phones: the torch's own reflection (GGX), in view space. The torch is in the right hand, so its highlight
  *  slides over a surface as the player turns; it is as wide as a real lens, so even a mirror shows a spot, not a point. */
-const TORCH_SHINE = `uniform float wet;
+export const TORCH_SHINE = `uniform float wet;
 float torchShine( const in vec3 at, const in vec3 n, const in float rough ) {
 	vec3 v = normalize( - at ), l = normalize( vec3( 0.16, - 0.2, 0.05 ) - at ), h = normalize( l + v );
 	float a = max( rough * rough, 0.012 ), a2 = a * a, nh = saturate( dot( n, h ) ), lh = saturate( dot( l, h ) );
