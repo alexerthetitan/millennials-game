@@ -12,7 +12,7 @@ import type { Puzzle, Slip, Step } from './puzzles.ts';
 /** What she can do to the flat. */
 export interface Parlour {
   closed: readonly string[];
-  /** M-051: Sebi is after them (the rainbow floor waits). */
+  /** M-053: Sebi is on this floor, or on his way up to it: no new round, no new adverts, and nobody comes out of hiding. */
   hunted: boolean;
   /** A vote is up: its card covers what the rainbow floor calls. */
   voting?: boolean;
@@ -59,6 +59,7 @@ export class Adverts implements Puzzle {
 
   /** Nobody opens her door now (Sebi does). */
   get bolted() { return this.bolt !== undefined; }
+  get up() { return this.granny.act !== 'sit'; }
 
   view(): PuzzleView {
     const { x, z, yaw } = this.granny, fine = (n: number) => Math.round(n * 1000) / 1000;
@@ -80,6 +81,8 @@ export class Adverts implements Puzzle {
       if (flat.closed.includes(DOOR)) flat.open();
     }
     if (this.until === Infinity && inside.length) this.until = now + T.firstTicks;
+    // M-053: her show goes on while Sebi is about, and a little longer.
+    if (flat.hunted && this.tv === 'show' && this.until !== Infinity) this.until = Math.max(this.until, now + T.afterTicks);
     if (this.granny.act !== 'sit') this.move(now, inside, flat);
     else if (now >= this.until) this.next(now, inside);
     // Every tick: a blown fuse or Sebi may have touched it.
@@ -142,7 +145,7 @@ export class Adverts implements Puzzle {
         return;
       }
       // Round and round the table: she has had enough, everybody is out.
-      if (prey) for (const p of inside) flat.out(p.character);
+      if (prey) for (const p of inside) if (!(p.hidden && flat.hunted)) flat.out(p.character);
       if (!this.emptied) { this.emptied = true; this.patience = now + T.doorTicks; }
       if (this.run(GRANNY.post, now, flat)) { const left = this.patience - now; this.act('slam', now, left); this.shut = false; }
       else if (now >= this.patience) this.act('back', now, T.backTicks);

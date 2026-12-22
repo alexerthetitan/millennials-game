@@ -133,12 +133,13 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     const spot = digitSpot(room), run = prev?.kind === 'lock' && gone > (prev.digits.find((d) => d.room === room)?.gone ?? gone);
     if (now.tick % (run ? HZ / 2 : HZ) === 0 && roomAt(ear) === room && !onStairs(ear)) add('skitter', near(ear, spot, 5) * (run ? .8 : .45));
   }
-  if (slip?.kind === 'lock' && slip.tick !== before.stairs?.mistake?.tick) { add('torchOut', .8); if (!now.noScares) add('ratRun', .8); }
+  if (slip?.kind === 'lock' && slip.tick !== before.stairs?.mistake?.tick) { add('torchOut', .8); if (!now.noScares && !slip.alone) add('ratRun', .8); }
   if (tv?.kind === 'lock' && tv.open && prev?.kind === 'lock' && !prev.open) add('lockOpen', .8);
 
   const sebi = now.sebi, was = before.sebi;
   // His steps on the stairs, in every flat and on the TV: the warning that he is almost here.
-  if (sebi?.state === 'Stairs' && !sebi.away && now.tick % (HZ / 2) === 0) add('footstep', .8);
+  // M-053: on the floors they come up louder and louder, and fade when he goes.
+  if (sebi?.state === 'Stairs' && !sebi.away) { if (now.tick % (HZ / 2) === 0) add('footstep', sebi.steps ?? .8); }
   else if (personal && ear && sebi && was && !sebi.away && !was.away && inRed(sebi) === inRed(ear)) {
     // His steps, twice a second while he walks; from the flip on his teeth too.
     const moved = Math.hypot(sebi.x - was.x, sebi.z - was.z) > .01;

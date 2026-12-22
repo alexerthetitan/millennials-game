@@ -445,6 +445,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let sequence = 0;
   /** M-042: the last puzzle mistake shown. */
   let slipped = first.stairs?.mistake?.tick;
+  let warned = false;
   /** M-051: the round whose glitter is up. */
   let glittered: number | undefined, glitterTimer: ReturnType<typeof setTimeout> | undefined;
   /** M-044: the last page found that this phone knows of. */
@@ -777,6 +778,10 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
         }, 5000);
       }
     }
+    // M-053: it closes once as Sebi's warning begins: they have to see where they run.
+    const coming = state.sebi?.sweep === 'warn';
+    if (coming && !warned) pad.close();
+    warned = coming;
     pad.update(state, player, held || ghost || !!hidden || state.sebi?.target === me);
     announcer.update(state, pollOpen || pad.open || sheetOpen || leaf.open);
     // M-051: whoever stood on the wrong square has the unicorn's glitter in their eyes. It covers no control.

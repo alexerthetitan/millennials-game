@@ -39,6 +39,8 @@ export class Rainbow implements Puzzle {
   private since: number;
   private entered?: number;
   private wrong: Character[] = [];
+  /** Not before this tick: they come out of hiding first (M-053). */
+  private rest = 0;
   private counted = false;
   private glimpse = 0;
   private now: number;
@@ -68,6 +70,14 @@ export class Rainbow implements Puzzle {
     this.now = now;
     if (this.open) return [];
     const into = now - this.since;
+    // M-053: Sebi is on the stairs: the round in play is off, nobody's mistake, until he has left. One that is over counts.
+    if (flat.hunted) this.rest = now + RAINBOW.backTicks;
+    if (flat.hunted && this.phase !== 'idle') {
+      if (this.phase === 'check') this.open = this.done;
+      this.wrong = [];
+      this.to('idle', now);
+      return [];
+    }
     if (this.phase === 'idle') {
       if (this.entered === undefined) {
         if (players.some((p) => !onStairs(p))) this.entered = now;
@@ -75,8 +85,8 @@ export class Rainbow implements Puzzle {
       }
       const all = players.length > 0 && players.every((p) => roomAt(p) === 'hall' || p.hidden || p.held);
       const ready = this.rounds ? into >= RAINBOW.restTicks : now >= this.entered + PUZZLE.helloTicks && (all || now >= this.entered + RAINBOW.startTicks);
-      // Not while he hunts them, nor under a vote's card: it goes on after that.
-      if (!ready || flat.hunted || flat.voting) return [];
+      // Not while he is about, nor under a vote's card: it goes on after that.
+      if (!ready || now < this.rest || flat.voting) return [];
       this.colours = this.deal();
       this.wrong = [];
       this.to('show', now);
@@ -95,11 +105,12 @@ export class Rainbow implements Puzzle {
       this.to('check', now);
       if (off.length) return [{ kind: 'rainbow', x: off[0].x, z: off[0].z }];
     } else if (this.phase === 'check' && into >= RAINBOW.checkTicks) {
-      this.open = this.good >= RAINBOW.need || this.rounds >= RAINBOW.most;
+      this.open = this.done;
       this.to('idle', now);
     }
     return [];
   }
+  private get done() { return this.good >= RAINBOW.need || this.rounds >= RAINBOW.most; }
 
   private deal() {
     const list = this.squares.map((_, i) => i < COLOURS.length * 2 ? i % COLOURS.length : Math.floor(this.random() * COLOURS.length));

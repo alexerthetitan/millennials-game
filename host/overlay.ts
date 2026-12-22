@@ -205,14 +205,14 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     ctx.stroke();
     ctx.lineCap = 'butt';
     const phase = npc?.cycle?.phase;
-    const urgent = state.tick < flashUntil || npc?.state === 'GoToThermostat' || phase === 'signs' || phase === 'hunt';
+    const urgent = state.tick < flashUntil || npc?.state === 'GoToThermostat' || phase === 'signs' || phase === 'hunt' || !!npc?.sweep;
     const open = state.windows.map((id) => roomNames[id as keyof typeof roomNames]).join(', ');
     // Act 3: where the thermostat is, with the ice counter while it is frozen in.
     const objective = state.red && redObjective(state)
       + (state.red.thermostat === 'ice' ? ' · ' + redDoor.ice(Math.min(state.red.found.length, REDROOM.need), REDROOM.need) : '');
     // One line, most pressing first: the alert, the gas-bill safe window, an open window, the next alert.
     // M-032: on the climb the objective comes first, and Sebi on the stairs before it.
-    const watch = state.stairs && objective ? npc?.state === 'Stairs' && !npc.away ? stairwell.sebi : objective
+    const watch = state.stairs && objective ? npc?.sweep && npc.sweep !== 'warn' ? stairwell.searching : npc?.state === 'Stairs' && !npc.away ? stairwell.sebi : objective
       : state.tick < flashUntil ? monitor.alert
       // M-026: the signs and the hunt beat everything; the tea is a safe window like the gas bill.
       : phase === 'signs' ? monitor.signs
@@ -404,7 +404,7 @@ export function createOverlay(canvas: HTMLCanvasElement) {
       debug && npc?.seen.length, ...roster, [...hiding].join(), [...away].join(), state.windows.join(), npc?.left, state.knock && state.tick - state.knock.tick < 2 * HZ && state.knock.tick,
       speaking && said, state.act, state.red?.thermostat, state.red?.found.length,
       state.heat?.open.join(), JSON.stringify(state.heat?.thermostat), state.heat?.thermostat.shown && state.tick % 10 < 6,
-      state.players.find((p) => p.carrying === 'thermostat')?.character, JSON.stringify(state.stairs), npc?.away, wide, drunkSaid].join('|');
+      state.players.find((p) => p.carrying === 'thermostat')?.character, JSON.stringify(state.stairs), npc?.away, npc?.sweep, wide, drunkSaid].join('|');
     if (key === previous) return;
     previous = key;
     night = state.act === 3;

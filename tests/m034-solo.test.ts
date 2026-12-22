@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Room } from '../server/room.ts';
 import { Sebi } from '../server/sebi.ts';
-import { ACTS, HZ, LECTURE, SEBI, STAIRS } from '../shared/constants.ts';
+import { ACTS, HZ, LECTURE, SEBI, SWEEP } from '../shared/constants.ts';
 import { landmarks, onStairs, roomAt } from '../shared/level/apartment.ts';
 import { redPoints } from '../shared/level/red.ts';
 import { lecture as text } from '../shared/strings.ro.ts';
@@ -141,8 +141,9 @@ test('two players: no second chance, also when one of them is gone', () => {
   assert.equal(t.room.snapshot().phase, 'playing');
 });
 
-for (const [who, seconds] of [[['alex'], 90], [['alex', 'rada'], 40]] as const) {
-  test(`the stairwell, ${who.length} player(s): Sebi is on the stairs for the last 7 s and on the floor after ${seconds} s`, () => {
+// M-053: on the floors he comes by for a sweep, later than M-034's 90 and 40 s, and announced for longer.
+for (const [who, seconds] of [[['alex'], 100], [['alex', 'rada'], 75]] as const) {
+  test(`the stairwell, ${who.length} player(s): Sebi is on the stairs for the last 10 s and on the floor after ${seconds} s`, () => {
     const t = setup([...who]);
     t.inside.red = { ...t.inside.red, thermostat: 'carried', found: ['a', 'b', 'c'] };
     t.session().carrying = 'thermostat';
@@ -157,7 +158,7 @@ for (const [who, seconds] of [[['alex'], 90], [['alex', 'rada'], 40]] as const) 
       else { stairs++; assert.ok(onStairs(t.room.snapshot().sebi!)); }
       t.room.tick();
     }
-    assert.ok(Math.abs(stairs - STAIRS.stepsTicks) <= 1, `on the stairs ${stairs / HZ} s`);
+    assert.ok(Math.abs(stairs - SWEEP.warnTicks) <= 1, `on the stairs ${stairs / HZ} s`);
     assert.ok(Math.abs(away + stairs - seconds * HZ) <= 1, `arrived after ${(away + stairs) / HZ} s`);
     assert.equal(t.room.snapshot().sebi!.cycle!.phase, 'hunt');
   });

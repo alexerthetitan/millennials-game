@@ -1,3 +1,8 @@
+# Run (unattended night run, 2026-12-22): M-053 Sebi searches the floors · IN PROGRESS
+Card: vault Handoff/Task 53 - Sebi searches the floors.md. Base commit 54bfab5. Not pushed. Report: vault Codex/Reports/M-053 - report.md.
+- Steps 1 and 2 (the sweep, fair on every floor; one commit, they are one state machine): DONE. SWEEP in shared/constants.ts; `patrol()`, `enter()`, `nextRoom()`, `sweeping()`, `leaveFloor()`, `goDown()`, `about` in server/sebi.ts; `search()`, `hers` in server/room.ts; `sweep` and `steps` in the snapshot. Tests: tests/m053-sweep.test.ts.
+- Step 3 (the chase down, optional), step 4 (bots, balance, real pages): next.
+
 # Run (unattended night run, 2026-12-22): M-051 new floor puzzles and floor 23 · PARTLY DONE (all built, two balance targets missed)
 Card: vault Handoff/Task 51 - New floor puzzles and floor 23.md. Base commit 51dd7b3. Not pushed. Report: vault Codex/Reports/M-051 - report.md. Choices: docs/DECISIONS.md, M-051.
 - Step 1 (no secrets, a ghost's help per floor): DONE, 1f33022.

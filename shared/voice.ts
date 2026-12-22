@@ -129,7 +129,9 @@ export function createVoice({ positional, volume, onStart }: VoiceOptions) {
     gain.gain.value = volume * (state.sebi?.say?.id === id && state.sebi.say.soft ? TALK.softVolume : 1);
     let panner: PannerNode | undefined;
     if (positional && !centred && state.sebi) {
-      panner = new PannerNode(ctx, { panningModel: 'equalpower', distanceModel: 'inverse', refDistance: 2.2, rolloffFactor: 1.4,
+      // M-053: called up the stairs, his warning is heard in every room: it falls to about half, no further.
+      const far = state.sebi.say?.id === id && state.sebi.sweep === 'warn';
+      panner = new PannerNode(ctx, { panningModel: 'equalpower', distanceModel: far ? 'linear' : 'inverse', refDistance: 2.2, rolloffFactor: far ? .8 : 1.4,
         maxDistance: 30 });
       place(panner, state.sebi.say?.id === id && state.sebi.say.from || state.sebi);
       source.connect(panner).connect(gain);

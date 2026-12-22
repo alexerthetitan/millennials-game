@@ -176,7 +176,9 @@ export const stairwell = {
   foundOdd: (name: string) => name + ' a găsit o anomalie',
   more: (n: number) => n <= 3 ? 'Mai aveți câteva...' : n <= 5 ? 'Încă puțin...' : n === 6 ? 'Încă una și scăpați!' : '',
   hint: (room: string) => 'Ceva nu e bine în ' + room, holds: 'Încă nu. Ceva nu e la locul lui.',
-  sebi: 'Sebi urcă pe scară!',
+  sebi: 'Sebi vine pe scări!',
+  /** M-053: until his steps are gone again. */
+  searching: 'Sebi e pe etaj!',
   lift: 'DEFECT',
   /** M-052, before floor 23. */
   inLift: 'E ceva în lift · deschideți-l', openLift: 'Deschide liftul',
@@ -302,7 +304,7 @@ export const monitor = {
     Lecture: 'Predică', Debate: 'Dezbatere', Distracted: 'Distras', EjectPlayer: 'Duce de ureche', Stare: 'Se uită fix',
     Check: 'Verifică ascunzătorile', Hunt: 'Vânează', Stuck: 'Blocat la vorbă',
     Carry: 'Duce termostatul', RedCheck: 'Verifică ușa roșie', Signs: 'Se uită după voi', Tea: 'Își face ceai', Ceiling: 'Pe tavan',
-    Relocate: 'Mută termostatul', Stairs: 'Urcă pe scară', Snatch: 'Fuge cu termostatul',
+    Relocate: 'Mută termostatul', Stairs: 'Urcă pe scară', Snatch: 'Fuge cu termostatul', Leave: 'Pleacă',
   },
   visible: 'Vede',
   knock: 'TOC! TOC!',

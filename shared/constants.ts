@@ -133,14 +133,21 @@ export const HIDE = { reach: .7 } as const;
 /** The red room (§7): `need` of the five differences crack the ice. Sebi looks in every `checkTicks`, sooner by
  *  `checkStep` per crack. Leaving before the ice is broken: hold USE on the door for `exitTicks` (it creaks).
  *  The thermostat's carrier walks at `carrySlow` of the normal speed. */
-/** M-032: the stairwell. Sebi reaches a floor `followTicks` after the group (`followSoloTicks` in a round that started
+/** M-032: the stairwell. Sebi reaches the ground floor `followTicks` after the group (floors 1 to 3: SWEEP; `followSoloTicks` in a round that started
  *  with one player, M-034: a search alone takes about 108 s); the last `stepsTicks` he is on the stairs
  *  (heard, and on the stairwell camera). `clockTicks`: added to the round's clock when the front door opens. The timer
  *  light: on for `lightOn` seconds, off for `lightOff`. `quietTicks`: the slippers. */
 export const STAIRS = { followTicks: 40 * HZ, followSoloTicks: 90 * HZ, stepsTicks: 7 * HZ, clockTicks: 5 * 60 * HZ, reach: 1.5, lightOn: 25, lightOff: 7,
-  /** M-051: the rainbow floor takes longer than the toys did. */
-  followRainbowTicks: 60 * HZ,
   quietTicks: 30 * HZ } as const;
+/** M-053, floors 1 to 3: Sebi comes by, searches two or three rooms and leaves. `firstTicks` after the group he is at the door
+ *  (alone: `firstSoloTicks`), the last `warnTicks` of them are the warning: steps on the stairs, one line. He searches for
+ *  `searchTicks` at most (a look round of `lookTicks` and one hiding place in each room, `spots` places in all) and walks out; after
+ *  `quietTicks` without him the next warning may begin. The flight takes him `flightTicks` in sight, `goneTicks` on his way off;
+ *  a third room comes at odds of `third`. */
+export const SWEEP = {
+  firstTicks: 75 * HZ, firstSoloTicks: 100 * HZ, warnTicks: 10 * HZ, quietTicks: 60 * HZ, quietSoloTicks: 80 * HZ,
+  searchTicks: 26 * HZ, lookTicks: 2 * HZ, spots: 2, third: .3, flightTicks: 4 * HZ, goneTicks: 4 * HZ,
+} as const;
 /** M-042: one puzzle per floor of the climb. A mistake is a loud noise and brings Sebi `hurryTicks` closer, at most
  *  `hurries` times per floor (never past his last flight of steps).
  *  Adverts (M-049): GRANNY_TIMES below. `lockTicks`: the padlock's rest after a wrong code. */
@@ -175,6 +182,8 @@ export const RATS = { darkTicks: 4 * HZ, count: 13 } as const;
 export const RAINBOW = {
   startTicks: 8 * HZ, showTicks: 3 * HZ, greyTicks: .7 * HZ, runTicks: 5 * HZ, checkTicks: 2 * HZ, restTicks: .5 * HZ, need: 3, most: 6, reach: .5, glimpseTicks: 1 * HZ,
   glitterTicks: 3 * HZ,
+  /** M-053: a new round so long after Sebi has left. */
+  backTicks: 2 * HZ,
 } as const;
 /** M-049, Bunica's evening. The first adverts begin `firstTicks` after the first player walks into her living room; later
  *  shows run `show` seconds (min, max). `warnTicks`: the advert is heard, the lamp fails; then `advertTicks` of dark, in
@@ -184,7 +193,7 @@ export const RAINBOW = {
 export const GRANNY_TIMES = {
   firstTicks: 5 * HZ, show: [8, 14], warnTicks: 1.2 * HZ, advertTicks: 6 * HZ, graceTicks: .4 * HZ,
   standTicks: 1.2 * HZ, speed: Math.min(2.6, WALK_SPEED * .9), catch: .5, chaseTicks: 10 * HZ, doorTicks: 5 * HZ,
-  slamAt: .3 * HZ, slamTicks: 2.4 * HZ, backTicks: 5 * HZ, downTicks: 1.5 * HZ, boltTicks: 6 * HZ,
+  slamAt: .3 * HZ, slamTicks: 2.4 * HZ, backTicks: 5 * HZ, downTicks: 1.5 * HZ, boltTicks: 6 * HZ, afterTicks: 4 * HZ,
 } as const;
 /** Her films, seconds. `ads`: where each break of adverts begins, one after the other. */
 export const GRANNY_FILMS = { show: 141.5, ad: 20, ads: [0, 6.2, 17] } as const;

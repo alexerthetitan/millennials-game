@@ -200,8 +200,8 @@ export type PuzzleView =
 /** Where Bunica stands and what she does since tick `since`. `yaw`: atan2(dx, dz) of the way she faces. `look`: how far to
  *  her left her head turns in these adverts (radians). */
 export interface GrannyView { act: 'sit' | 'stand' | 'chase' | 'slam' | 'back' | 'down'; since: number; x: number; z: number; yaw: number; look: number }
-/** `hurry`: it brought Sebi closer. */
-export interface MistakeView { n: number; kind: PuzzleView['kind']; x: number; z: number; tick: number; hurry?: boolean }
+/** `hurry`: it brought Sebi closer. `alone`: he is about, nothing else jumps at them (no rats, M-053). */
+export interface MistakeView { n: number; kind: PuzzleView['kind']; x: number; z: number; tick: number; hurry?: boolean; alone?: boolean }
 export interface AditaView {
   place: AditaPlace;
   /** What he is saying, since `tick`; `n` counts his lines. */
@@ -386,7 +386,9 @@ export type SebiState = 'Routine' | 'GoToThermostat' | 'Investigate' | 'Lecture'
   | 'Debate' | 'Distracted' | 'EjectPlayer' | 'Stare' | 'Check' | 'Hunt' | 'Stuck' | 'Carry' | 'RedCheck'
   | 'Signs' | 'Tea' | 'Relocate' | 'Ceiling' | 'Stairs'
   /** M-051: takes the thermostat out of somebody's hands at the red door and runs up the stairs with it. */
-  | 'Snatch';
+  | 'Snatch'
+  /** M-053: on his way out of a floor he has searched. */
+  | 'Leave';
 /** M-026: where Sebi is in his rhythm (see CYCLE). */
 export type CyclePhase = 'calm' | 'signs' | 'hunt' | 'release';
 export interface SebiSnapshot extends Intent {
@@ -395,6 +397,10 @@ export interface SebiSnapshot extends Intent {
   ceiling?: { room: RoomId; zoom: boolean };
   /** M-032: a floor below, out of sight. */
   away?: boolean;
+  /** M-053, floors 1 to 3: he is on the stairs on his way here (the warning), in the flat, or on his way off. */
+  sweep?: 'warn' | 'here' | 'leave';
+  /** How loud his steps on the stairs are, 0 to 1 (only then). */
+  steps?: number;
   activity: string;
   variant: number;
   alerts: number;

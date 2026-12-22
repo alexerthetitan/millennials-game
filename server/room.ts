@@ -290,7 +290,7 @@ export class Room {
       if (this.playing) this.spill(match[1]);
       // M-049: nobody stands in Bunica's room without a phone: back in the hall, whatever she does meanwhile.
       if (this.playing && this.climb?.puzzle instanceof Adverts && !match[1].ghost && roomAt(match[1].pose) === 'living'
-        && this.sebi?.frozen() !== match[1].character) this.putOut(match[1]);
+        && !(match[1].hidden && this.sebi?.about) && this.sebi?.frozen() !== match[1].character) this.putOut(match[1]);
       if (this.waiting) match[1].droppedAt = this.now() - silent;
     } else this.sessions.delete(match[0]);
   }
@@ -834,7 +834,7 @@ export class Room {
     const locked = this.locked;
     // M-052: he does not come up before the door of 23 is open.
     if (!this.atLift) this.sebi?.tick({ round: this.round, closed: this.closed, locked, dark: this.dark, windows, burned: this.burned, noises: this.noises,
-      chance: this.chance, lures: this.lures(), fix: (lure) => this.fix(lure),
+      ...this.search(), chance: this.chance, lures: this.lures(), fix: (lure) => this.fix(lure),
       players: this.players().filter((p) => !p.hidden && !p.ghost), found: (spot) => this.found(spot),
       hiding: (character) => [...this.sessions.values()].find((s) => s.character === character)?.hidden,
       red: { thermostat: this.red.thermostat, cracks: this.red.found.length, alarm: this.red.alarm, occupied: this.redOccupied(),
@@ -1054,8 +1054,8 @@ export class Room {
     for (const thing of [...this.items.things, ...this.clothes]) if (onStairs(thing)) Object.assign(thing, hall);
   }
 
-  /** USE on something wrong: it breaks. After the last one the door is open again, the thermostat comes off its wall and Sebi
-   *  is on his way. */
+  /** USE on something wrong: it breaks. After the last one the door is open again and the thermostat comes off its wall. Sebi
+   *  does not come up here (M-053): he is after them on the ground floor. */
   private breaks(player: Session, id: string) {
     const c = this.climb, now = this.round.elapsed;
     if (c?.floor !== TOP || c.hello === undefined || !c.odd.includes(id as Anomaly['id'])) return;
@@ -1065,7 +1065,6 @@ export class Room {
     c.hint = c.glow = undefined;
     if (c.odd.length) return;
     this.closed.push(FRONT_OPEN);
-    this.sebi?.follow(this.followTicks);
   }
 
   /** Every tick on floor 23 with its door open for the first time, and then behind it. */
@@ -1145,7 +1144,8 @@ export class Room {
       s.pose = { ...spots[n++ % spots.length], yaw: 0 };
       s.hidden = s.input = s.valve = s.exiting = s.slipped = s.checked = undefined;
     }
-    this.sebi?.follow(this.followTicks);
+    if (this.searching) this.sebi?.patrol(this.solo);
+    else this.sebi?.follow(this.followTicks);
     const theme = floorOf(floor)?.id;
     c.puzzle = theme && puzzleOf(theme, now);
     this.scares.held = this.atLift;
@@ -1161,7 +1161,17 @@ export class Room {
   }
 
   // ── M-052: Adiță in the lift before floor 23 ───────────────────────────────────────────────────────────────────
-  private get followTicks() { return this.solo ? STAIRS.followSoloTicks : this.climb?.floor === 1 ? STAIRS.followRainbowTicks : STAIRS.followTicks; }
+  private get followTicks() { return this.solo ? STAIRS.followSoloTicks : STAIRS.followTicks; }
+  /** M-053: Sebi searches this floor now and then. */
+  private get searching() { const floor = this.climb?.floor ?? 0; return floor > 0 && floor < TOP; }
+  /** Bunica is up, or holds her door: her room is hers alone. */
+  private get hers() { const p = this.climb?.puzzle; return p instanceof Adverts && (p.up || p.bolted); }
+  /** What he needs to know for it. */
+  private search() {
+    if (!this.searching) return {};
+    const living = this.living();
+    return { about: living.map((s) => s.pose), barred: this.hers ? ['living' as RoomId] : [], still: living.every((s) => onStairs(s.pose)) || this.hers };
+  }
   /** They stand before the shut door of 23: something is in the lift, or he is on his way to the sofa. */
   private get atLift() { return !!this.climb?.lift && !this.climb.opened; }
 
@@ -1174,7 +1184,7 @@ export class Room {
   }
 
   /** The door of 23 opens: the one place that does it, once per climb. Sebi stays away while they look for what is wrong
-   *  (M-051): he starts at the last find. */
+   *  (M-051). */
   private openTop() {
     const c = this.climb;
     if (!c || c.floor !== TOP || c.opened) return;
@@ -1220,7 +1230,7 @@ export class Room {
   /** What she can do to the flat (server/granny.ts decides when). */
   private readonly parlour: Parlour = ((room: Room) => ({
     get closed() { return room.closed; },
-    get hunted() { return !!room.sebi?.hunting; },
+    get hunted() { return !!room.sebi?.about; },
     get voting() { return room.ballot.busy; },
     lamp: (on) => room.lamp(on),
     chair: (solid) => {
@@ -1260,7 +1270,8 @@ export class Room {
   private shutOut() {
     const leaf = doors.find((door) => door.id === 'living')!.box, held = this.sebi?.frozen();
     const there = [...this.sessions.values()].filter((s) => s.character && !s.ghost && (roomAt(s.pose) === 'living' || !s.hidden && distanceTo(s.pose, leaf) < RADIUS + .02));
-    if (there.some((s) => s.character === held)) return false;
+    // M-053: nor while Sebi is about and somebody hides in there: she would put them in front of him.
+    if (there.some((s) => s.character === held || s.hidden && this.sebi?.about)) return false;
     for (const s of there) this.putOut(s);
     return this.closed.includes('living') || this.slamDoor('living');
   }
@@ -1280,7 +1291,7 @@ export class Room {
       if (said !== 'wrong') return;
       this.slip({ kind: 'lock', x: box.x + box.w, z: box.z + box.d / 2 });
       // The rats (M-051): nothing else jumps at them right after.
-      if (scaresOn()) this.scares.record('rats', this.round.elapsed);
+      if (scaresOn() && !this.sebi?.about) this.scares.record('rats', this.round.elapsed);
     });
   }
 
@@ -1289,7 +1300,7 @@ export class Room {
     const c = this.climb!;
     const hurry = c.hurried < PUZZLE.hurries && !!this.sebi?.hurry(PUZZLE.hurryTicks);
     if (hurry) c.hurried++;
-    c.mistake = { n: (c.mistake?.n ?? 0) + 1, kind, x, z, tick: this.round.elapsed, ...(hurry ? { hurry } : {}) };
+    c.mistake = { n: (c.mistake?.n ?? 0) + 1, kind, x, z, tick: this.round.elapsed, ...(hurry ? { hurry } : {}), ...(this.sebi?.about ? { alone: true } : {}) };
     this.noises.push({ kind: 'puzzle', loud: true, x, z });
   }
 

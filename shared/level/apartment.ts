@@ -61,6 +61,9 @@ export const stairPoints = {
   /** Sebi comes up the other flight: out of sight, and the top of it. */
   below: { x: 12.7, z: 12.55 } as Point,
   top: { x: 9.95, z: 12.55 } as Point,
+  /** M-053: the other flight, the one up: he comes down it from floor 23. */
+  above: { x: 12.7, z: 11.08 } as Point,
+  foot: { x: 9.95, z: 11.08 } as Point,
   /** Where the four stand on arrival, facing the flat's door. */
   arrive: [{ x: 8.1, z: 11.9 }, { x: 8.75, z: 11.9 }, { x: 8.4, z: 12.6 }, { x: 9.1, z: 12.6 }] as Point[],
   /** On the landing of floor 23: in front of its sofa (M-050). */
@@ -72,8 +75,8 @@ export const landingWalls: Rect[] = [
 ];
 /** On the landing or its flights. */
 export const onStairs = (at: Point) => at.z >= LANDING.z - .02 && at.x >= LANDING.x && at.x < RED.dx - 1;
-/** Height of the flight down at x (Sebi climbing it). */
-export const stairHeight = (at: Point) => onStairs(at) ? -Math.max(0, at.x - LANDING.x - LANDING.w) * .62 : 0;
+/** Height of the flights at `at` (Sebi on them): the one down is the southern half of the well, the one up the northern. */
+export const stairHeight = (at: Point) => onStairs(at) ? (at.z < LANDING.z + LANDING.d / 2 ? 1 : -1) * Math.max(0, at.x - LANDING.x - LANDING.w) * .62 : 0;
 
 // Areas run to the middle of the walls, so a doorway belongs to one side or the other.
 // The balcony (closed, glazed) is part of Sebi's room; both halls are one room, 'hall'.

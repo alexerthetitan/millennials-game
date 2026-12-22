@@ -97,7 +97,7 @@ export function createPuzzles(phone: boolean) {
     write();
     patches.update(puzzle?.kind === 'lock' ? puzzle.digits : [], time);
     const slip = state.stairs?.mistake;
-    rats.update(slip, state.players, time, !!state.noScares);
+    rats.update(slip, state.players, time, !!state.noScares || !!slip?.alone);
     torch = slip?.kind === 'lock' ? torchAfter(time - slip.tick / HZ, state.calm) : 1;
     parlour.update(state);
   }
