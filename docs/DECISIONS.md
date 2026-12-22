@@ -503,3 +503,11 @@
 - The switch belongs to the room; the flip event carries it, so a phone that rejoined a moment ago obeys it too. The computer that set it remembers it and sends it again after a server restart.
 - With the switch on, the static's own noise burst is not played (its picture is gone); the power-cut sound and the vibration stay, as the card says. The fade goes to black in 0.35 s and comes back in the last 0.25 s of the same 1 s.
 - The lobby's logo is a little smaller, so the switch fits on a 1080p screen without scrolling.
+
+## M-036 · Evening fixes and the full round on the new UI (2026-12-22)
+- Switch on: the hunt's warning is a steady light at 0.2 of the room's level (0.4 was measured first and looked too mild), the whole third floor is steady at 0.4, because players still have to search there. Both live next to `flickerLevel` (shared/level/look.ts).
+- "apasă READY" (MB-005): the phone tells the server when its flat is loaded (`loaded`), and says it again if the server lacks it. Only the loading screen uses it.
+- The third star's minutes come from `STARS.fastTicks` plus the round's extra time from the stairwell (`starMinutes`), so the screen shows the limit that really applied.
+- Win film: the friends have their photo avatars; Sebi stays drawn (there is no photo avatar of him). A photo that is not loaded falls back to the drawn face.
+- Sofa cushions: the packed GLBs were patched (material and UV scale only) instead of a full re-bake: the lightmaps hold irradiance only, no colour. The Blender script and tools/out/ have the same change.
+- The act 3 objective on phones shows for 5 s, top right; a changed count ("3/4") is a new text and shows it again. The TV keeps its line.

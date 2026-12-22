@@ -1,3 +1,9 @@
+# Run (approved by Xer 2026-12-22): M-036 evening fixes + full round on the new UI · DONE
+Card: vault Handoff/Task 36 - Evening fixes and full round on the new UI.md. Base commit 2f71bc8. Not pushed. Report: vault Codex/Reports/M-036 - report.md.
+- Steps 1-3: 647cc8f, a2bdb90, 391c659. Xer's additions: 0e043c6 (sofa cushions), fc2e6dd (act 3 objective on phones). Choices: docs/DECISIONS.md, M-036.
+- Scripts and raw logs: logs/m036/ (tour.ts every screen, round/round.ts the 4-phone round, flicker/run2.ts, cush.ts, quest.ts, cushions.mjs patches the packed GLB).
+- logs/m036/out-apartment-before-cushions.glb (433 MB) is the old tools/out/apartment.glb; safe to delete once the cushions are accepted. Nothing to resume.
+
 # Run (asked by Xer 2026-12-22): M-035 follow-up, the TV's horror wall in glass · DONE
 Replaces "the TV wall stays" below. host/overlay.ts: act 3 labels, chips and centre panel in dark red glass (the paper is gone); 8 px rows
 in the centre panel in every act. New art: shared/brand/centre-horror.jpg, logo-da-caldura-blood.webp. The TV's vote card
