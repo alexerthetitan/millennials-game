@@ -12,7 +12,7 @@ import type { PlushView } from '../shared/protocol.ts';
 import { route } from './navigation.ts';
 
 /** Who is in the round and no ghost. `looks`: connected and not hiding: what they have in view stands still. */
-export interface Eye extends Point { character: Character; yaw: number; looks: boolean; /** In a bed or a wardrobe: the place they crawled in from is empty. */ hidden?: boolean }
+export interface Eye extends Point { character: Character; yaw: number; /** How far up or down their phone looks. */ pitch?: number; looks: boolean; /** In a bed or a wardrobe: the place they crawled in from is empty. */ hidden?: boolean }
 /** What they need to know of a tick, given by the Room. */
 export interface Nursery {
   now: number;
@@ -58,7 +58,7 @@ interface Animal extends Place {
   /** Whom it follows. */
   after?: Character;
 }
-interface Hop { list: { animal: Animal; to: Place }[]; at: number; scene?: boolean }
+interface Hop { list: { animal: Animal; to: Place }[]; at: number; scene?: boolean; /** Out of the front doorway, Sebi or not. */ away?: boolean }
 
 const apart = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -117,6 +117,8 @@ export class Plushes {
     if (this.hop) { this.carryOut(w, seen); if (this.hop?.scene) return; }
     if (w.leaving && !w.hunted && !this.scene) { this.gather(w, seen); return; }
     if (w.hunted) {
+      // He comes through the front door: they are gone from it as soon as nobody looks.
+      if (this.scene) { this.disperse(w, seen); return; }
       // Still from the warning on. Whoever stands in his way goes first, while he is on the stairs.
       if (w.warned) for (const animal of this.animals) if (animal.pose !== 'sit' && this.free(animal, now)) this.stepAside(animal, w, seen);
       return;
@@ -177,10 +179,10 @@ export class Plushes {
   private pick<T>(list: readonly T[]): T | undefined { return list[Math.floor(this.random() * list.length)]; }
 
   // ── There at once: from the sofa, between two rooms while the colours are played, into the front doorway ────────
-  private leap(list: Hop['list'], now: number, scene = false) {
+  private leap(list: Hop['list'], now: number, scene = false, away = false) {
     if (this.hop || now < this.again) return false;
     this.again = now + 2 * HZ;
-    this.hop = { list, at: now + PLUSH.cutTicks, scene };
+    this.hop = { list, at: now + PLUSH.cutTicks, scene, away };
     // Nobody sees one vanish on the TV: the pictures that have the old or the new place go dark first.
     const all = list.flatMap(({ animal, to }) => [animal, to]);
     const rooms = feeds.map((feed) => feed.id).filter((id) => all.some((at) => id === RED.door ? scene || distanceTo(at, { x: 7.4, z: 9.2, w: .9, d: 1.1 }) < .2
@@ -190,9 +192,9 @@ export class Plushes {
   }
 
   private carryOut(w: Nursery, seen: (at: Place) => boolean) {
-    const { list, at, scene } = this.hop!;
+    const { list, at, scene, away } = this.hop!;
     const off = list.some(({ animal, to }) => !this.free(animal, w.now) || seen(to) || !scene && !this.clearOf(to, w))
-      || w.hunted || (scene ? !w.leaving : list.some(({ animal, to }) => w.round && animal === this.animals[0] && animal.pose === 'sit' || w.game && !offSquares(to)));
+      || w.hunted && !away || (scene ? !w.leaving : list.some(({ animal, to }) => w.round && animal === this.animals[0] && animal.pose === 'sit' || w.game && !offSquares(to)));
     if (off) { this.hop = undefined; return; }
     if (w.now < at) return;
     this.hop = undefined;
@@ -396,7 +398,7 @@ export class Plushes {
       const to = this.pick(places(w.closed).spots.filter((p) => this.fits(p, animal, w) && !seen(p) && list.every((o) => apart(o.to, p) > .5 && doorwayOf(o.to) !== doorwayOf(p))));
       if (to) list.push({ animal, to });
     }
-    if (list.length) this.leap(list, w.now);
+    if (list.length) this.leap(list, w.now, false, true);
   }
 
   view(now: number): PlushView {

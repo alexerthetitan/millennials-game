@@ -1,6 +1,6 @@
 // M-056, floor 1: where the plush animals sit, stand and look round a door frame, and who has one in view. Pure numbers for the
 // server (which moves them) and for the phones (which hold a picture they are looking at).
-import { ITEMS, PLUSH } from '../constants.ts';
+import { EYE_HEIGHT, ITEMS, PLUSH } from '../constants.ts';
 import { doors, FRONT_OPEN, frontDoor, furniture, heaters, landingWalls, onStairs, roomAt, rooms, walls, type Point, type RoomId } from './apartment.ts';
 import { containers, frontPoint } from './items.ts';
 import { onLayout } from './layout.ts';
@@ -55,23 +55,33 @@ export function headOf(at: Point & { yaw: number; lean?: number }): Point {
   return { x: at.x - Math.cos(at.yaw) * off, z: at.z + Math.sin(at.yaw) * off };
 }
 
+/** Is a point `to` metres before, `side` metres beside and `y` above the floor on a phone tipped `pitch` up? Its lower corners reach
+ *  far round when it looks down. A little more than the widest phone's picture. */
+function onPhone(to: number, side: number, y: number, pitch: number) {
+  const up = y - EYE_HEIGHT, deep = to * Math.cos(pitch) + up * Math.sin(pitch), high = up * Math.cos(pitch) - to * Math.sin(pitch);
+  return deep > 0 && Math.abs(high) <= deep * PICTURE && Math.abs(side) <= deep * PICTURE * 2.4;
+}
+/** Half its height at 1 m: 66 degrees (client/play.ts) and a tenth. */
+const PICTURE = Math.tan(33 * Math.PI / 180) * 1.1;
+
 /** Has somebody at `eye` this animal in view? `yaw`: the player's (forward is -sin, -cos). Walls and the leaves in `shut` hide it;
  *  furniture does not count, so it is rather seen too often than not enough. */
-export function inPicture(eye: Point & { yaw: number }, at: Point & { yaw: number; lean?: number }, shut: readonly string[]): boolean {
+export function inPicture(eye: Point & { yaw: number; pitch?: number }, at: Point & { yaw: number; lean?: number }, shut: readonly string[]): boolean {
   const far = Math.hypot(at.x - eye.x, at.z - eye.z);
   if (far >= PLUSH.range) return false;
   if (far < .45) return true;
   const side = { x: (at.z - eye.z) / far * PLUSH_SIZE.half, z: -(at.x - eye.x) / far * PLUSH_SIZE.half }, head = headOf(at);
   // Feet, head, and both edges of each: an ear past the frame is seen too.
   return [at, head].some((p) => [-1, 0, 1].some((k) => {
-    const to = { x: p.x + side.x * k, z: p.z + side.z * k }, dx = to.x - eye.x, dz = to.z - eye.z;
-    return -Math.sin(eye.yaw) * dx - Math.cos(eye.yaw) * dz >= Math.hypot(dx, dz) * Math.cos(PLUSH.cone) - 1e-9 && clearLine(eye, to, shut);
+    const to = { x: p.x + side.x * k, z: p.z + side.z * k }, dx = to.x - eye.x, dz = to.z - eye.z, before = -Math.sin(eye.yaw) * dx - Math.cos(eye.yaw) * dz;
+    return (before >= Math.hypot(dx, dz) * Math.cos(PLUSH.cone) - 1e-9 || eye.pitch !== undefined && [0, .3, .6, .9].some((y) => onPhone(before, Math.cos(eye.yaw) * dx - Math.sin(eye.yaw) * dz, y, eye.pitch!)))
+      && clearLine(eye, to, shut);
   }));
 }
-/** No wall and no shut leaf between the two. */
+/** No wall and no shut leaf between the two. One sees through the glass doors. */
 export function clearLine(a: Point, b: Point, shut: readonly string[]) {
   return !walls.some((w) => w !== frontDoor && crosses(a, b, w)) && !landingWalls.some((w) => crosses(a, b, w))
-    && (shut.includes(FRONT_OPEN) || !crosses(a, b, frontDoor)) && !doors.some((d) => shut.includes(d.id) && crosses(a, b, d.box));
+    && (shut.includes(FRONT_OPEN) || !crosses(a, b, frontDoor)) && !doors.some((d) => !d.glass && shut.includes(d.id) && crosses(a, b, d.box));
 }
 
 /** How much of the doorway `id` is left to walk through beside these (metres). */

@@ -329,7 +329,7 @@ export interface Commands {
   navigate: (target: Destination, reply: (result: Result) => void) => void;
   restore: () => void;
   /** `hold`: USE is held down (a radiator valve, the thermostat's tape, the red room's door). `breath`: the thumb rests on the breath circle (hiding check). */
-  input: (intent: Intent & { seq: number; hold?: boolean; breath?: boolean }) => void;
+  input: (intent: Intent & { seq: number; hold?: boolean; breath?: boolean; pitch?: number }) => void;
   interact: (request: UseRequest) => void;
   join: (code: string, token: string | null, reply: (result: JoinResult) => void) => void;
   pick: (character: Character, reply: (result: Result) => void) => void;

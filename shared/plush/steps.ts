@@ -10,7 +10,7 @@ export function createSteps(play: (spot: { x: number; z: number }, volume: numbe
   let last = -Infinity, playing: { stop: () => void; of: number; yaw: number; until: number } | undefined;
   const end = () => { playing?.stop(); playing = undefined; };
   /** `eye`: this phone's player, awake and not hidden; undefined: nobody who could hear them. */
-  return (state: Snapshot, me: string | null, eye: Intent | undefined, now: number) => {
+  return (state: Snapshot, me: string | null, eye: (Intent & { pitch?: number }) | undefined, now: number) => {
     const animals = state.stairs?.plush?.animals;
     if (!animals || !eye || state.paused) { end(); return; }
     if (playing) {

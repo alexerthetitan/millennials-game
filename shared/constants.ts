@@ -198,7 +198,7 @@ export const RAINBOW = {
  *  every `roomTicks`. `rest`: seconds they stay at a place nobody looks at. */
 export const PLUSH = {
   cone: Math.PI / 3, range: 14, calmTicks: .6 * HZ, speed: 1.2, near: [5, 3.5, 2, 1.2], crowd: 2.5, crowdSolo: 4, inside: 1,
-  lateTicks: 20 * HZ, aloneTicks: 15 * HZ, gapTicks: 12 * HZ, cutTicks: .5 * HZ, darkTicks: 1 * HZ, doorway: .7, roomTicks: 10 * HZ, rest: [7, 14],
+  lateTicks: 20 * HZ, aloneTicks: 15 * HZ, gapTicks: 12 * HZ, cutTicks: .5 * HZ, darkTicks: 1 * HZ, doorway: .7, roomTicks: 25 * HZ, rest: [7, 14],
   /** The steps behind the nearest phone: once in so long, this far, at this volume. */
   stepsMs: 20_000, stepsRange: 4,
 } as const;

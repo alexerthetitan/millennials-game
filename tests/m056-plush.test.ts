@@ -397,3 +397,24 @@ test('the TV: both cameras of a jump are dark before and after it; the big pictu
   assert.equal(was.sebi!.away, true);
   assert.equal(interest(was, ['andrei'])[0], 0);
 });
+
+test('in view: beside a phone that looks down, and through the glass door; a wooden one hides them', () => {
+  const eye = { ...landmarks.patrol.gaming, yaw: 0 }, beside = { x: eye.x + .9, z: eye.z + .12, yaw: 0 }, behind = { x: eye.x, z: eye.z + 1.2, yaw: 0 };
+  assert.ok(!inPicture(eye, beside, []) && !inPicture({ ...eye, pitch: 0 }, beside, []));
+  assert.ok(inPicture({ ...eye, pitch: -1.1 }, beside, []));
+  for (const pitch of [-1.22, -.6, 0, 1.15]) assert.ok(!inPicture({ ...eye, pitch }, behind, []), 'a step behind is behind');
+  for (const [id, from, to] of [['living', { x: 7.9, z: 6 }, { x: 7.9, z: 3.6 }], ['kitchen', { x: 7.7, z: 6.2 }, { x: 9.4, z: 6.2 }]] as const) {
+    const looks = { ...from, yaw: facing(from, to) }, at = { ...to, yaw: 0 };
+    assert.ok(inPicture(looks, at, []), id);
+    assert.equal(inPicture(looks, at, [id]), id === 'living', id);
+  }
+});
+
+test('Sebi comes while they stand in the front doorway: gone as soon as nobody looks', () => {
+  const t = setup();
+  t.place('alex', stairPoints.arrive[0], -Math.PI / 2);
+  t.place('rada', stairPoints.arrive[1], -Math.PI / 2);
+  t.until(() => t.animals().every((a, i) => apart(a, FAREWELL[i]) < .01), 6);
+  Object.defineProperty(t.inside.sebi, 'about', { get: () => true, configurable: true });
+  t.until(() => t.animals().every((a) => FAREWELL.every((f) => apart(a, f) > .3)), 5);
+});

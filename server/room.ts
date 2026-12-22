@@ -58,7 +58,7 @@ interface Session {
   socket: string | null;
   character: Character | null;
   pose: Intent;
-  input?: Intent & { seq?: number; hold?: boolean; breath?: boolean };
+  input?: Intent & { seq?: number; hold?: boolean; breath?: boolean; /** M-056: how far up or down the phone looks. */ pitch?: number };
   ack?: number;
   lastInput?: number;
   /** M-042: metres walked in this tick. */
@@ -448,15 +448,15 @@ export class Room {
     return { ok: true };
   }
 
-  input(socket: string, intent: Intent & { seq?: number; hold?: boolean; breath?: boolean }) {
+  input(socket: string, intent: Intent & { seq?: number; hold?: boolean; breath?: boolean; pitch?: number }) {
     const player = this.find(socket)?.[1];
     if (this.phase !== 'playing' || !player?.character || !intent) return;
-    const { x, z, yaw, seq, hold, breath } = intent;
+    const { x, z, yaw, seq, hold, breath, pitch } = intent;
     if (seq !== undefined && (!Number.isSafeInteger(seq) || seq <= (player.input?.seq ?? -1))) return;
     if (![x, z, yaw].every(Number.isFinite)) return;
     const length = Math.max(1, Math.hypot(x, z));
     player.input = { seq, x: x / length, z: z / length, yaw: yaw % (Math.PI * 2), hold: hold === true,
-      breath: breath === true };
+      breath: breath === true, pitch: typeof pitch === 'number' && Math.abs(pitch) < 1.6 ? pitch : undefined };
     player.lastInput = this.round.elapsed;
   }
 
@@ -956,7 +956,7 @@ export class Room {
     const game = this.rainbow;
     c.plush.tick({ now: this.round.elapsed, closed: this.closed, swinging: this.swinging.map((s) => s.id),
       players: [...this.sessions.values()].filter((s) => s.character && !s.ghost && this.participants.has(s.character))
-        .map((s) => ({ character: s.character!, x: s.pose.x, z: s.pose.z, yaw: s.pose.yaw, looks: !!s.socket && !s.hidden, hidden: !!s.hidden })),
+        .map((s) => ({ character: s.character!, x: s.pose.x, z: s.pose.z, yaw: s.pose.yaw, pitch: s.input?.pitch, looks: !!s.socket && !s.hidden, hidden: !!s.hidden })),
       game: !!game && !game.open, round: !!game && !game.open && game.phase !== 'idle', done: c.done,
       hunted: !!sebi?.about, warned: sebi?.snapshot().sweep === 'warn', leaving: this.gate, solo: this.living().length < 2,
       things: this.items.things.filter((thing) => !thing.in) });

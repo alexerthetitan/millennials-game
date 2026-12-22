@@ -231,7 +231,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
   let eyeRoom: RoomId | undefined;
   let self: THREE.Object3D | undefined;
   /** Where this phone's own player stands and looks right now (predicted, not the snapshot). */
-  let eyePose: { x: number; z: number; yaw: number } | undefined;
+  let eyePose: { x: number; z: number; yaw: number; pitch?: number } | undefined;
   // The stretch of hall beside the thick wall: black haze in the horror act.
   const murk = new THREE.Group();
   murk.visible = false;
@@ -321,7 +321,10 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
           const tw = Math.max(64, Math.round(512 * screen.x / long)), th = Math.max(64, Math.round(512 * screen.y / long));
           if (target.width !== tw || target.height !== th) target.setSize(tw, th);
           if (self) self.visible = true;
+          // M-056: the plush animals are not in it: behind somebody's back they walk, and here it would be seen.
+          stairs?.reflect(false);
           draw.apply(this, args);
+          stairs?.reflect(true);
           if (self) self.visible = false;
         };
         mirrors.push({ room, glass });
@@ -610,8 +613,8 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     stairs?.show(seen, out || id === 'hall', fine);
   }
   /** Phones: the red room is only drawn for an eye that is inside it. */
-  function view(eye: { x: number; z: number }, yaw?: number) {
-    eyePose = yaw === undefined ? undefined : { x: eye.x, z: eye.z, yaw };
+  function view(eye: { x: number; z: number }, yaw?: number, pitch?: number) {
+    eyePose = yaw === undefined ? undefined : { x: eye.x, z: eye.z, yaw, pitch };
     if (red) red.holder.visible = horror && inRed(eye);
     eyeRoom = roomAt(eye);
     lamp.aim(inRed(eye) ? undefined : eyeRoom, !horror && !!eyeRoom && !darkRooms.includes(eyeRoom));

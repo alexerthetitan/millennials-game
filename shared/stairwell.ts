@@ -319,7 +319,7 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
   let time = 0;
 
   /** `eye`: this phone's player, alive. */
-  function update(state: Snapshot, now: number, eye?: Intent) {
+  function update(state: Snapshot, now: number, eye?: Intent & { pitch?: number }) {
     const s = state.stairs;
     // The door leaf eases open (a slow creak) and shut.
     const dt = Math.min(.1, (now - last) / 1000);
@@ -401,5 +401,5 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
     for (const texture of textures) texture.dispose();
     for (const shape of shapes.values()) shape.dispose();
   }
-  return { group, landing, shapes, pictures: Promise.all(loading), parlour: puzzles.parlour, get plush() { return plushes.shown; }, get torch() { return Math.min(puzzles.torch, hideouts.torch); }, textures, get lamp() { return lamp; }, /** M-052: the lamp in the lift. */ get cabin() { return CABIN.value; }, get clock() { return time; }, update, show, prepare, rest, bare, dispose, get climbing() { return floorNow !== undefined; }, get home() { return floorNow === undefined || floorNow === HOME; } };
+  return { group, landing, shapes, pictures: Promise.all(loading), parlour: puzzles.parlour, get plush() { return plushes.shown; }, /** Before and after a mirror's picture. */ reflect: (on: boolean) => { plushes.group.visible = on; }, get torch() { return Math.min(puzzles.torch, hideouts.torch); }, textures, get lamp() { return lamp; }, /** M-052: the lamp in the lift. */ get cabin() { return CABIN.value; }, get clock() { return time; }, update, show, prepare, rest, bare, dispose, get climbing() { return floorNow !== undefined; }, get home() { return floorNow === undefined || floorNow === HOME; } };
 }

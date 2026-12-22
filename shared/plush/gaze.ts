@@ -11,7 +11,7 @@ export function createGaze() {
   const shutAt = new Map<string, number>();
   return {
     /** `eye`: where this phone's player stands and looks now; undefined: nobody's eye. `now`: ms. */
-    look(next: readonly PlushAnimal[] | undefined, eye: Intent | undefined, closed: readonly string[], now: number): readonly PlushAnimal[] | undefined {
+    look(next: readonly PlushAnimal[] | undefined, eye: (Intent & { pitch?: number }) | undefined, closed: readonly string[], now: number): readonly PlushAnimal[] | undefined {
       for (const id of shutAt.keys()) if (!closed.includes(id)) shutAt.delete(id);
       for (const id of closed) if (!shutAt.has(id)) shutAt.set(id, shown ? now : -Infinity);
       if (!next) { shown = undefined; return undefined; }

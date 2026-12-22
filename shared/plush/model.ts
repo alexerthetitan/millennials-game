@@ -70,7 +70,7 @@ export function createPlushes(phone: boolean) {
   let last = 0;
 
   /** `eye`: this phone's player; undefined on the TV and for a ghost. */
-  function update(state: Snapshot, eye: Intent | undefined, now: number) {
+  function update(state: Snapshot, eye: (Intent & { pitch?: number }) | undefined, now: number) {
     const animals = gaze.look(state.stairs?.plush?.animals, eye, state.closed, now), dt = Math.min(.1, (now - last) / 1000);
     last = now;
     toys.forEach((toy, i) => {
