@@ -1,0 +1,266 @@
+// M-039: Adiță's model (tools/adita/pack.mjs), twice: the drunk on the landing, drawn by the round's own renderer, and
+// the face of the scare on a small stage of its own (its own canvas and WebGL context: the TV's wall may be WebGPU, and
+// on the recap the round's renderer is already gone).
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { contactShadow, disposeShadow } from '../sebi/body.ts';
+import { turnBone } from '../sebi/talk.ts';
+import { BED, crawl, FOOT, LIFT_SPOT, liftPose, SCARE, STEP, type AditaPlace } from './story.ts';
+
+export type AditaProfile = 'tv' | 'phone';
+const FILES = {
+  tv: { model: new URL('./tv/adita.glb', import.meta.url).href, head: new URL('./tv/scare-head.ktx2', import.meta.url).href, body: new URL('./tv/scare-body.ktx2', import.meta.url).href },
+  phone: { model: new URL('./phone/adita.glb', import.meta.url).href, head: new URL('./phone/scare-head.ktx2', import.meta.url).href, body: new URL('./phone/scare-body.ktx2', import.meta.url).href },
+} as const;
+
+const bytes = new Map<string, Promise<ArrayBuffer>>();
+function fetchModel(profile: AditaProfile) {
+  const url = FILES[profile].model;
+  let got = bytes.get(url);
+  if (!got) {
+    got = fetch(url, { priority: 'low' }).then((r) => r.ok ? r.arrayBuffer() : Promise.reject(new Error(`adita.glb: ${r.status}`)));
+    // A failed fetch is tried again next time.
+    got.catch(() => bytes.delete(url));
+    bytes.set(url, got);
+  }
+  return got;
+}
+
+function open(model: THREE.Object3D, clips: THREE.AnimationClip[]) {
+  const meshes: THREE.SkinnedMesh[] = [], bones: Record<string, THREE.Object3D> = {}, parts = new Map<string, THREE.Object3D>();
+  model.traverse((o) => {
+    if ((o as THREE.Bone).isBone) bones[o.name] = o;
+    if (/^Adita_(Body|Head|Hair|Glasses|Mouth|EyesScare|EyesClosed)$/.test(o.name)) parts.set(o.name.slice(6), o);
+    if ((o as THREE.SkinnedMesh).isMesh) meshes.push(o as THREE.SkinnedMesh);
+  });
+  const mixer = new THREE.AnimationMixer(model);
+  const materials = [...new Set(meshes.map((m) => m.material as THREE.MeshStandardMaterial))];
+  return {
+    meshes, bones, parts, mixer, materials,
+    action(name: string, copy = false) {
+      const clip = clips.find((c) => c.name === name);
+      if (!clip) throw new Error(`adita: no clip ${name}`);
+      const own = copy ? clip.clone() : clip;
+      const action = mixer.clipAction(own);
+      // Held at its last frame: the crawl ends two steps up.
+      action.setLoop(THREE.LoopOnce, 1);
+      action.clampWhenFinished = true;
+      return action.setEffectiveWeight(0).play();
+    },
+    /** The same value on the head and the mouth. */
+    shape(name: 'MouthOpen' | 'Scare', value: number) {
+      for (const mesh of meshes) {
+        const i = mesh.morphTargetDictionary?.[name];
+        if (i !== undefined) mesh.morphTargetInfluences![i] = value;
+      }
+    },
+    dispose() {
+      mixer.stopAllAction();
+      mixer.uncacheRoot(model);
+      model.removeFromParent();
+      for (const skeleton of new Set(meshes.map((m) => m.skeleton))) skeleton.dispose();
+      for (const mesh of meshes) mesh.geometry.dispose();
+      for (const m of materials) { m.map?.dispose(); m.dispose(); }
+    },
+  };
+}
+const loaderFor = (renderer: object, transcoder: string) => new KTX2Loader().setTranscoderPath(transcoder).detectSupport(renderer as THREE.WebGLRenderer);
+async function parse(profile: AditaProfile, ktx2: KTX2Loader) {
+  const gltf = await new GLTFLoader().setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder).parseAsync(await fetchModel(profile), '');
+  return { model: gltf.scene, ...open(gltf.scene, gltf.animations) };
+}
+
+// ── The drunk on the landing ────────────────────────────────────────────────────────────────────────────────────
+export interface AditaSight {
+  /** Seconds since they came to this landing. */
+  t: number;
+  /** 0 to .45. */
+  mouth: number;
+  /** The timer light, 0 to 1. */
+  lamp: number;
+}
+/** What the light of the stairwell leaves of his colours; a little self-light on the camera wall (as the players'). */
+const LIGHT = { phone: { on: 1, off: .22, glow: 0 }, tv: { on: 1.25, off: .45, glow: .4 } } as const;
+
+export type Adita = Awaited<ReturnType<typeof loadAdita>>;
+export async function loadAdita(profile: AditaProfile, renderer: object, transcoder: string) {
+  const ktx2 = loaderFor(renderer, transcoder);
+  const it = await parse(profile, ktx2).finally(() => ktx2.dispose());
+  const { model, bones, parts, mixer, materials, meshes } = it;
+  const root = new THREE.Group();
+  root.name = 'adita';
+  root.add(model);
+  root.updateMatrixWorld(true);
+  // The skinned bounds lag the pose: one ball around the whole crawl (he faces +z and climbs that way).
+  const ball = new THREE.Sphere(new THREE.Vector3(0, 1, .9), 2.6);
+  for (const mesh of meshes) {
+    mesh.castShadow = mesh.receiveShadow = false;
+    mesh.boundingSphere = ball.clone().applyMatrix4(mesh.matrixWorld.clone().invert());
+  }
+  for (const m of materials) {
+    m.userData.base = m.color.clone();
+    m.emissiveMap = m.map;
+    m.emissive.setScalar(0);
+    m.needsUpdate = true;
+  }
+  const crawling = it.action('CrawlStairs'), again = it.action('CrawlStairs', true), argue = it.action('MxArgue1'),
+    talk = it.action('MxTalk2'), asleep = it.action('PassedOut');
+  const all = [crawling, again, argue, talk, asleep];
+  const shadow = contactShadow();
+  root.add(shadow);
+  const chest = ['Spine', 'Chest', 'UpperChest', 'Head'].map((name) => bones[name]).filter(Boolean);
+  const rest = new Map(chest.map((bone) => [bone, bone.quaternion.clone()] as const));
+  const light = LIGHT[profile];
+
+  function pose(entries: readonly (readonly [THREE.AnimationAction, number, number])[]) {
+    for (const action of all) action.setEffectiveWeight(0);
+    for (const [action, time, weight] of entries) {
+      action.paused = false;
+      action.enabled = true;
+      action.time = time;
+      action.setEffectiveWeight(weight);
+    }
+    // The mixer writes a bone only when its mixed value changed: last frame's breath is taken back first.
+    for (const [bone, q] of rest) bone.quaternion.copy(q);
+    mixer.update(0);
+    for (const [bone, q] of rest) q.copy(bone.quaternion);
+  }
+
+  return {
+    root, meshes, materials,
+    get textures() { return materials.flatMap((m) => m.map ? [m.map] : []); },
+    update(place: AditaPlace, { t, mouth, lamp }: AditaSight) {
+      parts.get('EyesScare')!.visible = false;
+      parts.get('EyesClosed')!.visible = place === 'asleep';
+      shadow.visible = place === 'lift';
+      let breath = 0;
+      if (place === 'lift') {
+        root.position.set(LIFT_SPOT.x, 0, LIFT_SPOT.z);
+        root.rotation.y = Math.PI;
+        const { clip, time, other, weight } = liftPose(t);
+        const [now, was] = clip === 'MxArgue1' ? [argue, talk] : [talk, argue];
+        pose([[now, time, weight], [was, other % was.getClip().duration, 1 - weight]]);
+      } else if (place === 'asleep') {
+        root.position.set(BED.x, 0, BED.z);
+        root.rotation.y = BED.yaw;
+        pose([[asleep, t % asleep.getClip().duration, 1]]);
+      } else {
+        root.rotation.y = Math.PI / 2;
+        if (place === 'steps') {
+          const { time, next, up, bump } = crawl(t);
+          root.position.set(FOOT.x + up * STEP.run, up * STEP.rise + bump, FOOT.z);
+          pose([[crawling, time, 1 - next], [again, 0, next]]);
+          breath = 1;
+        } else {
+          root.position.set(FOOT.x, 0, FOOT.z);
+          pose([[crawling, 0, 1]]);
+          breath = 2.2;
+        }
+      }
+      if (breath) {
+        const k = breath * Math.sin(t * Math.PI * 2 / 4.6);
+        turnBone(model, bones.Spine, -k * .5, 0, 0);
+        turnBone(model, bones.Chest, -k, 0, 0);
+        turnBone(model, bones.UpperChest, -k * .6, 0, 0);
+        turnBone(model, bones.Head, k * 1.3, 0, 0);
+      }
+      it.shape('MouthOpen', mouth);
+      const level = light.off + (light.on - light.off) * lamp;
+      for (const m of materials) {
+        m.color.copy(m.userData.base as THREE.Color).multiplyScalar(level);
+        m.emissive.setScalar(m.map ? light.glow * level : 0);
+      }
+    },
+    dispose() {
+      disposeShadow(shadow);
+      it.dispose();
+      root.removeFromParent();
+    },
+  };
+}
+
+// ── His face ────────────────────────────────────────────────────────────────────────────────────────────────────
+const NIGHT = '#04060a';
+/** The clip's frames of the hit (30 a second). */
+const FIRST = 5, LAST = 32;
+const DARKER = { Hair: .3, Mouth: .55 } as const;
+export type AditaFace = Awaited<ReturnType<typeof loadFace>>;
+
+/** The stage of the scare: only him, on near-black. The camera is ref/scare_shot_camera.py's. Everything is compiled and
+ *  uploaded, and the whole hit drawn once, before this resolves. `lost`: its GPU context is gone. */
+export async function loadFace(profile: AditaProfile, transcoder: string, lost: () => void) {
+  const canvas = document.createElement('canvas');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  let gone = false;
+  canvas.addEventListener('webglcontextlost', (event) => { event.preventDefault(); if (!gone) lost(); });
+  const free = () => { gone = true; renderer.dispose(); renderer.forceContextLoss(); };
+  const ktx2 = loaderFor(renderer, transcoder);
+  try {
+    const it = await parse(profile, ktx2);
+    const { model, bones, parts, mixer, meshes } = it;
+    const [head, body] = await Promise.all([ktx2.loadAsync(FILES[profile].head), ktx2.loadAsync(FILES[profile].body)]);
+    for (const [name, map] of [['Head', head], ['Body', body]] as const) {
+      const material = (parts.get(name) as THREE.SkinnedMesh).material as THREE.MeshStandardMaterial;
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.anisotropy = 4;
+      material.map!.dispose();
+      material.map = map;
+    }
+    parts.get('EyesClosed')!.visible = false;
+    // Nothing casts a shadow here: the hair and the inside of the mouth are taken down by hand to the reference's.
+    for (const name of ['Hair', 'Mouth'] as const) parts.get(name)!.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh) ((o as THREE.Mesh).material as THREE.MeshStandardMaterial).color.multiplyScalar(DARKER[name]);
+    });
+    for (const mesh of meshes) mesh.frustumCulled = false;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(NIGHT);
+    scene.add(model);
+    // The warm one close to the lens, the dim blue one behind him.
+    const warm = new THREE.PointLight('#f4ecd6', 2.3), blue = new THREE.PointLight('#7f9ad8', 3.4);
+    warm.position.set(.25, 1.35, 1);
+    blue.position.set(-.8, 1.8, -1);
+    scene.add(warm, blue, new THREE.AmbientLight('#8fa0c0', .06));
+    const camera = new THREE.PerspectiveCamera(54, 16 / 9, .03, 12);
+    const action = it.action('Scare').setEffectiveWeight(1);
+    const at = new THREE.Vector3(), aim = new THREE.Vector3(), skull = new THREE.Vector3(), v = new THREE.Vector3();
+
+    function resize() {
+      const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight);
+      renderer.setPixelRatio(profile === 'tv' ? Math.min(1, 1920 / w, 1080 / h) : Math.min(1.5, devicePixelRatio));
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+    /** `t`: seconds into the hit. `still`: no shake. */
+    function draw(t: number, still = false) {
+      const f = Math.min(LAST, FIRST + t / SCARE.hit * (LAST - FIRST));
+      action.paused = false;
+      action.enabled = true;
+      action.time = Math.min(f / 30, action.getClip().duration);
+      mixer.update(0);
+      it.shape('Scare', Math.max(0, Math.min(1, (f - 5) / 4)));
+      model.updateMatrixWorld(true);
+      bones.Head.getWorldPosition(skull);
+      const near = Math.max(0, Math.min(1, (f - 4) / 6));
+      aim.set(0, .6, .32).lerp(v.copy(skull).add({ x: 0, y: .055, z: .05 }), near);
+      at.set(.03, 1.12, 1.05).lerp(v.copy(skull).add({ x: .02, y: .09, z: .4 }), near);
+      const shake = !still && f >= 9 ? .012 * Math.max(0, 1 - (f - 9) / 20) : 0;
+      camera.position.set(at.x + shake * Math.sin(f * 5.1), at.y + shake * Math.cos(f * 4.3), at.z);
+      camera.lookAt(aim);
+      renderer.render(scene, camera);
+    }
+    resize();
+    await renderer.compileAsync(scene, camera);
+    for (const t of [0, .15, .5, SCARE.hit]) draw(t);
+    return { canvas, renderer, resize, draw,
+      dispose() { it.dispose(); free(); } };
+  } catch (error) {
+    free();
+    throw error;
+  } finally {
+    ktx2.dispose();
+  }
+}
