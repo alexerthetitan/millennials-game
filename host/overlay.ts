@@ -6,6 +6,7 @@ import type { Snapshot } from '../shared/protocol.ts';
 import { feeds, roomOccupants, timer, two } from './cameras.ts';
 import { lost } from './focus.ts';
 import { floorName } from './floorsign.ts';
+import { FACES } from '../shared/lobby.ts';
 import { heatLogo } from '../shared/levels.ts';
 
 const cream = '#fff6db';
@@ -31,6 +32,41 @@ export function createOverlay(canvas: HTMLCanvasElement) {
   const picture = (src: string) => { const image = new Image(); image.onload = () => { previous = ''; }; image.src = src; return image; };
   const still = picture(new URL('../shared/brand/room.jpg', import.meta.url).href);
   const logo = picture(heatLogo);
+  const faces = Object.fromEntries((Object.keys(FACES) as Character[]).map((id) => [id, picture(FACES[id])])) as Record<Character, HTMLImageElement>;
+  // The players' colours in act 3: the same ones, dimmed (Xer: saturation .6, brightness .74).
+  const dim = ([r, g, b]: number[]) => {
+    const grey = .213 * r + .715 * g + .072 * b;
+    return [r, g, b].map((v) => Math.round((grey + (v - grey) * .6) * .74));
+  };
+  const dimmed = (hex: string) => `rgb(${dim([1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))).join(' ')})`;
+  const shade = (hex: string) => night ? dimmed(hex) : hex;
+  /** Each face as a round picture on its colour, bright and dimmed, drawn once. */
+  const badges = new Map<string, HTMLCanvasElement>();
+  function badge(id: Character) {
+    const key = id + night, face = faces[id];
+    if (badges.has(key) || !face.complete || !face.naturalWidth) return badges.get(key);
+    const size = 128;
+    const art = document.createElement('canvas');
+    art.width = art.height = size;
+    const c = art.getContext('2d')!;
+    c.beginPath();
+    c.arc(size / 2, size / 2, size / 2, 0, 7);
+    c.fillStyle = cream;
+    c.fill();
+    c.beginPath();
+    c.arc(size / 2, size / 2, size / 2 - 6, 0, 7);
+    c.fillStyle = COLORS[id];
+    c.fill();
+    c.clip();
+    c.drawImage(face, -.09 * size, -.03 * size, 1.18 * size, 1.18 * size);
+    if (night) {
+      const pixels = c.getImageData(0, 0, size, size);
+      for (let i = 0; i < pixels.data.length; i += 4) pixels.data.set(dim([...pixels.data.subarray(i, i + 3)]), i);
+      c.putImageData(pixels, 0, 0);
+    }
+    badges.set(key, art);
+    return art;
+  }
   void document.fonts.load('900 30px Nunito', 'a\u0103\u021b').then(() => { previous = ''; });
   const debug = new URLSearchParams(location.search).has('debug');
   let lastAlerts = 0;
@@ -290,22 +326,44 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     ctx.restore();
   }
 
-  function occupants(list: Character[], hiding: Set<Character>, away: Set<Character>, h: number) {
-    let x = 20;
-    for (const id of list) {
-      const label = ro.characters[id];
-      const hidden = hiding.has(id);
-      ctx.font = face(23);
-      const icon = hidden ? 30 : 0;
-      const width = Math.ceil(ctx.measureText(label).width) + 32 + icon;
-      // A phone that dropped mid-round keeps its chip, faded, until it is back.
-      ctx.globalAlpha = away.has(id) ? .4 : hidden ? .72 : 1;
-      pill(x, h - 57, width, 38, COLORS[id], 11);
-      ctx.globalAlpha = 1;
-      if (hidden) closedEye(x + 24, h - 40);
-      text(label, x + icon + (width - icon) / 2, h - 37, 23, navy, 'center');
-      x += width + 6;
+  /** M-035: the colour of everyone this camera shows, as a strip along its top, shared out between them. */
+  function strip(list: Character[], away: Set<Character>, w: number) {
+    const part = (w - 7 + 5) / list.length;
+    list.forEach((id, i) => {
+      ctx.globalAlpha = away.has(id) ? .4 : 1;
+      ctx.fillStyle = shade(COLORS[id]);
+      ctx.fillRect(3.5 + i * part, 3.5, part - 5, 13.5);
+    });
+    ctx.globalAlpha = 1;
+  }
+  /** Their names with their faces, bottom left; a second row when one would run into the clock. Returns the height. */
+  function occupants(list: Character[], hiding: Set<Character>, away: Set<Character>, w: number, h: number) {
+    ctx.font = face(26);
+    const chips = list.map((id) => ({ id, hidden: hiding.has(id), text: ctx.measureText(ro.characters[id]).width }))
+      .map((chip) => ({ ...chip, width: Math.ceil(chip.text) + 82 + (chip.hidden ? 30 : 0) }));
+    const rows: (typeof chips)[] = [];
+    let used = Infinity;
+    for (const chip of chips) {
+      if (used + chip.width > w - 190) { rows.push([]); used = 15; }
+      rows[rows.length - 1].push(chip);
+      used += chip.width + 8;
     }
+    rows.reverse().forEach((row, n) => {
+      let x = 15;
+      const y = h - 70 - n * 61;
+      for (const { id, hidden, width } of row) {
+        // A phone that dropped mid-round keeps its chip, faded, until it is back.
+        ctx.globalAlpha = away.has(id) ? .4 : hidden ? .72 : 1;
+        pill(x, y, width, 55, shade(COLORS[id]));
+        const art = badge(id);
+        if (art) ctx.drawImage(art, x + 4, y + 4, 47, 47);
+        ctx.globalAlpha = 1;
+        if (hidden) closedEye(x + 72, y + 26);
+        text(ro.characters[id], x + 61 + (hidden ? 30 : 0), y + 29, 26, navy);
+        x += width + 8;
+      }
+    });
+    return rows.length * 61;
   }
 
   /** M-026: the room's radiator under the REC tag, glowing orange while open. */
@@ -399,6 +457,7 @@ export function createOverlay(canvas: HTMLCanvasElement) {
         ctx.fillStyle = '#7a000030';
         ctx.fillRect(0, 0, w, h);
       }
+      strip(roster[i], away, w);
       const name = landing ? stairwell.room + (state.stairs!.floor ? ' · ' + floorName(state.stairs!.floor) : '') : behind ? redDoor.room : roomNames[id];
       if (state.act === 3) {
         // Room names on torn strips of paper, a red dot in front.
@@ -420,7 +479,7 @@ export function createOverlay(canvas: HTMLCanvasElement) {
       pill(w - 116, 30, 14, 14, '#ff574c');
       text(monitor.recording, w - 92, 38, 18, '#ffffff');
       text(stamp, w - 21, h - 35, 23, '#ffffff', 'right', true);
-      occupants(roster[i], hiding, away, h);
+      const chips = occupants(roster[i], hiding, away, w, h);
       radiator(w, !!state.heat?.open.includes(id), state.heating, !(state.act === 3 && id === RED.door));
       const stat = state.heat?.thermostat;
       if (stat && stat.room === id && !stat.carried && (stat.room === 'sebi' || stat.shown) && (!state.red || state.red.thermostat === 'hung')) {
@@ -433,7 +492,7 @@ export function createOverlay(canvas: HTMLCanvasElement) {
       if (speaking === id && caption) {
         ctx.font = face(22);
         const lines = wrap(ro.sebi + ': ' + caption, w - 80);
-        const top = h - 70 - lines.length * 28;
+        const top = h - 24 - Math.max(46, chips) - lines.length * 28;
         pill(26, top - 8, w - 52, lines.length * 28 + 14, '#07101ad9', 10);
         lines.forEach((line, n) => text(line, w / 2, top + 13 + n * 28, 22, cream, 'center'));
       }
