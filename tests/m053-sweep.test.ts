@@ -61,7 +61,7 @@ test('quiet, 10 s of warning, a sweep of 40 s at most, out, 60 s of quiet: again
       if (n) assert.ok(quiet >= SWEEP.quietTicks - 1, `quiet for ${quiet / HZ} s`);
       else assert.ok(Math.abs(quiet - (SWEEP.firstTicks[2] - SWEEP.warnTicks)) <= 2);
       const say = t.at().sebi!.say!;
-      assert.ok(say.n !== said && /^H[1-4]$/.test(say.id), 'one line at its start: ' + say.id);
+      assert.ok(say.n !== said && /^(H[1-4]|M1)$/.test(say.id), 'one line at its start: ' + say.id);
       assert.equal(t.at().sebi!.away, undefined);
       // The first time from above, then from below.
       assert.equal(Math.sign(stairHeight(t.at().sebi!)), n ? -1 : 1);

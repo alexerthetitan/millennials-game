@@ -49,9 +49,15 @@ export const RADIATOR_LINES = ['R5', 'R1', 'R3', 'R2', 'R4'] as const;
 export const WARNINGS = ['H1', 'H2', 'H3', 'H4'] as const;
 /** M-026 step 8 pools: he sees you in a hunt (after your name line of the act), he lost you (a hunt with no catch),
  *  idle muttering alone (acts 1–2), and the horror act's own lines (X1 is M-029's ceiling moment). */
-export const CHASE_LINES = ['C1', 'C2', 'C3'] as const;
+export const CHASE_LINES = ['C1', 'C2', 'C3', 'C4', 'C5', 'C6'] as const;
 export const LOST_LINES = ['P2', 'P1', 'P3'] as const;
-export const IDLE_LINES = ['D1', 'D2', 'D3'] as const;
+export const IDLE_LINES = ['D1', 'D2', 'D3', 'D4', 'D6'] as const;
+/** M-054: the idle line about 14 °C, said around then only. */
+export const FOURTEEN = { line: 'D5', from: 13.5, to: 14.5 } as const;
+/** M-054: he slips on the oil, puts the sweater on somebody (below 16 °C), and leaves a floor of the climb. */
+export const SLIP_LINES = ['U1', 'U2'] as const;
+export const SWEATER_LINES = ['S1', 'S2', 'S3'] as const;
+export const LEAVE_LINES = ['M3', 'M4'] as const;
 export const HORROR_IDLE = ['X2', 'X3'] as const;
 /** M-029 step 2: what the fake voice says from a room he is not in (lines that do not give away where he is). */
 export const FAKE_LINES = ['H1', 'H2', 'H3', 'X2', 'X3'] as const;
@@ -365,6 +371,9 @@ export class Sebi {
     unanimous: new Pool([UNANIMOUS_LINE], () => this.random()),
     fake: new Pool(FAKE_LINES, () => this.random()),
     shut: new Pool(SHUT_LINES, () => this.random(), true),
+    slip: new Pool(SLIP_LINES, () => this.random(), true),
+    sweater: new Pool(SWEATER_LINES, () => this.random(), true),
+    leave: new Pool(LEAVE_LINES, () => this.random()),
     jam: new Pool(JAM_LINES, () => this.random(), true),
   };
   /** M-029 step 4: the ceiling moments so far, the one under way (its room, the camera's heading, ticks up there). */
@@ -404,6 +413,8 @@ export class Sebi {
     if (this.hushed(now)) return;
     const near = players.some((p) => this.seen.includes(p.character) || !inRed(p) && Math.hypot(p.x - this.pose.x, p.z - this.pose.z) < TALK.idleRange);
     if (near) return;
+    const at = world.round.temperature;
+    if (act < 3 && at >= FOURTEEN.from && at <= FOURTEEN.to && this.say(FOURTEEN.line, now)) { this.idleAt = now + TALK.idleTicks; return; }
     if (this.sayFrom(act === 3 ? this.pools.horror : this.pools.idle, now)) this.idleAt = now + TALK.idleTicks;
   }
 
@@ -620,7 +631,8 @@ export class Sebi {
   stun(ticks: number, why: 'fuse' | 'slip' = 'fuse') {
     if (this.busy || this.stunned > 0) return false;
     this.stunned = ticks;
-    void why;
+    if (why === 'slip') this.sayFrom(this.pools.slip, this.lastTick, 'urgent');
+    else this.say('F1', this.lastTick, 0, 'urgent');
     return true;
   }
 
@@ -703,7 +715,7 @@ export class Sebi {
     if (lecture.missed && this.slapped !== lecture && this.say('L22', now, 30, 'urgent')) this.slapped = lecture;
     if (!lecture.done) return;
     // Before 16 °C the lecture ends with a sweater.
-    if (lecture.outcome === 'sitcom' && !this.asked) this.say('L09', now);
+    if (lecture.outcome === 'sitcom' && !this.asked) this.sayFrom(this.pools.sweater, now, 'news');
     this.lectures++;
     // M-034: a forgiven lecture does not count for the cap: the next catch is a lecture again, and that one is the last.
     if (lecture.outcome === 'chance') this.lectured.delete(lecture.character);
@@ -796,7 +808,8 @@ export class Sebi {
     this.caught.push(player.character);
     if (this.lectured.get(player.character) !== world.round.act) { this.grab(player); return; }
     const now = world.round.elapsed;
-    this.say('L09', now, 0, 'urgent');
+    // M-054: the sweater has its own lines; from 16 °C on it is only the cold.
+    if (world.round.act < 3) this.sayFrom(this.pools.sweater, now, 'urgent'); else this.say('L09', now, 0, 'urgent');
     this.sweatered = player.character;
     this.sweaters++;
     this.resume(world);
@@ -963,7 +976,9 @@ export class Sebi {
   /** The hunt warning he said longest ago: this one always comes, whatever he has said lately. */
   private warn(now: number) {
     const id = [...WARNINGS].sort((a, b) => (this.spoke.get(a) ?? -Infinity) - (this.spoke.get(b) ?? -Infinity))[0];
-    this.say(id, now, 0, 'urgent');
+    // M-054: on a floor he has a line of his own, now and then.
+    if (this.sweep && now >= (this.spoke.get('M1') ?? -Infinity) + TALK.repeatTicks) this.say('M1', now, 0, 'urgent');
+    else this.say(id, now, 0, 'urgent');
   }
 
   /** At the door: which rooms he looks into, nearest first. One of them has somebody in it, or is next to one that has. */
@@ -1024,7 +1039,7 @@ export class Sebi {
     this.cycle = 'calm';
     this.huntRoom = undefined;
     // Now and then he says that he found nobody, never twice running.
-    sweep.said = !sweep.said && !this.huntCaught && (this.sayFrom(this.pools.lost, this.lastTick, 'news') || this.queued?.pool === this.pools.lost);
+    sweep.said = !sweep.said && !this.huntCaught && (this.sayFrom(this.pools.leave, this.lastTick, 'news') || this.queued?.pool === this.pools.leave);
     this.travel('Leave', stairPoints.top);
   }
 
@@ -1601,8 +1616,10 @@ export class Sebi {
           break;
         case 'Hunt':
           // M-053: a look all round the room.
-          if (this.sweep) this.pose.yaw += Math.PI * 2 / SWEEP.lookTicks;
-          else if (this.pause === HUNT.pauseTicks) this.say('L14', now, HUNT.mutterSeconds);
+          if (this.sweep) {
+            if (this.pause === SWEEP.lookTicks) this.say('M2', now, 0, 'news');
+            this.pose.yaw += Math.PI * 2 / SWEEP.lookTicks;
+          } else if (this.pause === HUNT.pauseTicks) this.say('L14', now, HUNT.mutterSeconds);
           if (--this.pause > 0) break;
           if (round.act === 1 || !this.huntRoom || !this.startCheck(this.huntRoom, world)) this.hunt();
           break;

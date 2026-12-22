@@ -797,3 +797,7 @@
 - The chain: the button is PLACE; it needs a shut door. From inside, USE held for 3 s takes it off and opens the door; from outside a tap takes it off and the door stays shut. On the red door only before 16 °C. Sebi bangs behind it, but says nothing.
 - "Au!" is the first 0.6 s of U1, both takes, quieter by 6 dB, on top of a dull knock made in code. The cough and the hiss are made in code.
 - I9 (the boiler) is said only if he is not mid-sentence and not checking a hiding place.
+- **Lines:** the sweater lines S1 to S3 replace L09 below 16 °C, after a lecture and at the second catch; from 16 °C on L09 stays, since nobody gets a sweater there. After a lecture they are news, not part of the talk budget.
+- M1 is his warning on the stairs of a floor when he has not said it for 4 minutes, else one of H1 to H4 as before. M2 when he starts to look round a room. M3 or M4 when he leaves a floor, in place of P1 to P3.
+- C4 to C6 come after C1 to C3 in the chase pool; D4 and D6 join the idle lines; D5 is said only from 13.5 to 14.5 °C.
+- F1 and U1/U2 only when the fuse or the oil really stops him. G1 to G4 wait for M-055.

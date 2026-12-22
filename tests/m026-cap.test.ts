@@ -40,7 +40,7 @@ test('a second catch in the same act: the sweater on the spot, no lecture, and h
   assert.equal(wrapped, 'alex');
   assert.equal(t.sebi.captive(), undefined, 'no ear');
   assert.notEqual(t.sebi.snapshot().state, 'Lecture');
-  assert.equal(t.sebi.snapshot().say?.id, 'L09');
+  assert.equal(t.sebi.snapshot().say?.id, 'S1');
   assert.equal(t.sebi.sweaters, 1);
   assert.ok(t.here.spared.get('alex')! >= t.round.elapsed + HABIT.capSweaterTicks - 2);
   // Still the hunt, and Alex in front of him is left alone while the sweater lasts.
