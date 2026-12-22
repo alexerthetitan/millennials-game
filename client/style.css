@@ -189,7 +189,7 @@ body.in-game {
   background: #1a0306d9; color: #f3d9c8; border: 1px solid #7a0f16 }
 #quest.gone { opacity: 0 }
 /* M-051: the big line of the climb (shared/announce.ts), clear of the stick and USE; it takes no taps. And the glitter. */
-.play .announce { position: absolute; left: 50%; top: calc(20cqh + var(--top)); transform: translateX(-50%); z-index: 5; max-width: 62cqw; padding: 2cqh 4cqh; border-radius: 4cqh;
+.play .announce { position: absolute; left: 50%; top: calc(20cqh + var(--top)); transform: translateX(-50%); z-index: 5; width: max-content; max-width: 62cqw; padding: 2cqh 4cqh; border-radius: 4cqh;
   display: grid; justify-items: center; gap: .6cqh; text-align: center; text-wrap: balance; pointer-events: none; background: var(--pane); color: var(--cream); border: 1px solid var(--line); box-shadow: var(--rim) }
 .play .announce[hidden], #glitter[hidden] { display: none }
 .play .announce strong { display: flex; align-items: center; gap: .3em; font-size: 7cqh; line-height: 1.1; font-weight: 900 }
@@ -207,7 +207,7 @@ body.in-game {
 #keypad[hidden] { display: none }
 #keypad header { display: flex; align-items: center; justify-content: space-between }
 #keypad h2 { margin: 0; font-size: 4.4cqh; font-weight: 900 }
-#keypad p { margin: 0; text-align: center; font-size: 3cqh; font-weight: 750 }
+#keypad p { margin: 0; min-height: 1.3em; text-align: center; font-size: 3cqh; font-weight: 750 }
 #keypad button { min-width: 0; padding: 0; border: 0; border-radius: 2.4cqh; height: max(12.5cqh, 44px); font: 900 6.4cqh/1 var(--font); background: rgb(255 205 195 / .16); color: var(--cream) }
 #keypad button:active { background: #b3131f }
 #keypad .close { width: max(11cqh, 44px); height: max(11cqh, 44px); font-size: 6cqh }

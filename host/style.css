@@ -176,7 +176,7 @@
 .monitor .tv-floor strong { font-size: 13vw; line-height: 1; font-weight: 900 }
 .monitor .tv-floor span { font-size: 3vw; font-weight: 700 }
 /* M-051: the big line of the climb (shared/announce.ts), over the camera wall. */
-.monitor .announce { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 9; max-width: 80vw; padding: 2vw 4vw; border-radius: 3vw; display: grid; justify-items: center; gap: .6vw;
+.monitor .announce { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 9; width: max-content; max-width: 80vw; padding: 2vw 4vw; border-radius: 3vw; display: grid; justify-items: center; gap: .6vw;
   text-align: center; text-wrap: balance; pointer-events: none; background: rgb(30 9 13 / .86); border: 2px solid rgb(214 72 72 / .5); color: #f0e6d4; font-family: var(--font) }
 .monitor .announce[hidden] { display: none }
 .monitor .announce strong { display: flex; align-items: center; gap: .3em; font-size: 5.6vw; line-height: 1.1; font-weight: 900 }

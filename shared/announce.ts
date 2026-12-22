@@ -1,12 +1,15 @@
 // M-051: what every screen of the climb says big, for a few seconds: worked out from the snapshot alone, so the TV and all
 // phones agree and a page that comes back shows only what is still going on. The box takes no taps.
-import { LAST, SEARCH, SNATCH } from './constants.ts';
-import { floorOf } from './level/stairs.ts';
+import { HZ, LAST, PUZZLE, SEARCH, SNATCH } from './constants.ts';
+import { floorOf, TOP } from './level/stairs.ts';
 import { COLOURS, colourName } from './rainbow.ts';
 import { ro, roomNames, stairwell } from './strings.ro.ts';
 import type { Snapshot } from './protocol.ts';
 
 export interface Announcement { key: string; big: string; small?: string; /** A symbol before the big line, and the colour of both. */ path?: string; css?: string }
+
+/** The floor's mini game is going on: from the first of them walking in (on 23 from the slam) until it is done. */
+export const playing = (stairs: Snapshot['stairs']) => !!stairs && stairs.hello !== undefined && (stairs.floor === TOP ? !!stairs.odd?.length : !!floorOf(stairs.floor) && stairs.done === undefined);
 
 export function announce(state: Snapshot): Announcement | undefined {
   const stairs = state.stairs;
@@ -22,6 +25,9 @@ export function announce(state: Snapshot): Announcement | undefined {
     return now < done + SEARCH.noteTicks ? { key: 'note' + done, big: '„' + stairwell.notes[theme] + '”', small: '— ' + stairwell.noteBy }
       : { key: 'on' + done, big: stairwell.notHere, small: stairwell.goOn };
   }
+  // What waits on this floor, once, as they walk in. A lecture comes first.
+  const hello = stairs.floor === TOP ? stairwell.hello.top : theme && stairwell.hello[theme];
+  if (hello && playing(stairs) && now < stairs.hello! + PUZZLE.helloTicks && !state.players.some((p) => p.held === 'lecture')) return { key: 'hello' + stairs.hello, big: hello, small: stairwell.goal };
   if (puzzle?.kind === 'rainbow' && puzzle.phase === 'call') {
     const { css, path } = COLOURS[puzzle.call!];
     return { key: 'call' + puzzle.since, big: colourName(puzzle.call!), css, path };
@@ -36,10 +42,14 @@ export function createAnnouncer(host: HTMLElement) {
   box.hidden = true;
   box.setAttribute('role', 'status');
   host.append(box);
-  let shown = '';
+  let shown = '', missed: number | undefined, first = true;
   return {
     update(state: Snapshot, busy = false) {
-      const say = busy ? undefined : announce(state), key = say ? say.key + say.big : '';
+      // A page that comes back in the middle of the opening message does without it: it has the small line.
+      const hello = state.stairs?.hello;
+      if (first && hello !== undefined && state.tick - hello > HZ / 2) missed = hello;
+      first = false;
+      const now = busy ? undefined : announce(state), say = now?.key === 'hello' + missed ? undefined : now, key = say ? say.key + say.big : '';
       if (key === shown) return;
       shown = key;
       box.hidden = !say;

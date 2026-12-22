@@ -126,7 +126,7 @@ export const caught = {
   ping: 'Arată un indiciu',
   pingIdle: 'Indiciu: în camera roșie',
   /** M-051: one help per floor of the climb. */
-  helps: { rainbow: 'Arată-le culorile o clipă', adverts: 'Bate pe scară: Sebi întârzie', lock: 'Alungă gândacii de pe o cifră', odd: 'Luminează o anomalie' } as Partial<Record<string, string>>, helped: 'Ai ajutat la etajul ăsta',
+  helps: { rainbow: 'Arată-le culorile o clipă', adverts: 'Bate pe scară: Sebi întârzie', lock: 'Sperie gândacii', odd: 'Luminează o anomalie' } as Partial<Record<string, string>>, helped: 'Ai ajutat la etajul ăsta',
   wait: (label: string, s: number) => label + ' · ' + s + ' s',
   previous: 'Camera anterioară',
   next: 'Camera următoare',
@@ -158,6 +158,8 @@ export const stairwell = {
   themes: { unicorn: 'Vecina cu unicornii', bunica: 'La Bunica', gore: 'Aici nu mai locuiește nimeni' },
   /** M-051: Sebi has the thermostat; every floor asks for the same. */
   goal: 'Găsiți termostatul',
+  /** M-051: as the first of them walks in, over `goal`. They tease; no text in the game gives a floor's trick away. */
+  hello: { unicorn: 'Atenție la culori!', bunica: 'Lidl: oferte ucigaș de atractive!', gore: 'Auziți cum foșnesc pereții?', top: 'Găsește anomaliile!' },
   taken: 'Sebi a luat termostatul!', everywhere: 'Căutați-l peste tot: în fiecare cameră, dulap și sertar.',
   climb: 'Căutați termostatul · urcați pe scară',
   back: 'Nu e aici · înapoi pe scară',
@@ -183,8 +185,8 @@ export const stairwell = {
   quiet: 'Papuci în picioare: nu te aude 30 s',
   locked: 'Încuiat',
   mistakes: { rainbow: 'Pe lângă!', adverts: 'Bunica: Cine-i acolo?', lock: 'Cod greșit!' },
-  /** The padlock's keypad. The dots under its places are the dots by the digits on the walls. */
-  keypad: { title: 'Codul lacătului', hint: 'Punctele de pe perete arată locul cifrei', wrong: 'Greșit', back: 'Șterge', close: 'Închide', digit: (n: number) => 'Cifra ' + n, open: 'Formează codul lacătului' },
+  /** The padlock's keypad. The dots under its places are the dots by the digits on the walls: nothing says so. */
+  keypad: { title: 'Codul lacătului', wrong: 'Greșit', back: 'Șterge', close: 'Închide', digit: (n: number) => 'Cifra ' + n, open: 'Formează codul lacătului' },
   hurry: 'Sebi vine mai repede',
   slippers: 'Pune papucii', granny: 'Pornește televizorul Bunicii', boiler: 'Pornește boilerul: +1 °C',
 };

@@ -5,11 +5,12 @@ import { Room } from '../server/room.ts';
 import type { ThermalRound } from '../server/thermal.ts';
 import type { Lock, Puzzle, Rainbow } from '../server/puzzles.ts';
 import { route } from '../server/navigation.ts';
-import { announce } from '../shared/announce.ts';
+import { announce, playing } from '../shared/announce.ts';
 import { COLOURS, colourName } from '../shared/rainbow.ts';
 import { blocked, targetsInView } from '../shared/level/motion.ts';
-import { ACTS, GHOST, HZ, LAST, RAINBOW, RATS, ROACHES, SEARCH, SNATCH, STAIRS } from '../shared/constants.ts';
+import { ACTS, GHOST, HZ, LAST, PUZZLE, RAINBOW, RATS, ROACHES, SEARCH, SNATCH, STAIRS } from '../shared/constants.ts';
 import { ratRuns, torchAfter } from '../shared/roaches.ts';
+import { redObjective } from '../shared/highlight.ts';
 import { digitSpot, lights } from '../shared/level/digits.ts';
 import { containerById, frontPoint } from '../shared/level/items.ts';
 import { onCamera } from '../shared/level/cameras.ts';
@@ -450,4 +451,31 @@ test('floor 23: a ghost makes one thing glow for 6 s; no Sebi before the last fi
   t.session('alex').ghost = t.session('rada').ghost = true;
   t.run(3);
   assert.equal(t.room.snapshot().phase, 'lost');
+});
+
+// ── Step 6: the opening messages ─────────────────────────────────────────────────────────────────────────────────
+test('the opening message: about 4 s as the first one walks in, the same everywhere, then the floor starts; the small line until it is done', () => {
+  const big = { 1: 'Atenție la culori!', 2: 'Lidl: oferte ucigaș de atractive!', 3: 'Auziți cum foșnesc pereții?' } as Record<number, string>;
+  for (const floor of [1, 2, 3]) {
+    const t = setup(floor);
+    t.run(3);
+    assert.equal(announce(t.room.snapshot()), undefined, 'not on the landing');
+    assert.equal(playing(t.view()), false);
+    for (const [i, c] of ['alex', 'rada', 'marica'].entries()) t.session(c).pose = { x: 8, z: 9.6 - i * .5, yaw: 0 };
+    t.run(1);
+    const said = announce(t.room.snapshot())!;
+    assert.deepEqual([said.big, said.small], [big[floor], 'Găsiți termostatul']);
+    assert.equal(playing(t.view()), true);
+    if (floor === 1) { t.run(PUZZLE.helloTicks - 3); assert.equal((t.inside.climb!.puzzle as Rainbow).phase, 'idle', 'no round while it is up'); t.run(4); }
+    else t.run(PUZZLE.helloTicks + 1);
+    assert.notEqual(announce(t.room.snapshot())?.big, big[floor]);
+    assert.equal(redObjective(t.room.snapshot(), 'alex'), 'Găsiți termostatul');
+  }
+  const t = top();
+  assert.equal(announce(t.room.snapshot())!.big, 'Găsește anomaliile!');
+  const held = t.room.snapshot();
+  held.players[0].held = 'lecture';
+  assert.equal(announce(held), undefined, 'a lecture comes first');
+  for (const { id } of ANOMALIES) find(t, id);
+  assert.equal(playing(t.view()), false);
 });

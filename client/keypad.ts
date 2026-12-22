@@ -18,7 +18,7 @@ export function keypad(root: HTMLElement, socket: Connection) {
   panel.setAttribute('aria-label', text.title);
   panel.innerHTML = `<header><h2>${text.title}</h2><button class="close" aria-label="${text.close}">×</button></header>
     <div class="code" role="status">${[1, 2, 3].map((n) => `<span><b></b><i>${'•'.repeat(n)}</i></span>`).join('')}</div>
-    <p>${text.hint}</p>
+    <p></p>
     <div class="keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((n) => `<button data-digit="${n}" aria-label="${text.digit(n)}">${n}</button>`).join('')}<button class="back" aria-label="${text.back}">⌫</button></div>`;
   root.append(panel);
   const cells = [...panel.querySelectorAll('.code b')], hint = panel.querySelector('p')!;
@@ -26,7 +26,7 @@ export function keypad(root: HTMLElement, socket: Connection) {
   function draw() {
     cells.forEach((cell, i) => { cell.textContent = typed[i] ?? ''; });
     panel.classList.toggle('resting', resting);
-    const line = resting ? hurried ? text.wrong + ' · ' + stairwell.hurry : text.wrong : text.hint;
+    const line = resting ? hurried ? text.wrong + ' · ' + stairwell.hurry : text.wrong : '';
     if (hint.textContent !== line) hint.textContent = line;
   }
   function press(digit: string) {

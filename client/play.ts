@@ -10,7 +10,7 @@ import { timeline } from '../shared/interpolation.ts';
 import { radiators, roomAt } from '../shared/level/apartment.ts';
 import { hideSpots, personInView, targetInView, throughWall } from '../shared/level/motion.ts';
 import { allTargets, BARRICADE_DOOR, fusePoint, ICONS, type ItemKind } from '../shared/level/items.ts';
-import { createAnnouncer } from '../shared/announce.ts';
+import { createAnnouncer, playing } from '../shared/announce.ts';
 import { approachable, helpOf, helpReady, lockedDoor, outlineState, redObjective, shapeKey, useLabel } from '../shared/highlight.ts';
 import { targetShapes } from '../shared/level/blockout.ts';
 import { createOutline, createPeopleOutline, PEOPLE_LAYER } from './outline.ts';
@@ -258,7 +258,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   /** Desktop: the mouse has been locked once (so a free mouse now means Esc, not "not started yet"). */
   let started = false;
   const quest = root.querySelector<HTMLElement>('#quest')!;
-  let lastGoal = '', questTimer: ReturnType<typeof setTimeout> | undefined;
+  let lastGoal = '', lastStay = false, questTimer: ReturnType<typeof setTimeout> | undefined;
   const menu = root.querySelector<HTMLElement>('#menu')!;
   // ── M-030 step 4: the menu sheet. Phone: a "?" top left opens it over the HUD (the round goes on; the stick lets
   // go). Laptop: it is part of the Esc menu, next to the mouse settings.
@@ -760,16 +760,18 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     world.setTorch(player.torch ? ITEMS.headTorch : 1);
     // Clothes show a chip; the thermostat is the objective line below.
     if (carrying !== player.carrying) carry.hidden = (carrying = player.carrying) !== 'clothes';
-    const goal = ghost ? '' : redObjective(state, me);
-    if (lastGoal !== goal) {
+    // M-051: while a floor's mini game runs its line stays, for ghosts too.
+    const stay = playing(state.stairs), goal = ghost && !stay ? '' : redObjective(state, me);
+    if (lastGoal !== goal || lastStay !== stay) {
       // M-036: a new objective shows for 5 s, then gets out of the way (the TV keeps it up all the time).
       lastGoal = goal;
+      lastStay = stay;
       clearTimeout(questTimer);
       quest.classList.remove('gone');
       quest.hidden = !goal;
       if (goal) {
         quest.textContent = goal;
-        questTimer = setTimeout(() => {
+        if (!stay) questTimer = setTimeout(() => {
           quest.classList.add('gone');
           questTimer = setTimeout(() => { quest.hidden = true; }, 300);
         }, 5000);
