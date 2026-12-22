@@ -748,3 +748,16 @@
 - The climb adds 5 minutes to the round's clock (was 3): it takes about 2 minutes longer now, and with 3 minutes the bots won 6 of 10 rounds with 4 players (20 of 20 before the card). The third star's limit follows (16 minutes).
 - The opening message gives way to a lecture everywhere: it is not shown later. A page that comes back in the middle of it has only the small line.
 - A ghost's button on floor 3 says "Sperie gândacii", not what is under them.
+
+## M-053 (2026-12-22, unattended night run): Sebi searches floors 1 to 3
+- **The first visit comes by floor, not after 75 s (100 s alone):** the warning starts 45, 50 and 28 s after they arrive on floors 1, 2 and 3 (alone 50, 60 and 38 s). The bots need 27 to 54 s for a floor, so with the card's numbers they never met him. `SWEEP` in shared/constants.ts.
+- **Steps 1 and 2 are one commit:** the visit and what the floors' games do meanwhile are one state machine.
+- **One hiding place per room, any of them,** two per visit at most. Always the nearest one would make the second one of a room safe for ever; both took more than 40 s.
+- **The line at the warning is the one of H1 to H4 said longest ago,** always said, equally loud in every room.
+- **His steps on the stairs are a sound of their own** (`stairStep`, the same recordings in the louder "events" group): as footsteps they drowned in the music of the far bedroom.
+- **He comes down the upper flight the first time and up the lower one after that.** The TV line is "Sebi vine pe scări!", then "Sebi e pe etaj!" until his steps are gone.
+- **The TV's cameras lose him while he searches,** as in every hunt of the horror act (M-026). They have him again when he leaves.
+- **During a visit:** no fake voice, no mutters, no lure left over from before; tea ends the visit. Leaving, he only catches whoever stands in his way.
+- **Floor 1:** the round stops at the warning and a new one starts 2 s after he is gone; a round that is being judged still counts. **Floor 2:** no new adverts from the hunt until 4 s after it; Bunica does not put out who is hidden. **Floor 3:** the keypad closes once at the warning and may be opened again; a wrong code while he is there still puts the torches out, but calls no rats.
+- **Nobody comes on floor 23 any more,** not after a wrong find either. On the ground floor he comes as before.
+- **Step 3 (he follows down the stairs) is left out:** it failed two rounds of sims. 12 s behind (20 s alone) made a round alone 3.3 min longer; 25 s (60 s alone) cost 3 of 20 wins alone (limit 2). The code is not in the repo.
