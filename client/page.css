@@ -1,0 +1,38 @@
+/* Patrick Hand, OFL 1.1 (shared/brand/fonts/PatrickHand-OFL.txt): Sebi's handwriting (M-044); latin-ext holds ă ș ț. */
+@font-face { font-family: 'Patrick Hand'; font-display: swap; src: url(../shared/brand/fonts/patrick-hand-latin-ext-400-normal.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF }
+@font-face { font-family: 'Patrick Hand'; font-display: swap; src: url(../shared/brand/fonts/patrick-hand-latin-400-normal.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD }
+/* ───── M-044: a page of Sebi's notebook ─────
+   The midnight lecture's squared paper, tape and blood; his handwriting is a font, so every phone reads the same. */
+#page { position: absolute; inset: 0; z-index: 20; display: grid; grid-template-rows: 1fr auto; place-items: center; gap: 1.6cqh; cursor: pointer;
+  padding: max(4cqh, env(safe-area-inset-top)) max(4cqh, env(safe-area-inset-right)) max(2.4cqh, env(safe-area-inset-bottom)) max(4cqh, env(safe-area-inset-left));
+  background: radial-gradient(ellipse 70% 85% at 50% 45%, #1d0c0ed9, #050304f5) }
+#page[hidden] { display: none }
+#page > span { font: 800 3.6cqh/1.2 var(--font); color: var(--cream); opacity: .85 }
+#page .leaf { font-size: min(12.4cqh, 7.2cqw); width: min(100%, 12.6em); animation: leaf-in .22s ease-out }
+.leaf { --blood: #9a1219; --dried: #5e0b10; position: relative; font-family: 'Patrick Hand', 'Noteworthy', 'Chalkboard SE', 'Segoe Print', cursive; color: #1d2a55;
+  filter: drop-shadow(0 .12em .3em #000b); transform: rotate(-.9deg) }
+.leaf:nth-child(even), .leaf[data-n="2"], .leaf[data-n="4"], .leaf[data-n="6"] { transform: rotate(.8deg) }
+/* Two strips of tape across the top corners, outside the torn sheet. */
+.leaf::before, .leaf::after { content: ''; position: absolute; z-index: 1; top: -.02em; width: 1.5em; height: .44em; background: #d9c58fd9; transform: rotate(-36deg); left: -.42em }
+.leaf::after { left: auto; right: -.42em; transform: rotate(38deg) }
+.leaf .paper { position: relative; min-height: 4.7em; padding: .5em .8em .9em 1.5em;
+  background: linear-gradient(90deg, #0000 calc(1.12em - 1px), #c0394a66 calc(1.12em - 1px) calc(1.12em + 1px), #0000 calc(1.12em + 1px)),
+    repeating-linear-gradient(0deg, #56789a3d 0 1px, #0000 1px .4em), repeating-linear-gradient(90deg, #56789a3d 0 1px, #0000 1px .4em),
+    radial-gradient(ellipse 40% 30% at 82% 88%, #a08a5a3d, #0000 70%), linear-gradient(165deg, #f3ecdb, #ddd2b9) }
+.leaf small { display: block; font: 800 .34em/1.2 var(--font); color: var(--dried); opacity: .75; margin-bottom: .5em }
+.leaf p { margin: 0; font-size: 1em; font-weight: 400; line-height: 1.2; text-align: left; text-wrap: pretty }
+.leaf .word { display: inline-block; white-space: nowrap }
+.leaf .stains { position: absolute; inset: 0; pointer-events: none }
+.leaf.worse { color: #4a0d14 }
+.leaf.worse .word b { display: inline-block; font-weight: 400 }
+.leaf.worse .paper { background: linear-gradient(90deg, #0000 calc(1.12em - 1px), #c0394a66 calc(1.12em - 1px) calc(1.12em + 1px), #0000 calc(1.12em + 1px)),
+    repeating-linear-gradient(0deg, #56789a2e 0 1px, #0000 1px .4em), repeating-linear-gradient(90deg, #56789a2e 0 1px, #0000 1px .4em),
+    radial-gradient(ellipse 60% 50% at 12% 96%, #6b4a2a66, #0000 70%), linear-gradient(165deg, #e6dac0, #c9b996) }
+.leaf .stains svg { position: absolute; width: 3em; height: 3em; mix-blend-mode: multiply }
+.leaf .stains .top { right: -.1em; top: -.1em }
+.leaf .stains .low { left: -.1em; bottom: -.1em }
+.leaf .stains .run { right: -1.1em; top: 0 }
+@keyframes leaf-in { from { opacity: 0; transform: translateY(6%) rotate(-4deg) scale(.96) } }
+@media (prefers-reduced-motion: reduce) { #page .leaf { animation: none } }

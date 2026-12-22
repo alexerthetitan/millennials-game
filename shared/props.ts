@@ -49,6 +49,8 @@ interface Opening {
   /** World offset a drawer's contents ride out by when fully open, and the top of the drawer they lie in. */
   slide?: THREE.Vector3;
   top?: number;
+  /** M-044: a piece with drawers over flaps (the shoe cabinets): its upper drawer, where a page lies in sight. */
+  upper?: { slide: THREE.Vector3; top: number };
 }
 
 /** One moving part: a pivot group the GLB node now hangs from (at its hinge line, or at the origin for a drawer). */
@@ -311,6 +313,43 @@ export function createProps() {
     group.add(coin);
   });
 
+  // ── M-044: a page of Sebi's notebook ── one leaf of squared paper, the same for every page; which one it is shows
+  // only once it is taken. One waits under the floor, as the coin does.
+  const paper = (() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 96;
+    canvas.height = 128;
+    const g = canvas.getContext('2d')!;
+    g.fillStyle = '#efe7d4';
+    g.fillRect(0, 0, 96, 128);
+    g.fillStyle = '#7f9ab8';
+    for (let x = 6; x < 96; x += 10) g.fillRect(x, 0, 1, 128);
+    for (let y = 6; y < 128; y += 10) g.fillRect(0, y, 96, 1);
+    g.fillStyle = '#c0394a';
+    g.fillRect(18, 0, 2, 128);
+    // Lines of handwriting, too small to read.
+    g.strokeStyle = '#1d2a55';
+    g.lineWidth = 3;
+    for (let y = 24; y < 100; y += 18) {
+      g.beginPath();
+      g.moveTo(26, y);
+      for (let x = 30; x < (y > 80 ? 60 : 88); x += 4) g.lineTo(x, y + (x % 8 ? -4 : 3));
+      g.stroke();
+    }
+    const map = new THREE.CanvasTexture(canvas);
+    map.colorSpace = THREE.SRGBColorSpace;
+    textures.push(map);
+    return mat(new THREE.MeshStandardMaterial({ map, roughness: .9, side: THREE.DoubleSide }));
+  })();
+  const sheet = geo(new THREE.PlaneGeometry(.17, .225, 1, 6));
+  // Curled a little, so it catches the light and does not read as a tile.
+  for (let i = 0, p = sheet.attributes.position; i < p.count; i++) p.setZ(i, .018 * (p.getY(i) / .1125) ** 2);
+  sheet.computeVertexNormals();
+  const spare = new THREE.Mesh(sheet, paper);
+  spare.position.set(0, -20, 0);
+  group.add(spare);
+  const pages = new Map<number, THREE.Mesh>();
+
   // ── Build spots ──
   const counts = new Map<string, THREE.SpriteMaterial>();
   const count = (text: string) => {
@@ -426,6 +465,36 @@ export function createProps() {
       roomOf.delete(sprite);
       sprites.delete(id);
     }
+    // M-044: the pages, leaning in the open piece with their face to whoever opened it.
+    const lying = new Set<number>();
+    for (const page of view?.pages ?? []) {
+      const o = openings.get(page.in);
+      if (!o || o.t < .5) continue;
+      lying.add(page.id);
+      let leaf = pages.get(page.id);
+      if (!leaf) {
+        leaf = new THREE.Mesh(sheet, paper);
+        leaf.rotation.order = 'YXZ';
+        pages.set(page.id, leaf);
+        group.add(leaf);
+      }
+      const n = o.c.front, k = ease(o.t), at = leaf.position, drawer = o.slide ? { slide: o.slide, top: o.top ?? page.y } : o.upper;
+      if (drawer) at.set(page.x + drawer.slide.x * k, drawer.top + .1, page.z + drawer.slide.z * k);
+      else if (o.c.id === 'fridge' && o.parts.length) at.set(page.x + n.x * .2, o.c.low + .34, page.z + n.z * .2);
+      else {
+        const out = o.c.style === 'drawer' ? k * .32 : o.c.style === 'doors' ? .18 : 0;
+        at.set(page.x + n.x * out, (o.c.style === 'box' ? o.top ?? o.c.high : page.y) + .12, page.z + n.z * out);
+      }
+      // Steeper where it is seen from the front, flatter in a drawer or a box, seen from above.
+      leaf.rotation.set(o.c.style === 'doors' && !drawer ? -.35 : -.85, Math.atan2(n.x, n.z), .12);
+      roomOf.set(leaf, o.c.room);
+    }
+    for (const [id, leaf] of pages) {
+      if (lying.has(id)) continue;
+      group.remove(leaf);
+      roomOf.delete(leaf);
+      pages.delete(id);
+    }
     // Build spots: "N/total" over each one still in play (the jam's follows the thermostat).
     const stat = state.heat?.thermostat;
     for (const build of view?.builds ?? []) {
@@ -475,6 +544,10 @@ export function createProps() {
       if (nodes.length) {
         o.parts = nodes.map((p) => rig(p.node, front, geo)).filter((p): p is Part => !!p);
         const drawers = o.parts.filter((p) => p.offset);
+        if (drawers.length && drawers.length < o.parts.length) {
+          const [first] = drawers.map((d) => ({ d, top: new THREE.Box3().setFromObject(d.pivot).max.y })).sort((a, b) => b.top - a.top);
+          o.upper = { top: first.top, slide: first.d.offset!.clone().transformDirection(first.d.pivot.parent!.matrixWorld).multiplyScalar(first.d.offset!.length()) };
+        }
         if (drawers.length && drawers.length === o.parts.length) {
           // Their contents ride out with the drawers (the mean slide, in world space) and lie on the drawer's floor.
           const slide = new THREE.Vector3();

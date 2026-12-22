@@ -1,5 +1,5 @@
-import { COLORS, HZ, REDROOM, ROUND, type Character } from '../shared/constants.ts';
-import { adita, monitor, redDoor, ro, roomNames, stairwell, voice } from '../shared/strings.ro.ts';
+import { COLORS, HZ, NOTEBOOK, REDROOM, ROUND, type Character } from '../shared/constants.ts';
+import { adita, monitor, notebook, redDoor, ro, roomNames, stairwell, voice } from '../shared/strings.ro.ts';
 import { heaters, RED, roomAt } from '../shared/level/apartment.ts';
 import { redObjective, whoKnows } from '../shared/highlight.ts';
 import type { Snapshot } from '../shared/protocol.ts';
@@ -346,6 +346,38 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     text(on ? monitor.on : taped ? monitor.tape : monitor.off, x + 74, y + (night ? 21 : 19), 15, night ? bone : '#ffffff', 'center');
   }
 
+  /** M-044: who found a page, on a scrap of squared paper under the room's name. */
+  function scrap(value: string) {
+    ctx.save();
+    ctx.font = face(25);
+    const w = ctx.measureText(value).width + 44, h = 52;
+    ctx.translate(18, 92);
+    ctx.rotate(-.012);
+    ctx.beginPath();
+    ctx.moveTo(0, 3);
+    for (let x = 14; x < w; x += 14) ctx.lineTo(x, x % 28 ? 0 : 4);
+    ctx.lineTo(w, 2);
+    ctx.lineTo(w - 3, h * .5);
+    ctx.lineTo(w, h - 2);
+    for (let x = w - 14; x > 0; x -= 14) ctx.lineTo(x, Math.round(x) % 3 ? h : h - 4);
+    ctx.lineTo(0, h - 3);
+    ctx.closePath();
+    ctx.shadowColor = '#000b';
+    ctx.shadowBlur = 14;
+    ctx.shadowOffsetY = 4;
+    ctx.fillStyle = '#efe7d4';
+    ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.clip();
+    ctx.fillStyle = '#56789a33';
+    for (let x = 10; x < w; x += 13) ctx.fillRect(x, 0, 1.5, h);
+    for (let y = 10; y < h; y += 13) ctx.fillRect(0, y, w, 1.5);
+    ctx.fillStyle = '#9a1219';
+    ctx.fillRect(0, 0, 7, h);
+    text(value, 24, h / 2 + 1, 25, '#2a1a16');
+    ctx.restore();
+  }
+
   return (state: Snapshot) => {
     const date = new Date();
     const stamp = [date.getHours(), date.getMinutes(), date.getSeconds()].map(two).join(':');
@@ -372,7 +404,8 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     const mistake = state.stairs?.mistake;
     slip = mistake && state.tick - mistake.tick < 2.5 * HZ ? { room: roomAt(mistake),
       text: stairwell.mistakes[mistake.kind] + (mistake.hurry ? ' ' + stairwell.hurry : '') } : undefined;
-    const key = [canvas.width, !!slip, canvas.height, remaining, stamp, state.temperature, state.heating,
+    const find = state.pages?.last && state.tick - state.pages.last.tick < NOTEBOOK.sayTicks ? state.pages.last : undefined;
+    const key = [canvas.width, !!slip, find?.tick, canvas.height, remaining, stamp, state.temperature, state.heating,
       Math.floor(state.holdTicks / HZ), npc?.state, npc?.nextAlert, state.tick < flashUntil, npc?.cycle?.phase, npc?.cycle?.left,
       debug && npc?.seen.length, ...roster, [...hiding].join(), [...away].join(), state.windows.join(), npc?.left, state.knock && state.tick - state.knock.tick < 2 * HZ && state.knock.tick,
       speaking && said, state.act, state.red?.thermostat, state.red?.found.length,
@@ -427,6 +460,7 @@ export function createOverlay(canvas: HTMLCanvasElement) {
       if (stat && stat.room === id && !stat.carried && (stat.room === 'sebi' || stat.shown) && (!state.red || state.red.thermostat === 'hung')) {
         thermostatTag(w, stat.on && !stat.tape, !!stat.tape, !!stat.shown && state.tick % 10 < 6);
       }
+      if (find && roomAt(find) === id) scrap(notebook.found(ro.characters[find.character], state.pages!.found, state.pages!.total));
       if (state.knock?.room === id && state.tick - state.knock.tick < 2 * HZ) {
         pill(w / 2 - 120, h / 2 - 34, 240, 68, '#07101ad9', 14);
         text(monitor.knock, w / 2, h / 2, 40, '#ffd658', 'center');

@@ -5,6 +5,7 @@ import { heatLogo, resultScreen } from '../shared/levels.ts';
 import '../shared/lobby.css';
 import './style.css';
 import './glass.css';
+import './page.css';
 import { setupInstall } from './install.ts';
 import { play } from './play.ts';
 import { helpButton, helpSheet, type Sheet } from './help.ts';

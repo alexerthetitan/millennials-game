@@ -14,14 +14,15 @@ import { targetShapes } from '../shared/level/blockout.ts';
 import { createOutline, createPeopleOutline, PEOPLE_LAYER } from './outline.ts';
 import { lectureScreen } from './lecture.ts';
 import { keypad } from './keypad.ts';
+import { pageScreen } from './page.ts';
 import { pollCard } from './poll.ts';
-import type { SecretView, Snapshot } from '../shared/protocol.ts';
-import { caught, controls, desktop as keyboard, hiding, itemNames, monitor, redDoor, ro, roomNames, stairwell } from '../shared/strings.ro.ts';
+import type { PageView, SecretView, Snapshot } from '../shared/protocol.ts';
+import { caught, controls, desktop as keyboard, hiding, itemNames, monitor, notebook, redDoor, ro, roomNames, stairwell } from '../shared/strings.ro.ts';
 import { createWorld } from '../shared/world.ts';
 import { startApartment } from '../shared/level/loading.ts';
 import { createHand } from './hand.ts';
 import { itemIcons } from '../shared/items/models.ts';
-import { ACTS, HABIT, HZ, ITEMS, REDROOM, RUN } from '../shared/constants.ts';
+import { ACTS, HABIT, HZ, ITEMS, NOTEBOOK, REDROOM, RUN } from '../shared/constants.ts';
 import { inRed, RED } from '../shared/level/apartment.ts';
 import { CAMERA, feeds, feedView } from '../shared/level/cameras.ts';
 import { HOME } from '../shared/level/stairs.ts';
@@ -132,6 +133,10 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     riddle.classList.toggle('mine', !!secret);
   }
   const pad = keypad(root, socket);
+  // M-044: a page of Sebi's notebook, on its finder's phone only. The player stands still while reading.
+  const leaf = pageScreen(root, socket, desktop);
+  const read = (view: PageView | null) => { if (view) release(); leaf.show(view); };
+  socket.on('page', read);
   // M-028: "Cine a fost?" and the advice in someone else's lecture (the laptop's digits vote while it is up).
   const ballot = pollCard(root, socket, me);
   let pollOpen = false;
@@ -411,6 +416,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let sequence = 0;
   /** M-042: the last puzzle mistake shown. */
   let slipped = first.stairs?.mistake?.tick;
+  /** M-044: the last page found that this phone knows of. */
+  let paged = first.pages?.last?.tick;
   let latest = first;
   let yaw = self.yaw;
   let pitch = -.13;
@@ -430,7 +437,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   function intent() {
     // A ghost watches through the cameras and does not walk; an open menu (laptop) stops the keys too.
     // Paused: the TV is in its F2 furniture editor (M-025), the round stands still.
-    if (!online || held || hidden || ghost || latest.paused || !menu.hidden || upright() || document.hidden) return { x: 0, z: 0, yaw };
+    if (!online || held || hidden || ghost || leaf.open || latest.paused || !menu.hidden || upright() || document.hidden) return { x: 0, z: 0, yaw };
     // Keys walk quietly (just under the running tilt of the joystick); Shift runs.
     const ku = pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft');
     const kv = pressed('KeyW', 'ArrowUp') - pressed('KeyS', 'ArrowDown');
@@ -480,7 +487,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     hinted.add(key);
     toast(controls.firstHints[key], 4000);
   }
-  const holding = () => pressing && !held && !hidden && (selected?.kind === 'radiator' || selected?.kind === 'exit'
+  const holding = () => pressing && !held && !hidden && !leaf.open && (selected?.kind === 'radiator' || selected?.kind === 'exit'
     || selected?.kind === 'thermostat' && !!latest.heat?.thermostat.tape);
   function send() {
     if (!online) return;
@@ -555,6 +562,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   function offline() { online = false; reset(); chase.set(0); }
   socket.on('disconnect', offline);
   const tap = () => {
+    if (leaf.open) { leaf.close(); return; }
     if (!online || held) return;
     if (action && picked !== undefined) {
       socket.emit('interact', { kind: action.kind, yaw, id: action.kind === 'place' ? selected!.id : pocket[picked], slot: picked });
@@ -602,6 +610,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     window.addEventListener('keydown', (e) => {
       if (e.repeat) return;
       const letters = performance.now() - sheetAt > 600;
+      if (leaf.open && e.code !== 'KeyE') return;
       // M-042: the padlock's keypad takes the digits while it is up, before a vote card.
       if (!sheetOpen && !ghost && pad.key(e.code)) return;
       // M-028: a vote card up (and no lecture sheet of your own): the digits vote.
@@ -738,6 +747,12 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const slip = state.stairs?.mistake;
     if (slip && slip.tick !== slipped && state.tick - slip.tick < HZ) toast(stairwell.mistakes[slip.kind] + (slip.hurry ? ' ' + stairwell.hurry : ''), 2500);
     slipped = slip?.tick;
+    // M-044: somebody found a page: they read it out (on their own phone it is over this line).
+    const find = state.pages?.last;
+    if (find && find.tick !== paged && state.tick - find.tick < HZ) {
+      toast(notebook.found(ro.characters[find.character], state.pages!.found, state.pages!.total), NOTEBOOK.sayTicks / HZ * 1000);
+    }
+    paged = find?.tick;
     // The ice counter: for everyone inside the red room, and outside it once a crack is in.
     const cracks = state.red?.thermostat === 'ice' && (inRed(player) || state.red.found.length > 0)
       ? redDoor.ice(Math.min(state.red.found.length, REDROOM.need), REDROOM.need) : '';
@@ -838,7 +853,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // M-030 step 2: held by the ear or in a lecture, the greyed button says why instead of "USE".
     const reason = heldBy === 'ear' ? controls.earHeld : heldBy === 'lecture' ? controls.lectureHeld : full && !action ? controls.bagFull : '';
     const text = reason || (occupant ? controls.redBusy : action ? action.text : selected?.kind === 'open' ? latest.items?.open.includes(selected.id) ? controls.shut : controls.openUp
-      : selected?.kind === 'pick' ? controls.pick : useLabel(selected, !!hidden, taped, working));
+      : selected?.kind === 'pick' || selected?.kind === 'page' ? controls.pick : useLabel(selected, !!hidden, taped, working));
     if (use.textContent !== text) use.textContent = text;
     use.classList.toggle('long', text.length > 5);
     use.classList.toggle('reason', !!reason); // the longer reasons go on two lines
@@ -853,6 +868,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       : selected.kind === 'window' ? controls.closeWindow : selected.kind === 'talk' ? controls.talkTo
       : selected.kind === 'adita' ? controls.talkAdita
       : selected.kind === 'lock' ? stairwell.keypad.open
+      : selected.kind === 'page' ? notebook.take
       : selected.kind === 'clothes' ? controls.takeClothes : selected.kind === 'drop' ? controls.dropClothes
       : selected.kind === 'tap' ? state === 'on' ? controls.tapOff : controls.tapOn
       : selected.kind === 'red' ? controls.redDoor : selected.kind === 'exit' ? controls.leave
@@ -915,9 +931,11 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     snow.dispose();
     socket.off('lecture', sermon.show);
     socket.off('secret', learn);
+    socket.off('page', read);
     sermon.dispose();
     ballot.dispose();
     pad.dispose();
+    leaf.dispose();
     chase.dispose();
     // On a win his last line is still said over the result screen.
     if (final) voice.finish(final); else voice.dispose();
