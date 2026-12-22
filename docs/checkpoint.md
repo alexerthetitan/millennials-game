@@ -1,3 +1,9 @@
+# Run (unattended night run, 2026-12-22): M-058 slap a friend · DONE
+Card: vault Handoff/Task 58 - Slap a friend.md. Base commit e60a5a1. Not pushed. Report: vault Codex/Reports/M-058 - report.md. Choices: docs/DECISIONS.md, M-058. `logs/m058/c.sh "message"` checks and commits.
+- Clips: e1aef80 (`node tools/players/pack.mjs slap`, shared/players/slap/, slaps.ts). Rule and server: a4269ef (`SLAP` in shared/constants.ts, shared/level/slap.ts, `slap()` and `slapping()` in server/room.ts, `slaps` in the snapshot). Bodies and feel: aa95efc (shared/players/slapping.ts, `overlay()` in rig.ts, `createNudge()` in client/hits.ts). Review fixes: 11434ed.
+- For M-033 B: a new scare goes into `busy()` in shared/level/slap.ts, so nobody slaps during it.
+- Tests: tests/m058-*.test.ts. Real pages: `logs/m058/run.sh NAME look|real|solo PORT SECONDS` (look: ME, PAIRS=klax>marica, TIMES, ANGLE, CARRY=1; real: EJECTS=1). Nothing to resume.
+
 # Run (unattended night run, 2026-12-22): M-060 repaired player faces · DONE
 Card: vault Handoff/Task 60 - Repaired player faces.md. Base commit 8242945. One commit, not pushed. Report: vault Codex/Reports/M-060 - report.md. Choices: docs/DECISIONS.md, M-060.
 - The four players come from `Players-M060` (tools/players/pack.mjs), TV and phone packed again; Marică's head is its own mesh now, no game code had to change. Adiță's file is the same. Nothing to resume.
