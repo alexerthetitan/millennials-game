@@ -79,7 +79,6 @@ body.in-game {
 .play button:disabled { opacity: .7 }
 .play button:focus-visible { outline-color: #197fac }
 .location { position: absolute; top: calc(var(--edge) + var(--top)); left: calc(var(--edge) + var(--left)); display: flex; align-items: center; gap: .75em; padding: .32em 1em .32em .32em; background: #122335de; border-radius: 2em; pointer-events: none }
-.location b { padding: .32em .85em; border-radius: 2em; color: var(--ink) }
 #look { position: absolute; inset: 0 0 0 50%; touch-action: none; cursor: grab }
 #stick { position: absolute; bottom: calc(var(--edge) + var(--bottom)); left: calc(var(--edge) + var(--left)); width: 33cqh; aspect-ratio: 1; background: #13233765; border: 3px solid #fff9; border-radius: 100%; display: grid; place-items: center; touch-action: none }
 #stick i { width: 43%; aspect-ratio: 1; border-radius: 50%; background: #fff8dfde; border: 3px solid white; box-shadow: 0 4px 8px #0003; pointer-events: none }
@@ -156,7 +155,6 @@ body.in-game {
   padding: 1.3cqh 2.6cqh; border-radius: 1.6cqh; font-weight: 800; font-size: 3.3cqh; line-height: 1.2; pointer-events: none;
   background: #fff8dff2; color: #162435; box-shadow: 0 .6cqh 0 #162435; animation: tip-in .18s ease-out }
 @keyframes tip-in { from { opacity: 0; transform: translateY(1.2cqh) } }
-.play.horror #tip { background: #1a0306f0; color: #f3d9c8; box-shadow: 0 0 0 1px #7a0f16 }
 #use.reason { white-space: normal; font-size: .68em; line-height: 1.05; letter-spacing: 0; padding: 0 2.4cqh }
 .play.held #use.reason { opacity: .8 }
 #breath i { width: 30cqh; height: 30cqh; border-radius: 50%; border: .9cqh solid #ff5a4c; background: #ff5a4c33;
@@ -168,16 +166,16 @@ body.in-game {
 #sweater, #draft { position: absolute; left: 50%; transform: translateX(-50%); z-index: 5; padding: 1.2cqh 3cqh;
   border-radius: 99px; font-weight: 800; font-size: 3.4cqh; pointer-events: none; white-space: nowrap }
 #sweater { bottom: 9cqh; background: #ffd658; color: #111e2c }
-#draft { top: 13cqh; background: #bfe6ffe6; color: #0e2a40 }
+#draft { top: calc(15.8cqh + var(--top)); background: #bfe6ffe6; color: #0e2a40 }
 #redbusy { position: absolute; left: 50%; bottom: 22cqh; transform: translateX(-50%); z-index: 5; padding: 1.2cqh 3cqh; border-radius: 99px;
   font-weight: 800; font-size: 3.4cqh; pointer-events: none; white-space: nowrap; background: #8b0f18f0; color: #fff }
 #redbusy.info { background: #1d6b45f0 }
-#carry { position: absolute; left: 50%; top: 21cqh; transform: translateX(-50%); z-index: 5; padding: 1.2cqh 3cqh;
+#carry { position: absolute; left: 50%; top: calc(22.6cqh + var(--top)); transform: translateX(-50%); z-index: 5; padding: 1.2cqh 3cqh;
   border-radius: 99px; font-weight: 800; font-size: 3.2cqh; pointer-events: none; white-space: nowrap;
   background: #c3a0ffe6; color: #111e2c }
 #carry[hidden] { display: none }
 /* Act 3: where the thermostat is (one line), and the ice counter on a scrap of paper. */
-#quest { position: absolute; left: 50%; top: 13cqh; transform: translateX(-50%); z-index: 5; padding: 1cqh 3cqh;
+#quest { position: absolute; left: 50%; top: calc(15.8cqh + var(--top)); transform: translateX(-50%); z-index: 5; padding: 1cqh 3cqh;
   border-radius: 1cqh; font-weight: 800; font-size: 3.1cqh; pointer-events: none; white-space: nowrap;
   background: #1a0306d9; color: #f3d9c8; border: 1px solid #7a0f16 }
 #ice { position: absolute; right: 3cqh; top: 22cqh; z-index: 5; padding: 1.2cqh 2.4cqh; font-weight: 800;
@@ -196,7 +194,7 @@ body.in-game {
 #ghost { animation: ghost-note 7s forwards; pointer-events: none }
 @keyframes ghost-note { 0%, 70% { opacity: 1 } 100% { opacity: 0 } }
 /* The camera panel names the room on screen; the ghost's own whereabouts would contradict it. */
-.play.ghost .location span { display: none }
+.play.ghost .location { display: none }
 #ghost strong { font-size: 4.2cqh }
 #ghost span { font-size: 2.8cqh; opacity: .8 }
 /* A pale wash, not a CSS filter on the WebGL canvas (a filtered full-screen canvas is costly on phones). */
@@ -215,51 +213,41 @@ body.in-game {
 #spirit .where span { font-size: 3cqh; color: #ff8d7a }
 
 /* ───── Horror UI (act 3, from 16 °C) ─────
-   The same screens, element for element: only colours and materials change (paper, tape, blood).
-   Locked references: Art/UI/Horror/phone-hud-horror.png and midnight-lecture-horror.png. */
-.play.horror, #lecture.midnight {
-  --blood: #9a1219; --dried: #5e0b10; --soot: #171110; --bone: #efe6d2;
+   The same screens, element for element: only colours and materials change. The phone's HUD is the glass of glass.css in
+   dark red (Xer, M-035); the midnight lecture is a sheet of paper, tape and blood (locked reference:
+   Art/UI/Horror/midnight-lecture-horror.png). */
+.play.horror { --glass: rgb(30 9 13 / .58); --pane: rgb(30 9 13 / .8); --round: rgb(58 14 20 / .62); --pad: rgb(30 9 13 / .42); --line: rgb(214 72 72 / .34); --card: #1c090d;
+  --rim: inset 0 1px 0 rgb(255 170 160 / .26), 0 5px 18px rgb(0 0 0 / .5); --cream: #e9dfcd; --call: #b3131f }
+.play.horror.no-blur { --glass: rgb(30 9 13 / .78); --round: rgb(58 14 20 / .8); --pad: rgb(30 9 13 / .6) }
+.play.horror .location { filter: saturate(.7) brightness(.8) }
+/* The bar fills with blood, with one drop hanging from the level. */
+.play.horror .scale { background: rgb(255 220 210 / .16); overflow: visible }
+.play.horror .scale i { background: linear-gradient(90deg, #6d0c14, #c81a28) }
+.play.horror .scale i::after { display: block; left: auto; right: .15em; top: 70%; margin: 0; width: .34em; height: 1.25em; background: #b3131f;
+  border-radius: 40% 40% 50% 50% / 15% 15% 85% 85% }
+/* Joystick and USE keep their shape and place; a lit USE is blood red. */
+.play.horror #use:enabled { color: var(--cream); background-color: #b3131f; border-color: #d64848; box-shadow: 0 0 0 .7cqh rgb(58 14 20 / .8), 0 5px 18px rgb(0 0 0 / .5) }
+.play.horror #use:active:enabled { box-shadow: 0 0 0 .7cqh rgb(58 14 20 / .8) }
+.play.horror #use[data-leaving]:not([data-leaving=""]) { background-image: conic-gradient(#ff6a4a calc(var(--leave) * 1turn), #6a0b11 0) }
+.play.horror.heating #use:enabled { background-color: #d8331f; box-shadow: 0 0 0 .7cqh rgb(58 14 20 / .8), 0 0 3cqh 1cqh #c81b25aa }
+.play.horror #bag .slot { background: rgb(255 205 195 / .1) }
+.play.horror #bag .slot.picked { background: var(--cream) }
+.play.horror #draft { top: calc(29.6cqh + var(--top)) }
+.play.horror :is(#carry, #draft, #sweater, #tip) { background: var(--pane); color: var(--cream); box-shadow: var(--rim) }
+.play.horror #hiding strong { color: #ff8d7a }
+.play.horror #poll :is(.faces button.mine, .choices button), .play.horror .help-card :is(nav button.on, .help-stay) { background: #8f1420; color: var(--cream) }
+.play.horror #poll .choices .b { background: #4a3236 }
+#lecture.midnight {
+  --blood: #9a1219; --dried: #5e0b10; font-family: system-ui, sans-serif;
   --paper: radial-gradient(ellipse 34% 26% at 88% 12%, #7a0f1622, #7a0f1600 70%),
     repeating-linear-gradient(0deg, #56789a2e 0 1px, #0000 1px 1.15em),
     repeating-linear-gradient(90deg, #56789a2e 0 1px, #0000 1px 1.15em),
     linear-gradient(165deg, #f0e9d7, #ddd2b9);
   --hand: 'Noteworthy', 'Chalkboard SE', 'Segoe Print', 'Comic Sans MS', cursive;
 }
-/* Temperature: a soot-black bar that fills with blood, with one drop hanging from the level. */
-.play.horror .temperature { background: #171110f0; color: var(--bone); box-shadow: inset 0 0 0 1px #6b5a4e, 0 .2em .6em #000a }
-.play.horror .temperature strong { color: var(--bone) }
-.play.horror .temperature::before, .play.horror .temperature::after { content: ''; position: absolute; top: 50%; width: .5em; height: .86em;
-  transform: translateY(-50%); background: var(--blood); -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat }
-.play.horror .temperature::before { left: .3em; --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 22'%3E%3Cpath d='M8 1a3 3 0 0 0-3 3v9.3a5 5 0 1 0 6 0V4a3 3 0 0 0-3-3zm0 2a1 1 0 0 1 1 1v10.4l.5.3a3 3 0 1 1-3 0l.5-.3V4a1 1 0 0 1 1-1zm0 6v6.2a2 2 0 1 0 0 3.6 2 2 0 0 0 0-3.6z'/%3E%3C/svg%3E") }
-.play.horror .temperature::after { right: .3em; --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 22'%3E%3Cpath d='M2 1h2v20H2zM5 3c3-2 5 2 9 0v8c-4 2-6-2-9 0z'/%3E%3C/svg%3E") }
-.play.horror .scale { background: #0c0808; overflow: visible; box-shadow: inset 0 0 0 1px #4a3a33 }
-.play.horror .scale::after { display: none }
-.play.horror .scale i { border-right: 0; border-radius: 1em; background: linear-gradient(#c81b25, #7d0c12 70%, #5e0b10) }
-.play.horror .scale i::after { left: auto; right: .15em; top: 70%; margin: 0; width: .34em; height: 1.25em; background: #8d1017;
-  border-radius: 40% 40% 50% 50% / 15% 15% 85% 85% }
-/* Room tag: a torn strip of paper. */
-.play.horror .location { background: var(--paper); color: #2a1a16; border-radius: .2em; transform: rotate(-1.2deg);
-  clip-path: polygon(0 8%, 4% 0, 31% 5%, 63% 0, 97% 6%, 100% 38%, 98% 92%, 70% 100%, 36% 94%, 6% 100%, 1% 60%); box-shadow: 0 .2em .5em #000a }
-/* Joystick and USE keep their shape and place. */
-.play.horror #stick { background: #14100e8c; border-color: #7b6c5f; box-shadow: inset 0 0 2.4cqh #000c }
-.play.horror #stick i { background: radial-gradient(circle at 38% 32%, #f6efde, #cdbf9f 78%); border-color: #8d7d68; box-shadow: 0 4px 10px #000a }
-.play.horror #use { background: #3a2022d9; border-color: #6b5a4e; color: #cbbba6 }
-.play.horror #use:enabled { color: var(--bone); background: radial-gradient(circle at 40% 30%, #c9212c, #8d1017 68%, #6a0b11);
-  border-color: #140b0a; box-shadow: 0 1cqh #140b0a, 0 0 0 .7cqh #3b2a25; text-shadow: 0 .06em 0 #5e0b10 }
-.play.horror #use:active:enabled { box-shadow: 0 0 0 .7cqh #3b2a25 }
-.play.horror #use[data-leaving]:not([data-leaving=""]) { background-image: conic-gradient(#ff6a4a calc(var(--leave) * 1turn), #6a0b11 0) }
-.play.horror.heating #use:enabled { background: radial-gradient(circle at 40% 30%, #ff5a3c, #b3151d 70%); box-shadow: 0 0 0 .7cqh #3b2a25, 0 0 3cqh 1cqh #c81b25aa }
-/* The ice counter: a scrap of squared paper held by tape, written by hand. */
-.play.horror #ice, #ice { background: var(--paper, #e9dfc6); color: var(--blood, #2a1512); font-family: var(--hand, Georgia, serif);
-  font-size: 4.4cqh; padding: 1.6cqh 3.2cqh 1.3cqh; left: calc(var(--edge) + var(--left)); right: auto; top: calc(var(--edge) + var(--top) + 14cqh);
-  border-radius: .1em }
-#ice::before { content: ''; position: absolute; left: 38%; top: -1.1cqh; width: 9cqh; height: 2.6cqh; background: #d9c58fd9; transform: rotate(-4deg) }
-.play.horror #quest { background: #171110e6; color: var(--bone); border-color: #7a0f16 }
-.play.horror #draft { top: 29cqh }
-.play.horror #hiding { background: #171110e6; border-color: var(--blood) }
-.play.horror #hiding strong { color: #e9463f }
-.play.horror #caught { background: var(--dried); border-color: #140b0a; box-shadow: 0 .3em 0 #140b0a }
-.play.horror #carry, .play.horror #draft, .play.horror #sweater { background: var(--paper); color: #2a1a16; border-radius: .3em }
+/* The ice counter in the red room, under the "?". */
+#ice { background: var(--pane); color: var(--cream); font-family: inherit; border: 1px solid var(--line); box-shadow: var(--rim); transform: none;
+  font-size: 4.4cqh; padding: 1.4cqh 3.2cqh; left: calc(var(--edge) + var(--left)); right: auto; top: calc(var(--edge) + var(--top) + 14cqh); border-radius: 9em }
 /* Midnight lecture: the same card, as a taped sheet of squared paper; Sebi (a placeholder) leans in from the left. */
 #lecture.midnight { background: radial-gradient(ellipse 60% 80% at 20% 60%, #2a0a0ccc, #050304f2); justify-items: end; color: #2a1a16 }
 #lecture.midnight::before { content: ''; position: absolute; left: 3%; bottom: 0; width: 30%; height: 86%; pointer-events: none;
@@ -315,8 +303,6 @@ body.desktop #rotate { display: none !important }
 #menu input[type=range] { width: 34cqh }
 #menu .resume { padding: 1.6cqh 6cqh; font-size: 3.6cqh; font-weight: 900; background: #ffda51; color: #162435; border-color: #162435 }
 #menu small { opacity: .7 }
-.play.horror #keys, .play.horror #lock { background: #171110e0; color: #efe6d2 }
-.play.horror.desktop #use::before { background: #140b0a; color: #efe6d2 }
 .device { background: none; border-color: #fff5; font-weight: 700; font-size: .85em; padding: .5em 1em }
 /* M-027: the inventory, five small slots on the bottom bar between the stick and USE. Tap to pick one, hold to drop it. */
 #bag { position: absolute; left: 50%; bottom: calc(3.2cqh + var(--bottom)); transform: translateX(-50%); z-index: 4;
@@ -371,7 +357,6 @@ body.desktop #rotate { display: none !important }
 #poll .choices button.mine { outline: 4px solid #162435; outline-offset: 2px }
 /* The lectured player: what the others think, under the two answers. */
 #lecture .advice { margin: 0; font-weight: 800; font-size: .86em; color: #5b6475; text-align: center }
-.play.horror #poll .card { background: #e9dfcf; box-shadow: 0 1cqh 0 #000 }
 #poll .timer { white-space: nowrap }
 /* Laptop: the same card, smaller (the bar is 1080 px tall). */
 .play.desktop #poll { width: min(44%, 46em); top: calc(12cqh + var(--top, 0px)) }
@@ -427,7 +412,6 @@ body.desktop #rotate { display: none !important }
 .help-card { touch-action: pan-y; overscroll-behavior: contain }
 .help-sheet.embedded .help-close { display: none }
 #menu .help-slot { display: block; width: min(92vw, 118cqh) }
-.play.horror .help-button { background: #171110e0; color: #efe6d2; border-color: #6b5a4e }
 .play.desktop #bag .dropit { left: auto; right: calc(100% + 1.2cqh) }
 /* The phone's loading screen takes the whole phone (no logo, no install button): the how-to pages, then one row with
    back, dots, next and READY, whose fill is the flat's loading progress. */

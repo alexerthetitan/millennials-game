@@ -2,6 +2,18 @@
 - Step 6, phones (PBR-lite + probes): MeshBasic has no lighting and reads plain cube maps only, so each phone renders its own 64 px mipmapped sRGB cube probes at load (8 rooms × on/off, ≈ 2 MB of GPU memory, no PMREM) from the rooms as the phone draws them. Only glossy materials take them, through a MeshBasic patch: reflection per fragment (MeshBasic reflects per vertex, wrong across a floor's few big triangles), box-projected onto the room, blurred by mip bias from roughness; bare mirrors and light metal mix the reflection in (mirrors now show the room instead of a flat grey), dark metal gets a sheen, lacquer, tiles and glass add it with a clamped Schlick Fresnel (only at grazing angles, no haze). Metal with a colour map (the fridge door's photos) reflects like lacquer, so the picture stays. The phone GLB has no normals (pack.mjs drops them), so the reflection uses the face normal from screen-space derivatives; every glossy surface that matters is flat. Each room's capture shows only that room and the rooms behind its doors, and only rooms with something glossy get probes. The phone compiles its shaders before the loading bar goes. Glossy phone parts without a lightmap (chrome, bottles, mirrors) take the dark door level when their room's switch is off, as door leaves do; before, they stayed bright in the dark and showed as ghosts in the dark room's tiles.
 - Step 7: the hall nook lamp (sconce 2) goes 70 → 30 W with its bulb a little further from the wall: its hotspot set the hall's lightmap scale and clipped the nook to white (A7, the only high artifact left after the second hunt); the hall is re-baked alone (`bake.py -- --rooms hall`). The zero-artifact target is not met: 24 left (0 high, 10 medium, 14 low), listed in the report; corner hairlines survived two bake attempts, so they are left for a next card (corner trim or one island per corner) rather than a third try here.
 
+
+## M-035 (2026-12-22): menus, tutorial, glass HUD
+- The phone shows the Millennials logo until it is in a room, then Dă Căldura!'s.
+- The intro reads "Divine Integrity Studio", as in the still of Xer's intro; Xer called it "Games" (a question for Xer).
+- Picking a character takes two taps, the face and then "Intră în joc", as in the approved preview.
+- The how-to pages are three or four short lines, the same on the TV and the phone; the longer explanations stay in the "?" menu.
+  The TV shows the phone's controls; a laptop player sees the keyboard's on their own screen.
+- The phone HUD's blur is on four small panels (plus the vote and act 3's alert). Under 50 fps over 120 frames it goes for good, the tint stays.
+- Act 3's phone HUD is dark red glass (Xer). A lit USE stays solid blood red, so that it still reads apart from an idle one.
+- The TV overlay is a 2D canvas and cannot blur what is under it: the middle tile has a still, blurred beforehand.
+- More than two or three players in one room: their names take a second row on that camera.
+
 ## M-024 · Gameplay v2 (2026-12-19, unattended run)
 - Order: the run brief from Xer says M-024 first, then M-025, although Task 24's header says "runs after M-025". The brief wins.
 - Step 1, hold-to-heat: the phone sends `hold: true` inside its 20 Hz `input` while USE is down on the thermostat; the server counts holders that are in reach, facing it, not hidden or held, with an input younger than 250 ms. So letting go, turning away or a dropped connection stops the heat with no extra message. One holder = 1 °C per 6 s, each extra holder +50 % (up to four).

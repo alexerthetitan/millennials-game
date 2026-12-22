@@ -1,12 +1,14 @@
 # Run (asked by Xer 2026-12-22): M-035 menus, tutorial, glass HUD · IN PROGRESS
 Card: vault Handoff/Task 35 - Menus, tutorial and glass HUD.md. Base commit 4d2c4dc. No push. Raw logs, scripts: logs/m035/.
-Reference (read only): /Volumes/Xer/Millenials/Ress/Art/UI/Redesign-M035/. The horror skin (.play.horror, .monitor.horror) stays
-as it is, except the dimmed strip and name pill on the TV wall. Nunito approved by Xer (shared/brand/fonts).
+Reference (read only): /Volumes/Xer/Millenials/Ress/Art/UI/Redesign-M035/. The TV's horror wall (.monitor.horror) and the midnight
+lecture stay as they are, except the dimmed strip and name pill on the wall. Nunito approved by Xer (shared/brand/fonts).
 - Step 1 (tokens, avatars, font): DONE.
 - Extra from Xer: the gaming room's name is "Camera lui Marică": DONE (no voice line says "gaming"; vault lines for the lead in Codex/Notes, at the end).
 - Step 2 (intro, mode select, lobby, menus): DONE 7977f0e. Step 3 (tutorial): DONE cbdb639. Step 4 (glass HUD: client/glass.css, client/blur.ts, TV centre and vote): DONE.
 - Shots: logs/m035/shots.ts (scenes), sheet.ts (contact sheets), fps.ts.
-- Steps 5-6 (player colour), perf pass (base = git worktree of 4d2c4dc), Opus diff review, report: to do.
+- Steps 5-6 on the TV (strips, name pills, dimmed in act 3): DONE f2756ff. Changed by Xer 2026-12-22 02:08: the phone's
+  pill says only the room, on the player's colour; the phone HUD in act 3 is dark red glass (TV wall and midnight lecture stay): DONE.
+- Perf pass (base = git worktree of 4d2c4dc), Opus diff review, report: to do.
 
 # Run (asked by Xer 2026-12-22): M-009 step 0 and part A only · DONE
 Card: vault Handoff/Task 09 - Playtest pass.md. Base commit 851d1d1. Raw logs: logs/m009/.

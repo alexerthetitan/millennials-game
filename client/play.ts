@@ -68,7 +68,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   }
   app.innerHTML = `<div class="play${desktop ? ' desktop' : ''}">
     <div class="vignette"></div>
-    <div class="location"><b style="background:${COLORS[me]}">${ro.characters[me]}</b><span></span></div>
+    <div class="location" style="--mine:${COLORS[me]}"><span class="room"></span></div>
     <div id="look" aria-label="${controls.look}"></div>
     <div id="stick" aria-label="${controls.move}"><i></i></div>
     <div class="temperature" aria-label="${monitor.temperature}"><b></b>
@@ -100,7 +100,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     </div>
   </div>`;
   const root = app.querySelector<HTMLElement>('.play')!;
-  const label = root.querySelector('.location span')!;
+  const label = root.querySelector('.location .room')!;
   const use = root.querySelector<HTMLButtonElement>('#use')!;
   const reading = root.querySelector('.temperature b')!;
   const notice = root.querySelector<HTMLElement>('#caught')!;

@@ -12,8 +12,8 @@ export function blurGuard(root: HTMLElement) {
     if (off) return;
     const ms = now - last;
     last = now;
-    // Act 3 has no glass; a long gap is a sleeping tab or a loading hitch, not the glass.
-    if (ms > 250 || root.classList.contains('horror')) { sum = n = 0; return; }
+    // A long gap is a sleeping tab or a loading hitch, not the glass.
+    if (ms > 250) { sum = n = 0; return; }
     sum += ms;
     if (++n < FRAMES) return;
     if (sum / n > SLOW_MS) root.classList.toggle('no-blur', off = true);
