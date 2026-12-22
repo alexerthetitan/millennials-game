@@ -189,6 +189,11 @@ test('M-058: it ends at once when something real happens to one of them, and mis
     s.ticks(1);
     assert.equal(s.room.snapshot().slaps, undefined, `${c} ${JSON.stringify(more)}`);
   }
+  const flip = setup();
+  assert.ok(flip.slap());
+  flip.inside.round.temperature = ACTS.horror;
+  flip.ticks(1);
+  assert.equal(flip.room.snapshot().slaps, undefined, '16 °C');
   const s = setup();
   assert.ok(s.slap());
   s.seat('rada', MIDDLE.x, MIDDLE.z - 1.3, 0);

@@ -12,7 +12,7 @@ import { PADLOCK } from './stairs.ts';
 export const HIT_TICKS = Math.round((SLAP_CLIP.hit - SLAP_CLIP.start) * HZ), CLIP_TICKS = Math.ceil((SLAP_CLIP.end - SLAP_CLIP.start) * HZ);
 
 /** Something else has the screens or the players' heads: a vote, a scare, a scene, a puzzle's round. */
-function busy(state: Snapshot, horror: boolean) {
+export function busy(state: Snapshot, horror: boolean) {
   if (state.phase !== 'playing' || state.paused || state.vote || !horror && (state.act === 3 || state.stairs)) return true;
   const { stairs, tick } = state, puzzle = stairs?.puzzle, slip = stairs?.mistake;
   return state.flipTick !== undefined && tick - state.flipTick < ACTS.stareTicks || !!state.sebi?.ceiling

@@ -18,20 +18,25 @@ const TWIST = 1.3;
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v: number, most: number) => Math.max(-most, Math.min(most, v));
 const smooth = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u * u * (3 - 2 * u); };
 
+/** `a` within `most`, and gone by the time it is half a turn: round the back it would jump from one side to the other. */
+const ease = (a: number, most: number, over = .8) => clamp(a, most) * smooth((Math.PI - Math.abs(a)) / over);
+
 /** 0 to 1: how much of the slide and the turns there is at `t` (clip seconds). */
 export const lean = (t: number) => t < hit ? smooth((t - start) / (hit - EARLY - start)) : 1 - smooth((t - hit - REST) / (end - hit - REST));
 
 /** Where both are drawn at the hit: the slapper's slide and turn, the turn of whoever gets it. */
 export function lineUp(slap: Pick<SlapView, 'by' | 'to' | 'side'>, by: Intent, to: Intent, closed: string[]) {
   const away = slap.side === 'back' ? Math.PI : 0, toward = Math.atan2(-(by.x - to.x), -(by.z - to.z));
-  const turned = clamp(wrap(toward + away - to.yaw), SLAP.turn), faces = to.yaw + turned + away;
+  const turned = ease(wrap(toward + away - to.yaw), SLAP.turn);
+  // The middle of that side; somebody who has turned right round is not walked round (nor through): only nearer or further.
+  const faces = toward + ease(wrap(to.yaw + turned + away - toward), Math.PI, 1.8);
   const far = SLAP_CLIP.distance[slap.side][slap.by][slap.to] ?? .65;
   let dx = to.x - Math.sin(faces) * far - by.x, dz = to.z - Math.cos(faces) * far - by.z;
   const k = Math.min(1, SLAP.slide / (Math.hypot(dx, dz) || 1));
   // Like their own steps: along a wall or a table, never into it.
   const at = move(by, dx * k, dz * k, closed);
   dx = at.x - by.x; dz = at.z - by.z;
-  return { x: dx, z: dz, turn: clamp(wrap(Math.atan2(-(to.x - at.x), -(to.z - at.z)) - by.yaw), TWIST), turned };
+  return { x: dx, z: dz, turn: ease(wrap(Math.atan2(-(to.x - at.x), -(to.z - at.z)) - by.yaw), TWIST), turned };
 }
 
 export function createSlapping(clip: (who: Character, name: string) => SlapClip | undefined) {

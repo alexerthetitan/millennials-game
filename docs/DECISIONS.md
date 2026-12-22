@@ -863,3 +863,17 @@
 ## M-060 (2026-12-22, unattended night run): repaired player faces
 - **Alex's and Rada's body map on the TV is 1920 px instead of 2048**: at 2048 their files were 2.52 MB, just over the card's 2.5 MB. Every face map stays at 1024 (TV) and 512 (phone).
 - **Marică's body map on the phone** is ETC1S like the other players' now: it was UASTC only because his face was on it.
+
+## M-058 (2026-12-22, unattended night run): slap a friend, just for fun
+- **Off from 16 °C on and in the whole stairwell** (`SLAP.horror = false` in shared/constants.ts). `SLAP.on = false` switches the whole thing off. So the thermostat, carried only from 16 °C on, is never in the arms of somebody who gets slapped in a real round; Sebi's clothes can be.
+- **"Nothing else to do"** is taken literally: any target in front counts, also one that only says something (the working thermostat), and a full bag in front of an item. In small rooms SLAP is therefore rare; the middle of the living room or the hall is the place.
+- **One at a time for a body:** whoever is in the middle of a slap, on either end, can neither give nor get another until it is over (2.4 s). The 5 s and 20 s count from the press.
+- **"Caught or stunned":** the sweater over the head counts as stunned. Being chased does not.
+- **The whole vote blocks it**, also the 4 s of its result.
+- **A slap that is still playing** ends when the 16 °C flip, a vote or a scare begins. It counts only if SLAP was on the button when the press began (letting go of a radiator is no slap).
+- **Hit or miss is the server's word** (`hit` in the snapshot, 1.2 m between where the two really stand), so every screen agrees. The sound, the nudge and the buzz come 0.1 s later, when the screens draw that moment.
+- **Only the picture lines them up**, each screen for itself. The slide stops at walls and furniture, not at a third player. The slapper turns 75 degrees at most from where they look.
+- **The nudge** is 2.8 degrees for whoever gets it, 1 degree for the slapper; the calm setting takes it away, the buzz stays.
+- **The sound** is made in code from a noise burst. The TV plays it at half volume.
+- **The clips** are linear 30 fps keys: the files bring cubic tangents, but their README says linear, and at the keys nothing differs (0.4 mm).
+- M-033 B: a new kind of scare has to be added to `busy()` in shared/level/slap.ts.

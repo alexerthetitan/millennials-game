@@ -498,11 +498,14 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let pried = false;
   /** M-058: the friend USE would slap now (nothing else to do). */
   let cheek: Character | undefined;
+  /** Who it was when this press began: a radiator that opened under the thumb does not turn into a slap on letting go. */
+  let pressCheek: { who?: Character } | undefined;
   const nudge = createNudge();
   function press() {
     pressing = true;
     pressAt = performance.now();
     pried = prying;
+    pressCheek = { who: cheek };
     grip = selected?.kind === 'radiator' ? selected.id : undefined;
   }
   function release() {
@@ -619,7 +622,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const broke = pried && !prying;
     pried = false;
     if (broke) return;
-    if (cheek) { socket.emit('interact', { kind: 'slap', yaw, id: cheek }); return; }
+    const meant = !pressCheek || pressCheek.who === cheek;
+    pressCheek = undefined;
+    if (cheek) { if (meant) socket.emit('interact', { kind: 'slap', yaw, id: cheek }); return; }
     if (action && picked !== undefined) {
       socket.emit('interact', { kind: action.kind, yaw, id: action.kind === 'place' ? selected!.id : pocket[picked], slot: picked, ...(action.kind === 'place' ? { item: pocket[picked] } : {}) });
       if (action.text === controls.wear) toast(stairwell.quiet, 4000);

@@ -290,9 +290,9 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
         const transcoder = apartmentSources('tv')?.transcoder;
         // Nor Adiță and Bunica on a wall that has given up twice: the climb plays without them there.
         if (disposed || !transcoder || !world.model || attempt >= 2) return;
+        // M-058: four small files, one after the other.
+        world.useSlaps();
         drunkTimer = setTimeout(() => void (async () => {
-          // M-058: four small files, one after the other.
-          world.useSlaps();
           if (!disposed && !filming) await adita?.load(transcoder, () => world.useAdita('tv', chosen.renderer, transcoder));
           if (!disposed && !filming) await world.useGranny('tv', chosen.renderer, transcoder);
         })().catch((error) => console.warn('granny: not on this screen, her chair stays empty', error)), ADITA_AFTER);

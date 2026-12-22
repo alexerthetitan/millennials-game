@@ -37,6 +37,20 @@ test('M-058: all 24 pairs are drawn at their distance, facing, from wherever the
   assert.equal(line.turned, SLAP.turn);
 });
 
+test('M-058: either of them may turn right round in the middle of it: nothing jumps, nobody is drawn through the other', () => {
+  for (const side of ['face', 'back'] as const) for (const who of [0, 1]) {
+    let last: ReturnType<typeof lineUp> | undefined;
+    for (let yaw = 0; yaw < 2 * Math.PI + .1; yaw += .02) {
+      const both = pair(side, .9);
+      both[who] = { ...both[who], yaw: both[who].yaw + yaw };
+      const line = lineUp({ by: 'alex', to: 'rada', side }, both[0], both[1], []);
+      assert.ok(Math.hypot(both[0].x + line.x - both[1].x, both[0].z + line.z - both[1].z) > .35, `${side} ${who} ${yaw}`);
+      if (last) assert.ok(Math.hypot(line.x - last.x, line.z - last.z) < .05 && Math.abs(line.turn - last.turn) < .12 && Math.abs(line.turned - last.turned) < .12, `${side} ${who} ${yaw.toFixed(2)}`);
+      last = line;
+    }
+  }
+});
+
 test('M-058: never slid into a wall or furniture', () => {
   let tried = 0, held = 0;
   for (const piece of furniture.filter((f) => f.solid && !f.hidden)) for (const [x, z] of [[piece.box.x - .2, piece.box.z + piece.box.d / 2], [piece.box.x + piece.box.w / 2, piece.box.z + piece.box.d + .2]]) {

@@ -15,7 +15,7 @@ import { Plushes } from './plush.ts';
 import { hitAt, LIFT, LIFT_CLEAR, offWay, placeOn, standStill, type LiftView } from '../shared/adita/story.ts';
 import { lineSeconds } from '../shared/voice-lines.ts';
 import { itemHints } from '../shared/strings.ro.ts';
-import { barred, CLIP_TICKS, HIT_TICKS, maySlap, slapSide } from '../shared/level/slap.ts';
+import { barred, busy, CLIP_TICKS, HIT_TICKS, maySlap, slapSide } from '../shared/level/slap.ts';
 import { MODES, modeById, type Mode } from '../shared/modes.ts';
 import { digitSpot } from '../shared/level/digits.ts';
 import { allTargets, BLEED_ROOM, buildPoint, canChain, containerById, containers, FINDS, fits, fusePoint, placeOf, TRAP_ROOM, type BuildId, type ItemKind } from '../shared/level/items.ts';
@@ -519,6 +519,8 @@ export class Room {
   /** M-058, last in a tick: over with its clips, or as soon as something real happens to one of the two. */
   private slapping() {
     if (!this.slaps.length) return;
+    // The flip, a vote, a scare: it is over before they are seen.
+    if (busy(this.snapshot(), SLAP.horror)) { this.slaps = []; return; }
     const now = this.round.elapsed, players = this.players(), who = (c: Character) => players.find((p) => p.character === c);
     this.slaps = this.slaps.filter((slap) => {
       const by = who(slap.by), to = who(slap.to);
