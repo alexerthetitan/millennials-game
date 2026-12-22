@@ -652,3 +652,4 @@
 - **Contact shadows from the bake** are weaker with the lights on (.2, was .55) because Cycles has them already, and as before with the lights off.
 - **Act 3 after the new bake:** same light and colours, but those small pieces are shaded there too, so Sebi's bed cover is darker than the flat grey it was. Lit rooms in act 3 (the fuse) reflect a third set of room pictures taken in the old look.
 - **The F2 editor** shows the flat with the same exposure as acts 1 and 2.
+- **A door on a phone** shows the light of the side the player stands on (acts 1 and 2). It was the average of both rooms, so a door glowed in a dark room.

@@ -578,6 +578,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     eyePose = yaw === undefined ? undefined : { x: eye.x, z: eye.z, yaw };
     if (red) red.holder.visible = horror && inRed(eye);
     eyeRoom = roomAt(eye);
+    model?.lookFrom(eyeRoom);
     lamp.aim(inRed(eye) ? undefined : eyeRoom, !horror && !!eyeRoom && !darkRooms.includes(eyeRoom));
     // Only what stands in the lit room casts (walls do not stop the key light).
     for (const [character, { group }] of characters) lamp.caster(group, locations.get(character) === eyeRoom || group === self);

@@ -96,6 +96,8 @@ export interface ApartmentModel {
   useProbes(renderer: ThreeRenderer, environment?: THREE.Texture, background?: THREE.Color, again?: boolean): void;
   /** M-040: the photo of the blocks behind every window, or the plain background colour. False: there is no photo. */
   showView(on: boolean): boolean;
+  /** Phones: the room the player looks from (a door shows the light of that side). */
+  lookFrom(room: RoomId | undefined): void;
   /** Its texture, sent to the GPU under the loading bar. */
   view?: THREE.Texture;
   dispose(): void;
@@ -901,6 +903,28 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     if (kit) kit.setProbe(material, probe);
     else if (material.envMap !== probe) material.envMap = probe;
   }
+  /** The room this phone looks from. */
+  let eye: RoomId | undefined;
+  function lookFrom(room: RoomId | undefined) {
+    if (room === eye) return;
+    eye = room;
+    if (profile === 'phone' && TONE.value) lightDoors();
+  }
+  /** Door leaves are not baked: their light is a number, colours only. */
+  function lightDoors() {
+    const dark = darkNow;
+    for (const [door, entries] of byDoor) {
+      const lit = DOOR_ROOMS.get(door)!.some((room) => !dark.includes(room));
+      // With probes the leaf's light comes from its room's probe (on/off); the colour stays its own.
+      const sides = DOOR_ROOMS.get(door)!;
+      // A phone sees the side it stands on (M-040); from another room, something between the two.
+      const seen = eye && sides.includes(eye) ? [eye] : sides;
+      const baked = seen.reduce((sum, room) => sum + DOOR_LIGHT[room][dark.includes(room) ? 'off' : 'on'], 0) / seen.length;
+      const level = profile === 'phone' && TONE.value ? baked : probes ? 1 : lit ? DOOR_LEVEL.lit : DOOR_LEVEL.dark;
+      doorLevel.set(door, level);
+      for (const { material, base } of entries) material.color.copy(base).multiplyScalar(level);
+    }
+  }
   /** A room's probe now: act 3's lit rooms (the fuse) have their own. */
   const probeOf = (room: RoomId, dark: readonly string[]) => {
     const set = probes?.get(room);
@@ -948,15 +972,7 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
         material.envMap = probe;
       }
     }
-    for (const [door, entries] of byDoor) {
-      const lit = DOOR_ROOMS.get(door)!.some((room) => !dark.includes(room));
-      // With probes the leaf's light comes from its room's probe (on/off); the colour stays its own.
-      const sides = DOOR_ROOMS.get(door)!;
-      const baked = sides.reduce((sum, room) => sum + DOOR_LIGHT[room][dark.includes(room) ? 'off' : 'on'], 0) / sides.length;
-      const level = profile === 'phone' && TONE.value ? baked : probes ? 1 : lit ? DOOR_LEVEL.lit : DOOR_LEVEL.dark;
-      doorLevel.set(door, level);
-      for (const { material, base } of entries) material.color.copy(base).multiplyScalar(level);
-    }
+    lightDoors();
     for (const { room, material, source } of lamps) {
       const on = !dark.includes(room);
       if (isStandard(material)) material.emissiveIntensity = on ? source.emissiveIntensity : 0;
@@ -1115,6 +1131,6 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     draft.color.set(night ? '#2c3a4a' : '#cfeaff');
     for (const [room, list] of panes) for (const { mesh, glass } of list) mesh.material = open.includes(room) ? draft : glass;
   }
-  return { root, leaves, shapes, byRoom: nodesByRoom, thermostat, mirrors, lightmaps: [...textures.values()], setDark, setWindows, showView, view: picture, useProbes, paintDoor,
+  return { root, leaves, shapes, byRoom: nodesByRoom, thermostat, mirrors, lightmaps: [...textures.values()], setDark, setWindows, showView, lookFrom, view: picture, useProbes, paintDoor,
     dispose, movables: editable ? movables : [], openParts, skins };
 }
