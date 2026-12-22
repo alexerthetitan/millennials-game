@@ -61,7 +61,15 @@ export interface ItemsView {
   fuse?: number;
   /** M-032: the grandmother's TV, playing here (a lure). */
   oldTv?: { x: number; z: number };
+  /** M-044: pages of Sebi's notebook still lying in the furniture. Which page it is, nobody knows before taking it. */
+  pages?: PageThing[];
 }
+/** M-044: a notebook page in a piece of furniture. */
+export interface PageThing { id: number; in: string; x: number; z: number; y: number }
+/** M-044, for every screen: how many pages this room has found, and the last find of this round. Never the text. */
+export interface PagesFound { found: number; total: number; last?: { character: Character; x: number; z: number; tick: number } }
+/** M-044: a page on its finder's phone alone. */
+export interface PageView { n: number; total: number; text: string }
 
 /** M-026: the thermostat. It switches the heating on and off; Sebi turns it off at every alert and, from act 2, carries
  *  it to another room and tapes it to the wall there. */
@@ -128,6 +136,8 @@ export interface Snapshot {
   advice?: AdviceView;
   /** M-028: the end of a round: stars (won rounds) and the recap's titles. */
   recap?: RecapView;
+  /** M-044: in a round and on its recap. */
+  pages?: PagesFound;
 }
 /** M-032: `floor` 0 our flat with its door open, 1–3 the themed floors, 4 the one that looks like home, 5 home. */
 export interface StairsView {
@@ -251,6 +261,8 @@ export type UseKind = 'door' | 'light' | 'thermostat' | 'hide' | 'window' | 'clo
   /** M-027: open or shut a piece of furniture; pick an item up; put the selected item into a build spot; use the
    *  selected item; drop it (a long press on its slot). */
   | 'open' | 'pick' | 'place' | 'item' | 'discard'
+  /** M-044: a page of Sebi's notebook (no bag slot). */
+  | 'page'
   /** M-032: the flight up (everyone goes), and the top floor's anomaly. */
   | 'up' | 'anomaly'
   /** M-039: a word with Adiță. */
@@ -270,6 +282,8 @@ export interface Commands {
   join: (code: string, token: string | null, reply: (result: JoinResult) => void) => void;
   pick: (character: Character, reply: (result: Result) => void) => void;
   answer: (choice: number) => void;
+  /** M-044: the tap that puts the page away. */
+  fold: () => void;
   /** M-042: three digits for the padlock this player stands at. */
   unlock: (digits: string) => void;
   /** Phone or laptop: sent after joining and when the player flips the switch on the join screen. */
@@ -305,6 +319,10 @@ export interface Events {
   lecture: (view: LectureView | null) => void;
   /** M-042: private to one phone: what it alone knows about this floor's puzzle; null when nothing. */
   secret: (view: SecretView | null) => void;
+  /** M-044: private to the finder: the page to show; null puts it away. */
+  page: (view: PageView | null) => void;
+  /** M-044: the pages this phone may read again in the "?" menu (from the recap on), in order. */
+  pages: (texts: string[]) => void;
   /** The 16 °C flip: every screen plays the 1 s static now (not through the snapshot delay). */
   /** `calm` (M-009): a plain fade to black of the same length instead, no static. */
   sting: (tick: number, calm: boolean) => void;

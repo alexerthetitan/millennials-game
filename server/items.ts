@@ -1,8 +1,8 @@
 // M-027: the state of the flat's furniture, items and build spots for one round. The Room applies what they do
 // (lures, noises, Sebi); this keeps what is where.
 import { ITEMS } from '../shared/constants.ts';
-import { BUILDS, containerById, containers, isTop, onTop, RECIPES, slotIn, SPAWNS, type BuildId, type ItemKind } from '../shared/level/items.ts';
-import type { BuildView, ItemsView, Thing } from '../shared/protocol.ts';
+import { BUILDS, containerById, containers, isTop, onTop, pagePlaces, pageSlot, RECIPES, slotIn, SPAWNS, type BuildId, type ItemKind } from '../shared/level/items.ts';
+import type { BuildView, ItemsView, PageThing, Thing } from '../shared/protocol.ts';
 import type { RoomId } from '../shared/level/apartment.ts';
 
 interface Placed extends Omit<Thing, 'thrown'> { place?: string; thrownAt?: number }
@@ -28,6 +28,9 @@ export class Items {
   /** M-032: a TV the grandmother's remote switched on somewhere (a lure). */
   oldTv?: { x: number; z: number; since: number };
 
+  /** M-044: the notebook pages still lying in the furniture. */
+  pages: PageThing[] = [];
+
   /** `spawns`: what is in this flat and where it may be (a floor of the climb has one item). */
   constructor(random: () => number = Math.random, spawns: Partial<Record<ItemKind, readonly string[]>> = SPAWNS) {
     for (const id of BUILDS) this.builds.set(id, { n: 0 });
@@ -50,6 +53,7 @@ export class Items {
     for (const c of containers) {
       const inside = this.things.filter((t) => t.in === c.id);
       inside.forEach((t, i) => Object.assign(t, slotIn(c, i, inside.length)));
+      for (const page of this.pages) if (page.in === c.id) Object.assign(page, pageSlot(c));
     }
     const tops = new Map<string, number>();
     for (const t of this.things) {
@@ -83,6 +87,24 @@ export class Items {
     this.things = this.things.filter((t) => t !== thing);
     this.arrange();
     return thing;
+  }
+
+  /** M-044: `count` notebook pages into the furniture, each in another room. The items stay as they were drawn. */
+  hide(count: number, random: () => number = Math.random) {
+    const places = pagePlaces(), rooms = [...new Set(places.map((c) => c.room))];
+    this.pages = [];
+    while (this.pages.length < count && rooms.length) {
+      const [room] = rooms.splice(Math.floor(random() * rooms.length), 1);
+      const pieces = places.filter((c) => c.room === room), c = pieces[Math.floor(random() * pieces.length)];
+      this.pages.push({ id: this.pages.length + 1, in: c.id, ...pageSlot(c) });
+    }
+  }
+
+  /** Take a page out of an open piece. */
+  takePage(id: number): PageThing | undefined {
+    const page = this.pages.find((p) => p.id === id && this.open.has(p.in));
+    if (page) this.pages = this.pages.filter((p) => p !== page);
+    return page;
   }
 
   /** Lay an item on the floor at `at` (dropped, or thrown as a lure). */
@@ -125,6 +147,7 @@ export class Items {
         return { id, n: b.n, total: RECIPES[id].length, ...(b.until !== undefined && b.until > now ? { until: b.until } : {}),
           ...(b.done ? { done: true } : {}) };
       }),
+      ...(this.pages.length ? { pages: this.pages.map((page) => ({ ...page })) } : {}),
       tv: { living: this.tvSince !== undefined, sebi: this.sebiTv },
       ...(this.oldTv ? { oldTv: { x: this.oldTv.x, z: this.oldTv.z } } : {}),
       ...(this.slam ? { slam: this.slam } : {}),

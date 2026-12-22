@@ -27,8 +27,8 @@ export function bind(io: Hub, room: Room, url: string, qr: string, { layout }: {
     if (!was !== !editing.size) publish();
   };
   // Lecture screens are private: each phone gets only its own, and only when it changes.
-  // M-042: so is what a phone knows about a floor's puzzle.
-  const phones = new Map<string, { peer: Peer; sent: string; secret: string }>();
+  // M-042: so is what a phone knows about a floor's puzzle. M-044: and a page of the notebook.
+  const phones = new Map<string, { peer: Peer; sent: string; secret: string; page: string; pages: string }>();
   function whisper(id: string) {
     const phone = phones.get(id);
     if (!phone) return;
@@ -39,9 +39,20 @@ export function bind(io: Hub, room: Room, url: string, qr: string, { layout }: {
       phone.peer.emit('lecture', view);
     }
     const secret = room.secretView(id), known = JSON.stringify(secret);
-    if (known === phone.secret) return;
-    phone.secret = known;
-    phone.peer.emit('secret', secret);
+    if (known !== phone.secret) {
+      phone.secret = known;
+      phone.peer.emit('secret', secret);
+    }
+    const page = room.pageView(id), leaf = JSON.stringify(page);
+    if (leaf !== phone.page) {
+      phone.page = leaf;
+      phone.peer.emit('page', page);
+    }
+    const pages = room.pagesView(id), shelf = JSON.stringify(pages);
+    if (shelf !== phone.pages) {
+      phone.pages = shelf;
+      phone.peer.emit('pages', pages);
+    }
   }
   function publish() {
     io.to('public').emit('state', snapshot());
@@ -97,7 +108,7 @@ export function bind(io: Hub, room: Room, url: string, qr: string, { layout }: {
         peer.join('public');
         // Nothing sent yet on this connection: a phone that slept through the end of its lecture still shows the
         // sheet, so "no lecture" is news to it (M-009).
-        phones.set(peer.id, { peer, sent: '', secret: '' });
+        phones.set(peer.id, { peer, sent: '', secret: '', page: '', pages: '' });
       }
       reply(result);
       if (result.ok) publish();
@@ -120,6 +131,7 @@ export function bind(io: Hub, room: Room, url: string, qr: string, { layout }: {
       room.answer(peer.id, choice);
       whisper(peer.id);
     });
+    peer.on('fold', () => { room.fold(peer.id); whisper(peer.id); });
     peer.on('unlock', (digits) => { if (!editing.size) room.unlock(peer.id, digits); });
     // M-028: a vote and advice change what every screen shows: published on the next tick.
     peer.on('vote', (character) => { if (!editing.size) room.vote(peer.id, character); });

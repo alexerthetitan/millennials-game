@@ -192,6 +192,10 @@ export const ITEMS = {
   headTorch: 1.7,
 } as const;
 
+/** M-044: the pages of Sebi's notebook: `perRound` of them lie in the flat, in different rooms; the TV says who found one
+ *  for `sayTicks`. */
+export const NOTEBOOK = { pages: 6, perRound: 2, sayTicks: 5 * HZ } as const;
+
 /** M-028: "Cine a dat drumul la căldură?" When Sebi finds a radiator open (or the living TV on), every phone gets
  *  `ticks` to vote; the result stays on the screens for `showTicks`. */
 /** `callTicks`: how long he goes after the one called before he gives up (a plain chase gives up in 6 s). */

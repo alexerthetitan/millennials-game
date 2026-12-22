@@ -3,6 +3,7 @@ import { ThermalRound } from './thermal.ts';
 import { radiatorStand, seatGranny, tvStand } from './navigation.ts';
 import { Items } from './items.ts';
 import { Lock, puzzleOf, type Puzzle, type Slip } from './puzzles.ts';
+import { Notebook } from './notebook.ts';
 import { Advice, Ballot, type Reason } from './vote.ts';
 import { Director } from './horror.ts';
 import { Drunk, Endings, excuse } from './adita.ts';
@@ -18,7 +19,7 @@ import { approach, blocked, canHide, freeNear, distanceTo, doorsInReach, exitSpo
   windowInReach, type Scene } from '../shared/level/motion.ts';
 import { clues, drawClues, redPoints } from '../shared/level/red.ts';
 import { ANOMALIES, floorOf, GRANNY, HOME, PADLOCK, TOP, type Anomaly } from '../shared/level/stairs.ts';
-import type { AdviceView, GhostAction, Intent, JoinResult, LectureView, MistakeView, Player, RecapView, RedState, SecretView, Result, Snapshot, StairsView, UseKind, UseRequest } from '../shared/protocol.ts';
+import type { AdviceView, GhostAction, Intent, JoinResult, LectureView, MistakeView, PageView, Player, RecapView, RedState, SecretView, Result, Snapshot, StairsView, UseKind, UseRequest } from '../shared/protocol.ts';
 
 /** The thermostat (M-026): on its wall in `room` unless Sebi carries it; `tape` ticks of held USE still needed to
  *  pull his tape off (0: none); `shown`: tick until which the TV shows where he put it; `last`: the room it came from. */
@@ -71,6 +72,8 @@ interface Session {
   /** Ticks at which the ghost's knock and ping are ready again. */
   knockAt?: number;
   pingAt?: number;
+  /** M-044: the page on this phone. Not `open` yet: Sebi is after them, it opens once he lets go. */
+  page?: PageView & { open?: boolean };
 }
 
 export class Room {
@@ -117,6 +120,8 @@ export class Room {
   private stat: Stat = freshStat();
   /** M-027: furniture, items, build spots. */
   private items = new Items();
+  /** M-044: the story, over all of this room's rounds. */
+  private notebook = new Notebook();
   // ── M-028: the votes, and what the end of the round needs (stars, the recap's titles).
   private ballot = new Ballot();
   private advice = new Advice();
@@ -381,7 +386,7 @@ export class Room {
       session.input = undefined;
       session.ack = undefined;
       session.hidden = session.slipped = session.sweaterUntil = session.carrying = session.ghost = session.knockAt = session.pingAt = session.exiting = undefined;
-      session.valve = session.quietUntil = undefined;
+      session.valve = session.quietUntil = session.page = undefined;
       session.items = [];
       // A spawn a moved piece of furniture now covers (M-025 layout) gives way to the nearest free floor.
       if (session.character) session.pose = { ...spawns[CHARACTERS.indexOf(session.character)] };
@@ -392,6 +397,7 @@ export class Room {
     // M-030: the heating's pace follows how many start the round (a later drop does not speed it up).
     this.round = new ThermalRound(degreeTicksFor(this.participants.size));
     this.items = new Items();
+    this.items.hide(this.notebook.begin());
     this.sebi = new Sebi(undefined, { ejects: this.ejects, freeTalk: this.freeTalk });
     this.setPhase('playing');
     return { ok: true };
@@ -431,6 +437,7 @@ export class Room {
     const target = request.id === undefined ? options[0]
       : options.find((o) => o.id === request.id && o.kind === request.kind);
     if (target?.kind === 'adita') { if (request.kind === 'adita') this.climb?.adita.use(this.round.elapsed); }
+    else if (target?.kind === 'page') { if (request.kind === 'page') this.takePage(player, target.id); }
     else if (target?.kind === 'talk') { if (request.kind === 'talk') this.talk(player); }
     // A tap on the way out only works once the ice is broken; before that the door is held (see leaving()).
     else if (target?.kind === 'exit') { if (request.kind === 'exit' && this.red.found.length >= REDROOM.need) this.leave(player, false); }
@@ -465,7 +472,7 @@ export class Room {
 
   /** `id`: which door, when several are in reach (the USE target); defaults to the nearest. */
   /** `aimed`: use() already checked that this target is in front of the player. */
-  interact(socket: string, kind: Exclude<UseKind, 'hide' | 'talk' | 'exit' | 'adita'>, id?: string, aimed = false) {
+  interact(socket: string, kind: Exclude<UseKind, 'hide' | 'talk' | 'exit' | 'adita' | 'page'>, id?: string, aimed = false) {
     const player = this.find(socket)?.[1];
     if (this.phase !== 'playing' || !player?.character || player.hidden || player.ghost) return;
     if (this.sebi?.frozen() === player.character) return;
@@ -504,6 +511,46 @@ export class Room {
     return this.mounted && this.stat.on && !this.stat.tape ? this.open.length + bled : 0;
   }
 
+  // ── M-044: the notebook ────────────────────────────────────────────────────────────────────────────────────────
+  private takePage(player: Session, id: string) {
+    if (this.phase !== 'playing' || this.sebi?.frozen() === player.character) return;
+    const page = this.items.takePage(Number(id));
+    if (!page) return;
+    player.page = this.notebook.take(player.character!, page, this.round.elapsed);
+    this.reading();
+  }
+
+  /** Sebi puts an open page away when he is after its reader, has them, or comes to check where they hide. One taken
+   *  while he is after them waits until he lets go. */
+  private reading() {
+    const sebi = this.sebi?.snapshot(), held = this.sebi?.frozen();
+    for (const player of this.sessions.values()) {
+      if (!player.page) continue;
+      const spot = player.hidden && sebi?.check?.spot;
+      const busy = held === player.character || sebi?.target === player.character
+        || !!spot && (spot === 'red' ? player.hidden!.startsWith('red') : spot === player.hidden);
+      if (!busy) player.page.open = true;
+      else if (player.page.open) player.page = undefined;
+    }
+  }
+
+  /** The reader's tap. */
+  fold(socket: string) {
+    const player = this.find(socket)?.[1];
+    if (player?.page?.open) player.page = undefined;
+  }
+
+  /** Private to the finder's phone: the page it shows, or null. */
+  pageView(socket: string): PageView | null {
+    const page = this.find(socket)?.[1].page;
+    return this.phase === 'playing' && page?.open ? { n: page.n, total: page.total, text: page.text } : null;
+  }
+
+  /** The pages every player's "?" menu has. */
+  pagesView(socket: string): string[] {
+    return this.find(socket)?.[1].character ? this.notebook.readable(this.phase === 'playing') : [];
+  }
+
   /** The state the USE targets depend on. */
   private scene(player?: Session): Scene {
     return { windows: this.windows, carrying: player?.carrying, act: this.round.act, red: this.red,
@@ -520,7 +567,7 @@ export class Room {
     if (me) this.sebi?.talk(me);
   }
 
-  private apply(player: Session, kind: Exclude<UseKind, 'hide' | 'talk' | 'exit' | 'adita'>, id?: string, aimed = false) {
+  private apply(player: Session, kind: Exclude<UseKind, 'hide' | 'talk' | 'exit' | 'adita' | 'page'>, id?: string, aimed = false) {
     const { light } = nearby(player.pose);
     const reach = doorsInReach(player.pose);
     const door = (reach.find((d) => d.id === id) ?? reach[0])?.id;
@@ -693,6 +740,7 @@ export class Room {
     if (released) this.lectureLog.push({ character: released.character, perfect: released.perfect });
     for (const character of this.sebi?.takeCaught() ?? []) this.catches.set(character, (this.catches.get(character) ?? 0) + 1);
     this.votes();
+    this.reading();
     // Before 16 °C a lecture costs time and leaves a sweater on you; at midnight 0–1 right answers make a ghost.
     // A lecture the player asked for ("Ia-l la vorbă") has no penalty (§8b).
     if (freed && released.outcome === 'sitcom' && !released.asked) freed.sweaterUntil = this.round.elapsed + HABIT.sweaterTicks;
@@ -1545,6 +1593,7 @@ export class Room {
       ...(this.phase === 'playing' && this.ballot.busy ? { vote: this.ballot.view(this.round.elapsed) } : {}),
       ...(this.phase === 'playing' ? { advice: this.adviceView() } : {}),
       ...(this.phase === 'won' || this.phase === 'lost' ? { recap: this.recap() } : {}),
+      ...(['playing', 'won', 'lost'].includes(this.phase) ? { pages: this.notebook.view() } : {}),
     };
   }
 }

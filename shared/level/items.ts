@@ -2,7 +2,7 @@
 // Pure data and geometry, shared by the server (what is where), the pages (what to draw, what USE does) and tests.
 import { ITEMS } from '../constants.ts';
 import type { UseKind } from '../protocol.ts';
-import { doors, furniture, heaters, inRed, landmarks, mountPoint, roomAt, type Point, type Rect, type RoomId } from './apartment.ts';
+import { doors, furniture, heaters, inRed, landmarks, mountPoint, RED, roomAt, type Point, type Rect, type RoomId } from './apartment.ts';
 import { onLayout } from './layout.ts';
 import { blocked, distanceTo, pieceRoom, rank, targetsInView, throughWall, type Scene } from './motion.ts';
 import { HOME, PADLOCK } from './stairs.ts';
@@ -132,6 +132,13 @@ export function slotIn(c: Container, index: number, count: number): Point & { y:
   return { x: f.x - n.x * .12, z: f.z - n.z * .12, y: (c.low + c.high) / 2 };
 }
 
+/** M-044: where a notebook page shows in an open container: at the far right end of the stretch its items spread over,
+ *  past the last of them, so no item moves for it. */
+export function pageSlot(c: Container): Point & { y: number } { return slotIn(c, 1, 1); }
+
+/** M-044: the pieces a page can lie in: not the small toolbox, nor a room the red door will seal. */
+export const pagePlaces = () => containers.filter((c) => c.id !== TOOLBOX && c.room !== RED.door);
+
 /** Where USE aims to shut an open piece: 0.35 m to one side of its middle (seen from the front: right; its items lie
  *  left of it, tester-2 M-027), within its span. */
 export function shutPoint(c: Container): Point {
@@ -249,6 +256,12 @@ export function itemTargets(pos: Point, yaw: number, scene: Scene): Candidate[] 
     if (roomAt(thing) !== room || Math.hypot(thing.x - pos.x, thing.z - pos.z) > ITEMS.pickReach || throughWall(pos, spot)) continue;
     // In front of its furniture: it wins over shutting the doors again.
     consider('pick', String(thing.id), thing, -.1);
+  }
+  // M-044: a page needs no room in the bag, and comes before the items beside it.
+  for (const page of view.pages ?? []) {
+    if (!view.open.includes(page.in) || roomAt(page) !== room || Math.hypot(page.x - pos.x, page.z - pos.z) > ITEMS.pickReach
+      || throughWall(pos, { x: page.x, z: page.z, w: 0, d: 0 })) continue;
+    consider('page', String(page.id), page, -.12);
   }
   // M-032: the build spots are at home, not on the floors.
   if (scene.selected && !(scene.stairs && scene.stairs.floor < HOME)) {

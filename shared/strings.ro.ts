@@ -499,6 +499,28 @@ export const win = {
   },
 };
 
+/** M-044: the story, six pages from Sebi's notebook (Xer's words, exactly). Only the server sends them: nothing on a
+ *  page may import this, or every phone would have the whole story. */
+export const notebookPages = [
+  'Factura pe noiembrie: 212 lei. Bun. Lor le spun că-i mare.',
+  'La 10 grade am auzit ceva în perete. La 9 a tăcut.',
+  'Ușa de pe hol nu era pe plan când am închiriat.',
+  'I-am zis lui Marică să-și pună un pulover. Nu pot să-i zic de ce.',
+  'La 16 se trezește. Să nu ajungă NICIODATĂ la 16.',
+  'Dacă citiți asta, e deja cald. Nu mai sunt eu.',
+];
+export const notebook = {
+  found: (name: string, n: number, total: number) => `${name} a găsit o pagină · ${n}/${total}`,
+  recap: (n: number, total: number) => `Pagini găsite: ${n}/${total}`,
+  right: 'Sebi avea dreptate.',
+  title: 'Pagină din caietul lui Sebi',
+  page: (n: number, total: number) => `Pagina ${n}/${total}`,
+  tab: 'Caietul lui Sebi',
+  take: 'Ia pagina din caiet',
+  close: 'Atinge ca să închizi',
+  closeKey: 'Apasă E ca să închizi',
+};
+
 /** M-028: stars and the recap on the TV at the end of a round. */
 export const recap = {
   title: 'Reluarea serii',

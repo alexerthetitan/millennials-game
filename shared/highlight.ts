@@ -51,7 +51,7 @@ export function useLabel(target: { kind: UseKind | 'hide' } | undefined, hidden:
   if (target?.kind === 'clothes') return controls.take;
   if (target?.kind === 'talk' || target?.kind === 'adita') return controls.talk;
   if (target?.kind === 'drop') return controls.drop;
-  if (target?.kind === 'take') return controls.take;
+  if (target?.kind === 'take' || target?.kind === 'page') return controls.take;
   if (target?.kind === 'hang') return controls.hang;
   if (target?.kind === 'exit') return controls.exit;
   return target?.kind === 'hide' ? controls.hide : controls.use;
