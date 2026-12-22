@@ -299,6 +299,48 @@ test('the last living player, alone in there with a dropped phone or everybody o
   assert.equal(top.inside.sebi.due, Infinity);
 });
 
+test('review: hers is hers, even seen through the door; no "where are you" after a tea; a phone that dropped in hiding is left alone', () => {
+  // Somebody in Bunica's room while she is up: he neither chases them nor cuts his visit short.
+  const t = setup(2), any = t.inside.climb!.puzzle as unknown as { granny: object; patience: number }, him = t.inside.sebi;
+  t.hide('rada', 'gamingBed');
+  t.hide('alex', 'sebiBed');
+  him.coming = SWEEP.warnTicks;
+  t.until(() => t.sweep() === 'here', 12 * HZ);
+  any.patience = 1e9;
+  const up = () => { Object.assign(any.granny, { act: 'back', since: 1e9, x: 12, z: 1.5 }); };
+  up(); t.tick();
+  const alex = t.session('alex'), door = { x: 9.9, z: 2.5 };
+  alex.hidden = undefined;
+  t.place('alex', landmarks.patrol.living);
+  him.pose = { ...door, yaw: Math.atan2(-(alex.pose.x - door.x), -(alex.pose.z - door.z)) };
+  him.path = [];
+  him.state = 'Hunt';
+  up(); t.tick();
+  const saw = (him as unknown as { seen: string[] }).seen;
+  assert.ok(saw.includes('alex'), 'he does see them');
+  assert.notEqual(t.at().sebi!.state, 'EjectPlayer');
+  assert.equal(him.prank({ character: 'alex', ...alex.pose } as never), false);
+  assert.equal(t.sweep(), 'here', 'and he goes on searching');
+
+  const tea = setup(3);
+  tea.hide('alex', 'sebiBed'); tea.hide('rada', 'gamingBed');
+  tea.inside.sebi.coming = SWEEP.warnTicks;
+  tea.until(() => tea.sweep() === 'here', 12 * HZ);
+  assert.ok(tea.inside.sebi.offerTea(tea.at().tick));
+  tea.until(() => tea.sweep() === 'leave', minutes);
+  assert.equal((tea.inside.sebi.sweep as unknown as { said: boolean }).said, false);
+
+  const drop = setup(3);
+  drop.hide('alex', 'sebiBed'); drop.hide('rada', 'gamingBed');
+  drop.inside.sebi.coming = SWEEP.warnTicks;
+  drop.until(() => drop.sweep() === 'here', 12 * HZ);
+  drop.room.disconnect('p0');
+  Object.assign(drop.inside.sebi.sweep!, { rooms: ['sebi'] });
+  let checked = false;
+  drop.until(() => { checked ||= drop.at().sebi!.check?.spot === 'sebiBed'; assert.notEqual(drop.at().sebi!.target, 'alex'); return !!drop.at().sebi!.away; }, 2 * minutes);
+  assert.ok(checked, 'he did look there');
+});
+
 test('his steps on the stairs grow louder for everybody and fade as he goes', () => {
   const t = setup(3), up: number[] = [], down: number[] = [];
   t.hide('alex', 'gamingBed');

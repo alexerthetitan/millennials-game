@@ -146,7 +146,7 @@ export const STAIRS = { followTicks: 40 * HZ, followSoloTicks: 90 * HZ, stepsTic
  *  a third room comes at odds of `third`. */
 export const SWEEP = {
   firstTicks: [45 * HZ, 50 * HZ, 28 * HZ], firstSoloTicks: [50 * HZ, 60 * HZ, 38 * HZ], warnTicks: 10 * HZ, quietTicks: 60 * HZ, quietSoloTicks: 80 * HZ,
-  searchTicks: 26 * HZ, lookTicks: 2 * HZ, spots: 2, third: .3, flightTicks: 4 * HZ, goneTicks: 4 * HZ,
+  searchTicks: 26 * HZ, lookTicks: 2 * HZ, spots: 2, third: .3, flightTicks: 4 * HZ, goneTicks: 4 * HZ, spareTicks: 13 * HZ,
 } as const;
 /** M-042: one puzzle per floor of the climb. A mistake is a loud noise and brings Sebi `hurryTicks` closer, at most
  *  `hurries` times per floor (never past his last flight of steps).

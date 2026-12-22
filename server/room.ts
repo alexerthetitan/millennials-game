@@ -742,7 +742,7 @@ export class Room {
     if (!this.sebi || !this.ejects || this.atLift || this.climb?.floor === TOP) return;
     const now = this.round.elapsed;
     this.director.tick({
-      now, act: this.round.act, hunting: this.sebi.hunting || this.sebi.aloft, sebiRoom: this.sebi.room,
+      now, act: this.round.act, hunting: this.sebi.hunting || this.sebi.aloft || this.sebi.about, sebiRoom: this.sebi.room,
       eyes: [...this.sessions.values()].filter((s) => s.character && s.socket && !s.ghost && !s.hidden).map((s) => s.pose),
       closed: this.closed, stuck: [...this.locked, ...this.bolted],
       tvOn: this.items.tvSince !== undefined || this.closed.includes(GRANNY.set.id),
@@ -1489,7 +1489,8 @@ export class Room {
       if (!player.hidden || !player.character || (spot === 'red' ? !player.hidden.startsWith('red') : player.hidden !== spot)) continue;
       const slipped = player.slipped;
       player.slipped = player.checked = undefined;
-      if (!slipped) continue;
+      // M-053: on the floors a phone that dropped in hiding is left alone (it cannot hold its breath).
+      if (!slipped || !player.socket && this.sebi?.about) continue;
       const others = [...this.sessions.values()].filter((s) => s !== player && s.character && !s.hidden && !s.ghost).map((s) => s.pose);
       if (this.sebi) others.push(this.sebi.snapshot());
       player.pose = { ...exitSpot(player.hidden, player.pose, others, this.closed), yaw: player.pose.yaw };

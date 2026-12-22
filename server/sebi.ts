@@ -561,7 +561,7 @@ export class Sebi {
   /** Sebi saw `player` use something in front of him: he comes for their ear. */
   prank(player: Player) {
     // M-026: the tea is a safe window, pranks included.
-    if (this.busy || this.reading || this.cycle === 'release' || this.state === 'Leave' || !this.seen.includes(player.character)
+    if (this.busy || this.reading || this.cycle === 'release' || this.state === 'Leave' || !this.seen.includes(player.character) || this.barred.includes(roomAt(player))
       || (this.spared.get(player.character) ?? 0) > this.lastTick) return false;
     this.startChase(player);
     return true;
@@ -573,6 +573,8 @@ export class Sebi {
     this.startChase(player);
     this.grab(player);
     this.asked = true;
+    // M-053: he was with somebody: no "where are you" on his way out.
+    if (this.sweep) this.huntCaught = true;
     return true;
   }
   /** M-027: the fuse, or the window trap (`slip`): he stands still for `ticks`. Not while he holds or lectures someone,
@@ -594,7 +596,7 @@ export class Sebi {
   offerTea(now: number) {
     if (this.busy || this.reading || this.stunned > 0 || this.cycle === 'release' || this.state === 'RedCheck' || this.state === 'Leave' || inRed(this.pose)) return false;
     // M-053: on a floor he drinks it and goes.
-    if (this.sweep) this.sweep.over = true;
+    if (this.sweep) this.sweep.over = this.huntCaught = true;
     this.cycle = 'release';
     this.cycleLeft = ITEMS.teaTicks;
     this.check = this.lure = undefined;
@@ -650,6 +652,8 @@ export class Sebi {
     }
     this.resume(world);
     if (chance) this.spared.set(lecture.character, now + LECTURE.midnight.chanceTicks);
+    // M-053: he goes out the way they run: not the same one again on it.
+    else if (this.sweep) this.spare([lecture.character], now + SWEEP.spareTicks);
     if (escape) {
       this.state = 'Stare';
       this.stare = LECTURE.midnight.headStartTicks;
@@ -697,7 +701,7 @@ export class Sebi {
    *  errand, in his tea, stunned, or sparing them. */
   call(player: Player, unanimous: boolean) {
     const now = this.lastTick;
-    if (!this.ejects || this.busy || this.reading || this.cycle === 'release' || this.stunned > 0 || this.state === 'RedCheck' || this.state === 'Leave' || inRed(this.pose)
+    if (!this.ejects || this.busy || this.reading || this.cycle === 'release' || this.stunned > 0 || this.state === 'RedCheck' || this.state === 'Leave' || inRed(this.pose) || this.barred.includes(roomAt(player))
       || (this.spared.get(player.character) ?? 0) > now) return false;
     this.check = this.lure = undefined;
     this.startChase(player);
@@ -1530,7 +1534,8 @@ export class Sebi {
     const hunting = this.cycle === 'hunt';
     if (round.act === 3 || hunting) {
       // The hunt: whoever he sees gets the lecture. Act 3 outside a hunt: only whoever he walks into.
-      const prey = players.find((p) => this.seen.includes(p.character) && (this.spared.get(p.character) ?? 0) <= now
+      // M-053: whoever is in Bunica's room while she is up is hers, seen through the door or not.
+      const prey = players.find((p) => this.seen.includes(p.character) && !world.barred?.includes(roomAt(p)) && (this.spared.get(p.character) ?? 0) <= now
         && (hunting || Math.hypot(p.x - this.pose.x, p.z - this.pose.z) <= CYCLE.closeCatch));
       if (prey) {
         // Your name once per act; after that one of the chase lines.
