@@ -62,6 +62,7 @@ export function createAnnouncer(host: HTMLElement) {
       box.replaceChildren(big);
       if (say.small) { const small = document.createElement('span'); small.textContent = say.small; box.append(small); }
     },
+    get open() { return !box.hidden; },
     dispose() { box.remove(); },
   };
 }

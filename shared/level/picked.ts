@@ -6,7 +6,7 @@ import type { Snapshot, UseKind } from '../protocol.ts';
 import { inRed, roomAt, type Point } from './apartment.ts';
 import { fusePoint, isPart, type ItemKind } from './items.ts';
 import { rank, throughWall } from './motion.ts';
-import { HOME } from './stairs.ts';
+import { atHome } from './stairs.ts';
 
 /** A door to open, a drawer, a hiding place… go before the item in the hand. A radiator, a switch or a tap does not:
  *  "the magazine can be thrown by the radiator". */
@@ -29,7 +29,7 @@ export function pickedUse(kind: ItemKind, target: { kind: UseKind; score?: numbe
   }
   if (kind === 'pulover') return slowed && !first ? 'wear' : undefined;
   // M-032: the rest is for home.
-  if (state.stairs && state.stairs.floor < HOME) return undefined;
+  if (inRed(at) || !atHome(state.stairs?.floor, at)) return undefined;
   if (kind === 'telecomanda') return !door && roomAt(at) === 'living' && !state.items?.tv.living ? 'tvOn' : undefined;
   if (kind === 'siguranta') {
     const box = fusePoint();

@@ -198,7 +198,7 @@ export type BuildId = 'barricade' | 'bleed' | 'jam' | 'trap';
 export const RECIPES: Record<BuildId, readonly (typeof ITEM_KINDS[number])[]> = {
   barricade: ['scandura', 'cuie', 'ciocan'],
   bleed: ['cheie', 'galeata', 'carpa'],
-  jam: ['banda', 'moneda', 'guma'],
+  jam: ['moneda', 'guma', 'banda'],
   trap: ['ciorapi', 'ulei'],
 };
 export const BUILDS = Object.keys(RECIPES) as BuildId[];

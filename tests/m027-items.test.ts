@@ -266,13 +266,16 @@ test('builds: only N/total shows; a wrong part clanks (Sebi hears) and stays; th
   const hall = { x: at.x + .7, z: at.z };
   assert.equal(roomAt(hall), 'hall');
   t.place('alex', hall, at);
-  alex.items = ['cuie', 'scandura', 'ciocan'];
+  alex.items = ['cuie', 'scandura', 'ciocan', 'ciorapi'];
   const spot = () => t.view().builds.find((b) => b.id === 'barricade')!;
   assert.deepEqual(Object.keys(spot()).sort(), ['id', 'n', 'total'], 'nothing but the count');
+  // M-054: a right part too early makes no noise; one that does not belong there clanks.
   t.use('alex', 'place', 'barricade', 0);
   assert.equal(spot().n, 0);
+  assert.ok(!t.inside.noises.some((n) => n.kind === 'clank'), 'no clank');
+  t.use('alex', 'place', 'barricade', 3);
   assert.ok(t.inside.noises.some((n) => n.kind === 'clank'), 'clank');
-  assert.deepEqual(alex.items, ['cuie', 'scandura', 'ciocan'], 'the wrong part stays');
+  assert.deepEqual(alex.items, ['cuie', 'scandura', 'ciocan', 'ciorapi'], 'the wrong part stays');
   t.use('alex', 'place', 'barricade', 1);
   assert.equal(spot().n, 1);
   t.use('alex', 'place', 'barricade', 0);

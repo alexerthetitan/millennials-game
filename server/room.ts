@@ -2,6 +2,7 @@ import { Sebi, type HeatControls, type Lure, type Noise } from './sebi.ts';
 import { ThermalRound } from './thermal.ts';
 import { radiatorStand, seatVisitors, tvStand } from './navigation.ts';
 import { Items } from './items.ts';
+import { Hints } from './hints.ts';
 import { Lock, puzzleOf, Rainbow, type Puzzle, type Slip } from './puzzles.ts';
 import { Adverts, type Parlour } from './granny.ts';
 import { Notebook } from './notebook.ts';
@@ -11,15 +12,16 @@ import { Drunk } from './adita.ts';
 import { Scares, scaresOn } from './scares.ts';
 import { hitAt, LIFT, LIFT_CLEAR, offWay, placeOn, standStill, type LiftView } from '../shared/adita/story.ts';
 import { lineSeconds } from '../shared/voice-lines.ts';
+import { itemHints } from '../shared/strings.ro.ts';
 import { MODES, modeById, type Mode } from '../shared/modes.ts';
-import { allTargets, BARRICADE_DOOR, BLEED_ROOM, buildPoint, containerById, containers, fusePoint, TRAP_ROOM, type BuildId, type ItemKind } from '../shared/level/items.ts';
+import { allTargets, BARRICADE_DOOR, BLEED_ROOM, buildPoint, containerById, containers, fits, fusePoint, TRAP_ROOM, type BuildId, type ItemKind } from '../shared/level/items.ts';
 import { CHARACTERS, CHECK, degreeTicksFor, GHOST, HABIT, HEAT, HZ, ITEMS, LOADING_MS, LURE, NOTEBOOK, PUZZLE, REDROOM, RESERVE_MS, RUN, SEARCH, SNATCH, LAST, STAIRS, STARS, WALK_SPEED, type Character } from '../shared/constants.ts';
 import { frontDoor, CLOTHES_FROM, doors, FRONT_OPEN, furniture, heaters, inRed, LANDING, landmarks, mountPoint, NO_DOORS, onStairs, RED, roomAt, rooms, spawns, stairPoints, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { inSweep, openLeaves, SWING_MS } from '../shared/level/swing.ts';
 import { approach, blocked, canHide, freeNear, distanceTo, doorsInReach, exitSpot, fixturesInReach, move, nearby, pieceRoom, RADIUS, stepAside, targetsInView, throughWall,
   windowInReach, type Scene } from '../shared/level/motion.ts';
 import { clues, drawClues, redPoints } from '../shared/level/red.ts';
-import { ANOMALIES, EXTRAS, floorOf, GRANNY, HOME, PADLOCK, SEARCHED, SOFA, TOP, type Anomaly, type Floor } from '../shared/level/stairs.ts';
+import { ANOMALIES, atHome, EXTRAS, floorOf, GRANNY, HOME, PADLOCK, SEARCHED, SOFA, TOP, type Anomaly, type Floor } from '../shared/level/stairs.ts';
 import type { AdviceView, GhostAction, Intent, JoinResult, LectureView, MistakeView, PageView, Player, RecapView, RedState, Result, SebiState, Snapshot, StairsView, UseKind, UseRequest } from '../shared/protocol.ts';
 
 /** The thermostat (M-026): on its wall in `room` unless Sebi carries it; `tape` ticks of held USE still needed to
@@ -87,6 +89,8 @@ interface Session {
   pingAt?: number;
   /** M-051: the arrival tick of the floor this ghost has helped on. */
   helpedAt?: number;
+  /** M-054: what this phone's items say. */
+  hints?: Hints;
   /** M-044: the page on this phone. Not `open` yet: Sebi is after them, it opens once he lets go. */
   page?: PageView & { open?: boolean; wait?: number };
   /** One more, taken before the first could open. */
@@ -423,6 +427,7 @@ export class Room {
       session.hidden = session.slipped = session.sweaterUntil = session.carrying = session.ghost = session.knockAt = session.pingAt = session.helpedAt = session.exiting = undefined;
       session.valve = session.quietUntil = session.page = session.nextPage = undefined;
       session.items = [];
+      session.hints = undefined;
       // A spawn a moved piece of furniture now covers (M-025 layout) gives way to the nearest free floor.
       if (session.character) session.pose = { ...spawns[CHARACTERS.indexOf(session.character)] };
       if (session.character) Object.assign(session.pose, freeNear(session.pose, []));
@@ -1559,7 +1564,9 @@ export class Room {
     if (kind === 'pick') {
       if (items.length >= ITEMS.slots) return;
       const thing = this.items.take(Number(id));
-      if (thing) items.push(thing.kind);
+      if (!thing) return;
+      items.push(thing.kind);
+      (player.hints ??= new Hints()).say(itemHints.taken[thing.kind]);
       return;
     }
     const part = items[slot ?? -1];
@@ -1569,13 +1576,21 @@ export class Room {
     // Done or working right now: nothing goes in, and nothing clanks (review M-027).
     if (!spot || spot.done || spot.until !== undefined) return;
     const at = buildPoint(build, this.stat.room, mountPoint);
-    if (!this.items.place(build, part, at, now)) {
-      // A wrong part does not fit: it clanks, and Sebi hears it.
+    const hints = (player.hints ??= new Hints());
+    if (!this.items.place(build, part)) {
+      // Pressed again at once: nothing, and no second clank either (M-054).
+      if (!hints.fresh(part, build, now)) return;
+      // A right part too early only says what is missing. One that does not belong there clanks, and Sebi hears it.
+      if (fits(build, part)) { hints.missing(build, part, spot.n); return; }
+      this.items.clank = { ...at, tick: now };
       this.noises.push({ kind: 'clank', range: ITEMS.clankRange, ...at });
+      hints.no(player.character!);
       return;
     }
     items.splice(slot!, 1);
-    if (this.items.complete(build)) this.build(build);
+    const last = this.items.complete(build);
+    hints.went(build, part, last);
+    if (last) this.build(build);
   }
 
   /** Everything in someone's bag falls on the floor around them (caught for good, or gone from the room). */
@@ -1627,15 +1642,29 @@ export class Room {
       this.noises.push({ kind: 'drop', range: ITEMS.dropRange, x: pose.x, z: pose.z });
       return;
     }
-    if (inRed(pose)) return;
-    // M-032: on the climb only what helps right there works; the floors' items are for home.
-    if (this.climb && this.climb.floor < HOME && kind !== 'pulover' && kind !== 'ceai') return;
+    // M-054: nothing to do with it here: this phone's line says so.
+    const not = (line?: string) => {
+      const hints = (player.hints ??= new Hints());
+      if (line && hints.fresh(kind, 'here', now)) hints.say(line);
+    };
+    const { notHere, onFloor, away } = itemHints, sebi = this.sebi?.snapshot();
+    if (kind === 'lanterna') return not(notHere.lanterna);
+    if (kind === 'ceai') {
+      // Handed over, not through a wall (review M-027).
+      if (!sebi || inRed(pose) || inRed(sebi) || Math.hypot(sebi.x - pose.x, sebi.z - pose.z) > ITEMS.giveReach
+        || roomAt(sebi) !== roomAt(pose) && throughWall(pose, { x: sebi.x, z: sebi.z, w: 0, d: 0 })) return not(notHere.ceai);
+      if (this.sebi!.offerTea(now)) used();
+      else not(itemHints.busy);
+      return;
+    }
+    // M-032: on the climb only what helps right there works; the rest is for home.
+    if (inRed(pose) || !atHome(this.climb?.floor, pose)) return not(onFloor[kind] ?? away);
     if (kind === 'papuci') { used(); player.quietUntil = now + STAIRS.quietTicks; return; }
-    if (kind === 'boiler') { if (this.round.boost()) used(); return; }
+    if (kind === 'boiler') { if (this.round.boost()) used(); else not(notHere.boiler); return; }
     // Thrown a metre ahead, onto free floor.
     const ahead = freeNear({ x: pose.x - Math.sin(request.yaw), z: pose.z - Math.cos(request.yaw) }, this.closed);
     const at = roomAt(ahead) === roomAt(pose) && !blocked(ahead, this.closed) ? ahead : { x: pose.x, z: pose.z };
-    if (kind === 'bunica') { if (!this.items.oldTv) { used(); this.items.oldTv = { ...at, since: now }; } return; }
+    if (kind === 'bunica') { if (!this.items.oldTv) { used(); this.items.oldTv = { ...at, since: now }; } else not(notHere.bunica); return; }
     if (kind === 'zara' || kind === 'cupon') { used(); this.items.put(kind, at, now, true); return; }
     if (kind === 'haine') {
       used();
@@ -1644,16 +1673,14 @@ export class Room {
       if (this.clothes.length > LURE.piles) this.clothes.shift();
       return;
     }
-    if (kind === 'telecomanda') {
-      if (roomAt(pose) === 'living' && this.items.tvSince === undefined) {
-        this.items.tvSince = now;
-        this.tvBy = player.character ?? undefined;
-      }
+    if (kind === 'telecomanda' && this.items.tvSince === undefined && roomAt(pose) === 'living') {
+      this.items.tvSince = now;
+      this.tvBy = player.character ?? undefined;
       return;
     }
-    if (kind === 'siguranta') {
-      const fuse = fusePoint();
-      if (roomAt(pose) !== 'hall' || Math.hypot(fuse.x - pose.x, fuse.z - pose.z) > ITEMS.buildReach) return;
+    if (kind === 'telecomanda' && this.items.tvSince !== undefined) return not(itemHints.tvOn);
+    const fuse = fusePoint();
+    if (kind === 'siguranta' && roomAt(pose) === 'hall' && Math.hypot(fuse.x - pose.x, fuse.z - pose.z) <= ITEMS.buildReach) {
       used();
       this.items.spent.add('siguranta');
       this.items.fuse = { until: now + ITEMS.fuseTicks, dark: [...this.dark] as RoomId[], lit: [] };
@@ -1667,13 +1694,13 @@ export class Room {
       player.sweaterUntil = undefined;
       return;
     }
-    if (kind === 'ceai') {
-      const sebi = this.sebi?.snapshot();
-      if (!sebi || inRed(sebi) || Math.hypot(sebi.x - pose.x, sebi.z - pose.z) > ITEMS.giveReach) return;
-      // Handed over, not through a wall (review M-027).
-      if (roomAt(sebi) !== roomAt(pose) && throughWall(pose, { x: sebi.x, z: sebi.z, w: 0, d: 0 })) return;
-      if (this.sebi!.offerTea(now)) used();
-    }
+    not(notHere[kind]);
+  }
+
+  /** M-054: the line for this phone, once. Nobody else gets it: it is not in the snapshot. */
+  takeHint(socket: string): string | undefined {
+    const player = this.find(socket)?.[1], line = player?.hints?.take();
+    return this.phase === 'playing' && player && !player.ghost && !player.hidden && this.sebi?.frozen() !== player.character ? line : undefined;
   }
 
   /** M-027, every tick: the fuse runs out, a barricade or a jam ends, Sebi walks into the window trap. */

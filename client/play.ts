@@ -231,10 +231,12 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   }
   /** What USE does with the picked item here, if anything (otherwise USE works on the target as usual). */
   let action: { kind: 'item' | 'place'; text: string; aria: string } | undefined;
-  function itemAction(target: ReturnType<typeof targetInView> | undefined, at: { x: number; z: number }): typeof action {
+  /** `free`: USE has something else to say (a full bag). */
+  function itemAction(target: ReturnType<typeof targetInView> | undefined, at: { x: number; z: number }, free = false): typeof action {
     const kind = picked === undefined ? undefined : pocket[picked];
     const does = kind && pickedUse(kind, target, at, yaw, latest, slowed);
-    if (!does) return undefined;
+    // M-054: nothing to do with it here, and nothing else in front: USE asks the server for the item's line.
+    if (!does) return kind && !target && !free ? { kind: 'item', text: controls.use, aria: controls.askItem(itemNames[kind]) } : undefined;
     const name = itemNames[kind], item = (text: string, aria: string) => ({ kind: 'item' as const, text, aria });
     switch (does) {
       case 'place': return { kind: 'place', text: controls.place, aria: controls.placePart(name) };
@@ -496,12 +498,23 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   // A short line above USE for a couple of seconds (the hold hint; M-030's first-round hints use it too).
   const tip = root.querySelector<HTMLElement>('#tip')!;
   let tipTimer: ReturnType<typeof setTimeout> | undefined;
+  /** M-054: the line in it is an item's: it gives way to the vote, the keypad, a lecture, a page, the big line. */
+  let itemSays = false;
   function toast(text: string, ms = 2000) {
+    itemSays = false;
     tip.textContent = text;
     tip.hidden = false;
     clearTimeout(tipTimer);
-    tipTimer = setTimeout(() => { tip.hidden = true; }, ms);
+    tipTimer = setTimeout(() => { tip.hidden = true; itemSays = false; }, ms);
   }
+  const taken = () => pollOpen || pad.open || sheetOpen || leaf.open || held || ghost || !!hidden || announcer.open
+    || standStill(latest.stairs?.lift, latest.tick);
+  const whisper = (text: string) => {
+    if (!online || taken()) return;
+    toast(text, ITEMS.hintMs);
+    itemSays = true;
+  };
+  socket.on('hint', whisper);
   // M-030 step 6: first-round hints (this phone has never finished a round): each once, when it first matters.
   const firstRound = (() => { try { return !localStorage.getItem('played'); } catch { return false; } })();
   const hinted = new Set<keyof typeof controls.firstHints>();
@@ -776,6 +789,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     warned = coming;
     pad.update(state, player, held || ghost || !!hidden || state.sebi?.target === me);
     announcer.update(state, pollOpen || pad.open || sheetOpen || leaf.open);
+    if (itemSays && taken()) { clearTimeout(tipTimer); tip.hidden = true; itemSays = false; }
     // M-051: whoever stood on the wrong square has the unicorn's glitter in their eyes. It covers no control.
     const floor = state.stairs?.puzzle, off = floor?.kind === 'rainbow' && floor.wrong?.includes(me) && !ghost ? floor.since : undefined;
     if (off !== undefined && off !== glittered) {
@@ -869,7 +883,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       && latest.items?.builds.some((b) => b.id === 'barricade' && b.until !== undefined && !b.done)) selected = undefined;
     // M-049: nor the one Bunica holds shut.
     if (selected?.kind === 'door' && selected.id === 'living' && latest.stairs?.puzzle?.kind === 'adverts' && latest.stairs.puzzle.bolted) selected = undefined;
-    action = held || ghost || hidden ? undefined : itemAction(selected, player);
+    action = held || ghost || hidden ? undefined : itemAction(selected, player, full);
     // A picked item used where you stand: no outline (a part goes into the spot it names).
     if (action?.kind === 'item') selected = undefined;
     const state = selected ? outlineState(selected.kind, selected.id, latest) : undefined;
@@ -981,6 +995,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     snow.dispose();
     socket.off('lecture', sermon.show);
     socket.off('page', read);
+    socket.off('hint', whisper);
     sermon.dispose();
     ballot.dispose();
     pad.dispose();

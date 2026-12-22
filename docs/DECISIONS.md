@@ -772,3 +772,11 @@
 - **The tape line (T2) waits for the lift line (T1, T3) in the horror act.** Not in the card: with the longer lines T2 cut the end of T1 or T3 in 12 of 14 cases in the sims (5 of 14 before). Before 16 °C it is as it was. The 4-minute rule still does not hold for T2, and a lift line that never got its turn is dropped when T2 is said.
 - **The simulated players** answer a midnight question 2 s after it appears, as before, not 2 s after its clock starts.
 - **The caption** stays 0.4 s longer than the sound, the same margin as his own silence, and never shorter than before.
+
+## M-054 (2026-12-22, unattended night run): item hints and item fixes
+- What goes before a picked item that is no part: doors, furniture, things to pick up, hiding places, the red door and the climb's targets. What comes after it: radiators, switches, taps, windows, the thermostat, talking. So every door opens with the magazine in hand, and it can still be thrown by a radiator. The remote, the fuse and the tea have one place each; there they give way to a door only (the tea to a door that is more in front than Sebi).
+- A part that belongs to a spot also beats what is in front of that spot (the radiator's valve, the open window), or the socks would need a lucky angle. Holding USE still turns the valve.
+- The trap's reach is 1 m (was 0.9): Sebi closes the living-room radiator from 0.94 m away and never stepped on it there.
+- "The same item at the same place": a build spot, or "here" for everything else, so walking a step with the plank does not repeat its line within 4 s. A line for a part that went in, or for something just picked up, always comes.
+- "Nu, nu": the character's own line, then the two shared ones, then their own again.
+- Floor 0 (our own flat with its front door already open) counts as home for the magazine, the coupon, his clothes, the remote and the fuse; the build spots stay off, as before. In the red room everything but the tea and the torch says "Asta e bună acasă, nu aici.".

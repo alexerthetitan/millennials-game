@@ -242,6 +242,8 @@ export const ITEMS = {
   /** Builds: a barricaded door holds `barricadeTicks`, the jammed thermostat `jamTicks`, the bled radiator heats
    *  `bleed` times as much for the rest of the round, the window trap holds him `slipTicks` (once). */
   barricadeTicks: 45 * HZ, jamTicks: 30 * HZ, bleed: 2, slipTicks: 5 * HZ, trapReach: 1,
+  /** M-054: the same item at the same place gets a new hint (and clanks again) after `hintTicks`; a hint shows for `hintMs`. */
+  hintTicks: 4 * HZ, hintMs: 3500,
   /** The head torch: how much brighter than the phone's own in act 3. */
   headTorch: 1.7,
 } as const;

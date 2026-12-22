@@ -1,3 +1,8 @@
+# Run (unattended night run, 2026-12-22): M-054 item hints and item fixes · IN PROGRESS
+Card: vault Handoff/Task 54 - Item hints and item fixes.md. Base commit a1650eb. Not pushed. Choices: docs/DECISIONS.md, M-054. `logs/c.sh "message"` checks and commits.
+- Step 1 (who gets PLACE): DONE, 5ec87f7. Step 2 (private hints): DONE.
+- Code: shared/level/picked.ts (what USE does with the picked item), server/hints.ts, `itemHints` in shared/strings.ro.ts, `takeHint()` in server/room.ts, event `hint`. Tests: tests/m054-hints.test.ts.
+
 # Run (unattended night run, 2026-12-22): M-057 Sebi's possessed voice, new style · DONE
 Card: vault Handoff/Task 57 - Sebi's possessed voice, new style.md. Base commit 88ab8a2. Not pushed. Report: vault Codex/Reports/M-057 - report.md. Choices: docs/DECISIONS.md, M-057.
 - Steps 1 to 3 (files, lengths, moments; one commit, they only work together): 15a5fcb. Opus review fixes: cc45af5.

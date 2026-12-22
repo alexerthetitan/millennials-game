@@ -1,7 +1,7 @@
 // M-032 "Scara blocului": the floors of the climb and the top floor's anomalies. Pure data, shared by server and pages.
 // Every floor is the same flat (same coordinates, colliders and containers); only what is in it and its look change.
 import type { ItemKind } from './items.ts';
-import type { Point, RoomId } from './apartment.ts';
+import { onStairs, type Point, type RoomId } from './apartment.ts';
 
 /** M-051: what may lie in the floors' other cupboards: only what helps right there. */
 export const EXTRAS = ['ceai', 'pulover', 'lanterna'] as const satisfies readonly ItemKind[];
@@ -42,6 +42,8 @@ export const SEARCHED = 'livingTvUnit';
 export const PUZZLE_ROOM = { rainbow: 'hall', adverts: 'living', lock: 'hall' } as const satisfies Record<string, RoomId>;
 /** Floor 0 is our flat with its door open; `TOP` is floor 23, which looks like home; `HOME` is the real one, downstairs. */
 export const TOP = FLOORS.length + 1, HOME = TOP + 1;
+/** M-054: the flat's items work here: at home, and in our own flat while its front door already stands open (`floor` 0). */
+export const atHome = (floor: number | undefined, at: Point) => floor === undefined || floor >= HOME || floor === 0 && !onStairs(at);
 export const floorOf = (floor: number): Floor | undefined => FLOORS[floor - 1];
 
 /** The seven wrong things of floor 23, one in each open room (M-051). `y`, `w`, `h`: the picture on its wall, or the thing's

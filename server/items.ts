@@ -117,16 +117,11 @@ export class Items {
 
   remove(id: number) { this.things = this.things.filter((t) => t.id !== id); }
 
-  /** Put a part into a build spot: true when it is the next one of the recipe (it goes in), false when it does not
-   *  fit (a clank, the part stays with the player). */
-  place(id: BuildId, kind: ItemKind, at: { x: number; z: number }, now: number) {
+  /** Put a part into a build spot: true when it is the next one of the recipe (it goes in); otherwise it stays with the
+   *  player (M-054: only a part that does not belong there clanks, in the Room). */
+  place(id: BuildId, kind: ItemKind) {
     const build = this.builds.get(id)!;
-    const recipe = RECIPES[id];
-    if (build.done || build.until !== undefined) return false;
-    if (recipe[build.n] !== kind) {
-      this.clank = { ...at, tick: now };
-      return false;
-    }
+    if (build.done || build.until !== undefined || RECIPES[id][build.n] !== kind) return false;
     build.n++;
     return true;
   }

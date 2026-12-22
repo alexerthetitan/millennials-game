@@ -61,6 +61,8 @@ export function bind(io: Hub, room: Room, url: string, qr: string,
       phone.page = leaf;
       phone.peer.emit('page', page);
     }
+    const hint = room.takeHint(id);
+    if (hint) phone.peer.emit('hint', hint);
     const pages = room.pagesView(id), shelf = JSON.stringify(pages);
     if (shelf !== phone.pages) {
       phone.pages = shelf;

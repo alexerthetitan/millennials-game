@@ -97,7 +97,7 @@ export const controls = {
   tvOn: 'TURN ON', fuseIn: 'PLACE',
   openPiece: 'Deschide', shutPiece: 'Închide', pickItem: (name: string) => 'Ia ' + name,
   placePart: (name: string) => 'Pune ' + name + ' aici', throwItem: (name: string) => 'Aruncă ' + name + ' pe jos',
-  giveTea: 'Dă-i ceaiul lui Sebi', wearSweater: 'Îmbracă puloverul', remote: 'Pornește televizorul din sufragerie',
+  giveTea: 'Dă-i ceaiul lui Sebi', askItem: (item: string) => 'Încearcă ' + item + ' aici', wearSweater: 'Îmbracă puloverul', remote: 'Pornește televizorul din sufragerie',
   fuse: 'Pune siguranța în tablou',
   inventory: 'Obiectele tale', slot: (name: string) => name + ' · atinge ca să-l alegi, ține apăsat ca să-l lași jos',
   emptySlot: 'Loc liber', full: 'Ai mâinile pline (5 obiecte)',
@@ -473,6 +473,79 @@ export const itemNames: Record<string, string> = {
   cheie: 'cheia de calorifer', galeata: 'găleata', carpa: 'cârpa', banda: 'banda adezivă', moneda: 'moneda', guma: 'guma',
   ciorapi: 'ciorapii', ulei: 'uleiul', foarfeca: 'foarfeca',
   papuci: 'papucii de casă', bunica: 'telecomanda Bunicii', boiler: 'cheia de la boiler',
+};
+
+/** M-054: what a phone says when USE is pressed with an item picked. Only that phone. A key per build: `in`, a part went in ·
+ *  `missing`, by the part in the hand and then by the first one that is not there yet · `done`. No line names a whole recipe,
+ *  how many parts there are, or a list of rooms; none tells the player's gender. */
+export const itemHints = {
+  /** The part does not belong here: the character's own line first, then the shared ones. */
+  no: {
+    alex: 'Nu, nu. Combo greșit.', rada: 'Nu, nu. Nici cu forța.', marica: 'Nu, nu. Și nu negociez.', klax: 'Nu, nu. Nici la reducere.',
+    shared: ['Nu, nu. Asta n-are ce căuta aici.', 'Nu, nu. Frumoasă idee, alt loc.'],
+  },
+  builds: {
+    barricade: {
+      in: { scandura: ['Stă, dacă nu respiră nimeni.', 'Acum ceva ascuțit.'], cuie: ['Cu palma nu le bat.', 'Mai trebuie ceva greu.'] },
+      missing: {
+        cuie: { scandura: ['Mi-ar fi trebuit niște scânduri înainte.', 'Cuie în ce? În aer?'] },
+        ciocan: {
+          scandura: ['Am ciocan, dar n-am ce bate.', 'Bat direct în ușă? Mai bine într-o scândură.'],
+          cuie: ['Ar fi fost bune niște cuie acum.', 'Ciocan am. Cu ce prind scândura?'],
+        },
+      },
+      done: ['Pe aici nu mai intră nimeni!'],
+    },
+    bleed: {
+      in: { cheie: ['Bolborosește. O să curgă pe parchet!', 'Repede, ceva dedesubt!'], galeata: ['Prinde aproape tot. Pe jos e baltă.', 'Dacă vede Sebi balta, ne omoară.'] },
+      missing: {
+        galeata: { cheie: ['Găleată am, dar nu curge nimic.', 'Întâi trebuie desfăcut ceva la calorifer.'] },
+        carpa: {
+          cheie: ['Ce să șterg? E uscat.', 'Întâi trebuie desfăcut ceva la calorifer.'],
+          galeata: ['Curge prea tare pentru o cârpă.', 'Cârpa asta nu ține un calorifer întreg.'],
+        },
+      },
+      done: ['Fierbe! Ăsta încălzește cât două.'],
+    },
+    jam: {
+      in: { moneda: ['A intrat! Dar cade dacă suflu.', 'Bun. Acum să și stea acolo.'], guma: ['Scârbos, dar ține. Cât de cât.', 'Se vede de la o poștă. Trebuie acoperit.'] },
+      missing: {
+        guma: { moneda: ['Guma lipește, dar n-am ce lipi.', 'Întâi ceva mic și tare, să înțepenească butonul.'] },
+        banda: {
+          moneda: ['Doar cu bandă o dezlipește în două secunde.', 'Întâi ceva mic și tare, să înțepenească butonul.'],
+          guma: ['Moneda tot cade. Ar trebui ceva lipicios.', 'Se mișcă sub bandă. Are cineva ceva de mestecat?'],
+        },
+      },
+      done: ['Să-l văd acum cum îl mai oprește.'],
+    },
+    trap: {
+      in: { ciorapi: ['Ciorapi pe jos, clasic. Dar nu alunecă.', 'Ar merge ceva unsuros.'] },
+      missing: { ulei: { ciorapi: ['Uleiul singur se vede. Trebuie ceva deasupra.', 'Întâi ceva care pare uitat pe jos.'] } },
+      done: ['Hai, Sebi, vino la geam.'],
+    },
+  },
+  /** The barricade closed on him; the plank is on another door. */
+  shutIn: 'L-am închis! Fuga la calorifere!',
+  otherDoor: 'Scândura e la altă ușă.',
+  /** Nothing to do with it here. */
+  notHere: {
+    scandura: 'Asta ar ține o ușă închisă.', cuie: 'Aici n-am ce prinde.', ciocan: 'Aici n-am ce bate.',
+    cheie: 'Caut un calorifer. Cel din sufragerie pare încăpățânat.', galeata: 'Goală. Ca frigiderul lui Sebi.', carpa: 'Deocamdată n-am ce șterge.',
+    moneda: 'Ce buton ar înțepeni un bănuț?', guma: 'Bună de lipit ceva mic.', banda: 'Ar ține ceva apăsat. De exemplu un buton.',
+    ciorapi: 'Dacă i-ar călca Sebi, la geam...', ulei: 'Pe jos ar fi periculos. Perfect.',
+    siguranta: 'Undeva pe hol e un tablou electric.', telecomanda: 'Prea departe de televizor.', ceai: 'E pentru Sebi. Trebuie dat din mână în mână.',
+    lanterna: 'Luminează singură, din geantă.', foarfeca: 'Bună la bandă. A lui, nu a noastră.',
+    bunica: 'Merge deja serialul.', boiler: 'E deja 23. Nu forțăm.',
+  } as Partial<Record<string, string>>,
+  tvOn: 'Merge deja.',
+  busy: 'Acum n-are chef de ceai.',
+  /** On the stairs and the other floors: the floors' own items, and everything else from the flat. */
+  onFloor: {
+    papuci: 'Îi păstrez pentru acasă. Acolo mă aude Sebi.', bunica: 'Televizorul ei e ocupat. Al nostru, de acasă, nu.', boiler: 'Boilerul nostru e jos, la parter.',
+  } as Partial<Record<string, string>>,
+  away: 'Asta e bună acasă, nu aici.',
+  /** Said as it is picked up. */
+  taken: { lanterna: 'Când se ia lumina, o să prindă bine.', foarfeca: 'Să mai lipească Sebi ceva acum.' } as Partial<Record<string, string>>,
 };
 
 /** M-028: "Cine a fost?" on every phone and the TV, and the group vote in someone else's lecture. */

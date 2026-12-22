@@ -354,6 +354,8 @@ export interface Events {
   page: (view: PageView | null) => void;
   /** M-044: the pages this phone may read again in the "?" menu (from the recap on), in order. */
   pages: (texts: string[]) => void;
+  /** M-054: private to the phone that pressed USE: what its picked item says here. */
+  hint: (text: string) => void;
   /** The 16 °C flip: every screen plays the 1 s static now (not through the snapshot delay). */
   /** `calm` (M-009): a plain fade to black of the same length instead, no static. */
   sting: (tick: number, calm: boolean) => void;
