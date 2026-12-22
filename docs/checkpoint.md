@@ -1,3 +1,10 @@
+# Run (unattended night run, 2026-12-22): M-034 solo second chance · DONE
+Card: vault Handoff/Task 34 - Solo second chance.md. Base commit 8023187. Not pushed. Report: vault Codex/Reports/M-034 - report.md.
+- Code, tests, README, decisions: one commit ("M-034: solo second chance ..."). Tests: tests/m034-solo.test.ts. Choices: docs/DECISIONS.md, M-034.
+- Solo sims 18/20 (M-032: 6/20; target 12-17): reported, not tuned, as the card says. Real-stack solo round lost twice: all checks passed.
+- Scripts and raw logs: logs/m034/ (solo.ts the browser round, sim2-*.txt the sims). `FROM=<n>` on scripts/sim-run.ts splits a series over processes.
+Nothing to resume.
+
 # Run (approved by Xer 2026-12-22): M-036 evening fixes + full round on the new UI · DONE
 Card: vault Handoff/Task 36 - Evening fixes and full round on the new UI.md. Base commit 2f71bc8. Not pushed. Report: vault Codex/Reports/M-036 - report.md.
 - Steps 1-3: 647cc8f, a2bdb90, 391c659. Xer's additions: 0e043c6 (sofa cushions), fc2e6dd (act 3 objective on phones). Choices: docs/DECISIONS.md, M-036.
