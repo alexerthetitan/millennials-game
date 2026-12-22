@@ -1,5 +1,5 @@
-// M-037, M-038: the players' models (and Adiță, passed out, for the TV). Reads Xer's exports (read-only) and writes
-//   shared/players/tv/<id>.glb      body map 2048, face 1024 (the win scene's close-ups are drawn from these too), and a
+// M-037, M-038, M-060: the players' models (and Adiță, passed out, for the TV). Reads Xer's exports (read-only) and writes
+//   shared/players/tv/<id>.glb      body map 2048 (Alex, Rada 1920), face 1024 (the win scene's close-ups are drawn from these too), and a
 //                                   192 px glow map per material: their own colours with black lifted and white held
 //                                   down, for the night cameras (its strength is 0 in the file, the round sets it)
 //   shared/players/phone/<id>.glb   every map 512
@@ -30,11 +30,13 @@ const profile = wanted[0] === 'phone' ? 'phone' : 'tv';
 if (['tv', 'phone'].includes(wanted[0])) wanted.shift();
 const phone = profile === 'phone';
 const OUT = process.env.OUT ?? join(repo, 'shared', 'players', profile);
-const player = (id) => join(SRC, 'Characters', 'Players-M038', `${id}_${profile}.glb`);
+const player = (id) => join(SRC, 'Characters', 'Players-M060', `${id}_${profile}.glb`);
 const FILES = { klax: player('klax'), alex: player('alex'), rada: player('rada'), marica: player('marica'),
   ...phone ? {} : { adita: join(SRC, 'Cutscene-M037', 'models', 'Adita_PassedOut.glb') } };
 /** Colour maps: longest side. A face is UASTC (ETC1S leaves blue-grey blotches on skin, M-031), on the TV at half the size. */
 const COLOUR = Number(process.env.COLOUR ?? (phone ? 512 : 2048)), FACE = Number(process.env.FACE ?? (phone ? 512 : 1024));
+/** M-060: at most 2.5 MB each on the TV; these two were just over it, so their body map is a little smaller (never the face). */
+const SMALLER = phone ? {} : { alex: 1920, rada: 1920 };
 
 const work = mkdtempSync(join(tmpdir(), 'players-pack-'));
 let n = 0;
@@ -53,11 +55,11 @@ function glow(texture) {
   execFileSync('ffmpeg', ['-v', 'error', '-y', ...raw, '-s', `${size}x${size}`, '-i', '-', output], { input: pixels });
   return readFileSync(output);
 }
-function basis(texture, face) {
+function basis(texture, face, id) {
   const ext = texture.getMimeType() === 'image/png' ? 'png' : 'jpg';
   const input = join(work, `in${n}.${ext}`), output = join(work, `out${n++}.ktx2`);
   writeFileSync(input, Buffer.from(texture.getImage()));
-  const [w, h] = texture.getSize(), scale = Math.min(1, (face ? FACE : COLOUR) / Math.max(w, h));
+  const [w, h] = texture.getSize(), scale = Math.min(1, (face ? FACE : Math.min(COLOUR, SMALLER[id] ?? COLOUR)) / Math.max(w, h));
   const four = (v) => String(Math.max(4, Math.round(v * scale / 4) * 4));
   execFileSync('basisu', ['-ktx2', '-mipmap', '-resample', four(w), four(h), '-output_file', output,
     ...face ? ['-uastc', '-uastc_level', '2', '-uastc_rdo_l', '1'] : ['-comp_level', '2', '-q', '230'], input], { stdio: 'pipe' });
@@ -76,13 +78,13 @@ for (const [id, file] of Object.entries(FILES)) {
   for (const clip of root.listAnimations()) for (const channel of clip.listChannels()) {
     if (channel.getSampler().getInterpolation() === 'CUBICSPLINE') linear(doc, channel.getSampler(), channel.getTargetPath() === 'rotation');
   }
-  // A head mesh of its own starts at the neck; Marică's single mesh and Adiță's (seen from above, a bill on it) do not.
-  // On the phones Marică's one small map is UASTC too: his face has few enough pixels in it.
+  // Each player's head is a mesh of its own and starts at the neck (M-060: Marică's too); Adiță's (seen from above, a
+  // bill on it) is not one.
   const faces = new Set();
   let triangles = 0;
   for (const mesh of root.listMeshes()) for (const p of mesh.listPrimitives()) {
     triangles += p.getIndices().getCount() / 3;
-    if (id !== 'adita' && (p.getAttribute('POSITION').getMin([])[1] > 1.2 && mesh.getName() !== 'hat' || phone && id === 'marica')) faces.add(p.getMaterial()?.getBaseColorTexture());
+    if (id !== 'adita' && p.getAttribute('POSITION').getMin([])[1] > 1.2 && mesh.getName() !== 'hat') faces.add(p.getMaterial()?.getBaseColorTexture());
   }
   // Adiță's hair: a weaker highlight as roughness, not as the one physical material of the scene (a shader of its own).
   for (const m of root.listMaterials()) if (m.getExtension('KHR_materials_specular')) m.setExtension('KHR_materials_specular', null).setRoughnessFactor(.88);
@@ -90,7 +92,7 @@ for (const [id, file] of Object.entries(FILES)) {
     const colour = m.getBaseColorTexture();
     if (colour) m.setEmissiveTexture(doc.createTexture(colour.getName() + '_glow').setImage(glow(colour)).setMimeType('image/png'));
   }
-  for (const texture of root.listTextures()) basis(texture, faces.has(texture));
+  for (const texture of root.listTextures()) basis(texture, faces.has(texture), id);
   doc.createExtension(KHRTextureBasisu).setRequired(true);
   await doc.transform(prune(), dedup(), reorder({ encoder: MeshoptEncoder }), quantize());
   doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.FILTER });

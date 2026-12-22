@@ -1,3 +1,8 @@
+# Run (unattended night run, 2026-12-22): M-060 repaired player faces · DONE
+Card: vault Handoff/Task 60 - Repaired player faces.md. Base commit 8242945. One commit, not pushed. Report: vault Codex/Reports/M-060 - report.md. Choices: docs/DECISIONS.md, M-060.
+- The four players come from `Players-M060` (tools/players/pack.mjs), TV and phone packed again; Marică's head is its own mesh now, no game code had to change. Adiță's file is the same. Nothing to resume.
+- Pictures from the game: `logs/m060/faces.ts` (ME, WHO, BEFORE=1 the old files, CLIPS=1, TILES=1), `logs/m060/sheet.sh OUT COLS W H files...`.
+
 # Run (unattended night run, 2026-12-22): M-056 plush animals that stalk you · DONE
 Card: vault Handoff/Task 56 - Plush animals that stalk you.md. Base commit b87b94e. Not pushed. Report: vault Codex/Reports/M-056 - report.md. Choices: docs/DECISIONS.md, M-056. `logs/c.sh "message"` checks and commits.
 - Server (steps 2, 2b, 3, 4): DONE, d16f526. server/plush.ts, `stalk()` in server/room.ts, shared/level/plush.ts (places, `inPicture()`, `darkRooms()`), PLUSH in shared/constants.ts.

@@ -859,3 +859,7 @@
 - **The fur:** five layers of real geometry with a hair picture, only on the TV's focused feed (WebGPU has no shader patches here). Phones and the small feeds have the picture alone. While Sebi waits a floor below, the focus no longer stays on the empty landing.
 - **The end:** they stay in the front doorway until nobody looks, also when Sebi comes.
 - **Sound:** made in code, at most once in 20 s on the phone nearest to one that walks behind it within 4 m.
+
+## M-060 (2026-12-22, unattended night run): repaired player faces
+- **Alex's and Rada's body map on the TV is 1920 px instead of 2048**: at 2048 their files were 2.52 MB, just over the card's 2.5 MB. Every face map stays at 1024 (TV) and 512 (phone).
+- **Marică's body map on the phone** is ETC1S like the other players' now: it was UASTC only because his face was on it.
