@@ -82,7 +82,7 @@ The host shows eight security cameras around a central panel with the time, the 
 Sebi's apartment is modelled 1:1 from the plan and the photos in Blender and loads in the background while the simple blockout stays playable (a thin bar shows the download; if the files are missing the blockout stays). Light comes from baked lightmaps, two per room (light on / off), swapped by the light switches on the TV and the phones alike.
 
 - TV: full materials, reflections, tone mapping. Quality presets `high` (ambient occlusion + bloom), `medium`, `low` are picked automatically from the frame rate (steps down under 45 fps); force one with `?quality=high|medium|low` on the host URL.
-- Phones: base colour + lightmaps, a lighter mesh and smaller textures, no post-processing. Download: phone about 16 MB, TV about 47 MB (cached after the first load).
+- Phones: base colour + lightmaps, a lighter mesh and smaller textures, no post-processing. Download: phone about 16 MB, TV about 47 MB (cached after the first load), plus 28 MB for the win cutscene, fetched during the first round.
 - Rebuild after changing a room: `tools/rooms/README.md` (one Blender script per room), then bake and pack:
   `/Volumes/Blender/Blender.app/Contents/MacOS/Blender -b --factory-startup -P tools/blender/bake.py -- --samples 192 --size 1024` (about 35 min) and `node tools/gltf/pack.mjs`. Moving furniture means a re-bake.
 
