@@ -96,9 +96,11 @@ export function personShader(fragment: string) {
     || !maps.includes(ibl) || !maps.includes('radiance += iblRadiance;')) throw new Error('person: three changed its light chunks');
   const lights = (chunk.slice(0, spotAt)
     // The key light: its shadow and its highlight; its diffuse light is in the measured light.
-    + spot.replace(info, `${info}\n\t\tfloat keyFull = dot( directLight.color, vec3( 0.3333 ) );`).replace(apply, (call) => `
+    + spot.replace(info, `${info}\n\t\tvec3 keyColor = directLight.color;\n\t\tfloat keyFull = dot( keyColor, vec3( 0.3333 ) );`).replace(apply, (call) => `
 		vec3 keyFrom = transformDirectionByInverseViewMatrix( directLight.direction, viewMatrix );
 		keySeen = keyFull > 1e-5 ? mix( 1.0, dot( directLight.color, vec3( 0.3333 ) ) / keyFull, newLook * smoothstep( ${f(PERSON.cone[0])}, ${f(PERSON.cone[1])}, keyFrom.y ) ) : 1.0;
+		// Act 3's look: nobody has a shadow on them, as before (the win scene's torch).
+		directLight.color = mix( keyColor, directLight.color, newLook );
 		vec3 beforeKey = reflectedLight.directDiffuse, beforeShine = reflectedLight.directSpecular;
 		${call}
 		reflectedLight.directDiffuse = mix( reflectedLight.directDiffuse, beforeKey, newLook );

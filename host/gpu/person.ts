@@ -35,6 +35,12 @@ class PersonModel extends THREE.PhysicalLightingModel {
       const mean = (c: AnyNode) => dot(c, vec3(1 / 3)), full: AnyNode = mean(lightNode.baseColorNode);
       this.seen = full.greaterThan(1e-5).select(mean(lightNode.colorNode).div(full.max(1e-5)).clamp(0, 1), float(1));
       this.seen = mix(float(1), this.seen, smoothstep(PERSON.cone[0], PERSON.cone[1], from.y)).toVar();
+      // Act 3's look: nobody has a shadow on them, as before (the win scene's torch). kit.ts ShadedByKey has the same trick.
+      const own = lightNode.colorNode;
+      lightNode.colorNode = lightNode.baseColorNode;
+      const bare = lightNode.setupDirect(builder).lightColor;
+      lightNode.colorNode = own;
+      data = { ...data, lightColor: mix(bare, data.lightColor, newLook) };
     }
     const { directDiffuse, directSpecular } = data.reflectedLight, before = directDiffuse.toVar(), shine = directSpecular.toVar();
     super.direct(data, builder);
@@ -60,6 +66,8 @@ class PersonModel extends THREE.PhysicalLightingModel {
 
 class PersonMaterial extends THREE.MeshStandardNodeMaterial {
   standing!: Standing;
+  /** Its light and its picture are in its nodes: two people never share a build. */
+  customProgramCacheKey() { return super.customProgramCacheKey() + '|person:' + this.uuid; }
   setupLightingModel() {
     const nodes = (light: Light): AnyNode => (uniformArray as AnyNode)(light, 'vec3');
     return new PersonModel(nodes(this.standing.rest), nodes(this.standing.lamp));
@@ -70,7 +78,11 @@ export const personKit: PersonKit = (source, light) => {
   const material = new PersonMaterial();
   THREE.MeshStandardMaterial.prototype.copy.call(material as unknown as THREE.MeshStandardMaterial, source);
   material.standing = light;
-  if (source.map) material.colorNode = (texture(source.map) as AnyNode).bias(look().mul(PERSON.mips)).mul(vec4(uniform(source.color), 1));
+  // The material's own map and colour every time it is drawn: Sebi's changes to the possessed one at the flip, and a
+  // room's darkness and a caught player's grey are colours (rig.ts paint). Both held
+  // here: the shadow pass draws these nodes with a stand-in material that has neither.
+  if (source.map) material.colorNode = (texture(source.map) as AnyNode).bias(look().mul(PERSON.mips)).onObjectUpdate(() => material.map)
+    .mul(vec4(uniform(material.color), 1));
   if (source.metalness < .5 && source.roughness > .45) {
     const l = luma(diffuseColor.rgb), skin = skinOf(diffuseColor.rgb);
     const rough = mix(mix(float(PERSON.hair), PERSON.cloth, smoothstep(.02, .06, l)), mix(float(PERSON.skin[0]), PERSON.skin[1], smoothstep(.1, .45, l)), skin);
