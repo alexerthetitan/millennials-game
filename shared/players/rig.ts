@@ -198,11 +198,12 @@ function createRig(character: Character, model: THREE.Object3D, clips: THREE.Ani
       // The legs keep walking, the arms keep what they carry. From the first frame of a slap on, eased only within it.
       const { slap } = look, quick = slap && slapped ? 8 : 1e6;
       slapped = !!slap;
-      legs = ease(legs, gait === 'Idle', quick);
+      legs = slap?.whole ? 1 : ease(legs, gait === 'Idle', quick);
       arms = ease(arms, !doing.carry, quick);
-      if (slap) overlay(slap);
-      carry = ease(carry, doing.carry);
-      reach = ease(reach, doing.reach && !doing.carry);
+      for (let it = slap; it; it = it.over) overlay(it);
+      // M-061: what he makes them drop leaves the arms as fast as his clip comes in.
+      carry = ease(carry, doing.carry, slap?.whole ? 20 : 6);
+      reach = ease(reach, doing.reach && !doing.carry, slap?.whole ? 20 : 6);
       ear = ease(ear, doing.ear, 5);
       // The poses first, on the body as it looks: the hips' turn below then takes chest and arms along together.
       model.rotation.y = Math.PI;

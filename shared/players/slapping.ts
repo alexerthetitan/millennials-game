@@ -7,7 +7,11 @@ import { SLAP_CLIP } from './slap/table.ts';
 import { slapClip, type SlapClip } from './slaps.ts';
 
 /** What the rig plays over its own clips. `weight` 0 to 1; `x`, `z` metres in the world and `turn` radians: on top of where they stand. */
-export interface SlapPose { clip: SlapClip; t: number; weight: number; x: number; z: number; turn: number }
+export interface SlapPose { clip: SlapClip; t: number; weight: number; x: number; z: number; turn: number;
+  /** M-061: they stand still for it: the legs too, whatever they did. */
+  whole?: true;
+  /** M-061: another one on top (its place and turn are in this one's already). */
+  over?: SlapPose }
 const { start, hit, end } = SLAP_CLIP;
 /** Seconds: in, out, and gone when it is broken off (or missed). */
 const FADE_IN = .12, FADE_OUT = .25, BREAK = .1;

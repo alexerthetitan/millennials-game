@@ -6,22 +6,47 @@ export function onCaught() { /* M-033 B */ }
 /** This player has just become a ghost. */
 export function onGhost() { /* M-033 B */ }
 
-/** M-058: a slap on this phone's picture: the head goes with it for a quarter of a second, the slapper's a little. The look itself
- *  (what USE aims at) does not move. */
-export const NUDGE = { ms: 250, got: 2.8 * Math.PI / 180, gave: 1 * Math.PI / 180 } as const;
-const STILL = { pitch: 0, yaw: 0, roll: 0 };
-export function createNudge() {
-  let since = -Infinity, got = false, side: SlapSide = 'face';
+const DEG = Math.PI / 180;
+/** M-058, M-061: a slap on this phone's picture, in degrees and ms. The look itself (what USE aims at) does not move, nor the HUD.
+ *  `gave`: whoever slaps a friend nods a little. `got`: from a friend, `caught`: from Sebi: the horizon tilts away from the hand and
+ *  the look drops, there in `up`, held for `hold`, back in `back`, `past` of it to the other side on the way. */
+export const TILT = {
+  gave: { ms: 250, pitch: 1 },
+  got: { roll: 10, pitch: 4, up: 70, hold: 0, back: 350, past: 0 },
+  caught: { roll: 18, pitch: 12, up: 70, hold: 80, back: 500, past: 3 / 18 },
+  /** With the calm setting: 3 degrees in all from a friend, and never past level. */
+  calm: { got: { roll: 2.6, pitch: 1.5 }, caught: { roll: 4, pitch: 3 } },
+} as const;
+type Blow = { roll: number; pitch: number; up: number; hold: number; back: number; past: number };
+const STILL = { pitch: 0, roll: 0 };
+const swing = (u: number) => .5 - .5 * Math.cos(Math.PI * u);
+/** 0 to 1 and back to exactly 0. */
+function curve({ up, hold, back, past }: Blow, ms: number) {
+  if (!(ms > 0) || ms >= up + hold + back) return 0;
+  if (ms < up) return Math.sin(ms / up * Math.PI / 2);
+  if (ms < up + hold) return 1;
+  const u = (ms - up - hold) / back;
+  if (!past) return 1 - swing(u);
+  return u < .6 ? 1 - (1 + past) * swing(u / .6) : -past * (1 - swing((u - .6) / .4));
+}
+export function createTilt() {
+  let since = -Infinity, blow: Blow | undefined, side = 1;
   return {
-    hit(mine: boolean, from: SlapSide, now = performance.now()) { since = now; got = mine; side = from; },
+    gave(calm: boolean, now = performance.now()) { if (!calm) { since = now; blow = undefined; } },
+    /** From behind a right hand comes from the right: the head goes left. Across the face it comes from their left. */
+    got(from: SlapSide, calm: boolean, now = performance.now()) { since = now; side = from === 'back' ? 1 : -1; blow = { ...TILT.got, ...calm ? TILT.calm.got : {} }; },
+    caught(calm: boolean, now = performance.now()) { since = now; side = 1; blow = { ...TILT.caught, ...calm ? { ...TILT.calm.caught, past: 0 } : {} }; },
+    /** Radians on top of the look: `roll` over to the left, `pitch` up. */
     at(now: number) {
-      const u = (now - since) / NUDGE.ms;
+      const ms = now - since;
+      if (blow) {
+        const k = curve(blow, ms);
+        return k ? { pitch: -blow.pitch * DEG * k, roll: side * blow.roll * DEG * k } : STILL;
+      }
+      const u = ms / TILT.gave.ms;
       if (!(u >= 0 && u < 1)) return STILL;
       // There in the first quarter, back in the rest.
-      const k = u < .25 ? Math.sin(u * 2 * Math.PI) : Math.cos((u - .25) / .75 * Math.PI) * .5 + .5;
-      if (!got) return { pitch: -NUDGE.gave * k, yaw: 0, roll: 0 };
-      // A right hand: across the face the head goes to the right of whoever gets it; from behind it nods.
-      return side === 'back' ? { pitch: -NUDGE.got * k, yaw: 0, roll: 0 } : { pitch: 0, yaw: -NUDGE.got * .7 * k, roll: -NUDGE.got * .7 * k };
+      return { pitch: -TILT.gave.pitch * DEG * (u < .25 ? Math.sin(u * 2 * Math.PI) : 1 - swing((u - .25) / .75)), roll: 0 };
     },
   };
 }

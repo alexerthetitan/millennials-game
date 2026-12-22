@@ -1,6 +1,7 @@
 import { LOCKUP, type Character } from '../shared/constants.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 import { inRed, roomAt, type RoomId } from '../shared/level/apartment.ts';
+import { CATCH_CLIP } from '../shared/players/catch/table.ts';
 import { feeds } from '../shared/level/cameras.ts';
 
 export type MomentKind = 'catch' | 'vote' | 'escape' | 'ghost';
@@ -12,6 +13,8 @@ type Region = { x: number; y: number; w: number; h: number };
 
 /** A still is this wide (16:9): small enough to copy in well under 2 ms, big enough for the recap's cards. */
 const STILL = { w: 480, h: 270 };
+/** M-061: Sebi's hand on their neck: the hit, and the wall's own delay. */
+const HIT_MS = CATCH_CLIP.hit * 1000 + 130;
 /** The picture on the wall trails the snapshot (interpolation): the still is taken this long after the event. */
 const DELAY_MS = 450;
 
@@ -30,9 +33,9 @@ export function createRecorder() {
   /** Capture cost (ms) of each still taken, for the < 2 ms per frame budget. */
   const costs: number[] = [];
 
-  function want(kind: Kind, character: Character, room: RoomId, now: number, extra: { votes?: number; guilty?: boolean } = {}) {
+  function want(kind: Kind, character: Character, room: RoomId, now: number, extra: { votes?: number; guilty?: boolean } = {}, wait = DELAY_MS) {
     pending = pending.filter((p) => p.kind !== kind || kind === 'lecture' && p.character !== character);
-    pending.push({ kind, character, room, at: now + DELAY_MS, ...extra });
+    pending.push({ kind, character, room, at: now + wait, ...extra });
   }
 
   /** Every snapshot while the round runs. */
@@ -44,8 +47,8 @@ export function createRecorder() {
     for (const player of state.players) {
       const was = before.players.find((p) => p.character === player.character);
       if (!was) continue;
-      if (player.held === 'ear' && was.held !== 'ear' && !moments.has('catch') && !pending.some((p) => p.kind === 'catch')) {
-        want('catch', player.character, roomAt(player), now);
+      if ((player.held === 'slap' || player.held === 'ear') && was.held !== player.held && !moments.has('catch') && !pending.some((p) => p.kind === 'catch')) {
+        want('catch', player.character, roomAt(player), now, {}, player.held === 'slap' ? HIT_MS : DELAY_MS);
       }
       if (state.act === 3 && inRed(was) && !inRed(player) && !player.ghost && !player.held && !moments.has('escape')
         && !pending.some((p) => p.kind === 'escape')) want('escape', player.character, 'hall', now);

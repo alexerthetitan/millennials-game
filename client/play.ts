@@ -12,11 +12,11 @@ import { hideSpots, personInView, targetInView } from '../shared/level/motion.ts
 import { allTargets, ICONS, placeOf, shutBy, type ItemKind } from '../shared/level/items.ts';
 import { pickedUse } from '../shared/level/picked.ts';
 import { createAnnouncer, playing } from '../shared/announce.ts';
-import { landing, maySlap } from '../shared/level/slap.ts';
+import { landing, maySlap, smacked } from '../shared/level/slap.ts';
 import { approachable, helpOf, helpReady, lockedDoor, outlineState, redObjective, shapeKey, useLabel } from '../shared/highlight.ts';
 import { targetShapes } from '../shared/level/blockout.ts';
 import { createOutline, createPeopleOutline, PEOPLE_LAYER } from './outline.ts';
-import { createNudge, onCaught, onGhost } from './hits.ts';
+import { createTilt, onCaught, onGhost } from './hits.ts';
 import { lectureScreen } from './lecture.ts';
 import { keypad } from './keypad.ts';
 import { pageScreen } from './page.ts';
@@ -421,6 +421,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     outline = createOutline(new Map([...targetShapes(), ...model.shapes, ...world.redShapes ?? [], ...world.stairShapes ?? [], ...world.heatShapes, ...world.propShapes]));
     world.scene.add(outline.mesh);
     aimed.key = undefined;
+    // M-061: before he can catch anybody.
+    world.useCatches(() => socket.emit('slapless'));
     // M-039: Adiță comes behind the round's first seconds, long before the front door opens.
     const { transcoder } = apartmentSources('phone')!;
     const drunk = async () => { if (!disposed) await adita?.load(transcoder, () => world.useAdita('phone', renderer, transcoder, camera)); };
@@ -506,7 +508,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let cheek: Character | undefined;
   /** Who it was when this press began: a radiator that opened under the thumb does not turn into a slap on letting go. */
   let pressCheek: { who?: Character } | undefined;
-  const nudge = createNudge();
+  const tilt = createTilt();
   function press() {
     pressing = true;
     pressAt = performance.now();
@@ -765,7 +767,12 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (late < 500) for (const slap of landing(latest, state)) if (slap.by === me || slap.to === me) {
       const got = slap.to === me;
       navigator.vibrate?.(got ? 70 : 30);
-      if (!state.calm) nudge.hit(got, slap.side);
+      if (got) tilt.got(slap.side, !!state.calm); else tilt.gave(!!state.calm);
+    }
+    // M-061: Sebi's hand, on whoever holds this phone.
+    if (late < 500 && smacked(latest, state) === me) {
+      navigator.vibrate?.(110);
+      tilt.caught(!!state.calm);
     }
     if (latest.paused && !state.paused) sermon.wake();
     latest = state;
@@ -1044,8 +1051,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       camera.lookAt(tx, CAMERA.aimHeight, tz);
     } else {
       camera.position.set(player.x, EYE_HEIGHT, player.z);
-      const push = nudge.at(now);
-      camera.rotation.set(pitch + push.pitch, yaw + push.yaw, push.roll, 'YXZ');
+      const push = tilt.at(now);
+      camera.rotation.set(pitch + push.pitch, yaw, push.roll, 'YXZ');
     }
     updateAim(player, now);
     valve();

@@ -8,6 +8,7 @@ import { HZ } from '../constants.ts';
 import { lineSeconds } from '../voice-lines.ts';
 import type { Snapshot } from '../protocol.ts';
 import { roomAt } from '../level/apartment.ts';
+import type { SlapPose } from '../players/slapping.ts';
 import { contactShadow, disposeShadow } from './body.ts';
 import { loadSebi, type SebiProfile, type SebiRig } from './rig.ts';
 
@@ -18,7 +19,8 @@ export interface SebiActor {
   /** Settles once the model is in, or has failed (then the capsule stays). */
   readonly loaded: Promise<void>;
   /** `near`: 0–1, his colour kept near the room's key light (1 away from it). */
-  update(state: Snapshot, dark: boolean, now: number, near?: number): void;
+  /** `slap`: M-061, over all of it (the world has moved and turned his group already). */
+  update(state: Snapshot, dark: boolean, now: number, near?: number, slap?: SlapPose): void;
   /** The page's voice started a line now: the mouth follows the sound exactly (otherwise it follows the snapshot). */
   heard(id: string, horror: boolean, seconds: number): void;
   /** Where his hands meet, world space (a carried thermostat sits there). */
@@ -58,7 +60,7 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
     get ready() { return !!rig; },
     get carrying() { return !!rig && carrying; },
     loaded: loading,
-    update(state, dark, now, near = 1) {
+    update(state, dark, now, near = 1, slap) {
       const sebi = state.sebi;
       if (!rig || !sebi) { last = undefined; return; }
       // Speed and turning from his pose between frames (the snapshot's are 20 Hz, interpolated by the world), eased.
@@ -108,7 +110,7 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
         mood: horror && (s === 'Hunt' || s === 'Stare' || s === 'Ceiling' || s === 'Watch' || s === 'LockUp' || up) ? 'stare'
           : s === 'Lecture' || s === 'Debate' || s === 'EjectPlayer' ? 'annoyed' : 'calm',
         dark, near, carry, ear: s === 'EjectPlayer' || s === 'LockUp' && state.players.some((p) => p.held === 'ear'), ceiling: up,
-        cower: s === 'Flee', listen: s === 'Watch' && speed < .2,
+        cower: s === 'Flee', listen: s === 'Watch' && speed < .2, slap,
       }, now);
       // The disc is the floor's: not on the ceiling.
       shadow.visible = !up;

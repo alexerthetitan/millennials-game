@@ -10,6 +10,7 @@ import { TONE } from '../level/look.ts';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import type { SlapPose } from '../players/slapping.ts';
 import { groundSpeeds } from './body.ts';
 import { applyProcedural, driveTalk, evalPlan, planLine, setupTalkActions, turnBone, type Plan, type TalkPhase, type TalkState } from './talk.ts';
 
@@ -32,6 +33,8 @@ export interface SebiLook {
   listen?: boolean;
   /** Upside down on the ceiling (M-029): his face turns up to the lens. */
   ceiling: boolean;
+  /** M-061: he slaps whom he has caught. */
+  slap?: SlapPose;
 }
 type Cue = [number, string];
 type LineSync = { phase: string; pool?: string; d: number; c: Cue[]; f: number; e: number[] };
@@ -190,6 +193,19 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   /** Every bone a procedural turn touches, with its pose as the clips left it this frame. */
   const rest = new Map(['UpperChest', 'Neck', 'Head', 'LeftUpperArm', 'LeftLowerArm', 'RightUpperArm', 'RightLowerArm']
     .filter((name) => bones[name]).map((name) => [bones[name], bones[name].quaternion.clone()] as const));
+  /** M-061: the bones the slap turned last frame, as they were. */
+  const under = new Map<THREE.Object3D, { q: THREE.Quaternion; p: THREE.Vector3 }>();
+  const goal = new THREE.Quaternion();
+  function overlay({ clip, t, weight }: SlapPose) {
+    for (const { bone: name, what, at } of clip) {
+      const bone = bones[name];
+      if (!bone || weight < .001) continue;
+      if (!under.has(bone)) under.set(bone, { q: bone.quaternion.clone(), p: bone.position.clone() });
+      const to = at(t);
+      if (what === 'position') bone.position.lerp(scratch.set(to[0], to[1], to[2]), weight);
+      else bone.quaternion.slerp(goal.set(to[0], to[1], to[2], to[3]), weight);
+    }
+  }
   let lastLook: SebiLook | undefined;
   /** Dev: when each line's mouth was timed from (the snapshot's guess, then the voice's real start). */
   const starts: number[] = [];
@@ -284,6 +300,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       }
       // The mixer writes a bone only when its mixed value changed (three's PropertyMixer): restore the bones the
       // procedural turns moved last frame, or a held pose would take the turn again every frame (the chest drifted).
+      if (under.size) { for (const [bone, { q, p }] of under) { bone.quaternion.copy(q); bone.position.copy(p); } under.clear(); }
       for (const [bone, q] of rest) bone.quaternion.copy(q);
       mixer.update(dt);
       for (const [bone, q] of rest) q.copy(bone.quaternion);
@@ -322,6 +339,8 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
         turnBone(model, bones.Neck, 0, 34 * listenW, 0);
         turnBone(model, bones.Head, 0, 38 * listenW, 8 * listenW);
       }
+      // M-061: his slap over all of that; the ear's arm is there already when it fades.
+      if (look.slap) overlay(look.slap);
       // Mouth: the cue at this moment; a line with no cues opens and closes on a rough syllable rhythm.
       let shape = 'X';
       if (cues && now < lineEnd) {

@@ -9,7 +9,7 @@ import { createStairwell } from './stairwell.ts';
 import { TOP } from './level/stairs.ts';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { PLAN, WIDEN } from './level/apartment.ts';
-import { LURE, SLAP } from './constants.ts';
+import { CATCH_SLAP, LURE, SLAP } from './constants.ts';
 import { pieceRoom, RADIUS } from './level/motion.ts';
 import type { Snapshot } from './protocol.ts';
 import { AMBIENT, dayFog, fill, FOG, HAZE, flicker, flickerLevel, setLook, setOldLook, STEADY_DIM, TONE } from './level/look.ts';
@@ -21,7 +21,8 @@ import { loadClothes } from './clothes/models.ts';
 import { createTvs } from './tvs.ts';
 import { createSebiActor, type SebiActor } from './sebi/actor.ts';
 import { createPlayerActor, LIFT, type PlayerActor } from './players/actor.ts';
-import { createSlapClips } from './players/slaps.ts';
+import { createCatchClips, createSlapClips } from './players/slaps.ts';
+import { createCatching, over } from './players/catching.ts';
 import { createSlapping } from './players/slapping.ts';
 import { playerLoader } from './players/rig.ts';
 import { createDoors, type Doors } from './doors.ts';
@@ -116,6 +117,9 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
   // M-058: the slaps, their clips once useSlaps() was called.
   const slapClips = createSlapClips(), slapping = createSlapping(slapClips.clip);
   let slaps = false;
+  // M-061: and Sebi's, once useCatches() was called.
+  let noCatch: (() => void) | undefined;
+  const catchClips = createCatchClips(() => noCatch?.()), catching = createCatching(catchClips.clip);
   let enlist: ((who: Character) => void) | undefined;
   let onModel: ((who: Character, group: THREE.Group) => void) | undefined;
   const held = new THREE.Vector3(), pull = new THREE.Vector3();
@@ -413,11 +417,15 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     }
     if (hers !== undefined) flicker('living', hers);
     else flicker(signs, signs ? flickerLevel(roundNow(), state.calm && STEADY_DIM.room) : 1);
+    const drawnAt = (who: Character) => who === me && eyePose || state.players.find((p) => p.character === who);
+    if (noCatch && state.phase === 'playing') for (const who of ['sebi' as const, ...state.players.map((p) => p.character)]) catchClips.want(who);
+    const smack = catching(state, roundNow(), drawnAt);
     if (sebi) {
       // M-029 step 4 (§8): on the ceiling, upside down, a slight sway (no cling animation: a static pose).
       const up = !!sebi.ceiling;
       npc.group.position.set(sebi.x, up ? WALL_HEIGHT - .02 : stairHeight(sebi), sebi.z);
       npc.group.rotation.set(up ? Math.PI : 0, up ? sebi.yaw + Math.PI : sebi.yaw, up ? .05 * Math.sin(roundNow() / 700) : 0, 'YXZ');
+      if (smack) { npc.group.position.x += smack.sebi.x; npc.group.position.z += smack.sebi.z; npc.group.rotation.y += smack.sebi.turn; }
       npc.material.color.set(palette.sebi).multiplyScalar(state.dark.includes(npcRoom!) ? .4 : 1);
       npc.material.emissive.set(palette.sebi).multiplyScalar(horror && (security || spectator) ? .3 : 0);
       // M-031: the final model, once loaded (the capsule meanwhile, and for good if it fails).
@@ -425,7 +433,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
       // it. Inverse square from 1.4 m in, so up close he keeps the brightness he has at 1.4 m (never under .2).
       const dark = state.dark.includes(npcRoom!);
       const near = npcRoom ? nearLamp(sebi, up ? WALL_HEIGHT - .45 : 1.6, npcRoom, dark) : 1;
-      sebiModel?.update(state, dark, roundNow(), near);
+      sebiModel?.update(state, dark, roundNow(), near, smack?.sebi);
       // The thermostat he carries sits in the model's hands (the red room's code puts it in front of the capsule).
       if (sebiModel?.carrying && red?.thermostat.visible && sebiModel.holdPoint(held)) {
         red.thermostat.position.set(held.x, held.y - .04, held.z);
@@ -438,7 +446,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     murk.visible = horror;
     const now = roundNow();
     if (slaps && state.players.length > 1) for (const { character } of state.players) slapClips.want(character);
-    const hands = slapping.update(state, now, (who) => who === me && eyePose || state.players.find((p) => p.character === who));
+    const hands = slapping.update(state, now, drawnAt);
     for (const [id, { group, material }] of characters) {
       const player = state.players.find((p) => p.character === id);
       if (player) enlist?.(id);
@@ -471,7 +479,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
       actor.update(player, state, { at, dark, near: nearLamp(at, actor.rig.height - .15, room, dark, 2),
         glow: security ? horror ? LIFT.horror : LIFT.day * (dark ? .45 : 1) : horror && spectator ? LIFT.ghost : 0,
         grey: player.connected ? undefined : OFFLINE,
-        hand: player.held === 'ear' ? sebiModel?.pullPoint(pull) : undefined, slap: hands.get(player.character) }, now);
+        hand: player.held === 'ear' ? sebiModel?.pullPoint(pull) : undefined, slap: smack?.victim === player.character ? over(hands.get(player.character), smack.caught) : hands.get(player.character) }, now);
       // The thermostat they carry sits between their hands (the red room's code puts it in front of the capsule).
       if (player.carrying === 'thermostat' && player.character !== me && red?.thermostat.visible && actor.rig.holdPoint(held)) {
         red.thermostat.position.set(held.x, held.y - .04, held.z);
@@ -816,6 +824,8 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
   }
   return { /** M-058: fetch the slaps' clips now (behind the round); may this one slap that one on this screen? */
     useSlaps() { slaps = SLAP.on; }, slapReady: slapClips.ready,
+    /** M-061: and those of Sebi's; `failed`: they are not coming. */
+    useCatches(failed: () => void) { if (CATCH_SLAP.on) noCatch = failed; },
     scene, update, showRoom, strike, attach, prepare, undress() { stairs?.bare(); }, dispose, setSpectator, view, setSkyGain, get model() { return model; },
     useAdita, useGranny, warm, get redShapes() { return red?.shapes; }, get stairShapes() { return stairs?.shapes; }, get plush() { return stairs?.plush; }, useSebi, get sebi() { return sebiModel; }, usePlayers, useClothes,
     /** M-038: a player's model came in (perhaps after prepare(), on a slow connection). */

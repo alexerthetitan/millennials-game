@@ -290,6 +290,8 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
         const transcoder = apartmentSources('tv')?.transcoder;
         // Nor Adiță and Bunica on a wall that has given up twice: the climb plays without them there.
         if (disposed || !transcoder || !world.model || attempt >= 2) return;
+        // M-061: five smaller ones, before he can catch anybody.
+        world.useCatches(() => socket.emit('slapless'));
         // M-058: four small files, one after the other.
         world.useSlaps();
         drunkTimer = setTimeout(() => void (async () => {

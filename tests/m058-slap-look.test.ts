@@ -1,7 +1,7 @@
 // M-058, the picture of a slap: where both are drawn, when, and for how long. Nobody really moves.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createNudge, NUDGE } from '../client/hits.ts';
+import { createTilt, TILT } from '../client/hits.ts';
 import { CHARACTERS, SLAP, type Character } from '../shared/constants.ts';
 import { furniture } from '../shared/level/apartment.ts';
 import { blocked } from '../shared/level/motion.ts';
@@ -99,14 +99,12 @@ test('M-058: a miss: the arm swings on, the head stays', () => {
   assert.equal(after.get('rada')!.weight, 0);
 });
 
-test('M-058: the nudge stays under 3 degrees and is over after 0.25 s', () => {
-  for (const mine of [true, false]) for (const side of ['face', 'back'] as const) {
-    const nudge = createNudge();
-    assert.deepEqual(nudge.at(0), { pitch: 0, yaw: 0, roll: 0 });
-    nudge.hit(mine, side, 1000);
-    let most = 0;
-    for (let t = 1000; t < 1000 + NUDGE.ms; t += 5) { const { pitch, yaw, roll } = nudge.at(t); most = Math.max(most, Math.hypot(pitch, yaw, roll) * 180 / Math.PI); }
-    assert.ok(most > .9 && most <= 3, `${most}`);
-    assert.deepEqual(nudge.at(1000 + NUDGE.ms), { pitch: 0, yaw: 0, roll: 0 });
-  }
+test('M-058: the slapper nods a little for 0.25 s, not with the calm setting', () => {
+  const tilt = createTilt();
+  assert.deepEqual(tilt.at(0), { pitch: 0, roll: 0 });
+  tilt.gave(true, 1000);
+  assert.deepEqual(tilt.at(1050), { pitch: 0, roll: 0 });
+  tilt.gave(false, 1000);
+  assert.ok(Math.abs(tilt.at(1062).pitch * 180 / Math.PI + TILT.gave.pitch) < .05);
+  assert.deepEqual(tilt.at(1000 + TILT.gave.ms), { pitch: 0, roll: 0 });
 });

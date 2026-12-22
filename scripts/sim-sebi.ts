@@ -485,7 +485,8 @@ function simulate(index: number) {
       Object.assign(held.player, { x: captive.x, z: captive.z });
       if (blocked(captive, closed)) captiveWalls++;
     }
-    const holding = !!captive && seb.snapshot().state === 'EjectPlayer';
+    // (M-061: a slap that ends in the sweater is no ear.)
+    const holding = !!captive && !captive.keeps && seb.snapshot().state === 'EjectPlayer';
     if (holding && !wasHolding) {
       grabs++;
       walkTicks = 0;
