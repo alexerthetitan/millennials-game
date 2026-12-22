@@ -187,15 +187,8 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
   landing.add(sofa);
   put(sofa, plush.cloth, hallMaterial({ map: weave, vertexColors: true, side: THREE.FrontSide }), 0, 0, 0);
   put(sofa, plush.wood, hallMaterial({ vertexColors: true, side: THREE.FrontSide }), 0, 0, 0);
-  const under = picture(128, 64, (c) => {
-    const edge = (x0: number, y0: number, x1: number, y1: number) => {
-      const fall = c.createLinearGradient(x0, y0, x1, y1);
-      fall.addColorStop(0, 'rgba(0,0,0,0)'); fall.addColorStop(.14, 'rgba(0,0,0,1)'); fall.addColorStop(.86, 'rgba(0,0,0,1)'); fall.addColorStop(1, 'rgba(0,0,0,0)');
-      c.fillStyle = fall; c.fillRect(0, 0, 128, 64);
-      c.globalCompositeOperation = 'destination-in';
-    };
-    edge(0, 0, 128, 0); edge(0, 0, 0, 64);
-  });
+  // Darker towards the middle, in ten steps.
+  const under = picture(128, 64, (c) => { c.fillStyle = 'rgba(0,0,0,.2)'; for (let i = 0; i < 10; i++) c.fillRect(i, i, 128 - 2 * i, 64 - 2 * i); });
   put(sofa, plane(2.5, 1.1), hallMaterial({ map: under, transparent: true, opacity: .6, depthWrite: false, side: THREE.FrontSide }), 0, .012, -.06, 0, -Math.PI / 2);
 
   // ── The front door's leaf: it hangs from its hinge and swings out against the landing's west wall ──────────────
