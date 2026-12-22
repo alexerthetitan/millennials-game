@@ -1,3 +1,10 @@
+# Run (unattended night run, 2026-12-22): M-057 Sebi's possessed voice, new style · DONE
+Card: vault Handoff/Task 57 - Sebi's possessed voice, new style.md. Base commit 88ab8a2. Not pushed. Report: vault Codex/Reports/M-057 - report.md. Choices: docs/DECISIONS.md, M-057.
+- Steps 1 to 3 (files, lengths, moments; one commit, they only work together): 15a5fcb. Opus review fixes: cc45af5.
+- Code: LINE_SECONDS, HORROR_SECONDS, `isPossessed()`, `lineSeconds(id, horror)` in shared/voice-lines.ts; `say.horror` in the snapshot = the take every page plays; TALK.horrorQueueTicks; `taped()` and `queued.line` in server/sebi.ts; `begin(wait)` in server/lecture.ts. Tests: tests/m057-voice.test.ts.
+- For M-054 and M-055: the 27 new lines (bank v3) have files, subtitles and lengths; only W01 is said so far. S1 to S3 have no mouth cues and no possessed take. M-055, when the midnight lecture goes: `begin(wait)` goes too.
+- Scripts and raw logs: logs/m057/ (sims.sh NAME: 20 rounds with 4 bots, lines per act, 15 s; real.ts: a TV and a phone, recorded sound, mouth). Nothing to resume.
+
 # Run (unattended night run, 2026-12-22): M-053 Sebi searches the floors · DONE (the optional step 3 is left out)
 Card: vault Handoff/Task 53 - Sebi searches the floors.md. Base commit 54bfab5. Not pushed. Report: vault Codex/Reports/M-053 - report.md. Choices: docs/DECISIONS.md, M-053.
 - Steps 1 and 2 (the visit, fair on every floor; one commit, they are one state machine): 4c4e51e. Bots and first visits by floor: dbd6de2. Louder steps: c39a609. Opus review fixes: 5c1e5a4.
