@@ -1,5 +1,5 @@
 import { ACTS, CHECK, CYCLE, EJECT, HABIT, HEAR, HEAT, HUNT, HZ, ITEMS, LECTURE, LURE, REDROOM, SEBI, SNATCH, STAIRS, SWEEP, TALK, VOTE, HORROR, type Act, type Character } from '../shared/constants.ts';
-import { LINE_SECONDS } from '../shared/voice-lines.ts';
+import { isPossessed, LINE_SECONDS, lineSeconds } from '../shared/voice-lines.ts';
 import { Lecture, TakeDeck, type Outcome } from './lecture.ts';
 import { fromHinge } from '../shared/level/swing.ts';
 import { DOOR_ROOMS, doors, inRed, landmarks, onStairs, RED, roomAt, rooms, stairPoints, type Point, type Rect, type RoomId } from '../shared/level/apartment.ts';
@@ -212,7 +212,7 @@ export class Sebi {
   private errand = 0;
   private redAt = Infinity;
   /** His latest line (manifest id) and how many he has said, so every screen plays each one once. */
-  private line?: { id: string; n: number; tick: number; soft?: boolean; from?: Point };
+  private line?: { id: string; n: number; tick: number; horror?: boolean; soft?: boolean; from?: Point };
   private lines = 0;
   private quietUntil = 0;
   private spoke = new Map<string, number>();
@@ -287,10 +287,11 @@ export class Sebi {
     if (kind !== 'urgent' && now < this.quietUntil) return false;
     if (!this.freeTalk && kind !== 'urgent' && now < last + TALK.repeatTicks) return false;
     if (!this.freeTalk && kind === 'talk' && now < this.talkedAt + this.budget) return false;
-    this.line = { id, n: ++this.lines, tick: now, ...(soft ? { soft: true } : {}) };
+    const horror = isPossessed(id, this.act === 3);
+    this.line = { id, n: ++this.lines, tick: now, ...(horror ? { horror } : {}), ...(soft ? { soft: true } : {}) };
     this.lineAt = now;
-    // Quiet until the recording has ended (a line with no recording, W01, is a subtitle only).
-    const seconds = LINE_SECONDS[id];
+    // Quiet until the take that is heard has ended.
+    const seconds = lineSeconds(id, horror);
     if (seconds) this.quietUntil = now + Math.ceil((seconds + .4) * HZ);
     this.spoke.set(id, now);
     if (kind === 'talk') this.talkedAt = now;
@@ -301,10 +302,11 @@ export class Sebi {
    *  in the escalation. The 4-minute rule holds for pool lines of every kind (a pool has another wording ready). */
   private sayFrom(pool: Pool, now: number, kind: Kind = 'talk', soft = false) {
     // News he is mid-sentence for waits for the sentence to end (a few seconds at most), instead of being lost.
-    if (kind === 'news' && now < this.quietUntil) { this.queued = { pool, until: now + TALK.queueTicks }; return false; }
+    if (kind === 'news' && now < this.quietUntil) { this.queued = { pool, until: now + (this.act === 3 ? TALK.horrorQueueTicks : TALK.queueTicks) }; return false; }
     if (kind !== 'urgent' && now < this.quietUntil) return false;
     if (kind === 'talk' && !this.freeTalk && now < this.talkedAt + this.budget) return false;
     // M-029 step 5: in the horror act a pool's short lines come first (its talk budget is already halved, M-026).
+    // By the normal takes: hardly any possessed one is short (M-057).
     const short = this.act === 3 ? (line: string) => (LINE_SECONDS[line] ?? 0) <= TALK.horrorShort : undefined;
     const id = pool.draw((line) => this.freeTalk || now >= (this.spoke.get(line) ?? -Infinity) + TALK.repeatTicks, short);
     return id !== undefined && this.say(id, now, 0, kind, soft);
@@ -322,6 +324,12 @@ export class Sebi {
     this.queued = undefined;
     if (now <= queued.until) this.sayFrom(queued.pool, now, 'news');
   }
+  /** The thermostat is taped to its new wall. Urgent: a short carry would lose the line under the lift line, and it is
+   *  the news. In the horror act the lift line is twice as long, its end the point of it: this one waits (M-057). */
+  private taped(now: number) {
+    if (this.act === 3 && now < this.quietUntil && MOVE_LINES.some((id) => id === this.line?.id)) this.sayFrom(this.pools.tape, now, 'news');
+    else this.say(TAPE_LINE, now, 0, 'urgent');
+  }
   /** Tests that predate the talk budget (M-026 step 8): only each line's own gap and the quiet window, no idle talk. */
   private readonly freeTalk: boolean;
   private pools = {
@@ -332,6 +340,7 @@ export class Sebi {
     idle: new Pool(IDLE_LINES, () => this.random()),
     horror: new Pool(HORROR_IDLE, () => this.random()),
     move: new Pool(MOVE_LINES, () => this.random(), true),
+    tape: new Pool([TAPE_LINE], () => this.random()),
     radiator: new Pool(RADIATOR_LINES, () => this.random(), true),
     blame: new Pool(BLAME_LINES, () => this.random()),
     unanimous: new Pool([UNANIMOUS_LINE], () => this.random()),
@@ -1437,9 +1446,11 @@ export class Sebi {
             this.state = 'Lecture';
             this.pose.yaw = landmarks.lecture.sebi.yaw;
             this.lecture = new Lecture(this.target, { midnight: round.act === 3, chance: world.chance, random: this.random, deck: this.deck });
-            this.lecture.begin();
             // Midnight has its own opener; the sitcom lecture starts with one of his three.
-            this.say(round.act === 3 ? 'L19' : ['L11', 'L12', 'L13'][Math.floor(this.random() * 3)], now);
+            const opener = round.act === 3 ? 'L19' : ['L11', 'L12', 'L13'][Math.floor(this.random() * 3)];
+            const said = this.say(opener, now);
+            // M-057: L19 lasts as long as the first question's clock: that clock starts when he has finished.
+            this.lecture.begin(said && round.act === 3 ? Math.ceil((lineSeconds(opener, true) ?? 0) * HZ) : 0);
           }
           break;
         case 'GoToThermostat':
@@ -1513,8 +1524,7 @@ export class Sebi {
           break;
         case 'Relocate':
           world.heat?.mount(this.moving!, true);
-          // Urgent: a short carry would lose it under the lift line, and it is the news (it is taped now).
-          this.say(TAPE_LINE, now, 0, 'urgent');
+          this.taped(now);
           this.moving = undefined;
           this.carryOn(world);
           break;

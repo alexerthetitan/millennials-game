@@ -1,11 +1,13 @@
 // Sebi's voice (gameplay v2 §15). The recorded lines live in ./audio/sebi (copied from Art/Audio/Sebi with their
-// manifest; ids kept). Below 16 °C a line plays its normal file; from 16 °C its pre-rendered "Posedat" file. There
-// is no live voice effect. Opus in Ogg first, AAC (.m4a) where the browser cannot play it (iOS Safari).
+// manifest; ids kept). A line he starts below 16 °C plays its normal file; from 16 °C its pre-rendered possessed file
+// (`say.horror`). There is no live voice effect. Opus in Ogg first, AAC (.m4a) where the browser cannot play it (iOS
+// Safari).
 // Browser only (import.meta.glob), like level/sources.ts.
 import { EYE_HEIGHT, HZ, TALK } from './constants.ts';
 import { lateness } from './late.ts';
 import type { Snapshot } from './protocol.ts';
 import { audio, sounding } from './sound.ts';
+import { isPossessed } from './voice-lines.ts';
 
 /** M-029 step 5: in the horror act a slow breath follows each of his lines, from where he spoke (synthesised: the
  *  packs have no breath). Filtered noise, in then out, about 1.6 s, quiet. */
@@ -42,11 +44,8 @@ function preferred(): Format {
   return probe.canPlayType('audio/ogg; codecs="opus"') ? 'ogg' : 'm4a';
 }
 
-/** The win line is comedy again, whatever the temperature. */
-const ALWAYS_NORMAL = new Set(['L24']);
-
 export function voiceUrl(id: string, horror: boolean, format: Format) {
-  return files[`./audio/sebi/${horror && !ALWAYS_NORMAL.has(id) ? 'horror/' : ''}${format}/${id}.${format}`];
+  return files[`./audio/sebi/${isPossessed(id, horror) ? 'horror/' : ''}${format}/${id}.${format}`];
 }
 
 export interface VoiceOptions {
@@ -110,8 +109,7 @@ export function createVoice({ positional, volume, onStart }: VoiceOptions) {
   let asked = 0;
   const lag = lateness();
   let retired = false;
-  async function speak(id: string, state: Snapshot, centred: boolean) {
-    const horror = state.act === 3;
+  async function speak(id: string, horror: boolean, state: Snapshot, centred: boolean) {
     // Loading and decoding take a moment: a line that a newer one has overtaken meanwhile stays unsaid.
     const mine = ++asked;
     const buffer = await decode(id, horror);
@@ -139,7 +137,7 @@ export function createVoice({ positional, volume, onStart }: VoiceOptions) {
     gain.connect(out);
     const playing = current = { source, panner, fixed: !!(state.sebi?.say?.id === id && state.sebi.say.from) };
     // Not after the lines said to this player face to face (the lecture), nor on the TV.
-    const breath = state.act === 3 && !centred;
+    const breath = horror && !centred;
     source.onended = () => {
       // A line cut by the next one gets no breath; one that ran out does (phones, horror act).
       if (current === playing && breath && positional && !disposed) breathing = breathe(ctx, panner ?? gain, ctx.currentTime + .35);
@@ -183,10 +181,10 @@ export function createVoice({ positional, volume, onStart }: VoiceOptions) {
       // M-029: the fake voice is for the phones only (from an empty room); the TV's speakers would give it away.
       if (say.from && !positional) return;
       // A line that started a while ago (this page just joined, or was offline) is not played late.
-      if (state.tick - say.tick <= 1.5 * HZ && late < 1000) void speak(say.id, state, centred);
+      if (state.tick - say.tick <= 1.5 * HZ && late < 1000) void speak(say.id, !!say.horror, state, centred);
     },
     /** M-037: this line now, whatever the snapshot says. */
-    say(id: string, state: Snapshot) { if (!disposed) void speak(id, state, true); },
+    say(id: string, state: Snapshot) { if (!disposed) void speak(id, isPossessed(id, state.act === 3), state, true); },
     /** M-037: quiet now: the line being said stops, and one still loading stays unsaid. */
     hush() {
       asked++;

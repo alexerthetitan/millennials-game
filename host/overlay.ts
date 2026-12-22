@@ -10,6 +10,7 @@ import { lost } from './focus.ts';
 import { floorName } from './floorsign.ts';
 import { FACES } from '../shared/lobby.ts';
 import { heatLogo } from '../shared/levels.ts';
+import { lineSeconds } from '../shared/voice-lines.ts';
 
 const cream = '#fff6db';
 const navy = '#111e2c';
@@ -388,7 +389,8 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     if (npc?.say && npc.say.n !== said && !npc.say.from) {
       said = npc.say.n;
       caption = voice[npc.say.id] ?? '';
-      captionUntil = state.tick + Math.max(3 * HZ, caption.length * 1.4);
+      // At least until the sound has ended (M-057).
+      captionUntil = state.tick + Math.max(3 * HZ, caption.length * 1.4, ((lineSeconds(npc.say.id, !!npc.say.horror) ?? 0) + .4) * HZ);
     }
     // M-026: in an act 3 hunt the cameras lose him; no caption on a feed either (it would give his room away: the
     // phones still hear him, positioned).

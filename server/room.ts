@@ -10,7 +10,7 @@ import { Director } from './horror.ts';
 import { Drunk } from './adita.ts';
 import { Scares, scaresOn } from './scares.ts';
 import { hitAt, LIFT, LIFT_CLEAR, offWay, placeOn, standStill, type LiftView } from '../shared/adita/story.ts';
-import { LINE_SECONDS } from '../shared/voice-lines.ts';
+import { lineSeconds } from '../shared/voice-lines.ts';
 import { MODES, modeById, type Mode } from '../shared/modes.ts';
 import { allTargets, BARRICADE_DOOR, BLEED_ROOM, buildPoint, containerById, containers, fusePoint, TRAP_ROOM, type BuildId, type ItemKind } from '../shared/level/items.ts';
 import { CHARACTERS, CHECK, degreeTicksFor, GHOST, HABIT, HEAT, HZ, ITEMS, LOADING_MS, LURE, NOTEBOOK, PUZZLE, REDROOM, RESERVE_MS, RUN, SEARCH, SNATCH, LAST, STAIRS, STARS, WALK_SPEED, type Character } from '../shared/constants.ts';
@@ -1319,7 +1319,7 @@ export class Room {
     if (c.floor === TOP) this.last(living);
     const said = this.sebi?.snapshot().say;
     c.adita.tick(now, living.some((s) => onStairs(s.pose)),
-      !!this.sebi?.lecture || !!said && now < said.tick + (LINE_SECONDS[said.id] ?? 3) * HZ);
+      !!this.sebi?.lecture || !!said && now < said.tick + (lineSeconds(said.id, !!said.horror) ?? 3) * HZ);
     if (c.puzzle) {
       const held = this.sebi?.frozen();
       for (const slip of c.puzzle.tick(now, living.map((s) => ({ character: s.character!, x: s.pose.x, z: s.pose.z, yaw: s.pose.yaw,

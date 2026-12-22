@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { CLIP_INFO, evalPlan, planLine } from '../shared/sebi/talk.ts';
-import { LINE_SECONDS } from '../shared/voice-lines.ts';
+import { LINE_SECONDS, lineSeconds } from '../shared/voice-lines.ts';
 
 // M-031: Sebi's final model. The talk director's plan, the packed lip sync and the packed files.
 
@@ -47,13 +47,16 @@ test('every recorded line has mouth cues in both voices, as long as its sound', 
   for (const variant of ['normal', 'horror'] as const) {
     const sync = JSON.parse(readFileSync(new URL(`../shared/sebi/lipsync-${variant}.json`, import.meta.url), 'utf8')) as
       Record<string, { d: number; c: [number, string][]; e: number[]; f: number }>;
-    for (const [id, seconds] of Object.entries(LINE_SECONDS)) {
+    for (const id of Object.keys(LINE_SECONDS)) {
+      // S1 to S3 are only said below 16 °C, with a rough mouth: no cues were made for them (M-057).
+      if (/^S\d$/.test(id)) continue;
+      const seconds = lineSeconds(id, variant === 'horror')!;
       const line = sync[id];
       assert.ok(line, `${variant} ${id} has cues`);
       assert.ok(line.c.length > 1 && line.c.every(([t, v], i) => t >= 0 && /^[A-HX]$/.test(v) && (i === 0 || t >= line.c[i - 1][0])),
         `${variant} ${id} cues in order`);
-      // Rhubarb's duration is the recording's; the manifest's is rounded (and the horror take may run a little longer).
-      assert.ok(Math.abs(line.d - seconds) < (variant === 'horror' ? 2.5 : .35), `${variant} ${id}: ${line.d} vs ${seconds}`);
+      // Rhubarb's duration is the recording's; the manifest's is rounded.
+      assert.ok(Math.abs(line.d - seconds) < .15, `${variant} ${id}: ${line.d} vs ${seconds}`);
       assert.ok(line.e.length > 0 && line.f === 30);
     }
   }

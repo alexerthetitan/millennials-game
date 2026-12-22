@@ -5,7 +5,7 @@
 import { roundNow } from '../pause.ts';
 import * as THREE from 'three';
 import { HZ } from '../constants.ts';
-import { LINE_SECONDS } from '../voice-lines.ts';
+import { lineSeconds } from '../voice-lines.ts';
 import type { Snapshot } from '../protocol.ts';
 import { roomAt } from '../level/apartment.ts';
 import { contactShadow, disposeShadow } from './body.ts';
@@ -89,8 +89,8 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
           // measured, the sound began ~150 ms before the world showed the line (it plays on arrival; the world is a
           // little behind and `late` counts from the older snapshot of the pair).
           const sound = early?.id === say.id && now - early.at < 1500 ? early : undefined;
-          rig.say(say.id, horror ? 'horror' : 'normal', sound ? sound.at : now - 120 - late * 1000,
-            sound?.seconds ?? LINE_SECONDS[say.id] ?? 2.2);
+          rig.say(say.id, say.horror ? 'horror' : 'normal', sound ? sound.at : now - 120 - late * 1000,
+            sound?.seconds ?? lineSeconds(say.id, !!say.horror) ?? 2.2);
           if (import.meta.env?.DEV) (globalThis as { __sebiTimed?: string[] }).__sebiTimed = [
             ...(globalThis as { __sebiTimed?: string[] }).__sebiTimed ?? [], `${say.id}:${sound ? 'sound' : 'guess'}`];
         }

@@ -107,8 +107,10 @@ export const TALK = { gapTicks: 20 * HZ, horrorGapTicks: 40 * HZ, repeatTicks: 2
   redDoorRange: 2.5,
   /** News held back by his own sentence is said when it ends, if that is within this long. */
   queueTicks: 5 * HZ,
+  /** M-057: the same in the horror act, where his sentences last up to about 8 s. */
+  horrorQueueTicks: 8 * HZ,
   /** M-029: the fake voice waits this long after any line of his; in the horror act a pool picks a line of at most
-   *  `horrorShort` seconds when it has one (the talk budget itself is halved since M-026: horrorGapTicks). */
+   *  `horrorShort` seconds (of its normal take) when it has one (the talk budget itself is halved since M-026: horrorGapTicks). */
   fakeGapTicks: 15 * HZ, horrorShort: 3 } as const;
 
 /** Lures (gameplay v2 §6b): clothes thrown on the floor, a light a player switched on, water left running. He walks

@@ -93,9 +93,12 @@ export class Lecture {
   /** The team's free window after a perfect midnight lecture: Sebi keeps talking to the player. */
   get stuck() { return this.stage === 'stuck'; }
 
-  /** Sebi and the player are in the kitchen: the first take appears. */
-  begin() {
-    if (this.stage === 'coming') this.enter('pick');
+  /** Sebi and the player are in the kitchen: the first take appears, and can be answered. Its clock stands still for
+   *  the first `wait` ticks (M-057: he is still speaking). */
+  begin(wait = 0) {
+    if (this.stage !== 'coming') return;
+    this.enter('pick');
+    this.ticks = -wait;
   }
 
   private enter(stage: Stage) {
@@ -151,7 +154,7 @@ export class Lecture {
       stage: this.stage, index: Math.min(this.index, this.takes.length - 1), total: this.takes.length,
       topic: take.topic, take: take.take, answers, midnight: this.midnight,
       fullTake: this.stage === 'full' || this.stage === 'verdict' ? take.fullTake : undefined,
-      seconds: limit ? Math.max(0, Math.ceil((limit - this.ticks) / HZ)) : undefined,
+      seconds: limit ? Math.max(0, Math.ceil((limit - Math.max(0, this.ticks)) / HZ)) : undefined,
       ...(this.midnight ? { score: this.right(),
         outcome: this.stage === 'result' || this.stage === 'stuck' ? this.outcome : undefined } : {}),
     };

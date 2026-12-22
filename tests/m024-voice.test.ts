@@ -15,8 +15,6 @@ type Line = { id: string; text: string; duration_s: number;
   files: { ogg: string; m4a: string; horror: { ogg: string; m4a: string } } };
 const manifest = JSON.parse(readFileSync(dir + 'manifest.json', 'utf8')) as { lines: Line[] };
 const byId = new Map(manifest.lines.map((line) => [line.id, line]));
-/** Lines that are subtitle-only on purpose (no recording yet). */
-const TEXT_ONLY = new Set(['W01']);
 
 /** Every line id the server can say: literal ids in server/, plus the catch line per character. */
 function spoken() {
@@ -32,12 +30,9 @@ function spoken() {
 test('every line the server can say has a normal and a horror recording, Ogg and AAC, on disk', () => {
   const ids = spoken();
   assert.ok(ids.size >= 25, 'found the line ids in server/: ' + [...ids].join());
-  const missing = [...ids].filter((id) => !byId.has(id));
-  assert.deepEqual(missing.filter((id) => !TEXT_ONLY.has(id)), [], 'ids with no recording');
-  assert.deepEqual(missing, [...TEXT_ONLY], 'W01 (water lure) is the only text-only line');
+  assert.deepEqual([...ids].filter((id) => !byId.has(id)), [], 'ids with no recording');
   for (const id of ids) {
-    const line = byId.get(id);
-    if (!line) continue;
+    const line = byId.get(id)!;
     for (const file of [line.files.ogg, line.files.m4a, line.files.horror.ogg, line.files.horror.m4a]) {
       assert.ok(existsSync(dir + file), id + ': ' + file);
     }
@@ -47,13 +42,13 @@ test('every line the server can say has a normal and a horror recording, Ogg and
   }
   // Nothing recorded that the server can never say.
   // Line bank v2 pools are wired as they get their triggers (M-026 step 8 names every pool); until then the ids
-  // not yet spoken must at least be v2 lines.
+  // not yet spoken must at least be v2 lines, or v3 ones (M-057: M-054 and M-055 say them).
   const unsaid = manifest.lines.filter((l) => !ids.has(l.id));
-  assert.deepEqual(unsaid.filter((l) => (l as { bank?: string }).bank !== 'v2').map((l) => l.id), [], 'recorded but never said');
+  assert.deepEqual(unsaid.filter((l) => !['v2', 'v3'].includes((l as { bank?: string }).bank ?? '')).map((l) => l.id), [], 'recorded but never said');
 });
 
 test('LINE_SECONDS equals the manifest durations, id for id', () => {
-  assert.equal(manifest.lines.length, 68, '27 v1 lines + 41 line bank v2 lines (M-026)');
+  assert.equal(manifest.lines.length, 95, '27 v1 lines + 41 line bank v2 lines (M-026) + 27 of bank v3 (M-057)');
   assert.deepEqual(Object.keys(LINE_SECONDS).sort(), manifest.lines.map((l) => l.id).sort());
   for (const line of manifest.lines) assert.equal(LINE_SECONDS[line.id], line.duration_s, line.id);
 });
@@ -87,13 +82,6 @@ test('the same line is not repeated within its gap, another line can be', () => 
   assert.equal(sebi.snapshot().say?.n, 2, 'after 15 s: yes');
 });
 
-test('W01 (no recording) is a subtitle only and does not silence him', () => {
-  const sebi = new Sebi(0, { freeTalk: true });
-  talk(sebi).say('W01', 0);
-  talk(sebi).say('L02', 1);
-  assert.equal(sebi.snapshot().say?.id, 'L02');
-});
-
 test('say.n counts up and say.tick is the tick the line started', () => {
   const sebi = new Sebi(0, { freeTalk: true });
   const seen: { id: string; n: number; tick: number }[] = [];
@@ -121,9 +109,7 @@ test('priority: only the win line (concede) cuts in; a catch (L17) or stare line
 test('act 3 plays the horror take (L24 always normal); Ogg first, AAC fallback (voice.ts, source level)', () => {
   // voice.ts uses import.meta.glob (Vite only), so this checks the rule in its source; the browser test checks the URLs.
   const code = readFileSync('shared/voice.ts', 'utf8');
-  assert.match(code, /const horror = state\.act === 3;/);
-  assert.match(code, /ALWAYS_NORMAL = new Set\(\['L24'\]\)/);
-  assert.match(code, /`\.\/audio\/sebi\/\$\{horror && !ALWAYS_NORMAL\.has\(id\) \? 'horror\/' : ''\}\$\{format\}\/\$\{id\}\.\$\{format\}`/);
+  assert.match(code, /`\.\/audio\/sebi\/\$\{isPossessed\(id, horror\) \? 'horror\/' : ''\}\$\{format\}\/\$\{id\}\.\$\{format\}`/);
   assert.match(code, /canPlayType\('audio\/ogg; codecs="opus"'\) \? 'ogg' : 'm4a'/);
   // A line that started more than 1.5 s ago is not played late; each n once.
   assert.match(code, /state\.tick - say\.tick <= 1\.5 \* HZ/);
@@ -131,7 +117,7 @@ test('act 3 plays the horror take (L24 always normal); Ogg first, AAC fallback (
 });
 
 test('subtitles come from strings.ro.ts, one per line, same text as the recording', () => {
-  for (const id of [...byId.keys(), ...TEXT_ONLY]) assert.ok(voice[id], 'subtitle for ' + id);
+  for (const id of byId.keys()) assert.ok(voice[id], 'subtitle for ' + id);
   const differ = manifest.lines.filter((l) => voice[l.id] !== l.text).map((l) => l.id);
   assert.deepEqual(differ, [], 'subtitle text differs from the manifest (the recording)');
 });

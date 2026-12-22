@@ -393,7 +393,6 @@ export const voice: Record<string, string> = {
   L21: 'Am închis geamul. Acum nu mai ieșiți.',
   L22: 'Primești o palmă peste ceafă... frățească.',
   L23: 'Lasă mă. Termostatul stă cu mine acum.',
-  // Text only: no recording yet for the water lure.
   W01: 'Cine a lăsat apa să curgă?! Apa costă, mă!',
   L24: 'Pff... bine. Dar factura o împărțim la toți. Vă trimit eu calculele.',
   // M-026 line bank v2 (pools; texts as recorded, from the manifest).
@@ -438,6 +437,33 @@ export const voice: Record<string, string> = {
   D1: 'Unu, doi... gazul, curentul... nu ne ajung.',
   D2: 'Pff, iar s-a dus apa caldă.',
   D3: 'Pe bune, cine bea atâta apă în casa asta?',
+  // M-057 line bank v3 (said from M-054 and M-055 on; texts as recorded, from the manifest).
+  B1: 'Băi! Cine a bătut scânduri la ușă?!',
+  B2: 'Deschideți! Nu e amuzant... bine, e puțin amuzant.',
+  B3: 'Eu stau aici. Dar contorul merge.',
+  U1: 'Au! Cine a pus ulei pe jos?! Știi cât costă uleiul?',
+  U2: 'Ciorapii mei... Serios?',
+  S1: 'Gata, acum nu mai ai scuză. Fără căldură.',
+  S2: 'Ridică mâinile. Așa. Și nu te scărpina.',
+  S3: 'E de la mama. Îl porți până îl speli.',
+  F1: 'Cine a aprins tot?! Suntem la mall?',
+  J1: 'De ce nu se mai închide?! E... gumă?',
+  J2: 'O monedă. Măcar pe asta o iau înapoi.',
+  K1: 'Ce-ai dat aici?! Mă ustură ochii!',
+  M1: 'Vin pe scări. Nu alerg. Am timp.',
+  M2: 'Aici miroase a prieteni.',
+  M3: 'Nimeni? Bine. Mai am etaje.',
+  M4: 'V-am auzit. Mă întorc.',
+  C4: 'Nu alerga, că încălzești casa!',
+  C5: 'Unde fugi? Stai la mine în casă!',
+  C6: 'Vino încoace! Doar vorbim... trei ore.',
+  D4: 'Dacă scot frigiderul din priză noaptea... cât economisesc?',
+  D5: 'Paisprezece grade. Perfect. Ca la munte.',
+  D6: 'Un bec. Un singur bec. Nu cer mult.',
+  G1: 'Stai aici... până te răcești.',
+  G2: 'Aud ușa. Aud tot.',
+  G3: 'Stinge-o! Stinge lumina!',
+  G4: 'Nu mai ai lumină. Eu văd și fără.',
 };
 
 /** M-027: the items (design "Fun pass" §7). */
