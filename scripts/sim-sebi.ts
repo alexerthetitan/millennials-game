@@ -25,7 +25,7 @@ import { ACTS, CHECK, CYCLE, HEAT, HZ, REDROOM, ROUND, WALK_SPEED, type Characte
 import type { Player } from '../shared/protocol.ts';
 import { sebiTakes } from '../shared/data/sebi-questions.ts';
 import { doors, heaters, inRed, landmarks, radiators, RED, roomAt, rooms, taps, type Point, type RoomId } from '../shared/level/apartment.ts';
-import { clues, redPoints, type ThermostatPlace } from '../shared/level/red.ts';
+import { drawClues, redPoints, type ThermostatPlace } from '../shared/level/red.ts';
 import { radiatorStand, route } from '../server/navigation.ts';
 import { approach, blocked, pieceRoom } from '../shared/level/motion.ts';
 import { readLayout } from '../server/layout.ts';
@@ -142,7 +142,7 @@ function simulate(index: number) {
   const red = { thermostat: 'wall' as ThermostatPlace, cracks: 0, alarm: false, at: undefined as Point | undefined,
     // As the Room: the rip takes it off whatever wall it hung on (M-026 step 7).
     rip: () => { red.thermostat = 'sebi'; Object.assign(heat.stat, { room: 'sebi', carried: false, tape: 0, last: heat.stat.room }); }, place: () => { red.thermostat = 'ice'; } };
-  const found: string[] = [];
+  const found: string[] = [], drawn = drawClues([], seeded(9000 + index));
   let redBot: Bot | undefined, job: 'enter' | 'clue' | 'carry' | 'fetch' | 'done' = 'enter', jobAt = Infinity;
   let redOut: number | undefined, redCracksOut = 0, alarmAt: number | undefined;
   const redChecks: { at: number; due?: number; kind: 'timed' | 'alarm'; late?: number; cracksRose?: boolean; gap?: number; cracksOut?: number }[] = [];
@@ -343,9 +343,9 @@ function simulate(index: number) {
           events.push(`${seconds(tick)}s ${bot.player.character} uses an ordinary object (noise)`);
           jobAt = tick + Math.floor((8 + redScript() * 12) * HZ);
         } else {
-          const next = clues.find((c) => c.real && !found.includes(c.id))!;
-          found.push(next.id); red.cracks = found.length; cracksRose = true;
-          events.push(`${seconds(tick)}s crack ${found.length} (${next.id})`);
+          const next = drawn.find((id) => !found.includes(id))!;
+          found.push(next); red.cracks = found.length; cracksRose = true;
+          events.push(`${seconds(tick)}s crack ${found.length} (${next})`);
           jobAt = tick + Math.floor((8 + redScript() * 12) * HZ);
         }
       } else if (job === 'carry') {

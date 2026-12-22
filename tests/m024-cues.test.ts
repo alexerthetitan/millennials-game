@@ -67,7 +67,7 @@ test('ear grab, ghost turn: once, on the change only', () => {
 });
 
 const inside = { x: 33, z: 7 };
-const red = (extra = {}) => ({ red: { thermostat: 'ice' as const, found: [], opened: true, ...extra } });
+const red = (extra = {}) => ({ red: { thermostat: 'ice' as const, drawn: [], found: [], opened: true, ...extra } });
 
 test('red door creak: a living player forcing it out (ice not broken), not a ghost, not after the ice broke', () => {
   const act3 = { act: 3 as const };

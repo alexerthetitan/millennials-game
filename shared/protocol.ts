@@ -204,6 +204,8 @@ export interface RedState {
   thermostat: 'wall' | 'sebi' | 'ice' | 'carried' | 'floor' | 'hung';
   /** Where it lies, when it was dropped on the floor. */
   at?: { x: number; z: number };
+  /** M-043: this round's five wrong objects (ids from shared/level/red.ts). */
+  drawn: string[];
   /** Differences found so far (ids from shared/level/red.ts); the ice breaks at REDROOM.need. */
   found: string[];
   /** Wrong touches in the red room so far (each one makes a noise). */

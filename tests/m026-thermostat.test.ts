@@ -113,7 +113,7 @@ test('nothing distracts him while he carries it (no catch, no phase change)', ()
 test('act 3: once hung back, the objective gives way when Sebi switches it off, carries or tapes it again', async () => {
   const { redObjective } = await import('../shared/highlight.ts');
   const { redDoor } = await import('../shared/strings.ro.ts');
-  const red = { thermostat: 'hung' as const, found: [], opened: true, wrong: 0 };
+  const red = { thermostat: 'hung' as const, drawn: [], found: [], opened: true, wrong: 0 };
   const base = { red, players: [] };
   assert.equal(redObjective({ ...base, heat: { open: [], thermostat: { room: 'sebi', on: true } } }), redDoor.hung);
   assert.equal(redObjective({ ...base, heat: { open: [], thermostat: { room: 'sebi', on: false } } }), '');

@@ -15,7 +15,7 @@ import { CHARACTERS, CHECK, degreeTicksFor, GHOST, HABIT, HEAT, HZ, ITEMS, LURE,
 import { CLOTHES_FROM, doors, FRONT_OPEN, furniture, heaters, inRed, landmarks, mountPoint, onStairs, RED, roomAt, rooms, spawns, stairPoints, type RoomId } from '../shared/level/apartment.ts';
 import { approach, blocked, canHide, freeNear, distanceTo, doorsInReach, exitSpot, fixturesInReach, move, nearby, pieceRoom, RADIUS, targetsInView, throughWall,
   windowInReach, type Scene } from '../shared/level/motion.ts';
-import { clues, redPoints } from '../shared/level/red.ts';
+import { clues, drawClues, redPoints } from '../shared/level/red.ts';
 import { ANOMALIES, floorOf, HOME, TOP, type Anomaly } from '../shared/level/stairs.ts';
 import type { AdviceView, GhostAction, Intent, JoinResult, LectureView, Player, RecapView, RedState, Result, Snapshot, StairsView, UseKind, UseRequest } from '../shared/protocol.ts';
 
@@ -102,7 +102,7 @@ export class Room {
   private noises: Noise[] = [];
   private knock?: { room: string; tick: number };
   /** The red door, from the flip on. `alarm`: a wrong USE in the red room, Sebi comes to look at once. */
-  private red: RedState & { alarm: boolean } = { thermostat: 'wall', found: [], opened: false, alarm: false, wrong: 0 };
+  private red: RedState & { alarm: boolean } = { thermostat: 'wall', drawn: [], found: [], opened: false, alarm: false, wrong: 0 };
   /** Ticks of flips not yet sent to the screens as a `sting`. */
   private stings: number[] = [];
   /** M-026: rooms whose radiator is open, and the thermostat (where it hangs, on or off, its tape in ticks). */
@@ -352,7 +352,8 @@ export class Room {
     this.burned = [];
     this.noises = [];
     this.knock = undefined;
-    this.red = { thermostat: 'wall', found: [], opened: false, alarm: false, wrong: 0 };
+    // M-043: another five wrong objects than last round (at most three of them again).
+    this.red = { thermostat: 'wall', drawn: drawClues(this.red.drawn), found: [], opened: false, alarm: false, wrong: 0 };
     this.stings = [];
     this.open = [];
     this.openedAt.clear();
@@ -761,8 +762,7 @@ export class Room {
       this.red.opened = true;
     }
     if (kind === 'clue') {
-      const clue = clues.find((entry) => entry.id === id);
-      if (clue?.real) { if (!this.red.found.includes(id) && this.red.thermostat === 'ice') this.red.found.push(id); }
+      if (this.red.drawn.includes(id)) { if (!this.red.found.includes(id) && this.red.thermostat === 'ice') this.red.found.push(id); }
       else {
         // Not a difference (or one already used): the noise brings Sebi to the door.
         this.red.alarm = true;
@@ -1011,7 +1011,7 @@ export class Room {
 
   /** Light up one red-room difference the living have not found yet. False when there is nothing to show. */
   private redPing() {
-    const hidden = clues.filter((clue) => clue.real && !this.red.found.includes(clue.id));
+    const hidden = clues.filter((clue) => this.red.drawn.includes(clue.id) && !this.red.found.includes(clue.id));
     if (this.round.act < 3 || this.red.thermostat !== 'ice' || !hidden.length || this.red.found.length >= REDROOM.need) return false;
     const clue = hidden[Math.floor(Math.random() * hidden.length)];
     this.red.ping = { id: clue.id, until: this.round.elapsed + GHOST.pingTicks };
@@ -1477,7 +1477,7 @@ export class Room {
       windows: [...this.windows], clothes: this.clothes.map(({ id, x, z }) => ({ id, x, z })), water: [...this.water.keys()],
       knock: this.knock,
       ...(this.climb && this.phase === 'playing' ? { stairs: this.stairsView() } : {}), ...(this.round.extra ? { extra: this.round.extra } : {}),
-      red: this.round.act === 3 ? { thermostat: this.red.thermostat, at: this.red.at, found: [...this.red.found], wrong: this.red.wrong,
+      red: this.round.act === 3 ? { thermostat: this.red.thermostat, at: this.red.at, drawn: [...this.red.drawn], found: [...this.red.found], wrong: this.red.wrong,
         opened: this.red.opened, ping: this.red.ping && this.red.ping.until > this.round.elapsed ? this.red.ping : undefined,
         ...(this.redInside() ? { inside: this.redInside() } : {}) } : undefined,
       sebi: this.sebi?.snapshot(),

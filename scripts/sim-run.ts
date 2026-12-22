@@ -376,7 +376,7 @@ export function drive(room: Room, sockets: string[], index: number) {
         } else {
           if (!bot.clue || red!.found.includes(bot.clue)) {
             const wrong = random() < SKILL.wrongClue;
-            const left = clues.filter((c) => c.real !== wrong && !red!.found.includes(c.id));
+            const left = clues.filter((c) => red!.drawn.includes(c.id) !== wrong && !red!.found.includes(c.id));
             bot.clue = left[Math.floor(random() * left.length)]?.id;
             bot.search = SKILL.searchTicks;
           }
@@ -386,7 +386,7 @@ export function drive(room: Room, sockets: string[], index: number) {
             intent = walk(bot, pose, stand);
             if (far(pose, stand) < .3) {
               room.use(bot.socket, { kind: 'clue', yaw: face(pose, clue), id: clue.id });
-              if (!clue.real) stats.wrong++;
+              if (!red!.drawn.includes(clue.id)) stats.wrong++;
               bot.clue = undefined;
             }
           }
