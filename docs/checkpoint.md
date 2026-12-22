@@ -1,11 +1,11 @@
-# Run (unattended night run, 2026-12-22): M-051 new floor puzzles and floor 23 · IN PROGRESS
-Card: vault Handoff/Task 51 - New floor puzzles and floor 23.md. Base commit 51dd7b3. Not pushed.
+# Run (unattended night run, 2026-12-22): M-051 new floor puzzles and floor 23 · PARTLY DONE (all built, two balance targets missed)
+Card: vault Handoff/Task 51 - New floor puzzles and floor 23.md. Base commit 51dd7b3. Not pushed. Report: vault Codex/Reports/M-051 - report.md. Choices: docs/DECISIONS.md, M-051.
 - Step 1 (no secrets, a ghost's help per floor): DONE, 1f33022.
 - Step 2 (floor 1, the rainbow floor): DONE. `Rainbow` in server/puzzles.ts, RAINBOW in shared/constants.ts, shared/rainbow.ts and shared/rainbow-floor.ts (the look), shared/announce.ts (the big line on every screen).
 - Step 3 (floor 3, cockroaches and rats): DONE. `Lock` in server/puzzles.ts, ROACHES and RATS in shared/constants.ts, shared/level/digits.ts (where, who lights it), shared/roaches.ts (the look, the torches).
 - Steps 4 and 5 (Sebi takes the thermostat, the hiding places, floor 23, one commit): DONE. `snatch()`, `taking()`, `searched()`, `slamTop()`, `breaks()`, `last()` in server/room.ts, `snatch()` in server/sebi.ts, SNATCH, SEARCH, LAST in shared/constants.ts, shared/level/hideouts.ts and shared/hideouts.ts (the three places), ANOMALIES in shared/level/stairs.ts and shared/wrong.ts (the wrong things). The round's clock gets 5 min for the climb (was 3).
 - Step 6 (the opening messages, the small line that stays): DONE. `hello` in shared/strings.ro.ts, `playing()` and `announce()` in shared/announce.ts, `stay` in client/play.ts.
-- Step 7 (bots, balance, real pages): DONE. Real run: logs/m051/real.ts (N=2 or 1), perf: logs/m051/perf.ts, sims: logs/m051/smoke1..4.txt against logs/m051/base/. Then: Opus review, its fixes, the report.
+- Step 7 (bots, balance, real pages): DONE. Real run: logs/m051/real.ts (N=2 or 1), perf: logs/m051/perf.ts, sims: logs/m051/final1..4.txt against logs/m051/base/. Opus review fixes: 87ad0e8 (`outside()`, `bringIn()` in server/room.ts). Left open: a 4-player round is 3.2 min longer than before (limit 2), floors 1 and 3 take the bots 54 and 34 s (target 60 to 90). Nothing to resume.
 
 # Run (unattended night run, 2026-12-22): M-052 Adiță in the lift before floor 23 · DONE
 Card: vault Handoff/Task 52 - Adita in the lift before floor 23.md. Base commit 99deacc. Not pushed. Report: vault Codex/Reports/M-052 - report.md.
