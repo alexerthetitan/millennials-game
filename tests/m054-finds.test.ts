@@ -321,3 +321,19 @@ test('the boiler key at home: he hears it (I9), unless he is busy; on 23 none of
   const snap = t.snap(), top = { ...snap, stairs: { floor: TOP } } as unknown as Snapshot;
   for (const kind of FINDS) assert.equal(pickedUse(kind, undefined, middle('hall'), 0, top), undefined, kind);
 });
+
+test('review: dizzy, he is not to be talked to; the TV does not call him shut in once the chain is off', () => {
+  const t = start();
+  t.sebi(middle('kitchen'));
+  t.put('alex', near(middle('kitchen'), .8, (p) => roomAt(p) === 'kitchen'));
+  shutAll(t);
+  t.inside.items.chain = { door: 'kitchen', until: t.inside.round.elapsed + 20 };
+  t.run(3);
+  assert.equal(t.snap().sebi!.shut, 'kitchen');
+  t.use('spray');
+  t.room.use('one', { kind: 'talk', yaw: t.session('alex').pose.yaw } as never);
+  assert.equal(t.him.holding, false);
+  t.run(25);
+  assert.ok(t.him.stunned > 0);
+  assert.equal(t.snap().sebi!.shut, undefined);
+});

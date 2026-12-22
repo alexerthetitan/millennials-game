@@ -692,7 +692,7 @@ export class Sebi {
   }
 
   /** Can a player start a lecture with him right now? */
-  get approachable() { return !this.busy && !this.reading; }
+  get approachable() { return !this.busy && !this.reading && this.stunned <= 0; }
 
   /** The player Sebi is lecturing or holding by the ear cannot move or use anything. */
   /** M-029: a hunt, or a chase of a player (the director waits). */
@@ -1718,7 +1718,7 @@ export class Sebi {
     return { ...this.pose, ...(stairs && !here ? { away: true } : {}),
       ...(sweep && here ? { sweep: stairs && !sweep.going ? 'warn' as const : stairs || this.state === 'Leave' ? 'leave' as const : 'here' as const } : {}),
       ...(sweep && here && stairs ? { steps: Math.round((sweep.going ? .7 * sweep.going / SWEEP.goneTicks : 1 - .7 * this.coming / SWEEP.warnTicks) * 100) / 100 } : {}), state: this.lecture?.stuck ? 'Stuck' : this.state, variant: this.variant, activity: this.destination.activity,
-      ...(this.pen ? { shut: this.pen } : {}), ...(this.bang.tick ? { bang: this.bang.tick } : {}),
+      ...(this.pen && this.locked.includes(this.pen) ? { shut: this.pen } : {}), ...(this.bang.tick ? { bang: this.bang.tick } : {}),
       moving: this.path.length > 0 && !this.blocked && this.stunned <= 0 || stairs && here, alerts: this.alerts, speed: this.speed, nextAlert: this.nextAlert,
       visits: this.visits, seen: [...this.seen], ejections: this.ejections, lectures: this.lectures, target: this.target,
       ...(check ? { check } : {}), ...(this.line ? { say: this.line } : {}),

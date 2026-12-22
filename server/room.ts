@@ -487,7 +487,7 @@ export class Room {
     else if (target?.kind === 'hide') { if (request.kind === 'hide') this.hide(socket, target.id); }
     else if (target && (target.kind === 'open' || target.kind === 'pick' || target.kind === 'place')) {
       if (target.kind === request.kind && this.sebi?.frozen() !== player.character) {
-        this.pranked(player, () => this.furnish(player, target.kind as 'open' | 'pick' | 'place', target.id, request.slot));
+        this.pranked(player, () => this.furnish(player, target.kind as 'open' | 'pick' | 'place', target.id, request.slot, request.item));
       }
     }
     else if (target && target.kind === request.kind) this.interact(socket, target.kind, target.id, true);
@@ -1531,11 +1531,12 @@ export class Room {
    *  the tape off. The hold must stay on the same target with a live input stream; letting go starts over. */
   private valves(frozen?: Character) {
     for (const player of this.sessions.values()) {
-      const target = player.character && player.socket && player.input?.hold && !player.hidden && !player.carrying && !player.ghost
+      const target = player.character && player.socket && player.input?.hold && !player.hidden && !player.ghost
         && player.character !== frozen && this.round.elapsed - (player.lastInput ?? 0) <= HZ / 4
         // Any valid hold target in view, not just the top one: the phone picked it from its own predicted pose.
         ? this.holdTarget(player, allTargets(player.pose, player.input.yaw, this.scene(player))) : undefined;
-      const on = target?.kind === 'radiator' || target?.kind === 'door' ? target.kind + ':' + target.id
+      // With something in their arms they can still get out of a room that is shut (M-054), no more.
+      const on = player.carrying && target?.kind !== 'door' ? undefined : target?.kind === 'radiator' || target?.kind === 'door' ? target.kind + ':' + target.id
         : target?.kind === 'search' ? 'search' : target?.kind === 'thermostat' && this.stat.tape > 0 ? 'tape' : undefined;
       if (!on) { player.valve = undefined; continue; }
       const ticks = player.valve?.on === on ? player.valve.ticks + 1 : 1;
@@ -1570,7 +1571,7 @@ export class Room {
   }
 
   /** M-027: a piece of furniture opened or shut, an item picked up, a part put into a build spot. */
-  private furnish(player: Session, kind: 'open' | 'pick' | 'place', id: string, slot?: number) {
+  private furnish(player: Session, kind: 'open' | 'pick' | 'place', id: string, slot?: number, item?: string) {
     const now = this.round.elapsed;
     const items = (player.items ??= []);
     if (kind === 'open') {
@@ -1590,7 +1591,8 @@ export class Room {
       return;
     }
     const part = items[slot ?? -1];
-    if (!part) return;
+    // A second tap sent before the bag was up to date: not with whatever has moved into that slot.
+    if (!part || item !== undefined && item !== part) return;
     const { build, door } = placeOf(id);
     if (build === 'chain') {
       if (part !== 'lant' || !door || !canChain(door, this.scene(player))) return;
@@ -1829,6 +1831,8 @@ export class Room {
     if (!this.closed.includes(RED.door)) this.closed.push(RED.door);
     const leaf = doors.find((door) => door.id === RED.door)!.box;
     const spots = this.hallSpots();
+    // M-054: boards begun on it can never be finished there: they lie in the hall.
+    this.items.strip(RED.door).forEach((kind, i) => this.items.put(kind, spots[i] ?? redPoints.hall, this.round.elapsed, false));
     let put = 0;
     for (const player of this.sessions.values()) {
       // Also whoever stands in the doorway: the door shuts where they are.

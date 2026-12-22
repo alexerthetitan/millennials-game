@@ -141,6 +141,15 @@ export class Items {
   boarded(now: number) { const b = this.builds.get('barricade')!; return b.until !== undefined && b.until > now ? b.door : undefined; }
   /** Every door something holds shut now. */
   shut(now: number) { const boards = this.boarded(now); return [...boards ? [boards] : [], ...this.chain && this.chain.until > now ? [this.chain.door] : []]; }
+  /** A barricade begun on `door`, which takes no more boards: its parts come back out. */
+  strip(door: string): ItemKind[] {
+    const b = this.builds.get('barricade')!;
+    if (b.door !== door || b.done || b.until !== undefined) return [];
+    const parts = RECIPES.barricade.slice(0, b.n);
+    b.n = 0;
+    b.door = undefined;
+    return parts;
+  }
   /** Whatever holds `door` gives (any door without it): boards and chain. */
   unlock(door?: string) {
     if (!door || this.builds.get('barricade')!.door === door) this.unboard();

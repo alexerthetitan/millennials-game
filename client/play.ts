@@ -609,8 +609,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     pried = false;
     if (broke) return;
     if (action && picked !== undefined) {
-      socket.emit('interact', { kind: action.kind, yaw, id: action.kind === 'place' ? selected!.id : pocket[picked], slot: picked });
-      if (pocket[picked] === 'papuci') toast(stairwell.quiet, 4000);
+      socket.emit('interact', { kind: action.kind, yaw, id: action.kind === 'place' ? selected!.id : pocket[picked], slot: picked, ...(action.kind === 'place' ? { item: pocket[picked] } : {}) });
+      if (action.text === controls.wear) toast(stairwell.quiet, 4000);
       return;
     }
     // Again closes it: a laptop's mouse is locked and cannot reach the ×.
@@ -1002,7 +1002,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     updateAim(player, now);
     valve();
     world.view(camera.position, ghost ? undefined : yaw);
-    world.update(state, me, action?.kind === 'place' && selected ? placeOf(selected.id).door : undefined);
+    const spot = action?.kind === 'place' && selected ? placeOf(selected.id) : undefined;
+    world.update(state, me, spot?.build === 'barricade' ? spot.door : undefined);
     const guest = world.warm();
     if (guest) world.scene.add(guest);
     tone(renderer);

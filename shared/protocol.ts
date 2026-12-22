@@ -307,7 +307,7 @@ export type UseKind = 'door' | 'light' | 'thermostat' | 'hide' | 'window' | 'clo
   | 'lock';
 /** `id`: the target the phone outlined; the server takes it when it is still valid from the player's pose.
  *  `pitch` is ignored since M-019 (the target is the nearest usable object in front); kept for older clients. */
-export interface UseRequest { kind: UseKind; yaw: number; id?: string; pitch?: number; slot?: number }
+export interface UseRequest { kind: UseKind; yaw: number; id?: string; pitch?: number; slot?: number; /** With `place`: what the phone saw in that slot. */ item?: string }
 export interface Commands {
   probe: (reply: () => void) => void;
   navigate: (target: Destination, reply: (result: Result) => void) => void;

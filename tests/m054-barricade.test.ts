@@ -283,3 +283,44 @@ test('one Zara lure a round, the magazine or the coupon', () => {
   }
   assert.equal(seen.size, 2);
 });
+
+test('review: a plank begun on Andrei\'s door comes back at the flip, and the barricade works elsewhere', () => {
+  const t = start();
+  t.sebi(middle('kitchen'));
+  t.part('andrei', 'scandura');
+  t.part('andrei', 'cuie');
+  assert.equal(t.build().n, 2);
+  t.put('alex', landmarks.clothes);
+  t.inside.round.temperature = ACTS.horror;
+  t.run(2);
+  assert.deepEqual([t.build().n, t.build().door], [0, undefined]);
+  assert.deepEqual(t.snap().items!.things.filter((x) => ['scandura', 'cuie'].includes(x.kind) && !x.in).map((x) => [x.kind, roomAt(x)]).sort(), [['cuie', 'hall'], ['scandura', 'hall']]);
+  t.board('bath2');
+  assert.equal(t.build().door, 'bath2');
+  assert.ok(t.build().until);
+});
+
+test('review: with the thermostat in their arms a player still breaks out; a second tap on PLACE does not use the next item', () => {
+  const t = start();
+  t.sebi(landmarks.patrol.hall);
+  t.board('kitchen');
+  t.put('rada', near('kitchen'), buildPoint('barricade', undefined, undefined, 'kitchen'));
+  (t.session('rada') as { carrying?: string }).carrying = 'thermostat';
+  let n = 0;
+  while (!t.build().done && n++ < 9 * HZ) { t.hold('two', 'rada'); t.room.tick(); }
+  assert.ok(Math.abs(n - ITEMS.breakTicks) <= 3, n / HZ + ' s');
+  const s = start(), { p, at } = s.hallSide('gaming');
+  s.put('alex', p, at);
+  s.session('alex').items = ['scandura', 'moneda'];
+  const tap = { kind: 'place', yaw: s.session('alex').pose.yaw, id: placeId('barricade', 'gaming'), slot: 0, item: 'scandura' } as const;
+  s.room.use('one', tap);
+  s.room.use('one', tap);
+  assert.deepEqual([s.build().n, s.session('alex').items], [1, ['moneda']]);
+  assert.equal(s.snap().items!.clank, undefined);
+});
+/** Inside `door`'s room, by the door. */
+function near(door: string) {
+  const at = buildPoint('barricade', undefined, undefined, door);
+  for (let a = 0; a < 36; a++) { const p = { x: at.x + Math.cos(a / 18 * Math.PI) * .8, z: at.z + Math.sin(a / 18 * Math.PI) * .8 }; if (roomAt(p) === door && !blocked(p, DOORS)) return p; }
+  throw new Error('no floor inside ' + door);
+}
