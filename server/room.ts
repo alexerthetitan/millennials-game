@@ -975,7 +975,7 @@ export class Room {
       const sebi = this.sebi!.snapshot();
       // Caught with the thermostat: it falls where they stood, for anyone to pick up; out here it goes with them as far as the
       // door of Baia 2 (M-055, lockIn()).
-      if (session.carrying !== 'thermostat' || inRed(session.pose) || !['EjectPlayer', 'LockUp'].includes(sebi.state)) this.letFall(session);
+      if (!captive.keeps && (session.carrying !== 'thermostat' || inRed(session.pose) || !['EjectPlayer', 'LockUp'].includes(sebi.state))) this.letFall(session);
       session.pose = { x: captive.x, z: captive.z, yaw: captive.yaw ?? Math.atan2(-(sebi.x - captive.x), -(sebi.z - captive.z)) };
     }
     // Last of all: everybody stands where the screens will show them.
@@ -1196,6 +1196,9 @@ export class Room {
     if (on) this.aware.add(socket);
     else this.aware.delete(socket);
   }
+
+  /** M-061: a screen could not load Sebi's slap. */
+  slapless() { if (this.sebi) this.sebi.slapless = true; }
 
   /** M-045: the TV's scene after the credits has just scared them. */
   scaredAfter() {
@@ -1971,7 +1974,7 @@ export class Room {
         : Math.max(0, Math.ceil(this.left(droppedAt) / 1000));
       const frozen = this.phase === 'playing' && this.sebi?.frozen() === character;
       const locked = this.phase === 'playing' ? this.lockup?.state(character) : undefined;
-      const held = !frozen ? {} : { held: this.sebi?.lecture ? 'lecture' as const : 'ear' as const };
+      const held = !frozen ? {} : { held: this.sebi?.lecture ? 'lecture' as const : this.sebi?.slapping ? 'slap' as const : 'ear' as const };
       return [{ character, ack, connected: socket !== null, ...pose, ...(reconnect === undefined ? {} : { reconnect }), ...held,
         ...(device ? { device } : {}), ...(this.phase === 'loading' ? { ready: !!ready, ...(loaded ? { loaded } : {}) } : {}),
         ...(hidden && this.phase === 'playing' ? { hidden } : {}), ...(carrying && this.phase === 'playing' ? { carrying } : {}),

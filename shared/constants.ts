@@ -304,6 +304,10 @@ export const NOTEBOOK = { pages: 6, perRound: 2, sayTicks: 5 * HZ, calmTicks: 3 
  *  `on`: the whole thing. */
 export const SLAP = { on: true as boolean, horror: false as boolean, restTicks: 20 * HZ, safeTicks: 5 * HZ, miss: 1.2, slide: .5, turn: Math.PI / 4 } as const;
 
+/** M-061, before 16 °C a catch starts with a slap on the back of the head: the two stand still for `ticks`, then the ear (or the
+ *  sweater) as ever. For the picture only: he slides `slide` metres at most. `on`: the whole thing. */
+export const CATCH_SLAP = { on: true as boolean, ticks: 16, slide: .3 } as const;
+
 /** M-028: "Cine a dat drumul la căldură?" When Sebi finds a radiator open (or the living TV on), every phone gets
  *  `ticks` to vote; the result stays on the screens for `showTicks`. */
 /** `callTicks`: how long he goes after the one called before he gives up (a plain chase gives up in 6 s). */

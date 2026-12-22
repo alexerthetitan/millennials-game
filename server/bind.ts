@@ -102,6 +102,7 @@ export function bind(io: Hub, room: Room, url: string, qr: string,
       hosts.set(peer.id, who(peer));
       peer.on('disconnect', () => { hosts.delete(peer.id); room.prepared(peer.id, false); change(() => { editing.delete(peer.id); pausing.delete(peer.id); }); });
       peer.on('adita', (ready) => room.prepared(peer.id, ready === true));
+      peer.on('slapless', () => room.slapless());
       peer.on('scared', () => room.scaredAfter());
       peer.join('public');
       peer.emit('welcome', room.code, url, qr);
@@ -152,6 +153,7 @@ export function bind(io: Hub, room: Room, url: string, qr: string,
     peer.on('interact', (request) => { if (!still()) room.use(peer.id, request); });
     peer.on('ghost', (action) => { if (!still()) room.ghost(peer.id, action); });
     peer.on('adita', (ready) => { if (phones.has(peer.id)) room.prepared(peer.id, ready === true); });
+    peer.on('slapless', () => { if (phones.has(peer.id)) room.slapless(); });
     peer.on('device', (kind) => { if (room.device(peer.id, kind)) publish(); });
     peer.on('answer', (choice) => {
       if (still()) return;

@@ -1,4 +1,4 @@
-import { ACTS, CHECK, CYCLE, EJECT, HABIT, HEAR, HEAT, HUNT, HZ, ITEMS, LECTURE, LOCKUP, LURE, REDROOM, SEBI, SHUT, SNATCH, STAIRS, SWEEP, TALK, VOTE, HORROR, type Act, type Character } from '../shared/constants.ts';
+import { ACTS, CATCH_SLAP, CHECK, CYCLE, EJECT, HABIT, HEAR, HEAT, HUNT, HZ, ITEMS, LECTURE, LOCKUP, LURE, REDROOM, SEBI, SHUT, SNATCH, STAIRS, SWEEP, TALK, VOTE, HORROR, type Act, type Character } from '../shared/constants.ts';
 import { isPossessed, LINE_SECONDS, lineSeconds } from '../shared/voice-lines.ts';
 import { Lecture, TakeDeck } from './lecture.ts';
 import { Lockup } from './lockup.ts';
@@ -8,6 +8,7 @@ import { redPoints, type ThermostatPlace } from '../shared/level/red.ts';
 import { feeds } from '../shared/level/cameras.ts';
 import { distanceTo, freeNear, hideSpots, mountStand, RADIUS, spotRoom, standSpot } from '../shared/level/motion.ts';
 import type { Intent, Player, SebiSnapshot, SebiState } from '../shared/protocol.ts';
+import { CATCH_CLIP_TICKS } from '../shared/level/slap.ts';
 import { doorSide, route, sees } from './navigation.ts';
 import { routines } from './routines.ts';
 import type { ThermalRound } from './thermal.ts';
@@ -202,6 +203,13 @@ export class Sebi {
   private spared = new Map<Character, number>();
   private ejections = 0;
   private lectures = 0;
+  /** M-061: the slap a catch starts with: where they stand and look, `wrap`: it ends in the sweater, not at the ear; `line`: what
+   *  he says after it; `flip`: 16 °C came during it. */
+  private slap?: { player: Player; tick: number; wrap: boolean; line?: string; flip?: { spots: Point[]; tick: number } };
+  /** The same for the screens: until the clips have ended. */
+  private smack?: { victim: Character; tick: number };
+  /** M-061: a screen has no clips for it: he catches as he did before. */
+  slapless = false;
   /** Ticks left of the stare into the camera after the flip. */
   private stare = 0;
   private act: Act = 1;
@@ -520,6 +528,7 @@ export class Sebi {
 
   /** The round is won: his last word, back in his normal voice, over anything he was saying. */
   concede(now: number) {
+    this.slap = this.smack = undefined;
     this.line = { id: 'L24', n: ++this.lines, tick: now };
   }
 
@@ -669,7 +678,7 @@ export class Sebi {
   }
   /** The rolling pin, by whoever he has by the ear: he lets go and stands there, dizzy. */
   hit(who: Character | null) {
-    if (!who || this.state !== 'EjectPlayer' || !this.holding || this.target !== who) return false;
+    if (!who || this.state !== 'EjectPlayer' || !this.holding || this.slap || this.target !== who) return false;
     this.shake(ITEMS.hitSpareTicks);
     this.stunned = ITEMS.hitTicks;
     this.seen = [];
@@ -798,9 +807,20 @@ export class Sebi {
    *  end up face to face). */
   /** He has them (M-026 lecture cap): the ear and the lecture, or, for someone he already lectured this act, a sweater
    *  on the spot (slowed 20 s) and he leaves them be for as long. */
-  private catch(player: Player, world: World) {
+  private catch(player: Player, world: World, line?: string) {
     if (this.cycle === 'hunt' || this.sweep) this.huntCaught = true;
     this.caught.push(player.character);
+    const wrap = this.lectured.get(player.character) === world.round.act;
+    if (CATCH_SLAP.on && !this.slapless && world.round.act < 3 && !this.sweep) {
+      const now = world.round.elapsed;
+      this.slap = { player, tick: now, wrap, line };
+      this.smack = { victim: player.character, tick: now };
+      this.holding = true;
+      this.path = [];
+      this.pose.yaw = Math.atan2(-(player.x - this.pose.x), -(player.z - this.pose.z));
+      return;
+    }
+    if (line) this.say(line, world.round.elapsed, 0, 'urgent');
     // M-055: from 16 °C on, Baia 2; for who has had it, the end.
     if (world.round.act === 3) {
       const doomed = this.lockup.doomed(player.character);
@@ -810,7 +830,10 @@ export class Sebi {
       this.grab(player);
       return;
     }
-    if (this.lectured.get(player.character) !== world.round.act) { this.grab(player); return; }
+    if (!wrap) this.grab(player); else this.wrap(player, world);
+  }
+  /** The cap's sweater, on the spot. */
+  private wrap(player: Player, world: World) {
     const now = world.round.elapsed;
     this.sayFrom(this.pools.sweater, now, 'urgent');
     this.sweatered = player.character;
@@ -819,6 +842,22 @@ export class Sebi {
     // (In a hunt, resume() → carryOn() goes on hunting the others.)
     this.spared.set(player.character, now + HABIT.capSweaterTicks);
   }
+  /** M-061: the slap is over: now the ear or the sweater, and what he had to say. The flip, if it came meanwhile, is next, as with
+   *  anybody he had by the ear. */
+  private slapped(world: World) {
+    const { player, wrap, line, flip } = this.slap!;
+    this.slap = undefined;
+    if (line && !flip) this.say(line, world.round.elapsed, 0, 'urgent');
+    if (wrap) this.wrap(player, world);
+    else if (!flip) this.grab(player);
+    if (!flip) return;
+    this.flip(flip.spots, world.players);
+    // The stare ends when the screens' does.
+    this.stare = Math.max(1, this.stare - (world.round.elapsed - flip.tick));
+  }
+  /** Whom he is slapping. */
+  get slapping() { return this.slap?.player.character; }
+
   /** M-028: everyone he caught since the last call (the ear or the cap's sweater; not a lecture someone asked for). */
   private caught: Character[] = [];
   takeCaught() {
@@ -1169,8 +1208,11 @@ export class Sebi {
 
   /** The held player trails his footsteps, so they never stand inside a wall; in the lecture they stand in
    *  front of him, and into Baia 2 he pushes them. */
-  captive(): (Point & { character: Character; yaw?: number }) | undefined {
+  /** `keeps`: what they carry does not fall (the sweater never took it from them). */
+  captive(): (Point & { character: Character; yaw?: number; keeps?: boolean }) | undefined {
     if (!this.target) return;
+    // M-061: they stand as he caught them; only the picture turns.
+    if (this.slap) { const { character, x, z, yaw } = this.slap.player; return { character, x, z, yaw, keeps: this.slap.wrap }; }
     if (this.state === 'Lecture') return { character: this.target, ...landmarks.lecture.player };
     const guard = this.guard;
     if (this.state === 'LockUp' && guard?.stage === 'put') {
@@ -1197,6 +1239,12 @@ export class Sebi {
   /** `spots`: free hall floor to put him on if he stood in Andrei's room; `players`: where they stand now (he takes
    *  the spot farthest from them, never on top of someone the flip just put out in the hall). */
   flip(spots: Point[] = [redPoints.hall], players: Point[] = []) {
+    // M-061: a slap is finished first, except at the door that shuts for good now.
+    if (this.slap && [this.pose, this.slap.player].every((p) => roomAt(p) !== RED.door && distanceTo(p, doors.find((door) => door.id === RED.door)!.box) >= RADIUS)) {
+      this.slap.flip = { spots, tick: this.lastTick + 1 };
+      return;
+    }
+    this.slap = this.smack = undefined;
     this.resumeThermostat = false;
     this.held = this.guard = undefined;
     this.lockup.clear(this.lastTick);
@@ -1228,7 +1276,7 @@ export class Sebi {
   /** M-032: the group went up a floor. Whatever he was doing ends; he is a floor below and gets here in `ticks`,
    *  hunting. */
   follow(ticks: number = STAIRS.followTicks) {
-    this.sweep = this.held = this.pen = this.guard = undefined;
+    this.sweep = this.held = this.pen = this.guard = this.slap = this.smack = undefined;
     this.lockup.clear(this.lastTick);
     this.warned = this.blocked = this.shaken = false;
     this.resumeThermostat = this.holding = this.brewing = this.called = false;
@@ -1506,9 +1554,8 @@ export class Sebi {
       this.check = undefined;
       const found = world.found('red');
       if (found.length) {
-        this.say('L16', now, 0, 'urgent');
         this.startChase(found[0]);
-        this.catch(found[0], world);
+        this.catch(found[0], world, 'L16');
         return;
       }
       this.path = route(this.pose, redPoints.entry);
@@ -1690,9 +1737,8 @@ export class Sebi {
     if (!world.burned.includes(check.spot)) world.burned.push(check.spot);
     const found = world.found(check.spot);
     if (found.length) {
-      this.say('L16', world.round.elapsed, 0, 'urgent');
       this.startChase(found[0]);
-      this.catch(found[0], world);
+      this.catch(found[0], world, 'L16');
       return;
     }
     const next = check.queue.shift();
@@ -1793,6 +1839,12 @@ export class Sebi {
     this.lastTick = round.elapsed;
     this.locked = world.locked ?? [];
     this.barred = world.barred ?? [];
+    // M-061: both stand still.
+    if (this.smack && now - this.smack.tick >= CATCH_CLIP_TICKS) this.smack = undefined;
+    if (this.slap) {
+      if (now - this.slap.tick < CATCH_SLAP.ticks) return;
+      this.slapped(world);
+    }
     // M-055: out of the light, he hunts whoever held it.
     const quarry = this.guard?.stage === 'hunt' && world.players.find((p) => p.connected && p.character === this.guard!.quarry);
     this.prey = quarry ? [{ x: quarry.x, z: quarry.z }] : world.players.filter((p) => p.connected).map((p) => ({ x: p.x, z: p.z }));
@@ -1857,6 +1909,7 @@ export class Sebi {
       this.carryOn(world);
     }
     if (this.state === 'EjectPlayer' && !this.holding) this.chase(world);
+    if (this.slap) return;
     if (this.state === 'Lecture') this.lecturing(world);
     if (round.act === 3 && this.state === 'EjectPlayer' && this.holding && !this.blocked && ++this.led > LOCKUP.walkTicks) this.cutShort(world);
     if (this.holding && this.pull > 0) this.pull = Math.max(0, this.pull - 2);
@@ -2021,7 +2074,7 @@ export class Sebi {
       ...(this.pen && this.locked.includes(this.pen) ? { shut: this.pen } : {}), ...(this.bang.tick ? { bang: this.bang.tick } : {}),
       moving: this.path.length > 0 && !this.blocked && this.stunned <= 0 || stairs && here, alerts: this.alerts, speed: this.speed, nextAlert: this.nextAlert,
       visits: this.visits, seen: [...this.seen], ejections: this.ejections, lectures: this.lectures, target: this.target,
-      ...(check ? { check } : {}), ...(this.line ? { say: this.line } : {}),
+      ...(this.smack ? { slap: { ...this.smack } } : {}), ...(check ? { check } : {}), ...(this.line ? { say: this.line } : {}),
       ...(this.lure && this.state === 'Distracted' ? { lure: { kind: this.lure.kind, id: this.lure.id } } : {}),
       ...(this.reading ? { left: Math.ceil(this.remaining / HZ) } : {}),
       cycle: { phase: this.cycle, left: Math.ceil(this.cycleLeft / HZ) },

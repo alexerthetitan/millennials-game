@@ -156,7 +156,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let turning: (() => void) | undefined;
   let held = false;
   /** Why this player is held (M-030: the USE button says so). */
-  let heldBy: 'ear' | 'lecture' | undefined;
+  let heldBy: 'slap' | 'ear' | 'lecture' | undefined;
   let hidden: string | undefined;
   let inside: ReturnType<typeof targetInView> | undefined;
   const shelter = root.querySelector<HTMLElement>('#hiding')!;

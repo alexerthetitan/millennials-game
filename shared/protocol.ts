@@ -21,8 +21,8 @@ export interface Player extends Intent {
   ready?: boolean;
   /** On the loading screen: this phone has the flat and only waits for READY (M-036). */
   loaded?: boolean;
-  /** Sebi is walking this player out by the ear, or lecturing them. */
-  held?: 'ear' | 'lecture';
+  /** Sebi is walking this player out by the ear, or lecturing them. `slap` (M-061): he has just caught them. */
+  held?: 'slap' | 'ear' | 'lecture';
   /** The bed or wardrobe this player is hiding in. */
   hidden?: string;
   /** Sebi left a sweater on them: slowed for a few seconds. M-054: from 16 °C on there is no sweater, only `cold` legs. */
@@ -372,6 +372,8 @@ export interface Commands {
   loaded: () => void;
   /** M-039: this screen has Adiță and his scare ready (or not any more). */
   adita: (ready: boolean) => void;
+  /** M-061: the clips of Sebi's slap did not come: he catches without it for the rest of this round. */
+  slapless: () => void;
   /** M-045: his face has jumped at them after the credits. */
   scared: () => void;
 }
@@ -446,6 +448,8 @@ export interface SebiSnapshot extends Intent {
   speed: number;
   moving: boolean;
   seen: Character[];
+  /** M-061: he slaps `victim`, whom he caught at `tick`: until both clips have ended (`held` goes on to the ear before that). */
+  slap?: { victim: Character; tick: number };
   /** The hiding spot he is walking to or checking: `warn` is the second before everyone inside must hold their breath. */
   check?: { spot: string; phase: 'coming' | 'warn' | 'hold' };
   /** His latest voice line (id from the voice manifest) and its running number, so each is played once. */

@@ -2,6 +2,7 @@
 // server asks it again when the tap arrives. It reads the snapshot and nothing else.
 import { ACTS, HZ, PUZZLE, RATS, SLAP, SNATCH, type Character } from '../constants.ts';
 import type { Intent, Player, Snapshot } from '../protocol.ts';
+import { CATCH_CLIP } from '../players/catch/table.ts';
 import { SLAP_CLIP, type SlapSide } from '../players/slap/table.ts';
 import { doors, inRed, onStairs, type Point } from './apartment.ts';
 import { containerById, frontPoint } from './items.ts';
@@ -10,6 +11,9 @@ import { PADLOCK } from './stairs.ts';
 
 /** Ticks from the press to the hit, and to the end of both clips. */
 export const HIT_TICKS = Math.round((SLAP_CLIP.hit - SLAP_CLIP.start) * HZ), CLIP_TICKS = Math.ceil((SLAP_CLIP.end - SLAP_CLIP.start) * HZ);
+
+/** M-061: the same for Sebi's, from the catch. */
+export const CATCH_HIT_TICKS = Math.round((CATCH_CLIP.hit - CATCH_CLIP.start) * HZ), CATCH_CLIP_TICKS = Math.ceil((CATCH_CLIP.end - CATCH_CLIP.start) * HZ);
 
 /** Something else has the screens or the players' heads: a vote, a scare, a scene, a puzzle's round. */
 export function busy(state: Snapshot, horror: boolean) {
@@ -52,4 +56,9 @@ export function slapSide(by: Point, to: Intent): SlapSide {
 /** The slaps that land between two snapshots. A picture is drawn 100 ms after its snapshot came: so is this. */
 export function landing(before: Snapshot, now: Snapshot) {
   return (now.slaps ?? []).filter((s) => { const at = s.tick + HIT_TICKS + 2; return s.hit && before.tick < at && now.tick >= at; });
+}
+/** M-061: whom Sebi's hand meets between two snapshots, as late as the picture. */
+export function smacked(before: Snapshot, now: Snapshot): Character | undefined {
+  const slap = now.sebi?.slap, at = slap && slap.tick + CATCH_HIT_TICKS + 2;
+  return at !== undefined && before.tick < at && now.tick >= at ? slap!.victim : undefined;
 }

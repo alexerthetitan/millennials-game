@@ -4,7 +4,7 @@ import { HZ, LOCKUP, REDROOM, SEARCH, SHUT, SNATCH, type Character } from './con
 import { FRONT_OPEN, frontDoor, inRed, onStairs, RED, roomAt, doors } from './level/apartment.ts';
 import { digitSpot } from './level/digits.ts';
 import { hideout } from './level/hideouts.ts';
-import { landing } from './level/slap.ts';
+import { landing, smacked } from './level/slap.ts';
 import { floorOf, TOP } from './level/stairs.ts';
 import type { Snapshot } from './protocol.ts';
 import { containerById } from './level/items.ts';
@@ -63,6 +63,9 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
 
   // M-058: a slap that met its cheek. Sebi hears nothing of it.
   for (const { to } of landing(before, now)) { const at = now.players.find((p) => p.character === to); if (at) add('slap', near(ear, at, 8)); }
+  // M-061: Sebi's own, on whom he has caught.
+  const caught = smacked(before, now), him = caught && now.players.find((p) => p.character === caught);
+  if (him) add('slap', caught === me ? 1 : ear ? near(ear, him, 10) : .8);
 
   // M-027: furniture opened or shut (a slam is loud), a wrong part's clank, an item dropped on the floor.
   const items = now.items, prior = before.items;
