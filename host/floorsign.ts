@@ -16,7 +16,7 @@ export function createFloorSign(host: HTMLElement) {
   host.append(box);
   return {
     update(state: Snapshot) {
-      const s = state.stairs, show = !!s && s.floor > 0 && state.tick - s.since < SHOWN;
+      const s = state.stairs, show = !!s && s.floor > 0 && state.tick - s.since < SHOWN && s.lift?.from === undefined;
       if (box.hidden === !show) return;
       box.hidden = !show;
       if (!show) return;

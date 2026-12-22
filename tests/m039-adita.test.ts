@@ -18,7 +18,7 @@ import type { ThermalRound } from '../server/thermal.ts';
 type Session = { character: string | null; pose: Point & { yaw: number }; ghost?: boolean; hidden?: string; carrying?: string; items?: string[] };
 type Inside = { sessions: Map<string, Session>; round: ThermalRound; phase: string; closed: string[];
   red: { thermostat: string; found: string[] }; climb?: { floor: number; since: number; entered: boolean; spotted: boolean; anomaly?: string; adita: Drunk };
-  leave(s: Session, creak: boolean): void; arrive(floor: number): void; goUp(): void;
+  leave(s: Session, creak: boolean): void; arrive(floor: number): void; openTop(): void; goUp(): void;
   sebi: { state: string; pose: Point & { yaw: number }; coming: number; frozen(): string | undefined } };
 
 /** On `floor`'s landing with the thermostat, the way up open; Sebi parked. `ready`: a screen has Adiță. */
@@ -47,7 +47,7 @@ function climb(floor: number, { ready = true, characters = ['alex', 'rada'] } = 
     landing();
     const item = FLOORS[n - 1]?.item;
     if (item) session('alex').items = [item];
-    if (n === TOP) Object.assign(inside.climb!, { entered: true, spotted: true });
+    if (n === TOP) { inside.openTop(); park(); Object.assign(inside.climb!, { entered: true, spotted: true }); }
   };
   const up = () => { place('alex', { x: 9.6, z: stairPoints.up.z }, -Math.PI / 2); room.use('p0', { kind: 'up', yaw: -Math.PI / 2, id: 'stairs' }); };
   out();

@@ -163,6 +163,8 @@ export const stairwell = {
   spotted: 'Nu e acasă! Înapoi pe scară, încă un etaj',
   sebi: 'Sebi urcă pe scară!',
   lift: 'DEFECT',
+  /** M-052, before floor 23. */
+  inLift: 'E ceva în lift · deschideți-l', openLift: 'Deschide liftul',
   carried: 'Termostatul e la voi',
   goUp: 'Urcă pe scară', notHome: 'Asta nu e acasă',
   quiet: 'Papuci în picioare: nu te aude 30 s',

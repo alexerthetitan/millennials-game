@@ -14,6 +14,7 @@ import { plushCloth } from './decor/pictures.ts';
 import { plushSofa } from './decor/shapes.ts';
 import { canvas, prop } from './redroom.ts';
 import type { Snapshot } from './protocol.ts';
+import { cabinLamp, LIFT, liftDoors, liftLight, liftShake } from './adita/story.ts';
 import { stairwell as text } from './strings.ro.ts';
 
 type Ctx = CanvasRenderingContext2D;
@@ -25,7 +26,8 @@ export function timerLight(tick: number, since: number) {
   return t < STAIRS.lightOn ? 1 : .12;
 }
 
-const LAMP = { value: 1 };
+/** The landing's light, and the lamp in the lift's cabin (M-052). */
+const LAMP = { value: 1 }, CABIN = { value: 1 };
 
 // ── Pictures ─────────────────────────────────────────────────────────────────────────────────────────────────────
 /** A soft change from one colour to the other, in bands (`across`: left to right). */
@@ -41,17 +43,43 @@ const WALL_PICTURE = [new URL('./stairwell/stair_wall.jpg', import.meta.url).hre
 const FLOOR_PICTURE = [new URL('./stairwell/stair_floor_terrazzo.jpg', import.meta.url).href, new URL('./stairwell/stair_floor_terrazzo_phone.jpg', import.meta.url).href];
 const WALL_WIDE = 1.22, FLOOR_WIDE = .8;
 /** Two shut lift doors with a paper sign taped over them. */
-function lift(c: Ctx) {
+function lift(c: Ctx, sign = true) {
   c.fillStyle = '#3f4447'; c.fillRect(0, 0, 128, 256);
   for (const x of [8, 66]) {
     fade(c, x, 10, 27, 246, '#6d7478', '#959da1', true);
     fade(c, x + 27, 10, 27, 246, '#959da1', '#5f666a', true);
   }
+  if (!sign) return;
   c.save(); c.translate(64, 104); c.rotate(-.07);
   c.fillStyle = '#efe9d6'; c.fillRect(-48, -22, 96, 44);
   c.fillStyle = '#b3151d'; c.font = '800 23px system-ui, sans-serif'; c.textAlign = 'center'; c.fillText(text.lift, 0, 9);
   c.restore();
 }
+/** M-052: the same doors on the last landing: the sign is torn down its middle, one half on each. */
+function tornLift(c: Ctx) {
+  lift(c, false);
+  const edge = [3, 9, 4, 11, 6, 13, 5, 10, 3, 12, 6];
+  for (const side of [-1, 1]) {
+    c.save(); c.translate(64, 104); c.rotate(side < 0 ? -.05 : .09);
+    c.beginPath(); c.moveTo(side * 46, -22); c.lineTo(side * 46, 22);
+    for (let i = edge.length - 1; i >= 0; i--) c.lineTo(side < 0 ? -edge[i] + 2 : 15 - edge[i], -22 + 44 * i / (edge.length - 1));
+    c.closePath(); c.fillStyle = '#e6dfc8'; c.fill(); c.clip();
+    c.fillStyle = '#b3151d'; c.font = '800 23px system-ui, sans-serif'; c.textAlign = 'center'; c.fillText(text.lift, 0, 9);
+    c.restore();
+    c.save(); c.translate(64 + side * 44, 83 + side * 3); c.fillStyle = '#b9a77a'; c.fillRect(-6, -3, 12, 8); c.restore();
+  }
+}
+/** The cabin's walls: dull metal under one weak lamp. `back`: with its light on it. */
+const metal = (back: boolean) => (c: Ctx) => {
+  fade(c, 0, 0, 64, 128, '#7f8f8a', '#2f3534');
+  if (back) for (let r = 26; r > 2; r -= 3) { c.fillStyle = 'rgba(214,245,228,.09)'; c.beginPath(); c.arc(32, 16, r, 0, 7); c.fill(); }
+  c.fillStyle = 'rgba(10,14,14,.35)';
+  for (const y of [42, 86]) c.fillRect(0, y, 64, 1);
+  if (!back) c.fillRect(32, 0, 1, 128);
+  // Scratches.
+  c.fillStyle = 'rgba(190,205,200,.16)';
+  for (let i = 0; i < 26; i++) c.fillRect(i * 37 % 64, i * 53 % 122, 1, 2 + i * 7 % 9);
+};
 /** The enamel floor number. */
 const number = (label: string) => (c: Ctx) => {
   c.fillStyle = '#e9e4d2'; c.fillRect(0, 0, 160, 160);
@@ -87,18 +115,19 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
   const landing = new THREE.Group();
   group.add(landing);
   /** TV: the timer light scales the materials' colours; phones: a uniform, so the torch still finds the paint. */
-  const lit: { material: THREE.MeshBasicMaterial; base: THREE.Color }[] = [];
-  function hallMaterial(options: THREE.MeshBasicMaterialParameters) {
+  const lit: { material: THREE.MeshBasicMaterial; base: THREE.Color; by: typeof LAMP }[] = [];
+  /** `by`: the light that is on it. */
+  function hallMaterial(options: THREE.MeshBasicMaterialParameters, by = LAMP) {
     const material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, ...options });
     if (phone) {
       material.onBeforeCompile = (shader) => {
         torchPatch(shader);
-        shader.uniforms.stairLamp = LAMP;
+        shader.uniforms.stairLamp = by;
         shader.fragmentShader = shader.fragmentShader.replace('uniform float torch;', 'uniform float torch;\nuniform float stairLamp;')
           .replace('outgoingLight += diffuseColor.rgb * torch', 'outgoingLight *= stairLamp * 0.62;\n\toutgoingLight += diffuseColor.rgb * torch');
       };
       material.customProgramCacheKey = () => 'stair-lamp';
-    } else lit.push({ material, base: material.color.clone().multiplyScalar(NIGHT_TV) });
+    } else lit.push({ material, base: material.color.clone().multiplyScalar(NIGHT_TV), by });
     return material;
   }
   const put = (parent: THREE.Object3D, geometry: THREE.BufferGeometry, material: THREE.Material, x: number, y: number, z: number, ry = 0, rx = 0) => {
@@ -135,7 +164,16 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
   const door0 = frontDoor.x, door1 = frontDoor.x + frontDoor.w, lintel = 2.13;
   // North wall around the doorway (.012 in front of the flat's own door frame's plane), then west, south, floor, ceiling.
   const north = Z + .012;
-  put(landing, plane(east - door1, H, (east - door1) / WALL_WIDE), wall, (door1 + east) / 2, H / 2, north);
+  // Around the lift too (M-052): its cabin is behind the wall, outside the flat.
+  const liftX = 9.35, gate = .455, liftTop = 2.03;
+  const bit = (from: number, to: number, low: number, high: number) => {
+    const g = plane(to - from, high - low), uv = g.getAttribute('uv');
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, (from + uv.getX(i) * (to - from) - door1) / WALL_WIDE, (low + uv.getY(i) * (high - low)) / H);
+    put(landing, g, wall, (from + to) / 2, (low + high) / 2, north);
+  };
+  bit(door1, liftX - gate, 0, H);
+  bit(liftX + gate, east, 0, H);
+  bit(liftX - gate, liftX + gate, liftTop, H);
   put(landing, plane(door0 - X, H, (door0 - X) / WALL_WIDE), wall, (X + door0) / 2, H / 2, north);
   put(landing, plane(door1 - door0, H - lintel, .4, .18), hallMaterial({ color: '#9a9276' }), (door0 + door1) / 2, (H + lintel) / 2, north);
   // In front of the flat's skirting, which came 12 mm through it as a white strip (M-050).
@@ -159,19 +197,36 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
   parts.push({ at: [east + 1.4, .95 + 1.4 * rise / run, middle], size: [3.3, .05, .06], color: '#7a3b22', tilt: slope });
   parts.push({ at: [east - .02, .5, middle], size: [.07, 1, .07], color: '#7a3b22' });
   for (let i = 0; i < 9; i++) parts.push({ at: [east + .15 + i * .3, .45 + (.15 + i * .3) * rise / run, middle], size: [.025, .9, .025], color: '#2f3b36' });
-  const liftX = 9.35;
   parts.push({ at: [liftX, 2.07, north + .03], size: [1.0, .1, .08], color: '#2f3335' }, { at: [liftX - .48, 1, north + .03], size: [.07, 2.05, .08], color: '#2f3335' },
     { at: [liftX + .48, 1, north + .03], size: [.07, 2.05, .08], color: '#2f3335' }, { at: [liftX + .6, 1.1, north + .02], size: [.1, .17, .04], color: '#20262a' });
   put(landing, solid(parts), hallMaterial({ vertexColors: true, side: THREE.FrontSide }), 0, 0, 0);
-  // Two halves over black: they open once, in one of Adiță's endings (M-039). Each slides behind itself, into its outer
-  // edge (there is no room in the wall for it).
-  const liftArt = hallMaterial({ map: picture(128, 256, lift) });
-  put(landing, plane(.9, 2.02), new THREE.MeshBasicMaterial({ color: '#010101' }), liftX, 1.01, north + .012);
-  for (const side of [-1, 1]) {
-    const half = plane(.45, 2.02), uv = half.getAttribute('uv');
-    for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) / 2 + (side < 0 ? 0 : .5));
-    put(landing, half.translate(-side * .225, 0, 0), liftArt, liftX + side * .45, 1.01, north + .02);
-  }
+  // Its two leaves hang behind the wall. On the last landing they slide apart (M-052), on the others they never open.
+  const liftArt = picture(128, 256, lift), tornArt = picture(256, 512, (c) => { c.scale(2, 2); tornLift(c); });
+  const doorsLook = hallMaterial({ map: liftArt });
+  const leaves = [-1, 1].map((side) => {
+    const half = plane(.47, 2.05), uv = half.getAttribute('uv');
+    // Their outer 2 cm are behind the frame.
+    for (let i = 0; i < uv.count; i++) uv.setX(i, side < 0 ? Math.max(0, uv.getX(i) * .47 - .02) / .9 : Math.min(.45, uv.getX(i) * .47) / .9 + .5);
+    return put(landing, half, doorsLook, liftX + side * .235, 1.025, north - .014 - (side > 0 ? .002 : 0));
+  });
+  // The cabin behind them, 1.0 m wide, 1.12 m deep, 2.2 m high.
+  const cabin = new THREE.Group(), deep = 1.12, tall = 2.2;
+  cabin.position.set(liftX, 0, north - .02);
+  landing.add(cabin);
+  const inside = (options: THREE.MeshBasicMaterialParameters) => hallMaterial({ side: THREE.FrontSide, ...options }, CABIN);
+  const panel = inside({ map: picture(64, 128, metal(false)) });
+  put(cabin, plane(1, tall), inside({ map: picture(64, 128, metal(true)) }), 0, tall / 2, -deep);
+  put(cabin, plane(deep, tall), panel, -.5, tall / 2, -deep / 2, Math.PI / 2);
+  put(cabin, plane(deep, tall), panel, .5, tall / 2, -deep / 2, -Math.PI / 2);
+  put(cabin, plane(1, deep + .03), inside({ color: '#2a2623' }), 0, .004, -deep / 2 + .015, 0, -Math.PI / 2);
+  put(cabin, plane(1, deep), inside({ color: '#59635f' }), 0, tall, -deep / 2, 0, Math.PI / 2);
+  put(cabin, solid([{ at: [0, .9, -deep + .035], size: [.9, .04, .03], color: '#8d9693' }, { at: [-.4, .9, -deep + .012], size: [.03, .03, .03], color: '#5d6462' },
+    { at: [.4, .9, -deep + .012], size: [.03, .03, .03], color: '#5d6462' }]), inside({ vertexColors: true }), 0, 0, 0);
+  // Its lamp, weak and greenish, and the call button on the panel beside the doors.
+  const tube = new THREE.MeshBasicMaterial({ color: '#d8ffe6' });
+  put(cabin, plane(.34, .16), tube, 0, tall - .008, -deep / 2, 0, Math.PI / 2);
+  const button = new THREE.MeshBasicMaterial({ color: '#ff5a22' });
+  const call = put(landing, plane(.045, .045), button, liftX + .6, 1.12, north + .042);
   const signs = ['P', '1', '2', '3', '23', 'P'].map((label) => picture(160, 160, number(label)));
   const sign = hallMaterial({ map: signs[0] });
   put(landing, plane(.4, .4), sign, 8.53, 1.75, north + .015);
@@ -189,6 +244,9 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
   // Darker towards the middle, in ten steps.
   const under = picture(128, 64, (c) => { c.fillStyle = 'rgba(0,0,0,.2)'; for (let i = 0; i < 10; i++) c.fillRect(i, i, 128 - 2 * i, 64 - 2 * i); });
   put(sofa, plane(2.5, 1.1), hallMaterial({ map: under, transparent: true, opacity: .6, depthWrite: false, side: THREE.FrontSide }), 0, .012, -.06, 0, -Math.PI / 2);
+
+  // The shape of the lift's doors, for the USE outline.
+  const liftShape = new THREE.BoxGeometry(.9, 2.02, .03).translate(liftX, 1.01, north + .02);
 
   // ── The front door's leaf: it hangs from its hinge and swings out against the landing's west wall ──────────────
   const pivot = new THREE.Group();
@@ -210,6 +268,7 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
 
   // ── The top floor's anomalies, the grandmother's TV ────────────────────────────────────────────────────────────
   const shapes = new Map<string, THREE.BufferGeometry>();
+  shapes.set('lift:lift', liftShape);
   shapes.set('up:stairs', new THREE.BoxGeometry(run * 3, rise * 3, flight).translate(east + run * 1.5, rise * 1.5, stairPoints.up.z));
   const odd = new Map(ANOMALIES.map((a) => {
     const draw = a.id === 'portrait' ? decor.texture('smiley') : a.id === 'clock' ? picture(128, 60, clock) : picture(128, 384, oddDoor);
@@ -237,11 +296,16 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
   textures.push(...puzzles.textures);
 
   let floorNow: number | undefined, themeNow: Theme | undefined, anomaly: string | undefined, setRoom: RoomId | undefined, open = 0, last = 0, lamp = 1;
+  /** The snapshots' ticks in seconds, made smooth between two of them; 0: nothing has begun. */
+  let time = 0;
 
   function update(state: Snapshot, now: number) {
     const s = state.stairs;
     // The door leaf eases open (a slow creak) and shut.
     const dt = Math.min(.1, (now - last) / 1000);
+    const tick = state.tick / HZ;
+    time += Math.min(.2, (now - last) / 1000);
+    time = !last || Math.abs(tick - time) > .4 ? tick : time + (tick - time) * .06;
     last = now;
     open = Math.max(0, Math.min(1, open + (state.closed.includes(FRONT_OPEN) ? dt : -dt) / .9));
     pivot.rotation.y = -open * open * (3 - 2 * open) * 1.62;
@@ -252,11 +316,23 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
       if (floorNow === HOME) decor.release();
     }
     sofa.visible = s?.floor === TOP;
+    // M-052: the lift: its doors, its cabin, and the landing's light while he comes out of it.
+    const lift = s?.lift, from = lift?.from, t = from === undefined ? undefined : time - from / HZ, doors = liftDoors(t);
+    const shake = lift && t === undefined ? liftShake(s.since, time - s.since / HZ) : 0;
+    cabin.visible = !!lift;
+    call.visible = !!lift;
+    button.color.set(t !== undefined && t < LIFT.doorsTo ? '#ffc59a' : '#ff5a22').multiplyScalar(phone ? 1 : .7);
+    if (doorsLook.map !== (lift ? tornArt : liftArt)) doorsLook.map = lift ? tornArt : liftArt;
+    leaves.forEach((leaf, i) => { const side = i ? 1 : -1; leaf.position.x = liftX + side * (.235 + .425 * doors) + shake * (i ? 1 : .6); });
+    CABIN.value = lift ? cabinLamp(t, !!state.calm) : 0;
+    tube.color.set('#d8ffe6').multiplyScalar(CABIN.value * (phone ? 1 : .8));
     anomaly = s?.floor === TOP ? s.anomaly : undefined;
-    const level = s ? timerLight(state.tick, s.since) : 1;
+    // The timer starts again when he is out.
+    const scripted = t === undefined ? undefined : liftLight(t, !!state.calm);
+    const level = !s ? 1 : scripted ?? timerLight(state.tick, Math.max(s.since, from === undefined ? 0 : from + LIFT.light * HZ));
     lamp = level;
     LAMP.value = level;
-    for (const { material, base } of lit) material.color.copy(base).multiplyScalar(level);
+    for (const { material, base, by } of lit) material.color.copy(base).multiplyScalar(by.value);
     bulb.color.set('#fff0c0').multiplyScalar(level);
     setTheme(themeNow, themeNow === 'gore' ? flickerLevel(now, state.calm && STEADY_DIM.floor) : 1);
     const tv = state.items?.oldTv;
@@ -292,5 +368,5 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
     for (const texture of textures) texture.dispose();
     for (const shape of shapes.values()) shape.dispose();
   }
-  return { group, landing, shapes, pictures: Promise.all(loading), tell: puzzles.tell, parlour: puzzles.parlour, textures, get lamp() { return lamp; }, update, show, prepare, rest, bare, dispose, get climbing() { return floorNow !== undefined; }, get home() { return floorNow === undefined || floorNow === HOME; } };
+  return { group, landing, shapes, pictures: Promise.all(loading), tell: puzzles.tell, parlour: puzzles.parlour, textures, get lamp() { return lamp; }, /** M-052: the lamp in the lift. */ get cabin() { return CABIN.value; }, get clock() { return time; }, update, show, prepare, rest, bare, dispose, get climbing() { return floorNow !== undefined; }, get home() { return floorNow === undefined || floorNow === HOME; } };
 }

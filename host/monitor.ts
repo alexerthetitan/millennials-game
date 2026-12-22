@@ -28,12 +28,16 @@ import type { Playing } from './win/video.ts';
 import type { Character } from '../shared/constants.ts';
 import { apartmentSources } from '../shared/level/sources.ts';
 import type { AditaShow } from '../shared/adita/show.ts';
+import { liftShot } from '../shared/adita/story.ts';
+import { RED } from '../shared/level/apartment.ts';
 
 /** M-039: ms from the wall being ready to loading Adiță (after the win scene's people have begun). */
 const ADITA_AFTER = 6000;
 
 /** The camera that becomes the win scene's (its room is where the scene is). */
 const LIVING = feeds.findIndex((feed) => feed.id === 'living');
+/** On the climb this one is the landing's. */
+const LANDING = feeds.findIndex((feed) => feed.id === RED.door);
 
 type Region = { x: number; y: number; w: number; h: number };
 
@@ -43,8 +47,8 @@ interface Backend {
   name: 'webgpu' | 'webgl';
   renderer: ThreeRenderer;
   kit?: TvKit;
-  /** New size or preset. */
-  configure(quality: Quality, regions: readonly Region[], width: number, height: number): void;
+  /** New size or preset. `solo`: only this feed is on the screen, in its region; the others keep their pictures. */
+  configure(quality: Quality, regions: readonly Region[], width: number, height: number, solo?: number): void;
   /** Draw feed `index` (its rooms are shown). `offscreen`: through the kept target (always on WebGPU). */
   /** `focus`: the feed that gets the heavy effects (WebGPU, M-025 step 6); WebGL draws every feed alike. */
   draw(index: number, region: Region, offscreen: boolean, focus: boolean): void;
@@ -76,7 +80,7 @@ async function webgpuBackend(canvas: HTMLCanvasElement, world: ReturnType<typeof
   world.setSkyGain(SKY_GAIN);
   return {
     name: 'webgpu', renderer, kit: gpuKit,
-    configure: (quality, regions, width, height) => wall.configure(quality, regions, width, height),
+    configure: (quality, regions, width, height, solo) => wall.configure(quality, regions, width, height, solo),
     draw: (index, _region, _offscreen, focus) => wall.draw(index, focus),
     finish: () => wall.present(),
     lens() { /* Its effects read the camera itself. */ },
@@ -206,6 +210,8 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   const regions: Region[] = [];
   let full = true;
   let aimedAct = 1, aimedStairs = false;
+  /** M-052: the landing over the whole screen, while Adiță comes out of its lift: the picture it is taken from. */
+  let shot: ReturnType<typeof liftShot>;
   let wasOffscreen = false;
   let captured = false;
 
@@ -223,13 +229,13 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       const y = Math.round(row * height / 3);
       const w = Math.round((column + 1) * width / 3) - x;
       const h = Math.round((row + 1) * height / 3) - y;
-      regions[i] = !filming ? { x, y, w, h } : i === LIVING ? { x: 0, y: 0, w: width, h: height } : { x: 0, y: 0, w: 1, h: 1 };
+      regions[i] = shot && i === LANDING ? { x: 0, y: 0, w: width, h: height } : !filming ? { x, y, w, h } : i === LIVING ? { x: 0, y: 0, w: width, h: height } : { x: 0, y: 0, w: 1, h: 1 };
       if (filming) return;
-      cameras[i].aspect = w / h;
+      cameras[i].aspect = shot && i === LANDING ? width / height : w / h;
       cameras[i].updateProjectionMatrix();
     });
     if (filming) cameras[LIVING].aspect = width / height;
-    backend.configure(quality, regions, width, height);
+    backend.configure(quality, regions, width, height, shot && LANDING);
     full = true; // the targets were resized: every tile must be drawn again before any is skipped
   }
 
@@ -318,14 +324,26 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       }
       previous = now;
       const state = clock.sample(now);
-      if (state.act !== aimedAct || !!state.stairs !== aimedStairs) {
+      const next = liftShot(state.stairs, state.tick);
+      const cut = next !== shot, wide = !!next !== !!shot;
+      shot = next;
+      if (wide) resize();
+      if (cut || state.act !== aimedAct || !!state.stairs !== aimedStairs) {
         // The flip moves Andrei's camera behind the red door.
         aimedAct = state.act;
         aimedStairs = !!state.stairs;
         feeds.forEach((feed, i) => {
           const { x, z, tx, tz } = feedView(feed, state.act, aimedStairs);
           cameras[i].position.set(x, CAMERA.height, z);
+          cameras[i].fov = CAMERA.fov;
           cameras[i].lookAt(tx, CAMERA.aimHeight, tz);
+          if (shot && i === LANDING) {
+            cameras[i].position.set(shot.x, shot.y, shot.z);
+            // Framed for 16:9: a narrower screen sees the same width.
+            cameras[i].fov = 2 * Math.atan(Math.tan(shot.fov * Math.PI / 360) * Math.max(1, 16 / 9 / cameras[i].aspect)) * 180 / Math.PI;
+            cameras[i].lookAt(shot.tx, shot.ty, shot.tz);
+          }
+          cameras[i].updateProjectionMatrix();
           cameras[i].updateMatrixWorld();
         });
         full = true;
@@ -342,15 +360,17 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       world.scene.updateMatrixWorld();
       const offscreen = chosen.keeps(quality, !!world.model);
       if (offscreen !== wasOffscreen) { wasOffscreen = offscreen; full = true; }
-      focus = nextFocus(state, rooms, focus, now);
+      focus = shot ? { index: LANDING, since: now } : nextFocus(state, rooms, focus, now);
+      if (shot) chosen.lens(cameras[LANDING], regions[LANDING].h);
       canvas.dataset.focus = String(focus.index);
       for (const [index] of cameras.entries()) {
         const stride = index !== focus.index && chosen.name === 'webgpu' ? quality.others ?? quality.stride : quality.stride;
         if (offscreen && !full && (index + frames) % stride) continue;
-        world.showRoom(feeds[index].id);
+        if (shot && index !== LANDING) continue;
+        world.showRoom(feeds[index].id, shot && index === LANDING ? shot : undefined);
         if (guest) {
           // One camera is enough for the shaders; its lamp must be on for the shadow's (too faint to see).
-          guest.visible = index === LIVING;
+          guest.visible = index === (shot ? LANDING : LIVING);
           if (guest.visible && !world.keyLight.intensity) { world.keyLight.intensity = 1e-6; world.keyLight.shadow.autoUpdate = true; }
         }
         if (warmFrames > 0 && index !== focus.index && chosen.name === 'webgpu') chosen.draw(index, regions[index], offscreen, true);
@@ -363,7 +383,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       chosen.finish(quality, offscreen);
       // M-028: a recap moment is due: copy its room's tile right after the wall was drawn (same task, so the
       // drawing buffer still holds it).
-      const moment = recorder?.due(now);
+      const moment = shot ? undefined : recorder?.due(now);
       if (moment !== undefined) {
         recorder!.take(canvas, regions[moment], now);
         const costs = recorder!.costs();
@@ -373,7 +393,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       // M-029: the red room (someone alone in it) or Sebi on a ceiling, shown large.
       inset.frame(state, canvas, regions);
       canvas.dataset.insetMs = inset.cost().toFixed(2);
-      paint(state);
+      paint(state, !!shot);
       canvas.dataset.frame = String(++frames);
       canvas.dataset.calls = String(chosen.calls());
       // Main-thread ms per frame spent drawing the wall (mean of the last 60 frames): the TV's CPU cost.

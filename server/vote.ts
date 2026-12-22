@@ -42,6 +42,8 @@ export class Ballot {
 
   /** A poll is up (voting or showing its result). */
   get busy() { return !!this.poll; }
+  /** Nobody is called: the lift before floor 23 comes first (M-052). */
+  drop() { this.poll = undefined; }
 
   start(now: number, reason: Reason, candidates: Character[], voters: Character[], { room, culprit }: { room?: string; culprit?: Character } = {}) {
     if (this.poll || candidates.length < 2) return false;

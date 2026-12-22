@@ -223,7 +223,8 @@ export function createGpuWall(renderer: THREE.WebGPURenderer, scene: THREE.Scene
     screenPipeline = new THREE.RenderPipeline(renderer, (vec4 as AnyNode)(seen.rgb.add(grain), 1));
     screenPipeline.outputColorTransform = false;
   }
-  function configure(quality: Quality, list: readonly Region[], width: number, height: number) {
+  /** `solo`: only this feed is on the screen; the others keep their pictures. */
+  function configure(quality: Quality, list: readonly Region[], width: number, height: number, solo?: number) {
     const fx = effectsOf(quality.name, location.search);
     const rebuild = !effects || JSON.stringify(fx) !== JSON.stringify(effects);
     effects = fx;
@@ -241,7 +242,7 @@ export function createGpuWall(renderer: THREE.WebGPURenderer, scene: THREE.Scene
       feed.plane.scale.set(w, h, 1);
       feed.plane.updateMatrixWorld();
       // M-037: the win scene is one feed over the whole screen; the others have no tile then.
-      feed.plane.visible = w > 1;
+      feed.plane.visible = solo === undefined ? w > 1 : i === solo;
       if (rebuild) build(feed, fx);
     });
     if (rebuild) buildScreen(fx);

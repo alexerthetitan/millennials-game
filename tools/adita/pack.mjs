@@ -33,6 +33,8 @@ const PROFILES = {
   phone: { head: { size: 1024 }, scare: { size: 1024, fine: true, rdo: 1.5 }, body: { size: 512 }, small: { size: 256 } },
 };
 const CLIPS = ['CrawlStairs', 'MxArgue1', 'MxTalk2', 'LiftScene', 'Scare'];
+/** The scene after the credits plays this one from the same file (host/win/after.ts). */
+const TV_CLIPS = [...CLIPS, 'PassedOut'];
 const wanted = process.argv.slice(2);
 const work = mkdtempSync(join(tmpdir(), 'adita-pack-'));
 let n = 0;
@@ -57,7 +59,7 @@ for (const [profile, maps] of Object.entries(PROFILES)) {
   const triangles = count();
   for (const clip of root.listAnimations()) {
     clip.setName(clip.getName().replace(/^Adita_/, ''));
-    if (!CLIPS.includes(clip.getName())) { clip.dispose(); continue; }
+    if (!(profile === 'tv' ? TV_CLIPS : CLIPS).includes(clip.getName())) { clip.dispose(); continue; }
     for (const channel of clip.listChannels()) {
       if (channel.getSampler().getInterpolation() === 'CUBICSPLINE') linear(doc, channel.getSampler(), channel.getTargetPath() === 'rotation');
     }

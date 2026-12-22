@@ -22,7 +22,7 @@ import { playerLoader } from './players/rig.ts';
 import { createDoors, type Doors } from './doors.ts';
 import { loadAdita, type Adita } from './adita/model.ts';
 import { loadGranny, type Granny } from './granny/model.ts';
-import { mouthAt } from './adita/story.ts';
+import { liftLine, mouthAt } from './adita/story.ts';
 
 const palette = { ...COLORS, sebi: '#ff406e' };
 /** Grey a dropped player's character is blended toward. */
@@ -566,7 +566,8 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     if (last) update(last);
     stairs?.rest();
   }
-  function showRoom(id: RoomId) {
+  /** `eye`: nobody who stands right in front of it is in its picture (M-052). */
+  function showRoom(id: RoomId, eye?: { x: number; z: number }) {
     // From the flip on, Andrei's camera is the red room's: nothing of the flat is in its picture.
     const behind = horror && id === RED.door, out = behind && !!stairs?.climbing;
     // M-032: during the climb it is the stairwell's, looking in through the open front door.
@@ -583,7 +584,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
       red.thermostat.visible = propRoom !== undefined && (propRoom === id || seen.has(propRoom));
     }
     npc.group.visible = npcRoom === id;
-    for (const [character, { group }] of characters) group.visible = locations.get(character) === id;
+    for (const [character, { group }] of characters) group.visible = locations.get(character) === id && !(eye && Math.hypot(group.position.x - eye.x, group.position.z - eye.z) < .75);
     piles.forEach((pile, i) => { pile.visible = pileRooms[i] !== undefined && seen.has(pileRooms[i]!); });
     for (const stream of streams.values()) stream.mesh.visible = stream.on && seen.has(stream.room);
     props.show(seen);
@@ -746,21 +747,20 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     it.done();
     return undefined;
   }
-  /** His own clock: the ticks, made smooth between two snapshots. */
-  let drunkClock = 0, drunkAt = 0;
   function drunkUpdate(state: Snapshot) {
     if (!drunk) return;
-    const view = state.stairs?.adita, seen = !!view && view.place !== 'above' && view.place !== 'far' && view.place !== 'inside';
-    drunk.root.visible = seen;
-    if (!seen) { drunkAt = 0; return; }
-    const now = roundNow(), tick = state.tick / HZ;
-    drunkClock += Math.min(.2, (now - drunkAt) / 1000);
-    if (!drunkAt || Math.abs(tick - drunkClock) > .4) drunkClock = tick;
-    else drunkClock += (tick - drunkClock) * .06;
-    drunkAt = now;
-    const { line } = view;
-    drunk.update(view.place, { t: drunkClock - state.stairs!.since / HZ, lamp: stairs!.lamp,
-      mouth: line ? mouthAt(line.id, drunkClock - line.tick / HZ) : 0 });
+    const view = state.stairs?.adita, lift = state.stairs?.lift, clock = stairs!.clock;
+    // M-052: on the last landing he is in the lift from the start, behind its doors.
+    drunk.root.visible = !!lift || !!view && view.place !== 'above' && view.place !== 'far' && view.place !== 'inside';
+    if (!drunk.root.visible) return;
+    if (lift) {
+      const t = lift.from === undefined ? 0 : Math.max(0, clock - lift.from / HZ), said = liftLine(t);
+      drunk.scene({ t, lamp: stairs!.lamp, cabin: stairs!.cabin, mouth: said ? mouthAt(said.id, said.since) : 0 });
+      return;
+    }
+    const { line } = view!;
+    drunk.update(view!.place, { t: clock - state.stairs!.since / HZ, lamp: stairs!.lamp,
+      mouth: line ? mouthAt(line.id, clock - line.tick / HZ) : 0 });
   }
   let disposed = false;
   function dispose() {

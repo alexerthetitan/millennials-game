@@ -1,4 +1,5 @@
 import { COLORS, HZ, NOTEBOOK, REDROOM, ROUND, type Character } from '../shared/constants.ts';
+import { liftLine } from '../shared/adita/story.ts';
 import { adita, monitor, notebook, redDoor, ro, roomNames, stairwell, voice } from '../shared/strings.ro.ts';
 import { heaters, RED, roomAt } from '../shared/level/apartment.ts';
 import { redObjective, whoKnows } from '../shared/highlight.ts';
@@ -372,7 +373,8 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     ctx.restore();
   }
 
-  return (state: Snapshot) => {
+  /** `wide`: the landing fills the screen (M-052): only what is said is written on it. */
+  return (state: Snapshot, wide = false) => {
     const date = new Date();
     const stamp = [date.getHours(), date.getMinutes(), date.getSeconds()].map(two).join(':');
     const remaining = timer(state.tick, state.extra);
@@ -393,7 +395,7 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     // M-026: in an act 3 hunt the cameras lose him; no caption on a feed either (it would give his room away: the
     // phones still hear him, positioned).
     const speaking = npc && state.tick < captionUntil && !lost(state) ? roomAt(npc) : undefined;
-    const drunk = state.stairs?.adita?.line;
+    const lift = state.stairs?.lift?.from, drunk = lift === undefined ? state.stairs?.adita?.line : liftLine((state.tick - lift) / HZ);
     drunkSaid = drunk ? adita.lines[drunk.id] ?? '' : '';
     const mistake = state.stairs?.mistake;
     slip = mistake && state.tick - mistake.tick < 2.5 * HZ ? { room: roomAt(mistake),
@@ -404,12 +406,24 @@ export function createOverlay(canvas: HTMLCanvasElement) {
       debug && npc?.seen.length, ...roster, [...hiding].join(), [...away].join(), state.windows.join(), npc?.left, state.knock && state.tick - state.knock.tick < 2 * HZ && state.knock.tick,
       speaking && said, state.act, state.red?.thermostat, state.red?.found.length,
       state.heat?.open.join(), JSON.stringify(state.heat?.thermostat), state.heat?.thermostat.shown && state.tick % 10 < 6,
-      state.players.find((p) => p.carrying === 'thermostat')?.character, JSON.stringify(state.stairs), npc?.away, haunted(state)].join('|');
+      state.players.find((p) => p.carrying === 'thermostat')?.character, JSON.stringify(state.stairs), npc?.away, haunted(state), wide, drunkSaid].join('|');
     if (key === previous) return;
     previous = key;
     night = state.act === 3;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     const scale = Math.min(canvas.width / 1920, canvas.height / 1080);
+    if (wide) {
+      if (!drunkSaid) return;
+      const middle = canvas.width / scale / 2, foot = canvas.height / scale - 90, line = adita.name + ': ' + drunkSaid;
+      ctx.save();
+      ctx.scale(scale, scale);
+      ctx.font = face(42);
+      const long = ctx.measureText(line).width + 72;
+      pill(middle - long / 2, foot - 40, long, 80, '#07101ad9', 18);
+      text(line, middle, foot, 42, cream, 'center');
+      ctx.restore();
+      return;
+    }
     const w = canvas.width / 3 / scale;
     const h = canvas.height / 3 / scale;
     ctx.save();

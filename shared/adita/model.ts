@@ -6,7 +6,7 @@ import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { contactShadow, disposeShadow } from '../sebi/body.ts';
 import { turnBone } from '../sebi/talk.ts';
-import { crawl, FOOT, LIFT_SPOT, liftPose, SCARE, STEP, type AditaPlace } from './story.ts';
+import { crawl, FOOT, LIFT, LIFT_SCENE, LIFT_SPOT, liftPose, SCARE, STEP, type AditaPlace } from './story.ts';
 
 export type AditaProfile = 'tv' | 'phone';
 const FILES = {
@@ -87,7 +87,7 @@ export interface AditaSight {
 const LIGHT = { phone: { on: 1, off: .22, glow: 0 }, tv: { on: 1.25, off: .45, glow: .4 } } as const;
 
 /** The crawl's knees and hands are a few cm deep in the steps (measured over the clip): this much up, m. */
-const LIFT = .025;
+const RAISE = .025;
 
 export type Adita = Awaited<ReturnType<typeof loadAdita>>;
 export async function loadAdita(profile: AditaProfile, renderer: object, transcoder: string) {
@@ -133,6 +133,15 @@ export async function loadAdita(profile: AditaProfile, renderer: object, transco
     for (const [bone, q] of rest) q.copy(bone.quaternion);
   }
 
+  function shine(level: number) {
+    for (const m of materials) {
+      m.color.copy(m.userData.base as THREE.Color).multiplyScalar(level);
+      m.emissive.setScalar(m.map ? light.glow * level : 0);
+    }
+  }
+  const lit = (lamp: number) => light.off + (light.on - light.off) * lamp;
+  const hips = new THREE.Vector3(), length = scene.getClip().duration;
+
   return {
     root, meshes, materials,
     get textures() { return materials.flatMap((m) => m.map ? [m.map] : []); },
@@ -140,6 +149,7 @@ export async function loadAdita(profile: AditaProfile, renderer: object, transco
       parts.get('EyesScare')!.visible = false;
       parts.get('EyesClosed')!.visible = false;
       shadow.visible = place === 'lift';
+      shadow.position.x = shadow.position.z = 0;
       let breath = 0;
       if (place === 'lift') {
         root.position.set(LIFT_SPOT.x, 0, LIFT_SPOT.z);
@@ -151,11 +161,11 @@ export async function loadAdita(profile: AditaProfile, renderer: object, transco
         root.rotation.y = Math.PI / 2;
         if (place === 'steps') {
           const { time, next, up, bump } = crawl(t);
-          root.position.set(FOOT.x + up * STEP.run, up * STEP.rise + bump + LIFT, FOOT.z);
+          root.position.set(FOOT.x + up * STEP.run, up * STEP.rise + bump + RAISE, FOOT.z);
           pose([[crawling, time, 1 - next], [again, 0, next]]);
           breath = 1;
         } else {
-          root.position.set(FOOT.x, LIFT, FOOT.z);
+          root.position.set(FOOT.x, RAISE, FOOT.z);
           pose([[crawling, 0, 1]]);
           breath = 2.2;
         }
@@ -168,11 +178,32 @@ export async function loadAdita(profile: AditaProfile, renderer: object, transco
         turnBone(model, bones.Head, k * 1.3, 0, 0);
       }
       it.shape('MouthOpen', mouth);
-      const level = light.off + (light.on - light.off) * lamp;
-      for (const m of materials) {
-        m.color.copy(m.userData.base as THREE.Color).multiplyScalar(level);
-        m.emissive.setScalar(m.map ? light.glow * level : 0);
+      shine(lit(lamp));
+    },
+    /** M-052: `t` seconds since the lift's button was pressed (0: he sits behind its doors). The clip carries him from the
+     *  cabin to the sofa: the model stays where it is. `cabin`: the lamp in there. */
+    scene({ t, mouth, lamp, cabin }: AditaSight & { cabin: number }) {
+      root.position.set(LIFT_SCENE.x, 0, LIFT_SCENE.z);
+      root.rotation.y = 0;
+      parts.get('EyesScare')!.visible = false;
+      parts.get('EyesClosed')!.visible = t >= LIFT.eyes;
+      pose([[scene, Math.max(0, Math.min(length, t)), 1]]);
+      // Asleep: his chest rises, slowly. He lies along the wall, on his back.
+      const k = t > LIFT.eyes ? Math.min(1, (t - LIFT.eyes) / 2) * 1.3 * (1 - Math.cos((t - LIFT.eyes) * Math.PI * 2 / 5.2)) : 0;
+      if (k) {
+        turnBone(model, bones.Spine, 0, 0, k * .5);
+        turnBone(model, bones.Chest, 0, 0, k);
+        turnBone(model, bones.UpperChest, 0, 0, k * .5);
+        turnBone(model, bones.Head, 0, 0, -k * 1.6);
       }
+      it.shape('MouthOpen', mouth);
+      root.updateMatrixWorld(true);
+      root.worldToLocal(bones.Hips.getWorldPosition(hips));
+      shadow.visible = t < LIFT.walk + 3.6;
+      shadow.position.set(hips.x, shadow.position.y, hips.z);
+      // From the cabin's lamp into the landing's light.
+      const out = Math.max(0, Math.min(1, (hips.z + .2) / .5));
+      shine(lit(cabin * .75) * (1 - out) + lit(lamp) * out);
     },
     dispose() {
       disposeShadow(shadow);

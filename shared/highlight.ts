@@ -54,6 +54,7 @@ export function useLabel(target: { kind: UseKind | 'hide' } | undefined, hidden:
   if (target?.kind === 'take' || target?.kind === 'page') return controls.take;
   if (target?.kind === 'hang') return controls.hang;
   if (target?.kind === 'exit') return controls.exit;
+  if (target?.kind === 'lift') return controls.openUp;
   return target?.kind === 'hide' ? controls.hide : controls.use;
 }
 
@@ -87,6 +88,8 @@ export function redObjective(state: Pick<Snapshot, 'red' | 'players'> & Partial<
   if (!red) return '';
   // M-032: the climb, except while the thermostat lies on the floor; at home the usual lines are right again.
   const stairs = state.stairs;
+  // M-052: whatever is in the lift comes first, and while it comes out there is nothing to do.
+  if (stairs?.lift && !stairs.lift.open) return stairs.lift.from === undefined ? stairwell.inLift : '';
   if (stairs && stairs.floor < HOME && red.thermostat !== 'floor') {
     const { floor, here, all } = stairs, theme = floorOf(floor);
     if (stairs.gate) return stairwell.up;

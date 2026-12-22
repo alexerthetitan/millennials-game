@@ -30,6 +30,7 @@ import { ACTS, HABIT, HZ, ITEMS, NOTEBOOK, REDROOM, RUN } from '../shared/consta
 import { inRed, RED } from '../shared/level/apartment.ts';
 import { CAMERA, feeds, feedView } from '../shared/level/cameras.ts';
 import { HOME, PUZZLE_ROOM } from '../shared/level/stairs.ts';
+import { standStill } from '../shared/adita/story.ts';
 import { FRONT_OPEN, NO_DOORS, onStairs } from '../shared/level/apartment.ts';
 import { createGrannySound } from '../shared/granny/sound.ts';
 import { createVoice } from '../shared/voice.ts';
@@ -463,7 +464,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   function intent() {
     // A ghost watches through the cameras and does not walk; an open menu (laptop) stops the keys too.
     // Paused: the TV is in its F2 furniture editor (M-025), the round stands still.
-    if (!online || held || hidden || ghost || leaf.open || latest.paused || !menu.hidden || upright() || document.hidden) return { x: 0, z: 0, yaw };
+    if (!online || held || hidden || ghost || leaf.open || latest.paused || !menu.hidden || upright() || document.hidden
+      || standStill(latest.stairs?.lift, latest.tick)) return { x: 0, z: 0, yaw };
     // Keys walk quietly (just under the running tilt of the joystick); Shift runs.
     const ku = pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft');
     const kv = pressed('KeyW', 'ArrowUp') - pressed('KeyS', 'ArrowDown');
@@ -895,7 +897,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       : selected.kind === 'red' ? controls.redDoor : selected.kind === 'exit' ? controls.leave
       : selected.kind === 'take' ? controls.takeThermostat : selected.kind === 'hang' ? controls.hangUp
       : selected.kind === 'clue' ? controls.touch
-      : selected.kind === 'up' ? stairwell.goUp : selected.kind === 'anomaly' ? stairwell.notHome
+      : selected.kind === 'lift' ? stairwell.openLift : selected.kind === 'up' ? stairwell.goUp : selected.kind === 'anomaly' ? stairwell.notHome
       : closed ? controls.open : controls.close));
     root.dataset.target = action ? action.kind + ':' + (selected?.id ?? pocket[picked!]) : selected ? selected.kind + ':' + selected.id + ':' + state : '';
     use.disabled = !selected && !action || !!occupant || working && !action;

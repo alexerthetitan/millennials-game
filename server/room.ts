@@ -9,12 +9,12 @@ import { Advice, Ballot, type Reason } from './vote.ts';
 import { Director } from './horror.ts';
 import { Drunk } from './adita.ts';
 import { Scares, scaresOn } from './scares.ts';
-import { placeOn } from '../shared/adita/story.ts';
+import { hitAt, LIFT, LIFT_CLEAR, offWay, placeOn, standStill, type LiftView } from '../shared/adita/story.ts';
 import { LINE_SECONDS } from '../shared/voice-lines.ts';
 import { MODES, modeById, type Mode } from '../shared/modes.ts';
 import { allTargets, BARRICADE_DOOR, BLEED_ROOM, buildPoint, containerById, fusePoint, TRAP_ROOM, type BuildId, type ItemKind } from '../shared/level/items.ts';
 import { CHARACTERS, CHECK, degreeTicksFor, GHOST, HABIT, HEAT, HZ, ITEMS, LOADING_MS, LURE, NOTEBOOK, PUZZLE, REDROOM, RESERVE_MS, RUN, STAIRS, STARS, WALK_SPEED, type Character } from '../shared/constants.ts';
-import { CLOTHES_FROM, doors, FRONT_OPEN, furniture, heaters, inRed, landmarks, mountPoint, NO_DOORS, onStairs, RED, roomAt, rooms, spawns, stairPoints, type Point, type RoomId } from '../shared/level/apartment.ts';
+import { CLOTHES_FROM, doors, FRONT_OPEN, furniture, heaters, inRed, LANDING, landmarks, mountPoint, NO_DOORS, onStairs, RED, roomAt, rooms, spawns, stairPoints, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { inSweep, openLeaves, SWING_MS } from '../shared/level/swing.ts';
 import { approach, blocked, canHide, freeNear, distanceTo, doorsInReach, exitSpot, fixturesInReach, move, nearby, pieceRoom, RADIUS, stepAside, targetsInView, throughWall,
   windowInReach, type Scene } from '../shared/level/motion.ts';
@@ -31,6 +31,9 @@ const freshStat = (): Stat => ({ room: 'sebi', on: true, tape: 0, carried: false
 /** M-039: `adita`: the drunk on this climb's landings. */
 interface Climb { floor: number; since: number; entered: boolean; spotted: boolean; looped: boolean; anomaly?: Anomaly['id'];
   adita: Drunk;
+  /** M-052, the last landing: Adiță in its lift (undefined: no screen had him when they came), and whether the door of 23 was
+   *  opened (see openTop()). */
+  lift?: LiftView; opened?: boolean;
   /** M-042: this floor's puzzle, its last mistake, how many of them brought Sebi closer. */
   puzzle?: Puzzle; mistake?: MistakeView; hurried: number;
   home?: { closed: string[]; windows: string[]; open: RoomId[]; openedAt: [RoomId, number][]; openedBy: [RoomId, Character][]; items: Items; clothes: { id: number; x: number; z: number; since: number }[] } }
@@ -463,6 +466,7 @@ export class Room {
     const target = request.id === undefined ? options[0]
       : options.find((o) => o.id === request.id && o.kind === request.kind);
     if (target?.kind === 'adita') { if (request.kind === 'adita') this.climb?.adita.use(this.round.elapsed); }
+    else if (target?.kind === 'lift') { if (request.kind === 'lift') this.press(); }
     else if (target?.kind === 'page') { if (request.kind === 'page') this.takePage(player, target.id); }
     else if (target?.kind === 'talk') { if (request.kind === 'talk') this.talk(player); }
     // A tap on the way out only works once the ice is broken; before that the door is held (see leaving()).
@@ -498,7 +502,7 @@ export class Room {
 
   /** `id`: which door, when several are in reach (the USE target); defaults to the nearest. */
   /** `aimed`: use() already checked that this target is in front of the player. */
-  interact(socket: string, kind: Exclude<UseKind, 'hide' | 'talk' | 'exit' | 'adita' | 'page'>, id?: string, aimed = false) {
+  interact(socket: string, kind: Exclude<UseKind, 'hide' | 'talk' | 'exit' | 'adita' | 'page' | 'lift'>, id?: string, aimed = false) {
     const player = this.find(socket)?.[1];
     if (this.phase !== 'playing' || !player?.character || player.hidden || player.ghost) return;
     if (this.sebi?.frozen() === player.character) return;
@@ -600,7 +604,7 @@ export class Room {
       sebi: this.sebi?.approachable ? this.sebi.snapshot() : undefined, heat: { open: this.open, thermostat: this.stat },
       items: this.items.view(this.round.elapsed), full: (player?.items?.length ?? 0) >= ITEMS.slots,
       stairs: this.climb && { floor: this.climb.floor, gate: this.gate, anomaly: this.climb.anomaly, spotted: this.climb.spotted, puzzle: this.climb.puzzle?.view(),
-        adita: this.climb.adita.view(this.round.elapsed) } };
+        adita: this.climb.adita.view(this.round.elapsed), ...(this.climb.floor === TOP ? { lift: this.climb.lift } : {}) } };
   }
 
   /** "Ia-l la vorbă": the player asks for a lecture, to keep Sebi busy in the kitchen. */
@@ -610,7 +614,7 @@ export class Room {
     if (me) this.sebi?.talk(me);
   }
 
-  private apply(player: Session, kind: Exclude<UseKind, 'hide' | 'talk' | 'exit' | 'adita' | 'page'>, id?: string, aimed = false) {
+  private apply(player: Session, kind: Exclude<UseKind, 'hide' | 'talk' | 'exit' | 'adita' | 'page' | 'lift'>, id?: string, aimed = false) {
     const { light } = nearby(player.pose);
     const reach = doorsInReach(player.pose);
     const door = (reach.find((d) => d.id === id) ?? reach[0])?.id;
@@ -727,7 +731,7 @@ export class Room {
 
   /** M-029 step 1: the horror act's director changes the flat where nobody is looking. */
   private changes() {
-    if (!this.sebi || !this.ejects) return;
+    if (!this.sebi || !this.ejects || this.atLift) return;
     const now = this.round.elapsed;
     this.director.tick({
       now, act: this.round.act, hunting: this.sebi.hunting || this.sebi.aloft, sebiRoom: this.sebi.room,
@@ -785,6 +789,7 @@ export class Room {
       this.sebi?.concede(this.round.elapsed);
     }
     if (this.phase !== 'playing') return;
+    const rooted = !!this.climb && standStill(this.climb.lift, this.round.elapsed);
     for (const player of this.sessions.values()) {
       player.moved = 0;
       if (!player.input || !player.socket || this.round.elapsed - (player.lastInput ?? 0) > HZ / 4) continue;
@@ -795,9 +800,11 @@ export class Room {
       if (player.ghost) {
         // A ghost drifts through doors, shut or open, at a walk, and makes no sound.
         const drift = WALK_SPEED / HZ * GHOST.speed;
-        player.pose = { ...move(player.pose, x * drift, z * drift, this.climb ? [NO_DOORS, FRONT_OPEN] : [NO_DOORS]), yaw };
+        player.pose = { ...move(player.pose, x * drift, z * drift, this.closed.includes(FRONT_OPEN) ? [NO_DOORS, FRONT_OPEN] : [NO_DOORS]), yaw };
         continue;
       }
+      // M-052: he stands there with his head down: nobody walks, until the light is back.
+      if (rooted) { player.pose = { ...player.pose, yaw }; continue; }
       const step = WALK_SPEED / HZ * ((player.sweaterUntil ?? 0) > this.round.elapsed ? HABIT.sweaterSlow : 1)
         * (player.carrying === 'thermostat' ? REDROOM.carrySlow : 1);
       const from = player.pose;
@@ -814,7 +821,8 @@ export class Room {
     this.itemsTick();
     this.climbing();
     const locked = this.locked;
-    this.sebi?.tick({ round: this.round, closed: this.closed, locked, dark: this.dark, windows, burned: this.burned, noises: this.noises,
+    // M-052: he does not come up before the door of 23 is open.
+    if (!this.atLift) this.sebi?.tick({ round: this.round, closed: this.closed, locked, dark: this.dark, windows, burned: this.burned, noises: this.noises,
       chance: this.chance, lures: this.lures(), fix: (lure) => this.fix(lure),
       players: this.players().filter((p) => !p.hidden && !p.ghost), found: (spot) => this.found(spot),
       hiding: (character) => [...this.sessions.values()].find((s) => s.character === character)?.hidden,
@@ -982,7 +990,7 @@ export class Room {
    *  (its item in someone's bag; on the top floor, that someone went in to look). */
   private get gate() {
     const c = this.climb, living = this.living();
-    if (!c || c.floor === HOME || !living.length || this.sebi?.frozen()) return false;
+    if (!c || this.atLift || c.floor === HOME || !living.length || this.sebi?.frozen()) return false;
     if (!living.every((s) => onStairs(s.pose)) || !living.some((s) => s.carrying === 'thermostat')) return false;
     const item = floorOf(c.floor)?.item;
     return item ? living.some((s) => s.items?.includes(item)) : c.floor !== TOP || c.entered;
@@ -1014,7 +1022,9 @@ export class Room {
       c.home = { closed: this.closed.filter((id) => id !== 'sebi'), windows: this.windows, open: this.open, openedAt: [...this.openedAt], openedBy: [...this.openedBy], items: this.items, clothes: this.clothes };
     }
     Object.assign(c, { floor, since: now, entered: false, spotted: false, puzzle: undefined, mistake: undefined, hurried: 0 });
-    c.adita.move(placeOn(floor), now);
+    // M-052: once per climb there is something in the lift of the last landing.
+    if (floor === TOP && !c.opened && this.aware.size) c.lift = {};
+    c.adita.move(floor !== TOP || !c.opened && !c.lift ? placeOn(floor) : c.opened ? undefined : 'inside', now);
     const others = ANOMALIES.filter((a) => a.id !== c.anomaly);
     c.anomaly = floor === TOP ? others[Math.floor(Math.random() * others.length)].id : undefined;
     this.water.clear();
@@ -1033,7 +1043,7 @@ export class Room {
     } else {
       // Another flat: every door open but the red one, nothing in it but this floor's item.
       const theme = floorOf(floor);
-      this.closed = [RED.door, FRONT_OPEN];
+      this.closed = [RED.door, ...floor === TOP && !c.opened ? [] : [FRONT_OPEN]];
       this.shutBefore = this.slam = undefined;
       this.windows = [];
       this.open = [];
@@ -1052,10 +1062,67 @@ export class Room {
       s.pose = { ...spots[n++ % spots.length], yaw: 0 };
       s.hidden = s.input = s.valve = s.exiting = s.slipped = s.checked = undefined;
     }
-    this.sebi?.follow(this.solo ? STAIRS.followSoloTicks : STAIRS.followTicks);
+    this.sebi?.follow(this.followTicks);
     const theme = floorOf(floor)?.id;
     c.puzzle = theme && puzzleOf(theme, now);
     this.confide();
+    this.scares.held = this.atLift;
+    if (this.atLift) this.ballot.drop();
+    if (floor === TOP && !c.lift) this.openTop();
+  }
+
+  // ── M-052: Adiță in the lift before floor 23 ───────────────────────────────────────────────────────────────────
+  private get followTicks() { return this.solo ? STAIRS.followSoloTicks : STAIRS.followTicks; }
+  /** They stand before the shut door of 23: something is in the lift, or he is on his way to the sofa. */
+  private get atLift() { return !!this.climb?.lift && !this.climb.opened; }
+
+  /** The lift's button. Whoever is first; anybody after them changes nothing. */
+  private press() {
+    const lift = this.climb?.lift;
+    if (!lift || !this.atLift || lift.from !== undefined) return;
+    this.climb!.lift = { from: this.round.elapsed };
+    this.climb!.adita.move(undefined, this.round.elapsed);
+  }
+
+  /** The door of 23 opens: the one place that does it, once per climb. From here on Sebi is on his way up. */
+  private openTop() {
+    const c = this.climb;
+    if (!c || c.floor !== TOP || c.opened) return;
+    c.opened = true;
+    if (c.lift) c.lift = { ...c.lift, open: true };
+    this.closed.push(FRONT_OPEN);
+    this.scares.held = false;
+    this.sebi?.follow(this.followTicks);
+  }
+
+  /** Every tick on the shut landing. It goes by its ticks alone: whoever leaves, drops out or presses nothing. */
+  private lifting(living: Session[]) {
+    const c = this.climb!, now = this.round.elapsed;
+    // The clock stands still for them: LIFT.alone of waiting at most, and the scene.
+    this.round.extra++;
+    if (c.lift!.from === undefined && now - c.since >= LIFT.alone * HZ) this.press();
+    const from = c.lift!.from;
+    if (from === undefined) return;
+    const at = (seconds: number) => now === from + Math.round(seconds * HZ);
+    const hit = hitAt({ noScares: !scaresOn() });
+    if (hit !== undefined && at(hit) && this.scares.mayHit('adita')) this.scares.record('adita', now);
+    if (at(LIFT.aside)) this.makeWay(living);
+    if (now >= from + LIFT.open * HZ) this.openTop();
+  }
+
+  /** In the black: whoever stands before the lift, on his way to the sofa or against it is put beside it, on the nearest
+   *  free place. (Two of the four places where they arrive are in his way.) */
+  private makeWay(living: Session[]) {
+    for (const s of living) {
+      if (offWay(s.pose) >= LIFT_CLEAR) continue;
+      const others = living.filter((o) => o !== s).map((o) => o.pose);
+      let best: Point | undefined, near = Infinity;
+      for (let x = LANDING.x; x < LANDING.x + LANDING.w; x += .1) for (let z = LANDING.z; z < LANDING.z + LANDING.d; z += .1) {
+        const to = { x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100 }, d = Math.hypot(to.x - s.pose.x, to.z - s.pose.z);
+        if (d < near && offWay(to) >= LIFT_CLEAR + .05 && !blocked(to, this.closed) && others.every((o) => Math.hypot(o.x - to.x, o.z - to.z) >= 2 * RADIUS)) { best = to; near = d; }
+      }
+      if (best) s.pose = { ...best, yaw: s.pose.yaw };
+    }
   }
 
   // ── M-042: a puzzle on each floor ──────────────────────────────────────────────────────────────────────────────
@@ -1150,6 +1217,7 @@ export class Room {
     if (!c) return;
     const living = this.living(), now = this.round.elapsed;
     if (living.some((s) => !onStairs(s.pose))) c.entered = true;
+    if (this.atLift) { this.lifting(living); return; }
     const said = this.sebi?.snapshot().say;
     c.adita.tick(now, living.some((s) => onStairs(s.pose)),
       !!this.sebi?.lecture || !!said && now < said.tick + (LINE_SECONDS[said.id] ?? 3) * HZ);
@@ -1186,7 +1254,7 @@ export class Room {
       ...(item && living.some((s) => s.items?.includes(item)) ? { found: true } : {}),
       ...(c.anomaly ? { anomaly: c.anomaly } : {}), ...(c.spotted ? { spotted: true } : {}), ...(c.looped ? { looped: true } : {}),
       ...(c.puzzle ? { puzzle: c.puzzle.view() } : {}), ...(c.mistake ? { mistake: c.mistake } : {}),
-      adita: c.adita.view(this.round.elapsed) };
+      adita: c.adita.view(this.round.elapsed), ...(c.floor === TOP && c.lift ? { lift: c.lift } : {}) };
   }
 
   /** Holding USE on the red room's door (before the ice is broken it takes REDROOM.exitTicks without letting go). */

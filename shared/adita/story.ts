@@ -95,7 +95,9 @@ export const LIFT = { doorsFrom: .4, doorsTo: 1.6, dark: 5.9, still: 6.6, hit: 7
   walk: 11.9, sleep: 16.6, eyes: 17.9, open: 20,
   /** Before the press, seconds since they came: the first thud, then one every `gap`; from `often` every `rush`; at `alone`
    *  the lift opens by itself. */
-  first: 2, gap: [4, 7], often: 25, rush: [1.1, 1.9], alone: 40 } as const;
+  first: 2, gap: [4, 7], often: 25, rush: [1.1, 1.9], alone: 40,
+  /** Metres from the doors' middle at which USE opens them. */
+  reach: 1.75 } as const;
 /** `from`: the tick of the press. `open`: the scene is over, the door of 23 stands open (he sleeps on the sofa). */
 export interface LiftView { from?: number; open?: true }
 /** Where his model stands for the whole scene (the clip carries him), and the lift's middle on the landing's north wall. */
@@ -103,6 +105,11 @@ export const LIFT_SCENE = { x: 9.35, z: 10.33 } as const;
 /** His face comes this many seconds after the press; never in a room with the scares switched off. */
 export const hitAt = (state: { noScares?: boolean }) => state.noScares ? undefined : LIFT.hit;
 
+/** Nobody walks: from just before the hit until the light is back. */
+export function standStill(lift: LiftView | undefined, tick: number) {
+  const t = lift?.from === undefined ? -1 : (tick - lift.from) / HZ;
+  return t >= LIFT.still && t < LIFT.light;
+}
 /** How far the doors are open, 0 to 1. */
 export const liftDoors = (t: number | undefined) => t === undefined ? 0 : smooth((t - LIFT.doorsFrom) / (LIFT.doorsTo - LIFT.doorsFrom));
 /** The landing's light, 0 to 1; undefined: the timer's as ever. `calm`: slowly. */

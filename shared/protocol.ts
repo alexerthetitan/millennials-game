@@ -277,6 +277,8 @@ export type UseKind = 'door' | 'light' | 'thermostat' | 'hide' | 'window' | 'clo
   | 'page'
   /** M-032: the flight up (everyone goes), and the top floor's anomaly. */
   | 'up' | 'anomaly'
+  /** M-052: the button of the lift on the last landing. */
+  | 'lift'
   /** M-039: a word with Adiță. */
   | 'adita'
   /** M-042: the padlock: opens the keypad on the phone (the code itself goes through `unlock`). */

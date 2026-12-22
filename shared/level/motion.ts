@@ -1,7 +1,7 @@
 import type { UseKind } from '../protocol.ts';
 import { HEAT, HIDE, LECTURE, LURE, REDROOM, ROUND, STAIRS } from '../constants.ts';
 import { ANOMALIES, TOP, VISITORS } from './stairs.ts';
-import { talkPoint } from '../adita/story.ts';
+import { LIFT, LIFT_SCENE, talkPoint } from '../adita/story.ts';
 import { CLOTHES_FROM, doors, FRONT_OPEN, NO_DOORS, fromRed, frontDoor, landingWalls, onStairs, stairPoints, furniture, heaters, inRed, landmarks, mounts, RED, roomAt, rooms, taps, toRed, walls, windows,
   type Point, type Rect, type RoomId } from './apartment.ts';
 import { inSweep, openLeaves } from './swing.ts';
@@ -170,7 +170,7 @@ export interface Scene {
   /** M-027: the bag is full (no pick targets). */
   full?: boolean;
   /** M-032: the climb, from the front door opening until the thermostat hangs at home. */
-  stairs?: Pick<StairsView, 'floor' | 'gate' | 'anomaly' | 'spotted'> & Pick<StairsView, 'adita' | 'puzzle'>;
+  stairs?: Pick<StairsView, 'floor' | 'gate' | 'anomaly' | 'spotted'> & Pick<StairsView, 'adita' | 'puzzle' | 'lift'>;
   selected?: string;
 }
 
@@ -328,6 +328,10 @@ export function targetsInView(pos: Point, yaw: number, scene: Scene = {}) {
   const stairs = scene.stairs;
   if (stairs?.gate && onStairs(pos) && Math.hypot(stairPoints.up.x - pos.x, stairPoints.up.z - pos.z) <= STAIRS.reach) {
     consider('up', 'stairs', stairPoints.up.x, stairPoints.up.z);
+  }
+  // M-052: something is in the lift of the last landing.
+  if (stairs?.lift && stairs.lift.from === undefined && onStairs(pos) && Math.hypot(LIFT_SCENE.x - pos.x, LIFT_SCENE.z - pos.z) <= LIFT.reach) {
+    consider('lift', 'lift', LIFT_SCENE.x, LIFT_SCENE.z);
   }
   // M-039: a word with Adiță, only when he would answer and there is nothing else to do here: his score is worse than any.
   const drunk = stairs?.adita?.free && onStairs(pos) ? talkPoint(stairs.adita.place) : undefined;
