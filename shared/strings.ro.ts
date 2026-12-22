@@ -154,7 +154,7 @@ export const stairwell = {
   climb: (n: number) => 'Urcă pe scară cu termostatul · etajul ' + n + '/3',
   /** M-042: the item and where it is. */
   find: (n: number, goal: string) => 'Etajul ' + n + '/3 · ' + goal,
-  goals: { unicorn: 'papucii de casă sunt în biroul din Camera lui Marică', bunica: 'telecomanda Bunicii e pe măsuța ei din Sufragerie', gore: 'cheia de la boiler e în dulapul cu lacăt din Hol' },
+  goals: { unicorn: 'papucii de casă sunt în Baie, pe WC', bunica: 'telecomanda Bunicii e pe măsuța ei din Sufragerie', gore: 'cheia de la boiler e în dulapul cu lacăt din Hol' },
   back: (n: number) => 'Etajul ' + n + '/3 · înapoi pe scară cu termostatul',
   wait: (here: number, all: number) => 'Toți pe scară, cu termostatul · ' + here + '/' + all,
   up: 'Toți sunt aici · USE pe scară, în sus',

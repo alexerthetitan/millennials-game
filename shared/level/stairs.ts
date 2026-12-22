@@ -6,7 +6,7 @@ import type { Point, RoomId } from './apartment.ts';
 export interface Floor { id: 'unicorn' | 'bunica' | 'gore'; item: ItemKind; spawns: readonly string[] }
 /** Floors 1–3. `spawns`: the one place its item is in (M-042: the objective names it, the floor's puzzle guards it). */
 export const FLOORS: readonly Floor[] = [
-  { id: 'unicorn', item: 'papuci', spawns: ['gamingDesk'] },
+  { id: 'unicorn', item: 'papuci', spawns: ['bathToilet'] },
   { id: 'bunica', item: 'bunica', spawns: ['coffeeTable'] },
   { id: 'gore', item: 'boiler', spawns: ['shoeCabinet2'] },
 ];
@@ -15,9 +15,10 @@ export const FLOORS: readonly Floor[] = [
  *  door during the adverts (radians). */
 export const GRANNY = { id: 'bunica:chair', x: 10.08, z: 2.85, box: { x: 9.83, z: 2.6, w: .5, d: .5 }, tv: { x: 10.31, z: 1.97, y: .45 }, turn: 2.36 } as const;
 /** M-042, floor 3: the cupboard with the padlock (a container id), and the rooms whose wall may hold a digit of its code:
- *  every one but the hall, where the cupboard is, and Andrei's, behind the red door. */
+ *  not the hall, where the cupboard is, nor Andrei's, behind the red door, nor the two farthest ones (the climb must not
+ *  get longer). */
 export const PADLOCK = 'shoeCabinet2';
-export const DIGIT_ROOMS = ['living', 'kitchen', 'bath', 'bath2', 'sebi', 'gaming'] as const satisfies readonly RoomId[];
+export const DIGIT_ROOMS = ['living', 'kitchen', 'bath', 'sebi'] as const satisfies readonly RoomId[];
 /** Floor 0 is our flat with its door open; `TOP` looks like home but is not; `HOME` is the real one. */
 export const TOP = FLOORS.length + 1, HOME = TOP + 1;
 export const floorOf = (floor: number): Floor | undefined => FLOORS[floor - 1];

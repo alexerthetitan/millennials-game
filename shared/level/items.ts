@@ -144,6 +144,8 @@ export function shutPoint(c: Container): Point {
 const ON_TOP: Record<string, { piece: string; y: number }> = {
   coffeeTable: { piece: 'coffeeTable', y: .47 },
   livingSofa: { piece: 'livingSofa', y: .5 },
+  // M-042: only for a floor of the climb (the unicorns' slippers).
+  bathToilet: { piece: 'bathToilet', y: .44 },
 };
 
 /** Each item's places: one is picked per round (the little shuffle), the first is the usual one. A place is a

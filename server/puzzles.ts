@@ -13,8 +13,8 @@ export type Slip = Pick<MistakeView, 'kind' | 'x' | 'z'>;
 /** A living, connected player this tick; `moved`: metres they walked by themselves. */
 export interface Step extends Point { character: Character; moved: number }
 
-/** The hall's two ends of the walk the toys lie on: just inside the front door, and in front of the gaming room's. */
-export const TOY_WALK = { from: { x: 7.95, z: 10.05 }, to: { x: 5.55, z: 9.7 } } as const;
+/** The hall's two ends of the walk the toys lie on: just inside the front door, and in front of the bathroom's. */
+export const TOY_WALK = { from: { x: 7.95, z: 10.05 }, to: { x: 5.85, z: 4.05 } } as const;
 const GRID = .05, LEFT = 5.2, TOP = 3.9, COLS = 66, ROWS = 128;
 const spot = (i: number): Point => ({ x: LEFT + i % COLS * GRID, z: TOP + Math.floor(i / COLS) * GRID });
 const apart = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -73,7 +73,7 @@ export function layToys(random: () => number = Math.random): { toys: Point[]; sq
   const places: Point[] = [];
   for (let i = 0; i < free.length; i++) {
     const at = spot(i);
-    if (roomAt(at) === 'hall' && clearFloor(at, .11) && leaves.every((box) => distanceTo(at, box) > .32) && walk.some((p) => apart(p, at) < .8)) places.push(at);
+    if (roomAt(at) === 'hall' && clearFloor(at, .11) && leaves.every((box) => distanceTo(at, box) > .32) && walk.some((p) => apart(p, at) < 1.1)) places.push(at);
   }
   const shuffled = () => {
     const list = [...places];
