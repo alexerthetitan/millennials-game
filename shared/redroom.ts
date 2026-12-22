@@ -1,6 +1,7 @@
 // What is behind the red door (gameplay v2 §7): a copy of Sebi's room RED.dx metres east of the flat, with five
 // things wrong in it, knee-high red fog and the thermostat in a block of ice on the dresser. The copy reuses the
 // real room's meshes and materials (no new textures to download); the differences are small overlays drawn here.
+// M-043: ten objects have a wrong version, all built at load; a round's draw only shows and hides them.
 import * as THREE from 'three';
 import { REDROOM } from './constants.ts';
 import { RED, fromRed, mountPoint, mounts, type RoomId } from './level/apartment.ts';
@@ -45,14 +46,83 @@ export function face(c: CanvasRenderingContext2D) {
   c.stroke();
 }
 
-function sign(c: CanvasRenderingContext2D) {
+/** Black letters on the wall; the wrong ones end in a red LEAVE. */
+const sign = (wrong: boolean) => (c: CanvasRenderingContext2D) => {
   c.textAlign = 'center';
   c.font = '700 54px Georgia, serif';
-  c.fillStyle = '#efe6d6';
+  c.fillStyle = '#15100d';
   c.fillText('LIVE', 128, 58);
   c.fillText('LAUGH', 128, 124);
-  c.fillStyle = '#d0202a';
-  c.fillText('LEAVE', 128, 190);
+  if (wrong) c.fillStyle = '#d0202a';
+  c.fillText(wrong ? 'LEAVE' : 'LOVE', 128, 190);
+};
+
+/** An old photo of four friends, every face scratched out. */
+function photo(c: CanvasRenderingContext2D) {
+  c.fillStyle = '#c9b48c';
+  c.fillRect(0, 0, 160, 220);
+  c.fillStyle = '#a98f63';
+  c.fillRect(0, 150, 160, 70);
+  const people = [[46, 78, 21], [112, 70, 22], [38, 150, 23], [114, 148, 23]];
+  for (const [x, y, r] of people) {
+    c.fillStyle = '#33261b';
+    c.beginPath();
+    c.ellipse(x, y + r * 2.3, r * 1.45, r * 1.5, 0, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = '#e2cda6';
+    c.beginPath();
+    c.arc(x, y, r, 0, Math.PI * 2);
+    c.fill();
+  }
+  // Scratches: the same strokes every time (no random: the picture must not change between screens).
+  c.lineCap = 'round';
+  for (const [x, y, r] of people) {
+    for (let k = 0; k < 13; k++) {
+      const a = k * 2.399 + x, b = a + 2.6 + .5 * Math.sin(k * 5);
+      c.strokeStyle = k % 4 === 3 ? '#f7f1e4' : k % 4 === 1 ? '#8f1118' : '#120c08';
+      c.lineWidth = k % 3 ? 4 : 6;
+      c.beginPath();
+      c.moveTo(x + Math.cos(a) * r * 1.25, y + Math.sin(a) * r * 1.2);
+      c.lineTo(x + Math.cos(b) * r * 1.25, y + Math.sin(b) * r * 1.2);
+      c.stroke();
+    }
+  }
+}
+
+/** Pale hand prints on cold glass, some dragged down. */
+function hands(c: CanvasRenderingContext2D) {
+  const hand = (x: number, y: number, size: number, turn: number, flip: number, drag: number) => {
+    c.save();
+    c.translate(x, y);
+    if (drag) {
+      // Fades out downwards, a strip at a time.
+      for (let k = 0; k < 24; k++) {
+        c.fillStyle = `rgba(226,236,238,${(.6 * (1 - k / 24)).toFixed(3)})`;
+        c.fillRect(-size * .42, k * drag / 24, size * .84, drag / 24);
+      }
+    }
+    c.rotate(turn);
+    c.scale(flip * size / 100, size / 100);
+    c.fillStyle = c.strokeStyle = 'rgba(232,241,243,.94)';
+    c.beginPath();
+    c.ellipse(0, 14, 40, 44, 0, 0, Math.PI * 2);
+    c.fill();
+    c.lineCap = 'round';
+    for (const [fx, fy, tx, ty, w] of [[-28, -22, -40, -82, 17], [-9, -30, -13, -104, 18], [11, -30, 14, -100, 18], [29, -20, 39, -78, 16], [36, 22, 76, -14, 19]]) {
+      c.lineWidth = w;
+      c.beginPath();
+      c.moveTo(fx, fy);
+      c.lineTo(tx, ty);
+      c.stroke();
+    }
+    c.restore();
+  };
+  hand(100, 150, 78, -.2, 1, 0);
+  hand(236, 118, 80, .16, -1, 210);
+  hand(392, 176, 76, .3, -1, 0);
+  hand(170, 330, 74, -.32, 1, 150);
+  hand(330, 372, 80, .08, -1, 120);
+  hand(450, 400, 66, .5, -1, 0);
 }
 
 function clock(c: CanvasRenderingContext2D) {
@@ -61,7 +131,7 @@ function clock(c: CanvasRenderingContext2D) {
   c.fillStyle = '#ff2a1a';
   c.font = '700 44px ui-monospace, Menlo, monospace';
   c.textAlign = 'center';
-  c.fillText('23:00', 64, 44);
+  c.fillText('23:00', 64, 44, 118);
 }
 
 /** The TV in the copy: a camera picture of someone standing in this very room. */
@@ -100,6 +170,92 @@ export function prop(options: THREE.MeshBasicMaterialParameters, phone: boolean,
   return material;
 }
 
+/** The triangles of `root` (world space, its own matrices applied) whose middle lies in `box`, taken out of the meshes
+ *  they are in and returned as meshes of their own with the same materials: one object of a room whose meshes may be
+ *  merged. The meshes under `root` get a new index; the geometry they shared with the real room is not touched. */
+function carve(roots: readonly THREE.Object3D[], box: THREE.Box3, made: THREE.BufferGeometry[]): THREE.Mesh[] {
+  const parts: THREE.Mesh[] = [], v = new THREE.Vector3(), middle = new THREE.Vector3(), bounds = new THREE.Box3();
+  const meshes: THREE.Mesh[] = [];
+  for (const root of roots) root.traverse((node) => { if (node instanceof THREE.Mesh && !Array.isArray(node.material)) meshes.push(node); });
+  for (const mesh of meshes) {
+    const source = mesh.geometry as THREE.BufferGeometry;
+    if (!source.boundingBox) source.computeBoundingBox();
+    if (!bounds.copy(source.boundingBox!).applyMatrix4(mesh.matrixWorld).intersectsBox(box)) continue;
+    const position = source.getAttribute('position'), index = source.index;
+    const inside: number[] = [], rest: number[] = [];
+    for (let t = 0, n = index ? index.count : position.count; t < n; t += 3) {
+      const ids = [0, 1, 2].map((k) => index ? index.getX(t + k) : t + k);
+      middle.set(0, 0, 0);
+      for (const i of ids) middle.add(v.fromBufferAttribute(position, i).applyMatrix4(mesh.matrixWorld));
+      (box.containsPoint(middle.divideScalar(3)) ? inside : rest).push(...ids);
+    }
+    if (!inside.length) continue;
+    const slots = new Map<number, number>();
+    const order = inside.map((i) => { if (!slots.has(i)) slots.set(i, slots.size); return slots.get(i)!; });
+    const part = new THREE.BufferGeometry(), normals = new THREE.Matrix3().getNormalMatrix(mesh.matrixWorld);
+    for (const [name, attribute] of Object.entries(source.attributes)) {
+      const size = attribute.itemSize, out = new Float32Array(slots.size * size);
+      for (const [from, to] of slots) {
+        if (name === 'position' || name === 'normal') {
+          v.fromBufferAttribute(attribute, from);
+          if (name === 'position') v.applyMatrix4(mesh.matrixWorld); else v.applyMatrix3(normals).normalize();
+          out.set([v.x, v.y, v.z], to * 3);
+        } else for (let k = 0; k < size; k++) out[to * size + k] = attribute.getComponent(from, k);
+      }
+      part.setAttribute(name, new THREE.BufferAttribute(out, size));
+    }
+    part.setIndex(order);
+    parts.push(new THREE.Mesh(part, mesh.material));
+    made.push(part);
+    if (rest.length) {
+      const left = new THREE.BufferGeometry();
+      for (const [name, attribute] of Object.entries(source.attributes)) left.setAttribute(name, attribute);
+      left.setIndex(rest);
+      mesh.geometry = left;
+      made.push(left);
+    } else mesh.removeFromParent();
+  }
+  return parts;
+}
+
+/** Somebody under the blanket, on the door side of the bed (real-room coordinates): a height field over the duvet and
+ *  the pillow. Phones have no lights, so its shading is in the vertex colours. */
+function sleeper() {
+  // Along the bed: z, half width, height over the duvet.
+  const spine = [[.72, .1, .2], [.84, .17, .34], [.98, .17, .36], [1.08, .15, .27], [1.22, .27, .33], [1.45, .25, .27], [1.7, .24, .29],
+    [1.95, .19, .2], [2.2, .16, .16], [2.33, .15, .25], [2.42, .11, .2]];
+  const X = 3.3, top = .535, nx = 28, nz = 56, from = spine[0][0], to = spine[spine.length - 1][0];
+  const at = (x: number, z: number) => {
+    const i = Math.max(1, spine.findIndex((s) => s[0] >= z)), a = spine[i - 1], b = spine[i];
+    const t = THREE.MathUtils.smoothstep(z, a[0], b[0]), w = a[1] + (b[1] - a[1]) * t, h = a[2] + (b[2] - a[2]) * t;
+    // The blanket slopes down to the bed; legs: a valley between them; the end caps fall off over 6 cm; small folds across.
+    const side = Math.min(1, Math.abs(x - X) / (w * 1.4)), legs = z > 1.8 ? .3 * Math.exp(-(((x - X) / .035) ** 2)) : 0;
+    const cap = Math.min(1, Math.min(z - from, to - z) / .06);
+    const fold = .008 * Math.sin(z * 34 + x * 11) + .006 * Math.sin(z * 71 - x * 23);
+    return top - .02 + (h + fold) * (1 - side * side) ** 1.7 * (1 - legs) * Math.sqrt(Math.max(0, cap));
+  };
+  const positions: number[] = [], colours: number[] = [], index: number[] = [], normal = new THREE.Vector3(), light = new THREE.Vector3(.35, .8, .5).normalize();
+  for (let j = 0; j <= nz; j++) {
+    for (let i = 0; i <= nx; i++) {
+      const x = X - .36 + .72 * i / nx, z = from + (to - from) * j / nz, y = at(x, z), e = .012;
+      positions.push(x, y, z);
+      normal.set(at(x - e, z) - at(x + e, z), 2 * e, at(x, Math.max(from, z - e)) - at(x, Math.min(to, z + e))).normalize();
+      const lift = THREE.MathUtils.clamp((y - top) / .16, 0, 1);
+      const shade = (.16 + .84 * Math.max(0, normal.dot(light)) ** 1.5) * (.62 + .38 * lift);
+      colours.push(shade, shade * .98, shade * .94);
+      if (i < nx && j < nz) {
+        const k = j * (nx + 1) + i;
+        index.push(k, k + nx + 1, k + 1, k + 1, k + nx + 1, k + nx + 2);
+      }
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
+  geometry.setIndex(index);
+  return geometry;
+}
+
 export function createRedRoom(model: ApartmentModel, phone: boolean) {
   const holder = new THREE.Group();
   holder.name = 'red';
@@ -109,6 +265,7 @@ export function createRedRoom(model: ApartmentModel, phone: boolean) {
   shift.position.x = RED.dx;
   holder.add(shift);
   const thermostats = new Set(model.thermostat);
+  const copies: THREE.Object3D[] = [];
   for (const node of model.byRoom.get('sebi') ?? []) {
     if (thermostats.has(node as THREE.Mesh)) continue;
     const copy = node.clone(true);
@@ -117,8 +274,17 @@ export function createRedRoom(model: ApartmentModel, phone: boolean) {
     const gone: THREE.Object3D[] = [];
     copy.traverse((part) => { if (/thermostat/i.test(part.name)) gone.push(part); });
     for (const part of gone) part.removeFromParent();
-    shift.add(copy);
+    copy.updateMatrixWorld(true);
+    copies.push(copy);
   }
+  // M-043: the objects that change shape when they are wrong come out of the copy as meshes of their own.
+  const cut: THREE.BufferGeometry[] = [];
+  const take = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) =>
+    carve(copies, new THREE.Box3(new THREE.Vector3(x0, y0, z0), new THREE.Vector3(x1, y1, z1)), cut);
+  const realClock = take(3.79, .503, .56, 3.95, .66, .73);
+  const realPagoda = take(4.63, 1.6615, 1.09, 4.785, 1.84, 1.25);
+  const realLeaves = take(.86, .345, 3.5, 1.72, 1.4, 4.44);
+  for (const copy of copies) shift.add(copy);
   const leaf = model.leaves.get('sebi')?.clone(true);
   if (leaf) {
     leaf.visible = true;
@@ -133,25 +299,98 @@ export function createRedRoom(model: ApartmentModel, phone: boolean) {
   };
   const plane = (w: number, h: number, material: THREE.Material) => new THREE.Mesh(new THREE.PlaneGeometry(w, h), material);
 
+  // M-043: each object's real and wrong look; update() shows one of the two.
+  const looks = new Map<string, { real: THREE.Object3D[]; wrong: THREE.Object3D[] }>();
+  const look = (id: string, wrong: THREE.Object3D[], real: THREE.Object3D[] = []) => {
+    for (const object of real) if (!object.parent) shift.add(object);
+    for (const object of wrong) object.visible = false;
+    looks.set(id, { real, wrong });
+  };
+
   // 1. The three scrolls over the bed show his face.
   const scroll = prop({ map: canvas(128, 288, face) }, phone);
   scroll.polygonOffset = true;
   scroll.polygonOffsetFactor = scroll.polygonOffsetUnits = -4;
-  for (const x of [2.47, 2.89, 3.31]) add(plane(.36, .79, scroll), x, 1.665, .535);
+  look('scrolls', [2.47, 2.89, 3.31].map((x) => add(plane(.36, .79, scroll), x, 1.665, .535)));
   // 2. The bonsai on the shelf is dead: a dry husk over the leaves, bare twigs.
   const husk = prop({ color: '#3a281c' }, phone);
-  add(new THREE.Mesh(new THREE.IcosahedronGeometry(.15, 0), husk), 1.18, 1.95, .71).scale.set(1, .95, .7);
-  for (const [dx, dy, tilt] of [[-.1, .16, .7], [.08, .2, -.5], [0, .24, .1]]) {
-    add(new THREE.Mesh(new THREE.BoxGeometry(.012, .2, .012), husk), 1.18 + dx, 1.95 + dy, .71).rotation.z = tilt;
-  }
+  const crown = add(new THREE.Mesh(new THREE.IcosahedronGeometry(.15, 0), husk), 1.18, 1.95, .71);
+  crown.scale.set(1, .95, .7);
+  look('bonsai', [crown, ...[[-.1, .16, .7], [.08, .2, -.5], [0, .24, .1]].map(([dx, dy, tilt]) => {
+    const twig = add(new THREE.Mesh(new THREE.BoxGeometry(.012, .2, .012), husk), 1.18 + dx, 1.95 + dy, .71);
+    twig.rotation.z = tilt;
+    return twig;
+  })]);
   // 3. His TV shows a camera picture of this room.
   const screen = add(plane(1.16, .7, new THREE.MeshBasicMaterial({ map: canvas(256, 144, feed) })), 2.735, 1.2, 4.595);
   screen.rotation.y = Math.PI;
-  // 4. LIVE LAUGH LEAVE, on the wall by the door.
-  const letters = add(plane(.62, .5, prop({ map: canvas(256, 208, sign), transparent: true }, phone, .3)), 4.725, 1.95, 2.65);
-  letters.rotation.y = -Math.PI / 2;
-  // 5. The clock on the nightstand says 23:00, in red.
-  add(plane(.2, .088, new THREE.MeshBasicMaterial({ map: canvas(128, 56, clock) })), 3.87, .66, .7);
+  look('tv', [screen]);
+  // 4. LIVE LAUGH LEAVE, on the wall by the door; LIVE LAUGH LOVE there in the real room and in an ordinary copy.
+  const letters = (wrong: boolean) => {
+    const mesh = add(plane(.62, .5, prop({ map: canvas(256, 208, sign(wrong)), transparent: true }, phone, .3)), 4.765, 1.95, 2.65);
+    mesh.rotation.y = -Math.PI / 2;
+    return mesh;
+  };
+  const love = letters(false);
+  look('sign', [letters(true)], [love]);
+  const loveAtHome = love.clone();
+  loveAtHome.userData.room = 'sebi';
+  model.root.add(loveAtHome);
+  model.byRoom.get('sebi')?.push(loveAtHome);
+  // 5. The clock on the nightstand is a digital one that says 23:00, in red.
+  const digital = add(new THREE.Mesh(new THREE.BoxGeometry(.21, .1, .06), prop({ color: '#1a1615' }, phone)), 3.878, .556, .645);
+  look('clock', [digital, add(plane(.2, .088, new THREE.MeshBasicMaterial({ map: canvas(128, 56, clock) })), 3.878, .556, .677)], realClock);
+  // 6. The pagoda stands on its tip, a little larger so that it reads from the bed.
+  const flip = new THREE.Group();
+  for (const part of realPagoda) {
+    const turned = new THREE.Mesh(part.geometry, part.material);
+    turned.position.set(-4.718, -1.661, -1.17);
+    flip.add(turned);
+  }
+  flip.rotation.x = Math.PI;
+  flip.scale.setScalar(1.6);
+  flip.position.set(4.7, 1.661 + .143 * 1.6, 1.17);
+  shift.add(flip);
+  look('pagoda', [flip], realPagoda);
+  // 7. The lower shelf's picture is a photo with the faces scratched out. It leans on the wall like the frame.
+  const print = add(plane(.172, .232, prop({ map: canvas(160, 220, photo) }, phone)), 4.753, 1.531, 1.98);
+  print.rotation.set(-Math.atan2(.035, .26), -Math.PI / 2, 0, 'YXZ');
+  look('frame', [print]);
+  // 8. The big plant is black: its own leaves, hanging down, and some of them on the floor around the pot.
+  const dead: THREE.Object3D[] = [];
+  const soot = new Map<THREE.Material, THREE.Material>();
+  for (const part of realLeaves) {
+    const from = part.material as THREE.MeshBasicMaterial;
+    // The pot's rim stays as it is.
+    const geometry = part.geometry.clone(), at = geometry.getAttribute('position');
+    geometry.computeBoundingBox();
+    if (geometry.boundingBox!.max.y < .5) { geometry.dispose(); continue; }
+    if (!soot.has(from)) soot.set(from, prop({ map: from.map, color: '#2b2320', alphaTest: from.alphaTest, side: THREE.DoubleSide }, phone));
+    for (let i = 0; i < at.count; i++) {
+      const dx = at.getX(i) - 1.25, dz = at.getZ(i) - 3.977, up = Math.max(0, at.getY(i) - .36), out = Math.hypot(dx, dz);
+      at.setXYZ(i, 1.25 + dx * 1.02, .36 + up * .95 - Math.min(up, 1) * out * 2.1, 3.977 + dz * 1.02);
+    }
+    cut.push(geometry);
+    const mesh = new THREE.Mesh(geometry, soot.get(from)!);
+    shift.add(mesh);
+    dead.push(mesh);
+  }
+  const fallen = prop({ color: '#191311', side: THREE.DoubleSide }, phone);
+  const blade = new THREE.CircleGeometry(.055, 5);
+  for (const [x, z, turn] of [[1.55, 3.86, .4], [1.62, 4.1, 1.9], [1.47, 3.66, 2.6], [1.3, 3.6, .9], [1.72, 3.9, 3.4]]) {
+    const mesh = add(new THREE.Mesh(blade, fallen), x, .012, z);
+    mesh.rotation.set(-Math.PI / 2, 0, turn);
+    mesh.scale.y = .5;
+    dead.push(mesh);
+  }
+  look('plant', dead, realLeaves);
+  // 9. Somebody lies under the blanket.
+  look('blanket', [add(new THREE.Mesh(sleeper(), prop({ color: phone ? '#e3e0d8' : '#5a5753', vertexColors: true }, phone)), 0, 0, 0)]);
+  // 10. Hand prints on the inside of the balcony window.
+  const prints = add(plane(.94, .9, prop({ map: canvas(512, 490, hands), transparent: true, depthWrite: false }, phone, .3)), .07, 1.6, 1.98);
+  prints.rotation.y = Math.PI / 2;
+  prints.renderOrder = 3;
+  look('window', [prints]);
 
   // Knee-high red fog over the whole floor.
   // Low over the floor: seen from standing height it reads as a red glow on the floor, not a band across the room.
@@ -230,8 +469,10 @@ export function createRedRoom(model: ApartmentModel, phone: boolean) {
   };
   for (const clue of clues) {
     const size = clue.id === 'scrolls' ? [1.24, .8, .06] : clue.id === 'tv' ? [1.2, .74, .08] : clue.id === 'sign' ? [.06, .5, .62]
-      : clue.id === 'plant' ? [.5, 1, .5] : [.24, .26, .2];
-    shapes.set(`clue:${clue.id}`, new THREE.BoxGeometry(size[0], size[1], size[2]).translate(clue.x, clue.y, clue.z));
+      : clue.id === 'plant' ? [.5, 1, .5] : clue.id === 'blanket' ? [.62, .3, 1.3] : clue.id === 'window' ? [.04, .95, .9] : [.24, .26, .2];
+    // The blanket is used at its foot end; its outline goes up to the pillow.
+    shapes.set(`clue:${clue.id}`, new THREE.BoxGeometry(size[0], size[1], size[2])
+      .translate(clue.x, clue.y, clue.id === 'blanket' ? 1.78 : clue.z));
   }
   shapes.set('take:thermostat', new THREE.BoxGeometry(.4, .36, .32).translate(redPoints.ice.x, .97, redPoints.ice.z));
   const door = moved('door:sebi:closed', RED.dx);
@@ -266,6 +507,11 @@ export function createRedRoom(model: ApartmentModel, phone: boolean) {
     const elsewhere = onWall && !!stat && !stat.carried && stat.room !== 'sebi' && stat.room in mounts;
     const moving = onWall && !!stat?.carried;
     for (const mesh of model.thermostat) mesh.visible = onWall && !elsewhere && !moving;
+    for (const [id, { real, wrong }] of looks) {
+      const off = !!red?.drawn?.includes(id);
+      for (const object of real) object.visible = !off;
+      for (const object of wrong) object.visible = off;
+    }
     const found = red?.found.length ?? 0;
     if (found !== shown) {
       shown = found;
@@ -309,10 +555,14 @@ export function createRedRoom(model: ApartmentModel, phone: boolean) {
         material.dispose();
       }
     }
+    for (const geometry of cut) geometry.dispose();
+    for (const material of soot.values()) material.dispose();
     faces.on.dispose();
     faces.off.dispose();
     if (painted) model.paintDoor(RED.door);
     for (const shape of shapes.values()) shape.dispose();
   }
-  return { holder, thermostat, shapes, update, dispose };
+  // The pictures of the wrong objects are uploaded at load too: a round's draw must not wait for one.
+  const textures = made.flatMap((mesh) => (mesh.material as THREE.MeshBasicMaterial).map ?? []);
+  return { holder, thermostat, shapes, textures, update, dispose };
 }

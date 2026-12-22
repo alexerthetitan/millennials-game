@@ -473,9 +473,10 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     // M-027: the TV screens and every furniture prop (open insides, leaves, lids, boards, puddle, tags, icons).
     tvs.prepare();
     props.group.traverse((o) => { o.visible = true; });
-    if (red) red.holder.visible = red.thermostat.visible = true;
+    // M-043: with the real and the wrong look of every object.
+    if (red) { red.holder.traverse((node) => { node.visible = true; }); red.thermostat.visible = true; }
     stairs?.prepare();
-    for (const texture of stairs?.textures ?? []) renderer.initTexture(texture);
+    for (const texture of [...stairs?.textures ?? [], ...red?.textures ?? []]) renderer.initTexture(texture);
     murk.visible = true;
     for (const { glass } of mirrors) glass.visible = true;
     // The phone's shadow catcher and lamp pools too (also in the mirrors' variant).
