@@ -38,7 +38,7 @@ test('TV quality: ?quality= overrides, auto starts high and steps down to medium
   const monitor = readFileSync('host/monitor.ts', 'utf8');
   assert.match(monitor, /slow = shouldStepDown\(window_\) \? slow \+ 1 : 0;\s+if \(slow >= STEP_DOWN\.windows && quality\.lower\)/,
     'auto steps down after STEP_DOWN.windows slow or hitchy windows in a row (M-021)');
-  assert.match(monitor, /ACESFilmicToneMapping/);
+  assert.match(monitor, /useTone\(renderer, 'aces'\)/, 'the WebGL wall keeps ACES for act 3 (M-040: AgX before it)');
 });
 
 test('phones stay light: no post-processing, base colour + lightmap only, capped pixel ratio', () => {

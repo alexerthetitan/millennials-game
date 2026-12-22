@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { itemModel } from '../shared/items/models.ts';
 import type { ItemKind } from '../shared/level/items.ts';
+import { TONE } from '../shared/level/look.ts';
 
 export function createHand() {
   const scene = new THREE.Scene();
@@ -52,8 +53,10 @@ export function createHand() {
     /** `dark`: the player's room has its light off (the item is lit as dimly as the room). */
     draw(renderer: THREE.WebGLRenderer, view: THREE.PerspectiveCamera, now: number, moving: boolean, dark: boolean) {
       if (!holder.children.length) return;
-      sky.intensity = dark ? .45 : 2;
-      sun.intensity = dark ? .3 : 1.6;
+      // M-040: the new picture's tone mapping doubles the light first.
+      const share = TONE.value ? .5 : 1;
+      sky.intensity = (dark ? .45 : 2) * share;
+      sun.intensity = (dark ? .3 : 1.6) * share;
       if (camera.aspect !== view.aspect) { camera.aspect = view.aspect; camera.updateProjectionMatrix(); }
       // Comes up into view, then sways a little with the walk.
       const up = Math.min(1, (now - since) / 180);

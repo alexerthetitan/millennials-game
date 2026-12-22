@@ -16,7 +16,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { CLOTHES_FROM, DOOR_ROOMS, PLAN, rooms, straddlers, taps, unwiden, WIDEN, widen, type RoomId } from './apartment.ts';
 import { hideSpots } from './motion.ts';
 import { containerById, containers } from './items.ts';
-import { CURVE_PARS, curved, curveUniforms, currentLook, roomLight, setLook, type RoomLight, TORCH_TINT } from './look.ts';
+import { CURVE_PARS, curved, curveUniforms, currentLook, DOOR_LIGHT, roomLight, setLook, TONE, type RoomLight, TORCH_TINT } from './look.ts';
 import { centreOf, currentLayout, defaultBox, LOCKED, pending, type Layout } from './layout.ts';
 
 const ROOM_IDS: ReadonlySet<string> = new Set(rooms.map((r) => r.id));
@@ -237,14 +237,36 @@ export function torchPatch(shader: THREE.WebGLProgramParametersWithUniforms, roo
 	#include <envmap_fragment>`);
 }
 
+/** M-040, acts 1-2: the bake already has the lamp's light, so on a baked surface the key light only takes light away
+ *  where something that moves stands in it. `share`: how much of the light there can be the lamp's (at most `most`). */
+export const KEY_SHADE = { half: .5, most: .75 } as const;
+/** three's direct light chunk with that rule in its spot light loop (the flat has one light, the key). */
+function keyShades() {
+  const chunk = THREE.ShaderChunk.lights_fragment_begin, at = chunk.indexOf('( NUM_SPOT_LIGHTS > 0 )');
+  const info = 'getSpotLightInfo( spotLight, geometryPosition, directLight );', apply = 'RE_Direct( directLight,';
+  const spot = chunk.slice(at);
+  if (at < 0 || !spot.includes(info) || !spot.includes(apply)) throw new Error('model: three changed lights_fragment_begin');
+  return chunk.slice(0, at) + spot.replace(info, `${info}
+		float keyFull = dot( directLight.color, vec3( 0.3333 ) );`)
+    .replace(apply, `float keyShare = keyFull * max( dot( geometryNormal, directLight.direction ), 0.0 );
+		keyShare = ${KEY_SHADE.most} * keyShare / ( keyShare + ${KEY_SHADE.half} );
+		keyShade *= mix( 1.0, dot( directLight.color, vec3( 0.3333 ) ) / max( keyFull, 1e-5 ), keyShare * newLook );
+		vec3 beforeKey = reflectedLight.directDiffuse;
+		${apply}`)
+    // Its highlight stays (the lamp's reflection on a floor); its diffuse light is in the bake.
+    .replace(/(RE_Direct\( directLight,[^;]*;)/, '$1\n\t\treflectedLight.directDiffuse = mix( reflectedLight.directDiffuse, beforeKey, newLook );');
+}
+
 export const IBL_DIFFUSE = 'iblIrradiance += getIBLIrradiance( geometryNormal );';
 function bakedOnly(material: THREE.MeshStandardMaterial, room: RoomId) {
   const box = probeBox(room);
   material.onBeforeCompile = (shader) => {
     curveUniforms(shader, room);
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\n' + CURVE_PARS)
+    shader.uniforms.newLook = TONE;
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform float newLook;\n' + CURVE_PARS)
+      .replace('#include <lights_fragment_begin>', 'float keyShade = 1.0;\n' + keyShades())
       .replace('#include <lights_fragment_maps>', THREE.ShaderChunk.lights_fragment_maps.replace(IBL_DIFFUSE, '')
-        .replace('lightMapTexel.rgb * lightMapIntensity', curved('lightMapTexel.rgb') + ' * lightMapIntensity'));
+        .replace('lightMapTexel.rgb * lightMapIntensity', curved('lightMapTexel.rgb') + ' * lightMapIntensity * keyShade'));
     // M-021: reflections come from the room's own probe, box-projected onto its walls (probes.ts).
     boxProject(shader, box);
   };
@@ -896,7 +918,7 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
       }
     }
     for (const { material, room, base } of phoneGlossy) {
-      if (!material.lightMap) material.color.copy(base).multiplyScalar(dark.includes(room) ? DOOR_LEVEL.dark : 1);
+      if (!material.lightMap) material.color.copy(base).multiplyScalar(TONE.value ? DOOR_LIGHT[room][dark.includes(room) ? 'off' : 'on'] : dark.includes(room) ? DOOR_LEVEL.dark : 1);
       const probe = probes?.get(room)?.[dark.includes(room) ? 'off' : 'on'];
       // Same-size cube targets: a switch is a texture binding, not a new shader.
       if (probe && material.envMap !== probe) {
@@ -907,7 +929,9 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     for (const [door, entries] of byDoor) {
       const lit = DOOR_ROOMS.get(door)!.some((room) => !dark.includes(room));
       // With probes the leaf's light comes from its room's probe (on/off); the colour stays its own.
-      const level = probes ? 1 : lit ? DOOR_LEVEL.lit : DOOR_LEVEL.dark;
+      const sides = DOOR_ROOMS.get(door)!;
+      const baked = sides.reduce((sum, room) => sum + DOOR_LIGHT[room][dark.includes(room) ? 'off' : 'on'], 0) / sides.length;
+      const level = profile === 'phone' && TONE.value ? baked : probes ? 1 : lit ? DOOR_LEVEL.lit : DOOR_LEVEL.dark;
       doorLevel.set(door, level);
       for (const { material, base } of entries) material.color.copy(base).multiplyScalar(level);
     }
@@ -963,13 +987,14 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
         // The 'off' captures darken every room (as on the TV), unbaked gloss parts included (setDark).
         const all = [...byRoom.keys(), ...ids];
         // The 'off' pass with the curve dark rooms are drawn with (look.ts).
-        const capture = (dark: readonly string[]) => { setDark(dark.length ? all : []); setLook(false, dark.length ? all : []); };
+        const capture = (dark: readonly string[]) => { setLook(dark.length > 0, dark.length ? all : []); setDark(dark.length ? all : []); };
         probes = renderProbes(renderer as THREE.WebGLRenderer, root, ids, capture, undefined, background,
           PHONE_PROBE_TOOLS, show);
         // Mirrors and light metal stood in with a flat 'reflected room' grey (phoneColour); now they reflect it.
         for (const entry of phoneGlossy) {
           if (mirrorLike(entry.source) && entry.material.combine === THREE.MixOperation) entry.base.copy(entry.source.color);
         }
+        setLook(look.horror, look.dark);
         setDark(keep);
         TORCH.value = torch;
         return;
@@ -982,7 +1007,8 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
       // the 'on' probes at their in-game level), nothing in the dark pass.
       for (const { material } of unbaked) { material.envMapIntensity = 1; material.needsUpdate = true; }
       probes = renderProbes(renderer as THREE.WebGLRenderer, root, [...byRoom.keys()],
-        (dark) => { setDark(dark); setLook(false, dark); }, environment, background,
+        // The dark pass as act 3 sees it (M-040: also when the rooms are switched off in acts 1-2).
+        (dark) => { setLook(dark.length > 0, dark); setDark(dark); }, environment, background,
         kit?.tools);
       for (const materials of byRoom.values()) {
         for (const material of materials) {
@@ -991,6 +1017,7 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
           if (isStandard(material)) { material.envMapIntensity = 1; material.needsUpdate = true; }
         }
       }
+      setLook(look.horror, look.dark);
       setDark(keep);
     } finally {
       setLook(look.horror, look.dark);

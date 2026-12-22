@@ -1,14 +1,14 @@
 // The TV's camera wall on WebGPU (M-021 step 5). Each of the eight feeds has its own render pipeline at the
 // feed's size (one scene pass with depth, normals, metal/roughness and motion vectors; then GTAO, SSR and TRAA, per
 // preset) into its own HDR target. One screen pipeline puts the eight targets on the screen (each tile with the
-// camera grade and its own vignette), adds bloom over the whole picture, FXAA on low, and tone-maps with ACES.
+// camera grade and its own vignette), adds bloom over the whole picture, FXAA on low, and tone-maps (AgX, or ACES in act 3).
 // Per-feed pipelines for what works in a camera's view space (AO, SSR, TAA never mix two feeds at a tile seam);
 // bloom and the grade once on the screen: the eight copies of them cost more CPU than every scene draw (M-021
 // profile: ~250 draws a frame, 160 of them effect passes). Feeds skipped by a half-rate preset keep last frame's
 // picture in their target.
 import * as THREE from 'three/webgpu';
 import {
-  float, metalness, mix, mrt, normalView, output, packNormalToRGB, pass, roughness, sample, saturation, texture,
+  acesFilmicToneMapping, agxToneMapping, float, metalness, mix, mrt, normalView, output, packNormalToRGB, pass, roughness, sample, saturation, texture,
   uniform, unpackRGBToNormal, uv, vec2, vec4, velocity,
 } from 'three/tsl';
 import { ao } from 'three/examples/jsm/tsl/display/GTAONode.js';
@@ -17,6 +17,7 @@ import { ssr } from 'three/examples/jsm/tsl/display/SSRNode.js';
 import { traa } from 'three/examples/jsm/tsl/display/TRAANode.js';
 import { fxaa } from 'three/examples/jsm/tsl/display/FXAANode.js';
 import { effectsOf, type Effects, type Quality } from '../quality.ts';
+import { EXPOSURE, TONE } from '../../shared/level/look.ts';
 
 // TSL's typings track each node's GLSL type; this graph mixes texture, vec4 and effect nodes freely.
 type AnyNode = any;
@@ -30,7 +31,8 @@ export const GPU_POST = {
   // M-025 step 4: .35 (was .15). The threshold keeps it on the lamps and the daylit windows only.
   bloom: { strength: .35, radius: .35, threshold: 2.4, scale: .25 },
   /** Grade: a touch of saturation and a soft vignette, like a security camera's lens. */
-  grade: { saturation: 1.05, vignette: .3 },
+  // M-040: hardly any in acts 1-2, whose colours are the reference pictures' (host/gpu/wall.ts mixes by TONE).
+  grade: { saturation: 1.05, vignette: .3, newSaturation: 1, newVignette: .1 },
   /** Unsharp-mask weight after TAA. */
   sharpen: .18,
 };
@@ -78,6 +80,8 @@ export function createGpuWall(renderer: THREE.WebGPURenderer, scene: THREE.Scene
   const sharpen = uniform(0);
   /** 1 with the camera grade (every preset; 0 only for ?fx= comparisons without `grade`). */
   const grade = uniform(1);
+  /** M-040: 1 in acts 1-2, 0 in act 3 and with ?look=old. */
+  const newLook: AnyNode = uniform(0).onRenderUpdate(() => TONE.value);
   const feeds: Feed[] = cameras.map((camera) => {
     const texel = uniform(new THREE.Vector2(1, 1));
     const target = new THREE.RenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
@@ -93,8 +97,8 @@ export function createGpuWall(renderer: THREE.WebGPURenderer, scene: THREE.Scene
         .add(texture(target.texture, at.add(vec2(0, texel.y))).rgb)
         .add(texture(target.texture, at.sub(vec2(0, texel.y))).rgb).mul(sharpen)).max(0);
     const c = uv().sub(.5);
-    const lens = float(1).sub(c.dot(c).mul(GPU_POST.grade.vignette));
-    material.colorNode = vec4(mix(colour, saturation(colour, GPU_POST.grade.saturation).mul(lens), grade), 1);
+    const lens = float(1).sub(c.dot(c).mul(mix(float(GPU_POST.grade.vignette), GPU_POST.grade.newVignette, newLook)));
+    material.colorNode = vec4(mix(colour, saturation(colour, mix(float(GPU_POST.grade.saturation), GPU_POST.grade.newSaturation, newLook)).mul(lens), grade), 1);
     const plane = new THREE.Mesh(quad, material);
     plane.frustumCulled = false;
     composite.add(plane);
@@ -176,7 +180,7 @@ export function createGpuWall(renderer: THREE.WebGPURenderer, scene: THREE.Scene
 
   /** Sizes, tile positions and (when the preset changed) the effect graphs. `width`/`height`: the screen's. */
   let regions: readonly Region[] = [];
-  // The screen: the eight tiles, then bloom / FXAA per preset, then ACES and sRGB (RenderPipeline's output step).
+  // The screen: the eight tiles, then bloom / FXAA per preset, then tone mapping and sRGB.
   let screenPipeline = new THREE.RenderPipeline(renderer);
   let screenOwned: { dispose(): void }[] = [];
   function buildScreen(fx: Effects) {
@@ -200,7 +204,12 @@ export function createGpuWall(renderer: THREE.WebGPURenderer, scene: THREE.Scene
       result = smoothed;
     }
     screenOwned = owned;
-    screenPipeline = new THREE.RenderPipeline(renderer, result);
+    // Tone mapping here, not RenderPipeline's own step: AgX at the reference's exposure in acts 1-2, ACES as before in
+    // act 3 (tone.ts does the same on WebGL). Both are in the shader, a uniform picks.
+    const light: AnyNode = (vec4 as AnyNode)(result).toVar();
+    const shown: AnyNode = (mix as AnyNode)(acesFilmicToneMapping(light.rgb, float(1)), agxToneMapping(light.rgb, float(EXPOSURE)), newLook);
+    screenPipeline = new THREE.RenderPipeline(renderer, (vec4 as AnyNode)(shown, 1).renderOutput(THREE.NoToneMapping, THREE.SRGBColorSpace));
+    screenPipeline.outputColorTransform = false;
   }
   function configure(quality: Quality, list: readonly Region[], width: number, height: number) {
     const fx = effectsOf(quality.name, location.search);

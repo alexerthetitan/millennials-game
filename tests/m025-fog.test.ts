@@ -7,8 +7,11 @@ import test from 'node:test';
 import * as THREE from 'three';
 import { Room } from '../server/room.ts';
 import { RED, roomAt, rooms, type RoomId } from '../shared/level/apartment.ts';
-import { FOG, HAZE, LOOK } from '../shared/level/look.ts';
+import { FOG, HAZE, LOOK, setOldLook } from '../shared/level/look.ts';
 import { createWorld, NIGHT } from '../shared/world.ts';
+
+// M-040: these are the rules of the old picture, still there with ?look=old. The new one's: tests/m040-look.test.ts.
+setOldLook(true);
 
 const ids = rooms.map((r) => r.id) as RoomId[];
 const largest = (id: RoomId) => rooms.find((r) => r.id === id)!.areas.reduce((a, b) => (a.w * a.d >= b.w * b.d ? a : b));

@@ -10,6 +10,7 @@
 // render call, so each feed gets its own); a phone keeps it in the room its eye is in.
 import * as THREE from 'three';
 import { rooms, WALL_HEIGHT, type RoomId } from './apartment.ts';
+import { fill, TONE } from './look.ts';
 
 export interface Key {
   /** Model node of the room's main ceiling lamp; none: the middle of the room's largest area. */
@@ -141,7 +142,7 @@ export function createKeyLight(scene: THREE.Scene, phone: boolean) {
   /** Light the room `id`, or nothing (`on` false: a dark room or the horror act). Only numbers change. */
   function aim(id: RoomId | undefined, on = true) {
     const key = id && on ? placed.get(id) : undefined;
-    light.intensity = key ? key.intensity * scale : 0;
+    light.intensity = key ? key.intensity * scale * fill().key : 0;
     // Off: no shadow map renders and no catcher draws. Neither is part of a program or pipeline key.
     light.shadow.autoUpdate = !!key;
     if (catcher) {
@@ -171,7 +172,8 @@ export function createKeyLight(scene: THREE.Scene, phone: boolean) {
     /** Phones: the pools of the rooms whose lamp is on (none in the horror act). */
     pools(dark: readonly string[], horror: boolean) {
       for (const [room, pool] of pools) {
-        pool.material.opacity = horror || dark.includes(room) ? 0 : 1;
+        // M-040: the bake has the lamp's own light on the floor.
+        pool.material.opacity = TONE.value || horror || dark.includes(room) ? 0 : 1;
         // Not drawn while off (visibility is not part of the program; prepare compiled it shown).
         pool.visible = pool.material.opacity > 0;
       }

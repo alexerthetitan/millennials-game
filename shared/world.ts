@@ -11,7 +11,7 @@ import { PLAN, WIDEN } from './level/apartment.ts';
 import { LURE } from './constants.ts';
 import { pieceRoom, RADIUS } from './level/motion.ts';
 import type { SecretView, Snapshot } from './protocol.ts';
-import { AMBIENT, FOG, HAZE, flicker, flickerLevel, setLook, STEADY_DIM } from './level/look.ts';
+import { AMBIENT, dayFog, fill, FOG, HAZE, flicker, flickerLevel, setLook, setOldLook, STEADY_DIM, TONE } from './level/look.ts';
 import { createKeyLight } from './level/keylight.ts';
 import { createHeaters } from './heaters.ts';
 import { createProps } from './props.ts';
@@ -85,6 +85,8 @@ export const NIGHT = '#05080d';
 /** WebGPU TV: the daylight behind the glass in HDR, over the bloom threshold (step 4: the windows glow a little,
  *  like a camera looking into the light). Phones have no bloom and keep the plain colour. */
 export const SKY_GAIN = 3.4;
+/** M-040, acts 1-2, both screens: the sky in the reference pictures, under their exposure. */
+export const DAY_GAIN = 1.5;
 const NIGHT_FOG = new THREE.Color(NIGHT), RED_FOG = new THREE.Color('#16040a');
 const NOTHING: ReadonlySet<RoomId> = new Set(), HALL: ReadonlySet<RoomId> = new Set(['hall']);
 
@@ -127,29 +129,41 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
   sun.position.set(3, 5, 2);
   const sky = new THREE.HemisphereLight('#fff6e3', '#debfbe', AMBIENT.sky);
   setLook(false, []);
-  if (security) scene.environmentIntensity = AMBIENT.environment;
+  /** The fill light for what is not baked, for this act (look.ts). A TV's flat brings its own environment instead. */
+  let studio = false;
+  function refill() {
+    const { sun: a, sky: b, environment } = fill();
+    if (!studio) { sun.intensity = a; sky.intensity = b; }
+    // TV: the power is out, so what the bake does not cover (door leaves, frames) goes as dark as the rooms;
+    // the people keep a faint glow of their own colour so the night cameras still show them.
+    if (security) scene.environmentIntensity = horror ? AMBIENT.horrorEnvironment : environment;
+  }
   // M-025 step 3: one shadow-casting key light, moved to the room being drawn (keylight.ts).
   const lamp = createKeyLight(scene, !security);
   // Dev test hook: the key light of this page (TV or phone).
   if (import.meta.env?.DEV) (globalThis as { __key?: typeof lamp }).__key = lamp;
+  if (import.meta.env?.DEV) (globalThis as { __look?: (on: boolean) => void }).__look = (on) => { setOldLook(on); setHorror(horror); if (last) update(last); };
   let darkRooms: readonly string[] = [];
+  /** The switched-off rooms the flat's materials show now. */
+  let darkKey: string | undefined;
   scene.add(frame, ...leaves.values(), ...surfaces.values(), sun, sky);
+  let horror = false;
+  refill();
   // Fog on every page from the start, so the flip and each room only move numbers and compile nothing (step 5).
-  const fog = new THREE.Fog(NIGHT, ...(security ? FOG.tv : FOG.phone).day);
+  const fog = new THREE.Fog(NIGHT, ...dayFog(security ? 'tv' : 'phone'));
   scene.fog = fog;
   const hazes = new Map(rooms.map(({ id }) => [id, new THREE.Color(HAZE[id])]));
   /** Fog for the room being drawn (TV feed) or the eye's room (phone). */
   function fogFor(room: RoomId | undefined, red = false) {
-    const [near, far] = spectator && !security ? FOG.none : (security ? FOG.tv : FOG.phone)[horror ? 'horror' : 'day'];
+    const [near, far] = spectator && !security ? FOG.none : horror ? (security ? FOG.tv : FOG.phone).horror : dayFog(security ? 'tv' : 'phone');
     fog.near = near;
     fog.far = far;
     // A switched-off room sinks into the dark, not into its lit haze.
     fog.color.copy(horror ? red ? RED_FOG : NIGHT_FOG : room && !darkRooms.includes(room) ? hazes.get(room)! : NIGHT_FOG);
   }
-  let horror = false;
   /** What the windows show: daylight (HDR on the TV) or night. */
   const outside = (colour: THREE.Color, night: boolean) =>
-    night ? colour.set(NIGHT) : colour.set(DAYLIGHT).multiplyScalar(skyGain);
+    night ? colour.set(NIGHT) : colour.set(DAYLIGHT).multiplyScalar(TONE.value ? DAY_GAIN : skyGain);
   /** WebGPU TV only: three's WebGL bloom spreads a bright window into a haze over the room (tester-4). */
   let skyGain = 1;
   function setSkyGain(gain: number) {
@@ -166,11 +180,11 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
   function setHorror(on: boolean) {
     horror = on;
     TORCH.value = on && !security && !spectator ? torchGain : 0;
-    // TV: the power is out, so what the bake does not cover (door leaves, frames) goes as dark as the rooms;
-    // the people keep a faint glow of their own colour so the night cameras still show them.
-    if (security) scene.environmentIntensity = on ? AMBIENT.horrorEnvironment : AMBIENT.environment;
-    // Every baked surface's lightmap curve (look.ts): uniforms only.
+    // Every baked surface's lightmap curve and the tone mapping (look.ts): uniforms only.
     setLook(on);
+    refill();
+    // The next update walks the flat's materials again: a door leaf's own light depends on the look.
+    darkKey = undefined;
     lamp.pools(darkRooms, on);
     fogFor(eyeRoom);
     if (model) outside(scene.background as THREE.Color, on);
@@ -304,6 +318,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     if (environment) {
       // TV: the baked lightmaps carry the light; the environment only adds reflections and lights the actors.
       scene.environment = environment;
+      studio = true;
       sun.intensity = 0;
       sky.intensity = 0;
     }
@@ -320,7 +335,6 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     const close = 1.4 ** 2 / Math.max(.01, (at.x - lampAt.x) ** 2 + (y - lampAt.y) ** 2 + (at.z - lampAt.z) ** 2);
     return Math.max(.2, Math.min(1, (1 + rest) / (close + rest)));
   }
-  let darkKey: string | undefined;
   let windowKey = '';
   function update(state: Snapshot, me?: Character) {
     last = state;
@@ -629,7 +643,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
           was = dark;
           flat.setDark(dark ? all : []);
           setLook(dark, dark ? all : []);
-          scene.environmentIntensity = dark ? AMBIENT.horrorEnvironment : AMBIENT.environment;
+          scene.environmentIntensity = dark ? AMBIENT.horrorEnvironment : fill().environment;
           sun.intensity = dark ? 0 : .3;
           Object.assign(lamp.light, own);
           lamp.aim('living', !dark);

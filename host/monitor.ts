@@ -1,5 +1,6 @@
-import { ACESFilmicToneMapping, PerspectiveCamera, WebGLRenderer } from 'three';
+import { PerspectiveCamera, WebGLRenderer } from 'three';
 import { startApartment } from '../shared/level/loading.ts';
+import { tone, useTone } from '../shared/level/tone.ts';
 import { cpuProbe, pickBackend, pickQuality, shouldStepDown, STEP_DOWN, type Quality } from './quality.ts';
 import { createPost } from './post.ts';
 import { metrics } from '../shared/metrics.ts';
@@ -63,8 +64,7 @@ async function webgpuBackend(canvas: HTMLCanvasElement, world: ReturnType<typeof
   const backend = renderer.backend as { isWebGPUBackend?: boolean };
   // three's own WebGL fallback inside WebGPURenderer would skip the tuned WebGL 2 path below: use that instead.
   if (!backend.isWebGPUBackend) { renderer.dispose(); throw new Error('no WebGPU adapter'); }
-  renderer.toneMapping = ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1;
+  // Tone mapping: the wall's own last pass (host/gpu/wall.ts).
   renderer.info.autoReset = false;
   const wall = createGpuWall(renderer, world.scene, cameras);
   perFeedLight(world.keyLight);
@@ -102,10 +102,7 @@ async function webgpuBackend(canvas: HTMLCanvasElement, world: ReturnType<typeof
 function webglBackend(canvas: HTMLCanvasElement, world: ReturnType<typeof createWorld>,
   cameras: PerspectiveCamera[]): Backend {
   const renderer = new WebGLRenderer({ canvas, antialias: true });
-  renderer.toneMapping = ACESFilmicToneMapping;
-  // ACES at exposure 1 (three scales by 1/0.6 before the curve): with the environment's diffuse term off on baked
-  // surfaces this lands close to the phone's untone-mapped look.
-  renderer.toneMappingExposure = 1;
+  useTone(renderer, 'aces');
   renderer.setScissorTest(true);
   renderer.info.autoReset = false;
   const post = createPost(renderer);
@@ -119,6 +116,7 @@ function webglBackend(canvas: HTMLCanvasElement, world: ReturnType<typeof create
       post.target.resolveDepthBuffer = q.post;
     },
     draw(_index, { x, y, w, h }, offscreen) {
+      tone(renderer);
       if (offscreen) {
         // A bound render target draws with its own viewport/scissor, not the renderer's.
         post.target.viewport.set(x, y, w, h);

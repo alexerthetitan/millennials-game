@@ -636,3 +636,11 @@
 - **Menu photo:** the living room as a phone draws it, from about the old photo's spot, graded cool and blurred. The game's cushions have the sofa's fabric now, so they hardly show.
 - **Blood smileys:** each scroll loads its own picture before the round's shaders are prepared; one that does not load keeps the drawn face. That function stays: the stairwell's portrait uses it.
 - **Bath 2's shower** was solid already; a test keeps it so.
+
+## M-040 (2026-12-22, unattended night run): realistic look for the normal game, part A
+- **Reference:** Cycles pictures of the same flat from the game's own camera spots (tools/blender/reference.py), AgX, +1 stop. A phone page and the TV are both measured against them.
+- **One tone curve for TV, phones and reference:** AgX in acts 1 and 2. Act 3 keeps its old curve (ACES on the TV, none on phones) and all its old lights; one uniform (TONE in shared/level/look.ts) moves between the two, so the flip builds no shader. `?look=old` on any page gives the old picture back.
+- **The lightmap is the light.** The game's own lights no longer add to baked surfaces in acts 1 and 2: the key light only takes light away where somebody stands in it, and gives its highlight. Tints, fog and lift are gone there, except a thin daylight haze.
+- **Doors are not baked,** so each room has two numbers for them (lights on, lights off): DOOR_LIGHT in look.ts.
+- **The sky behind the glass** is 1.5 times white in the new look (3.4 before): brighter, its bloom veiled the dark rooms' cameras.
+- **Textures before A1:** Xer's five tile sets at 1024 px in tools/textures/own/; the stairwell's wall and floor in shared/stairwell/. The room models were not exported anew for them: tools/gltf/retexture.mjs swaps pictures in a baked model, because a new export packs the lightmap squares differently.

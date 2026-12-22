@@ -7,12 +7,12 @@
 import * as THREE from 'three/webgpu';
 import {
   cameraWorldMatrix, materialLightMap, materialReference, normalView, pmremTexture, positionViewDirection, positionWorld,
-  roughness, uniform, vec3,
+  dot, float, mix, roughness, uniform, vec3,
 } from 'three/tsl';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import type { ThreeRenderer, TvKit } from '../../shared/level/model.ts';
+import { KEY_SHADE, type ThreeRenderer, type TvKit } from '../../shared/level/model.ts';
 import type { ProbeBox } from '../../shared/level/probes.ts';
-import type { RoomLight } from '../../shared/level/look.ts';
+import { TONE, type RoomLight } from '../../shared/level/look.ts';
 
 type Builder = { context: Record<string, unknown> };
 type PMREM = ReturnType<typeof pmremTexture>;
@@ -49,6 +49,34 @@ function boxProjected(box: ProbeBox) {
   return positionWorld.add(r.mul(t)).sub(probe).normalize();
 }
 
+/** M-040, acts 1-2: the bake has the lamp's light already, so the key light only takes light away from a baked surface
+ *  where something that moves stands in it (the WebGL path does the same: model.ts keyShades). In the old picture it
+ *  adds its light, as before. `newLook` is a uniform: the flip compiles nothing. */
+class ShadedByKey extends THREE.PhysicalLightingModel {
+  shade: AnyNode = null;
+  direct(data: AnyNode, builder: AnyNode) {
+    const { lightNode, lightColor, lightDirection } = data;
+    const newLook: AnyNode = uniform(0).onRenderUpdate(() => TONE.value);
+    if (lightNode?.baseColorNode) {
+      const mean = (c: AnyNode) => dot(c, vec3(1 / 3));
+      // The key's colour with and without its shadow; `lightColor` is the first, dimmed by cone and distance.
+      const seen: AnyNode = mean(lightNode.colorNode).div(mean(lightNode.baseColorNode).max(1e-5)).clamp(0, 1);
+      const full = mean(lightNode.baseColorNode).mul(mean(lightColor).div(mean(lightNode.colorNode).max(1e-5)));
+      const at = full.mul(normalView.dot(lightDirection).clamp());
+      const share = at.div(at.add(KEY_SHADE.half)).mul(KEY_SHADE.most);
+      this.shade = float(1).sub(share.mul(newLook).mul(seen.oneMinus())).toVar();
+    }
+    // Its highlight stays (the lamp's reflection on a floor); its diffuse light is in the bake.
+    const { directDiffuse } = data.reflectedLight, before = directDiffuse.toVar();
+    super.direct(data, builder);
+    directDiffuse.assign(mix(directDiffuse, before, newLook));
+  }
+  indirectDiffuse(builder: AnyNode) {
+    super.indirectDiffuse(builder);
+    if (this.shade) builder.context.reflectedLight.indirectDiffuse.mulAssign(this.shade);
+  }
+}
+
 class BakedMaterial extends THREE.MeshStandardNodeMaterial {
   probe: PMREM | null = null;
   box!: ProbeBox;
@@ -56,6 +84,9 @@ class BakedMaterial extends THREE.MeshStandardNodeMaterial {
   /** Rooms differ only in uniforms the lightmap node reads: keep their builds apart (they would share one). */
   customProgramCacheKey() {
     return super.customProgramCacheKey() + '|look:' + this.light.id;
+  }
+  setupLightingModel() {
+    return new ShadedByKey();
   }
   setupEnvironment() {
     return this.probe ? new RadianceOnly(this.probe) : null;

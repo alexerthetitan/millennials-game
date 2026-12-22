@@ -10,6 +10,17 @@
 import * as THREE from 'three';
 import { rooms, type RoomId } from './apartment.ts';
 
+// M-040: M-025's curve made the rooms two to four times darker than the bake (Cycles pictures of the same views:
+// tools/blender/reference.py). In acts 1-2 the bake is now shown as it is, through the reference's own tone mapping
+// (AgX, +1 stop; tone.ts), with no haze and no tint: the contrast is the bake's. Act 3 keeps everything M-024/M-025
+// gave it, tone mapping included. `?look=old` shows the old picture in every act.
+let old = typeof location !== 'undefined' && /[?&]look=old\b/.test(location.search);
+/** 1: the new picture (acts 1-2), 0: the old one. A uniform in every baked material and in the tone mapping, so the
+ *  flip changes a number and compiles nothing. */
+export const TONE = { value: 0 };
+/** AgX at +1 stop, as the reference pictures. */
+export const EXPOSURE = 2;
+
 export interface RoomLook {
   /** Exponent on the lightmap texel (1 = as baked). */
   curve: number;
@@ -34,6 +45,14 @@ export const LOOK: Record<RoomId, RoomLook> = {
   hall: { ...base, curve: 1.5, gain: 1.12, tint: '#fff0dc' },
 };
 
+/** M-040, acts 1-2 and rooms whose switch is off: the bake itself. */
+const AS_BAKED: RoomLook = { curve: 1, gain: 1, tint: '#ffffff' };
+/** M-040, phones: the light a door leaf stands in (they are not baked), measured on the reference pictures. */
+export const DOOR_LIGHT: Record<RoomId, { on: number; off: number }> = {
+  living: { on: .24, off: .03 }, kitchen: { on: .26, off: .03 }, bath: { on: .2, off: .008 }, bath2: { on: .3, off: .016 },
+  sebi: { on: .14, off: .03 }, andrei: { on: .18, off: .025 }, gaming: { on: .16, off: .025 }, hall: { on: .16, off: .02 },
+};
+
 /** Step 5, fog per room: a low haze in acts 1–2 (distance only: the far corner of a room sinks a little), thick and
  *  black in the horror act. Linear fog, metres from the eye. Phones' act 3 stays M-024's (the torch beam ends in the
  *  dark); the TV's is gentler (its night grade brightens the picture 1.9x). A ghost watching has none. */
@@ -43,6 +62,8 @@ export const FOG = {
   tv: { day: [2, 18], horror: [2.4, 14] },
   none: [60, 90],
 } as const;
+/** The fog in acts 1-2: none in the new picture (the air of a flat is clear). */
+export const dayFog = (page: 'phone' | 'tv') => TONE.value ? FOG.none : FOG[page].day;
 /** The haze each room's distance sinks into in acts 1–2 (its own dim tone). */
 export const HAZE: Record<RoomId, string> = {
   living: '#4b4036', kitchen: '#45463f', bath: '#4b5257', bath2: '#4b5257', sebi: '#4b3e34', andrei: '#3e4438',
@@ -54,6 +75,12 @@ export const HORROR_LOOK: RoomLook = { curve: 1.1, gain: 1, tint: '#ffffff' };
 /** Fill light for what is not baked (actors, door leaves): phones' hemisphere + sun, the TV's studio environment.
  *  Before M-025: hemisphere 1.95, sun 1.65, environment 1. */
 export const AMBIENT = { sky: .8, sun: 1.25, environment: .7, horrorEnvironment: .1 } as const;
+
+/** M-040: the same for the new picture, matched to the people in the reference pictures (they stand in the living
+ *  room's light). `key`: how much of the key light's strength (keylight.ts) the people get. */
+const AMBIENT_NEW = { sky: .55, sun: .5, environment: .32, key: .5 };
+/** The fill now (acts 1-2 or 3, old look or new). */
+export const fill = () => TONE.value ? AMBIENT_NEW : { ...AMBIENT, key: 1 };
 
 /** One uniform pair per room, shared by every baked material of that room (and a neutral pair for the rest). */
 export interface RoomLight { id: string; curve: { value: number }; tint: { value: THREE.Color } }
@@ -93,15 +120,25 @@ const themeColour = new THREE.Color();
 export function setLook(horror: boolean, dark: readonly string[] = darkLook) {
   horrorLook = horror;
   darkLook = dark;
+  TONE.value = horror || old ? 0 : 1;
   for (const { id } of rooms) {
-    const look = horror || dark.includes(id) ? HORROR_LOOK : LOOK[id];
+    const look = lookOf(id);
     const light = lights.get(id)!;
     light.curve.value = look.curve;
     light.tint.value.set(look.tint).multiplyScalar(look.gain);
     themed(light);
   }
 }
+/** The room's look now. */
+function lookOf(id: RoomId) {
+  return TONE.value ? AS_BAKED : horrorLook || darkLook.includes(id) ? HORROR_LOOK : LOOK[id];
+}
 setLook(false);
+/** Dev only (tests compare both looks on one page): the old picture on or off. */
+export function setOldLook(on: boolean) {
+  old = on;
+  setLook(horrorLook);
+}
 
 let flickering: RoomId | undefined;
 /** M-026, the signs of a hunt: the room's light at `level` (1 = as set by setLook). Uniform values only, so it
@@ -112,7 +149,7 @@ export function flicker(room: RoomId | undefined, level: number) {
   if (room) tintAt(room, level);
 }
 function tintAt(room: RoomId, level: number) {
-  const look = horrorLook || darkLook.includes(room) ? HORROR_LOOK : LOOK[room];
+  const look = lookOf(room);
   lights.get(room)!.tint.value.set(look.tint).multiplyScalar(look.gain * level);
   themed(lights.get(room)!);
 }

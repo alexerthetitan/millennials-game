@@ -8,6 +8,10 @@ import { Room } from '../server/room.ts';
 import { RED, rooms, WALL_HEIGHT, type RoomId } from '../shared/level/apartment.ts';
 import { createKeyLight, KEYS, SHADOW } from '../shared/level/keylight.ts';
 import { createWorld, DAYLIGHT, NIGHT, SKY_GAIN } from '../shared/world.ts';
+import { setOldLook } from '../shared/level/look.ts';
+
+// M-040: these are the rules of the old picture, still there with ?look=old. The new one's: tests/m040-look.test.ts.
+setOldLook(true);
 
 const ids = rooms.map((r) => r.id) as RoomId[];
 const largest = (id: RoomId) => rooms.find((r) => r.id === id)!.areas.reduce((a, b) => (a.w * a.d >= b.w * b.d ? a : b));

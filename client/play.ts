@@ -20,6 +20,7 @@ import type { PageView, SecretView, Snapshot } from '../shared/protocol.ts';
 import { caught, controls, desktop as keyboard, hiding, itemNames, monitor, notebook, redDoor, ro, roomNames, stairwell } from '../shared/strings.ro.ts';
 import { createWorld } from '../shared/world.ts';
 import { startApartment } from '../shared/level/loading.ts';
+import { tone, useTone } from '../shared/level/tone.ts';
 import { createHand } from './hand.ts';
 import { itemIcons } from '../shared/items/models.ts';
 import { ACTS, HABIT, HZ, ITEMS, NOTEBOOK, REDROOM, RUN } from '../shared/constants.ts';
@@ -319,6 +320,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     root.textContent = controls.noGraphics;
     return { update() {}, pages() {}, dispose: () => leave() };
   }
+  useTone(renderer, 'none');
   root.prepend(renderer.domElement);
   if (import.meta.env?.DEV) (globalThis as { __renderer?: unknown }).__renderer = renderer;
   const world = createWorld(false, first.players.map((p) => p.character));
@@ -915,6 +917,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     world.update(state, me);
     const guest = world.warm();
     if (guest) world.scene.add(guest);
+    tone(renderer);
     renderer.render(world.scene, camera);
     guest?.removeFromParent();
     hand.hold(ghost || hidden || held || picked === undefined ? undefined : pocket[picked], now);

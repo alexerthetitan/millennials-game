@@ -4,9 +4,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
-import { AMBIENT, HORROR_LOOK, LOOK, roomLight, setLook } from '../shared/level/look.ts';
+import { AMBIENT, HORROR_LOOK, LOOK, roomLight, setLook, setOldLook } from '../shared/level/look.ts';
 import { loadApartment, torchPatch, TORCH, type ApartmentModel, type Sources } from '../shared/level/model.ts';
 import { rooms, type RoomId } from '../shared/level/apartment.ts';
+
+// M-040: these are the rules of the old picture, still there with ?look=old. The new one's: tests/m040-look.test.ts.
+setOldLook(true);
 
 const close = (a: number, b: number) => Math.abs(a - b) < 1e-6;
 
@@ -147,7 +150,7 @@ for (const profile of ['phone', 'tv'] as const) {
         assert.equal(shader.uniforms.torch, TORCH, 'torch still patched in');
       } else {
         assert.ok(!fragment.includes('#include <lights_fragment_maps>'), 'chunk inlined');
-        assert.ok(fragment.includes(`vec3 lightMapIrradiance = ${CURVED} * lightMapIntensity;`), `${id}: curved line`);
+        assert.ok(fragment.includes(`vec3 lightMapIrradiance = ${CURVED} * lightMapIntensity * keyShade;`), `${id}: curved line`);
         assert.ok(!fragment.includes(STANDARD_LINE), `${id}: original line gone`);
         assert.ok(!fragment.includes('iblIrradiance += getIBLIrradiance( geometryNormal );'), 'environment diffuse still dropped');
       }
