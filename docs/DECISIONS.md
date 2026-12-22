@@ -604,6 +604,7 @@
 - **One model.** The clip was made on M-039's model, so only the clip (193 kB) and six sounds (292 kB) are new. The model and the scare maps are M-039's files, already in the page's memory. The credits' music is M-037's file with an earlier fade: `credits-song-26s.m4a` is the same recording.
 - **Fewer players:** each one leaves as long after the one before as in the full line, so there is no hole. Alone, the room is empty after about 15 s and Adiță sleeps on until 26.5.
 - **Rada walks a little wider than in the preview:** there they brushed through Marică.
+- **Sebi kneels 25 cm further from the coffee table** than in the preview: there his shin went into its lower shelf.
 - **Steps.** The Walk clip's own speed was measured per character (2.22 to 2.47 m/s; the prototype used 2.28 for all). The sound of each step falls when the foot does.
 - **The last second before the hit is empty.** His third step falls in it and is not heard, as in the preview. The card says both "only his steps" and "fully silent for at least 1 s"; silence won.
 - **His voice** plays at the gains of `postcredits.json` through the TV's master (0.9), like his lines on the stairs: 0.9 dB under the preview.

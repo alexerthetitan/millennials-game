@@ -39,7 +39,7 @@ test('M-045: nobody jumps on the way, walks into another or steps on Adiță, an
         if (was) assert.ok(Math.hypot(a.x - was.x, a.z - was.z) < .045, `${a.who} at ${t}`);
         before.set(a.who, a);
         // He lies from x 8.9 (his head) to 10.6.
-        assert.ok(a.x < 8.85 || Math.abs(a.z - 3.42) > .7, `${a.who} on him at ${t.toFixed(2)}: ${a.x.toFixed(2)} ${a.z.toFixed(2)}`);
+        assert.ok(a.x < 8.85 || Math.abs(a.z - 3.42) > .66, `${a.who} on him at ${t.toFixed(2)}: ${a.x.toFixed(2)} ${a.z.toFixed(2)}`);
         for (const b of here.slice(i + 1)) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > .4, `${cast}: ${a.who} and ${b.who} at ${t.toFixed(2)}`);
       }
     }

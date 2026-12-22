@@ -16,7 +16,7 @@ const ORDER: readonly { who: Leaver; stand: Point; yaw: number; way: readonly Po
   { who: 'rada', stand: [8, 2.95], yaw: 1.2, way: [[8.14, 3.45]], gap: 3.4 },
   { who: 'marica', stand: [7.62, 3.4], yaw: 1.5, way: [[7.8, 3.7]], gap: 3.2 },
   { who: 'alex', stand: [8.4, 2.62], yaw: .8, way: [[8.05, 3.2]], gap: 4.6 },
-  { who: 'sebi', stand: [10, 2.5], yaw: .15, way: [[8.7, 2.6], [8.1, 3.1], [7.95, 3.7]], gap: 0 },
+  { who: 'sebi', stand: [10, 2.75], yaw: .15, way: [[8.7, 2.6], [8.1, 3.1], [7.95, 3.7]], gap: 0 },
 ];
 /** The first one goes this long after the title appeared. */
 const FIRST = 3.6;

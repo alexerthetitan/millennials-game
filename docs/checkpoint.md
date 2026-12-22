@@ -1,3 +1,10 @@
+# Run (unattended night run, 2026-12-22): M-045 the scene after the credits · DONE
+Card: vault Handoff/Task 45 - Post-credits scene with Adita.md. Base commit 92a5f1c. Not pushed. Report: vault Codex/Reports/M-045 - report.md.
+- Step 1 (everybody leaves): c5842ed. Steps 2 to 5 (Adiță, scare, "The End", skips, switches): 049e34b. Opus review fixes, decisions, README: eb31405. Sebi clear of the table, checkpoint: the commit after it. Choices: docs/DECISIONS.md, M-045.
+- Code: host/win/leave.ts (who leaves when, which way), after.ts (the picture from the cut on), wake.ts (his model, two looks), wake/ (clip, sounds, data.ts; made by tools/adita/post.mjs), AFTER in timeline.ts, wakeUp() in score.ts, silence() in shared/sound.ts, Room.scaredAfter(), Snapshot.noScares. Tests: tests/m045-post.test.ts.
+- `canvas.dataset.after` on #feeds: loading, ready or none (then the credits end as M-037's).
+- Scripts and raw logs: logs/m045/ (look.ts held shots beside the preview, flow.ts one win in real time with the speakers recorded, loud.mjs loudness of such a run, five.ts memory, way.ts walks). Nothing to resume.
+
 # Run (unattended night run, 2026-12-22): M-044 Sebi's notebook pages · DONE
 Card: vault Handoff/Task 44 - Story notebook pages.md. Base commit 877f0da. Not pushed. Report: vault Codex/Reports/M-044 - report.md.
 - Step 1 (rules): 1ab41a9. Step 2 (reading): 9c108e6, whose check failed (three tests), fixed in ce2d8bb. Step 3 (recap, "?" menu, bots): 80da22f. Opus review fixes, decisions, README: 3ce2c7a. Choices: docs/DECISIONS.md, M-044.
