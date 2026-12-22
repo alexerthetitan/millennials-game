@@ -133,6 +133,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
   // M-038: the players' models, each in its own capsule's group once it has loaded.
   const models = new Map<Character, PlayerActor>();
   let enlist: ((who: Character) => void) | undefined;
+  let onModel: ((who: Character, group: THREE.Group) => void) | undefined;
   const held = new THREE.Vector3(), pull = new THREE.Vector3();
   const piles = Array.from({ length: LURE.piles }, clothesPile);
   const pileRooms: (RoomId | undefined)[] = [];
@@ -510,6 +511,8 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
       const casters = [...[...characters.values()].map(({ group }) => group), npc.group, ...piles, ...red ? [red.thermostat] : []];
       const culled: THREE.Object3D[] = [];
       for (const caster of casters) lamp.caster(caster);
+      // Again: update() ran while the shaders compiled and hid this phone's own player, whose maps the mirror needs.
+      for (const { group } of characters.values()) group.visible = true;
       // The red room too (30 m east, out of every camera's view until the flip): its props are drawn for real
       // here, or the WebGPU TV builds their pipelines at the flip (M-024/M-025 testers: 3 of them).
       for (const object of [...casters, ...red ? [red.holder] : [], ...stairs ? [stairs.group] : []]) {
@@ -604,6 +607,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
           tag.position.y = rig.height + .18;
           // The key light's caster list was made from the capsule's meshes.
           lamp.recast(group);
+          onModel?.(who, group);
         }));
       };
       for (const who of new Set([...cast, ...last?.players.map((p) => p.character) ?? []])) enlist(who);
@@ -682,6 +686,8 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
   }
   return { scene, update, showRoom, strike, attach, prepare, dispose, setSpectator, view, setSkyGain, get model() { return model; },
     get redShapes() { return red?.shapes; }, get stairShapes() { return stairs?.shapes; }, useSebi, get sebi() { return sebiModel; }, usePlayers,
+    /** M-038: a player's model came in (perhaps after prepare(), on a slow connection). */
+    set onModel(f: (who: Character, group: THREE.Group) => void) { onModel = f; },
     /** M-038: the meshes that show a player now: the model's, or the capsule. */
     bodyOf(who: Character): readonly THREE.Mesh[] { return models.get(who)?.rig?.meshes ?? characters.get(who)!.body; }, heatShapes: heat.shapes, propShapes: props.shapes, setTorch, keyLight: lamp.light };
 }

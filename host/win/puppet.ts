@@ -107,6 +107,7 @@ export class Puppet {
       mesh.geometry.dispose();
       const material = mesh.material as THREE.MeshStandardMaterial;
       material.map?.dispose();
+      material.emissiveMap?.dispose();
       material.dispose();
     }
   }

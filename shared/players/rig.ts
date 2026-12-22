@@ -30,6 +30,10 @@ const RAD = 180 / Math.PI;
 const SHARES = [.25, .45, .65, 1];
 /** The ear above the head's bone, metres. */
 const EAR = .08;
+/** A held body moves this far at most, so that the ear is at the hand (metres): the picture only, not the player. */
+const SLIDE = .32;
+/** The measured steps, once per player and page: the same clips every round, and 480 poses to go through. */
+const strideTables = new Map<Character, Record<'Walk' | 'Run', Strides>>();
 /** The bones the poses turn. */
 const POSED = ['Spine', 'UpperChest', 'Neck', 'Head', 'LeftUpperArm', 'LeftLowerArm', 'RightUpperArm', 'RightLowerArm'];
 
@@ -97,14 +101,15 @@ function createRig(character: Character, model: THREE.Object3D, clips: THREE.Ani
     actions.set(name, mixer.clipAction(clip).setEffectiveWeight(0).play());
   }
   const idle = actions.get('Idle01');
-  const ground: Record<'Walk' | 'Run', Strides> = { Walk: [[1, 2.3]], Run: [[1, 4.7]] };
-  if (idle) {
+  const ground = strideTables.get(character) ?? { Walk: [[1, 2.3]], Run: [[1, 4.7]] };
+  if (idle && !strideTables.has(character)) {
     const gaits = [...actions].filter(([name]) => name === 'Walk' || name === 'Run') as ['Walk' | 'Run', THREE.AnimationAction][];
     const table = SHARES.map((share) => [share, groundSpeeds(model, mixer, bones, gaits, actions.values(), { idle, share })] as const);
     for (const [name] of gaits) {
       const strides = table.flatMap(([share, speeds]) => speeds.has(name) ? [[share, speeds.get(name)!] as const] : []);
       if (strides.length) ground[name] = strides;
     }
+    strideTables.set(character, ground);
   }
 
   const moves = createMoves(lengths);
@@ -114,7 +119,7 @@ function createRig(character: Character, model: THREE.Object3D, clips: THREE.Ani
   let gait: Gait = 'Idle', playing: string | undefined;
   let carry = 0, reach = 0, ear = 0, bend = 1, twist = 0, pacing = 0, steps = { scale: 1, share: 1 };
   const rest = new Map(POSED.filter((name) => bones[name]).map((name) => [bones[name], bones[name].quaternion.clone()] as const));
-  const a = new THREE.Vector3(), b = new THREE.Vector3();
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), slide = new THREE.Vector3(), facing = new THREE.Quaternion();
 
   const rig = {
     root, meshes, ground,
@@ -168,15 +173,8 @@ function createRig(character: Character, model: THREE.Object3D, clips: THREE.Ani
       carry = ease(carry, doing.carry);
       reach = ease(reach, doing.reach && !doing.carry);
       ear = ease(ear, doing.ear, 5);
-      // Hips toward the walk, chest and head toward the look.
-      twist += (look.hips - twist) * Math.min(1, dt * 8);
-      model.rotation.y = Math.PI + twist;
-      const turned = twist * RAD;
-      if (Math.abs(turned) > .5) {
-        turnBone(model, bones.Spine, 0, -turned * .3, 0);
-        turnBone(model, bones.UpperChest, 0, -turned * .35, 0);
-        turnBone(model, bones.Head, 0, -turned * .35, 0);
-      }
+      // The poses first, on the body as it looks: the hips' turn below then takes chest and arms along together.
+      model.rotation.y = Math.PI;
       // Their own axes: x their left, y up, z their front; a negative turn about x swings an arm forward.
       // Sebi's carry, a little lower and wider (their arms hang closer in): upper arms forward, forearms level, the
       // hands a thermostat apart.
@@ -205,8 +203,27 @@ function createRig(character: Character, model: THREE.Object3D, clips: THREE.Ani
         if (look.hand && bones.Head) {
           const over = bones.Head.getWorldPosition(a).y + EAR - .1 - look.hand.y;
           bend = THREE.MathUtils.clamp(bend + THREE.MathUtils.clamp(over, -.2, .2) * dt * 6, .5, 1.45);
+          // Across the floor the whole body goes there: the ear is a hand's breadth to the right of the head's bone.
+          root.getWorldQuaternion(facing).invert();
+          b.copy(look.hand).sub(a).applyQuaternion(facing);
+          b.x -= .08;
+          b.y = 0;
+          slide.addScaledVector(b, Math.min(1, dt * 3)).clampLength(0, SLIDE);
+          // Sebi walks ahead: a tall one does not end up with their face in his shoulder.
+          slide.z = Math.max(slide.z, -.08);
         }
       } else bend = 1;
+      if (!doing.ear || !look.hand) slide.multiplyScalar(1 - Math.min(1, dt * 5));
+      model.position.copy(slide);
+      // Hips toward the walk, chest and head toward the look.
+      twist += (look.hips - twist) * Math.min(1, dt * 8);
+      model.rotation.y = Math.PI + twist;
+      const turned = twist * RAD;
+      if (Math.abs(turned) > .5) {
+        turnBone(model, bones.Spine, 0, -turned * .3, 0);
+        turnBone(model, bones.UpperChest, 0, -turned * .35, 0);
+        turnBone(model, bones.Head, 0, -turned * .35, 0);
+      }
     },
     /** Where the hands meet, world space (a carried thermostat sits there). */
     holdPoint(out: THREE.Vector3) {
@@ -219,8 +236,8 @@ function createRig(character: Character, model: THREE.Object3D, clips: THREE.Ani
       for (const m of materials) {
         m.color.copy(m.userData.base as THREE.Color).multiplyScalar(level);
         if (grey) m.color.multiply(grey);
+        // Not greyed: a dropped player in a dark room still has to be found on the cameras.
         m.emissive.setScalar(glow);
-        if (grey) m.emissive.multiply(grey);
       }
     },
     dispose() {

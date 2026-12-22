@@ -136,6 +136,30 @@ test('M-038: a model that does not load leaves that player the capsule', async (
   } finally { console.warn = warn; }
 });
 
+test('M-038: a model that loads replaces its capsule, whatever happened to the others', async () => {
+  const warn = console.warn, warned: unknown[] = [];
+  console.warn = (...what) => warned.push(what);
+  // The contact shadow is painted on a canvas.
+  const page = globalThis as { document?: unknown }, was = page.document;
+  page.document = { createElement: () => ({ getContext: () => ({ createRadialGradient: () => ({ addColorStop() {} }), fillRect() {} }) }) };
+  try {
+    const parts = () => { const group = new THREE.Group(), capsule = new THREE.Mesh(); group.add(capsule); return { group, capsule }; };
+    let freed = 0, came = 0, painted: unknown[] = [];
+    const rig = { root: new THREE.Group(), drawn: true, update() {}, paint(...how: unknown[]) { painted = how; }, dispose() { freed++; } } as unknown as PlayerRig;
+    const one = parts(), two = parts();
+    const missing = createPlayerActor('klax', one.group, [one.capsule], Promise.reject(new Error('404')), () => assert.fail('no model'));
+    const there = createPlayerActor('rada', two.group, [two.capsule], Promise.resolve(rig), () => { came++; });
+    await Promise.all([missing.loaded, there.loaded]);
+    assert.deepEqual([one.capsule.visible, two.capsule.visible, came, warned.length], [true, false, 1, 1]);
+    assert.ok(two.group.children.includes(rig.root) && two.group.children.length === 3, 'the model and its contact shadow');
+    there.update(player({ character: 'rada' }), { phase: 'playing' } as Snapshot, { at: player(), dark: true, near: 1, glow: .12 }, 16);
+    assert.deepEqual(painted, [.45, .12, undefined]);
+    there.dispose();
+    assert.deepEqual([freed, there.rig], [1, undefined]);
+    missing.dispose();
+  } finally { console.warn = warn; page.document = was; }
+});
+
 test('M-038: the outlined player is within a step, in front, the straightest one, and never behind a wall', () => {
   const me = { x: 9.5, z: 3.3 }, east = -Math.PI / 2;
   const at = (name: string, x: number, z: number) => ({ name, x, z });
@@ -147,9 +171,11 @@ test('M-038: the outlined player is within a step, in front, the straightest one
   const wall = walls.find((w) => w.w > 1.5 && w.d < .4)!;
   const x = wall.x + wall.w / 2, near = { x, z: wall.z - .2 }, south = Math.PI;
   assert.equal(personInView(near, south, [at('beyond', x, wall.z + wall.d + .2)]), undefined);
+  const open = wall.d + .4;
+  assert.equal(personInView(me, east, [at('as far, no wall', me.x + open, me.z)])?.name, 'as far, no wall');
 });
 
-test('M-038: the outline of a model has one normal per place, and moves with the skeleton', () => {
+test('M-038: the outline of a model has one normal per place, and keeps the skinning', () => {
   const box = new THREE.BoxGeometry(1, 1, 1);
   box.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(24 * 4), 4));
   box.setAttribute('skinWeight', new THREE.BufferAttribute(new Float32Array(24 * 4), 4));

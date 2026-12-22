@@ -539,10 +539,11 @@
 - **The clips cover far more ground than the players do** (Walk 2.1–2.5 m/s, Run 4.4–5 m/s; the players do 0–2 m/s). With the time scale kept at 0.7 or more, the planted foot would slide. So at slow speeds the clip is mixed with the idle, which shortens the steps: full speed is a run at 0.7 with about 60 % of its stride. Measured: a planted foot moves 0–0.13 m/s (median).
 - The run starts at 1.65 m/s; carrying the thermostat (1.4 m/s) or wearing the sweater (1 m/s) is always a walk.
 - Not in the card, but needed: phones walk sideways and backwards while looking ahead. The hips turn toward the walk, the chest and head stay with the look; backwards, the walk plays backwards.
-- Ear: the player bends to the right until the ear is about as low as Sebi's hand (his arm swings between 1.1 and 1.3 m), limited so nobody folds in half. For Marică a gap of up to about 30 cm stays.
+- Ear: the player bends to the right until the ear is about as low as Sebi's hand (his arm swings between 1.1 and 1.3 m), limited so nobody folds in half. The whole body is also drawn up to 32 cm away from where the player stands (8 cm at most toward Sebi), so that the ear is at the hand; collisions and the phone's view know nothing of it. Marică is too tall for the low end of the arm's swing: the head is then over Sebi's elbow.
 - Carry: Sebi's pose, a little lower and wider, because the players' arms hang closer in and the hands crossed.
 - "MxArgue1" is 17 s long: pieces of 4 s.
-- A dropped player: idle, their colours multiplied by the same grey as the capsule's.
+- A dropped player: idle, their colours multiplied by the same grey as the capsule's, but not their self-light: in the horror act they would have vanished from the cameras.
+- A model that arrives after the round has started (a download over 10 s) replaces the capsule then, and its outline and shaders are made at once.
 - The outline is drawn for this phone's camera only, not in the mirrors. While clothes are carried the target is always "drop": that is no object, so a player can still light up.
 - **The TV files got one small extra map per material** (192 px): their own colours with black lifted and white held down. In the night cameras' hard contrast, black clothes vanished and white ones burned out when lit from the plain colours. It is off in the win scene. Phones use the plain colours.
 - Under a ceiling lamp the players keep a little more colour than Sebi does (his rule leaves a face quite dark there); his own look is unchanged.

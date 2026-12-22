@@ -343,6 +343,13 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   world.scene.add(outline.mesh);
   // M-038: the player within reach, in their colour.
   const people = createPeopleOutline((who) => world.bodyOf(who));
+  // A model that came after prepare() (a slow connection): its outline and shaders now, not when somebody comes close.
+  let prepared = false;
+  world.onModel = (who, group) => {
+    if (!prepared || disposed) return;
+    if (who !== me) people.make(who);
+    void renderer.compileAsync(group, camera, world.scene);
+  };
   camera.layers.enable(PEOPLE_LAYER);
   // The realistic apartment loads in the background; its real meshes then become the outline shapes
   // (the blockout's stay for anything the model does not name).
@@ -351,6 +358,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     () => {
       hand.compile(renderer);
       for (const player of latest.players) if (player.character !== me) people.make(player.character);
+      prepared = true;
       return world.prepare(renderer, camera, null);
     }, { bar: false }).then((model) => {
     if (!model || disposed) return;
