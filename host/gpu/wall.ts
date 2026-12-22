@@ -29,7 +29,8 @@ export const GPU_POST = {
   ssr: { quality: .5, maxDistance: 3, thickness: .03, share: .5 },
   /** Over the whole screen at a quarter of its size: about the glow per tile the per-feed bloom had at half. */
   // M-025 step 4: .35 (was .15). The threshold keeps it on the lamps and the daylit windows only.
-  bloom: { strength: .35, radius: .35, threshold: 2.4, scale: .25 },
+  // M-040: in acts 1-2 a soft one that starts at the sky behind the glass, so the window frames glow a little.
+  bloom: { strength: .35, radius: .35, threshold: 2.4, scale: .25, newStrength: .14, newThreshold: 1.05 },
   /** Grade: a touch of saturation and a soft vignette, like a security camera's lens. */
   // M-040: hardly any in acts 1-2, whose colours are the reference pictures' (host/gpu/wall.ts mixes by TONE).
   grade: { saturation: 1.05, vignette: .3, newSaturation: 1, newVignette: .1 },
@@ -183,15 +184,22 @@ export function createGpuWall(renderer: THREE.WebGPURenderer, scene: THREE.Scene
   // The screen: the eight tiles, then bloom / FXAA per preset, then tone mapping and sRGB.
   let screenPipeline = new THREE.RenderPipeline(renderer);
   let screenOwned: { dispose(): void }[] = [];
+  /** The glow's numbers for this act (uniforms). */
+  let retune = () => {};
   function buildScreen(fx: Effects) {
     for (const node of screenOwned) node.dispose();
     screenPipeline.dispose();
+    retune = () => {};
     const tiles = pass(composite, screen);
     const owned: { dispose(): void }[] = [tiles];
     let result: AnyNode = tiles.getTextureNode('output');
     if (fx.bloom) {
-      const { strength, radius, threshold, scale } = GPU_POST.bloom;
+      const { strength, radius, threshold, scale, newStrength, newThreshold } = GPU_POST.bloom;
       const glow: AnyNode = bloom(result, strength, radius, threshold);
+      retune = () => {
+        glow.strength.value = TONE.value ? newStrength : strength;
+        glow.threshold.value = TONE.value ? newThreshold : threshold;
+      };
       glow.setResolutionScale(scale);
       owned.push(glow);
       result = result.add(glow);
@@ -277,6 +285,7 @@ export function createGpuWall(renderer: THREE.WebGPURenderer, scene: THREE.Scene
   /** The eight targets onto the screen. */
   function present() {
     renderer.setRenderTarget(null);
+    retune();
     screenPipeline.render();
   }
 

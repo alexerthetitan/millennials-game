@@ -87,6 +87,7 @@ export const NIGHT = '#05080d';
 export const SKY_GAIN = 3.4;
 /** M-040, acts 1-2, both screens: the sky in the reference pictures, under their exposure. */
 export const DAY_GAIN = 1.5;
+const BEHIND = '#2a2a2a';
 const NIGHT_FOG = new THREE.Color(NIGHT), RED_FOG = new THREE.Color('#16040a');
 const NOTHING: ReadonlySet<RoomId> = new Set(), HALL: ReadonlySet<RoomId> = new Set(['hall']);
 
@@ -161,9 +162,13 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     // A switched-off room sinks into the dark, not into its lit haze.
     fog.color.copy(horror ? red ? RED_FOG : NIGHT_FOG : room && !darkRooms.includes(room) ? hazes.get(room)! : NIGHT_FOG);
   }
-  /** What the windows show: daylight (HDR on the TV) or night. */
-  const outside = (colour: THREE.Color, night: boolean) =>
-    night ? colour.set(NIGHT) : colour.set(DAYLIGHT).multiplyScalar(TONE.value ? DAY_GAIN : skyGain);
+  /** What the windows show: daylight (HDR on the TV) or night. M-040, acts 1-2: the photo of the blocks (view.ts); the
+   *  background is a dark grey then, for the slits a camera on the wall sees past. */
+  const outside = (colour: THREE.Color, night: boolean) => {
+    const photo = !night && TONE.value > 0;
+    if (model?.showView(photo) && photo) return colour.set(BEHIND);
+    return night ? colour.set(NIGHT) : colour.set(DAYLIGHT).multiplyScalar(TONE.value ? DAY_GAIN : skyGain);
+  };
   /** WebGPU TV only: three's WebGL bloom spreads a bright window into a haze over the room (tester-4). */
   let skyGain = 1;
   function setSkyGain(gain: number) {
@@ -475,6 +480,8 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     if (lamp.catcher) lamp.catcher.visible = true;
     lamp.pools([], false);
     for (const texture of model.lightmaps) renderer.initTexture(texture);
+    model.showView(true);
+    if (model.view) renderer.initTexture(model.view);
     // M-031: the possessed look's maps too (the flip swaps them in).
     for (const texture of sebiModel?.textures ?? []) renderer.initTexture(texture);
     // Shadows on from the first compile: turning them on later would recompile every lit material.
@@ -540,6 +547,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     if (red) red.holder.visible = red.thermostat.visible = false;
     for (const { glass } of mirrors) glass.visible = false;
     lamp.pools(darkRooms, horror);
+    outside(scene.background as THREE.Color, horror);
     if (last) update(last);
   }
   function showRoom(id: RoomId) {

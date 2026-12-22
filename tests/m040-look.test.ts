@@ -1,5 +1,6 @@
 // M-040 step A2: acts 1-2 show the bake as it is through AgX; act 3 (and ?look=old) keep the old picture. Only numbers
 // change between them.
+import { viewSheets } from '../shared/level/view.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
@@ -86,4 +87,14 @@ test('world: no haze and the reference sky in act 1 on both pages', () => {
     assert.deepEqual([fog.near, fog.far], [...FOG.none]);
     assert.ok(new THREE.Color(DAYLIGHT).multiplyScalar(DAY_GAIN).r < 2.4, 'under the bloom threshold: no veil over the room');
   }
+});
+
+test('the window view: one sheet a window, on the outer face, seen from inside', () => {
+  const box = (x: number) => new THREE.Box3(new THREE.Vector3(x, .9, 1), new THREE.Vector3(x + .1, 2.3, 3));
+  const mesh = viewSheets([box(0), box(10)], 5, new THREE.MeshBasicMaterial());
+  mesh.updateMatrixWorld();
+  const hit = (x: number, dx: number) => new THREE.Raycaster(new THREE.Vector3(x, 1.6, 2), new THREE.Vector3(dx, 0, 0)).intersectObject(mesh)[0]?.point.x;
+  assert.ok(Math.abs(hit(5, -1) - 0) < 1e-6);
+  assert.ok(Math.abs(hit(5, 1) - 10.1) < 1e-6);
+  assert.equal(hit(-5, 1) > 5, true, 'from outside the near sheet is not drawn');
 });

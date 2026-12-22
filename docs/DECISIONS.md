@@ -644,3 +644,7 @@
 - **Doors are not baked,** so each room has two numbers for them (lights on, lights off): DOOR_LIGHT in look.ts.
 - **The sky behind the glass** is 1.5 times white in the new look (3.4 before): brighter, its bloom veiled the dark rooms' cameras.
 - **Textures before A1:** Xer's five tile sets at 1024 px in tools/textures/own/; the stairwell's wall and floor in shared/stairwell/. The room models were not exported anew for them: tools/gltf/retexture.mjs swaps pictures in a baked model, because a new export packs the lightmap squares differently.
+- **Behind the windows (A4):** Xer's day photo at 1024 px (52 KB, one file for TV and phones), looked up by direction: far away, no parallax, east and west rooms see different parts of it. No blocks modelled in Blender. A slit past a wall shows dark grey, not sky.
+- **The night photo is not used.** Act 3 has to look the same as before, so its windows stay the plain dark they were.
+- **Soft glow at the windows** on the WebGPU TV in acts 1 and 2 (bloom from 1.05, strength .14); the WebGL fallback and act 3 keep theirs.
+- **A faint white sheen on the phones' baked surfaces** (1.2 %) in acts 1 and 2: Cycles gives one to every material, and without it the blue wall was much too strong.

@@ -7,11 +7,12 @@
 import * as THREE from 'three/webgpu';
 import {
   cameraWorldMatrix, materialLightMap, materialReference, normalView, pmremTexture, positionViewDirection, positionWorld,
-  dot, float, mix, roughness, uniform, vec3,
+  atan, cameraPosition, dot, float, mix, roughness, texture, uniform, vec2, vec3,
 } from 'three/tsl';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { KEY_SHADE, type ThreeRenderer, type TvKit } from '../../shared/level/model.ts';
 import type { ProbeBox } from '../../shared/level/probes.ts';
+import { VIEW } from '../../shared/level/view.ts';
 import { TONE, type RoomLight } from '../../shared/level/look.ts';
 
 type Builder = { context: Record<string, unknown> };
@@ -135,6 +136,19 @@ export const gpuKit: TvKit = {
     material.box = box;
     material.light = light;
     return material as unknown as THREE.MeshStandardMaterial;
+  },
+  // The same lookup as view.ts's GLSL.
+  view(map) {
+    const material = new THREE.MeshBasicNodeMaterial({ fog: false });
+    const d: AnyNode = positionWorld.sub(cameraPosition);
+    const west: AnyNode = d.x.lessThan(0);
+    const side: AnyNode = west.select(float(-1), float(1));
+    const across = atan(d.z.mul(side), d.x.abs().max(1e-4)).div(2 * VIEW.width);
+    const up = d.y.div(d.xz.length().max(1e-4)).div(2 * VIEW.height);
+    const h = VIEW.horizon;
+    const v = up.lessThan(0).select(up.div(h).exp().mul(h), up.div(h - 1).exp().mul(h - 1).add(1));
+    material.colorNode = texture(map, vec2(across.add(.5).add(west.select(float(VIEW.west), float(0))), v)).rgb.mul(VIEW.gain);
+    return material;
   },
   probeLit(source) {
     return copyStandard(new ProbeLitMaterial(), source) as unknown as THREE.MeshStandardMaterial;
