@@ -33,8 +33,9 @@ export const LAYOUT_SPACE = 'game world metres after WIDEN (apartment.ts p()), x
 export const LAYOUT_FILE = 'public/levels/apartment-layout.json';
 
 /** Furniture the editor will not move: the thermostat hangs on a wall; Sebi's dresser, nightstand and shelf carry
- *  red-room clues (the ice, the clock, the bonsai) that stand at fixed points in red.ts. */
-export const LOCKED: ReadonlySet<string> = new Set(['thermostat', 'sebiDresser', 'sebiNightstand', 'sebiShelf']);
+ *  red-room clues (the ice, the clock, the bonsai) that stand at fixed points in red.ts; the
+ *  climb's padlock (stairs.ts) needs its cupboard in the hall (M-042). */
+export const LOCKED: ReadonlySet<string> = new Set(['thermostat', 'sebiDresser', 'sebiNightstand', 'sebiShelf', 'shoeCabinet2']);
 
 /** A centre is "the same place" within this many metres (the `from` check). */
 const SAME = .05;

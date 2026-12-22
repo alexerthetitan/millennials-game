@@ -574,3 +574,16 @@
 - **The hand prints** are pale, not red, so that they still read as a difference if M-033 brings blood. They are on the outer window, seen and used through the balcony doorway.
 - **Objects that change shape** (clock, pagoda, plant) are cut out of the copy's merged meshes at load; the real room's meshes are not touched. All ten looks are drawn and uploaded at load.
 - As before, the ten stand at fixed points: moving Sebi's furniture in the F2 editor does not move them.
+
+## M-042 (2026-12-22, unattended night run): a puzzle on each stairwell floor
+- **Where the items lie.** The slippers are on the toilet in Baie (not in Camera lui Marică, 15 m away through the toys: with that walk the floor never fitted in Sebi's 40 s). The remote is on Bunica's table. The boiler key is in the hall's second cupboard, behind the padlock. The TV names the place.
+- **Toys lie only in the hall.** "0.8 m quiet" means a strip clear of every toy that squeaks; in the hall's narrow arm the walls are nearer than that. A toy squeaks at 28 cm. There is as a rule no way past all toys, so somebody has to say which ones are safe.
+- **Bunica** is a collider while her floor lasts (`GRANNY.id` in the round's `closed` list). She replaces M-032's running TV, which only drew Sebi there. She calls once per advert break, however many people move.
+- **Everybody sees "Reclame! Nu mișcați"; only one phone sees the seconds.** Without the first, the phones that don't know could not learn the rule.
+- **Padlock.** The digits hang in three of four rooms (Sufragerie, Bucătărie, Baie, Camera lui Sebi): Andrei's is behind the red door, the other two are the farthest. The phone that sees a digit is told in which room. The code goes to the server, which answers only right or wrong.
+- **The mistake rule** never skips Sebi's last 7 s of steps on the stairs, so nobody is surprised by him.
+- **Hand-over.** Whoever drops, dies or reloads loses their secret at once to somebody who is there. It does not come back to them on that floor: two phones would then have seen it.
+- **The keypad** closes when Sebi is after that player or holds them, when they walk away, and when the lock is open.
+- **Bots** (scripts/sim-run.ts): 4 s of talking before anybody moves (2 s alone), 35 % careless crossings, 15 % late for the adverts, 15 % wrong codes; they read a digit from 2.8 m, which a phone does too.
+- **F2 editor:** the padlock's cupboard (`shoeCabinet2`) is locked: hidden or in another room, floor 3 could not be finished. Bunica, her chair and her TV stand at fixed points: whoever moves the coffee table leaves her TV floating (the remote goes along, the floor still works).
+- **After the Opus review:** the keypad comes before a vote card (digits and picture), USE closes it again (a laptop's mouse is locked), it says itself that Sebi comes sooner; the flat's own TV stays off on Bunica's floor.

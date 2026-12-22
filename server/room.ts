@@ -595,7 +595,7 @@ export class Room {
       now, act: this.round.act, hunting: this.sebi.hunting || this.sebi.aloft, sebiRoom: this.sebi.room,
       eyes: [...this.sessions.values()].filter((s) => s.character && s.socket && !s.ghost && !s.hidden).map((s) => s.pose),
       closed: this.closed, stuck: this.locked,
-      tvOn: this.items.tvSince !== undefined,
+      tvOn: this.items.tvSince !== undefined || this.closed.includes(GRANNY.id),
       // A pile of its own never pushes a player's pile out (the cap): only with room to spare (review M-029).
       clothesInHall: this.clothes.length >= LURE.piles || this.clothes.some((pile) => roomAt(pile) === 'hall'),
       pile: freeNear(landmarks.patrol.hall, this.closed), tvAt: tvStand(),
@@ -969,7 +969,8 @@ export class Room {
     if (this.phase !== 'playing' || !player?.character || player.ghost || player.hidden || !(lock instanceof Lock)) return;
     if (typeof digits !== 'string' || !/^\d{3}$/.test(digits)) return;
     if (this.sebi?.frozen() === player.character || this.sebi?.snapshot().target === player.character) return;
-    const box = containerById(PADLOCK)!.box;
+    const box = containerById(PADLOCK)?.box;
+    if (!box) return;
     if (roomAt(player.pose) !== 'hall' || distanceTo(player.pose, box) > PUZZLE.lockReach || throughWall(player.pose, box)) return;
     this.pranked(player, () => {
       const said = lock.enter(digits, this.round.elapsed);

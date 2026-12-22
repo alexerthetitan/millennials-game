@@ -146,8 +146,11 @@ export function createPuzzles(phone: boolean) {
 
   let puzzle: PuzzleView | undefined, secret: SecretView | null = null, laid = '', marked = '';
   const matrix = new THREE.Matrix4(), turn = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), at = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
+  // Every frame comes by here: only a new snapshot or secret is worth a look.
+  let seenToys: readonly number[] | undefined, seenSecret: SecretView | null | undefined;
   function lay() {
-    if (puzzle?.kind !== 'toys') return;
+    if (puzzle?.kind !== 'toys' || puzzle.toys === seenToys && secret === seenSecret) return;
+    seenToys = puzzle.toys; seenSecret = secret;
     const spots = puzzle.toys, key = spots.join();
     if (key !== laid) {
       laid = key;

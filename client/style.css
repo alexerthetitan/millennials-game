@@ -211,7 +211,7 @@ body.in-game {
 #keypad .back { grid-column: span 2 }
 #keypad.resting .code b { color: #ff5a4c }
 #keypad.resting .keys { opacity: .4 }
-.play:has(#keypad:not([hidden])) :is(#use, #bag, #tip, #puzzle, #quest) { visibility: hidden }
+.play:has(#keypad:not([hidden])) :is(#use, #bag, #tip, #puzzle, #quest, #poll) { visibility: hidden }
 @media (prefers-reduced-motion: reduce) { #quest { transition: none } }
 #quest[hidden], #ice[hidden] { display: none }
 /* Holding the red room's door: the button fills up over three seconds. */

@@ -22,11 +22,11 @@ export function keypad(root: HTMLElement, socket: Connection) {
     <div class="keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((n) => `<button data-digit="${n}" aria-label="${text.digit(n)}">${n}</button>`).join('')}<button class="back" aria-label="${text.back}">⌫</button></div>`;
   root.append(panel);
   const cells = [...panel.querySelectorAll('.code b')], hint = panel.querySelector('p')!;
-  let typed = '', resting = false, sent = false;
+  let typed = '', resting = false, sent = false, hurried = false;
   function draw() {
     cells.forEach((cell, i) => { cell.textContent = typed[i] ?? ''; });
     panel.classList.toggle('resting', resting);
-    const line = resting ? text.wrong : text.hint;
+    const line = resting ? hurried ? text.wrong + ' · ' + stairwell.hurry : text.wrong : text.hint;
     if (hint.textContent !== line) hint.textContent = line;
   }
   function press(digit: string) {
@@ -64,6 +64,7 @@ export function keypad(root: HTMLElement, socket: Connection) {
       const rest = (lock.wait ?? 0) > state.tick;
       if (rest !== resting) {
         resting = rest;
+        hurried = !!state.stairs?.mistake?.hurry;
         if (!rest) typed = '';
         sent = false;
         draw();
