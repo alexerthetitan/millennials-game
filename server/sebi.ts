@@ -29,7 +29,7 @@ export interface HeatControls {
 
 /** A sound Sebi can walk toward. `loud` ones (a radiator knock, a creak) carry through the whole flat. */
 export interface Noise extends Point {
-  kind: 'run' | 'knock' | 'clue' | 'creak' | 'slam' | 'clank' | 'drop';
+  kind: 'run' | 'knock' | 'clue' | 'creak' | 'slam' | 'clank' | 'drop' | 'puzzle';
   loud?: boolean;
   /** M-027: heard within this many metres in any act (a slammed door, a wrong part, a dropped item). */
   range?: number;
@@ -838,6 +838,14 @@ export class Sebi {
   private coming = 0;
   /** M-039: ticks until he reaches the landing (Infinity: he is not on his way up). */
   get due() { return this.state === 'Stairs' ? this.coming : Infinity; }
+
+  /** M-042: a mistake in a floor's puzzle: he gets here `ticks` sooner, but never past his last flight (everyone hears
+   *  those steps). False when that changes nothing. */
+  hurry(ticks: number) {
+    if (this.state !== 'Stairs' || this.coming <= STAIRS.stepsTicks) return false;
+    this.coming = Math.max(STAIRS.stepsTicks, this.coming - ticks);
+    return true;
+  }
 
   /** M-032: the front door shut at home: a walk that would end on the landing is over (he looks through the flat; a
    *  player he is after was brought in: he plans the way to them again). */

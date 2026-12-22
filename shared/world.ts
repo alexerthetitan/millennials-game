@@ -9,7 +9,7 @@ import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { PLAN, WIDEN } from './level/apartment.ts';
 import { LURE } from './constants.ts';
 import { pieceRoom, RADIUS } from './level/motion.ts';
-import type { Snapshot } from './protocol.ts';
+import type { SecretView, Snapshot } from './protocol.ts';
 import { ro } from './strings.ro.ts';
 import { AMBIENT, FOG, HAZE, flicker, flickerLevel, setLook, STEADY_DIM } from './level/look.ts';
 import { createKeyLight } from './level/keylight.ts';
@@ -208,6 +208,9 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
   let red: ReturnType<typeof createRedRoom> | undefined;
   // M-032: outside the front door, and the floors' looks.
   let stairs: ReturnType<typeof createStairwell> | undefined;
+  /** M-042: what this phone alone knows (it may come before the flat has loaded). */
+  let secret: SecretView | null = null;
+  function tell(view: SecretView | null) { secret = view; stairs?.tell(view); }
   let propRoom: RoomId | undefined;
   // Phones: the bathroom mirrors really reflect (each only while the eye is in its bathroom).
   const mirrors: { room: RoomId; glass: Reflector }[] = [];
@@ -264,6 +267,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     red = createRedRoom(loaded, !security);
     scene.add(red.holder, red.thermostat);
     stairs = createStairwell(loaded, !security);
+    stairs.tell(secret);
     scene.add(stairs.group);
     // M-030 step 7: after the red copy (it copies Sebi's room shut), the pieces' own parts swing and slide.
     props.attach(loaded);
@@ -744,7 +748,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     });
   }
   return { scene, update, showRoom, strike, attach, prepare, dispose, setSpectator, view, setSkyGain, get model() { return model; },
-    useAdita, warm, get redShapes() { return red?.shapes; }, get stairShapes() { return stairs?.shapes; }, useSebi, get sebi() { return sebiModel; }, usePlayers,
+    useAdita, warm, tell, get redShapes() { return red?.shapes; }, get stairShapes() { return stairs?.shapes; }, useSebi, get sebi() { return sebiModel; }, usePlayers,
     /** M-038: a player's model came in (perhaps after prepare(), on a slow connection). */
     set onModel(f: (who: Character, group: THREE.Group) => void) { onModel = f; },
     /** M-038: the meshes that show a player now: the model's, or the capsule. */

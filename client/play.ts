@@ -9,18 +9,18 @@ import { timeline } from '../shared/interpolation.ts';
 import { radiators, roomAt } from '../shared/level/apartment.ts';
 import { hideSpots, personInView, targetInView, throughWall } from '../shared/level/motion.ts';
 import { allTargets, BARRICADE_DOOR, fusePoint, ICONS, type ItemKind } from '../shared/level/items.ts';
-import { approachable, outlineState, redObjective, shapeKey, useLabel } from '../shared/highlight.ts';
+import { approachable, outlineState, puzzleLine, redObjective, shapeKey, useLabel } from '../shared/highlight.ts';
 import { targetShapes } from '../shared/level/blockout.ts';
 import { createOutline, createPeopleOutline, PEOPLE_LAYER } from './outline.ts';
 import { lectureScreen } from './lecture.ts';
 import { pollCard } from './poll.ts';
-import type { Snapshot } from '../shared/protocol.ts';
+import type { SecretView, Snapshot } from '../shared/protocol.ts';
 import { caught, controls, desktop as keyboard, hiding, itemNames, monitor, redDoor, ro, roomNames, stairwell } from '../shared/strings.ro.ts';
 import { createWorld } from '../shared/world.ts';
 import { startApartment } from '../shared/level/loading.ts';
 import { createHand } from './hand.ts';
 import { itemIcons } from '../shared/items/models.ts';
-import { ACTS, HABIT, ITEMS, REDROOM, RUN } from '../shared/constants.ts';
+import { ACTS, HABIT, HZ, ITEMS, REDROOM, RUN } from '../shared/constants.ts';
 import { inRed, RED } from '../shared/level/apartment.ts';
 import { CAMERA, feeds, feedView } from '../shared/level/cameras.ts';
 import { HOME } from '../shared/level/stairs.ts';
@@ -89,6 +89,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     <div id="tip" role="status" hidden></div>
     <div id="carry" role="status" hidden>${hiding.carrying}</div>
     <div id="quest" role="status" hidden></div>
+    <div id="puzzle" role="status" hidden></div>
     <div id="keys" ${desktop ? '' : 'hidden'}>${keyboard.hints}</div>
     <div id="lock" hidden>${keyboard.click}</div>
     <div id="menu" hidden><h2>${keyboard.paused}</h2><span class="help-slot"></span>
@@ -118,6 +119,17 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     sheetOpen = !!view;
     sermon.show(view);
   });
+  // M-042: what this phone alone knows about a floor's puzzle.
+  let secret: SecretView | null = null;
+  const riddle = root.querySelector<HTMLElement>('#puzzle')!;
+  const learn = (view: SecretView | null) => { secret = view; world.tell(view); riddles(); };
+  socket.on('secret', learn);
+  function riddles() {
+    const line = ghost ? '' : puzzleLine(latest, secret);
+    if (riddle.textContent !== line) riddle.textContent = line;
+    riddle.hidden = !line;
+    riddle.classList.toggle('mine', !!secret);
+  }
   // M-028: "Cine a fost?" and the advice in someone else's lecture (the laptop's digits vote while it is up).
   const ballot = pollCard(root, socket, me);
   let pollOpen = false;
@@ -395,6 +407,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const self = first.players.find((p) => p.character === me)!;
   const local = prediction(self);
   let sequence = 0;
+  /** M-042: the last puzzle mistake shown. */
+  let slipped = first.stairs?.mistake?.tick;
   let latest = first;
   let yaw = self.yaw;
   let pitch = -.13;
@@ -713,6 +727,10 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
         }, 5000);
       }
     }
+    riddles();
+    const slip = state.stairs?.mistake;
+    if (slip && slip.tick !== slipped && state.tick - slip.tick < HZ) toast(stairwell.mistakes[slip.kind] + (slip.hurry ? ' ' + stairwell.hurry : ''), 2500);
+    slipped = slip?.tick;
     // The ice counter: for everyone inside the red room, and outside it once a crack is in.
     const cracks = state.red?.thermostat === 'ice' && (inRed(player) || state.red.found.length > 0)
       ? redDoor.ice(Math.min(state.red.found.length, REDROOM.need), REDROOM.need) : '';
@@ -888,6 +906,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     clearTimeout(steady);
     snow.dispose();
     socket.off('lecture', sermon.show);
+    socket.off('secret', learn);
     sermon.dispose();
     ballot.dispose();
     chase.dispose();

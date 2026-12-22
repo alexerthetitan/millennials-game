@@ -1,3 +1,8 @@
+# Run (unattended night run, 2026-12-22): M-042 a puzzle on each stairwell floor · IN PROGRESS
+Card: vault Handoff/Task 42 - Stairwell floor puzzles.md. Base commit c43c983. Not pushed. Raw logs, scripts: logs/m042/ (base-*.txt: bot sims of c43c983).
+- Steps 1 and 2 (private `secret` event, mistake rule, toys): DONE. Steps 3 (Bunica), 4 (padlock), 5 (bots, sims, real stack, review, report): to do.
+- Code: server/puzzles.ts (one floor's puzzle), Room.confide/slip/secretView, shared/puzzles.ts (what it looks like), PUZZLE in shared/constants.ts, tests/m042-puzzles.test.ts.
+
 # Run (unattended night run, 2026-12-22): M-043 the red room changes every round · DONE
 Card: vault Handoff/Task 43 - Red room changes every round.md. Base commit 97d772d. Not pushed. Report: vault Codex/Reports/M-043 - report.md.
 - Step 1 (draw, rules, sims, tests): 5fdf796. Step 2 (the ten looks): b749873. Step 3 (checks, Opus review fixes, decisions): the commit after it. Choices: docs/DECISIONS.md, M-043.

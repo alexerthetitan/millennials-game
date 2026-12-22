@@ -2,12 +2,13 @@
 // anomalies and the grandmother's TV. Everything is built when the flat loads and only shown, hidden or tinted later,
 // so nothing compiles mid-round. The floors are the flat itself: a tint (look.ts) and these overlays.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { HZ, STAIRS } from './constants.ts';
 import { frontDoor, FRONT_OPEN, furniture, LANDING, mountPoint, mounts, roomAt, rooms, stairPoints, WALL_HEIGHT, type RoomId } from './level/apartment.ts';
 import { flickerLevel, setTheme, STEADY_DIM } from './level/look.ts';
 import { torchPatch, type ApartmentModel } from './level/model.ts';
 import { ANOMALIES, floorOf, HOME, TOP, type Floor } from './level/stairs.ts';
+import { NIGHT_TV, solid } from './lowpoly.ts';
+import { createPuzzles } from './puzzles.ts';
 import { canvas, face, prop } from './redroom.ts';
 import type { Snapshot } from './protocol.ts';
 import { liftDoors } from './adita/story.ts';
@@ -23,8 +24,6 @@ export function timerLight(tick: number, since: number) {
 }
 
 const LAMP = { value: 1 };
-/** The TV's night grade brightens every feed: unlit pictures go in much darker than on the phones. */
-const NIGHT_TV = .24;
 
 // ── Pictures ─────────────────────────────────────────────────────────────────────────────────────────────────────
 /** A soft change from one colour to the other, in bands (`across`: left to right). */
@@ -135,18 +134,6 @@ function oldScreen(c: Ctx) {
   c.fillStyle = '#9fc7d8'; c.fillRect(0, 0, 128, 96);
   for (let y = 0; y < 96; y += 3) { c.fillStyle = y % 2 ? 'rgba(255,255,255,.35)' : 'rgba(10,20,40,.3)'; c.fillRect(0, y, 128, 1); }
   c.fillStyle = '#2b3c56'; c.beginPath(); c.arc(64, 44, 20, 0, 7); c.fill(); c.fillRect(38, 66, 52, 30);
-}
-
-/** Boxes with a fixed shade per side, merged into one mesh. */
-function solid(parts: { at: [number, number, number]; size: [number, number, number]; color: string; tilt?: number }[]) {
-  const shade = [.62, .62, 1, .4, .78, .78], color = new THREE.Color();
-  return mergeGeometries(parts.map(({ at, size, color: base, tilt = 0 }) => {
-    const g = new THREE.BoxGeometry(...size), n = g.getAttribute('position').count, colors = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) color.set(base).multiplyScalar(shade[Math.floor(i / 4)]).toArray(colors, i * 3);
-    g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    if (tilt) g.rotateZ(tilt);
-    return g.translate(...at);
-  }))!;
 }
 
 export function createStairwell(model: ApartmentModel, phone: boolean) {
@@ -338,6 +325,11 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
   prop({ vertexColors: true }, phone, .3), 0, 0, 0);
   put(set, plane(.44, .33), new THREE.MeshBasicMaterial({ map: picture(128, 96, oldScreen) }), 0, .31, .205);
 
+  // M-042: the floors' puzzles.
+  const puzzles = createPuzzles(phone);
+  group.add(puzzles.group);
+  textures.push(...puzzles.textures);
+
   let floorNow: number | undefined, themeNow: Theme | undefined, anomaly: string | undefined, setRoom: RoomId | undefined, open = 0, last = 0, lamp = 1;
 
   function update(state: Snapshot, now: number) {
@@ -366,6 +358,7 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
     const tv = state.items?.oldTv;
     setRoom = tv && roomAt(tv);
     if (tv) set.position.set(tv.x, 0, tv.z);
+    puzzles.update(state);
     show(undefined, true);
   }
 
@@ -375,15 +368,17 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
     for (const [id, byRoom] of themes) for (const [room, holder] of byRoom) holder.visible = id === themeNow && (!seen || seen.has(room));
     for (const [id, { mesh, room }] of odd) mesh.visible = id === anomaly && (!seen || seen.has(room));
     set.visible = setRoom !== undefined && (!seen || seen.has(setRoom));
+    puzzles.show(seen);
   }
   /** world.prepare(): everything on, to compile and upload. */
   function prepare() { group.traverse((o) => { o.visible = true; }); }
 
   function dispose() {
     setTheme(undefined);
+    puzzles.dispose();
     for (const mesh of made) { mesh.geometry.dispose(); (mesh.material as THREE.Material).dispose(); }
     for (const texture of textures) texture.dispose();
     for (const shape of shapes.values()) shape.dispose();
   }
-  return { group, landing, shapes, textures, get lamp() { return lamp; }, update, show, prepare, dispose, get climbing() { return floorNow !== undefined; }, get home() { return floorNow === undefined || floorNow === HOME; } };
+  return { group, landing, shapes, tell: puzzles.tell, textures, get lamp() { return lamp; }, update, show, prepare, dispose, get climbing() { return floorNow !== undefined; }, get home() { return floorNow === undefined || floorNow === HOME; } };
 }

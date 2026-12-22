@@ -4,9 +4,9 @@ import type { ItemKind } from './items.ts';
 import type { Point, RoomId } from './apartment.ts';
 
 export interface Floor { id: 'unicorn' | 'bunica' | 'gore'; item: ItemKind; spawns: readonly string[] }
-/** Floors 1–3. `spawns`: the furniture its item may be in (one is picked). */
+/** Floors 1–3. `spawns`: the one place its item is in (M-042: the objective names it, the floor's puzzle guards it). */
 export const FLOORS: readonly Floor[] = [
-  { id: 'unicorn', item: 'papuci', spawns: ['shoeCabinet', 'sebiDresser', 'gamingDesk'] },
+  { id: 'unicorn', item: 'papuci', spawns: ['gamingDesk'] },
   { id: 'bunica', item: 'bunica', spawns: ['livingTvUnit', 'kitchenCounter', 'sebiNightstand'] },
   { id: 'gore', item: 'boiler', spawns: ['washingMachine', 'livingDesk', 'gamingDesk'] },
 ];

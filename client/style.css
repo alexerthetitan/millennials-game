@@ -188,6 +188,11 @@ body.in-game {
   font-weight: 800; font-size: 3.1cqh; pointer-events: none; transition: opacity .3s;
   background: #1a0306d9; color: #f3d9c8; border: 1px solid #7a0f16 }
 #quest.gone { opacity: 0 }
+/* M-042: this floor's puzzle, one line under the temperature: bright when this phone alone knows something. */
+#puzzle { position: absolute; left: 50%; top: calc(15.8cqh + var(--top)); transform: translateX(-50%); z-index: 5; padding: 1.2cqh 3cqh; border-radius: 99px;
+  font-weight: 800; font-size: 3.2cqh; pointer-events: none; white-space: nowrap; background: var(--pane); color: var(--cream); border: 1px solid var(--line) }
+#puzzle.mine { background: #ffda51; color: #162435 }
+#puzzle[hidden] { display: none }
 @media (prefers-reduced-motion: reduce) { #quest { transition: none } }
 #quest[hidden], #ice[hidden] { display: none }
 /* Holding the red room's door: the button fills up over three seconds. */

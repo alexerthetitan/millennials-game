@@ -1,7 +1,7 @@
 import { COLORS, HZ, REDROOM, ROUND, type Character } from '../shared/constants.ts';
 import { adita, monitor, redDoor, ro, roomNames, stairwell, voice } from '../shared/strings.ro.ts';
 import { heaters, RED, roomAt } from '../shared/level/apartment.ts';
-import { redObjective } from '../shared/highlight.ts';
+import { redObjective, whoKnows } from '../shared/highlight.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 import { feeds, roomOccupants, timer, two } from './cameras.ts';
 import { lost } from './focus.ts';
@@ -73,6 +73,8 @@ export function createOverlay(canvas: HTMLCanvasElement) {
   let captionUntil = 0;
   // M-039: Adiță's, on the stairwell's.
   let drunkSaid = '';
+  // M-042: the last mistake in a floor's puzzle, on the feed it was made in.
+  let slip: { text: string; room: string } | undefined;
   function pill(x: number, y: number, w: number, h: number, color: string, radius = h / 2) {
     ctx.fillStyle = color;
     ctx.beginPath();
@@ -201,7 +203,9 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     const urgent = state.tick < flashUntil || npc?.state === 'GoToThermostat' || phase === 'signs' || phase === 'hunt';
     const open = state.windows.map((id) => roomNames[id as keyof typeof roomNames]).join(', ');
     // Act 3: where the thermostat is, with the ice counter while it is frozen in.
-    const objective = state.red && redObjective(state)
+    // M-042: and who knows this floor's secret, until its item is in a bag.
+    const wise = state.stairs?.found ? '' : whoKnows(state.stairs?.puzzle);
+    const objective = state.red && redObjective(state) + (wise && ' · ' + wise)
       + (state.red.thermostat === 'ice' ? ' · ' + redDoor.ice(Math.min(state.red.found.length, REDROOM.need), REDROOM.need) : '');
     // One line, most pressing first: the alert, the gas-bill safe window, an open window, the next alert.
     // M-032: on the climb the objective comes first, and Sebi on the stairs before it.
@@ -365,7 +369,10 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     const speaking = npc && state.tick < captionUntil && !lost(state) ? roomAt(npc) : undefined;
     const drunk = state.stairs?.adita?.line;
     drunkSaid = drunk ? adita.lines[drunk.id] ?? '' : '';
-    const key = [canvas.width, canvas.height, remaining, stamp, state.temperature, state.heating,
+    const mistake = state.stairs?.mistake;
+    slip = mistake && state.tick - mistake.tick < 2.5 * HZ ? { room: roomAt(mistake),
+      text: stairwell.mistakes[mistake.kind] + (mistake.hurry ? ' ' + stairwell.hurry : '') } : undefined;
+    const key = [canvas.width, !!slip, canvas.height, remaining, stamp, state.temperature, state.heating,
       Math.floor(state.holdTicks / HZ), npc?.state, npc?.nextAlert, state.tick < flashUntil, npc?.cycle?.phase, npc?.cycle?.left,
       debug && npc?.seen.length, ...roster, [...hiding].join(), [...away].join(), state.windows.join(), npc?.left, state.knock && state.tick - state.knock.tick < 2 * HZ && state.knock.tick,
       speaking && said, state.act, state.red?.thermostat, state.red?.found.length,
@@ -424,7 +431,7 @@ export function createOverlay(canvas: HTMLCanvasElement) {
         pill(w / 2 - 120, h / 2 - 34, 240, 68, '#07101ad9', 14);
         text(monitor.knock, w / 2, h / 2, 40, '#ffd658', 'center');
       }
-      const said = speaking === id && caption ? ro.sebi + ': ' + caption : landing && drunkSaid ? adita.name + ': ' + drunkSaid : '';
+      const said = speaking === id && caption ? ro.sebi + ': ' + caption : landing && drunkSaid ? adita.name + ': ' + drunkSaid : slip?.room === id ? slip.text : '';
       if (said) {
         ctx.font = face(22);
         const lines = wrap(said, w - 80);

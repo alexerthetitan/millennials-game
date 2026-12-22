@@ -135,6 +135,18 @@ export const HIDE = { reach: .7 } as const;
  *  light: on for `lightOn` seconds, off for `lightOff`. `quietTicks`: the slippers. */
 export const STAIRS = { followTicks: 40 * HZ, followSoloTicks: 90 * HZ, stepsTicks: 7 * HZ, clockTicks: 3 * 60 * HZ, reach: 1.5, lightOn: 25, lightOff: 7,
   quietTicks: 30 * HZ } as const;
+/** M-042: one puzzle per floor of the climb. A mistake is a loud noise and brings Sebi `hurryTicks` closer, at most
+ *  `hurries` times per floor (never past his last flight of steps).
+ *  Toys: `toys` on the floor of the hall, `squeaky` of them squeak when a player's middle comes within `step` metres.
+ *  A path always exists that stays `quiet` metres from every squeaky one (half of 0.8 m, plus a toy's own 0.1 m).
+ *  Adverts: the show runs `show` seconds (min, max), `warnTicks` of warning, then `advertTicks` of adverts; moving
+ *  counts after the first `graceTicks`. `lockTicks`: the padlock's rest after a wrong code. */
+export const PUZZLE = {
+  hurryTicks: 5 * HZ, hurries: 3,
+  toys: 24, squeaky: 12, step: .28, quiet: .5, gap: .36,
+  show: [6, 10], warnTicks: .6 * HZ, advertTicks: 3 * HZ, graceTicks: .4 * HZ,
+  lockTicks: 3 * HZ, lockReach: 1.15,
+} as const;
 export const REDROOM = {
   need: 3, checkTicks: 40 * HZ, checkStep: 6 * HZ, exitTicks: 3 * HZ, carrySlow: .7, ripTicks: 1.5 * HZ, reach: 1.1,
 } as const;

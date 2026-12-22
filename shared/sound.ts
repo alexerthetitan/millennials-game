@@ -215,6 +215,12 @@ export const SOUNDS = {
     sweep(ctx, out, at, 660, 220, 1.2, .2, 'sine');
     sweep(ctx, out, at, 668, 226, 1.2, .2, 'sine');
   } },
+  /** M-042: a plush toy stepped on: in, then out. Drawn here, no file. */
+  toySqueak: { mix: 'events', synth(ctx, out, at) {
+    sweep(ctx, out, at, 900, 1900, .13, .5, 'triangle');
+    sweep(ctx, out, at + .15, 1700, 800, .2, .42, 'triangle');
+    grit(ctx, out, at, .3, 2600, .1);
+  } },
   /** A ghost's ping on a red-room object. */
   ghostPing: { mix: 'events', file: sfx('ghostPing'), synth(ctx, out, at) { ring(ctx, out, at, 1760, .5, .25); } },
 } satisfies Record<string, Sound>;
@@ -240,7 +246,7 @@ function load(ctx: AudioContext, file: string) {
 /** Fetch and decode ahead: sounds that must start on the instant (the flip, the valve under a thumb). */
 export function preload(...names: SoundName[]) {
   try {
-    for (const name of names) { const sound: Sound = SOUNDS[name]; for (const file of sound.files ?? [sound.file!]) void load(audio().context, file); }
+    for (const name of names) { const sound: Sound = SOUNDS[name]; for (const file of sound.files ?? (sound.file ? [sound.file] : [])) void load(audio().context, file); }
   } catch { /* No audio on this page. */ }
 }
 

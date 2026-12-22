@@ -148,7 +148,18 @@ export interface StairsView {
   /** M-039: Adiță on this landing, and the scare while it plays. */
   adita?: AditaView;
   scare?: ScarePlan;
+  /** M-042: this floor's puzzle, and the last mistake made on it. Never what only one phone knows (see SecretView). */
+  puzzle?: PuzzleView;
+  mistake?: MistakeView;
 }
+/** M-042, for every screen. `knows`: who has something the others do not see. */
+export type PuzzleView = { knows: Character[] } & (
+  /** `toys`: x, z, x, z… in centimetres. Which of them squeak is a secret. */
+  { kind: 'toys'; toys: number[] });
+/** `hurry`: it brought Sebi closer. */
+export interface MistakeView { n: number; kind: 'toys'; x: number; z: number; tick: number; hurry?: boolean }
+/** M-042: what this phone alone knows. `squeaky`: indices into the toys. */
+export type SecretView = { kind: 'toys'; squeaky: number[] };
 export interface AditaView {
   place: AditaPlace;
   /** What he is saying, since `tick`; `n` counts his lines. */
@@ -282,6 +293,8 @@ export interface Events {
   state: (snapshot: Snapshot) => void;
   /** Private to the lectured phone; null when there is no lecture for it. */
   lecture: (view: LectureView | null) => void;
+  /** M-042: private to one phone: what it alone knows about this floor's puzzle; null when nothing. */
+  secret: (view: SecretView | null) => void;
   /** The 16 °C flip: every screen plays the 1 s static now (not through the snapshot delay). */
   /** `calm` (M-009): a plain fade to black of the same length instead, no static. */
   sting: (tick: number, calm: boolean) => void;

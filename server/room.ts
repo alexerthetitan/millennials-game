@@ -2,6 +2,7 @@ import { Sebi, type HeatControls, type Lure, type Noise } from './sebi.ts';
 import { ThermalRound } from './thermal.ts';
 import { radiatorStand, tvStand } from './navigation.ts';
 import { Items } from './items.ts';
+import { Puzzle, type Slip } from './puzzles.ts';
 import { Advice, Ballot, type Reason } from './vote.ts';
 import { Director } from './horror.ts';
 import { Drunk, Endings, excuse } from './adita.ts';
@@ -11,13 +12,13 @@ import type { AditaSound } from '../shared/adita/lines.ts';
 import { LINE_SECONDS } from '../shared/voice-lines.ts';
 import { MODES, modeById, type Mode } from '../shared/modes.ts';
 import { allTargets, BARRICADE_DOOR, BLEED_ROOM, buildPoint, containerById, fusePoint, TRAP_ROOM, type BuildId, type ItemKind } from '../shared/level/items.ts';
-import { CHARACTERS, CHECK, degreeTicksFor, GHOST, HABIT, HEAT, HZ, ITEMS, LURE, REDROOM, RESERVE_MS, RUN, STAIRS, STARS, WALK_SPEED, type Character } from '../shared/constants.ts';
+import { CHARACTERS, CHECK, degreeTicksFor, GHOST, HABIT, HEAT, HZ, ITEMS, LURE, PUZZLE, REDROOM, RESERVE_MS, RUN, STAIRS, STARS, WALK_SPEED, type Character } from '../shared/constants.ts';
 import { CLOTHES_FROM, doors, FRONT_OPEN, furniture, heaters, inRed, landmarks, mountPoint, onStairs, RED, roomAt, rooms, spawns, stairPoints, type RoomId } from '../shared/level/apartment.ts';
 import { approach, blocked, canHide, freeNear, distanceTo, doorsInReach, exitSpot, fixturesInReach, move, nearby, pieceRoom, RADIUS, targetsInView, throughWall,
   windowInReach, type Scene } from '../shared/level/motion.ts';
 import { clues, drawClues, redPoints } from '../shared/level/red.ts';
 import { ANOMALIES, floorOf, HOME, TOP, type Anomaly } from '../shared/level/stairs.ts';
-import type { AdviceView, GhostAction, Intent, JoinResult, LectureView, Player, RecapView, RedState, Result, Snapshot, StairsView, UseKind, UseRequest } from '../shared/protocol.ts';
+import type { AdviceView, GhostAction, Intent, JoinResult, LectureView, MistakeView, Player, RecapView, RedState, SecretView, Result, Snapshot, StairsView, UseKind, UseRequest } from '../shared/protocol.ts';
 
 /** The thermostat (M-026): on its wall in `room` unless Sebi carries it; `tape` ticks of held USE still needed to
  *  pull his tape off (0: none); `shown`: tick until which the TV shows where he put it; `last`: the room it came from. */
@@ -28,6 +29,8 @@ const freshStat = (): Stat => ({ room: 'sebi', on: true, tape: 0, carried: false
 /** M-039: `adita`: the drunk on this climb's landings; `scare`: while it plays, the way home waits for its end. */
 interface Climb { floor: number; since: number; entered: boolean; spotted: boolean; looped: boolean; anomaly?: Anomaly['id'];
   adita: Drunk; scare?: ScarePlan;
+  /** M-042: this floor's puzzle, its last mistake, how many of them brought Sebi closer. */
+  puzzle?: Puzzle; mistake?: MistakeView; hurried: number;
   home?: { closed: string[]; windows: string[]; open: RoomId[]; openedAt: [RoomId, number][]; openedBy: [RoomId, Character][]; items: Items; clothes: { id: number; x: number; z: number; since: number }[] } }
 
 interface Session {
@@ -37,6 +40,8 @@ interface Session {
   input?: Intent & { seq?: number; hold?: boolean; breath?: boolean };
   ack?: number;
   lastInput?: number;
+  /** M-042: metres walked in this tick. */
+  moved?: number;
   /** Set while a dropped player waits in the lobby or level select. */
   droppedAt?: number;
   /** M-030 step 11: pressed READY on the loading screen. */
@@ -249,6 +254,8 @@ export class Room {
       }
       // Their bag too (review M-027): a build part must not vanish with a phone that dropped.
       if (this.playing) this.spill(match[1]);
+      // M-042: what this phone alone knew goes to another one at once.
+      this.confide();
       if (this.waiting) match[1].droppedAt = this.now();
     } else this.sessions.delete(match[0]);
   }
@@ -633,6 +640,7 @@ export class Room {
     }
     if (this.phase !== 'playing') return;
     for (const player of this.sessions.values()) {
+      player.moved = 0;
       if (!player.input || !player.socket || this.round.elapsed - (player.lastInput ?? 0) > HZ / 4) continue;
       const { x, z, yaw } = player.input;
       player.ack = player.input.seq;
@@ -648,6 +656,7 @@ export class Room {
         * (player.carrying === 'thermostat' ? REDROOM.carrySlow : 1);
       const from = player.pose;
       player.pose = { ...move(from, x * step, z * step, this.closed), yaw };
+      player.moved = Math.hypot(player.pose.x - from.x, player.pose.z - from.z);
       // Running (the joystick pushed far) is heard: Sebi walks toward it from act 2 on.
       if (Math.hypot(x, z) > RUN.threshold && (player.quietUntil ?? 0) <= this.round.elapsed && Math.hypot(player.pose.x - from.x, player.pose.z - from.z) > step / 4) {
         this.noises.push({ kind: 'run', x: player.pose.x, z: player.pose.z });
@@ -806,7 +815,7 @@ export class Room {
   // ── M-032: the stairwell ───────────────────────────────────────────────────────────────────────────────────────
   /** The thermostat is out of the red room: the front door creaks open, Sebi's door (the way to its wall) shuts. */
   private openStairs() {
-    this.climb = { floor: 0, since: this.round.elapsed, entered: false, spotted: false, looped: false, adita: new Drunk() };
+    this.climb = { floor: 0, since: this.round.elapsed, entered: false, spotted: false, looped: false, adita: new Drunk(), hurried: 0 };
     this.climb.adita.move('floor', this.round.elapsed);
     this.round.extra += STAIRS.clockTicks;
     this.closed.push(FRONT_OPEN);
@@ -898,7 +907,7 @@ export class Room {
       c.home = { closed: this.closed.filter((id) => id !== 'sebi'), windows: this.windows, open: this.open, openedAt: [...this.openedAt], openedBy: [...this.openedBy], items: this.items, clothes: this.clothes };
     }
     const scared = c.scare;
-    Object.assign(c, { floor, since: now, entered: false, spotted: false, scare: undefined });
+    Object.assign(c, { floor, since: now, entered: false, spotted: false, scare: undefined, puzzle: undefined, mistake: undefined, hurried: 0 });
     const place = scared ? 'asleep' : placeOn(floor);
     c.adita.move(place, now);
     if (scared) c.adita.say(scared.hit === undefined ? 'A17' : this.sorry = excuse(this.sorry), now);
@@ -935,6 +944,30 @@ export class Room {
       s.hidden = s.input = s.valve = s.exiting = s.slipped = s.checked = undefined;
     }
     this.sebi?.follow(this.solo ? STAIRS.followSoloTicks : STAIRS.followTicks);
+    const theme = floorOf(floor)?.id;
+    if (theme && Puzzle.on(theme)) c.puzzle = new Puzzle(theme);
+    this.confide();
+  }
+
+  // ── M-042: a puzzle on each floor ──────────────────────────────────────────────────────────────────────────────
+  /** Who knows what: dealt on arrival, and dealt again at once when someone who knew is gone (a dropped phone, a
+   *  ghost). With nobody left to tell, it waits for the first one back. */
+  private confide() { this.climb?.puzzle?.deal(this.living().map((s) => s.character!)); }
+
+  /** Private to this phone: what it alone knows, or null. */
+  secretView(socket: string): SecretView | null {
+    const session = this.find(socket)?.[1], c = this.climb;
+    if (this.phase !== 'playing' || !session?.character || session.ghost || !c?.puzzle || c.scare) return null;
+    return c.puzzle.secret(session.character);
+  }
+
+  /** A mistake: everyone hears it, and Sebi is here sooner; once he is here it is only a loud noise. */
+  private slip({ kind, x, z }: Slip) {
+    const c = this.climb!;
+    const hurry = c.hurried < PUZZLE.hurries && !!this.sebi?.hurry(PUZZLE.hurryTicks);
+    if (hurry) c.hurried++;
+    c.mistake = { n: (c.mistake?.n ?? 0) + 1, kind, x, z, tick: this.round.elapsed, ...(hurry ? { hurry } : {}) };
+    this.noises.push({ kind: 'puzzle', loud: true, x, z });
   }
 
   /** Every tick of the climb: someone walked in; at home, once the thermostat hangs and Sebi is in, the door shuts. */
@@ -952,6 +985,12 @@ export class Room {
     const said = this.sebi?.snapshot().say;
     c.adita.tick(now, living.some((s) => onStairs(s.pose)),
       !!this.sebi?.lecture || !!said && now < said.tick + (LINE_SECONDS[said.id] ?? 3) * HZ);
+    if (c.puzzle) {
+      this.confide();
+      const held = this.sebi?.frozen();
+      for (const slip of c.puzzle.tick(now, living.map((s) => ({ character: s.character!, x: s.pose.x, z: s.pose.z,
+        moved: s.character === held || s.hidden ? 0 : s.moved ?? 0 })))) this.slip(slip);
+    }
     if (c.floor !== HOME || this.red.thermostat !== 'hung') return;
     // Not while he is on the stairs or in the doorway, nor while he has someone (he may be walking them in).
     const he = this.sebi?.snapshot();
@@ -978,6 +1017,7 @@ export class Room {
     return { floor: c.floor, since: c.since, gate: this.gate, here: living.filter((s) => onStairs(s.pose)).length, all: living.length,
       ...(item && living.some((s) => s.items?.includes(item)) ? { found: true } : {}),
       ...(c.anomaly ? { anomaly: c.anomaly } : {}), ...(c.spotted ? { spotted: true } : {}), ...(c.looped ? { looped: true } : {}),
+      ...(c.puzzle && !c.scare ? { puzzle: c.puzzle.view() } : {}), ...(c.mistake ? { mistake: c.mistake } : {}),
       ...(c.scare ? { scare: c.scare } : { adita: c.adita.view(this.round.elapsed) }) };
   }
 

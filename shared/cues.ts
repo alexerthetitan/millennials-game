@@ -89,6 +89,10 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   if (arrived) add('doorOpen', 1);
   if (now.stairs?.spotted && !before.stairs?.spotted) add('ghostPing', .8);
 
+  // M-042: a mistake in a floor's puzzle.
+  const slip = now.stairs?.mistake;
+  if (slip && slip.tick !== before.stairs?.mistake?.tick) add('toySqueak', Math.max(.45, near(ear, slip, 12)));
+
   const sebi = now.sebi, was = before.sebi;
   // His steps on the stairs, in every flat and on the TV: the warning that he is almost here.
   if (sebi?.state === 'Stairs' && !sebi.away && now.tick % (HZ / 2) === 0) add('footstep', .8);

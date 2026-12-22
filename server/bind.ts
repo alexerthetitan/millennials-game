@@ -27,15 +27,21 @@ export function bind(io: Hub, room: Room, url: string, qr: string, { layout }: {
     if (!was !== !editing.size) publish();
   };
   // Lecture screens are private: each phone gets only its own, and only when it changes.
-  const phones = new Map<string, { peer: Peer; sent: string }>();
+  // M-042: so is what a phone knows about a floor's puzzle.
+  const phones = new Map<string, { peer: Peer; sent: string; secret: string }>();
   function whisper(id: string) {
     const phone = phones.get(id);
     if (!phone) return;
     const view = room.lectureView(id);
     const json = JSON.stringify(view);
-    if (json === phone.sent) return;
-    phone.sent = json;
-    phone.peer.emit('lecture', view);
+    if (json !== phone.sent) {
+      phone.sent = json;
+      phone.peer.emit('lecture', view);
+    }
+    const secret = room.secretView(id), known = JSON.stringify(secret);
+    if (known === phone.secret) return;
+    phone.secret = known;
+    phone.peer.emit('secret', secret);
   }
   function publish() {
     io.to('public').emit('state', snapshot());
@@ -91,7 +97,7 @@ export function bind(io: Hub, room: Room, url: string, qr: string, { layout }: {
         peer.join('public');
         // Nothing sent yet on this connection: a phone that slept through the end of its lecture still shows the
         // sheet, so "no lecture" is news to it (M-009).
-        phones.set(peer.id, { peer, sent: '' });
+        phones.set(peer.id, { peer, sent: '', secret: '' });
       }
       reply(result);
       if (result.ok) publish();
