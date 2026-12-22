@@ -1087,7 +1087,7 @@ export class Room {
     this.dark = rooms.map((room) => room.id);
     if (floor === HOME) {
       const home = c.home!;
-      this.shutBefore = undefined;
+      this.shutBefore = this.slam = undefined;
       Object.assign(this, { closed: home.closed, windows: home.windows, open: home.open, items: home.items, clothes: home.clothes });
       for (const [room] of home.openedAt) this.openedAt.set(room, now);
       for (const [room, by] of home.openedBy) this.openedBy.set(room, by);
@@ -1095,7 +1095,7 @@ export class Room {
       // Another flat: every door open but the red one, nothing in it but this floor's item.
       const theme = floorOf(floor);
       this.closed = [RED.door, FRONT_OPEN];
-      this.shutBefore = undefined;
+      this.shutBefore = this.slam = undefined;
       this.windows = [];
       this.open = [];
       this.clothes = [];
@@ -1164,6 +1164,8 @@ export class Room {
     player.pose = { ...best ?? freeNear(from, this.closed), yaw: player.pose.yaw };
     player.hidden = player.slipped = player.checked = player.valve = player.input = undefined;
     player.moved = 0;
+    // A leaf that was pushing them aside lets go: its step would lead back in.
+    for (const swing of this.swinging) swing.to.delete(player);
   }
 
   /** Bunica at the door: out with everybody who is in the room or in the doorway, and shut. False when Sebi stands in it

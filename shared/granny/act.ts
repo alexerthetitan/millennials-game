@@ -24,7 +24,7 @@ export const SWAP = .5;
 const WARN = [[.1, .35], [.42, .9], [.6, .04], [.95, .7], [1.2, .25]] as const, BACK = [[.16, .04], [.4, .8], [.52, .15]] as const;
 const steps = (list: readonly (readonly [number, number])[], t: number) => list.find(([until]) => t < until)?.[1] ?? 1;
 export function lampLevel(p: Adverts, t: number, calm = false) {
-  if (p.tv === 'warn') return calm ? Math.max(.04, 1 - t / (SWAP - .02) * .96) : steps(WARN, t);
+  if (p.tv === 'warn') return calm ? Math.max(.04, 1 - t / (SWAP - .02) * .96) : steps(WARN, Math.min(t, 1.19));
   // The first show of the evening has no blink: nothing went before it.
   if (p.tv === 'show' && p.breaks) return calm ? Math.min(1, .04 + t) : steps(BACK, t);
   return 1;

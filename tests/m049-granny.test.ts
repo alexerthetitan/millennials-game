@@ -287,6 +287,7 @@ test('the picture: she changes in the dark, never more than three flashes a seco
   assert.equal(headTime(0), 0);
   assert.ok(headTime(1.2) > .8 && headTime(1.2) < 1.1 && headTime(9) === 47 / 30);
   assert.deepEqual(pose(view('adverts'), 5, 5), { clip: 'HeadTurn', time: headTime(1.2), seat: 1 });
+  assert.ok(lampLevel(view('warn'), 1.4) < .3, 'a late packet does not light the lamp again');
   assert.equal(pose(view('warn'), .2, 3).clip, 'SitIdle');
   assert.deepEqual(filmAt(view('warn'), 4), { film: 'ad', at: 1 });
 });
@@ -297,4 +298,21 @@ test('her TV: full in her room, duller in the hall, softer still through the shu
   assert.ok(at(hall).level < 1 && at(hall).level > .4 && at(hall).top < at(IN).top);
   assert.ok(at(hall, true).level < at(hall).level && at(hall, true).top < at(hall).top);
   for (const room of ['kitchen', 'bath', 'sebi', 'gaming'] as const) assert.equal(at(landmarks.patrol[room]).level, 0, room);
+});
+
+test('caught while a leaf pushes them aside: they stay in the hall; and a new floor knows of no slam', () => {
+  const t = setup();
+  t.adverts();
+  t.step('rada');
+  t.until(() => t.tv().granny.act === 'chase', 3 * HZ);
+  t.put('rada', { x: 7.95, z: 4.35 });
+  t.inside.closed.push('living');
+  t.room.tick();
+  (t.inside as unknown as { putOut(s: Session): void }).putOut(t.session('rada'));
+  for (let i = 0; i < 10; i++) { t.room.tick(); assert.equal(roomAt(t.session('rada').pose), 'hall'); }
+  t.inside.closed = t.inside.closed.filter((id) => id !== 'living');
+  t.until(() => t.room.snapshot().slam === 'living', 20 * HZ);
+  t.inside.arrive(3);
+  t.room.tick();
+  assert.equal(t.room.snapshot().slam, undefined);
 });

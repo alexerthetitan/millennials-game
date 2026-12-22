@@ -688,3 +688,21 @@
 - **After the review, somebody stepping out of a leaf's way goes straight to their free spot**, not through collision: the open leaf they stood in held them there. The phone does the same when the server's place is out of its reach (`client/prediction.ts`).
 - **The solid part of two open leaves is shorter than the picture** (gaming 28 cm, bath2 12 cm, `short` in `shared/level/swing.ts`): a full one locked a player in between the leaf and the furniture. A body can overlap the tip of those two leaves.
 - **`slamDoor` refuses what USE refuses** (`inTheWay`): also with Sebi in the opening, and when a player has nowhere to step.
+
+## M-049 (2026-12-22, unattended night run): Bunica turns at the adverts
+- **Her chair stands at (10.65, 3.05), her TV at (9.2, 2.15)**, not at the card's starting point: the coffee table and Sebi's place in that room are in the way there. From the door her face is seen from the side, from the front on the way to the remote. Sebi's stop, the remote and both doors can be reached (tested).
+- **Nothing to restore on the switch:** on the climb the light switches do nothing and every room is dark. Her lamp is the one that is on, and only the show turns it back on (also after a blown fuse).
+- **The phones' torches stay on in the adverts,** as everywhere on the climb. Only in the blink in which she changes do they fail with the lamp (0.18 s going, 0.16 s coming back), in her room and the hall: they lit the change. The candle catches just after it.
+- **With "Fără paraziți și lumini care pâlpâie" on,** the lamp and the torch go down and come up slowly, with no flicker.
+- **Her head only turns to her left,** at most 128 degrees (the clip). Somebody behind her right shoulder gets the full turn, somebody right in front of her none (and then no neck crack).
+- **The chase ends after 10 s:** whoever still runs round the table is put in the hall with the others. Otherwise one player could keep her up for good.
+- **A phone that drops in her room** has its player in the hall at once, in the show as well, so nobody without a phone stands in there when it gets dark. What they carried lies where they dropped, as before.
+- **The door opens early** if a living player is behind it after all, or if Sebi opened it. Players cannot open it for the 6 s. Sebi can.
+- **While Sebi has somebody by the ear in there** she does not shut the door on them; she gives up after 5 s and sits down.
+- **No door cue under the slam:** her own recording replaces it on this floor.
+- **The third break starts at 17 s of the 20 s film** and goes on from its beginning. The film also repeats in a long chase.
+- **"Louder when its camera shows the room"** on the TV: all eight cameras are always on the wall, so it is louder (0.5 instead of 0.22) while a living player is in the living room.
+- **The light on her is worked out in her own materials** (lamp, TV, candle, torch), not with real lamps: a new lamp would make every material of the flat compile again in the round.
+- **Her films' sound is decoded at 22 kHz,** when the climb begins, and dropped after floor 2 (about 14 MB while it is there).
+- **The models come after Adiță's,** 4 to 6 s into the round and drawn once under the floor. On a phone that comes back during the climb hers comes first. Until then her chair is empty and the rule works the same.
+- **Bots:** half of them walk on in the first break, because nobody tells them. No number was tuned.

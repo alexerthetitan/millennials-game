@@ -26,11 +26,16 @@ export function createGrannySound({ positional }: { positional: boolean }) {
     asked = true;
     await Promise.all(Object.entries(files).map(async ([path, url]) => {
       const name = path.slice(8, -4), film = name === 'ad' || name === 'show';
-      const r = await fetch(url, { priority: 'low' });
-      if (!r.ok) throw new Error(`${name}: ${r.status}`);
-      const bytes = await r.arrayBuffer(), ctx = film ? new OfflineAudioContext(1, 1, 22050) : audio().context;
-      const buffer = await ctx.decodeAudioData(bytes);
-      if (!gone && asked) decoded.set(name, buffer);
+      try {
+        const r = await fetch(url, { priority: 'low' });
+        if (!r.ok) throw new Error(String(r.status));
+        const bytes = await r.arrayBuffer(), ctx = film ? new OfflineAudioContext(1, 1, 22050) : audio().context;
+        const buffer = await ctx.decodeAudioData(bytes);
+        if (!gone && asked) decoded.set(name, buffer);
+      } catch (error) {
+        // One that fails is silent in this climb, the others are heard: never tried again and again on the way up.
+        if (!gone) console.warn(`granny: ${name} is not heard on this page`, error);
+      }
     }));
   }
 
@@ -120,7 +125,7 @@ export function createGrannySound({ positional }: { positional: boolean }) {
       const floor = state.phase === 'playing' ? state.stairs?.floor : undefined, puzzle = state.stairs?.scare ? undefined : state.stairs?.puzzle;
       // From the first landing on, so that the films are ready a floor early.
       const wanted = floor !== undefined && floor <= 2;
-      if (wanted && !asked) prepare().catch((error) => { asked = false; if (!gone) console.warn('granny: not heard on this page', error); });
+      if (wanted && !asked) void prepare();
       if (!wanted && asked) { asked = false; decoded.clear(); }
       if (floor === undefined || puzzle?.kind !== 'adverts') { if (since >= 0) leave(); since = -1; return; }
       const p = puzzle, s = clock(state.tick, roundNow()), g = p.granny, t = s - p.since / HZ, act = s - g.since / HZ, shut = state.closed.includes('living');

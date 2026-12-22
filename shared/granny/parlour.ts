@@ -61,6 +61,8 @@ export function createParlour(phone: boolean) {
   blank.colorSpace = THREE.SRGBColorSpace;
   blank.needsUpdate = true;
   const picture = new THREE.MeshBasicMaterial({ map: blank, toneMapped: false, fog: false });
+  // WebGL decodes a video's sRGB in the shader, and builds that shader for the black texel: said here, or the film is washed out.
+  picture.defines = { ...picture.defines, DECODE_VIDEO_TEXTURE: '' };
   const screen = new THREE.Mesh(geo(new THREE.PlaneGeometry(.43, .3225)), picture);
   screen.name = 'tv-screen__bunica';
   screen.position.set(-.0125, top + .235, .1515);
