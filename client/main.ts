@@ -8,7 +8,7 @@ import './glass.css';
 import './page.css';
 import { setupInstall } from './install.ts';
 import { play } from './play.ts';
-import { helpButton, helpSheet, type Sheet } from './help.ts';
+import { helpButton, helpSheet, setPages, type Sheet } from './help.ts';
 import { device, force, forced, watchInput } from './device.ts';
 import { app, avatar, brandLogo, chevron } from '../shared/lobby.ts';
 import { CHARACTERS, COLORS, type Character } from '../shared/constants.ts';
@@ -210,6 +210,9 @@ connect((socket) => {
     code = '';
     me = null;
     lobbyHelp?.close();
+    afterHelp?.close();
+    pages = 0;
+    setPages([]);
     lobbyButton.hidden = true;
     if (!app.contains(lobby)) app.replaceChildren(lobby);
     showForm();
@@ -223,6 +226,24 @@ connect((socket) => {
   lobbyButton.classList.add('lobby-help');
   lobbyButton.hidden = true;
   lobby.append(lobbyButton);
+
+  // M-044: the result screen's own menu: the pages found so far are read again there. It stays while the screen under it
+  // is drawn anew.
+  const after = document.createElement('div');
+  after.className = 'phone after';
+  let afterHelp: Sheet | undefined;
+  let pages = 0;
+  const afterButton = helpButton(() => {
+    afterHelp ??= helpSheet(after, { desktop: device() === 'desktop', inRound: false, onQuit: quit });
+    afterHelp.open(pages ? 'pages' : undefined);
+  });
+  afterButton.classList.add('lobby-help');
+  after.append(afterButton);
+  socket.on('pages', (texts) => {
+    pages = texts.length;
+    setPages(texts);
+    for (const menu of [lobbyHelp, afterHelp, receive && { refresh: receive.pages }]) menu?.refresh();
+  });
 
   socket.on('connect', () => code ? join(code, true) : showForm());
   // M-039: Adiță's face and sounds, from the round to the recap after a win (the fourth ending comes there).
@@ -270,9 +291,10 @@ connect((socket) => {
     receive = undefined;
     if (!over) sober();
     if (state.phase === 'won' || state.phase === 'lost') {
-      app.replaceChildren(resultScreen(state));
+      app.replaceChildren(resultScreen(state), after);
       return;
     }
+    afterHelp?.close();
     if (!app.contains(lobby)) app.replaceChildren(lobby);
     lobbyButton.hidden = false;
     if (state.phase === 'loading' && me) { showLoading(state, me); return; }

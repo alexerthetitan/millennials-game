@@ -53,7 +53,11 @@ const SKILL = { take: .6, wrongClue: .2, searchTicks: 7 * HZ, reactTicks: 1.5 * 
    *  how often a crossing is careless; how long the TV's warning takes to sink in, and how long when they miss it (the
    *  grace ends 1 s after it starts), and how often they do; looking at a digit and saying it; typing a code, and how often a digit is wrong. */
   talkTicks: 4 * HZ, readTicks: 2 * HZ, toyPace: .4, careless: .35, freezeTicks: [.3 * HZ, .8 * HZ], lateTicks: [1 * HZ, 1.6 * HZ], late: .15,
-  digitTicks: 2.5 * HZ, typeTicks: 3.5 * HZ, wrongCode: .15 } as const;
+  digitTicks: 2.5 * HZ, typeTicks: 3.5 * HZ, wrongCode: .15,
+  /** M-044: reading a notebook page out loud (the phone shows nothing else meanwhile). */
+  pageTicks: 8 * HZ } as const;
+/** M-044: PAGES=0: nobody looks for the notebook's pages. */
+const SEEK = process.env.PAGES !== '0';
 
 function seeded(seed: number) {
   let a = seed >>> 0;
@@ -154,6 +158,8 @@ interface Bot {
   piece?: string; lookout?: string; look: number; notice: number;
   /** M-042: its way through the toys, and the TV tick it stops at (`still`) once the warning has sunk in. */
   quiet?: { to: Point; path: Point[]; loud: Point[] }; warned?: number; still: number;
+  /** M-044: how long the page has been up. */
+  read: number;
 }
 
 /** M-030: the bots, attachable to any Room with a round running: `sockets[i]` plays CHARACTERS[i]. Each server tick:
@@ -162,14 +168,14 @@ interface Bot {
 export function drive(room: Room, sockets: string[], index: number) {
   const random = seeded(4000 + index);
   const bots: Bot[] = (['heater', 'helper', 'lurer', 'helper'] as const).slice(0, sockets.length).map((role, i) =>
-    ({ socket: sockets[i], role, path: [], wait: 0, seq: 1e6, search: 0, away: 0, look: 0, notice: 0, still: 0 }));
+    ({ socket: sockets[i], role, path: [], wait: 0, seq: 1e6, search: 0, away: 0, look: 0, notice: 0, still: 0, read: 0 }));
   const all = (room as unknown as { sessions: Map<string, { socket: string | null; pose: Point & { yaw: number } }> }).sessions;
   const sessions = sockets.map((socket) => [...all.values()].find((session) => session.socket === socket)!);
   const stats = { chanceUsed: false, ten: 0, flip: 0, ice: 0, broken: 0, hung: 0, end: 0, lectures: 0, midnight: 0, ghosts: 0, wrong: 0, windows: 0, lures: 0,
     opened: 0, offs: 0, moves: 0, radiatorTicks: 0, polls: 0, stars: undefined as number | undefined, changes: '', result: 'clock' as string,
     // M-032: the tick the climb first showed each floor (0 = the front door opens), when it ended (the door shuts),
     // whether the top floor sent them back, the last floor reached, and why a lost round was lost.
-    slips: [0, 0, 0], floorAt: [] as number[], climbEnd: 0, looped: false, floor: -1, lost: '' };
+    pages: 0, slips: [0, 0, 0], floorAt: [] as number[], climbEnd: 0, looped: false, floor: -1, lost: '' };
   // M-032: what the team knows about the flight it is on (forgotten on every arrival).
   let visit = { since: -1, searched: new Set<string>(), visited: new Set<string>(), blind: false, finder: -1, at: 0, told: new Map<number, number>(), slipped: 0, wrong: false };
   let lastPoll = 0;
@@ -373,6 +379,32 @@ export function drive(room: Room, sockets: string[], index: number) {
     return step(bot, pose, stairPoints.arrive[i], state, tick);
   }
 
+  /** M-044: the pieces of the flat somebody has looked into, and the one a bot is on its way to. */
+  const rummaged = new Set<string>(), heading = new Map<Bot, string>();
+  /** M-044: looks into the nearest piece nobody has opened yet, and takes a page that lies in it. */
+  function rummage(bot: Bot, state: Snapshot, pose: Point, watched: boolean, him: Point) {
+    const view = state.items!;
+    const page = view.pages?.find((p) => view.open.includes(p.in) && roomAt(p) === roomAt(pose));
+    if (page) {
+      const at = pickStand(page), intent = walk(bot, pose, at);
+      if (far(pose, at) < .35) { intent.yaw = face(pose, page); room.use(bot.socket, { kind: 'page', yaw: intent.yaw, id: String(page.id) }); }
+      return intent;
+    }
+    const mine = heading.get(bot), taken = new Set([...heading].filter(([b]) => b !== bot).map(([, id]) => id));
+    const piece = containers.find((c) => c.id === mine && !rummaged.has(c.id)) ?? containers
+      .filter((c) => !rummaged.has(c.id) && !taken.has(c.id) && c.room !== RED.door && c.room !== roomAt(him))
+      .sort((a, b) => far(pose, openStand(a)) - far(pose, openStand(b)))[0];
+    if (!piece) return undefined;
+    if (piece.id !== mine) { heading.set(bot, piece.id); bot.look = SKILL.lookTicks; }
+    const at = openStand(piece), intent = walk(bot, pose, at);
+    if (far(pose, at) < .35) {
+      intent.yaw = face(pose, frontPoint(piece));
+      if (!view.open.includes(piece.id)) { if (!watched) room.use(bot.socket, { kind: 'open', yaw: intent.yaw, id: piece.id }); }
+      else if (--bot.look <= 0) rummaged.add(piece.id);
+    }
+    return intent;
+  }
+
   function before(tick: number) {
     // A page that reloads rejoins its seat under a new socket: the bot follows the seat.
     bots.forEach((bot, i) => { bot.socket = sessions[i].socket ?? bot.socket; });
@@ -439,6 +471,13 @@ export function drive(room: Room, sockets: string[], index: number) {
         return;
       }
       if (me.held) { send(); return; }
+      // M-044: reading aloud, blind to everything else, until it is read or Sebi closes it.
+      if (room.pageView(bot.socket)) {
+        if (++bot.read >= SKILL.pageTicks) room.fold(bot.socket);
+        send();
+        return;
+      }
+      bot.read = 0;
       // What this player knows of him: the TV, except in an act 3 hunt, where only what is close is heard.
       const lost = state.act === 3 && sebi.cycle?.phase === 'hunt';
       const him: Point = !lost || inRed(sebi) === inRed(pose) && far(sebi, pose) < SKILL.hearRange ? sebi : lastSeen;
@@ -593,6 +632,11 @@ export function drive(room: Room, sockets: string[], index: number) {
         send();
         return;
       }
+      // M-044: before the horror act one of them looks through the furniture while he is calm (alone: only when idle).
+      const watched = roomAt(him) === roomAt(pose) || seen && sebiNear < 5;
+      const seek = SEEK && state.act < 3 && phase === 'calm' && !!state.items?.pages?.length;
+      const looks = seek && bot.role === 'lurer' ? rummage(bot, state, pose, watched, him) : undefined;
+      if (looks) { intent = looks; send(); return; }
       // Radiators: the nearest closed one nobody else is on, away from Sebi, never in his view.
       const taken = new Set(bots.filter((b) => b !== bot).map((b) => b.radiator));
       const closed = heaters.filter((h) => !heat.open.includes(h.room) && !(state.act === 3 && h.room === RED.door)
@@ -614,6 +658,8 @@ export function drive(room: Room, sockets: string[], index: number) {
         send();
         return;
       }
+      const idle = seek ? rummage(bot, state, pose, watched, him) : undefined;
+      if (idle) { intent = idle; send(); return; }
       // Nothing to do: wait in a room away from him.
       const quiet = rooms.map((r) => r.id).filter((id) => id !== RED.door && id !== roomAt(him))
         .sort((a, b) => far(landmarks.patrol[b as RoomId], him) - far(landmarks.patrol[a as RoomId], him))[i % 2];
@@ -643,6 +689,7 @@ export function drive(room: Room, sockets: string[], index: number) {
     if (after.sebi && after.sebi.lectures > before) { stats.lectures++; if (after.act === 3) stats.midnight++; }
     if (after.phase === 'playing') stats.ghosts = after.players.filter((p) => p.ghost).length;
     stats.end = tick;
+    stats.pages = after.pages?.found ?? 0;
     if (after.stairs) {
       stats.floor = after.stairs.floor;
       stats.floorAt[after.stairs.floor] ??= tick;
@@ -727,6 +774,7 @@ console.log('per floor, s: ' + [0, 1, 2, 3, TOP, HOME].map((f) => (f === HOME ? 
 const climbed = results.filter((r) => r.floorAt[TOP]);
 if (players === 1) console.log('second chance used: ' + results.filter((r) => r.chanceUsed).length + '/' + rounds + ' rounds, ' + wins.filter((r) => r.chanceUsed).length + ' of them won');
 console.log('puzzle mistakes per round, floors 1 2 3: ' + [0, 1, 2].map((f) => (results.reduce((a, r) => a + r.slips[f], 0) / rounds).toFixed(2)).join(' '));
+console.log('notebook pages per round: ' + (results.reduce((a, r) => a + r.pages, 0) / rounds).toFixed(2) + ', both found in ' + results.filter((r) => r.pages === 2).length + '/' + rounds);
 console.log('sent back by the top floor: ' + results.filter((r) => r.looped).length + '/' + climbed.length + ' rounds that got there');
 const losses = results.filter((r) => !r.result.startsWith('won'));
 console.log('lost: ' + (losses.map((r) => (r.lost || 'other') + (r.floor < 0 ? ' (before the climb)' : r.climbEnd ? ' (after the climb)' : ' (floor ' + r.floor + ')')).join(', ') || 'none'));

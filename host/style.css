@@ -117,7 +117,7 @@
 .monitor.horror .tv-poll .split div { background: rgb(255 220 210 / .12) }
 
 /* M-028: the recap after a round: the stars, three stills from the wall with captions, the titles. */
-.recap { min-height: 100dvh; box-sizing: border-box; padding: 4vh 5vw; display: grid; grid-template-rows: auto 1fr auto auto; gap: 3vh;
+.recap { min-height: 100dvh; box-sizing: border-box; padding: 4vh 5vw; display: grid; grid-template-rows: auto 1fr auto auto auto; gap: 2.4vh;
   justify-items: center; font-size: clamp(14px, 1.4vw, 30px); animation: recap-in .4s ease-out both }
 .recap header { display: flex; align-items: center; gap: 2vw }
 .recap h1 { margin: 0; font-size: 2.6em }
@@ -139,10 +139,18 @@
 .recap .titles small { font-weight: 800; color: var(--sun); font-size: .85em }
 .recap .titles strong { font-size: 1.2em }
 .recap .titles div span { font-size: .85em; font-weight: 700; opacity: .86 }
+/* M-044: the pages of the notebook, on a strip of its squared paper. */
+.recap .pages { margin: 0; display: flex; align-items: center; gap: 1.1em; padding: .4em 1.3em; color: #2a1a16; font-weight: 900; font-size: 1.15em; transform: rotate(-.5deg);
+  clip-path: polygon(0 6%, 12% 0, 31% 5%, 52% 1%, 74% 6%, 90% 0, 100% 5%, 99.4% 52%, 100% 95%, 86% 100%, 63% 95%, 41% 100%, 19% 94%, 0 99%, .5% 48%);
+  background: linear-gradient(90deg, #9a1219 .4em, #0000 .4em), repeating-linear-gradient(0deg, #56789a33 0 1px, #0000 1px .55em), repeating-linear-gradient(90deg, #56789a33 0 1px, #0000 1px .55em), #efe7d4;
+  animation: recap-in .5s 1.2s ease-out both }
+/* Three stills, the titles and this line fit a 16:9 screen together. */
+.recap:has(.pages) .moments { width: min(100%, 138vh) }
+.recap .pages strong { color: #9a1219; font-size: 1.25em }
 .recap .skip { min-width: 10em }
 @keyframes recap-in { from { opacity: 0 } }
 @keyframes recap-card { from { opacity: 0; transform: translateY(1em) scale(.9) } }
-@media (prefers-reduced-motion: reduce) { .recap, .recap .moment, .recap .titles li { animation: none } }
+@media (prefers-reduced-motion: reduce) { .recap, .recap .moment, .recap .titles li, .recap .pages { animation: none } }
 
 /* M-029: one feed large. The red room while a living player is alone in it (bottom middle, over the bottom row and the
    panel's lowest strip, clear of its lines); Sebi on a ceiling, his feed over the whole wall for 2–3 s. */

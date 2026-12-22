@@ -1,13 +1,21 @@
+import { NOTEBOOK } from '../shared/constants.ts';
 import { help } from '../shared/strings.ro.ts';
+import { sheet as leaf } from './page.ts';
 
 /** M-030 step 4: the menu sheet with three tabs (how to play, controls, leave the room). The phone opens it from a "?"
  *  button top left, a laptop with Esc, the lobby from its own "?". The game keeps running while it is open. */
-export type Tab = 'how' | 'controls' | 'leave';
+export type Tab = 'how' | 'controls' | 'pages' | 'leave';
+
+/** M-044: the notebook pages this phone may read again (the server's list; empty: no such tab). */
+let found: string[] = [];
+export function setPages(texts: string[]) { found = texts; }
 
 export interface Sheet {
   el: HTMLElement;
   open(tab?: Tab): void;
   close(): void;
+  /** The list of pages changed. */
+  refresh(): void;
   readonly isOpen: boolean;
 }
 
@@ -31,12 +39,21 @@ export function helpSheet(parent: HTMLElement, { desktop, inRound, onQuit, onClo
       <button class="help-close" aria-label="${help.close}">✕</button></nav>
     <section data-tab="how"><ol>${help.how.map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join('')}</ol></section>
     <section data-tab="controls">${controls}</section>
+    <section data-tab="pages" class="help-pages"></section>
     <section data-tab="leave"><p>${inRound ? help.leaveRound : help.leaveLobby}</p>
       <div class="help-leave"><button class="help-quit">${help.confirm}</button><button class="help-stay">${help.stay}</button></div></section>
     <small>${help.running}</small></div>`;
   if (extra) el.querySelector('section[data-tab="controls"]')!.append(extra);
   parent.append(el);
-  let tab: Tab = 'how';
+  let tab: Tab = 'how', drawn = '';
+  function refresh() {
+    const key = found.join('|');
+    if (key === drawn) return;
+    drawn = key;
+    el.querySelector('.help-pages')!.replaceChildren(...found.map((text, i) => leaf({ n: i + 1, total: NOTEBOOK.pages, text })));
+    el.querySelector<HTMLElement>('nav [data-tab="pages"]')!.hidden = !found.length;
+    if (!found.length && tab === 'pages') show('how');
+  }
   function show(next: Tab) {
     tab = next;
     for (const b of el.querySelectorAll<HTMLButtonElement>('nav button[data-tab]')) b.classList.toggle('on', b.dataset.tab === tab);
@@ -47,13 +64,16 @@ export function helpSheet(parent: HTMLElement, { desktop, inRound, onQuit, onClo
   el.addEventListener('pointerdown', (e) => e.stopPropagation());
   const sheet: Sheet = {
     el,
-    open(next = tab) { show(next); el.hidden = false; },
+    open(next = tab) { refresh(); show(next === 'pages' && !found.length ? 'how' : next); el.hidden = false; },
+    refresh,
     close() { if (el.hidden) return; el.hidden = true; onClose?.(); },
     get isOpen() { return !el.hidden; },
   };
   el.querySelector<HTMLButtonElement>('.help-close')!.onclick = () => sheet.close();
   el.querySelector<HTMLButtonElement>('.help-stay')!.onclick = () => show('how');
   el.querySelector<HTMLButtonElement>('.help-quit')!.onclick = () => { el.hidden = true; onQuit(); };
+  el.querySelector<HTMLElement>('nav [data-tab="pages"]')!.hidden = true;
+  refresh();
   show('how');
   return sheet;
 }

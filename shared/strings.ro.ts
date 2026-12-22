@@ -200,7 +200,7 @@ export const desktop = {
 /** M-030 step 4: the menu (phone "?" top left, Esc on a laptop, the lobby too): how to play, controls, leave. */
 export const help = {
   open: 'Meniu și ajutor', button: '?', close: 'Închide',
-  tabs: { how: 'Cum se joacă', controls: 'Comenzi', leave: 'Ieși din cameră' },
+  tabs: { how: 'Cum se joacă', controls: 'Comenzi', pages: 'Caietul lui Sebi', leave: 'Ieși din cameră' },
   how: [
     ['Scopul', 'Încălziți apartamentul la 23 °C înainte să se termine timpul.'],
     ['Caloriferele', 'Ține apăsat USE 2,5 s pe un calorifer ca să-i deschizi robinetul. Cu cât sunt mai multe deschise, cu atât se încălzește mai repede. Termostatul trebuie să fie pornit.'],
@@ -515,7 +515,6 @@ export const notebook = {
   right: 'Sebi avea dreptate.',
   title: 'Pagină din caietul lui Sebi',
   page: (n: number, total: number) => `Pagina ${n}/${total}`,
-  tab: 'Caietul lui Sebi',
   take: 'Ia pagina din caiet',
   close: 'Atinge ca să închizi',
   closeKey: 'Apasă E ca să închizi',

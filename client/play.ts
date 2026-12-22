@@ -315,7 +315,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     renderer = new WebGLRenderer({ antialias: true, stencil: true }); // stencil: the target outline mask
   } catch {
     root.textContent = controls.noGraphics;
-    return { update() {}, dispose: () => leave() };
+    return { update() {}, pages() {}, dispose: () => leave() };
   }
   root.prepend(renderer.domElement);
   if (import.meta.env?.DEV) (globalThis as { __renderer?: unknown }).__renderer = renderer;
@@ -914,7 +914,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     hand.hold(ghost || hidden || held || picked === undefined ? undefined : pocket[picked], now);
     hand.draw(renderer, camera, now, !!(wish.x || wish.z), latest.dark.includes(roomAt(player) ?? ''));
   });
-  return { update: receive, dispose(final?: Snapshot) {
+  return { update: receive, /** M-044: the menu's list of pages changed. */ pages: () => sheet.refresh(), dispose(final?: Snapshot) {
     disposed = true;
     turning?.();
     // A round played (won, lost or left): no first-round hints from now on (review M-030: a loss never reached here).

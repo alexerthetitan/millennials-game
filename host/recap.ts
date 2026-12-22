@@ -1,6 +1,6 @@
 import type { Snapshot } from '../shared/protocol.ts';
 import { avatar } from '../shared/lobby.ts';
-import { poll, recap as text, ro } from '../shared/strings.ro.ts';
+import { notebook, poll, recap as text, ro } from '../shared/strings.ro.ts';
 import { starRow } from '../shared/levels.ts';
 import type { Moment } from './recorder.ts';
 
@@ -10,15 +10,16 @@ export const RECAP_SECONDS = 14;
 /** The recap screen on the TV: the stars, the moments with captions and the titles. Skippable (click, Enter);
  *  returns a cancel. `onEnd` runs once, when it ends or is skipped. Nothing to show: `onEnd` at once, no cancel. */
 export function showRecap(root: HTMLElement, state: Snapshot, moments: Moment[], onEnd: () => void): (() => void) | undefined {
-  const view = state.recap;
-  if (!view || (!moments.length && !view.titles.length)) { onEnd(); return undefined; }
+  const view = state.recap, pages = state.pages;
+  if (!view || (!moments.length && !view.titles.length && !pages?.found)) { onEnd(); return undefined; }
   const section = document.createElement('section');
   section.className = 'recap';
   section.innerHTML = `<header><h1>${text.title}</h1>
       ${view.stars ? starRow(view.stars, 'stars earned') : ''}<b class="time">${text.time(view.seconds)}</b></header>
     <div class="moments"></div>
     <ul class="titles">${view.titles.map((t) => `<li>${avatar(t.character)}<div><small>${text.titles[t.key]}</small>
-      <strong>${ro.characters[t.character]}</strong><span>${t.key === 'survivor' ? text.detail.survivor() : text.detail[t.key](t.n ?? 0)}</span></div></li>`).join('')}</ul>`;
+      <strong>${ro.characters[t.character]}</strong><span>${t.key === 'survivor' ? text.detail.survivor() : text.detail[t.key](t.n ?? 0)}</span></div></li>`).join('')}</ul>
+    ${pages ? `<p class="pages"><span>${notebook.recap(pages.found, pages.total)}</span>${pages.found >= pages.total ? `<strong>${notebook.right}</strong>` : ''}</p>` : ''}`;
   const row = section.querySelector('.moments')!;
   for (const moment of moments) {
     const card = document.createElement('figure');
