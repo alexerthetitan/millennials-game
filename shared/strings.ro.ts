@@ -568,7 +568,7 @@ export const poll = {
   you: 'tu',
   seconds: (s: number) => s + ' s',
   votes: (n: number) => n === 1 ? '1 vot' : n + ' voturi',
-  called: (name: string) => name + ', la bucătărie!',
+  called: (name: string) => name + ', la bucătărie!', calledHorror: (name: string) => 'Vine după ' + name + '!',
   calledMe: 'Tu! La bucătărie, la predică!', calledMeHorror: 'Tu! Vine după tine!',
   unanimous: 'Unanim.',
   advise: (name: string) => name + ' e la predică',

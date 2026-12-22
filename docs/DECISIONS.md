@@ -793,6 +793,9 @@
   go. Even so 85 % of first captures end free without help, above the card's 60 to 70 %. The numbers that decide it (8 s of force, 45 s, 5 s, 20 to
   25 s, the hiding rule) are the card's, and a person who does not know the flat hides worse than a bot, so nothing was made harder on a guess.
 - His round never starts at the door next to Baia 2; the order repeats only when every order that fits in 15 s is used up.
+- Slipping out past him while he puts the next one in works: that player is out, the other one stays locked in and his clock counts for them. If the
+  first one lights him, he hunts that one with the door still locked, never into Baia 2, and when the hunt is over both are free.
+- The vote's result on the TV and the other phones in the horror act: "Vine după {nume}!".
 - There is no switch for the scares any more in the server (`scaresOn()` is always true); the quieter screech follows `noScares` if it comes back.
 - In the horror act the thermostat only ever hangs in Sebi's room, so the card's thermostat in Baia 2 cannot happen; not built, not tested.
 - The thermostat comes out of the red room while somebody is locked in: he leaves them, grabs it and runs (M-051), and they are free, the door is

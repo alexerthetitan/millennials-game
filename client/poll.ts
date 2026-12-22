@@ -87,7 +87,7 @@ export function pollCard(root: HTMLElement, socket: Connection, me: Character) {
     card.append(row);
     prompt = document.createElement('p');
     prompt.className = 'prompt';
-    prompt.textContent = vote.result ? (vote.result === me ? horror ? text.calledMeHorror : text.calledMe : text.called(ro.characters[vote.result]))
+    prompt.textContent = vote.result ? (vote.result === me ? horror ? text.calledMeHorror : text.calledMe : (horror ? text.calledHorror : text.called)(ro.characters[vote.result]))
       + (vote.unanimous ? ' ' + text.unanimous : '') : vote.voted.includes(me) ? text.sent : text.pick;
     if (vote.result) prompt.classList.add('result');
     card.append(prompt);

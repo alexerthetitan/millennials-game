@@ -84,7 +84,7 @@ connect((socket) => {
   let resumeAt = 0;
   const music = createAmbience();
   const chase = createChase();
-  preload('powerCut', 'staticBurst');
+  preload('powerCut', 'staticBurst', 'sebiScreech');
   let heard: Snapshot | undefined;
   // The TV says every line (it also shows it as a subtitle), a little under the phones.
   const bunica = createGrannySound({ positional: false });

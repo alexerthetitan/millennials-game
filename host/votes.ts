@@ -27,7 +27,7 @@ export function createBanner(host: HTMLElement) {
         <p class="where">${where}</p>
         <div class="faces">${vote.candidates.map((c) => `<figure class="${vote.result === c ? 'called' : ''}" style="--tint:${COLORS[c]}">
           ${avatar(c)}<figcaption>${ro.characters[c]}</figcaption>${vote.counts[c] ? `<i>${text.votes(vote.counts[c]!)}</i>` : ''}</figure>`).join('')}</div>
-        ${vote.result ? `<p class="result">${text.called(ro.characters[vote.result])}${vote.unanimous ? ' ' + text.unanimous : ''}</p>` : ''}`;
+        ${vote.result ? `<p class="result">${(state.act === 3 ? text.calledHorror : text.called)(ro.characters[vote.result])}${vote.unanimous ? ' ' + text.unanimous : ''}</p>` : ''}`;
     } else if (advice) {
       const total = advice.split[0] + advice.split[1];
       banner.innerHTML = `<header><h2>${text.advise(ro.characters[advice.character])}</h2>${advice.seconds !== undefined ? `<b class="timer">${text.seconds(advice.seconds)}</b>` : ''}</header>

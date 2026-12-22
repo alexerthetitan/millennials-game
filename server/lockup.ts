@@ -51,8 +51,8 @@ export class Lockup {
     return free;
   }
 
-  /** Somebody who came back to their phone in there. */
-  join(who: Character) { if (this.shut) this.cell(who).state ??= 'in'; }
+  /** Alive and in there while it is shut (back on their phone, too): locked in, whatever they were before. */
+  join(who: Character) { if (this.shut) this.cell(who).state = 'in'; }
 
   /** A tick of pushing, from inside or from the hall. True when the door gives. */
   push(from: 'in' | 'hall', now: number) {

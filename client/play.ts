@@ -148,7 +148,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const voice = createVoice({ positional: true, volume: 1,
     onStart: (id, horror, seconds) => world.sebi?.heard(id, horror, seconds) });
   const chase = createChase();
-  preload('powerCut', 'staticBurst', 'radiatorTurn');
+  preload('powerCut', 'staticBurst', 'radiatorTurn', 'sebiScreech');
   /** M-032b: the valve's sound while this player turns it. */
   let turning: (() => void) | undefined;
   let held = false;
@@ -450,7 +450,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let slipped = first.stairs?.mistake?.tick;
   let warned = false;
   /** M-055: who is locked in Baia 2. */
-  let jailed: Character[] = [], cutAt: number | undefined;
+  let jailed: Character[] = first.players.filter((p) => p.locked === 'in').map((p) => p.character), cutAt: number | undefined;
   const blackout = () => { cutBlack.hidden = false; cutBlack.getAnimations().forEach((a) => a.cancel()); void cutBlack.animate([{ opacity: 1 }, { opacity: 1, offset: .45 }, { opacity: 0 }], 1100).finished.catch(() => {}).then(() => { cutBlack.hidden = true; }); };
   /** M-051: the round whose glitter is up. */
   let glittered: number | undefined, glitterTimer: ReturnType<typeof setTimeout> | undefined;

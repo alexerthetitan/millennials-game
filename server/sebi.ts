@@ -980,8 +980,11 @@ export class Sebi {
     if (here && !this.lockup.shut) {
       // It stands open. He looks in; what he sees he goes after, and with nobody there he gives up.
       if (++guard.looked < LOCKUP.lookTicks) return;
-      const player = world.players.find((p) => p.connected && this.lockup.state(p.character) === 'out' && !this.cut(p) && this.sight(p, world) && !this.lockup.dazzled(p.character));
-      if (player && (this.spared.get(player.character) ?? 0) <= now) this.startChase(player); else if (!player) this.endGuard(world);
+      // Whoever he leaves alone for longer than that look (free once already) does not keep him standing there.
+      const spared = (p: Player) => this.spared.get(p.character) ?? 0;
+      const player = world.players.find((p) => p.connected && this.lockup.state(p.character) === 'out' && !this.cut(p) && this.sight(p, world)
+        && !this.lockup.dazzled(p.character) && spared(p) <= now + LOCKUP.lookTicks);
+      if (player && spared(player) <= now) this.startChase(player); else if (!player) this.endGuard(world);
       return;
     }
     if (here) this.say('G2', now, 0, 'news');
@@ -1040,7 +1043,7 @@ export class Sebi {
       }
     } else if (guard.stage === 'collect') {
       // It gave before he had it open.
-      if (!jail.shut && jail.out.length) { this.backToGuard(); return; }
+      if (!jail.shut && jail.out.length && !jail.inside.length) { this.backToGuard(); return; }
       if (this.path.length || now < jail.until) { guard.since = now; return; }
       this.pose.yaw = hall.yaw;
       if (world.locked?.includes(LOCKUP.room)) { if (since >= LOCKUP.breakTicks) { world.unbar?.(LOCKUP.room); guard.since = now; } return; }
@@ -1112,7 +1115,7 @@ export class Sebi {
     this.cycle = 'calm';
     this.stage('flee').quarry = from.character;
     const away = (p: Point) => Math.hypot(p.x - from.x, p.z - from.z);
-    const all = rooms.map((room) => room.id).filter((id) => id !== RED.door && !this.cutOff(id) && !world.barred?.includes(id));
+    const all = rooms.map((room) => room.id).filter((id) => id !== RED.door && !this.cutOff(id) && !world.barred?.includes(id) && !(this.lockup.shut && id === LOCKUP.room));
     const others = all.filter((id) => id !== roomAt(from));
     const ways = (others.length ? others : all)
       .map((id) => ({ far: away(landmarks.patrol[id]), path: route(this.pose, landmarks.patrol[id]) }))
@@ -1702,7 +1705,7 @@ export class Sebi {
     if (this.visit) { this.nextRoom(); return; }
     // Andrei's room is behind the red door in act 3: not part of the flat any more.
     const here = roomAt(this.pose);
-    const flat = rooms.map((room) => room.id).filter((id) => (id !== RED.door || this.act < 3) && !this.cutOff(id) && !this.barred.includes(id));
+    const flat = rooms.map((room) => room.id).filter((id) => (id !== RED.door || this.act < 3) && !this.cutOff(id) && !this.barred.includes(id) && !(this.lockup.shut && id === LOCKUP.room));
     const options = flat.filter((id) => id !== here);
     // M-026: a hunt heads for a room where a player is (he knows the flat's noises), his own included; otherwise any
     // other room.

@@ -402,6 +402,58 @@ test('whoever is in Baia 2 already is locked in with them, and one who got out i
   assert.deepEqual([u.seat('alex').locked, u.seat('rada').locked], [undefined, 'in']);
 });
 
+/** Alex is in there; Rada is brought in, and alex slips out past him while the door stands open. */
+function slipped(characters = ['alex', 'rada']) {
+  const t = setup(characters);
+  t.capture('alex');
+  t.run(10);
+  assert.ok(t.caught('rada'));
+  assert.ok(t.run(20, () => t.inner.guard!.stage === 'put' && !shut(t)));
+  t.run(.5);
+  t.place('alex', { x: 6, z: 8 });
+  assert.ok(t.run(5, () => t.seat('rada').locked === 'in' && shut(t)));
+  assert.equal(t.seat('alex').locked, 'out');
+  t.place('alex', far);
+  return t;
+}
+
+test('one slips out while the next is brought in: his clock still counts for whoever stays', () => {
+  const t = slipped();
+  assert.ok(t.run(LOCKUP.limitTicks / HZ + 5, () => !!t.seat('rada').ghost, () => t.place('alex', far)), 'back in for rada');
+});
+
+test('while somebody is locked in he neither flees nor hunts into Baia 2', () => {
+  const t = slipped();
+  t.light('alex');
+  assert.ok(t.run(3, () => t.inner.state === 'Flee'), 'he runs');
+  t.input.alex = undefined;
+  t.place('alex', { x: 6.297, z: 8.32 });
+  t.room.hide('p0', 'builtInWardrobe');
+  t.run(35, () => !t.seat('rada').locked, () => { if (shut(t)) assert.notEqual(roomAt(t.inner.pose), 'bath2'); });
+  assert.ok(!t.seat('rada').locked);
+});
+
+test('a phone that drops in there and comes back after a friend was brought in is locked in, not out', () => {
+  const t = setup();
+  t.capture('alex');
+  t.room.disconnect('p0');
+  t.run(10);
+  t.capture('rada');
+  assert.ok(t.room.join('p0', 'LOCK', t.tokens[0]).ok);
+  t.run(.2);
+  assert.deepEqual([t.seat('alex').locked, t.seat('alex').flare, t.seat('rada').locked], ['in', undefined, 'in']);
+});
+
+test('somebody he leaves alone for minutes does not keep him at the open door', () => {
+  const t = setup();
+  t.capture('alex');
+  t.out('alex');
+  t.input.alex = undefined;
+  t.inner.spared.set('alex', t.inside.round.elapsed + LOCKUP.spareTicks);
+  // In his sight all the time.
+  assert.ok(t.run(30, () => !t.seat('alex').locked, () => t.place('alex', side.inside)), 'he gives up');
+});
+
 test('the last living player in there: the round goes on until his time is up', () => {
   const t = setup();
   t.session('rada').ghost = true;
