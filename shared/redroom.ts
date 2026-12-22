@@ -173,7 +173,7 @@ export function prop(options: THREE.MeshBasicMaterialParameters, phone: boolean,
 /** The triangles of `root` (world space, its own matrices applied) whose middle lies in `box`, taken out of the meshes
  *  they are in and returned as meshes of their own with the same materials: one object of a room whose meshes may be
  *  merged. The meshes under `root` get a new index; the geometry they shared with the real room is not touched. */
-function carve(roots: readonly THREE.Object3D[], box: THREE.Box3, made: THREE.BufferGeometry[]): THREE.Mesh[] {
+function carve(roots: THREE.Object3D[], box: THREE.Box3, made: THREE.BufferGeometry[]): THREE.Mesh[] {
   const parts: THREE.Mesh[] = [], v = new THREE.Vector3(), middle = new THREE.Vector3(), bounds = new THREE.Box3();
   const meshes: THREE.Mesh[] = [];
   for (const root of roots) root.traverse((node) => { if (node instanceof THREE.Mesh && !Array.isArray(node.material)) meshes.push(node); });
@@ -213,8 +213,11 @@ function carve(roots: readonly THREE.Object3D[], box: THREE.Box3, made: THREE.Bu
       left.setIndex(rest);
       mesh.geometry = left;
       made.push(left);
-    } else mesh.removeFromParent();
+    } else if (roots.includes(mesh)) roots.splice(roots.indexOf(mesh), 1);
+    else mesh.removeFromParent();
   }
+  // The boxes are fixed: a piece moved in the F2 editor is not where they look.
+  if (roots.length && !parts.length) console.warn('red room: nothing to take out at', box.min.toArray(), box.max.toArray());
   return parts;
 }
 
@@ -283,7 +286,13 @@ export function createRedRoom(model: ApartmentModel, phone: boolean) {
     carve(copies, new THREE.Box3(new THREE.Vector3(x0, y0, z0), new THREE.Vector3(x1, y1, z1)), cut);
   const realClock = take(3.79, .503, .56, 3.95, .66, .73);
   const realPagoda = take(4.63, 1.6615, 1.09, 4.785, 1.84, 1.25);
-  const realLeaves = take(.86, .345, 3.5, 1.72, 1.4, 4.44);
+  // Not from the wall face (x .864) on: one of its triangles would come along. The pot's rim is in the box too: it stays.
+  const realLeaves: THREE.Mesh[] = [];
+  for (const part of take(.9, .345, 3.5, 1.72, 1.4, 4.44)) {
+    part.geometry.computeBoundingBox();
+    if (part.geometry.boundingBox!.max.y < .5) shift.add(part);
+    else realLeaves.push(part);
+  }
   for (const copy of copies) shift.add(copy);
   const leaf = model.leaves.get('sebi')?.clone(true);
   if (leaf) {
@@ -335,6 +344,8 @@ export function createRedRoom(model: ApartmentModel, phone: boolean) {
   look('sign', [letters(true)], [love]);
   const loveAtHome = love.clone();
   loveAtHome.userData.room = 'sebi';
+  // Under the carpet and the stains that two floors of the stairwell hang on this wall.
+  loveAtHome.renderOrder = -1;
   model.root.add(loveAtHome);
   model.byRoom.get('sebi')?.push(loveAtHome);
   // 5. The clock on the nightstand is a digital one that says 23:00, in red.
@@ -361,10 +372,7 @@ export function createRedRoom(model: ApartmentModel, phone: boolean) {
   const soot = new Map<THREE.Material, THREE.Material>();
   for (const part of realLeaves) {
     const from = part.material as THREE.MeshBasicMaterial;
-    // The pot's rim stays as it is.
     const geometry = part.geometry.clone(), at = geometry.getAttribute('position');
-    geometry.computeBoundingBox();
-    if (geometry.boundingBox!.max.y < .5) { geometry.dispose(); continue; }
     if (!soot.has(from)) soot.set(from, prop({ map: from.map, color: '#2b2320', alphaTest: from.alphaTest, side: THREE.DoubleSide }, phone));
     for (let i = 0; i < at.count; i++) {
       const dx = at.getX(i) - 1.25, dz = at.getZ(i) - 3.977, up = Math.max(0, at.getY(i) - .36), out = Math.hypot(dx, dz);

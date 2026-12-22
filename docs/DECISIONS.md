@@ -563,3 +563,14 @@
 - **Subtitles only on the TV,** in the stairwell camera: the phones have none for Sebi either.
 - **For M-033:** `server/scares.ts` has `scaresOn()` (true today) and the round's `Scares` (`mayHit`, `record`); the scare director and the lobby switch go there.
 - **After the Opus review:** the living-room TV's horror clip (a video, past the master gain) is mute on the last landing and through the scare; a screen that reconnects, or gets its GPU context back, says again that it has him; on a screen without him the way up stays lit while the others are in the scare; a camera wall that has lost the GPU twice does not load him.
+
+## M-043 (2026-12-22, unattended night run): the red room changes every round
+- **The draw** (`drawClues` in shared/level/red.ts) is a shuffle that skips a fourth repeat, so it always ends. The room remembers only the round before; all screens get the five in `RedState.drawn`.
+- **LIVE LAUGH LOVE now hangs in Sebi's real room too**, on the wall by the door. Until now that wall was bare at home, so an ordinary sign in the copy would itself have been a difference. Its letters are black (cream could hardly be read on the white wall); only LEAVE is red.
+- **The clock** that says 23:00 is now a digital one in place of the alarm clock (the red digits used to float half hidden behind the bells).
+- **The pagoda** is 14 cm tall: upside down it is drawn 1.6 times larger, or it could not be told apart from the bed.
+- **The picture frame** holds a bamboo print in the real room, with no faces. Wrong, it is a photo of four friends with the faces scratched out.
+- **The blanket** is used from the foot of the bed, on the door side. Everywhere else around the bed the button stays HIDE.
+- **The hand prints** are pale, not red, so that they still read as a difference if M-033 brings blood. They are on the outer window, seen and used through the balcony doorway.
+- **Objects that change shape** (clock, pagoda, plant) are cut out of the copy's merged meshes at load; the real room's meshes are not touched. All ten looks are drawn and uploaded at load.
+- As before, the ten stand at fixed points: moving Sebi's furniture in the F2 editor does not move them.
