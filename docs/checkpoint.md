@@ -1,7 +1,8 @@
-# Run (unattended night run, 2026-12-22): M-042 a puzzle on each stairwell floor · IN PROGRESS
-Card: vault Handoff/Task 42 - Stairwell floor puzzles.md. Base commit c43c983. Not pushed. Raw logs, scripts: logs/m042/ (base-*.txt: bot sims of c43c983).
-- Steps 1 and 2 (private `secret` event, mistake rule, toys): DONE. Step 3 (Bunica): DONE. Step 4 (padlock): DONE. Step 5: bots, tuning and sims DONE (slippers on the toilet in Baie, digits in four rooms); real stack, perf, review, report: to do. Sims: logs/m042/sims.sh NAME, b4.sh.
-- Code: server/puzzles.ts (one floor's puzzle), Room.confide/slip/secretView, shared/puzzles.ts (what it looks like), PUZZLE in shared/constants.ts, tests/m042-puzzles.test.ts.
+# Run (unattended night run, 2026-12-22): M-042 a puzzle on each stairwell floor · DONE
+Card: vault Handoff/Task 42 - Stairwell floor puzzles.md. Base commit c43c983. Not pushed. Report: vault Codex/Reports/M-042 - report.md.
+- Steps 1 and 2 (private `secret` event, mistake rule, toys): f07308c. Step 3 (Bunica): 69dd657. Step 4 (padlock, keypad): a7b2d33. Step 5 (bots, tuning): 0126275. Opus review fixes, decisions, README: 1632010. Choices: docs/DECISIONS.md, M-042.
+- Code: server/puzzles.ts (one floor's puzzle), Room.confide/slip/unlock/secretView, shared/puzzles.ts (what it looks like), client/keypad.ts, PUZZLE in shared/constants.ts, tests/m042-puzzles.test.ts.
+- Scripts and raw logs: logs/m042/ (sims.sh NAME: 20 rounds for 1-4 players beside the base in 15 s, round.ts: TV and two phones through the floors, WHO=alex for the carrier's reload, look.ts stills with FLOOR=n, perf.ts). Nothing to resume.
 
 # Run (unattended night run, 2026-12-22): M-043 the red room changes every round · DONE
 Card: vault Handoff/Task 43 - Red room changes every round.md. Base commit 97d772d. Not pushed. Report: vault Codex/Reports/M-043 - report.md.
