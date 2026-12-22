@@ -135,6 +135,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const pad = keypad(root, socket);
   // M-044: a page of Sebi's notebook, on its finder's phone only. The player stands still while reading.
   const leaf = pageScreen(root, socket, desktop);
+  // A USE still held down lets go: the page is over the button.
   const read = (view: PageView | null) => { if (view) release(); leaf.show(view); };
   socket.on('page', read);
   // M-028: "Cine a fost?" and the advice in someone else's lecture (the laptop's digits vote while it is up).
@@ -487,7 +488,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     hinted.add(key);
     toast(controls.firstHints[key], 4000);
   }
-  const holding = () => pressing && !held && !hidden && !leaf.open && (selected?.kind === 'radiator' || selected?.kind === 'exit'
+  const holding = () => pressing && !held && !hidden && (selected?.kind === 'radiator' || selected?.kind === 'exit'
     || selected?.kind === 'thermostat' && !!latest.heat?.thermostat.tape);
   function send() {
     if (!online) return;
@@ -562,7 +563,6 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   function offline() { online = false; reset(); chase.set(0); }
   socket.on('disconnect', offline);
   const tap = () => {
-    if (leaf.open) { leaf.close(); return; }
     if (!online || held) return;
     if (action && picked !== undefined) {
       socket.emit('interact', { kind: action.kind, yaw, id: action.kind === 'place' ? selected!.id : pocket[picked], slot: picked });
@@ -610,7 +610,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     window.addEventListener('keydown', (e) => {
       if (e.repeat) return;
       const letters = performance.now() - sheetAt > 600;
-      if (leaf.open && e.code !== 'KeyE') return;
+      // M-044: E puts the page away, nothing else works over it.
+      if (leaf.open) { if (e.code === 'KeyE') leaf.close(); return; }
       // M-042: the padlock's keypad takes the digits while it is up, before a vote card.
       if (!sheetOpen && !ghost && pad.key(e.code)) return;
       // M-028: a vote card up (and no lecture sheet of your own): the digits vote.
