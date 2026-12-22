@@ -15,7 +15,7 @@
 - The TV overlay is a 2D canvas and cannot blur what is under it: the middle tile has a still, blurred beforehand.
 - More than two or three players in one room: their names take a second row on that camera.
 - The TV's act 3 wall is dark red glass too (Xer, 2026-12-22, after the paper one). Small pills are a tint and a rim, no blur. The midnight
-  lecture stays on paper, and so does act 3's vote card on the TV (not part of what was asked).
+  lecture stays on paper; act 3's vote card (also the couch's advice) and the "Niveluri" button on the TV are red glass.
 - Act 3's red-door line starts at the left when it has no label; the one or two lines too long for the row at 21 px take two lines.
 
 ## M-024 · Gameplay v2 (2026-12-19, unattended run)

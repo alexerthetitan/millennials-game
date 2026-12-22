@@ -1,7 +1,7 @@
 # Run (asked by Xer 2026-12-22): M-035 follow-up, the TV's horror wall in glass · DONE
 Replaces "the TV wall stays" below. host/overlay.ts: act 3 labels, chips and centre panel in dark red glass (the paper is gone); 8 px rows
-in the centre panel in every act. New art: shared/brand/centre-horror.jpg, logo-da-caldura-blood.webp. The midnight lecture and act 3's
-vote card on the TV are untouched. Scripts and shots: logs/m035/tvglass/ (fit.ts measures every line of the panel).
+in the centre panel in every act. New art: shared/brand/centre-horror.jpg, logo-da-caldura-blood.webp. The TV's vote card
+and "Niveluri" button in act 3 are red glass too (host/style.css). The midnight lecture is untouched. Scripts and shots: logs/m035/tvglass/ (fit.ts measures every line of the panel).
 Report: vault Codex/Reports/M-035 - report.md, last section. Nothing to resume.
 
 # Run (asked by Xer 2026-12-22): M-035 menus, tutorial, glass HUD · DONE
