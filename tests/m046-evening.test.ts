@@ -64,8 +64,11 @@ test('a phone away for 50 s on the loading screen: the round starts after 45, an
   wait(1000);
   assert.equal(room.snapshot().phase, 'playing', 'no longer than 45 s');
   assert.equal(seat('rada')?.connected, false);
+  const rules = room as unknown as { solo: boolean; chance: boolean };
+  assert.ok(rules.solo && rules.chance, 'one player for now');
   wait(5000);
   assert.deepEqual(room.join('rada-2', 'EVEN', tokens.rada), { ok: true, token: tokens.rada, character: 'rada' });
+  assert.ok(!rules.solo && !rules.chance, 'two again: no solo rules');
   const before = seat('rada')!;
   for (let i = 0; i < 10; i++) { room.input('rada-2', { x: 0, z: 1, yaw: 0, seq: i }); room.tick(); }
   const after = seat('rada')!;

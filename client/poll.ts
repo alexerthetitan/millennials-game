@@ -14,7 +14,7 @@ export function pollCard(root: HTMLElement, socket: Connection, me: Character) {
   panel.setAttribute('role', 'dialog');
   panel.setAttribute('aria-live', 'polite');
   root.append(panel);
-  let key = '';
+  let key = '', paused = false;
   let timer: HTMLElement | undefined;
   let prompt: HTMLElement | undefined;
   const counts = new Map<string, HTMLElement>();
@@ -117,7 +117,10 @@ export function pollCard(root: HTMLElement, socket: Connection, me: Character) {
     const vote = state.phase === 'playing' ? state.vote : undefined;
     const advice = state.phase === 'playing' && !vote && state.advice && state.advice.character !== me ? state.advice : undefined;
     const next = vote ? 'v' + vote.id + ':' + (vote.result ?? '') : advice ? 'a' + advice.key : '';
-    if (next !== key) {
+    // A tap that came just as the round was paused did not count: the card asks again (M-046).
+    const lost = paused && !state.paused && !(vote ?? advice)?.voted.includes(me);
+    paused = !!state.paused;
+    if (next !== key || lost) {
       key = next;
       timer = prompt = undefined;
       counts.clear();

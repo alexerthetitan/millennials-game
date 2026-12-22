@@ -482,9 +482,10 @@ body.desktop #rotate { display: none !important }
 .paused { position: fixed; inset: 0; z-index: 2147483001; display: grid; place-items: center; background: rgb(8 14 30 / .5); touch-action: none }
 .paused[hidden] { display: none }
 .paused p { margin: 0; padding: 10px 16px; border-radius: 12px; background: #162435e6; color: #fff8df; font: 800 16px var(--font) }
+.paused.through { pointer-events: none; background: none }
 .paused.menu p { padding: .35em .9em; border-radius: .5em; border: 1px solid rgb(255 255 255 / .2); font-size: clamp(30px, 11vmin, 54px) }
 .paused.horror { background: rgb(20 4 8 / .55) }
 .paused.horror p { background: rgb(38 10 15 / .92); border-color: rgb(214 72 72 / .5); color: #f0e6d4 }
 
-/* M-046: a ghost's line stands clear of the note that says they are out. */
-.play.ghost #puzzle { top: calc(5cqh + var(--top)) }
+/* M-046: the note that says they are out makes room for the ghost's line above it. */
+.play.ghost:has(#puzzle:not([hidden])) #ghost { top: calc(26cqh + var(--top)) }

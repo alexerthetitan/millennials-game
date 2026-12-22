@@ -613,3 +613,16 @@
 - **Too slow or broken:** during the credits the video takes over, as before; once he is awake a break opens the recap, and a low frame rate no longer ends the scene.
 - **Two bottles** stand by the back wall from the cut on, out of his way.
 - Steps 2 to 5 of the card are one commit: they share the clock, the loader and the sound.
+
+## M-046 (2026-12-22, unattended night run): evening safety fixes
+- **"No answer starts with 'Nu.'"** is tested as the label ("De acord", "Nu."). The card's own answers "Nu mai cred în promisiuni…" and "Nu mai vor să muncească…" begin with the word, and its texts were to be used as they are.
+- **The answer limit in the test is 44 characters, not 42:** the card's therapy answer has 44. It wraps to two lines on the button.
+- **Heartbeat:** 10 s between pings, 20 s to answer. A phone that went silent without closing has already been away for 20 s when the server hears of it, so those 20 s count towards its seat's time.
+- **Loading screen:** the round starts without a phone that has been gone for 45 s, but keeps its seat, and it can walk in later. If no phone at all is connected for 60 s, the room goes back to the lobby.
+- **Keeping the screen on:** Wake Lock where the page may use it (https), otherwise a silent 7 kB video that starts with any tap. It is unmuted, because iPhones only stay awake for a video that has sound. Not proven on an iPhone.
+- **Any TV page can end a pause,** and a pause ends when the TV that started it goes away, so nobody is stuck.
+- **During a pause** the phones take no taps, so the "?" menu cannot be opened. Only the clock printed on the camera pictures keeps running: it is the time of day. The F2 editor's pause now also holds the sounds and the clocks, and blocks phone taps, but only during a round.
+- **Errors are caught only on the real server.** Tests and sims pass no `failed`, so there an error still fails the run. The same error is written once per 10 s.
+- **Ghosts** get all the toys, the seconds and all the digits, and their camera turns to the puzzle's room once per floor; they can still switch away. The living players' lines are unchanged.
+- **A phone that was away during a pause** counts its messages as on time again after 2 s of steady ones; before the review it would have stayed without cues and voices for minutes.
+- **A round that began with one player because the other's phone was away** stops being a solo round when that phone comes back (no second chance at midnight). The heating keeps the pace it started with.

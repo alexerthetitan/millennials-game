@@ -91,6 +91,10 @@ Sebi's apartment is modelled 1:1 from the plan and the photos in Blender and loa
 
 In the lobby and the level select a phone that drops out keeps its character for 60 seconds; the TV shows a countdown, then the character is free again. The loading screen waits at most 45 seconds for it; then the round starts without it, and the phone comes back into the round as the same character. During a round and on its result screen there is no limit: reopen the page or the Home Screen app and the phone rejoins with the same character and position. What it carried falls to the floor, so the others can pick it up. The TV page can be refreshed too. **The server cannot:** if it stops, the round is lost.
 
+## Pausing
+
+Esc or "Niveluri" on the TV page pauses the round: everything stands still on the TV and the phones, sound included. "Continuă" goes on where it stopped, "Termină runda" ends the round and opens the level select.
+
 ## Winning
 
 The TV plays a 27-second cutscene in Sebi's living room with the players who won, then the credits (about 27 seconds), then the recap. While the credits roll everybody leaves the room; then comes a scene after the credits (28 seconds) with Adiță and a jumpscare. Enter or a click skips to the credits, a second one to that scene, a third one to the recap. If its files are missing, the credits end in the recap. The cutscene's models load while you play; if they are not ready, or the 3D fails, the TV plays the same cutscene as a video, and without the video the old drawn celebration. Phones display confetti while waiting for the TV. A timeout goes directly to the result menu.
@@ -110,6 +114,7 @@ Run checks before committing. The build command generates the production bundles
 - **Page loads but the lobby does not connect.** Verify the server is running and port 3000 is reachable.
 - **Port already in use.** Stop the other process using 5173, 5174, or 3000, then restart `npm run dev`.
 - **Room code rejected after a restart.** Use the current code shown on the host and in the terminal.
+- **Something odd happened during a round.** An error in the game is written to the Terminal and to `logs/server-errors.log`, and the round goes on.
 - **Start unavailable.** At least one connected player must pick a character first.
 - **Install or startup fails.** Check `node --version` is at least 22.18 and rerun `npm install` with internet access.
 

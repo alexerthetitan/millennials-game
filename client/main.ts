@@ -268,7 +268,10 @@ connect((socket) => {
   pause.append(document.createElement('p'));
   document.body.append(pause);
   socket.on('state', (state) => {
-    standStill(!!state.paused);
+    // The editor may be open outside a round too: then it only says so, and the phones go on.
+    const round = state.phase === 'playing';
+    standStill(!!state.paused && round);
+    pause.classList.toggle('through', !round);
     pause.hidden = !state.paused || !code;
     pause.classList.toggle('menu', state.paused === 'menu');
     pause.classList.toggle('horror', state.act === 3);

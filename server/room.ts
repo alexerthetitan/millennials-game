@@ -222,6 +222,8 @@ export class Room {
       saved.socket = socket;
       saved.droppedAt = saved.shown = undefined;
       if (this.playing && saved.character) this.participants.add(saved.character);
+      // M-046: a round that started without this phone is no solo round any more. (The heating's pace stays.)
+      if (this.playing && this.participants.size > 1) this.solo = this.chance = false;
       saved.input = undefined;
       saved.ack = undefined;
       // Loading: the page may have reloaded and lost its download; it says READY again once it has the flat.

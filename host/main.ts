@@ -183,7 +183,7 @@ connect((socket) => {
   });
   socket.on('state', (state) => {
     seen = state.phase;
-    standStill(!!state.paused);
+    standStill(!!state.paused && state.phase === 'playing');
     pause(state.paused === 'menu', state.act === 3);
     if (state.phase === 'playing') intro.end();
     if (!intro.playing) warning.update(state.phase);

@@ -23,3 +23,15 @@ test('snapshots queued by a 3 s freeze are late, the page recovers after it', ()
   for (let tick = 160; tick < 160 + 20 * 30; tick++) late = lag(tick, 8000 + (tick - 159) * MS);
   assert.ok(late < 500, `still ${late} ms late 30 s after the freeze`);
 });
+
+test('a pause this page did not see (its phone was away) is forgotten after 2 s, not after minutes', () => {
+  const lag = lateness();
+  for (let tick = 0; tick < 200; tick++) lag(tick, tick * MS);
+  // 60 s in which the server's tick stood still and the page's clock did not.
+  assert.ok(lag(200, 200 * MS + 60_000) > 59_000);
+  let late = 0;
+  for (let tick = 201; tick < 200 + 2.5 * HZ; tick++) late = lag(tick, tick * MS + 60_000);
+  assert.ok(late < 100, `still ${late} ms late`);
+  // And a freeze after that is a freeze again.
+  assert.ok(lag(260, 260 * MS + 63_000) > 2500);
+});
