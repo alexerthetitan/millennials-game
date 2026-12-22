@@ -1,3 +1,11 @@
+# Run (unattended night run, 2026-12-22): M-038 the players' 3D models in the round · DONE
+Card: vault Handoff/Task 38 - Player 3D models in game.md. Base commit b7a6170. Not pushed. Report: vault Codex/Reports/M-038 - report.md.
+- Step 1: 39423fd. Steps 2 and 3: 2ce1be3. Step 4: d6819e1. Step 5 (rounds, perf, Opus and image reviews, fixes): bfd247c. Choices: docs/DECISIONS.md, M-038.
+- Code: shared/players/ (models, moves, rig, actor), shared/sebi/body.ts (shared with Sebi), world.usePlayers(), createPeopleOutline in client/outline.ts. Packer: tools/players/pack.mjs.
+- A missing file leaves that player the capsule. Dev only: `__players` on the page shows each rig's state.
+- Scripts and raw logs: logs/m038/ (lib.ts stages any pose through the snapshot, look1-6.ts, late.ts slow downloads, perf.sh, round/round.ts the full round, BLOCK=<regex> removes files).
+- Known: the TV page still grows by about 250-300 MB per round (older than M-037). Nothing to resume.
+
 # Run (unattended night run, 2026-12-22): M-037 3D win cutscene and credits · DONE
 Card: vault Handoff/Task 37 - 3D win cutscene and credits.md. Base commit 0865fa0. Not pushed. Report: vault Codex/Reports/M-037 - report.md.
 - Steps 1-6, tests, perf pass, Opus review and its fixes: DONE. Choices: docs/DECISIONS.md, M-037. Code: host/win/, monitor.film(), world.strike(), rig.puppet().
