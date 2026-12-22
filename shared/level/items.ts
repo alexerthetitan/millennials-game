@@ -1,6 +1,6 @@
 // M-027: openable furniture, the items in it, and the co-op build spots (design "Fun pass" §6–§7, Task 27).
 // Pure data and geometry, shared by the server (what is where), the pages (what to draw, what USE does) and tests.
-import { ITEMS } from '../constants.ts';
+import { ITEMS, NOTEBOOK } from '../constants.ts';
 import type { UseKind } from '../protocol.ts';
 import { doors, furniture, heaters, inRed, landmarks, mountPoint, RED, roomAt, type Point, type Rect, type RoomId } from './apartment.ts';
 import { onLayout } from './layout.ts';
@@ -257,11 +257,13 @@ export function itemTargets(pos: Point, yaw: number, scene: Scene): Candidate[] 
     // In front of its furniture: it wins over shutting the doors again.
     consider('pick', String(thing.id), thing, -.1);
   }
-  // M-044: a page needs no room in the bag, and comes before the items beside it.
+  // M-044: a page needs no room in the bag. In a narrow piece it lies on an item's spot: then the item goes first, as if
+  // there were no page (with a full bag there is nothing to pick, and the page is free).
   for (const page of view.pages ?? []) {
     if (!view.open.includes(page.in) || roomAt(page) !== room || Math.hypot(page.x - pos.x, page.z - pos.z) > ITEMS.pickReach
       || throughWall(pos, { x: page.x, z: page.z, w: 0, d: 0 })) continue;
-    consider('page', String(page.id), page, -.12);
+    const crowded = !scene.full && view.things.some((t) => t.in === page.in && !t.thrown && Math.hypot(t.x - page.x, t.z - page.z) < NOTEBOOK.beside);
+    consider('page', String(page.id), page, crowded ? 0 : -.1);
   }
   // M-032: the build spots are at home, not on the floors.
   if (scene.selected && !(scene.stairs && scene.stairs.floor < HOME)) {

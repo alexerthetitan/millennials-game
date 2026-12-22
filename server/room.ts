@@ -13,13 +13,13 @@ import type { AditaSound } from '../shared/adita/lines.ts';
 import { LINE_SECONDS } from '../shared/voice-lines.ts';
 import { MODES, modeById, type Mode } from '../shared/modes.ts';
 import { allTargets, BARRICADE_DOOR, BLEED_ROOM, buildPoint, containerById, fusePoint, TRAP_ROOM, type BuildId, type ItemKind } from '../shared/level/items.ts';
-import { CHARACTERS, CHECK, degreeTicksFor, GHOST, HABIT, HEAT, HZ, ITEMS, LURE, PUZZLE, REDROOM, RESERVE_MS, RUN, STAIRS, STARS, WALK_SPEED, type Character } from '../shared/constants.ts';
+import { CHARACTERS, CHECK, degreeTicksFor, GHOST, HABIT, HEAT, HZ, ITEMS, LURE, NOTEBOOK, PUZZLE, REDROOM, RESERVE_MS, RUN, STAIRS, STARS, WALK_SPEED, type Character } from '../shared/constants.ts';
 import { CLOTHES_FROM, doors, FRONT_OPEN, furniture, heaters, inRed, landmarks, mountPoint, onStairs, RED, roomAt, rooms, spawns, stairPoints, type RoomId } from '../shared/level/apartment.ts';
 import { approach, blocked, canHide, freeNear, distanceTo, doorsInReach, exitSpot, fixturesInReach, move, nearby, pieceRoom, RADIUS, targetsInView, throughWall,
   windowInReach, type Scene } from '../shared/level/motion.ts';
 import { clues, drawClues, redPoints } from '../shared/level/red.ts';
 import { ANOMALIES, floorOf, GRANNY, HOME, PADLOCK, TOP, type Anomaly } from '../shared/level/stairs.ts';
-import type { AdviceView, GhostAction, Intent, JoinResult, LectureView, MistakeView, PageView, Player, RecapView, RedState, SecretView, Result, Snapshot, StairsView, UseKind, UseRequest } from '../shared/protocol.ts';
+import type { AdviceView, GhostAction, Intent, JoinResult, LectureView, MistakeView, PageView, Player, RecapView, RedState, SecretView, Result, SebiState, Snapshot, StairsView, UseKind, UseRequest } from '../shared/protocol.ts';
 
 /** The thermostat (M-026): on its wall in `room` unless Sebi carries it; `tape` ticks of held USE still needed to
  *  pull his tape off (0: none); `shown`: tick until which the TV shows where he put it; `last`: the room it came from. */
@@ -33,6 +33,9 @@ interface Climb { floor: number; since: number; entered: boolean; spotted: boole
   /** M-042: this floor's puzzle, its last mistake, how many of them brought Sebi closer. */
   puzzle?: Puzzle; mistake?: MistakeView; hurried: number;
   home?: { closed: string[]; windows: string[]; open: RoomId[]; openedAt: [RoomId, number][]; openedBy: [RoomId, Character][]; items: Items; clothes: { id: number; x: number; z: number; since: number }[] } }
+
+/** M-044: a page that waits does not open over these: he is looking for somebody. */
+const ALERT = new Set<SebiState>(['Stare', 'Investigate', 'Check', 'Hunt', 'Signs', 'EjectPlayer', 'Stairs']);
 
 interface Session {
   socket: string | null;
@@ -73,7 +76,9 @@ interface Session {
   knockAt?: number;
   pingAt?: number;
   /** M-044: the page on this phone. Not `open` yet: Sebi is after them, it opens once he lets go. */
-  page?: PageView & { open?: boolean };
+  page?: PageView & { open?: boolean; wait?: number };
+  /** One more, taken before the first could open. */
+  nextPage?: Session['page'];
 }
 
 export class Room {
@@ -386,7 +391,7 @@ export class Room {
       session.input = undefined;
       session.ack = undefined;
       session.hidden = session.slipped = session.sweaterUntil = session.carrying = session.ghost = session.knockAt = session.pingAt = session.exiting = undefined;
-      session.valve = session.quietUntil = session.page = undefined;
+      session.valve = session.quietUntil = session.page = session.nextPage = undefined;
       session.items = [];
       // A spawn a moved piece of furniture now covers (M-025 layout) gives way to the nearest free floor.
       if (session.character) session.pose = { ...spawns[CHARACTERS.indexOf(session.character)] };
@@ -516,12 +521,15 @@ export class Room {
     if (this.phase !== 'playing' || this.sebi?.frozen() === player.character) return;
     const page = this.items.takePage(Number(id));
     if (!page) return;
-    player.page = this.notebook.take(player.character!, page, this.round.elapsed);
+    const taken = this.notebook.take(player.character!, page, this.round.elapsed);
+    if (player.page) player.nextPage = taken;
+    else player.page = taken;
     this.reading();
   }
 
   /** Sebi puts an open page away when he is after its reader, has them, or comes to check where they hide. One taken
-   *  while he is after them waits until he lets go. */
+   *  while he is after them waits until they are safe: he is calm and after nobody, they are home with their hands
+   *  free, for `calmTicks` in a row (it must not cover an escape or the head start after a lecture). */
   private reading() {
     const sebi = this.sebi?.snapshot(), held = this.sebi?.frozen();
     for (const player of this.sessions.values()) {
@@ -529,15 +537,29 @@ export class Room {
       const spot = player.hidden && sebi?.check?.spot;
       const busy = held === player.character || sebi?.target === player.character
         || !!spot && (spot === 'red' ? player.hidden!.startsWith('red') : spot === player.hidden);
-      if (!busy) player.page.open = true;
-      else if (player.page.open) player.page = undefined;
+      if (player.page.open) {
+        if (busy) this.away(player);
+        continue;
+      }
+      if (busy) player.page.wait = NOTEBOOK.calmTicks;
+      else if (player.page.wait) {
+        const safe = !sebi?.target && !held && !sebi?.check && sebi?.cycle?.phase === 'calm' && !ALERT.has(sebi.state) && !this.climb && !player.valve && !player.exiting;
+        player.page.wait = safe ? player.page.wait - 1 : NOTEBOOK.calmTicks;
+      }
+      if (!player.page.wait) player.page.open = true;
     }
+  }
+
+  /** The open page goes; one that still waits is next, a moment later. */
+  private away(player: Session) {
+    player.page = player.nextPage && { ...player.nextPage, wait: NOTEBOOK.calmTicks };
+    player.nextPage = undefined;
   }
 
   /** The reader's tap. */
   fold(socket: string) {
     const player = this.find(socket)?.[1];
-    if (player?.page?.open) player.page = undefined;
+    if (player?.page?.open) this.away(player);
   }
 
   /** Private to the finder's phone: the page it shows, or null. */

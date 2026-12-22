@@ -610,14 +610,14 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     window.addEventListener('keydown', (e) => {
       if (e.repeat) return;
       const letters = performance.now() - sheetAt > 600;
-      // M-044: E puts the page away, nothing else works over it.
-      if (leaf.open) { if (e.code === 'KeyE') leaf.close(); return; }
-      // M-042: the padlock's keypad takes the digits while it is up, before a vote card.
-      if (!sheetOpen && !ghost && pad.key(e.code)) return;
       // M-028: a vote card up (and no lecture sheet of your own): the digits vote.
       // Only when the digit names an enabled choice: otherwise it still picks a bag slot (review M-028).
       const vote = pollOpen && !sheetOpen && /^Digit[1-4]$/.test(e.code)
         ? root.querySelector<HTMLButtonElement>(`#poll:not([hidden]) button[data-poll="${e.code.slice(5)}"]:enabled`) : null;
+      // M-044: E puts the page away; only a vote works over it.
+      if (leaf.open) { if (e.code === 'KeyE') leaf.close(); else vote?.click(); return; }
+      // M-042: the padlock's keypad takes the digits while it is up, before a vote card.
+      if (!sheetOpen && !ghost && pad.key(e.code)) return;
       if (vote) { vote.click(); return; }
       // M-027: 1–5 pick a slot, G drops the picked item (the digits answer the lecture while its sheet is up).
       if (!sheetOpen && !ghost && /^Digit[1-5]$/.test(e.code)) { choose(Number(e.code.slice(5)) - 1); return; }

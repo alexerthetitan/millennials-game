@@ -49,6 +49,7 @@ Heat Sebi's apartment to **23 °C** and keep it there for **15 seconds**. You ha
 - **Lectures.** Caught, you are taken by the ear to the kitchen: guess what Sebi would say about three of his takes. The others vote on the answer. The takes are in `shared/data/sebi-questions.ts`.
 - **"Cine a fost?"** When he finds a radiator open, everybody votes on who did it.
 - **Items.** Open drawers and cupboards, take items (5 slots), use them with USE or drop them. Some are lures. Four builds take their parts in order: a barricade on the door of Marică's room (plank, nails, hammer), the bled living-room radiator (wrench, bucket, cloth), the jammed thermostat (tape, coin, gum), the trap under the living-room window (stockings, oil).
+- **Sebi's notebook.** Two torn pages a round lie in the furniture. TAKE one and it opens on your phone only, so read it aloud; one tap closes it. There are six, the room remembers them over **Joacă din nou**, and from the recap on everybody can read the found ones in the "?" menu.
 
 **Acts.** Act 1 is a sitcom. From **10 °C** (act 2) Sebi gets suspicious. At **16 °C** the power goes and act 3, the horror act, begins:
 

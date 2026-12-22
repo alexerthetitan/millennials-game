@@ -587,3 +587,14 @@
 - **Bots** (scripts/sim-run.ts): 4 s of talking before anybody moves (2 s alone), 35 % careless crossings, 15 % late for the adverts, 15 % wrong codes; they read a digit from 2.8 m, which a phone does too.
 - **F2 editor:** the padlock's cupboard (`shoeCabinet2`) is locked: hidden or in another room, floor 3 could not be finished. Bunica, her chair and her TV stand at fixed points: whoever moves the coffee table leaves her TV floating (the remote goes along, the floor still works).
 - **After the Opus review:** the keypad comes before a vote card (digits and picture), USE closes it again (a laptop's mouse is locked), it says itself that Sebi comes sooner; the flat's own TV stays off on Bunica's floor.
+
+## M-044 (2026-12-22, unattended night run): Sebi's notebook pages
+- **Two pages a round, in two rooms, but never more than are left.** With five found, one page lies in the flat; with six found, the next round starts the notebook again.
+- **Where:** every piece that opens, except the toolbox and the room behind the red door (it seals). A page needs no free slot. Next to an item (under 0.2 m, in narrow pieces such as the gaming desk and the washing machine) the item goes first, so items are picked as before; the page is there once the item is taken, or at once with a full bag.
+- **Closing by itself:** when Sebi hunts or holds the reader or checks their hiding place. A page taken while he is after the player opens after 3 s of peace at home (he is calm and after nobody, no valve held); a second one taken meanwhile comes after it. A page he closed is readable again from the recap on, not before.
+- **Reading stands still.** The controls rest under the open page; one tap (E on a laptop) closes it. A "Cine a fost?" card or an advice card lies over the page and can be answered.
+- **What the others see:** "Rada a găsit o pagină · 2/6" on the TV (on the picture of that room, 5 s) and on every phone, the finder's too. The text goes only to the finder's phone, and to everybody's from the recap on. The TV never receives it.
+- **The "?" menu:** "Caietul lui Sebi" shows during a round only the pages of earlier rounds. After six it keeps all six until the room closes, also while the notebook starts again.
+- **Recap:** the line is there at 0/6 too, whenever a recap is shown; a round with nothing but pages found also gets a recap.
+- **Font:** Patrick Hand (OFL 1.1, in shared/brand/fonts), so the pages look the same on Android and iPhone and have ă â î ș ț.
+- **Bots** (scripts/sim-run.ts) look for pages when they have nothing to do and read for 8 s. `PAGES=0` turns that off.

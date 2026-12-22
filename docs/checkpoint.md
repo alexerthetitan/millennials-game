@@ -1,3 +1,9 @@
+# Run (unattended night run, 2026-12-22): M-044 Sebi's notebook pages · DONE
+Card: vault Handoff/Task 44 - Story notebook pages.md. Base commit 877f0da. Not pushed. Report: vault Codex/Reports/M-044 - report.md.
+- Step 1 (rules): 1ab41a9. Step 2 (reading): 9c108e6, whose check failed (three tests), fixed in ce2d8bb. Step 3 (recap, "?" menu, bots): 80da22f. Opus review fixes, decisions, README: the commit after it. Choices: docs/DECISIONS.md, M-044.
+- Code: server/notebook.ts (order and memory), Items.hide/takePage, Room.takePage/reading/fold/pageView/pagesView, private events `page` and `pages`, client/page.ts and page.css, the pages tab in client/help.ts, scrap() in host/overlay.ts, NOTEBOOK in shared/constants.ts, tests/m044-notebook.test.ts.
+- Scripts and raw logs: logs/m044/ (run.sh NAME SCRIPT PORT; round.ts: TV and two phones through all six pages in 67 s, Sebi's tick stubbed; look.ts stills; geo.ts; perf.ts; sims.sh and sims4*.sh beside base/ = 877f0da). Nothing to resume.
+
 # Run (unattended night run, 2026-12-22): M-042 a puzzle on each stairwell floor · DONE
 Card: vault Handoff/Task 42 - Stairwell floor puzzles.md. Base commit c43c983. Not pushed. Report: vault Codex/Reports/M-042 - report.md.
 - Steps 1 and 2 (private `secret` event, mistake rule, toys): f07308c. Step 3 (Bunica): 69dd657. Step 4 (padlock, keypad): a7b2d33. Step 5 (bots, tuning): 0126275. Opus review fixes, decisions, README: 1632010. Choices: docs/DECISIONS.md, M-042.

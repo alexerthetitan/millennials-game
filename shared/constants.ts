@@ -193,8 +193,9 @@ export const ITEMS = {
 } as const;
 
 /** M-044: the pages of Sebi's notebook: `perRound` of them lie in the flat, in different rooms; the TV says who found one
- *  for `sayTicks`. */
-export const NOTEBOOK = { pages: 6, perRound: 2, sayTicks: 5 * HZ } as const;
+ *  for `sayTicks`. One taken while Sebi was after its finder opens after `calmTicks` of peace. With an item closer than
+ *  `beside` (m) the item goes first. */
+export const NOTEBOOK = { pages: 6, perRound: 2, sayTicks: 5 * HZ, calmTicks: 3 * HZ, beside: .2 } as const;
 
 /** M-028: "Cine a dat drumul la căldură?" When Sebi finds a radiator open (or the living TV on), every phone gets
  *  `ticks` to vote; the result stays on the screens for `showTicks`. */

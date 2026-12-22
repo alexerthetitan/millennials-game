@@ -9,6 +9,8 @@
   padding: max(4cqh, env(safe-area-inset-top)) max(4cqh, env(safe-area-inset-right)) max(2.4cqh, env(safe-area-inset-bottom)) max(4cqh, env(safe-area-inset-left));
   background: radial-gradient(ellipse 70% 85% at 50% 45%, #1d0c0ed9, #050304f5) }
 #page[hidden] { display: none }
+/* "Cine a fost?" lasts 5 s: over the page, not under it. */
+#page:not([hidden]) ~ #poll { z-index: 21 }
 #page > span { font: 800 3.6cqh/1.2 var(--font); color: var(--cream); opacity: .85 }
 #page .leaf { font-size: min(12.4cqh, 7.2cqw); width: min(100%, 12.6em); animation: leaf-in .22s ease-out }
 .leaf { --blood: #9a1219; --dried: #5e0b10; position: relative; font-family: 'Patrick Hand', 'Noteworthy', 'Chalkboard SE', 'Segoe Print', cursive; color: #1d2a55;
@@ -22,7 +24,7 @@
     repeating-linear-gradient(0deg, #56789a3d 0 1px, #0000 1px .4em), repeating-linear-gradient(90deg, #56789a3d 0 1px, #0000 1px .4em),
     radial-gradient(ellipse 40% 30% at 82% 88%, #a08a5a3d, #0000 70%), linear-gradient(165deg, #f3ecdb, #ddd2b9) }
 .leaf small { display: block; font: 800 .34em/1.2 var(--font); color: var(--dried); opacity: .75; margin-bottom: .5em }
-.leaf p { margin: 0; font-size: 1em; font-weight: 400; line-height: 1.2; text-align: left; text-wrap: pretty }
+.leaf p, .help-card .leaf .paper p { margin: 0; font-size: 1em; font-weight: 400; line-height: 1.2; text-align: left; text-wrap: pretty }
 .leaf .word { display: inline-block; white-space: nowrap }
 .leaf .stains { position: absolute; inset: 0; pointer-events: none }
 .leaf.worse { color: #4a0d14 }

@@ -2,7 +2,7 @@
 // out, a lid that lifts (the baked piece stays as it is, a dark opening covers its front while it is open); the items
 // as small icons (in an open piece, or lying loose); the build spots' "N/3"; the toolbox and the fuse box.
 import * as THREE from 'three';
-import { ITEMS } from './constants.ts';
+import { ITEMS, NOTEBOOK } from './constants.ts';
 import { doors, roomAt, type RoomId } from './level/apartment.ts';
 import { itemModel, loadItems } from './items/models.ts';
 import { BARRICADE_DOOR, BUILD_HEIGHT, buildPoint, containers, frontPoint, fusePoint, ICONS, TOOLBOX, type Container, type ItemKind } from './level/items.ts';
@@ -486,7 +486,10 @@ export function createProps() {
         at.set(page.x + n.x * out, (o.c.style === 'box' ? o.top ?? o.c.high : page.y) + .12, page.z + n.z * out);
       }
       // Steeper where it is seen from the front, flatter in a drawer or a box, seen from above.
-      leaf.rotation.set(o.c.style === 'doors' && !drawer ? -.35 : -.85, Math.atan2(n.x, n.z), .12);
+      const upright = o.c.style === 'doors' && !drawer;
+      // On an item's spot in a drawer or a box it lies behind it, so what is taken first is in sight.
+      if (!upright && view!.things.some((t) => t.in === page.in && !t.thrown && Math.hypot(t.x - page.x, t.z - page.z) < NOTEBOOK.beside)) { at.x -= n.x * .13; at.z -= n.z * .13; }
+      leaf.rotation.set(upright ? -.35 : -.85, Math.atan2(n.x, n.z), .12);
       roomOf.set(leaf, o.c.room);
     }
     for (const [id, leaf] of pages) {

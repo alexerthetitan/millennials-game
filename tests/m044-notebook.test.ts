@@ -87,10 +87,13 @@ test('every page can be taken from in front of its piece, with a full bag too, a
     items.toggle(c.id, 0, false);
     // What the flat itself has there (a switch, a tap) is out of the way: it is there without a page too.
     const flat = targetsInView(at, facing(at, page), {})[0];
+    // With room in the bag, an item on the same spot goes first.
     for (const full of [true, false]) {
       const target = best(page, full);
-      assert.ok(target?.kind === 'page' || flat && target?.kind === flat.kind, `${c.id}: ${target?.kind}`);
+      assert.ok(target?.kind === 'page' || !full && target?.kind === 'pick' || flat && target?.kind === flat.kind, `${c.id}: ${target?.kind}`);
     }
+    items.things = items.things.filter((q) => q.in !== c.id);
+    assert.ok([flat?.kind, 'page'].includes(best(page, false)?.kind), `${c.id}: the items gone`);
     assert.ok(allTargets(at, facing(at, shutPoint(c)), { items: items.view(0), full: true }).some((t) => t.kind === 'open'), `${c.id}: shuts`);
   }
 });
@@ -144,7 +147,15 @@ test('Sebi puts it away: after its reader, holding them, checking their hiding p
   extra = { target: 'alex' }; t.inside.reading(); assert.ok(!open());
   extra = {}; t.inside.reading(); assert.ok(!open(), 'and it stays away');
   extra = { target: 'alex' }; t.take('alex'); t.inside.reading(); assert.ok(!open(), 'not over a chase');
-  extra = {}; t.inside.reading(); assert.ok(open(), 'once he lets go');
+  const peace = { state: 'Routine', cycle: { phase: 'calm', left: 60 } }, calm = (ticks: number) => { for (let i = 0; i < ticks; i++) t.inside.reading(); };
+  extra = { ...peace, target: 'rada' }; calm(2 * NOTEBOOK.calmTicks); assert.ok(!open(), 'he is after somebody else');
+  extra = { ...peace, state: 'Investigate' }; calm(2 * NOTEBOOK.calmTicks); assert.ok(!open(), 'he looks where he lost them');
+  extra = { ...peace, cycle: { phase: 'hunt', left: 9 } }; calm(2 * NOTEBOOK.calmTicks); assert.ok(!open(), 'a hunt');
+  extra = peace; calm(NOTEBOOK.calmTicks - 1); assert.ok(!open(), 'the head start stays free');
+  const valve = t.session('alex') as { valve?: object };
+  valve.valve = { on: 'living', ticks: 1 }; calm(1); valve.valve = undefined;
+  calm(NOTEBOOK.calmTicks - 1); assert.ok(!open(), 'not over a held valve');
+  calm(1); assert.ok(open(), 'after a moment of peace');
   held = 'alex'; t.inside.reading(); assert.ok(!open(), 'held');
   held = undefined;
   t.end('won'); t.replay();
@@ -153,6 +164,38 @@ test('Sebi puts it away: after its reader, holding them, checking their hiding p
   t.session('alex').hidden = 'sebiBed';
   extra = { check: { spot: 'andreiBed', phase: 'coming' } }; t.inside.reading(); assert.ok(open(), 'another hiding place');
   extra = { check: { spot: 'sebiBed', phase: 'coming' } }; t.inside.reading(); assert.ok(!open());
+});
+
+test('two taken in one chase: both are read, in order', () => {
+  const t = setup(), sebi = t.inside.sebi, real = sebi.snapshot.bind(sebi);
+  let extra: object = { target: 'alex' };
+  sebi.snapshot = () => ({ ...real(), target: null, check: undefined, ...extra });
+  t.take('alex'); t.take('alex');
+  assert.equal(t.room.pageView(t.socket('alex')), null);
+  extra = { state: 'Routine', cycle: { phase: 'calm', left: 60 } };
+  for (const n of [1, 2]) {
+    for (let i = 0; i < NOTEBOOK.calmTicks; i++) t.inside.reading();
+    assert.equal(t.room.pageView(t.socket('alex'))?.n, n);
+    t.room.fold(t.socket('alex'));
+    assert.equal(t.room.pageView(t.socket('alex')), null);
+  }
+});
+
+test('a page beside an item never takes its place: every item is picked from where it was, whatever lies with it', () => {
+  for (const c of pagePlaces()) {
+    const kinds = (Object.entries(SPAWNS) as [ItemKind, readonly string[]][]).filter(([, places]) => places.includes(c.id)).map(([kind]) => kind);
+    for (let n = 1; n <= kinds.length; n++) {
+      const items = new Items(() => 0, Object.fromEntries(kinds.slice(0, n).map((kind) => [kind, [c.id]])));
+      while (!items.pages.some((p) => p.in === c.id)) items.hide(2);
+      items.toggle(c.id, 0, false);
+      const view = items.view(0), bare = { ...view, pages: undefined }, middle = frontPoint(c);
+      for (const thing of view.things.filter((q) => q.in === c.id)) for (const side of [-.3, 0, .3]) for (const back of [.3, .5, .7]) {
+        const at = { x: middle.x + c.front.x * back + c.front.z * side, z: middle.z + c.front.z * back + c.front.x * side };
+        const best = (seen: typeof view) => { const [q] = allTargets(at, facing(at, thing), { items: seen }); return q && q.kind + q.id; };
+        if (best(bare) === 'pick' + thing.id) assert.equal(best(view), 'pick' + thing.id, `${c.id}: ${thing.kind} of ${n}`);
+      }
+    }
+  }
 });
 
 test('the climb: no page on the floors, the ones at home are still there after it', () => {

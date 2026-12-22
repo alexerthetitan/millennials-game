@@ -291,7 +291,11 @@ connect((socket) => {
     receive = undefined;
     if (!over) sober();
     if (state.phase === 'won' || state.phase === 'lost') {
-      app.replaceChildren(resultScreen(state), after);
+      // The open menu stays in place (its scroll, a tap on its way) when only the screen under it changes.
+      const screen = resultScreen(state);
+      if (after.parentNode === app) for (const old of [...app.childNodes]) { if (old !== after) old.remove(); }
+      else app.replaceChildren(after);
+      app.prepend(screen);
       return;
     }
     afterHelp?.close();
