@@ -7,7 +7,7 @@ view seen from further back. Second pass (quality bar): every piece is built fro
 (`MB.soft`: true round edges + puff/sag/folds), lathed and tube parts, bevelled panels; no plain boxes.
 
 ## Inventory (Apartment - Inventory.md, Living room)
-- Black sofa bed, folded + 2 leopard-print cushions: `living__livingSofa` (+ `__cushions` child)
+- Black sofa bed, folded + 2 loose cushions in the same fabric (M-036): `living__livingSofa` (+ `__cushions` child)
 - Green shaggy rug: `living__livingRug` (clumped pile surface + 9000 tufts, ≤ 3 cm)
 - Coffee table: `living__coffeeTable`; TV remote on it: `living__decor__tv_remote`
 - Desk + PC monitor + keyboard + black office chair: `living__livingDesk` (+ `__chair` child, PC tower, printer)
@@ -38,7 +38,7 @@ view seen from further back. Second pass (quality bar): every piece is built fro
 because the Poly Haven node setups use Math/SeparateColor nodes the export drops.
 
 ## Generated textures
-`textures/tiger_print.png` (cushion print) and `textures/leaf_painting.png` (the picture) are drawn with numpy by
+`textures/leaf_painting.png` (the picture) is drawn with numpy by
 build.py on first run (delete to regenerate).
 
 ## Fixes from Xer's WIP review (subagent d, 2026-12-18)
@@ -122,7 +122,7 @@ mirror, which step 4 handles). Every material of the room:
   oak_veneer_01 · liv_truffle/liv_truffle_dark mocha_oak_veneer · liv_sofa_fabric/liv_sofa_base rough_linen ·
   liv_chair_leather fabric_leather_02 · liv_storage_lid hessian_380 · liv_rug_shag/liv_rug_tuft curly_teddy_natural
   · **liv_stone_beige clay_plaster (new in textures.json, already in the cache)**.
-- Own image + kind detail maps (`image_material(..., kind)`): liv_tiger_print fabric, liv_leaf_painting fabric,
+- Own image + kind detail maps (`image_material(..., kind)`): liv_leaf_painting fabric,
   liv_book_spines paper, liv_shelf_prints paper.
 - lib kinds: plastic_matte: liv_black_plastic, liv_graphite, liv_keycap, liv_ac_white (#e4e2da), liv_ac_vent,
   liv_candle · plastic_gloss: liv_ac_dark, liv_lamp_glass (emission kept) · glass: liv_screen, liv_cabinet_glass
@@ -157,7 +157,7 @@ Objects with at least one flat material (no base-colour texture and/or no normal
 - decor__tv_unit_frame: frame_white, frame_back (flat); shelf_prints
 - livingDesk: black_plastic, graphite, steel, screen, keycap, white_ceramic, ac_vent (flat)
 - livingDesk__chair: black_plastic, metal_dark, chrome (flat)
-- livingSofa: liv_chrome feet (flat); livingSofa__cushions: liv_tiger_print (no normal/roughness)
+- livingSofa: liv_chrome feet (flat); livingSofa__cushions: liv_sofa_fabric, like the sofa
 - livingTvUnit: black_plastic, graphite, steel, screen (flat); open_drawer_0..3: liv_steel handles (flat)
 - livingWardrobe + open_door_right + open_flap_left/right: liv_steel (flat); open_door_left: liv_steel, liv_mirror
 - Round 2 (audit.py now also compares faces within 2 mm across bucket boundaries): mirror plate now starts on the

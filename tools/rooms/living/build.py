@@ -33,36 +33,6 @@ def _save_png(path, rgb):
     bpy.data.images.remove(img)
 
 
-def tiger_print():
-    """Cream fabric with olive-brown leopard/tiger blots (the sofa cushions), tileable 512 px."""
-    path = os.path.join(TEX, 'tiger_print.png')
-    if os.path.exists(path):
-        return path
-    import numpy as np
-    os.makedirs(TEX, exist_ok=True)
-    n = 512
-    rng = np.random.default_rng(11)
-    yy, xx = np.mgrid[0:n, 0:n].astype(np.float32)
-    rgb = np.ones((n, n, 3), np.float32) * np.array([.88, .83, .68], np.float32)
-    dark = np.array([.24, .21, .11], np.float32)
-    ochre = np.array([.62, .52, .27], np.float32)
-    for _ in range(55):
-        cx, cy = rng.uniform(0, n, 2)
-        a, b = rng.uniform(40, 80), rng.uniform(13, 24)
-        t = rng.uniform(-.5, .5) + math.pi / 2 * (rng.random() < .25)
-        dx = (xx - cx + n / 2) % n - n / 2
-        dy = (yy - cy + n / 2) % n - n / 2
-        u = (dx * math.cos(t) + dy * math.sin(t)) / a
-        v = (-dx * math.sin(t) + dy * math.cos(t)) / b
-        wob = 1 + .18 * np.sin(u * 5 + cx) * np.cos(v * 3 + cy)
-        r = np.sqrt(u * u + v * v) * wob
-        rgb[(r < 1) & (r > .45)] = dark
-        core = r <= .45
-        rgb[core] = rgb[core] * .3 + ochre * .7
-    _save_png(path, rgb + rng.normal(0, .025, (n, n, 1)).astype(np.float32))
-    return path
-
-
 def leaf_painting():
     """Small canvas print: tropical leaves in greens and orange on a dark ground (the picture on the west wall)."""
     path = os.path.join(TEX, 'leaf_painting.png')
@@ -725,7 +695,6 @@ def materials():
     M['leather'] = pbr('liv_chair_leather', 'fabric_leather_02', tint=hex_rgb('#1c1c1e'), contrast=.5, res='1k', normal_strength=.8)
     M['mesh'] = pbr('liv_chair_mesh', 'rough_linen', tint=hex_rgb('#1c1c1d'), contrast=.6, res='1k', normal_strength=1.2)
     M['wicker'] = pbr('liv_storage_lid', 'hessian_380', tint=hex_rgb('#8a6a42'), contrast=.9, res='1k', normal_strength=1.2)
-    M['tiger'] = image_material('liv_tiger_print', tiger_print(), 'fabric')
     M['painting'] = image_material('liv_leaf_painting', leaf_painting(), 'fabric', normal_strength=.6)
     M['spines'] = image_material('liv_book_spines', spine_atlas(), 'paper')
     M['prints'] = image_material('liv_shelf_prints', shelf_prints(), 'paper', normal_strength=.5)
@@ -879,7 +848,7 @@ def office_chair(ctx, M, parent, cx, cz, desk_front):
 
 def sofa(ctx, M, b):
     """Black fabric sofa bed (folded) with padded track arms, two seat and two back cushions, chrome feet and
-    two leopard-print cushions."""
+    two loose cushions in the sofa's own fabric (Xer, M-036)."""
     x0, x1 = b['x'] + .008, b['x'] + b['w'] - .008
     zb, zf = b['z'] + .012, b['z'] + b['d'] - .008
     m = MB()
@@ -905,8 +874,8 @@ def sofa(ctx, M, b):
     p = MB()
     for k in range(2):
         cx = ix0 + (k + .5) * half
-        p.pillow(cx, zb + .43, .70, half - .10, .40, .16, M['tiger'], tilt=16 + 3 * k, seed=40 + k)
-    p.build(f'{ROOM}__livingSofa__cushions', ctx.col, uv=2.6, parent=ob)
+        p.pillow(cx, zb + .43, .70, half - .10, .40, .16, F, tilt=16 + 3 * k, seed=40 + k)
+    p.build(f'{ROOM}__livingSofa__cushions', ctx.col, uv=1.5, parent=ob)
     return ob
 
 
