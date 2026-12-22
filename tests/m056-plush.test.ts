@@ -15,7 +15,11 @@ import { hideSpots, spotRoom, standSpot } from '../shared/level/motion.ts';
 import { redPoints } from '../shared/level/red.ts';
 import { containerById } from '../shared/level/items.ts';
 import { FAREWELL, freeWidth, inPicture, mayStand, PLUSH_PLACES, SEBI_HALL, SEBI_ROOM, seatOf } from '../shared/level/plush.ts';
-import type { PlushAnimal, Snapshot } from '../shared/protocol.ts';
+import type { Intent, PlushAnimal, Snapshot } from '../shared/protocol.ts';
+import { createGaze } from '../shared/plush/gaze.ts';
+import { createSteps } from '../shared/plush/steps.ts';
+import { timeline } from '../shared/interpolation.ts';
+import { stanceOf } from '../shared/plush/model.ts';
 
 useLayout(JSON.parse(readFileSync(new URL('../public/levels/apartment-layout.json', import.meta.url), 'utf8')));
 
@@ -314,4 +318,60 @@ test(`${MINUTES} simulated minutes with 1 to 4 bots that turn at random: no step
   assert.ok(sum.walked > MINUTES / PARTS * 20 && sum.seenTicks > MINUTES / PARTS * 100, JSON.stringify(sum));
   assert.ok(resting.length > MINUTES / PARTS * 2);
   assert.ok(onHisWay(landmarks.patrol.hall) && !onStairs(landmarks.patrol.hall));
+});
+
+test('a phone 250 ms behind: fifty fast looks back, and nothing in its picture ever moves', () => {
+  const t = setup(['alex'], true, 11), LAG = 5, FRAMES = 3, gaze = createGaze();
+  t.place('alex', landmarks.patrol.sebi); t.run(1);
+  const me = { ...landmarks.patrol.living, yaw: 0 };
+  // What the phone knows of the server is LAG ticks old, and the server hears of its turns LAG ticks late.
+  const sent: Intent[] = [], late: Snapshot[] = [];
+  let ms = 0, looks = 0, changed = 0, held = 0, was: readonly PlushAnimal[] | undefined, eye: Intent = { ...me }, clock: ReturnType<typeof timeline> | undefined;
+  const picture = () => {
+    const shot = clock!.sample(ms), now = gaze.look(shot.stairs!.plush!.animals, eye, shot.closed, ms)!;
+    now.forEach((a, i) => {
+      if (!was || !(inPicture(eye, a, shot.closed) || inPicture(eye, was[i], shot.closed))) { if (was && !still(a, was[i])) changed++; return; }
+      assert.deepEqual(stanceOf(a), stanceOf(was[i]));
+      assert.ok(still(a, was[i]), `look ${looks}: ${JSON.stringify(was[i])} -> ${JSON.stringify(a)}`);
+      if (!still(a, shot.stairs!.plush!.animals[i])) held++;
+    });
+    was = now;
+  };
+  const ticks = (n: number, turn = 0) => {
+    for (let i = 0; i < n; i++) {
+      sent.push({ ...eye });
+      const heard = sent.at(-1 - LAG) ?? sent[0];
+      t.place('alex', heard, heard.yaw); t.tick();
+      late.push(t.at());
+      const news = late.at(-1 - LAG);
+      if (news) { if (clock) clock.push(news, ms); else clock = timeline(news, ms); }
+      for (let f = 0; f < FRAMES; f++) { ms += 1000 / HZ / FRAMES; eye = { ...eye, yaw: eye.yaw + turn / n / FRAMES }; if (clock) picture(); }
+    }
+  };
+  ticks(20);
+  for (; looks < 50; looks++) {
+    if (looks % 10 === 0) { const to = [landmarks.patrol.living, landmarks.patrol.kitchen, landmarks.patrol.sebi, landmarks.patrol.gaming, landmarks.patrol.living][looks / 10]; eye = { ...eye, ...to, yaw: eye.yaw }; was = undefined; ticks(30); }
+    ticks(17 + looks % 5 * 9);
+    // Round in a fifth of a second, a moment there, and back.
+    ticks(4, Math.PI); ticks(6); ticks(4, looks % 2 ? Math.PI : -Math.PI);
+  }
+  if (process.env.SHOW) console.log({ changed, held });
+  assert.ok(changed > 300, `they walked behind it (${changed} frames)`);
+  assert.ok(held > 0, 'and news was held back');
+});
+
+test('the fabric steps: behind you, on the nearest phone, once in 20 s, gone when you turn', () => {
+  let started = 0, stopped = 0;
+  const t = setup(['alex', 'rada']), shot = t.at(), steps = createSteps(() => { started++; return () => { stopped++; }; });
+  const eye = { ...landmarks.patrol.gaming, yaw: 0 }, walker = { x: eye.x, z: eye.z + 1.5, yaw: 0, pose: 'walk' as const, turn: 0, nod: 0, step: 0 };
+  const state = (away: Point): Snapshot => ({ ...shot, players: shot.players.map((p) => p.character === 'rada' ? { ...p, ...away } : { ...p, ...eye }), stairs: { ...shot.stairs!, plush: { animals: [walker] } } });
+  const alone = state(landmarks.patrol.sebi);
+  steps(state({ x: walker.x, z: walker.z + .5 }), 'alex', eye, 0); assert.equal(started, 0, 'the other one is nearer');
+  steps(alone, 'alex', { ...eye, yaw: Math.PI }, 0); assert.equal(started, 0, 'in view');
+  steps(alone, 'alex', undefined, 0); assert.equal(started, 0, 'a ghost, or hidden');
+  steps(alone, 'alex', eye, 100); assert.equal(started, 1);
+  steps(alone, 'alex', { ...eye, yaw: .2 }, 200); assert.equal(stopped, 0);
+  steps(alone, 'alex', { ...eye, yaw: .4 }, 300); assert.equal(stopped, 1);
+  steps(alone, 'alex', eye, 19_000); assert.equal(started, 1);
+  steps(alone, 'alex', eye, 20_200); assert.equal(started, 2);
 });

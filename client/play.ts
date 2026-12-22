@@ -35,6 +35,7 @@ import { inRed, RED } from '../shared/level/apartment.ts';
 import { CAMERA, feeds, feedView } from '../shared/level/cameras.ts';
 import { PUZZLE_ROOM } from '../shared/level/stairs.ts';
 import { standStill } from '../shared/adita/story.ts';
+import { createSteps } from '../shared/plush/steps.ts';
 import { FRONT_OPEN, NO_DOORS, onStairs } from '../shared/level/apartment.ts';
 import { createGrannySound } from '../shared/granny/sound.ts';
 import { createVoice } from '../shared/voice.ts';
@@ -999,6 +1000,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   }
   receive(first);
   const guardBlur = blurGuard(root);
+  const fabric = createSteps((spot, volume) => sound('plushSteps', volume, spot));
   renderer.setAnimationLoop((now) => {
     guardBlur(now);
     if (upright() || document.hidden) return;
@@ -1008,6 +1010,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const wish = intent();
     const player = local.frame(wish, ghost ? outdoors(latest) : latest.closed, now,
       (ghost ? .7 : slowed ? HABIT.sweaterSlow : 1) * (carrying === 'thermostat' ? REDROOM.carrySlow : 1));
+    fabric(state, me, ghost || hidden ? undefined : { ...player, yaw }, now);
     if (ghost) {
       const { x, z, tx, tz } = feedView(feeds[feed], latest.act, !!latest.stairs);
       camera.position.set(x, CAMERA.height, z);

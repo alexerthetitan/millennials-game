@@ -1,6 +1,6 @@
 import { TICK_MS } from './constants.ts';
 import { roundTime } from './pause.ts';
-import type { Intent, Snapshot } from './protocol.ts';
+import type { Intent, PlushAnimal, Snapshot } from './protocol.ts';
 
 const delay = 100;
 function interpolate<T extends Intent>(from: T | undefined, to: T, t: number): T {
@@ -10,6 +10,12 @@ function interpolate<T extends Intent>(from: T | undefined, to: T, t: number): T
     yaw: from.yaw + t * Math.atan2(Math.sin(angle), Math.cos(angle)) };
 }
 
+/** M-056: a step of the waddle and the head between two ticks; from one pose to another there is nothing between. */
+function animal(from: PlushAnimal | undefined, to: PlushAnimal, t: number): PlushAnimal {
+  if (!from || from.pose !== to.pose || Math.hypot(to.x - from.x, to.z - from.z) > .3) return from ?? to;
+  const mix = (a: number, b: number) => a + t * (b - a);
+  return { ...interpolate(from, to, t), turn: mix(from.turn, to.turn), nod: mix(from.nod, to.nod), step: mix(from.step, to.step) };
+}
 // Keep a playout clock in server ticks. Nudge its epoch slowly to absorb Wi-Fi jitter.
 export function timeline(first: Snapshot, now = performance.now()) {
   const queue = [first];
@@ -37,6 +43,7 @@ export function timeline(first: Snapshot, now = performance.now()) {
     const t = (cursor - a.tick) / (b.tick - a.tick);
     return { ...a,
       sebi: b.sebi && interpolate(a.sebi, b.sebi, t),
+      ...(a.stairs?.plush && b.stairs?.plush ? { stairs: { ...a.stairs, plush: { ...a.stairs.plush, animals: b.stairs.plush.animals.map((to, i) => animal(a.stairs!.plush!.animals[i], to, t)) } } } : {}),
       players: b.players.map((p) => interpolate(a.players.find((prior) => prior.character === p.character), p, t)),
     };
   }

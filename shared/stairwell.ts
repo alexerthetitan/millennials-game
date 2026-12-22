@@ -12,10 +12,11 @@ import { createPuzzles } from './puzzles.ts';
 import { createHideouts } from './hideouts.ts';
 import { createWrong } from './wrong.ts';
 import { createDecor } from './decor/decor.ts';
+import { createPlushes } from './plush/model.ts';
 import { plushCloth } from './decor/pictures.ts';
 import { plushSofa } from './decor/shapes.ts';
 import { canvas, prop } from './redroom.ts';
-import type { Snapshot } from './protocol.ts';
+import type { Intent, Snapshot } from './protocol.ts';
 import { cabinLamp, LIFT, liftDoors, liftLight, liftShake } from './adita/story.ts';
 import { stairwell as text } from './strings.ro.ts';
 
@@ -307,12 +308,18 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
   group.add(puzzles.group);
   textures.push(...puzzles.textures);
 
+  // M-056: the plush animals of floor 1.
+  const plushes = createPlushes(phone);
+  group.add(plushes.group);
+  textures.push(...plushes.textures);
+
   let wrongNow: readonly string[] | undefined;
   let floorNow: number | undefined, themeNow: Theme | undefined, setRoom: RoomId | undefined, open = 0, last = 0, lamp = 1;
   /** The snapshots' ticks in seconds, made smooth between two of them; 0: nothing has begun. */
   let time = 0;
 
-  function update(state: Snapshot, now: number) {
+  /** `eye`: this phone's player, alive. */
+  function update(state: Snapshot, now: number, eye?: Intent) {
     const s = state.stairs;
     // The door leaf eases open (a slow creak) and shut.
     const dt = Math.min(.1, (now - last) / 1000);
@@ -359,11 +366,12 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
     if (tv) set.position.set(tv.x, 0, tv.z);
     decor.update(now, state.items?.things ?? []);
     puzzles.update(state, time);
+    plushes.update(state, eye, now);
     show(undefined, true);
   }
 
   /** What is drawn: `seen` = the rooms in this camera's picture (undefined: the phone, everything). */
-  function show(seen: ReadonlySet<RoomId> | undefined, onLanding: boolean) {
+  function show(seen: ReadonlySet<RoomId> | undefined, onLanding: boolean, fine = false) {
     landing.visible = floorNow !== undefined && onLanding;
     decor.wear(themeNow);
     decor.show(seen);
@@ -372,6 +380,7 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
     hideouts.show(seen);
     set.visible = setRoom !== undefined && (!seen || seen.has(setRoom));
     puzzles.show(seen);
+    plushes.show(seen, fine);
   }
   /** world.prepare(): everything on, to compile and upload. */
   function prepare() { group.traverse((o) => { o.visible = true; }); decor.prepare(); }
@@ -384,6 +393,7 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
   function dispose() {
     setTheme(undefined);
     puzzles.dispose();
+    plushes.dispose();
     decor.dispose();
     wrong.dispose();
     hideouts.dispose();
@@ -391,5 +401,5 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
     for (const texture of textures) texture.dispose();
     for (const shape of shapes.values()) shape.dispose();
   }
-  return { group, landing, shapes, pictures: Promise.all(loading), parlour: puzzles.parlour, get torch() { return Math.min(puzzles.torch, hideouts.torch); }, textures, get lamp() { return lamp; }, /** M-052: the lamp in the lift. */ get cabin() { return CABIN.value; }, get clock() { return time; }, update, show, prepare, rest, bare, dispose, get climbing() { return floorNow !== undefined; }, get home() { return floorNow === undefined || floorNow === HOME; } };
+  return { group, landing, shapes, pictures: Promise.all(loading), parlour: puzzles.parlour, get plush() { return plushes.shown; }, get torch() { return Math.min(puzzles.torch, hideouts.torch); }, textures, get lamp() { return lamp; }, /** M-052: the lamp in the lift. */ get cabin() { return CABIN.value; }, get clock() { return time; }, update, show, prepare, rest, bare, dispose, get climbing() { return floorNow !== undefined; }, get home() { return floorNow === undefined || floorNow === HOME; } };
 }

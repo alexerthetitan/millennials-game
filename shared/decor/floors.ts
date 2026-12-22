@@ -2,6 +2,7 @@
 // forty years, floor 3 after one body and one trail. Metres, the flat's own coordinates.
 import * as THREE from 'three';
 import { furniture, type RoomId } from '../level/apartment.ts';
+import { unicornSpot } from '../level/plush.ts';
 import type { Dresser, Hands, Lamp } from './dresser.ts';
 import { crochet, oilcloth, throwCloth, type PictureId, type StainId } from './pictures.ts';
 import { basin, bunting, glassFish, horn, jar, laundry, pillows, plushUnicorn, sewingMachine, yarn, type Part } from './shapes.ts';
@@ -29,13 +30,15 @@ const water = (color: string, y: number): Part[] => { const tub = piece('bathtub
 const TUB = /^bath_enamel$/;
 
 export function unicorns(dresser: Dresser, texture: (id: PictureId) => THREE.Texture) {
-  const f = dresser.floor('unicorn'), sofa = piece('livingSofa'), tub = piece('bathtub');
+  const f = dresser.floor('unicorn'), tub = piece('bathtub');
   // Living room: his sofa, rug, accent wall and painting; one guest.
   f.paper('living', RUG, 'fur', { color: '#ffa6d2' }, 1, OPEN_FLOOR);
   f.swap('living', /^liv_sofa_fabric$/, { map: null, color: '#e79ac4' });
   f.swap('living', /^paint_living_accent$/, { map: null, color: '#b79be0' });
   f.swap('living', /^liv_leaf_painting$/, { picture: 'poster' }, (mesh) => cropped(mesh, [0, 0, 1, 1]));
-  f.put('living', [sofa.x + .32, .43, sofa.z + .06], plushUnicorn(), { turn: .15, from: { at: [sofa.x + .32, .5, sofa.z + .06], on: /^liv_sofa_fabric$/ }, gain: 1.6 });
+  // M-056: the sofa belongs to four smaller ones now; it sits on the floor beside it.
+  const guest = unicornSpot();
+  f.put('living', [guest.x, 0, guest.z], plushUnicorn(), { turn: .5, from: { at: [guest.x, .5, guest.z] }, gain: 1.6 });
   // Kitchen: the same fronts and fridge.
   f.swap('kitchen', FRONTS, { map: null, color: '#f58fbd' });
   f.swap('kitchen', /^kit_lamp_shade$/, { map: null, color: '#ffb3d6' });

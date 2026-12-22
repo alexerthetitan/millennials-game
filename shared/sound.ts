@@ -315,6 +315,8 @@ export const SOUNDS = {
   /** M-042: the padlock: a wrong code rattles against the doors, the right one clicks open. */
   /** M-051, floor 3: cockroaches on the wallpaper; every torch dies; a dozen rats over the parquet. */
   skitter: { mix: 'events', synth(ctx, out, at) { for (let i = 0; i < 14; i++) grit(ctx, out, at + i * .055 + Math.random() * .03, .018, 5200 + Math.random() * 2600, .16); } },
+  /** M-056: feet of cloth on the floor, one after the other: hardly there. */
+  plushSteps: { mix: 'events', synth(ctx, out, at) { for (let i = 0; i < 6; i++) { grit(ctx, out, at + i * .25, .13, i % 2 ? 330 : 390, .5); grit(ctx, out, at + i * .25 + .05, .1, 1500, .06); } } },
   torchOut: { mix: 'events', synth(ctx, out, at) { grit(ctx, out, at, .05, 2600, .4); thump(ctx, out, at + .05, 120, 50, .3, .5); } },
   ratRun: { mix: 'events', synth(ctx, out, at) {
     for (let i = 0; i < 44; i++) grit(ctx, out, at + .4 + i * .055 + Math.random() * .04, .03, 1500 + Math.random() * 1400, .1 + .16 * Math.sin(i / 44 * Math.PI));

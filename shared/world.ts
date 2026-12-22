@@ -388,7 +388,8 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     heat.update(state, roundNow());
     props.update(state, roundNow(), me ? state.players.find((p) => p.character === me) : undefined, aim);
     tvs.update(state, horror);
-    stairs?.update(state, roundNow());
+    const alive = me && !security && !spectator ? eyePose ?? state.players.find((p) => p.character === me) : undefined;
+    stairs?.update(state, roundNow(), alive);
     drunkUpdate(state);
     if (red) {
       const at = red.update(state, me, roundNow());
@@ -583,8 +584,8 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     if (last) update(last);
     stairs?.rest();
   }
-  /** `eye`: nobody who stands right in front of it is in its picture (M-052). */
-  function showRoom(id: RoomId, eye?: { x: number; z: number }) {
+  /** `eye`: nobody who stands right in front of it is in its picture (M-052). `fine`: the wall's best picture (M-056). */
+  function showRoom(id: RoomId, eye?: { x: number; z: number }, fine = false) {
     // From the flip on, Andrei's camera is the red room's: nothing of the flat is in its picture.
     const behind = horror && id === RED.door, out = behind && !!stairs?.climbing;
     // M-032: during the climb it is the stairwell's, looking in through the open front door.
@@ -606,7 +607,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     for (const stream of streams.values()) stream.mesh.visible = stream.on && seen.has(stream.room);
     props.show(seen);
     swings.show(seen);
-    stairs?.show(seen, out || id === 'hall');
+    stairs?.show(seen, out || id === 'hall', fine);
   }
   /** Phones: the red room is only drawn for an eye that is inside it. */
   function view(eye: { x: number; z: number }, yaw?: number) {
@@ -807,7 +808,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     });
   }
   return { scene, update, showRoom, strike, attach, prepare, undress() { stairs?.bare(); }, dispose, setSpectator, view, setSkyGain, get model() { return model; },
-    useAdita, useGranny, warm, get redShapes() { return red?.shapes; }, get stairShapes() { return stairs?.shapes; }, useSebi, get sebi() { return sebiModel; }, usePlayers,
+    useAdita, useGranny, warm, get redShapes() { return red?.shapes; }, get stairShapes() { return stairs?.shapes; }, get plush() { return stairs?.plush; }, useSebi, get sebi() { return sebiModel; }, usePlayers,
     /** M-038: a player's model came in (perhaps after prepare(), on a slow connection). */
     set onModel(f: (who: Character, group: THREE.Group) => void) { onModel = f; },
     /** M-038: the meshes that show a player now: the model's, or the capsule. */

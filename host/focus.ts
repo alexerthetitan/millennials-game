@@ -19,7 +19,8 @@ export function interest(state: Pick<Snapshot, 'players' | 'sebi'> & Partial<Pic
     rooms.forEach((id, i) => { if (id === room) score[i] += points; });
   };
   // M-026: in the horror act the cameras lose him during a hunt; the focus must not give him away either.
-  if (state.sebi && !lost(state)) add(state.sebi, FOCUS.sebi);
+  // M-056: nor hold it on the empty landing while he waits a floor below.
+  if (state.sebi && !state.sebi.away && !lost(state)) add(state.sebi, FOCUS.sebi);
   for (const player of state.players) if (!player.hidden && !player.ghost) add(player, FOCUS.player);
   return score;
 }

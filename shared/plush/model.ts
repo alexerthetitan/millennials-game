@@ -1,0 +1,114 @@
+// M-056: the plush animals on both screens. Everything is made once with the stairwell, under the loading bar, and only moved,
+// shown and hidden after that. A pose follows from the snapshot alone: an animal that does not change there does not move here.
+import * as THREE from 'three';
+import { PLUSH_KINDS, PLUSH_SEAT, PLUSH_SIZE } from '../level/plush.ts';
+import { roomAt, type RoomId } from '../level/apartment.ts';
+import type { Intent, PlushAnimal, Snapshot } from '../protocol.ts';
+import { prop } from '../redroom.ts';
+import { createGaze } from './gaze.ts';
+import { furTexture, JOINTS, pattern, sew } from './toys.ts';
+
+/** Radians of its waddle for a metre walked; how low it sits with its seat on the sofa's. */
+const PACE = 12.5, SEATED = .1;
+/** Phones: what is seen of them beside the torch. The TV: their night colours. */
+const GLOW = .1, TV = .3;
+
+/** How each piece is turned. */
+interface Stance { roll: number; pitch: number; up: number; legs: [number, number]; arms: [number, number]; splay: number; turn: number; nod: number; tilt: number }
+export function stanceOf(a: PlushAnimal): Stance {
+  const lean = (a.lean ?? 0) * PLUSH_SIZE.lean, head = { turn: a.turn, nod: -a.nod };
+  if (a.pose === 'sit') return { roll: 0, pitch: -.1, up: PLUSH_SEAT.y - SEATED, legs: [-1.42, -1.42], arms: [-.55, -.55], splay: .16, tilt: 0, ...head };
+  if (a.pose !== 'walk') return { roll: lean, pitch: 0, up: 0, legs: [0, 0], arms: [0, 0], splay: 0, tilt: -lean * .4, ...head };
+  const s = Math.sin(a.step * PACE), c = Math.cos(a.step * PACE);
+  return { roll: s * .16, pitch: 0, up: (1 - Math.abs(c)) * .02, legs: [-s * .7, s * .7], arms: [s * .5, -s * .5], splay: 0, tilt: -s * .1, ...head };
+}
+
+/** A soft dark disc under their feet, darkest in the middle. */
+function blob() {
+  const disc = new THREE.CircleGeometry(.26, 20).rotateX(-Math.PI / 2), n = disc.getAttribute('position').count;
+  disc.setAttribute('color', new THREE.BufferAttribute(Float32Array.from({ length: n * 4 }, (_, i) => i === 3 ? .75 : 0), 4));
+  return new THREE.Mesh(disc, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, toneMapped: false, fog: false }));
+}
+
+export function createPlushes(phone: boolean) {
+  const group = new THREE.Group(), fur = furTexture(), gaze = createGaze();
+  group.name = 'plush';
+  const skin = prop({ vertexColors: true, map: fur }, phone, GLOW);
+  const hair = phone ? undefined : new THREE.MeshBasicMaterial({ vertexColors: true, map: fur, alphaTest: .5 });
+  if (!phone) skin.color.setScalar(TV);
+  hair?.color.setScalar(TV);
+  const geometries: THREE.BufferGeometry[] = [], under = blob();
+  const toys = PLUSH_KINDS.map((kind) => {
+    const { body, head, arm, leg } = pattern(kind, !phone), root = new THREE.Group(), trunk = new THREE.Group(), coats: THREE.Mesh[] = [];
+    root.name = 'plush-' + kind;
+    root.rotation.order = 'YXZ';
+    trunk.rotation.order = 'XZY';
+    root.add(trunk);
+    const hang = ({ skin: g, coat }: ReturnType<typeof sew>, at: readonly [number, number, number] = [0, 0, 0]) => {
+      const piece = new THREE.Group();
+      piece.position.set(...at);
+      piece.rotation.order = 'YXZ';
+      piece.add(new THREE.Mesh(g, skin));
+      if (coat) { const mesh = new THREE.Mesh(coat, hair); coats.push(mesh); piece.add(mesh); }
+      trunk.add(piece);
+      return piece;
+    };
+    const sewn = { body: sew(body, !phone), head: sew(head, !phone), arm: sew(arm, !phone), leg: sew(leg, !phone) };
+    for (const { skin: g, coat } of Object.values(sewn)) geometries.push(g, ...coat ? [coat] : []);
+    hang(sewn.body);
+    const shadow = new THREE.Mesh(under.geometry, under.material);
+    shadow.position.y = .012;
+    shadow.renderOrder = 1;
+    shadow.userData.noCast = true;
+    root.add(shadow);
+    root.visible = false;
+    group.add(root);
+    const pair = (piece: ReturnType<typeof sew>, [x, y, z]: readonly [number, number, number]) => [-1, 1].map((k) => hang(piece, [k * x, y, z]));
+    return { root, trunk, coats, shadow, head: hang(sewn.head, JOINTS.head), arms: pair(sewn.arm, JOINTS.arm), legs: pair(sewn.leg, JOINTS.leg),
+      now: undefined as { at: PlushAnimal; stance: Stance } | undefined, room: undefined as RoomId | undefined };
+  });
+  let last = 0;
+
+  /** `eye`: this phone's player; undefined on the TV and for a ghost. */
+  function update(state: Snapshot, eye: Intent | undefined, now: number) {
+    const animals = gaze.look(state.stairs?.plush?.animals, eye, state.closed, now), dt = Math.min(.1, (now - last) / 1000);
+    last = now;
+    toys.forEach((toy, i) => {
+      const at = animals?.[i];
+      toy.root.visible = !!at;
+      toy.room = at && roomAt(at);
+      if (!at) { toy.now = undefined; return; }
+      const to = stanceOf(at), was = toy.now;
+      // On the TV one pose flows into the next. A phone has no picture of that: what it shows stands.
+      if (!eye && was && Math.hypot(was.at.x - at.x, was.at.z - at.z) < .3) {
+        const k = 1 - Math.exp(-dt * 12), mix = (a: number, b: number) => a + (b - a) * k;
+        for (const key of ['roll', 'pitch', 'up', 'splay', 'turn', 'nod', 'tilt'] as const) to[key] = mix(was.stance[key], to[key]);
+        for (const key of ['legs', 'arms'] as const) to[key] = [mix(was.stance[key][0], to[key][0]), mix(was.stance[key][1], to[key][1])];
+      }
+      toy.now = { at, stance: to };
+      toy.root.position.set(at.x, 0, at.z);
+      toy.root.rotation.y = at.yaw;
+      toy.trunk.position.y = to.up;
+      toy.trunk.rotation.set(to.pitch, 0, to.roll);
+      toy.head.rotation.set(to.nod, to.turn, to.tilt);
+      [-1, 1].forEach((k, j) => { toy.legs[j].rotation.set(to.legs[j], k * to.splay, 0); toy.arms[j].rotation.set(to.arms[j], 0, k * .22); });
+      // The sofa has its own.
+      toy.shadow.visible = at.pose !== 'sit';
+    });
+  }
+  /** `seen`: the rooms in this picture (undefined: a phone, all). `fine`: the TV's large picture: with their hair. */
+  function show(seen: ReadonlySet<RoomId> | undefined, fine = false) {
+    for (const { root, coats, room } of toys) {
+      root.visible = !!room && (!seen || seen.has(room));
+      for (const mesh of coats) mesh.visible = fine;
+    }
+  }
+  return { group, textures: [fur], update, show, /** What this screen shows (tests, the steps behind a player). */ get shown() { return toys.map((toy) => toy.now?.at); },
+    dispose() {
+      for (const g of geometries) g.dispose();
+      under.geometry.dispose();
+      under.material.dispose();
+      skin.dispose();
+      hair?.dispose();
+    } };
+}
