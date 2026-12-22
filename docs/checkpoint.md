@@ -1,4 +1,12 @@
-# Run (unattended night run, 2026-12-22): M-033 part A, realistic horror look · PARTLY DONE (part B, the jumpscares, is missing)
+# Run (unattended night run, 2026-12-22/23): M-033 part B, blood, scare director, jumpscares, silhouette · PARTLY DONE (all built; scares come more seldom than the card wants)
+Card: vault Handoff/Task 33 - Realistic horror look and jumpscares.md. Base commit 5758f53, branch night/horror. Not pushed. Report: vault Codex/Reports/M-033 - report.md. Choices: docs/DECISIONS.md, M-033 part B. `logs/m033b/c.sh "message"` checks and commits.
+- Blood at a catch: 8d9e444 (client/blood.ts). Director: 75b437b (server/scares.ts, `stage()` in server/room.ts, SCARES in shared/constants.ts, event `omen`, lobby switch `#scares`). Pictures: 8207654 (client/omens.ts, host/omens.ts, shared/sebi/double.ts, shared/level/mirrors.ts, tools/scares/sounds.sh).
+- Silhouette: 37a5467 (server/shades.ts, shared/level/shades.ts = the spots, client/shades.ts, host/shades.ts, event `shade`). Review fixes: 3884ff8, 0c96d6f.
+- Dev: `SCARE=mirror/behind npm run dev`, `SCARE=shade/hall-east` (names in README). Phone pages need no switch.
+- Tests: tests/m033-scares.test.ts, tests/m033-shades.test.ts (200 rounds each). Real pages: `logs/m033b/run.sh NAME phone|tv|fades|shade|shadetv|real 940 SECONDS`. Bot rounds print "scares in" and "silhouettes in" lines (scripts/sim-run.ts).
+- To make scares more frequent: `gap` in SCARES, and `mark('catch')` in server/scares.ts (a catch restarts the gap). Nothing to resume.
+
+# Run (unattended night run, 2026-12-22): M-033 part A, realistic horror look · DONE (part B: above)
 Card: vault Handoff/Task 33 - Realistic horror look and jumpscares.md. Base commit 8a6d794, branch night/horror. Not pushed. Report: vault Codex/Reports/M-033 - report.md. Choices: docs/DECISIONS.md, M-033. `logs/m033/c.sh "message"` checks and commits.
 - Steps 1 and 2 (the flat): 5a9bb89. shared/decor/horror.ts (HOME_MARKS, TONES), `WET` and `NIGHT_CAP` in shared/level/look.ts, `wetPatch()` and `TORCH_SHINE` in shared/level/model.ts, `torch()` in shared/level/keylight.ts.
 - Step 3 (red room, floor 3): b83e499. RED_MARKS and RED_SET in horror.ts, GORE_FLOOR in floors.ts, `goreShape()` in dresser.ts, tools/blender/gore_set.py.

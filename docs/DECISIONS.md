@@ -916,7 +916,7 @@
 - **Nothing of the director's from the end of floor 2 until the door of 23 opens.** That stands for "90 s before Adiță", whose time nobody knows ahead. Mirror, TV and silhouette happen at home only.
 - **The gap is random, 90 to 180 s, but nearer to 90.** Every flip, stare, catch and hit restarts it (the card), so with a normal round's catches there is seldom a free moment. When a hit is possible, a build-up hits 85 times in 100; over a round about one build-up in five hits.
 - **Mirror build-ups last 3 to 7 s**, not up to 12: nobody looks into a mirror that long. The cue "a door moves" is a sound only. The TV's false alarm "door" really opens a shut door that nobody sees and that is not locked, bolted or the red one.
-- **The TV hits only when Sebi will stand still in that room to the end of it** (he stops for 3 s), and the page ends it if he leaves all the same. So the wall never shows him where he is not.
+- **The TV hits only when Sebi will stand still in that room to the end of it** (he stops for 3 s), and the page ends it if he leaves all the same. So the wall never shows him where he is not, and not while he is out on the stairs. The price: at home his calm phase is mostly over before the gap is, so this scare is rare (3 in 80 bot rounds).
 - **The silent walk is silent on that player's phone only;** the TV still plays his voice.
 - **The last face** (caught for good) holds the ghost screen back for about 1.35 s on that one phone. The server's round is not delayed.
 - **Under a bed it is his face, in a wardrobe the eye or the hand.** The controls fade during a face, but keep working.
@@ -928,4 +928,4 @@
   - On the TV only five spots, in the living room, Sebi's room and Marică's room: the other dark rooms are black there, and black on black is nothing. The camera of that room gets brighter for the 1 to 2 s.
   - No spot in Andrei's room (its door is the red one in act 3). The kitchen has one spot and one way in at its door.
   - Phones: it comes at the edge of the picture, never in the middle. It goes with the torch dimming.
-  - "1 in 5 comes before a real scare" cannot be reached: a round has about five times as many sightings as scares. As soon as a scare may come again a silhouette goes first; 6 % of the sightings have a scare within 20 s, which is a third of the scares.
+  - "1 in 5 comes before a real scare" cannot be reached: a round has about five times as many sightings as scares. As soon as a scare may come again a silhouette goes first; 7 % of the sightings have a scare within 20 s, which is about a third of the scares.
