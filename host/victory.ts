@@ -38,7 +38,7 @@ function curve(c: Pen, color: string, width: number, x: number, y: number, cx: n
   c.lineWidth = width; c.strokeStyle = color; c.stroke();
 }
 function text(c: Pen, label: string, size: number, color: string, x: number, y: number, outline = 0) {
-  c.font = '900 ' + size + 'px "Arial Black", "Avenir Next", Arial, sans-serif';
+  c.font = '900 ' + size + 'px Nunito, "Avenir Next", sans-serif';
   c.textAlign = 'center';
   c.textBaseline = 'middle';
   if (outline) { c.strokeStyle = ink; c.lineWidth = outline; c.strokeText(label, x, y); }
@@ -123,7 +123,10 @@ function arm(c: Pen, color: string, x: number, y: number, ex: number, ey: number
   oval(c,hx,hy,24,21,color,6);
 }
 
-function friend(c: Pen, key: Character, lean: number, spring: number, solo: boolean, outside: number) {
+/** The players' own photos (M-035's avatars); a face still loading is drawn. */
+export type Faces = Partial<Record<Character, CanvasImageSource & { complete?: boolean; naturalWidth?: number }>>;
+
+function friend(c: Pen, face: Faces[Character], key: Character, lean: number, spring: number, solo: boolean, outside: number) {
   const color = COLORS[key];
   for (const side of [-1,1]) {
     const kick = spring * 26;
@@ -133,6 +136,22 @@ function friend(c: Pen, key: Character, lean: number, spring: number, solo: bool
   shift(c,0,-58,lean);
   box(c,-84,-272,168,265,80,color,9);
   curve(c,'#ffffff95',11,-61,-198,-59,-230,-31,-243);
+  if (face?.complete && face.naturalWidth) {
+    c.save();
+    oval(c,0,-196,98,98,color,8);
+    c.beginPath(); c.arc(0,-196,94,0,tau); c.clip();
+    c.drawImage(face,-111,-302,222,222);
+    c.restore();
+    c.beginPath(); c.arc(0,-196,98,0,tau); c.strokeStyle = cream; c.lineWidth = 8; c.stroke();
+  } else drawnFace(c, key);
+  for (const s of [-1,1]) {
+    if (solo) arm(c,color,s*71,-96,s*100,-15,-s*34,-64);
+    else if (s === outside) arm(c,color,s*73,-116,s*(136+spring*20),-135,s*148,-187-spring*55);
+  }
+  c.restore();
+  c.restore();
+}
+function drawnFace(c: Pen, key: Character) {
   if (key === 'marica') {
     curve(c,ink,20,-82,-183,-65,-345,82,-183);
     for (const s of [-1,1]) box(c,82*s-15,-213,30,61,14,cream,6);
@@ -151,12 +170,6 @@ function friend(c: Pen, key: Character, lean: number, spring: number, solo: bool
   if (key === 'alex' || key === 'klax') curve(c,ink,7,-4,-181,0,-185,4,-181);
   oval(c,0,-121,22,22,ink);
   oval(c,0,-111,14,8,'#ff7b83');
-  for (const s of [-1,1]) {
-    if (solo) arm(c,color,s*71,-96,s*100,-15,-s*34,-64);
-    else if (s === outside) arm(c,color,s*73,-116,s*(136+spring*20),-135,s*148,-187-spring*55);
-  }
-  c.restore();
-  c.restore();
 }
 
 function crying(c: Pen, t: number) {
@@ -206,17 +219,19 @@ function money(c: Pen, t: number) {
 function title(c: Pen, t: number) {
   const rise = Math.min(1,t/.48);
   shift(c,787,125-265*(1-rise)**2,-.048,1+.04*Math.sin(rise*Math.PI));
-  box(c,-470,-69,940,151,58,ink);
-  box(c,-470,-83,940,149,58,cream,9);
-  text(c,ro.win,82,ink,-132,-5);
-  shift(c,338,-3,.12);
-  box(c,-136,-68,272,136,35,'#ff3974',9);
-  text(c,monitor.degrees(ROUND.target),72,cream,0,2,6);
+  // M-035: dark glass and a strip of the logo's yellow tape.
+  box(c,-470,-83,940,149,58,'#0d1832e6');
+  c.strokeStyle = '#ffffff55'; c.lineWidth = 3; c.stroke();
+  text(c,ro.win,86,cream,-132,-5);
+  shift(c,326,-7,.05);
+  c.beginPath(); c.moveTo(-128,-46); c.lineTo(-122,-60); c.lineTo(0,-55); c.lineTo(124,-60); c.lineTo(130,-22);
+  c.lineTo(127,24); c.lineTo(130,55); c.lineTo(24,60); c.lineTo(-60,55); c.lineTo(-126,60); c.closePath(); paint(c,'#ffd92e',0);
+  text(c,monitor.degrees(ROUND.target),76,'#0b1224',0,3);
   c.restore(); c.restore();
   for (const s of [-1,1]) sparkle(c,785+s*528,125-s*21,30+7*Math.sin(t*7),cream);
 }
 
-export function drawVictory(c: Pen, players: readonly Character[], t: number) {
+export function drawVictory(c: Pen, players: readonly Character[], t: number, faces: Faces = {}) {
   const { width, height } = c.canvas;
   const scale = Math.min(width/1600,height/900);
   c.save();
@@ -242,7 +257,7 @@ export function drawVictory(c: Pen, players: readonly Character[], t: number) {
     oval(c,foot.x,foot.y,foot.scale*(98-air*23),16,'#67173b64');
     shift(c,at.x,at.y,0,at.scale);
     lineup.push(at);
-    friend(c,key,-offset*.075 + Math.sin(jump*tau)*.03,air,players.length===1,
+    friend(c,faces[key],key,-offset*.075 + Math.sin(jump*tau)*.03,air,players.length===1,
       i === 0 ? -1 : i === players.length-1 ? 1 : 0);
   }
   for (let i=1; i<lineup.length; i++) {

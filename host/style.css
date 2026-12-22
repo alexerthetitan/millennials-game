@@ -147,8 +147,8 @@
    panel's lowest strip, clear of its lines); Sebi on a ceiling, his feed over the whole wall for 2–3 s. */
 .monitor .tv-inset { position: absolute; z-index: 6; margin: 0; pointer-events: none; background: #000; overflow: hidden }
 .monitor .tv-inset canvas { display: block; width: 100%; height: 100% }
-.monitor .tv-inset figcaption { position: absolute; left: 1.2vw; top: 1vw; padding: .25em .7em; border-radius: .4em; background: #8b0f18;
-  color: #fff; font: 800 clamp(14px, 1.5vw, 30px) / 1.2 system-ui, sans-serif; letter-spacing: .02em }
+.monitor .tv-inset figcaption { position: absolute; left: .7vw; top: .7vw; padding: .2em .8em; border-radius: 9em; background: rgb(38 10 15 / .8);
+  color: #f0e6d4; border: 1px solid rgb(214 72 72 / .5); font: 900 clamp(13px, 1.2vw, 26px) / 1.3 var(--font) }
 /* Over the red room's own tile (bottom middle): the panel's status strip (the ice count) and the neighbours stay clear. */
 .monitor .tv-inset.red { left: 33.33%; bottom: 0; width: 33.34%; height: 33.34%; border: .3vw solid #c0141f; box-shadow: 0 0 2.4vw #c0141f99;
   animation: inset-in .35s ease-out both }
@@ -160,7 +160,7 @@
 
 /* M-032: the floor the group just reached. */
 .monitor .tv-floor { position: absolute; inset: 0; z-index: 8; display: grid; place-content: center; justify-items: center; gap: 1.2vh;
-  pointer-events: none; background: #000a; color: #f4ecd4; text-align: center; font-family: "Avenir Next", system-ui, sans-serif }
+  pointer-events: none; background: #000a; color: #f4ecd4; text-align: center; font-family: var(--font) }
 .monitor .tv-floor[hidden] { display: none }
 .monitor .tv-floor strong { font-size: 13vw; line-height: 1; font-weight: 900 }
 .monitor .tv-floor span { font-size: 3vw; font-weight: 700 }

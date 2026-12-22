@@ -48,7 +48,6 @@ body.in-game {
   height: 100dvh;
   overscroll-behavior: none;
   overflow: hidden;
-  font-family: system-ui, sans-serif;
 }
 .in-game #app {
   position: fixed;
@@ -58,12 +57,12 @@ body.in-game {
   container-type: size;
 }
 #rotate {
-  position: fixed; inset: 0; z-index: 99; background: #142235; color: var(--paper);
+  position: fixed; inset: 0; z-index: 99; background: linear-gradient(rgb(9 16 38 / .5), rgb(9 16 38 / .8)), url(../shared/brand/room.jpg) center / cover; color: var(--cream); font-weight: 900;
   display: none; flex-direction: column; align-items: center; justify-content: center;
   font-size: clamp(24px, 7vw, 42px); line-height: 1.15; text-align: center;
   gap: .75em; padding: 8vw;
 }
-#rotate svg { width: 3.8em; color: #ffce5c }
+#rotate svg { width: 3.8em; color: var(--sun) }
 @media (orientation: portrait) {
   #rotate { display: flex }
   .in-game #app, .in-game #connection { visibility: hidden }
@@ -93,9 +92,9 @@ body.in-game {
 .scale::after { content: ''; position: absolute; right: -1px; top: -25%; height: 150%; border-right: 2px solid #ffab84 }
 .scale { overflow: clip; overflow-clip-margin: .24em }
 .scale i::after { content: ''; position: absolute; left: 100%; margin-left: 3px; width: 14cqw; height: 100%; background: #35475a }
-.celebration { isolation: isolate; position: relative; overflow: hidden; max-width: none; background: radial-gradient(ellipse at 50% 32%,#405089,#101935); color: #fff7da }
-.celebration h1 { font-size: min(11vw,12dvh); text-shadow: 0 .08em #bd2f60 }
-.celebration h2 { color: #ffda51; font-size: min(14vw,15dvh) }
+.celebration { isolation: isolate; position: relative; overflow: hidden; max-width: none }
+.celebration h1 { font-size: min(11vw,12dvh) }
+.celebration h2 { color: var(--sun); font-size: min(14vw,15dvh) }
 .confetti { position: absolute; inset: 0; z-index: -1; pointer-events: none }
 .confetti i { position: absolute; width: 9px; height: 17px; background: #ffce5c; animation: flutter 3s linear infinite }
 .confetti i:nth-child(3n) { background: #ff4888 }
@@ -320,13 +319,13 @@ body.desktop #rotate { display: none !important }
 /* The picked item's name over the bar (the emoji alone did not say "ulei" or "cuie"). */
 #bag[data-name]:not([data-name=""])::before { content: attr(data-name); position: absolute; left: 50%; bottom: calc(100% + 1cqh);
   transform: translateX(-50%); white-space: nowrap; padding: .6cqh 1.6cqh; border-radius: 1.4cqh; background: #101f34; color: #fff8df;
-  font: 800 3.2cqh/1.1 system-ui, sans-serif }
+  font: 800 3.2cqh/1.1 var(--font) }
 /* Out of the bar's flow: the slots never move when it shows (review M-030). */
-#bag .dropit { position: absolute; left: calc(100% + 1.2cqh); top: 50%; transform: translateY(-50%); height: 7.4cqh; padding: 0 2.2cqh; border-radius: 99px; font: 850 3cqh/1 system-ui, sans-serif;
+#bag .dropit { position: absolute; left: calc(100% + 1.2cqh); top: 50%; transform: translateY(-50%); height: 7.4cqh; padding: 0 2.2cqh; border-radius: 99px; font: 850 3cqh/1 var(--font);
   background: #c8202a; color: #fff; border: 2px solid #fff8df; touch-action: manipulation; white-space: nowrap }
 #bag .dropit[hidden] { display: none }
 #bag .slot.picked { background: #ffda51; border-color: #fff8df; box-shadow: 0 0 0 .5cqh #162435 inset }
-#bag .slot kbd { position: absolute; left: .7cqh; top: .5cqh; font: 700 2.2cqh system-ui; opacity: .75; color: #fff8df }
+#bag .slot kbd { position: absolute; left: .7cqh; top: .5cqh; font: 700 2.2cqh var(--font); opacity: .75; color: #fff8df }
 #bag .slot.picked kbd { color: #162435 }
 .play.desktop #bag { left: auto; right: calc(var(--edge) + var(--right)); transform: none; bottom: calc(var(--edge) + var(--bottom)) }
 .play.ghost #bag, .play.hiding #bag { display: none }
@@ -377,7 +376,7 @@ body.desktop #rotate { display: none !important }
 .play.desktop #poll .count { font-size: 2.4cqh; min-width: 3.8cqh }
 #poll kbd { display: none }
 .play.desktop #poll kbd { display: block; position: absolute; top: .6cqh; left: .8cqh; padding: 0 .8cqh; border-radius: .6cqh;
-  background: #162435; color: white; font: 800 2cqh/1.5 system-ui, sans-serif }
+  background: #162435; color: white; font: 800 2cqh/1.5 var(--font) }
 
 /* ── M-030 step 4: the menu sheet (phone "?" top left, the laptop's Esc menu, the lobby). ── */
 .help-button { position: absolute; top: calc(var(--edge, 4.5cqh) + var(--top, 0px)); left: calc(var(--edge, 4.5cqh) + var(--left, 0px)); z-index: 8;

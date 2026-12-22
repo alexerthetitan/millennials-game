@@ -48,7 +48,7 @@ function actor(character: Character | 'sebi') {
   ctx.stroke();
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = 'bold 46px system-ui';
+  ctx.font = '900 46px Nunito, system-ui, sans-serif';
   ctx.fillStyle = '#162435';
   ctx.fillText(character === 'sebi' ? ro.sebi : ro.characters[character], 128, 35);
   const texture = new THREE.CanvasTexture(label);

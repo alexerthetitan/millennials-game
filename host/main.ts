@@ -9,7 +9,7 @@ import './style.css';
 import { startMonitor } from './monitor.ts';
 import { showRecap } from './recap.ts';
 import { createRecorder } from './recorder.ts';
-import { app, avatar, chevron } from '../shared/lobby.ts';
+import { app, avatar, chevron, FACES } from '../shared/lobby.ts';
 import { CHARACTERS } from '../shared/constants.ts';
 import { connect } from '../shared/connection.ts';
 import { ro, safety } from '../shared/strings.ro.ts';
@@ -219,7 +219,7 @@ connect((socket) => {
       result = state;
       if (newEnd) recorder.end(state);
       const recap = () => { cancelMovie = showRecap(app, result, recorder.list(), () => showResult(0)); };
-      if (newWin) cancelMovie = celebrate(app, state, socket, recap);
+      if (newWin) cancelMovie = celebrate(app, state, socket, recap, FACES);
       else if (newEnd) recap();
       else if (!cancelMovie) showResult(oldIndex);
       return;

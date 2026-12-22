@@ -1,10 +1,11 @@
 import type { Snapshot } from '../shared/protocol.ts';
 import { ro } from '../shared/strings.ro.ts';
-import { drawVictory, VICTORY_SECONDS } from './victory.ts';
+import { drawVictory, VICTORY_SECONDS, type Faces } from './victory.ts';
+import type { Character } from '../shared/constants.ts';
 import { metrics } from '../shared/metrics.ts';
 import type { Connection } from '../shared/connection.ts';
 
-export function celebrate(root: HTMLElement, state: Snapshot, socket: Connection, onEnd: () => void) {
+export function celebrate(root: HTMLElement, state: Snapshot, socket: Connection, onEnd: () => void, photos?: Record<Character, string>) {
   const panel = document.createElement('div');
   panel.className = 'cinematic';
   const canvas = document.createElement('canvas');
@@ -14,6 +15,8 @@ export function celebrate(root: HTMLElement, state: Snapshot, socket: Connection
   const stats = metrics(panel, socket);
   const ctx = canvas.getContext('2d', { alpha: false })!;
   const cast = state.participants ?? state.players.map((player) => player.character);
+  const faces: Faces = {};
+  if (photos) for (const key of cast) Object.assign(faces[key] = new Image(), { src: photos[key] });
   const start = performance.now();
   let frame = 0;
   let active = true;
@@ -43,7 +46,7 @@ export function celebrate(root: HTMLElement, state: Snapshot, socket: Connection
       canvas.height = h;
     }
     stats?.frame(now);
-    drawVictory(ctx, cast, t);
+    drawVictory(ctx, cast, t, faces);
     frame = requestAnimationFrame(animate);
   }
   panel.addEventListener('click', finish);

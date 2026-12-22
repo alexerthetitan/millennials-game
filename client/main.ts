@@ -229,7 +229,7 @@ connect((socket) => {
   pause.textContent = ro.paused;
   Object.assign(pause.style, { position: 'fixed', left: '50%', top: '40%', transform: 'translate(-50%, -50%)', zIndex: '50',
     margin: '0', padding: '10px 16px', borderRadius: '12px', background: '#162435e6', color: '#fff8df',
-    font: '700 16px system-ui', pointerEvents: 'none', display: 'none' });
+    font: '800 16px var(--font)', pointerEvents: 'none', display: 'none' });
   document.body.append(pause);
   socket.on('state', (state) => {
     pause.style.display = state.paused ? '' : 'none';
