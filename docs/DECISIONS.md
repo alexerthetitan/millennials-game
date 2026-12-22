@@ -759,5 +759,6 @@
 - **The TV's cameras lose him while he searches,** as in every hunt of the horror act (M-026). They have him again when he leaves.
 - **During a visit:** no fake voice, no mutters, no lure left over from before; tea ends the visit. Leaving, he only catches whoever stands in his way.
 - **Floor 1:** the round stops at the warning and a new one starts 2 s after he is gone; a round that is being judged still counts. **Floor 2:** no new adverts from the hunt until 4 s after it; Bunica does not put out who is hidden. **Floor 3:** the keypad closes once at the warning and may be opened again; a wrong code while he is there still puts the torches out, but calls no rats.
+- **Who is in Bunica's room while she is up is hers:** he does not chase them, seen through the door or not. A phone that drops in hiding is left alone while he is on the floor. After a lecture the same player is safe from him for 13 s, his way out.
 - **Nobody comes on floor 23 any more,** not after a wrong find either. On the ground floor he comes as before.
 - **Step 3 (he follows down the stairs) is left out:** it failed two rounds of sims. 12 s behind (20 s alone) made a round alone 3.3 min longer; 25 s (60 s alone) cost 3 of 20 wins alone (limit 2). The code is not in the repo.
