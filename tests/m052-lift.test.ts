@@ -89,7 +89,7 @@ test('a press: the timetable, one hit, the door on time, the clock and Sebi star
   t.run(3);
   t.press(1);
   assert.equal(t.lift()!.from, from, 'a later press changes nothing');
-  assert.equal(t.room.scares.mayHit('other'), false);
+  assert.equal(t.room.scares.mayHit('tv'), false);
   t.run(LIFT.hit - 3);
   assert.deepEqual(t.room.scares.hits, [{ id: 'adita', tick: from + Math.round(LIFT.hit * HZ) }]);
   t.run(LIFT.open - LIFT.hit - .05);
@@ -99,7 +99,7 @@ test('a press: the timetable, one hit, the door on time, the clock and Sebi star
   assert.deepEqual([t.lift()!.open, t.seen.opened], [true, 1]);
   assert.equal(t.inside.round.extra - extra, t.inside.round.elapsed - came, 'every second of it is given back');
   assert.equal(t.inside.sebi.due, Infinity, 'he stays away while they look for what is wrong (M-051)');
-  assert.equal(t.room.scares.mayHit('other'), true);
+  assert.equal(t.room.scares.mayHit('tv'), true);
   t.run(5);
   assert.ok(t.seen.opened === 1 && t.room.scares.hits.length === 1);
 });
@@ -217,7 +217,7 @@ test('no vote, no other scare and no ghost behind the shut door while it lasts',
   t.run(2, () => t.room.input('p2', { x: 0, z: -1, yaw: 0, seq: seq++ }));
   assert.ok(ghost.pose.z > LANDING.z, 'as on the ghost\'s own phone');
   const round = new Scares();
-  for (let i = 0; i < PLACES; i++) if (round.mayHit('other')) round.record('other', i);
+  for (let i = 0; i < PLACES; i++) if (round.mayHit('tv')) round.record('tv', i);
   assert.ok(round.hits.length === PLACES - 1 && round.mayHit('adita'), 'one place is his');
 });
 

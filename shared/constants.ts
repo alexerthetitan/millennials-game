@@ -234,6 +234,29 @@ export const LECTURE = {
   maxTicks: 60 * HZ,
 } as const;
 
+/** M-033 B: the scare director (server/scares.ts). Ticks unless said otherwise. The lead's starting values, to tune after a playtest. */
+export const SCARES = {
+  /** Nothing this long after the flip; between two real scares; after one: no false alarm and no change of the flat. */
+  flipTicks: 30 * HZ, gap: [90 * HZ, 180 * HZ], rest: [30 * HZ, 45 * HZ],
+  /** Real scares of the four in a round (Adiță has the third place), on one phone; false alarms in a round, of the TV's. */
+  phone: 2, falses: [3, 5], tvFalses: 3,
+  /** ... and of the silent walk's. */
+  caughtFalses: 2,
+  /** From one build-up to the next: while the gap still runs (it can only be a false alarm, and only `early` of them come), and once
+   *  a real one may come. A mirror is looked into for a moment only: `glance` after the last one is enough. */
+  pause: [25 * HZ, 50 * HZ], soon: [2 * HZ, 10 * HZ], glance: 8 * HZ, early: .25,
+  /** A build-up lasts this long, `short` one time in seven (one hit in four: many of the long ones are dropped). `odds`: one that may end in a hit does; with those that may not, about
+   *  1 in 3 (scripts/sim-run.ts counts them). Nobody stays at a mirror for 12 s: `mirror`. */
+  build: [3 * HZ, 12 * HZ], mirror: [3 * HZ, 7 * HZ], brief: [.6 * HZ, 1.9 * HZ], short: .15, odds: .85,
+  /** The mirror: looked into for `look`, within `reach` metres and `cone` radians; the real Sebi at least `away` metres off.
+   *  At the end it waits `wait` for them to look again; `second`: for the second look. */
+  look: 1.5 * HZ, reach: 2.6, cone: .42, away: 6, wait: 4 * HZ, second: 10 * HZ,
+  /** Caught: the chance on the round's first catch, and later; on the walk: this long after the grab. */
+  first: .6, later: .25, walk: [1.5 * HZ, 5 * HZ],
+  /** Hiding: the chance after a check; he is `gone` metres away, then the silence; no longer than `leave` for him to go. */
+  hiding: 1 / 3, gone: 2.5, silence: [2 * HZ, 6 * HZ], leave: 14 * HZ,
+} as const;
+
 /** M-055, caught from 16 °C on: locked in `room`. A walk there of more than `walkTicks` is cut; he puts them in within `putTicks`
  *  (boards on the door first: `breakTicks`). The door gives after `forceTicks` of held USE from inside, `outsideTicks` from the
  *  hall, both together add up; it bangs every `bangTicks`, and he hears that within `hear` metres: he stands before the door for

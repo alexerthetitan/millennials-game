@@ -26,7 +26,8 @@ import { pathToFileURL } from 'node:url';
 import { Room } from '../server/room.ts';
 import { readLayout } from '../server/layout.ts';
 import { useLayout } from '../shared/level/layout.ts';
-import type { Snapshot } from '../shared/protocol.ts';
+import type { Scare, Snapshot } from '../shared/protocol.ts';
+import { KINDS } from '../server/scares.ts';
 import { doorSide, route, sees } from '../server/navigation.ts';
 import { ACTS, CHARACTERS, HZ, ITEMS, LOCKUP, PACE, REDROOM, ROUND, STAIRS } from '../shared/constants.ts';
 import { heaters, inRed, landmarks, mountPoint, mounts, onStairs, RED, roomAt, rooms, stairPoints, taps, windows, type Point, type RoomId } from '../shared/level/apartment.ts';
@@ -205,7 +206,7 @@ export function drive(room: Room, sockets: string[], index: number) {
   const all = (room as unknown as { sessions: Map<string, { socket: string | null; pose: Point & { yaw: number } }> }).sessions;
   const sessions = sockets.map((socket) => [...all.values()].find((session) => session.socket === socket)!);
   const stats = { chanceUsed: false, ten: 0, flip: 0, ice: 0, broken: 0, hung: 0, end: 0, lectures: 0, captures: [] as Capture[], ghosts: 0, wrong: 0, windows: 0, lures: 0,
-    opened: 0, offs: 0, moves: 0, radiatorTicks: 0, polls: 0, stars: undefined as number | undefined, changes: '', result: 'clock' as string,
+    opened: 0, offs: 0, moves: 0, radiatorTicks: 0, polls: 0, stars: undefined as number | undefined, changes: '', scares: undefined as Room['scares'] | undefined, result: 'clock' as string,
     // M-032: the tick the climb first showed each floor (0 = the front door opens), when it ended (the door shuts),
     // whether the top floor sent them back, the last floor reached, and why a lost round was lost.
     pages: 0, slips: [0, 0, 0], floorAt: [] as number[], climbEnd: 0, hints: 0, slam: 0, all: 0, floor: -1, lost: '',
@@ -925,6 +926,7 @@ function simulate(index: number) {
     if (!bots.after(tick, state)) break;
   }
   Math.random = real;
+  bots.stats.scares = room.scares;
   return bots.stats;
 }
 
@@ -983,6 +985,12 @@ const alone = all.filter((c) => c.n === 1 && !c.helped), judged = alone.filter((
 console.log('captures per round ' + (all.length / rounds).toFixed(2) + ' · first, no help ' + tally(alone) + ' = ' + (100 * judged.filter((c) => c.end === 'free').length / Math.max(1, judged.length)).toFixed(0) + ' % free'
   + ' · first, helped ' + tally(all.filter((c) => c.n === 1 && c.helped)) + ' · later ' + tally(all.filter((c) => c.n > 1))
   + ' · by the light ' + all.filter((c) => c.way === 'light').length + ' · locked in for s ' + spread(all.filter((c) => c.out).map((c) => (c.out! - c.at) / HZ)));
+// M-033 B: what the director did (its rules: tests/m033-scares.test.ts).
+const scared = results.flatMap((r) => r.scares && r.flip ? [r.scares] : []), hits = scared.flatMap((s) => s.hits.filter((h) => KINDS.includes(h.id as Scare))), falses = scared.flatMap((s) => s.falses);
+const kindsOf = (list: { id: string }[]) => KINDS.map((k) => k + ' ' + list.filter((h) => h.id === k).length).join(', ');
+console.log('scares in ' + scared.length + ' rounds: ' + hits.length + ' (' + kindsOf(hits) + '; per round ' + [0, 1, 2, 3].map((n) => n + '×' + scared.filter((s) => s.hits.filter((h) => KINDS.includes(h.id as Scare)).length === n).length).join(' ')
+  + ') · false alarms ' + falses.length + ' (' + kindsOf(falses) + ') · Adiță ' + scared.filter((s) => s.hits.some((h) => h.id === 'adita')).length
+  + ' · shortest gap before one, s: ' + Math.min(...scared.flatMap((s) => s.clock.flatMap((c, i) => i && KINDS.includes(c.by as Scare) && s.clock[i - 1].by !== 'catch' ? [(c.tick - s.clock[i - 1].tick) / HZ] : []))).toFixed(0));
 const losses = results.filter((r) => !r.result.startsWith('won'));
 console.log('lost: ' + (losses.map((r) => (r.lost || 'other') + (r.floor < 0 ? ' (before the climb)' : r.climbEnd ? ' (after the climb)' : ' (floor ' + r.floor + ')')).join(', ') || 'none'));
 }

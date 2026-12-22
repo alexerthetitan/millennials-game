@@ -54,6 +54,7 @@ app.innerHTML = `<section class="lobby">
     <p id="message" role="status">${ro.errors.needPlayer}</p>
     <button id="start" class="tape" disabled>${ro.start} ${chevron}</button>
     <button id="calm" type="button" role="switch" aria-checked="false"><i></i>${safety.calm}</button>
+    <button id="scares" type="button" role="switch" aria-checked="true"><i></i>${safety.scares(true)}</button>
   </div>
 </section>`;
 
@@ -170,12 +171,20 @@ connect((socket) => {
     saved.setCalm(on);
     socket.emit('calm', on);
   };
+  // M-033 B: next to it, the jumpscares (the server's director asks before each).
+  const scares = lobby.querySelector<HTMLButtonElement>('#scares')!;
+  scares.onclick = () => {
+    const on = scares.getAttribute('aria-checked') !== 'true';
+    saved.setScares(on);
+    socket.emit('scares', on);
+  };
   let modes: HTMLElement | undefined;
   let loader: ReturnType<typeof loadingScreen> | undefined;
   let seated = '';
   socket.on('welcome', (code, url, qr) => {
     if (saved.restore()) socket.emit('restore');
     if (saved.calm()) socket.emit('calm', true);
+    if (!saved.scares()) socket.emit('scares', false);
     warning.room(code);
     lobby.querySelector('#code')!.textContent = code;
     lobby.querySelector('#url')!.textContent = url.replace(/^https?:\/\/|\/$/g, '');
@@ -188,6 +197,10 @@ connect((socket) => {
     if (state.phase === 'playing') intro.end();
     if (!intro.playing) warning.update(state.phase);
     calm.setAttribute('aria-checked', String(!!state.calm));
+    if (scares.getAttribute('aria-checked') !== String(!state.noScares)) {
+      scares.setAttribute('aria-checked', String(!state.noScares));
+      scares.lastChild!.textContent = safety.scares(!state.noScares);
+    }
     const oldIndex = state.phase !== 'playing' && phase === state.phase
       ? [...app.querySelectorAll('button:not(:disabled)')].findIndex((b) => b === document.activeElement) : 0;
     const newWin = state.phase === 'won' && phase !== 'won';

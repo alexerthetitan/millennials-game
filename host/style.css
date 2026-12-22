@@ -192,11 +192,11 @@
   background: #13203f; color: var(--cream); border: .4vh solid var(--sun); border-radius: 4vh; font-size: clamp(18px, 2.6vw, 52px); font-weight: 900; line-height: 1.25 }
 .safety::backdrop { background: #070d1ceb }
 .safety button { min-width: 9em; font-size: .7em; padding: .8em 1.4em }
-#calm { display: flex; align-items: center; justify-self: center; gap: calc(12 * var(--u)); padding: calc(5 * var(--u)) calc(14 * var(--u)); font-size: calc(18 * var(--u)); background: none; border: 0 }
-#calm i { position: relative; width: calc(46 * var(--u)); height: calc(26 * var(--u)); border-radius: 9em; background: rgb(255 255 255 / .28); flex-shrink: 0 }
-#calm i::after { content: ''; position: absolute; left: calc(3 * var(--u)); top: calc(3 * var(--u)); width: calc(20 * var(--u)); height: calc(20 * var(--u)); border-radius: 50%; background: white; transition: translate .12s }
-#calm[aria-checked="true"] i { background: #1fa869 }
-#calm[aria-checked="true"] i::after { translate: calc(20 * var(--u)) 0 }
+:is(#calm, #scares) { display: flex; align-items: center; justify-self: center; gap: calc(12 * var(--u)); padding: calc(5 * var(--u)) calc(14 * var(--u)); font-size: calc(18 * var(--u)); background: none; border: 0 }
+:is(#calm, #scares) i { position: relative; width: calc(46 * var(--u)); height: calc(26 * var(--u)); border-radius: 9em; background: rgb(255 255 255 / .28); flex-shrink: 0 }
+:is(#calm, #scares) i::after { content: ''; position: absolute; left: calc(3 * var(--u)); top: calc(3 * var(--u)); width: calc(20 * var(--u)); height: calc(20 * var(--u)); border-radius: 50%; background: white; transition: translate .12s }
+:is(#calm, #scares)[aria-checked="true"] i { background: #1fa869 }
+:is(#calm, #scares)[aria-checked="true"] i::after { translate: calc(20 * var(--u)) 0 }
 
 /* M-035: the studio's intro. */
 .intro { position: fixed; inset: 0; z-index: 30; background: #080708; display: grid; place-items: center; cursor: pointer; transition: opacity .28s }

@@ -8,9 +8,9 @@ import { Lock, puzzleOf, Rainbow, type Puzzle, type Slip } from './puzzles.ts';
 import { Adverts, type Parlour } from './granny.ts';
 import { Notebook } from './notebook.ts';
 import { Advice, Ballot, type Reason } from './vote.ts';
-import { Director } from './horror.ts';
+import { Director, watched } from './horror.ts';
 import { Drunk } from './adita.ts';
-import { Scares, scaresOn } from './scares.ts';
+import { Scares, type Force, type ScareStage } from './scares.ts';
 import { Plushes } from './plush.ts';
 import { hitAt, LIFT, LIFT_CLEAR, offWay, placeOn, standStill, type LiftView } from '../shared/adita/story.ts';
 import { lineSeconds } from '../shared/voice-lines.ts';
@@ -20,7 +20,7 @@ import { MODES, modeById, type Mode } from '../shared/modes.ts';
 import { digitSpot } from '../shared/level/digits.ts';
 import { allTargets, BLEED_ROOM, buildPoint, canChain, containerById, containers, FINDS, fits, fusePoint, placeOf, TRAP_ROOM, type BuildId, type ItemKind } from '../shared/level/items.ts';
 import { CHARACTERS, CHECK, degreeTicksFor, GHOST, HABIT, HEAT, HZ, ITEMS, LOADING_MS, LOCKUP, LURE, NOTEBOOK, PUZZLE, REDROOM, RESERVE_MS, RUN, SEARCH, SLAP, SNATCH, LAST, STAIRS, STARS, WALK_SPEED, type Character } from '../shared/constants.ts';
-import { frontDoor, CLOTHES_FROM, doors, FRONT_OPEN, furniture, heaters, inRed, LANDING, landmarks, mountPoint, NO_DOORS, onStairs, RED, roomAt, rooms, spawns, stairPoints, type Point, type RoomId } from '../shared/level/apartment.ts';
+import { frontDoor, CLOTHES_FROM, DOOR_ROOMS, doors, FRONT_OPEN, furniture, heaters, inRed, LANDING, landmarks, mountPoint, NO_DOORS, onStairs, RED, roomAt, rooms, spawns, stairPoints, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { inSweep, openLeaves, SWING_MS } from '../shared/level/swing.ts';
 import { approach, blocked, canHide, freeNear, distanceTo, doorsInReach, exitSpot, fixturesInReach, move, nearby, pieceRoom, RADIUS, stepAside, targetsInView, throughWall,
   windowInReach, type Scene } from '../shared/level/motion.ts';
@@ -170,6 +170,8 @@ export class Room {
   private readonly stairs: boolean;
   /** M-039: the round's hits, the screens that have Adiță ready. */
   scares = new Scares();
+  /** M-033 B: tests and the dev switch (server/index.ts). */
+  force(scare?: Force) { this.scares.force = scare; }
   private aware = new Set<string>();
   /** Who last opened each radiator, and who switched the living TV on (the vote's truth). */
   private openedBy = new Map<RoomId, Character>();
@@ -432,7 +434,7 @@ export class Room {
     this.lectureLog = [];
     this.slaps = [];
     this.climb = undefined;
-    this.scares = new Scares();
+    this.scares = new Scares(this.scares);
     for (const session of this.sessions.values()) {
       session.input = undefined;
       session.ack = undefined;
@@ -835,7 +837,7 @@ export class Room {
     if (!this.sebi || !this.ejects || this.atLift || this.climb?.floor === TOP) return;
     const now = this.round.elapsed;
     this.director.tick({
-      now, act: this.round.act, hunting: this.sebi.hunting || this.sebi.aloft || this.sebi.about || now < this.sebi.lockup.over + LOCKUP.quietTicks, sebiRoom: this.sebi.room,
+      now, act: this.round.act, hunting: this.sebi.hunting || this.sebi.aloft || this.sebi.about || now < this.sebi.lockup.over + LOCKUP.quietTicks || this.scares.quiet(now), sebiRoom: this.sebi.room,
       eyes: [...this.sessions.values()].filter((s) => s.character && s.socket && !s.ghost && !s.hidden).map((s) => s.pose),
       closed: this.closed, stuck: [...this.locked, ...this.bolted],
       tvOn: this.items.tvSince !== undefined || this.closed.includes(GRANNY.set.id),
@@ -850,6 +852,32 @@ export class Room {
       },
       tv: () => { this.items.tvSince = now; this.tvBy = undefined; },
     });
+  }
+
+  /** M-033 B: what the scare director goes by (server/scares.ts). */
+  private stage(): ScareStage {
+    const sebi = this.sebi!, now = this.round.elapsed, floor = this.climb?.floor ?? 0, living = this.living(), frozen = sebi.frozen();
+    return {
+      now, act: this.round.act, flipTick: this.round.flipTick, sebi: sebi.at, staring: sebi.aloft, check: sebi.spot, closed: this.closed,
+      calm: sebi.easy && (floor === 0 || floor > TOP) && !this.lockup?.active && now >= sebi.lockup.over + LOCKUP.quietTicks,
+      late: floor === 2 && this.climb!.done !== undefined || floor > 2 && floor <= TOP,
+      phones: living.map((s) => ({ who: s.character!, x: s.pose.x, z: s.pose.z, yaw: s.pose.yaw, hidden: s.hidden, held: s.character === frozen,
+        busy: !!s.input?.hold || !!s.input?.breath || !!s.valve || !!s.page?.open || s.character === frozen || !!this.lockup?.state(s.character!) || onStairs(s.pose) || inRed(s.pose) })),
+      away: [...this.sessions.values()].filter((s) => s.character && !s.socket && !s.ghost && this.participants.has(s.character)).map((s) => s.pose),
+      open: (room) => {
+        const leaf = doors.find((door) => door.id === room), sides = DOOR_ROOMS.get(room) ?? [];
+        if (!leaf || room === RED.door || !this.closed.includes(room) || [...this.locked, ...this.bolted].includes(room)) return false;
+        const eyes = living.filter((s) => !s.hidden).map((s) => s.pose), at = { x: leaf.box.x + leaf.box.w / 2, z: leaf.box.z + leaf.box.d / 2 };
+        if (sides.some((side) => watched(side, eyes, this.closed, at, room))) return false;
+        this.closed = this.closed.filter((id) => id !== room);
+        return true;
+      },
+    };
+  }
+  /** M-033 B: what a phone (by its socket) or the TV is told, once. */
+  takeOmens() {
+    return this.scares.take().map(({ to, omen }) => ({ omen, to: to && [...this.sessions.values()].find((s) => s.character === to)?.socket }))
+      .filter((o, i, all) => o.to !== null && (o.to || all[i].omen.scare === 'tv'));
   }
 
   /** M-027: doors nobody opens right now (a barricade holding). */
@@ -946,10 +974,15 @@ export class Room {
     // After the reset: the creak of a forced red door is heard on his next tick.
     this.leaving(held.character);
     this.breath();
-    for (const character of this.sebi?.takeCaught() ?? []) this.catches.set(character, (this.catches.get(character) ?? 0) + 1);
+    const released = this.sebi?.takeReleased() ?? [];
+    for (const character of this.sebi?.takeCaught() ?? []) {
+      this.catches.set(character, (this.catches.get(character) ?? 0) + 1);
+      if (this.round.act === 3) this.scares.caught(character, released.some((r) => r.character === character && r.outcome === 'ghost'), this.stage());
+    }
+    if (this.sebi && this.ejects) this.scares.tick(this.stage());
     this.votes();
     this.reading();
-    for (const { character, outcome, asked, perfect } of this.sebi?.takeReleased() ?? []) {
+    for (const { character, outcome, asked, perfect } of released) {
       // M-034: the second chance is spent; how it ends is still open.
       if (outcome === 'chance') { this.chance = false; continue; }
       this.lectureLog.push({ character, perfect });
@@ -1320,7 +1353,7 @@ export class Room {
     const from = c.lift!.from;
     if (from === undefined) return;
     const at = (seconds: number) => now === from + Math.round(seconds * HZ);
-    const hit = hitAt({ noScares: !scaresOn() });
+    const hit = hitAt({ noScares: !this.scares.on });
     if (hit !== undefined && at(hit) && this.scares.mayHit('adita')) this.scares.record('adita', now);
     if (at(LIFT.aside)) this.makeWay(living);
     if (now >= from + LIFT.open * HZ) this.openTop();
@@ -1407,7 +1440,7 @@ export class Room {
       if (said !== 'wrong') return;
       this.slip({ kind: 'lock', x: box.x + box.w, z: box.z + box.d / 2 });
       // The rats (M-051): nothing else jumps at them right after.
-      if (scaresOn() && !this.sebi?.about && !this.lockup?.active) this.scares.record('rats', this.round.elapsed);
+      if (this.scares.on && !this.sebi?.about && !this.lockup?.active) this.scares.record('rats', this.round.elapsed);
     });
   }
 
@@ -1613,6 +1646,9 @@ export class Room {
       player.pose = { ...exitSpot(player.hidden, player.pose, others, this.closed), yaw: player.pose.yaw };
       player.hidden = undefined;
       out.push(player.character);
+    }
+    if (this.round.act === 3 && !out.length && spot !== 'red') {
+      this.scares.passed([...this.sessions.values()].filter((s) => s.hidden === spot && s.socket && s.character && !s.ghost).map((s) => s.character!), spot, this.stage());
     }
     return this.players().filter((p) => out.includes(p.character));
   }
@@ -2096,7 +2132,7 @@ export class Room {
       heat: { open: [...this.open], degreeSeconds: this.round.degreeTicks / HZ, thermostat: { room: this.stat.room, on: this.stat.on,
         ...(this.stat.tape ? { tape: this.stat.tape / HEAT.untapeTicks } : {}), ...(this.stat.carried ? { carried: true } : {}),
         ...(this.stat.shown && this.stat.shown > this.round.elapsed ? { shown: this.stat.shown } : {}) } },
-      phase: this.phase, ...(this.calm ? { calm: true } : {}), ...(scaresOn() ? {} : { noScares: true }), ...(this.mode ? { mode: { id: this.mode.id, min: this.mode.min, max: this.mode.max } } : {}),
+      phase: this.phase, ...(this.calm ? { calm: true } : {}), ...(this.scares.on ? {} : { noScares: true }), ...(this.mode ? { mode: { id: this.mode.id, min: this.mode.min, max: this.mode.max } } : {}),
       tick: this.round.elapsed, players, closed: [...this.closed], ...(this.slam ? { slam: this.slam } : {}), dark: [...this.dark],
       windows: [...this.windows], clothes: this.clothes.map(({ id, x, z }) => ({ id, x, z })), water: [...this.water.keys()],
       knock: this.knock,

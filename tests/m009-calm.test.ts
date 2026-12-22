@@ -49,6 +49,9 @@ test('the calm flip only goes to black once and back, and the computer remembers
   assert.equal(progress(storage).calm(), false);
   progress(storage).setCalm(true);
   assert.equal(progress(storage).calm(), true);
+  assert.equal(progress(storage).scares(), true);
+  progress(storage).setScares(false);
+  assert.equal(progress(storage).scares(), false);
 });
 
 test('M-036: with the switch on the lights are dim and never change; off, they flicker as before', () => {

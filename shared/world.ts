@@ -249,6 +249,11 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     }
   }
   scene.add(murk);
+  // Dev test hook: where the glass of this phone's mirrors is.
+  if (import.meta.env?.DEV) (globalThis as { __world?: unknown }).__world = { scene, mirrors: () => mirrors.map(({ room, glass }) => {
+    const box = new THREE.Box3().setFromObject(glass), way = new THREE.Vector3(0, 0, 1).applyQuaternion(glass.quaternion);
+    return { room, min: box.min.toArray(), max: box.max.toArray(), way: way.toArray() };
+  }) };
   // M-026: radiators the shell lacks, valve knobs, the warm glow of an open one, Sebi's tape on the thermostat.
   const heat = createHeaters();
   scene.add(heat.group);
