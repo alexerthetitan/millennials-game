@@ -3,10 +3,11 @@
 // nothing between frames, so a skip lands on the right picture.
 import * as THREE from 'three';
 import type { Character } from '../../shared/constants.ts';
+import { after } from './after.ts';
 import { DOOR, LINE, OPENING, partyPlaces, SEBI, splitPlaces, walkOrder } from './places.ts';
 import { rnd, type SceneProps } from './props.ts';
 import { V, type Puppet } from './puppet.ts';
-import { CREDITS_AT, LIGHTS_AT, LINES_AT, SHOTS } from './timeline.ts';
+import { AFTER, CREDITS_AT, LIGHTS_AT, LINES_AT, SHOTS } from './timeline.ts';
 
 const { clamp, lerp } = THREE.MathUtils;
 const PI = Math.PI;
@@ -51,6 +52,10 @@ export function pose(s: Stage, t: number) {
   // Out of the picture until shot 8 finds him.
   s.adita.root.visible = t < SHOTS.knees || t >= SHOTS.door;
   s.props.bill.visible = t > 7.8;
+  if (t >= CREDITS_AT + AFTER.cut) { after(s, t - CREDITS_AT); return; }
+  s.props.aside(false);
+  s.sebi.root.visible = true;
+  for (const player of s.players.values()) player.root.visible = true;
   if (t < SHOTS.jumping) opening(s, t);
   else if (t < SHOTS.reading) jumping(s, t);
   else if (t < SHOTS.knees) reading(s, t);

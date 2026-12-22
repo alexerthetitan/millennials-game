@@ -14,6 +14,10 @@ export const LINES_AT = { D1: 8.6, L24: 16.2 } as const;
 /** When he hits the floor: the song stops there. */
 export const KNEES_AT = 14.72;
 
+/** M-045, seconds after CREDITS_AT. `cut`: to the camera that stays; then the credits' panel comes, scrolls and goes;
+ *  `wake`: everybody has left, the music is over. */
+export const AFTER = { cut: 2, title: [1.85, 2], slide: [2.6, 3.4], scroll: [3.4, 24], away: [25.2, 25.9], wake: 26.5 } as const;
+
 /** Where a skip at `t` lands: the credits, or nothing left to see (the recap). */
 export function skipTo(t: number): number | undefined {
   return t < CREDITS_AT ? CREDITS_AT : undefined;
@@ -31,7 +35,6 @@ export function afterFailure(ending: Ending, t: number, video: boolean): Ending 
   return t < CREDITS_AT ? 'drawn' : undefined;
 }
 
-/** The song's level over the scene: up with the lights, under each of his lines, out as he falls to his knees. */
 /** The scene's frame rate over whole windows. It starts counting a second late, after the first frame's work and after
  *  a page that was hidden (no frames are drawn there). */
 export function createPace(windowMs: number, graceMs = 1000) {
@@ -51,6 +54,7 @@ export function createPace(windowMs: number, graceMs = 1000) {
   };
 }
 
+/** The song's level over the scene: up with the lights, under each of his lines, out as he falls to his knees. */
 export const SONG: readonly (readonly [number, number])[] = [[LIGHTS_AT, 0], [1.93, .62], [8.4, .62], [8.7, .2], [10.4, .2],
   [10.7, .5], [12, .5], [12.3, .2], [13.8, .2], [14.1, .62], [KNEES_AT, .62], [14.9, 0]];
 /** The credits' song: straight in, out over the last 3 s. */

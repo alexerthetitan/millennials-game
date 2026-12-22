@@ -208,6 +208,8 @@
 .win-titles .won p { font-size: calc(29 * var(--u)); color: #ffd658; margin-top: calc(18 * var(--u)) }
 .win-titles .credits { position: absolute; right: calc(28 * var(--u)); top: 50%; margin-top: calc(-332 * var(--u)); width: calc(580 * var(--u)); height: calc(664 * var(--u));
   border-radius: calc(34 * var(--u)); background: rgb(13 24 50 / .68); overflow: hidden; will-change: transform }
+.win-titles .credits.narrow { width: calc(480 * var(--u)); --small: calc(.829 * var(--u)) }
+.win-titles .narrow .scroll { --u: var(--small) }
 .win-titles .window { height: 100%; -webkit-mask: linear-gradient(transparent 2%, #000 10.2%, #000 89.8%, transparent 98%); mask: linear-gradient(transparent 2%, #000 10.2%, #000 89.8%, transparent 98%) }
 .win-titles .scroll { padding: 0 calc(44 * var(--u)); color: var(--cream); font-size: calc(27 * var(--u)); line-height: 1.25; font-weight: 800; will-change: transform }
 .win-titles .logo { display: block; width: calc(400 * var(--u)); margin: 0 auto calc(54 * var(--u)) }

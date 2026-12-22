@@ -52,7 +52,7 @@ export function playScene(panel: HTMLElement, screen: Screen, people: ReturnType
     headless(on) { for (const mesh of sebi.meshes) mesh.visible = !on || body(mesh); },
   };
   panel.append(screen.canvas);
-  const titles = createTitles(panel);
+  const titles = createTitles(panel, true);
   let active = true, t = from;
   let zero: number | undefined;
   let hush = () => {};

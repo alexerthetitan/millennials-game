@@ -58,8 +58,8 @@ function glyph(sign: string, colour: string, edge: string, italic: boolean) {
   });
 }
 
-/** x, z, turn, lying on its side. */
-const BOTTLES = [[8.62, 2.78, 0, false], [8.7, 3.02, .6, true], [10.62, 2.92, 2.4, true], [10.9, 3.3, 0, false],
+/** x, z, turn, lying on its side. The last numbers: out of Adiță's way once everybody leaves (M-045). */
+const BOTTLES = [[8.62, 2.78, 0, false], [8.7, 3.02, .6, true], [10.62, 2.92, 2.4, true, 7.72, 2.5], [10.9, 3.3, 0, false, 7.6, 2.2],
   [9.0, 3.95, 1.2, true]] as const;
 
 export type SceneProps = ReturnType<typeof createProps>;
@@ -97,7 +97,7 @@ export function createProps() {
   const label = new THREE.MeshStandardMaterial({ color: '#f1ead6', roughness: .8 });
   const profile = [[0, 0], [.034, 0], [.034, .15], [.014, .2], [.013, .255], [0, .255]].map(([x, y]) => new THREE.Vector2(x, y));
   const body = new THREE.LatheGeometry(profile, 20), band = new THREE.CylinderGeometry(.0348, .0348, .07, 20, 1, true);
-  for (const [x, z, turn, lying] of BOTTLES) {
+  const bottles = BOTTLES.map(([x, z, turn, lying]) => {
     const bottle = new THREE.Group();
     const g = new THREE.Mesh(body, glass), l = new THREE.Mesh(band, label);
     g.castShadow = true;
@@ -106,12 +106,17 @@ export function createProps() {
     bottle.position.set(x, lying ? .055 : .02, z);
     bottle.rotation.set(lying ? Math.PI / 2 : 0, lying ? turn : 0, lying ? turn : 0, 'YXZ');
     root.add(bottle);
-  }
+    return bottle;
+  });
   const loose = [...euros, ...zs, ...tears, ...confetti];
   return {
     root, bill, euros, zs, tears, confetti,
     /** Everything that flies away again, out of the picture: each frame shows what it needs. */
     clear() { for (const o of loose) o.visible = false; },
+    /** The bottles where the party left them, or two of them out of Adiță's way. */
+    aside(on: boolean) {
+      BOTTLES.forEach(([x, z, , , x2 = x, z2 = z], i) => { bottles[i].position.x = on ? x2 : x; bottles[i].position.z = on ? z2 : z; });
+    },
     dispose() {
       root.traverse((o) => {
         if (!(o instanceof THREE.Mesh || o instanceof THREE.Sprite)) return;
