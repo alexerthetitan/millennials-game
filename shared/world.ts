@@ -16,6 +16,8 @@ import { AMBIENT, dayFog, fill, FOG, HAZE, flicker, flickerLevel, setLook, setOl
 import { createKeyLight } from './level/keylight.ts';
 import { createHeaters } from './heaters.ts';
 import { createProps } from './props.ts';
+import { createPile } from './clothes/pile.ts';
+import { loadClothes } from './clothes/models.ts';
 import { createTvs } from './tvs.ts';
 import { createSebiActor, type SebiActor } from './sebi/actor.ts';
 import { createPlayerActor, LIFT, type PlayerActor } from './players/actor.ts';
@@ -52,21 +54,6 @@ function actor(character: Character | 'sebi') {
   return { group, material, parts: [body, eyes] as THREE.Object3D[], body: [body] };
 }
 
-/** Lure props: Sebi's clothes in a heap on the floor, and water running from a tap or a shower head. Simple shapes
- *  until the art pass; each keeps the room it is in, so a TV feed draws only its own. */
-const CLOTH = ['#8d4fd1', '#f2efe6', '#2f6fb3', '#d94f4f'];
-function clothesPile() {
-  const group = new THREE.Group();
-  CLOTH.forEach((color, i) => {
-    const piece = new THREE.Mesh(new THREE.BoxGeometry(.34 - i * .04, .035, .26 - i * .03),
-      new THREE.MeshStandardMaterial({ color, roughness: .95 }));
-    piece.position.set((i % 2 - .5) * .12, .02 + i * .03, (i > 1 ? .08 : -.06));
-    piece.rotation.set((i - 1.5) * .08, i * 1.1, (1.5 - i) * .1);
-    group.add(piece);
-  });
-  group.visible = false;
-  return group;
-}
 /** Where the water leaves each fixture and how far it falls (metres); the model's own tap replaces `from` on attach. */
 const STREAMS: Record<string, { node?: string; from: number; to: number; radius: number }> = {
   bathSink: { node: 'bath__bathSink_tap', from: 1.02, to: .84, radius: .012 },
@@ -74,6 +61,7 @@ const STREAMS: Record<string, { node?: string; from: number; to: number; radius:
   bath2Sink: { node: 'bath2__bath2Sink_tap', from: 1.02, to: .84, radius: .012 },
   bath2Shower: { from: 2.0, to: .05, radius: .09 },
 };
+/** Water running from a tap or a shower head: a simple shape. */
 function waterStream(id: string) {
   const { box } = furniture.find((piece) => piece.id === id)!;
   const { from, to, radius } = STREAMS[id];
@@ -131,7 +119,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
   let enlist: ((who: Character) => void) | undefined;
   let onModel: ((who: Character, group: THREE.Group) => void) | undefined;
   const held = new THREE.Vector3(), pull = new THREE.Vector3();
-  const piles = Array.from({ length: LURE.piles }, clothesPile);
+  const heaps = Array.from({ length: LURE.piles }, createPile), piles = heaps.map(({ group }) => group);
   const pileRooms: (RoomId | undefined)[] = [];
   const streams = new Map(taps.map((piece) => [piece.id, { mesh: waterStream(piece.id), room: pieceRoom(piece.box), on: false }]));
   scene.add(...piles, ...[...streams.values()].map((stream) => stream.mesh));
@@ -260,7 +248,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
   // M-026: radiators the shell lacks, valve knobs, the warm glow of an open one, Sebi's tape on the thermostat.
   const heat = createHeaters();
   scene.add(heat.group);
-  const props = createProps();
+  const props = createProps(security ? 'tv' : 'phone');
   scene.add(props.group);
   // M-027 step 6: the TVs in the flat play a muted loop while on and in view.
   const tvs = createTvs(security);
@@ -384,13 +372,10 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
       }
     }
     swings.update(state, roundNow());
-    piles.forEach((pile, i) => {
-      const heap = state.clothes[i];
-      pile.visible = !!heap;
-      pileRooms[i] = heap && roomAt(heap);
-      if (!heap) return;
-      pile.position.set(heap.x, 0, heap.z);
-      pile.rotation.y = heap.id * 2.4;
+    heaps.forEach((heap, i) => {
+      const at = state.clothes[i];
+      heap.lay(at);
+      pileRooms[i] = at && roomAt(at);
     });
     for (const [id, stream] of streams) stream.mesh.visible = stream.on = state.water.includes(id);
     heat.update(state, roundNow());
@@ -507,7 +492,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     for (const { group } of characters.values()) group.visible = true;
     npc.group.visible = true;
     // Lure props too: the first dropped pile or running tap must not compile a shader mid-round.
-    for (const pile of piles) pile.visible = true;
+    for (const heap of heaps) heap.showAll();
     for (const stream of streams.values()) stream.mesh.visible = true;
     // M-027: the TV screens and every furniture prop (open insides, leaves, lids, boards, puddle, tags, icons).
     tvs.prepare();
@@ -559,6 +544,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
       for (const caster of casters) lamp.caster(caster);
       // Again: update() ran while the shaders compiled and hid this phone's own player, whose maps the mirror needs.
       for (const { group } of characters.values()) group.visible = true;
+      for (const heap of heaps) heap.showAll();
       // The red room too (30 m east, out of every camera's view until the flip): its props are drawn for real
       // here, or the WebGPU TV builds their pipelines at the flip (M-024/M-025 testers: 3 of them).
       for (const object of [...casters, ...red ? [red.holder] : [], ...stairs ? [stairs.group] : []]) {
@@ -643,6 +629,16 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     // The key light's caster list was made from the capsule's meshes.
     void sebiModel.loaded.then(() => lamp.recast(npc.group));
     return sebiModel.loaded;
+  }
+  /** M-059: the heaps instead of the coloured boxes; the boxes stay if a file fails. */
+  async function useClothes(profile: 'tv' | 'phone') {
+    const clothes = await loadClothes(profile);
+    if (!clothes || disposed) return;
+    for (const heap of heaps) {
+      heap.dress(clothes);
+      lamp.recast(heap.group);
+    }
+    if (last) update(last);
   }
   /** M-038: load the players' models into their groups. Settles once everybody of the cast has theirs or keeps the
    *  capsule for good. */
@@ -803,6 +799,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     lamp.dispose();
     heat.dispose();
     props.dispose();
+    for (const heap of heaps) heap.dispose();
     tvs.dispose();
     red?.dispose();
     stairs?.dispose();
@@ -820,7 +817,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
   return { /** M-058: fetch the slaps' clips now (behind the round); may this one slap that one on this screen? */
     useSlaps() { slaps = SLAP.on; }, slapReady: slapClips.ready,
     scene, update, showRoom, strike, attach, prepare, undress() { stairs?.bare(); }, dispose, setSpectator, view, setSkyGain, get model() { return model; },
-    useAdita, useGranny, warm, get redShapes() { return red?.shapes; }, get stairShapes() { return stairs?.shapes; }, get plush() { return stairs?.plush; }, useSebi, get sebi() { return sebiModel; }, usePlayers,
+    useAdita, useGranny, warm, get redShapes() { return red?.shapes; }, get stairShapes() { return stairs?.shapes; }, get plush() { return stairs?.plush; }, useSebi, get sebi() { return sebiModel; }, usePlayers, useClothes,
     /** M-038: a player's model came in (perhaps after prepare(), on a slow connection). */
     set onModel(f: (who: Character, group: THREE.Group) => void) { onModel = f; },
     /** M-038: the meshes that show a player now: the model's, or the capsule. */

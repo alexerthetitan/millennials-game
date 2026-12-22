@@ -3,15 +3,20 @@
 // per page, are the bag's icons. Until the GLB is in (or if it fails) the emoji stay: every caller handles undefined.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { foldedClothes, loadClothes } from '../clothes/models.ts';
 import { FINDS, ITEM_KINDS, type ItemKind } from '../level/items.ts';
 
 const url = new URL('./items.glb', import.meta.url).href;
 let models: Map<string, THREE.Object3D> | undefined;
 let loading: Promise<Map<string, THREE.Object3D> | undefined> | undefined;
+/** M-059: `haine` is the folded stack of shared/clothes; settled once that is in, or known to have failed. */
+let folded: Promise<void> | undefined;
+/** How long the bag's icons wait for it. */
+const FOLDED_WAIT_MS = 15000;
 let icons: Promise<Map<ItemKind, string>> | undefined;
 
 /** Starts the download once; resolves undefined when it fails (the emoji stay). */
-export function loadItems() {
+export function loadItems(profile: 'tv' | 'phone' = 'phone') {
   // Node (tests, sims) has no page to draw on.
   if (typeof document === 'undefined') return Promise.resolve(undefined);
   loading ??= new GLTFLoader().loadAsync(url).then((gltf) => {
@@ -26,6 +31,13 @@ export function loadItems() {
       });
       found.set(node.name, node);
     }
+    // The old flat stack only shows if the new one cannot load; until that is known, the emoji.
+    const old = found.get('haine');
+    found.delete('haine');
+    folded = loadClothes(profile).then((clothes) => {
+      const stack = clothes ? foldedClothes(clothes) : old;
+      if (stack) found.set('haine', stack);
+    });
     models = found;
     return found;
   }, (error: unknown) => {
@@ -51,7 +63,8 @@ export function itemModel(kind: ItemKind, least = .16, most = .42): THREE.Object
 /** The bag's icons: each model drawn once, three-quarter view from above, on a clear background (data URLs). One
  *  small throwaway WebGL context does it and is let go at once. */
 export function itemIcons(size = 128) {
-  icons ??= loadItems().then((found) => {
+  icons ??= loadItems().then(async (found) => {
+    await Promise.race([folded, new Promise((done) => setTimeout(done, FOLDED_WAIT_MS))]);
     const out = new Map<ItemKind, string>();
     if (!found) return out;
     const canvas = document.createElement('canvas');

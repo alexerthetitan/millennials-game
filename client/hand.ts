@@ -5,16 +5,39 @@ import { itemModel } from '../shared/items/models.ts';
 import type { ItemKind } from '../shared/level/items.ts';
 import { TONE } from '../shared/level/look.ts';
 
-export function createHand() {
+/** Where an item is held: size across its longest side (metres, least and most), tilted to show its top and a side, how low. */
+interface Hold { least: number; most: number; tilt: [number, number, number]; y: number }
+const HELD: Hold = { least: .07, most: .11, tilt: [.5, -.6, .08], y: -.1 };
+/** M-059: the folded clothes, smaller and lower, clear of USE and the bag. */
+const CLOTHES: Hold = { least: .07, most: .078, tilt: [.6, -.35, .05], y: -.14 };
+
+const FOV = 50, AWAY = .46, RIGHT = .2;
+export interface Button { left: number; right: number; top: number; bottom: number }
+/** M-059: where the clothes are held on a screen of `width` x `height` with these buttons on it: as low on the right as
+ *  the card has them, else a little beside that, else above the bag. Metres in the hand's own view. */
+export function clearSpot(width: number, height: number, buttons: readonly Button[]) {
+  const px = height / 2 / Math.tan(THREE.MathUtils.degToRad(FOV / 2)) / AWAY;
+  // Half the stack as it is seen, with the walk's sway, and a few pixels of air.
+  const w = .038 * px + 4, h = .04 * px + 4;
+  for (const y of [CLOTHES.y, -.11, -.1, -.09, -.08, -.07, -.05]) for (const x of [RIGHT, .21, .22, .23, .24, .19, .18, .17, .16, .15, .14, .13]) {
+    const cx = width / 2 + x * px, cy = height / 2 - y * px;
+    if (cx + w > width || cy + h > height) continue;
+    if (!buttons.some((b) => b.right > b.left && b.left < cx + w && b.right > cx - w && b.top < cy + h && b.bottom > cy - h)) return { x, y };
+  }
+  return { x: RIGHT, y: CLOTHES.y };
+}
+
+/** `buttons`: what is on the screen now, in CSS pixels of the canvas (asked when the clothes are picked, or the screen turns). */
+export function createHand(buttons: () => Button[] = () => []) {
   const scene = new THREE.Scene();
   const sky = new THREE.HemisphereLight('#fff6e3', '#6f625c', 2);
   scene.add(sky);
   const sun = new THREE.DirectionalLight('#fff4de', 1.6);
   sun.position.set(-.4, 1, .6);
   scene.add(sun);
-  const camera = new THREE.PerspectiveCamera(50, 1, .01, 4);
+  const camera = new THREE.PerspectiveCamera(FOV, 1, .01, 4);
   const holder = new THREE.Group();
-  holder.position.set(.2, -.1, -.46);
+  holder.position.set(RIGHT, HELD.y, -AWAY);
   scene.add(holder);
   let shown: ItemKind | undefined;
   // Its own copies of the item materials: shared with the flat's items, each frame's other lights would rebuild
@@ -30,6 +53,7 @@ export function createHand() {
     });
   }
   let since = 0;
+  let low = HELD.y, side = RIGHT, fitted = '';
   return {
     /** What is held (undefined: nothing). The model comes once items.glb is in; until then nothing shows. */
     hold(kind: ItemKind | undefined, now: number) {
@@ -37,18 +61,22 @@ export function createHand() {
       holder.clear();
       shown = kind;
       if (!kind) return;
-      const model = itemModel(kind, .07, .11);
+      const how = kind === 'haine' ? CLOTHES : HELD;
+      const model = itemModel(kind, how.least, how.most);
       if (!model) return;
       own(model);
-      // Centred on the holder, tilted to show its top and a side.
+      // Centred on the holder.
       const box = new THREE.Box3().setFromObject(model);
       const centre = box.getCenter(new THREE.Vector3());
       model.position.sub(centre);
       const tilt = new THREE.Group();
-      tilt.rotation.set(.5, -.6, .08);
+      tilt.rotation.set(...how.tilt);
       tilt.add(model);
       holder.add(tilt);
       since = now;
+      low = how.y;
+      side = RIGHT;
+      fitted = '';
     },
     /** `dark`: the player's room has its light off (the item is lit as dimly as the room). */
     draw(renderer: THREE.WebGLRenderer, view: THREE.PerspectiveCamera, now: number, moving: boolean, dark: boolean) {
@@ -58,10 +86,15 @@ export function createHand() {
       sky.intensity = (dark ? .45 : 2) * share;
       sun.intensity = (dark ? .3 : 1.6) * share;
       if (camera.aspect !== view.aspect) { camera.aspect = view.aspect; camera.updateProjectionMatrix(); }
+      const { clientWidth, clientHeight } = renderer.domElement, size = `${clientWidth}x${clientHeight}`;
+      if (shown === 'haine' && fitted !== size) {
+        fitted = size;
+        ({ x: side, y: low } = clearSpot(clientWidth, clientHeight, buttons()));
+      }
       // Comes up into view, then sways a little with the walk.
       const up = Math.min(1, (now - since) / 180);
       const sway = moving ? Math.sin(now / 160) * .006 : 0;
-      holder.position.set(.2, -.1 - (1 - up) * .08 + sway, -.46);
+      holder.position.set(side, low - (1 - up) * .08 + sway, -AWAY);
       holder.rotation.y = Math.sin(now / 1400) * .05;
       const clear = renderer.autoClear;
       renderer.autoClear = false;
@@ -69,14 +102,15 @@ export function createHand() {
       renderer.render(scene, camera);
       renderer.autoClear = clear;
     },
-    /** Compiles the hand's shader behind the loading (one item stands in for all: same kind of material). */
+    /** Compiles the hand's shader behind the loading (one item stands in for all: same kind of
+     *  material; the clothes have their own). */
     compile(renderer: THREE.WebGLRenderer) {
-      const model = itemModel('moneda');
-      if (!model) return;
-      own(model);
-      holder.add(model);
+      const samples = (['moneda', 'haine'] as const).map((kind) => itemModel(kind)).filter((model) => !!model);
+      if (!samples.length) return;
+      samples.forEach(own);
+      holder.add(...samples);
       renderer.compile(scene, camera);
-      holder.remove(model);
+      holder.remove(...samples);
     },
     dispose() {
       holder.clear();

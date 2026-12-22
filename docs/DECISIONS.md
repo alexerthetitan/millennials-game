@@ -877,3 +877,11 @@
 - **The sound** is made in code from a noise burst. The TV plays it at half volume.
 - **The clips** are linear 30 fps keys: the files bring cubic tangents, but their README says linear, and at the keys nothing differs (0.4 mm).
 - M-033 B: a new kind of scare has to be added to `busy()` in shared/level/slap.ts.
+
+## M-059 (2026-12-22, unattended night run): Sebi's clothes, on the floor and in the hand
+- **The folded clothes in the hand find their own free spot.** At the card's place they touched the bag's small red DROP on an 844 x 390 phone, and on 667 x 375 they were half under the big button. `clearSpot()` in client/hand.ts measures the buttons when the clothes are picked or the screen changes, and takes the first free place: as the card has it, a little beside it, else just above the bag. Size and tilt are the card's.
+- **The phone's texture is 512 px** (27 KB, TV 193 KB): hearts, seams and the print still read.
+- **Three meshes hang in every pile** and one shows, so a throw in the round compiles and uploads nothing.
+- **The contact shade stays on both pages**; it does not flicker on the rug.
+- **If one file fails, the page keeps all the old ones** (boxes and flat folded model), never a mix. Until the new stack has loaded or failed, `haine` shows its emoji, so the old model never flashes up.
+- In a dark room the clothes are brighter than the floor, as the boxes were (nothing that moves is baked). Left as it is.

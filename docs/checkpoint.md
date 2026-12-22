@@ -1,3 +1,8 @@
+# Run (unattended night run, 2026-12-22): M-059 clothes on the floor · DONE
+Card: vault Handoff/Task 59 - Clothes on the floor.md. Base commit acd87a2. Not pushed. Report: vault Codex/Reports/M-059 - report.md. Choices: docs/DECISIONS.md, M-059.
+- shared/clothes/: models.ts (files, one material), pile.ts (`createPile()`, `heapOf()`), tv/, phone/. `useClothes()` in shared/world.ts, `haine` in shared/items/models.ts, `clearSpot()` in client/hand.ts.
+- Tests: tests/m059-clothes.test.ts. Real pages: `logs/m059/run.sh NAME look|perf|drawer PORT SECONDS` (look: PART=floor|hand, W=667 H=375; perf: MODE=phone|tv; BLOCK='clothes/.*\.(glb|webp)$' = the old look). Nothing to resume.
+
 # Run (unattended night run, 2026-12-22): M-058 slap a friend · DONE
 Card: vault Handoff/Task 58 - Slap a friend.md. Base commit e60a5a1. Not pushed. Report: vault Codex/Reports/M-058 - report.md. Choices: docs/DECISIONS.md, M-058. `logs/m058/c.sh "message"` checks and commits.
 - Clips: e1aef80 (`node tools/players/pack.mjs slap`, shared/players/slap/, slaps.ts). Rule and server: a4269ef (`SLAP` in shared/constants.ts, shared/level/slap.ts, `slap()` and `slapping()` in server/room.ts, `slaps` in the snapshot). Bodies and feel: aa95efc (shared/players/slapping.ts, `overlay()` in rig.ts, `createNudge()` in client/hits.ts). Review fixes: 11434ed.

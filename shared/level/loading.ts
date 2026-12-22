@@ -14,6 +14,7 @@ interface Attachable {
   attach(model: ApartmentModel, environment?: THREE.Texture): void;
   useSebi?(profile: Profile, renderer: ThreeRenderer, transcoder: string): Promise<void>;
   usePlayers?(profile: Profile, renderer: ThreeRenderer, transcoder: string): Promise<void>;
+  useClothes?(profile: Profile): Promise<void>;
 }
 
 /** `prepare`: run once the model is attached, before the loading bar goes (the TV compiles its shaders and draws
@@ -49,10 +50,10 @@ export function startApartment(profile: Profile, renderer: ThreeRenderer, world:
     // M-021: per-room reflections from the baked rooms themselves (phones: glossy surfaces only, step 6).
     model.useProbes(renderer, environment, new THREE.Color(DAYLIGHT));
     world.attach(model, environment);
-    // M-031, M-038: Sebi's model and the players' before the shaders are compiled, so theirs are too; a stalled
+    // M-031, M-038: Sebi's model, the players' and his clothes (M-059) before the shaders are compiled, so theirs are too; a stalled
     // download does not hold the round (the capsules play on, a model comes in when it arrives).
     await Promise.race([Promise.all([world.useSebi?.(profile, renderer, sources.transcoder),
-      world.usePlayers?.(profile, renderer, sources.transcoder)]), new Promise((done) => setTimeout(done, MODELS_WAIT_MS))]);
+      world.usePlayers?.(profile, renderer, sources.transcoder), world.useClothes?.(profile)]), new Promise((done) => setTimeout(done, MODELS_WAIT_MS))]);
     if (prepare) {
       try { await prepare(); } catch (error) { console.warn('apartment: prepare failed', error); }
     }

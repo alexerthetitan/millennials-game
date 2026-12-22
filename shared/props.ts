@@ -164,7 +164,7 @@ function skinned(g: THREE.BufferGeometry, skin: PieceSkin) {
   return g;
 }
 
-export function createProps() {
+export function createProps(profile: 'tv' | 'phone' = 'phone') {
   const group = new THREE.Group();
   group.name = 'props';
   const geometries: THREE.BufferGeometry[] = [];
@@ -309,7 +309,7 @@ export function createProps() {
   const sprites = new Map<string, THREE.Object3D>();
   // One coin under the floor, for good: the items' shader compiles with the flat (prepare()), not when the first
   // drawer opens. Frustum-culled, never drawn.
-  void loadItems().then((found) => {
+  void loadItems(profile).then((found) => {
     const coin = found && itemModel('moneda');
     if (!coin) return;
     coin.position.set(0, -20, 0);
