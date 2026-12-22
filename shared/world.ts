@@ -368,7 +368,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     if (model) {
       // Re-walks every material: only when a switch actually changed something.
       const key = state.dark.join() + '|' + WET.value;
-      if (key !== darkKey) { darkKey = key; setLook(horror, state.dark); model.setDark(state.dark); lamp.pools(state.dark, horror); }
+      if (key !== darkKey) { darkKey = key; setLook(horror, state.dark); model.setDark(state.dark); lamp.pools(state.dark, horror); if (horror) outside(scene.background as THREE.Color, true); }
       const open = state.windows.join() + (state.act === 3 ? '|night' : '');
       if (open !== windowKey) { windowKey = open; model.setWindows(state.windows, state.act === 3); }
     } else {
