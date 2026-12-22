@@ -1,10 +1,11 @@
-# Run (unattended night run, 2026-12-22): M-050 decor of the stair floors · IN PROGRESS
-Card: vault Handoff/Task 50 - Decor of the stair floors.md. Base commit db020fb. Not pushed.
-- DONE steps 1 to 3 (floors 1, 2, 3): one commit, because the three floors are one table of pieces over the same code. Seen on phone and TV, lit and in the dark, beside the target pictures.
-- DONE step 4 (rats and cockroaches): shared/decor/critters.ts (rat, roach, createHerd for M-051), walks.ts, walks-data.ts written by tools/decor/walks.ts (run it again after a new bake or layout). No fitting sound in the repo, so they are silent.
-- DONE step 5 (sofa, padlock, portrait, white strip): SOFA and VISITORS in shared/level/stairs.ts (solid while its id is in `closed`; seatVisitors() in server/navigation.ts was seatGranny()), stairPoints.arriveTop, plushSofa() and padlock() in shared/decor/shapes.ts.
-- TO DO: compile check, one perf pass, Opus review, report.
-- Code: shared/decor/ (decor.ts what the stairwell uses, floors.ts the three floors as data, dresser.ts the hands, surface.ts geometry on baked surfaces, shapes.ts small things, pictures.ts), coat() and surfaces() in shared/level/model.ts, tools/decor/flat.ts (the flat in Node). Tests: tests/m050-decor.test.ts. Scripts: logs/m050/ (run.sh NAME look PORT with FLOOR, LIGHT, ONLY).
+# Run (unattended night run, 2026-12-22): M-050 decor of the stair floors · DONE
+Card: vault Handoff/Task 50 - Decor of the stair floors.md. Base commit db020fb. Not pushed. Report: vault Codex/Reports/M-050 - report.md.
+- Steps 1 to 3 (floors 1, 2, 3; one commit, they are one table over the same code): 6840bc8. Step 4 (rats, cockroaches): 274bb60. Step 5 (sofa, padlock, portrait, white strip): bedaa23, which failed `npm run check`; fixed in 4e87e75. Pictures freed at home: 4695b37. Opus review fixes: 80f71d5. Choices: docs/DECISIONS.md, M-050.
+- Code: shared/decor/ (decor.ts what the stairwell uses, floors.ts the three floors as data, dresser.ts the hands, surface.ts geometry on baked surfaces, shapes.ts small things, sofa and padlock, pictures.ts, critters.ts, walks.ts), coat() and surfaces() in shared/level/model.ts, SOFA and VISITORS in shared/level/stairs.ts, stairPoints.arriveTop, seatVisitors() in server/navigation.ts (was seatGranny()). Tests: tests/m050-decor.test.ts.
+- After a new bake or layout: `node --disable-warning=ExperimentalWarning tools/decor/walks.ts` (11 s) lays the rats' and cockroaches' paths again into shared/decor/walks-data.ts.
+- For M-051: rat(), roach() and createHerd() in shared/decor/critters.ts (clear, set, show). For M-052: SOFA in shared/level/stairs.ts; it is solid while its id is in `closed`.
+- Packed geometry holds 16-bit fractions: use loose() (surface.ts) before moving a copy of it.
+- Scripts and raw logs: logs/m050/ (run.sh NAME SCRIPT PORT: look.ts with FLOOR, LIGHT, ONLY; top.ts; trip.ts with COUNT=1; perf.ts with WHO; lost.ts). Nothing to resume.
 
 # Run (unattended night run, 2026-12-22): M-049 Bunica turns at the adverts · DONE
 Card: vault Handoff/Task 49 - Bunica turns at the adverts.md. Base commit cb9680d. Not pushed. Report: vault Codex/Reports/M-049 - report.md.
