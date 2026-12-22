@@ -17,6 +17,8 @@ import { createHeaters } from './heaters.ts';
 import { createProps } from './props.ts';
 import { createTvs } from './tvs.ts';
 import { createSebiActor, type SebiActor } from './sebi/actor.ts';
+import { createPlayerActor, LIFT, type PlayerActor } from './players/actor.ts';
+import { playerLoader } from './players/rig.ts';
 
 const palette = { ...COLORS, sebi: '#ff406e' };
 /** Grey a dropped player's character is blended toward. */
@@ -105,7 +107,8 @@ export const SKY_GAIN = 3.4;
 const NIGHT_FOG = new THREE.Color(NIGHT), RED_FOG = new THREE.Color('#16040a');
 const NOTHING: ReadonlySet<RoomId> = new Set(), HALL: ReadonlySet<RoomId> = new Set(['hall']);
 
-export function createWorld(security = false) {
+/** `cast`: who plays, so their models load with the flat (whoever comes later loads when they appear). */
+export function createWorld(security = false, cast: readonly Character[] = []) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#303e4d');
   const { frame, leaves, surfaces } = buildApartment();
@@ -127,7 +130,10 @@ export function createWorld(security = false) {
   scene.add(npc.group);
   let npcRoom: RoomId | undefined;
   let sebiModel: SebiActor | undefined;
-  const held = new THREE.Vector3();
+  // M-038: the players' models, each in its own capsule's group once it has loaded.
+  const models = new Map<Character, PlayerActor>();
+  let enlist: ((who: Character) => void) | undefined;
+  const held = new THREE.Vector3(), pull = new THREE.Vector3();
   const piles = Array.from({ length: LURE.piles }, clothesPile);
   const pileRooms: (RoomId | undefined)[] = [];
   const streams = new Map(taps.map((piece) => [piece.id, { mesh: waterStream(piece.id), room: pieceRoom(piece.box), on: false }]));
@@ -324,6 +330,14 @@ export function createWorld(security = false) {
     if (last) update(last);
   }
 
+  /** The key light (acts 1–2, a lit room) hangs under the ceiling: how much colour a head at `y` keeps next to it.
+   *  `rest`: the light that is not the lamp's (a face under it sees mostly that), so nobody goes dark there. */
+  function nearLamp(at: { x: number; z: number }, y: number, room: RoomId, dark: boolean, rest = 0) {
+    const lampAt = !horror && !dark ? lamp.lampAt(room) : undefined;
+    if (!lampAt) return 1;
+    const close = 1.4 ** 2 / Math.max(.01, (at.x - lampAt.x) ** 2 + (y - lampAt.y) ** 2 + (at.z - lampAt.z) ** 2);
+    return Math.max(.2, Math.min(1, (1 + rest) / (close + rest)));
+  }
   let darkKey: string | undefined;
   let windowKey = '';
   function update(state: Snapshot, me?: Character) {
@@ -384,12 +398,7 @@ export function createWorld(security = false) {
       // The key light (acts 1–2, a lit room) is a physical spot at the ceiling lamp: his head passes 0.3–0.7 m from
       // it. Inverse square from 1.4 m in, so up close he keeps the brightness he has at 1.4 m (never under .2).
       const dark = state.dark.includes(npcRoom!);
-      const lampAt = !horror && !dark && npcRoom ? lamp.lampAt(npcRoom) : undefined;
-      let near = 1;
-      if (lampAt) {
-        const d = Math.hypot(sebi.x - lampAt.x, (up ? WALL_HEIGHT - .45 : 1.6) - lampAt.y, sebi.z - lampAt.z);
-        near = Math.max(.2, Math.min(1, (d / 1.4) ** 2));
-      }
+      const near = npcRoom ? nearLamp(sebi, up ? WALL_HEIGHT - .45 : 1.6, npcRoom, dark) : 1;
       sebiModel?.update(state, dark, performance.now(), near);
       // The thermostat he carries sits in the model's hands (the red room's code puts it in front of the capsule).
       if (sebiModel?.carrying && red?.thermostat.visible && sebiModel.holdPoint(held)) {
@@ -402,8 +411,10 @@ export function createWorld(security = false) {
       ? characters.get(me)!.group : undefined;
     selfTag = self && me ? characters.get(me)!.tag : undefined;
     murk.visible = horror;
+    const now = performance.now();
     for (const [id, { group, material, tag }] of characters) {
       const player = state.players.find((p) => p.character === id);
+      if (player) enlist?.(id);
       // A phone that dropped mid-round leaves its character standing where it was, greyed (M-021): it never
       // vanishes from the cameras. Only hiding takes a character out of the picture.
       // A ghost is out of the picture: Sebi and the cameras no longer see them.
@@ -414,8 +425,9 @@ export function createWorld(security = false) {
         group.position.set(at.x, 0, at.z);
         group.rotation.y = at.yaw;
         material.color.set(COLORS[id]).multiplyScalar(state.dark.includes(roomAt(player)) ? .28 : 1);
+        if (group === self) embody(player, at);
       }
-      if (!player || !group.visible) continue;
+      if (!player || !group.visible) { if (group !== self) models.get(id)?.rest(); continue; }
       locations.set(id, roomAt(player));
       group.position.set(player.x, 0, player.z);
       group.rotation.y = player.yaw;
@@ -423,6 +435,21 @@ export function createWorld(security = false) {
       material.emissive.set(COLORS[id]).multiplyScalar(horror && (security || spectator) ? .22 : 0);
       if (!player.connected) material.color.lerp(OFFLINE, .6);
       tag.material.color.set(player.connected ? '#ffffff' : '#9aa0a8');
+      embody(player, player);
+    }
+    /** M-038: the model does what the snapshot says. */
+    function embody(player: Snapshot['players'][number], at: { x: number; z: number; yaw: number }) {
+      const actor = models.get(player.character);
+      if (!actor?.rig) return;
+      const room = roomAt(at), dark = state.dark.includes(room);
+      actor.update(player, state, { at, dark, near: nearLamp(at, actor.rig.height - .15, room, dark, 2),
+        glow: horror && (security || spectator) ? LIFT.horror : security ? LIFT.day * (dark ? .45 : 1) : 0,
+        grey: player.connected ? undefined : OFFLINE,
+        hand: player.held === 'ear' ? sebiModel?.pullPoint(pull) : undefined }, now);
+      // The thermostat they carry sits between their hands (the red room's code puts it in front of the capsule).
+      if (player.carrying === 'thermostat' && player.character !== me && red?.thermostat.visible && actor.rig.holdPoint(held)) {
+        red.thermostat.position.set(held.x, held.y - .04, held.z);
+      }
     }
   }
   /** Compile every shader and upload every lightmap now, with all door leaves and rooms drawn, so the first
@@ -564,6 +591,26 @@ export function createWorld(security = false) {
     void sebiModel.loaded.then(() => lamp.recast(npc.group));
     return sebiModel.loaded;
   }
+  /** M-038: load the players' models into their groups. Settles once everybody of the cast has theirs or keeps the
+   *  capsule for good. */
+  function usePlayers(profile: 'tv' | 'phone', renderer: ThreeRenderer, transcoder: string) {
+    if (disposed) return Promise.resolve();
+    if (!enlist) {
+      const loader = playerLoader(profile, renderer, transcoder);
+      enlist = (who) => {
+        if (disposed || models.has(who)) return;
+        const { group, parts, tag } = characters.get(who)!;
+        models.set(who, createPlayerActor(who, group, parts, loader.load(who), (rig) => {
+          tag.position.y = rig.height + .18;
+          // The key light's caster list was made from the capsule's meshes.
+          lamp.recast(group);
+        }));
+      };
+      for (const who of new Set([...cast, ...last?.players.map((p) => p.character) ?? []])) enlist(who);
+    }
+    if (import.meta.env?.DEV) (globalThis as { __players?: typeof models }).__players = models;
+    return Promise.all([...models.values()].map((actor) => actor.loaded)).then(() => {});
+  }
   /** M-037: the round is over and won: everything but the flat and its lights is put away, for the win scene, which
    *  draws from here on (no update() or showRoom() after this). Undefined when the flat or Sebi's model is missing.
    *  Only numbers change: the lights are the round's own, so nothing compiles. */
@@ -615,6 +662,7 @@ export function createWorld(security = false) {
   function dispose() {
     disposed = true;
     sebiModel?.dispose();
+    for (const actor of models.values()) actor.dispose();
     lamp.dispose();
     heat.dispose();
     props.dispose();
@@ -633,5 +681,5 @@ export function createWorld(security = false) {
     });
   }
   return { scene, update, showRoom, strike, attach, prepare, dispose, setSpectator, view, setSkyGain, get model() { return model; },
-    get redShapes() { return red?.shapes; }, get stairShapes() { return stairs?.shapes; }, useSebi, get sebi() { return sebiModel; }, heatShapes: heat.shapes, propShapes: props.shapes, setTorch, keyLight: lamp.light };
+    get redShapes() { return red?.shapes; }, get stairShapes() { return stairs?.shapes; }, useSebi, get sebi() { return sebiModel; }, usePlayers, models, heatShapes: heat.shapes, propShapes: props.shapes, setTorch, keyLight: lamp.light };
 }

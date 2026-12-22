@@ -1,0 +1,101 @@
+// M-038: what a player's model does, as plain rules (tested without a screen): the gait for a speed, which way the body
+// turns when somebody walks sideways or backwards, and which small move or gesture plays while they stand.
+import type { Player, Snapshot } from '../protocol.ts';
+
+export type Gait = 'Idle' | 'Walk' | 'Run' | 'TurnLeft' | 'TurnRight';
+/** A gait's ground speed (m/s at timeScale 1) by its share of the pose, the rest being the idle: the smaller the
+ *  share, the shorter the steps. Measured on the model, shares rising to 1. */
+export type Strides = readonly (readonly [share: number, speed: number])[];
+export interface Ground { walk: Strides; run: Strides }
+/** How far a gait may be slowed down or sped up before it looks wrong. */
+export const SCALE = { min: .7, max: 1.5 } as const;
+const HYST = .12, STILL = .15, TURNING = 1.2;
+/** Close to full speed (2 m/s) they run. */
+export const RUN_FROM = 1.65;
+/** `was`: the gait of the last frame, for the hysteresis. `back`: walking backwards (never a run). */
+export function chooseGait(speed: number, turn: number, was: Gait, back = false): Gait {
+  const moving = was === 'Walk' || was === 'Run';
+  if (speed < STILL + (moving ? -.05 : .05)) {
+    const turning = was === 'TurnLeft' || was === 'TurnRight' ? TURNING * .6 : TURNING;
+    return Math.abs(turn) > turning ? turn > 0 ? 'TurnLeft' : 'TurnRight' : 'Idle';
+  }
+  return !back && speed > RUN_FROM + (was === 'Run' ? -HYST : HYST) ? 'Run' : 'Walk';
+}
+/** How the gait plays at this speed so that the planted foot stays where it is: its time scale, and once that is at
+ *  its slowest, shorter steps (`share` of the clip over the idle). The clips cover 2.3 and 4.7 m/s; players do 0–2. */
+export function pace(strides: Strides, speed: number): { scale: number; share: number } {
+  const full = strides.at(-1)![1], scale = speed / full;
+  if (scale >= SCALE.min) return { scale: Math.min(SCALE.max, scale), share: 1 };
+  const want = speed / SCALE.min;
+  let [s0, v0] = [0, 0];
+  for (const [s1, v1] of strides) {
+    if (want <= v1 && v1 > v0) return { scale: SCALE.min, share: Math.max(.15, s0 + (s1 - s0) * (want - v0) / (v1 - v0)) };
+    [s0, v0] = [s1, v1];
+  }
+  return { scale: SCALE.min, share: 1 };
+}
+
+/** Put somewhere else (the red door, a reset), not walked: further in one frame than anybody runs. */
+export function isJump(dx: number, dz: number, dt: number) {
+  return Math.hypot(dx, dz) > .5 + 2.5 * dt;
+}
+/** Phones walk one way and look another: the hips turn toward the walk, the chest and head stay with the look.
+ *  `angle`: the walk's direction from the look's, radians, + to the left. Past a right angle the legs go backwards. */
+export function stride(angle: number, wasBack: boolean) {
+  const a = Math.atan2(Math.sin(angle), Math.cos(angle));
+  const back = Math.abs(a) > (wasBack ? 1.65 : 1.9);
+  return { back, hips: back ? Math.atan2(Math.sin(a + Math.PI), Math.cos(a + Math.PI)) : a };
+}
+
+/** still: nothing but the idle (hands busy, dropped phone). calm: a different idle now and then. */
+export type Mood = 'still' | 'calm' | 'vote' | 'lecture';
+interface Pool { clips: readonly string[]; /** seconds between two */ gap: readonly [number, number]; /** seconds before the first */ first: readonly [number, number] }
+export const POOLS: Record<Exclude<Mood, 'still'>, Pool> = {
+  calm: { clips: ['Idle02', 'IdleF01'], gap: [5, 13], first: [2, 10] },
+  vote: { clips: ['MxPoint1', 'MxArgue1', 'MxNo', 'MxShrug'], gap: [.3, 1.3], first: [.1, .9] },
+  lecture: { clips: ['MxDisappointed', 'MxShrug'], gap: [2.5, 6], first: [1, 3] },
+};
+/** The long argument is played a piece at a time; the idles (2.2 s loops) twice. */
+const PIECE = 4;
+
+export interface Move { clip: string; /** where in the clip it starts, seconds */ from: number; start: number; end: number }
+
+/** Picks the moves while somebody stands. `update` once a frame with the time in seconds; `free`: standing still. */
+export function createMoves(lengths: Record<string, number>, random: () => number = Math.random) {
+  let mood: Mood = 'still', now: Move | undefined, last = '', next = 0;
+  const between = ([a, b]: readonly [number, number]) => a + (b - a) * random();
+  return {
+    update(t: number, want: Mood, free: boolean): Move | undefined {
+      if (want === 'still' || !free) {
+        // Walking off ends it at once (the model fades it out); the next one waits its turn.
+        now = undefined;
+        mood = 'still';
+        return undefined;
+      }
+      const pool = POOLS[want];
+      if (want !== mood) { mood = want; now = undefined; next = t + between(pool.first); }
+      if (now && t >= now.end) { now = undefined; next = t + between(pool.gap); }
+      if (!now && t >= next) {
+        const choice = pool.clips.filter((clip) => clip !== last && lengths[clip] > 0);
+        if (!choice.length) return undefined;
+        const clip = choice[Math.min(choice.length - 1, Math.floor(random() * choice.length))];
+        const length = lengths[clip], idle = clip.startsWith('Idle');
+        const lasts = idle ? length * 2 : Math.min(PIECE, length - .25);
+        now = { clip, from: idle ? 0 : Math.max(0, length - .25 - lasts) * random(), start: t, end: t + lasts };
+        last = clip;
+      }
+      return now;
+    },
+  };
+}
+
+/** What a player is busy with, from the snapshot alone. */
+export interface Doing { mood: Mood; base: 'Idle01' | 'Idle02'; carry: boolean; reach: boolean; ear: boolean }
+/** (Held or lectured, the server turns them to face Sebi.) */
+export function doing(player: Player, state: Pick<Snapshot, 'vote' | 'phase'>): Doing {
+  const carry = !!player.carrying, reach = !!player.valve || !!player.exiting;
+  const lecture = player.held === 'lecture', ear = player.held === 'ear';
+  const voting = !!state.vote && !state.vote.result && state.vote.left > 0;
+  const mood: Mood = !player.connected || ear || reach || carry ? 'still' : lecture ? 'lecture' : voting ? 'vote' : 'calm';
+  return { mood, base: lecture ? 'Idle02' : 'Idle01', carry, reach, ear };
+}

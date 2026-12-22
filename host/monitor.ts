@@ -155,7 +155,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   const host = app.querySelector<HTMLElement>('.monitor')!;
   const stats = metrics(host, socket);
   const clock = timeline(first);
-  const world = createWorld(true);
+  const world = createWorld(true, first.players.map((p) => p.character));
   // Quality preset: ?quality=high|medium|low, else auto (starts high, steps down while the TV runs under 50 fps).
   const params = new URLSearchParams(location.search);
   let quality: Quality = attempt >= 2 ? pickQuality('?quality=low') : pickQuality(location.search);

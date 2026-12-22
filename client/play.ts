@@ -293,7 +293,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   }
   root.prepend(renderer.domElement);
   if (import.meta.env?.DEV) (globalThis as { __renderer?: unknown }).__renderer = renderer;
-  const world = createWorld();
+  const world = createWorld(false, first.players.map((p) => p.character));
   const hand = createHand();
   // A lost GPU context (memory pressure, a GPU process restart) freezes the picture. three restores its own state
   // when the browser hands the context back; the reflection probes were rendered into it, so they are taken again.

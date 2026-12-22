@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { HZ } from '../constants.ts';
 import { LINE_SECONDS } from '../voice-lines.ts';
 import type { Snapshot } from '../protocol.ts';
+import { contactShadow, disposeShadow } from './body.ts';
 import { loadSebi, type SebiProfile, type SebiRig } from './rig.ts';
 
 export interface SebiActor {
@@ -20,6 +21,8 @@ export interface SebiActor {
   heard(id: string, horror: boolean, seconds: number): void;
   /** Where his hands meet, world space (a carried thermostat sits there). */
   holdPoint(out: THREE.Vector3): THREE.Vector3 | undefined;
+  /** M-038: the hand that pulls an ear, world space. */
+  pullPoint(out: THREE.Vector3): THREE.Vector3 | undefined;
   /** M-037: the model for the win scene (rig.ts puppet), out of the world's group; undefined when it did not load. The
    *  actor still frees it. */
   release(): (ReturnType<SebiRig['puppet']> & { possess(on: boolean): void }) | undefined;
@@ -28,28 +31,8 @@ export interface SebiActor {
   dispose(): void;
 }
 
-/** `capsule`: the meshes the model replaces (hidden once it has loaded). */
-/** A soft dark disc under his feet: on a camera tile a figure without one seems to float (the image review). */
-function contactShadow() {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 64;
-  const ctx = canvas.getContext('2d')!;
-  const gradient = ctx.createRadialGradient(32, 32, 4, 32, 32, 32);
-  gradient.addColorStop(0, 'rgba(0,0,0,.55)');
-  gradient.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, 64, 64);
-  const texture = new THREE.CanvasTexture(canvas);
-  const disc = new THREE.Mesh(new THREE.PlaneGeometry(.9, .9),
-    new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false, toneMapped: false, fog: false }));
-  disc.rotation.x = -Math.PI / 2;
-  disc.position.y = .012;
-  disc.renderOrder = 1;
-  disc.userData.noCast = true;
-  return disc;
-}
-
-/** `lift`: the camera wall's self-light (see loadSebi). */
+/** `capsule`: the meshes the model replaces (hidden once it has loaded). `lift`: the camera wall's self-light (see
+ *  loadSebi). */
 export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], profile: SebiProfile, transcoder: string,
   renderer: THREE.WebGLRenderer | object, { lift = 0 } = {}): SebiActor {
   const shadow = contactShadow();
@@ -138,6 +121,7 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
       else early = { id, at, seconds };
     },
     holdPoint(out) { return rig?.holdPoint(out); },
+    pullPoint(out) { return rig?.pullPoint(out); },
     release() {
       const own = rig;
       if (!own) return undefined;
@@ -147,10 +131,7 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
     get textures() { return rig?.textures ?? []; },
     dispose() {
       gone = true;
-      shadow.geometry.dispose();
-      shadow.material.map?.dispose();
-      shadow.material.dispose();
-      shadow.removeFromParent();
+      disposeShadow(shadow);
       rig?.dispose();
       rig?.root.removeFromParent();
     },

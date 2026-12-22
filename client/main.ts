@@ -1,3 +1,4 @@
+import { prefetchPlayer } from '../shared/players/models.ts';
 import { prefetchSebi } from '../shared/sebi/rig.ts';
 import { heatLogo, resultScreen } from '../shared/levels.ts';
 import '../shared/lobby.css';
@@ -166,6 +167,8 @@ connect((socket) => {
       void itemIcons();
       // M-031: Sebi's model downloads on the loading screen too.
       void prefetchSebi('phone').catch(() => {});
+      // M-038: and the players', their own too (the bathroom mirrors).
+      for (const player of state.players) void prefetchPlayer(player.character, 'phone').catch(() => {});
       // No packed flat (a dev checkout): nothing to wait for. A failed load lights the button too (the round keeps
       // the blockout, as before). Back to the lobby and START again: the same load carries on (preloadApartment
       // hands it back with this screen's progress).

@@ -1,0 +1,89 @@
+// M-038: a player's model inside the world's group for them, in place of the capsule. The world keeps placing the
+// group (floor, yaw); this reads the snapshot for what the body should do. If the model does not load, the capsule
+// stays, and the other players still get theirs.
+import * as THREE from 'three';
+import type { Character } from '../constants.ts';
+import type { Player, Snapshot } from '../protocol.ts';
+import { contactShadow, disposeShadow } from '../sebi/body.ts';
+import type { PlayerRig } from './rig.ts';
+import { doing, isJump, stride } from './moves.ts';
+
+/** The camera wall's self-light: as Sebi's in acts 1–2, and enough to find them in the horror act. */
+export const LIFT = { day: .16, horror: .6 } as const;
+/** What a switched-off room leaves of their colours (Sebi's number). */
+const DARK = .45;
+
+export interface PlayerSight {
+  /** Where the group stands (the phone's own player: predicted, not the snapshot's). */
+  at: { x: number; z: number; yaw: number };
+  dark: boolean;
+  /** 0–1: how much colour to keep near the room's key light (see world.ts). */
+  near: number;
+  /** Self-light: the wall in acts 1–2, or a camera's picture in the horror act (the TV, a ghost's phone). */
+  glow: number;
+  grey?: THREE.Color;
+  hand?: THREE.Vector3;
+}
+
+export type PlayerActor = ReturnType<typeof createPlayerActor>;
+/** `capsule`: the meshes the model replaces. `came`: the model is in (or not, `false`). */
+export function createPlayerActor(character: Character, group: THREE.Group, capsule: THREE.Object3D[], load: Promise<PlayerRig>,
+  came: (rig: PlayerRig) => void) {
+  let rig: PlayerRig | undefined, shadow: ReturnType<typeof contactShadow> | undefined, gone = false;
+  const loaded = load.then((it) => {
+    if (gone) { it.dispose(); return; }
+    rig = it;
+    shadow = contactShadow();
+    group.add(rig.root, shadow);
+    for (const part of capsule) part.visible = false;
+    came(rig);
+  }).catch((error: unknown) => console.warn(`${character}: model failed to load, the capsule stays`, error));
+
+  let last: { x: number; z: number; yaw: number; at: number } | undefined;
+  let vx = 0, vz = 0, turn = 0, back = false, since = 0, fresh = true;
+  return {
+    loaded,
+    get rig() { return rig; },
+    /** Metres per second, eased. */
+    get speed() { return Math.hypot(vx, vz); },
+    /** Out of the picture (hidden, a ghost): the next time they appear is not a sprint from here. */
+    rest() { last = undefined; fresh = true; },
+    update(player: Player, state: Snapshot, sight: PlayerSight, now: number) {
+      if (!rig) return;
+      const { at } = sight;
+      const dt = last ? (now - last.at) / 1000 : 0;
+      if (last && dt > 0) {
+        // From the pose between frames (the snapshot's are 20 Hz, interpolated), eased. A jump is not a sprint: told by
+        // its length, as a late snapshot moves a running player 10 cm in one frame.
+        const dx = (at.x - last.x) / dt, dz = (at.z - last.z) / dt, jump = isJump(at.x - last.x, at.z - last.z, dt);
+        const dy = Math.atan2(Math.sin(at.yaw - last.yaw), Math.cos(at.yaw - last.yaw)) / dt;
+        const k = 1 - Math.exp(-dt * 10);
+        vx += ((jump ? 0 : dx) - vx) * k;
+        vz += ((jump ? 0 : dz) - vz) * k;
+        turn += (dy - turn) * k;
+      } else if (!last) vx = vz = turn = 0;
+      last = { x: at.x, z: at.z, yaw: at.yaw, at: now };
+      since += dt;
+      // Nobody drew them last frame: the clips stand still (the time is made up for when they are seen again).
+      if (!rig.drawn && !fresh) return;
+      fresh = false;
+      const step = Math.min(.1, since);
+      since = 0;
+      const speed = this.speed;
+      let hips = 0;
+      if (speed > .25) {
+        const walk = stride(Math.atan2(-vx, -vz) - at.yaw, back);
+        back = walk.back;
+        hips = walk.hips;
+      } else back = false;
+      rig.update(step, { speed, turn, back, hips, doing: doing(player, state), hand: sight.hand }, now);
+      rig.paint((sight.dark ? DARK : 1) * sight.near, sight.glow, sight.grey);
+    },
+    dispose() {
+      gone = true;
+      if (shadow) disposeShadow(shadow);
+      rig?.dispose();
+      rig = undefined;
+    },
+  };
+}

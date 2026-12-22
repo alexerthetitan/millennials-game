@@ -532,3 +532,14 @@
 - The TV's own voice line for a win (L24) is hushed while the film runs, because the film says it at 16.2 s. The phones keep their current win screen and line (the lead's decision).
 - Packed models: the meshes are untouched (no simplification); Adiță's cubic keys are baked to linear at 30 a second (the packer broke the tangents); faces are UASTC at 1024 px, the hat ETC1S, hair without the specular extension, to stay near 2.5 MB each.
 - The bill is set in Arial, as in the reference picture.
+
+## M-038 · The players' 3D models in the round (2026-12-22, unattended night run)
+- The TV files are M-037's (2.45 MiB at most, body map 2048, face 1024): the win scene's close-ups are drawn from them, and one file per player ships. The phones' are new: every map 512, the face UASTC, 0.98 MB at most.
+- One download per page: the loading screen, the round and the win scene share `prefetchPlayer` (shared/players/models.ts).
+- **The clips cover far more ground than the players do** (Walk 2.1–2.5 m/s, Run 4.4–5 m/s; the players do 0–2 m/s). With the time scale kept at 0.7 or more, the planted foot would slide. So at slow speeds the clip is mixed with the idle, which shortens the steps: full speed is a run at 0.7 with about 60 % of its stride. Measured: a planted foot moves 0–0.13 m/s (median).
+- The run starts at 1.65 m/s; carrying the thermostat (1.4 m/s) or wearing the sweater (1 m/s) is always a walk.
+- Not in the card, but needed: phones walk sideways and backwards while looking ahead. The hips turn toward the walk, the chest and head stay with the look; backwards, the walk plays backwards.
+- Ear: the player bends to the right until the ear is about as low as Sebi's hand (his arm swings between 1.1 and 1.3 m), limited so nobody folds in half. For Marică a gap of up to about 30 cm stays.
+- Carry: Sebi's pose, a little lower and wider, because the players' arms hang closer in and the hands crossed.
+- "MxArgue1" is 17 s long: pieces of 4 s.
+- A dropped player: idle, their colours multiplied by the same grey as the capsule's.

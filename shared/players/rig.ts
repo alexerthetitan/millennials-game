@@ -1,0 +1,235 @@
+// M-038: one player's model (shared/players/<tv|phone>/<id>.glb): the clips by speed and by what they are doing, and
+// the poses no clip has (carrying, turning a valve, held by the ear) as bone turns on top. Same skeleton as Sebi's.
+// No face shapes in these files: no talking, no blinking. Heights are built in, nothing is scaled.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import type { Character } from '../constants.ts';
+import { groundSpeeds } from '../sebi/body.ts';
+import { turnBone } from '../sebi/talk.ts';
+import { PLAYER_MODELS, prefetchPlayer, type PlayerProfile } from './models.ts';
+import { chooseGait, createMoves, pace, type Doing, type Gait, type Strides } from './moves.ts';
+
+export interface PlayerLook {
+  /** Metres per second over the floor, radians per second on the spot. */
+  speed: number;
+  turn: number;
+  /** Walking backwards; `hips`: how far the body is turned from the look (the chest and head turn back). */
+  back: boolean;
+  hips: number;
+  doing: Doing;
+  /** Where Sebi's pulling hand is, for the ear (world space). */
+  hand?: THREE.Vector3;
+}
+
+/** Seconds a clip takes to come in or go out: a gesture is gone this soon after the first step. */
+const FADE = .25;
+const RAD = 180 / Math.PI;
+/** The step lengths measured (moves.ts pace()). */
+const SHARES = [.25, .45, .65, 1];
+/** The ear above the head's bone, metres. */
+const EAR = .08;
+/** The bones the poses turn. */
+const POSED = ['Spine', 'UpperChest', 'Neck', 'Head', 'LeftUpperArm', 'LeftLowerArm', 'RightUpperArm', 'RightLowerArm'];
+
+export type PlayerRig = Awaited<ReturnType<ReturnType<typeof playerLoader>['load']>>;
+
+/** Loads models with one transcoder between them; its workers go when nothing is loading. */
+export function playerLoader(profile: PlayerProfile, renderer: THREE.WebGLRenderer | object, transcoder: string) {
+  let ktx2: KTX2Loader | undefined, loader: GLTFLoader | undefined, busy = 0;
+  return {
+    async load(character: Character) {
+      busy++;
+      try {
+        ktx2 ??= new KTX2Loader().setTranscoderPath(transcoder).detectSupport(renderer as THREE.WebGLRenderer);
+        loader ??= new GLTFLoader().setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder);
+        const gltf = await loader.parseAsync(await prefetchPlayer(character, profile), '');
+        return createRig(character, gltf.scene, gltf.animations);
+      } finally {
+        if (!--busy) { ktx2?.dispose(); ktx2 = loader = undefined; }
+      }
+    },
+  };
+}
+
+function createRig(character: Character, model: THREE.Object3D, clips: THREE.AnimationClip[]) {
+  const root = new THREE.Group();
+  root.name = 'player-model-' + character;
+  // glTF faces +z; the game's actors face -z.
+  model.rotation.y = Math.PI;
+  root.add(model);
+  root.updateMatrixWorld(true);
+  const meshes: THREE.SkinnedMesh[] = [];
+  const bones: Record<string, THREE.Object3D> = {};
+  // The skinned bounds lag the pose: one ball around everything they can reach, so a player out of view is skipped.
+  const ball = new THREE.Sphere(new THREE.Vector3(0, .95, 0), 1.35);
+  model.traverse((o) => {
+    if ((o as THREE.Bone).isBone) bones[o.name] = o;
+    const mesh = o as THREE.SkinnedMesh;
+    if (!mesh.isMesh) return;
+    mesh.castShadow = true;
+    mesh.receiveShadow = false;
+    mesh.boundingSphere = ball.clone().applyMatrix4(mesh.matrixWorld.clone().invert());
+    meshes.push(mesh);
+  });
+  // A player nobody sees keeps still: the renderer says who was drawn.
+  let drawn = true;
+  for (const mesh of meshes) mesh.onBeforeRender = () => { drawn = true; };
+
+  // Their own colours as self-light, at zero until asked for: the slot is there from the start, so nothing recompiles.
+  const materials = [...new Set(meshes.map((m) => m.material as THREE.MeshStandardMaterial))];
+  for (const m of materials) {
+    m.emissiveMap = m.map;
+    m.emissive.setScalar(0);
+    m.userData.base = m.color.clone();
+    m.needsUpdate = true;
+  }
+
+  const mixer = new THREE.AnimationMixer(model);
+  const actions = new Map<string, THREE.AnimationAction>();
+  const lengths: Record<string, number> = {};
+  for (const name of ['Idle01', 'Walk', 'Run', 'TurnLeft', 'TurnRight', 'Idle02', 'IdleF01', 'MxPoint1', 'MxArgue1', 'MxNo', 'MxShrug', 'MxDisappointed']) {
+    const clip = clips.find((c) => c.name === name);
+    if (!clip) continue;
+    lengths[name] = clip.duration;
+    actions.set(name, mixer.clipAction(clip).setEffectiveWeight(0).play());
+  }
+  const idle = actions.get('Idle01');
+  const ground: Record<'Walk' | 'Run', Strides> = { Walk: [[1, 2.3]], Run: [[1, 4.7]] };
+  if (idle) {
+    const gaits = [...actions].filter(([name]) => name === 'Walk' || name === 'Run') as ['Walk' | 'Run', THREE.AnimationAction][];
+    const table = SHARES.map((share) => [share, groundSpeeds(model, mixer, bones, gaits, actions.values(), { idle, share })] as const);
+    for (const [name] of gaits) {
+      const strides = table.flatMap(([share, speeds]) => speeds.has(name) ? [[share, speeds.get(name)!] as const] : []);
+      if (strides.length) ground[name] = strides;
+    }
+  }
+
+  const moves = createMoves(lengths);
+  const weights = new Map([...actions.keys()].map((name) => [name, name === 'Idle01' ? 1 : 0]));
+  // Out of step from the start.
+  if (idle) idle.time = Math.random() * lengths.Idle01;
+  let gait: Gait = 'Idle', playing: string | undefined;
+  let carry = 0, reach = 0, ear = 0, bend = 1, twist = 0, pacing = 0, steps = { scale: 1, share: 1 };
+  const rest = new Map(POSED.filter((name) => bones[name]).map((name) => [bones[name], bones[name].quaternion.clone()] as const));
+  const a = new THREE.Vector3(), b = new THREE.Vector3();
+
+  const rig = {
+    root, meshes, ground,
+    height: PLAYER_MODELS[character].top,
+    /** Somebody drew them since the last update. */
+    get drawn() { return drawn; },
+    /** For the test scripts. */
+    get state() { return { gait, playing, weights: Object.fromEntries([...weights].filter(([, w]) => w > 0)), carry, reach, ear, bend, twist, ground, steps }; },
+    update(dt: number, look: PlayerLook, now: number) {
+      drawn = false;
+      const { doing } = look;
+      const was = gait;
+      gait = chooseGait(look.speed, look.turn, gait, look.back);
+      // The steps follow the speed smoothly: page and snapshot clocks jitter against each other.
+      pacing = was === 'Walk' || was === 'Run' ? pacing + (look.speed - pacing) * Math.min(1, dt * 5) : look.speed;
+      const move = moves.update(now / 1000, doing.mood, gait === 'Idle');
+      const want = gait !== 'Idle' ? gait : move?.clip ?? doing.base;
+      if (want !== playing) {
+        const action = actions.get(want);
+        // From its first frame, unless it is still fading out from last time.
+        if (action && move && want === move.clip && !weights.get(want)) action.time = move.from;
+        playing = want;
+      }
+      let sum = 0;
+      for (const name of actions.keys()) {
+        const to = name === playing ? 1 : 0, at = weights.get(name)!;
+        const w = at + Math.sign(to - at) * Math.min(Math.abs(to - at), dt / FADE);
+        weights.set(name, w);
+        sum += w;
+      }
+      let short = 0;
+      for (const [name, action] of actions) {
+        let w = sum ? weights.get(name)! / sum : 0;
+        if ((name === 'Walk' || name === 'Run') && w) {
+          const at = pace(ground[name], pacing);
+          action.timeScale = at.scale * (look.back ? -1 : 1);
+          short += w * (1 - at.share);
+          w *= at.share;
+          if (name === gait) steps = at;
+        }
+        action.setEffectiveWeight(w);
+      }
+      // What the shorter steps leave is the idle's.
+      if (short && idle) idle.setEffectiveWeight(idle.getEffectiveWeight() + short);
+      // The mixer writes a bone only when its mixed value changed: take last frame's turns back first (see Sebi's rig).
+      for (const [bone, q] of rest) bone.quaternion.copy(q);
+      mixer.update(dt);
+      for (const [bone, q] of rest) q.copy(bone.quaternion);
+
+      const ease = (value: number, on: boolean, rate = 6) => value + (Number(on) - value) * Math.min(1, dt * rate);
+      carry = ease(carry, doing.carry);
+      reach = ease(reach, doing.reach && !doing.carry);
+      ear = ease(ear, doing.ear, 5);
+      // Hips toward the walk, chest and head toward the look.
+      twist += (look.hips - twist) * Math.min(1, dt * 8);
+      model.rotation.y = Math.PI + twist;
+      const turned = twist * RAD;
+      if (Math.abs(turned) > .5) {
+        turnBone(model, bones.Spine, 0, -turned * .3, 0);
+        turnBone(model, bones.UpperChest, 0, -turned * .35, 0);
+        turnBone(model, bones.Head, 0, -turned * .35, 0);
+      }
+      // Their own axes: x their left, y up, z their front; a negative turn about x swings an arm forward.
+      // Sebi's carry, a little lower and wider (their arms hang closer in): upper arms forward, forearms level, the
+      // hands a thermostat apart.
+      if (carry > .01) for (const [side, inward] of [['Left', -1], ['Right', 1]] as const) {
+        turnBone(model, bones[side + 'UpperArm'], -24 * carry, 0, 5 * inward * carry);
+        turnBone(model, bones[side + 'LowerArm'], -56 * carry, 8 * inward * carry, 0);
+      }
+      // A valve, the tape, the red door's handle: the body leans in, the right arm out in front.
+      if (reach > .01) {
+        turnBone(model, bones.Spine, 16 * reach, 0, 0);
+        turnBone(model, bones.UpperChest, 8 * reach, 0, 0);
+        turnBone(model, bones.Head, 4 * reach, 0, 0);
+        turnBone(model, bones.RightUpperArm, -62 * reach, 0, 8 * reach);
+        turnBone(model, bones.RightLowerArm, -14 * reach, 0, 0);
+      }
+      if (ear > .01) {
+        // The ear goes where his hand is, whatever their height: bent to the right and forward until it is as low.
+        const k = ear * bend;
+        turnBone(model, bones.Spine, 13 * k, 0, 13 * k);
+        turnBone(model, bones.UpperChest, 5 * k, 0, 9 * k);
+        turnBone(model, bones.Neck, 0, 0, 10 * k);
+        turnBone(model, bones.Head, -6 * k, 0, 14 * k);
+        // One hand up at it.
+        turnBone(model, bones.RightUpperArm, -58 * ear, 0, 18 * ear);
+        turnBone(model, bones.RightLowerArm, -100 * ear, 0, 0);
+        if (look.hand && bones.Head) {
+          const over = bones.Head.getWorldPosition(a).y + EAR - .1 - look.hand.y;
+          bend = THREE.MathUtils.clamp(bend + THREE.MathUtils.clamp(over, -.2, .2) * dt * 6, .5, 1.45);
+        }
+      } else bend = 1;
+    },
+    /** Where the hands meet, world space (a carried thermostat sits there). */
+    holdPoint(out: THREE.Vector3) {
+      if (!bones.LeftHand || !bones.RightHand || carry < .3) return undefined;
+      return out.copy(bones.LeftHand.getWorldPosition(a)).add(bones.RightHand.getWorldPosition(b)).multiplyScalar(.5);
+    },
+    /** Their colours times `level` (a dark room, a lamp close by), `glow` of them as self-light (the camera wall), and
+     *  `grey`: a dropped phone. */
+    paint(level: number, glow: number, grey?: THREE.Color) {
+      for (const m of materials) {
+        m.color.copy(m.userData.base as THREE.Color).multiplyScalar(level);
+        if (grey) m.color.multiply(grey);
+        m.emissive.setScalar(glow);
+        if (grey) m.emissive.multiply(grey);
+      }
+    },
+    dispose() {
+      mixer.stopAllAction();
+      mixer.uncacheRoot(model);
+      root.removeFromParent();
+      for (const skeleton of new Set(meshes.map((m) => m.skeleton))) skeleton.dispose();
+      for (const mesh of meshes) mesh.geometry.dispose();
+      for (const m of materials) { m.map?.dispose(); m.dispose(); }
+    },
+  };
+  return rig;
+}

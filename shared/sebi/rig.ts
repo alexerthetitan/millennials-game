@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { groundSpeeds } from './body.ts';
 import { applyProcedural, driveTalk, evalPlan, planLine, setupTalkActions, turnBone, type Plan, type TalkPhase, type TalkState } from './talk.ts';
 
 export type SebiProfile = 'tv' | 'phone';
@@ -62,6 +63,8 @@ export interface SebiRig {
   root: THREE.Group;
   /** Between his hands, in world space (where a carried thing sits). */
   holdPoint(out: THREE.Vector3): THREE.Vector3 | undefined;
+  /** M-038: the hand that pulls an ear, world space. */
+  pullPoint(out: THREE.Vector3): THREE.Vector3 | undefined;
   update(dt: number, look: SebiLook, now: number): void;
   /** A line starts at `start` (performance.now() ms); `duration` seconds for a line with no cues. */
   say(id: string, variant: 'normal' | 'horror', start: number, duration?: number): void;
@@ -125,39 +128,9 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
     action.setEffectiveWeight(0).play();
     actions.set(name, action);
   }
-  // The gaits' own ground speed (m/s at timeScale 1): how fast a planted foot (within 1.5 cm of its lowest) moves
-  // back under the hips in the clip. Played at (his speed / this), the planted foot stays put on the floor.
-  const natural = new Map<Gait, number>();
-  const hips = bones.Hips;
-  const v = new THREE.Vector3(), h = new THREE.Vector3(), scratch = new THREE.Vector3();
-  for (const [name, action] of actions) {
-    if (name === 'Idle01' || name.startsWith('Turn') || !hips || !bones.LeftFoot || !bones.RightFoot) continue;
-    for (const other of actions.values()) other.setEffectiveWeight(0);
-    action.setEffectiveWeight(1);
-    const length = action.getClip().duration, steps = 60;
-    const samples: { y: number; z: number }[][] = [[], []];
-    for (let i = 0; i < steps; i++) {
-      action.time = length * i / steps;
-      mixer.update(0);
-      model.updateMatrixWorld(true);
-      hips.getWorldPosition(h);
-      [bones.LeftFoot, bones.RightFoot].forEach((foot, f) => {
-        foot.getWorldPosition(v);
-        samples[f].push({ y: v.y, z: v.z - h.z });
-      });
-    }
-    const rates: number[] = [];
-    for (const foot of samples) {
-      const low = Math.min(...foot.map((p) => p.y));
-      for (let i = 0; i < steps; i++) {
-        const a = foot[i], b = foot[(i + 1) % steps];
-        if (a.y < low + .015 && b.y < low + .015) rates.push(Math.abs(b.z - a.z) / (length / steps));
-      }
-    }
-    rates.sort((a, b) => a - b);
-    if (rates.length) natural.set(name, THREE.MathUtils.clamp(rates[Math.floor(rates.length / 2)], .6, 9));
-  }
-  for (const action of actions.values()) { action.setEffectiveWeight(0); action.time = 0; }
+  // The walk, run and sprint play at the speed he moves (no sliding feet).
+  const natural = groundSpeeds(model, mixer, bones, [...actions].filter(([name]) => name !== 'Idle01' && !name.startsWith('Turn')), actions.values());
+  const v = new THREE.Vector3(), scratch = new THREE.Vector3();
   const talk = setupTalkActions(mixer, clips);
 
   // Face: morph weights eased toward targets.
@@ -274,6 +247,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       if (!bones.LeftHand || !bones.RightHand) return undefined;
       return out.copy(bones.LeftHand.getWorldPosition(scratch)).add(bones.RightHand.getWorldPosition(v)).multiplyScalar(.5);
     },
+    pullPoint(out) { return bones.RightHand?.getWorldPosition(out); },
     update(dt, look, now) {
       lastLook = look;
       mood = look.mood;
