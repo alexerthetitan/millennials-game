@@ -1,6 +1,7 @@
 // M-049: what Bunica, her lamp and her TV look like at a moment, from the server's ticks alone: a phone that comes back in
 // the middle sees the same as the others.
 import { GRANNY_FILMS, GRANNY_TIMES as T, HZ } from '../constants.ts';
+import { onStairs, roomAt, type Point } from '../level/apartment.ts';
 import type { PuzzleView } from '../protocol.ts';
 
 export type Adverts = Extract<PuzzleView, { kind: 'adverts' }>;
@@ -52,6 +53,15 @@ export function filmAt(p: Adverts, t: number) {
 export function candle(t: number) {
   const dip = Math.max(0, Math.sin(t * .83) * Math.sin(t * 2.17) - .72) * 2.2;
   return Math.max(.25, 1 + .07 * Math.sin(t * 9.1) + .06 * Math.sin(t * 15.7 + 1) + .04 * Math.sin(t * 31.3) - dip);
+}
+
+/** How it reaches an ear at `at`: the level, and how much of the top is left (Hz). */
+export function heardAt(at: Point, shut: boolean): { level: number; top: number } {
+  if (onStairs(at)) return shut ? { level: .08, top: 420 } : { level: .2, top: 700 };
+  const room = roomAt(at);
+  if (room === 'living') return { level: 1, top: 18000 };
+  if (room === 'hall') return shut ? { level: .3, top: 560 } : { level: .62, top: 1300 };
+  return { level: 0, top: 420 };
 }
 
 /** A page's own clock in seconds: the ticks, made smooth between two snapshots. */

@@ -31,6 +31,7 @@ import { inRed, RED } from '../shared/level/apartment.ts';
 import { CAMERA, feeds, feedView } from '../shared/level/cameras.ts';
 import { HOME, PUZZLE_ROOM } from '../shared/level/stairs.ts';
 import { FRONT_OPEN, NO_DOORS, onStairs } from '../shared/level/apartment.ts';
+import { createGrannySound } from '../shared/granny/sound.ts';
 import { createVoice } from '../shared/voice.ts';
 import { lateness } from '../shared/late.ts';
 import { settings, type Device } from './device.ts';
@@ -146,6 +147,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const ballot = pollCard(root, socket, me);
   let pollOpen = false;
   // Sebi's voice comes from where he stands; in your own lecture he talks straight at you.
+  const bunica = createGrannySound({ positional: true });
   const voice = createVoice({ positional: true, volume: 1,
     onStart: (id, horror, seconds) => world.sebi?.heard(id, horror, seconds) });
   const chase = createChase();
@@ -697,6 +699,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     voice.update(state, { x: player.x, z: player.z, yaw }, player.held === 'lecture');
     // After the voice: it puts the listener where the player stands.
     adita?.update(state, { late, ghost: !!player.ghost });
+    bunica.update(state, player);
     pollOpen = ballot.update(state);
     if (state.sebi?.cycle?.phase === 'signs' && !ghost) hint(state.calm ? 'dim' : 'flicker');
     chase.set(chaseLevel(state, me));
@@ -955,6 +958,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     pad.dispose();
     leaf.dispose();
     chase.dispose();
+    bunica.dispose();
     // On a win his last line is still said over the result screen.
     if (final) voice.finish(final); else voice.dispose();
     clearInterval(interval);

@@ -7,6 +7,7 @@ import type { Adverts } from '../server/granny.ts';
 import { Room } from '../server/room.ts';
 import type { ThermalRound } from '../server/thermal.ts';
 import { ACTS, GRANNY_FILMS, GRANNY_TIMES as T, HZ, PUZZLE, WALK_SPEED } from '../shared/constants.ts';
+import { filmAt, headTime, heardAt, lampLevel, pose, possessed, SWAP, type Adverts as View } from '../shared/granny/act.ts';
 import { ghostLine, puzzleLine, whoKnows } from '../shared/highlight.ts';
 import { doors, FRONT_OPEN, landmarks, roomAt, stairPoints, type Point } from '../shared/level/apartment.ts';
 import { blocked, distanceTo, move } from '../shared/level/motion.ts';
@@ -265,4 +266,31 @@ test('Sebi opens her door; a floor change leaves nothing of hers behind', () => 
   const now = t.room.snapshot();
   assert.ok(!now.closed.includes('living') && !now.closed.includes(GRANNY.id) && !now.closed.includes(GRANNY.set.id));
   assert.ok(now.dark.includes('living'));
+});
+
+test('the picture: she changes in the dark, never more than three flashes a second, and a steady fade for who asked for it', () => {
+  const view = (tv: View['tv'], look = 1.2): View => ({ kind: 'adverts', knows: [], tv, since: 0, film: { at: 0, from: 17 }, breaks: 1, takes: [0, 0, 0],
+    granny: { act: 'sit', since: 0, ...GRANNY.stand, yaw: 0, look } });
+  assert.ok(!possessed(view('warn'), SWAP - .01) && possessed(view('warn'), SWAP) && possessed(view('adverts'), 9) && !possessed(view('show'), 0));
+  assert.ok(lampLevel(view('warn'), SWAP) < .06 && lampLevel(view('show'), 0) < .06);
+  assert.equal(lampLevel({ ...view('show'), breaks: 0 }, 0), 1, 'nothing to come back from');
+  for (const calm of [false, true]) for (const tv of ['warn', 'show'] as const) {
+    let ups = 0, was = lampLevel(view(tv), 0, calm);
+    for (let t = 0; t < 1.2; t += .005) { const now = lampLevel(view(tv), t, calm); if (now > was + .1) ups++; was = now; }
+    assert.ok(ups <= (calm ? 0 : 3), `${tv} ${ups}`);
+  }
+  // Her head stops at whoever she looks at, and goes no further than it can.
+  assert.equal(headTime(0), 0);
+  assert.ok(headTime(1.2) > .8 && headTime(1.2) < 1.1 && headTime(9) === 47 / 30);
+  assert.deepEqual(pose(view('adverts'), 5, 5), { clip: 'HeadTurn', time: headTime(1.2), seat: 1 });
+  assert.equal(pose(view('warn'), .2, 3).clip, 'SitIdle');
+  assert.deepEqual(filmAt(view('warn'), 4), { film: 'ad', at: 1 });
+});
+
+test('her TV: full in her room, duller in the hall, softer still through the shut door, nothing in the far rooms', () => {
+  const at = (p: Point, shut = false) => heardAt({ x: p.x, z: p.z }, shut), hall = { x: 7.9, z: 6.2 };
+  assert.equal(at(IN).level, 1);
+  assert.ok(at(hall).level < 1 && at(hall).level > .4 && at(hall).top < at(IN).top);
+  assert.ok(at(hall, true).level < at(hall).level && at(hall, true).top < at(hall).top);
+  for (const room of ['kitchen', 'bath', 'sebi', 'gaming'] as const) assert.equal(at(landmarks.patrol[room]).level, 0, room);
 });

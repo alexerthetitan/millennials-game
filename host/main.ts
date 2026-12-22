@@ -21,6 +21,7 @@ import { createWarning } from './warning.ts';
 import { playIntro } from './intro.ts';
 import { audio, createAmbience, createChase, play as sound, preload, standStill } from '../shared/sound.ts';
 import { chaseLevel } from '../shared/chase.ts';
+import { createGrannySound } from '../shared/granny/sound.ts';
 import { createVoice } from '../shared/voice.ts';
 import { lateness } from '../shared/late.ts';
 import { loadingScreen, modeScreen } from './stages.ts';
@@ -88,6 +89,7 @@ connect((socket) => {
   preload('powerCut', 'staticBurst');
   let heard: Snapshot | undefined;
   // The TV says every line (it also shows it as a subtitle), a little under the phones.
+  const bunica = createGrannySound({ positional: false });
   const voice = createVoice({ positional: false, volume: .7,
     onStart: (id, horror, seconds) => receive?.heard(id, horror, seconds) });
   // Made at page start so its resume-on-first-key listeners are in place long before the sting.
@@ -220,6 +222,7 @@ connect((socket) => {
     } else if (state.phase !== 'won') ending = undefined;
     if (!ending || ending === 'drawn') voice.update(state);
     if (phase === 'playing') adita?.update(state, { late });
+    bunica.update(state);
     chase.set(chaseLevel(state));
     // Screens of other phases are built afresh next time (a round or the level list may have replaced them).
     if (state.phase !== 'loading' && loader) { loader.dispose(); loader = undefined; }
