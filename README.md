@@ -54,7 +54,7 @@ Heat Sebi's apartment to **23 °C** and keep it there for **15 seconds**. You ha
 **Acts.** Act 1 is a sitcom. From **10 °C** (act 2) Sebi gets suspicious. At **16 °C** the power goes and act 3, the horror act, begins:
 
 1. Sebi takes the thermostat behind the **red door**. One player at a time goes in, finds three differences to break the ice and carries it out. Five objects out of ten are wrong, and another five every round.
-2. The front door opens: **the stairwell**. Three floors, each with one item and a puzzle that guards it. Your phones know different things, so talk: which toys squeak, when Bunica's adverts come (nobody moves in her living room then), and the digits of the padlock's code. A mistake makes a loud noise and brings Sebi 5 s sooner. The way up opens only when every living player is on the landing with the thermostat and the floor's item. Sebi arrives about 40 s after you (90 s if you play alone).
+2. The front door opens: **the stairwell**. Three floors, each with one item and a puzzle that guards it. Your phones know different things, so talk: which toys squeak and the digits of the padlock's code. Bunica's floor tells nobody anything: watch her, and her TV. A mistake makes a loud noise and brings Sebi 5 s sooner. The way up opens only when every living player is on the landing with the thermostat and the floor's item. Sebi arrives about 40 s after you (90 s if you play alone).
 3. The top floor looks like home, but something is wrong. Find it and press USE on it; miss it and you are sent back once.
 4. At home, hang the thermostat on Sebi's wall, open the radiators and reach 23 °C.
 

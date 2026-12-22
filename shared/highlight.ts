@@ -1,6 +1,6 @@
 import { controls, redDoor, roomNames, stairwell } from './strings.ro.ts';
 import { floorOf, HOME, TOP } from './level/stairs.ts';
-import { CHARACTERS, HZ } from './constants.ts';
+import { CHARACTERS } from './constants.ts';
 import { ro } from './strings.ro.ts';
 import type { PuzzleView, SecretView, Snapshot, UseKind } from './protocol.ts';
 
@@ -59,9 +59,9 @@ export function useLabel(target: { kind: UseKind | 'hide' } | undefined, hidden:
 
 /** M-042: who knows something about this floor's puzzle, never what (the TV's line, and the other phones'). */
 export function whoKnows(puzzle: PuzzleView | undefined) {
-  return puzzle?.knows.length && !(puzzle.kind === 'lock' && puzzle.open) ? stairwell.knows[puzzle.kind](puzzle.knows.map((c) => ro.characters[c])) : '';
+  return puzzle?.knows.length && puzzle.kind !== 'adverts' && !(puzzle.kind === 'lock' && puzzle.open) ? stairwell.knows[puzzle.kind](puzzle.knows.map((c) => ro.characters[c])) : '';
 }
-/** M-046: a ghost's line: the seconds, the digits in order (their dots tell the place, as on the walls), or what the
+/** M-046: a ghost's line: the digits in order (their dots tell the place, as on the walls), or what the
  *  marks in the picture mean. */
 export function ghostLine(state: Pick<Snapshot, 'stairs' | 'players' | 'tick'>, secret: SecretView | null) {
   if (!secret || !state.stairs?.puzzle) return '';
@@ -73,11 +73,8 @@ export function ghostLine(state: Pick<Snapshot, 'stairs' | 'players' | 'tick'>, 
 export function puzzleLine(state: Pick<Snapshot, 'stairs' | 'players' | 'tick'>, secret: SecretView | null) {
   const puzzle = state.stairs?.puzzle;
   if (!puzzle) return '';
-  if (puzzle.kind === 'adverts' && secret?.kind === 'adverts') {
-    const left = Math.max(1, Math.ceil((secret.at - state.tick) / HZ));
-    return puzzle.tv === 'adverts' ? stairwell.mine.adverts(left) : stairwell.mine.show(left);
-  }
-  if (puzzle.kind === 'adverts' && puzzle.tv === 'adverts') return stairwell.freeze;
+  // M-049: Bunica's floor says nothing: what they see and hear is all anybody gets.
+  if (puzzle.kind === 'adverts') return '';
   if (puzzle.kind === 'lock' && puzzle.open) return '';
   if (secret?.kind === 'lock') return stairwell.mine.lock(secret.digits.map((d) => roomNames[d.room]));
   if (secret?.kind === 'toys') return state.players.length > 1 ? stairwell.mine.toys : stairwell.mine.toysSolo;

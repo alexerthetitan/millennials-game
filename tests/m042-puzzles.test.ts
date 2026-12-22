@@ -4,13 +4,14 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { bind, type Hub } from '../server/bind.ts';
 import { Room } from '../server/room.ts';
-import { layToys, Lock, quietPath, TOY_WALK, type Adverts, type Toys } from '../server/puzzles.ts';
+import { layToys, Lock, quietPath, TOY_WALK, type Toys } from '../server/puzzles.ts';
+import type { Adverts } from '../server/granny.ts';
 import type { ThermalRound } from '../server/thermal.ts';
-import { ACTS, HZ, PUZZLE, STAIRS } from '../shared/constants.ts';
-import { FRONT_OPEN, frontDoor, landmarks, roomAt, type Point } from '../shared/level/apartment.ts';
+import { ACTS, PUZZLE, STAIRS } from '../shared/constants.ts';
+import { FRONT_OPEN, frontDoor, type Point } from '../shared/level/apartment.ts';
 import { allTargets, containerById, frontPoint } from '../shared/level/items.ts';
 import { blocked, distanceTo } from '../shared/level/motion.ts';
-import { DIGIT_ROOMS, GRANNY, PADLOCK } from '../shared/level/stairs.ts';
+import { DIGIT_ROOMS, PADLOCK } from '../shared/level/stairs.ts';
 import { redPoints } from '../shared/level/red.ts';
 import { ghostLine } from '../shared/highlight.ts';
 import type { SecretView } from '../shared/protocol.ts';
@@ -91,41 +92,6 @@ test('toys: one phone knows, the snapshot never says which; a mistake is a loud 
   assert.equal(t.inside.sebi.coming, STAIRS.stepsTicks - 1);
 });
 
-test('adverts: 6-10 s of show, a warning, 3 s of adverts; moving in there counts after the grace, turning never', () => {
-  const t = setup(2);
-  assert.ok(t.room.snapshot().closed.includes(GRANNY.id));
-  assert.ok(blocked({ x: GRANNY.x, z: GRANNY.z }, t.room.snapshot().closed) && !blocked({ x: GRANNY.x, z: GRANNY.z }, []));
-  const tv = () => { const p = t.view().puzzle!; assert.equal(p.kind, 'adverts'); return p.kind === 'adverts' ? p : undefined!; };
-  assert.ok(!JSON.stringify(t.view().puzzle).includes('"at"'), 'the seconds left are a secret');
-  assert.equal(t.secrets().filter(Boolean).length, 1);
-  const at = { x: 8.6, z: 3.6 };
-  assert.equal(roomAt(at), 'living');
-  for (let round = 0; round < 6; round++) {
-    const secret = t.secrets().find(Boolean) as { kind: 'adverts'; at: number };
-    const from = tv().since;
-    assert.equal(tv().tv, 'show');
-    const warns = secret.at - from - PUZZLE.warnTicks;
-    assert.ok(warns >= PUZZLE.show[0] * HZ && warns <= PUZZLE.show[1] * HZ);
-    const said = t.view().mistake?.n ?? 0;
-    // Walking during the show and the warning is fine, and so is the first 0.4 s.
-    while (tv().tv !== 'adverts') t.step('rada', at);
-    assert.equal(tv().since, secret.at);
-    for (let i = 1; i < PUZZLE.graceTicks; i++) t.step('rada', at);
-    assert.equal(t.view().mistake?.n ?? 0, said);
-    // Standing and turning around, and walking anywhere else.
-    t.session('rada').pose = { ...at, yaw: 0 };
-    for (let i = 0; i < 10; i++) { t.room.input('p1', { x: 0, z: 0, yaw: i }); t.room.tick(); }
-    t.step('marica', landmarks.patrol.kitchen);
-    assert.equal(t.view().mistake?.n ?? 0, said);
-    if (round % 2) { t.step('rada', at); t.step('rada', at); assert.equal(t.view().mistake!.n, said + 1, 'she calls once'); }
-    while (tv().tv === 'adverts') t.room.tick();
-  }
-  // The remote lies on her table, free to take.
-  const things = t.room.snapshot().items!.things;
-  assert.deepEqual(things.map((x) => [x.kind, x.in]), [['bunica', undefined]]);
-  assert.ok(Math.hypot(things[0].x - GRANNY.x, things[0].z - GRANNY.z) < 1.2);
-});
-
 test('padlock: the digits are dealt around, the code opens it, a wrong one costs a mistake and 3 s', () => {
   const front = frontPoint(containerById(PADLOCK)!), at = { x: front.x + .5, z: front.z }, yaw = Math.PI / 2;
   for (const names of [['alex', 'rada'], ['alex', 'rada', 'marica'], ['alex', 'rada', 'marica', 'klax']]) {
@@ -194,7 +160,7 @@ test('the one who knows drops, becomes a ghost or leaves: another living phone k
 });
 
 test('solo: the one phone knows everything', () => {
-  for (const floor of [1, 2]) assert.ok(setup(floor, ['alex']).room.secretView('p0'));
+  assert.ok(setup(1, ['alex']).room.secretView('p0'));
   const all = setup(3, ['alex']).room.secretView('p0');
   assert.ok(all?.kind === 'lock' && all.digits.length === 3);
 });
@@ -227,14 +193,14 @@ test('the secret goes to its phone only, and again after a reconnect', () => {
 
 
 test('M-046: a ghost\'s phone knows it all and can do nothing with it; the living keep theirs, the snapshot says nothing', () => {
-  for (const floor of [1, 2, 3]) {
+  for (const floor of [1, 3]) {
     const t = setup(floor, ['alex', 'rada']);
     const before = t.secrets();
     t.session('rada').ghost = true;
     t.room.tick();
     const [living, ghost] = t.secrets();
     assert.ok(living, 'alone among the living, alex knows enough to go on');
-    if (floor !== 2 && before[0]) assert.ok(JSON.stringify(living).length >= JSON.stringify(before[0]).length, 'nothing is taken from them');
+    if (before[0]) assert.ok(JSON.stringify(living).length >= JSON.stringify(before[0]).length, 'nothing is taken from them');
     assert.deepEqual(ghost, living);
     const line = ghostLine(t.room.snapshot(), ghost);
     if (ghost!.kind === 'lock') {

@@ -9,7 +9,6 @@ import { GRANNY, PADLOCK } from './level/stairs.ts';
 import { ball, NIGHT_TV, solid } from './lowpoly.ts';
 import type { PuzzleView, SecretView, Snapshot } from './protocol.ts';
 import { canvas, prop } from './redroom.ts';
-import { stairwell as text } from './strings.ro.ts';
 
 type Ctx = CanvasRenderingContext2D;
 /** Two people in a drawing room, blue and a little blurred. */
@@ -27,8 +26,8 @@ function advert(c: Ctx) {
   for (let i = 0; i < 24; i++) { const r = i % 2 ? 40 : 62, a = i * Math.PI / 12; c.lineTo(64 + r * Math.cos(a), 48 + r * .74 * Math.sin(a)); }
   c.fill();
   c.fillStyle = '#fff'; c.textAlign = 'center';
-  c.font = '900 19px system-ui, sans-serif'; c.fillText(text.advert[0], 64, 44);
-  c.font = '900 28px system-ui, sans-serif'; c.fillText(text.advert[1], 64, 70);
+  c.font = '900 19px system-ui, sans-serif'; c.fillText('REDUCERI', 64, 44);
+  c.font = '900 28px system-ui, sans-serif'; c.fillText('-50%', 64, 70);
 }
 
 export function createPuzzles(phone: boolean) {
@@ -66,6 +65,7 @@ export function createPuzzles(phone: boolean) {
   };
   const chair = new THREE.Group();
   chair.position.set(GRANNY.x, 0, GRANNY.z);
+  chair.rotation.y = GRANNY.yaw + Math.PI;
   parlour.add(chair);
   // The chair, her skirt and slippers: these stay as they are. She faces away from the door (-z).
   put(chair, solid([{ at: [0, .42, 0], size: [.5, .06, .48], color: '#6b4327' }, { at: [0, .8, .24], size: [.5, .7, .05], color: '#7a4e2d' },
@@ -87,7 +87,8 @@ export function createPuzzles(phone: boolean) {
   if (!phone) stare.color.multiplyScalar(.5);
   const eyes = put(bust, solid([{ at: [-.048, .575, -.128], size: [.013, .013, .006], color: '#ffffff' }, { at: [.048, .575, -.128], size: [.013, .013, .006], color: '#ffffff' }]), stare);
   const set = new THREE.Group();
-  set.position.set(GRANNY.tv.x, GRANNY.tv.y, GRANNY.tv.z);
+  set.position.set(GRANNY.set.x, GRANNY.set.y, GRANNY.set.z);
+  set.rotation.y = GRANNY.set.yaw;
   parlour.add(set);
   put(set, solid([{ at: [0, .25, 0], size: [.52, .42, .36], color: '#6b4327' }, { at: [0, .02, 0], size: [.4, .05, .3], color: '#2a1a10' },
     { at: [.12, .6, 0], size: [.015, .32, .015], color: '#b9b9b9', tilt: -.5 }, { at: [-.12, .6, 0], size: [.015, .32, .015], color: '#b9b9b9', tilt: .5 }]), wool);
@@ -142,7 +143,7 @@ export function createPuzzles(phone: boolean) {
     const dt = Math.min(.1, (now - drawn) / 1000);
     drawn = now;
     turned = Math.max(0, Math.min(1, turned + (puzzle.tv === 'adverts' ? dt : -dt) / .3));
-    bust.rotation.y = GRANNY.turn * turned * turned * (3 - 2 * turned);
+    bust.rotation.y = puzzle.granny.look * turned * turned * (3 - 2 * turned);
   }
 
   let puzzle: PuzzleView | undefined, secret: SecretView | null = null, laid = '', marked = '';

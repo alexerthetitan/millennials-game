@@ -170,15 +170,21 @@ export interface StairsView {
 export type PuzzleView = { knows: Character[] } & (
   /** `toys`: x, z, x, z… in centimetres. Which of them squeak is a secret. */
   { kind: 'toys'; toys: number[] }
-  /** Bunica's TV: her show, a moment's warning, or the adverts (she turns around). `since`: the tick it began. */
-  | { kind: 'adverts'; tv: 'show' | 'warn' | 'adverts'; since: number }
+  /** M-049, Bunica's TV: her show, the warning (the advert is on, the lamp fails), or the adverts in the dark; `since`: the
+   *  tick it began. `film`: the show or the advert was at second `from` at tick `at`. `takes`: which neck crack, which
+   *  voice and which laugh. `bolted`: she holds the living room's door shut. */
+  | { kind: 'adverts'; tv: 'show' | 'warn' | 'adverts'; since: number; film: { at: number; from: number };
+    granny: GrannyView; takes: [number, number, number]; bolted?: true }
   /** The padlock: open for good once the code was right; after a wrong one it takes no code until tick `wait`. */
   | { kind: 'lock'; open: boolean; wait?: number });
+/** Where Bunica stands and what she does since tick `since`. `yaw`: atan2(dx, dz) of the way she faces. `look`: how far to
+ *  her left her head turns in these adverts (radians). */
+export interface GrannyView { act: 'sit' | 'stand' | 'chase' | 'slam' | 'back' | 'down'; since: number; x: number; z: number; yaw: number; look: number }
 /** `hurry`: it brought Sebi closer. */
 export interface MistakeView { n: number; kind: PuzzleView['kind']; x: number; z: number; tick: number; hurry?: boolean }
-/** M-042: what this phone alone knows. `squeaky`: indices into the toys; `at`: the tick the adverts start (or end, while
- *  they run); `digits`: the ones this phone sees, on the wall of `room`, `place` 1 to 3 in the code. */
-export type SecretView = { kind: 'toys'; squeaky: number[] } | { kind: 'adverts'; at: number }
+/** M-042: what this phone alone knows (nobody knows more about Bunica, M-049). `squeaky`: indices into the toys;
+ *  `digits`: the ones this phone sees, on the wall of `room`, `place` 1 to 3 in the code. */
+export type SecretView = { kind: 'toys'; squeaky: number[] }
   | { kind: 'lock'; digits: { room: RoomId; place: number; digit: number }[] };
 export interface AditaView {
   place: AditaPlace;

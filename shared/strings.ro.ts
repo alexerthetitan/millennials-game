@@ -168,19 +168,14 @@ export const stairwell = {
   quiet: 'Papuci în picioare: nu te aude 30 s',
   /** M-042, on the TV: who knows, never what. */
   knows: { toys: (names: string[]) => names.join(' și ') + (names.length > 1 ? ' văd' : ' vede') + ' drumul',
-    adverts: (names: string[]) => names.join(' și ') + (names.length > 1 ? ' știu' : ' știe') + ' când vin reclamele',
     lock: (names: string[]) => (names.length > 2 ? names.slice(0, -1).join(', ') + ' și ' + names.at(-1) : names.join(' și ')) + (names.length > 1 ? ' văd cifrele' : ' vede cifrele') },
   /** M-042, on the phones: what only this one sees, and what the others go by. */
   mine: { toys: 'Cerc roșu = jucăria chițăie. Doar tu vezi!', toysSolo: 'Cerc roșu = jucăria chițăie',
-    show: (s: number) => 'Reclame în ' + s + ' s', adverts: (s: number) => 'Reclame! Nu mișcați încă ' + s + ' s',
     lock: (rooms: string[]) => (rooms.length > 1 ? 'Vezi cifre în: ' : 'Vezi o cifră în: ') + rooms.join(', ') },
   /** M-046: a ghost's phone sees it all, and can only say it out loud; the TV says that they know. */
   ghosts: { toys: 'Cerc roșu = jucăria chițăie. Spune-le!', lock: (digits: string[]) => 'Codul lacătului: ' + digits.join('  ') },
   ghostsKnow: 'Fantomele știu și ele',
-  others: { lock: 'Codul are 3 cifre, pe pereți', toys: 'Unele jucării chițăie', adverts: 'La reclame, nimeni nu mișcă în Sufragerie' },
-  freeze: 'Reclame! Nu mișcați',
-  /** On her TV, in the adverts. */
-  advert: ['REDUCERI', '-50%'],
+  others: { lock: 'Codul are 3 cifre, pe pereți', toys: 'Unele jucării chițăie' },
   mistakes: { toys: 'Chiț!', adverts: 'Bunica: Cine-i acolo?', lock: 'Cod greșit!' },
   /** The padlock's keypad. The dots under its places are the dots by the digits on the walls. */
   keypad: { title: 'Codul lacătului', hint: 'Punctele de pe perete arată locul cifrei', wrong: 'Greșit', back: 'Șterge', close: 'Închide', digit: (n: number) => 'Cifra ' + n, open: 'Formează codul lacătului' },

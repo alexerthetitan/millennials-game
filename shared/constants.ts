@@ -143,14 +143,24 @@ export const STAIRS = { followTicks: 40 * HZ, followSoloTicks: 90 * HZ, stepsTic
  *  `hurries` times per floor (never past his last flight of steps).
  *  Toys: `toys` on the floor of the hall, `squeaky` of them squeak when a player's middle comes within `step` metres.
  *  A path always exists that stays `quiet` metres from every squeaky one (half of 0.8 m, plus a toy's own 0.1 m).
- *  Adverts: the show runs `show` seconds (min, max), `warnTicks` of warning, then `advertTicks` of adverts; moving
- *  counts after the first `graceTicks`. `lockTicks`: the padlock's rest after a wrong code. */
+ *  Adverts (M-049): GRANNY_TIMES below. `lockTicks`: the padlock's rest after a wrong code. */
 export const PUZZLE = {
   hurryTicks: 5 * HZ, hurries: 3,
   toys: 24, squeaky: 12, step: .28, quiet: .5, gap: .36,
-  show: [6, 10], warnTicks: .6 * HZ, advertTicks: 3 * HZ, graceTicks: .4 * HZ,
   lockTicks: 3 * HZ, lockReach: 1.15,
 } as const;
+/** M-049, Bunica's evening. The first adverts begin `firstTicks` after the first player walks into her living room; later
+ *  shows run `show` seconds (min, max). `warnTicks`: the advert is heard, the lamp fails; then `advertTicks` of dark, in
+ *  which moving counts after `graceTicks`. She stands up (`standTicks`), runs at `speed` m/s after whoever is nearest,
+ *  puts them out at `catch` metres, and everybody who is left after `chaseTicks`. With the room empty she has
+ *  `doorTicks` to get the door shut: `slamAt` into the slam (`slamTicks` long); it stays shut `boltTicks`. */
+export const GRANNY_TIMES = {
+  firstTicks: 5 * HZ, show: [8, 14], warnTicks: 1.2 * HZ, advertTicks: 6 * HZ, graceTicks: .4 * HZ,
+  standTicks: 1.2 * HZ, speed: Math.min(2.6, WALK_SPEED * .9), catch: .5, chaseTicks: 10 * HZ, doorTicks: 5 * HZ,
+  slamAt: .3 * HZ, slamTicks: 2.4 * HZ, backTicks: 5 * HZ, downTicks: 1.5 * HZ, boltTicks: 6 * HZ,
+} as const;
+/** Her films, seconds. `ads`: where each break of adverts begins, one after the other. */
+export const GRANNY_FILMS = { show: 141.5, ad: 20, ads: [0, 6.2, 17] } as const;
 export const REDROOM = {
   need: 3, checkTicks: 40 * HZ, checkStep: 6 * HZ, exitTicks: 3 * HZ, carrySlow: .7, ripTicks: 1.5 * HZ, reach: 1.1,
 } as const;

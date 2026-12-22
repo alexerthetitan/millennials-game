@@ -1,17 +1,18 @@
 // M-042: the puzzle of one floor of the climb. Everybody sees the floor, only some phones know what matters: `view` goes
 // to every screen, `secret` to one phone. The Room says who is there (deal), feeds it their steps (tick) and makes the
 // noise for each mistake (Slip).
-import { HZ, PUZZLE } from '../shared/constants.ts';
+import { PUZZLE } from '../shared/constants.ts';
 import { doors, FRONT_OPEN, frontDoor, roomAt, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { blocked, clearFloor, distanceTo } from '../shared/level/motion.ts';
-import { DIGIT_ROOMS, GRANNY, type Floor } from '../shared/level/stairs.ts';
+import { DIGIT_ROOMS, type Floor } from '../shared/level/stairs.ts';
 import type { Character } from '../shared/constants.ts';
 import type { MistakeView, PuzzleView, SecretView } from '../shared/protocol.ts';
+import { Adverts, type Parlour } from './granny.ts';
 import { route } from './navigation.ts';
 
 export type Slip = Pick<MistakeView, 'kind' | 'x' | 'z'>;
-/** A living, connected player this tick; `moved`: metres they walked by themselves. */
-export interface Step extends Point { character: Character; moved: number }
+/** A living, connected player this tick; `moved`: metres they walked by themselves; `held`: Sebi has them. */
+export interface Step extends Point { character: Character; moved: number; hidden?: boolean; held?: boolean }
 
 /** The hall's two ends of the walk the toys lie on: just inside the front door, and in front of the bathroom's. */
 export const TOY_WALK = { from: { x: 7.95, z: 10.05 }, to: { x: 5.85, z: 4.05 } } as const;
@@ -113,8 +114,8 @@ export function layToys(random: () => number = Math.random): { toys: Point[]; sq
 export interface Puzzle {
   /** `living`: the living, connected players. Whoever knew something and is gone hands it on. */
   deal(living: readonly Character[]): void;
-  /** One tick: the mistakes made in it. */
-  tick(now: number, players: readonly Step[]): Slip[];
+  /** One tick: the mistakes made in it. `flat`: what Bunica can do to it. */
+  tick(now: number, players: readonly Step[], flat: Parlour): Slip[];
   /** For every screen, and for one phone. */
   view(): PuzzleView;
   secret(character: Character): SecretView | null;
@@ -174,48 +175,6 @@ export class Toys implements Puzzle {
     return character === this.owner.who ? this.all() : null;
   }
   all(): SecretView { return { kind: 'toys', squeaky: [...this.squeaky] }; }
-}
-
-/** Floor 2: Bunica watches her show; in the adverts she turns around, and nobody may move in the living room. One phone
- *  sees the seconds left. */
-export class Adverts implements Puzzle {
-  private readonly owner: Owner;
-  private readonly random: () => number;
-  private tv: 'show' | 'warn' | 'adverts' = 'show';
-  private since: number;
-  private until: number;
-  /** She calls out once per break. */
-  private called = false;
-
-  constructor(now: number, random: () => number = Math.random) {
-    this.owner = new Owner(random);
-    this.random = random;
-    this.since = now;
-    this.until = now + this.show();
-  }
-  private show() { const [a, b] = PUZZLE.show; return Math.round((a + this.random() * (b - a)) * HZ); }
-
-  deal(living: readonly Character[]) { this.owner.deal(living); }
-
-  tick(now: number, players: readonly Step[]): Slip[] {
-    if (now >= this.until) {
-      this.since = now;
-      if (this.tv === 'show') { this.tv = 'warn'; this.until = now + PUZZLE.warnTicks; }
-      else if (this.tv === 'warn') { this.tv = 'adverts'; this.until = now + PUZZLE.advertTicks; this.called = false; }
-      else { this.tv = 'show'; this.until = now + this.show(); }
-    }
-    if (this.tv !== 'adverts' || this.called || now - this.since < PUZZLE.graceTicks) return [];
-    // A real step: not the last centimetre of sliding along a wall.
-    if (!players.some((p) => p.moved > .01 && roomAt(p) === 'living')) return [];
-    this.called = true;
-    return [{ kind: 'adverts', x: GRANNY.x, z: GRANNY.z }];
-  }
-
-  view(): PuzzleView { return { kind: 'adverts', knows: this.owner.list, tv: this.tv, since: this.since }; }
-  secret(character: Character): SecretView | null {
-    return character === this.owner.who ? this.all() : null;
-  }
-  all(): SecretView { return { kind: 'adverts', at: this.until + (this.tv === 'show' ? PUZZLE.warnTicks : 0) }; }
 }
 
 /** Floor 3: the key is behind a padlock. Its three digits are on the walls of three rooms, each seen by one phone only. */

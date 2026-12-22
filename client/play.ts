@@ -835,6 +835,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // A barricaded door does not open for anyone while the boards hold.
     if (selected?.kind === 'door' && selected.id === BARRICADE_DOOR
       && latest.items?.builds.some((b) => b.id === 'barricade' && b.until !== undefined && !b.done)) selected = undefined;
+    // M-049: nor the one Bunica holds shut.
+    if (selected?.kind === 'door' && selected.id === 'living' && latest.stairs?.puzzle?.kind === 'adverts' && latest.stairs.puzzle.bolted) selected = undefined;
     action = held || ghost || hidden ? undefined : itemAction(selected, player);
     // A picked item used where you stand: no outline (a part goes into the spot it names).
     if (action?.kind === 'item') selected = undefined;

@@ -10,10 +10,21 @@ export const FLOORS: readonly Floor[] = [
   { id: 'bunica', item: 'bunica', spawns: ['coffeeTable'] },
   { id: 'gore', item: 'boiler', spawns: ['shoeCabinet2'] },
 ];
-/** M-042, floor 2: Bunica on her chair in the living room, facing her TV on the coffee table, her back to the door. `id`:
- *  in the round's `closed` list while she sits there (nobody walks through her). `turn`: how far she turns to face the
- *  door during the adverts (radians). */
-export const GRANNY = { id: 'bunica:chair', x: 10.08, z: 2.85, box: { x: 9.83, z: 2.6, w: .5, d: .5 }, tv: { x: 10.31, z: 1.97, y: .45 }, turn: 2.36 } as const;
+/** M-049, floor 2: Bunica's armchair in the living room, her old TV on its stand, the place she slams the door from. She
+ *  faces +z in her own file, so `yaw` = atan2(dx, dz) of the way she looks. The door is 63 degrees to her left: whoever
+ *  stands in it sees her face from the side.
+ *  `id` and `set.id` are in the round's `closed` list while the thing is solid (the chair is not while she is up).
+ *  `stand`: her feet once she has stood up, `reach` in front of the chair's middle. */
+const CHAIR = { x: 10.65, z: 3.05 }, SET = { x: 9.2, z: 2.15 }, REACH = .25;
+const look = { x: SET.x - CHAIR.x, z: SET.z - CHAIR.z }, far = Math.hypot(look.x, look.z);
+export const GRANNY = {
+  id: 'bunica:chair', ...CHAIR, yaw: Math.atan2(look.x, look.z), reach: REACH, box: { x: 10.23, z: 2.63, w: .84, d: .84 },
+  stand: { x: CHAIR.x + look.x / far * REACH, z: CHAIR.z + look.z / far * REACH },
+  /** Turned between her and the door: the picture is seen on the way in too. `y`: the top of its stand. */
+  set: { id: 'bunica:tv', ...SET, yaw: Math.atan2(.5, .86), y: .5, box: { x: 8.93, z: 1.88, w: .54, d: .54 } },
+  /** In front of the living room's door, facing it: her left hand reaches the leaf by its handle. */
+  post: { x: 8, z: 3.98, yaw: 0 },
+} as const;
 /** M-042, floor 3: the cupboard with the padlock (a container id), and the rooms whose wall may hold a digit of its code:
  *  not the hall, where the cupboard is, nor Andrei's, behind the red door, nor the two farthest ones (the climb must not
  *  get longer). */

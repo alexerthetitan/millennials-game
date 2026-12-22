@@ -3,6 +3,7 @@ import { ThermalRound } from './thermal.ts';
 import { radiatorStand, seatGranny, tvStand } from './navigation.ts';
 import { Items } from './items.ts';
 import { Lock, puzzleOf, type Puzzle, type Slip } from './puzzles.ts';
+import { Adverts, type Parlour } from './granny.ts';
 import { Notebook } from './notebook.ts';
 import { Advice, Ballot, type Reason } from './vote.ts';
 import { Director } from './horror.ts';
@@ -282,6 +283,9 @@ export class Room {
       }
       // Their bag too (review M-027): a build part must not vanish with a phone that dropped.
       if (this.playing) this.spill(match[1]);
+      // M-049: nobody stands in Bunica's room without a phone: back in the hall, whatever she does meanwhile.
+      if (this.playing && this.climb?.puzzle instanceof Adverts && !match[1].ghost && roomAt(match[1].pose) === 'living'
+        && this.sebi?.frozen() !== match[1].character) this.putOut(match[1]);
       // M-042: what this phone alone knew goes to another one at once.
       this.confide();
       if (this.waiting) match[1].droppedAt = this.now() - silent;
@@ -665,7 +669,7 @@ export class Room {
       if (this.water.has(tap.id)) this.water.delete(tap.id);
       else this.water.set(tap.id, this.round.elapsed);
     }
-    if (kind !== 'door' || !door || (this.round.act === 3 && door === RED.door) || this.locked.includes(door)) return;
+    if (kind !== 'door' || !door || (this.round.act === 3 && door === RED.door) || this.locked.includes(door) || this.bolted.includes(door)) return;
     // M-032: with the front door open, Sebi's door stays shut from the hall: the way home is up the stairs.
     if (this.climb?.floor === 0 && door === 'sebi' && roomAt(player.pose) !== 'sebi') return;
     if (this.closed.includes(door)) {
@@ -736,8 +740,8 @@ export class Room {
     this.director.tick({
       now, act: this.round.act, hunting: this.sebi.hunting || this.sebi.aloft, sebiRoom: this.sebi.room,
       eyes: [...this.sessions.values()].filter((s) => s.character && s.socket && !s.ghost && !s.hidden).map((s) => s.pose),
-      closed: this.closed, stuck: this.locked,
-      tvOn: this.items.tvSince !== undefined || this.closed.includes(GRANNY.id),
+      closed: this.closed, stuck: [...this.locked, ...this.bolted],
+      tvOn: this.items.tvSince !== undefined || this.closed.includes(GRANNY.set.id),
       // A pile of its own never pushes a player's pile out (the cap): only with room to spare (review M-029).
       clothesInHall: this.clothes.length >= LURE.piles || this.clothes.some((pile) => roomAt(pile) === 'hall'),
       pile: freeNear(landmarks.patrol.hall, this.closed), tvAt: tvStand(),
@@ -757,6 +761,12 @@ export class Room {
     return barricade.until !== undefined && barricade.until > this.round.elapsed ? [BARRICADE_DOOR] : [];
   }
 
+  /** M-049: the door Bunica holds shut. Not for Sebi: he opens it. */
+  private get bolted(): string[] {
+    const puzzle = this.climb?.puzzle;
+    return puzzle instanceof Adverts && puzzle.bolted ? ['living'] : [];
+  }
+
   /** A new furniture layout was applied (M-025 step 0): nobody may be left inside a piece that now stands there. */
   relayout() {
     // What lies in the furniture moves with it (M-027).
@@ -770,7 +780,7 @@ export class Room {
 
   tick() {
     if (this.phase !== 'playing') return;
-    seatGranny(this.closed.includes(GRANNY.id));
+    seatGranny(this.closed);
     const held = { character: this.sebi?.frozen() };
     // From the flip until the thermostat hangs on Sebi's wall again nothing heats, and the flat slowly cools.
     const away = this.round.act === 3 && this.red.thermostat !== 'hung';
@@ -1091,7 +1101,8 @@ export class Room {
       this.clothes = [];
       this.items = new Items(Math.random, theme ? { [theme.item]: theme.spawns } : {});
       // M-042: Bunica sits in front of her own TV. The flat's stays off: it would call Sebi in there.
-      if (theme?.id === 'bunica') this.closed.push(GRANNY.id);
+      // M-049: and her lamp is on, the only one on the climb.
+      if (theme?.id === 'bunica') { this.closed.push(GRANNY.id, GRANNY.set.id); this.lamp(true); }
     }
     this.tvBy = undefined;
     let n = 0;
@@ -1117,6 +1128,52 @@ export class Room {
     const session = this.find(socket)?.[1], c = this.climb;
     if (this.phase !== 'playing' || !session?.character || !c?.puzzle || c.scare) return null;
     return session.ghost ? c.puzzle.all() : c.puzzle.secret(session.character);
+  }
+
+  // ── M-049: Bunica ──────────────────────────────────────────────────────────────────────────────────────────────
+  private lamp(on: boolean) { if (this.dark.includes('living') === on) this.dark = [...this.dark.filter((id) => id !== 'living'), ...on ? [] : ['living']]; }
+  /** What she can do to the flat (server/granny.ts decides when). */
+  private readonly parlour: Parlour = ((room: Room) => ({
+    get closed() { return room.closed; },
+    lamp: (on) => room.lamp(on),
+    chair: (solid) => {
+      room.closed = room.closed.filter((id) => id !== GRANNY.id);
+      if (!solid) return;
+      room.closed.push(GRANNY.id);
+      // Whoever stood in its place meanwhile stands beside it.
+      for (const s of room.sessions.values()) if (s.character && !s.hidden) Object.assign(s.pose, freeNear(s.pose, room.closed));
+      const he = room.sebi?.snapshot();
+      if (he && blocked(he, room.closed)) room.sebi!.place(freeNear(he, room.closed));
+    },
+    out: (who) => { for (const s of room.sessions.values()) if (s.character === who) room.putOut(s); },
+    slam: () => room.shutOut(),
+    open: () => { room.closed = room.closed.filter((id) => id !== 'living'); },
+  }))(this);
+
+  /** Into the hall, in front of the living room's door: nothing else happens to them. */
+  private putOut(player: Session) {
+    const others = [...this.sessions.values()].filter((s) => s !== player && s.character && !s.ghost && !s.hidden).map((s) => s.pose);
+    const he = this.sebi?.snapshot(), leaf = doors.find((door) => door.id === 'living')!.box, from = { x: leaf.x + leaf.w / 2, z: leaf.z + leaf.d + .5 };
+    if (he) others.push(he);
+    let best: Point | undefined, near = Infinity;
+    for (let x = from.x - 1.6; x <= from.x + 1.6; x += .1) for (let z = from.z - .3; z <= from.z + 2; z += .1) {
+      const at = { x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100 }, d = Math.hypot(at.x - from.x, at.z - from.z);
+      if (d < near && roomAt(at) === 'hall' && distanceTo(at, leaf) > RADIUS + .05 && !blocked(at, this.closed) && !throughWall(at, { ...from, w: 0, d: 0 })
+        && others.every((o) => Math.hypot(o.x - at.x, o.z - at.z) >= 2 * RADIUS)) { best = at; near = d; }
+    }
+    player.pose = { ...best ?? freeNear(from, this.closed), yaw: player.pose.yaw };
+    player.hidden = player.slipped = player.checked = player.valve = player.input = undefined;
+    player.moved = 0;
+  }
+
+  /** Bunica at the door: out with everybody who is in the room or in the doorway, and shut. False when Sebi stands in it
+   *  or has somebody in there: she tries again. */
+  private shutOut() {
+    const leaf = doors.find((door) => door.id === 'living')!.box, held = this.sebi?.frozen();
+    const there = [...this.sessions.values()].filter((s) => s.character && !s.ghost && (roomAt(s.pose) === 'living' || !s.hidden && distanceTo(s.pose, leaf) < RADIUS + .02));
+    if (there.some((s) => s.character === held)) return false;
+    for (const s of there) this.putOut(s);
+    return this.closed.includes('living') || this.slamDoor('living');
   }
 
   /** The padlock's keypad, on the phone of someone who stands at it (not while Sebi has them or is after them). */
@@ -1163,7 +1220,7 @@ export class Room {
       this.confide();
       const held = this.sebi?.frozen();
       for (const slip of c.puzzle.tick(now, living.map((s) => ({ character: s.character!, x: s.pose.x, z: s.pose.z,
-        moved: s.character === held || s.hidden ? 0 : s.moved ?? 0 })))) this.slip(slip);
+        moved: s.character === held || s.hidden ? 0 : s.moved ?? 0, hidden: !!s.hidden, held: s.character === held })), this.parlour)) this.slip(slip);
     }
     if (c.floor !== HOME || this.red.thermostat !== 'hung') return;
     // Not while he is on the stairs or in the doorway, nor while he has someone (he may be walking them in).

@@ -47,13 +47,15 @@ const width = Math.ceil(Math.max(...[...walls, ...landingWalls].map((r) => r.x +
 const height = Math.ceil(Math.max(...[...walls, ...landingWalls].map((r) => r.z + r.d)) / step);
 const point = (index: number) => ({ x: index % width * step, z: Math.floor(index / width) * step });
 const walkable = new Uint8Array(width * height);
-let seated = false;
-const fillWalkable = () => { const closed = seated ? [FRONT_OPEN, GRANNY.id] : [FRONT_OPEN]; for (let i = 0; i < walkable.length; i++) walkable[i] = Number(!blocked(point(i), closed)); };
+let parlour = '';
+const fillWalkable = () => { const closed = [FRONT_OPEN, ...parlour.split(',')]; for (let i = 0; i < walkable.length; i++) walkable[i] = Number(!blocked(point(i), closed)); };
 fillWalkable();
-/** M-042: is Bunica on her chair? A Room says so at the start of each of its ticks: every path of that tick goes round her. */
-export function seatGranny(on: boolean) {
-  if (on === seated) return;
-  seated = on;
+/** M-042: Bunica's armchair and her TV, while they are in the round's `closed` list. A Room says so at the start of each of
+ *  its ticks: every path of that tick goes round them. */
+export function seatGranny(closed: readonly string[]) {
+  const now = [GRANNY.id, GRANNY.set.id].filter((id) => closed.includes(id)).join();
+  if (now === parlour) return;
+  parlour = now;
   fillWalkable();
 }
 // A furniture layout (F2 editor) moves colliders: Sebi's grid and sight lines follow.

@@ -249,17 +249,6 @@ export const SOUNDS = {
     sweep(ctx, out, at + .15, 1700, 800, .2, .42, 'triangle');
     grit(ctx, out, at, .3, 2600, .1);
   } },
-  /** M-042: Bunica's TV: people talking low, the jingle right before the adverts; and Bunica: "hm?". Drawn here too. */
-  tvShow: { mix: 'house', synth(ctx, out, at) {
-    for (let i = 0; i < 9; i++) grit(ctx, out, at + i * .2 + (i % 3) * .03, .16, [420, 610, 350, 760, 500][i % 5], .22);
-  } },
-  advertJingle: { mix: 'events', synth(ctx, out, at) {
-    [784, 988, 1175, 1568].forEach((f, i) => { ring(ctx, out, at + i * .12, f, .3, .4); sweep(ctx, out, at + i * .12, f / 2, f / 2, .16, .1, 'square'); });
-  } },
-  grannyCall: { mix: 'events', synth(ctx, out, at) {
-    sweep(ctx, out, at, 170, 210, .22, .4, 'sawtooth');
-    sweep(ctx, out, at + .26, 200, 340, .4, .45, 'sawtooth');
-  } },
   /** M-042: the padlock: a wrong code rattles against the doors, the right one clicks open. */
   lockRattle: { mix: 'events', synth(ctx, out, at) {
     for (let i = 0; i < 5; i++) { grit(ctx, out, at + i * .07, .06, 2300 - i * 150, .5); thump(ctx, out, at + i * .07, 210, 120, .06, .45); }
