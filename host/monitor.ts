@@ -340,7 +340,8 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       focus = nextFocus(state, rooms, focus, now);
       canvas.dataset.focus = String(focus.index);
       for (const [index] of cameras.entries()) {
-        if (offscreen && !full && (index + frames) % quality.stride) continue;
+        const stride = index !== focus.index && chosen.name === 'webgpu' ? quality.others ?? quality.stride : quality.stride;
+        if (offscreen && !full && (index + frames) % stride) continue;
         world.showRoom(feeds[index].id);
         if (guest) {
           // One camera is enough for the shaders; its lamp must be on for the shadow's (too faint to see).

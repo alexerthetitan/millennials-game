@@ -8,8 +8,8 @@
 // picture in their target.
 import * as THREE from 'three/webgpu';
 import {
-  acesFilmicToneMapping, agxToneMapping, float, metalness, mix, mrt, normalView, output, packNormalToRGB, pass, roughness, sample, saturation, texture,
-  uniform, unpackRGBToNormal, uv, vec2, vec4, velocity,
+  acesFilmicToneMapping, agxToneMapping, float, fract, metalness, mix, mrt, normalView, output, packNormalToRGB, pass, rand, roughness, sample, saturation, texture,
+  time, uniform, unpackRGBToNormal, uv, vec2, vec4, velocity,
 } from 'three/tsl';
 import { ao } from 'three/examples/jsm/tsl/display/GTAONode.js';
 import { bloom } from 'three/examples/jsm/tsl/display/BloomNode.js';
@@ -36,6 +36,8 @@ export const GPU_POST = {
   grade: { saturation: 1.05, vignette: .3, newSaturation: 1, newVignette: .1 },
   /** Unsharp-mask weight after TAA. */
   sharpen: .18,
+  /** M-040, acts 1-2: the camera's grain, in steps of the shown picture (0…1): just enough to break the smooth walls. */
+  grain: .014,
 };
 
 export async function createGpuRenderer(canvas: HTMLCanvasElement) {
@@ -216,7 +218,9 @@ export function createGpuWall(renderer: THREE.WebGPURenderer, scene: THREE.Scene
     // act 3 (tone.ts does the same on WebGL). Both are in the shader, a uniform picks.
     const light: AnyNode = (vec4 as AnyNode)(result).toVar();
     const shown: AnyNode = (mix as AnyNode)(acesFilmicToneMapping(light.rgb, float(1)), agxToneMapping(light.rgb, float(EXPOSURE)), newLook);
-    screenPipeline = new THREE.RenderPipeline(renderer, (vec4 as AnyNode)(shown, 1).renderOutput(THREE.NoToneMapping, THREE.SRGBColorSpace));
+    const seen: AnyNode = (vec4 as AnyNode)(shown, 1).renderOutput(THREE.NoToneMapping, THREE.SRGBColorSpace).toVar();
+    const grain: AnyNode = (rand as AnyNode)(uv().add(fract(time.mul(7.3)))).sub(.5).mul(GPU_POST.grain).mul(newLook).mul(grade);
+    screenPipeline = new THREE.RenderPipeline(renderer, (vec4 as AnyNode)(seen.rgb.add(grain), 1));
     screenPipeline.outputColorTransform = false;
   }
   function configure(quality: Quality, list: readonly Region[], width: number, height: number) {

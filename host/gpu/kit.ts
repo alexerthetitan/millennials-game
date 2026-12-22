@@ -63,6 +63,9 @@ function boxProjected(box: ProbeBox) {
 /** M-040, acts 1-2: the bake has the lamp's light already, so the key light only takes light away from a baked surface
  *  where something that moves stands in it (the WebGL path does the same: model.ts keyShades). In the old picture it
  *  adds its light, as before. `newLook` is a uniform: the flip compiles nothing. */
+/** The lamps' reflection in acts 1-2: a ball of `radius` metres, `gain` times the key's candela (which was set for the
+ *  floor's light, not for looking at the lamp), its warm colour `white` of the way back to white, as a bulb looks. */
+const LAMP = { radius: .25, gain: 4, white: .6 };
 class ShadedByKey extends THREE.PhysicalLightingModel {
   shade: AnyNode = null;
   direct(data: AnyNode, builder: AnyNode) {
@@ -82,9 +85,23 @@ class ShadedByKey extends THREE.PhysicalLightingModel {
       this.shade = float(1).sub(share.mul(newLook).mul(seen.oneMinus())).toVar();
     }
     // Its highlight stays (the lamp's reflection on a floor); its diffuse light is in the bake.
-    const { directDiffuse } = data.reflectedLight, before = directDiffuse.toVar();
-    super.direct(data, builder);
+    const { directDiffuse, directSpecular } = data.reflectedLight, before = directDiffuse.toVar();
+    if (!lightNode?.baseColorNode) {
+      super.direct(data, builder);
+      directDiffuse.assign(mix(directDiffuse, before, newLook));
+      return;
+    }
+    // A lamp is not a point: towards the mirror ray, the nearest point of a ball LAMP.radius wide (Karis's representative
+    // point), so a floor shows a soft patch as large as in the reference pictures, not a small orange dot.
+    const shine = directSpecular.toVar(), to: AnyNode = lightNode.getLightVector(builder);
+    const mirror = positionViewDirection.negate().reflect(normalView), off = mirror.mul(to.dot(mirror)).sub(to);
+    const near = to.add(off.mul(off.length().max(1e-4).reciprocal().mul(LAMP.radius).min(1)));
+    super.direct({ ...data, lightDirection: (mix as AnyNode)(to, near, newLook).normalize() }, builder);
     directDiffuse.assign(mix(directDiffuse, before, newLook));
+    const alpha = roughness.mul(roughness).max(1e-3), wide = alpha.add(float(LAMP.radius / 2).div(to.length())).min(1);
+    const white = mix(vec3(1), dot(data.lightColor, vec3(1 / 3)).div(data.lightColor.max(1e-5)), LAMP.white);
+    const lamp = directSpecular.sub(shine).mul(alpha.div(wide).pow(2)).mul(white).mul(LAMP.gain);
+    directSpecular.assign(mix(directSpecular, shine.add(lamp), newLook));
   }
   indirectDiffuse(builder: AnyNode) {
     super.indirectDiffuse(builder);

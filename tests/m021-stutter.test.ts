@@ -24,10 +24,11 @@ test('auto preset reads frame times, not just mean fps', () => {
   assert.equal(shouldStepDown([30, 30]), false, 'too few frames to judge');
 });
 
-test('presets: high draws every feed every frame with post; lower ones draw half the feeds per frame', () => {
+test('presets: high draws the focused feed every frame with post; lower ones draw half the feeds per frame', () => {
   assert.deepEqual([QUALITIES.high.stride, QUALITIES.medium.stride, QUALITIES.low.stride], [1, 2, 2]);
+  assert.deepEqual([QUALITIES.high.others, QUALITIES.medium.others, QUALITIES.low.others], [2, undefined, undefined], 'M-040: WebGPU, feeds out of focus');
   const monitor = readFileSync('host/monitor.ts', 'utf8');
-  assert.match(monitor, /offscreen && !full && \(index \+ frames\) % quality\.stride/, 'skipped feeds keep last frame; all redraw after a resize');
+  assert.match(monitor, /offscreen && !full && \(index \+ frames\) % stride\) continue/, 'skipped feeds keep last frame; all redraw after a resize');
   assert.match(monitor, /world\.prepare\(renderer, cameras\[0\]/, 'shaders and lightmaps upload before the round');
   assert.match(monitor, /matrixWorldAutoUpdate = false/);
 });

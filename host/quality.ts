@@ -8,12 +8,14 @@ export interface Quality {
   /** 1: every feed every frame. 2: half the feeds each frame (each camera at half the screen's rate, like real
    *  30 fps security footage), which halves the CPU cost of the wall on a weak laptop (M-021). */
   stride: 1 | 2;
+  /** M-040: the same for the feeds out of focus on the WebGPU wall alone, so the focused one keeps the screen's rate. */
+  others?: 1 | 2;
   lower?: Quality;
 }
 
 const low: Quality = { name: 'low', scale: .6, post: false, stride: 2 };
 const medium: Quality = { name: 'medium', scale: .8, post: false, stride: 2, lower: low };
-const high: Quality = { name: 'high', scale: 1, post: true, stride: 1, lower: medium };
+const high: Quality = { name: 'high', scale: 1, post: true, stride: 1, others: 2, lower: medium };
 
 /** Auto preset (M-021): step down when a 3 s window has p95 frame time over this many ms or runs under MIN_FPS.
  *  22 ms, not 20: a 50 Hz TV's vsync alone gives 20 ms frames. Never back up mid-round, so presets never flap. */
