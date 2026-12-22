@@ -4,7 +4,7 @@
 // studio — and go dark with the switch (hunt-1 A10, A24, A25, A29: floor glare and light leaking with lights off).
 import * as THREE from 'three';
 import { rooms, WALL_HEIGHT, type RoomId } from './apartment.ts';
-import { GLOSS, fill, oldLook } from './look.ts';
+import { GLOSS, fill, oldLook, TONE } from './look.ts';
 
 export const PROBE_HEIGHT = 1.3;
 export const PROBE_SIZE = 128;
@@ -13,9 +13,20 @@ export interface ProbeBox { position: THREE.Vector3; min: THREE.Vector3; max: TH
 
 /** Probe spots moved off the area's middle: bath 2's middle is 12 cm from the shower cabin, whose wall then filled
  *  every reflection (the mirror showed one flat tan slab). x, z in metres. */
-export const PROBE_SPOT: Partial<Record<RoomId, readonly [number, number]>> = { bath2: [5.55, 10.85],
-  // M-040: in front of the mirror on the hall's divider: from the middle of the hall it showed only itself, black.
-  hall: [6.85, 5.5] };
+export const PROBE_SPOT: Partial<Record<RoomId, readonly [number, number]>> = { bath2: [5.55, 10.85] };
+/** M-040, acts 1-2: in front of the mirror on the hall's divider: from the middle of the hall it showed only itself,
+ *  black. Act 3 and ?look=old keep the middle, so such a room has a second pair of probes. */
+const NEW_SPOT: Partial<Record<RoomId, readonly [number, number]>> = { hall: [6.85, 5.5] };
+/** Where each room's probe stands now; every material's uniform holds this very vector. */
+const spots = new Map<RoomId, THREE.Vector3>();
+function spotOf(room: RoomId, fresh: boolean) {
+  const areas = rooms.find((r) => r.id === room)!.areas, area = areas.reduce((a, b) => (b.w * b.d > a.w * a.d ? b : a));
+  return (fresh ? NEW_SPOT[room] : undefined) ?? PROBE_SPOT[room] ?? [area.x + area.w / 2, area.z + area.d / 2] as const;
+}
+/** The reflections look from the spot their probe was taken at (model.ts setDark: at every flip and switch). */
+export function aimProbes() {
+  for (const [room, at] of spots) { const [x, z] = spotOf(room, !!TONE.value); at.set(x, PROBE_HEIGHT, z); }
+}
 
 /** The room's box for parallax correction and the probe's spot in its middle. L-shaped rooms (the hall) use their
  *  biggest area: its walls are where most of its reflections land. */
@@ -24,8 +35,9 @@ export function probeBox(room: RoomId): ProbeBox {
   const area = areas.reduce((a, b) => (b.w * b.d > a.w * a.d ? b : a));
   const min = new THREE.Vector3(area.x, 0, area.z);
   const max = new THREE.Vector3(area.x + area.w, WALL_HEIGHT, area.z + area.d);
-  const [x, z] = PROBE_SPOT[room] ?? [area.x + area.w / 2, area.z + area.d / 2];
-  const position = new THREE.Vector3(x, PROBE_HEIGHT, z);
+  const [x, z] = spotOf(room, !!TONE.value);
+  const position = spots.get(room) ?? new THREE.Vector3();
+  spots.set(room, position.set(x, PROBE_HEIGHT, z));
   return { position, min, max };
 }
 
@@ -35,14 +47,17 @@ export const PROBE_PARALLAX = /* glsl */ `
 uniform vec3 probePosition;
 uniform vec3 probeMin;
 uniform vec3 probeMax;
+uniform float probeInside;
 varying vec3 vProbeWorld;
 vec3 probeParallax( vec3 r ) {
+  // M-040, acts 1-2: what hangs outside the box (the hall's mirror) looks from its edge (kit.ts boxProjected).
+  vec3 at = mix( vProbeWorld, clamp( vProbeWorld, probeMin, probeMax ), probeInside );
   vec3 d = mix( r, vec3( 1e-5 ), step( abs( r ), vec3( 1e-5 ) ) );  // no division by an exact zero component
-  vec3 hitMax = ( probeMax - vProbeWorld ) / d;
-  vec3 hitMin = ( probeMin - vProbeWorld ) / d;
+  vec3 hitMax = ( probeMax - at ) / d;
+  vec3 hitMin = ( probeMin - at ) / d;
   vec3 far = max( hitMax, hitMin );
   float t = min( min( far.x, far.y ), far.z );
-  return normalize( vProbeWorld + r * max( t, 0.0 ) - probePosition );
+  return normalize( at + r * max( t, 0.0 ) - probePosition );
 }
 `;
 
@@ -51,6 +66,7 @@ export function boxProject(shader: THREE.WebGLProgramParametersWithUniforms, box
   shader.uniforms.probePosition = { value: box.position };
   shader.uniforms.probeMin = { value: box.min };
   shader.uniforms.probeMax = { value: box.max };
+  shader.uniforms.probeInside = TONE;
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', '#include <common>\nvarying vec3 vProbeWorld;')
     .replace('#include <project_vertex>', '#include <project_vertex>\nvProbeWorld = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
@@ -102,6 +118,7 @@ export function phoneReflect(shader: THREE.WebGLProgramParametersWithUniforms, b
   shader.uniforms.probePosition = { value: box.position };
   shader.uniforms.probeMin = { value: box.min };
   shader.uniforms.probeMax = { value: box.max };
+  shader.uniforms.probeInside = TONE;
   shader.uniforms.probeBlur = { value: blur };
   shader.uniforms.probeFresnel = { value: fresnel };
   const vertex = '#include <envmap_vertex>';
@@ -122,11 +139,11 @@ export function phoneReflect(shader: THREE.WebGLProgramParametersWithUniforms, b
       .replace(reflect, `vec3 probeView = normalize( vProbeWorld - cameraPosition );
 		// Face normal from the screen-space derivatives of the world position, turned toward the viewer.
 		vec3 probeN = normalize( cross( dFdx( vProbeWorld ), dFdy( vProbeWorld ) ) );
-		if ( dot( vProbeNormal, vProbeNormal ) > 1e-6 ) probeN = normalize( vProbeNormal );
+		if ( newLook > 0.5 && dot( vProbeNormal, vProbeNormal ) > 1e-6 ) probeN = normalize( vProbeNormal );
 		probeN = dot( probeN, probeView ) > 0.0 ? - probeN : probeN;
 		float probeFres = mix( 1.0, 0.04 + 0.96 * pow( max( 1.0 - abs( dot( probeView, probeN ) ), 0.0 ), 5.0 ), probeFresnel );
 		vec3 reflectVec = probeParallax( reflect( probeView, probeN ) );`)
-      .replace(lookup, '// A slow phone (client/lighter.ts) drops the added shine of tiles and lacquer in acts 1-2; mirrors and metal stay.\n		vec4 envRaw = probeFresnel < 0.5 || gloss > 0.5 || newLook < 0.5 ? textureCube( envMap, envMapRotation * reflectVec, probeBlur ) : vec4( 0.0 );\n\t\tvec4 envColor = envRaw * probeFres;')
+      .replace(lookup, '// A slow phone (client/lighter.ts) drops the added shine of tiles and lacquer in acts 1-2; mirrors and metal stay.\n		vec4 envRaw = probeFresnel < 0.5 || probeMetalShare > 0.0 || gloss > 0.5 || newLook < 0.5 ? textureCube( envMap, envMapRotation * reflectVec, probeBlur ) : vec4( 0.0 );\n\t\tvec4 envColor = envRaw * probeFres;')
       .replace(/#endif\s*$/, '\toutgoingLight = mix( outgoingLight, envRaw.rgb * probeMetal, probeMetalShare * newLook );\n#endif\n'));
 }
 
@@ -136,7 +153,8 @@ export type ProbeShow = (room: RoomId | null) => void;
 
 /** `old`: the lit rooms as act 3 shows them (M-040: acts 1-2 have another look), for the fuse. */
 export type ProbeState = 'on' | 'off' | 'old';
-export type ProbeSet = Record<'on' | 'off', THREE.Texture> & { old?: THREE.Texture };
+/** `oldOff`: the dark room from act 3's spot, where that is another one (NEW_SPOT). */
+export type ProbeSet = Record<'on' | 'off', THREE.Texture> & { old?: THREE.Texture; oldOff?: THREE.Texture };
 export interface Probes {
   get(room: RoomId): ProbeSet | undefined;
   dispose(): void;
@@ -164,14 +182,17 @@ export function renderProbes(renderer: THREE.WebGLRenderer, root: THREE.Object3D
   const maps = new Map<RoomId, ProbeSet>();
   const targets: THREE.RenderTarget[] = [];
   try {
-  for (const state of oldLook() ? ['on', 'off'] as const : ['on', 'off', 'old'] as const) {
+  for (const step of oldLook() ? ['on', 'off'] as const : ['on', 'off', 'old', 'oldOff'] as const) {
+    const some = step === 'oldOff' ? ids.filter((room) => NEW_SPOT[room]) : ids, state = step === 'oldOff' ? 'off' : step;
+    if (!some.length) continue;
     stage(state);
     // Door leaves and frames at the strength the game draws them (M-025 step 1).
     scene.environmentIntensity = fill().environment;
     scene.environment = state === 'off' ? null : environment ?? null;
-    for (const room of ids) {
+    for (const room of some) {
       show?.(room);
-      camera.position.copy(probeBox(room).position);
+      const [x, z] = spotOf(room, !oldLook() && (step === 'on' || step === 'off'));
+      camera.position.set(x, PROBE_HEIGHT, z);
       camera.updateMatrixWorld(true);
       if (!shared) {
         camera.renderTarget = (used ? tools.cubeTarget(size) : first) as THREE.WebGLCubeRenderTarget;
@@ -180,9 +201,9 @@ export function renderProbes(renderer: THREE.WebGLRenderer, root: THREE.Object3D
       camera.update(renderer, scene);
       const probe = pmrem ? pmrem.fromCubemap(camera.renderTarget.texture) : camera.renderTarget;
       targets.push(probe);  // disposing only .texture would leave its framebuffer behind
-      probe.texture.name = `probe-${room}-${state}`;
+      probe.texture.name = `probe-${room}-${step}`;
       if (!maps.has(room)) maps.set(room, {} as ProbeSet);
-      maps.get(room)![state] = probe.texture;
+      maps.get(room)![step] = probe.texture;
     }
   }
   } catch (error) {

@@ -2,7 +2,8 @@
 // flicker between two looks): first the fine grain, then the shine on tiles and lacquer, then fewer pixels. The baked
 // light always stays. Only numbers change, nothing compiles.
 export const LIGHTER = {
-  /** Mean frame time over the window, ms: a little over 33.3, a phone that saves power shows 30 pictures a second. */
+  /** The middle frame time of the window, ms: a little over 33.3, a phone that saves power shows 30 pictures a second
+   *  and drops one now and then. */
   slow: 34.5, windowMs: 3000,
   /** A longer gap is not a slow frame: the page was hidden, turned or paused. */
   gap: 400,
@@ -12,19 +13,20 @@ export const LIGHTER = {
 
 /** `apply(step)`: 1 grain off, 2 shine off, 3 and 4 fewer pixels. frame(now) once a drawn frame; the step reached. */
 export function createLighter(apply: (step: number) => void) {
-  let last: number | undefined, sum = 0, frames = 0, step = 0;
+  let last: number | undefined, sum = 0, times: number[] = [], step = 0;
   const steps = 2 + LIGHTER.ratios.length;
   return {
     get step() { return step; },
     frame(now: number) {
       const dt = last === undefined ? Infinity : now - last;
       last = now;
-      if (dt > LIGHTER.gap) { sum = frames = 0; return step; }
+      if (dt > LIGHTER.gap) { sum = 0; times = []; return step; }
       sum += dt;
-      frames++;
+      times.push(dt);
       if (sum < LIGHTER.windowMs) return step;
-      if (sum / frames > LIGHTER.slow && step < steps) apply(++step);
-      sum = frames = 0;
+      if (times.sort((a, b) => a - b)[times.length >> 1] > LIGHTER.slow && step < steps) apply(++step);
+      sum = 0;
+      times = [];
       return step;
     },
   };

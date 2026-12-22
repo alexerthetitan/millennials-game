@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import type { WebGPURenderer } from 'three/webgpu';
 import {
-  boxProject, PHONE_PROBE_TOOLS, phoneReflect, probeBox, renderProbes, type ProbeBox, type ProbeState, type ProbeTools, type Probes,
+  aimProbes, boxProject, PHONE_PROBE_TOOLS, phoneReflect, probeBox, renderProbes, type ProbeBox, type ProbeState, type ProbeTools, type Probes,
 } from './probes.ts';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
@@ -296,7 +296,7 @@ export function torchPatch(shader: THREE.WebGLProgramParametersWithUniforms, roo
 		vec3 grainN = abs( cross( dFdx( vGrain ), dFdy( vGrain ) ) );
 		vec2 grainAt = grainN.y > max( grainN.x, grainN.z ) ? vGrain.xz : grainN.x > grainN.z ? vGrain.zy : vGrain.xy;
 		float grain = texture2D( grainMap, grainAt ).r - 0.5;
-		diffuseColor.rgb *= 1.0 + grain * 2.0 * weave * detail * newLook * smoothstep( 3.5, 0.8, - vTorch.z );
+		diffuseColor.rgb *= 1.0 + grain * 2.0 * weave * detail * newLook * ( 1.0 - smoothstep( 0.8, 3.5, - vTorch.z ) );
 	}`)
     .replace('#include <envmap_fragment>', `float torchDistance = length( vTorch );
 	float torchAxis = - vTorch.z / max( torchDistance, 1e-4 );
@@ -332,6 +332,7 @@ function keyShades() {
 }
 
 export const IBL_DIFFUSE = 'iblIrradiance += getIBLIrradiance( geometryNormal );';
+const ROUGH_SHARE = .32;
 function bakedOnly(material: THREE.MeshStandardMaterial, room: RoomId, door?: DoorLight) {
   const box = probeBox(room);
   material.onBeforeCompile = (shader) => {
@@ -340,7 +341,9 @@ function bakedOnly(material: THREE.MeshStandardMaterial, room: RoomId, door?: Do
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform float newLook;\n' + CURVE_PARS)
       .replace('#include <lights_fragment_begin>', 'float keyShade = 1.0;\n' + keyShades())
       .replace('#include <lights_fragment_maps>', THREE.ShaderChunk.lights_fragment_maps.replace(IBL_DIFFUSE, '')
-        .replace('lightMapTexel.rgb * lightMapIntensity', curved('lightMapTexel.rgb') + ' * lightMapIntensity * keyShade'));
+        .replace('lightMapTexel.rgb * lightMapIntensity', curved('lightMapTexel.rgb') + ' * lightMapIntensity * keyShade'))
+      // Rough paint and wood reflect a third of the room only, as on the WebGPU wall (kit.ts probeGain).
+      .replace('#include <lights_fragment_end>', `radiance *= mix( 1.0, ${ROUGH_SHARE}, newLook * smoothstep( 0.4, 0.7, material.roughness ) );\n#include <lights_fragment_end>`);
     // M-021: reflections come from the room's own probe, box-projected onto its walls (probes.ts).
     boxProject(shader, box);
     if (door) onDoor(shader, door);
@@ -1009,6 +1012,8 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
   let probes: Probes | undefined;
   let darkNow: readonly string[] = [];
   const phoneLamps = new Set(lamps.map(({ material }) => material).filter((m) => m instanceof THREE.MeshBasicMaterial));
+  /** Lamps without a glow in the model (shade()): lit in acts 1-2 only. */
+  const lateLamps = new Set(lamps.filter(({ source }) => source.userData.newGlow).map(({ material }) => material));
   function setProbe(material: THREE.MeshStandardMaterial, probe: THREE.Texture) {
     if (kit) kit.setProbe(material, probe);
     else if (material.envMap !== probe) material.envMap = probe;
@@ -1032,10 +1037,11 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
   /** A room's probe now: act 3's lit rooms (the fuse) have their own. */
   const probeOf = (room: RoomId, dark: readonly string[]) => {
     const set = probes?.get(room);
-    return dark.includes(room) ? set?.off : TONE.value ? set?.on : set?.old ?? set?.on;
+    return dark.includes(room) ? TONE.value ? set?.off : set?.oldOff ?? set?.off : TONE.value ? set?.on : set?.old ?? set?.on;
   };
   function setDark(dark: readonly string[]) {
     darkNow = dark;
+    aimProbes();
     for (const [room, materials] of byRoom) {
       const state = dark.includes(room) ? 'off' : 'on';
       const map = textures.get(`${room}-${state}`);
@@ -1050,7 +1056,7 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
       for (const material of materials) {
         const m = material as THREE.MeshBasicMaterial | THREE.MeshStandardMaterial;
         // A lit phone lamp shows its glow colour unlit (no lightmap); only a switch changes its program.
-        const target = state === 'on' && m instanceof THREE.MeshBasicMaterial && phoneLamps.has(m) ? null : map ?? null;
+        const target = state === 'on' && m instanceof THREE.MeshBasicMaterial && phoneLamps.has(m) && (!!TONE.value || !lateLamps.has(m)) ? null : map ?? null;
         // Only a lightmap appearing or going changes the shader; swapping on/off maps is a texture binding
         // (needsUpdate on every switch made WebGPU rebuild the room's render objects mid-round).
         if (m.lightMap !== target) {
@@ -1179,6 +1185,7 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
   }
 
   function dispose() {
+    grain?.dispose();
     probes?.dispose();
     picture?.dispose();
     root.traverse((node) => { if (node instanceof THREE.Mesh) node.geometry.dispose(); });

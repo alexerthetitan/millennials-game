@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import { createStanding, lightAt, nine } from '../shared/characters/light.ts';
 import { points } from '../shared/characters/light-data.ts';
 import { dress, personShader, personVertex } from '../shared/characters/person.ts';
+import { TONE } from '../shared/level/look.ts';
+import { aimProbes, probeBox } from '../shared/level/probes.ts';
 import { rooms } from '../shared/level/apartment.ts';
 
 const level = (light: THREE.Vector3[]) => light[0].x + light[0].y + light[0].z;
@@ -59,4 +61,16 @@ test('M-040: dress() gives every mesh of a model one light and lets shadows fall
   assert.equal(model.userData.light, light);
   assert.equal(a.material, b.material);
   assert.ok(a.receiveShadow && b.receiveShadow);
+});
+
+test('M-040: the hall reflects from its mirror in acts 1-2 and from its middle in act 3, in every material at once', () => {
+  const was = TONE.value;
+  try {
+    TONE.value = 1;
+    const { position } = probeBox('hall'), fresh = position.toArray();
+    TONE.value = 0;
+    aimProbes();
+    assert.notDeepEqual(position.toArray(), fresh);
+    assert.equal(probeBox('hall').position, position, 'one vector for all');
+  } finally { TONE.value = was; aimProbes(); }
 });
