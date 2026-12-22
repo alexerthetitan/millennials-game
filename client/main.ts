@@ -12,7 +12,7 @@ import type { Snapshot } from '../shared/protocol.ts';
 import { connect } from '../shared/connection.ts';
 import { loading, ro } from '../shared/strings.ro.ts';
 import { dropPreloaded, preloadApartment } from '../shared/level/model.ts';
-import { controlsFor, howTo } from '../shared/howto.ts';
+import { howTo } from '../shared/howto.ts';
 import { itemIcons } from '../shared/items/models.ts';
 import { apartmentSources } from '../shared/level/sources.ts';
 import { useLayout } from '../shared/level/layout.ts';
@@ -147,11 +147,11 @@ connect((socket) => {
     let button = panel.querySelector<HTMLButtonElement>('.loading-phone .ready');
     if (!button) {
       pager?.dispose();
-      pager = howTo('phone', controlsFor(device() === 'desktop' ? 'laptop' : 'phone'));
-      panel.innerHTML = `<div class="loading-phone"><h2>${loading.title}</h2></div>`;
+      pager = howTo('phone', { laptop: device() === 'desktop' });
+      panel.innerHTML = `<div class="loading-phone"></div>`;
       const box = panel.querySelector('.loading-phone')!;
       box.append(pager.element);
-      box.insertAdjacentHTML('beforeend', `<button class="primary ready" disabled><span></span></button>`);
+      pager.element.querySelector('.howto-nav')!.insertAdjacentHTML('beforeend', `<button class="tape ready" disabled><span></span></button>`);
       button = box.querySelector<HTMLButtonElement>('.ready')!;
       const press = button;
       press.onclick = () => { pressed = true; paint(); socket.emit('ready'); };

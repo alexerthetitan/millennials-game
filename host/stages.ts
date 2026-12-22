@@ -5,7 +5,7 @@ import { CHARACTERS } from '../shared/constants.ts';
 import { MODES, type Mode } from '../shared/modes.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 import { loading, modes, ro } from '../shared/strings.ro.ts';
-import { controlsFor, howTo } from '../shared/howto.ts';
+import { howTo } from '../shared/howto.ts';
 
 const art: Record<Mode['id'], string> = { heat: heatLogo };
 
@@ -40,10 +40,9 @@ export function modeScreen(pick: (id: Mode['id']) => void) {
 export function loadingScreen(back: () => void) {
   const section = document.createElement('section');
   section.className = 'loading-tv';
-  const pager = howTo('tv', controlsFor('both'), { auto: 14000 });
-  section.innerHTML = `<h1>${loading.title}</h1><div class="slot"></div>
-    <div class="ready-roster"></div><p class="message" role="status">${loading.waiting}</p>
-    <button type="button" class="back">${loading.back}</button>`;
+  const pager = howTo('tv', { auto: 14000 });
+  section.innerHTML = `<header><h1>${loading.title}</h1><button type="button" class="back glass">${loading.back}</button></header>
+    <div class="slot"></div><div class="ready-roster"></div><p class="message" role="status">${loading.waiting}</p>`;
   section.querySelector('.slot')!.replaceWith(pager.element);
   section.querySelector<HTMLButtonElement>('.back')!.onclick = back;
   const roster = section.querySelector('.ready-roster')!;
@@ -54,7 +53,7 @@ export function loadingScreen(back: () => void) {
       if (!player) return [];
       const status = !player.connected ? loading.state.away : player.ready ? loading.state.ready : loading.state.loading;
       const look = !player.connected ? 'away' : player.ready ? 'ready' : 'loading';
-      return [`<div class="seat ${look}">${avatar(key)}<b>${ro.characters[key]}</b><span>${status}</span></div>`];
+      return [`<div class="seat glass ${look}">${avatar(key)}<p><b>${ro.characters[key]}</b><span>${status}</span></p></div>`];
     }).join('');
     if (seats !== drawn) roster.innerHTML = drawn = seats;
   }
