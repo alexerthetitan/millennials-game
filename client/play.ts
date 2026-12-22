@@ -233,6 +233,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   /** Desktop: the mouse has been locked once (so a free mouse now means Esc, not "not started yet"). */
   let started = false;
   const quest = root.querySelector<HTMLElement>('#quest')!;
+  let lastGoal = '', questTimer: ReturnType<typeof setTimeout> | undefined;
   const menu = root.querySelector<HTMLElement>('#menu')!;
   // ── M-030 step 4: the menu sheet. Phone: a "?" top left opens it over the HUD (the round goes on; the stick lets
   // go). Laptop: it is part of the Esc menu, next to the mouse settings.
@@ -667,9 +668,19 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // Clothes show a chip; the thermostat is the objective line below.
     if (carrying !== player.carrying) carry.hidden = (carrying = player.carrying) !== 'clothes';
     const goal = ghost ? '' : redObjective(state, me);
-    if (quest.textContent !== goal) {
-      quest.textContent = goal;
+    if (lastGoal !== goal) {
+      // M-036: a new objective shows for 5 s, then gets out of the way (the TV keeps it up all the time).
+      lastGoal = goal;
+      clearTimeout(questTimer);
+      quest.classList.remove('gone');
       quest.hidden = !goal;
+      if (goal) {
+        quest.textContent = goal;
+        questTimer = setTimeout(() => {
+          quest.classList.add('gone');
+          questTimer = setTimeout(() => { quest.hidden = true; }, 300);
+        }, 5000);
+      }
     }
     // The ice counter: for everyone inside the red room, and outside it once a crack is in.
     const cracks = state.red?.thermostat === 'ice' && (inRed(player) || state.red.found.length > 0)
@@ -826,6 +837,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // A round played (won, lost or left): no first-round hints from now on (review M-030: a loss never reached here).
     try { localStorage.setItem('played', '1'); } catch { /* private mode */ }
     clearTimeout(tipTimer);
+    clearTimeout(questTimer);
     online = false;
     controller.abort();
     socket.off('disconnect', offline);

@@ -8,7 +8,7 @@
   -webkit-backdrop-filter: blur(12px) saturate(1.5); backdrop-filter: blur(12px) saturate(1.5) }
 .play.no-blur :is(.temperature, #stick, #bag, #poll .card, #quest) { -webkit-backdrop-filter: none; backdrop-filter: none }
 .play :is(#keys, #lock, #hiding, #spirit button, #spirit .where) { background: var(--pane); color: var(--cream); border: 1px solid var(--line) }
-.play #quest { --glass: rgb(122 14 24 / .66); color: var(--cream); border-radius: 9em }
+.play #quest { --glass: rgb(122 14 24 / .66); color: var(--cream); border-radius: 3cqh }
 .play.no-blur #quest { --glass: rgb(122 14 24 / .84) }
 .play button:focus-visible { outline-color: var(--sun) }
 .play .help-button { background: var(--round); color: var(--cream); border: 1px solid var(--line); font-weight: 900 }

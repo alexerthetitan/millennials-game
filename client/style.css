@@ -182,10 +182,13 @@ body.in-game {
   border-radius: 99px; font-weight: 800; font-size: 3.2cqh; pointer-events: none; white-space: nowrap;
   background: #c3a0ffe6; color: #111e2c }
 #carry[hidden] { display: none }
-/* Act 3: where the thermostat is (one line). */
-#quest { position: absolute; left: 50%; top: calc(15.8cqh + var(--top)); transform: translateX(-50%); z-index: 5; padding: 1cqh 3cqh;
-  border-radius: 1cqh; font-weight: 800; font-size: 3.1cqh; pointer-events: none; white-space: nowrap;
+/* Act 3: where the thermostat is. Top right, for 5 s (play.ts); it wraps before it reaches the temperature bar. */
+#quest { position: absolute; right: calc(var(--edge) + var(--right)); top: calc(var(--edge) + var(--top)); z-index: 5; padding: 1.2cqh 3cqh;
+  max-width: calc(34cqw - var(--edge) - var(--right)); text-align: center; text-wrap: balance; line-height: 1.25;
+  font-weight: 800; font-size: 3.1cqh; pointer-events: none; transition: opacity .3s;
   background: #1a0306d9; color: #f3d9c8; border: 1px solid #7a0f16 }
+#quest.gone { opacity: 0 }
+@media (prefers-reduced-motion: reduce) { #quest { transition: none } }
 #quest[hidden], #ice[hidden] { display: none }
 /* Holding the red room's door: the button fills up over three seconds. */
 #use[data-leaving]:not([data-leaving=""]) { background-image: conic-gradient(#d0202a calc(var(--leave) * 1turn), transparent 0) }
