@@ -71,8 +71,8 @@ function tornLift(c: Ctx) {
 }
 /** The cabin's walls: dull metal under one weak lamp. `back`: with its light on it. */
 const metal = (back: boolean) => (c: Ctx) => {
-  fade(c, 0, 0, 64, 128, '#7f8f8a', '#2f3534');
-  if (back) for (let r = 26; r > 2; r -= 3) { c.fillStyle = 'rgba(214,245,228,.09)'; c.beginPath(); c.arc(32, 16, r, 0, 7); c.fill(); }
+  fade(c, 0, 0, 64, 128, '#7f8f8a', '#454f4c');
+  if (back) for (let r = 30; r > 1; r--) { c.fillStyle = 'rgba(214,245,228,.028)'; c.beginPath(); c.arc(32, 16, r, 0, 7); c.fill(); }
   c.fillStyle = 'rgba(10,14,14,.35)';
   for (const y of [42, 86]) c.fillRect(0, y, 64, 1);
   if (!back) c.fillRect(32, 0, 1, 128);
@@ -214,11 +214,12 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
   cabin.position.set(liftX, 0, north - .02);
   landing.add(cabin);
   const inside = (options: THREE.MeshBasicMaterialParameters) => hallMaterial({ side: THREE.FrontSide, ...options }, CABIN);
-  const panel = inside({ map: picture(64, 128, metal(false)) });
-  put(cabin, plane(1, tall), inside({ map: picture(64, 128, metal(true)) }), 0, tall / 2, -deep);
+  const sheet = (back: boolean) => picture(256, 512, (c) => { c.scale(4, 4); metal(back)(c); });
+  const panel = inside({ map: sheet(false) });
+  put(cabin, plane(1, tall), inside({ map: sheet(true) }), 0, tall / 2, -deep);
   put(cabin, plane(deep, tall), panel, -.5, tall / 2, -deep / 2, Math.PI / 2);
   put(cabin, plane(deep, tall), panel, .5, tall / 2, -deep / 2, -Math.PI / 2);
-  put(cabin, plane(1, deep + .03), inside({ color: '#2a2623' }), 0, .004, -deep / 2 + .015, 0, -Math.PI / 2);
+  put(cabin, plane(1, deep + .03), inside({ color: '#4a4440' }), 0, .004, -deep / 2 + .015, 0, -Math.PI / 2);
   put(cabin, plane(1, deep), inside({ color: '#59635f' }), 0, tall, -deep / 2, 0, Math.PI / 2);
   put(cabin, solid([{ at: [0, .9, -deep + .035], size: [.9, .04, .03], color: '#8d9693' }, { at: [-.4, .9, -deep + .012], size: [.03, .03, .03], color: '#5d6462' },
     { at: [.4, .9, -deep + .012], size: [.03, .03, .03], color: '#5d6462' }]), inside({ vertexColors: true }), 0, 0, 0);

@@ -84,7 +84,7 @@ export interface AditaSight {
   lamp: number;
 }
 /** What the light of the stairwell leaves of his colours; a little self-light on the camera wall (as the players'). */
-const LIGHT = { phone: { on: 1, off: .22, glow: 0 }, tv: { on: 1.25, off: .45, glow: .4 } } as const;
+const LIGHT = { phone: { on: 1, off: .22, glow: 0, near: 1 }, tv: { on: 1.25, off: .45, glow: .4, near: .4 } } as const;
 
 /** The crawl's knees and hands are a few cm deep in the steps (measured over the clip): this much up, m. */
 const RAISE = .025;
@@ -133,10 +133,10 @@ export async function loadAdita(profile: AditaProfile, renderer: object, transco
     for (const [bone, q] of rest) q.copy(bone.quaternion);
   }
 
-  function shine(level: number) {
+  function shine(level: number, glow: number = light.glow) {
     for (const m of materials) {
       m.color.copy(m.userData.base as THREE.Color).multiplyScalar(level);
-      m.emissive.setScalar(m.map ? light.glow * level : 0);
+      m.emissive.setScalar(m.map ? glow * level : 0);
     }
   }
   const lit = (lamp: number) => light.off + (light.on - light.off) * lamp;
@@ -203,7 +203,8 @@ export async function loadAdita(profile: AditaProfile, renderer: object, transco
       shadow.position.set(hips.x, shadow.position.y, hips.z);
       // From the cabin's lamp into the landing's light.
       const out = Math.max(0, Math.min(1, (hips.z + .2) / .5));
-      shine(lit(cabin * .75) * (1 - out) + lit(lamp) * out);
+      // The TV shows him full screen: without what lifts him in a small tile.
+      shine((lit(cabin * .75) * (1 - out) + lit(lamp) * out) * light.near, light.glow * light.near * .5);
     },
     dispose() {
       disposeShadow(shadow);
