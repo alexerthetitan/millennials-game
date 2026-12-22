@@ -362,6 +362,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     root.dataset.restores = String(Number(root.dataset.restores ?? 0) + 1);
     if (disposed) return;
     settle();
+    // Not of a floor of the climb: the reflections stay for the rest of the round.
+    world.undress();
     world.model?.useProbes(renderer, undefined, new Color(latest.act === 3 ? NIGHT : DAYLIGHT), true);
   }, { signal: controller.signal });
   // The 16 °C sting: static and its noise burst the moment the server says so, on every screen at once.

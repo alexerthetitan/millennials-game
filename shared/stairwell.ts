@@ -284,6 +284,11 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
   /** world.prepare(): everything on, to compile and upload. */
   function prepare() { group.traverse((o) => { o.visible = true; }); decor.prepare(); }
 
+  /** After prepare(), which uploads every picture: a screen that comes back when the climb is over needs none of the floors'. */
+  function rest() { if (floorNow === HOME) decor.release(); }
+  /** The flat as it is until the next update(), to take its reflections. */
+  function bare() { decor.wear(undefined); decor.show(undefined); }
+
   function dispose() {
     setTheme(undefined);
     puzzles.dispose();
@@ -292,5 +297,5 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
     for (const texture of textures) texture.dispose();
     for (const shape of shapes.values()) shape.dispose();
   }
-  return { group, landing, shapes, pictures: Promise.all(loading), tell: puzzles.tell, parlour: puzzles.parlour, textures, get lamp() { return lamp; }, update, show, prepare, dispose, get climbing() { return floorNow !== undefined; }, get home() { return floorNow === undefined || floorNow === HOME; } };
+  return { group, landing, shapes, pictures: Promise.all(loading), tell: puzzles.tell, parlour: puzzles.parlour, textures, get lamp() { return lamp; }, update, show, prepare, rest, bare, dispose, get climbing() { return floorNow !== undefined; }, get home() { return floorNow === undefined || floorNow === HOME; } };
 }

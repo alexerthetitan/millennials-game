@@ -5,7 +5,7 @@ import { furniture, type RoomId } from '../level/apartment.ts';
 import type { Dresser, Hands, Lamp } from './dresser.ts';
 import { crochet, oilcloth, throwCloth, type PictureId, type StainId } from './pictures.ts';
 import { basin, bunting, glassFish, horn, jar, laundry, pillows, plushUnicorn, sewingMachine, yarn, type Part } from './shapes.ts';
-import { cropped, tiled, type V } from './surface.ts';
+import { cropped, loose, tiled, type V } from './surface.ts';
 
 const UP: V = [0, 1, 0], EAST: V = [1, 0, 0], WEST: V = [-1, 0, 0], SOUTH: V = [0, 0, 1];
 /** The middle of a piece of furniture, and its top. */
@@ -62,7 +62,7 @@ export function unicorns(dresser: Dresser, texture: (id: PictureId) => THREE.Tex
   f.put('bath', [tub.x, 0, tub.z], water('#ff9fce', .37), { from: { at: [tub.x, .4, tub.z], on: TUB } });
   const [duck] = dresser.on('bath', /^rubber_duck_toy$/);
   if (duck) {
-    const g = duck.geometry.clone().applyMatrix4(duck.matrixWorld);
+    const g = loose(duck.geometry).applyMatrix4(duck.matrixWorld);
     g.computeBoundingBox();
     const box = g.boundingBox!, size = 1.5, high = (box.max.y - box.min.y) * size;
     g.translate(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2).scale(size, size, size);

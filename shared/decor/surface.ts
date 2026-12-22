@@ -109,6 +109,13 @@ function sheet(position: ArrayLike<number>, normals: ArrayLike<number>, uv: Arra
   return geometry;
 }
 
+/** A copy that can be moved: the packed corners are 16-bit fractions, which hold nothing beyond one metre. */
+export function loose(source: THREE.BufferGeometry) {
+  const geometry = source.clone(), packed = source.getAttribute('position'), at = new Float32Array(packed.count * 3);
+  for (let i = 0; i < packed.count; i++) at.set([packed.getX(i), packed.getY(i), packed.getZ(i)], i * 3);
+  return geometry.setAttribute('position', new THREE.BufferAttribute(at, 3));
+}
+
 /** The whole geometry in the light of one point. */
 export function inLight<T extends THREE.BufferGeometry>(geometry: T, [u, v]: readonly [number, number]) {
   const light = new Float32Array(geometry.getAttribute('position').count * 2);

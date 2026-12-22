@@ -14,7 +14,7 @@ import { DIGIT_ROOMS, HOME, PADLOCK, SOFA, TOP } from '../shared/level/stairs.ts
 import { createDresser, PUT_AWAY } from '../shared/decor/dresser.ts';
 import { MARKS } from '../shared/decor/floors.ts';
 import { STAINS } from '../shared/decor/pictures.ts';
-import { cling, lit, tiled } from '../shared/decor/surface.ts';
+import { cling, lit, loose, tiled } from '../shared/decor/surface.ts';
 import { HERDS } from '../shared/decor/walks-data.ts';
 import { newStep, readWalks, walk } from '../shared/decor/walks.ts';
 import { DIGIT, digitSpot } from '../shared/puzzles.ts';
@@ -50,6 +50,12 @@ test('M-050: a thing takes its light from the point under it; a paper tiles in m
   assert.ok(Math.abs(spot.uv1[0] - .75) < 1e-6 && Math.abs(spot.uv1[1] - .7) < 1e-6 && Math.abs(spot.at.y) < 1e-6);
   const uv = tiled(slab(), 2, 1).getAttribute('uv'), xs = Array.from({ length: uv.count }, (_, i) => uv.getX(i));
   assert.ok(Math.abs(Math.max(...xs) - Math.min(...xs) - 2) < 1e-6);
+});
+
+test('M-050: a packed thing (the rubber duck) can be copied to its place in the flat', () => {
+  const packed = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Int16Array([0, 0, 0, 32767, 0, 0, 0, 32767, 0]), 3, true));
+  const at = loose(packed).translate(5.6, .36, 1.3).getAttribute('position');
+  assert.ok(Math.abs(at.getX(1) - 6.6) < 1e-3 && Math.abs(at.getY(2) - 1.36) < 1e-3 && Math.abs(at.getZ(0) - 1.3) < 1e-3);
 });
 
 test('M-050: no stain of floor 3 covers a digit of the code', () => {

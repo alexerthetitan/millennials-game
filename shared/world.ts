@@ -564,6 +564,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     lamp.pools(darkRooms, horror);
     outside(scene.background as THREE.Color, horror);
     if (last) update(last);
+    stairs?.rest();
   }
   function showRoom(id: RoomId) {
     // From the flip on, Andrei's camera is the red room's: nothing of the flat is in its picture.
@@ -788,7 +789,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
       for (const material of [node.material].flat()) material.dispose();
     });
   }
-  return { scene, update, showRoom, strike, attach, prepare, dispose, setSpectator, view, setSkyGain, get model() { return model; },
+  return { scene, update, showRoom, strike, attach, prepare, undress() { stairs?.bare(); }, dispose, setSpectator, view, setSkyGain, get model() { return model; },
     useAdita, useGranny, warm, tell, get redShapes() { return red?.shapes; }, get stairShapes() { return stairs?.shapes; }, useSebi, get sebi() { return sebiModel; }, usePlayers,
     /** M-038: a player's model came in (perhaps after prepare(), on a slow connection). */
     set onModel(f: (who: Character, group: THREE.Group) => void) { onModel = f; },

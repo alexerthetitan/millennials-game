@@ -1225,7 +1225,8 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     if (skin.side !== undefined) source.side = skin.side;
     if (skin.decal) source.transparent = true;
     const material = build(source, room);
-    if (skin.decal) Object.assign(material, { depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+    // One pass: three would draw a two-sided picture twice.
+    if (skin.decal) Object.assign(material, { forceSinglePass: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
     if (skin.glow && isStandard(material)) Object.assign(material, { emissive: new THREE.Color('#ffffff'), emissiveMap: skin.map, emissiveIntensity: skin.glow });
     // The probes were taken before it came (useProbes() sets this for the others).
     if (probes && isStandard(material)) material.envMapIntensity = 1;
