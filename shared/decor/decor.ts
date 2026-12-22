@@ -16,7 +16,8 @@ export function createDecor(model: ApartmentModel, phone: boolean, photo: (pictu
     if (!loaded.has(id)) loaded.set(id, photo(PICTURE[id]));
     return loaded.get(id)!;
   };
-  const cloth = (t: THREE.Texture) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return drawn(t); };
+  const cloths: THREE.Texture[] = [];
+  const cloth = (t: THREE.Texture) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; cloths.push(t); return drawn(t); };
   const dresser = createDresser(model, texture);
   unicorns(dresser, texture);
   bunica(dresser, texture, cloth);
@@ -30,6 +31,8 @@ export function createDecor(model: ApartmentModel, phone: boolean, photo: (pictu
     /** `things`: what lies about on the floor. */
     update(now: number, things: readonly Lying[]) { if (dresser.worn === 'gore') critters.update(now, things); },
     prepare: dresser.prepare,
+    /** Home again: the pictures leave the graphics memory (they would go up again by themselves if a floor came back). */
+    release() { for (const t of [...loaded.values(), ...cloths]) t.dispose(); },
     dispose() { critters.dispose(); dresser.dispose(); },
   };
 }

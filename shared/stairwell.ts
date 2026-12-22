@@ -250,6 +250,7 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
       floorNow = s?.floor;
       sign.map = signs[floorNow ?? 0];
       themeNow = floorNow === undefined ? undefined : floorOf(floorNow)?.id;
+      if (floorNow === HOME) decor.release();
     }
     sofa.visible = s?.floor === TOP;
     anomaly = s?.floor === TOP ? s.anomaly : undefined;
