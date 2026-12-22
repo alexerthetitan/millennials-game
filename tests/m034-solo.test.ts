@@ -141,8 +141,8 @@ test('two players: no second chance, also when one of them is gone', () => {
   assert.equal(t.room.snapshot().phase, 'playing');
 });
 
-// M-053: on the floors he comes by for a sweep, later than M-034's 90 and 40 s, and announced for longer.
-for (const [who, seconds] of [[['alex'], 100], [['alex', 'rada'], 75]] as const) {
+// M-053: on the floors he comes by for a sweep, and announced for longer.
+for (const [who, seconds] of [[['alex'], SWEEP.firstSoloTicks[1] / HZ], [['alex', 'rada'], SWEEP.firstTicks[1] / HZ]] as const) {
   test(`the stairwell, ${who.length} player(s): Sebi is on the stairs for the last 10 s and on the floor after ${seconds} s`, () => {
     const t = setup([...who]);
     t.inside.red = { ...t.inside.red, thermostat: 'carried', found: ['a', 'b', 'c'] };

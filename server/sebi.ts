@@ -872,8 +872,8 @@ export class Sebi {
   private sweep?: Sweep;
   private barred: readonly RoomId[] = [];
   /** The group is on floor 1, 2 or 3: he comes by now and then, for as long as they are there. */
-  patrol(solo: boolean) {
-    this.follow(solo ? SWEEP.firstSoloTicks : SWEEP.firstTicks);
+  patrol(floor: number, solo: boolean) {
+    this.follow((solo ? SWEEP.firstSoloTicks : SWEEP.firstTicks)[floor - 1]);
     this.sweep = { solo, n: 0, left: 0, rooms: [], last: '', checks: 0, over: false, going: 0, said: false };
     this.pose = { ...stairPoints.above, yaw: Math.PI / 2 };
   }

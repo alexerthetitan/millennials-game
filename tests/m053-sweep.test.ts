@@ -59,7 +59,7 @@ test('quiet, 10 s of warning, a sweep of 40 s at most, out, 60 s of quiet: again
     for (let n = 0; n < 4; n++) {
       const quiet = t.until(() => t.sweep() === 'warn', 3 * minutes);
       if (n) assert.ok(quiet >= SWEEP.quietTicks - 1, `quiet for ${quiet / HZ} s`);
-      else assert.ok(Math.abs(quiet - (SWEEP.firstTicks - SWEEP.warnTicks)) <= 2);
+      else assert.ok(Math.abs(quiet - (SWEEP.firstTicks[2] - SWEEP.warnTicks)) <= 2);
       const say = t.at().sebi!.say!;
       assert.ok(say.n !== said && /^H[1-4]$/.test(say.id), 'one line at its start: ' + say.id);
       assert.equal(t.at().sebi!.away, undefined);
@@ -90,10 +90,10 @@ test('quiet, 10 s of warning, a sweep of 40 s at most, out, 60 s of quiet: again
   assert.ok(mean > 18 && mean < 32, `mean sweep ${mean.toFixed(1)} s`);
 });
 
-test('alone: 100 s to the first, 80 s of quiet', () => {
+test('alone: later the first time, and 80 s of quiet', () => {
   const t = setup(3, ['alex']);
   t.hide('alex', 'livingWardrobe');
-  assert.ok(Math.abs(t.until(() => t.sweep() === 'warn', 3 * minutes) - (SWEEP.firstSoloTicks - SWEEP.warnTicks)) <= 2);
+  assert.ok(Math.abs(t.until(() => t.sweep() === 'warn', 3 * minutes) - (SWEEP.firstSoloTicks[2] - SWEEP.warnTicks)) <= 2);
   t.until(() => !!t.at().sebi!.away, 2 * minutes);
   assert.ok(Math.abs(t.until(() => t.sweep() === 'warn', 3 * minutes) - SWEEP.quietSoloTicks) <= 2);
 });
@@ -117,6 +117,7 @@ test('a mistake brings the warning 5 s closer, three times a floor, and never sh
   assert.equal(t.inside.sebi.coming, left);
   t.inside.arrive(3);
   t.place('rada', landmarks.patrol.gaming);
+  t.inside.sebi.coming = 60 * HZ;
   for (let i = 0; i < 4; i++) {
     t.place('alex', { x: frontPoint(box).x + .5, z: frontPoint(box).z });
     const before = t.inside.sebi.coming, code = (t.inside.climb!.puzzle as Lock).code;

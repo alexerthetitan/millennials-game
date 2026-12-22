@@ -139,13 +139,13 @@ export const HIDE = { reach: .7 } as const;
  *  light: on for `lightOn` seconds, off for `lightOff`. `quietTicks`: the slippers. */
 export const STAIRS = { followTicks: 40 * HZ, followSoloTicks: 90 * HZ, stepsTicks: 7 * HZ, clockTicks: 5 * 60 * HZ, reach: 1.5, lightOn: 25, lightOff: 7,
   quietTicks: 30 * HZ } as const;
-/** M-053, floors 1 to 3: Sebi comes by, searches two or three rooms and leaves. `firstTicks` after the group he is at the door
- *  (alone: `firstSoloTicks`), the last `warnTicks` of them are the warning: steps on the stairs, one line. He searches for
+/** M-053, floors 1 to 3: Sebi comes by, searches two or three rooms and leaves. `firstTicks` after the first of them walked in he is at
+ *  the door, by floor (alone: `firstSoloTicks`; the card's 75 and 100 s came after every floor was done), the last `warnTicks` of them are the warning: steps on the stairs, one line. He searches for
  *  `searchTicks` at most (a look round of `lookTicks` and one hiding place in each room, `spots` places in all) and walks out; after
  *  `quietTicks` without him the next warning may begin. The flight takes him `flightTicks` in sight, `goneTicks` on his way off;
  *  a third room comes at odds of `third`. */
 export const SWEEP = {
-  firstTicks: 75 * HZ, firstSoloTicks: 100 * HZ, warnTicks: 10 * HZ, quietTicks: 60 * HZ, quietSoloTicks: 80 * HZ,
+  firstTicks: [45 * HZ, 50 * HZ, 28 * HZ], firstSoloTicks: [50 * HZ, 60 * HZ, 38 * HZ], warnTicks: 10 * HZ, quietTicks: 60 * HZ, quietSoloTicks: 80 * HZ,
   searchTicks: 26 * HZ, lookTicks: 2 * HZ, spots: 2, third: .3, flightTicks: 4 * HZ, goneTicks: 4 * HZ,
 } as const;
 /** M-042: one puzzle per floor of the climb. A mistake is a loud noise and brings Sebi `hurryTicks` closer, at most

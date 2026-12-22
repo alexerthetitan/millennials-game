@@ -1144,7 +1144,7 @@ export class Room {
       s.pose = { ...spots[n++ % spots.length], yaw: 0 };
       s.hidden = s.input = s.valve = s.exiting = s.slipped = s.checked = undefined;
     }
-    if (this.searching) this.sebi?.patrol(this.solo);
+    if (this.searching) this.sebi?.patrol(floor, this.solo);
     else this.sebi?.follow(this.followTicks);
     const theme = floorOf(floor)?.id;
     c.puzzle = theme && puzzleOf(theme, now);

@@ -30,7 +30,7 @@ import type { Snapshot } from '../shared/protocol.ts';
 import { route, sees } from '../server/navigation.ts';
 import { ACTS, CHARACTERS, HZ, ITEMS, PACE, REDROOM, ROUND, STAIRS } from '../shared/constants.ts';
 import { heaters, inRed, landmarks, mountPoint, mounts, onStairs, RED, roomAt, rooms, stairPoints, taps, windows, type Point, type RoomId } from '../shared/level/apartment.ts';
-import { approach, blocked, distanceTo, doorsInReach, heaterInReach, hideSpots, mountStand, spotRoom, targetsInView, throughWall, windowInReach } from '../shared/level/motion.ts';
+import { approach, blocked, distanceTo, doorsInReach, heaterInReach, hideSpots, mountStand, spotRoom, standSpot, targetsInView, throughWall, windowInReach } from '../shared/level/motion.ts';
 import { containers, frontPoint, itemTargets, type Container } from '../shared/level/items.ts';
 import { LIFT, LIFT_SCENE } from '../shared/adita/story.ts';
 import { lights } from '../shared/level/digits.ts';
@@ -60,6 +60,9 @@ const SKILL = { take: .6, wrongClue: .2, searchTicks: 7 * HZ, reactTicks: 1.5 * 
   /** M-051: how far around it a bot takes in the unicorn's colours, how often it gets a square wrong, how long until it runs
    *  (and how much longer each next one takes). */
   colourRange: 4.5, colourSlip: .12, runAfter: [.7 * HZ, .25 * HZ],
+  /** M-053: at Sebi's warning they run for the nearest hiding place, after a moment (alone or not); some are too late, one in the bathroom
+   *  hears nothing; some let their breath go. */
+  hideAfter: [.8 * HZ, 2.5 * HZ], hideLate: .12, lateAfter: [4 * HZ, 7 * HZ], bathroom: .06, bathAfter: [10 * HZ, 16 * HZ], breathSlip: .08,
   /** M-044: reading a notebook page out loud (the phone shows nothing else meanwhile). */
   pageTicks: 8 * HZ } as const;
 /** M-044: PAGES=0: nobody looks for the notebook's pages. */
@@ -151,6 +154,13 @@ const digitStand = (room: RoomId) => {
   digitStands.set(room, best ??= landmarks.patrol[room]);
   return best;
 };
+/** M-053: where to crawl into a hiding place from. */
+const hideStands = new Map<string, Point>();
+const hideStand = (id: string) => {
+  let at = hideStands.get(id);
+  if (!at) hideStands.set(id, at = standSpot(id, landmarks.patrol[spotRoom.get(id)!]));
+  return at;
+};
 const windowStands = new Map(windows.map((w) => [w.room, standAt(w.box, w.room, (at) => windowInReach(at, [w.room])?.room === w.room)]));
 const heaterStands = new Map(heaters.map((h) => [h.room, standAt(h.box, h.room as RoomId, (at) => heaterInReach(at)?.room === h.room)]));
 
@@ -169,6 +179,8 @@ interface Bot {
   warned?: number; still: number;
   /** The room it looks for a digit of the padlock in. */
   digit?: RoomId;
+  /** M-053: what it does about this visit of Sebi's: from when, where to, and whether its breath holds. */
+  plan?: { from: number; spot?: string; lets: boolean };
   /** M-044: how long the page has been up. */
   read: number;
 }
@@ -186,7 +198,9 @@ export function drive(room: Room, sockets: string[], index: number) {
     opened: 0, offs: 0, moves: 0, radiatorTicks: 0, polls: 0, stars: undefined as number | undefined, changes: '', result: 'clock' as string,
     // M-032: the tick the climb first showed each floor (0 = the front door opens), when it ended (the door shuts),
     // whether the top floor sent them back, the last floor reached, and why a lost round was lost.
-    pages: 0, slips: [0, 0, 0], floorAt: [] as number[], climbEnd: 0, hints: 0, slam: 0, all: 0, floor: -1, lost: '' };
+    pages: 0, slips: [0, 0, 0], floorAt: [] as number[], climbEnd: 0, hints: 0, slam: 0, all: 0, floor: -1, lost: '',
+    // M-053: warnings and visits per floor, lectures that came of them.
+    warned: [0, 0, 0], visits: [0, 0, 0], caught: 0, sweep: undefined as string | undefined };
   // M-032: what the team knows about the flight it is on (forgotten on every arrival).
   let visit = { since: -1, searched: new Set<string>(), visited: new Set<string>(), blindTo: new Map<string, boolean>(), named: -1, hinted: -1, at: 0, told: new Map<number, number>(), looked: new Set<RoomId>(), slipped: 0, wrong: false };
   let lastPoll = 0;
@@ -458,6 +472,29 @@ export function drive(room: Room, sockets: string[], index: number) {
     return intent;
   }
 
+  /** M-053: Sebi is on the stairs or on the floor: off to the nearest hiding place and stay there. Undefined: it goes on with what it does. */
+  function hide(bot: Bot, state: Snapshot, pose: Point & { yaw: number }, him: Point, tick: number) {
+    const sweep = state.sebi!.sweep;
+    if (!sweep) { bot.plan = undefined; return undefined; }
+    if (!bot.plan) {
+      const dice = random(), [from, till] = dice < SKILL.bathroom ? SKILL.bathAfter : dice < SKILL.bathroom + SKILL.hideLate ? SKILL.lateAfter : SKILL.hideAfter;
+      bot.plan = { from: tick + from + random() * (till - from), lets: random() < SKILL.breathSlip };
+    }
+    // The way up is free: up they go.
+    if (tick < bot.plan.from || state.stairs!.gate) return undefined;
+    const still = { x: 0, z: 0, yaw: pose.yaw };
+    if (sweep === 'leave') return still;
+    const puzzle = state.stairs!.puzzle, hers = puzzle?.kind === 'adverts' && (puzzle.tv !== 'show' || puzzle.granny.act !== 'sit') && roomAt(pose) !== 'living';
+    const length = (to: Point) => route(pose, to).reduce((sum, p, k, way) => sum + (k ? far(p, way[k - 1]) : 0), 0);
+    const spots = hideSpots.filter((s) => !s.id.startsWith('red') && spotRoom.get(s.id) !== RED.door && !(hers && spotRoom.get(s.id) === 'living')
+      && !(sweep === 'here' && spotRoom.get(s.id) === roomAt(him)));
+    bot.plan.spot ??= spots.sort((a, b) => length(hideStand(a.id)) - length(hideStand(b.id)))[0]?.id;
+    if (!bot.plan.spot) return still;
+    const go = step(bot, pose, hideStand(bot.plan.spot), state, tick);
+    room.hide(bot.socket, bot.plan.spot);
+    return go;
+  }
+
   function before(tick: number) {
     // A page that reloads rejoins its seat under a new socket: the bot follows the seat.
     bots.forEach((bot, i) => { bot.socket = sessions[i].socket ?? bot.socket; });
@@ -542,8 +579,8 @@ export function drive(room: Room, sockets: string[], index: number) {
 
       // Hidden: hold the breath while he looks, come out when he is away.
       if (me.hidden) {
-        breath = !!sebi.check;
-        if (!sebi.check && !steps && (sebiNear > 6 || inRed(him) !== inRed(pose) || roomAt(him) !== roomAt(pose) && sebiNear > 3.5) && --bot.away <= 0) room.hide(bot.socket, null);
+        breath = !!sebi.check && !bot.plan?.lets;
+        if (!sebi.check && !steps && !(climbing && sebi.sweep) && (sebiNear > 6 || inRed(him) !== inRed(pose) || roomAt(him) !== roomAt(pose) && sebiNear > 3.5) && --bot.away <= 0) room.hide(bot.socket, null);
         send();
         return;
       }
@@ -618,7 +655,11 @@ export function drive(room: Room, sockets: string[], index: number) {
       }
       if (!threat) bot.search = 0;
       // M-032: stay under cover until he is in and has had time to show where he went.
-      if (steps && !onStairs(pose) && hideHere()) { bot.away = 6 * HZ; send(); return; }
+      if (climbing) {
+        const go = hide(bot, state, pose, him, tick);
+        if (go) { intent = go; bot.away = HZ; send(); return; }
+      }
+      if (steps && !climbing && !onStairs(pose) && hideHere()) { bot.away = 6 * HZ; send(); return; }
       // Doors in the way.
       for (const door of doorsInReach(pose)) {
         if (state.closed.includes(door.id) && bot.path.length && far(middle(door.box), bot.path[0]) < 1.2
@@ -744,6 +785,10 @@ export function drive(room: Room, sockets: string[], index: number) {
     if (after.sebi && after.sebi.lectures > before) { stats.lectures++; if (after.act === 3) stats.midnight++; }
     if (after.phase === 'playing') stats.ghosts = after.players.filter((p) => p.ghost).length;
     stats.end = tick;
+    const now = after.sebi?.sweep, on = (after.stairs?.floor ?? 0) - 1;
+    if (now !== stats.sweep && on >= 0 && on < 3) { if (now === 'warn') stats.warned[on]++; if (now === 'here' && stats.sweep === 'warn') stats.visits[on]++; }
+    if (now && after.sebi!.lectures > before) stats.caught++;
+    stats.sweep = now;
     stats.pages = after.pages?.found ?? 0;
     if (after.stairs) {
       stats.floor = after.stairs.floor;
@@ -833,6 +878,11 @@ console.log('floor 23, s: to the slam ' + spread(climbed.filter((r) => r.slam).m
   + ' · then down ' + spread(climbed.filter((r) => r.floorAt[HOME]).map((r) => (r.floorAt[HOME] - r.all) / HZ)));
 if (players === 1) console.log('second chance used: ' + results.filter((r) => r.chanceUsed).length + '/' + rounds + ' rounds, ' + wins.filter((r) => r.chanceUsed).length + ' of them won');
 console.log('puzzle mistakes per round, floors 1 2 3: ' + [0, 1, 2].map((f) => (results.reduce((a, r) => a + r.slips[f], 0) / rounds).toFixed(2)).join(' '));
+const climbs = results.filter((r) => r.floorAt[1]);
+console.log('Sebi on floors 1 2 3, warnings per round: ' + [0, 1, 2].map((f) => (climbs.reduce((a, r) => a + r.warned[f], 0) / Math.max(1, climbs.length)).toFixed(2)).join(' ')
+  + ' · visits ' + [0, 1, 2].map((f) => (climbs.reduce((a, r) => a + r.visits[f], 0) / Math.max(1, climbs.length)).toFixed(2)).join(' ')
+  + ' · rounds with a warning on 0, 1, 2, 3 floors: ' + [0, 1, 2, 3].map((n) => climbs.filter((r) => r.warned.filter(Boolean).length === n).length).join(' ')
+  + ' · caught in a visit: ' + results.reduce((a, r) => a + r.caught, 0));
 console.log('notebook pages per round: ' + (results.reduce((a, r) => a + r.pages, 0) / rounds).toFixed(2) + ', both found in ' + results.filter((r) => r.pages === 2).length + '/' + rounds);
 console.log('hints on floor 23 per round: ' + (climbed.reduce((sum, r) => sum + r.hints, 0) / Math.max(1, climbed.length)).toFixed(2) + ' (' + climbed.length + ' rounds that got there)');
 const losses = results.filter((r) => !r.result.startsWith('won'));
