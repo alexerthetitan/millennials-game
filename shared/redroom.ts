@@ -19,7 +19,14 @@ export function canvas(w: number, h: number, draw: (c: CanvasRenderingContext2D)
   return texture;
 }
 
-/** A scroll with Sebi's face where the brush painting was. */
+/** M-041: the wrong scrolls, left to right: a smiley painted in blood. TV and phone pictures. */
+const SMILEYS = [
+  [new URL('./redroom/smiley_scroll_1.jpg', import.meta.url).href, new URL('./redroom/smiley_scroll_1_phone.jpg', import.meta.url).href],
+  [new URL('./redroom/smiley_scroll_2.jpg', import.meta.url).href, new URL('./redroom/smiley_scroll_2_phone.jpg', import.meta.url).href],
+  [new URL('./redroom/smiley_scroll_3.jpg', import.meta.url).href, new URL('./redroom/smiley_scroll_3_phone.jpg', import.meta.url).href],
+];
+
+/** A scroll with Sebi's face: the stairwell's portrait, and here a scroll whose picture did not load. */
 export function face(c: CanvasRenderingContext2D) {
   c.fillStyle = '#d9cfb4';
   c.fillRect(0, 0, 128, 288);
@@ -316,11 +323,30 @@ export function createRedRoom(model: ApartmentModel, phone: boolean) {
     looks.set(id, { real, wrong });
   };
 
-  // 1. The three scrolls over the bed show his face.
-  const scroll = prop({ map: canvas(128, 288, face) }, phone);
-  scroll.polygonOffset = true;
-  scroll.polygonOffsetFactor = scroll.polygonOffsetUnits = -4;
-  look('scrolls', [2.47, 2.89, 3.31].map((x) => add(plane(.36, .79, scroll), x, 1.665, .535)));
+  // 1. The three scrolls over the bed: a smiley in blood on each (M-041).
+  let disposed = false;
+  const loading: Promise<void>[] = [];
+  look('scrolls', [2.47, 2.89, 3.31].map((x, i) => {
+    const scroll = prop({ map: canvas(128, 288, face) }, phone);
+    scroll.polygonOffset = true;
+    scroll.polygonOffsetFactor = scroll.polygonOffsetUnits = -4;
+    if (typeof Image !== 'undefined') loading.push(new Promise((done) => {
+      const image = new Image();
+      image.onload = () => {
+        if (!disposed) {
+          const picture = new THREE.Texture(image);
+          picture.colorSpace = THREE.SRGBColorSpace;
+          picture.needsUpdate = true;
+          scroll.map?.dispose();
+          scroll.map = picture;
+        }
+        done();
+      };
+      image.onerror = () => done();
+      image.src = SMILEYS[i][phone ? 1 : 0];
+    }));
+    return add(plane(.36, .79, scroll), x, 1.665, .535);
+  }));
   // 2. The bonsai on the shelf is dead: a dry husk over the leaves, bare twigs.
   const husk = prop({ color: '#3a281c' }, phone);
   const crown = add(new THREE.Mesh(new THREE.IcosahedronGeometry(.15, 0), husk), 1.18, 1.95, .71);
@@ -556,6 +582,7 @@ export function createRedRoom(model: ApartmentModel, phone: boolean) {
   }
 
   function dispose() {
+    disposed = true;
     for (const mesh of [...made, thermostat, mark]) {
       mesh.geometry.dispose();
       for (const material of [mesh.material].flat()) {
@@ -571,6 +598,6 @@ export function createRedRoom(model: ApartmentModel, phone: boolean) {
     for (const shape of shapes.values()) shape.dispose();
   }
   // The pictures of the wrong objects are uploaded at load too: a round's draw must not wait for one.
-  const textures = made.flatMap((mesh) => (mesh.material as THREE.MeshBasicMaterial).map ?? []);
-  return { holder, thermostat, shapes, textures, update, dispose };
+  return { holder, thermostat, shapes, update, dispose, pictures: Promise.all(loading),
+    get textures() { return made.flatMap((mesh) => (mesh.material as THREE.MeshBasicMaterial).map ?? []); } };
 }

@@ -9,7 +9,7 @@ export interface CharacterModel {
   phone: string;
   /** Metres, to the top of the head. */
   height: number;
-  /** Metres, with what is on the head (Rada's hat): the name tag sits above it. */
+  /** Metres, with what is on the head (Rada's hat): how near the ceiling lamp the head comes. */
   top: number;
 }
 

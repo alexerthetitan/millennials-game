@@ -10,6 +10,10 @@ export type Tab = 'how' | 'controls' | 'pages' | 'leave';
 let found: string[] = [];
 export function setPages(texts: string[]) { found = texts; }
 
+/** M-041: the room's switch against flickering lights: what the menu says of Sebi's sign follows it. */
+let calm = false;
+export function setCalm(on: boolean) { calm = on; }
+
 export interface Sheet {
   el: HTMLElement;
   open(tab?: Tab): void;
@@ -37,7 +41,7 @@ export function helpSheet(parent: HTMLElement, { desktop, inRound, onQuit, onClo
   el.innerHTML = `<div class="help-card">
     <nav>${(Object.keys(help.tabs) as Tab[]).map((t) => `<button data-tab="${t}">${help.tabs[t]}</button>`).join('')}
       <button class="help-close" aria-label="${help.close}">✕</button></nav>
-    <section data-tab="how"><ol>${help.how.map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join('')}</ol></section>
+    <section data-tab="how"><ol>${help.how.map(([a, b]) => `<li><b>${a}</b><span>${b.replace('{sign}', '<span class="sign"></span>')}</span></li>`).join('')}</ol></section>
     <section data-tab="controls">${controls}</section>
     <section data-tab="pages" class="help-pages"></section>
     <section data-tab="leave"><p>${inRound ? help.leaveRound : help.leaveLobby}</p>
@@ -64,7 +68,7 @@ export function helpSheet(parent: HTMLElement, { desktop, inRound, onQuit, onClo
   el.addEventListener('pointerdown', (e) => e.stopPropagation());
   const sheet: Sheet = {
     el,
-    open(next = tab) { refresh(); show(next === 'pages' && !found.length ? 'how' : next); el.hidden = false; },
+    open(next = tab) { el.querySelector('.sign')!.textContent = help.sign(calm); refresh(); show(next === 'pages' && !found.length ? 'how' : next); el.hidden = false; },
     refresh,
     close() { if (el.hidden) return; el.hidden = true; onClose?.(); },
     get isOpen() { return !el.hidden; },

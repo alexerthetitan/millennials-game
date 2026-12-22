@@ -37,10 +37,10 @@ export function modeScreen(pick: (id: Mode['id']) => void) {
 
 /** How to play this mode while the phones load (the pages turn by themselves), and who is ready. `update` redraws
  *  only the roster. `back`: to the lobby (a phone that never finishes must not hold the room). */
-export function loadingScreen(back: () => void) {
+export function loadingScreen(back: () => void, calm: boolean) {
   const section = document.createElement('section');
   section.className = 'loading-tv';
-  const pager = howTo('tv', { auto: 14000 });
+  const pager = howTo('tv', { auto: 14000, calm });
   section.innerHTML = `<h1>${loading.title}</h1>
     <div class="slot"></div><div class="ready-roster"></div><p class="message" role="status">${loading.waiting}</p>
     <button type="button" class="back glass">${loading.back}</button>`; // Last: Enter with nothing focused presses the first button.

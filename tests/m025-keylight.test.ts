@@ -156,7 +156,7 @@ test('caster(): every mesh under an object casts; receiver() makes every mesh re
   a.add(b);
   key.caster(group);
   assert.equal(a.castShadow && b.castShadow, true);
-  assert.equal(sprite.castShadow, false, 'name tags never cast');
+  assert.equal(sprite.castShadow, false, 'sprites (item icons, build counts) never cast');
   key.receiver(group);
   assert.equal(a.receiveShadow && b.receiveShadow, true);
 });

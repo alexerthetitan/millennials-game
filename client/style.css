@@ -387,6 +387,23 @@ body.desktop #rotate { display: none !important }
   background: #ffce5c; color: #162435; font-size: 3.4cqh; line-height: 1.15; font-weight: 800; box-shadow: 0 .7cqh 0 #162435; text-align: left }
 #poll .choices .b { background: #8fdcff }
 #poll .choices button.mine { outline: 4px solid #162435; outline-offset: 2px }
+/* M-041 (MB-004): on a phone the vote is a low strip under the thermometer, faces beside their names: the middle of the
+   picture, where the player walks, stays free. The line under it only says the result. */
+.play:not(.desktop) #poll[data-kind=vote] { width: min(68%, 46em) }
+.play:not(.desktop) #poll .vote { gap: .8cqh; padding: 1.4cqh 2.4cqh 1.8cqh }
+.play:not(.desktop) #poll .vote h2 { font-size: 4.8cqh }
+.play:not(.desktop) #poll .vote .timer { font-size: 3.8cqh }
+.play:not(.desktop) #poll .vote .where { font-size: 3.3cqh }
+.play:not(.desktop) #poll .vote .prompt:not(.result), .play:not(.desktop) #poll .vote:has(.result) .where { display: none }
+.play:not(.desktop) #poll .vote .prompt.result { order: -1; font-size: 4cqh; line-height: 1.1 }
+.play:not(.desktop) #poll .vote header { order: -2 }
+.play:not(.desktop) #poll .vote .faces { gap: 1.4cqh }
+.play:not(.desktop) #poll .vote:has(.result) .faces { margin-top: 1cqh }
+.play:not(.desktop) #poll .vote .faces button { flex: 1 1 auto; max-width: none; min-height: max(12cqh, 44px); display: flex; align-items: center; justify-content: center;
+  gap: 1.2cqh; padding: 1cqh 1.4cqh 1cqh 1cqh; font-size: 3.3cqh; white-space: nowrap }
+.play:not(.desktop) #poll .vote .avatar { width: 9.4cqh; height: 9.4cqh; flex: none }
+/* M-041 (MB-010): the short lines above USE step down beside it while a card is up. */
+.play:not(.desktop):has(#poll:not([hidden])) #tip { right: calc(34cqh + var(--right)); bottom: calc(20cqh + var(--bottom)) }
 /* The lectured player: what the others think, under the two answers. */
 #lecture .advice { margin: 0; font-weight: 800; font-size: .86em; color: #5b6475; text-align: center }
 #poll .timer { white-space: nowrap }
@@ -402,6 +419,9 @@ body.desktop #rotate { display: none !important }
 .play.desktop #poll .choices button { min-height: 7cqh }
 .play.desktop #poll .count { font-size: 2.4cqh; min-width: 3.8cqh }
 #poll kbd { display: none }
+/* M-041 (MB-011): the key has its own column beside "A · …". */
+.play.desktop #poll .choices button { padding-left: 4.6cqh }
+.play.desktop #poll .choices kbd { top: 50%; left: 1.2cqh; transform: translateY(-50%) }
 .play.desktop #poll kbd { display: block; position: absolute; top: .6cqh; left: .8cqh; padding: 0 .8cqh; border-radius: .6cqh;
   background: #162435; color: white; font: 800 2cqh/1.5 var(--font) }
 

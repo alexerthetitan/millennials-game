@@ -254,18 +254,21 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     return lines;
   }
 
-  // A hidden player keeps their chip, dimmed, with a closed-eye icon: the TV knows, Sebi does not.
-  function closedEye(x: number, y: number) {
+  // A hidden player's mark: the TV knows, Sebi does not.
+  function closedEye(x: number, y: number, scale: number) {
     ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    pill(-15, -15, 30, 30, night ? bone : cream);
     ctx.strokeStyle = navy;
     ctx.lineWidth = 3;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(x - 11, y - 3);
-    ctx.quadraticCurveTo(x, y + 8, x + 11, y - 3);
-    for (const dx of [-7, 0, 7]) {
-      ctx.moveTo(x + dx, y + 3);
-      ctx.lineTo(x + dx * 1.3, y + 8);
+    ctx.moveTo(-9, -4);
+    ctx.quadraticCurveTo(0, 6, 9, -4);
+    for (const dx of [-6, 0, 6]) {
+      ctx.moveTo(dx, 1);
+      ctx.lineTo(dx * 1.3, 6);
     }
     ctx.stroke();
     ctx.restore();
@@ -281,34 +284,21 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     });
     ctx.globalAlpha = 1;
   }
-  /** Their names with their faces, bottom left; a second row when one would run into the clock. Returns the height. */
-  function occupants(list: Character[], hiding: Set<Character>, away: Set<Character>, w: number, h: number) {
-    ctx.font = face(26);
-    const chips = list.map((id) => ({ id, hidden: hiding.has(id), text: ctx.measureText(ro.characters[id]).width }))
-      .map((chip) => ({ ...chip, width: Math.ceil(chip.text) + 82 + (chip.hidden ? 30 : 0) }));
-    const rows: (typeof chips)[] = [];
-    let used = Infinity;
-    for (const chip of chips) {
-      if (used + chip.width > w - 190) { rows.push([]); used = 15; }
-      rows[rows.length - 1].push(chip);
-      used += chip.width + 8;
-    }
-    rows.reverse().forEach((row, n) => {
-      let x = 15;
-      const y = h - 70 - n * 61;
-      for (const { id, hidden, width } of row) {
-        // A phone that dropped mid-round keeps its chip, faded, until it is back.
-        ctx.globalAlpha = away.has(id) ? .4 : hidden ? .72 : 1;
-        pill(x, y, width, 55, shade(COLORS[id]));
-        const art = badge(id);
-        if (art) ctx.drawImage(art, x + 4, y + 4, 47, 47);
-        ctx.globalAlpha = 1;
-        if (hidden) closedEye(x + 72, y + 26);
-        text(ro.characters[id], x + 61 + (hidden ? 30 : 0), y + 29, 26, navy);
-        x += width + 8;
-      }
+  /** M-041: their faces, each round on its player's colour, in one row bottom left: smaller from three on. No names.
+   *  A hidden one is dimmed with a closed eye. Returns the height the row takes. */
+  function occupants(list: Character[], hiding: Set<Character>, away: Set<Character>, h: number) {
+    const size = list.length > 2 ? 37 : 55, y = h - 15 - size;
+    list.forEach((id, i) => {
+      const x = 15 + i * (size + 7), hidden = hiding.has(id);
+      // A phone that dropped mid-round keeps its face, faded, until it is back.
+      ctx.globalAlpha = away.has(id) ? .4 : hidden ? .72 : 1;
+      pill(x, y, size, size, shade(COLORS[id]));
+      const art = badge(id), rim = size * .07;
+      if (art) ctx.drawImage(art, x + rim, y + rim, size - 2 * rim, size - 2 * rim);
+      ctx.globalAlpha = 1;
+      if (hidden) closedEye(x + size * .8, y + size * .8, size / 55);
     });
-    return rows.length * 61;
+    return list.length && size + 6;
   }
 
   /** M-026: the room's radiator under the REC tag, glowing orange while open. */
@@ -458,7 +448,7 @@ export function createOverlay(canvas: HTMLCanvasElement) {
       pill(w - 116, rec - 7, 14, 14, night ? '#ff3b41' : '#ff574c');
       text(monitor.recording, w - 92, rec + 1, 18, night ? bone : '#ffffff');
       text(stamp, w - 21, h - 35, 23, night ? bone : '#ffffff', 'right', true);
-      const chips = occupants(roster[i], hiding, away, w, h);
+      const chips = occupants(roster[i], hiding, away, h);
       radiator(w, !!state.heat?.open.includes(id), state.heating, !(state.act === 3 && id === RED.door));
       const stat = state.heat?.thermostat;
       if (stat && stat.room === id && !stat.carried && (stat.room === 'sebi' || stat.shown) && (!state.red || state.red.thermostat === 'hung')) {

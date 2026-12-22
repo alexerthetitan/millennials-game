@@ -11,7 +11,6 @@ import { PLAN, WIDEN } from './level/apartment.ts';
 import { LURE } from './constants.ts';
 import { pieceRoom, RADIUS } from './level/motion.ts';
 import type { SecretView, Snapshot } from './protocol.ts';
-import { ro } from './strings.ro.ts';
 import { AMBIENT, FOG, HAZE, flicker, flickerLevel, setLook, STEADY_DIM } from './level/look.ts';
 import { createKeyLight } from './level/keylight.ts';
 import { createHeaters } from './heaters.ts';
@@ -40,31 +39,10 @@ function actor(character: Character | 'sebi') {
   const material = new THREE.MeshStandardMaterial({ color: palette[character], roughness: .75 });
   const body = new THREE.Mesh(new THREE.CapsuleGeometry(RADIUS, 1.26, 5, 10), material);
   body.position.y = .81;
-  const label = document.createElement('canvas');
-  label.width = 256;
-  label.height = 72;
-  const ctx = label.getContext('2d')!;
-  ctx.fillStyle = palette[character];
-  ctx.beginPath();
-  ctx.roundRect(2, 2, 252, 68, 28);
-  ctx.fill();
-  ctx.strokeStyle = '#172337';
-  ctx.lineWidth = 4;
-  ctx.stroke();
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.font = '900 46px Nunito, system-ui, sans-serif';
-  ctx.fillStyle = '#162435';
-  ctx.fillText(character === 'sebi' ? ro.sebi : ro.characters[character], 128, 35);
-  const texture = new THREE.CanvasTexture(label);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, depthWrite: false }));
-  tag.position.y = 1.84;
-  tag.scale.set(.74, .21, 1);
   const eyes = new THREE.Mesh(new THREE.BoxGeometry(.24, .078, .08), new THREE.MeshBasicMaterial({ color: '#202a40' }));
   eyes.position.set(0, 1.43, -.15);
-  group.add(body, tag, eyes);
-  return { group, material, tag, parts: [body, eyes] as THREE.Object3D[], body: [body] };
+  group.add(body, eyes);
+  return { group, material, parts: [body, eyes] as THREE.Object3D[], body: [body] };
 }
 
 /** Lure props: Sebi's clothes in a heap on the floor, and water running from a tap or a shower head. Simple shapes
@@ -216,7 +194,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
   // Phones: the bathroom mirrors really reflect (each only while the eye is in its bathroom).
   const mirrors: { room: RoomId; glass: Reflector }[] = [];
   let eyeRoom: RoomId | undefined;
-  let self: THREE.Object3D | undefined, selfTag: THREE.Object3D | undefined;
+  let self: THREE.Object3D | undefined;
   /** Where this phone's own player stands and looks right now (predicted, not the snapshot). */
   let eyePose: { x: number; z: number; yaw: number } | undefined;
   // The stretch of hall beside the thick wall: black haze in the horror act.
@@ -248,14 +226,12 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
   const tvs = createTvs(security);
   scene.add(tvs.group);
   let wallGone = false;
-  for (const { group, tag } of characters.values()) {
-    tag.visible = !security;
+  for (const { group } of characters.values()) {
     scene.add(group);
     lamp.caster(group);
   }
   lamp.caster(npc.group);
   for (const pile of piles) lamp.caster(pile);
-  // The tags are sprites (caster skips them); they never cast.
 
   /** Swap the blockout for the realistic apartment once it has loaded (M-019). */
   function attach(loaded: ApartmentModel, environment?: THREE.Texture) {
@@ -308,10 +284,8 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
           const tw = Math.max(64, Math.round(512 * screen.x / long)), th = Math.max(64, Math.round(512 * screen.y / long));
           if (target.width !== tw || target.height !== th) target.setSize(tw, th);
           if (self) self.visible = true;
-          if (selfTag) selfTag.visible = false;
           draw.apply(this, args);
           if (self) self.visible = false;
-          if (selfTag) selfTag.visible = true;
         };
         mirrors.push({ room, glass });
         scene.add(glass);
@@ -396,11 +370,10 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     const signs = sebi?.cycle?.phase === 'signs' ? roomAt(sebi) : undefined;
     flicker(signs, signs ? flickerLevel(roundNow(), state.calm && STEADY_DIM.room) : 1);
     if (sebi) {
-      // M-029 step 4 (§8): on the ceiling, upside down, a slight sway (no cling animation: a static pose), no name tag.
+      // M-029 step 4 (§8): on the ceiling, upside down, a slight sway (no cling animation: a static pose).
       const up = !!sebi.ceiling;
       npc.group.position.set(sebi.x, up ? WALL_HEIGHT - .02 : stairHeight(sebi), sebi.z);
       npc.group.rotation.set(up ? Math.PI : 0, up ? sebi.yaw + Math.PI : sebi.yaw, up ? .05 * Math.sin(roundNow() / 700) : 0, 'YXZ');
-      npc.tag.visible = !up;
       npc.material.color.set(palette.sebi).multiplyScalar(state.dark.includes(npcRoom!) ? .4 : 1);
       npc.material.emissive.set(palette.sebi).multiplyScalar(horror && (security || spectator) ? .3 : 0);
       // M-031: the final model, once loaded (the capsule meanwhile, and for good if it fails).
@@ -418,10 +391,9 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     const own = me && state.players.find((p) => p.character === me);
     self = me && own && eyeRoom && mirrors.some((mirror) => mirror.room === eyeRoom) && !own.hidden && !own.ghost
       ? characters.get(me)!.group : undefined;
-    selfTag = self && me ? characters.get(me)!.tag : undefined;
     murk.visible = horror;
     const now = roundNow();
-    for (const [id, { group, material, tag }] of characters) {
+    for (const [id, { group, material }] of characters) {
       const player = state.players.find((p) => p.character === id);
       if (player) enlist?.(id);
       // A phone that dropped mid-round leaves its character standing where it was, greyed (M-021): it never
@@ -443,7 +415,6 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
       material.color.set(COLORS[id]).multiplyScalar(state.dark.includes(roomAt(player)) ? .28 : 1);
       material.emissive.set(COLORS[id]).multiplyScalar(horror && (security || spectator) ? .22 : 0);
       if (!player.connected) material.color.lerp(OFFLINE, .6);
-      tag.material.color.set(player.connected ? '#ffffff' : '#9aa0a8');
       embody(player, player);
     }
     /** M-038: the model does what the snapshot says. */
@@ -467,6 +438,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
   async function prepare(renderer: ThreeRenderer, camera: THREE.Camera, target: THREE.RenderTarget | null,
     compile?: () => void | Promise<void>, draw?: () => void) {
     if (!model) return;
+    await red?.pictures;
     const leavesShown = [...model.leaves.values()].map((leaf) => [leaf, leaf.visible] as const);
     for (const [leaf] of leavesShown) leaf.visible = true;
     for (const nodes of model.byRoom.values()) for (const node of nodes) node.visible = true;
@@ -611,9 +583,8 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
       const loader = playerLoader(profile, renderer, transcoder);
       enlist = (who) => {
         if (disposed || models.has(who)) return;
-        const { group, parts, tag } = characters.get(who)!;
-        models.set(who, createPlayerActor(who, group, parts, loader.load(who), (rig) => {
-          tag.position.y = rig.height + .18;
+        const { group, parts } = characters.get(who)!;
+        models.set(who, createPlayerActor(who, group, parts, loader.load(who), () => {
           // The key light's caster list was made from the capsule's meshes.
           lamp.recast(group);
           onModel?.(who, group);

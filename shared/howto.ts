@@ -5,7 +5,7 @@ import { chevron } from './lobby.ts';
 import { HOWTO_ART, LAPTOP_ART } from './howto-art.ts';
 import { loading } from './strings.ro.ts';
 
-export function howTo(view: 'tv' | 'phone', { laptop = false, auto = 0 } = {}) {
+export function howTo(view: 'tv' | 'phone', { laptop = false, auto = 0, calm = false } = {}) {
   const pages = loading.pages;
   const root = document.createElement('div');
   root.className = `howto howto-${view}`;
@@ -24,7 +24,7 @@ export function howTo(view: 'tv' | 'phone', { laptop = false, auto = 0 } = {}) {
     const page = pages[index];
     const keys = laptop && page.laptop;
     body.innerHTML = `<div class="art">${keys ? LAPTOP_ART : HOWTO_ART[index]}</div>
-      <div class="copy"><h2>${page.title}</h2><ul class="lines${page.numbered && !keys ? ' numbered' : ''}">${(keys || page.lines).map((line) => `<li>${line}</li>`).join('')}</ul></div>`;
+      <div class="copy"><h2>${page.title}</h2><ul class="lines${page.numbered && !keys ? ' numbered' : ''}">${(keys || calm && page.calm || page.lines).map((line) => `<li>${line}</li>`).join('')}</ul></div>`;
     body.dataset.page = String(index + 1);
     dots.forEach((dot, i) => dot.toggleAttribute('aria-current', i === index));
   }

@@ -9,7 +9,7 @@ import './page.css';
 import { setupInstall } from './install.ts';
 import { play } from './play.ts';
 import { keepAwake } from './awake.ts';
-import { helpButton, helpSheet, setPages, type Sheet } from './help.ts';
+import { helpButton, helpSheet, setCalm, setPages, type Sheet } from './help.ts';
 import { device, force, forced, watchInput } from './device.ts';
 import { app, avatar, brandLogo, chevron } from '../shared/lobby.ts';
 import { CHARACTERS, COLORS, type Character } from '../shared/constants.ts';
@@ -156,7 +156,7 @@ connect((socket) => {
     let button = panel.querySelector<HTMLButtonElement>('.loading-phone .ready');
     if (!button) {
       pager?.dispose();
-      pager = howTo('phone', { laptop: device() === 'desktop' });
+      pager = howTo('phone', { laptop: device() === 'desktop', calm: !!state.calm });
       panel.innerHTML = `<div class="loading-phone"></div>`;
       const box = panel.querySelector('.loading-phone')!;
       box.append(pager.element);
@@ -285,7 +285,7 @@ connect((socket) => {
       pager?.dispose();
       pager = undefined;
     }
-    calm = !!state.calm;
+    setCalm(calm = !!state.calm);
     over = state.phase === 'won';
     if (state.phase === 'playing') {
       if (!me) { app.innerHTML = `<h1>${ro.errors.started}</h1>`; return; }

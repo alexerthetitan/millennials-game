@@ -286,7 +286,7 @@ connect((socket) => {
     if (state.phase === 'loading') {
       if (!loader || !app.contains(loader.section)) {
         loader?.dispose();
-        loader = loadingScreen(() => navigate('lobby'));
+        loader = loadingScreen(() => navigate('lobby'), !!state.calm);
         app.replaceChildren(loader.section);
         // The TV's own flat downloads meanwhile (its monitor then only parses it).
         const sources = apartmentSources('tv');

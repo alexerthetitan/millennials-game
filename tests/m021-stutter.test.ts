@@ -98,7 +98,7 @@ test('batch() merges a room\'s opaque meshes in world space and leaves leaves, g
 });
 
 test('prepare() compiles with the feeds\' render target bound', async () => {
-  // createWorld draws name tags on 2D canvases: a do-nothing canvas is enough here.
+  // createWorld draws small pictures (the props' labels) on 2D canvases: a do-nothing canvas is enough here.
   const ctx = new Proxy({}, { get: (_t, key) => key === 'measureText' ? () => ({ width: 10 }) : () => {}, set: () => true });
   Object.assign(globalThis, { document: { createElement: () => ({ width: 0, height: 0, getContext: () => ctx }) } });
   const world = createWorld(true);

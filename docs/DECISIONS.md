@@ -626,3 +626,13 @@
 - **Ghosts** get all the toys, the seconds and all the digits, and their camera turns to the puzzle's room once per floor; they can still switch away. The living players' lines are unchanged.
 - **A phone that was away during a pause** counts its messages as on time again after 2 s of steady ones; before the review it would have stayed without cues and voices for minutes.
 - **A round that began with one player because the other's phone was away** stops being a solo round when that phone comes back (no second chance at midnight). The heating keeps the pace it started with.
+
+## M-041 (2026-12-22, unattended night run): leftovers and the full round
+- **Faces on the TV's cameras:** 55 px for one or two players, 37 px for three or four (1920x1080), 15 px from the corner. A hidden player's face is dimmed with a small closed eye on it, a dropped phone's is faded. "Niveluri" stays where it was: four small faces end well left of it.
+- **No name tags anywhere**, Sebi's included. The TV's "Rada e în camera roșie" caption, votes and recap still say names.
+- **The vote card on a phone** is a strip under the thermometer (from 15 % to about 43 % of the height), faces beside names. Its last line only says the result; "Votează pe cineva" and "Vot trimis" are gone there (the chosen face lights up). The laptop's card is unchanged.
+- **The flicker hint** and the other short lines above USE step down beside USE while a vote or advice card is up.
+- **Calm switch on:** the how-to page and the "?" menu say "Scade lumina…" in place of "Pâlpâie luminile?".
+- **Menu photo:** the living room as a phone draws it, from about the old photo's spot, graded cool and blurred. The game's cushions have the sofa's fabric now, so they hardly show.
+- **Blood smileys:** each scroll loads its own picture before the round's shaders are prepared; one that does not load keeps the drawn face. That function stays: the stairwell's portrait uses it.
+- **Bath 2's shower** was solid already; a test keeps it so.
