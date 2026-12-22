@@ -67,7 +67,7 @@ test('M-037: the song starts with the lights, goes under his lines and ends at h
 });
 
 test('M-037: every player has a packed model, and the credits are Xer\'s words', () => {
-  for (const character of CHARACTERS) assert.ok(existsSync(fileURLToPath(PLAYER_MODELS[character].file)), character);
+  for (const character of CHARACTERS) assert.ok(existsSync(fileURLToPath(PLAYER_MODELS[character].tv)), character);
   assert.ok(existsSync(fileURLToPath(ADITA_MODEL)));
   assert.equal(win.credits.roles.length, 10);
   assert.ok(win.credits.parts[0].lines!.includes('Ionut Rada'), 'as Xer wrote it');

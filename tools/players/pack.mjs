@@ -1,8 +1,10 @@
-// M-037: the players' models (and Adiță, passed out) for the TV. Reads Xer's exports (read-only) and writes
-//   shared/players/tv/<id>.glb   KTX2 (Basis), meshopt-compressed, quantized; every clip kept; no scale changed
+// M-037, M-038: the players' models (and Adiță, passed out, for the TV). Reads Xer's exports (read-only) and writes
+//   shared/players/tv/<id>.glb      body map 2048, face 1024 (the win scene's close-ups are drawn from these too)
+//   shared/players/phone/<id>.glb   every map 512
+// KTX2 (Basis), meshopt-compressed, quantized; every clip kept; no scale changed.
 // Never simplify these meshes (gltf-transform / meshopt `simplify`): it opens holes in the shirts. They were reduced in
-// Blender already. M-038 uses the same files for the players in the round.
-// Run: node tools/players/pack.mjs [id ...]   (needs `basisu` and `npm install` in tools/gltf, like tools/gltf/pack.mjs)
+// Blender already. The round and the win scene use the same files (shared/players/models.ts).
+// Run: node tools/players/pack.mjs [tv|phone] [id ...]   (needs `basisu` and `npm install` in tools/gltf, like tools/gltf/pack.mjs)
 // SRC=<folder with Characters/ and Cutscene-M037/> to read another copy.
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
@@ -20,12 +22,16 @@ const { dedup, prune, quantize, reorder } = require('@gltf-transform/functions')
 const { MeshoptEncoder } = require('meshoptimizer');
 
 const SRC = process.env.SRC ?? '/Volumes/Xer/Millenials/Ress/Art';
-const OUT = process.env.OUT ?? join(repo, 'shared', 'players', 'tv');
-const player = (id) => join(SRC, 'Characters', 'Players-M038', `${id}_tv.glb`);
+const wanted = process.argv.slice(2);
+const profile = wanted[0] === 'phone' ? 'phone' : 'tv';
+if (['tv', 'phone'].includes(wanted[0])) wanted.shift();
+const phone = profile === 'phone';
+const OUT = process.env.OUT ?? join(repo, 'shared', 'players', profile);
+const player = (id) => join(SRC, 'Characters', 'Players-M038', `${id}_${profile}.glb`);
 const FILES = { klax: player('klax'), alex: player('alex'), rada: player('rada'), marica: player('marica'),
-  adita: join(SRC, 'Cutscene-M037', 'models', 'Adita_PassedOut.glb') };
-/** Colour maps: longest side. A face is UASTC (ETC1S leaves blue-grey blotches on skin, M-031) at half the size. */
-const COLOUR = Number(process.env.COLOUR ?? 2048), FACE = Number(process.env.FACE ?? 1024);
+  ...phone ? {} : { adita: join(SRC, 'Cutscene-M037', 'models', 'Adita_PassedOut.glb') } };
+/** Colour maps: longest side. A face is UASTC (ETC1S leaves blue-grey blotches on skin, M-031), on the TV at half the size. */
+const COLOUR = Number(process.env.COLOUR ?? (phone ? 512 : 2048)), FACE = Number(process.env.FACE ?? (phone ? 512 : 1024));
 
 const work = mkdtempSync(join(tmpdir(), 'players-pack-'));
 let n = 0;
@@ -65,7 +71,6 @@ function linear(doc, sampler, rotation) {
 
 await MeshoptEncoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder });
-const wanted = process.argv.slice(2);
 mkdirSync(OUT, { recursive: true });
 for (const [id, file] of Object.entries(FILES)) {
   if (wanted.length && !wanted.includes(id)) continue;
@@ -77,11 +82,12 @@ for (const [id, file] of Object.entries(FILES)) {
     if (channel.getSampler().getInterpolation() === 'CUBICSPLINE') linear(doc, channel.getSampler(), channel.getTargetPath() === 'rotation');
   }
   // A head mesh of its own starts at the neck; Marică's single mesh and Adiță's (seen from above, a bill on it) do not.
+  // On the phones Marică's one small map is UASTC too: his face has few enough pixels in it.
   const faces = new Set();
   let triangles = 0;
   for (const mesh of root.listMeshes()) for (const p of mesh.listPrimitives()) {
     triangles += p.getIndices().getCount() / 3;
-    if (id !== 'adita' && p.getAttribute('POSITION').getMin([])[1] > 1.2 && mesh.getName() !== 'hat') faces.add(p.getMaterial()?.getBaseColorTexture());
+    if (id !== 'adita' && (p.getAttribute('POSITION').getMin([])[1] > 1.2 && mesh.getName() !== 'hat' || phone && id === 'marica')) faces.add(p.getMaterial()?.getBaseColorTexture());
   }
   // Adiță's hair: a weaker highlight as roughness, not as the one physical material of the scene (a shader of its own).
   for (const m of root.listMaterials()) if (m.getExtension('KHR_materials_specular')) m.setExtension('KHR_materials_specular', null).setRoughnessFactor(.88);
@@ -94,6 +100,6 @@ for (const [id, file] of Object.entries(FILES)) {
   let after = 0;
   for (const mesh of root.listMeshes()) for (const p of mesh.listPrimitives()) after += p.getIndices().getCount() / 3;
   if (after !== triangles) throw new Error(`${id}: ${triangles} triangles became ${after}`);
-  console.log(id, triangles, 'triangles,', root.listAnimations().length, 'clips,', faces.size, 'face maps,', (statSync(out).size / 1e6).toFixed(2), 'MB');
+  console.log(profile, id, triangles, 'triangles,', root.listAnimations().length, 'clips,', faces.size, 'face maps,', (statSync(out).size / 1e6).toFixed(2), 'MB');
 }
 rmSync(work, { recursive: true, force: true });

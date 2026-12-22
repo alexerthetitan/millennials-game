@@ -5,7 +5,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import type { Character } from '../../shared/constants.ts';
-import { ADITA_MODEL, PLAYER_MODELS } from '../../shared/players/models.ts';
+import { ADITA_MODEL, prefetchPlayer } from '../../shared/players/models.ts';
 import { lipsync } from '../../shared/sebi/rig.ts';
 import { createProps, type SceneProps } from './props.ts';
 import { Puppet } from './puppet.ts';
@@ -30,10 +30,8 @@ export function createCast(renderer: object, transcoder: string) {
   cellar.position.y = -40;
   let frame = 0, shown: THREE.Object3D[] | undefined;
 
-  async function load(loader: GLTFLoader, url: string) {
-    const response = await fetch(url, { priority: 'low' });
-    if (!response.ok) throw new Error(`${url}: ${response.status}`);
-    const gltf = await loader.parseAsync(await response.arrayBuffer(), '');
+  async function load(loader: GLTFLoader, bytes: Promise<ArrayBuffer>) {
+    const gltf = await loader.parseAsync(await bytes, '');
     const puppet = new Puppet(gltf.scene, gltf.animations);
     for (const mesh of puppet.meshes) {
       // The skinned bounds lag the pose.
@@ -62,13 +60,16 @@ export function createCast(renderer: object, transcoder: string) {
       if (!all.D1 || !all.L24) throw new Error('no lip sync');
       sync = all;
       await loadScore();
-      adita ??= await load(loader, ADITA_MODEL);
+      adita ??= await load(loader, fetch(ADITA_MODEL, { priority: 'low' }).then((r) => {
+        if (!r.ok) throw new Error(`${ADITA_MODEL}: ${r.status}`);
+        return r.arrayBuffer();
+      }));
       for (;;) {
         const next = [...wanted].find((who) => !players.has(who));
         if (!next || gone) break;
         // A breath between two models: each one's parsing is a long task on the page that draws the cameras.
         await wait(400);
-        players.set(next, await load(loader, PLAYER_MODELS[next].file));
+        players.set(next, await load(loader, prefetchPlayer(next, 'tv')));
       }
     } catch (error) {
       // The video plays instead.
