@@ -1,0 +1,178 @@
+{
+ "_": "M-040: the pictures reference.py (Cycles) and the game script shoot. tv: the feed of shared/level/cameras.ts (x before WIDEN as there); phone: eye x, z and the point looked at, in the game's metres, pitch in radians.",
+ "tv": {
+  "living": {
+   "x": 11.3,
+   "z": 4.3,
+   "tx": 9.2,
+   "tz": 1.77
+  },
+  "hall": {
+   "x": 6.59,
+   "z": 4.77,
+   "tx": 5.98,
+   "tz": 9.5
+  },
+  "kitchen": {
+   "x": 12.15,
+   "z": 4.85,
+   "tx": 8.9,
+   "tz": 6.5
+  },
+  "bath": {
+   "x": 4.95,
+   "z": 3.58,
+   "tx": 6.0,
+   "tz": 1.92
+  },
+  "bath2": {
+   "x": 5.32,
+   "z": 10.38,
+   "tx": 6.17,
+   "tz": 11.62
+  },
+  "sebi": {
+   "x": 4.71,
+   "z": 4.8,
+   "tx": 2.23,
+   "tz": 2.23
+  },
+  "andrei": {
+   "x": 5.11,
+   "z": 8.53,
+   "tx": 3.14,
+   "tz": 6.47
+  },
+  "gaming": {
+   "x": 5.11,
+   "z": 8.73,
+   "tx": 3.14,
+   "tz": 10.86
+  }
+ },
+ "phone": {
+  "living-tvwall": {
+   "room": "living",
+   "at": [
+    10,
+    2.75
+   ],
+   "to": [
+    10,
+    4.6
+   ],
+   "pitch": -0.1
+  },
+  "living-sofa": {
+   "room": "living",
+   "at": [
+    7.6,
+    4.2
+   ],
+   "to": [
+    10.6,
+    0.9
+   ],
+   "pitch": -0.12
+  },
+  "kitchen-counter": {
+   "room": "kitchen",
+   "at": [
+    9.6,
+    5.3
+   ],
+   "to": [
+    11.6,
+    7
+   ],
+   "pitch": -0.12
+  },
+  "kitchen-table": {
+   "room": "kitchen",
+   "at": [
+    9.6,
+    6.3
+   ],
+   "to": [
+    12.3,
+    5.2
+   ],
+   "pitch": -0.12
+  },
+  "hall-south": {
+   "room": "hall",
+   "at": [
+    5.9,
+    5.5
+   ],
+   "to": [
+    6.4,
+    9.9
+   ],
+   "pitch": -0.12
+  },
+  "hall-north": {
+   "room": "hall",
+   "at": [
+    5.75,
+    9.7
+   ],
+   "to": [
+    6.2,
+    4.8
+   ],
+   "pitch": -0.12
+  },
+  "bath-tub": {
+   "room": "bath",
+   "at": [
+    5.6,
+    3.3
+   ],
+   "to": [
+    5.9,
+    1.3
+   ],
+   "pitch": -0.2
+  },
+  "bath-sink": {
+   "room": "bath",
+   "at": [
+    5.45,
+    2.2
+   ],
+   "to": [
+    6.5,
+    3.1
+   ],
+   "pitch": -0.2
+  }
+ },
+ "off": [
+  "living",
+  "sebi",
+  "living-tvwall"
+ ],
+ "people": {
+  "at": [
+   8.7,
+   2
+  ],
+  "full": [
+   8.2,
+   4.1
+  ],
+  "close": [
+   8.53,
+   2.71
+  ],
+  "ids": [
+   "sebi",
+   "alex",
+   "rada",
+   "marica",
+   "klax",
+   "adita"
+  ]
+ }
+}

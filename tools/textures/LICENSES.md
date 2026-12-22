@@ -8,3 +8,6 @@ All textures are CC0 from Poly Haven (https://polyhaven.com/license). Downloaded
 - `white_plaster_02` · https://polyhaven.com/a/white_plaster_02 · CC0 · white_plaster_02_diff_2k.jpg, white_plaster_02_nor_gl_2k.jpg, white_plaster_02_rough_2k.jpg
 - `oak_veneer_01` · https://polyhaven.com/a/oak_veneer_01 · CC0 · oak_veneer_01_diff_2k.jpg, oak_veneer_01_nor_gl_2k.jpg, oak_veneer_01_rough_2k.jpg
 - `walnut_veneer` · https://polyhaven.com/a/walnut_veneer · CC0 · walnut_veneer_diff_2k.jpg, walnut_veneer_nor_gl_2k.jpg, walnut_veneer_rough_2k.jpg
+
+`tools/textures/own/` (five tile sets) and `shared/stairwell/` are Xer's own textures of 2026-12-22 (M-040), made from
+images he had generated and paid for; the pack's originals (2048 px) are on the SSD, `Ress/Art/Textures-M040-M033/`.

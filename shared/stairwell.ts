@@ -34,22 +34,10 @@ function fade(c: Ctx, x: number, y: number, w: number, h: number, from: string, 
     if (across) c.fillRect(x + w * i / n, y, w / n + 1, h); else c.fillRect(x, y + h * i / n, w, h / n + 1);
   }
 }
-/** Block-of-flats paint: cream over a green oil-paint band, a dark line between, scuffs. */
-function paint(c: Ctx) {
-  fade(c, 0, 0, 256, 130, '#8f886f', '#bdb594');
-  fade(c, 0, 130, 256, 126, '#5c7d68', '#33483d');
-  c.fillStyle = '#2a362f'; c.fillRect(0, 127, 256, 4);
-  c.fillStyle = 'rgba(20,20,16,.14)';
-  for (let i = 0; i < 26; i++) c.fillRect((i * 97) % 256, 40 + (i * 61) % 210, 10 + (i * 13) % 34, 2);
-}
-function terrazzo(c: Ctx) {
-  c.fillStyle = '#7d776b'; c.fillRect(0, 0, 128, 128);
-  for (let i = 0; i < 260; i++) {
-    c.fillStyle = ['#a59e8e', '#5a554c', '#8e6f5d', '#b9b3a4'][i % 4];
-    c.fillRect((i * 53) % 128, (i * 89 + i * i) % 128, 2 + i % 3, 2 + i % 2);
-  }
-  c.strokeStyle = '#4b463d'; c.strokeRect(0, 0, 128, 128);
-}
+/** M-040: the landing's oil-painted wall (1.22 m wide, the full height; repeats sideways only) and terrazzo (.8 m). */
+const WALL_PICTURE = [new URL('./stairwell/stair_wall.jpg', import.meta.url).href, new URL('./stairwell/stair_wall_phone.jpg', import.meta.url).href];
+const FLOOR_PICTURE = [new URL('./stairwell/stair_floor_terrazzo.jpg', import.meta.url).href, new URL('./stairwell/stair_floor_terrazzo_phone.jpg', import.meta.url).href];
+const WALL_WIDE = 1.22, FLOOR_WIDE = .8;
 /** Two shut lift doors with a paper sign taped over them. */
 function lift(c: Ctx) {
   c.fillStyle = '#3f4447'; c.fillRect(0, 0, 128, 256);
@@ -174,19 +162,33 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * repeatX, uv.getY(i) * repeatY);
     return g;
   };
-  const tiled = (t: THREE.Texture) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
+  /** A picture from a file, tiled. Its plain colour stands in until it is there (and if it never comes). */
+  const loading: Promise<void>[] = [];
+  const photo = ([tv, small]: string[], plain: string) => {
+    const texture = picture(4, 4, (c) => { c.fillStyle = plain; c.fillRect(0, 0, 4, 4); });
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+    texture.anisotropy = 4;
+    if (typeof Image !== 'undefined') loading.push(new Promise((done) => {
+      const image = new Image();
+      // dispose: a picture of another size needs a new upload.
+      image.onload = () => { texture.dispose(); (texture as THREE.Texture).image = image; texture.needsUpdate = true; done(); };
+      image.onerror = () => done();
+      image.src = phone ? small : tv;
+    }));
+    return texture;
+  };
   const { x: X, z: Z, w: W, d: D } = LANDING, H = WALL_HEIGHT, east = X + W, south = Z + D, far = east + 2.9;
-  const wall = hallMaterial({ map: tiled(picture(256, 256, paint)) });
-  const floor = hallMaterial({ map: tiled(picture(128, 128, terrazzo)) });
+  const wall = hallMaterial({ map: photo(WALL_PICTURE, '#7f8a6c') });
+  const floor = hallMaterial({ map: photo(FLOOR_PICTURE, '#8d867b') });
   const door0 = frontDoor.x, door1 = frontDoor.x + frontDoor.w, lintel = 2.13;
   // North wall around the doorway (.012 in front of the flat's own door frame's plane), then west, south, floor, ceiling.
   const north = Z + .012;
-  put(landing, plane(east - door1, H, 1), wall, (door1 + east) / 2, H / 2, north);
-  put(landing, plane(door0 - X, H, .1), wall, (X + door0) / 2, H / 2, north);
+  put(landing, plane(east - door1, H, (east - door1) / WALL_WIDE), wall, (door1 + east) / 2, H / 2, north);
+  put(landing, plane(door0 - X, H, (door0 - X) / WALL_WIDE), wall, (X + door0) / 2, H / 2, north);
   put(landing, plane(door1 - door0, H - lintel, .4, .18), hallMaterial({ color: '#9a9276' }), (door0 + door1) / 2, (H + lintel) / 2, north);
-  put(landing, plane(D, H, 1.4), wall, X, H / 2, Z + D / 2, Math.PI / 2);
-  put(landing, plane(W, H, 1.4), wall, X + W / 2, H / 2, south, Math.PI);
-  put(landing, plane(W, D, 6, 6), floor, X + W / 2, .004, Z + D / 2, 0, -Math.PI / 2);
+  put(landing, plane(D, H, D / WALL_WIDE), wall, X, H / 2, Z + D / 2, Math.PI / 2);
+  put(landing, plane(W, H, W / WALL_WIDE), wall, X + W / 2, H / 2, south, Math.PI);
+  put(landing, plane(W, D, W / FLOOR_WIDE, D / FLOOR_WIDE), floor, X + W / 2, .004, Z + D / 2, 0, -Math.PI / 2);
   put(landing, plane(W, D), hallMaterial({ color: '#8d8875' }), X + W / 2, H, Z + D / 2, 0, Math.PI / 2);
   // The well around the two flights: plain, darker, open upwards and downwards.
   const well = hallMaterial({ color: '#6b6a58' });
@@ -380,5 +382,5 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
     for (const texture of textures) texture.dispose();
     for (const shape of shapes.values()) shape.dispose();
   }
-  return { group, landing, shapes, tell: puzzles.tell, textures, get lamp() { return lamp; }, update, show, prepare, dispose, get climbing() { return floorNow !== undefined; }, get home() { return floorNow === undefined || floorNow === HOME; } };
+  return { group, landing, shapes, pictures: Promise.all(loading), tell: puzzles.tell, textures, get lamp() { return lamp; }, update, show, prepare, dispose, get climbing() { return floorNow !== undefined; }, get home() { return floorNow === undefined || floorNow === HOME; } };
 }

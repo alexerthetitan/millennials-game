@@ -7,7 +7,8 @@
 // The phone GLB is also simplified (meshopt, 30 % of the triangles within 5 mm) and has no normals or data maps. Copies three's basis transcoder to
 // client/public/basis and host/public/basis.
 // Geometry: meshopt-compressed (EXT_meshopt_compression) with quantized attributes.
-// Run: node tools/gltf/pack.mjs   (needs `basisu` from Homebrew's basis_universal and `npm install` in tools/gltf)
+// Run: node tools/gltf/pack.mjs   (PARTS=tv|phone|lightmaps[,..] packs only those, so they can run side by side;
+// MANIFEST=1 then only writes manifest.json from what is there; needs `basisu` from Homebrew's basis_universal and `npm install` in tools/gltf)
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -111,21 +112,26 @@ async function pack(target, max, lite) {
   return statSync(out).size;
 }
 
-const manifest = { generated: new Date().toISOString(), rooms: {}, bytes: {} };
-manifest.bytes.tv = await pack('tv', TV_MAX, false);
-manifest.bytes.phone = await pack('phone', PHONE_MAX, true);
+const parts = process.env.MANIFEST ? [] : (process.env.PARTS ?? 'tv,phone,lightmaps').split(',');
+if (parts.includes('tv')) await pack('tv', TV_MAX, false);
+if (parts.includes('phone')) await pack('phone', PHONE_MAX, true);
 const maps = JSON.parse(readFileSync(join(src, 'lightmaps.json'), 'utf8'));
 mkdirSync(join(dst, 'lightmaps'), { recursive: true });
-let tvMaps = 0, phoneMaps = 0;
-for (const file of readdirSync(join(src, 'lightmaps')).filter((f) => f.endsWith('.png'))) {
+if (parts.includes('lightmaps')) for (const file of readdirSync(join(src, 'lightmaps')).filter((f) => f.endsWith('.png'))) {
   const bytes = readFileSync(join(src, 'lightmaps', file));
   const [w] = size(bytes);
   const name = file.replace(/\.png$/, '');
-  const full = basis(bytes, 'image/png', w, 'lightmap');
-  const lite = basis(bytes, 'image/png', Math.max(128, w / 2), 'lightmap');
-  writeFileSync(join(dst, 'lightmaps', `${name}.ktx2`), full);
-  writeFileSync(join(dst, 'lightmaps', `${name}-lite.ktx2`), lite);
-  tvMaps += full.length; phoneMaps += lite.length;
+  writeFileSync(join(dst, 'lightmaps', `${name}.ktx2`), basis(bytes, 'image/png', w, 'lightmap'));
+  writeFileSync(join(dst, 'lightmaps', `${name}-lite.ktx2`), basis(bytes, 'image/png', Math.max(128, w / 2), 'lightmap'));
+}
+if (process.env.PARTS && !process.env.MANIFEST) { rmSync(work, { recursive: true, force: true }); process.exit(0); }
+const manifest = { generated: new Date().toISOString(), rooms: {}, bytes: {} };
+manifest.bytes.tv = statSync(join(dst, 'tv', 'apartment.glb')).size;
+manifest.bytes.phone = statSync(join(dst, 'phone', 'apartment.glb')).size;
+let tvMaps = 0, phoneMaps = 0;
+for (const file of readdirSync(join(dst, 'lightmaps')).filter((f) => f.endsWith('.ktx2'))) {
+  const bytes = statSync(join(dst, 'lightmaps', file)).size;
+  if (file.endsWith('-lite.ktx2')) phoneMaps += bytes; else tvMaps += bytes;
 }
 for (const [room, info] of Object.entries(maps)) manifest.rooms[room] = { scale: info.scale, size: info.size, ...(info.denoise ? { denoise: info.denoise } : {}) };
 manifest.bytes.tvLightmaps = tvMaps;

@@ -439,6 +439,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     compile?: () => void | Promise<void>, draw?: () => void) {
     if (!model) return;
     await red?.pictures;
+    await stairs?.pictures;
     const leavesShown = [...model.leaves.values()].map((leaf) => [leaf, leaf.visible] as const);
     for (const [leaf] of leavesShown) leaf.visible = true;
     for (const nodes of model.byRoom.values()) for (const node of nodes) node.visible = true;

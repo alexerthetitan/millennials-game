@@ -48,9 +48,12 @@ def gpu(scene):
     try:
         prefs.compute_device_type = 'METAL'
         prefs.get_devices()
+        # The GPU alone: with the CPU sharing the work a picture takes six times as long (M-040, M3 Max).
+        cards = [d for d in prefs.devices if d.type != 'CPU']
         for d in prefs.devices:
-            d.use = True
+            d.use = d in cards or not cards
         scene.cycles.device = 'GPU'
+        scene.cycles.denoising_use_gpu = True
     except Exception as e:  # CPU still works, only slower
         print('GPU unavailable:', e)
 
@@ -619,10 +622,9 @@ def export(path):
                               export_tangents=False, export_yup=True)
 
 
-def main():
-    o = args()
-    LIGHTMAP_SIZE[0] = o['size']
-    os.makedirs(os.path.join(o['out'], 'lightmaps'), exist_ok=True)
+def build_flat():
+    """The whole flat as it is baked (shell, furniture in Xer's layout, lamps, sky). Returns its lamps, each with its
+    `room`. reference.py renders the same flat."""
     run.reset()
     run.world()
     scene = bpy.context.scene
@@ -644,6 +646,14 @@ def main():
     for door in bpy.data.objects:
         if door.get('door'):
             door.hide_render = False
+    return lights
+
+
+def main():
+    o = args()
+    LIGHTMAP_SIZE[0] = o['size']
+    os.makedirs(os.path.join(o['out'], 'lightmaps'), exist_ok=True)
+    lights = build_flat()
     manifest_path = os.path.join(o['out'], 'lightmaps.json')
     manifest = json.load(open(manifest_path)) if os.path.exists(manifest_path) else {}
     for room in ROOMS:
@@ -697,4 +707,5 @@ def main():
     print('exported', os.path.join(o['out'], 'apartment.glb'))
 
 
-main()
+if __name__ == '__main__':
+    main()
