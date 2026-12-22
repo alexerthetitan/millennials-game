@@ -801,3 +801,4 @@
 - M1 is his warning on the stairs of a floor when he has not said it for 4 minutes, else one of H1 to H4 as before. M2 when he starts to look round a room. M3 or M4 when he leaves a floor, in place of P1 to P3.
 - C4 to C6 come after C1 to C3 in the chase pool; D4 and D6 join the idle lines; D5 is said only from 13.5 to 14.5 °C.
 - F1 and U1/U2 only when the fuse or the oil really stops him. G1 to G4 wait for M-055.
+- **After the review:** boards begun on Andrei's door before 16 °C fall in the hall at the flip and can be used on another door. Whoever carries the thermostat can still hold USE to get out of a shut room. A PLACE request names the item, so a double tap never uses the next one in the bag. Nobody can talk to Sebi while he stands dizzy.

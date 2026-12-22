@@ -1,8 +1,10 @@
-# Run (unattended night run, 2026-12-22): M-054 item hints and item fixes · IN PROGRESS
-Card: vault Handoff/Task 54 - Item hints and item fixes.md. Base commit a1650eb. Not pushed. Choices: docs/DECISIONS.md, M-054. `logs/c.sh "message"` checks and commits.
+# Run (unattended night run, 2026-12-22): M-054 item hints and item fixes · DONE
+Card: vault Handoff/Task 54 - Item hints and item fixes.md. Base commit a1650eb. Not pushed. Report: vault Codex/Reports/M-054 - report.md. Choices: docs/DECISIONS.md, M-054. `logs/c.sh "message"` checks and commits.
 - Step 1 (who gets PLACE): DONE, 5ec87f7. Step 2 (private hints): DONE, b79acc2. Step 3 (barricade on any door, jam, one Zara, no sweater item): DONE; its model leaves the GLB with step 5's rebuild; e9c9dd1. Step 4 (sweater over the head): DONE, client/sweater.ts; `cold` in the snapshot from 16 °C; stills and fps: logs/m054/wool/, logs/m054/wool.out (run.sh NAME SCRIPT PORT).
 - Step 5 (six finds): DONE. `FINDS`, `canChain()` in shared/level/items.ts, `finds` in shared/level/stairs.ts, `halt()`, `hit()`, `shake()`, `boiler()`, `treated` in server/sebi.ts, `sprayed()` in server/room.ts, `chain`, `unlock()` in server/items.ts; models: tools/items/build.py. Tests: tests/m054-finds.test.ts. b4803d4.
-- Step 6 (lines of bank v3): DONE. Pools and `FOURTEEN` in server/sebi.ts. Tests: tests/m054-lines.test.ts. Next: step 7 (sims, real pages, review, report).
+- Step 6 (lines of bank v3): DONE. Pools and `FOURTEEN` in server/sebi.ts. Tests: tests/m054-lines.test.ts. 7705e66.
+- Step 7 (checks): DONE. Sims: logs/m054/sims2.txt, sim-sebi2.txt. Real pages: `logs/m054/run.sh NAME look|look3|wool PORT SECONDS`. Found there: bff6f62. Opus review fixes: d29267b.
+- For M-055: `hit()` in server/sebi.ts works in the horror act while he holds somebody by the ear; G1 to G4 are recorded and not said yet. Nothing to resume.
 - Code: shared/level/picked.ts (what USE does with the picked item), server/hints.ts, `itemHints` in shared/strings.ro.ts, `takeHint()` in server/room.ts, event `hint`. Tests: tests/m054-hints.test.ts.
 - Barricade: `placeId()`, `shutBy()` in shared/level/items.ts; `boarded()`, `unboard()`, `fiddle()`, `unjam()` in server/items.ts; `shut()`, `shutOn()` in server/room.ts; `cut()`, `imprisoned()`, `freed()`, `banging()` and the state `Locked` in server/sebi.ts; `shut`, `bang` in the snapshot. Tests: tests/m054-barricade.test.ts.
 
