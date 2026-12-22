@@ -1,5 +1,7 @@
 import { prefetchSebi } from '../shared/sebi/rig.ts';
 import { celebrate } from './celebration.ts';
+import { prefetchVideo, videoReady } from './win/video.ts';
+import { pickEnding, type Ending } from './win/timeline.ts';
 import { menuControls } from './menu.ts';
 import type { Destination, Snapshot } from '../shared/protocol.ts';
 import { progress } from './progress.ts';
@@ -128,6 +130,8 @@ connect((socket) => {
   let phase: Snapshot['phase'] = 'lobby';
   let cancelMovie: (() => void) | undefined;
   let result: Snapshot;
+  /** M-037: how this win is shown (while its phase lasts). */
+  let ending: Ending | undefined;
   function showResult(index: number) {
     cancelMovie = undefined;
     app.replaceChildren(resultScreen(result, navigate));
@@ -175,7 +179,10 @@ connect((socket) => {
     const newWin = state.phase === 'won' && phase !== 'won';
     // M-028: a round that just ended (won or lost) gets its recap; a new round starts a fresh recorder.
     const newEnd = (state.phase === 'won' || state.phase === 'lost') && phase === 'playing';
-    if (state.phase === 'playing' && phase !== 'playing') recorder.reset();
+    if (state.phase === 'playing' && phase !== 'playing') {
+      recorder.reset();
+      void prefetchVideo();
+    }
     phase = state.phase;
     if (phase !== 'won' && phase !== 'lost' && cancelMovie) {
       cancelMovie();
@@ -186,7 +193,12 @@ connect((socket) => {
     saved.observe(state.cleared);
     if (newWin) saved.record(state.recap?.stars);
     // Also on the result screen: his last line comes with the win.
-    voice.update(state);
+    // M-037: the scene and the video say his lines themselves.
+    if (newWin) {
+      ending = pickEnding({ scene: false, video: videoReady() });
+      if (ending !== 'drawn') voice.hush();
+    } else if (state.phase !== 'won') ending = undefined;
+    if (!ending || ending === 'drawn') voice.update(state);
     chase.set(chaseLevel(state));
     // Screens of other phases are built afresh next time (a round or the level list may have replaced them).
     if (state.phase !== 'loading' && loader) { loader.dispose(); loader = undefined; }
@@ -219,7 +231,7 @@ connect((socket) => {
       result = state;
       if (newEnd) recorder.end(state);
       const recap = () => { cancelMovie = showRecap(app, result, recorder.list(), () => showResult(0)); };
-      if (newWin) cancelMovie = celebrate(app, state, socket, recap, FACES);
+      if (newWin) cancelMovie = celebrate(app, state, socket, recap, { photos: FACES, ending });
       else if (newEnd) recap();
       else if (!cancelMovie) showResult(oldIndex);
       return;

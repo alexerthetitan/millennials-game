@@ -64,7 +64,8 @@
 .monitor .exit:active:enabled { transform: translate(-50%, 3px) }
 .monitor .performance { left: 1%; transform: none; bottom: 6vh }
 .cinematic { position: fixed; inset: 0; background: #18223c; cursor: pointer; touch-action: manipulation }
-.cinematic canvas { width: 100%; height: 100%; display: block }
+.cinematic canvas, .cinematic video { width: 100%; height: 100%; display: block; object-fit: contain }
+.cinematic[data-ending=video] { background: #000 }
 .cinematic .performance { left: 1%; transform: none }
 /* Horror act: the power is cut, the cameras switch to a cold night picture (the rooms are drawn dark; this lifts and
    drains them like a night-vision camera). The static canvas (shared/static.ts) covers the cut. */

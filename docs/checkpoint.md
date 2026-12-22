@@ -1,3 +1,8 @@
+# Run (unattended night run, 2026-12-22): M-037 3D win cutscene and credits · IN PROGRESS
+Card: vault Handoff/Task 37 - 3D win cutscene and credits.md. Base commit 0865fa0. Never push. Scripts and raw logs: logs/m037/ (win.ts forces a win on the real stack).
+- Step 1 (fallback video, host/win/): DONE.
+- Step 2 (pack models, tools/players/pack.mjs): next.
+
 # Run (unattended night run, 2026-12-22): M-034 solo second chance · DONE
 Card: vault Handoff/Task 34 - Solo second chance.md. Base commit 8023187. Not pushed. Report: vault Codex/Reports/M-034 - report.md.
 - Code, tests, README, decisions: one commit ("M-034: solo second chance ..."). Tests: tests/m034-solo.test.ts. Choices: docs/DECISIONS.md, M-034.

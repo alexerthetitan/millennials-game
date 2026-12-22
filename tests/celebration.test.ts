@@ -23,8 +23,9 @@ function stage() {
   const clicks = new Set<() => void>();
   function element(tag: string) {
     const node = {
-      tag, className: '', width: 0, height: 0, children: [] as unknown[],
+      tag, className: '', dataset: {}, width: 0, height: 0, children: [] as unknown[],
       setAttribute() {}, append(...items: unknown[]) { node.children.push(...items); },
+      replaceChildren(...items: unknown[]) { node.children = items; },
       addEventListener(_name: string, handler: () => void) { clicks.add(handler); },
       removeEventListener(_name: string, handler: () => void) { clicks.delete(handler); },
       getContext: () => pen(node),

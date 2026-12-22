@@ -4,41 +4,73 @@ import { drawVictory, VICTORY_SECONDS, type Faces } from './victory.ts';
 import type { Character } from '../shared/constants.ts';
 import { metrics } from '../shared/metrics.ts';
 import type { Connection } from '../shared/connection.ts';
+import { playVideo, type Playing } from './win/video.ts';
+import { afterFailure, LIGHTS_AT, type Ending } from './win/timeline.ts';
 
-export function celebrate(root: HTMLElement, state: Snapshot, socket: Connection, onEnd: () => void, photos?: Record<Character, string>) {
+export interface CelebrateOptions {
+  photos?: Record<Character, string>;
+  /** What to play first (pickEnding); the next best one takes over if it breaks. */
+  ending?: Ending;
+}
+
+/** M-037: the ending of every win. Enter (not a held key) or a click skips once per press: to the credits, then out
+ *  (the drawn film has no credits: out at once). `onEnd` runs once; the returned cancel ends it without `onEnd`. */
+export function celebrate(root: HTMLElement, state: Snapshot, socket: Connection, onEnd: () => void,
+  { photos, ending = 'drawn' }: CelebrateOptions = {}) {
   const panel = document.createElement('div');
   panel.className = 'cinematic';
-  const canvas = document.createElement('canvas');
-  canvas.setAttribute('aria-label', ro.win + ' ' + ro.skip);
-  panel.append(canvas);
   root.replaceChildren(panel);
-  const stats = metrics(panel, socket);
-  const ctx = canvas.getContext('2d', { alpha: false })!;
   const cast = state.participants ?? state.players.map((player) => player.character);
-  const faces: Faces = {};
-  if (photos) for (const key of cast) Object.assign(faces[key] = new Image(), { src: photos[key] });
-  const start = performance.now();
-  let frame = 0;
   let active = true;
+  let playing: Playing | undefined;
   function dispose() {
+    if (!active) return;
     active = false;
-    cancelAnimationFrame(frame);
+    playing?.stop();
     window.removeEventListener('keydown', key);
-    panel.removeEventListener('click', finish);
+    panel.removeEventListener('click', skip);
   }
   function finish() {
     if (!active) return;
     dispose();
     onEnd();
   }
+  function skip() { if (active) playing?.skip(); }
   function key(event: KeyboardEvent) {
     if (event.key !== 'Enter' || event.repeat) return;
     event.preventDefault();
-    finish();
+    skip();
   }
+  function play(what: Ending | undefined, t: number) {
+    if (!active) return;
+    if (!what) { finish(); return; }
+    panel.dataset.ending = what;
+    panel.replaceChildren();
+    if (what === 'video') playing = playVideo(panel, t, finish, (at) => play(afterFailure('video', at, false), at));
+    else playing = playDrawn(panel, cast, socket, finish, photos);
+  }
+  panel.addEventListener('click', skip);
+  window.addEventListener('keydown', key);
+  // The lobby's switch against flashing lights: the video starts after its torch flicker.
+  play(ending, state.calm ? LIGHTS_AT : 0);
+  return dispose;
+}
+
+/** The 2D film of M-016, for a TV that can play neither the scene nor the video. */
+function playDrawn(panel: HTMLElement, cast: readonly Character[], socket: Connection, onEnd: () => void,
+  photos?: Record<Character, string>): Playing {
+  const canvas = document.createElement('canvas');
+  canvas.setAttribute('aria-label', ro.win + ' ' + ro.skip);
+  panel.append(canvas);
+  const stats = metrics(panel, socket);
+  const ctx = canvas.getContext('2d', { alpha: false })!;
+  const faces: Faces = {};
+  if (photos) for (const key of cast) Object.assign(faces[key] = new Image(), { src: photos[key] });
+  const start = performance.now();
+  let frame = 0;
   function animate(now: number) {
     const t = Math.max(0, (now - start) / 1000);
-    if (t >= VICTORY_SECONDS) { finish(); return; }
+    if (t >= VICTORY_SECONDS) { onEnd(); return; }
     const ratio = Math.min(1, 1920 / innerWidth, 1080 / innerHeight);
     const w = Math.round(innerWidth * ratio), h = Math.round(innerHeight * ratio);
     if (canvas.width !== w || canvas.height !== h) {
@@ -49,8 +81,6 @@ export function celebrate(root: HTMLElement, state: Snapshot, socket: Connection
     drawVictory(ctx, cast, t, faces);
     frame = requestAnimationFrame(animate);
   }
-  panel.addEventListener('click', finish);
-  window.addEventListener('keydown', key);
   animate(start);
-  return dispose;
+  return { skip: onEnd, stop: () => cancelAnimationFrame(frame) };
 }
