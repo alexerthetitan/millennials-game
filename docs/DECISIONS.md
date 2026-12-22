@@ -547,3 +547,18 @@
 - The outline is drawn for this phone's camera only, not in the mirrors. While clothes are carried the target is always "drop": that is no object, so a player can still light up.
 - **The TV files got one small extra map per material** (192 px): their own colours with black lifted and white held down. In the night cameras' hard contrast, black clothes vanished and white ones burned out when lit from the plain colours. It is off in the win scene. Phones use the plain colours.
 - Under a ceiling lamp the players keep a little more colour than Sebi does (his rule leaves a face quite dark there); his own look is unchanged.
+
+## M-039 (2026-12-22, unattended night run): Adiță on the stairs and the scare
+- **Files.** The faces are 1024 px on the TV (2048 took the pack to 9.8 MB, the budget is 5); the phone's everyday face is ETC1S, its scare face UASTC. No mesh was simplified. The three clips the card does not use (Idle01, IdleF01, Walk) and the line A12, for which the card has no place, are left out. The sounds (1.4 MB) come on top of the model budgets.
+- **The face is a stage of its own:** a small WebGL canvas over the page, not the round's renderer. The TV's wall may be WebGPU, and over the recap the round's renderer is already gone.
+- **A screen that does not have him plays the climb as before** (`show.filter()` takes him out of its snapshots). Whether it has him is decided when the front door opens and does not change during the climb. If no screen has him the server skips the hold: straight home.
+- **Lines.** He notices them 2 to 5 s after they arrive (the first line of a landing), then one every 20 to 35 s. USE on him is offered only when nothing else is in reach, so never while the way up is open: the stairs always win.
+- **The crawl** climbs two steps a round; after two rounds he rests 6 s and slides all the way down, so that he never leaves the flight.
+- **Ending B** has no wet breath (S02): the card wants half a second of nothing before the hit. **The name** is said only in A and B. Of H02 only the last quarter second is played: before that it is the same humming they already hear.
+- **Sebi.** On the stairs, due within 8 s, or with a player: ending D is played, D counts as seen, the drawn ending waits for the next climb. A Sebi who hunts in the flat does not force D: he stands still while the scare has the stairs. A vote that is running forces D too.
+- **A new set of four never starts with the ending they saw last.**
+- **The master glides to .3, not .4:** at .4 Sebi's loudest horror line was only 11.1 dB under the hit; at .3 it is 13.6. The hit was not touched.
+- **Ending C** is started by the TV when the recap opens; its hit is 4 to 8 s later, then he says A15. Ghosts' phones take part in it, since by then everybody is a player of a won round. During the climb a ghost's phone stays as it is: their scare is on the TV.
+- **The lift's doors** shrink into their outer edges: there is no room behind the wall for them to slide into.
+- **Subtitles only on the TV,** in the stairwell camera: the phones have none for Sebi either.
+- **For M-033:** `server/scares.ts` has `scaresOn()` (true today) and the round's `Scares` (`mayHit`, `record`); the scare director and the lobby switch go there.

@@ -38,10 +38,10 @@ export function voicePoint(place: AditaPlace) {
 
 // ── The crawl ───────────────────────────────────────────────────────────────────────────────────────────────────
 /** The clip climbs four steps and slides back two. Two rounds of it, a rest, then he slides all the way down. */
-export const CRAWL = { clip: 347 / 30, blend: .4, rest: 6, down: 2, slideFrom: 9.25, slideTo: 10.4 } as const;
+export const CRAWL = { clip: 347 / 30, blend: .4, rest: 6, down: 2, fold: .9, slideFrom: 9.25, slideTo: 10.4 } as const;
 const second = CRAWL.clip + CRAWL.blend, resting = second + CRAWL.clip, falling = resting + CRAWL.rest,
   landing = falling + CRAWL.down;
-export const CRAWL_CYCLE = landing + CRAWL.blend;
+export const CRAWL_CYCLE = landing;
 const smooth = (x: number) => { const u = Math.max(0, Math.min(1, x)); return u * u * (3 - 2 * u); };
 
 /** `t` seconds since they came to this landing: the clip's time, how much of its first frame is mixed in (`next`), and
@@ -52,13 +52,10 @@ export function crawl(t: number): { time: number; next: number; up: number; bump
   if (p < second) { const k = smooth((p - CRAWL.clip) / CRAWL.blend); return { time: CRAWL.clip, next: k, up: 2 * k, bump: 0 }; }
   if (p < resting) return { time: p - second, next: 0, up: 2, bump: 0 };
   if (p < falling) return { time: CRAWL.clip, next: 0, up: 2, bump: 0 };
-  if (p < landing) {
-    // The clip ends two steps above where it started: four steps down is from 2 to -2 here.
-    const up = 2 - 4 * smooth((p - falling) / CRAWL.down);
-    return { time: CRAWL.clip, next: 0, up, bump: .05 * Math.abs(Math.sin(Math.PI * up)) };
-  }
-  const k = smooth((p - landing) / CRAWL.blend);
-  return { time: CRAWL.clip, next: k, up: -2 * (1 - k), bump: 0 };
+  // Four steps down, back to where he began. On the way he folds up into the clip's first pose (kneeling on the landing):
+  // his straight legs would go through its floor. The clip's end is two steps above its start.
+  const at = 4 - 4 * smooth((p - falling) / CRAWL.down), next = smooth((p - landing + CRAWL.fold) / CRAWL.fold);
+  return { time: CRAWL.clip, next, up: at - 2 * (1 - next), bump: .05 * Math.abs(Math.sin(Math.PI * at)) };
 }
 /** Is he sliding back down `t` seconds after they came? (A07 is said then.) */
 export function sliding(t: number) {

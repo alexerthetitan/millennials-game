@@ -84,6 +84,9 @@ export interface AditaSight {
 /** What the light of the stairwell leaves of his colours; a little self-light on the camera wall (as the players'). */
 const LIGHT = { phone: { on: 1, off: .22, glow: 0 }, tv: { on: 1.25, off: .45, glow: .4 } } as const;
 
+/** The crawl's knees and hands are a few cm deep in the steps (measured over the clip): this much up, m. */
+const LIFT = .025;
+
 export type Adita = Awaited<ReturnType<typeof loadAdita>>;
 export async function loadAdita(profile: AditaProfile, renderer: object, transcoder: string) {
   const ktx2 = loaderFor(renderer, transcoder);
@@ -150,11 +153,11 @@ export async function loadAdita(profile: AditaProfile, renderer: object, transco
         root.rotation.y = Math.PI / 2;
         if (place === 'steps') {
           const { time, next, up, bump } = crawl(t);
-          root.position.set(FOOT.x + up * STEP.run, up * STEP.rise + bump, FOOT.z);
+          root.position.set(FOOT.x + up * STEP.run, up * STEP.rise + bump + LIFT, FOOT.z);
           pose([[crawling, time, 1 - next], [again, 0, next]]);
           breath = 1;
         } else {
-          root.position.set(FOOT.x, 0, FOOT.z);
+          root.position.set(FOOT.x, LIFT, FOOT.z);
           pose([[crawling, 0, 1]]);
           breath = 2.2;
         }
