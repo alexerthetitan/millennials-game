@@ -32,7 +32,9 @@ export function createAditaShow({ profile, tell }: { profile: AditaProfile; tell
     const ready = complete() && (!climbing || on);
     if (ready !== told) tell(told = ready);
   }
+  let stage: AditaFace | undefined;
   const lost = () => { face = undefined; stop(); report(); };
+  const back = () => { face = stage; report(); };
 
   /** Behind the round, one thing after the other. `him`: puts his body on this page's landing (world.useAdita). */
   async function load(transcoder: string, him: () => Promise<void>) {
@@ -41,10 +43,10 @@ export function createAditaShow({ profile, tell }: { profile: AditaProfile; tell
     try {
       // A new wall or a new round: the body again; the face and the sounds stay.
       if (!heard) { await sound.prepare(); if (gone) return; heard = true; }
-      if (!face) {
-        const got = await loadFace(profile, transcoder, lost);
+      if (!stage) {
+        const got = await loadFace(profile, transcoder, lost, back);
         if (gone) { got.dispose(); return; }
-        face = got;
+        face = stage = got;
         Object.assign(got.canvas.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', opacity: '0' });
         cover.replaceChildren(got.canvas);
       }
@@ -127,7 +129,8 @@ export function createAditaShow({ profile, tell }: { profile: AditaProfile; tell
         report();
       }
       if (!stairs || on || !stairs.adita && !stairs.scare) return state;
-      return { ...state, stairs: { ...stairs, adita: undefined, scare: undefined } };
+      // The others are in the scare: here the way up just stays lit until they are home.
+      return { ...state, stairs: { ...stairs, gate: stairs.gate || !!stairs.scare, adita: undefined, scare: undefined } };
     },
     /** With every (filtered) snapshot. `late`: an old one, handled long after it was sent. `ghost`: this phone's player
      *  is out: they hear him, but the scare is on the TV for them. */
@@ -171,6 +174,8 @@ export function createAditaShow({ profile, tell }: { profile: AditaProfile; tell
       floor = undefined;
       begun = -1;
     },
+    /** A new connection: the server knows this screen by another name now. */
+    announce() { if (told) tell(true); },
     get ready() { return complete(); },
     dispose() {
       if (gone) return;
@@ -178,7 +183,7 @@ export function createAditaShow({ profile, tell }: { profile: AditaProfile; tell
       gone = true;
       stop();
       sound.dispose();
-      face?.dispose();
+      stage?.dispose();
       cover.remove();
       removeEventListener('resize', resize);
     },

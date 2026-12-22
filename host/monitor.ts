@@ -275,7 +275,8 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
         cast.want(latest.players.map((p) => p.character));
       }).then(() => {
         const transcoder = apartmentSources('tv')?.transcoder;
-        if (!adita || !transcoder || !world.model) return;
+        // Nor Adiță on a wall that has given up twice: the climb plays without him there.
+        if (!adita || disposed || !transcoder || !world.model || attempt >= 2) return;
         drunkTimer = setTimeout(() => {
           if (!disposed && !filming) void adita.load(transcoder, () => world.useAdita('tv', chosen.renderer, transcoder));
         }, ADITA_AFTER);

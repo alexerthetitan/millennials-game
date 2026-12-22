@@ -97,6 +97,7 @@ connect((socket) => {
       code = value;
       showLogo(true);
       socket.emit('device', device());
+      adita?.announce();
       saved.keep(code, result.token);
       error.textContent = '';
     });

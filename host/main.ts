@@ -79,6 +79,7 @@ connect((socket) => {
   // M-039: Adiță's face and sounds, from the round to the recap after a win (the fourth ending comes there).
   let adita: AditaShow | undefined;
   let still = false;
+  socket.on('connect', () => adita?.announce());
   socket.on('scare', (plan) => { if (phase === 'won') adita?.encore(plan, still); });
   let resumeAt = 0;
   const music = createAmbience();

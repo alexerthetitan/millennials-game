@@ -143,9 +143,11 @@ export function createTvs(sound = false) {
   function update(state: Snapshot, horror: boolean) {
     const now = performance.now();
     const tv = state.phase === 'playing' ? state.items?.tv : undefined;
+    // M-039: a video has its own volume, past the game's master: silent on Adiță's last landing and through his scare.
+    const loud = sound && horror && !state.stairs?.scare && state.stairs?.adita?.place !== 'far';
     // One of the two has the montage's sound, so it does not double.
-    drive(living, !!tv?.living, horror, sound && horror, now);
-    drive(sebi, !!tv?.sebi, horror, sound && horror && !tv?.living, now);
+    drive(living, !!tv?.living, horror, loud, now);
+    drive(sebi, !!tv?.sebi, horror, loud && !tv?.living, now);
   }
 
   /** world.prepare(): drawn once while every shader is compiled, so the first TV switched on compiles nothing. */

@@ -192,8 +192,9 @@ const DARKER = { Hair: .3, Mouth: .55 } as const;
 export type AditaFace = Awaited<ReturnType<typeof loadFace>>;
 
 /** The stage of the scare: only him, on near-black. The camera is ref/scare_shot_camera.py's. Everything is compiled and
- *  uploaded, and the whole hit drawn once, before this resolves. `lost`: its GPU context is gone. */
-export async function loadFace(profile: AditaProfile, transcoder: string, lost: () => void) {
+ *  uploaded, and the whole hit drawn once, before this resolves. `lost`: its GPU context is gone (`back`: it is there again,
+ *  as after a phone that slept). */
+export async function loadFace(profile: AditaProfile, transcoder: string, lost: () => void, back: () => void) {
   const canvas = document.createElement('canvas');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   let gone = false;
@@ -257,7 +258,10 @@ export async function loadFace(profile: AditaProfile, transcoder: string, lost: 
     }
     resize();
     await renderer.compileAsync(scene, camera);
-    for (const t of [0, .15, .5, SCARE.hit]) draw(t);
+    const warmUp = () => { for (const t of [0, .15, .5, SCARE.hit]) draw(t); };
+    warmUp();
+    // After three's own listener, which sets the renderer up again.
+    canvas.addEventListener('webglcontextrestored', () => { if (!gone) { warmUp(); back(); } });
     return { canvas, renderer, resize, draw,
       dispose() { it.dispose(); free(); } };
   } catch (error) {

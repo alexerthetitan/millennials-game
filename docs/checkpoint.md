@@ -1,3 +1,10 @@
+# Run (unattended night run, 2026-12-22): M-039 Adiță on the stairs and the mega jumpscare · DONE
+Card: vault Handoff/Task 39 - Adita on the stairs and the mega jumpscare.md. Base commit ad3dc1c. Not pushed. Report: vault Codex/Reports/M-039 - report.md.
+- Step 1 (pack, model, face stage): f559d75. Steps 2 to 5 (landings, scare, endings, switches): 6ec1f71. Then the tuning and the fixes after the picture and Opus reviews. Choices: docs/DECISIONS.md, M-039.
+- Code: shared/adita/ (story = timetable, model, sound, show = one screen's scare), server/adita.ts (lines, endings), server/scares.ts (the hook for M-033), Room.scare(), world.useAdita(). Packer: tools/adita/pack.mjs (reads the SSD).
+- A screen without his files plays the climb as before; if no screen has him there is no hold. `.adita-cover` has `dataset.hit`, the time of its last hit.
+- Scripts and raw logs: logs/m039/ (part.sh PART PORT TAG: round.ts with A B C D solo missing drop calm sound fix; land.ts and side.ts stills; face.ts the hit's frames; audio.ts loudness; perf.ts). Nothing to resume.
+
 # Run (unattended night run, 2026-12-22): M-038 the players' 3D models in the round · DONE
 Card: vault Handoff/Task 38 - Player 3D models in game.md. Base commit b7a6170. Not pushed. Report: vault Codex/Reports/M-038 - report.md.
 - Step 1: 39423fd. Steps 2 and 3: 2ce1be3. Step 4: d6819e1. Step 5 (rounds, perf, Opus and image reviews, fixes): bfd247c. Choices: docs/DECISIONS.md, M-038.

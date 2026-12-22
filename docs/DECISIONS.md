@@ -562,3 +562,4 @@
 - **The lift's doors** shrink into their outer edges: there is no room behind the wall for them to slide into.
 - **Subtitles only on the TV,** in the stairwell camera: the phones have none for Sebi either.
 - **For M-033:** `server/scares.ts` has `scaresOn()` (true today) and the round's `Scares` (`mayHit`, `record`); the scare director and the lobby switch go there.
+- **After the Opus review:** the living-room TV's horror clip (a video, past the master gain) is mute on the last landing and through the scare; a screen that reconnects, or gets its GPU context back, says again that it has him; on a screen without him the way up stays lit while the others are in the scare; a camera wall that has lost the GPU twice does not load him.
