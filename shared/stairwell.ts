@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { HZ, STAIRS } from './constants.ts';
 import { frontDoor, FRONT_OPEN, LANDING, roomAt, stairPoints, WALL_HEIGHT, type RoomId } from './level/apartment.ts';
-import { flickerLevel, setTheme, STEADY_DIM } from './level/look.ts';
+import { flickerLevel, setTheme, STEADY_DIM, WET } from './level/look.ts';
 import { torchPatch, type ApartmentModel } from './level/model.ts';
 import { ANOMALIES, floorOf, HOME, SOFA, TOP, type Floor } from './level/stairs.ts';
 import { NIGHT_TV, solid } from './lowpoly.ts';
@@ -21,7 +21,7 @@ import { cabinLamp, LIFT, liftDoors, liftLight, liftShake } from './adita/story.
 import { stairwell as text } from './strings.ro.ts';
 
 type Ctx = CanvasRenderingContext2D;
-type Theme = Floor['id'];
+type Theme = Floor['id'] | 'home';
 
 /** The stairwell's timer light, 0…1 from the tick (all screens agree without sending it). */
 export function timerLight(tick: number, since: number) {
@@ -148,8 +148,9 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
   };
   /** A picture from a file, tiled. Its plain colour stands in until it is there (and if it never comes). */
   const loading: Promise<void>[] = [];
-  const photo = ([tv, small]: readonly string[], plain: string) => {
+  const photo = ([tv, small]: readonly string[], plain: string, data = false) => {
     const texture = picture(4, 4, (c) => { if (plain !== 'transparent') { c.fillStyle = plain; c.fillRect(0, 0, 4, 4); } });
+    if (data) texture.colorSpace = THREE.NoColorSpace;
     texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
     texture.anisotropy = 4;
     if (typeof Image !== 'undefined') loading.push(new Promise((done) => {
@@ -267,7 +268,7 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
   }
 
   // ── The floors' looks (M-050) ──────────────────────────────────────────────────────────────────────────────────
-  const decor = createDecor(model, phone, ({ files, plain }) => photo(files, plain), (t) => { textures.push(t); return t; });
+  const decor = createDecor(model, phone, ({ files, plain, data }) => photo(files, plain, data), (t) => { textures.push(t); return t; });
   group.add(decor.group);
 
   // ── Floor 23's wrong things, the grandmother's TV ────────────────────────────────────────────────────────────
@@ -336,9 +337,10 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
     if (s?.floor !== floorNow) {
       floorNow = s?.floor;
       sign.map = signs[floorNow ?? 0];
-      themeNow = floorNow === undefined ? undefined : floorOf(floorNow)?.id;
       if (floorNow === HOME) decor.release();
     }
+    // M-033: at home in act 3 the flat is as it was left. Floor 23 stays clean: its wrong things must be the only ones.
+    themeNow = floorNow === undefined || floorNow === HOME ? WET.value ? 'home' : undefined : floorOf(floorNow)?.id;
     sofa.visible = s?.floor === TOP;
     // M-052: the lift: its doors, its cabin, and the landing's light while he comes out of it.
     const lift = s?.lift, from = lift?.from, t = from === undefined ? undefined : time - from / HZ, doors = liftDoors(t);
@@ -360,7 +362,7 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
     LAMP.value = level;
     for (const { material, base, by } of lit) material.color.copy(base).multiplyScalar(by.value);
     bulb.color.set('#fff0c0').multiplyScalar(level);
-    setTheme(themeNow, themeNow === 'gore' ? flickerLevel(now, state.calm && STEADY_DIM.floor) : 1);
+    setTheme(themeNow === 'home' ? undefined : themeNow, themeNow === 'gore' ? flickerLevel(now, state.calm && STEADY_DIM.floor) : 1);
     const tv = state.items?.oldTv;
     setRoom = tv && roomAt(tv);
     if (tv) set.position.set(tv.x, 0, tv.z);

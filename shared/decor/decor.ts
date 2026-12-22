@@ -5,8 +5,11 @@ import type { ApartmentModel } from '../level/model.ts';
 import { createCritters, type Lying } from './critters.ts';
 import { createDresser, type Theme } from './dresser.ts';
 import { bunica, gore, unicorns } from './floors.ts';
+import { home } from './horror.ts';
 import { PICTURE, type Picture, type PictureId } from './pictures.ts';
 
+/** Act 3 at home shows these (horror.ts). */
+const AT_HOME: ReadonlySet<PictureId> = new Set(['blood', 'grime', 'bumps', 'rough']);
 const BLOOD = { phone: 1.9, tv: 2.6, glow: 1.4 };
 
 /** `photo`: a picture from its file; `drawn`: takes over a drawn one. Both are freed by the stairwell. */
@@ -18,10 +21,11 @@ export function createDecor(model: ApartmentModel, phone: boolean, photo: (pictu
   };
   const cloths: THREE.Texture[] = [];
   const cloth = (t: THREE.Texture) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; cloths.push(t); return drawn(t); };
-  const dresser = createDresser(model, texture);
+  const dresser = createDresser(model, texture, phone ? { bumps: texture('bumps') } : { bumps: texture('bumps'), rough: texture('rough') });
   unicorns(dresser, texture);
   bunica(dresser, texture, cloth);
   gore(dresser, phone ? BLOOD.phone : BLOOD.tv, BLOOD.glow);
+  home(dresser, phone);
   const critters = createCritters(model, (room) => dresser.holder('gore', room));
   dresser.finish();
   return {
@@ -31,8 +35,8 @@ export function createDecor(model: ApartmentModel, phone: boolean, photo: (pictu
     /** `things`: what lies about on the floor. */
     update(now: number, things: readonly Lying[]) { if (dresser.worn === 'gore') critters.update(now, things); },
     prepare: dresser.prepare,
-    /** Home again: the pictures leave the graphics memory (they would go up again by themselves if a floor came back). */
-    release() { for (const t of [...loaded.values(), ...cloths]) t.dispose(); },
+    /** Home again: the climb's pictures leave the graphics memory (they would go up again by themselves if a floor came back). */
+    release() { for (const [id, t] of loaded) if (!AT_HOME.has(id)) t.dispose(); for (const t of cloths) t.dispose(); },
     dispose() { critters.dispose(); dresser.dispose(); },
   };
 }

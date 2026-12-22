@@ -10,7 +10,7 @@
 // render call, so each feed gets its own); a phone keeps it in the room its eye is in.
 import * as THREE from 'three';
 import { rooms, WALL_HEIGHT, type RoomId } from './apartment.ts';
-import { fill, TONE } from './look.ts';
+import { BOUNCE, fill, TONE, WET } from './look.ts';
 
 export interface Key {
   /** Model node of the room's main ceiling lamp; none: the middle of the room's largest area. */
@@ -60,6 +60,10 @@ function roundGlow(size = 64) {
 export const SHADOW = { size: 1024, radius: 4, bias: -.0004, normalBias: .025, near: .15, reach: 4.5,
   /** Phones: how dark the shadow on the floor catcher is. */
   catcher: .38 } as const;
+
+/** M-033, the TV in act 3: the torch of a player in the room, from their hand: candela, half-angle, how far it reaches. Its
+ *  shadows only on the feed in focus. */
+export const TORCHES = { colour: '#fff3e0', intensity: 1.3, angle: 32, penumbra: .85, decay: 1.1, reach: 6.5, hand: 1.28, ahead: .3, side: .17, down: .3, bounce: .075 } as const;
 
 interface Placed { at: THREE.Vector3; colour: THREE.Color; intensity: number; angle: number;
   /** The room's floor (bounds of its areas): the phone's catcher covers only this. */
@@ -141,6 +145,8 @@ export function createKeyLight(scene: THREE.Scene, phone: boolean) {
   }
   /** Light the room `id`, or nothing (`on` false: a dark room or the horror act). Only numbers change. */
   function aim(id: RoomId | undefined, on = true) {
+    BOUNCE.level.value = 0;
+    if (held) { held = false; Object.assign(light, { distance: SHADOW.reach, decay: 2, penumbra: .6 }); light.shadow.intensity = 1; }
     const key = id && on ? placed.get(id) : undefined;
     light.intensity = key ? key.intensity * scale * fill().key : 0;
     // Off: no shadow map renders and no catcher draws. Neither is part of a program or pipeline key.
@@ -165,8 +171,25 @@ export function createKeyLight(scene: THREE.Scene, phone: boolean) {
     light.updateMatrixWorld();
     light.target.updateMatrixWorld();
   }
+  let held = false;
+  /** Act 3: the light as the torch in the hand of somebody at `at`, `gain` times its strength. */
+  function torch(at: { x: number; z: number; yaw: number }, gain: number, shadows: boolean) {
+    const { intensity, angle, penumbra, decay, reach, hand, ahead, side, down, bounce } = TORCHES;
+    const dx = -Math.sin(at.yaw), dz = -Math.cos(at.yaw);
+    held = true;
+    light.color.set(TORCHES.colour);
+    Object.assign(light, { distance: reach, decay, penumbra, angle: THREE.MathUtils.degToRad(angle), intensity: intensity * gain * scale * WET.value });
+    BOUNCE.level.value = bounce * gain * WET.value;
+    BOUNCE.at.value.set(at.x + dx * 1.4, hand - down * 1.4, at.z + dz * 1.4);
+    light.shadow.autoUpdate = shadows && light.intensity > 0;
+    light.shadow.intensity = shadows ? 1 : 0;
+    light.position.set(at.x + dx * ahead - dz * side, hand, at.z + dz * ahead + dx * side);
+    light.target.position.set(at.x + dx * 3, hand - down * 3, at.z + dz * 3);
+    light.updateMatrixWorld();
+    light.target.updateMatrixWorld();
+  }
   return {
-    light, catcher, locate, aim,
+    light, catcher, locate, aim, torch,
     /** Where room `id`'s key light hangs (its lamp), once the flat is located. */
     lampAt(id: RoomId) { return placed.get(id)?.at; },
     /** Phones: the pools of the rooms whose lamp is on (none in the horror act). */

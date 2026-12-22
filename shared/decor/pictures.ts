@@ -3,7 +3,8 @@ import { canvas } from '../redroom.ts';
 
 export type Files = readonly [tv: string, phone: string];
 /** `wide` and `high` in metres (a wallpaper: one tile); `plain`: what stands in for it until it has loaded. */
-export interface Picture { files: Files; plain: string; wide: number; high: number }
+/** `data`: numbers, not colours. */
+export interface Picture { files: Files; plain: string; wide: number; high: number; data?: boolean }
 
 export const PICTURE = {
   persian: { files: [new URL('../stairwell/persian_rug.webp', import.meta.url).href, new URL('../stairwell/persian_rug_phone.webp', import.meta.url).href], plain: '#7a2a26', wide: 2.8, high: 1.89 },
@@ -24,6 +25,9 @@ export const PICTURE = {
   bunica4: { files: [new URL('../stairwell/bunica_photo_4.jpg', import.meta.url).href, new URL('../stairwell/bunica_photo_4_phone.jpg', import.meta.url).href], plain: '#a8a49c', wide: 1, high: 1 },
   bunica5: { files: [new URL('../stairwell/bunica_photo_5.jpg', import.meta.url).href, new URL('../stairwell/bunica_photo_5_phone.jpg', import.meta.url).href], plain: '#c9a878', wide: 1, high: 1 },
   blood: { files: [new URL('../stairwell/blood_atlas.webp', import.meta.url).href, new URL('../stairwell/blood_atlas_phone.webp', import.meta.url).href], plain: 'transparent', wide: 1, high: 1 },
+  // M-033: how wet the blood is. The phone's one picture has bumps in red and green and roughness in blue; the TV has two.
+  bumps: { files: [new URL('../stairwell/blood_bumps.webp', import.meta.url).href, new URL('../stairwell/blood_wet_phone.webp', import.meta.url).href], plain: '#8080c0', wide: 1, high: 1, data: true },
+  rough: { files: [new URL('../stairwell/blood_rough.webp', import.meta.url).href, ''], plain: '#808080', wide: 1, high: 1, data: true },
   grime: { files: [new URL('../stairwell/grime_atlas.webp', import.meta.url).href, new URL('../stairwell/grime_atlas_phone.webp', import.meta.url).href], plain: 'transparent', wide: 1, high: 1 },
 } as const satisfies Record<string, Picture>;
 export type PictureId = keyof typeof PICTURE;

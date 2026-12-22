@@ -122,7 +122,8 @@ function compiled(model: ApartmentModel, lib: 'basic' | 'standard') {
 
 const BASIC_LINE = 'reflectedLight.indirectDiffuse += lightMapTexel.rgb * lightMapIntensity * RECIPROCAL_PI;';
 const STANDARD_LINE = 'vec3 lightMapIrradiance = lightMapTexel.rgb * lightMapIntensity;';
-const CURVED = '( pow( max( lightMapTexel.rgb, vec3( 0.0 ) ), vec3( lightCurve ) ) * lightTint )';
+// M-033: the cap on the daylight in act 3's dark rooms goes around it (0 elsewhere: no change).
+const CURVED = 'nightCap( pow( max( lightMapTexel.rgb, vec3( 0.0 ) ), vec3( lightCurve ) ) * lightTint )';
 
 test('the source lines the curve replaces still exist in three\'s shaders (an upgrade would silently skip it)', () => {
   assert.ok(THREE.ShaderLib.basic.fragmentShader.includes(BASIC_LINE));
@@ -150,13 +151,14 @@ for (const profile of ['phone', 'tv'] as const) {
         assert.equal(shader.uniforms.torch, TORCH, 'torch still patched in');
       } else {
         assert.ok(!fragment.includes('#include <lights_fragment_maps>'), 'chunk inlined');
-        assert.ok(fragment.includes(`vec3 lightMapIrradiance = ${CURVED} * lightMapIntensity * keyShade;`), `${id}: curved line`);
+        assert.ok(fragment.includes(`vec3 lightMapIrradiance = ${CURVED} * lightMapIntensity * keyShade + bounced(`), `${id}: curved line`);
         assert.ok(!fragment.includes(STANDARD_LINE), `${id}: original line gone`);
         assert.ok(!fragment.includes('iblIrradiance += getIBLIrradiance( geometryNormal );'), 'environment diffuse still dropped');
       }
       // The uniforms are the room's shared objects: setLook moves them without a recompile.
       assert.equal(shader.uniforms.lightCurve, roomLight(id).curve, `${id}: shared curve uniform`);
       assert.equal(shader.uniforms.lightTint, roomLight(id).tint, `${id}: shared tint uniform`);
+      assert.equal(shader.uniforms.lightCap, roomLight(id).cap, `${id}: shared cap uniform`);
       // The declaration comes before the use.
       assert.ok(fragment.indexOf('uniform float lightCurve;') < fragment.indexOf('lightCurve )'), `${id}: declared before use`);
     }

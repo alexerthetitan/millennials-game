@@ -12,7 +12,7 @@ import { PLAN, WIDEN } from './level/apartment.ts';
 import { CATCH_SLAP, LURE, SLAP } from './constants.ts';
 import { pieceRoom, RADIUS } from './level/motion.ts';
 import type { Snapshot } from './protocol.ts';
-import { AMBIENT, dayFog, fill, FOG, HAZE, flicker, flickerLevel, setLook, setOldLook, STEADY_DIM, TONE } from './level/look.ts';
+import { AMBIENT, dayFog, fill, FOG, HAZE, WET, flicker, flickerLevel, setLook, setOldLook, STEADY_DIM, TONE } from './level/look.ts';
 import { createKeyLight } from './level/keylight.ts';
 import { createHeaters } from './heaters.ts';
 import { createProps } from './props.ts';
@@ -169,8 +169,8 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
   /** What the windows show: daylight (HDR on the TV) or night. M-040, acts 1-2: the photo of the blocks (view.ts); the
    *  background is a dark grey then, for the slits a camera on the wall sees past. */
   const outside = (colour: THREE.Color, night: boolean) => {
-    const photo = !night && TONE.value > 0;
-    if (model?.showView(photo) && photo) return colour.set(BEHIND);
+    const photo = night ? WET.value > 0 : TONE.value > 0;
+    if (model?.showView(photo, night) && photo) return colour.set(night ? NIGHT : BEHIND);
     return night ? colour.set(NIGHT) : colour.set(DAYLIGHT).multiplyScalar(TONE.value ? DAY_GAIN : skyGain);
   };
   /** WebGPU TV only: three's WebGL bloom spreads a bright window into a haze over the room (tester-4). */
@@ -517,7 +517,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     lamp.pools([], false);
     for (const texture of model.lightmaps) renderer.initTexture(texture);
     model.showView(true);
-    if (model.view) renderer.initTexture(model.view);
+    for (const texture of model.views) renderer.initTexture(texture);
     // M-031: the possessed look's maps too (the flip swaps them in).
     for (const texture of sebiModel?.textures ?? []) renderer.initTexture(texture);
     // Shadows on from the first compile: turning them on later would recompile every lit material.
@@ -596,6 +596,9 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     const seen = out ? HALL : behind ? NOTHING : SEEN_FROM.get(id)!;
     fogFor(id);
     lamp.aim(behind ? undefined : id, !horror && !darkRooms.includes(id));
+    // M-033: in act 3 the torch of whoever is in the room, one a camera.
+    const bearer = WET.value && !out && last?.players.find((p) => !p.hidden && !p.ghost && p.connected && !p.blind && (behind ? inRed(p) : !inRed(p) && roomAt(p) === id));
+    if (bearer) lamp.torch(bearer, failing, fine);
     // Only what stands in the lit room casts (walls do not stop the key light).
     piles.forEach((pile, i) => lamp.caster(pile, pileRooms[i] === id));
     if (red) lamp.caster(red.thermostat, propRoom === id);
@@ -683,6 +686,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     tvs.stop();
     flat.setWindows([], true);
     outside(scene.background as THREE.Color, true);
+    flat.showView(false);
     [fog.near, fog.far] = FOG.none;
     flicker(undefined, 1);
     // A little light from the camera's side, on faces the ceiling lamp leaves in the shade.

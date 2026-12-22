@@ -10,17 +10,19 @@ import { PICTURE, STAINS, type PictureId, type StainId } from './pictures.ts';
 import { build, type Part } from './shapes.ts';
 import { cling, inLight, lit, tiled, type Patch, type V } from './surface.ts';
 
-export type Theme = Floor['id'];
+/** The climb's floors, and M-033: the flat itself in act 3. */
+export type Theme = Floor['id'] | 'home';
 /** A layer no camera looks at: the flat's own mesh waits there while another one stands in for it. */
 export const PUT_AWAY = 30;
 
 /** Where a thing takes its light: this point of the surfaces called `on` (the room's floor when not given). */
 export interface Lamp { at: V; on?: RegExp; normal?: V }
-export interface Stained extends Omit<Patch, 'w' | 'h' | 'part'> { id: StainId; on: RegExp; size?: number; gain?: number; glow?: number }
+export interface Stained extends Omit<Patch, 'w' | 'h' | 'part'> { id: StainId; on: RegExp; size?: number; gain?: number; glow?: number; /** Left to right. */ flip?: boolean; tint?: string }
 
 const FLOOR = /^floor_/;
 
-export function createDresser(model: ApartmentModel, texture: (id: PictureId) => THREE.Texture) {
+/** `wet`: the bumps and the roughness of the blood atlas. */
+export function createDresser(model: ApartmentModel, texture: (id: PictureId) => THREE.Texture, wet?: Skin['wet']) {
   const group = new THREE.Group();
   group.name = 'decor';
   const geometries: THREE.BufferGeometry[] = [], holders = new Map<Theme, Map<RoomId, THREE.Group>>();
@@ -93,9 +95,10 @@ export function createDresser(model: ApartmentModel, texture: (id: PictureId) =>
         pile(theme, room, [own ? map : map.uuid, skin.color, skin.tint, skin.gain, skin.glow, skin.roughness].join('|'), { ...own ? {} : { map }, decal: true, ...skin }, order, sheet, own ? meshes[0].material as THREE.Material : undefined);
       },
       /** Blood runs brighter than its picture (`gain`, `glow`): act 3's rooms are dark. */
-      stain(room: RoomId, { id, on: names, size = 1, gain, glow, ...patch }: Stained) {
+      stain(room: RoomId, { id, on: names, size = 1, gain, glow, flip, tint, ...patch }: Stained) {
         const { atlas, part, wide, high } = STAINS[id];
-        this.lay(room, names, texture(atlas), { ...patch, w: wide * size, h: high * size, part }, { roughness: atlas === 'blood' ? .3 : .9, gain, glow }, atlas === 'blood' ? 2 : 1);
+        const blood = atlas === 'blood';
+        this.lay(room, names, texture(atlas), { ...patch, w: wide * size, h: high * size, part: flip ? [part[2], part[1], part[0], part[3]] : part }, { roughness: .9, gain, glow, color: tint, wet: blood ? wet : undefined }, blood ? 2 : 1);
       },
       /** A flat picture that hangs by itself, all of it in one light. */
       hang(room: RoomId, map: THREE.Texture, { at, normal, w, h, part = [0, 0, 1, 1] }: Patch, from: Lamp, skin: Skin = {}) {

@@ -111,7 +111,7 @@ test('prepare() compiles with the feeds\' render target bound', async () => {
     initTexture() {},
     compileAsync() { during = bound; return Promise.resolve(); },
   };
-  const model = { root: new THREE.Group(), leaves: new Map(), shapes: new Map(), byRoom: new Map(), surfaces: () => [], coat: () => new THREE.MeshBasicMaterial(), relight() {}, lightmaps: [], showView: () => false,
+  const model = { root: new THREE.Group(), leaves: new Map(), shapes: new Map(), byRoom: new Map(), surfaces: () => [], coat: () => new THREE.MeshBasicMaterial(), relight() {}, lightmaps: [], views: [], showView: () => false,
     setDark() {}, dispose() {} };
   world.attach(model as never);
   await world.prepare(renderer as never, new THREE.PerspectiveCamera(), target as never);

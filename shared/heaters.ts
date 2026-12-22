@@ -4,9 +4,10 @@
 // Sebi sticks over the thermostat. Colours and opacities change, never materials: nothing compiles mid-round.
 import * as THREE from 'three';
 import { heaters, mountPoint, mounts, type RoomId } from './level/apartment.ts';
+import { WET } from './level/look.ts';
 import type { Snapshot } from './protocol.ts';
 
-const WHITE = '#e2e1dc', HOT = '#ff5a1f';
+const WHITE = '#e2e1dc', HOT = '#ff5a1f', NIGHT_METAL = .4;
 const knobOpen = new THREE.Color(HOT), knobShut = new THREE.Color('#c9ccd1');
 
 /** Along-the-wall axis and length of a footprint, and its front face centre (the side facing into the room). */
@@ -111,6 +112,8 @@ export function createHeaters() {
 
   let key = '';
   function update(state: Pick<Snapshot, 'heat' | 'act'>, time: number) {
+    // The studio light that shades the enamel doesn't know about the power cut.
+    metal.color.set(WHITE).multiplyScalar(WET.value ? NIGHT_METAL : 1);
     const heat = state.heat;
     const stat = heat?.thermostat;
     const now = (heat?.open.join() ?? '') + '|' + (stat ? `${stat.room}:${stat.tape ? 1 : 0}:${stat.carried ? 1 : 0}` : '');
