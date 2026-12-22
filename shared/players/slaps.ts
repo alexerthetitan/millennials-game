@@ -19,6 +19,17 @@ export interface SlapTrack { bone: string; what: 'quaternion' | 'position'; at: 
 export type SlapClip = readonly SlapTrack[];
 export type SlapClips = ReadonlyMap<string, SlapClip>;
 
+/** M-061: Sebi's slap when he catches somebody: his four clips (one per victim), and each player's one. */
+export type Catcher = Character | 'sebi';
+export const CATCH_FILES: Record<Catcher, string> = {
+  sebi: new URL('../sebi/catch.glb', import.meta.url).href,
+  alex: new URL('./catch/alex.glb', import.meta.url).href,
+  rada: new URL('./catch/rada.glb', import.meta.url).href,
+  marica: new URL('./catch/marica.glb', import.meta.url).href,
+  klax: new URL('./catch/klax.glb', import.meta.url).href,
+};
+export const catchClip = (who: Character) => `CatchSlap_${who}`, CAUGHT_CLIP = 'CatchSlapHit';
+
 export function readClips(clips: readonly THREE.AnimationClip[]): SlapClips {
   return new Map(clips.map((clip) => [clip.name, clip.tracks.flatMap((track) => {
     const dot = track.name.lastIndexOf('.'), what = track.name.slice(dot + 1);
@@ -29,14 +40,14 @@ export function readClips(clips: readonly THREE.AnimationClip[]): SlapClips {
 }
 
 /** Once per page. A fetch that failed is tried again in the next round. */
-const files = new Map<Character, Promise<SlapClips>>();
-function fetchClips(who: Character) {
-  let got = files.get(who);
+const files = new Map<string, Promise<SlapClips>>();
+function fetchClips(url: string) {
+  let got = files.get(url);
   if (!got) {
-    got = fetch(SLAP_FILES[who]).then((r) => r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${who}: ${r.status}`)))
+    got = fetch(url).then((r) => r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${url}: ${r.status}`)))
       .then((bytes) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(bytes, '')).then((gltf) => readClips(gltf.animations));
-    got.catch(() => files.delete(who));
-    files.set(who, got);
+    got.catch(() => files.delete(url));
+    files.set(url, got);
   }
   return got;
 }
@@ -44,20 +55,24 @@ function fetchClips(who: Character) {
 export const slapClip = (side: SlapSide, to?: Character) => side === 'face' ? to ? `SlapFace_${to}` : 'SlapFaceHit' : to ? `SlapBack_${to}` : 'SlapBackHit';
 
 /** One round's: who has theirs. */
-export function createSlapClips(load: (who: Character) => Promise<SlapClips> = fetchClips) {
-  const have = new Map<Character, SlapClips>(), asked = new Set<Character>();
+export const createSlapClips = (load = (who: Character) => fetchClips(SLAP_FILES[who])) => createClips<Character>(load, 'no slap clips, nobody slaps with them');
+/** M-061. `failed`: one of them is not coming: this round's catches go without the slap. */
+export const createCatchClips = (failed: () => void, load = (who: Catcher) => fetchClips(CATCH_FILES[who])) => createClips<Catcher>(load, 'no catch clip, he catches without a slap', failed);
+
+function createClips<Who extends string>(load: (who: Who) => Promise<SlapClips>, without: string, failed?: () => void) {
+  const have = new Map<Who, SlapClips>(), asked = new Set<Who>();
   /** One after the other: a file is unpacked between two frames, not four of them in one. */
   let line = Promise.resolve();
   return {
-    want(who: Character) {
+    want(who: Who) {
       if (asked.has(who)) return;
       asked.add(who);
       line = line.then(() => load(who)).then((clips) => { have.set(who, clips); })
-        .catch((error: unknown) => console.warn(`${who}: no slap clips, nobody slaps with them`, error));
+        .catch((error: unknown) => { console.warn(`${who}: ${without}`, error); failed?.(); });
     },
-    clip(who: Character, name: string) { return have.get(who)?.get(name); },
+    clip(who: Who, name: string) { return have.get(who)?.get(name); },
     /** Both are here: `by` may slap `to`. */
-    ready(by: Character, to: Character) { return have.has(by) && have.has(to); },
+    ready(by: Who, to: Who) { return have.has(by) && have.has(to); },
     get settled() { return line; },
   };
 }
