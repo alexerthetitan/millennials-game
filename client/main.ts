@@ -172,10 +172,12 @@ connect((socket) => {
       loaded = sources ? preloadApartment('phone', sources, (done) => {
         if (mine === generation) { percent = Math.min(99, Math.round(done * 100)); paint(); }
       }).catch((e: unknown) => console.warn('apartment: preload failed', e)) : Promise.resolve();
-      void loaded.then(() => { if (mine === generation) { percent = 100; paint(); } });
+      void loaded.then(() => { if (mine === generation) { percent = 100; paint(); socket.emit('loaded'); } });
     }
     // A READY the server has not got (a reconnect lost it): said again on every such state (it ignores repeats).
     if (pressed && !ready && percent >= 100) socket.emit('ready');
+    // The same for "loaded", which the TV shows as "apasă READY".
+    if (percent >= 100 && !state.players.find((p) => p.character === character)?.loaded) socket.emit('loaded');
     paint();
     function paint() {
       const b = panel.querySelector<HTMLButtonElement>('.loading-phone .ready');

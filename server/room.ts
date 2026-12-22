@@ -34,6 +34,7 @@ interface Session {
   droppedAt?: number;
   /** M-030 step 11: pressed READY on the loading screen. */
   ready?: boolean;
+  loaded?: boolean;
   shown?: number;
   /** The bed or wardrobe this player is hiding in. */
   hidden?: string;
@@ -184,7 +185,7 @@ export class Room {
       saved.input = undefined;
       saved.ack = undefined;
       // Loading: the page may have reloaded and lost its download; it says READY again once it has the flat.
-      saved.ready = false;
+      saved.ready = saved.loaded = false;
       return { ok: true, token, character: saved.character };
     }
     if (this.phase !== 'lobby') return { ok: false, error: 'started' };
@@ -287,9 +288,17 @@ export class Room {
   private load(): Result {
     if (!this.enough()) return { ok: false, error: 'needPlayer' };
     if (!this.flow) return this.start();
-    for (const session of this.sessions.values()) session.ready = false;
+    for (const session of this.sessions.values()) session.ready = session.loaded = false;
     this.setPhase('loading');
     return { ok: true };
+  }
+
+  /** A phone has the flat; the TV then asks its player to press READY. True when it is news. */
+  loaded(socket: string) {
+    const session = this.find(socket)?.[1];
+    if (this.phase !== 'loading' || !session?.character || session.loaded) return false;
+    session.loaded = true;
+    return true;
   }
 
   /** A phone loaded the round and pressed READY. True when every screen needs a fresh snapshot. */
@@ -1245,14 +1254,14 @@ export class Room {
   private players() {
     const left = (at?: number) => Math.max(0, Math.ceil(((at ?? 0) - this.round.elapsed) / HZ));
     return [...this.sessions.values()].flatMap(({ character, socket, pose, ack, droppedAt, hidden, sweaterUntil, carrying, ghost,
-      knockAt, pingAt, exiting, device, valve, items, ready }) => {
+      knockAt, pingAt, exiting, device, valve, items, ready, loaded }) => {
       if (!character) return [];
       const reconnect = droppedAt === undefined ? undefined
         : Math.max(0, Math.ceil((RESERVE_MS - (this.now() - droppedAt)) / 1000));
       const frozen = this.phase === 'playing' && this.sebi?.frozen() === character;
       const held = !frozen ? {} : { held: this.sebi?.lecture ? 'lecture' as const : 'ear' as const };
       return [{ character, ack, connected: socket !== null, ...pose, ...(reconnect === undefined ? {} : { reconnect }), ...held,
-        ...(device ? { device } : {}), ...(this.phase === 'loading' ? { ready: !!ready } : {}),
+        ...(device ? { device } : {}), ...(this.phase === 'loading' ? { ready: !!ready, ...(loaded ? { loaded } : {}) } : {}),
         ...(hidden && this.phase === 'playing' ? { hidden } : {}), ...(carrying && this.phase === 'playing' ? { carrying } : {}),
         ...(ghost && this.phase === 'playing' ? { ghost, knockIn: left(knockAt), pingIn: left(pingAt) } : {}),
         ...(exiting && this.phase === 'playing' ? { exiting: Math.min(1, exiting / REDROOM.exitTicks) } : {}),

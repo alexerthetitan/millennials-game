@@ -52,9 +52,8 @@ export function loadingScreen(back: () => void) {
     const seats = CHARACTERS.flatMap((key) => {
       const player = state.players.find((p) => p.character === key);
       if (!player) return [];
-      const status = !player.connected ? loading.state.away : player.ready ? loading.state.ready : loading.state.loading;
-      const look = !player.connected ? 'away' : player.ready ? 'ready' : 'loading';
-      return [`<div class="seat glass ${look}">${avatar(key)}<p><b>${ro.characters[key]}</b><span>${status}</span></p></div>`];
+      const look = !player.connected ? 'away' : player.ready ? 'ready' : player.loaded ? 'press' : 'loading';
+      return [`<div class="seat glass ${look}">${avatar(key)}<p><b>${ro.characters[key]}</b><span>${loading.state[look]}</span></p></div>`];
     }).join('');
     if (seats !== drawn) roster.innerHTML = drawn = seats;
   }

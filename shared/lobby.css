@@ -147,5 +147,11 @@ h2 { font-weight: 900; line-height: 1.15 }
 .loading-tv .seat span:not(.avatar) { font-size: calc(18 * var(--u)); font-weight: 700 }
 .loading-tv .seat.loading p span::after { content: '…' }
 .loading-tv .seat.ready p span { color: var(--mint) }
+.loading-tv .seat.press p span { color: var(--sun) }
 .loading-tv .seat.away { opacity: .5 }
 .loading-tv .message { margin: 0; text-align: center; font-size: calc(18 * var(--u)); font-weight: 700 }
+
+/* The flat's download over the camera wall (shared/level/loading.ts). Above "Niveluri", which must stay readable (MB-001). */
+.apartment-loading { position: absolute; z-index: 20; left: 50%; bottom: max(7vh, 3.6em); transform: translateX(-50%); width: min(60%, calc(420 * var(--u))); min-width: 220px; pointer-events: none;
+  padding: .6em 1.2em .75em; border-radius: 1.2em; background: rgb(13 24 50 / .86); color: var(--cream); border: 1px solid rgb(255 255 255 / .24); font: 800 max(13px, calc(16 * var(--u)))/1.25 var(--font); text-align: center }
+.apartment-loading i { display: block; width: 0; height: .45em; margin-top: .4em; border-radius: 1em; background: var(--sun); transition: width .2s }

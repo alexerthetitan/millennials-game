@@ -438,7 +438,8 @@ export const recap = {
     survivor: () => 'nicio predică pierdută la miezul nopții',
   },
   stars: (n: number) => n + ' din 3 stele',
-  rules: ['câștigat', 'nicio fantomă', 'sub 11 minute sau toate predicile trecute'],
+  /** `minutes`: the third star's limit in this round (the stairwell adds to it). */
+  rules: (minutes: number) => ['câștigat', 'nicio fantomă', `sub ${minutes} minute sau toate predicile trecute`],
   time: (seconds: number) => Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0'),
   empty: 'Nimic de reluat: Sebi n-a prins pe nimeni.',
 };
@@ -457,7 +458,7 @@ export const modes = {
 export const loading = {
   title: 'Cum se joacă',
   waiting: 'Runda începe când toată lumea a apăsat READY.',
-  state: { loading: 'se încarcă', ready: 'gata', away: 'deconectat' },
+  state: { loading: 'se încarcă', press: 'apasă READY', ready: 'gata', away: 'deconectat' },
   back: 'Înapoi la cameră',
   prev: 'Înapoi', next: 'Mai departe',
   page: (i: number, n: number) => `${i} / ${n}`,

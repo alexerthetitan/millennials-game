@@ -109,3 +109,20 @@ test('tests and sims keep the old start (no flow): navigate(1) starts at once', 
   assert.equal(room.navigate(1).ok, true);
   assert.equal(room.snapshot().phase, 'playing');
 });
+
+test('M-036: a phone that has the flat but has not pressed READY says so; a reloaded page starts over', () => {
+  const room = new Room('FLOW', () => 0, { flow: true });
+  room.chooseMode('heat');
+  const alex = seat(room, 'a', 'alex');
+  assert.equal(room.loaded('a'), false, 'only on the loading screen');
+  room.navigate(1);
+  assert.equal(room.snapshot().players[0].loaded, undefined);
+  assert.equal(room.loaded('a'), true);
+  assert.equal(room.loaded('a'), false, 'once');
+  assert.deepEqual([room.snapshot().players[0].loaded, room.snapshot().players[0].ready, room.snapshot().phase], [true, false, 'loading']);
+  room.disconnect('a');
+  room.join('a2', 'FLOW', alex);
+  assert.equal(room.snapshot().players[0].loaded, undefined);
+  room.ready('a2');
+  assert.equal(room.snapshot().players[0].loaded, undefined, 'not in the round');
+});

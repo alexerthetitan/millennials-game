@@ -111,6 +111,7 @@ export function bind(io: Hub, room: Room, url: string, qr: string, { layout }: {
     peer.on('vote', (character) => { if (!editing.size) room.vote(peer.id, character); });
     peer.on('advise', (choice) => { if (!editing.size) room.advise(peer.id, choice); });
     peer.on('ready', () => { if (room.ready(peer.id)) publish(); });
+    peer.on('loaded', () => { if (room.loaded(peer.id)) publish(); });
     peer.on('quit', () => {
       phones.delete(peer.id);
       room.quit(peer.id);

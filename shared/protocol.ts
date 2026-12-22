@@ -14,6 +14,8 @@ export interface Player extends Intent {
   device?: 'phone' | 'desktop';
   /** M-030 step 11, on the loading screen: pressed READY. */
   ready?: boolean;
+  /** On the loading screen: this phone has the flat and only waits for READY (M-036). */
+  loaded?: boolean;
   /** Sebi is walking this player out by the ear, or lecturing them. */
   held?: 'ear' | 'lecture';
   /** The bed or wardrobe this player is hiding in. */
@@ -251,6 +253,8 @@ export interface Commands {
   mode: (id: string, reply: (result: Result) => void) => void;
   /** M-030 step 11: this phone loaded the round and pressed READY. */
   ready: () => void;
+  /** The loading screen: this phone has loaded the flat. */
+  loaded: () => void;
 }
 export type GhostAction = { kind: 'knock'; room: string } | { kind: 'ping' };
 export interface Events {

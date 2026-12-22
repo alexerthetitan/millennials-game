@@ -1,9 +1,13 @@
 export const heatLogo = new URL('./brand/logo-da-caldura-transparent.webp', import.meta.url).href;
 import type { Destination, Snapshot } from './protocol.ts';
+import { HZ, STARS } from './constants.ts';
 import { monitor, recap, ro } from './strings.ro.ts';
 
 const lock = `<svg viewBox="0 0 32 36" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3">
   <rect x="3" y="15" width="26" height="18" rx="4"/><path d="M8 15V10a8 8 0 0 1 16 0v5M16 21v6"/></svg>`;
+
+/** The third star's limit, in minutes: the same sum as the server's (server/room.ts, stars()). */
+export const starMinutes = (state: Pick<Snapshot, 'extra'>) => Math.round((STARS.fastTicks + (state.extra ?? 0)) / HZ / 60);
 
 /** M-028: 0–3 stars, filled and empty, with a label for screen readers. */
 export function starRow(n: number, className = 'stars') {
@@ -40,7 +44,7 @@ export function resultScreen(state: Snapshot, navigate?: (target: Destination) =
     <h1>${state.phase === 'won' ? ro.win : state.allOut ? ro.loseGhosts : ro.lose}</h1>
     <h2>${monitor.degrees(state.temperature)}</h2>
     ${state.phase === 'won' && state.recap?.stars ? starRow(state.recap.stars, 'stars earned')
-      + `<ul class="rules">${recap.rules.map((rule, i) => `<li class="${i < state.recap!.stars! ? 'on' : ''}">${'★'.repeat(i + 1)} ${rule}</li>`).join('')}</ul>` : ''}`;
+      + `<ul class="rules">${recap.rules(starMinutes(state)).map((rule, i) => `<li class="${i < state.recap!.stars! ? 'on' : ''}">${'★'.repeat(i + 1)} ${rule}</li>`).join('')}</ul>` : ''}`;
   if (!navigate && state.phase === 'won') {
     section.classList.add('celebration');
     const confetti = document.createElement('div');

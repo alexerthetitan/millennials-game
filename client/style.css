@@ -104,6 +104,15 @@ body.in-game {
   from { transform: translate(-2vw, -5dvh) rotate(0turn) }
   to { transform: translate(4vw, 105dvh) rotate(2.4turn) }
 }
+/* A phone held sideways: the title, the stars and their three rules on the right, all on one screen (MB-002). */
+@media (orientation: landscape) and (max-height: 550px) {
+  .result:has(.rules) { grid-template-columns: minmax(0, .8fr) minmax(0, 1fr); column-gap: 3vw; row-gap: 2dvh; padding-block: max(3dvh, env(safe-area-inset-top)) max(3dvh, env(safe-area-inset-bottom)) }
+  .result:has(.rules) > img { grid-area: 1 / 1 / span 2; width: 100%; height: 52dvh; object-fit: contain }
+  .result:has(.rules) > h1 { grid-area: 1 / 2; font-size: min(6vw, 13dvh) }
+  .result:has(.rules) > h2 { grid-area: 3 / 1; font-size: 13dvh }
+  .result:has(.rules) > .stars { grid-area: 2 / 2; font-size: 15dvh }
+  .result:has(.rules) > .rules { grid-area: 3 / 2; font-size: clamp(14px, 4.3dvh, 18px); line-height: 1.25; text-wrap: balance }
+}
 @media (prefers-reduced-motion: reduce) { .confetti i { animation-play-state: paused } }
 #caught { position: absolute; z-index: 6; left: 50%; top: 22%; transform: translateX(-50%) rotate(-2deg); display: grid; gap: .2em; text-align: center;
   background: #ff3c6e; color: #fff8e6; border: 3px solid #162435; border-radius: 1em; padding: .6em 1.2em; box-shadow: 0 .3em 0 #162435; pointer-events: none; animation: tug .5s ease-in-out infinite alternate }

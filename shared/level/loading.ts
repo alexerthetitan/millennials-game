@@ -28,12 +28,7 @@ export function startApartment(profile: Profile, renderer: ThreeRenderer, world:
   bar.setAttribute('role', 'progressbar');
   bar.setAttribute('aria-label', controls.loadingApartment);
   bar.innerHTML = `<span>${controls.loadingApartment}</span><i></i>`;
-  Object.assign(bar.style, { position: 'absolute', left: '50%', bottom: '4%', transform: 'translateX(-50%)',
-    width: 'min(60%, 520px)', padding: '6px 10px', borderRadius: '10px', background: '#162435d9', color: '#fff8df',
-    font: '600 13px system-ui', zIndex: '20', pointerEvents: 'none' });
   const fill = bar.querySelector('i')!;
-  Object.assign(fill.style, { display: 'block', height: '6px', marginTop: '5px', borderRadius: '3px',
-    background: '#ffda51', width: '0%', transition: 'width .2s' });
   if (showBar && !preloaded) host.append(bar);
   const progress = (done: number) => {
     fill.style.width = `${Math.round(done * 100)}%`;

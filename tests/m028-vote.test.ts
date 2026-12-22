@@ -3,7 +3,9 @@ import test from 'node:test';
 import { Room } from '../server/room.ts';
 import { Advice, Ballot } from '../server/vote.ts';
 import type { ThermalRound } from '../server/thermal.ts';
-import { EJECT, HZ, STARS, VOTE, type Character } from '../shared/constants.ts';
+import { starMinutes } from '../shared/levels.ts';
+import { recap } from '../shared/strings.ro.ts';
+import { EJECT, HZ, STAIRS, STARS, VOTE, type Character } from '../shared/constants.ts';
 import { landmarks } from '../shared/level/apartment.ts';
 
 // M-028: "Cine a dat drumul la căldură?", the group lecture vote, stars and the recap's titles.
@@ -210,4 +212,10 @@ test('stars: 1 won, 2 + nobody a ghost, 3 + under 11 minutes or every lecture pa
   inside.ghosts.push('alex');
   const last = (room as unknown as { recap(): { titles: { key: string; character: string }[] } }).recap().titles.at(-1);
   assert.deepEqual(last, { key: 'survivor', character: 'marica' });
+});
+
+test('M-036: the third star rule names the limit of this round, the stairwell included', () => {
+  assert.equal(starMinutes({}), 11);
+  assert.equal(starMinutes({ extra: STAIRS.clockTicks }), 14);
+  assert.match(recap.rules(starMinutes({ extra: STAIRS.clockTicks }))[2], /^sub 14 minute/);
 });
