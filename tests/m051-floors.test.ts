@@ -218,6 +218,10 @@ test('cockroaches: a ghost bares one digit for 4 s; a wrong code puts the torche
   t.session('alex').pose = { x: front.x + .5, z: front.z, yaw: Math.PI / 2 };
   t.room.unlock('p0', lock.code === '000' ? '111' : '000');
   assert.equal(t.room.scares.hits.at(-1)!.id, 'rats');
+  const lit = t.session('rada'), digit = lock.digits[0];
+  lit.pose = before(digit.room);
+  t.run(RATS.darkTicks - 2);
+  assert.equal(digit.gone, 0, 'no light, no fleeing');
   assert.ok(t.room.scares.mayHit('other') && t.room.scares.hits.filter((h) => h.id === 'other').length === 0, 'none of the three places');
   for (const calm of [false, true]) {
     const levels = Array.from({ length: 100 }, (_, i) => torchAfter(i / 20, calm));
@@ -478,4 +482,26 @@ test('the opening message: about 4 s as the first one walks in, the same everywh
   assert.equal(announce(held), undefined, 'a lecture comes first');
   for (const { id } of ANOMALIES) find(t, id);
   assert.equal(playing(t.view()), false);
+});
+
+test('floor 23: walking in with the stick, nobody is caught in the shut doorway, and nobody gets back out', () => {
+  for (const who of [['alex'], ['alex', 'rada']]) for (let k = 0; k < 40; k++) {
+    const t = setup(TOP, who), socket = 'p' + (who.length - 1), last = t.session(who.at(-1)!);
+    t.inside.openTop();
+    t.inside.sebi.coming = 1e6;
+    if (who.length > 1) t.session('alex').pose = { x: 8, z: 8.4, yaw: 0 };
+    last.pose = { x: 8, z: 11 + k * .003, yaw: 0 };
+    for (let i = 0; i < 80 && t.view().hello === undefined; i++) { t.room.input(socket, { x: 0, z: -1, yaw: 0 }); t.run(1); }
+    assert.notEqual(t.view().hello, undefined);
+    assert.ok(!blocked(last.pose, t.inside.closed), `stands free at ${last.pose.z}`);
+    const back = k % 2 ? 1 : -1, z = last.pose.z;
+    for (let i = 0; i < 20; i++) { t.room.input(socket, { x: 0, z: back, yaw: 0 }); t.run(1); }
+    assert.ok(!onStairs(last.pose), 'in the flat');
+    if (back < 0) assert.ok(last.pose.z < z - .3, 'and can walk on');
+  }
+  // However somebody got out there: back in.
+  const t = top(['alex', 'rada']);
+  t.session('rada').pose = { ...stairPoints.arriveTop[0], yaw: 0 };
+  t.run(1);
+  assert.equal(roomAt(t.session('rada').pose), 'hall');
 });

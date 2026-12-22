@@ -180,7 +180,7 @@ export const stairwell = {
   lift: 'DEFECT',
   /** M-052, before floor 23. */
   inLift: 'E ceva în lift · deschideți-l', openLift: 'Deschide liftul',
-  carried: 'Termostatul e la voi', gone: 'Termostatul a dispărut',
+  carried: 'Termostatul e la voi', gone: 'Termostatul a dispărut', seen: 'Termostatul e pe perete',
   goUp: 'Urcă pe scară', goDown: 'Coboară pe scară', notHome: 'Asta nu e la locul ei', search: 'Ține apăsat: caută în dulap', frontDoor: 'Ușa de la intrare',
   quiet: 'Papuci în picioare: nu te aude 30 s',
   locked: 'Încuiat',

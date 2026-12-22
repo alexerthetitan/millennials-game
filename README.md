@@ -58,7 +58,7 @@ Heat Sebi's apartment to **23 °C** and keep it there for **15 seconds**. You ha
 3. On the last landing the door of 23 stays shut: something is knocking in the lift. Press USE on it (after 40 seconds it opens by itself); the clock stands still meanwhile. Then the door opens, you go in, and it slams behind you. The flat looks like home, but not everything in it belongs there. Press USE on whatever is wrong until the door opens again, take the thermostat off Sebi's wall and go **down**.
 4. On the ground floor you are home. Hang the thermostat on Sebi's wall, open the radiators and reach 23 °C.
 
-From 16 °C a failed lecture turns you into a **ghost** for the rest of the round. Ghosts watch the cameras, knock on radiators to lure Sebi point out a difference in the red room, and have one way to help on each floor of the climb. If you started the round alone, Sebi lets you go once; the second failed lecture after 16 °C ends the round.
+From 16 °C a failed lecture turns you into a **ghost** for the rest of the round. Ghosts watch the cameras, knock on radiators to lure Sebi, point out a difference in the red room, and have one way to help on each floor of the climb. If you started the round alone, Sebi lets you go once; the second failed lecture after 16 °C ends the round.
 
 **Stars:** one for winning, a second if nobody became a ghost, and a third on top of that for a fast round (16 minutes with the stairwell) or for passing every lecture. A recap with stills follows; then **Joacă din nou**, **Alege nivelul** or **Înapoi în lobby**. **Niveluri** on the TV pauses a running round and can end it.
 

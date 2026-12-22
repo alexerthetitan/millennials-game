@@ -367,6 +367,8 @@ export function targetsInView(pos: Point, yaw: number, scene: Scene = {}) {
     const red = scene.act === 3 && door.id === RED.door;
     // Shut until he has set the thermostat in the ice and come back out.
     if (red && (!!stairs?.floor || roomAt(pos) !== 'hall' || place === 'wall' || place === 'sebi')) continue;
+    // M-051: once open, floor 1's bathroom stays open: nothing to do there.
+    if (door.id === 'bath' && stairs?.puzzle?.kind === 'rainbow' && stairs.puzzle.open) continue;
     consider(red ? 'red' : 'door', door.id, door.box.x + door.box.w / 2, door.box.z + door.box.d / 2);
   }
   if (near.light) {

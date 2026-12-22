@@ -56,7 +56,7 @@ export function createRainbow(phone: boolean) {
   plush.scale.setScalar(3.4);
   group.add(plush);
 
-  let laid: readonly number[] | undefined, shown = '', puzzle: Rainbow | undefined;
+  let laid: readonly number[] | undefined, shown: string | undefined, puzzle: Rainbow | undefined;
   function update(view: PuzzleView | undefined, tick: number) {
     puzzle = view?.kind === 'rainbow' ? view : undefined;
     if (!puzzle) return;
@@ -71,8 +71,8 @@ export function createRainbow(phone: boolean) {
       geometry.setDrawRange(0, n * 6);
     }
     const colours = puzzle.colours, key = colours?.join() ?? '';
-    if (key !== shown || !colours) {
-      if (key !== shown || shown === '') for (let i = 0; i < MOST; i++) {
+    if (key !== shown) {
+      for (let i = 0; i < MOST; i++) {
         const cell = colours?.[i] ?? GREY;
         [[0, 1], [0, 0], [1, 1], [1, 0]].forEach(([u, v], k) => uv.setXY(i * 4 + k, (cell + .01 + u * .98) / (GREY + 1), v));
       }

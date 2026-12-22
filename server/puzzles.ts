@@ -1,6 +1,6 @@
 // M-042: the puzzle of one floor of the climb. Every screen gets the same `view` (M-051: no secrets). The Room feeds it the
 // players' steps (tick) and makes the noise for each mistake (Slip).
-import { PUZZLE, RAINBOW, ROACHES } from '../shared/constants.ts';
+import { PUZZLE, RAINBOW, RATS, ROACHES } from '../shared/constants.ts';
 import { FRONT_OPEN, onStairs, roomAt, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { lights } from '../shared/level/digits.ts';
 import { blocked } from '../shared/level/motion.ts';
@@ -75,8 +75,8 @@ export class Rainbow implements Puzzle {
       }
       const all = players.length > 0 && players.every((p) => roomAt(p) === 'hall' || p.hidden || p.held);
       const ready = this.rounds ? into >= RAINBOW.restTicks : now >= this.entered + PUZZLE.helloTicks && (all || now >= this.entered + RAINBOW.startTicks);
-      // Not while he hunts them: it goes on when he is calm.
-      if (!ready || flat.hunted) return [];
+      // Not while he hunts them, nor under a vote's card: it goes on after that.
+      if (!ready || flat.hunted || flat.voting) return [];
       this.colours = this.deal();
       this.wrong = [];
       this.to('show', now);
@@ -145,6 +145,8 @@ export class Lock implements Puzzle {
   private freed?: { place: number; until: number };
   private readonly random: () => number;
   private wait = 0;
+  /** After a wrong code every torch is out until then: no light, no fleeing. */
+  private dark = 0;
 
   constructor(random: () => number = Math.random) {
     this.random = random;
@@ -156,7 +158,7 @@ export class Lock implements Puzzle {
   tick(now: number, players: readonly Step[]): Slip[] {
     if (this.open) return [];
     for (const d of this.digits) {
-      const on = Math.min(2, players.filter((p) => !p.hidden && !p.held && lights(p, d.room)).length);
+      const on = now < this.dark ? 0 : Math.min(2, players.filter((p) => !p.hidden && !p.held && lights(p, d.room)).length);
       const freed = this.freed?.place === d.place && now < this.freed.until;
       d.gone = freed ? 1 : Math.max(0, Math.min(1, d.gone + (on ? on / ROACHES.clearTicks : -1 / ROACHES.backTicks)));
       d.bare = d.gone > 1 - 1e-6 || d.bare && d.gone > ROACHES.cover;
@@ -177,6 +179,7 @@ export class Lock implements Puzzle {
     if (this.open || now < this.wait) return undefined;
     if (digits === this.code) { this.open = true; return 'open'; }
     this.wait = now + PUZZLE.lockTicks;
+    this.dark = now + RATS.darkTicks;
     return 'wrong';
   }
 

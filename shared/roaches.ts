@@ -12,7 +12,7 @@ import { prop } from './redroom.ts';
 const COUNT = 64, SIZE = 3, GOLDEN = 2.39996;
 /** Half the patch, and how far they run from it. */
 const WIDE = .27, HIGH = .34, FLEE = .75;
-const matrix = new THREE.Matrix4(), right = new THREE.Vector3(), up = new THREE.Vector3(), ahead = new THREE.Vector3(), at = new THREE.Vector3();
+const matrix = new THREE.Matrix4(), right = new THREE.Vector3(), up = new THREE.Vector3(), tall = new THREE.Vector3(), ahead = new THREE.Vector3(), at = new THREE.Vector3();
 
 function animals(shape: (pose: 0 | 1) => THREE.BufferGeometry, count: number, material: THREE.Material) {
   return ([0, 1] as const).map((pose) => {
@@ -24,7 +24,7 @@ function animals(shape: (pose: 0 | 1) => THREE.BufferGeometry, count: number, ma
 }
 function add(mesh: THREE.InstancedMesh, size: number) {
   right.crossVectors(up, ahead).normalize();
-  matrix.makeBasis(right.multiplyScalar(size), up.clone().multiplyScalar(size), ahead.multiplyScalar(size)).setPosition(at);
+  matrix.makeBasis(right.multiplyScalar(size), tall.copy(up).multiplyScalar(size), ahead.multiplyScalar(size)).setPosition(at);
   mesh.setMatrixAt(mesh.count++, matrix);
 }
 

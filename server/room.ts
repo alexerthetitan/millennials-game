@@ -14,7 +14,7 @@ import { LINE_SECONDS } from '../shared/voice-lines.ts';
 import { MODES, modeById, type Mode } from '../shared/modes.ts';
 import { allTargets, BARRICADE_DOOR, BLEED_ROOM, buildPoint, containerById, containers, fusePoint, TRAP_ROOM, type BuildId, type ItemKind } from '../shared/level/items.ts';
 import { CHARACTERS, CHECK, degreeTicksFor, GHOST, HABIT, HEAT, HZ, ITEMS, LOADING_MS, LURE, NOTEBOOK, PUZZLE, REDROOM, RESERVE_MS, RUN, SEARCH, SNATCH, LAST, STAIRS, STARS, WALK_SPEED, type Character } from '../shared/constants.ts';
-import { CLOTHES_FROM, doors, FRONT_OPEN, furniture, heaters, inRed, LANDING, landmarks, mountPoint, NO_DOORS, onStairs, RED, roomAt, rooms, spawns, stairPoints, type Point, type RoomId } from '../shared/level/apartment.ts';
+import { frontDoor, CLOTHES_FROM, doors, FRONT_OPEN, furniture, heaters, inRed, LANDING, landmarks, mountPoint, NO_DOORS, onStairs, RED, roomAt, rooms, spawns, stairPoints, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { inSweep, openLeaves, SWING_MS } from '../shared/level/swing.ts';
 import { approach, blocked, canHide, freeNear, distanceTo, doorsInReach, exitSpot, fixturesInReach, move, nearby, pieceRoom, RADIUS, stepAside, targetsInView, throughWall,
   windowInReach, type Scene } from '../shared/level/motion.ts';
@@ -1032,12 +1032,20 @@ export class Room {
   // ── M-051: floor 23 ────────────────────────────────────────────────────────────────────────────────────────────
   /** Its door slams behind them: whoever is still outside (a ghost, a dropped phone) stands in the hall. */
   private slamTop() {
-    const c = this.climb!, now = this.round.elapsed, taken: Point[] = [], hall = { x: 8, z: 9.6 };
     this.closed = this.closed.filter((id) => id !== FRONT_OPEN);
-    c.hello = c.quiet = now;
-    for (const s of this.sessions.values()) if (s.character && !onStairs(s.pose) && !s.ghost) taken.push(s.pose);
+    this.climb!.hello = this.climb!.quiet = this.round.elapsed;
+    this.bringIn();
+  }
+
+  /** On the landing, or still in the doorway: the shut door would hold them there, or put them out. */
+  private outside(at: Point) { return onStairs(at) || distanceTo(at, frontDoor) < RADIUS + .03; }
+
+  /** Everybody who is not in the flat of floor 23 stands in its hall. */
+  private bringIn() {
+    const taken: Point[] = [], hall = { x: 8, z: 9.6 };
+    for (const s of this.sessions.values()) if (s.character && !this.outside(s.pose) && !s.ghost) taken.push(s.pose);
     for (const s of this.sessions.values()) {
-      if (!s.character || !onStairs(s.pose)) continue;
+      if (!s.character || !this.outside(s.pose)) continue;
       const spot = [0, .45, .9, 1.35, 1.8].flatMap((dz) => [0, -.45].map((dx) => ({ x: hall.x + dx, z: hall.z - dz })))
         .find((at) => !blocked(at, this.closed) && taken.every((o) => Math.hypot(o.x - at.x, o.z - at.z) >= 2 * RADIUS)) ?? freeNear(hall, this.closed);
       s.pose = { ...spot, yaw: s.pose.yaw };
@@ -1064,12 +1072,14 @@ export class Room {
   private last(living: Session[]) {
     const c = this.climb!, now = this.round.elapsed;
     if (c.hello === undefined) {
-      if (living.some((s) => !onStairs(s.pose))) c.inside ??= now;
-      if (c.inside !== undefined && living.length && (living.every((s) => !onStairs(s.pose)) || now >= c.inside + LAST.waitTicks)) this.slamTop();
+      if (living.some((s) => !this.outside(s.pose))) c.inside ??= now;
+      if (c.inside !== undefined && living.length && (living.every((s) => !this.outside(s.pose)) || now >= c.inside + LAST.waitTicks)) this.slamTop();
       return;
     }
     if (c.glow?.until !== undefined && now >= c.glow.until) c.glow = undefined;
     if (!c.odd.length) return;
+    // Shut, nobody is left on the landing, however they came to be there.
+    if (living.some((s) => onStairs(s.pose))) this.bringIn();
     const silent = now - c.quiet, wait = this.solo ? LAST.hintSoloTicks : LAST.hintTicks;
     if (silent >= wait) c.hint ??= { id: c.odd[Math.floor(Math.random() * c.odd.length)], tick: now };
     if (c.hint && silent >= wait + LAST.glowTicks) c.glow = { id: c.hint.id };
@@ -1211,6 +1221,7 @@ export class Room {
   private readonly parlour: Parlour = ((room: Room) => ({
     get closed() { return room.closed; },
     get hunted() { return !!room.sebi?.hunting; },
+    get voting() { return room.ballot.busy; },
     lamp: (on) => room.lamp(on),
     chair: (solid) => {
       room.closed = room.closed.filter((id) => id !== GRANNY.id);

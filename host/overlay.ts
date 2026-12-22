@@ -1,3 +1,4 @@
+import { TOP } from '../shared/level/stairs.ts';
 import { COLORS, HZ, NOTEBOOK, REDROOM, ROUND, type Character } from '../shared/constants.ts';
 import { liftLine } from '../shared/adita/story.ts';
 import { adita, monitor, notebook, redDoor, ro, roomNames, stairwell, voice } from '../shared/strings.ro.ts';
@@ -149,7 +150,9 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     // M-026: the heating, most pressing first: the finale, the thermostat (moving, just moved, taped, off), the radiators.
     const status = hot && state.temperature >= ROUND.target ? monitor.hold(Math.ceil((ROUND.holdTicks - state.holdTicks) / HZ))
       : state.stairs && state.red?.thermostat === 'carried' ? stairwell.carried
-      : state.red?.thermostat === 'hidden' ? stairwell.gone
+      : state.stairs && state.red?.thermostat === 'floor' ? redDoor.floor
+      : state.stairs && state.red?.thermostat === 'sebi' ? redDoor.taken
+      : state.red?.thermostat === 'hidden' ? state.stairs?.hello !== undefined && state.stairs.floor === TOP ? stairwell.seen : stairwell.gone
       : away ? redDoor.behind
       : stat?.carried ? monitor.thermostatMoving
       : stat?.shown && where ? monitor.thermostatMoved(where)
