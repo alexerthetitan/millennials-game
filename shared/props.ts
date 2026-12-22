@@ -390,7 +390,7 @@ export function createProps() {
   const link = geo(new THREE.TorusGeometry(.036, .011, 6, 12)), steel = mat(new THREE.MeshStandardMaterial({ color: '#8d949c', roughness: .35, metalness: .7 }));
   for (let i = 0; i < LINKS; i++) {
     const ring = new THREE.Mesh(link, steel), t = i / (LINKS - 1) * 2 - 1;
-    ring.position.set(t * .42, .98 + t * t * .14, .075);
+    ring.position.set(t * .42, 1.16 + t * t * .14, .075);
     ring.rotation.set(i % 2 ? Math.PI / 2 : 0, 0, t * .5);
     ring.scale.x = 1.35;
     chain.add(ring);

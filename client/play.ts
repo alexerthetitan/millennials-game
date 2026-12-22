@@ -486,9 +486,12 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   /** M-030 step 2: the radiator a hold started on stays the target while it is anywhere in front (see updateAim). */
   let grip: string | undefined;
   let pressAt = 0;
+  /** M-054: this press began on a door that is held shut: once it gives, letting go is not a tap that shuts it again. */
+  let pried = false;
   function press() {
     pressing = true;
     pressAt = performance.now();
+    pried = prying;
     grip = selected?.kind === 'radiator' ? selected.id : undefined;
   }
   function release() {
@@ -602,6 +605,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // M-054: by the ear, with Bunica's rolling pin in the bag.
     if (swing()) { socket.emit('interact', { kind: 'item', yaw, id: 'facalet', slot: pocket.indexOf('facalet') }); navigator.vibrate?.(60); return; }
     if (held) return;
+    const broke = pried && !prying;
+    pried = false;
+    if (broke) return;
     if (action && picked !== undefined) {
       socket.emit('interact', { kind: action.kind, yaw, id: action.kind === 'place' ? selected!.id : pocket[picked], slot: picked });
       if (pocket[picked] === 'papuci') toast(stairwell.quiet, 4000);
