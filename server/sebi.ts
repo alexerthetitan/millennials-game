@@ -1242,6 +1242,8 @@ export class Sebi {
     // M-061: a slap is finished first, except at the door that shuts for good now.
     if (this.slap && [this.pose, this.slap.player].every((p) => roomAt(p) !== RED.door && distanceTo(p, doors.find((door) => door.id === RED.door)!.box) >= RADIUS)) {
       this.slap.flip = { spots, tick: this.lastTick + 1 };
+      // The hunt is over at once: the cameras lose him in one from now on.
+      this.cycle = 'calm';
       return;
     }
     this.slap = this.smack = undefined;

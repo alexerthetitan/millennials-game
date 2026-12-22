@@ -1,3 +1,10 @@
+# Run (unattended night run, 2026-12-22): M-061 Sebi slaps you when he catches you · PARTLY DONE (his own slap sound is not in the repo)
+Card: vault Handoff/Task 61 - Sebi slaps you when he catches you.md. Base commit ef07665. Not pushed. Report: vault Codex/Reports/M-061 - report.md. Choices: docs/DECISIONS.md, M-061. `logs/m061/c.sh "message"` checks and commits.
+- Clips: `node tools/players/pack.mjs catch` (shared/players/catch/, shared/sebi/catch.glb). Server: `CATCH_SLAP` in shared/constants.ts, `catch()`, `slapped()`, `slapping` in server/sebi.ts, `held: 'slap'` and `sebi.slap` in the snapshot. Picture: shared/players/catching.ts. Phone: `createTilt()` in client/hits.ts.
+- Missing: copy catch_slap.m4a to shared/audio/sfx/catchSlap.m4a and add `file: sfx('catchSlap')` to `slap` in shared/sound.ts.
+- For M-033 B: the horror act's catch is untouched; `onCaught()` fires on `held: 'ear'` only.
+- Tests: tests/m061-*.test.ts. Real pages: `logs/m061/run.sh NAME look|real PORT SECONDS` (look: ME, WHO, TIMES, FAR, TURN). Nothing else to resume.
+
 # Run (unattended night run, 2026-12-22): M-059 clothes on the floor · DONE
 Card: vault Handoff/Task 59 - Clothes on the floor.md. Base commit acd87a2. Not pushed. Report: vault Codex/Reports/M-059 - report.md. Choices: docs/DECISIONS.md, M-059.
 - shared/clothes/: models.ts (files, one material), pile.ts (`createPile()`, `heapOf()`), tv/, phone/. `useClothes()` in shared/world.ts, `haine` in shared/items/models.ts, `clearSpot()` in client/hand.ts.

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { createTilt } from '../client/hits.ts';
+import { createRecorder } from '../host/recorder.ts';
 import { CATCH_SLAP, CHARACTERS, type Character } from '../shared/constants.ts';
 import { useLayout } from '../shared/level/layout.ts';
 import { blocked } from '../shared/level/motion.ts';
@@ -94,4 +95,14 @@ test('M-061: a friend\'s slap: 10 and 4 degrees, away from the hand, back in 0.3
   assert.ok(back.slice(420).every((v) => v.roll === 0 && v.pitch === 0));
   const calm = trace((tilt) => tilt.got('back', true, 1000));
   assert.ok(Math.max(...calm.map((v) => Math.hypot(v.roll, v.pitch))) <= 3.01);
+});
+
+test('M-061: the album\'s photo of the first catch is taken at the hit, and only once', () => {
+  const recorder = createRecorder(), snap = (tick: number, held?: string) => ({ tick, phase: 'playing', act: 1, players: [{ character: 'alex', x: 6, z: 6, yaw: 0, held }] }) as unknown as Snapshot;
+  recorder.observe(snap(1), 0);
+  recorder.observe(snap(2, 'slap'), 1000);
+  assert.equal(recorder.due(1500), undefined);
+  assert.notEqual(recorder.due(1540), undefined, 'the hand is on the wall 0.1 s after 0.4 s');
+  recorder.observe(snap(18, 'ear'), 1450);
+  assert.notEqual(recorder.due(1540), undefined, 'the ear does not put it off');
 });

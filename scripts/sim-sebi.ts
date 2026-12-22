@@ -197,7 +197,7 @@ function simulate(index: number) {
     round.tick({ radiators: heating, windows: windows.length, away: round.act === 3 && red.thermostat !== 'hung' });
     if (round.flipTick === round.elapsed) {
       // The flip ends a lecture or an ear walk on the spot (by design): no release, the captive is just free.
-      if (seb.lecture || seb.captive()) { cutByFlip++; events.push(`${seconds(round.elapsed)}s the flip cuts a catch`); }
+      if (seb.lecture || seb.captive() && !seb.captive()!.keeps) { cutByFlip++; events.push(`${seconds(round.elapsed)}s the flip cuts a catch`); }
       dark.splice(0, dark.length, ...rooms.map(({ id }) => id));
       // As the Room does: Andrei's door turns red and stays shut.
       if (!closed.includes(RED.door)) closed.push(RED.door);

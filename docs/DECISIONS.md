@@ -885,3 +885,14 @@
 - **The contact shade stays on both pages**; it does not flicker on the rug.
 - **If one file fails, the page keeps all the old ones** (boxes and flat folded model), never a mix. Until the new stack has loaded or failed, `haine` shows its emoji, so the old model never flashes up.
 - In a dark room the clothes are brighter than the floor, as the boxes were (nothing that moves is baked). Left as it is.
+
+## M-061 (2026-12-22, unattended night run): Sebi slaps you when he catches you
+- **The sound file is not in the repo.** The session's permission rules refused the copy of `catch_slap.m4a` from the SSD. M-058's slap sound, made in code, plays for both slaps.
+- **16 °C during a slap:** the slap is finished, then he lets go and stares, as the flip has always done with somebody at his ear. The stare still ends on time. At the red door, which shuts for good then, the slap stops at once.
+- **The sweater catch** holds them for the 0.8 s but takes nothing from their hands, as before.
+- **"Without the slap and without the wait":** a screen whose clip fails tells the server (`slapless`) and the rest of that round is as before the card, for everybody. So does a TV that has given up twice.
+- **A line he began while chasing goes on over the slap.** Only what he says because of the catch ("found you", the sweater) waits.
+- **The caught phone's camera is never turned to Sebi.** The card says "as today", but nothing did that before either.
+- **A friend's slap tilts to the right when it is across the face** (their right hand comes from your left) and to the left from behind. No hold and no overshoot.
+- **Two sweater catches within 1.1 s** (two players huddled together, both lectured already): the first one's last 0.3 s is cut without a fade. Left as it is.
+- `CATCH_SLAP` in shared/constants.ts holds it all; `on: false` is the game before the card.

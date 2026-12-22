@@ -135,6 +135,7 @@ test('M-061: 16 °C during the slap: it is finished, then he stares, as with any
   t.sebi.flip(undefined, []);
   t.sebi.tick(t.w);
   assert.equal(t.sebi.slapping, 'alex');
+  assert.equal(t.sebi.snapshot().cycle?.phase, 'calm', 'the TV still shows him');
   while (t.sebi.slapping) t.step();
   assert.equal(t.sebi.snapshot().state, 'Stare');
   assert.equal(t.sebi.frozen(), undefined);
