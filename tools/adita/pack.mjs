@@ -5,7 +5,8 @@
 //   shared/adita/lines.ts                           how long each line lasts and how far the mouth opens, 30 a second
 // KTX2 (Basis), meshopt-compressed, quantized. Never simplify these meshes: it opens holes in the clothes.
 // Run: node tools/adita/pack.mjs [tv|phone|audio ...]   (one of them, or all; needs `basisu`, `ffmpeg` and `npm install` in tools/gltf)
-// SRC=<another copy of the folder>
+// M-052: the model and the lift's sounds come from its own folder (one more clip, Adita_LiftScene), the rest from M-039's.
+// SRC=<another copy of M-039's folder> LIFT=<another copy of M-052's>
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -22,6 +23,7 @@ const { dedup, prune, quantize, reorder } = require('@gltf-transform/functions')
 const { MeshoptEncoder } = require('meshoptimizer');
 
 const SRC = process.env.SRC ?? '/Volumes/Xer/Millenials/Ress/Art/Characters/Adita-M039';
+const LIFT = process.env.LIFT ?? '/Volumes/Xer/Millenials/Ress/Art/Characters/Adita-M052';
 const OUT = join(repo, 'shared', 'adita');
 /** `fine`: UASTC (the faces: ETC1S leaves blotches on skin, M-031). `rdo`: how hard it is squeezed. Budgets: 5 MB on the
  *  TV, 2.5 MB on a phone, everything but the sounds. So the faces are 1024 on the TV (as the players'), and the phone's
@@ -30,7 +32,7 @@ const PROFILES = {
   tv: { head: { size: 1024, fine: true, rdo: 1 }, scare: { size: 1024, fine: true, rdo: 1 }, body: { size: 2048 }, small: { size: 512 } },
   phone: { head: { size: 1024 }, scare: { size: 1024, fine: true, rdo: 1.5 }, body: { size: 512 }, small: { size: 256 } },
 };
-const CLIPS = ['CrawlStairs', 'MxArgue1', 'MxTalk2', 'PassedOut', 'Scare'];
+const CLIPS = ['CrawlStairs', 'MxArgue1', 'MxTalk2', 'LiftScene', 'Scare'];
 const wanted = process.argv.slice(2);
 const work = mkdtempSync(join(tmpdir(), 'adita-pack-'));
 let n = 0;
@@ -50,7 +52,7 @@ for (const [profile, maps] of Object.entries(PROFILES)) {
   if (wanted.length && !wanted.includes(profile)) continue;
   const dir = join(OUT, profile);
   mkdirSync(dir, { recursive: true });
-  const doc = await io.read(join(SRC, 'Adita_game.glb')), root = doc.getRoot();
+  const doc = await io.read(join(LIFT, 'Adita_game.glb')), root = doc.getRoot();
   const count = () => root.listMeshes().flatMap((m) => m.listPrimitives()).reduce((sum, p) => sum + p.getIndices().getCount() / 3, 0);
   const triangles = count();
   for (const clip of root.listAnimations()) {
@@ -84,14 +86,15 @@ for (const [profile, maps] of Object.entries(PROFILES)) {
 if (!wanted.length || wanted.includes('audio')) {
   mkdirSync(join(OUT, 'audio'), { recursive: true });
   const table = [];
-  // A12 has no place in the card.
-  for (const file of readdirSync(join(SRC, 'audio')).filter((f) => f.endsWith('.m4a') && !f.startsWith('.') && !f.startsWith('A12')).sort()) {
-    const from = join(SRC, 'audio', file), rate = 24000;
+  // Not in the game: A12, and since M-052 the old scare's words (A13, A15) and H02.
+  const files = [SRC, LIFT].flatMap((dir) => readdirSync(join(dir, 'audio')).filter((f) => f.endsWith('.m4a') && !/^(\.|A12|A13|A15|H02)/.test(f)).map((f) => [f, join(dir, 'audio', f)]));
+  for (const [file, from] of files.sort(([a], [b]) => a < b ? -1 : 1)) {
+    const rate = 24000;
     writeFileSync(join(OUT, 'audio', file), readFileSync(from));
     const raw = execFileSync('ffmpeg', ['-v', 'error', '-i', from, '-ac', '1', '-ar', String(rate), '-f', 'f32le', '-'], { maxBuffer: 1 << 26 });
     const wave = new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length)), step = rate / 30;
     const seconds = Math.round(wave.length / rate * 100) / 100, name = file.slice(0, -4);
-    const id = name.startsWith('A13') ? name : name.slice(0, 3);
+    const id = name.slice(0, 3);
     let mouth = '';
     if (name.startsWith('A')) {
       const loud = Array.from({ length: Math.ceil(wave.length / step) }, (_, i) => {

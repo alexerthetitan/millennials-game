@@ -1,9 +1,9 @@
-// M-039: Adiță on the server: which place, which line since which tick, and the evening's four endings. He is nobody's
+// M-039: Adiță on the server: which place, which line since which tick. He is nobody's
 // body: no collider, not in the gate, unseen and unheard by Sebi.
 import { HZ } from '../shared/constants.ts';
 import type { AditaView } from '../shared/protocol.ts';
 import type { AditaSound } from '../shared/adita/lines.ts';
-import { ENDINGS, lineTicks, POOLS, sliding, type AditaPlace, type Ending } from '../shared/adita/story.ts';
+import { lineTicks, POOLS, sliding, type AditaPlace } from '../shared/adita/story.ts';
 
 /** Ticks. `first`: he notices them soon after they come; `gap`: between two lines of his own; `rest`: after an answer. */
 export const DRUNK = { first: [2 * HZ, 5 * HZ], hello: HZ, gap: [20 * HZ, 35 * HZ], rest: 6 * HZ } as const;
@@ -91,35 +91,4 @@ export class Drunk {
     const { line } = this;
     return { place: this.place, ...(line ? { line: { id: line.id, n: line.n, tick: line.tick } } : {}), ...(this.free(now) ? { free: true } : {}) };
   }
-}
-
-/** The evening's endings (one per room, kept from round to round): A first, none again before all four were seen. */
-export class Endings {
-  private seen = new Set<Ending>();
-  private drawn?: Ending = 'A';
-  private last?: Ending;
-  private readonly random: () => number;
-  constructor(random: () => number = Math.random) { this.random = random; }
-
-  /** The ending this climb gets; the same one until it was used. */
-  draw(): Ending {
-    if (!this.drawn) {
-      // A new set does not start with the one they have just seen.
-      const left = ENDINGS.filter((e) => !this.seen.has(e) && (this.seen.size || e !== this.last));
-      this.drawn = left[Math.floor(this.random() * left.length)];
-    }
-    return this.drawn;
-  }
-  /** They saw `ending`. One that was not the drawn one (a quiet ending because of Sebi) leaves the drawn one waiting. */
-  used(ending: Ending) {
-    this.seen.add(ending);
-    this.last = ending;
-    if (ending === this.drawn) this.drawn = undefined;
-    if (this.seen.size === ENDINGS.length) this.seen.clear();
-  }
-}
-
-/** After the hit: one of these two, never the same twice in a row. */
-export function excuse(last: AditaSound | undefined, random: () => number = Math.random): AditaSound {
-  return last === 'A15' ? 'A16' : last === 'A16' ? 'A15' : random() < .5 ? 'A15' : 'A16';
 }

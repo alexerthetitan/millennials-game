@@ -1,13 +1,12 @@
 // M-039: Adiță's model (tools/adita/pack.mjs), twice: the drunk on the landing, drawn by the round's own renderer, and
-// the face of the scare on a small stage of its own (its own canvas and WebGL context: the TV's wall may be WebGPU, and
-// on the recap the round's renderer is already gone).
+// the face of the scare on a small stage of its own (its own canvas and WebGL context: the TV's wall may be WebGPU).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { contactShadow, disposeShadow } from '../sebi/body.ts';
 import { turnBone } from '../sebi/talk.ts';
-import { BED, crawl, FOOT, LIFT_SPOT, liftPose, SCARE, STEP, type AditaPlace } from './story.ts';
+import { crawl, FOOT, LIFT_SPOT, liftPose, SCARE, STEP, type AditaPlace } from './story.ts';
 
 export type AditaProfile = 'tv' | 'phone';
 const FILES = {
@@ -112,8 +111,8 @@ export async function loadAdita(profile: AditaProfile, renderer: object, transco
     m.needsUpdate = true;
   }
   const crawling = it.action('CrawlStairs'), again = it.action('CrawlStairs', true), argue = it.action('MxArgue1'),
-    talk = it.action('MxTalk2'), asleep = it.action('PassedOut');
-  const all = [crawling, again, argue, talk, asleep];
+    talk = it.action('MxTalk2'), scene = it.action('LiftScene');
+  const all = [crawling, again, argue, talk, scene];
   const shadow = contactShadow();
   root.add(shadow);
   const chest = ['Spine', 'Chest', 'UpperChest', 'Head'].map((name) => bones[name]).filter(Boolean);
@@ -139,7 +138,7 @@ export async function loadAdita(profile: AditaProfile, renderer: object, transco
     get textures() { return materials.flatMap((m) => m.map ? [m.map] : []); },
     update(place: AditaPlace, { t, mouth, lamp }: AditaSight) {
       parts.get('EyesScare')!.visible = false;
-      parts.get('EyesClosed')!.visible = place === 'asleep';
+      parts.get('EyesClosed')!.visible = false;
       shadow.visible = place === 'lift';
       let breath = 0;
       if (place === 'lift') {
@@ -148,10 +147,6 @@ export async function loadAdita(profile: AditaProfile, renderer: object, transco
         const { clip, time, other, weight } = liftPose(t);
         const [now, was] = clip === 'MxArgue1' ? [argue, talk] : [talk, argue];
         pose([[now, time, weight], [was, other % was.getClip().duration, 1 - weight]]);
-      } else if (place === 'asleep') {
-        root.position.set(BED.x, 0, BED.z);
-        root.rotation.y = BED.yaw;
-        pose([[asleep, t % asleep.getClip().duration, 1]]);
       } else {
         root.rotation.y = Math.PI / 2;
         if (place === 'steps') {

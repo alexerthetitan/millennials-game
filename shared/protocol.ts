@@ -2,7 +2,7 @@ import type { Act, Character } from './constants.ts';
 import type { Layout } from './level/layout.ts';
 import type { RoomId } from './level/apartment.ts';
 import type { BuildId, ItemKind } from './level/items.ts';
-import type { AditaPlace, ScarePlan } from './adita/story.ts';
+import type { AditaPlace, LiftView } from './adita/story.ts';
 import type { AditaSound } from './adita/lines.ts';
 
 export interface Intent { x: number; z: number; yaw: number }
@@ -159,9 +159,10 @@ export interface StairsView {
   anomaly?: string;
   spotted?: boolean;
   looped?: boolean;
-  /** M-039: Adiță on this landing, and the scare while it plays. */
+  /** M-039: Adiță on this landing. */
   adita?: AditaView;
-  scare?: ScarePlan;
+  /** M-052, on the last landing: something is in the lift, and what became of it. */
+  lift?: LiftView;
   /** M-042: this floor's puzzle, and the last mistake made on it. Never what only one phone knows (see SecretView). */
   puzzle?: PuzzleView;
   mistake?: MistakeView;
@@ -321,8 +322,6 @@ export interface Commands {
   loaded: () => void;
   /** M-039: this screen has Adiță and his scare ready (or not any more). */
   adita: (ready: boolean) => void;
-  /** M-039: the TV opened the recap of a won round. */
-  recap: () => void;
   /** M-045: his face has jumped at them after the credits. */
   scared: () => void;
 }
@@ -341,8 +340,6 @@ export interface Events {
   /** The 16 °C flip: every screen plays the 1 s static now (not through the snapshot delay). */
   /** `calm` (M-009): a plain fade to black of the same length instead, no static. */
   sting: (tick: number, calm: boolean) => void;
-  /** M-039: Adiță's scare over the recap (the ones on the stairs are in the snapshot). */
-  scare: (plan: ScarePlan) => void;
   /** The furniture layout in force (M-025), sent first on connection and again whenever its file changes. */
   layout: (layout: Layout | null) => void;
 }

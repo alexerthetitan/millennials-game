@@ -351,7 +351,6 @@ export const adita = {
     A09: 'Ăla cu termostatul iar țipă? Zi-i că mie mi-e cald.',
     A10: 'Lăsați-mă, mă, că vă ajung din urmă. Încet... dar vă ajung.',
     A11: 'Nu mai urcați... că mă amețiți.',
-    A15: 'What the fuck is going on?',
     A16: 'Pardon. Credeam că e ușa mea.',
     A17: 'Mamă... încă cinci minute...',
   } as Record<string, string>,

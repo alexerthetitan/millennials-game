@@ -750,7 +750,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
   let drunkClock = 0, drunkAt = 0;
   function drunkUpdate(state: Snapshot) {
     if (!drunk) return;
-    const view = state.stairs?.adita, seen = !!view && view.place !== 'above' && view.place !== 'far' && !state.stairs?.scare;
+    const view = state.stairs?.adita, seen = !!view && view.place !== 'above' && view.place !== 'far' && view.place !== 'inside';
     drunk.root.visible = seen;
     if (!seen) { drunkAt = 0; return; }
     const now = roundNow(), tick = state.tick / HZ;

@@ -106,11 +106,6 @@ export function bind(io: Hub, room: Room, url: string, qr: string,
       peer.on('disconnect', () => { hosts.delete(peer.id); room.prepared(peer.id, false); change(() => { editing.delete(peer.id); pausing.delete(peer.id); }); });
       peer.on('adita', (ready) => room.prepared(peer.id, ready === true));
       peer.on('scared', () => room.scaredAfter());
-      // M-039: the fourth ending comes over the recap.
-      peer.on('recap', () => {
-        const plan = room.recapShown();
-        if (plan) io.to('public').emit('scare', plan);
-      });
       peer.join('public');
       peer.emit('welcome', room.code, url, qr);
       attempt('snapshot', () => peer.emit('state', snapshot()));
@@ -194,9 +189,6 @@ export function bind(io: Hub, room: Room, url: string, qr: string,
       const sting = room.takeSting();
       if (sting !== undefined) io.to('public').emit('sting', sting, room.calm);
       publish();
-    } else attempt('between rounds', () => {
-      room.idle();
-      if (room.sweep()) publish();
-    });
+    } else attempt('between rounds', () => { if (room.sweep()) publish(); });
   };
 }

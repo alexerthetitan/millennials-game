@@ -1,25 +1,23 @@
-// M-039: Adiță on the stairs. He is never in anyone's way (the gate, Sebi, the USE order), and the scare on the way home
-// always ends at home, on time, whichever ending was drawn and whatever the screens do.
+// M-039: Adiță on the stairs. He is never in anyone's way (the gate, Sebi, the USE order). His scene in the lift: M-052.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Room } from '../server/room.ts';
-import { DRUNK, Drunk, Endings, excuse } from '../server/adita.ts';
+import { DRUNK, Drunk } from '../server/adita.ts';
 import { ACTS, HZ } from '../shared/constants.ts';
-import { landmarks, onStairs, stairPoints, type Point } from '../shared/level/apartment.ts';
+import { stairPoints, type Point } from '../shared/level/apartment.ts';
 import { allTargets } from '../shared/level/items.ts';
-import { ANOMALIES, FLOORS, HOME, TOP } from '../shared/level/stairs.ts';
+import { FLOORS, HOME, TOP } from '../shared/level/stairs.ts';
 import { blocked } from '../shared/level/motion.ts';
 import { redPoints } from '../shared/level/red.ts';
 import { ADITA_SOUNDS, type AditaSound } from '../shared/adita/lines.ts';
-import { crawl, CRAWL_CYCLE, ENDINGS, FOOT, liftDoors, liftPose, LIFT_SPOT, mouthAt, planScare, POOLS, SCARE, sliding, STEP, talkPoint,
-  type Ending, type ScarePlan } from '../shared/adita/story.ts';
+import { crawl, CRAWL_CYCLE, FOOT, liftPose, LIFT_SPOT, mouthAt, POOLS, sliding, STEP, talkPoint } from '../shared/adita/story.ts';
 import { adita as text } from '../shared/strings.ro.ts';
 import type { AditaView } from '../shared/protocol.ts';
 import type { ThermalRound } from '../server/thermal.ts';
 
 type Session = { character: string | null; pose: Point & { yaw: number }; ghost?: boolean; hidden?: string; carrying?: string; items?: string[] };
-type Inside = { sessions: Map<string, Session>; round: ThermalRound; phase: string; closed: string[]; endings: Endings; owed: boolean;
-  red: { thermostat: string; found: string[] }; climb?: { floor: number; since: number; entered: boolean; spotted: boolean; anomaly?: string; scare?: ScarePlan; adita: Drunk };
+type Inside = { sessions: Map<string, Session>; round: ThermalRound; phase: string; closed: string[];
+  red: { thermostat: string; found: string[] }; climb?: { floor: number; since: number; entered: boolean; spotted: boolean; anomaly?: string; adita: Drunk };
   leave(s: Session, creak: boolean): void; arrive(floor: number): void; goUp(): void;
   sebi: { state: string; pose: Point & { yaw: number }; coming: number; frozen(): string | undefined } };
 
@@ -57,122 +55,13 @@ function climb(floor: number, { ready = true, characters = ['alex', 'rada'] } = 
   if (floor > 0) to(floor);
   return { room, inside, session, place, landing, to, up, out, park, view: () => room.snapshot().stairs };
 }
-/** Ticks until they are home; fails when it takes longer than a scare can. */
-function home(t: ReturnType<typeof climb>) {
-  let n = 0;
-  while (t.view()!.floor !== HOME) { t.room.tick(); t.park(); assert.ok(++n < 10 * HZ, 'never home'); }
-  return n;
-}
-
-test('the evening: A first, then the others in any order, none again before all four were seen', () => {
-  for (let evening = 0; evening < 20; evening++) {
-    const endings = new Endings(), seen: Ending[] = [];
-    for (let round = 0; round < 200; round++) {
-      const ending = endings.draw();
-      assert.equal(endings.draw(), ending, 'drawn once, kept until used');
-      endings.used(ending);
-      seen.push(ending);
-    }
-    assert.equal(seen[0], 'A');
-    for (let i = 0; i < 200; i += 4) assert.deepEqual([...seen.slice(i, i + 4)].sort(), [...ENDINGS]);
-    seen.forEach((e, i) => assert.notEqual(e, seen[i - 1], 'never twice in a row'));
-  }
-});
-
-test('a quiet ending because of Sebi keeps the drawn one for the next climb', () => {
-  const endings = new Endings();
-  assert.equal(endings.draw(), 'A');
-  endings.used('D');
-  assert.equal(endings.draw(), 'A');
-  let last: AditaSound | undefined;
-  for (let i = 0; i < 50; i++) { const next = excuse(last); assert.notEqual(next, last); last = next; }
-});
-
-test('the way home: the hold, his face, everyone home, and the clock gets the time back', () => {
-  for (let i = 0; i < 40; i++) {
-    const t = climb(TOP);
-    const from = t.inside.round.elapsed, extra = t.inside.round.extra;
-    assert.equal(t.view()!.gate, true);
-    t.up();
-    const { scare, floor, gate, adita } = t.view()!;
-    assert.ok(scare && floor === TOP && !gate && !adita);
-    assert.equal(scare.ending, 'A');
-    assert.ok(scare.dark >= SCARE.minDark && scare.dark <= SCARE.maxDark && scare.hit === scare.dark);
-    assert.equal(!!scare.name, scare.dark > SCARE.nameFrom);
-    t.up();
-    assert.deepEqual(t.view()!.scare, scare, 'a second tap changes nothing');
-    home(t);
-    const held = t.inside.climb!.since - from;
-    assert.equal(held, Math.round(scare.end * HZ));
-    assert.equal(t.inside.round.extra - extra, held);
-    const after = t.view()!;
-    assert.ok(!after.scare && after.adita?.place === 'asleep' && /A1[56]/.test(after.adita.line!.id));
-    assert.equal(t.room.scares.hits.length, 1);
-    assert.equal(t.room.scares.hits[0].tick, scare.tick + Math.round(scare.hit! * HZ));
-    for (const s of t.inside.sessions.values()) assert.ok(onStairs(s.pose) && !s.ghost);
-  }
-});
-
-test('Sebi on the stairs, about to be, or with someone: the quiet ending', () => {
-  const near = [
-    (t: ReturnType<typeof climb>) => { t.inside.sebi.coming = 7 * HZ; },
-    (t: ReturnType<typeof climb>) => { t.inside.sebi.state = 'Patrol'; t.inside.sebi.pose = { ...stairPoints.middle, yaw: 0 }; },
-    (t: ReturnType<typeof climb>) => { t.inside.sebi.frozen = () => 'rada'; },
-  ];
-  for (const set of near) {
-    const t = climb(TOP);
-    set(t);
-    t.inside.goUp();
-    const { scare } = t.view()!;
-    assert.ok(scare?.ending === 'D' && scare.hit === undefined);
-    assert.equal(t.inside.endings.draw(), 'A', 'the drawn ending waits');
-    const frozen = { ...t.inside.sebi.pose };
-    for (let i = 0; i < Math.round(scare.end * HZ) - 1; i++) t.room.tick();
-    assert.deepEqual(t.inside.sebi.pose, frozen, 'Sebi stays away meanwhile');
-    t.room.tick();
-    assert.equal(t.view()!.floor, HOME);
-    assert.equal(t.view()!.adita?.line?.id, 'A17');
-    assert.equal(t.room.scares.hits.length, 0);
-  }
-});
-
-test('no screen has him: straight home, as before', () => {
-  const t = climb(TOP, { ready: false });
-  const extra = t.inside.round.extra;
+test('the last flight goes straight home: no scare on it, and he is not on the landing there', () => {
+  const t = climb(TOP), extra = t.inside.round.extra;
   t.up();
-  assert.ok(t.view()!.floor === HOME && !t.view()!.scare);
+  assert.equal(t.view()!.floor, HOME);
+  assert.equal(t.view()!.adita, undefined);
   assert.equal(t.inside.round.extra, extra);
-});
-
-test('home always comes, also when every screen and player goes away in the silence', () => {
-  const t = climb(TOP);
-  t.up();
-  t.room.tick();
-  t.room.prepared('tv', false);
-  t.room.disconnect('p1');
-  t.room.disconnect('p0');
-  home(t);
-});
-
-test('the fourth ending: quiet on the stairs, his face once over the recap of a win; a lost round does not count it', () => {
-  const t = climb(TOP);
-  t.inside.endings.used('A');
-  t.inside.endings.draw = () => 'C';
-  t.up();
-  assert.ok(t.view()!.scare!.ending === 'C' && t.view()!.scare!.hit === undefined);
-  home(t);
-  assert.equal(t.view()!.adita?.line?.id, 'A17');
-  assert.equal(t.room.recapShown(), undefined, 'not while they play');
-  t.inside.phase = 'lost';
-  assert.equal(t.room.recapShown(), undefined);
-  t.inside.phase = 'won';
-  const plan = t.room.recapShown()!;
-  assert.ok(plan.hit! >= SCARE.recapFrom && plan.hit! <= SCARE.recapTo);
-  assert.equal(t.room.recapShown(), undefined, 'once');
-  let used = 0;
-  t.inside.endings.used = (e) => { assert.equal(e, 'C'); used++; };
-  for (let i = 0; i < SCARE.recapTo * HZ + 1; i++) t.room.idle();
-  assert.equal(used, 1);
+  assert.equal(t.room.scares.hits.length, 0);
 });
 
 test('he is in nobody\'s way: the gate, the walls and the order of USE do not know him', () => {
@@ -246,7 +135,7 @@ test('USE: his next line, then 6 s of rest', () => {
   assert.equal(him.use(7), false);
 });
 
-test('his timetable: the crawl has no jumps, the mouth stays small, the doors open before the hit', () => {
+test('his timetable: the crawl has no jumps, the mouth stays small', () => {
   // The clip itself climbs two steps: its end is its start plus two.
   const at = (t: number) => { const c = crawl(t); return c.up + (c.next ? 2 * (1 - c.next) : c.time >= 11.5 ? 2 : NaN); };
   let last = at(0);
@@ -258,11 +147,7 @@ test('his timetable: the crawl has no jumps, the mouth stays small, the doors op
     assert.ok(pose.weight >= .5 && pose.weight <= 1 && pose.time >= 0);
   }
   for (const id of Object.keys(ADITA_SOUNDS) as AditaSound[]) for (let t = 0; t < 6; t += .05) { const m = mouthAt(id, t); assert.ok(m >= 0 && m <= .45 + 1e-9); }
-  const b = planScare(100, 'B', 2);
-  assert.ok(liftDoors(b, b.dark) === 0 && liftDoors(b, b.hit! - .45) === 1);
-  assert.ok(b.end - b.hit! < 1.6 && SCARE.hit < 1);
   assert.ok(STEP.run > 0 && FOOT.x > 10);
   for (const pool of Object.values(POOLS)) for (const id of pool) assert.ok(text.lines[id], `subtitle of ${id}`);
-  for (const id of ['A01', 'A11', 'A15', 'A16', 'A17']) assert.ok(text.lines[id]);
-  assert.ok(ANOMALIES.length > 1 && landmarks.patrol.hall);
+  for (const id of ['A01', 'A11', 'A16', 'A17']) assert.ok(text.lines[id]);
 });

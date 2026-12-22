@@ -87,7 +87,6 @@ export function redObjective(state: Pick<Snapshot, 'red' | 'players'> & Partial<
   if (!red) return '';
   // M-032: the climb, except while the thermostat lies on the floor; at home the usual lines are right again.
   const stairs = state.stairs;
-  if (stairs?.scare) return '';
   if (stairs && stairs.floor < HOME && red.thermostat !== 'floor') {
     const { floor, here, all } = stairs, theme = floorOf(floor);
     if (stairs.gate) return stairwell.up;

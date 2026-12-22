@@ -216,7 +216,7 @@ test('a tick that throws does not stop the next one, a broken message does not s
   // Rubbish in every message.
   for (const rubbish of [undefined, null, 7, 'x', {}, [], { kind: {} , yaw: 0, id: {} }, { x: {}, z: null, yaw: NaN }]) {
     for (const name of ['input', 'interact', 'answer', 'unlock', 'ghost', 'vote', 'advise', 'device', 'fold', 'ready', 'loaded', 'join', 'pick', 'adita', 'probe']) alex(name, rubbish, rubbish);
-    for (const name of ['navigate', 'mode', 'pause', 'edit', 'calm', 'recap', 'scared']) if (name !== 'navigate' || rubbish !== 'x') tv(name, rubbish, rubbish);
+    for (const name of ['navigate', 'mode', 'pause', 'edit', 'calm', 'scared']) if (name !== 'navigate' || rubbish !== 'x') tv(name, rubbish, rubbish);
     tick();
   }
   assert.ok(room.playing && room.snapshot().tick > at + 5);

@@ -92,26 +92,13 @@ test('M-045: with the scares switched off the clock goes straight over the scare
   assert.ok(AFTER.spared < SCARE_AT.from);
 });
 
-test('M-045: his scare counts once, for an ending C that still waits too, and only on the win screen', () => {
-  const won = (owed: boolean) => {
-    const room = new Room('POST'), used: string[] = [];
-    room.prepared('tv', true);
-    const inside = room as unknown as { phase: string; owed: boolean; endings: { used(e: string): void } };
-    inside.owed = owed;
-    inside.endings.used = (e) => { used.push(e); };
-    room.scaredAfter();
-    assert.equal(room.scares.hits.length, 0, 'not in the lobby');
-    inside.phase = 'won';
-    return { room, used };
-  };
-  const waiting = won(true);
-  waiting.room.scaredAfter();
-  waiting.room.scaredAfter();
-  assert.deepEqual(waiting.room.scares.hits.map(({ id }) => id), ['adita-post']);
-  assert.deepEqual(waiting.used, ['C']);
-  assert.equal(waiting.room.recapShown(), undefined, 'no second hit over the recap');
-  const none = won(false);
-  none.room.scaredAfter();
-  assert.deepEqual(none.used, [], 'an ending that was not drawn is not used up');
-  assert.ok(won(true).room.recapShown(), 'skipped before the scare: the recap has it as before');
+test('M-045: his scare counts once, and only on the win screen', () => {
+  const room = new Room('POST');
+  room.prepared('tv', true);
+  room.scaredAfter();
+  assert.equal(room.scares.hits.length, 0, 'not in the lobby');
+  (room as unknown as { phase: string }).phase = 'won';
+  room.scaredAfter();
+  room.scaredAfter();
+  assert.deepEqual(room.scares.hits.map(({ id }) => id), ['adita-post']);
 });

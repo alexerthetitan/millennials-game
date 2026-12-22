@@ -1,27 +1,29 @@
 // M-039: Adiță on this screen (the TV or a phone): his sounds, the black and his face over everything, and whether this
-// screen has him at all. If a file fails or comes too late (the front door is already open), the climb plays here
-// exactly as it did without him: filter() takes him out of the snapshot before anything else reads it.
+// screen has him at all. If a file fails or comes too late, the climb plays here without him: filter() takes him out of
+// the snapshot before anything else reads it. M-052: his scene in the lift keeps its times on such a screen, with the lift
+// empty and no face.
 import { roundNow } from '../pause.ts';
 import { HZ } from '../constants.ts';
 import type { Snapshot } from '../protocol.ts';
 import { loadFace, type AditaFace, type AditaProfile } from './model.ts';
-import { createAditaSound, SHY } from './sound.ts';
-import { SCARE, type ScarePlan } from './story.ts';
+import { createAditaSound } from './sound.ts';
+import { hitAt, LIFT, liftLine, SCARE, thudsBetween } from './story.ts';
 import { TOP } from '../level/stairs.ts';
 
-/** The black outlasts the server's hold by this much: the pictures run 100 ms behind the snapshots. */
-const AFTER = .2, OPEN = .18;
+/** The black outlasts the server's by this much: the pictures run 100 ms behind the snapshots. */
+const AFTER = .1, OPEN = .18;
 /** The switch against flashing lights: the face comes and goes slowly, and does not shake. */
 const CALM = .15;
 
 export type AditaShow = ReturnType<typeof createAditaShow>;
-/** `tell`: this screen has him ready, or not any more (the server plays the scare only if somebody has). */
+/** `tell`: this screen has him ready, or not any more (the server plays the scene only if somebody has). */
 export function createAditaShow({ profile, tell }: { profile: AditaProfile; tell: (ready: boolean) => void }) {
   const phone = profile === 'phone';
   const sound = createAditaSound({ positional: phone, volume: phone ? 1 : .7 });
   let face: AditaFace | undefined, body = false, heard = false, gone = false;
-  /** On this climb he is here; decided when the front door opens. */
-  let on = false, climbing = false, told = false;
+  /** He is here on this floor: decided when they come to it (he does not pop up in front of them); on the last landing also
+   *  later, when he is behind the lift's doors, or for a phone that comes back. */
+  let on = false, told = false;
 
   const cover = document.createElement('div');
   cover.className = 'adita-cover';
@@ -30,11 +32,11 @@ export function createAditaShow({ profile, tell }: { profile: AditaProfile; tell
 
   const complete = () => !!face && body && heard && !gone;
   function report() {
-    const ready = complete() && (!climbing || on);
+    const ready = complete();
     if (ready !== told) tell(told = ready);
   }
   let stage: AditaFace | undefined;
-  const lost = () => { face = undefined; stop(); report(); };
+  const lost = () => { face = undefined; report(); };
   const back = () => { face = stage; report(); };
 
   /** Behind the round, one thing after the other. `him`: puts his body on this page's landing (world.useAdita). */
@@ -74,12 +76,12 @@ export function createAditaShow({ profile, tell }: { profile: AditaProfile; tell
     return Math.min(...arrivals);
   }
 
-  // ── The scare ──────────────────────────────────────────────────────────────────────────────────────────────────
-  let playing: { plan: ScarePlan; from: number; calm: boolean; hit?: number } | undefined, frame = 0;
-  function begin(plan: ScarePlan, from: number, calm: boolean, ear = true) {
+  // ── The hit ────────────────────────────────────────────────────────────────────────────────────────────────────
+  /** `from`: when the lift's button was pressed, on the round's clock. */
+  let playing: { from: number; calm: boolean; hit?: number } | undefined, frame = 0;
+  function begin(from: number, calm: boolean) {
     stop();
-    playing = { plan, from, calm };
-    if (ear) sound.scare(plan, (roundNow() - from) / 1000);
+    playing = { from, calm };
     frame = requestAnimationFrame(step);
   }
   /** Over, or called off. The black and the face go by the round's clock: a pause holds them (M-046). */
@@ -92,14 +94,11 @@ export function createAditaShow({ profile, tell }: { profile: AditaProfile; tell
   }
   function step() {
     if (!playing) return;
-    const { plan, from, calm } = playing, t = (roundNow() - from) / 1000, { hit, dark } = plan;
-    const over = plan.end + (plan.tick < 0 ? 0 : AFTER);
-    if (t > over + OPEN) { stop(); return; }
+    const { from, calm } = playing, into = (roundNow() - from) / 1000 - LIFT.hit, over = SCARE.hit + SCARE.black + AFTER;
+    if (into > over + OPEN) { stop(); return; }
     let black = 0, seen = 0;
-    if (plan.tick >= 0 && (t < dark || hit === undefined || hit === dark)) black = Math.min(1, t / .08);
-    if (hit !== undefined && t >= hit) {
-      black = 1;
-      const into = t - hit;
+    if (into >= 0) {
+      black = into > over ? 1 - (into - over) / OPEN : calm ? Math.min(1, into / CALM) : 1;
       if (into < SCARE.hit && face) {
         face.draw(into, calm);
         seen = calm ? Math.min(1, into / CALM, (SCARE.hit - into) / CALM) : 1;
@@ -109,71 +108,71 @@ export function createAditaShow({ profile, tell }: { profile: AditaProfile; tell
           if (phone && !calm) navigator.vibrate?.(350);
         }
       }
-    } else if (hit !== undefined && t >= dark && hit > dark) black = Math.max(0, plan.tick < 0 ? 0 : 1 - (t - dark) / .06);
-    if (t > over) black = 1 - (t - over) / OPEN;
-    // Ending C slowly fades in over the recap for those who asked for no flashes.
-    cover.style.opacity = String(calm && plan.tick < 0 && hit !== undefined && t < hit + CALM ? Math.max(0, (t - hit) / CALM) : black);
+    }
+    cover.style.opacity = String(black);
     cover.style.visibility = black > 0 ? 'visible' : 'hidden';
     if (face) face.canvas.style.opacity = String(seen);
     frame = requestAnimationFrame(step);
   }
 
-  let line = -1, floor: number | undefined, begun = -1;
+  let line = -1, floor: number | undefined, pressed: number | undefined, heardTo = 0, spoken: string | undefined;
   return {
     load,
     /** The snapshot as this screen plays it: without him when he is not here. Call it before anything reads the state. */
     filter(state: Snapshot): Snapshot {
       const { stairs } = state;
-      if (!!stairs !== climbing) {
-        climbing = !!stairs;
-        on = climbing && complete();
-        report();
-      }
-      if (!stairs || on || !stairs.adita && !stairs.scare) return state;
-      // The others are in the scare: here the way up just stays lit until they are home.
-      return { ...state, stairs: { ...stairs, gate: stairs.gate || !!stairs.scare, adita: undefined, scare: undefined } };
+      if (stairs?.floor !== floor || stairs?.floor === TOP) on = !!stairs && complete();
+      if (!stairs || on || !stairs.adita) return state;
+      return { ...state, stairs: { ...stairs, adita: undefined } };
     },
     /** With every (filtered) snapshot. `late`: an old one, handled long after it was sent. `ghost`: this phone's player
-     *  is out: they hear him, but the scare is on the TV for them. */
+     *  is out: they hear him, but the hit is on the TV for them. */
     update(state: Snapshot, { late = 0, ghost = false }: { late?: number; ghost?: boolean } = {}) {
-      const zero = origin(state.tick, roundNow()), { stairs } = state, scare = stairs?.scare, adita = stairs?.adita;
-      if (stairs?.floor !== floor) {
-        // The way to the last landing: quieter and quieter, so that the hit is not.
-        if (on && stairs?.floor === TOP) sound.shy(SHY.stairs);
-        else if (floor === TOP && !playing) sound.bold();
-        floor = stairs?.floor;
+      const zero = origin(state.tick, roundNow()), { stairs } = state, adita = stairs?.adita, lift = stairs?.lift;
+      floor = stairs?.floor;
+      const quiet = !!lift && !lift.open;
+      // ── M-052: the lift of the last landing ──
+      sound.shaft(quiet);
+      if (quiet && lift.from === undefined) {
+        // Not the ones a phone that comes back has missed.
+        const now = (state.tick - stairs!.since) / HZ;
+        for (const thud of thudsBetween(stairs!.since, Math.max(heardTo, now - .3), now)) if (late < 1000) sound.thud(thud);
+        heardTo = now;
+      } else heardTo = 0;
+      if (lift?.from !== pressed) {
+        pressed = lift?.from;
+        spoken = undefined;
+        if (pressed === undefined) { stop(); sound.cancel(); }
+        else {
+          const from = zero + pressed * 1000 / HZ, t = (roundNow() - from) / 1000, hits = hitAt(state) !== undefined;
+          if (t < LIFT.open) sound.scene(t, { hits, face: !!face && !ghost, calm: !!state.calm });
+          // The face only with the face; a phone that comes back after the hit has missed it.
+          if (hits && !ghost && t < LIFT.hit) begin(from, !!state.calm);
+        }
       }
-      if (scare && scare.tick !== begun) {
-        begun = scare.tick;
-        // The face only with the face; a phone that comes back after the hit has missed it.
-        if (!ghost && face && state.tick - scare.tick < (scare.hit ?? scare.dark) * HZ) begin(scare, zero + scare.tick * 1000 / HZ, !!state.calm);
+      const said = pressed === undefined ? undefined : liftLine((state.tick - pressed) / HZ);
+      if (said && said.id !== spoken) {
+        spoken = said.id;
+        if (on && said.since <= 1.5 && late < 1000) void sound.say(said.id, said.at, said.since);
       }
-      if (!stairs) begun = -1;
-      if (!stairs || scare) sound.stopLine();
+      // ── His own lines on the landings below ──
+      if (!stairs) sound.stopLine();
       else if (adita?.line && adita.line.n !== line) {
         line = adita.line.n;
         const since = (state.tick - adita.line.tick) / HZ;
         if (since <= 1.5 && late < 1000) void sound.say(adita.line.id, adita.place, since);
-      } else if (!adita?.line) { sound.stopLine(); line = -1; }
-      sound.hum(!stairs || scare ? undefined : adita?.place);
+      } else if (!adita?.line && pressed === undefined) { sound.stopLine(); line = -1; }
+      sound.hum(adita?.place);
     },
-    /** Ending C: over the recap. */
-    encore(plan: ScarePlan, calm: boolean) {
-      if (!complete()) return;
-      sound.shy(SHY.recap);
-      begin(plan, roundNow(), calm);
-      const mine = playing;
-      setTimeout(() => { if (!gone && playing === mine) void sound.say('A15', undefined); }, plan.end * 1000);
-    },
-    /** The round's screen is over (won): the landing went with it; the face waits for the recap. */
+    /** The round's screen is over: the landing went with it. */
     leave() {
-      if (playing) { stop(); sound.cancel(); }
+      stop();
+      sound.cancel();
       sound.stopLine();
       sound.hum(undefined);
-      sound.bold();
-      climbing = on = false;
-      floor = undefined;
-      begun = -1;
+      sound.shaft(false);
+      on = false;
+      floor = pressed = undefined;
     },
     /** A new connection: the server knows this screen by another name now. */
     announce() { if (told) tell(true); },

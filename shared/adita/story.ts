@@ -1,29 +1,29 @@
-// M-039: Adiță, the drunk on the stairs: where he is on each landing, what he says there, how he crawls, and the
-// timetable of the scare. Pure (the server, the pages and the tests share it): everything follows from ticks, so all
-// screens show the same thing.
-import { HZ, type Character } from '../constants.ts';
+// M-039: Adiță, the drunk on the stairs: where he is on each landing, what he says there, how he crawls. M-052: the
+// timetable of his scene in the lift before floor 23. Pure (the server, the pages and the tests share it): everything
+// follows from ticks, so all screens show the same thing.
+import { HZ } from '../constants.ts';
 import { HOME, TOP } from '../level/stairs.ts';
 import { ADITA_SOUNDS, type AditaSound } from './lines.ts';
 
 /** `floor`: on the ground floor's first steps; `steps`: crawling; `lift`: arguing with it; `above`: only heard, a flight
- *  up; `far`: the same, quieter; `asleep`: on the landing, back home. */
-export type AditaPlace = 'floor' | 'steps' | 'lift' | 'above' | 'far' | 'asleep';
+ *  up; `far`: the same, quieter; `inside`: in the lift of the last landing, humming behind its shut doors (M-052). */
+export type AditaPlace = 'floor' | 'steps' | 'lift' | 'above' | 'far' | 'inside';
 export function placeOn(floor: number): AditaPlace | undefined {
   return floor === HOME ? undefined : floor === TOP ? 'far' : (['floor', 'steps', 'lift', 'above'] as const)[floor];
 }
 
 /** The lines he says by himself (or at USE) in each place. A01, A07 and A11 have their own moments: see server/adita.ts. */
 export const POOLS: Record<AditaPlace, readonly AditaSound[]> = {
-  floor: ['A02', 'A03', 'A04'], steps: ['A05', 'A06', 'A07'], lift: ['A08', 'A09', 'A10'], above: [], far: [], asleep: [],
+  floor: ['A02', 'A03', 'A04'], steps: ['A05', 'A06', 'A07'], lift: ['A08', 'A09', 'A10'], above: [], far: [], inside: [],
 };
 
 /** The foot of the flight up: his model stands here for the crawl, facing up the stairs (+x). */
 export const FOOT = { x: 10.258, z: 11.02 } as const;
 export const STEP = { run: .28, rise: .17 } as const;
+/** Behind the lift's doors (their middle is at x 9.35): the thuds, the humming. */
+const LIFT_AT = { x: 9.35, y: 1.1, z: 10 } as const;
 /** In front of the broken lift, facing it. */
 export const LIFT_SPOT = { x: 9.35, z: 10.98 } as const;
-/** Asleep on the landing: on his back beside the stairs, out of the way of the door and of where everybody arrives. */
-export const BED = { x: 9.72, z: 11.55, yaw: 0 } as const;
 
 /** Where USE finds him, and where his voice comes from. */
 export function talkPoint(place: AditaPlace) {
@@ -31,7 +31,7 @@ export function talkPoint(place: AditaPlace) {
 }
 export function voicePoint(place: AditaPlace) {
   if (place === 'lift') return { x: LIFT_SPOT.x, y: 1.5, z: LIFT_SPOT.z };
-  if (place === 'asleep') return { x: BED.x, y: .2, z: BED.z };
+  if (place === 'inside') return LIFT_AT;
   if (place === 'above' || place === 'far') return { x: 10.6, y: 4.6, z: 12.2 };
   return { x: FOOT.x + .5, y: .8, z: FOOT.z };
 }
@@ -85,39 +85,99 @@ export function mouthAt(id: string, t: number) {
 export const lineTicks = (id: AditaSound) => Math.ceil(ADITA_SOUNDS[id].seconds * HZ);
 
 // ── The scare ───────────────────────────────────────────────────────────────────────────────────────────────────
-/** A face to face, B out of the lift, C on the recap after the win, D nothing at all. */
-export type Ending = 'A' | 'B' | 'C' | 'D';
-export const ENDINGS: readonly Ending[] = ['A', 'B', 'C', 'D'];
-/** Seconds. `hit`: his face; `black`: after it; `breath`: before it. */
-export const SCARE = { hit: .93, black: .55, breath: .6, quietAfter: .5, minDark: .8, maxDark: 4, nameFrom: 2, nameAt: 1,
-  /** Ending B, from the light coming back: the bell, the doors, half a second of nothing. */
-  bell: .35, doorsFrom: .55, doorsTo: 1.35, lift: 1.85,
-  /** Ending C: when the recap has been up for this long; it goes quiet `hush` seconds before. */
-  recapFrom: 4, recapTo: 8, hush: .8 } as const;
-/** Sent to every screen. Seconds count from `tick` (ending C on the recap: from the message). */
-export interface ScarePlan {
-  tick: number;
-  ending: Ending;
-  /** The silence in the dark. */
-  dark: number;
-  hit?: number;
-  end: number;
-  /** Said quietly in a long silence. */
-  name?: Character;
+/** Seconds. `hit`: his face; `black`: after it; `breath`: before it; `quietAfter`: until the sound is back. */
+export const SCARE = { hit: .93, black: .55, breath: .6, quietAfter: .5 } as const;
+
+// ── M-052: in the lift before floor 23 ──────────────────────────────────────────────────────────────────────────
+/** Seconds since the button was pressed (the README of his folder). `still`: from here to `light` nobody walks; `aside`:
+ *  in the black, whoever stands in his way is put beside it; `eyes`: shut from here on; `open`: the door of 23. */
+export const LIFT = { doorsFrom: .4, doorsTo: 1.6, dark: 5.9, still: 6.6, hit: 7.2, aside: 8.25, light: 8.68, sorry: 8.95,
+  walk: 11.9, sleep: 16.6, eyes: 17.9, open: 20,
+  /** Before the press, seconds since they came: the first thud, then one every `gap`; from `often` every `rush`; at `alone`
+   *  the lift opens by itself. */
+  first: 2, gap: [4, 7], often: 25, rush: [1.1, 1.9], alone: 40 } as const;
+/** `from`: the tick of the press. `open`: the scene is over, the door of 23 stands open (he sleeps on the sofa). */
+export interface LiftView { from?: number; open?: true }
+/** Where his model stands for the whole scene (the clip carries him), and the lift's middle on the landing's north wall. */
+export const LIFT_SCENE = { x: 9.35, z: 10.33 } as const;
+/** His face comes this many seconds after the press; never in a room with the scares switched off. */
+export const hitAt = (state: { noScares?: boolean }) => state.noScares ? undefined : LIFT.hit;
+
+/** How far the doors are open, 0 to 1. */
+export const liftDoors = (t: number | undefined) => t === undefined ? 0 : smooth((t - LIFT.doorsFrom) / (LIFT.doorsTo - LIFT.doorsFrom));
+/** The landing's light, 0 to 1; undefined: the timer's as ever. `calm`: slowly. */
+export function liftLight(t: number, calm: boolean) {
+  if (t >= LIFT.light + 1) return undefined;
+  if (t < LIFT.dark) return 1;
+  return t < LIFT.light ? Math.max(0, 1 - (t - LIFT.dark) / (calm ? .6 : .25)) : Math.min(1, (t - LIFT.light) / (calm ? .6 : .08));
 }
-const ticks = (s: number) => Math.round(s * HZ) / HZ;
-/** On the stairs. `dark`: seconds, SCARE.minDark to maxDark. */
-export function planScare(tick: number, ending: Ending, dark: number, name?: Character): ScarePlan {
-  dark = ticks(dark);
-  if (ending === 'C' || ending === 'D') return { tick, ending, dark, end: dark };
-  const hit = ending === 'B' ? dark + SCARE.lift : dark;
-  return { tick, ending, dark, hit, end: hit + SCARE.hit + SCARE.black, ...(name && dark > SCARE.nameFrom ? { name } : {}) };
+/** The cabin's lamp: two short flickers while he stands still. */
+export function cabinLamp(t: number | undefined, calm: boolean) {
+  if (t === undefined || calm) return 1;
+  return t >= 6.15 && t < 6.25 ? .25 : t >= 6.7 && t < 6.78 ? .4 : 1;
 }
-/** Over the recap, `after` seconds from now. */
-export function planEncore(after: number): ScarePlan {
-  return { tick: -1, ending: 'C', dark: 0, hit: ticks(after), end: ticks(after) + SCARE.hit + SCARE.black };
+/** What he says `t` seconds after the press, and where. */
+export function liftLine(t: number): { id: 'A16' | 'A17'; since: number; at: { x: number; y: number; z: number } } | undefined {
+  for (const [id, from, at] of [['A16', LIFT.sorry, { x: 9.32, y: 1.4, z: 10.85 }], ['A17', LIFT.sleep, { x: 7.95, y: .7, z: 12.75 }]] as const) {
+    if (t >= from && t < from + ADITA_SOUNDS[id].seconds) return { id, since: t - from, at };
+  }
+  return undefined;
 }
-/** How far the lift's doors are open (0 to 1) `t` seconds into the scare. */
-export function liftDoors(plan: Pick<ScarePlan, 'ending' | 'dark'>, t: number) {
-  return plan.ending === 'B' ? smooth((t - plan.dark - SCARE.doorsFrom) / (SCARE.doorsTo - SCARE.doorsFrom)) : 0;
+
+/** `at`: seconds since they came to the landing; `loud`: 0 to 1, louder each time; `kind`: which of the two recordings. */
+export interface Thud { at: number; loud: number; kind: 0 | 1 }
+const planned = new Map<number, readonly Thud[]>();
+/** The thuds of a landing they came to at tick `since`: worked out from it, so no screen has to be told. */
+export function thuds(since: number): readonly Thud[] {
+  let list = planned.get(since);
+  if (!list) {
+    // A small generator of its own (mulberry32).
+    let seed = Math.imul(since + 1, 0x9e3779b1);
+    const random = () => {
+      seed = seed + 0x6d2b79f5 | 0;
+      let r = Math.imul(seed ^ seed >>> 15, seed | 1);
+      r = r + Math.imul(r ^ r >>> 7, r | 61) ^ r;
+      return ((r ^ r >>> 14) >>> 0) / 2 ** 32;
+    };
+    const made: Thud[] = [];
+    for (let at: number = LIFT.first; at < LIFT.alone;) {
+      made.push({ at, loud: Math.min(1, .4 + .1 * made.length), kind: random() < .5 ? 0 : 1 });
+      const [from, to] = at >= LIFT.often ? LIFT.rush : LIFT.gap, next = at + from + random() * (to - from);
+      at = at < LIFT.often ? Math.min(next, Math.max(at + LIFT.gap[0], LIFT.often)) : next;
+    }
+    planned.clear();
+    planned.set(since, list = made);
+  }
+  return list;
 }
+/** Those after `from` and up to `to`. */
+export const thudsBetween = (since: number, from: number, to: number) => thuds(since).filter(({ at }) => at > from && at <= to);
+/** How far the doors' leaves are knocked aside, metres. */
+export function liftShake(since: number, t: number) {
+  const [last] = thudsBetween(since, t - .5, t).slice(-1);
+  return last ? .006 * last.loud * Math.exp(-(t - last.at) * 9) * Math.sin((t - last.at) * 75) : 0;
+}
+
+/** His way on the floor, from the lift to the sofa (read off the clip): nobody is left standing in it. */
+export const LIFT_WAY = [{ x: 9.35, z: 10.4 }, { x: 9.35, z: 10.8 }, { x: 9.22, z: 11.35 }, { x: 8.98, z: 11.7 }, { x: 8.35, z: 12.2 }] as const;
+/** Closer to it than this is in his way. */
+export const LIFT_CLEAR = .55;
+/** Metres from `at` to his way. */
+export function offWay(at: { x: number; z: number }) {
+  return Math.min(...LIFT_WAY.slice(1).map((b, i) => {
+    const a = LIFT_WAY[i], dx = b.x - a.x, dz = b.z - a.z;
+    const u = Math.max(0, Math.min(1, ((at.x - a.x) * dx + (at.z - a.z) * dz) / (dx * dx + dz * dz)));
+    return Math.hypot(at.x - a.x - u * dx, at.z - a.z - u * dz);
+  }));
+}
+
+/** The TV's picture of the landing while it plays: full screen from the press until the door of 23 has swung open. */
+export function liftShot(stairs: { lift?: LiftView } | undefined, tick: number) {
+  const from = stairs?.lift?.from, t = from === undefined ? undefined : (tick - from) / HZ;
+  if (t === undefined || t < 0 || t >= LIFT.open + 1.2) return undefined;
+  return t >= LIFT.walk && t < LIFT.open - .7 ? SHOT.sofa : SHOT.lift;
+}
+const SHOT = {
+  lift: { x: 9.1, y: 1.5, z: 12.33, tx: 9.35, ty: .95, tz: 10.03, fov: 62 },
+  sofa: { x: 10.15, y: 2.25, z: 10.58, tx: 8.6, ty: .45, tz: 12.23, fov: 72 },
+} as const;

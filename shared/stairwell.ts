@@ -14,7 +14,6 @@ import { plushCloth } from './decor/pictures.ts';
 import { plushSofa } from './decor/shapes.ts';
 import { canvas, prop } from './redroom.ts';
 import type { Snapshot } from './protocol.ts';
-import { liftDoors } from './adita/story.ts';
 import { stairwell as text } from './strings.ro.ts';
 
 type Ctx = CanvasRenderingContext2D;
@@ -168,11 +167,11 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
   // edge (there is no room in the wall for it).
   const liftArt = hallMaterial({ map: picture(128, 256, lift) });
   put(landing, plane(.9, 2.02), new THREE.MeshBasicMaterial({ color: '#010101' }), liftX, 1.01, north + .012);
-  const halves = [-1, 1].map((side) => {
+  for (const side of [-1, 1]) {
     const half = plane(.45, 2.02), uv = half.getAttribute('uv');
     for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) / 2 + (side < 0 ? 0 : .5));
-    return put(landing, half.translate(-side * .225, 0, 0), liftArt, liftX + side * .45, 1.01, north + .02);
-  });
+    put(landing, half.translate(-side * .225, 0, 0), liftArt, liftX + side * .45, 1.01, north + .02);
+  }
   const signs = ['P', '1', '2', '3', '23', 'P'].map((label) => picture(160, 160, number(label)));
   const sign = hallMaterial({ map: signs[0] });
   put(landing, plane(.4, .4), sign, 8.53, 1.75, north + .015);
@@ -254,11 +253,7 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
     }
     sofa.visible = s?.floor === TOP;
     anomaly = s?.floor === TOP ? s.anomaly : undefined;
-    // M-039: out at the first moment of the scare, back on when the plan says so.
-    const into = s?.scare ? (state.tick - s.scare.tick) / HZ : 0;
-    const level = !s ? 1 : s.scare ? into < s.scare.dark ? 0 : 1 : timerLight(state.tick, s.since);
-    const doors = s?.scare ? liftDoors(s.scare, into) : 0;
-    for (const half of halves) half.scale.x = 1 - .93 * doors;
+    const level = s ? timerLight(state.tick, s.since) : 1;
     lamp = level;
     LAMP.value = level;
     for (const { material, base } of lit) material.color.copy(base).multiplyScalar(level);

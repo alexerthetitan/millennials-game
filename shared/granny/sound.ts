@@ -122,7 +122,7 @@ export function createGrannySound({ positional }: { positional: boolean }) {
   return {
     /** With every snapshot. `ear`: the player of this phone. */
     update(state: Snapshot, ear?: Point) {
-      const floor = state.phase === 'playing' ? state.stairs?.floor : undefined, puzzle = state.stairs?.scare ? undefined : state.stairs?.puzzle;
+      const floor = state.phase === 'playing' ? state.stairs?.floor : undefined, puzzle = state.stairs?.lift ? undefined : state.stairs?.puzzle;
       // From the first landing on, so that the films are ready a floor early.
       const wanted = floor !== undefined && floor <= 2;
       if (wanted && !asked) void prepare();

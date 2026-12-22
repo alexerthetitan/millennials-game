@@ -251,11 +251,9 @@ connect((socket) => {
   });
 
   socket.on('connect', () => code ? join(code, true) : showForm());
-  // M-039: Adiță's face and sounds, from the round to the recap after a win (the fourth ending comes there).
+  // M-039: Adiță's face and sounds.
   let adita: AditaShow | undefined;
   function sober() { adita?.dispose(); adita = undefined; }
-  let calm = false, over = false;
-  socket.on('scare', (plan) => { if (over) adita?.encore(plan, calm); });
   // The furniture layout (M-025) comes first on connection. A new one saved mid-round (the TV's F2 editor, dev only):
   // this phone's flat was built with the old one, so the page starts again (it rejoins the same seat).
   socket.on('layout', (layout) => {
@@ -285,8 +283,7 @@ connect((socket) => {
       pager?.dispose();
       pager = undefined;
     }
-    setCalm(calm = !!state.calm);
-    over = state.phase === 'won';
+    setCalm(!!state.calm);
     if (state.phase === 'playing') {
       if (!me) { app.innerHTML = `<h1>${ro.errors.started}</h1>`; return; }
       if (!receive) {
@@ -299,7 +296,7 @@ connect((socket) => {
     }
     receive?.dispose(state.phase === 'won' ? state : undefined);
     receive = undefined;
-    if (!over) sober();
+    sober();
     if (state.phase === 'won' || state.phase === 'lost') {
       // The open menu stays in place (its scroll, a tap on its way) when only the screen under it changes.
       const screen = resultScreen(state);

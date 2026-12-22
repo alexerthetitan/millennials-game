@@ -78,11 +78,9 @@ connect((socket) => {
   let receive: ReturnType<typeof startMonitor> | undefined;
   // GPU losses of the camera wall this round, and when the next start may happen (1 s, 2 s, 4 s ... 10 s apart).
   let losses = 0;
-  // M-039: Adiță's face and sounds, from the round to the recap after a win (the fourth ending comes there).
+  // M-039: Adiță's face and sounds, kept from wall to wall.
   let adita: AditaShow | undefined;
-  let still = false;
   socket.on('connect', () => adita?.announce());
-  socket.on('scare', (plan) => { if (phase === 'won') adita?.encore(plan, still); });
   let resumeAt = 0;
   const music = createAmbience();
   const chase = createChase();
@@ -200,11 +198,10 @@ connect((socket) => {
       void prefetchVideo();
     }
     phase = state.phase;
-    still = !!state.calm;
     if (phase === 'playing') {
       adita ??= createAditaShow({ profile: 'tv', tell: (ready) => socket.emit('adita', ready) });
       state = adita.filter(state);
-    } else if (phase === 'won') { if (newWin) adita?.leave(); } else { adita?.dispose(); adita = undefined; }
+    } else { adita?.dispose(); adita = undefined; }
     if (phase !== 'won' && phase !== 'lost' && cancelMovie) {
       cancelMovie();
       cancelMovie = undefined;
@@ -257,10 +254,7 @@ connect((socket) => {
     if (state.phase === 'won' || state.phase === 'lost') {
       result = state;
       if (newEnd) recorder.end(state);
-      const recap = () => {
-        if (state.phase === 'won') socket.emit('recap');
-        cancelMovie = showRecap(app, result, recorder.list(), () => showResult(0));
-      };
+      const recap = () => { cancelMovie = showRecap(app, result, recorder.list(), () => showResult(0)); };
       if (newWin) cancelMovie = celebrate(app, state, socket, recap, { photos: FACES, ending,
         // His line for the win, unless the scene or the video has said it already.
         onDrawn: (t) => { if (t < LINES_AT.L24) voice.say('L24', result); },
