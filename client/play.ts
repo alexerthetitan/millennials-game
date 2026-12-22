@@ -16,7 +16,9 @@ import { landing, maySlap, smacked } from '../shared/level/slap.ts';
 import { approachable, helpOf, helpReady, lockedDoor, outlineState, redObjective, shapeKey, useLabel } from '../shared/highlight.ts';
 import { targetShapes } from '../shared/level/blockout.ts';
 import { createOutline, createPeopleOutline, PEOPLE_LAYER } from './outline.ts';
-import { createTilt, onCaught, onGhost } from './hits.ts';
+import { createTilt } from './hits.ts';
+import { BLOOD, createBlood, grabbed } from './blood.ts';
+import { roundNow } from '../shared/pause.ts';
 import { lectureScreen } from './lecture.ts';
 import { keypad } from './keypad.ts';
 import { pageScreen } from './page.ts';
@@ -151,7 +153,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const voice = createVoice({ positional: true, volume: 1,
     onStart: (id, horror, seconds) => world.sebi?.heard(id, horror, seconds) });
   const chase = createChase();
-  preload('powerCut', 'staticBurst', 'radiatorTurn', 'sebiScreech');
+  preload('powerCut', 'staticBurst', 'radiatorTurn', 'sebiScreech', 'bloodHit', 'heartbeat');
   /** M-032b: the valve's sound while this player turns it. */
   let turning: (() => void) | undefined;
   let held = false;
@@ -171,6 +173,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   /** M-054: the sweater is on (undefined: this page has not heard yet). */
   let dressed: boolean | undefined;
   const wool = createSweater();
+  /** M-033: he has got this player in the horror act. */
+  const blood = createBlood();
+  let beats = 0;
   let rest = { x: 0, y: 0 };
   let drafts = '';
   const carry = root.querySelector<HTMLElement>('#carry')!;
@@ -407,12 +412,13 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   // (the blockout's stay for anything the model does not name).
   // Shaders (the probe reflections of step 6 included) compile behind the loading bar, not at first sight.
   void startApartment('phone', renderer, world, root, undefined,
-    () => {
+    async () => {
       hand.compile(renderer);
       wool.compile(renderer);
+      await blood.compile(renderer);
       for (const player of latest.players) if (player.character !== me) people.make(player.character);
       prepared = true;
-      return world.prepare(renderer, camera, null);
+      await world.prepare(renderer, camera, null);
     }, { bar: false }).then((model) => {
     if (!model || disposed) return;
     flatShown = true;
@@ -620,7 +626,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   window.addEventListener('blur', reset, options);
   portrait.addEventListener('change', reset, options);
   document.addEventListener('visibilitychange', reset, options);
-  function offline() { online = false; reset(); chase.set(0); }
+  function offline() { online = false; reset(); chase.set(0); blood.clear(); }
   socket.on('disconnect', offline);
   const tap = () => {
     if (!online) return;
@@ -775,6 +781,15 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       tilt.caught(!!state.calm);
     }
     if (latest.paused && !state.paused) sermon.wake();
+    // M-033: from 16 °C on a catch is blood on this phone's glass, for as long as he holds them.
+    const grab = grabbed(latest, state, me);
+    if (grab.caught && late < 500) {
+      blood.hit(roundNow(), !!state.calm);
+      beats = 0;
+      sound('bloodHit');
+      navigator.vibrate?.(180);
+    }
+    if (!grab.held) blood.release(roundNow() + (grab.caught ? BLOOD.hit * 1000 : 0));
     latest = state;
     clock.push(state);
     const player = state.players.find((p) => p.character === me)!;
@@ -789,7 +804,6 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (held !== !!player.held || notice.hidden === (player.held === 'ear')) {
       held = !!player.held;
       notice.hidden = player.held !== 'ear';
-      if (player.held === 'ear' && state.act === 3) onCaught();
       notice.querySelector('span')!.textContent = state.act === 3 ? caught.earHorror : caught.earDetail;
       root.classList.toggle('held', held);
     }
@@ -895,7 +909,6 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     }
     if (ghost !== !!player.ghost) {
       ghost = !!player.ghost;
-      if (ghost) onGhost();
       spirit.hidden = haunt.hidden = !ghost;
       root.classList.toggle('ghost', ghost);
       if (desktop) {
@@ -1051,8 +1064,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       camera.lookAt(tx, CAMERA.aimHeight, tz);
     } else {
       camera.position.set(player.x, EYE_HEIGHT, player.z);
-      const push = tilt.at(now);
-      camera.rotation.set(pitch + push.pitch, yaw, push.roll, 'YXZ');
+      const push = tilt.at(now), jolt = blood.shake(roundNow());
+      camera.rotation.set(pitch + push.pitch + jolt.pitch, yaw, push.roll + jolt.roll, 'YXZ');
     }
     updateAim(player, now);
     valve();
@@ -1067,6 +1080,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     hand.hold(ghost || hidden || held || picked === undefined ? undefined : pocket[picked], now);
     hand.draw(renderer, camera, now, !!(wish.x || wish.z), latest.dark.includes(roomAt(player) ?? ''));
     wool.draw(renderer, now);
+    const bled = blood.since(roundNow());
+    if (bled !== undefined && !latest.paused && held && bled > (beats + 1) * BLOOD.beat) { beats = Math.floor(bled / BLOOD.beat); sound('heartbeat', .55); }
+    blood.draw(renderer, roundNow());
   });
   return { update: receive, /** M-044: the menu's list of pages changed. */ pages: () => sheet.refresh(), dispose(final?: Snapshot) {
     disposed = true;
@@ -1094,6 +1110,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     announcer.dispose();
     leaf.dispose();
     wool.dispose();
+    blood.dispose();
     chase.dispose();
     bunica.dispose();
     // On a win his last line is still said over the result screen.
