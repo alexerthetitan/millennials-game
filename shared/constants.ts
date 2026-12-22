@@ -237,6 +237,8 @@ export const LOCKUP = {
   angle: Math.PI / 12, reach: 5, litTicks: .5 * HZ, flee: 4.2, dieTicks: 1.1 * HZ, fleeTicks: 5 * HZ, hunt: [20, 25], deadTicks: 25 * HZ,
   /** Once free, he does not take the same player again for this long (it was one lecture per act; the bot rounds set the number). */
   spareTicks: 240 * HZ,
+  /** The calm after it, seconds. */
+  calm: [35, 50],
   /** No scare of the director's until this long after they are free; the line on the phone. */
   quietTicks: 10 * HZ, sayTicks: 3 * HZ,
 } as const;

@@ -789,6 +789,12 @@
 - After the light he hunts that one player; others he takes only when he walks into them (1.6 m).
 - Once free, he leaves that player alone for 240 s (`LOCKUP.spareTicks`). Until now it was one lecture per player and act; without either, a team of
   four was caught 7 times a round and won 1 of 20. The bot rounds chose the number.
+- The bots find a wardrobe or a bed in the dark without a map error, so half of them now grope about for 8 to 20 s first and 15 % let their breath
+  go. Even so 85 % of first captures end free without help, above the card's 60 to 70 %. The numbers that decide it (8 s of force, 45 s, 5 s, 20 to
+  25 s, the hiding rule) are the card's, and a person who does not know the flat hides worse than a bot, so nothing was made harder on a guess.
+- His round never starts at the door next to Baia 2; the order repeats only when every order that fits in 15 s is used up.
+- There is no switch for the scares any more in the server (`scaresOn()` is always true); the quieter screech follows `noScares` if it comes back.
+- In the horror act the thermostat only ever hangs in Sebi's room, so the card's thermostat in Baia 2 cannot happen; not built, not tested.
 - The thermostat comes out of the red room while somebody is locked in: he leaves them, grabs it and runs (M-051), and they are free, the door is
   a normal door again. With him in the flat the whole team waited 95 s on the landing.
 - The torch dies 1.1 s after he starts to run, not at once: otherwise nobody sees him cover his face.

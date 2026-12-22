@@ -30,7 +30,7 @@ import type { Snapshot } from '../shared/protocol.ts';
 import { doorSide, route, sees } from '../server/navigation.ts';
 import { ACTS, CHARACTERS, HZ, ITEMS, LOCKUP, PACE, REDROOM, ROUND, STAIRS } from '../shared/constants.ts';
 import { heaters, inRed, landmarks, mountPoint, mounts, onStairs, RED, roomAt, rooms, stairPoints, taps, windows, type Point, type RoomId } from '../shared/level/apartment.ts';
-import { approach, blocked, distanceTo, doorsInReach, heaterInReach, hideSpots, mountStand, spotRoom, standSpot, targetsInView, throughWall, windowInReach } from '../shared/level/motion.ts';
+import { approach, blocked, canHide, distanceTo, doorsInReach, heaterInReach, hideSpots, mountStand, spotRoom, standSpot, targetsInView, throughWall, windowInReach } from '../shared/level/motion.ts';
 import { containers, frontPoint, itemTargets, type Container } from '../shared/level/items.ts';
 import { LIFT, LIFT_SCENE } from '../shared/adita/story.ts';
 import { lights } from '../shared/level/digits.ts';
@@ -65,9 +65,10 @@ const SKILL = { wrongClue: .2, searchTicks: 7 * HZ, reactTicks: 1.5 * HZ, findTi
   hideAfter: [.8 * HZ, 2.5 * HZ], hideLate: .12, lateAfter: [4 * HZ, 7 * HZ], bathroom: .06, bathAfter: [10 * HZ, 16 * HZ], breathSlip: .08,
   /** M-055, locked in Baia 2: seconds until it tries the door; how close it lets him come before it stops banging (it hears him; the last push waits longer), and
    *  how often it never listens; how often a friend comes to the door, and after how long; out again: how long until it has seen him
-   *  and turned the torch on him, how far off it aims (radians), and how often it only runs; how often it gropes about in the dark after it before it finds a hiding place. */
+   *  and turned the torch on him, how far off it aims (radians), and how often it only runs; how often it gropes about
+   *  in the dark after it before it finds a hiding place, and how often it lets its breath go in there. */
   lockTalk: [3 * HZ, 10 * HZ], listens: 2, lastPush: 3.5, deaf: .25, helps: .5, helpAfter: [6 * HZ, 14 * HZ], turnAfter: [.5 * HZ, 2 * HZ], aimOff: .25, runs: .3,
-  fleeLate: .4, fleeAfter: [1 * HZ, 3 * HZ], fleeLateAfter: [8 * HZ, 16 * HZ],
+  fleeLate: .5, fleeAfter: [1 * HZ, 3 * HZ], fleeLateAfter: [8 * HZ, 20 * HZ], fleeSlip: .15,
   /** M-044: reading a notebook page out loud (the phone shows nothing else meanwhile). */
   pageTicks: 8 * HZ } as const;
 /** M-055: a player locked in: which bot, which time for them, when, when they got out, with the light or not, helped from the hall, and the end. */
@@ -168,6 +169,8 @@ const hideStand = (id: string) => {
   if (!at) hideStands.set(id, at = standSpot(id, landmarks.patrol[spotRoom.get(id)!]));
   return at;
 };
+/** M-055: the same with room to spare: `standSpot` is right at the edge of the reach, and a bot that stops a few centimetres short stands there in the open. */
+const closeStands = new Map(hideSpots.filter((s) => !s.id.startsWith('red')).map((s) => [s.id, standAt(s.box, spotRoom.get(s.id)!, (at) => canHide(at, s.id))]));
 const windowStands = new Map(windows.map((w) => [w.room, standAt(w.box, w.room, (at) => windowInReach(at, [w.room])?.room === w.room)]));
 const heaterStands = new Map(heaters.map((h) => [h.room, standAt(h.box, h.room as RoomId, (at) => heaterInReach(at)?.room === h.room)]));
 
@@ -503,7 +506,7 @@ export function drive(room: Room, sockets: string[], index: number) {
   }
 
   /** M-055: what each bot means to do about this capture. */
-  interface Plan { at: number; push: number; deaf: boolean; runs: boolean; turn: number; off: number; seen?: number; hide?: number; spot?: string; help?: { who: number; from: number } }
+  interface Plan { at: number; push: number; deaf: boolean; runs: boolean; turn: number; off: number; lets: boolean; seen?: number; hide?: number; spot?: string; help?: { who: number; from: number } }
   const plans = new Map<number, Plan>();
   const span = ([from, till]: readonly [number, number] | readonly number[]) => from + random() * (till - from);
   const jail = doorSide(LOCKUP.room);
@@ -512,7 +515,7 @@ export function drive(room: Room, sockets: string[], index: number) {
     if (old?.at === since) return old;
     const others = bots.map((_, k) => k).filter((k) => { const p = state.players.find((x) => x.character === CHARACTERS[k])!; return k !== i && !p.ghost && !p.locked && !p.held; });
     const nearest = others.sort((a, b) => far(sessions[a].pose, jail.hall) - far(sessions[b].pose, jail.hall))[0];
-    const made: Plan = { at: since, push: tick + span(SKILL.lockTalk), deaf: random() < SKILL.deaf, runs: random() < SKILL.runs, turn: span(SKILL.turnAfter), off: (random() * 2 - 1) * SKILL.aimOff,
+    const made: Plan = { at: since, push: tick + span(SKILL.lockTalk), deaf: random() < SKILL.deaf, runs: random() < SKILL.runs, turn: span(SKILL.turnAfter), off: (random() * 2 - 1) * SKILL.aimOff, lets: random() < SKILL.fleeSlip,
       help: nearest !== undefined && random() < SKILL.helps ? { who: nearest, from: tick + span(SKILL.helpAfter) } : undefined };
     plans.set(i, made);
     return made;
@@ -537,12 +540,14 @@ export function drive(room: Room, sockets: string[], index: number) {
     mine.hide ??= tick + (random() < SKILL.fleeLate ? span(SKILL.fleeLateAfter) : span(SKILL.fleeAfter));
     if (tick < mine.hide && me.blind) return stay;
     const spots = hideSpots.filter((s) => !s.id.startsWith('red') && spotRoom.get(s.id) !== RED.door && spotRoom.get(s.id) !== LOCKUP.room && spotRoom.get(s.id) !== roomAt(sebi));
-    const length = (to: Point) => route(pose, to).reduce((sum, p, k, way) => sum + (k ? far(p, way[k - 1]) : 0), 0);
-    mine.spot ??= spots.sort((a, b) => length(hideStand(a.id)) - length(hideStand(b.id)))[0]?.id;
+    // Pressed into the doorway there is no way from here: a step into the hall first.
+    if (!mine.spot && !route(pose, jail.hall).length) return { x: jail.hall.x - pose.x, z: jail.hall.z - pose.z, yaw: face(pose, jail.hall) };
+    const length = (to: Point) => route(pose, to).reduce((sum, p, k, way) => sum + (k ? far(p, way[k - 1]) : 0), 0) || 99;
+    mine.spot ??= spots.sort((a, b) => length(closeStands.get(a.id)!) - length(closeStands.get(b.id)!))[0]?.id;
     if (!mine.spot) return stay;
     for (const door of doorsInReach(pose)) if (state.closed.includes(door.id) && bot.path.length && far(middle(door.box), bot.path[0]) < 1.2 && door.id !== RED.door) room.use(bot.socket, { kind: 'door', yaw: face(pose, middle(door.box)), id: door.id });
     // In the dark after the light it feels its way.
-    const go = walk(bot, pose, hideStand(mine.spot), !me.blind);
+    const go = walk(bot, pose, closeStands.get(mine.spot)!, !me.blind);
     room.hide(bot.socket, mine.spot);
     return go;
   }
@@ -645,7 +650,7 @@ export function drive(room: Room, sockets: string[], index: number) {
 
       // Hidden: hold the breath while he looks, come out when he is away.
       if (me.hidden) {
-        breath = !!sebi.check && !bot.plan?.lets;
+        breath = !!sebi.check && !(me.locked ? plans.get(i)?.lets : bot.plan?.lets);
         if (me.locked) { send(); return; }
         if (!sebi.check && !steps && !(climbing && sebi.sweep) && (sebiNear > 6 || inRed(him) !== inRed(pose) || roomAt(him) !== roomAt(pose) && sebiNear > 3.5) && --bot.away <= 0) room.hide(bot.socket, null);
         send();

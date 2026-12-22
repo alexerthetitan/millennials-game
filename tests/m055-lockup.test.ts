@@ -3,6 +3,7 @@
 // is over, or a third time, makes a ghost.
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { bind, type Hub } from '../server/bind.ts';
 import { doorSide } from '../server/navigation.ts';
 import { Room } from '../server/room.ts';
 import { Sebi } from '../server/sebi.ts';
@@ -500,6 +501,72 @@ test('on floors 1 to 3: that floor\'s Baia 2, he leaves the floor afterwards, an
     t.inside.arrive(floor === 3 ? 1 : floor + 1);
     assert.deepEqual([t.room.snapshot().lockup, t.seat('alex').locked, t.inner.guard], [undefined, undefined, undefined]);
   }
+});
+
+test('a pause: his clock, the door, the dead torch and the hunt stand still, and go on after it', () => {
+  const t = setup();
+  let connect: Parameters<Hub['on']>[1] = () => {};
+  const beat = bind({ on: (_event, handle) => { connect = handle; }, to: () => ({ emit() {} }) as never }, t.room, 'url', 'qr', {});
+  const page = (id: string, port: number) => {
+    const handlers: Record<string, ((...args: unknown[]) => unknown)[]> = {};
+    connect({ id, handshake: { headers: { origin: 'http://x:' + port } }, join() {}, emit() {},
+      on: (name: string, handler: (...args: unknown[]) => unknown) => { (handlers[name] ??= []).push(handler); } } as never);
+    return (name: string, ...args: unknown[]) => { for (const handler of handlers[name] ?? []) handler(...args); };
+  };
+  const tv = page('tv', 5173), alex = page('p0', 5174);
+  const still = (what: string) => {
+    tv('pause', true);
+    const before = JSON.stringify(t.room.snapshot());
+    for (let i = 0; i < 70 * HZ; i++) { beat(); alex('input', { x: 0, z: 0, yaw: side.hall.yaw + Math.PI, hold: true }); }
+    assert.equal(JSON.stringify(t.room.snapshot()), before, what);
+    tv('pause', false);
+  };
+  const start = t.capture('alex');
+  still('locked in');
+  t.away();
+  t.atDoor('alex', 'in');
+  t.push('alex');
+  t.run(3, undefined, () => { if (t.inner.state === 'Watch') t.away(); });
+  const force = t.room.snapshot().lockup!.force;
+  assert.ok(force > .2);
+  still('half forced');
+  assert.equal(t.room.snapshot().lockup!.force, force);
+  assert.ok(t.room.snapshot().tick - start < 10 * HZ, 'no time went by');
+  t.out('alex');
+  t.light('alex');
+  assert.ok(t.run(3, () => t.inner.state === 'Flee'));
+  still('he runs');
+  t.input.alex = undefined;
+  assert.ok(t.run(10, () => t.inner.guard?.stage === 'hunt'));
+  assert.ok(t.seat('alex').blind);
+  still('he hunts, the torch is dead');
+  assert.ok(t.seat('alex').blind);
+});
+
+test('on Bunica\'s floor: her show goes on while somebody is locked in, he leaves her floor afterwards, and nothing stays shut', () => {
+  const t = setup();
+  (t.room as unknown as { climb: object }).climb = { floor: 0, since: 0, entered: false, adita: { move() {}, tick() {}, view() {} }, hurried: 0, search: 0, odd: [], quiet: 0 };
+  t.inside.arrive(1);
+  t.inside.arrive(2);
+  const puzzle = () => t.room.snapshot().stairs!.puzzle as unknown as { kind: string; tv: string; bolted?: boolean };
+  assert.equal(puzzle().kind, 'adverts');
+  Object.assign(t.inner, { state: 'Hunt', path: [], cycle: 'hunt', sweep: { solo: false, n: 1, left: 200, rooms: [], last: '', checks: 0, over: false, going: 0, said: false }, coming: 0 });
+  t.place('rada', { ...stairPoints.arrive[0] });
+  t.capture('alex');
+  // Rada walks in to her: as always while Sebi is about (M-053) the show goes on, so nobody is shut in on both sides.
+  t.place('rada', { x: 8.6, z: 3.4 });
+  t.run(30, undefined, () => {
+    assert.deepEqual([puzzle().tv, !!puzzle().bolted, t.room.snapshot().closed.includes('living')], ['show', false, false]);
+    assert.ok(t.seat('alex').locked === 'in' && shut(t));
+  });
+  t.out('alex');
+  assert.equal(shut(t), false);
+  t.place('alex', { ...stairPoints.arrive[1] });
+  t.place('rada', far);
+  assert.ok(t.run(40, () => !t.seat('alex').locked), 'free');
+  assert.equal(t.sebi().state, 'Leave');
+  assert.ok(t.run(20, () => t.sebi().state === 'Stairs'), 'and he leaves her floor, now ' + t.sebi().state + t.room.snapshot().phase + t.room.snapshot().stairs?.floor);
+  assert.equal(t.room.snapshot().closed.includes('living') && !puzzle().bolted, false, 'her door is not left shut');
 });
 
 test('nothing of the director\'s from the capture until 10 s after they are free', () => {

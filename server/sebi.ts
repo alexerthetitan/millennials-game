@@ -950,16 +950,22 @@ export class Sebi {
   private trip(world: World): RoomId[] {
     const guard = this.guard!, home = doorSide(LOCKUP.room).hall, speed = SEBI.walk / HZ;
     const others = rooms.map((room) => room.id).filter((id) => id !== 'hall' && id !== LOCKUP.room && !world.barred?.includes(id));
-    const steps = (a: Point, b: Point) => route(a, b).length * SEBI.grid / speed + LOCKUP.stop[1] * HZ;
+    const known = new Map<string, number>();
+    const steps = (a: Point, b: Point) => {
+      const key = [a.x, a.z, b.x, b.z].join();
+      let ticks = known.get(key);
+      if (ticks === undefined) known.set(key, ticks = route(a, b).length * SEBI.grid / speed + LOCKUP.stop[1] * HZ);
+      return ticks;
+    };
     let spare: RoomId[] = [];
-    for (let i = 0; i < 24; i++) {
+    for (let i = 0; i < 80; i++) {
       const left = [...others], list: RoomId[] = [], count = 1 + Math.floor(this.random() * 3);
       while (list.length < count) list.push(left.splice(Math.floor(this.random() * left.length), 1)[0]);
       let at: Point = home, ticks = -LOCKUP.stop[1] * HZ;
       for (const p of [...list.map((id) => doorSide(id).hall), home]) { ticks += steps(at, p); at = p; }
-      // The first time not to the door next to it: his steps go away.
+      // Not to the door next to it first: his steps go away.
       const first = doorSide(list[0]).hall;
-      if (ticks > LOCKUP.passTicks - HZ / 2 || !guard.used.size && Math.hypot(first.x - home.x, first.z - home.z) < 2) continue;
+      if (ticks > LOCKUP.passTicks - HZ / 2 || Math.hypot(first.x - home.x, first.z - home.z) < 2) continue;
       if (guard.used.has(list.join())) { spare = list; continue; }
       guard.used.add(list.join());
       return list;
@@ -1075,7 +1081,7 @@ export class Sebi {
     this.lockup.clear(world.round.elapsed);
     this.check = this.lure = undefined;
     this.cycle = 'calm';
-    this.cycleLeft = this.span(CYCLE.calm[3]);
+    this.cycleLeft = this.span(LOCKUP.calm);
     // M-053: he goes out the way they run: not the same one again on it.
     if (this.sweep) { this.spare(free, world.round.elapsed + SWEEP.spareTicks); this.leaveFloor(); return; }
     if (hunted) this.sayFrom(this.pools.lost, world.round.elapsed, 'news');
