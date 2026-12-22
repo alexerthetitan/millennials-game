@@ -1,3 +1,12 @@
+# Run (unattended night run, 2026-12-22): M-033 part A, realistic horror look · PARTLY DONE (part B, the jumpscares, is missing)
+Card: vault Handoff/Task 33 - Realistic horror look and jumpscares.md. Base commit 8a6d794, branch night/horror. Not pushed. Report: vault Codex/Reports/M-033 - report.md. Choices: docs/DECISIONS.md, M-033. `logs/m033/c.sh "message"` checks and commits.
+- Steps 1 and 2 (the flat): 5a9bb89. shared/decor/horror.ts (HOME_MARKS, TONES), `WET` and `NIGHT_CAP` in shared/level/look.ts, `wetPatch()` and `TORCH_SHINE` in shared/level/model.ts, `torch()` in shared/level/keylight.ts.
+- Step 3 (red room, floor 3): b83e499. RED_MARKS and RED_SET in horror.ts, GORE_FLOOR in floors.ts, `goreShape()` in dresser.ts, tools/blender/gore_set.py.
+- Step 4 (Sebi) and `?blood=red`: a380f20. `soakedShader()` in shared/characters/person.ts, host/gpu/person.ts, host/redblood.ts, tools/blender/sebi_blood.py.
+- Review fixes: de1f4de, 74bd862. `setLook(horror, dark, night)`: night false = the old dark (win scene, probes); `setCleanFloor()` = the climb's floors without blood.
+- For part B: Sebi's blood follows `SOAKED_NOW`, the rooms follow `WET`; both are 0 with ?look=old. A new scare goes into `busy()` in shared/level/slap.ts.
+- Tests: tests/m033-look.test.ts. Real pages: `logs/m033/run.sh NAME look|perf|win PORT SECONDS` (look: ONLY=regex, TV=1 ZOOM=1 WHERE=room, EMPTY=1, Q='?blood=red'; perf: WHO=phone|tv; an old checkout as ROOT must be under /private/tmp, not /tmp).
+
 # Run (unattended night run, 2026-12-22): M-061 Sebi slaps you when he catches you · PARTLY DONE (his own slap sound is not in the repo)
 Card: vault Handoff/Task 61 - Sebi slaps you when he catches you.md. Base commit ef07665. Not pushed. Report: vault Codex/Reports/M-061 - report.md. Choices: docs/DECISIONS.md, M-061. `logs/m061/c.sh "message"` checks and commits.
 - Clips: `node tools/players/pack.mjs catch` (shared/players/catch/, shared/sebi/catch.glb). Server: `CATCH_SLAP` in shared/constants.ts, `catch()`, `slapped()`, `slapping` in server/sebi.ts, `held: 'slap'` and `sebi.slap` in the snapshot. Picture: shared/players/catching.ts. Phone: `createTilt()` in client/hits.ts.

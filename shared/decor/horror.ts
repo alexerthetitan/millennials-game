@@ -55,13 +55,13 @@ export const HOME_MARKS: readonly HomeMark[] = [
   { room: 'kitchen', id: 'mould_corner', on: TILES, at: [12.36, 2.15, 4.788], normal: SOUTH, size: .9 },
   { room: 'kitchen', id: 'dirt_run', on: TILES, at: [11.6, 1.75, 4.788], normal: SOUTH, size: 1.2 },
   // ── Sebi's room: his bed, his door ──
-  { room: 'sebi', id: 'soaked_1', on: /^sebi_duvet$/, at: [3.05, .55, 1.85], normal: UP, size: 2.3, deep: .3, turn: .3 },
+  { room: 'sebi', id: 'soaked_1', on: /^sebi_duvet$/, tint: '#7c4438', at: [3.05, .55, 1.85], normal: UP, size: 2.3, deep: .3, turn: .3 },
   { room: 'sebi', id: 'blood_hand_1', on: /^paint_sebi$/, at: [4.788, 1.08, 3.2], normal: WEST, size: 1.15, turn: .4 },
   { room: 'sebi', id: 'blood_drip_1', on: /^paint_sebi$/, at: [1.7, 1.6, .485], normal: SOUTH, size: .85 },
   { room: 'sebi', id: 'blood_splatter_3', on: FLOOR, at: [3.9, 0, 2.6], normal: UP, size: 1.2 },
   { room: 'sebi', id: 'mould_spots', on: CEILING, at: [3.4, 2.6, 1.6], normal: DOWN, size: 1.8 },
   // ── Marică's: his bed, and a hand by the door ──
-  { room: 'gaming', id: 'soaked_4', on: /^gaming_duvet$/, at: [2.9, .5, 11.6], normal: UP, size: 1.8, deep: .3 },
+  { room: 'gaming', id: 'soaked_4', on: /^gaming_duvet$/, tint: '#7c4438', at: [2.9, .5, 11.6], normal: UP, size: 1.8, deep: .3 },
   { room: 'gaming', id: 'blood_hand_2', on: /^paint_gaming$/, at: [5.195, 1.15, 10.62], normal: WEST, size: 1.2, turn: -.3 },
   { room: 'gaming', id: 'blood_splatter_4', on: /^paint_gaming$/, at: [3.6, 1.35, 12.106], normal: NORTH, size: 1.1 },
   { room: 'gaming', id: 'mould_corner', on: /^paint_gaming$/, at: [2.2, 2.15, 12.106], normal: NORTH, size: .95 },
