@@ -4,7 +4,7 @@
 // studio — and go dark with the switch (hunt-1 A10, A24, A25, A29: floor glare and light leaking with lights off).
 import * as THREE from 'three';
 import { rooms, WALL_HEIGHT, type RoomId } from './apartment.ts';
-import { fill, oldLook } from './look.ts';
+import { GLOSS, fill, oldLook } from './look.ts';
 
 export const PROBE_HEIGHT = 1.3;
 export const PROBE_SIZE = 128;
@@ -97,6 +97,7 @@ export const PHONE_PROBE_TOOLS: ProbeTools = {
 export function phoneReflect(shader: THREE.WebGLProgramParametersWithUniforms, box: ProbeBox, blur: number,
   fresnel: number, metal?: THREE.Color) {
   shader.uniforms.probeMetal = { value: metal ?? new THREE.Color(0, 0, 0) };
+  shader.uniforms.gloss = GLOSS;
   shader.uniforms.probeMetalShare = { value: metal ? .94 : 0 };
   shader.uniforms.probePosition = { value: box.position };
   shader.uniforms.probeMin = { value: box.min };
@@ -116,7 +117,7 @@ export function phoneReflect(shader: THREE.WebGLProgramParametersWithUniforms, b
   vProbeWorld = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;
 #endif`);
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', `#include <common>\n${PROBE_PARALLAX}\nuniform float probeBlur;\nuniform float probeFresnel;\nuniform vec3 probeMetal;\nuniform float probeMetalShare;\nvarying vec3 vProbeNormal;`)
+    .replace('#include <common>', `#include <common>\n${PROBE_PARALLAX}\nuniform float probeBlur;\nuniform float probeFresnel;\nuniform vec3 probeMetal;\nuniform float probeMetalShare;\nuniform float gloss;\nvarying vec3 vProbeNormal;`)
     .replace('#include <envmap_fragment>', chunk
       .replace(reflect, `vec3 probeView = normalize( vProbeWorld - cameraPosition );
 		// Face normal from the screen-space derivatives of the world position, turned toward the viewer.
@@ -125,7 +126,7 @@ export function phoneReflect(shader: THREE.WebGLProgramParametersWithUniforms, b
 		probeN = dot( probeN, probeView ) > 0.0 ? - probeN : probeN;
 		float probeFres = mix( 1.0, 0.04 + 0.96 * pow( max( 1.0 - abs( dot( probeView, probeN ) ), 0.0 ), 5.0 ), probeFresnel );
 		vec3 reflectVec = probeParallax( reflect( probeView, probeN ) );`)
-      .replace(lookup, 'vec4 envRaw = textureCube( envMap, envMapRotation * reflectVec, probeBlur );\n\t\tvec4 envColor = envRaw * probeFres;')
+      .replace(lookup, '// A slow phone (client/lighter.ts) drops the added shine of tiles and lacquer in acts 1-2; mirrors and metal stay.\n		vec4 envRaw = probeFresnel < 0.5 || gloss > 0.5 || newLook < 0.5 ? textureCube( envMap, envMapRotation * reflectVec, probeBlur ) : vec4( 0.0 );\n\t\tvec4 envColor = envRaw * probeFres;')
       .replace(/#endif\s*$/, '\toutgoingLight = mix( outgoingLight, envRaw.rgb * probeMetal, probeMetalShare * newLook );\n#endif\n'));
 }
 

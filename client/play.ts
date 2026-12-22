@@ -22,6 +22,8 @@ import { createWorld } from '../shared/world.ts';
 import { startApartment } from '../shared/level/loading.ts';
 import { tone, useTone } from '../shared/level/tone.ts';
 import { createHand } from './hand.ts';
+import { createLighter, LIGHTER } from './lighter.ts';
+import { DETAIL, GLOSS } from '../shared/level/look.ts';
 import { itemIcons } from '../shared/items/models.ts';
 import { ACTS, HABIT, HZ, ITEMS, NOTEBOOK, REDROOM, RUN } from '../shared/constants.ts';
 import { inRed, RED } from '../shared/level/apartment.ts';
@@ -393,6 +395,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       return world.prepare(renderer, camera, null);
     }, { bar: false }).then((model) => {
     if (!model || disposed) return;
+    flatShown = true;
     world.scene.remove(outline.mesh);
     outline.dispose();
     outline = createOutline(new Map([...targetShapes(), ...model.shapes, ...world.redShapes ?? [], ...world.stairShapes ?? [], ...world.heatShapes, ...world.propShapes]));
@@ -404,10 +407,20 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       if (!disposed) void adita?.load(transcoder, () => world.useAdita('phone', renderer, transcoder, camera));
     }, ADITA_AFTER);
   });
+  /** The realistic flat is drawn: the loading before it does not count as slow. */
+  let flatShown = false;
+  // M-040: slow for three seconds: the grain goes, then the shine, then pixels. Every round starts whole.
+  DETAIL.value = GLOSS.value = 1;
+  const lighter = createLighter((step) => {
+    if (step === 1) DETAIL.value = 0;
+    else if (step === 2) GLOSS.value = 0;
+    else resize();
+    root.dataset.lighter = String(step);
+  });
   function resize() {
     const { clientWidth: w, clientHeight: h } = root;
     if (!w || !h) return;
-    renderer.setPixelRatio(Math.min(1.5, devicePixelRatio));
+    renderer.setPixelRatio(Math.min(LIGHTER.ratios[lighter.step - 3] ?? 1.5, devicePixelRatio));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
@@ -899,6 +912,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     guardBlur(now);
     if (upright() || document.hidden) return;
     stats?.frame(now);
+    if (flatShown) lighter.frame(now);
     const state = clock.sample(now);
     const wish = intent();
     const player = local.frame(wish, ghost ? outdoors(latest) : latest.closed, now,

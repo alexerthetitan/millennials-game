@@ -44,7 +44,7 @@ test('TV quality: ?quality= overrides, auto starts high and steps down to medium
 test('phones stay light: no post-processing, base colour + lightmap only, capped pixel ratio', () => {
   const play = readFileSync('client/play.ts', 'utf8');
   assert.match(play, /startApartment\('phone'/);
-  assert.match(play, /setPixelRatio\(Math\.min\(1\.5, devicePixelRatio\)\)/);
+  assert.match(play, /setPixelRatio\(Math\.min\(LIGHTER\.ratios\[lighter\.step - 3\] \?\? 1\.5, devicePixelRatio\)\)/);
   assert.doesNotMatch(play, /createPost|UnrealBloom|EffectComposer/);
   const model = readFileSync('shared/level/model.ts', 'utf8');
   assert.match(model, /profile === 'phone'\s*\n?\s*\? new THREE\.MeshBasicMaterial/);

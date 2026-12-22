@@ -17,7 +17,7 @@ import { CLOTHES_FROM, DOOR_ROOMS, doors, PLAN, rooms, straddlers, taps, unwiden
 import { hideSpots } from './motion.ts';
 import { containerById, containers } from './items.ts';
 import { loadView, viewMaterial, viewSheets } from './view.ts';
-import { CURVE_PARS, curved, curveUniforms, currentLook, DOOR_LIGHT, oldLook, roomLight, setLook, setOldLook, TONE, type RoomLight, TORCH_TINT } from './look.ts';
+import { DETAIL, CURVE_PARS, curved, curveUniforms, currentLook, DOOR_LIGHT, oldLook, roomLight, setLook, setOldLook, TONE, type RoomLight, TORCH_TINT } from './look.ts';
 import { doorLight } from '../characters/light.ts';
 import { centreOf, currentLayout, defaultBox, LOCKED, pending, type Layout } from './layout.ts';
 
@@ -245,20 +245,59 @@ export const TORCH = { value: 0 };
  *  surfaces have their room's reflection for it. */
 export const SHEEN = { matte: .012, glossy: .015, metal: 0 } as const;
 const sheenOf = (m: THREE.MeshStandardMaterial) => m.metalness >= .5 ? SHEEN.metal : glossy(m) ? SHEEN.glossy : SHEEN.matte;
+/** M-040 B4: how strongly the phones' fine grain shows, by what a surface is; glossy ones have none. */
+const grainOf = (m: THREE.MeshStandardMaterial) => glossy(m) || glows(m) || m.transparent ? 0 : /rug|tuft/i.test(m.name) ? .5
+  : /cloth|coat|knit|fabric|duvet|blanket|sheet|towel|curtain|sofa|shirt|bedding|pillow/i.test(m.name) || m.userData?.pbr_kind === 'fabric' ? .28 : .1;
+let grain: THREE.DataTexture | undefined;
+/** Plaster and weave: a tileable grey noise, half a metre a tile (made once, kept for every round). */
+export function grainTexture() {
+  if (grain) return grain;
+  const size = 128, sum = new Float32Array(size * size), data = new Uint8Array(size * size * 4);
+  const at = (x: number, y: number, seed: number) => { const n = Math.sin(x * 127.1 + y * 311.7 + seed * 74.7) * 43758.5453; return n - Math.floor(n); };
+  // Coarse to fine; each wraps at the tile's edge.
+  for (const [cells, share] of [[8, .22], [32, .33], [128, .45]]) {
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      const u = x * cells / size, v = y * cells / size, i = Math.floor(u), j = Math.floor(v), fx = u - i, fy = v - j;
+      const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy), n = (a: number, b: number) => at(a % cells, b % cells, cells);
+      sum[y * size + x] += share * ((n(i, j) * (1 - sx) + n(i + 1, j) * sx) * (1 - sy) + (n(i, j + 1) * (1 - sx) + n(i + 1, j + 1) * sx) * sy);
+    }
+  }
+  sum.forEach((n, i) => { const g = Math.round(255 * n); data.set([g, g, g, 255], i * 4); });
+  grain = new THREE.DataTexture(data, size, size);
+  grain.wrapS = grain.wrapT = THREE.RepeatWrapping;
+  grain.magFilter = THREE.LinearFilter;
+  grain.minFilter = THREE.LinearMipmapLinearFilter;
+  grain.generateMipmaps = true;
+  grain.anisotropy = 2;
+  grain.needsUpdate = true;
+  return grain;
+}
 /** `room`: whose lightmap curve (look.ts) the material's lightmap goes through; none = as baked. */
-export function torchPatch(shader: THREE.WebGLProgramParametersWithUniforms, room?: RoomId, sheen = 0, door?: DoorLight) {
+export function torchPatch(shader: THREE.WebGLProgramParametersWithUniforms, room?: RoomId, sheen = 0, door?: DoorLight, weave = 0) {
   shader.uniforms.torch = TORCH;
+  shader.uniforms.detail = DETAIL;
+  shader.uniforms.weave = { value: room ? weave : 0 };
+  shader.uniforms.grainMap = { value: grainTexture() };
   shader.uniforms.newLook = TONE;
   shader.uniforms.sheen = { value: room ? sheen : 0 };
   shader.uniforms.torchTint = TORCH_TINT;
   curveUniforms(shader, room);
   shader.vertexShader = shader.vertexShader
-    .replace('#include <common>', '#include <common>\nvarying vec3 vTorch;')
-    .replace('#include <project_vertex>', '#include <project_vertex>\nvTorch = mvPosition.xyz;');
+    .replace('#include <common>', '#include <common>\nvarying vec3 vTorch;\nvarying vec3 vGrain;')
+    .replace('#include <project_vertex>', '#include <project_vertex>\nvTorch = mvPosition.xyz;\nvGrain = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz * 2.0;');
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', '#include <common>\nuniform float torch;\nuniform float newLook;\nuniform float sheen;\nuniform vec3 torchTint;\nvarying vec3 vTorch;\n' + CURVE_PARS)
+    .replace('#include <common>', '#include <common>\nuniform float torch;\nuniform float newLook;\nuniform float sheen;\nuniform vec3 torchTint;\nuniform float detail;\nuniform float weave;\nuniform sampler2D grainMap;\nvarying vec3 vTorch;\nvarying vec3 vGrain;\n' + CURVE_PARS)
     .replace('lightMapTexel.rgb * lightMapIntensity * RECIPROCAL_PI', curved('lightMapTexel.rgb') + ' * lightMapIntensity * RECIPROCAL_PI')
     .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n\tdiffuseColor.rgb = mix( diffuseColor.rgb, vec3( 1.0 ), sheen * newLook );')
+    .replace('#include <map_fragment>', `#include <map_fragment>
+	// Up close a plain wall is not smooth: gone 3.5 m away, where it would only shimmer.
+	if ( weave * detail * newLook > 0.0 ) {
+		// Laid flat on whichever way the surface looks most (matte parts have no normals here).
+		vec3 grainN = abs( cross( dFdx( vGrain ), dFdy( vGrain ) ) );
+		vec2 grainAt = grainN.y > max( grainN.x, grainN.z ) ? vGrain.xz : grainN.x > grainN.z ? vGrain.zy : vGrain.xy;
+		float grain = texture2D( grainMap, grainAt ).r - 0.5;
+		diffuseColor.rgb *= 1.0 + grain * 2.0 * weave * detail * newLook * smoothstep( 3.5, 0.8, - vTorch.z );
+	}`)
     .replace('#include <envmap_fragment>', `float torchDistance = length( vTorch );
 	float torchAxis = - vTorch.z / max( torchDistance, 1e-4 );
 	float torchBeam = smoothstep( 0.78, 0.96, torchAxis ) / ( 1.0 + 0.2 * torchDistance * torchDistance );
@@ -829,13 +868,13 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
       }
       const gloss = profile === 'phone' && lightRoom ? phoneGloss(sourceMaterial) : undefined;
       if (material instanceof THREE.MeshBasicMaterial) {
-        material.onBeforeCompile = (shader) => torchPatch(shader, room, sheenOf(sourceMaterial), between);
+        material.onBeforeCompile = (shader) => torchPatch(shader, room, sheenOf(sourceMaterial), between, grainOf(sourceMaterial));
         material.customProgramCacheKey = () => 'phone-torch' + (between ? '-door' : '');
       }
       if (gloss && material instanceof THREE.MeshBasicMaterial) {
         const box = probeBox(lightRoom!);
         // The torch first: phoneReflect rewrites the envmap chunk the torch term sits in front of.
-        material.onBeforeCompile = (shader) => { torchPatch(shader, room, sheenOf(sourceMaterial), between); phoneReflect(shader, box, gloss.blur, gloss.fresnel, phoneMetal(sourceMaterial)); };
+        material.onBeforeCompile = (shader) => { torchPatch(shader, room, sheenOf(sourceMaterial), between, grainOf(sourceMaterial)); phoneReflect(shader, box, gloss.blur, gloss.fresnel, phoneMetal(sourceMaterial)); };
         material.customProgramCacheKey = () => 'phone-torch-probe' + (between ? '-door' : '');
         material.combine = gloss.combine;
         material.reflectivity = gloss.reflectivity;

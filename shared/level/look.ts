@@ -18,6 +18,9 @@ let old = typeof location !== 'undefined' && /[?&]look=old\b/.test(location.sear
 /** 1: the new picture (acts 1-2), 0: the old one. A uniform in every baked material and in the tone mapping, so the
  *  flip changes a number and compiles nothing. */
 export const TONE = { value: 0 };
+/** M-040 B4, phones in acts 1-2: 1 with the fine grain of walls and cloth, and with the reflections on tiles and lacquer;
+ *  0 on a phone that cannot keep up (client/lighter.ts). Uniforms: nothing compiles when they change. */
+export const DETAIL = { value: 1 }, GLOSS = { value: 1 };
 /** AgX at +1 stop, as the reference pictures. */
 export const EXPOSURE = 2;
 

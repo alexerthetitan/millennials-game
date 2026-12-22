@@ -40,7 +40,7 @@ test('phone reflections patch the real MeshBasic shader: per-fragment, box-proje
   assert.match(shader.fragmentShader, /cross\( dFdx\( vProbeWorld \), dFdy\( vProbeWorld \) \)/);
   assert.match(shader.fragmentShader, /probeView = normalize\( vProbeWorld - cameraPosition \)/);
   assert.match(shader.fragmentShader, /reflectVec = probeParallax\( reflect\( probeView, probeN \) \)/);
-  assert.match(shader.fragmentShader, /envRaw = textureCube\( envMap, envMapRotation \* reflectVec, probeBlur \);\s+vec4 envColor = envRaw \* probeFres;/);
+  assert.match(shader.fragmentShader, /textureCube\( envMap, envMapRotation \* reflectVec, probeBlur \) : vec4\( 0\.0 \);\s+vec4 envColor = envRaw \* probeFres;/);
   // Clamped: 1 - |dot| can round below 0 for unit vectors, and pow() of a negative base is NaN (black planes).
   assert.match(shader.fragmentShader, /0\.04 \+ 0\.96 \* pow\( max\( 1\.0 - abs\( dot\( probeView, probeN \) \), 0\.0 \), 5\.0 \)/);
   assert.doesNotMatch(shader.fragmentShader, /#include <envmap_fragment>/);
