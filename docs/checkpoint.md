@@ -1,9 +1,9 @@
-# Run (unattended night run, 2026-12-22): M-055 locked in Baia 2 · IN PROGRESS
-Card: vault Handoff/Task 55 - Horror lecture, keep him in sight.md. Base commit 10bbda2. Not pushed. Choices: docs/DECISIONS.md, M-055. `logs/c.sh "message"` checks and commits.
+# Run (unattended night run, 2026-12-22): M-055 locked in Baia 2 · PARTLY DONE (all built, two bot targets missed)
+Card: vault Handoff/Task 55 - Horror lecture, keep him in sight.md. Base commit 10bbda2. Not pushed. Report: vault Codex/Reports/M-055 - report.md. Choices: docs/DECISIONS.md, M-055. `logs/c.sh "message"` checks and commits.
 - Steps 1 and 2 (server: lock-up, watch, light, hunt; plain phone texts and FORCE): DONE. server/lockup.ts, `guarding()` in server/sebi.ts, `lockIn()` in server/room.ts, LOCKUP in shared/constants.ts. Tests: tests/m055-lockup.test.ts.
-- Bots of step 4 in scripts/sim-run.ts (`escape()`, `rescue()`): DONE. `logs/m055/fast.sh NAME`: 20 rounds for 1 to 4 players in 20 s; wins 20/15/16/18 (main: 20/17/16/18), 75 % of first captures free without help. LOCK='{"spareTicks":..}' tries other numbers.
+- Step 4 (checks): DONE. Bots `escape()`, `rescue()` in scripts/sim-run.ts; `logs/m055/fast.sh NAME`: 20 rounds for 1 to 4 players in 20 s; `ser.sh NAME DIR`: 60 rounds for 2 to 4. Wins 20/16/14/15 (main: 20/17/16/18), 60 rounds 17.3/15.7/16.7 of 20 (main: 17.0/16.3/18.7). 85 % of first captures end free without help (target 60 to 70): the bots' 65 % of earlier was a bot standing 1 cm out of reach of the wardrobe. LOCK='{"spareTicks":..}' tries other numbers. f200d99.
 - Step 3 (look and sound): DONE. shared/torchlight.ts, shared/sill.ts, `cower` and `listen` in shared/sebi/rig.ts, `Spot` in shared/sound.ts, client/hits.ts, tools/sebi/screech.sh. Tests: tests/m055-look.test.ts. Real page: `logs/m055/run.sh NAME look|pose PORT SECONDS`.
-- Next: the rest of step 4 (real pages, sound levels, fps, missing tests), review, report.
+- Real pages: `logs/m055/run.sh NAME both|look|pose|perf|stereo PORT SECONDS` (both = a TV and two phones). Opus review fixes: 3aca290. For M-033 B: `onCaught()`, `onGhost()` in client/hits.ts are empty. Nothing to resume.
 
 # Run (unattended night run, 2026-12-22): M-054 item hints and item fixes · DONE
 Card: vault Handoff/Task 54 - Item hints and item fixes.md. Base commit a1650eb. Not pushed. Report: vault Codex/Reports/M-054 - report.md. Choices: docs/DECISIONS.md, M-054. `logs/c.sh "message"` checks and commits.
