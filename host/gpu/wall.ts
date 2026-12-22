@@ -219,6 +219,8 @@ export function createGpuWall(renderer: THREE.WebGPURenderer, scene: THREE.Scene
       feed.plane.position.set(x + w / 2, y + h / 2, 0);
       feed.plane.scale.set(w, h, 1);
       feed.plane.updateMatrixWorld();
+      // M-037: the win scene is one feed over the whole screen; the others have no tile then.
+      feed.plane.visible = w > 1;
       if (rebuild) build(feed, fx);
     });
     if (rebuild) buildScreen(fx);

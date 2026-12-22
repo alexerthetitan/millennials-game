@@ -39,7 +39,7 @@ const glb = (profile: SebiProfile) => new URL(`./${profile}/sebi.glb`, import.me
 const possessedMap = (profile: SebiProfile, name: string) => new URL(`./${profile}/possessed-${name}.ktx2`, import.meta.url).href;
 const syncUrl = { normal: new URL('./lipsync-normal.json', import.meta.url).href, horror: new URL('./lipsync-horror.json', import.meta.url).href };
 const syncs: Partial<Record<'normal' | 'horror', Promise<Record<string, LineSync>>>> = {};
-const lipsync = (variant: 'normal' | 'horror') =>
+export const lipsync = (variant: 'normal' | 'horror') =>
   (syncs[variant] ??= fetch(syncUrl[variant]).then((r) => r.json() as Promise<Record<string, LineSync>>).catch((): Record<string, LineSync> => ({})));
 
 /** The model's bytes, fetched once (the loading screen starts this, so the round only parses them). */
@@ -67,6 +67,9 @@ export interface SebiRig {
   say(id: string, variant: 'normal' | 'horror', start: number, duration?: number): void;
   hush(): void;
   possess(on: boolean): void;
+  /** M-037: hands the model to the win scene, which poses it itself from then on: clips stopped, face at rest, his own
+   *  colours with no camera lift. Only possess() and dispose() may be used after it. */
+  puppet(): { model: THREE.Object3D; mixer: THREE.AnimationMixer; clips: THREE.AnimationClip[] };
   /** The possessed look's maps (uploaded ahead by the world's prepare, so the flip does not upload them). */
   textures: THREE.Texture[];
   dispose(): void;
@@ -387,6 +390,19 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       if (on === possessed) return;
       possessed = on;
       paint();
+    },
+    puppet() {
+      lift = 0;
+      level = 1;
+      for (const m of materials) {
+        m.color.copy(m.userData.base as THREE.Color);
+        if (looks.has(m) && m !== glowMaterial) m.emissive.setScalar(0);
+      }
+      paint();
+      mixer.stopAllAction();
+      for (const mesh of morphs) mesh.morphTargetInfluences!.fill(0);
+      model.rotation.y = 0;
+      return { model, mixer, clips };
     },
     textures: extraMaps,
     dispose() {

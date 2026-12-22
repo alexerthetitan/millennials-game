@@ -564,6 +564,53 @@ export function createWorld(security = false) {
     void sebiModel.loaded.then(() => lamp.recast(npc.group));
     return sebiModel.loaded;
   }
+  /** M-037: the round is over and won: everything but the flat and its lights is put away, for the win scene, which
+   *  draws from here on (no update() or showRoom() after this). Undefined when the flat or Sebi's model is missing.
+   *  Only numbers change: the lights are the round's own, so nothing compiles. */
+  function strike() {
+    const sebi = model && sebiModel?.release();
+    if (!model || !sebi) return undefined;
+    const flat = model, living = SEEN_FROM.get('living')!;
+    const stay = new Set<THREE.Object3D>([flat.root, lamp.light, lamp.light.target, sun, sky]);
+    for (const child of scene.children) if (!stay.has(child)) child.visible = false;
+    for (const [room, nodes] of flat.byRoom) for (const node of nodes) node.visible = living.has(room);
+    for (const leaf of flat.leaves.values()) leaf.visible = true;
+    flat.setWindows([], true);
+    outside(scene.background as THREE.Color, true);
+    [fog.near, fog.far] = FOG.none;
+    flicker(undefined, 1);
+    // A little light from the camera's side, on faces the ceiling lamp leaves in the shade.
+    sun.color.set('#ffe2c0');
+    sun.position.set(0, .8, 2.4);
+    sun.updateMatrixWorld();
+    const own = { distance: lamp.light.distance, decay: lamp.light.decay, penumbra: lamp.light.penumbra };
+    const all = rooms.map((room) => room.id);
+    let was: boolean | undefined;
+    return {
+      sebi,
+      door(shut: boolean) { const leaf = flat.leaves.get('living'); if (leaf) leaf.visible = shut; },
+      /** The lamps on, or act 3's dark with the key light as a torch of `torch` candela from the camera's side. */
+      lights(dark: boolean, torch: number) {
+        if (dark !== was) {
+          was = dark;
+          flat.setDark(dark ? all : []);
+          setLook(dark, dark ? all : []);
+          scene.environmentIntensity = dark ? AMBIENT.horrorEnvironment : AMBIENT.environment;
+          sun.intensity = dark ? 0 : .3;
+          Object.assign(lamp.light, own);
+          lamp.aim('living', !dark);
+          if (dark) {
+            Object.assign(lamp.light, { distance: 9, decay: 1.2, penumbra: .6, angle: .42 });
+            lamp.light.color.set('#cfe0ff');
+            lamp.light.position.set(8.9, 1, 4.3);
+            lamp.light.target.position.set(8.6, 1.5, 1.5);
+            lamp.light.shadow.autoUpdate = true;
+          }
+        }
+        if (dark) lamp.light.intensity = torch;
+      },
+    };
+  }
   let disposed = false;
   function dispose() {
     disposed = true;
@@ -585,6 +632,6 @@ export function createWorld(security = false) {
       for (const material of [node.material].flat()) material.dispose();
     });
   }
-  return { scene, update, showRoom, attach, prepare, dispose, setSpectator, view, setSkyGain, get model() { return model; },
+  return { scene, update, showRoom, strike, attach, prepare, dispose, setSpectator, view, setSkyGain, get model() { return model; },
     get redShapes() { return red?.shapes; }, get stairShapes() { return stairs?.shapes; }, useSebi, get sebi() { return sebiModel; }, heatShapes: heat.shapes, propShapes: props.shapes, setTorch, keyLight: lamp.light };
 }

@@ -6,6 +6,13 @@ export const LIGHTS_AT = 1.9;
 /** The title and the credits' song start here; the first skip lands here. */
 export const CREDITS_AT = 26.4;
 export const WIN_SECONDS = 53.2;
+/** When each shot starts. */
+export const SHOTS = { opening: 0, jumping: 2.8, side: 6.3, reading: 8.6, bill: 10.6, shock: 12.6, knees: 14, share: 16.2,
+  door: 21.4, above: 24.6 } as const;
+/** Sebi's two lines. */
+export const LINES_AT = { D1: 8.6, L24: 16.2 } as const;
+/** When he hits the floor: the song stops there. */
+export const KNEES_AT = 14.72;
 
 /** Where a skip at `t` lands: the credits, or nothing left to see (the recap). */
 export function skipTo(t: number): number | undefined {
@@ -19,6 +26,22 @@ export function pickEnding(ready: { scene: boolean; video: boolean }): Ending {
 }
 /** What takes over when `ending` breaks at `t`: the next best one, or nothing during the credits (the recap opens). */
 export function afterFailure(ending: Ending, t: number, video: boolean): Ending | undefined {
+  // `video`: it is there to play. One that has just failed is not tried again.
   if (ending === 'scene' && video) return 'video';
   return t < CREDITS_AT ? 'drawn' : undefined;
+}
+
+/** The song's level over the scene: up with the lights, under each of his lines, out as he falls to his knees. */
+export const SONG: readonly (readonly [number, number])[] = [[LIGHTS_AT, 0], [1.93, .62], [8.4, .62], [8.7, .2], [10.4, .2],
+  [10.7, .5], [12, .5], [12.3, .2], [13.8, .2], [14.1, .62], [KNEES_AT, .62], [14.9, 0]];
+/** The credits' song: straight in, out over the last 3 s. */
+export const CREDITS_SONG: readonly (readonly [number, number])[] = [[CREDITS_AT, 0], [CREDITS_AT + .1, .6],
+  [WIN_SECONDS - 3, .6], [WIN_SECONDS, 0]];
+export function levelAt(curve: readonly (readonly [number, number])[], t: number) {
+  if (t <= curve[0][0]) return curve[0][1];
+  for (let i = 1; i < curve.length; i++) {
+    const [t0, v0] = curve[i - 1], [t1, v1] = curve[i];
+    if (t <= t1) return v0 + (v1 - v0) * (t - t0) / (t1 - t0);
+  }
+  return curve.at(-1)![1];
 }

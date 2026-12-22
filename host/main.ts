@@ -195,7 +195,7 @@ connect((socket) => {
     // Also on the result screen: his last line comes with the win.
     // M-037: the scene and the video say his lines themselves.
     if (newWin) {
-      ending = pickEnding({ scene: false, video: videoReady() });
+      ending = pickEnding({ scene: !!receive?.filmReady(state.participants ?? []), video: videoReady() });
       if (ending !== 'drawn') voice.hush();
     } else if (state.phase !== 'won') ending = undefined;
     if (!ending || ending === 'drawn') voice.update(state);
@@ -223,15 +223,19 @@ connect((socket) => {
       else receive.update(state);
       return;
     }
-    receive?.dispose();
+    // M-037: the wall turns into the win scene, which frees it when it is over.
+    const wall = receive;
     receive = undefined;
+    const filmed = newWin && ending === 'scene';
+    if (!filmed) wall?.dispose();
     losses = resumeAt = 0;
     music.stop();
     if (state.phase === 'won' || state.phase === 'lost') {
       result = state;
       if (newEnd) recorder.end(state);
       const recap = () => { cancelMovie = showRecap(app, result, recorder.list(), () => showResult(0)); };
-      if (newWin) cancelMovie = celebrate(app, state, socket, recap, { photos: FACES, ending });
+      if (newWin) cancelMovie = celebrate(app, state, socket, recap, { photos: FACES, ending,
+        scene: filmed ? (panel, options, onEnd, onFail) => wall!.film(panel, state.participants ?? [], options, onEnd, onFail) : undefined });
       else if (newEnd) recap();
       else if (!cancelMovie) showResult(oldIndex);
       return;

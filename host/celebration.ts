@@ -4,19 +4,21 @@ import { drawVictory, VICTORY_SECONDS, type Faces } from './victory.ts';
 import type { Character } from '../shared/constants.ts';
 import { metrics } from '../shared/metrics.ts';
 import type { Connection } from '../shared/connection.ts';
-import { playVideo, type Playing } from './win/video.ts';
+import { playVideo, videoReady, type Playing } from './win/video.ts';
 import { afterFailure, LIGHTS_AT, type Ending } from './win/timeline.ts';
 
 export interface CelebrateOptions {
   photos?: Record<Character, string>;
   /** What to play first (pickEnding); the next best one takes over if it breaks. */
   ending?: Ending;
+  /** Starts the 3D scene in `panel` (monitor.ts film()); throws when it cannot. */
+  scene?: (panel: HTMLElement, options: { from: number; calm: boolean }, onEnd: () => void, onFail: (t: number) => void) => Playing;
 }
 
 /** M-037: the ending of every win. Enter (not a held key) or a click skips once per press: to the credits, then out
  *  (the drawn film has no credits: out at once). `onEnd` runs once; the returned cancel ends it without `onEnd`. */
 export function celebrate(root: HTMLElement, state: Snapshot, socket: Connection, onEnd: () => void,
-  { photos, ending = 'drawn' }: CelebrateOptions = {}) {
+  { photos, ending = 'drawn', scene }: CelebrateOptions = {}) {
   const panel = document.createElement('div');
   panel.className = 'cinematic';
   root.replaceChildren(panel);
@@ -46,7 +48,15 @@ export function celebrate(root: HTMLElement, state: Snapshot, socket: Connection
     if (!what) { finish(); return; }
     panel.dataset.ending = what;
     panel.replaceChildren();
-    if (what === 'video') playing = playVideo(panel, t, finish, (at) => play(afterFailure('video', at, false), at));
+    const failed = (at: number) => play(afterFailure(what, at, videoReady()), at);
+    if (what === 'scene') {
+      try {
+        playing = scene!(panel, { from: t, calm: !!state.calm }, finish, failed);
+      } catch (error) {
+        console.warn('win scene: could not start', error);
+        failed(t);
+      }
+    } else if (what === 'video') playing = playVideo(panel, t, finish, failed);
     else playing = playDrawn(panel, cast, socket, finish, photos);
   }
   panel.addEventListener('click', skip);

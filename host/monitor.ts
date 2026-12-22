@@ -19,6 +19,14 @@ import { createBanner } from './votes.ts';
 import type { Recorder } from './recorder.ts';
 import { createInset } from './inset.ts';
 import { createFloorSign } from './floorsign.ts';
+import { createCast, type Cast } from './win/cast.ts';
+import { playScene } from './win/scene.ts';
+import type { Playing } from './win/video.ts';
+import type { Character } from '../shared/constants.ts';
+import { apartmentSources } from '../shared/level/sources.ts';
+
+/** The camera that becomes the win scene's (its room is where the scene is). */
+const LIVING = feeds.findIndex((feed) => feed.id === 'living');
 
 type Region = { x: number; y: number; w: number; h: number };
 
@@ -34,6 +42,8 @@ interface Backend {
   /** `focus`: the feed that gets the heavy effects (WebGPU, M-025 step 6); WebGL draws every feed alike. */
   draw(index: number, region: Region, offscreen: boolean, focus: boolean): void;
   finish(quality: Quality, offscreen: boolean): void;
+  /** M-037: one full-screen picture from `camera`, whose lens may change every frame. */
+  lens(camera: PerspectiveCamera, height: number): void;
   /** Compile everything for the round while the loading bar is still up. `pause`/`resume`: the animation loop. */
   prepare(pause: () => void, resume: () => void): Promise<void>;
   /** Draws are kept between frames (a skipped feed keeps its picture) only when offscreen; WebGPU always. */
@@ -60,6 +70,7 @@ async function webgpuBackend(canvas: HTMLCanvasElement, world: ReturnType<typeof
     configure: (quality, regions, width, height) => wall.configure(quality, regions, width, height),
     draw: (index, _region, _offscreen, focus) => wall.draw(index, focus),
     finish: () => wall.present(),
+    lens() { /* Its effects read the camera itself. */ },
     async prepare(pause, resume) {
       // Every scene material, with every room, leaf and actor shown (world.prepare), so no shader compiles
       // mid-round. Drawing the pipelines once would not do it: their passes render once per animation frame, and
@@ -117,6 +128,7 @@ function webglBackend(canvas: HTMLCanvasElement, world: ReturnType<typeof create
       }
     },
     finish(q, offscreen) { if (offscreen) post.finish(q.post); },
+    lens: (camera, height) => post.lens(camera, height, 1),
     async prepare() {
       await world.prepare(renderer, cameras[0], quality && (quality.post || quality.stride > 1) ? post.target : null);
     },
@@ -155,9 +167,15 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   const sign = createFloorSign(host);
   banner.update(first);
   let gone = false;
+  // M-037: the win scene's people, loaded during the round, and the scene itself once the round is won.
+  let cast: Cast | undefined;
+  let filming = false;
+  let filmLost: (() => void) | undefined;
+  let latest = first;
   const giveBack = () => {
     if (gone || disposed) return;
     gone = true;
+    if (filming) { filmLost?.(); return; }
     console.warn('monitor: the GPU context was lost, starting the wall again');
     lost?.();
   };
@@ -193,10 +211,12 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       const y = Math.round(row * height / 3);
       const w = Math.round((column + 1) * width / 3) - x;
       const h = Math.round((row + 1) * height / 3) - y;
-      regions[i] = { x, y, w, h };
+      regions[i] = !filming ? { x, y, w, h } : i === LIVING ? { x: 0, y: 0, w: width, h: height } : { x: 0, y: 0, w: 1, h: 1 };
+      if (filming) return;
       cameras[i].aspect = w / h;
       cameras[i].updateProjectionMatrix();
     });
+    if (filming) cameras[LIVING].aspect = width / height;
     backend.configure(quality, regions, width, height);
     full = true; // the targets were resized: every tile must be drawn again before any is skipped
   }
@@ -238,7 +258,15 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
     void startApartment('tv', chosen.renderer, world, host, chosen.kit,
       () => chosen.prepare(() => chosen.renderer.setAnimationLoop(null),
         () => { if (!disposed) { warmFrames = 2; chosen.renderer.setAnimationLoop(loop); } }))
-      .finally(() => { ready = true; });
+      .finally(() => {
+        ready = true;
+        // The win scene's people, behind the round. Not on a wall that has already given up twice, nor on the lightest preset:
+        // such a TV gets the video.
+        const transcoder = apartmentSources('tv')?.transcoder;
+        if (disposed || !transcoder || !world.model || attempt >= 2 || quality.name === 'low') return;
+        cast = createCast(chosen.renderer, transcoder);
+        cast.want(latest.players.map((p) => p.character));
+      });
     let frames = 0;
     // Step 6: the feed with the heavy effects (Sebi's room first; it starts on the first feed).
     const rooms = feeds.map((feed) => feed.id);
@@ -284,6 +312,9 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       }
       chosen.renderer.info.reset();
       world.update(state);
+      const guest = cast?.warm();
+      if (cast) canvas.dataset.cast = cast.ready(state.players.map((p) => p.character)) ? 'ready' : 'loading';
+      if (guest) world.scene.add(guest);
       world.scene.updateMatrixWorld();
       const offscreen = chosen.keeps(quality, !!world.model);
       if (offscreen !== wasOffscreen) { wasOffscreen = offscreen; full = true; }
@@ -292,10 +323,16 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       for (const [index] of cameras.entries()) {
         if (offscreen && !full && (index + frames) % quality.stride) continue;
         world.showRoom(feeds[index].id);
+        if (guest) {
+          // One camera is enough for the shaders; its lamp must be on for the shadow's (too faint to see).
+          guest.visible = index === LIVING;
+          if (guest.visible && !world.keyLight.intensity) { world.keyLight.intensity = 1e-6; world.keyLight.shadow.autoUpdate = true; }
+        }
         if (warmFrames > 0 && index !== focus.index && chosen.name === 'webgpu') chosen.draw(index, regions[index], offscreen, true);
         chosen.draw(index, regions[index], offscreen, index === focus.index);
         if (chosen.name === 'webgl') (chosen.renderer as WebGLRenderer).render(world.scene, cameras[index]);
       }
+      guest?.removeFromParent();
       full = false;
       if (warmFrames > 0) warmFrames--;
       chosen.finish(quality, offscreen);
@@ -333,14 +370,59 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   host.classList.toggle('horror', horror);
   return { update(state: Snapshot) {
     stats?.snapshot();
+    latest = state;
+    cast?.want(state.players.map((p) => p.character));
     clock.push(state);
     banner.update(state);
     sign.update(state);
     if ((state.act === 3) !== horror) host.classList.toggle('horror', horror = state.act === 3);
   }, sting(calm: boolean) { void snow.play(ACTS.stingMs, calm); },
   /** M-031: the TV's voice started a line: Sebi's mouth follows the sound. */
-  heard(id: string, horror: boolean, seconds: number) { world.sebi?.heard(id, horror, seconds); }, dispose() {
+  heard(id: string, horror: boolean, seconds: number) { world.sebi?.heard(id, horror, seconds); },
+  /** M-037: the win scene can play now, with everybody in `who`. */
+  filmReady(who: readonly Character[]) { return !gone && !disposed && !!backend && !!world.model && !!world.sebi?.ready && !!cast?.ready(who); },
+  film, dispose };
+
+  /** M-037: the round is won: this wall's renderer, flat and Sebi become the win scene, full screen in `panel`. The
+   *  wall itself is over and frees everything when the scene ends, fails or is stopped. */
+  function film(panel: HTMLElement, who: readonly Character[], options: { from: number; calm: boolean }, onEnd: () => void,
+    onFail: (t: number) => void): Playing {
+    const chosen = backend!, camera = cameras[LIVING];
+    chosen.renderer.setAnimationLoop(null);
+    const set = world.strike();
+    if (!set || !cast) { dispose(); throw new Error('the win scene is not ready'); }
+    filming = true;
+    snow.dispose();
+    banner.dispose();
+    inset.dispose();
+    sign.dispose();
+    resize();
+    return playScene(panel, { canvas, scene: world.scene, camera, set, lost(callback) { filmLost = callback; }, dispose,
+      start(frame) {
+        chosen.renderer.setAnimationLoop((now: number) => {
+          frame(now);
+          if (disposed) return;
+          // Framed for 16:9: a narrower screen sees the same width.
+          camera.aspect = innerWidth / innerHeight;
+          if (camera.aspect < 16 / 9) camera.fov = 2 * Math.atan(Math.tan(camera.fov * Math.PI / 360) * 16 / 9 / camera.aspect) * 180 / Math.PI;
+          camera.updateProjectionMatrix();
+          camera.updateMatrixWorld();
+          chosen.renderer.info.reset();
+          world.scene.updateMatrixWorld();
+          const offscreen = chosen.keeps(quality, true), region = regions[LIVING];
+          chosen.lens(camera, region.h);
+          chosen.draw(LIVING, region, offscreen, true);
+          if (chosen.name === 'webgl') (chosen.renderer as WebGLRenderer).render(world.scene, camera);
+          chosen.finish(quality, offscreen);
+          canvas.dataset.calls = String(chosen.calls());
+        });
+      } }, cast.take(), who, options, onEnd, onFail);
+  }
+
+  function dispose() {
+    if (disposed) return;
     disposed = true;
+    cast?.dispose();
     snow.dispose();
     banner.dispose();
     inset.dispose();
@@ -351,5 +433,5 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       backend.dispose();
     }
     world.dispose();
-  } };
+  }
 }

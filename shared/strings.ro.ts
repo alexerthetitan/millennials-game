@@ -420,6 +420,47 @@ export const poll = {
   splitNone: 'Ceilalți încă n-au votat',
 };
 
+/** M-037: the win scene and the credits on the TV. The credits are Xer's text, word for word. */
+export const win = {
+  subtitles: {
+    count: 'Sebi: Unu, doi... gazul, curentul...',
+    short: 'Sebi: ...nu ne ajung.',
+    fine: 'Sebi: Pff... bine.',
+    split: 'Sebi: Dar factura o împărțim la toți.',
+    sums: 'Sebi: Vă trimit eu calculele.',
+  },
+  degrees: '23 °C',
+  after: '(factura rămâne la el)',
+  skip: 'Enter: sari peste',
+  bill: {
+    gas: 'gaze naturale · decembrie',
+    client: 'Client: Sebi',
+    temperature: 'Temperatură finală: 23 °C',
+    rows: [['Căldură', '2.300 €'], ['Geam deschis „să se', ''], ['aerisească”', '7.676 €'], ['Pulover nepurtat', '23 €']],
+    total: 'TOTAL DE PLATĂ',
+    due: 'Scadent: ieri',
+  },
+  credits: {
+    roles: [
+      ['Un joc de', 'Iliescu Alexandru'], ['Ideea', 'Iliescu Alexandru'], ['Scenariul', 'Iliescu Alexandru'],
+      ['Regia', 'Iliescu Alexandru'], ['Designul jocului', 'Iliescu Alexandru'], ['Direcția artistică', 'Iliescu Alexandru'],
+      ['Decorurile', 'Iliescu Alexandru'], ['Muzica aleasă de', 'Iliescu Alexandru'], ['Producător', 'Iliescu Alexandru'],
+      ['Cine a pus banii', 'Tot el'],
+    ],
+    /** `big` and `small`: how a line is set; plain text otherwise. */
+    parts: [
+      { title: 'Actori', lines: ['Sebastian Paraschivoiu', 'Badea Claudiu', 'Ionut Rada', 'Dumitru Marian', 'Adrian Simion'] },
+      { title: 'Cel mai șmecher dev', big: 'Claude' },
+      { title: 'Imagini, voci și modele 3D', big: 'Magnific' },
+      { title: 'Făcut cu', lines: ['Three.js, Blender și Socket.io'] },
+      { title: 'Factura la gaz', big: '9.999 €', small: 'Scadentă ieri. Se împarte la toți.' },
+      { title: 'Mulțumiri speciale', lines: ['Puloverului nepurtat', 'Geamului deschis „să se aerisească”', 'Celor 23 °C'] },
+    ] as { title: string; lines?: string[]; big?: string; small?: string }[],
+    notes: ['Niciun calorifer nu a fost rănit în timpul producției.', 'Adiță doarme în continuare. Nu-l treziți.'],
+    thanks: 'Mulțumim că ați jucat!',
+  },
+};
+
 /** M-028: stars and the recap on the TV at the end of a round. */
 export const recap = {
   title: 'Reluarea serii',

@@ -20,6 +20,9 @@ export interface SebiActor {
   heard(id: string, horror: boolean, seconds: number): void;
   /** Where his hands meet, world space (a carried thermostat sits there). */
   holdPoint(out: THREE.Vector3): THREE.Vector3 | undefined;
+  /** M-037: the model for the win scene (rig.ts puppet), out of the world's group; undefined when it did not load. The
+   *  actor still frees it. */
+  release(): (ReturnType<SebiRig['puppet']> & { possess(on: boolean): void }) | undefined;
   /** Textures to upload ahead (the possessed look). */
   readonly textures: THREE.Texture[];
   dispose(): void;
@@ -135,6 +138,12 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
       else early = { id, at, seconds };
     },
     holdPoint(out) { return rig?.holdPoint(out); },
+    release() {
+      const own = rig;
+      if (!own) return undefined;
+      own.root.removeFromParent();
+      return { ...own.puppet(), possess: (on) => own.possess(on) };
+    },
     get textures() { return rig?.textures ?? []; },
     dispose() {
       gone = true;

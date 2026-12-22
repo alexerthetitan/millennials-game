@@ -25,6 +25,7 @@ const aoShader = {
     resolution: { value: new THREE.Vector2(1, 1) },
     radius: { value: AO.radius },
     strength: { value: AO.strength },
+    tiles: { value: 3 },
   },
   vertexShader: /* glsl */`
     varying vec2 vUv;
@@ -32,14 +33,14 @@ const aoShader = {
   fragmentShader: /* glsl */`
     uniform sampler2D tColor;
     uniform sampler2D tDepth;
-    uniform float near, far, focal, radius, strength;
+    uniform float near, far, focal, radius, strength, tiles;
     uniform vec2 resolution;
     varying vec2 vUv;
     // The feeds sit in a 3x3 grid: keep every sample inside this pixel's own tile (no AO across seams).
     vec2 inTile(vec2 uv) {
-      vec2 tile = floor(vUv * 3.0) / 3.0;
+      vec2 tile = floor(vUv * tiles) / tiles;
       vec2 margin = 1.0 / resolution;
-      return clamp(uv, tile + margin, tile + 1.0 / 3.0 - margin);
+      return clamp(uv, tile + margin, tile + 1.0 / tiles - margin);
     }
     float linear(float d) { return near * far / (far - d * (far - near)); }
     void main() {
@@ -85,6 +86,11 @@ export function createPost(renderer: THREE.WebGLRenderer) {
     spare.setSize(width, height);
     bloom.setSize(width, height);
     ao.uniforms.resolution.value.set(width, height);
+    lens(camera, feedHeight);
+  }
+  /** The camera the AO is worked out for. `tiles`: the wall's 3x3 grid, or 1 for one full-screen picture (M-037). */
+  function lens(camera: THREE.PerspectiveCamera, feedHeight: number, tiles = 3) {
+    ao.uniforms.tiles.value = tiles;
     ao.uniforms.near.value = camera.near;
     ao.uniforms.far.value = camera.far;
     ao.uniforms.focal.value = feedHeight / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
@@ -119,5 +125,5 @@ export function createPost(renderer: THREE.WebGLRenderer) {
     bloom.dispose();
     output.dispose();
   }
-  return { begin, finish, setSize, dispose, target: scene };
+  return { begin, finish, setSize, lens, dispose, target: scene };
 }
