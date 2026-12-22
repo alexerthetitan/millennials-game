@@ -43,6 +43,8 @@ export interface ScareStage {
   sebi: Point;
   /** Ticks he will stand still for: the TV shows him only where he is, for as long as it takes. */
   stays: number;
+  /** Where his way ends. */
+  bound: Point;
   /** He stares from a ceiling. */
   staring: boolean;
   /** The spot he is checking. */
@@ -196,8 +198,11 @@ export class Scares {
   }
   private drop(now: number) {
     if (!this.build) return;
+    const { may, scare } = this.build;
     this.tell(this.build, 'drop');
     this.finish(now);
+    // He went on: the next room will do.
+    if (scare === 'tv' && may) this.nextAt = Math.min(this.nextAt, now + this.span(SCARES.soon));
   }
   private finish(now: number) {
     this.build = undefined;
@@ -229,7 +234,10 @@ export class Scares {
     if (now < this.nextAt && !(mirror && now >= this.ended + SCARES.glance && this.may('mirror', stage, mirror.who))) return;
     if (mirror && this.opens('mirror', stage, mirror.who)) return;
     const room = this.lens(stage);
-    if (room) this.opens('tv', stage, undefined, room);
+    if (!room) return;
+    // Where it could be a real one, only a room he stops in: what he walks through he leaves too soon.
+    if (this.may('tv', stage) && (roomAt(stage.bound) !== room || stage.stays && stage.stays < SCARES.shots.tile + SCARES.brief[1])) return;
+    this.opens('tv', stage, undefined, room);
   }
 
   /** Begins a build-up of the mirror or the TV, if one may come. */

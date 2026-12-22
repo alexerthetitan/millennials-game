@@ -35,6 +35,8 @@ Before that, the TV shows a flashing-light warning (once per server start), then
 
 **Fără paraziți și lumini care pâlpâie** (TV lobby) replaces the one-second full-screen static at 16 °C with a fade to black, and flickering room lights with a steady dim light, on the TV and on every phone. This computer remembers it. The clips on the TVs in the flat keep their quick cuts.
 
+**Sperieturi: pornite / oprite** (TV lobby) switches the jumpscares off. The build-ups (sounds, a dimmer torch, a camera that jitters) and the black silhouette stay.
+
 Use the laptop's LAN address on phones, not `localhost`. The Socket.io server uses port **3000**. All three ports must be reachable on the local network.
 
 Refreshing a player's existing tab resumes that player and their character. Keep the same tab for reconnection. Restarting the server resets the room and players. Use the newly printed room code.
@@ -111,6 +113,8 @@ npm run build
 ```
 
 Run checks before committing. The build command generates the production bundles. Use `npm run dev` for local playtesting.
+
+To see one jumpscare without waiting for it, start with its name: `SCARE=mirror/behind npm run dev`. It then comes in act 3 whenever its moment is there. Names: `mirror/behind|doorway|second|nobody`, `caught/grab|walk|ghost|silent`, `hiding/face|eye|hand|back`, `tv/tile|full|cut|normal|frozen|door`, and `shade/` with a spot from `shared/level/shades.ts` (`shade/hall-east`). `tools/scares/sounds.sh` makes their sounds from sounds of the repo.
 
 ## Troubleshooting
 

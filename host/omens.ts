@@ -111,14 +111,16 @@ export function createOmens(host: HTMLElement, world: World, cameras: readonly P
       paused = !!state.paused;
       if (!plan && !shaking) return;
       const t = (roundNow() - since) / 1000, sebi = state.sebi;
-      // A hunt, the end of the round, a room he is not in any more (the wall never shows him where he is not), an end that never came: at once.
-      if (state.phase !== 'playing' || sebi?.cycle?.phase === 'hunt' || !sebi || roomAt(sebi) !== room || t > (plan ? plan.at(-1)!.from + .2 : LONGEST)) { over(); return; }
+      // The wall never shows him where he is not (a false alarm shows nobody).
+      const lies = !sebi || sebi.away || roomAt(sebi) !== room;
+      // A hunt, the end of the round, an end that never came: at once.
+      if (state.phase !== 'playing' || sebi?.cycle?.phase === 'hunt' || lies && plan?.some((part) => part.shot === 'lens') || t > (plan ? plan.at(-1)!.from + .2 : LONGEST)) { over(); return; }
       if (!plan) return;
       // What the snow uncovers is there before it goes.
       const { shot } = shotAt(plan, t), next = shot === 'snow' ? shotAt(plan, t + .22).shot : shot;
       if (next !== 'looks' && next !== 'lens') { world.double(); return; }
       const him = world.double(room), camera = cameras[feeds.findIndex((feed) => feed.id === room)];
-      if (!him || !camera) return;
+      if (!him || !camera || !sebi) return;
       if (next === 'looks') {
         him.pose('stare');
         him.stand(sebi.x, 0, sebi.z, Math.atan2(-(camera.position.x - sebi.x), -(camera.position.z - sebi.z)));

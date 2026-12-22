@@ -729,6 +729,8 @@ export class Sebi {
   get easy() { return (this.cycle === 'calm' || this.cycle === 'release') && !this.hunting && !this.aloft && !this.about && this.state !== 'Snatch'; }
   /** M-033 B: for so many ticks he stays where he stands, unless something draws him off. */
   get stays() { return this.path.length ? 0 : this.state === 'Hunt' ? Math.max(0, this.pause) : this.state === 'Tea' ? 60 * HZ : 0; }
+  /** Where his way ends. */
+  get bound(): Point { return this.path.at(-1) ?? this.pose; }
   /** The spot he stands at, checking. */
   get spot() { return this.state === 'Check' ? this.check?.spot : undefined; }
   get hunting() { return this.cycle === 'hunt' || this.state === 'EjectPlayer' || !!this.guard; }

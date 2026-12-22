@@ -64,7 +64,7 @@ test('200 rounds: 2 to 4 sightings, far apart, only in his calm phase, never nea
       }
       if (now >= moves) { sebi = { ...P[HOME[Math.floor(random() * HOME.length)]] }; moves = now + span(8, 25); closed = ['bath', 'kitchen', 'sebi', 'living'].filter(() => random() < .25); }
       if (now >= until) { cycle = cycle === 'calm' ? 'hunt' : 'calm'; until = now + (cycle === 'calm' ? span(35, 60) : span(20, 35)); }
-      const stage: ScareStage = { now, act: 3, flipTick: flip, calm: cycle === 'calm', late: false, sebi, stays: moves - now, staring: false, phones: people, away: [], closed, open: () => true };
+      const stage: ScareStage = { now, act: 3, flipTick: flip, calm: cycle === 'calm', late: false, sebi, bound: sebi, stays: moves - now, staring: false, phones: people, away: [], closed, open: () => true };
       shades.tick(stage, scares);
       for (const { to, shade } of shades.take()) {
         if (shade.spot === undefined) { assert.equal(open?.n, shade.n); assert.equal(open?.to, to); open = undefined; continue; }
@@ -112,7 +112,7 @@ test('a hunt ends it, and so does taking hold of something; switched-off scares 
   scares.on = false;
   shades.force = 'hall-east';
   const alex: Phone = { who: 'alex', x: 8.2, z: 5.2, yaw: Math.PI + .5, busy: false };
-  const stage = (now: number, more: Partial<ScareStage> = {}): ScareStage => ({ now, act: 3, flipTick: 0, calm: true, late: false, sebi: { ...P.living }, stays: 999, staring: false, phones: [alex], away: [], closed: [], open: () => false, ...more });
+  const stage = (now: number, more: Partial<ScareStage> = {}): ScareStage => ({ now, act: 3, flipTick: 0, calm: true, late: false, sebi: { ...P.living }, bound: { ...P.living }, stays: 999, staring: false, phones: [alex], away: [], closed: [], open: () => false, ...more });
   let now = 0;
   const appear = () => { for (let i = 0; i < 4000 && !shades.on; i++) shades.tick(stage(++now), scares); assert.ok(shades.on, 'it comes'); shades.take(); };
   appear();

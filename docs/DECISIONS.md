@@ -910,3 +910,22 @@
 - **`?blood=red`** (constant `RED_BLOOD` in host/redblood.ts, off): the filter keeps whatever is truly red, so the red door, his eyes and the red room's floor stay red too.
 - **The win scene is as before**, its dark opening included: no blood on Sebi there (`setLook(…, false)`).
 - **`?look=old`** gives the old act 3 back in full, Sebi included. It is read when the page loads.
+
+## M-033, part B (2026-12-22/23, unattended night run): blood, the scare director, the four jumpscares, the black silhouette
+- **Adiță owns one of the round's 3 places** from the start, so the director (server/scares.ts) hits at most 2 times itself. A round draws 2 or 3 of the 4 kinds; the draw is a preference, not a queue: what fits the moment comes first.
+- **Nothing of the director's from the end of floor 2 until the door of 23 opens.** That stands for "90 s before Adiță", whose time nobody knows ahead. Mirror, TV and silhouette happen at home only.
+- **The gap is random, 90 to 180 s, but nearer to 90.** Every flip, stare, catch and hit restarts it (the card), so with a normal round's catches there is seldom a free moment. When a hit is possible, a build-up hits 85 times in 100; over a round about one build-up in five hits.
+- **Mirror build-ups last 3 to 7 s**, not up to 12: nobody looks into a mirror that long. The cue "a door moves" is a sound only. The TV's false alarm "door" really opens a shut door that nobody sees and that is not locked, bolted or the red one.
+- **The TV hits only when Sebi will stand still in that room to the end of it** (he stops for 3 s), and the page ends it if he leaves all the same. So the wall never shows him where he is not.
+- **The silent walk is silent on that player's phone only;** the TV still plays his voice.
+- **The last face** (caught for good) holds the ghost screen back for about 1.35 s on that one phone. The server's round is not delayed.
+- **Under a bed it is his face, in a wardrobe the eye or the hand.** The controls fade during a face, but keep working.
+- **The hall's haze thins** while somebody is in the hall's mirror; nothing would be seen through it.
+- **The switch "Sperieturi: pornite / oprite"** is in the TV lobby next to the calm switch. Off: the build-ups and the silhouette stay, nothing hits, and Adiță and the rats keep their own rules for it (`noScares`).
+- **Nobody is protected from a friend's slap during a scare:** a scare is told to one screen only, so the slap's rule (`busy()`) cannot know about it.
+- **The black silhouette** (server/shades.ts, spots in shared/level/shades.ts):
+  - "Two rooms away": all rooms open on the hall, so Sebi is in another room, not in the hall, not in sight, and at least 4 m away where the hall is one of the two rooms.
+  - On the TV only five spots, in the living room, Sebi's room and Marică's room: the other dark rooms are black there, and black on black is nothing. The camera of that room gets brighter for the 1 to 2 s.
+  - No spot in Andrei's room (its door is the red one in act 3). The kitchen has one spot and one way in at its door.
+  - Phones: it comes at the edge of the picture, never in the middle. It goes with the torch dimming.
+  - "1 in 5 comes before a real scare" cannot be reached: a round has about five times as many sightings as scares. As soon as a scare may come again a silhouette goes first; 6 % of the sightings have a scare within 20 s, which is a third of the scares.
