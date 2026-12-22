@@ -159,7 +159,8 @@ export function createBlood() {
     /** Its shader and pictures, behind the loading. */
     async compile(renderer: WebGLRenderer) {
       renderer.compile(scene, camera);
-      await pictures;
+      // One that hangs does not hold up the flat's shaders.
+      await Promise.race([pictures, new Promise((done) => setTimeout(done, 4000))]);
       if (gone) return;
       for (const map of [...hits, ...edges, ...veins ? [veins] : []]) renderer.initTexture(map);
     },

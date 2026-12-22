@@ -46,7 +46,7 @@ function round(scares: Scares, random: () => number, minutes = 7) {
     if (now >= moves && !held && !check) { sebi = { ...P[HOME[Math.floor(random() * HOME.length)]] }; moves = now + span(5, 20); }
     if (now >= until) { cycle = { calm: 'signs', signs: 'hunt', hunt: 'release', release: 'calm' }[cycle]!; until = now + ({ calm: span(35, 60), signs: span(4, 6), hunt: span(20, 35), release: span(5, 10) })[cycle]!; if (cycle === 'hunt' && random() < .3) staring = now + 50; }
     if (held && now >= held.until) held = undefined;
-    const stage = (): ScareStage => ({ now, act: 3, flipTick: flip, calm: (cycle === 'calm' || cycle === 'release') && !held && !check, late: false, sebi, staring: now < staring, check: check?.spot,
+    const stage = (): ScareStage => ({ now, act: 3, flipTick: flip, calm: (cycle === 'calm' || cycle === 'release') && !held && !check, late: false, sebi, stays: held || check ? 0 : Math.max(0, moves - now), staring: now < staring, check: check?.spot,
       phones: people.map((p) => ({ ...p })), away: [], closed, open: () => true });
     if (cycle === 'hunt' && !held && !check) {
       const spot = people.find((p) => p.hidden && random() < .002)?.hidden, out = people.find((p) => !p.hidden && random() < .0006);
@@ -101,6 +101,7 @@ test('200 rounds: gaps, caps, the forbidden moments, more false alarms than hits
       const me = stage.phones.find((p) => p.who === to);
       if (omen.scare === 'mirror' || omen.scare === 'tv') assert.ok(stage.calm, 'only while he is calm');
       if (omen.scare === 'tv') assert.ok(roomAt(stage.sebi) === omen.room && !stage.phones.some((p) => roomAt(p) === omen.room), 'the TV never lies');
+      if (omen.scare === 'tv') assert.ok(stage.stays >= (planOf(omen.variant!).at(-1)!.from + .05) * HZ, 'he is there to the end of it');
       if (omen.scare === 'mirror') {
         assert.ok(!me!.busy && !me!.hidden && Math.hypot(me!.x - stage.sebi.x, me!.z - stage.sebi.z) >= SCARES.away);
         assert.ok(facing(me!, MIRRORS.find((m) => m.room === omen.room)!, SCARES.reach, SCARES.cone) && !stage.phones.some((p) => p !== me && roomAt(p) === roomAt(me!)));
@@ -136,7 +137,7 @@ test('switched off: the build-ups stay, nothing hits; the next round keeps the s
 test('nothing on the last landing, and nothing from the end of floor 2 on', () => {
   const random = dice(9), scares = new Scares(undefined, random);
   const spot = 'sebiBed', at = standSpot(spot, P.sebi), flip = 100;
-  const stage = (now: number, more: Partial<ScareStage> = {}): ScareStage => ({ now, act: 3, flipTick: flip, calm: true, late: false, sebi: { ...P.living }, staring: false,
+  const stage = (now: number, more: Partial<ScareStage> = {}): ScareStage => ({ now, act: 3, flipTick: flip, calm: true, late: false, sebi: { ...P.living }, stays: 999, staring: false,
     phones: [{ who: 'alex', ...at, yaw: 0, busy: false, hidden: spot }], away: [], closed: [], open: () => false, ...more });
   scares.tick(stage(flip));
   scares.held = true;
@@ -161,7 +162,7 @@ test('the dev switch: the named scare or false alarm, without the clocks', () =>
       const phone: Phone = scare === 'mirror' ? { who: 'alex', ...glass('bath'), busy: false } : scare === 'tv' ? { who: 'alex', ...P.living, yaw: 0, busy: false }
         : scare === 'hiding' ? { who: 'alex', ...standSpot(spot, P.living), yaw: 0, busy: false, hidden: spot } : { who: 'alex', ...P.living, yaw: 0, busy: true, held: now >= 200 && now < 400 };
       if (scare === 'mirror' && now % 80 > 60) phone.yaw += 2;
-      const stage: ScareStage = { now, act: 3, flipTick: 100, calm: scare === 'mirror' || scare === 'tv', late: false, sebi: far, staring: false, phones: [phone], away: [], closed: [], open: () => true };
+      const stage: ScareStage = { now, act: 3, flipTick: 100, calm: scare === 'mirror' || scare === 'tv', late: false, stays: 999, sebi: far, staring: false, phones: [phone], away: [], closed: [], open: () => true };
       scares.tick(stage);
       if (now === 200 && scare === 'caught') scares.caught('alex', variant === 'ghost', stage);
       if (now === 200 && scare === 'hiding') scares.passed(['alex'], spot, stage);

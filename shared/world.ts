@@ -146,6 +146,8 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
   }
   /** M-033 B: the second Sebi of the scares, and where he is drawn now: in the mirrors alone, everywhere (a phone's), or in one feed of
    *  the TV, there instead of the real one. */
+  // While they compile, a phone already draws: they are far under the floor then.
+  const BELOW = -50;
   let double: Double | undefined, doubled: 'mirror' | 'seen' | RoomId | undefined;
   function showDouble(where?: typeof doubled) {
     if (!double || where === doubled) return double;
@@ -543,8 +545,8 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     for (const nodes of model.byRoom.values()) for (const node of nodes) node.visible = true;
     for (const { group } of characters.values()) group.visible = true;
     npc.group.visible = true;
-    if (double) { showDouble('seen'); double.pose('stand'); double.stand(npc.group.position.x, 0, npc.group.position.z, 0); }
-    if (shade) { showShade('seen'); shade.pose('stand'); shade.stand(npc.group.position.x, 0, npc.group.position.z, 0); }
+    if (double) { showDouble('seen'); double.pose('stand'); double.stand(npc.group.position.x, BELOW, npc.group.position.z, 0); }
+    if (shade) { showShade('seen'); shade.pose('stand'); shade.stand(npc.group.position.x, BELOW, npc.group.position.z, 0); }
     // Lure props too: the first dropped pile or running tap must not compile a shader mid-round.
     for (const heap of heaps) heap.showAll();
     for (const stream of streams.values()) stream.mesh.visible = true;

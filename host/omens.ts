@@ -4,7 +4,8 @@
 // renders twice, and he is the world's second Sebi (shared/sebi/double.ts): nothing is loaded or compiled here.
 import type { PerspectiveCamera } from 'three';
 import { feeds } from '../shared/level/cameras.ts';
-import type { RoomId } from '../shared/level/apartment.ts';
+import { roomAt, type RoomId } from '../shared/level/apartment.ts';
+import { HZ, SCARES } from '../shared/constants.ts';
 import { roundNow } from '../shared/pause.ts';
 import type { FalseVariant, Omen, ScareVariant, Snapshot } from '../shared/protocol.ts';
 import type { Double } from '../shared/sebi/double.ts';
@@ -34,6 +35,9 @@ export function veil(plan: Plan, t: number) {
   return part.shot === 'snow' ? Math.min(1, (t - part.from) / .15) : t - part.from < .15 && plan[i - 1]?.shot === 'snow' ? 1 - (t - part.from) / .15 : end - t < 0 ? 1 : 0;
 }
 
+/** Seconds: no build-up of the server's is longer. */
+const LONGEST = (SCARES.build[1] + SCARES.wait) / HZ + 1;
+
 interface World { double(where?: RoomId): Double | undefined }
 
 export function createOmens(host: HTMLElement, world: World, cameras: readonly PerspectiveCamera[]) {
@@ -61,7 +65,7 @@ export function createOmens(host: HTMLElement, world: World, cameras: readonly P
     }
     ctx.putImageData(image, 0, 0);
   }
-  let n = -1, room: RoomId | undefined, shaking = false, plan: Plan | undefined, since = 0, calm = false, shown: Shot | undefined, stop: (() => void) | undefined;
+  let n = -1, room: RoomId | undefined, shaking = false, paused = false, plan: Plan | undefined, since = 0, calm = false, shown: Shot | undefined, stop: (() => void) | undefined;
   /** The next burst of the jitter. */
   let burst = { from: 0, to: 0 };
   const place = (sheet: typeof sheets[number], index: number) => {
@@ -88,6 +92,7 @@ export function createOmens(host: HTMLElement, world: World, cameras: readonly P
         n = omen.n;
         room = omen.room;
         shaking = true;
+        since = now;
         burst = { from: now + 200, to: now + 320 };
         [omen.room!, ...omen.others ?? []].slice(0, 3).forEach((id, i) => place(sheets[i], feeds.findIndex((feed) => feed.id === id)));
         return;
@@ -103,15 +108,17 @@ export function createOmens(host: HTMLElement, world: World, cameras: readonly P
     /** Before the wall is drawn: he is there, or not. */
     before(state: Snapshot) {
       calm = !!state.calm;
+      paused = !!state.paused;
+      if (!plan && !shaking) return;
+      const t = (roundNow() - since) / 1000, sebi = state.sebi;
+      // A hunt, the end of the round, a room he is not in any more (the wall never shows him where he is not), an end that never came: at once.
+      if (state.phase !== 'playing' || sebi?.cycle?.phase === 'hunt' || !sebi || roomAt(sebi) !== room || t > (plan ? plan.at(-1)!.from + .2 : LONGEST)) { over(); return; }
       if (!plan) return;
-      const t = (roundNow() - since) / 1000, last = plan.at(-1)!;
-      // A hunt, the end of the round: at once.
-      if (state.phase !== 'playing' || state.sebi?.cycle?.phase === 'hunt' || t > last.from + .2) { over(); return; }
       // What the snow uncovers is there before it goes.
       const { shot } = shotAt(plan, t), next = shot === 'snow' ? shotAt(plan, t + .22).shot : shot;
       if (next !== 'looks' && next !== 'lens') { world.double(); return; }
-      const him = world.double(room), camera = cameras[feeds.findIndex((feed) => feed.id === room)], sebi = state.sebi;
-      if (!him || !camera || !sebi) return;
+      const him = world.double(room), camera = cameras[feeds.findIndex((feed) => feed.id === room)];
+      if (!him || !camera) return;
       if (next === 'looks') {
         him.pose('stare');
         him.stand(sebi.x, 0, sebi.z, Math.atan2(-(camera.position.x - sebi.x), -(camera.position.z - sebi.z)));
@@ -122,7 +129,8 @@ export function createOmens(host: HTMLElement, world: World, cameras: readonly P
     },
     /** After it: the tiles. */
     frame(source: HTMLCanvasElement, regions: readonly Region[]) {
-      if (!plan && !shaking) return;
+      // (In a pause the clock stands still: so does what is on.)
+      if (!plan && !shaking || paused) return;
       const now = roundNow();
       const copy = ({ ctx, canvas, index }: typeof sheets[number], dy = 0, h = 1, dx = 0) => {
         const { x, y, w, h: tall } = regions[index], top = source.height - y - tall;

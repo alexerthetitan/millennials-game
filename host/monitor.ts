@@ -445,6 +445,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
     if ((state.act === 3) !== horror) host.classList.toggle('horror', horror = state.act === 3);
   }, /** M-033 B: a scare or a false alarm of the wall's. */ omen(it: Omen) { if (!filming) omens.tell(it); },
   shade(it: Shade) { if (!filming) shades.tell(it); },
+  quiet() { omens.clear(); shades.clear(); },
   sting(calm: boolean) { void snow.play(ACTS.stingMs, calm); },
   /** M-031: the TV's voice started a line: Sebi's mouth follows the sound. */
   heard(id: string, horror: boolean, seconds: number) { world.sebi?.heard(id, horror, seconds); },

@@ -41,6 +41,8 @@ export interface ScareStage {
   /** On the climb: the director hits nobody from the end of floor 2 on, so nothing comes in the 90 s before Adiță. */
   late: boolean;
   sebi: Point;
+  /** Ticks he will stand still for: the TV shows him only where he is, for as long as it takes. */
+  stays: number;
   /** He stares from a ceiling. */
   staring: boolean;
   /** The spot he is checking. */
@@ -52,7 +54,7 @@ export interface ScareStage {
   /** Opens a shut door of `room` nobody sees. False: there is none. */
   open(room: RoomId): boolean;
 }
-interface Build { n: number; scare: Scare; who?: Character; room?: RoomId; spot?: string; end: number; until?: number; may: boolean; turned?: boolean; hit?: ScareVariant }
+interface Build { n: number; scare: Scare; who?: Character; room?: RoomId; spot?: string; from: number; end: number; until?: number; may: boolean; turned?: boolean; hit?: ScareVariant }
 
 /** Dev only (server/index.ts, SCARE=mirror/behind): this one, again and again, without the clocks. A false alarm by its own name. */
 export interface Force { scare: Scare; variant?: ScareVariant | FalseVariant }
@@ -175,8 +177,8 @@ export class Scares {
   /** What there is to tell since the last call; no `to`: the TV. */
   take() { const list = this.out; this.out = []; return list; }
 
-  private start(build: Omit<Build, 'n'>, more: Partial<Omen> = {}) {
-    this.build = { ...build, n: ++this.n };
+  private start(build: Omit<Build, 'n' | 'from'>, now: number, more: Partial<Omen> = {}) {
+    this.build = { ...build, from: now, n: ++this.n };
     this.tell(this.build, 'build', more);
   }
   private hit(build: Build, variant: ScareVariant, now: number) {
@@ -222,7 +224,7 @@ export class Scares {
     const ready = this.ready(now);
     if (ready && !this.wasReady) this.nextAt = Math.min(this.nextAt, now + this.span(SCARES.soon));
     this.wasReady = ready;
-    if (!stage.calm || this.resting(now) || !this.force && (this.held || this.early(stage))) return;
+    if (!stage.calm || !this.force && (this.resting(now) || this.held || this.early(stage))) return;
     const before = stage.phones.filter((p) => this.looks.get(p.who)! >= SCARES.look), mirror = before.length ? this.pick(before) : undefined;
     if (now < this.nextAt && !(mirror && now >= this.ended + SCARES.glance && this.may('mirror', stage, mirror.who))) return;
     if (mirror && this.opens('mirror', stage, mirror.who)) return;
@@ -241,7 +243,7 @@ export class Scares {
     const cues = [...CUES].sort(() => this.random() - .5).slice(0, this.random() < .5 ? 1 : 2);
     // One or two other feeds, half the time.
     const others = FEEDS.filter((id) => id !== room).sort(() => this.random() - .5).slice(0, this.random() < .5 ? 0 : this.random() < .5 ? 1 : 2);
-    this.start({ scare, who, room, end: now + ticks, may }, scare === 'tv' ? { others } : { cues });
+    this.start({ scare, who, room, end: now + ticks, may }, now, scare === 'tv' ? { others } : { cues });
     return true;
   }
 
@@ -266,7 +268,12 @@ export class Scares {
     const { now } = stage, phone = stage.phones.find((p) => p.who === build.who);
     if (build.scare === 'tv') {
       if (!stage.calm || this.lens(stage) !== build.room) this.drop(now);
-      else if (now >= build.end) this.decide(build, stage);
+      // He has to stand there to the end of it: just before he walks on, or as soon as he stops.
+      else if (build.may && this.may('tv', stage)) {
+        const { stays } = stage, need = SCARES.shots.tile;
+        if (stays >= need && (now >= build.end || stays <= need + 2 && now >= build.from + SCARES.brief[0])) this.decide(build, stage);
+        else if (now >= build.end + SCARES.wait) { build.may = false; this.decide(build, stage); }
+      } else if (now >= build.end) this.decide(build, stage);
       return;
     }
     if (!phone) { this.drop(now); return; }
@@ -305,7 +312,7 @@ export class Scares {
     // A wardrobe has a gap and a door, a bed the floor before it.
     const list = scare === 'hiding' ? HITS.hiding.filter((v) => (v === 'face') === /bed/i.test(build.spot!))
       // Nobody looks twice: a false alarm, so there has to be room for one.
-      : HITS[scare].filter((v) => v !== 'second' || this.force || this.falses.length < this.quota);
+      : HITS[scare].filter((v) => (v !== 'second' || this.force || this.falses.length < this.quota) && (scare !== 'tv' || stage.stays >= SCARES.shots[v as 'tile']));
     const odds = this.force || now < this.sureUntil ? 1 : scare === 'hiding' ? SCARES.hiding : SCARES.odds;
     const variant = build.may && this.may(scare, stage, build.who) && this.random() < odds ? this.variant(scare, list) : undefined;
     if (!variant) {
@@ -331,7 +338,7 @@ export class Scares {
     const silent = !variant && this.mayFade('caught', stage) && !(this.force && this.force.scare !== 'caught');
     this.mark('catch', now);
     if (!variant && !silent) return;
-    this.start({ scare: 'caught', who, may: !!variant, end: now + this.span(SCARES.walk) });
+    this.start({ scare: 'caught', who, may: !!variant, end: now + this.span(SCARES.walk) }, now);
     // On the walk it comes later; the silence begins now either way.
     if (variant && variant !== 'walk') this.hit(this.build!, variant, now);
     else if (silent) this.fade(this.build!, now, 'silent');
@@ -343,6 +350,6 @@ export class Scares {
     if (!this.begun || this.build || !phone || this.force && this.force.scare !== 'hiding') return;
     const may = this.may('hiding', stage, phone.who);
     if (!may && !this.mayFade('hiding', stage)) return;
-    this.start({ scare: 'hiding', who: phone.who, spot, may, end: Infinity, until: stage.now + SCARES.leave });
+    this.start({ scare: 'hiding', who: phone.who, spot, may, end: Infinity, until: stage.now + SCARES.leave }, stage.now);
   }
 }

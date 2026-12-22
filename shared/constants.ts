@@ -255,6 +255,8 @@ export const SCARES = {
   first: .6, later: .25, walk: [1.5 * HZ, 5 * HZ],
   /** Hiding: the chance after a check; he is `gone` metres away, then the silence; no longer than `leave` for him to go. */
   hiding: 1 / 3, gone: 2.5, silence: [2 * HZ, 6 * HZ], leave: 14 * HZ,
+  /** How long the TV shows him (host/omens.ts): he stands still in that room for at least this long. */
+  shots: { tile: 1.2 * HZ, full: 1.2 * HZ, cut: 2.75 * HZ },
   /** After a silhouette it is tried for this long. */
   follow: 14 * HZ,
 } as const;

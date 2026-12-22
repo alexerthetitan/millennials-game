@@ -152,7 +152,7 @@ export function createOmens(root: HTMLElement, world: World, camera: Perspective
       for (const step of steps.splice(0).filter((s) => { if (s.at > now) return true; sound('footstep', s.volume, behind(1.5)); return false; })) steps.push(step);
       dim += MathUtils.clamp(dimTo - dim, -dt / 1.6, dt / .9);
       // He goes as the torch blinks, once.
-      world.setDim(now - blink < 110 ? .05 : dim);
+      world.setDim(now - blink < 110 && !calm ? .05 : dim);
       if (!hit) return;
       const t = (now - hit.at) / 1000, k = t / hit.seconds;
       if (t < 0) return;

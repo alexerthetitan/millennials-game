@@ -130,6 +130,8 @@ connect((socket) => {
   });
   socket.on('omen', (omen) => receive?.omen(omen));
   socket.on('shade', (shade) => receive?.shade(shade));
+  // Whatever ends one of them would not reach this page.
+  socket.on('disconnect', () => receive?.quiet());
   socket.on('sting', (_tick, still) => {
     sound('powerCut');
     if (!still) sound('staticBurst');
@@ -313,7 +315,7 @@ connect((socket) => {
     const count = state.players.filter((p) => p.connected).length;
     const min = Math.max(1, state.mode?.min ?? 1);
     start.disabled = count < min;
-    if (!start.disabled && document.activeElement !== start && document.activeElement !== calm) focus();
+    if (!start.disabled && document.activeElement !== start && document.activeElement !== calm && document.activeElement !== scares) focus();
     message.textContent = count < 1 ? ro.errors.needPlayer : '';
     document.querySelector('#count')!.textContent = count + ' / ' + (state.mode?.max ?? 4);
     const seats = CHARACTERS.map((key) => {
