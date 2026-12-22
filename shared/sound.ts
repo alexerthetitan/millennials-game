@@ -3,6 +3,8 @@
 // files are sound-library PREVIEWS for private play only: replace them with licensed or CC0 files before any public
 // release. If a file fails to load or decode, play() falls back to the synth.
 // One AudioContext per page, resumed on the first tap or key (browsers start it suspended).
+import { freeze, frozen } from './pause.ts';
+
 let context: AudioContext | undefined;
 let master: GainNode | undefined;
 /** M-039: after the master, everything the game plays goes through here: shut for the silence before a scare. */
@@ -21,14 +23,26 @@ export function audio() {
     try { (navigator as unknown as { audioSession?: { type: string } }).audioSession!.type = 'playback'; } catch { /* Not there. */ }
     // M-046: whatever it is that is not `running`: after a locked screen or a call iOS says `interrupted`. In every tap,
     // and as soon as the page is seen again.
-    const resume = () => { if (context!.state !== 'running') void context!.resume().catch(() => {}); };
+    // Not while the round is paused.
+    const resume = () => { if (!frozen() && context!.state !== 'running') void context!.resume().catch(() => {}); };
     for (const type of ['pointerdown', 'keydown', 'touchend', 'click'] as const) addEventListener(type, resume, { passive: true });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) resume(); });
     addEventListener('pageshow', resume);
-    resume();
+    if (frozen()) void context.suspend().catch(() => {}); else resume();
   }
   return { context, out: master! };
 }
+/** The sound was on when the round was paused. */
+let held = false;
+/** M-046: the round is paused, or goes on. The audio clock stops with it: every line, loop and planned sound stays where
+ *  it was and carries on from there. */
+export function standStill(on: boolean) {
+  if (!freeze(on) || !context) return;
+  held = on && context.state === 'running';
+  void (on ? context.suspend() : context.resume()).catch(() => {});
+}
+/** What starts now is heard: at once, or when the pause ends. */
+export const sounding = () => audio().context.state === 'running' || frozen() && held;
 
 function glide(param: AudioParam, to: number, seconds: number, at: number) {
   param.cancelScheduledValues(at);
@@ -339,7 +353,12 @@ function loop(ctx: AudioContext, out: AudioNode, buffer: AudioBuffer, overlap: n
     source.onended = () => part.disconnect();
     const next = end - overlap;
     // Queued well ahead (a throttled tab's timers run late): the start time itself is exact on the audio clock.
-    timer = setTimeout(() => pass(Math.max(next, ctx.currentTime + .05)), Math.max(0, (next - ctx.currentTime - 15) * 1000));
+    // While the audio clock stands (a pause, a locked phone) it waits: or the passes would pile up.
+    const queue = () => {
+      if (ctx.state === 'running') pass(Math.max(next, ctx.currentTime + .05));
+      else timer = setTimeout(queue, 1000);
+    };
+    timer = setTimeout(queue, Math.max(0, (next - ctx.currentTime - 15) * 1000));
   };
   pass(ctx.currentTime + .05);
   return () => {

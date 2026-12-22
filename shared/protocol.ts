@@ -125,8 +125,8 @@ export interface Snapshot {
   knock?: { room: string; tick: number };
   /** From the flip on: the red door, the ice and the thermostat's whereabouts. */
   red?: RedState;
-  /** The round stands still: the TV is in the F2 layout editor (dev only, M-025). */
-  paused?: boolean;
+  /** The round stands still: the TV is in the F2 layout editor (dev only, M-025), or paused it (`menu`, M-046). */
+  paused?: boolean | 'menu';
   /** M-027: furniture, items and builds. */
   items?: ItemsView;
   /** M-032: the climb, and the ticks it added to the round's clock. */
@@ -294,6 +294,8 @@ export interface Commands {
   ghost: (action: GhostAction) => void;
   /** The TV opened (true) or closed its F2 layout editor (dev only, M-025): the round stands still meanwhile. */
   edit: (on: boolean) => void;
+  /** M-046: the TV pauses the round, or goes on with it. */
+  pause: (on: boolean) => void;
   /** M-028: a vote in "Cine a fost?" (a living player's character), and advice in someone else's lecture (0/1). */
   vote: (character: Character) => void;
   advise: (choice: number) => void;

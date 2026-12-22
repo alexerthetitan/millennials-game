@@ -1,6 +1,7 @@
 // M-027: what the players open and carry, drawn over the baked flat: a door leaf that swings, a drawer that slides
 // out, a lid that lifts (the baked piece stays as it is, a dark opening covers its front while it is open); the items
 // as small icons (in an open piece, or lying loose); the build spots' "N/3"; the toolbox and the fuse box.
+import { roundNow } from './pause.ts';
 import * as THREE from 'three';
 import { ITEMS, NOTEBOOK } from './constants.ts';
 import { doors, roomAt, type RoomId } from './level/apartment.ts';
@@ -385,7 +386,7 @@ export function createProps() {
 
   /** What update() wants shown; a TV feed (show()) hides further what is not in its rooms. */
   const want = (o: THREE.Object3D, v: boolean) => { o.userData.want = v; o.visible = v; };
-  let last = performance.now();
+  let last = roundNow();
   /** `eye`: the phone's own player (build tags show up close, or once a part is in); none on the TV. */
   function update(state: Snapshot, now: number, eye?: { x: number; z: number }) {
     const dt = Math.min(.1, (now - last) / 1000);

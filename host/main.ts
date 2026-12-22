@@ -16,9 +16,10 @@ import { app, avatar, chevron, FACES } from '../shared/lobby.ts';
 import { CHARACTERS } from '../shared/constants.ts';
 import { connect } from '../shared/connection.ts';
 import { ro, safety } from '../shared/strings.ro.ts';
+import { pausePanel } from './pause.ts';
 import { createWarning } from './warning.ts';
 import { playIntro } from './intro.ts';
-import { audio, createAmbience, createChase, play as sound, preload } from '../shared/sound.ts';
+import { audio, createAmbience, createChase, play as sound, preload, standStill } from '../shared/sound.ts';
 import { chaseLevel } from '../shared/chase.ts';
 import { createVoice } from '../shared/voice.ts';
 import { lateness } from '../shared/late.ts';
@@ -149,8 +150,12 @@ connect((socket) => {
       if (!reply.ok) message.textContent = ro.errors[reply.error];
     });
   }
+  // M-046: Esc or "Niveluri" in a round pauses it; the panel goes on or ends it. No round is lost to one key.
+  const hold = () => { if (!editing) socket.emit('pause', true); };
+  const pause = pausePanel(() => socket.emit('pause', false), () => navigate('select'));
   const focus = menuControls(app, () => {
-    if (phase !== 'lobby') navigate(phase === 'select' || phase === 'loading' ? 'lobby' : 'select');
+    if (phase === 'playing') hold();
+    else if (phase !== 'lobby') navigate(phase === 'select' || phase === 'loading' ? 'lobby' : 'select');
   });
   // M-030 step 11: the mode was picked before the lobby, so START goes straight to the loading screen.
   start.onclick = () => navigate(1);
@@ -178,6 +183,8 @@ connect((socket) => {
   });
   socket.on('state', (state) => {
     seen = state.phase;
+    standStill(!!state.paused);
+    pause(state.paused === 'menu', state.act === 3);
     if (state.phase === 'playing') intro.end();
     if (!intro.playing) warning.update(state.phase);
     calm.setAttribute('aria-checked', String(!!state.calm));
@@ -231,7 +238,7 @@ connect((socket) => {
         const leave = document.createElement('button');
         leave.className = 'exit';
         leave.textContent = ro.returnLevels;
-        leave.onclick = () => navigate('select');
+        leave.onclick = () => { leave.blur(); hold(); };
         (app.querySelector('.monitor') ?? app).append(leave);
       }
       else receive.update(state);

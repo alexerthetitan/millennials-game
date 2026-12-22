@@ -1,3 +1,4 @@
+import { roundNow } from './pause.ts';
 import * as THREE from 'three';
 import { CHARACTERS, COLORS, HZ, type Character } from './constants.ts';
 import { buildApartment } from './level/blockout.ts';
@@ -373,13 +374,13 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
       pile.rotation.y = heap.id * 2.4;
     });
     for (const [id, stream] of streams) stream.mesh.visible = stream.on = state.water.includes(id);
-    heat.update(state, performance.now());
-    props.update(state, performance.now(), me ? state.players.find((p) => p.character === me) : undefined);
+    heat.update(state, roundNow());
+    props.update(state, roundNow(), me ? state.players.find((p) => p.character === me) : undefined);
     tvs.update(state, horror);
-    stairs?.update(state, performance.now());
+    stairs?.update(state, roundNow());
     drunkUpdate(state);
     if (red) {
-      const at = red.update(state, me, performance.now());
+      const at = red.update(state, me, roundNow());
       propRoom = at && roomAt(at);
       const stat = state.heat?.thermostat;
       // Off Sebi's wall: behind the red door, in someone's hands, or (M-026) taped to another room's wall.
@@ -393,12 +394,12 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     npc.group.visible = !!sebi && !sebi.away && !lostOnCameras;
     // M-026: the signs of a hunt: the lights of the room he stands in flicker (or go dim, M-036).
     const signs = sebi?.cycle?.phase === 'signs' ? roomAt(sebi) : undefined;
-    flicker(signs, signs ? flickerLevel(performance.now(), state.calm && STEADY_DIM.room) : 1);
+    flicker(signs, signs ? flickerLevel(roundNow(), state.calm && STEADY_DIM.room) : 1);
     if (sebi) {
       // M-029 step 4 (§8): on the ceiling, upside down, a slight sway (no cling animation: a static pose), no name tag.
       const up = !!sebi.ceiling;
       npc.group.position.set(sebi.x, up ? WALL_HEIGHT - .02 : stairHeight(sebi), sebi.z);
-      npc.group.rotation.set(up ? Math.PI : 0, up ? sebi.yaw + Math.PI : sebi.yaw, up ? .05 * Math.sin(performance.now() / 700) : 0, 'YXZ');
+      npc.group.rotation.set(up ? Math.PI : 0, up ? sebi.yaw + Math.PI : sebi.yaw, up ? .05 * Math.sin(roundNow() / 700) : 0, 'YXZ');
       npc.tag.visible = !up;
       npc.material.color.set(palette.sebi).multiplyScalar(state.dark.includes(npcRoom!) ? .4 : 1);
       npc.material.emissive.set(palette.sebi).multiplyScalar(horror && (security || spectator) ? .3 : 0);
@@ -407,7 +408,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
       // it. Inverse square from 1.4 m in, so up close he keeps the brightness he has at 1.4 m (never under .2).
       const dark = state.dark.includes(npcRoom!);
       const near = npcRoom ? nearLamp(sebi, up ? WALL_HEIGHT - .45 : 1.6, npcRoom, dark) : 1;
-      sebiModel?.update(state, dark, performance.now(), near);
+      sebiModel?.update(state, dark, roundNow(), near);
       // The thermostat he carries sits in the model's hands (the red room's code puts it in front of the capsule).
       if (sebiModel?.carrying && red?.thermostat.visible && sebiModel.holdPoint(held)) {
         red.thermostat.position.set(held.x, held.y - .04, held.z);
@@ -419,7 +420,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
       ? characters.get(me)!.group : undefined;
     selfTag = self && me ? characters.get(me)!.tag : undefined;
     murk.visible = horror;
-    const now = performance.now();
+    const now = roundNow();
     for (const [id, { group, material, tag }] of characters) {
       const player = state.players.find((p) => p.character === id);
       if (player) enlist?.(id);
@@ -716,7 +717,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     const view = state.stairs?.adita, seen = !!view && view.place !== 'above' && view.place !== 'far' && !state.stairs?.scare;
     drunk.root.visible = seen;
     if (!seen) { drunkAt = 0; return; }
-    const now = performance.now(), tick = state.tick / HZ;
+    const now = roundNow(), tick = state.tick / HZ;
     drunkClock += Math.min(.2, (now - drunkAt) / 1000);
     if (!drunkAt || Math.abs(tick - drunkClock) > .4) drunkClock = tick;
     else drunkClock += (tick - drunkClock) * .06;

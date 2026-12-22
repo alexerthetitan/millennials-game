@@ -23,12 +23,17 @@ export interface Hub {
 export function bind(io: Hub, room: Room, url: string, qr: string, { layout }: { layout?: () => Layout | undefined } = {}) {
   // TVs in the F2 layout editor: while any is, the round stands still (no tick, no USE) and says so.
   const editing = new Set<string>();
-  const snapshot = () => editing.size ? { ...room.snapshot(), paused: true } : room.snapshot();
-  const edit = (id: string, on: boolean) => {
-    const was = editing.size;
-    if (on) editing.add(id); else editing.delete(id);
-    if (!was !== !editing.size) publish();
+  // M-046: TVs that paused the round (Esc, "Niveluri"). The same standstill; it ends with the round or with that TV.
+  const pausing = new Set<string>();
+  const paused = () => editing.size ? true : room.playing && pausing.size ? 'menu' as const : undefined;
+  const still = () => !!paused();
+  const snapshot = () => still() ? { ...room.snapshot(), paused: paused() } : room.snapshot();
+  const change = (act: () => void) => {
+    const was = paused();
+    act();
+    if (was !== paused()) publish();
   };
+  const edit = (id: string, on: boolean) => change(() => { if (on) editing.add(id); else editing.delete(id); });
   // Lecture screens are private: each phone gets only its own, and only when it changes.
   // M-042: so is what a phone knows about a floor's puzzle. M-044: and a page of the notebook.
   const phones = new Map<string, { peer: Peer; sent: string; secret: string; page: string; pages: string }>();
@@ -75,7 +80,7 @@ export function bind(io: Hub, room: Room, url: string, qr: string, { layout }: {
     const host = origin && /^http:\/\/[^/]+:5173$/.test(origin);
     if (host) {
       hosts.set(peer.id, who(peer));
-      peer.on('disconnect', () => { hosts.delete(peer.id); room.prepared(peer.id, false); edit(peer.id, false); });
+      peer.on('disconnect', () => { hosts.delete(peer.id); room.prepared(peer.id, false); change(() => { editing.delete(peer.id); pausing.delete(peer.id); }); });
       peer.on('adita', (ready) => room.prepared(peer.id, ready === true));
       peer.on('scared', () => room.scaredAfter());
       // M-039: the fourth ending comes over the recap.
@@ -87,6 +92,8 @@ export function bind(io: Hub, room: Room, url: string, qr: string, { layout }: {
       peer.emit('welcome', room.code, url, qr);
       peer.emit('state', snapshot());
       peer.on('edit', (on) => edit(peer.id, on === true));
+      // Any TV may go on with it, whichever one paused.
+      peer.on('pause', (on) => change(() => { if (on !== true) pausing.clear(); else if (room.playing) pausing.add(peer.id); }));
       peer.on('restore', () => { room.restore(); publish(); });
       peer.on('calm', (on) => { room.calm = on === true; publish(); });
       // M-030 step 11: the mode screen makes the room; the lobby (code, QR) comes with it.
@@ -99,6 +106,7 @@ export function bind(io: Hub, room: Room, url: string, qr: string, { layout }: {
       peer.on('navigate', (target, reply) => {
         if (typeof reply !== 'function') return;
         const result = room.navigate(target);
+        if (!room.playing) pausing.clear();
         reply(result);
         if (result.ok) publish();
       });
@@ -126,20 +134,20 @@ export function bind(io: Hub, room: Room, url: string, qr: string, { layout }: {
       if (typeof reply === 'function') reply({ ok: false, error: 'invalid' });
     });
     peer.on('input', (intent) => room.input(peer.id, intent));
-    peer.on('interact', (request) => { if (!editing.size) room.use(peer.id, request); });
-    peer.on('ghost', (action) => { if (!editing.size) room.ghost(peer.id, action); });
+    peer.on('interact', (request) => { if (!still()) room.use(peer.id, request); });
+    peer.on('ghost', (action) => { if (!still()) room.ghost(peer.id, action); });
     peer.on('adita', (ready) => { if (phones.has(peer.id)) room.prepared(peer.id, ready === true); });
     peer.on('device', (kind) => { if (room.device(peer.id, kind)) publish(); });
     peer.on('answer', (choice) => {
-      if (editing.size) return;
+      if (still()) return;
       room.answer(peer.id, choice);
       whisper(peer.id);
     });
     peer.on('fold', () => { room.fold(peer.id); whisper(peer.id); });
-    peer.on('unlock', (digits) => { if (!editing.size) room.unlock(peer.id, digits); });
+    peer.on('unlock', (digits) => { if (!still()) room.unlock(peer.id, digits); });
     // M-028: a vote and advice change what every screen shows: published on the next tick.
-    peer.on('vote', (character) => { if (!editing.size) room.vote(peer.id, character); });
-    peer.on('advise', (choice) => { if (!editing.size) room.advise(peer.id, choice); });
+    peer.on('vote', (character) => { if (!still()) room.vote(peer.id, character); });
+    peer.on('advise', (choice) => { if (!still()) room.advise(peer.id, choice); });
     peer.on('ready', () => { if (room.ready(peer.id)) publish(); });
     peer.on('loaded', () => { if (room.loaded(peer.id)) publish(); });
     peer.on('quit', () => {
@@ -157,7 +165,7 @@ export function bind(io: Hub, room: Room, url: string, qr: string, { layout }: {
     });
   });
   return () => {
-    if (room.playing && editing.size) return;
+    if (room.playing && still()) return;
     if (room.playing) {
       room.tick();
       const sting = room.takeSting();

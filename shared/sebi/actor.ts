@@ -2,6 +2,7 @@
 // (floor or ceiling, yaw); this reads the snapshot for what the model should do: gait from how fast he moves, the
 // talk director and lip sync when a line starts, the mood, holding the thermostat, an ear, the possessed look.
 // If the model does not load, the capsule stays (and nothing here runs).
+import { roundNow } from '../pause.ts';
 import * as THREE from 'three';
 import { HZ } from '../constants.ts';
 import { LINE_SECONDS } from '../voice-lines.ts';
@@ -111,7 +112,7 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
     },
     heard(id, horror, seconds) {
       if (!rig) return;
-      const at = performance.now();
+      const at = roundNow();
       // The line the mouth already shows (a slow decode): re-timed to the sound. Otherwise kept for when the world
       // shows it.
       if (id === shown && at - spokenAt < 2500) {

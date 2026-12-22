@@ -197,6 +197,8 @@ export const desktop = {
   invert: 'Inversează axa Y',
   note: 'Jocul merge mai departe cât ești în meniu.',
 };
+/** M-046: the TV pauses the round (Esc or "Niveluri"); the phones show the title. */
+export const pause = { title: 'Pauză', go: 'Continuă', end: 'Termină runda' };
 /** M-030 step 4: the menu (phone "?" top left, Esc on a laptop, the lobby too): how to play, controls, leave. */
 export const help = {
   open: 'Meniu și ajutor', button: '?', close: 'Închide',

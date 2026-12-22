@@ -15,7 +15,8 @@ import { app, avatar, brandLogo, chevron } from '../shared/lobby.ts';
 import { CHARACTERS, COLORS, type Character } from '../shared/constants.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 import { connect } from '../shared/connection.ts';
-import { loading, ro } from '../shared/strings.ro.ts';
+import { standStill } from '../shared/sound.ts';
+import { loading, pause as paused, ro } from '../shared/strings.ro.ts';
 import { dropPreloaded, preloadApartment } from '../shared/level/model.ts';
 import { howTo } from '../shared/howto.ts';
 import { itemIcons } from '../shared/items/models.ts';
@@ -260,16 +261,18 @@ connect((socket) => {
   socket.on('layout', (layout) => {
     if (useLayout(layout) && receive) location.reload();
   });
-  // The TV is in the F2 editor: the round stands still.
-  const pause = document.createElement('p');
+  // The round stands still: the TV paused it (M-046), or is in the F2 editor. Nothing under this takes a tap meanwhile.
+  const pause = document.createElement('div');
   pause.className = 'paused';
-  pause.textContent = ro.paused;
-  Object.assign(pause.style, { position: 'fixed', left: '50%', top: '40%', transform: 'translate(-50%, -50%)', zIndex: '50',
-    margin: '0', padding: '10px 16px', borderRadius: '12px', background: '#162435e6', color: '#fff8df',
-    font: '800 16px var(--font)', pointerEvents: 'none', display: 'none' });
+  pause.hidden = true;
+  pause.append(document.createElement('p'));
   document.body.append(pause);
   socket.on('state', (state) => {
-    pause.style.display = state.paused ? '' : 'none';
+    standStill(!!state.paused);
+    pause.hidden = !state.paused || !code;
+    pause.classList.toggle('menu', state.paused === 'menu');
+    pause.classList.toggle('horror', state.act === 3);
+    pause.firstElementChild!.textContent = state.paused === 'menu' ? paused.title : ro.paused;
     if (!code) return;
     // Out of the loading screen: a round takes the flat loaded ahead (play.ts); anything else lets it go.
     if (state.phase !== 'loading' && loaded) {

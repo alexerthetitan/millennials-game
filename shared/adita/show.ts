@@ -1,6 +1,7 @@
 // M-039: Adiță on this screen (the TV or a phone): his sounds, the black and his face over everything, and whether this
 // screen has him at all. If a file fails or comes too late (the front door is already open), the climb plays here
 // exactly as it did without him: filter() takes him out of the snapshot before anything else reads it.
+import { roundNow } from '../pause.ts';
 import { HZ } from '../constants.ts';
 import type { Snapshot } from '../protocol.ts';
 import { loadFace, type AditaFace, type AditaProfile } from './model.ts';
@@ -78,10 +79,10 @@ export function createAditaShow({ profile, tell }: { profile: AditaProfile; tell
   function begin(plan: ScarePlan, from: number, calm: boolean, ear = true) {
     stop();
     playing = { plan, from, calm };
-    if (ear) sound.scare(plan, (performance.now() - from) / 1000);
+    if (ear) sound.scare(plan, (roundNow() - from) / 1000);
     frame = requestAnimationFrame(step);
   }
-  /** Over, or called off. */
+  /** Over, or called off. The black and the face go by the round's clock: a pause holds them (M-046). */
   function stop() {
     if (!playing) return;
     cancelAnimationFrame(frame);
@@ -91,7 +92,7 @@ export function createAditaShow({ profile, tell }: { profile: AditaProfile; tell
   }
   function step() {
     if (!playing) return;
-    const { plan, from, calm } = playing, t = (performance.now() - from) / 1000, { hit, dark } = plan;
+    const { plan, from, calm } = playing, t = (roundNow() - from) / 1000, { hit, dark } = plan;
     const over = plan.end + (plan.tick < 0 ? 0 : AFTER);
     if (t > over + OPEN) { stop(); return; }
     let black = 0, seen = 0;
@@ -135,7 +136,7 @@ export function createAditaShow({ profile, tell }: { profile: AditaProfile; tell
     /** With every (filtered) snapshot. `late`: an old one, handled long after it was sent. `ghost`: this phone's player
      *  is out: they hear him, but the scare is on the TV for them. */
     update(state: Snapshot, { late = 0, ghost = false }: { late?: number; ghost?: boolean } = {}) {
-      const zero = origin(state.tick, performance.now()), { stairs } = state, scare = stairs?.scare, adita = stairs?.adita;
+      const zero = origin(state.tick, roundNow()), { stairs } = state, scare = stairs?.scare, adita = stairs?.adita;
       if (stairs?.floor !== floor) {
         // The way to the last landing: quieter and quieter, so that the hit is not.
         if (on && stairs?.floor === TOP) sound.shy(SHY.stairs);
@@ -160,7 +161,7 @@ export function createAditaShow({ profile, tell }: { profile: AditaProfile; tell
     encore(plan: ScarePlan, calm: boolean) {
       if (!complete()) return;
       sound.shy(SHY.recap);
-      begin(plan, performance.now(), calm);
+      begin(plan, roundNow(), calm);
       const mine = playing;
       setTimeout(() => { if (!gone && playing === mine) void sound.say('A15', undefined); }, plan.end * 1000);
     },

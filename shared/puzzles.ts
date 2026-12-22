@@ -1,5 +1,6 @@
 // M-042: what the floors' puzzles look like. Built when the flat loads and only shown or moved later. The TV and the
 // phones draw the same things; what one phone alone knows (tell) is drawn on that phone only.
+import { roundNow } from './pause.ts';
 import * as THREE from 'three';
 import { PUZZLE } from './constants.ts';
 import { mountPoint, mounts, type RoomId } from './level/apartment.ts';
@@ -173,7 +174,7 @@ export function createPuzzles(phone: boolean) {
   function update(state: Snapshot) {
     puzzle = state.stairs?.puzzle;
     lay();
-    sit(performance.now());
+    sit(roundNow());
   }
   /** What this phone alone knows. */
   function tell(view: SecretView | null) { secret = view; lay(); write(); }
@@ -183,7 +184,7 @@ export function createPuzzles(phone: boolean) {
     parlour.visible = puzzle?.kind === 'adverts' && (!seen || seen.has('living'));
     if (puzzle?.kind === 'adverts') {
       // The warning: the picture jumps between the two.
-      const loud = puzzle.tv === 'adverts' || puzzle.tv === 'warn' && performance.now() % 160 < 80;
+      const loud = puzzle.tv === 'adverts' || puzzle.tv === 'warn' && roundNow() % 160 < 80;
       screens[0].visible = !loud;
       screens[1].visible = loud;
       eyes.visible = turned > .5;

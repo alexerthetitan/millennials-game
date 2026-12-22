@@ -2,7 +2,8 @@
 // the loudest sound of the whole game: S01 plays at gain 1 straight into the destination, past MIX and the master. Never
 // level it, normalise it or turn it down; if the difference is too small, the rest comes down (SHY).
 import type { Character } from '../constants.ts';
-import { audio, hush, MASTER, setMaster } from '../sound.ts';
+import { roundTimeout } from '../pause.ts';
+import { audio, hush, MASTER, setMaster, sounding } from '../sound.ts';
 import { ADITA_SOUNDS, type AditaSound } from './lines.ts';
 import { SCARE, voicePoint, type AditaPlace, type ScarePlan } from './story.ts';
 
@@ -35,7 +36,7 @@ export function createAditaSound({ positional, volume }: { positional: boolean; 
     return new PannerNode(audio().context, { panningModel: 'equalpower', distanceModel: 'inverse', refDistance: 1.8, rolloffFactor: 1.3,
       maxDistance: 30, positionX: x, positionY: y, positionZ: z });
   }
-  const running = () => audio().context.state === 'running';
+  const running = sounding;
 
   // ── The humming ────────────────────────────────────────────────────────────────────────────────────────────────
   let hum: { place: AditaPlace; gain: GainNode; source: AudioBufferSourceNode } | undefined;
@@ -77,7 +78,7 @@ export function createAditaSound({ positional, volume }: { positional: boolean; 
   }
 
   // ── The scare ──────────────────────────────────────────────────────────────────────────────────────────────────
-  let scheduled: AudioBufferSourceNode[] = [], timers: ReturnType<typeof setTimeout>[] = [];
+  let scheduled: AudioBufferSourceNode[] = [], timers: (() => void)[] = [];
   /** Straight to the destination, past the silence; `gain` 1 for the hit. `at`: seconds from now (a little late: from inside the sound). */
   function direct(id: AditaSound, at: number, gain: number, offset = 0) {
     const buffer = decoded.get(id), { context: ctx } = audio();
@@ -102,7 +103,7 @@ export function createAditaSound({ positional, volume }: { positional: boolean; 
       tone.stop(t + seconds);
     }
   }
-  const later = (seconds: number, run: () => void) => { timers.push(setTimeout(run, Math.max(0, seconds * 1000))); };
+  const later = (seconds: number, run: () => void) => { timers.push(roundTimeout(run, Math.max(0, seconds * 1000))); };
 
   return {
     /** Everything that must start on the instant, decoded before the front door opens; the lines only fetched. */
@@ -155,7 +156,7 @@ export function createAditaSound({ positional, volume }: { positional: boolean; 
     },
     /** Not going to happen after all (the round was left): nothing scheduled plays, and the sound is back. */
     cancel() {
-      for (const timer of timers) clearTimeout(timer);
+      for (const cancel of timers) cancel();
       timers = [];
       for (const source of scheduled) try { source.stop(); } catch { /* Ended. */ }
       scheduled = [];

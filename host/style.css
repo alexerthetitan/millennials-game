@@ -227,3 +227,15 @@
 .win-titles .studio { display: block; width: calc(430 * var(--u)); margin: calc(22 * var(--u)) auto 0 }
 .win-titles .hint { position: absolute; left: calc(28 * var(--u)); bottom: calc(28 * var(--u)); padding: calc(10 * var(--u)) calc(20 * var(--u)); border-radius: 3em;
   background: rgb(13 24 50 / .69); color: var(--cream); font-size: calc(19 * var(--u)); font-weight: 800; line-height: 1.25 }
+
+/* M-046: the pause: the wall stands still under it. */
+.pause { position: fixed; inset: 0; z-index: 2147483001; display: grid; place-items: center; background: rgb(8 14 30 / .5) }
+.pause section { display: grid; gap: 2.2vh; justify-items: stretch; width: 26vw; min-width: 300px; padding: 4vh 2.4vw 3.6vh; border-radius: 2.4vh; background: rgb(13 24 50 / .82); text-align: center }
+.pause h2 { margin: 0 0 1vh; font-size: 6vh; line-height: 1 }
+.pause button { font-size: 3vh; padding: .7em 1em }
+.pause .end { background: rgb(255 255 255 / .08); border: 1px solid rgb(255 255 255 / .28); border-radius: .4em; color: inherit; font-weight: 800; box-shadow: none }
+.pause button:focus { outline: .5vh solid #fff; outline-offset: .5vh }
+.pause.horror { background: rgb(20 4 8 / .55) }
+.pause.horror section { background: linear-gradient(rgb(38 10 15 / .8), rgb(38 10 15 / .9)), url(../shared/brand/centre-horror.jpg) center / cover; border-color: rgb(214 72 72 / .5); color: #f0e6d4 }
+.pause.horror .tape { color: #fff }
+.pause.horror .tape::before { background: #c01724 }

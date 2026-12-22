@@ -681,6 +681,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // Not for snapshots handled long after they were sent (the page was frozen): old news.
     const late = lag(state.tick);
     if (late < 500) for (const cue of cues(latest, state, me)) sound(cue.name, cue.volume);
+    if (latest.paused && !state.paused) sermon.wake();
     latest = state;
     clock.push(state);
     const player = state.players.find((p) => p.character === me)!;

@@ -2,6 +2,7 @@
 // living-room TV on the TV unit (on = the remote's lure). M-032b: Xer's five clips one after another, each TV from its own
 // place in the list; in act 3 the horror montage, looped, with its sound on the host page only (from one TV). A video decodes only while its TV is on and was drawn in the last moment (frustum and
 // room visibility decide that: three skips the mesh, so onBeforeRender does not run and the video pauses).
+import { frozen } from './pause.ts';
 import * as THREE from 'three';
 import type { Snapshot } from './protocol.ts';
 import { MIX } from './sound.ts';
@@ -111,7 +112,8 @@ export function createTvs(sound = false) {
   function drive(s: Screen | undefined, on: boolean, horror: boolean, loud: boolean, now: number) {
     if (!s) return;
     s.mesh.visible = on;
-    if (!on) {
+    // M-046: in a pause the picture stays, the film stops (its sound goes past the audio clock).
+    if (!on || frozen()) {
       if (!s.video.paused) s.video.pause();
       return;
     }

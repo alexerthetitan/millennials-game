@@ -5,7 +5,7 @@
 import { EYE_HEIGHT, HZ, TALK } from './constants.ts';
 import { lateness } from './late.ts';
 import type { Snapshot } from './protocol.ts';
-import { audio } from './sound.ts';
+import { audio, sounding } from './sound.ts';
 
 /** M-029 step 5: in the horror act a slow breath follows each of his lines, from where he spoke (synthesised: the
  *  packs have no breath). Filtered noise, in then out, about 1.6 s, quiet. */
@@ -118,7 +118,7 @@ export function createVoice({ positional, volume, onStart }: VoiceOptions) {
     if (!buffer || disposed && !retired || mine !== asked) return;
     const { context: ctx, out } = audio();
     // No tap or key yet on this page: nothing is queued for later.
-    if (ctx.state !== 'running') return;
+    if (!sounding()) return;
     // One mouth: a new line cuts the one before it, and a breath still to come.
     try { current?.source.stop(); } catch { /* Already ended. */ }
     hush();

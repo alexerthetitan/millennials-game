@@ -1,9 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { bind, type Hub } from '../server/bind.ts';
 import { TakeDeck } from '../server/lecture.ts';
 import { Room } from '../server/room.ts';
 import { HZ, type Character } from '../shared/constants.ts';
 import { sebiTakes } from '../shared/data/sebi-questions.ts';
+import { timeline } from '../shared/interpolation.ts';
+import { lateness } from '../shared/late.ts';
+import { freeze, roundTime, roundTimeout } from '../shared/pause.ts';
+import type { Snapshot } from '../shared/protocol.ts';
 
 const seeded = (seed = 7) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
@@ -92,4 +97,88 @@ test('a phone given up after a ping it never answered has used that time already
   assert.equal(room.snapshot().phase, 'loading');
   wait(1000);
   assert.equal(room.snapshot().phase, 'playing');
+});
+
+// ── Step 3: pause ────────────────────────────────────────────────────────────────────────────────────────────────
+type Handler = (...args: unknown[]) => unknown;
+/** The server's shell with fake pages: `page(id, host)` connects one and returns its messages. */
+function served(room: Room) {
+  let connect: Parameters<Hub['on']>[1] = () => {};
+  const states: Snapshot[] = [];
+  const hub: Hub = { on: (_event, handle) => { connect = handle; }, to: () => ({ emit: (name: string, state: Snapshot) => { if (name === 'state') states.push(state); } }) as never };
+  const tick = bind(hub, room, 'url', 'qr');
+  return { tick, states, page(id: string, port = 5174) {
+    const handlers: Record<string, Handler[]> = {};
+    connect({ id, handshake: { headers: { origin: 'http://x:' + port } }, join() {}, emit() {},
+      on: (name: string, handler: Handler) => { (handlers[name] ??= []).push(handler); } } as never);
+    return (name: string, ...args: unknown[]) => { for (const handler of handlers[name] ?? []) handler(...args); };
+  } };
+}
+function playing() {
+  const room = new Room('EVEN');
+  const stage = served(room), tv = stage.page('tv', 5173), alex = stage.page('a');
+  alex('join', 'EVEN', null, () => {});
+  alex('pick', 'alex', () => {});
+  tv('navigate', 1, () => {});
+  assert.equal(room.playing, true);
+  for (let i = 0; i < 5 * HZ; i++) stage.tick();
+  return { room, ...stage, tv, alex };
+}
+
+test('paused for 30 s: the same tick, temperature and Sebi; nothing a phone sends counts; then it goes on', () => {
+  const { room, tick, states, tv, alex } = playing();
+  tv('pause', true);
+  assert.equal(states.at(-1)!.paused, 'menu');
+  const before = JSON.stringify(room.snapshot()), sent = states.length;
+  for (let i = 0; i < 30 * HZ; i++) {
+    tick();
+    alex('input', { x: 0, z: 1, yaw: 0, seq: i });
+    alex('interact', { kind: 'light', yaw: 0 });
+    alex('answer', 0); alex('vote', 'alex'); alex('advise', 0); alex('unlock', '123'); alex('ghost', { kind: 'ping' });
+  }
+  assert.equal(JSON.stringify(room.snapshot()), before);
+  assert.equal(states.length, sent, 'and nothing is sent');
+  tv('pause', false);
+  assert.equal(states.at(-1)!.paused, undefined);
+  const at = room.snapshot().tick;
+  tick();
+  assert.equal(room.snapshot().tick, at + 1);
+});
+
+test('a TV that goes away ends its pause; "Termină runda" opens the level screen, and the next round is not paused', () => {
+  const { room, tick, states, page, tv } = playing();
+  tv('pause', true);
+  tv('disconnect');
+  assert.equal(states.at(-1)!.paused, undefined);
+  const at = room.snapshot().tick;
+  tick();
+  assert.equal(room.snapshot().tick, at + 1);
+  const next = page('tv-2', 5173);
+  next('pause', true);
+  next('navigate', 'select', () => {});
+  assert.deepEqual([states.at(-1)!.phase, states.at(-1)!.paused], ['select', undefined]);
+  next('pause', true);
+  next('navigate', 1, () => {});
+  assert.deepEqual([states.at(-1)!.phase, states.at(-1)!.paused], ['playing', undefined], 'only a round can be paused');
+  next('edit', true);
+  assert.equal(states.at(-1)!.paused, true, 'the furniture editor is told apart');
+});
+
+test('the round’s clock stands still in a pause: nothing is late after it, the pictures go on, planned things keep their time', async () => {
+  const lag = lateness();
+  const state = (tick: number) => ({ tick, players: [] }) as unknown as Snapshot;
+  const start = performance.now(), clock = timeline(state(100), start);
+  lag(100);
+  let ran = 0;
+  roundTimeout(() => { ran++; }, 30);
+  freeze(true, start);
+  assert.equal(roundTime(start + 30_000), roundTime(start));
+  await new Promise((done) => setTimeout(done, 60));
+  assert.equal(ran, 0, 'the timer waits');
+  freeze(false, start + 60);
+  assert.ok(lag(101) < 60, 'nothing is late');
+  clock.push(state(101), start + 60 + 50);
+  assert.equal(clock.sample(start + 60 + 100).tick, 100, 'no jump: still the usual 100 ms behind');
+  await new Promise((done) => setTimeout(done, 60));
+  assert.equal(ran, 1);
 });

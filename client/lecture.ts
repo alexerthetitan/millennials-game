@@ -102,6 +102,8 @@ export function lectureScreen(root: HTMLElement, socket: Connection) {
 
   return {
     show,
+    /** M-046: after a pause: an answer tapped as it began was not taken, so it can be given again. */
+    wake() { for (const b of panel.querySelectorAll('button')) b.disabled = false; },
     dispose() { clearInterval(grumbling); panel.remove(); },
   };
 }
