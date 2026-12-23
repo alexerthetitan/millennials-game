@@ -92,6 +92,8 @@ test('USE hides you, you cannot move or use anything, and USE again brings you o
   room.hide('a', 'couch');
   room.hide('a', 'livingSofa');
   assert.equal(seat('alex').hidden, undefined);
+  // M-074: the bed rests for a while first.
+  for (let i = 0; i < HIDE.restTicks; i++) room.tick();
   place('alex', byAndreiBed);
   room.hide('a', 'andreiBed');
   assert.equal(seat('alex').hidden, 'andreiBed');

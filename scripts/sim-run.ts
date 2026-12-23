@@ -499,7 +499,9 @@ export function drive(room: Room, sockets: string[], index: number) {
     const length = (to: Point) => route(pose, to).reduce((sum, p, k, way) => sum + (k ? far(p, way[k - 1]) : 0), 0);
     const spots = hideSpots.filter((s) => !s.id.startsWith('red') && spotRoom.get(s.id) !== RED.door && !(hers && spotRoom.get(s.id) === 'living')
       && !(sweep === 'here' && spotRoom.get(s.id) === roomAt(him)));
-    bot.plan.spot ??= spots.sort((a, b) => length(hideStand(a.id)) - length(hideStand(b.id)))[0]?.id;
+    // M-074: somebody else is in it by now, or it rests: another one.
+    if (bot.plan.spot && room.placeShut(bot.plan.spot) && canHide(pose, bot.plan.spot)) bot.plan.spot = undefined;
+    bot.plan.spot ??= spots.filter((s) => !room.placeShut(s.id)).sort((a, b) => length(hideStand(a.id)) - length(hideStand(b.id)))[0]?.id;
     if (!bot.plan.spot) return still;
     const go = step(bot, pose, hideStand(bot.plan.spot), state, tick);
     room.hide(bot.socket, bot.plan.spot);
@@ -544,7 +546,8 @@ export function drive(room: Room, sockets: string[], index: number) {
     // Pressed into the doorway there is no way from here: a step into the hall first.
     if (!mine.spot && !route(pose, jail.hall).length) return { x: jail.hall.x - pose.x, z: jail.hall.z - pose.z, yaw: face(pose, jail.hall) };
     const length = (to: Point) => route(pose, to).reduce((sum, p, k, way) => sum + (k ? far(p, way[k - 1]) : 0), 0) || 99;
-    mine.spot ??= spots.sort((a, b) => length(closeStands.get(a.id)!) - length(closeStands.get(b.id)!))[0]?.id;
+    if (mine.spot && room.placeShut(mine.spot) && canHide(pose, mine.spot)) mine.spot = undefined;
+    mine.spot ??= spots.filter((s) => !room.placeShut(s.id)).sort((a, b) => length(closeStands.get(a.id)!) - length(closeStands.get(b.id)!))[0]?.id;
     if (!mine.spot) return stay;
     for (const door of doorsInReach(pose)) if (state.closed.includes(door.id) && bot.path.length && far(middle(door.box), bot.path[0]) < 1.2 && door.id !== RED.door) room.use(bot.socket, { kind: 'door', yaw: face(pose, middle(door.box)), id: door.id });
     // In the dark after the light it feels its way.
@@ -665,7 +668,7 @@ export function drive(room: Room, sockets: string[], index: number) {
         if (onStairs(pose)) return false;
         const here = inRed(pose) ? 'red' : roomAt(pose);
         const spots = hideSpots.filter((s) => inRed(pose) ? s.id.startsWith('red') : !s.id.startsWith('red') && spotRoom.get(s.id) === here);
-        const spot = spots.sort((a, b) => far(middle(a.box), pose) - far(middle(b.box), pose))[0];
+        const spot = spots.filter((s) => !room.placeShut(s.id)).sort((a, b) => far(middle(a.box), pose) - far(middle(b.box), pose))[0];
         if (!spot) return false;
         const at = inRed(pose) ? { x: middle(spot.box).x, z: middle(spot.box).z + (spot.id === 'redBed' ? 1.3 : 0) } : approach(spot.box, here as never);
         intent = walk(bot, pose, at, true);

@@ -260,6 +260,9 @@ export const hiding = {
   sweater: 'Sebi ți-a pus un pulover. Abia te miști…',
   /** From 16 °C: the same slow, no sweater. */
   cold: 'Ți-au înghețat picioarele. Abia te miști…',
+  /** M-074: the place in front has somebody in it, or rests. */
+  taken: 'OCUPAT', takenBy: (name: string) => `Ocupat: ${name} e deja aici`,
+  rest: (seconds: number) => `${seconds} s`, resting: (seconds: number) => `Ascunzătoarea e liberă în ${seconds} s`,
   draft: (rooms: string) => 'Geam deschis · ' + rooms,
   carrying: 'Duci hainele lui Sebi · aruncă-le undeva ca să-l atragi',
 };

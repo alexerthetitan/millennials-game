@@ -86,6 +86,7 @@ body.in-game {
 #use.long { font-size: .9em; letter-spacing: -.01em }
 #use:enabled { color: #162435; background: #ffda51; border-color: #152238; box-shadow: 0 1cqh #162435, 0 0 0 .7cqh #fff8df }
 #use:active:enabled { box-shadow: 0 0 0 .7cqh #fff8df }
+.play.play.play #use.shut:enabled { color: #d5dae2; background: #4b515cd9; border-color: #8d939c; box-shadow: none }
 .location { font-size: min(.88em, 1.75cqw); gap: .45em }
 .temperature { position: absolute; top: calc(var(--edge) + var(--top)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: .62em; padding: .65em .92em; border-radius: 2em; background: #101f34e8; font-size: min(.94em, 2cqw); pointer-events: none; white-space: nowrap; font-variant-numeric: tabular-nums }
 .temperature strong { color: #ffab84 }
@@ -196,6 +197,8 @@ body.in-game {
 #redbusy { position: absolute; left: 50%; bottom: 22cqh; transform: translateX(-50%); z-index: 5; padding: 1.2cqh 3cqh; border-radius: 99px;
   font-weight: 800; font-size: 3.4cqh; pointer-events: none; white-space: nowrap; background: #8b0f18f0; color: #fff }
 #redbusy.info { background: #1d6b45f0 }
+/* M-074: a hiding place somebody is in, or that rests. */
+#redbusy.rest { background: #3a4150f0 }
 #carry { position: absolute; left: 50%; top: calc(22.6cqh + var(--top)); transform: translateX(-50%); z-index: 5; padding: 1.2cqh 3cqh;
   border-radius: 99px; font-weight: 800; font-size: 3.2cqh; pointer-events: none; white-space: nowrap;
   background: #c3a0ffe6; color: #111e2c }
