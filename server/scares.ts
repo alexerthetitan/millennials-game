@@ -334,22 +334,24 @@ export class Scares {
     } else this.hit(build, variant, now);
   }
 
-  /** Sebi has just caught `who` (act 3). `doomed`: it makes a ghost of them at once. The catch itself counts for the gap, after this. */
-  caught(who: Character, doomed: boolean, stage: ScareStage) {
+  /** Sebi has just caught `who` (act 3): true when a scare comes with it (M-067: then his attack is not drawn). `doomed`: it makes a
+   *  ghost of them at once. The catch itself counts for the gap, after this. */
+  caught(who: Character, doomed: boolean, stage: ScareStage): boolean {
     const { now } = stage;
-    if (!this.begun) return;
+    if (!this.begun) return false;
     this.drop(now);
     const first = this.catches++ === 0;
-    if (!stage.phones.some((p) => p.who === who)) { this.mark('catch', now); return; }
+    if (!stage.phones.some((p) => p.who === who)) { this.mark('catch', now); return false; }
     const variant = this.may('caught', stage, who) && (this.force || this.random() < (first ? SCARES.first : SCARES.later))
       ? this.variant('caught', doomed ? ['ghost'] : ['grab', 'walk']) : undefined;
     const silent = !variant && this.mayFade('caught', stage) && !(this.force && this.force.scare !== 'caught');
     this.mark('catch', now);
-    if (!variant && !silent) return;
+    if (!variant && !silent) return false;
     this.start({ scare: 'caught', who, may: !!variant, end: now + this.span(SCARES.walk) }, now);
     // On the walk it comes later; the silence begins now either way.
     if (variant && variant !== 'walk') this.hit(this.build!, variant, now);
     else if (silent) this.fade(this.build!, now, 'silent');
+    return !!variant;
   }
 
   /** These held their breath while he checked `spot`, and he is done with it. */

@@ -1,4 +1,4 @@
-import { ACTS, CATCH_SLAP, CHECK, CYCLE, EJECT, HABIT, HEAR, HEAT, HUNT, HZ, ITEMS, LECTURE, LOCKUP, LURE, REDROOM, SEBI, SHUT, SNATCH, STAIRS, SWEEP, TALK, VOTE, HORROR, type Act, type Character } from '../shared/constants.ts';
+import { ACTS, CATCH_SLAP, CHECK, CYCLE, EJECT, HABIT, HEAR, HEAT, HUNT, HZ, ITEMS, LECTURE, LOCKUP, LURE, REDROOM, SEBI, SHUT, SLIP_FAR, SNATCH, STAIRS, STRIKE, STRIKE_OUT, SWEEP, TALK, VOTE, HORROR, type Act, type Character } from '../shared/constants.ts';
 import { isPossessed, LINE_SECONDS, lineSeconds } from '../shared/voice-lines.ts';
 import { Lecture, TakeDeck } from './lecture.ts';
 import { Lockup } from './lockup.ts';
@@ -6,8 +6,8 @@ import { fromHinge } from '../shared/level/swing.ts';
 import { DOOR_ROOMS, doors, inRed, landmarks, onStairs, RED, roomAt, rooms, stairPoints, type Point, type Rect, type RoomId } from '../shared/level/apartment.ts';
 import { redPoints, type ThermostatPlace } from '../shared/level/red.ts';
 import { feeds } from '../shared/level/cameras.ts';
-import { distanceTo, freeNear, hideSpots, mountStand, RADIUS, spotRoom, standSpot } from '../shared/level/motion.ts';
-import type { Intent, Player, SebiSnapshot, SebiState } from '../shared/protocol.ts';
+import { distanceTo, freeAlong, freeNear, hideSpots, mountStand, RADIUS, spotRoom, standSpot } from '../shared/level/motion.ts';
+import type { Intent, Player, SebiSnapshot, SebiState, Strike } from '../shared/protocol.ts';
 import { CATCH_CLIP_TICKS } from '../shared/level/slap.ts';
 import { doorSide, route, sees } from './navigation.ts';
 import { routines } from './routines.ts';
@@ -205,9 +205,13 @@ export class Sebi {
   private lectures = 0;
   /** M-061: the slap a catch starts with: where they stand and look, `wrap`: it ends in the sweater, not at the ear; `line`: what
    *  he says after it; `flip`: 16 °C came during it. */
-  private slap?: { player: Player; tick: number; wrap: boolean; line?: string; flip?: { spots: Point[]; tick: number } };
+  private slap?: { player: Player; tick: number; wrap: boolean; line?: string; flip?: { spots: Point[]; tick: number };
+    /** M-067: from 16 °C on: how long, and whether it is for good. */
+    ticks: number; doomed?: boolean };
   /** The same for the screens: until the clips have ended. */
-  private smack?: { victim: Character; tick: number };
+  private smack?: { victim: Character; tick: number; strike?: Strike };
+  /** M-067: on his back, on the oil. */
+  private slip?: SebiSnapshot['slip'];
   /** M-061: a screen has no clips for it: he catches as he did before. */
   slapless = false;
   /** Ticks left of the stare into the camera after the flip. */
@@ -528,7 +532,7 @@ export class Sebi {
 
   /** The round is won: his last word, back in his normal voice, over anything he was saying. */
   concede(now: number) {
-    this.slap = this.smack = undefined;
+    this.slap = this.smack = this.slip = undefined;
     this.line = { id: 'L24', n: ++this.lines, tick: now };
   }
 
@@ -649,14 +653,37 @@ export class Sebi {
    *  carries the thermostat or stares. */
   /** M-027: put him back on free floor (a barricade's leaf shut where he stood). */
   place(at: Point) {
+    this.slip = undefined;
     this.pose.x = at.x;
     this.pose.z = at.z;
   }
 
+  /** M-067: on his back: turned to where there is the most floor behind him and in front, at best the way he goes anyway. */
+  private fall() {
+    let best = -Infinity, yaw = this.pose.yaw, far = 0;
+    for (let i = 0; i < 12; i++) {
+      const off = (i % 2 ? -1 : 1) * Math.ceil(i / 2) * Math.PI / 6, to = this.pose.yaw + off, front = freeAlong(this.pose, to, 1, this.shutDoors);
+      const score = front + freeAlong(this.pose, to + Math.PI, .8, this.shutDoors) / .8 - Math.abs(off) * .1;
+      if (score > best) { best = score; yaw = to; far = Math.min(SLIP_FAR, front); }
+    }
+    this.pose.yaw = yaw;
+    this.slip = { tick: this.lastTick, x: this.pose.x, z: this.pose.z, yaw, far: Math.round(far * 100) / 100 };
+  }
+  /** Getting up takes him a step on; the picture has him there already. */
+  private sliding(now: number) {
+    if (!this.slip) return;
+    const t = now - this.slip.tick, { x, z, yaw, far } = this.slip;
+    if (t >= ITEMS.slipTicks + STRIKE_OUT) { this.slip = undefined; return; }
+    if (this.stunned <= 0) return;
+    const k = Math.min(1, t / (ITEMS.slipTicks - 5)) * far;
+    Object.assign(this.pose, { x: x - Math.sin(yaw) * k, z: z - Math.cos(yaw) * k, yaw });
+  }
+  private shutDoors: string[] = [];
+
   stun(ticks: number, why: 'fuse' | 'slip' = 'fuse') {
     if (this.busy || this.stunned > 0) return false;
     this.stunned = ticks;
-    if (why === 'slip') this.sayFrom(this.pools.slip, this.lastTick, 'urgent');
+    if (why === 'slip') { this.fall(); this.sayFrom(this.pools.slip, this.lastTick, 'urgent'); }
     else this.say('F1', this.lastTick, 0, 'urgent');
     return true;
   }
@@ -822,18 +849,50 @@ export class Sebi {
     const wrap = this.lectured.get(player.character) === world.round.act;
     if (CATCH_SLAP.on && !this.slapless && world.round.act < 3 && !this.sweep) {
       const now = world.round.elapsed;
-      this.slap = { player, tick: now, wrap, line };
+      this.slap = { player, tick: now, wrap, line, ticks: CATCH_SLAP.ticks };
       this.smack = { victim: player.character, tick: now };
       this.holding = true;
       this.path = [];
       this.pose.yaw = Math.atan2(-(player.x - this.pose.x), -(player.z - this.pose.z));
       return;
     }
+    // M-067: from 16 °C on his attack, then the same as ever.
+    if (CATCH_SLAP.on && !this.slapless && world.round.act === 3) {
+      const now = world.round.elapsed, doomed = this.lockup.doomed(player.character) && !world.chance;
+      this.pose.yaw = Math.atan2(-(player.x - this.pose.x), -(player.z - this.pose.z));
+      this.slap = { player, tick: now, wrap: false, line, ticks: STRIKE.ticks, doomed };
+      this.smack = { victim: player.character, tick: now, strike: !doomed && this.pullable(player, world.closed) || { kind: 'scratch' } };
+      this.holding = true;
+      this.path = [];
+      return;
+    }
     if (line) this.say(line, world.round.elapsed, 0, 'urgent');
+    this.keep(player, world, wrap);
+  }
+  /** M-067: the arm pull, when there is floor for it the way he goes with them; undefined: something else. */
+  private pullable(player: Player, closed: string[]): Strike | undefined {
+    if (this.random() >= STRIKE.share) return undefined;
+    const way = (inRed(this.pose) ? route(this.pose, redPoints.entry) : this.wayBack()).find((p) => Math.hypot(p.x - this.pose.x, p.z - this.pose.z) > .4);
+    if (!way) return undefined;
+    const x = way.x - this.pose.x, z = way.z - this.pose.z, yaw = Math.atan2(-x, -z), from = Math.atan2(-(this.pose.x - player.x), -(this.pose.z - player.z));
+    if (Math.abs(Math.atan2(Math.sin(yaw - from), Math.cos(yaw - from))) > STRIKE.turn) return undefined;
+    // His clip starts .3 m past the middle, theirs .7 m before it.
+    const at = { x: this.pose.x + Math.sin(yaw) * .3, z: this.pose.z + Math.cos(yaw) * .3 };
+    if (freeAlong(at, yaw, STRIKE.free, closed) < STRIKE.free || freeAlong(at, yaw + Math.PI, .75, closed) < .75) return undefined;
+    return { kind: 'pull', ...at, yaw };
+  }
+  /** M-067: one of M-033's scares shows this catch: no attack over it. */
+  spareStrike() {
+    if (!this.slap || !this.smack?.strike) return;
+    this.smack = undefined;
+    this.slap.ticks = 0;
+  }
+  /** What becomes of whom he has. */
+  private keep(player: Player, world: World, wrap: boolean) {
     // M-055: from 16 °C on, Baia 2; for who has had it, the end.
     if (world.round.act === 3) {
       const doomed = this.lockup.doomed(player.character);
-      if (doomed && !world.chance) { this.lose([player.character]); this.resume(world); return; }
+      if (doomed && !world.chance) { this.holding = false; this.lose([player.character]); this.resume(world); return; }
       if (doomed) this.released.push({ character: player.character, outcome: 'chance', asked: false, perfect: false });
       this.forgiven = doomed;
       this.grab(player);
@@ -857,7 +916,8 @@ export class Sebi {
     const { player, wrap, line, flip } = this.slap!;
     this.slap = undefined;
     if (line && !flip) this.say(line, world.round.elapsed, 0, 'urgent');
-    if (wrap) this.wrap(player, world);
+    if (world.round.act === 3 && !flip) this.keep(player, world, false);
+    else if (wrap) this.wrap(player, world);
     else if (!flip) this.grab(player);
     if (!flip) return;
     this.flip(flip.spots, world.players);
@@ -866,6 +926,8 @@ export class Sebi {
   }
   /** Whom he is slapping. */
   get slapping() { return this.slap?.player.character; }
+  /** M-067: whom he is about to keep for good. */
+  get dooming() { return this.slap?.doomed ? this.slap.player.character : undefined; }
 
   /** M-028: everyone he caught since the last call (the ear or the cap's sweater; not a lecture someone asked for). */
   private caught: Character[] = [];
@@ -1255,7 +1317,7 @@ export class Sebi {
       this.cycle = 'calm';
       return;
     }
-    this.slap = this.smack = undefined;
+    this.slap = this.smack = this.slip = undefined;
     this.resumeThermostat = false;
     this.held = this.guard = undefined;
     this.lockup.clear(this.lastTick);
@@ -1287,7 +1349,7 @@ export class Sebi {
   /** M-032: the group went up a floor. Whatever he was doing ends; he is a floor below and gets here in `ticks`,
    *  hunting. */
   follow(ticks: number = STAIRS.followTicks) {
-    this.sweep = this.held = this.pen = this.guard = this.slap = this.smack = undefined;
+    this.sweep = this.held = this.pen = this.guard = this.slap = this.smack = this.slip = undefined;
     this.lockup.clear(this.lastTick);
     this.warned = this.blocked = this.shaken = false;
     this.resumeThermostat = this.holding = this.brewing = this.called = false;
@@ -1848,12 +1910,13 @@ export class Sebi {
     const now = round.elapsed;
     this.act = round.act;
     this.lastTick = round.elapsed;
+    this.shutDoors = closed;
     this.locked = world.locked ?? [];
     this.barred = world.barred ?? [];
     // M-061: both stand still.
-    if (this.smack && now - this.smack.tick >= CATCH_CLIP_TICKS) this.smack = undefined;
+    if (this.smack && now - this.smack.tick >= (this.smack.strike ? STRIKE.ticks + STRIKE_OUT : CATCH_CLIP_TICKS)) this.smack = undefined;
     if (this.slap) {
-      if (now - this.slap.tick < CATCH_SLAP.ticks) return;
+      if (now - this.slap.tick < this.slap.ticks) return;
       this.slapped(world);
     }
     // M-055: out of the light, he hunts whoever held it.
@@ -1867,6 +1930,7 @@ export class Sebi {
     }
     if (round.act === 3) this.lit(world);
     // M-027: stunned (the fuse, the window trap): he stands where he is; the world goes on around him.
+    this.sliding(now);
     if (this.stunned > 0) { this.stunned--; this.sayQueued(now); return; }
     if (this.shaken) { this.shaken = false; this.resume(world); }
     if (this.state === 'Stare' && --this.stare <= 0) {
@@ -2085,7 +2149,7 @@ export class Sebi {
       ...(this.pen && this.locked.includes(this.pen) ? { shut: this.pen } : {}), ...(this.bang.tick ? { bang: this.bang.tick } : {}),
       moving: this.path.length > 0 && !this.blocked && this.stunned <= 0 || stairs && here, alerts: this.alerts, speed: this.speed, nextAlert: this.nextAlert,
       visits: this.visits, seen: [...this.seen], ejections: this.ejections, lectures: this.lectures, target: this.target,
-      ...(this.smack ? { slap: { ...this.smack } } : {}), ...(check ? { check } : {}), ...(this.line ? { say: this.line } : {}),
+      ...(this.smack ? { slap: { ...this.smack } } : {}), ...(this.slip ? { slip: this.slip } : {}), ...(check ? { check } : {}), ...(this.line ? { say: this.line } : {}),
       ...(this.lure && this.state === 'Distracted' ? { lure: { kind: this.lure.kind, id: this.lure.id } } : {}),
       ...(this.reading ? { left: Math.ceil(this.remaining / HZ) } : {}),
       cycle: { phase: this.cycle, left: Math.ceil(this.cycleLeft / HZ) },

@@ -998,7 +998,8 @@ export class Room {
     const released = this.sebi?.takeReleased() ?? [];
     for (const character of this.sebi?.takeCaught() ?? []) {
       this.catches.set(character, (this.catches.get(character) ?? 0) + 1);
-      if (this.round.act === 3) this.scares.caught(character, released.some((r) => r.character === character && r.outcome === 'ghost'), this.stage());
+      // M-067: his face there, or he himself: not his attack over it.
+      if (this.round.act === 3 && this.scares.caught(character, this.sebi?.dooming === character || released.some((r) => r.character === character && r.outcome === 'ghost'), this.stage())) this.sebi?.spareStrike();
     }
     if (this.sebi && this.ejects) {
       const stage = this.stage();

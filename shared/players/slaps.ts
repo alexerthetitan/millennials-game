@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { moveClips } from '../characters/moves.ts';
 import type { Character } from '../constants.ts';
 import type { SlapSide } from './slap/table.ts';
 
@@ -54,10 +55,18 @@ function fetchClips(url: string) {
 
 export const slapClip = (side: SlapSide, to?: Character) => side === 'face' ? to ? `SlapFace_${to}` : 'SlapFaceHit' : to ? `SlapBack_${to}` : 'SlapBackHit';
 
+/** M-067: from the new motion files: his attacks from 16 °C on, his fall. Without them there is only the slap. */
+export const pullClip = (who: Character) => `Pull_${who[0].toUpperCase()}${who.slice(1)}`, PULLED_CLIP = 'PullVictim', SCRATCH_CLIP = 'Scratch', SLIP_CLIP = 'SlipFallGetUp';
+const MORE = /^(Pull|Scratch$|SlipFallGetUp$)/;
+const catches = async (who: Catcher): Promise<SlapClips> => {
+  const [slap, moves] = await Promise.all([fetchClips(CATCH_FILES[who]), moveClips(who)]);
+  return new Map([...slap, ...readClips(moves.filter((clip) => MORE.test(clip.name)))]);
+};
+
 /** One round's: who has theirs. */
 export const createSlapClips = (load = (who: Character) => fetchClips(SLAP_FILES[who])) => createClips<Character>(load, 'no slap clips, nobody slaps with them');
 /** M-061. `failed`: one of them is not coming: this round's catches go without the slap. */
-export const createCatchClips = (failed: () => void, load = (who: Catcher) => fetchClips(CATCH_FILES[who])) => createClips<Catcher>(load, 'no catch clip, he catches without a slap', failed);
+export const createCatchClips = (failed: () => void, load = catches) => createClips<Catcher>(load, 'no catch clip, he catches without a slap', failed);
 
 function createClips<Who extends string>(load: (who: Who) => Promise<SlapClips>, without: string, failed?: () => void) {
   const have = new Map<Who, SlapClips>(), asked = new Set<Who>();

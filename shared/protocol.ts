@@ -10,6 +10,7 @@ import type { SlapSide } from './players/slap/table.ts';
 import type { ActKind } from './players/acts.ts';
 
 export interface Intent { x: number; z: number; yaw: number }
+export type Strike = { kind: 'scratch' } | ({ kind: 'pull' } & Intent);
 export interface Player extends Intent {
   ack?: number;
   character: Character;
@@ -480,7 +481,11 @@ export interface SebiSnapshot extends Intent {
   moving: boolean;
   seen: Character[];
   /** M-061: he slaps `victim`, whom he caught at `tick`: until both clips have ended (`held` goes on to the ear before that). */
-  slap?: { victim: Character; tick: number };
+  slap?: { victim: Character; tick: number;
+    /** M-067: from 16 °C on: he scratches, or pulls them by the arm: `x`, `z`, `yaw`: where both clips stand, and the way out. */
+    strike?: Strike };
+  /** M-067: he slipped on the oil at `tick`, standing there; getting up takes him `far` metres on. For the picture only. */
+  slip?: { tick: number; x: number; z: number; yaw: number; far: number };
   /** The hiding spot he is walking to or checking: `warn` is the second before everyone inside must hold their breath. */
   check?: { spot: string; phase: 'coming' | 'warn' | 'hold' };
   /** His latest voice line (id from the voice manifest) and its running number, so each is played once. */

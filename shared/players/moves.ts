@@ -138,7 +138,8 @@ export function doing(player: Player, state: Pick<Snapshot, 'vote' | 'phase' | '
   const carry = !!player.carrying, act = acting(player, state), reach = !act && (!!player.valve || !!player.exiting), { sebi } = state;
   const lecture = player.held === 'lecture', ear = player.held === 'ear';
   const voting = !!state.vote && !state.vote.result && state.vote.left > 0;
-  const scared = !voting && state.phase === 'playing' && state.act === 3 && player.connected && !player.held && !carry && !player.hidden
+  const attacked = player.held === 'slap' && sebi?.slap?.victim === player.character && sebi.slap.strike?.kind === 'scratch';
+  const scared = attacked || !voting && state.phase === 'playing' && state.act === 3 && player.connected && !player.held && !carry && !player.hidden
     && !!sebi && !sebi.away && (sebi.cycle?.phase === 'hunt' || sebi.state === 'EjectPlayer') && Math.hypot(sebi.x - player.x, sebi.z - player.z) < SCARY;
   const mood: Mood = scared || act || !player.connected || ear || reach || carry ? 'still' : lecture ? 'lecture' : voting ? 'vote' : 'calm';
   return { mood, base: lecture ? 'Idle02' : 'Idle01', carry, reach, ear, chased: isChased(player, sebi), scared, ...(act ? { act } : {}) };
