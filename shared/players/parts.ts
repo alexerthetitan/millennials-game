@@ -2,12 +2,12 @@
 // how each is drawn. outfit() right after a model is loaded, before dress().
 import * as THREE from 'three';
 
-/** Inside the head: casts no shadow and never makes the outline. */
+/** Inside the head, or the hair's second drawing: casts no shadow and never makes the outline. */
 const INSIDE = /_(Eye|Mouth)\b/;
 /** Not Adiță's (the win scene's), which is made for a hard edge. */
 const HAIR = /^(Klax|Alex|Marica|Rada)_Hair(Curls)?\b/, MOUTH = /_Mouth\b/;
 const nameOf = (mesh: THREE.Mesh) => (mesh.material as THREE.Material).name;
-export const isInside = (mesh: THREE.Mesh) => INSIDE.test(nameOf(mesh));
+export const isInside = (mesh: THREE.Mesh) => !!mesh.userData.twin || INSIDE.test(nameOf(mesh));
 export const isMouth = (material: THREE.Material) => MOUTH.test(material.name);
 
 /** The phones' shadows: three has one material for everybody's, and would look its shader up again wherever the number of
@@ -21,7 +21,7 @@ function shade(mesh: THREE.Mesh) {
 }
 
 export function outfit(model: THREE.Object3D) {
-  const worn = new Set<THREE.Material>();
+  const worn = new Set<THREE.Material>(), hair: THREE.Mesh[] = [];
   model.traverse((o) => {
     const mesh = o as THREE.Mesh;
     if (!mesh.isMesh) return;
@@ -32,9 +32,22 @@ export function outfit(model: THREE.Object3D) {
     worn.add(material);
     mesh.castShadow = !isInside(mesh);
     if (!mesh.castShadow) mesh.userData.noCast = true;
-    // The hair ends softly; with a hard cut a line shows where it meets the short sides. One pass, or both sides of it
-    // would be drawn in two with a change of shader each.
-    if (HAIR.test(material.name)) Object.assign(material, { transparent: true, alphaTest: .04, depthWrite: true, side: THREE.DoubleSide, forceSinglePass: true });
+    // The hair ends softly; with a hard cut a line shows where it meets the short sides.
+    if (HAIR.test(material.name)) hair.push(mesh);
     else if (mesh.castShadow) mesh.customDepthMaterial = shade(mesh);
   });
+  // Its inside first, then its outside: in one go the thin edge of a fringe hides the hair behind it, and the wall shows through as a
+  // light line. three would do both with one material by changing its shader twice a frame; two meshes cost only the drawing.
+  // Same place, so three draws the older one first.
+  for (const mesh of hair) {
+    const material = mesh.material as THREE.MeshStandardMaterial;
+    Object.assign(material, { transparent: true, alphaTest: .04, depthWrite: true, side: THREE.BackSide, shadowSide: THREE.DoubleSide });
+    const twin = mesh.clone();
+    twin.material = material.clone();
+    twin.material.side = THREE.FrontSide;
+    twin.name += '_outside';
+    twin.castShadow = false;
+    Object.assign(twin.userData, { twin: true, noCast: true });
+    mesh.parent!.add(twin);
+  }
 }

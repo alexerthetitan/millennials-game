@@ -63,9 +63,13 @@ test('M-071: hair is soft, eyes and mouth cast nothing, no two meshes share a ma
     const named = (part: RegExp) => meshes.filter((m) => part.test((m.material as THREE.Material).name));
     assert.equal(new Set(meshes.map((m) => m.material)).size, meshes.length, who);
     const hair = named(/Hair/);
-    assert.equal(hair.length, who === 'rada' ? 2 : 1);
-    for (const { material } of hair as { material: THREE.Material }[]) assert.deepEqual([material.transparent, material.alphaTest, material.depthWrite, material.side], [true, .04, true, THREE.DoubleSide]);
-    assert.equal(meshes.filter(isInside).length, 2, `${who}: the eyes and the mouth`);
+    assert.equal(hair.length, who === 'rada' ? 4 : 2, 'each hair twice: its inside, then its outside');
+    for (const twin of hair.filter((m) => m.userData.twin)) {
+      const inside = hair.find((m) => !m.userData.twin && m.geometry === twin.geometry)!;
+      assert.ok(inside.id < twin.id && (inside.material as THREE.Material).side === THREE.BackSide && (twin.material as THREE.Material).side === THREE.FrontSide);
+    }
+    for (const { material } of hair as { material: THREE.Material }[]) assert.deepEqual([material.transparent, material.alphaTest, material.depthWrite], [true, .04, true]);
+    assert.equal(meshes.filter((m) => isInside(m) && !m.userData.twin).length, 2, `${who}: the eyes and the mouth`);
     for (const mesh of meshes) assert.equal(mesh.castShadow, !isInside(mesh));
 
     const value = (name: string) => meshes.flatMap((m) => m.morphTargetDictionary?.[name] === undefined ? [] : [m.morphTargetInfluences![m.morphTargetDictionary[name]]]);

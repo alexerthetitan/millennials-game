@@ -1,5 +1,5 @@
 // M-037, M-038, M-071: the players' models (and Adiță, passed out, for the TV). Reads Xer's exports (read-only) and writes
-//   shared/players/{tv,phone}/<id>.glb   M-071: every triangle and shape of Players-M071 and its pictures at their own size; of the clips the
+//   shared/players/{tv,phone}/<id>.glb   M-071: every triangle and shape of Players-M071 and its pictures (the TV's clothes at 1024); of the clips the
 //                                   ones the game plays (PLAYED) and the hands' (Hand*, the fingers of their own side only). On the TV a 192 px
 //                                   glow map per material too: their own colours with black lifted and white held down, for the
 //                                   night cameras (its strength is 0 in the file, the round sets it)
@@ -44,8 +44,10 @@ const ADITA = join(SRC, 'Cutscene-M037', 'models', 'Adita_PassedOut.glb');
 const PLAYED = ['Idle01', 'Idle02', 'IdleF01', 'Walk', 'Run', 'TurnLeft', 'TurnRight', 'MxPoint1', 'MxArgue1', 'MxNo', 'MxShrug', 'MxDisappointed'];
 const HANDS = ['Open', 'Grip', 'Fist', 'Pinch', 'Press'].flatMap((name) => [`Hand${name}_L`, `Hand${name}_R`]);
 const FINGER = /^(Left|Right)(Index|Middle|Ring|Little|Thumb)(Proximal|Intermediate|Distal)$/;
-/** Longest side of a picture of the clothes, when a file is too big (never the face). */
-const CLOTHES = Number(process.env.CLOTHES ?? 4096);
+/** Longest side of a picture of the clothes and arms: on the TV the faces take the room (9 MB a file). */
+const CLOTHES = phone ? 4096 : 1024;
+/** Marică's jacket has the most shapes: his plain white shirt and, on the TV, his hair give way. */
+const SMALLER = { Marica_Tee: 512, ...!phone && { Marica_Hair: 1024 } };
 
 const work = mkdtempSync(join(tmpdir(), 'players-pack-'));
 let n = 0;
@@ -64,13 +66,14 @@ function glow(texture) {
   execFileSync('ffmpeg', ['-v', 'error', '-y', ...raw, '-s', `${size}x${size}`, '-i', '-', output], { input: pixels });
   return readFileSync(output);
 }
-/** One picture → KTX2 (ETC1S, mipmapped). `kind`: colour (sRGB), data (roughness: linear) or normal. */
+/** One picture → KTX2 (ETC1S, mipmapped). `kind`: colour (sRGB), data (roughness: linear), normal, or face (sRGB as UASTC: ETC1S
+ *  leaves blue-grey blotches on skin, M-031). */
 function basis(texture, kind = 'colour', most = 4096) {
   const input = join(work, `in${n}.${texture.getMimeType() === 'image/png' ? 'png' : 'jpg'}`), output = join(work, `out${n++}.ktx2`);
   writeFileSync(input, Buffer.from(texture.getImage()));
   const [w, h] = texture.getSize(), scale = Math.min(1, most / Math.max(w, h)), four = (v) => String(Math.max(4, Math.round(v * scale / 4) * 4));
-  execFileSync('basisu', ['-ktx2', '-mipmap', '-comp_level', '2', '-q', '200', ...scale < 1 ? ['-resample', four(w), four(h)] : [], '-output_file', output,
-    ...kind === 'colour' ? [] : ['-linear'], ...kind === 'normal' ? ['-normal_map'] : [], input], { stdio: 'pipe' });
+  execFileSync('basisu', ['-ktx2', '-mipmap', ...kind === 'face' ? ['-uastc', '-uastc_level', '2', '-uastc_rdo_l', '1.5'] : ['-comp_level', '2', '-q', '200'], ...scale < 1 ? ['-resample', four(w), four(h)] : [], '-output_file', output,
+    ...kind === 'colour' || kind === 'face' ? [] : ['-linear'], ...kind === 'normal' ? ['-normal_map'] : [], input], { stdio: 'pipe' });
   texture.setImage(readFileSync(output)).setMimeType('image/ktx2').setURI('');
 }
 
@@ -196,15 +199,19 @@ async function model(id) {
   }
   const names = root.listAnimations().map((clip) => clip.getName()), missing = [...PLAYED, ...HANDS].filter((name) => !names.includes(name));
   if (missing.length) throw new Error(`${id}: no ${missing}`);
-  const kinds = new Map(), worn = new Set();
+  const kinds = new Map(), worn = new Set(), smaller = new Map();
   for (const m of root.listMaterials()) {
     if (m.getNormalTexture()) kinds.set(m.getNormalTexture(), 'normal');
     if (m.getMetallicRoughnessTexture()) kinds.set(m.getMetallicRoughnessTexture(), 'data');
     if (!/Face|Eye|Mouth|Hair|Hands/.test(m.getName())) for (const t of [m.getBaseColorTexture(), m.getNormalTexture(), m.getMetallicRoughnessTexture()]) worn.add(t);
     const colour = m.getBaseColorTexture();
+    if (SMALLER[m.getName()]) smaller.set(colour, SMALLER[m.getName()]);
+    if (/_Face/.test(m.getName())) kinds.set(colour, 'face');
+    // Its highlight was meant weaker (the specular strength left out above): at the hairline it made a light line.
+    if (/_Hair/.test(m.getName())) m.setRoughnessFactor(.9);
     if (!phone && colour && !/Mouth/.test(m.getName())) m.setEmissiveTexture(doc.createTexture(colour.getName() + '_glow').setImage(glow(colour)).setMimeType('image/png'));
   }
-  for (const texture of root.listTextures()) basis(texture, kinds.get(texture), worn.has(texture) ? CLOTHES : 4096);
+  for (const texture of root.listTextures()) basis(texture, kinds.get(texture), smaller.get(texture) ?? (worn.has(texture) ? CLOTHES : 4096));
   doc.createExtension(KHRTextureBasisu).setRequired(true);
   await doc.transform(resample({ ready: MeshoptEncoder.ready, tolerance: 1e-4 }), prune({ keepLeaves: true, keepAttributes: true }), dedup({ propertyTypes: ['Accessor', 'Texture'] }), meshopt({ encoder: MeshoptEncoder, level: 'high' }));
   if (count(root) !== before) throw new Error(`${id}: the model changed\n${before}\n${count(root)}`);
