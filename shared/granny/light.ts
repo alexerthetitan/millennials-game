@@ -1,6 +1,6 @@
 // M-049: the light on Bunica and her things: her lamp, her TV, her candle and the phone's torch, as numbers in her own
 // materials. Real lamps would make every material of the flat compile again. The same sum runs on WebGL (here) and on the
-// WebGPU wall (host/gpu/granny.ts).
+// WebGPU wall (shared/gpu/granny.ts).
 import * as THREE from 'three';
 import { TORCH_TINT } from '../level/look.ts';
 import { TORCH } from '../level/model.ts';

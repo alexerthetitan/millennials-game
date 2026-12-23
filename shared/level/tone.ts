@@ -1,7 +1,7 @@
 // M-040: tone mapping of the WebGL pages (the phones, and the TV without WebGPU). Acts 1-2 use AgX at the reference
 // pictures' exposure; act 3 and `?look=old` keep what each page had (none on phones, ACES on the TV). Both live in one
 // shader, three's empty CustomToneMapping, and the sign of the exposure picks: the flip compiles nothing.
-// The WebGPU wall does the same in host/gpu/wall.ts.
+// The WebGPU wall does the same in shared/gpu/wall.ts.
 import * as THREE from 'three';
 import { EXPOSURE, TONE } from './look.ts';
 

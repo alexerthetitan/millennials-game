@@ -82,7 +82,7 @@ test('play has a single action, no reticle and no target label, and a top temper
   assert.equal(play.match(/<div id="spirit"[\s\S]*?\n    <\/div>/)![0].match(/<button /g)?.length, 5, 'the ghost panel');
   assert.match(play, /id="use" disabled/);
   assert.doesNotMatch(play, /id="target"/, 'M-018 replaced the action label with an outline');
-  assert.match(play, /createOutline\(targetShapes\(\)\)/);
+  assert.match(play, /createOutline\(targetShapes\(\), look3d\?\.rim\)/);
   assert.doesNotMatch(play, /reticle/);
   assert.match(rule('.temperature'), /left: 50%/);
   assert.match(rule('.temperature'), /var\(--top\)/);

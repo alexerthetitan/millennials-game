@@ -17,11 +17,20 @@ interface Attachable {
   useClothes?(profile: Profile): Promise<void>;
 }
 
+/** The studio around the lit materials (people, things) on WebGL. */
+export function studio(renderer: THREE.WebGLRenderer) {
+  const pmrem = new THREE.PMREMGenerator(renderer), { texture } = pmrem.fromScene(new RoomEnvironment(), .04);
+  pmrem.dispose();
+  return texture;
+}
+
 /** `prepare`: run once the model is attached, before the loading bar goes (the TV compiles its shaders and draws
  *  its first full frame there, so the freeze is behind the bar, not in the round). `bar: false` (phones, M-030
- *  step 11): no bar over the round's HUD; the loading screen showed the progress, and loaded the flat ahead. */
+ *  step 11): no bar over the round's HUD; the loading screen showed the progress, and loaded the flat ahead. `cover`: the bar shows
+ *  all the same while `prepare` runs (a laptop's page stands still then). `eyes`: a laptop player's detailed flat (model.ts).
+ *  `gone`: the round was left, nothing is made for it any more. */
 export function startApartment(profile: Profile, renderer: ThreeRenderer, world: Attachable, host: HTMLElement,
-  kit?: TvKit, prepare?: () => Promise<void>, { bar: showBar = true } = {}) {
+  kit?: TvKit, prepare?: () => Promise<void>, { bar: showBar = true, cover = false, eyes = false, gone = (): boolean => false } = {}) {
   const sources = apartmentSources(profile);
   if (!sources) return Promise.resolve(undefined);
   const preloaded = takePreloaded(sources);
@@ -31,21 +40,18 @@ export function startApartment(profile: Profile, renderer: ThreeRenderer, world:
   bar.setAttribute('aria-label', controls.loadingApartment);
   bar.innerHTML = `<span>${controls.loadingApartment}</span><i></i>`;
   const fill = bar.querySelector('i')!;
-  if (showBar && !preloaded) host.append(bar);
+  if (showBar && !preloaded || cover) host.append(bar);
   const progress = (done: number) => {
     fill.style.width = `${Math.round(done * 100)}%`;
     bar.setAttribute('aria-valuenow', String(Math.round(done * 100)));
   };
-  const load = () => loadApartment(profile, sources, renderer, progress, kit);
+  const load = () => loadApartment(profile, sources, renderer, progress, kit, { eyes });
   return (preloaded ? preloaded.catch(load) : load()).then(async (model) => {
+    if (gone()) { model.dispose(); return undefined; }
     let environment: THREE.Texture | undefined;
     if (profile === 'tv') {
       if (kit) environment = kit.environment(renderer);
-      else {
-        const pmrem = new THREE.PMREMGenerator(renderer as THREE.WebGLRenderer);
-        environment = pmrem.fromScene(new RoomEnvironment(), .04).texture;
-        pmrem.dispose();
-      }
+      else environment = studio(renderer as THREE.WebGLRenderer);
     }
     // M-021: per-room reflections from the baked rooms themselves (phones: glossy surfaces only, step 6).
     model.useProbes(renderer, environment, new THREE.Color(DAYLIGHT));
@@ -54,6 +60,7 @@ export function startApartment(profile: Profile, renderer: ThreeRenderer, world:
     // download does not hold the round (the capsules play on, a model comes in when it arrives).
     await Promise.race([Promise.all([world.useSebi?.(profile, renderer, sources.transcoder),
       world.usePlayers?.(profile, renderer, sources.transcoder), world.useClothes?.(profile)]), new Promise((done) => setTimeout(done, MODELS_WAIT_MS))]);
+    if (cover) progress(1);
     if (prepare) {
       try { await prepare(); } catch (error) { console.warn('apartment: prepare failed', error); }
     }

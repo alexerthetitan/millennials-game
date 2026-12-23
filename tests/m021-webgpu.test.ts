@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
-import { cpuProbe, effectsOf, GPU_PROBE_MS, pickBackend } from '../host/quality.ts';
+import { cpuProbe, effectsOf, GPU_PROBE_MS, pickBackend } from '../shared/quality.ts';
 
 const root = new URL('..', import.meta.url).pathname;
 
@@ -14,18 +14,20 @@ function sources(dir: string): string[] {
   });
 }
 
-test('phones never load three/webgpu: only host/ imports it for real, shared/ only as types', () => {
-  for (const file of [...sources('client'), ...sources('shared')]) {
+test('phones never load three/webgpu: only shared/gpu/ imports it for real, and that folder is only ever loaded on demand', () => {
+  for (const file of [...sources('client'), ...sources('host'), ...sources('shared')].filter((name) => !name.startsWith('shared/gpu/'))) {
     const text = readFileSync(join(root, file), 'utf8');
     for (const line of text.split('\n').filter((l) => l.includes("'three/webgpu'") || l.includes("'three/tsl'"))) {
       assert.match(line, /^import type /, `${file}: ${line}`);
     }
+    // M-062: the laptops share the TV's WebGPU code: `import('…/gpu/…')`, never at the top of a file.
+    for (const line of text.split('\n').filter((l) => /\bfrom '[^']*\/gpu\//.test(l))) assert.match(line, /^import type /, `${file}: ${line}`);
   }
 });
 
 test('the TV picks WebGPU lazily, with the WebGL 2 path as the fallback', () => {
   const monitor = readFileSync(join(root, 'host/monitor.ts'), 'utf8');
-  assert.ok(/import\('\.\/gpu\/wall\.ts'\)/.test(monitor) && /import\('\.\/gpu\/kit\.ts'\)/.test(monitor), 'dynamic imports');
+  assert.ok(/import\('\.\.\/shared\/gpu\/wall\.ts'\)/.test(monitor) && /import\('\.\.\/shared\/gpu\/kit\.ts'\)/.test(monitor), 'dynamic imports');
   assert.ok(!/^import .*gpu\//m.test(monitor), 'no static import of the WebGPU code');
   assert.ok(monitor.includes('isWebGPUBackend'), "three's own WebGL backend inside WebGPURenderer is refused");
 });

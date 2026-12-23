@@ -1,6 +1,6 @@
 import { blurGuard } from './blur.ts';
 import { helpButton, helpSheet } from './help.ts';
-import { PerspectiveCamera, WebGLRenderer } from 'three';
+import { WebGLRenderer } from 'three';
 import { COLORS, EYE_HEIGHT, ROUND, TICK_MS, type Character } from '../shared/constants.ts';
 import type { Connection } from '../shared/connection.ts';
 import { metrics } from '../shared/metrics.ts';
@@ -28,11 +28,11 @@ import { pollCard } from './poll.ts';
 import type { Omen, PageView, Shade, Snapshot } from '../shared/protocol.ts';
 import { caught, controls, desktop as keyboard, hiding, itemNames, lockup, monitor, notebook, redDoor, ro, roomNames, stairwell } from '../shared/strings.ro.ts';
 import { createWorld } from '../shared/world.ts';
-import { startApartment } from '../shared/level/loading.ts';
+import { startApartment, studio } from '../shared/level/loading.ts';
 import { tone, useTone } from '../shared/level/tone.ts';
 import { createHand } from './hand.ts';
 import { createSweater } from './sweater.ts';
-import { createLighter, LIGHTER } from './lighter.ts';
+import { createLighter, createPace, LIGHTER } from './lighter.ts';
 import { DETAIL, GLOSS } from '../shared/level/look.ts';
 import { itemIcons } from '../shared/items/models.ts';
 import { ACTS, HABIT, HZ, ITEMS, LOCKUP, NOTEBOOK, RAINBOW, REDROOM, RUN } from '../shared/constants.ts';
@@ -47,6 +47,10 @@ import { createGrannySound } from '../shared/granny/sound.ts';
 import { createVoice } from '../shared/voice.ts';
 import { lateness } from '../shared/late.ts';
 import { settings, type Device } from './device.ts';
+import { createCamera, createStage, dropStage, fullRatio, takeStage } from './stage.ts';
+import { closeGpu, failed, gpu, tooSlow } from './graphics.ts';
+import type { ThreeRenderer } from '../shared/level/model.ts';
+import { hook } from '../shared/hooks.ts';
 import { cues } from '../shared/cues.ts';
 import { audio, createChase, play as sound, preload } from '../shared/sound.ts';
 import { chaseLevel } from '../shared/chase.ts';
@@ -70,7 +74,9 @@ async function landscape() {
 }
 
 /** `quit`: the menu's "Ieși din cameră" (M-030), handled by the page (main.ts). */
-export function play(app: HTMLElement, socket: Connection, me: Character, first: Snapshot, kind: Device = 'phone', quit?: () => void, adita?: AditaShow) {
+export function play(app: HTMLElement, socket: Connection, me: Character, first: Snapshot, kind: Device = 'phone', quit?: () => void, adita?: AditaShow, full = false) {
+  // M-062: `full`: the TV's files and lit materials (graphics.ts), seen by a player: torch, mirrors, outlines.
+  const files = full ? 'tv' : 'phone';
   if (adita) first = adita.filter(first);
   // M-023: a laptop or PC player. Same page, same messages; keyboard and mouse instead of joystick and USE button.
   const desktop = kind === 'desktop';
@@ -210,7 +216,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   dropIt.onclick = () => { if (picked !== undefined) discard(picked); };
   bag.append(dropIt);
   let bagIcons: Map<ItemKind, string> | undefined;
-  void itemIcons().then((icons) => { if (disposed) return; bagIcons = icons; drawBag(); });
+  void itemIcons(files).then((icons) => { if (disposed) return; bagIcons = icons; drawBag(); });
   function drawBag() {
     slots.forEach((button, i) => {
       const kind = pocket[i];
@@ -330,20 +336,28 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let lostTouches = 0;
   const stats = metrics(root, socket, desktop ? undefined : () => lostTouches);
   const clock = timeline(first);
-  const camera = new PerspectiveCamera(66, 1, .035, 24);
   const controller = new AbortController();
   let disposed = false;
+  // M-062: a laptop's flat is drawn by WebGPU where there is one (`eyes`), on a canvas under this one; `renderer` then only draws
+  // the hand, the sweater and the blood.
+  const eyes = full ? gpu() : undefined;
   let renderer: WebGLRenderer;
   try {
-    renderer = new WebGLRenderer({ antialias: true, stencil: true }); // stencil: the target outline mask
+    renderer = new WebGLRenderer({ antialias: true, stencil: !eyes, alpha: !!eyes }); // stencil: the target outline mask
   } catch {
     root.textContent = controls.noGraphics;
     return { update() {}, pages() {}, dispose: () => leave() };
   }
   useTone(renderer, 'none');
   root.prepend(renderer.domElement);
-  if (import.meta.env?.DEV) (globalThis as { __renderer?: unknown }).__renderer = renderer;
-  const world = createWorld(false, first.players.map((p) => p.character));
+  if (eyes) { root.prepend(eyes.canvas); root.classList.add('two'); }
+  root.dataset.renderer = eyes ? 'webgpu' : 'webgl';
+  /** What draws the flat. */
+  const main: ThreeRenderer = eyes?.renderer ?? renderer, picture = eyes?.canvas ?? renderer.domElement;
+  // M-077: off again with the round, or it keeps the finished one in memory.
+  const unhook = import.meta.env?.DEV ? hook('__renderer', main) : undefined;
+  const stage = eyes && (takeStage(eyes) ?? createStage(eyes, first, me)), look3d = stage?.look;
+  const world = stage?.world ?? createWorld(false, first.players.map((p) => p.character), full), camera = stage?.camera ?? createCamera();
   /** M-033 B: the scares and false alarms that are for this phone alone. */
   const omens = createOmens(root, world, camera, blood);
   const omen = (it: Omen) => { if (online && !ghost) omens.tell(it); };
@@ -362,6 +376,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   // No answer within 4 s: reload, the saved token rejoins the seat. Never give up: every loss is handled the same
   // way, however many came before; only the reloads are spaced out (4 s, 8 s, ... 30 s) so a dying GPU cannot spin.
   let waiting: ReturnType<typeof setTimeout> | undefined;
+  /** The saved token brings the player back to the same seat. */
+  const giveUp = () => { failed(); location.reload(); };
   // A minute of steady frames: the GPU is fine again, the next loss starts from the short wait.
   let steady: ReturnType<typeof setTimeout> | undefined;
   const settle = () => {
@@ -369,15 +385,22 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     steady = setTimeout(() => sessionStorage.removeItem('contextReloads'), 60_000);
   };
   settle();
+  let losses = 0;
   renderer.domElement.addEventListener('webglcontextlost', (event) => {
     if (disposed) return;
     event.preventDefault();
+    // Only the hand's: three puts it back together itself.
+    if (eyes) return;
+    // M-062: the second time in one round, given back or not: the light picture.
+    if (full && losses++) { giveUp(); return; }
     root.dataset.context = 'lost';
     const reloads = Number(sessionStorage.getItem('contextReloads') ?? 0);
     clearTimeout(steady);
     clearTimeout(waiting);
     waiting = setTimeout(() => {
       sessionStorage.setItem('contextReloads', String(reloads + 1));
+      // M-062: the second loss in a row: the light picture.
+      if (full && reloads) failed();
       location.reload();
     }, Math.min(30_000, 4000 * 2 ** reloads));
   }, { signal: controller.signal });
@@ -385,11 +408,11 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     clearTimeout(waiting);
     root.dataset.context = 'restored';
     root.dataset.restores = String(Number(root.dataset.restores ?? 0) + 1);
-    if (disposed) return;
+    if (disposed || eyes) return;
     settle();
     // Not of a floor of the climb: the reflections stay for the rest of the round.
     world.undress();
-    world.model?.useProbes(renderer, undefined, new Color(latest.act === 3 ? NIGHT : DAYLIGHT), true);
+    world.model?.useProbes(renderer, full ? world.scene.environment = studio(renderer) : undefined, new Color(latest.act === 3 ? NIGHT : DAYLIGHT), true);
   }, { signal: controller.signal });
   // The 16 °C sting: static and its noise burst the moment the server says so, on every screen at once.
   // The audio context is made now (the join tap is still fresh), not at the sting: iOS would start it suspended
@@ -403,54 +426,71 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     void snow.play(ACTS.stingMs, calm);
   };
   socket.on('sting', sting);
-  let outline = createOutline(targetShapes());
+  let outline = createOutline(targetShapes(), look3d?.rim);
   world.scene.add(outline.mesh);
   // M-038: the player within reach, in their colour.
-  const people = createPeopleOutline((who) => world.bodyOf(who));
+  const people = stage?.people ?? createPeopleOutline((who) => world.bodyOf(who));
   // A model that came after prepare() (a slow connection): its outline and shaders now, not when somebody comes close.
   let prepared = false;
   let drunkTimer: ReturnType<typeof setTimeout> | undefined;
   world.onModel = (who, group) => {
     if (!prepared || disposed) return;
     if (who !== me) people.make(who);
-    void renderer.compileAsync(group, camera, world.scene);
+    if (!eyes) void renderer.compileAsync(group, camera, world.scene);
   };
-  camera.layers.enable(PEOPLE_LAYER);
+  if (!eyes) camera.layers.enable(PEOPLE_LAYER);
   // The realistic apartment loads in the background; its real meshes then become the outline shapes
   // (the blockout's stay for anything the model does not name).
   // Shaders (the probe reflections of step 6 included) compile behind the loading bar, not at first sight.
-  void startApartment('phone', renderer, world, root, undefined,
+  const overlay = async () => {
+    hand.compile(renderer);
+    wool.compile(renderer);
+    await blood.compile(renderer);
+  };
+  if (stage) prepared = true;
+  if (stage && !stage.done) root.append(stage.cover);
+  void (stage ? overlay().then(() => stage.ready) : startApartment(files, renderer, world, root, undefined,
     async () => {
-      hand.compile(renderer);
-      wool.compile(renderer);
-      await blood.compile(renderer);
+      await overlay();
       for (const player of latest.players) if (player.character !== me) people.make(player.character);
       prepared = true;
       await world.prepare(renderer, camera, null);
-    }, { bar: false }).then((model) => {
-    if (!model || disposed) return;
+    }, { bar: false, eyes: full })).then((model) => {
+    if (disposed) return;
+    // The detailed files did not come: the light ones, in the same seat.
+    if (!model && full && apartmentSources('phone')) { giveUp(); return; }
+    if (!model) return;
     flatShown = true;
+    shownAt = performance.now();
     world.scene.remove(outline.mesh);
     outline.dispose();
-    outline = createOutline(new Map([...targetShapes(), ...model.shapes, ...world.redShapes ?? [], ...world.stairShapes ?? [], ...world.heatShapes, ...world.propShapes]));
+    outline = createOutline(new Map([...targetShapes(), ...model.shapes, ...world.redShapes ?? [], ...world.stairShapes ?? [], ...world.heatShapes, ...world.propShapes]), look3d?.rim);
     world.scene.add(outline.mesh);
     aimed.key = undefined;
     // M-061: before he can catch anybody.
     world.useCatches(() => socket.emit('slapless'));
     // M-039: Adiță comes behind the round's first seconds, long before the front door opens.
-    const { transcoder } = apartmentSources('phone')!;
-    const drunk = async () => { if (!disposed) await adita?.load(transcoder, () => world.useAdita('phone', renderer, transcoder, camera)); };
+    const { transcoder } = apartmentSources(files)!;
+    const drunk = async () => { if (!disposed) await adita?.load(transcoder, () => world.useAdita(main, transcoder, eyes ? undefined : camera)); };
     // M-049: then Bunica; before him, and at once, on a phone that comes back while the others climb.
     const granny = async () => {
-      if (!disposed) await world.useGranny('phone', renderer, transcoder, camera).catch((error) => console.warn('granny: not on this phone, her chair stays empty', error));
+      if (!disposed) await world.useGranny(main, transcoder, eyes ? undefined : camera).catch((error) => console.warn('granny: not on this phone, her chair stays empty', error));
     };
     drunkTimer = setTimeout(() => { world.useSlaps(); void (latest.stairs ? granny().then(drunk) : drunk().then(granny)); }, latest.stairs ? 0 : ADITA_AFTER);
+  }, (error: unknown) => {
+    // The detailed flat came and would not go up: the light one, in the same seat.
+    console.warn('apartment: the round could not be built', error);
+    if (stage && !disposed) giveUp();
   });
   /** The realistic flat is drawn: the loading before it does not count as slow. */
-  let flatShown = false;
+  let flatShown = false, shownAt = 0;
   // M-040: slow for three seconds: the grain goes, then the shine, then pixels. Every round starts whole.
   DETAIL.value = GLOSS.value = 1;
-  const lighter = createLighter((step) => {
+  // M-062: a laptop with the detailed picture gives up pixels first, and the detail from the next round on.
+  // On WebGPU the reflections and the corner shadows go before the pixels.
+  const extra = eyes ? 1 : 0;
+  const paced = (step: number) => { if (look3d) look3d.whole = false; if (step > extra) resize(); root.dataset.lighter = String(step); };
+  const lighter = full ? createPace(LIGHTER.laptop.length + extra, paced, (steady) => { if (!steady) tooSlow(); root.dataset.lighter = steady ? 'steady' : 'light'; }) : createLighter((step) => {
     if (step === 1) DETAIL.value = 0;
     else if (step === 2) GLOSS.value = 0;
     else resize();
@@ -459,10 +499,13 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   function resize() {
     const { clientWidth: w, clientHeight: h } = root;
     if (!w || !h) return;
-    renderer.setPixelRatio(Math.min(LIGHTER.ratios[lighter.step - 3] ?? 1.5, devicePixelRatio));
+    const whole = fullRatio(), share = full ? LIGHTER.laptop[lighter.step - extra - 1] ?? 1 : 1;
+    const ratio = full ? whole * share : Math.min(LIGHTER.ratios[lighter.step - 3] ?? 1.5, devicePixelRatio);
+    renderer.setPixelRatio(ratio);
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+    look3d?.resize(Math.round(w * ratio), Math.round(h * ratio));
   }
   resize();
   const observer = new ResizeObserver(resize);
@@ -1059,18 +1102,22 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   receive(first);
   const guardBlur = blurGuard(root);
   const fabric = createSteps((spot, volume) => sound('plushSteps', volume, spot));
-  renderer.setAnimationLoop((now) => {
+  /** M-062: the clear canvas over the flat shows only while something is drawn on it. */
+  let drawn = 0, shows = true;
+  if (eyes) { const render = renderer.render; renderer.render = (...what) => { drawn++; render.apply(renderer, what); }; }
+  const loop = (now: number) => {
     guardBlur(now);
     if (upright() || document.hidden) return;
     stats?.frame(now);
-    if (flatShown) lighter.frame(now);
+    // M-062: nor do a laptop's first seconds, when every page of the room starts at once.
+    if (flatShown && (!full || now - shownAt > LIGHTER.grace)) lighter.frame(now);
     const state = clock.sample(now);
     const wish = intent();
     const player = local.frame(wish, ghost ? outdoors(latest) : latest.closed, now,
       (ghost ? .7 : slowed ? HABIT.sweaterSlow : 1) * (carrying === 'thermostat' ? REDROOM.carrySlow : 1));
     fabric(state, me, ghost || hidden ? undefined : { ...player, yaw, pitch }, now);
     // M-056: a ghost watches the TV's cameras: gone for the same moment.
-    renderer.domElement.style.opacity = ghost && darkRooms(state).includes(feeds[feed].id) ? '0' : '';
+    picture.style.opacity = ghost && darkRooms(state).includes(feeds[feed].id) ? '0' : '';
     if (ghost) {
       const { x, z, tx, tz } = feedView(feeds[feed], latest.act, !!latest.stairs);
       camera.position.set(x, CAMERA.height, z);
@@ -1090,7 +1137,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     omens.frame(roundNow(), { x: player.x, z: player.z, yaw }, latest, held, !!hidden);
     if (!ghost) shades.frame(roundNow(), { x: player.x, z: player.z, yaw }, latest.closed, !held && !hidden && latest.phase === 'playing' && latest.sebi?.cycle?.phase !== 'hunt');
     tone(renderer);
-    renderer.render(world.scene, camera);
+    if (look3d) { look3d.draw(); if (shows) renderer.clear(); drawn = 0; } else renderer.render(world.scene, camera);
     guest?.removeFromParent();
     hand.hold(ghost || hidden || held || picked === undefined ? undefined : pocket[picked], now);
     hand.draw(renderer, camera, now, !!(wish.x || wish.z), latest.dark.includes(roomAt(player) ?? ''));
@@ -1098,7 +1145,11 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const bled = blood.since(roundNow());
     if (bled !== undefined && !latest.paused && held && bled > (beats + 1) * BLOOD.beat) { beats = Math.floor(bled / BLOOD.beat); sound('heartbeat', .55); }
     blood.draw(renderer, roundNow());
-  });
+    if (eyes && shows !== drawn > 0) { shows = drawn > 0; renderer.domElement.style.visibility = shows ? '' : 'hidden'; }
+  };
+  // M-062: not while the shaders of a laptop that came back are built: that shows and hides everything there is.
+  if (stage && !stage.done) void stage.ready.then(() => { if (!disposed) main.setAnimationLoop(loop); }, () => {});
+  else main.setAnimationLoop(loop);
   return { update: receive, /** M-044: the menu's list of pages changed. */ pages: () => sheet.refresh(), dispose(final?: Snapshot) {
     disposed = true;
     turning?.();
@@ -1136,12 +1187,16 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (final) voice.finish(final); else voice.dispose();
     clearInterval(interval);
     observer.disconnect();
-    renderer.setAnimationLoop(null);
+    void main.setAnimationLoop(null);
     outline.dispose();
     people.dispose();
     hand.dispose();
+    stage?.leave();
+    look3d?.dispose();
     world.dispose();
+    if (eyes) { dropStage(); closeGpu(); }
     renderer.dispose();
+    unhook?.();
     leave();
   } };
 }

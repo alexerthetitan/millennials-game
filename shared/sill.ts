@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { LOCKUP } from './constants.ts';
 import { doors, roomAt } from './level/apartment.ts';
+import { eyesKit } from './level/eyes.ts';
 import type { Snapshot } from './protocol.ts';
 
 const DEEP = 1;
@@ -10,7 +11,7 @@ const DEEP = 1;
 export function createSill(parent: THREE.Object3D) {
   const { box } = doors.find((door) => door.id === LOCKUP.room)!, inside = box.z + box.d, w = box.w;
   const uniforms = { light: { value: 0 }, feet: { value: .5 }, shade: { value: 0 }, wide: { value: w } };
-  const material = new THREE.ShaderMaterial({
+  const material = eyesKit()?.sill(uniforms) ?? new THREE.ShaderMaterial({
     uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     vertexShader: 'varying vec2 at;\nvoid main() { at = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }',
     fragmentShader: `uniform float light; uniform float feet; uniform float shade; uniform float wide; varying vec2 at;

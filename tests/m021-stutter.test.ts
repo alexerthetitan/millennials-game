@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { QUALITIES, shouldStepDown } from '../host/quality.ts';
+import { QUALITIES, shouldStepDown } from '../shared/quality.ts';
 import * as THREE from 'three';
 import { doors, rooms, DOOR_ROOMS, WALL_HEIGHT } from '../shared/level/apartment.ts';
 import { feeds, onCamera } from '../shared/level/cameras.ts';

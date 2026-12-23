@@ -37,7 +37,7 @@ export function pickQuality(search: string): Quality {
   return wanted === 'medium' ? medium : wanted === 'low' ? low : high;
 }
 
-/** What each preset turns on with the WebGPU wall (host/gpu/wall.ts, M-021 step 5); the WebGL 2 fallback keeps the
+/** What each preset turns on with the WebGPU wall (shared/gpu/wall.ts, M-021 step 5); the WebGL 2 fallback keeps the
  *  `post` flag above. Dev: ?fx=ao,ssr,bloom,taa,fxaa,grade (or ?fx=none) overrides, to compare effects one by one. */
 export interface Effects { ao: boolean; ssr: boolean; bloom: boolean; taa: boolean; fxaa: boolean; grade: boolean }
 export function effectsOf(name: Quality['name'], search: string): Effects {

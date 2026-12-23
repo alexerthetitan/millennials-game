@@ -14,8 +14,9 @@ const AT_HOME: ReadonlySet<PictureId> = new Set(['blood', 'grime', 'bumps', 'rou
 /** Floor 3's blood; before M-033 no torch showed on the cameras, so it had to be brighter. */
 const BLOOD = { phone: 1.45, tv: 1.7, glow: .5 }, OLD_BLOOD = { phone: 1.9, tv: 2.6, glow: 1.4 };
 
-/** `photo`: a picture from its file; `drawn`: takes over a drawn one. Both are freed by the stairwell. */
-export function createDecor(model: ApartmentModel, phone: boolean, photo: (picture: Picture) => THREE.Texture, drawn: (t: THREE.Texture) => THREE.Texture) {
+/** `photo`: a picture from its file; `drawn`: takes over a drawn one. Both are freed by the stairwell. `small`: the phones' unlit
+ *  materials, with the wet shine in one map. */
+export function createDecor(model: ApartmentModel, phone: boolean, photo: (picture: Picture) => THREE.Texture, drawn: (t: THREE.Texture) => THREE.Texture, small = phone) {
   const loaded = new Map<PictureId, THREE.Texture>();
   const texture = (id: PictureId) => {
     if (!loaded.has(id)) loaded.set(id, photo(PICTURE[id]));
@@ -23,12 +24,13 @@ export function createDecor(model: ApartmentModel, phone: boolean, photo: (pictu
   };
   const cloths: THREE.Texture[] = [];
   const cloth = (t: THREE.Texture) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; cloths.push(t); return drawn(t); };
-  const wet = (bumps: PictureId, rough: PictureId) => phone ? { bumps: texture(bumps) } : { bumps: texture(bumps), rough: texture(rough) };
+  const wet = (bumps: PictureId, rough: PictureId) => small ? { bumps: texture(bumps) } : { bumps: texture(bumps), rough: texture(rough) };
   const dresser = createDresser(model, texture, oldLook() ? undefined : wet('bumps', 'rough'), wet('goreBumps', 'goreRough'));
   unicorns(dresser, texture);
   bunica(dresser, texture, cloth);
   const blood = oldLook() ? OLD_BLOOD : BLOOD;
-  gore(dresser, phone ? blood.phone : blood.tv, blood.glow, !oldLook());
+  // Its own glow is for the cameras: a player's torch finds the blood.
+  gore(dresser, phone ? blood.phone : blood.tv, phone ? 0 : blood.glow, !oldLook());
   home(dresser, phone);
   redRoom(dresser, phone);
   const red = dresser.holder('red', 'sebi');

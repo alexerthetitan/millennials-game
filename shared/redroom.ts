@@ -3,6 +3,7 @@
 // real room's meshes and materials (no new textures to download); the differences are small overlays drawn here.
 // M-043: ten objects have a wrong version, all built at load; a round's draw only shows and hides them.
 import * as THREE from 'three';
+import { eyesKit } from './level/eyes.ts';
 import { REDROOM } from './constants.ts';
 import { BALCONY, RED, fromRed, mountPoint, mounts, type RoomId } from './level/apartment.ts';
 import { torchPatch, type ApartmentModel } from './level/model.ts';
@@ -167,6 +168,8 @@ function feed(c: CanvasRenderingContext2D) {
 
 /** Lit only by the torch on phones (like the rest of the dark flat); a dim picture of itself on the TV. */
 export function prop(options: THREE.MeshBasicMaterialParameters, phone: boolean, glow = .16) {
+  const eyes = phone && eyesKit();
+  if (eyes) return eyes.plain(options, () => glow);
   const material = new THREE.MeshBasicMaterial(options);
   if (phone) {
     material.onBeforeCompile = (shader) => {
@@ -268,7 +271,8 @@ function sleeper() {
   return geometry;
 }
 
-export function createRedRoom(model: ApartmentModel, phone: boolean) {
+/** `small`: the phones' smaller pictures (M-062: a laptop sees by its torch like a phone, with the TV's pictures). */
+export function createRedRoom(model: ApartmentModel, phone: boolean, small = phone) {
   const holder = new THREE.Group();
   holder.name = 'red';
   holder.visible = false;
@@ -355,7 +359,7 @@ export function createRedRoom(model: ApartmentModel, phone: boolean) {
         done();
       };
       image.onerror = () => done();
-      image.src = SMILEYS[i][phone ? 1 : 0];
+      image.src = SMILEYS[i][small ? 1 : 0];
     }));
     return add(plane(.36, .79, scroll), x, 1.665, .535);
   }));

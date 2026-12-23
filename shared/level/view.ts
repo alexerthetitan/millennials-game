@@ -37,7 +37,7 @@ export async function loadView(picture = VIEW_PICTURE) {
   }
 }
 
-/** WebGL (phones and the TV's fallback). The WebGPU wall has its own (host/gpu/kit.ts). */
+/** WebGL (phones and the TV's fallback). The WebGPU wall has its own (shared/gpu/kit.ts). */
 export function viewMaterial(map: THREE.Texture, night = map): THREE.Material {
   const material = new THREE.MeshBasicMaterial({ map, fog: false });
   material.onBeforeCompile = (shader) => {
