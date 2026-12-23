@@ -112,6 +112,9 @@ export function createGpuWall(renderer: THREE.WebGPURenderer, scene: THREE.Scene
     return { camera, target, texel, plane, scenePass, pipeline: empty, cheap: empty, owned: [], cheapOwned: [] };
   });
   let effects: Effects | undefined;
+  /** M-077: a round left while its shaders compile still asks for its first draw (world.prepare): that would build the freed
+   *  effects again and hold the round in memory. */
+  let freed = false;
   // While a feed draws, the renderer reports the feed's size as its drawing buffer: every effect node (pass,
   // TRAA history, GTAO, SSR, bloom, screenUV) sizes itself from that, and they must all match the feed's target
   // (TRAA copied a 640x360 depth into a 1920x1080 history otherwise). The canvas itself is never resized.
@@ -251,6 +254,7 @@ export function createGpuWall(renderer: THREE.WebGPURenderer, scene: THREE.Scene
 
   /** Render feed `index` into its target (the caller has shown that feed's rooms). `focus` false: the cheap graph. */
   function draw(index: number, focus = true) {
+    if (freed) return;
     const feed = feeds[index];
     feedSize = regions[index];
     try {
@@ -290,12 +294,14 @@ export function createGpuWall(renderer: THREE.WebGPURenderer, scene: THREE.Scene
 
   /** The eight targets onto the screen. */
   function present() {
+    if (freed) return;
     renderer.setRenderTarget(null);
     retune();
     screenPipeline.render();
   }
 
   function dispose() {
+    freed = true;
     renderer.getDrawingBufferSize = drawingBufferSize;
     for (const node of screenOwned) { node.dispose(); letGo(node); }
     screenPipeline.dispose();
