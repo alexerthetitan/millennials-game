@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { CLIP_INFO, evalPlan, planLine } from '../shared/sebi/talk.ts';
 import { LINE_SECONDS, lineSeconds } from '../shared/voice-lines.ts';
 
@@ -62,13 +62,22 @@ test('every recorded line has mouth cues in both voices, as long as its sound', 
   }
 });
 
-test('the packed model exists for both profiles, with the possessed maps, and stays small', () => {
-  for (const [profile, limit] of [['tv', 8], ['phone', 4]] as const) {
-    const glb = new URL(`../shared/sebi/${profile}/sebi.glb`, import.meta.url);
-    assert.ok(existsSync(glb), `${profile} glb`);
-    assert.ok(statSync(glb).size < limit * 1024 * 1024, `${profile} under ${limit} MB`);
-    for (const name of ['body', 'head', 'hands', 'glow']) {
-      assert.ok(existsSync(new URL(`../shared/sebi/${profile}/possessed-${name}.ktx2`, import.meta.url)), `${profile} ${name}`);
-    }
+test('M-070: the packed model is whole and within its budget, the possessed maps included', () => {
+  const maps = ['body', 'head', 'face', 'forearm', 'hands', 'eyes', 'mouth', 'glow'];
+  for (const [profile, limit, triangles] of [['tv', 12, 68_048], ['phone', 6, 34_115]] as const) {
+    const at = (name: string) => new URL(`../shared/sebi/${profile}/${name}`, import.meta.url), glb = readFileSync(at('sebi.glb'));
+    const size = glb.length + maps.reduce((sum, name) => sum + statSync(at(`possessed-${name}.ktx2`)).size, 0);
+    assert.ok(size < limit * 1e6, `${profile}: ${(size / 1e6).toFixed(2)} MB`);
+    const json = JSON.parse(glb.toString('utf8', 20, 20 + glb.readUInt32LE(12))) as {
+      accessors: { count: number }[]; animations: unknown[]; skins: { joints: number[] }[];
+      meshes: { primitives: { indices: number; targets?: unknown[] }[]; extras?: { targetNames?: string[] } }[];
+    };
+    // Never simplified or welded; every clip, bone and morph target of the export is there.
+    assert.equal(json.meshes.flatMap((m) => m.primitives).reduce((sum, p) => sum + json.accessors[p.indices].count / 3, 0), triangles, profile);
+    assert.equal(json.animations.length, 47);
+    assert.equal(json.skins[0].joints.length, 63);
+    for (const mesh of json.meshes) assert.equal(mesh.primitives[0].targets?.length ?? 0, mesh.extras?.targetNames?.length ?? 0);
+    const names = new Set(json.meshes.flatMap((m) => m.extras?.targetNames ?? []));
+    for (const name of ['viseme_A', 'viseme_H', 'blink_L', 'blink_R', 'horror_stare', 'brows_angry', 'frown', 'eyes_wide', 'snarl', 'up_L', 'sh_R6', 'el_L2', 'hip_R4', 'knee_L0', 'sp_tr']) assert.ok(names.has(name), `${profile} ${name}`);
   }
 });
