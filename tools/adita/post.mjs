@@ -4,6 +4,7 @@
 //   audio/     his five lines and the hit, copied as they are: never level the hit
 //   data.ts    times, the bill's way, the mouth, the eyes and the scare
 // Run: node tools/adita/post.mjs   (needs `npm install` in tools/gltf). SRC=<another copy of the folder>
+// M-067: SRC = a copy with Adita.glb of the card's clips as Adita_postcredits.glb and the card's postcredits.json.
 import { createRequire } from 'node:module';
 import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -28,7 +29,15 @@ const model = (await io.read(join(repo, 'shared', 'adita', 'tv', 'adita.glb'))).
 const bones = new Map(model.listNodes().map((node) => [node.getName(), node]));
 for (const node of root.listNodes()) {
   const same = bones.get(node.getName());
-  if (!same) throw new Error(`the packed model has no ${node.getName()}`);
+  if (!same) {
+    // M-067: the turns of bones the packed model does without (the code twists the forearms).
+    if (!/Twist\d$/.test(node.getName())) throw new Error(`the packed model has no ${node.getName()}`);
+    for (const clip of root.listAnimations()) for (const channel of clip.listChannels()) if (channel.getTargetNode() === node) channel.dispose();
+    node.dispose();
+    continue;
+  }
+  // M-067: a file with clips only has no rest pose of its own: the model's.
+  if (!root.listMeshes().length) { node.setMatrix(same.getMatrix()); continue; }
   if (!node.getMesh() && node.getMatrix().some((v, i) => Math.abs(v - same.getMatrix()[i]) > 1e-3)) throw new Error(`${node.getName()} rests elsewhere in the packed model`);
 }
 for (const clip of root.listAnimations()) {

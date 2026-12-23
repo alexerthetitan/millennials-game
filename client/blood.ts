@@ -20,7 +20,9 @@ export function grabbed(before: Snapshot | undefined, now: Snapshot, me: Charact
   const mine = now.players.find((p) => p.character === me), was = before?.players.find((p) => p.character === me);
   const held = now.phase === 'playing' && now.act === 3 && mine?.held === 'ear';
   const caught = !!was && before!.phase === 'playing' && now.phase === 'playing' && now.act === 3 && now.tick - before!.tick <= 3
-    && (held && was.held !== 'ear' || !!mine?.ghost && !was.ghost && was.locked !== 'in' && !was.held);
+    && (held && was.held !== 'ear' || !!mine?.ghost && !was.ghost && was.locked !== 'in'
+      // M-067: his attack comes before it.
+      && (!was.held || was.held === 'slap' && !!before!.sebi?.slap?.strike));
   return { caught, held };
 }
 

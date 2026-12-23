@@ -40,12 +40,12 @@ test('M-061: both clips on one clock from the catch; back to him by the hit, rou
     const at = { x: 8.6, z: 2.2, yaw: Math.PI + (ms % 32 ? .002 : -.002) };
     const it = run(state(100 + Math.floor(ms / 50), sebi, slap), 5000 + ms, () => at)!;
     assert.ok(it, `${ms}`);
-    assert.equal(it.sebi.t, it.caught.t);
+    assert.equal(it.sebi.t, it.caught!.t);
     assert.ok(Math.abs(it.sebi.t - ms / 1000) < .001);
-    if (ms >= 130 && ms <= 800) assert.equal(it.caught.weight, 1);
-    if (ms >= 352 && ms <= 800) assert.ok(Math.abs(wrap(at.yaw + it.caught.turn)) < .01, 'their back to him');
-    if (before !== undefined) assert.ok(Math.abs(it.caught.turn - before) < .5, `${ms} ms: no jump`);
-    before = it.caught.turn;
+    if (ms >= 130 && ms <= 800) assert.equal(it.caught!.weight, 1);
+    if (ms >= 352 && ms <= 800) assert.ok(Math.abs(wrap(at.yaw + it.caught!.turn)) < .01, 'their back to him');
+    if (before !== undefined) assert.ok(Math.abs(it.caught!.turn - before) < .5, `${ms} ms: no jump`);
+    before = it.caught!.turn;
   }
   assert.equal(run(state(122, sebi, slap), 6100, () => ({ x: 8.6, z: 2.2, yaw: 0 })), undefined);
   assert.equal(placed(.4), 1);
@@ -55,10 +55,10 @@ test('M-061: both clips on one clock from the catch; back to him by the hit, rou
 test('M-061: broken off it is gone in 0.1 s; no clip, no picture; a friend\'s slap fades under it', () => {
   const run = createCatching(find), sebi = { x: 8.6, z: 2.9, yaw: 0 }, at = () => ({ x: 8.6, z: 2.2, yaw: 0 }), slap = { victim: 'rada' as const, tick: 0 };
   run(state(0, sebi, slap), 0, at);
-  assert.equal(run(state(6, sebi, slap), 300, at)!.caught.weight, 1);
-  assert.equal(run(state(6, sebi), 300, at)!.caught.weight, 1);
+  assert.equal(run(state(6, sebi, slap), 300, at)!.caught!.weight, 1);
+  assert.equal(run(state(6, sebi), 300, at)!.caught!.weight, 1);
   const half = run(state(7, sebi), 350, at)!;
-  assert.ok(Math.abs(half.caught.weight - .5) < .01);
+  assert.ok(Math.abs(half.caught!.weight - .5) < .01);
   assert.equal(run(state(8, sebi), 401, at), undefined);
   assert.equal(createCatching(() => undefined)(state(2, sebi, slap), 100, at), undefined);
   const pose = (weight: number, turn: number): SlapPose => ({ clip, t: 0, weight, x: .1, z: 0, turn }), two = over(pose(.4, .2), pose(.6, 1));

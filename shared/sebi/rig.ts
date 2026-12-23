@@ -5,6 +5,7 @@
 // clothes and forearms follow the pose (driver.ts).
 // The world keeps the capsule until this is in, and for good if it fails to load.
 import * as THREE from 'three';
+import { moveClips, relaxHands, withMoves } from '../characters/moves.ts';
 import { dress, type SoakedPart } from '../characters/person.ts';
 import type { Standing } from '../characters/light.ts';
 import { TONE } from '../level/look.ts';
@@ -12,6 +13,7 @@ import { hook } from '../hooks.ts';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { createHabit } from '../players/moves.ts';
 import type { SlapPose } from '../players/slapping.ts';
 import { groundSpeeds } from './body.ts';
 import { createDriver, type SebiDriver } from './driver.ts';
@@ -39,6 +41,9 @@ export interface SebiLook {
   ceiling: boolean;
   /** M-061: he slaps whom he has caught. */
   slap?: SlapPose;
+  /** M-067: from 16 °C on; looking for somebody in the dark. */
+  possessed?: boolean;
+  search?: boolean;
 }
 type Cue = [number, string];
 type LineSync = { phase: string; pool?: string; d: number; c: Cue[]; f: number; e: number[] };
@@ -78,7 +83,9 @@ export const isBody = (mesh: THREE.Mesh) => ['body', 'forearm', 'hands'].include
 /** M-070: how far his lip goes up when he yells. */
 const SNARL = .25;
 const VISEME_NAMES = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'X'].map((v) => [v, 'viseme_' + v] as const);
-const LOCOMOTION = ['Idle01', 'Walk', 'Run', 'Sprint', 'TurnLeft', 'TurnRight'] as const;
+const LOCOMOTION = ['Idle01', 'Walk', 'Run', 'Sprint', 'TurnLeft', 'TurnRight', 'WalkCarry', 'Search', 'Possessed', 'PossessedIdle', 'IdleWatch'] as const;
+/** M-067: the new ones: `most` of their own speed they play at, .7 at least. */
+const SLOW: readonly Gait[] = ['WalkCarry', 'Search', 'Possessed'], STANDS: readonly Gait[] = ['Idle01', 'IdleWatch', 'TurnLeft', 'TurnRight', 'PossessedIdle'], PACE = { least: .7, most: 1.4 };
 type Gait = typeof LOCOMOTION[number];
 
 const glb = (profile: SebiProfile) => new URL(`./${profile}/sebi.glb`, import.meta.url).href;
@@ -103,6 +110,7 @@ export function prefetchSebi(profile: SebiProfile) {
     // The possessed maps too, into the browser's cache (the model loads them right after the mesh).
     for (const name of POSSESSED) void fetch(possessedMap(profile, name)).catch(() => {});
     void fetch(BLOOD[profile]).catch(() => {});
+    void moveClips('sebi');
   }
   return got;
 }
@@ -138,7 +146,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   { lift = 0 } = {}): Promise<SebiRig> {
   const ktx2 = new KTX2Loader().setTranscoderPath(transcoder).detectSupport(renderer as THREE.WebGLRenderer);
   const loader = new GLTFLoader().setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder);
-  const gltf = await loader.parseAsync(await prefetchSebi(profile), '');
+  const [gltf, fresh] = await Promise.all([prefetchSebi(profile).then((file) => loader.parseAsync(file, '')), moveClips('sebi')]);
   const model = gltf.scene;
   const root = new THREE.Group();
   root.name = 'sebi-model';
@@ -184,11 +192,13 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   model.updateMatrixWorld(true);
   model.position.y -= new THREE.Box3().setFromObject(model).min.y;
 
+  relaxHands(bones, fresh);
   const mixer = new THREE.AnimationMixer(model);
-  const clips = gltf.animations;
+  // `clips`: his own, for his talk, the win scene and the double of the scares. M-067: the new ones move him in the round.
+  const clips = gltf.animations, moving = withMoves(clips, fresh);
   const actions = new Map<Gait, THREE.AnimationAction>();
   for (const name of LOCOMOTION) {
-    const clip = clips.find((c) => c.name === name);
+    const clip = moving.find((c) => c.name === name);
     if (!clip) continue;
     // Only rotations below the hips (the hips' height bob stays; no root travel: he moves by the server's pose).
     const action = mixer.clipAction(clip);
@@ -196,7 +206,12 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
     actions.set(name, action);
   }
   // The walk, run and sprint play at the speed he moves (no sliding feet).
-  const natural = groundSpeeds(model, mixer, bones, [...actions].filter(([name]) => name !== 'Idle01' && !name.startsWith('Turn')), actions.values());
+  const natural = groundSpeeds(model, mixer, bones, [...actions].filter(([name]) => !STANDS.includes(name)), actions.values());
+  // Only what is seen is played from here on: the others cost nothing.
+  for (const [name, action] of actions) if (name !== 'Idle01') action.stop();
+  const watch = actions.has('IdleWatch') ? createHabit(actions.get('IdleWatch')!.getClip().duration) : undefined;
+  /** How fast a new walk can carry him. */
+  const upTo = (name: Gait) => (natural.get(name) ?? 0) * PACE.most;
   const v = new THREE.Vector3(), scratch = new THREE.Vector3();
   const talk = setupTalkActions(mixer, clips);
 
@@ -220,14 +235,18 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   // Locomotion state.
   let gait: Gait = 'Idle01';
   actions.get('Idle01')?.setEffectiveWeight(1);
-  const fade = .25;
+  let fade = .25;
+  const old = LOCOMOTION.filter((name) => !fresh.some((clip) => clip.name === name));
   const blend = new Map<Gait, number>(LOCOMOTION.map((g) => [g, g === 'Idle01' ? 1 : 0]));
   /** Thresholds between the game's speeds (walk 1.4, hunt 1.7–1.9, hall hunt 2.3–2.6, alerts 2.86–3.25), with
    *  ±.15 m/s hysteresis so interpolation jitter does not flip the gait back and forth. */
   const RUN_FROM = 2.15, SPRINT_FROM = 3.0, HYST = .15;
   function choose(look: SebiLook): Gait {
-    const v = look.speed, was = gait;
-    if (v < .15) return Math.abs(look.turn) > 1.2 ? (look.turn > 0 ? 'TurnLeft' : 'TurnRight') : 'Idle01';
+    const v = look.speed, was = gait, lost = look.possessed && !look.ceiling;
+    if (v < .15) return Math.abs(look.turn) > 1.2 ? (look.turn > 0 ? 'TurnLeft' : 'TurnRight') : lost && actions.has('PossessedIdle') ? 'PossessedIdle' : 'Idle01';
+    // M-067: the slow walks, as far as their own speed goes; above it his own as ever.
+    const slow = look.carry ? 'WalkCarry' : lost ? 'Possessed' : look.search ? 'Search' : undefined;
+    if (slow && v < Math.min(slow === 'Possessed' ? 1.2 : 1, upTo(slow)) - (was === slow ? 0 : .1)) return slow;
     const run = RUN_FROM + (was === 'Run' || was === 'Sprint' ? -HYST : HYST);
     const sprint = SPRINT_FROM + (was === 'Sprint' ? -HYST : HYST);
     if (v < run) return 'Walk';
@@ -249,13 +268,13 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   /** M-061: the bones the slap turned last frame, as they were. */
   const under = new Map<THREE.Object3D, { q: THREE.Quaternion; p: THREE.Vector3 }>();
   const goal = new THREE.Quaternion();
-  function overlay({ clip, t, weight }: SlapPose) {
+  function overlay({ clip, t, weight, reach = 1 }: SlapPose) {
     for (const { bone: name, what, at } of clip) {
       const bone = bones[name];
       if (!bone || weight < .001) continue;
       if (!under.has(bone)) under.set(bone, { q: bone.quaternion.clone(), p: bone.position.clone() });
       const to = at(t);
-      if (what === 'position') bone.position.lerp(scratch.set(to[0], to[1], to[2]), weight);
+      if (what === 'position') bone.position.lerp(scratch.set(to[0] * reach, to[1], to[2] * reach), weight);
       else bone.quaternion.slerp(goal.set(to[0], to[1], to[2], to[3]), weight);
     }
   }
@@ -336,15 +355,19 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       lastLook = look;
       mood = look.mood;
       // Gait: one target, the others fade out; the walk and run play at the speed he moves (no sliding feet).
-      const next = choose(look);
-      if (next !== gait) gait = next;
+      let next = choose(look);
+      // M-067: a look at his watch, when he has nothing else to do.
+      if (watch?.(now / 1000, next === 'Idle01' && look.mood === 'calm' && !plan && !look.carry && !look.ear && !look.cower && !look.listen && !look.ceiling && !look.slap)) next = 'IdleWatch';
+      if (next !== gait) { fade = gait === 'IdleWatch' ? .2 : .25; gait = next; }
       for (const [name, action] of actions) {
         const want = name === gait ? 1 : 0;
         const w = blend.get(name)! + Math.sign(want - blend.get(name)!) * Math.min(Math.abs(want - blend.get(name)!), dt / fade);
         blend.set(name, w);
+        if (!w && name !== 'Idle01') { if (action.isScheduled()) action.stop(); continue; }
+        if (!action.isScheduled()) action.reset().play();
         action.setEffectiveWeight(w);
-        const own = natural.get(name);
-        action.timeScale = own ? THREE.MathUtils.clamp(look.speed / own, .5, 1.6) : 1;
+        const own = natural.get(name), slow = SLOW.includes(name);
+        action.timeScale = own ? THREE.MathUtils.clamp(look.speed / own, slow ? PACE.least : .5, slow ? PACE.most : 1.6) : 1;
       }
       // Talk: the director's chunks before the mixer, the head and breath after it.
       let state: TalkState | undefined;
@@ -367,15 +390,19 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       listenW += (Number(!!look.listen && !look.cower) - listenW) * Math.min(1, dt * 4);
       // His own axes: x his left, y up, z his front; a negative turn about x swings an arm forward.
       // Carry: upper arms a little forward and in, forearms level, hands together at the waist.
-      if (carryW > .01) for (const [side, inward] of [['Left', -1], ['Right', 1]] as const) {
-        turnBone(model, bones[side + 'UpperArm'], -30 * carryW, 0, 14 * inward * carryW);
-        turnBone(model, bones[side + 'LowerArm'], -62 * carryW, 22 * inward * carryW, 0);
+      const arm = carryW * (1 - blend.get('WalkCarry')!);
+      if (arm > .01) for (const [side, inward] of [['Left', -1], ['Right', 1]] as const) {
+        turnBone(model, bones[side + 'UpperArm'], -30 * arm, 0, 14 * inward * arm);
+        turnBone(model, bones[side + 'LowerArm'], -62 * arm, 22 * inward * arm, 0);
       }
-      // Posture: Idle01 and Walk hang the head forward (the image review: hunched next to the LOCKED model); a little
-      // up. On the ceiling (upside down) he nods toward his chest instead: his face turns up to the camera above.
+      // Posture: his old clips hang the head forward (the image review: hunched next to the LOCKED model); a little
+      // up, while one of those plays (M-067). On the ceiling (upside down) he nods toward his chest instead: his face turns up to the camera above.
       ceilingW += (Number(look.ceiling) - ceilingW) * Math.min(1, dt * 3);
-      turnBone(model, bones.Neck, -4 + 18 * ceilingW, 0, 0);
-      turnBone(model, bones.Head, -6 + 24 * ceilingW, 0, 0);
+      let hang = 0;
+      for (const name of old) hang += blend.get(name)!;
+      hang = Math.min(1, hang);
+      turnBone(model, bones.Neck, -4 * hang + 18 * ceilingW, 0, 0);
+      turnBone(model, bones.Head, -6 * hang + 24 * ceilingW, 0, 0);
       // The ear: the held player trails 0.6 m behind him (EJECT.trail): the right arm reaches back and up.
       if (earW > .01) {
         turnBone(model, bones.RightUpperArm, 70 * earW, 0, -12 * earW);
@@ -395,6 +422,8 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
         turnBone(model, bones.Head, 0, 38 * listenW, 8 * listenW);
       }
       // M-061: his slap over all of that; the ear's arm is there already when it fades.
+      // M-068 (not in yet): a whole-body clip (the slip, getting up, the arm pull) is `look.slap?.whole`: its `look.limp` must be
+      // true for as long.
       if (look.slap) overlay(look.slap);
       // The clothes and the forearms, to the pose as it is now.
       settle();

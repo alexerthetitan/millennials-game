@@ -532,7 +532,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
       actor.update(player, state, { at, dark, near: nearLamp(at, actor.rig.height - .15, room, dark, 2),
         glow: security ? horror ? LIFT.horror : LIFT.day * (dark ? .45 : 1) : horror && spectator ? LIFT.ghost : 0,
         grey: player.connected ? undefined : OFFLINE,
-        hand: player.held === 'ear' ? sebiModel?.pullPoint(pull) : undefined, slap: smack?.victim === player.character ? over(hands.get(player.character), smack.caught) : hands.get(player.character) }, now);
+        hand: player.held === 'ear' ? sebiModel?.pullPoint(pull) : undefined, slap: smack?.caught && smack.victim === player.character ? over(hands.get(player.character), smack.caught) : hands.get(player.character) }, now);
       // The thermostat they carry sits between their hands (the red room's code puts it in front of the capsule).
       if (player.carrying === 'thermostat' && player.character !== me && red?.thermostat.visible && actor.rig.holdPoint(held)) {
         red.thermostat.position.set(held.x, held.y - .04, held.z);

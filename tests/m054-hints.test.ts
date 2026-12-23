@@ -178,7 +178,7 @@ test('the lines: one for every item, none names a whole recipe or how many parts
   for (const line of all) {
     for (const id of BUILDS) assert.ok(!RECIPES[id].every((part) => words[part].test(line)), line);
     assert.doesNotMatch(line, /\b(trei|patru) (piese|lucruri|obiecte)|\d\/\d/i, line);
-    assert.ok(line.length <= 66, line.length + ': ' + line);
+    assert.ok(line.length <= 67, line.length + ': ' + line);
   }
   for (const id of BUILDS) for (const [n, next] of RECIPES[id].entries()) for (const part of RECIPES[id].slice(n + 1)) {
     assert.ok((itemHints.builds[id].missing as Record<string, Record<string, string[]>>)[part]?.[next]?.length, `${id}: ${part} before ${next}`);

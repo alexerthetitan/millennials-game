@@ -982,8 +982,8 @@
    "bank": "v2",
    "pool": "item",
    "phase": "any",
-   "text": "Cine a vărsat dulceața?! E a Bunicii!",
-   "duration_s": 2.94,
+   "text": "Cine a vărsat dulceața?!",
+   "duration_s": 1.7,
    "files": {
     "ogg": "ogg/I5.ogg",
     "m4a": "m4a/I5.m4a",
@@ -993,29 +993,9 @@
     }
    },
    "item": "dulceata",
-   "horror_duration_s": 2.86,
+   "horror_duration_s": 1.66,
    "horror_style": "instant",
    "horror_voice_start_s": 0
-  },
-  {
-   "id": "I6",
-   "bank": "v2",
-   "pool": "item",
-   "phase": "any",
-   "text": "A... batista Bunicii... bine, bine.",
-   "duration_s": 3.82,
-   "files": {
-    "ogg": "ogg/I6.ogg",
-    "m4a": "m4a/I6.m4a",
-    "horror": {
-     "ogg": "horror/ogg/I6.ogg",
-     "m4a": "horror/m4a/I6.m4a"
-    }
-   },
-   "item": "batista",
-   "horror_duration_s": 6.44,
-   "horror_style": "full",
-   "horror_voice_start_s": 1.2
   },
   {
    "id": "I7",
@@ -1758,7 +1738,7 @@
  },
  "bank_v2": {
   "added": "2026-12-20",
-  "count": 41,
+  "count": 40,
   "rules": "See vault 'Sebi - voice and lines' Line bank v2: pools by 'pool', escalate 1st mild/2nd annoyed/3rd threat, no repeat until pool used, max 1 line per 20 s, half budget in horror. phase 'any' = normal file below 16 °C, horror file from 16 °C; phase 'horror' = only from 16 °C (use files.horror).",
   "escalation_order": {
    "radiator_found": [

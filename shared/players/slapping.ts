@@ -10,6 +10,8 @@ import { slapClip, type SlapClip } from './slaps.ts';
 export interface SlapPose { clip: SlapClip; t: number; weight: number; x: number; z: number; turn: number;
   /** M-061: they stand still for it: the legs too, whatever they did. */
   whole?: true;
+  /** M-067: how much of the way the clip itself goes there is floor for, 0 to 1. */
+  reach?: number;
   /** M-061: another one on top (its place and turn are in this one's already). */
   over?: SlapPose }
 const { start, hit, end } = SLAP_CLIP;

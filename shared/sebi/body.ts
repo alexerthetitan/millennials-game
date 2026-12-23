@@ -67,3 +67,12 @@ export function groundSpeeds<Name extends string>(model: THREE.Object3D, mixer: 
   for (const action of every) { action.setEffectiveWeight(0); action.time = 0; }
   return natural;
 }
+
+const place = new THREE.Vector3();
+/** M-067: under the hips, while a clip takes the body off its place (a pull, a fall). `shadow`: a flat disc in the actor's group. */
+export function shadowUnder(shadow: THREE.Object3D, hips: THREE.Object3D | undefined) {
+  if (!hips || !shadow.parent) return;
+  shadow.parent.worldToLocal(hips.getWorldPosition(place));
+  shadow.position.x = place.x;
+  shadow.position.z = place.z;
+}
