@@ -65,6 +65,11 @@ export const SHADOW = { size: 1024, radius: 4, bias: -.0004, normalBias: .025, n
  *  shadows only on the feed in focus. */
 export const TORCHES = { colour: '#fff3e0', intensity: 1.3, angle: 32, penumbra: .85, decay: 1.1, reach: 6.5, hand: 1.28, ahead: .3, side: .17, down: .3, bounce: .075 } as const;
 
+/** M-078, the TV in act 3: the weak light of the night cameras themselves, so that an empty room still shows its doors and its
+ *  furniture: BOUNCE of this level from `back` metres behind the camera and `up` over it (far off: near and far get almost the
+ *  same). `torch`: how much of it stays where a player's torch lights the room. */
+export const NIGHT_LIGHT = { level: .8, back: 4, up: 1.5, torch: .7 };
+
 interface Placed { at: THREE.Vector3; colour: THREE.Color; intensity: number; angle: number;
   /** The room's floor (bounds of its areas): the phone's catcher covers only this. */
   floor: { x: number; z: number; w: number; d: number } }
@@ -172,6 +177,12 @@ export function createKeyLight(scene: THREE.Scene, phone: boolean) {
     light.target.updateMatrixWorld();
   }
   let held = false;
+  /** M-078, act 3 on the TV: the camera's own night light over the room `eye` looks into, `gain` times. After `aim()`. */
+  function watch(eye: { x: number; z: number; tx: number; tz: number }, height: number, gain: number) {
+    const { level, back, up } = NIGHT_LIGHT, dx = eye.tx - eye.x, dz = eye.tz - eye.z, far = Math.hypot(dx, dz);
+    BOUNCE.level.value = level * gain;
+    BOUNCE.at.value.set(eye.x - dx / far * back, height + up, eye.z - dz / far * back);
+  }
   /** Act 3: the light as the torch in the hand of somebody at `at`, `gain` times its strength. */
   function torch(at: { x: number; z: number; yaw: number }, gain: number, shadows: boolean) {
     const { intensity, angle, penumbra, decay, reach, hand, ahead, side, down, bounce } = TORCHES;
@@ -179,8 +190,12 @@ export function createKeyLight(scene: THREE.Scene, phone: boolean) {
     held = true;
     light.color.set(TORCHES.colour);
     Object.assign(light, { distance: reach, decay, penumbra, angle: THREE.MathUtils.degToRad(angle), intensity: intensity * gain * scale * WET.value });
-    BOUNCE.level.value = bounce * gain * WET.value;
-    BOUNCE.at.value.set(at.x + dx * 1.4, hand - down * 1.4, at.z + dz * 1.4);
+    // One light for both: the camera's own stays, unless there is none.
+    if (BOUNCE.level.value) BOUNCE.level.value *= NIGHT_LIGHT.torch;
+    else {
+      BOUNCE.level.value = bounce * gain * WET.value;
+      BOUNCE.at.value.set(at.x + dx * 1.4, hand - down * 1.4, at.z + dz * 1.4);
+    }
     light.shadow.autoUpdate = shadows && light.intensity > 0;
     light.shadow.intensity = shadows ? 1 : 0;
     light.position.set(at.x + dx * ahead - dz * side, hand, at.z + dz * ahead + dx * side);
@@ -189,7 +204,7 @@ export function createKeyLight(scene: THREE.Scene, phone: boolean) {
     light.target.updateMatrixWorld();
   }
   return {
-    light, catcher, locate, aim, torch,
+    light, catcher, locate, aim, watch, torch,
     /** Where room `id`'s key light hangs (its lamp), once the flat is located. */
     lampAt(id: RoomId) { return placed.get(id)?.at; },
     /** Phones: the pools of the rooms whose lamp is on (none in the horror act). */

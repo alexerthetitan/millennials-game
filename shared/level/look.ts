@@ -80,6 +80,10 @@ export const HAZE: Record<RoomId, string> = {
 /** Act 3 and switched-off rooms: the "off" lightmaps are already dark; the curve would only crush them to black. */
 export const HORROR_LOOK: RoomLook = { curve: 1.1, gain: 1, tint: '#ffffff' };
 
+/** M-078, act 3 on the TV's cameras: the people on the sofa must see the doors, the furniture and who walks there, on a shared
+ *  laptop screen too. A curve under 1 lifts the darkest corners most and the windows least (NIGHT_CAP holds those). */
+export const CAMERA_LOOK: RoomLook = { curve: .75, gain: .9, tint: '#e2eaff' };
+
 /** Fill light for what is not baked (actors, door leaves): phones' hemisphere + sun, the TV's studio environment.
  *  Before M-025: hemisphere 1.95, sun 1.65, environment 1. */
 export const AMBIENT = { sky: .8, sun: 1.25, environment: .7, horrorEnvironment: .1 } as const;
@@ -113,6 +117,15 @@ let horrorLook = false;
 let darkLook: readonly string[] = [];
 /** M-033: the night look is wanted (not by the win scene, nor by the reflections of acts 1-2's dark rooms), and not on this floor. */
 let nightLook = true, cleanFloor = false;
+/** M-078: this page is the TV. */
+let cameras = false;
+/** Gives back what it was. */
+export function setCameras(on: boolean) { const was = cameras; cameras = on; return was; }
+/** M-078: the night cameras' own light is on: act 3 on the TV, the climb too; not for the win scene, the
+ *  reflections (model.ts useProbes) or ?look=old. */
+export const cameraNight = () => cameras && horrorLook && nightLook && !old;
+/** And over room `id`: not while its lamps are on (the fuse, Bunica's living room). */
+export const watched = (id: RoomId) => cameraNight() && darkLook.includes(id);
 /** The look now: act 3 or not, and the rooms switched off. */
 export const currentLook = () => ({ horror: horrorLook, dark: darkLook, night: nightLook });
 /** M-032: a floor of the climb tints every room (and the phones' torch); `level` dims them all (its flicker). */
@@ -140,7 +153,7 @@ export function setCleanFloor(on: boolean) {
 function themed(light: RoomLight) {
   if (!theme) return;
   const { tint, gain } = THEMES[theme.id];
-  light.tint.value.multiply(themeColour.set(tint)).multiplyScalar(gain * theme.level);
+  light.tint.value.multiply(themeColour.set(tint)).multiplyScalar((watched(light.id as RoomId) ? 1 : gain) * theme.level);
 }
 const themeColour = new THREE.Color();
 /** Acts 1–2 (`horror` false) or act 3; `dark`: rooms whose switch is off (their 'off' lightmap is already dark,
@@ -156,15 +169,15 @@ export function setLook(horror: boolean, dark: readonly string[] = darkLook, nig
     const look = lookOf(id);
     const light = lights.get(id)!;
     light.curve.value = look.curve;
-    // A floor of the climb has a gain of its own over its lightmaps, for the dark.
-    light.cap.value = WET.value && !theme && dark.includes(id) ? NIGHT_CAP : 0;
+    // A floor of the climb has a gain of its own over its lightmaps, for the dark (the TV's cameras do without it).
+    light.cap.value = watched(id) || WET.value && !theme && dark.includes(id) ? NIGHT_CAP : 0;
     light.tint.value.set(look.tint).multiplyScalar(look.gain);
     themed(light);
   }
 }
 /** The room's look now. */
 function lookOf(id: RoomId) {
-  return TONE.value ? AS_BAKED : horrorLook || darkLook.includes(id) ? HORROR_LOOK : LOOK[id];
+  return TONE.value ? AS_BAKED : watched(id) ? CAMERA_LOOK : horrorLook || darkLook.includes(id) ? HORROR_LOOK : LOOK[id];
 }
 setLook(false);
 export const oldLook = () => old;
@@ -174,12 +187,15 @@ export function setOldLook(on: boolean) {
   setLook(horrorLook, darkLook, nightLook);
 }
 
-let flickering: RoomId | undefined;
+let flickering: RoomId | undefined, flickerNow = 1;
+/** M-078: how much of the cameras' own light room `id` gets now: it fails with the room's (a hunt, floor 3's bulbs). */
+export const steadiness = (id: RoomId) => (flickering === id ? flickerNow : 1) * (theme?.level ?? 1);
 /** M-026, the signs of a hunt: the room's light at `level` (1 = as set by setLook). Uniform values only, so it
  *  never compiles anything. `room` undefined puts the last flickering room back. */
 export function flicker(room: RoomId | undefined, level: number) {
   if (flickering && flickering !== room) tintAt(flickering, 1);
   flickering = room;
+  flickerNow = level;
   if (room) tintAt(room, level);
 }
 function tintAt(room: RoomId, level: number) {
