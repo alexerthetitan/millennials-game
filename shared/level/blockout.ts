@@ -209,7 +209,7 @@ export function buildApartment() {
   const groups = new Map(rooms.map((room) => [room.id, new Batch()]));
   const batch = (id: RoomId) => groups.get(id)!;
   const frame = new Batch();
-  const leaves = new Map<RoomId, ReturnType<Batch['mesh']>>();
+  const leaves = new Map<string, ReturnType<Batch['mesh']>>();
   for (const room of rooms) {
     const group = batch(room.id);
     for (const area of room.areas) {

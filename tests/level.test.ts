@@ -40,7 +40,7 @@ function inner(area: Rect) {
 
 test('plan v3 sets the rooms, footprint and the legend sizes', () => {
   assert.equal(rooms.length, 8);
-  assert.equal(doors.length, 7);
+  assert.equal(doors.length, 8, 'one per room, and the balcony\'s (M-075)');
   assert.equal(WALL_HEIGHT, 2.6);
   assert.equal(new Set(rooms.map((room) => room.id)).size, rooms.length);
   assert.equal(new Set(doors.map((door) => door.id)).size, doors.length);

@@ -2,7 +2,7 @@
 // Pure data and geometry, shared by the server (what is where), the pages (what to draw, what USE does) and tests.
 import { ITEMS, NOTEBOOK } from '../constants.ts';
 import type { ItemsView, UseKind } from '../protocol.ts';
-import { doors, furniture, heaters, inRed, landmarks, mountPoint, onStairs, RED, roomAt, type Point, type Rect, type RoomId } from './apartment.ts';
+import { BALCONY, doors, furniture, heaters, inRed, landmarks, mountPoint, onStairs, RED, roomAt, type Point, type Rect, type RoomId } from './apartment.ts';
 import { onLayout } from './layout.ts';
 import { blocked, distanceTo, pieceRoom, rank, targetsInView, throughWall, type Scene } from './motion.ts';
 import { floorOf, HOME, PADLOCK, SEARCHED, TOP } from './stairs.ts';
@@ -210,8 +210,8 @@ export const isPart = (kind: ItemKind) => BUILDS.some((id) => fits(id, kind));
 /** M-054: a barricade goes on any door of the flat, from the hall. Its USE target names the door: 'barricade:kitchen'. */
 export const placeId = (build: BuildId, door?: string) => door ? build + ':' + door : build;
 export const placeOf = (id: string) => { const [build, door] = id.split(':'); return { build: build as BuildId | 'chain', door }; };
-/** Not Andrei's from 16 °C on (the red door). */
-export const canBoard = (door: string, act: number | undefined) => doors.some((d) => d.id === door) && !(act === 3 && door === RED.door);
+/** Not Andrei's from 16 °C on (the red door), and never the balcony's: it is not on the hall. */
+export const canBoard = (door: string, act: number | undefined) => door !== BALCONY && doors.some((d) => d.id === door) && !(act === 3 && door === RED.door);
 /** What holds this door shut right now. */
 export function shutBy(items: Pick<ItemsView, 'builds' | 'chain'> | undefined, door: string): 'boards' | 'chain' | undefined {
   if (items?.chain?.door === door) return 'chain';

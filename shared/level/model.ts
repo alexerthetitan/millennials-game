@@ -13,8 +13,9 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { RED, CLOTHES_FROM, DOOR_ROOMS, doors, PLAN, rooms, straddlers, taps, unwiden, WIDEN, widen, type RoomId } from './apartment.ts';
+import { BALCONY, RED, CLOTHES_FROM, DOOR_ROOMS, doors, PLAN, rooms, straddlers, taps, unwiden, WIDEN, widen, type RoomId } from './apartment.ts';
 import { hideSpots } from './motion.ts';
+import { hinges } from './swing.ts';
 import { containerById, containers } from './items.ts';
 import { loadView, NIGHT_PICTURE, VIEW_NIGHT, viewMaterial, viewSheets } from './view.ts';
 import { BOUNCE, BOUNCE_GLSL, WET, DETAIL, CURVE_PARS, curved, curveUniforms, currentLook, DOOR_LIGHT, oldLook, roomLight, setLook, setOldLook, TONE, type RoomLight, TORCH_TINT } from './look.ts';
@@ -224,12 +225,14 @@ const TAP_IDS = new Set(taps.map((piece) => piece.id));
 export const DOOR_LEVEL = { lit: .9, dark: .3, night: .045, red: .4 };
 
 /** Name conventions from tools/rooms/README.md and tools/blender/shell.py. */
+const BALCONY_FRAME = 'sebi__decor__balcony_door';
 export function targetKeyOf(name: string, extras: Record<string, unknown>): string[] {
   const keys: string[] = [];
   const door = /^door__([a-z0-9]+)(?:__|$)/i.exec(name);
   if (door) keys.push(`door:${door[1]}:closed`);
   const frame = /^shell__[a-z0-9]+__(?:frame|jamb)_([a-z0-9]+)_/i.exec(name);
   if (frame && frame[1] !== 'front') keys.push(`door:${frame[1]}:open`);
+  if (name === BALCONY_FRAME) keys.push(`door:${BALCONY}:open`);
   const light = /^shell__([a-z0-9]+)__switch(?:_rocker)?$/i.exec(name);
   if (light) keys.push(`light:${light[1]}`);
   if (/thermostat/i.test(name)) keys.push('thermostat:sebi');
@@ -795,6 +798,23 @@ export function batch(root: THREE.Group, byRoom: Map<RoomId, THREE.Object3D[]>) 
   }
 }
 
+/** M-075: the balcony's leaf was modelled as a part of its frame, standing open: shut, and a door like the others. */
+export function hangBalcony(root: THREE.Object3D) {
+  const leaf = root.getObjectByName(BALCONY_FRAME + '__open_leaf'), h = hinges.get(BALCONY)!;
+  if (!leaf) return;
+  const pivot = new THREE.Group();
+  pivot.position.set(h.x, 0, h.z);
+  root.add(pivot);
+  pivot.updateWorldMatrix(true, false);
+  pivot.attach(leaf);
+  pivot.rotation.y = -Math.PI / 2;
+  pivot.updateWorldMatrix(true, true);
+  root.attach(leaf);
+  pivot.removeFromParent();
+  leaf.name = 'door__' + BALCONY;
+  leaf.updateWorldMatrix(true, true);
+}
+
 /** `editable` (the F2 editor, dev only): pieces stay apart (no per-room merge) and hidden ones stay loaded, so the
  *  editor can move and show them. */
 export async function loadApartment(profile: Profile, sources: Sources, renderer: ThreeRenderer,
@@ -833,6 +853,7 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
   root.updateMatrixWorld(true);
   widenModel(root);
   const movables = arrangeModel(root, currentLayout(), editable);
+  hangBalcony(root);
   const leaves = new Map<string, THREE.Object3D>();
   const pieces = new Map<string, THREE.BufferGeometry[]>();
   // One material per (source material, room): the lightmap is a material property and rooms swap separately.
