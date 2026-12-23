@@ -26,6 +26,14 @@ export interface LayerInput {
 const HOLD = .12;
 /** Deepest the body sinks so that both feet reach (m). */
 const SINK = .14;
+/** Furthest his face goes from his front, the clip's own turn of the head with it (rad). */
+const SHOULDER = 1.2;
+/** How fast the floor under a foot and under the body changes, 1/s. */
+const FLOOR = { up: 26, down: 10 }, BODY = 12;
+/** A leg is stretched softly from this much of its length on: near its full length a centimetre more is a snap of the knee. */
+const SOFT = .9;
+/** A turn of more than this in one frame is a new direction, not a step round (rad). */
+const SNAP = .12;
 /** Past this angle from his front he does not try to look (rad). */
 const BEHIND = 1.95;
 const LOOK = [['UpperChest', .16], ['Neck', .3], ['Head', .46]] as const;
@@ -39,6 +47,7 @@ const wrap = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
 class Spring {
   x = 0;
   v = 0;
+  set(to: number) { this.x = to; this.v = 0; }
   step(to: number, rate: number, dt: number) {
     this.v += ((to - this.x) * rate * rate - 2 * rate * this.v) * dt;
     return this.x += this.v * dt;
@@ -53,7 +62,7 @@ interface Foot {
   lock: THREE.Vector3;
   off: THREE.Vector3;
   /** Height of the floor under it, eased (world). */
-  floor: number;
+  floor: Spring;
   goal: THREE.Vector3;
 }
 
@@ -73,16 +82,20 @@ export function createSebiLayer(model: THREE.Object3D, bones: Record<string, THR
     const hip = bones[s + 'UpperLeg'], knee = bones[s + 'LowerLeg'], ankle = bones[s + 'Foot'], toe = bones[s + 'Toes'];
     if (hip && knee && ankle && toe) {
       feet.push({ hip, knee, ankle, toe, sole: toe.getWorldPosition(p).y, held: false, lock: new THREE.Vector3(),
-        off: new THREE.Vector3(), floor: 0, goal: new THREE.Vector3() });
+        off: new THREE.Vector3(), floor: new Spring(), goal: new THREE.Vector3() });
     }
   }
+  /** His front as the head bone has it. */
+  const face = new THREE.Vector3(model.matrixWorld.elements[8], 0, model.matrixWorld.elements[10]).normalize();
+  if (bones.Head) face.applyQuaternion(bones.Head.getWorldQuaternion(q).invert());
   const eyes = [bones.LeftEye, bones.RightEye].filter(Boolean);
   const spine = LOOK.filter(([name]) => bones[name]);
   /** Bones only this layer turns (rig.ts keeps the chest, neck and head itself), as the clips left them. */
   const rest = [...feet.flatMap((f) => [f.hip, f.knee, f.ankle]), ...eyes].map((bone) => [bone, bone.quaternion.clone()] as const);
 
   const headYaw = new Spring(), headPitch = new Spring();
-  let eyeYaw = 0, eyePitch = 0, facing = 0, body = 0, sink = 0, lookW = 0, feetW = 0, newFeet = true;
+  const body = new Spring();
+  let eyeYaw = 0, eyePitch = 0, facing = 0, sink = 0, lookW = 0, feetW = 0, newFeet = true;
 
   /** Turns a bone about a world axis, and brings its children along. */
   function turn(bone: THREE.Object3D, by: THREE.Quaternion) {
@@ -103,7 +116,9 @@ export function createSebiLayer(model: THREE.Object3D, bones: Record<string, THR
     foot.ankle.getWorldQuaternion(hold);
     foot.hip.getWorldPosition(a); foot.knee.getWorldPosition(b); foot.ankle.getWorldPosition(c);
     const thigh = a.distanceTo(b), shin = b.distanceTo(c);
-    const far = clamp(a.distanceTo(foot.goal), Math.abs(thigh - shin) + .01, (thigh + shin) * .9985);
+    // As straight as the clip has it, or softly towards straight.
+    const leg = thigh + shin, from = leg * SOFT, to = a.distanceTo(foot.goal), soft = to < from ? to : from + (leg * .9985 - from) * (1 - Math.exp((from - to) / (leg * .9985 - from)));
+    const far = clamp(Math.max(soft, Math.min(to, a.distanceTo(c))), Math.abs(thigh - shin) + .01, leg * .9985);
     u.subVectors(b, a); w.subVectors(c, a);
     axis.crossVectors(u, w);
     if (axis.lengthSq() < 1e-8) axis.copy(side); else axis.normalize();
@@ -138,45 +153,49 @@ export function createSebiLayer(model: THREE.Object3D, bones: Record<string, THR
       let under = ground(x, z);
       // A foot in the air already clears the step it goes to.
       if (moving && !foot.held) under = Math.max(under, ground(x + dx, z + dz));
-      foot.floor = newFeet ? under : ease(foot.floor, under, foot.held ? 45 : under > foot.floor ? 26 : 13, dt);
-      low = Math.min(low, foot.floor);
-      high = Math.max(high, foot.floor);
+      if (newFeet) foot.floor.set(under); else foot.floor.step(under, under > foot.floor.x ? FLOOR.up : FLOOR.down, dt);
+      low = Math.min(low, foot.floor.x);
+      high = Math.max(high, foot.floor.x);
     }
     const want = low * .65 + high * .35;
-    body = newFeet ? want : ease(body, want, 10, dt);
+    if (newFeet) body.set(want); else body.step(want, BODY, dt);
     // Where each ankle goes: the clip's place, moved to the held spot and to its own floor.
     let short = 0;
     for (const foot of feet) {
       foot.ankle.getWorldPosition(foot.goal);
       foot.goal.x += foot.off.x * feetW;
       foot.goal.z += foot.off.z * feetW;
-      foot.goal.y += (foot.floor - base) * feetW;
+      foot.goal.y += (foot.floor.x - base) * feetW;
       const leg = foot.hip.getWorldPosition(a).distanceTo(foot.knee.getWorldPosition(b)) + b.distanceTo(foot.ankle.getWorldPosition(c));
       // As straight as the clip has the leg is straight enough.
       const own = a.distanceTo(c);
-      a.y += (body - base) * feetW;
+      a.y += (body.x - base) * feetW;
       short = Math.max(short, a.distanceTo(foot.goal) - Math.max(own, leg * .995));
     }
     sink = ease(sink, clamp(short, 0, SINK), 18, dt);
-    model.position.y = home + (body - base - sink) * feetW;
+    model.position.y = home + (body.x - base - sink) * feetW;
     model.updateWorldMatrix(false, true);
     // On a flat floor, standing: the clip's own pose is right already.
-    const flat = Math.abs(body - base) + sink < .001;
-    for (const foot of feet) if (!flat || foot.off.lengthSq() > 1e-6 || Math.abs(foot.floor - base) > .001) reach(foot);
+    const flat = Math.abs(body.x - base) + sink < .001;
+    for (const foot of feet) if (!flat || foot.off.lengthSq() > 1e-6 || Math.abs(foot.floor.x - base) > .001) reach(foot);
     newFeet = false;
   }
 
   function gaze(dt: number, target: THREE.Vector3 | undefined, attention: number) {
+    u.copy(face).applyQuaternion(bones.Head.getWorldQuaternion(q));
+    const own = wrap(Math.atan2(u.x, u.z) - facing);
+    const right = Math.min(0, -SHOULDER - own) / LOOK_SUM, left = Math.max(0, SHOULDER - own) / LOOK_SUM;
     let yaw = 0, pitch = 0;
     if (target) {
       bones.Head.getWorldPosition(p);
       u.subVectors(target, p);
       const to = wrap(Math.atan2(u.x, u.z) - facing);
       if (Math.abs(to) < BEHIND) {
-        yaw = clamp(to, -1.35, 1.35) * attention;
+        yaw = clamp(clamp(to, -1.35, 1.35) * attention, right, left);
         pitch = clamp(-Math.atan2(u.y, Math.hypot(u.x, u.z)), -.5, .5) * attention;
       }
     }
+    headYaw.x = clamp(headYaw.x, right, left);
     eyeYaw = ease(eyeYaw, yaw, 22, dt);
     eyePitch = ease(eyePitch, pitch, 22, dt);
     headYaw.step(yaw, 7.5, dt);
@@ -214,9 +233,11 @@ export function createSebiLayer(model: THREE.Object3D, bones: Record<string, THR
       model.updateWorldMatrix(true, true);
       const m = model.matrixWorld.elements, now = Math.atan2(m[8], m[10]);
       // His body snaps to a new direction (the server's yaw): the head and eyes stay on what they looked at.
-      const snapped = newLook ? 0 : wrap(now - facing);
+      const turned = wrap(now - facing), snapped = newLook ? 0 : turned;
       facing = now;
       side.set(Math.cos(facing), 0, -Math.sin(facing));
+      // And his held feet go round with him: a foot left behind would fold the knee.
+      if (!newFeet && Math.abs(turned) > SNAP) for (const foot of feet) { foot.held = false; foot.off.applyAxisAngle(UP, turned); }
       if (feetW) stand(dt, input.speed, m[13] - home);
       if (lookW) {
         headYaw.x = clamp(headYaw.x - snapped, -1.2, 1.2);
