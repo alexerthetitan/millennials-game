@@ -1,10 +1,7 @@
 // M-071: the final players' packed files, what outfit() makes of their parts, their blink, and the driver on their bones.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { CHARACTERS, type Character } from '../shared/constants.ts';
 import { blink, createFace } from '../shared/players/face.ts';
 import { PLAYER_MODELS, type PlayerProfile } from '../shared/players/models.ts';
@@ -13,34 +10,13 @@ import { CLIPS } from '../shared/players/rig.ts';
 import { SLAP_CLIP } from '../shared/players/slap/table.ts';
 import { CATCH_FILES, readClips, SLAP_FILES } from '../shared/players/slaps.ts';
 import { CLOTH, createDriver } from '../shared/sebi/driver.ts';
+import { file, load } from './model-file.ts';
 
 const TRIANGLES: Record<Character, Record<PlayerProfile, number>> = {
   klax: { tv: 78_022, phone: 41_732 }, alex: { tv: 63_462, phone: 33_799 }, marica: { tv: 72_193, phone: 36_889 }, rada: { tv: 73_682, phone: 38_633 },
 };
 const HANDS = ['Open', 'Grip', 'Fist', 'Pinch', 'Press'].flatMap((name) => [`Hand${name}_L`, `Hand${name}_R`]);
 const FINGER = /(Index|Middle|Ring|Little|Thumb)(Proximal|Intermediate|Distal)$/;
-interface Json {
-  accessors: { count: number }[]; animations: { name: string }[]; skins: { joints: number[] }[]; materials: { name: string }[];
-  meshes: { primitives: { indices: number; material?: number; targets?: unknown[] }[]; extras?: { targetNames?: string[] } }[];
-  extensionsUsed: string[]; extensionsRequired: string[];
-}
-const file = (url: string) => {
-  const bytes = readFileSync(new URL(url)), length = bytes.readUInt32LE(12);
-  return { bytes, length, json: JSON.parse(bytes.toString('utf8', 20, 20 + length)) as Json };
-};
-/** The model without its pictures (Node has nothing to draw them with); its materials keep their names. */
-async function load(url: string) {
-  const { bytes, length, json } = file(url), bare = json as Json & Record<string, unknown>;
-  delete bare.images; delete bare.textures;
-  bare.materials = (json.materials ?? []).map(({ name }) => ({ name }));
-  for (const key of ['extensionsUsed', 'extensionsRequired'] as const) json[key] = json[key].filter((name) => name !== 'KHR_texture_basisu');
-  const body = Buffer.from(JSON.stringify(json)), text = Buffer.concat([body, Buffer.alloc(-body.length & 3, ' ')]);
-  const out = Buffer.concat([bytes.subarray(0, 20), text, bytes.subarray(20 + length)]);
-  out.writeUInt32LE(out.length, 8);
-  out.writeUInt32LE(text.length, 12);
-  return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(out.buffer.slice(out.byteOffset, out.byteOffset + out.length) as ArrayBuffer, '');
-}
-
 test('M-071: the packed players are whole: every triangle and shape, the clips the game plays, a hand of 15 fingers', () => {
   for (const who of CHARACTERS) for (const profile of ['tv', 'phone'] as const) {
     const { json } = file(PLAYER_MODELS[who][profile]), at = `${who} ${profile}`;

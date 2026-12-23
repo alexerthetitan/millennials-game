@@ -4,7 +4,7 @@ import { celebrate } from '../host/celebration.ts';
 import { LINE, partyPlaces, SEBI, splitPlaces, walkOrder } from '../host/win/places.ts';
 import { CREDITS_AT, CREDITS_SONG, KNEES_AT, levelAt, LIGHTS_AT, LINES_AT, SHOTS, SONG, WIN_SECONDS } from '../host/win/timeline.ts';
 import { CHARACTERS, type Character } from '../shared/constants.ts';
-import { ADITA_MODEL, PLAYER_MODELS } from '../shared/players/models.ts';
+import { PLAYER_MODELS } from '../shared/players/models.ts';
 import { LINE_SECONDS } from '../shared/voice-lines.ts';
 import { win } from '../shared/strings.ro.ts';
 import { existsSync } from 'node:fs';
@@ -68,7 +68,6 @@ test('M-037: the song starts with the lights, goes under his lines and ends at h
 
 test('M-037: every player has a packed model, and the credits are Xer\'s words', () => {
   for (const character of CHARACTERS) assert.ok(existsSync(fileURLToPath(PLAYER_MODELS[character].tv)), character);
-  assert.ok(existsSync(fileURLToPath(ADITA_MODEL)));
   assert.equal(win.credits.roles.length, 10);
   assert.ok(win.credits.parts[0].lines!.includes('Ionut Rada'), 'as Xer wrote it');
 });

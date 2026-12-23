@@ -3,8 +3,9 @@
 import * as THREE from 'three';
 import type { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
-import { deinterleaveAttribute } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { ADITA_SCARE_MAPS, prefetchAdita } from '../../shared/adita/model.ts';
+import { eyesOf, ownShapes, prefetchAdita, scareMaps } from '../../shared/adita/model.ts';
+import { isInside, outfit } from '../../shared/players/parts.ts';
+import { createDriver } from '../../shared/sebi/driver.ts';
 import { Puppet } from './puppet.ts';
 import { loadWakeScore } from './score.ts';
 
@@ -21,39 +22,23 @@ export async function loadWake(loader: GLTFLoader, ktx2: KTX2Loader) {
   await loadWakeScore();
   const clip = await loader.parseAsync(await bytes(CLIP), '');
   const gltf = await loader.parseAsync(await prefetchAdita('tv'), '');
+  // In the rest pose still.
+  const settle = createDriver(gltf.scene), eyes = eyesOf(gltf.scene);
+  outfit(gltf.scene);
   const puppet = new Puppet(gltf.scene, [...gltf.animations, ...clip.animations]);
-  const part = (name: string) => {
-    const found = gltf.scene.getObjectByName('Adita_' + name);
-    if (!found) throw new Error('adita: no ' + name);
-    return found;
-  };
+  puppet.settle = settle;
+  ownShapes(puppet.meshes);
   // Free what is here if the rest does not come.
-  const maps: THREE.Texture[] = [];
   try {
-    const changed: { mesh: THREE.Mesh; own: THREE.Material; scare: THREE.MeshStandardMaterial }[] = [];
-    for (const [name, url] of [['Head', ADITA_SCARE_MAPS.head], ['Body', ADITA_SCARE_MAPS.body]] as const) {
-      const map = await ktx2.loadAsync(url);
-      maps.push(map);
-      map.colorSpace = THREE.SRGBColorSpace;
-      map.anisotropy = 4;
-      const mesh = part(name) as THREE.Mesh, own = mesh.material as THREE.MeshStandardMaterial;
-      const scare = own.clone();
+    const changed = (await scareMaps('tv', gltf.scene, ktx2)).map(({ mesh, map }) => {
+      const own = mesh.material as THREE.MeshStandardMaterial, scare = own.clone();
       scare.map = map;
-      changed.push({ mesh, own, scare });
-    }
-    const closed = part('EyesClosed'), glare = part('EyesScare');
+      return { mesh, own, scare };
+    });
     for (const mesh of puppet.meshes) {
       // The skinned bounds lag the pose.
       mesh.frustumCulled = false;
-      mesh.castShadow = true;
-      // WebGPU tells two meshes' shapes apart by their attributes' ids, and packed (interleaved) ones have none: the four
-      // parts of his mouth would all move like the first.
-      const shapes = mesh.geometry.morphAttributes;
-      for (const key of ['position', 'normal'] as const) {
-        // (Its type says it returns nothing.)
-        shapes[key] &&= shapes[key].map((a) => a instanceof THREE.InterleavedBufferAttribute
-          ? (deinterleaveAttribute as unknown as (a: THREE.InterleavedBufferAttribute) => THREE.BufferAttribute)(a) : a);
-      }
+      mesh.castShadow = !isInside(mesh);
     }
     /** His own face, or the other one. */
     const look = (scare: boolean) => { for (const one of changed) one.mesh.material = scare ? one.scare : one.own; };
@@ -63,11 +48,10 @@ export async function loadWake(loader: GLTFLoader, ktx2: KTX2Loader) {
       twofold: changed.map(({ mesh }) => mesh),
       face({ mouth, scare, asleep }: { mouth: number; scare: boolean; asleep: boolean }) {
         look(scare);
-        closed.visible = asleep;
-        glare.visible = scare;
+        eyes(scare ? 'scare' : asleep ? 'closed' : 'open');
         for (const mesh of puppet.meshes) {
           const shapes = mesh.morphTargetDictionary;
-          if (!shapes) continue;
+          if (shapes?.MouthOpen === undefined) continue;
           mesh.morphTargetInfluences![shapes.MouthOpen] = scare ? 0 : mouth;
           mesh.morphTargetInfluences![shapes.Scare] = scare ? 1 : 0;
         }
@@ -79,7 +63,6 @@ export async function loadWake(loader: GLTFLoader, ktx2: KTX2Loader) {
       },
     };
   } catch (error) {
-    for (const map of maps) map.dispose();
     puppet.dispose();
     throw error;
   }
