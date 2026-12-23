@@ -20,7 +20,7 @@ const hex = (c: string) => new THREE.Color(c).getHex();
 const RED_FOG = hex('#16040a');
 
 function world(security: boolean, attach = true) {
-  const ctx = new Proxy({}, { get: (_t, k) => k === 'measureText' ? () => ({ width: 10 }) : () => {}, set: () => true });
+  const ctx = new Proxy({}, { get: (_t, k) => k === 'measureText' ? () => ({ width: 10 }) : k === 'createLinearGradient' ? () => ({ addColorStop() {} }) : () => {}, set: () => true });
   Object.assign(globalThis, { document: { createElement: () => ({ width: 0, height: 0, getContext: () => ctx }) } });
   const w = createWorld(security);
   if (attach) {

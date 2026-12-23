@@ -19,6 +19,7 @@ import { targetShapes } from '../shared/level/blockout.ts';
 import { createOutline, createPeopleOutline, PEOPLE_LAYER } from './outline.ts';
 import { createTilt } from './hits.ts';
 import { BLOOD, createBlood, grabbed } from './blood.ts';
+import { createHideaway } from './hideaway.ts';
 import { createOmens, HIT } from './omens.ts';
 import { createShades } from './shades.ts';
 import { roundNow } from '../shared/pause.ts';
@@ -528,6 +529,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let latest = first;
   let yaw = self.yaw;
   let pitch = -.13;
+  // M-074: the eye goes into the wardrobe or under the bed.
+  const away = createHideaway();
   let strafe = 0;
   let forward = 0;
   let lastX = 0;
@@ -542,7 +545,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   function intent() {
     // A ghost watches through the cameras and does not walk; an open menu (laptop) stops the keys too.
     // Paused: the TV is in its F2 furniture editor (M-025), the round stands still.
-    if (!online || held || hidden || ghost || leaf.open || latest.paused || !menu.hidden || upright() || document.hidden
+    if (!online || held || hidden || away.busy || ghost || leaf.open || latest.paused || !menu.hidden || upright() || document.hidden
       || standStill(latest.stairs?.lift, latest.tick)) return { x: 0, z: 0, yaw };
     // Keys walk quietly (just under the running tilt of the joystick); Shift runs.
     const ku = pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft');
@@ -660,8 +663,11 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       lastY = e.clientY;
     },
     move(e) {
-      yaw -= (e.clientX - lastX) * .008;
-      pitch = Math.max(-1.22, Math.min(1.15, pitch - (e.clientY - lastY) * .006));
+      const across = (lastX - e.clientX) * .008, up = (lastY - e.clientY) * .006;
+      if (!away.look(across, up)) {
+        yaw += across;
+        pitch = Math.max(-1.22, Math.min(1.15, pitch + up));
+      }
       lastX = e.clientX;
       lastY = e.clientY;
       send();
@@ -749,6 +755,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       // Chrome can report one huge jump right after the lock: not a real movement.
       if (Math.abs(e.movementX) > 250 || Math.abs(e.movementY) > 250) return;
       const speed = .0022 * settings.sensitivity;
+      if (away.look(-e.movementX * speed, -e.movementY * speed * (settings.invertY ? -1 : 1))) return;
       yaw -= e.movementX * speed;
       pitch = Math.max(-1.22, Math.min(1.15, pitch - e.movementY * speed * (settings.invertY ? -1 : 1)));
     }, { signal: controller.signal });
@@ -1129,23 +1136,28 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     fabric(state, me, ghost || hidden ? undefined : { ...player, yaw, pitch }, now);
     // M-056: a ghost watches the TV's cameras: gone for the same moment.
     picture.style.opacity = ghost && darkRooms(state).includes(feeds[feed].id) ? '0' : '';
+    // His check of this very place: the head follows him to the crack.
+    const at = latest.sebi?.check, near = hidden && at && at.phase !== 'coming' && (at.spot === hidden || at.spot === 'red' && hidden.startsWith('red')) ? state.sebi : undefined;
+    const den = away.frame(roundNow(), ghost ? undefined : hidden, world.nook, { x: player.x, y: EYE_HEIGHT, z: player.z, yaw, pitch },
+      { calm: !!latest.calm, held, gone: ghost, sebi: near && { x: near.x, z: near.z }, steady: omens.atCrack });
+    world.hide(den.nook, den.cover, { spot: hidden, calm: !!latest.calm, shut: omens.slammed });
     if (ghost) {
       const { x, z, tx, tz } = feedView(feeds[feed], latest.act, !!latest.stairs);
       camera.position.set(x, CAMERA.height, z);
       camera.lookAt(tx, CAMERA.aimHeight, tz);
     } else {
-      camera.position.set(player.x, EYE_HEIGHT, player.z);
+      camera.position.set(den.view.x, den.view.y, den.view.z);
       const push = tilt.at(now), jolt = blood.shake(roundNow());
-      camera.rotation.set(pitch + push.pitch + jolt.pitch, yaw, push.roll + jolt.roll, 'YXZ');
+      camera.rotation.set(den.view.pitch + push.pitch + jolt.pitch, den.view.yaw, push.roll + jolt.roll, 'YXZ');
     }
     updateAim(player, now);
     valve();
-    world.view(camera.position, ghost ? undefined : yaw, pitch);
+    world.view(camera.position, ghost ? undefined : den.view.yaw, den.view.pitch);
     const spot = action?.kind === 'place' && selected ? placeOf(selected.id) : undefined;
     world.update(state, me, spot?.build === 'barricade' ? spot.door : undefined);
     const guest = world.warm();
     if (guest) world.scene.add(guest);
-    omens.frame(roundNow(), { x: player.x, z: player.z, yaw }, latest, held, !!hidden);
+    omens.frame(roundNow(), { x: player.x, z: player.z, yaw }, latest, held, !!hidden, den.nook?.kind);
     if (!ghost) shades.frame(roundNow(), { x: player.x, z: player.z, yaw }, latest.closed, !held && !hidden && latest.phase === 'playing' && latest.sebi?.cycle?.phase !== 'hunt');
     tone(renderer);
     if (look3d) { look3d.draw(); if (shows) renderer.clear(); drawn = 0; } else renderer.render(world.scene, camera);
