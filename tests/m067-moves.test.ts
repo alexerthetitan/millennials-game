@@ -7,8 +7,9 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { HANDS, MOVE_FILES, relaxHands, withMoves, type Mover } from '../shared/characters/moves.ts';
 import { CHARACTERS } from '../shared/constants.ts';
-import { chooseGait, isChased, pace, RUN_FROM, type Gait } from '../shared/players/moves.ts';
-import type { Player, SebiSnapshot } from '../shared/protocol.ts';
+import { actTicks } from '../shared/players/acts.ts';
+import { chooseGait, createHabit, doing, isChased, pace, RUN_FROM, type Gait } from '../shared/players/moves.ts';
+import type { Player, SebiSnapshot, Snapshot } from '../shared/protocol.ts';
 
 const FINGER = /(Index|Middle|Ring|Little|Thumb)(Proximal|Intermediate|Distal)\./;
 async function clips(who: Mover) {
@@ -85,4 +86,36 @@ test('M-067: who is chased', () => {
   assert.equal(isChased(player(), sebi({ state: 'EjectPlayer', target: 'rada' })), false);
   assert.equal(isChased(player(), sebi({ cycle: { phase: 'hunt', left: 9 }, seen: ['alex'] })), true);
   assert.equal(isChased(player({ hidden: 'bed' }), sebi({ cycle: { phase: 'hunt', left: 9 }, seen: ['alex'] })), false);
+});
+
+test('M-067: a habit after 8 seconds of standing, then every 20 to 40, and gone with the first step', () => {
+  const habit = createHabit(4, () => .5), on: number[] = [];
+  let was = false;
+  for (let t = 0; t < 80; t += .05) { const now = habit(t, true); if (now && !was) on.push(t); was = now; }
+  assert.ok(Math.abs(on[0] - 8) < .1 && Math.abs(on[1] - 42) < .2 && on.length === 3, String(on));
+  assert.equal(habit(80, false), false);
+  assert.equal(habit(80.1, true), false);
+  assert.equal(habit(88.2, true), true);
+});
+
+test('M-067: the hands\' clip from the snapshot, then the dance for a success, only before 16 °C', () => {
+  const at = (tick: number, more: Partial<Player> = {}, act = 1) => doing(player({ act: { do: 'put', tick: 100, won: true }, ...more }), { phase: 'playing', tick, act } as Snapshot).act;
+  assert.equal(at(100)?.clip, 'PutDown');
+  assert.equal(at(110)?.t, .75);
+  assert.equal(at(140)?.clip, 'Happy');
+  assert.equal(at(140, {}, 3), undefined);
+  assert.equal(at(100 + actTicks('put', true)), undefined);
+  for (const more of [{ held: 'ear' }, { carrying: 'clothes' }, { connected: false }] as Partial<Player>[]) assert.equal(at(100, more), undefined);
+  const kneeling = doing(player({ valve: .4, kneel: true }), { phase: 'playing', tick: 9, act: 1 } as Snapshot);
+  assert.deepEqual([kneeling.act?.clip, kneeling.reach, kneeling.mood], ['FixKneeling', false, 'still']);
+  assert.equal(doing(player({ valve: .4 }), { phase: 'playing', tick: 9, act: 1 } as Snapshot).reach, true);
+});
+
+test('M-067: scared only from 16 °C on, standing free, with him hunting close by', () => {
+  const scared = (more: Partial<Player> = {}, far = 3, act = 3, phase = 'hunt') => doing(player(more), { phase: 'playing', tick: 1, act, sebi: { state: 'Hunt', x: far, z: 0, seen: [], target: null, cycle: { phase, left: 5 } } } as unknown as Snapshot).scared;
+  assert.equal(scared(), true);
+  assert.equal(scared({}, 7), false);
+  assert.equal(scared({}, 3, 2), false);
+  assert.equal(scared({}, 3, 3, 'calm'), false);
+  for (const more of [{ hidden: 'bed' }, { carrying: 'thermostat' }, { held: 'ear' }] as Partial<Player>[]) assert.equal(scared(more), false);
 });

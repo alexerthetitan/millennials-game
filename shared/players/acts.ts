@@ -1,0 +1,22 @@
+// M-067: what a hand does with things, seen on the body: the server says what somebody has just done and when (Player.act), every
+// screen plays the clip for it. Nothing waits for a clip: walking off, or Sebi, ends it.
+import { HZ } from '../constants.ts';
+
+export type ActKind = 'pick' | 'floor' | 'put' | 'pour' | 'throw' | 'open' | 'use';
+/** `rate`: how fast it plays; `from`: the second it begins at (the thing itself is taken or gone at the press); `seconds`: how long that
+ *  takes. The same clip lengths for all four. */
+export const ACTS: Record<ActKind, { clip: string; from: number; rate: number; seconds: number }> = {
+  pick: { clip: 'PickUp', from: 0, rate: 1, seconds: .83 },
+  floor: { clip: 'PickFromFloor', from: 0, rate: 1.5, seconds: 2.5 / 1.5 },
+  put: { clip: 'PutDown', from: 0, rate: 1.5, seconds: 2.767 / 1.5 },
+  pour: { clip: 'Pour', from: 0, rate: 1.5, seconds: 3.8 / 1.5 },
+  throw: { clip: 'Throw', from: 0, rate: 1.5, seconds: 1.333 / 1.5 },
+  open: { clip: 'OpenChest', from: 0, rate: 1, seconds: 1.367 },
+  use: { clip: 'Interact', from: 0, rate: 1.5, seconds: 2 / 1.5 },
+};
+/** A dance for their own success, after the hands are done. */
+export const HAPPY = 2.5;
+/** At a radiator: on their knees from the first moment, never as far as getting up again (the valve takes 2.5 s). */
+export const KNEEL = { clip: 'FixKneeling', rate: 1.5 } as const;
+/** How long a screen may need to know of it. */
+export const actTicks = (kind: ActKind, won?: boolean) => Math.ceil((ACTS[kind].seconds + (won ? HAPPY : 0)) * HZ);

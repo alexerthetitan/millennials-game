@@ -12,6 +12,7 @@ import { TONE } from '../level/look.ts';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { createHabit } from '../players/moves.ts';
 import type { SlapPose } from '../players/slapping.ts';
 import { groundSpeeds } from './body.ts';
 import { createDriver, type SebiDriver } from './driver.ts';
@@ -81,9 +82,9 @@ export const isBody = (mesh: THREE.Mesh) => ['body', 'forearm', 'hands'].include
 /** M-070: how far his lip goes up when he yells. */
 const SNARL = .25;
 const VISEME_NAMES = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'X'].map((v) => [v, 'viseme_' + v] as const);
-const LOCOMOTION = ['Idle01', 'Walk', 'Run', 'Sprint', 'TurnLeft', 'TurnRight', 'WalkCarry', 'Search', 'Possessed', 'PossessedIdle'] as const;
+const LOCOMOTION = ['Idle01', 'Walk', 'Run', 'Sprint', 'TurnLeft', 'TurnRight', 'WalkCarry', 'Search', 'Possessed', 'PossessedIdle', 'IdleWatch'] as const;
 /** M-067: the new ones: `most` of their own speed they play at, .7 at least. */
-const SLOW: readonly Gait[] = ['WalkCarry', 'Search', 'Possessed'], STANDS: readonly Gait[] = ['Idle01', 'TurnLeft', 'TurnRight', 'PossessedIdle'], PACE = { least: .7, most: 1.4 };
+const SLOW: readonly Gait[] = ['WalkCarry', 'Search', 'Possessed'], STANDS: readonly Gait[] = ['Idle01', 'IdleWatch', 'TurnLeft', 'TurnRight', 'PossessedIdle'], PACE = { least: .7, most: 1.4 };
 type Gait = typeof LOCOMOTION[number];
 
 const glb = (profile: SebiProfile) => new URL(`./${profile}/sebi.glb`, import.meta.url).href;
@@ -207,6 +208,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   const natural = groundSpeeds(model, mixer, bones, [...actions].filter(([name]) => !STANDS.includes(name)), actions.values());
   // Only what is seen is played from here on: the others cost nothing.
   for (const [name, action] of actions) if (name !== 'Idle01') action.stop();
+  const watch = actions.has('IdleWatch') ? createHabit(actions.get('IdleWatch')!.getClip().duration) : undefined;
   /** How fast a new walk can carry him. */
   const upTo = (name: Gait) => (natural.get(name) ?? 0) * PACE.most;
   const v = new THREE.Vector3(), scratch = new THREE.Vector3();
@@ -232,7 +234,8 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   // Locomotion state.
   let gait: Gait = 'Idle01';
   actions.get('Idle01')?.setEffectiveWeight(1);
-  const fade = .25, old = LOCOMOTION.filter((name) => !fresh.some((clip) => clip.name === name));
+  let fade = .25;
+  const old = LOCOMOTION.filter((name) => !fresh.some((clip) => clip.name === name));
   const blend = new Map<Gait, number>(LOCOMOTION.map((g) => [g, g === 'Idle01' ? 1 : 0]));
   /** Thresholds between the game's speeds (walk 1.4, hunt 1.7–1.9, hall hunt 2.3–2.6, alerts 2.86–3.25), with
    *  ±.15 m/s hysteresis so interpolation jitter does not flip the gait back and forth. */
@@ -350,8 +353,10 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       lastLook = look;
       mood = look.mood;
       // Gait: one target, the others fade out; the walk and run play at the speed he moves (no sliding feet).
-      const next = choose(look);
-      if (next !== gait) gait = next;
+      let next = choose(look);
+      // M-067: a look at his watch, when he has nothing else to do.
+      if (watch?.(now / 1000, next === 'Idle01' && look.mood === 'calm' && !plan && !look.carry && !look.ear && !look.cower && !look.listen && !look.ceiling && !look.slap)) next = 'IdleWatch';
+      if (next !== gait) { fade = gait === 'IdleWatch' ? .2 : .25; gait = next; }
       for (const [name, action] of actions) {
         const want = name === gait ? 1 : 0;
         const w = blend.get(name)! + Math.sign(want - blend.get(name)!) * Math.min(Math.abs(want - blend.get(name)!), dt / fade);

@@ -15,7 +15,8 @@ import { createFace, type Viseme } from './face.ts';
 import { PLAYER_MODELS, prefetchPlayer, type PlayerProfile } from './models.ts';
 import { isMouth, outfit } from './parts.ts';
 import type { SlapPose } from './slapping.ts';
-import { CARRY_MAX, chooseGait, createMoves, isStep, pace, SCALE, type Doing, type Gait, type StepGait, type Strides } from './moves.ts';
+import { ACTS } from './acts.ts';
+import { CARRY_MAX, chooseGait, createHabit, createMoves, isStep, pace, SCALE, type Doing, type Gait, type StepGait, type Strides } from './moves.ts';
 
 export interface PlayerLook {
   /** Metres per second over the floor, radians per second on the spot. */
@@ -33,9 +34,11 @@ export interface PlayerLook {
 
 /** The clips of the model files it plays (they hold the hands' too). M-067: the new ones come over them (characters/moves.ts). */
 export const CLIPS = ['Idle01', 'Walk', 'Run', 'TurnLeft', 'TurnRight', 'Idle02', 'IdleF01', 'MxPoint1', 'MxArgue1', 'MxNo', 'MxShrug', 'MxDisappointed'];
-export const MOVES = ['WalkCarry', 'Sprint'];
-/** Seconds a clip takes to come in or go out: a gesture is gone this soon after the first step. */
+export const MOVES = ['WalkCarry', 'Sprint', 'Scared', 'Happy', 'IdleHat', 'IdleArms', 'FixKneeling', ...Object.values(ACTS).map((act) => act.clip)];
+/** Seconds a clip takes to come in or go out: a gesture is gone this soon after the first step. M-067: the hands' work and the
+ *  small life go sooner. */
 const FADE = .25;
+const leaving = (clip: string | undefined) => clip === 'FixKneeling' || Object.values(ACTS).some((act) => act.clip === clip) ? .15 : clip === 'Happy' || clip === 'IdleHat' || clip === 'Scared' ? .2 : FADE;
 const RAD = 180 / Math.PI;
 /** The step lengths measured (moves.ts pace()). */
 const SHARES = [.25, .45, .65, 1];
@@ -120,7 +123,10 @@ function createRig(character: Character, model: THREE.Object3D, own: THREE.Anima
     if (!clip) continue;
     lengths[name] = clip.duration;
     // Only what is seen is played (below): the others cost nothing.
-    actions.set(name, mixer.clipAction(clip).setEffectiveWeight(0));
+    const action = mixer.clipAction(clip).setEffectiveWeight(0);
+    actions.set(name, action);
+    // Held at its end until it has faded out.
+    if (leaving(name) === .15) { action.setLoop(THREE.LoopOnce, 1); action.clampWhenFinished = true; }
   }
   const idle = actions.get('Idle01');
   const ground = strideTables.get(character) ?? { Walk: [[1, 2.3]], Run: [[1, 4.7]], WalkCarry: [[1, .65]], Sprint: [[1, 6]] };
@@ -136,7 +142,9 @@ function createRig(character: Character, model: THREE.Object3D, own: THREE.Anima
     for (const action of measured) action.stop();
   }
 
-  const moves = createMoves(lengths);
+  const moves = createMoves(lengths), habit = lengths.IdleHat ? createHabit(lengths.IdleHat) : undefined;
+  /** M-067: what the hands are at; one that a step has ended does not come back. */
+  let doingNow = '', ended = '', fade = FADE;
   const weights = new Map([...actions.keys()].map((name) => [name, name === 'Idle01' ? 1 : 0]));
   // Out of step from the start. It always plays: every step borrows from it.
   idle?.play();
@@ -178,23 +186,31 @@ function createRig(character: Character, model: THREE.Object3D, own: THREE.Anima
         doing.carry && actions.has('WalkCarry') ? ground.WalkCarry.at(-1)![1] * CARRY_MAX : 0);
       // The steps follow the speed smoothly: page and snapshot clocks jitter against each other.
       pacing = isStep(was) ? pacing + (look.speed - pacing) * Math.min(1, dt * 5) : look.speed;
-      const move = moves.update(now / 1000, doing.mood, gait === 'Idle');
-      const want = gait !== 'Idle' ? gait : move?.clip ?? doing.base;
+      // Any step ends it, and a dance ends with a turn of the head too.
+      if (doing.act && (isStep(gait) || doing.act.loop && gait !== 'Idle')) ended = doing.act.key;
+      const act = doing.act && doing.act.key !== ended && actions.has(doing.act.clip) ? doing.act : undefined;
+      if (!doing.act) ended = '';
+      const still = gait === 'Idle' && !act, hat = !!habit?.(now / 1000, still && doing.mood === 'calm');
+      const move = moves.update(now / 1000, doing.mood, still && !hat);
+      const want = act ? act.clip : gait !== 'Idle' ? gait : hat ? 'IdleHat' : doing.scared && actions.has('Scared') ? 'Scared' : move?.clip ?? doing.base;
       if (want !== playing) {
         const action = actions.get(want), before = playing && actions.get(playing);
         // From its first frame, unless it is still fading out from last time.
         if (action && action !== idle && !weights.get(want)) {
           action.reset().play();
-          if (move && want === move.clip) action.time = move.from;
+          if (act) { action.time = Math.min(act.t, lengths[want] - .01); action.timeScale = act.rate; }
+          else if (move && want === move.clip) action.time = move.from;
           // M-067: a run goes over into a sprint with the same foot in front, and back.
           else if (before && isStep(want) && isStep(playing!)) action.time = before.time / lengths[playing!] * lengths[want];
         }
+        fade = leaving(playing);
         playing = want;
-      }
+      } else if (act && act.key !== doingNow) actions.get(want)!.time = act.t;
+      doingNow = act?.key ?? '';
       let sum = 0;
       for (const name of actions.keys()) {
         const to = name === playing ? 1 : 0, at = weights.get(name)!;
-        const w = at + Math.sign(to - at) * Math.min(Math.abs(to - at), dt / FADE);
+        const w = at + Math.sign(to - at) * Math.min(Math.abs(to - at), dt / fade);
         weights.set(name, w);
         sum += w;
       }

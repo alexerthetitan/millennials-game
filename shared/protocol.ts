@@ -7,6 +7,7 @@ import type { PlushPose } from './level/plush.ts';
 import type { AditaPlace, LiftView } from './adita/story.ts';
 import type { AditaSound } from './adita/lines.ts';
 import type { SlapSide } from './players/slap/table.ts';
+import type { ActKind } from './players/acts.ts';
 
 export interface Intent { x: number; z: number; yaw: number }
 export interface Player extends Intent {
@@ -52,6 +53,10 @@ export interface Player extends Intent {
   /** M-058: slapped somebody a moment ago (no SLAP yet); got one a moment ago (nobody slaps them yet). */
   slapRest?: true;
   slapSafe?: true;
+  /** M-067: what their hands have just done, at `tick`; `won`: with that they finished a build or solved a puzzle. For the picture only. */
+  act?: { do: ActKind; tick: number; won?: true };
+  /** M-067: the valve they hold is a radiator's. */
+  kneel?: true;
 }
 /** M-058: `by` slaps `to`, from the press at `tick` until both clips have ended. `hit`: from the hit on, whether it met them. */
 export interface SlapView { by: Character; to: Character; side: SlapSide; tick: number; hit?: boolean }
