@@ -49,7 +49,7 @@ test('every line the server can say has a normal and a horror recording, Ogg and
 });
 
 test('LINE_SECONDS equals the manifest durations, id for id', () => {
-  assert.equal(manifest.lines.length, 95, '27 v1 lines + 41 line bank v2 lines (M-026) + 27 of bank v3 (M-057)');
+  assert.equal(manifest.lines.length, 94, '27 v1 lines + 40 line bank v2 lines (M-026, without I6: M-084) + 27 of bank v3 (M-057)');
   assert.deepEqual(Object.keys(LINE_SECONDS).sort(), manifest.lines.map((l) => l.id).sort());
   for (const line of manifest.lines) assert.equal(LINE_SECONDS[line.id], line.duration_s, line.id);
 });
