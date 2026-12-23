@@ -1,0 +1,79 @@
+// M-082: `npm run online` = one evening with friends at home. Builds the pages, opens one temporary https link to the
+// phone page (server/gateway.ts) and starts the game with that link in the lobby's QR code. The TV page stays on this
+// computer. Ctrl+C stops the game and closes the link. TUNNEL=none leaves the link out (a local test);
+// PORT_SHIFT moves every port.
+import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
+import { createServer } from 'node:http';
+import { fileURLToPath } from 'node:url';
+import { gateway, pack, pageFiles } from '../server/gateway.ts';
+
+const at = (path: string) => fileURLToPath(new URL('../' + path, import.meta.url));
+const shift = Number(process.env.PORT_SHIFT) || 0;
+const ports = { server: 3000 + shift, tv: 5173 + shift, page: 5175 + shift };
+const children: ChildProcess[] = [];
+let stopping = false;
+function stop(code: number, why?: string) {
+  if (stopping) return;
+  stopping = true;
+  if (why) console.error('\n' + why);
+  for (const child of children) child.kill('SIGTERM');
+  setTimeout(() => process.exit(code), 300);
+}
+process.on('SIGINT', () => stop(0));
+process.on('SIGTERM', () => stop(0));
+process.on('SIGHUP', () => stop(0));
+
+function build(page: 'host' | 'client', online: string) {
+  const done = spawnSync(process.execPath, [at('node_modules/vite/bin/vite.js'), 'build', '--logLevel', 'error'],
+    { cwd: at(page), stdio: 'inherit', env: { ...process.env, VITE_ONLINE: online } });
+  if (done.status !== 0) { console.error(`The ${page} page could not be built.`); process.exit(1); }
+}
+
+/** cloudflared's quick tunnel: no account, a new address every time. The address comes once the edge knows it. */
+function tunnel(): Promise<string> {
+  return new Promise((resolve, reject) => {
+    // --config: a config file for a named tunnel in ~/.cloudflared would switch quick tunnels off.
+    const child = spawn('cloudflared', ['tunnel', '--config', '/dev/null', '--no-autoupdate', '--url', `http://127.0.0.1:${ports.page}`], { stdio: ['ignore', 'pipe', 'pipe'] });
+    children.push(child);
+    let said = '', url = '';
+    const hear = (chunk: Buffer) => {
+      if (said.length > 200_000) return;
+      said += chunk;
+      url ||= /https:\/\/[a-z0-9-]+\.trycloudflare\.com/.exec(said)?.[0] ?? '';
+      if (url && said.includes('Registered tunnel connection')) resolve(url + '/');
+    };
+    child.stdout.on('data', hear);
+    child.stderr.on('data', hear);
+    child.on('error', (error) => reject((error as NodeJS.ErrnoException).code === 'ENOENT'
+      ? new Error('cloudflared is not installed: brew install cloudflared') : error));
+    child.on('exit', (code) => {
+      reject(new Error(`The link could not be opened (cloudflared ended with ${code}).\n` + said.slice(-1500)));
+      if (url && !stopping) console.error('\nThe link has closed. The round goes on here, but friends at home are out: Ctrl+C and npm run online for a new link.');
+    });
+    setTimeout(() => reject(new Error('The link did not open in 40 seconds.\n' + said.slice(-1500))), 40_000).unref();
+  });
+}
+
+const listen = (server: ReturnType<typeof createServer>, port: number) => new Promise<void>((resolve, reject) => {
+  server.once('error', reject);
+  server.listen(port, '127.0.0.1', resolve);
+});
+
+try {
+  console.log('Building the pages…');
+  build('client', 'page');
+  build('host', String(ports.server));
+  const phone = pageFiles(at('client/dist'));
+  await pack(phone, at('logs/.online'));
+  await listen(gateway(phone, ports.server), ports.page);
+  // The same file server for the TV page, on a port of its own that the link does not reach.
+  await listen(gateway(pageFiles(at('host/dist')), ports.server), ports.tv);
+  const url = process.env.TUNNEL === 'none' ? `http://127.0.0.1:${ports.page}/` : await tunnel();
+  const game = spawn(process.execPath, [at('server/index.ts')],
+    { stdio: 'inherit', env: { ...process.env, ONLINE_URL: url, SERVER_PORT: String(ports.server), TV_PORT: String(ports.tv) } });
+  children.push(game);
+  game.on('exit', (code) => stop(code ?? 1, 'The game server has stopped.'));
+  console.log(`\nTV, on this computer    http://localhost:${ports.tv}/\nLink for your friends   ${url}\nKeep this window open. Ctrl+C ends the game and closes the link.`);
+} catch (error) {
+  stop(1, error instanceof Error ? error.message : String(error));
+}
