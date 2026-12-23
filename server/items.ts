@@ -1,7 +1,7 @@
 // M-027: the state of the flat's furniture, items and build spots for one round. The Room applies what they do
 // (lures, noises, Sebi); this keeps what is where.
 import { ITEMS } from '../shared/constants.ts';
-import { BUILDS, containerById, containers, isTop, onTop, pagePlaces, pageSlot, RECIPES, slotIn, SPAWNS, type BuildId, type ItemKind } from '../shared/level/items.ts';
+import { BUILDS, CARTON, containerById, containers, isTop, onTop, pagePlaces, pageSlot, RECIPES, slotIn, SPAWNS, type BuildId, type ItemKind } from '../shared/level/items.ts';
 import type { BuildView, ItemsView, PageThing, Thing } from '../shared/protocol.ts';
 import type { RoomId } from '../shared/level/apartment.ts';
 
@@ -18,6 +18,8 @@ export class Items {
   tvSince?: number;
   sebiTv = true;
   slam?: { id: string; tick: number };
+  /** M-075: the balcony's carton has been opened: its tape is off for good. */
+  private untaped = false;
   clank?: { x: number; z: number; tick: number };
   drop?: { x: number; z: number; tick: number };
   /** Every light on until this tick (the fuse), and the dark rooms to put back then. */
@@ -79,6 +81,7 @@ export class Items {
     if (!containerById(id)) return undefined;
     if (!this.open.has(id)) {
       this.open.add(id);
+      if (id === CARTON) this.untaped = true;
       this.openedAt.set(id, now);
       return 'open';
     }
@@ -181,6 +184,7 @@ export class Items {
       ...(this.pages.length ? { pages: this.pages.map((page) => ({ ...page })) } : {}),
       tv: { living: this.tvSince !== undefined, sebi: this.sebiTv },
       ...(this.oldTv ? { oldTv: { x: this.oldTv.x, z: this.oldTv.z } } : {}),
+      ...(this.untaped ? { untaped: true as const } : {}),
       ...(this.slam ? { slam: this.slam } : {}),
       ...(this.clank ? { clank: this.clank } : {}),
       ...(this.drop ? { drop: this.drop } : {}),

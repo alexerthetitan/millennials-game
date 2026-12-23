@@ -107,7 +107,7 @@ test('behind the open leaf there is a way out, and whoever it opens onto ends on
   assert.ok(route(landmarks.patrol.sebi, pocket).length, 'in');
   assert.ok(route(pocket, landmarks.patrol.hall).length, 'and out');
   assert.ok(route(landmarks.patrol.hall, OUT).length, 'and the balcony');
-  for (const [from, to] of [[true, false], [false, true]]) for (let x = 1.2; x < 2.05; x += .08) for (let z = .7; z < 2.6; z += .08) {
+  for (const [from, to] of [[true, false], [false, true]]) for (let x = 1.19; x < 2.05; x += .07) for (let z = .7; z < 2.6; z += .06) {
     const t = start(), was = from ? [BALCONY] : [];
     if (blocked({ x, z }, was) || !inSweep(BALCONY, { x, z }, RADIUS)) continue;
     Object.assign(t.inside, { closed: was });
@@ -116,6 +116,7 @@ test('behind the open leaf there is a way out, and whoever it opens onto ends on
     if (to) t.use(); else t.inside.closed = [];
     if (t.shut() !== to) continue; // nowhere to step: it stays as it is
     for (let i = 0; i < 12; i++) t.room.tick();
+    if (to) assert.equal(t.me.pose.x > MIDDLE.x, x > MIDDLE.x, `${x.toFixed(2)}, ${z.toFixed(2)}: not through the shut door`);
     assert.equal(blocked(t.me.pose, t.inside.closed), false, `${x.toFixed(2)}, ${z.toFixed(2)}`);
     assert.ok(route(t.me.pose, landmarks.patrol.hall).length, `${x.toFixed(2)}, ${z.toFixed(2)}: a way out`);
   }
@@ -161,4 +162,18 @@ test('the model\'s leaf, modelled open, hangs shut in its opening; it has light 
     assert.ok(lit.x > .1 && lit.x < 1.2 && dark.x < lit.x, `${side}: ${lit.toArray()} ${dark.toArray()}`);
   }
   assert.equal(doors.filter((d) => roomAt({ x: d.box.x, z: d.box.z }) === 'sebi' && d.id === BALCONY).length, 1);
+});
+
+test('shut, nothing on the other side is in reach but the door itself', () => {
+  const heat = { open: [], thermostat: undefined } as unknown as NonNullable<Parameters<typeof allTargets>[2]>['heat'];
+  let open = 0;
+  for (let z = 1; z < 2.8; z += .05) for (let a = 0; a < 24; a++) {
+    const at = { x: b.x + b.w + RADIUS, z }, yaw = a / 24 * 2 * Math.PI;
+    if (blocked(at, [BALCONY])) continue;
+    if (allTargets(at, yaw, { closed: [], heat }).some((o) => o.kind === 'radiator')) open++;
+    assert.ok(!allTargets(at, yaw, { closed: [BALCONY], heat }).some((o) => o.kind === 'radiator' || o.kind === 'open'), `z ${z.toFixed(2)}`);
+  }
+  assert.ok(open > 0, 'through the open door it is, as before');
+  assert.ok(allTargets(IN, facing(IN, MIDDLE), { closed: [BALCONY] }).some((o) => o.id === BALCONY));
+  assert.ok(allTargets({ x: .5, z: 1.9 }, Math.PI / 2, { closed: [BALCONY], heat }).some((o) => o.kind === 'radiator'), 'and from the balcony');
 });

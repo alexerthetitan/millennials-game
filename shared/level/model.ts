@@ -141,7 +141,9 @@ export interface Skin {
 /** M-030: a moving part of a piece that opens, as loaded (its extras are in userData: open_kind, open_axis, open_max). */
 export interface OpenPart { id: string; node: THREE.Object3D }
 /** A piece's own material, with the uv / uv1 of one texel of its front (its colour and its baked light). */
-export interface PieceSkin { id: string; material: THREE.Material; uv?: [number, number]; uv1?: [number, number]; box: THREE.Box3 }
+export interface PieceSkin { id: string; material: THREE.Material; uv?: [number, number]; uv1?: [number, number]; box: THREE.Box3;
+  /** M-075: the balcony stack's top carton, apart from the stack: carton.ts builds one that opens in its place. */
+  top?: THREE.Object3D }
 
 /** Fetch with progress (0..1) over the response body. */
 /** M-030 step 11: GLBs fetched ahead (the TV, while the loading screen is up), taken once by loadApartment. */
@@ -1057,7 +1059,8 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     root.traverse((node) => { if (!piece && new RegExp(`^[a-z0-9]+__${c.id}$`).test(node.name)) piece = node; });
     if (!piece) continue;
     // The balcony stack opens at its top box; anything else at the whole piece.
-    const top = piece.children.find((child) => /battered_box/.test(child.name)) ?? piece;
+    const carton = piece.children.find((child) => /battered_box/.test(child.name)), top = carton ?? piece;
+    carton?.traverse((mesh) => { mesh.userData.loose = true; });
     let best: THREE.Mesh | undefined, size = -1;
     top.traverse((mesh) => {
       if (!(mesh instanceof THREE.Mesh) || Array.isArray(mesh.material) || mesh.material.transparent) return;
@@ -1083,7 +1086,7 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
       const a = best!.geometry.attributes[name];
       return a ? [near.reduce((sum, i) => sum + a.getX(i), 0) / 3, near.reduce((sum, i) => sum + a.getY(i), 0) / 3] as [number, number] : undefined;
     };
-    skins.set(c.id, { id: c.id, material: best.material as THREE.Material, uv: pick('uv'), uv1: pick('uv1'), box: new THREE.Box3().setFromObject(top) });
+    skins.set(c.id, { id: c.id, material: best.material as THREE.Material, uv: pick('uv'), uv1: pick('uv1'), box: new THREE.Box3().setFromObject(top), ...(carton ? { top: carton } : {}) });
   }
   if (!editable) batch(root, nodesByRoom);
 

@@ -69,6 +69,8 @@ export interface ItemsView {
   builds: BuildView[];
   /** The living-room TV is on (a lure); Sebi's own TV plays in act 1. */
   tv: { living: boolean; sebi: boolean };
+  /** M-075: somebody has opened the taped carton on the balcony this round. */
+  untaped?: true;
   /** The latest slam, clank and drop (the screens play each once). */
   slam?: { id: string; tick: number };
   clank?: { x: number; z: number; tick: number };

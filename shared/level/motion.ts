@@ -34,13 +34,16 @@ export function blocked(at: Point, closed: string[]): boolean {
     || !closed.includes(NO_DOORS) && doors.some((door) => solidLeaf(door.id, closed) && distanceTo(at, leafBox(door, closed)) < RADIUS - 1e-8);
 }
 const solidLeaf = (id: string, closed: readonly string[]) => id !== BALCONY || !closed.includes(NO_BALCONY);
+const balcony = doors.find((door) => door.id === BALCONY)!.box;
+/** M-075: is the balcony's door shut between the two? Both its sides are Sebi's room, so "the same room" does not say it. */
+export const pastBalcony = (a: Point, b: Point, closed: readonly string[] = []) => closed.includes(BALCONY) && crosses(a, b, balcony);
 /** Where a door's leaf stands: in its opening, or beside it when open. */
 const leafBox = (door: typeof doors[number], closed: readonly string[]): Rect => closed.includes(door.id) ? door.box : openLeaves.get(door.id)!;
 
 /** Where somebody standing in the way of a door's leaf steps to while it swings: the nearest free floor of the room
  *  out of its reach, in a straight walk. Undefined when there is none (the door cannot shut on them). */
 export function stepAside(id: string, at: Point, closed: string[], others: readonly Point[] = []): Point | undefined {
-  const free = (p: Point) => !inSweep(id, p, RADIUS) && roomAt(p) === roomAt(at) && !blocked(p, closed)
+  const free = (p: Point) => !inSweep(id, p, RADIUS) && roomAt(p) === roomAt(at) && !pastBalcony(at, p, closed) && !blocked(p, closed)
     && !solids.some((box) => crosses(at, p, box)) && others.every((o) => Math.hypot(o.x - p.x, o.z - p.z) >= 2 * RADIUS);
   for (let r = .05; r <= 1.2; r += .05) {
     for (let i = 0; i < 24; i++) {
@@ -363,6 +366,7 @@ export function targetsInView(pos: Point, yaw: number, scene: Scene = {}) {
   // M-051: on floor 23 it hangs on Sebi's wall (it does not come off before the last wrong thing is gone).
   if (place === 'hidden' && stairs?.floor === TOP && near.thermostat && !scene.carrying) consider('take', 'thermostat', thermostat.x + thermostat.w / 2, thermostat.z + thermostat.d / 2);
   function consider(kind: UseKind, id: string, x: number, z: number, handicap = 0, cone = Math.PI * .29) {
+    if (id !== BALCONY && pastBalcony(pos, { x, z }, scene.closed)) return;
     const ranked = rank(pos, yaw, x, z, handicap, cone);
     if (ranked) candidates.push({ kind, id, ...ranked });
   }
