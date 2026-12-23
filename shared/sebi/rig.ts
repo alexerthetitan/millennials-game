@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { dress, type SoakedPart } from '../characters/person.ts';
 import type { Standing } from '../characters/light.ts';
 import { TONE } from '../level/look.ts';
+import { hook } from '../hooks.ts';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -323,6 +324,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   paint();
   for (const m of looks.keys()) m.needsUpdate = true;
 
+  let unhook: (() => void) | undefined;
   const rig: SebiRig = {
     root, light,
     holdPoint(out) {
@@ -487,6 +489,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
     },
     textures: extraMaps,
     dispose() {
+      unhook?.();
       mixer.stopAllAction();
       mixer.uncacheRoot(model);
       for (const skeleton of new Set(meshes.map((m) => m.skeleton))) skeleton.dispose();
@@ -501,7 +504,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   };
   // Dev builds: the live rig for the test scripts (gait weights, morphs, talk).
   if (import.meta.env?.DEV) (globalThis as { __sebiCount?: number }).__sebiCount = ((globalThis as { __sebiCount?: number }).__sebiCount ?? 0) + 1;
-  if (import.meta.env?.DEV) (globalThis as { __sebi?: unknown }).__sebi = { rig, mixer, clips, actions, blend, weights, natural, talk, bones,
-    get look() { return lastLook; }, get poses() { return { carryW, earW, ceilingW, cowerW, listenW }; }, get line() { return { cues, planStart, lineEnd, talking: !!plan, variant: variantNow, starts }; } };
+  if (import.meta.env?.DEV) unhook = hook('__sebi', { rig, mixer, clips, actions, blend, weights, natural, talk, bones,
+    get look() { return lastLook; }, get poses() { return { carryW, earW, ceilingW, cowerW, listenW }; }, get line() { return { cues, planStart, lineEnd, talking: !!plan, variant: variantNow, starts }; } });
   return rig;
 }
