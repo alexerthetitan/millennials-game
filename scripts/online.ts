@@ -3,6 +3,7 @@
 // computer. Ctrl+C stops the game and closes the link. TUNNEL=none leaves the link out (a local test);
 // PORT_SHIFT moves every port.
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
+import { Resolver } from 'node:dns/promises';
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { gateway, pack, pageFiles } from '../server/gateway.ts';
@@ -54,6 +55,24 @@ function tunnel(): Promise<string> {
   });
 }
 
+/** Cloudflare puts a new address into DNS only minutes later (199 s, 2026-12-23). A phone that asks too early is told "no
+ *  such address", and its network may remember that for long. So the link is shown only once Cloudflare's own name servers
+ *  know it; they are asked directly, because asking anybody else would leave that "no" with them. */
+async function known(url: string) {
+  const zone = await new Resolver().resolveNs('trycloudflare.com');
+  const servers = (await Promise.all(zone.map((name) => new Resolver().resolve4(name)))).flat();
+  const asked = new Resolver({ timeout: 3000, tries: 1 });
+  asked.setServers(servers);
+  const start = Date.now();
+  for (let said = 0; Date.now() - start < 15 * 60_000; await new Promise((next) => setTimeout(next, 4000))) {
+    if (stopping) return;
+    try { if ((await asked.resolve4(new URL(url).hostname)).length) return; } catch { /* not yet */ }
+    const minute = Math.floor((Date.now() - start) / 60_000);
+    if (minute > said) { said = minute; console.log(`  still waiting for the link (${minute} min)`); }
+  }
+  throw new Error('Cloudflare did not publish the link in 15 minutes. Try npm run online again later.');
+}
+
 const listen = (server: ReturnType<typeof createServer>, port: number) => new Promise<void>((resolve, reject) => {
   server.once('error', reject);
   server.listen(port, '127.0.0.1', resolve);
@@ -68,7 +87,12 @@ try {
   await listen(gateway(phone, ports.server), ports.page);
   // The same file server for the TV page, on a port of its own that the link does not reach.
   await listen(gateway(pageFiles(at('host/dist')), ports.server), ports.tv);
-  const url = process.env.TUNNEL === 'none' ? `http://127.0.0.1:${ports.page}/` : await tunnel();
+  let url = `http://127.0.0.1:${ports.page}/`;
+  if (process.env.TUNNEL !== 'none') {
+    url = await tunnel();
+    console.log('Waiting until Cloudflare has published the link. This took 3 minutes in our tests…');
+    await known(url);
+  }
   const game = spawn(process.execPath, [at('server/index.ts')],
     { stdio: 'inherit', env: { ...process.env, ONLINE_URL: url, SERVER_PORT: String(ports.server), TV_PORT: String(ports.tv) } });
   children.push(game);
