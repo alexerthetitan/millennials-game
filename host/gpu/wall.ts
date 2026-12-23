@@ -17,6 +17,7 @@ import { ssr } from 'three/examples/jsm/tsl/display/SSRNode.js';
 import { traa } from 'three/examples/jsm/tsl/display/TRAANode.js';
 import { fxaa } from 'three/examples/jsm/tsl/display/FXAANode.js';
 import { effectsOf, type Effects, type Quality } from '../quality.ts';
+import { letGo } from './letgo.ts';
 import { EXPOSURE, TONE } from '../../shared/level/look.ts';
 
 // TSL's typings track each node's GLSL type; this graph mixes texture, vec4 and effect nodes freely.
@@ -111,6 +112,9 @@ export function createGpuWall(renderer: THREE.WebGPURenderer, scene: THREE.Scene
     return { camera, target, texel, plane, scenePass, pipeline: empty, cheap: empty, owned: [], cheapOwned: [] };
   });
   let effects: Effects | undefined;
+  /** M-077: a round left while its shaders compile still asks for its first draw (world.prepare): that would build the freed
+   *  effects again and hold the round in memory. */
+  let freed = false;
   // While a feed draws, the renderer reports the feed's size as its drawing buffer: every effect node (pass,
   // TRAA history, GTAO, SSR, bloom, screenUV) sizes itself from that, and they must all match the feed's target
   // (TRAA copied a 640x360 depth into a 1920x1080 history otherwise). The canvas itself is never resized.
@@ -121,7 +125,7 @@ export function createGpuWall(renderer: THREE.WebGPURenderer, scene: THREE.Scene
 
   /** Free a feed's graph: its pass, effect nodes and the render-to-texture copies they made. */
   function release(feed: Feed) {
-    for (const node of [...feed.owned, ...feed.cheapOwned]) node.dispose();
+    for (const node of [...feed.owned, ...feed.cheapOwned]) { node.dispose(); letGo(node); }
     feed.owned = [];
     feed.cheapOwned = [];
     if (feed.cheap !== feed.pipeline) feed.cheap.dispose();
@@ -189,7 +193,7 @@ export function createGpuWall(renderer: THREE.WebGPURenderer, scene: THREE.Scene
   /** The glow's numbers for this act (uniforms). */
   let retune = () => {};
   function buildScreen(fx: Effects) {
-    for (const node of screenOwned) node.dispose();
+    for (const node of screenOwned) { node.dispose(); letGo(node); }
     screenPipeline.dispose();
     retune = () => {};
     const tiles = pass(composite, screen);
@@ -250,6 +254,7 @@ export function createGpuWall(renderer: THREE.WebGPURenderer, scene: THREE.Scene
 
   /** Render feed `index` into its target (the caller has shown that feed's rooms). `focus` false: the cheap graph. */
   function draw(index: number, focus = true) {
+    if (freed) return;
     const feed = feeds[index];
     feedSize = regions[index];
     try {
@@ -289,20 +294,23 @@ export function createGpuWall(renderer: THREE.WebGPURenderer, scene: THREE.Scene
 
   /** The eight targets onto the screen. */
   function present() {
+    if (freed) return;
     renderer.setRenderTarget(null);
     retune();
     screenPipeline.render();
   }
 
   function dispose() {
+    freed = true;
     renderer.getDrawingBufferSize = drawingBufferSize;
-    for (const node of screenOwned) node.dispose();
+    for (const node of screenOwned) { node.dispose(); letGo(node); }
     screenPipeline.dispose();
     for (const feed of feeds) {
       release(feed);
       feed.scenePass.dispose();
       feed.target.dispose();
       (feed.plane.material as THREE.Material).dispose();
+      letGo(feed.plane);
     }
     quad.dispose();
   }

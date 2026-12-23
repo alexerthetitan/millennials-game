@@ -168,7 +168,7 @@ export const stairwell = {
   floor: (n: number) => 'ETAJUL ' + n,
   almost: 'ETAJUL 23', home: 'PARTER',
   /** What each floor is, under its number. */
-  themes: { unicorn: 'Vecina cu unicornii', bunica: 'La Bunica', gore: 'Aici nu mai locuiește nimeni' },
+  themes: { unicorn: 'Vecina cu unicornii', bunica: 'La Proprietară', gore: 'Aici nu mai locuiește nimeni' },
   /** M-051: Sebi has the thermostat; every floor asks for the same. */
   goal: 'Găsiți termostatul',
   /** M-051: as the first of them walks in, over `goal`. They tease; no text in the game gives a floor's trick away. */
@@ -199,11 +199,11 @@ export const stairwell = {
   goUp: 'Urcă pe scară', goDown: 'Coboară pe scară', notHome: 'Asta nu e la locul ei', search: 'Ține apăsat: caută în dulap', frontDoor: 'Ușa de la intrare',
   quiet: 'Papuci în picioare: nu te aude 30 s',
   locked: 'Încuiat',
-  mistakes: { rainbow: 'Pe lângă!', adverts: 'Bunica: Cine-i acolo?', lock: 'Cod greșit!' },
+  mistakes: { rainbow: 'Pe lângă!', adverts: 'Proprietara: Cine-i acolo?', lock: 'Cod greșit!' },
   /** The padlock's keypad. The dots under its places are the dots by the digits on the walls: nothing says so. */
   keypad: { title: 'Codul lacătului', wrong: 'Greșit', back: 'Șterge', close: 'Închide', digit: (n: number) => 'Cifra ' + n, open: 'Formează codul lacătului' },
   hurry: 'Sebi vine mai repede',
-  slippers: 'Pune papucii', granny: 'Pornește televizorul Bunicii', boiler: 'Pornește boilerul: +1 °C',
+  slippers: 'Pune papucii', granny: 'Pornește televizorul Proprietarei', boiler: 'Pornește boilerul: +1 °C',
 };
 /** Laptop and PC players (M-023): key hints instead of the joystick and the USE button, and the Esc menu. */
 export const desktop = {
@@ -431,8 +431,7 @@ export const voice: Record<string, string> = {
   I2: 'Cupon de reducere? Ăsta merge pus bine.',
   I3: 'Data viitoare le împăturiți voi. Și le călcați.',
   I4: 'Mersi... dar tot nu dau drumul la căldură.',
-  I5: 'Cine a vărsat dulceața?! E a Bunicii!',
-  I6: 'A... batista Bunicii... bine, bine.',
+  I5: 'Cine a vărsat dulceața?!',
   I7: 'Ce-i asta?! Sclipici? Nu iese din haine trei luni!',
   I8: 'Tort cu unicorn... ok, doar o felie.',
   I9: 'Cine a umblat la centrală?! Știi cât costă gazul?',
@@ -480,8 +479,8 @@ export const itemNames: Record<string, string> = {
   lanterna: 'lanterna frontală', ceai: 'ceaiul', scandura: 'scândura', cuie: 'cuiele', ciocan: 'ciocanul',
   cheie: 'cheia de calorifer', galeata: 'găleata', carpa: 'cârpa', banda: 'banda adezivă', moneda: 'moneda', guma: 'guma',
   ciorapi: 'ciorapii', ulei: 'uleiul', foarfeca: 'foarfeca',
-  papuci: 'papucii de casă', bunica: 'telecomanda Bunicii', boiler: 'cheia de la boiler',
-  sclipici: 'sclipiciul', tort: 'tortul cu unicorn', dulceata: 'dulceața Bunicii', facalet: 'făcălețul Bunicii', spray: 'sprayul de gândaci', lant: 'lanțul de bicicletă',
+  papuci: 'papucii de casă', bunica: 'telecomanda Proprietarei', boiler: 'cheia de la boiler',
+  sclipici: 'sclipiciul', tort: 'tortul cu unicorn', dulceata: 'dulceața Proprietarei', facalet: 'făcălețul Proprietarei', spray: 'sprayul de gândaci', lant: 'lanțul de bicicletă',
 };
 
 /** M-054: what a phone says when USE is pressed with an item picked. Only that phone. A key per build: `in`, a part went in ·
@@ -547,7 +546,7 @@ export const itemHints = {
     bunica: 'Merge deja serialul.', boiler: 'E deja 23. Nu forțăm.',
     // The finds of the floors: also said as they are taken.
     sclipici: 'De aruncat unde calcă Sebi.', tort: 'Cui îi place dulcele în casa asta?', dulceata: 'Un borcan spart se aude departe.',
-    facalet: 'Bunica știe cum se folosește. Când te ține cineva de ureche...', spray: 'Pentru gândaci. Sau pentru cine mai bate la cap.', lant: 'Pe o ușă închisă ar sta perfect.',
+    facalet: 'Proprietara știe cum se folosește. Când te ține cineva de ureche...', spray: 'Pentru gândaci. Sau pentru cine mai bate la cap.', lant: 'Pe o ușă închisă ar sta perfect.',
   } as Partial<Record<string, string>>,
   tvOn: 'Merge deja.',
   busy: 'Acum n-are chef de ceai.',
@@ -618,7 +617,7 @@ export const win = {
     ],
     /** `big` and `small`: how a line is set; plain text otherwise. */
     parts: [
-      { title: 'Actori', lines: ['Sebastian Paraschivoiu', 'Badea Claudiu', 'Ionut Rada', 'Dumitru Marian', 'Adrian Simion'] },
+      { title: 'Actori', lines: ['Sebastian Paraschivoiu', 'Badea Claudiu', 'Ionut Rada', 'Dumitru Marian', 'Adrian Simion', 'Dna. Proprietara'] },
       { title: 'Cel mai șmecher dev', big: 'Claude' },
       { title: 'Imagini, voci și modele 3D', big: 'Magnific' },
       { title: 'Făcut cu', lines: ['Three.js, Blender și Socket.io'] },

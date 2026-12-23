@@ -31,6 +31,7 @@ import { playScene, type SceneOptions } from './win/scene.ts';
 import type { Playing } from './win/video.ts';
 import type { Character } from '../shared/constants.ts';
 import { apartmentSources } from '../shared/level/sources.ts';
+import { hook } from '../shared/hooks.ts';
 import type { AditaShow } from '../shared/adita/show.ts';
 import { liftShot } from '../shared/adita/story.ts';
 import { RED } from '../shared/level/apartment.ts';
@@ -213,7 +214,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   // M-033 B: the scares of the wall itself.
   const omens = createOmens(host, world, cameras), shades = createShades(host, world, cameras);
   let backend: Backend | undefined;
-  let disposed = false;
+  let disposed = false, unhook: (() => void) | undefined;
   const regions: Region[] = [];
   let full = true;
   let aimedAct = 1, aimedStairs = false;
@@ -422,7 +423,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
     };
     chosen.renderer.setAnimationLoop(loop);
     // Dev only: the perf runs read the renderer's counters (draw calls, triangles, textures).
-    if (import.meta.env?.DEV) (globalThis as { __renderer?: unknown }).__renderer = chosen.renderer;
+    if (import.meta.env?.DEV) unhook = hook('__renderer', chosen.renderer);
   }, (error: unknown) => {
     console.error('monitor: no renderer', error);
     app.textContent = controls.noGraphics;
@@ -518,6 +519,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       backend.renderer.setAnimationLoop(null);
       backend.dispose();
     }
+    unhook?.();
     world.dispose();
   }
 }
