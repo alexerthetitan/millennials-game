@@ -28,7 +28,7 @@ function creditsText() {
   const line = (s: string, look = '') => `<p${look && ` class="${look}"`}>${s}</p>`;
   return `<img class="logo" src="${heatLogo}" alt="${ro.title}">
     <dl>${text.roles.map(([role, name]) => `<dt>${role}</dt><dd>${name}</dd>`).join('')}</dl>
-    ${text.parts.map((p) => `<h2>${p.title}</h2>${p.big ? line(p.big, 'big') : ''}${(p.lines ?? []).map((l) => line(l)).join('')}${p.small ? line(p.small, 'small') : ''}`).join('')}
+    ${text.parts.map((p) => `<h2>${p.title}</h2>${p.big ? line(p.big, 'big') : ''}${(p.lines ?? []).map((l) => line(l)).join('')}${(p.small ?? []).map((l) => line(l, 'small')).join('')}`).join('')}
     <div class="notes">${text.notes.map((l) => line(l, 'small')).join('')}</div>
     <div class="end">${line(text.thanks, 'big')}<img class="studio" src="${studio}" alt=""></div>`;
 }

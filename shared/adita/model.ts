@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { moveClips, withMoves } from '../characters/moves.ts';
 import { contactShadow, disposeShadow } from '../sebi/body.ts';
 import { turnBone } from '../sebi/talk.ts';
 import { crawl, FOOT, LIFT, LIFT_SCENE, LIFT_SPOT, liftPose, SCARE, STEP, type AditaPlace } from './story.ts';
@@ -70,8 +71,8 @@ function open(model: THREE.Object3D, clips: THREE.AnimationClip[]) {
 }
 const loaderFor = (renderer: object, transcoder: string) => new KTX2Loader().setTranscoderPath(transcoder).detectSupport(renderer as THREE.WebGLRenderer);
 async function parse(profile: AditaProfile, ktx2: KTX2Loader) {
-  const gltf = await new GLTFLoader().setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder).parseAsync(await prefetchAdita(profile), '');
-  return { model: gltf.scene, ...open(gltf.scene, gltf.animations) };
+  const [gltf, moves] = await Promise.all([prefetchAdita(profile).then((file) => new GLTFLoader().setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder).parseAsync(file, '')), moveClips('adita')]);
+  return { model: gltf.scene, ...open(gltf.scene, withMoves(gltf.animations, moves)) };
 }
 
 // ── The drunk on the landing ────────────────────────────────────────────────────────────────────────────────────

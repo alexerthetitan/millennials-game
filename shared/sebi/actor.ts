@@ -6,12 +6,15 @@ import { roundNow } from '../pause.ts';
 import * as THREE from 'three';
 import { HZ } from '../constants.ts';
 import { lineSeconds } from '../voice-lines.ts';
-import type { Snapshot } from '../protocol.ts';
+import type { SebiState, Snapshot } from '../protocol.ts';
 import { roomAt } from '../level/apartment.ts';
 import type { SlapPose } from '../players/slapping.ts';
-import { contactShadow, disposeShadow } from './body.ts';
+import { contactShadow, disposeShadow, shadowUnder } from './body.ts';
 import type { Double } from './double.ts';
 import { loadSebi, type SebiProfile, type SebiRig } from './rig.ts';
+
+/** M-067: he looks for somebody (or for what is wrong). */
+const LOOKING = new Set<SebiState>(['Investigate', 'Hunt', 'Check']);
 
 export interface SebiActor {
   readonly ready: boolean;
@@ -43,7 +46,7 @@ export interface SebiActor {
 export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], profile: SebiProfile, transcoder: string,
   renderer: THREE.WebGLRenderer | object, { lift = 0 } = {}): SebiActor {
   const shadow = contactShadow();
-  let rig: SebiRig | undefined;
+  let rig: SebiRig | undefined, hips: THREE.Object3D | undefined;
   let gone = false;
   const loading = loadSebi(profile, renderer, transcoder, { lift }).then((loaded) => {
     if (gone) { loaded.dispose(); return; }
@@ -114,9 +117,12 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
           : s === 'Lecture' || s === 'Debate' || s === 'EjectPlayer' ? 'annoyed' : 'calm',
         dark, near, carry, ear: s === 'EjectPlayer' || s === 'LockUp' && state.players.some((p) => p.held === 'ear'), ceiling: up,
         cower: s === 'Flee', listen: s === 'Watch' && speed < .2, slap,
+        possessed: horror, search: dark && LOOKING.has(s),
       }, now);
       // The disc is the floor's: not on the ceiling.
       shadow.visible = !up;
+      if (slap?.whole) shadowUnder(shadow, hips ??= rig.root.getObjectByName('Hips'));
+      else shadow.position.x = shadow.position.z = 0;
     },
     heard(id, horror, seconds) {
       if (!rig) return;

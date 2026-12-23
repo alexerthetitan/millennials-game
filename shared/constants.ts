@@ -355,6 +355,13 @@ export const SLAP = { on: true as boolean, horror: false as boolean, restTicks: 
 
 /** M-061, before 16 °C a catch starts with a slap on the back of the head: the two stand still for `ticks`, then the ear (or the
  *  sweater) as ever. For the picture only: he slides `slide` metres at most. `on`: the whole thing. */
+/** M-067: his attack from 16 °C on, before the ear: both stand still for `ticks`. The arm pull (`share` of the catches where it fits) needs
+ *  `free` metres of floor the way he leads them, which is at most `turn` off the line from them to him. */
+export const STRIKE = { ticks: 22, share: .7, free: 1.5, turn: Math.PI / 4 } as const;
+/** Ticks it, and his fall on the oil, take to fade into what he does next. */
+export const STRIKE_OUT = 6;
+/** M-067: his fall on the oil goes this far forward as he gets up. */
+export const SLIP_FAR = .75;
 export const CATCH_SLAP = { on: true as boolean, ticks: 16, slide: .3 } as const;
 
 /** M-028: "Cine a dat drumul la căldură?" When Sebi finds a radiator open (or the living TV on), every phone gets

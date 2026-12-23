@@ -1,31 +1,40 @@
 // M-038: what a player's model does, as plain rules (tested without a screen): the gait for a speed, which way the body
 // turns when somebody walks sideways or backwards, and which small move or gesture plays while they stand.
+import { HZ } from '../constants.ts';
 import type { Player, Snapshot } from '../protocol.ts';
+import { ACTS, HAPPY, KNEEL } from './acts.ts';
 
-export type Gait = 'Idle' | 'Walk' | 'Run' | 'TurnLeft' | 'TurnRight';
+export type Gait = 'Idle' | 'Walk' | 'WalkCarry' | 'Run' | 'Sprint' | 'TurnLeft' | 'TurnRight';
+export const STEPS = ['Walk', 'WalkCarry', 'Run', 'Sprint'] as const;
+export type StepGait = typeof STEPS[number];
+export const isStep = (gait: string): gait is StepGait => (STEPS as readonly string[]).includes(gait);
 /** A gait's ground speed (m/s at timeScale 1) by its share of the pose, the rest being the idle: the smaller the
  *  share, the shorter the steps. Measured on the model, shares rising to 1. */
 export type Strides = readonly (readonly [share: number, speed: number])[];
 export interface Ground { walk: Strides; run: Strides }
 /** How far a gait may be slowed down or sped up before it looks wrong. */
 export const SCALE = { min: .7, max: 1.5 } as const;
+/** M-067: a carrying walk is sped up less. */
+export const CARRY_MAX = 1.4;
 const HYST = .12, STILL = .15, TURNING = 1.2;
 /** Close to full speed (2 m/s) they run. */
 export const RUN_FROM = 1.65;
-/** `was`: the gait of the last frame, for the hysteresis. `back`: walking backwards (never a run). */
-export function chooseGait(speed: number, turn: number, was: Gait, back = false): Gait {
-  const moving = was === 'Walk' || was === 'Run';
+/** `was`: the gait of the last frame, for the hysteresis. `back`: walking backwards (never a run). M-067: `chased`: Sebi is after
+ *  them, they sprint. `carrying`: metres a second up to which the walk with something big in the arms can go. */
+export function chooseGait(speed: number, turn: number, was: Gait, back = false, chased = false, carrying = 0): Gait {
+  const moving = isStep(was);
   if (speed < STILL + (moving ? -.05 : .05)) {
     const turning = was === 'TurnLeft' || was === 'TurnRight' ? TURNING * .6 : TURNING;
     return Math.abs(turn) > turning ? turn > 0 ? 'TurnLeft' : 'TurnRight' : 'Idle';
   }
-  return !back && speed > RUN_FROM + (was === 'Run' ? -HYST : HYST) ? 'Run' : 'Walk';
+  if (!back && speed > RUN_FROM + (was === 'Run' || was === 'Sprint' ? -HYST : HYST)) return chased ? 'Sprint' : 'Run';
+  return speed < carrying - (was === 'WalkCarry' ? 0 : HYST) ? 'WalkCarry' : 'Walk';
 }
 /** How the gait plays at this speed so that the planted foot stays where it is: its time scale, and once that is at
  *  its slowest, shorter steps (`share` of the clip over the idle). The clips cover 2.3 and 4.7 m/s; players do 0–2. */
-export function pace(strides: Strides, speed: number): { scale: number; share: number } {
+export function pace(strides: Strides, speed: number, most: number = SCALE.max): { scale: number; share: number } {
   const full = strides.at(-1)![1], scale = speed / full;
-  if (scale >= SCALE.min) return { scale: Math.min(SCALE.max, scale), share: 1 };
+  if (scale >= SCALE.min) return { scale: Math.min(most, scale), share: 1 };
   const want = speed / SCALE.min;
   let [s0, v0] = [0, 0];
   for (const [s1, v1] of strides) {
@@ -52,8 +61,8 @@ export type Mood = 'still' | 'calm' | 'vote' | 'lecture';
 interface Pool { clips: readonly string[]; /** seconds between two */ gap: readonly [number, number]; /** seconds before the first */ first: readonly [number, number] }
 export const POOLS: Record<Exclude<Mood, 'still'>, Pool> = {
   calm: { clips: ['Idle02', 'IdleF01'], gap: [5, 13], first: [2, 10] },
-  vote: { clips: ['MxPoint1', 'MxArgue1', 'MxNo', 'MxShrug'], gap: [.3, 1.3], first: [.1, .9] },
-  lecture: { clips: ['MxDisappointed', 'MxShrug'], gap: [2.5, 6], first: [1, 3] },
+  vote: { clips: ['MxPoint1', 'MxArgue1', 'MxNo', 'MxShrug', 'IdleArms'], gap: [.3, 1.3], first: [.1, .9] },
+  lecture: { clips: ['MxDisappointed', 'MxShrug', 'IdleArms'], gap: [2.5, 6], first: [1, 3] },
 };
 /** The long argument is played a piece at a time; the idles (2.2 s loops) twice. */
 const PIECE = 4;
@@ -79,7 +88,7 @@ export function createMoves(lengths: Record<string, number>, random: () => numbe
         const choice = pool.clips.filter((clip) => clip !== last && lengths[clip] > 0);
         if (!choice.length) return undefined;
         const clip = choice[Math.min(choice.length - 1, Math.floor(random() * choice.length))];
-        const length = lengths[clip], idle = clip.startsWith('Idle');
+        const length = lengths[clip], idle = clip.startsWith('Idle') && clip !== 'IdleArms';
         const lasts = idle ? length * 2 : Math.min(PIECE, length - .25);
         now = { clip, from: idle ? 0 : Math.max(0, length - .25 - lasts) * random(), start: t, end: t + lasts };
         last = clip;
@@ -89,13 +98,49 @@ export function createMoves(lengths: Record<string, number>, random: () => numbe
   };
 }
 
+/** M-067: a small habit (Rada's hat, Sebi's watch): after 8 s of standing, then every 20 to 40 s. */
+export function createHabit(seconds: number, random: () => number = Math.random) {
+  let next: number | undefined, from: number | undefined;
+  /** Once a frame, `t` in seconds. True while it plays. */
+  return (t: number, free: boolean) => {
+    if (!free) { next = from = undefined; return false; }
+    next ??= t + 8;
+    if (from === undefined && t >= next) from = t;
+    if (from !== undefined && t >= from + seconds) { from = undefined; next = t + 20 + 20 * random(); }
+    return from !== undefined;
+  };
+}
+
+/** M-067: how near he must be to scare somebody who stands still, metres. */
+const SCARY = 6;
+/** M-067: he runs after this one, or hunts and sees them. */
+export function isChased(player: Player, sebi: Snapshot['sebi']) {
+  return !!sebi && !sebi.away && !player.held && !player.hidden && !player.ghost
+    && (sebi.state === 'EjectPlayer' && sebi.target === player.character || sebi.cycle?.phase === 'hunt' && sebi.seen.includes(player.character));
+}
 /** What a player is busy with, from the snapshot alone. */
-export interface Doing { mood: Mood; base: 'Idle01' | 'Idle02'; carry: boolean; reach: boolean; ear: boolean }
+export interface Doing { mood: Mood; base: 'Idle01' | 'Idle02'; carry: boolean; reach: boolean; ear: boolean;
+  /** M-067: Sebi is after them; he hunts, close by. */
+  chased: boolean; scared: boolean;
+  /** M-067: their hands at something, `t` seconds ago; `loop`: their dance. `key`: this one, not the next of its kind. */
+  act?: { clip: string; key: string; rate: number; t: number; loop?: true } }
+function acting(player: Player, state: Pick<Snapshot, 'phase' | 'tick' | 'act'>): Doing['act'] {
+  if (!player.connected || player.held || player.carrying || state.phase !== 'playing') return undefined;
+  if (player.kneel) return { ...KNEEL, key: 'kneel', t: 0 };
+  const it = player.act;
+  if (!it || player.valve !== undefined) return undefined;
+  const { clip, from, rate, seconds } = ACTS[it.do], t = Math.max(0, (state.tick - it.tick) / HZ), key = it.do + it.tick;
+  if (t < seconds) return { clip, key, rate, t: from + t * rate };
+  return it.won && state.act < 3 && t < seconds + HAPPY ? { clip: 'Happy', key: key + 'won', rate: 1, t: t - seconds, loop: true } : undefined;
+}
 /** (Held or lectured, the server turns them to face Sebi.) */
-export function doing(player: Player, state: Pick<Snapshot, 'vote' | 'phase'>): Doing {
-  const carry = !!player.carrying, reach = !!player.valve || !!player.exiting;
+export function doing(player: Player, state: Pick<Snapshot, 'vote' | 'phase' | 'sebi' | 'tick' | 'act'>): Doing {
+  const carry = !!player.carrying, act = acting(player, state), reach = !act && (!!player.valve || !!player.exiting), { sebi } = state;
   const lecture = player.held === 'lecture', ear = player.held === 'ear';
   const voting = !!state.vote && !state.vote.result && state.vote.left > 0;
-  const mood: Mood = !player.connected || ear || reach || carry ? 'still' : lecture ? 'lecture' : voting ? 'vote' : 'calm';
-  return { mood, base: lecture ? 'Idle02' : 'Idle01', carry, reach, ear };
+  const attacked = player.held === 'slap' && sebi?.slap?.victim === player.character && sebi.slap.strike?.kind === 'scratch';
+  const scared = attacked || !voting && state.phase === 'playing' && state.act === 3 && player.connected && !player.held && !carry && !player.hidden
+    && !!sebi && !sebi.away && (sebi.cycle?.phase === 'hunt' || sebi.state === 'EjectPlayer') && Math.hypot(sebi.x - player.x, sebi.z - player.z) < SCARY;
+  const mood: Mood = scared || act || !player.connected || ear || reach || carry ? 'still' : lecture ? 'lecture' : voting ? 'vote' : 'calm';
+  return { mood, base: lecture ? 'Idle02' : 'Idle01', carry, reach, ear, chased: isChased(player, sebi), scared, ...(act ? { act } : {}) };
 }
