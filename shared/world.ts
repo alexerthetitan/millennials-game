@@ -28,6 +28,7 @@ import { createSebiActor, type SebiActor } from './sebi/actor.ts';
 import { createPlayerActor, LIFT, type PlayerActor } from './players/actor.ts';
 import { createCatchClips, createSlapClips } from './players/slaps.ts';
 import { createCatching, over } from './players/catching.ts';
+import { createFeelings } from './players/moods.ts';
 import { createSlapping } from './players/slapping.ts';
 import { playerLoader } from './players/rig.ts';
 import { createDoors, type Doors } from './doors.ts';
@@ -143,6 +144,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   // M-058: the slaps, their clips once useSlaps() was called.
   const slapClips = createSlapClips(), slapping = createSlapping(slapClips.clip);
   let slaps = false;
+  // M-069: what their faces show.
+  const feelings = createFeelings();
   // M-061: and Sebi's, once useCatches() was called.
   let noCatch: (() => void) | undefined;
   const catchClips = createCatchClips(() => noCatch?.()), catching = createCatching(catchClips.clip);
@@ -517,6 +520,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     veiledAt = now;
     if (slaps && state.players.length > 1) for (const { character } of state.players) slapClips.want(character);
     const hands = slapping.update(state, now, drawnAt);
+    feelings.update(state);
     for (const [id, { group, material }] of characters) {
       const player = state.players.find((p) => p.character === id);
       if (player) enlist?.(id);
@@ -548,7 +552,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       const room = roomAt(at), dark = state.dark.includes(room);
       actor.update(player, state, { at, dark, near: nearLamp(at, actor.rig.height - .15, room, dark, 2),
         glow: security ? horror ? LIFT.horror : LIFT.day * (dark ? .45 : 1) : horror && spectator ? LIFT.ghost : 0,
-        grey: player.connected ? undefined : OFFLINE,
+        grey: player.connected ? undefined : OFFLINE, feeling: feelings.of(player, state),
         hand: player.held === 'ear' ? sebiModel?.pullPoint(pull) : undefined, slap: smack?.caught && smack.victim === player.character ? over(hands.get(player.character), smack.caught) : hands.get(player.character) }, now);
       // The thermostat they carry sits between their hands (the red room's code puts it in front of the capsule).
       if (player.carrying === 'thermostat' && player.character !== me && red?.thermostat.visible && actor.rig.holdPoint(held)) {

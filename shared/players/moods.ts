@@ -1,0 +1,121 @@
+// M-069: which face for what happens. MOOD_TABLE is the whole of it: change a mood, how strong or how long it is, or move a row up or
+// down (the first row that is going on wins). How each mood looks: MOODS in shared/characters/face.ts.
+import type { Mood } from '../characters/face.ts';
+import { HZ, type Character } from '../constants.ts';
+import { doors, roomAt } from '../level/apartment.ts';
+import { CATCH_HIT_TICKS, HIT_TICKS } from '../level/slap.ts';
+import type { Player, Snapshot } from '../protocol.ts';
+import { doing } from './moves.ts';
+
+/** `strength` 1 unless it says so. `seconds`: how long, then the next one of its row; without it as long as it goes on. */
+export interface Feeling { mood: Mood; strength?: number; seconds?: number }
+const TABLE = {
+  /** The round is lost. */
+  lost: [{ mood: 'sad' }],
+  ghost: [{ mood: 'sad' }],
+  /** Sebi's attack, from 16 °C on. */
+  attack: [{ mood: 'scared', seconds: .4 }, { mood: 'pain' }],
+  /** He walks them out by the ear. */
+  ear: [{ mood: 'pain', strength: .7 }],
+  /** His lecture in the kitchen. */
+  lecture: [{ mood: 'suspicious' }],
+  /** A hand has just met their face: a friend's or his. */
+  slap: [{ mood: 'pain', seconds: .6 }, { mood: 'angry', seconds: 2 }],
+  /** The lecture is behind them. */
+  freed: [{ mood: 'amused', seconds: 2 }],
+  /** The lights go out where they are, a door slams close by, the flat turns at 16 °C. */
+  startled: [{ mood: 'surprised', seconds: .8 }, { mood: 'scared', seconds: 1.5 }],
+  /** He runs after them; from 16 °C on also: he sees them, or hunts close by. */
+  chased: [{ mood: 'scared' }],
+  /** Their own dance after a success. */
+  dance: [{ mood: 'happy' }],
+  /** Before 16 °C, for everybody: a whole degree more, something built. */
+  success: [{ mood: 'happy', seconds: 2 }],
+  /** Before 16 °C he has caught somebody else. */
+  friend: [{ mood: 'amused', seconds: 2 }],
+  /** He is near, his steps are heard, the lights announce his hunt. */
+  near: [{ mood: 'worried' }],
+  /** From 16 °C on, when nothing else is the matter. */
+  horror: [{ mood: 'worried', strength: .6 }],
+} as const satisfies Record<string, readonly Feeling[]>;
+export type Reason = keyof typeof TABLE;
+export const MOOD_TABLE: Record<Reason, readonly Feeling[]> = TABLE;
+/** The win scene: in the dark before the lights, and then to its end. */
+export const WIN_MOODS = { dark: 'scared', party: 'happy' } as const satisfies Record<string, Mood>;
+
+/** Metres. */
+const NEAR = 4, SLAM = 6;
+const CALM: Feeling = { mood: 'neutral' };
+const ROWS = Object.keys(TABLE) as Reason[];
+type Moment = 'slap' | 'freed' | 'startled' | 'success' | 'friend';
+
+/** One for a screen's round: it remembers what has just happened to whom, from one snapshot to the next. */
+export function createFeelings() {
+  /** The first picture of the latest tick: the players of a later one are already the next tick's (interpolation.ts). `top`: whole degrees reached. */
+  let last: Snapshot | undefined, top = Infinity;
+  const moments = new Map<Character, Partial<Record<Moment, number>>>();
+  const mark = (who: Character, what: Moment, tick: number) => { moments.set(who, { ...moments.get(who), [what]: tick }); };
+
+  /** Once a frame, before anybody is asked for. */
+  function update(state: Snapshot) {
+    const was = last;
+    if (was === state) return;
+    if (was?.tick !== state.tick || was.phase !== state.phase) last = state;
+    if (state.phase !== 'playing' || was && state.tick < was.tick) { moments.clear(); top = Infinity; }
+    if (state.phase !== 'playing') return;
+    const { tick, sebi, act } = state;
+    // As the picture and the sound have them: by the tick of the hit.
+    for (const slap of state.slaps ?? []) if (slap.hit) mark(slap.to, 'slap', slap.tick + HIT_TICKS);
+    const caught = sebi?.slap;
+    if (caught && !caught.strike && tick >= caught.tick + CATCH_HIT_TICKS) mark(caught.victim, 'slap', caught.tick + CATCH_HIT_TICKS);
+    const degrees = Math.floor(state.temperature), warmer = degrees > top;
+    top = top === Infinity ? degrees : Math.max(top, degrees);
+    // What follows is a change since the last picture; after a gap, or on another floor, it is old news.
+    if (!was || was.phase !== 'playing' || tick === was.tick || tick - was.tick > HZ || was.stairs?.since !== state.stairs?.since) return;
+    const everybody = (what: Moment, but?: Character) => { for (const { character } of state.players) if (character !== but) mark(character, what, tick); };
+    if (act < 3) {
+      const built = state.items?.builds.some((b) => b.done && !was.items?.builds.find((o) => o.id === b.id)?.done);
+      if (built || warmer) everybody('success');
+      if (caught && caught.tick !== was.sebi?.slap?.tick) everybody('friend', caught.victim);
+    } else if (was.act < 3) everybody('startled');
+    const slammed = state.slam !== was.slam && doors.find((door) => door.id === state.slam)?.box;
+    for (const player of state.players) {
+      const before = was.players.find((p) => p.character === player.character), room = roomAt(player);
+      if (before?.held === 'lecture' && !player.held && act < 3) mark(player.character, 'freed', tick);
+      const dark = state.dark.includes(room) && !was.dark.includes(room) && !!before && roomAt(before) === room && !(player.act && tick - player.act.tick < 3);
+      if (dark || slammed && Math.hypot(slammed.x + slammed.w / 2 - player.x, slammed.z + slammed.d / 2 - player.z) < SLAM) mark(player.character, 'startled', tick);
+    }
+  }
+
+  /** Seconds since `why` began for them; undefined: it is not going on. */
+  function since(why: Reason, player: Player, state: Snapshot): number | undefined {
+    const { sebi } = state, on = (yes: boolean | undefined) => yes ? 0 : undefined;
+    const from = (tick: number | undefined) => tick === undefined ? undefined : (state.tick - tick) / HZ;
+    const here = sebi && !sebi.away ? sebi : undefined, far = here ? Math.hypot(here.x - player.x, here.z - player.z) : Infinity;
+    switch (why) {
+      case 'lost': return on(state.phase === 'lost');
+      case 'ghost': return on(player.ghost);
+      case 'attack': return player.held === 'slap' && sebi?.slap?.strike && sebi.slap.victim === player.character ? from(sebi.slap.tick) : undefined;
+      case 'ear': return on(player.held === 'ear');
+      case 'lecture': return on(player.held === 'lecture');
+      case 'chased': { const { chased, scared } = doing(player, state); return on(chased || scared || state.act === 3 && !!here?.seen.includes(player.character)); }
+      case 'dance': return on(doing(player, state).act?.loop);
+      case 'near': return on(far < NEAR || !!sebi?.steps || sebi?.sweep === 'warn' || sebi?.cycle?.phase === 'signs');
+      case 'horror': return on(state.act === 3);
+      default: return from(moments.get(player.character)?.[why]);
+    }
+  }
+  function of(player: Player, state: Snapshot): Feeling {
+    if (state.phase !== 'playing' && state.phase !== 'lost') return CALM;
+    for (const why of ROWS) {
+      let t = since(why, player, state);
+      if (t === undefined) continue;
+      for (const feeling of MOOD_TABLE[why]) {
+        if (feeling.seconds === undefined || t < feeling.seconds) return feeling;
+        t -= feeling.seconds;
+      }
+    }
+    return CALM;
+  }
+  return { update, of };
+}
