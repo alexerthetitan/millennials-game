@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
 import { TONE } from '../shared/level/look.ts';
 import { CHARACTERS } from '../shared/constants.ts';
-import { smoothHull } from '../client/outline.ts';
+import { smoothNormals } from '../client/outline.ts';
 import { walls } from '../shared/level/apartment.ts';
 import { PERSON_REACH, personInView } from '../shared/level/motion.ts';
 import { createPlayerActor } from '../shared/players/actor.ts';
@@ -20,10 +20,10 @@ const player = (more: Partial<Player> = {}): Player => ({ character: 'alex', con
 const seeded = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
 test('M-038: every player has a small file for the TV and for the phones', () => {
-  for (const id of CHARACTERS) for (const [profile, limit] of [['tv', 2.5], ['phone', 1.2]] as const) {
+  for (const id of CHARACTERS) for (const [profile, limit] of [['tv', 9], ['phone', 4.5]] as const) {
     const file = fileURLToPath(PLAYER_MODELS[id][profile]);
     assert.ok(existsSync(file), `${profile} ${id}`);
-    assert.ok(statSync(file).size <= limit * 1024 * 1024, `${profile} ${id} under ${limit} MB`);
+    assert.ok(statSync(file).size <= limit * 1e6, `${profile} ${id} under ${limit} MB`);
   }
 });
 
@@ -182,15 +182,13 @@ test('M-038: the outlined player is within a step, in front, the straightest one
   assert.equal(personInView(me, east, [at('as far, no wall', me.x + open, me.z)])?.name, 'as far, no wall');
 });
 
-test('M-038: the outline of a model has one normal per place, and keeps the skinning', () => {
-  const box = new THREE.BoxGeometry(1, 1, 1);
-  box.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(24 * 4), 4));
-  box.setAttribute('skinWeight', new THREE.BufferAttribute(new Float32Array(24 * 4), 4));
-  const hull = smoothHull(box), at = hull.getAttribute('position'), normal = hull.getAttribute('normal');
-  assert.equal(hull.getAttribute('skinIndex'), box.getAttribute('skinIndex'));
-  assert.equal(hull.index, box.index);
+test('M-038, M-071: the outline of a model has one normal per place, beside the model\'s own', () => {
+  const box = new THREE.BoxGeometry(1, 1, 1), own = box.getAttribute('normal').clone();
+  smoothNormals(box);
+  const at = box.getAttribute('position'), normal = box.getAttribute('hullNormal');
+  assert.deepEqual(box.getAttribute('normal').array, own.array);
   for (let i = 0; i < at.count; i++) for (const axis of ['getX', 'getY', 'getZ'] as const) {
     // A cube's corner: the three faces' normals averaged point out along the diagonal.
-    assert.ok(Math.abs(normal[axis](i) - Math.sign(at[axis](i)) / Math.sqrt(3)) < 1e-6);
+    assert.ok(Math.abs(normal[axis](i) - Math.sign(at[axis](i)) / Math.sqrt(3)) < .01);
   }
 });

@@ -1,0 +1,28 @@
+// M-071: what the parts of a player's model are (shared/players/<tv|phone>/<id>.glb), told by their materials' names, and
+// how each is drawn. outfit() right after a model is loaded, before dress().
+import * as THREE from 'three';
+
+/** Inside the head: casts no shadow and never makes the outline. */
+const INSIDE = /_(Eye|Mouth)\b/;
+const HAIR = /_Hair(Curls)?\b/, MOUTH = /_Mouth\b/;
+const nameOf = (mesh: THREE.Mesh) => (mesh.material as THREE.Material).name;
+export const isInside = (mesh: THREE.Mesh) => INSIDE.test(nameOf(mesh));
+export const isMouth = (material: THREE.Material) => MOUTH.test(material.name);
+
+export function outfit(model: THREE.Object3D) {
+  const worn = new Set<THREE.Material>();
+  model.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    // The shirt, shorts and legs share a material but not the number of shapes: WebGL would look its shader up again at
+    // each of them, every frame. One each (the pictures stay shared), as for Sebi.
+    if (worn.has(mesh.material as THREE.Material)) mesh.material = (mesh.material as THREE.Material).clone();
+    const material = mesh.material as THREE.MeshStandardMaterial;
+    worn.add(material);
+    mesh.castShadow = !isInside(mesh);
+    if (!mesh.castShadow) mesh.userData.noCast = true;
+    // The hair ends softly; with a hard cut a line shows where it meets the short sides. One pass, or both sides of it
+    // would be drawn in two with a change of shader each.
+    if (HAIR.test(material.name)) Object.assign(material, { transparent: true, alphaTest: .04, depthWrite: true, side: THREE.DoubleSide, forceSinglePass: true });
+  });
+}

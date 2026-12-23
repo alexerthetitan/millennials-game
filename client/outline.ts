@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { COLORS, type Character } from '../shared/constants.ts';
 import { OUTLINE, pulse, type OutlineState } from '../shared/highlight.ts';
+import { isInside } from '../shared/players/parts.ts';
 
 // The selected USE target lights up along its own shape, in two draw calls, no post-processing:
 // 1. mask: the target's own shape, depth-tested against the scene, marks its visible pixels in the stencil;
@@ -11,18 +12,27 @@ import { OUTLINE, pulse, type OutlineState } from '../shared/highlight.ts';
 const WIDTH_PX = 2.5;
 const PULL_M = .03;
 
-// The skinning lines are for a player's model (M-038); they are empty on everything else.
+// The skinning and morph lines are for a player's model (M-038, M-071); they are empty on everything else. HULL: the normals
+// are the model's smoothed ones (smoothNormals), beside its own.
 const vertexShader = /* glsl */ `
   #include <common>
+  #include <morphtarget_pars_vertex>
   #include <skinning_pars_vertex>
+  #ifdef HULL
+    attribute vec3 hullNormal;
+  #endif
   uniform float width;
   uniform float pull;
   uniform vec2 resolution;
   void main() {
     #include <beginnormal_vertex>
+    #ifdef HULL
+      objectNormal = hullNormal;
+    #endif
     #include <skinbase_vertex>
     #include <skinnormal_vertex>
     #include <begin_vertex>
+    #include <morphtarget_vertex>
     #include <skinning_vertex>
     vec4 view = modelViewMatrix * vec4(transformed, 1.0);
     view.xyz += normalize(-view.xyz) * pull;
@@ -119,25 +129,27 @@ export function createOutline(shapes: Map<string, THREE.BufferGeometry>) {
   return { mesh, show, dispose };
 }
 
-/** The same mesh with one normal per place (a model's seams have several there: its hull would gape). Shares every
- *  other attribute, the skinning with it, so the hull moves with the body. */
-export function smoothHull(source: THREE.BufferGeometry) {
-  const hull = new THREE.BufferGeometry();
-  for (const [name, attribute] of Object.entries(source.attributes)) if (/^(position|skin)/.test(name)) hull.setAttribute(name, attribute);
-  hull.setIndex(source.index);
+/** One normal per place (a model's seams have several there: its hull would gape), as `hullNormal` beside the mesh's own: the
+ *  outline draws the very same geometry, so the skinning and the shapes of the clothes move it with the body, and nothing
+ *  is on the GPU twice. */
+export function smoothNormals(source: THREE.BufferGeometry) {
+  if (source.hasAttribute('hullNormal')) return;
   const at = source.getAttribute('position'), normal = source.getAttribute('normal');
-  const sums = new Map<string, THREE.Vector3>(), n = new THREE.Vector3();
-  const keys = Array.from({ length: at.count }, (_, i) => {
-    const key = `${at.getX(i).toFixed(4)},${at.getY(i).toFixed(4)},${at.getZ(i).toFixed(4)}`;
-    let sum = sums.get(key);
-    if (!sum) sums.set(key, sum = new THREE.Vector3());
-    sum.add(n.fromBufferAttribute(normal, i));
-    return sum;
+  const sums: number[] = [], places = new Map<number, number>(), whole = (v: number) => Math.round(v * 1e4) + 65536;
+  const place = Uint32Array.from({ length: at.count }, (_, i) => {
+    // 17 bits each: one number instead of a text for each of 40,000 corners.
+    const key = (whole(at.getX(i)) * 131072 + whole(at.getY(i))) * 131072 + whole(at.getZ(i));
+    let to = places.get(key);
+    if (to === undefined) { places.set(key, to = sums.length); sums.push(0, 0, 0); }
+    sums[to] += normal.getX(i); sums[to + 1] += normal.getY(i); sums[to + 2] += normal.getZ(i);
+    return to;
   });
-  const smooth = new Float32Array(at.count * 3);
-  keys.forEach((sum, i) => n.copy(sum).normalize().toArray(smooth, i * 3));
-  hull.setAttribute('normal', new THREE.BufferAttribute(smooth, 3));
-  return hull;
+  const smooth = new Int8Array(at.count * 4);
+  place.forEach((from, i) => {
+    const k = 127 / (Math.hypot(sums[from], sums[from + 1], sums[from + 2]) || 1);
+    for (let c = 0; c < 3; c++) smooth[i * 4 + c] = Math.round(sums[from + c] * k);
+  });
+  source.setAttribute('hullNormal', new THREE.BufferAttribute(smooth, 4, true));
 }
 
 /** M-038: the layer the players' outlines are drawn on: this phone's camera sees it, its mirrors do not. */
@@ -145,9 +157,20 @@ export const PEOPLE_LAYER = 1;
 /** M-038: the player within reach lights up like an object, in their own colour. `body`: the meshes that show them now
  *  (their model's, or the capsule). The outline hangs on those meshes and shares their skeleton. */
 export function createPeopleOutline(body: (who: Character) => readonly THREE.Mesh[]) {
-  // Both sides: the inside of a sleeve is the player's too.
-  const { maskMaterial, material, frame, dispose: disposeMaterials } = outlineMaterials(THREE.DoubleSide);
-  const made = new Map<Character, { from: readonly THREE.Mesh[]; parts: THREE.Mesh[]; hulls: THREE.BufferGeometry[] }>();
+  // Both sides: the inside of a sleeve is the player's too. A set of the two per number of shapes: WebGL looks a material's
+  // shader up again whenever that changes, every frame.
+  type Paints = ReturnType<typeof outlineMaterials>;
+  const paints = new Map<string, Paints>();
+  function paintFor(mesh: THREE.Mesh) {
+    const skinned = !!(mesh as THREE.SkinnedMesh).isSkinnedMesh, key = `${skinned} ${mesh.geometry.morphAttributes.position?.length ?? 0}`;
+    let it = paints.get(key);
+    if (!it) {
+      paints.set(key, it = outlineMaterials(THREE.DoubleSide));
+      if (skinned) it.material.defines.HULL = '';
+    }
+    return it;
+  }
+  const made = new Map<Character, { from: readonly THREE.Mesh[]; parts: THREE.Mesh[]; hulls: THREE.BufferGeometry[]; paints: Set<Paints> }>();
   function drop(who: Character) {
     const old = made.get(who);
     for (const part of old?.parts ?? []) part.removeFromParent();
@@ -159,18 +182,21 @@ export function createPeopleOutline(body: (who: Character) => readonly THREE.Mes
     const from = body(who), have = made.get(who);
     if (have && have.from.length === from.length && have.from.every((mesh, i) => mesh === from[i])) return have;
     drop(who);
-    const parts: THREE.Mesh[] = [], hulls: THREE.BufferGeometry[] = [];
+    const parts: THREE.Mesh[] = [], hulls: THREE.BufferGeometry[] = [], used = new Set<Paints>();
     for (const mesh of from) {
-      const skinned = mesh as THREE.SkinnedMesh;
-      const hull = skinned.isSkinnedMesh ? smoothHull(mesh.geometry) : hullGeometry(mesh.geometry);
-      hulls.push(hull);
-      for (const [geometry, paint, order] of [[mesh.geometry, maskMaterial, 10], [hull, material, 11]] as const) {
+      const skinned = mesh as THREE.SkinnedMesh, paint = paintFor(mesh);
+      used.add(paint);
+      let hull = mesh.geometry;
+      if (skinned.isSkinnedMesh) smoothNormals(hull); else hulls.push(hull = hullGeometry(hull));
+      const add = (geometry: THREE.BufferGeometry, material: THREE.Material, order: number) => {
         let part: THREE.Mesh;
         if (skinned.isSkinnedMesh) {
-          const copy = new THREE.SkinnedMesh(geometry, paint);
+          const copy = new THREE.SkinnedMesh(geometry, material);
           copy.bind(skinned.skeleton, skinned.bindMatrix);
           part = copy;
-        } else part = new THREE.Mesh(geometry, paint);
+        } else part = new THREE.Mesh(geometry, material);
+        // The folds of the clothes as they are, not a copy of them.
+        if (mesh.morphTargetInfluences) part.morphTargetInfluences = mesh.morphTargetInfluences;
         part.position.copy(mesh.position);
         part.quaternion.copy(mesh.quaternion);
         part.scale.copy(mesh.scale);
@@ -181,9 +207,12 @@ export function createPeopleOutline(body: (who: Character) => readonly THREE.Mes
         part.layers.set(PEOPLE_LAYER);
         mesh.parent!.add(part);
         parts.push(part);
-      }
+      };
+      add(mesh.geometry, paint.maskMaterial, 10);
+      // The eyes and the mouth are inside the head: part of the shape, never its edge.
+      if (!isInside(mesh)) add(hull, paint.material, 11);
     }
-    const it = { from, parts, hulls };
+    const it = { from, parts, hulls, paints: used };
     made.set(who, it);
     return it;
   }
@@ -195,12 +224,13 @@ export function createPeopleOutline(body: (who: Character) => readonly THREE.Mes
       if (who !== shown && shown) for (const part of made.get(shown)?.parts ?? []) part.visible = false;
       shown = who;
       if (!who) return;
-      for (const part of make(who).parts) part.visible = true;
-      frame(COLORS[who], now, renderer);
+      const it = make(who);
+      for (const part of it.parts) part.visible = true;
+      for (const paint of it.paints) paint.frame(COLORS[who], now, renderer);
     },
     dispose() {
       for (const who of [...made.keys()]) drop(who);
-      disposeMaterials();
+      for (const paint of paints.values()) paint.dispose();
     },
   };
 }

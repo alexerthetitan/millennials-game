@@ -1,6 +1,6 @@
-// M-038: one player's model (shared/players/<tv|phone>/<id>.glb): the clips by speed and by what they are doing, and
-// the poses no clip has (carrying, turning a valve, held by the ear) as bone turns on top. Same skeleton as Sebi's.
-// No face shapes in these files: no talking, no blinking. Heights are built in, nothing is scaled.
+// M-038, M-071: one player's model (shared/players/<tv|phone>/<id>.glb): the clips by speed and by what they are doing, and
+// the poses no clip has (carrying, turning a valve, held by the ear) as bone turns on top. Same skeleton as Sebi's, and the
+// same driver for the clothes and the forearms. Heights are built in, nothing is scaled.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
@@ -8,8 +8,11 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import type { Character } from '../constants.ts';
 import { dress } from '../characters/person.ts';
 import { groundSpeeds } from '../sebi/body.ts';
+import { createDriver } from '../sebi/driver.ts';
 import { turnBone } from '../sebi/talk.ts';
+import { createFace, type Viseme } from './face.ts';
 import { PLAYER_MODELS, prefetchPlayer, type PlayerProfile } from './models.ts';
+import { isMouth, outfit } from './parts.ts';
 import type { SlapPose } from './slapping.ts';
 import { chooseGait, createMoves, pace, type Doing, type Gait, type Strides } from './moves.ts';
 
@@ -27,6 +30,8 @@ export interface PlayerLook {
   slap?: SlapPose;
 }
 
+/** The clips it plays (the files hold the hands' too). */
+export const CLIPS = ['Idle01', 'Walk', 'Run', 'TurnLeft', 'TurnRight', 'Idle02', 'IdleF01', 'MxPoint1', 'MxArgue1', 'MxNo', 'MxShrug', 'MxDisappointed'];
 /** Seconds a clip takes to come in or go out: a gesture is gone this soon after the first step. */
 const FADE = .25;
 const RAD = 180 / Math.PI;
@@ -67,6 +72,9 @@ export function playerLoader(profile: PlayerProfile, renderer: THREE.WebGLRender
 function createRig(character: Character, model: THREE.Object3D, clips: THREE.AnimationClip[]) {
   const root = new THREE.Group();
   root.name = 'player-model-' + character;
+  // In the rest pose still.
+  const settle = createDriver(model), face = createFace(model, Math.random() * 100);
+  outfit(model);
   // glTF faces +z; the game's actors face -z.
   model.rotation.y = Math.PI;
   root.add(model);
@@ -79,7 +87,6 @@ function createRig(character: Character, model: THREE.Object3D, clips: THREE.Ani
     if ((o as THREE.Bone).isBone) bones[o.name] = o;
     const mesh = o as THREE.SkinnedMesh;
     if (!mesh.isMesh) return;
-    mesh.castShadow = true;
     mesh.boundingSphere = ball.clone().applyMatrix4(mesh.matrixWorld.clone().invert());
     meshes.push(mesh);
   });
@@ -91,18 +98,20 @@ function createRig(character: Character, model: THREE.Object3D, clips: THREE.Ani
 
   // Their own colours as self-light, at zero until asked for: the slot is there from the start, so nothing recompiles.
   // The TV's files bring a map for it (black lifted, white held down: tools/players/pack.mjs); phones use the colours.
+  // Not the mouth: it would glow between the lips. What has no picture (a bracelet) glows in its own colour.
   const materials = [...new Set(meshes.map((m) => m.material as THREE.MeshStandardMaterial))];
   for (const m of materials) {
     m.emissiveMap ??= m.map;
     m.emissive.setScalar(0);
     m.userData.base = m.color.clone();
+    m.userData.glow = isMouth(m) ? new THREE.Color(0) : m.emissiveMap ? new THREE.Color(1, 1, 1) : m.color.clone();
     m.needsUpdate = true;
   }
 
   const mixer = new THREE.AnimationMixer(model);
   const actions = new Map<string, THREE.AnimationAction>();
   const lengths: Record<string, number> = {};
-  for (const name of ['Idle01', 'Walk', 'Run', 'TurnLeft', 'TurnRight', 'Idle02', 'IdleF01', 'MxPoint1', 'MxArgue1', 'MxNo', 'MxShrug', 'MxDisappointed']) {
+  for (const name of CLIPS) {
     const clip = clips.find((c) => c.name === name);
     if (!clip) continue;
     lengths[name] = clip.duration;
@@ -125,6 +134,7 @@ function createRig(character: Character, model: THREE.Object3D, clips: THREE.Ani
   // Out of step from the start.
   if (idle) idle.time = Math.random() * lengths.Idle01;
   let gait: Gait = 'Idle', playing: string | undefined;
+  let mouth: Viseme = 'X';
   let carry = 0, reach = 0, ear = 0, bend = 1, twist = 0, pacing = 0, steps = { scale: 1, share: 1 };
   const rest = new Map(POSED.filter((name) => bones[name]).map((name) => [bones[name], bones[name].quaternion.clone()] as const));
   // M-058: the slap over it. `under`: the bones it has turned, as the clips left them; `legs`, `arms`: its share of those.
@@ -261,7 +271,12 @@ function createRig(character: Character, model: THREE.Object3D, clips: THREE.Ani
         root.getWorldQuaternion(facing).invert();
         model.position.add(shift.set(slap.x, 0, slap.z).applyQuaternion(facing));
       }
+      // The clothes and the forearms, to the pose as it is now.
+      settle();
+      face(now / 1000, dt, mouth);
     },
+    /** The mouth of a line, cue by cue (nobody but Sebi has recorded lines yet). */
+    speak(shape: Viseme) { mouth = shape; },
     /** Where the hands meet, world space (a carried thermostat sits there). */
     holdPoint(out: THREE.Vector3) {
       if (!bones.LeftHand || !bones.RightHand || carry < .3) return undefined;
@@ -274,7 +289,7 @@ function createRig(character: Character, model: THREE.Object3D, clips: THREE.Ani
         m.color.copy(m.userData.base as THREE.Color).multiplyScalar(level);
         if (grey) m.color.multiply(grey);
         // Not greyed: a dropped player in a dark room still has to be found on the cameras.
-        m.emissive.setScalar(glow);
+        m.emissive.copy(m.userData.glow as THREE.Color).multiplyScalar(glow);
       }
     },
     dispose() {
@@ -283,7 +298,7 @@ function createRig(character: Character, model: THREE.Object3D, clips: THREE.Ani
       root.removeFromParent();
       for (const skeleton of new Set(meshes.map((m) => m.skeleton))) skeleton.dispose();
       for (const mesh of meshes) mesh.geometry.dispose();
-      for (const m of materials) { m.map?.dispose(); m.emissiveMap?.dispose(); m.dispose(); }
+      for (const m of materials) { for (const map of [m.map, m.normalMap, m.roughnessMap, m.metalnessMap, m.emissiveMap]) map?.dispose(); m.dispose(); }
     },
   };
   return rig;

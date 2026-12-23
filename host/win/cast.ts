@@ -6,7 +6,10 @@ import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import type { Character } from '../../shared/constants.ts';
 import { dress } from '../../shared/characters/person.ts';
+import { createFace } from '../../shared/players/face.ts';
 import { ADITA_MODEL, prefetchPlayer } from '../../shared/players/models.ts';
+import { isInside, outfit } from '../../shared/players/parts.ts';
+import { createDriver } from '../../shared/sebi/driver.ts';
 import { lipsync } from '../../shared/sebi/rig.ts';
 import { createProps, type SceneProps } from './props.ts';
 import { Puppet } from './puppet.ts';
@@ -38,12 +41,16 @@ export function createCast(renderer: object, transcoder: string) {
 
   async function load(loader: GLTFLoader, bytes: Promise<ArrayBuffer>) {
     const gltf = await loader.parseAsync(await bytes, '');
+    // In the rest pose still. Neither does anything to Adiță.
+    const settle = createDriver(gltf.scene), face = createFace(gltf.scene, players.size * 7 + 1);
+    outfit(gltf.scene);
     dress(gltf.scene);
     const puppet = new Puppet(gltf.scene, gltf.animations);
+    puppet.settle = (t) => { settle(); face(t); };
     for (const mesh of puppet.meshes) {
       // The skinned bounds lag the pose.
       mesh.frustumCulled = false;
-      mesh.castShadow = true;
+      mesh.castShadow = !isInside(mesh);
       cold.push([mesh]);
     }
     if (gone) { puppet.dispose(); throw new Error('the round is over'); }
