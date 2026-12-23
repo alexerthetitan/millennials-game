@@ -2,7 +2,7 @@ import type { UseKind } from '../protocol.ts';
 import { HEAT, HIDE, LECTURE, LURE, REDROOM, ROUND, STAIRS } from '../constants.ts';
 import { ANOMALIES, TOP, VISITORS } from './stairs.ts';
 import { LIFT, LIFT_SCENE, talkPoint } from '../adita/story.ts';
-import { CLOTHES_FROM, doors, FRONT_OPEN, NO_DOORS, fromRed, frontDoor, landingWalls, onStairs, stairPoints, furniture, heaters, inRed, landmarks, mounts, RED, roomAt, rooms, taps, toRed, walls, windows,
+import { BALCONY, CLOTHES_FROM, DOOR_ROOMS, doors, FRONT_OPEN, NO_BALCONY, NO_DOORS, fromRed, frontDoor, landingWalls, onStairs, stairPoints, furniture, heaters, inRed, landmarks, mounts, RED, roomAt, rooms, taps, toRed, walls, windows,
   type Point, type Rect, type RoomId } from './apartment.ts';
 import { inSweep, openLeaves } from './swing.ts';
 import { clues, redPoints, redSpots } from './red.ts';
@@ -22,21 +22,28 @@ export function distanceTo({ x, z }: Point, r: Rect) {
   return Math.hypot(x - clamp(x, r.x, r.x + r.w), z - clamp(z, r.z, r.z + r.d));
 }
 
+/** The red room: its door shut, its balcony's open and only a picture. */
+const RED_DOORS = ['sebi', NO_BALCONY];
+
 export function blocked(at: Point, closed: string[]): boolean {
   // The red room: Sebi's room again, with its door shut for good (the way out is USE on that door).
-  if (inRed(at)) return roomAt(fromRed(at)) !== 'sebi' || blocked(fromRed(at), ['sebi']);
+  if (inRed(at)) return roomAt(fromRed(at)) !== 'sebi' || blocked(fromRed(at), RED_DOORS);
   return solids.some((box) => distanceTo(at, box) < RADIUS - 1e-8)
     || !closed.includes(FRONT_OPEN) && distanceTo(at, frontDoor) < RADIUS - 1e-8
     || VISITORS.some(({ id, box }) => closed.includes(id) && distanceTo(at, box) < RADIUS - 1e-8)
-    || !closed.includes(NO_DOORS) && doors.some((door) => distanceTo(at, leafBox(door, closed)) < RADIUS - 1e-8);
+    || !closed.includes(NO_DOORS) && doors.some((door) => solidLeaf(door.id, closed) && distanceTo(at, leafBox(door, closed)) < RADIUS - 1e-8);
 }
+const solidLeaf = (id: string, closed: readonly string[]) => id !== BALCONY || !closed.includes(NO_BALCONY);
+const balcony = doors.find((door) => door.id === BALCONY)!.box;
+/** M-075: is the balcony's door shut between the two? Both its sides are Sebi's room, so "the same room" does not say it. */
+export const pastBalcony = (a: Point, b: Point, closed: readonly string[] = []) => closed.includes(BALCONY) && crosses(a, b, balcony);
 /** Where a door's leaf stands: in its opening, or beside it when open. */
 const leafBox = (door: typeof doors[number], closed: readonly string[]): Rect => closed.includes(door.id) ? door.box : openLeaves.get(door.id)!;
 
 /** Where somebody standing in the way of a door's leaf steps to while it swings: the nearest free floor of the room
  *  out of its reach, in a straight walk. Undefined when there is none (the door cannot shut on them). */
 export function stepAside(id: string, at: Point, closed: string[], others: readonly Point[] = []): Point | undefined {
-  const free = (p: Point) => !inSweep(id, p, RADIUS) && roomAt(p) === roomAt(at) && !blocked(p, closed)
+  const free = (p: Point) => !inSweep(id, p, RADIUS) && roomAt(p) === roomAt(at) && !pastBalcony(at, p, closed) && !blocked(p, closed)
     && !solids.some((box) => crosses(at, p, box)) && others.every((o) => Math.hypot(o.x - p.x, o.z - p.z) >= 2 * RADIUS);
   for (let r = .05; r <= 1.2; r += .05) {
     for (let i = 0; i < 24; i++) {
@@ -83,7 +90,7 @@ export function freeAlong(at: Point, yaw: number, most: number, closed: string[]
 
 export function move(pos: Point, dx: number, dz: number, closed: string[]): Point {
   if (!inRed(pos)) return walk(pos, dx, dz, closed);
-  const to = walk(fromRed(pos), dx, dz, ['sebi']);
+  const to = walk(fromRed(pos), dx, dz, RED_DOORS);
   return roomAt(to) === 'sebi' ? toRed(to) : { x: pos.x, z: pos.z };
 }
 
@@ -96,7 +103,7 @@ function walk(pos: Point, dx: number, dz: number, closed: string[]): Point {
       for (const box of solids) slide(next, box);
       if (!closed.includes(FRONT_OPEN)) slide(next, frontDoor);
       for (const { id, box } of VISITORS) if (closed.includes(id)) slide(next, box);
-      if (!closed.includes(NO_DOORS)) for (const door of doors) slide(next, leafBox(door, closed));
+      if (!closed.includes(NO_DOORS)) for (const door of doors) if (solidLeaf(door.id, closed)) slide(next, leafBox(door, closed));
     }
     if (!blocked(next, closed)) current = next;
   }
@@ -260,7 +267,7 @@ function spot(p: Point, from: Point): Rect {
 /** Every door within reach from pos (same room or the hall side, no wall in between), nearest first. */
 export function doorsInReach(pos: Point) {
   const id = roomAt(pos);
-  return doors.filter((d) => (id === 'hall' || d.id === id) && distanceTo(pos, d.box) < .96 && !throughWall(pos, d.box))
+  return doors.filter((d) => DOOR_ROOMS.get(d.id)!.includes(id) && distanceTo(pos, d.box) < .96 && !throughWall(pos, d.box))
     .sort((a, b) => distanceTo(pos, a.box) - distanceTo(pos, b.box));
 }
 
@@ -367,6 +374,7 @@ export function targetsInView(pos: Point, yaw: number, scene: Scene = {}) {
   // M-051: on floor 23 it hangs on Sebi's wall (it does not come off before the last wrong thing is gone).
   if (place === 'hidden' && stairs?.floor === TOP && near.thermostat && !scene.carrying) consider('take', 'thermostat', thermostat.x + thermostat.w / 2, thermostat.z + thermostat.d / 2);
   function consider(kind: UseKind, id: string, x: number, z: number, handicap = 0, cone = Math.PI * .29) {
+    if (id !== BALCONY && pastBalcony(pos, { x, z }, scene.closed)) return;
     const ranked = rank(pos, yaw, x, z, handicap, cone);
     if (ranked) candidates.push({ kind, id, ...ranked });
   }

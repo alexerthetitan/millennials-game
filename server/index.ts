@@ -32,7 +32,11 @@ const addresses = Object.entries(interfaces)
   .filter((entry) => entry.family === 'IPv4' && !entry.internal)
   .map((entry) => entry.address);
 const lan = process.env.LAN_IP || addresses[0] || '127.0.0.1';
-const url = 'http://' + lan + ':5174/';
+// M-082 (scripts/online.ts): the link of the evening. The server then listens to this machine only: the TV page is on
+// it, and the players come through the gateway.
+const online = process.env.ONLINE_URL;
+const port = Number(process.env.SERVER_PORT) || PORT, tvPort = Number(process.env.TV_PORT) || 5173;
+const url = online || 'http://' + lan + ':5174/';
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 // M-030 step 11: the TV opens on the mode screen; START goes through a loading screen with READY.
 const room = new Room(Array.from({ length: 4 }, () => alphabet[randomInt(alphabet.length)]).join(''), Date.now, { flow: true });
@@ -51,7 +55,7 @@ const matrix = (qr.modules as boolean[][]).map((row) => row.map(Number).join('')
 
 const http = createServer();
 const io: Hub = new Server(http, {
-  cors: { origin: /^http:\/\/[^/]+:517[34]$/ },
+  cors: { origin: online ? `http://localhost:${tvPort}` : /^http:\/\/[^/]+:517[34]$/ },
   maxHttpBufferSize: 8192,
   ...HEARTBEAT,
 });
@@ -64,9 +68,9 @@ watchLayout((layout) => {
   room.relayout();
   io.to('layout').emit('layout', layout ?? null);
 });
-const tick = bind(io, room, url, matrix, { layout: currentLayout, failed });
-http.listen(PORT, '0.0.0.0', () => {
+const tick = bind(io, room, url, matrix, { layout: currentLayout, failed, tvPort });
+http.listen(port, online ? '127.0.0.1' : '0.0.0.0', () => {
   listening = true;
-  console.log('\nHost     http://' + lan + ':5173/\nPhone    ' + url + '\nRoom     ' + room.code + '\n');
+  console.log('\nHost     http://' + (online ? 'localhost:' + tvPort : lan + ':5173') + '/\nPhone    ' + url + '\nRoom     ' + room.code + '\n');
   setInterval(tick, TICK_MS);
 });

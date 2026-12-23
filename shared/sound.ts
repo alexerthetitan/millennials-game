@@ -264,6 +264,8 @@ export const SOUNDS = {
   /** Furniture that slides out (drawers), and furniture with a hinged door or lid. */
   drawerOpen: { mix: 'furniture', file: sfx('drawerOpen'), synth(ctx, out, at) { grit(ctx, out, at, .3, 700, .25); } },
   drawerClose: { mix: 'furniture', files: takes('drawerClose', 2), synth(ctx, out, at) { grit(ctx, out, at, .2, 500, .3); } },
+  /** M-075: the taped carton on the balcony, the first time: the tape comes off, the flaps spring open. */
+  boxOpen: { mix: 'furniture', file: sfx('boxOpen'), synth(ctx, out, at) { grit(ctx, out, at, .3, 2600, .3); thump(ctx, out, at + .36, 190, 90, .1, .3); } },
   cupboardOpen: { mix: 'furniture', files: takes('cupboardOpen', 2), synth(ctx, out, at) { grit(ctx, out, at, .2, 900, .2); } },
   cupboardClose: { mix: 'furniture', files: takes('cupboardClose', 3), synth(ctx, out, at) { thump(ctx, out, at, 170, 80, .12, .4); } },
   /** Turning a radiator's valve: as long as the hold (2.5 s); the phone stops it when the hold is let go. */

@@ -2,6 +2,7 @@
 // of spots per room and on both sides of every door (tools/light/), in the lightmaps' own unit: a white surface sends
 // back that much. Order-2 polynomials of the normal, so nine colours give the light from every side.
 import * as THREE from 'three';
+import { BALCONY, balconyDoorway } from '../level/apartment.ts';
 import { points, sides, type Spot } from './light-data.ts';
 
 /** Nine colours: 1, x, y, z, xy, yz, 3y²-1, xz, x²-z² (the game's axes). */
@@ -62,9 +63,15 @@ const ZERO = new THREE.Vector3();
 /** What falls on the side of door `door` that faces `room`. */
 const doorSides = new Map(sides.map((spot) => [`${spot.door}:${spot.room}`, spot]));
 export function doorLight(door: string, room: string, dark: boolean, normal: { x: number; z: number }, out = new THREE.Vector3()) {
-  const spot = doorSides.get(`${door}:${room}`);
-  if (!spot) return undefined;
-  const all = nine();
+  const spot = doorSides.get(`${door}:${room}`), all = nine();
+  if (!spot) {
+    // M-075: the balcony's leaf stood open when that was measured: what falls there comes from the spots on its two sides.
+    if (door !== BALCONY) return undefined;
+    const lamp = nine(), b = balconyDoorway;
+    lightAt(room, normal.x > 0 ? b.x + b.w + .23 : b.x - .4, b.z + b.d / 2, dark, all, lamp);
+    all.forEach((v, i) => v.add(lamp[i]));
+    return falling(all, normal.x, 0, normal.z, out);
+  }
   add(all, dark ? spot.off : spot.on, 1);
   return falling(all, normal.x, 0, normal.z, out);
 }

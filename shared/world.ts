@@ -1,4 +1,5 @@
 import { roundNow } from './pause.ts';
+import { hook } from './hooks.ts';
 import * as THREE from 'three';
 import { CHARACTERS, COLORS, HZ, type Character } from './constants.ts';
 import { buildApartment } from './level/blockout.ts';
@@ -171,9 +172,11 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
   }
   // M-025 step 3: one shadow-casting key light, moved to the room being drawn (keylight.ts).
   const lamp = createKeyLight(scene, !security);
+  /** M-077: takes this round's dev hooks off the page again. */
+  const hooks: (() => void)[] = [];
   // Dev test hook: the key light of this page (TV or phone).
-  if (import.meta.env?.DEV) (globalThis as { __key?: typeof lamp }).__key = lamp;
-  if (import.meta.env?.DEV) (globalThis as { __look?: (on: boolean) => void }).__look = (on) => { setOldLook(on); setHorror(horror); if (last) update(last); };
+  if (import.meta.env?.DEV) hooks.push(hook('__key', lamp));
+  if (import.meta.env?.DEV) hooks.push(hook('__look', (on: boolean) => { setOldLook(on); setHorror(horror); if (last) update(last); }));
   let darkRooms: readonly string[] = [];
   /** The switched-off rooms the flat's materials show now. */
   let darkKey: string | undefined;
@@ -281,10 +284,10 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
   }
   scene.add(murk);
   // Dev test hook: where the glass of this phone's mirrors is.
-  if (import.meta.env?.DEV) (globalThis as { __world?: unknown }).__world = { scene, double: showDouble, shade: showShade, mirrors: () => mirrors.map(({ room, glass }) => {
+  if (import.meta.env?.DEV) hooks.push(hook('__world', { scene, double: showDouble, shade: showShade, mirrors: () => mirrors.map(({ room, glass }) => {
     const box = new THREE.Box3().setFromObject(glass), way = new THREE.Vector3(0, 0, 1).applyQuaternion(glass.quaternion);
     return { room, min: box.min.toArray(), max: box.max.toArray(), way: way.toArray() };
-  }) };
+  }) }));
   // M-026: radiators the shell lacks, valve knobs, the warm glow of an open one, Sebi's tape on the thermostat.
   const heat = createHeaters();
   scene.add(heat.group);
@@ -727,7 +730,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
       };
       for (const who of new Set([...cast, ...last?.players.map((p) => p.character) ?? []])) enlist(who);
     }
-    if (import.meta.env?.DEV) (globalThis as { __players?: typeof models }).__players = models;
+    if (import.meta.env?.DEV) hooks.push(hook('__players', models));
     return Promise.all([...models.values()].map((actor) => actor.loaded)).then(() => {});
   }
   /** M-037: the round is over and won: everything but the flat and its lights is put away, for the win scene, which
@@ -862,6 +865,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
   let disposed = false;
   function dispose() {
     disposed = true;
+    for (const off of hooks.splice(0)) off();
     coming?.dispose();
     coming = drunk = undefined;
     // After the parlour's own dispose, or never seated at all.

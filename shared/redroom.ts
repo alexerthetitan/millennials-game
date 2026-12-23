@@ -4,8 +4,9 @@
 // M-043: ten objects have a wrong version, all built at load; a round's draw only shows and hides them.
 import * as THREE from 'three';
 import { REDROOM } from './constants.ts';
-import { RED, fromRed, mountPoint, mounts, type RoomId } from './level/apartment.ts';
+import { BALCONY, RED, fromRed, mountPoint, mounts, type RoomId } from './level/apartment.ts';
 import { torchPatch, type ApartmentModel } from './level/model.ts';
+import { hinges } from './level/swing.ts';
 import { clues, redPoints, redSpots } from './level/red.ts';
 import { TOP } from './level/stairs.ts';
 import type { RedState, Snapshot } from './protocol.ts';
@@ -306,6 +307,16 @@ export function createRedRoom(model: ApartmentModel, phone: boolean) {
   if (leaf) {
     leaf.visible = true;
     shift.add(leaf);
+  }
+  // M-075: its balcony door stands open, always.
+  const balcony = model.leaves.get(BALCONY)?.clone(true), hinge = hinges.get(BALCONY)!;
+  if (balcony) {
+    const pivot = new THREE.Group();
+    pivot.position.set(hinge.x, 0, hinge.z);
+    balcony.applyMatrix4(new THREE.Matrix4().makeTranslation(-hinge.x, 0, -hinge.z));
+    pivot.rotation.y = Math.PI / 2;
+    pivot.add(balcony);
+    shift.add(pivot);
   }
   const made: (THREE.Mesh | THREE.LineSegments)[] = [];
   const add = <T extends THREE.Mesh | THREE.LineSegments>(mesh: T, x: number, y: number, z: number) => {

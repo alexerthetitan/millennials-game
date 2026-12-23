@@ -6,7 +6,7 @@ import { SCARES, SHADES, type Character } from '../shared/constants.ts';
 import { roomAt, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { feeds, onCamera } from '../shared/level/cameras.ts';
 import { clearLine } from '../shared/level/plush.ts';
-import { offMiddle, SHADE_SPOTS, shadeAim, shadeAt, shadeSeen, type ShadeSpot } from '../shared/level/shades.ts';
+import { offMiddle, SHADE_SPOTS, shadeAim, shadeAt, shadeSeen, standsFree, type ShadeSpot } from '../shared/level/shades.ts';
 import type { Shade } from '../shared/protocol.ts';
 import { watched } from './horror.ts';
 import { sees } from './navigation.ts';
@@ -64,7 +64,7 @@ export class Shades {
     this.wasReady = ready;
     if (this.now) {
       const { spot, who } = this.now, phone = stage.phones.find((p) => p.who === who);
-      if (!this.free(stage) || (who ? !phone || !this.fitsPhone(phone, stage) : !this.fitsWall(spot, stage)) || !this.force && !apart(stage.sebi, spot.room, shadeAt(spot))) this.end(now);
+      if (!this.free(stage) || spot.within && !standsFree(spot, stage.closed) || (who ? !phone || !this.fitsPhone(phone, stage) : !this.fitsWall(spot, stage)) || !this.force && !apart(stage.sebi, spot.room, shadeAt(spot))) this.end(now);
       else if (now >= this.now.until) this.end(now, scares);
       return;
     }
@@ -119,7 +119,7 @@ export class Shades {
 
   /** Nobody is in that room or looks into it: they would have to see it too. */
   private fitsWall(spot: ShadeSpot, stage: ScareStage) {
-    return ![...stage.phones, ...stage.away].some((p) => roomAt(p) === spot.room) && !watched(spot.room, stage.phones.filter((p) => !p.hidden), stage.closed, spot)
+    return standsFree(spot, stage.closed) && ![...stage.phones, ...stage.away].some((p) => roomAt(p) === spot.room) && !watched(spot.room, stage.phones.filter((p) => !p.hidden), stage.closed, spot)
       && !onCamera(spot.room, stage.sebi, 1, 1);
   }
   private onWall(stage: ScareStage) {
