@@ -174,7 +174,8 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   // M-040: the light of the spot he stands on, and one kind of skin and cloth for everybody.
   const blood = await new THREE.TextureLoader().loadAsync(BLOOD[profile]).catch(() => new THREE.Texture());
   blood.flipY = false;
-  const light = dress(model, blood.image ? { map: blood, part: soakedPart } : undefined);
+  const unlit = { value: 1 };
+  const light = dress(model, blood.image ? { map: blood, unlit, part: soakedPart } : undefined);
   // Scale to 1.80 m whatever the export's units.
   const box = new THREE.Box3().setFromObject(model);
   const height = box.max.y - box.min.y;
@@ -267,7 +268,6 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   const materials = [...new Set(meshes.map((m) => m.material as THREE.MeshStandardMaterial))];
   const looks = new Map<THREE.MeshStandardMaterial, { normal: THREE.Texture | null; possessed: THREE.Texture }>();
   const extraMaps: THREE.Texture[] = blood.image ? [blood] : [];
-  let glowMaterial: THREE.MeshStandardMaterial | undefined;
   let glowMap: THREE.Texture | undefined;
   let level = 1;
   /** The camera wall's lift now: in the new picture he is lit like the room, so only a dark room needs a little. */
@@ -275,14 +275,16 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   /** Maps and self-light for the current look and room light. Every swap keeps the same shader: a material that ever
    *  has an emissive map has one from the start (the head's glow, or its own colours when lifted). */
   function paint() {
+    unlit.value = 1 / (1 + SKIN_LIFT * raise);
     for (const [m, look] of looks) {
       m.map = possessed ? look.possessed : look.normal;
       m.color.copy(m.userData.base as THREE.Color).multiplyScalar(level);
-      if (m === glowMaterial) {
+      // Both eyes: they have a material each (above).
+      if (m.name === EYES && glowMap) {
         // The eyes' emissive slot always holds the glow map (WebGPU kept the old texture bound when a slot was swapped at
         // the flip). ×2.5 the export's glow when possessed: the eyes must read on a camera tile, and the camera wall
         // (lift) more: its tiles are small and the ceiling zoom is an upscaled tile.
-        m.emissiveMap = glowMap!;
+        m.emissiveMap = glowMap;
         m.emissive.setScalar(possessed ? (lift ? 12 : 2.5) : 0);
         if (raise) m.color.multiplyScalar(1 + SKIN_LIFT * raise);
       } else if (PARTS[m.name]?.skin) {
@@ -308,7 +310,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       if (!map) continue;
       like(map, m.map);
       looks.set(m, { normal: m.map, possessed: map });
-      if (m.name === EYES) { glowMap = maps.get('glow')!; like(glowMap, m.map); glowMaterial = m; }
+      if (m.name === EYES) { glowMap = maps.get('glow')!; like(glowMap, m.map); }
     }
   } catch (error) {
     console.warn('sebi: possessed maps failed (he stays as he is in the horror act)', error);
@@ -475,7 +477,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       level = 1;
       for (const m of materials) {
         m.color.copy(m.userData.base as THREE.Color);
-        if (looks.has(m) && m !== glowMaterial) m.emissive.setScalar(0);
+        if (looks.has(m) && m.name !== EYES) m.emissive.setScalar(0);
       }
       paint();
       mixer.stopAllAction();

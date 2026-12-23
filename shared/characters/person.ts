@@ -30,7 +30,7 @@ export const PERSON = {
 
 /** M-033, act 3: the possessed Sebi. `map`: his blood in his own texture layout; `part`: where a material finds its share
  *  of it, and whether it is skin. A layer over his approved maps, worked in the shader by SOAKED_NOW, so it comes with the flip. */
-export interface Soaked { map: THREE.Texture; part: (material: string) => SoakedPart | undefined }
+export interface Soaked { map: THREE.Texture; /** What the camera wall's lift through a skin's colour is divided by under blood. */ unlit: { value: number }; part: (material: string) => SoakedPart | undefined }
 export interface SoakedPart { channel?: 'r' | 'g' | 'b'; skin: boolean; eyes: boolean }
 export const SOAKED = {
   /** The blood's colour, thin and thick (linear), and its roughness. */
@@ -91,7 +91,7 @@ function patch(material: THREE.MeshStandardMaterial, light: Standing, soaked?: S
     shader.vertexShader = personVertex(shader.vertexShader);
     shader.fragmentShader = personShader(shader.fragmentShader);
     if (!part) return;
-    Object.assign(shader.uniforms, { wet: SOAKED_NOW, torch: TORCH, torchTint: TORCH_TINT, bloodMap: { value: soaked!.map } });
+    Object.assign(shader.uniforms, { wet: SOAKED_NOW, torch: TORCH, torchTint: TORCH_TINT, bloodMap: { value: soaked!.map }, unlit: soaked!.unlit });
     shader.fragmentShader = soakedShader(shader.fragmentShader, part);
   };
   material.customProgramCacheKey = () => part ? `person-soaked-${part.channel}-${part.skin}-${part.eyes}` : 'person';
@@ -103,11 +103,11 @@ export function soakedShader(fragment: string, { channel, skin, eyes }: SoakedPa
     if (!text.includes(at)) throw new Error(`person: no ${at}`);
     return text.replace(at, at + after);
   };
-  let out = put(fragment, '#include <common>', `\nuniform float torch;\nuniform vec3 torchTint;\nuniform sampler2D bloodMap;\n${TORCH_SHINE}`);
+  let out = put(fragment, '#include <common>', `\nuniform float torch;\nuniform vec3 torchTint;\nuniform sampler2D bloodMap;\nuniform float unlit;\n${TORCH_SHINE}`);
   out = put(out, '#include <color_fragment>', `
 	float bloodOn = ${channel ? `wet * texture2D( bloodMap, vMapUv ).${channel}` : '0.0'};
 	float dampOn = ${skin ? 'wet * smoothstep( 0.02, 0.08, dot( diffuseColor.rgb, vec3( 0.3333 ) ) )' : '0.0'}, eyeOn = 0.0;
-	diffuseColor.rgb = mix( diffuseColor.rgb, mix( ${v3(SOAKED.thin)}, ${v3(SOAKED.thick)}, smoothstep( 0.45, 0.95, bloodOn ) ) * diffuse, bloodOn );${eyes ? `
+	diffuseColor.rgb = mix( diffuseColor.rgb, mix( ${v3(SOAKED.thin)}, ${v3(SOAKED.thick)}, smoothstep( 0.45, 0.95, bloodOn ) ) * diffuse${skin ? ' * unlit' : ''}, bloodOn );${eyes ? `
 	#ifdef USE_EMISSIVEMAP
 		eyeOn = wet * smoothstep( 0.05, 0.3, texture2D( emissiveMap, vEmissiveMapUv ).r );
 	#endif` : ''}`);

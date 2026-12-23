@@ -946,3 +946,6 @@
 - **Sebi's blood is baked again** on the final model with the same stains in the same places: its texture layouts are new. The clothes, the hands and the forearms have a channel each (red, green, blue), and the phone model its own bake, because its hands are laid out a little differently.
 - **Still no blood on his face**, as in M-033. The damp skin is now on the head, the face, the hands and the forearms; the wet shine of the eyes is on the eyeballs. Mouth and lashes stay as they are.
 - **The second Sebi of the scares runs M-070's driver**, or his shirt and elbows would keep the folds of whatever the real one did when he was copied.
+- **The scares' open mouth is a shape, not the jaw bone** (`GAPE` in shared/sebi/double.ts): on the final model that bone holds the chin only.
+- **Both of his eyes glow.** Since M-070 only one did: each eye has a material of its own and the glow went to the last one.
+- **Blood on his hands is not lifted on the camera wall** with the skin under it (`unlit` in shared/characters/person.ts).

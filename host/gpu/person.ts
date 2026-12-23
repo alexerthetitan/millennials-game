@@ -84,10 +84,11 @@ export const personKit: PersonKit = (source, light, soaked) => {
   // room's darkness and a caught player's grey are colours (rig.ts paint). Both held
   // here: the shadow pass draws these nodes with a stand-in material that has neither.
   const part = soaked?.part(source.name), mask: AnyNode = part?.channel && (texture(soaked!.map) as AnyNode)[part.channel];
+  const unlit: AnyNode = part?.skin ? uniform(1).onRenderUpdate(() => soaked!.unlit.value) : float(1);
   if (source.map) {
     const own: AnyNode = (texture(source.map) as AnyNode).bias(look().mul(PERSON.mips)).onObjectUpdate(() => material.map).mul(vec4(uniform(material.color), 1));
     // M-033: the blood over whichever map he wears (person.ts soakedShader).
-    material.colorNode = mask ? vec4(mix(own.rgb, mix(rgb(SOAKED.thin), rgb(SOAKED.thick), smoothstep(.45, .95, mask)).mul(uniform(material.color)), mask.mul(wet())), own.a) : own;
+    material.colorNode = mask ? vec4(mix(own.rgb, mix(rgb(SOAKED.thin), rgb(SOAKED.thick), smoothstep(.45, .95, mask)).mul(uniform(material.color)).mul(unlit), mask.mul(wet())), own.a) : own;
   }
   // The wall lifts him with his own colours: not through the blood.
   if (mask && !part!.eyes) material.emissiveNode = (materialEmissive as AnyNode).mul(mask.mul(wet()).mul(.85).oneMinus());
