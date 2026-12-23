@@ -9,7 +9,7 @@ import { lineSeconds } from '../voice-lines.ts';
 import type { SebiState, Snapshot } from '../protocol.ts';
 import { roomAt } from '../level/apartment.ts';
 import type { SlapPose } from '../players/slapping.ts';
-import { contactShadow, disposeShadow } from './body.ts';
+import { contactShadow, disposeShadow, shadowUnder } from './body.ts';
 import type { Double } from './double.ts';
 import { loadSebi, type SebiProfile, type SebiRig } from './rig.ts';
 
@@ -46,7 +46,7 @@ export interface SebiActor {
 export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], profile: SebiProfile, transcoder: string,
   renderer: THREE.WebGLRenderer | object, { lift = 0 } = {}): SebiActor {
   const shadow = contactShadow();
-  let rig: SebiRig | undefined;
+  let rig: SebiRig | undefined, hips: THREE.Object3D | undefined;
   let gone = false;
   const loading = loadSebi(profile, renderer, transcoder, { lift }).then((loaded) => {
     if (gone) { loaded.dispose(); return; }
@@ -121,6 +121,8 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
       }, now);
       // The disc is the floor's: not on the ceiling.
       shadow.visible = !up;
+      if (slap?.whole) shadowUnder(shadow, hips ??= rig.root.getObjectByName('Hips'));
+      else shadow.position.x = shadow.position.z = 0;
     },
     heard(id, horror, seconds) {
       if (!rig) return;

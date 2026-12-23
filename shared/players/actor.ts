@@ -6,7 +6,7 @@ import type { Character } from '../constants.ts';
 import { roomAt } from '../level/apartment.ts';
 import { TONE } from '../level/look.ts';
 import type { Player, Snapshot } from '../protocol.ts';
-import { contactShadow, disposeShadow } from '../sebi/body.ts';
+import { contactShadow, disposeShadow, shadowUnder } from '../sebi/body.ts';
 import type { PlayerRig } from './rig.ts';
 import type { SlapPose } from './slapping.ts';
 import { doing, isJump, stride } from './moves.ts';
@@ -36,7 +36,7 @@ export type PlayerActor = ReturnType<typeof createPlayerActor>;
 /** `capsule`: the meshes the model replaces. `came`: the model is in (or not, `false`). */
 export function createPlayerActor(character: Character, group: THREE.Group, capsule: THREE.Object3D[], load: Promise<PlayerRig>,
   came: (rig: PlayerRig) => void) {
-  let rig: PlayerRig | undefined, shadow: ReturnType<typeof contactShadow> | undefined, gone = false;
+  let rig: PlayerRig | undefined, body: THREE.Object3D | undefined, shadow: ReturnType<typeof contactShadow> | undefined, gone = false;
   const loaded = load.then((it) => {
     if (gone) { it.dispose(); return; }
     rig = it;
@@ -86,7 +86,8 @@ export function createPlayerActor(character: Character, group: THREE.Group, caps
       rig.update(step, { speed, turn, back, hips, doing: doing(player, state), hand: sight.hand, slap: sight.slap }, now);
       // Its shadow slides along (a flat disc in the group).
       const { slap } = sight, c = Math.cos(at.yaw), s = Math.sin(at.yaw);
-      if (shadow) { shadow.position.x = slap ? slap.x * c - slap.z * s : 0; shadow.position.z = slap ? slap.x * s + slap.z * c : 0; }
+      if (shadow && slap?.whole) shadowUnder(shadow, body ??= rig.root.getObjectByName('Hips'));
+      else if (shadow) { shadow.position.x = slap ? slap.x * c - slap.z * s : 0; shadow.position.z = slap ? slap.x * s + slap.z * c : 0; }
       rig.light.at(roomAt(at), at.x, at.z, sight.dark, step);
       if (TONE.value) rig.paint(1, sight.glow && sight.dark ? DARK_LIFT : 0, sight.grey);
       else rig.paint((sight.dark ? DARK : 1) * sight.near, sight.glow, sight.grey);
