@@ -5,7 +5,7 @@
 //                                   night cameras (its strength is 0 in the file, the round sets it)
 //   shared/players/tv/adita.glb     body map 2048
 //   shared/players/slap/<id>.glb    M-058: the slaps, clips only (skeleton, no mesh), the same file for the TV and the phones;
-//                                   and table.ts, the numbers of slaps.json
+//                                   and table.ts, the clock of slaps.json and M-071's distances
 //   shared/players/catch/<id>.glb, shared/sebi/catch.glb   M-061: Sebi's slap when he catches somebody, packed the same way (his own from
 //                                   Sebi-M070-final, for his longer arms); table.ts: catch.json, with M-071's distances
 //   The slaps were made for the old hands, whose fingers rest otherwise: their finger tracks are left out, and the hand that
@@ -120,7 +120,12 @@ async function clipsOnly(id, file, out, want, hand) {
 }
 async function slaps() {
   const from = join(SRC, 'Characters', 'Slaps-M058'), ids = ['alex', 'rada', 'marica', 'klax'];
-  const { start, hit, end, distance } = JSON.parse(readFileSync(join(from, 'slaps.json'), 'utf8'));
+  const { start, hit, end } = JSON.parse(readFileSync(join(from, 'slaps.json'), 'utf8'));
+  // M-071: measured on the new heads and open palms: at its deepest, just after the hit, the hand is some 5 mm in (Rada's hat gives more).
+  const distance = {
+    face: { alex: { klax: .63, marica: .54, rada: .59 }, klax: { alex: .59, marica: .53, rada: .51 }, marica: { alex: .72, klax: .72, rada: .7 }, rada: { alex: .69, klax: .69, marica: .65 } },
+    back: { alex: { klax: .71, marica: .61, rada: .63 }, klax: { alex: .62, marica: .5, rada: .52 }, marica: { alex: .79, klax: .79, rada: .79 }, rada: { alex: .74, klax: .75, marica: .7 } },
+  };
   for (const id of ids) {
     if (wanted.length && !wanted.includes(id)) continue;
     await clipsOnly(id, join(from, `${id}_slap.glb`), join(OUT, `${id}.glb`),
