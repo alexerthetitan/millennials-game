@@ -99,6 +99,9 @@ test('M-071: a blink every few seconds, shut only for a moment, and not everybod
 });
 
 test('M-071: the slaps leave the fingers to the new hands, and the hand that slaps is open', async () => {
+  // Where the hand's own clip comes to rest: the players' (all four the same hand) and Sebi's.
+  const palm = async (url: string) => readClips((await load(url)).animations).get('HandOpen_R')!, theirs = Object.fromEntries(await Promise.all(CHARACTERS.map(async (who) => [who, await palm(PLAYER_MODELS[who].phone)] as const)));
+  const his = await palm(new URL('../shared/sebi/phone/sebi.glb', import.meta.url).href);
   for (const [url, slaps] of [...CHARACTERS.map((who) => [SLAP_FILES[who], true] as const), ...Object.entries(CATCH_FILES).map(([who, it]) => [it, who === 'sebi'] as const)]) {
     const clips = readClips((await load(url)).animations);
     for (const [name, clip] of clips) {
@@ -107,6 +110,8 @@ test('M-071: the slaps leave the fingers to the new hands, and the hand that sla
       for (const track of fingers) {
         assert.ok(track.bone.startsWith('Right') && track.what === 'quaternion');
         const [a, b] = [Array.from(track.at(0)), Array.from(track.at(SLAP_CLIP.hit))];
+        const rest = (url.includes('/sebi/') ? his : theirs[CHARACTERS.find((who) => url.includes(who))!]).find((it) => it.bone === track.bone && it.what === 'quaternion')!.at(99);
+        assert.ok(Math.abs(a.reduce((sum, v, i) => sum + v * rest[i], 0)) > .9999, `${name} ${track.bone} is the open palm's`);
         assert.ok(a.every((v, i) => Math.abs(v - b[i]) < 1e-3), `${name} ${track.bone} holds still`);
       }
     }

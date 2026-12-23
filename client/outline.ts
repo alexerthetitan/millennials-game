@@ -187,7 +187,7 @@ export function createPeopleOutline(body: (who: Character) => readonly THREE.Mes
       const skinned = mesh as THREE.SkinnedMesh, paint = paintFor(mesh);
       used.add(paint);
       let hull = mesh.geometry;
-      if (skinned.isSkinnedMesh) smoothNormals(hull); else hulls.push(hull = hullGeometry(hull));
+      if (skinned.isSkinnedMesh) { if (!isInside(mesh)) smoothNormals(hull); } else hulls.push(hull = hullGeometry(hull));
       const add = (geometry: THREE.BufferGeometry, material: THREE.Material, order: number) => {
         let part: THREE.Mesh;
         if (skinned.isSkinnedMesh) {

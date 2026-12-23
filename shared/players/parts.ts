@@ -4,7 +4,8 @@ import * as THREE from 'three';
 
 /** Inside the head: casts no shadow and never makes the outline. */
 const INSIDE = /_(Eye|Mouth)\b/;
-const HAIR = /_Hair(Curls)?\b/, MOUTH = /_Mouth\b/;
+/** Not Adiță's (the win scene's), which is made for a hard edge. */
+const HAIR = /^(Klax|Alex|Marica|Rada)_Hair(Curls)?\b/, MOUTH = /_Mouth\b/;
 const nameOf = (mesh: THREE.Mesh) => (mesh.material as THREE.Material).name;
 export const isInside = (mesh: THREE.Mesh) => INSIDE.test(nameOf(mesh));
 export const isMouth = (material: THREE.Material) => MOUTH.test(material.name);
