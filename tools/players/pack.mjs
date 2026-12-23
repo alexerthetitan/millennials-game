@@ -5,7 +5,8 @@
 //   shared/players/phone/<id>.glb   every map 512
 //   shared/players/slap/<id>.glb    M-058: the slaps, clips only (skeleton, no mesh), the same file for the TV and the phones;
 //                                   and table.ts, the numbers of slaps.json
-//   shared/players/catch/<id>.glb, shared/sebi/catch.glb   M-061: Sebi's slap when he catches somebody, packed the same way; table.ts: catch.json
+//   shared/players/catch/<id>.glb, shared/sebi/catch.glb   M-061: Sebi's slap when he catches somebody, packed the same way (his own from
+//                                   Sebi-M070-final, for his longer arms); table.ts: catch.json
 // KTX2 (Basis), meshopt-compressed, quantized; every clip kept; no scale changed.
 // Never simplify these meshes (gltf-transform / meshopt `simplify`): it opens holes in the shirts. They were reduced in
 // Blender already. The round and the win scene use the same files (shared/players/models.ts).
@@ -118,7 +119,7 @@ async function catches() {
   const { start, hit, end, distance } = JSON.parse(readFileSync(join(from, 'catch.json'), 'utf8'));
   for (const id of ['sebi', ...ids]) {
     if (wanted.length && !wanted.includes(id)) continue;
-    await clipsOnly(id, join(from, `${id}_catch.glb`), id === 'sebi' ? join(repo, 'shared', 'sebi', 'catch.glb') : join(OUT, `${id}.glb`),
+    await clipsOnly(id, id === 'sebi' ? join(SRC, 'Characters', 'Sebi-M070-final', 'contact-clips', 'sebi_catch.glb') : join(from, `${id}_catch.glb`), id === 'sebi' ? join(repo, 'shared', 'sebi', 'catch.glb') : join(OUT, `${id}.glb`),
       id === 'sebi' ? ids.map((who) => `CatchSlap_${who}`) : ['CatchSlapHit']);
   }
   writeFileSync(join(OUT, 'table.ts'), `// M-061, written by tools/players/pack.mjs catch (catch.json): the clock of Sebi's slap in clip seconds, and how far in front of
