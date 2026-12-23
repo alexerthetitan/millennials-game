@@ -1,3 +1,10 @@
+# Run (2026-12-23): M-070 Sebi's final model · DONE
+Card: vault Handoff/Task 70 - Sebi final head in game.md. Base commit 8a6d794. Not pushed. Report: vault Codex/Reports/M-070 - report.md. Choices: docs/DECISIONS.md, M-070. `logs/m070/c.sh "message"` checks and commits.
+- Pack: `node tools/sebi/pack.mjs model` (from the SSD, `SRC=` for another place), `node tools/players/pack.mjs catch`. Budgets: tests/m031-sebi.test.ts.
+- Clothes, twist bones: shared/sebi/driver.ts, called last in `update()` of shared/sebi/rig.ts and every frame of the win scene. Materials: `PARTS` in rig.ts.
+- M-059 follow-up (darker heaps in dark rooms): `HEAP_DIM` in shared/clothes/pile.ts.
+- Tests: tests/m070-driver.test.ts. Real pages: `logs/m070/run.sh NAME look|talk|win|catch|scenes|perf|floor PORT SECONDS`; `ROOT=<checkout of 8a6d794>` for before. Nothing to resume.
+
 # Run (unattended night run, 2026-12-22): M-061 Sebi slaps you when he catches you · PARTLY DONE (his own slap sound is not in the repo)
 Card: vault Handoff/Task 61 - Sebi slaps you when he catches you.md. Base commit ef07665. Not pushed. Report: vault Codex/Reports/M-061 - report.md. Choices: docs/DECISIONS.md, M-061. `logs/m061/c.sh "message"` checks and commits.
 - Clips: `node tools/players/pack.mjs catch` (shared/players/catch/, shared/sebi/catch.glb). Server: `CATCH_SLAP` in shared/constants.ts, `catch()`, `slapped()`, `slapping` in server/sebi.ts, `held: 'slap'` and `sebi.slap` in the snapshot. Picture: shared/players/catching.ts. Phone: `createTilt()` in client/hits.ts.

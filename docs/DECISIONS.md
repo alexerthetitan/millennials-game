@@ -896,3 +896,15 @@
 - **A friend's slap tilts to the right when it is across the face** (their right hand comes from your left) and to the left from behind. No hold and no overshoot.
 - **Two sweater catches within 1.1 s** (two players huddled together, both lectured already): the first one's last 0.3 s is cut without a fade. Left as it is.
 - `CATCH_SLAP` in shared/constants.ts holds it all; `on: false` is the game before the card.
+
+## M-070 (2026-12-23): Sebi's final model
+- **The files' `KHR_materials_specular` is dropped** when packing: with it the skin, lashes and mouth would need a shader of their own. The look is the same.
+- **Skin on the camera wall is lifted through its colour** (`SKIN_LIFT = 5` in shared/sebi/rig.ts), not by a glow: the new possessed face is darker than the old one, and at 2.5 it was lost on a tile.
+- **The red glow sits on the eyeballs only**, 2.5 on a phone and 12 on the TV, as strong as the old one looks.
+- **A quarter of the snarl** (`SNARL = .25`) on loud syllables while he is annoyed. The card names no amount.
+- **Lashes, eyes and mouth cast no shadow**, and see-through parts are drawn in one pass.
+- **The catch slap keeps M-061's distances** and the hands of the new clips. The fingers touch the hair and go through nobody, so the card's `HandOpen_R` and larger distances were not needed.
+- **The ear pull is unchanged.** His hand is 0 to 5 cm further from the held player's head than before, and the player still leans to it.
+- **He never had an outline**, only the players do. The pictures on the walls are image files.
+- **Licences** are in tools/sebi/LICENSES.md, like the rooms' and the items'. No page of the game shows them.
+- **M-059 follow-up:** the darker heaps are meshes of their own next to the bright ones, so a light that goes off only switches which is visible. In act 3 every room counts as dark. Levels: `HEAP_DIM` in shared/clothes/pile.ts, as the card has them.
