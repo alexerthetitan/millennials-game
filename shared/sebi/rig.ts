@@ -346,6 +346,8 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
     },
     pullPoint(out) { return bones.RightHand?.getWorldPosition(out); },
     update(dt, look, now) {
+      // Before any clip starts or stops: the mixer keeps a starting clip's bones as they are then, and gives them back at its end.
+      fingers.back();
       lastLook = look;
       mood = look.mood;
       // Gait: one target, the others fade out; the walk and run play at the speed he moves (no sliding feet).
@@ -372,7 +374,6 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       }
       // The mixer writes a bone only when its mixed value changed (three's PropertyMixer): restore the bones the
       // procedural turns moved last frame, or a held pose would take the turn again every frame (the chest drifted).
-      fingers.back();
       if (under.size) { for (const [bone, { q, p }] of under) { bone.quaternion.copy(q); bone.position.copy(p); } under.clear(); }
       for (const [bone, q] of rest) bone.quaternion.copy(q);
       mixer.update(dt);

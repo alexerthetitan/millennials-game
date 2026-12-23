@@ -9,6 +9,8 @@ import { createFingers } from '../shared/characters/fingers.ts';
 import type { Player, Snapshot } from '../shared/protocol.ts';
 import { PLAYER_MODELS } from '../shared/players/models.ts';
 import { doing } from '../shared/players/moves.ts';
+import { createRig, type PlayerLook } from '../shared/players/rig.ts';
+import { MOVE_FILES } from '../shared/characters/moves.ts';
 import { outfit } from '../shared/players/parts.ts';
 import { CLOTH, createDriver } from '../shared/sebi/driver.ts';
 import { file, load } from './model-file.ts';
@@ -82,4 +84,23 @@ test('M-066: what the hands hold: the thermostat, clothes, a valve, the tape, th
   assert.deepEqual(holds({ act: { do: 'pour', tick: 80 } }), { Right: 'Grip' });
   assert.deepEqual(holds({ act: { do: 'floor', tick: 99 } }), {}, 'still on the way down');
   assert.deepEqual(holds({ act: { do: 'use', tick: 95 } }), {}, 'its finger presses by itself');
+});
+
+test('M-066: a turn on the spot with the thermostat in the hands does not leave them closed for good', async () => {
+  const { scene: model, animations } = await load(PLAYER_MODELS.klax.phone), rig = createRig('klax', model, animations, (await load(MOVE_FILES.klax)).animations);
+  const fingers: THREE.Object3D[] = [];
+  model.traverse((o) => { if (/^(Left|Right)(Index|Middle|Ring|Little|Thumb)/.test(o.name)) fingers.push(o); });
+  let now = 1000;
+  const go = (seconds: number, turn: number, carry: boolean) => {
+    for (let i = 0; i < seconds * 60; i++) rig.update(1 / 60, { speed: 0, turn, doing: { mood: 'still', base: 'Idle01', carry, reach: false, ear: false,
+      holds: carry ? { Left: 'Grip', Right: 'Grip' } : {}, chased: false, scared: false } } as PlayerLook, now += 1000 / 60);
+  };
+  go(1, 0, false);
+  const loose = fingers.map((bone) => bone.quaternion.clone()), off = () => Math.max(...fingers.map((bone, i) => bone.quaternion.angleTo(loose[i])));
+  go(1, 0, true);
+  assert.ok(off() > .5, 'closed');
+  go(1, 3, true);
+  go(1, 0, true);
+  go(2, 0, false);
+  assert.ok(off() < .05, `${off()}`);
 });

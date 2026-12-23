@@ -184,6 +184,8 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
     /** For the test scripts. */
     get state() { return { gait, playing, weights: Object.fromEntries([...weights].filter(([, w]) => w > 0)), carry, reach, ear, bend, twist, ground, steps }; },
     update(dt: number, look: PlayerLook, now: number) {
+      // Before any clip starts or stops: the mixer keeps a starting clip's bones as they are then, and gives them back at its end.
+      fingers.back();
       drawn = false;
       const { doing } = look;
       const was = gait;
@@ -241,7 +243,6 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
       // What the shorter steps leave is the idle's.
       if (short && idle) idle.setEffectiveWeight(idle.getEffectiveWeight() + short);
       // The mixer writes a bone only when its mixed value changed: take last frame's turns back first (see Sebi's rig).
-      fingers.back();
       for (const [bone, q] of rest) bone.quaternion.copy(q);
       if (under.size) { for (const [bone, { q, p }] of under) { bone.quaternion.copy(q); bone.position.copy(p); } under.clear(); }
       mixer.update(dt);

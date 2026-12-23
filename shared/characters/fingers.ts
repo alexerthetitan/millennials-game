@@ -27,7 +27,8 @@ export function createFingers(bones: Record<string, THREE.Object3D>, clips: read
   });
   const under = new Map<THREE.Object3D, THREE.Quaternion>(), goal = new THREE.Quaternion();
   return {
-    /** The fingers as the clips left them: before the mixer, which writes a bone only when its own value changed. */
+    /** The fingers as the clips left them: first of all in a frame, before a clip starts or stops and before the mixer, which
+     *  writes a bone only when its own value changed. */
     back() {
       for (const [bone, q] of under) bone.quaternion.copy(q);
       under.clear();
