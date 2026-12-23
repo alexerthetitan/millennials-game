@@ -1,7 +1,7 @@
 // M-033 B: where the black silhouette may stand, placed by hand on Xer's layout: in the background, against a wall or in a doorway,
 // never before an item, a radiator or a hiding place (tests/m033-shades.test.ts measures that). Andrei's room has none: in act 3 its
 // door is the red one. Who sees it and when: server/shades.ts; how it looks and goes: client/shades.ts, host/shades.ts.
-import { windows, type Point, type RoomId } from './apartment.ts';
+import { BALCONY, windows, type Point, type RoomId } from './apartment.ts';
 import { facing, MIRRORS } from './mirrors.ts';
 import { clearLine } from './plush.ts';
 
@@ -12,6 +12,8 @@ export interface ShadeSpot extends Point {
   to?: Point;
   /** Behind this frosted door, while it is shut. */
   door?: string;
+  /** In this door's opening: only while it is open. */
+  within?: string;
   /** Outside the room's window. */
   window?: true;
   /** Behind you, in the room's mirror: where exactly depends on where you stand. */
@@ -32,7 +34,7 @@ export const SHADE_SPOTS: readonly ShadeSpot[] = [
   { id: 'kitchen-back', room: 'kitchen', x: 11.4, z: 6.4 },
   // Out of the hall, in at its door.
   { id: 'kitchen-slip', room: 'kitchen', x: 7.0, z: 5.75, to: { x: 9.3, z: 6.15 } },
-  { id: 'sebi-balcony', room: 'sebi', x: .93, z: 1.9, tv: true },
+  { id: 'sebi-balcony', room: 'sebi', x: .93, z: 1.9, within: BALCONY, tv: true },
   { id: 'sebi-plant', room: 'sebi', x: 1.75, z: 3.7 },
   { id: 'gaming-middle', room: 'gaming', x: 3, z: 10.25, tv: true },
   { id: 'gaming-corner', room: 'gaming', x: 2.65, z: 10.45, tv: true },
@@ -48,10 +50,12 @@ export const shadeSpot = (id: string) => SHADE_SPOTS.find((spot) => spot.id === 
 export const shadeAt = (spot: ShadeSpot): Point => spot.to ? { x: (spot.x + spot.to.x) / 2, z: (spot.z + spot.to.z) / 2 } : spot;
 /** Nobody makes out something black through the haze between the two halls (world.ts `murk`): where that is, west to east. */
 const HAZE = [6.7, 7.2] as const;
+/** Its door is as it needs it. */
+export const standsFree = (spot: ShadeSpot, closed: readonly string[]) => !(spot.door && !closed.includes(spot.door)) && !(spot.within && closed.includes(spot.within));
 /** What of it an eye at `eye` has to see: itself, the middle of its way, or the place in the window it is seen through. Undefined: it
  *  cannot be seen from there at all. */
 export function shadeAim(spot: ShadeSpot, eye: Point, closed: readonly string[]): Point | undefined {
-  if (spot.mirror || spot.door && !closed.includes(spot.door)) return;
+  if (spot.mirror || !standsFree(spot, closed)) return;
   const west = Math.min(eye.x, shadeAt(spot).x), east = Math.max(eye.x, shadeAt(spot).x);
   if (west < HAZE[0] && east > HAZE[1]) return;
   if (!spot.window) return shadeAt(spot);

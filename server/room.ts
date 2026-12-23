@@ -23,7 +23,7 @@ import { allTargets, BLEED_ROOM, buildPoint, canChain, containerById, containers
 import { CHARACTERS, CHECK, degreeTicksFor, GHOST, HABIT, HEAT, HZ, ITEMS, LOADING_MS, LOCKUP, LURE, NOTEBOOK, PUZZLE, REDROOM, RESERVE_MS, RUN, SEARCH, SLAP, SNATCH, LAST, STAIRS, STARS, WALK_SPEED, type Character } from '../shared/constants.ts';
 import { frontDoor, CLOTHES_FROM, DOOR_ROOMS, doors, FRONT_OPEN, furniture, heaters, inRed, LANDING, landmarks, mountPoint, NO_DOORS, onStairs, RED, roomAt, rooms, spawns, stairPoints, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { inSweep, openLeaves, SWING_MS } from '../shared/level/swing.ts';
-import { approach, blocked, canHide, freeNear, distanceTo, doorsInReach, exitSpot, fixturesInReach, move, nearby, pieceRoom, RADIUS, stepAside, targetsInView, throughWall,
+import { approach, blocked, canHide, freeNear, distanceTo, doorsInReach, exitSpot, fixturesInReach, move, nearby, pieceRoom, pastBalcony, RADIUS, stepAside, targetsInView, throughWall,
   windowInReach, type Scene } from '../shared/level/motion.ts';
 import { clues, drawClues, redPoints } from '../shared/level/red.ts';
 import { ANOMALIES, atHome, floorOf, GRANNY, HOME, PADLOCK, SEARCHED, SOFA, TOP, type Anomaly, type Floor } from '../shared/level/stairs.ts';
@@ -1147,7 +1147,7 @@ export class Room {
     let best: Point | undefined;
     for (let i = 0; i < 24; i++) for (const d of [.7, .85, 1, 1.2]) {
       const at = { x: player.pose.x + Math.cos(i / 24 * Math.PI * 2) * d, z: player.pose.z + Math.sin(i / 24 * Math.PI * 2) * d };
-      if (blocked(at, this.closed) || roomAt(at) !== roomAt(player.pose) || throughWall(player.pose, { ...at, w: 0, d: 0 })) continue;
+      if (blocked(at, this.closed) || roomAt(at) !== roomAt(player.pose) || pastBalcony(player.pose, at, this.closed) || throughWall(player.pose, { ...at, w: 0, d: 0 })) continue;
       if (!best || far(at) < far(best) - .05 || far(at) < far(best) + .05 && at.z > best.z) best = at;
     }
     this.sebi!.snatch(best ?? freeNear(redPoints.hall, this.closed), player.pose, now);
@@ -1913,7 +1913,7 @@ export class Room {
   /** Thrown a metre ahead, onto free floor. */
   private ahead(pose: Point, yaw: number): Point {
     const ahead = freeNear({ x: pose.x - Math.sin(yaw), z: pose.z - Math.cos(yaw) }, this.closed);
-    return roomAt(ahead) === roomAt(pose) && !blocked(ahead, this.closed) ? ahead : { x: pose.x, z: pose.z };
+    return roomAt(ahead) === roomAt(pose) && !pastBalcony(pose, ahead, this.closed) && !blocked(ahead, this.closed) ? ahead : { x: pose.x, z: pose.z };
   }
 
   /** M-054: the spray: at Sebi when he is near (not through a wall); on floor 3 at the wall with a digit. */

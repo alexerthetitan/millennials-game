@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Room } from '../server/room.ts';
 import { route } from '../server/navigation.ts';
-import { doors, landmarks, NO_DOORS, roomAt, rooms } from '../shared/level/apartment.ts';
+import { DOOR_ROOMS, doors, landmarks, NO_DOORS, roomAt, rooms } from '../shared/level/apartment.ts';
 import { prediction } from '../client/prediction.ts';
 import { blocked, move, RADIUS } from '../shared/level/motion.ts';
 import { inSweep, openLeaves } from '../shared/level/swing.ts';
@@ -59,6 +59,8 @@ test('M-048: a ghost passes every door, shut or open, and its open leaf; a playe
   }
 });
 
+/** The room a door opens into. */
+const inner = (id: string) => DOOR_ROOMS.get(id)!.find((room) => room !== 'hall')!;
 /** Floor cells one can walk to from the hall with every door open. */
 const STEP = .04;
 function reached() {
@@ -82,8 +84,8 @@ test('M-048: wherever a door opens onto a player, they end on free floor with a 
   const me = [...inside.sessions.values()].find((s) => s.character === 'alex')!;
   inside.sebi = undefined;
   for (const { id } of doors) {
-    for (const a of rooms.find((r) => r.id === id)!.areas) for (let x = a.x; x < a.x + a.w; x += .1) for (let z = a.z; z < a.z + a.d; z += .1) {
-      if (blocked({ x, z }, [id]) || roomAt({ x, z }) !== id || !inSweep(id, { x, z }, RADIUS)) continue;
+    for (const a of rooms.find((r) => r.id === inner(id))!.areas) for (let x = a.x; x < a.x + a.w; x += .1) for (let z = a.z; z < a.z + a.d; z += .1) {
+      if (blocked({ x, z }, [id]) || roomAt({ x, z }) !== inner(id) || !inSweep(id, { x, z }, RADIUS)) continue;
       me.pose = { x, z, yaw: 0 };
       inside.shutBefore = [id];
       inside.closed = [];

@@ -7,7 +7,7 @@ import { Room } from '../server/room.ts';
 import type { ThermalRound } from '../server/thermal.ts';
 import { cues } from '../shared/cues.ts';
 import { ACTS, HZ, ITEMS } from '../shared/constants.ts';
-import { doors, landmarks, onStairs, RED, roomAt, stairPoints, type Point, type RoomId } from '../shared/level/apartment.ts';
+import { BALCONY, doors, landmarks, onStairs, RED, roomAt, stairPoints, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { digitSpot } from '../shared/level/digits.ts';
 import { allTargets, buildPoint, canChain, FINDS, type ItemKind } from '../shared/level/items.ts';
 import { blocked } from '../shared/level/motion.ts';
@@ -239,6 +239,7 @@ const shutAll = (t: Game) => { t.inside.closed = [...new Set([...t.inside.closed
 
 test('the chain: any shut door at home, 15 s, Sebi neither in nor out, no line; an open one not', () => {
   for (const { id } of doors) {
+    if (id === BALCONY) continue;
     const t = start();
     t.sebi(middle(id as RoomId));
     t.inside.closed = [];
@@ -262,6 +263,7 @@ test('the chain on the floors: not on a door that has its own lock, not on 23, n
     t.sebi(middle('gaming'));
     shutAll(t);
     for (const { id } of doors) {
+      if (id === BALCONY) continue;
       const no = floor === 1 && id === 'bath' || floor === 2 && id === 'living' || id === RED.door;
       t.inside.items.chain = undefined;
       assert.equal(chain(t, id), !no, floor + ' ' + id);

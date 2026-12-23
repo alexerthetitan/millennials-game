@@ -7,7 +7,7 @@ import { hideout } from './level/hideouts.ts';
 import { landing, smacked } from './level/slap.ts';
 import { floorOf, TOP } from './level/stairs.ts';
 import type { Snapshot } from './protocol.ts';
-import { containerById } from './level/items.ts';
+import { CARTON, containerById } from './level/items.ts';
 import type { SoundName, Spot } from './sound.ts';
 
 export interface Cue { name: SoundName; volume: number; /** M-055: where from. */ spot?: Spot }
@@ -75,6 +75,7 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
       if (!piece || items.slam?.id === id && items.slam.tick !== prior.slam?.tick) continue;
       const opened = items.open.includes(id), volume = near(ear, { x: piece.box.x + piece.box.w / 2, z: piece.box.z + piece.box.d / 2 }, 6);
       if (piece.style === 'drawer') add(opened ? 'drawerOpen' : 'drawerClose', volume);
+      else if (opened && now.items!.untaped && !prior.untaped && id === CARTON) add('boxOpen', volume);
       else add(opened ? 'cupboardOpen' : 'cupboardClose', volume);
     }
     if (items.slam && items.slam.tick !== prior.slam?.tick) {
