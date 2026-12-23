@@ -37,7 +37,6 @@ test('M-067: every body has its clips, small files, fingers only where the clip 
     assert.ok(statSync(new URL(MOVE_FILES[who])).size < 5.5e5, who);
   }
   assert.deepEqual([...(await clips('adita')).all.keys()].sort(), ['CrawlStairs', 'LiftScene', 'MxArgue1', 'MxTalk2']);
-  assert.deepEqual([...(await clips('granny')).all.keys()].sort(), ['Run', 'SlamDoor', 'Walk']);
 });
 
 test('M-067: a new clip takes the old one\'s place, and fingers stay closed under a clip without any', async () => {

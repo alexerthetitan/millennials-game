@@ -3,10 +3,12 @@
 //              shared/adita/tv (tools/adita/pack.mjs), which come from the same files (checked here, bone by bone)
 //   audio/     his five lines and the hit, copied as they are: never level the hit
 //   data.ts    times, the bill's way, the mouth, the eyes and the scare
-// Run: node tools/adita/post.mjs   (needs `npm install` in tools/gltf). SRC=<another copy of the folder>
-// M-067: SRC = a copy with Adita.glb of the card's clips as Adita_postcredits.glb and the card's postcredits.json.
+// Run: node tools/adita/post.mjs   (needs `npm install` in tools/gltf). SRC=<another copy of the folder with the sounds>
+// M-066: the clip comes from his final model (M-067's body, fingers for the new hands), the numbers from M-067's postcredits.json.
+// CLIP=<another model> DATA=<another json>
 import { createRequire } from 'node:module';
 import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { linear } from '../gltf/linear.mjs';
@@ -19,12 +21,14 @@ const { prune } = require('@gltf-transform/functions');
 const { MeshoptDecoder, MeshoptEncoder } = require('meshoptimizer');
 
 const SRC = process.env.SRC ?? '/Volumes/Xer/Millenials/Ress/Art/Characters/Adita-M045';
+const TASKS = join(homedir(), 'Desktop/Brain/Xer/Projects/Millennials/Handoff');
+const CLIP = process.env.CLIP ?? join(TASKS, 'Task 66 files/tv/adita.glb'), DATA = process.env.DATA ?? join(TASKS, 'Task 67 files/adita-postcredits/postcredits.json');
 const OUT = join(repo, 'host', 'win', 'wake');
 await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready]);
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
 mkdirSync(join(OUT, 'audio'), { recursive: true });
 
-const doc = await io.read(join(SRC, 'Adita_postcredits.glb')), root = doc.getRoot();
+const doc = await io.read(CLIP), root = doc.getRoot();
 const model = (await io.read(join(repo, 'shared', 'adita', 'tv', 'adita.glb'))).getRoot();
 const bones = new Map(model.listNodes().map((node) => [node.getName(), node]));
 for (const node of root.listNodes()) {
@@ -54,7 +58,7 @@ await doc.transform(prune({ keepLeaves: true }));
 doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.FILTER });
 await io.write(join(OUT, 'clip.glb'), doc);
 
-const data = JSON.parse(readFileSync(join(SRC, 'postcredits.json'), 'utf8')), { events, voice, hit } = data;
+const data = JSON.parse(readFileSync(DATA, 'utf8')), { events, voice, hit } = data;
 const files = [...Object.values(voice).map((v) => v.file), hit.file];
 for (const file of files) writeFileSync(join(OUT, file), readFileSync(join(SRC, file)));
 /** Frames [from, to) where `list` is 1: one stretch, or this file is not what the game expects. */

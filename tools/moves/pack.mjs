@@ -1,7 +1,8 @@
 // M-067: the new body motion, clips only (a skeleton, no mesh), the same file for the TV and the phones. A clip here takes the place of
 // the one with the same name in the model's own file; the rest are new. The clips are fitted to each body: never stretch them.
-//   shared/players/moves/<id>.glb, shared/sebi/moves.glb, shared/adita/moves.glb, shared/granny/moves.glb
-// The players' Sprint is the old one, from their models of M-071 (the game had left it out).
+//   shared/players/moves/<id>.glb, shared/sebi/moves.glb, shared/adita/moves.glb
+// M-066: Adiță's fingers come from the clips of his final model, whose hands rest otherwise than the ones these were made on. Bunica
+// has no file any more: her final model's own Run and SlamDoor have the new legs, and better arms. The players' Sprint is the old one, from their models of M-071 (the game had left it out).
 // The ear walk and the hammer are the later ones of M-072, not those in the M-067 files. Left out: Adiță's walk and post-credits
 // (tools/adita/post.mjs makes those).
 // Run: node tools/moves/pack.mjs [id ...]   (needs `npm install` in tools/gltf). SRC=<folder with <Name>.glb> to read another copy.
@@ -24,16 +25,42 @@ const SRC = process.env.SRC ?? join(homedir(), 'Desktop/Brain/Xer/Projects/Mille
 const EAR = process.env.EAR ?? join(homedir(), 'Desktop/Brain/Xer/Projects/Millennials/Handoff/Task 72 files/clips');
 /** The players' models, for their Sprint. */
 const MODELS = process.env.MODELS ?? '/Volumes/Xer/Millenials/Ress/Art/Characters/Players-M071/phone';
+/** M-066. */
+const ADITA = process.env.ADITA ?? join(homedir(), 'Desktop/Brain/Xer/Projects/Millennials/Handoff/Task 66 files/phone/adita.glb');
+const FINGER = /^(Left|Right)(Index|Middle|Ring|Little|Thumb)/;
 const player = (name) => ({ from: name, more: [[join(MODELS, `${name.toLowerCase()}.glb`), 'Sprint'], ...['EarWalk', 'Hammer'].map((clip) => [join(EAR, `${name}_ear_hammer.glb`), clip])], to: `shared/players/moves/${name.toLowerCase()}.glb`, skip: /^(EarWalk|Hammer)$/ });
 const FILES = {
   klax: player('Klax'), alex: player('Alex'), rada: player('Rada'), marica: player('Marica'),
   sebi: { from: 'Sebi', to: 'shared/sebi/moves.glb', skip: /^Ear_/, more: ['Klax', 'Alex', 'Rada', 'Marica'].map((name) => [join(EAR, 'Sebi_ear.glb'), `Ear_${name}`]) },
-  adita: { from: 'Adita', to: 'shared/adita/moves.glb', prefix: /^Adita_/, skip: /^(Walk|PostCredits)$/ },
-  granny: { from: 'Bunica', to: 'shared/granny/moves.glb', prefix: /^Bunica_/ },
+  adita: { from: 'Adita', to: 'shared/adita/moves.glb', prefix: /^Adita_/, skip: /^(Walk|PostCredits)$/, hands: ADITA },
 };
 await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready]);
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
 const wanted = process.argv.slice(2);
+/** Another file's fingers in the clips of the same names. */
+async function rehand(doc, file, prefix) {
+  const root = doc.getRoot(), buffer = root.listBuffers()[0], theirs = (await io.read(file)).getRoot().listAnimations();
+  const copy = (from) => doc.createAccessor().setType(from.getType()).setNormalized(from.getNormalized()).setArray(from.getArray().slice()).setBuffer(buffer);
+  for (const clip of root.listAnimations()) {
+    const source = theirs.find((it) => it.getName().replace(prefix, '') === clip.getName());
+    if (!source) throw new Error(`${file}: no ${clip.getName()}`);
+    const long = (it) => Math.max(...it.listSamplers().map((sampler) => sampler.getInput().getMax([])[0]));
+    if (Math.abs(long(source) - long(clip)) > .05) throw new Error(`${clip.getName()}: ${long(source)} s of fingers for ${long(clip)} s`);
+    const turns = new Map(source.listChannels().filter((c) => c.getTargetPath() === 'rotation').map((c) => [c.getTargetNode().getName(), c.getSampler()]));
+    for (const channel of clip.listChannels()) {
+      const bone = channel.getTargetNode().getName();
+      if (!FINGER.test(bone) || channel.getTargetPath() !== 'rotation') continue;
+      const from = turns.get(bone);
+      if (!from) throw new Error(`${file}: ${clip.getName()} has no ${bone}`);
+      const sampler = doc.createAnimationSampler().setInterpolation(from.getInterpolation()).setInput(copy(from.getInput())).setOutput(copy(from.getOutput()));
+      clip.addSampler(sampler);
+      channel.setSampler(sampler);
+      if (from.getInterpolation() === 'CUBICSPLINE') linear(doc, sampler, true);
+    }
+    const used = new Set(clip.listChannels().map((channel) => channel.getSampler()));
+    for (const sampler of clip.listSamplers()) if (!used.has(sampler)) sampler.dispose();
+  }
+}
 /** Another file's clip onto these bones, by name. */
 async function borrow(doc, file, name) {
   const root = doc.getRoot(), nodes = new Map(root.listNodes().map((node) => [node.getName(), node])), buffer = root.listBuffers()[0];
@@ -47,7 +74,7 @@ async function borrow(doc, file, name) {
     clip.addSampler(sampler).addChannel(doc.createAnimationChannel().setTargetNode(node).setTargetPath(path).setSampler(sampler));
   }
 }
-for (const [id, { from, to, prefix, skip, more = [] }] of Object.entries(FILES)) {
+for (const [id, { from, to, prefix, skip, more = [], hands }] of Object.entries(FILES)) {
   if (wanted.length && !wanted.includes(id)) continue;
   const doc = await io.read(join(SRC, `${from}.glb`)), root = doc.getRoot();
   const own = new Set(root.listAnimations());
@@ -64,6 +91,7 @@ for (const [id, { from, to, prefix, skip, more = [] }] of Object.entries(FILES))
     for (const sampler of clip.listSamplers()) if (!used.has(sampler)) sampler.dispose();
     if (out) clip.dispose();
   }
+  if (hands) await rehand(doc, hands, prefix);
   const clips = root.listAnimations(), tracks = clips.map((clip) => clip.listChannels().length);
   await doc.transform(resample({ ready: MeshoptEncoder.ready, tolerance: 1e-5 }), dedup(), prune({ keepLeaves: true }));
   // A still bone keeps its track: without one it would do what another clip does.

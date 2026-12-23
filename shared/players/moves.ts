@@ -1,5 +1,6 @@
 // M-038: what a player's model does, as plain rules (tested without a screen): the gait for a speed, which way the body
 // turns when somebody walks sideways or backwards, and which small move or gesture plays while they stand.
+import type { Holds } from '../characters/fingers.ts';
 import { HZ } from '../constants.ts';
 import type { Player, Snapshot } from '../protocol.ts';
 import { ACTS, HAPPY, KNEEL } from './acts.ts';
@@ -120,10 +121,23 @@ export function isChased(player: Player, sebi: Snapshot['sebi']) {
 }
 /** What a player is busy with, from the snapshot alone. */
 export interface Doing { mood: Mood; base: 'Idle01' | 'Idle02'; carry: boolean; reach: boolean; ear: boolean;
+  /** M-066: what the fingers hold or press (characters/fingers.ts). */
+  holds: Holds;
   /** M-067: Sebi is after them; he hunts, close by. */
   chased: boolean; scared: boolean;
   /** M-067: their hands at something, `t` seconds ago; `loop`: their dance. `key`: this one, not the next of its kind. */
   act?: { clip: string; key: string; rate: number; t: number; loop?: true } }
+const both = (hold: 'Grip' | 'Pinch'): Holds => ({ Left: hold, Right: hold });
+function holding(player: Player, state: Pick<Snapshot, 'tick'>, act: Doing['act'], reach: boolean): Holds {
+  if (player.carrying) return both(player.carrying === 'clothes' ? 'Pinch' : 'Grip');
+  if (act) {
+    if (act.clip === KNEEL.clip) return both('Grip');
+    const { grip, rate = 1, from = 0 } = player.act && act.clip === ACTS[player.act.do].clip ? ACTS[player.act.do] : {}, t = from + (state.tick - (player.act?.tick ?? 0)) / HZ * rate;
+    return grip && t >= grip[0] && t < grip[1] ? { Right: 'Grip' } : {};
+  }
+  // The red door's handle; else the thermostat (a radiator's valve is done kneeling).
+  return reach ? { Right: player.exiting ? 'Grip' : 'Press' } : {};
+}
 function acting(player: Player, state: Pick<Snapshot, 'phase' | 'tick' | 'act'>): Doing['act'] {
   if (!player.connected || player.held || player.carrying || state.phase !== 'playing') return undefined;
   if (player.kneel) return { ...KNEEL, key: 'kneel', t: 0 };
@@ -144,5 +158,5 @@ export function doing(player: Player, state: Pick<Snapshot, 'vote' | 'phase' | '
   const scared = attacked || !voting && state.phase === 'playing' && state.act === 3 && player.connected && !player.held && !carry && !player.hidden
     && !!sebi && !sebi.away && (sebi.cycle?.phase === 'hunt' || sebi.state === 'EjectPlayer') && Math.hypot(sebi.x - player.x, sebi.z - player.z) < SCARY;
   const mood: Mood = scared || act || !player.connected || ear || reach || carry ? 'still' : lecture ? 'lecture' : voting ? 'vote' : 'calm';
-  return { mood, base: lecture ? 'Idle02' : 'Idle01', carry, reach, ear, chased: isChased(player, sebi), scared, ...(act ? { act } : {}) };
+  return { mood, base: lecture ? 'Idle02' : 'Idle01', carry, reach, ear, holds: holding(player, state, act, reach), chased: isChased(player, sebi), scared, ...(act ? { act } : {}) };
 }

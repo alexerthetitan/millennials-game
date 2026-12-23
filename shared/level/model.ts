@@ -18,7 +18,7 @@ import { hideSpots } from './motion.ts';
 import { hinges } from './swing.ts';
 import { containerById, containers } from './items.ts';
 import { loadView, NIGHT_PICTURE, VIEW_NIGHT, viewMaterial, viewSheets } from './view.ts';
-import { BOUNCE, BOUNCE_GLSL, WET, DETAIL, CURVE_PARS, curved, curveUniforms, currentLook, DOOR_LIGHT, oldLook, roomLight, setCameras, setLook, setOldLook, TONE, type RoomLight, TORCH_TINT } from './look.ts';
+import { BOUNCE, BOUNCE_GLSL, WET, DETAIL, CURVE_PARS, curved, curveUniforms, currentLook, DOOR_LIGHT, oldLook, roomLight, SOAKED_NOW, setCameras, setLook, setOldLook, TONE, type RoomLight, TORCH_TINT } from './look.ts';
 import { doorLight } from '../characters/light.ts';
 import { centreOf, currentLayout, defaultBox, LOCKED, pending, type Layout } from './layout.ts';
 
@@ -332,6 +332,8 @@ function wetPatch(shader: THREE.WebGLProgramParametersWithUniforms, map: THREE.T
 	#include <envmap_fragment>`);
 }
 
+/** Where a shader's own light is done and the torch's not begun (dimOwnLight). */
+const OWN_LIGHT = '// (own light)';
 /** `room`: whose lightmap curve (look.ts) the material's lightmap goes through; none = as baked. */
 export function torchPatch(shader: THREE.WebGLProgramParametersWithUniforms, room?: RoomId, sheen = 0, door?: DoorLight, weave = 0) {
   shader.uniforms.torch = TORCH;
@@ -360,7 +362,8 @@ export function torchPatch(shader: THREE.WebGLProgramParametersWithUniforms, roo
 		float grain = texture2D( grainMap, grainAt ).r - 0.5;
 		diffuseColor.rgb *= 1.0 + grain * 2.0 * weave * detail * newLook * ( 1.0 - smoothstep( 0.8, 3.5, - vTorch.z ) );
 	}`)
-    .replace('#include <envmap_fragment>', `float torchDistance = length( vTorch );
+    .replace('#include <envmap_fragment>', `${OWN_LIGHT}
+	float torchDistance = length( vTorch );
 	float torchAxis = - vTorch.z / max( torchDistance, 1e-4 );
 	float torchBeam = smoothstep( 0.78, 0.96, torchAxis ) / ( 1.0 + 0.2 * torchDistance * torchDistance );
 	// Dimmer on what is right in front of the lens: a wall at arm's length must not burn out to white.
@@ -373,6 +376,17 @@ export function torchPatch(shader: THREE.WebGLProgramParametersWithUniforms, roo
   shader.fragmentShader = shader.fragmentShader.replace('uniform float torch;', DOOR_PARS + 'uniform float doorNight;\nuniform float torch;')
     .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n\treflectedLight.indirectDiffuse = mix( reflectedLight.indirectDiffuse * doorNight, ${DOOR_NOW}, newLook );`);
 }
+
+/** After torchPatch: the material's own light times `level` (read in every frame) and `share`, under the torch and the afterglow.
+ *  Goes with ownLightKey as the material's customProgramCacheKey. */
+export function dimOwnLight(shader: THREE.WebGLProgramParametersWithUniforms, level: { value: number }, share = 1) {
+  // M-086: a replace() that finds nothing says nothing, and this one was off for two days.
+  if (!shader.fragmentShader.includes(OWN_LIGHT) || !shader.fragmentShader.includes('uniform float torch;')) throw new Error('model: dimOwnLight needs torchPatch before it');
+  shader.uniforms.ownLight = level;
+  shader.fragmentShader = shader.fragmentShader.replace('uniform float torch;', 'uniform float ownLight;\nuniform float torch;')
+    .replace(OWN_LIGHT, `outgoingLight *= ownLight * ${share.toFixed(3)};`);
+}
+export const ownLightKey = (share = 1) => 'own-light-' + share.toFixed(3);
 
 /** M-040, acts 1-2: the bake already has the lamp's light, so on a baked surface the key light only takes light away
  *  where something that moves stands in it. `share`: how much of the light there can be the lamp's (at most `most`). */
@@ -1152,9 +1166,10 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
       // Acts 1-2 on a phone: each side's measured light is in the shader (M-040).
       const level = profile === 'phone' && TONE.value ? 1 : probes ? 1 : lit ? DOOR_LEVEL.lit : DOOR_LEVEL.dark;
       doorLevel.set(door, level);
-      // Act 3 on a phone (M-033): dark until the torch finds it; it stood there as bright as by day.
+      // Act 3 on a phone (M-033): dark until the torch finds it; it stood there as bright as by day. On the climb's clean floors too,
+      // where WET is 0 (M-086).
       const own = doorLights.get(door);
-      if (own) own.night.value = WET.value && !lit ? door === RED.door ? DOOR_LEVEL.red : DOOR_LEVEL.night : 1;
+      if (own) own.night.value = SOAKED_NOW.value && !lit ? door === RED.door ? DOOR_LEVEL.red : DOOR_LEVEL.night : 1;
       for (const { material, base } of entries) material.color.copy(base).multiplyScalar(level);
     }
   }

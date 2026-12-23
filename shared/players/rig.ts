@@ -6,6 +6,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import type { Character } from '../constants.ts';
+import { betweenHands, createFingers } from '../characters/fingers.ts';
 import { moveClips, relaxHands, withMoves } from '../characters/moves.ts';
 import { dress } from '../characters/person.ts';
 import { groundSpeeds } from '../sebi/body.ts';
@@ -40,6 +41,8 @@ const leaving = (clip: string | undefined) => clip === 'FixKneeling' || Object.v
 const RAD = 180 / Math.PI;
 /** The step lengths measured (moves.ts pace()). */
 const SHARES = [.25, .45, .65, 1];
+/** M-066: metres between the hands' fingers with the thermostat between them (it is .17 wide). */
+const HELD = .19;
 /** The measured steps, once per player and page: the same clips every round, and 480 poses to go through. */
 const strideTables = new Map<Character, Record<StepGait, Strides>>();
 /** The bones the poses turn. */
@@ -110,6 +113,7 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
   }
 
   relaxHands(bones, fresh);
+  const fingers = createFingers(bones, clips);
   const mixer = new THREE.AnimationMixer(model);
   const actions = new Map<string, THREE.AnimationAction>();
   const lengths: Record<string, number> = {};
@@ -146,7 +150,7 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
   if (idle) idle.time = Math.random() * lengths.Idle01;
   let gait: Gait = 'Idle', playing: string | undefined;
   let mouth: Viseme = 'X';
-  let carry = 0, reach = 0, twist = 0, pacing = 0, steps = { scale: 1, share: 1 };
+  let carry = 0, reach = 0, squeeze = 0, twist = 0, pacing = 0, steps = { scale: 1, share: 1 };
   const rest = new Map(POSED.filter((name) => bones[name]).map((name) => [bones[name], bones[name].quaternion.clone()] as const));
   // M-058: the slap over it. `under`: the bones it has turned, as the clips left them; `legs`, `arms`: its share of those.
   const under = new Map<THREE.Object3D, { q: THREE.Quaternion; p: THREE.Vector3 }>();
@@ -176,6 +180,8 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
     /** For the test scripts. */
     get state() { return { gait, playing, weights: Object.fromEntries([...weights].filter(([, w]) => w > 0)), carry, reach, twist, ground, steps }; },
     update(dt: number, look: PlayerLook, now: number) {
+      // Before any clip starts or stops: the mixer keeps a starting clip's bones as they are then, and gives them back at its end.
+      fingers.back();
       drawn = false;
       const { doing } = look;
       const was = gait;
@@ -259,6 +265,14 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
         turnBone(model, bones[side + 'UpperArm'], -24 * arm, 0, 5 * inward * arm);
         turnBone(model, bones[side + 'LowerArm'], -56 * arm, 8 * inward * arm, 0);
       }
+      // M-066: the forearms close until both hands are at the thermostat's sides, whatever the clip does.
+      const wide = carry > .3 && doing.carry && doing.holds.Left === 'Grip';
+      if (!wide) squeeze = Math.max(0, squeeze - dt * 120);
+      if (squeeze || wide) {
+        for (const [side, inward] of [['Left', -1], ['Right', 1]] as const) turnBone(model, bones[side + 'LowerArm'], 0, squeeze * inward, 0);
+        const left = bones.LeftMiddleIntermediate, right = bones.RightMiddleIntermediate;
+        if (wide && left && right) squeeze = THREE.MathUtils.clamp(squeeze + (left.getWorldPosition(a).distanceTo(right.getWorldPosition(b)) - HELD) * Math.min(1, dt * 6) * 100, 0, 50);
+      }
       // A valve, the tape, the red door's handle: the body leans in, the right arm out in front.
       if (reach > .01) {
         turnBone(model, bones.Spine, 16 * reach, 0, 0);
@@ -284,14 +298,16 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
       }
       // The clothes and the forearms, to the pose as it is now.
       settle();
+      // M-066: last, what the hands hold. A gesture a step has ended holds nothing; a slap has its own open palm, and what it
+      // makes them drop is gone from the fingers too.
+      fingers.lay(dt, slap && (slap.whole || !doing.carry) || doing.act && !act ? {} : doing.holds);
       face(now / 1000, dt, mouth);
     },
     /** The mouth of a line, cue by cue (nobody but Sebi has recorded lines yet). */
     speak(shape: Viseme) { mouth = shape; },
     /** Where the hands meet, world space (a carried thermostat sits there). */
     holdPoint(out: THREE.Vector3) {
-      if (!bones.LeftHand || !bones.RightHand || carry < .3) return undefined;
-      return out.copy(bones.LeftHand.getWorldPosition(a)).add(bones.RightHand.getWorldPosition(b)).multiplyScalar(.5);
+      return carry < .3 ? undefined : betweenHands(bones, out);
     },
     /** Their colours times `level` (a dark room, a lamp close by), `glow` of them as self-light (the camera wall), and
      *  `grey`: a dropped phone. */

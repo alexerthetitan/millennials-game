@@ -1,9 +1,8 @@
-// M-037, M-038, M-071: the players' models (and Adiță, passed out, for the TV). Reads Xer's exports (read-only) and writes
+// M-037, M-038, M-071: the players' models. Reads Xer's exports (read-only) and writes
 //   shared/players/{tv,phone}/<id>.glb   M-071: every triangle and shape of Players-M071 and its pictures (the TV's clothes at 1024); of the clips the
 //                                   ones the game plays (PLAYED) and the hands' (Hand*, the fingers of their own side only). On the TV a 192 px
 //                                   glow map per material too: their own colours with black lifted and white held down, for the
 //                                   night cameras (its strength is 0 in the file, the round sets it)
-//   shared/players/tv/adita.glb     body map 2048
 //   shared/players/slap/<id>.glb    M-058: the slaps, clips only (skeleton, no mesh), the same file for the TV and the phones;
 //                                   and table.ts, the clock of slaps.json and M-071's distances
 //   shared/players/catch/<id>.glb, shared/sebi/catch.glb   M-061: Sebi's slap when he catches somebody, packed the same way (his own from
@@ -28,7 +27,7 @@ const repo = join(here, '..', '..');
 const require = createRequire(join(repo, 'tools', 'gltf', 'package.json'));
 const { NodeIO } = require('@gltf-transform/core');
 const { ALL_EXTENSIONS, EXTMeshoptCompression, KHRTextureBasisu } = require('@gltf-transform/extensions');
-const { dedup, meshopt, prune, quantize, reorder, resample } = require('@gltf-transform/functions');
+const { dedup, meshopt, prune, resample } = require('@gltf-transform/functions');
 const { MeshoptDecoder, MeshoptEncoder } = require('meshoptimizer');
 
 const SRC = process.env.SRC ?? '/Volumes/Xer/Millenials/Ress/Art';
@@ -39,7 +38,6 @@ const phone = profile === 'phone';
 const OUT = process.env.OUT ?? join(repo, 'shared', 'players', profile);
 const player = (id, size = profile) => join(SRC, 'Characters', 'Players-M071', size, `${id}.glb`);
 const PLAYERS = ['klax', 'alex', 'rada', 'marica'];
-const ADITA = join(SRC, 'Cutscene-M037', 'models', 'Adita_PassedOut.glb');
 /** What rig.ts and the win scene play. */
 const PLAYED = ['Idle01', 'Idle02', 'IdleF01', 'Walk', 'Run', 'TurnLeft', 'TurnRight', 'MxPoint1', 'MxArgue1', 'MxNo', 'MxShrug', 'MxDisappointed'];
 const HANDS = ['Open', 'Grip', 'Fist', 'Pinch', 'Press'].flatMap((name) => [`Hand${name}_L`, `Hand${name}_R`]);
@@ -220,25 +218,7 @@ async function model(id) {
   const pictures = root.listTextures().reduce((sum, t) => sum + t.getImage().length, 0);
   console.log(profile, id, names.length, 'clips,', (statSync(out).size / 1e6).toFixed(2), 'MB, pictures', (pictures / 1e6).toFixed(2));
 }
-async function adita() {
-  const doc = await io.read(ADITA), root = doc.getRoot();
-  for (const clip of root.listAnimations()) {
-    clip.setName(clip.getName().replace(/^Adita_/, ''));
-    for (const channel of clip.listChannels()) if (channel.getSampler().getInterpolation() === 'CUBICSPLINE') linear(doc, channel.getSampler(), channel.getTargetPath() === 'rotation');
-  }
-  // His hair: a weaker highlight as roughness, not as the one physical material of the scene (a shader of its own).
-  for (const m of root.listMaterials()) if (m.getExtension('KHR_materials_specular')) m.setExtension('KHR_materials_specular', null).setRoughnessFactor(.88);
-  const before = count(root);
-  for (const texture of root.listTextures()) basis(texture, 'colour', 2048);
-  doc.createExtension(KHRTextureBasisu).setRequired(true);
-  await doc.transform(prune(), dedup(), reorder({ encoder: MeshoptEncoder }), quantize());
-  if (count(root) !== before) throw new Error('adita: the model changed');
-  doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.FILTER });
-  const out = join(OUT, 'adita.glb');
-  await io.write(out, doc);
-  console.log(profile, 'adita', (statSync(out).size / 1e6).toFixed(2), 'MB');
-}
 if (profile === 'slap') await slaps();
 else if (profile === 'catch') await catches();
-else for (const id of phone ? PLAYERS : [...PLAYERS, 'adita']) if (!wanted.length || wanted.includes(id)) await (id === 'adita' ? adita() : model(id));
+else for (const id of PLAYERS) if (!wanted.length || wanted.includes(id)) await model(id);
 rmSync(work, { recursive: true, force: true });

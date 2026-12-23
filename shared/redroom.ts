@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { eyesKit } from './level/eyes.ts';
 import { REDROOM } from './constants.ts';
 import { BALCONY, RED, fromRed, mountPoint, mounts, type RoomId } from './level/apartment.ts';
-import { torchPatch, type ApartmentModel } from './level/model.ts';
+import { dimOwnLight, ownLightKey, torchPatch, type ApartmentModel } from './level/model.ts';
 import { hinges } from './level/swing.ts';
 import { clues, redPoints, redSpots } from './level/red.ts';
 import { TOP } from './level/stairs.ts';
@@ -169,16 +169,14 @@ function feed(c: CanvasRenderingContext2D) {
 /** Lit only by the torch on phones (like the rest of the dark flat); a dim picture of itself on the TV. */
 export function prop(options: THREE.MeshBasicMaterialParameters, phone: boolean, glow = .16) {
   const eyes = phone && eyesKit();
-  // As bright as on the phones, whose `glow` has the same fault as the stairwell's lamp (stairwell.ts hallMaterial).
-  if (eyes) return eyes.plain(options, () => 1);
+  if (eyes) return eyes.plain(options, () => glow);
   const material = new THREE.MeshBasicMaterial(options);
   if (phone) {
     material.onBeforeCompile = (shader) => {
       torchPatch(shader);
-      shader.fragmentShader = shader.fragmentShader.replace('outgoingLight += diffuseColor.rgb * torch',
-        `outgoingLight *= ${glow.toFixed(2)};\n\toutgoingLight += diffuseColor.rgb * torch`);
+      dimOwnLight(shader, { value: glow });
     };
-    material.customProgramCacheKey = () => 'red-prop-' + glow;
+    material.customProgramCacheKey = () => ownLightKey();
   } else material.color.multiplyScalar(.55);
   return material;
 }
