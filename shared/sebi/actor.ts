@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { HZ } from '../constants.ts';
 import { lineSeconds } from '../voice-lines.ts';
 import type { SebiState, Snapshot } from '../protocol.ts';
-import { roomAt } from '../level/apartment.ts';
+import { onStairs, roomAt } from '../level/apartment.ts';
 import type { SlapPose } from '../players/slapping.ts';
 import { contactShadow, disposeShadow, shadowUnder } from './body.ts';
 import type { Double } from './double.ts';
@@ -15,6 +15,25 @@ import { loadSebi, type SebiProfile, type SebiRig } from './rig.ts';
 
 /** M-067: he looks for somebody (or for what is wrong). */
 const LOOKING = new Set<SebiState>(['Investigate', 'Hunt', 'Check']);
+
+/** M-068: how far his head follows a player (m), and in the horror act only inside this half cone: the turn of his head is
+ *  the warning there. `keep`: he changes to another player only when they are this much nearer. `head`: how high he looks. */
+const FOLLOW = { far: 5, dark: 1.8, halfCone: Math.PI / 3, keep: .6, head: 1.55 } as const;
+/** M-068: whom he follows with his head: the one he holds, else the nearest he can notice. */
+export function followed(state: Snapshot, was?: string) {
+  const sebi = state.sebi!, room = roomAt(sebi), stairs = onStairs(sebi);
+  let best: Snapshot['players'][number] | undefined, least = Infinity;
+  for (const player of state.players) {
+    if (player.held) return player;
+    if (player.hidden || player.ghost || !player.connected || roomAt(player) !== room || onStairs(player) !== stairs) continue;
+    const dx = player.x - sebi.x, dz = player.z - sebi.z, far = Math.hypot(dx, dz);
+    if (far > (state.dark.includes(room) && !player.torch ? FOLLOW.dark : FOLLOW.far)) continue;
+    if (state.act === 3 && -Math.sin(sebi.yaw) * dx - Math.cos(sebi.yaw) * dz < far * Math.cos(FOLLOW.halfCone)) continue;
+    const rank = far - (player.character === was ? FOLLOW.keep : 0);
+    if (rank < least) { least = rank; best = player; }
+  }
+  return best;
+}
 
 export interface SebiActor {
   readonly ready: boolean;
@@ -58,7 +77,10 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
   }, (error: unknown) => console.warn('sebi: model failed to load, the capsule stays', error));
 
   let last: { x: number; z: number; yaw: number; at: number } | undefined;
-  let carrying = false;
+  let carrying = false, hung = false;
+  /** M-068: whom he follows with his head, and where that head is. */
+  let follows: string | undefined;
+  const target = new THREE.Vector3();
   let speed = 0, turn = 0, heardN = -1, spokenAt = -Infinity, shown = '';
   /** The voice usually starts before the world shows the line (it plays on arrival, the world ~120 ms later). */
   let early: { id: string; at: number; seconds: number } | undefined;
@@ -70,6 +92,7 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
       const sebi = state.sebi;
       if (!rig || !sebi) { last = undefined; return; }
       // Speed and turning from his pose between frames (the snapshot's are 20 Hz, interpolated by the world), eased.
+      let jumped = !last;
       if (last) {
         const dt = Math.max(1e-3, (now - last.at) / 1000);
         const d = Math.hypot(sebi.x - last.x, sebi.z - last.z) / dt;
@@ -77,6 +100,7 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
         dy = Math.atan2(Math.sin(dy), Math.cos(dy)) / dt;
         const k = 1 - Math.exp(-dt * 8);
         // A jump (a teleport to the ceiling, a reset) is not a sprint.
+        jumped = d > 9;
         speed += ((d > 9 ? 0 : d) - speed) * k;
         turn += (dy - turn) * k;
       }
@@ -109,8 +133,12 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
       const carry = s === 'Carry' || state.red?.thermostat === 'sebi'
         || !!stat?.carried && !state.players.some((p) => p.carrying === 'thermostat');
       const up = !!sebi.ceiling;
+      if (up !== hung) { hung = up; jumped = true; }
       carrying = carry && !up;
       rig.light.at(roomAt(sebi), sebi.x, sebi.z, dark, speed > 9 ? 0 : dt);
+      const player = up || sebi.away ? undefined : followed(state, follows);
+      follows = player?.character;
+      if (player) target.set(player.x, FOLLOW.head, player.z);
       rig.update(dt, {
         speed: up ? 0 : speed, turn: up ? 0 : turn,
         mood: horror && (s === 'Hunt' || s === 'Stare' || s === 'Ceiling' || s === 'Watch' || s === 'LockUp' || up) ? 'stare'
@@ -118,6 +146,7 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
         dark, near, carry, ear: s === 'EjectPlayer' || s === 'LockUp' && state.players.some((p) => p.held === 'ear'), ceiling: up,
         cower: s === 'Flee', listen: s === 'Watch' && speed < .2, slap,
         possessed: horror, search: dark && LOOKING.has(s),
+        target: player && target, jumped, limp: !!slap?.whole,
       }, now);
       // The disc is the floor's: not on the ceiling.
       shadow.visible = !up;

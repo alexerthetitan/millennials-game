@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { eyesKit } from './level/eyes.ts';
 import { HZ, STAIRS } from './constants.ts';
-import { frontDoor, FRONT_OPEN, LANDING, roomAt, stairPoints, WALL_HEIGHT, type RoomId } from './level/apartment.ts';
+import { frontDoor, FRONT_OPEN, LANDING, roomAt, stairPoints, STEP, WALL_HEIGHT, type RoomId } from './level/apartment.ts';
 import { flickerLevel, setCleanFloor, setTheme, STEADY_DIM, WET } from './level/look.ts';
 import { torchPatch, type ApartmentModel } from './level/model.ts';
 import { ANOMALIES, floorOf, HOME, SOFA, TOP, type Floor } from './level/stairs.ts';
@@ -198,8 +198,8 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
   put(landing, plane(D, 6), hallMaterial({ color: '#4a4a3e' }), far, 1, Z + D / 2, -Math.PI / 2);
   // Flights, railing, lift frame, the lamp's base: one merged mesh.
   const parts: Parameters<typeof solid>[0] = [];
-  const run = .28, rise = .17, flight = D / 2 - .08, upZ = Z + flight / 2, downZ = south - flight / 2;
-  for (let i = 0; i < 10; i++) {
+  const { run, rise } = STEP, flight = D / 2 - .08, upZ = Z + flight / 2, downZ = south - flight / 2;
+  for (let i = 0; i < STEP.count; i++) {
     parts.push({ at: [east + run * (i + .5), rise * (i + 1) / 2, upZ], size: [run, rise * (i + 1), flight], color: i ? '#a39c8a' : '#c2b48c' });
     parts.push({ at: [east + run * (i + .5), -rise * (i + 1) - .1, downZ], size: [run, .2, flight], color: '#8b8576' });
   }
