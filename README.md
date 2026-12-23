@@ -54,7 +54,7 @@ Heat Sebi's apartment to **23 °C** and keep it there for **15 seconds**. You ha
 - **A slap for a friend.** Stand next to one with nothing else to use and nothing picked: the button says SLAP. Face or back of the head, once in 20 seconds, below 16 °C. It changes nothing in the round.
 - **Sebi's slap.** Below 16 °C a catch starts with his hand on the back of your head (0.8 s), then the ear or the sweater as ever.
 - **The plush animals of floor 1.** Four toys on the living room sofa. Once somebody has been in Sebi's room they follow you, but only while nobody looks, and closer each time. They do nothing else.
-- **Finds of the floors.** Two on each of floors 1 to 3, in its cupboards, each used once, there or at home: glitter and a unicorn cake, Bunica's jam and her rolling pin (USE says HIT while Sebi has you by the ear), cockroach spray and a bicycle chain (any shut door, 15 s).
+- **Finds of the floors.** Two on each of floors 1 to 3, in its cupboards, each used once, there or at home: glitter and a unicorn cake, the Proprietara's jam and her rolling pin (USE says HIT while Sebi has you by the ear), cockroach spray and a bicycle chain (any shut door, 15 s).
 - **Sebi's notebook.** Two torn pages a round lie in the furniture. TAKE one and it opens on your phone only, so read it aloud; one tap closes it. There are six, the room remembers them over **Joacă din nou**, and from the recap on everybody can read the found ones in the "?" menu.
 
 **Acts.** Act 1 is a sitcom. From **10 °C** (act 2) Sebi gets suspicious. At **16 °C** the power goes and act 3, the horror act, begins:
