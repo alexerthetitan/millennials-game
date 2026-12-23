@@ -17,6 +17,7 @@ import { ssr } from 'three/examples/jsm/tsl/display/SSRNode.js';
 import { traa } from 'three/examples/jsm/tsl/display/TRAANode.js';
 import { fxaa } from 'three/examples/jsm/tsl/display/FXAANode.js';
 import { effectsOf, type Effects, type Quality } from '../quality.ts';
+import { letGo } from './letgo.ts';
 import { EXPOSURE, TONE } from '../../shared/level/look.ts';
 
 // TSL's typings track each node's GLSL type; this graph mixes texture, vec4 and effect nodes freely.
@@ -121,7 +122,7 @@ export function createGpuWall(renderer: THREE.WebGPURenderer, scene: THREE.Scene
 
   /** Free a feed's graph: its pass, effect nodes and the render-to-texture copies they made. */
   function release(feed: Feed) {
-    for (const node of [...feed.owned, ...feed.cheapOwned]) node.dispose();
+    for (const node of [...feed.owned, ...feed.cheapOwned]) { node.dispose(); letGo(node); }
     feed.owned = [];
     feed.cheapOwned = [];
     if (feed.cheap !== feed.pipeline) feed.cheap.dispose();
@@ -189,7 +190,7 @@ export function createGpuWall(renderer: THREE.WebGPURenderer, scene: THREE.Scene
   /** The glow's numbers for this act (uniforms). */
   let retune = () => {};
   function buildScreen(fx: Effects) {
-    for (const node of screenOwned) node.dispose();
+    for (const node of screenOwned) { node.dispose(); letGo(node); }
     screenPipeline.dispose();
     retune = () => {};
     const tiles = pass(composite, screen);
@@ -296,13 +297,14 @@ export function createGpuWall(renderer: THREE.WebGPURenderer, scene: THREE.Scene
 
   function dispose() {
     renderer.getDrawingBufferSize = drawingBufferSize;
-    for (const node of screenOwned) node.dispose();
+    for (const node of screenOwned) { node.dispose(); letGo(node); }
     screenPipeline.dispose();
     for (const feed of feeds) {
       release(feed);
       feed.scenePass.dispose();
       feed.target.dispose();
       (feed.plane.material as THREE.Material).dispose();
+      letGo(feed.plane);
     }
     quad.dispose();
   }
