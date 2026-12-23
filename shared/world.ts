@@ -655,7 +655,8 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     lamp.aim(behind ? undefined : id, !horror && !darkRooms.includes(id));
     // M-033: in act 3 the torch of whoever is in the room, one a camera.
     const bearer = WET.value && !out && last?.players.find((p) => !p.hidden && !p.ghost && p.connected && !p.blind && (behind ? inRed(p) : !inRed(p) && roomAt(p) === id));
-    if (security && !out && watched(id)) lamp.watch(feedView(feedOf.get(id)!, 3), CAMERA.height, steadiness(id));
+    // The red room is lit as Sebi's, whose copy it is.
+    if (security && !out && watched(behind ? 'sebi' : id)) lamp.watch(feedView(feedOf.get(id)!, 3), CAMERA.height, steadiness(behind ? 'sebi' : id));
     if (bearer) lamp.torch(bearer, failing, fine);
     // Only what stands in the lit room casts (walls do not stop the key light).
     piles.forEach((pile, i) => lamp.caster(pile, pileRooms[i] === id));

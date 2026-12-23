@@ -18,7 +18,7 @@ import { hideSpots } from './motion.ts';
 import { hinges } from './swing.ts';
 import { containerById, containers } from './items.ts';
 import { loadView, NIGHT_PICTURE, VIEW_NIGHT, viewMaterial, viewSheets } from './view.ts';
-import { BOUNCE, BOUNCE_GLSL, WET, DETAIL, CURVE_PARS, curved, curveUniforms, currentLook, DOOR_LIGHT, oldLook, roomLight, setLook, setOldLook, TONE, type RoomLight, TORCH_TINT } from './look.ts';
+import { BOUNCE, BOUNCE_GLSL, WET, DETAIL, CURVE_PARS, curved, curveUniforms, currentLook, DOOR_LIGHT, oldLook, roomLight, setCameras, setLook, setOldLook, TONE, type RoomLight, TORCH_TINT } from './look.ts';
 import { doorLight } from '../characters/light.ts';
 import { centreOf, currentLayout, defaultBox, LOCKED, pending, type Layout } from './layout.ts';
 
@@ -1212,6 +1212,8 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     // The torch on the cameras is not a part of the room either.
     const bounce = BOUNCE.level.value;
     BOUNCE.level.value = 0;
+    // Nor is the cameras' night light (M-078): the win scene's dark reflects these too.
+    const watching = setCameras(false);
     const view = sheets?.visible ?? false, late = VIEW_NIGHT.value > 0, plain = oldLook();
     const stage = (state: ProbeState, all: readonly string[], byNight = false) => {
       const dark = state === 'off' ? all : [];
@@ -1273,6 +1275,7 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
       setLook(look.horror, look.dark, look.night);
       setDark(keep);
     } finally {
+      setCameras(watching);
       setOldLook(plain);
       setLook(look.horror, look.dark, look.night);
       showView(view, late);

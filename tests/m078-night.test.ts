@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
-import { RED, rooms } from '../shared/level/apartment.ts';
+import { rooms } from '../shared/level/apartment.ts';
 import { CAMERA, feeds, feedView } from '../shared/level/cameras.ts';
 import { createKeyLight, NIGHT_LIGHT } from '../shared/level/keylight.ts';
 import { BOUNCE, CAMERA_LOOK, cameraNight, flicker, HORROR_LOOK, roomLight, setCameras, setCleanFloor, setLook, setOldLook, setTheme, steadiness, TONE, watched } from '../shared/level/look.ts';
@@ -22,12 +22,18 @@ test('M-078: only the TV lifts its night, and only in act 3', () => {
     assert.ok(cap() > 0 && curve() === CAMERA_LOOK.curve, 'floor 23 too');
     setCleanFloor(false);
     setLook(true, []);
-    assert.deepEqual([watched('living'), curve(), cap(), watched(RED.door)], [false, HORROR_LOOK.curve, 0, true], 'the fuse is in: only the red room stays dark');
+    assert.deepEqual([watched('living'), curve(), cap()], [false, HORROR_LOOK.curve, 0], 'the fuse is in');
+    setLook(true, all.filter((id) => id !== 'living'));
+    setTheme('bunica');
+    const lit = roomLight('living').tint.value.r;
+    setCameras(false); setLook(true);
+    assert.equal(roomLight('living').tint.value.r, lit, 'Bunica\'s lamp is as bright as ever');
+    setTheme(undefined); setCameras(true);
     setLook(true, all, false);
     assert.deepEqual([cameraNight(), curve(), cap()], [false, HORROR_LOOK.curve, 0], 'the win scene');
     setLook(true, all); setOldLook(true);
     assert.deepEqual([cameraNight(), curve()], [false, HORROR_LOOK.curve], '?look=old');
-  } finally { setOldLook(false); setCleanFloor(false); setCameras(false); setLook(false, []); }
+  } finally { setTheme(undefined); setOldLook(false); setCleanFloor(false); setCameras(false); setLook(false, []); }
 });
 
 test('M-078: the camera\'s light comes from behind it, a torch keeps most of it, and it fails with the room', () => {

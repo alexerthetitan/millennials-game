@@ -8,7 +8,7 @@
 // its WebGPU node materials all apply the same numbers. What has no bake (the actors) gets less flat fill light too:
 // AMBIENT below.
 import * as THREE from 'three';
-import { RED, rooms, type RoomId } from './apartment.ts';
+import { rooms, type RoomId } from './apartment.ts';
 
 // M-040: M-025's curve made the rooms two to four times darker than the bake (Cycles pictures of the same views:
 // tools/blender/reference.py). In acts 1-2 the bake is now shown as it is, through the reference's own tone mapping
@@ -116,12 +116,13 @@ let darkLook: readonly string[] = [];
 let nightLook = true, cleanFloor = false;
 /** M-078: this page is the TV. */
 let cameras = false;
-export function setCameras(on: boolean) { cameras = on; }
+/** Gives back what it was. */
+export function setCameras(on: boolean) { const was = cameras; cameras = on; return was; }
 /** M-078: the night cameras' own light is on: act 3 on the TV, the climb too; not for the win scene, the
- *  reflections of acts 1-2's dark rooms or ?look=old. */
+ *  reflections (model.ts useProbes) or ?look=old. */
 export const cameraNight = () => cameras && horrorLook && nightLook && !old;
-/** And over room `id`: not while the fuse gives it its lamps back. The red room has none. */
-export const watched = (id: RoomId) => cameraNight() && (darkLook.includes(id) || id === RED.door);
+/** And over room `id`: not while its lamps are on (the fuse, Bunica's living room). */
+export const watched = (id: RoomId) => cameraNight() && darkLook.includes(id);
 /** The look now: act 3 or not, and the rooms switched off. */
 export const currentLook = () => ({ horror: horrorLook, dark: darkLook, night: nightLook });
 /** M-032: a floor of the climb tints every room (and the phones' torch); `level` dims them all (its flicker). */
@@ -149,7 +150,7 @@ export function setCleanFloor(on: boolean) {
 function themed(light: RoomLight) {
   if (!theme) return;
   const { tint, gain } = THEMES[theme.id];
-  light.tint.value.multiply(themeColour.set(tint)).multiplyScalar((cameraNight() ? 1 : gain) * theme.level);
+  light.tint.value.multiply(themeColour.set(tint)).multiplyScalar((watched(light.id as RoomId) ? 1 : gain) * theme.level);
 }
 const themeColour = new THREE.Color();
 /** Acts 1–2 (`horror` false) or act 3; `dark`: rooms whose switch is off (their 'off' lightmap is already dark,
