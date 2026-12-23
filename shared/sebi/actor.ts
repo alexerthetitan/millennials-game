@@ -6,12 +6,15 @@ import { roundNow } from '../pause.ts';
 import * as THREE from 'three';
 import { HZ } from '../constants.ts';
 import { lineSeconds } from '../voice-lines.ts';
-import type { Snapshot } from '../protocol.ts';
+import type { SebiState, Snapshot } from '../protocol.ts';
 import { roomAt } from '../level/apartment.ts';
 import type { SlapPose } from '../players/slapping.ts';
 import { contactShadow, disposeShadow } from './body.ts';
 import type { Double } from './double.ts';
 import { loadSebi, type SebiProfile, type SebiRig } from './rig.ts';
+
+/** M-067: he looks for somebody (or for what is wrong). */
+const LOOKING = new Set<SebiState>(['Investigate', 'Hunt', 'Check']);
 
 export interface SebiActor {
   readonly ready: boolean;
@@ -114,6 +117,7 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
           : s === 'Lecture' || s === 'Debate' || s === 'EjectPlayer' ? 'annoyed' : 'calm',
         dark, near, carry, ear: s === 'EjectPlayer' || s === 'LockUp' && state.players.some((p) => p.held === 'ear'), ceiling: up,
         cower: s === 'Flee', listen: s === 'Watch' && speed < .2, slap,
+        possessed: horror, search: dark && LOOKING.has(s),
       }, now);
       // The disc is the floor's: not on the ceiling.
       shadow.visible = !up;

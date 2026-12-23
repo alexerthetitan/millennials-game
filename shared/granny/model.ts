@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { moveClips, withMoves } from '../characters/moves.ts';
 import { contactShadow, disposeShadow } from '../sebi/body.ts';
 import { CLIPS, type Clip } from './act.ts';
 import { grannyLight, litBy } from './light.ts';
@@ -52,9 +53,10 @@ export type Granny = Awaited<ReturnType<typeof loadGranny>>;
 export async function loadGranny(profile: GrannyProfile, renderer: object, transcoder: string) {
   const ktx2 = new KTX2Loader().setTranscoderPath(transcoder).detectSupport(renderer as THREE.WebGLRenderer);
   const file = async (url: string) => { const r = await fetch(url, { priority: 'low' }); if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.arrayBuffer(); };
-  const [gltf, dark] = await Promise.all([
+  const [gltf, dark, moves] = await Promise.all([
     file(FILES[profile].model).then((bytes) => new GLTFLoader().setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder).parseAsync(bytes, '')),
     ktx2.loadAsync(FILES[profile].body),
+    moveClips('granny'),
   ]).finally(() => ktx2.dispose());
   dark.colorSpace = THREE.SRGBColorSpace;
   dark.anisotropy = 4;
@@ -98,9 +100,9 @@ export async function loadGranny(profile: GrannyProfile, renderer: object, trans
   const shadow = contactShadow();
   root.add(shadow);
 
-  const mixer = new THREE.AnimationMixer(model), actions = {} as Record<Clip, THREE.AnimationAction>;
+  const mixer = new THREE.AnimationMixer(model), clips = withMoves(gltf.animations, moves), actions = {} as Record<Clip, THREE.AnimationAction>;
   for (const name of CLIPS) {
-    const clip = gltf.animations.find((c) => c.name === name);
+    const clip = clips.find((c) => c.name === name);
     if (!clip) throw new Error(`granny: no clip ${name}`);
     actions[name] = mixer.clipAction(clip).setEffectiveWeight(0).play();
   }

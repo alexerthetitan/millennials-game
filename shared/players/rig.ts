@@ -6,6 +6,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import type { Character } from '../constants.ts';
+import { moveClips, relaxHands, withMoves } from '../characters/moves.ts';
 import { dress } from '../characters/person.ts';
 import { groundSpeeds } from '../sebi/body.ts';
 import { createDriver } from '../sebi/driver.ts';
@@ -14,7 +15,7 @@ import { createFace, type Viseme } from './face.ts';
 import { PLAYER_MODELS, prefetchPlayer, type PlayerProfile } from './models.ts';
 import { isMouth, outfit } from './parts.ts';
 import type { SlapPose } from './slapping.ts';
-import { chooseGait, createMoves, pace, type Doing, type Gait, type Strides } from './moves.ts';
+import { CARRY_MAX, chooseGait, createMoves, isStep, pace, SCALE, type Doing, type Gait, type StepGait, type Strides } from './moves.ts';
 
 export interface PlayerLook {
   /** Metres per second over the floor, radians per second on the spot. */
@@ -30,8 +31,9 @@ export interface PlayerLook {
   slap?: SlapPose;
 }
 
-/** The clips it plays (the files hold the hands' too). */
+/** The clips of the model files it plays (they hold the hands' too). M-067: the new ones come over them (characters/moves.ts). */
 export const CLIPS = ['Idle01', 'Walk', 'Run', 'TurnLeft', 'TurnRight', 'Idle02', 'IdleF01', 'MxPoint1', 'MxArgue1', 'MxNo', 'MxShrug', 'MxDisappointed'];
+export const MOVES = ['WalkCarry', 'Sprint'];
 /** Seconds a clip takes to come in or go out: a gesture is gone this soon after the first step. */
 const FADE = .25;
 const RAD = 180 / Math.PI;
@@ -42,7 +44,7 @@ const EAR = .08;
 /** A held body moves this far at most, so that the ear is at the hand (metres): the picture only, not the player. */
 const SLIDE = .32;
 /** The measured steps, once per player and page: the same clips every round, and 480 poses to go through. */
-const strideTables = new Map<Character, Record<'Walk' | 'Run', Strides>>();
+const strideTables = new Map<Character, Record<StepGait, Strides>>();
 /** The bones the poses turn. */
 const POSED = ['Spine', 'UpperChest', 'Neck', 'Head', 'LeftUpperArm', 'LeftLowerArm', 'RightUpperArm', 'RightLowerArm'];
 
@@ -60,8 +62,8 @@ export function playerLoader(profile: PlayerProfile, renderer: THREE.WebGLRender
       try {
         ktx2 ??= new KTX2Loader().setTranscoderPath(transcoder).detectSupport(renderer as THREE.WebGLRenderer);
         loader ??= new GLTFLoader().setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder);
-        const gltf = await loader.parseAsync(await prefetchPlayer(character, profile), '');
-        return createRig(character, gltf.scene, gltf.animations);
+        const [gltf, moves] = await Promise.all([prefetchPlayer(character, profile).then((bytes) => loader!.parseAsync(bytes, '')), moveClips(character)]);
+        return createRig(character, gltf.scene, gltf.animations, moves);
       } finally {
         if (!--busy) { ktx2?.dispose(); ktx2 = loader = undefined; }
       }
@@ -69,7 +71,8 @@ export function playerLoader(profile: PlayerProfile, renderer: THREE.WebGLRender
   };
 }
 
-function createRig(character: Character, model: THREE.Object3D, clips: THREE.AnimationClip[]) {
+function createRig(character: Character, model: THREE.Object3D, own: THREE.AnimationClip[], fresh: THREE.AnimationClip[]) {
+  const clips = withMoves(own, fresh);
   const root = new THREE.Group();
   root.name = 'player-model-' + character;
   // In the rest pose still.
@@ -108,30 +111,35 @@ function createRig(character: Character, model: THREE.Object3D, clips: THREE.Ani
     m.needsUpdate = true;
   }
 
+  relaxHands(bones, fresh);
   const mixer = new THREE.AnimationMixer(model);
   const actions = new Map<string, THREE.AnimationAction>();
   const lengths: Record<string, number> = {};
-  for (const name of CLIPS) {
+  for (const name of [...CLIPS, ...MOVES]) {
     const clip = clips.find((c) => c.name === name);
     if (!clip) continue;
     lengths[name] = clip.duration;
-    actions.set(name, mixer.clipAction(clip).setEffectiveWeight(0).play());
+    // Only what is seen is played (below): the others cost nothing.
+    actions.set(name, mixer.clipAction(clip).setEffectiveWeight(0));
   }
   const idle = actions.get('Idle01');
-  const ground = strideTables.get(character) ?? { Walk: [[1, 2.3]], Run: [[1, 4.7]] };
+  const ground = strideTables.get(character) ?? { Walk: [[1, 2.3]], Run: [[1, 4.7]], WalkCarry: [[1, .65]], Sprint: [[1, 6]] };
   if (idle && !strideTables.has(character)) {
-    const gaits = [...actions].filter(([name]) => name === 'Walk' || name === 'Run') as ['Walk' | 'Run', THREE.AnimationAction][];
-    const table = SHARES.map((share) => [share, groundSpeeds(model, mixer, bones, gaits, actions.values(), { idle, share })] as const);
+    const gaits = [...actions].filter(([name]) => isStep(name)) as [StepGait, THREE.AnimationAction][], measured = [idle, ...gaits.map(([, action]) => action)];
+    for (const action of measured) action.play();
+    const table = SHARES.map((share) => [share, groundSpeeds(model, mixer, bones, gaits, measured, { idle, share })] as const);
     for (const [name] of gaits) {
       const strides = table.flatMap(([share, speeds]) => speeds.has(name) ? [[share, speeds.get(name)!] as const] : []);
       if (strides.length) ground[name] = strides;
     }
     strideTables.set(character, ground);
+    for (const action of measured) action.stop();
   }
 
   const moves = createMoves(lengths);
   const weights = new Map([...actions.keys()].map((name) => [name, name === 'Idle01' ? 1 : 0]));
-  // Out of step from the start.
+  // Out of step from the start. It always plays: every step borrows from it.
+  idle?.play();
   if (idle) idle.time = Math.random() * lengths.Idle01;
   let gait: Gait = 'Idle', playing: string | undefined;
   let mouth: Viseme = 'X';
@@ -166,15 +174,21 @@ function createRig(character: Character, model: THREE.Object3D, clips: THREE.Ani
       drawn = false;
       const { doing } = look;
       const was = gait;
-      gait = chooseGait(look.speed, look.turn, gait, look.back);
+      gait = chooseGait(look.speed, look.turn, gait, look.back, doing.chased && actions.has('Sprint'),
+        doing.carry && actions.has('WalkCarry') ? ground.WalkCarry.at(-1)![1] * CARRY_MAX : 0);
       // The steps follow the speed smoothly: page and snapshot clocks jitter against each other.
-      pacing = was === 'Walk' || was === 'Run' ? pacing + (look.speed - pacing) * Math.min(1, dt * 5) : look.speed;
+      pacing = isStep(was) ? pacing + (look.speed - pacing) * Math.min(1, dt * 5) : look.speed;
       const move = moves.update(now / 1000, doing.mood, gait === 'Idle');
       const want = gait !== 'Idle' ? gait : move?.clip ?? doing.base;
       if (want !== playing) {
-        const action = actions.get(want);
+        const action = actions.get(want), before = playing && actions.get(playing);
         // From its first frame, unless it is still fading out from last time.
-        if (action && move && want === move.clip && !weights.get(want)) action.time = move.from;
+        if (action && action !== idle && !weights.get(want)) {
+          action.reset().play();
+          if (move && want === move.clip) action.time = move.from;
+          // M-067: a run goes over into a sprint with the same foot in front, and back.
+          else if (before && isStep(want) && isStep(playing!)) action.time = before.time / lengths[playing!] * lengths[want];
+        }
         playing = want;
       }
       let sum = 0;
@@ -187,8 +201,9 @@ function createRig(character: Character, model: THREE.Object3D, clips: THREE.Ani
       let short = 0;
       for (const [name, action] of actions) {
         let w = sum ? weights.get(name)! / sum : 0;
-        if ((name === 'Walk' || name === 'Run') && w) {
-          const at = pace(ground[name], pacing);
+        if (!w && action !== idle) { if (action.enabled && action.isScheduled()) action.stop(); continue; }
+        if (isStep(name)) {
+          const at = pace(ground[name], pacing, name === 'WalkCarry' ? CARRY_MAX : SCALE.max);
           action.timeScale = at.scale * (look.back ? -1 : 1);
           short += w * (1 - at.share);
           w *= at.share;
@@ -220,9 +235,11 @@ function createRig(character: Character, model: THREE.Object3D, clips: THREE.Ani
       // Their own axes: x their left, y up, z their front; a negative turn about x swings an arm forward.
       // Sebi's carry, a little lower and wider (their arms hang closer in): upper arms forward, forearms level, the
       // hands a thermostat apart.
-      if (carry > .01) for (const [side, inward] of [['Left', -1], ['Right', 1]] as const) {
-        turnBone(model, bones[side + 'UpperArm'], -24 * carry, 0, 5 * inward * carry);
-        turnBone(model, bones[side + 'LowerArm'], -56 * carry, 8 * inward * carry, 0);
+      // M-067: the walk that carries has its own arms.
+      const arm = carry * (1 - (weights.get('WalkCarry') ?? 0));
+      if (arm > .01) for (const [side, inward] of [['Left', -1], ['Right', 1]] as const) {
+        turnBone(model, bones[side + 'UpperArm'], -24 * arm, 0, 5 * inward * arm);
+        turnBone(model, bones[side + 'LowerArm'], -56 * arm, 8 * inward * arm, 0);
       }
       // A valve, the tape, the red door's handle: the body leans in, the right arm out in front.
       if (reach > .01) {

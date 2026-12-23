@@ -2,30 +2,37 @@
 // turns when somebody walks sideways or backwards, and which small move or gesture plays while they stand.
 import type { Player, Snapshot } from '../protocol.ts';
 
-export type Gait = 'Idle' | 'Walk' | 'Run' | 'TurnLeft' | 'TurnRight';
+export type Gait = 'Idle' | 'Walk' | 'WalkCarry' | 'Run' | 'Sprint' | 'TurnLeft' | 'TurnRight';
+export const STEPS = ['Walk', 'WalkCarry', 'Run', 'Sprint'] as const;
+export type StepGait = typeof STEPS[number];
+export const isStep = (gait: string): gait is StepGait => (STEPS as readonly string[]).includes(gait);
 /** A gait's ground speed (m/s at timeScale 1) by its share of the pose, the rest being the idle: the smaller the
  *  share, the shorter the steps. Measured on the model, shares rising to 1. */
 export type Strides = readonly (readonly [share: number, speed: number])[];
 export interface Ground { walk: Strides; run: Strides }
 /** How far a gait may be slowed down or sped up before it looks wrong. */
 export const SCALE = { min: .7, max: 1.5 } as const;
+/** M-067: a carrying walk is sped up less. */
+export const CARRY_MAX = 1.4;
 const HYST = .12, STILL = .15, TURNING = 1.2;
 /** Close to full speed (2 m/s) they run. */
 export const RUN_FROM = 1.65;
-/** `was`: the gait of the last frame, for the hysteresis. `back`: walking backwards (never a run). */
-export function chooseGait(speed: number, turn: number, was: Gait, back = false): Gait {
-  const moving = was === 'Walk' || was === 'Run';
+/** `was`: the gait of the last frame, for the hysteresis. `back`: walking backwards (never a run). M-067: `chased`: Sebi is after
+ *  them, they sprint. `carrying`: metres a second up to which the walk with something big in the arms can go. */
+export function chooseGait(speed: number, turn: number, was: Gait, back = false, chased = false, carrying = 0): Gait {
+  const moving = isStep(was);
   if (speed < STILL + (moving ? -.05 : .05)) {
     const turning = was === 'TurnLeft' || was === 'TurnRight' ? TURNING * .6 : TURNING;
     return Math.abs(turn) > turning ? turn > 0 ? 'TurnLeft' : 'TurnRight' : 'Idle';
   }
-  return !back && speed > RUN_FROM + (was === 'Run' ? -HYST : HYST) ? 'Run' : 'Walk';
+  if (!back && speed > RUN_FROM + (was === 'Run' || was === 'Sprint' ? -HYST : HYST)) return chased ? 'Sprint' : 'Run';
+  return speed < carrying - (was === 'WalkCarry' ? 0 : HYST) ? 'WalkCarry' : 'Walk';
 }
 /** How the gait plays at this speed so that the planted foot stays where it is: its time scale, and once that is at
  *  its slowest, shorter steps (`share` of the clip over the idle). The clips cover 2.3 and 4.7 m/s; players do 0–2. */
-export function pace(strides: Strides, speed: number): { scale: number; share: number } {
+export function pace(strides: Strides, speed: number, most: number = SCALE.max): { scale: number; share: number } {
   const full = strides.at(-1)![1], scale = speed / full;
-  if (scale >= SCALE.min) return { scale: Math.min(SCALE.max, scale), share: 1 };
+  if (scale >= SCALE.min) return { scale: Math.min(most, scale), share: 1 };
   const want = speed / SCALE.min;
   let [s0, v0] = [0, 0];
   for (const [s1, v1] of strides) {
@@ -89,13 +96,20 @@ export function createMoves(lengths: Record<string, number>, random: () => numbe
   };
 }
 
+/** M-067: he runs after this one, or hunts and sees them. */
+export function isChased(player: Player, sebi: Snapshot['sebi']) {
+  return !!sebi && !sebi.away && !player.held && !player.hidden && !player.ghost
+    && (sebi.state === 'EjectPlayer' && sebi.target === player.character || sebi.cycle?.phase === 'hunt' && sebi.seen.includes(player.character));
+}
 /** What a player is busy with, from the snapshot alone. */
-export interface Doing { mood: Mood; base: 'Idle01' | 'Idle02'; carry: boolean; reach: boolean; ear: boolean }
+export interface Doing { mood: Mood; base: 'Idle01' | 'Idle02'; carry: boolean; reach: boolean; ear: boolean;
+  /** M-067: Sebi is after them. */
+  chased: boolean }
 /** (Held or lectured, the server turns them to face Sebi.) */
-export function doing(player: Player, state: Pick<Snapshot, 'vote' | 'phase'>): Doing {
+export function doing(player: Player, state: Pick<Snapshot, 'vote' | 'phase' | 'sebi'>): Doing {
   const carry = !!player.carrying, reach = !!player.valve || !!player.exiting;
   const lecture = player.held === 'lecture', ear = player.held === 'ear';
   const voting = !!state.vote && !state.vote.result && state.vote.left > 0;
   const mood: Mood = !player.connected || ear || reach || carry ? 'still' : lecture ? 'lecture' : voting ? 'vote' : 'calm';
-  return { mood, base: lecture ? 'Idle02' : 'Idle01', carry, reach, ear };
+  return { mood, base: lecture ? 'Idle02' : 'Idle01', carry, reach, ear, chased: isChased(player, state.sebi) };
 }
