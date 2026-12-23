@@ -76,13 +76,16 @@ test('it opens, shuts and opens again; a late page sees it as it ended', () => {
   carton.update({ ...view, snap: true });
   assert.deepEqual(carton.flaps, [0, 0, 0, 0]);
   assert.ok(!carton.place('scandura', plank));
-  const still = seen(carton.group);
+  const shut = seen(carton.group), still = shut + 1;
+  assert.equal(shut, 2, 'at rest its card is one mesh, the tape another (the note needs a page)');
   // Its box: no wider than the old one, a little under its top.
-  const size = new THREE.Box3().setFromObject(carton.group.children[0]);
+  carton.group.updateMatrixWorld(true);
+  const size = new THREE.Box3();
+  carton.group.children[0].traverse((o) => { if (o instanceof THREE.Mesh && o.visible) size.expandByObject(o); });
   assert.ok(size.max.y < 1.16 && size.min.x > .28 && size.max.x < .7, JSON.stringify(size));
   let most = 0;
   for (let ms = 0; ms <= 2500; ms += 16) { carton.update({ ...view, open: true, untaped: true, now: 1000 + ms }); most = Math.max(most, seen(carton.group)); }
-  assert.ok(most > still + 20 && most <= still + 50, 'dust and crumbs: ' + (most - still));
+  assert.ok(most > still + 20 && most <= still + 54, 'dust and crumbs: ' + (most - still));
   assert.equal(seen(carton.group), still, 'and none left');
   assert.deepEqual(carton.flaps, [1, 1, 1, 1]);
   assert.ok(carton.place('scandura', plank) && carton.place('galeata', bucket));
@@ -90,8 +93,10 @@ test('it opens, shuts and opens again; a late page sees it as it ended', () => {
   // Shut and open again: no dust.
   for (let ms = 0; ms <= 400; ms += 16) carton.update({ ...view, untaped: true, now: 5000 + ms });
   assert.deepEqual(carton.flaps, [0, 0, 0, 0]);
+  assert.equal(seen(carton.group), shut, 'no paper in a shut box');
   assert.ok(!carton.place('galeata', bucket));
-  for (let ms = 0; ms <= 700; ms += 16) { carton.update({ ...view, open: true, untaped: true, now: 6000 + ms }); assert.equal(seen(carton.group), still); }
+  for (let ms = 0; ms <= 700; ms += 16) { carton.update({ ...view, open: true, untaped: true, now: 6000 + ms }); assert.ok(seen(carton.group) <= still + 4, 'no dust'); }
+  assert.equal(seen(carton.group), still);
   assert.deepEqual(carton.flaps, [1, 1, 1, 1]);
   // Opened again before it had shut: the things stay in sight.
   carton.update({ ...view, untaped: true, now: 7000 });

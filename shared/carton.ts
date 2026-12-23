@@ -160,13 +160,26 @@ export function createCarton(model: Pick<ApartmentModel, 'surfaces' | 'coat' | '
     mesh.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, w / 4, 0), length);
     return { hinge, mesh, flat: mesh.geometry.attributes.position.clone() };
   });
-  box.add(new THREE.Mesh(keep(mergeGeometries(walls)!), cardboard));
+  const sidesOf = new THREE.Mesh(keep(mergeGeometries(walls)!), cardboard);
+  box.add(sidesOf);
+  // Nearly always it stands still, shut or open: then its card is one mesh, not five.
+  const atRest = [0, 1].map((at) => {
+    const parts = flaps.map(({ hinge, mesh }, i) => {
+      hinge.rotation.x = THREE.MathUtils.degToRad(-90 + OPEN_BY[i] * at);
+      hinge.updateMatrix();
+      return mesh.geometry.clone().applyMatrix4(hinge.matrix);
+    });
+    const mesh = new THREE.Mesh(keep(mergeGeometries([sidesOf.geometry, ...parts])!), cardboard);
+    for (const g of parts) g.dispose();
+    box.add(mesh);
+    return mesh;
+  });
 
   // ── The tape over the seam ── a ribbon on the -x flap: peels off from the front and stays there, curled.
   const N = 60, ribbon = keep(shine(new THREE.PlaneGeometry(1, 1, 1, N), above)), seam = d - .004;
   const tape = new THREE.Mesh(ribbon, sticky);
   ribbon.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, w / 2, 0), d);
-  flaps[3].mesh.add(tape);
+  flaps[3].hinge.add(tape);
   let peeled = -1;
   /** The two flaps under it are not flat: how high the card stands there. */
   const wave = (x: number, shift: number) => WAVY * (Math.sin(x * 17 + shift * 9) * .5 + .7);
@@ -188,6 +201,7 @@ export function createCarton(model: Pick<ApartmentModel, 'surfaces' | 'coat' | '
 
   // ── Crumpled packing paper ── the things lie on it. Every facet has its own shade: phones have no lights.
   const REST = .1;
+  let paper: THREE.Mesh;
   {
     const g = new THREE.PlaneGeometry(w - .014, d - .014, 30, 40).toNonIndexed();
     g.rotateX(-Math.PI / 2);
@@ -209,7 +223,7 @@ export function createCarton(model: Pick<ApartmentModel, 'surfaces' | 'coat' | '
     }
     g.setAttribute('color', new THREE.BufferAttribute(color, 3));
     g.computeVertexNormals();
-    const paper = new THREE.Mesh(keep(shine(g, above)), packing);
+    paper = new THREE.Mesh(keep(shine(g, above)), packing);
     paper.position.y = REST;
     box.add(paper);
   }
@@ -299,6 +313,15 @@ export function createCarton(model: Pick<ApartmentModel, 'surfaces' | 'coat' | '
   let kept = false;
   let way: Way = 'shut', since = -Infinity, opened = false, taped = true, still = false, drawn = false, t = Infinity;
   const now = { flaps: [0, 0, 0, 0], plank: 0, bucket: 0 }, from = { flaps: [0, 0, 0, 0], plank: 0, bucket: 0 };
+  /** What is drawn: the moving parts, or the one mesh of a box at rest. No paper in a shut one. Dust apart. */
+  function parts() {
+    const shut = still && way === 'shut';
+    sidesOf.visible = !still;
+    for (const f of flaps) f.mesh.visible = !still;
+    atRest[0].visible = shut;
+    atRest[1].visible = still && !shut;
+    paper.visible = !shut;
+  }
   function pose() {
     const { end } = TIMES[way], first = way === 'first' && t < end;
     peel(taped ? 0 : first ? Math.min(.86, clamp((t - TIMES.first.peel[0]) / (TIMES.first.peel[1] - TIMES.first.peel[0])) ** 1.6) * d : .86 * d);
@@ -333,10 +356,11 @@ export function createCarton(model: Pick<ApartmentModel, 'surfaces' | 'coat' | '
     t = Math.max(0, (view.now - since) / 1000);
     if (note) note.visible = view.note;
     // Every frame: the world draws every prop once at load, to compile it.
-    if (still) { scatterAll(); return; }
+    if (still) { scatterAll(); parts(); return; }
     for (const m of haze) m.color.copy(HAZE).multiplyScalar(view.dark ? .3 : view.horror ? .5 : 1);
     pose();
     still = t >= TIMES[way].end;
+    parts();
   }
   /** Puts one of its things where it stands now; false: not in sight. The others do not move for it. */
   function place(kind: ItemKind, o: THREE.Object3D) {
