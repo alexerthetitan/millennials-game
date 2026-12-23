@@ -46,21 +46,24 @@ const LURE_LINE = { clothes: 'L05', light: 'L08', water: 'W01', zara: 'I1', cupo
 /** M-054: the unicorn's cake and Bunica's jam pull him in any phase, on a floor too. */
 const isTreat = (kind: LureKind | undefined) => kind === 'tort' || kind === 'dulceata';
 /** M-026: what he says closing a radiator, in escalation order (1st mild, then annoyed, then a threat), per round. */
-export const RADIATOR_LINES = ['R5', 'R1', 'R3', 'R2', 'R4'] as const;
+export const RADIATOR_LINES = ['R5', 'R1', 'R3', 'R2', 'R4', 'N11', 'N10', 'N12'] as const;
 /** M-026: the warning when a hunt is coming (signs), and the tea line of the release. */
 export const WARNINGS = ['H1', 'H2', 'H3', 'H4'] as const;
 /** M-026 step 8 pools: he sees you in a hunt (after your name line of the act), he lost you (a hunt with no catch),
  *  idle muttering alone (acts 1–2), and the horror act's own lines (X1 is M-029's ceiling moment). */
-export const CHASE_LINES = ['C1', 'C2', 'C3', 'C4', 'C5', 'C6'] as const;
-export const LOST_LINES = ['P2', 'P1', 'P3'] as const;
-export const IDLE_LINES = ['D1', 'D2', 'D3', 'D4', 'D6'] as const;
+export const CHASE_LINES = ['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'N4', 'N5', 'N6'] as const;
+export const LOST_LINES = ['P2', 'P1', 'P3', 'N8', 'N7', 'N9'] as const;
+export const IDLE_LINES = ['D1', 'D2', 'D3', 'D4', 'D6', 'N19', 'N20'] as const;
 /** M-054: the idle line about 14 °C, said around then only. */
 export const FOURTEEN = { line: 'D5', from: 13.5, to: 14.5 } as const;
 /** M-054: he slips on the oil, puts the sweater on somebody (below 16 °C), and leaves a floor of the climb. */
-export const SLIP_LINES = ['U1', 'U2'] as const;
+export const SLIP_LINES = ['U1', 'U2', 'N15', 'N16'] as const;
 export const SWEATER_LINES = ['S1', 'S2', 'S3'] as const;
 export const LEAVE_LINES = ['M3', 'M4'] as const;
-export const HORROR_IDLE = ['X2', 'X3'] as const;
+export const HORROR_IDLE = ['X2', 'X3', 'N21', 'N22', 'N23', 'N24'] as const;
+/** M-085: he has somebody. L16 first, and only over a hiding place; N2 only after a chase; N3 only when he really goes to the
+ *  kitchen with them (before 16 °C). */
+export const CATCH_LINES = ['L16', 'N1', 'N2', 'N3'] as const;
 /** M-029 step 2: what the fake voice says from a room he is not in (lines that do not give away where he is). */
 export const FAKE_LINES = ['H1', 'H2', 'H3', 'X2', 'X3'] as const;
 
@@ -106,10 +109,10 @@ export const TEA = ['E1', 'E2'] as const;
 export const BLAME_LINES = ['V1', 'V2'] as const;
 export const UNANIMOUS_LINE = 'V3';
 /** M-026 step 7: when he takes the thermostat off the wall, and when he tapes it somewhere else. */
-export const MOVE_LINES = ['T1', 'T3'] as const;
+export const MOVE_LINES = ['T1', 'T3', 'N13', 'N14'] as const;
 export const TAPE_LINE = 'T2';
 /** M-054: shut in behind boards (B1 comes with the first bang), and the thermostat that does not switch off. */
-export const SHUT_LINES = ['B2', 'B3'] as const;
+export const SHUT_LINES = ['B2', 'B3', 'N18', 'N17'] as const;
 export const JAM_LINES = ['J1', 'J2'] as const;
 
 /** What Sebi reads and changes each tick: the round, doors, lights and windows (he opens doors on his way, turns
@@ -888,6 +891,20 @@ export class Sebi {
     this.smack = undefined;
     this.slapped(this.slap.world);
   }
+  /** M-085: what he says when he has somebody: `hiding`, out of a hiding place (there is always a line), or after a chase
+   *  (none while he is still speaking, nor within 4 minutes of the same one). */
+  private catchLine(world: World, hiding: boolean): string | undefined {
+    const now = world.round.elapsed;
+    if (!hiding && now < this.quietUntil) return undefined;
+    // Not a Pool: which ones fit changes from catch to catch, and a line that never fits again must not keep the others waiting.
+    const fit = CATCH_LINES.filter((line) => (hiding ? line !== 'N2' : line !== 'L16') && (line !== 'N3' || world.round.act < 3));
+    if (fit.every((line) => this.usedCatch.has(line))) for (const line of fit) this.usedCatch.delete(line);
+    const open = fit.filter((line) => !this.usedCatch.has(line) && (this.freeTalk || now >= (this.spoke.get(line) ?? -Infinity) + TALK.repeatTicks));
+    const id = open.includes('L16') ? 'L16' : open[Math.floor(this.random() * open.length)] ?? (hiding ? 'L16' : undefined);
+    if (id) this.usedCatch.add(id);
+    return id;
+  }
+  private usedCatch = new Set<string>();
   /** What becomes of whom he has. */
   private keep(player: Player, world: World, wrap: boolean) {
     // M-055: from 16 °C on, Baia 2; for who has had it, the end.
@@ -914,9 +931,11 @@ export class Sebi {
   /** M-061: the slap is over: now the ear or the sweater, and what he had to say. The flip, if it came meanwhile, is next, as with
    *  anybody he had by the ear. */
   private slapped(world: World) {
-    const { player, wrap, line, flip } = this.slap!;
+    const { player, wrap, line, flip, doomed } = this.slap!;
     this.slap = undefined;
-    if (line && !flip) this.say(line, world.round.elapsed, 0, 'urgent');
+    // M-085: after a chase too, but nothing just before the sweater's line, nor to whom he keeps for good.
+    const said = line ?? (wrap || flip || doomed ? undefined : this.catchLine(world, false));
+    if (said && !flip) this.say(said, world.round.elapsed, 0, 'urgent');
     if (world.round.act === 3 && !flip) this.keep(player, world, false);
     else if (wrap) this.wrap(player, world);
     else if (!flip) this.grab(player);
@@ -1629,7 +1648,7 @@ export class Sebi {
       const found = world.found('red');
       if (found.length) {
         this.startChase(found[0]);
-        this.catch(found[0], world, 'L16');
+        this.catch(found[0], world, this.catchLine(world, true));
         return;
       }
       this.path = route(this.pose, redPoints.entry);
@@ -1812,7 +1831,7 @@ export class Sebi {
     const found = world.found(check.spot);
     if (found.length) {
       this.startChase(found[0]);
-      this.catch(found[0], world, 'L16');
+      this.catch(found[0], world, this.catchLine(world, true));
       return;
     }
     const next = check.queue.shift();

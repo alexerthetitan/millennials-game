@@ -47,7 +47,7 @@ test('fourteen degrees: D5 around then only', () => {
       lines.add(said(s)!);
     }
     assert.equal(lines.has('D5'), five, String(temperature));
-    assert.ok([...lines].every((id) => id[0] === 'D'));
+    assert.ok([...lines].every((id) => (IDLE_LINES as readonly string[]).includes(id) || id === 'D5'));
   }
 });
 
