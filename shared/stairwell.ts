@@ -2,11 +2,12 @@
 // anomalies and the grandmother's TV. Everything is built when the flat loads and only shown, hidden or tinted later,
 // so nothing compiles mid-round. The floors are the flat itself: a tint (look.ts) and these overlays.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { eyesKit } from './level/eyes.ts';
 import { HZ, STAIRS } from './constants.ts';
-import { frontDoor, FRONT_OPEN, LANDING, roomAt, stairPoints, WALL_HEIGHT, type RoomId } from './level/apartment.ts';
-import { flickerLevel, setCleanFloor, setTheme, STEADY_DIM, WET } from './level/look.ts';
-import { torchPatch, type ApartmentModel } from './level/model.ts';
+import { frontDoor, FRONT_OPEN, LANDING, onStairs, roomAt, stairPoints, WALL_HEIGHT, type RoomId } from './level/apartment.ts';
+import { flickerLevel, setCleanFloor, setTheme, SOAKED_NOW, STEADY_DIM, WET } from './level/look.ts';
+import { dimOwnLight, DOOR_LEVEL, ownLightKey, torchPatch, type ApartmentModel } from './level/model.ts';
 import { ANOMALIES, floorOf, HOME, SOFA, TOP, type Floor } from './level/stairs.ts';
 import { NIGHT_TV, solid } from './lowpoly.ts';
 import { createPuzzles } from './puzzles.ts';
@@ -31,7 +32,20 @@ export function timerLight(tick: number, since: number) {
 }
 
 /** The landing's light, and the lamp in the lift's cabin (M-052). */
-const LAMP = { value: 1 }, CABIN = { value: 1 };
+const LAMP = { value: 1 }, CABIN = { value: 1 }, /** On the front door's leaf, for a player. */ FRONT = { value: 1 };
+/** How bright the landing's paint is under them for a player, on phones and laptops (the TV: NIGHT_TV). */
+const HALL_PHONE = .62;
+export function hallPaint(options: THREE.MeshBasicMaterialParameters, by: { value: number }) {
+  const eyes = eyesKit();
+  if (eyes) return eyes.plain({ side: THREE.DoubleSide, ...options }, () => by.value * HALL_PHONE);
+  const material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, ...options });
+  material.onBeforeCompile = (shader) => {
+    torchPatch(shader);
+    dimOwnLight(shader, by, HALL_PHONE);
+  };
+  material.customProgramCacheKey = () => ownLightKey(HALL_PHONE);
+  return material;
+}
 
 // ── Pictures ─────────────────────────────────────────────────────────────────────────────────────────────────────
 /** A soft change from one colour to the other, in bands (`across`: left to right). */
@@ -123,20 +137,9 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
   const lit: { material: THREE.MeshBasicMaterial; base: THREE.Color; by: typeof LAMP }[] = [];
   /** `by`: the light that is on it. */
   function hallMaterial(options: THREE.MeshBasicMaterialParameters, by = LAMP) {
-    const eyes = phone && eyesKit();
-    // As bright as on the phones, where the lamp below has not reached the paint since M-055 (its patch no longer finds its line in
-    // torchPatch): `() => by.value * .62` here once it does again.
-    if (eyes) return eyes.plain({ side: THREE.DoubleSide, ...options }, () => 1);
+    if (phone) return hallPaint(options, by);
     const material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, ...options });
-    if (phone) {
-      material.onBeforeCompile = (shader) => {
-        torchPatch(shader);
-        shader.uniforms.stairLamp = by;
-        shader.fragmentShader = shader.fragmentShader.replace('uniform float torch;', 'uniform float torch;\nuniform float stairLamp;')
-          .replace('outgoingLight += diffuseColor.rgb * torch', 'outgoingLight *= stairLamp * 0.62;\n\toutgoingLight += diffuseColor.rgb * torch');
-      };
-      material.customProgramCacheKey = () => 'stair-lamp';
-    } else lit.push({ material, base: material.color.clone().multiplyScalar(NIGHT_TV), by });
+    lit.push({ material, base: material.color.clone().multiplyScalar(NIGHT_TV), by });
     return material;
   }
   const put = (parent: THREE.Object3D, geometry: THREE.BufferGeometry, material: THREE.Material, x: number, y: number, z: number, ry = 0, rx = 0) => {
@@ -260,7 +263,7 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
   const liftShape = new THREE.BoxGeometry(.9, 2.02, .03).translate(liftX, 1.01, north + .02);
 
   // ── The front door's leaf: it hangs from its hinge and swings out against the landing's west wall ──────────────
-  const pivot = new THREE.Group();
+  const pivot = new THREE.Group(), worn: { mesh: THREE.Mesh; day: THREE.Material; night: THREE.Material }[] = [];
   const leaf = model.leaves.get('front');
   if (leaf) {
     model.leaves.delete('front');
@@ -270,7 +273,32 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
     leaf.updateWorldMatrix(true, true);
     pivot.updateWorldMatrix(true, false);
     pivot.attach(leaf);
+    // M-086: it is not baked and belongs to no room: for a player it takes the light of the side they stand on (update()).
+    if (phone) leaf.traverse((node) => {
+      if (!(node instanceof THREE.Mesh)) return;
+      const was = node.material as THREE.MeshBasicMaterial;
+      const night = hallPaint({ map: was.map, color: was.color, side: was.side }, FRONT);
+      // A laptop's leaf takes the room's measured light in acts 1-2 and keeps it; a phone's looks the same in both.
+      worn.push({ mesh: node, day: eyesKit() ? was : night, night });
+      node.material = worn.at(-1)!.day;
+    });
     leaf.updateMatrix();
+  }
+
+  // M-086: its frame is in the hall's bake, bright whatever the lamp does: a player sees one of the landing's own over it.
+  let grain: THREE.Texture | null = null;
+  if (phone) model.leaves.get('sebi')?.traverse((node) => { if (node instanceof THREE.Mesh) grain ??= (node.material as THREE.MeshBasicMaterial).map; });
+  if (grain) {
+    const board = (w: number, h: number, d: number, x: number, y: number, z: number, lying = false) => {
+      const g = new THREE.BoxGeometry(w, h, d), uv = g.getAttribute('uv');
+      for (let i = 0; i < uv.count; i++) { const u = .1 + uv.getX(i) * .08, v = uv.getY(i); if (lying) uv.setXY(i, .1 + v * .08, uv.getX(i) * .45); else uv.setXY(i, u, v); }
+      return g.translate(x, y, z);
+    };
+    const x = (door0 + door1) / 2, w = .444, boards = [
+      ...[-1, 1].flatMap((k) => [board(.073, 2.152, .018, x + k * w, 1.076, 10.327), board(.018, 2.08, .072, x + k * .4016, 1.04, 10.2835)]),
+      board(.821, .073, .018, x, 2.115, 10.327, true), board(.79, .004, .072, x, 2.0785, 10.2835, true)];
+    put(landing, mergeGeometries(boards)!, hallMaterial({ map: grain, side: THREE.FrontSide }), 0, 0, 0);
+    for (const g of boards) g.dispose();
   }
 
   // ── The floors' looks (M-050) ──────────────────────────────────────────────────────────────────────────────────
@@ -367,6 +395,9 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
     const level = !s ? 1 : scripted ?? timerLight(state.tick, Math.max(s.since, from === undefined ? 0 : from + LIFT.light * HZ));
     lamp = level;
     LAMP.value = level;
+    // Outside, the lamp; inside, the dark hall's level, as every other door (model.ts lightDoors); by day its own colour.
+    FRONT.value = s && !(eye && !onStairs(eye)) ? level : (SOAKED_NOW.value && state.dark.includes('hall') ? DOOR_LEVEL.night : 1) / HALL_PHONE;
+    for (const { mesh, day, night } of worn) mesh.material = s || SOAKED_NOW.value ? night : day;
     for (const { material, base, by } of lit) material.color.copy(base).multiplyScalar(by.value);
     bulb.color.set('#fff0c0').multiplyScalar(level);
     setTheme(themeNow === 'home' ? undefined : themeNow, themeNow === 'gore' ? flickerLevel(now, state.calm && STEADY_DIM.floor) : 1);
@@ -408,6 +439,7 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
     wrong.dispose();
     hideouts.dispose();
     for (const mesh of made) { mesh.geometry.dispose(); (mesh.material as THREE.Material).dispose(); }
+    for (const { night } of worn) night.dispose();
     for (const texture of textures) texture.dispose();
     for (const shape of shapes.values()) shape.dispose();
   }

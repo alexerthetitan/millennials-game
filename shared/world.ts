@@ -14,7 +14,8 @@ import { PLAN, WIDEN } from './level/apartment.ts';
 import { CATCH_SLAP, LURE, SLAP } from './constants.ts';
 import { pieceRoom, RADIUS } from './level/motion.ts';
 import type { Snapshot } from './protocol.ts';
-import { AMBIENT, dayFog, fill, NIGHT_STUDIO, FOG, HAZE, WET, flicker, flickerLevel, setLook, setOldLook, STEADY_DIM, TONE, SOAKED_NOW } from './level/look.ts';
+import { CAMERA, feeds, feedView } from './level/cameras.ts';
+import { AMBIENT, dayFog, fill, NIGHT_STUDIO, FOG, HAZE, WET, flicker, flickerLevel, setCameras, setLook, setOldLook, STEADY_DIM, TONE, SOAKED_NOW, steadiness, watched } from './level/look.ts';
 import { PERSON, STUDIO_ON } from './characters/person.ts';
 import type { Double } from './sebi/double.ts';
 import { createKeyLight } from './level/keylight.ts';
@@ -89,6 +90,7 @@ export const SKY_GAIN = 3.4;
 export const DAY_GAIN = 1.5;
 const BEHIND = '#2a2a2a';
 const NIGHT_FOG = new THREE.Color(NIGHT), RED_FOG = new THREE.Color('#16040a');
+const feedOf = new Map(feeds.map((feed) => [feed.id, feed]));
 const NOTHING: ReadonlySet<RoomId> = new Set(), HALL: ReadonlySet<RoomId> = new Set(['hall']);
 /** M-055: how bright the outline is that a dead torch leaves. */
 const GLOW = .11;
@@ -158,6 +160,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   const sun = new THREE.DirectionalLight('#fff4de', AMBIENT.sun);
   sun.position.set(3, 5, 2);
   const sky = new THREE.HemisphereLight('#fff6e3', '#debfbe', AMBIENT.sky);
+  setCameras(security);
   setLook(false, []);
   /** The fill light for what is not baked, for this act (look.ts). A TV's flat brings its own environment instead. */
   let studio = false;
@@ -670,6 +673,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     lamp.aim(behind ? undefined : id, !horror && !darkRooms.includes(id));
     // M-033: in act 3 the torch of whoever is in the room, one a camera.
     const bearer = WET.value && !out && last?.players.find((p) => !p.hidden && !p.ghost && p.connected && !p.blind && (behind ? inRed(p) : !inRed(p) && roomAt(p) === id));
+    // The red room is lit as Sebi's, whose copy it is.
+    if (security && !out && watched(behind ? 'sebi' : id)) lamp.watch(feedView(feedOf.get(id)!, 3), CAMERA.height, steadiness(behind ? 'sebi' : id));
     if (bearer) lamp.torch(bearer, failing, fine);
     // Only what stands in the lit room casts (walls do not stop the key light).
     piles.forEach((pile, i) => lamp.caster(pile, pileRooms[i] === id));
