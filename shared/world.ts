@@ -28,7 +28,7 @@ import { createSebiActor, type SebiActor } from './sebi/actor.ts';
 import { createPlayerActor, LIFT, type PlayerActor } from './players/actor.ts';
 import { createCatchClips, createSlapClips } from './players/slaps.ts';
 import { createCatching, over } from './players/catching.ts';
-import { createEarWalk } from './players/earwalk.ts';
+import { after, createEarWalk } from './players/earwalk.ts';
 import { createHammering } from './players/hammering.ts';
 import { createSlapping } from './players/slapping.ts';
 import { playerLoader } from './players/rig.ts';
@@ -491,8 +491,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     const drawnAt = (who: Character) => who === me && eyePose || state.players.find((p) => p.character === who);
     if (noCatch && state.phase === 'playing') for (const who of ['sebi' as const, ...state.players.map((p) => p.character)]) catchClips.want(who);
     // M-072: by the ear, and whatever led to it over that until it has faded.
-    const attack = catching(state, roundNow(), drawnAt), led = earWalk(state, roundNow(), drawnAt);
-    const smack = !attack || !led ? attack ?? led : { ...attack, victim: led.victim, sebi: over(led.sebi, attack.sebi), caught: attack.caught && attack.victim === led.victim ? over(led.caught!, attack.caught) : led.caught };
+    const attack = catching(state, roundNow(), drawnAt), led = earWalk(state, roundNow(), drawnAt, attack);
+    const smack = attack && led ? after(led, attack) : attack ?? led;
     if (sebi) {
       // M-029 step 4 (§8): on the ceiling, upside down, a slight sway (no cling animation: a static pose).
       const up = !!sebi.ceiling;

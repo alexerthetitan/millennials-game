@@ -32,7 +32,7 @@ export function atDoor(door: string, at: Intent, closed: string[]) {
 
 /** One set for the whole flat: there is one barricade. */
 export function createHammering() {
-  const wood = new THREE.MeshStandardMaterial({ color: '#a9743f', roughness: .8 }), dark = new THREE.MeshStandardMaterial({ color: '#7d5a35', roughness: .8 });
+  const wood = new THREE.MeshStandardMaterial({ color: '#9a7d58', roughness: .8 }), dark = new THREE.MeshStandardMaterial({ color: '#5f4c36', roughness: .8 });
   const steel = new THREE.MeshStandardMaterial({ color: '#5b6068', roughness: .35, metalness: .7 });
   const geometries: THREE.BufferGeometry[] = [];
   const mesh = (geometry: THREE.BufferGeometry, material: THREE.Material, parent: THREE.Object3D, x = 0, y = 0, z = 0) => {

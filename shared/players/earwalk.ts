@@ -4,7 +4,7 @@
 import { EJECT, SEBI, type Character } from '../constants.ts';
 import { blocked } from '../level/motion.ts';
 import type { Intent, Snapshot } from '../protocol.ts';
-import type { Catching } from './catching.ts';
+import { over, type Catching } from './catching.ts';
 import { EARWALK_CLIP, earClip, type Catcher, type SlapClip } from './slaps.ts';
 
 /** Seconds the clips last, and how long they take to come in, to go, and to give way to a wall. */
@@ -20,8 +20,10 @@ const TWIST = [0, .26, .52, .79], ASIDE = [0, .1, .2], TWISTED = .12, WENT = .2;
 const AHEAD = [.2, .4], WIDE = .15;
 /** Pushed into Baia 2 they are out of his hand from this far on; put elsewhere altogether from FAR on. */
 const PUSHED = EJECT.trail + .2, FAR = 2;
-/** His turns come in steps: both swing round over this (1/s). */
-const SWING = 7;
+/** His turns come in steps: both swing round over this (1/s), and no faster than this (rad/s): they are a metre from him. */
+const SWING = 7, FASTEST = 4;
+/** This long at most he stands with them before the walk comes in (seconds). */
+const WAIT = .3;
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const smooth = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u * u * (3 - 2 * u); };
 const toward = (from: number, to: number, step: number) => from + Math.max(-step, Math.min(step, to - from));
@@ -68,11 +70,13 @@ export function hips(who: Character, at: { x: number; z: number }, yaw: number, 
 }
 
 export function createEarWalk(clip: (who: Catcher, name: string) => SlapClip | undefined) {
-  let it: { who: Character; t: number; yaw: number; in: number; share: number; aside: number; twist: number; aim?: Space; tight: number; speed: number; x: number; z: number; last: number } | undefined;
-  /** `now`: ms on the round's clock. `at`: where somebody is drawn, undefined when they are not. */
-  return function update(state: Snapshot, now: number, at: (who: Character) => Intent | undefined): Catching | undefined {
+  let it: { who: Character; t: number; yaw: number; in: number; share: number; aside: number; twist: number; aim?: Space; tight: number; speed: number; x: number; z: number; last: number; off: boolean; waited: number; his?: number; theirs?: number } | undefined;
+  /** The turn to `want`, on round the same side while they themselves turn round to him; once there, the short way. */
+  const round = (was: number | undefined, want: number, real: number) => was === undefined || it!.in >= 1 ? wrap(want - real) : was + wrap(want - real - was);
+  /** `now`: ms on the round's clock. `at`: where somebody is drawn, undefined when they are not. `from`: the attack that leads to it. */
+  return function update(state: Snapshot, now: number, at: (who: Character) => Intent | undefined, from?: Catching): Catching | undefined {
     const { sebi } = state, held = state.phase === 'playing' && sebi ? state.players.find((player) => player.held === 'ear') : undefined;
-    if (held && it?.who !== held.character) it = { who: held.character, t: RESTS[0], yaw: sebi!.yaw, in: 0, share: 0, aside: 0, twist: 0, tight: 0, speed: 0, x: sebi!.x, z: sebi!.z, last: now };
+    if (held && it?.who !== held.character) it = { who: held.character, t: RESTS[0], yaw: sebi!.yaw, in: 0, share: 0, aside: 0, twist: 0, tight: 0, speed: 0, x: sebi!.x, z: sebi!.z, last: now, off: false, waited: 0, his: from?.sebi.turn, theirs: from?.caught?.turn };
     const you = it && at(it.who), his = it && clip('sebi', earClip(it.who)), theirs = it && clip(it.who, EARWALK_CLIP);
     if (!it || !sebi || !you || !his || !theirs) return it = undefined;
     const far = Math.hypot(you.x - sebi.x, you.z - sebi.z), dt = Math.max(0, Math.min(.1, (now - it.last) / 1000));
@@ -83,7 +87,9 @@ export function createEarWalk(clip: (who: Catcher, name: string) => SlapClip | u
     // Out of the red room, or to Baia 2 in the dark: he is somewhere else at once.
     if (step > .5) it.yaw = sebi.yaw;
     else if (dt) it.speed += (step / dt - it.speed) * (1 - Math.exp(-dt * 10));
-    it.yaw += wrap(sebi.yaw - it.yaw) * (1 - Math.exp(-dt * SWING));
+    // Before the hand has them he is just turning round to go: at once.
+    const swing = wrap(sebi.yaw - it.yaw);
+    it.yaw += it.in < .2 ? swing : Math.max(-FASTEST * dt, Math.min(FASTEST * dt, swing * (1 - Math.exp(-dt * SWING))));
     const rate = Math.min(1.5, it.speed / SEBI.walk);
     if (rate > .15) it.t = (it.t + dt * rate) % EAR_LOOP;
     else {
@@ -91,7 +97,10 @@ export function createEarWalk(clip: (who: Catcher, name: string) => SlapClip | u
       const rest = RESTS.find((t) => t >= it!.t - .02) ?? RESTS[0] + EAR_LOOP;
       it.t = Math.min(rest, it.t + dt * .7) % EAR_LOOP;
     }
-    const on = !!held && !(sebi.state === 'LockUp' && far > PUSHED);
+    // He takes them before he turns to go: the walk comes in as he sets off.
+    if (step > .001) it.off = true;
+    it.waited += dt;
+    const on = !!held && (it.off || it.waited > WAIT) && !(sebi.state === 'LockUp' && far > PUSHED);
     it.in = toward(it.in, Number(on), dt / EAR_FADE);
     const space = room(it.who, sebi, you, it.yaw, state.closed);
     if (!it.aim) Object.assign(it, space, { aim: space });
@@ -106,14 +115,27 @@ export function createEarWalk(clip: (who: Catcher, name: string) => SlapClip | u
     const aim = it.aim!, inside = hit(it), pace = dt / EAR_FADE * (inside ? 2 : 1), wider = worth(aim) > worth(it);
     const next = { share: toward(it.share, aim.share, pace), aside: toward(it.aside, aim.aside, pace * ASIDE.at(-1)!), twist: toward(it.twist, aim.twist, pace * TWIST.at(-1)!) };
     if (!wider || !hit(next)) Object.assign(it, next);
-    if (!on && it.in <= 0) return it = undefined;
+    if (it.in <= 0) {
+      if (!held) it = undefined;
+      return undefined;
+    }
     const weight = smooth(it.in) * it.share, x = -Math.cos(it.yaw) * it.aside * weight, z = Math.sin(it.yaw) * it.aside * weight;
     const yaw = it.yaw - it.twist * it.share;
+    it.his = round(it.his, yaw, sebi.yaw);
+    it.theirs = round(it.theirs, yaw, you.yaw);
     const pose = { t: it.t, weight, whole: true as const };
+    // The slap or the pull that led to it lies over it until it has faded: only what that leaves of the place and the turn.
+    const hisPart = 1 - Math.min(1, from?.sebi.weight ?? 0), theirPart = from?.victim === it.who ? 1 - Math.min(1, from.caught?.weight ?? 0) : 1;
+    const turn = it.theirs * smooth(it.in) * theirPart, part = weight * theirPart;
+    // Their body goes the straight way to his hand, however far they turn round meanwhile: the clip has it a metre from the origin.
+    const to = hips(it.who, { x: sebi.x + x, z: sebi.z + z }, yaw, 1), body = hips(it.who, { x: 0, z: 0 }, you.yaw + turn + (theirPart < 1 ? from!.caught!.turn : 0), 1);
     return {
       victim: it.who,
-      sebi: { ...pose, clip: his, x, z, turn: wrap(yaw - sebi.yaw) * smooth(it.in) },
-      caught: { ...pose, clip: theirs, x: (sebi.x - you.x) * weight + x, z: (sebi.z - you.z) * weight + z, turn: wrap(yaw - you.yaw) * weight },
+      sebi: { ...pose, clip: his, x: x * hisPart, z: z * hisPart, turn: it.his * smooth(it.in) * hisPart },
+      caught: { ...pose, clip: theirs, x: (to.x - you.x - body.x) * part, z: (to.z - you.z - body.z) * part, turn },
     };
   };
 }
+/** The walk, and over it the end of the slap or the pull that led to it. */
+export const after = (led: Catching, attack: Catching): Catching =>
+  ({ ...attack, victim: led.victim, sebi: over(led.sebi, attack.sebi), caught: attack.caught && attack.victim === led.victim ? over(led.caught!, attack.caught) : led.caught });
