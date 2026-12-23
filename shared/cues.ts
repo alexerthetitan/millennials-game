@@ -7,6 +7,7 @@ import { hideout } from './level/hideouts.ts';
 import { landing, smacked } from './level/slap.ts';
 import { floorOf, TOP } from './level/stairs.ts';
 import { BLOWS } from './players/acts.ts';
+import { nailing } from './players/moves.ts';
 import type { Snapshot } from './protocol.ts';
 import { CARTON, containerById } from './level/items.ts';
 import type { SoundName, Spot } from './sound.ts';
@@ -56,9 +57,10 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     const was = before.players.find((p) => p.character === player.character);
     if (player.held === 'ear' && was?.held !== 'ear') add('earGrab', near(ear, player, 10));
     // M-072: the hammer on the nail, as in the clip.
-    if (player.act?.do === 'hammer' && !player.held && !player.carrying) for (const [seconds, force] of BLOWS) {
+    if (player.act && nailing(player, now)) for (const [seconds, force] of BLOWS) {
       const blow = player.act.tick + Math.round(seconds * HZ);
-      if (before.tick < blow && blow <= now.tick) add('hammerBlow', near(ear, player, 12) * force);
+      // The press comes between two snapshots: the first blow is as old as the one before.
+      if ((before.tick < blow || before.tick === blow && was?.act?.tick !== player.act.tick) && blow <= now.tick) add('hammerBlow', near(ear, player, 12) * force);
     }
     // M-054: the sweater goes over a head: wool over the ears for the one in it.
     if (player.sweater && was && !was.sweater) add('clothesDrop', player.character === me ? 1 : near(ear, player, 8) * .6);

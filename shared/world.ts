@@ -29,6 +29,7 @@ import { createPlayerActor, LIFT, type PlayerActor } from './players/actor.ts';
 import { createCatchClips, createSlapClips } from './players/slaps.ts';
 import { createCatching, over } from './players/catching.ts';
 import { after, createEarWalk } from './players/earwalk.ts';
+import { nailing } from './players/moves.ts';
 import { createHammering } from './players/hammering.ts';
 import { createSlapping } from './players/slapping.ts';
 import { playerLoader } from './players/rig.ts';
@@ -557,7 +558,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
         grey: player.connected ? undefined : OFFLINE,
         slap: smack?.caught && smack.victim === player.character ? over(hands.get(player.character), smack.caught) : hands.get(player.character) }, now);
       const boarded = state.items?.builds.find((build) => build.id === 'barricade');
-      hammering.follow(player.character, actor.rig, at, boarded?.door, state.closed);
+      hammering.follow(player.character, actor.rig, at, nailing(player, state), now, boarded?.door, state.closed);
       // The thermostat they carry sits between their hands (the red room's code puts it in front of the capsule).
       if (player.carrying === 'thermostat' && player.character !== me && red?.thermostat.visible && actor.rig.holdPoint(held)) {
         red.thermostat.position.set(held.x, held.y - .04, held.z);

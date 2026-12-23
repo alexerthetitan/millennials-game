@@ -14,7 +14,7 @@ import { ACTS, BLOWS } from '../shared/players/acts.ts';
 import { PLAYER_MODELS } from '../shared/players/models.ts';
 import { over } from '../shared/players/catching.ts';
 import { createEarWalk, EAR_LOOP, hips } from '../shared/players/earwalk.ts';
-import { atDoor, HAMMER } from '../shared/players/hammering.ts';
+import { atDoor, drawnFrom, HAMMER } from '../shared/players/hammering.ts';
 import { EARWALK_CLIP, earClip, readClips, type SlapClips } from '../shared/players/slaps.ts';
 import type { SlapPose } from '../shared/players/slapping.ts';
 import type { Player, Snapshot } from '../shared/protocol.ts';
@@ -144,7 +144,7 @@ test('M-072: every blow is heard once, louder for the three full ones, and none 
   const heard = (more: Partial<Player> = {}) => {
     const all: number[] = [];
     for (let tick = 99; tick < 100 + 4 * HZ; tick++) {
-      const at = (n: number) => ({ ...snap(n, {}, { x: 5, z: 2, ...(n >= 100 ? { act: { do: 'hammer', tick: 100, won: true } as const } : {}), ...more }), clothes: [], windows: [], water: [], dark: [] }) as unknown as Snapshot;
+      const at = (n: number) => ({ ...snap(n, {}, { x: 5, z: 2, ...(n >= 101 ? { act: { do: 'hammer', tick: 100, won: true } as const } : {}), ...more }), clothes: [], windows: [], water: [], dark: [] }) as unknown as Snapshot;
       for (const cue of cues(at(tick), at(tick + 1))) if (cue.name === 'hammerBlow') all.push(cue.volume);
     }
     return all;
@@ -152,6 +152,8 @@ test('M-072: every blow is heard once, louder for the three full ones, and none 
   assert.equal(heard().length, BLOWS.length);
   assert.deepEqual(heard().map((v) => v > .3), BLOWS.map(([, force]) => force === 1));
   assert.equal(heard({ held: 'ear' }).length, 0);
+  assert.equal(heard({ connected: false }).length, 0);
+  assert.equal(heard({ hidden: 'bed' } as never).length, 0);
   assert.ok(BLOWS.at(-1)![0] < ACTS.hammer.seconds);
 });
 
@@ -171,7 +173,13 @@ test('M-072: the hammer\'s head is over the nail at every full blow, and there i
   for (const side of [1, -1]) {
     const at = { x: box.x + box.w / 2 + (wide ? 0 : side * .4), z: box.z + box.d / 2 + (wide ? side * .4 : 0), yaw: 0 };
     if (blocked(at, ['kitchen'])) continue;
-    const { back } = atDoor('kitchen', at as never, ['kitchen']);
-    assert.ok(back >= 0 && back <= .5);
+    const place = atDoor('kitchen', at as never, ['kitchen'])!;
+    assert.ok(place.back >= 0 && place.back <= .5);
+    // Straight back from the door, whichever way they look.
+    for (const yaw of [0, 1, 2.5, -2]) {
+      const { x, z } = drawnFrom(place, { ...at, yaw }), to = { x: at.x + x * Math.cos(yaw) + z * Math.sin(yaw), z: at.z - x * Math.sin(yaw) + z * Math.cos(yaw) };
+      assert.ok(Math.hypot(to.x - at.x - Math.sin(place.yaw) * place.back, to.z - at.z - Math.cos(place.yaw) * place.back) < 1e-6);
+      assert.equal(blocked(to, ['kitchen']), false);
+    }
   }
 });

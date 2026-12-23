@@ -19,15 +19,23 @@ export const HAMMER: Record<Character, { axis: V3; centre: V3; face: V3; nail: V
 const PLANK = { w: .7, h: .03, d: .27 };
 /** Free floor in front of them for the crate; they are drawn back from the door for it, this far at most. */
 const REACH = .6, BACK = .5;
+/** The clip has faded this long after its end (ms). */
+const GONE = 500;
 
-/** Where they are drawn from where they stand: straight in front of the door, a little back from it. */
+/** Where they are drawn from where they stand: straight in front of the door (its `yaw`), a little back from it. */
 export function atDoor(door: string, at: Intent, closed: string[]) {
   const it = doors.find((other) => other.id === door);
-  if (!it) return { turn: 0, back: 0 };
+  if (!it) return undefined;
   // From the hall: which side of the door that is, as for the boards (props.ts).
   const plus = DOOR_ROOMS.get(door)![1] === 'hall', yaw = it.box.w > it.box.d ? plus ? 0 : Math.PI : plus ? Math.PI / 2 : -Math.PI / 2;
   const back = Math.max(0, Math.min(BACK, REACH - freeAlong(at, yaw, REACH, closed)));
-  return { turn: Math.atan2(Math.sin(yaw - at.yaw), Math.cos(yaw - at.yaw)), back: back && freeAlong(at, yaw + Math.PI, back, closed) };
+  return { yaw, back: back && freeAlong(at, yaw + Math.PI, back, closed) };
+}
+
+/** That in the frame of somebody who looks to `at.yaw`, whichever way they look meanwhile. */
+export function drawnFrom(place: { yaw: number; back: number }, at: Intent) {
+  const turn = Math.atan2(Math.sin(place.yaw - at.yaw), Math.cos(place.yaw - at.yaw));
+  return { turn, x: Math.sin(turn) * place.back, z: Math.cos(turn) * place.back };
 }
 
 /** One set for the whole flat: there is one barricade. */
@@ -57,7 +65,7 @@ export function createHammering() {
   const plank = mesh(new THREE.BoxGeometry(PLANK.w, PLANK.h, PLANK.d), wood, bench), nail = mesh(new THREE.CylinderGeometry(.003, .003, .03, 6), steel, bench);
   bench.add(crate);
   const x = new THREE.Vector3(), y = new THREE.Vector3(), z = new THREE.Vector3(), basis = new THREE.Matrix4();
-  let holder: PlayerRig | undefined, place = { turn: 0, back: 0 };
+  let holder: PlayerRig | undefined, place: ReturnType<typeof atDoor>, over = 0;
   function put(rig: PlayerRig, who: Character) {
     const hand = rig.root.getObjectByName('RightHand');
     if (!hand) return;
@@ -87,18 +95,21 @@ export function createHammering() {
   return {
     parts: [hammer, bench] as const,
     /** After a body has moved on. `door`: the one with the boards. */
-    follow(who: Character, rig: PlayerRig, at: Intent, door: string | undefined, closed: string[]) {
+    follow(who: Character, rig: PlayerRig, at: Intent, nails: boolean, now: number, door: string | undefined, closed: string[]) {
       const weight = rig.hammering;
       if (rig !== holder) {
-        if (!weight || holder && holder.hammering > weight) return;
+        if (!weight || !nails || holder && holder.hammering > weight) return;
         away();
         put(rig, who);
-        place = door ? atDoor(door, at, closed) : { turn: 0, back: 0 };
+        place = door ? atDoor(door, at, closed) : undefined;
       }
-      if (!weight) { away(); return; }
+      if (nails) over = now;
+      // A body nobody looks at stands still in the middle of its clip: the crate does not wait for it.
+      if (!weight || now - over > GONE) { away(); return; }
       const k = weight * weight * (3 - 2 * weight);
-      rig.root.position.z = place.back * k;
-      rig.root.rotation.y = place.turn * k;
+      const { turn, x, z } = place ? drawnFrom(place, at) : { turn: 0, x: 0, z: 0 };
+      rig.root.position.set(x * k, 0, z * k);
+      rig.root.rotation.y = turn * k;
       hammer.visible = bench.visible = weight > .5;
     },
     away,

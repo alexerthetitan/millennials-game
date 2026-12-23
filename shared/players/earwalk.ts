@@ -70,7 +70,7 @@ export function hips(who: Character, at: { x: number; z: number }, yaw: number, 
 }
 
 export function createEarWalk(clip: (who: Catcher, name: string) => SlapClip | undefined) {
-  let it: { who: Character; t: number; yaw: number; in: number; share: number; aside: number; twist: number; aim?: Space; tight: number; speed: number; x: number; z: number; last: number; off: boolean; waited: number; his?: number; theirs?: number } | undefined;
+  let it: { who: Character; t: number; yaw: number; in: number; share: number; aside: number; twist: number; aim?: Space; space?: Space; tick?: number; tight: number; speed: number; x: number; z: number; last: number; off: boolean; waited: number; his?: number; theirs?: number } | undefined;
   /** The turn to `want`, on round the same side while they themselves turn round to him; once there, the short way. */
   const round = (was: number | undefined, want: number, real: number) => was === undefined || it!.in >= 1 ? wrap(want - real) : was + wrap(want - real - was);
   /** `now`: ms on the round's clock. `at`: where somebody is drawn, undefined when they are not. `from`: the attack that leads to it. */
@@ -102,7 +102,9 @@ export function createEarWalk(clip: (who: Catcher, name: string) => SlapClip | u
     it.waited += dt;
     const on = !!held && (it.off || it.waited > WAIT) && !(sebi.state === 'LockUp' && far > PUSHED);
     it.in = toward(it.in, Number(on), dt / EAR_FADE);
-    const space = room(it.who, sebi, you, it.yaw, state.closed);
+    // Looked at once a tick: it is the dearest part, on a phone in a doorway.
+    if (!it.space || it.tick !== state.tick) { it.space = room(it.who, sebi, you, it.yaw, state.closed); it.tick = state.tick; }
+    const { space } = it;
     if (!it.aim) Object.assign(it, space, { aim: space });
     it.tight = worth(space) < worth(it.aim!) - .01 ? 0 : it.tight + dt;
     // At once into a narrower place, a moment later into a wider one.
@@ -115,6 +117,8 @@ export function createEarWalk(clip: (who: Catcher, name: string) => SlapClip | u
     const aim = it.aim!, inside = hit(it), pace = dt / EAR_FADE * (inside ? 2 : 1), wider = worth(aim) > worth(it);
     const next = { share: toward(it.share, aim.share, pace), aside: toward(it.aside, aim.aside, pace * ASIDE.at(-1)!), twist: toward(it.twist, aim.twist, pace * TWIST.at(-1)!) };
     if (!wider || !hit(next)) Object.assign(it, next);
+    // Against the wall with no way round: back toward their own place.
+    else if (inside) it.share = toward(it.share, 0, pace);
     if (it.in <= 0) {
       if (!held) it = undefined;
       return undefined;
