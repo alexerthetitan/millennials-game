@@ -1,7 +1,8 @@
-// M-031: Sebi's final model (shared/sebi/<tv|phone>/sebi.glb, packed by tools/sebi/pack.mjs). One skinned mesh,
+// M-031, M-070: Sebi's final model (shared/sebi/<tv|phone>/sebi.glb, packed by tools/sebi/pack.mjs). A few skinned meshes,
 // one skeleton, one mixer: the locomotion clips follow his speed and turning, the talk director moves the upper body
 // while a line plays, Rhubarb visemes move the mouth (a loudness-like mouth for lines without cues), expressions
-// per situation, and the possessed look (its own base-colour maps and a glow on the head) from the horror act on.
+// per situation, and the possessed look (its own base-colour maps and a glow in the eyes) from the horror act on; the
+// clothes and forearms follow the pose (driver.ts).
 // The world keeps the capsule until this is in, and for good if it fails to load.
 import * as THREE from 'three';
 import { dress } from '../characters/person.ts';
@@ -12,6 +13,7 @@ import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import type { SlapPose } from '../players/slapping.ts';
 import { groundSpeeds } from './body.ts';
+import { createDriver, type SebiDriver } from './driver.ts';
 import { applyProcedural, driveTalk, evalPlan, planLine, setupTalkActions, turnBone, type Plan, type TalkPhase, type TalkState } from './talk.ts';
 
 export type SebiProfile = 'tv' | 'phone';
@@ -41,14 +43,39 @@ type LineSync = { phase: string; pool?: string; d: number; c: Cue[]; f: number; 
 
 /** M-040: how much of the camera wall's lift is left in a dark room of acts 1-2. */
 const DARK_LIFT = .15;
-/** The camera wall's head lift through its colour, per unit of `lift` (≈ the body's emissive lift at mid light). */
-const HEAD_LIFT = 2.5;
+/** The camera wall's lift of his skin through its colour, per unit of `lift` (≈ the clothes' emissive lift at mid light). */
+const SKIN_LIFT = 5;
+/** M-070: every material of the model by its name. `map`: its possessed picture. `skin`: the camera wall lifts it through
+ *  its colour, all four alike (or the face has another tone than the neck, the hand than the forearm). `face`: the face
+ *  code's shapes are its own; the clothes' belong to driver.ts. `inside`: casts no shadow. */
+interface Part { map?: PossessedMap; skin?: true; face?: true; inside?: true }
+const POSSESSED = ['body', 'head', 'face', 'forearm', 'hands', 'eyes', 'mouth', 'glow'] as const;
+type PossessedMap = typeof POSSESSED[number];
+const PARTS: Record<string, Part> = {
+  M12_Linen_Body: { map: 'body' },
+  SV3_Head: { map: 'head', skin: true },
+  SV3_Face: { map: 'face', skin: true, face: true },
+  M13_Hands_Tripo: { map: 'forearm', skin: true },
+  Hands_B: { map: 'hands', skin: true },
+  SV2_Eye: { map: 'eyes', inside: true },
+  SV3_Mouth: { map: 'mouth', face: true, inside: true },
+  // The lashes: soft edges, so no shadow of theirs either.
+  SV2_Short: { face: true, inside: true },
+};
+/** Their emissive slot holds the glow. */
+const EYES = 'SV2_Eye';
+/** The meshes whose shapes are the face's. */
+export const isFace = (mesh: THREE.Mesh) => !!PARTS[(mesh.material as THREE.Material).name]?.face;
+/** What stays of him when his eyes are the camera (the win scene). */
+export const isBody = (mesh: THREE.Mesh) => ['body', 'forearm', 'hands'].includes(PARTS[(mesh.material as THREE.Material).name]?.map ?? '');
+/** M-070: how far his lip goes up when he yells. */
+const SNARL = .25;
 const VISEME_NAMES = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'X'].map((v) => [v, 'viseme_' + v] as const);
 const LOCOMOTION = ['Idle01', 'Walk', 'Run', 'Sprint', 'TurnLeft', 'TurnRight'] as const;
 type Gait = typeof LOCOMOTION[number];
 
 const glb = (profile: SebiProfile) => new URL(`./${profile}/sebi.glb`, import.meta.url).href;
-const possessedMap = (profile: SebiProfile, name: string) => new URL(`./${profile}/possessed-${name}.ktx2`, import.meta.url).href;
+const possessedMap = (profile: SebiProfile, name: PossessedMap) => new URL(`./${profile}/possessed-${name}.ktx2`, import.meta.url).href;
 const syncUrl = { normal: new URL('./lipsync-normal.json', import.meta.url).href, horror: new URL('./lipsync-horror.json', import.meta.url).href };
 const syncs: Partial<Record<'normal' | 'horror', Promise<Record<string, LineSync>>>> = {};
 export const lipsync = (variant: 'normal' | 'horror') =>
@@ -64,7 +91,7 @@ export function prefetchSebi(profile: SebiProfile) {
     got.catch(() => bytes.delete(profile));
     bytes.set(profile, got);
     // The possessed maps too, into the browser's cache (the model loads them right after the mesh).
-    for (const name of ['body', 'head', 'hands', 'glow']) void fetch(possessedMap(profile, name)).catch(() => {});
+    for (const name of POSSESSED) void fetch(possessedMap(profile, name)).catch(() => {});
   }
   return got;
 }
@@ -84,8 +111,9 @@ export interface SebiRig {
   hush(): void;
   possess(on: boolean): void;
   /** M-037: hands the model to the win scene, which poses it itself from then on: clips stopped, face at rest, his own
-   *  colours with no camera lift. Only possess() and dispose() may be used after it. */
-  puppet(): { model: THREE.Object3D; mixer: THREE.AnimationMixer; clips: THREE.AnimationClip[] };
+   *  colours with no camera lift. Only possess() and dispose() may be used after it. `settle`:
+   *  once he is posed, every frame (driver.ts). */
+  puppet(): { model: THREE.Object3D; mixer: THREE.AnimationMixer; clips: THREE.AnimationClip[]; settle: SebiDriver };
   /** The possessed look's maps (uploaded ahead by the world's prepare, so the flip does not upload them). */
   textures: THREE.Texture[];
   dispose(): void;
@@ -101,6 +129,8 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   const model = gltf.scene;
   const root = new THREE.Group();
   root.name = 'sebi-model';
+  // In the rest pose still.
+  const settle = createDriver(model);
   // glTF faces +z; the game's actors face -z.
   model.rotation.y = Math.PI;
   root.add(model);
@@ -110,15 +140,16 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
     const mesh = o as THREE.SkinnedMesh;
     if (mesh.isMesh) {
       const material = mesh.material as THREE.MeshStandardMaterial;
-      // The mouth's insides (teeth, tongue, lips' inner side) never show in a shadow.
-      const inside = /^Sebi_(Mouth|Teeth|Tongue|Lip)/.test(material.name);
-      mesh.castShadow = !inside;
-      if (inside) mesh.userData.noCast = true;
+      const part = PARTS[material.name];
+      if (!part) console.warn(`sebi: a material nobody knows, ${material.name}`);
+      mesh.castShadow = !part?.inside;
+      if (part?.inside) mesh.userData.noCast = true;
+      // The lashes: one pass (both sides of a see-through mesh would be drawn in two, with a change of shader each).
+      material.forceSinglePass = true;
       // The skinned bounds lag the pose (a raised arm, the ceiling): never culled by a stale box. (The TV draws him
       // only in his room's feed anyway: the world hides his group in the others.)
       mesh.frustumCulled = false;
       meshes.push(mesh);
-      if (material.name.startsWith('Sebi_Mouth')) material.side = THREE.DoubleSide;
     }
     if ((o as THREE.Bone).isBone) bones[o.name] = o as THREE.Bone;
   });
@@ -148,7 +179,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   const talk = setupTalkActions(mixer, clips);
 
   // Face: morph weights eased toward targets.
-  const morphs = meshes.filter((m) => m.morphTargetDictionary);
+  const morphs = meshes.filter((m) => m.morphTargetDictionary && isFace(m));
   const weights = new Map<string, number>();
   const targets = new Map<string, number>();
   const setTarget = (name: string, value: number) => targets.set(name, value);
@@ -210,10 +241,10 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   /** Dev: when each line's mouth was timed from (the snapshot's guess, then the voice's real start). */
   const starts: number[] = [];
 
-  // The possessed look: the body, head and hand base-colour maps swapped (the normal maps and the mouth stay) and a
-  // glow on the head. Loaded with the model, and swapped on the same materials: the head carries the glow map from the
-  // start at zero strength, so the flip changes textures and a colour, never a shader (no compile mid-round).
-  const materials = meshes.map((m) => m.material as THREE.MeshStandardMaterial);
+  // The possessed look: every base-colour map swapped (the normal and roughness maps stay) and a glow in the eyes. Loaded
+  // with the model, and swapped on the same materials: the eyes carry the glow map from the start at zero strength, so
+  // the flip changes textures and a colour, never a shader (no compile mid-round).
+  const materials = [...new Set(meshes.map((m) => m.material as THREE.MeshStandardMaterial))];
   const looks = new Map<THREE.MeshStandardMaterial, { normal: THREE.Texture | null; possessed: THREE.Texture }>();
   const extraMaps: THREE.Texture[] = [];
   let glowMaterial: THREE.MeshStandardMaterial | undefined;
@@ -228,23 +259,23 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       m.map = possessed ? look.possessed : look.normal;
       m.color.copy(m.userData.base as THREE.Color).multiplyScalar(level);
       if (m === glowMaterial) {
-        // The head's emissive slot always holds the glow map (WebGPU kept the old texture bound when the slot was
-        // swapped at the flip: the face glowed white). ×2.5 the export's glow when possessed: the eyes must read on
-        // a camera tile. The camera wall's lift goes into the head's colour instead.
+        // The eyes' emissive slot always holds the glow map (WebGPU kept the old texture bound when a slot was swapped at
+        // the flip). ×2.5 the export's glow when possessed: the eyes must read on a camera tile, and the camera wall
+        // (lift) more: its tiles are small and the ceiling zoom is an upscaled tile.
         m.emissiveMap = glowMap!;
-        // The camera wall (lift) more: its tiles are small and the ceiling zoom is an upscaled tile.
         m.emissive.setScalar(possessed ? (lift ? 12 : 2.5) : 0);
-        if (raise) m.color.multiplyScalar(1 + HEAD_LIFT * raise);
-      } else if (lift) {
+        if (raise) m.color.multiplyScalar(1 + SKIN_LIFT * raise);
+      } else if (PARTS[m.name]?.skin) {
+        if (raise) m.color.multiplyScalar(1 + SKIN_LIFT * raise);
+      } else if (lift && m.name !== 'SV3_Mouth') {
         m.emissiveMap = m.map;
         m.emissive.setScalar(raise * level);
       }
     }
   }
   try {
-    const [body, head, hands, glow] = await Promise.all(['body', 'head', 'hands', 'glow'].map((name) =>
-      ktx2.loadAsync(possessedMap(profile, name))));
-    for (const t of [body, head, hands, glow]) { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; extraMaps.push(t); }
+    const maps = new Map(await Promise.all(POSSESSED.map(async (name) => [name, await ktx2.loadAsync(possessedMap(profile, name))] as const)));
+    for (const t of maps.values()) { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; extraMaps.push(t); }
     // The glTF maps' sampler (repeat, filters) on the swapped-in maps: a different one would change the WebGPU
     // pipeline's key at the flip (a build mid-round) and clamp the UVs on WebGL.
     const like = (to: THREE.Texture, from: THREE.Texture | null) => {
@@ -253,11 +284,11 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       to.anisotropy = from.anisotropy; to.channel = from.channel;
     };
     for (const m of materials) {
-      const map = /Body/.test(m.name) ? body : /Head/.test(m.name) ? head : /Hands/.test(m.name) ? hands : undefined;
+      const name = PARTS[m.name]?.map, map = name && maps.get(name);
       if (!map) continue;
       like(map, m.map);
       looks.set(m, { normal: m.map, possessed: map });
-      if (/Head/.test(m.name)) { like(glow, m.map); glowMap = glow; glowMaterial = m; }
+      if (m.name === EYES) { glowMap = maps.get('glow')!; like(glowMap, m.map); glowMaterial = m; }
     }
   } catch (error) {
     console.warn('sebi: possessed maps failed (he stays as he is in the horror act)', error);
@@ -265,8 +296,8 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   // Every texture is made: the loader's transcoder workers go (one pool a round otherwise).
   ktx2.dispose();
   for (const m of materials) m.userData.base = m.color.clone();
-  // Body, head and hands without the possessed maps (they failed): still lifted on the camera wall.
-  if (!looks.size) for (const m of materials) if (/Body|Head|Hands/.test(m.name)) looks.set(m, { normal: m.map, possessed: m.map! });
+  // Without the possessed maps (they failed): still lifted on the camera wall.
+  if (!looks.size) for (const m of materials) if (PARTS[m.name]?.map) looks.set(m, { normal: m.map, possessed: m.map! });
   paint();
   for (const m of looks.keys()) m.needsUpdate = true;
 
@@ -341,6 +372,8 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       }
       // M-061: his slap over all of that; the ear's arm is there already when it fades.
       if (look.slap) overlay(look.slap);
+      // The clothes and the forearms, to the pose as it is now.
+      settle();
       // Mouth: the cue at this moment; a line with no cues opens and closes on a rough syllable rhythm.
       let shape = 'X';
       if (cues && now < lineEnd) {
@@ -357,6 +390,8 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       setTarget('brows_angry', !stare && mood === 'annoyed' ? .7 : 0);
       setTarget('frown', !stare && mood === 'annoyed' ? .5 : 0);
       setTarget('eyes_wide', stare ? .4 : 0);
+      // A lecture's loud syllables: his lip goes up a little.
+      setTarget('snarl', !stare && mood === 'annoyed' && state ? SNARL * THREE.MathUtils.smoothstep(state.loud, .55, .9) : 0);
       // Blinks: the director's during a line, otherwise every 2.5–6.5 s (rarely when possessed).
       let blink = 0;
       if (state) blink = state.blink;
@@ -425,17 +460,17 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       mixer.stopAllAction();
       for (const mesh of morphs) mesh.morphTargetInfluences!.fill(0);
       model.rotation.y = 0;
-      return { model, mixer, clips };
+      return { model, mixer, clips, settle };
     },
     textures: extraMaps,
     dispose() {
       mixer.stopAllAction();
       mixer.uncacheRoot(model);
-      meshes[0]?.skeleton.dispose();
+      for (const skeleton of new Set(meshes.map((m) => m.skeleton))) skeleton.dispose();
       for (const map of extraMaps) map.dispose();
       for (const mesh of meshes) mesh.geometry.dispose();
       for (const m of materials) {
-        for (const map of [m.map, m.normalMap, m.emissiveMap]) map?.dispose();
+        for (const map of [m.map, m.normalMap, m.roughnessMap, m.emissiveMap]) map?.dispose();
         m.dispose();
       }
       for (const [, look] of looks) { look.normal?.dispose(); look.possessed.dispose(); }
@@ -443,7 +478,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   };
   // Dev builds: the live rig for the test scripts (gait weights, morphs, talk).
   if (import.meta.env?.DEV) (globalThis as { __sebiCount?: number }).__sebiCount = ((globalThis as { __sebiCount?: number }).__sebiCount ?? 0) + 1;
-  if (import.meta.env?.DEV) (globalThis as { __sebi?: unknown }).__sebi = { rig, mixer, actions, blend, weights, natural, talk, bones,
+  if (import.meta.env?.DEV) (globalThis as { __sebi?: unknown }).__sebi = { rig, mixer, clips, actions, blend, weights, natural, talk, bones,
     get look() { return lastLook; }, get poses() { return { carryW, earW, ceilingW, cowerW, listenW }; }, get line() { return { cues, planStart, lineEnd, talking: !!plan, variant: variantNow, starts }; } };
   return rig;
 }

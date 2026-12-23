@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import type { Character } from '../../shared/constants.ts';
 import type { createWorld } from '../../shared/world.ts';
 import type { Cast } from './cast.ts';
+import { isBody, isFace } from '../../shared/sebi/rig.ts';
 import { Puppet } from './puppet.ts';
 import { dropScore, playScore } from './score.ts';
 import { pose, type Stage } from './shots.ts';
@@ -37,8 +38,7 @@ export function playScene(panel: HTMLElement, screen: Screen, people: ReturnType
   for (const [character, puppet] of people.players) puppet.root.visible = who.includes(character);
   people.stage.add(sebi.root);
   scene.add(people.stage);
-  const faces = sebi.meshes.filter((mesh) => mesh.morphTargetDictionary);
-  const body = (mesh: THREE.Mesh) => /Body|Hands/.test((mesh.material as THREE.Material).name);
+  const faces = sebi.meshes.filter((mesh) => mesh.morphTargetDictionary && isFace(mesh));
   const stage: Stage = {
     cast: who, camera, calm, spared, wake: people.wake, sebi, adita: people.adita, props: people.props,
     players: new Map([...people.players].filter(([character]) => who.includes(character))),
@@ -52,7 +52,7 @@ export function playScene(panel: HTMLElement, screen: Screen, people: ReturnType
       if (t < 0 || t > line.d) return {};
       return { ['viseme_' + (line.c.findLast(([at]) => at <= t)?.[1] ?? 'X')]: 1 };
     },
-    headless(on) { for (const mesh of sebi.meshes) mesh.visible = !on || body(mesh); },
+    headless(on) { for (const mesh of sebi.meshes) mesh.visible = !on || isBody(mesh); },
   };
   panel.append(screen.canvas);
   const titles = createTitles(panel, people.wake && { spared, calm });
@@ -109,6 +109,8 @@ export function playScene(panel: HTMLElement, screen: Screen, people: ReturnType
         screen.canvas.dataset.t = t.toFixed(2);
       }
       pose(stage, t);
+      // His shirt and shorts to that pose.
+      set.sebi.settle();
       titles.at(t);
       if (wakes && !spared && !scared && t >= CREDITS_AT + SCARE_AT.from) { scared = true; onScare?.(); }
     } catch (error) { fail(error); }

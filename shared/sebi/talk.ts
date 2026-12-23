@@ -59,11 +59,13 @@ const smooth = (x: number) => { x = clamp(x); return x * x * (3 - 2 * x); };
 
 type Chunk = { clip: string; start: number; end: number; offset: number; speed: number; xfade: number; l: number; r: number;
   g: number; tw: number; hw: number; loop: boolean };
-export type Plan = { dur: number; fps: number; arm: number[]; chunks: Chunk[]; nods: { t: number; pitch: number; roll: number; yaw: number }[];
+export type Plan = { dur: number; fps: number; env: number[]; arm: number[]; chunks: Chunk[]; nods: { t: number; pitch: number; roll: number; yaw: number }[];
   glances: { t: number; hold: number; yaw: number; pitch: number }[]; blinks: number[]; drift: number; slow: boolean; gain: number;
   breath: number; ph: number[] };
 export type TalkState = { chunks: { clip: string; time: number; weight: number; l: number; r: number; tw: number; hw: number }[];
-  armW: number; head: { pitch: number; roll: number; yaw: number }; eye: { yaw: number; pitch: number }; chest: number; blink: number };
+  armW: number; head: { pitch: number; roll: number; yaw: number }; eye: { yaw: number; pitch: number }; chest: number; blink: number;
+  /** The voice's loudness now, 0 to 1. */
+  loud: number };
 
 export function planLine({ env, fps = 30, phase = 'comedy', seed = 1, clipLen }:
   { env: number[]; fps?: number; phase?: TalkPhase; seed?: number; clipLen: Record<string, number> }): Plan {
@@ -122,7 +124,7 @@ export function planLine({ env, fps = 30, phase = 'comedy', seed = 1, clipLen }:
   for (let b = rr(.4, 1.5); b < dur + 2; b += rr(st.blinkGap[0], st.blinkGap[1])) blinks.push(b);
   for (const c of chunks) if (R() < .25 && c.start > 0 && c.start < dur) blinks.push(c.start + .05);
   blinks.sort((a, b) => a - b);
-  return { dur, fps, arm, chunks, nods, glances, blinks, drift: st.drift, slow: !!st.slow, gain: st.arm, breath: st.breath,
+  return { dur, fps, env, arm, chunks, nods, glances, blinks, drift: st.drift, slow: !!st.slow, gain: st.arm, breath: st.breath,
     ph: [R() * 6.28, R() * 6.28, R() * 6.28] };
 }
 
@@ -163,7 +165,8 @@ export function evalPlan(p: Plan, t: number): TalkState {
     if (d >= 0 && d < .07) blink = d / .07;
     else if (d >= .07 && d < .2) blink = Math.max(blink, 1 - (d - .07) / .13);
   }
-  return { chunks, armW, head: { pitch, roll, yaw }, eye: { yaw: ey, pitch: ep }, chest: -.9 * p.breath * Math.sin(6.283 * t / 3.8), blink };
+  return { chunks, armW, head: { pitch, roll, yaw }, eye: { yaw: ey, pitch: ep }, chest: -.9 * p.breath * Math.sin(6.283 * t / 3.8), blink,
+    loud: t < 0 || t > p.dur ? 0 : p.env[fi] ?? 0 };
 }
 
 type Part = 't' | 'l' | 'r' | 'h';
