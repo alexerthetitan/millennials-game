@@ -1,7 +1,7 @@
-# Run (2026-12-23): night/horror joined into main · merged, checks still running
+# Run (2026-12-23): night/horror joined into main · DONE
 Not pushed. `main` before it: tag `main-before-horror-2026-12-23`; branch night/horror is kept. Choices: docs/DECISIONS.md, "Joining M-033 and M-070". Report: vault Codex/Reports/Join horror into main - report.md.
 - shared/sebi/rig.ts has both sides: `blood` in PARTS, `soakedPart()`. Blood pictures for M-070's Sebi: tools/blender/sebi_blood.py, shared/sebi/{tv,phone}/blood.webp. shared/sebi/double.ts runs driver.ts.
-- Still to do: diff review, bot rounds, TV scares and win scene pictures, one perf pass, report and vault notes.
+- Merge bdb0670, fixes after the review e3b28b8. Checked: 80 bot rounds, all scares, silhouette, win scene and catch slap on real pages, one perf pass (`logs/join/perf.sh`, results logs/join/perf-*.txt). Nothing to resume.
 
 # Run (2026-12-23): M-070 Sebi's final model · DONE
 Card: vault Handoff/Task 70 - Sebi final head in game.md. Base commit 8a6d794. Not pushed. Report: vault Codex/Reports/M-070 - report.md. Choices: docs/DECISIONS.md, M-070. `logs/m070/c.sh "message"` checks and commits.
