@@ -124,7 +124,9 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
   /** `by`: the light that is on it. */
   function hallMaterial(options: THREE.MeshBasicMaterialParameters, by = LAMP) {
     const eyes = phone && eyesKit();
-    if (eyes) return eyes.plain({ side: THREE.DoubleSide, ...options }, () => by.value * .62);
+    // As bright as on the phones, where the lamp below has not reached the paint since M-055 (its patch no longer finds its line in
+    // torchPatch): `() => by.value * .62` here once it does again.
+    if (eyes) return eyes.plain({ side: THREE.DoubleSide, ...options }, () => 1);
     const material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, ...options });
     if (phone) {
       material.onBeforeCompile = (shader) => {

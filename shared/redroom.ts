@@ -169,7 +169,8 @@ function feed(c: CanvasRenderingContext2D) {
 /** Lit only by the torch on phones (like the rest of the dark flat); a dim picture of itself on the TV. */
 export function prop(options: THREE.MeshBasicMaterialParameters, phone: boolean, glow = .16) {
   const eyes = phone && eyesKit();
-  if (eyes) return eyes.plain(options, () => glow);
+  // As bright as on the phones, whose `glow` has the same fault as the stairwell's lamp (stairwell.ts hallMaterial).
+  if (eyes) return eyes.plain(options, () => 1);
   const material = new THREE.MeshBasicMaterial(options);
   if (phone) {
     material.onBeforeCompile = (shader) => {
