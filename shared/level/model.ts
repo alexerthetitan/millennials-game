@@ -29,7 +29,7 @@ export type Profile = 'tv' | 'phone';
 /** The TV draws with WebGL 2 or WebGPU (M-021 step 5); the phones with WebGL. */
 export type ThreeRenderer = THREE.WebGLRenderer | WebGPURenderer;
 
-/** TV on WebGPU (host/gpu/kit.ts): node materials for the apartment and the capture tools for the probes. Injected,
+/** TV on WebGPU (shared/gpu/kit.ts): node materials for the apartment and the capture tools for the probes. Injected,
  *  so this file never imports three/webgpu (the phones load it too). The node materials keep MeshStandardMaterial's
  *  property names (color, lightMap, emissiveIntensity, envMapIntensity...), which is all this file touches. */
 export interface TvKit {
@@ -168,7 +168,7 @@ export async function prefetchApartment(sources: Sources, progress: (done: numbe
  *  throwaway WebGL context only tells the KTX2 decoder which formats this GPU reads; nothing is uploaded with it. */
 const ahead = new Map<string, { model: Promise<ApartmentModel>; progress: (done: number) => void }>();
 
-export function preloadApartment(profile: Profile, sources: Sources, progress: (done: number) => void) {
+export function preloadApartment(profile: Profile, sources: Sources, progress: (done: number) => void, { kit, eyes = false }: { kit?: TvKit; eyes?: boolean } = {}) {
   const known = ahead.get(sources.glb);
   if (known) { known.progress = progress; return known.model; }
   let probe: THREE.WebGLRenderer;
@@ -178,7 +178,7 @@ export function preloadApartment(profile: Profile, sources: Sources, progress: (
     return Promise.reject(error);
   }
   const entry = { progress, model: Promise.resolve(undefined as unknown as ApartmentModel) };
-  entry.model = loadApartment(profile, sources, probe, (done) => entry.progress(done)).finally(() => {
+  entry.model = loadApartment(profile, sources, probe, (done) => entry.progress(done), kit, { eyes }).finally(() => {
     probe.dispose();
     probe.forceContextLoss();
   });
@@ -434,6 +434,38 @@ function leafOnly(material: THREE.MeshStandardMaterial, door: DoorLight) {
     onDoor(shader, door);
   };
   material.customProgramCacheKey = () => 'door-leaf';
+}
+
+/** M-062: a laptop player's detailed flat. The phones' torch (torchPatch) on the lit materials, term for term, so it shows as
+ *  far and as much; here it also finds the relief of the normal maps, and shines back from what is smooth. The fill light
+ *  (world.ts: for people and things) stays off the flat, whose light is baked. */
+function byTorch(material: THREE.MeshStandardMaterial) {
+  const before = material.onBeforeCompile, key = Object.hasOwn(material, 'customProgramCacheKey') ? material.customProgramCacheKey() : 'plain';
+  const put = (text: string, at: string, by: string) => {
+    if (!text.includes(at)) throw new Error(`model: no ${at}`);
+    return text.replace(at, by);
+  };
+  material.onBeforeCompile = (shader, renderer) => {
+    before.call(material, shader, renderer);
+    Object.assign(shader.uniforms, { torch: TORCH, afterglow: AFTERGLOW, torchTint: TORCH_TINT, wet: WET });
+    let out = shader.fragmentShader.replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin);
+    const sun = 'getDirectionalLightInfo( directionalLight, directLight );', sky = 'irradiance += getHemisphereLightIrradiance(';
+    out = put(out, sun, `${sun}\n\t\tdirectLight.color = vec3( 0.0 );`);
+    out = put(out, sky, 'irradiance += 0.0 * getHemisphereLightIrradiance(');
+    out = put(out, '#include <common>', `#include <common>\nuniform float torch;\nuniform float afterglow;\nuniform vec3 torchTint;\n${TORCH_SHINE}`);
+    shader.fragmentShader = put(out, '#include <opaque_fragment>', `if ( torch + afterglow > 0.0 ) {
+		vec3 torchAt = - vViewPosition, torchTo = normalize( vViewPosition );
+		float torchDistance = length( torchAt );
+		float torchBeam = smoothstep( 0.78, 0.96, torchTo.z ) / ( 1.0 + 0.2 * torchDistance * torchDistance );
+		torchBeam *= mix( 0.42, 1.0, smoothstep( 0.3, 1.6, torchDistance ) );
+		float relief = clamp( ( dot( normal, torchTo ) + 0.3 ) / ( max( dot( nonPerturbedNormal, torchTo ), 0.0 ) + 0.3 ), 0.6, 1.4 );
+		outgoingLight += diffuseColor.rgb * relief * ( torch * ( torchBeam * ( 1.35 - 0.4 * wet ) + wet * 0.035 / ( 1.0 + 0.5 * torchDistance * torchDistance ) ) + afterglow * ( 1.0 - smoothstep( 0.3, 1.9, torchDistance ) ) ) * torchTint;
+		if ( wet > 0.0 ) outgoingLight += torchTint * torch * torchBeam * wet * 0.7 * ( 1.0 - smoothstep( 0.4, 0.62, roughnessFactor ) )
+			* torchShine( torchAt, normal, clamp( roughnessFactor * 2.0, 0.22, 0.7 ) );
+	}
+	#include <opaque_fragment>`);
+  };
+  material.customProgramCacheKey = () => key + '-torch';
 }
 
 const GLOSSY_ROUGHNESS = .45;
@@ -820,7 +852,7 @@ export function hangBalcony(root: THREE.Object3D) {
 /** `editable` (the F2 editor, dev only): pieces stay apart (no per-room merge) and hidden ones stay loaded, so the
  *  editor can move and show them. */
 export async function loadApartment(profile: Profile, sources: Sources, renderer: ThreeRenderer,
-  progress: (done: number) => void = () => {}, kit?: TvKit, { editable = false } = {}): Promise<ApartmentModel> {
+  progress: (done: number) => void = () => {}, kit?: TvKit, { editable = false, eyes = false } = {}): Promise<ApartmentModel> {
   const ktx2 = new KTX2Loader().setTranscoderPath(sources.transcoder).detectSupport(renderer);
   const loader = new GLTFLoader().setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder);
   // Download weights: the GLB, then the lightmaps (all rooms, both states, so a switch never waits).
@@ -918,6 +950,7 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
       // node material does the same in its own lighting.
       if (room && !kit) bakedOnly(material, room, between);
       else if (!kit && between) leafOnly(material, between);
+      if (eyes && !kit) byTorch(material);
     }
     const gloss = profile === 'phone' && lightRoom ? phoneGloss(sourceMaterial) : undefined;
     if (material instanceof THREE.MeshBasicMaterial) {
@@ -1201,6 +1234,7 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     if (probes) {
       // Drop the old cubes from every material first: the captures must not read them.
       for (const { material } of phoneGlossy) material.envMap = null;
+      for (const material of [...[...byRoom.values()].flat(), ...unbaked.map((it) => it.material)]) if (isStandard(material)) material.envMap = null;
       // After a lost context the old cubes are already gone with it: deleting them again only fills the console.
       if (!again) probes.dispose();
       probes = undefined;
@@ -1212,6 +1246,10 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     // The torch on the cameras is not a part of the room either.
     const bounce = BOUNCE.level.value;
     BOUNCE.level.value = 0;
+    // Nor the player's: in the horror act (a phone that joins late, a restored context) every cube face would get its own
+    // beam and the gloss would reflect a lit room.
+    const torch = TORCH.value, after = AFTERGLOW.value;
+    TORCH.value = AFTERGLOW.value = 0;
     const view = sheets?.visible ?? false, late = VIEW_NIGHT.value > 0, plain = oldLook();
     const stage = (state: ProbeState, all: readonly string[], byNight = false) => {
       const dark = state === 'off' ? all : [];
@@ -1223,10 +1261,6 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     setLook(false, []);
     try {
       if (profile === 'phone') {
-        // The probes hold the rooms, not the player's torch: in the horror act (a phone that joins late, a restored
-        // context) every cube face would get its own beam and the gloss would reflect a lit room.
-        const torch = TORCH.value;
-        TORCH.value = 0;
         // Phones: the rooms as the phone draws them (MeshBasic + lightmaps), no studio light. Nothing has an envMap
         // yet, so nothing reflects while the probes are taken.
         // Only rooms with something glossy need a probe; each capture draws only what its room can see.
@@ -1248,7 +1282,6 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
         setOldLook(plain);
         setLook(look.horror, look.dark, look.night);
         setDark(keep);
-        TORCH.value = torch;
         return;
       }
       // Nothing reflects while the probes are taken: the studio's highlights would come back through them.
@@ -1277,6 +1310,8 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
       setLook(look.horror, look.dark, look.night);
       showView(view, late);
       BOUNCE.level.value = bounce;
+      TORCH.value = torch;
+      AFTERGLOW.value = after;
     }
   }
 

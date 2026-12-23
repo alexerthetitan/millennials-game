@@ -80,7 +80,7 @@ export function boxProject(shader: THREE.WebGLProgramParametersWithUniforms, box
 }
 
 /** What a probe capture needs from the renderer: WebGL's classes by default, WebGPU's from the TV's kit
- *  (host/gpu/kit.ts), so this file never imports three/webgpu (the phones load it too). */
+ *  (shared/gpu/kit.ts), so this file never imports three/webgpu (the phones load it too). */
 export interface ProbeTools {
   /** Cube size in pixels (PROBE_SIZE if not given). */
   size?: number;

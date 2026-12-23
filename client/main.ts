@@ -11,6 +11,9 @@ import { play } from './play.ts';
 import { keepAwake } from './awake.ts';
 import { helpButton, helpSheet, setCalm, setPages, type Sheet } from './help.ts';
 import { device, force, forced, watchInput } from './device.ts';
+import { closeGpu, decideAgain, failed, gpu as gpuNow, gpuKnown, graphics, openGpu } from './graphics.ts';
+import type { Eyes } from '../shared/gpu/eyes.ts';
+import { buildAhead, dropStage, hasStage, staleStage } from './stage.ts';
 import { app, avatar, brandLogo, chevron } from '../shared/lobby.ts';
 import { CHARACTERS, COLORS, type Character } from '../shared/constants.ts';
 import type { Snapshot } from '../shared/protocol.ts';
@@ -22,6 +25,9 @@ import { howTo } from '../shared/howto.ts';
 import { itemIcons } from '../shared/items/models.ts';
 import { apartmentSources } from '../shared/level/sources.ts';
 import { useLayout } from '../shared/level/layout.ts';
+
+/** The longest a laptop's shaders may hold the loading screen; then they go on behind the round's own bar. */
+const STAGE_MS = 60000;
 
 app.innerHTML = `<section class="phone"><img class="brand" alt=""><div id="panel"></div><p role="alert" id="error"></p></section>`;
 setupInstall(app.querySelector('.phone')!);
@@ -165,23 +171,44 @@ connect((socket) => {
       const press = button;
       press.onclick = () => { pressed = true; paint(); socket.emit('ready'); };
     }
-    const sources = apartmentSources('phone');
     if (!loaded) {
+      if (decideAgain() || staleStage(state, character)) { dropPreloaded(); dropStage(); closeGpu(); }
+      const full = graphics() === 'full', files = full ? 'tv' : 'phone', sources = apartmentSources(files);
       percent = 0;
       pressed = false;
       const mine = ++generation;
       // The bag's pictures are drawn here too, not in the round's first second.
-      void itemIcons();
+      void itemIcons(files);
       // M-031: Sebi's model downloads on the loading screen too.
-      void prefetchSebi('phone').catch(() => {});
+      void prefetchSebi(files).catch(() => {});
       // M-038: and the players', their own too (the bathroom mirrors).
-      for (const player of state.players) void prefetchPlayer(player.character, 'phone').catch(() => {});
+      for (const player of state.players) void prefetchPlayer(player.character, files).catch(() => {});
       // No packed flat (a dev checkout): nothing to wait for. A failed load lights the button too (the round keeps
       // the blockout, as before). Back to the lobby and START again: the same load carries on (preloadApartment
       // hands it back with this screen's progress).
-      loaded = sources ? preloadApartment('phone', sources, (done) => {
-        if (mine === generation) { percent = Math.min(99, Math.round(done * 100)); paint(); }
-      }).catch((e: unknown) => console.warn('apartment: preload failed', e)) : Promise.resolve();
+      const progress = (done: number) => { if (mine === generation) { percent = Math.min(99, Math.round(done * 100)); paint(); } };
+      // How long a laptop's shaders take nobody can say: the bar slows down towards the end, and never holds the room for good.
+      const build = (eyes: Eyes) => {
+        const from = performance.now(), creep = setInterval(() => progress(1 - .6 * Math.exp((from - performance.now()) / 9000)), 250);
+        return Promise.race([buildAhead(eyes, state, character).ready, new Promise((done) => setTimeout(done, STAGE_MS))]).finally(() => clearInterval(creep));
+      };
+      loaded = sources ? openGpu().then((gpu) => {
+        if (gpu === 'closed') return;
+        if (gpu && gpu === gpuNow() && hasStage(gpu)) return build(gpu);
+        return preloadApartment(files, sources, (done) => progress(gpu ? done * .4 : done), { eyes: full, kit: gpu?.kit }).then(() => {
+          // Left meanwhile, started again (that loading builds it, for whoever plays now), or in the round already.
+          if (gpu && gpu === gpuNow() && mine === generation && !receive) return build(gpu);
+        });
+      }).catch((e: unknown) => {
+        console.warn('apartment: preload failed', e);
+        // M-062: the detailed files did not come: the light ones, before the round starts.
+        const light = full && mine === generation ? apartmentSources('phone') : undefined;
+        if (!light) return;
+        failed();
+        dropStage();
+        closeGpu();
+        return Promise.all([preloadApartment('phone', light, progress), prefetchSebi('phone'), ...state.players.map((p) => prefetchPlayer(p.character, 'phone'))]).catch((again: unknown) => console.warn('apartment: preload failed', again));
+      }) : Promise.resolve();
       void loaded.then(() => { if (mine === generation) { percent = 100; paint(); socket.emit('loaded'); } });
     }
     // A READY the server has not got (a reconnect lost it): said again on every such state (it ignores repeats).
@@ -205,10 +232,13 @@ connect((socket) => {
   function quit() {
     socket.emit('quit');
     awake.stop();
+    coming = undefined;
     receive?.dispose();
     receive = undefined;
     sober();
     dropPreloaded();
+    dropStage();
+    closeGpu();
     generation++;
     loaded = undefined;
     saved.forget();
@@ -259,6 +289,14 @@ connect((socket) => {
   socket.on('layout', (layout) => {
     if (useLayout(layout) && receive) location.reload();
   });
+  /** The newest state of a round this page is still getting ready for. */
+  let coming: Snapshot | undefined;
+  function begin(state: Snapshot, who: Character) {
+    socket.emit('device', device());
+    lobbyHelp?.close();
+    adita ??= createAditaShow({ profile: graphics() === 'full' ? 'tv' : 'phone', phone: true, tell: (ready) => socket.emit('adita', ready) });
+    receive = play(app, socket, who, state, device(), quit, adita, graphics() === 'full');
+  }
   // The round stands still: the TV paused it (M-046), or is in the F2 editor. Nothing under this takes a tap meanwhile.
   const pause = document.createElement('div');
   pause.className = 'paused';
@@ -287,13 +325,14 @@ connect((socket) => {
     if (state.phase === 'playing') {
       if (!me) { app.innerHTML = `<h1>${ro.errors.started}</h1>`; return; }
       if (!receive) {
-        socket.emit('device', device());
-        lobbyHelp?.close();
-        adita ??= createAditaShow({ profile: 'phone', tell: (ready) => socket.emit('adita', ready) });
-        receive = play(app, socket, me, state, device(), quit, adita);
+        // M-062: a laptop that comes back into a round: its renderer first (moments), then the round, from the state of then.
+        coming = state;
+        if (!gpuKnown()) { void openGpu().then((gpu) => { const now = coming; if (gpu !== 'closed' && now && me && !receive) begin(now, me); }); return; }
+        begin(state, me);
       } else receive.update(state);
       return;
     }
+    coming = undefined;
     receive?.dispose(state.phase === 'won' ? state : undefined);
     receive = undefined;
     sober();

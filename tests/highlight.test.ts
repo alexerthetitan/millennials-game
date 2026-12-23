@@ -62,7 +62,7 @@ test('every usable object is outlined along its own visible shape, never a box f
   // Rim only outside the target's own visible pixels (stencil mask), still depth-tested against walls.
   assert.match(outline, /stencilFunc: THREE.NotEqualStencilFunc/);
   assert.match(outline, /stencilZPass: THREE.ReplaceStencilOp/);
-  assert.match(readFileSync('client/play.ts', 'utf8'), /stencil: true/);
+  assert.match(readFileSync('client/play.ts', 'utf8'), /stencil: !eyes/);
 });
 
 test('the outline pulses softly once per second', () => {

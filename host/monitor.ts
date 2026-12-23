@@ -2,7 +2,7 @@ import { redBlood, redFilter } from './redblood.ts';
 import { PerspectiveCamera, WebGLRenderer } from 'three';
 import { startApartment } from '../shared/level/loading.ts';
 import { tone, useTone } from '../shared/level/tone.ts';
-import { cpuProbe, pickBackend, pickQuality, shouldStepDown, STEP_DOWN, type Quality } from './quality.ts';
+import { cpuProbe, pickBackend, pickQuality, shouldStepDown, STEP_DOWN, type Quality } from '../shared/quality.ts';
 import { createPost } from './post.ts';
 import { metrics } from '../shared/metrics.ts';
 import type { Connection } from '../shared/connection.ts';
@@ -46,7 +46,7 @@ const LANDING = feeds.findIndex((feed) => feed.id === RED.door);
 
 type Region = { x: number; y: number; w: number; h: number };
 
-/** How the wall gets drawn: WebGPU with per-feed effect pipelines (M-021 step 5, host/gpu/), or WebGL 2 with the
+/** How the wall gets drawn: WebGPU with per-feed effect pipelines (M-021 step 5, shared/gpu/), or WebGL 2 with the
  *  M-019 grid post (host/post.ts) when the browser has no WebGPU or ?renderer=webgl. */
 interface Backend {
   name: 'webgpu' | 'webgl';
@@ -70,13 +70,13 @@ interface Backend {
 
 async function webgpuBackend(canvas: HTMLCanvasElement, world: ReturnType<typeof createWorld>,
   cameras: PerspectiveCamera[]): Promise<Backend> {
-  const [{ createGpuRenderer, createGpuWall }, { gpuKit, perFeedLight }, { personKit }] = await Promise.all([import('./gpu/wall.ts'), import('./gpu/kit.ts'), import('./gpu/person.ts')]);
-  const { grannyKit } = await import('./gpu/granny.ts');
+  const [{ createGpuRenderer, createGpuWall }, { gpuKit, perFeedLight }, { personKit }] = await Promise.all([import('../shared/gpu/wall.ts'), import('../shared/gpu/kit.ts'), import('../shared/gpu/person.ts')]);
+  const { grannyKit } = await import('../shared/gpu/granny.ts');
   const renderer = await createGpuRenderer(canvas);
   const backend = renderer.backend as { isWebGPUBackend?: boolean };
   // three's own WebGL fallback inside WebGPURenderer would skip the tuned WebGL 2 path below: use that instead.
   if (!backend.isWebGPUBackend) { renderer.dispose(); throw new Error('no WebGPU adapter'); }
-  // Tone mapping: the wall's own last pass (host/gpu/wall.ts).
+  // Tone mapping: the wall's own last pass (shared/gpu/wall.ts).
   renderer.info.autoReset = false;
   usePersonKit(personKit);
   useGrannyKit(grannyKit);
@@ -303,8 +303,8 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
         // M-058: four small files, one after the other.
         world.useSlaps();
         drunkTimer = setTimeout(() => void (async () => {
-          if (!disposed && !filming) await adita?.load(transcoder, () => world.useAdita('tv', chosen.renderer, transcoder));
-          if (!disposed && !filming) await world.useGranny('tv', chosen.renderer, transcoder);
+          if (!disposed && !filming) await adita?.load(transcoder, () => world.useAdita(chosen.renderer, transcoder));
+          if (!disposed && !filming) await world.useGranny(chosen.renderer, transcoder);
         })().catch((error) => console.warn('granny: not on this screen, her chair stays empty', error)), ADITA_AFTER);
       });
     let frames = 0;

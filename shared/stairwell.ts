@@ -2,6 +2,7 @@
 // anomalies and the grandmother's TV. Everything is built when the flat loads and only shown, hidden or tinted later,
 // so nothing compiles mid-round. The floors are the flat itself: a tint (look.ts) and these overlays.
 import * as THREE from 'three';
+import { eyesKit } from './level/eyes.ts';
 import { HZ, STAIRS } from './constants.ts';
 import { frontDoor, FRONT_OPEN, LANDING, roomAt, stairPoints, WALL_HEIGHT, type RoomId } from './level/apartment.ts';
 import { flickerLevel, setCleanFloor, setTheme, STEADY_DIM, WET } from './level/look.ts';
@@ -107,7 +108,8 @@ function oldScreen(c: Ctx) {
   c.fillStyle = '#2b3c56'; c.beginPath(); c.arc(64, 44, 20, 0, 7); c.fill(); c.fillRect(38, 66, 52, 30);
 }
 
-export function createStairwell(model: ApartmentModel, phone: boolean) {
+/** `small`: the phones' smaller pictures (redroom.ts). */
+export function createStairwell(model: ApartmentModel, phone: boolean, small = phone) {
   const group = new THREE.Group();
   group.name = 'stairwell';
   const made: THREE.Mesh[] = [];
@@ -121,6 +123,10 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
   const lit: { material: THREE.MeshBasicMaterial; base: THREE.Color; by: typeof LAMP }[] = [];
   /** `by`: the light that is on it. */
   function hallMaterial(options: THREE.MeshBasicMaterialParameters, by = LAMP) {
+    const eyes = phone && eyesKit();
+    // As bright as on the phones, where the lamp below has not reached the paint since M-055 (its patch no longer finds its line in
+    // torchPatch): `() => by.value * .62` here once it does again.
+    if (eyes) return eyes.plain({ side: THREE.DoubleSide, ...options }, () => 1);
     const material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, ...options });
     if (phone) {
       material.onBeforeCompile = (shader) => {
@@ -148,7 +154,7 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
   };
   /** A picture from a file, tiled. Its plain colour stands in until it is there (and if it never comes). */
   const loading: Promise<void>[] = [];
-  const photo = ([tv, small]: readonly string[], plain: string, data = false) => {
+  const photo = ([large, lite]: readonly string[], plain: string, data = false) => {
     const texture = picture(4, 4, (c) => { if (plain !== 'transparent') { c.fillStyle = plain; c.fillRect(0, 0, 4, 4); } });
     if (data) texture.colorSpace = THREE.NoColorSpace;
     texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
@@ -158,7 +164,7 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
       // dispose: a picture of another size needs a new upload.
       image.onload = () => { texture.dispose(); (texture as THREE.Texture).image = image; texture.needsUpdate = true; done(); };
       image.onerror = () => done();
-      image.src = phone ? small : tv;
+      image.src = small ? lite : large;
     }));
     return texture;
   };
@@ -268,7 +274,7 @@ export function createStairwell(model: ApartmentModel, phone: boolean) {
   }
 
   // ── The floors' looks (M-050) ──────────────────────────────────────────────────────────────────────────────────
-  const decor = createDecor(model, phone, ({ files, plain, data }) => photo(files, plain, data), (t) => { textures.push(t); return t; });
+  const decor = createDecor(model, phone, ({ files, plain, data }) => photo(files, plain, data), (t) => { textures.push(t); return t; }, small);
   group.add(decor.group);
 
   // ── Floor 23's wrong things, the grandmother's TV ────────────────────────────────────────────────────────────

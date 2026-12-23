@@ -10,10 +10,11 @@ import {
   atan, cameraPosition, dot, float, mix, roughness, smoothstep, texture, uniform, vec2, vec3,
 } from 'three/tsl';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { type DoorLight, KEY_SHADE, type ThreeRenderer, type TvKit } from '../../shared/level/model.ts';
-import type { ProbeBox } from '../../shared/level/probes.ts';
-import { VIEW, VIEW_NIGHT } from '../../shared/level/view.ts';
-import { BOUNCE, fill, TONE, type RoomLight } from '../../shared/level/look.ts';
+import { type DoorLight, KEY_SHADE, type ThreeRenderer, type TvKit } from '../level/model.ts';
+import type { ProbeBox } from '../level/probes.ts';
+import { VIEW, VIEW_NIGHT } from '../level/view.ts';
+import { AMBIENT, BOUNCE, fill, NIGHT_STUDIO, TONE, type RoomLight } from '../level/look.ts';
+import { EYES, torchLight } from './torch.ts';
 
 type Builder = { context: Record<string, unknown> };
 type PMREM = ReturnType<typeof pmremTexture>;
@@ -24,7 +25,9 @@ type AnyNode = any;
  *  (look.ts): metal, mirrors and doors showed a third of their room's light. In acts 1-2 a probe counts in full, as
  *  on WebGL. A number per render: the flip compiles nothing. Rough paint and wood keep the third: in full it laid a
  *  grey veil on them that the reference pictures do not have. */
-const probeGain = (): AnyNode => mix(uniform(1).onRenderUpdate(() => TONE.value ? 1 / fill().environment : 1), 1, smoothstep(.4, .7, roughness));
+/** M-062: a player's page lets less of the studio into act 3 (look.ts NIGHT_STUDIO); the rooms' reflections stay as strong. */
+const nightGain = (light: AnyNode): AnyNode => EYES.on ? light.mul(uniform(1).onRenderUpdate(() => TONE.value ? 1 : AMBIENT.horrorEnvironment / NIGHT_STUDIO)) : light;
+const probeGain = (): AnyNode => nightGain(mix(uniform(1).onRenderUpdate(() => TONE.value ? 1 / fill().environment : 1), 1, smoothstep(.4, .7, roughness)));
 
 /** Reflections only: the environment's diffuse term goes into a throwaway variable (the lightmap is the diffuse
  *  light of a baked surface; the probe's irradiance on top lit floors twice). */
@@ -146,6 +149,11 @@ class BakedMaterial extends THREE.MeshStandardNodeMaterial {
   setupLightingModel() {
     return this.door ? onDoor(this.door, true) : new ShadedByKey();
   }
+  /** M-062: a player's torch. */
+  setupLighting(builder: THREE.NodeBuilder) {
+    const light: AnyNode = super.setupLighting(builder);
+    return EYES.on ? light.add(torchLight(true)) : light;
+  }
   setupEnvironment() {
     return this.probe ? new RadianceOnly((this.probe as AnyNode).mul(probeGain())) : null;
   }
@@ -173,6 +181,10 @@ class ProbeLitMaterial extends THREE.MeshStandardNodeMaterial {
   setupLightingModel() {
     return this.door ? onDoor(this.door) : super.setupLightingModel();
   }
+  setupLighting(builder: THREE.NodeBuilder) {
+    const light: AnyNode = super.setupLighting(builder);
+    return EYES.on ? light.add(torchLight(true)) : light;
+  }
   setupEnvironment(builder: THREE.NodeBuilder) {
     return this.probe ? new THREE.EnvironmentNode((this.probe as AnyNode).mul(probeGain())) : super.setupEnvironment(builder);
   }
@@ -181,6 +193,7 @@ class ProbeLitMaterial extends THREE.MeshStandardNodeMaterial {
 /** The source's standard properties (colour, maps, lightmap, emission...) onto a node material. */
 function copyStandard<T extends THREE.MeshStandardNodeMaterial>(target: T, source: THREE.MeshStandardMaterial) {
   THREE.MeshStandardMaterial.prototype.copy.call(target as unknown as THREE.MeshStandardMaterial, source);
+  if (EYES.on) target.lightsNode = EYES.flat;
   return target;
 }
 

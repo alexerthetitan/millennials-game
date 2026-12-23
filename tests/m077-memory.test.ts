@@ -7,7 +7,7 @@ import { ao } from 'three/examples/jsm/tsl/display/GTAONode.js';
 import { bloom } from 'three/examples/jsm/tsl/display/BloomNode.js';
 import { ssr } from 'three/examples/jsm/tsl/display/SSRNode.js';
 import { traa } from 'three/examples/jsm/tsl/display/TRAANode.js';
-import { letGo } from '../host/gpu/letgo.ts';
+import { letGo } from '../shared/gpu/letgo.ts';
 import { hook } from '../shared/hooks.ts';
 
 const page = globalThis as Record<string, unknown>;
