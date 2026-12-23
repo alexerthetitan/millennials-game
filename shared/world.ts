@@ -16,7 +16,7 @@ import { AMBIENT, dayFog, fill, FOG, HAZE, flicker, flickerLevel, setLook, setOl
 import { createKeyLight } from './level/keylight.ts';
 import { createHeaters } from './heaters.ts';
 import { createProps } from './props.ts';
-import { createPile } from './clothes/pile.ts';
+import { createPile, HEAP_DIM } from './clothes/pile.ts';
 import { loadClothes } from './clothes/models.ts';
 import { createTvs } from './tvs.ts';
 import { createSebiActor, type SebiActor } from './sebi/actor.ts';
@@ -125,6 +125,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
   const held = new THREE.Vector3(), pull = new THREE.Vector3();
   const heaps = Array.from({ length: LURE.piles }, createPile), piles = heaps.map(({ group }) => group);
   const pileRooms: (RoomId | undefined)[] = [];
+  let dimCloth: THREE.MeshStandardMaterial | undefined;
   const streams = new Map(taps.map((piece) => [piece.id, { mesh: waterStream(piece.id), room: pieceRoom(piece.box), on: false }]));
   scene.add(...piles, ...[...streams.values()].map((stream) => stream.mesh));
   const locations = new Map<Character, RoomId>();
@@ -376,10 +377,10 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
       }
     }
     swings.update(state, roundNow());
+    dimCloth?.color.setScalar(HEAP_DIM[security ? 'tv' : 'phone'][state.act === 3 ? 'horror' : 'off']);
     heaps.forEach((heap, i) => {
-      const at = state.clothes[i];
-      heap.lay(at);
-      pileRooms[i] = at && roomAt(at);
+      const at = state.clothes[i], room = pileRooms[i] = at && roomAt(at);
+      heap.lay(at, state.act === 3 || !!room && state.dark.includes(room));
     });
     for (const [id, stream] of streams) stream.mesh.visible = stream.on = state.water.includes(id);
     heat.update(state, roundNow());
@@ -642,8 +643,9 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
   async function useClothes(profile: 'tv' | 'phone') {
     const clothes = await loadClothes(profile);
     if (!clothes || disposed) return;
+    dimCloth = clothes.material.clone();
     for (const heap of heaps) {
-      heap.dress(clothes);
+      heap.dress(clothes, dimCloth);
       lamp.recast(heap.group);
     }
     if (last) update(last);

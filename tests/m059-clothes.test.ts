@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { existsSync, readFileSync } from 'node:fs';
 import * as THREE from 'three';
-import { createPile, heapOf } from '../shared/clothes/pile.ts';
+import { createPile, HEAP_DIM, heapOf } from '../shared/clothes/pile.ts';
 import type { Clothes } from '../shared/clothes/models.ts';
 import { clearSpot } from '../client/hand.ts';
 import { LURE } from '../shared/constants.ts';
@@ -18,7 +18,7 @@ test('M-059: three throws in a row are three different heaps', () => {
 
 test('M-059: a heap keeps its look when an older pile goes', () => {
   const all = clothes(), piles = Array.from({ length: LURE.piles }, createPile);
-  for (const pile of piles) pile.dress(all);
+  for (const pile of piles) pile.dress(all, new THREE.MeshStandardMaterial());
   const lay = (ids: number[]) => piles.map((pile, i) => {
     pile.lay(ids[i] === undefined ? undefined : { id: ids[i], x: ids[i], z: 0 });
     return pile.group.visible ? shown(pile, all) : undefined;
@@ -29,6 +29,20 @@ test('M-059: a heap keeps its look when an older pile goes', () => {
   assert.deepEqual(lay([2, 3]), [before[1], before[2], undefined], 'the oldest was picked up');
   assert.deepEqual(lay([2, 3, 4]), [before[1], before[2], [1]], 'and a new one thrown');
   assert.ok(piles[1].group.rotation.y === 3 * 2.4 && piles[1].group.position.x === 3);
+});
+
+test('M-059: a pile in a dark room is dim, one in a lit room is not, and it comes back with the light', () => {
+  const all = clothes(), dim = all.material.clone(), [here, there] = [createPile(), createPile()];
+  for (const pile of [here, there]) pile.dress(all, dim);
+  const cloth = ({ group }: Pile) => (group.children as THREE.Mesh[]).filter((m) => m.visible && all.heaps.includes(m.geometry)).map((m) => m.material);
+  const lay = (dark: boolean) => { here.lay({ id: 1, x: 0, z: 0 }, dark); there.lay({ id: 2, x: 4, z: 0 }); };
+  lay(true);
+  assert.ok(cloth(here).length === 1 && cloth(here)[0] === dim, 'the light is off here');
+  assert.ok(cloth(there).length === 1 && cloth(there)[0] === all.material, 'and on there');
+  lay(false);
+  assert.ok(cloth(here).length === 1 && cloth(here)[0] === all.material, 'the light is back');
+  assert.equal(dim.map, all.material.map, 'the same picture');
+  assert.ok(HEAP_DIM.phone.off < 1 && HEAP_DIM.tv.off < HEAP_DIM.tv.horror && HEAP_DIM.phone.horror === 1);
 });
 
 test('M-059: without the files the coloured boxes stay', () => {

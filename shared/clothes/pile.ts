@@ -6,6 +6,10 @@ import type { Clothes } from './models.ts';
 /** Metres: the heap is lifted so a rug does not cut into it; the soft shade lies just over the rug. */
 const HEAP = { scale: .88, lift: .018, shade: .024, wide: 1, dark: .42 } as const;
 const HEAPS = 3;
+/** M-059, follow-up: how bright a heap's cloth is where it is dark (1 in a lit room; nothing that moves is baked, so it
+ *  would shine there). `off`: acts 1 and 2 with the room's light off. `horror`: act 3, where a phone's torch lights the
+ *  floor and the cloth alike. */
+export const HEAP_DIM = { phone: { off: .45, horror: 1 }, tv: { off: .3, horror: .6 } } as const;
 /** Which heap a pile is, by its id: its place in the list shifts when the oldest pile goes. */
 export const heapOf = (id: number) => id % HEAPS;
 
@@ -41,34 +45,38 @@ export function createPile() {
   });
   group.visible = false;
   // All three heaps hang in every group and one of them shows, so a new throw uploads and compiles nothing.
-  let heaps: THREE.Mesh[] = [], shade: ReturnType<typeof contactShade> | undefined;
+  let heaps: THREE.Mesh[] = [], dims: THREE.Mesh[] = [], shade: ReturnType<typeof contactShade> | undefined;
   return {
     group,
-    /** The heaps have loaded: they take the boxes' place. */
-    dress(clothes: Clothes) {
+    /** The heaps have loaded: they take the boxes' place. `dim`: the same material, darker (HEAP_DIM), on meshes of its
+     *  own, so a light that goes off compiles nothing. */
+    dress(clothes: Clothes, dim: THREE.Material) {
       if (heaps.length) return;
       for (const box of [...group.children] as THREE.Mesh[]) {
         group.remove(box);
         box.geometry.dispose();
         (box.material as THREE.Material).dispose();
       }
-      heaps = clothes.heaps.map((geometry) => {
-        const mesh = new THREE.Mesh(geometry, clothes.material);
+      const hang = (material: THREE.Material) => clothes.heaps.map((geometry) => {
+        const mesh = new THREE.Mesh(geometry, material);
         mesh.scale.setScalar(HEAP.scale);
         mesh.position.y = HEAP.lift;
         mesh.visible = false;
         return mesh;
       });
+      heaps = hang(clothes.material);
+      dims = hang(dim);
       shade = contactShade();
-      group.add(...heaps, shade);
+      group.add(...heaps, ...dims, shade);
     },
-    /** Lie where this throw landed, or nowhere. */
-    lay(pile: { id: number; x: number; z: number } | undefined) {
+    /** Lie where this throw landed, or nowhere. `dark`: in the dimmed cloth. */
+    lay(pile: { id: number; x: number; z: number } | undefined, dark = false) {
       group.visible = !!pile;
       if (!pile) return;
       group.position.set(pile.x, 0, pile.z);
       group.rotation.y = pile.id * 2.4;
-      heaps.forEach((mesh, i) => { mesh.visible = i === heapOf(pile.id); });
+      heaps.forEach((mesh, i) => { mesh.visible = !dark && i === heapOf(pile.id); });
+      dims.forEach((mesh, i) => { mesh.visible = dark && i === heapOf(pile.id); });
     },
     /** Everything it can ever show, for the load-time compile; the next lay() puts it right. */
     showAll() { group.traverse((o) => { o.visible = true; }); },
