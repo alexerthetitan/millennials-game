@@ -5,7 +5,7 @@ import test from 'node:test';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { createDouble } from '../shared/sebi/double.ts';
+import { createDouble, GAPE } from '../shared/sebi/double.ts';
 import { CLOTH, createDriver } from '../shared/sebi/driver.ts';
 
 /** The model without its pictures (Node has nothing to draw them with). */
@@ -103,7 +103,7 @@ test('M-033 with M-070: the second Sebi of the scares has clothes that follow hi
     for (const it of [calm, late]) it.pose(pose, { mouth: .5 });
     const [one, two] = [shapes(calm.root), shapes(late.root)];
     assert.equal(two.get('horror_stare'), 1);
-    assert.equal(two.get('viseme_D'), .5);
+    assert.equal(two.get('viseme_D'), GAPE * .5);
     for (const [name, value] of one) assert.ok(Math.abs(value - two.get(name)!) < .01, `${pose} ${name}`);
     // Arms down in the idle: the shirt is not the T-pose's.
     assert.ok([...two].some(([name, value]) => name.startsWith('sh_L') && Math.abs(value) > .3), pose);

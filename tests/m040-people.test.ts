@@ -97,4 +97,13 @@ test('M-033 with M-070: blood on the clothes, hands and forearms of the final Se
     SV3_Mouth: undefined, SV2_Short: undefined,
   });
   assert.equal(soakedPart('nobody'), undefined);
+  // The eyeballs' own: wet, no blood, no damp, and their glow is kept.
+  const eyes = soakedShader(personShader(THREE.ShaderLib.standard.fragmentShader), soakedPart('SV2_Eye')!);
+  assert.match(eyes, /eyeOn = wet \*/);
+  assert.match(eyes, /float bloodOn = 0\.0;/);
+  assert.doesNotMatch(eyes, /totalEmissiveRadiance \*= 1\.0 - 0\.85/);
+  // The wall's lift of the skin is not on its blood.
+  const base = personShader(THREE.ShaderLib.standard.fragmentShader);
+  assert.match(soakedShader(base, soakedPart('Hands_B')!), /\* diffuse \* unlit, bloodOn/);
+  assert.match(soakedShader(base, soakedPart('M12_Linen_Body')!), /\* diffuse, bloodOn/);
 });

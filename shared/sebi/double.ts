@@ -10,6 +10,10 @@ import { turnBone } from './talk.ts';
  *  front of him, flat. */
 export type DoublePose = 'stand' | 'stare' | 'face' | 'reach';
 
+/** How far the mouth opens at `mouth: 1`, in the word shape's own measure: further than any word. By the shape alone: on
+ *  M-070's model the Jaw bone holds the chin only, not the lip, the teeth or the tongue. */
+export const GAPE = 1.9;
+
 export interface Double {
   readonly root: THREE.Group;
   pose(name: DoublePose, more?: { mouth?: number; turn?: number }): void;
@@ -61,9 +65,7 @@ export function createDouble(model: THREE.Group, standing: ReadonlyMap<string, T
       if (name === 'stare') { turn('UpperChest', -8); turn('Neck', -16); turn('Head', -20, aside); }
       if (name === 'face') { turn('UpperChest', 10); turn('Neck', 8); turn('Head', -20, aside); }
       if (name === 'reach') { turn('RightUpperArm', -78, 0, 8); turn('RightLowerArm', -8); turn('RightHand', -70); }
-      // Further than any word opens it.
-      if (mouth) turn('Jaw', 26 * mouth);
-      const weights: Record<string, number> = { horror_stare: 1, eyes_wide: name === 'face' ? .7 : .4, viseme_D: mouth };
+      const weights: Record<string, number> = { horror_stare: 1, eyes_wide: name === 'face' ? .7 : .4, viseme_D: GAPE * mouth };
       for (const mesh of faces) for (const [key, i] of Object.entries(mesh.morphTargetDictionary!)) if (!CLOTH.test(key)) mesh.morphTargetInfluences![i] = weights[key] ?? 0;
       settle();
     },
