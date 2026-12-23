@@ -49,8 +49,10 @@ class Spring {
   v = 0;
   set(to: number) { this.x = to; this.v = 0; }
   step(to: number, rate: number, dt: number) {
-    this.v += ((to - this.x) * rate * rate - 2 * rate * this.v) * dt;
-    return this.x += this.v * dt;
+    // The exact step, steady for a frame of any length.
+    const off = this.x - to, k = Math.exp(-rate * dt), push = (this.v + rate * off) * dt;
+    this.v = (this.v - rate * push) * k;
+    return this.x = to + (off + push) * k;
   }
 }
 

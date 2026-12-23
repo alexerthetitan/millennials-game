@@ -4,10 +4,11 @@
 // If the model does not load, the capsule stays (and nothing here runs).
 import { roundNow } from '../pause.ts';
 import * as THREE from 'three';
-import { HZ } from '../constants.ts';
+import { HUNT, HZ } from '../constants.ts';
 import { lineSeconds } from '../voice-lines.ts';
 import type { SebiState, Snapshot } from '../protocol.ts';
 import { onStairs, roomAt } from '../level/apartment.ts';
+import { sees } from '../level/sight.ts';
 import type { SlapPose } from '../players/slapping.ts';
 import { contactShadow, disposeShadow, shadowUnder } from './body.ts';
 import type { Double } from './double.ts';
@@ -16,19 +17,21 @@ import { loadSebi, type SebiProfile, type SebiRig } from './rig.ts';
 /** M-067: he looks for somebody (or for what is wrong). */
 const LOOKING = new Set<SebiState>(['Investigate', 'Hunt', 'Check']);
 
-/** M-068: how far his head follows a player (m), and in the horror act only inside this half cone: the turn of his head is
- *  the warning there. `keep`: he changes to another player only when they are this much nearer. `head`: how high he looks. */
-const FOLLOW = { far: 5, dark: 1.8, halfCone: Math.PI / 3, keep: .6, head: 1.55 } as const;
-/** M-068: whom he follows with his head: the one he holds, else the nearest he can notice. */
+/** M-068: how far his head follows a player (m), in the light and in the dark; `keep`: he changes to another player only
+ *  when they are this much nearer. `head`: how high he looks. */
+const FOLLOW = { far: 5, dark: 1.8, keep: .6, head: 1.55 } as const;
+/** M-068: whom he follows with his head: the one he holds, else the nearest he can notice. Never through a wall, a shut door
+ *  or tall furniture. In the horror act the turn of his head is the warning: exactly whom the server says he sees. */
 export function followed(state: Snapshot, was?: string) {
   const sebi = state.sebi!, room = roomAt(sebi), stairs = onStairs(sebi);
   let best: Snapshot['players'][number] | undefined, least = Infinity;
   for (const player of state.players) {
     if (player.held) return player;
-    if (player.hidden || player.ghost || !player.connected || roomAt(player) !== room || onStairs(player) !== stairs) continue;
-    const dx = player.x - sebi.x, dz = player.z - sebi.z, far = Math.hypot(dx, dz);
-    if (far > (state.dark.includes(room) && !player.torch ? FOLLOW.dark : FOLLOW.far)) continue;
-    if (state.act === 3 && -Math.sin(sebi.yaw) * dx - Math.cos(sebi.yaw) * dz < far * Math.cos(FOLLOW.halfCone)) continue;
+    if (player.hidden || player.ghost || !player.connected || onStairs(player) !== stairs) continue;
+    const far = Math.hypot(player.x - sebi.x, player.z - sebi.z);
+    if (state.act === 3) {
+      if (!sees(sebi, player, state.closed, [], HUNT.sight)) continue;
+    } else if (roomAt(player) !== room || !sees(sebi, player, state.closed, [], state.dark.includes(room) && !player.torch ? FOLLOW.dark : FOLLOW.far, Math.PI)) continue;
     const rank = far - (player.character === was ? FOLLOW.keep : 0);
     if (rank < least) { least = rank; best = player; }
   }
