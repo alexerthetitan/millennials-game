@@ -19,6 +19,8 @@ import { createHabit } from '../players/moves.ts';
 import type { SlapPose } from '../players/slapping.ts';
 import { groundSpeeds } from './body.ts';
 import { createDriver, type SebiDriver } from './driver.ts';
+import { createSebiLayer, SEBI_LAYER } from './layer.ts';
+import { stepHeight } from '../level/apartment.ts';
 import { createDouble, type Double } from './double.ts';
 import { applyProcedural, driveTalk, evalPlan, planLine, setupTalkActions, turnBone, type Plan, type TalkPhase, type TalkState } from './talk.ts';
 
@@ -46,6 +48,12 @@ export interface SebiLook {
   /** M-067: from 16 °C on; looking for somebody in the dark. */
   possessed?: boolean;
   search?: boolean;
+  /** M-068: whose head he follows with his own (world space); none: he looks ahead. */
+  target?: THREE.Vector3;
+  /** M-068: he was put somewhere else this frame (a teleport, a reset). */
+  jumped?: boolean;
+  /** A whole-body clip has him (`slap.whole`): no look, no feet. */
+  limp?: boolean;
 }
 type Cue = [number, string];
 type LineSync = { phase: string; pool?: string; d: number; c: Cue[]; f: number; e: number[] };
@@ -235,6 +243,9 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   // Locomotion state.
   let gait: Gait = 'Idle01';
   actions.get('Idle01')?.setEffectiveWeight(1);
+  // M-068: head, eyes and feet over the clips. Measured standing in the idle pose.
+  mixer.update(0);
+  const layer = createSebiLayer(model, bones, (x, z) => stepHeight({ x, z }));
   let fade = .25;
   const old = LOCOMOTION.filter((name) => !fresh.some((clip) => clip.name === name));
   const blend = new Map<Gait, number>(LOCOMOTION.map((g) => [g, g === 'Idle01' ? 1 : 0]));
@@ -373,8 +384,10 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       // procedural turns moved last frame, or a held pose would take the turn again every frame (the chest drifted).
       if (under.size) { for (const [bone, { q, p }] of under) { bone.quaternion.copy(q); bone.position.copy(p); } under.clear(); }
       for (const [bone, q] of rest) bone.quaternion.copy(q);
+      layer.restore();
       mixer.update(dt);
       for (const [bone, q] of rest) q.copy(bone.quaternion);
+      layer.keep();
       if (state) applyProcedural(model, { chest: bones.UpperChest, neck: bones.Neck, head: bones.Head }, state);
       // Holding poses over whatever the clips do: eased in and out.
       carryW += (Number(look.carry) - carryW) * Math.min(1, dt * 6);
@@ -409,9 +422,13 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
         turnBone(model, bones.Head, 0, 38 * listenW, 8 * listenW);
       }
       // M-061: his slap over all of that. M-072: the walk by the ear first, so it is there already when the slap fades.
-      // M-068 (not in yet): a whole-body clip (the slip, getting up, the arm pull, the ear) is `look.slap?.whole`: its `look.limp` must be
-      // true for as long.
       for (let it = look.slap; it; it = it.over) overlay(it);
+      // M-068: his eyes and head to a player, his feet on the floor, over every pose of this frame. The poses that turn his head
+      // themselves keep it.
+      const upright = !look.ceiling && ceilingW < .05 && !look.limp;
+      const free = !look.slap && !look.ear && !look.cower && !look.listen && gait !== 'Search' && gait !== 'IdleWatch';
+      layer.update(dt, { speed: look.speed, target: look.target, attention: state || look.carry ? .6 : 1,
+        look: upright && free, feet: upright, jumped: look.jumped });
       // The clothes and the forearms, to the pose as it is now.
       settle();
       // M-066: what his hands hold: the thermostat. (The slap, the ear walk and the hammering bring their own fingers.)
@@ -500,6 +517,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
         if (looks.has(m) && m.name !== EYES) m.emissive.setScalar(0);
       }
       paint();
+      layer.release();
       mixer.stopAllAction();
       for (const mesh of morphs) mesh.morphTargetInfluences!.fill(0);
       model.rotation.y = 0;
@@ -522,7 +540,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   };
   // Dev builds: the live rig for the test scripts (gait weights, morphs, talk).
   if (import.meta.env?.DEV) (globalThis as { __sebiCount?: number }).__sebiCount = ((globalThis as { __sebiCount?: number }).__sebiCount ?? 0) + 1;
-  if (import.meta.env?.DEV) unhook = hook('__sebi', { rig, mixer, clips, actions, blend, weights, natural, talk, bones,
+  if (import.meta.env?.DEV) unhook = hook('__sebi', { rig, mixer, clips, actions, blend, weights, natural, talk, bones, layer, switches: SEBI_LAYER,
     get look() { return lastLook; }, get poses() { return { carryW, ceilingW, cowerW, listenW }; }, get line() { return { cues, planStart, lineEnd, talking: !!plan, variant: variantNow, starts }; } });
   return rig;
 }
