@@ -15,6 +15,7 @@ import { Shades } from './shades.ts';
 import { Plushes } from './plush.ts';
 import { hitAt, LIFT, LIFT_CLEAR, offWay, placeOn, standStill, type LiftView } from '../shared/adita/story.ts';
 import { lineSeconds } from '../shared/voice-lines.ts';
+import { OPENING_SPARE_MS, openingPlan } from '../shared/opening.ts';
 import { itemHints } from '../shared/strings.ro.ts';
 import { actTicks, type ActKind } from '../shared/players/acts.ts';
 import { barred, busy, CLIP_TICKS, HIT_TICKS, maySlap, slapSide } from '../shared/level/slap.ts';
@@ -195,7 +196,12 @@ export class Room {
   /** `stairs: false`: tests of the older acts bring the thermostat straight home. */
   /** Tests only: Sebi talks without the M-026 talk budget. */
   private readonly freeTalk: boolean;
-  constructor(code: string, now: () => number = Date.now, { ejects = true, freeTalk = false, flow = false, stairs = true } = {}) {
+  /** M-076: the opening scene is still to come in this room (only the real server; once per room). While the phase is `intro`:
+   *  who is in it, when it ends at the latest, since when the TV plays it, and which TV that is. */
+  private opens: boolean;
+  private opening?: { cast: Character[]; until: number; since?: number; by?: string };
+  constructor(code: string, now: () => number = Date.now, { ejects = true, freeTalk = false, flow = false, stairs = true, opening = false } = {}) {
+    this.opens = flow && opening;
     this.stairs = stairs;
     this.code = code;
     this.flow = flow;
@@ -206,7 +212,9 @@ export class Room {
   }
 
   /** Lobby and level select time out dropped players; a round and its result never do. */
-  private get waiting() { return this.phase === 'lobby' || this.phase === 'select' || this.phase === 'loading'; }
+  private get waiting() { return this.phase === 'lobby' || this.phase === 'select' || this.loading; }
+  /** The seats wait for their players: the loading screen, and the opening scene after it. */
+  private get loading() { return this.phase === 'loading' || this.phase === 'intro'; }
 
   private setPhase(next: Snapshot['phase']) {
     const was = this.waiting;
@@ -222,7 +230,7 @@ export class Room {
   /** What is left of a dropped player's time, in ms: until their character is free (lobby, level select), or until the
    *  others start without them (loading, M-046: the seat stays). */
   private left(droppedAt: number) {
-    return (this.phase === 'loading' ? LOADING_MS : RESERVE_MS) - (this.now() - droppedAt);
+    return (this.loading ? LOADING_MS : RESERVE_MS) - (this.now() - droppedAt);
   }
 
   /** Frees characters whose time ran out. True when the TV needs a fresh snapshot. */
@@ -232,7 +240,7 @@ export class Room {
     for (const [token, session] of this.sessions) {
       if (session.droppedAt === undefined) continue;
       const left = this.left(session.droppedAt);
-      if (left <= 0 && this.phase !== 'loading') {
+      if (left <= 0 && !this.loading) {
         this.sessions.delete(token);
         changed = true;
         continue;
@@ -242,7 +250,7 @@ export class Room {
       session.shown = seconds;
     }
     // Loading: the READY still missing may be one nobody waits for any longer.
-    return this.launch() || changed;
+    return this.launch() || this.curtain() || changed;
   }
 
   private find(socket: string) {
@@ -333,7 +341,7 @@ export class Room {
     const result = this.phase === 'won' || this.phase === 'lost';
     if (this.phase === 'mode') return { ok: false, error: 'invalid' };
     // Loading: the TV can only go back to the lobby (a phone that never finishes must not hold the room).
-    if (this.phase === 'loading') {
+    if (this.loading) {
       if (target !== 'lobby') return { ok: false, error: 'invalid' };
       this.setPhase('lobby');
       return { ok: true };
@@ -408,7 +416,48 @@ export class Room {
       return true;
     }
     if (!seated.every((s) => s.socket !== null ? s.ready : s.droppedAt !== undefined && this.left(s.droppedAt) <= 0)) return false;
-    return this.start().ok;
+    return this.opens ? this.curtainUp() : this.start().ok;
+  }
+
+  // --- M-076: the opening scene, between the loading screen and the round. The TV plays it, the room keeps the time.
+  private seated() { return this.players().map((p) => p.character); }
+  private curtainUp() {
+    const cast = this.seated();
+    this.opens = false;
+    this.opening = { cast, until: this.now() + openingPlan(cast).seconds * 1000 + OPENING_SPARE_MS };
+    this.setPhase('intro');
+    return true;
+  }
+  /** A TV began to play it, came to its end (or cannot play it), or somebody skipped it there. True when it is news. */
+  opened(tv: string, step: unknown) {
+    const opening = this.phase === 'intro' ? this.opening : undefined;
+    if (!opening) return false;
+    if (step === 'started' && opening.since === undefined) { opening.since = this.now(); opening.by = tv; return true; }
+    // A second TV that cannot play it does not end it for the one that does.
+    if (step === 'skip' || step === 'over' && (opening.by ?? tv) === tv) return this.curtainDown();
+    return false;
+  }
+  /** That TV's page is gone: whichever comes next may end it. */
+  unopened(tv: string) { if (this.opening?.by === tv) this.opening.by = undefined; }
+  /** The room's own limit, and a room everybody left. */
+  private curtain() {
+    if (this.phase !== 'intro') return false;
+    if (!this.seated().length) { this.setPhase('lobby'); return true; }
+    return this.now() >= this.opening!.until && this.curtainDown();
+  }
+  /** On to the round. With nobody connected back to the loading screen, which waits for them as launch() says. */
+  private curtainDown() {
+    if (this.start().ok) return true;
+    for (const session of this.sessions.values()) session.ready = session.loaded = false;
+    this.setPhase('loading');
+    return true;
+  }
+  /** For the snapshot: who is in it (from the loading screen on, for the TV to prepare it) and how long it has played, ms. */
+  private openingView() {
+    if (this.phase === 'loading' && this.opens) return { opening: { cast: this.seated() } };
+    if (this.phase !== 'intro' || !this.opening) return {};
+    const { cast, since } = this.opening;
+    return { opening: { cast, ...(since === undefined ? {} : { at: this.now() - since }) } };
   }
 
   start(): Result {
@@ -2174,7 +2223,7 @@ export class Room {
       heat: { open: [...this.open], degreeSeconds: this.round.degreeTicks / HZ, thermostat: { room: this.stat.room, on: this.stat.on,
         ...(this.stat.tape ? { tape: this.stat.tape / HEAT.untapeTicks } : {}), ...(this.stat.carried ? { carried: true } : {}),
         ...(this.stat.shown && this.stat.shown > this.round.elapsed ? { shown: this.stat.shown } : {}) } },
-      phase: this.phase, ...(this.calm ? { calm: true } : {}), ...(this.scares.on ? {} : { noScares: true }), ...(this.mode ? { mode: { id: this.mode.id, min: this.mode.min, max: this.mode.max } } : {}),
+      phase: this.phase, ...this.openingView(), ...(this.calm ? { calm: true } : {}), ...(this.scares.on ? {} : { noScares: true }), ...(this.mode ? { mode: { id: this.mode.id, min: this.mode.min, max: this.mode.max } } : {}),
       tick: this.round.elapsed, players, closed: [...this.closed], ...(this.slam ? { slam: this.slam } : {}), dark: [...this.dark],
       windows: [...this.windows], clothes: this.clothes.map(({ id, x, z }) => ({ id, x, z })), water: [...this.water.keys()],
       knock: this.knock,
