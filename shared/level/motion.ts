@@ -80,6 +80,14 @@ function slide(point: Point, r: Rect) {
   point.z += z * scale;
 }
 
+/** M-067: metres of free floor from `at` in a straight line the way `yaw` looks, `most` of them at most. */
+export function freeAlong(at: Point, yaw: number, most: number, closed: string[]) {
+  for (let d = .05; d < most + .049; d += .05) {
+    if (blocked({ x: at.x - Math.sin(yaw) * Math.min(d, most), z: at.z - Math.cos(yaw) * Math.min(d, most) }, closed)) return Math.max(0, d - .05);
+  }
+  return most;
+}
+
 export function move(pos: Point, dx: number, dz: number, closed: string[]): Point {
   if (!inRed(pos)) return walk(pos, dx, dz, closed);
   const to = walk(fromRed(pos), dx, dz, RED_DOORS);

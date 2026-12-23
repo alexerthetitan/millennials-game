@@ -66,7 +66,7 @@ connect((socket) => {
     shown = '';
     panel.innerHTML = `<form><label for="code">${ro.code}</label>
       <input id="code" maxlength="4" autocapitalize="characters" spellcheck="false" autocomplete="off">
-      <button class="tape" disabled>${ro.join} ${chevron}</button><p>${ro.wifi}</p>
+      <button class="tape" disabled>${ro.join} ${chevron}</button>${import.meta.env?.VITE_ONLINE ? '' : `<p>${ro.wifi}</p>`}
       <button type="button" class="device"></button></form>`;
     const toggle = panel.querySelector<HTMLButtonElement>('.device')!;
     const label = () => {

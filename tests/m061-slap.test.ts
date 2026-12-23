@@ -102,14 +102,10 @@ test('M-061: no slap when they came to talk, on the floors, from 16 °C on, or w
   assert.equal(missing.caught().slap, undefined);
   const sweep = setup({ sweep: true });
   assert.equal(sweep.caught().slap, undefined);
-  // M-055's catch: tick for tick what it is without any of this.
-  const horror = (slap: boolean) => {
-    const t = setup({ act: 3, slap }), log: string[] = [];
-    for (let i = 0; i < 30 * HZ; i++) log.push(JSON.stringify([t.step(), t.alex.x, t.alex.z, t.sebi.lockup.state('alex')]));
-    assert.ok(log.some((l) => l.includes('LockUp')));
-    return log;
-  };
-  assert.deepEqual(horror(true), horror(false));
+  // From 16 °C on he attacks another way (M-067), and never with a smack.
+  const horror = setup({ act: 3 }), before = horror.step(), at = horror.caught();
+  assert.ok(at.slap?.strike);
+  assert.equal(smacked({ tick: 0, sebi: before } as unknown as Snapshot, { tick: at.slap!.tick + CATCH_HIT_TICKS + 2, sebi: at } as unknown as Snapshot), undefined);
 });
 
 test('M-061: found in a hiding spot he says it after the slap; a pause stops the clock', () => {

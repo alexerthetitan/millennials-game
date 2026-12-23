@@ -1,10 +1,10 @@
 // M-061: how Sebi's slap looks, worked out by every screen for itself from the snapshot: both clips on one clock from the catch,
 // whoever he caught drawn with their back to him, he himself drawn a little nearer or further. Nobody really moves or turns.
-import { CATCH_SLAP, HZ, TICK_MS, type Character } from '../constants.ts';
+import { CATCH_SLAP, HZ, ITEMS, SLIP_FAR, STRIKE, TICK_MS, type Character } from '../constants.ts';
 import { move } from '../level/motion.ts';
-import type { Intent, Snapshot } from '../protocol.ts';
+import type { Intent, Snapshot, Strike } from '../protocol.ts';
 import { CATCH_CLIP } from './catch/table.ts';
-import { CAUGHT_CLIP, catchClip, type Catcher, type SlapClip } from './slaps.ts';
+import { CAUGHT_CLIP, catchClip, PULLED_CLIP, pullClip, SCRATCH_CLIP, SLIP_CLIP, type Catcher, type SlapClip } from './slaps.ts';
 import type { SlapPose } from './slapping.ts';
 
 const { hit, end, distance } = CATCH_CLIP;
@@ -26,18 +26,56 @@ export function lineUpCatch(victim: Character, sebi: Intent, at: Intent, closed:
   return { x: to.x - sebi.x, z: to.z - sebi.z, yaw };
 }
 
-export interface Catching { victim: Character; sebi: SlapPose; caught: SlapPose }
+export interface Catching { victim?: Character; sebi: SlapPose; caught?: SlapPose }
+
+/** M-067: the arm pull: this part of the pair of clips (his hand is on the arm from 1 s to 1.7), then it stays there and fades. */
+const PULL = { from: .6, to: 1.7, in: .3, out: .3 } as const;
+/** His scratch: sooner over than recorded. */
+const SCRATCH = { rate: 1.5, in: .12, out: .25 } as const;
+const SLIP = { rate: 5.2 / (ITEMS.slipTicks / HZ), in: .12, out: .3 } as const;
+const HOLD = STRIKE.ticks / HZ;
+/** In, full, and out from `until` seconds on. */
+const fades = (t: number, into: number, until: number, out: number) => Math.min(smooth(t / into), 1 - smooth((t - until) / out));
+/** A whole-body clip that stands on a place of its own, wherever its body really is. */
+function standing(clip: SlapClip, t: number, weight: number, on: Intent, at: Intent): SlapPose {
+  return { clip, t, weight, x: (on.x - at.x) * weight, z: (on.z - at.z) * weight, turn: wrap(on.yaw - at.yaw) * weight, whole: true };
+}
+/** M-067: his attack from 16 °C on, `t` seconds after the catch. */
+export function strikePoses(strike: Strike, victim: Character, t: number, left: number, sebi: Intent, you: Intent | undefined, clip: (who: Catcher, name: string) => SlapClip | undefined): Catching | undefined {
+  if (strike.kind === 'scratch') {
+    const his = clip('sebi', SCRATCH_CLIP), weight = fades(t, SCRATCH.in, HOLD - .1, SCRATCH.out) * left;
+    return his && weight > 0 ? { victim, sebi: { clip: his, t: t * SCRATCH.rate, weight, x: 0, z: 0, turn: 0, whole: true } } : undefined;
+  }
+  const his = clip('sebi', pullClip(victim)), theirs = clip(victim, PULLED_CLIP), weight = fades(t, PULL.in, PULL.to - PULL.from, PULL.out) * left;
+  if (!his || !theirs || !you || weight <= 0) return undefined;
+  const at = Math.min(PULL.to, PULL.from + t);
+  return { victim, sebi: standing(his, at, weight, strike, sebi), caught: standing(theirs, at, weight, strike, you) };
+}
 export function createCatching(clip: (who: Catcher, name: string) => SlapClip | undefined) {
-  let it: { victim: Character; tick: number; since: number; cut?: number; line?: ReturnType<typeof lineUpCatch>; his?: number; theirs?: number } | undefined;
+  let it: { victim: Character; tick: number; since: number; cut?: number; strike?: Strike; line?: ReturnType<typeof lineUpCatch>; his?: number; theirs?: number } | undefined;
+  let fell: { tick: number; since: number } | undefined;
   /** The turn to `want`, the shortest way at first and then on round the same side, whichever way they really turn meanwhile. */
   const round = (was: number | undefined, want: number, real: number) => was === undefined ? wrap(want - real) : was + wrap(want - real - was);
   /** `now`: ms on the round's clock. `at`: where somebody is drawn, undefined when they are not. */
   return function update(state: Snapshot, now: number, at: (who: Character) => Intent | undefined): Catching | undefined {
     const slap = state.phase === 'playing' ? state.sebi?.slap : undefined, { sebi } = state;
     if (slap && (it?.tick !== slap.tick || it.victim !== slap.victim)) it = { ...slap, since: now - (state.tick - slap.tick) * TICK_MS };
+    // M-067: on the oil.
+    const slip = state.phase === 'playing' ? sebi?.slip : undefined;
+    if (!slip) fell = undefined;
+    else if (fell?.tick !== slip.tick) fell = { tick: slip.tick, since: now - (state.tick - slip.tick) * TICK_MS };
+    if (slip && sebi && !slap) {
+      const t = Math.max(0, (now - fell!.since) / 1000), clips = clip('sebi', SLIP_CLIP), until = ITEMS.slipTicks / HZ, weight = fades(t, SLIP.in, until, SLIP.out);
+      return clips && weight > 0 ? { sebi: { ...standing(clips, Math.min(5.2, t * SLIP.rate), weight, slip, sebi), reach: slip.far / SLIP_FAR } } : undefined;
+    }
     if (!it) return undefined;
     if (!slap) it.cut ??= now;
     const t = Math.max(0, (now - it.since) / 1000), left = it.cut === undefined ? 1 : 1 - (now - it.cut) / 1000 / BREAK, you = at(it.victim);
+    if (it.strike) {
+      const poses = sebi && left > 0 ? strikePoses(it.strike, it.victim, t, left, sebi, you, clip) : undefined;
+      if (!poses && !slap) it = undefined;
+      return poses;
+    }
     const give = clip('sebi', catchClip(it.victim)), take = clip(it.victim, CAUGHT_CLIP);
     if (t >= end || left <= 0 || !sebi || !you || !give || !take) { if (!slap) it = undefined; return undefined; }
     // Once it is over they walk off: he is let go from where he was drawn last.

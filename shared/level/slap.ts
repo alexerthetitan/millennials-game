@@ -60,5 +60,6 @@ export function landing(before: Snapshot, now: Snapshot) {
 /** M-061: whom Sebi's hand meets between two snapshots, as late as the picture. */
 export function smacked(before: Snapshot, now: Snapshot): Character | undefined {
   const slap = now.sebi?.slap, at = slap && slap.tick + CATCH_HIT_TICKS + 2;
-  return at !== undefined && before.tick < at && now.tick >= at ? slap!.victim : undefined;
+  // M-067: from 16 °C on it is another attack, without a smack.
+  return at !== undefined && !slap!.strike && before.tick < at && now.tick >= at ? slap!.victim : undefined;
 }

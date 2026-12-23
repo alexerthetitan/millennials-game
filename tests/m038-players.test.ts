@@ -15,7 +15,7 @@ import type { PlayerRig } from '../shared/players/rig.ts';
 import type { Player, Snapshot } from '../shared/protocol.ts';
 
 // M-038: the players' models: which file, which gait, which gesture, and the capsule when a model is missing.
-const LENGTHS = { Idle01: 2.2, Idle02: 2.2, IdleF01: 2.2, MxPoint1: 2.3, MxArgue1: 17.3, MxNo: 1.5, MxShrug: 1.7, MxDisappointed: 3.5 };
+const LENGTHS = { Idle01: 2.2, Idle02: 2.2, IdleF01: 2.2, MxPoint1: 2.3, MxArgue1: 17.3, MxNo: 1.5, MxShrug: 1.7, MxDisappointed: 3.5, IdleArms: 2.5 };
 const player = (more: Partial<Player> = {}): Player => ({ character: 'alex', connected: true, x: 0, z: 0, yaw: 0, ...more });
 const seeded = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
@@ -79,7 +79,7 @@ test('M-038: gestures come from their pool, never the same twice in a row', () =
   for (const mood of ['calm', 'vote', 'lecture'] as const) for (let seed = 1; seed < 12; seed++) {
     const moves = createMoves(LENGTHS, seeded(seed * 991)), seen: string[] = [];
     let last: string | undefined, at = -1;
-    for (let t = 0; t < 90; t += .1) {
+    for (let t = 0; t < 240; t += .1) {
       const move = moves.update(t, mood, true);
       if (move && move.start !== at) {
         at = move.start;
@@ -103,7 +103,7 @@ test('M-038: walking ends a gesture at once, and busy hands make none', () => {
 });
 
 test('M-038: what the snapshot says a player does', () => {
-  const vote = { left: 3 } as Snapshot['vote'], mood = (p: Partial<Player>, v?: Snapshot['vote']): Mood => doing(player(p), { vote: v, phase: 'playing' }).mood;
+  const vote = { left: 3 } as Snapshot['vote'], mood = (p: Partial<Player>, v?: Snapshot['vote']): Mood => doing(player(p), { vote: v, phase: 'playing', tick: 0, act: 1 }).mood;
   assert.equal(mood({}), 'calm');
   assert.equal(mood({}, vote), 'vote');
   assert.equal(mood({}, { ...vote!, left: 0, result: 'alex' }), 'calm');

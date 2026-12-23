@@ -7,8 +7,10 @@ import type { PlushPose } from './level/plush.ts';
 import type { AditaPlace, LiftView } from './adita/story.ts';
 import type { AditaSound } from './adita/lines.ts';
 import type { SlapSide } from './players/slap/table.ts';
+import type { ActKind } from './players/acts.ts';
 
 export interface Intent { x: number; z: number; yaw: number }
+export type Strike = { kind: 'scratch' } | ({ kind: 'pull' } & Intent);
 export interface Player extends Intent {
   ack?: number;
   character: Character;
@@ -52,6 +54,10 @@ export interface Player extends Intent {
   /** M-058: slapped somebody a moment ago (no SLAP yet); got one a moment ago (nobody slaps them yet). */
   slapRest?: true;
   slapSafe?: true;
+  /** M-067: what their hands have just done, at `tick`; `won`: with that they finished a build or solved a puzzle. For the picture only. */
+  act?: { do: ActKind; tick: number; won?: true };
+  /** M-067: the valve they hold is a radiator's. */
+  kneel?: true;
 }
 /** M-058: `by` slaps `to`, from the press at `tick` until both clips have ended. `hit`: from the hit on, whether it met them. */
 export interface SlapView { by: Character; to: Character; side: SlapSide; tick: number; hit?: boolean }
@@ -477,7 +483,11 @@ export interface SebiSnapshot extends Intent {
   moving: boolean;
   seen: Character[];
   /** M-061: he slaps `victim`, whom he caught at `tick`: until both clips have ended (`held` goes on to the ear before that). */
-  slap?: { victim: Character; tick: number };
+  slap?: { victim: Character; tick: number;
+    /** M-067: from 16 °C on: he scratches, or pulls them by the arm: `x`, `z`, `yaw`: where both clips stand, and the way out. */
+    strike?: Strike };
+  /** M-067: he slipped on the oil at `tick`, standing there; getting up takes him `far` metres on. For the picture only. */
+  slip?: { tick: number; x: number; z: number; yaw: number; far: number };
   /** The hiding spot he is walking to or checking: `warn` is the second before everyone inside must hold their breath. */
   check?: { spot: string; phase: 'coming' | 'warn' | 'hold' };
   /** His latest voice line (id from the voice manifest) and its running number, so each is played once. */
