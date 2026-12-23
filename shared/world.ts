@@ -500,7 +500,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       sebiModel?.update(state, dark, roundNow(), near, smack?.sebi);
       // The thermostat he carries sits in the model's hands (the red room's code puts it in front of the capsule).
       if (sebiModel?.carrying && red?.thermostat.visible && sebiModel.holdPoint(held)) {
-        red.thermostat.position.set(held.x, held.y - .04, held.z);
+        red.thermostat.position.set(held.x, held.y, held.z);
       }
     }
     locations.clear();
@@ -549,7 +549,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
         hand: player.held === 'ear' ? sebiModel?.pullPoint(pull) : undefined, slap: smack?.caught && smack.victim === player.character ? over(hands.get(player.character), smack.caught) : hands.get(player.character) }, now);
       // The thermostat they carry sits between their hands (the red room's code puts it in front of the capsule).
       if (player.carrying === 'thermostat' && player.character !== me && red?.thermostat.visible && actor.rig.holdPoint(held)) {
-        red.thermostat.position.set(held.x, held.y - .04, held.z);
+        red.thermostat.position.set(held.x, held.y, held.z);
       }
     }
   }
