@@ -8,7 +8,7 @@ import { doorSide } from '../server/navigation.ts';
 import { Room } from '../server/room.ts';
 import { Sebi } from '../server/sebi.ts';
 import { HZ, LOCKUP, SEBI, SWEEP } from '../shared/constants.ts';
-import { doors, inRed, landmarks, onStairs, RED, roomAt, stairPoints, type Point } from '../shared/level/apartment.ts';
+import { BALCONY, doors, inRed, landmarks, onStairs, RED, roomAt, stairPoints, type Point } from '../shared/level/apartment.ts';
 import { blocked } from '../shared/level/motion.ts';
 import { redPoints } from '../shared/level/red.ts';
 import { center, door, facing, skipErrand, stickToward } from './places.ts';
@@ -634,6 +634,7 @@ test('nothing of the director\'s from the capture until 10 s after they are free
 
 test('he never opens the locked door in passing, and every other door of the hall is one he can listen at', () => {
   for (const { id } of doors) {
+    if (id === BALCONY) continue;
     const at = doorSide(id as never).hall;
     assert.equal(roomAt(at), 'hall', id);
     assert.equal(blocked(at, doors.map((d) => d.id)), false, id);

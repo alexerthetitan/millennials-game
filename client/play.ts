@@ -979,7 +979,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // M-030 step 5: a full bag in front of an item says so (it used to be a grey "USE").
     const full = !selected && !held && !ghost && !hidden && pocket.length >= ITEMS.slots
       && allTargets(player, yaw, { windows: latest.windows, carrying, act: latest.act, red: latest.red, heat: latest.heat,
-        items: latest.items, selected: kind, stairs: latest.stairs })[0]?.kind === 'pick';
+        items: latest.items, selected: kind, stairs: latest.stairs, closed: latest.closed })[0]?.kind === 'pick';
     // M-055: Baia 2, locked: it gives from inside and from the hall.
     forcing = selected?.kind === 'door' && selected.id === LOCKUP.room && !!latest.lockup?.shut && !hidden && !held && !inRed(player) && !onStairs(player)
       && [LOCKUP.room as string, 'hall'].includes(roomAt(player));
