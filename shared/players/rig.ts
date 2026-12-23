@@ -198,14 +198,19 @@ function createRig(character: Character, model: THREE.Object3D, own: THREE.Anima
         // From its first frame, unless it is still fading out from last time.
         if (action && action !== idle && !weights.get(want)) {
           action.reset().play();
-          if (act) { action.time = Math.min(act.t, lengths[want] - .01); action.timeScale = act.rate; }
-          else if (move && want === move.clip) action.time = move.from;
+          if (move && !act && want === move.clip) action.time = move.from;
           // M-067: a run goes over into a sprint with the same foot in front, and back.
           else if (before && isStep(want) && isStep(playing!)) action.time = before.time / lengths[playing!] * lengths[want];
         }
         fade = leaving(playing);
         playing = want;
-      } else if (act && act.key !== doingNow) actions.get(want)!.time = act.t;
+      }
+      // A new act with a clip that still plays, or fades out from last time: from its own first frame again.
+      if (act && act.key !== doingNow) {
+        const action = actions.get(want)!.reset().play();
+        action.time = Math.min(act.t, lengths[want] - .01);
+        action.timeScale = act.rate;
+      }
       doingNow = act?.key ?? '';
       let sum = 0;
       for (const name of actions.keys()) {
