@@ -111,7 +111,7 @@ export function playScene(panel: HTMLElement, screen: Screen, people: ReturnType
       pose(stage, t);
       // Their clothes to that pose.
       set.sebi.settle();
-      for (const puppet of stage.players.values()) if (puppet.root.visible) puppet.settle?.(t);
+      for (const puppet of [...stage.players.values(), stage.adita, stage.wake?.puppet]) if (puppet?.root.visible) puppet.settle?.(t);
       titles.at(t);
       if (wakes && !spared && !scared && t >= CREDITS_AT + SCARE_AT.from) { scared = true; onScare?.(); }
     } catch (error) { fail(error); }

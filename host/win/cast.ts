@@ -4,10 +4,11 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { eyesOf, prefetchAdita } from '../../shared/adita/model.ts';
 import type { Character } from '../../shared/constants.ts';
 import { dress } from '../../shared/characters/person.ts';
 import { createFace } from '../../shared/players/face.ts';
-import { ADITA_MODEL, prefetchPlayer } from '../../shared/players/models.ts';
+import { prefetchPlayer } from '../../shared/players/models.ts';
 import { isInside, outfit } from '../../shared/players/parts.ts';
 import { createDriver } from '../../shared/sebi/driver.ts';
 import { lipsync } from '../../shared/sebi/rig.ts';
@@ -39,14 +40,20 @@ export function createCast(renderer: object, transcoder: string) {
   cellar.position.y = -40;
   let frame = 0, shown: THREE.Object3D[] | undefined;
 
-  async function load(loader: GLTFLoader, bytes: Promise<ArrayBuffer>) {
+  /** `asleep`: Adiță, passed out on the floor (nobody invited him): on his back, floor at 0, head toward -z. */
+  async function load(loader: GLTFLoader, bytes: Promise<ArrayBuffer>, asleep = false) {
     const gltf = await loader.parseAsync(await bytes, '');
-    // In the rest pose still. Neither does anything to Adiță.
+    if (asleep) {
+      // His eyes are shut: the other two pairs go.
+      eyesOf(gltf.scene)('closed');
+      for (const eyes of ['Adita_Eyes', 'Adita_EyesScare']) { const mesh = gltf.scene.getObjectByName(eyes) as THREE.Mesh; mesh.removeFromParent(); mesh.geometry.dispose(); }
+    }
+    // In the rest pose still.
     const settle = createDriver(gltf.scene), face = createFace(gltf.scene, players.size * 7 + 1);
     outfit(gltf.scene);
     dress(gltf.scene);
     const puppet = new Puppet(gltf.scene, gltf.animations);
-    puppet.settle = (t) => { settle(); face(t); };
+    puppet.settle = (t) => { settle(); if (!asleep) face(t); };
     for (const mesh of puppet.meshes) {
       // The skinned bounds lag the pose.
       mesh.frustumCulled = false;
@@ -90,10 +97,7 @@ export function createCast(renderer: object, transcoder: string) {
       if (!all.D1 || !all.L24) throw new Error('no lip sync');
       sync = all;
       await loadScore();
-      adita ??= await load(loader, fetch(ADITA_MODEL, { priority: 'low' }).then((r) => {
-        if (!r.ok) throw new Error(`${ADITA_MODEL}: ${r.status}`);
-        return r.arrayBuffer();
-      }));
+      adita ??= await load(loader, prefetchAdita('tv'), true);
       for (;;) {
         const next = [...wanted].find((who) => !players.has(who));
         if (!next || gone) break;

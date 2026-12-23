@@ -1,21 +1,56 @@
-// M-039: Adiță's model (tools/adita/pack.mjs), twice: the drunk on the landing, drawn by the round's own renderer, and
+// M-039, M-066: Adiță's model (tools/adita/pack.mjs), twice: the drunk on the landing, drawn by the round's own renderer, and
 // the face of the scare on a small stage of its own (its own canvas and WebGL context: the TV's wall may be WebGPU).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { deinterleaveAttribute } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { sampleLike } from '../characters/looks.ts';
 import { moveClips, withMoves } from '../characters/moves.ts';
+import { outfit } from '../players/parts.ts';
 import { contactShadow, disposeShadow } from '../sebi/body.ts';
+import { createDriver } from '../sebi/driver.ts';
 import { turnBone } from '../sebi/talk.ts';
 import { crawl, FOOT, LIFT, LIFT_SCENE, LIFT_SPOT, liftPose, SCARE, STEP, type AditaPlace } from './story.ts';
 
 export type AditaProfile = 'tv' | 'phone';
 const FILES = {
-  tv: { model: new URL('./tv/adita.glb', import.meta.url).href, head: new URL('./tv/scare-head.ktx2', import.meta.url).href, body: new URL('./tv/scare-body.ktx2', import.meta.url).href },
-  phone: { model: new URL('./phone/adita.glb', import.meta.url).href, head: new URL('./phone/scare-head.ktx2', import.meta.url).href, body: new URL('./phone/scare-body.ktx2', import.meta.url).href },
+  tv: { model: new URL('./tv/adita.glb', import.meta.url).href, scare: {
+    Adita_Face: new URL('./tv/scare-face.ktx2', import.meta.url).href, Adita_Head: new URL('./tv/scare-head.ktx2', import.meta.url).href, Hands_B: new URL('./tv/scare-hands.ktx2', import.meta.url).href } },
+  phone: { model: new URL('./phone/adita.glb', import.meta.url).href, scare: {
+    Adita_Face: new URL('./phone/scare-face.ktx2', import.meta.url).href, Adita_Head: new URL('./phone/scare-head.ktx2', import.meta.url).href, Hands_B: new URL('./phone/scare-hands.ktx2', import.meta.url).href } },
 } as const;
-/** The TV's colour maps of his changed face and clothes: the scene after the credits has them too (M-045). */
-export const ADITA_SCARE_MAPS = { head: FILES.tv.head, body: FILES.tv.body } as const;
+/** The colour maps of his changed face, head and hands, each with its mesh (the scene after the credits has them too, M-045). All
+ *  three or none: a changed face over his own hands is a broken picture. */
+export async function scareMaps(profile: AditaProfile, model: THREE.Object3D, ktx2: KTX2Loader) {
+  const got = await Promise.allSettled(Object.entries(FILES[profile].scare).map(async ([name, url]) => {
+    const mesh = model.getObjectByName(name) as THREE.Mesh | undefined;
+    if (!mesh?.isMesh) throw new Error(`adita: no ${name}`);
+    return { mesh, map: sampleLike(await ktx2.loadAsync(url), (mesh.material as THREE.MeshStandardMaterial).map) };
+  }));
+  const failed = got.find((it) => it.status === 'rejected');
+  const maps = got.flatMap((it) => it.status === 'fulfilled' ? [it.value] : []);
+  if (failed) { for (const { map } of maps) map.dispose(); throw failed.reason; }
+  return maps;
+}
+/** One pair of eyes at a time: his own, the changed ones, or shut. */
+export function eyesOf(model: THREE.Object3D) {
+  const [open, scare, closed] = ['Adita_Eyes', 'Adita_EyesScare', 'Adita_EyesClosed'].map((name) => {
+    const found = model.getObjectByName(name);
+    if (!found) throw new Error(`adita: no ${name}`);
+    return found;
+  });
+  return (which: 'open' | 'scare' | 'closed') => { open.visible = which === 'open'; scare.visible = which === 'scare'; closed.visible = which === 'closed'; };
+}
+/** WebGPU tells two meshes' shapes apart by their attributes' ids, and packed (interleaved) ones have none: of two meshes with as many
+ *  shapes (his face and his head) one would move like the other. Before they are first drawn. */
+export function ownShapes(meshes: readonly THREE.Mesh[]) {
+  for (const { geometry } of meshes) for (const key of ['position', 'normal'] as const) {
+    // (Its type says it returns nothing.)
+    geometry.morphAttributes[key] &&= geometry.morphAttributes[key].map((a) => a instanceof THREE.InterleavedBufferAttribute
+      ? (deinterleaveAttribute as unknown as (a: THREE.InterleavedBufferAttribute) => THREE.BufferAttribute)(a) : a);
+  }
+}
 
 const bytes = new Map<string, Promise<ArrayBuffer>>();
 /** The model's bytes, fetched once per page. */
@@ -32,16 +67,20 @@ export function prefetchAdita(profile: AditaProfile) {
 }
 
 function open(model: THREE.Object3D, clips: THREE.AnimationClip[]) {
+  // In the rest pose still.
+  const settle = createDriver(model), eyes = eyesOf(model);
+  outfit(model);
   const meshes: THREE.SkinnedMesh[] = [], bones: Record<string, THREE.Object3D> = {}, parts = new Map<string, THREE.Object3D>();
   model.traverse((o) => {
     if ((o as THREE.Bone).isBone) bones[o.name] = o;
-    if (/^Adita_(Body|Head|Hair|Glasses|Mouth|EyesScare|EyesClosed)$/.test(o.name)) parts.set(o.name.slice(6), o);
+    if (o.name.startsWith('Adita_')) parts.set(o.name.slice(6), o);
     if ((o as THREE.SkinnedMesh).isMesh) meshes.push(o as THREE.SkinnedMesh);
   });
+  ownShapes(meshes);
   const mixer = new THREE.AnimationMixer(model);
   const materials = [...new Set(meshes.map((m) => m.material as THREE.MeshStandardMaterial))];
   return {
-    meshes, bones, parts, mixer, materials,
+    meshes, bones, parts, mixer, materials, settle, eyes,
     action(name: string, copy = false) {
       const clip = clips.find((c) => c.name === name);
       if (!clip) throw new Error(`adita: no clip ${name}`);
@@ -52,7 +91,7 @@ function open(model: THREE.Object3D, clips: THREE.AnimationClip[]) {
       action.clampWhenFinished = true;
       return action.setEffectiveWeight(0).play();
     },
-    /** The same value on the head and the mouth. */
+    /** The same value on the face, the head and the mouth. */
     shape(name: 'MouthOpen' | 'Scare', value: number) {
       for (const mesh of meshes) {
         const i = mesh.morphTargetDictionary?.[name];
@@ -65,10 +104,11 @@ function open(model: THREE.Object3D, clips: THREE.AnimationClip[]) {
       model.removeFromParent();
       for (const skeleton of new Set(meshes.map((m) => m.skeleton))) skeleton.dispose();
       for (const mesh of meshes) mesh.geometry.dispose();
-      for (const m of materials) { m.map?.dispose(); m.dispose(); }
+      for (const m of materials) { for (const map of mapsOf(m)) map.dispose(); m.dispose(); }
     },
   };
 }
+const mapsOf = (m: THREE.MeshStandardMaterial) => [m.map, m.normalMap, m.roughnessMap].flatMap((map) => map ? [map] : []);
 const loaderFor = (renderer: object, transcoder: string) => new KTX2Loader().setTranscoderPath(transcoder).detectSupport(renderer as THREE.WebGLRenderer);
 async function parse(profile: AditaProfile, ktx2: KTX2Loader) {
   const [gltf, moves] = await Promise.all([prefetchAdita(profile).then((file) => new GLTFLoader().setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder).parseAsync(file, '')), moveClips('adita')]);
@@ -95,7 +135,7 @@ export type Adita = Awaited<ReturnType<typeof loadAdita>>;
 export async function loadAdita(profile: AditaProfile, renderer: object, transcoder: string, seen = profile) {
   const ktx2 = loaderFor(renderer, transcoder);
   const it = await parse(profile, ktx2).finally(() => ktx2.dispose());
-  const { model, bones, parts, mixer, materials, meshes } = it;
+  const { model, bones, mixer, materials, meshes, settle, eyes } = it;
   const root = new THREE.Group();
   root.name = 'adita';
   root.add(model);
@@ -146,10 +186,9 @@ export async function loadAdita(profile: AditaProfile, renderer: object, transco
 
   return {
     root, meshes, materials,
-    get textures() { return materials.flatMap((m) => m.map ? [m.map] : []); },
+    get textures() { return [...new Set(materials.flatMap(mapsOf))]; },
     update(place: AditaPlace, { t, mouth, lamp }: AditaSight) {
-      parts.get('EyesScare')!.visible = false;
-      parts.get('EyesClosed')!.visible = false;
+      eyes('open');
       shadow.visible = place === 'lift';
       shadow.position.x = shadow.position.z = 0;
       let breath = 0;
@@ -179,6 +218,7 @@ export async function loadAdita(profile: AditaProfile, renderer: object, transco
         turnBone(model, bones.UpperChest, -k * .6, 0, 0);
         turnBone(model, bones.Head, k * 1.3, 0, 0);
       }
+      settle();
       it.shape('MouthOpen', mouth);
       shine(lit(lamp));
     },
@@ -187,8 +227,7 @@ export async function loadAdita(profile: AditaProfile, renderer: object, transco
     scene({ t, mouth, lamp, cabin }: AditaSight & { cabin: number }) {
       root.position.set(LIFT_SCENE.x, 0, LIFT_SCENE.z);
       root.rotation.y = 0;
-      parts.get('EyesScare')!.visible = false;
-      parts.get('EyesClosed')!.visible = t >= LIFT.eyes;
+      eyes(t >= LIFT.eyes ? 'closed' : 'open');
       pose([[scene, Math.max(0, Math.min(length, t)), 1]]);
       // Asleep: his chest rises, slowly. He lies along the wall, on his back.
       const k = t > LIFT.eyes ? Math.min(1, (t - LIFT.eyes) / 2) * 1.3 * (1 - Math.cos((t - LIFT.eyes) * Math.PI * 2 / 5.2)) : 0;
@@ -198,6 +237,7 @@ export async function loadAdita(profile: AditaProfile, renderer: object, transco
         turnBone(model, bones.UpperChest, 0, 0, k * .5);
         turnBone(model, bones.Head, 0, 0, -k * 1.6);
       }
+      settle();
       it.shape('MouthOpen', mouth);
       root.updateMatrixWorld(true);
       root.worldToLocal(bones.Hips.getWorldPosition(hips));
@@ -220,7 +260,7 @@ export async function loadAdita(profile: AditaProfile, renderer: object, transco
 const NIGHT = '#04060a';
 /** The clip's frames of the hit (30 a second). */
 const FIRST = 5, LAST = 32;
-const DARKER = { Hair: .3, Mouth: .55 } as const;
+const DARKER = { Hair: .3, HairStrands: .3, Mouth: .55 } as const;
 export type AditaFace = Awaited<ReturnType<typeof loadFace>>;
 
 /** The stage of the scare: only him, on near-black. The camera is ref/scare_shot_camera.py's. Everything is compiled and
@@ -235,20 +275,18 @@ export async function loadFace(profile: AditaProfile, transcoder: string, lost: 
   const ktx2 = loaderFor(renderer, transcoder);
   try {
     const it = await parse(profile, ktx2);
-    const { model, bones, parts, mixer, meshes } = it;
-    const [head, body] = await Promise.all([ktx2.loadAsync(FILES[profile].head), ktx2.loadAsync(FILES[profile].body)]);
-    for (const [name, map] of [['Head', head], ['Body', body]] as const) {
-      const material = (parts.get(name) as THREE.SkinnedMesh).material as THREE.MeshStandardMaterial;
-      map.colorSpace = THREE.SRGBColorSpace;
-      map.anisotropy = 4;
+    const { model, bones, parts, mixer, meshes, settle } = it;
+    for (const { mesh, map } of await scareMaps(profile, model, ktx2)) {
+      const material = mesh.material as THREE.MeshStandardMaterial;
       material.map!.dispose();
       material.map = map;
     }
-    parts.get('EyesClosed')!.visible = false;
+    it.eyes('scare');
     // Nothing casts a shadow here: the hair and the inside of the mouth are taken down by hand to the reference's.
-    for (const name of ['Hair', 'Mouth'] as const) parts.get(name)!.traverse((o) => {
-      if ((o as THREE.Mesh).isMesh) ((o as THREE.Mesh).material as THREE.MeshStandardMaterial).color.multiplyScalar(DARKER[name]);
-    });
+    for (const [name, part] of parts) {
+      const less = DARKER[name.replace('_outside', '') as keyof typeof DARKER];
+      if (less) ((part as THREE.Mesh).material as THREE.MeshStandardMaterial).color.multiplyScalar(less);
+    }
     for (const mesh of meshes) mesh.frustumCulled = false;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     const scene = new THREE.Scene();
@@ -277,6 +315,7 @@ export async function loadFace(profile: AditaProfile, transcoder: string, lost: 
       action.enabled = true;
       action.time = Math.min(f / 30, action.getClip().duration);
       mixer.update(0);
+      settle();
       it.shape('Scare', Math.max(0, Math.min(1, (f - 5) / 4)));
       model.updateMatrixWorld(true);
       bones.Head.getWorldPosition(skull);

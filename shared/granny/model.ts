@@ -1,19 +1,21 @@
-// M-049: Bunica's model (tools/granny/pack.mjs): one body, two heads of which one is ever shown, the body's second set of
-// colours, six clips and the candle in her hand. The good face and the other one are never blended: they change places in
+// M-049, M-066: Bunica's model (tools/granny/pack.mjs): one body, two heads of which one is ever shown, the body's and the hands'
+// second set of colours, six clips, the candle in her hand and the fingers round it. The good face and the other one are never blended: they change places in
 // the dark.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { moveClips, withMoves } from '../characters/moves.ts';
+import { createFingers } from '../characters/fingers.ts';
+import { sampleLike } from '../characters/looks.ts';
+import { softHair } from '../players/parts.ts';
 import { contactShadow, disposeShadow } from '../sebi/body.ts';
 import { CLIPS, type Clip } from './act.ts';
 import { grannyLight, litBy } from './light.ts';
 
 export type GrannyProfile = 'tv' | 'phone';
 const FILES = {
-  tv: { model: new URL('./tv/granny.glb', import.meta.url).href, body: new URL('./tv/possessed.ktx2', import.meta.url).href },
-  phone: { model: new URL('./phone/granny.glb', import.meta.url).href, body: new URL('./phone/possessed.ktx2', import.meta.url).href },
+  tv: { model: new URL('./tv/granny.glb', import.meta.url).href, body: new URL('./tv/possessed-body.ktx2', import.meta.url).href, hands: new URL('./tv/possessed-hands.ktx2', import.meta.url).href },
+  phone: { model: new URL('./phone/granny.glb', import.meta.url).href, body: new URL('./phone/possessed-body.ktx2', import.meta.url).href, hands: new URL('./phone/possessed-hands.ktx2', import.meta.url).href },
 } as const;
 
 /** The flame of the card's candle.js, painted once: `n` × `n` moments of it on one picture. */
@@ -53,13 +55,11 @@ export type Granny = Awaited<ReturnType<typeof loadGranny>>;
 export async function loadGranny(profile: GrannyProfile, renderer: object, transcoder: string) {
   const ktx2 = new KTX2Loader().setTranscoderPath(transcoder).detectSupport(renderer as THREE.WebGLRenderer);
   const file = async (url: string) => { const r = await fetch(url, { priority: 'low' }); if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.arrayBuffer(); };
-  const [gltf, dark, moves] = await Promise.all([
+  const [gltf, darkBody, darkHands] = await Promise.all([
     file(FILES[profile].model).then((bytes) => new GLTFLoader().setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder).parseAsync(bytes, '')),
     ktx2.loadAsync(FILES[profile].body),
-    moveClips('granny'),
+    ktx2.loadAsync(FILES[profile].hands),
   ]).finally(() => ktx2.dispose());
-  dark.colorSpace = THREE.SRGBColorSpace;
-  dark.anisotropy = 4;
   const model = gltf.scene, root = new THREE.Group(), seat = new THREE.Group(), light = grannyLight();
   root.name = 'granny';
   root.add(seat);
@@ -67,30 +67,36 @@ export async function loadGranny(profile: GrannyProfile, renderer: object, trans
   root.updateMatrixWorld(true);
 
   const part = (name: string) => { const o = model.getObjectByName(name); if (!o) throw new Error(`granny: no ${name}`); return o; };
+  // The strips, then the curls over them: in another order her cardigan shows through from the side.
+  for (const [name, order] of [['Bunica_Hair', 1], ['Bunica_HairCurls', 2]] as const) {
+    const hair = part(name) as THREE.Mesh;
+    hair.renderOrder = order;
+    softHair(hair, .3);
+  }
   const meshes: THREE.Mesh[] = [], materials = new Map<THREE.Material, THREE.MeshStandardMaterial>();
   model.traverse((o) => { if ((o as THREE.Mesh).isMesh) meshes.push(o as THREE.Mesh); });
-  // The body changes its colours, the good head keeps them: two materials.
-  const body = meshes.filter((mesh) => { for (let o: THREE.Object3D | null = mesh; o; o = o.parent) if (o.name === 'Bunica_Body') return true; return false; });
   const ball = new THREE.Sphere(new THREE.Vector3(0, .85, .1), 1.6);
   const make = (source: THREE.MeshStandardMaterial) => {
     const own = source.clone();
     own.metalness = 0;
     own.roughness = Math.max(.75, own.roughness);
-    own.side = THREE.DoubleSide;
+    // (The hair is drawn as two: its inside, then its outside.)
+    if (!own.transparent) own.side = THREE.DoubleSide;
     return litBy(own, light);
   };
-  let cloth: THREE.MeshStandardMaterial | undefined;
   for (const mesh of meshes) {
     mesh.castShadow = mesh.receiveShadow = false;
     if ((mesh as THREE.SkinnedMesh).isSkinnedMesh) (mesh as THREE.SkinnedMesh).boundingSphere = ball.clone().applyMatrix4(mesh.matrixWorld.clone().invert());
     const source = mesh.material as THREE.MeshStandardMaterial;
-    if (body.includes(mesh)) mesh.material = cloth ??= make(source);
-    else {
-      if (!materials.has(source)) materials.set(source, make(source));
-      mesh.material = materials.get(source)!;
-    }
+    if (!materials.has(source)) materials.set(source, make(source));
+    mesh.material = materials.get(source)!;
   }
-  const good = cloth!.map!, heads = [part('Bunica_Head'), part('Bunica_HeadPossessed')], candle = part('Candle'), flameAt = part('FlameAt');
+  // Body and hands change their colours, in the same frame as the head.
+  const second = ([['Bunica_Body', darkBody], ['Hands_B', darkHands]] as const).map(([name, dark]) => {
+    const material = (part(name) as THREE.Mesh).material as THREE.MeshStandardMaterial, good = material.map!;
+    return { material, good, dark: sampleLike(dark, good) };
+  });
+  const kind = meshes.filter((mesh) => /^Bunica_(Face|Eyes|Mouth|Hair)/.test(mesh.name)), other = part('Bunica_HeadPossessed'), candle = part('Candle'), flameAt = part('FlameAt');
   const wax = [...materials.values()].filter((m) => m.name === 'Wax');
   const fire = flames(), flame = new THREE.Sprite(new THREE.SpriteMaterial({ map: fire, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, toneMapped: false }));
   flame.scale.setScalar(.12);
@@ -100,20 +106,22 @@ export async function loadGranny(profile: GrannyProfile, renderer: object, trans
   const shadow = contactShadow();
   root.add(shadow);
 
-  const mixer = new THREE.AnimationMixer(model), clips = withMoves(gltf.animations, moves), actions = {} as Record<Clip, THREE.AnimationAction>;
+  const mixer = new THREE.AnimationMixer(model), clips = gltf.animations, actions = {} as Record<Clip, THREE.AnimationAction>;
   for (const name of CLIPS) {
     const clip = clips.find((c) => c.name === name);
     if (!clip) throw new Error(`granny: no clip ${name}`);
     actions[name] = mixer.clipAction(clip).setEffectiveWeight(0).play();
   }
+  const bones: Record<string, THREE.Object3D> = {};
+  model.traverse((o) => { if ((o as THREE.Bone).isBone) bones[o.name] = o; });
+  const fingers = createFingers(bones, clips);
   const at = new THREE.Vector3();
-  let isDark = false;
 
   return {
     root, meshes, light,
     /** Everything that is drawn, one by one, for the first uploads (world.ts warm()). */
     get parts(): THREE.Object3D[] { return [...meshes, flame, shadow]; },
-    get textures() { return [good, dark, fire, ...[...materials.values()].flatMap((m) => m.map ? [m.map] : [])]; },
+    get textures() { return [...new Set([fire, ...second.flatMap(({ good, dark }) => [good, dark]), ...[...materials.values()].flatMap((m) => [m.map, m.normalMap].flatMap((map) => map ? [map] : []))])]; },
     /** `clips`: which, at which second, how much. `back`: metres the chair keeps her behind her feet. */
     pose(clips: readonly { clip: Clip; time: number; weight: number }[], back: number) {
       for (const name of CLIPS) actions[name].setEffectiveWeight(0);
@@ -124,15 +132,18 @@ export async function loadGranny(profile: GrannyProfile, renderer: object, trans
         action.time = Math.min(time, action.getClip().duration - 1e-4);
         action.setEffectiveWeight(weight);
       }
+      fingers.back();
       mixer.update(0);
       seat.position.z = -back;
       shadow.visible = back < .1;
     },
     /** One of the two, never a mixture. `glow`: the candle, 0 to 1.2. */
     face(possessed: boolean, glow: number, t: number) {
-      if (possessed !== isDark) { isDark = possessed; cloth!.map = possessed ? dark : good; }
-      heads[0].visible = !possessed;
-      heads[1].visible = candle.visible = possessed;
+      for (const { material, good, dark } of second) material.map = possessed ? dark : good;
+      for (const mesh of kind) mesh.visible = !possessed;
+      other.visible = candle.visible = possessed;
+      // At once: she changes in the dark.
+      fingers.lay(1, possessed ? { Right: 'Candle' } : {});
       flame.visible = possessed && glow > 0;
       if (!possessed) return;
       for (const m of wax) m.emissive.set('#ff8a3a').multiplyScalar(.55 * glow);
@@ -150,8 +161,9 @@ export async function loadGranny(profile: GrannyProfile, renderer: object, trans
       root.removeFromParent();
       disposeShadow(shadow);
       for (const mesh of meshes) { (mesh as THREE.SkinnedMesh).skeleton?.dispose(); mesh.geometry.dispose(); }
-      for (const m of [cloth!, ...materials.values()]) { m.map?.dispose(); m.dispose(); }
-      good.dispose(); dark.dispose(); fire.dispose(); flame.material.dispose();
+      for (const m of materials.values()) { m.map?.dispose(); m.normalMap?.dispose(); m.dispose(); }
+      for (const { good, dark } of second) { good.dispose(); dark.dispose(); }
+      fire.dispose(); flame.material.dispose();
     },
   };
 }
