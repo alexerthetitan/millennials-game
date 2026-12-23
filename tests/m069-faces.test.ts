@@ -75,6 +75,9 @@ test('M-069: only its own shapes; rest() clears them all; a scene\'s clock held 
   const now = OWN.map((n) => value(n));
   face.at(5);
   assert.deepEqual(OWN.map((n) => value(n)), now);
+  // A paused round: its clock creeps back a hair every frame.
+  for (let i = 1; i < 300; i++) face.at(5 - i * .0005);
+  assert.deepEqual(OWN.map((n) => value(n)), now);
   face.rest();
   assert.ok(OWN.every((n) => value(n) === 0 && value(n, 1) === 0) && value('el_L0') === .4);
 });
@@ -171,6 +174,17 @@ test('M-069: a degree more makes everybody glad once, not when it falls and come
   r.next({ phase: 'lost' });
   assert.equal(r.mood(), 'sad');
   for (const row of Object.values(MOOD_TABLE)) for (const { mood } of row) assert.ok(mood in MOODS);
+});
+
+test('M-069: something built makes everybody glad when it is ready, not when it is used up', () => {
+  const r = round(), items = (n: number, more: object = {}) => ({ items: { builds: [{ id: 'trap', n, total: 3, ...more }] } });
+  r.next(items(2));
+  assert.equal(r.mood(), 'neutral');
+  r.next(items(3, { until: 1e9 }));
+  assert.equal(r.mood(), 'happy');
+  r.next(items(3, { until: 1e9 }), 3 * HZ);
+  r.next(items(3, { done: true }));
+  assert.equal(r.mood(), 'neutral');
 });
 
 test('M-069: a change that comes with a picture of the same tick is not missed', () => {

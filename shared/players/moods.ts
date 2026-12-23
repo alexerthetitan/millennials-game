@@ -46,6 +46,8 @@ export const WIN_MOODS = { dark: 'scared', party: 'happy' } as const satisfies R
 /** Metres. */
 const NEAR = 4, SLAM = 6;
 const CALM: Feeling = { mood: 'neutral' };
+/** Every part is in. (`done` comes later for most: when it has been used up.) */
+const whole = (b?: { n: number; total: number }) => !!b && b.n >= b.total;
 const ROWS = Object.keys(TABLE) as Reason[];
 type Moment = 'slap' | 'freed' | 'startled' | 'success' | 'friend';
 
@@ -74,7 +76,7 @@ export function createFeelings() {
     if (!was || was.phase !== 'playing' || tick === was.tick || tick - was.tick > HZ || was.stairs?.since !== state.stairs?.since) return;
     const everybody = (what: Moment, but?: Character) => { for (const { character } of state.players) if (character !== but) mark(character, what, tick); };
     if (act < 3) {
-      const built = state.items?.builds.some((b) => b.done && !was.items?.builds.find((o) => o.id === b.id)?.done);
+      const built = state.items?.builds.some((b) => whole(b) && !whole(was.items?.builds.find((o) => o.id === b.id)));
       if (built || warmer) everybody('success');
       if (caught && caught.tick !== was.sebi?.slap?.tick) everybody('friend', caught.victim);
     } else if (was.act < 3) everybody('startled');

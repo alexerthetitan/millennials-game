@@ -110,7 +110,8 @@ export function createFace(model: THREE.Object3D, seed: number) {
     at(t: number) {
       const dt = clock === undefined ? -1 : t - clock;
       clock = t;
-      if (dt >= 0 && dt < JUMP) face.update(dt);
+      // A paused round's clock creeps back to its tick (granny/act.ts tickClock): that is held, not a jump.
+      if (dt > -JUMP && dt < JUMP) face.update(Math.max(0, dt));
       else for (let i = 0; i < 8; i++) face.update(.1);
     },
     /** Out of the way, all of it, while another face or other eyes are shown. */
