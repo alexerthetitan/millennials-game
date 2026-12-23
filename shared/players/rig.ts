@@ -1,5 +1,5 @@
 // M-038, M-071: one player's model (shared/players/<tv|phone>/<id>.glb): the clips by speed and by what they are doing, and
-// the poses no clip has (carrying, turning a valve, held by the ear) as bone turns on top. Same skeleton as Sebi's, and the
+// the poses no clip has (carrying, turning a valve) as bone turns on top. Same skeleton as Sebi's, and the
 // same driver for the clothes and the forearms. Heights are built in, nothing is scaled.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -26,9 +26,7 @@ export interface PlayerLook {
   back: boolean;
   hips: number;
   doing: Doing;
-  /** Where Sebi's pulling hand is, for the ear (world space). */
-  hand?: THREE.Vector3;
-  /** M-058: a slap, given or got, over all of it. */
+  /** M-058: a slap, given or got, over all of it. M-072: or the walk by the ear. */
   slap?: SlapPose;
 }
 
@@ -42,10 +40,6 @@ const leaving = (clip: string | undefined) => clip === 'FixKneeling' || Object.v
 const RAD = 180 / Math.PI;
 /** The step lengths measured (moves.ts pace()). */
 const SHARES = [.25, .45, .65, 1];
-/** The ear above the head's bone, metres. */
-const EAR = .08;
-/** A held body moves this far at most, so that the ear is at the hand (metres): the picture only, not the player. */
-const SLIDE = .32;
 /** The measured steps, once per player and page: the same clips every round, and 480 poses to go through. */
 const strideTables = new Map<Character, Record<StepGait, Strides>>();
 /** The bones the poses turn. */
@@ -152,7 +146,7 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
   if (idle) idle.time = Math.random() * lengths.Idle01;
   let gait: Gait = 'Idle', playing: string | undefined;
   let mouth: Viseme = 'X';
-  let carry = 0, reach = 0, ear = 0, bend = 1, twist = 0, pacing = 0, steps = { scale: 1, share: 1 };
+  let carry = 0, reach = 0, twist = 0, pacing = 0, steps = { scale: 1, share: 1 };
   const rest = new Map(POSED.filter((name) => bones[name]).map((name) => [bones[name], bones[name].quaternion.clone()] as const));
   // M-058: the slap over it. `under`: the bones it has turned, as the clips left them; `legs`, `arms`: its share of those.
   const under = new Map<THREE.Object3D, { q: THREE.Quaternion; p: THREE.Vector3 }>();
@@ -170,15 +164,17 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
       else bone.quaternion.slerp(goal.set(v[0], v[1], v[2], v[3]), share);
     }
   }
-  const a = new THREE.Vector3(), b = new THREE.Vector3(), slide = new THREE.Vector3(), facing = new THREE.Quaternion();
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), facing = new THREE.Quaternion();
 
   const rig = {
     root, meshes, ground, light,
     height: PLAYER_MODELS[character].top,
     /** Somebody drew them since the last update. */
     get drawn() { return drawn; },
+    /** M-072: 0 to 1, how much of the hammering is to be seen. */
+    get hammering() { return weights.get('Hammer') ?? 0; },
     /** For the test scripts. */
-    get state() { return { gait, playing, weights: Object.fromEntries([...weights].filter(([, w]) => w > 0)), carry, reach, ear, bend, twist, ground, steps }; },
+    get state() { return { gait, playing, weights: Object.fromEntries([...weights].filter(([, w]) => w > 0)), carry, reach, twist, ground, steps }; },
     update(dt: number, look: PlayerLook, now: number) {
       drawn = false;
       const { doing } = look;
@@ -252,7 +248,6 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
       // M-061: what he makes them drop leaves the arms as fast as his clip comes in.
       carry = ease(carry, doing.carry, slap?.whole ? 20 : 6);
       reach = ease(reach, doing.reach && !doing.carry, slap?.whole ? 20 : 6);
-      ear = ease(ear, doing.ear, 5);
       // The poses first, on the body as it looks: the hips' turn below then takes chest and arms along together.
       model.rotation.y = Math.PI;
       // Their own axes: x their left, y up, z their front; a negative turn about x swings an arm forward.
@@ -272,31 +267,7 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
         turnBone(model, bones.RightUpperArm, -62 * reach, 0, 8 * reach);
         turnBone(model, bones.RightLowerArm, -14 * reach, 0, 0);
       }
-      if (ear > .01) {
-        // The ear goes where his hand is, whatever their height: bent to the right and forward until it is as low.
-        const k = ear * bend;
-        turnBone(model, bones.Spine, 13 * k, 0, 13 * k);
-        turnBone(model, bones.UpperChest, 5 * k, 0, 9 * k);
-        turnBone(model, bones.Neck, 0, 0, 10 * k);
-        turnBone(model, bones.Head, -6 * k, 0, 14 * k);
-        // One hand up at it.
-        turnBone(model, bones.RightUpperArm, -58 * ear, 0, 18 * ear);
-        turnBone(model, bones.RightLowerArm, -100 * ear, 0, 0);
-        if (look.hand && bones.Head) {
-          const over = bones.Head.getWorldPosition(a).y + EAR - .1 - look.hand.y;
-          bend = THREE.MathUtils.clamp(bend + THREE.MathUtils.clamp(over, -.2, .2) * dt * 6, .5, 1.45);
-          // Across the floor the whole body goes there: the ear is a hand's breadth to the right of the head's bone.
-          root.getWorldQuaternion(facing).invert();
-          b.copy(look.hand).sub(a).applyQuaternion(facing);
-          b.x -= .08;
-          b.y = 0;
-          slide.addScaledVector(b, Math.min(1, dt * 3)).clampLength(0, SLIDE);
-          // Sebi walks ahead: a tall one does not end up with their face in his shoulder.
-          slide.z = Math.max(slide.z, -.08);
-        }
-      } else bend = 1;
-      if (!doing.ear || !look.hand) slide.multiplyScalar(1 - Math.min(1, dt * 5));
-      model.position.copy(slide);
+      model.position.set(0, 0, 0);
       // Hips toward the walk, chest and head toward the look.
       twist += (look.hips - twist) * Math.min(1, dt * 8);
       model.rotation.y = Math.PI + twist;

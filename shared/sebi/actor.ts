@@ -29,8 +29,6 @@ export interface SebiActor {
   heard(id: string, horror: boolean, seconds: number): void;
   /** Where his hands meet, world space (a carried thermostat sits there). */
   holdPoint(out: THREE.Vector3): THREE.Vector3 | undefined;
-  /** M-038: the hand that pulls an ear, world space. */
-  pullPoint(out: THREE.Vector3): THREE.Vector3 | undefined;
   /** M-037: the model for the win scene (rig.ts puppet), out of the world's group; undefined when it did not load. The
    *  actor still frees it. */
   release(): (ReturnType<SebiRig['puppet']> & { possess(on: boolean): void }) | undefined;
@@ -136,7 +134,6 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
       else early = { id, at, seconds };
     },
     holdPoint(out) { return rig?.holdPoint(out); },
-    pullPoint(out) { return rig?.pullPoint(out); },
     release() {
       const own = rig;
       if (!own) return undefined;

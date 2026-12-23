@@ -28,6 +28,8 @@ import { createSebiActor, type SebiActor } from './sebi/actor.ts';
 import { createPlayerActor, LIFT, type PlayerActor } from './players/actor.ts';
 import { createCatchClips, createSlapClips } from './players/slaps.ts';
 import { createCatching, over } from './players/catching.ts';
+import { createEarWalk } from './players/earwalk.ts';
+import { createHammering } from './players/hammering.ts';
 import { createSlapping } from './players/slapping.ts';
 import { playerLoader } from './players/rig.ts';
 import { createDoors, type Doors } from './doors.ts';
@@ -145,10 +147,12 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   let slaps = false;
   // M-061: and Sebi's, once useCatches() was called.
   let noCatch: (() => void) | undefined;
-  const catchClips = createCatchClips(() => noCatch?.()), catching = createCatching(catchClips.clip);
+  const catchClips = createCatchClips(() => noCatch?.()), catching = createCatching(catchClips.clip), earWalk = createEarWalk(catchClips.clip);
+  // M-072: the crate, the plank and the hammer of the one who nails the barricade.
+  const hammering = createHammering();
   let enlist: ((who: Character) => void) | undefined;
   let onModel: ((who: Character, group: THREE.Group) => void) | undefined;
-  const held = new THREE.Vector3(), pull = new THREE.Vector3();
+  const held = new THREE.Vector3();
   const heaps = Array.from({ length: LURE.piles }, createPile), piles = heaps.map(({ group }) => group);
   const pileRooms: (RoomId | undefined)[] = [];
   let dimCloth: THREE.MeshStandardMaterial | undefined;
@@ -486,7 +490,9 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     else flicker(signs, signs ? flickerLevel(roundNow(), state.calm && STEADY_DIM.room) : 1);
     const drawnAt = (who: Character) => who === me && eyePose || state.players.find((p) => p.character === who);
     if (noCatch && state.phase === 'playing') for (const who of ['sebi' as const, ...state.players.map((p) => p.character)]) catchClips.want(who);
-    const smack = catching(state, roundNow(), drawnAt);
+    // M-072: by the ear, and whatever led to it over that until it has faded.
+    const attack = catching(state, roundNow(), drawnAt), led = earWalk(state, roundNow(), drawnAt);
+    const smack = !attack || !led ? attack ?? led : { ...attack, victim: led.victim, sebi: over(led.sebi, attack.sebi), caught: attack.caught && attack.victim === led.victim ? over(led.caught!, attack.caught) : led.caught };
     if (sebi) {
       // M-029 step 4 (§8): on the ceiling, upside down, a slight sway (no cling animation: a static pose).
       const up = !!sebi.ceiling;
@@ -549,7 +555,9 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       actor.update(player, state, { at, dark, near: nearLamp(at, actor.rig.height - .15, room, dark, 2),
         glow: security ? horror ? LIFT.horror : LIFT.day * (dark ? .45 : 1) : horror && spectator ? LIFT.ghost : 0,
         grey: player.connected ? undefined : OFFLINE,
-        hand: player.held === 'ear' ? sebiModel?.pullPoint(pull) : undefined, slap: smack?.caught && smack.victim === player.character ? over(hands.get(player.character), smack.caught) : hands.get(player.character) }, now);
+        slap: smack?.caught && smack.victim === player.character ? over(hands.get(player.character), smack.caught) : hands.get(player.character) }, now);
+      const boarded = state.items?.builds.find((build) => build.id === 'barricade');
+      hammering.follow(player.character, actor.rig, at, boarded?.door, state.closed);
       // The thermostat they carry sits between their hands (the red room's code puts it in front of the capsule).
       if (player.carrying === 'thermostat' && player.character !== me && red?.thermostat.visible && actor.rig.holdPoint(held)) {
         red.thermostat.position.set(held.x, held.y - .04, held.z);
@@ -582,6 +590,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     if (red) { red.holder.traverse((node) => { node.visible = true; }); red.thermostat.visible = true; }
     stairs?.prepare();
     for (const texture of [...stairs?.textures ?? [], ...red?.textures ?? []]) renderer.initTexture(texture);
+    // M-072: they hang in nobody's hand yet.
+    for (const part of hammering.parts) { part.visible = true; scene.add(part); }
     murk.visible = true;
     if (sill) sill.group.visible = true;
     for (const { glass } of mirrors) glass.visible = true;
@@ -655,6 +665,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     }
     showDouble();
     showShade();
+    hammering.away();
     for (const [leaf, shown] of leavesShown) leaf.visible = shown;
     if (red) red.holder.visible = red.thermostat.visible = false;
     for (const { glass } of mirrors) glass.visible = false;
@@ -895,6 +906,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     granny?.dispose();
     for (const it of late.splice(0)) it.done();
     sebiModel?.dispose();
+    hammering.dispose();
     for (const actor of models.values()) actor.dispose();
     lamp.dispose();
     double?.dispose();

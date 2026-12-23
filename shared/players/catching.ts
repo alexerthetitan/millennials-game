@@ -90,6 +90,6 @@ export function createCatching(clip: (who: Catcher, name: string) => SlapClip | 
     };
   };
 }
-/** A friend's slap that is just fading out, and his over it. */
+/** A friend's slap that is just fading out, and his over it; M-072: the walk by the ear, and the slap or the pull that led to it over that. */
 export const over = (under: SlapPose | undefined, top: SlapPose): SlapPose => !under ? top
-  : { ...under, x: under.x + top.x, z: under.z + top.z, turn: under.turn + top.turn, whole: true, over: top };
+  : { ...under, x: under.x + top.x, z: under.z + top.z, turn: under.turn + top.turn, whole: true, over: under.over ? over(under.over, top) : top };

@@ -2,7 +2,7 @@
 // screen plays the clip for it. Nothing waits for a clip: walking off, or Sebi, ends it.
 import { HZ } from '../constants.ts';
 
-export type ActKind = 'pick' | 'floor' | 'put' | 'pour' | 'throw' | 'open' | 'use';
+export type ActKind = 'pick' | 'floor' | 'put' | 'pour' | 'throw' | 'open' | 'use' | 'hammer';
 /** `rate`: how fast it plays; `from`: the second it begins at (the thing itself is taken or gone at the press); `seconds`: how long that
  *  takes. The same clip lengths for all four. */
 export const ACTS: Record<ActKind, { clip: string; from: number; rate: number; seconds: number }> = {
@@ -13,7 +13,10 @@ export const ACTS: Record<ActKind, { clip: string; from: number; rate: number; s
   throw: { clip: 'Throw', from: 0, rate: 1.5, seconds: 1.333 / 1.5 },
   open: { clip: 'OpenChest', from: 0, rate: 1, seconds: 1.367 },
   use: { clip: 'Interact', from: 0, rate: 1.5, seconds: 2 / 1.5 },
+  hammer: { clip: 'Hammer', from: 0, rate: 1, seconds: 3.5 },
 };
+/** M-072: when the hammer meets the nail, seconds into its clip, and how hard. */
+export const BLOWS: readonly (readonly [seconds: number, force: number])[] = [[0, .45], [.53, .45], [1.07, 1], [1.77, 1], [2.47, 1], [3.2, .4]];
 /** A dance for their own success, after the hands are done. */
 export const HAPPY = 2.5;
 /** At a radiator: on their knees from the first moment, never as far as getting up again (the valve takes 2.5 s). */
