@@ -1,13 +1,14 @@
 // How each door of the flat swings: hinge, side and angle. Pure numbers for the server (who stands in the way, where
-// the open leaf stands) and for both screens (shared/doors.ts turns the leaf). Every door opens into its own room and
-// comes to rest beside a wall or a piece of furniture, never across the way.
+// the open leaf stands) and for both screens (shared/doors.ts turns the leaf). Every door opens into its own room (the
+// balcony's into Sebi's) and comes to rest beside a wall or a piece of furniture, never across the way.
 import { doors, type Point, type Rect } from './apartment.ts';
 
 /** `end`: the hinge is at the low (0) or high (1) end of the opening. `out`: the side it opens to, along the wall's
  *  normal. `max`: degrees when open. `tuck`: metres the leaf slips into its hinge side on the way past something its tip would
  *  scrape. `short`: metres its solid part ends before the tip, where a full leaf would lock a body in
- *  between itself and the furniture. */
-interface Swing { end: 0 | 1; out: -1 | 1; max: number; tuck?: number; short?: number }
+ *  between itself and the furniture. `frame`: metres of the opening its frame takes at each end. `proud`: metres from the
+ *  middle of the wall to the hinge line, where the leaf does not stand in the middle. */
+interface Swing { end: 0 | 1; out: -1 | 1; max: number; tuck?: number; short?: number; frame?: number; proud?: number }
 const SWINGS: Record<typeof doors[number]['id'], Swing> = {
   living: { end: 0, out: -1, max: 88 },
   kitchen: { end: 0, out: 1, max: 88 },
@@ -18,6 +19,8 @@ const SWINGS: Record<typeof doors[number]['id'], Swing> = {
   andrei: { end: 0, out: -1, max: 84 },
   gaming: { end: 0, out: -1, max: 88, short: .28 },
   bath2: { end: 0, out: 1, max: 88, short: .12 },
+  // Its PVC frame is in the model. Behind the open leaf is the floor before the tall shelf: .48 m stay free to the bed.
+  balcon: { end: 0, out: 1, max: 88, short: .2, frame: .063, proud: .045 },
 };
 
 /** Milliseconds from shut to open (or back), and for a slam. */
@@ -26,10 +29,10 @@ const LEAF = .04;
 
 export interface Hinge { x: number; z: number; /** From the hinge to the handle, door shut. */ along: Point; /** Into the room. */ out: Point; length: number; max: number; tuck: number }
 export const hinges = new Map<string, Hinge>(doors.map(({ id, box: b }) => {
-  const s: Swing = SWINGS[id], vertical = b.w < b.d, length = vertical ? b.d : b.w, way = s.end ? -1 : 1;
+  const s: Swing = SWINGS[id], frame = s.frame ?? 0, vertical = b.w < b.d, length = (vertical ? b.d : b.w) - 2 * frame, way = s.end ? -1 : 1;
   // The hinge line is on the leaf's face towards the room; the leaf stands in the middle of the wall.
-  const across = (vertical ? b.x + b.w / 2 : b.z + b.d / 2) + s.out * LEAF / 2;
-  const at = (vertical ? b.z : b.x) + (s.end ? length : 0);
+  const across = (vertical ? b.x + b.w / 2 : b.z + b.d / 2) + s.out * (s.proud ?? LEAF / 2);
+  const at = (vertical ? b.z : b.x) + frame + (s.end ? length : 0);
   return [id, { ...(vertical ? { x: across, z: at } : { x: at, z: across }), length, max: s.max * Math.PI / 180, tuck: s.tuck ?? 0,
     along: vertical ? { x: 0, z: way } : { x: way, z: 0 }, out: vertical ? { x: s.out, z: 0 } : { x: 0, z: s.out } }] as const;
 }));

@@ -6,7 +6,7 @@ import { Room } from '../server/room.ts';
 import type { ThermalRound } from '../server/thermal.ts';
 import { cues } from '../shared/cues.ts';
 import { ACTS, HEAT, HZ, ITEMS } from '../shared/constants.ts';
-import { DOOR_ROOMS, doors, inRed, landmarks, mountPoint, RED, roomAt, type Point, type RoomId } from '../shared/level/apartment.ts';
+import { BALCONY, DOOR_ROOMS, doors, inRed, landmarks, mountPoint, RED, roomAt, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { allTargets, buildPoint, placeId, RECIPES, type ItemKind } from '../shared/level/items.ts';
 import { blocked, distanceTo, mountStand, RADIUS } from '../shared/level/motion.ts';
 import { itemHints } from '../shared/strings.ro.ts';
@@ -59,10 +59,11 @@ function start(act = 1) {
   return { room, inside, him, session, put, sebi, part, board, build, run, hold, hallSide, two, snap: () => room.snapshot() };
 }
 const middle = (door: string) => landmarks.patrol[door as RoomId];
-const DOORS = doors.map((d) => d.id as string);
+// M-075: the balcony's door is not on the hall: no boards there (tests/m075-balcony.test.ts).
+const DOORS = doors.map((d) => d.id as string).filter((id) => id !== BALCONY);
 
 test('every room has one door, onto the hall: nobody shut in has a second way out', () => {
-  for (const [id, sides] of DOOR_ROOMS) assert.deepEqual([...sides].sort(), [id, 'hall'].sort());
+  for (const [id, sides] of DOOR_ROOMS) if (id !== BALCONY) assert.deepEqual([...sides].sort(), [id, 'hall'].sort());
 });
 
 test('on every door, Sebi outside: 45 s; he does not get in, and the boards give by themselves', () => {

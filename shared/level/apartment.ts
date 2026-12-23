@@ -54,6 +54,8 @@ export const LANDING = { x: 7.258, z: 10.318, w: 3, d: 2.98 } as const;
 export const FRONT_OPEN = 'front:open';
 /** M-048, in the `closed` list a ghost moves with: no door of the flat stops it, shut or open. */
 export const NO_DOORS = 'doors:none';
+/** M-075: in a list of shut doors: the balcony door's leaf is only a picture (the red room, a copy where it never moves). */
+export const NO_BALCONY = 'balcon:none';
 export const stairPoints = {
   middle: { x: 8.75, z: 11.9 } as Point,
   /** The foot of the flight up: USE here takes everyone up. */
@@ -135,7 +137,11 @@ export const walls = [
   frontDoor,
 ];
 
-// Door id = the room it leads into. The hall sees every door; a room only its own.
+/** The way from Sebi's room to its closed balcony. */
+export const balconyDoorway = box(130, 168, 139, 231);
+/** M-075: the balcony's door. The one id in `doors` that is no room: Sebi's room is on both sides of it. */
+export const BALCONY = 'balcon';
+// Door id = the room it leads into (but BALCONY). The hall sees every door; a room only its own.
 export const doors = [
   { id: 'living', box: box(537, 382, 590, 389), glass: true },
   { id: 'kitchen', box: box(593, 454, 601, 509), glass: false },
@@ -144,9 +150,8 @@ export const doors = [
   { id: 'andrei', box: box(416, 454, 425, 509), glass: false },
   { id: 'gaming', box: box(416, 685, 425, 741), glass: false },
   { id: 'bath2', box: box(440, 749, 495, 754), glass: false },
+  { id: BALCONY, box: balconyDoorway, glass: true },
 ] as const;
-/** The balcony doorway has no leaf. */
-export const balconyDoorway = box(130, 168, 139, 231);
 
 /** Glazing for the look and the daylight bake. `sill`/`top` in metres above the floor. */
 export const windows = [

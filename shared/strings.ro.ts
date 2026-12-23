@@ -3,6 +3,8 @@ export const ro = {
   brand: 'Millennials',
   studio: 'Divine Integrity Studio',
   sebi: 'Sebi',
+  /** M-075: in marker on the carton on his balcony. */
+  boxNote: ['NU UMBLA', '(Sebi)'],
   install: 'Adaugă pe ecranul principal',
   openSafari: 'Deschide în Safari',
   safariMenu: 'În bara de adrese, apasă pe „…”, apoi pe „Partajează”.',

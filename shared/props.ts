@@ -3,13 +3,15 @@
 // as small icons (in an open piece, or lying loose); the build spots' "N/3"; the toolbox and the fuse box.
 import { roundNow } from './pause.ts';
 import * as THREE from 'three';
-import { ITEMS, NOTEBOOK } from './constants.ts';
+import { HZ, ITEMS, NOTEBOOK } from './constants.ts';
 import { DOOR_ROOMS, doors, roomAt, type RoomId } from './level/apartment.ts';
 import { itemModel, loadItems } from './items/models.ts';
 import { BUILD_HEIGHT, buildPoint, containers, frontPoint, fusePoint, ICONS, TOOLBOX, type Container, type ItemKind } from './level/items.ts';
+import { CARTON_SIZE, createCarton, type Carton } from './carton.ts';
+import { TOP } from './level/stairs.ts';
 import { mountPoint } from './level/apartment.ts';
 import type { Snapshot } from './protocol.ts';
-import type { OpenPart, PieceSkin } from './level/model.ts';
+import type { ApartmentModel } from './level/model.ts';
 
 const ease = (t: number) => t * t * (3 - 2 * t);
 
@@ -52,6 +54,8 @@ interface Opening {
   top?: number;
   /** M-044: a piece with drawers over flaps (the shoe cabinets): its upper drawer, where a page lies in sight. */
   upper?: { slide: THREE.Vector3; top: number };
+  /** M-075: the balcony's top carton draws itself. */
+  carton?: Carton;
 }
 
 /** One moving part: a pivot group the GLB node now hangs from (at its hinge line, or at the origin for a drawer). */
@@ -153,7 +157,7 @@ function rig(node: THREE.Object3D, front: THREE.Vector3, geo: <T extends THREE.B
 
 /** A copy of `g` that samples one texel of a piece's own maps (`skin`): its colour and its baked light. A hair of
  *  spread keeps the UV derivatives non-zero (normal maps need them). */
-function skinned(g: THREE.BufferGeometry, skin: PieceSkin) {
+function skinned(g: THREE.BufferGeometry, skin: { uv?: [number, number]; uv1?: [number, number] }) {
   const uv = g.attributes.uv;
   for (const [name, at] of [['uv', skin.uv], ['uv1', skin.uv1]] as const) {
     if (!at || !uv) continue;
@@ -414,16 +418,26 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
 
   /** What update() wants shown; a TV feed (show()) hides further what is not in its rooms. */
   const want = (o: THREE.Object3D, v: boolean) => { o.userData.want = v; o.visible = v; };
-  let last = roundNow();
+  let last = roundNow(), tick = -Infinity, flat: number | undefined;
   /** `eye`: the phone's own player (build tags show up close, or once a part is in); none on the TV. `aim`: the door this
    *  player would put a plank on (M-054: an unstarted barricade shows only there). */
   function update(state: Snapshot, now: number, eye?: { x: number; z: number }, aim?: string) {
     const dt = Math.min(.1, (now - last) / 1000);
     last = now;
     const view = state.items;
+    // The first picture, another round, another flat, or a page that slept: things are where they ended up.
+    const away = state.tick < tick || state.tick - tick > HZ || state.stairs?.floor !== flat;
+    tick = state.tick;
+    flat = state.stairs?.floor;
     // Openings ease towards open or shut.
     for (const o of openings.values()) {
       o.open = !!view?.open.includes(o.c.id);
+      if (o.carton) {
+        const floor = state.stairs?.floor, horror = state.act === 3;
+        o.carton.update({ open: o.open, untaped: !!view?.untaped, now, snap: away, horror, dark: !horror && state.dark.includes(o.c.room), note: floor === undefined || floor === 0 || floor >= TOP });
+        o.moving.visible = o.hole.visible = false;
+        continue;
+      }
       const step = dt * 1000 / ITEMS.swingMs;
       o.t = Math.max(0, Math.min(1, o.t + (o.open ? step : -step)));
       const k = ease(o.t);
@@ -447,7 +461,7 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
     let shelved = 0;
     for (const thing of view?.things ?? []) {
       const o = thing.in ? openings.get(thing.in) : undefined;
-      if (o && o.t < .5) continue;
+      if (o && !o.carton && o.t < .5) continue;
       const key = thing.kind + thing.id;
       seen.add(key);
       let sprite = sprites.get(key);
@@ -457,7 +471,7 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
         sprite = undefined;
       }
       if (!sprite) {
-        const model = itemModel(thing.kind);
+        const model = o?.carton ? itemModel(thing.kind, .16, CARTON_SIZE[thing.kind]) : itemModel(thing.kind);
         const spilt = thing.thrown && SPILT[thing.kind];
         if (model && spilt) {
           // M-054: tipped over in what came out of it.
@@ -478,6 +492,8 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
         sprites.set(key, sprite);
         group.add(sprite);
       }
+      roomOf.set(sprite, roomAt(thing));
+      if (o?.carton) { want(sprite, o.carton.place(thing.kind, sprite)); continue; }
       // A sprite is drawn around its centre, a model stands on its base: the base goes where the icon's middle was,
       // less its half height.
       const sink = (sprite as THREE.Sprite).isSprite ? 0 : .09;
@@ -497,7 +513,6 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
         const lift = style === 'box' ? (o!.top ?? o!.c.high) - thing.y + .07 : thing.in ? .08 : .1;
         sprite.position.set(thing.x + (o ? o.c.front.x * out : 0), thing.y + lift - sink, thing.z + (o ? o.c.front.z * out : 0));
       }
-      roomOf.set(sprite, roomAt(thing));
     }
     for (const [id, sprite] of sprites) {
       if (seen.has(id)) continue;
@@ -509,7 +524,7 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
     const lying = new Set<number>();
     for (const page of view?.pages ?? []) {
       const o = openings.get(page.in);
-      if (!o || o.t < .5) continue;
+      if (!o || !o.carton && o.t < .5) continue;
       lying.add(page.id);
       let leaf = pages.get(page.id);
       if (!leaf) {
@@ -518,6 +533,7 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
         pages.set(page.id, leaf);
         group.add(leaf);
       }
+      if (o.carton) { want(leaf, o.carton.placePage(leaf)); roomOf.set(leaf, o.c.room); continue; }
       const n = o.c.front, k = ease(o.t), at = leaf.position, drawer = o.slide ? { slide: o.slide, top: o.top ?? page.y } : o.upper;
       if (drawer) at.set(page.x + drawer.slide.x * k, drawer.top + .1, page.z + drawer.slide.z * k);
       else if (o.c.id === 'fridge' && o.parts.length) at.set(page.x + n.x * .2, o.c.low + .34, page.z + n.z * .2);
@@ -581,10 +597,11 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
     for (const g of geometries) g.dispose();
     for (const m of materials) m.dispose();
     for (const t of textures) t.dispose();
+    for (const o of openings.values()) o.carton?.dispose();
   }
   /** M-030 step 7: the loaded flat's own moving parts and skins replace the stand-in leaf, drawer and lid. Called once
    *  the model is in the scene. */
-  function attach(model: { openParts: OpenPart[]; skins: Map<string, PieceSkin> }) {
+  function attach(model: ApartmentModel) {
     for (const o of openings.values()) {
       const c = o.c, front = new THREE.Vector3(c.front.x, 0, c.front.z);
       const nodes = (model.openParts ?? []).filter((p) => p.id === c.id);
@@ -619,6 +636,14 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
       }
       const skin = model.skins?.get(c.id);
       if (!skin) continue;
+      o.carton = createCarton(model, skin);
+      if (o.carton) {
+        group.add(o.carton.group);
+        roomOf.set(o.carton.group, c.room);
+        o.moving.visible = o.hole.visible = false;
+        if (o.hole.userData.rim) (o.hole.userData.rim as THREE.Object3D).removeFromParent();
+        continue;
+      }
       const material = mat(skin.material.clone());
       materials.pop(); // shared with the flat: a clone would compile a new program; use the piece's own
       material.dispose();

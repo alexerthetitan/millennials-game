@@ -2,9 +2,9 @@
 // Pure data and geometry, shared by the server (what is where), the pages (what to draw, what USE does) and tests.
 import { ITEMS, NOTEBOOK } from '../constants.ts';
 import type { ItemsView, UseKind } from '../protocol.ts';
-import { doors, furniture, heaters, inRed, landmarks, mountPoint, onStairs, RED, roomAt, type Point, type Rect, type RoomId } from './apartment.ts';
+import { BALCONY, doors, furniture, heaters, inRed, landmarks, mountPoint, onStairs, RED, roomAt, type Point, type Rect, type RoomId } from './apartment.ts';
 import { onLayout } from './layout.ts';
-import { blocked, distanceTo, pieceRoom, rank, targetsInView, throughWall, type Scene } from './motion.ts';
+import { blocked, distanceTo, pastBalcony, pieceRoom, rank, targetsInView, throughWall, type Scene } from './motion.ts';
 import { floorOf, HOME, PADLOCK, SEARCHED, TOP } from './stairs.ts';
 
 export const ITEM_KINDS = ['zara', 'cupon', 'haine', 'telecomanda', 'siguranta', 'lanterna', 'ceai',
@@ -41,6 +41,8 @@ export interface Container {
   span: [number, number];
 }
 
+/** M-075: the balcony's stack: its top carton is taped until somebody opens it. */
+export const CARTON = 'balconyBoxes';
 const OPENABLE: { id: string; style: Style; low: number; high: number; front?: Point }[] = [
   { id: 'fridge', style: 'doors', low: .9, high: 1.6 },
   { id: 'kitchenCounter', style: 'drawer', low: .62, high: .82 },
@@ -53,7 +55,7 @@ const OPENABLE: { id: string; style: Style; low: number; high: number; front?: P
   { id: 'livingTvUnit', style: 'drawer', low: .15, high: .4 },
   { id: 'gamingDesk', style: 'drawer', low: .55, high: .7 },
   // Their east side faces the balcony wall: opened from the north end, the way in.
-  { id: 'balconyBoxes', style: 'box', low: .9, high: 1.15, front: { x: 0, z: -1 } },
+  { id: CARTON, style: 'box', low: .9, high: 1.15, front: { x: 0, z: -1 } },
 ];
 /** The toolbox on the hall's shoe cabinet. */
 export const TOOLBOX = 'toolbox';
@@ -210,8 +212,8 @@ export const isPart = (kind: ItemKind) => BUILDS.some((id) => fits(id, kind));
 /** M-054: a barricade goes on any door of the flat, from the hall. Its USE target names the door: 'barricade:kitchen'. */
 export const placeId = (build: BuildId, door?: string) => door ? build + ':' + door : build;
 export const placeOf = (id: string) => { const [build, door] = id.split(':'); return { build: build as BuildId | 'chain', door }; };
-/** Not Andrei's from 16 °C on (the red door). */
-export const canBoard = (door: string, act: number | undefined) => doors.some((d) => d.id === door) && !(act === 3 && door === RED.door);
+/** Not Andrei's from 16 °C on (the red door), and never the balcony's: it is not on the hall. */
+export const canBoard = (door: string, act: number | undefined) => door !== BALCONY && doors.some((d) => d.id === door) && !(act === 3 && door === RED.door);
 /** What holds this door shut right now. */
 export function shutBy(items: Pick<ItemsView, 'builds' | 'chain'> | undefined, door: string): 'boards' | 'chain' | undefined {
   if (items?.chain?.door === door) return 'chain';
@@ -259,6 +261,7 @@ export function itemTargets(pos: Point, yaw: number, scene: Scene): Candidate[] 
   const out: Candidate[] = [];
   const room = roomAt(pos);
   const consider = (kind: UseKind, id: string, at: Point, handicap = 0) => {
+    if (pastBalcony(pos, at, scene.closed)) return;
     const ranked = rank(pos, yaw, at.x, at.z, handicap);
     if (ranked) out.push({ kind, id, ...ranked });
   };

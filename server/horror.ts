@@ -4,7 +4,7 @@
 // cools the flat (sim-run: wins 17/20 → 10/20). Never during a hunt, and nothing it does can block a path (it only
 // opens a door, drops a flat pile or switches the TV on).
 import { HORROR, HZ } from '../shared/constants.ts';
-import { DOOR_ROOMS, doors, landmarks, RED, roomAt, type Point, type RoomId } from '../shared/level/apartment.ts';
+import { BALCONY, DOOR_ROOMS, doors, landmarks, RED, roomAt, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { sees } from './navigation.ts';
 
 export type ChangeKind = 'door' | 'clothes' | 'tv';
@@ -91,7 +91,7 @@ export class Director {
       const sides = DOOR_ROOMS.get(door) ?? [];
       const leaf = doors.find((d) => d.id === door);
       const at = leaf && centre(leaf.box);
-      if (sides.length && sides.every((room) => unseen(room, at, door))) list.push({ kind: 'door', room: door as RoomId, id: door, apply: () => stage.open(door) });
+      if (sides.length && sides.every((room) => unseen(room, at, door))) list.push({ kind: 'door', room: door === BALCONY ? 'sebi' : door as RoomId, id: door, apply: () => stage.open(door) });
     }
     if (!stage.clothesInHall && unseen('hall', stage.pile)) list.push({ kind: 'clothes', room: 'hall', apply: () => stage.clothes() });
     if (!stage.tvOn && unseen('living', stage.tvAt)) list.push({ kind: 'tv', room: 'living', apply: () => stage.tv() });
