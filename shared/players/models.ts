@@ -1,6 +1,6 @@
 // M-037, M-038: the characters' models, packed by tools/players/pack.mjs. The one table of them: the round (TV wall,
 // phones, mirrors) and the win scene read the same files. Heights are built in: load at scale 1, feet at y = 0, glTF
-// +z forward. Clips (the four name them alike): Idle01, Idle02, IdleF01, Walk, Run, TurnLeft, MxShrug, ... Adiță: PassedOut.
+// +z forward. Clips (the four name them alike): Idle01, Idle02, IdleF01, Walk, Run, TurnLeft, MxShrug, ...
 import { moveClips } from '../characters/moves.ts';
 import type { Character } from '../constants.ts';
 
@@ -20,8 +20,6 @@ export const PLAYER_MODELS: Record<Character, CharacterModel> = {
   rada: { tv: new URL('./tv/rada.glb', import.meta.url).href, phone: new URL('./phone/rada.glb', import.meta.url).href, height: 1.83, top: 1.85 },
   marica: { tv: new URL('./tv/marica.glb', import.meta.url).href, phone: new URL('./phone/marica.glb', import.meta.url).href, height: 1.89, top: 1.89 },
 };
-/** Adiță, passed out on the floor (nobody invited him): lies on his back, floor at 0, head toward -z. */
-export const ADITA_MODEL = new URL('./tv/adita.glb', import.meta.url).href;
 
 /** The models' bytes, fetched once per page (the loading screen starts this, so the round only parses them; the TV's
  *  win scene takes the same ones). */

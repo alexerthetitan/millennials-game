@@ -4,12 +4,13 @@ import { HZ } from '../constants.ts';
 
 export type ActKind = 'pick' | 'floor' | 'put' | 'pour' | 'throw' | 'open' | 'use';
 /** `rate`: how fast it plays; `from`: the second it begins at (the thing itself is taken or gone at the press); `seconds`: how long that
- *  takes. The same clip lengths for all four. */
-export const ACTS: Record<ActKind, { clip: string; from: number; rate: number; seconds: number }> = {
+ *  takes. The same clip lengths for all four. M-066, `grip`: the clip's seconds in which the right hand has hold of something (these
+ *  clips leave the fingers alone; PickUp, Throw and Interact, whose finger presses, move their own). */
+export const ACTS: Record<ActKind, { clip: string; from: number; rate: number; seconds: number; grip?: readonly [number, number] }> = {
   pick: { clip: 'PickUp', from: 0, rate: 1, seconds: .83 },
-  floor: { clip: 'PickFromFloor', from: 0, rate: 1.5, seconds: 2.5 / 1.5 },
-  put: { clip: 'PutDown', from: 0, rate: 1.5, seconds: 2.767 / 1.5 },
-  pour: { clip: 'Pour', from: 0, rate: 1.5, seconds: 3.8 / 1.5 },
+  floor: { clip: 'PickFromFloor', from: 0, rate: 1.5, seconds: 2.5 / 1.5, grip: [.8, 2.1] },
+  put: { clip: 'PutDown', from: 0, rate: 1.5, seconds: 2.767 / 1.5, grip: [0, 1.4] },
+  pour: { clip: 'Pour', from: 0, rate: 1.5, seconds: 3.8 / 1.5, grip: [.3, 3.4] },
   throw: { clip: 'Throw', from: 0, rate: 1.5, seconds: 1.333 / 1.5 },
   open: { clip: 'OpenChest', from: 0, rate: 1, seconds: 1.367 },
   use: { clip: 'Interact', from: 0, rate: 1.5, seconds: 2 / 1.5 },

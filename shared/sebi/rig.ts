@@ -5,6 +5,8 @@
 // clothes and forearms follow the pose (driver.ts).
 // The world keeps the capsule until this is in, and for good if it fails to load.
 import * as THREE from 'three';
+import { betweenHands, createFingers } from '../characters/fingers.ts';
+import { sampleLike } from '../characters/looks.ts';
 import { moveClips, relaxHands, withMoves } from '../characters/moves.ts';
 import { dress, type SoakedPart } from '../characters/person.ts';
 import type { Standing } from '../characters/light.ts';
@@ -195,7 +197,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   relaxHands(bones, fresh);
   const mixer = new THREE.AnimationMixer(model);
   // `clips`: his own, for his talk, the win scene and the double of the scares. M-067: the new ones move him in the round.
-  const clips = gltf.animations, moving = withMoves(clips, fresh);
+  const clips = gltf.animations, moving = withMoves(clips, fresh), fingers = createFingers(bones, clips);
   const actions = new Map<Gait, THREE.AnimationAction>();
   for (const name of LOCOMOTION) {
     const clip = moving.find((c) => c.name === name);
@@ -212,7 +214,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   const watch = actions.has('IdleWatch') ? createHabit(actions.get('IdleWatch')!.getClip().duration) : undefined;
   /** How fast a new walk can carry him. */
   const upTo = (name: Gait) => (natural.get(name) ?? 0) * PACE.most;
-  const v = new THREE.Vector3(), scratch = new THREE.Vector3();
+  const scratch = new THREE.Vector3();
   const talk = setupTalkActions(mixer, clips);
 
   // Face: morph weights eased toward targets.
@@ -318,19 +320,12 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   try {
     const maps = new Map(await Promise.all(POSSESSED.map(async (name) => [name, await ktx2.loadAsync(possessedMap(profile, name))] as const)));
     for (const t of maps.values()) { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; extraMaps.push(t); }
-    // The glTF maps' sampler (repeat, filters) on the swapped-in maps: a different one would change the WebGPU
-    // pipeline's key at the flip (a build mid-round) and clamp the UVs on WebGL.
-    const like = (to: THREE.Texture, from: THREE.Texture | null) => {
-      if (!from) return;
-      to.wrapS = from.wrapS; to.wrapT = from.wrapT; to.minFilter = from.minFilter; to.magFilter = from.magFilter;
-      to.anisotropy = from.anisotropy; to.channel = from.channel;
-    };
     for (const m of materials) {
       const name = PARTS[m.name]?.map, map = name && maps.get(name);
       if (!map) continue;
-      like(map, m.map);
+      sampleLike(map, m.map);
       looks.set(m, { normal: m.map, possessed: map });
-      if (m.name === EYES) { glowMap = maps.get('glow')!; like(glowMap, m.map); }
+      if (m.name === EYES) { glowMap = maps.get('glow')!; sampleLike(glowMap, m.map); }
     }
   } catch (error) {
     console.warn('sebi: possessed maps failed (he stays as he is in the horror act)', error);
@@ -347,11 +342,12 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   const rig: SebiRig = {
     root, light,
     holdPoint(out) {
-      if (!bones.LeftHand || !bones.RightHand) return undefined;
-      return out.copy(bones.LeftHand.getWorldPosition(scratch)).add(bones.RightHand.getWorldPosition(v)).multiplyScalar(.5);
+      return betweenHands(bones, out);
     },
     pullPoint(out) { return bones.RightHand?.getWorldPosition(out); },
     update(dt, look, now) {
+      // Before any clip starts or stops: the mixer keeps a starting clip's bones as they are then, and gives them back at its end.
+      fingers.back();
       lastLook = look;
       mood = look.mood;
       // Gait: one target, the others fade out; the walk and run play at the speed he moves (no sliding feet).
@@ -427,6 +423,8 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       if (look.slap) overlay(look.slap);
       // The clothes and the forearms, to the pose as it is now.
       settle();
+      // M-066: what his hands hold: the thermostat, or an ear between thumb and finger. (His slap brings its open palm.)
+      fingers.lay(dt, look.slap ? {} : look.carry ? { Left: 'Grip', Right: 'Grip' } : look.ear ? { Right: 'Pinch' } : {});
       // Mouth: the cue at this moment; a line with no cues opens and closes on a rough syllable rhythm.
       let shape = 'X';
       if (cues && now < lineEnd) {

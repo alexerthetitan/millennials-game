@@ -6,7 +6,8 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import type { Character } from '../constants.ts';
 
-export type Mover = Character | 'sebi' | 'adita' | 'granny';
+/** Not Bunica: her model's own clips are the new ones (M-066). */
+export type Mover = Character | 'sebi' | 'adita';
 export const MOVE_FILES: Record<Mover, string> = {
   klax: new URL('../players/moves/klax.glb', import.meta.url).href,
   alex: new URL('../players/moves/alex.glb', import.meta.url).href,
@@ -14,7 +15,6 @@ export const MOVE_FILES: Record<Mover, string> = {
   marica: new URL('../players/moves/marica.glb', import.meta.url).href,
   sebi: new URL('../sebi/moves.glb', import.meta.url).href,
   adita: new URL('../adita/moves.glb', import.meta.url).href,
-  granny: new URL('../granny/moves.glb', import.meta.url).href,
 };
 /** The clip that holds the fingers of the clips that have none: one still pose. */
 export const HANDS = 'HandsRelaxed';
