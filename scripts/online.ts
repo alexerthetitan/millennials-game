@@ -3,6 +3,7 @@
 // computer. Ctrl+C stops the game and closes the link. TUNNEL=none leaves the link out (a local test);
 // PORT_SHIFT moves every port.
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
+import { createWriteStream } from 'node:fs';
 import { Resolver } from 'node:dns/promises';
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
@@ -18,7 +19,8 @@ function stop(code: number, why?: string) {
   stopping = true;
   if (why) console.error('\n' + why);
   for (const child of children) child.kill('SIGTERM');
-  setTimeout(() => process.exit(code), 300);
+  // cloudflared would let open connections run on for 30 seconds: the link closes with the game.
+  setTimeout(() => { for (const child of children) child.kill('SIGKILL'); process.exit(code); }, 1000);
 }
 process.on('SIGINT', () => stop(0));
 process.on('SIGTERM', () => stop(0));
@@ -34,10 +36,14 @@ function build(page: 'host' | 'client', online: string) {
 function tunnel(): Promise<string> {
   return new Promise((resolve, reject) => {
     // --config: a config file for a named tunnel in ~/.cloudflared would switch quick tunnels off.
-    const child = spawn('cloudflared', ['tunnel', '--config', '/dev/null', '--no-autoupdate', '--url', `http://127.0.0.1:${ports.page}`], { stdio: ['ignore', 'pipe', 'pipe'] });
+    // http2, not the default quic: after 40 s without a line (or a sleeping laptop) quic took 2 minutes to come back while a
+    // phone was downloading, http2 20 to 40 s.
+    const child = spawn('cloudflared', ['tunnel', '--config', '/dev/null', '--no-autoupdate', '--protocol', 'http2', '--url', `http://127.0.0.1:${ports.page}`], { stdio: ['ignore', 'pipe', 'pipe'] });
     children.push(child);
     let said = '', url = '';
+    const log = createWriteStream(at('logs/online-link.log'));
     const hear = (chunk: Buffer) => {
+      log.write(chunk);
       if (said.length > 200_000) return;
       said += chunk;
       url ||= /https:\/\/[a-z0-9-]+\.trycloudflare\.com/.exec(said)?.[0] ?? '';
