@@ -10,7 +10,8 @@ export interface Connection {
 }
 
 export function connect(setup: (socket: Connection) => void) {
-  const origin = 'http://' + location.hostname + ':' + PORT;
+  // M-082: scripts/online.ts builds the phone page to talk to the address it came from (one https link for everything).
+  const origin = import.meta.env?.VITE_ONLINE === 'page' ? location.origin : 'http://' + location.hostname + ':' + (import.meta.env?.VITE_ONLINE || PORT);
   const script = document.createElement('script');
   script.src = origin + '/socket.io/socket.io.js';
   const notice = document.querySelector<HTMLElement>('#connection')!;
