@@ -228,6 +228,14 @@ export const SOUNDS = {
     ring(ctx, out, at, 760, .09, .3);
     grit(ctx, out, at, .04, 1200, .25);
   } },
+  /** M-072: a hammer on a nail in a plank: a short clink, the wood under it. */
+  hammerBlow: { mix: 'events', synth(ctx, out, at) {
+    grit(ctx, out, at, .025, 3400, .55);
+    ring(ctx, out, at, 2350, .07, .16);
+    ring(ctx, out, at, 3720, .045, .08);
+    thump(ctx, out, at, 290, 120, .1, .85);
+    grit(ctx, out, at + .004, .07, 620, .4);
+  } },
   /** M-058: a flat hand on a cheek: a dry crack, the skin under it, hardly any body. */
   slap: { mix: 'events', synth(ctx, out, at) {
     const crack = noise(ctx, .09), high = ctx.createBiquadFilter();

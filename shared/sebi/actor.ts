@@ -38,6 +38,12 @@ export function followed(state: Snapshot, was?: string) {
   return best;
 }
 
+/** A whole-body clip has him: alone, or under a slap that is laid over it (M-072: the walk by the ear). */
+export function wholeBody(pose?: SlapPose) {
+  for (let it = pose; it; it = it.over) if (it.whole) return true;
+  return false;
+}
+
 export interface SebiActor {
   readonly ready: boolean;
   /** He has the thermostat in his hands (this frame). */
@@ -51,8 +57,6 @@ export interface SebiActor {
   heard(id: string, horror: boolean, seconds: number): void;
   /** Where his hands meet, world space (a carried thermostat sits there). */
   holdPoint(out: THREE.Vector3): THREE.Vector3 | undefined;
-  /** M-038: the hand that pulls an ear, world space. */
-  pullPoint(out: THREE.Vector3): THREE.Vector3 | undefined;
   /** M-037: the model for the win scene (rig.ts puppet), out of the world's group; undefined when it did not load. The
    *  actor still frees it. */
   release(): (ReturnType<SebiRig['puppet']> & { possess(on: boolean): void }) | undefined;
@@ -149,7 +153,7 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
         dark, near, carry, ear: s === 'EjectPlayer' || s === 'LockUp' && state.players.some((p) => p.held === 'ear'), ceiling: up,
         cower: s === 'Flee', listen: s === 'Watch' && speed < .2, slap,
         possessed: horror, search: dark && LOOKING.has(s),
-        target: player && target, jumped, limp: !!slap?.whole,
+        target: player && target, jumped, limp: wholeBody(slap),
       }, now);
       // The disc is the floor's: not on the ceiling.
       shadow.visible = !up;
@@ -168,7 +172,6 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
       else early = { id, at, seconds };
     },
     holdPoint(out) { return rig?.holdPoint(out); },
-    pullPoint(out) { return rig?.pullPoint(out); },
     release() {
       const own = rig;
       if (!own) return undefined;

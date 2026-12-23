@@ -6,7 +6,8 @@ import type { Snapshot } from '../shared/protocol.ts';
 import { HUNT } from '../shared/constants.ts';
 import { sees } from '../server/navigation.ts';
 import { LANDING, onStairs, STEP, stairHeight, stairPoints, stepHeight } from '../shared/level/apartment.ts';
-import { followed } from '../shared/sebi/actor.ts';
+import type { SlapPose } from '../shared/players/slapping.ts';
+import { followed, wholeBody } from '../shared/sebi/actor.ts';
 import { createSebiLayer, SEBI_LAYER } from '../shared/sebi/layer.ts';
 
 const at = (character: string, x: number, z: number, more = {}) => ({ character, x, z, yaw: 0, connected: true, ...more });
@@ -170,4 +171,8 @@ test('the eyes go where the head has not got to, a half attention turns less, an
   for (let i = 0; i < 120; i++) frame();
   const before = yaw(ahead(bones.Head)); world.rotation.y = 1; frame();
   assert.ok(Math.abs(yaw(ahead(bones.Head)) - before) < .25, `${before} ${yaw(ahead(bones.Head))}`);
+});
+test('his feet let go for a whole-body clip, also under a slap that is laid over it', () => {
+  const walk = { whole: true } as SlapPose, slap = {} as SlapPose;
+  assert.deepEqual([undefined, slap, walk, { ...slap, over: walk }, { ...walk, over: slap }].map((pose) => wholeBody(pose)), [false, false, true, true, true]);
 });

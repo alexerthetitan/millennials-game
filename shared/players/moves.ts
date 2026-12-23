@@ -147,6 +147,8 @@ function acting(player: Player, state: Pick<Snapshot, 'phase' | 'tick' | 'act'>)
   if (t < seconds) return { clip, key, rate, t: from + t * rate };
   return it.won && state.act < 3 && t < seconds + HAPPY ? { clip: 'Happy', key: key + 'won', rate: 1, t: t - seconds, loop: true } : undefined;
 }
+/** M-072: are they hammering, for the ear and for the crate too. */
+export const nailing = (player: Player, state: Pick<Snapshot, 'phase' | 'tick' | 'act'>) => player.act?.do === 'hammer' && !player.hidden && acting(player, state)?.clip === ACTS.hammer.clip;
 /** (Held or lectured, the server turns them to face Sebi.) */
 export function doing(player: Player, state: Pick<Snapshot, 'vote' | 'phase' | 'sebi' | 'tick' | 'act'>): Doing {
   const carry = !!player.carrying, act = acting(player, state), reach = !act && (!!player.valve || !!player.exiting), { sebi } = state;

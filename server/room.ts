@@ -962,6 +962,8 @@ export class Room {
       const from = player.pose;
       player.pose = { ...move(from, x * step, z * step, this.closed), yaw };
       player.moved = Math.hypot(player.pose.x - from.x, player.pose.z - from.z);
+      // M-072: a step away from the nail: no more blows are heard either.
+      if (player.act?.do === 'hammer' && player.moved > .01) player.act = undefined;
       // Running (the joystick pushed far) is heard: Sebi walks toward it from act 2 on.
       if (Math.hypot(x, z) > RUN.threshold && (player.quietUntil ?? 0) <= this.round.elapsed && Math.hypot(player.pose.x - from.x, player.pose.z - from.z) > step / 4) {
         this.noises.push({ kind: 'run', x: player.pose.x, z: player.pose.z });
@@ -1802,7 +1804,7 @@ export class Room {
     items.splice(slot!, 1);
     const last = this.items.complete(build);
     hints.went(build, part, last);
-    if (build === 'trap' || last) this.did(player, part === 'ulei' ? 'pour' : 'put', last);
+    if (build === 'trap' || last) this.did(player, part === 'ulei' ? 'pour' : part === 'ciocan' ? 'hammer' : 'put', last);
     if (last && this.build(build) === 'inside') hints.say(itemHints.shutIn);
   }
 
