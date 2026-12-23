@@ -28,7 +28,6 @@ export interface PlayerSight {
   /** Self-light: the wall in acts 1–2, or a camera's picture in the horror act (the TV, a ghost's phone). */
   glow: number;
   grey?: THREE.Color;
-  hand?: THREE.Vector3;
   slap?: SlapPose;
 }
 
@@ -78,15 +77,16 @@ export function createPlayerActor(character: Character, group: THREE.Group, caps
       since = 0;
       const speed = this.speed;
       let hips = 0;
-      if (speed > .25) {
+      // M-072: by the ear, the pair of clips has them face the way he goes.
+      if (speed > .25 && player.held !== 'ear') {
         const walk = stride(Math.atan2(-vx, -vz) - at.yaw, back);
         back = walk.back;
         hips = walk.hips;
       } else back = false;
-      rig.update(step, { speed, turn, back, hips, doing: doing(player, state), hand: sight.hand, slap: sight.slap }, now);
+      rig.update(step, { speed, turn, back, hips, doing: doing(player, state), slap: sight.slap }, now);
       // Its shadow slides along (a flat disc in the group).
       const { slap } = sight, c = Math.cos(at.yaw), s = Math.sin(at.yaw);
-      if (shadow && slap?.whole) shadowUnder(shadow, body ??= rig.root.getObjectByName('Hips'));
+      if (shadow && (slap?.whole || rig.hammering)) shadowUnder(shadow, body ??= rig.root.getObjectByName('Hips'));
       else if (shadow) { shadow.position.x = slap ? slap.x * c - slap.z * s : 0; shadow.position.z = slap ? slap.x * s + slap.z * c : 0; }
       rig.light.at(roomAt(at), at.x, at.z, sight.dark, step);
       if (TONE.value) rig.paint(1, sight.glow && sight.dark ? DARK_LIFT : 0, sight.grey);
