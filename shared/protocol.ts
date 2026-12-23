@@ -105,6 +105,27 @@ export interface ThermostatView {
   shown?: number;
 }
 
+/** M-033 B: the four scares of the director (server/scares.ts), and what it tells the one screen that shows one. */
+export type Scare = 'mirror' | 'caught' | 'hiding' | 'tv';
+export type OmenCue = 'quiet' | 'dim' | 'creak' | 'breath' | 'door';
+/** `build`: it begins, nobody knows how it ends; `hit`: `variant` of the scare, now; `fade`: it was nothing (`variant`: how);
+ *  `drop`: the moment has passed. */
+export interface Omen {
+  n: number;
+  scare: Scare;
+  step: 'build' | 'hit' | 'fade' | 'drop';
+  variant?: ScareVariant | FalseVariant;
+  cues?: OmenCue[];
+  /** The feed, or the mirror's room; the other feeds that jitter; the hiding spot. */
+  room?: RoomId;
+  others?: RoomId[];
+  spot?: string;
+}
+/** M-033 B: the black silhouette, for the one screen that shows it: at this spot (shared/level/shades.ts; on the TV for `ticks`), or gone. */
+export interface Shade { n: number; spot?: string; ticks?: number }
+export type ScareVariant = 'behind' | 'doorway' | 'second' | 'grab' | 'walk' | 'ghost' | 'face' | 'eye' | 'hand' | 'tile' | 'full' | 'cut';
+export type FalseVariant = 'nobody' | 'silent' | 'back' | 'normal' | 'frozen' | 'door';
+
 export interface Snapshot {
   /** M-009: the room plays without full-screen static (the TV lobby's switch). */
   calm?: boolean;
@@ -364,6 +385,8 @@ export interface Commands {
   quit: () => void;
   /** M-009 step 0: the TV's switch "no full-screen static", for every screen of the room. */
   calm: (on: boolean) => void;
+  /** M-033 B: the switch next to it, "Sperieturi: pornite / oprite". */
+  scares: (on: boolean) => void;
   /** M-030 step 11: the TV picked a game mode (it makes the room with it). */
   mode: (id: string, reply: (result: Result) => void) => void;
   /** M-030 step 11: this phone loaded the round and pressed READY. */
@@ -390,6 +413,9 @@ export interface Events {
   pages: (texts: string[]) => void;
   /** M-054: private to the phone that pressed USE: what its picked item says here. */
   hint: (text: string) => void;
+  /** M-033 B: private to the one screen a scare or a false alarm is for: a phone, or the TV. */
+  omen: (omen: Omen) => void;
+  shade: (shade: Shade) => void;
   /** The 16 °C flip: every screen plays the 1 s static now (not through the snapshot delay). */
   /** `calm` (M-009): a plain fade to black of the same length instead, no static. */
   sting: (tick: number, calm: boolean) => void;

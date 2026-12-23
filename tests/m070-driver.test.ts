@@ -5,7 +5,8 @@ import test from 'node:test';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { createDriver } from '../shared/sebi/driver.ts';
+import { createDouble } from '../shared/sebi/double.ts';
+import { CLOTH, createDriver } from '../shared/sebi/driver.ts';
 
 /** The model without its pictures (Node has nothing to draw them with). */
 async function load(profile: 'tv' | 'phone') {
@@ -22,7 +23,6 @@ function shapes(model: THREE.Object3D) {
   model.traverse((o) => { const m = o as THREE.Mesh; for (const [name, i] of Object.entries(m.morphTargetDictionary ?? {})) all.set(name, m.morphTargetInfluences![i]); });
   return all;
 }
-const CLOTH = /^(knee|hip|sh|el|sp|up)_/;
 
 test('M-070: an arm up lifts its own side of the shirt; the face is never touched', async () => {
   const { scene: model } = await load('phone'), bone = (name: string) => model.getObjectByName(name)!;
@@ -85,4 +85,28 @@ test('M-070: the same folds and twists as the export\'s driver', async () => {
       scene.getObjectByName(bone)!.quaternion.toArray().forEach((q, i) => assert.ok(Math.abs(q - value[i]) < .002, `${name} ${bone}`));
     }
   }
+});
+
+test('M-033 with M-070: the second Sebi of the scares has clothes that follow his pose, whatever the real one does', async () => {
+  const { scene: model, animations } = await load('phone'), root = new THREE.Group(), standing = new Map<string, THREE.Quaternion>();
+  model.traverse((o) => { if ((o as THREE.Bone).isBone) standing.set(o.name, o.quaternion.clone()); });
+  model.rotation.y = Math.PI;
+  root.add(model);
+  const idle = animations.find((c) => c.name === 'Idle01'), calm = createDouble(root, standing, idle);
+  // The real one in the middle of a run when the second is made.
+  const mixer = new THREE.AnimationMixer(model);
+  mixer.clipAction(animations.find((c) => c.name === 'Run')!).play();
+  mixer.update(.25);
+  createDriver(model)();
+  const his = shapes(model), late = createDouble(root, standing, idle);
+  for (const pose of ['stand', 'stare', 'face', 'reach'] as const) {
+    for (const it of [calm, late]) it.pose(pose, { mouth: .5 });
+    const [one, two] = [shapes(calm.root), shapes(late.root)];
+    assert.equal(two.get('horror_stare'), 1);
+    assert.equal(two.get('viseme_D'), .5);
+    for (const [name, value] of one) assert.ok(Math.abs(value - two.get(name)!) < .01, `${pose} ${name}`);
+    // Arms down in the idle: the shirt is not the T-pose's.
+    assert.ok([...two].some(([name, value]) => name.startsWith('sh_L') && Math.abs(value) > .3), pose);
+  }
+  assert.deepEqual(shapes(model), his, 'the real one is not touched');
 });

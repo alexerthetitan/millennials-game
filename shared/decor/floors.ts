@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { furniture, type RoomId } from '../level/apartment.ts';
 import { unicornSpot } from '../level/plush.ts';
-import type { Dresser, Hands, Lamp } from './dresser.ts';
+import type { Dresser, GorePiece, Hands, Lamp } from './dresser.ts';
 import { crochet, oilcloth, throwCloth, type PictureId, type StainId } from './pictures.ts';
 import { basin, bunting, glassFish, horn, jar, laundry, pillows, plushUnicorn, sewingMachine, yarn, type Part } from './shapes.ts';
 import { cropped, loose, tiled, type V } from './surface.ts';
@@ -165,9 +165,21 @@ export const MARKS = (): readonly Mark[] => {
   ];
 };
 
+/** M-033: what he left lying on floor 3, off the rats' ways (tests/m033-look.test.ts). */
+export const GORE_FLOOR: readonly GorePiece[] = [
+  { room: 'living', id: 'cloth', at: [8.45, 0, 3.15], turn: .5 },
+  { room: 'living', id: 'lump2', at: [8.2, 0, 2.6], turn: 1 },
+  { room: 'kitchen', id: 'lump1', at: [9.12, 0, 5.78], turn: .4 },
+  { room: 'kitchen', id: 'bones', at: [9.45, 0, 5.6], turn: 2 },
+  { room: 'bath', id: 'saw', at: [5.22, 0, 2.35], turn: 1.4 },
+  { room: 'bath', id: 'lump3', at: [5.8, 0, 2.05], turn: .7 },
+  { room: 'sebi', id: 'bandage', at: [4.15, 0, 2.3], turn: 1.9 },
+];
+
 /** `bright`: how much brighter than its picture the blood is. `glow`: what of it a camera sees on a floor without light
  *  (on a wall it is darker than the paint anyway). */
-export function gore(dresser: Dresser, bright: number, glow: number) {
+export function gore(dresser: Dresser, bright: number, glow: number, set: boolean) {
+  if (set) for (const piece of GORE_FLOOR) dresser.floor('gore').gore(piece, bright, glow * .5);
   const f = dresser.floor('gore'), tub = piece('bathtub');
   f.swap('living', RUG, { tint: '#a08468' }, undefined, OPEN_FLOOR);
   f.paper('hall', HALL, 'peeling', { color: '#cfc4d2' });

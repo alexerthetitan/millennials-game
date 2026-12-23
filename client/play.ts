@@ -16,12 +16,16 @@ import { landing, maySlap, smacked } from '../shared/level/slap.ts';
 import { approachable, helpOf, helpReady, lockedDoor, outlineState, redObjective, shapeKey, useLabel } from '../shared/highlight.ts';
 import { targetShapes } from '../shared/level/blockout.ts';
 import { createOutline, createPeopleOutline, PEOPLE_LAYER } from './outline.ts';
-import { createTilt, onCaught, onGhost } from './hits.ts';
+import { createTilt } from './hits.ts';
+import { BLOOD, createBlood, grabbed } from './blood.ts';
+import { createOmens, HIT } from './omens.ts';
+import { createShades } from './shades.ts';
+import { roundNow } from '../shared/pause.ts';
 import { lectureScreen } from './lecture.ts';
 import { keypad } from './keypad.ts';
 import { pageScreen } from './page.ts';
 import { pollCard } from './poll.ts';
-import type { PageView, Snapshot } from '../shared/protocol.ts';
+import type { Omen, PageView, Shade, Snapshot } from '../shared/protocol.ts';
 import { caught, controls, desktop as keyboard, hiding, itemNames, lockup, monitor, notebook, redDoor, ro, roomNames, stairwell } from '../shared/strings.ro.ts';
 import { createWorld } from '../shared/world.ts';
 import { startApartment } from '../shared/level/loading.ts';
@@ -151,7 +155,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const voice = createVoice({ positional: true, volume: 1,
     onStart: (id, horror, seconds) => world.sebi?.heard(id, horror, seconds) });
   const chase = createChase();
-  preload('powerCut', 'staticBurst', 'radiatorTurn', 'sebiScreech');
+  preload('powerCut', 'staticBurst', 'radiatorTurn', 'sebiScreech', 'bloodHit', 'heartbeat', 'omenCreak', 'omenBreath', 'omenHit', 'omenSlam');
   /** M-032b: the valve's sound while this player turns it. */
   let turning: (() => void) | undefined;
   let held = false;
@@ -171,6 +175,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   /** M-054: the sweater is on (undefined: this page has not heard yet). */
   let dressed: boolean | undefined;
   const wool = createSweater();
+  /** M-033: he has got this player in the horror act. */
+  const blood = createBlood();
+  let beats = 0;
   let rest = { x: 0, y: 0 };
   let drafts = '';
   const carry = root.querySelector<HTMLElement>('#carry')!;
@@ -337,6 +344,12 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   root.prepend(renderer.domElement);
   if (import.meta.env?.DEV) (globalThis as { __renderer?: unknown }).__renderer = renderer;
   const world = createWorld(false, first.players.map((p) => p.character));
+  /** M-033 B: the scares and false alarms that are for this phone alone. */
+  const omens = createOmens(root, world, camera, blood);
+  const omen = (it: Omen) => { if (online && !ghost) omens.tell(it); };
+  socket.on('omen', omen);
+  const shades = createShades(world), shade = (it: Shade) => { if (online && !ghost) shades.tell(it); };
+  socket.on('shade', shade);
   const hand = createHand(() => {
     const { left, top } = renderer.domElement.getBoundingClientRect();
     return [use, bag, dropIt].map((button) => {
@@ -407,12 +420,13 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   // (the blockout's stay for anything the model does not name).
   // Shaders (the probe reflections of step 6 included) compile behind the loading bar, not at first sight.
   void startApartment('phone', renderer, world, root, undefined,
-    () => {
+    async () => {
       hand.compile(renderer);
       wool.compile(renderer);
+      await blood.compile(renderer);
       for (const player of latest.players) if (player.character !== me) people.make(player.character);
       prepared = true;
-      return world.prepare(renderer, camera, null);
+      await world.prepare(renderer, camera, null);
     }, { bar: false }).then((model) => {
     if (!model || disposed) return;
     flatShown = true;
@@ -620,7 +634,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   window.addEventListener('blur', reset, options);
   portrait.addEventListener('change', reset, options);
   document.addEventListener('visibilitychange', reset, options);
-  function offline() { online = false; reset(); chase.set(0); }
+  function offline() { online = false; reset(); chase.set(0); blood.clear(); omens.clear(); shades.clear(); }
   socket.on('disconnect', offline);
   const tap = () => {
     if (!online) return;
@@ -758,6 +772,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   function receive(state: Snapshot) {
     if (adita) state = adita.filter(state);
     if (state.tick < latest.tick) return;
+    // M-033 B: he has them for good; his face is first, then the ghost's screen.
+    const last = omens.holds(roundNow()) && state.phase === 'playing' && state.players.some((p) => p.character === me && p.ghost);
+    if (last) state = { ...state, players: state.players.map((p) => p.character === me ? { ...p, ghost: undefined, hidden: undefined, held: 'slap' } : p) };
     stats?.snapshot();
     online = true;
     // Snapshots arrive at 20 Hz but two can land in one frame: cues compare consecutive ones, never skip any.
@@ -775,10 +792,20 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       tilt.caught(!!state.calm);
     }
     if (latest.paused && !state.paused) sermon.wake();
+    // M-033: from 16 °C on a catch is blood on this phone's glass, for as long as he holds them.
+    const grab = grabbed(latest, state, me);
+    if (grab.caught && late < 500) {
+      const splash = () => { sound('bloodHit'); navigator.vibrate?.(180); };
+      beats = 0;
+      // His face may come before it.
+      if (omens.bloody) setTimeout(() => { if (!disposed && online) splash(); }, HIT.grab * 1000);
+      else { blood.hit(roundNow(), !!state.calm); splash(); }
+    }
+    if (!grab.held && !last) blood.release(roundNow() + (grab.caught ? BLOOD.hit * 1000 : 0));
     latest = state;
     clock.push(state);
     const player = state.players.find((p) => p.character === me)!;
-    voice.update(state, { x: player.x, z: player.z, yaw }, player.held === 'lecture', !!state.lockup?.shut && player.locked === 'in' && !!state.sebi && roomAt(state.sebi) !== LOCKUP.room);
+    voice.update(omens.muted && state.sebi?.say ? { ...state, sebi: { ...state.sebi, say: undefined } } : state, { x: player.x, z: player.z, yaw }, player.held === 'lecture', !!state.lockup?.shut && player.locked === 'in' && !!state.sebi && roomAt(state.sebi) !== LOCKUP.room);
     // After the voice: it puts the listener where the player stands.
     adita?.update(state, { late, ghost: !!player.ghost });
     bunica.update(state, player);
@@ -789,7 +816,6 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (held !== !!player.held || notice.hidden === (player.held === 'ear')) {
       held = !!player.held;
       notice.hidden = player.held !== 'ear';
-      if (player.held === 'ear' && state.act === 3) onCaught();
       notice.querySelector('span')!.textContent = state.act === 3 ? caught.earHorror : caught.earDetail;
       root.classList.toggle('held', held);
     }
@@ -895,7 +921,6 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     }
     if (ghost !== !!player.ghost) {
       ghost = !!player.ghost;
-      if (ghost) onGhost();
       spirit.hidden = haunt.hidden = !ghost;
       root.classList.toggle('ghost', ghost);
       if (desktop) {
@@ -905,6 +930,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
         root.querySelector('#keys')!.textContent = ghost ? keyboard.ghostHints : keyboard.hints;
       }
       world.setSpectator(ghost);
+      if (ghost) { omens.clear(); shades.clear(); }
       if (ghost) {
         camera.fov = CAMERA.fov;
         camera.updateProjectionMatrix();
@@ -1051,8 +1077,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       camera.lookAt(tx, CAMERA.aimHeight, tz);
     } else {
       camera.position.set(player.x, EYE_HEIGHT, player.z);
-      const push = tilt.at(now);
-      camera.rotation.set(pitch + push.pitch, yaw, push.roll, 'YXZ');
+      const push = tilt.at(now), jolt = blood.shake(roundNow());
+      camera.rotation.set(pitch + push.pitch + jolt.pitch, yaw, push.roll + jolt.roll, 'YXZ');
     }
     updateAim(player, now);
     valve();
@@ -1061,12 +1087,17 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     world.update(state, me, spot?.build === 'barricade' ? spot.door : undefined);
     const guest = world.warm();
     if (guest) world.scene.add(guest);
+    omens.frame(roundNow(), { x: player.x, z: player.z, yaw }, latest, held, !!hidden);
+    if (!ghost) shades.frame(roundNow(), { x: player.x, z: player.z, yaw }, latest.closed, !held && !hidden && latest.phase === 'playing' && latest.sebi?.cycle?.phase !== 'hunt');
     tone(renderer);
     renderer.render(world.scene, camera);
     guest?.removeFromParent();
     hand.hold(ghost || hidden || held || picked === undefined ? undefined : pocket[picked], now);
     hand.draw(renderer, camera, now, !!(wish.x || wish.z), latest.dark.includes(roomAt(player) ?? ''));
     wool.draw(renderer, now);
+    const bled = blood.since(roundNow());
+    if (bled !== undefined && !latest.paused && held && bled > (beats + 1) * BLOOD.beat) { beats = Math.floor(bled / BLOOD.beat); sound('heartbeat', .55); }
+    blood.draw(renderer, roundNow());
   });
   return { update: receive, /** M-044: the menu's list of pages changed. */ pages: () => sheet.refresh(), dispose(final?: Snapshot) {
     disposed = true;
@@ -1082,6 +1113,10 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     controller.abort();
     socket.off('disconnect', offline);
     socket.off('sting', sting);
+    socket.off('omen', omen);
+    socket.off('shade', shade);
+    shades.clear();
+    omens.dispose();
     clearTimeout(waiting);
     clearTimeout(steady);
     snow.dispose();
@@ -1094,6 +1129,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     announcer.dispose();
     leaf.dispose();
     wool.dispose();
+    blood.dispose();
     chase.dispose();
     bunica.dispose();
     // On a win his last line is still said over the result screen.

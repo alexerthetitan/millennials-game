@@ -148,6 +148,19 @@ body.in-game {
 /* A dark layer, not a CSS filter on the WebGL canvas: a filtered full-screen canvas is costly on iPhones. */
 .play::before { content: ''; position: absolute; inset: 0; background: #050a12; opacity: 0; pointer-events: none }
 .play.hiding::before { opacity: .75 }
+/* M-033 B: the scares. The picture narrows on his silent walk; a wardrobe's gap, and its door banging to. */
+.play.omen-lit::before { opacity: 0 }
+.play.omen-on :is(#caught, #hiding, #bag, #use, #stick, #tip, #quest, #carry, #sweater, .temperature, .location, .helpbutton) { opacity: .06 }
+#omen, #omen i { position: absolute; inset: 0; pointer-events: none }
+#omen i { opacity: 0 }
+#omen .narrow { background: radial-gradient(ellipse 58% 74% at 50% 48%, transparent 30%, #000 100%); transition: opacity 1.6s }
+#omen.narrowed .narrow { opacity: .92 }
+#omen .slit { background: linear-gradient(90deg, #050304 82%, #0a0605 92%, transparent) }
+#omen .left { right: 57% }
+#omen .right { left: 57%; scale: -1 1 }
+#omen.gap .slit { opacity: 1 }
+#omen.gap.shut .left { right: 46% }
+#omen.gap.shut .right { left: 46% }
 .play.hiding #stick { opacity: .35 }
 /* Hold-to-heat: the USE button glows while the thermostat is being held. */
 .play.heating #use:enabled { background: #ff8a4c; box-shadow: 0 0 0 .7cqh #fff8df, 0 0 3cqh 1cqh #ff8a4caa }

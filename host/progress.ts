@@ -3,16 +3,20 @@ const achievement = 'millennials.level1.cleared';
 const best = 'millennials.level1.stars';
 /** M-009: this computer plays without full-screen static. */
 const quiet = 'millennials.calm';
+/** M-033 B: this computer plays without the jumpscares. */
+const spared = 'millennials.noScares';
 
 // A browser may disable storage even on a working LAN connection.
 export function progress(storage: () => Pick<Storage, 'getItem' | 'setItem'> = () => localStorage) {
   let saved = false;
   let stars = 0;
   let calm = false;
+  let scares = true;
   try {
     saved = storage().getItem(achievement) === '1';
     stars = Math.max(0, Math.min(3, Number(storage().getItem(best)) || 0));
     calm = storage().getItem(quiet) === '1';
+    scares = storage().getItem(spared) !== '1';
   } catch { /* Room-only storage. */ }
   return {
     restore: () => saved,
@@ -25,6 +29,11 @@ export function progress(storage: () => Pick<Storage, 'getItem' | 'setItem'> = (
     setCalm(on: boolean) {
       calm = on;
       try { storage().setItem(quiet, on ? '1' : '0'); } catch { /* Keep it in memory. */ }
+    },
+    scares: () => scares,
+    setScares(on: boolean) {
+      scares = on;
+      try { storage().setItem(spared, on ? '0' : '1'); } catch { /* Keep it in memory. */ }
     },
     /** The best stars so far. */
     stars: () => stars,

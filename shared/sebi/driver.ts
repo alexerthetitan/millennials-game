@@ -15,7 +15,8 @@ const ARM: V3[] = ([[.35, 0, -1], [.35, -.6, -.75], [.35, .6, -.75], [.6, -.8, -
 /** Degrees of bend at which each shape of a knee and an elbow is whole. */
 const KNEE = [35, 70, 105], ELBOW = [40, 80, 120];
 const SIDES = [['Left', 'L', 1], ['Right', 'R', -1]] as const;
-const CLOTH = /^(knee|hip|sh|el|sp|up)_/;
+/** The shapes this file sets; the others are the face's. */
+export const CLOTH = /^(knee|hip|sh|el|sp|up)_/;
 
 function inverse(rows: number[][]) {
   const n = rows.length, a = rows.map((row, i) => [...row, ...row.map((_, j) => Number(i === j))]);

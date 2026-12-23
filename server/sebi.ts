@@ -723,7 +723,16 @@ export class Sebi {
   /** M-029: a hunt, or a chase of a player (the director waits). */
   /** M-029: on a ceiling (the TV zooms one feed), and the room he stands in, for the director. */
   get aloft() { return this.state === 'Ceiling'; }
+  get at(): Point { return this.pose; }
   get room() { return roomAt(this.pose); }
+  /** M-033 B: calm, or letting go: nobody is after anybody. */
+  get easy() { return (this.cycle === 'calm' || this.cycle === 'release') && !this.hunting && !this.aloft && !this.about && this.state !== 'Snatch'; }
+  /** M-033 B: for so many ticks he stays where he stands, unless something draws him off. */
+  get stays() { return this.path.length ? 0 : this.state === 'Hunt' ? Math.max(0, this.pause) : this.state === 'Tea' ? 60 * HZ : 0; }
+  /** Where his way ends. */
+  get bound(): Point { return this.path.at(-1) ?? this.pose; }
+  /** The spot he stands at, checking. */
+  get spot() { return this.state === 'Check' ? this.check?.spot : undefined; }
   get hunting() { return this.cycle === 'hunt' || this.state === 'EjectPlayer' || !!this.guard; }
 
   frozen(): Character | undefined {

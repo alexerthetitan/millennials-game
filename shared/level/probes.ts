@@ -17,6 +17,7 @@ export const PROBE_SPOT: Partial<Record<RoomId, readonly [number, number]>> = { 
 /** M-040, acts 1-2: in front of the mirror on the hall's divider: from the middle of the hall it showed only itself,
  *  black. Act 3 and ?look=old keep the middle, so such a room has a second pair of probes. */
 const NEW_SPOT: Partial<Record<RoomId, readonly [number, number]>> = { hall: [6.85, 5.5] };
+const MIDNIGHT = new THREE.Color('#05080d');
 /** Where each room's probe stands now; every material's uniform holds this very vector. */
 const spots = new Map<RoomId, THREE.Vector3>();
 function spotOf(room: RoomId, fresh: boolean) {
@@ -120,6 +121,7 @@ export function phoneReflect(shader: THREE.WebGLProgramParametersWithUniforms, b
   shader.uniforms.probeMax = { value: box.max };
   shader.uniforms.probeInside = TONE;
   shader.uniforms.probeBlur = { value: blur };
+  shader.uniforms.probeRough = { value: Math.max(.12, blur / 10) };
   shader.uniforms.probeFresnel = { value: fresnel };
   const vertex = '#include <envmap_vertex>';
   const lookup = 'vec4 envColor = textureCube( envMap, envMapRotation * reflectVec );';
@@ -134,7 +136,7 @@ export function phoneReflect(shader: THREE.WebGLProgramParametersWithUniforms, b
   vProbeWorld = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;
 #endif`);
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', `#include <common>\n${PROBE_PARALLAX}\nuniform float probeBlur;\nuniform float probeFresnel;\nuniform vec3 probeMetal;\nuniform float probeMetalShare;\nuniform float gloss;\nvarying vec3 vProbeNormal;`)
+    .replace('#include <common>', `#include <common>\n${PROBE_PARALLAX}\nuniform float probeBlur;\nuniform float probeRough;\nuniform float probeFresnel;\nuniform vec3 probeMetal;\nuniform float probeMetalShare;\nuniform float gloss;\nvarying vec3 vProbeNormal;`)
     .replace('#include <envmap_fragment>', chunk
       .replace(reflect, `vec3 probeView = normalize( vProbeWorld - cameraPosition );
 		// Face normal from the screen-space derivatives of the world position, turned toward the viewer.
@@ -142,7 +144,13 @@ export function phoneReflect(shader: THREE.WebGLProgramParametersWithUniforms, b
 		if ( newLook > 0.5 && dot( vProbeNormal, vProbeNormal ) > 1e-6 ) probeN = normalize( vProbeNormal );
 		probeN = dot( probeN, probeView ) > 0.0 ? - probeN : probeN;
 		float probeFres = mix( 1.0, 0.04 + 0.96 * pow( max( 1.0 - abs( dot( probeView, probeN ) ), 0.0 ), 5.0 ), probeFresnel );
-		vec3 reflectVec = probeParallax( reflect( probeView, probeN ) );`)
+		vec3 reflectVec = probeParallax( reflect( probeView, probeN ) );
+		// M-033: the torch on tiles and lacquer in act 3, uneven as a wall that was never wiped.
+		if ( wet * torch * probeFresnel > 0.0 ) {
+			vec3 smear = texture2D( grainMap, vGrain.xy * 0.31 + vGrain.z * 0.31, 2.0 ).rgb + texture2D( grainMap, vGrain.zy * 0.13, 1.0 ).rgb - 1.0;
+			vec3 wetN = normalize( ( viewMatrix * vec4( probeN, 0.0 ) ).xyz + smear.r * vec3( 0.05, 0.05, 0.0 ) );
+			outgoingLight += torchTint * torch * torchBeam * wet * 0.7 * torchShine( vTorch, wetN, clamp( probeRough * 2.0 + smear.r * 0.3, 0.22, 0.7 ) );
+		}`)
       .replace(lookup, '// A slow phone (client/lighter.ts) drops the added shine of tiles and lacquer in acts 1-2; mirrors and metal stay.\n		vec4 envRaw = probeFresnel < 0.5 || probeMetalShare > 0.0 || gloss > 0.5 || newLook < 0.5 ? textureCube( envMap, envMapRotation * reflectVec, probeBlur ) : vec4( 0.0 );\n\t\tvec4 envColor = envRaw * probeFres;')
       .replace(/#endif\s*$/, '\toutgoingLight = mix( outgoingLight, envRaw.rgb * probeMetal, probeMetalShare * newLook );\n#endif\n'));
 }
@@ -153,7 +161,8 @@ export type ProbeShow = (room: RoomId | null) => void;
 
 /** `old`: the lit rooms as act 3 shows them (M-040: acts 1-2 have another look), for the fuse. */
 export type ProbeState = 'on' | 'off' | 'old';
-/** `oldOff`: the dark room from act 3's spot, where that is another one (NEW_SPOT). */
+/** `oldOff`: act 3's dark room: from its own spot (NEW_SPOT), and with the night behind the windows (M-033: metal and glass
+ *  reflected the winter afternoon in the dark). */
 export type ProbeSet = Record<'on' | 'off', THREE.Texture> & { old?: THREE.Texture; oldOff?: THREE.Texture };
 export interface Probes {
   get(room: RoomId): ProbeSet | undefined;
@@ -166,7 +175,7 @@ export interface Probes {
  *  off they stay black in the probe, so nothing bright comes back through reflections. `background`: what the
  *  windows show (daylight). */
 export function renderProbes(renderer: THREE.WebGLRenderer, root: THREE.Object3D, ids: RoomId[],
-  stage: (state: ProbeState) => void, environment?: THREE.Texture, background = new THREE.Color(0),
+  stage: (state: ProbeState, night?: boolean) => void, environment?: THREE.Texture, background = new THREE.Color(0),
   tools: ProbeTools = WEBGL_PROBE_TOOLS, show?: ProbeShow): Probes {
   const size = tools.size ?? PROBE_SIZE;
   // With PMREM one capture target is filtered into a new one per probe; without, every probe keeps its own target.
@@ -183,9 +192,10 @@ export function renderProbes(renderer: THREE.WebGLRenderer, root: THREE.Object3D
   const targets: THREE.RenderTarget[] = [];
   try {
   for (const step of oldLook() ? ['on', 'off'] as const : ['on', 'off', 'old', 'oldOff'] as const) {
-    const some = step === 'oldOff' ? ids.filter((room) => NEW_SPOT[room]) : ids, state = step === 'oldOff' ? 'off' : step;
+    const some = ids, state = step === 'oldOff' ? 'off' : step;
     if (!some.length) continue;
-    stage(state);
+    stage(state, step === 'oldOff');
+    scene.background = step === 'oldOff' ? MIDNIGHT : background;
     // Door leaves and frames at the strength the game draws them (M-025 step 1).
     scene.environmentIntensity = fill().environment;
     scene.environment = state === 'off' ? null : environment ?? null;

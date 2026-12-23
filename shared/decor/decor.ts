@@ -5,9 +5,14 @@ import type { ApartmentModel } from '../level/model.ts';
 import { createCritters, type Lying } from './critters.ts';
 import { createDresser, type Theme } from './dresser.ts';
 import { bunica, gore, unicorns } from './floors.ts';
+import { home, redRoom } from './horror.ts';
+import { oldLook, WET } from '../level/look.ts';
 import { PICTURE, type Picture, type PictureId } from './pictures.ts';
 
-const BLOOD = { phone: 1.9, tv: 2.6, glow: 1.4 };
+/** Act 3 at home shows these (horror.ts). */
+const AT_HOME: ReadonlySet<PictureId> = new Set(['blood', 'grime', 'bumps', 'rough', 'gore', 'goreBumps', 'goreRough']);
+/** Floor 3's blood; before M-033 no torch showed on the cameras, so it had to be brighter. */
+const BLOOD = { phone: 1.45, tv: 1.7, glow: .5 }, OLD_BLOOD = { phone: 1.9, tv: 2.6, glow: 1.4 };
 
 /** `photo`: a picture from its file; `drawn`: takes over a drawn one. Both are freed by the stairwell. */
 export function createDecor(model: ApartmentModel, phone: boolean, photo: (picture: Picture) => THREE.Texture, drawn: (t: THREE.Texture) => THREE.Texture) {
@@ -18,21 +23,27 @@ export function createDecor(model: ApartmentModel, phone: boolean, photo: (pictu
   };
   const cloths: THREE.Texture[] = [];
   const cloth = (t: THREE.Texture) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; cloths.push(t); return drawn(t); };
-  const dresser = createDresser(model, texture);
+  const wet = (bumps: PictureId, rough: PictureId) => phone ? { bumps: texture(bumps) } : { bumps: texture(bumps), rough: texture(rough) };
+  const dresser = createDresser(model, texture, oldLook() ? undefined : wet('bumps', 'rough'), wet('goreBumps', 'goreRough'));
   unicorns(dresser, texture);
   bunica(dresser, texture, cloth);
-  gore(dresser, phone ? BLOOD.phone : BLOOD.tv, BLOOD.glow);
+  const blood = oldLook() ? OLD_BLOOD : BLOOD;
+  gore(dresser, phone ? blood.phone : blood.tv, blood.glow, !oldLook());
+  home(dresser, phone);
+  redRoom(dresser, phone);
+  const red = dresser.holder('red', 'sebi');
   const critters = createCritters(model, (room) => dresser.holder('gore', room));
   dresser.finish();
   return {
-    group: dresser.group, texture,
+    /** `red`: what lies in the red room; it hangs in that room's own group. */
+    group: dresser.group, red, texture,
     wear(theme: Theme | undefined) { dresser.wear(theme); },
-    show(seen: ReadonlySet<RoomId> | undefined) { dresser.show(seen); },
+    show(seen: ReadonlySet<RoomId> | undefined) { dresser.show(seen); red.visible = WET.value > 0; },
     /** `things`: what lies about on the floor. */
     update(now: number, things: readonly Lying[]) { if (dresser.worn === 'gore') critters.update(now, things); },
     prepare: dresser.prepare,
-    /** Home again: the pictures leave the graphics memory (they would go up again by themselves if a floor came back). */
-    release() { for (const t of [...loaded.values(), ...cloths]) t.dispose(); },
+    /** Home again: the climb's pictures leave the graphics memory (they would go up again by themselves if a floor came back). */
+    release() { for (const [id, t] of loaded) if (!AT_HOME.has(id)) t.dispose(); for (const t of cloths) t.dispose(); },
     dispose() { critters.dispose(); dresser.dispose(); },
   };
 }

@@ -222,7 +222,7 @@ test('cockroaches: a ghost bares one digit for 4 s; a wrong code puts the torche
   lit.pose = before(digit.room);
   t.run(RATS.darkTicks - 2);
   assert.equal(digit.gone, 0, 'no light, no fleeing');
-  assert.ok(t.room.scares.mayHit('other') && t.room.scares.hits.filter((h) => h.id === 'other').length === 0, 'none of the three places');
+  assert.ok(t.room.scares.mayHit('tv') && t.room.scares.hits.filter((h) => h.id === 'tv').length === 0, 'none of the three places');
   for (const calm of [false, true]) {
     const levels = Array.from({ length: 100 }, (_, i) => torchAfter(i / 20, calm));
     assert.equal(torchAfter(2, calm), 0);

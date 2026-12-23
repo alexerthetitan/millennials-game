@@ -6,14 +6,14 @@
 // Probe swaps (light switches) only change a PMREMNode's texture: no shader rebuild mid-round.
 import * as THREE from 'three/webgpu';
 import {
-  cameraWorldMatrix, materialLightMap, materialReference, normalView, pmremTexture, positionViewDirection, positionWorld,
+  cameraWorldMatrix, materialLightMap, materialReference, normalView, normalWorld, pmremTexture, positionViewDirection, positionWorld,
   atan, cameraPosition, dot, float, mix, roughness, smoothstep, texture, uniform, vec2, vec3,
 } from 'three/tsl';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { type DoorLight, KEY_SHADE, type ThreeRenderer, type TvKit } from '../../shared/level/model.ts';
 import type { ProbeBox } from '../../shared/level/probes.ts';
-import { VIEW } from '../../shared/level/view.ts';
-import { fill, TONE, type RoomLight } from '../../shared/level/look.ts';
+import { VIEW, VIEW_NIGHT } from '../../shared/level/view.ts';
+import { BOUNCE, fill, TONE, type RoomLight } from '../../shared/level/look.ts';
 
 type Builder = { context: Record<string, unknown> };
 type PMREM = ReturnType<typeof pmremTexture>;
@@ -115,16 +115,24 @@ function doorIrradiance(door: DoorLight): AnyNode {
   const side: AnyNode = (positionWorld as AnyNode).dot(vec3(door.plane.x, door.plane.y, door.plane.z)).add(door.plane.w);
   return mix(first as AnyNode, second as AnyNode, smoothstep(-.05, .05, side)).mul(Math.PI);
 }
+/** The torch's bounce (look.ts BOUNCE_GLSL) as irradiance. */
+function bounced(): AnyNode {
+  const from: AnyNode = uniform(new THREE.Vector3()).onRenderUpdate(() => BOUNCE.at.value), level: AnyNode = uniform(0).onRenderUpdate(() => BOUNCE.level.value);
+  const to: AnyNode = from.sub(positionWorld), far: AnyNode = to.dot(to);
+  return vec3(1, .95, .88).mul(level).mul((normalWorld as AnyNode).dot(to).div(far.max(1e-4).sqrt()).mul(.4).add(.6)).div(far.mul(.6).add(1)).mul(Math.PI);
+}
 class OnDoor extends ShadedByKey {
   door!: DoorLight;
+  /** A jamb's lightmap has the torch's bounce already. */
+  baked = false;
   indirectDiffuse(builder: AnyNode) {
     const newLook: AnyNode = uniform(0).onRenderUpdate(() => TONE.value), { irradiance, iblIrradiance } = builder.context;
-    irradiance.assign(mix(irradiance, doorIrradiance(this.door), newLook));
+    irradiance.assign(mix(this.baked ? irradiance : irradiance.add(bounced()), doorIrradiance(this.door), newLook));
     iblIrradiance.mulAssign(newLook.oneMinus());
     super.indirectDiffuse(builder);
   }
 }
-const onDoor = (door: DoorLight) => { const model = new OnDoor(); model.door = door; return model; };
+const onDoor = (door: DoorLight, baked = false) => Object.assign(new OnDoor(), { door, baked });
 
 class BakedMaterial extends THREE.MeshStandardNodeMaterial {
   probe: PMREM | null = null;
@@ -136,7 +144,7 @@ class BakedMaterial extends THREE.MeshStandardNodeMaterial {
     return super.customProgramCacheKey() + '|look:' + this.light.id + (this.door ? '|door:' + this.door.plane.toArray().join() : '');
   }
   setupLightingModel() {
-    return this.door ? onDoor(this.door) : new ShadedByKey();
+    return this.door ? onDoor(this.door, true) : new ShadedByKey();
   }
   setupEnvironment() {
     return this.probe ? new RadianceOnly((this.probe as AnyNode).mul(probeGain())) : null;
@@ -150,7 +158,9 @@ class BakedMaterial extends THREE.MeshStandardNodeMaterial {
     const tint = uniform(new THREE.Color(1, 1, 1)).onRenderUpdate(() => light.tint.value);
     const intensity: AnyNode = materialReference('lightMapIntensity', 'float');
     const texel: AnyNode = (materialLightMap as AnyNode).div(intensity).max(0);
-    return new THREE.IrradianceNode(texel.pow(vec3(curve)).mul(tint).mul(intensity));
+    const cap: AnyNode = uniform(0).onRenderUpdate(() => light.cap.value), lit: AnyNode = texel.pow(vec3(curve)).mul(tint);
+    // As light: the lightmap's own scale is in `intensity`.
+    return new THREE.IrradianceNode(lit.div(lit.mul(cap).add(1)).mul(intensity).add(bounced()));
   }
 }
 
@@ -195,7 +205,7 @@ export const gpuKit: TvKit = {
     return material as unknown as THREE.MeshStandardMaterial;
   },
   // The same lookup as view.ts's GLSL.
-  view(map) {
+  view(map, dark) {
     const material = new THREE.MeshBasicNodeMaterial({ fog: false });
     const d: AnyNode = positionWorld.sub(cameraPosition);
     const west: AnyNode = d.x.lessThan(0);
@@ -204,7 +214,8 @@ export const gpuKit: TvKit = {
     const up = d.y.div(d.xz.length().max(1e-4)).div(2 * VIEW.height);
     const h = VIEW.horizon;
     const v = up.lessThan(0).select(up.div(h).exp().mul(h), up.div(h - 1).exp().mul(h - 1).add(1));
-    material.colorNode = texture(map, vec2(across.add(.5).add(west.select(float(VIEW.west), float(0))), v)).rgb.mul(VIEW.gain);
+    const at = vec2(across.add(.5).add(west.select(float(VIEW.west), float(0))), v), isNight: AnyNode = uniform(0).onRenderUpdate(() => VIEW_NIGHT.value);
+    material.colorNode = mix((texture(map, at) as AnyNode).rgb.mul(VIEW.gain), (texture(dark, at) as AnyNode).rgb.mul(VIEW.night), isNight);
     return material;
   },
   probeLit(source, door) {

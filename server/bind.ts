@@ -69,7 +69,11 @@ export function bind(io: Hub, room: Room, url: string, qr: string,
       phone.peer.emit('pages', pages);
     }
   }
+  const tvs = new Map<string, Pick<Peer, 'emit'>>();
   function publish() {
+    // M-033 B: before the snapshot, so a phone knows how a catch goes on when it sees it.
+    attempt('omens', () => { for (const { to, omen } of room.takeOmens()) if (to) phones.get(to)?.peer.emit('omen', omen); else for (const tv of tvs.values()) tv.emit('omen', omen); });
+    attempt('shades', () => { for (const { to, shade } of room.takeShades()) if (to) phones.get(to)?.peer.emit('shade', shade); else for (const tv of tvs.values()) tv.emit('shade', shade); });
     attempt('snapshot', () => io.to('public').emit('state', snapshot()));
     for (const id of phones.keys()) attempt('private screens', () => whisper(id));
   }
@@ -100,7 +104,8 @@ export function bind(io: Hub, room: Room, url: string, qr: string,
     const host = origin && /^http:\/\/[^/]+:5173$/.test(origin);
     if (host) {
       hosts.set(peer.id, who(peer));
-      peer.on('disconnect', () => { hosts.delete(peer.id); room.prepared(peer.id, false); change(() => { editing.delete(peer.id); pausing.delete(peer.id); }); });
+      tvs.set(peer.id, peer);
+      peer.on('disconnect', () => { hosts.delete(peer.id); tvs.delete(peer.id); room.prepared(peer.id, false); change(() => { editing.delete(peer.id); pausing.delete(peer.id); }); });
       peer.on('adita', (ready) => room.prepared(peer.id, ready === true));
       peer.on('slapless', () => room.slapless());
       peer.on('scared', () => room.scaredAfter());
@@ -112,6 +117,7 @@ export function bind(io: Hub, room: Room, url: string, qr: string,
       peer.on('pause', (on) => change(() => { if (on !== true) pausing.clear(); else if (room.playing) pausing.add(peer.id); }));
       peer.on('restore', () => { room.restore(); publish(); });
       peer.on('calm', (on) => { room.calm = on === true; publish(); });
+      peer.on('scares', (on) => { room.scares.on = on !== false; publish(); });
       // M-030 step 11: the mode screen makes the room; the lobby (code, QR) comes with it.
       peer.on('mode', (id, reply) => {
         if (typeof reply !== 'function') return;

@@ -897,6 +897,39 @@
 - **Two sweater catches within 1.1 s** (two players huddled together, both lectured already): the first one's last 0.3 s is cut without a fade. Left as it is.
 - `CATCH_SLAP` in shared/constants.ts holds it all; `on: false` is the game before the card.
 
+## M-033, part A (2026-12-22, unattended night run): the realistic horror look
+- **No stop after the bathroom.** The card wants Xer to look first; at night the self-check took its place (two rounds against a Blender picture of the same views), then the rest of the flat followed.
+- **The story:** washed in the tub, dragged down the hall, in at the red door, and in the red room it ends. Every mark is placed by hand in shared/decor/horror.ts. They come with the power cut and only at home. **Floors 1, 2 and 23 of the climb look as before** (no torch on the cameras, no shine): on 23 its wrong things have to be the only ones. Sebi is bloody everywhere in act 3.
+- **A player's torch shows on the cameras.** Until now a torch lit nothing on the TV, so the blood would have been black on black. The wall has one light with a shadow; in act 3 it is the torch of one player per camera (the first one who is not hidden, blind or a ghost). Two players in one room: only one torch shows. The shadow is drawn for the focused feed only.
+- **Empty rooms stay as dark on the TV as before.** Blood on a floor glows very faintly there; without a torch it is hardly seen.
+- **Night behind the windows** (`normal/window_night`) at home in act 3, not in the win scene and not in the red room. The windows' frames were baked in daylight and stayed white; in dark rooms the baked light is now capped (`NIGHT_CAP`).
+- **Doors on the phones are dark in act 3** until the torch finds them. They stood there as bright as by day. The red door stays brighter: it is the way on.
+- **The gore set** (a torn cloth, a bandage, three lumps, bone splinters, a saw) is only in the red room and on floor 3 of the climb, no pliers. Rats run around it, cockroaches over it.
+- **Floor 3 of the climb:** same places as in M-050, now with bumps and shine, and less bright, because the torch lights it.
+- **Sebi's blood is a mask, not new maps:** 14 KB on the phone. The stains are thrown on him from the front, so his back is clean. His face has no blood; only its shine changes (sweat, wet eyes).
+- **`?blood=red`** (constant `RED_BLOOD` in host/redblood.ts, off): the filter keeps whatever is truly red, so the red door, his eyes and the red room's floor stay red too.
+- **The win scene is as before**, its dark opening included: no blood on Sebi there (`setLook(…, false)`).
+- **`?look=old`** gives the old act 3 back in full, Sebi included. It is read when the page loads.
+
+## M-033, part B (2026-12-22/23, unattended night run): blood, the scare director, the four jumpscares, the black silhouette
+- **Adiță owns one of the round's 3 places** from the start, so the director (server/scares.ts) hits at most 2 times itself. A round draws 2 or 3 of the 4 kinds; the draw is a preference, not a queue: what fits the moment comes first.
+- **Nothing of the director's from the end of floor 2 until the door of 23 opens.** That stands for "90 s before Adiță", whose time nobody knows ahead. Mirror, TV and silhouette happen at home only.
+- **The gap is random, 90 to 180 s, but nearer to 90.** Every flip, stare, catch and hit restarts it (the card), so with a normal round's catches there is seldom a free moment. When a hit is possible, a build-up hits 85 times in 100; over a round about one build-up in five hits.
+- **Mirror build-ups last 3 to 7 s**, not up to 12: nobody looks into a mirror that long. The cue "a door moves" is a sound only. The TV's false alarm "door" really opens a shut door that nobody sees and that is not locked, bolted or the red one.
+- **The TV hits only when Sebi will stand still in that room to the end of it** (he stops for 3 s), and the page ends it if he leaves all the same. So the wall never shows him where he is not, and not while he is out on the stairs. The price: at home his calm phase is mostly over before the gap is, so this scare is rare (3 in 80 bot rounds).
+- **The silent walk is silent on that player's phone only;** the TV still plays his voice.
+- **The last face** (caught for good) holds the ghost screen back for about 1.35 s on that one phone. The server's round is not delayed.
+- **Under a bed it is his face, in a wardrobe the eye or the hand.** The controls fade during a face, but keep working.
+- **The hall's haze thins** while somebody is in the hall's mirror; nothing would be seen through it.
+- **The switch "Sperieturi: pornite / oprite"** is in the TV lobby next to the calm switch. Off: the build-ups and the silhouette stay, nothing hits, and Adiță and the rats keep their own rules for it (`noScares`).
+- **Nobody is protected from a friend's slap during a scare:** a scare is told to one screen only, so the slap's rule (`busy()`) cannot know about it.
+- **The black silhouette** (server/shades.ts, spots in shared/level/shades.ts):
+  - "Two rooms away": all rooms open on the hall, so Sebi is in another room, not in the hall, not in sight, and at least 4 m away where the hall is one of the two rooms.
+  - On the TV only five spots, in the living room, Sebi's room and Marică's room: the other dark rooms are black there, and black on black is nothing. The camera of that room gets brighter for the 1 to 2 s.
+  - No spot in Andrei's room (its door is the red one in act 3). The kitchen has one spot and one way in at its door.
+  - Phones: it comes at the edge of the picture, never in the middle. It goes with the torch dimming.
+  - "1 in 5 comes before a real scare" cannot be reached: a round has about five times as many sightings as scares. As soon as a scare may come again a silhouette goes first; 7 % of the sightings have a scare within 20 s, which is about a third of the scares.
+
 ## M-070 (2026-12-23): Sebi's final model
 - **The files' `KHR_materials_specular` is dropped** when packing: with it the skin, lashes and mouth would need a shader of their own. The look is the same.
 - **Skin on the camera wall is lifted through its colour** (`SKIN_LIFT = 5` in shared/sebi/rig.ts), not by a glow: the new possessed face is darker than the old one, and at 2.5 it was lost on a tile.
@@ -908,3 +941,8 @@
 - **He never had an outline**, only the players do. The pictures on the walls are image files.
 - **Licences** are in tools/sebi/LICENSES.md, like the rooms' and the items'. No page of the game shows them.
 - **M-059 follow-up:** the darker heaps are meshes of their own next to the bright ones, so a light that goes off only switches which is visible. In act 3 every room counts as dark. Levels: `HEAP_DIM` in shared/clothes/pile.ts, as the card has them.
+
+## Joining M-033 and M-070 (2026-12-23): the horror version is the game
+- **Sebi's blood is baked again** on the final model with the same stains in the same places: its texture layouts are new. The clothes, the hands and the forearms have a channel each (red, green, blue), and the phone model its own bake, because its hands are laid out a little differently.
+- **Still no blood on his face**, as in M-033. The damp skin is now on the head, the face, the hands and the forearms; the wet shine of the eyes is on the eyeballs. Mouth and lashes stay as they are.
+- **The second Sebi of the scares runs M-070's driver**, or his shirt and elbows would keep the folds of whatever the real one did when he was copied.

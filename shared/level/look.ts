@@ -18,6 +18,11 @@ let old = typeof location !== 'undefined' && /[?&]look=old\b/.test(location.sear
 /** 1: the new picture (acts 1-2), 0: the old one. A uniform in every baked material and in the tone mapping, so the
  *  flip changes a number and compiles nothing. */
 export const TONE = { value: 0 };
+/** M-033: 1 in act 3 (0 with ?look=old): the torch shines back from tiles, lacquer and blood, players' torches show on the
+ *  cameras, blood on Sebi. A number too: nothing compiles at the flip. */
+export const WET = { value: 0 };
+/** The same for the possessed Sebi, who is as bloody on the climb's clean floors as at home. */
+export const SOAKED_NOW = { value: 0 };
 /** M-040 B4, phones in acts 1-2: 1 with the fine grain of walls and cloth, and with the reflections on tiles and lacquer;
  *  0 on a phone that cannot keep up (client/lighter.ts). Uniforms: nothing compiles when they change. */
 export const DETAIL = { value: 1 }, GLOSS = { value: 1 };
@@ -86,17 +91,27 @@ const AMBIENT_NEW = { sky: .55, sun: .5, environment: .32, key: .5 };
 export const fill = () => TONE.value ? AMBIENT_NEW : { ...AMBIENT, key: 1 };
 
 /** One uniform pair per room, shared by every baked material of that room (and a neutral pair for the rest). */
-export interface RoomLight { id: string; curve: { value: number }; tint: { value: THREE.Color } }
+export interface RoomLight { id: string; curve: { value: number }; tint: { value: THREE.Color }; cap: { value: number } }
+/** M-033, act 3's dark rooms: the bake without lamps is a winter afternoon, and its window frames and sills stayed white
+ *  at night. Light x becomes x / (1 + x · cap): the dark stays as it is, nothing goes over 1 / cap. */
+const NIGHT_CAP = 12;
+/** M-033, the cameras in act 3: what the torch in the room lights up lights the room a little: from where, and how much. */
+export const BOUNCE = { at: { value: new THREE.Vector3() }, level: { value: 0 } };
+export const BOUNCE_GLSL = `uniform vec3 bounceAt;
+uniform float bounceLevel;
+vec3 bounced( const in vec3 at, const in vec3 n ) { vec3 to = bounceAt - at; float d = dot( to, to ); return vec3( 1.0, 0.95, 0.88 ) * bounceLevel * ( 0.6 + 0.4 * dot( n, to ) * inversesqrt( max( d, 1e-4 ) ) ) / ( 1.0 + d * 0.6 ); }`;
 const lights = new Map<RoomId | undefined, RoomLight>([...rooms.map((r) => r.id), undefined].map((id) =>
-  [id, { id: id ?? 'none', curve: { value: 1 }, tint: { value: new THREE.Color(1, 1, 1) } }]));
+  [id, { id: id ?? 'none', curve: { value: 1 }, tint: { value: new THREE.Color(1, 1, 1) }, cap: { value: 0 } }]));
 export function roomLight(room: RoomId | undefined): RoomLight {
   return lights.get(room)!;
 }
 
 let horrorLook = false;
 let darkLook: readonly string[] = [];
+/** M-033: the night look is wanted (not by the win scene, nor by the reflections of acts 1-2's dark rooms), and not on this floor. */
+let nightLook = true, cleanFloor = false;
 /** The look now: act 3 or not, and the rooms switched off. */
-export const currentLook = () => ({ horror: horrorLook, dark: darkLook });
+export const currentLook = () => ({ horror: horrorLook, dark: darkLook, night: nightLook });
 /** M-032: a floor of the climb tints every room (and the phones' torch); `level` dims them all (its flicker). */
 const THEMES: Record<string, { tint: string; gain: number; torch: string }> = {
   // M-050: only a breath of colour; the floors' own things say where one is.
@@ -111,7 +126,13 @@ export function setTheme(id: string | undefined, level = 1) {
   if (theme?.id === id && (theme?.level ?? 1) === level) return;
   theme = id === undefined ? undefined : { id, level };
   TORCH_TINT.value.set(id === undefined ? '#ffffff' : THEMES[id].torch);
-  setLook(horrorLook);
+  setLook(horrorLook, darkLook, nightLook);
+}
+/** M-033: the climb's floors without blood look as they did. */
+export function setCleanFloor(on: boolean) {
+  if (on === cleanFloor) return;
+  cleanFloor = on;
+  setLook(horrorLook, darkLook, nightLook);
 }
 function themed(light: RoomLight) {
   if (!theme) return;
@@ -121,14 +142,19 @@ function themed(light: RoomLight) {
 const themeColour = new THREE.Color();
 /** Acts 1–2 (`horror` false) or act 3; `dark`: rooms whose switch is off (their 'off' lightmap is already dark,
  *  so they take the near-neutral curve too). Called at load, at the flip and on every switch. */
-export function setLook(horror: boolean, dark: readonly string[] = darkLook) {
+export function setLook(horror: boolean, dark: readonly string[] = darkLook, night = true) {
+  nightLook = night;
   horrorLook = horror;
   darkLook = dark;
   TONE.value = horror || old ? 0 : 1;
+  SOAKED_NOW.value = horror && night && !old ? 1 : 0;
+  WET.value = SOAKED_NOW.value && !cleanFloor ? 1 : 0;
   for (const { id } of rooms) {
     const look = lookOf(id);
     const light = lights.get(id)!;
     light.curve.value = look.curve;
+    // A floor of the climb has a gain of its own over its lightmaps, for the dark.
+    light.cap.value = WET.value && !theme && dark.includes(id) ? NIGHT_CAP : 0;
     light.tint.value.set(look.tint).multiplyScalar(look.gain);
     themed(light);
   }
@@ -142,7 +168,7 @@ export const oldLook = () => old;
 /** The old picture on or off: tests, and the probes act 3's lit rooms reflect. */
 export function setOldLook(on: boolean) {
   old = on;
-  setLook(horrorLook);
+  setLook(horrorLook, darkLook, nightLook);
 }
 
 let flickering: RoomId | undefined;
@@ -169,10 +195,14 @@ export function flickerLevel(ms: number, steady?: number | false) {
 }
 
 /** GLSL for a lightmap texel through the room's curve (phones and the TV's WebGL path). */
-export const CURVE_PARS = 'uniform float lightCurve;\nuniform vec3 lightTint;';
-export const curved = (texel: string) => `( pow( max( ${texel}, vec3( 0.0 ) ), vec3( lightCurve ) ) * lightTint )`;
+export const CURVE_PARS = `uniform float lightCurve;
+uniform vec3 lightTint;
+uniform float lightCap;
+vec3 nightCap( const in vec3 light ) { return light / ( 1.0 + lightCap * light ); }`;
+export const curved = (texel: string) => `nightCap( pow( max( ${texel}, vec3( 0.0 ) ), vec3( lightCurve ) ) * lightTint )`;
 export function curveUniforms(shader: THREE.WebGLProgramParametersWithUniforms, room: RoomId | undefined) {
   const light = roomLight(room);
   shader.uniforms.lightCurve = light.curve;
   shader.uniforms.lightTint = light.tint;
+  shader.uniforms.lightCap = light.cap;
 }

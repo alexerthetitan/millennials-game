@@ -5,7 +5,7 @@
 // clothes and forearms follow the pose (driver.ts).
 // The world keeps the capsule until this is in, and for good if it fails to load.
 import * as THREE from 'three';
-import { dress } from '../characters/person.ts';
+import { dress, type SoakedPart } from '../characters/person.ts';
 import type { Standing } from '../characters/light.ts';
 import { TONE } from '../level/look.ts';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -14,6 +14,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import type { SlapPose } from '../players/slapping.ts';
 import { groundSpeeds } from './body.ts';
 import { createDriver, type SebiDriver } from './driver.ts';
+import { createDouble, type Double } from './double.ts';
 import { applyProcedural, driveTalk, evalPlan, planLine, setupTalkActions, turnBone, type Plan, type TalkPhase, type TalkState } from './talk.ts';
 
 export type SebiProfile = 'tv' | 'phone';
@@ -47,16 +48,16 @@ const DARK_LIFT = .15;
 const SKIN_LIFT = 5;
 /** M-070: every material of the model by its name. `map`: its possessed picture. `skin`: the camera wall lifts it through
  *  its colour, all four alike (or the face has another tone than the neck, the hand than the forearm). `face`: the face
- *  code's shapes are its own; the clothes' belong to driver.ts. `inside`: casts no shadow. */
-interface Part { map?: PossessedMap; skin?: true; face?: true; inside?: true }
+ *  code's shapes are its own; the clothes' belong to driver.ts. `inside`: casts no shadow. `blood`: its channel of BLOOD. */
+interface Part { map?: PossessedMap; skin?: true; face?: true; inside?: true; blood?: 'r' | 'g' | 'b' }
 const POSSESSED = ['body', 'head', 'face', 'forearm', 'hands', 'eyes', 'mouth', 'glow'] as const;
 type PossessedMap = typeof POSSESSED[number];
 export const PARTS: Record<string, Part> = {
-  M12_Linen_Body: { map: 'body' },
+  M12_Linen_Body: { map: 'body', blood: 'r' },
   SV3_Head: { map: 'head', skin: true },
   SV3_Face: { map: 'face', skin: true, face: true },
-  M13_Hands_Tripo: { map: 'forearm', skin: true },
-  Hands_B: { map: 'hands', skin: true },
+  M13_Hands_Tripo: { map: 'forearm', skin: true, blood: 'b' },
+  Hands_B: { map: 'hands', skin: true, blood: 'g' },
   SV2_Eye: { map: 'eyes', inside: true },
   SV3_Mouth: { map: 'mouth', face: true, inside: true },
   // The lashes: soft edges, so no shadow of theirs either.
@@ -64,6 +65,11 @@ export const PARTS: Record<string, Part> = {
 };
 /** Their emissive slot holds the glow. */
 const EYES = 'SV2_Eye';
+/** M-033: what act 3 puts on a material: blood, a damp skin, wet eyes; undefined: nothing (the mouth, the lashes). */
+export function soakedPart(material: string): SoakedPart | undefined {
+  const part = PARTS[material], eyes = material === EYES;
+  return part && (part.blood || part.skin || eyes) ? { channel: part.blood, skin: !!part.skin, eyes } : undefined;
+}
 /** The meshes whose shapes are the face's. */
 export const isFace = (mesh: THREE.Mesh) => !!PARTS[(mesh.material as THREE.Material).name]?.face;
 /** What stays of him when his eyes are the camera (the win scene). */
@@ -75,6 +81,9 @@ const LOCOMOTION = ['Idle01', 'Walk', 'Run', 'Sprint', 'TurnLeft', 'TurnRight'] 
 type Gait = typeof LOCOMOTION[number];
 
 const glb = (profile: SebiProfile) => new URL(`./${profile}/sebi.glb`, import.meta.url).href;
+/** M-033: his blood (tools/blender/sebi_blood.py), a layer over the possessed maps: red the clothes',
+ *  green the hands', blue the forearms' (`blood` in PARTS). */
+const BLOOD = { tv: new URL('./tv/blood.webp', import.meta.url).href, phone: new URL('./phone/blood.webp', import.meta.url).href };
 const possessedMap = (profile: SebiProfile, name: PossessedMap) => new URL(`./${profile}/possessed-${name}.ktx2`, import.meta.url).href;
 const syncUrl = { normal: new URL('./lipsync-normal.json', import.meta.url).href, horror: new URL('./lipsync-horror.json', import.meta.url).href };
 const syncs: Partial<Record<'normal' | 'horror', Promise<Record<string, LineSync>>>> = {};
@@ -92,6 +101,7 @@ export function prefetchSebi(profile: SebiProfile) {
     bytes.set(profile, got);
     // The possessed maps too, into the browser's cache (the model loads them right after the mesh).
     for (const name of POSSESSED) void fetch(possessedMap(profile, name)).catch(() => {});
+    void fetch(BLOOD[profile]).catch(() => {});
   }
   return got;
 }
@@ -114,6 +124,8 @@ export interface SebiRig {
    *  colours with no camera lift. Only possess() and dispose() may be used after it. `settle`:
    *  once he is posed, every frame (driver.ts). */
   puppet(): { model: THREE.Object3D; mixer: THREE.AnimationMixer; clips: THREE.AnimationClip[]; settle: SebiDriver };
+  /** M-033 B: one more of him, for the scares (`material`: in this instead of his own). The caller frees it. */
+  double(material?: THREE.Material): Double;
   /** The possessed look's maps (uploaded ahead by the world's prepare, so the flip does not upload them). */
   textures: THREE.Texture[];
   dispose(): void;
@@ -130,7 +142,8 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   const root = new THREE.Group();
   root.name = 'sebi-model';
   // In the rest pose still.
-  const settle = createDriver(model);
+  const settle = createDriver(model), standing = new Map<string, THREE.Quaternion>();
+  model.traverse((o) => { if ((o as THREE.Bone).isBone) standing.set(o.name, o.quaternion.clone()); });
   // glTF faces +z; the game's actors face -z.
   model.rotation.y = Math.PI;
   root.add(model);
@@ -159,7 +172,9 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
     if ((o as THREE.Bone).isBone) bones[o.name] = o as THREE.Bone;
   });
   // M-040: the light of the spot he stands on, and one kind of skin and cloth for everybody.
-  const light = dress(model);
+  const blood = await new THREE.TextureLoader().loadAsync(BLOOD[profile]).catch(() => new THREE.Texture());
+  blood.flipY = false;
+  const light = dress(model, blood.image ? { map: blood, part: soakedPart } : undefined);
   // Scale to 1.80 m whatever the export's units.
   const box = new THREE.Box3().setFromObject(model);
   const height = box.max.y - box.min.y;
@@ -251,7 +266,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   // the flip changes textures and a colour, never a shader (no compile mid-round).
   const materials = [...new Set(meshes.map((m) => m.material as THREE.MeshStandardMaterial))];
   const looks = new Map<THREE.MeshStandardMaterial, { normal: THREE.Texture | null; possessed: THREE.Texture }>();
-  const extraMaps: THREE.Texture[] = [];
+  const extraMaps: THREE.Texture[] = blood.image ? [blood] : [];
   let glowMaterial: THREE.MeshStandardMaterial | undefined;
   let glowMap: THREE.Texture | undefined;
   let level = 1;
@@ -454,6 +469,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       possessed = on;
       paint();
     },
+    double: (material) => createDouble(root, standing, clips.find((clip) => clip.name === 'Idle01'), material),
     puppet() {
       lift = raise = 0;
       level = 1;

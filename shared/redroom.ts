@@ -601,6 +601,6 @@ export function createRedRoom(model: ApartmentModel, phone: boolean) {
     for (const shape of shapes.values()) shape.dispose();
   }
   // The pictures of the wrong objects are uploaded at load too: a round's draw must not wait for one.
-  return { holder, thermostat, shapes, update, dispose, pictures: Promise.all(loading),
+  return { holder, /** What hangs in here is placed in the real room's coordinates. */ inside: shift, thermostat, shapes, update, dispose, pictures: Promise.all(loading),
     get textures() { return made.flatMap((mesh) => (mesh.material as THREE.MeshBasicMaterial).map ?? []); } };
 }

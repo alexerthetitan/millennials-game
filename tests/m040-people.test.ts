@@ -4,7 +4,8 @@ import { test } from 'node:test';
 import * as THREE from 'three';
 import { createStanding, lightAt, nine } from '../shared/characters/light.ts';
 import { points } from '../shared/characters/light-data.ts';
-import { dress, personShader, personVertex } from '../shared/characters/person.ts';
+import { dress, personShader, personVertex, soakedShader } from '../shared/characters/person.ts';
+import { PARTS, soakedPart } from '../shared/sebi/rig.ts';
 import { TONE } from '../shared/level/look.ts';
 import { aimProbes, probeBox } from '../shared/level/probes.ts';
 import { rooms } from '../shared/level/apartment.ts';
@@ -73,4 +74,27 @@ test('M-040: the hall reflects from its mirror in acts 1-2 and from its middle i
     assert.notDeepEqual(position.toArray(), fresh);
     assert.equal(probeBox('hall').position, position, 'one vector for all');
   } finally { TONE.value = was; aimProbes(); }
+});
+
+test('M-033: the possessed layer fits the person shader, does nothing at WET 0, and leaves his face without blood', () => {
+  const base = personShader(THREE.ShaderLib.standard.fragmentShader);
+  const hands = soakedShader(base, { channel: 'g', skin: true, eyes: false }), head = soakedShader(base, { skin: true, eyes: true });
+  assert.match(hands, /float bloodOn = wet \* texture2D\( bloodMap, vMapUv \)\.g;/);
+  assert.match(head, /float bloodOn = 0\.0;/);
+  for (const shader of [hands, head]) {
+    assert.match(shader, /dampOn = wet \*/);
+    assert.match(shader, /if \( wet \* torch > 0\.0 \)/);
+    assert.equal(shader.split('uniform float wet;').length, 2);
+    assert.ok(shader.indexOf('float bloodOn') < shader.indexOf('mix( roughnessFactor, 0.340, dampOn )'));
+  }
+});
+
+test('M-033 with M-070: blood on the clothes, hands and forearms of the final Sebi, wet eyes, none on face, mouth or lashes', () => {
+  const worn = Object.fromEntries(Object.keys(PARTS).map((name) => [name, soakedPart(name)]));
+  assert.deepEqual(worn, {
+    M12_Linen_Body: { channel: 'r', skin: false, eyes: false }, Hands_B: { channel: 'g', skin: true, eyes: false }, M13_Hands_Tripo: { channel: 'b', skin: true, eyes: false },
+    SV3_Head: { channel: undefined, skin: true, eyes: false }, SV3_Face: { channel: undefined, skin: true, eyes: false }, SV2_Eye: { channel: undefined, skin: false, eyes: true },
+    SV3_Mouth: undefined, SV2_Short: undefined,
+  });
+  assert.equal(soakedPart('nobody'), undefined);
 });

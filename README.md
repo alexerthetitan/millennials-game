@@ -35,6 +35,8 @@ Before that, the TV shows a flashing-light warning (once per server start), then
 
 **Fără paraziți și lumini care pâlpâie** (TV lobby) replaces the one-second full-screen static at 16 °C with a fade to black, and flickering room lights with a steady dim light, on the TV and on every phone. This computer remembers it. The clips on the TVs in the flat keep their quick cuts.
 
+**Sperieturi: pornite / oprite** (TV lobby) switches the jumpscares off. The build-ups (sounds, a dimmer torch, a camera that jitters) and the black silhouette stay.
+
 Use the laptop's LAN address on phones, not `localhost`. The Socket.io server uses port **3000**. All three ports must be reachable on the local network.
 
 Refreshing a player's existing tab resumes that player and their character. Keep the same tab for reconnection. Restarting the server resets the room and players. Use the newly printed room code.
@@ -86,7 +88,7 @@ The host shows eight security cameras around a central panel with the time, the 
 
 Sebi's apartment is modelled 1:1 from the plan and the photos in Blender and loads in the background while the simple blockout stays playable (a thin bar shows the download; if the files are missing the blockout stays). Light comes from baked lightmaps, two per room (light on / off), swapped by the light switches on the TV and the phones alike.
 
-- TV: full materials, reflections, tone mapping. Quality presets `high` (ambient occlusion + bloom), `medium`, `low` are picked automatically from the frame rate (steps down under 45 fps); force one with `?quality=high|medium|low` on the host URL. Acts 1 and 2 are matched to Cycles pictures of the same flat (`tools/blender/reference.py`); `?look=old` on the TV's or a phone's address shows the look from before that.
+- TV: full materials, reflections, tone mapping. Quality presets `high` (ambient occlusion + bloom), `medium`, `low` are picked automatically from the frame rate (steps down under 45 fps); force one with `?quality=high|medium|low` on the host URL. Acts 1 and 2 are matched to Cycles pictures of the same flat (`tools/blender/reference.py`); `?look=old` on the TV's or a phone's address shows the look from before that. Act 3's blood and dirt are placed in `shared/decor/horror.ts` and matched to `tools/blender/horror_reference.py`; the gore set and Sebi's blood come from `gore_set.py` and `sebi_blood.py` there. `?blood=red` on the TV's address keeps blood red on the grey cameras.
 - Phones: base colour + lightmaps, a lighter mesh and smaller textures, no post-processing. Download: phone about 43 MB, TV about 123 MB with everything up to the win cutscene (part of it is fetched during the first round; cached afterwards).
 - Rebuild after changing a room: `tools/rooms/README.md` (one Blender script per room), then bake and pack:
   `/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P tools/blender/bake.py -- --samples 512` (about 25 min on an M3 Max) and `node tools/gltf/pack.mjs`. Moving furniture means a re-bake.
@@ -111,6 +113,8 @@ npm run build
 ```
 
 Run checks before committing. The build command generates the production bundles. Use `npm run dev` for local playtesting.
+
+To see one jumpscare without waiting for it, start with its name: `SCARE=mirror/behind npm run dev`. It then comes in act 3 whenever its moment is there. Names: `mirror/behind|doorway|second|nobody`, `caught/grab|walk|ghost|silent`, `hiding/face|eye|hand|back`, `tv/tile|full|cut|normal|frozen|door`, and `shade/` with a spot from `shared/level/shades.ts` (`shade/hall-east`). `tools/scares/sounds.sh` makes their sounds from sounds of the repo.
 
 ## Troubleshooting
 

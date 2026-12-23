@@ -6,7 +6,8 @@
 //   cloth   rough, a little light caught at its edges
 //   hair    (what is nearly black on a head, dark cloth too) hardly any shine
 import * as THREE from 'three';
-import { TONE } from '../level/look.ts';
+import { TONE, TORCH_TINT, SOAKED_NOW } from '../level/look.ts';
+import { TORCH, TORCH_SHINE } from '../level/model.ts';
 import { createStanding, type Standing } from './light.ts';
 
 export const PERSON = {
@@ -27,13 +28,26 @@ export const PERSON = {
   cone: [.47, .7],
 } as const;
 
+/** M-033, act 3: the possessed Sebi. `map`: his blood in his own texture layout; `part`: where a material finds its share
+ *  of it, and whether it is skin. A layer over his approved maps, worked in the shader by SOAKED_NOW, so it comes with the flip. */
+export interface Soaked { map: THREE.Texture; part: (material: string) => SoakedPart | undefined }
+export interface SoakedPart { channel?: 'r' | 'g' | 'b'; skin: boolean; eyes: boolean }
+export const SOAKED = {
+  /** The blood's colour, thin and thick (linear), and its roughness. */
+  thin: [.13, .011, .008], thick: [.034, .0028, .0022], rough: .2,
+  /** A film of sweat: the skin's roughness, on what is lighter than hair. The eyes: a wet ball. */
+  damp: .34, eyes: .07,
+  /** How much of the torch's own reflection skin gives back beside blood and eyes. */
+  shine: .4,
+} as const;
+
 /** The WebGPU wall's node material for a person (host/gpu/person.ts); set before any model loads. */
-export type PersonKit = (source: THREE.MeshStandardMaterial, light: Standing) => THREE.MeshStandardMaterial;
+export type PersonKit = (source: THREE.MeshStandardMaterial, light: Standing, soaked?: Soaked) => THREE.MeshStandardMaterial;
 let kit: PersonKit | undefined;
 export function usePersonKit(it: PersonKit | undefined) { kit = it; }
 
 /** Every material under `model`, dressed; the light they stand in. */
-export function dress(model: THREE.Object3D): Standing {
+export function dress(model: THREE.Object3D, soaked?: Soaked): Standing {
   const light = createStanding(), done = new Map<THREE.Material, THREE.Material>();
   model.traverse((node) => {
     const mesh = node as THREE.Mesh;
@@ -43,8 +57,8 @@ export function dress(model: THREE.Object3D): Standing {
     const source = mesh.material as THREE.MeshStandardMaterial;
     if (!source.isMeshStandardMaterial) return;
     if (!done.has(source)) {
-      if (kit) done.set(source, kit(source, light));
-      else { patch(source, light); done.set(source, source); }
+      if (kit) done.set(source, kit(source, light, soaked));
+      else { patch(source, light, soaked); done.set(source, source); }
     }
     mesh.material = done.get(source)!;
   });
@@ -70,13 +84,43 @@ float skinOf( const in vec3 c ) {
 `;
 
 /** WebGL: the phones and the TV without WebGPU. */
-function patch(material: THREE.MeshStandardMaterial, light: Standing) {
+function patch(material: THREE.MeshStandardMaterial, light: Standing, soaked?: Soaked) {
+  const part = soaked?.part(material.name);
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, { bodyRest: { value: light.rest }, bodyLamp: { value: light.lamp }, newLook: TONE });
     shader.vertexShader = personVertex(shader.vertexShader);
     shader.fragmentShader = personShader(shader.fragmentShader);
+    if (!part) return;
+    Object.assign(shader.uniforms, { wet: SOAKED_NOW, torch: TORCH, torchTint: TORCH_TINT, bloodMap: { value: soaked!.map } });
+    shader.fragmentShader = soakedShader(shader.fragmentShader, part);
   };
-  material.customProgramCacheKey = () => 'person';
+  material.customProgramCacheKey = () => part ? `person-soaked-${part.channel}-${part.skin}-${part.eyes}` : 'person';
+}
+
+/** The layer on top of personShader()'s result. */
+export function soakedShader(fragment: string, { channel, skin, eyes }: SoakedPart) {
+  const put = (text: string, at: string, after: string) => {
+    if (!text.includes(at)) throw new Error(`person: no ${at}`);
+    return text.replace(at, at + after);
+  };
+  let out = put(fragment, '#include <common>', `\nuniform float torch;\nuniform vec3 torchTint;\nuniform sampler2D bloodMap;\n${TORCH_SHINE}`);
+  out = put(out, '#include <color_fragment>', `
+	float bloodOn = ${channel ? `wet * texture2D( bloodMap, vMapUv ).${channel}` : '0.0'};
+	float dampOn = ${skin ? 'wet * smoothstep( 0.02, 0.08, dot( diffuseColor.rgb, vec3( 0.3333 ) ) )' : '0.0'}, eyeOn = 0.0;
+	diffuseColor.rgb = mix( diffuseColor.rgb, mix( ${v3(SOAKED.thin)}, ${v3(SOAKED.thick)}, smoothstep( 0.45, 0.95, bloodOn ) ) * diffuse, bloodOn );${eyes ? `
+	#ifdef USE_EMISSIVEMAP
+		eyeOn = wet * smoothstep( 0.05, 0.3, texture2D( emissiveMap, vEmissiveMapUv ).r );
+	#endif` : ''}`);
+  out = out.replace('#include <lights_physical_fragment>', `roughnessFactor = mix( mix( mix( roughnessFactor, ${f(SOAKED.damp)}, dampOn ), ${f(SOAKED.rough)}, bloodOn ), ${f(SOAKED.eyes)}, eyeOn );\n#include <lights_physical_fragment>`);
+  // The camera wall lifts him with his own colours: not through the blood.
+  if (!eyes) out = put(out, '#include <emissivemap_fragment>', '\n\ttotalEmissiveRadiance *= 1.0 - 0.85 * bloodOn;');
+  return out.replace('#include <opaque_fragment>', `if ( wet * torch > 0.0 ) {
+		vec3 torchAt = - vViewPosition;
+		float torchFar = length( torchAt );
+		outgoingLight += torchTint * torch * smoothstep( 0.78, 0.96, vViewPosition.z / max( torchFar, 1e-4 ) ) / ( 1.0 + 0.2 * torchFar * torchFar )
+			* max( max( bloodOn * 0.6, eyeOn ), dampOn * ${f(SOAKED.shine)} ) * torchShine( torchAt, normal, roughnessFactor );
+	}
+	#include <opaque_fragment>`);
 }
 
 export function personVertex(vertex: string) {

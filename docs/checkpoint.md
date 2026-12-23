@@ -1,9 +1,31 @@
+# Run (2026-12-23): night/horror joined into main · merged, checks still running
+Not pushed. `main` before it: tag `main-before-horror-2026-12-23`; branch night/horror is kept. Choices: docs/DECISIONS.md, "Joining M-033 and M-070". Report: vault Codex/Reports/Join horror into main - report.md.
+- shared/sebi/rig.ts has both sides: `blood` in PARTS, `soakedPart()`. Blood pictures for M-070's Sebi: tools/blender/sebi_blood.py, shared/sebi/{tv,phone}/blood.webp. shared/sebi/double.ts runs driver.ts.
+- Still to do: diff review, bot rounds, TV scares and win scene pictures, one perf pass, report and vault notes.
+
 # Run (2026-12-23): M-070 Sebi's final model · DONE
 Card: vault Handoff/Task 70 - Sebi final head in game.md. Base commit 8a6d794. Not pushed. Report: vault Codex/Reports/M-070 - report.md. Choices: docs/DECISIONS.md, M-070. `logs/m070/c.sh "message"` checks and commits.
 - Pack: `node tools/sebi/pack.mjs model` (from the SSD, `SRC=` for another place), `node tools/players/pack.mjs catch`. Budgets: tests/m031-sebi.test.ts.
 - Clothes, twist bones: shared/sebi/driver.ts, called last in `update()` of shared/sebi/rig.ts and every frame of the win scene. Materials: `PARTS` in rig.ts.
 - M-059 follow-up (darker heaps in dark rooms): `HEAP_DIM` in shared/clothes/pile.ts.
 - Tests: tests/m070-driver.test.ts. Real pages: `logs/m070/run.sh NAME look|talk|win|catch|scenes|perf|floor PORT SECONDS`; `ROOT=<checkout of 8a6d794>` for before. Nothing to resume.
+
+# Run (unattended night run, 2026-12-22/23): M-033 part B, blood, scare director, jumpscares, silhouette · PARTLY DONE (all built; scares come more seldom than the card wants)
+Card: vault Handoff/Task 33 - Realistic horror look and jumpscares.md. Base commit 5758f53, branch night/horror. Not pushed. Report: vault Codex/Reports/M-033 - report.md. Choices: docs/DECISIONS.md, M-033 part B. `logs/m033b/c.sh "message"` checks and commits.
+- Blood at a catch: 8d9e444 (client/blood.ts). Director: 75b437b (server/scares.ts, `stage()` in server/room.ts, SCARES in shared/constants.ts, event `omen`, lobby switch `#scares`). Pictures: 8207654 (client/omens.ts, host/omens.ts, shared/sebi/double.ts, shared/level/mirrors.ts, tools/scares/sounds.sh).
+- Silhouette: 37a5467 (server/shades.ts, shared/level/shades.ts = the spots, client/shades.ts, host/shades.ts, event `shade`). Review fixes: 3884ff8, 0c96d6f.
+- Dev: `SCARE=mirror/behind npm run dev`, `SCARE=shade/hall-east` (names in README). Phone pages need no switch.
+- Tests: tests/m033-scares.test.ts, tests/m033-shades.test.ts (200 rounds each). Real pages: `logs/m033b/run.sh NAME phone|tv|fades|shade|shadetv|real 940 SECONDS`. Bot rounds print "scares in" and "silhouettes in" lines (scripts/sim-run.ts).
+- To make scares more frequent: `gap` in SCARES, and `mark('catch')` in server/scares.ts (a catch restarts the gap). Nothing to resume.
+
+# Run (unattended night run, 2026-12-22): M-033 part A, realistic horror look · DONE (part B: above)
+Card: vault Handoff/Task 33 - Realistic horror look and jumpscares.md. Base commit 8a6d794, branch night/horror. Not pushed. Report: vault Codex/Reports/M-033 - report.md. Choices: docs/DECISIONS.md, M-033. `logs/m033/c.sh "message"` checks and commits.
+- Steps 1 and 2 (the flat): 5a9bb89. shared/decor/horror.ts (HOME_MARKS, TONES), `WET` and `NIGHT_CAP` in shared/level/look.ts, `wetPatch()` and `TORCH_SHINE` in shared/level/model.ts, `torch()` in shared/level/keylight.ts.
+- Step 3 (red room, floor 3): b83e499. RED_MARKS and RED_SET in horror.ts, GORE_FLOOR in floors.ts, `goreShape()` in dresser.ts, tools/blender/gore_set.py.
+- Step 4 (Sebi) and `?blood=red`: a380f20. `soakedShader()` in shared/characters/person.ts, host/gpu/person.ts, host/redblood.ts, tools/blender/sebi_blood.py.
+- Review fixes: de1f4de, 74bd862. `setLook(horror, dark, night)`: night false = the old dark (win scene, probes); `setCleanFloor()` = the climb's floors without blood.
+- For part B: Sebi's blood follows `SOAKED_NOW`, the rooms follow `WET`; both are 0 with ?look=old. A new scare goes into `busy()` in shared/level/slap.ts.
+- Tests: tests/m033-look.test.ts. Real pages: `logs/m033/run.sh NAME look|perf|win PORT SECONDS` (look: ONLY=regex, TV=1 ZOOM=1 WHERE=room, EMPTY=1, Q='?blood=red'; perf: WHO=phone|tv; an old checkout as ROOT must be under /private/tmp, not /tmp).
 
 # Run (unattended night run, 2026-12-22): M-061 Sebi slaps you when he catches you · PARTLY DONE (his own slap sound is not in the repo)
 Card: vault Handoff/Task 61 - Sebi slaps you when he catches you.md. Base commit ef07665. Not pushed. Report: vault Codex/Reports/M-061 - report.md. Choices: docs/DECISIONS.md, M-061. `logs/m061/c.sh "message"` checks and commits.

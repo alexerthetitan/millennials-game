@@ -10,6 +10,7 @@ import type { Snapshot } from '../protocol.ts';
 import { roomAt } from '../level/apartment.ts';
 import type { SlapPose } from '../players/slapping.ts';
 import { contactShadow, disposeShadow } from './body.ts';
+import type { Double } from './double.ts';
 import { loadSebi, type SebiProfile, type SebiRig } from './rig.ts';
 
 export interface SebiActor {
@@ -30,6 +31,8 @@ export interface SebiActor {
   /** M-037: the model for the win scene (rig.ts puppet), out of the world's group; undefined when it did not load. The
    *  actor still frees it. */
   release(): (ReturnType<SebiRig['puppet']> & { possess(on: boolean): void }) | undefined;
+  /** M-033 B: a second one of him (rig.ts); undefined while the model is not in. */
+  double(material?: THREE.Material): Double | undefined;
   /** Textures to upload ahead (the possessed look). */
   readonly textures: THREE.Texture[];
   dispose(): void;
@@ -134,6 +137,7 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
       own.root.removeFromParent();
       return { ...own.puppet(), possess: (on) => own.possess(on) };
     },
+    double: (material) => rig?.double(material),
     get textures() { return rig?.textures ?? []; },
     dispose() {
       gone = true;
