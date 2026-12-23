@@ -357,7 +357,7 @@ export function createCarton(model: Pick<ApartmentModel, 'surfaces' | 'coat' | '
   /** M-044: a page stands at the back, over the bucket, its face to whoever opened the box. */
   function placePage(o: THREE.Object3D) {
     if (!kept && !inSight(way, t)) return false;
-    o.position.set(cx + .08, top + .07, b.max.z - .05);
+    o.position.set(cx + .08, top + .05, b.max.z - .035);
     o.rotation.set(-.3, Math.PI, .1);
     return true;
   }
