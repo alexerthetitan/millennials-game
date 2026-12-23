@@ -28,6 +28,7 @@ import { readLayout } from '../server/layout.ts';
 import { useLayout } from '../shared/level/layout.ts';
 import type { Scare, Snapshot } from '../shared/protocol.ts';
 import { KINDS } from '../server/scares.ts';
+import { PLAYER_LINES } from '../shared/player-lines.ts';
 import { doorSide, route, sees } from '../server/navigation.ts';
 import { ACTS, CHARACTERS, HZ, ITEMS, LOCKUP, PACE, REDROOM, ROUND, STAIRS } from '../shared/constants.ts';
 import { heaters, inRed, landmarks, mountPoint, mounts, onStairs, RED, roomAt, rooms, stairPoints, taps, windows, type Point, type RoomId } from '../shared/level/apartment.ts';
@@ -206,7 +207,7 @@ export function drive(room: Room, sockets: string[], index: number) {
   const all = (room as unknown as { sessions: Map<string, { socket: string | null; pose: Point & { yaw: number } }> }).sessions;
   const sessions = sockets.map((socket) => [...all.values()].find((session) => session.socket === socket)!);
   const stats = { chanceUsed: false, ten: 0, flip: 0, ice: 0, broken: 0, hung: 0, end: 0, lectures: 0, captures: [] as Capture[], ghosts: 0, wrong: 0, windows: 0, lures: 0,
-    opened: 0, offs: 0, moves: 0, radiatorTicks: 0, polls: 0, stars: undefined as number | undefined, changes: '', scares: undefined as Room['scares'] | undefined, shades: undefined as Room['shades'] | undefined, result: 'clock' as string,
+    opened: 0, offs: 0, moves: 0, radiatorTicks: 0, polls: 0, stars: undefined as number | undefined, changes: '', scares: undefined as Room['scares'] | undefined, shades: undefined as Room['shades'] | undefined, chatter: undefined as Room['chatter'] | undefined, sebiLines: [] as string[], result: 'clock' as string,
     // M-032: the tick the climb first showed each floor (0 = the front door opens), when it ended (the door shuts),
     // whether the top floor sent them back, the last floor reached, and why a lost round was lost.
     pages: 0, slips: [0, 0, 0], floorAt: [] as number[], climbEnd: 0, hints: 0, slam: 0, all: 0, floor: -1, lost: '',
@@ -919,15 +920,21 @@ function simulate(index: number) {
   room.navigate(1);
   if (process.env.LIFT !== '0') room.prepared('tv', true);
   const bots = drive(room, sockets, index);
+  const said: string[] = [];
+  let count = 0;
   // M-032: the climb adds its own minutes to the clock.
   for (let tick = 0; tick < ROUND.durationTicks + STAIRS.clockTicks + (LIFT.alone + LIFT.open + 10) * HZ && room.playing; tick++) {
     const state = bots.before(tick);
     room.tick();
+    const say = room.snapshot().sebi?.say;
+    if (say && say.n !== count) { count = say.n; said.push(say.id); }
     if (!bots.after(tick, state)) break;
   }
   Math.random = real;
   bots.stats.scares = room.scares;
   bots.stats.shades = room.shades;
+  bots.stats.chatter = room.chatter;
+  bots.stats.sebiLines = said;
   return bots.stats;
 }
 
@@ -994,6 +1001,15 @@ console.log('silhouettes in ' + sighted.length + ' rounds: ' + sightings.length 
 console.log('scares in ' + scared.length + ' rounds: ' + hits.length + ' (' + kindsOf(hits) + '; per round ' + [0, 1, 2, 3].map((n) => n + '×' + scared.filter((s) => s.hits.filter((h) => KINDS.includes(h.id as Scare)).length === n).length).join(' ')
   + ') · false alarms ' + falses.length + ' (' + kindsOf(falses) + ') · Adiță ' + scared.filter((s) => s.hits.some((h) => h.id === 'adita')).length
   + ' · shortest gap before one, s: ' + Math.min(...scared.flatMap((s) => s.clock.flatMap((c, i) => i && KINDS.includes(c.by as Scare) && s.clock[i - 1].by !== 'catch' ? [(c.tick - s.clock[i - 1].tick) / HZ] : []))).toFixed(0));
+// M-085: what the players said (server/chatter.ts), and Sebi's share of new lines.
+const logs = results.map((r) => r.chatter!.log), spoken = logs.flat();
+const momentOf = (id: string) => /^D/.test(id) ? 'exchange' : PLAYER_LINES[id].moment;
+const count = (list: string[]) => [...new Set(list)].sort().map((k) => k + ' ' + (list.filter((x) => x === k).length / rounds).toFixed(1)).join(', ');
+console.log('player lines per round: ' + (spoken.length / rounds).toFixed(1) + ' (per player: ' + (spoken.length / rounds / players).toFixed(1) + ', most ' + Math.max(...logs.flatMap((log) => CHARACTERS.map((c) => log.filter((l) => l.by === c).length)))
+  + ') · ' + count(spoken.map((l) => momentOf(l.id))) + ' · said twice in a round: ' + (logs.reduce((n, log) => n + log.length - new Set(log.map((l) => l.id)).size, 0) / rounds).toFixed(1)
+  + ' · cut off by Sebi: ' + (spoken.filter((l) => l.cut).length / rounds).toFixed(1));
+const his = results.flatMap((r) => r.sebiLines);
+console.log("Sebi's lines per round: " + (his.length / rounds).toFixed(1) + ', of them new (M-085): ' + (his.filter((id) => /^N/.test(id)).length / rounds).toFixed(1) + ' · ' + count(his.filter((id) => /^N/.test(id))));
 const losses = results.filter((r) => !r.result.startsWith('won'));
 console.log('lost: ' + (losses.map((r) => (r.lost || 'other') + (r.floor < 0 ? ' (before the climb)' : r.climbEnd ? ' (after the climb)' : ' (floor ' + r.floor + ')')).join(', ') || 'none'));
 }

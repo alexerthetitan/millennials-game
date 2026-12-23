@@ -113,6 +113,25 @@ export const TALK = { gapTicks: 20 * HZ, horrorGapTicks: 40 * HZ, repeatTicks: 2
    *  `horrorShort` seconds (of its normal take) when it has one (the talk budget itself is halved since M-026: horrorGapTicks). */
   fakeGapTicks: 15 * HZ, horrorShort: 3 } as const;
 
+/** M-085, the players' own voices (server/chatter.ts): the gaps from the end of one line to the next (`ownGap`: of the same player,
+ *  `anyGap`: of anybody), how often one line is said in a round, and how long each moment rests after a line of its own. */
+export const CHATTER = { hz: HZ, ownGap: 25 * HZ, anyGap: 10 * HZ, repeats: 2,
+  /** At most this many lines of one player in a round (the answer of an exchange may come on top). */
+  most: 12,
+  /** Cold: below this temperature, after standing still this long. */
+  coldBelow: 16, stillTicks: 15 * HZ,
+  /** Scared: he is this close (m) after they had not seen him for this long; `sight`: how far they see him at all. */
+  close: 3.5, unseenTicks: 8 * HZ, sight: 9,
+  /** A line that waits for the end of Sebi's sentence waits this long; the ear pull has lasted this long first. */
+  waitTicks: 6 * HZ, earTicks: HZ,
+  /** "Somebody nearby" (m, and within earshot). */
+  near: 8,
+  /** Two in one room for this long; the answer comes so many seconds after the first line. */
+  pairTicks: 8 * HZ, answer: .25,
+  rest: { cold: 90 * HZ, scared: 60 * HZ, ear: 0, works: 20 * HZ, zara: 0, fails: 30 * HZ, win: 0, loss: 0,
+    T1: 90 * HZ, T2: 60 * HZ, T3: 60 * HZ, T4: 60 * HZ, T5: 90 * HZ, T6: 60 * HZ },
+} as const;
+
 /** Lures (gameplay v2 §6b): clothes thrown on the floor, a light a player switched on, water left running. He walks
  *  over, fixes it for `fixTicks`, and ignores that kind of lure for `cooldownTicks` from the moment it pulled him
  *  (so turning the tap off before he arrives still costs the cooldown), and every lure for `gapTicks` after one

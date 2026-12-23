@@ -112,7 +112,7 @@ test('idle muttering only with nobody near, at most one per 45 s', () => {
     const line = sebi.snapshot().say;
     if (line && line.n !== lastN) {
       lastN = line.n;
-      if (/^D[123]$/.test(line.id)) {
+      if (/^(D[123]|N19|N20)$/.test(line.id)) {
         idle.push(round.elapsed);
         // Nobody within 6 m of him when he mutters, nor in his view.
         const s = sebi.snapshot();

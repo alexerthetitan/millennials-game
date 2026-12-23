@@ -1,0 +1,1544 @@
+{
+ "processing": "trimmed, -16 LUFS (whispered -20), peak about -1.5 dBTP, mono 48 kHz, Opus 96k + AAC 128k",
+ "lines": [
+  {
+   "id": "K01",
+   "who": "klax",
+   "moment": "cold",
+   "text": "Băăă, frigiderul meu e mai cald!",
+   "lufs": -16.0,
+   "peak": -3.7,
+   "duration": 2.74,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/K01.ogg",
+    "m4a": "m4a/K01.m4a"
+   },
+   "cleaned": true
+  },
+  {
+   "id": "K02",
+   "who": "klax",
+   "moment": "cold",
+   "text": "Sunt leșinat de frig, bă.",
+   "lufs": -16.0,
+   "peak": -1.7,
+   "duration": 2.16,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/K02.ogg",
+    "m4a": "m4a/K02.m4a"
+   },
+   "cleaned": true
+  },
+  {
+   "id": "K03",
+   "who": "klax",
+   "moment": "scared",
+   "text": "Aoleu! Mor, bă!",
+   "lufs": -16.0,
+   "peak": -1.7,
+   "duration": 2.51,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/K03.ogg",
+    "m4a": "m4a/K03.m4a"
+   },
+   "cleaned": true
+  },
+  {
+   "id": "K04",
+   "who": "klax",
+   "moment": "scared",
+   "text": "Ce pula mea a fost aia?!",
+   "lufs": -16.0,
+   "peak": -1.9,
+   "duration": 1.89,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/K04.ogg",
+    "m4a": "m4a/K04.m4a"
+   },
+   "cleaned": true
+  },
+  {
+   "id": "K05",
+   "who": "klax",
+   "moment": "ear_pull",
+   "text": "Au! Hai, bă, gata cu prosteala!",
+   "lufs": -16.2,
+   "peak": -1.6,
+   "duration": 2.98,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/K05.ogg",
+    "m4a": "m4a/K05.m4a"
+   },
+   "cleaned": true
+  },
+  {
+   "id": "K06",
+   "who": "klax",
+   "moment": "ear_pull",
+   "text": "Se puede să nu?",
+   "lufs": -16.0,
+   "peak": -2.5,
+   "duration": 1.32,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/K06.ogg",
+    "m4a": "m4a/K06.m4a"
+   },
+   "cleaned": true
+  },
+  {
+   "id": "K07",
+   "who": "klax",
+   "moment": "works",
+   "text": "Meaaamă, ce tare!",
+   "lufs": -16.0,
+   "peak": -2.2,
+   "duration": 2.24,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/K07.ogg",
+    "m4a": "m4a/K07.m4a"
+   },
+   "cleaned": true
+  },
+  {
+   "id": "K08",
+   "who": "klax",
+   "moment": "works",
+   "text": "Reducere la Zara! Uite-l cum vine!",
+   "lufs": -16.0,
+   "peak": -2.8,
+   "duration": 2.49,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/K08.ogg",
+    "m4a": "m4a/K08.m4a"
+   },
+   "cleaned": true
+  },
+  {
+   "id": "K09",
+   "who": "klax",
+   "moment": "fails",
+   "text": "Gata, s-a dus dracu'.",
+   "lufs": -16.5,
+   "peak": -1.7,
+   "duration": 1.99,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/K09.ogg",
+    "m4a": "m4a/K09.m4a"
+   },
+   "cleaned": true
+  },
+  {
+   "id": "K10",
+   "who": "klax",
+   "moment": "fails",
+   "text": "Ce panaramă...",
+   "lufs": -16.2,
+   "peak": -1.6,
+   "duration": 1.71,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/K10.ogg",
+    "m4a": "m4a/K10.m4a"
+   },
+   "cleaned": true
+  },
+  {
+   "id": "K11",
+   "who": "klax",
+   "moment": "win",
+   "text": "Uihuuu! Bineee, bă!",
+   "lufs": -16.0,
+   "peak": -3.2,
+   "duration": 2.73,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/K11.ogg",
+    "m4a": "m4a/K11.m4a"
+   },
+   "cleaned": true
+  },
+  {
+   "id": "K12",
+   "who": "klax",
+   "moment": "loss",
+   "text": "Hai, bă, să rămânem prieteni.",
+   "lufs": -16.0,
+   "peak": -1.7,
+   "duration": 2.27,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/K12.ogg",
+    "m4a": "m4a/K12.m4a"
+   },
+   "cleaned": true
+  },
+  {
+   "id": "T1-K",
+   "who": "klax",
+   "moment": "shared_T1",
+   "text": "Șșș, vine!",
+   "lufs": -15.9,
+   "peak": -2.2,
+   "duration": 1.16,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/T1-K.ogg",
+    "m4a": "m4a/T1-K.m4a"
+   },
+   "cleaned": true
+  },
+  {
+   "id": "T2-K",
+   "who": "klax",
+   "moment": "shared_T2",
+   "text": "Băi, cine a închis caloriferul?",
+   "lufs": -15.9,
+   "peak": -1.9,
+   "duration": 2.13,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/T2-K.ogg",
+    "m4a": "m4a/T2-K.m4a"
+   },
+   "cleaned": true
+  },
+  {
+   "id": "T3-K",
+   "who": "klax",
+   "moment": "shared_T3",
+   "text": "Fugi, fugi, fugi!",
+   "lufs": -16.0,
+   "peak": -3.0,
+   "duration": 1.86,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/T3-K.ogg",
+    "m4a": "m4a/T3-K.m4a"
+   },
+   "cleaned": true
+  },
+  {
+   "id": "T4-K",
+   "who": "klax",
+   "moment": "shared_T4",
+   "text": "Las-o la douăzeci și trei, atât cer!",
+   "lufs": -16.3,
+   "peak": -1.7,
+   "duration": 2.69,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/T4-K.ogg",
+    "m4a": "m4a/T4-K.m4a"
+   },
+   "cleaned": true
+  },
+  {
+   "id": "T5-K",
+   "who": "klax",
+   "moment": "shared_T5",
+   "text": "E pe hol!",
+   "lufs": -16.0,
+   "peak": -1.7,
+   "duration": 0.97,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/T5-K.ogg",
+    "m4a": "m4a/T5-K.m4a"
+   },
+   "cleaned": true
+  },
+  {
+   "id": "T6-K",
+   "who": "klax",
+   "moment": "shared_T6",
+   "text": "Băăă, s-a luat lumina!",
+   "lufs": -16.0,
+   "peak": -3.9,
+   "duration": 1.96,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/T6-K.ogg",
+    "m4a": "m4a/T6-K.m4a"
+   },
+   "cleaned": true
+  },
+  {
+   "id": "M01",
+   "who": "marica",
+   "moment": "cold",
+   "text": "Real feel minus cinci aici, frate.",
+   "lufs": -16.2,
+   "peak": -1.6,
+   "duration": 2.64,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/M01.ogg",
+    "m4a": "m4a/M01.m4a"
+   }
+  },
+  {
+   "id": "M02",
+   "who": "marica",
+   "moment": "cold",
+   "text": "Îmi îngheață coaiele, frate.",
+   "lufs": -16.6,
+   "peak": -1.7,
+   "duration": 2.13,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/M02.ogg",
+    "m4a": "m4a/M02.m4a"
+   }
+  },
+  {
+   "id": "M03",
+   "who": "marica",
+   "moment": "scared",
+   "text": "Băăă, ce-a fost aia?!",
+   "lufs": -16.0,
+   "peak": -2.1,
+   "duration": 2.13,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/M03.ogg",
+    "m4a": "m4a/M03.m4a"
+   }
+  },
+  {
+   "id": "M04",
+   "who": "marica",
+   "moment": "scared",
+   "text": "Nu te uita, John! Fugi!",
+   "lufs": -16.0,
+   "peak": -3.4,
+   "duration": 1.93,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/M04.ogg",
+    "m4a": "m4a/M04.m4a"
+   }
+  },
+  {
+   "id": "M05",
+   "who": "marica",
+   "moment": "ear_pull",
+   "text": "Ușor, John! Discutăm!",
+   "lufs": -17.2,
+   "peak": -1.7,
+   "duration": 2.01,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/M05.ogg",
+    "m4a": "m4a/M05.m4a"
+   }
+  },
+  {
+   "id": "M06",
+   "who": "marica",
+   "moment": "ear_pull",
+   "text": "Obiectez! Obiectez! Au!",
+   "lufs": -16.0,
+   "peak": -1.7,
+   "duration": 2.82,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/M06.ogg",
+    "m4a": "m4a/M06.m4a"
+   }
+  },
+  {
+   "id": "M07",
+   "who": "marica",
+   "moment": "works",
+   "text": "Arată bombă, sincer.",
+   "lufs": -16.7,
+   "peak": -1.7,
+   "duration": 1.85,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/M07.ogg",
+    "m4a": "m4a/M07.m4a"
+   }
+  },
+  {
+   "id": "M08",
+   "who": "marica",
+   "moment": "works",
+   "text": "Vezi? Aveam trei surse.",
+   "lufs": -16.6,
+   "peak": -1.7,
+   "duration": 1.99,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/M08.ogg",
+    "m4a": "m4a/M08.m4a"
+   }
+  },
+  {
+   "id": "M09",
+   "who": "marica",
+   "moment": "fails",
+   "text": "Nu știu, frate. Pula.",
+   "lufs": -17.4,
+   "peak": -1.7,
+   "duration": 2.26,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/M09.ogg",
+    "m4a": "m4a/M09.m4a"
+   }
+  },
+  {
+   "id": "M10",
+   "who": "marica",
+   "moment": "fails",
+   "text": "A mers. Mă rog, relativ.",
+   "lufs": -17.0,
+   "peak": -1.6,
+   "duration": 2.75,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/M10.ogg",
+    "m4a": "m4a/M10.m4a"
+   }
+  },
+  {
+   "id": "M11",
+   "who": "marica",
+   "moment": "win",
+   "text": "Minune! Douăzeci și trei!",
+   "lufs": -16.0,
+   "peak": -3.0,
+   "duration": 2.27,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/M11.ogg",
+    "m4a": "m4a/M11.m4a"
+   }
+  },
+  {
+   "id": "M12",
+   "who": "marica",
+   "moment": "loss",
+   "text": "Hai, gata. Mâine revanșa.",
+   "lufs": -16.6,
+   "peak": -1.7,
+   "duration": 2.37,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/M12.ogg",
+    "m4a": "m4a/M12.m4a"
+   }
+  },
+  {
+   "id": "T1-M",
+   "who": "marica",
+   "moment": "shared_T1",
+   "text": "Șșș, vine!",
+   "lufs": -16.3,
+   "peak": -1.7,
+   "duration": 1.08,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/T1-M.ogg",
+    "m4a": "m4a/T1-M.m4a"
+   }
+  },
+  {
+   "id": "T2-M",
+   "who": "marica",
+   "moment": "shared_T2",
+   "text": "Băi, cine a închis caloriferul?",
+   "lufs": -16.3,
+   "peak": -1.7,
+   "duration": 1.97,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/T2-M.ogg",
+    "m4a": "m4a/T2-M.m4a"
+   }
+  },
+  {
+   "id": "T3-M",
+   "who": "marica",
+   "moment": "shared_T3",
+   "text": "Fugi, fugi, fugi!",
+   "lufs": -15.9,
+   "peak": -1.8,
+   "duration": 1.85,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/T3-M.ogg",
+    "m4a": "m4a/T3-M.m4a"
+   }
+  },
+  {
+   "id": "T4-M",
+   "who": "marica",
+   "moment": "shared_T4",
+   "text": "Las-o la douăzeci și trei, atât cer!",
+   "lufs": -16.6,
+   "peak": -1.7,
+   "duration": 2.54,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/T4-M.ogg",
+    "m4a": "m4a/T4-M.m4a"
+   }
+  },
+  {
+   "id": "T5-M",
+   "who": "marica",
+   "moment": "shared_T5",
+   "text": "E pe hol!",
+   "lufs": -16.0,
+   "peak": -3.6,
+   "duration": 0.94,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/T5-M.ogg",
+    "m4a": "m4a/T5-M.m4a"
+   }
+  },
+  {
+   "id": "T6-M",
+   "who": "marica",
+   "moment": "shared_T6",
+   "text": "Băăă, s-a luat lumina!",
+   "lufs": -16.0,
+   "peak": -3.5,
+   "duration": 1.97,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/T6-M.ogg",
+    "m4a": "m4a/T6-M.m4a"
+   }
+  },
+  {
+   "id": "R01",
+   "who": "rada",
+   "moment": "cold",
+   "text": "Ce frig e, futu-i!",
+   "lufs": -16.4,
+   "peak": -1.7,
+   "duration": 2.13,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/R01.ogg",
+    "m4a": "m4a/R01.m4a"
+   }
+  },
+  {
+   "id": "R02",
+   "who": "rada",
+   "moment": "cold",
+   "text": "Cald facem cu AC-ul, da?",
+   "lufs": -16.4,
+   "peak": -1.7,
+   "duration": 2.04,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/R02.ogg",
+    "m4a": "m4a/R02.m4a"
+   }
+  },
+  {
+   "id": "R03",
+   "who": "rada",
+   "moment": "scared",
+   "text": "Doamne ferește!",
+   "lufs": -16.8,
+   "peak": -1.7,
+   "duration": 1.51,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/R03.ogg",
+    "m4a": "m4a/R03.m4a"
+   }
+  },
+  {
+   "id": "R04",
+   "who": "rada",
+   "moment": "scared",
+   "text": "M-am căcat pe mine, să mor!",
+   "lufs": -16.1,
+   "peak": -1.7,
+   "duration": 2.12,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/R04.ogg",
+    "m4a": "m4a/R04.m4a"
+   }
+  },
+  {
+   "id": "R05",
+   "who": "rada",
+   "moment": "ear_pull",
+   "text": "Sebastiane! Urechea, Sebastiane!",
+   "lufs": -16.0,
+   "peak": -2.4,
+   "duration": 2.51,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/R05.ogg",
+    "m4a": "m4a/R05.m4a"
+   }
+  },
+  {
+   "id": "R06",
+   "who": "rada",
+   "moment": "ear_pull",
+   "text": "Ușor, mă, că mi-o rupi!",
+   "lufs": -16.0,
+   "peak": -2.8,
+   "duration": 1.74,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/R06.ogg",
+    "m4a": "m4a/R06.m4a"
+   }
+  },
+  {
+   "id": "R07",
+   "who": "rada",
+   "moment": "works",
+   "text": "Bombaaa!",
+   "lufs": -16.0,
+   "peak": -3.8,
+   "duration": 1.31,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/R07.ogg",
+    "m4a": "m4a/R07.m4a"
+   }
+  },
+  {
+   "id": "R08",
+   "who": "rada",
+   "moment": "works",
+   "text": "Micile detalii fac diferența!",
+   "lufs": -16.1,
+   "peak": -1.7,
+   "duration": 2.07,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/R08.ogg",
+    "m4a": "m4a/R08.m4a"
+   }
+  },
+  {
+   "id": "R09",
+   "who": "rada",
+   "moment": "fails",
+   "text": "În alt univers mergea.",
+   "lufs": -16.0,
+   "peak": -2.2,
+   "duration": 1.46,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/R09.ogg",
+    "m4a": "m4a/R09.m4a"
+   }
+  },
+  {
+   "id": "R10",
+   "who": "rada",
+   "moment": "fails",
+   "text": "Stai, ce?",
+   "lufs": -17.5,
+   "peak": -1.7,
+   "duration": 1.17,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/R10.ogg",
+    "m4a": "m4a/R10.m4a"
+   }
+  },
+  {
+   "id": "R11",
+   "who": "rada",
+   "moment": "win",
+   "text": "Sunt mândru de voi, bossilor!",
+   "lufs": -16.1,
+   "peak": -1.7,
+   "duration": 1.82,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/R11.ogg",
+    "m4a": "m4a/R11.m4a"
+   }
+  },
+  {
+   "id": "R12",
+   "who": "rada",
+   "moment": "loss",
+   "text": "M-am agitat degeaba.",
+   "lufs": -17.1,
+   "peak": -1.7,
+   "duration": 1.48,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/R12.ogg",
+    "m4a": "m4a/R12.m4a"
+   }
+  },
+  {
+   "id": "T1-R",
+   "who": "rada",
+   "moment": "shared_T1",
+   "text": "Șșș, vine!",
+   "lufs": -16.0,
+   "peak": -1.9,
+   "duration": 1.08,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/T1-R.ogg",
+    "m4a": "m4a/T1-R.m4a"
+   }
+  },
+  {
+   "id": "T2-R",
+   "who": "rada",
+   "moment": "shared_T2",
+   "text": "Băi, cine a închis caloriferul?",
+   "lufs": -16.2,
+   "peak": -1.7,
+   "duration": 1.93,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/T2-R.ogg",
+    "m4a": "m4a/T2-R.m4a"
+   }
+  },
+  {
+   "id": "T3-R",
+   "who": "rada",
+   "moment": "shared_T3",
+   "text": "Fugi, fugi, fugi!",
+   "lufs": -16.0,
+   "peak": -2.7,
+   "duration": 1.66,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/T3-R.ogg",
+    "m4a": "m4a/T3-R.m4a"
+   }
+  },
+  {
+   "id": "T4-R",
+   "who": "rada",
+   "moment": "shared_T4",
+   "text": "Las-o la douăzeci și trei, atât cer!",
+   "lufs": -16.1,
+   "peak": -1.7,
+   "duration": 2.34,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/T4-R.ogg",
+    "m4a": "m4a/T4-R.m4a"
+   }
+  },
+  {
+   "id": "T5-R",
+   "who": "rada",
+   "moment": "shared_T5",
+   "text": "E pe hol!",
+   "lufs": -16.6,
+   "peak": -3.4,
+   "duration": 0.87,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/T5-R.ogg",
+    "m4a": "m4a/T5-R.m4a"
+   }
+  },
+  {
+   "id": "T6-R",
+   "who": "rada",
+   "moment": "shared_T6",
+   "text": "Băăă, s-a luat lumina!",
+   "lufs": -16.0,
+   "peak": -4.1,
+   "duration": 1.76,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/T6-R.ogg",
+    "m4a": "m4a/T6-R.m4a"
+   }
+  },
+  {
+   "id": "A01",
+   "who": "alex",
+   "moment": "cold",
+   "text": "Efectiv nu-mi mai simt mâinile.",
+   "lufs": -16.1,
+   "peak": -1.7,
+   "duration": 2.42,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/A01.ogg",
+    "m4a": "m4a/A01.m4a"
+   }
+  },
+  {
+   "id": "A02",
+   "who": "alex",
+   "moment": "cold",
+   "text": "E frig rău. Gen, rău de tot.",
+   "lufs": -16.3,
+   "peak": -1.7,
+   "duration": 3.21,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/A02.ogg",
+    "m4a": "m4a/A02.m4a"
+   }
+  },
+  {
+   "id": "A03",
+   "who": "alex",
+   "moment": "scared",
+   "text": "Leșin, băi! Leșin!",
+   "lufs": -16.2,
+   "peak": -1.7,
+   "duration": 2.31,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/A03.ogg",
+    "m4a": "m4a/A03.m4a"
+   }
+  },
+  {
+   "id": "A04",
+   "who": "alex",
+   "moment": "scared",
+   "text": "Coaie, what the fuck?!",
+   "lufs": -16.9,
+   "peak": -1.7,
+   "duration": 2.01,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/A04.ogg",
+    "m4a": "m4a/A04.m4a"
+   }
+  },
+  {
+   "id": "A05",
+   "who": "alex",
+   "moment": "ear_pull",
+   "text": "Au! Băi, what the fuck, urechea mea!",
+   "lufs": -16.3,
+   "peak": -1.7,
+   "duration": 3.36,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/A05.ogg",
+    "m4a": "m4a/A05.m4a"
+   }
+  },
+  {
+   "id": "A06",
+   "who": "alex",
+   "moment": "ear_pull",
+   "text": "Bine, bine, vin! Doare rău!",
+   "lufs": -16.1,
+   "peak": -1.7,
+   "duration": 3.15,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/A06.ogg",
+    "m4a": "m4a/A06.m4a"
+   }
+  },
+  {
+   "id": "A07",
+   "who": "alex",
+   "moment": "works",
+   "text": "Cică merge! E bombă rău!",
+   "lufs": -16.0,
+   "peak": -1.9,
+   "duration": 2.27,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/A07.ogg",
+    "m4a": "m4a/A07.m4a"
+   }
+  },
+  {
+   "id": "A08",
+   "who": "alex",
+   "moment": "works",
+   "text": "Fix așa, băi. Fix așa.",
+   "lufs": -17.1,
+   "peak": -1.7,
+   "duration": 2.64,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/A08.ogg",
+    "m4a": "m4a/A08.m4a"
+   }
+  },
+  {
+   "id": "A09",
+   "who": "alex",
+   "moment": "fails",
+   "text": "Deci pula mea, nu merge.",
+   "lufs": -16.4,
+   "peak": -1.7,
+   "duration": 2.41,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/A09.ogg",
+    "m4a": "m4a/A09.m4a"
+   }
+  },
+  {
+   "id": "A10",
+   "who": "alex",
+   "moment": "fails",
+   "text": "Stai așa, nu știu ce-am făcut.",
+   "lufs": -16.4,
+   "peak": -1.7,
+   "duration": 2.24,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/A10.ogg",
+    "m4a": "m4a/A10.m4a"
+   }
+  },
+  {
+   "id": "A11",
+   "who": "alex",
+   "moment": "win",
+   "text": "Morrr, am reușit!",
+   "lufs": -16.0,
+   "peak": -3.5,
+   "duration": 1.92,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/A11.ogg",
+    "m4a": "m4a/A11.m4a"
+   }
+  },
+  {
+   "id": "A12",
+   "who": "alex",
+   "moment": "loss",
+   "text": "Nu pot, băi. Eram fix la final.",
+   "lufs": -16.2,
+   "peak": -1.7,
+   "duration": 3.15,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/A12.ogg",
+    "m4a": "m4a/A12.m4a"
+   }
+  },
+  {
+   "id": "T1-A",
+   "who": "alex",
+   "moment": "shared_T1",
+   "text": "Șșș, vine!",
+   "lufs": -16.0,
+   "peak": -1.7,
+   "duration": 1.09,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/T1-A.ogg",
+    "m4a": "m4a/T1-A.m4a"
+   }
+  },
+  {
+   "id": "T2-A",
+   "who": "alex",
+   "moment": "shared_T2",
+   "text": "Băi, cine a închis caloriferul?",
+   "lufs": -16.7,
+   "peak": -1.7,
+   "duration": 1.94,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/T2-A.ogg",
+    "m4a": "m4a/T2-A.m4a"
+   }
+  },
+  {
+   "id": "T3-A",
+   "who": "alex",
+   "moment": "shared_T3",
+   "text": "Fugi, fugi, fugi!",
+   "lufs": -16.0,
+   "peak": -1.7,
+   "duration": 1.81,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/T3-A.ogg",
+    "m4a": "m4a/T3-A.m4a"
+   }
+  },
+  {
+   "id": "T4-A",
+   "who": "alex",
+   "moment": "shared_T4",
+   "text": "Las-o la douăzeci și trei, atât cer!",
+   "lufs": -16.4,
+   "peak": -1.7,
+   "duration": 2.52,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/T4-A.ogg",
+    "m4a": "m4a/T4-A.m4a"
+   }
+  },
+  {
+   "id": "T5-A",
+   "who": "alex",
+   "moment": "shared_T5",
+   "text": "E pe hol!",
+   "lufs": -16.0,
+   "peak": -2.4,
+   "duration": 0.95,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/T5-A.ogg",
+    "m4a": "m4a/T5-A.m4a"
+   }
+  },
+  {
+   "id": "T6-A",
+   "who": "alex",
+   "moment": "shared_T6",
+   "text": "Băăă, s-a luat lumina!",
+   "lufs": -16.0,
+   "peak": -2.6,
+   "duration": 1.83,
+   "whisper": false,
+   "files": {
+    "ogg": "ogg/T6-A.ogg",
+    "m4a": "m4a/T6-A.m4a"
+   }
+  },
+  {
+   "id": "D01a-K",
+   "who": "klax",
+   "moment": "exchange_D01",
+   "text": "Coaie, mor de frig.",
+   "whisper": false,
+   "lufs": -16.3,
+   "peak": -1.7,
+   "duration": 2.15,
+   "files": {
+    "ogg": "ogg/D01a-K.ogg",
+    "m4a": "m4a/D01a-K.m4a"
+   },
+   "cleaned": true
+  },
+  {
+   "id": "D01b-M",
+   "who": "marica",
+   "moment": "exchange_D01",
+   "text": "Și eu, frate. Hai, mișcă.",
+   "whisper": false,
+   "lufs": -16.4,
+   "peak": -1.7,
+   "duration": 2.16,
+   "files": {
+    "ogg": "ogg/D01b-M.ogg",
+    "m4a": "m4a/D01b-M.m4a"
+   }
+  },
+  {
+   "id": "D02a-M",
+   "who": "marica",
+   "moment": "exchange_D02",
+   "text": "Ce pula mea căutăm noi aici?",
+   "whisper": false,
+   "lufs": -16.4,
+   "peak": -1.7,
+   "duration": 2.16,
+   "files": {
+    "ogg": "ogg/D02a-M.ogg",
+    "m4a": "m4a/D02a-M.m4a"
+   }
+  },
+  {
+   "id": "D02b-K",
+   "who": "klax",
+   "moment": "exchange_D02",
+   "text": "Habar n-am, bă. Sebi ne-a chemat.",
+   "whisper": false,
+   "lufs": -16.3,
+   "peak": -1.7,
+   "duration": 2.85,
+   "files": {
+    "ogg": "ogg/D02b-K.ogg",
+    "m4a": "m4a/D02b-K.m4a"
+   },
+   "cleaned": true
+  },
+  {
+   "id": "D03a-K",
+   "who": "klax",
+   "moment": "exchange_D03",
+   "text": "Bă, ai auzit?",
+   "whisper": true,
+   "lufs": -20.0,
+   "peak": -5.1,
+   "duration": 1.48,
+   "files": {
+    "ogg": "ogg/D03a-K.ogg",
+    "m4a": "m4a/D03a-K.m4a"
+   },
+   "cleaned": true
+  },
+  {
+   "id": "D03b-M",
+   "who": "marica",
+   "moment": "exchange_D03",
+   "text": "Am auzit. Taci dracu'.",
+   "whisper": true,
+   "lufs": -20.0,
+   "peak": -4.8,
+   "duration": 2.06,
+   "files": {
+    "ogg": "ogg/D03b-M.ogg",
+    "m4a": "m4a/D03b-M.m4a"
+   }
+  },
+  {
+   "id": "D04a-R",
+   "who": "rada",
+   "moment": "exchange_D04",
+   "text": "Băi, ce frig e, să-mi bag pula.",
+   "whisper": false,
+   "lufs": -17.2,
+   "peak": -1.7,
+   "duration": 2.79,
+   "files": {
+    "ogg": "ogg/D04a-R.ogg",
+    "m4a": "m4a/D04a-R.m4a"
+   }
+  },
+  {
+   "id": "D04b-K",
+   "who": "klax",
+   "moment": "exchange_D04",
+   "text": "Zi-mi și mie, că nu-mi mai simt picioarele.",
+   "whisper": false,
+   "lufs": -16.0,
+   "peak": -1.7,
+   "duration": 2.8,
+   "files": {
+    "ogg": "ogg/D04b-K.ogg",
+    "m4a": "m4a/D04b-K.m4a"
+   },
+   "cleaned": true
+  },
+  {
+   "id": "D05a-K",
+   "who": "klax",
+   "moment": "exchange_D05",
+   "text": "Unde-i Sebi?",
+   "whisper": false,
+   "lufs": -16.0,
+   "peak": -3.4,
+   "duration": 0.94,
+   "files": {
+    "ogg": "ogg/D05a-K.ogg",
+    "m4a": "m4a/D05a-K.m4a"
+   },
+   "cleaned": true
+  },
+  {
+   "id": "D05b-R",
+   "who": "rada",
+   "moment": "exchange_D05",
+   "text": "Nu știu, mă, și nici nu vreau să aflu.",
+   "whisper": false,
+   "lufs": -16.4,
+   "peak": -1.7,
+   "duration": 2.49,
+   "files": {
+    "ogg": "ogg/D05b-R.ogg",
+    "m4a": "m4a/D05b-R.m4a"
+   }
+  },
+  {
+   "id": "D06a-K",
+   "who": "klax",
+   "moment": "exchange_D06",
+   "text": "Hai să ieșim dracu' de-aici.",
+   "whisper": true,
+   "lufs": -20.0,
+   "peak": -3.4,
+   "duration": 1.85,
+   "files": {
+    "ogg": "ogg/D06a-K.ogg",
+    "m4a": "m4a/D06a-K.m4a"
+   },
+   "cleaned": true
+  },
+  {
+   "id": "D06b-R",
+   "who": "rada",
+   "moment": "exchange_D06",
+   "text": "Pe unde, coaie? Pe unde?",
+   "whisper": true,
+   "lufs": -21.1,
+   "peak": -1.5,
+   "duration": 2.07,
+   "files": {
+    "ogg": "ogg/D06b-R.ogg",
+    "m4a": "m4a/D06b-R.m4a"
+   }
+  },
+  {
+   "id": "D07a-A",
+   "who": "alex",
+   "moment": "exchange_D07",
+   "text": "Ai găsit ceva?",
+   "whisper": false,
+   "lufs": -16.6,
+   "peak": -1.7,
+   "duration": 0.97,
+   "files": {
+    "ogg": "ogg/D07a-A.ogg",
+    "m4a": "m4a/D07a-A.m4a"
+   }
+  },
+  {
+   "id": "D07b-K",
+   "who": "klax",
+   "moment": "exchange_D07",
+   "text": "Pula. Un ciorap.",
+   "whisper": false,
+   "lufs": -16.2,
+   "peak": -1.7,
+   "duration": 1.95,
+   "files": {
+    "ogg": "ogg/D07b-K.ogg",
+    "m4a": "m4a/D07b-K.m4a"
+   },
+   "cleaned": true
+  },
+  {
+   "id": "D08a-K",
+   "who": "klax",
+   "moment": "exchange_D08",
+   "text": "Băăă, m-ai speriat, coaie!",
+   "whisper": false,
+   "lufs": -16.0,
+   "peak": -2.8,
+   "duration": 2.24,
+   "files": {
+    "ogg": "ogg/D08a-K.ogg",
+    "m4a": "m4a/D08a-K.m4a"
+   },
+   "cleaned": true
+  },
+  {
+   "id": "D08b-A",
+   "who": "alex",
+   "moment": "exchange_D08",
+   "text": "Scuze, scuze. Și eu m-am speriat.",
+   "whisper": false,
+   "lufs": -16.8,
+   "peak": -1.6,
+   "duration": 2.72,
+   "files": {
+    "ogg": "ogg/D08b-A.ogg",
+    "m4a": "m4a/D08b-A.m4a"
+   }
+  },
+  {
+   "id": "D09a-A",
+   "who": "alex",
+   "moment": "exchange_D09",
+   "text": "Nu mai pot, mor.",
+   "whisper": true,
+   "lufs": -20.6,
+   "peak": -1.7,
+   "duration": 1.97,
+   "files": {
+    "ogg": "ogg/D09a-A.ogg",
+    "m4a": "m4a/D09a-A.m4a"
+   }
+  },
+  {
+   "id": "D09b-K",
+   "who": "klax",
+   "moment": "exchange_D09",
+   "text": "Șșș! Mori mai încet, bă.",
+   "whisper": true,
+   "lufs": -20.0,
+   "peak": -5.4,
+   "duration": 2.39,
+   "files": {
+    "ogg": "ogg/D09b-K.ogg",
+    "m4a": "m4a/D09b-K.m4a"
+   },
+   "cleaned": true
+  },
+  {
+   "id": "D10a-R",
+   "who": "rada",
+   "moment": "exchange_D10",
+   "text": "Cine-a oprit căldura, mă?",
+   "whisper": false,
+   "lufs": -16.0,
+   "peak": -2.8,
+   "duration": 1.37,
+   "files": {
+    "ogg": "ogg/D10a-R.ogg",
+    "m4a": "m4a/D10a-R.m4a"
+   }
+  },
+  {
+   "id": "D10b-M",
+   "who": "marica",
+   "moment": "exchange_D10",
+   "text": "Cine pula mea crezi? Sebi.",
+   "whisper": false,
+   "lufs": -17.1,
+   "peak": -1.7,
+   "duration": 2.43,
+   "files": {
+    "ogg": "ogg/D10b-M.ogg",
+    "m4a": "m4a/D10b-M.m4a"
+   }
+  },
+  {
+   "id": "D11a-M",
+   "who": "marica",
+   "moment": "exchange_D11",
+   "text": "Cât mai avem până la douăzeci și trei?",
+   "whisper": false,
+   "lufs": -16.4,
+   "peak": -1.7,
+   "duration": 1.95,
+   "files": {
+    "ogg": "ogg/D11a-M.ogg",
+    "m4a": "m4a/D11a-M.m4a"
+   }
+  },
+  {
+   "id": "D11b-R",
+   "who": "rada",
+   "moment": "exchange_D11",
+   "text": "Mult, frate. Mult de tot.",
+   "whisper": false,
+   "lufs": -16.4,
+   "peak": -1.7,
+   "duration": 2.35,
+   "files": {
+    "ogg": "ogg/D11b-R.ogg",
+    "m4a": "m4a/D11b-R.m4a"
+   }
+  },
+  {
+   "id": "D12a-M",
+   "who": "marica",
+   "moment": "exchange_D12",
+   "text": "E la ușă?",
+   "whisper": true,
+   "lufs": -20.0,
+   "peak": -6.4,
+   "duration": 0.96,
+   "files": {
+    "ogg": "ogg/D12a-M.ogg",
+    "m4a": "m4a/D12a-M.m4a"
+   }
+  },
+  {
+   "id": "D12b-R",
+   "who": "rada",
+   "moment": "exchange_D12",
+   "text": "Nu știu, mă. Du-te tu și vezi.",
+   "whisper": true,
+   "lufs": -20.4,
+   "peak": -1.6,
+   "duration": 2.35,
+   "files": {
+    "ogg": "ogg/D12b-R.ogg",
+    "m4a": "m4a/D12b-R.m4a"
+   }
+  },
+  {
+   "id": "D13a-A",
+   "who": "alex",
+   "moment": "exchange_D13",
+   "text": "Frate, nu-mi mai simt degetele.",
+   "whisper": false,
+   "lufs": -16.8,
+   "peak": -1.7,
+   "duration": 2.22,
+   "files": {
+    "ogg": "ogg/D13a-A.ogg",
+    "m4a": "m4a/D13a-A.m4a"
+   }
+  },
+  {
+   "id": "D13b-M",
+   "who": "marica",
+   "moment": "exchange_D13",
+   "text": "Nici eu. Bagă-le în buzunar.",
+   "whisper": false,
+   "lufs": -16.5,
+   "peak": -1.7,
+   "duration": 1.89,
+   "files": {
+    "ogg": "ogg/D13b-M.ogg",
+    "m4a": "m4a/D13b-M.m4a"
+   }
+  },
+  {
+   "id": "D14a-M",
+   "who": "marica",
+   "moment": "exchange_D14",
+   "text": "Tu știi ce facem?",
+   "whisper": false,
+   "lufs": -16.3,
+   "peak": -1.7,
+   "duration": 1.41,
+   "files": {
+    "ogg": "ogg/D14a-M.ogg",
+    "m4a": "m4a/D14a-M.m4a"
+   }
+  },
+  {
+   "id": "D14b-A",
+   "who": "alex",
+   "moment": "exchange_D14",
+   "text": "Sincer? N-am nicio treabă.",
+   "whisper": false,
+   "lufs": -17.2,
+   "peak": -1.7,
+   "duration": 2.11,
+   "files": {
+    "ogg": "ogg/D14b-A.ogg",
+    "m4a": "m4a/D14b-A.m4a"
+   }
+  },
+  {
+   "id": "D15a-A",
+   "who": "alex",
+   "moment": "exchange_D15",
+   "text": "Zi-mi că ăla era Rada.",
+   "whisper": true,
+   "lufs": -20.8,
+   "peak": -1.7,
+   "duration": 1.64,
+   "files": {
+    "ogg": "ogg/D15a-A.ogg",
+    "m4a": "m4a/D15a-A.m4a"
+   }
+  },
+  {
+   "id": "D15b-M",
+   "who": "marica",
+   "moment": "exchange_D15",
+   "text": "Nu era Rada, coaie.",
+   "whisper": true,
+   "lufs": -20.0,
+   "peak": -4.1,
+   "duration": 1.7,
+   "files": {
+    "ogg": "ogg/D15b-M.ogg",
+    "m4a": "m4a/D15b-M.m4a"
+   }
+  },
+  {
+   "id": "D16a-R",
+   "who": "rada",
+   "moment": "exchange_D16",
+   "text": "Ce faci, mă, aici?",
+   "whisper": false,
+   "lufs": -16.1,
+   "peak": -1.7,
+   "duration": 1.13,
+   "files": {
+    "ogg": "ogg/D16a-R.ogg",
+    "m4a": "m4a/D16a-R.m4a"
+   }
+  },
+  {
+   "id": "D16b-A",
+   "who": "alex",
+   "moment": "exchange_D16",
+   "text": "Îngheț, coaie. Tu?",
+   "whisper": false,
+   "lufs": -17.3,
+   "peak": -1.7,
+   "duration": 1.95,
+   "files": {
+    "ogg": "ogg/D16b-A.ogg",
+    "m4a": "m4a/D16b-A.m4a"
+   }
+  },
+  {
+   "id": "D17a-A",
+   "who": "alex",
+   "moment": "exchange_D17",
+   "text": "Crezi că merge?",
+   "whisper": false,
+   "lufs": -16.2,
+   "peak": -1.7,
+   "duration": 0.98,
+   "files": {
+    "ogg": "ogg/D17a-A.ogg",
+    "m4a": "m4a/D17a-A.m4a"
+   }
+  },
+  {
+   "id": "D17b-R",
+   "who": "rada",
+   "moment": "exchange_D17",
+   "text": "Dacă nu merge, ne-am futut.",
+   "whisper": false,
+   "lufs": -16.0,
+   "peak": -3.1,
+   "duration": 2.14,
+   "files": {
+    "ogg": "ogg/D17b-R.ogg",
+    "m4a": "m4a/D17b-R.m4a"
+   }
+  },
+  {
+   "id": "D18a-R",
+   "who": "rada",
+   "moment": "exchange_D18",
+   "text": "Nu mișca.",
+   "whisper": true,
+   "lufs": -20.0,
+   "peak": -3.5,
+   "duration": 0.86,
+   "files": {
+    "ogg": "ogg/D18a-R.ogg",
+    "m4a": "m4a/D18a-R.m4a"
+   }
+  },
+  {
+   "id": "D18b-A",
+   "who": "alex",
+   "moment": "exchange_D18",
+   "text": "Nu mișc. Tremur, coaie.",
+   "whisper": true,
+   "lufs": -20.1,
+   "peak": -1.7,
+   "duration": 3.16,
+   "files": {
+    "ogg": "ogg/D18b-A.ogg",
+    "m4a": "m4a/D18b-A.m4a"
+   }
+  }
+ ]
+}

@@ -418,6 +418,11 @@ export class Sebi {
   lostLines = 0;
   lostMissed = 0;
   private idleAt = 0;
+  /** M-085: he is speaking, or has something to say as soon as he is done. */
+  get talking() { return this.lastTick < this.quietUntil || !!this.queued && this.lastTick <= this.queued.until; }
+  /** Whom he runs after, with nobody by the ear yet. */
+  get chasing() { return this.state === 'EjectPlayer' && !this.holding ? this.target ?? undefined : undefined; }
+  get staring() { return this.state === 'Stare'; }
   /** Out of the budget right now (mid-sentence, or a line less than 20 s / 40 s ago). */
   private hushed(now: number) {
     return now < this.quietUntil || now < this.talkedAt + (this.act === 3 ? TALK.horrorGapTicks : TALK.gapTicks);
