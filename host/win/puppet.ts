@@ -11,6 +11,8 @@ export class Puppet {
   /** Feet at y = 0, facing +z. */
   readonly root = new THREE.Group();
   readonly meshes: THREE.Mesh[] = [];
+  /** M-071: once posed, every frame, `t` the scene's clock: the clothes and the face to that pose. */
+  settle?: (t: number) => void;
   private readonly bones = new Map<string, THREE.Object3D>();
   private readonly clips: Map<string, THREE.AnimationClip>;
   private readonly playing = new Set<THREE.AnimationAction>();
@@ -111,8 +113,7 @@ export class Puppet {
     for (const mesh of this.meshes) {
       mesh.geometry.dispose();
       const material = mesh.material as THREE.MeshStandardMaterial;
-      material.map?.dispose();
-      material.emissiveMap?.dispose();
+      for (const map of [material.map, material.normalMap, material.roughnessMap, material.metalnessMap, material.emissiveMap]) map?.dispose();
       material.dispose();
     }
   }
