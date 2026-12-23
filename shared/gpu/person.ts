@@ -1,9 +1,10 @@
 // The WebGPU wall's side of shared/characters/person.ts (M-040 B2): the same light, skin, cloth and hair as node material.
 import * as THREE from 'three/webgpu';
 import { cameraWorldMatrix, diffuseColor, dot, float, materialEmissive, materialRoughness, mix, normalView, normalWorld, positionViewDirection, smoothstep, texture, uniform, uniformArray, vec3, vec4 } from 'three/tsl';
-import { PERSON, SOAKED, type PersonKit } from '../../shared/characters/person.ts';
-import type { Light, Standing } from '../../shared/characters/light.ts';
-import { TONE, SOAKED_NOW } from '../../shared/level/look.ts';
+import { PERSON, SOAKED, type PersonKit } from '../characters/person.ts';
+import type { Light, Standing } from '../characters/light.ts';
+import { TONE, SOAKED_NOW } from '../level/look.ts';
+import { EYES, torchOnWet } from './torch.ts';
 
 type AnyNode = any;
 const look = (): AnyNode => uniform(0).onRenderUpdate(() => TONE.value);
@@ -59,7 +60,7 @@ class PersonModel extends THREE.PhysicalLightingModel {
     const on: AnyNode = falling(this.rest, normalWorld, k1, k2).add(falling(this.lamp, normalWorld, k1, k2).mul(lit)).toVar();
     irradiance.assign(mix(irradiance, on.mul(Math.PI), newLook));
     iblIrradiance.mulAssign(newLook.oneMinus());
-    radiance.mulAssign(mix(float(1), dot(this.rest.element(0).add(this.lamp.element(0)), vec3(1.2)).min(1), newLook));
+    radiance.mulAssign(mix(float(1), dot(this.rest.element(0).add(this.lamp.element(0)), vec3(1.2)).min(1).mul(EYES.on ? PERSON.near : 1), newLook));
     super.indirect(builder);
     const rim: AnyNode = normalView.dot(positionViewDirection).clamp().oneMinus().pow(4);
     reflectedLight.indirectSpecular.addAssign(on.mul(newLook).mul(rim).mul(mix(float(PERSON.sheen.cloth), PERSON.sheen.skin, skin)));
@@ -68,6 +69,12 @@ class PersonModel extends THREE.PhysicalLightingModel {
 
 class PersonMaterial extends THREE.MeshStandardNodeMaterial {
   standing!: Standing;
+  /** M-062, a player's page: how wet he is for their torch. */
+  soaked?: AnyNode;
+  setupLighting(builder: THREE.NodeBuilder) {
+    const light: AnyNode = super.setupLighting(builder);
+    return this.soaked ? light.add(torchOnWet(this.soaked)) : light;
+  }
   /** Its light and its picture are in its nodes: two people never share a build. */
   customProgramCacheKey() { return super.customProgramCacheKey() + '|person:' + this.uuid; }
   setupLightingModel() {
@@ -100,6 +107,11 @@ export const personKit: PersonKit = (source, light, soaked) => {
     if (mask) all = mix(all, SOAKED.rough, wet().mul(mask));
     if (part?.eyes) all = mix(all, SOAKED.eyes, wet().mul(smoothstep(.2, 1, (materialEmissive as AnyNode).r)));
     material.roughnessNode = all;
+  }
+  if (EYES.on && part) {
+    const blood: AnyNode = mask ? mask.mul(.6) : float(0), eyes: AnyNode = part.eyes ? smoothstep(.05, .3, (materialEmissive as AnyNode).r) : float(0);
+    const damp: AnyNode = part.skin ? smoothstep(.02, .08, dot(diffuseColor.rgb, vec3(1 / 3))).mul(SOAKED.shine) : float(0);
+    material.soaked = blood.max(eyes).max(damp).mul(wet());
   }
   return material as unknown as THREE.MeshStandardMaterial;
 };

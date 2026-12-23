@@ -9,12 +9,14 @@ import { createRedRoom } from './redroom.ts';
 import { createStairwell } from './stairwell.ts';
 import { TOP } from './level/stairs.ts';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
+import { eyesKit, MIRROR } from './level/eyes.ts';
 import { PLAN, WIDEN } from './level/apartment.ts';
 import { CATCH_SLAP, LURE, SLAP } from './constants.ts';
 import { pieceRoom, RADIUS } from './level/motion.ts';
 import type { Snapshot } from './protocol.ts';
 import { CAMERA, feeds, feedView } from './level/cameras.ts';
-import { AMBIENT, dayFog, fill, FOG, HAZE, WET, flicker, flickerLevel, setCameras, setLook, setOldLook, STEADY_DIM, TONE, SOAKED_NOW, steadiness, watched } from './level/look.ts';
+import { AMBIENT, dayFog, fill, NIGHT_STUDIO, FOG, HAZE, WET, flicker, flickerLevel, setCameras, setLook, setOldLook, STEADY_DIM, TONE, SOAKED_NOW, steadiness, watched } from './level/look.ts';
+import { PERSON, STUDIO_ON } from './characters/person.ts';
 import type { Double } from './sebi/double.ts';
 import { createKeyLight } from './level/keylight.ts';
 import { createHeaters } from './heaters.ts';
@@ -93,8 +95,28 @@ const NOTHING: ReadonlySet<RoomId> = new Set(), HALL: ReadonlySet<RoomId> = new 
 /** M-055: how bright the outline is that a dead torch leaves. */
 const GLOW = .11;
 
-/** `cast`: who plays, so their models load with the flat (whoever comes later loads when they appear). */
-export function createWorld(security = false, cast: readonly Character[] = []) {
+/** The phones' mirror. `reflect` gets its drawing of the scene, to show and hide things for it. */
+function webglMirror(shape: THREE.BufferGeometry, size: number, reflect: (draw: () => void) => void) {
+  const glass = new Reflector(shape, { textureWidth: size, textureHeight: size / 2, clipBias: .003, color: MIRROR.tint, multisample: 0 });
+  // The picture is the whole mirrored view sampled by projection, so it takes the screen's shape (long side `size`),
+  // not the glass's.
+  const draw = glass.onBeforeRender, target = glass.getRenderTarget(), screen = new THREE.Vector2();
+  glass.onBeforeRender = function (...args) {
+    args[0].getDrawingBufferSize(screen);
+    const long = Math.max(screen.x, screen.y, 1);
+    const tw = Math.max(64, Math.round(size * screen.x / long)), th = Math.max(64, Math.round(size * screen.y / long));
+    if (target.width !== tw || target.height !== th) target.setSize(tw, th);
+    reflect(() => draw.apply(glass, args));
+  };
+  return { glass, target, free: () => glass.dispose() };
+}
+
+/** `security`: the camera wall (muted footage, one room a feed, no torch of one's own). `cast`: who plays, so their models load
+ *  with the flat (whoever comes later loads when they appear). `detailed` (M-062): the TV's files and lit materials; a laptop
+ *  player has them too, seen as a phone sees: with a torch, mirrors and the phones' fog. */
+export function createWorld(security = false, cast: readonly Character[] = [], detailed = security) {
+  STUDIO_ON.value = security ? 1 : PERSON.near;
+  const files = detailed ? 'tv' : 'phone';
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#303e4d');
   const { frame, leaves, surfaces } = buildApartment();
@@ -144,10 +166,12 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
   let studio = false;
   function refill() {
     const { sun: a, sky: b, environment } = fill();
-    if (!studio) { sun.intensity = a; sky.intensity = b; }
+    // A laptop player (M-062): the studio by day, as on the TV; the phones' sun and sky at night, not both at once.
+    const day = detailed && !security && !!scene.environment && !horror;
+    if (!studio) { sun.intensity = day ? 0 : a; sky.intensity = day ? 0 : b; }
     // TV: the power is out, so what the bake does not cover (door leaves, frames) goes as dark as the rooms;
     // the people keep a faint glow of their own colour so the night cameras still show them.
-    if (security) scene.environmentIntensity = horror ? AMBIENT.horrorEnvironment : environment;
+    if (detailed) scene.environmentIntensity = horror ? security ? AMBIENT.horrorEnvironment : NIGHT_STUDIO : environment;
   }
   /** M-033 B: the second Sebi of the scares, and where he is drawn now: in the mirrors alone, everywhere (a phone's), or in one feed of
    *  the TV, there instead of the real one. */
@@ -174,7 +198,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     return shade;
   }
   // M-025 step 3: one shadow-casting key light, moved to the room being drawn (keylight.ts).
-  const lamp = createKeyLight(scene, !security);
+  const lamp = createKeyLight(scene, !detailed);
   /** M-077: takes this round's dev hooks off the page again. */
   const hooks: (() => void)[] = [];
   // Dev test hook: the key light of this page (TV or phone).
@@ -261,7 +285,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
   let stairs: ReturnType<typeof createStairwell> | undefined;
   let propRoom: RoomId | undefined;
   // Phones: the bathroom mirrors really reflect (each only while the eye is in its bathroom).
-  const mirrors: { room: RoomId; glass: Reflector }[] = [];
+  const mirrors: { room: RoomId; glass: THREE.Mesh; /** WebGL only. */ target?: THREE.WebGLRenderTarget; free(): void }[] = [];
   let eyeRoom: RoomId | undefined;
   let self: THREE.Object3D | undefined;
   /** Where this phone's own player stands and looks right now (predicted, not the snapshot). */
@@ -294,7 +318,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
   // M-026: radiators the shell lacks, valve knobs, the warm glow of an open one, Sebi's tape on the thermostat.
   const heat = createHeaters();
   scene.add(heat.group);
-  const props = createProps(security ? 'tv' : 'phone');
+  const props = createProps(files);
   scene.add(props.group);
   // M-027 step 6: the TVs in the flat play a muted loop while on and in view.
   const tvs = createTvs(security);
@@ -316,9 +340,9 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     for (const leaf of leaves.values()) leaf.parent?.removeFromParent();
     for (const mesh of [frame, ...leaves.values(), ...surfaces.values()]) { mesh.geometry.dispose(); mesh.material.dispose(); }
     scene.add(loaded.root);
-    red = createRedRoom(loaded, !security);
+    red = createRedRoom(loaded, !security, !detailed);
     scene.add(red.holder, red.thermostat);
-    stairs = createStairwell(loaded, !security);
+    stairs = createStairwell(loaded, !security, !detailed);
     scene.add(stairs.group);
     red.inside.add(stairs.redDecor);
     // M-030 step 7: after the red copy (it copies Sebi's room shut), the pieces' own parts swing and slide.
@@ -328,7 +352,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     lamp.caster(red.thermostat);
     lamp.locate(loaded.root);
     // The red room is a copy of Sebi's: it receives too, or its materials would need a second pipeline at the flip.
-    if (security) { lamp.receiver(loaded.root); lamp.receiver(red.holder); }
+    if (detailed) { lamp.receiver(loaded.root); lamp.receiver(red.holder); }
     if (!security) {
       for (const { room, box, arch } of loaded.mirrors) {
         const size = box.getSize(new THREE.Vector3()), centre = box.getCenter(new THREE.Vector3());
@@ -344,22 +368,8 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
         // An arched mirror gets an arched reflection: straight sides, a half circle on top.
         const outline = new THREE.Shape().moveTo(-w / 2, -h / 2).lineTo(w / 2, -h / 2).lineTo(w / 2, h / 2 - w / 2)
           .absarc(0, h / 2 - w / 2, w / 2, 0, Math.PI, false).lineTo(-w / 2, -h / 2);
-        const glass = new Reflector(arch ? new THREE.ShapeGeometry(outline, 16) : new THREE.PlaneGeometry(w, h),
-          { textureWidth: 512, textureHeight: 256, clipBias: .003, color: 0x9aa4ad, multisample: 0 });
-        glass.position.copy(centre);
-        glass.position[alongX ? 'x' : 'z'] += inward * .012;
-        glass.rotation.y = alongX ? inward * Math.PI / 2 : inward > 0 ? 0 : Math.PI;
-        glass.visible = false;
         // The player sees themselves: their own body is drawn for the mirror's picture only.
-        const draw = glass.onBeforeRender;
-        // The picture is the whole mirrored view sampled by projection, so it takes the screen's shape (long side 512),
-        // not the glass's.
-        const target = glass.getRenderTarget(), screen = new THREE.Vector2();
-        glass.onBeforeRender = function (...args) {
-          args[0].getDrawingBufferSize(screen);
-          const long = Math.max(screen.x, screen.y, 1);
-          const tw = Math.max(64, Math.round(512 * screen.x / long)), th = Math.max(64, Math.round(512 * screen.y / long));
-          if (target.width !== tw || target.height !== th) target.setSize(tw, th);
+        const reflect = (draw: () => void) => {
           if (self) self.visible = true;
           // M-056: the plush animals are not in it: behind somebody's back they walk, and here it would be seen.
           stairs?.reflect(false);
@@ -368,13 +378,19 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
           // As small as he is in there, the torch on his damp face is a white blot: his eyes have to show.
           if (him) { him.root.visible = true; SOAKED_NOW.value = 0; }
           if (shade && shaded === 'mirror') shade.root.visible = true;
-          draw.apply(this, args);
+          draw();
           if (shade && shaded === 'mirror') shade.root.visible = false;
           if (him) { him.root.visible = false; SOAKED_NOW.value = wet; }
           stairs?.reflect(true);
           if (self) self.visible = false;
         };
-        mirrors.push({ room, glass });
+        const shape = arch ? new THREE.ShapeGeometry(outline, 16) : new THREE.PlaneGeometry(w, h), own = eyesKit()?.mirror(shape, reflect);
+        const { glass, target, free } = own ? { glass: own.glass, target: undefined, free: own.dispose } : webglMirror(shape, detailed ? MIRROR.laptop : MIRROR.phone, reflect);
+        glass.position.copy(centre);
+        glass.position[alongX ? 'x' : 'z'] += inward * .012;
+        glass.rotation.y = alongX ? inward * Math.PI / 2 : inward > 0 ? 0 : Math.PI;
+        glass.visible = false;
+        mirrors.push({ room, glass, target, free });
         scene.add(glass);
       }
     }
@@ -391,9 +407,10 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     if (environment) {
       // TV: the baked lightmaps carry the light; the environment only adds reflections and lights the actors.
       scene.environment = environment;
-      studio = true;
-      sun.intensity = 0;
-      sky.intensity = 0;
+      // A laptop player has the phones' sun and sky at night (refill); its flat does not take them (model.ts, `eyes`).
+      studio = security;
+      refill();
+      if (studio) sun.intensity = sky.intensity = 0;
     }
     // Daylight behind the window glass (the bake is a winter afternoon); a dark background read as night.
     scene.background = outside(new THREE.Color(), horror);
@@ -547,6 +564,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     if (!model) return;
     await red?.pictures;
     await stairs?.pictures;
+    if (disposed) return;
     const leavesShown = [...model.leaves.values()].map((leaf) => [leaf, leaf.visible] as const);
     for (const [leaf] of leavesShown) leaf.visible = true;
     for (const nodes of model.byRoom.values()) for (const node of nodes) node.visible = true;
@@ -590,9 +608,9 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
       const compiled = gl.compileAsync(scene, camera);
       gl.setRenderTarget(previous);
       await compiled;
-      if (mirrors.length) {
+      if (mirrors[0]?.target) {
         // The mirror draws the scene into its own target: another shader variant of every material.
-        gl.setRenderTarget(mirrors[0].glass.getRenderTarget());
+        gl.setRenderTarget(mirrors[0].target);
         const mirrored = gl.compileAsync(scene, camera);
         gl.setRenderTarget(previous);
         await mirrored;
@@ -816,9 +834,9 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     await new Promise<void>((done) => { late.push({ root: it.root, parts, shown, drawn: 0, place, done }); });
   }
   /** Load him behind the round and draw him once (warm()). Resolves when he can stand on the landing. */
-  async function useAdita(profile: 'tv' | 'phone', renderer: ThreeRenderer, transcoder: string, camera?: THREE.Camera) {
+  async function useAdita(renderer: ThreeRenderer, transcoder: string, camera?: THREE.Camera) {
     if (disposed || coming || !stairs) throw new Error('adita: no stairs to put him on');
-    const him = await loadAdita(profile, renderer, transcoder);
+    const him = await loadAdita(files, renderer, transcoder, security ? 'tv' : 'phone');
     if (disposed) { him.dispose(); throw new Error('adita: the round is over'); }
     him.update('floor', { t: 0, mouth: 0, lamp: 1 });
     coming = him;
@@ -826,9 +844,9 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
   }
   let coming: Adita | undefined, granny: Granny | undefined;
   /** M-049: the same for Bunica, into her armchair. */
-  async function useGranny(profile: 'tv' | 'phone', renderer: ThreeRenderer, transcoder: string, camera?: THREE.Camera) {
+  async function useGranny(renderer: ThreeRenderer, transcoder: string, camera?: THREE.Camera) {
     if (disposed || granny || !stairs) return;
-    const her = granny = await loadGranny(profile, renderer, transcoder);
+    const her = granny = await loadGranny(files, renderer, transcoder);
     if (disposed) { her.dispose(); return; }
     // Both of them: whichever comes first, nothing is new then.
     for (const possessed of [true, false]) { her.pose([{ clip: 'SitIdle', time: 0, weight: 1 }], 0); her.face(possessed, 1, 0); }
@@ -888,7 +906,7 @@ export function createWorld(security = false, cast: readonly Character[] = []) {
     tvs.dispose();
     red?.dispose();
     stairs?.dispose();
-    for (const { glass } of mirrors) glass.dispose();
+    for (const { free } of mirrors) free();
     TORCH.value = AFTERGLOW.value = 0;
     model?.dispose();
     scene.environment?.dispose();

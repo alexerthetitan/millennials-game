@@ -91,7 +91,8 @@ const LIGHT = { phone: { on: 1, off: .22, glow: 0, near: 1 }, tv: { on: 1.25, of
 const RAISE = .025;
 
 export type Adita = Awaited<ReturnType<typeof loadAdita>>;
-export async function loadAdita(profile: AditaProfile, renderer: object, transcoder: string) {
+/** `seen`: whose light he stands in (M-062: a laptop has the TV's files and the phones' light). */
+export async function loadAdita(profile: AditaProfile, renderer: object, transcoder: string, seen = profile) {
   const ktx2 = loaderFor(renderer, transcoder);
   const it = await parse(profile, ktx2).finally(() => ktx2.dispose());
   const { model, bones, parts, mixer, materials, meshes } = it;
@@ -118,7 +119,7 @@ export async function loadAdita(profile: AditaProfile, renderer: object, transco
   root.add(shadow);
   const chest = ['Spine', 'Chest', 'UpperChest', 'Head'].map((name) => bones[name]).filter(Boolean);
   const rest = new Map(chest.map((bone) => [bone, bone.quaternion.clone()] as const));
-  const light = LIGHT[profile];
+  const light = LIGHT[seen];
 
   function pose(entries: readonly (readonly [THREE.AnimationAction, number, number])[]) {
     for (const action of all) action.setEffectiveWeight(0);

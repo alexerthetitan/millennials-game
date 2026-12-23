@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
 import { PARTS, soakedPart } from '../shared/sebi/rig.ts';
-import { personKit } from '../host/gpu/person.ts';
+import { personKit } from '../shared/gpu/person.ts';
 import { createStanding } from '../shared/characters/light.ts';
 
 test('M-040: a person on the WebGPU wall changes picture with the material (the possessed Sebi)', () => {

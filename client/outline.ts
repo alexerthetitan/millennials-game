@@ -3,6 +3,7 @@ import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { COLORS, type Character } from '../shared/constants.ts';
 import { OUTLINE, pulse, type OutlineState } from '../shared/highlight.ts';
 import { isInside } from '../shared/players/parts.ts';
+import type { Look } from '../shared/gpu/eyes.ts';
 
 // The selected USE target lights up along its own shape, in two draw calls, no post-processing:
 // 1. mask: the target's own shape, depth-tested against the scene, marks its visible pixels in the stencil;
@@ -63,7 +64,7 @@ export function hullGeometry(source: THREE.BufferGeometry) {
 }
 
 /** The two draw calls' materials: mark the shape's visible pixels, draw the hull around them. */
-function outlineMaterials(side: THREE.Side = THREE.FrontSide) {
+function outlineMaterials(side: THREE.Side = THREE.FrontSide, gpu?: Look['rim']) {
   const uniforms = {
     color: { value: new THREE.Color(OUTLINE.neutral) },
     opacity: { value: 1 },
@@ -72,7 +73,7 @@ function outlineMaterials(side: THREE.Side = THREE.FrontSide) {
     resolution: { value: new THREE.Vector2(1, 1) },
   };
   const STENCIL = 1;
-  const maskMaterial = new THREE.MeshBasicMaterial({
+  const maskMaterial = gpu?.mask(side) ?? new THREE.MeshBasicMaterial({
     side, colorWrite: false, depthWrite: false, depthTest: true, depthFunc: THREE.LessEqualDepth,
     // The mask redraws the target from CPU-side world positions; nudge it forward so it never loses the depth
     // test against the object's own pixels (a speckled mask would put rim pixels inside the shape).
@@ -88,22 +89,26 @@ function outlineMaterials(side: THREE.Side = THREE.FrontSide) {
   /** The rim breathes, as wide on every screen. */
   function frame(color: string, now: number, renderer: THREE.WebGLRenderer) {
     uniforms.color.value.set(color);
+    if (gpu) { gpu.show(color, pulse(now), WIDTH_PX * renderer.getPixelRatio()); return; }
     uniforms.opacity.value = pulse(now);
     renderer.getDrawingBufferSize(uniforms.resolution.value);
     uniforms.width.value = WIDTH_PX * renderer.getPixelRatio();
   }
-  return { maskMaterial, material, frame, dispose() { material.dispose(); maskMaterial.dispose(); } };
+  return { maskMaterial, material, frame, dispose() { material.dispose(); if (!gpu) maskMaterial.dispose(); } };
 }
 
-export function createOutline(shapes: Map<string, THREE.BufferGeometry>) {
-  const { maskMaterial, material, frame, dispose: disposeMaterials } = outlineMaterials();
+/** `gpu` (M-062): a laptop's WebGPU picture has no stencil: it draws the masks alone and finds the rim on the finished picture
+ *  (shared/gpu/eyes.ts). */
+export function createOutline(shapes: Map<string, THREE.BufferGeometry>, gpu?: Look['rim']) {
+  const { maskMaterial, material, frame, dispose: disposeMaterials } = outlineMaterials(THREE.FrontSide, gpu);
   const hulls = new Map<string, THREE.BufferGeometry>();
   const mask = new THREE.Mesh(new THREE.BufferGeometry(), maskMaterial);
   const rim = new THREE.Mesh(new THREE.BufferGeometry(), material);
   mask.renderOrder = 10;
   rim.renderOrder = 11;
   const mesh = new THREE.Group();
-  mesh.add(mask, rim);
+  mesh.add(mask);
+  if (gpu) mask.layers.set(PEOPLE_LAYER); else mesh.add(rim);
   for (const part of [mask, rim]) part.frustumCulled = false;
   mesh.visible = false;
   let shown: string | undefined;
@@ -114,8 +119,10 @@ export function createOutline(shapes: Map<string, THREE.BufferGeometry>) {
     mesh.visible = !!shape;
     if (!shape || !key) { shown = undefined; return; }
     if (key !== shown) {
-      if (!hulls.has(key)) hulls.set(key, hullGeometry(shape));
-      rim.geometry = hulls.get(key)!;
+      if (!gpu) {
+        if (!hulls.has(key)) hulls.set(key, hullGeometry(shape));
+        rim.geometry = hulls.get(key)!;
+      }
       mask.geometry = shape;
       shown = key;
     }
@@ -156,7 +163,7 @@ export function smoothNormals(source: THREE.BufferGeometry) {
 export const PEOPLE_LAYER = 1;
 /** M-038: the player within reach lights up like an object, in their own colour. `body`: the meshes that show them now
  *  (their model's, or the capsule). The outline hangs on those meshes and shares their skeleton. */
-export function createPeopleOutline(body: (who: Character) => readonly THREE.Mesh[]) {
+export function createPeopleOutline(body: (who: Character) => readonly THREE.Mesh[], gpu?: Look['rim']) {
   // Both sides: the inside of a sleeve is the player's too. A set of the two per number of shapes: WebGL looks a material's
   // shader up again whenever that changes, every frame.
   type Paints = ReturnType<typeof outlineMaterials>;
@@ -165,7 +172,7 @@ export function createPeopleOutline(body: (who: Character) => readonly THREE.Mes
     const skinned = !!(mesh as THREE.SkinnedMesh).isSkinnedMesh, key = `${skinned} ${mesh.geometry.morphAttributes.position?.length ?? 0}`;
     let it = paints.get(key);
     if (!it) {
-      paints.set(key, it = outlineMaterials(THREE.DoubleSide));
+      paints.set(key, it = outlineMaterials(THREE.DoubleSide, gpu));
       if (skinned) it.material.defines.HULL = '';
     }
     return it;
@@ -187,7 +194,7 @@ export function createPeopleOutline(body: (who: Character) => readonly THREE.Mes
       const skinned = mesh as THREE.SkinnedMesh, paint = paintFor(mesh);
       used.add(paint);
       let hull = mesh.geometry;
-      if (skinned.isSkinnedMesh) { if (!isInside(mesh)) smoothNormals(hull); } else hulls.push(hull = hullGeometry(hull));
+      if (gpu) { /* the mask alone */ } else if (skinned.isSkinnedMesh) { if (!isInside(mesh)) smoothNormals(hull); } else hulls.push(hull = hullGeometry(hull));
       const add = (geometry: THREE.BufferGeometry, material: THREE.Material, order: number) => {
         let part: THREE.Mesh;
         if (skinned.isSkinnedMesh) {
@@ -210,7 +217,7 @@ export function createPeopleOutline(body: (who: Character) => readonly THREE.Mes
       };
       add(mesh.geometry, paint.maskMaterial, 10);
       // The eyes and the mouth are inside the head: part of the shape, never its edge.
-      if (!isInside(mesh)) add(hull, paint.material, 11);
+      if (!gpu && !isInside(mesh)) add(hull, paint.material, 11);
     }
     const it = { from, parts, hulls, paints: used };
     made.set(who, it);

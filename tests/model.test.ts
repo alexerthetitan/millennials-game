@@ -3,7 +3,7 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { glossy, glows, IBL_DIFFUSE, mirrorLike, phoneColour, roomOf, targetKeyOf } from '../shared/level/model.ts';
-import { pickQuality, QUALITIES } from '../host/quality.ts';
+import { pickQuality, QUALITIES } from '../shared/quality.ts';
 import { doors, rooms } from '../shared/level/apartment.ts';
 import { hideSpots } from '../shared/level/motion.ts';
 
@@ -43,8 +43,9 @@ test('TV quality: ?quality= overrides, auto starts high and steps down to medium
 
 test('phones stay light: no post-processing, base colour + lightmap only, capped pixel ratio', () => {
   const play = readFileSync('client/play.ts', 'utf8');
-  assert.match(play, /startApartment\('phone'/);
-  assert.match(play, /setPixelRatio\(Math\.min\(LIGHTER\.ratios\[lighter\.step - 3\] \?\? 1\.5, devicePixelRatio\)\)/);
+  assert.match(play, /files = full \? 'tv' : 'phone'/, 'M-062: only a laptop asks for more');
+  assert.match(play, /startApartment\(files/);
+  assert.match(play, /ratio = full \? .*? : Math\.min\(LIGHTER\.ratios\[lighter\.step - 3\] \?\? 1\.5, devicePixelRatio\)/);
   assert.doesNotMatch(play, /createPost|UnrealBloom|EffectComposer/);
   const model = readFileSync('shared/level/model.ts', 'utf8');
   assert.match(model, /profile === 'phone'\s*\n?\s*\? new THREE\.MeshBasicMaterial/);

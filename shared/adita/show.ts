@@ -19,8 +19,7 @@ const CALM = .15;
 
 export type AditaShow = ReturnType<typeof createAditaShow>;
 /** `tell`: this screen has him ready, or not any more (the server plays the scene only if somebody has). */
-export function createAditaShow({ profile, tell }: { profile: AditaProfile; tell: (ready: boolean) => void }) {
-  const phone = profile === 'phone';
+export function createAditaShow({ profile, tell, phone = profile === 'phone' }: { profile: AditaProfile; tell: (ready: boolean) => void; /** A player's screen, whichever files it has (M-062). */ phone?: boolean }) {
   const sound = createAditaSound({ positional: phone, volume: phone ? 1 : .7 });
   let face: AditaFace | undefined, body = false, heard = false, gone = false;
   /** He is here on this floor: decided when they come to it (he does not pop up in front of them); on the last landing also

@@ -18,7 +18,8 @@ import { traa } from 'three/examples/jsm/tsl/display/TRAANode.js';
 import { fxaa } from 'three/examples/jsm/tsl/display/FXAANode.js';
 import { effectsOf, type Effects, type Quality } from '../quality.ts';
 import { letGo } from './letgo.ts';
-import { EXPOSURE, TONE } from '../../shared/level/look.ts';
+import { sharpTraa } from './traa.ts';
+import { EXPOSURE, TONE } from '../level/look.ts';
 
 // TSL's typings track each node's GLSL type; this graph mixes texture, vec4 and effect nodes freely.
 type AnyNode = any;
@@ -33,10 +34,13 @@ export const GPU_POST = {
   // M-040: in acts 1-2 a soft one that starts at the sky behind the glass, so the window frames glow a little.
   bloom: { strength: .35, radius: .35, threshold: 2.4, scale: .25, newStrength: .14, newThreshold: 1.05 },
   /** Grade: a touch of saturation and a soft vignette, like a security camera's lens. */
-  // M-040: hardly any in acts 1-2, whose colours are the reference pictures' (host/gpu/wall.ts mixes by TONE).
+  // M-040: hardly any in acts 1-2, whose colours are the reference pictures' (shared/gpu/wall.ts mixes by TONE).
   grade: { saturation: 1.05, vignette: .3, newSaturation: 1, newVignette: .1 },
   /** Unsharp-mask weight after TAA. */
   sharpen: .18,
+  /** M-062, one view over a player's whole screen: a lamp is close and large there, so the wall's glow would veil the room;
+   *  and what TAA softens is nearer to the eye. */
+  eyes: { bloom: .035, sharpen: .32 },
   /** M-040, acts 1-2: the camera's grain, in steps of the shown picture (0…1): just enough to break the smooth walls. */
   grain: .014,
 };
@@ -77,7 +81,10 @@ function sceneOutputs() {
 
 export interface Region { x: number; y: number; w: number; h: number }
 
-export function createGpuWall(renderer: THREE.WebGPURenderer, scene: THREE.Scene, cameras: THREE.PerspectiveCamera[]) {
+/** `eyes` (M-062): one full-screen view through a player's own eyes (eyes.ts), not a camera's footage: no lens, no grain, and act 3
+ *  as bright as on the phones (no tone mapping there). `over`: what is drawn on the finished picture. */
+export function createGpuWall(renderer: THREE.WebGPURenderer, scene: THREE.Scene, cameras: THREE.PerspectiveCamera[],
+  eyes?: { over(seen: AnyNode): AnyNode }) {
   const composite = new THREE.Scene();
   const screen = new THREE.OrthographicCamera(0, 1, 1, 0, -1, 1);
   const quad = new THREE.PlaneGeometry(1, 1);
@@ -173,7 +180,7 @@ export function createGpuWall(renderer: THREE.WebGPURenderer, scene: THREE.Scene
       result = vec4(result.rgb.mul(a), 1);
     }
     if (fx.taa) {
-      const resolved = traa(result, depth, scenePass.getTextureNode('velocity'), camera);
+      const resolved: AnyNode = (eyes ? sharpTraa : traa as AnyNode)(result, depth, scenePass.getTextureNode('velocity'), camera);
       owned.push(resolved);
       // traa() copies a non-texture input into its own render-to-texture node.
       if ((resolved.beautyNode as AnyNode).isRTTNode) owned.push(resolved.beautyNode);
@@ -203,7 +210,7 @@ export function createGpuWall(renderer: THREE.WebGPURenderer, scene: THREE.Scene
       const { strength, radius, threshold, scale, newStrength, newThreshold } = GPU_POST.bloom;
       const glow: AnyNode = bloom(result, strength, radius, threshold);
       retune = () => {
-        glow.strength.value = TONE.value ? newStrength : strength;
+        glow.strength.value = TONE.value ? eyes ? GPU_POST.eyes.bloom : newStrength : strength;
         glow.threshold.value = TONE.value ? newThreshold : threshold;
       };
       glow.setResolutionScale(scale);
@@ -221,10 +228,10 @@ export function createGpuWall(renderer: THREE.WebGPURenderer, scene: THREE.Scene
     // Tone mapping here, not RenderPipeline's own step: AgX at the reference's exposure in acts 1-2, ACES as before in
     // act 3 (tone.ts does the same on WebGL). Both are in the shader, a uniform picks.
     const light: AnyNode = (vec4 as AnyNode)(result).toVar();
-    const shown: AnyNode = (mix as AnyNode)(acesFilmicToneMapping(light.rgb, float(1)), agxToneMapping(light.rgb, float(EXPOSURE)), newLook);
+    const shown: AnyNode = (mix as AnyNode)(eyes ? light.rgb.clamp() : acesFilmicToneMapping(light.rgb, float(1)), agxToneMapping(light.rgb, float(EXPOSURE)), newLook);
     const seen: AnyNode = (vec4 as AnyNode)(shown, 1).renderOutput(THREE.NoToneMapping, THREE.SRGBColorSpace).toVar();
     const grain: AnyNode = (rand as AnyNode)(uv().add(fract(time.mul(7.3)))).sub(.5).mul(GPU_POST.grain).mul(newLook).mul(grade);
-    screenPipeline = new THREE.RenderPipeline(renderer, (vec4 as AnyNode)(seen.rgb.add(grain), 1));
+    screenPipeline = new THREE.RenderPipeline(renderer, (vec4 as AnyNode)(eyes ? eyes.over(seen.rgb) : seen.rgb.add(grain), 1));
     screenPipeline.outputColorTransform = false;
   }
   /** `solo`: only this feed is on the screen; the others keep their pictures. */
@@ -232,8 +239,8 @@ export function createGpuWall(renderer: THREE.WebGPURenderer, scene: THREE.Scene
     const fx = effectsOf(quality.name, location.search);
     const rebuild = !effects || JSON.stringify(fx) !== JSON.stringify(effects);
     effects = fx;
-    sharpen.value = fx.taa ? GPU_POST.sharpen : 0;
-    grade.value = fx.grade ? 1 : 0;
+    sharpen.value = fx.taa ? eyes ? GPU_POST.eyes.sharpen : GPU_POST.sharpen : 0;
+    grade.value = fx.grade && !eyes ? 1 : 0;
     screen.right = width;
     screen.top = height;
     screen.updateProjectionMatrix();
@@ -273,6 +280,7 @@ export function createGpuWall(renderer: THREE.WebGPURenderer, scene: THREE.Scene
    *  (world.prepare) and keeps the animation loop paused: the pass binds its target and outputs on the renderer
    *  across the awaits. */
   async function warm() {
+    if (freed) return;
     const culled: THREE.Object3D[] = [];
     scene.traverse((o) => { if (o.frustumCulled) { culled.push(o); o.frustumCulled = false; } });
     const p = pass(scene, feeds[0].camera);
@@ -315,5 +323,8 @@ export function createGpuWall(renderer: THREE.WebGPURenderer, scene: THREE.Scene
     quad.dispose();
   }
 
-  return { configure, draw, present, warm, dispose };
+  /** A feed's depth, as its last drawing left it. */
+  const depth = (index: number): AnyNode => feeds[index].scenePass.getTextureNode('depth');
+
+  return { depth, configure, draw, present, warm, dispose };
 }

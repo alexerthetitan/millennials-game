@@ -105,11 +105,11 @@ function paint(dresser: Dresser, theme: 'home' | 'red', marks: readonly HomeMark
   const f = dresser.floor(theme), { blood, grime } = phone ? TONES.phone : TONES.tv;
   for (const { room, ...mark } of marks) {
     const red = /^blood|^soaked/.test(mark.id);
-    f.stain(room, { tint: red ? TONES.tint : undefined, ...mark, gain: red ? blood : grime, glow: red && mark.normal === UP ? TONES.glow : undefined });
+    f.stain(room, { tint: red ? TONES.tint : undefined, ...mark, gain: red ? blood : grime, glow: red && mark.normal === UP && !phone ? TONES.glow : undefined });
   }
 }
 export const home = (dresser: Dresser, phone: boolean) => paint(dresser, 'home', HOME_MARKS, phone);
 export function redRoom(dresser: Dresser, phone: boolean) {
   paint(dresser, 'red', RED_MARKS, phone);
-  for (const piece of RED_SET) dresser.floor('red').gore(piece, phone ? TONES.phone.blood : TONES.tv.blood, TONES.glow);
+  for (const piece of RED_SET) dresser.floor('red').gore(piece, phone ? TONES.phone.blood : TONES.tv.blood, phone ? 0 : TONES.glow);
 }

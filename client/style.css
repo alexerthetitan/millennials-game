@@ -74,6 +74,8 @@ body.in-game {
   --edge: 4.5cqh;
 }
 .play canvas { display: block; width: 100%; height: 100% }
+/* M-062, a laptop: the hand's clear canvas over the flat's. */
+.play.two > canvas { position: absolute; inset: 0 }
 .play button { font: inherit; background: #142438dc; border: 2px solid #fff9; box-shadow: none; border-radius: 2em; padding: .8em 1em }
 .play button:disabled { opacity: .7 }
 .location { position: absolute; top: calc(var(--edge) + var(--top)); left: calc(var(--edge) + var(--left)); display: flex; align-items: center; gap: .75em; padding: .32em 1em .32em .32em; background: #122335de; border-radius: 2em; pointer-events: none }

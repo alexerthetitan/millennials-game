@@ -62,8 +62,8 @@ export function itemModel(kind: ItemKind, least = .16, most = .42): THREE.Object
 
 /** The bag's icons: each model drawn once, three-quarter view from above, on a clear background (data URLs). One
  *  small throwaway WebGL context does it and is let go at once. */
-export function itemIcons(size = 128) {
-  icons ??= loadItems().then(async (found) => {
+export function itemIcons(profile: 'tv' | 'phone' = 'phone', size = 128) {
+  icons ??= loadItems(profile).then(async (found) => {
     await Promise.race([folded, new Promise((done) => setTimeout(done, FOLDED_WAIT_MS))]);
     const out = new Map<ItemKind, string>();
     if (!found) return out;

@@ -26,7 +26,12 @@ export const PERSON = {
   /** How steeply the key light comes down (1: from right above) where its shadow begins and where it is whole: at the
    *  edge of its cone nobody knows what is in shadow, and a hard line ran across a face. */
   cone: [.47, .7],
+  /** M-062: how much of the studio's reflections a player sees on the others. On the TV's small tiles they round a body off; at arm's
+   *  length they lay a grey veil over black cloth and faces. */
+  near: .2,
 } as const;
+/** The studio's reflections on people on this page: 1 on the TV. */
+export const STUDIO_ON = { value: 1 };
 
 /** M-033, act 3: the possessed Sebi. `map`: his blood in his own texture layout; `part`: where a material finds its share
  *  of it, and whether it is skin. A layer over his approved maps, worked in the shader by SOAKED_NOW, so it comes with the flip. */
@@ -41,7 +46,7 @@ export const SOAKED = {
   shine: .4,
 } as const;
 
-/** The WebGPU wall's node material for a person (host/gpu/person.ts); set before any model loads. */
+/** The WebGPU wall's node material for a person (shared/gpu/person.ts); set before any model loads. */
 export type PersonKit = (source: THREE.MeshStandardMaterial, light: Standing, soaked?: Soaked) => THREE.MeshStandardMaterial;
 let kit: PersonKit | undefined;
 export function usePersonKit(it: PersonKit | undefined) { kit = it; }
@@ -72,6 +77,7 @@ const PARS = /* glsl */`
 uniform vec3 bodyRest[ 9 ];
 uniform vec3 bodyLamp[ 9 ];
 uniform float newLook;
+uniform float studioOn;
 vec3 bodyLight( const in vec3 c[ 9 ], const in vec3 n, const in vec3 k1, const in vec3 k2 ) {
 	return max( c[ 0 ] + k1 * ( c[ 1 ] * n.x + c[ 2 ] * n.y + c[ 3 ] * n.z )
 		+ k2 * ( c[ 4 ] * n.x * n.y + c[ 5 ] * n.y * n.z + c[ 6 ] * ( 3.0 * n.y * n.y - 1.0 ) + c[ 7 ] * n.x * n.z + c[ 8 ] * ( n.x * n.x - n.z * n.z ) ), vec3( 0.0 ) );
@@ -87,7 +93,7 @@ float skinOf( const in vec3 c ) {
 function patch(material: THREE.MeshStandardMaterial, light: Standing, soaked?: Soaked) {
   const part = soaked?.part(material.name);
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, { bodyRest: { value: light.rest }, bodyLamp: { value: light.lamp }, newLook: TONE });
+    Object.assign(shader.uniforms, { bodyRest: { value: light.rest }, bodyLamp: { value: light.lamp }, newLook: TONE, studioOn: STUDIO_ON });
     shader.vertexShader = personVertex(shader.vertexShader);
     shader.fragmentShader = personShader(shader.fragmentShader);
     if (!part) return;
@@ -163,7 +169,7 @@ export function personShader(fragment: string) {
 	float rim = pow( 1.0 - saturate( dot( geometryNormal, geometryViewDir ) ), 4.0 );
 	reflectedLight.indirectSpecular += onBody * newLook * rim * mix( ${f(PERSON.sheen.cloth)}, ${f(PERSON.sheen.skin)}, skin );
 	// The TV's studio reflections, as bright as the room.
-	float roomLevel = mix( 1.0, min( 1.0, dot( bodyRest[ 0 ] + bodyLamp[ 0 ], vec3( 1.2 ) ) ), newLook );`);
+	float roomLevel = mix( 1.0, min( 1.0, dot( bodyRest[ 0 ] + bodyLamp[ 0 ], vec3( 1.2 ) ) ) * studioOn, newLook );`);
   const map = 'texture2D( map, vMapUv )', mapped = THREE.ShaderChunk.map_fragment.replace(map, `texture2D( map, vMapUv, newLook * ${f(PERSON.mips)} )`);
   if (!THREE.ShaderChunk.map_fragment.includes(map)) throw new Error('person: three changed its map chunk');
   return fragment

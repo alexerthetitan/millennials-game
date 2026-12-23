@@ -87,6 +87,9 @@ export const CAMERA_LOOK: RoomLook = { curve: .75, gain: .9, tint: '#e2eaff' };
 /** Fill light for what is not baked (actors, door leaves): phones' hemisphere + sun, the TV's studio environment.
  *  Before M-025: hemisphere 1.95, sun 1.65, environment 1. */
 export const AMBIENT = { sky: .8, sun: 1.25, environment: .7, horrorEnvironment: .1 } as const;
+/** M-062: the studio in act 3 on a laptop player's page, which has the phones' sun and sky for people and things: next to none,
+ *  so nobody sees further there than on a phone. */
+export const NIGHT_STUDIO = .01;
 
 /** M-040: the same for the new picture, matched to the people in the reference pictures (they stand in the living
  *  room's light). `key`: how much of the key light's strength (keylight.ts) the people get. */
