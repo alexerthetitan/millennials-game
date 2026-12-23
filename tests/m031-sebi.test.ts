@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync, statSync } from 'node:fs';
 import { CLIP_INFO, evalPlan, planLine } from '../shared/sebi/talk.ts';
+import { PARTS } from '../shared/sebi/rig.ts';
 import { LINE_SECONDS, lineSeconds } from '../shared/voice-lines.ts';
 
 // M-031: Sebi's final model. The talk director's plan, the packed lip sync and the packed files.
@@ -70,13 +71,19 @@ test('M-070: the packed model is whole and within its budget, the possessed maps
     assert.ok(size < limit * 1e6, `${profile}: ${(size / 1e6).toFixed(2)} MB`);
     const json = JSON.parse(glb.toString('utf8', 20, 20 + glb.readUInt32LE(12))) as {
       accessors: { count: number }[]; animations: unknown[]; skins: { joints: number[] }[];
-      meshes: { primitives: { indices: number; targets?: unknown[] }[]; extras?: { targetNames?: string[] } }[];
+      materials: { name: string }[];
+      meshes: { primitives: { indices: number; material: number; targets?: unknown[] }[]; extras?: { targetNames?: string[] } }[];
     };
     // Never simplified or welded; every clip, bone and morph target of the export is there.
     assert.equal(json.meshes.flatMap((m) => m.primitives).reduce((sum, p) => sum + json.accessors[p.indices].count / 3, 0), triangles, profile);
     assert.equal(json.animations.length, 47);
     assert.equal(json.skins[0].joints.length, 63);
     for (const mesh of json.meshes) assert.equal(mesh.primitives[0].targets?.length ?? 0, mesh.extras?.targetNames?.length ?? 0);
+    // Every material has its place in the rig's table, and only the face's own take the face's shapes.
+    assert.deepEqual(json.materials.map((m) => m.name).sort(), Object.keys(PARTS).sort(), profile);
+    for (const mesh of json.meshes) for (const name of mesh.extras?.targetNames ?? []) {
+      assert.equal(!!PARTS[json.materials[mesh.primitives[0].material].name].face, !/^(knee|hip|sh|el|sp|up)_/.test(name), `${profile} ${name}`);
+    }
     const names = new Set(json.meshes.flatMap((m) => m.extras?.targetNames ?? []));
     for (const name of ['viseme_A', 'viseme_H', 'blink_L', 'blink_R', 'horror_stare', 'brows_angry', 'frown', 'eyes_wide', 'snarl', 'up_L', 'sh_R6', 'el_L2', 'hip_R4', 'knee_L0', 'sp_tr']) assert.ok(names.has(name), `${profile} ${name}`);
   }

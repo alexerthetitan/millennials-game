@@ -51,7 +51,7 @@ const SKIN_LIFT = 5;
 interface Part { map?: PossessedMap; skin?: true; face?: true; inside?: true }
 const POSSESSED = ['body', 'head', 'face', 'forearm', 'hands', 'eyes', 'mouth', 'glow'] as const;
 type PossessedMap = typeof POSSESSED[number];
-const PARTS: Record<string, Part> = {
+export const PARTS: Record<string, Part> = {
   M12_Linen_Body: { map: 'body' },
   SV3_Head: { map: 'head', skin: true },
   SV3_Face: { map: 'face', skin: true, face: true },
@@ -136,10 +136,15 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   root.add(model);
   const meshes: THREE.SkinnedMesh[] = [];
   const bones: Record<string, THREE.Bone> = {};
+  const worn = new Set<THREE.Material>();
   model.traverse((o) => {
     const mesh = o as THREE.SkinnedMesh;
     if (mesh.isMesh) {
+      // The shirt, shorts and legs share a material but not the number of shapes: WebGL would look its shader up again at
+      // each of the three, every frame. One each (the pictures stay shared).
+      if (worn.has(mesh.material as THREE.Material)) mesh.material = (mesh.material as THREE.Material).clone();
       const material = mesh.material as THREE.MeshStandardMaterial;
+      worn.add(material);
       const part = PARTS[material.name];
       if (!part) console.warn(`sebi: a material nobody knows, ${material.name}`);
       mesh.castShadow = !part?.inside;

@@ -65,3 +65,24 @@ test('M-070: the same folds whichever way he stands, in every clip, on both mode
     }
   }
 });
+
+// Read off the export's own driver.js on the phone model.
+const REFERENCE = {
+  MxArgue2: { at: 10.4, shapes: { knee_L0: .842, knee_R0: .883, el_L1: .774, el_L2: .226, el_R1: .143, el_R2: .857, hip_L0: .308, hip_L3: -.25, hip_R3: .234, sp_f: .436, sp_r: .272, sp_tl: .369, up_L: 1, up_R: 1 },
+    bones: { LeftLowerArmTwist: [0, -.364, 0, .931], RightLowerArmTwist: [0, .347, 0, .938], RightLowerArmTwist2: [0, .651, 0, .759], LeftUpperLegTwist: [-.996, -.028, -.029, -.075] } },
+  Run: { at: .25, shapes: { knee_L1: .944, knee_R0: .751, sh_L1: .424, sh_L4: .757, sh_R2: .472, el_L1: .984, el_R0: .74, hip_L4: .291, hip_R0: .836, sp_f: .602, sp_r: .161, sp_tr: 1.2, up_R: .39 },
+    bones: { LeftLowerArmTwist: [0, -.161, 0, .987], RightLowerArmTwist: [0, .137, 0, .991], RightLowerArmTwist2: [0, .271, 0, .963], LeftUpperLegTwist: [-.996, -.085, -.031, .015] } },
+};
+test('M-070: the same folds and twists as the export\'s driver', async () => {
+  for (const [name, { at, shapes: folds, bones }] of Object.entries(REFERENCE)) {
+    const { scene, animations } = await load('phone'), settle = createDriver(scene), mixer = new THREE.AnimationMixer(scene);
+    mixer.clipAction(animations.find((c) => c.name === name)!).play();
+    mixer.update(at);
+    settle();
+    const got = shapes(scene);
+    for (const [shape, value] of Object.entries(folds)) assert.ok(Math.abs(got.get(shape)! - value) < .002, `${name} ${shape} ${got.get(shape)}`);
+    for (const [bone, value] of Object.entries(bones)) {
+      scene.getObjectByName(bone)!.quaternion.toArray().forEach((q, i) => assert.ok(Math.abs(q - value[i]) < .002, `${name} ${bone}`));
+    }
+  }
+});
