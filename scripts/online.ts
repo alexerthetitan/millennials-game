@@ -22,6 +22,9 @@ function stop(code: number, why?: string) {
   // cloudflared would let open connections run on for 30 seconds: the link closes with the game.
   setTimeout(() => { for (const child of children) child.kill('SIGKILL'); process.exit(code); }, 1000);
 }
+// Whatever a stranger's request may break: the evening goes on. Before the start it is the end, and nothing stays behind.
+let started = false;
+process.on('uncaughtException', (error) => { if (started) console.error(error); else stop(1, String(error.stack ?? error)); });
 process.on('SIGINT', () => stop(0));
 process.on('SIGTERM', () => stop(0));
 process.on('SIGHUP', () => stop(0));
@@ -46,7 +49,7 @@ function tunnel(): Promise<string> {
       log.write(chunk);
       if (said.length > 200_000) return;
       said += chunk;
-      url ||= /https:\/\/[a-z0-9-]+\.trycloudflare\.com/.exec(said)?.[0] ?? '';
+      url ||= /https:\/\/(?!api\.)[a-z0-9-]+\.trycloudflare\.com/.exec(said)?.[0] ?? '';
       if (url && said.includes('Registered tunnel connection')) resolve(url + '/');
     };
     child.stdout.on('data', hear);
@@ -103,6 +106,7 @@ try {
     { stdio: 'inherit', env: { ...process.env, ONLINE_URL: url, SERVER_PORT: String(ports.server), TV_PORT: String(ports.tv) } });
   children.push(game);
   game.on('exit', (code) => stop(code ?? 1, 'The game server has stopped.'));
+  started = true;
   console.log(`\nTV, on this computer    http://localhost:${ports.tv}/\nLink for your friends   ${url}\nKeep this window open. Ctrl+C ends the game and closes the link.`);
 } catch (error) {
   stop(1, error instanceof Error ? error.message : String(error));

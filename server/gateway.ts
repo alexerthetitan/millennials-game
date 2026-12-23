@@ -60,7 +60,8 @@ export async function pack(files: Map<string, Served>, cache: string) {
 
 /** The headers for the game server: the page's address is always the phone's, whatever the request claims. */
 export function passedOn(headers: IncomingHttpHeaders, remote: string): IncomingHttpHeaders {
-  const { [REMOTE]: _claimed, ...rest } = headers;
+  // A `trailer` header makes Node throw while it passes the request on.
+  const { [REMOTE]: _claimed, trailer: _trailer, ...rest } = headers;
   // Cloudflare's own header first; the other tunnels append the address they saw to x-forwarded-for.
   const seen = [headers['cf-connecting-ip'], headers['x-forwarded-for']].flat().find(Boolean)?.split(',').at(-1)?.trim();
   return { ...rest, origin: 'http://online:5174', [REMOTE]: (seen || remote).slice(0, 64) };
@@ -78,6 +79,7 @@ export function gateway(files: Map<string, Served>, gamePort: number): Server {
     if (isGame(req.url)) {
       const passed = request({ host: '127.0.0.1', port: gamePort, method: req.method, path: req.url, headers: passedOn(req.headers, remote(req)) }, (reply) => {
         res.writeHead(reply.statusCode ?? 502, reply.headers);
+        reply.on('close', () => { if (!reply.complete) res.destroy(); });
         reply.pipe(res);
       });
       passed.on('error', () => { if (!res.headersSent) res.writeHead(502); res.end(); });

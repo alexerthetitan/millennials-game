@@ -15,6 +15,9 @@ interface Peer {
 /** socket.io's heartbeat (index.ts): a phone that says nothing for `pingTimeout` ms after a ping is gone. */
 export const HEARTBEAT = { pingInterval: 10_000, pingTimeout: 20_000 } as const;
 
+/** Wrong room codes one address may send through the link in an evening (M-082). */
+export const WRONG_CODES = 40;
+
 export interface Hub {
   on(event: 'connection', handle: (peer: Peer) => void): void;
   to(channel: string): Pick<Peer, 'emit'>;
@@ -84,6 +87,8 @@ export function bind(io: Hub, room: Room, url: string, qr: string,
   // M-082: a friend at home comes through the gateway on this machine, so their own address counts, not its.
   const who = (peer: Peer) => peer.handshake.headers[REMOTE] ? 'online ' + String(peer.handshake.headers[REMOTE]) + '|' + (peer.handshake.headers['user-agent'] ?? '') : peer.handshake.address === undefined ? peer.id
     : peer.handshake.address.replace(/^::ffff:/, '').replace(/^::1$/, '127.0.0.1') + '|' + (peer.handshake.headers['user-agent'] ?? '');
+  // M-082: wrong codes of each address that comes through the link. Four letters are guessed in seconds without a limit.
+  const guesses = new Map<string, number>();
   io.on('connection', (page) => {
     // Every message of this page through attempt(); a reply it waits for comes in any case.
     const peer: Pick<Peer, 'id' | 'handshake' | 'on' | 'emit' | 'join'> = {
@@ -140,7 +145,10 @@ export function bind(io: Hub, room: Room, url: string, qr: string,
     peer.on('join', (code, token, reply) => {
       if (typeof reply !== 'function') return;
       if ([...hosts.values()].includes(who(peer))) { reply({ ok: false, error: 'host' }); return; }
+      const remote = peer.handshake.headers[REMOTE] && String(peer.handshake.headers[REMOTE]), tries = remote ? guesses.get(remote) ?? 0 : 0;
+      if (tries >= WRONG_CODES) { reply({ ok: false, error: 'wrongCode' }); return; }
       const result = room.join(peer.id, code, token);
+      if (remote && !result.ok && result.error === 'wrongCode') guesses.set(remote, tries + 1);
       if (result.ok) {
         peer.join('public');
         // Nothing sent yet on this connection: a phone that slept through the end of its lecture still shows the

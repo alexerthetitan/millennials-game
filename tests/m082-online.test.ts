@@ -7,7 +7,7 @@ import { connect, type AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gateway, pack, pageFiles, passedOn, REMOTE } from '../server/gateway.ts';
-import { bind, type Hub } from '../server/bind.ts';
+import { bind, WRONG_CODES, type Hub } from '../server/bind.ts';
 import { Room } from '../server/room.ts';
 
 const open = async (server: Server) => { server.listen(0, '127.0.0.1'); await once(server, 'listening'); return (server.address() as AddressInfo).port; };
@@ -41,6 +41,9 @@ test('M-082: the link serves the built page and the game connection, nothing els
     for (const path of ['/secret.json', '/../secret.json', '/%2e%2e/secret.json', '/assets/a.js.map', '/assets', '/__dev/layout', '/socket.io/../secret.json', '//secret.json'])
       assert.match(await raw(`GET ${path} HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n`), /^HTTP\/1.1 404 /, path);
     assert.equal(heard.length, 0);
+    // This one ended the whole program (the review).
+    await raw('GET /socket.io/?EIO=4 HTTP/1.1\r\nHost: x\r\nTrailer: X\r\nConnection: close\r\n\r\n');
+    assert.equal(heard.splice(0).length, 1);
     // Posing as the TV: the game hears a phone all the same.
     await fetch(at + '/socket.io/?EIO=4', { headers: { origin: 'http://x:5173', [REMOTE]: '' } });
     await raw('GET /socket.io/?EIO=4&transport=websocket HTTP/1.1\r\nHost: x\r\nOrigin: http://x:5173\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\r\n');
@@ -69,4 +72,9 @@ test('M-082: a player who comes through the link is never the TV, and may use th
   let result: unknown;
   friend.heard.get('join')!(...(['ABCD', null, (reply: unknown) => { result = reply; }] as never[]));
   assert.equal((result as { ok: boolean }).ok, true);
+  // Guessing the code: after so many wrong ones the right one does not help either; somebody else still gets in.
+  const guess = (id: string, address: string, code: string) => { page(id, passedOn({ 'cf-connecting-ip': address }, '')).heard.get('join')!(...([code, null, (reply: unknown) => { result = reply; }] as never[])); return (result as { ok: boolean }).ok; };
+  for (let i = 0; i < WRONG_CODES; i++) assert.equal(guess('g' + i, '6.6.6.6', 'WXYZ'), false);
+  assert.equal(guess('last', '6.6.6.6', 'ABCD'), false);
+  assert.equal(guess('other', '7.7.7.7', 'ABCD'), true);
 });
