@@ -7,8 +7,11 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { HANDS, MOVE_FILES, relaxHands, withMoves, type Mover } from '../shared/characters/moves.ts';
 import { CHARACTERS } from '../shared/constants.ts';
+import { Room } from '../server/room.ts';
 import { actTicks } from '../shared/players/acts.ts';
 import { chooseGait, createHabit, doing, isChased, pace, RUN_FROM, type Gait } from '../shared/players/moves.ts';
+import { PLAYER_MODELS } from '../shared/players/models.ts';
+import { createRig, type PlayerLook } from '../shared/players/rig.ts';
 import type { Player, SebiSnapshot, Snapshot } from '../shared/protocol.ts';
 
 const FINGER = /(Index|Middle|Ring|Little|Thumb)(Proximal|Intermediate|Distal)\./;
@@ -118,4 +121,52 @@ test('M-067: scared only from 16 °C on, standing free, with him hunting close b
   assert.equal(scared({}, 3, 2), false);
   assert.equal(scared({}, 3, 3, 'calm'), false);
   for (const more of [{ hidden: 'bed' }, { carrying: 'thermostat' }, { held: 'ear' }] as Partial<Player>[]) assert.equal(scared(more), false);
+});
+
+/** The packed model without its pictures: Node has nothing to draw them with. */
+async function model(who: 'klax') {
+  const bytes = readFileSync(new URL(PLAYER_MODELS[who].phone)), length = bytes.readUInt32LE(12), json = JSON.parse(bytes.toString('utf8', 20, 20 + length));
+  delete json.images; delete json.textures;
+  json.materials = json.materials.map(({ name }: { name: string }) => ({ name }));
+  for (const key of ['extensionsUsed', 'extensionsRequired']) json[key] = json[key].filter((name: string) => name !== 'KHR_texture_basisu');
+  const body = Buffer.from(JSON.stringify(json)), text = Buffer.concat([body, Buffer.alloc(-body.length & 3, ' ')]);
+  const out = Buffer.concat([bytes.subarray(0, 20), text, bytes.subarray(20 + length)]);
+  out.writeUInt32LE(out.length, 8);
+  out.writeUInt32LE(text.length, 12);
+  return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(out.buffer.slice(out.byteOffset, out.byteOffset + out.length) as ArrayBuffer, '');
+}
+
+test('M-067: a first frame without time does not leave them in the rest pose, and a gesture done again starts again', async () => {
+  const { gltf } = await clips('klax'), body = await model('klax');
+  const pose = (first: number) => {
+    const rig = createRig('klax', body.scene.clone(true), body.animations, gltf.animations), arm = rig.root.getObjectByName('LeftUpperArm')!, rest = arm.quaternion.clone();
+    const look = (more: object): PlayerLook => ({ speed: 0, turn: 0, back: false, doing: { mood: 'still', base: 'Idle01', carry: false, reach: false, ear: false, chased: false, scared: false, ...more } }) as unknown as PlayerLook;
+    let now = 1000;
+    const step = (dt: number, more: object) => rig.update(dt, look(more), now += dt * 1000);
+    step(first, { scared: true });
+    for (let i = 0; i < 60; i++) step(1 / 60, { scared: true });
+    return { arm, rest, step, state: () => rig.state };
+  };
+  const cold = pose(0), warm = pose(1 / 60);
+  assert.equal(cold.state().weights.Scared, 1);
+  assert.ok(cold.arm.quaternion.angleTo(cold.rest) > .3, 'in the rest pose');
+  assert.ok(cold.arm.quaternion.angleTo(warm.arm.quaternion) < .1);
+  const act = (key: string, t: number) => ({ act: { clip: 'PickUp', key, rate: 1, t } });
+  const once = () => { const at: THREE.Quaternion[] = []; for (let i = 0; i < 40; i++) { warm.step(1 / 60, act(once.key, i / 60)); at.push(warm.arm.quaternion.clone()); } return at; };
+  once.key = 'pick1';
+  once();
+  once.key = 'pick2';
+  const second = once();
+  assert.ok(second[39].angleTo(second[8]) > .05, 'it stands still at its end');
+});
+
+test('M-067: a new round forgets what the hands did in the last one', () => {
+  const room = new Room('ABCD');
+  room.join('a', 'ABCD'); room.pick('a', 'alex'); room.join('b', 'ABCD'); room.pick('b', 'rada');
+  const inside = room as unknown as { phase: string; sessions: Map<string, { act?: unknown }> };
+  room.start();
+  for (const session of inside.sessions.values()) session.act = { do: 'open', tick: 6000 };
+  inside.phase = 'lobby';
+  room.start();
+  assert.ok([...inside.sessions.values()].every((session) => session.act === undefined));
 });

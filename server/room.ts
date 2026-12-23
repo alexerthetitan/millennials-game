@@ -446,7 +446,7 @@ export class Room {
       session.input = undefined;
       session.ack = undefined;
       session.hidden = session.slipped = session.sweaterUntil = session.carrying = session.ghost = session.knockAt = session.pingAt = session.helpedAt = session.exiting = undefined;
-      session.valve = session.quietUntil = session.page = session.nextPage = session.slapAt = session.slappedAt = undefined;
+      session.valve = session.quietUntil = session.page = session.nextPage = session.slapAt = session.slappedAt = session.act = undefined;
       session.items = [];
       session.hints = undefined;
       // A spawn a moved piece of furniture now covers (M-025 layout) gives way to the nearest free floor.
@@ -999,7 +999,10 @@ export class Room {
     for (const character of this.sebi?.takeCaught() ?? []) {
       this.catches.set(character, (this.catches.get(character) ?? 0) + 1);
       // M-067: his face there, or he himself: not his attack over it.
-      if (this.round.act === 3 && this.scares.caught(character, this.sebi?.dooming === character || released.some((r) => r.character === character && r.outcome === 'ghost'), this.stage())) this.sebi?.spareStrike();
+      if (this.round.act === 3 && this.scares.caught(character, this.sebi?.dooming === character || released.some((r) => r.character === character && r.outcome === 'ghost'), this.stage())) {
+        this.sebi?.spareStrike();
+        released.push(...this.sebi?.takeReleased() ?? []);
+      }
     }
     if (this.sebi && this.ejects) {
       const stage = this.stage();

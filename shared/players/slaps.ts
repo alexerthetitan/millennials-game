@@ -60,6 +60,8 @@ export const pullClip = (who: Character) => `Pull_${who[0].toUpperCase()}${who.s
 const MORE = /^(Pull|Scratch$|SlipFallGetUp$)/;
 const catches = async (who: Catcher): Promise<SlapClips> => {
   const [slap, moves] = await Promise.all([fetchClips(CATCH_FILES[who]), moveClips(who)]);
+  // His attacks hold them both for a second: without them nothing would show.
+  if (who === 'sebi' && !moves.some((clip) => clip.name === SCRATCH_CLIP)) throw new Error('no attack clips');
   return new Map([...slap, ...readClips(moves.filter((clip) => MORE.test(clip.name)))]);
 };
 

@@ -78,8 +78,8 @@ test('M-067: who has had Baia 2 is scratched, and is a ghost after it; a scare i
   const scare = setup();
   scare.caught();
   scare.sebi.spareStrike();
+  // In the same tick: the blood on their glass goes away when a snapshot says he does not hold them.
   assert.equal(scare.sebi.snapshot().slap, undefined);
-  scare.step();
   assert.equal(scare.sebi.slapping, undefined);
   assert.equal(scare.sebi.frozen(), 'alex');
 });
@@ -108,6 +108,17 @@ test('M-067: he falls where there is floor, never through a wall, and is up when
     for (let k = 0; k <= STRIKE_OUT; k++) s = t.step();
     assert.equal(s.slip, undefined);
   }
+});
+
+test('M-067: up again he goes on from where he is, not back to where he fell', () => {
+  const t = setup({ act: 1, from: { x: 6, z: 10 }, alexAt: { x: 1, z: 1 } });
+  Object.assign(t.sebi, { state: 'Routine', cycle: 'calm', pose: { x: 6, z: 10, yaw: 0 }, path: Array.from({ length: 30 }, (_, i) => ({ x: 6, z: 9.9 - i * .1 })) });
+  assert.ok(t.sebi.stun(ITEMS.slipTicks, 'slip'));
+  const { far, yaw } = t.sebi.snapshot().slip!;
+  assert.ok(far > .5 && Math.abs(yaw) < 1e-6, `${far} ${yaw}`);
+  let z = 10;
+  for (let i = 0; i < ITEMS.slipTicks + HZ; i++) { const s = t.step(); assert.ok(s.z <= z + 1e-6, `tick ${i}: ${z} to ${s.z}`); z = s.z; }
+  assert.ok(z < 10 - far - .3, String(z));
 });
 
 test('M-067: on the screens: both clips on one place, no jump into it or out of it', () => {

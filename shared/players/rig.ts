@@ -74,7 +74,8 @@ export function playerLoader(profile: PlayerProfile, renderer: THREE.WebGLRender
   };
 }
 
-function createRig(character: Character, model: THREE.Object3D, own: THREE.AnimationClip[], fresh: THREE.AnimationClip[]) {
+/** (Its own for the tests.) */
+export function createRig(character: Character, model: THREE.Object3D, own: THREE.AnimationClip[], fresh: THREE.AnimationClip[]) {
   const clips = withMoves(own, fresh);
   const root = new THREE.Group();
   root.name = 'player-model-' + character;
@@ -222,7 +223,8 @@ function createRig(character: Character, model: THREE.Object3D, own: THREE.Anima
       let short = 0;
       for (const [name, action] of actions) {
         let w = sum ? weights.get(name)! / sum : 0;
-        if (!w && action !== idle) { if (action.enabled && action.isScheduled()) action.stop(); continue; }
+        // (The one that just began has no weight yet when no time has passed: their first frame.)
+        if (!w && action !== idle && name !== playing) { if (action.enabled && action.isScheduled()) action.stop(); continue; }
         if (isStep(name)) {
           const at = pace(ground[name], pacing, name === 'WalkCarry' ? CARRY_MAX : SCALE.max);
           action.timeScale = at.scale * (look.back ? -1 : 1);
