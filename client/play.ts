@@ -16,6 +16,7 @@ import { pickedUse } from '../shared/level/picked.ts';
 import { createAnnouncer, playing } from '../shared/announce.ts';
 import { landing, maySlap, smacked } from '../shared/level/slap.ts';
 import { approachable, helpOf, helpReady, lockedDoor, outlineState, shapeKey, useLabel } from '../shared/highlight.ts';
+import { HEART, heartsOf } from '../shared/lives.ts';
 import { createWindowNews, currentGoal, lectureLine, radiatorCount, thermostatWarning, windowCount } from '../shared/goal.ts';
 import { targetShapes } from '../shared/level/blockout.ts';
 import { createOutline, createPeopleOutline, PEOPLE_LAYER } from './outline.ts';
@@ -113,6 +114,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   app.innerHTML = `<div class="play${desktop ? ' desktop' : ''}">
     <div class="vignette"></div><div id="chased" aria-hidden="true"></div><div id="dot" aria-hidden="true"></div>
     <div class="location" style="--mine:${COLORS[me]}"><span class="room"></span></div>
+    <div id="lives" role="img" hidden></div>
     <div id="look" aria-label="${controls.look}"></div>
     <div id="stick" aria-label="${controls.move}"><i></i><b class="run"></b></div>
     <div id="runhint" role="status" hidden>${goals.run}</div>
@@ -146,7 +148,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     </div>
   </div>`;
   const root = app.querySelector<HTMLElement>('.play')!;
-  const label = root.querySelector('.location .room')!;
+  const label = root.querySelector('.location .room')!, lives = root.querySelector<HTMLElement>('#lives')!;
+  let livesShown = '';
   const use = root.querySelector<HTMLButtonElement>('#use')!;
   const reading = root.querySelector('.temperature b')!;
   const sermon = lectureScreen(root, socket);
@@ -1016,12 +1019,12 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (carrying !== player.carrying) carry.hidden = (carrying = player.carrying) !== 'clothes';
     // M-051: while a floor's mini game runs its line stays, for ghosts too.
     const gone = !!player.ghost, goal: ReturnType<typeof currentGoal> = gone && !playing(state.stairs) ? { text: '' } : currentGoal(state, me);
-    tell('count', gone ? '' : radiatorCount(state));
-    tell('panes', gone ? '' : windowCount(state));
+    tell('count', gone ? '' : radiatorCount(state, me));
+    tell('panes', gone ? '' : windowCount(state, me));
     corner.panes.classList.toggle('open', !!state.windows.length);
     tell('alarm', gone ? '' : thermostatWarning(state));
     // A new goal, or its next step, is up for GOAL_MS in sight and then goes (the TV keeps it); a window that opens comes first.
-    const step = goal.text + '|' + (goal.also ?? ''), now = performance.now(), news = gone ? '' : windowNews(state);
+    const step = goal.text + '|' + (goal.also ?? ''), now = performance.now(), news = gone ? '' : windowNews(state, me);
     if (step !== stepSaid) { stepSaid = step; goalLeft = GOAL_MS; } else if (goalLeft > 0 && !news && corner.quest.checkVisibility({ visibilityProperty: true })) goalLeft -= Math.min(250, now - goalAt);
     goalAt = now;
     const up = !news && goalLeft > 0;
@@ -1097,6 +1100,19 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (root.classList.contains('horror') !== (state.act === 3)) root.classList.toggle('horror', state.act === 3);
     if (root.classList.contains('heating') !== state.heating) root.classList.toggle('heating', state.heating);
     if (ghost) hauntPanel(player, state);
+    // M-104: one heart goes, and it is seen going: the others are not drawn anew.
+    const hearts = heartsOf(player);
+    if (livesShown !== hearts.join()) {
+      livesShown = hearts.join();
+      if (lives.children.length !== hearts.length) lives.innerHTML = `<svg viewBox="0 0 24 24"><path d="${HEART}"/></svg>`.repeat(hearts.length);
+      hearts.forEach((heart, i) => {
+        const was = lives.children[i].getAttribute('class');
+        lives.children[i].setAttribute('class', heart === 'lost' && was ? was.startsWith('lost') ? was : 'lost gone' : heart);
+      });
+      lives.classList.toggle('last', player.lives?.now === 1);
+      lives.hidden = !hearts.length;
+      lives.setAttribute('aria-label', caught.lives(player.lives?.now ?? 0));
+    }
     if (!seat) local.reconcile(player, ghost ? outdoors(state) : state.closed, performance.now());
     const degrees = monitor.degrees(state.temperature);
     if (reading.textContent !== degrees) {

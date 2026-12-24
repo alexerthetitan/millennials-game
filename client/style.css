@@ -159,7 +159,7 @@ body.in-game {
 /* A dark layer, not a CSS filter on the WebGL canvas: a filtered full-screen canvas is costly on iPhones. */
 .play::before { content: ''; position: absolute; inset: 0; background: #050a12; opacity: 0; pointer-events: none }
 /* M-033 B: the scares. The picture narrows on his silent walk. */
-.play.omen-on :is(#dot, #hiding, #bag, #use, #stick, #tip, #corner, #runhint, #carry, #sweater, .temperature, .location, .helpbutton) { opacity: .06 }
+.play.omen-on :is(#dot, #hiding, #bag, #use, #stick, #tip, #corner, #lives, #runhint, #carry, #sweater, .temperature, .location, .helpbutton) { opacity: .06 }
 #omen, #omen i { position: absolute; inset: 0; pointer-events: none }
 #omen i { opacity: 0 }
 #omen .narrow { background: radial-gradient(ellipse 58% 74% at 50% 48%, transparent 30%, #000 100%); transition: opacity 1.6s }
@@ -202,6 +202,17 @@ body.in-game {
 #redbusy.info { background: #1d6b45f0 }
 /* M-074: a hiding place somebody is in, or that rests. */
 #redbusy.rest { background: #3a4150f0 }
+/* M-104: lives, from 16 °C on: under the room's name. A lost one bursts and leaves its mark; the last one beats. */
+#lives { position: absolute; left: calc(var(--edge) + var(--left) + .6cqh); top: calc(var(--edge) + var(--top) + 11.5cqh); z-index: 5; display: flex; gap: 1cqh; pointer-events: none; animation: lives-in .5s ease-out }
+#lives[hidden], .play.ghost #lives { display: none }
+#lives svg { transform-box: fill-box; transform-origin: center; width: 6cqh; height: 6cqh; overflow: visible; fill: #e3172d; stroke: #fff8df; stroke-width: 1.8; stroke-linejoin: round; filter: drop-shadow(0 .3cqh .5cqh #000a) }
+#lives .risk { fill: #e3172d55; stroke-dasharray: 3.2 2.6 }
+#lives .lost { fill: #0a1220aa; stroke: #fff8df66 }
+#lives .gone { animation: life-lost 1.1s ease-out }
+#lives.last .full { animation: heartbeat .9s ease-in-out infinite }
+@keyframes lives-in { from { transform: scale(1.6); opacity: 0 } }
+@keyframes life-lost { 0% { fill: #e3172d; stroke: #fff; transform: scale(1) } 25% { fill: #fff; transform: scale(1.7) rotate(-12deg) } 100% { transform: none } }
+@media (prefers-reduced-motion: reduce) { #lives, #lives * { animation: none !important } }
 #carry { position: absolute; left: 50%; top: calc(22.6cqh + var(--top)); transform: translateX(-50%); z-index: 5; padding: 1.2cqh 3cqh;
   border-radius: 4cqh; font-weight: 800; font-size: 3.2cqh; pointer-events: none; max-width: 30cqw; text-align: center; text-wrap: balance;
   background: #c3a0ffe6; color: #111e2c }
@@ -307,7 +318,7 @@ body.in-game {
 .play.horror #poll .faces button.mine, .play.horror .help-card :is(nav button.on, .help-stay) { background: #8f1420; color: var(--cream) }
 /* The ice counter in the red room, under the "?". */
 #ice { position: absolute; z-index: 5; pointer-events: none; font-weight: 800; background: var(--pane); color: var(--cream); border: 1px solid var(--line); box-shadow: var(--rim);
-  font-size: 4.4cqh; padding: 1.4cqh 3.2cqh; left: calc(var(--edge) + var(--left)); top: calc(var(--edge) + var(--top) + 14cqh); border-radius: 9em }
+  font-size: 4.4cqh; padding: 1.4cqh 3.2cqh; left: calc(var(--edge) + var(--left)); top: calc(var(--edge) + var(--top) + 20cqh); border-radius: 9em }
 
 /* ───── Laptop and PC players (M-023) ─────
    The same HUD; key hints take the place of the joystick and the USE button keeps its label with its key. */

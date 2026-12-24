@@ -1,6 +1,6 @@
 import type { UseKind } from '../protocol.ts';
 import { EYE_HEIGHT, HEAT, HIDE, ITEMS, LECTURE, LURE, REDROOM, ROUND, SEBI_TV, STAIRS } from '../constants.ts';
-import { ANOMALIES, TOP, VISITORS } from './stairs.ts';
+import { ANOMALIES, atHome, TOP, VISITORS } from './stairs.ts';
 import { LIFT, LIFT_SCENE, talkPoint } from '../adita/story.ts';
 import { BALCONY, CLOTHES_FROM, DOOR_ROOMS, doors, FRONT_OPEN, NO_BALCONY, NO_DOORS, fromRed, frontDoor, landingWalls, onStairs, stairPoints, furniture, heaters, inRed, landmarks, mounts, RED, roomAt, rooms, SEBI_SCREEN, taps, toRed, walls, windows,
   type Point, type Rect, type RoomId } from './apartment.ts';
@@ -472,7 +472,8 @@ export function targetsInView(pos: Point, yaw: number, scene: Scene = {}) {
     consider('talk', 'sebi', scene.sebi.x, scene.sebi.z, .6, Math.PI * .12);
   }
   const open = windowInReach(pos, scene.windows);
-  const heater = heaterInReach(pos);
+  // M-104: only our own flat's radiators count; on the neighbours' floors they are furniture.
+  const heater = atHome(stairs?.floor, pos) ? heaterInReach(pos) : undefined;
   if (heater && !scene.carrying && !scene.heat?.open.includes(heater.room)) {
     const b = heater.box;
     // An open window wins over the radiator under it (they share the wall, so their scores tie, and a tap on a

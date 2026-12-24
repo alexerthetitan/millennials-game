@@ -1,3 +1,4 @@
+import { HEART, heartsOf, type Heart } from '../shared/lives.ts';
 import { HOME, TOP } from '../shared/level/stairs.ts';
 import { darkRooms } from '../shared/level/plush.ts';
 import { COLORS, HZ, NOTEBOOK, REDROOM, ROUND, type Character } from '../shared/constants.ts';
@@ -20,6 +21,7 @@ const navy = '#111e2c';
 const mint = '#76e2c2';
 /** Act 3's cream, on dark red glass. */
 const bone = '#f0e6d4';
+const heart = new Path2D(HEART);
 const drip = new Path2D('M2 0h22c-3 1-4 3-4 7 0 3-1 4-2 4s-2-1-2-4-1-4-3-4-3 3-3 9c0 5-1 8-2.5 8S5 17 5 11 5 1 2 0z');
 
 export function createOverlay(canvas: HTMLCanvasElement) {
@@ -293,6 +295,22 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     ctx.restore();
   }
 
+  /** M-104: one of a player's lives, over their face. */
+  function life(x: number, y: number, scale: number, state: Heart) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    ctx.translate(-12, -12);
+    ctx.lineWidth = 3;
+    ctx.lineJoin = 'round';
+    ctx.fillStyle = state === 'full' ? '#ff2a40' : state === 'risk' ? '#ff2a4055' : '#0a1220cc';
+    ctx.strokeStyle = state === 'lost' ? '#fff8df80' : '#fff8df';
+    if (state === 'risk') ctx.setLineDash([4, 3]);
+    ctx.fill(heart);
+    ctx.stroke(heart);
+    ctx.restore();
+  }
+
   /** M-035: the colour of everyone this camera shows, as a strip along its top, shared out between them. */
   function strip(list: Character[], away: Set<Character>, w: number) {
     const part = (w - 7 + 5) / list.length;
@@ -305,7 +323,7 @@ export function createOverlay(canvas: HTMLCanvasElement) {
   }
   /** M-041: their faces, each round on its player's colour, in one row bottom left: smaller from three on. No names.
    *  A hidden one is dimmed with a closed eye. Returns the height the row takes. */
-  function occupants(list: Character[], hiding: Set<Character>, away: Set<Character>, h: number) {
+  function occupants(list: Character[], hiding: Set<Character>, away: Set<Character>, h: number, lives: Map<Character, Heart[]>) {
     const size = list.length > 2 ? 37 : 55, y = h - 15 - size;
     list.forEach((id, i) => {
       const x = 15 + i * (size + 7), hidden = hiding.has(id);
@@ -316,8 +334,10 @@ export function createOverlay(canvas: HTMLCanvasElement) {
       if (art) ctx.drawImage(art, x + rim, y + rim, size - 2 * rim, size - 2 * rim);
       ctx.globalAlpha = 1;
       if (hidden) closedEye(x + size * .8, y + size * .8, size / 55);
+      const own = lives.get(id) ?? [];
+      own.forEach((one, k) => life(x + size / 2 + (k - (own.length - 1) / 2) * (size + 4) / own.length, y - 11, (size + 4) / own.length / 24, one));
     });
-    return list.length && size + 6;
+    return list.length && size + 6 + (list.some((id) => lives.get(id)?.length) ? 24 : 0);
   }
 
   /** M-026: the room's radiator under the REC tag, glowing orange while open. */
@@ -447,7 +467,8 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     // M-056: the cameras of the rooms a plush animal goes from and to are gone for a moment: nobody sees it leave.
     const gone = darkRooms(state);
     opening = windowNews(state);
-    const key = [opening, gone.join(), canvas.width, !!slip, find?.tick, canvas.height, remaining, stamp, state.temperature, state.heating,
+    const lives = new Map(state.players.map((p) => [p.character, heartsOf(p)]));
+    const key = [[...lives.values()].join(';'), opening, gone.join(), canvas.width, !!slip, find?.tick, canvas.height, remaining, stamp, state.temperature, state.heating,
       Math.floor(state.holdTicks / HZ), npc?.state, npc?.nextAlert, state.tick < flashUntil, npc?.cycle?.phase, npc?.cycle?.left,
       debug && npc?.seen.length, ...roster, [...hiding].join(), [...away].join(), state.windows.join(), npc?.left, state.knock && state.tick - state.knock.tick < 2 * HZ && state.knock.tick,
       speaking && said, state.act, state.red?.thermostat, state.red?.found.length, state.red?.inside,
@@ -513,11 +534,13 @@ export function createOverlay(canvas: HTMLCanvasElement) {
       pill(w - 116, rec - 7, 14, 14, night ? '#ff3b41' : '#ff574c');
       text(monitor.recording, w - 92, rec + 1, 18, night ? bone : '#ffffff');
       text(stamp, w - 21, h - 35, 23, night ? bone : '#ffffff', 'right', true);
-      const chips = occupants(roster[i], hiding, away, h);
-      radiator(w, !!state.heat?.open.includes(id), state.heating, !(state.act === 3 && id === RED.door));
+      const chips = occupants(roster[i], hiding, away, h, lives);
+      // M-104: another floor's radiators and windows mean nothing.
+      const ours = !state.stairs || state.stairs.floor === 0 || state.stairs.floor === HOME;
+      radiator(w, !!state.heat?.open.includes(id), state.heating, ours && !(state.act === 3 && id === RED.door));
       const stat = state.heat?.thermostat;
       const dial = !!stat && stat.room === id && !stat.carried && (stat.room === 'sebi' || stat.shown || !stat.on || !!stat.tape) && (!state.red || state.red.thermostat === 'hung');
-      if (state.windows.includes(id as 'kitchen') && (!state.stairs || state.stairs.floor === 0 || state.stairs.floor === HOME)) windowTag(w, dial ? 2 : 1);
+      if (ours && state.windows.includes(id as 'kitchen')) windowTag(w, dial ? 2 : 1);
       if (stat && dial) {
         thermostatTag(w, stat.on && !stat.tape, !!stat.tape, !!stat.shown && state.tick % 10 < 6);
       }

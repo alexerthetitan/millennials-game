@@ -1005,3 +1005,13 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - **While he talks to her nothing takes him away** (a window trap, a tea, a vote), and the next hunt waits as long as she stays.
 - **The open front door is a picture only**: players and Sebi's sight still meet a shut one.
 - **She stands on the last frame of StandUp**, a little bent: she has no standing clip. The TV's hall camera does not see the front door; the TV has her subtitle and voice.
+
+## M-104 (2026-12-25): one path through the round, lives, no hints for the anomalies
+- **A goal is a goal or a question, never the how**, and the path has one owner: shared/quest.ts says when, `quest` in strings.ro.ts says what. Before 16 °C the server keeps the step, so that a phone that joins late shows the same as the TV.
+- **"De ce umblă Sebi la căldură?" stays** from his first turned-off radiator (or anything he does to the thermostat) until act 2. It never goes back to an earlier step.
+- **Hearts from 16 °C on only**: before that a catch costs a lecture, not a life. Three; alone four, since one deadly catch is forgiven there (M-034). The rule itself is unchanged.
+- **Locked in Baia 2, or out and not free of him yet, only one heart is full**: the next catch or the clock is the end. The others are pale with a dashed edge and fill again once he has lost them. The last one beats.
+- **No words with the hearts**, and no message when one goes: it bursts, and leaves an empty one.
+- **Floor 23 says nothing about where to look**, however long nobody finds anything. A ghost's own help still lights one thing for 6 s, once: a player does that, not the game.
+- **Items say what they do, not where they go.**
+- **Radiators and windows count in our own flat only** (Xer: on floors 1 to 3 they make no sense): elsewhere no USE on a radiator, no count, no message, no tag on the TV's cameras. While our front door stands open it goes by where each player is.

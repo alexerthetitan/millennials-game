@@ -250,9 +250,9 @@ export const SNATCH = { filmTicks: Math.round(8.333 * HZ), stillTicks: Math.roun
  *  `doorTicks`; a click every `clickTicks`, heard `clickRange` metres away; the TV looks at the open place for `lookTicks`, the
  *  screens read Sebi's note for `noteTicks` and say `goOnTicks` long to go on; steps overhead from `noteTicks` on. */
 export const SEARCH = { holdTicks: 6 * HZ, doorTicks: 1 * HZ, clickTicks: 1.5 * HZ, clickRange: 3, lookTicks: 3.5 * HZ, noteTicks: 3.5 * HZ, goOnTicks: 3.5 * HZ } as const;
-/** M-051, floor 23: the door slams `waitTicks` after the first one is in, at the latest. After `hintTicks` without a find a room
- *  is named, `glowTicks` later the thing in it glows. A ghost's help: one glows for `helpTicks`. */
-export const LAST = { waitTicks: 10 * HZ, hintTicks: 22 * HZ, hintSoloTicks: 15 * HZ, glowTicks: 8 * HZ, helpTicks: 6 * HZ, sayTicks: 3 * HZ, breakTicks: 1.2 * HZ } as const;
+/** M-051, floor 23: the door slams `waitTicks` after the first one is in, at the latest. No hint says
+ *  where a thing is (M-104). A ghost's help: one glows for `helpTicks`. */
+export const LAST = { waitTicks: 10 * HZ, helpTicks: 6 * HZ, sayTicks: 3 * HZ, breakTicks: 1.2 * HZ } as const;
 /** A wrong code: every torch out for `darkTicks`, `count` rats. */
 export const RATS = { darkTicks: 4 * HZ, count: 13 } as const;
 /** M-051, floor 1: the colours lie open for `showTicks`, everything is grey for `greyTicks`, then a colour is called and there

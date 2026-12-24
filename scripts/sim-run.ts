@@ -53,7 +53,7 @@ const SKILL = { wrongClue: .2, searchTicks: 7 * HZ, reactTicks: 1.5 * HZ, findTi
   hearRange: 4,
   /** M-032: how long a bot looks into a piece it opened; how near and how far off its facing (radians) the top
    *  floor's anomaly catches its eye; how long it looks around a room; how often one of them does not see that a
-   *  thing is wrong (until a hint names its room). */
+   *  thing is wrong. */
   lookTicks: 1.5 * HZ, noticeRange: 4, noticeAngle: .9, noticeTicks: .5 * HZ, aroundTicks: 3 * HZ, missAnomaly: .3,
   /** M-042: seconds of reading and talking before anybody moves (alone: reading only); how long the TV's warning takes to sink in, and how long when they miss it (the
    *  grace ends 1 s after it starts), and how often they do; looking at a digit and saying it; typing a code, and how often a digit is wrong. */
@@ -210,11 +210,11 @@ export function drive(room: Room, sockets: string[], index: number) {
     opened: 0, offs: 0, moves: 0, radiatorTicks: 0, polls: 0, stars: undefined as number | undefined, changes: '', scares: undefined as Room['scares'] | undefined, shades: undefined as Room['shades'] | undefined, chatter: undefined as Room['chatter'] | undefined, sebiLines: [] as string[], result: 'clock' as string,
     // M-032: the tick the climb first showed each floor (0 = the front door opens), when it ended (the door shuts),
     // whether the top floor sent them back, the last floor reached, and why a lost round was lost.
-    pages: 0, slips: [0, 0, 0], floorAt: [] as number[], climbEnd: 0, hints: 0, slam: 0, all: 0, floor: -1, lost: '',
+    pages: 0, slips: [0, 0, 0], floorAt: [] as number[], climbEnd: 0, slam: 0, all: 0, floor: -1, lost: '',
     // M-053: warnings and visits per floor, lectures that came of them.
     warned: [0, 0, 0], visits: [0, 0, 0], caught: 0, sweep: undefined as string | undefined };
   // M-032: what the team knows about the flight it is on (forgotten on every arrival).
-  let visit = { since: -1, searched: new Set<string>(), visited: new Set<string>(), blindTo: new Map<string, boolean>(), named: -1, hinted: -1, at: 0, told: new Map<number, number>(), looked: new Set<RoomId>(), slipped: 0, wrong: false };
+  let visit = { since: -1, searched: new Set<string>(), visited: new Set<string>(), blindTo: new Map<string, boolean>(), at: 0, told: new Map<number, number>(), looked: new Set<RoomId>(), slipped: 0, wrong: false };
   let lastPoll = 0;
   // Where the thermostat hangs, since when, and whether the team saw where it went (the TV names it for 2 s).
   let statRoom = 'sebi', movedAt = -Infinity, statSeen = true, openBefore = 0, wasOn = true;
@@ -391,8 +391,8 @@ export function drive(room: Room, sockets: string[], index: number) {
       // In through the door; it slams behind the last one.
       if (stairs.hello === undefined) return walk(bot, pose, { x: 8, z: 9.2 - i * .5 });
       // The ids only tell the simulation what is there to be seen: the bot must be near a thing and facing it. Each of them has
-      // things it does not see; a room that is named has another look, and what glows nobody misses.
-      const hinted = stairs.hint?.room, glow = stairs.glow?.id;
+      // things it does not see on one way around the flat; what a ghost lights nobody misses.
+      const glow = stairs.glow?.id;
       const sees = (odd: typeof ANOMALIES[number]) => {
         const off = Math.abs(Math.atan2(Math.sin(face(pose, odd) - pose.yaw), Math.cos(face(pose, odd) - pose.yaw)));
         return roomAt(pose) === odd.room && far(pose, odd) <= (odd.id === glow ? 8 : SKILL.noticeRange) && off <= SKILL.noticeAngle && !throughWall(pose, { x: odd.x + odd.normal.x * .1, z: odd.z + odd.normal.z * .1, w: 0, d: 0 });
@@ -401,7 +401,7 @@ export function drive(room: Room, sockets: string[], index: number) {
       for (const odd of left) if (!visit.blindTo.has(i + odd.id)) visit.blindTo.set(i + odd.id, random() < SKILL.missAnomaly);
       if (bot.odd && !left.some((a) => a.id === bot.odd)) bot.odd = undefined;
       if (!bot.odd) {
-        const seen = left.find((a) => !mine(a.id) && sees(a) && (a.id === glow || a.room === hinted || !visit.blindTo.get(i + a.id)));
+        const seen = left.find((a) => !mine(a.id) && sees(a) && (a.id === glow || !visit.blindTo.get(i + a.id)));
         bot.notice = seen ? bot.notice + 1 : 0;
         if (seen && bot.notice >= SKILL.noticeTicks) { bot.odd = seen.id; bot.notice = 0; }
       }
@@ -415,14 +415,13 @@ export function drive(room: Room, sockets: string[], index: number) {
         }
         return intent;
       }
-      if (hinted && visit.named !== stairs.hint!.tick) { visit.named = stairs.hint!.tick; for (const l of lookouts) if (l.room === hinted) visit.visited.delete(l.id); for (const b of bots) b.lookout = undefined; }
       const taken = new Set(bots.filter((b, k) => b !== bot && able(k)).map((b) => b.lookout));
       if (bot.lookout && visit.visited.has(bot.lookout)) bot.lookout = undefined;
       if (!bot.lookout) {
         const free = () => lookouts.filter((l) => !visit.visited.has(l.id) && !taken.has(l.id));
         // Everywhere once and still something wrong: around again.
-        if (!lookouts.some((l) => !visit.visited.has(l.id))) visit.visited.clear();
-        bot.lookout = (free().find((l) => l.room === hinted) ?? free().sort((a, b) => far(pose, a.at) - far(pose, b.at))[0])?.id;
+        if (!lookouts.some((l) => !visit.visited.has(l.id))) { visit.visited.clear(); visit.blindTo.clear(); }
+        bot.lookout = free().sort((a, b) => far(pose, a.at) - far(pose, b.at))[0]?.id;
         bot.look = SKILL.aroundTicks;
       }
       const lookout = lookouts.find((l) => l.id === bot.lookout);
@@ -590,7 +589,7 @@ export function drive(room: Room, sockets: string[], index: number) {
     // M-032: away from home (the landing and the floors): no jobs, and the flat's radiators are put away.
     const climbing = !!stairs && stairs.floor < HOME;
     if (stairs && stairs.since !== visit.since) {
-      visit = { since: stairs.since, searched: new Set(), visited: new Set(), blindTo: new Map(), named: -1, hinted: -1, at: tick, told: new Map(), looked: new Set(), slipped: 0, wrong: random() < SKILL.wrongCode };
+      visit = { since: stairs.since, searched: new Set(), visited: new Set(), blindTo: new Map(), at: tick, told: new Map(), looked: new Set(), slipped: 0, wrong: random() < SKILL.wrongCode };
       for (const bot of bots) { bot.piece = bot.lookout = bot.odd = bot.radiator = bot.square = bot.dealt = bot.warned = undefined; bot.notice = 0; bot.path = []; }
       lastSeen = stairPoints.below;
     }
@@ -890,7 +889,6 @@ export function drive(room: Room, sockets: string[], index: number) {
       stats.floor = after.stairs.floor;
       stats.floorAt[after.stairs.floor] ??= tick;
       if (after.stairs.floor === TOP && after.stairs.hello !== undefined) { stats.slam ||= tick; if (!after.stairs.odd?.length) stats.all ||= tick; }
-      if (after.stairs.hint && after.stairs.hint.tick !== visit.hinted) { visit.hinted = after.stairs.hint.tick; stats.hints++; }
       const slip = after.stairs.mistake;
       if (slip && slip.n !== visit.slipped) { visit.slipped = slip.n; stats.slips[after.stairs.floor - 1]++; }
     } else if (after.phase === 'playing' && stats.floorAt.length && !stats.climbEnd) stats.climbEnd = tick;
@@ -949,7 +947,7 @@ function main() {
 // NOLAYOUT=1 for the plan's own places.
 if (process.env.NOLAYOUT !== '1') useLayout(readLayout());
 const results: ReturnType<typeof simulate>[] = [];
-console.log('round  10°   flip   ice  broken  hung   end   result      lectures(captures) ghosts wrong lures windows opened offs moves radiators polls stars changes   | climb s: floor0 1 2 3 top home, hints, last floor');
+console.log('round  10°   flip   ice  broken  hung   end   result      lectures(captures) ghosts wrong lures windows opened offs moves radiators polls stars changes   | climb s: floor0 1 2 3 top home, last floor');
 for (let i = 0; i < rounds; i++) {
   const r = simulate(first + i);
   results.push(r);
@@ -957,7 +955,7 @@ for (let i = 0; i < rounds; i++) {
     min(r.hung).padStart(4), ' ', min(r.end).padStart(4), ' ', r.result.padEnd(10), ' ', (r.lectures + '(' + r.captures.length + ')').padEnd(8),
     '         ', r.ghosts, '    ', r.wrong, '   ', r.lures, '   ', r.windows, '     ', r.opened, '   ', r.offs, '   ', r.moves, '   ',
     (r.radiatorTicks / Math.max(1, r.end)).toFixed(1), '     ', r.polls, '   ', r.stars ?? '-', '  ', r.changes || '-', '  |', [0, 1, 2, 3, TOP, HOME].map((f) => floorSeconds(r, f)?.toFixed(0) ?? '-').join(' '),
-    r.hints ? r.hints + ' hints' : '', r.floor < 0 ? '-' : r.floor);
+    r.floor < 0 ? '-' : r.floor);
 }
 const wins = results.filter((r) => r.result.startsWith('won'));
 const avg = (list: number[]) => list.length ? (list.reduce((a, b) => a + b, 0) / list.length / HZ / 60).toFixed(1) : '-';
@@ -988,7 +986,6 @@ console.log('Sebi on floors 1 2 3, warnings per round: ' + [0, 1, 2].map((f) => 
   + ' · rounds with a warning on 0, 1, 2, 3 floors: ' + [0, 1, 2, 3].map((n) => climbs.filter((r) => r.warned.filter(Boolean).length === n).length).join(' ')
   + ' · caught in a visit: ' + results.reduce((a, r) => a + r.caught, 0));
 console.log('notebook pages per round: ' + (results.reduce((a, r) => a + r.pages, 0) / rounds).toFixed(2) + ', both found in ' + results.filter((r) => r.pages === 2).length + '/' + rounds);
-console.log('hints on floor 23 per round: ' + (climbed.reduce((sum, r) => sum + r.hints, 0) / Math.max(1, climbed.length)).toFixed(2) + ' (' + climbed.length + ' rounds that got there)');
 // M-055: a player's first capture, second and later, by how it ended.
 const all = results.flatMap((r) => r.captures), kinds = ['free', 'caught', 'clock', 'again', 'round'] as const;
 const tally = (list: Capture[]) => list.length + ': ' + kinds.map((k) => k + ' ' + list.filter((c) => (c.end ?? 'round') === k).length).join(', ');

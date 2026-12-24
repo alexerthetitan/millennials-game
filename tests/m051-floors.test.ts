@@ -404,20 +404,12 @@ test('floor 23: seven finds in any order, the thermostat holds until the last, t
   assert.equal(t.session('marica').carrying, 'thermostat');
 });
 
-test('floor 23: a room is named after a silence, then the thing glows; a find starts it again; sooner alone', () => {
-  for (const [who, wait] of [[['alex', 'rada'], LAST.hintTicks], [['alex'], LAST.hintSoloTicks]] as const) {
-    const t = top([...who]);
-    t.run(wait - 2);
-    assert.equal(t.view().hint, undefined);
-    t.run(3);
-    const room = t.view().hint!.room;
-    assert.ok(ANOMALIES.some((a) => a.room === room));
+test('floor 23: however long nobody finds anything, nothing says where to look (M-104)', () => {
+  for (const who of [['alex', 'rada'], ['alex']]) {
+    const t = top(who);
+    t.run(120 * HZ);
     assert.equal(t.view().glow, undefined);
-    t.run(LAST.glowTicks);
-    const glowing = t.view().glow!.id;
-    assert.equal(ANOMALIES.find((a) => a.id === glowing)!.room, room);
-    find(t, glowing);
-    assert.deepEqual([t.view().hint, t.view().glow], [undefined, undefined]);
+    assert.equal('hint' in t.view(), false);
   }
 });
 
