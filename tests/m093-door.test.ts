@@ -76,21 +76,63 @@ test('the door gives: he runs from it, no jump, 6 m at least, takes nobody for 8
     t.pushing.clear();
     const gave = t.room.snapshot().tick;
     t.place('rada', { x: side.hall.x + .6, z: side.hall.z - .4 });
-    let last = { ...t.he.pose }, there = 0;
+    let last = { ...t.he.pose }, there = 0, lit = 0;
     t.run(LOCKUP.awayTicks / HZ - .1, () => false, () => {
       const jump = Math.hypot(t.he.pose.x - last.x, t.he.pose.z - last.z);
       assert.ok(jump <= LOCKUP.flee / HZ + .05, `seed ${seed}: a jump of ${jump.toFixed(2)} m`);
       last = { ...t.he.pose };
       if (!there && t.off() >= LOCKUP.clear) there = t.room.snapshot().tick;
       if (there) assert.ok(t.off() >= LOCKUP.clear - .01, `seed ${seed}: ${t.off().toFixed(1)} m`);
+      // Once he has stopped: both right in front of him, alex's light in his face.
+      if (there && !t.he.path.length) {
+        const front = { x: t.he.pose.x - Math.sin(t.he.pose.yaw) * .9, z: t.he.pose.z - Math.cos(t.he.pose.yaw) * .9 };
+        if (!blocked(front, t.inside.closed) && roomAt(front) === roomAt(t.he.pose)) {
+          lit++;
+          for (const c of ['alex', 'rada']) t.place(c, { ...front, yaw: facing(front, t.he.pose) });
+        }
+      }
       for (const c of ['alex', 'rada']) assert.equal(t.seat(c).held, undefined);
     });
     assert.ok(there && there - gave < 4 * HZ, `seed ${seed}: away after ${(there - gave) / HZ} s`);
+    assert.ok(lit > 2 * HZ, `seed ${seed}: in front of him for ${lit} ticks`);
     assert.equal(t.seat('alex').flare, true, 'the light is still there');
     t.place('alex', corner);
     t.place('rada', corner);
     assert.ok(t.run(12, () => t.off() < .3 || !t.seat('alex').locked, () => { t.he.spared.set('alex', 1e9).set('rada', 1e9); }), 'he comes to look');
   }
+});
+
+test('a phone that was off when the door gave and comes back in front of him: not taken either in the 8 s', () => {
+  const t = setup();
+  t.run(6);
+  const rada = [...t.inside.sessions.values()].find((s: Any) => s.character === 'rada') as Any, socket = rada.socket;
+  rada.socket = undefined;
+  t.he.lockup.force = .99;
+  t.pushing.add('alex');
+  assert.ok(t.run(2, () => t.seat('alex').locked === 'out'));
+  t.pushing.clear();
+  t.run(3);
+  rada.socket = socket;
+  t.run(LOCKUP.awayTicks / HZ - 3.2, () => false, () => {
+    t.place('rada', { x: t.he.pose.x - Math.sin(t.he.pose.yaw) * .9, z: t.he.pose.z - Math.cos(t.he.pose.yaw) * .9 });
+    assert.deepEqual([t.he.target, t.seat('rada').held], [null, undefined]);
+  });
+});
+
+test('the door gives while he is stunned: the light is not used up, and he runs once he comes to', () => {
+  const t = setup();
+  t.run(6);
+  t.he.pose = { ...side.hall };
+  t.he.stunned = 4 * HZ;
+  t.he.lockup.force = .99;
+  t.pushing.add('alex');
+  assert.ok(t.run(2, () => t.seat('alex').locked === 'out'));
+  t.pushing.clear();
+  t.place('alex', { ...side.inside, yaw: facing(side.inside, side.hall) });
+  t.run(3);
+  assert.equal(t.seat('alex').flare, true, 'the light is still there');
+  assert.ok(t.run(5, () => t.off() >= LOCKUP.clear), `${t.off().toFixed(1)} m`);
+  assert.equal(t.seat('alex').flare, true);
 });
 
 test('the friend he has by the ear is let go when the door gives, and whoever got out is not put back in', () => {

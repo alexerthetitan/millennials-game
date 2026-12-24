@@ -14,7 +14,7 @@ export const RADIUS = .18;
 const thermostat = furniture.find((piece) => piece.kind === 'thermostat')!.box;
 // Rebuilt in place when a furniture layout is applied (the boxes are the furniture's own objects, so a moved piece
 // is already where it stands; a hidden one leaves the list).
-const solids: Rect[] = [];
+export const solids: Rect[] = [];
 const fillSolids = () => solids.splice(0, solids.length, ...walls.filter((wall) => wall !== frontDoor), ...landingWalls, ...furniture.filter((piece) => piece.solid && !piece.hidden).map((piece) => piece.box));
 fillSolids();
 const clamp = (n: number, a: number, b: number) => Math.min(Math.max(a, n), b);

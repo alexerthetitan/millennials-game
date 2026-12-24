@@ -1186,7 +1186,8 @@ export class Sebi {
   /** Every tick while somebody is in there, or not free yet. */
   private guarding(world: World) {
     const guard = this.guard!, now = world.round.elapsed, jail = this.lockup, { hall } = doorSide(LOCKUP.room);
-    if (jail.gave !== undefined) this.burst(jail.gave, world);
+    // From the red room only once he is back in the hall: nothing leads from there to here.
+    if (jail.gave !== undefined && !inRed(this.pose)) this.burst(world);
     const since = now - guard.since;
     if (guard.stage === 'put') {
       if (!this.path.length && world.locked?.includes(LOCKUP.room)) {
@@ -1283,7 +1284,7 @@ export class Sebi {
   private lit(world: World) {
     const now = world.round.elapsed;
     // M-093: nor while he keeps away from the door that gave: their one light is not for that.
-    if (!this.guard || this.state === 'Flee' || now < this.guard.calm || inRed(this.pose)) return;
+    if (!this.guard || this.state === 'Flee' || this.lockup.gave !== undefined || now < this.guard.calm || inRed(this.pose)) return;
     for (const player of world.players) {
       if (!this.lockup.charged(player.character)) continue;
       const on = player.connected && player.character !== this.frozen() && sees(player, this.pose, world.closed, [], LOCKUP.reach, LOCKUP.angle);
@@ -1297,12 +1298,12 @@ export class Sebi {
     this.stage('flee').quarry = from.character;
     this.say('G3', world.round.elapsed, TALK.repeatTicks / HZ, 'urgent');
   }
-  /** M-093: the door flew open at tick `gave`: he runs from it, unless he is well away from it, and lets everybody be until he comes to look. */
-  private burst(gave: number, world: World) {
-    const { hall } = doorSide(LOCKUP.room), guard = this.guard!;
+  /** M-093: the door flew open: he runs from it (stunned: once he comes to), unless he is well away from it, and lets everybody be until he comes to look. */
+  private burst(world: World) {
+    const { hall } = doorSide(LOCKUP.room), guard = this.guard!, now = world.round.elapsed;
     this.lockup.gave = undefined;
-    guard.calm = gave + LOCKUP.awayTicks;
-    guard.heard = gave;
+    guard.calm = now + LOCKUP.awayTicks;
+    guard.heard = now;
     guard.trip = [];
     if (this.state !== 'Flee') {
       this.runFrom(hall, world, LOCKUP.clear);
@@ -2230,7 +2231,8 @@ export class Sebi {
       // The hunt: whoever he sees gets the lecture. Act 3 outside a hunt: only whoever he walks into.
       // M-055: after the light it is that one player he is after, the others only when he walks into them.
       // M-053: whoever is in Bunica's room while she is up is hers, seen through the door or not.
-      const prey = this.keen && players.find((p) => this.seen.includes(p.character) && !world.barred?.includes(roomAt(p)) && (this.spared.get(p.character) ?? 0) <= now
+      // M-093: nobody at all while he keeps away from the door that gave, not even a phone that has just come back.
+      const prey = this.keen && now >= (this.guard?.calm ?? 0) && players.find((p) => this.seen.includes(p.character) && !world.barred?.includes(roomAt(p)) && (this.spared.get(p.character) ?? 0) <= now
         && (hunting && (!this.guard || p.character === this.guard.quarry) || Math.hypot(p.x - this.pose.x, p.z - this.pose.z) <= CYCLE.closeCatch));
       if (prey) {
         // Your name once per act; after that one of the chase lines.

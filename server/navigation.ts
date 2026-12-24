@@ -1,6 +1,6 @@
 import { SEBI } from '../shared/constants.ts';
 import { BALCONY, doors, FRONT_OPEN, fromRed, furniture, heaters, inRed, landingWalls, landmarks, RED, roomAt, toRed, walls, type Point, type RoomId } from '../shared/level/apartment.ts';
-import { approach, blocked, RADIUS } from '../shared/level/motion.ts';
+import { approach, blocked, crosses, RADIUS, solids } from '../shared/level/motion.ts';
 import { fromHinge, hinges } from '../shared/level/swing.ts';
 import { VISITORS } from '../shared/level/stairs.ts';
 import type { Intent } from '../shared/protocol.ts';
@@ -126,11 +126,12 @@ export function doorSide(room: RoomId) {
 
 /** M-093: `at`, in the room of the open door `id`, is cut off from the hall by its leaf (Baia 2 has such a corner behind it). */
 export const shutOff = (id: string, at: Point) => id !== BALCONY && id !== RED.door && roomAt(at) === id && !route(at, doorSide(id as RoomId).hall).length;
-/** The nearest floor from which they can walk out, past the leaf's edge; undefined: there is none. */
+/** The nearest floor from which they can walk out, past the leaf's edge, with no furniture on the way if there is such a spot; undefined: there is none. */
 export function wayOut(id: string, at: Point, closed: string[], others: readonly Point[] = []): Point | undefined {
   const clear = hinges.get(id)!.length + .04;
-  for (let r = .05; r <= 1.2; r += .05) for (let i = 0; i < 24; i++) {
+  for (const straight of [true, false]) for (let r = .05; r <= 1.2; r += .05) for (let i = 0; i < 24; i++) {
     const a = i / 24 * 2 * Math.PI, p = { x: at.x + r * Math.cos(a), z: at.z + r * Math.sin(a) };
+    if (straight && solids.some((box) => crosses(at, p, box))) continue;
     if (fromHinge(id, p).distance >= clear && !blocked(p, closed) && others.every((o) => Math.hypot(o.x - p.x, o.z - p.z) >= 2 * RADIUS) && roomAt(p) === id && !shutOff(id, p)) return p;
   }
   return undefined;

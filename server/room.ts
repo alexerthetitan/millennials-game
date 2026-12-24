@@ -1014,7 +1014,7 @@ export class Room {
         if (!to) continue;
         swing.to.set(s, to);
         const k = 1 / swing.left;
-        // Straight there (stepAside looked for walls and furniture on the way): the open leaf they stand in would hold them.
+        // Straight there (stepAside and wayOut looked for walls and furniture on the way): the open leaf they stand in would hold them.
         s.pose = { x: s.pose.x + (to.x - s.pose.x) * k, z: s.pose.z + (to.z - s.pose.z) * k, yaw: s.pose.yaw };
       }
       swing.left--;
