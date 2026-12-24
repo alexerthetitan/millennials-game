@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { createFace } from '../characters/face.ts';
 import { createFingers } from '../characters/fingers.ts';
 import { sampleLike } from '../characters/looks.ts';
 import { softHair } from '../players/parts.ts';
@@ -114,7 +115,7 @@ export async function loadGranny(profile: GrannyProfile, renderer: object, trans
   }
   const bones: Record<string, THREE.Object3D> = {};
   model.traverse((o) => { if ((o as THREE.Bone).isBone) bones[o.name] = o; });
-  const fingers = createFingers(bones, clips);
+  const fingers = createFingers(bones, clips), face = createFace(model, 6);
   const at = new THREE.Vector3();
 
   return {
@@ -145,7 +146,9 @@ export async function loadGranny(profile: GrannyProfile, renderer: object, trans
       // At once: she changes in the dark.
       fingers.lay(1, possessed ? { Right: 'Candle' } : {});
       flame.visible = possessed && glow > 0;
-      if (!possessed) return;
+      // M-069: the other head has no shapes of its own.
+      if (!possessed) { face.at(t); return; }
+      face.rest();
       for (const m of wax) m.emissive.set('#ff8a3a').multiplyScalar(.55 * glow);
       root.updateWorldMatrix(true, true);
       flame.position.copy(root.worldToLocal(flameAt.getWorldPosition(at)));
