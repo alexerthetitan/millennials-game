@@ -1,6 +1,8 @@
 export const ro = {
   title: 'Dă Căldura!',
   brand: 'Millennials',
+  /** M-114: the player's own switch (for screen readers: the button is a picture). */
+  sound: 'Sunet',
   studio: 'Divine Integrity Studio',
   sebi: 'Sebi',
   /** M-075: in marker on the carton on his balcony. */
@@ -238,11 +240,12 @@ export const help = {
     ['Joystick (stânga jos)', 'mergi; trecut de cerc alergi, iar Sebi te aude'],
     ['Restul ecranului', 'trage cu degetul ca să te uiți în jur'],
     ['USE', 'atinge: ușă, lumină, obiect · ține apăsat: calorifer, bandă, ușa roșie din interior'],
+    ['Difuzorul (stânga sus)', 'oprește sau pornește sunetul pe telefonul tău'],
     ['Geanta (jos)', 'atinge un loc ca să alegi obiectul; „DROP” sau o apăsare lungă îl lasă jos'],
   ] as [string, string][],
   laptop: [
     ['WASD · Shift', 'mergi · alergi'], ['Mouse', 'te uiți în jur'],
-    ['E', 'USE (apăsat scurt sau ținut, ca pe telefon)'], ['1–5 · G', 'alegi un obiect din geantă · îl lași jos'],
+    ['M', 'oprești sau pornești sunetul'], ['E', 'USE (apăsat scurt sau ținut, ca pe telefon)'], ['1–5 · G', 'alegi un obiect din geantă · îl lași jos'],
     ['Space', 'îți ții respirația sub pat'], ['Esc', 'meniul acesta'],
   ] as [string, string][],
   laptopTitle: 'Pe laptop', phoneTitle: 'Pe telefon',
