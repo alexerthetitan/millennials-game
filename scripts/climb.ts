@@ -9,6 +9,8 @@ const NORTH = 11.37, SOUTH = 12.5, TURN = WELL.x + WELL.run + .6;
 export function climbTo(at: Point, way: WalkView['way'], near: boolean, goal: Point): Point {
   const [first, second] = way === 'up' ? [NORTH, SOUTH] : [SOUTH, NORTH];
   if (near) {
+    // Out of the doorway first: sideways in it is against its frame.
+    if (at.x < WELL.x - .3 && at.z < 10.75) return { x: at.x, z: 11 };
     // Round the sofa of floor 23.
     if (way === 'down' && at.x < 9.7) return at.z > 12.15 ? { x: at.x, z: 12 } : { x: 9.85, z: at.z };
     if (at.x < WELL.x - .3 && Math.abs(at.z - first) > .1) return { x: Math.min(at.x + .2, 9.8), z: first };
