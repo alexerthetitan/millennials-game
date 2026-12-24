@@ -1192,10 +1192,10 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       gaze.atX = player.x + gaze.x * (1 - way);
       gaze.atZ = player.z + gaze.z * (1 - way);
     }
-    const eyes = { x: gaze.atX, y: EYE_HEIGHT + (SEAT.eyes - EYE_HEIGHT) * lowness(now), z: gaze.atZ, yaw, pitch };
+    const own = { x: gaze.atX, y: EYE_HEIGHT + (SEAT.eyes - EYE_HEIGHT) * lowness(now), z: gaze.atZ, yaw, pitch };
     // His check of this very place: the head follows his to the crack.
     const at = latest.sebi?.check, near = hidden && at && at.phase !== 'coming' && (at.spot === hidden || at.spot === 'red' && hidden.startsWith('red')) ? state.sebi : undefined;
-    const den = away.frame(roundNow(), ghost ? undefined : hidden, world.nook, eyes,
+    const den = away.frame(roundNow(), ghost ? undefined : hidden, world.nook, own,
       { calm: !!latest.calm, held, gone: ghost, sebi: near && (world.sebi?.headPoint(hisHead) ?? { x: near.x, z: near.z }), steady: omens.atCrack });
     world.hide(den.nook, den.cover, { spot: hidden, calm: !!latest.calm, shut: omens.slammed });
     if (ghost) {
