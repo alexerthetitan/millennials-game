@@ -929,6 +929,9 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
         swings.set('sebi', 0);
         [fog.near, fog.far] = FOG.none;
       },
+      /** M-095: a door of the flat, or the front door, this far open (0 to 1). */
+      door(id: RoomId | 'front', share: number) { if (id === 'front') stairs?.swing(share); else swings.set(id, share); },
+      thermostat: () => red?.thermostat,
       back() { sebi.dispose(); swings.set('sebi', 1); lamp.aim(undefined); if (last) update(last); },
     };
   }

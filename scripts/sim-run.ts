@@ -30,7 +30,7 @@ import type { Scare, Snapshot } from '../shared/protocol.ts';
 import { KINDS } from '../server/scares.ts';
 import { PLAYER_LINES } from '../shared/player-lines.ts';
 import { doorSide, route, sees } from '../server/navigation.ts';
-import { ACTS, CHARACTERS, HZ, ITEMS, LOCKUP, PACE, REDROOM, ROUND, STAIRS } from '../shared/constants.ts';
+import { ACTS, CHARACTERS, HZ, ITEMS, LOCKUP, PACE, REDROOM, ROUND, SNATCH, STAIRS } from '../shared/constants.ts';
 import { heaters, inRed, landmarks, mountPoint, mounts, onStairs, RED, roomAt, rooms, stairPoints, taps, windows, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { approach, blocked, canHide, distanceTo, doorsInReach, heaterInReach, hideSpots, mountStand, spotRoom, standSpot, targetsInView, throughWall, windowInReach } from '../shared/level/motion.ts';
 import { containers, frontPoint, itemTargets, type Container } from '../shared/level/items.ts';
@@ -926,7 +926,7 @@ function simulate(index: number) {
   const said: string[] = [];
   let count = 0;
   // M-032: the climb adds its own minutes to the clock.
-  for (let tick = 0; tick < ROUND.durationTicks + STAIRS.clockTicks + (LIFT.alone + LIFT.open + 10) * HZ && room.playing; tick++) {
+  for (let tick = 0; tick < ROUND.durationTicks + STAIRS.clockTicks + SNATCH.stillTicks + (LIFT.alone + LIFT.open + 10) * HZ && room.playing; tick++) {
     const state = bots.before(tick);
     room.tick();
     const say = room.snapshot().sebi?.say;

@@ -17,6 +17,7 @@ import { Shades } from './shades.ts';
 import { Chatter } from './chatter.ts';
 import { Plushes } from './plush.ts';
 import { hitAt, LIFT, LIFT_CLEAR, offWay, placeOn, standStill, type LiftView } from '../shared/adita/story.ts';
+import { castOf, snatching } from '../shared/snatch/story.ts';
 import { lineSeconds } from '../shared/voice-lines.ts';
 import { OPENING_SPARE_MS, openingPlan } from '../shared/opening.ts';
 import { itemHints } from '../shared/strings.ro.ts';
@@ -571,7 +572,7 @@ export class Room {
 
   use(socket: string, request: UseRequest) {
     const player = this.find(socket)?.[1];
-    if (!player?.character || player.ghost || !request || !Number.isFinite(request.yaw)) return;
+    if (!player?.character || player.ghost || !request || !Number.isFinite(request.yaw) || this.snatched) return;
     if (player.seat && !this.seated(player, request)) return;
     if (request.kind === 'slap') { this.slap(player, request); return; }
     // Hidden players can only come out, whatever they aim at.
@@ -709,17 +710,14 @@ export class Room {
   /** Crawl under a bed or into a wardrobe within reach, or come out with `null`. */
   hide(socket: string, spot: string | null) {
     const player = this.find(socket)?.[1];
-    if (this.phase !== 'playing' || !player?.character || player.ghost || this.sebi?.frozen() === player.character) return;
+    if (this.phase !== 'playing' || this.snatched || !player?.character || player.ghost || this.sebi?.frozen() === player.character) return;
     if (spot === null) {
       if (!player.hidden) return;
       // Coming out while he is looking at this very spot: he hears it. They stay put and are found when his look ends.
       const check = this.sebi?.snapshot().check;
       if (check && check.phase !== 'coming' && (check.spot === 'red' ? player.hidden.startsWith('red') : check.spot === player.hidden)) { player.slipped = true; return; }
       // Come out on free floor in camera: never inside someone who walked up to the bed meanwhile, or a closed door.
-      const others = [...this.sessions.values()].filter((s) => s !== player && s.character && !s.hidden && !s.ghost).map((s) => s.pose);
-      if (this.sebi) others.push(this.sebi.snapshot());
-      player.pose = { ...exitSpot(player.hidden, player.pose, others, this.closed), yaw: player.pose.yaw };
-      player.hidden = undefined;
+      this.comeOut(player);
       return;
     }
     // On the climb the thermostat's carrier may hide too (a solo player always carries it).
@@ -728,6 +726,13 @@ export class Room {
     if (this.placeShut(spot)) return;
     player.hidden = spot;
     this.resting();
+  }
+
+  private comeOut(player: Session) {
+    const others = [...this.sessions.values()].filter((s) => s !== player && s.character && !s.hidden && !s.ghost).map((s) => s.pose);
+    if (this.sebi) others.push(this.sebi.snapshot());
+    player.pose = { ...exitSpot(player.hidden!, player.pose, others, this.closed), yaw: player.pose.yaw };
+    player.hidden = undefined;
   }
 
   /** M-074: why nobody can go into `spot` now. */
@@ -750,7 +755,7 @@ export class Room {
   /** `aimed`: use() already checked that this target is in front of the player. */
   interact(socket: string, kind: Exclude<UseKind, 'hide' | 'talk' | 'exit' | 'adita' | 'page' | 'lift' | 'slap'>, id?: string, aimed = false) {
     const player = this.find(socket)?.[1];
-    if (this.phase !== 'playing' || !player?.character || player.hidden || player.seat || player.ghost) return;
+    if (this.phase !== 'playing' || this.snatched || !player?.character || player.hidden || player.seat || player.ghost) return;
     if (this.sebi?.frozen() === player.character) return;
     this.pranked(player, () => this.apply(player, kind, id, aimed));
   }
@@ -1134,6 +1139,14 @@ export class Room {
 
   tick() {
     if (this.phase !== 'playing') return;
+    // M-095: nothing moves but the time, and the clock gets that back.
+    if (this.snatched) {
+      this.round.elapsed++;
+      this.round.extra++;
+      for (const s of this.sessions.values()) if (s.input) s.ack = s.input.seq;
+      if (!this.snatched) for (const s of this.sessions.values()) if (s.character && this.climb!.taken!.cast.includes(s.character) && !s.ghost) this.did(s, 'rise');
+      return;
+    }
     seatVisitors(this.closed);
     const held = { character: this.sebi?.frozen() };
     // From the flip until the thermostat hangs on Sebi's wall again nothing heats, and the flat slowly cools.
@@ -1409,43 +1422,41 @@ export class Room {
   }
 
   // ── M-032: the stairwell ───────────────────────────────────────────────────────────────────────────────────────
-  /** M-051: the thermostat is out of the red room, and Sebi stands there. He takes it and runs up the stairs; busy with somebody,
-   *  he stays where he is: the light goes, and it is gone. Either way the front door swings open (climbing()). */
+  /** M-095: the thermostat is out of the red room, and Sebi tears it away: the film on every screen, with all who can be there. Whatever he
+   *  was at is over. When it ends the front door is open, and everybody is where they were, on the floor. */
   private snatch(player: Session) {
-    const now = this.round.elapsed, he = this.sebi?.snapshot();
-    const how = !this.sebi || this.sebi.frozen() || this.sebi.lecture || !!he && ['Lecture', 'Debate'].includes(he.state) ? 'dark' : 'snatch';
-    this.climb = { floor: 0, since: now, entered: false, adita: new Drunk(), hurried: 0, taken: { tick: now, how }, search: 0, odd: [], quiet: now };
+    const now = this.round.elapsed, there = this.living().filter((s) => s === player || this.lockup?.state(s.character!) !== 'in'), cast = castOf(player.character!, there.map((s) => s.character!));
+    this.climb = { floor: 0, since: now, entered: false, adita: new Drunk(), hurried: 0, taken: { tick: now, cast }, search: 0, odd: [], quiet: now };
     this.climb.adita.move('floor', now);
     this.items.unlock();
     this.round.extra += STAIRS.clockTicks;
-    this.sebi?.spare(CHARACTERS, now + SNATCH.truceTicks);
-    if (how === 'dark') { this.vanish(); return; }
-    // An arm's length away, on the side of the front door.
-    const far = (at: Point) => Math.abs(Math.hypot(at.x - player.pose.x, at.z - player.pose.z) - .85);
-    let best: Point | undefined;
-    for (let i = 0; i < 24; i++) for (const d of [.7, .85, 1, 1.2]) {
-      const at = { x: player.pose.x + Math.cos(i / 24 * Math.PI * 2) * d, z: player.pose.z + Math.sin(i / 24 * Math.PI * 2) * d };
-      if (blocked(at, this.closed) || roomAt(at) !== roomAt(player.pose) || pastBalcony(player.pose, at, this.closed) || throughWall(player.pose, { ...at, w: 0, d: 0 })) continue;
-      if (!best || far(at) < far(best) - .05 || far(at) < far(best) + .05 && at.z > best.z) best = at;
+    this.vanish();
+    for (const s of this.sessions.values()) {
+      if (!s.character) continue;
+      s.input = s.valve = s.exiting = undefined;
+      if (!cast.includes(s.character)) continue;
+      this.rise(s);
+      if (s.hidden) this.comeOut(s);
+      this.did(s, 'lie');
     }
     // M-093: whoever is in Baia 2 is wanted on the stairs like the others: its door flies open.
     if (this.lockup?.shut) this.closed = this.closed.filter((id) => id !== LOCKUP.room);
-    this.sebi!.snatch(best ?? freeNear(redPoints.hall, this.closed), player.pose, now);
+    this.closed.push(FRONT_OPEN);
+    this.noises = [];
+    this.ballot.drop();
+    this.chatter.hush();
+    this.scares.cease(now);
+    this.sebi?.snatch(now);
+    this.sebi?.spare(CHARACTERS, now + SNATCH.truceTicks);
   }
+  /** M-095: the film, or the dark after it. */
+  private get snatched() { return snatching(this.climb?.taken, this.round.elapsed); }
 
   /** Out of whoever's hands it is in, or off the floor: nobody is told where it went. */
-  private vanish(place: 'sebi' | 'hidden' = 'hidden') {
+  private vanish() {
     for (const s of this.sessions.values()) if (s.carrying === 'thermostat') s.carrying = undefined;
-    this.red.thermostat = place;
+    this.red.thermostat = 'hidden';
     this.red.at = undefined;
-  }
-
-  /** Our own flat, after the red door: the grab, the front door, the thermostat out of sight. */
-  private taking() {
-    const c = this.climb!, t = this.round.elapsed - c.taken!.tick, snatched = c.taken!.how === 'snatch';
-    if (snatched && t === Math.round(SNATCH.grabTicks)) this.vanish('sebi');
-    if (t >= SNATCH.doorTicks && !this.closed.includes(FRONT_OPEN)) this.closed.push(FRONT_OPEN);
-    if (this.red.thermostat === 'sebi' && (t >= SNATCH.goneTicks || this.sebi?.snapshot().state === 'Stairs')) this.vanish();
   }
 
   /** Who the group waits for: everyone in this round who is alive and connected. */
@@ -1725,7 +1736,7 @@ export class Room {
   /** The padlock's keypad, on the phone of someone who stands at it (not while Sebi has them or is after them). */
   unlock(socket: string, digits: unknown) {
     const player = this.find(socket)?.[1], lock = this.climb?.puzzle;
-    if (this.phase !== 'playing' || !player?.character || player.ghost || player.hidden || !(lock instanceof Lock)) return;
+    if (this.phase !== 'playing' || this.snatched || !player?.character || player.ghost || player.hidden || !(lock instanceof Lock)) return;
     if (typeof digits !== 'string' || !/^\d{3}$/.test(digits)) return;
     if (this.sebi?.frozen() === player.character || this.sebi?.snapshot().target === player.character) return;
     const box = containerById(PADLOCK)?.box;
@@ -1761,7 +1772,6 @@ export class Room {
       c.entered = true;
       if (floorOf(c.floor)) c.hello ??= now;
     }
-    if (c.taken) this.taking();
     if (this.atLift) { this.lifting(living); return; }
     if (c.floor === TOP) this.last(living);
     const said = this.sebi?.snapshot().say;
@@ -1819,7 +1829,7 @@ export class Room {
   /** A ghost's jobs. Knock: a loud noise at that room's radiator, Sebi walks over to look. Ping: see redPing(). */
   ghost(socket: string, action: GhostAction) {
     const player = this.find(socket)?.[1];
-    if (this.phase !== 'playing' || !player?.ghost || !action) return;
+    if (this.phase !== 'playing' || this.snatched || !player?.ghost || !action) return;
     const now = this.round.elapsed;
     if (action.kind === 'knock' && now >= (player.knockAt ?? 0) && (!this.knock || now >= this.knock.tick + GHOST.gapTicks)) {
       const heater = heaters.find((h) => h.room === action.room);

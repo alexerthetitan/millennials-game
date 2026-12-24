@@ -317,7 +317,7 @@ export const monitor = {
     Lecture: 'Predică', Debate: 'Dezbatere', Distracted: 'Distras', EjectPlayer: 'Duce de ureche', Stare: 'Se uită fix',
     Check: 'Verifică ascunzătorile', Hunt: 'Vânează',
     Carry: 'Duce termostatul', RedCheck: 'Verifică ușa roșie', Signs: 'Se uită după voi', Tea: 'Își face ceai', Ceiling: 'Pe tavan',
-    Relocate: 'Mută termostatul', Stairs: 'Urcă pe scară', Snatch: 'Fuge cu termostatul', Leave: 'Pleacă', Locked: 'Bate în ușă',
+    Relocate: 'Mută termostatul', Stairs: 'Urcă pe scară', Leave: 'Pleacă', Locked: 'Bate în ușă',
     LockUp: 'Încuie Baia 2', Watch: 'Ascultă la uși', Visitor: 'La ușă', Flee: 'Fuge',
   },
   visible: 'Vede',

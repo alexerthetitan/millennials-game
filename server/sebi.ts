@@ -1,4 +1,4 @@
-import { VISIT, ACTS, CATCH_SLAP, CHASE_SPAN, CHECK, CYCLE, EJECT, HABIT, HEAR, HEAT, HUNT, HZ, ITEMS, LECTURE, LOCKUP, LURE, REDROOM, SEBI, SEBI_TV, SHUT, SLIP_FAR, SNATCH, STAIRS, STRIKE, STRIKE_OUT, SWEEP, TALK, VOTE, HORROR, HARD, levelOf, type Level, type Act, type Character } from '../shared/constants.ts';
+import { VISIT, ACTS, CATCH_SLAP, CHASE_SPAN, CHECK, CYCLE, EJECT, HABIT, HEAR, HEAT, HUNT, HZ, ITEMS, LECTURE, LOCKUP, LURE, REDROOM, SEBI, SEBI_TV, SHUT, SLIP_FAR, STAIRS, STRIKE, STRIKE_OUT, SWEEP, TALK, VOTE, HORROR, HARD, levelOf, type Level, type Act, type Character } from '../shared/constants.ts';
 import { isPossessed, LINE_SECONDS, lineSeconds } from '../shared/voice-lines.ts';
 import { Lecture, TakeDeck } from './lecture.ts';
 import { Lockup } from './lockup.ts';
@@ -346,7 +346,7 @@ export class Sebi {
   /** While he deals with a player, alerts and the heating wait until he is done. */
   private get busy() {
     return this.state === 'EjectPlayer' || this.state === 'Lecture' || this.state === 'Stare' || this.state === 'Carry'
-      || this.state === 'Relocate' || this.state === 'Ceiling' || this.state === 'Stairs' || this.state === 'Snatch' || this.state === 'Visitor'
+      || this.state === 'Relocate' || this.state === 'Ceiling' || this.state === 'Stairs' || this.state === 'Visitor'
       || this.state === 'LockUp' || this.state === 'Flee' || this.state === 'Locked' && (this.held?.state === 'Carry' || this.held?.state === 'Relocate');
   }
   /** Reading the gas bill at the kitchen table: the announced safe window, nothing pulls him away. */
@@ -821,7 +821,7 @@ export class Sebi {
   get at(): Point { return this.pose; }
   get room() { return roomAt(this.pose); }
   /** M-033 B: calm, or letting go: nobody is after anybody. */
-  get easy() { return (this.cycle === 'calm' || this.cycle === 'release') && !this.hunting && !this.aloft && !this.about && this.state !== 'Snatch'; }
+  get easy() { return (this.cycle === 'calm' || this.cycle === 'release') && !this.hunting && !this.aloft && !this.about; }
   /** M-033 B: for so many ticks he stays where he stands, unless something draws him off. */
   get stays() { return this.path.length ? 0 : this.state === 'Hunt' ? Math.max(0, this.pause) : this.state === 'Tea' ? 60 * HZ : 0; }
   /** Where his way ends. */
@@ -1582,21 +1582,15 @@ export class Sebi {
     this.pose = { ...stairPoints.top, yaw: -Math.PI / 2 };
   }
 
-  /** M-051: he is at `at` with his hand out to whoever has just come through the red door (`to`), and off to the stairs with
-   *  what they carried. Nothing distracts him; he comes back when the group goes up a floor. */
-  snatch(at: Point, to: Point, now: number) {
+  /** M-095: he tore the thermostat away and is up the stairs with it. Whatever he was at is over; he comes back when the group goes up
+   *  a floor. */
+  snatch(now: number) {
     // M-055: the thermostat matters more than whoever is in Baia 2: its door is only a door again.
     this.letGo([...this.lockup.inside, ...this.lockup.out]);
     this.lockup.clear(now);
-    this.guard = undefined;
     this.follow(Infinity);
-    this.state = 'Snatch';
-    this.reached = 0;
-    this.pose = { ...at, yaw: Math.atan2(-(to.x - at.x), -(to.z - at.z)) };
-    this.path = [...route(at, stairPoints.arrive[1]), stairPoints.top, stairPoints.below];
-    this.say('T1', now, 0, 'urgent');
+    this.line = undefined;
   }
-  private reached = 0;
   /** Nobody is caught before tick `until`. */
   spare(who: readonly Character[], until: number) { for (const c of who) this.spared.set(c, Math.max(until, this.spared.get(c) ?? 0)); }
   /** M-039: ticks until he reaches the landing (Infinity: he is not on his way up). */
@@ -2058,11 +2052,6 @@ export class Sebi {
     const quarry = this.guard?.stage === 'hunt' && world.players.find((p) => p.connected && p.character === this.guard!.quarry);
     this.prey = quarry ? [{ x: quarry.x, z: quarry.z }] : world.players.filter((p) => p.connected).map((p) => ({ x: p.x, z: p.z }));
     if (this.state === 'Stairs') { this.climbStairs(world); return; }
-    if (this.state === 'Snatch') {
-      if (++this.reached > SNATCH.grabTicks) this.walk(closed, false, SNATCH.speed);
-      if (!this.path.length) this.follow(Infinity);
-      return;
-    }
     if (round.act === 3) this.lit(world);
     // M-027: stunned (the fuse, the window trap): he stands where he is; the world goes on around him.
     this.sliding(now);

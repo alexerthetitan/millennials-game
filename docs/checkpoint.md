@@ -1,5 +1,10 @@
-# Run (2026-12-24): M-096 cracking screens, Proprietara at the door · BUILT, waits for Xer
-Branch card/m-096 (logs/.wt/m-096), main 414ec53 joined. Not pushed, not merged: needs Xer's OK on the pictures and her voice, then a merge turn. What is where: docs/cards/M-096.md. Choices: docs/DECISIONS.md, M-096. Bots, floor 2 after a slammed visit and phone perf are done (logs/m096/bots.out, floor2.out, perf.out). Not done: a real phone.
+# Run (2026-12-24): M-095 Sebi snatches the thermostat · DONE, not joined into main
+Branch card/m-095 (logs/.wt/m-095), main 4ad2179 joined. Not pushed. Merging needs Xer's yes. Choices: docs/DECISIONS.md, M-095. Report: vault Codex/Reports/M-095 - report.md.
+- Game: `snatch()`, `snatched` in server/room.ts; shared/snatch/story.ts (who, when), film.ts (player); client/dark.ts (`fell`), host/lids.ts. Tests: tests/m095-snatch.test.ts.
+- Films again: tools/snatch (scene.ts on a dev TV page, `__takenStage`), sound: tools/snatch/sound.py. Local scripts: `logs/m095/up.sh`, `render.py`. A real round, recorded: `logs/m095/round.sh NAME`, then `sheet.sh NAME seconds…`.
+
+# Run (2026-12-24): M-096 cracking screens, Proprietara at the door · DONE, joined into main (4ad2179)
+Branch card/m-096 (logs/.wt/m-096), main 414ec53 joined. Not pushed. What is where: docs/cards/M-096.md. Choices: docs/DECISIONS.md, M-096. Bots, floor 2 after a slammed visit and phone perf are done (logs/m096/bots.out, floor2.out, perf.out). Not done: a real phone.
 
 # Run (2026-12-24): M-089 Sebi per level, and heat · DONE
 Branch card/m-089 (logs/.wt/m-089), base ce71125. Not pushed. Plan: vault Codex/Notes/Plan - After the playtest 2026-12-24.md. Choices: docs/DECISIONS.md, M-089.
