@@ -960,4 +960,12 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - **Items, two players:** window trap, bled radiator, torch, scissors, tea, remote. Three: also the jammed thermostat, and all single things. Marică's PC shows only builds that can be made.
 - **The sweater's lines** rest 4 minutes as a group on every level; a second catch on Ușor is a slap and a line, no slowing.
 - **Ușor, seen using something:** lines that exist already (`TEASE_LINES`), none of them new.
-- **Peace after a catch** needs a catch: whoever only got away has 4 s, as before. It ends at 16 °C** (20 s at most are kept, as before).
+- **Peace after a catch** needs a catch: whoever only got away has 4 s, as before. It ends at 16 °C (20 s at most are kept, as before).
+
+## M-090: a clear goal on every screen (2026-12-24)
+- **The TV and the phones name the room of a stopped thermostat until it is on again.** M-026 showed it for 2 s only; the playtest asked for the opposite.
+- **The goal line never goes away on phones** (it used to hide after 5 s), and it has no blur behind it, so it costs a phone nothing.
+- **An open window hides the goal, not the warning about the thermostat**: both cost heat.
+- **On the TV another player's lecture is in "Ceasul lui Sebi"**, not in a card over the middle tile.
+- **Glow only where an item has a place** (a build, the fuse box, Sebi for the tea, a television, the boiler). A magazine works anywhere, so it never glows.
+- **The red edges start only once Sebi has seen the player**; the chase music still starts when he heads for their room. Before 16 °C the edges are at 40 %.

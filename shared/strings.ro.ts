@@ -235,7 +235,7 @@ export const help = {
   /** What `{sign}` says above: the lights flicker, or only go dim (the calm switch). */
   sign: (calm: boolean) => calm ? 'Când scade lumina' : 'Când pâlpâie luminile',
   phone: [
-    ['Joystick (stânga jos)', 'mergi; împins până la capăt alergi, iar Sebi te aude'],
+    ['Joystick (stânga jos)', 'mergi; trecut de cerc alergi, iar Sebi te aude'],
     ['Restul ecranului', 'trage cu degetul ca să te uiți în jur'],
     ['USE', 'atinge: ușă, lumină, obiect · ține apăsat: calorifer, bandă, ușa roșie din interior'],
     ['Geanta (jos)', 'atinge un loc ca să alegi obiectul; „DROP” sau o apăsare lungă îl lasă jos'],
@@ -268,7 +268,6 @@ export const hiding = {
   /** M-074: the place in front has somebody in it, or rests. */
   taken: 'OCUPAT', takenBy: (name: string) => `Ocupat: ${name} e deja aici`,
   rest: (seconds: number) => `${seconds} s`, resting: (seconds: number) => `Ascunzătoarea e liberă în ${seconds} s`,
-  draft: (rooms: string) => 'Geam deschis · ' + rooms,
   carrying: 'Duci hainele lui Sebi · aruncă-le undeva ca să-l atragi',
 };
 
@@ -305,7 +304,6 @@ export const monitor = {
   thermostatOff: (room?: string) => 'Termostat oprit' + (room ? ' · ' + room : ''),
   thermostatTaped: (room?: string) => 'Termostat lipit cu bandă' + (room ? ' · ' + room : ''),
   thermostatMoving: 'Sebi mută termostatul…',
-  thermostatMoved: (room: string) => 'Termostatul e acum în ' + room,
   /** Tags on a camera feed: the radiator, and the thermostat when it hangs in that room. */
   on: 'PORNIT', off: 'OPRIT', tape: 'BANDĂ', dial: 'T',
   watch: 'Ceasul lui Sebi',
@@ -330,8 +328,33 @@ export const monitor = {
   /** M-054: behind boards or a chain. */
   shutIn: (room: string) => 'Sebi e închis în ' + room + '!',
   tea: (s: number) => 'Sebi își face ceai · liber ' + s + ' s',
-  draft: (rooms: string) => 'Geam deschis: ' + rooms,
   feeds: 'Camere de supraveghere',
+};
+
+/** M-090: the goal line of every screen (shared/goal.ts), one step at a time. No text gives a puzzle's trick away. */
+export const goals = {
+  radiators: 'Deschideți caloriferele: țineți apăsat USE pe ele',
+  thermostat: (room: string) => 'Porniți termostatul: ' + room,
+  untape: (room: string) => 'Dezlipiți banda de pe termostat: ' + room,
+  toTheDoor: 'Deschideți cât mai multe calorifere. La 16 °C apare ușa roșie.',
+  redDoor: 'Intrați pe ușa roșie și găsiți trei diferențe, ca să scoateți termostatul',
+  inside: (name: string) => name + ' caută trei diferențe după ușa roșie. Aveți grijă de Sebi!',
+  /** From the flip until Sebi has it behind the red door. */
+  wait: 'Sebi duce termostatul după ușa roșie. Feriți-vă!',
+  broken: 'Scoateți termostatul din camera roșie. Abia atunci se deschide ușa blocului.',
+  toTheEnd: 'Termostatul e la loc. Deschideți caloriferele până la 23 °C.',
+  hold: (s: number) => 'Țineți 23 °C încă ' + s + ' s',
+  /** The two rooms with a window that opens. */
+  window: (rooms: readonly string[]) => {
+    const names = rooms.map((room) => ({ kitchen: 'bucătărie', living: 'sufragerie' })[room] ?? room);
+    return names.length > 1 ? 'Geamurile din ' + names.join(' și ') + ' sunt deschise și iese căldura. Închideți-le!'
+      : 'Geamul din ' + names[0] + ' e deschis și iese căldura. Închideți-l!';
+  },
+  lecture: (name: string, s?: number) => name + ' e la predică' + (s === undefined ? '' : ' · ' + s + ' s'),
+  /** On the phone that did it, the first time. */
+  water: 'Curge apa: Sebi o aude și vine s-o oprească',
+  /** Above the stick, until this phone has run once. */
+  run: 'Treci de cerc ca să alergi',
 };
 
 /** The TV's F2 furniture editor (M-025, dev only: `npm run dev`). */
@@ -688,7 +711,7 @@ export const itemHints = {
     siguranta: 'Undeva pe hol e un tablou electric.', telecomanda: 'Prea departe de televizor.', ceai: 'E pentru Sebi. Trebuie dat din mână în mână.',
     lanterna: 'Luminează singură, din geantă.', foarfeca: 'Bună la bandă. A lui, nu a noastră.',
     bunica: 'Merge deja serialul.', boiler: 'E deja 23. Nu forțăm.',
-    // The finds of the floors: also said as they are taken.
+    // The finds of the floors.
     sclipici: 'De aruncat unde calcă Sebi.', tort: 'Cui îi place dulcele în casa asta?', dulceata: 'Un borcan spart se aude departe.',
     facalet: 'Proprietara știe cum se folosește. Când te ține cineva de ureche...', spray: 'Pentru gândaci. Sau pentru cine mai bate la cap.', lant: 'Pe o ușă închisă ar sta perfect.',
   } as Partial<Record<string, string>>,
@@ -699,11 +722,22 @@ export const itemHints = {
     papuci: 'Îi păstrez pentru acasă. Acolo mă aude Sebi.', bunica: 'Televizorul ei e ocupat. Al nostru, de acasă, nu.', boiler: 'Boilerul nostru e jos, la parter.',
   } as Partial<Record<string, string>>,
   away: 'Asta e bună acasă, nu aici.',
-  /** Said as it is picked up. */
-  taken: { lanterna: 'Când se ia lumina, o să prindă bine.', foarfeca: 'Să mai lipească Sebi ceva acum.' } as Partial<Record<string, string>>,
+  /** M-090: said as it is picked up: in one line, what it is for. */
+  taken: {
+    zara: 'Las-o pe jos: Sebi se oprește s-o răsfoiască.', cupon: 'Lasă-l pe jos: Sebi pierde timpul cu el.', haine: 'Aruncă-le departe: Sebi se duce să le strângă.',
+    telecomanda: 'Pornește televizorul din sufragerie: îl atrage pe Sebi.', siguranta: 'Pentru tabloul din hol: aprinde tot și îl amețește pe Sebi.',
+    lanterna: 'Luminează singură când se ia lumina.', ceai: 'Dă-i-l lui Sebi în mână: stă liniștit o vreme.',
+    scandura: 'Ține o ușă închisă, ca să nu mai treacă Sebi.', cuie: 'Prind ceva de o ușă, ca să nu mai treacă Sebi.', ciocan: 'De bătut ceva într-o ușă, ca să nu mai treacă Sebi.',
+    cheie: 'Pentru caloriferul din sufragerie: poate încălzi dublu.', galeata: 'Strânge apa de la caloriferul din sufragerie.', carpa: 'Șterge apa de la caloriferul din sufragerie.',
+    moneda: 'Înțepenește butonul termostatului, să nu-l mai oprească Sebi.', guma: 'Lipește ceva mic pe butonul termostatului.', banda: 'Lipită peste butonul termostatului, îl ține apăsat.',
+    ciorapi: 'Pentru o capcană la geam: Sebi alunecă.', ulei: 'Pentru o capcană la geam: podeaua alunecă.', foarfeca: 'Din geantă: dezlipești mai repede banda de pe termostat.',
+    papuci: 'Acasă, pune-i în picioare: Sebi nu te mai aude 30 s.', bunica: 'Acasă, pornește un televizor vechi: îl atrage pe Sebi.', boiler: 'Acasă, pornește boilerul: +1 °C.',
+    sclipici: 'Aruncă-l unde calcă Sebi: îl oprește din drum.', tort: 'Pune-l jos: Sebi se oprește la el.', dulceata: 'Aruncă borcanul: Sebi aude și se duce acolo.',
+    facalet: 'Când te ține Sebi de ureche, lovește-l și scapi.', spray: 'Dă cu el în Sebi: tușește și stă pe loc.', lant: 'Pe o ușă închisă: Sebi nu mai trece.',
+  } as Partial<Record<string, string>>,
 };
 
-/** M-028: "Cine a fost?" on every phone and the TV, and the group vote in someone else's lecture. */
+/** M-028: "Cine a fost?" on every phone and the TV. */
 export const poll = {
   radiator: 'Cine a dat drumul la căldură?',
   tv: 'Cine a pornit televizorul?',
@@ -717,10 +751,6 @@ export const poll = {
   called: (name: string) => name + ', la bucătărie!', calledHorror: (name: string) => 'Vine după ' + name + '!',
   calledMe: 'Tu! La bucătărie, la predică!', calledMeHorror: 'Tu! Vine după tine!',
   unanimous: 'Unanim.',
-  advise: (name: string) => name + ' e la predică',
-  adviseAsk: 'Ce vrea Sebi să audă? Votează, apoi strigă la el!',
-  split: (a: number, b: number) => 'Ceilalți zic: A ' + a + ' · B ' + b,
-  splitNone: 'Ceilalți încă n-au votat',
 };
 
 /** M-076: the opening scene, and Sebi's voice message on every phone. (Xer's recorded lines, word for word.) */
