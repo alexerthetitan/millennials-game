@@ -3,10 +3,10 @@
 // on its own. A laptop player gets the keyboard's controls.
 import { chevron } from './lobby.ts';
 import { HOWTO_ART, LAPTOP_ART } from './howto-art.ts';
-import { ROUND_MINUTES } from './constants.ts';
+import { HARD } from './constants.ts';
 import { lasting, loading } from './strings.ro.ts';
 
-export function howTo(view: 'tv' | 'phone', { laptop = false, auto = 0, calm = false, minutes = ROUND_MINUTES[0] as number } = {}) {
+export function howTo(view: 'tv' | 'phone', { laptop = false, auto = 0, calm = false, minutes = HARD as number } = {}) {
   const pages = loading.pages;
   const root = document.createElement('div');
   root.className = `howto howto-${view}`;

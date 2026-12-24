@@ -25,7 +25,7 @@ import { MODES, modeById, type Mode } from '../shared/modes.ts';
 import { digitSpot } from '../shared/level/digits.ts';
 import { canSit, maySit, PC_SEAT, SEAT, seatById, standUp, type Seat } from '../shared/level/seats.ts';
 import { allTargets, BLEED_ROOM, buildPoint, canChain, containerById, containers, FINDS, fits, fusePoint, placeOf, TRAP_ROOM, type BuildId, type ItemKind } from '../shared/level/items.ts';
-import { CHARACTERS, CHATTER, CHECK, degreeTicksFor, GHOST, HABIT, HEAT, HIDE, HZ, ITEMS, LOADING_MS, LOCKUP, LURE, NOTEBOOK, PUZZLE, REDROOM, RESERVE_MS, ROUND, ROUND_MINUTES, RUN, SEARCH, SLAP, SNATCH, LAST, STAIRS, STARS, WALK_SPEED, type Character } from '../shared/constants.ts';
+import { CHARACTERS, CHATTER, CHECK, degreeTicksFor, GHOST, HABIT, HEAT, HIDE, HZ, ITEMS, LOADING_MS, LOCKUP, LURE, NOTEBOOK, PUZZLE, REDROOM, RESERVE_MS, ROUND, ROUND_MINUTES, HARD, RUN, SEARCH, SLAP, SNATCH, LAST, STAIRS, STARS, WALK_SPEED, type Character } from '../shared/constants.ts';
 import { frontDoor, CLOTHES_FROM, DOOR_ROOMS, doors, FRONT_OPEN, furniture, heaters, inRed, LANDING, landmarks, mountPoint, NO_DOORS, onStairs, RED, roomAt, rooms, spawns, stairPoints, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { inSweep, openLeaves, SWING_MS } from '../shared/level/swing.ts';
 import { approach, blocked, canHide, freeNear, distanceTo, doorsInReach, exitSpot, fixturesInReach, move, nearby, pieceRoom, pastBalcony, RADIUS, stepAside, targetsInView, throughWall,
@@ -139,7 +139,7 @@ export class Room {
   private sebi?: Sebi;
   private round = new ThermalRound();
   /** How long the next round lasts (ROUND_MINUTES): the TV lobby's choice, kept for the room. */
-  private minutes: number = ROUND_MINUTES[0];
+  private minutes: number;
   private closed: string[] = [];
   /** The doors as the last tick left them (undefined: they were just set, nobody saw them move), those still
    *  swinging, and the one slammed last. */
@@ -215,7 +215,8 @@ export class Room {
    *  who is in it, when it ends at the latest, since when the TV plays it, and which TV that is. */
   private opens: boolean;
   private opening?: { cast: Character[]; until: number; since?: number; by?: string; done?: boolean };
-  constructor(code: string, now: () => number = Date.now, { ejects = true, freeTalk = false, flow = false, stairs = true, opening = false } = {}) {
+  constructor(code: string, now: () => number = Date.now, { ejects = true, freeTalk = false, flow = false, stairs = true, opening = false, minutes = HARD as number } = {}) {
+    this.minutes = minutes;
     this.opens = flow && opening;
     this.stairs = stairs;
     this.code = code;
@@ -2397,7 +2398,7 @@ export class Room {
       heat: { open: [...this.open], degreeSeconds: this.round.degreeTicks / HZ, thermostat: { room: this.stat.room, on: this.stat.on,
         ...(this.stat.tape ? { tape: this.stat.tape / HEAT.untapeTicks } : {}), ...(this.stat.carried ? { carried: true } : {}),
         ...(this.stat.shown && this.stat.shown > this.round.elapsed ? { shown: this.stat.shown } : {}) } },
-      phase: this.phase, ...this.openingView(), ...(this.calm ? { calm: true } : {}), ...(this.minutes !== ROUND_MINUTES[0] ? { minutes: this.minutes } : {}), ...(this.scares.on ? {} : { noScares: true }), ...(this.mode ? { mode: { id: this.mode.id, min: this.mode.min, max: this.mode.max } } : {}),
+      phase: this.phase, ...this.openingView(), ...(this.calm ? { calm: true } : {}), ...(this.minutes !== HARD ? { minutes: this.minutes } : {}), ...(this.scares.on ? {} : { noScares: true }), ...(this.mode ? { mode: { id: this.mode.id, min: this.mode.min, max: this.mode.max } } : {}),
       tick: this.round.elapsed, players, ...(this.phase === 'playing' && Object.keys(this.rests).length ? { rests: { ...this.rests } } : {}), closed: [...this.closed], ...(this.slam ? { slam: this.slam } : {}), dark: [...this.dark],
       windows: [...this.windows], clothes: this.clothes.map(({ id, x, z }) => ({ id, x, z })), water: [...this.water.keys()],
       knock: this.knock,

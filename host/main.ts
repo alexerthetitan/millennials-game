@@ -15,7 +15,7 @@ import { openingFlow } from './opening/flow.ts';
 import { showRecap } from './recap.ts';
 import { createRecorder } from './recorder.ts';
 import { app, avatar, chevron, FACES } from '../shared/lobby.ts';
-import { CHARACTERS, HZ, ROUND_MINUTES } from '../shared/constants.ts';
+import { CHARACTERS, HZ, HARD, ROUND_MINUTES } from '../shared/constants.ts';
 import { connect } from '../shared/connection.ts';
 import { lasting, ro, safety } from '../shared/strings.ro.ts';
 import { pausePanel } from './pause.ts';
@@ -58,11 +58,11 @@ app.innerHTML = `<section class="lobby">
     <div id="roster"></div>
     <p id="message" role="status">${ro.errors.needPlayer}</p>
     <button id="start" class="tape" disabled>${ro.start} ${chevron}</button>
-    <div id="lasting" role="radiogroup" aria-label="${lasting.label}"><span>${lasting.label}</span>${ROUND_MINUTES.map((n, i) =>
-      `<button type="button" role="radio" aria-checked="${!i}" data-minutes="${n}" aria-label="${lasting.minutes(n)}">${n} min</button>`).join('')}</div>
     <button id="calm" type="button" role="switch" aria-checked="false"><i></i>${safety.calm}</button>
     <button id="scares" type="button" role="switch" aria-checked="true"><i></i>${safety.scares(true)}</button>
   </div>
+  <div id="lasting" class="glass" role="radiogroup" aria-label="${lasting.label}"><h2>${lasting.label}</h2>${ROUND_MINUTES.map((n) =>
+    `<button type="button" role="radio" aria-checked="false" data-minutes="${n}" aria-label="${lasting.levels[n]}, ${lasting.minutes(n)}"><b>${lasting.levels[n]}</b><small>${n} min</small></button>`).join('')}</div>
 </section>`;
 
 function drawQr(matrix: string) {
@@ -197,7 +197,7 @@ connect((socket) => {
     saved.setScares(on);
     socket.emit('scares', on);
   };
-  // How long a round lasts: the room's, like the two switches.
+  // The difficulty: the room's, like the two switches. Last in the page, so that Enter with nothing focused is START.
   const lasts = [...lobby.querySelectorAll<HTMLButtonElement>('#lasting button')];
   for (const button of lasts) button.onclick = () => socket.emit('minutes', Number(button.dataset.minutes));
   let modes: HTMLElement | undefined;
@@ -222,7 +222,7 @@ connect((socket) => {
     if (state.phase === 'playing' || state.phase === 'intro') intro.end();
     if (!intro.playing) warning.update(state.phase);
     calm.setAttribute('aria-checked', String(!!state.calm));
-    for (const button of lasts) button.setAttribute('aria-checked', String(Number(button.dataset.minutes) === (state.minutes ?? ROUND_MINUTES[0])));
+    for (const button of lasts) button.setAttribute('aria-checked', String(Number(button.dataset.minutes) === (state.minutes ?? HARD)));
     if (scares.getAttribute('aria-checked') !== String(!state.noScares)) {
       scares.setAttribute('aria-checked', String(!state.noScares));
       scares.lastChild!.textContent = safety.scares(!state.noScares);

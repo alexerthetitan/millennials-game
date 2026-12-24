@@ -1,7 +1,7 @@
 // M-030 step 11: the TV's game-mode screen (before any room exists) and the loading screen after START.
 import { avatar, brandLogo } from '../shared/lobby.ts';
 import { heatLogo } from '../shared/levels.ts';
-import { CHARACTERS, ROUND_MINUTES } from '../shared/constants.ts';
+import { CHARACTERS, EASY } from '../shared/constants.ts';
 import { MODES, type Mode } from '../shared/modes.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 import { loading, modes, ro } from '../shared/strings.ro.ts';
@@ -24,7 +24,7 @@ export function modeScreen(pick: (id: Mode['id']) => void) {
   section.innerHTML = `<div class="hero glass"><img src="${brandLogo}" alt="${ro.brand}"><h1>${modes.title}</h1><p>${modes.hint}</p></div>
     <div class="tiles">${MODES.map((mode) => `
       <button class="play-tile" data-mode="${mode.id}"><span><strong>${modes[mode.id].line}</strong>
-        <small>${modes.players(mode.best[0], mode.best[1])}${mode.min < mode.best[0] ? ' ' + modes.solo : ''}<br>${modes.minutes(mode.minutes, ROUND_MINUTES.at(-1)!)}</small>
+        <small>${modes.players(mode.best[0], mode.best[1])}${mode.min < mode.best[0] ? ' ' + modes.solo : ''}<br>${modes.minutes(mode.minutes, EASY)}</small>
         <b>${modes.play}</b></span><img src="${art[mode.id]}" alt="${modes[mode.id].title}"></button>`).join('')}
       ${doodles.map((path) => `<div class="locked glass" aria-disabled="true">${lock}
         <svg class="doodle" viewBox="0 0 100 100" aria-hidden="true"><path d="${path}"/></svg><strong>${modes.soon}</strong></div>`).join('')}

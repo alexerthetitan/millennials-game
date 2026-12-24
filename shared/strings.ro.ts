@@ -68,8 +68,8 @@ export const ro = {
 /** M-009 step 0: the TV's warning before the first round, and the lobby's switch against static and flickering light. */
 /** 15 minute, 20 de minute. */
 const minutes = (n: number) => n + (n % 100 >= 20 || n % 100 === 0 ? ' de minute' : ' minute');
-/** The TV lobby's choice of how long a round lasts. */
-export const lasting = { label: 'Cât ține runda', minutes };
+/** The TV lobby's difficulty: how long a round lasts (ROUND_MINUTES). */
+export const lasting = { label: 'Dificultate', levels: { 25: 'Ușor', 20: 'Mediu', 15: 'Greu' }, minutes };
 export const safety = {
   warning: 'Atenție: jocul are lumini intermitente, sunete bruște și scene horror.',
   ok: 'Am înțeles',

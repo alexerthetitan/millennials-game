@@ -1,8 +1,9 @@
-// The TV lobby's choice of how long a round lasts: 15, 20 or 25 minutes, the stairwell's on top.
+// The TV lobby's difficulty is how long a round lasts: easy 25, medium 20, hard 15 minutes, the stairwell's on top.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Room } from '../server/room.ts';
-import { HZ, ROUND, STAIRS } from '../shared/constants.ts';
+import { readFileSync } from 'node:fs';
+import { EASY, HARD, HZ, ROUND, STAIRS } from '../shared/constants.ts';
 import { timer } from '../host/cameras.ts';
 import { starMinutes } from '../shared/levels.ts';
 import { lasting } from '../shared/strings.ro.ts';
@@ -15,7 +16,7 @@ function lobby() {
 const start = (room: Room) => { room.navigate('select'); assert.ok(room.navigate(1).ok); };
 const inside = (room: Room) => room as unknown as { round: { elapsed: number; extra: number } };
 
-test('nothing chosen: 15 minutes, and nothing new in the snapshot', () => {
+test('a bare room: 15 minutes, and nothing new in the snapshot', () => {
   const room = lobby(); start(room);
   const state = room.snapshot();
   assert.equal(state.minutes, undefined); assert.equal(state.extra, undefined);
@@ -39,6 +40,16 @@ for (const minutes of [20, 25]) test(`${minutes} minutes: the clock, the third s
     inside(room).round.elapsed = ROUND.durationTicks + more + STAIRS.clockTicks - 1; room.tick();
     assert.equal(room.snapshot().phase, 'lost');
   }
+});
+
+test('a room can open on easy, as the real server does, and go to hard', () => {
+  const room = new Room('TEST', () => 0, { minutes: EASY });
+  room.join('a', 'TEST'); room.pick('a', 'alex');
+  assert.equal(room.snapshot().minutes, 25);
+  assert.equal(room.lasts(HARD), true);
+  start(room);
+  assert.equal(timer(room.snapshot().tick, room.snapshot().extra), '15:00');
+  assert.match(readFileSync(new URL('../server/index.ts', import.meta.url), 'utf8'), /minutes: EASY/);
 });
 
 test('only the three choices, and only in the lobby', () => {

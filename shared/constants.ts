@@ -26,9 +26,10 @@ export const ROUND = {
   reach: 1,
 } as const;
 
-/** The TV lobby's choice: how long a round lasts, in minutes (the stairwell adds its own). The first is ROUND.durationTicks;
- *  the others start the round with the difference in `extra`, so the clock and the third star follow. */
-export const ROUND_MINUTES = [15, 20, 25] as const;
+/** The TV lobby's difficulty: how many minutes a round lasts (the stairwell adds its own), easy, medium and hard. HARD is
+ *  ROUND.durationTicks; the others start the round with the difference in `extra`, so the clock and the third star follow.
+ *  The real server's rooms open on EASY (Xer: first-time players explore); a bare Room (tests, sims) is HARD. */
+export const EASY = 25, HARD = 15, ROUND_MINUTES = [EASY, 20, HARD] as const;
 
 /** M-026: the radiators. Each open one warms the flat while the thermostat is on and on a wall (n open: n times as
  *  fast). USE held on a closed valve opens it in `valveTicks`; Sebi closes one in `closeTicks`. In acts 2–3 he tapes
