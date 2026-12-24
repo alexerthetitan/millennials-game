@@ -74,7 +74,6 @@ export const safety = {
   warning: 'Atenție: jocul are lumini intermitente, sunete bruște și scene horror.',
   ok: 'Am înțeles',
   calm: 'Fără paraziți și lumini care pâlpâie',
-  scares: (on: boolean) => 'Sperieturi: ' + (on ? 'pornite' : 'oprite'),
 };
 export const roomNames = {
   living: 'Sufragerie', kitchen: 'Bucătărie', hall: 'Hol',

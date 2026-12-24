@@ -35,7 +35,9 @@ Before that, the TV shows a flashing-light warning (once per server start), then
 
 **Fără paraziți și lumini care pâlpâie** (TV lobby) replaces the one-second full-screen static at 16 °C with a fade to black, and flickering room lights with a steady dim light, on the TV and on every phone. This computer remembers it. The clips on the TVs in the flat keep their quick cuts.
 
-**Sperieturi: pornite / oprite** (TV lobby) switches the jumpscares off. The build-ups (sounds, a dimmer torch, a camera that jitters) and the black silhouette stay.
+The jumpscares are always on: the lobby has no switch for them.
+
+**Dificultate** (TV lobby) is how long a round lasts: Ușor 25 minutes (default), Mediu 20, Greu 15. The stairwell adds its 5 minutes to any of them, and the third star's limit follows.
 
 Use the laptop's LAN address on phones, not `localhost`. The Socket.io server uses port **3000**. All three ports must be reachable on the local network.
 

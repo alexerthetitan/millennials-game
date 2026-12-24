@@ -143,7 +143,7 @@ export interface Snapshot {
   calm?: boolean;
   /** How long a round lasts in this room, if not HARD. */
   minutes?: number;
-  /** M-045: the scares are switched off in this room. */
+  /** M-045: this room plays without the scares. No player can choose it (Xer, 2026-12-24); only tests and sims do. */
   noScares?: boolean;
   /** M-030 step 11: 'mode' the TV's game-mode screen (no room yet); 'loading' after START until every connected
    *  player pressed READY; 'intro' (M-076) the opening scene on the TV, once per room. */
@@ -414,8 +414,6 @@ export interface Commands {
   quit: () => void;
   /** M-009 step 0: the TV's switch "no full-screen static", for every screen of the room. */
   calm: (on: boolean) => void;
-  /** M-033 B: the switch next to it, "Sperieturi: pornite / oprite". */
-  scares: (on: boolean) => void;
   /** The lobby's difficulty: how long a round lasts (ROUND_MINUTES). */
   minutes: (minutes: number) => void;
   /** M-030 step 11: the TV picked a game mode (it makes the room with it). */

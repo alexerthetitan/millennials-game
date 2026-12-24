@@ -1,6 +1,7 @@
 // M-009 step 0: the switch "no full-screen static" belongs to the room and reaches every screen with the flip.
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import { Room } from '../server/room.ts';
 import { bind, type Hub } from '../server/bind.ts';
 import { fadeLevel } from '../shared/static.ts';
@@ -49,9 +50,12 @@ test('the calm flip only goes to black once and back, and the computer remembers
   assert.equal(progress(storage).calm(), false);
   progress(storage).setCalm(true);
   assert.equal(progress(storage).calm(), true);
-  assert.equal(progress(storage).scares(), true);
-  progress(storage).setScares(false);
-  assert.equal(progress(storage).scares(), false);
+});
+
+test('nobody can switch the scares off: no switch on the TV, no message to the server', () => {
+  for (const file of ['../host/main.ts', '../host/progress.ts', '../server/bind.ts', '../shared/protocol.ts'])
+    assert.doesNotMatch(readFileSync(new URL(file, import.meta.url), 'utf8'), /#scares|setScares|'scares'|scares: \(on/);
+  assert.equal(new Room('TEST', () => 0).snapshot().noScares, undefined);
 });
 
 test('M-036: with the switch on the lights are dim and never change; off, they flicker as before', () => {
