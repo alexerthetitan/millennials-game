@@ -324,9 +324,11 @@ export function createOverlay(canvas: HTMLCanvasElement) {
   /** M-041: their faces, each round on its player's colour, in one row bottom left: smaller from three on. No names.
    *  A hidden one is dimmed with a closed eye. Returns the height the row takes. */
   function occupants(list: Character[], hiding: Set<Character>, away: Set<Character>, h: number, lives: Map<Character, Heart[]>) {
-    const size = list.length > 2 ? 37 : 55, y = h - 15 - size;
+    // M-104: with lives over them they stay large, wide enough for the hearts to be read from the sofa.
+    const most = Math.max(0, ...list.map((id) => lives.get(id)?.length ?? 0)), beat = 24;
+    const size = list.length > 2 && !most ? 37 : 55, y = h - 15 - size, step = most ? Math.max(size, most * beat) + 14 : size + 7;
     list.forEach((id, i) => {
-      const x = 15 + i * (size + 7), hidden = hiding.has(id);
+      const x = 15 + i * step + (step - (most ? 14 : 7) - size) / 2, hidden = hiding.has(id);
       // A phone that dropped mid-round keeps its face, faded, until it is back.
       ctx.globalAlpha = away.has(id) ? .4 : hidden ? .72 : 1;
       pill(x, y, size, size, shade(COLORS[id]));
@@ -335,9 +337,9 @@ export function createOverlay(canvas: HTMLCanvasElement) {
       ctx.globalAlpha = 1;
       if (hidden) closedEye(x + size * .8, y + size * .8, size / 55);
       const own = lives.get(id) ?? [];
-      own.forEach((one, k) => life(x + size / 2 + (k - (own.length - 1) / 2) * (size + 4) / own.length, y - 11, (size + 4) / own.length / 24, one));
+      own.forEach((one, k) => life(x + size / 2 + (k - (own.length - 1) / 2) * beat, y - 15, (beat - 2) / 24, one));
     });
-    return list.length && size + 6 + (list.some((id) => lives.get(id)?.length) ? 24 : 0);
+    return list.length && size + 6 + (most && 28);
   }
 
   /** M-026: the room's radiator under the REC tag, glowing orange while open. */

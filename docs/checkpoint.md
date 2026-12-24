@@ -1,6 +1,6 @@
-# Run (2026-12-25): M-104 quest path, lives, no anomaly hints · BUILT, browser check open
+# Run (2026-12-25): M-104 quest path, lives, no anomaly hints · BUILT, seen in a browser
 Branch card/m-104 (logs/.wt/m-104), base main 5a94d52. Not pushed. What is where: docs/cards/M-104.md. Choices: docs/DECISIONS.md, M-104.
-- Left: pictures of the lives on phone, laptop and TV (only while no game runs from the main folder: `logs/m104/lives.ts`), main joined after M-098, M-100, M-101, M-102, then Xer's yes for the merge.
+- Seen with staged lives on phone, laptop and TV (`logs/m104/run.sh NAME lives 420 24000`). Left: join main after M-098, M-100, M-101, M-102, then Xer's yes for the merge.
 
 # Run (2026-12-24): M-095 Sebi snatches the thermostat · DONE, not joined into main
 Branch card/m-095 (logs/.wt/m-095), main 4ad2179 joined. Not pushed. Merging needs Xer's yes. Choices: docs/DECISIONS.md, M-095. Report: vault Codex/Reports/M-095 - report.md.
