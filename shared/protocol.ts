@@ -72,13 +72,14 @@ export interface Thing { id: number; kind: ItemKind; in?: string; thrown?: boole
 /** M-027: a build spot. `n` parts in of `total`; `until`: its effect holds until this tick (the barricade, the jam). */
 /** `door`: M-054, the barricade's, from its first part on. */
 export interface BuildView { id: BuildId; n: number; total: number; until?: number; done?: boolean; door?: string }
+export interface SebiTvView { since: number; clip: number }
 export interface ItemsView {
   /** Open furniture (container ids, shared/level/items.ts). */
   open: string[];
   things: Thing[];
   builds: BuildView[];
-  /** The living-room TV is on (a lure); Sebi's own TV plays in act 1. */
-  tv: { living: boolean; sebi: boolean };
+  /** The living-room TV is on (a lure). M-092: Sebi's own, once a player has turned it on: since when, and the clip it began with. */
+  tv: { living: boolean; sebi?: SebiTvView };
   /** M-075: somebody has opened the taped carton on the balcony this round. */
   untaped?: true;
   /** The latest slam, clank and drop (the screens play each once). */
@@ -369,6 +370,8 @@ export type UseKind = 'door' | 'light' | 'thermostat' | 'hide' | 'window' | 'clo
   | 'open' | 'pick' | 'place' | 'item' | 'discard'
   /** M-044: a page of Sebi's notebook (no bag slot). */
   | 'page'
+  /** M-092: Sebi's own TV, on and off. */
+  | 'tv'
   /** M-032: the flight up (everyone goes), and floor 23's wrong things. */
   | 'up' | 'anomaly'
   /** M-051: the cabinet of floor 2 (held); from floor 23 the flight down; the shut front door (it only says so). */
@@ -469,7 +472,9 @@ export interface LectureView {
   advice?: [number, number];
 }
 
-export type LureKind = 'clothes' | 'light' | 'water' | 'radiator' | 'zara' | 'cupon' | 'tv' | 'tort' | 'dulceata';
+export type LureKind = 'clothes' | 'light' | 'water' | 'radiator' | 'zara' | 'cupon' | 'tv' | 'tort' | 'dulceata'
+  /** M-092: his own TV. */
+  | 'film';
 export type SebiState = 'Routine' | 'GoToThermostat' | 'Investigate' | 'Lecture'
   | 'Debate' | 'Distracted' | 'EjectPlayer' | 'Stare' | 'Check' | 'Hunt' | 'Carry' | 'RedCheck'
   | 'Signs' | 'Tea' | 'Relocate' | 'Ceiling' | 'Stairs'

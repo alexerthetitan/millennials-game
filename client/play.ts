@@ -51,6 +51,7 @@ import { darkRooms } from '../shared/level/plush.ts';
 import { createSteps } from '../shared/plush/steps.ts';
 import { FRONT_OPEN, NO_DOORS, onStairs } from '../shared/level/apartment.ts';
 import { createGrannySound } from '../shared/granny/sound.ts';
+import { createTvSound } from '../shared/tv-sound.ts';
 import { createVoice } from '../shared/voice.ts';
 import { createChatter } from '../shared/chatter.ts';
 import { lateness } from '../shared/late.ts';
@@ -166,7 +167,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const ballot = pollCard(root, socket, me);
   let pollOpen = false;
   // Sebi's voice comes from where he stands; in your own lecture he talks straight at you.
-  const bunica = createGrannySound({ positional: true });
+  const bunica = createGrannySound({ positional: true }), hisTv = createTvSound({ phone: true });
   const voice = createVoice({ positional: true, volume: 1,
     onStart: (id, horror, seconds) => world.sebi?.heard(id, horror, seconds) });
   // M-085: the players' own voices, from where they stand.
@@ -924,6 +925,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     chatter.update(state, { ear: player, quiet: omens.muted });
     adita?.update(state, { late, ghost: !!player.ghost });
     bunica.update(state, player);
+    hisTv.update(state, player);
     pollOpen = ballot.update(state);
     if (state.sebi?.cycle?.phase === 'signs' && !ghost) hint(state.calm ? 'dim' : 'flicker');
     chase.set(chaseLevel(state, me), state.act === 3 && player.held ? 1.6 : undefined);
@@ -1176,6 +1178,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       : selected.kind === 'page' ? notebook.take
       : selected.kind === 'clothes' ? controls.takeClothes : selected.kind === 'drop' ? controls.dropClothes
       : selected.kind === 'tap' ? state === 'on' ? controls.tapOff : controls.tapOn
+      : selected.kind === 'tv' ? state === 'on' ? controls.sebiTvOff : controls.sebiTvOn
       : selected.kind === 'red' ? controls.redDoor : selected.kind === 'exit' ? controls.leave
       : selected.kind === 'take' ? controls.takeThermostat : selected.kind === 'hang' ? controls.hangUp
       : selected.kind === 'clue' ? controls.touch
@@ -1303,6 +1306,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     gloom.stop();
     beating.cancel(); chase.dispose(); breeze.dispose();
     bunica.dispose();
+    hisTv.dispose();
     chatter.dispose();
     // On a win his last line is still said over the result screen.
     if (final) voice.finish(final); else voice.dispose();
