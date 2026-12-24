@@ -663,11 +663,18 @@ export class Room {
   private seated(player: Session, request: UseRequest) {
     if (request.kind === 'item' || request.kind === 'discard') { this.rise(player); return true; }
     const seat = player.seat!;
-    if (request.kind === 'stand') this.rise(player);
-    else if (request.kind === 'pc') seat.pc = request.id === 'on' && seat.id === PC_SEAT && !this.watched(player);
+    if (request.kind === 'stand') { this.offPc(player); this.rise(player); }
+    else if (request.kind === 'pc' && request.id !== 'on') this.offPc(player);
+    else if (request.kind === 'pc') seat.pc = seat.id === PC_SEAT && !this.computer.broken && !this.watched(player);
     // `slot`: how many the phone saw open. A press that comes late, or twice, opens nothing more.
     else if (request.kind === 'hint' && seat.pc && request.slot === this.computer.open.length) this.computer.hint(this.items.builds, this.bags());
     return false;
+  }
+  /** M-096: they put it off themselves. When he does (his signs, his hand), the last hint can still be read again. */
+  private offPc(player: Session) {
+    if (!player.seat?.pc) return;
+    player.seat.pc = false;
+    this.computer.leave();
   }
   /** M-073: no eyes for a screen: he is after them, or in the room. */
   private watched(player: Session) {
@@ -686,7 +693,7 @@ export class Room {
   /** For every screen while somebody uses it: their phone, and the monitor in the room. */
   private pcView(): PcView | undefined {
     const user = [...this.sessions.values()].find((s) => s.seat?.pc);
-    return user && { by: user.character!, open: [...this.computer.open], more: !!this.computer.next(this.items.builds, this.bags()) };
+    return user && { by: user.character!, open: [...this.computer.open], more: !!this.computer.next(this.items.builds, this.bags()), ...(this.computer.spent ? { spent: true as const } : {}) };
   }
 
   /** Crawl under a bed or into a wardrobe within reach, or come out with `null`. */
@@ -1129,7 +1136,7 @@ export class Room {
       // M-073: a push of the stick gets up, once it has been let go of.
       if (player.seat) {
         const push = Math.hypot(x, z) > SEAT.push;
-        if (push && player.seat.let) this.rise(player);
+        if (push && player.seat.let) { this.offPc(player); this.rise(player); }
         else {
           if (!push) player.seat.let = true;
           player.pose = { ...player.pose, yaw };
@@ -2427,6 +2434,7 @@ export class Room {
       allOut: this.phase === 'lost' && this.round.allOut ? true : undefined,
       ...(this.phase === 'playing' ? { items: this.items.view(this.round.elapsed) } : {}),
       ...(pc ? { pc } : {}),
+      ...(this.phase === 'playing' && this.computer.broken ? { smashed: ['marica' as const] } : {}),
       ...(this.phase === 'playing' && this.ballot.busy ? { vote: this.ballot.view(this.round.elapsed) } : {}),
       ...(this.phase === 'playing' ? { advice: this.adviceView(), ...(this.lockup?.active ? { lockup: this.lockup.view() } : {}) } : {}),
       ...(this.phase === 'playing' && this.slaps.length ? { slaps: this.slaps.map((slap) => ({ ...slap })) } : {}),

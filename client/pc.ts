@@ -1,12 +1,15 @@
 // M-073: Marică's PC, over the whole screen of who sits at it: three recipes for the whole team, opened one at a time.
 import './pc.css';
 import type { Connection } from '../shared/connection.ts';
-import { pcLeft, pcRows } from '../shared/pc.ts';
+import { crackStep, pcLeft, pcRows } from '../shared/pc.ts';
+import { drawCracks, drawDead } from '../shared/cracks.ts';
 import type { PcView } from '../shared/protocol.ts';
 import { pcText as text } from '../shared/strings.ro.ts';
 
 /** One press opens one hint: not again before the server has answered, or this long. */
 const AGAIN = 700;
+/** M-096: how long the broken screen stays in their face, ms. */
+const DEAD = 1300;
 export function pcScreen(root: HTMLElement, socket: Connection, desktop: boolean, yaw: () => number) {
   const panel = document.createElement('section');
   panel.id = 'pc';
@@ -14,34 +17,60 @@ export function pcScreen(root: HTMLElement, socket: Connection, desktop: boolean
   panel.setAttribute('role', 'dialog');
   panel.setAttribute('aria-label', text.bar);
   panel.innerHTML = `<div class="window"><header><b>${text.title}</b><b class="left" aria-live="polite"></b></header><ol></ol></div>
-    <footer><span>${text.bar}</span><button class="shut" aria-label="${text.closeIt}">${desktop ? text.closeKey : text.close}</button><span>${text.clock}</span></footer>`;
+    <footer><span>${text.bar}</span><button class="shut" aria-label="${text.closeIt}">${desktop ? text.closeKey : text.close}</button><span>${text.clock}</span></footer><canvas class="cracks" aria-hidden="true"></canvas>`;
   root.append(panel);
   const left = panel.querySelector<HTMLElement>('.left')!, list = panel.querySelector('ol')!;
+  const glass = panel.querySelector('canvas')!;
+  let dying = 0, step = 0;
+  function crack() {
+    const w = panel.clientWidth, h = panel.clientHeight, dpr = Math.min(2, devicePixelRatio || 1), ctx = glass.getContext('2d');
+    if (!w || !h || !ctx) return;
+    glass.width = Math.round(w * dpr);
+    glass.height = Math.round(h * dpr);
+    if (dying) drawDead(ctx, glass.width, glass.height, 'marica'); else drawCracks(ctx, glass.width, glass.height, step);
+  }
+  const sized = new ResizeObserver(crack);
+  sized.observe(panel);
+  let mine = false;
   let count = 0, key = '', asked = -Infinity, more = false;
   function open() {
-    if (panel.hidden || !more || performance.now() - asked < AGAIN) return;
+    if (panel.hidden || dying || !more || performance.now() - asked < AGAIN) return;
     asked = performance.now();
     socket.emit('interact', { kind: 'hint', yaw: yaw(), slot: count });
   }
-  function close() { if (!panel.hidden) socket.emit('interact', { kind: 'pc', yaw: yaw(), id: 'off' }); }
+  function close() { if (panel.hidden || dying) return; mine = true; socket.emit('interact', { kind: 'pc', yaw: yaw(), id: 'off' }); }
   panel.addEventListener('pointerdown', (e) => e.stopPropagation());
   panel.querySelector<HTMLButtonElement>('.shut')!.onclick = close;
   return {
     get open() { return !panel.hidden; },
     hint: open,
     close,
-    show(view: PcView | undefined) {
+    /** `broken`: M-096, it will not come on again; whoever put it off themselves sees it go. */
+    show(view: PcView | undefined, broken = false) {
+      if (dying) {
+        if (performance.now() < dying && broken && !view) return;
+        dying = 0;
+        panel.classList.remove('dead');
+      } else if (!view && broken && mine && !panel.hidden) {
+        dying = performance.now() + DEAD;
+        panel.classList.add('dead');
+        crack();
+        return;
+      }
+      if (!view) mine = false;
       if (panel.hidden !== !view) {
         panel.hidden = !view;
         root.classList.toggle('at-pc', !!view);
         // The tap that turned it on is not one for the button under it.
         asked = performance.now() - AGAIN + 350;
       }
-      const now = view ? view.open.join() + view.more : key;
+      const now = view ? view.open.join() + view.more + view.spent : key;
       if (!view || now === key) return;
       key = now;
       more = view.more;
       count = view.open.length;
+      step = crackStep(view);
+      crack();
       asked = Math.min(asked, performance.now() - AGAIN + 350);
       left.textContent = pcLeft(view);
       list.replaceChildren(...pcRows(view).map((row) => {
@@ -73,6 +102,6 @@ export function pcScreen(root: HTMLElement, socket: Connection, desktop: boolean
         return line;
       }));
     },
-    dispose() { panel.remove(); root.classList.remove('at-pc'); },
+    dispose() { sized.disconnect(); panel.remove(); root.classList.remove('at-pc'); },
   };
 }

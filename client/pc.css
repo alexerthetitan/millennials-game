@@ -24,3 +24,6 @@
 #pc footer { display: flex; justify-content: space-between; align-items: center; gap: 3cqh; background: #0b1c2c; color: #dfe9f2; font-size: 3.6cqh; font-weight: 700;
   padding: 1cqh max(3cqh, var(--right)) calc(1cqh + var(--bottom)) max(3cqh, var(--stick)) }
 #pc footer button { padding: 0 4.4cqh; background: #dfe9f2; color: #0b1c2c; font-size: 4.2cqh }
+/* M-096: the cracks lie over all of it and take no tap. */
+#pc .cracks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none }
+#pc.dead > :not(.cracks) { visibility: hidden }

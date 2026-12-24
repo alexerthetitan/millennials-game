@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { ICONS, RECIPES, type BuildId } from './level/items.ts';
 import { PC } from './constants.ts';
 import type { PcView, Snapshot } from './protocol.ts';
+import { drawCracks, drawDead, LAST } from './cracks.ts';
 import { pcText as text } from './strings.ro.ts';
 
 /** What a build gives, beside its recipe. */
@@ -20,6 +21,9 @@ export function pcRows(view: Pick<PcView, 'open' | 'more'>): PcRow[] {
   });
 }
 export const pcLeft = (view: Pick<PcView, 'open'>) => text.left[PC.hints - view.open.length];
+
+/** M-096: how far the glass is gone. */
+export const crackStep = (view: Pick<PcView, 'open' | 'spent'>) => view.spent ? LAST : Math.min(LAST - 1, view.open.length);
 
 const W = 1600, H = 900, SIZE = 640;
 const FONT = 'Nunito, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
@@ -55,10 +59,13 @@ function draw(ctx: CanvasRenderingContext2D, view: PcView) {
     row.parts.forEach((part, k) => { if (k) x += put('+', x, mid, 72, C.sign, 800) + 26; x += put(part, x, mid, 112, C.text) + 26; });
     put('=', 1426 - put(row.gives, 1426, mid, 112, C.text, 900, 'right') - 26, mid, 72, C.sign, 800, 'right');
   });
+  drawCracks(ctx, W, H, crackStep(view));
 }
 
 /** The monitor's glass, as measured in the model before any layout: a layout that moves the desk takes it along. */
 const PANEL = { w: .6, h: .3375, x: 4.944, y: 1.085, z: 11.503 }, DESK = 'gamingDesk';
+/** M-096: Andrei's laptop: its lid leans over the keys. */
+const LAPTOP = { w: .318, h: .208, x: 4.47, y: .877, z: 8.3485, tilt: .262, desk: 'andreiDesk' };
 
 export function createPc() {
   // Pages only (the node tests stub a bare document).
@@ -86,31 +93,50 @@ export function createPc() {
   both.name = 'pc-screen';
   both.add(glass, pool);
   both.visible = false;
+  // M-096: Andrei's, only once it is broken.
+  const small = Object.assign(document.createElement('canvas'), { width: 512, height: 322 });
+  drawDead(small.getContext('2d')!, small.width, small.height, 'andrei');
+  const web = new THREE.CanvasTexture(small);
+  web.colorSpace = THREE.SRGBColorSpace;
+  web.anisotropy = 4;
+  const lid = new THREE.Mesh(new THREE.PlaneGeometry(LAPTOP.w, LAPTOP.h), new THREE.MeshBasicMaterial({ map: web, toneMapped: false }));
+  lid.name = 'laptop-broken';
+  lid.rotation.set(LAPTOP.tilt, Math.PI, 0, 'YXZ');
+  lid.position.set(LAPTOP.x, LAPTOP.y - .002 * Math.sin(LAPTOP.tilt), LAPTOP.z - .002);
+  lid.visible = false;
   let shown = '';
   // The first picture may come before its letters.
   void document.fonts?.load(`900 42px Nunito`, 'a\u0103').then(() => { shown = ''; }).catch(() => {});
   return {
     attach(root: THREE.Object3D) {
       // The desk hangs in a group of its own that a layout moves (arrangeModel): inside it everything is where it was measured.
-      let desk: THREE.Object3D | undefined;
-      root.traverse((node) => { if (node.userData?.furniture === DESK) desk ??= node; });
+      let desk: THREE.Object3D | undefined, other: THREE.Object3D | undefined;
+      root.traverse((node) => { if (node.userData?.furniture === DESK) desk ??= node; if (node.userData?.furniture === LAPTOP.desk) other ??= node; });
+      other?.parent?.add(lid);
+      lid.updateMatrixWorld(true);
       desk?.parent?.add(both);
       both.updateMatrixWorld(true);
     },
     update(state: Snapshot) {
       const view = state.phase === 'playing' ? state.pc : undefined;
-      both.visible = !!view;
-      const key = view ? view.open.join() + view.more : shown;
-      if (!view || key === shown) return;
+      const smashed = state.phase === 'playing' ? state.smashed ?? [] : [], dead = !view && smashed.includes('marica');
+      lid.visible = smashed.includes('andrei');
+      both.visible = !!view || dead;
+      // Broken, it lights nothing.
+      pool.visible = !dead;
+      const key = view ? view.open.join() + view.more + crackStep(view) : dead ? 'dead' : shown;
+      if (key === shown) return;
       shown = key;
-      draw(ctx, view);
+      if (view) draw(ctx, view); else { ctx.setTransform(1, 0, 0, 1, 0, 0); drawDead(ctx, ctx.canvas.width, ctx.canvas.height, 'marica'); }
       texture.needsUpdate = true;
     },
     /** world.prepare(): drawn once while every shader is compiled. */
-    prepare() { if (both.parent) both.visible = true; },
+    prepare() { if (both.parent) both.visible = true; if (lid.parent) lid.visible = true; },
     dispose() {
       both.removeFromParent();
-      for (const mesh of [glass, pool]) { mesh.geometry.dispose(); mesh.material.dispose(); }
+      lid.removeFromParent();
+      web.dispose();
+      for (const mesh of [glass, pool, lid]) { mesh.geometry.dispose(); mesh.material.dispose(); }
       texture.dispose();
       light.dispose();
     },
