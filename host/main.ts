@@ -1,4 +1,5 @@
 import { prefetchPlayer } from '../shared/players/models.ts';
+import { onTrouble } from '../shared/fetch-model.ts';
 import { prefetchSebi } from '../shared/sebi/rig.ts';
 import { celebrate } from './celebration.ts';
 import { prefetchVideo, videoReady } from './win/video.ts';
@@ -205,6 +206,18 @@ connect((socket) => {
     { attempt: losses, recorder, opening: state.opening?.cast, lost }), () => { losses++; });
   let loader: ReturnType<typeof loadingScreen> | undefined;
   let seated = '';
+  // M-101: the server was started again under this page (`npm run online`, then `npm run dev`): the files of the old build are gone, so
+  // models would be missing. The new server has no round yet, nothing is lost.
+  let run: string | undefined;
+  socket.on('run', (id) => {
+    if (run && run !== id) void (async () => {
+      // The game answers before the server of the pages does: a reload would end on the browser's own error page.
+      while (!await fetch(location.href, { cache: 'no-store' }).then((r) => r.ok, () => false)) await new Promise((next) => setTimeout(next, 500));
+      location.reload();
+    })();
+    run = id;
+  });
+  onTrouble((text) => socket.emit('trouble', text));
   socket.on('welcome', (code, url, qr) => {
     if (saved.restore()) socket.emit('restore');
     if (saved.calm()) socket.emit('calm', true);
