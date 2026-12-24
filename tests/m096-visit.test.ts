@@ -26,7 +26,7 @@ function setup() {
   return { round, sebi, visit, here, step, until, alex };
 }
 
-test('he opens, all eight lines are said in turn, nobody is caught, and then the laptop is broken', () => {
+test('he opens, all eight lines are said in turn, nobody is caught, and only once a round', () => {
   const t = setup(), said: string[] = [];
   t.visit.send(t.round.elapsed);
   t.until(() => t.visit.view?.phase === 'knock', 60);
@@ -40,10 +40,8 @@ test('he opens, all eight lines are said in turn, nobody is caught, and then the
   }, 45);
   assert.deepEqual(said, DOOR_TALK.map((l) => l.id));
   assert.ok(long > 26 && long < 34, `${long} s`);
-  assert.ok(!t.visit.broken);
   assert.equal(t.here.cycleLeft, left, 'the next hunt has waited');
-  t.until(() => t.visit.broken, 3);
-  assert.equal(t.visit.view, undefined);
+  t.until(() => !t.visit.view, 3);
   assert.notEqual(t.here.state, 'Visitor');
   t.visit.send(t.round.elapsed);
   for (let i = 0; i < 20 * HZ; i++) t.step();
@@ -59,20 +57,19 @@ test('not in the middle of a hunt', () => {
   assert.equal(t.visit.view, undefined);
 });
 
-test('16 °C: mid-talk the door slams and the laptop breaks; not come yet, she never comes', () => {
+test('16 °C: mid-talk the door slams; not come yet, she never comes', () => {
   const t = setup();
   t.visit.send(t.round.elapsed);
   t.until(() => t.visit.view?.phase === 'talk', 90);
   let now = t.round.elapsed;
   t.visit.tick(++now, 3, t.sebi);
   assert.equal(t.visit.view?.phase, 'slam');
-  assert.ok(t.visit.broken);
   for (let i = 0; i <= VISIT.slamTicks; i++) t.visit.tick(++now, 3, t.sebi);
   assert.equal(t.visit.view, undefined);
   const early = new Visit();
   early.send(0);
   for (let i = 1; i < 30 * HZ; i++) early.tick(i, (i < 5 ? 1 : 3) as Act, t.sebi);
-  assert.ok(!early.view && !early.broken);
+  assert.ok(!early.view);
 });
 
 test('his signs begin between her knock and his answer: she comes back later, nothing is lost', () => {
@@ -82,7 +79,7 @@ test('his signs begin between her knock and his answer: she comes back later, no
   Object.assign(t.here, { cycle: 'signs', cycleLeft: 1e6, state: 'Signs', path: [] });
   t.alex.connected = false;
   for (let i = 0; i < 60 * HZ; i++) t.step();
-  assert.ok(!t.visit.view && !t.visit.broken);
+  assert.ok(!t.visit.view);
   Object.assign(t.here, { cycle: 'calm', cycleLeft: 100 * HZ, state: 'Routine' });
   t.until(() => t.visit.view?.phase === 'talk', 90);
 });

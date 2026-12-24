@@ -2,7 +2,7 @@
 import './pc.css';
 import type { Connection } from '../shared/connection.ts';
 import { crackStep, pcLeft, pcRows } from '../shared/pc.ts';
-import { drawCracks, drawDead, type Desk } from '../shared/cracks.ts';
+import { drawBroken, drawCracks, drawDead, type Desk } from '../shared/cracks.ts';
 import type { PcView } from '../shared/protocol.ts';
 import { landlady, pcText as text } from '../shared/strings.ro.ts';
 
@@ -10,6 +10,8 @@ import { landlady, pcText as text } from '../shared/strings.ro.ts';
 const AGAIN = 700;
 /** M-096: how long the broken screen stays in their face, ms. */
 const DEAD = 1300;
+/** Andrei's: how long his chat can still be seen, the message sent, under the broken glass, ms. */
+const LIT = 1200;
 export function pcScreen(root: HTMLElement, socket: Connection, desktop: boolean, yaw: () => number) {
   const panel = document.createElement('section');
   panel.id = 'pc';
@@ -21,13 +23,13 @@ export function pcScreen(root: HTMLElement, socket: Connection, desktop: boolean
   root.append(panel);
   const left = panel.querySelector<HTMLElement>('.left')!, list = panel.querySelector('ol')!;
   const glass = panel.querySelector('canvas')!;
-  let dying = 0, step = 0;
+  let dying = 0, step = 0, lit = false;
   function crack() {
     const w = panel.clientWidth, h = panel.clientHeight, dpr = Math.min(2, devicePixelRatio || 1), ctx = glass.getContext('2d');
     if (!w || !h || !ctx) return;
     glass.width = Math.round(w * dpr);
     glass.height = Math.round(h * dpr);
-    if (dying) drawDead(ctx, glass.width, glass.height, desk); else drawCracks(ctx, glass.width, glass.height, step);
+    if (lit) drawBroken(ctx, glass.width, glass.height, desk); else if (dying) drawDead(ctx, glass.width, glass.height, desk); else drawCracks(ctx, glass.width, glass.height, step);
   }
   const sized = new ResizeObserver(crack);
   sized.observe(panel);
@@ -35,7 +37,7 @@ export function pcScreen(root: HTMLElement, socket: Connection, desktop: boolean
   let desk: Desk = 'marica';
   const title = panel.querySelector<HTMLElement>('header b')!, bar = panel.querySelector<HTMLElement>('footer span')!;
   /** Andrei's: his chat with Proprietara. */
-  function chat(view: PcView) {
+  function chat(view: Pick<PcView, 'more'>) {
     list.replaceChildren(...landlady.chat.map(({ text: said, mine: his }, i) => {
       const line = document.createElement('li'), bubble = document.createElement('p'), draft = view.more && i === landlady.chat.length - 1;
       line.className = (his ? 'his' : 'hers') + (draft ? ' draft' : '');
@@ -68,12 +70,17 @@ export function pcScreen(root: HTMLElement, socket: Connection, desktop: boolean
     show(view: PcView | undefined, smashed: readonly Desk[] = []) {
       const broken = smashed.includes(desk);
       if (dying) {
-        if (performance.now() < dying && broken && !view) return;
+        if (performance.now() < dying && broken && !view) {
+          if (lit && performance.now() >= dying - DEAD) { lit = false; panel.classList.add('dead'); crack(); }
+          return;
+        }
         dying = 0;
+        lit = false;
         panel.classList.remove('dead');
       } else if (!view && broken && !panel.hidden) {
-        dying = performance.now() + DEAD;
-        panel.classList.add('dead');
+        lit = desk === 'andrei';
+        dying = performance.now() + DEAD + (lit ? LIT : 0);
+        if (lit) chat({ more: false }); else panel.classList.add('dead');
         crack();
         return;
       }

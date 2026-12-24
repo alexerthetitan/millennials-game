@@ -77,6 +77,11 @@ export function drawCracks(ctx: CanvasRenderingContext2D, w: number, h: number, 
   lines(ctx, w, h, STEPS[Math.max(0, Math.min(LAST, step))], h / 260, '#1a222bcc', '#ffffffd9');
 }
 
+/** Andrei's, the moment it breaks: the whole web over what it still shows. */
+export function drawBroken(ctx: CanvasRenderingContext2D, w: number, h: number, desk: Desk) {
+  lines(ctx, w, h, DEAD[desk], h / 230, '#1a222bcc', '#ffffffd9');
+}
+
 /** Nothing on it any more: black, a few dead stripes, and the web. */
 export function drawDead(ctx: CanvasRenderingContext2D, w: number, h: number, desk: Desk) {
   const [hit] = DEAD[desk], roll = dice(hit.seed + 1);

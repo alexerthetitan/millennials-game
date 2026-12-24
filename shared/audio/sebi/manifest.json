@@ -1338,6 +1338,18 @@
    }
   },
   {
+   "id": "O2",
+   "bank": "v5",
+   "pool": "front_door",
+   "phase": "below16",
+   "text": "Bine.",
+   "duration_s": 0.95,
+   "files": {
+    "ogg": "ogg/O2.ogg",
+    "m4a": "m4a/O2.m4a"
+   }
+  },
+  {
    "id": "S1",
    "bank": "v3",
    "pool": "sweater_on",

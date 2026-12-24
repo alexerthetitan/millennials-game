@@ -1,5 +1,5 @@
 // M-096: Proprietara at the front door. Somebody at Andrei's laptop writes to her, once a round: she knocks as soon as Sebi has
-// nothing better to do, he opens, they talk for half a minute, and he is after nobody. Then the laptop is done for.
+// nothing better to do, he opens, they talk for half a minute, and he is after nobody. The laptop breaks with the message sent.
 import { VISIT } from '../shared/constants.ts';
 import { DOOR_TALK, talkTicks } from '../shared/granny/door.ts';
 import type { VisitView } from '../shared/protocol.ts';
@@ -20,10 +20,8 @@ export interface Host {
 
 export class Visit {
   view?: VisitView;
-  /** Written to her already. */
+  /** Written to her already: the laptop broke with it. */
   sent = false;
-  /** The laptop. */
-  broken = false;
   private at = 0;
   private over = false;
   private heard = false;
@@ -62,9 +60,9 @@ export class Visit {
 
   /** 16 °C: the lamp flickers, the door slams, she is gone. Who had not come yet never does. */
   private cut(now: number) {
-    if (this.view?.phase === 'talk') { this.broken = true; this.view = { phase: 'slam', since: now }; }
+    if (this.view?.phase === 'talk') this.view = { phase: 'slam', since: now };
     else if (this.view?.phase === 'slam' && now - this.view.since < VISIT.slamTicks) return;
-    else { this.broken ||= !!this.view; this.view = undefined; this.over = true; }
+    else this.end();
   }
-  private end() { this.view = undefined; this.over = this.broken = true; }
+  private end() { this.view = undefined; this.over = true; }
 }

@@ -981,7 +981,7 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 ## M-096 (2026-12-24): cracking screens, Proprietara at the door
 - **Marică's monitor breaks only when its user puts it off after the last hint.** If Sebi interrupts, the hint can still be read again.
 - **Nothing on screen says what the message does**: the chat only has an unsent "Bună seara! E cam frig la noi." (Xer: texts must not give solutions away.)
-- **She waits for the calm**: not in a hunt, a chase, a lecture or while he reads the bill. If something comes up before he sets off she tries again later. If he is shut in on his way she gives up after 45 s and the laptop is spent all the same.
+- **She waits for the calm**: not in a hunt, a chase, a lecture or while he reads the bill. If something comes up before he sets off she tries again later. If he is shut in on his way she gives up after 45 s; there is no second message, the laptop broke with the first.
 - **While he talks to her nothing takes him away** (a window trap, a tea, a vote), and the next hunt waits as long as she stays.
 - **The open front door is a picture only**: players and Sebi's sight still meet a shut one.
 - **She stands on the last frame of StandUp**, a little bent: she has no standing clip. The TV's hall camera does not see the front door; the TV has her subtitle and voice.

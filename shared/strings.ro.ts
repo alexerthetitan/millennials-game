@@ -593,7 +593,7 @@ export const voice: Record<string, string> = {
   B3: 'Eu stau aici. Dar contorul merge.',
   U1: 'Au! Cine a pus ulei pe jos?! Știi cât costă uleiul?',
   U2: 'Ciorapii mei... Serios?',
-  O1: 'Totul e în regulă, doamnă. Vă jur.',
+  O1: 'Totul e în regulă, doamnă. Vă jur.', O2: 'Bine.',
   S1: 'Gata, acum nu mai ai scuză. Fără căldură.',
   S2: 'Ridică mâinile. Așa. Și nu te scărpina.',
   S3: 'E de la mama. Îl porți până îl speli.',

@@ -10,10 +10,10 @@ export const HER_LINES: Record<string, { seconds: number; loud: string }> = {
   PR3: { seconds: 2.33, loud: '377321695589734454635210' },
   PR4: { seconds: 4.68, loud: '47756795101375976165644686100125253545554535540' },
 };
-/** His old lines are heard again here; O1 is the only one made for it. */
+/** His old lines are heard again here; O1 is the only one made for it, O2 is the first word of P2 (Xer: it ends well). */
 export const DOOR_TALK: readonly { by: 'granny' | 'sebi'; id: string }[] = [
   { by: 'granny', id: 'PR1' }, { by: 'sebi', id: 'O1' }, { by: 'granny', id: 'PR2' }, { by: 'sebi', id: 'D5' },
-  { by: 'granny', id: 'PR3' }, { by: 'sebi', id: 'L09' }, { by: 'granny', id: 'PR4' }, { by: 'sebi', id: 'P2' },
+  { by: 'granny', id: 'PR3' }, { by: 'sebi', id: 'L09' }, { by: 'granny', id: 'PR4' }, { by: 'sebi', id: 'O2' },
 ];
 /** Ticks from the door's opening to line `n`; after the last one: to its shutting. */
 export function talkTicks(n: number) {
