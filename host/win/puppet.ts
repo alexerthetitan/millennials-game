@@ -2,6 +2,7 @@
 // Every frame starts from the clips, so a pose depends on the clock only (a skip lands on the right one).
 import * as THREE from 'three';
 import type { Standing } from '../../shared/characters/light.ts';
+import type { RoomId } from '../../shared/level/apartment.ts';
 
 export const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const RAD = Math.PI / 180;
@@ -13,14 +14,19 @@ export class Puppet {
   readonly meshes: THREE.Mesh[] = [];
   /** M-071: once posed, every frame, `t` the scene's clock: the clothes and the face to that pose. */
   settle?: (t: number) => void;
+  /** M-076: the clothes alone. */
+  clothes?: () => void;
   private readonly bones = new Map<string, THREE.Object3D>();
   private readonly clips: Map<string, THREE.AnimationClip>;
   private readonly playing = new Set<THREE.AnimationAction>();
   private readonly mixer: THREE.AnimationMixer;
-  private readonly light?: Standing;
+  readonly light?: Standing;
+  /** The clips it was given. */
+  readonly own: readonly THREE.AnimationClip[];
 
   constructor(model: THREE.Object3D, clips: readonly THREE.AnimationClip[], mixer?: THREE.AnimationMixer) {
     this.root.add(model);
+    this.own = clips;
     this.light = model.userData.light as Standing | undefined;
     this.mixer = mixer ?? new THREE.AnimationMixer(model);
     this.clips = new Map(clips.map((clip) => [clip.name, clip]));
@@ -30,11 +36,12 @@ export class Puppet {
     });
   }
 
-  place(x: number, z: number, yaw: number, y = 0) {
+  /** `room`: whose measured light they stand in. */
+  place(x: number, z: number, yaw: number, y = 0, room: RoomId = 'living') {
     this.root.position.set(x, y, z);
     this.root.rotation.set(0, yaw, 0);
-    // M-040: lit like the spot they stand on (the scene is in the living room).
-    this.light?.at('living', x, z, false, 0);
+    // M-040: lit like the spot they stand on.
+    this.light?.at(room, x, z, false, 0);
     this.root.updateMatrixWorld(true);
   }
 

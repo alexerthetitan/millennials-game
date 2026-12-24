@@ -62,6 +62,8 @@ export interface SebiActor {
   release(): (ReturnType<SebiRig['puppet']> & { possess(on: boolean): void }) | undefined;
   /** M-033 B: a second one of him (rig.ts); undefined while the model is not in. */
   double(material?: THREE.Material): Double | undefined;
+  /** M-076: one more of him to pose freely (rig.ts); undefined while the model is not in. */
+  standIn(): ReturnType<SebiRig['standIn']> | undefined;
   /** Textures to upload ahead (the possessed look). */
   readonly textures: THREE.Texture[];
   dispose(): void;
@@ -179,6 +181,7 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
       return { ...own.puppet(), possess: (on) => own.possess(on) };
     },
     double: (material) => rig?.double(material),
+    standIn: () => rig?.standIn(),
     get textures() { return rig?.textures ?? []; },
     dispose() {
       gone = true;

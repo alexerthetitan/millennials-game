@@ -432,7 +432,7 @@ export class Room {
   opened(tv: string, step: unknown) {
     const opening = this.phase === 'intro' ? this.opening : undefined;
     if (!opening) return false;
-    if (step === 'started' && opening.since === undefined) { opening.since = this.now(); opening.by = tv; return true; }
+    if (step === 'started' && opening.since === undefined) { opening.since = this.now(); opening.by = tv; opening.until = this.now() + openingPlan(opening.cast).seconds * 1000 + OPENING_SPARE_MS; return true; }
     // A second TV that cannot play it does not end it for the one that does.
     if (step === 'skip' || step === 'over' && (opening.by ?? tv) === tv) return this.curtainDown();
     return false;

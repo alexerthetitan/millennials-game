@@ -10,6 +10,7 @@ import { heatLogo, levelScreen, resultScreen } from '../shared/levels.ts';
 import '../shared/lobby.css';
 import './style.css';
 import { startMonitor } from './monitor.ts';
+import { openingFlow } from './opening/flow.ts';
 import { showRecap } from './recap.ts';
 import { createRecorder } from './recorder.ts';
 import { app, avatar, chevron, FACES } from '../shared/lobby.ts';
@@ -105,6 +106,7 @@ connect((socket) => {
       editing = true;
       receive?.dispose();
       receive = undefined;
+      opening.drop();
       socket.emit('edit', true);
       void import('./editor.ts').then(({ openEditor }) => {
         if (!editing) return;
@@ -124,8 +126,10 @@ connect((socket) => {
   }
   // The furniture layout (M-025) comes first on connection; a change saved later restarts the camera wall with it.
   socket.on('layout', (layout) => {
-    if (!useLayout(layout) || editing || !receive) return;
-    receive.dispose();
+    if (!useLayout(layout) || editing) return;
+    // The next state builds it again with the new one.
+    opening.drop();
+    receive?.dispose();
     receive = undefined;
   });
   socket.on('omen', (omen) => receive?.omen(omen));
@@ -183,6 +187,9 @@ connect((socket) => {
     socket.emit('scares', on);
   };
   let modes: HTMLElement | undefined;
+  // M-076: the opening scene, on a wall that is built while the phones load.
+  const opening = openingFlow(app, socket, (box, state, lost) => startMonitor(box, state, socket,
+    { attempt: losses, recorder, opening: state.opening?.cast, lost }), () => { losses++; });
   let loader: ReturnType<typeof loadingScreen> | undefined;
   let seated = '';
   socket.on('welcome', (code, url, qr) => {
@@ -198,7 +205,7 @@ connect((socket) => {
     seen = state.phase;
     standStill(!!state.paused && state.phase === 'playing');
     pause(state.paused === 'menu', state.act === 3);
-    if (state.phase === 'playing') intro.end();
+    if (state.phase === 'playing' || state.phase === 'intro') intro.end();
     if (!intro.playing) warning.update(state.phase);
     calm.setAttribute('aria-checked', String(!!state.calm));
     if (scares.getAttribute('aria-checked') !== String(!state.noScares)) {
@@ -239,19 +246,22 @@ connect((socket) => {
     bunica.update(state);
     chase.set(chaseLevel(state));
     // Screens of other phases are built afresh next time (a round or the level list may have replaced them).
-    if (state.phase !== 'loading' && loader) { loader.dispose(); loader = undefined; }
+    if (state.phase !== 'loading' && state.phase !== 'intro' && loader) { loader.dispose(); loader = undefined; }
     if (state.phase !== 'mode') modes = undefined;
     if (state.phase === 'playing') {
       recorder.observe(state);
       music.start(state.act);
       if (!receive) {
         if (Date.now() < resumeAt || editing) return;
-        receive = startMonitor(app, state, socket, { attempt: losses, recorder, adita, lost() {
+        const lost = () => {
           receive?.dispose();
           receive = undefined;
           resumeAt = Date.now() + Math.min(10_000, 1000 * 2 ** losses);
           losses++;
-        } });
+        };
+        receive = opening.take(state, lost);
+        if (receive) receive.begin(state, adita);
+        else receive = startMonitor(app, state, socket, { attempt: losses, recorder, adita, lost });
         const leave = document.createElement('button');
         leave.className = 'exit';
         leave.textContent = ro.returnLevels;
@@ -262,11 +272,14 @@ connect((socket) => {
       return;
     }
     // M-037: the wall turns into the win scene, which frees it when it is over.
+    if (state.phase === 'intro') { opening.intro(); return; }
+    if (state.phase !== 'loading') opening.drop();
     const wall = receive;
     receive = undefined;
     const filmed = newWin && ending === 'scene';
     if (!filmed) wall?.dispose();
-    losses = resumeAt = 0;
+    if (state.phase !== 'loading') losses = 0;
+    resumeAt = 0;
     music.stop();
     if (state.phase === 'won' || state.phase === 'lost') {
       result = state;
@@ -309,6 +322,7 @@ connect((socket) => {
         for (const player of state.players) void prefetchPlayer(player.character, 'tv').catch(() => {});
       }
       loader.update(state);
+      if (!editing) opening.loading(state);
       return;
     }
     if (!app.contains(lobby)) app.replaceChildren(lobby);

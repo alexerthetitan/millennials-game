@@ -8,6 +8,7 @@ import { eyesOf, prefetchAdita } from '../../shared/adita/model.ts';
 import type { Character } from '../../shared/constants.ts';
 import { dress } from '../../shared/characters/person.ts';
 import { createFace } from '../../shared/players/face.ts';
+import { moveClips, withMoves } from '../../shared/characters/moves.ts';
 import { prefetchPlayer } from '../../shared/players/models.ts';
 import { isInside, outfit } from '../../shared/players/parts.ts';
 import { createDriver } from '../../shared/sebi/driver.ts';
@@ -27,6 +28,10 @@ export type Cast = ReturnType<typeof createCast>;
 export function createCast(renderer: object, transcoder: string) {
   const players = new Map<Character, Puppet>();
   const wanted = new Set<Character>();
+  /** M-076: their clips for the opening scene: the round's (moves.ts). The win scene was made on the models' own. */
+  const clips = new Map<Character, THREE.AnimationClip[]>();
+  /** M-076: only what the opening scene needs, until rest(). */
+  let held = false;
   let adita: Puppet | undefined, props: SceneProps | undefined, sync: Sync | undefined;
   let gone = false, failed = false, busy = false;
   /** Not drawn yet: a mesh of a model at a time, the small things by the handful. */
@@ -53,6 +58,7 @@ export function createCast(renderer: object, transcoder: string) {
     outfit(gltf.scene);
     dress(gltf.scene);
     const puppet = new Puppet(gltf.scene, gltf.animations);
+    puppet.clothes = settle;
     puppet.settle = (t) => { settle(); if (!asleep) face(t); };
     for (const mesh of puppet.meshes) {
       // The skinned bounds lag the pose.
@@ -64,6 +70,11 @@ export function createCast(renderer: object, transcoder: string) {
     cellar.add(puppet.root);
     puppet.root.updateMatrixWorld(true);
     return puppet;
+  }
+  async function words() {
+    const all = await lipsync('normal');
+    if (!all.D1 || !all.L24) throw new Error('no lip sync');
+    return all;
   }
   async function loadLast(loader: GLTFLoader, ktx2: KTX2Loader) {
     await wait(400);
@@ -81,9 +92,13 @@ export function createCast(renderer: object, transcoder: string) {
   }
   /** He can wake up: here, and drawn once in both looks. */
   const wakeReady = () => !!wake && !late.length && !(shown && showingLate);
+  const textures = () => new KTX2Loader().setTranscoderPath(transcoder).detectSupport(renderer as THREE.WebGLRenderer);
+  async function player(loader: GLTFLoader, who: Character) {
+    players.set(who, await load(loader, prefetchPlayer(who, 'tv')));
+  }
   async function run() {
     busy = true;
-    const ktx2 = new KTX2Loader().setTranscoderPath(transcoder).detectSupport(renderer as THREE.WebGLRenderer);
+    const ktx2 = textures();
     try {
       const loader = new GLTFLoader().setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder);
       if (!props) {
@@ -93,9 +108,7 @@ export function createCast(renderer: object, transcoder: string) {
         for (let i = 0; i < small.length; i += HANDFUL) cold.push(small.slice(i, i + HANDFUL));
         cellar.add(props.root);
       }
-      const all = await lipsync('normal');
-      if (!all.D1 || !all.L24) throw new Error('no lip sync');
-      sync = all;
+      sync ??= await words();
       await loadScore();
       adita ??= await load(loader, prefetchAdita('tv'), true);
       for (;;) {
@@ -103,7 +116,7 @@ export function createCast(renderer: object, transcoder: string) {
         if (!next || gone) break;
         // A breath between two models: each one's parsing is a long task on the page that draws the cameras.
         await wait(400);
-        players.set(next, await load(loader, prefetchPlayer(next, 'tv')));
+        await player(loader, next);
       }
       if (!wake && !wakeFailed && !gone) await loadLast(loader, ktx2);
     } catch (error) {
@@ -119,7 +132,32 @@ export function createCast(renderer: object, transcoder: string) {
     /** Who plays; whoever is missing is fetched. */
     want(who: readonly Character[]) {
       for (const character of who) wanted.add(character);
-      if (!gone && !failed && !busy && (!props || !adita || [...wanted].some((c) => !players.has(c)))) void run();
+      if (!gone && !failed && !busy && !held && (!props || !adita || [...wanted].some((c) => !players.has(c)))) void run();
+    },
+    /** M-076: the players at once, behind the loading screen, for the opening scene; the win scene's own things wait for rest(). */
+    async hurry(who: readonly Character[]) {
+      held = true;
+      const ktx2 = textures();
+      try {
+        const loader = new GLTFLoader().setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder);
+        sync ??= await words();
+        for (const character of who) {
+          wanted.add(character);
+          clips.set(character, await moveClips(character));
+          if (!players.has(character)) await player(loader, character);
+        }
+      } finally { ktx2.dispose(); }
+    },
+    /** For the opening scene; `back` when it is over. */
+    people() {
+      return { sync: sync!, players: new Map([...players].map(([who, puppet]) => [who, { puppet, clips: withMoves(puppet.own, clips.get(who) ?? []) }])),
+        back(root: THREE.Object3D) { cellar.add(root); root.visible = true; } };
+    },
+    /** M-076: the round is on. `drawn`: the opening scene has shown them, nothing of theirs is new to the GPU. */
+    rest(drawn: boolean) {
+      if (drawn) cold.length = 0;
+      held = false;
+      this.want([]);
     },
     /** Everybody in `who` is here and drawn once. */
     ready(who: readonly Character[]) {

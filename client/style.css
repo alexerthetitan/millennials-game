@@ -497,3 +497,18 @@ body.desktop #rotate { display: none !important }
 .paused.horror p { background: rgb(38 10 15 / .92); border-color: rgb(214 72 72 / .5); color: #f0e6d4 }
 
 /* M-046: the note that says they are out makes room for the ghost's line above it. */
+
+/* M-076: during the opening scene: look at the TV, then Sebi's voice message. */
+.phone:has(.opening-phone) { height: 100dvh; min-height: 0; max-width: none; display: grid; place-items: center }
+.phone:has(.opening-phone) > .brand, .phone:has(.opening-phone) #install, .phone:has(.opening-phone) #error:empty, .phone:has(.opening-phone) .lobby-help { display: none }
+.opening-phone { display: grid; gap: 22px; justify-items: center; width: min(88vw, 520px) }
+.opening-phone .watch { margin: 0; font-size: clamp(20px, 3.4vw, 28px); font-weight: 800; text-align: center; opacity: .85 }
+.opening-phone .message { display: grid; grid-template-columns: auto 1fr; gap: 14px; width: 100%; box-sizing: border-box; padding: 16px 20px; border-radius: 26px; background: #fff; color: #14202e; text-align: left;
+  box-shadow: 0 12px 40px rgb(0 0 0 / .35); animation: message-in .3s cubic-bezier(.2, 1.4, .4, 1) both }
+.opening-phone .message[hidden] { display: none }
+.opening-phone .message i { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: #ff406e; color: #fff; font: 900 26px var(--font); }
+.opening-phone .message b { font-size: 22px; margin-right: .5em }
+.opening-phone .message small { font-size: 15px; font-weight: 700; color: #51606f }
+.opening-phone .message p { margin: 6px 0 0; min-height: 2.5em; font-size: 21px; font-weight: 800; line-height: 1.25 }
+@keyframes message-in { from { opacity: 0; transform: translateY(-24px) scale(.94) } }
+@media (prefers-reduced-motion: reduce) { .opening-phone .message { animation: none } }

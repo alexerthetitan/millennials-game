@@ -1,0 +1,117 @@
+// M-076: when the opening scene is on the TV. The camera wall is built in the wings while the phones load, with the scene on it;
+// once everybody is READY it plays, and then the same wall is the round's. Without a scene: the video, when all four play (it shows
+// all four), or nothing. Whatever happens the server hears that it is over, and the round starts.
+import type { Character } from '../../shared/constants.ts';
+import type { Connection } from '../../shared/connection.ts';
+import type { Snapshot } from '../../shared/protocol.ts';
+import type { startMonitor } from '../monitor.ts';
+import { createVideo, type Playing } from '../win/video.ts';
+
+type Wall = ReturnType<typeof startMonitor>;
+/** READY came before the scene was: the loading screen stays this much longer, ms. */
+const PATIENCE = 8000;
+const EVERYBODY = 4;
+/** Keys that do not skip: the browser's, the computer's. */
+const NOT_A_KEY = /^(F\d+|Shift|Control|Alt|Meta|CapsLock|Tab|Audio.*|Media.*|Brightness.*)$/;
+
+/** `open`: builds a wall in `box`. `onLoss`: the GPU went away under it before the round. */
+export function openingFlow(app: HTMLElement, socket: Connection, open: (box: HTMLElement, state: Snapshot, lost: () => void) => Wall, onLoss: () => void) {
+  // To be replaced: v3, rendered before the final characters (same name and length).
+  const video = createVideo('opening', new URL('./intro_fallback.mp4', import.meta.url).href, () => undefined);
+  let wall: Wall | undefined, wings: HTMLElement | undefined, cast: readonly Character[] = [];
+  /** Whose the wall is when its GPU goes away: ours, then the round's. */
+  let lost = () => {};
+  let begun = false, playing: Playing | undefined, panel: HTMLElement | undefined;
+  const name = (who: readonly Character[]) => [...who].sort().join();
+
+  const skip = (event: Event) => {
+    if (event instanceof KeyboardEvent && (NOT_A_KEY.test(event.key) || event.metaKey || event.ctrlKey || event.altKey)) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (!(event instanceof KeyboardEvent && event.repeat)) socket.emit('opening', 'skip');
+  };
+  function listen(on: boolean) {
+    for (const type of ['keydown', 'pointerdown']) on ? addEventListener(type, skip, true) : removeEventListener(type, skip, true);
+  }
+  /** The scene and the video are off; the wall stays. */
+  function end() {
+    listen(false);
+    playing?.stop();
+    playing = undefined;
+    panel?.remove();
+    panel = undefined;
+    begun = false;
+  }
+  function drop() {
+    end();
+    wall?.dispose();
+    wall = undefined;
+    wings?.remove();
+    wings = undefined;
+  }
+  async function begin() {
+    begun = true;
+    const over = () => { if (begun) socket.emit('opening', 'over'); };
+    // This page came in the middle of it (a reload): nothing to show. A hidden one leaves it to the page that is seen.
+    if (!wall) { if (!document.hidden) over(); return; }
+    listen(true);
+    const instead = (t: number) => {
+      if (!begun) return;
+      if (cast.length < EVERYBODY || !video.ready()) { over(); return; }
+      panel = document.createElement('section');
+      panel.className = 'cinematic';
+      panel.dataset.ending = 'video';
+      app.replaceChildren(panel);
+      socket.emit('opening', 'started');
+      playing = video.play(panel, t, over, over);
+    };
+    const mine = wall, ready = await Promise.race([mine.curtain, new Promise<false>((done) => setTimeout(() => done(false), PATIENCE))]);
+    if (!begun || wall !== mine && wall) return;
+    if (!ready || !wall) { instead(0); return; }
+    playing = mine.playOpening({
+      onStart() {
+        socket.emit('opening', 'started');
+        app.replaceChildren(wings!);
+        wings!.classList.remove('wings');
+      },
+      onEnd: over, onFail: instead,
+    });
+  }
+  return {
+    /** The loading screen is on: get it ready. */
+    loading(state: Snapshot) {
+      const who = state.opening?.cast ?? [];
+      if (!who.length) { drop(); return; }
+      if (wall && name(who) === name(cast)) return;
+      drop();
+      cast = who;
+      if (who.length === EVERYBODY) void video.prefetch();
+      const box = wings = document.createElement('div');
+      box.className = 'wings';
+      document.body.append(box);
+      lost = () => {
+        // monitor.ts has told the scene already. The round gets a new wall.
+        onLoss();
+        wall?.dispose();
+        wall = undefined;
+        box.remove();
+      };
+      wall = open(box, state, () => lost());
+    },
+    intro() { if (!begun) void begin(); },
+    /** The round begins: its wall, if it was built for these players. */
+    take(state: Snapshot, onLost: () => void): Wall | undefined {
+      end();
+      video.drop();
+      if (!wall || !wings || name(state.players.map((p) => p.character)) !== name(cast)) { drop(); return undefined; }
+      const mine = wall;
+      wings.classList.remove('wings');
+      if (!app.contains(wings)) app.replaceChildren(wings);
+      wall = wings = undefined;
+      lost = onLost;
+      return mine;
+    },
+    /** Another screen. */
+    drop,
+  };
+}
