@@ -184,8 +184,10 @@ export interface Scene {
   windows?: readonly string[];
   /** Where Sebi stands, when a player may walk up and talk to him ("Ia-l la vorbă"). */
   sebi?: Point;
-  /** M-054: the doors that are shut (a chain goes on no other). */
+  /** The doors that are shut. */
   closed?: readonly string[];
+  /** M-055: Baia 2 is somebody's prison: no chain on it (M-103). */
+  lockup?: { shut?: true };
   /** 3 in the horror act: Andrei's door is the red door, and the thermostat is wherever `red` says. */
   act?: number;
   red?: Pick<RedState, 'thermostat' | 'at' | 'found'>;

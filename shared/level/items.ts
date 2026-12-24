@@ -1,6 +1,6 @@
 // M-027: openable furniture, the items in it, and the co-op build spots (design "Fun pass" §6–§7, Task 27).
 // Pure data and geometry, shared by the server (what is where), the pages (what to draw, what USE does) and tests.
-import { ITEMS, NOTEBOOK } from '../constants.ts';
+import { ITEMS, LOCKUP, NOTEBOOK } from '../constants.ts';
 import type { ItemsView, UseKind } from '../protocol.ts';
 import { BALCONY, doors, furniture, heaters, inRed, landmarks, mountPoint, onStairs, RED, roomAt, type Point, type Rect, type RoomId } from './apartment.ts';
 import { onLayout } from './layout.ts';
@@ -221,9 +221,9 @@ export function shutBy(items: Pick<ItemsView, 'builds' | 'chain'> | undefined, d
 }
 /** The bicycle chain: on any door, from the hall or from its room (M-103: one that stands open shuts first). On the climb only on floors 1 to 3; not on the red door, nor on
  *  Bunica's, which has a lock of its own, nor on a bathroom the unicorn keeps locked. */
-export function canChain(door: string, scene: Pick<Scene, 'act' | 'stairs' | 'closed' | 'items'>) {
+export function canChain(door: string, scene: Pick<Scene, 'act' | 'stairs' | 'items' | 'lockup'>) {
   const floor = scene.stairs?.floor, puzzle = scene.stairs?.puzzle;
-  return canBoard(door, scene.act) && !shutBy(scene.items, door) && floor !== 0 && floor !== TOP
+  return canBoard(door, scene.act) && !(door === LOCKUP.room && scene.lockup?.shut) && !shutBy(scene.items, door) && floor !== 0 && floor !== TOP
     && !(door === 'living' && floor !== undefined && floorOf(floor)?.id === 'bunica') && !(door === 'bath' && puzzle?.kind === 'rainbow');
 }
 /** The radiator a bleed works on. */

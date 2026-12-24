@@ -34,7 +34,7 @@ import { approach, blocked, canHide, freeNear, distanceTo, doorsInReach, exitSpo
   windowInReach, type Scene } from '../shared/level/motion.ts';
 import { holders, placeShut } from '../shared/level/places.ts';
 import { clues, drawClues, redPoints } from '../shared/level/red.ts';
-import { ANOMALIES, atHome, floorOf, GRANNY, HOME, PADLOCK, SEARCHED, SOFA, TOP, type Anomaly, type Floor } from '../shared/level/stairs.ts';
+import { ANOMALIES, atHome, floorOf, GRANNY, HOME, PADLOCK, SEARCHED, SLEEPER, SOFA, TOP, type Anomaly, type Floor } from '../shared/level/stairs.ts';
 import type { AdviceView, GhostAction, Intent, JoinResult, LectureView, MistakeView, PageView, PcView, Player, RecapView, RedState, Result, SebiState, SlapView, Snapshot, StairsView, UseKind, UseRequest } from '../shared/protocol.ts';
 
 /** The thermostat (M-026): on its wall in `room` unless Sebi carries it; `tape` ticks of held USE still needed to
@@ -864,7 +864,7 @@ export class Room {
   private scene(player?: Session): Scene {
     return { windows: this.windows, carrying: player?.carrying, act: this.round.act, red: this.red,
       sebi: this.sebi?.approachable && !(player?.character && this.sebi.weary(player.character)) ? this.sebi.snapshot() : undefined, heat: { open: this.open, thermostat: this.stat },
-      items: this.items.view(this.round.elapsed), full: (player?.items?.length ?? 0) >= ITEMS.slots, closed: this.closed,
+      items: this.items.view(this.round.elapsed), full: (player?.items?.length ?? 0) >= ITEMS.slots, closed: this.closed, ...(this.lockup?.shut ? { lockup: { shut: true as const } } : {}),
       stairs: this.climb && { floor: this.climb.floor, gate: this.gate, ...(this.climb.floor === TOP ? { odd: this.climb.odd } : {}), ...(this.closed.includes(FRONT_OPEN) ? {} : { shut: true as const }), done: this.climb.done, puzzle: this.climb.puzzle?.view(),
         adita: this.climb.adita.view(this.round.elapsed), ...(this.climb.floor === TOP ? { lift: this.climb.lift } : {}) } };
   }
@@ -1667,7 +1667,7 @@ export class Room {
     const at = (seconds: number) => now === from + Math.round(seconds * HZ);
     const hit = hitAt({ noScares: !this.scares.on });
     if (hit !== undefined && at(hit) && this.scares.mayHit('adita')) this.scares.record('adita', now);
-    if (at(LIFT.aside)) this.makeWay(living);
+    if (at(LIFT.aside)) { this.closed.push(SLEEPER.id); this.makeWay(living); }
     if (now >= from + LIFT.open * HZ) this.openTop();
   }
 

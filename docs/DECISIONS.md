@@ -1011,3 +1011,5 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - **The black "curtain" at the hall's mirror was M-024's haze**: eight dark see-through sheets across the passage. They are gone, and with them the rule that kept silhouettes from standing behind them.
 - **The spray at Sebi and the fuse at the fuse box go before a door or a drawer** when the player aims at them better. Thrown things still let a door go first (an earlier rule; asked of the gameplay plan).
 - **Adiță sleeps sitting, not lying**: his walk is M-067's own (unused till now), sitting down is Alex's, turned onto his bones; his standing feet are held in place. The scene stays 20 s long, his voice and the free way to the sofa moved with him.
+- **His legs are solid** from the dark on (`SLEEPER`), when everybody is put out of his way: nobody walks through his feet. The chain does not go on Baia 2 while somebody is locked in it, and the spray leaves the door to USE while Sebi cannot be stopped anyway (review).
+- **Chaining an open door slams it**, and Sebi can hear and see that, as when the boards go on. Left so.
