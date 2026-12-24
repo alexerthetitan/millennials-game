@@ -43,7 +43,7 @@ test('one cue per event: knock, doors, window, water, clothes', () => {
   assert.deepEqual(pair({ closed: [] }, { closed: ['kitchen'] }), ['doorOpen'], 'a door opens');
   assert.deepEqual(pair({ closed: ['kitchen', 'bath'] }, { closed: ['kitchen'] }), ['doorClose'], 'only the changed one');
   assert.deepEqual(pair({ windows: ['kitchen'] }), ['windowOpen']);
-  assert.deepEqual(pair({ windows: [] }, { windows: ['kitchen'] }), [], 'closing a window: no cue');
+  assert.deepEqual(pair({ windows: [] }, { windows: ['kitchen'] }), ['cupboardClose'], 'closing a window (M-094)');
   assert.deepEqual(pair({ water: ['sink'] }), ['waterRun']);
   assert.deepEqual(pair({ clothes: [{ id: 1, x: 5, z: 7 }] }, {}, 'alex'), ['clothesDrop']);
 });

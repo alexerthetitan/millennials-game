@@ -512,6 +512,43 @@ export function createAmbience() {
   };
 }
 
+/** M-094: the wind through an open window, for as long as it is open. Drawn here, no file: soft noise in slow gusts, looped. */
+export function createDraft() {
+  const SECONDS = 9;
+  let gain: GainNode | undefined, stop: (() => void) | undefined, level = 0, sleep: ReturnType<typeof setTimeout> | undefined;
+  function wind(ctx: AudioContext) {
+    const rate = ctx.sampleRate, buffer = ctx.createBuffer(1, rate * SECONDS, rate), data = buffer.getChannelData(0);
+    let a = 0, b = 0;
+    for (let i = 0; i < data.length; i++) {
+      const t = i / data.length * Math.PI * 2, gust = .55 + .27 * Math.sin(t * 2) + .18 * Math.sin(t * 5 + 1.3);
+      // Two poles, opening with the gust: it whistles a little higher when it blows harder.
+      const k = .02 + .05 * gust;
+      a += (Math.random() * 2 - 1 - a) * k;
+      b += (a - b) * k;
+      data[i] = b * gust * 1.1;
+    }
+    return buffer;
+  }
+  return {
+    /** 0–1, by how near the window is. */
+    set(target: number) {
+      try {
+        if (target === level || !gain && target === 0) return;
+        const { context: ctx, out } = audio();
+        if (!gain) { gain = ctx.createGain(); gain.gain.value = 0; gain.connect(out); }
+        if (Math.abs(target - level) < .02 && target > 0) return;
+        gain.gain.cancelScheduledValues(ctx.currentTime);
+        gain.gain.setTargetAtTime(target * MIX.house, ctx.currentTime, target ? .5 : .15);
+        level = target;
+        clearTimeout(sleep);
+        if (target) stop ??= loop(ctx, gain, wind(ctx), 1.5);
+        else sleep = setTimeout(() => { stop?.(); stop = undefined; }, 1500);
+      } catch { /* No audio on this page. */ }
+    },
+    dispose() { clearTimeout(sleep); stop?.(); stop = undefined; gain?.disconnect(); gain = undefined; level = 0; },
+  };
+}
+
 /** The chase layer: a recorded loop. `set(level)` 0–1 follows the danger (MIX.chase at 1); going to 0 fades out over
  *  `fade` s, then the loop stops (no CPU when nothing chases). */
 /** `mix`: a phone's little speaker needs it over his steps (M-090). */

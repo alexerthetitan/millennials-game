@@ -969,3 +969,10 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - **On the TV another player's lecture is in "Ceasul lui Sebi"**, not in a card over the middle tile.
 - **Glow only where an item has a place** (a build, the fuse box, Sebi for the tea, a television, the boiler). A magazine works anywhere, so it never glows.
 - **The red edges start only once Sebi has seen the player**; the chase music still starts when he heads for their room. Before 16 °C the edges are at 40 %.
+
+## M-094 (2026-12-24, trial): an open window looks open
+- **The sashes are cut from the window's own mesh** when the flat loads (shared/windows.ts): no new model or bake. Shut, the window is drawn as before.
+- **The kitchen's zebra blind rolls up** while its window is open: it hangs right before the sashes. Its box hangs 4 cm higher. The living room has no curtain, and none was added.
+- **The kitchen's north sash opens less**: it stands right before the TV's camera.
+- **A sash stops at whoever stands in its way** and gives way to them. Sebi stands 30 cm from the living-room window when he opens it, so those sashes swing wide when he steps away.
+- **The pale blue sheet is gone.** A soft wind is heard while a window is open, louder near it, and the sash when it shuts (an existing cupboard sound).
