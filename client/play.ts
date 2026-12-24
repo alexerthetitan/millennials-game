@@ -59,8 +59,8 @@ import { createCamera, NEAR, createStage, dropStage, fullRatio, takeStage } from
 import { closeGpu, failed, gpu, tooSlow } from './graphics.ts';
 import type { ThreeRenderer } from '../shared/level/model.ts';
 import { hook } from '../shared/hooks.ts';
-import { cues } from '../shared/cues.ts';
-import { audio, createChase, MIX, play as sound, preload } from '../shared/sound.ts';
+import { cues, draftLevel } from '../shared/cues.ts';
+import { audio, createChase, createDraft, MIX, play as sound, preload } from '../shared/sound.ts';
 import { chaseEdge, chaseLevel } from '../shared/chase.ts';
 import { createStatic } from '../shared/static.ts';
 import { DAYLIGHT, NIGHT } from '../shared/world.ts';
@@ -173,7 +173,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     onStart: (id, horror, seconds) => world.sebi?.heard(id, horror, seconds) });
   // M-085: the players' own voices, from where they stand.
   const chatter = createChatter({ positional: true, volume: 1 });
-  const chase = createChase({ mix: MIX.chasePhone });
+  const chase = createChase({ mix: MIX.chasePhone }), breeze = createDraft();
   // M-090: and the edges of the screen beat red, faster as he comes closer; steady with the calm switch on.
   const chased = root.querySelector<HTMLElement>('#chased')!;
   const beating = chased.animate([{ opacity: 1 }, { opacity: .25 }, { opacity: 1 }], { duration: 1000, iterations: Infinity, easing: 'ease-in-out' });
@@ -739,7 +739,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   window.addEventListener('blur', reset, options);
   portrait.addEventListener('change', reset, options);
   document.addEventListener('visibilitychange', reset, options);
-  function offline() { online = false; reset(); chase.set(0); edge(0); blood.clear(); dark.leave(roundNow()); gloom.stop(); omens.clear(); shades.clear(); }
+  function offline() { online = false; reset(); chase.set(0); breeze.set(0); edge(0); blood.clear(); dark.leave(roundNow()); gloom.stop(); omens.clear(); shades.clear(); }
   socket.on('disconnect', offline);
   let watered = false;
   const tap = () => {
@@ -933,6 +933,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     chase.set(chaseLevel(state, me), state.act === 3 && player.held ? 1.6 : undefined);
     const { strength, beat } = chaseEdge(state, me);
     edge(strength, beat, !!state.calm);
+    breeze.set(draftLevel(state, me));
     heldBy = player.held;
     if (held !== !!player.held) root.classList.toggle('held', held = !!player.held);
     if (hidden !== player.hidden) {
@@ -1104,9 +1105,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (pressing && grip && !kept) grip = undefined;
     selected = held || ghost ? undefined : inside ?? kept ?? options[0];
     // How a radiator opens is told only to somebody who does not find out: this long in front of closed ones, with none opened.
-    const shut = selected?.kind === 'radiator' && !latest.heat?.open.includes(selected.id), looked = performance.now();
-    if (!shut && selected?.kind === 'radiator' && grip === selected.id) stuck = -Infinity;
-    if (shut && !pressing) { stuck += Math.min(250, looked - stuckAt); if (stuck > STUCK_MS) hint('radiator'); }
+    const closedOne = selected?.kind === 'radiator' && !latest.heat?.open.includes(selected.id), looked = performance.now();
+    if (!closedOne && selected?.kind === 'radiator' && grip === selected.id) stuck = -Infinity;
+    if (closedOne && !pressing) { stuck += Math.min(250, looked - stuckAt); if (stuck > STUCK_MS) hint('radiator'); }
     stuckAt = looked;
     if (selected?.kind === 'pick') hint('item');
     // M-030 step 5: a full bag in front of an item says so (it used to be a grey "USE").
@@ -1313,7 +1314,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     wool.dispose();
     blood.dispose();
     gloom.stop();
-    beating.cancel(); chase.dispose();
+    beating.cancel(); chase.dispose(); breeze.dispose();
     bunica.dispose();
     chatter.dispose();
     // On a win his last line is still said over the result screen.
