@@ -198,7 +198,7 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     const { text: todo, alarm } = currentGoal(state);
     if (todo) {
       pill(34, goalTop, 572, goalHeight, alarm ? '#bfe6ff' : night ? 'rgb(255 220 210 / .14)' : '#ffd92e', 18);
-      const say = todo + (state.red?.thermostat === 'ice' ? ' · ' + redDoor.ice(Math.min(state.red.found.length, REDROOM.need), REDROOM.need) : '');
+      const say = todo + (state.red?.thermostat === 'ice' && state.red.found.length < REDROOM.need ? ' · ' + redDoor.ice(state.red.found.length, REDROOM.need) : '');
       const fits = [27, 25, 23, 21].find((n) => { ctx.font = face(n); return wrap(say, 536).length <= 2; }) ?? 19;
       ctx.font = face(fits);
       const rows = wrap(say, 536);

@@ -15,7 +15,7 @@ const at = (more: Any = {}): Any => ({ phase: 'playing', tick: 100, windows: [],
 test('the goal, one step at a time, is never empty in the flat', () => {
   assert.equal(currentGoal(at({ heat: { open: [], thermostat: stat() } })).text, goals.radiators);
   assert.equal(currentGoal(at()).text, goals.toTheDoor);
-  assert.equal(currentGoal(at({ heat: { open: ['living'], thermostat: stat({ on: false, room: 'living' }) } })).text, 'Porniți termostatul · Sufragerie');
+  assert.equal(currentGoal(at({ heat: { open: ['living'], thermostat: stat({ on: false, room: 'living' }) } })).text, 'Porniți termostatul: Sufragerie');
   assert.match(currentGoal(at({ heat: { open: ['living'], thermostat: stat({ tape: 3 }) } })).text, /banda/);
   const ice = { thermostat: 'ice', found: [] as string[] };
   assert.equal(currentGoal(at({ red: ice })).text, goals.redDoor);

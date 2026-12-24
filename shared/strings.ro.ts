@@ -334,8 +334,8 @@ export const monitor = {
 /** M-090: the goal line of every screen (shared/goal.ts), one step at a time. No text gives a puzzle's trick away. */
 export const goals = {
   radiators: 'Deschideți caloriferele: țineți apăsat USE pe ele',
-  thermostat: (room: string) => 'Porniți termostatul · ' + room,
-  untape: (room: string) => 'Dezlipiți banda de pe termostat · ' + room,
+  thermostat: (room: string) => 'Porniți termostatul: ' + room,
+  untape: (room: string) => 'Dezlipiți banda de pe termostat: ' + room,
   toTheDoor: 'Deschideți cât mai multe calorifere. La 16 °C apare ușa roșie.',
   redDoor: 'Intrați pe ușa roșie și găsiți trei diferențe, ca să scoateți termostatul',
   inside: (name: string) => name + ' caută trei diferențe după ușa roșie. Aveți grijă de Sebi!',
