@@ -169,7 +169,7 @@ export function createOmens(root: HTMLElement, world: World, camera: Perspective
       if (!him) return;
       him.root.visible = true;
       // Outside the real crack: past the leaves' edges, or past the two cloths.
-      const past = nook === 'cloth' ? 1.5 : 1.25;
+      const past = nook === 'cloth' ? 1.5 : 1.6;
       const shake = (f: number) => Math.sin(now / 1000 * f) * .008, land = 1 - (1 - Math.min(1, t / .11)) ** 3;
       if (hit.variant === 'walk') him.before(camera, 'face', MathUtils.lerp(.8, .19, Math.min(1, k * 1.5) ** 1.6), shake(83), shake(67), hit.roll, .5);
       else if (hit.variant === 'face') him.before(camera, 'face', .23, .02 * hit.side + shake(91), MathUtils.lerp(.62, .01, land) + shake(73), Math.PI + hit.roll, 1);
