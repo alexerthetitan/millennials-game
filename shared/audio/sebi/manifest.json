@@ -1721,6 +1721,462 @@
    "horror_duration_s": 4.86,
    "horror_style": "full",
    "horror_voice_start_s": 1.2
+  },
+  {
+   "id": "N1",
+   "bank": "v4-18plus",
+   "pool": "catch",
+   "phase": "any",
+   "text": "Te-am prins, fir-ai al dracu'! Hai încoace!",
+   "duration_s": 2.67,
+   "files": {
+    "ogg": "ogg/N1.ogg",
+    "m4a": "m4a/N1.m4a",
+    "horror": {
+     "ogg": "horror/ogg/N1.ogg",
+     "m4a": "horror/m4a/N1.m4a"
+    }
+   },
+   "horror_duration_s": 2.6,
+   "horror_style": "instant",
+   "horror_voice_start_s": 0
+  },
+  {
+   "id": "N2",
+   "bank": "v4-18plus",
+   "pool": "catch",
+   "phase": "any",
+   "text": "Unde dracu' credeai că fugi?",
+   "duration_s": 1.77,
+   "files": {
+    "ogg": "ogg/N2.ogg",
+    "m4a": "m4a/N2.m4a",
+    "horror": {
+     "ogg": "horror/ogg/N2.ogg",
+     "m4a": "horror/m4a/N2.m4a"
+    }
+   },
+   "horror_duration_s": 1.74,
+   "horror_style": "instant",
+   "horror_voice_start_s": 0
+  },
+  {
+   "id": "N3",
+   "bank": "v4-18plus",
+   "pool": "catch",
+   "phase": "any",
+   "text": "Gata, mă, ai futut-o. Hai la bucătărie.",
+   "duration_s": 2.79,
+   "files": {
+    "ogg": "ogg/N3.ogg",
+    "m4a": "m4a/N3.m4a",
+    "horror": {
+     "ogg": "horror/ogg/N3.ogg",
+     "m4a": "horror/m4a/N3.m4a"
+    }
+   },
+   "horror_duration_s": 5.35,
+   "horror_style": "full",
+   "horror_voice_start_s": 1.2
+  },
+  {
+   "id": "N4",
+   "bank": "v4-18plus",
+   "pool": "chase",
+   "phase": "any",
+   "text": "Stai, mă, dracu', că n-am chef de alergat!",
+   "duration_s": 2.99,
+   "files": {
+    "ogg": "ogg/N4.ogg",
+    "m4a": "m4a/N4.m4a",
+    "horror": {
+     "ogg": "horror/ogg/N4.ogg",
+     "m4a": "horror/m4a/N4.m4a"
+    }
+   },
+   "horror_duration_s": 2.91,
+   "horror_style": "instant",
+   "horror_voice_start_s": 0
+  },
+  {
+   "id": "N5",
+   "bank": "v4-18plus",
+   "pool": "chase",
+   "phase": "any",
+   "text": "Vino-ncoace, mă, că te omor!",
+   "duration_s": 1.99,
+   "files": {
+    "ogg": "ogg/N5.ogg",
+    "m4a": "m4a/N5.m4a",
+    "horror": {
+     "ogg": "horror/ogg/N5.ogg",
+     "m4a": "horror/m4a/N5.m4a"
+    }
+   },
+   "horror_duration_s": 1.96,
+   "horror_style": "instant",
+   "horror_voice_start_s": 0
+  },
+  {
+   "id": "N6",
+   "bank": "v4-18plus",
+   "pool": "chase",
+   "phase": "any",
+   "text": "Nu mă pune să alerg, băga-mi-aș!",
+   "duration_s": 2.46,
+   "files": {
+    "ogg": "ogg/N6.ogg",
+    "m4a": "m4a/N6.m4a",
+    "horror": {
+     "ogg": "horror/ogg/N6.ogg",
+     "m4a": "horror/m4a/N6.m4a"
+    }
+   },
+   "horror_duration_s": 2.4,
+   "horror_style": "instant",
+   "horror_voice_start_s": 0
+  },
+  {
+   "id": "N7",
+   "bank": "v4-18plus",
+   "pool": "hunt_lost",
+   "phase": "any",
+   "text": "Unde pula mea a dispărut?",
+   "duration_s": 1.63,
+   "files": {
+    "ogg": "ogg/N7.ogg",
+    "m4a": "m4a/N7.m4a",
+    "horror": {
+     "ogg": "horror/ogg/N7.ogg",
+     "m4a": "horror/m4a/N7.m4a"
+    }
+   },
+   "horror_duration_s": 1.61,
+   "horror_style": "instant",
+   "horror_voice_start_s": 0
+  },
+  {
+   "id": "N8",
+   "bank": "v4-18plus",
+   "pool": "hunt_lost",
+   "phase": "any",
+   "text": "Bine, mă. Stai ascuns. Te găsesc eu.",
+   "duration_s": 2.98,
+   "files": {
+    "ogg": "ogg/N8.ogg",
+    "m4a": "m4a/N8.m4a",
+    "horror": {
+     "ogg": "horror/ogg/N8.ogg",
+     "m4a": "horror/m4a/N8.m4a"
+    }
+   },
+   "horror_duration_s": 5.59,
+   "horror_style": "full",
+   "horror_voice_start_s": 1.2
+  },
+  {
+   "id": "N9",
+   "bank": "v4-18plus",
+   "pool": "hunt_lost",
+   "phase": "any",
+   "text": "Să-mi bag pula, iar am alergat degeaba.",
+   "duration_s": 3.21,
+   "files": {
+    "ogg": "ogg/N9.ogg",
+    "m4a": "m4a/N9.m4a",
+    "horror": {
+     "ogg": "horror/ogg/N9.ogg",
+     "m4a": "horror/m4a/N9.m4a"
+    }
+   },
+   "horror_duration_s": 5.71,
+   "horror_style": "full",
+   "horror_voice_start_s": 1.2
+  },
+  {
+   "id": "N10",
+   "bank": "v4-18plus",
+   "pool": "radiator_found",
+   "phase": "any",
+   "text": "Cine pula mea a umblat la calorifer?",
+   "duration_s": 2.31,
+   "files": {
+    "ogg": "ogg/N10.ogg",
+    "m4a": "m4a/N10.m4a",
+    "horror": {
+     "ogg": "horror/ogg/N10.ogg",
+     "m4a": "horror/m4a/N10.m4a"
+    }
+   },
+   "horror_duration_s": 4.48,
+   "horror_style": "full",
+   "horror_voice_start_s": 1.2
+  },
+  {
+   "id": "N11",
+   "bank": "v4-18plus",
+   "pool": "radiator_found",
+   "phase": "any",
+   "text": "Iar caloriferul? Voi sunteți proști?",
+   "duration_s": 2.78,
+   "files": {
+    "ogg": "ogg/N11.ogg",
+    "m4a": "m4a/N11.m4a",
+    "horror": {
+     "ogg": "horror/ogg/N11.ogg",
+     "m4a": "horror/m4a/N11.m4a"
+    }
+   },
+   "horror_duration_s": 5.14,
+   "horror_style": "full",
+   "horror_voice_start_s": 1.2
+  },
+  {
+   "id": "N12",
+   "bank": "v4-18plus",
+   "pool": "radiator_found",
+   "phase": "any",
+   "text": "Plătiți voi gazul? Nu. Atunci lăsați-l dracu' închis.",
+   "duration_s": 4.16,
+   "files": {
+    "ogg": "ogg/N12.ogg",
+    "m4a": "m4a/N12.m4a",
+    "horror": {
+     "ogg": "horror/ogg/N12.ogg",
+     "m4a": "horror/m4a/N12.m4a"
+    }
+   },
+   "horror_duration_s": 6.68,
+   "horror_style": "full",
+   "horror_voice_start_s": 1.2
+  },
+  {
+   "id": "N13",
+   "bank": "v4-18plus",
+   "pool": "thermostat_moved",
+   "phase": "any",
+   "text": "Cine-a pus mâna pe termostat? Îi rup mâna.",
+   "duration_s": 2.74,
+   "files": {
+    "ogg": "ogg/N13.ogg",
+    "m4a": "m4a/N13.m4a",
+    "horror": {
+     "ogg": "horror/ogg/N13.ogg",
+     "m4a": "horror/m4a/N13.m4a"
+    }
+   },
+   "horror_duration_s": 5.39,
+   "horror_style": "full",
+   "horror_voice_start_s": 1.2
+  },
+  {
+   "id": "N14",
+   "bank": "v4-18plus",
+   "pool": "thermostat_moved",
+   "phase": "any",
+   "text": "Cât?! V-ați tâmpit la cap?",
+   "duration_s": 2.18,
+   "files": {
+    "ogg": "ogg/N14.ogg",
+    "m4a": "m4a/N14.m4a",
+    "horror": {
+     "ogg": "horror/ogg/N14.ogg",
+     "m4a": "horror/m4a/N14.m4a"
+    }
+   },
+   "horror_duration_s": 2.14,
+   "horror_style": "instant",
+   "horror_voice_start_s": 0
+  },
+  {
+   "id": "N15",
+   "bank": "v4-18plus",
+   "pool": "slip_oil",
+   "phase": "any",
+   "text": "Au, futu-i! Cine-a pus ulei aici?!",
+   "duration_s": 3.06,
+   "files": {
+    "ogg": "ogg/N15.ogg",
+    "m4a": "m4a/N15.m4a",
+    "horror": {
+     "ogg": "horror/ogg/N15.ogg",
+     "m4a": "horror/m4a/N15.m4a"
+    }
+   },
+   "horror_duration_s": 2.97,
+   "horror_style": "instant",
+   "horror_voice_start_s": 0
+  },
+  {
+   "id": "N16",
+   "bank": "v4-18plus",
+   "pool": "slip_oil",
+   "phase": "any",
+   "text": "Au, coaiele mele... Cine-a făcut asta?",
+   "duration_s": 3.3,
+   "files": {
+    "ogg": "ogg/N16.ogg",
+    "m4a": "m4a/N16.m4a",
+    "horror": {
+     "ogg": "horror/ogg/N16.ogg",
+     "m4a": "horror/m4a/N16.m4a"
+    }
+   },
+   "horror_duration_s": 3.2,
+   "horror_style": "instant",
+   "horror_voice_start_s": 0
+  },
+  {
+   "id": "N17",
+   "bank": "v4-18plus",
+   "pool": "locked_in",
+   "phase": "any",
+   "text": "Deschide, mă, ușa, că o sparg!",
+   "duration_s": 1.87,
+   "files": {
+    "ogg": "ogg/N17.ogg",
+    "m4a": "m4a/N17.m4a",
+    "horror": {
+     "ogg": "horror/ogg/N17.ogg",
+     "m4a": "horror/m4a/N17.m4a"
+    }
+   },
+   "horror_duration_s": 1.84,
+   "horror_style": "instant",
+   "horror_voice_start_s": 0
+  },
+  {
+   "id": "N18",
+   "bank": "v4-18plus",
+   "pool": "locked_in",
+   "phase": "any",
+   "text": "Băi, nu-i amuzant, futu-i! Deschideți!",
+   "duration_s": 3.2,
+   "files": {
+    "ogg": "ogg/N18.ogg",
+    "m4a": "m4a/N18.m4a",
+    "horror": {
+     "ogg": "horror/ogg/N18.ogg",
+     "m4a": "horror/m4a/N18.m4a"
+    }
+   },
+   "horror_duration_s": 3.1,
+   "horror_style": "instant",
+   "horror_voice_start_s": 0
+  },
+  {
+   "id": "N19",
+   "bank": "v4-18plus",
+   "pool": "idle_alone",
+   "phase": "any",
+   "text": "Ăștia mă bagă în faliment, să-mi bag pula.",
+   "duration_s": 3.1,
+   "files": {
+    "ogg": "ogg/N19.ogg",
+    "m4a": "m4a/N19.m4a",
+    "horror": {
+     "ogg": "horror/ogg/N19.ogg",
+     "m4a": "horror/m4a/N19.m4a"
+    }
+   },
+   "horror_duration_s": 5.55,
+   "horror_style": "full",
+   "horror_voice_start_s": 1.2
+  },
+  {
+   "id": "N20",
+   "bank": "v4-18plus",
+   "pool": "idle_alone",
+   "phase": "any",
+   "text": "Ce frig... Nu, e bine. E bine așa.",
+   "duration_s": 3.83,
+   "files": {
+    "ogg": "ogg/N20.ogg",
+    "m4a": "m4a/N20.m4a",
+    "horror": {
+     "ogg": "horror/ogg/N20.ogg",
+     "m4a": "horror/m4a/N20.m4a"
+    }
+   },
+   "horror_duration_s": 5.58,
+   "horror_style": "full",
+   "horror_voice_start_s": 1.2
+  },
+  {
+   "id": "N21",
+   "bank": "v4-18plus",
+   "pool": "horror_only",
+   "phase": "horror",
+   "text": "Te aud cum te caci pe tine.",
+   "duration_s": 1.84,
+   "files": {
+    "ogg": "ogg/N21.ogg",
+    "m4a": "m4a/N21.m4a",
+    "horror": {
+     "ogg": "horror/ogg/N21.ogg",
+     "m4a": "horror/m4a/N21.m4a"
+    }
+   },
+   "horror_duration_s": 4.5,
+   "horror_style": "full",
+   "horror_voice_start_s": 1.2
+  },
+  {
+   "id": "N22",
+   "bank": "v4-18plus",
+   "pool": "horror_only",
+   "phase": "horror",
+   "text": "Ieși dracu' de-acolo.",
+   "duration_s": 1.27,
+   "files": {
+    "ogg": "ogg/N22.ogg",
+    "m4a": "m4a/N22.m4a",
+    "horror": {
+     "ogg": "horror/ogg/N22.ogg",
+     "m4a": "horror/m4a/N22.m4a"
+    }
+   },
+   "horror_duration_s": 3.98,
+   "horror_style": "full",
+   "horror_voice_start_s": 1.2
+  },
+  {
+   "id": "N23",
+   "bank": "v4-18plus",
+   "pool": "horror_only",
+   "phase": "horror",
+   "text": "Nu mai pleacă nimeni. Nimeni, mă.",
+   "duration_s": 2.95,
+   "files": {
+    "ogg": "ogg/N23.ogg",
+    "m4a": "m4a/N23.m4a",
+    "horror": {
+     "ogg": "horror/ogg/N23.ogg",
+     "m4a": "horror/m4a/N23.m4a"
+    }
+   },
+   "horror_duration_s": 5.26,
+   "horror_style": "full",
+   "horror_voice_start_s": 1.2
+  },
+  {
+   "id": "N24",
+   "bank": "v4-18plus",
+   "pool": "horror_only",
+   "phase": "horror",
+   "text": "Ți-am zis să nu umbli la căldură.",
+   "duration_s": 2.09,
+   "files": {
+    "ogg": "ogg/N24.ogg",
+    "m4a": "m4a/N24.m4a",
+    "horror": {
+     "ogg": "horror/ogg/N24.ogg",
+     "m4a": "horror/m4a/N24.m4a"
+    }
+   },
+   "horror_duration_s": 5.1,
+   "horror_style": "full",
+   "horror_voice_start_s": 1.2
   }
  ],
  "processing": {
