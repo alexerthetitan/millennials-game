@@ -23,6 +23,8 @@ export const PC_SEAT = 'gamingChair';
 export const SEAT = {
   /** From a player's middle to the seat's. */
   reach: 1.05,
+  /** Looked at this straight (radians off the middle of the picture), a seat comes before a drawer and a hiding place. */
+  straight: .2,
   /** Getting up: this far from the seat at most. */
   out: 1.3,
   /** The stick pushed this far gets up; it must have been let go of since they sat down. */
@@ -96,6 +98,16 @@ export function seatInView(pos: Point, yaw: number, taken: readonly (string | un
     score = ranked.score;
   }
   return best;
+}
+
+/** The seat they look straight at, before the drawer or the hiding place USE would have (`other`); nothing else gives way.
+ *  `chased`: Sebi is after them, and hiding comes first. */
+export function seatBefore(other: string | undefined, pos: Point, yaw: number, taken: readonly (string | undefined)[], chased: boolean) {
+  if (chased || other !== 'open' && other !== 'hide') return undefined;
+  const seat = seatInView(pos, yaw, taken);
+  if (!seat) return undefined;
+  const off = Math.atan2(-(seat.x - pos.x), -(seat.z - pos.z)) - yaw;
+  return Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) <= SEAT.straight ? seat : undefined;
 }
 
 /** Where somebody gets up to: free floor of the room, in its camera's picture, clear of everybody, on this side of the walls (as out

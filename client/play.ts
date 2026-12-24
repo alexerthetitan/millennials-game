@@ -10,7 +10,7 @@ import { timeline } from '../shared/interpolation.ts';
 import { radiators, roomAt } from '../shared/level/apartment.ts';
 import { hideSpots, personInView, targetInView } from '../shared/level/motion.ts';
 import { allTargets, ICONS, placeOf, shutBy, type ItemKind } from '../shared/level/items.ts';
-import { maySit, PC_SEAT, SEAT, seatById, seatInView } from '../shared/level/seats.ts';
+import { maySit, PC_SEAT, SEAT, seatBefore, seatById, seatInView } from '../shared/level/seats.ts';
 import { pickedUse } from '../shared/level/picked.ts';
 import { createAnnouncer, playing } from '../shared/announce.ts';
 import { landing, maySlap, smacked } from '../shared/level/slap.ts';
@@ -1074,6 +1074,11 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     action = held || ghost || hidden || seat ? undefined : itemAction(selected, player, full);
     // A picked item used where you stand: no outline (a part goes into the spot it names).
     if (action?.kind === 'item') selected = undefined;
+    // M-073: looked at straight, a chair comes before the drawer or the bed next to it.
+    if (!action && !held && !ghost && !hidden && !seat && maySit(latest.stairs?.floor, carrying)) {
+      const chair = seatBefore(selected?.kind, player, yaw, latest.players.map((p) => p.seat), latest.sebi?.target === me);
+      if (chair) selected = { kind: 'sit', id: chair.id, distance: 0, score: 0 };
+    }
     const others = selected && selected.kind !== 'drop' || held || ghost || hidden || seat ? [] : latest.players.filter((p) => p.character !== me && !p.hidden && !p.ghost);
     // M-073: one who sits is not in the way of one beside them.
     const standing = personInView(player, yaw, others.filter((p) => !p.seat)), friend = standing ?? personInView(player, yaw, others);

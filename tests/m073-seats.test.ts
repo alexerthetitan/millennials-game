@@ -11,7 +11,7 @@ import { furniture } from '../shared/level/apartment.ts';
 import type { BuildId, ItemKind } from '../shared/level/items.ts';
 import { useLayout, type Layout } from '../shared/level/layout.ts';
 import { blocked, RADIUS } from '../shared/level/motion.ts';
-import { PC_SEAT, SEAT, seatById, seatInView, seats, standUp } from '../shared/level/seats.ts';
+import { PC_SEAT, SEAT, seatBefore, seatById, seatInView, seats, standUp } from '../shared/level/seats.ts';
 import { createSeating } from '../shared/players/seating.ts';
 import { pcLeft, pcRows } from '../shared/pc.ts';
 import { maySlap } from '../shared/level/slap.ts';
@@ -60,6 +60,17 @@ test('the seats stand where their furniture does, each with free floor beside it
     assert.equal(!!seat.pull, seat.id === 'kitchenStoolSouth', seat.id);
   }
   assert.ok(!seats.some((s) => furniture.find((f) => f.id === s.piece)!.kind === 'bed'));
+});
+
+test('looked at straight, a chair comes before a drawer and a hiding place, but not while he is after them', () => {
+  const seat = seatById(PC_SEAT)!, at = { x: seat.x, z: seat.z - .9 }, yaw = Math.atan2(-(seat.x - at.x), -(seat.z - at.z));
+  for (const other of ['open', 'hide']) {
+    assert.equal(seatBefore(other, at, yaw, [], false)?.id, PC_SEAT);
+    assert.equal(seatBefore(other, at, yaw + SEAT.straight + .05, [], false), undefined);
+    assert.equal(seatBefore(other, at, yaw, [], true), undefined);
+    assert.equal(seatBefore(other, at, yaw, [PC_SEAT], false), undefined);
+  }
+  for (const other of ['pick', 'door', 'thermostat', undefined]) assert.equal(seatBefore(other, at, yaw, [], false), undefined);
 });
 
 test('getting up is never into a gap without a way out', () => {
