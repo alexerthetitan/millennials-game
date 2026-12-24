@@ -60,8 +60,8 @@ import { closeGpu, failed, gpu, tooSlow } from './graphics.ts';
 import type { ThreeRenderer } from '../shared/level/model.ts';
 import { hook } from '../shared/hooks.ts';
 import { cues } from '../shared/cues.ts';
-import { audio, createChase, play as sound, preload } from '../shared/sound.ts';
-import { chaseLevel } from '../shared/chase.ts';
+import { audio, createChase, MIX, play as sound, preload } from '../shared/sound.ts';
+import { chaseEdge, chaseLevel } from '../shared/chase.ts';
 import { createStatic } from '../shared/static.ts';
 import { DAYLIGHT, NIGHT } from '../shared/world.ts';
 import { Color } from 'three';
@@ -106,7 +106,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
   }
   app.innerHTML = `<div class="play${desktop ? ' desktop' : ''}">
-    <div class="vignette"></div>
+    <div class="vignette"></div><div id="chased" aria-hidden="true"></div>
     <div class="location" style="--mine:${COLORS[me]}"><span class="room"></span></div>
     <div id="look" aria-label="${controls.look}"></div>
     <div id="stick" aria-label="${controls.move}"><i></i><b class="run"></b></div>
@@ -171,7 +171,18 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     onStart: (id, horror, seconds) => world.sebi?.heard(id, horror, seconds) });
   // M-085: the players' own voices, from where they stand.
   const chatter = createChatter({ positional: true, volume: 1 });
-  const chase = createChase();
+  const chase = createChase({ mix: MIX.chasePhone });
+  // M-090: and the edges of the screen beat red, faster as he comes closer; steady with the calm switch on.
+  const chased = root.querySelector<HTMLElement>('#chased')!;
+  const beating = chased.animate([{ opacity: 1 }, { opacity: .25 }, { opacity: 1 }], { duration: 1000, iterations: Infinity, easing: 'ease-in-out' });
+  beating.cancel();
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  function edge(strength: number, beat = 1, calm = false) {
+    chased.style.setProperty('--chased', String(strength));
+    if (!strength || calm || still.matches) { if (beating.playState !== 'idle') beating.cancel(); return; }
+    if (beating.playState !== 'running') beating.play();
+    beating.updatePlaybackRate(beat);
+  }
   preload('powerCut', 'staticBurst', 'radiatorTurn', 'sebiScreech', 'bloodHit', 'heartbeat', 'omenCreak', 'omenBreath', 'omenHit', 'omenSlam', 'doorOpen', 'doorClose', 'dropThud', 'clothesDrop', 'footstep', 'teethGrind');
   /** M-032b: the valve's sound while this player turns it. */
   let turning: (() => void) | undefined;
@@ -723,7 +734,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   window.addEventListener('blur', reset, options);
   portrait.addEventListener('change', reset, options);
   document.addEventListener('visibilitychange', reset, options);
-  function offline() { online = false; reset(); chase.set(0); blood.clear(); dark.leave(roundNow()); gloom.stop(); omens.clear(); shades.clear(); }
+  function offline() { online = false; reset(); chase.set(0); edge(0); blood.clear(); dark.leave(roundNow()); gloom.stop(); omens.clear(); shades.clear(); }
   socket.on('disconnect', offline);
   let watered = false;
   const tap = () => {
@@ -915,6 +926,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     pollOpen = ballot.update(state);
     if (state.sebi?.cycle?.phase === 'signs' && !ghost) hint(state.calm ? 'dim' : 'flicker');
     chase.set(chaseLevel(state, me), state.act === 3 && player.held ? 1.6 : undefined);
+    const { strength, beat } = chaseEdge(state, me);
+    edge(strength, beat, !!state.calm);
     heldBy = player.held;
     if (held !== !!player.held) root.classList.toggle('held', held = !!player.held);
     if (hidden !== player.hidden) {

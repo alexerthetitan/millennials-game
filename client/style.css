@@ -169,6 +169,10 @@ body.in-game {
 .vignette { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .3s;
   background: radial-gradient(ellipse 62% 70% at 50% 52%, #0000 38%, #02040799 78%, #020407e6 100%) }
 .play.horror .vignette { opacity: 1 }
+/* M-090: Sebi is after this player: a red edge under the HUD; only the opacity moves (play.ts). Nothing like the drops of a catch. */
+#chased { position: absolute; inset: 0; pointer-events: none }
+#chased::before { content: ''; position: absolute; inset: 0; opacity: var(--chased, 0); transition: opacity .3s;
+  background: radial-gradient(ellipse 74% 78% at 50% 50%, #0000 62%, rgb(255 24 24 / .5) 88%, rgb(255 24 24 / .85)) }
 /* Hold your breath (hiding check): a heartbeat circle; the thumb rests on it until Sebi walks away. */
 #breath { position: absolute; inset: 0; z-index: 6; display: grid; place-content: center; justify-items: center; gap: 1.6cqh;
   background: radial-gradient(circle at 50% 46%, #0000 18%, #05080dcc 70%); color: #fff6db; text-align: center;
