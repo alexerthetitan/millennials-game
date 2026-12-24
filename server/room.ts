@@ -66,7 +66,7 @@ interface Session {
   socket: string | null;
   character: Character | null;
   pose: Intent;
-  input?: Intent & { seq?: number; hold?: boolean; breath?: boolean; /** M-056: how far up or down the phone looks. */ pitch?: number };
+  input?: Intent & { seq?: number; hold?: boolean; /** M-091: what the phone shows as held (`kind:id`). */ on?: string; breath?: boolean; /** M-056: how far up or down the phone looks. */ pitch?: number };
   ack?: number;
   lastInput?: number;
   /** M-042: metres walked in this tick. */
@@ -548,15 +548,15 @@ export class Room {
     return { ok: true };
   }
 
-  input(socket: string, intent: Intent & { seq?: number; hold?: boolean; breath?: boolean; pitch?: number }) {
+  input(socket: string, intent: Intent & { seq?: number; hold?: boolean; on?: string; breath?: boolean; pitch?: number }) {
     const player = this.find(socket)?.[1];
     if (this.phase !== 'playing' || !player?.character || !intent) return;
-    const { x, z, yaw, seq, hold, breath, pitch } = intent;
+    const { x, z, yaw, seq, hold, on, breath, pitch } = intent;
     if (seq !== undefined && (!Number.isSafeInteger(seq) || seq <= (player.input?.seq ?? -1))) return;
     if (![x, z, yaw].every(Number.isFinite)) return;
     const length = Math.max(1, Math.hypot(x, z));
     player.input = { seq, x: x / length, z: z / length, yaw: yaw % (Math.PI * 2), hold: hold === true,
-      breath: breath === true, pitch: typeof pitch === 'number' && Math.abs(pitch) < 1.6 ? pitch : undefined };
+      on: typeof on === 'string' && on.length < 64 ? on : undefined, breath: breath === true, pitch: typeof pitch === 'number' && Math.abs(pitch) < 1.6 ? pitch : undefined };
     player.lastInput = this.round.elapsed;
   }
 
@@ -1761,7 +1761,7 @@ export class Room {
     for (const player of this.sessions.values()) {
       const holding = player.character && player.socket && player.input?.hold && !player.hidden && !player.ghost
         && player.character !== frozen && this.round.elapsed - (player.lastInput ?? 0) <= HZ / 4 && inRed(player.pose)
-        && targetsInView(player.pose, player.input.yaw, this.scene(player))[0]?.kind === 'exit';
+        && targetsInView(player.pose, player.input.yaw, this.scene(player)).find((t, i) => player.input!.on ? player.input!.on === t.kind + ':' + t.id : !i)?.kind === 'exit';
       if (!holding) { player.exiting = undefined; continue; }
       player.exiting = (player.exiting ?? 0) + 1;
       if (player.exiting >= REDROOM.exitTicks) this.leave(player, this.red.found.length < REDROOM.need);
@@ -1908,7 +1908,9 @@ export class Room {
    *  (small steps and turns are fine); only then the best radiator (or the taped thermostat) in view. */
   private holdTarget(player: Session, targets: ReturnType<typeof targetsInView>) {
     const holdable = targets.filter((t) => t.kind === 'radiator' || t.kind === 'search' || t.kind === 'thermostat' && this.stat.tape > 0 || t.kind === 'door' && (this.forces(player, t.id) || this.shutOn(player, t.id)));
-    return holdable.find((t) => player.valve?.on === t.kind + ':' + t.id || player.valve?.on === 'search' && t.kind === 'search') ?? holdable[0];
+    // M-091: the phone says which one it shows.
+    const shown = player.input?.on && holdable.find((t) => player.input!.on === t.kind + ':' + t.id);
+    return shown || (holdable.find((t) => player.valve?.on === t.kind + ':' + t.id || player.valve?.on === 'search' && t.kind === 'search') ?? holdable[0]);
   }
 
   /** M-054: the boards or the chain on the door of the room this player is in: held, they give from inside. */

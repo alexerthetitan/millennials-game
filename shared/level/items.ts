@@ -4,7 +4,7 @@ import { ITEMS, NOTEBOOK } from '../constants.ts';
 import type { ItemsView, UseKind } from '../protocol.ts';
 import { BALCONY, doors, furniture, heaters, inRed, landmarks, mountPoint, onStairs, RED, roomAt, type Point, type Rect, type RoomId } from './apartment.ts';
 import { onLayout } from './layout.ts';
-import { blocked, distanceTo, pastBalcony, pieceRoom, rank, targetsInView, throughWall, type Scene } from './motion.ts';
+import { blocked, distanceTo, pastBalcony, pieceRoom, bestFirst, rank, targetsInView, throughWall, tilted, type Band, type Scene, type Target } from './motion.ts';
 import { floorOf, HOME, PADLOCK, SEARCHED, TOP } from './stairs.ts';
 
 export const ITEM_KINDS = ['zara', 'cupon', 'haine', 'telecomanda', 'siguranta', 'lanterna', 'ceai',
@@ -251,19 +251,17 @@ export function buildPoint(id: BuildId, statRoom: string = 'sebi', mount?: (room
 export const BUILD_HEIGHT: Record<BuildId, number> = { barricade: 1.3, bleed: .9, jam: 1.75, trap: .35 };
 
 // ── USE targets ─────────────────────────────────────────────────────────────────────────────────────────────────
-type Candidate = { kind: UseKind; id: string; distance: number; score: number };
-
 /** Furniture to open or shut, items to pick up and (with an item picked on the bottom bar) build spots. */
-export function itemTargets(pos: Point, yaw: number, scene: Scene): Candidate[] {
+export function itemTargets(pos: Point, yaw: number, scene: Scene): Target[] {
   const view = scene.items;
   // On the climb the thermostat's carrier searches too (a solo player has nobody else to do it).
   if (!view || scene.carrying && !(scene.stairs && scene.carrying === 'thermostat') || inRed(pos)) return [];
-  const out: Candidate[] = [];
+  const out: Target[] = [];
   const room = roomAt(pos);
-  const consider = (kind: UseKind, id: string, at: Point, handicap = 0) => {
+  const consider = (kind: UseKind, id: string, at: Point, handicap = 0, band?: Band) => {
     if (pastBalcony(pos, at, scene.closed)) return;
     const ranked = rank(pos, yaw, at.x, at.z, handicap);
-    if (ranked) out.push({ kind, id, ...ranked });
+    if (ranked) out.push({ kind, id, ...tilted(ranked, scene.pitch, band) });
   };
   for (const c of containers) {
     if (c.room !== room || distanceTo(pos, c.box) > ITEMS.reach || throughWall(pos, c.box)) continue;
@@ -275,7 +273,7 @@ export function itemTargets(pos: Point, yaw: number, scene: Scene): Candidate[] 
     if (c.id === PADLOCK && puzzle?.kind === 'lock' && !puzzle.open) { consider('lock', c.id, frontPoint(c)); continue; }
     // M-051: Bunica's cabinet is full of things: it is searched, not opened.
     if (c.id === SEARCHED && puzzle?.kind === 'adverts' && scene.stairs?.done === undefined) { consider('search', c.id, frontPoint(c)); continue; }
-    consider('open', c.id, open ? shutPoint(c) : frontPoint(c), .05);
+    consider('open', c.id, open ? shutPoint(c) : frontPoint(c), .05, [c.low, c.high]);
   }
   for (const thing of view.things) {
     // A full bag takes nothing more: no pick target (USE then shuts the piece).
@@ -283,7 +281,7 @@ export function itemTargets(pos: Point, yaw: number, scene: Scene): Candidate[] 
     const spot = { x: thing.x, z: thing.z, w: 0, d: 0 };
     if (roomAt(thing) !== room || Math.hypot(thing.x - pos.x, thing.z - pos.z) > ITEMS.pickReach || throughWall(pos, spot)) continue;
     // In front of its furniture: it wins over shutting the doors again.
-    consider('pick', String(thing.id), thing, -.1);
+    consider('pick', String(thing.id), thing, -.1, [thing.y, thing.y + .1]);
   }
   // M-044: a page needs no room in the bag. In a narrow piece it lies on an item's spot: then the item goes first, as if
   // there were no page (with a full bag there is nothing to pick, and the page is free).
@@ -291,7 +289,7 @@ export function itemTargets(pos: Point, yaw: number, scene: Scene): Candidate[] 
     if (!view.open.includes(page.in) || roomAt(page) !== room || Math.hypot(page.x - pos.x, page.z - pos.z) > ITEMS.pickReach
       || throughWall(pos, { x: page.x, z: page.z, w: 0, d: 0 })) continue;
     const crowded = !scene.full && view.things.some((t) => t.in === page.in && !t.thrown && Math.hypot(t.x - page.x, t.z - page.z) < NOTEBOOK.beside);
-    consider('page', String(page.id), page, crowded ? 0 : -.1);
+    consider('page', String(page.id), page, crowded ? 0 : -.1, [page.y, page.y + .05]);
   }
   // M-032: the build spots are at home, not on the floors.
   // M-054: only a part gets PLACE, and the spot whose recipe holds it goes first, however near another one is.
@@ -333,7 +331,7 @@ export function itemTargets(pos: Point, yaw: number, scene: Scene): Candidate[] 
 export function allTargets(pos: Point, yaw: number, scene: Scene = {}) {
   const base = targetsInView(pos, yaw, scene);
   if (scene.carrying === 'clothes') return base;
-  return [...base, ...itemTargets(pos, yaw, scene)].sort((a, b) => a.score - b.score);
+  return bestFirst([...base, ...itemTargets(pos, yaw, scene)], scene);
 }
 export const targetWithItems = (pos: Point, yaw: number, scene: Scene = {}) => allTargets(pos, yaw, scene)[0];
 

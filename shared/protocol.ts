@@ -382,14 +382,14 @@ export type UseKind = 'door' | 'light' | 'thermostat' | 'hide' | 'window' | 'clo
   /** M-073: a free seat; up from it again; Marică's PC on and off, and its next hint (`hint`), from the seat in front of it. */
   | 'sit' | 'stand' | 'pc' | 'hint';
 /** `id`: the target the phone outlined; the server takes it when it is still valid from the player's pose.
- *  `pitch` is ignored since M-019 (the target is the nearest usable object in front); kept for older clients. */
+ *  `yaw`: where the player looked when the finger went down (M-091). `pitch` is ignored; kept for older clients. */
 export interface UseRequest { kind: UseKind; yaw: number; id?: string; pitch?: number; slot?: number; /** With `place`: what the phone saw in that slot. */ item?: string }
 export interface Commands {
   probe: (reply: () => void) => void;
   navigate: (target: Destination, reply: (result: Result) => void) => void;
   restore: () => void;
-  /** `hold`: USE is held down (a radiator valve, the thermostat's tape, the red room's door). `breath`: the thumb rests on the breath circle (hiding check). */
-  input: (intent: Intent & { seq: number; hold?: boolean; breath?: boolean; pitch?: number }) => void;
+  /** `hold`: USE is held down (a radiator valve, the thermostat's tape, the red room's door), `on` what (`kind:id`, M-091). `breath`: the thumb rests on the breath circle (hiding check). */
+  input: (intent: Intent & { seq: number; hold?: boolean; on?: string; breath?: boolean; pitch?: number }) => void;
   interact: (request: UseRequest) => void;
   join: (code: string, token: string | null, reply: (result: JoinResult) => void) => void;
   pick: (character: Character, reply: (result: Result) => void) => void;

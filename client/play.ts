@@ -4,7 +4,7 @@ import { Vector3, WebGLRenderer } from 'three';
 import { COLORS, EYE_HEIGHT, ROUND, TICK_MS, type Character } from '../shared/constants.ts';
 import type { Connection } from '../shared/connection.ts';
 import { metrics } from '../shared/metrics.ts';
-import { createHolds } from './hold.ts';
+import { createHolds, LATE_MS } from './hold.ts';
 import { prediction } from './prediction.ts';
 import { timeline } from '../shared/interpolation.ts';
 import { radiators, roomAt } from '../shared/level/apartment.ts';
@@ -106,7 +106,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
   }
   app.innerHTML = `<div class="play${desktop ? ' desktop' : ''}">
-    <div class="vignette"></div><div id="chased" aria-hidden="true"></div>
+    <div class="vignette"></div><div id="chased" aria-hidden="true"></div><div id="dot" aria-hidden="true"></div>
     <div class="location" style="--mine:${COLORS[me]}"><span class="room"></span></div>
     <div id="look" aria-label="${controls.look}"></div>
     <div id="stick" aria-label="${controls.move}"><i></i><b class="run"></b></div>
@@ -284,7 +284,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
    *  `free`: USE has something else to say (a full bag). */
   function itemAction(target: ReturnType<typeof targetInView> | undefined, at: { x: number; z: number }, free = false): typeof action {
     const kind = picked === undefined ? undefined : pocket[picked];
-    const does = kind && pickedUse(kind, target, at, yaw, latest);
+    const does = kind && pickedUse(kind, target, at, aim.yaw, latest);
     // M-054: nothing to do with it here, and nothing else in front: USE asks the server for the item's line.
     if (!does) return kind && !target && !free ? { kind: 'item', text: controls.use, aria: controls.askItem(itemNames[kind]) } : undefined;
     const name = itemNames[kind], item = (text: string, aria: string, fits = true) => ({ kind: 'item' as const, text, aria, fits });
@@ -365,7 +365,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const aimed: { key?: string; state?: string; closed?: boolean; hidden?: string; what?: string; tape?: string } = { state: 'none' };
   const joystick = root.querySelector<HTMLElement>('#stick')!;
   const handle = joystick.querySelector('i')!;
-  const look = root.querySelector<HTMLElement>('#look')!;
+  const look = root.querySelector<HTMLElement>('#look')!, dot = root.querySelector<HTMLElement>('#dot')!;
   /** M-047: touches whose end the browser never reported to the control (shown with ?fps=1). */
   let lostTouches = 0;
   const stats = metrics(root, socket, desktop ? undefined : () => lostTouches);
@@ -561,6 +561,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let latest = first;
   let yaw = self.yaw;
   let pitch = -.13;
+  /** Where USE aims: where they look, or during a press where they looked when the finger went down (`pin`). */
+  let aim = { yaw, pitch };
   // M-074: the eye goes into the wardrobe or under the bed.
   const away = createHideaway(), hisHead = new Vector3();
   let strafe = 0;
@@ -570,6 +572,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let online = true;
   const portrait = matchMedia('(orientation: portrait)');
   const keys = new Set<string>();
+  const nameOf = (o: { kind: string; id: string }) => o.kind + ':' + o.id;
   const pressed = (key: string, arrow: string) => Number(keys.has(key) || keys.has(arrow));
   // A laptop window may have any shape: only phones are asked to turn.
   const upright = () => !desktop && portrait.matches;
@@ -592,8 +595,6 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   /** USE held down: a radiator's valve, the thermostat's tape (M-026), the red room's door from inside. Sent with
    *  every input, so letting go (or a dropped connection) stops the hold by itself. */
   let pressing = false;
-  /** M-030 step 2: the radiator a hold started on stays the target while it is anywhere in front (see updateAim). */
-  let grip: string | undefined;
   let pressAt = 0;
   /** M-054: this press began on a door that is held shut: once it gives, letting go is not a tap that shuts it again. */
   let pried = false;
@@ -601,17 +602,22 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let cheek: Character | undefined;
   /** Who it was when this press began: a radiator that opened under the thumb does not turn into a slap on letting go. */
   let pressCheek: { who?: Character } | undefined;
+  /** M-091: what USE does is fixed when the finger goes down: this, or nothing, however the view moves until it is let go (`until`:
+   *  the click comes a moment later). `live`: a hold: the server counts it by where they look now. */
+  let pin: { yaw: number; pitch: number; top?: string; doing: string; live: boolean; until: number } | undefined;
+  /** The target in front this frame, before the item in the hand, the seats and the friends; and all that USE would do. */
+  let top: string | undefined, doing = '';
   const tilt = createTilt();
   function press() {
     pressing = true;
     pressAt = performance.now();
     pried = prying;
     pressCheek = { who: cheek };
-    grip = selected?.kind === 'radiator' ? selected.id : undefined;
+    pin = { ...aim, top, doing, live: holding(), until: Infinity };
   }
   function release() {
     pressing = false;
-    grip = undefined;
+    if (pin) pin.until = performance.now() + LATE_MS;
   }
   /** The valve turns while the hold counts on a closed radiator; let go (or caught, or turned away) and it stops. */
   function valve() {
@@ -661,7 +667,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   function send() {
     if (!online) return;
     local.sent(++sequence, performance.now());
-    socket.emit('input', { ...intent(), seq: sequence, hold: holding(), breath: breathing || keys.has('Space'), pitch });
+    socket.emit('input', { ...intent(), seq: sequence, hold: holding(), ...(holding() && selected ? { on: nameOf(selected) } : {}), breath: breathing || keys.has('Space'), pitch });
   }
 
   const holds = createHolds(controller.signal, () => { lostTouches++; });
@@ -738,8 +744,10 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   function offline() { online = false; reset(); chase.set(0); edge(0); blood.clear(); dark.leave(roundNow()); gloom.stop(); omens.clear(); shades.clear(); }
   socket.on('disconnect', offline);
   let watered = false;
-  const tap = () => {
+  const tap = () => { act(); pin = undefined; };
+  function act() {
     if (!online) return;
+    const { yaw } = aim;
     // M-054: by the ear, with Bunica's rolling pin in the bag.
     if (swing()) { socket.emit('interact', { kind: 'item', yaw, id: 'facalet', slot: pocket.indexOf('facalet') }); navigator.vibrate?.(60); return; }
     if (held || blind()) return;
@@ -777,7 +785,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (selected && selected.kind !== 'radiator') socket.emit('interact', { kind: selected.kind, yaw, id: selected.id });
     // A tap on a closed radiator does nothing: say that it is a hold.
     if (selected?.kind === 'radiator' && !latest.heat?.open.includes(selected.id) && performance.now() - pressAt < 600) toast(controls.holdHint);
-  };
+  }
   use.onclick = tap;
   // ── Laptop and PC (M-023): mouse look under pointer lock, E = USE (held where the phone holds), 1/2 or A/B answer
   // the lecture, Esc frees the mouse and opens a small menu. The round never pauses.
@@ -857,7 +865,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     },
     up() {
       if (!pressing) return;
-      // The click (tap()) comes after this: keep pressAt, drop only the grip.
+      // The click (tap()) comes after this: pressAt and the pin stay.
       release();
       send();
     },
@@ -1078,27 +1086,32 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   function seating(player: { x: number; z: number }): typeof selected {
     const target = (kind: 'sit' | 'stand' | 'pc', id: string) => ({ kind, id, distance: 0, score: 0 });
     if (seat) return seat === PC_SEAT && latest.sebi?.target !== me && (!latest.sebi || roomAt(latest.sebi) !== roomAt(player)) ? target('pc', 'on') : target('stand', seat);
-    const free = maySit(latest.stairs?.floor, carrying) ? seatInView(player, yaw, latest.players.map((p) => p.seat)) : undefined;
+    const free = maySit(latest.stairs?.floor, carrying) ? seatInView(player, aim.yaw, latest.players.map((p) => p.seat)) : undefined;
     return free && target('sit', free.id);
   }
   function updateAim(player: { x: number; z: number }, now: number) {
     const room = onStairs(player) ? stairwell.room : inRed(player) ? redDoor.room : roomNames[roomAt(player)];
     if (label.textContent !== room) label.textContent = room;
-    // No aim point: the target is the nearest usable object in front. Hidden, the only action is to come out:
-    // no outline, USE stays live.
+    if (pin && now > pin.until) pin = undefined;
+    aim = pin && !pin.live ? { yaw: pin.yaw, pitch: pin.pitch } : { yaw, pitch };
+    const faces = aim.yaw, chased = latest.sebi?.target === me;
+    dot.hidden = held || ghost || !!hidden;
+    // The dot is the middle of the picture; the target is the best usable object around it. Hidden, the only action is to
+    // come out: no outline, USE stays live.
     const kind = picked === undefined ? undefined : pocket[picked];
-    const options = held || ghost || inside || seat ? [] : allTargets(player, yaw, { windows: latest.windows, carrying,
+    const options = held || ghost || inside || seat ? [] : allTargets(player, faces, { pitch: aim.pitch, chased, windows: latest.windows, carrying,
       act: latest.act, red: latest.red, sebi: approachable(latest.sebi) ? latest.sebi : undefined, heat: latest.heat,
       items: latest.items, selected: kind, full: pocket.length >= ITEMS.slots, stairs: latest.stairs, closed: latest.closed });
     // M-030 step 2: a held valve stays the target while it is still one in front (the server counts on it the same way).
-    const kept = pressing && grip ? options.find((o) => o.kind === 'radiator' && o.id === grip) : undefined;
-    if (pressing && grip && !kept) grip = undefined;
-    selected = held || ghost ? undefined : inside ?? kept ?? options[0];
+    // M-091: and so does everything else that was pressed.
+    const best = pin ? options.find((o) => nameOf(o) === pin!.top) : options[0];
+    top = best && nameOf(best);
+    selected = held || ghost ? undefined : inside ?? best;
     if (selected?.kind === 'radiator' && !latest.heat?.open.includes(selected.id)) hint('radiator');
     if (selected?.kind === 'pick') hint('item');
     // M-030 step 5: a full bag in front of an item says so (it used to be a grey "USE").
     const full = !selected && !held && !ghost && !hidden && !seat && pocket.length >= ITEMS.slots
-      && allTargets(player, yaw, { windows: latest.windows, carrying, act: latest.act, red: latest.red, heat: latest.heat,
+      && allTargets(player, faces, { pitch: aim.pitch, chased, windows: latest.windows, carrying, act: latest.act, red: latest.red, heat: latest.heat,
         items: latest.items, selected: kind, stairs: latest.stairs, closed: latest.closed })[0]?.kind === 'pick';
     // M-055: Baia 2, locked: it gives from inside and from the hall.
     forcing = selected?.kind === 'door' && selected.id === LOCKUP.room && !!latest.lockup?.shut && !hidden && !held && !inRed(player) && !onStairs(player)
@@ -1115,17 +1128,21 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (action?.kind === 'item') selected = undefined;
     // M-073: looked at straight, a chair comes before the drawer or the bed next to it.
     if (!action && !held && !ghost && !hidden && !seat && maySit(latest.stairs?.floor, carrying)) {
-      const chair = seatBefore(selected?.kind, player, yaw, latest.players.map((p) => p.seat), latest.sebi?.target === me);
+      const chair = seatBefore(selected?.kind, player, faces, latest.players.map((p) => p.seat), chased);
       if (chair) selected = { kind: 'sit', id: chair.id, distance: 0, score: 0 };
     }
     const others = selected && selected.kind !== 'drop' || held || ghost || hidden || seat ? [] : latest.players.filter((p) => p.character !== me && !p.hidden && !p.ghost);
     // M-073: one who sits is not in the way of one beside them.
-    const standing = personInView(player, yaw, others.filter((p) => !p.seat)), friend = standing ?? personInView(player, yaw, others);
+    const standing = personInView(player, faces, others.filter((p) => !p.seat)), friend = standing ?? personInView(player, faces, others);
     // M-058: only with nothing at all to use, nothing picked, nothing in the arms (the server asks the same).
     cheek = friend && !options.length && !selected && !action && !full && picked === undefined && !carrying && world.slapReady(me, friend.character)
-      && maySlap(latest, me, { ...player, yaw }, friend.character) ? friend.character : undefined;
+      && maySlap(latest, me, { ...player, yaw: faces }, friend.character) ? friend.character : undefined;
     // M-073: last of all a seat. Not between two slaps: a friend on their feet comes before it.
     if (!options.length && !selected && !action && !full && !held && !ghost && !hidden && !standing) selected = seating(player);
+    // M-091: something else than what was pressed: nothing, until the finger is up.
+    const does = [selected && nameOf(selected), action?.kind, action && picked, cheek].join();
+    if (!pin) doing = does;
+    else if (does !== pin.doing) { selected = action = cheek = undefined; prying = forcing = false; }
     const state = selected ? outlineState(selected.kind, selected.id, latest) : undefined;
     // No shape for what has no fixed place (a drop, Sebi himself, the thermostat lying on the floor).
     const loose = selected?.kind === 'drop' || selected?.kind === 'talk' || selected?.kind === 'adita' || selected?.kind === 'stand' || selected?.kind === 'pc' || selected?.kind === 'take' && latest.red?.thermostat === 'floor';
