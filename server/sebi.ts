@@ -809,7 +809,8 @@ export class Sebi {
   get answering() { return this.state === 'Visitor'; }
   get atFront() { return this.state === 'Visitor' && !this.path.length; }
   tell(id: string) { this.say(id, this.lastTick, 0, 'urgent'); }
-  dismiss() { this.dismissed = true; }
+  /** His last word to her stays the last one for a while. */
+  dismiss() { this.dismissed = true; this.idleAt = this.lastTick + TALK.idleTicks; }
 
   get approachable() { return !this.busy && !this.reading && this.stunned <= 0; }
 

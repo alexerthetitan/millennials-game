@@ -41,7 +41,8 @@ test('he opens, all eight lines are said in turn, nobody is caught, and only onc
   assert.deepEqual(said, DOOR_TALK.map((l) => l.id));
   assert.ok(long > 26 && long < 34, `${long} s`);
   assert.equal(t.here.cycleLeft, left, 'the next hunt has waited');
-  t.until(() => !t.visit.view, 3);
+  for (let i = 0; i < 4 * HZ; i++) { t.step(); assert.equal(t.sebi.snapshot().say?.id ?? 'O2', 'O2', 'it ends with that'); }
+  assert.ok(!t.visit.view);
   assert.notEqual(t.here.state, 'Visitor');
   t.visit.send(t.round.elapsed);
   for (let i = 0; i < 20 * HZ; i++) t.step();
