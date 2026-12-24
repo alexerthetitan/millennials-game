@@ -1,7 +1,7 @@
 // M-076: the opening scene's sound. The song in two parts (the second one enters with the cold), the noises of each shot cut out of
 // the whole scene's, and Sebi's voice message. Everything is put on the audio clock at once; the returned function silences it.
 import { audio, MIX } from '../../shared/sound.ts';
-import { MESSAGE, type OpeningPlan } from '../../shared/opening.ts';
+import { BEAT, MESSAGE, type OpeningPlan } from '../../shared/opening.ts';
 
 const part = (name: string) => new URL(`./audio/${name}.m4a`, import.meta.url).href;
 // TO BE REPLACED before the game is ever published: music_a and music_b are a commercial song (Paraziții, "Am comis-o din nou nr. 64").
@@ -12,10 +12,12 @@ let loading: Promise<void> | undefined;
 
 /** Fetch and decode everything ahead. A file that fails is a missing sound, never a missing scene. */
 export function loadScore() {
+  const mine = buffers;
   loading ??= Promise.all((Object.keys(FILES) as Name[]).map(async (name) => {
     try {
       const data = await fetch(FILES[name]).then((r) => r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${r.status}`)));
-      buffers[name] = await audio().context.decodeAudioData(data);
+      // Into the ones that were asked for: after a drop nobody has them.
+      mine[name] = await audio().context.decodeAudioData(data);
     } catch (error) { console.warn('opening scene: no sound', name, error); }
   })).then((): void => undefined);
   return loading;
@@ -90,9 +92,10 @@ function play(plan: OpeningPlan, from: number) {
   // The noises: each shot's own piece of the whole scene's; one piece while nothing was left out between two shots.
   const pieces: { from: number; to: number; whole: number }[] = [];
   for (const cut of [...plan.cuts, { from: plan.logo, to: plan.seconds, whole: 30.5 - (plan.seconds - plan.logo) }]) {
-    const last = pieces.at(-1);
-    if (last && Math.abs(last.whole + cut.from - last.from - cut.whole) < .02) last.to = cut.to;
-    else pieces.push({ from: cut.from, to: cut.to, whole: cut.whole });
+    // A `message` made longer (nobody to cut to): not the noises of the shots after it.
+    const to = 'id' in cut && cut.id === 'message' ? Math.min(cut.to, cut.from + 3 * BEAT) : cut.to, last = pieces.at(-1);
+    if (last && Math.abs(last.whole + cut.from - last.from - cut.whole) < .02) last.to = to;
+    else pieces.push({ from: cut.from, to, whole: cut.whole });
   }
   for (const piece of pieces) {
     const gain = level(1, bus);

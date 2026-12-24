@@ -102,7 +102,9 @@ export function createCast(renderer: object, transcoder: string) {
   const wakeReady = () => !!wake && !late.length && !(shown && showingLate);
   const textures = () => new KTX2Loader().setTranscoderPath(transcoder).detectSupport(renderer as THREE.WebGLRenderer);
   async function player(loader: GLTFLoader, who: Character) {
-    players.set(who, await load(loader, prefetchPlayer(who, 'tv'), who));
+    const puppet = await load(loader, prefetchPlayer(who, 'tv'), who);
+    if (gone) puppet.dispose();
+    else players.set(who, puppet);
   }
   async function run() {
     busy = true;
@@ -142,14 +144,15 @@ export function createCast(renderer: object, transcoder: string) {
       for (const character of who) wanted.add(character);
       if (!gone && !failed && !busy && !held && (!props || !adita || [...wanted].some((c) => !players.has(c)))) void run();
     },
-    /** M-076: the players at once, behind the loading screen, for the opening scene; the win scene's own things wait for rest(). */
-    async hurry(who: readonly Character[]) {
+    /** M-076: the players at once, behind the loading screen, for the opening scene; the win scene's own things wait for rest(). `late`: the round has begun, whoever is missing waits too. */
+    async hurry(who: readonly Character[], late: () => boolean) {
       held = true;
       const ktx2 = textures();
       try {
         const loader = new GLTFLoader().setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder);
         sync ??= await words();
         for (const character of who) {
+          if (late()) return;
           wanted.add(character);
           clips.set(character, await moveClips(character));
           if (!players.has(character)) await player(loader, character);

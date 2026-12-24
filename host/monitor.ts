@@ -505,8 +505,9 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
     if (!transcoder || !world.model || attempt >= 2 || quality.name === 'low') return false;
     chosen.renderer.setAnimationLoop(null);
     await world.sebi?.loaded;
+    if (live || disposed) return false;
     const people = cast = createCast(chosen.renderer, transcoder);
-    await Promise.all([people.hurry(who), loadScore()]);
+    await Promise.all([people.hurry(who, () => live || disposed), loadScore()]);
     if (live || disposed) return false;
     const loan = world.borrow();
     if (!loan) throw new Error('no flat or no Sebi');
@@ -585,7 +586,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
     disposed = true;
     clearTimeout(drunkTimer);
     raised(false);
-    if (show) closeOpening();
+    if (opening && !live) closeOpening();
     cast?.dispose();
     snow.dispose();
     banner.dispose();

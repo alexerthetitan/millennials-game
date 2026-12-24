@@ -204,7 +204,7 @@ export class Room {
   /** M-076: the opening scene is still to come in this room (only the real server; once per room). While the phase is `intro`:
    *  who is in it, when it ends at the latest, since when the TV plays it, and which TV that is. */
   private opens: boolean;
-  private opening?: { cast: Character[]; until: number; since?: number; by?: string };
+  private opening?: { cast: Character[]; until: number; since?: number; by?: string; done?: boolean };
   constructor(code: string, now: () => number = Date.now, { ejects = true, freeTalk = false, flow = false, stairs = true, opening = false } = {}) {
     this.opens = flow && opening;
     this.stairs = stairs;
@@ -440,10 +440,15 @@ export class Room {
     if (step === 'started' && opening.since === undefined) { opening.since = this.now(); opening.by = tv; opening.until = this.now() + openingPlan(opening.cast).seconds * 1000 + OPENING_SPARE_MS; return true; }
     // A second TV that cannot play it does not end it for the one that does.
     if (step === 'skip' || step === 'over' && (opening.by ?? tv) === tv) return this.curtainDown();
+    if (step === 'over') opening.done = true;
     return false;
   }
-  /** That TV's page is gone: whichever comes next may end it. */
-  unopened(tv: string) { if (this.opening?.by === tv) this.opening.by = undefined; }
+  /** That TV's page is gone: another that has nothing to play ends it, now if it has said so already (a page loaded again before its old connection dropped). */
+  unopened(tv: string) {
+    if (this.opening?.by !== tv) return;
+    this.opening.by = undefined;
+    if (this.phase === 'intro' && this.opening.done) this.curtainDown();
+  }
   /** The room's own limit, and a room everybody left. */
   private curtain() {
     if (this.phase !== 'intro') return false;

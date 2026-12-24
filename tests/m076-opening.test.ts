@@ -64,6 +64,16 @@ test('a TV whose page reloaded may end it', () => {
   assert.ok(room.opened('again', 'over'));
 });
 
+test('a page loaded again before its old connection dropped: over as soon as that one is gone', () => {
+  const { room, ready } = setup();
+  ready();
+  room.opened('tv', 'started');
+  assert.equal(room.opened('again', 'over'), false);
+  assert.equal(room.snapshot().phase, 'intro');
+  room.unopened('tv');
+  assert.equal(room.snapshot().phase, 'playing');
+});
+
 test('the server\'s own limit starts the round', () => {
   const { room, ready, pass } = setup();
   ready();

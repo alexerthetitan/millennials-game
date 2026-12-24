@@ -16,7 +16,7 @@ const NOT_A_KEY = /^(F\d+|Shift|Control|Alt|Meta|CapsLock|Tab|Audio.*|Media.*|Br
 
 /** `open`: builds a wall in `box`. `onLoss`: the GPU went away under it before the round. */
 export function openingFlow(app: HTMLElement, socket: Connection, open: (box: HTMLElement, state: Snapshot, lost: () => void) => Wall, onLoss: () => void) {
-  // To be replaced: v3, rendered before the final characters (same name and length).
+  // v4, rendered with the final characters.
   const video = createVideo('opening', new URL('./intro_fallback.mp4', import.meta.url).href, () => undefined);
   let wall: Wall | undefined, wings: HTMLElement | undefined, cast: readonly Character[] = [];
   /** Whose the wall is when its GPU goes away: ours, then the round's. */
@@ -25,6 +25,8 @@ export function openingFlow(app: HTMLElement, socket: Connection, open: (box: HT
   const name = (who: readonly Character[]) => [...who].sort().join();
 
   const skip = (event: Event) => {
+    // The flashing-light warning (host/warning.ts) may still cover it: that key or click is the warning's.
+    if (document.querySelector('dialog.safety[open]')) return;
     if (event instanceof KeyboardEvent && (NOT_A_KEY.test(event.key) || event.metaKey || event.ctrlKey || event.altKey)) return;
     event.preventDefault();
     event.stopImmediatePropagation();
@@ -54,10 +56,11 @@ export function openingFlow(app: HTMLElement, socket: Connection, open: (box: HT
     const over = () => { if (begun) socket.emit('opening', 'over'); };
     // This page came in the middle of it (a reload): nothing to show. A hidden one leaves it to the page that is seen.
     if (!wall) { if (!document.hidden) over(); return; }
-    listen(true);
+    // Until something plays the loading screen is still there, with its way back to the lobby.
     const instead = (t: number) => {
       if (!begun) return;
       if (cast.length < EVERYBODY || !video.ready()) { over(); return; }
+      listen(true);
       panel = document.createElement('section');
       panel.className = 'cinematic';
       panel.dataset.ending = 'video';
@@ -70,6 +73,7 @@ export function openingFlow(app: HTMLElement, socket: Connection, open: (box: HT
     if (!ready || !wall) { instead(0); return; }
     playing = mine.playOpening({
       onStart() {
+        listen(true);
         socket.emit('opening', 'started');
         app.replaceChildren(wings!);
         wings!.classList.remove('wings');
@@ -99,11 +103,11 @@ export function openingFlow(app: HTMLElement, socket: Connection, open: (box: HT
       wall = open(box, state, () => lost());
     },
     intro() { if (!begun) void begin(); },
-    /** The round begins: its wall, if it was built for these players. */
+    /** The round begins: its wall, if it was built for these players (one may have left since). */
     take(state: Snapshot, onLost: () => void): Wall | undefined {
       end();
       video.drop();
-      if (!wall || !wings || name(state.players.map((p) => p.character)) !== name(cast)) { drop(); return undefined; }
+      if (!wall || !wings || state.players.some((p) => !cast.includes(p.character))) { drop(); return undefined; }
       const mine = wall;
       wings.classList.remove('wings');
       if (!app.contains(wings)) app.replaceChildren(wings);

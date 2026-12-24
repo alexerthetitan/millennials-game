@@ -170,7 +170,7 @@ connect((socket) => {
   const pause = pausePanel(() => socket.emit('pause', false), () => navigate('select'));
   const focus = menuControls(app, () => {
     if (phase === 'playing') hold();
-    else if (phase !== 'lobby') navigate(phase === 'select' || phase === 'loading' ? 'lobby' : 'select');
+    else if (phase !== 'lobby') navigate(phase === 'select' || phase === 'loading' || phase === 'intro' ? 'lobby' : 'select');
   });
   // M-030 step 11: the mode was picked before the lobby, so START goes straight to the loading screen.
   start.onclick = () => navigate(1);

@@ -11,18 +11,19 @@ export interface Playing { skip(): void; stop(): void }
 /** `skipTo`: where a skip at `t` goes on; undefined: it is over. */
 export function createVideo(name: string, file: string, skipTo: (t: number) => number | undefined) {
   let url: string | undefined;
-  let loading: Promise<void> | undefined;
+  let loading: Promise<void> | undefined, wish = 0;
 
   /** Start the download, once; one that failed is tried again on the next call. */
   function prefetch() {
+    const mine = wish;
     loading ??= fetch(file, { priority: 'low' })
       .then((r) => r.ok ? r.blob() : Promise.reject(new Error(`${r.status}`)))
       .then((blob) => {
         // A dev server answers a missing file with a page.
         if (!blob.type.startsWith('video/')) throw new Error('not a video: ' + blob.type);
-        url = URL.createObjectURL(blob);
+        if (mine === wish) url = URL.createObjectURL(blob);
       })
-      .catch((error: unknown) => { loading = undefined; console.warn(name + ' video: not loaded', error); });
+      .catch((error: unknown) => { if (mine === wish) loading = undefined; console.warn(name + ' video: not loaded', error); });
     return loading;
   }
   /** Play the video in `panel` from `from`. `onEnd` once at its end or after the last skip; `onFail(t)` once if it
@@ -84,7 +85,7 @@ export function createVideo(name: string, file: string, skipTo: (t: number) => n
     };
   }
   /** `drop`: let go of the file (it is not wanted again). */
-  return { prefetch, ready: () => !!url, play, drop() { if (url) URL.revokeObjectURL(url); url = undefined; loading = undefined; } };
+  return { prefetch, ready: () => !!url, play, drop() { if (url) URL.revokeObjectURL(url); url = undefined; loading = undefined; wish++; } };
 }
 
 const win = createVideo('win', new URL('./win-cutscene.mp4', import.meta.url).href, skipTo);

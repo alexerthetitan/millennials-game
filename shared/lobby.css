@@ -26,7 +26,7 @@ body { min-height: 100dvh }
 /* The menus' room: a still, blurred once when it was made. Not under a round. */
 body::before { content: ''; position: fixed; inset: 0; z-index: -1;
   background: linear-gradient(180deg, rgb(9 16 38 / .18), rgb(9 16 38 / .62)), url(./brand/room.jpg) center / cover }
-body.in-game::before, body:has(.monitor)::before { display: none }
+body.in-game::before, body:has(.monitor):not(:has(.wings))::before { display: none }
 button, input { color: inherit; font: inherit }
 button {
   background: rgb(255 255 255 / .12);
