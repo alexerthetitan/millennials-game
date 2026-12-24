@@ -1,3 +1,5 @@
+// DO NOT RUN (2026-12-24): host/win/wake/clip.glb and data.ts now hold the new motion of card/adita-motion, made outside this
+// repo (Millenials/Ress/Art/Cutscene-M037/adita-motion-v2). This script would write the old motion back.
 // M-045: Adiță's post-credits scene. Reads Xer's folder (read-only) and writes to host/win/wake/
 //   clip.glb   only the skeleton and the clip PostCredits: the model, its morphs and the scare maps are the ones of
 //              shared/adita/tv (tools/adita/pack.mjs), which come from the same files (checked here, bone by bone)
