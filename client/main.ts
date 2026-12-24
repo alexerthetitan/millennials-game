@@ -165,7 +165,7 @@ connect((socket) => {
     let button = panel.querySelector<HTMLButtonElement>('.loading-phone .ready');
     if (!button) {
       pager?.dispose();
-      pager = howTo('phone', { laptop: device() === 'desktop', calm: !!state.calm });
+      pager = howTo('phone', { laptop: device() === 'desktop', calm: !!state.calm, minutes: state.minutes });
       panel.innerHTML = `<div class="loading-phone"></div>`;
       const box = panel.querySelector('.loading-phone')!;
       box.append(pager.element);

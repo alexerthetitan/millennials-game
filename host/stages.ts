@@ -1,7 +1,7 @@
 // M-030 step 11: the TV's game-mode screen (before any room exists) and the loading screen after START.
 import { avatar, brandLogo } from '../shared/lobby.ts';
 import { heatLogo } from '../shared/levels.ts';
-import { CHARACTERS } from '../shared/constants.ts';
+import { CHARACTERS, EASY } from '../shared/constants.ts';
 import { MODES, type Mode } from '../shared/modes.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 import { loading, modes, ro } from '../shared/strings.ro.ts';
@@ -24,7 +24,7 @@ export function modeScreen(pick: (id: Mode['id']) => void) {
   section.innerHTML = `<div class="hero glass"><img src="${brandLogo}" alt="${ro.brand}"><h1>${modes.title}</h1><p>${modes.hint}</p></div>
     <div class="tiles">${MODES.map((mode) => `
       <button class="play-tile" data-mode="${mode.id}"><span><strong>${modes[mode.id].line}</strong>
-        <small>${modes.players(mode.best[0], mode.best[1])}${mode.min < mode.best[0] ? ' ' + modes.solo : ''}<br>${modes.minutes(mode.minutes)}</small>
+        <small>${modes.players(mode.best[0], mode.best[1])}${mode.min < mode.best[0] ? ' ' + modes.solo : ''}<br>${modes.minutes(mode.minutes, EASY)}</small>
         <b>${modes.play}</b></span><img src="${art[mode.id]}" alt="${modes[mode.id].title}"></button>`).join('')}
       ${doodles.map((path) => `<div class="locked glass" aria-disabled="true">${lock}
         <svg class="doodle" viewBox="0 0 100 100" aria-hidden="true"><path d="${path}"/></svg><strong>${modes.soon}</strong></div>`).join('')}
@@ -37,10 +37,10 @@ export function modeScreen(pick: (id: Mode['id']) => void) {
 
 /** How to play this mode while the phones load (the pages turn by themselves), and who is ready. `update` redraws
  *  only the roster. `back`: to the lobby (a phone that never finishes must not hold the room). */
-export function loadingScreen(back: () => void, calm: boolean) {
+export function loadingScreen(back: () => void, calm: boolean, minutes?: number) {
   const section = document.createElement('section');
   section.className = 'loading-tv';
-  const pager = howTo('tv', { auto: 14000, calm });
+  const pager = howTo('tv', { auto: 14000, calm, minutes });
   section.innerHTML = `<h1>${loading.title}</h1>
     <div class="slot"></div><div class="ready-roster"></div><p class="message" role="status">${loading.waiting}</p>
     <button type="button" class="back glass">${loading.back}</button>`; // Last: Enter with nothing focused presses the first button.
