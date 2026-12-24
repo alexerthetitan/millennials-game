@@ -141,6 +141,8 @@ export type FalseVariant = 'nobody' | 'silent' | 'back' | 'normal' | 'frozen' | 
 export interface Snapshot {
   /** M-009: the room plays without full-screen static (the TV lobby's switch). */
   calm?: boolean;
+  /** How long a round lasts in this room, if not ROUND_MINUTES[0]. */
+  minutes?: number;
   /** M-045: the scares are switched off in this room. */
   noScares?: boolean;
   /** M-030 step 11: 'mode' the TV's game-mode screen (no room yet); 'loading' after START until every connected
@@ -414,6 +416,8 @@ export interface Commands {
   calm: (on: boolean) => void;
   /** M-033 B: the switch next to it, "Sperieturi: pornite / oprite". */
   scares: (on: boolean) => void;
+  /** The lobby's choice of how long a round lasts (ROUND_MINUTES). */
+  minutes: (minutes: number) => void;
   /** M-030 step 11: the TV picked a game mode (it makes the room with it). */
   mode: (id: string, reply: (result: Result) => void) => void;
   /** M-030 step 11: this phone loaded the round and pressed READY. */

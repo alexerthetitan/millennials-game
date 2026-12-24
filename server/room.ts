@@ -25,7 +25,7 @@ import { MODES, modeById, type Mode } from '../shared/modes.ts';
 import { digitSpot } from '../shared/level/digits.ts';
 import { canSit, maySit, PC_SEAT, SEAT, seatById, standUp, type Seat } from '../shared/level/seats.ts';
 import { allTargets, BLEED_ROOM, buildPoint, canChain, containerById, containers, FINDS, fits, fusePoint, placeOf, TRAP_ROOM, type BuildId, type ItemKind } from '../shared/level/items.ts';
-import { CHARACTERS, CHATTER, CHECK, degreeTicksFor, GHOST, HABIT, HEAT, HIDE, HZ, ITEMS, LOADING_MS, LOCKUP, LURE, NOTEBOOK, PUZZLE, REDROOM, RESERVE_MS, RUN, SEARCH, SLAP, SNATCH, LAST, STAIRS, STARS, WALK_SPEED, type Character } from '../shared/constants.ts';
+import { CHARACTERS, CHATTER, CHECK, degreeTicksFor, GHOST, HABIT, HEAT, HIDE, HZ, ITEMS, LOADING_MS, LOCKUP, LURE, NOTEBOOK, PUZZLE, REDROOM, RESERVE_MS, ROUND, ROUND_MINUTES, RUN, SEARCH, SLAP, SNATCH, LAST, STAIRS, STARS, WALK_SPEED, type Character } from '../shared/constants.ts';
 import { frontDoor, CLOTHES_FROM, DOOR_ROOMS, doors, FRONT_OPEN, furniture, heaters, inRed, LANDING, landmarks, mountPoint, NO_DOORS, onStairs, RED, roomAt, rooms, spawns, stairPoints, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { inSweep, openLeaves, SWING_MS } from '../shared/level/swing.ts';
 import { approach, blocked, canHide, freeNear, distanceTo, doorsInReach, exitSpot, fixturesInReach, move, nearby, pieceRoom, pastBalcony, RADIUS, stepAside, targetsInView, throughWall,
@@ -138,6 +138,8 @@ export class Room {
   private chance = false;
   private sebi?: Sebi;
   private round = new ThermalRound();
+  /** How long the next round lasts (ROUND_MINUTES): the TV lobby's choice, kept for the room. */
+  private minutes: number = ROUND_MINUTES[0];
   private closed: string[] = [];
   /** The doors as the last tick left them (undefined: they were just set, nobody saw them move), those still
    *  swinging, and the one slammed last. */
@@ -380,6 +382,13 @@ export class Room {
     return connected >= Math.max(1, this.mode?.min ?? 1);
   }
 
+  /** The TV lobby's choice of how long a round lasts. True when the screens need a fresh snapshot. */
+  lasts(minutes: unknown) {
+    if (this.phase !== 'lobby' || minutes === this.minutes || !(ROUND_MINUTES as readonly unknown[]).includes(minutes)) return false;
+    this.minutes = minutes as number;
+    return true;
+  }
+
   /** M-030 step 11: the TV's mode screen picked `id`: the room is made with it (the lobby, its code and QR). */
   chooseMode(id: unknown): Result {
     const mode = modeById(id);
@@ -529,6 +538,7 @@ export class Room {
     this.solo = this.chance = this.participants.size === 1;
     // M-030: the heating's pace follows how many start the round (a later drop does not speed it up).
     this.round = new ThermalRound(degreeTicksFor(this.participants.size));
+    this.round.extra = this.minutes * 60 * HZ - ROUND.durationTicks;
     this.items = new Items();
     this.computer = new Computer();
     this.items.hide(this.notebook.begin());
@@ -2387,7 +2397,7 @@ export class Room {
       heat: { open: [...this.open], degreeSeconds: this.round.degreeTicks / HZ, thermostat: { room: this.stat.room, on: this.stat.on,
         ...(this.stat.tape ? { tape: this.stat.tape / HEAT.untapeTicks } : {}), ...(this.stat.carried ? { carried: true } : {}),
         ...(this.stat.shown && this.stat.shown > this.round.elapsed ? { shown: this.stat.shown } : {}) } },
-      phase: this.phase, ...this.openingView(), ...(this.calm ? { calm: true } : {}), ...(this.scares.on ? {} : { noScares: true }), ...(this.mode ? { mode: { id: this.mode.id, min: this.mode.min, max: this.mode.max } } : {}),
+      phase: this.phase, ...this.openingView(), ...(this.calm ? { calm: true } : {}), ...(this.minutes !== ROUND_MINUTES[0] ? { minutes: this.minutes } : {}), ...(this.scares.on ? {} : { noScares: true }), ...(this.mode ? { mode: { id: this.mode.id, min: this.mode.min, max: this.mode.max } } : {}),
       tick: this.round.elapsed, players, ...(this.phase === 'playing' && Object.keys(this.rests).length ? { rests: { ...this.rests } } : {}), closed: [...this.closed], ...(this.slam ? { slam: this.slam } : {}), dark: [...this.dark],
       windows: [...this.windows], clothes: this.clothes.map(({ id, x, z }) => ({ id, x, z })), water: [...this.water.keys()],
       knock: this.knock,

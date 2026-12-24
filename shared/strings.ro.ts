@@ -66,6 +66,10 @@ export const ro = {
 };
 
 /** M-009 step 0: the TV's warning before the first round, and the lobby's switch against static and flickering light. */
+/** 15 minute, 20 de minute. */
+const minutes = (n: number) => n + (n % 100 >= 20 || n % 100 === 0 ? ' de minute' : ' minute');
+/** The TV lobby's choice of how long a round lasts. */
+export const lasting = { label: 'Cât ține runda', minutes };
 export const safety = {
   warning: 'Atenție: jocul are lumini intermitente, sunete bruște și scene horror.',
   ok: 'Am înțeles',
@@ -837,8 +841,8 @@ export const recap = {
     survivor: () => 'n-a rămas niciodată în mâna lui Sebi',
   },
   stars: (n: number) => n + ' din 3 stele',
-  /** `minutes`: the third star's limit in this round (the stairwell adds to it). */
-  rules: (minutes: number) => ['câștigat', 'nicio fantomă', `sub ${minutes} minute sau ați scăpat de fiecare dată`],
+  /** `n`: the minutes of the third star's limit in this round (the stairwell adds to it). */
+  rules: (n: number, limit = minutes(n)) => ['câștigat', 'nicio fantomă', `sub ${limit} sau ați scăpat de fiecare dată`],
   time: (seconds: number) => Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0'),
   empty: 'Nimic de reluat: Sebi n-a prins pe nimeni.',
 };
@@ -852,7 +856,7 @@ export const modes = {
   heat: { title: 'Dă Căldura!', line: 'Încălziți apartamentul lui Sebi la 23 °C, pe\u00a0ascuns.' },
   players: (a: number, b: number) => `${a}–${b} jucători`,
   solo: 'sau singur',
-  minutes: (n: number) => `Cam ${n} minute`,
+  minutes: (from: number, to: number) => `${from}–${minutes(to)}`,
 };
 export const loading = {
   title: 'Cum se joacă',
@@ -861,12 +865,13 @@ export const loading = {
   back: 'Înapoi la cameră',
   prev: 'Înapoi', next: 'Mai departe',
   page: (i: number, n: number) => `${i} / ${n}`,
-  /** `calm`: the lines with the switch against flickering light on.
+  /** `{minutes}`: how long this room's rounds last.
+   *  `calm`: the lines with the switch against flickering light on.
    *  The how-to pages, the same on the TV and the phones; their drawings are in shared/howto-art.ts, in this order.
    *  `numbered`: the controls, numbered as in the drawing. Not the first-round hints' words: those come later, in the
    *  flat. The longer version is in the "?" menu (help). */
   pages: [
-    { title: 'Scopul: 23 °C', lines: ['Încălziți apartamentul lui Sebi la 23 °C.', 'Țineți căldura acolo 15 secunde.', 'Aveți 15 minute și până la trei stele.'] },
+    { title: 'Scopul: 23 °C', lines: ['Încălziți apartamentul lui Sebi la 23 °C.', 'Țineți căldura acolo 15 secunde.', 'Aveți {minutes} și până la trei stele.'] },
     { title: 'Caloriferele', lines: ['Ține apăsat USE 2,5 s ca să deschizi robinetul.', 'Mai multe deschise, căldură mai repede.', 'Termostatul trebuie să fie pornit.'] },
     { title: 'Sebi', lines: ['Pâlpâie luminile? Ascunde-te sub pat sau în dulap.', 'Sub pat, ține degetul nemișcat pe cerc.', 'Te-a prins? Ghicește ce ar zice el la predică.'],
       calm: ['Scade lumina într-o cameră? Ascunde-te sub pat sau în dulap.', 'Sub pat, ține degetul nemișcat pe cerc.', 'Te-a prins? Ghicește ce ar zice el la predică.'] },
