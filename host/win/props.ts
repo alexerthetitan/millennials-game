@@ -2,7 +2,8 @@
 // Zzz and the empty bottles. Everything is built once and only moved and shown.
 import * as THREE from 'three';
 import { COLORS } from '../../shared/constants.ts';
-import { ro, win } from '../../shared/strings.ro.ts';
+import { ro } from '../../shared/strings.ro.ts';
+import { createBill, drawBack, drawFront } from './bill.ts';
 
 /** A fixed pseudo-random number 0..1 per thing and use: the same picture on every win. */
 export function rnd(i: number, k = 0) {
@@ -21,32 +22,6 @@ export function drawn(width: number, height: number, draw: (c: CanvasRenderingCo
   return texture;
 }
 
-/** The gas bill, an A4 sheet. */
-function drawBill(c: CanvasRenderingContext2D) {
-  const text = (s: string, x: number, y: number, size: number, weight = 400) => {
-    c.font = `${weight} ${size}px Arial, Helvetica, sans-serif`;
-    c.fillText(s, x, y);
-  };
-  c.fillStyle = '#fbfaf4'; c.fillRect(0, 0, 840, 1188);
-  c.fillStyle = '#e8b400'; c.fillRect(0, 0, 840, 190);
-  c.fillStyle = '#1b1b1b';
-  text(ro.bill, 50, 118, 104, 900);
-  text(win.bill.gas, 54, 168, 38);
-  text(win.bill.client, 54, 262, 36);
-  text(win.bill.temperature, 54, 312, 36);
-  c.fillRect(54, 350, 732, 4);
-  win.bill.rows.forEach(([what, price], i) => {
-    text(what, 54, 430 + i * 70, 44);
-    c.textAlign = 'right';
-    text(price, 786, 430 + i * 70, 44);
-    c.textAlign = 'left';
-  });
-  c.fillRect(54, 690, 732, 4);
-  text(win.bill.total, 54, 780, 50, 700);
-  c.fillStyle = '#c8141e'; text(ro.amount, 46, 970, 190, 900);
-  c.fillStyle = '#1b1b1b'; text(win.bill.due, 54, 1060, 34);
-  for (let x = 54; x < 786; x += 7 + (x * 7 % 9)) c.fillRect(x, 1090, 3 + (x % 4), 64);
-}
 function glyph(sign: string, colour: string, edge: string, italic: boolean) {
   return drawn(128, 128, (c) => {
     c.font = `${italic ? 'italic ' : ''}900 ${italic ? 110 : 116}px Arial, Helvetica, sans-serif`;
@@ -68,13 +43,7 @@ export function createProps() {
   const basic = (colour: THREE.ColorRepresentation, more: THREE.MeshBasicMaterialParameters = {}) =>
     new THREE.MeshBasicMaterial({ color: colour, fog: false, ...more });
 
-  const sheet = new THREE.PlaneGeometry(.24, .34);
-  const bill = new THREE.Mesh(sheet, basic('#d8d4cc', { map: drawn(840, 1188, drawBill) }));
-  bill.castShadow = true;
-  const back = new THREE.Mesh(sheet, basic('#b9b5aa'));
-  back.rotation.y = Math.PI;
-  back.position.z = -.001;
-  bill.add(back);
+  const { bill, bend } = createBill(drawn(840, 1188, drawFront), drawn(420, 594, drawBack));
   root.add(bill);
 
   const sprites = (count: number, map: THREE.Texture) => Array.from({ length: count }, () => {
@@ -110,7 +79,7 @@ export function createProps() {
   });
   const loose = [...euros, ...zs, ...tears, ...confetti];
   return {
-    root, bill, euros, zs, tears, confetti,
+    root, bill, bend, euros, zs, tears, confetti,
     /** Everything that flies away again, out of the picture: each frame shows what it needs. */
     clear() { for (const o of loose) o.visible = false; },
     /** The bottles where the party left them, or two of them out of Adiță's way. */
