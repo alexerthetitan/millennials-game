@@ -970,7 +970,7 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - **Glow only where an item has a place** (a build, the fuse box, Sebi for the tea, a television, the boiler). A magazine works anywhere, so it never glows.
 - **The red edges start only once Sebi has seen the player**; the chase music still starts when he heads for their room. Before 16 °C the edges are at 40 %.
 
-## M-094 (2026-12-24, trial): an open window looks open
+## M-094 (2026-12-24): an open window looks open
 - **The sashes are cut from the window's own mesh** when the flat loads (shared/windows.ts): no new model or bake. Shut, the window is drawn as before.
 - **The kitchen's zebra blind rolls up** while its window is open: it hangs right before the sashes. Its box hangs 4 cm higher. The living room has no curtain, and none was added.
 - **The kitchen's north sash opens less**: it stands right before the TV's camera.
