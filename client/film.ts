@@ -7,13 +7,16 @@ import { FILM_SECONDS, FILM_WAIT_MS, type Visit } from '../shared/film.ts';
 import { openingPlan, type OpeningPlan } from '../shared/opening.ts';
 import { audio, MIX } from '../shared/sound.ts';
 import { dropScore, loadScore, playScore } from '../host/opening/score.ts';
+import { dropScore as dropLoss, loadScore as loadLoss, playScore as playLoss } from '../host/losing/score.ts';
 import { LIGHTS_AT, spare } from '../host/win/timeline.ts';
 import { SHORT_FROM, SHOTS } from '../host/losing/timeline.ts';
 
 const FILES = {
   open: new URL('./film/open.mp4', import.meta.url).href,
   won: new URL('./film/win.mp4', import.meta.url).href, wonSound: new URL('./film/win.m4a', import.meta.url).href,
-  side: new URL('./film/loss-side.mp4', import.meta.url).href, lostSound: new URL('./film/loss.m4a', import.meta.url).href,
+  side: new URL('./film/loss-side.mp4', import.meta.url).href,
+  // From SHORT_FROM on: an evening's first loss is always the whole one, which ends with the first way.
+  low: new URL('./film/loss-low.mp4', import.meta.url).href, over: new URL('./film/loss-over.mp4', import.meta.url).href,
 } as const;
 type Name = keyof typeof FILES;
 
@@ -212,12 +215,12 @@ export function createFilms() {
     return { key: 'open', seconds: it.seconds, file: 'open', frame: (t) => openingFrame(it, t), load: loadScore, play: (t) => playScore(it, t) };
   }
   function ending(won: boolean, visit: Visit, calm: boolean, spared: boolean): Show {
-    const recording = track(won ? 'wonSound' : 'lostSound');
-    if (won) return { key: 'won', seconds: FILM_SECONDS.won, file: 'won', frame: (t) => t, ...recording,
+    if (won) return { key: 'won', seconds: FILM_SECONDS.won, file: 'won', frame: (t) => t, ...track('wonSound'),
       // As on the TV: without the torch's flicker, and straight over his face.
       black: (t) => calm && t < LIGHTS_AT, next: (t) => calm || spared ? spare(t) : t };
     const part = lossPart(calm || spared);
-    return { key: 'lost ' + visit, seconds: part?.to ?? FILM_SECONDS.lost, file: 'side', frame: (t) => t, ...recording, next: (t) => part ? Math.max(t, part.from) : t };
+    return { key: 'lost ' + visit, seconds: part?.to ?? FILM_SECONDS.lost, file: visit, frame: (t) => visit === 'side' ? t : t - SHORT_FROM,
+      load: loadLoss, play: (t) => playLoss(t, { visit, spared: calm || spared }), next: (t) => part ? Math.max(t, part.from) : t };
   }
 
   return {
@@ -249,7 +252,7 @@ export function createFilms() {
     /** What will be needed, while there is time. */
     ahead(state: Snapshot) {
       if (state.phase === 'playing') {
-        quiet ??= setTimeout(() => { dropScore(); void getAll('lostSound', 'side', 'wonSound', 'won'); }, QUIET_MS);
+        quiet ??= setTimeout(() => { dropScore(); void loadLoss(); void getAll('side', 'low', 'over', 'wonSound', 'won'); }, QUIET_MS);
         return;
       }
       clearTimeout(quiet);
@@ -258,6 +261,6 @@ export function createFilms() {
     },
     get on() { return !!show; },
     /** Left the room. */
-    stop() { clearTimeout(quiet); quiet = undefined; wanted++; done = ''; if (show) close(); },
+    stop() { dropLoss(); clearTimeout(quiet); quiet = undefined; wanted++; done = ''; if (show) close(); },
   };
 }
