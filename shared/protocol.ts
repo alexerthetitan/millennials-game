@@ -58,6 +58,8 @@ export interface Player extends Intent {
   act?: { do: ActKind; tick: number; won?: true };
   /** M-067: the valve they hold is a radiator's. */
   kneel?: true;
+  /** M-073: the seat they sit on (shared/level/seats.ts). Their yaw is still where they look. */
+  seat?: string;
 }
 /** M-058: `by` slaps `to`, from the press at `tick` until both clips have ended. `hit`: from the hit on, whether it met them. */
 export interface SlapView { by: Character; to: Character; side: SlapSide; tick: number; hit?: boolean }
@@ -92,6 +94,8 @@ export interface ItemsView {
   /** M-044: pages of Sebi's notebook still lying in the furniture. Which page it is, nobody knows before taking it. */
   pages?: PageThing[];
 }
+/** M-073: Marică's PC while somebody uses it: who, the builds the team has opened, and is there one more to open. */
+export interface PcView { by: Character; open: BuildId[]; more: boolean }
 /** M-044: a notebook page in a piece of furniture. */
 export interface PageThing { id: number; in: string; x: number; z: number; y: number }
 /** M-044, for every screen: how many pages this room has found, and the last find of this round. Never the text. */
@@ -140,8 +144,11 @@ export interface Snapshot {
   /** M-045: the scares are switched off in this room. */
   noScares?: boolean;
   /** M-030 step 11: 'mode' the TV's game-mode screen (no room yet); 'loading' after START until every connected
-   *  player pressed READY. */
-  phase: 'mode' | 'lobby' | 'select' | 'loading' | 'playing' | 'won' | 'lost';
+   *  player pressed READY; 'intro' (M-076) the opening scene on the TV, once per room. */
+  phase: 'mode' | 'lobby' | 'select' | 'loading' | 'intro' | 'playing' | 'won' | 'lost';
+  /** M-076: the opening scene, while it is still to come (`loading`) or on (`intro`): who is in it, and how long the TV has
+   *  been playing it, ms (none: it has not begun). */
+  opening?: { cast: Character[]; at?: number };
   /** M-030 step 11: the room's mode (none on the mode screen). */
   mode?: { id: string; min: number; max: number };
   temperature: number;
@@ -197,6 +204,8 @@ export interface Snapshot {
   pages?: PagesFound;
   /** M-058: while there is one. */
   slaps?: SlapView[];
+  /** M-073: only while somebody uses Marică's PC. */
+  pc?: PcView;
   /** M-085: what players are saying, each line as long as it lasts (gone before that: cut off). */
   chats?: ChatLine[];
 }
@@ -367,7 +376,9 @@ export type UseKind = 'door' | 'light' | 'thermostat' | 'hide' | 'window' | 'clo
   /** M-042: the padlock: opens the keypad on the phone (the code itself goes through `unlock`). */
   | 'lock'
   /** M-058: a friend (`id`: their character), with nothing else to do. */
-  | 'slap';
+  | 'slap'
+  /** M-073: a free seat; up from it again; Marică's PC on and off, and its next hint (`hint`), from the seat in front of it. */
+  | 'sit' | 'stand' | 'pc' | 'hint';
 /** `id`: the target the phone outlined; the server takes it when it is still valid from the player's pose.
  *  `pitch` is ignored since M-019 (the target is the nearest usable object in front); kept for older clients. */
 export interface UseRequest { kind: UseKind; yaw: number; id?: string; pitch?: number; slot?: number; /** With `place`: what the phone saw in that slot. */ item?: string }
@@ -415,6 +426,8 @@ export interface Commands {
   slapless: () => void;
   /** M-045: his face has jumped at them after the credits. */
   scared: () => void;
+  /** M-076: this TV began the opening scene, it is over there (or cannot be played), or somebody skipped it. */
+  opening: (step: 'started' | 'over' | 'skip') => void;
 }
 /** `help` (M-051): this floor's one help for the living. */
 export type GhostAction = { kind: 'knock'; room: string } | { kind: 'ping' } | { kind: 'help' };

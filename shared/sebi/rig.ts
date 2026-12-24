@@ -14,6 +14,7 @@ import { TONE } from '../level/look.ts';
 import { hook } from '../hooks.ts';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
+import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { createHabit } from '../players/moves.ts';
 import type { SlapPose } from '../players/slapping.ts';
@@ -144,6 +145,9 @@ export interface SebiRig {
   puppet(): { model: THREE.Object3D; mixer: THREE.AnimationMixer; clips: THREE.AnimationClip[]; settle: SebiDriver };
   /** M-033 B: one more of him, for the scares (`material`: in this instead of his own). The caller frees it. */
   double(material?: THREE.Material): Double;
+  /** M-076: one more of him to pose freely, facing +z in his rest pose, in the light of `light` (this one's own). None of what
+   *  moves him in a round is in it. The caller frees its skeleton (`dispose`). */
+  standIn(): { model: THREE.Object3D; clips: THREE.AnimationClip[]; settle: SebiDriver; dispose(): void };
   /** The possessed look's maps (uploaded ahead by the world's prepare, so the flip does not upload them). */
   textures: THREE.Texture[];
   dispose(): void;
@@ -161,7 +165,8 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   root.name = 'sebi-model';
   // In the rest pose still.
   const settle = createDriver(model), standing = new Map<string, THREE.Quaternion>();
-  model.traverse((o) => { if ((o as THREE.Bone).isBone) standing.set(o.name, o.quaternion.clone()); });
+  const spots = new Map<string, THREE.Vector3>();
+  model.traverse((o) => { if ((o as THREE.Bone).isBone) { standing.set(o.name, o.quaternion.clone()); spots.set(o.name, o.position.clone()); } });
   // glTF faces +z; the game's actors face -z.
   model.rotation.y = Math.PI;
   root.add(model);
@@ -512,6 +517,20 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       paint();
     },
     double: (material) => createDouble(root, standing, clips.find((clip) => clip.name === 'Idle01'), material),
+    standIn() {
+      const copy = clone(model), skeletons = new Set<THREE.Skeleton>();
+      // Not only rotation.y: read back from a quaternion the half turn may be in the other two.
+      copy.quaternion.identity();
+      // The materials are shared, so the light is too (a copy of userData is only numbers).
+      copy.userData.light = light;
+      copy.traverse((o) => {
+        const mesh = o as THREE.SkinnedMesh;
+        if (standing.has(o.name)) { o.quaternion.copy(standing.get(o.name)!); o.position.copy(spots.get(o.name)!); }
+        if (mesh.skeleton) skeletons.add(mesh.skeleton);
+        mesh.morphTargetInfluences?.fill(0);
+      });
+      return { model: copy, clips: moving, settle: createDriver(copy), dispose: () => { for (const skeleton of skeletons) skeleton.dispose(); } };
+    },
     puppet() {
       lift = raise = 0;
       level = 1;

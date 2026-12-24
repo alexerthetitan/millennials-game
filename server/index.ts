@@ -38,8 +38,9 @@ const online = process.env.ONLINE_URL;
 const port = Number(process.env.SERVER_PORT) || PORT, tvPort = Number(process.env.TV_PORT) || 5173;
 const url = online || 'http://' + lan + ':5174/';
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-// M-030 step 11: the TV opens on the mode screen; START goes through a loading screen with READY.
-const room = new Room(Array.from({ length: 4 }, () => alphabet[randomInt(alphabet.length)]).join(''), Date.now, { flow: true });
+// M-030 step 11: the TV opens on the mode screen; START goes through a loading screen with READY, then the opening scene
+// (M-076; NO_OPENING=1 leaves it out, for browser checks).
+const room = new Room(Array.from({ length: 4 }, () => alphabet[randomInt(alphabet.length)]).join(''), Date.now, { flow: true, opening: !process.env.NO_OPENING });
 // Dev: SCARE=mirror/behind npm run dev plays that scare (or false alarm: SCARE=tv/frozen) whenever its moment comes, without the
 // director's clocks. The names: HITS and FALSES in scares.ts. SCARE=shade/hall-west: the black silhouette (SHADE_SPOTS).
 const [scare, variant] = (process.env.SCARE ?? '').split('/');
