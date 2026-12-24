@@ -170,9 +170,9 @@ type Env = { keys: Set<string>; strafe: number; forward: number; yaw: number; gh
 function intentOf(env: Partial<Env>) {
   const e: Env = { keys: new Set(), strafe: 0, forward: 0, yaw: 0, ghost: false, menuHidden: true, ...env };
   const body = grab('  function intent() {');
-  const run = new Function('keys', 'RUN', 'strafe', 'forward', 'yaw', 'ghost', 'menu', 'document', 'online', 'held', 'hidden', 'upright', 'latest', 'leaf', 'standStill', 'away',
+  const run = new Function('keys', 'RUN', 'strafe', 'forward', 'yaw', 'ghost', 'menu', 'document', 'online', 'held', 'hidden', 'upright', 'latest', 'leaf', 'standStill', 'away', 'blind',
     `const pressed = (key, arrow) => Number(keys.has(key) || keys.has(arrow));\n${body}\nreturn intent();`);
-  return run(e.keys, RUN, e.strafe, e.forward, e.yaw, e.ghost, { hidden: e.menuHidden }, { hidden: false }, true, false, undefined, () => false, { paused: e.paused }, { open: !!e.page }, standStill, { busy: false }) as
+  return run(e.keys, RUN, e.strafe, e.forward, e.yaw, e.ghost, { hidden: e.menuHidden }, { hidden: false }, true, false, undefined, () => false, { paused: e.paused }, { open: !!e.page }, standStill, { busy: false }, () => false) as
     { x: number; z: number; yaw: number };
 }
 const len = (v: { x: number; z: number }) => Math.hypot(v.x, v.z);
@@ -218,14 +218,14 @@ function keydown(events: { code: string; at: number; repeat?: boolean }[], { gho
   const haunt = { querySelector: (sel: string) => button(sel) };
   let now = 0;
   new Function('window', 'performance', 'root', 'haunt', 'knock', 'ping', 'assist', 'ghost', 'sheetAt', 'controller', 'send', 'setPressing',
-    'sheetOpen', 'picked', 'choose', 'discard', 'pollOpen', 'pad', 'leaf', 'pc',
+    'sheetOpen', 'picked', 'choose', 'discard', 'pollOpen', 'pad', 'leaf', 'pc', 'blind',
     src.replace('press();', 'setPressing();'))(
     { addEventListener: (_t: string, fn: (e: unknown) => void) => { handler = fn; } }, { now: () => now }, root, haunt,
     { disabled: !knockReady, click: () => clicks.push('knock') }, { disabled: !pingReady, click: () => clicks.push('ping') }, { hidden: !climb, click: () => clicks.push('help') },
     ghost, sheetAt, { signal: undefined }, () => {}, () => { pressing = true; clicks.push('E down'); },
     sheetOpen, picked, (i: number) => clicks.push('slot ' + (i + 1)), (i: number) => clicks.push('drop ' + (i + 1)), pollOpen,
     { key: (code: string) => pad && code.startsWith('Digit') && !!clicks.push('pad ' + code.slice(5)) },
-    { open: page, close: () => clicks.push('page away') }, { open: pc, hint: () => clicks.push('hint'), close: () => clicks.push('pc off') });
+    { open: page, close: () => clicks.push('page away') }, { open: pc, hint: () => clicks.push('hint'), close: () => clicks.push('pc off') }, () => false);
   for (const e of events) { now = e.at; handler({ code: e.code, repeat: !!e.repeat }); }
   return { clicks, pressing };
 }
@@ -273,9 +273,9 @@ test('mouse: yaw/pitch follow movementX/Y at 0.0022 rad/px × sensitivity, spike
     let handler: (e: unknown) => void = () => {};
     const state = { yaw: 0, pitch: 0 };
     const look = {};
-    new Function('document', 'look', 'settings', 'controller', 'state', 'gaze', 'pc', 'away', src.replaceAll('yaw', 'state.yaw').replaceAll('pitch', 'state.pitch'))(
+    new Function('document', 'look', 'settings', 'controller', 'state', 'gaze', 'pc', 'away', 'blind', 'dark', 'roundNow', src.replaceAll('yaw', 'state.yaw').replaceAll('pitch', 'state.pitch'))(
       { addEventListener: (_t: string, fn: (e: unknown) => void) => { handler = fn; }, pointerLockElement: look }, look,
-      { sensitivity, invertY }, { signal: undefined }, state, { turn: 0 }, { open: false }, { look: () => false });
+      { sensitivity, invertY }, { signal: undefined }, state, { turn: 0 }, { open: false }, { look: () => false }, () => false, { move() {} }, () => 0);
     for (const [movementX, movementY] of moves) handler({ movementX, movementY });
     return state;
   };

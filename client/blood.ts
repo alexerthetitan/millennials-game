@@ -49,7 +49,7 @@ void main() { gl_Position = vec4(position, 1.); }`;
 const fragmentShader = /* glsl */`
 precision highp float;
 uniform sampler2D hitMap, edgeMap, veinMap;
-uniform vec2 res, flip; uniform float splash, run, edge, flash, swell, all, seed;
+uniform vec2 res, flip; uniform float splash, run, edge, flash, swell, all, seed, shut, lid, veil;
 out vec4 color;
 float h1(float x) { return fract(sin(x * 127.1 + seed) * 43758.5453); }
 float n1(float x) { float i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(h1(i), h1(i + 1.), f); }
@@ -57,6 +57,8 @@ vec4 over(vec4 a, vec4 b) { return a + b * (1. - a.a); }
 // Outside the picture there is nothing: what has run down leaves the top clean.
 vec4 blood(sampler2D map, vec2 at) { vec4 c = texture(map, vec2(at.x, 1. - at.y)); c *= step(0., at.y); return vec4(c.rgb * c.a, c.a); }
 void main() {
+  // M-081: nothing to see.
+  if (max(max(shut, lid), veil) >= 1.) { color = vec4(0., 0., 0., 1.); return; }
   vec2 uv = vec2(gl_FragCoord.x, res.y - gl_FragCoord.y) / res;             // y down
   // 2:1 pictures, cover.
   float wide = res.x / res.y / 2.;
@@ -64,7 +66,7 @@ void main() {
   vec2 mid = (uv - .5) * 2.;
   float rim = length(mid * vec2(.92, 1.)), open = smoothstep(.55, 1.05, rim);
   vec4 c = vec4(0.);
-  if (splash * (1. - run) > 0.) {
+  if (all * splash * (1. - run) > 0.) {
     vec2 p = at;
     p.x = mix(p.x, 1. - p.x, flip.x);
     // It lands a little larger than it settles.
@@ -78,7 +80,7 @@ void main() {
     left *= mix(1., smoothstep(.0, .5, top.a - run * .75 + .25), run);
     c = top * splash * left;
   }
-  if (edge > 0.) {
+  if (all * edge > 0.) {
     vec2 p = at, v = at;
     p.x = mix(p.x, 1. - p.x, flip.y);
     v = (v - .5) * (1. - .022 * swell) + .5;
@@ -90,6 +92,13 @@ void main() {
   float f = flash * flash * .55;
   c = over(vec4(vec3(.62, .015, .02) * f, f), c);
   color = c * all;
+  // M-081: the black closes in from the edges; the eyelids from above and below.
+  if (max(max(shut, lid), veil) > 0.) {
+    float ring = smoothstep(1.7 - 2.3 * shut, 2.2 - 2.3 * shut, length(mid * vec2(.8, 1.)));
+    float slit = 1.75 * (1. - lid) * (1. - .22 * mid.x * mid.x) - .08, eye = lid > 0. ? smoothstep(slit - .28, slit + .08, abs(mid.y)) : 0.;
+    float black = max(max(ring, eye), max(veil, smoothstep(.55, 1., shut)));
+    color = over(vec4(vec3(.012, 0., .001) * (1. - shut) * black, black), color);
+  }
 }`;
 
 let last = -1;
@@ -100,7 +109,7 @@ export function createBlood() {
   const load = (url: string) => loader.loadAsync(url).then((map) => { map.generateMipmaps = false; map.minFilter = LinearFilter; return map; });
   let hits: Texture[] = [], edges: Texture[] = [], veins: Texture | undefined, gone = false;
   const uniforms = { hitMap: { value: blank }, edgeMap: { value: blank }, veinMap: { value: blank }, res: { value: new Vector2() }, flip: { value: new Vector2() }, seed: { value: 0 },
-    splash: { value: 0 }, run: { value: 0 }, edge: { value: 0 }, flash: { value: 0 }, swell: { value: 0 }, all: { value: 0 } };
+    splash: { value: 0 }, run: { value: 0 }, edge: { value: 0 }, flash: { value: 0 }, swell: { value: 0 }, all: { value: 0 }, shut: { value: 0 }, lid: { value: 0 }, veil: { value: 0 } };
   const material = new RawShaderMaterial({ glslVersion: GLSL3, vertexShader, fragmentShader, uniforms, depthTest: false, depthWrite: false,
     transparent: true, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor });
   const mesh = new Mesh(geometry, material);
@@ -139,19 +148,22 @@ export function createBlood() {
     /** At once: a connection that was gone, another round. */
     clear() { on = off = undefined; },
     get shown() { return on !== undefined; },
-    /** Seconds since the hit. */
-    since(now: number) { return on === undefined ? undefined : (now - on) / 1000; },
     /** Radians on top of the look: a short shake with the hit. */
     shake(now: number) {
       const t = on === undefined || soft || closing ? BLOOD.shake : (now - on) / 1000, k = t >= 0 && t < BLOOD.shake ? (1 - t / BLOOD.shake) ** 2 * .035 : 0;
       return { pitch: k * Math.sin(t * 71), roll: k * Math.cos(t * 58) };
     },
-    draw(renderer: WebGLRenderer, now: number) {
+    /** `dark`: M-081, the black over it, in the same pass. */
+    draw(renderer: WebGLRenderer, now: number, dark: { shut: number; lid: number; veil: number } = { shut: 0, lid: 0, veil: 0 }) {
       // `hit` may lie ahead: his face is first.
-      if (on === undefined || now < on) return;
-      const look = bloodAt((now - on) / 1000, off === undefined ? undefined : (now - off) / 1000, soft, closing);
-      if (look.all <= 0) { on = off = undefined; return; }
-      for (const name of ['splash', 'run', 'edge', 'flash', 'swell', 'all'] as const) uniforms[name].value = look[name];
+      const look = on === undefined || now < on ? undefined : bloodAt((now - on) / 1000, off === undefined ? undefined : (now - off) / 1000, soft, closing);
+      if (look && look.all <= 0) on = off = undefined;
+      if (!(look && look.all > 0) && !dark.shut && !dark.lid && !dark.veil) return;
+      if (look) for (const name of ['splash', 'run', 'edge', 'flash', 'swell'] as const) uniforms[name].value = look[name];
+      uniforms.all.value = Math.max(0, look?.all ?? 0);
+      uniforms.shut.value = dark.shut;
+      uniforms.lid.value = dark.lid;
+      uniforms.veil.value = dark.veil;
       renderer.getDrawingBufferSize(uniforms.res.value);
       const clear = renderer.autoClear;
       renderer.autoClear = false;

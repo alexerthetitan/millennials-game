@@ -116,6 +116,9 @@ body.in-game {
   .result:has(.rules) > .rules { grid-area: 3 / 2; font-size: clamp(14px, 4.3dvh, 18px); line-height: 1.25; text-wrap: balance }
 }
 @media (prefers-reduced-motion: reduce) { .confetti i { animation-play-state: paused } }
+/* M-081: caught, and nothing to see: only HIT is left (and the pause menu). The stick and the look still feel the thumbs. */
+.play.dark > :not(canvas, #look, #stick, #use.hit, #menu, #lock, .help-button, .help-sheet) { opacity: 0 !important; pointer-events: none !important }
+.play.dark > :is(#look, #stick) { opacity: 0 !important }
 /* M-055: the walk to Baia 2 cut short: nothing for a moment. */
 #cut { position: absolute; inset: 0; z-index: 19; background: #000; pointer-events: none }
 .play.held #stick, .play.held #use { opacity: .35 }

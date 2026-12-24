@@ -359,7 +359,8 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
     /** M-074: his head, world space. */
     headPoint: (out: THREE.Vector3) => bones.Head?.getWorldPosition(out),
     holdPoint(out) {
-      return betweenHands(bones, out);
+      // M-081: an ear in the right hand: it hangs from the left one, not in the air between them.
+      return lastLook?.ear && bones.LeftHand ? (bones.LeftMiddleIntermediate ?? bones.LeftHand).getWorldPosition(out) : betweenHands(bones, out);
     },
     update(dt, look, now) {
       // Before any clip starts or stops: the mixer keeps a starting clip's bones as they are then, and gives them back at its end.

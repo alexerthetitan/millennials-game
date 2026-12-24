@@ -46,8 +46,8 @@ export function createHideaway() {
     get busy() { return state === 'out' || state === 'found'; },
     get spot() { return nook?.id; },
     /** `spot`: where the server says they are. `eyes`: the standing view. `sebi`: at the check of this very place. `steady`: a scare is at
-     *  the crack, look straight at it. */
-    frame(now: number, spot: string | undefined, find: (id: string) => Nook | undefined, eyes: View, more: { calm?: boolean; held?: boolean; gone?: boolean; sebi?: Point & { y?: number }; steady?: boolean }): { view: View; nook?: Nook; cover: number } {
+     *  the crack, look straight at it. `pinned`: M-081, found, and it goes black in here: the eye stays. */
+    frame(now: number, spot: string | undefined, find: (id: string) => Nook | undefined, eyes: View, more: { calm?: boolean; held?: boolean; gone?: boolean; sebi?: Point & { y?: number }; steady?: boolean; pinned?: boolean }): { view: View; nook?: Nook; cover: number } {
       const dt = last ? (now - last) / 1000 : Infinity, cut = !!more.calm || dt > 1 || dt < 0;
       last = now;
       if (more.gone) { state = 'free'; nook = undefined; }
@@ -62,8 +62,9 @@ export function createHideaway() {
       else if (!spot && nook && (state === 'in' || state === 'inside')) {
         from = view ?? eyes;
         go(more.held ? 'found' : 'out', now);
-        if (cut) { state = 'free'; nook = undefined; }
       }
+      if (cut && (state === 'out' || state === 'found') && !more.pinned) { state = 'free'; nook = undefined; }
+      if (more.pinned && state === 'found' && now - since > HIDING.found * 1000) since = now - HIDING.found * 1000;
       if (!nook || state === 'free') { view = eyes; on = 0; return { view: eyes, cover: 0 }; }
       const n = nook, t = (now - since) / 1000;
       // His check: the head goes to him by itself, until the player moves it.

@@ -20,6 +20,8 @@ import { targetShapes } from '../shared/level/blockout.ts';
 import { createOutline, createPeopleOutline, PEOPLE_LAYER } from './outline.ts';
 import { createTilt } from './hits.ts';
 import { BLOOD, createBlood, grabbed } from './blood.ts';
+import { createDark, FLOOR, floorEye, toDoor } from './dark.ts';
+import { createDarkSound } from './darksound.ts';
 import { createHideaway } from './hideaway.ts';
 import { createOmens, HIT } from './omens.ts';
 import { createShades } from './shades.ts';
@@ -168,7 +170,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   // M-085: the players' own voices, from where they stand.
   const chatter = createChatter({ positional: true, volume: 1 });
   const chase = createChase();
-  preload('powerCut', 'staticBurst', 'radiatorTurn', 'sebiScreech', 'bloodHit', 'heartbeat', 'omenCreak', 'omenBreath', 'omenHit', 'omenSlam');
+  preload('powerCut', 'staticBurst', 'radiatorTurn', 'sebiScreech', 'bloodHit', 'heartbeat', 'omenCreak', 'omenBreath', 'omenHit', 'omenSlam', 'doorOpen', 'doorClose', 'dropThud', 'clothesDrop', 'footstep', 'teethGrind');
   /** M-032b: the valve's sound while this player turns it. */
   let turning: (() => void) | undefined;
   let held = false;
@@ -194,7 +196,10 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const wool = createSweater();
   /** M-033: he has got this player in the horror act. */
   const blood = createBlood();
-  let beats = 0;
+  /** M-081: and then they see nothing until they wake up in Baia 2. */
+  const dark = createDark(), gloom = createDarkSound(dark), blind = () => dark.blind(roundNow());
+  let darkened = false;
+  const low = new Vector3();
   let rest = { x: 0, y: 0 };
   let drafts = '';
   const carry = root.querySelector<HTMLElement>('#carry')!;
@@ -370,7 +375,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const stage = eyes && (takeStage(eyes) ?? createStage(eyes, first, me)), look3d = stage?.look;
   const world = stage?.world ?? createWorld(false, first.players.map((p) => p.character), full), camera = stage?.camera ?? createCamera();
   /** M-033 B: the scares and false alarms that are for this phone alone. */
-  const omens = createOmens(root, world, camera, blood);
+  const omens = createOmens(root, world, camera, blood, dark);
   const omen = (it: Omen) => { if (online && !ghost) omens.tell(it); };
   socket.on('omen', omen);
   const shades = createShades(world), shade = (it: Shade) => { if (online && !ghost) shades.tell(it); };
@@ -554,7 +559,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   function intent() {
     // A ghost watches through the cameras and does not walk; an open menu (laptop) stops the keys too.
     // Paused: the TV is in its F2 furniture editor (M-025), the round stands still.
-    if (!online || held || hidden || away.busy || ghost || leaf.open || latest.paused || !menu.hidden || upright() || document.hidden
+    if (!online || held || hidden || away.busy || blind() || ghost || leaf.open || latest.paused || !menu.hidden || upright() || document.hidden
       || standStill(latest.stairs?.lift, latest.tick)) return { x: 0, z: 0, yaw };
     // Keys walk quietly (just under the running tilt of the joystick); Shift runs.
     const ku = pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft');
@@ -609,13 +614,14 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   /** M-054: the one thing USE does while he has this player by the ear. */
   const swing = () => heldBy === 'ear' && !ghost && pocket.includes('facalet');
   function toast(text: string, ms = 2000) {
+    if (blind()) return;
     itemSays = false;
     tip.textContent = text;
     tip.hidden = false;
     clearTimeout(tipTimer);
     tipTimer = setTimeout(() => { tip.hidden = true; itemSays = false; }, ms);
   }
-  const taken = () => pollOpen || pad.open || sheetOpen || leaf.open || pc.open || held || ghost || !!hidden || announcer.open
+  const taken = () => blind() || pollOpen || pad.open || sheetOpen || leaf.open || pc.open || held || ghost || !!hidden || announcer.open
     || standStill(latest.stairs?.lift, latest.tick);
   const whisper = (text: string) => {
     if (!online || taken()) return;
@@ -627,11 +633,11 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const firstRound = (() => { try { return !localStorage.getItem('played'); } catch { return false; } })();
   const hinted = new Set<keyof typeof controls.firstHints>();
   function hint(key: keyof typeof controls.firstHints) {
-    if (!firstRound || hinted.has(key)) return;
+    if (!firstRound || hinted.has(key) || blind()) return;
     hinted.add(key);
     toast(controls.firstHints[key], 4000);
   }
-  const holding = () => pressing && !held && !hidden && (selected?.kind === 'radiator' || prying || selected?.kind === 'exit' || selected?.kind === 'search'
+  const holding = () => pressing && !held && !hidden && !blind() && (selected?.kind === 'radiator' || prying || selected?.kind === 'exit' || selected?.kind === 'search'
     || selected?.kind === 'thermostat' && !!latest.heat?.thermostat.tape);
   function send() {
     if (!online) return;
@@ -674,7 +680,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     move(e) {
       gaze.turn = 0;
       const across = (lastX - e.clientX) * .008, up = (lastY - e.clientY) * .006;
-      if (!away.look(across, up)) {
+      dark.move(roundNow());
+      if (!blind() && !away.look(across, up)) {
         yaw += across;
         pitch = Math.max(-1.22, Math.min(1.15, pitch + up));
       }
@@ -696,13 +703,13 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   window.addEventListener('blur', reset, options);
   portrait.addEventListener('change', reset, options);
   document.addEventListener('visibilitychange', reset, options);
-  function offline() { online = false; reset(); chase.set(0); blood.clear(); omens.clear(); shades.clear(); }
+  function offline() { online = false; reset(); chase.set(0); blood.clear(); dark.leave(roundNow()); gloom.stop(); omens.clear(); shades.clear(); }
   socket.on('disconnect', offline);
   const tap = () => {
     if (!online) return;
     // M-054: by the ear, with Bunica's rolling pin in the bag.
     if (swing()) { socket.emit('interact', { kind: 'item', yaw, id: 'facalet', slot: pocket.indexOf('facalet') }); navigator.vibrate?.(60); return; }
-    if (held) return;
+    if (held || blind()) return;
     const broke = pried && !prying;
     pried = false;
     if (broke) return;
@@ -761,10 +768,11 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       if (locked) { started = true; menu.hidden = true; }
     }, { signal: controller.signal });
     document.addEventListener('mousemove', (e) => {
-      if (document.pointerLockElement !== look || pc.open) return;
+      if (document.pointerLockElement !== look || pc.open || blind()) return;
       // Chrome can report one huge jump right after the lock: not a real movement.
       if (Math.abs(e.movementX) > 250 || Math.abs(e.movementY) > 250) return;
       const speed = .0022 * settings.sensitivity;
+      dark.move(roundNow());
       gaze.turn = 0;
       if (away.look(-e.movementX * speed, -e.movementY * speed * (settings.invertY ? -1 : 1))) return;
       yaw -= e.movementX * speed;
@@ -772,6 +780,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     }, { signal: controller.signal });
     window.addEventListener('keydown', (e) => {
       if (e.repeat) return;
+      if (blind() && !(e.code === 'KeyE' && swing())) return;
       const letters = performance.now() - sheetAt > 600;
       // M-028: a vote card up (and no lecture sheet of your own): the digits vote.
       // Only when the digit names an enabled choice: otherwise it still picks a bag slot (review M-028).
@@ -846,8 +855,12 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     online = true;
     // Snapshots arrive at 20 Hz but two can land in one frame: cues compare consecutive ones, never skip any.
     // Not for snapshots handled long after they were sent (the page was frozen): old news.
-    const late = lag(state.tick);
-    if (late < 500) for (const cue of cues(latest, state, me)) sound(cue.name, cue.volume, cue.spot);
+    const late = lag(state.tick), grab = grabbed(latest, state, me), seen = grab.caught && late < 500;
+    // M-081. (His face may come before the blood.)
+    if (!last) dark.update(state, me, roundNow(), { held: grab.held, at: seen ? roundNow() + (omens.bloody ? HIT.grab * 1000 : 0) : undefined, calm: !!state.calm || !!state.noScares });
+    const mine = state.players.find((p) => p.character === me)!;
+    gloom.update(state, me, { x: mine.x, z: mine.z, yaw });
+    if (late < 500) for (const cue of cues(latest, state, me)) if (!gloom.cue(cue, roundNow())) sound(cue.name, cue.volume, cue.spot);
     if (late < 500) for (const slap of landing(latest, state)) if (slap.by === me || slap.to === me) {
       const got = slap.to === me;
       navigator.vibrate?.(got ? 70 : 30);
@@ -860,10 +873,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     }
     if (latest.paused && !state.paused) sermon.wake();
     // M-033: from 16 °C on a catch is blood on this phone's glass, for as long as he holds them.
-    const grab = grabbed(latest, state, me);
-    if (grab.caught && late < 500) {
+    if (seen) {
       const splash = () => { sound('bloodHit'); navigator.vibrate?.(180); };
-      beats = 0;
       // His face may come before it.
       if (omens.bloody) setTimeout(() => { if (!disposed && online) splash(); }, HIT.grab * 1000);
       else { blood.hit(roundNow(), !!state.calm); splash(); }
@@ -879,7 +890,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     bunica.update(state, player);
     pollOpen = ballot.update(state);
     if (state.sebi?.cycle?.phase === 'signs' && !ghost) hint(state.calm ? 'dim' : 'flicker');
-    chase.set(chaseLevel(state, me));
+    chase.set(chaseLevel(state, me), state.act === 3 && player.held ? 1.6 : undefined);
     heldBy = player.held;
     if (held !== !!player.held) root.classList.toggle('held', held = !!player.held);
     if (hidden !== player.hidden) {
@@ -970,10 +981,11 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // M-044: somebody found a page: they read it out (on their own phone it is over this line).
     // M-055: who he has just locked in, once: on their phone and on the others'.
     const inThere = state.players.filter((p) => p.locked === 'in').map((p) => p.character), fresh = inThere.filter((c) => !jailed.includes(c));
-    if (fresh.length) toast(fresh.includes(me) ? lockup.inside : lockup.told(fresh.map((c) => ro.characters[c])), LOCKUP.sayTicks / HZ * 1000);
+    // M-081: whoever he brought there sees it when they wake up.
+    if (fresh.length && !dark.on) toast(fresh.includes(me) ? lockup.inside : lockup.told(fresh.map((c) => ro.characters[c])), LOCKUP.sayTicks / HZ * 1000);
     jailed = inThere;
     // Too long a way there: dark, the door slams, and they are inside.
-    if (state.lockup?.cut !== undefined && state.lockup.cut !== cutAt && player.locked === 'in') { cutAt = state.lockup.cut; if (state.tick - cutAt < HZ) blackout(); }
+    if (state.lockup?.cut !== undefined && state.lockup.cut !== cutAt && player.locked === 'in') { cutAt = state.lockup.cut; if (state.tick - cutAt < HZ && !dark.on) blackout(); }
     const find = state.pages?.last;
     if (find && find.tick !== paged && state.tick - find.tick < HZ) {
       toast(notebook.found(ro.characters[find.character], state.pages!.found, state.pages!.total), NOTEBOOK.sayTicks / HZ * 1000);
@@ -1170,13 +1182,19 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // M-062: nor do a laptop's first seconds, when every page of the room starts at once.
     if (flatShown && (!full || now - shownAt > LIGHTER.grace)) lighter.frame(now);
     const state = clock.sample(now);
-    const wish = intent();
+    const wish = intent(), night = roundNow();
+    if (wish.x || wish.z || pressing) dark.move(night);
+    const see = dark.look(night), black = dark.black(night);
+    if (darkened !== dark.blind(night)) root.classList.toggle('dark', darkened = !darkened);
+    gloom.frame(night);
     const mine = seat && latest.players.find((p) => p.character === me);
     const player = mine ? local.pin(mine, now) : local.frame(wish, ghost ? outdoors(latest) : latest.closed, now,
       (ghost ? .7 : slowed ? HABIT.sweaterSlow : 1) * (carrying === 'thermostat' ? REDROOM.carrySlow : 1));
     fabric(state, me, ghost || hidden ? undefined : { ...player, yaw, pitch }, now);
     // M-056: a ghost watches the TV's cameras: gone for the same moment.
     picture.style.opacity = ghost && darkRooms(state).includes(feeds[feed].id) ? '0' : '';
+    // M-081: they wake up facing the door.
+    if (black && dark.waking) { yaw = toDoor(player); pitch = FLOOR.pitch; }
     // M-073: down onto a seat and up from it.
     if (!ghost) {
       const k = Math.min(1, (now - gaze.since) / SEAT.eyesMs), way = k * k * (3 - 2 * k);
@@ -1189,7 +1207,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // His check of this very place: the head follows his to the crack.
     const at = latest.sebi?.check, near = hidden && at && at.phase !== 'coming' && (at.spot === hidden || at.spot === 'red' && hidden.startsWith('red')) ? state.sebi : undefined;
     const den = away.frame(roundNow(), ghost ? undefined : hidden, world.nook, own,
-      { calm: !!latest.calm, held, gone: ghost, sebi: near && (world.sebi?.headPoint(hisHead) ?? { x: near.x, z: near.z }), steady: omens.atCrack });
+      { calm: !!latest.calm, held, gone: ghost, sebi: near && (world.sebi?.headPoint(hisHead) ?? { x: near.x, z: near.z }), steady: omens.atCrack, pinned: latest.act === 3 && held && !black });
     world.hide(den.nook, den.cover, { spot: hidden, calm: !!latest.calm, shut: omens.slammed });
     if (ghost) {
       const { x, z, tx, tz } = feedView(feeds[feed], latest.act, !!latest.stairs);
@@ -1199,28 +1217,29 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       // A leaf 2 cm from the eye must not be cut open.
       const cut = den.nook ? .01 : NEAR;
       if (camera.near !== cut) { camera.near = cut; camera.updateProjectionMatrix(); }
-      camera.position.set(den.view.x, den.view.y, den.view.z);
+      // M-081: pulled down by the ear; then on the floor, and up from it.
+      const pull = den.nook ? 0 : see.pull;
+      camera.position.set(den.view.x, den.view.y - FLOOR.sink * pull, den.view.z);
+      if (see.down) { const lie = floorEye(player); camera.position.lerp(low.set(lie.x, lie.y, lie.z), see.down); }
       const push = tilt.at(now), jolt = blood.shake(roundNow());
-      camera.rotation.set(den.view.pitch + push.pitch + jolt.pitch, den.view.yaw, push.roll + jolt.roll, 'YXZ');
+      camera.rotation.set(den.view.pitch * (1 - see.down) + push.pitch + jolt.pitch, den.view.yaw, push.roll + jolt.roll + FLOOR.pull * pull + FLOOR.roll * see.down, 'YXZ');
     }
     updateAim(player, now);
     valve();
     world.view(camera.position, ghost ? undefined : den.view.yaw, den.view.pitch);
     const spot = action?.kind === 'place' && selected ? placeOf(selected.id) : undefined;
     world.update(state, me, spot?.build === 'barricade' ? spot.door : undefined);
-    const guest = world.warm();
+    const guest = black ? undefined : world.warm();
     if (guest) world.scene.add(guest);
     omens.frame(roundNow(), { x: player.x, z: player.z, yaw }, latest, held, !!hidden, den.nook?.kind);
     if (!ghost) shades.frame(roundNow(), { x: player.x, z: player.z, yaw }, latest.closed, !held && !hidden && latest.phase === 'playing' && latest.sebi?.cycle?.phase !== 'hunt');
     tone(renderer);
-    if (look3d) { look3d.draw(); if (shows) renderer.clear(); drawn = 0; } else renderer.render(world.scene, camera);
+    if (black) { renderer.clear(); drawn = 0; } else if (look3d) { look3d.draw(); if (shows) renderer.clear(); drawn = 0; } else renderer.render(world.scene, camera);
     guest?.removeFromParent();
-    hand.hold(ghost || hidden || held || picked === undefined ? undefined : pocket[picked], now);
-    hand.draw(renderer, camera, now, !!(wish.x || wish.z), latest.dark.includes(roomAt(player) ?? ''));
-    wool.draw(renderer, now);
-    const bled = blood.since(roundNow());
-    if (bled !== undefined && !latest.paused && held && bled > (beats + 1) * BLOOD.beat) { beats = Math.floor(bled / BLOOD.beat); sound('heartbeat', .55); }
-    blood.draw(renderer, roundNow());
+    if (!black) hand.hold(ghost || hidden || held || picked === undefined ? undefined : pocket[picked], now);
+    if (!black) hand.draw(renderer, camera, now, !!(wish.x || wish.z), latest.dark.includes(roomAt(player) ?? ''));
+    if (!black) wool.draw(renderer, now);
+    blood.draw(renderer, night, see);
     if (eyes && shows !== drawn > 0) { shows = drawn > 0; renderer.domElement.style.visibility = shows ? '' : 'hidden'; }
   };
   // M-062: not while the shaders of a laptop that came back are built: that shows and hides everything there is.
@@ -1258,6 +1277,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     pc.dispose();
     wool.dispose();
     blood.dispose();
+    gloom.stop();
     chase.dispose();
     bunica.dispose();
     chatter.dispose();
