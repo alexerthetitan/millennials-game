@@ -93,7 +93,7 @@ export function redObjective(state: Pick<Snapshot, 'red' | 'players'> & Partial<
     return here ? stairwell.wait(here, all) : floor ? stairwell.back : stairwell.climb;
   }
   if (red.thermostat === 'wall' || red.thermostat === 'sebi') return redDoor.taken;
-  if (red.thermostat === 'ice') return red.found.length >= 3 ? redDoor.broken : redDoor.behind;
+  if (red.thermostat === 'ice') return red.found.length >= 3 ? redDoor.broken : redDoor.taken;
   if (red.thermostat === 'floor') return redDoor.floor;
   // Hung back: the red-door part is over. Once Sebi has switched it off, moved or taped it again, the screens show
   // that like in acts 1–2 (M-026), not "back in place".

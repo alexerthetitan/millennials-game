@@ -1,10 +1,10 @@
-import { TOP } from '../shared/level/stairs.ts';
+import { HOME, TOP } from '../shared/level/stairs.ts';
 import { darkRooms } from '../shared/level/plush.ts';
 import { COLORS, HZ, NOTEBOOK, REDROOM, ROUND, type Character } from '../shared/constants.ts';
 import { liftLine } from '../shared/adita/story.ts';
 import { landlady, lockup, adita, monitor, notebook, redDoor, ro, roomNames, stairwell, voice } from '../shared/strings.ro.ts';
 import { RED, roomAt } from '../shared/level/apartment.ts';
-import { currentGoal, lectureLine, radiatorCount, thermostatWarning } from '../shared/goal.ts';
+import { createWindowNews, currentGoal, lectureLine, radiatorCount, thermostatWarning, windowCount } from '../shared/goal.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 import { feeds, roomOccupants, timer, two } from './cameras.ts';
 import { createCaptions } from './chat.ts';
@@ -132,6 +132,10 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     }
   }
 
+  /** M-090: that a window has just opened, for a moment. */
+  const windowNews = createWindowNews();
+  let opening = '';
+
   function hud(w: number, h: number, remaining: string, state: Snapshot) {
     const ink = night ? bone : cream;
     glass(w, h);
@@ -145,11 +149,15 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     if (art.complete && art.naturalWidth) ctx.drawImage(art, 34, 22, 92 * art.naturalWidth / art.naturalHeight, 92);
     clock(remaining, 606, 58, 76);
     const count = radiatorCount(state);
-    if (count) text(count, 606, 110, 27, ink, 'right');
+    if (count) {
+      text(count, 606, 110, 25, ink, 'right');
+      // The windows beside them, in the blue of the window's tag while one is open.
+      text(windowCount(state), 606 - ctx.measureText(count).width - 22, 110, 25, state.windows.length ? '#8fd4ff' : ink, 'right');
+    }
     const hot = state.heating;
     const away = state.red && state.red.thermostat !== 'hung' && state.red.thermostat !== 'wall';
     const opened = state.heat?.open.length ?? 0;
-    // M-090: the thermostat's trouble and its room, for as long as it lasts.
+    // M-090: the thermostat's trouble, for as long as it lasts.
     const warning = thermostatWarning(state);
     // M-026: the heating, most pressing first: the finale, the thermostat, the speed.
     const status = hot && state.temperature >= ROUND.target ? monitor.hold(Math.ceil((ROUND.holdTicks - state.holdTicks) / HZ))
@@ -157,7 +165,7 @@ export function createOverlay(canvas: HTMLCanvasElement) {
       : state.stairs && state.red?.thermostat === 'floor' ? redDoor.floor
       : state.stairs && state.red?.thermostat === 'sebi' ? redDoor.taken
       : state.red?.thermostat === 'hidden' ? state.stairs?.hello !== undefined && state.stairs.floor === TOP ? stairwell.seen : stairwell.gone
-      : away ? redDoor.behind
+      : away ? redDoor.taken
       : warning ? warning
       // M-030 step 6: this round's pace for its player count, over the open radiators.
       : hot ? monitor.heating + (state.heat?.degreeSeconds && opened ? ' · ' + monitor.pace(state.heat.degreeSeconds / opened) : '') : opened ? '' : monitor.cooling;
@@ -195,15 +203,16 @@ export function createOverlay(canvas: HTMLCanvasElement) {
       ctx.fill(drip);
       ctx.restore();
     }
-    // M-090: what to do now, always there; an open window stands out until somebody shuts it.
-    const { text: todo, alarm } = currentGoal(state);
+    // M-090: what to do now, always there but for the moment that says a window has opened.
+    const goal = currentGoal(state), alarm = !!opening, todo = opening || goal.text, also = alarm ? '' : goal.also;
     if (todo) {
       pill(34, goalTop, 572, goalHeight, alarm ? '#bfe6ff' : night ? 'rgb(255 220 210 / .14)' : '#ffd92e', 18);
-      const say = todo + (state.red?.thermostat === 'ice' && state.red.found.length < REDROOM.need ? ' · ' + redDoor.ice(state.red.found.length, REDROOM.need) : '');
+      const say = todo + (!alarm && state.red?.thermostat === 'ice' && state.red.inside && state.red.found.length < REDROOM.need ? ' · ' + redDoor.ice(state.red.found.length, REDROOM.need) : '');
       const fits = [27, 25, 23, 21].find((n) => { ctx.font = face(n); return wrap(say, 536).length <= 2; }) ?? 19;
       ctx.font = face(fits);
       const rows = wrap(say, 536);
-      rows.forEach((value, i) => text(value, 320, goalTop + goalHeight / 2 + 2 + (i - (rows.length - 1) / 2) * (fits + 3), fits, alarm || !night ? navy : bone, 'center'));
+      rows.forEach((value, i) => text(value, 320, goalTop + goalHeight / 2 + (also ? -11 : 2) + (i - (rows.length - 1) / 2) * (fits + 3), fits, alarm || !night ? navy : bone, 'center'));
+      if (also) text(also, 320, goalTop + goalHeight / 2 + 19, 21, night ? bone : navy, 'center');
     }
     pill(34, watchTop, 572, watchHeight, night ? 'rgb(150 18 30 / .5)' : '#ffffff1f', 21);
     const row = watchTop + watchHeight / 2;
@@ -350,6 +359,26 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     text(on ? monitor.on : taped ? monitor.tape : monitor.off, x + 74, y + (night ? 21 : 19), 15, night ? bone : '#ffffff', 'center');
   }
 
+  /** An open window in this room: a frame with one leaf swung in, under the tags that are there already. */
+  function windowTag(w: number, slot: number) {
+    const x = w - 129, y = (night ? 69 : 64) + slot * (night ? 44 : 42);
+    if (night) redGlass(x, y, 114, 39);
+    else pill(x, y, 110, 36, '#bfe6ff', 10);
+    ctx.strokeStyle = night ? '#bfe6ff' : navy;
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(x + 10, y + 8, 24, 21);
+    ctx.beginPath();
+    ctx.moveTo(x + 22, y + 8);
+    ctx.lineTo(x + 22, y + 29);
+    // The leaf that stands open.
+    ctx.moveTo(x + 34, y + 8);
+    ctx.lineTo(x + 27, y + 13);
+    ctx.lineTo(x + 27, y + 33);
+    ctx.lineTo(x + 34, y + 29);
+    ctx.stroke();
+    text(monitor.windowOpen, x + 73, y + (night ? 21 : 19), 14, night ? '#bfe6ff' : navy, 'center');
+  }
+
   /** M-044: who found a page, on a scrap of squared paper under the room's name. */
   function scrap(value: string) {
     ctx.save();
@@ -417,10 +446,11 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     const find = state.pages?.last && state.tick - state.pages.last.tick < NOTEBOOK.sayTicks ? state.pages.last : undefined;
     // M-056: the cameras of the rooms a plush animal goes from and to are gone for a moment: nobody sees it leave.
     const gone = darkRooms(state);
-    const key = [gone.join(), canvas.width, !!slip, find?.tick, canvas.height, remaining, stamp, state.temperature, state.heating,
+    opening = windowNews(state);
+    const key = [opening, gone.join(), canvas.width, !!slip, find?.tick, canvas.height, remaining, stamp, state.temperature, state.heating,
       Math.floor(state.holdTicks / HZ), npc?.state, npc?.nextAlert, state.tick < flashUntil, npc?.cycle?.phase, npc?.cycle?.left,
       debug && npc?.seen.length, ...roster, [...hiding].join(), [...away].join(), state.windows.join(), npc?.left, state.knock && state.tick - state.knock.tick < 2 * HZ && state.knock.tick,
-      speaking && said, state.act, state.red?.thermostat, state.red?.found.length,
+      speaking && said, state.act, state.red?.thermostat, state.red?.found.length, state.red?.inside,
       state.heat?.open.join(), JSON.stringify(state.heat?.thermostat), state.heat?.thermostat.shown && state.tick % 10 < 6,
       state.players.find((p) => p.carrying === 'thermostat')?.character, JSON.stringify(state.stairs && { ...state.stairs, plush: undefined }), npc?.away, npc?.sweep, wide, lectureLine(state), drunkSaid, JSON.stringify(chat)].join('|');
     if (key === previous) return;
@@ -486,7 +516,9 @@ export function createOverlay(canvas: HTMLCanvasElement) {
       const chips = occupants(roster[i], hiding, away, h);
       radiator(w, !!state.heat?.open.includes(id), state.heating, !(state.act === 3 && id === RED.door));
       const stat = state.heat?.thermostat;
-      if (stat && stat.room === id && !stat.carried && (stat.room === 'sebi' || stat.shown || !stat.on || !!stat.tape) && (!state.red || state.red.thermostat === 'hung')) {
+      const dial = !!stat && stat.room === id && !stat.carried && (stat.room === 'sebi' || stat.shown || !stat.on || !!stat.tape) && (!state.red || state.red.thermostat === 'hung');
+      if (state.windows.includes(id as 'kitchen') && (!state.stairs || state.stairs.floor === 0 || state.stairs.floor === HOME)) windowTag(w, dial ? 2 : 1);
+      if (stat && dial) {
         thermostatTag(w, stat.on && !stat.tape, !!stat.tape, !!stat.shown && state.tick % 10 < 6);
       }
       if (find && roomAt(find) === id) scrap(notebook.found(ro.characters[find.character], state.pages!.found, state.pages!.total));

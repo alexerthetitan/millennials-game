@@ -970,6 +970,17 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - **Glow only where an item has a place** (a build, the fuse box, Sebi for the tea, a television, the boiler). A magazine works anywhere, so it never glows.
 - **The red edges start only once Sebi has seen the player**; the chase music still starts when he heads for their room. Before 16 °C the edges are at 40 %.
 
+## The red door is a question (Xer, 2026-12-24)
+- **"Ce se află după ușa roșie???" instead of what to do in there.** The room's instructions are only on the phone of whoever is inside. The TV and the others read who went in; neither says that the thermostat is behind the door.
+- **The line about the block's door is gone.** The thermostat leaves the room, Sebi takes it, and the goal is "Găsiți termostatul" until it can be taken on floor 23; the step in the way (climb, wait for everybody, the lift) is the small line under it.
+- **On phones a goal is up for 3 s when it changes** (Xer); the TV keeps it. The thermostat's warning and the counts stay. This replaces "never goes away" of M-090.
+- **"Geamuri 1/2" stands under the radiators, and "Geamul este deschis" is said for 3 s as one opens** (Xer), on the phones and the TV. The count is of open ones, like the radiators', and turns blue while one is open. No text names the room; on the TV the room's camera has the tag.
+- **"Termostat oprit", "Porniți termostatul" and the tape's lines no longer say where it is** (Xer).
+- **The banner after the snatch says only "Sebi a luat termostatul!"** (Xer): the line that told where to look is gone. The goal in the corner stays "Găsiți termostatul".
+- **How to open a radiator is told only to who is stuck**: let go before it opened, or 8 s in front of closed ones with none opened yet.
+- **"Gheață 1/3" is only on the phone inside the red room**, and on the TV while somebody is in.
+- **An open window has a tag on its room's camera**, like the radiator's.
+
 ## M-094 (2026-12-24): an open window looks open
 - **The sashes are cut from the window's own mesh** when the flat loads (shared/windows.ts): no new model or bake. Shut, the window is drawn as before.
 - **The kitchen's zebra blind rolls up** while its window is open: it hangs right before the sashes. Its box hangs 4 cm higher. The living room has no curtain, and none was added.

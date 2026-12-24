@@ -117,7 +117,7 @@ export const controls = {
   force: 'FORCE', forceDoor: 'Ține apăsat ca să forțezi ușa',
   unchain: 'Ține apăsat ca să scoți lanțul', chainOff: 'Scoate lanțul', hit: 'HIT', hitAria: 'Dă-i cu făcălețul', slap: 'SLAP', slapAria: (name: string) => 'Dă-i o palmă lui ' + name, spray: 'SPRAY', sprayAria: 'Dă cu sprayul', putCake: 'Pune tortul jos',
   // M-030 step 6: a player's first round only, each once when it first matters.
-  firstHints: { radiator: 'Ține apăsat USE pe calorifer 2,5 s', flicker: 'Luminile pâlpâie: ascunde-te!', dim: 'Lumina scade: ascunde-te!',
+  firstHints: { radiator: 'Ține butonul apăsat până se deschide robinetul', flicker: 'Luminile pâlpâie: ascunde-te!', dim: 'Lumina scade: ascunde-te!',
     item: 'Atinge USE ca să-l iei în geantă' },
   earHeld: 'Sebi te ține de ureche', lectureHeld: 'Predică',
   // M-030 step 3: the thermostat on and untaped answers with a read-only label.
@@ -155,7 +155,6 @@ export const redDoor = {
   room: '???',
   ice: (found: number, need: number) => 'Gheață ' + found + '/' + need,
   taken: 'Sebi a luat termostatul!',
-  behind: 'Termostatul e după ușa roșie',
   broken: 'Gheața s-a spart · ia termostatul!',
   mine: 'Duci termostatul · pune-\u2060l la loc în camera lui Sebi',
   carried: (name: string) => name + ' duce termostatul',
@@ -176,8 +175,8 @@ export const stairwell = {
   goal: 'Găsiți termostatul',
   /** M-051: as the first of them walks in. They tease; no text in the game gives a floor's trick away. */
   hello: { unicorn: 'Atenție la culori!', bunica: 'Lidl: oferte ucigaș de atractive!', gore: 'Auziți cum foșnesc pereții?', top: 'Găsește anomaliile!' },
-  taken: 'Sebi a luat termostatul!', everywhere: 'Căutați-l peste tot: în fiecare cameră, dulap și sertar.',
-  climb: 'Căutați termostatul · urcați pe scară',
+  taken: 'Sebi a luat termostatul!',
+  climb: 'Urcați pe scară',
   back: 'Nu e aici · înapoi pe scară',
   wait: (here: number, all: number) => 'Toți pe scară · ' + here + '/' + all,
   up: 'Toți sunt aici · USE pe scară, în sus',
@@ -302,11 +301,13 @@ export const monitor = {
   /** M-030 step 6: how fast it heats now ("~1 min/grad", "~40 s/grad"). */
   pace: (seconds: number) => seconds < 60 ? '~' + Math.max(5, Math.round(seconds / 5) * 5) + ' s/grad'
     : '~' + String(Math.round(seconds / 30) / 2).replace('.', ',') + ' min/grad',
-  thermostatOff: (room?: string) => 'Termostat oprit' + (room ? ' · ' + room : ''),
-  thermostatTaped: (room?: string) => 'Termostat lipit cu bandă' + (room ? ' · ' + room : ''),
+  /** M-090: open ones, like the radiators. */
+  windows: (n: number, of: number) => 'Geamuri ' + n + '/' + of,
+  // Never where it hangs (Xer): that is for them to find.
+  thermostatOff: 'Termostat oprit', thermostatTaped: 'Termostat lipit cu bandă',
   thermostatMoving: 'Sebi mută termostatul…',
   /** Tags on a camera feed: the radiator, and the thermostat when it hangs in that room. */
-  on: 'PORNIT', off: 'OPRIT', tape: 'BANDĂ', dial: 'T',
+  on: 'PORNIT', off: 'OPRIT', tape: 'BANDĂ', dial: 'T', windowOpen: 'DESCHIS',
   watch: 'Ceasul lui Sebi',
   calm: 'Fără alertă',
   alert: 'Alertă!',
@@ -334,23 +335,20 @@ export const monitor = {
 
 /** M-090: the goal line of every screen (shared/goal.ts), one step at a time. No text gives a puzzle's trick away. */
 export const goals = {
-  radiators: 'Deschideți caloriferele: țineți apăsat USE pe ele',
-  thermostat: (room: string) => 'Porniți termostatul: ' + room,
-  untape: (room: string) => 'Dezlipiți banda de pe termostat: ' + room,
+  radiators: 'Deschideți caloriferele',
+  thermostat: 'Porniți termostatul', untape: 'Dezlipiți banda de pe termostat',
   toTheDoor: 'Deschideți cât mai multe calorifere. La 16 °C apare ușa roșie.',
-  redDoor: 'Intrați pe ușa roșie și găsiți trei diferențe, ca să scoateți termostatul',
-  inside: (name: string) => name + ' caută trei diferențe după ușa roșie. Aveți grijă de Sebi!',
+  // What is in there is the players' to find out (Xer, 2026-12-24): only the one who is in the room gets instructions.
+  redDoor: 'Ce se află după ușa roșie???',
+  look: 'Ceva e altfel în camera asta…',
+  take: 'Ia termostatul!', out: 'Ieși cu termostatul din cameră!',
+  inside: (name: string) => name + ' a intrat pe ușa roșie. Aveți grijă de Sebi!',
   /** From the flip until Sebi has it behind the red door. */
-  wait: 'Sebi duce termostatul după ușa roșie. Feriți-vă!',
-  broken: 'Scoateți termostatul din camera roșie. Abia atunci se deschide ușa blocului.',
+  wait: 'Sebi a luat termostatul! Feriți-vă!',
   toTheEnd: 'Termostatul e la loc. Deschideți caloriferele până la 23 °C.',
   hold: (s: number) => 'Țineți 23 °C încă ' + s + ' s',
-  /** The two rooms with a window that opens. */
-  window: (rooms: readonly string[]) => {
-    const names = rooms.map((room) => ({ kitchen: 'bucătărie', living: 'sufragerie' })[room] ?? room);
-    return names.length > 1 ? 'Geamurile din ' + names.join(' și ') + ' sunt deschise și iese căldura. Închideți-le!'
-      : 'Geamul din ' + names[0] + ' e deschis și iese căldura. Închideți-l!';
-  },
+  /** For a moment, as one opens (Xer: short, and never which one). */
+  window: (n: number) => n > 1 ? 'Geamurile sunt deschise' : 'Geamul este deschis',
   lecture: (name: string, s?: number) => name + ' e la predică' + (s === undefined ? '' : ' · ' + s + ' s'),
   /** On the phone that did it, the first time. */
   water: 'Curge apa: Sebi o aude și vine s-o oprească',

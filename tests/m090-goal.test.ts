@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { currentGoal, lectureLine, radiatorCount, thermostatWarning } from '../shared/goal.ts';
+import { createWindowNews, currentGoal, lectureLine, radiatorCount, thermostatWarning, windowCount } from '../shared/goal.ts';
 import { cues } from '../shared/cues.ts';
 import { ITEM_KINDS, FINDS, FLOOR_ITEMS } from '../shared/level/items.ts';
 import { HOME } from '../shared/level/stairs.ts';
@@ -15,38 +15,45 @@ const at = (more: Any = {}): Any => ({ phase: 'playing', tick: 100, windows: [],
 test('the goal, one step at a time, is never empty in the flat', () => {
   assert.equal(currentGoal(at({ heat: { open: [], thermostat: stat() } })).text, goals.radiators);
   assert.equal(currentGoal(at()).text, goals.toTheDoor);
-  assert.equal(currentGoal(at({ heat: { open: ['living'], thermostat: stat({ on: false, room: 'living' }) } })).text, 'Porniți termostatul: Sufragerie');
+  assert.equal(currentGoal(at({ heat: { open: ['living'], thermostat: stat({ on: false, room: 'living' }) } })).text, 'Porniți termostatul');
   assert.match(currentGoal(at({ heat: { open: ['living'], thermostat: stat({ tape: 3 }) } })).text, /banda/);
   const ice = { thermostat: 'ice', found: [] as string[] };
   assert.equal(currentGoal(at({ red: ice })).text, goals.redDoor);
-  assert.match(currentGoal(at({ red: { ...ice, found: ['a', 'b', 'c'] } })).text, /ușa blocului/);
-  assert.equal(currentGoal(at({ red: { ...ice, inside: 'alex' } }), 'alex').text, goals.redDoor);
-  assert.equal(currentGoal(at({ red: { ...ice, inside: 'alex' } }), 'rada').text, goals.inside('Alex'));
-  for (const thermostat of ['carried', 'floor']) assert.equal(currentGoal(at({ red: { thermostat, found: [] } })).text, goals.broken, 'still in the red room');
+  assert.equal(currentGoal(at({ red: { ...ice, found: ['a', 'b', 'c'] } })).text, goals.redDoor);
+  const inside = { ...ice, inside: 'alex' };
+  for (const [red, text] of [[inside, goals.look], [{ ...inside, found: ['a', 'b', 'c'] }, goals.take],
+    [{ ...inside, thermostat: 'floor' }, goals.take], [{ ...inside, thermostat: 'carried' }, goals.out]] as const) {
+    assert.equal(currentGoal(at({ red }), 'alex').text, text);
+    assert.equal(currentGoal(at({ red }), 'rada').text, goals.inside('Alex'));
+    assert.equal(currentGoal(at({ red })).text, goals.inside('Alex'), 'the TV keeps the question too');
+  }
   assert.equal(currentGoal(at({ red: { thermostat: 'sebi', found: [] } })).text, goals.wait);
   assert.equal(radiatorCount(at({ red: ice })), `Calorifere 1/${heaters.length - 1}`);
   assert.equal(currentGoal(at({ red: { thermostat: 'hung', found: [] } })).text, goals.toTheEnd);
   assert.equal(currentGoal(at({ temperature: 23, red: { thermostat: 'hung', found: [] } })).text, goals.hold(15));
 });
 
-test('an open window comes first until it is shut, but not on the climb', () => {
-  for (const [room, word] of [['kitchen', 'bucătărie'], ['living', 'sufragerie']]) {
-    const goal = currentGoal(at({ windows: [room], red: { thermostat: 'ice', found: [] } }));
-    assert.ok(goal.alarm);
-    assert.equal(goal.text, `Geamul din ${word} e deschis și iese căldura. Închideți-l!`);
-  }
-  assert.match(currentGoal(at({ windows: ['kitchen', 'living'] })).text, /^Geamurile din bucătărie și sufragerie sunt/);
-  assert.equal(currentGoal(at()).alarm, undefined);
+test('a window that opens is said for 3 s, without its room; the count stays; nothing of it on the climb', () => {
+  const news = createWindowNews(), says = (tick: number, windows: string[], more = {}) => news(at({ tick, windows, ...more }));
+  assert.equal(says(100, []), '');
+  assert.equal(says(101, ['kitchen']), 'Geamul este deschis');
+  assert.equal(says(160, ['kitchen']), 'Geamul este deschis');
+  assert.equal(says(161, ['kitchen']), '');
+  assert.equal(says(200, ['kitchen', 'living']), 'Geamurile sunt deschise');
+  assert.equal(says(210, []), '', 'shut again: nothing to say');
+  assert.equal(says(300, ['living']), 'Geamul este deschis', 'and again the next time');
+  for (const [windows, text] of [[[], '0/2'], [['kitchen'], '1/2'], [['kitchen', 'living'], '2/2']] as const) assert.equal(windowCount(at({ windows })), 'Geamuri ' + text);
+  assert.equal(currentGoal(at({ windows: ['kitchen'] })).text, goals.toTheDoor, 'the goal stays the goal');
   const climb = { red: { thermostat: 'sebi', found: [] }, stairs: { floor: 0, here: 0, all: 2 } };
-  assert.equal(currentGoal(at({ ...climb, windows: ['living'] })).text, stairwell.climb);
-  assert.equal(radiatorCount(at(climb)), '');
+  assert.deepEqual(currentGoal(at({ ...climb, windows: ['living'] })), { text: stairwell.goal, also: stairwell.climb });
+  assert.equal(radiatorCount(at(climb)) + windowCount(at(climb)) + createWindowNews()(at({ ...climb, windows: ['living'] })), '');
 });
 
-test('the thermostat warning names the room for as long as it is off', () => {
+test('the thermostat warning lasts as long as it is off, and never says where it is', () => {
   assert.equal(thermostatWarning(at()), '');
-  assert.equal(thermostatWarning(at({ heat: { open: [], thermostat: stat({ on: false, room: 'living' }) } })), 'Termostat oprit · Sufragerie');
+  assert.equal(thermostatWarning(at({ heat: { open: [], thermostat: stat({ on: false, room: 'living' }) } })), 'Termostat oprit');
   assert.equal(thermostatWarning(at({ heat: { open: [], thermostat: stat({ on: false }) }, red: { thermostat: 'ice', found: [] } })), '', 'behind the red door it is the goal');
-  assert.equal(thermostatWarning(at({ heat: { open: [], thermostat: stat({ on: false }) }, red: { thermostat: 'hung', found: [] }, stairs: { floor: HOME } })), 'Termostat oprit · Camera lui Sebi');
+  assert.equal(thermostatWarning(at({ heat: { open: [], thermostat: stat({ on: false }) }, red: { thermostat: 'hung', found: [] }, stairs: { floor: HOME } })), 'Termostat oprit');
   assert.equal(radiatorCount(at()), `Calorifere 1/${heaters.length}`);
 });
 

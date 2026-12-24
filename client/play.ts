@@ -16,7 +16,7 @@ import { pickedUse } from '../shared/level/picked.ts';
 import { createAnnouncer, playing } from '../shared/announce.ts';
 import { landing, maySlap, smacked } from '../shared/level/slap.ts';
 import { approachable, helpOf, helpReady, lockedDoor, outlineState, shapeKey, useLabel } from '../shared/highlight.ts';
-import { currentGoal, lectureLine, radiatorCount, thermostatWarning } from '../shared/goal.ts';
+import { createWindowNews, currentGoal, lectureLine, radiatorCount, thermostatWarning, windowCount } from '../shared/goal.ts';
 import { targetShapes } from '../shared/level/blockout.ts';
 import { createOutline, createPeopleOutline, PEOPLE_LAYER } from './outline.ts';
 import { createTilt } from './hits.ts';
@@ -73,6 +73,8 @@ import { apartmentSources } from '../shared/level/sources.ts';
 
 /** M-039: ms from the flat being in to loading Adiță. */
 const ADITA_AFTER = 4000;
+/** A new goal is up this long (Xer: at most 3 s). A closed radiator looked at this long, with none opened, says how. */
+const GOAL_MS = 3000, STUCK_MS = 8000;
 
 async function landscape() {
   try {
@@ -124,7 +126,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     <div id="redbusy" role="status" hidden></div>
     <div id="tip" role="status" hidden></div>
     <div id="carry" role="status" hidden>${hiding.carrying}</div>
-    <div id="corner"><div id="count" hidden></div><div id="alarm" role="alert" hidden></div>
+    <div id="corner"><div id="count" hidden></div><div id="panes" hidden></div><div id="alarm" role="alert" hidden></div>
       <div id="quest" role="status" hidden></div><div id="other" hidden></div></div>
     <div id="glitter" aria-hidden="true" hidden></div>
     <div id="keys" ${desktop ? '' : 'hidden'}>${keyboard.hints}</div>
@@ -310,9 +312,11 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let carrying: 'clothes' | 'thermostat' | undefined;
   /** Desktop: the mouse has been locked once (so a free mouse now means Esc, not "not started yet"). */
   let started = false;
-  // M-090: top right, always there: the radiators, the thermostat's trouble, the goal (or the open window), another's lecture.
-  const corner = Object.fromEntries(['count', 'alarm', 'quest', 'other'].map((id) => [id, root.querySelector<HTMLElement>('#' + id)!]));
-  const tell = (id: 'count' | 'alarm' | 'quest' | 'other', text: string) => {
+  // M-090: top right, the radiators, the thermostat's trouble, the windows, the goal (or a window that opens) for a moment, another's lecture.
+  const windowNews = createWindowNews();
+  let stepSaid = '', goalLeft = 0, goalAt = 0;
+  const corner = Object.fromEntries(['count', 'panes', 'alarm', 'quest', 'other'].map((id) => [id, root.querySelector<HTMLElement>('#' + id)!]));
+  const tell = (id: 'count' | 'panes' | 'alarm' | 'quest' | 'other', text: string) => {
     if (corner[id].textContent === text) return;
     corner[id].textContent = text;
     corner[id].hidden = !text;
@@ -661,6 +665,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   socket.on('hint', whisper);
   // M-030 step 6: first-round hints (this phone has never finished a round): each once, when it first matters.
   const firstRound = (() => { try { return !localStorage.getItem('played'); } catch { return false; } })();
+  let stuck = 0, stuckAt = 0;
   const hinted = new Set<keyof typeof controls.firstHints>();
   function hint(key: keyof typeof controls.firstHints) {
     if (!firstRound || hinted.has(key) || blind()) return;
@@ -789,8 +794,11 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // M-090: what the water is for, the first time this phone turns a tap on.
     if (selected?.kind === 'tap' && !watered && !(latest.stairs && latest.stairs.floor < HOME && latest.stairs.floor > 0) && !latest.water.includes(selected.id)) { watered = true; toast(goals.water, 4000); }
     if (selected && selected.kind !== 'radiator') socket.emit('interact', { kind: selected.kind, yaw, id: selected.id });
-    // A tap on a closed radiator does nothing: say that it is a hold.
-    if (selected?.kind === 'radiator' && !latest.heat?.open.includes(selected.id) && performance.now() - pressAt < 600) toast(controls.holdHint);
+    tooSoon();
+  }
+  // Let go of a closed radiator too early: say that it is a hold.
+  function tooSoon() {
+    if (selected?.kind === 'radiator' && !latest.heat?.open.includes(selected.id) && performance.now() - pressAt < 2200) toast(controls.holdHint);
   }
   // M-091: a finger acts when it is lifted (below): with another one on the stick a phone sends no click at all. Only a click
   // without a finger (a keyboard, a screen reader) comes this way.
@@ -876,6 +884,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       release();
       // The end of a hold is no tap (the way out of the red room is both).
       const held = pin?.live && selected?.kind !== 'exit' && performance.now() - pressAt >= 600;
+      if (held && !cancelled) tooSoon();
       if (cancelled || held || use.disabled) pin = undefined; else tap();
       send();
     },
@@ -1006,12 +1015,19 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // Clothes show a chip; the thermostat is the objective line below.
     if (carrying !== player.carrying) carry.hidden = (carrying = player.carrying) !== 'clothes';
     // M-051: while a floor's mini game runs its line stays, for ghosts too.
-    const gone = !!player.ghost, goal = gone && !playing(state.stairs) ? { text: '' } : currentGoal(state, me);
+    const gone = !!player.ghost, goal: ReturnType<typeof currentGoal> = gone && !playing(state.stairs) ? { text: '' } : currentGoal(state, me);
     tell('count', gone ? '' : radiatorCount(state));
+    tell('panes', gone ? '' : windowCount(state));
+    corner.panes.classList.toggle('open', !!state.windows.length);
     tell('alarm', gone ? '' : thermostatWarning(state));
-    tell('quest', goal.text);
-    corner.quest.classList.toggle('window', !!goal.alarm);
-    tell('other', gone ? '' : lectureLine(state, me));
+    // A new goal, or its next step, is up for GOAL_MS in sight and then goes (the TV keeps it); a window that opens comes first.
+    const step = goal.text + '|' + (goal.also ?? ''), now = performance.now(), news = gone ? '' : windowNews(state);
+    if (step !== stepSaid) { stepSaid = step; goalLeft = GOAL_MS; } else if (goalLeft > 0 && !news && corner.quest.checkVisibility({ visibilityProperty: true })) goalLeft -= Math.min(250, now - goalAt);
+    goalAt = now;
+    const up = !news && goalLeft > 0;
+    tell('quest', news || (up ? goal.text : ''));
+    corner.quest.classList.toggle('window', !!news);
+    tell('other', up && goal.also || (gone ? '' : lectureLine(state, me)));
     // M-053: it closes once as Sebi's warning begins: they have to see where they run.
     const coming = state.sebi?.sweep === 'warn';
     if (coming && !warned) pad.close();
@@ -1043,8 +1059,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       toast(notebook.found(ro.characters[find.character], state.pages!.found, state.pages!.total), NOTEBOOK.sayTicks / HZ * 1000);
     }
     paged = find?.tick;
-    // The ice counter: for everyone inside the red room, and outside it once a crack is in.
-    const cracks = state.red?.thermostat === 'ice' && (inRed(player) || state.red.found.length > 0)
+    // The ice counter: only inside the red room. To the others that room is a question (Xer, 2026-12-24).
+    const cracks = state.red?.thermostat === 'ice' && inRed(player)
       ? redDoor.ice(Math.min(state.red.found.length, REDROOM.need), REDROOM.need) : '';
     if (ice.textContent !== cracks) {
       ice.textContent = cracks;
@@ -1124,7 +1140,11 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const best = pin ? options.find((o) => nameOf(o) === pin!.top) : options[0];
     top = best && nameOf(best);
     selected = held || ghost ? undefined : inside ?? best;
-    if (selected?.kind === 'radiator' && !latest.heat?.open.includes(selected.id)) hint('radiator');
+    // How a radiator opens is told only to somebody who does not find out: this long in front of closed ones, with none opened.
+    const closedOne = selected?.kind === 'radiator' && !latest.heat?.open.includes(selected.id), looked = performance.now();
+    if (!closedOne && selected?.kind === 'radiator' && pressing && pin?.live) stuck = -Infinity;
+    if (closedOne && !pressing) { stuck += Math.min(250, looked - stuckAt); if (stuck > STUCK_MS) hint('radiator'); }
+    stuckAt = looked;
     if (selected?.kind === 'pick') hint('item');
     // M-030 step 5: a full bag in front of an item says so (it used to be a grey "USE").
     const full = !selected && !held && !ghost && !hidden && !seat && pocket.length >= ITEMS.slots
