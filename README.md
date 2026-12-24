@@ -37,7 +37,7 @@ Before that, the TV shows a flashing-light warning (once per server start), then
 
 The jumpscares are always on: the lobby has no switch for them.
 
-**Dificultate** (TV lobby) is how long a round lasts: Ușor 25 minutes (default), Mediu 20, Greu 15. The stairwell adds its 5 minutes to any of them, and the third star's limit follows.
+**Dificultate** (TV lobby) is how long a round lasts and how Sebi is before 16 °C: Ușor 25 minutes (default; he comes for somebody at most 3 times in 10 minutes, never in the first 2:30), Mediu 20 (at most 5), Greu 15 (at most 8). Everything else it changes is in `LEVELS` (shared/constants.ts); from 16 °C on all three are the same. The stairwell adds its 5 minutes to any of them, and the third star's limit follows.
 
 Use the laptop's LAN address on phones, not `localhost`. The Socket.io server uses port **3000**. All three ports must be reachable on the local network.
 

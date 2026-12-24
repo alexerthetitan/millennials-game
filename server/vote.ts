@@ -40,6 +40,9 @@ export class Ballot {
     this.random = random;
   }
 
+  /** M-089: how many have been held this round. */
+  get held() { return this.ids; }
+
   /** A poll is up (voting or showing its result). */
   get busy() { return !!this.poll; }
   /** Nobody is called: the lift before floor 23 comes first (M-052). */

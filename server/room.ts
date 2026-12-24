@@ -1,7 +1,7 @@
 import { Sebi, type HeatControls, type Lure, type Noise } from './sebi.ts';
 import { ThermalRound } from './thermal.ts';
 import { doorSide, radiatorStand, seatVisitors, tvStand } from './navigation.ts';
-import { Items } from './items.ts';
+import { buildsFor, Items, spawnsFor } from './items.ts';
 import { Lockup } from './lockup.ts';
 import { Hints } from './hints.ts';
 import { Computer } from './pc.ts';
@@ -25,7 +25,7 @@ import { MODES, modeById, type Mode } from '../shared/modes.ts';
 import { digitSpot } from '../shared/level/digits.ts';
 import { canSit, maySit, PC_SEAT, SEAT, seatById, standUp, type Seat } from '../shared/level/seats.ts';
 import { allTargets, BLEED_ROOM, buildPoint, canChain, containerById, containers, FINDS, fits, fusePoint, placeOf, TRAP_ROOM, type BuildId, type ItemKind } from '../shared/level/items.ts';
-import { CHARACTERS, CHATTER, CHECK, degreeTicksFor, GHOST, HABIT, HEAT, HIDE, HZ, ITEMS, LOADING_MS, LOCKUP, LURE, NOTEBOOK, PUZZLE, REDROOM, RESERVE_MS, ROUND, ROUND_MINUTES, HARD, RUN, SEARCH, SLAP, SNATCH, LAST, STAIRS, STARS, WALK_SPEED, type Character } from '../shared/constants.ts';
+import { CHARACTERS, CHATTER, CHECK, degreeTicksFor, levelOf, type Level, GHOST, HABIT, HEAT, HIDE, HZ, ITEMS, LOADING_MS, LOCKUP, LURE, NOTEBOOK, PUZZLE, REDROOM, RESERVE_MS, ROUND, ROUND_MINUTES, HARD, RUN, SEARCH, SLAP, SNATCH, LAST, STAIRS, STARS, WALK_SPEED, type Character } from '../shared/constants.ts';
 import { frontDoor, CLOTHES_FROM, DOOR_ROOMS, doors, FRONT_OPEN, furniture, heaters, inRed, LANDING, landmarks, mountPoint, NO_DOORS, onStairs, RED, roomAt, rooms, spawns, stairPoints, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { inSweep, openLeaves, SWING_MS } from '../shared/level/swing.ts';
 import { approach, blocked, canHide, freeNear, distanceTo, doorsInReach, exitSpot, fixturesInReach, move, nearby, pieceRoom, pastBalcony, RADIUS, stepAside, targetsInView, throughWall,
@@ -85,6 +85,8 @@ interface Session {
   checked?: number;
   /** Tick until which Sebi's sweater slows them. */
   sweaterUntil?: number;
+  /** How many of them they have had this round (M-089). */
+  sweaters?: number;
   /** M-032: tick until which the slippers silence their running. */
   quietUntil?: number;
   carrying?: 'clothes' | 'thermostat';
@@ -140,6 +142,8 @@ export class Room {
   private round = new ThermalRound();
   /** How long the next round lasts (ROUND_MINUTES): the TV lobby's choice, kept for the room. */
   private minutes: number;
+  /** M-089: what that means for Sebi and the heat, fixed at the start of a round. */
+  private level: Level = levelOf(HARD);
   private closed: string[] = [];
   /** The doors as the last tick left them (undefined: they were just set, nobody saw them move), those still
    *  swinging, and the one slammed last. */
@@ -527,7 +531,7 @@ export class Room {
     for (const session of this.sessions.values()) {
       session.input = undefined;
       session.ack = undefined;
-      session.hidden = session.slipped = session.sweaterUntil = session.carrying = session.ghost = session.knockAt = session.pingAt = session.helpedAt = session.exiting = undefined;
+      session.hidden = session.slipped = session.sweaterUntil = session.sweaters = session.carrying = session.ghost = session.knockAt = session.pingAt = session.helpedAt = session.exiting = undefined;
       session.valve = session.quietUntil = session.page = session.nextPage = session.slapAt = session.slappedAt = session.act = session.seat = undefined;
       session.items = [];
       session.hints = undefined;
@@ -538,12 +542,15 @@ export class Room {
     this.participants = new Set(this.players().filter((p) => p.connected).map((p) => p.character));
     this.solo = this.chance = this.participants.size === 1;
     // M-030: the heating's pace follows how many start the round (a later drop does not speed it up).
-    this.round = new ThermalRound(degreeTicksFor(this.participants.size));
+    // M-089: before 16 °C it follows the difficulty too.
+    const count = this.participants.size;
+    this.level = levelOf(this.minutes);
+    this.round = new ThermalRound(degreeTicksFor(count, this.level.pace), degreeTicksFor(count));
     this.round.extra = this.minutes * 60 * HZ - ROUND.durationTicks;
-    this.items = new Items();
-    this.computer = new Computer();
+    this.items = new Items(Math.random, spawnsFor(count));
+    this.computer = new Computer(buildsFor(count));
     this.items.hide(this.notebook.begin());
-    this.sebi = new Sebi(undefined, { ejects: this.ejects, freeTalk: this.freeTalk, stale: this.sebi?.takesUsed });
+    this.sebi = new Sebi(undefined, { ejects: this.ejects, freeTalk: this.freeTalk, stale: this.sebi?.takesUsed, level: this.level });
     this.setPhase('playing');
     return { ok: true };
   }
@@ -834,7 +841,7 @@ export class Room {
   /** The state the USE targets depend on. */
   private scene(player?: Session): Scene {
     return { windows: this.windows, carrying: player?.carrying, act: this.round.act, red: this.red,
-      sebi: this.sebi?.approachable ? this.sebi.snapshot() : undefined, heat: { open: this.open, thermostat: this.stat },
+      sebi: this.sebi?.approachable && !(player?.character && this.sebi.weary(player.character)) ? this.sebi.snapshot() : undefined, heat: { open: this.open, thermostat: this.stat },
       items: this.items.view(this.round.elapsed), full: (player?.items?.length ?? 0) >= ITEMS.slots, closed: this.closed,
       stairs: this.climb && { floor: this.climb.floor, gate: this.gate, ...(this.climb.floor === TOP ? { odd: this.climb.odd } : {}), ...(this.closed.includes(FRONT_OPEN) ? {} : { shut: true as const }), done: this.climb.done, puzzle: this.climb.puzzle?.view(),
         adita: this.climb.adita.view(this.round.elapsed), ...(this.climb.floor === TOP ? { lift: this.climb.lift } : {}) } };
@@ -1205,13 +1212,13 @@ export class Room {
       this.lectureLog.push({ character, perfect });
       const player = [...this.sessions.values()].find((s) => s.character === character);
       // Before 16 °C a lecture costs time and leaves a sweater on you, unless the player asked for it ("Ia-l la vorbă", §8b).
-      if (outcome === 'sitcom' && !asked && player) player.sweaterUntil = this.round.elapsed + HABIT.sweaterTicks;
+      if (outcome === 'sitcom' && !asked && player) this.dress(player, HABIT.sweaterTicks);
       if (outcome === 'ghost' && player) this.lose(player);
     }
     // M-026: a second catch in the act: the sweater, 20 s, no lecture.
     const capped = this.sebi?.takeSweatered();
     const wrapped = capped && [...this.sessions.values()].find((s) => s.character === capped);
-    if (wrapped) wrapped.sweaterUntil = this.round.elapsed + HABIT.capSweaterTicks;
+    if (wrapped) this.dress(wrapped, HABIT.capSweaterTicks);
     // Everyone is out: the run is lost.
     // Only who plays this round counts: a seat that dropped in the lobby is not a survivor.
     const alive = [...this.sessions.values()].filter((s) => s.character && this.participants.has(s.character) && !s.ghost);
@@ -1234,6 +1241,13 @@ export class Room {
     this.slapping();
     this.chat();
     if (this.phase === 'lost') this.lastWord();
+  }
+
+  /** Sebi's sweater slows them, as often as the difficulty lets him (M-089). */
+  private dress(player: Session, ticks: number) {
+    if ((player.sweaters ?? 0) >= this.level.sweaters) return;
+    player.sweaters = (player.sweaters ?? 0) + 1;
+    player.sweaterUntil = this.round.elapsed + ticks;
   }
 
   /** M-085: the players' own voices. Nothing in the round goes by what they say. */
@@ -1833,7 +1847,7 @@ export class Room {
       const heater = heaters.find((h) => h.room === room)!;
       const since = this.openedAt.get(room) ?? 0;
       list.push({ kind: 'radiator', id: room, since, ...radiatorStand(room),
-        look: this.round.elapsed - since < HEAT.noticeTicks
+        look: this.round.elapsed - since < (this.round.act === 3 ? HEAT.noticeTicks : this.level.noticeTicks)
           ? [{ x: heater.box.x + heater.box.w / 2 + heater.normal.x * .3, z: heater.box.z + heater.box.d / 2 + heater.normal.z * .3 }] : undefined });
     }
     // M-027: a thrown magazine or coupon, the living-room TV switched on.
@@ -2276,7 +2290,7 @@ export class Room {
       const frozen = this.phase === 'playing' && this.sebi?.frozen() === character;
       const locked = this.phase === 'playing' ? this.lockup?.state(character) : undefined;
       const held = !frozen ? {} : { held: this.sebi?.lecture ? 'lecture' as const : this.sebi?.slapping ? 'slap' as const : 'ear' as const };
-      return [{ character, ack, connected: socket !== null, ...pose, ...(reconnect === undefined ? {} : { reconnect }), ...held,
+      return [{ character, ack, connected: socket !== null, ...pose, ...(this.phase === 'playing' && this.sebi?.weary(character) ? { talkRest: true as const } : {}), ...(reconnect === undefined ? {} : { reconnect }), ...held,
         ...(device ? { device } : {}), ...(this.phase === 'loading' ? { ready: !!ready, ...(loaded ? { loaded } : {}) } : {}),
         ...(hidden && this.phase === 'playing' ? { hidden } : {}), ...(seat && this.phase === 'playing' ? { seat: seat.id } : {}), ...(carrying && this.phase === 'playing' ? { carrying } : {}),
         ...(locked ? { locked } : {}), ...(locked && this.lockup!.charged(character) ? { flare: true as const } : {}),
@@ -2302,6 +2316,8 @@ export class Room {
 
   /** Sebi found what someone switched on: who was it? */
   private blame(reason: Reason, room: string | undefined, culprit: Character | undefined) {
+    // M-089: only so many polls a round, none for two, and none he would do nothing about.
+    if (this.ballot.held >= this.level.votes[Math.min(4, this.participants.size) - 1] || !this.sebi?.keen) return;
     const { voters, candidates } = this.electorate();
     this.ballot.start(this.round.elapsed, reason, candidates, voters, { room, culprit });
   }

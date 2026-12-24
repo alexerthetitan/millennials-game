@@ -10,6 +10,9 @@ type Built = Pick<ReadonlyMap<BuildId, { n: number; done?: boolean; until?: numb
 export class Computer {
   /** The builds the team has seen, in their order. */
   readonly open: BuildId[] = [];
+  /** M-089: the builds whose parts lie in this round's flat. */
+  private readonly makeable: readonly BuildId[];
+  constructor(makeable: readonly BuildId[] = BUILDS) { this.makeable = makeable; }
 
   /** The one the next hint shows: still to be made, not seen yet, the most parts found (in a bag, or already in its place). */
   next(builds: Built, bags: readonly (readonly ItemKind[])[]): BuildId | undefined {
@@ -18,7 +21,7 @@ export class Computer {
     let best: BuildId | undefined, most = -1;
     for (const id of ORDER) {
       const build = builds.get(id);
-      if (!build || build.done || build.until !== undefined || this.open.includes(id)) continue;
+      if (!build || build.done || build.until !== undefined || this.open.includes(id) || !this.makeable.includes(id)) continue;
       const found = RECIPES[id].filter((kind, i) => i < build.n || have.has(kind)).length;
       if (found > most) { best = id; most = found; }
     }

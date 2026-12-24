@@ -45,7 +45,8 @@ export class TakeDeck {
 /**
  * One lecture = LECTURE.topics hot takes, always in the kitchen, before 16 °C only (from then on: server/lockup.ts). Per take the
  * player picks what Sebi would say. Right → short "exact" beat, next take. Wrong → his full take, then De acord / Nu.
- * Agree → next take. Disagree → he grumbles in made-up words (extra time), then next take. Time is the only cost.
+ * Agree → that was it. Disagree → he grumbles in made-up words (extra time) first. Time is the only cost, and what the others gain
+ * (M-089: right answers keep him busy).
  */
 export class Lecture {
   private static made = 0;
@@ -93,7 +94,7 @@ export class Lecture {
       if (!sebi) this.wrong++;
       this.enter(sebi ? 'right' : 'full');
     } else if (this.stage === 'verdict') {
-      if (choice === 0) this.next();
+      if (choice === 0) this.enter('done');
       else { this.disagreed++; this.enter('grumble'); }
     }
   }
@@ -107,7 +108,8 @@ export class Lecture {
     // A player who does not answer in time gets the wrong-answer path, or agrees by default.
     if (this.stage === 'pick') { this.wrong++; this.enter('full'); }
     else if (this.stage === 'full') this.enter('verdict');
-    else this.next();
+    else if (this.stage === 'right') this.next();
+    else this.enter('done');
   }
 
   view(): LectureView {

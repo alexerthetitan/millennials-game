@@ -950,6 +950,18 @@
 - **Both of his eyes glow.** Since M-070 only one did: each eye has a material of its own and the glow went to the last one.
 - **Blood on his hands is not lifted on the camera wall** with the skin under it (`unlit` in shared/characters/person.ts).
 
+## M-089 (2026-12-24): the difficulty sets Sebi and the heat before 16 °C
+Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the playtest 2026-12-24". A bare Room or Sebi (tests, sims) is Greu.
+- **The limit counts every time he goes after somebody** (hunt, his room, a prank, the vote, a hiding place), caught or not, in any 10 minutes, not only the first ten. A lecture a player asks for does not count, nor a hiding place he saw them get into at the end of a chase (the same outing). At the limit he starts no hunt, holds no vote and finds nobody hiding.
+- **Votes count for the whole round**, the horror act too. None with two players on any level.
+- **The heat's new pace holds until 16 °C**, then today's. One player: 70 / 80 / 90 s per degree (not in the plan; today 90).
+- **Lecture:** the first wrong answer is the last take; every right one brings another, four at most, 45 s in all. That is the "+10 s" of the plan (a take is about 10 s) without a new clock on the phone.
+- **Asked for once per player in 4 minutes:** before 16 °C only; the phone stops offering TALK (`talkRest` in the snapshot, one line in client/play.ts).
+- **Items, two players:** window trap, bled radiator, torch, scissors, tea, remote. Three: also the jammed thermostat, and all single things. Marică's PC shows only builds that can be made.
+- **The sweater's lines** rest 4 minutes as a group on every level; a second catch on Ușor is a slap and a line, no slowing.
+- **Ușor, seen using something:** lines that exist already (`TEASE_LINES`), none of them new.
+- **Peace after a catch** needs a catch: whoever only got away has 4 s, as before. It ends at 16 °C (20 s at most are kept, as before).
+
 ## M-090: a clear goal on every screen (2026-12-24)
 - **The TV and the phones name the room of a stopped thermostat until it is on again.** M-026 showed it for 2 s only; the playtest asked for the opposite.
 - **The goal line never goes away on phones** (it used to hide after 5 s), and it has no blur behind it, so it costs a phone nothing.
