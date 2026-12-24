@@ -318,7 +318,7 @@ export const monitor = {
     Check: 'Verifică ascunzătorile', Hunt: 'Vânează',
     Carry: 'Duce termostatul', RedCheck: 'Verifică ușa roșie', Signs: 'Se uită după voi', Tea: 'Își face ceai', Ceiling: 'Pe tavan',
     Relocate: 'Mută termostatul', Stairs: 'Urcă pe scară', Snatch: 'Fuge cu termostatul', Leave: 'Pleacă', Locked: 'Bate în ușă',
-    LockUp: 'Încuie Baia 2', Watch: 'Ascultă la uși', Flee: 'Fuge de lumină',
+    LockUp: 'Încuie Baia 2', Watch: 'Ascultă la uși', Flee: 'Fuge',
   },
   visible: 'Vede',
   knock: 'TOC! TOC!',

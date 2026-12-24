@@ -5,9 +5,9 @@ import { redObjective } from './highlight.ts';
 import { heaters } from './level/apartment.ts';
 import { HOME } from './level/stairs.ts';
 import type { Snapshot } from './protocol.ts';
-import { goals, monitor, ro, roomNames } from './strings.ro.ts';
+import { goals, lockup, monitor, ro, roomNames } from './strings.ro.ts';
 
-type State = Pick<Snapshot, 'red' | 'players' | 'windows' | 'heating' | 'temperature' | 'holdTicks'> & Partial<Pick<Snapshot, 'heat' | 'stairs' | 'advice'>>;
+type State = Pick<Snapshot, 'red' | 'players' | 'windows' | 'heating' | 'temperature' | 'holdTicks'> & Partial<Pick<Snapshot, 'heat' | 'stairs' | 'advice' | 'lockup'>>;
 
 const nameOf = (room: string) => roomNames[room as keyof typeof roomNames] ?? room;
 /** On another floor, or on the way there: the flat's radiators and thermostat are no business of theirs now. */
@@ -29,6 +29,8 @@ export function thermostatWarning(state: Pick<State, 'heat' | 'stairs' | 'red'>)
 
 /** The one thing to do now. `alarm`: an open window, before everything else in the flat. `me`: the phone's own player. */
 export function currentGoal(state: State, me?: Character): { text: string; alarm?: boolean } {
+  // M-093: locked in Baia 2, nothing else is theirs to do. Only where they are: how to get out is for them to find.
+  if (state.lockup?.shut && state.players.some((p) => p.character === me && p.locked === 'in')) return { text: lockup.inside };
   if (climbing(state)) return { text: redObjective(state, me) };
   if (state.windows.length) return { text: goals.window(state.windows), alarm: true };
   const red = state.red?.thermostat;

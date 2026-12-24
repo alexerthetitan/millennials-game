@@ -1,6 +1,6 @@
 import { Sebi, type HeatControls, type Lure, type Noise } from './sebi.ts';
 import { ThermalRound } from './thermal.ts';
-import { doorSide, radiatorStand, seatVisitors, tvStand } from './navigation.ts';
+import { doorSide, radiatorStand, seatVisitors, shutOff, tvStand, wayOut } from './navigation.ts';
 import { buildsFor, Items, spawnsFor } from './items.ts';
 import { Lockup } from './lockup.ts';
 import { Hints } from './hints.ts';
@@ -1012,13 +1012,16 @@ export class Room {
       for (const s of this.sessions.values()) {
         if (!s.character || s.ghost || s.hidden || s.seat || s.character === held) continue;
         // In its way, or in the place it comes to rest. Who has started to step finishes (half way may be too near a wall).
-        if (!swing.to.has(s) && !inSweep(swing.id, s.pose, RADIUS) && (this.closed.includes(swing.id) || distanceTo(s.pose, openLeaves.get(swing.id)!) >= RADIUS)) continue;
+        // M-093: nor is anybody left in the corner behind an open leaf.
+        const opened = !this.closed.includes(swing.id), corner = opened && swing.left === SWING_TICKS && shutOff(swing.id, s.pose);
+        if (!corner && !swing.to.has(s) && !inSweep(swing.id, s.pose, RADIUS) && (this.closed.includes(swing.id) || distanceTo(s.pose, openLeaves.get(swing.id)!) >= RADIUS)) continue;
         const others = [...this.sessions.values()].filter((o) => o !== s && o.character && !o.ghost && !o.hidden).map((o) => o.pose);
-        const to = swing.to.get(s) ?? stepAside(swing.id, s.pose, this.closed, others) ?? stepAside(swing.id, s.pose, this.closed);
+        let to = swing.to.get(s) ?? stepAside(swing.id, s.pose, this.closed, others) ?? stepAside(swing.id, s.pose, this.closed);
+        if (opened && !swing.to.has(s) && (corner || !to || shutOff(swing.id, to))) to = wayOut(swing.id, s.pose, this.closed, others) ?? wayOut(swing.id, s.pose, this.closed) ?? to;
         if (!to) continue;
         swing.to.set(s, to);
         const k = 1 / swing.left;
-        // Straight there (stepAside looked for walls and furniture on the way): the open leaf they stand in would hold them.
+        // Straight there (stepAside and wayOut looked for walls and furniture on the way): the open leaf they stand in would hold them.
         s.pose = { x: s.pose.x + (to.x - s.pose.x) * k, z: s.pose.z + (to.z - s.pose.z) * k, yaw: s.pose.yaw };
       }
       swing.left--;
@@ -1971,12 +1974,12 @@ export class Room {
         this.stat.tape = Math.max(0, this.stat.tape - cut);
         if (!this.stat.tape) player.valve = undefined;
       } else if (target!.kind === 'door' && this.forces(player, target!.id)) {
-        if (!this.lockup!.push(roomAt(player.pose) === 'hall' ? 'hall' : 'in', this.round.elapsed)) continue;
+        if (!this.lockup!.push(roomAt(player.pose) === 'hall' ? 'hall' : 'in', this.round.elapsed, this.participants.size === 2)) continue;
         player.valve = undefined;
         this.items.unlock(LOCKUP.room);
         this.closed = this.closed.filter((id) => id !== LOCKUP.room);
-        // He straightens up first, should he stand right there.
-        this.sebi!.spare(this.lockup!.out, this.round.elapsed + LOCKUP.lookTicks);
+        // M-093: he runs off, and catches nobody for a while: not the friend at the door either.
+        this.sebi!.spare(this.living().map((s) => s.character!), this.round.elapsed + LOCKUP.awayTicks);
       } else if (target!.kind === 'door') {
         if (ticks < this.breakTicks(target!.id)) continue;
         player.valve = undefined;
