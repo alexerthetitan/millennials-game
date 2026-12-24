@@ -175,7 +175,7 @@ export const stairwell = {
   goal: 'Găsiți termostatul',
   /** M-051: as the first of them walks in. They tease; no text in the game gives a floor's trick away. */
   hello: { unicorn: 'Atenție la culori!', bunica: 'Lidl: oferte ucigaș de atractive!', gore: 'Auziți cum foșnesc pereții?', top: 'Găsește anomaliile!' },
-  taken: 'Sebi a luat termostatul!', everywhere: 'Căutați-l peste tot: în fiecare cameră, dulap și sertar.',
+  taken: 'Sebi a luat termostatul!',
   climb: 'Urcați pe scară',
   back: 'Nu e aici · înapoi pe scară',
   wait: (here: number, all: number) => 'Toți pe scară · ' + here + '/' + all,

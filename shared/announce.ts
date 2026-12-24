@@ -15,7 +15,7 @@ export function announce(state: Snapshot): Announcement | undefined {
   const stairs = state.stairs;
   if (state.phase !== 'playing' || !stairs) return;
   const { puzzle, taken, find, hint, done } = stairs, now = state.tick;
-  if (taken && now >= taken.tick + SNATCH.sayTicks && now < taken.tick + SNATCH.sayTicks + SNATCH.bannerTicks) return { key: 'taken', big: stairwell.taken, small: stairwell.everywhere };
+  if (taken && now >= taken.tick + SNATCH.sayTicks && now < taken.tick + SNATCH.sayTicks + SNATCH.bannerTicks) return { key: 'taken', big: stairwell.taken };
   // Floor 23: who found something; then a room, when nobody has found anything for a while.
   if (find && now < find.tick + LAST.sayTicks) return { key: 'find' + find.tick, big: stairwell.foundOdd(ro.characters[find.by]), small: stairwell.more(find.n) };
   if (hint && now < hint.tick + LAST.sayTicks) return { key: 'hint' + hint.tick, big: stairwell.hint(roomNames[hint.room]) };
