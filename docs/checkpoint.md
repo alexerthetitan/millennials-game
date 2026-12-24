@@ -1,3 +1,9 @@
+# Run (2026-12-25): M-103 bugs from the playtest, then the test sweep · IN PROGRESS
+Branch card/m-103 (logs/.wt/m-103), base 5a94d52. Not pushed; merging on the coordinator's word. Card: vault Handoff/Task 103. Choices: docs/DECISIONS.md, M-103.
+- DONE in code, not yet seen on a page: the chain (603a0c0), the black sheets at the hall's mirror (603a0c0), Adiță's walk and seat (`tools/adita/sofa.mjs`, after every `tools/moves/pack.mjs adita`).
+- NEXT, once no game runs in the main folder: browser pictures of these three, every item used on a phone and a laptop page. Stick figures without a browser: `logs/m103/sticks.mjs`, `draw.mjs`.
+- WAITS: part 2, the sweep, for a main with M-098, M-100, M-101, M-102.
+
 # Run (2026-12-24): M-095 Sebi snatches the thermostat · DONE, not joined into main
 Branch card/m-095 (logs/.wt/m-095), main 4ad2179 joined. Not pushed. Merging needs Xer's yes. Choices: docs/DECISIONS.md, M-095. Report: vault Codex/Reports/M-095 - report.md.
 - Game: `snatch()`, `snatched` in server/room.ts; shared/snatch/story.ts (who, when), film.ts (player); client/dark.ts (`fell`), host/lids.ts. Tests: tests/m095-snatch.test.ts.

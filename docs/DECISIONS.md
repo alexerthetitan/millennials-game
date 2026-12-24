@@ -1005,3 +1005,9 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - **While he talks to her nothing takes him away** (a window trap, a tea, a vote), and the next hunt waits as long as she stays.
 - **The open front door is a picture only**: players and Sebi's sight still meet a shut one.
 - **She stands on the last frame of StandUp**, a little bent: she has no standing clip. The TV's hall camera does not see the front door; the TV has her subtitle and voice.
+
+## M-103 (2026-12-25): bugs from the playtest
+- **The chain goes on a door that stands open too**: one press shuts it and puts the chain on. It works from the hall and from inside the room, on every door USE itself would reach. Within a second of being put on, a second press does not take it off.
+- **The black "curtain" at the hall's mirror was M-024's haze**: eight dark see-through sheets across the passage. They are gone, and with them the rule that kept silhouettes from standing behind them.
+- **The spray at Sebi and the fuse at the fuse box go before a door or a drawer** when the player aims at them better. Thrown things still let a door go first (an earlier rule; asked of the gameplay plan).
+- **Adiță sleeps sitting, not lying**: his walk is M-067's own (unused till now), sitting down is Alex's, turned onto his bones; his standing feet are held in place. The scene stays 20 s long, his voice and the free way to the sofa moved with him.
