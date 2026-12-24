@@ -5,7 +5,7 @@ import test from 'node:test';
 import { doorSide, shutOff } from '../server/navigation.ts';
 import { Room } from '../server/room.ts';
 import { Sebi } from '../server/sebi.ts';
-import { HZ, LOCKUP, SEBI } from '../shared/constants.ts';
+import { HZ, LOCKUP, SEBI, SNATCH } from '../shared/constants.ts';
 import { roomAt } from '../shared/level/apartment.ts';
 import { blocked, nearby } from '../shared/level/motion.ts';
 import { currentGoal } from '../shared/goal.ts';
@@ -236,7 +236,8 @@ test('the snatch while somebody is locked in: the door stands open, and they wal
   rada.carrying = 'thermostat';
   assert.ok(t.inside.closed.includes('bath2'));
   t.inside.snatch(rada);
-  t.run(.5);
+  // M-095: the film first.
+  t.run(SNATCH.stillTicks / HZ + .5);
   assert.equal(t.inside.closed.includes('bath2'), false);
   assert.equal(t.seat('alex').locked, undefined);
   let seq = 1e5;

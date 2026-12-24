@@ -206,6 +206,8 @@ export class Scares {
     // He went on: the next room will do.
     if (scare === 'tv' && may) this.nextAt = Math.min(this.nextAt, now + this.span(SCARES.soon));
   }
+  /** M-095: something bigger has the screens: what was building up is over. */
+  cease(now: number) { this.drop(now); }
   private finish(now: number) {
     this.build = undefined;
     this.ended = now;

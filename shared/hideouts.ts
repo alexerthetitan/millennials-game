@@ -1,7 +1,6 @@
 // M-051: the three places where the thermostat is not (shared/level/hideouts.ts), on both screens: frost and a cold light
 // while they are shut (coldspot.ts); the mark it left and Sebi's note once they are open. Built when the flat loads, only shown later.
 import * as THREE from 'three';
-import { HZ, SNATCH } from './constants.ts';
 import { hideout, type Hideout, type Panel } from './level/hideouts.ts';
 import { COLD, coldShapes, frost, slit } from './coldspot.ts';
 import { FLOORS, floorOf } from './level/stairs.ts';
@@ -77,17 +76,13 @@ export function createHideouts(phone: boolean) {
       } };
   });
   const base = [...ices, light].map((material) => ({ material, colour: new THREE.Color().setScalar(phone ? 1 : NIGHT_TV * 1.6) }));
-  let now: string | undefined, open = false, torch = 1;
+  let now: string | undefined, open = false;
   return {
     group, textures,
-    /** What is left of the torches: out for a second when Sebi, busy with somebody, has it taken in the dark. */
-    get torch() { return torch; },
     update(state: Snapshot, time: number) {
       const s = state.stairs;
       now = s && floorOf(s.floor)?.id;
       open = s?.done !== undefined;
-      const t = s?.taken?.how === 'dark' ? time - s.taken.tick / HZ : Infinity, dark = SNATCH.darkTicks / HZ;
-      torch = t < dark + .4 ? state.calm ? Math.max(0, 1 - t / .3, (t - dark) / .4) : t < dark ? 0 : 1 : 1;
       if (!now) return;
       places.find((p) => p.id === now)!.place();
       const breath = .78 + .22 * Math.sin(time * 1.7);

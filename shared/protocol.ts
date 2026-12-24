@@ -229,8 +229,8 @@ export interface StairsView {
   /** Living players on the landing, and all of them. */
   here: number;
   all: number;
-  /** M-051, floor 0: Sebi has just taken the thermostat: out of their hands, or in the dark (he was busy with somebody). */
-  taken?: { tick: number; how: 'snatch' | 'dark' };
+  /** M-095, floor 0: Sebi tore the thermostat out of the first one's hands at `tick`; they all fell. */
+  taken?: { tick: number; cast: Character[] };
   /** This floor's flat was entered at this tick (floor 23: its door slammed behind them). */
   hello?: number;
   /** The front door is shut. */
@@ -478,8 +478,6 @@ export type LureKind = 'clothes' | 'light' | 'water' | 'radiator' | 'zara' | 'cu
 export type SebiState = 'Routine' | 'GoToThermostat' | 'Investigate' | 'Lecture'
   | 'Debate' | 'Distracted' | 'EjectPlayer' | 'Stare' | 'Check' | 'Hunt' | 'Carry' | 'RedCheck'
   | 'Signs' | 'Tea' | 'Relocate' | 'Ceiling' | 'Stairs'
-  /** M-051: takes the thermostat out of somebody's hands at the red door and runs up the stairs with it. */
-  | 'Snatch'
   /** M-053: on his way out of a floor he has searched. */
   | 'Leave'
   /** M-054: shut in a room by boards or a chain: at its door, banging on it. */

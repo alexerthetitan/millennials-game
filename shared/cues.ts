@@ -1,6 +1,6 @@
 // Which sound (shared/sound.ts) plays when: worked out from two snapshots in a row, so the phone and
 // the TV need no extra messages. Pure: the pages call play() with what this returns.
-import { HZ, LOCKUP, REDROOM, SEARCH, SHUT, SNATCH, type Character } from './constants.ts';
+import { HZ, LOCKUP, REDROOM, SEARCH, SHUT, type Character } from './constants.ts';
 import { FRONT_OPEN, frontDoor, inRed, onStairs, RED, roomAt, doors, windows } from './level/apartment.ts';
 import { digitSpot } from './level/digits.ts';
 import { hideout } from './level/hideouts.ts';
@@ -9,6 +9,7 @@ import { atHome, floorOf, TOP } from './level/stairs.ts';
 import { BLOWS } from './players/acts.ts';
 import { nailing } from './players/moves.ts';
 import type { Snapshot } from './protocol.ts';
+import { filmOn } from './snatch/story.ts';
 import { CARTON, containerById } from './level/items.ts';
 import type { SoundName, Spot } from './sound.ts';
 
@@ -41,6 +42,8 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   if (now.phase !== 'playing' || before.phase !== 'playing') return list;
   // After a gap (a reconnect, a sleeping tab) the changes are old news: no burst of late sounds.
   if (now.tick - before.tick > 3) return list;
+  // M-095: the film has its own sound.
+  if (filmOn(now.stairs?.taken, now.tick)) return list;
   const mine = me && now.players.find((p) => p.character === me);
   const ear = mine && !mine.ghost ? mine : undefined;
   const personal = !!me;
@@ -138,12 +141,6 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   // M-032: up a flight.
   if (arrived) add('doorOpen', 1);
   const stairs = now.stairs, climbed = before.stairs, tick = now.tick;
-  // M-051: Sebi was busy: the light goes, the thermostat is gone, steps run up the stairs.
-  if (stairs?.taken?.how === 'dark') {
-    const t = tick - stairs.taken.tick;
-    if (!climbed?.taken) { add('torchOut', .9); add('thermostatRip', .7); }
-    if (t > SNATCH.darkTicks / 2 && t < SNATCH.stepsTicks && t % 4 === 0) add('footstep', .8 * (1 - t / SNATCH.stepsTicks * .8));
-  }
   if (stairs && !arrived && stairs.floor) {
     // The hiding place clicks like a thermostat for whoever is near; open, somebody walks about overhead.
     const theme = floorOf(stairs.floor)?.id;

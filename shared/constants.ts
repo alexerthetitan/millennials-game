@@ -236,11 +236,9 @@ export const PUZZLE = {
  *  cockroaches off it in `clearTicks` (two lights: half of it); without light they are back after `backTicks`. The digit is
  *  read until they are on it again (`cover`, of 1 = all gone). A ghost's help: one digit bare for `helpTicks`. */
 export const ROACHES = { reach: 2.5, angle: Math.PI / 9, clearTicks: 3 * HZ, backTicks: 4 * HZ, cover: .2, helpTicks: 4 * HZ } as const;
-/** M-051: Sebi at the red door. He stands there with his hand out for `grabTicks`, takes the thermostat and runs (`speed` m/s);
- *  the front door swings open at `doorTicks`; nobody is caught before `truceTicks`. Busy with somebody: the light is out for
- *  `darkTicks`, steps on the stairs for `stepsTicks`. The screens say it from `sayTicks` on, for `bannerTicks`. */
-export const SNATCH = { grabTicks: .7 * HZ, doorTicks: 1 * HZ, speed: 4.4, goneTicks: 5 * HZ, truceTicks: 8 * HZ, darkTicks: 1 * HZ, stepsTicks: 3 * HZ,
-  sayTicks: 2.8 * HZ, bannerTicks: 5 * HZ } as const;
+/** M-095: Sebi tears the thermostat out of their hands: the film (`filmTicks`), then dark until their eyes are open (`stillTicks` in all: until
+ *  then the round stands still, the clock too). Nobody is caught before `truceTicks`. The screens say it from `sayTicks` on, for `bannerTicks`. */
+export const SNATCH = { filmTicks: Math.round(8.333 * HZ), stillTicks: Math.round(10.55 * HZ), truceTicks: 19 * HZ, sayTicks: Math.round(11.2 * HZ), bannerTicks: 5 * HZ } as const;
 /** M-051, the hiding places: `holdTicks` of USE in all for the cabinet on floor 2; the doors of floors 2 and 3 open after
  *  `doorTicks`; a click every `clickTicks`, heard `clickRange` metres away; the TV looks at the open place for `lookTicks`, the
  *  screens read Sebi's note for `noteTicks` and say `goOnTicks` long to go on; steps overhead from `noteTicks` on. */

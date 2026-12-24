@@ -265,19 +265,14 @@ function top(characters?: string[]) {
   return t;
 }
 
-test('the snatch: he grabs it and runs for the stairs; the door opens, nobody holds it, no page is told where it is', () => {
+test('the snatch: it is gone from their hands at once and he is off with it; the door stands open, no page is told where it is', () => {
   const t = setup(0);
-  assert.equal(t.view().taken!.how, 'snatch');
-  assert.equal(t.inside.sebi.snapshot().state, 'Snatch');
-  assert.equal(t.session('alex').carrying, 'thermostat');
-  t.run(Math.round(SNATCH.grabTicks) + 1);
+  assert.equal(t.view().taken!.cast[0], 'alex');
+  assert.equal(t.inside.sebi.snapshot().state, 'Stairs');
   assert.equal(t.session('alex').carrying, undefined);
-  assert.equal(t.room.snapshot().red!.thermostat, 'sebi');
-  t.run(SNATCH.goneTicks);
+  t.run(SNATCH.stillTicks);
   assert.ok(t.inside.closed.includes(FRONT_OPEN));
   assert.equal(t.room.snapshot().red!.thermostat, 'hidden');
-  // Up at once, while he still runs with it: hidden all the same.
-  t.inside.red.thermostat = 'sebi';
   land(t);
   assert.equal(t.view().gate, true, 'our own floor has nothing to search');
   press(t);
@@ -286,26 +281,12 @@ test('the snatch: he grabs it and runs for the stairs; the door opens, nobody ho
   assert.equal(t.room.snapshot().red!.thermostat, 'hidden');
 });
 
-test('the snatch while he lectures somebody else: the light goes and it is gone at once; the climb begins all the same', () => {
-  const t = setup(0), inside = t.inside as unknown as { climb: unknown; snatch(s: Session): void };
-  inside.climb = undefined;
-  t.inside.red.thermostat = 'carried';
-  t.session('alex').carrying = 'thermostat';
-  t.inside.sebi.state = 'Lecture';
-  inside.snatch(t.session('alex'));
-  assert.equal(t.view().taken!.how, 'dark');
-  assert.equal(t.session('alex').carrying, undefined);
-  t.inside.sebi.state = 'Stairs';
-  t.run(SNATCH.doorTicks + 1);
-  assert.ok(t.inside.closed.includes(FRONT_OPEN));
-});
-
 test('the carrier drops, or everybody but one does, in the middle of the snatch: it is still taken and the way is free', () => {
   const t = setup(0);
   t.run(3);
   t.room.disconnect('p0');
   t.room.disconnect('p1');
-  t.run(SNATCH.goneTicks + 2);
+  t.run(SNATCH.stillTicks + 2);
   assert.equal(t.room.snapshot().red!.thermostat, 'hidden');
   assert.equal(t.room.join('p9', 'FLOO', t.tokens[0]).ok, true);
   land(t);

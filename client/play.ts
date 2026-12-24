@@ -21,7 +21,7 @@ import { targetShapes } from '../shared/level/blockout.ts';
 import { createOutline, createPeopleOutline, PEOPLE_LAYER } from './outline.ts';
 import { createTilt } from './hits.ts';
 import { BLOOD, createBlood, grabbed } from './blood.ts';
-import { createDark, FLOOR, floorEye, toDoor } from './dark.ts';
+import { createDark, FLOOR, floorEye, toDoor, toFront } from './dark.ts';
 import { createDarkSound } from './darksound.ts';
 import { createHideaway } from './hideaway.ts';
 import { createOmens, HIT } from './omens.ts';
@@ -53,6 +53,8 @@ import { FRONT_OPEN, NO_DOORS, onStairs } from '../shared/level/apartment.ts';
 import { createGrannySound } from '../shared/granny/sound.ts';
 import { createTvSound } from '../shared/tv-sound.ts';
 import { createVoice } from '../shared/voice.ts';
+import { createSnatchFilm } from '../shared/snatch/film.ts';
+import { snatching } from '../shared/snatch/story.ts';
 import { createChatter } from '../shared/chatter.ts';
 import { lateness } from '../shared/late.ts';
 import { settings, type Device } from './device.ts';
@@ -212,6 +214,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   /** M-081: and then they see nothing until they wake up in Baia 2. */
   const dark = createDark(), gloom = createDarkSound(dark), blind = () => dark.blind(roundNow());
   let darkened = false;
+  /** M-095: the film of the snatch. */
+  const snatch = createSnatchFilm(() => root, { volume: MIX.filmPhone });
+  const snatched = () => snatching(latest.stairs?.taken, latest.tick);
   const low = new Vector3();
   let rest = { x: 0, y: 0 };
   const carry = root.querySelector<HTMLElement>('#carry')!;
@@ -581,7 +586,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   function intent() {
     // A ghost watches through the cameras and does not walk; an open menu (laptop) stops the keys too.
     // Paused: the TV is in its F2 furniture editor (M-025), the round stands still.
-    if (!online || held || hidden || away.busy || blind() || ghost || leaf.open || latest.paused || !menu.hidden || upright() || document.hidden
+    if (!online || held || hidden || away.busy || blind() || snatched() || ghost || leaf.open || latest.paused || !menu.hidden || upright() || document.hidden
       || standStill(latest.stairs?.lift, latest.tick)) return { x: 0, z: 0, yaw };
     // Keys walk quietly (just under the running tilt of the joystick); Shift runs.
     const ku = pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft');
@@ -646,7 +651,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     clearTimeout(tipTimer);
     tipTimer = setTimeout(() => { tip.hidden = true; itemSays = false; }, ms);
   }
-  const taken = () => blind() || pollOpen || pad.open || sheetOpen || leaf.open || pc.open || held || ghost || !!hidden || announcer.open
+  const taken = () => blind() || snatched() || pollOpen || pad.open || sheetOpen || leaf.open || pc.open || held || ghost || !!hidden || announcer.open
     || standStill(latest.stairs?.lift, latest.tick);
   const whisper = (text: string) => {
     if (!online || taken()) return;
@@ -904,6 +909,10 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // Snapshots arrive at 20 Hz but two can land in one frame: cues compare consecutive ones, never skip any.
     // Not for snapshots handled long after they were sent (the page was frozen): old news.
     const late = lag(state.tick), grab = grabbed(latest, state, me), seen = grab.caught && late < 500;
+    // M-095
+    const filmed = snatch.on;
+    snatch.update(state, late / 1000);
+    if (snatch.on && !filmed) { reset(); voice.hush(); if (!desktop) sheet.close(); pad.close(); pc.close(); tip.hidden = true; omens.clear(); shades.clear(); blood.clear(); beating.cancel(); }
     // M-081. (His face may come before the blood.)
     if (!last) dark.update(state, me, roundNow(), { held: grab.held, at: seen ? roundNow() + (omens.bloody ? HIT.grab * 1000 : 0) : undefined, calm: !!state.calm || !!state.noScares, late: late / 1000 });
     const mine = state.players.find((p) => p.character === me)!;
@@ -1243,7 +1252,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // M-056: a ghost watches the TV's cameras: gone for the same moment.
     picture.style.opacity = ghost && darkRooms(state).includes(feeds[feed].id) ? '0' : '';
     // M-081: they wake up facing the door.
-    if (black && dark.waking) { yaw = toDoor(player); pitch = FLOOR.pitch; }
+    if (black && dark.waking) { yaw = dark.fell ? toFront(player, latest.closed) ?? yaw : toDoor(player); pitch = FLOOR.pitch; }
     // M-073: down onto a seat and up from it.
     if (!ghost) {
       const k = Math.min(1, (now - gaze.since) / SEAT.eyesMs), way = k * k * (3 - 2 * k);
@@ -1326,6 +1335,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     wool.dispose();
     blood.dispose();
     gloom.stop();
+    snatch.dispose();
     beating.cancel(); chase.dispose(); breeze.dispose();
     bunica.dispose();
     hisTv.dispose();

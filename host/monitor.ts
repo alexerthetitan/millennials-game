@@ -459,6 +459,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   let horror = first.act === 3;
   host.classList.toggle('horror', horror);
   if (redBlood(location.search)) { host.classList.add('redblood'); host.insertAdjacentHTML('beforeend', redFilter()); }
+  if (import.meta.env?.DEV) (globalThis as Record<string, unknown>).__takenStage = takenStage;
   return { update(state: Snapshot) {
     stats?.snapshot();
     latest = state;
@@ -549,6 +550,18 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
     startRound();
   }
 
+  // M-095, dev only: the people and the hall for tools/snatch, which films the snatch one picture at a time.
+  async function takenStage() {
+    const chosen = backend!, loan = world.borrow();
+    if (!loan || !cast) throw new Error('not ready');
+    chosen.renderer.setAnimationLoop(null);
+    filming = true;
+    resize();
+    for (const it of [snow, banner, inset, omens, shades, sign, announcer]) it.dispose();
+    const { createTaken } = await import('../tools/snatch/scene.ts');
+    const stage = createTaken({ scene: world.scene, camera: cameras[LIVING], loan, light: world.keyLight, people: cast.mourn() });
+    return { stage, canvas, draw: () => screenful(chosen) };
+  }
   /** M-037: the round is won: this wall's renderer, flat and Sebi become the win scene, full screen in `panel`. The
    *  wall itself is over and frees everything when the scene ends, fails or is stopped. */
   function film(panel: HTMLElement, who: readonly Character[], options: SceneOptions, onEnd: () => void, onFail: (t: number) => void) {

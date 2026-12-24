@@ -1,10 +1,12 @@
 // M-081: caught from 16 °C on, the picture goes on this player's own screen: black closes in over the blood, all of the walk is only
 // heard (darksound.ts), and the eyes open on the floor of Baia 2. The snapshots say what is black and until when; the clock only shapes
 // the edges. Picture and controls of this page alone: the server, the TV and the others know nothing of it. blood.ts draws it.
-import { EYE_HEIGHT, HZ, LOCKUP, type Character } from '../shared/constants.ts';
-import { doors, furniture, roomAt, type Point } from '../shared/level/apartment.ts';
+import { EYE_HEIGHT, HZ, LOCKUP, SNATCH, type Character } from '../shared/constants.ts';
+import { doors, frontDoor, furniture, roomAt, type Point } from '../shared/level/apartment.ts';
 import { blocked, distanceTo } from '../shared/level/motion.ts';
+import { clearLine } from '../shared/level/plush.ts';
 import type { Snapshot } from '../shared/protocol.ts';
+import { filmTime, snatching, steady } from '../shared/snatch/story.ts';
 
 /** Seconds. After the hit: `close`. After the door is locked: `after`; from then on (the eyes open) a look that fails (`peek`: up, down),
  *  `open`, and `rise` to their feet. `gone`: let go on the way. `calm`: in and out without all that. `quick`: they move by themselves. */
@@ -46,9 +48,16 @@ export function floorEye(at: Point): Point & { y: number } {
 const leaf = doors.find((door) => door.id === LOCKUP.room)!.box;
 /** The way to look to face its door. */
 export const toDoor = (at: Point) => Math.atan2(-(leaf.x + leaf.w / 2 - at.x), -(leaf.z + leaf.d / 2 - at.z));
+/** M-095: to the open front door, for whoever can see it from where they lie. */
+export function toFront(at: Point, shut: readonly string[]) {
+  const x = frontDoor.x + frontDoor.w / 2, z = frontDoor.z + frontDoor.d / 2;
+  return clearLine(at, { x, z }, shut) ? Math.atan2(at.x - x, at.z - z) : undefined;
+}
 
 export function createDark() {
   /** ms on the round's clock. `hit`: the catch (-Infinity: it was dark before this page saw it). */
+  /** `fell`: M-095, the snatch (its tick) that threw them down, not his hand. */
+  let fell: number | undefined;
   let hit: number | undefined, wake: number | undefined, left: { at: number; from: Look } | undefined, moved: number | undefined, soft = false;
   const seconds = (from: number, now: number) => (now - from) / 1000;
   function look(now: number): Look {
@@ -62,11 +71,18 @@ export function createDark() {
   }
   const over = (now: number) => left ? seconds(left.at, now) >= DARK.gone || !left.from.shut && !left.from.lid && !left.from.pull && !left.from.down && !left.from.veil
     : wake !== undefined && (soft ? seconds(wake, now) >= DARK.calm : seconds(wake, now) >= (moved === undefined ? DARK.rise[1] : Math.min(DARK.rise[1], moved + DARK.quick)));
-  function clear() { hit = wake = left = moved = undefined; }
+  function clear() { hit = wake = left = moved = fell = undefined; }
   return {
     /** With every snapshot. `held`, `caught`: grabbed() of blood.ts. `at`: when the blood hits, if this page saw the catch. `late`: seconds this snapshot is old. */
     update(state: Snapshot, me: Character, now: number, { held, at, calm, late = 0 }: { held: boolean; at?: number; calm: boolean; late?: number }) {
-      const mine = state.players.find((p) => p.character === me);
+      const mine = state.players.find((p) => p.character === me), taken = state.stairs?.taken;
+      // M-095: on the floor since the film; it ends, and their eyes open.
+      if (snatching(taken, state.tick) && taken!.cast.includes(me)) {
+        const at = now + (SNATCH.filmTicks / HZ - filmTime(taken!, state.tick) - late) * 1000;
+        if (fell !== taken!.tick) { clear(); fell = taken!.tick; hit = -Infinity; wake = at; soft = calm; }
+        else if (wake !== undefined) wake = steady(wake, at);
+        return;
+      }
       if (held) {
         if (hit === undefined || left || wake !== undefined) { clear(); hit = at ?? -Infinity; soft = calm; }
         return;
@@ -74,6 +90,7 @@ export function createDark() {
       if (hit === undefined) return;
       // His for good, or another screen: that one comes at once.
       if (!mine || mine.ghost || state.phase !== 'playing') { clear(); return; }
+      if (fell !== undefined) return;
       const inside = mine.locked === 'in' && !!state.lockup?.shut;
       if (wake === undefined && !left && inside) wake = now + (DARK.after - (state.tick - state.lockup!.since) / HZ - late) * 1000;
       else if (!left && !inside) left = { at: now, from: look(now) };
@@ -90,10 +107,12 @@ export function createDark() {
     get waking() { return hit !== undefined && wake !== undefined && !left; },
     move(now: number) { if (hit !== undefined && wake !== undefined && !left && !soft && !this.blind(now)) moved ??= seconds(wake, now); },
     /** Seconds since the hit, and until the eyes open (after it: below 0); undefined: no such thing. */
-    since(now: number) { return hit === undefined || left ? undefined : seconds(hit, now); },
+    since(now: number) { return hit === undefined || left || fell !== undefined && now < wake! ? undefined : seconds(fell === undefined ? hit : wake!, now); },
     until(now: number) { return wake === undefined || left ? undefined : -seconds(wake, now); },
     get on() { return hit !== undefined && !left; },
     get soft() { return soft; },
+    /** M-095: thrown down by him, where they stood. */
+    get fell() { return fell !== undefined; },
     /** No connection: they see again. */
     leave(now: number) { if (hit !== undefined) left ??= { at: now, from: look(now) }; },
   };
