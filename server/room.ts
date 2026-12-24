@@ -761,7 +761,7 @@ export class Room {
 
   private signature() {
     // M-027: furniture opened or shut, the living TV, a lure thrown or a build part going in count too.
-    const items = [[...this.items.open].join(), this.items.tvSince, this.items.things.filter((t) => t.thrownAt !== undefined).length,
+    const items = [[...this.items.open].join(), this.items.tvSince, this.items.sebiTv?.since, this.items.things.filter((t) => t.thrownAt !== undefined).length,
       [...this.items.builds.values()].map((b) => b.n).join()];
     return [this.closed, this.dark, this.windows, [...this.water.keys()], this.piles, this.red.found, this.red.thermostat, this.open,
       this.stat.on, ...items].join('|');
@@ -929,6 +929,13 @@ export class Room {
     if (kind === 'window') {
       const open = windowInReach(player.pose, this.windows);
       if (open) this.windows = this.windows.filter((room) => room !== open.room);
+      return;
+    }
+    // M-092: his own TV: he goes and watches it (lures()).
+    if (kind === 'tv') {
+      if (!aimed && !targetsInView(player.pose, player.input?.yaw ?? player.pose.yaw, this.scene(player)).some((o) => o.kind === 'tv')) return;
+      this.items.switchSebiTv(this.round.elapsed);
+      this.did(player, 'use');
       return;
     }
     // The power is cut from the flip on: switches do nothing in the horror act.
@@ -1858,11 +1865,14 @@ export class Room {
     }
     if (this.items.oldTv) list.push({ kind: 'tv', id: 'old', ...this.items.oldTv });
     if (this.items.tvSince !== undefined) list.push({ kind: 'tv', id: 'living', since: this.items.tvSince, ...tvStand() });
+    if (this.items.sebiTv) list.push({ kind: 'film', id: 'sebi', since: this.items.sebiTv.since, x: landmarks.anime.x, z: landmarks.anime.z });
     return list.sort((a, b) => a.since - b.since);
   }
 
   private fix(lure: Lure) {
     if (lure.kind === 'zara' || lure.kind === 'cupon' || lure.kind === 'tort' || lure.kind === 'dulceata') this.items.remove(Number(lure.id));
+    // M-092: off again, and no vote about it.
+    if (lure.kind === 'film') this.items.sebiTv = undefined;
     if (lure.kind === 'tv' && lure.id === 'old') this.items.oldTv = undefined;
     else if (lure.kind === 'tv') {
       this.items.tvSince = undefined;
@@ -2202,7 +2212,8 @@ export class Room {
   /** M-027, every tick: the fuse runs out, a barricade or a jam ends, Sebi walks into the window trap. */
   private itemsTick() {
     const now = this.round.elapsed;
-    this.items.sebiTv = this.round.act === 1;
+    // M-092: no power from the flip on (before it only the players turn it on).
+    if (this.round.act === 3) this.items.sebiTv = undefined;
     const fuse = this.items.fuse;
     if (fuse && now >= fuse.until) {
       // From the flip the power is out: every room goes dark again.

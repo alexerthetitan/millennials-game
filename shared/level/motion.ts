@@ -1,8 +1,8 @@
 import type { UseKind } from '../protocol.ts';
-import { EYE_HEIGHT, HEAT, HIDE, LECTURE, LURE, REDROOM, ROUND, STAIRS } from '../constants.ts';
+import { EYE_HEIGHT, HEAT, HIDE, ITEMS, LECTURE, LURE, REDROOM, ROUND, SEBI_TV, STAIRS } from '../constants.ts';
 import { ANOMALIES, TOP, VISITORS } from './stairs.ts';
 import { LIFT, LIFT_SCENE, talkPoint } from '../adita/story.ts';
-import { BALCONY, CLOTHES_FROM, DOOR_ROOMS, doors, FRONT_OPEN, NO_BALCONY, NO_DOORS, fromRed, frontDoor, landingWalls, onStairs, stairPoints, furniture, heaters, inRed, landmarks, mounts, RED, roomAt, rooms, taps, toRed, walls, windows,
+import { BALCONY, CLOTHES_FROM, DOOR_ROOMS, doors, FRONT_OPEN, NO_BALCONY, NO_DOORS, fromRed, frontDoor, landingWalls, onStairs, stairPoints, furniture, heaters, inRed, landmarks, mounts, RED, roomAt, rooms, SEBI_SCREEN, taps, toRed, walls, windows,
   type Point, type Rect, type RoomId } from './apartment.ts';
 import { inSweep, openLeaves } from './swing.ts';
 import { clues, redPoints, redSpots } from './red.ts';
@@ -249,6 +249,8 @@ export function fixturesInReach(pos: Point) {
 }
 // The kitchen's window is behind the table and the corner bench: 1.75 m from the nearest free floor.
 const WINDOW_REACH = 2.3;
+/** Sebi's dresser, under his TV. */
+const dresser = furniture.find((piece) => piece.id === CLOTHES_FROM)!;
 
 /** The open window of this room within reach (furniture stands under most windows, so the reach is generous). */
 export function windowInReach(pos: Point, open: readonly string[] = []) {
@@ -365,6 +367,8 @@ export function personInView<P extends Point>(pos: Point, yaw: number, people: r
 
 /** The heights of what hangs in the same place everywhere. */
 const SWITCH_BAND: Band = [1.16, 1.24], ON_WALL: Band = [1.3, 1.53], DOOR_BAND: Band = [0, 2.05], RADIATOR_BAND: Band = [.1, .8];
+/** M-092: Sebi's TV on his dresser. */
+const TV_BAND: Band = [.87, 1.6];
 
 // The USE target: the nearest usable object in front of the character, within reach and on this side of the
 // walls, ranked by how straight ahead it is, then by distance. The tilt (M-091) only changes the order, never what is in
@@ -456,6 +460,11 @@ export function targetsInView(pos: Point, yaw: number, scene: Scene = {}) {
     // M-080: the tub is two things: the taps at one end, the curtain at the other.
     const at = piece === tub ? onTub(AIM.tap) : { x: clamp(pos.x, b.x, b.x + b.w), z: clamp(pos.z, b.z, b.z + b.d) };
     consider(piece.id === CLOTHES_FROM ? 'clothes' : 'tap', piece.id, at.x, at.z, 0, undefined, [Math.min(.5, piece.height), piece.height + .3]);
+  }
+  // M-092: his TV, while there is power. From a step back: at the dresser itself its drawer and the clothes come first,
+  // unless the phone is tilted to the screen (M-091).
+  if ((scene.act ?? 1) < 3 && !stairs && !scene.carrying && roomAt(pos) === 'sebi' && Math.hypot(SEBI_SCREEN.x - pos.x, SEBI_SCREEN.z - pos.z) <= SEBI_TV.reach) {
+    consider('tv', 'sebi', SEBI_SCREEN.x, SEBI_SCREEN.z, distanceTo(pos, dresser.box) <= ITEMS.reach ? .35 : 0, undefined, TV_BAND);
   }
   if (scene.sebi && Math.hypot(scene.sebi.x - pos.x, scene.sebi.z - pos.z) <= LECTURE.talk && !throughWall(pos, { ...scene.sebi, w: 0, d: 0 })) {
     // Only when looking straight at him, and anything else in front wins: nobody asks for a lecture by accident
