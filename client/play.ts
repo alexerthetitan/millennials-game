@@ -1,6 +1,6 @@
 import { blurGuard } from './blur.ts';
 import { helpButton, helpSheet } from './help.ts';
-import { WebGLRenderer } from 'three';
+import { Vector3, WebGLRenderer } from 'three';
 import { COLORS, EYE_HEIGHT, ROUND, TICK_MS, type Character } from '../shared/constants.ts';
 import type { Connection } from '../shared/connection.ts';
 import { metrics } from '../shared/metrics.ts';
@@ -530,7 +530,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let yaw = self.yaw;
   let pitch = -.13;
   // M-074: the eye goes into the wardrobe or under the bed.
-  const away = createHideaway();
+  const away = createHideaway(), hisHead = new Vector3();
   let strafe = 0;
   let forward = 0;
   let lastX = 0;
@@ -1136,10 +1136,10 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     fabric(state, me, ghost || hidden ? undefined : { ...player, yaw, pitch }, now);
     // M-056: a ghost watches the TV's cameras: gone for the same moment.
     picture.style.opacity = ghost && darkRooms(state).includes(feeds[feed].id) ? '0' : '';
-    // His check of this very place: the head follows him to the crack.
+    // His check of this very place: the head follows his to the crack.
     const at = latest.sebi?.check, near = hidden && at && at.phase !== 'coming' && (at.spot === hidden || at.spot === 'red' && hidden.startsWith('red')) ? state.sebi : undefined;
     const den = away.frame(roundNow(), ghost ? undefined : hidden, world.nook, { x: player.x, y: EYE_HEIGHT, z: player.z, yaw, pitch },
-      { calm: !!latest.calm, held, gone: ghost, sebi: near && { x: near.x, z: near.z }, steady: omens.atCrack });
+      { calm: !!latest.calm, held, gone: ghost, sebi: near && (world.sebi?.headPoint(hisHead) ?? { x: near.x, z: near.z }), steady: omens.atCrack });
     world.hide(den.nook, den.cover, { spot: hidden, calm: !!latest.calm, shut: omens.slammed });
     if (ghost) {
       const { x, z, tx, tz } = feedView(feeds[feed], latest.act, !!latest.stairs);

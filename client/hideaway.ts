@@ -12,11 +12,12 @@ const smooth = MathUtils.smoothstep, clamp = MathUtils.clamp, mix = MathUtils.le
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 /** Where the head goes to have `at` in the crack: to the other side, by as much as there is room. */
-export function peek(nook: Nook, at: Point) {
+export function peek(nook: Nook, at: Point & { y?: number }) {
   const local = toNook(nook, at), left = local.side - nook.side, ahead = local.out - nook.out;
-  if (nook.kind === 'under') return { side: 0, turn: clamp(Math.atan2(left, Math.max(.05, ahead)), -LEAN.under, LEAN.under) };
+  if (nook.kind === 'under') return { side: 0, turn: clamp(Math.atan2(left, Math.max(.05, ahead)), -LEAN.under, LEAN.under), tilt: 0 };
   const side = clamp(-left * nook.gap / Math.max(.05, ahead - nook.gap), -nook.room, nook.room), most = nook.kind === 'cloth' ? LEAN.turn : .95;
-  return { side, turn: clamp(Math.atan2(left - side, Math.max(.05, ahead)) * .8, -most, most) };
+  return { side, turn: clamp(Math.atan2(left - side, Math.max(.05, ahead)) * .8, -most, most),
+    tilt: at.y === undefined ? 0 : clamp(Math.atan2(at.y - nook.eye, Math.max(.3, Math.hypot(left, ahead))), -.6, .25) };
 }
 
 export function createHideaway() {
@@ -46,7 +47,7 @@ export function createHideaway() {
     get spot() { return nook?.id; },
     /** `spot`: where the server says they are. `eyes`: the standing view. `sebi`: at the check of this very place. `steady`: a scare is at
      *  the crack, look straight at it. */
-    frame(now: number, spot: string | undefined, find: (id: string) => Nook | undefined, eyes: View, more: { calm?: boolean; held?: boolean; gone?: boolean; sebi?: Point; steady?: boolean }): { view: View; nook?: Nook; cover: number } {
+    frame(now: number, spot: string | undefined, find: (id: string) => Nook | undefined, eyes: View, more: { calm?: boolean; held?: boolean; gone?: boolean; sebi?: Point & { y?: number }; steady?: boolean }): { view: View; nook?: Nook; cover: number } {
       const dt = last ? (now - last) / 1000 : Infinity, cut = !!more.calm || dt > 1 || dt < 0;
       last = now;
       if (more.gone) { state = 'free'; nook = undefined; }
@@ -67,11 +68,11 @@ export function createHideaway() {
       const n = nook, t = (now - since) / 1000;
       // His check: the head goes to him by itself, until the player moves it.
       if (!!more.sebi !== checked) { checked = !!more.sebi; own = !checked; if (own) u = v = 0; }
-      const auto = more.steady ? { side: 0, turn: 0 } : !own && more.sebi ? peek(n, more.sebi) : undefined;
+      const auto = more.steady ? { side: 0, turn: 0, tilt: 0 } : !own && more.sebi ? peek(n, more.sebi) : undefined;
       const goal = auto ?? { side: n.kind === 'under' ? 0 : -u * LEAN.side, turn: u * (n.kind === 'under' ? LEAN.under : LEAN.turn) }, ease = 1 - Math.exp(-Math.min(.1, Math.max(0, dt)) * (more.steady ? 40 : 7));
       side += (goal.side - side) * ease;
       turn += (goal.turn - turn) * ease;
-      tilt += ((auto ? 0 : v * LEAN.tilt) - tilt) * ease;
+      tilt += ((auto ? auto.tilt : v * LEAN.tilt) - tilt) * ease;
       if (state === 'in') {
         const T = HIDING.into[n.kind], k = n.kind === 'under' ? { drop: smooth(t, .1, .8), move: smooth(t, .55, T), turn: smooth(t, .6, T) }
           : n.kind === 'doors' ? { move: smooth(t, .3, 1.3), drop: smooth(t, .3, 1.3), turn: smooth(t, .5, T) } : { move: smooth(t, .05, 1), drop: smooth(t, .05, 1), turn: smooth(t, .25, T) };
