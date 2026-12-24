@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import type { Character } from '../../shared/constants.ts';
 import { after } from './after.ts';
 import { DOOR, LINE, OPENING, partyPlaces, SEBI, splitPlaces, walkOrder } from './places.ts';
+import { WIDTH } from './bill.ts';
+import grip from './grip.json' with { type: 'json' };
 import { rnd, type SceneProps } from './props.ts';
 import { V, type Puppet } from './puppet.ts';
 import type { Wake } from './wake.ts';
@@ -12,6 +14,8 @@ import { AFTER, CREDITS_AT, LIGHTS_AT, LINES_AT, SHOTS } from './timeline.ts';
 
 const { clamp, lerp } = THREE.MathUtils;
 const PI = Math.PI;
+/** A hand at the sheet's edge, solved on his skin: where the hand is from there, and its fingers. */
+const GRIP = grip as unknown as Record<'Left' | 'Right', { hand: number[]; fingers: Record<string, number[]> }>;
 /** 0 before `a`, 1 after `b`, smooth between. */
 const ease = (a: number, b: number, t: number) => THREE.MathUtils.smoothstep(t, a, b);
 const mix = (a: THREE.Vector3, b: THREE.Vector3, k: number) => a.clone().lerp(b, k);
@@ -78,21 +82,30 @@ function look(s: Stage, from: THREE.Vector3, at: THREE.Vector3, fov: number) {
 const everyone = (s: Stage, f: (c: Puppet, i: number, who: Character) => void) =>
   LINE.forEach((who, i) => { const c = s.players.get(who); if (c) f(c, i, who); });
 
-/** Both of Sebi's hands on the sheet in front of his chest. `facing`: 0 he reads it, 0..1 it turns round, 1 to us. */
-function holdBill(s: Stage, distance: number, height: number, weight = 1, facing = 0) {
-  const { sebi, props: { bill } } = s;
-  sebi.reach('Left', [.17, height - .1, distance - .05], [.6, .7, -.1], weight);
-  sebi.reach('Right', [-.17, height - .1, distance - .05], [-.6, .7, -.1], weight);
+/** How he has the sheet: `tilt` back from upright (radians), its print to him or to us, and how much of each hand is on it.
+ *  `elbow`: which way they point, out and down from the sheet. */
+interface Holding { tilt?: number; shown?: boolean; left?: number; right?: number; stir?: number; elbow?: readonly [number, number] }
+/** The sheet in front of his chest, in both of Sebi's hands: the thumbs on his side, four fingers behind it. */
+function holdBill(s: Stage, distance: number, height: number, { tilt = Math.atan2(.32, .33), shown = false, left = 1, right = 1, stir = 0, elbow = [.8, .7] }: Holding = {}) {
+  // Between the folds, above the big number; shown to us, a little higher and from the side.
+  const edgeAt = shown ? .02 : -.012, rise = shown ? -.15 : .05;
+  const { sebi, props: { bill, bend } } = s;
+  // x his left, y up the sheet, z away from him.
+  const sheet = sebi.root.matrixWorld.clone()
+    .multiply(new THREE.Matrix4().makeRotationX(tilt).setPosition(0, height, distance));
   bill.scale.setScalar(1);
-  bill.position.copy(sebi.at(0, height, distance));
-  if (facing) {
-    bill.quaternion.copy(sebi.root.quaternion);
-    bill.rotateX(-.12);
-    return;
+  sheet.decompose(bill.position, bill.quaternion, V(0, 0, 0));
+  if (!shown) bill.rotateY(PI);
+  const on = { left: left > .5, right: right > .5 };
+  // Its left edge is in his right hand while he reads.
+  bend({ left: (shown ? on.right : on.left) ? edgeAt : undefined, right: (shown ? on.left : on.right) ? edgeAt : undefined }, 1, stir);
+  for (const [side, sign, weight] of [['Left', 1, left], ['Right', -1, right]] as const) {
+    const inward = V(-sign * Math.cos(rise), Math.sin(rise), 0), thumb = V(0, 0, -1);
+    const edge = new THREE.Matrix4().makeBasis(inward, thumb, inward.clone().cross(thumb)).setPosition(sign * WIDTH / 2, edgeAt, 0);
+    const { hand: [x, y, z, ...turn], fingers } = GRIP[side];
+    const hand = new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion(...(turn as [number, number, number, number])), V(1, 1, 1));
+    sebi.hold(side, sheet.clone().multiply(edge).multiply(hand), fingers, [sign * elbow[0], height - elbow[1], -.05], weight);
   }
-  // Its face to his eyes.
-  bill.up.set(0, 1, 0);
-  bill.lookAt(sebi.at(0, height + .32, 0));
 }
 
 /** Jumping on the beat with both arms up. `amount` 0..1 lets them stop. */
@@ -139,7 +152,8 @@ function jumping(s: Stage, t: number) {
   sebi.place(SEBI.x, SEBI.z, -.1);
   sebi.clip('Idle01', t - 3.2);
   s.face({ brows_up: .6 });
-  holdBill(s, .32, 1.28, ease(7.3, 8.1, t));
+  const take = ease(7, 7.8, t);
+  holdBill(s, .36, 1.2, { left: take, right: take });
   props.confetti.forEach((paper, i) => {
     const age = t - 2.9 - rnd(i, 3) * 2.6;
     if (age < 0 || age > 4.2) return;
@@ -161,7 +175,9 @@ function reading(s: Stage, t: number) {
   sebi.place(SEBI.x, SEBI.z, .1);
   sebi.clip('Idle01', (t - 3.2) * .7);
   const shock = ease(12.5, 12.9, t);
-  holdBill(s, .33, 1.32 + shock * Math.sin(t * 55) * .006);
+  holdBill(s, .36, 1.27 + shock * Math.sin(t * 55) * .003, { stir: Math.sin(t * 1.7) * .25 + shock * Math.sin(t * 47) * .6,
+    // Through his eyes the forearms come from below: their ends stay out of the picture.
+    elbow: t >= SHOTS.bill && t < SHOTS.shock ? [.5, .9] : undefined });
   sebi.turn('Neck', 9 * (1 - shock));
   sebi.turn('Head', 15 * (1 - shock) - 4 * shock);
   s.face({ ...s.mouth('D1', t - LINES_AT.D1), brows_up: .4 + .6 * shock, eyes_wide: shock, frown: shock * .7 });
@@ -212,7 +228,7 @@ function knees(s: Stage, t: number) {
   });
   kneel(s, .1, down, down, t);
   sebi.turn('Head', -16 * down);
-  holdBill(s, .36 + .1 * down, 1.3, 1, down > .3 ? 1 : 0);
+  holdBill(s, lerp(.36, .37, down), lerp(1.27, 1.3, down), { tilt: lerp(.77, -.12, down), shown: down > .3, stir: Math.sin(t * 17) * .4 * down });
   s.face({ viseme_D: .9 * down, frown: 1, brows_up: 1, eyes_wide: 1 - down, blink_L: down * .75, blink_R: down * .75 });
   const from = props.bill.position;
   props.euros.forEach((euro, i) => {
@@ -244,9 +260,9 @@ function share(s: Stage, t: number) {
     c.look(V(SEBI.x, 1.1, SEBI.z), 1 - ease(1.7, 2, u) * .3);
   });
   kneel(s, .75, 1, .6 * (1 - ease(1.2, 1.8, u)), t);
-  holdBill(s, .42, 1.22, 1, 1);
   // One hand wipes his eyes, then points round at everybody.
   const wipe = 1 - ease(1, 1.4, u), point = ease(1.6, 2, u) * (1 - ease(4.4, 4.9, u));
+  holdBill(s, .37, 1.22, { tilt: -.12, shown: true, right: 0, stir: Math.sin(t * 5) * .3 });
   sebi.reach('Right', [-.05 + Math.sin(t * 14) * .02, 1.5, .36], [-.7, 1, .3], wipe);
   sebi.reach('Right', [-.42 + Math.sin(u * 4) * .1, 1.42, .4], [-.8, .9, 0], point);
   sebi.turn('Head', -4 + Math.sin(t * 5) * 2, -14 * point);
@@ -279,7 +295,7 @@ function leaving(s: Stage, t: number) {
   kneel(s, .15, 1, 0, t);
   sebi.look(V(9.2, .3, 3.42), ease(1.5, 2.1, u));
   s.face({ brows_up: 1, eyes_wide: .4 });
-  holdBill(s, .42, 1.12);
+  holdBill(s, .4, 1.12);
   if (t < SHOTS.above) {
     const k = ease(0, 2.6, u);
     look(s, mix(V(10.9, 1.75, 1), V(11.15, 2.4, 1.35), k), mix(V(8.3, 1, 2.9), V(8.85, .35, 3.1), k), 52);
@@ -287,6 +303,7 @@ function leaving(s: Stage, t: number) {
   }
   const v = t - SHOTS.above, sway = 1 - ease(0, 1.5, v);
   bill.rotation.set(-PI / 2 + Math.sin(v * 5) * .5 * sway, Math.cos(v * 4) * .4 * sway, .12 + sway * 1.2, 'XYZ');
+  s.props.bend({}, .6, Math.sin(v * 9) * sway);
   bill.position.set(8.93 + Math.sin(v * 5) * .22 * sway, .33 + sway * 1.6, 3.27 + Math.cos(v * 4) * .12 * sway);
   zs.forEach((z, i) => {
     const since = v - 1.5 - i * .4;
