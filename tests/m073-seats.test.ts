@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { Computer } from '../server/pc.ts';
+import { route } from '../server/navigation.ts';
 import { Room } from '../server/room.ts';
 import type { Items } from '../server/items.ts';
 import { EJECT, HZ, PC, type Character } from '../shared/constants.ts';
@@ -57,6 +58,15 @@ test('the seats stand where their furniture does, each with free floor beside it
     assert.equal(!!seat.pull, seat.id === 'kitchenStoolSouth', seat.id);
   }
   assert.ok(!seats.some((s) => furniture.find((f) => f.id === s.piece)!.kind === 'bed'));
+});
+
+test('getting up is never into a gap without a way out', () => {
+  for (const seat of seats) {
+    const up = standUp(seat, seat, [], []);
+    assert.ok(route(up, { x: 6, z: 9 }).length, seat.id);
+    // And beside a friend who took that spot.
+    assert.ok(route(standUp(seat, seat, [up], []), { x: 6, z: 9 }).length, seat.id);
+  }
 });
 
 test('a moved chair takes its seat along, turned with it; a hidden one has none', () => {
