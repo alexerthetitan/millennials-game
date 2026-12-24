@@ -1,6 +1,7 @@
 import type { Snapshot } from '../shared/protocol.ts';
 import { avatar } from '../shared/lobby.ts';
-import { notebook, poll, recap as text, ro } from '../shared/strings.ro.ts';
+import { notebook, playerVoice, poll, recap as text, ro } from '../shared/strings.ro.ts';
+import { PLAYER_LINES } from '../shared/player-lines.ts';
 import { starRow } from '../shared/levels.ts';
 import type { Moment } from './recorder.ts';
 
@@ -19,7 +20,8 @@ export function showRecap(root: HTMLElement, state: Snapshot, moments: Moment[],
     <div class="moments"></div>
     <ul class="titles">${view.titles.map((t) => `<li>${avatar(t.character)}<div><small>${text.titles[t.key]}</small>
       <strong>${ro.characters[t.character]}</strong><span>${t.key === 'survivor' ? text.detail.survivor() : text.detail[t.key](t.n ?? 0)}</span></div></li>`).join('')}</ul>
-    ${pages ? `<p class="pages"><span>${notebook.recap(pages.found, pages.total)}</span>${pages.found >= pages.total ? `<strong>${notebook.right}</strong>` : ''}</p>` : ''}`;
+    ${pages ? `<p class="pages"><span>${notebook.recap(pages.found, pages.total)}</span>${pages.found >= pages.total ? `<strong>${notebook.right}</strong>` : ''}</p>` : ''}
+    ${view.outro && playerVoice[view.outro] ? `<p class="outro">${ro.characters[PLAYER_LINES[view.outro].who]}: ${playerVoice[view.outro]}</p>` : ''}`;
   const row = section.querySelector('.moments')!;
   for (const moment of moments) {
     const card = document.createElement('figure');

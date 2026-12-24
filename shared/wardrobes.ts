@@ -6,7 +6,7 @@ import { ajar, DOORED, HIDING, nookOf, toNook, WIDE, type Nook } from './level/h
 import { RADIUS } from './level/motion.ts';
 import type { Snapshot } from './protocol.ts';
 
-interface Leaf { pivot: THREE.Group; sign: 1 | -1; width: number; hinge: number; angle: number }
+interface Leaf { pivot: THREE.Group; inside: THREE.Mesh; sign: 1 | -1; width: number; hinge: number; angle: number }
 interface Wardrobe {
   nook: Nook; leaves: Leaf[]; plane: number; lining: THREE.Group; cell: THREE.Group; paint: THREE.MeshBasicMaterial[];
   /** 0 shut, 1 ajar, 2 wide. */
@@ -64,7 +64,7 @@ export function createWardrobes(root: THREE.Object3D) {
       inside.position.set(-sign * width / 2, (box.max.y + box.min.y) / 2, -.003);
       pivot.add(inside);
       paint.push(inside.material);
-      return { pivot, sign, width, hinge, angle: 0 };
+      return { pivot, inside, sign, width, hinge, angle: 0 };
     });
     // Seen from the room while they are open: the back, and a few things on the rail with a little light on them.
     const lining = new THREE.Group(), h = top - low, dark = wood.map((c) => c * .55);
@@ -107,6 +107,7 @@ export function createWardrobes(root: THREE.Object3D) {
       if (dt >= 0 && angle > leaf.angle) angle = Math.min(angle, leaf.angle + dt * WIDE / HIDING.burst);
       leaf.angle = angle;
       leaf.pivot.rotation.y = leaf.sign * angle;
+      leaf.inside.visible = angle > 0;
     }
     w.lining.visible = w.v > 0;
     // prepare() showed it: only the eye inside sees it (inside()).
@@ -146,7 +147,7 @@ export function createWardrobes(root: THREE.Object3D) {
     nook: (id: string) => list.find((w) => w.nook.id === id)?.nook,
     /** The own phone's eye is inside this one. */
     inside(id: string | undefined) { for (const w of list) { w.cell.visible = w.nook.id === id; if (w.cell.visible) w.lining.visible = false; } },
-    prepare() { for (const w of list) w.lining.visible = w.cell.visible = true; },
+    prepare() { for (const w of list) { w.lining.visible = w.cell.visible = true; for (const leaf of w.leaves) leaf.inside.visible = true; } },
     /** Everybody is out and the doors stand shut (the win scene). */
     still() { for (const w of list) { w.v = 0; w.mode = 'shut'; w.who = undefined; w.cell.visible = false; for (const leaf of w.leaves) leaf.angle = 0; pose(w, [], -1); } },
   };

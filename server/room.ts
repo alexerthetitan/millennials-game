@@ -12,6 +12,7 @@ import { Director, watched } from './horror.ts';
 import { Drunk } from './adita.ts';
 import { Scares, type Force, type ScareStage } from './scares.ts';
 import { Shades } from './shades.ts';
+import { Chatter } from './chatter.ts';
 import { Plushes } from './plush.ts';
 import { hitAt, LIFT, LIFT_CLEAR, offWay, placeOn, standStill, type LiftView } from '../shared/adita/story.ts';
 import { lineSeconds } from '../shared/voice-lines.ts';
@@ -21,7 +22,7 @@ import { barred, busy, CLIP_TICKS, HIT_TICKS, maySlap, slapSide } from '../share
 import { MODES, modeById, type Mode } from '../shared/modes.ts';
 import { digitSpot } from '../shared/level/digits.ts';
 import { allTargets, BLEED_ROOM, buildPoint, canChain, containerById, containers, FINDS, fits, fusePoint, placeOf, TRAP_ROOM, type BuildId, type ItemKind } from '../shared/level/items.ts';
-import { CHARACTERS, CHECK, degreeTicksFor, GHOST, HABIT, HEAT, HIDE, HZ, ITEMS, LOADING_MS, LOCKUP, LURE, NOTEBOOK, PUZZLE, REDROOM, RESERVE_MS, RUN, SEARCH, SLAP, SNATCH, LAST, STAIRS, STARS, WALK_SPEED, type Character } from '../shared/constants.ts';
+import { CHARACTERS, CHATTER, CHECK, degreeTicksFor, GHOST, HABIT, HEAT, HIDE, HZ, ITEMS, LOADING_MS, LOCKUP, LURE, NOTEBOOK, PUZZLE, REDROOM, RESERVE_MS, RUN, SEARCH, SLAP, SNATCH, LAST, STAIRS, STARS, WALK_SPEED, type Character } from '../shared/constants.ts';
 import { frontDoor, CLOTHES_FROM, DOOR_ROOMS, doors, FRONT_OPEN, furniture, heaters, inRed, LANDING, landmarks, mountPoint, NO_DOORS, onStairs, RED, roomAt, rooms, spawns, stairPoints, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { inSweep, openLeaves, SWING_MS } from '../shared/level/swing.ts';
 import { approach, blocked, canHide, freeNear, distanceTo, doorsInReach, exitSpot, fixturesInReach, move, nearby, pieceRoom, pastBalcony, RADIUS, stepAside, targetsInView, throughWall,
@@ -151,6 +152,10 @@ export class Room {
   private bait = new Map<string, number>();
   /** Sounds of this tick that Sebi may walk toward. */
   private noises: Noise[] = [];
+  /** M-085: what the players say aloud, how many of the round's scares they have heard of, and the round's last word. */
+  chatter = new Chatter();
+  private startled = 0;
+  private outro?: string;
   private knock?: { room: string; tick: number };
   /** The red door, from the flip on. `alarm`: a wrong USE in the red room, Sebi comes to look at once. */
   private red: RedState & { alarm: boolean } = { thermostat: 'wall', drawn: [], found: [], opened: false, alarm: false, wrong: 0 };
@@ -446,6 +451,9 @@ export class Room {
     this.climb = undefined;
     this.freshPlaces();
     this.scares = new Scares(this.scares);
+    this.chatter = new Chatter();
+    this.startled = 0;
+    this.outro = undefined;
     this.shades = new Shades(this.shades);
     for (const session of this.sessions.values()) {
       session.input = undefined;
@@ -596,6 +604,12 @@ export class Room {
   /** M-067: for the picture only. */
   private did(player: Session, what: ActKind, won = false) {
     player.act = { do: what, tick: this.round.elapsed, ...(won ? { won: true as const } : {}) };
+    if (won) this.worked(player);
+  }
+
+  /** M-085: it worked, or it did not: they may have a word on it. */
+  private worked(player: Session, moment: 'works' | 'zara' | 'fails' = 'works') {
+    if (player.character) this.chatter.note(moment, this.round.elapsed, { who: player.character, after: HZ, wait: moment === 'fails' ? 0 : CHATTER.waitTicks });
   }
 
   /** Runs what the player did; Sebi notices a prank only if something actually changed in front of him. */
@@ -757,7 +771,7 @@ export class Room {
     // M-026: a tap switches the heating back on (once Sebi's tape is off: that is a hold, see valves()). A radiator's
     // valve is a hold too.
     if (kind === 'thermostat') {
-      if (this.mounted && !this.stat.tape && !this.stat.on && (!id || id === this.stat.room)) { this.stat.on = true; this.did(player, 'use'); }
+      if (this.mounted && !this.stat.tape && !this.stat.on && (!id || id === this.stat.room)) { this.stat.on = true; this.did(player, 'use'); this.chatter.note('T4', this.round.elapsed, { near: player.pose, except: player.character!, after: HZ, wait: HZ }); }
       return;
     }
     // The keypad is the phone's own; the code comes through unlock().
@@ -965,7 +979,7 @@ export class Room {
       this.cleared = true;
       this.sebi?.concede(this.round.elapsed);
     }
-    if (this.phase !== 'playing') return;
+    if (this.phase !== 'playing') { this.lastWord(); return; }
     const rooted = !!this.climb && standStill(this.climb.lift, this.round.elapsed);
     for (const player of this.sessions.values()) {
       player.moved = 0;
@@ -1072,6 +1086,33 @@ export class Room {
     // Last of all: everybody stands where the screens will show them.
     this.stalk();
     this.slapping();
+    this.chat();
+    if (this.phase === 'lost') this.lastWord();
+  }
+
+  /** M-085: the players' own voices. Nothing in the round goes by what they say. */
+  private chat() {
+    const now = this.round.elapsed, sebi = this.sebi, act = this.round.act, frozen = sebi?.frozen();
+    if (!sebi || this.phase !== 'playing') return;
+    const he = sebi.snapshot();
+    // A scare on somebody's own screen: after its sound.
+    for (const { who, id } of this.scares.hits.slice(this.startled)) {
+      if (who && id !== 'caught') this.chatter.note('scared', now, { who, after: 2 * HZ, wait: 2 * HZ });
+    }
+    this.startled = this.scares.hits.length;
+    this.chatter.tick({
+      now, act, temperature: this.round.temperature, heating: this.round.heating, closed: this.closed,
+      living: [...this.sessions.values()].filter((s) => s.character && !s.ghost && this.participants.has(s.character)).map((s) => ({
+        who: s.character!, x: s.pose.x, z: s.pose.z, yaw: s.pose.yaw, connected: !!s.socket, hidden: !!s.hidden, busy: !!s.page?.open,
+        ...(s.character === frozen ? { held: sebi.lecture ? 'lecture' as const : sebi.slapping ? 'slap' as const : 'ear' as const } : {}) })),
+      ...(he.away ? {} : { sebi: { x: he.x, z: he.z, hunting: sebi.hunting, easy: sebi.easy, chasing: sebi.chasing, heading: he.heading } }),
+      talking: sebi.talking || !!this.climb?.adita.view(now)?.line,
+      hush: this.atLift || this.scares.brewing || sebi.staring || sebi.aloft || !!this.climb && standStill(this.climb.lift, now),
+    });
+  }
+  private lastWord() {
+    this.outro = this.chatter.outro(this.phase === 'won', [...this.sessions.values()].filter((s) => s.character && s.socket && this.participants.has(s.character))
+      .map((s) => ({ who: s.character!, ghost: !!s.ghost })));
   }
 
   /** M-056: the plush animals' tick. */
@@ -1138,6 +1179,7 @@ export class Room {
       else {
         // Not a difference (or one already used): the noise brings Sebi to the door.
         this.red.alarm = true;
+        this.worked(player, 'fails');
         this.red.wrong = (this.red.wrong ?? 0) + 1;
         this.noises.push({ kind: 'clue', loud: true, ...redPoints.hall });
       }
@@ -1154,6 +1196,7 @@ export class Room {
       this.red.thermostat = 'hung';
       // Back on Sebi's wall, switched on and free of tape.
       this.stat = { ...this.stat, room: 'sebi', on: true, tape: 0, carried: false };
+      this.worked(player);
     }
   }
 
@@ -1669,6 +1712,7 @@ export class Room {
     if (lure.kind === 'water') this.water.delete(lure.id);
     if (lure.kind === 'radiator') {
       this.open = this.open.filter((room) => room !== lure.id);
+      this.chatter.note('T2', this.round.elapsed, { near: lure, wait: CHATTER.longWaitTicks });
       this.openedAt.delete(lure.id as RoomId);
       this.blame('radiator', lure.id, this.openedBy.get(lure.id as RoomId));
     }
@@ -1826,6 +1870,7 @@ export class Room {
       this.items.clank = { ...at, tick: now };
       this.noises.push({ kind: 'clank', range: ITEMS.clankRange, ...at });
       hints.no(player.character!);
+      this.worked(player, 'fails');
       return;
     }
     items.splice(slot!, 1);
@@ -1887,6 +1932,7 @@ export class Room {
     // M-054: the one thing USE does while he holds them by the ear: the rolling pin.
     if (kind === 'facalet' && request.kind === 'item' && this.sebi?.hit(player.character)) {
       used();
+      this.worked(player);
       this.items.hit = { x: pose.x, z: pose.z, tick: now };
       return;
     }
@@ -1900,7 +1946,7 @@ export class Room {
     // M-054: nothing to do with it here: this phone's line says so.
     const not = (line?: string) => {
       const hints = (player.hints ??= new Hints());
-      if (line && hints.fresh(kind, 'here', now)) hints.say(line);
+      if (line && hints.fresh(kind, 'here', now)) { hints.say(line); this.worked(player, 'fails'); }
     };
     const { notHere, onFloor, away } = itemHints, sebi = this.sebi?.snapshot();
     if (kind === 'lanterna') return not(notHere.lanterna);
@@ -1908,7 +1954,7 @@ export class Room {
       // Handed over, not through a wall (review M-027).
       if (!sebi || inRed(pose) || inRed(sebi) || Math.hypot(sebi.x - pose.x, sebi.z - pose.z) > ITEMS.giveReach
         || roomAt(sebi) !== roomAt(pose) && throughWall(pose, { x: sebi.x, z: sebi.z, w: 0, d: 0 })) return not(notHere.ceai);
-      if (this.sebi!.offerTea(now)) used();
+      if (this.sebi!.offerTea(now)) { used(); this.worked(player); }
       else not(itemHints.busy);
       return;
     }
@@ -1916,7 +1962,7 @@ export class Room {
     if ((FINDS as readonly string[]).includes(kind)) {
       if (inRed(pose) || this.climb?.floor === TOP) return not(away);
       if (kind === 'spray') {
-        if (this.sprayed(player)) used(); else not(notHere.spray);
+        if (this.sprayed(player)) { used(); this.worked(player); } else not(notHere.spray);
       } else if (kind === 'facalet' || kind === 'lant') not(notHere[kind]);
       else {
         used();
@@ -1931,10 +1977,10 @@ export class Room {
     // M-032: on the climb only what helps right there works; the rest is for home.
     if (inRed(pose) || !atHome(this.climb?.floor, pose)) return not(onFloor[kind] ?? away);
     if (kind === 'papuci') { used(); player.quietUntil = now + STAIRS.quietTicks; return; }
-    if (kind === 'boiler') { if (this.round.boost()) { used(); this.sebi?.boiler(); } else not(notHere.boiler); return; }
+    if (kind === 'boiler') { if (this.round.boost()) { used(); this.sebi?.boiler(); this.worked(player); } else not(notHere.boiler); return; }
     const at = this.ahead(pose, request.yaw);
     if (kind === 'bunica') { if (!this.items.oldTv) { used(); this.items.oldTv = { ...at, since: now }; this.did(player, 'put'); } else not(notHere.bunica); return; }
-    if (kind === 'zara' || kind === 'cupon') { used(); this.items.put(kind, at, now, true); this.did(player, 'put'); return; }
+    if (kind === 'zara' || kind === 'cupon') { used(); this.items.put(kind, at, now, true); this.did(player, 'put'); this.worked(player, player.character === 'klax' ? 'zara' : 'works'); return; }
     if (kind === 'haine') {
       used();
       this.did(player, 'put');
@@ -1954,6 +2000,7 @@ export class Room {
       used();
       this.items.spent.add('siguranta');
       this.did(player, 'use');
+      this.worked(player);
       this.items.fuse = { until: now + ITEMS.fuseTicks, dark: [...this.dark] as RoomId[], lit: [] };
       this.dark = [];
       this.sebi?.stun(ITEMS.stunTicks);
@@ -1999,6 +2046,7 @@ export class Room {
       // Before it, the rooms that were dark then and are still not lit by hand since (a switch used meanwhile wins).
       this.dark = this.round.act === 3 ? rooms.map((room) => room.id) : [...new Set([...fuse.dark.filter((r) => !fuse.lit.includes(r)), ...this.dark])];
       this.items.fuse = undefined;
+      this.chatter.note('T6', now, { after: HZ, wait: 3 * HZ });
     }
     for (const id of ['barricade', 'jam'] as const) {
       const b = this.items.builds.get(id)!;
@@ -2038,6 +2086,8 @@ export class Room {
 
   /** 16 °C: the power goes (every room dark, switches dead), Sebi stares into the camera, every screen gets the static. */
   private flip() {
+    // M-085: once his stare is over.
+    this.chatter.note('T6', this.round.elapsed, { after: HZ, wait: 12 * HZ });
     this.dark = rooms.map((room) => room.id);
     this.items.unjam();
     this.items.unlock(RED.door);
@@ -2174,7 +2224,7 @@ export class Room {
       const last = living.length === 1 ? living[0] : !living.length ? this.ghosts[this.ghosts.length - 1] : undefined;
       if (last) titles.push({ key: 'survivor', character: last });
     }
-    return { seconds: Math.round(this.round.elapsed / HZ), titles, ghosts: [...this.ghosts], ...(this.phase === 'won' ? { stars: this.stars() } : {}) };
+    return { seconds: Math.round(this.round.elapsed / HZ), titles, ...(this.outro ? { outro: this.outro } : {}), ghosts: [...this.ghosts], ...(this.phase === 'won' ? { stars: this.stars() } : {}) };
   }
 
   /** A phone's answer to the lecture on its screen. */
@@ -2216,6 +2266,7 @@ export class Room {
       ...(this.phase === 'playing' && this.ballot.busy ? { vote: this.ballot.view(this.round.elapsed) } : {}),
       ...(this.phase === 'playing' ? { advice: this.adviceView(), ...(this.lockup?.active ? { lockup: this.lockup.view() } : {}) } : {}),
       ...(this.phase === 'playing' && this.slaps.length ? { slaps: this.slaps.map((slap) => ({ ...slap })) } : {}),
+      ...(this.phase === 'playing' && this.chatter.view() ? { chats: this.chatter.view() } : {}),
       ...(this.phase === 'won' || this.phase === 'lost' ? { recap: this.recap() } : {}),
       ...(['playing', 'won', 'lost'].includes(this.phase) ? { pages: this.notebook.view() } : {}),
     };

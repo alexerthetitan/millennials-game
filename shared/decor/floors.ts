@@ -1,11 +1,11 @@
 // M-050, Xer's floors: the same flat, changed. Floor 1 as a six-year-old would want it, floor 2 as Bunica has it after
 // forty years, floor 3 after one body and one trail. Metres, the flat's own coordinates.
 import * as THREE from 'three';
-import { furniture, type RoomId } from '../level/apartment.ts';
+import { furniture, type Point, type RoomId } from '../level/apartment.ts';
 import { unicornSpot } from '../level/plush.ts';
 import type { Dresser, GorePiece, Hands, Lamp } from './dresser.ts';
 import { crochet, oilcloth, throwCloth, type PictureId, type StainId } from './pictures.ts';
-import { basin, bunting, glassFish, horn, jar, laundry, pillows, plushUnicorn, sewingMachine, yarn, type Part } from './shapes.ts';
+import { basin, bunting, horn, jar, laundry, pillows, plushUnicorn, sewingMachine, yarn, type Part } from './shapes.ts';
 import { cropped, loose, tiled, type V } from './surface.ts';
 
 const UP: V = [0, 1, 0], EAST: V = [1, 0, 0], WEST: V = [-1, 0, 0], SOUTH: V = [0, 0, 1];
@@ -96,9 +96,7 @@ export function bunica(dresser: Dresser, texture: (id: PictureId) => THREE.Textu
   f.lay('living', /^floor_/, texture('persian'), { at: [rug.x, 0, rug.z + .25], normal: UP, w: 2.8, h: 1.89, off: .034, light: OPEN_FLOOR.at }, { color: '#d9cdc6', roughness: .95 }, 0);
   f.lay('living', /^paint_living$/, texture('serai'), { at: [sofa.x - .1, 1.72, .08], normal: SOUTH, w: 1.65, h: 1.108, off: .02 }, { roughness: .95 });
   f.swap('living', /^liv_sofa_fabric$/, { map: drawn(throwCloth()) }, (mesh) => tiled(mesh, .72, .72));
-  const fish = onTop(f, 'living', [tv.x + .35, tv.y, tv.z], /^liv_truffle$/);
-  f.doily('living', texture('doily'), fish.at, .36, fish.from);
-  f.put('living', fish.at, glassFish(), fish);
+  noScreens(f, tv, piece('livingDesk'));
   // Kitchen: oilcloth, brown fronts, pickles on the cupboards and the table.
   f.lay('kitchen', /^kit_table_wood$/, drawn(oilcloth()), { at: [table.x, table.y, table.z], normal: UP, w: table.w + .02, h: table.d + .02, deep: .03, off: .006, part: [0, 0, 2.6, 1.8] }, { roughness: .45 }, 0);
   f.swap('kitchen', FRONTS, { map: null, color: '#8a6238' });
@@ -130,6 +128,24 @@ export function bunica(dresser: Dresser, texture: (id: PictureId) => THREE.Textu
   f.swap('bath', /^bath_mat_grey$/, { map: null, color: '#8c4a3c' });
   f.swap('bath2', /^bath2_seat_cream$/, { map: drawn(crochet()) }, (mesh) => tiled(mesh, .2, .2));
 }
+
+/** M-087: no flat television and no computer up here (her own things: granny/parlour.ts). Their shadows stay in the bake: the
+ *  same wall lies over them, in the light beside them. */
+function noScreens(f: Hands, tv: Point, desk: Point) {
+  const box = (at: Point, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) => new THREE.Box3(new THREE.Vector3(at.x + x0, y0, at.z + z0), new THREE.Vector3(at.x + x1, y1, at.z + z1));
+  f.without('living', /^(liv_black_plastic|liv_steel|liv_graphite|kit_black_glass|liv_ac_vent|liv_keycap)$/, [
+    // The television; what stands on the desk (the keyboard's mat lies at .75); the computer under it, not the desk's own drawers.
+    { box: box(tv, -.56, .465, -.085, .49, 1.15, .1), mesh: NOT_OPEN }, { box: box(desk, -.755, .74, -.424, .735, 1.3, .296), mesh: NOT_OPEN },
+    { box: box(desk, .085, .03, -.324, .735, .752, .296), mesh: /^batch/ }]);
+  const x = tv.x - .06, wall = tv.z + .195;
+  f.lay('living', /^paint_living_accent$/, 'own', { at: [x, .87, wall], normal: [0, 0, -1], w: 1.5, h: .84, off: .004, light: [x - 1, 1.05, wall] });
+  // The light changes along this wall: a strip at a time. `gain` keeps it apart from the blue wall's piece (one pile, one paint).
+  for (let i = 0; i < 11; i++) {
+    const at = desk.x - .545 + i * .07;
+    f.lay('living', /^paint_living$/, 'own', { at: [at, .925, .08], normal: SOUTH, w: .07, h: .37, off: .004, light: [at, 1.15, .08] }, { gain: .93 });
+  }
+}
+const NOT_OPEN = /^(?!.*open_drawer)/;
 
 // ── Floor 3: from the sofa through the hall into the bathtub ──────────────────────────────────────────────────────────
 export interface Mark { room: RoomId; id: StainId; on: RegExp; at: V; normal: V; size: number; turn?: number; deep?: number }

@@ -7,6 +7,7 @@ import { heaters, RED, roomAt } from '../shared/level/apartment.ts';
 import { redObjective } from '../shared/highlight.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 import { feeds, roomOccupants, timer, two } from './cameras.ts';
+import { createCaptions } from './chat.ts';
 import { lost } from './focus.ts';
 import { floorName } from './floorsign.ts';
 import { FACES } from '../shared/lobby.ts';
@@ -22,6 +23,7 @@ const drip = new Path2D('M2 0h22c-3 1-4 3-4 7 0 3-1 4-2 4s-2-1-2-4-1-4-3-4-3 3-3
 
 export function createOverlay(canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext('2d')!;
+  const captions = createCaptions();
   let previous = '';
   // M-035: Nunito on glass, blue in acts 1 and 2, dark red in act 3 (`night`). The canvas cannot blur what is under it,
   // so the middle tile has a still, blurred when it was made.
@@ -398,6 +400,8 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     // M-026: in an act 3 hunt the cameras lose him; no caption on a feed either (it would give his room away: the
     // phones still hear him, positioned).
     const speaking = npc && state.tick < captionUntil && !lost(state) ? roomAt(npc) : undefined;
+    // M-085: what the players say, under the camera that shows them. Sebi and Adiță come first.
+    const chat = captions(state);
     const lift = state.stairs?.lift?.from, drunk = lift === undefined ? state.stairs?.adita?.line : liftLine((state.tick - lift) / HZ);
     drunkSaid = drunk ? adita.lines[drunk.id] ?? '' : '';
     const mistake = state.stairs?.mistake;
@@ -411,15 +415,16 @@ export function createOverlay(canvas: HTMLCanvasElement) {
       debug && npc?.seen.length, ...roster, [...hiding].join(), [...away].join(), state.windows.join(), npc?.left, state.knock && state.tick - state.knock.tick < 2 * HZ && state.knock.tick,
       speaking && said, state.act, state.red?.thermostat, state.red?.found.length,
       state.heat?.open.join(), JSON.stringify(state.heat?.thermostat), state.heat?.thermostat.shown && state.tick % 10 < 6,
-      state.players.find((p) => p.carrying === 'thermostat')?.character, JSON.stringify(state.stairs && { ...state.stairs, plush: undefined }), npc?.away, npc?.sweep, wide, drunkSaid].join('|');
+      state.players.find((p) => p.carrying === 'thermostat')?.character, JSON.stringify(state.stairs && { ...state.stairs, plush: undefined }), npc?.away, npc?.sweep, wide, drunkSaid, JSON.stringify(chat)].join('|');
     if (key === previous) return;
     previous = key;
     night = state.act === 3;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     const scale = Math.min(canvas.width / 1920, canvas.height / 1080);
     if (wide) {
-      if (!drunkSaid) return;
-      const middle = canvas.width / scale / 2, foot = canvas.height / scale - 90, line = adita.name + ': ' + drunkSaid;
+      const spoken = drunkSaid ? adita.name + ': ' + drunkSaid : chat.find((one) => one.room === RED.door)?.text;
+      if (!spoken) return;
+      const middle = canvas.width / scale / 2, foot = canvas.height / scale - 90, line = spoken;
       ctx.save();
       ctx.scale(scale, scale);
       ctx.font = face(42);
@@ -482,7 +487,7 @@ export function createOverlay(canvas: HTMLCanvasElement) {
         pill(w / 2 - 120, h / 2 - 34, 240, 68, '#07101ad9', 14);
         text(monitor.knock, w / 2, h / 2, 40, '#ffd658', 'center');
       }
-      const said = speaking === id && caption ? ro.sebi + ': ' + caption : landing && drunkSaid ? adita.name + ': ' + drunkSaid : slip?.room === id ? slip.text : '';
+      const said = speaking === id && caption ? ro.sebi + ': ' + caption : landing && drunkSaid ? adita.name + ': ' + drunkSaid : slip?.room === id ? slip.text : chat.find((one) => one.room === id)?.text ?? '';
       if (said) {
         ctx.font = face(22);
         const lines = wrap(said, w - 80);

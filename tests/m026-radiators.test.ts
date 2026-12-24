@@ -64,7 +64,7 @@ test('he walks to a radiator he sees open, closes it in 2 s and says the first r
 });
 
 test('lines escalate through the pool: R5, R1, R3, R2, R4, then round again', () => {
-  assert.deepEqual([...RADIATOR_LINES], ['R5', 'R1', 'R3', 'R2', 'R4']);
+  assert.deepEqual([...RADIATOR_LINES], ['R5', 'R1', 'R3', 'R2', 'R4', 'N11', 'N10', 'N12']);
 });
 
 test('an unseen fresh radiator stays open; after 45 s he comes for it from anywhere', () => {
