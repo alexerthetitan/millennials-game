@@ -334,13 +334,13 @@ const SMALL: ReadonlySet<UseKind> = new Set(['light', 'pick', 'page', 'thermosta
 /** `within`: this near to the middle a small thing goes before a door, unless the door is the one looked at: `times` nearer to the
  *  middle. (Measured over all rooms, logs/m091/measure.ts.) `sure`: with the dot on the small thing itself, always. */
 const SMALL_FIRST = { within: 25 * Math.PI / 180, times: 3, sure: 8 * Math.PI / 180 };
-/** Best first. With an item in the hand a door still goes before its switch, or USE would throw the item; with Sebi after them
+/** Best first. With an item in the hand a door still goes before its switch or the thermostat, or USE would throw the item; with Sebi after them
  *  nothing small gets in the way of a door. */
 export function bestFirst(all: Target[], { selected: picked, chased }: Pick<Scene, 'selected' | 'chased'>): Target[] {
   const inFront = chased ? [] : all.filter((t) => t.kind === 'door' || t.kind === 'red');
   for (const small of inFront.length ? all : []) {
     // The thermostat that only says that it works is nothing to use.
-    if (!SMALL.has(small.kind) || small.idle || picked && small.kind === 'light' || small.off === undefined || small.off > SMALL_FIRST.within) continue;
+    if (!SMALL.has(small.kind) || small.idle || picked && (small.kind === 'light' || small.kind === 'thermostat') || small.off === undefined || small.off > SMALL_FIRST.within) continue;
     for (const door of inFront) {
       if (small.off < SMALL_FIRST.times * (door.off ?? 0) || (small.aside ?? Infinity) < SMALL_FIRST.sure) small.score = Math.min(small.score, door.score - 1e-6);
     }

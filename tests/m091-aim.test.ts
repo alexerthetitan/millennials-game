@@ -1,6 +1,7 @@
 // M-091: USE takes what the player looks at.
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { createHolds } from '../client/hold.ts';
 import { Room } from '../server/room.ts';
 import { doors, rooms, type Point } from '../shared/level/apartment.ts';
 import { allTargets } from '../shared/level/items.ts';
@@ -46,6 +47,7 @@ test('small things go before a door within 25 degrees, not beyond, and not when 
   }
   assert.equal(first(small('thermostat', 10, { idle: true })), 'd');
   assert.equal(first(small('radiator', 10)), 'd', 'not a small thing');
+  for (const kind of ['light', 'thermostat'] as const) assert.equal(bestFirst([door(), small(kind, 20)], { selected: 'zara' })[0].id, 'd', 'or USE throws the item');
   // The door looked at straight.
   assert.equal(bestFirst([{ ...door(), off: 2 * DEG }, small('light', 20)], {})[0].id, 'd');
 });
@@ -81,4 +83,20 @@ test('the server holds what the phone shows as held', () => {
   assert.equal(held({ on: 'thermostat:sebi' }, { on: 'radiator:sebi' }), 'thermostat');
   assert.equal(held({ on: 'door:bath' }), 'radiator', 'not one of its own: its own best');
   assert.equal(held({}), 'radiator');
+});
+
+test('a finger lifted from a control is told from one the browser took away', () => {
+  const win = new EventTarget(), before = (globalThis as Record<string, unknown>).window;
+  (globalThis as Record<string, unknown>).window = win;
+  try {
+    const seen: boolean[] = [], el = { setPointerCapture() {}, contains: () => false } as unknown as HTMLElement;
+    createHolds(new AbortController().signal).hold(el, { down() {}, up: (cancelled) => { seen.push(cancelled); } });
+    const send = (type: string) => (el as unknown as Record<string, (e: object) => void>)['on' + type]({ type, pointerId: 1, pointerType: 'touch' });
+    const touches = (type: string) => { const e = new Event(type); Object.assign(e, { touches: [] }); win.dispatchEvent(e); };
+    send('pointerdown'); send('pointerup'); send('lostpointercapture');
+    send('pointerdown'); send('pointercancel');
+    send('pointerdown'); touches('touchend'); send('pointerup');
+    send('pointerdown'); touches('touchcancel');
+    assert.deepEqual(seen, [false, true, false, true]);
+  } finally { (globalThis as Record<string, unknown>).window = before; }
 });

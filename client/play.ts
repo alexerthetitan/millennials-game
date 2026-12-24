@@ -4,7 +4,7 @@ import { Vector3, WebGLRenderer } from 'three';
 import { COLORS, EYE_HEIGHT, ROUND, TICK_MS, type Character } from '../shared/constants.ts';
 import type { Connection } from '../shared/connection.ts';
 import { metrics } from '../shared/metrics.ts';
-import { createHolds, LATE_MS } from './hold.ts';
+import { createHolds } from './hold.ts';
 import { prediction } from './prediction.ts';
 import { timeline } from '../shared/interpolation.ts';
 import { radiators, roomAt } from '../shared/level/apartment.ts';
@@ -602,9 +602,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let cheek: Character | undefined;
   /** Who it was when this press began: a radiator that opened under the thumb does not turn into a slap on letting go. */
   let pressCheek: { who?: Character } | undefined;
-  /** M-091: what USE does is fixed when the finger goes down: this, or nothing, however the view moves until it is let go (`until`:
-   *  the click comes a moment later). `live`: a hold: the server counts it by where they look now. */
-  let pin: { yaw: number; pitch: number; top?: string; doing: string; live: boolean; until: number } | undefined;
+  /** M-091: what USE does is fixed when the finger goes down: this, or nothing, however the view moves until it is let go.
+   *  `live`: a hold: the server counts it by where they look now. */
+  let pin: { yaw: number; pitch: number; top?: string; doing: string; live: boolean } | undefined;
   /** The target in front this frame, before the item in the hand, the seats and the friends; and all that USE would do. */
   let top: string | undefined, doing = '';
   const tilt = createTilt();
@@ -613,11 +613,10 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     pressAt = performance.now();
     pried = prying;
     pressCheek = { who: cheek };
-    pin = { ...aim, top, doing, live: holding(), until: Infinity };
+    pin = { ...aim, top, doing, live: holding() };
   }
   function release() {
     pressing = false;
-    if (pin) pin.until = performance.now() + LATE_MS;
   }
   /** The valve turns while the hold counts on a closed radiator; let go (or caught, or turned away) and it stops. */
   function valve() {
@@ -698,6 +697,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     strafe = forward = 0;
     holds.drop();
     release();
+    pin = undefined;
     breathing = false;
     lungs.classList.remove('held');
     handle.style.transform = '';
@@ -786,7 +786,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // A tap on a closed radiator does nothing: say that it is a hold.
     if (selected?.kind === 'radiator' && !latest.heat?.open.includes(selected.id) && performance.now() - pressAt < 600) toast(controls.holdHint);
   }
-  use.onclick = tap;
+  // M-091: a finger acts when it is lifted (below): with another one on the stick a phone sends no click at all. Only a click
+  // without a finger (a keyboard, a screen reader) comes this way.
+  use.onclick = (e) => { if (!e.detail) tap(); };
   // ── Laptop and PC (M-023): mouse look under pointer lock, E = USE (held where the phone holds), 1/2 or A/B answer
   // the lecture, Esc frees the mouse and opens a small menu. The round never pauses.
   const lockHint = root.querySelector<HTMLElement>('#lock')!;
@@ -863,10 +865,12 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       press();
       send();
     },
-    up() {
+    up(cancelled) {
       if (!pressing) return;
-      // The click (tap()) comes after this: pressAt and the pin stay.
       release();
+      // The end of a hold is no tap (the way out of the red room is both).
+      const held = pin?.live && selected?.kind !== 'exit' && performance.now() - pressAt >= 600;
+      if (cancelled || held || use.disabled) pin = undefined; else tap();
       send();
     },
   });
@@ -1092,7 +1096,6 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   function updateAim(player: { x: number; z: number }, now: number) {
     const room = onStairs(player) ? stairwell.room : inRed(player) ? redDoor.room : roomNames[roomAt(player)];
     if (label.textContent !== room) label.textContent = room;
-    if (pin && now > pin.until) pin = undefined;
     aim = pin && !pin.live ? { yaw: pin.yaw, pitch: pin.pitch } : { yaw, pitch };
     const faces = aim.yaw, chased = latest.sebi?.target === me;
     dot.hidden = held || ghost || !!hidden;
