@@ -184,10 +184,12 @@ test('three hints for the whole team, whoever asks and however fast', () => {
   for (let i = 0; i < 5; i++) use(0, 'hint');
   assert.equal(inside.computer.open.length, 1);
   for (let i = 0; i < 9; i++) for (let p = 0; p < 4; p++) { see(i); use(p, 'hint'); }
-  assert.deepEqual(room.snapshot().pc, { by: 'klax', open: ['barricade', 'jam', 'bleed'], more: false });
+  assert.deepEqual(room.snapshot().pc, { by: 'klax', open: ['barricade', 'jam', 'bleed'], more: false, spent: true });
+  // M-096: his signs put it off, not they: it is still whole, and the next one sees what is open.
+  of(0).seat!.pc = false;
+  assert.equal(room.snapshot().smashed, undefined);
   use(0, 'stand');
   assert.equal(room.snapshot().pc, undefined);
-  // The next one sees what is open.
   sit(2, PC_SEAT);
   use(2, 'pc', 'on');
   assert.equal(room.snapshot().pc?.open.length, PC.hints);

@@ -5,6 +5,7 @@ import { buildsFor, Items, spawnsFor } from './items.ts';
 import { Lockup } from './lockup.ts';
 import { Hints } from './hints.ts';
 import { Computer } from './pc.ts';
+import { Visit } from './visit.ts';
 import { Lock, puzzleOf, Rainbow, type Puzzle, type Slip } from './puzzles.ts';
 import { Adverts, type Parlour } from './granny.ts';
 import { Notebook } from './notebook.ts';
@@ -24,7 +25,7 @@ import { actTicks, type ActKind } from '../shared/players/acts.ts';
 import { barred, busy, CLIP_TICKS, HIT_TICKS, maySlap, slapSide } from '../shared/level/slap.ts';
 import { MODES, modeById, type Mode } from '../shared/modes.ts';
 import { digitSpot } from '../shared/level/digits.ts';
-import { canSit, maySit, PC_SEAT, SEAT, seatById, standUp, type Seat } from '../shared/level/seats.ts';
+import { canSit, maySit, PCS, SEAT, seatById, standUp, type Seat } from '../shared/level/seats.ts';
 import { allTargets, BLEED_ROOM, buildPoint, canChain, containerById, containers, FINDS, fits, fusePoint, placeOf, TRAP_ROOM, type BuildId, type ItemKind } from '../shared/level/items.ts';
 import { CHARACTERS, CHATTER, CHECK, degreeTicksFor, levelOf, type Level, GHOST, HABIT, HEAT, HIDE, HZ, ITEMS, LOADING_MS, LOCKUP, LURE, NOTEBOOK, PUZZLE, REDROOM, RESERVE_MS, ROUND, ROUND_MINUTES, HARD, RUN, SEARCH, SLAP, SNATCH, LAST, STAIRS, STARS, WALK_SPEED, type Character } from '../shared/constants.ts';
 import { frontDoor, CLOTHES_FROM, DOOR_ROOMS, doors, FRONT_OPEN, furniture, heaters, inRed, LANDING, landmarks, mountPoint, NO_DOORS, onStairs, RED, roomAt, rooms, spawns, stairPoints, type Point, type RoomId } from '../shared/level/apartment.ts';
@@ -550,6 +551,7 @@ export class Room {
     this.round.extra = this.minutes * 60 * HZ - ROUND.durationTicks;
     this.items = new Items(Math.random, spawnsFor(count));
     this.computer = new Computer(buildsFor(count));
+    this.visit = new Visit();
     this.items.hide(this.notebook.begin());
     this.sebi = new Sebi(undefined, { ejects: this.ejects, freeTalk: this.freeTalk, stale: this.sebi?.takesUsed, level: this.level });
     this.setPhase('playing');
@@ -636,6 +638,7 @@ export class Room {
   // ── M-073: sitting ─────────────────────────────────────────────────────────────────────────────────────────────
   /** Marică's PC in this round. */
   private computer = new Computer();
+  private visit = new Visit();
   /** On a free seat in front of them (the phone offers it when there is nothing else to do). Not a hiding place: he sees, hears
    *  and catches them as ever. */
   private sit(player: Session, request: UseRequest) {
@@ -664,12 +667,21 @@ export class Room {
   private seated(player: Session, request: UseRequest) {
     if (request.kind === 'item' || request.kind === 'discard') { this.rise(player); return true; }
     const seat = player.seat!;
-    if (request.kind === 'stand') this.rise(player);
-    else if (request.kind === 'pc') seat.pc = request.id === 'on' && seat.id === PC_SEAT && !this.watched(player);
+    if (request.kind === 'stand') { this.offPc(player); this.rise(player); }
+    else if (request.kind === 'pc' && request.id !== 'on') this.offPc(player);
+    else if (request.kind === 'pc') seat.pc = !!PCS[seat.id] && !this.smashed.includes(PCS[seat.id]!) && !this.watched(player);
+    else if (request.kind === 'hint' && seat.pc && PCS[seat.id] === 'andrei') this.visit.send(this.round.elapsed);
     // `slot`: how many the phone saw open. A press that comes late, or twice, opens nothing more.
     else if (request.kind === 'hint' && seat.pc && request.slot === this.computer.open.length) this.computer.hint(this.items.builds, this.bags());
     return false;
   }
+  /** M-096: they put it off themselves. When he does (his signs, his hand), the last hint can still be read again. */
+  private offPc(player: Session) {
+    if (!player.seat?.pc) return;
+    player.seat.pc = false;
+    if (PCS[player.seat.id] === 'marica') this.computer.leave(this.items.builds);
+  }
+  private get smashed() { return [...(this.computer.broken ? ['marica' as const] : []), ...(this.visit.sent ? ['andrei' as const] : [])]; }
   /** M-073: no eyes for a screen: he is after them, or in the room. */
   private watched(player: Session) {
     const sebi = this.sebi?.snapshot();
@@ -686,9 +698,14 @@ export class Room {
 
   /** For every screen while somebody uses it: their phone, and the monitor in the room. */
   private pcView(): PcView | undefined {
-    const user = [...this.sessions.values()].find((s) => s.seat?.pc);
-    return user && { by: user.character!, open: [...this.computer.open], more: !!this.computer.next(this.items.builds, this.bags()) };
+    const user = this.at('marica');
+    return user && { by: user.character!, open: [...this.computer.open], more: !!this.computer.next(this.items.builds, this.bags()), ...(this.computer.spent(this.items.builds) ? { spent: true as const } : {}) };
   }
+  private laptopView(): PcView | undefined {
+    const user = this.at('andrei');
+    return user && { by: user.character!, open: [], more: !this.visit.sent, desk: 'andrei' };
+  }
+  private at(desk: 'marica' | 'andrei') { return [...this.sessions.values()].find((s) => s.seat?.pc && PCS[s.seat.id] === desk); }
 
   /** Crawl under a bed or into a wardrobe within reach, or come out with `null`. */
   hide(socket: string, spot: string | null) {
@@ -1154,7 +1171,7 @@ export class Room {
       // M-073: a push of the stick gets up, once it has been let go of.
       if (player.seat) {
         const push = Math.hypot(x, z) > SEAT.push;
-        if (push && player.seat.let) this.rise(player);
+        if (push && player.seat.let) { this.offPc(player); this.rise(player); }
         else {
           if (!push) player.seat.let = true;
           player.pose = { ...player.pose, yaw };
@@ -1189,6 +1206,9 @@ export class Room {
     const locked = this.locked;
     // M-055: back on their phone in there.
     if (this.lockup?.shut) for (const s of this.living()) if (roomAt(s.pose) === LOCKUP.room && !inRed(s.pose)) this.lockup.join(s.character!);
+    // M-096.
+    if (this.sebi) this.visit.tick(this.round.elapsed, this.round.act, this.sebi);
+    if (this.visit.sent) for (const s of this.sessions.values()) if (s.seat?.pc && PCS[s.seat.id] === 'andrei') s.seat.pc = false;
     // M-052: he does not come up before the door of 23 is open.
     if (!this.atLift) this.sebi?.tick({ round: this.round, closed: this.closed, locked, dark: this.dark, windows, burned: this.burned, noises: this.noises,
       ...this.search(), solo: this.solo, chance: this.chance, lockIn: (who) => this.lockIn(who), rise: (who) => this.riseFor(who), unbar: (room) => this.items.unlock(room), lures: this.lures(), fix: (lure) => this.fix(lure),
@@ -2437,7 +2457,7 @@ export class Room {
   }
 
   snapshot(): Snapshot {
-    const players = this.players(), pc = this.phase === 'playing' ? this.pcView() : undefined;
+    const players = this.players(), pc = this.phase === 'playing' ? this.pcView() : undefined, laptop = this.phase === 'playing' ? this.laptopView() : undefined;
     const { temperature, heating, holdTicks, act, flipTick } = this.round;
     return {
       temperature, heating, holdTicks, act, flipTick, cleared: this.cleared,
@@ -2456,7 +2476,9 @@ export class Room {
       participants: this.phase === 'won' ? [...this.participants] : undefined,
       allOut: this.phase === 'lost' && this.round.allOut ? true : undefined,
       ...(this.phase === 'playing' ? { items: this.items.view(this.round.elapsed) } : {}),
-      ...(pc ? { pc } : {}),
+      ...(pc ? { pc } : {}), ...(laptop ? { laptop } : {}),
+      ...(this.phase === 'playing' && this.smashed.length ? { smashed: this.smashed } : {}),
+      ...(this.phase === 'playing' && this.visit.view ? { visit: this.visit.view } : {}),
       ...(this.phase === 'playing' && this.ballot.busy ? { vote: this.ballot.view(this.round.elapsed) } : {}),
       ...(this.phase === 'playing' ? { advice: this.adviceView(), ...(this.lockup?.active ? { lockup: this.lockup.view() } : {}) } : {}),
       ...(this.phase === 'playing' && this.slaps.length ? { slaps: this.slaps.map((slap) => ({ ...slap })) } : {}),

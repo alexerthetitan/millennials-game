@@ -344,6 +344,7 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
   // M-042: the floors' puzzles.
   const puzzles = createPuzzles(phone, decor.texture);
   group.add(puzzles.group);
+  puzzles.parlour.porch(landing);
   textures.push(...puzzles.textures);
 
   // M-056: the plush animals of floor 1.
@@ -352,7 +353,7 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
   textures.push(...plushes.textures);
 
   let wrongNow: readonly string[] | undefined;
-  let floorNow: number | undefined, themeNow: Theme | undefined, setRoom: RoomId | undefined, open = 0, last = 0, lamp = 1;
+  let floorNow: number | undefined, themeNow: Theme | undefined, setRoom: RoomId | undefined, open = 0, last = 0, lamp = 1, called = false;
   /** The snapshots' ticks in seconds, made smooth between two of them; 0: nothing has begun. */
   let time = 0;
 
@@ -368,8 +369,10 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
     // M-052: on another landing they come to another door; nobody sees the one of the floor below swing shut.
     if (floorNow !== undefined && state.stairs && state.stairs.floor !== floorNow) open = state.closed.includes(FRONT_OPEN) ? 1 : 0;
     // M-051: the door of 23 slams behind them.
-    const slam = s?.floor === TOP && s.shut && s.hello !== undefined;
-    open = Math.max(0, Math.min(1, open + (state.closed.includes(FRONT_OPEN) ? dt / .9 : -dt / (slam ? .16 : .9))));
+    const slam = s?.floor === TOP && s.shut && s.hello !== undefined || state.visit?.phase === 'slam';
+    // M-096: open for Proprietara: a picture only, nobody walks out past her.
+    called = !!state.visit && state.visit.phase !== 'knock' || !s && called && open > .01;
+    open = Math.max(0, Math.min(1, open + (state.closed.includes(FRONT_OPEN) || state.visit?.phase === 'talk' ? dt / .9 : -dt / (slam ? .16 : .9))));
     pivot.rotation.y = -open * open * (3 - 2 * open) * 1.62;
     if (s?.floor !== floorNow) {
       floorNow = s?.floor;
@@ -395,7 +398,7 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
     hideouts.update(state, time);
     // The timer starts again when he is out.
     const scripted = t === undefined ? undefined : liftLight(t, !!state.calm);
-    const level = !s ? 1 : scripted ?? timerLight(state.tick, Math.max(s.since, from === undefined ? 0 : from + LIFT.light * HZ));
+    const level = !s ? state.visit?.phase === 'slam' ? flickerLevel(now, state.calm && STEADY_DIM.floor) : 1 : scripted ?? timerLight(state.tick, Math.max(s.since, from === undefined ? 0 : from + LIFT.light * HZ));
     lamp = level;
     LAMP.value = level;
     // Outside, the lamp; inside, the dark hall's level, as every other door (model.ts lightDoors); by day its own colour.
@@ -415,7 +418,7 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
 
   /** What is drawn: `seen` = the rooms in this camera's picture (undefined: the phone, everything). */
   function show(seen: ReadonlySet<RoomId> | undefined, onLanding: boolean, fine = false) {
-    landing.visible = floorNow !== undefined && onLanding;
+    landing.visible = (floorNow !== undefined || called) && onLanding;
     decor.wear(themeNow);
     decor.show(seen);
     for (const [id, { mesh, room }] of odd) mesh.visible = !!wrongNow && (wrongNow.includes(id) || wrong.breaking(id)) && (!seen || seen.has(room));

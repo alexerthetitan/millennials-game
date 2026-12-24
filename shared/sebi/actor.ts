@@ -24,6 +24,8 @@ const FOLLOW = { far: 5, dark: 1.8, keep: .6, head: 1.55 } as const;
  *  or tall furniture. In the horror act the turn of his head is the warning: exactly whom the server says he sees. */
 export function followed(state: Snapshot, was?: string) {
   const sebi = state.sebi!, room = roomAt(sebi), stairs = onStairs(sebi);
+  // M-096: he looks at her.
+  if (sebi.state === 'Visitor') return undefined;
   let best: Snapshot['players'][number] | undefined, least = Infinity;
   for (const player of state.players) {
     if (player.held) return player;

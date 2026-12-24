@@ -1,9 +1,10 @@
 // Which sound (shared/sound.ts) plays when: worked out from two snapshots in a row, so the phone and
 // the TV need no extra messages. Pure: the pages call play() with what this returns.
-import { HZ, LOCKUP, REDROOM, SEARCH, SHUT, type Character } from './constants.ts';
+import { HZ, VISIT, LOCKUP, REDROOM, SEARCH, SHUT, type Character } from './constants.ts';
 import { FRONT_OPEN, frontDoor, inRed, onStairs, RED, roomAt, doors, windows } from './level/apartment.ts';
 import { digitSpot } from './level/digits.ts';
 import { hideout } from './level/hideouts.ts';
+import { PC_SEAT, seatById } from './level/seats.ts';
 import { landing, smacked } from './level/slap.ts';
 import { atHome, floorOf, TOP } from './level/stairs.ts';
 import { BLOWS } from './players/acts.ts';
@@ -67,6 +68,18 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   if (!arrived && now.heat && before.heat && now.heat.thermostat.room !== before.heat.thermostat.room && now.red?.thermostat === before.red?.thermostat) add('thermostatHang', personal ? .7 : .8);
   // M-094: shut again: the sash against its frame.
   for (const { room, box: b } of windows) if (!arrived && before.windows.includes(room) && !now.windows.includes(room)) add('cupboardClose', near(ear, { x: b.x + b.w / 2, z: b.z + b.d / 2 }, 9));
+  // M-096: Marică's monitor takes a crack with every hint; a screen that breaks.
+  const desk = (id: string) => { const seat = seatById(id === 'andrei' ? 'andreiChair' : PC_SEAT); return seat ? near(ear, seat, 8) : 0; };
+  if (now.pc && (now.pc.open.length > (before.pc?.open.length ?? Infinity))) add('iceCrack', desk('marica') * .7);
+  for (const id of now.smashed ?? []) if (!before.smashed?.includes(id)) add('iceBreak', desk(id));
+  // M-096: Proprietara: her knocks go through the whole flat, and so does the front door.
+  const call = now.visit, was96 = before.visit;
+  if (call?.phase === 'knock' && Math.floor((now.tick - call.since) / VISIT.againTicks) > (was96 ? Math.floor((before.tick - call.since) / VISIT.againTicks) : -1)) add('doorBang', .55);
+  if (call && call.phase !== was96?.phase) {
+    if (call.phase === 'talk') add('redDoorCreak', .7);
+    if (call.phase === 'bye') add('doorClose', .8);
+    if (call.phase === 'slam') { add('doorClose', 1); add('doorShove', 1); }
+  }
   if (now.water.length > before.water.length) add('waterRun', personal ? .6 : .4);
   if (!arrived && now.clothes.length > before.clothes.length) add('clothesDrop', near(ear, now.clothes[now.clothes.length - 1], 8));
   for (const player of now.players) {

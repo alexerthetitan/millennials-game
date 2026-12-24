@@ -1326,6 +1326,30 @@
    "horror_voice_start_s": 0
   },
   {
+   "id": "O1",
+   "bank": "v5",
+   "pool": "front_door",
+   "phase": "below16",
+   "text": "Totul e în regulă, doamnă. Vă jur.",
+   "duration_s": 2.24,
+   "files": {
+    "ogg": "ogg/O1.ogg",
+    "m4a": "m4a/O1.m4a"
+   }
+  },
+  {
+   "id": "O2",
+   "bank": "v5",
+   "pool": "front_door",
+   "phase": "below16",
+   "text": "Bine.",
+   "duration_s": 0.95,
+   "files": {
+    "ogg": "ogg/O2.ogg",
+    "m4a": "m4a/O2.m4a"
+   }
+  },
+  {
    "id": "S1",
    "bank": "v3",
    "pool": "sweater_on",
