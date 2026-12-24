@@ -13,7 +13,7 @@ export const LINE_SECONDS: Record<string, number> = {
   C4: 2.34, C5: 2.37, C6: 3.24, D4: 3.99, D5: 3.06, D6: 3.34, G1: 2.26, G2: 2.22, G3: 1.92, G4: 2.41,
   N1: 2.67, N2: 1.77, N3: 2.79, N4: 2.99, N5: 1.99, N6: 2.46, N7: 1.63, N8: 2.98, N9: 3.21, N10: 2.31, N11: 2.78,
   N12: 4.16, N13: 2.74, N14: 2.18, N15: 3.06, N16: 3.3, N17: 1.87, N18: 3.2, N19: 3.1, N20: 3.83, N21: 1.84,
-  N22: 1.27, N23: 2.95, N24: 2.09,
+  N22: 1.27, N23: 2.95, N24: 2.09, O1: 2.24, O2: .95,
 };
 export const HORROR_SECONDS: Record<string, number> = {
   L01: 5.69, L02: 4.73, L03: 6.59, L04: 7.26, L05: 8.26, L06: 8.04, L07: 2.79, L08: 2.84, L09: 4.53, L10: 6.96,
@@ -31,7 +31,7 @@ export const HORROR_SECONDS: Record<string, number> = {
 };
 
 /** Whether line `id`, said in the horror act (`horror`), is heard in its possessed take. L24 (the win) has none: it is
- *  comedy again; nor do S1 to S3, which are only said below 16 °C. */
+ *  comedy again; nor do S1 to S3, O1 and O2, which are only said below 16 °C. */
 export const isPossessed = (id: string, horror: boolean) => horror && id in HORROR_SECONDS;
 
 /** The length of line `id` as it is heard. */

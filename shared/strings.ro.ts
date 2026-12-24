@@ -318,7 +318,7 @@ export const monitor = {
     Check: 'Verifică ascunzătorile', Hunt: 'Vânează',
     Carry: 'Duce termostatul', RedCheck: 'Verifică ușa roșie', Signs: 'Se uită după voi', Tea: 'Își face ceai', Ceiling: 'Pe tavan',
     Relocate: 'Mută termostatul', Stairs: 'Urcă pe scară', Snatch: 'Fuge cu termostatul', Leave: 'Pleacă', Locked: 'Bate în ușă',
-    LockUp: 'Încuie Baia 2', Watch: 'Ascultă la uși', Flee: 'Fuge',
+    LockUp: 'Încuie Baia 2', Watch: 'Ascultă la uși', Visitor: 'La ușă', Flee: 'Fuge',
   },
   visible: 'Vede',
   knock: 'TOC! TOC!',
@@ -593,6 +593,7 @@ export const voice: Record<string, string> = {
   B3: 'Eu stau aici. Dar contorul merge.',
   U1: 'Au! Cine a pus ulei pe jos?! Știi cât costă uleiul?',
   U2: 'Ciorapii mei... Serios?',
+  O1: 'Totul e în regulă, doamnă. Vă jur.', O2: 'Bine.',
   S1: 'Gata, acum nu mai ai scuză. Fără căldură.',
   S2: 'Ridică mâinile. Așa. Și nu te scărpina.',
   S3: 'E de la mama. Îl porți până îl speli.',
@@ -837,6 +838,16 @@ export const notebookPages = [
 export const pcText = {
   title: 'Cum se face', left: ['Gata', 'Mai ai 1', 'Mai ai 2', 'Mai ai 3'], bar: 'PC Marică', clock: '23:23',
   open: 'OPEN', close: 'CLOSE', openKey: 'E · OPEN', closeKey: 'Q · CLOSE', openHint: 'Deschide un indiciu', closeIt: 'Închide PC-ul',
+};
+/** M-096: Andrei's laptop, and what Proprietara says at the door. */
+export const landlady = {
+  name: 'Proprietara', bar: 'Laptop Andrei', send: 'SEND', sendKey: 'E · SEND', sendIt: 'Trimite mesajul',
+  /** `mine`: Andrei's. The last one waits for SEND. */
+  chat: [{ text: 'Andrei, ați plătit curentul?' }, { mine: true, text: 'Da, doamnă. Mulțumesc.' }, { text: 'Bine, mamă. Dacă e ceva, îmi scrii.' }, { mine: true, text: 'Bună seara! E cam frig la noi.' }],
+  lines: {
+    PR1: 'Sebi? Deschide, mamă. Mi-a scris cineva că e frig la voi.', PR2: 'Și câte grade ai aici?', PR3: 'Mie-mi tremură și proteza.',
+    PR4: 'Bine, mamă. Dar nu da căldura tare. Știi ce-ai pățit data trecută.',
+  } as Record<string, string>,
 };
 export const notebook = {
   found: (name: string, n: number, total: number) => `${name} a găsit o pagină · ${n}/${total}`,

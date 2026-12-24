@@ -28,6 +28,12 @@ export class Computer {
     return best;
   }
 
+  /** M-096: every hint there is has been opened (none for what is made already): the glass is on its last. */
+  spent(builds: Built) { return this.open.length > 0 && (this.open.length >= PC.hints || this.makeable.every((id) => this.open.includes(id) || builds.get(id)?.done)); }
+  /** Whoever read the last hint has put it off: it never comes on again. */
+  broken = false;
+  leave(builds: Built) { if (this.spent(builds)) this.broken = true; }
+
   hint(builds: Built, bags: readonly (readonly ItemKind[])[]) {
     const id = this.next(builds, bags);
     if (id) this.open.push(id);

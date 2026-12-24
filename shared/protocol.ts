@@ -98,7 +98,10 @@ export interface ItemsView {
   pages?: PageThing[];
 }
 /** M-073: Marică's PC while somebody uses it: who, the builds the team has opened, and is there one more to open. */
-export interface PcView { by: Character; open: BuildId[]; more: boolean }
+export interface PcView { by: Character; open: BuildId[]; more: boolean; /** M-096: that was the last of them: it breaks when they put it off. */ spent?: true;
+  /** M-096: Andrei's laptop instead: a message to Proprietara. `more`: it has not been sent yet. */ desk?: 'andrei' }
+/** M-096: Proprietara at the front door, which is open from `talk` on; `line`: the latest thing she said. */
+export interface VisitView { phase: 'knock' | 'talk' | 'bye' | 'slam'; since: number; line?: { id: string; tick: number } }
 /** M-044: a notebook page in a piece of furniture. */
 export interface PageThing { id: number; in: string; x: number; z: number; y: number }
 /** M-044, for every screen: how many pages this room has found, and the last find of this round. Never the text. */
@@ -211,6 +214,11 @@ export interface Snapshot {
   slaps?: SlapView[];
   /** M-073: only while somebody uses Marică's PC. */
   pc?: PcView;
+  /** M-096: the same for Andrei's laptop. */
+  laptop?: PcView;
+  /** M-096: whose screens are broken for the rest of the round. */
+  smashed?: ('marica' | 'andrei')[];
+  visit?: VisitView;
   /** M-085: what players are saying, each line as long as it lasts (gone before that: cut off). */
   chats?: ChatLine[];
 }
@@ -484,6 +492,8 @@ export type SebiState = 'Routine' | 'GoToThermostat' | 'Investigate' | 'Lecture'
   | 'Leave'
   /** M-054: shut in a room by boards or a chain: at its door, banging on it. */
   | 'Locked'
+  /** M-096: opens the front door to Proprietara and talks to her. */
+  | 'Visitor'
   /** M-055: puts somebody into Baia 2 and locks it; goes from door to door while they are in there; runs from the light. */
   | 'LockUp' | 'Watch' | 'Flee';
 /** M-026: where Sebi is in his rhythm (see CYCLE). */
