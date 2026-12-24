@@ -748,11 +748,11 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       const locked = document.pointerLockElement === look;
       lockHint.hidden = locked || ghost;
       // Esc (or anything else that frees the mouse): keys up, menu open. Nothing in the round changes.
-      if (!locked && !ghost && started) { reset(); menu.hidden = false; }
+      if (!locked && !ghost && started) { reset(); pc.close(); menu.hidden = false; }
       if (locked) { started = true; menu.hidden = true; }
     }, { signal: controller.signal });
     document.addEventListener('mousemove', (e) => {
-      if (document.pointerLockElement !== look) return;
+      if (document.pointerLockElement !== look || pc.open) return;
       // Chrome can report one huge jump right after the lock: not a real movement.
       if (Math.abs(e.movementX) > 250 || Math.abs(e.movementY) > 250) return;
       const speed = .0022 * settings.sensitivity;
@@ -768,7 +768,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       const vote = pollOpen && !sheetOpen && /^Digit[1-4]$/.test(e.code)
         ? root.querySelector<HTMLButtonElement>(`#poll:not([hidden]) button[data-poll="${e.code.slice(5)}"]:enabled`) : null;
       // M-044: E puts the page away; only a vote works over it.
-      if (pc.open && (e.code === 'KeyE' || e.code === 'KeyQ')) { if (!e.repeat) { if (e.code === 'KeyE') pc.hint(); else pc.close(); } return; }
+      if (pc.open) { if (e.code === 'KeyE') pc.hint(); else if (e.code === 'KeyQ') pc.close(); else vote?.click(); return; }
       if (leaf.open) { if (e.code === 'KeyE') leaf.close(); else vote?.click(); return; }
       // M-042: the padlock's keypad takes the digits while it is up, before a vote card.
       if (!sheetOpen && !ghost && pad.key(e.code)) return;
@@ -1038,7 +1038,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   /** M-073: what USE does on a seat; or the free one in front of them. */
   function seating(player: { x: number; z: number }): typeof selected {
     const target = (kind: 'sit' | 'stand' | 'pc', id: string) => ({ kind, id, distance: 0, score: 0 });
-    if (seat) return seat === PC_SEAT && latest.sebi?.target !== me ? target('pc', 'on') : target('stand', seat);
+    if (seat) return seat === PC_SEAT && latest.sebi?.target !== me && (!latest.sebi || roomAt(latest.sebi) !== roomAt(player)) ? target('pc', 'on') : target('stand', seat);
     const free = maySit(latest.stairs?.floor, carrying) ? seatInView(player, yaw, latest.players.map((p) => p.seat)) : undefined;
     return free && target('sit', free.id);
   }

@@ -273,9 +273,9 @@ test('mouse: yaw/pitch follow movementX/Y at 0.0022 rad/px × sensitivity, spike
     let handler: (e: unknown) => void = () => {};
     const state = { yaw: 0, pitch: 0 };
     const look = {};
-    new Function('document', 'look', 'settings', 'controller', 'state', 'gaze', src.replaceAll('yaw', 'state.yaw').replaceAll('pitch', 'state.pitch'))(
+    new Function('document', 'look', 'settings', 'controller', 'state', 'gaze', 'pc', src.replaceAll('yaw', 'state.yaw').replaceAll('pitch', 'state.pitch'))(
       { addEventListener: (_t: string, fn: (e: unknown) => void) => { handler = fn; }, pointerLockElement: look }, look,
-      { sensitivity, invertY }, { signal: undefined }, state, { turn: 0 });
+      { sensitivity, invertY }, { signal: undefined }, state, { turn: 0 }, { open: false });
     for (const [movementX, movementY] of moves) handler({ movementX, movementY });
     return state;
   };

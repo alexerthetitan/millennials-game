@@ -3,6 +3,7 @@
 #pc { --stick: 0px; position: absolute; inset: 0; z-index: 20; display: grid; grid-template-rows: 1fr auto; background: #14304a; color: #17212b; font-family: var(--font); font-weight: 900; user-select: none; -webkit-user-select: none }
 #pc[hidden] { display: none }
 #pc:not([hidden]) ~ #poll { z-index: 22 }
+.play.at-pc #menu { z-index: 23 }
 .play:not(.desktop) #pc { --stick: calc(33cqh + 1.4 * var(--edge) + var(--left)) }
 .play.at-pc #stick { z-index: 21 }
 #pc .window { display: grid; grid-template-rows: auto 1fr; overflow: hidden; border-radius: 1.6cqh; background: #f4f1ea; box-shadow: 0 2cqh 5.5cqh #0007;

@@ -37,12 +37,14 @@ function start(n = 1) {
     const seat = seatById(id)!, at = standUp(seat, seat, [], []);
     of(i).pose = { ...at, yaw: Math.atan2(-(seat.x - at.x), -(seat.z - at.z)) };
   };
-  const use = (i: number, kind: 'sit' | 'stand' | 'pc' | 'hint' | 'hide', id?: string) => room.use('p' + i, { kind, yaw: of(i).pose.yaw, id });
+  /** What the phones saw open when they pressed. */
+  let saw = 0;
+  const use = (i: number, kind: 'sit' | 'stand' | 'pc' | 'hint' | 'hide', id?: string) => room.use('p' + i, { kind, yaw: of(i).pose.yaw, id, ...(kind === 'hint' ? { slot: saw } : {}) });
   const sit = (i: number, id: string) => { near(i, id); use(i, 'sit', id); };
   let seq = 0;
   const push = (i: number, x: number, z: number) => { room.input('p' + i, { x, z, yaw: of(i).pose.yaw, seq: seq++ }); room.tick(); };
   const shown = (i: number) => room.snapshot().players.find((p) => p.character === WHO[i])!;
-  return { room, inside, of, near, use, sit, push, shown };
+  return { see: (n: number) => { saw = n; }, room, inside, of, near, use, sit, push, shown };
 }
 
 test('the seats stand where their furniture does, each with free floor beside it', () => {
@@ -158,7 +160,7 @@ test('a phone that drops, a new layout and a new round clear the seat; nobody sl
 });
 
 test('three hints for the whole team, whoever asks and however fast', () => {
-  const { room, inside, sit, use, of } = start(4);
+  const { room, inside, sit, use, of, see } = start(4);
   sit(1, 'livingSofaWest');
   use(1, 'pc', 'on');
   assert.equal(room.snapshot().pc, undefined, 'only from its own chair');
@@ -167,7 +169,10 @@ test('three hints for the whole team, whoever asks and however fast', () => {
   assert.equal(inside.computer.open.length, 0, 'it is off');
   use(0, 'pc', 'on');
   assert.deepEqual(room.snapshot().pc, { by: 'klax', open: [], more: true });
-  for (let i = 0; i < 9; i++) for (let p = 0; p < 4; p++) use(p, 'hint');
+  // Presses that queued up on a slow line are one press.
+  for (let i = 0; i < 5; i++) use(0, 'hint');
+  assert.equal(inside.computer.open.length, 1);
+  for (let i = 0; i < 9; i++) for (let p = 0; p < 4; p++) { see(i); use(p, 'hint'); }
   assert.deepEqual(room.snapshot().pc, { by: 'klax', open: ['barricade', 'jam', 'bleed'], more: false });
   use(0, 'stand');
   assert.equal(room.snapshot().pc, undefined);
@@ -182,6 +187,26 @@ test('three hints for the whole team, whoever asks and however fast', () => {
   use(2, 'pc', 'on');
   assert.equal(room.snapshot().pc, undefined);
   assert.ok(of(2).seat, 'still sitting there');
+});
+
+test('he comes into the room: the PC is off and stays off while he is there; his signs put it off once', () => {
+  const { room, inside, sit, use } = start();
+  sit(0, PC_SEAT);
+  use(0, 'pc', 'on');
+  Object.assign(inside.sebi.pose, { x: 3.2, z: 10 });
+  room.tick();
+  assert.equal(room.snapshot().pc, undefined);
+  use(0, 'pc', 'on');
+  assert.equal(room.snapshot().pc, undefined);
+  Object.assign(inside.sebi.pose, { x: 14, z: 2 });
+  use(0, 'pc', 'on');
+  assert.ok(room.snapshot().pc);
+  Object.assign(inside.sebi, { cycle: 'signs', cycleLeft: 50 });
+  room.tick();
+  assert.equal(room.snapshot().pc, undefined);
+  use(0, 'pc', 'on');
+  room.tick();
+  assert.ok(room.snapshot().pc);
 });
 
 test('which build: the most parts found first, never one that is made or seen', () => {

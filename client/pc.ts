@@ -17,14 +17,13 @@ export function pcScreen(root: HTMLElement, socket: Connection, desktop: boolean
     <footer><span>${text.bar}</span><button class="shut" aria-label="${text.closeIt}">${desktop ? text.closeKey : text.close}</button><span>${text.clock}</span></footer>`;
   root.append(panel);
   const left = panel.querySelector<HTMLElement>('.left')!, list = panel.querySelector('ol')!;
-  let key = '', asked = -Infinity, more = false;
-  const emit = (kind: 'pc' | 'hint') => socket.emit('interact', { kind, yaw: yaw(), id: kind === 'pc' ? 'off' : undefined });
+  let count = 0, key = '', asked = -Infinity, more = false;
   function open() {
     if (panel.hidden || !more || performance.now() - asked < AGAIN) return;
     asked = performance.now();
-    emit('hint');
+    socket.emit('interact', { kind: 'hint', yaw: yaw(), slot: count });
   }
-  function close() { if (!panel.hidden) emit('pc'); }
+  function close() { if (!panel.hidden) socket.emit('interact', { kind: 'pc', yaw: yaw(), id: 'off' }); }
   panel.addEventListener('pointerdown', (e) => e.stopPropagation());
   panel.querySelector<HTMLButtonElement>('.shut')!.onclick = close;
   return {
@@ -42,6 +41,7 @@ export function pcScreen(root: HTMLElement, socket: Connection, desktop: boolean
       if (!view || now === key) return;
       key = now;
       more = view.more;
+      count = view.open.length;
       asked = Math.min(asked, performance.now() - AGAIN + 350);
       left.textContent = pcLeft(view);
       list.replaceChildren(...pcRows(view).map((row) => {

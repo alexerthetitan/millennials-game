@@ -581,14 +581,21 @@ export class Room {
     player.seat = undefined;
   }
 
+  private lastPhase?: string;
   /** USE from a seat. True: they are up, and it goes on as for anybody. */
   private seated(player: Session, request: UseRequest) {
     if (request.kind === 'item' || request.kind === 'discard') { this.rise(player); return true; }
     const seat = player.seat!;
     if (request.kind === 'stand') this.rise(player);
-    else if (request.kind === 'pc') seat.pc = request.id === 'on' && seat.id === PC_SEAT && this.sebi?.snapshot().target !== player.character;
-    else if (request.kind === 'hint' && seat.pc) this.computer.hint(this.items.builds, this.bags());
+    else if (request.kind === 'pc') seat.pc = request.id === 'on' && seat.id === PC_SEAT && !this.watched(player);
+    // `slot`: how many the phone saw open. A press that comes late, or twice, opens nothing more.
+    else if (request.kind === 'hint' && seat.pc && request.slot === this.computer.open.length) this.computer.hint(this.items.builds, this.bags());
     return false;
+  }
+  /** M-073: no eyes for a screen: he is after them, or in the room. */
+  private watched(player: Session) {
+    const sebi = this.sebi?.snapshot();
+    return !!sebi && (sebi.target === player.character || roomAt(sebi) === player.seat?.room);
   }
   /** M-073: he has them: on their feet before anything else (server/sebi.ts catch()). */
   private riseFor(who: Character): Point | undefined {
@@ -1097,7 +1104,10 @@ export class Room {
     }
     this.votes();
     this.reading();
-    for (const player of this.sessions.values()) if (player.seat?.pc && this.sebi?.snapshot().target === player.character) player.seat.pc = false;
+    // M-073: his signs put the PC off too, once: they are in the room behind it.
+    const phase = this.sebi?.snapshot().cycle?.phase, warned = phase === 'signs' && this.lastPhase !== 'signs';
+    this.lastPhase = phase;
+    for (const player of this.sessions.values()) if (player.seat?.pc && (warned || this.watched(player))) player.seat.pc = false;
     for (const { character, outcome, asked, perfect } of released) {
       // M-034: the second chance is spent; how it ends is still open.
       if (outcome === 'chance') { this.chance = false; continue; }
