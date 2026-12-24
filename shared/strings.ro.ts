@@ -91,6 +91,7 @@ export const controls = {
   closeWindow: 'Închide geamul',
   take: 'TAKE', drop: 'DROP', takeClothes: 'Ia hainele lui Sebi', dropClothes: 'Aruncă hainele pe jos',
   tapOn: 'Dă drumul la apă', tapOff: 'Oprește apa',
+  sebiTvOn: 'Pornește televizorul lui Sebi', sebiTvOff: 'Oprește televizorul lui Sebi',
   talk: 'TALK', talkTo: 'Ia-l la vorbă pe Sebi', talkAdita: 'Vorbește cu Adiță',
   hang: 'PLACE', hangUp: 'Pune termostatul la loc pe perete', takeThermostat: 'Ia termostatul',
   redDoor: 'Intră pe ușa roșie', leave: 'Ține apăsat ca să ieși', touch: 'Atinge obiectul',

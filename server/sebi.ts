@@ -1,4 +1,4 @@
-import { ACTS, CATCH_SLAP, CHASE_SPAN, CHECK, CYCLE, EJECT, HABIT, HEAR, HEAT, HUNT, HZ, ITEMS, LECTURE, LOCKUP, LURE, REDROOM, SEBI, SHUT, SLIP_FAR, SNATCH, STAIRS, STRIKE, STRIKE_OUT, SWEEP, TALK, VOTE, HORROR, HARD, levelOf, type Level, type Act, type Character } from '../shared/constants.ts';
+import { ACTS, CATCH_SLAP, CHASE_SPAN, CHECK, CYCLE, EJECT, HABIT, HEAR, HEAT, HUNT, HZ, ITEMS, LECTURE, LOCKUP, LURE, REDROOM, SEBI, SEBI_TV, SHUT, SLIP_FAR, SNATCH, STAIRS, STRIKE, STRIKE_OUT, SWEEP, TALK, VOTE, HORROR, HARD, levelOf, type Level, type Act, type Character } from '../shared/constants.ts';
 import { isPossessed, LINE_SECONDS, lineSeconds } from '../shared/voice-lines.ts';
 import { Lecture, TakeDeck } from './lecture.ts';
 import { Lockup } from './lockup.ts';
@@ -43,7 +43,7 @@ export interface Noise extends Point {
 /** Something a player set up to pull him away: he walks to `x, z` and fixes it. `since`: the tick it appeared.
  *  A light only counts once he sees `look` (the lit room through its door) from where he is. */
 export interface Lure extends Point { kind: LureKind; id: string; since: number; look?: Point[] }
-const LURE_LINE = { clothes: 'L05', light: 'L08', water: 'W01', zara: 'I1', cupon: 'I2', tv: 'I10', tort: 'I8', dulceata: 'I5' } as const;
+const LURE_LINE = { clothes: 'L05', light: 'L08', water: 'W01', zara: 'I1', cupon: 'I2', tv: 'I10', tort: 'I8', dulceata: 'I5', film: 'I10' } as const;
 /** M-054: the unicorn's cake and Bunica's jam pull him in any phase, on a floor too. */
 const isTreat = (kind: LureKind | undefined) => kind === 'tort' || kind === 'dulceata';
 /** M-026: what he says closing a radiator, in escalation order (1st mild, then annoyed, then a threat), per round. */
@@ -1736,8 +1736,9 @@ export class Sebi {
         l.kind === 'radiator' ? undefined : LURE.lightSight))));
     if (!lure) return;
     this.lure = lure;
-    this.lureAt[lure.kind] = now + (lure.kind === 'radiator' ? this.radiatorRest : LURE.cooldownTicks);
+    this.lureAt[lure.kind] = now + this.lureRest(lure.kind);
     this.fixing = 0;
+    this.toldAt = undefined;
     this.check = undefined;
     this.travel('Distracted', lure);
   }
@@ -1753,17 +1754,22 @@ export class Sebi {
         if (!this.say(LURE_LINE[lure.kind], world.round.elapsed, 0, 'news')) this.queued = { line: LURE_LINE[lure.kind], until: world.round.elapsed + TALK.queueTicks };
       } else this.say(LURE_LINE[lure.kind], world.round.elapsed);
     }
+    if (lure.kind === 'film') this.pose.yaw = landmarks.anime.yaw;
     if (++this.fixing < this.fixTicks(lure.kind, world.round.act)) return;
     world.fix(lure);
     if (radiator) this.closes++;
     // M-027: his clothes folded: he knows someone was in his drawer.
     if (lure.kind === 'clothes') { this.say('I3', world.round.elapsed, 0, 'news'); this.ownRoomNext = true; }
-    this.lureAt[lure.kind] = world.round.elapsed + (radiator ? this.radiatorRest : LURE.cooldownTicks);
+    this.lureAt[lure.kind] = world.round.elapsed + this.lureRest(lure.kind);
     this.lureFree = world.round.elapsed + LURE.gapTicks;
     this.lure = undefined;
     this.carryOn(world);
   }
 
+  /** M-092: he is on his way to his own TV, or in front of it; `toldAt`: when he first saw somebody in his room there. */
+  private get viewing() { return this.state === 'Distracted' && this.lure?.kind === 'film'; }
+  private toldAt?: number;
+  private lureRest(kind: LureKind) { return kind === 'radiator' ? this.radiatorRest : kind === 'film' ? SEBI_TV.restTicks : LURE.cooldownTicks; }
   private get radiatorRest() { return this.act === 3 ? HEAT.restTicks : this.level.restTicks; }
 
   /** How long he spends on a lure (M-027: folding his clothes, reading the magazine, saving the coupon). */
@@ -1775,6 +1781,7 @@ export class Sebi {
     if (kind === 'tort') return ITEMS.cakeTicks;
     if (kind === 'dulceata') return ITEMS.jamCleanTicks;
     if (kind === 'tv') return ITEMS.tvFixTicks;
+    if (kind === 'film') return SEBI_TV.watchTicks;
     return LURE.fixTicks;
   }
 
@@ -2059,7 +2066,8 @@ export class Sebi {
     else if (!this.busy && !this.reading && !inRed(this.pose) && this.state !== 'RedCheck') {
       const mounted = world.red.thermostat === 'wall' || world.red.thermostat === 'hung';
       // Alerts wait for the calm (a hunt or the tea first): they count as one trip when he gets to them.
-      if (mounted && this.cycle === 'calm' && this.state !== 'Signs' && !this.guard && this.nextAlert !== null && round.temperature >= this.nextAlert && !this.cut(this.dial(world))) {
+      // M-092: so does his film.
+      if (mounted && !this.viewing && this.cycle === 'calm' && this.state !== 'Signs' && !this.guard && this.nextAlert !== null && round.temperature >= this.nextAlert && !this.cut(this.dial(world))) {
         // Alerts missed while he was busy count as one: a single trip to the thermostat.
         while (this.nextAlert !== null && round.temperature >= this.nextAlert) this.alerts++;
         if (round.act < 3) this.say(this.alerts <= 1 ? 'L01' : round.temperature >= 13 ? 'L02' : 'L03', now, 8);
@@ -2227,7 +2235,9 @@ export class Sebi {
         && (this.spared.get(p.character) ?? 0) <= now);
       if (intruder) {
         this.say('L07', now, 15);
-        if (this.keen) this.startChase(intruder);
+        // M-092: come for his film, he first leaves them the time to walk out.
+        if (this.viewing && this.room === 'sebi') this.toldAt ??= now;
+        if (this.keen && !(this.viewing && now - (this.toldAt ?? now) < SEBI_TV.graceTicks)) this.startChase(intruder);
       }
     }
   }

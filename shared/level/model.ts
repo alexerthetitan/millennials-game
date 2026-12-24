@@ -253,6 +253,7 @@ export function targetKeyOf(name: string, extras: Record<string, unknown>): stri
   // M-080: the curtains one can stand behind.
   if (/^bath__bathtub_curtain/.test(name)) keys.push('hide:bathCurtain');
   if (/^sebi__decor__curtain_south/.test(name)) keys.push('hide:sebiCurtain');
+  if (name === 'sebi__decor__tv') keys.push('tv:sebi');
   if (extras.furniture === CLOTHES_FROM) keys.push(`clothes:${CLOTHES_FROM}`);
   return keys;
 }
