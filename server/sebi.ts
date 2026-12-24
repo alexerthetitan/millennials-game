@@ -6,6 +6,7 @@ import { fromHinge } from '../shared/level/swing.ts';
 import { DOOR_ROOMS, doors, inRed, landmarks, onStairs, RED, roomAt, rooms, stairPoints, type Point, type Rect, type RoomId } from '../shared/level/apartment.ts';
 import { redPoints, type ThermostatPlace } from '../shared/level/red.ts';
 import { feeds } from '../shared/level/cameras.ts';
+import { checkSpot } from '../shared/level/hiding.ts';
 import { distanceTo, freeAlong, freeNear, hideSpots, mountStand, RADIUS, spotRoom, standSpot } from '../shared/level/motion.ts';
 import type { Intent, Player, SebiSnapshot, SebiState, Strike } from '../shared/protocol.ts';
 import { CATCH_CLIP_TICKS } from '../shared/level/slap.ts';
@@ -1827,7 +1828,7 @@ export class Sebi {
   private walkToSpot(check: Check) {
     this.check = check;
     this.state = 'Check';
-    this.path = route(this.pose, standSpot(check.spot, this.pose));
+    this.path = route(this.pose, checkSpot(check.spot, this.pose));
   }
 
   /** Standing at the spot: a second of warning, then everyone inside must hold their breath to the end. */

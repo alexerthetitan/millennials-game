@@ -33,9 +33,9 @@ function round() {
   return { room, inside, place, seat, sebi: () => room.snapshot().sebi! };
 }
 
-test('the three beds and three wardrobes are hiding spots, outlined yellow', () => {
+test('the three beds, three wardrobes and two curtains are hiding spots, outlined yellow', () => {
   assert.deepEqual(flatSpots.map((s) => s.id).sort(),
-    ['andreiBed', 'builtInWardrobe', 'gamingBed', 'gamingWardrobe', 'livingWardrobe', 'sebiBed']);
+    ['andreiBed', 'bathCurtain', 'builtInWardrobe', 'gamingBed', 'gamingWardrobe', 'livingWardrobe', 'sebiBed', 'sebiCurtain']);
   assert.equal(roomAt(byAndreiBed), 'andrei');
   assert.equal(blocked(byAndreiBed, []), false);
   const target = targetInView(byAndreiBed, byAndreiBed.yaw);

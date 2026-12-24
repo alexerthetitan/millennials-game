@@ -35,7 +35,7 @@ const PLACES: readonly Place[] = [
   // Round the two ends of the wall in the middle of the hall.
   { x: 6.45, z: 6.44, yaw: EAST, lean: -1 }, { x: 7.47, z: 6.44, yaw: WEST, lean: 1 },
   // In the rooms and the hall, against something.
-  { x: 1.45, z: 2.85, yaw: EAST }, { x: 4.58, z: 2.2, yaw: WEST }, { x: 2.2, z: 3.45, yaw: EAST },
+  { x: 1.5, z: 3.5, yaw: EAST }, { x: 4.58, z: 2.2, yaw: WEST }, { x: 2.2, z: 3.45, yaw: EAST },
   { x: 7.55, z: 1.95, yaw: EAST }, { x: 8.7, z: 2.9, yaw: SOUTH }, { x: 10.95, z: 2.8, yaw: WEST }, { x: 9.85, z: 5.7, yaw: SOUTH }, { x: 11.2, z: 6.4, yaw: WEST },
   { x: 4.2, z: 9.5, yaw: SOUTH }, { x: 2.7, z: 10.1, yaw: EAST }, { x: 5.55, z: 7.3, yaw: EAST }, { x: 6.55, z: 5.45, yaw: SOUTH },
 ];

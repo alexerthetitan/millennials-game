@@ -336,6 +336,8 @@ test('review: hers is hers, even seen through the door; no "where are you" after
   drop.until(() => drop.sweep() === 'here', 12 * HZ);
   drop.room.disconnect('p0');
   Object.assign(drop.inside.sebi.sweep!, { rooms: ['sebi'] });
+  // His room has two places since M-080: the burned one comes first, and the first one is drawn.
+  Object.assign(drop.inside, { burned: ['sebiBed'] }); Object.assign(drop.inside.sebi, { random: () => 0 });
   let checked = false;
   drop.until(() => { checked ||= drop.at().sebi!.check?.spot === 'sebiBed'; assert.notEqual(drop.at().sebi!.target, 'alex'); return !!drop.at().sebi!.away; }, 2 * minutes);
   assert.ok(checked, 'he did look there');
@@ -354,13 +356,13 @@ test('his steps on the stairs grow louder for everybody and fade as he goes', ()
   assert.ok(down.length >= 6 && down.every((v, i) => !i || v < down[i - 1]), down.join(' '));
 });
 
-test('every room is within the warning of a hiding place, and the five of them are free', async () => {
+test('every room is within the warning of a hiding place, and the seven of them are free', async () => {
   const { route, seatVisitors } = await import('../server/navigation.ts');
   const { blocked, canHide } = await import('../shared/level/motion.ts');
   const { RED, FRONT_OPEN } = await import('../shared/level/apartment.ts');
   const { WALK_SPEED, RUN } = await import('../shared/constants.ts');
   const spots = hideSpots.filter((s) => !s.id.startsWith('red') && spotRoom.get(s.id) !== RED.door);
-  assert.deepEqual(spots.map((s) => s.id).sort(), ['builtInWardrobe', 'gamingBed', 'gamingWardrobe', 'livingWardrobe', 'sebiBed']);
+  assert.deepEqual(spots.map((s) => s.id).sort(), ['bathCurtain', 'builtInWardrobe', 'gamingBed', 'gamingWardrobe', 'livingWardrobe', 'sebiBed', 'sebiCurtain']);
   for (const extra of [[], [GRANNY.id, GRANNY.set.id]]) {
     const closed = [RED.door, FRONT_OPEN, ...extra];
     seatVisitors(closed);

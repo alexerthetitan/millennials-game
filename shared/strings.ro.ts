@@ -253,7 +253,10 @@ export const help = {
 export const hiding = {
   bed: 'Te-ai ascuns sub pat',
   wardrobe: 'Te-ai ascuns în dulap',
-  detail: 'Sebi nu te vede aici. Apasă USE ca să ieși.',
+  bathCurtain: 'Te-ai ascuns după perdeaua de duș',
+  sebiCurtain: 'Te-ai ascuns după draperie',
+  /** The button says EXIT while somebody is hidden. */
+  detail: 'Sebi nu te vede aici. Apasă EXIT ca să ieși.', detailKey: 'Sebi nu te vede aici. Apasă E (EXIT) ca să ieși.',
   breathWarn: 'Sebi verifică ascunzătoarea!',
   breath: 'Ține-ți respirația: degetul nemișcat pe cerc',
   breathKey: 'Ține-ți respirația: ține apăsat Space',
