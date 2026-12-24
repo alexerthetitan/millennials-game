@@ -19,7 +19,7 @@ import { seats } from './seats.ts';
 import { hinges } from './swing.ts';
 import { containerById, containers } from './items.ts';
 import { loadView, NIGHT_PICTURE, VIEW_NIGHT, viewMaterial, viewSheets } from './view.ts';
-import { BOUNCE, BOUNCE_GLSL, WET, DETAIL, CURVE_PARS, curved, curveUniforms, currentLook, DOOR_LIGHT, oldLook, roomLight, SOAKED_NOW, setCameras, setLook, setOldLook, TONE, type RoomLight, TORCH_TINT } from './look.ts';
+import { BOUNCE, BOUNCE_GLSL, WET, DETAIL, CURVE_PARS, curved, curveUniforms, currentLook, DOOR_LIGHT, eyesNight, oldLook, roomLight, SOAKED_NOW, setCameras, setLook, setOldLook, TONE, type RoomLight, TORCH_TINT } from './look.ts';
 import { doorLight } from '../characters/light.ts';
 import { centreOf, currentLayout, defaultBox, LOCKED, pending, type Layout } from './layout.ts';
 import { CURTAINS, DOORED } from './hiding.ts';
@@ -1202,7 +1202,7 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
       // Act 3 on a phone (M-033): dark until the torch finds it; it stood there as bright as by day. On the climb's clean floors too,
       // where WET is 0 (M-086).
       const own = doorLights.get(door);
-      if (own) own.night.value = SOAKED_NOW.value && !lit ? door === RED.door ? DOOR_LEVEL.red : DOOR_LEVEL.night : 1;
+      if (own) own.night.value = SOAKED_NOW.value && !lit ? (door === RED.door ? DOOR_LEVEL.red : DOOR_LEVEL.night) * eyesNight('doors') : 1;
       for (const { material, base } of entries) material.color.copy(base).multiplyScalar(level);
     }
   }

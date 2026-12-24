@@ -7,6 +7,7 @@ import { eyesKit } from './level/eyes.ts';
 import { REDROOM } from './constants.ts';
 import { BALCONY, RED, fromRed, mountPoint, mounts, type RoomId } from './level/apartment.ts';
 import { dimOwnLight, ownLightKey, torchPatch, type ApartmentModel } from './level/model.ts';
+import { eyesNight } from './level/look.ts';
 import { hinges } from './level/swing.ts';
 import { clues, redPoints, redSpots } from './level/red.ts';
 import { TOP } from './level/stairs.ts';
@@ -169,12 +170,12 @@ function feed(c: CanvasRenderingContext2D) {
 /** Lit only by the torch on phones (like the rest of the dark flat); a dim picture of itself on the TV. */
 export function prop(options: THREE.MeshBasicMaterialParameters, phone: boolean, glow = .16) {
   const eyes = phone && eyesKit();
-  if (eyes) return eyes.plain(options, () => glow);
+  if (eyes) return eyes.plain(options, () => glow * eyesNight('props'));
   const material = new THREE.MeshBasicMaterial(options);
   if (phone) {
     material.onBeforeCompile = (shader) => {
       torchPatch(shader);
-      dimOwnLight(shader, { value: glow });
+      dimOwnLight(shader, { get value() { return glow * eyesNight('props'); } });
     };
     material.customProgramCacheKey = () => ownLightKey();
   } else material.color.multiplyScalar(.55);
