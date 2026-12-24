@@ -171,7 +171,7 @@ export interface World {
   heat?: HeatControls;
 }
 
-interface Check { spot: string; ticks: number; queue: string[] }
+interface Check { spot: string; ticks: number; queue: string[]; /** M-089: he saw them get in: part of the same outing. */ follow?: boolean }
 /** M-053: his visits to a floor. `left`: ticks of searching; `over`: he only has to walk out; `going`: ticks on the flight. */
 interface Sweep { solo: boolean; n: number; left: number; rooms: RoomId[]; last: string; checks: number; over: boolean; going: number; said: boolean }
 /** M-055, from the moment he puts somebody into Baia 2 until everybody is free. `put`: through the door with them. `leave`: his
@@ -605,7 +605,7 @@ export class Sebi {
     const now = world.round.elapsed, act = world.round.act;
     if (this.cycleLeft > 0) this.cycleLeft--;
     // M-089: enough of them for now: a hunt ends, and the next one waits.
-    if (this.cycle === 'hunt' && !this.keen) this.cycleLeft = 0;
+    if (this.cycle === 'hunt' && !this.keen && !this.check?.follow) this.cycleLeft = 0;
     if (this.cycleLeft > 0) return;
     if (this.cycle === 'calm') {
       if (!this.free(world) || this.state === 'Tea' || !this.keen) return;
@@ -656,8 +656,8 @@ export class Sebi {
     if (this.sweep) this.sweep.over = true;
     const thermostat = this.resumeThermostat;
     this.resumeThermostat = false;
-    // (A lecture they asked for earns no peace.)
-    if (this.target) this.spare([this.target], world.round.elapsed + (world.round.act === 3 || this.asked ? HUNT.spareTicks : this.level.peaceTicks));
+    // (A lecture they asked for earns no peace, nor does running away.)
+    if (this.target) this.spare([this.target], world.round.elapsed + (world.round.act === 3 || this.asked || !this.lecture ? HUNT.spareTicks : this.level.peaceTicks));
     this.target = null;
     this.holding = false;
     this.trail = [];
@@ -694,7 +694,7 @@ export class Sebi {
   }
   /** M-089: when each player last got him talking; again only after LECTURE.askTicks. */
   private askedAt = new Map<Character, number>();
-  weary(character: Character) { return this.lastTick - (this.askedAt.get(character) ?? -Infinity) < LECTURE.askTicks; }
+  weary(character: Character) { return this.act < 3 && this.lastTick - (this.askedAt.get(character) ?? -Infinity) < LECTURE.askTicks; }
   /** M-027: the fuse, or the window trap (`slip`): he stands still for `ticks`. Not while he holds or lectures someone,
    *  carries the thermostat or stares. */
   /** M-027: put him back on free floor (a barricade's leaf shut where he stood). */
@@ -850,8 +850,9 @@ export class Sebi {
   }
 
   /** He goes for a player's ear: seen in his room, seen pranking, seen at all in the horror act, found hiding. */
-  private startChase(player: Player, asked = false) {
-    if (!asked && this.act < 3) this.outings.push(this.lastTick);
+  /** `same`: no new outing (they asked for it, or he saw them crawl in at the end of the last one). */
+  private startChase(player: Player, same = false) {
+    if (!same && this.act < 3) this.outings.push(this.lastTick);
     this.resumeThermostat = this.state === 'GoToThermostat' || this.state === 'Locked' && this.held?.state === 'GoToThermostat';
     this.held = undefined;
     this.check = this.lure = undefined;
@@ -1338,7 +1339,7 @@ export class Sebi {
       }
       this.resume(world);
       if (this.state === 'GoToThermostat') return;
-      if (spot && world.round.act > 1) this.walkToSpot({ spot, ticks: 0, queue: [] });
+      if (spot && world.round.act > 1) this.walkToSpot({ spot, ticks: 0, queue: [], follow: true });
       else if (seenAt && world.round.act > 1) {
         this.investigation = SEBI.investigateTicks;
         this.travel('Investigate', seenAt);
@@ -1408,6 +1409,7 @@ export class Sebi {
     this.stare = ACTS.stareTicks + 1;
     // M-089: the peace of the easier levels ends here.
     for (const [who, until] of this.spared) this.spared.set(who, Math.min(until, this.lastTick + HABIT.capSweaterTicks));
+    if (this.lureAt.radiator !== undefined) this.lureAt.radiator = Math.min(this.lureAt.radiator, this.lastTick + HEAT.restTicks);
     // The horror act starts calm (after his errand), on the act 3 clock.
     this.cycle = 'calm';
     this.cycleLeft = this.span(CYCLE.calm);
@@ -1892,9 +1894,9 @@ export class Sebi {
     if (this.sweep) this.sweep.checks++;
     if (!world.burned.includes(check.spot)) world.burned.push(check.spot);
     // M-089: before 16 °C nobody is pulled out while he has had enough.
-    const found = this.keen ? world.found(check.spot) : [];
+    const found = this.keen || check.follow ? world.found(check.spot) : [];
     if (found.length) {
-      this.startChase(found[0]);
+      this.startChase(found[0], check.follow);
       this.catch(found[0], world, true);
       return;
     }

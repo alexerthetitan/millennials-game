@@ -6,12 +6,12 @@ import { Computer } from '../server/pc.ts';
 import { Room } from '../server/room.ts';
 import type { Sebi } from '../server/sebi.ts';
 import type { ThermalRound } from '../server/thermal.ts';
-import { ACTS, CHARACTERS, CHASE_SPAN, EASY, HABIT, HARD, HZ, LECTURE, LEVELS, PACE, ROUND_MINUTES, SEBI, type Character } from '../shared/constants.ts';
+import { ACTS, CHARACTERS, CHASE_SPAN, EASY, HABIT, HARD, HEAT, HZ, LECTURE, LEVELS, PACE, ROUND_MINUTES, SEBI, type Character } from '../shared/constants.ts';
 import { RECIPES } from '../shared/level/items.ts';
 import { landmarks } from '../shared/level/apartment.ts';
 
 const [, MEDIUM] = ROUND_MINUTES;
-type Inner = Pick<Sebi, 'keen' | 'prank' | 'talk' | 'flip'> & { outings: number[]; spared: Map<string, number>; pose: { x: number; z: number; yaw: number }; path: unknown[] };
+type Inner = Pick<Sebi, 'keen' | 'prank' | 'talk' | 'flip'> & { outings: number[]; spared: Map<string, number>; pose: { x: number; z: number; yaw: number }; path: unknown[]; lureAt: { radiator?: number } };
 type Inside = { sebi: Inner; round: ThermalRound; items: { things: { kind: string }[] };
   sessions: Map<string, { character: Character; pose: { x: number; z: number; yaw: number }; sweaterUntil?: number }>;
   fix(lure: unknown): void; dress(player: unknown, ticks: number): void };
@@ -140,4 +140,51 @@ test('nine things for two, whole builds for three, all of it for four; the PC sh
   assert.equal(pc.hint(none, []), 'bleed');
   assert.equal(pc.hint(none, []), 'trap');
   assert.equal(pc.next(none, []), undefined);
+});
+
+test('in play: they stand in front of him all the time, and he still keeps to the level', () => {
+  for (const minutes of ROUND_MINUTES) {
+    const t = start(minutes), level = LEVELS[minutes], outings: number[] = [];
+    let before = '';
+    for (let tick = 1; tick <= 12 * 60 * HZ; tick++) {
+      if (tick % HZ === 0) for (const i of [0, 1]) {
+        const he = t.room.snapshot().sebi!, held = t.room.snapshot().players[i].held;
+        if (!held) t.seat(i).pose = { x: he.x - Math.sin(he.yaw) * .9, z: he.z - Math.cos(he.yaw) * .9, yaw: he.yaw };
+      }
+      t.room.tick();
+      const { state } = t.room.snapshot().sebi!;
+      if (state === 'EjectPlayer' && before !== state) outings.push(tick);
+      before = state;
+    }
+    assert.ok(outings.length >= 2, `${minutes}: he does come (${outings.length})`);
+    assert.ok(outings[0] >= level.quietTicks);
+    for (const at of outings) assert.ok(outings.filter((other) => other >= at && other < at + CHASE_SPAN).length <= level.chases, `${minutes}: ${outings}`);
+  }
+});
+
+test('from 16 °C on he can be asked again at once, and radiators pull him as soon as they did', () => {
+  const t = start(EASY);
+  t.room.tick();
+  const { x, z } = t.room.snapshot().sebi!;
+  assert.equal(t.sebi.talk({ ...t.room.snapshot().players[0], x: x + .5, z }), true);
+  t.sebi.lureAt.radiator = 60 * HZ;
+  t.sebi.flip([{ ...landmarks.patrol.hall }]);
+  assert.ok(t.sebi.lureAt.radiator <= 1 + HEAT.restTicks);
+  t.inside.round.act = 3;
+  t.room.tick();
+  assert.equal(t.room.snapshot().players[0].talkRest, undefined);
+});
+
+test('Ușor: the thermostat is switched off at 10 °C where it hangs, and moved at 13 °C; Mediu moves it at both', () => {
+  for (const minutes of [EASY, MEDIUM]) for (const degrees of [10, 13]) {
+    const t = start(minutes);
+    t.seat(0).pose = { ...landmarks.patrol.living, yaw: 0 };
+    t.seat(1).pose = { ...landmarks.patrol.living, yaw: 0 };
+    t.inside.round.temperature = degrees;
+    const stat = () => t.room.snapshot().heat!.thermostat, from = stat().room;
+    let moved = false;
+    for (let i = 0; i < 60 * HZ; i++) { t.room.tick(); moved ||= !!stat().carried || stat().room !== from; }
+    assert.equal(stat().on, false);
+    assert.equal(moved, minutes === MEDIUM || degrees === 13, `${minutes} minutes, ${degrees} °C`);
+  }
 });
