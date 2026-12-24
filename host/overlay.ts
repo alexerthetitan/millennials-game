@@ -231,6 +231,7 @@ export function createOverlay(canvas: HTMLCanvasElement) {
       : phase === 'hunt' ? monitor.hunting
       : phase === 'release' && npc?.cycle ? monitor.tea(npc.cycle.left)
       : lecture ? lecture
+      : state.stairs && npc?.away ? monitor.calm
       : npc?.state === 'GoToThermostat' ? monitor.approaching
       : npc?.left ? monitor.safe(npc.left)
       : npc?.nextAlert ? monitor.next(npc.nextAlert) : monitor.calm;

@@ -304,7 +304,6 @@ export const monitor = {
   thermostatOff: (room?: string) => 'Termostat oprit' + (room ? ' · ' + room : ''),
   thermostatTaped: (room?: string) => 'Termostat lipit cu bandă' + (room ? ' · ' + room : ''),
   thermostatMoving: 'Sebi mută termostatul…',
-  thermostatMoved: (room: string) => 'Termostatul e acum în ' + room,
   /** Tags on a camera feed: the radiator, and the thermostat when it hangs in that room. */
   on: 'PORNIT', off: 'OPRIT', tape: 'BANDĂ', dial: 'T',
   watch: 'Ceasul lui Sebi',
@@ -339,6 +338,9 @@ export const goals = {
   untape: (room: string) => 'Dezlipiți banda de pe termostat · ' + room,
   toTheDoor: 'Deschideți cât mai multe calorifere. La 16 °C apare ușa roșie.',
   redDoor: 'Intrați pe ușa roșie și găsiți trei diferențe, ca să scoateți termostatul',
+  inside: (name: string) => name + ' caută trei diferențe după ușa roșie. Aveți grijă de Sebi!',
+  /** From the flip until Sebi has it behind the red door. */
+  wait: 'Sebi duce termostatul după ușa roșie. Feriți-vă!',
   broken: 'Scoateți termostatul din camera roșie. Abia atunci se deschide ușa blocului.',
   toTheEnd: 'Termostatul e la loc. Deschideți caloriferele până la 23 °C.',
   hold: (s: number) => 'Țineți 23 °C încă ' + s + ' s',
@@ -727,7 +729,7 @@ export const itemHints = {
     lanterna: 'Luminează singură când se ia lumina.', ceai: 'Dă-i-l lui Sebi în mână: stă liniștit o vreme.',
     scandura: 'Ține o ușă închisă, ca să nu mai treacă Sebi.', cuie: 'Prind ceva de o ușă, ca să nu mai treacă Sebi.', ciocan: 'De bătut ceva într-o ușă, ca să nu mai treacă Sebi.',
     cheie: 'Pentru caloriferul din sufragerie: poate încălzi dublu.', galeata: 'Strânge apa de la caloriferul din sufragerie.', carpa: 'Șterge apa de la caloriferul din sufragerie.',
-    moneda: 'Înțepenește butonul termostatului, să nu-l mai oprească Sebi.', guma: 'Lipește ceva mic pe butonul termostatului.', banda: 'Ține apăsat butonul termostatului.',
+    moneda: 'Înțepenește butonul termostatului, să nu-l mai oprească Sebi.', guma: 'Lipește ceva mic pe butonul termostatului.', banda: 'Lipită peste butonul termostatului, îl ține apăsat.',
     ciorapi: 'Pentru o capcană la geam: Sebi alunecă.', ulei: 'Pentru o capcană la geam: podeaua alunecă.', foarfeca: 'Din geantă: dezlipești mai repede banda de pe termostat.',
     papuci: 'Acasă, pune-i în picioare: Sebi nu te mai aude 30 s.', bunica: 'Acasă, pornește un televizor vechi: îl atrage pe Sebi.', boiler: 'Acasă, pornește boilerul: +1 °C.',
     sclipici: 'Aruncă-l unde calcă Sebi: îl oprește din drum.', tort: 'Pune-l jos: Sebi se oprește la el.', dulceata: 'Aruncă borcanul: Sebi aude și se duce acolo.',

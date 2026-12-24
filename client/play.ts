@@ -10,7 +10,7 @@ import { timeline } from '../shared/interpolation.ts';
 import { radiators, roomAt } from '../shared/level/apartment.ts';
 import { hideSpots, personInView, targetInView } from '../shared/level/motion.ts';
 import { placeShut } from '../shared/level/places.ts';
-import { allTargets, ICONS, placeOf, shutBy, type ItemKind } from '../shared/level/items.ts';
+import { allTargets, fits, ICONS, placeOf, shutBy, type ItemKind } from '../shared/level/items.ts';
 import { maySit, PC_SEAT, SEAT, seatBefore, seatById, seatInView } from '../shared/level/seats.ts';
 import { pickedUse } from '../shared/level/picked.ts';
 import { createAnnouncer, playing } from '../shared/announce.ts';
@@ -45,7 +45,7 @@ import { itemIcons } from '../shared/items/models.ts';
 import { ACTS, HABIT, HZ, ITEMS, LOCKUP, NOTEBOOK, RAINBOW, REDROOM, RUN } from '../shared/constants.ts';
 import { inRed, RED } from '../shared/level/apartment.ts';
 import { CAMERA, feeds, feedView } from '../shared/level/cameras.ts';
-import { PUZZLE_ROOM } from '../shared/level/stairs.ts';
+import { HOME, PUZZLE_ROOM } from '../shared/level/stairs.ts';
 import { standStill } from '../shared/adita/story.ts';
 import { darkRooms } from '../shared/level/plush.ts';
 import { createSteps } from '../shared/plush/steps.ts';
@@ -288,14 +288,15 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // M-054: nothing to do with it here, and nothing else in front: USE asks the server for the item's line.
     if (!does) return kind && !target && !free ? { kind: 'item', text: controls.use, aria: controls.askItem(itemNames[kind]) } : undefined;
     const name = itemNames[kind], item = (text: string, aria: string, fits = true) => ({ kind: 'item' as const, text, aria, fits });
+    const spot = placeOf(target?.id ?? ''), him = latest.sebi;
     switch (does) {
-      case 'place': return { kind: 'place', text: controls.place, aria: controls.placePart(name), fits: true };
+      case 'place': return { kind: 'place', text: controls.place, aria: controls.placePart(name), fits: spot.build === 'chain' || fits(spot.build, kind) };
       case 'putDown': return item(controls.drop, controls.putCake, false);
-      case 'spray': return item(controls.spray, controls.sprayAria);
+      case 'spray': return item(controls.spray, controls.sprayAria, !!him && !him.away && Math.hypot(him.x - at.x, him.z - at.z) <= ITEMS.sprayReach);
       case 'throw': return item(controls.throwIt, controls.throwItem(name), false);
       case 'wear': return item(controls.wear, stairwell.slippers, false);
-      case 'tvOn': return item(controls.tvOn, kind === 'bunica' ? stairwell.granny : controls.remote);
-      case 'start': return item(controls.start, stairwell.boiler);
+      case 'tvOn': return item(controls.tvOn, kind === 'bunica' ? stairwell.granny : controls.remote, kind !== 'bunica');
+      case 'start': return item(controls.start, stairwell.boiler, false);
       case 'fuse': return item(controls.fuseIn, controls.fuse);
       case 'give': return item(controls.give, controls.giveTea);
     }
@@ -772,7 +773,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (selected?.kind === 'take' && latest.red?.thermostat === 'hidden' && climb?.odd?.length) { toast(stairwell.holds, 2500); return; }
     if (selected?.kind === 'search') { if (performance.now() - pressAt < 600) toast(stairwell.search); return; }
     // M-090: what the water is for, the first time this phone turns a tap on.
-    if (selected?.kind === 'tap' && !watered && !latest.water.includes(selected.id)) { watered = true; toast(goals.water, 4000); }
+    if (selected?.kind === 'tap' && !watered && !(latest.stairs && latest.stairs.floor < HOME && latest.stairs.floor > 0) && !latest.water.includes(selected.id)) { watered = true; toast(goals.water, 4000); }
     if (selected && selected.kind !== 'radiator') socket.emit('interact', { kind: selected.kind, yaw, id: selected.id });
     // A tap on a closed radiator does nothing: say that it is a hold.
     if (selected?.kind === 'radiator' && !latest.heat?.open.includes(selected.id) && performance.now() - pressAt < 600) toast(controls.holdHint);
@@ -1138,7 +1139,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // M-029: someone else is in the red room: its door does not open.
     const occupant = selected?.kind === 'red' && latest.red?.inside && latest.red.inside !== me ? latest.red.inside : undefined;
     const shut = barred(), wait = shut && 'rest' in shut ? Math.ceil(shut.rest / HZ) : 0;
-    const what = (selected ? selected.kind + ':' + selected.id : '') + (action ? '|' + action.text : '') + (occupant ? '|busy' : '') + (shut ? '|full:' + ('by' in shut ? shut.by : wait) : '')
+    const what = (selected ? selected.kind + ':' + selected.id : '') + (action ? '|' + action.text + !!action.fits : '') + (occupant ? '|busy' : '') + (shut ? '|full:' + ('by' in shut ? shut.by : wait) : '')
       + (heldBy ? '|held:' + heldBy : '') + (full ? '|full' : '')
       + (selected?.kind === 'open' ? ':' + latest.items?.open.includes(selected.id) : '') + (prying ? '|shut' : '') + (forcing ? '|force' : '') + (chained ? '|chain' : '') + (swing() ? '|hit' : '') + (cheek ? '|slap:' + cheek : '');
     const tapeKey = String(!!latest.heat?.thermostat.tape) + String(!!latest.heat?.thermostat.on);
@@ -1299,7 +1300,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     wool.dispose();
     blood.dispose();
     gloom.stop();
-    chase.dispose();
+    beating.cancel(); chase.dispose();
     bunica.dispose();
     chatter.dispose();
     // On a win his last line is still said over the result screen.

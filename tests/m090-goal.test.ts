@@ -20,6 +20,11 @@ test('the goal, one step at a time, is never empty in the flat', () => {
   const ice = { thermostat: 'ice', found: [] as string[] };
   assert.equal(currentGoal(at({ red: ice })).text, goals.redDoor);
   assert.match(currentGoal(at({ red: { ...ice, found: ['a', 'b', 'c'] } })).text, /ușa blocului/);
+  assert.equal(currentGoal(at({ red: { ...ice, inside: 'alex' } }), 'alex').text, goals.redDoor);
+  assert.equal(currentGoal(at({ red: { ...ice, inside: 'alex' } }), 'rada').text, goals.inside('Alex'));
+  for (const thermostat of ['carried', 'floor']) assert.equal(currentGoal(at({ red: { thermostat, found: [] } })).text, goals.broken, 'still in the red room');
+  assert.equal(currentGoal(at({ red: { thermostat: 'sebi', found: [] } })).text, goals.wait);
+  assert.equal(radiatorCount(at({ red: ice })), `Calorifere 1/${heaters.length - 1}`);
   assert.equal(currentGoal(at({ red: { thermostat: 'hung', found: [] } })).text, goals.toTheEnd);
   assert.equal(currentGoal(at({ temperature: 23, red: { thermostat: 'hung', found: [] } })).text, goals.hold(15));
 });

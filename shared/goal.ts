@@ -15,9 +15,9 @@ const climbing = (state: Pick<State, 'stairs'>) => !!state.stairs && state.stair
 /** From 16 °C until it hangs on its wall again, the thermostat has a story of its own (redObjective). */
 const astray = (state: Pick<State, 'red'>) => !!state.red && state.red.thermostat !== 'hung';
 
-/** "Calorifere 3/8"; nothing on the climb. */
-export function radiatorCount(state: Pick<State, 'heat' | 'stairs'>) {
-  return state.heat && !climbing(state) ? monitor.radiators(state.heat.open.length, heaters.length) : '';
+/** "Calorifere 3/8", and of 7 from 16 °C on: Andrei's is behind the red door. Nothing on the climb. */
+export function radiatorCount(state: Pick<State, 'heat' | 'stairs' | 'red'>) {
+  return state.heat && !climbing(state) ? monitor.radiators(state.heat.open.length, heaters.length - (state.red ? 1 : 0)) : '';
 }
 
 /** The thermostat is not heating: what is wrong and where, for as long as it lasts. */
@@ -32,7 +32,16 @@ export function currentGoal(state: State, me?: Character): { text: string; alarm
   if (climbing(state)) return { text: redObjective(state, me) };
   if (state.windows.length) return { text: goals.window(state.windows), alarm: true };
   const red = state.red?.thermostat;
-  if (red === 'ice') return { text: state.red!.found.length >= REDROOM.need ? goals.broken : goals.redDoor };
+  // One living player at a time goes in; the others hear who is there.
+  if (red === 'ice') {
+    const inside = state.red!.inside;
+    return { text: state.red!.found.length >= REDROOM.need ? goals.broken : inside && inside !== me ? goals.inside(ro.characters[inside]) : goals.redDoor };
+  }
+  if (red && !state.stairs) {
+    // Until it is out of the red room there is no climb: out with it, wherever it lies.
+    if (red === 'carried' || red === 'floor') return { text: goals.broken };
+    if (red === 'wall' || red === 'sebi') return { text: goals.wait };
+  }
   if (astray(state)) return { text: redObjective(state, me) };
   if (state.heating && state.temperature >= ROUND.target) return { text: goals.hold(Math.ceil((ROUND.holdTicks - state.holdTicks) / HZ)) };
   const stat = state.heat?.thermostat, open = state.heat?.open.length ?? 0;

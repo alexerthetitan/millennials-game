@@ -55,9 +55,6 @@
 .play #poll .faces button.mine { background: var(--sun); color: var(--navy); outline: 0; opacity: 1 }
 .play #poll .faces button.called { background: var(--call); color: #fff; transform: scale(1.06) }
 .play #poll .count { background: var(--cream); color: var(--navy) }
-.play #poll .choices button { background: var(--sun); color: var(--navy); border: 0; border-radius: 3.4cqh; box-shadow: none }
-.play #poll .choices .b { background: #8fdcff }
-.play #poll .choices button.mine { outline: 4px solid var(--cream) }
 
 /* The lecture. */
 .play #lecture { font-family: var(--font); background: rgb(7 13 28 / .72) }
