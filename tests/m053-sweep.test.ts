@@ -253,6 +253,8 @@ test('a breath let go in hiding is found; he checks two places at most', () => {
   t.inside.sebi.coming = SWEEP.warnTicks;
   t.until(() => t.sweep() === 'here', 12 * HZ);
   Object.assign(t.inside.sebi.sweep!, { rooms: ['sebi', 'gaming'] });
+  // Both rooms have two places since M-080: the burned ones come first, and the first one is drawn.
+  Object.assign(t.inside, { burned: ['sebiBed', 'gamingBed'] }); Object.assign(t.inside.sebi, { random: () => 0 });
   t.until(() => t.at().sebi!.target === 'alex', 45 * HZ, ['rada']);
   assert.equal(t.session('rada').hidden, 'gamingBed');
   assert.equal(CHECK.holdTicks, 3 * HZ);

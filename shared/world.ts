@@ -12,7 +12,7 @@ import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { eyesKit, MIRROR } from './level/eyes.ts';
 import { PLAN, WIDEN } from './level/apartment.ts';
 import { CATCH_SLAP, LURE, SLAP } from './constants.ts';
-import { pieceRoom, RADIUS } from './level/motion.ts';
+import { pieceRoom, RADIUS, spotRoom } from './level/motion.ts';
 import type { Snapshot } from './protocol.ts';
 import { CAMERA, feeds, feedView } from './level/cameras.ts';
 import { AMBIENT, dayFog, fill, NIGHT_STUDIO, FOG, HAZE, WET, flicker, flickerLevel, setCameras, setLook, setOldLook, STEADY_DIM, TONE, SOAKED_NOW, steadiness, watched } from './level/look.ts';
@@ -22,8 +22,9 @@ import { createKeyLight } from './level/keylight.ts';
 import { createHeaters } from './heaters.ts';
 import { createProps } from './props.ts';
 import { createCovers, type Covers } from './covers.ts';
-import { nookOf, type Nook } from './level/hiding.ts';
+import { CURTAINS, fromNook, nookOf, type Nook } from './level/hiding.ts';
 import { createWardrobes, type Wardrobes } from './wardrobes.ts';
+import { createCurtains, type Curtains } from './curtains.ts';
 import { createPile, HEAP_DIM } from './clothes/pile.ts';
 import { loadClothes } from './clothes/models.ts';
 import { createTvs } from './tvs.ts';
@@ -332,7 +333,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   const props = createProps(files);
   scene.add(props.group);
   // M-074: the doors of the hiding places, and what is close around the own phone's eye in one.
-  let wardrobes: Wardrobes | undefined, den: { id?: string; calm?: boolean; shut?: boolean } | undefined;
+  let wardrobes: Wardrobes | undefined, curtains: Curtains | undefined, den: { id?: string; calm?: boolean; shut?: boolean } | undefined;
+  const headAt = new THREE.Vector3();
   let covers: Covers | undefined, inside: string | undefined;
   // M-027 step 6: the TVs in the flat play a muted loop while on and in view.
   const tvs = createTvs(security);
@@ -364,6 +366,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     // After the red copy and the stairwell (they take Sebi's and the front door's leaf as modelled).
     swings = createDoors(loaded.leaves, loaded.root);
     wardrobes = createWardrobes(loaded.root);
+    curtains = createCurtains(loaded.root);
     if (!security && !covers) scene.add((covers = createCovers()).group);
     lamp.caster(red.thermostat);
     lamp.locate(loaded.root);
@@ -461,6 +464,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     swings.update(state, roundNow());
     wardrobes?.update(state, roundNow(), den, security ? undefined : me);
     if (inside) wardrobes?.inside(inside);
+    curtains?.update(state, roundNow(), den?.id);
     dimCloth?.color.setScalar(HEAP_DIM[security ? 'tv' : 'phone'][state.act === 3 ? 'horror' : 'off']);
     heaps.forEach((heap, i) => {
       const at = state.clothes[i], room = pileRooms[i] = at && roomAt(at);
@@ -728,7 +732,13 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     inside = cover && nook?.kind === 'doors' ? nook.id : undefined;
     den = { id: more.spot, calm: more.calm, shut: more.shut };
     wardrobes?.inside(inside);
-    covers?.show(nook, cover, horror ? .35 : 1, more.shut);
+    curtains?.inside(cover ? nook?.id : undefined);
+    const curtain = nook && CURTAINS[nook.id] ? spotRoom.get(nook.id) : undefined;
+    covers?.show(nook, cover, horror ? .35 : curtain && darkRooms.includes(curtain) ? .45 : 1, more.shut);
+    if (cover && nook?.id === 'bathCurtain') {
+      const at = npc.group.position, sebi = last?.sebi, head = sebiModel?.headPoint(headAt);
+      covers?.beyond(sebi && !sebi.away && !sebi.ceiling && npcRoom === 'bath' ? { x: at.x, z: at.z, tall: (head ? headAt.y : 1.62) + .19 } : undefined, fromNook(nook, nook.side, nook.out), nook.turn);
+    }
   }
   /** Phones: the red room is only drawn for an eye that is inside it. */
   function view(eye: { x: number; z: number }, yaw?: number, pitch?: number) {
@@ -804,6 +814,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     for (const id of swings.ids) swings.set(id, 0);
     swings.show(living);
     wardrobes?.still();
+    curtains?.still();
     tvs.stop();
     flat.setWindows([], true);
     outside(scene.background as THREE.Color, true);
@@ -943,6 +954,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     tvs.dispose();
     red?.dispose();
     stairs?.dispose();
+    curtains?.dispose();
     for (const { free } of mirrors) free();
     TORCH.value = AFTERGLOW.value = 0;
     model?.dispose();

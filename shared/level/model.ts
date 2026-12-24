@@ -21,7 +21,7 @@ import { loadView, NIGHT_PICTURE, VIEW_NIGHT, viewMaterial, viewSheets } from '.
 import { BOUNCE, BOUNCE_GLSL, WET, DETAIL, CURVE_PARS, curved, curveUniforms, currentLook, DOOR_LIGHT, oldLook, roomLight, SOAKED_NOW, setCameras, setLook, setOldLook, TONE, type RoomLight, TORCH_TINT } from './look.ts';
 import { doorLight } from '../characters/light.ts';
 import { centreOf, currentLayout, defaultBox, LOCKED, pending, type Layout } from './layout.ts';
-import { DOORED } from './hiding.ts';
+import { CURTAINS, DOORED } from './hiding.ts';
 
 const ROOM_IDS: ReadonlySet<string> = new Set(rooms.map((r) => r.id));
 
@@ -245,6 +245,9 @@ export function targetKeyOf(name: string, extras: Record<string, unknown>): stri
   if (pane) keys.push(`window:${pane[1]}`);
   if (typeof extras.furniture === 'string' && HIDE_IDS.has(extras.furniture)) keys.push(`hide:${extras.furniture}`);
   if (typeof extras.furniture === 'string' && TAP_IDS.has(extras.furniture)) keys.push(`tap:${extras.furniture}`);
+  // M-080: the curtains one can stand behind.
+  if (/^bath__bathtub_curtain/.test(name)) keys.push('hide:bathCurtain');
+  if (/^sebi__decor__curtain_south/.test(name)) keys.push('hide:sebiCurtain');
   if (extras.furniture === CLOTHES_FROM) keys.push(`clothes:${CLOTHES_FROM}`);
   return keys;
 }
@@ -1093,6 +1096,8 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
   root.traverse((node) => {
     // M-074: the doors of the wardrobes one can hide in (shared/wardrobes.ts swings them).
     if (DOORED.some((id) => node.name.includes(`__${id}__open_door_`))) node.traverse((mesh) => { if (mesh instanceof THREE.Mesh) mesh.userData.loose = true; });
+    // M-080: the curtains that move (shared/curtains.ts).
+    if (Object.values(CURTAINS).some((name) => name.test(node.name))) node.traverse((mesh) => { if (mesh instanceof THREE.Mesh) mesh.userData.loose = true; });
     const m = /^[a-z0-9]+__([A-Za-z0-9]+)__open_/.exec(node.name);
     const c = m && containerById(m[1]);
     if (!c || !node.parent) return;

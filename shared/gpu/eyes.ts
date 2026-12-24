@@ -2,8 +2,9 @@
 // camera over the whole screen, and what only a player has: the torch (torch.ts), mirrors, the outline of what USE would act on.
 // The hand, the sweater and the blood are WebGL (client/): they are drawn on a clear canvas over this one, under the HUD.
 import * as THREE from 'three/webgpu';
-import { float, max, mix, perspectiveDepthToViewZ, positionView, reflector, screenUV, smoothstep, texture, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
+import { cameraPosition, float, length, materialColor, max, min, mix, positionWorld, perspectiveDepthToViewZ, positionView, reflector, screenUV, smoothstep, texture, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { usePersonKit } from '../characters/person.ts';
+import { SHAPE } from '../covers.ts';
 import { useGrannyKit } from '../granny/light.ts';
 import { MIRROR, useEyesKit, type EyesKit } from '../level/eyes.ts';
 import type { createWorld } from '../world.ts';
@@ -50,6 +51,20 @@ const kit: EyesKit & { mirrors: Set<AnyNode> } = {
     const feet: AnyNode = (max as AnyNode)(shoe(-.1), shoe(.1));
     material.colorNode = vec3(.86, .72, .5).mul(spill).mul(now(() => n.light.value)).mul(feet.mul(now(() => n.shade.value)).mul(.96).oneMinus());
     return material;
+  },
+  cloth(options, shape) {
+    const material = new THREE.MeshBasicNodeMaterial({ fog: false, ...options });
+    const x = now(() => shape.him.x), tall = now(() => shape.him.y), z = now(() => shape.him.z), wx = now(() => shape.way.x), wz = now(() => shape.way.y), soft = now(() => shape.soft);
+    const eye: AnyNode = cameraPosition, ray = (positionWorld as AnyNode).sub(eye);
+    const t = x.sub(eye.x).mul(wx).add(z.sub(eye.z).mul(wz)).div(ray.x.mul(wx).add(ray.z.mul(wz)).max(.02));
+    const side = eye.x.add(ray.x.mul(t)).sub(x).mul(wz).sub(eye.z.add(ray.z.mul(t)).sub(z).mul(wx)).abs(), up = eye.y.add(ray.y.mul(t));
+    const parts = SHAPE.map(([middle, wide, high, r]): AnyNode => {
+      const dx = side.sub(wide - r), dy = up.sub(tall.mul(middle)).abs().sub(tall.mul(high)).add(r);
+      return (length as AnyNode)(vec2(dx.max(0), dy.max(0))).add(dx.max(dy).min(0)).sub(r);
+    });
+    const inside = smoothstep(soft.negate(), soft, parts.reduce((a, b) => (min as AnyNode)(a, b))).oneMinus();
+    material.colorNode = (materialColor as AnyNode).mul(inside.mul(now(() => shape.strength)).oneMinus());
+    return material as unknown as THREE.MeshBasicMaterial;
   },
   mirror(geometry, around) {
     const picture: AnyNode = reflector({ bounces: false }), base = picture.reflector;

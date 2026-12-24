@@ -1,8 +1,10 @@
 // M-080, step 1: two more hiding places, behind the shower curtain and behind Sebi's curtain by the balcony door.
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import * as THREE from 'three';
 import { Room } from '../server/room.ts';
 import { CHECK, HIDE } from '../shared/constants.ts';
+import { createCurtains } from '../shared/curtains.ts';
 import { BALCONY, furniture, landmarks, roomAt, type Point } from '../shared/level/apartment.ts';
 import { onCamera } from '../shared/level/cameras.ts';
 import { checkSpot, nookOf, toNook } from '../shared/level/hiding.ts';
@@ -107,4 +109,50 @@ test('a tub moved with F2 takes its hiding place along; a tub taken away has non
     assert.equal(hideSpots.some((s) => s.id === 'bathCurtain'), false);
   } finally { useLayout(null); }
   assert.ok(hideSpots.some((s) => s.id === 'bathCurtain'));
+});
+
+// Step 2: the curtains on every screen.
+const flat = () => {
+  const root = new THREE.Group(), tub = new THREE.Group(), box = (name: string, w: number, h: number, d: number, x: number, y: number, z: number, parent: THREE.Object3D) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d, 6, 6, 6), new THREE.MeshBasicMaterial());
+    mesh.name = name;
+    mesh.position.set(x, y, z);
+    parent.add(mesh);
+    return mesh;
+  };
+  root.add(tub);
+  return { root, bath: box('bath__bathtub_curtain', .7, 1.6, .02, 6.315, 1.17, 1.77, tub), sebi: box('sebi__decor__curtain_south', .08, 2.3, .5, 1.066, 1.15, 2.63, root) };
+};
+const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < .005, `${a}, not ${b}`);
+const width = (mesh: THREE.Mesh, axis: 'x' | 'z') => { mesh.geometry.computeBoundingBox(); const b = mesh.geometry.boundingBox!; return { size: b.max[axis] - b.min[axis], max: b.max[axis] }; };
+const state = (hidden?: string, held?: string) => ({ players: [{ character: 'rada', connected: true, hidden, held }] }) as never;
+
+test('draws the shower curtain from its east edge, pushes the other out, and puts both back', () => {
+  const { root, bath, sebi } = flat(), curtains = createCurtains(root);
+  curtains.update(state(), 0);
+  near(width(bath, 'x').size, .7);
+  curtains.update(state('bathCurtain'), 100);
+  curtains.update(state('bathCurtain'), 1000);
+  near(width(bath, 'x').size, .7 * 2.42);
+  near(width(bath, 'x').max, .35);
+  near(width(sebi, 'x').max, .04);
+  curtains.update(state('sebiCurtain'), 1100);
+  curtains.update(state('sebiCurtain'), 2000);
+  near(width(bath, 'x').size, .7);
+  assert.ok(width(sebi, 'x').max > .2);
+  // Found: torn back at once.
+  curtains.update(state(undefined, 'ear'), 2050);
+  curtains.update(state(undefined, 'ear'), 2200);
+  near(width(sebi, 'x').max, .04);
+});
+
+test('leaves the own phone\'s curtain hanging, and takes it away while the eye is behind it', () => {
+  const { root, bath } = flat(), curtains = createCurtains(root);
+  curtains.update(state(), 0, 'bathCurtain');
+  curtains.update(state('bathCurtain'), 900, 'bathCurtain');
+  near(width(bath, 'x').size, .7);
+  curtains.inside('bathCurtain');
+  assert.equal(bath.visible, false);
+  curtains.inside(undefined);
+  assert.equal(bath.visible, true);
 });

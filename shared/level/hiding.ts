@@ -71,6 +71,8 @@ export function checkSpot(id: string, from: Point): Point {
   return at && roomAt(at) === spotRoom.get(id) && !blocked(at, []) && !throughWall(at, hideSpots.find((s) => s.id === id)!.box) ? at : standSpot(id, from);
 }
 
+/** M-080: the meshes of the curtains that move (shared/curtains.ts), by hiding place. */
+export const CURTAINS: Readonly<Record<string, RegExp>> = { bathCurtain: /^bath__(bathtub_curtain|decor__curtain_rail)/, sebiCurtain: /^sebi__decor__curtain_south/ };
 /** The two wardrobes with doors. */
 export const DOORED = Object.keys(BASE).filter((id) => BASE[id].kind === 'doors');
 /** The crack between the leaves while somebody is inside (metres; Xer, 2026-12-23), and how far they swing (radians). */

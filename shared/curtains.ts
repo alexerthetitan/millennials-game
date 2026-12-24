@@ -1,0 +1,142 @@
+// M-080: the shower curtain and Sebi's south balcony curtain, on every screen. While somebody hides behind them the one is drawn across
+// the whole tub and the other is pushed out from the wall. As with the wardrobes, the server only says who is hidden where.
+import * as THREE from 'three';
+import { CURTAINS, fromNook, nookOf, toNook } from './level/hiding.ts';
+import type { Snapshot } from './protocol.ts';
+import { whoIsIn } from './wardrobes.ts';
+
+/** Drawn, it is this many times as wide as it hangs. The balcony one stands out this much at the body, metres. */
+const DRAWN = 2.42, BULGE = .19;
+/** Seconds: drawn or pushed out, back again, torn aside when he finds you. */
+export const PULL = { in: .7, out: .7, found: .12 } as const;
+const smooth = THREE.MathUtils.smoothstep;
+
+/** One mesh's vertices as they hang and as they are with somebody behind, both in the mesh's own space. */
+interface Sheet { geometry: THREE.BufferGeometry; rest: Float32Array; full: Float32Array; restN?: Float32Array; fullN?: Float32Array }
+interface Curtain { id: string; sheets: Sheet[]; meshes: THREE.Mesh[]; v: number; drawn: number; who?: string; from: number; since: number; mode: keyof typeof PULL }
+
+/** How far the balcony curtain stands out at height `y`, `t` −1…1 across it: the rod holds it, the hem swings a little. */
+export const bulge = (y: number, t: number) => BULGE * smooth(y, 2.2, 1.55) * (.45 + .55 * smooth(y, 0, .9)) * (1 - .6 * Math.min(1, Math.abs(t)) ** 2.5);
+
+/** Floats: the file's own numbers are packed. */
+function floats(from: THREE.BufferAttribute | THREE.InterleavedBufferAttribute) {
+  const out = new Float32Array(from.count * 3);
+  for (let i = 0; i < from.count; i++) { out[i * 3] = from.getX(i); out[i * 3 + 1] = from.getY(i); out[i * 3 + 2] = from.getZ(i); }
+  return out;
+}
+
+export function createCurtains(root: THREE.Object3D) {
+  const list: Curtain[] = [], made: THREE.BufferGeometry[] = [];
+  root.updateMatrixWorld(true);
+  for (const id of Object.keys(CURTAINS)) {
+    const nook = nookOf(id), meshes: THREE.Mesh[] = [], sheets: Sheet[] = [];
+    if (!nook) continue;
+    root.traverse((node) => {
+      if (!(node instanceof THREE.Mesh) || !(CURTAINS[id].test(node.name) || CURTAINS[id].test(node.parent?.name ?? '') && !(node.parent instanceof THREE.Mesh))) return;
+      // The rod itself stays: only its rings go with the cloth.
+      if (/curtain_rail/.test(node.name + node.parent?.name) && !/plastic/.test((node.material as THREE.Material).name)) return;
+      meshes.push(node);
+    });
+    // The far end of the tub, where it hangs gathered.
+    const v = new THREE.Vector3(), side = (mesh: THREE.Mesh, i: number, rest: Float32Array) => toNook(nook, v.fromArray(rest, i * 3).applyMatrix4(mesh.matrixWorld)).side;
+    const rests = meshes.map((mesh) => floats(mesh.geometry.getAttribute('position')));
+    let low = Infinity, high = -Infinity;
+    meshes.forEach((mesh, m) => { for (let i = 0; i < rests[m].length / 3; i++) { const s = side(mesh, i, rests[m]); low = Math.min(low, s); high = Math.max(high, s); } });
+    meshes.forEach((mesh, m) => {
+      const old = mesh.geometry as THREE.BufferGeometry, rest = rests[m], n = rest.length / 3, ring = /curtain_rail/.test(mesh.name + mesh.parent?.name);
+      const sides = Array.from({ length: n }, (_, i) => side(mesh, i, rest)), middle = new Float32Array(sides);
+      if (ring) {
+        // A ring moves whole: the vertices along the rod, cut where there is nothing between them.
+        const order = sides.map((_, i) => i).sort((a, b) => sides[a] - sides[b]);
+        for (let a = 0, b = 0; a < n; a = b) {
+          for (b = a + 1; b < n && sides[order[b]] - sides[order[b - 1]] < .008;) b++;
+          const mid = (sides[order[a]] + sides[order[b - 1]]) / 2;
+          for (let i = a; i < b; i++) middle[order[i]] = mid;
+        }
+      }
+      const back = mesh.matrixWorld.clone().invert(), full = new Float32Array(rest.length), w = new THREE.Vector3();
+      const moved = (at: THREE.Vector3, s: number, mid: number) => {
+        const { out } = toNook(nook, at);
+        const p = id === 'bathCurtain' ? fromNook(nook, s + (high - mid) * (1 - DRAWN), out)
+          : fromNook(nook, s, out + bulge(at.y, (s - (low + high) / 2) / ((high - low) / 2)));
+        return at.set(p.x, at.y, p.z);
+      };
+      for (let i = 0; i < n; i++) moved(w.fromArray(rest, i * 3).applyMatrix4(mesh.matrixWorld), sides[i], middle[i]).applyMatrix4(back).toArray(full, i * 3);
+      // Its own copy: the red room's Sebi has the same curtain, and stays as it is.
+      const geometry = old.clone();
+      geometry.setAttribute('position', new THREE.BufferAttribute(rest.slice(), 3).setUsage(THREE.DynamicDrawUsage));
+      const sheet: Sheet = { geometry, rest, full }, was = old.getAttribute('normal');
+      if (was && !ring) {
+        // Light on the cloth: flatter folds when it is drawn, the round of a back when it is pushed out.
+        const flat = new THREE.Matrix3().getNormalMatrix(mesh.matrixWorld), un = flat.clone().invert(), k = new THREE.Vector3(), restN = floats(was), fullN = new Float32Array(restN.length);
+        for (let i = 0; i < n; i++) {
+          k.fromArray(restN, i * 3).applyMatrix3(flat);
+          const l = toNook({ x: 0, z: 0, turn: nook.turn }, k);
+          if (id === 'bathCurtain') l.side /= DRAWN;
+          else {
+            const y = w.fromArray(rest, i * 3).applyMatrix4(mesh.matrixWorld).y, half = (high - low) / 2, t = (sides[i] - (low + high) / 2) / half, d = .02;
+            l.side -= l.out * (bulge(y, t + d) - bulge(y, t - d)) / (2 * d * half);
+            k.y -= l.out * (bulge(y + d, t) - bulge(y - d, t)) / (2 * d);
+          }
+          const g = fromNook({ x: 0, z: 0, turn: nook.turn }, l.side, l.out);
+          k.set(g.x, k.y, g.z).normalize().applyMatrix3(un).normalize().toArray(fullN, i * 3);
+        }
+        geometry.setAttribute('normal', new THREE.BufferAttribute(restN.slice(), 3).setUsage(THREE.DynamicDrawUsage));
+        Object.assign(sheet, { restN, fullN });
+      }
+      // Seen as long as either of the two is.
+      const box = new THREE.Box3().setFromArray(rest).union(new THREE.Box3().setFromArray(full));
+      geometry.boundingBox = box;
+      geometry.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+      // A floor's other cloth hangs under it and shares its shape (decor/dresser.ts).
+      for (const child of mesh.children) if (child instanceof THREE.Mesh && child.geometry === old) child.geometry = geometry;
+      mesh.geometry = geometry;
+      made.push(geometry);
+      sheets.push(sheet);
+    });
+    if (sheets.length) list.push({ id, sheets, meshes, v: 0, drawn: 0, from: 0, since: -Infinity, mode: 'out' });
+  }
+
+  function hang(c: Curtain) {
+    if (c.v === c.drawn) return;
+    c.drawn = c.v;
+    const mix = (to: THREE.BufferAttribute, a: Float32Array, b: Float32Array) => {
+      const array = to.array as Float32Array;
+      for (let i = 0; i < a.length; i++) array[i] = a[i] + (b[i] - a[i]) * c.v;
+      to.needsUpdate = true;
+    };
+    for (const { geometry, rest, full, restN, fullN } of c.sheets) {
+      mix(geometry.getAttribute('position') as THREE.BufferAttribute, rest, full);
+      if (restN && fullN) mix(geometry.getAttribute('normal') as THREE.BufferAttribute, restN, fullN);
+    }
+  }
+  let last: number | undefined, floor: number | undefined, eye: string | undefined;
+  return {
+    /** `now`: the round's clock, ms. `mine`: the hiding place of this phone's own player, whose curtain never moves through their eye. */
+    update(state: Pick<Snapshot, 'players' | 'stairs'>, now: number, mine?: string) {
+      const dt = last === undefined ? 0 : (now - last) / 1000, jump = last === undefined || dt > 1 || dt < 0 || state.stairs?.floor !== floor;
+      last = now;
+      floor = state.stairs?.floor;
+      for (const c of list) {
+        const who = whoIsIn(state.players, c.id, c.who);
+        if (who !== c.who || jump) {
+          const before = c.who;
+          Object.assign(c, { from: c.v, since: jump ? -Infinity : now, mode: who ? 'in' : state.players.find((p) => p.character === before)?.held ? 'found' : 'out' });
+          c.who = who;
+        }
+        c.v = c.id === mine ? 0 : THREE.MathUtils.lerp(c.from, who ? 1 : 0, smooth((now - c.since) / 1000, 0, PULL[c.mode]));
+        hang(c);
+      }
+    },
+    /** The own phone's eye is behind this one: the cloth around it is drawn instead (covers.ts). */
+    inside(id: string | undefined) {
+      if (id === eye) return;
+      eye = id;
+      for (const c of list) for (const mesh of c.meshes) if (!/curtain_rail/.test(mesh.name + mesh.parent?.name)) mesh.visible = c.id !== id;
+    },
+    /** As they hang with nobody there (the win scene). */
+    still() { this.inside(undefined); for (const c of list) { c.v = 0; c.who = undefined; hang(c); } },
+    dispose() { for (const geometry of made) geometry.dispose(); },
+  };
+}
+export type Curtains = ReturnType<typeof createCurtains>;
