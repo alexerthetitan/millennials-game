@@ -14,6 +14,8 @@ const ease = (a: number, b: number, t: number) => THREE.MathUtils.smoothstep(t, 
 
 /** Where Adiță lies (his root: the clips move him from there). */
 export const BED = { x: 9.62, z: 3.42, yaw: PI / 2, up: .012 } as const;
+/** The frames of his clip in which the sheet is in his hand. */
+const HELD = [28, 285] as const;
 /** The sheet's own geometry stands upright. */
 const FLAT = new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), -PI / 2);
 
@@ -67,6 +69,8 @@ function layBill(s: Stage, him: Puppet, frame: number) {
   bill.scale.setScalar(1);
   bill.position.copy(him.at(x + (x1 - x) * k, y + (y1 - y) * k, z + (z1 - z) * k));
   bill.quaternion.copy(him.root.quaternion).multiply(new THREE.Quaternion(...turn).slerp(new THREE.Quaternion(...turn1), k)).multiply(FLAT);
+  // By its left edge while he has it; it lies flatter on his face and on the floor.
+  s.props.bend({ left: 0 }, .6, 0, ease(HELD[0], HELD[0] + 25, frame) * (1 - ease(HELD[1] - 6, HELD[1] + 8, frame)));
 }
 
 /** One of them: stands and looks at the one on the floor, then walks out past him. */
