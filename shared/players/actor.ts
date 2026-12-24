@@ -21,7 +21,7 @@ const DARK = .45;
 
 export interface PlayerSight {
   /** Where the group stands (the phone's own player: predicted, not the snapshot's). */
-  at: { x: number; z: number; yaw: number };
+  at: { x: number; z: number; yaw: number; /** M-073: put there by a seat: no steps. */ still?: boolean };
   dark: boolean;
   /** 0–1: how much colour to keep near the room's key light (see world.ts). */
   near: number;
@@ -68,6 +68,7 @@ export function createPlayerActor(character: Character, group: THREE.Group, caps
         vz += ((jump ? 0 : dz) - vz) * k;
         turn += (dy - turn) * k;
       } else if (!last) vx = vz = turn = 0;
+      if (at.still) vx = vz = turn = 0;
       last = { x: at.x, z: at.z, yaw: at.yaw, at: now };
       since += dt;
       // Nobody drew them last frame: the clips stand still (the time is made up for when they are seen again).

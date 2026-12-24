@@ -25,7 +25,7 @@ export function busy(state: Snapshot, horror: boolean) {
     || puzzle?.kind === 'rainbow' && !puzzle.open && puzzle.phase !== 'idle' || puzzle?.kind === 'adverts' && puzzle.tv !== 'show';
 }
 /** Out of the game for a slap, on either end of it. */
-export const barred = (p: Player) => !p.connected || !!p.hidden || !!p.ghost || !!p.held || p.locked === 'in' || !!p.sweater
+export const barred = (p: Player) => !p.connected || !!p.hidden || !!p.seat || !!p.ghost || !!p.held || p.locked === 'in' || !!p.sweater
   || p.valve !== undefined || p.exiting !== undefined || inRed(p);
 function atPadlock(state: Snapshot, at: Point) {
   const puzzle = state.stairs?.puzzle, lock = puzzle?.kind === 'lock' && !puzzle.open && !onStairs(at) ? containerById(PADLOCK) : undefined;

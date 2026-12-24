@@ -132,6 +132,8 @@ export interface World {
   /** He has dealt with the lure: the clothes are picked up, the light or the water is off. */
   fix(lure: Lure): void;
   players: Player[];
+  /** M-073: he has this one: up from their seat, to where they stand now (undefined: they were standing). */
+  rise?(who: Character): Point | undefined;
   /** The check of `spot` is over: everyone in it who did not hold their breath comes out, and is returned. */
   found(spot: string): Player[];
   /** The hiding spot a player is in, if any (he saw them slip into it). */
@@ -844,6 +846,8 @@ export class Sebi {
   /** He has them (M-026 lecture cap): the ear and the lecture, or, for someone he already lectured this act, a sweater
    *  on the spot (slowed 20 s) and he leaves them be for as long. */
   private catch(player: Player, world: World, line?: string) {
+    const up = world.rise?.(player.character);
+    if (up) player = { ...player, ...up };
     if (this.cycle === 'hunt' || this.sweep) this.huntCaught = true;
     this.caught.push(player.character);
     const wrap = this.lectured.get(player.character) === world.round.act;

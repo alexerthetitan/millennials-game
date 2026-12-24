@@ -15,6 +15,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { BALCONY, RED, CLOTHES_FROM, DOOR_ROOMS, doors, PLAN, rooms, straddlers, taps, unwiden, WIDEN, widen, type RoomId } from './apartment.ts';
 import { hideSpots } from './motion.ts';
+import { seats } from './seats.ts';
 import { hinges } from './swing.ts';
 import { containerById, containers } from './items.ts';
 import { loadView, NIGHT_PICTURE, VIEW_NIGHT, viewMaterial, viewSheets } from './view.ts';
@@ -100,6 +101,8 @@ export interface ApartmentModel {
   movables: Movable[];
   /** The meshes of the thermostat on Sebi's wall (hidden while it is behind the red door). */
   thermostat: THREE.Mesh[];
+  /** M-073: the chairs that come out from under a table for who sits on them, by seat id. */
+  chairs: Map<string, THREE.Object3D>;
   /** M-030 step 7: the moving parts of the pieces that open (by container id), and the skin of a piece without any. */
   openParts: OpenPart[];
   skins: Map<string, PieceSkin>;
@@ -220,6 +223,7 @@ async function download(url: string, progress: (done: number) => void) {
   return bytes.buffer;
 }
 
+const SEAT_IDS = new Set(seats.map((seat) => seat.piece));
 const HIDE_IDS = new Set(hideSpots.map((spot) => spot.id));
 const TAP_IDS = new Set(taps.map((piece) => piece.id));
 
@@ -243,6 +247,7 @@ export function targetKeyOf(name: string, extras: Record<string, unknown>): stri
   const pane = /^shell__([a-z0-9]+)__window\d+_(?:frame|glass)$/i.exec(name);
   if (pane) keys.push(`window:${pane[1]}`);
   if (typeof extras.furniture === 'string' && HIDE_IDS.has(extras.furniture)) keys.push(`hide:${extras.furniture}`);
+  if (typeof extras.furniture === 'string' && SEAT_IDS.has(extras.furniture)) keys.push(`sit:${extras.furniture}`);
   if (typeof extras.furniture === 'string' && TAP_IDS.has(extras.furniture)) keys.push(`tap:${extras.furniture}`);
   if (extras.furniture === CLOTHES_FROM) keys.push(`clothes:${CLOTHES_FROM}`);
   return keys;
@@ -1083,6 +1088,24 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
       break;
     }
   });
+  // M-073: and the chairs that move with who sits on them.
+  const chairs = new Map<string, THREE.Object3D>();
+  for (const seat of seats) {
+    const node = seat.pull && root.children.flatMap((child) => [child, ...child.children]).find((it) => it.userData?.furniture === seat.piece);
+    if (!node) continue;
+    // Around the whole piece, in the flat's own axes, whatever its layout did to it.
+    const chair = new THREE.Group();
+    chair.matrixAutoUpdate = false;
+    node.parent!.add(chair);
+    chair.matrix.copy(node.parent!.matrixWorld).invert();
+    chair.matrix.decompose(chair.position, chair.quaternion, chair.scale);
+    chair.updateMatrixWorld(true);
+    chair.attach(node);
+    node.updateMatrix();
+    chair.userData.home = chair.matrix.clone();
+    node.traverse((it) => { it.userData.loose = true; });
+    chairs.set(seat.id, chair);
+  }
   // M-030 step 7: the pieces that open. Their own moving parts (`<room>__<piece>__open_<part>` nodes, README of
   // tools/rooms) at the height of the opening stay their own meshes, so props.ts can swing and slide them. A piece
   // without such parts gets a skin: its own material and a texel of its own front (colour and baked light), for the
@@ -1438,6 +1461,6 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     draft.color.set(night ? '#2c3a4a' : '#cfeaff');
     for (const [room, list] of panes) for (const { mesh, glass } of list) mesh.material = open.includes(room) ? draft : glass;
   }
-  return { root, leaves, shapes, byRoom: nodesByRoom, thermostat, mirrors, lightmaps: [...textures.values()], setDark, setWindows, showView, views: [picture, night].filter((t) => !!t), useProbes, paintDoor,
+  return { root, leaves, shapes, byRoom: nodesByRoom, thermostat, chairs, mirrors, lightmaps: [...textures.values()], setDark, setWindows, showView, views: [picture, night].filter((t) => !!t), useProbes, paintDoor,
     dispose, movables: editable ? movables : [], openParts, skins, surfaces, coat, relight };
 }

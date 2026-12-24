@@ -66,5 +66,14 @@ export function prediction(initial: Player, now = performance.now()) {
       residual = { x: 0, z: 0 };
     }
   }
-  return { sent, frame, reconcile };
+  /** M-073: on a seat, or just off it: exactly there. */
+  function pin(at: Point, now: number) {
+    pos = { x: at.x, z: at.z };
+    residual = { x: 0, z: 0 };
+    apart = undefined;
+    frames.length = 0;
+    last = now;
+    return pos;
+  }
+  return { sent, frame, reconcile, pin };
 }

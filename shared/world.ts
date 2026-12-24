@@ -32,6 +32,8 @@ import { after, createEarWalk } from './players/earwalk.ts';
 import { nailing } from './players/moves.ts';
 import { createHammering } from './players/hammering.ts';
 import { createSlapping } from './players/slapping.ts';
+import { seatById } from './level/seats.ts';
+import { createSeating } from './players/seating.ts';
 import { playerLoader } from './players/rig.ts';
 import { createDoors, type Doors } from './doors.ts';
 import { createSill } from './sill.ts';
@@ -144,6 +146,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   // M-038: the players' models, each in its own capsule's group once it has loaded.
   const models = new Map<Character, PlayerActor>();
   // M-058: the slaps, their clips once useSlaps() was called.
+  const seating = createSeating();
   const slapClips = createSlapClips(), slapping = createSlapping(slapClips.clip);
   let slaps = false;
   // M-061: and Sebi's, once useCatches() was called.
@@ -328,6 +331,22 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   // M-027 step 6: the TVs in the flat play a muted loop while on and in view.
   const tvs = createTvs(security);
   scene.add(tvs.group);
+  /** M-073: a chair under the table comes out with who sits on it, as fast as they get there. */
+  const pulls = new Map<string, number>();
+  let pulledAt = 0;
+  const shift = new THREE.Matrix4();
+  function pullChairs(state: Snapshot) {
+    const now = performance.now(), step = Math.min(.1, (now - pulledAt) / 1000) / .35;
+    pulledAt = now;
+    for (const [id, chair] of model!.chairs) {
+      const seat = seatById(id), was = pulls.get(id) ?? 0, to = state.players.some((p) => p.seat === id) ? 1 : 0, k = to ? Math.min(1, was + step) : Math.max(0, was - step);
+      if (!seat?.pull || k === was) continue;
+      pulls.set(id, k);
+      const by = seat.pull * k * k * (3 - 2 * k);
+      chair.matrix.copy(chair.userData.home as THREE.Matrix4).multiply(shift.makeTranslation(Math.sin(seat.yaw) * by, 0, Math.cos(seat.yaw) * by));
+      chair.updateMatrixWorld(true);
+    }
+  }
   let wallGone = false;
   for (const { group } of characters.values()) {
     scene.add(group);
@@ -453,6 +472,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       const at = state.clothes[i], room = pileRooms[i] = at && roomAt(at);
       heap.lay(at, state.act === 3 || !!room && state.dark.includes(room));
     });
+    if (model?.chairs?.size) pullChairs(state);
     for (const [id, stream] of streams) stream.mesh.visible = stream.on = state.water.includes(id);
     heat.update(state, roundNow());
     props.update(state, roundNow(), me ? state.players.find((p) => p.character === me) : undefined, aim);
@@ -539,17 +559,18 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
         material.color.set(COLORS[id]).multiplyScalar(state.dark.includes(roomAt(player)) ? .28 : 1);
         if (group === self) embody(player, at);
       }
-      if (!player || !group.visible) { if (group !== self) models.get(id)?.rest(); continue; }
+      if (!player || !group.visible) { if (group !== self) models.get(id)?.rest(); seating.drop(id); continue; }
       locations.set(id, roomAt(player));
-      group.position.set(player.x, 0, player.z);
-      group.rotation.y = player.yaw;
+      const spot = seating.at(player, player, now);
+      group.position.set(spot.x, 0, spot.z);
+      group.rotation.y = spot.yaw;
       material.color.set(COLORS[id]).multiplyScalar(state.dark.includes(roomAt(player)) ? .28 : 1);
       material.emissive.set(COLORS[id]).multiplyScalar(horror && (security || spectator) ? .22 : 0);
       if (!player.connected) material.color.lerp(OFFLINE, .6);
-      embody(player, player);
+      embody(player, spot);
     }
     /** M-038: the model does what the snapshot says. */
-    function embody(player: Snapshot['players'][number], at: { x: number; z: number; yaw: number }) {
+    function embody(player: Snapshot['players'][number], at: { x: number; z: number; yaw: number; still?: boolean }) {
       const actor = models.get(player.character);
       if (!actor?.rig) return;
       const room = roomAt(at), dark = state.dark.includes(room);

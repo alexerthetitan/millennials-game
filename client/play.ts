@@ -10,6 +10,7 @@ import { timeline } from '../shared/interpolation.ts';
 import { radiators, roomAt } from '../shared/level/apartment.ts';
 import { hideSpots, personInView, targetInView } from '../shared/level/motion.ts';
 import { allTargets, ICONS, placeOf, shutBy, type ItemKind } from '../shared/level/items.ts';
+import { maySit, PC_SEAT, SEAT, seatById, seatInView } from '../shared/level/seats.ts';
 import { pickedUse } from '../shared/level/picked.ts';
 import { createAnnouncer, playing } from '../shared/announce.ts';
 import { landing, maySlap, smacked } from '../shared/level/slap.ts';
@@ -169,6 +170,10 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let heldBy: 'slap' | 'ear' | 'lecture' | undefined;
   let hidden: string | undefined;
   let inside: ReturnType<typeof targetInView> | undefined;
+  /** M-073: the seat they are on, and the way of their eyes to it or up from it: from `x`, `z` off, `low` before (1: sitting). `turn`:
+   *  what is left of the turn out of the seat; a look of their own ends it. */
+  let seat: string | undefined;
+  const gaze = { x: 0, z: 0, low: 0, since: -Infinity, turn: 0, k: 1, atX: 0, atZ: 0 };
   const shelter = root.querySelector<HTMLElement>('#hiding')!;
   // Hold your breath: while Sebi checks this hiding spot the thumb must rest still on the circle (or Space held).
   const lungs = root.querySelector<HTMLElement>('#breath')!;
@@ -657,6 +662,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       lastY = e.clientY;
     },
     move(e) {
+      gaze.turn = 0;
       yaw -= (e.clientX - lastX) * .008;
       pitch = Math.max(-1.22, Math.min(1.15, pitch - (e.clientY - lastY) * .006));
       lastX = e.clientX;
@@ -870,6 +876,14 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       inside = hidden ? { kind: 'hide', id: hidden, distance: 0, score: 0 } : undefined;
       root.classList.toggle('hiding', !!hidden);
     }
+    if (seat !== player.seat) {
+      const low = lowness(), now = performance.now(), to = seatById(player.seat);
+      seat = player.seat;
+      Object.assign(gaze, { x: gaze.atX - player.x, z: gaze.atZ - player.z, low, since: now, k: 0, turn: to ? Math.atan2(Math.sin(to.yaw - yaw), Math.cos(to.yaw - yaw)) : 0 });
+      // The red door, the stairs, his hand: not a chair's way.
+      if (Math.hypot(gaze.x, gaze.z) > SEAT.out + SEAT.reach) gaze.x = gaze.z = 0;
+      local.pin(player, now);
+    }
     const looking = state.sebi?.check;
     const check = hidden && looking && looking.phase !== 'coming' && (looking.spot === hidden || looking.spot === 'red' && hidden.startsWith('red'))
       ? looking.phase : undefined;
@@ -992,7 +1006,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (root.classList.contains('horror') !== (state.act === 3)) root.classList.toggle('horror', state.act === 3);
     if (root.classList.contains('heating') !== state.heating) root.classList.toggle('heating', state.heating);
     if (ghost) hauntPanel(player, state);
-    local.reconcile(player, ghost ? outdoors(state) : state.closed, performance.now());
+    if (!seat) local.reconcile(player, ghost ? outdoors(state) : state.closed, performance.now());
     const degrees = monitor.degrees(state.temperature);
     if (reading.textContent !== degrees) {
       reading.textContent = degrees;
@@ -1004,13 +1018,25 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   /** M-054: the door he and whoever is in there with him cannot open: this player is in its room. */
   const shutIn = (at: { x: number; z: number }) => selected?.kind === 'door' && !inRed(at) && !onStairs(at) && roomAt(at) === selected.id && shutBy(latest.items, selected.id);
   const pryText = () => forcing ? controls.forceDoor : selected && shutBy(latest.items, selected.id) === 'chain' ? controls.unchain : controls.breakOut;
+  /** M-073: 0 on their feet, 1 sitting. */
+  function lowness(now = performance.now()) {
+    const k = Math.min(1, (now - gaze.since) / SEAT.eyesMs);
+    return gaze.low + (Number(!!seat) - gaze.low) * k * k * (3 - 2 * k);
+  }
+  /** M-073: what USE does on a seat; or the free one in front of them. */
+  function seating(player: { x: number; z: number }): typeof selected {
+    const target = (kind: 'sit' | 'stand' | 'pc', id: string) => ({ kind, id, distance: 0, score: 0 });
+    if (seat) return seat === PC_SEAT && latest.sebi?.target !== me ? target('pc', 'on') : target('stand', seat);
+    const free = maySit(latest.stairs?.floor, carrying) ? seatInView(player, yaw, latest.players.map((p) => p.seat)) : undefined;
+    return free && target('sit', free.id);
+  }
   function updateAim(player: { x: number; z: number }, now: number) {
     const room = onStairs(player) ? stairwell.room : inRed(player) ? redDoor.room : roomNames[roomAt(player)];
     if (label.textContent !== room) label.textContent = room;
     // No aim point: the target is the nearest usable object in front. Hidden, the only action is to come out:
     // no outline, USE stays live.
     const kind = picked === undefined ? undefined : pocket[picked];
-    const options = held || ghost || inside ? [] : allTargets(player, yaw, { windows: latest.windows, carrying,
+    const options = held || ghost || inside || seat ? [] : allTargets(player, yaw, { windows: latest.windows, carrying,
       act: latest.act, red: latest.red, sebi: approachable(latest.sebi) ? latest.sebi : undefined, heat: latest.heat,
       items: latest.items, selected: kind, full: pocket.length >= ITEMS.slots, stairs: latest.stairs, closed: latest.closed });
     // M-030 step 2: a held valve stays the target while it is still one in front (the server counts on it the same way).
@@ -1036,20 +1062,22 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     action = held || ghost || hidden ? undefined : itemAction(selected, player, full);
     // A picked item used where you stand: no outline (a part goes into the spot it names).
     if (action?.kind === 'item') selected = undefined;
+    const friend = selected && selected.kind !== 'drop' || held || ghost || hidden || seat ? undefined
+      : personInView(player, yaw, latest.players.filter((p) => p.character !== me && !p.hidden && !p.ghost));
+    // M-058: only with nothing at all to use, nothing picked, nothing in the arms (the server asks the same).
+    cheek = friend && !options.length && !selected && !action && !full && picked === undefined && !carrying && world.slapReady(me, friend.character)
+      && maySlap(latest, me, { ...player, yaw }, friend.character) ? friend.character : undefined;
+    // M-073: last of all a seat. Not between two slaps: a friend on their feet comes before it.
+    if (!options.length && !selected && !action && !full && !held && !ghost && !hidden && (!friend || friend.seat)) selected = seating(player);
     const state = selected ? outlineState(selected.kind, selected.id, latest) : undefined;
     // No shape for what has no fixed place (a drop, Sebi himself, the thermostat lying on the floor).
-    const loose = selected?.kind === 'drop' || selected?.kind === 'talk' || selected?.kind === 'adita' || selected?.kind === 'take' && latest.red?.thermostat === 'floor';
+    const loose = selected?.kind === 'drop' || selected?.kind === 'talk' || selected?.kind === 'adita' || selected?.kind === 'stand' || selected?.kind === 'pc' || selected?.kind === 'take' && latest.red?.thermostat === 'floor';
     // M-051: on floor 23 it hangs on Sebi's wall.
     const key = selected?.kind === 'take' && latest.red?.thermostat === 'hidden' ? 'hang:sebi' : selected && !hidden && !loose ? shapeKey(selected.kind, selected.id, latest.closed) : undefined;
     outline.show(key, state ?? 'neutral', now, renderer);
     // Only one outline at a time: whatever USE would act on (an object, Sebi) comes first. Clothes in the arms can be
     // dropped anywhere: that is no object.
-    const person = selected && selected.kind !== 'drop' || held || ghost || hidden ? undefined
-      : personInView(player, yaw, latest.players.filter((p) => p.character !== me && !p.hidden && !p.ghost));
-    people.show(person?.character, now, renderer);
-    // M-058: only with nothing at all to use, nothing picked, nothing in the arms (the server asks the same).
-    cheek = person && !options.length && !selected && !action && !full && picked === undefined && !carrying && world.slapReady(me, person.character)
-      && maySlap(latest, me, { ...player, yaw }, person.character) ? person.character : undefined;
+    people.show(selected?.kind === 'sit' ? undefined : friend?.character, now, renderer);
     const closed = !!selected && latest.closed.includes(selected.id);
     // M-029: someone else is in the red room: its door does not open.
     const occupant = selected?.kind === 'red' && latest.red?.inside && latest.red.inside !== me ? latest.red.inside : undefined;
@@ -1088,6 +1116,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       : selected.kind === 'red' ? controls.redDoor : selected.kind === 'exit' ? controls.leave
       : selected.kind === 'take' ? controls.takeThermostat : selected.kind === 'hang' ? controls.hangUp
       : selected.kind === 'clue' ? controls.touch
+      : selected.kind === 'sit' ? controls.sitHere : selected.kind === 'stand' ? controls.standUp : selected.kind === 'pc' ? controls.pcOn
       : selected.kind === 'lift' ? stairwell.openLift : selected.kind === 'up' ? stairwell.goUp : selected.kind === 'down' ? stairwell.goDown
       : selected.kind === 'search' ? stairwell.search : selected.kind === 'front' ? stairwell.frontDoor : selected.kind === 'anomaly' ? stairwell.notHome
       : closed ? controls.open : controls.close));
@@ -1113,7 +1142,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (flatShown && (!full || now - shownAt > LIGHTER.grace)) lighter.frame(now);
     const state = clock.sample(now);
     const wish = intent();
-    const player = local.frame(wish, ghost ? outdoors(latest) : latest.closed, now,
+    const mine = seat && latest.players.find((p) => p.character === me);
+    const player = mine ? local.pin(mine, now) : local.frame(wish, ghost ? outdoors(latest) : latest.closed, now,
       (ghost ? .7 : slowed ? HABIT.sweaterSlow : 1) * (carrying === 'thermostat' ? REDROOM.carrySlow : 1));
     fabric(state, me, ghost || hidden ? undefined : { ...player, yaw, pitch }, now);
     // M-056: a ghost watches the TV's cameras: gone for the same moment.
@@ -1123,7 +1153,12 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       camera.position.set(x, CAMERA.height, z);
       camera.lookAt(tx, CAMERA.aimHeight, tz);
     } else {
-      camera.position.set(player.x, EYE_HEIGHT, player.z);
+      const k = Math.min(1, (now - gaze.since) / SEAT.eyesMs), way = k * k * (3 - 2 * k);
+      yaw += gaze.turn * (way - gaze.k);
+      gaze.k = way;
+      gaze.atX = player.x + gaze.x * (1 - way);
+      gaze.atZ = player.z + gaze.z * (1 - way);
+      camera.position.set(gaze.atX, EYE_HEIGHT + (SEAT.eyes - EYE_HEIGHT) * lowness(now), gaze.atZ);
       const push = tilt.at(now), jolt = blood.shake(roundNow());
       camera.rotation.set(pitch + push.pitch + jolt.pitch, yaw, push.roll + jolt.roll, 'YXZ');
     }

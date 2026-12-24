@@ -129,6 +129,8 @@ export const EJECT = {
   maxTicks: { 1: 6 * HZ, 2: 6 * HZ, 3: 12 * HZ },
 } as const;
 
+/** M-073: Marică's PC: hints a round, for the whole team. */
+export const PC = { hints: 3 } as const;
 /** Hiding under beds and in wardrobes: reach from the furniture edge. Sebi never sees a hidden player. */
 export const HIDE = { reach: .7 } as const;
 

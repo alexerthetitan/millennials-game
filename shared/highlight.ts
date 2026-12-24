@@ -1,5 +1,6 @@
 import { controls, redDoor, roomNames, stairwell } from './strings.ro.ts';
 import { HOME, TOP } from './level/stairs.ts';
+import { seatById } from './level/seats.ts';
 import { CHARACTERS } from './constants.ts';
 import { ro } from './strings.ro.ts';
 import type { PuzzleView, Snapshot, UseKind } from './protocol.ts';
@@ -32,6 +33,8 @@ export function shapeKey(kind: UseKind | 'hide', id: string, closed: readonly st
   // M-042: the padlock's cupboard, whole.
   if (kind === 'lock' || kind === 'search') return `open:${id}`;
   if (kind === 'door') return `door:${id}:${closed.includes(id) ? 'closed' : 'open'}`;
+  // M-073: the whole sofa for a place on it.
+  if (kind === 'sit') return `sit:${seatById(id)?.piece}`;
   return `${kind}:${id}`;
 }
 
@@ -56,6 +59,9 @@ export function useLabel(target: { kind: UseKind | 'hide' } | undefined, hidden:
   if (target?.kind === 'exit') return controls.exit;
   if (target?.kind === 'lift') return controls.openUp;
   if (target?.kind === 'search') return controls.hold;
+  if (target?.kind === 'sit') return controls.sit;
+  if (target?.kind === 'stand') return controls.stand;
+  if (target?.kind === 'pc') return controls.pc;
   return target?.kind === 'hide' ? controls.hide : controls.use;
 }
 
