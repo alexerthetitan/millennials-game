@@ -1,11 +1,11 @@
 // Which sound (shared/sound.ts) plays when: worked out from two snapshots in a row, so the phone and
 // the TV need no extra messages. Pure: the pages call play() with what this returns.
 import { HZ, LOCKUP, REDROOM, SEARCH, SHUT, SNATCH, type Character } from './constants.ts';
-import { FRONT_OPEN, frontDoor, inRed, onStairs, RED, roomAt, doors } from './level/apartment.ts';
+import { FRONT_OPEN, frontDoor, inRed, onStairs, RED, roomAt, doors, windows } from './level/apartment.ts';
 import { digitSpot } from './level/digits.ts';
 import { hideout } from './level/hideouts.ts';
 import { landing, smacked } from './level/slap.ts';
-import { floorOf, TOP } from './level/stairs.ts';
+import { atHome, floorOf, TOP } from './level/stairs.ts';
 import { BLOWS } from './players/acts.ts';
 import { nailing } from './players/moves.ts';
 import type { Snapshot } from './protocol.ts';
@@ -23,6 +23,15 @@ function near(ear: { x: number; z: number } | undefined, at: { x: number; z: num
 const doorAt = new Map(doors.map((door) => [door.id as string, { x: door.box.x + door.box.w / 2, z: door.box.z + door.box.d / 2 }]));
 // M-032: the front door is in `closed` as a token while it stands open.
 doorAt.set(FRONT_OPEN, { x: frontDoor.x + frontDoor.w / 2, z: frontDoor.z });
+
+/** M-094: how loud the wind blows in through an open window: louder nearer it, even and low on the TV. */
+export function draftLevel(state: Snapshot, me?: Character) {
+  if (state.phase !== 'playing' || !state.windows.length) return 0;
+  if (!me) return .3;
+  const ear = state.players.find((p) => p.character === me);
+  if (!ear || ear.ghost || inRed(ear) || !atHome(state.stairs?.floor, ear)) return 0;
+  return Math.max(...windows.filter((w) => state.windows.includes(w.room)).map(({ box: b }) => near(ear, { x: b.x + b.w / 2, z: b.z + b.d / 2 }, 7)));
+}
 
 /** `me`: the phone's own player; without it (the TV) everything plays at an even, lower volume and footsteps,
  *  teeth and heartbeats (things you only hear in person) are left out. */
@@ -53,6 +62,8 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   if (!arrived && now.windows.length > before.windows.length) add('windowOpen', personal ? .6 : .5);
   // M-090: Sebi has hung the thermostat in another room (its own wall has its own sound, below).
   if (!arrived && now.heat && before.heat && now.heat.thermostat.room !== before.heat.thermostat.room && now.red?.thermostat === before.red?.thermostat) add('thermostatHang', personal ? .7 : .8);
+  // M-094: shut again: the sash against its frame.
+  for (const { room, box: b } of windows) if (!arrived && before.windows.includes(room) && !now.windows.includes(room)) add('cupboardClose', near(ear, { x: b.x + b.w / 2, z: b.z + b.d / 2 }, 9));
   if (now.water.length > before.water.length) add('waterRun', personal ? .6 : .4);
   if (!arrived && now.clothes.length > before.clothes.length) add('clothesDrop', near(ear, now.clothes[now.clothes.length - 1], 8));
   for (const player of now.players) {
