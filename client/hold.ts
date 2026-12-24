@@ -54,7 +54,7 @@ export function createHolds(signal: AbortSignal, lost?: () => void) {
     return () => letGo();
   }
 
-  const check = (e: TouchEvent) => { for (const one of all) one.check(e.touches, e.type === 'touchcancel'); };
+  const check = (e: TouchEvent) => { for (const one of all) one.check(e.touches, e.type !== 'touchend'); };
   for (const type of ['touchstart', 'touchend', 'touchcancel'] as const) {
     window.addEventListener(type, check, { capture: true, passive: true, signal });
   }

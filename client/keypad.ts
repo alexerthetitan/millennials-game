@@ -40,12 +40,15 @@ export function keypad(root: HTMLElement, socket: Connection) {
   function back() { if (!sent && !resting) { typed = typed.slice(0, -1); draw(); } }
   function close() { panel.hidden = true; typed = ''; sent = false; }
   panel.addEventListener('pointerdown', (e) => e.stopPropagation());
+  // M-091: it opens as the finger leaves USE, under that finger: the click of that same touch is no key.
+  let shownAt = 0;
+  panel.addEventListener('click', (e) => { if (e.detail && performance.now() - shownAt < 350) e.stopPropagation(); }, true);
   for (const button of panel.querySelectorAll<HTMLButtonElement>('[data-digit]')) button.onclick = () => press(button.dataset.digit!);
   panel.querySelector<HTMLButtonElement>('.back')!.onclick = back;
   panel.querySelector<HTMLButtonElement>('.close')!.onclick = close;
   return {
     get open() { return !panel.hidden; },
-    show() { panel.hidden = false; typed = ''; sent = false; draw(); },
+    show() { panel.hidden = false; shownAt = performance.now(); typed = ''; sent = false; draw(); },
     close,
     /** A laptop's key: true when the keypad took it. */
     key(code: string) {

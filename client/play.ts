@@ -1097,6 +1097,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   function updateAim(player: { x: number; z: number }, now: number) {
     const room = onStairs(player) ? stairwell.room : inRed(player) ? redDoor.room : roomNames[roomAt(player)];
     if (label.textContent !== room) label.textContent = room;
+    // A page or the PC that opened under the thumb ends the press too.
+    if (!pressing) pin = undefined;
     aim = pin && !pin.live ? { yaw: pin.yaw, pitch: pin.pitch } : { yaw, pitch };
     const faces = aim.yaw, chased = latest.sebi?.target === me;
     dot.hidden = held || ghost || !!hidden;
