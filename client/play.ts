@@ -16,7 +16,7 @@ import { pickedUse } from '../shared/level/picked.ts';
 import { createAnnouncer, playing } from '../shared/announce.ts';
 import { landing, maySlap, smacked } from '../shared/level/slap.ts';
 import { approachable, helpOf, helpReady, lockedDoor, outlineState, shapeKey, useLabel } from '../shared/highlight.ts';
-import { currentGoal, lectureLine, radiatorCount, thermostatWarning } from '../shared/goal.ts';
+import { createWindowNews, currentGoal, lectureLine, radiatorCount, thermostatWarning, windowCount } from '../shared/goal.ts';
 import { targetShapes } from '../shared/level/blockout.ts';
 import { createOutline, createPeopleOutline, PEOPLE_LAYER } from './outline.ts';
 import { createTilt } from './hits.ts';
@@ -124,7 +124,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     <div id="redbusy" role="status" hidden></div>
     <div id="tip" role="status" hidden></div>
     <div id="carry" role="status" hidden>${hiding.carrying}</div>
-    <div id="corner"><div id="count" hidden></div><div id="alarm" role="alert" hidden></div>
+    <div id="corner"><div id="count" hidden></div><div id="panes" hidden></div><div id="alarm" role="alert" hidden></div>
       <div id="quest" role="status" hidden></div><div id="other" hidden></div></div>
     <div id="glitter" aria-hidden="true" hidden></div>
     <div id="keys" ${desktop ? '' : 'hidden'}>${keyboard.hints}</div>
@@ -307,10 +307,11 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let carrying: 'clothes' | 'thermostat' | undefined;
   /** Desktop: the mouse has been locked once (so a free mouse now means Esc, not "not started yet"). */
   let started = false;
-  // M-090: top right, the radiators, the thermostat's trouble, the goal for a moment (or the open window), another's lecture.
+  // M-090: top right, the radiators, the thermostat's trouble, the windows, the goal (or a window that opens) for a moment, another's lecture.
+  const windowNews = createWindowNews();
   let stepSaid = '', goalLeft = 0, goalAt = 0;
-  const corner = Object.fromEntries(['count', 'alarm', 'quest', 'other'].map((id) => [id, root.querySelector<HTMLElement>('#' + id)!]));
-  const tell = (id: 'count' | 'alarm' | 'quest' | 'other', text: string) => {
+  const corner = Object.fromEntries(['count', 'panes', 'alarm', 'quest', 'other'].map((id) => [id, root.querySelector<HTMLElement>('#' + id)!]));
+  const tell = (id: 'count' | 'panes' | 'alarm' | 'quest' | 'other', text: string) => {
     if (corner[id].textContent === text) return;
     corner[id].textContent = text;
     corner[id].hidden = !text;
@@ -1007,14 +1008,16 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // M-051: while a floor's mini game runs its line stays, for ghosts too.
     const gone = !!player.ghost, goal: ReturnType<typeof currentGoal> = gone && !playing(state.stairs) ? { text: '' } : currentGoal(state, me);
     tell('count', gone ? '' : radiatorCount(state));
+    tell('panes', gone ? '' : windowCount(state));
+    corner.panes.classList.toggle('open', !!state.windows.length);
     tell('alarm', gone ? '' : thermostatWarning(state));
-    // A new goal, or its next step, is up for GOAL_MS in sight and then goes (the TV keeps it); an open window stays.
-    const step = goal.text + '|' + (goal.also ?? ''), now = performance.now();
-    if (step !== stepSaid) { stepSaid = step; goalLeft = GOAL_MS; } else if (goalLeft > 0 && corner.quest.checkVisibility({ visibilityProperty: true })) goalLeft -= Math.min(250, now - goalAt);
+    // A new goal, or its next step, is up for GOAL_MS in sight and then goes (the TV keeps it); a window that opens comes first.
+    const step = goal.text + '|' + (goal.also ?? ''), now = performance.now(), news = gone ? '' : windowNews(state);
+    if (step !== stepSaid) { stepSaid = step; goalLeft = GOAL_MS; } else if (goalLeft > 0 && !news && corner.quest.checkVisibility({ visibilityProperty: true })) goalLeft -= Math.min(250, now - goalAt);
     goalAt = now;
-    const up = !!goal.alarm || goalLeft > 0;
-    tell('quest', up ? goal.text : '');
-    corner.quest.classList.toggle('window', !!goal.alarm);
+    const up = !news && goalLeft > 0;
+    tell('quest', news || (up ? goal.text : ''));
+    corner.quest.classList.toggle('window', !!news);
     tell('other', up && goal.also || (gone ? '' : lectureLine(state, me)));
     // M-053: it closes once as Sebi's warning begins: they have to see where they run.
     const coming = state.sebi?.sweep === 'warn';

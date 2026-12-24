@@ -4,7 +4,7 @@ import { COLORS, HZ, NOTEBOOK, REDROOM, ROUND, type Character } from '../shared/
 import { liftLine } from '../shared/adita/story.ts';
 import { lockup, adita, monitor, notebook, redDoor, ro, roomNames, stairwell, voice } from '../shared/strings.ro.ts';
 import { RED, roomAt } from '../shared/level/apartment.ts';
-import { currentGoal, lectureLine, radiatorCount, thermostatWarning } from '../shared/goal.ts';
+import { createWindowNews, currentGoal, lectureLine, radiatorCount, thermostatWarning, windowCount } from '../shared/goal.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 import { feeds, roomOccupants, timer, two } from './cameras.ts';
 import { createCaptions } from './chat.ts';
@@ -131,6 +131,10 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     }
   }
 
+  /** M-090: that a window has just opened, for a moment. */
+  const windowNews = createWindowNews();
+  let opening = '';
+
   function hud(w: number, h: number, remaining: string, state: Snapshot) {
     const ink = night ? bone : cream;
     glass(w, h);
@@ -144,11 +148,15 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     if (art.complete && art.naturalWidth) ctx.drawImage(art, 34, 22, 92 * art.naturalWidth / art.naturalHeight, 92);
     clock(remaining, 606, 58, 76);
     const count = radiatorCount(state);
-    if (count) text(count, 606, 110, 27, ink, 'right');
+    if (count) {
+      text(count, 606, 110, 25, ink, 'right');
+      // The windows beside them, in the blue of the window's tag while one is open.
+      text(windowCount(state), 606 - ctx.measureText(count).width - 22, 110, 25, state.windows.length ? '#8fd4ff' : ink, 'right');
+    }
     const hot = state.heating;
     const away = state.red && state.red.thermostat !== 'hung' && state.red.thermostat !== 'wall';
     const opened = state.heat?.open.length ?? 0;
-    // M-090: the thermostat's trouble and its room, for as long as it lasts.
+    // M-090: the thermostat's trouble, for as long as it lasts.
     const warning = thermostatWarning(state);
     // M-026: the heating, most pressing first: the finale, the thermostat, the speed.
     const status = hot && state.temperature >= ROUND.target ? monitor.hold(Math.ceil((ROUND.holdTicks - state.holdTicks) / HZ))
@@ -194,11 +202,11 @@ export function createOverlay(canvas: HTMLCanvasElement) {
       ctx.fill(drip);
       ctx.restore();
     }
-    // M-090: what to do now, always there; an open window stands out until somebody shuts it.
-    const { text: todo, alarm, also } = currentGoal(state);
+    // M-090: what to do now, always there but for the moment that says a window has opened.
+    const goal = currentGoal(state), alarm = !!opening, todo = opening || goal.text, also = alarm ? '' : goal.also;
     if (todo) {
       pill(34, goalTop, 572, goalHeight, alarm ? '#bfe6ff' : night ? 'rgb(255 220 210 / .14)' : '#ffd92e', 18);
-      const say = todo + (state.red?.thermostat === 'ice' && state.red.inside && state.red.found.length < REDROOM.need ? ' · ' + redDoor.ice(state.red.found.length, REDROOM.need) : '');
+      const say = todo + (!alarm && state.red?.thermostat === 'ice' && state.red.inside && state.red.found.length < REDROOM.need ? ' · ' + redDoor.ice(state.red.found.length, REDROOM.need) : '');
       const fits = [27, 25, 23, 21].find((n) => { ctx.font = face(n); return wrap(say, 536).length <= 2; }) ?? 19;
       ctx.font = face(fits);
       const rows = wrap(say, 536);
@@ -435,7 +443,8 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     const find = state.pages?.last && state.tick - state.pages.last.tick < NOTEBOOK.sayTicks ? state.pages.last : undefined;
     // M-056: the cameras of the rooms a plush animal goes from and to are gone for a moment: nobody sees it leave.
     const gone = darkRooms(state);
-    const key = [gone.join(), canvas.width, !!slip, find?.tick, canvas.height, remaining, stamp, state.temperature, state.heating,
+    opening = windowNews(state);
+    const key = [opening, gone.join(), canvas.width, !!slip, find?.tick, canvas.height, remaining, stamp, state.temperature, state.heating,
       Math.floor(state.holdTicks / HZ), npc?.state, npc?.nextAlert, state.tick < flashUntil, npc?.cycle?.phase, npc?.cycle?.left,
       debug && npc?.seen.length, ...roster, [...hiding].join(), [...away].join(), state.windows.join(), npc?.left, state.knock && state.tick - state.knock.tick < 2 * HZ && state.knock.tick,
       speaking && said, state.act, state.red?.thermostat, state.red?.found.length, state.red?.inside,

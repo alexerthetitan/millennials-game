@@ -301,8 +301,10 @@ export const monitor = {
   /** M-030 step 6: how fast it heats now ("~1 min/grad", "~40 s/grad"). */
   pace: (seconds: number) => seconds < 60 ? '~' + Math.max(5, Math.round(seconds / 5) * 5) + ' s/grad'
     : '~' + String(Math.round(seconds / 30) / 2).replace('.', ',') + ' min/grad',
-  thermostatOff: (room?: string) => 'Termostat oprit' + (room ? ' · ' + room : ''),
-  thermostatTaped: (room?: string) => 'Termostat lipit cu bandă' + (room ? ' · ' + room : ''),
+  /** M-090: open ones, like the radiators. */
+  windows: (n: number, of: number) => 'Geamuri ' + n + '/' + of,
+  // Never where it hangs (Xer): that is for them to find.
+  thermostatOff: 'Termostat oprit', thermostatTaped: 'Termostat lipit cu bandă',
   thermostatMoving: 'Sebi mută termostatul…',
   /** Tags on a camera feed: the radiator, and the thermostat when it hangs in that room. */
   on: 'PORNIT', off: 'OPRIT', tape: 'BANDĂ', dial: 'T', windowOpen: 'DESCHIS',
@@ -334,8 +336,7 @@ export const monitor = {
 /** M-090: the goal line of every screen (shared/goal.ts), one step at a time. No text gives a puzzle's trick away. */
 export const goals = {
   radiators: 'Deschideți caloriferele',
-  thermostat: (room: string) => 'Porniți termostatul: ' + room,
-  untape: (room: string) => 'Dezlipiți banda de pe termostat: ' + room,
+  thermostat: 'Porniți termostatul', untape: 'Dezlipiți banda de pe termostat',
   toTheDoor: 'Deschideți cât mai multe calorifere. La 16 °C apare ușa roșie.',
   // What is in there is the players' to find out (Xer, 2026-12-24): only the one who is in the room gets instructions.
   redDoor: 'Ce se află după ușa roșie???',
@@ -346,12 +347,8 @@ export const goals = {
   wait: 'Sebi a luat termostatul! Feriți-vă!',
   toTheEnd: 'Termostatul e la loc. Deschideți caloriferele până la 23 °C.',
   hold: (s: number) => 'Țineți 23 °C încă ' + s + ' s',
-  /** The two rooms with a window that opens. */
-  window: (rooms: readonly string[]) => {
-    const names = rooms.map((room) => ({ kitchen: 'bucătărie', living: 'sufragerie' })[room] ?? room);
-    return names.length > 1 ? 'Geamurile din ' + names.join(' și ') + ' sunt deschise și iese căldura. Închideți-le!'
-      : 'Geamul din ' + names[0] + ' e deschis și iese căldura. Închideți-l!';
-  },
+  /** For a moment, as one opens (Xer: short, and never which one). */
+  window: (n: number) => n > 1 ? 'Geamurile sunt deschise' : 'Geamul este deschis',
   lecture: (name: string, s?: number) => name + ' e la predică' + (s === undefined ? '' : ' · ' + s + ' s'),
   /** On the phone that did it, the first time. */
   water: 'Curge apa: Sebi o aude și vine s-o oprească',
