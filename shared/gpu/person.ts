@@ -1,7 +1,7 @@
 // The WebGPU wall's side of shared/characters/person.ts (M-040 B2): the same light, skin, cloth and hair as node material.
 import * as THREE from 'three/webgpu';
-import { cameraWorldMatrix, diffuseColor, dot, float, materialEmissive, materialRoughness, mix, normalView, normalWorld, positionViewDirection, smoothstep, texture, uniform, uniformArray, vec3, vec4 } from 'three/tsl';
-import { PERSON, SOAKED, type PersonKit } from '../characters/person.ts';
+import { cameraWorldMatrix, diffuseColor, dot, float, floor, Fn, fract, If, materialEmissive, materialRoughness, mix, normalView, normalWorld, positionViewDirection, positionWorld, property, smoothstep, texture, uniform, uniformArray, vec3, vec4 } from 'three/tsl';
+import { FROST, PERSON, RIME, rimeOf, SOAKED, type PersonKit } from '../characters/person.ts';
 import type { Light, Standing } from '../characters/light.ts';
 import { TONE, SOAKED_NOW } from '../level/look.ts';
 import { EYES, torchOnWet } from './torch.ts';
@@ -9,6 +9,7 @@ import { EYES, torchOnWet } from './torch.ts';
 type AnyNode = any;
 const look = (): AnyNode => uniform(0).onRenderUpdate(() => TONE.value);
 const wet = (): AnyNode => uniform(0).onRenderUpdate(() => SOAKED_NOW.value);
+const frosty = (): AnyNode => uniform(0).onRenderUpdate(() => FROST.value);
 const rgb = (c: readonly number[]): AnyNode => vec3(...c as [number, number, number]);
 const luma = (c: AnyNode): AnyNode => dot(c, vec3(.2126, .7152, .0722));
 
@@ -22,12 +23,40 @@ const falling = (c: AnyNode, n: AnyNode, k1: AnyNode, k2: AnyNode): AnyNode => c
   .add(k2.mul(c.element(4).mul(n.x.mul(n.y)).add(c.element(5).mul(n.y.mul(n.z))).add(c.element(6).mul(n.y.mul(n.y).mul(3).sub(1)))
     .add(c.element(7).mul(n.x.mul(n.z))).add(c.element(8).mul(n.x.mul(n.x).sub(n.z.mul(n.z)))))).max(0);
 
+/** M-083: person.ts frostShader, the same numbers. */
+const hash = (at: AnyNode): AnyNode => { const p: AnyNode = fract(at.mul(.3183).add(.1)).mul(17); return fract(p.x.mul(p.y).mul(p.z).mul(p.x.add(p.y).add(p.z))); };
+const noise: AnyNode = Fn(([at]: AnyNode[]) => {
+  const i = floor(at).toVar(), u = fract(at).toVar(), k: AnyNode = u.mul(u).mul(float(3).sub(u.mul(2))).toVar();
+  const corner = (x: number, y: number, z: number) => hash(i.add(vec3(x, y, z)));
+  const side = (z: number) => mix(mix(corner(0, 0, z), corner(1, 0, z), k.x), mix(corner(0, 1, z), corner(1, 1, z), k.x), k.y);
+  return mix(side(0), side(1), k.z);
+});
+/** How much of it lies here: worked out with the colour, read again by the roughness. */
+const lying = (): AnyNode => property('float', 'frostLying');
+/** The colour under it: skin is told from cloth by this one, as in WebGL. */
+const under = (): AnyNode => property('vec3', 'frostUnder');
+const frosted = (base: AnyNode, { up, most, rime }: NonNullable<ReturnType<typeof rimeOf>>, amount: number): AnyNode => Fn(() => {
+  const out: AnyNode = vec4(base).toVar(), on = frosty(), k = lying();
+  k.assign(0);
+  under().assign(out.rgb);
+  If(on.greaterThan(0), () => {
+    const n: AnyNode = noise(positionWorld.mul(38)).mul(.5).add(noise(positionWorld.mul(110)).mul(.32)).add(noise(positionWorld.mul(330)).mul(.18)).toVar();
+    const high = smoothstep(up[0], up[1], normalWorld.y.add(n.sub(.5).mul(.95)));
+    k.assign(high.mul(most).add(rime).add(smoothstep(.5, .72, n).mul(.22)).clamp(0, .95).mul(on).mul(amount));
+    out.rgb.assign(mix(out.rgb.mul(mix(vec3(1), rgb(RIME.cold), on.mul(.75))), rgb(RIME.colour), k));
+  });
+  return out;
+})();
+
 class PersonModel extends THREE.PhysicalLightingModel {
   seen: AnyNode = null;
   rest: AnyNode;
   lamp: AnyNode;
-  constructor(rest: AnyNode, lamp: AnyNode) {
+  /** The colour that says skin or cloth. */
+  own: AnyNode;
+  constructor(rest: AnyNode, lamp: AnyNode, own: AnyNode) {
     super();
+    this.own = own;
     this.rest = rest;
     this.lamp = lamp;
   }
@@ -54,7 +83,7 @@ class PersonModel extends THREE.PhysicalLightingModel {
   }
   indirect(builder: AnyNode) {
     const { irradiance, iblIrradiance, radiance, reflectedLight } = builder.context, newLook = look();
-    const skin = skinOf(diffuseColor.rgb).toVar(), seen: AnyNode = this.seen ?? float(1), one = vec3(1);
+    const skin = skinOf(this.own).toVar(), seen: AnyNode = this.seen ?? float(1), one = vec3(1);
     const k1 = mix(one, vec3(...PERSON.wrap1 as unknown as [number, number, number]), skin), k2 = mix(one, vec3(...PERSON.wrap2 as unknown as [number, number, number]), skin);
     const lit = mix(vec3(seen), vec3(seen).pow(vec3(...PERSON.edge as unknown as [number, number, number])), skin);
     const on: AnyNode = falling(this.rest, normalWorld, k1, k2).add(falling(this.lamp, normalWorld, k1, k2).mul(lit)).toVar();
@@ -69,6 +98,8 @@ class PersonModel extends THREE.PhysicalLightingModel {
 
 class PersonMaterial extends THREE.MeshStandardNodeMaterial {
   standing!: Standing;
+  /** M-083: it can wear frost. */
+  frosted = false;
   /** M-062, a player's page: how wet he is for their torch. */
   soaked?: AnyNode;
   setupLighting(builder: THREE.NodeBuilder) {
@@ -79,11 +110,12 @@ class PersonMaterial extends THREE.MeshStandardNodeMaterial {
   customProgramCacheKey() { return super.customProgramCacheKey() + '|person:' + this.uuid; }
   setupLightingModel() {
     const nodes = (light: Light): AnyNode => (uniformArray as AnyNode)(light, 'vec3');
-    return new PersonModel(nodes(this.standing.rest), nodes(this.standing.lamp));
+    return new PersonModel(nodes(this.standing.rest), nodes(this.standing.lamp), this.frosted ? under() : diffuseColor.rgb);
   }
 }
 
-export const personKit: PersonKit = (source, light, soaked) => {
+export const personKit: PersonKit = (source, light, soaked, frost) => {
+  const rime = frost ? rimeOf(source.name) : undefined;
   const material = new PersonMaterial();
   THREE.MeshStandardMaterial.prototype.copy.call(material as unknown as THREE.MeshStandardMaterial, source);
   material.standing = light;
@@ -97,10 +129,12 @@ export const personKit: PersonKit = (source, light, soaked) => {
     // M-033: the blood over whichever map he wears (person.ts soakedShader).
     material.colorNode = mask ? vec4(mix(own.rgb, mix(rgb(SOAKED.thin), rgb(SOAKED.thick), smoothstep(.45, .95, mask)).mul(uniform(material.color)).mul(unlit), mask.mul(wet())), own.a) : own;
   }
+  material.frosted = !!rime;
+  if (rime) material.colorNode = frosted(material.colorNode ?? uniform(material.color), rime, frost!);
   // The wall lifts him with his own colours: not through the blood.
   if (mask && !part!.eyes) material.emissiveNode = (materialEmissive as AnyNode).mul(mask.mul(wet()).mul(.85).oneMinus());
   if (source.metalness < .5 && source.roughness > .45) {
-    const l = luma(diffuseColor.rgb), skin = skinOf(diffuseColor.rgb);
+    const own: AnyNode = rime ? under() : diffuseColor.rgb, l = luma(own), skin = skinOf(own);
     const rough = mix(mix(float(PERSON.hair), PERSON.cloth, smoothstep(.02, .06, l)), mix(float(PERSON.skin[0]), PERSON.skin[1], smoothstep(.1, .45, l)), skin);
     let all: AnyNode = mix(materialRoughness, rough, look());
     if (part?.skin) all = mix(all, SOAKED.damp, wet().mul(smoothstep(.02, .08, dot(diffuseColor.rgb, vec3(1 / 3)))));
@@ -108,6 +142,7 @@ export const personKit: PersonKit = (source, light, soaked) => {
     if (part?.eyes) all = mix(all, SOAKED.eyes, wet().mul(smoothstep(.2, 1, (materialEmissive as AnyNode).r)));
     material.roughnessNode = all;
   }
+  if (rime) material.roughnessNode = mix((material.roughnessNode ?? materialRoughness) as AnyNode, RIME.rough, lying());
   if (EYES.on && part) {
     const blood: AnyNode = mask ? mask.mul(.6) : float(0), eyes: AnyNode = part.eyes ? smoothstep(.05, .3, (materialEmissive as AnyNode).r) : float(0);
     const damp: AnyNode = part.skin ? smoothstep(.02, .08, dot(diffuseColor.rgb, vec3(1 / 3))).mul(SOAKED.shine) : float(0);

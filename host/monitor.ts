@@ -27,7 +27,8 @@ import { createShades } from './shades.ts';
 import { createFloorSign } from './floorsign.ts';
 import { createAnnouncer } from '../shared/announce.ts';
 import { createCast, type Cast } from './win/cast.ts';
-import { playScene, type SceneOptions } from './win/scene.ts';
+import { playScene, type SceneOptions, type Screen } from './win/scene.ts';
+import { playLoss, type LossOptions } from './losing/scene.ts';
 import type { Playing } from './win/video.ts';
 import { createOpeningScene, type OpeningEvents, type OpeningScene } from './opening/scene.ts';
 import { dropScore, loadScore } from './opening/score.ts';
@@ -478,7 +479,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   heard(id: string, horror: boolean, seconds: number) { world.sebi?.heard(id, horror, seconds); },
   /** M-037: the win scene can play now, with everybody in `who`. */
   filmReady(who: readonly Character[]) { return !gone && !disposed && !!backend && !!world.model && !!world.sebi?.ready && !!cast?.ready(who); },
-  film, dispose, /** M-076: true once the opening scene can play, false when it will not. */ curtain, playOpening, begin };
+  film, /** M-083: a lost round, with the same people as film(). */ lament, dispose, /** M-076: true once the opening scene can play, false when it will not. */ curtain, playOpening, begin };
 
   /** One picture from the living room's camera over the whole screen, wherever a scene has put it. */
   function screenful(chosen: Backend) {
@@ -550,13 +551,19 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
 
   /** M-037: the round is won: this wall's renderer, flat and Sebi become the win scene, full screen in `panel`. The
    *  wall itself is over and frees everything when the scene ends, fails or is stopped. */
-  function film(panel: HTMLElement, who: readonly Character[], options: SceneOptions, onEnd: () => void,
-    onFail: (t: number) => void): Playing {
+  function film(panel: HTMLElement, who: readonly Character[], options: SceneOptions, onEnd: () => void, onFail: (t: number) => void) {
+    return over((screen, people) => playScene(panel, screen, people.take(), who, options, onEnd, onFail));
+  }
+  /** M-083: the round is lost: the same, for the losing scene. */
+  function lament(panel: HTMLElement, who: readonly Character[], options: LossOptions, onEnd: () => void, onFail: (t: number) => void) {
+    return over((screen, people) => playLoss(panel, screen, people.mourn(), who, options, onEnd, onFail));
+  }
+  function over(play: (screen: Screen, people: Cast) => Playing): Playing {
     const chosen = backend!, camera = cameras[LIVING], draw = () => screenful(chosen);
     try {
       chosen.renderer.setAnimationLoop(null);
       const set = world.strike();
-      if (!set || !cast) throw new Error('the win scene is not ready');
+      if (!set || !cast) throw new Error('the scene is not ready');
       filming = true;
       snow.dispose();
       banner.dispose();
@@ -566,14 +573,14 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       sign.dispose();
       announcer.dispose();
       resize();
-      return playScene(panel, { canvas, scene: world.scene, camera, set, lost(callback) { filmLost = callback; }, dispose,
+      return play({ canvas, scene: world.scene, camera, set, lost(callback) { filmLost = callback; }, dispose,
         start(frame) {
           chosen.renderer.setAnimationLoop((now: number) => {
             frame(now);
             if (disposed) return;
             try { draw(); } catch (error) { filmLost?.(error); }
           });
-        } }, cast.take(), who, options, onEnd, onFail);
+        } }, cast);
     } catch (error) {
       // Nobody else holds this wall any more.
       dispose();

@@ -3,6 +3,7 @@ import { prefetchSebi } from '../shared/sebi/rig.ts';
 import { celebrate } from './celebration.ts';
 import { prefetchVideo, videoReady } from './win/video.ts';
 import { LINES_AT, pickEnding, type Ending } from './win/timeline.ts';
+import { lament, lossEnding, prefetchLoss } from './losing/flow.ts';
 import { menuControls } from './menu.ts';
 import type { Destination, Snapshot } from '../shared/protocol.ts';
 import { progress } from './progress.ts';
@@ -155,6 +156,8 @@ connect((socket) => {
   let result: Snapshot;
   /** M-037: how this win is shown (while its phase lasts). */
   let ending: Ending | undefined;
+  /** M-083: how the round that was just lost is shown; undefined: only its recap. */
+  let loss: ReturnType<typeof lossEnding>;
   function showResult(index: number) {
     cancelMovie = undefined;
     app.replaceChildren(resultScreen(result, navigate));
@@ -226,6 +229,7 @@ connect((socket) => {
     if (state.phase === 'playing' && phase !== 'playing') {
       recorder.reset();
       void prefetchVideo();
+      prefetchLoss(state.participants ?? state.players.map((player) => player.character), !!state.noScares || !!state.calm);
     }
     phase = state.phase;
     if (phase === 'playing') {
@@ -247,7 +251,13 @@ connect((socket) => {
       ending = pickEnding({ scene: !!receive?.filmReady(state.participants ?? []), video: videoReady() });
       if (ending !== 'drawn') voice.hush();
     } else if (state.phase !== 'won') ending = undefined;
-    if (!ending || ending === 'drawn') voice.update(state);
+    // M-083: so does the losing scene, and nobody else speaks over it.
+    const who = state.participants ?? state.players.map((player) => player.character), spared = !!state.noScares;
+    if (newEnd && state.phase === 'lost') {
+      loss = lossEnding(!!receive?.filmReady(who), who, spared || !!state.calm);
+      if (loss) voice.hush();
+    } else if (state.phase !== 'lost') loss = undefined;
+    if (!loss && (!ending || ending === 'drawn')) voice.update(state);
     chatter.update(state, { on: (by, id) => feedOf(state, by, id) && 'clear' });
     if (state.phase !== 'won' && state.phase !== 'lost') { clearTimeout(lastWord); chatter.quiet(); }
     if (phase === 'playing') adita?.update(state, { late });
@@ -284,7 +294,7 @@ connect((socket) => {
     if (state.phase !== 'loading') opening.drop();
     const wall = receive;
     receive = undefined;
-    const filmed = newWin && ending === 'scene';
+    const filmed = newWin && ending === 'scene' || newEnd && loss === 'scene';
     if (!filmed) wall?.dispose();
     if (state.phase !== 'loading') losses = 0;
     resumeAt = 0;
@@ -299,7 +309,7 @@ connect((socket) => {
         clearTimeout(lastWord);
         // A win film that was skipped: he does not finish.
         if (newWin) voice.hush();
-        if (end?.outro) lastWord = setTimeout(() => void chatter.say(end.outro!), Math.max(1, newEnd && !newWin ? still + .4 : 0) * 1000);
+        if (end?.outro) lastWord = setTimeout(() => void chatter.say(end.outro!), Math.max(1, newEnd && !newWin && !loss ? still + .4 : 0) * 1000);
         cancelMovie = showRecap(app, result, recorder.list(), () => {
           // Skipped, or over. A recap with nothing to show never opened: the last word is said over the result.
           if (open) { clearTimeout(lastWord); chatter.quiet(); }
@@ -312,6 +322,9 @@ connect((socket) => {
         onDrawn: (t) => { if (t < LINES_AT.L24) voice.say('L24', result); },
         scene: filmed ? (panel, options, onEnd, onFail) => wall!.film(panel, state.participants ?? [],
           { ...options, spared: !!state.noScares, onScare: () => socket.emit('scared') }, onEnd, onFail) : undefined });
+      // M-083: the loss, then its recap.
+      else if (newEnd && loss) cancelMovie = lament(app, loss, { who, calm: !!state.calm, spared,
+        scene: filmed ? (panel, options, onEnd, onFail) => wall!.lament(panel, who, options, onEnd, onFail) : undefined }, recap);
       else if (newEnd) recap();
       else if (!cancelMovie) showResult(oldIndex);
       return;

@@ -46,13 +46,25 @@ export const SOAKED = {
   shine: .4,
 } as const;
 
+/** M-083, the losing scene: frost on whatever looks up of the people who were dressed with some. 0: none (and nothing is worked out). */
+export const FROST = { value: 0 };
+/** `up`: from where to where a surface takes it, by how much it looks up; `most`: there; `rime`: a thin coat everywhere.
+ *  `cold`: what the colours under it are multiplied with. */
+export const RIME = {
+  skin: { up: [.1, .95], most: .82, rime: .13 }, hair: { up: [-.25, .75], most: .95, rime: .2 },
+  cold: [.7, .86, 1.08], colour: [.8, .9, .98], rough: .55,
+} as const;
+/** How the frost lies on a material: nowhere on an eyeball or in a mouth. */
+export const rimeOf = (material: string) => /Eye(?!lid)|Mouth|Lens/.test(material) ? undefined : /Hair/.test(material) ? RIME.hair : RIME.skin;
+
 /** The WebGPU wall's node material for a person (shared/gpu/person.ts); set before any model loads. */
-export type PersonKit = (source: THREE.MeshStandardMaterial, light: Standing, soaked?: Soaked) => THREE.MeshStandardMaterial;
+export type PersonKit = (source: THREE.MeshStandardMaterial, light: Standing, soaked?: Soaked, frost?: number) => THREE.MeshStandardMaterial;
 let kit: PersonKit | undefined;
 export function usePersonKit(it: PersonKit | undefined) { kit = it; }
 
-/** Every material under `model`, dressed; the light they stand in. */
-export function dress(model: THREE.Object3D, soaked?: Soaked): Standing {
+/** Every material under `model`, dressed; the light they stand in. `frost`: how much of it they can take (M-083); it lies there as
+ *  FROST says. */
+export function dress(model: THREE.Object3D, soaked?: Soaked, frost?: number): Standing {
   const light = createStanding(), done = new Map<THREE.Material, THREE.Material>();
   model.traverse((node) => {
     const mesh = node as THREE.Mesh;
@@ -62,8 +74,8 @@ export function dress(model: THREE.Object3D, soaked?: Soaked): Standing {
     const source = mesh.material as THREE.MeshStandardMaterial;
     if (!source.isMeshStandardMaterial) return;
     if (!done.has(source)) {
-      if (kit) done.set(source, kit(source, light, soaked));
-      else { patch(source, light, soaked); done.set(source, source); }
+      if (kit) done.set(source, kit(source, light, soaked, frost));
+      else { patch(source, light, soaked, frost); done.set(source, source); }
     }
     mesh.material = done.get(source)!;
   });
@@ -90,25 +102,53 @@ float skinOf( const in vec3 c ) {
 `;
 
 /** WebGL: the phones and the TV without WebGPU. */
-function patch(material: THREE.MeshStandardMaterial, light: Standing, soaked?: Soaked) {
-  const part = soaked?.part(material.name);
+function patch(material: THREE.MeshStandardMaterial, light: Standing, soaked?: Soaked, frost?: number) {
+  const part = soaked?.part(material.name), rime = frost ? rimeOf(material.name) : undefined;
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, { bodyRest: { value: light.rest }, bodyLamp: { value: light.lamp }, newLook: TONE, studioOn: STUDIO_ON });
     shader.vertexShader = personVertex(shader.vertexShader);
     shader.fragmentShader = personShader(shader.fragmentShader);
+    if (rime) {
+      shader.uniforms.frostOn = FROST;
+      shader.vertexShader = frostVertex(shader.vertexShader);
+      shader.fragmentShader = frostShader(shader.fragmentShader, rime, frost!);
+    }
     if (!part) return;
     Object.assign(shader.uniforms, { wet: SOAKED_NOW, torch: TORCH, torchTint: TORCH_TINT, bloodMap: { value: soaked!.map }, unlit: soaked!.unlit });
     shader.fragmentShader = soakedShader(shader.fragmentShader, part);
   };
-  material.customProgramCacheKey = () => part ? `person-soaked-${part.channel}-${part.skin}-${part.eyes}` : 'person';
+  material.customProgramCacheKey = () => part ? `person-soaked-${part.channel}-${part.skin}-${part.eyes}` : rime ? `person-frost-${rime === RIME.hair}-${frost}` : 'person';
+}
+
+const put = (text: string, at: string, after: string) => {
+  if (!text.includes(at)) throw new Error(`person: no ${at}`);
+  return text.replace(at, at + after);
+};
+/** M-083: the frost, in the world's own space: it lies still on somebody who does. */
+export const frostVertex = (vertex: string) => put(put(vertex, '#include <common>', '\nvarying vec3 vFrost;'),
+  '#include <project_vertex>', '\nvFrost = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
+export function frostShader(fragment: string, { up, most, rime }: NonNullable<ReturnType<typeof rimeOf>>, amount: number) {
+  return put(put(fragment, '#include <common>', `
+uniform float frostOn;
+varying vec3 vFrost;
+float frostHash( vec3 p ) { p = fract( p * 0.3183 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
+float frostNoise( const in vec3 at ) {
+	vec3 i = floor( at ), f = fract( at );
+	f = f * f * ( 3.0 - 2.0 * f );
+	return mix( mix( mix( frostHash( i ), frostHash( i + vec3( 1, 0, 0 ) ), f.x ), mix( frostHash( i + vec3( 0, 1, 0 ) ), frostHash( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),
+		mix( mix( frostHash( i + vec3( 0, 0, 1 ) ), frostHash( i + vec3( 1, 0, 1 ) ), f.x ), mix( frostHash( i + vec3( 0, 1, 1 ) ), frostHash( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z );
+}`), '#include <normal_fragment_maps>', `
+	if ( frostOn > 0.0 ) {
+		float frostN = frostNoise( vFrost * 38.0 ) * 0.5 + frostNoise( vFrost * 110.0 ) * 0.32 + frostNoise( vFrost * 330.0 ) * 0.18;
+		float frostUp = smoothstep( ${f(up[0])}, ${f(up[1])}, transformNormalByInverseViewMatrix( normal, viewMatrix ).y + ( frostN - 0.5 ) * 0.95 );
+		float frostK = ${f(amount)} * frostOn * clamp( frostUp * ${f(most)} + ${f(rime)} + 0.22 * smoothstep( 0.5, 0.72, frostN ), 0.0, 0.95 );
+		diffuseColor.rgb = mix( diffuseColor.rgb * mix( vec3( 1.0 ), ${v3(RIME.cold)}, frostOn * 0.75 ), ${v3(RIME.colour)}, frostK );
+		roughnessFactor = mix( roughnessFactor, ${f(RIME.rough)}, frostK );
+	}`);
 }
 
 /** The layer on top of personShader()'s result. */
 export function soakedShader(fragment: string, { channel, skin, eyes }: SoakedPart) {
-  const put = (text: string, at: string, after: string) => {
-    if (!text.includes(at)) throw new Error(`person: no ${at}`);
-    return text.replace(at, at + after);
-  };
   let out = put(fragment, '#include <common>', `\nuniform float torch;\nuniform vec3 torchTint;\nuniform sampler2D bloodMap;\nuniform float unlit;\n${TORCH_SHINE}`);
   out = put(out, '#include <color_fragment>', `
 	float bloodOn = ${channel ? `wet * texture2D( bloodMap, vMapUv ).${channel}` : '0.0'};

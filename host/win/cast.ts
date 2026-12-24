@@ -1,5 +1,6 @@
 // M-037: the win scene's people, loaded while the round is still on: one model at a time, at a low priority, then
-// drawn once each far under the floor so their shaders and textures are on the GPU before the win needs them.
+// drawn once each far under the floor so their shaders and textures are on the GPU before the win needs them. M-083: the same
+// people play the losing scene (host/losing/): whichever way the round ends, one of the two is ready.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
@@ -14,6 +15,8 @@ import { WIN_MOODS } from '../../shared/players/moods.ts';
 import { isInside, outfit } from '../../shared/players/parts.ts';
 import { createDriver } from '../../shared/sebi/driver.ts';
 import { lipsync } from '../../shared/sebi/rig.ts';
+import { createProps as createLossProps, noseOf, type LossProps } from '../losing/props.ts';
+import { dropScore as dropLossScore, loadScore as loadLossScore } from '../losing/score.ts';
 import { createProps, type SceneProps } from './props.ts';
 import { Puppet } from './puppet.ts';
 import { loadScore } from './score.ts';
@@ -35,6 +38,9 @@ export function createCast(renderer: object, transcoder: string) {
   /** M-076: only what the opening scene needs, until rest(). */
   let held = false;
   let adita: Puppet | undefined, props: SceneProps | undefined, sync: Sync | undefined;
+  /** M-083: the losing scene's things, his possessed mouth, and where each nose is (its icicles). */
+  let loss: LossProps | undefined, low: Sync | undefined;
+  const noses = new Map<Character, THREE.Vector3>();
   let gone = false, failed = false, busy = false;
   /** Not drawn yet: a mesh of a model at a time, the small things by the handful. */
   const cold: THREE.Object3D[][] = [];
@@ -59,9 +65,11 @@ export function createCast(renderer: object, transcoder: string) {
     // In the rest pose still.
     const settle = createDriver(gltf.scene), face = who && createFace(gltf.scene, CHARACTERS.indexOf(who) + 1);
     outfit(gltf.scene);
-    dress(gltf.scene);
+    // M-083: with room for frost, less of it on Adiță.
+    dress(gltf.scene, undefined, asleep ? .7 : 1);
     const puppet = new Puppet(gltf.scene, gltf.animations);
     puppet.clothes = settle;
+    if (who) noses.set(who, noseOf(puppet));
     puppet.face = face;
     puppet.settle = (t) => {
       settle();
@@ -78,6 +86,13 @@ export function createCast(renderer: object, transcoder: string) {
     cellar.add(puppet.root);
     puppet.root.updateMatrixWorld(true);
     return puppet;
+  }
+  /** Small things, drawn ahead by the handful. */
+  function lay(things: THREE.Object3D) {
+    const small: THREE.Object3D[] = [];
+    things.traverse((o) => { if (o instanceof THREE.Mesh || o instanceof THREE.Sprite) { o.frustumCulled = false; small.push(o); } });
+    for (let i = 0; i < small.length; i += HANDFUL) cold.push(small.slice(i, i + HANDFUL));
+    cellar.add(things);
   }
   async function words() {
     const all = await lipsync('normal');
@@ -103,8 +118,11 @@ export function createCast(renderer: object, transcoder: string) {
   const textures = () => new KTX2Loader().setTranscoderPath(transcoder).detectSupport(renderer as THREE.WebGLRenderer);
   async function player(loader: GLTFLoader, who: Character) {
     const puppet = await load(loader, prefetchPlayer(who, 'tv'), who);
-    if (gone) puppet.dispose();
-    else players.set(who, puppet);
+    // Once per page: the round reads the same ones.
+    const moves = await moveClips(who);
+    if (gone) { puppet.dispose(); return; }
+    clips.set(who, moves);
+    players.set(who, puppet);
   }
   async function run() {
     busy = true;
@@ -113,13 +131,15 @@ export function createCast(renderer: object, transcoder: string) {
       const loader = new GLTFLoader().setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder);
       if (!props) {
         props = createProps();
-        const small: THREE.Object3D[] = [];
-        props.root.traverse((o) => { if (o instanceof THREE.Mesh || o instanceof THREE.Sprite) { o.frustumCulled = false; small.push(o); } });
-        for (let i = 0; i < small.length; i += HANDFUL) cold.push(small.slice(i, i + HANDFUL));
-        cellar.add(props.root);
+        lay(props.root);
+        loss = createLossProps();
+        lay(loss.root);
       }
       sync ??= await words();
+      low ??= await lipsync('horror');
       await loadScore();
+      if (gone) return;
+      await loadLossScore();
       adita ??= await load(loader, prefetchAdita('tv'));
       for (;;) {
         const next = [...wanted].find((who) => !players.has(who));
@@ -154,7 +174,6 @@ export function createCast(renderer: object, transcoder: string) {
         for (const character of who) {
           if (late()) return;
           wanted.add(character);
-          clips.set(character, await moveClips(character));
           if (!players.has(character)) await player(loader, character);
         }
       } finally { ktx2.dispose(); }
@@ -172,7 +191,7 @@ export function createCast(renderer: object, transcoder: string) {
     },
     /** Everybody in `who` is here and drawn once. */
     ready(who: readonly Character[]) {
-      return !gone && !!adita && !!props && !!sync && !cold.length && (!shown || showingLate) && who.length > 0 && who.every((c) => players.has(c));
+      return !gone && !!adita && !!props && !!sync && !!low && !cold.length && (!shown || showingLate) && who.length > 0 && who.every((c) => players.has(c));
     },
     /** M-045: 'ready' when the scene after the credits can follow. */
     get after() { return wakeFailed ? 'none' : wakeReady() ? 'ready' : 'loading'; },
@@ -206,8 +225,19 @@ export function createCast(renderer: object, transcoder: string) {
       stage.traverse((o) => { o.visible = true; });
       return { stage, players, adita: adita!, props: props!, sync: sync!, wake: him };
     },
+    /** M-083: the same for the losing scene; the win scene's own things stay behind. */
+    mourn() {
+      const stage = new THREE.Group();
+      stage.add(loss!.root, adita!.root);
+      for (const puppet of players.values()) stage.add(puppet.root);
+      stage.traverse((o) => { o.visible = true; });
+      return { stage, adita: adita!, props: loss!, noses, sync: { normal: sync!, horror: low! },
+        players: new Map([...players].map(([who, puppet]) => [who, { puppet, clips: withMoves(puppet.own, clips.get(who) ?? []) }])) };
+    },
     dispose() {
       gone = true;
+      dropLossScore();
+      loss?.dispose();
       props?.dispose();
       adita?.dispose();
       wake?.dispose();

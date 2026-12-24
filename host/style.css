@@ -280,3 +280,24 @@
 .opening-look .title { inset: 0; display: grid; place-items: center; background: rgb(8 16 34 / .45); backdrop-filter: blur(1.1vh) }
 .opening-look .title img { width: 54.7% }
 .opening-look .hint { right: 2vw; bottom: 2.4vh; color: #fff; opacity: .8; font-size: 2vh; font-weight: 700; text-shadow: 0 1px 4px #000 }
+
+/* M-083: the losing scene: what lies over its picture. */
+.losing-look { position: absolute; inset: 0; overflow: hidden; isolation: auto; pointer-events: none; font-family: var(--font) }
+.losing-look > * { position: absolute; margin: 0 }
+.losing-look i { inset: 0 }
+.losing-look .tint { mix-blend-mode: multiply }
+/* What is black stays black. */
+.losing-look .glow { mix-blend-mode: color-dodge }
+.losing-look .night { background: radial-gradient(farthest-corner, transparent 32%, rgb(0 0 0 / .8)) }
+.losing-look .day { background: radial-gradient(farthest-corner, transparent 32%, rgb(20 40 70 / .35)) }
+.losing-look .red { background: radial-gradient(farthest-corner, transparent 32%, rgb(6 0 2)) }
+.losing-look .black { background: #000 }
+.losing-look .ice { inset: 0 }
+.losing-look .ice canvas { width: 100%; height: 100% }
+.losing-look .said { bottom: calc(48 * var(--u)); transform: translateX(-50%); width: max-content; max-width: 86vw; padding: calc(20 * var(--u)) calc(26 * var(--u)) calc(8 * var(--u)); border-radius: calc(24 * var(--u));
+  background: rgb(12 18 30 / .8); color: #fff; font-size: calc(38 * var(--u)); font-weight: 700; line-height: 1.15 }
+.losing-look .said b { position: absolute; left: 50%; top: 0; transform: translate(-50%, -60%); padding: .12em .6em; border-radius: 1em; background: #ff406e; font-size: calc(24 * var(--u)); font-weight: 800 }
+.losing-look .said.horror { background: rgb(22 4 8 / .84) }
+.losing-look .said.horror b { background: #960a14 }
+.losing-look .again { width: 36%; filter: drop-shadow(calc(8 * var(--u)) calc(12 * var(--u)) 0 rgb(0 0 0 / .45)) }
+.losing-look .hint { left: calc(28 * var(--u)); bottom: calc(28 * var(--u)); padding: calc(8 * var(--u)) calc(18 * var(--u)); border-radius: 3em; background: rgb(13 24 50 / .69); color: var(--cream); font-size: calc(19 * var(--u)); font-weight: 800 }

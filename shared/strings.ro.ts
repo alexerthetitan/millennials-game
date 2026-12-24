@@ -730,6 +730,16 @@ export const opening = {
   watch: 'Uitați-vă la televizor', skip: 'Orice tastă: sari peste',
 } as const;
 
+/** M-083: the losing scene (Xer's recorded lines, word for word). `title` is the picture's text too (host/losing/title.webp). */
+export const losing = {
+  title: 'Încă o rundă?',
+  who: 'Sebi',
+  /** Whoever looks round the door. */
+  whoever: 'Sebi?',
+  morning: 'Neața.', sip: 'Ahh.', tea: 'Ceaiul ăsta e mai cald decât casa.', fine: 'Și e bine așa.',
+  visits: { side: ['Hai să vedem cât reziști.'], low: ['Vă văd. Eu văd tot.'], over: ['V-am auzit.', 'Mă întorc.'] },
+} as const;
+
 /** M-037: the win scene and the credits on the TV. The credits are Xer's text, word for word. */
 export const win = {
   subtitles: {
