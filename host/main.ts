@@ -24,7 +24,6 @@ import { playIntro } from './intro.ts';
 import { audio, MIX, createAmbience, createChase, createDraft, play as sound, preload, standStill } from '../shared/sound.ts';
 import { chaseLevel } from '../shared/chase.ts';
 import { createGrannySound } from '../shared/granny/sound.ts';
-import { createTvSound } from '../shared/tv-sound.ts';
 import { createSnatchFilm } from '../shared/snatch/film.ts';
 import { snatching } from '../shared/snatch/story.ts';
 import { createLids } from './lids.ts';
@@ -102,7 +101,7 @@ connect((socket) => {
   preload('powerCut', 'staticBurst', 'sebiScreech', 'omenHit');
   let heard: Snapshot | undefined;
   // The TV says every line (it also shows it as a subtitle), a little under the phones.
-  const bunica = createGrannySound({ positional: false }), hisTv = createTvSound({ phone: false });
+  const bunica = createGrannySound({ positional: false });
   const voice = createVoice({ positional: false, volume: .7,
     onStart: (id, horror, seconds) => receive?.heard(id, horror, seconds) });
   // M-085: the players' own voices, from the rooms on the wall.
@@ -268,7 +267,6 @@ connect((socket) => {
     if (state.phase !== 'won' && state.phase !== 'lost') { clearTimeout(lastWord); chatter.quiet(); }
     if (phase === 'playing') adita?.update(state, { late });
     bunica.update(state);
-    hisTv.update(state);
     chase.set(chaseLevel(state));
     breeze.set(draftLevel(state));
     // Screens of other phases are built afresh next time (a round or the level list may have replaced them).

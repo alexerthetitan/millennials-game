@@ -71,7 +71,7 @@ const minutes = (n: number) => n + (n % 100 >= 20 || n % 100 === 0 ? ' de minute
 /** The TV lobby's difficulty: how long a round lasts (ROUND_MINUTES). */
 export const lasting = { label: 'Dificultate', levels: { 25: 'Ușor', 20: 'Mediu', 15: 'Greu' }, minutes };
 export const safety = {
-  warning: 'Atenție: jocul are lumini intermitente, sunete bruște și scene horror.',
+  warning: 'Atenție, jocul are lumini intermitente și sunete bruște.',
   ok: 'Am înțeles',
   calm: 'Fără paraziți și lumini care pâlpâie',
 };

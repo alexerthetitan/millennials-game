@@ -132,8 +132,8 @@ function sweep(ctx: AudioContext, out: AudioNode, at: number, from: number, to: 
 export const MIX = {
   doors: .45, furniture: .35, steps: .6, house: .6, events: 1,
   music: { 1: .22, 2: .22, 3: .28 }, chase: .35, chasePhone: .9, montage: .4,
-  /** M-092: Sebi's own TV, on the TV page and on a phone in his room. */
-  hisTv: .32, hisTvPhone: .16,
+  /** M-092: Sebi's own TV, on the page of a player in his room (M-098: the TV page is silent, so this is all there is of it). */
+  hisTv: .28,
   /** M-037, the win cutscene as a whole: the TV's voice level (host/main.ts), so his lines are as loud as in the round. */
   film: .7,
   /** M-095: the film of the snatch on a phone, under the TV's. */

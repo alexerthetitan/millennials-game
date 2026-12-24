@@ -152,3 +152,10 @@ test('every name cues() can return exists in SOUNDS; the unused ones are listed'
   // bloodHit by the phone he caught (client/play.ts); the omens by the screen a scare is for (client/omens.ts); plushSteps by the phone whose back they are behind (shared/plush/steps.ts); staticBurst/powerCut are played by the flip sting, radiatorTurn by the phone whose thumb is on the valve; wrongTouch (a wrong USE in the red room) has no trigger yet.
   assert.deepEqual(unused.sort(), ['bloodHit', 'omenBreath', 'omenCreak', 'omenHit', 'omenSlam', 'plushSteps', 'powerCut', 'radiatorTurn', 'staticBurst']);
 });
+
+test('M-098: the same tick twice (somebody joins or drops out between two ticks) says what is periodic once, and still tells the news', () => {
+  const at = 6 * HZ, state = { act: 3 as const, sebi: sebi({ state: 'Stairs' }) };
+  assert.deepEqual(names(cues(snap(at - 1, state), snap(at, state), 'alex')), ['footstep']);
+  assert.deepEqual(names(cues(snap(at, state), snap(at, state), 'alex')), []);
+  assert.deepEqual(names(cues(snap(at, state), snap(at, { ...state, water: ['bathSink'] }), 'alex')), ['waterRun']);
+});
