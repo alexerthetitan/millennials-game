@@ -297,7 +297,10 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
     const x = (door0 + door1) / 2, w = .444, boards = [
       ...[-1, 1].flatMap((k) => [board(.073, 2.152, .018, x + k * w, 1.076, 10.327), board(.018, 2.08, .072, x + k * .4016, 1.04, 10.2835)]),
       board(.821, .073, .018, x, 2.115, 10.327, true), board(.79, .004, .072, x, 2.0785, 10.2835, true)];
-    put(landing, mergeGeometries(boards)!, hallMaterial({ map: grain, side: THREE.FrontSide }), 0, 0, 0);
+    put(landing, mergeGeometries(boards)!, hallMaterial({ map: grain, side: THREE.FrontSide }, FRONT), 0, 0, 0);
+    // M-074: it takes the light of the side they stand on, like the leaf (from inside it was a bright line around the shut door), and
+    // the slit in the corner beside it, inside the wall, lets no lamp through.
+    put(landing, new THREE.BoxGeometry(.32, WALL_HEIGHT, .06).translate(door1 + .24, WALL_HEIGHT / 2, Z - .035), hallMaterial({ color: '#17131a' }, FRONT), 0, 0, 0);
     for (const g of boards) g.dispose();
   }
 

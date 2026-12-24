@@ -5,6 +5,7 @@
 import { MathUtils, type PerspectiveCamera } from 'three';
 import { SCARES } from '../shared/constants.ts';
 import { doors, FRONT_OPEN, type Point } from '../shared/level/apartment.ts';
+import type { NookKind } from '../shared/level/hiding.ts';
 import { facing, MIRRORS, type Mirror } from '../shared/level/mirrors.ts';
 import { clearLine } from '../shared/level/plush.ts';
 import { blocked } from '../shared/level/motion.ts';
@@ -55,7 +56,7 @@ export function createOmens(root: HTMLElement, world: World, camera: Perspective
   const sheet = document.createElement('div');
   sheet.id = 'omen';
   sheet.setAttribute('aria-hidden', 'true');
-  sheet.innerHTML = '<i class="narrow"></i><i class="slit left"></i><i class="slit right"></i>';
+  sheet.innerHTML = '<i class="narrow"></i>';
   root.querySelector('.vignette')!.after(sheet);
   let n = -1, cues: { kind: OmenCue; at: number }[] = [], dim = 1, dimTo = 1, quiet = false, muted = false, since = 0, last = 0;
   let hit: { variant: ScareVariant; at: number; seconds: number; mirror?: Mirror; roll: number; side: number } | undefined;
@@ -76,9 +77,10 @@ export function createOmens(root: HTMLElement, world: World, camera: Perspective
     if (!hit) return;
     if (hit.mirror) blink = now;
     hit = undefined;
+    slammed = false;
     world.double();
     sheet.className = sheet.classList.contains('narrowed') ? 'narrowed' : '';
-    root.classList.remove('omen-lit', 'omen-on');
+    root.classList.remove('omen-on');
   }
   function scare(omen: Omen, now: number) {
     const variant = omen.variant as ScareVariant, him = world.double(omen.scare === 'mirror' ? 'mirror' : 'seen');
@@ -102,10 +104,9 @@ export function createOmens(root: HTMLElement, world: World, camera: Perspective
     }
     if (him && (at > now)) him.root.visible = false;
     him?.pose(variant === 'hand' ? 'reach' : 'face', { mouth: variant === 'eye' ? 0 : 1 });
-    if (omen.scare === 'hiding') { root.classList.add('omen-lit'); if (variant !== 'face') sheet.classList.add('gap'); }
     if (variant !== 'ghost') loud(variant);
   }
-  let said = false;
+  let said = false, slammed = false;
   const loud = (variant: ScareVariant) => {
     sound(variant === 'hand' ? 'omenSlam' : 'omenHit');
     navigator.vibrate?.(variant === 'hand' ? 140 : 90);
@@ -137,10 +138,13 @@ export function createOmens(root: HTMLElement, world: World, camera: Perspective
     get muted() { return muted; },
     /** M-033: they are a ghost, but the face comes first. */
     holds(now: number) { return now < holding; },
+    /** M-074: something is at the crack: the head looks straight at it. The hand slams the crack shut. */
+    get atCrack() { return !!hit && (hit.variant === 'eye' || hit.variant === 'hand' || hit.variant === 'face'); },
+    get slammed() { return slammed; },
     /** The blood of this catch comes after the face: `tell` has set its time. */
     get bloody() { return !!hit && (hit.variant === 'grab' || hit.variant === 'ghost'); },
     /** Every frame, after the camera and before the picture. */
-    frame(now: number, me: Point & { yaw: number }, state: { closed: readonly string[]; calm?: boolean }, held: boolean, hidden: boolean) {
+    frame(now: number, me: Point & { yaw: number }, state: { closed: readonly string[]; calm?: boolean }, held: boolean, hidden: boolean, nook?: NookKind) {
       eye = me;
       closed = state.closed;
       calm = !!state.calm;
@@ -164,14 +168,16 @@ export function createOmens(root: HTMLElement, world: World, camera: Perspective
       const him = world.double('seen');
       if (!him) return;
       him.root.visible = true;
+      // Outside the real crack: past the leaves' edges, or past the two cloths.
+      const past = nook === 'cloth' ? 1.5 : 1.6;
       const shake = (f: number) => Math.sin(now / 1000 * f) * .008, land = 1 - (1 - Math.min(1, t / .11)) ** 3;
       if (hit.variant === 'walk') him.before(camera, 'face', MathUtils.lerp(.8, .19, Math.min(1, k * 1.5) ** 1.6), shake(83), shake(67), hit.roll, .5);
-      else if (hit.variant === 'face') him.before(camera, 'face', .23, .02 * hit.side + shake(91), MathUtils.lerp(.62, .01, land) + shake(73), Math.PI + hit.roll, .5);
-      else if (hit.variant === 'eye') him.before(camera, 'face', .17, hit.side * .032 + shake(29) * .3, -.005, hit.roll * .5, .5);
+      else if (hit.variant === 'face') him.before(camera, 'face', .23, .02 * hit.side + shake(91), MathUtils.lerp(.62, .01, land) + shake(73), Math.PI + hit.roll, 1);
+      else if (hit.variant === 'eye') him.before(camera, 'face', .17, hit.side * .032 + shake(29) * .3, -.005, hit.roll * .5, past);
       else if (hit.variant === 'hand') {
-        him.before(camera, 'hand', MathUtils.lerp(.7, .24, land), .02 * hit.side, .03, 0, .4);
+        him.before(camera, 'hand', MathUtils.lerp(.7, .24, land), .02 * hit.side, .03, 0, past);
         // The door bangs to under it.
-        sheet.classList.toggle('shut', t > .14 && t < .46);
+        slammed = t > .14 && t < .46;
       } else him.before(camera, 'face', MathUtils.lerp(.4, .19, land), shake(97), shake(71), hit.roll, .5);
     },
     /** Another round, no connection, a ghost: nothing of it stays. */

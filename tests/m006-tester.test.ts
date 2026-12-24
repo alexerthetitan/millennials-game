@@ -197,7 +197,7 @@ test('the result screen does not show a lectured player as still held', () => {
   assert.equal(talk.seat('alex').held, undefined);
 });
 
-test('two players can hide in the same bed; both are invisible and each comes out where they went in', () => {
+test('two players in the same bed (M-074: only when a dropped phone comes back to it); both are invisible and each comes out where they went in', () => {
   const { room, inside, place, seat, sebi } = round();
   const radaPose = { x: 3.3, z: 7.4, yaw: Math.PI };
   assert.ok(canHide(byAndreiBed, 'andreiBed') && canHide(radaPose, 'andreiBed'));
@@ -206,6 +206,8 @@ test('two players can hide in the same bed; both are invisible and each comes ou
   room.hide('a', 'andreiBed');
   room.hide('b', 'andreiBed');
   assert.equal(seat('alex').hidden, 'andreiBed');
+  assert.equal(seat('rada').hidden, undefined, 'one player per place');
+  for (const s of inside.sessions.values()) if (s.character === 'rada') (s as { hidden?: string }).hidden = 'andreiBed';
   assert.equal(seat('rada').hidden, 'andreiBed');
   // Sebi in the doorway of Andrei's room walking west into it (a standing Sebi snaps to his stop's heading).
   for (const at of [byAndreiBed, radaPose]) assert.ok(sees(andreiDoorway, at, [], []), 'both are in his cone from the doorway');

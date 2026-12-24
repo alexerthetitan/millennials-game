@@ -170,9 +170,9 @@ type Env = { keys: Set<string>; strafe: number; forward: number; yaw: number; gh
 function intentOf(env: Partial<Env>) {
   const e: Env = { keys: new Set(), strafe: 0, forward: 0, yaw: 0, ghost: false, menuHidden: true, ...env };
   const body = grab('  function intent() {');
-  const run = new Function('keys', 'RUN', 'strafe', 'forward', 'yaw', 'ghost', 'menu', 'document', 'online', 'held', 'hidden', 'upright', 'latest', 'leaf', 'standStill',
+  const run = new Function('keys', 'RUN', 'strafe', 'forward', 'yaw', 'ghost', 'menu', 'document', 'online', 'held', 'hidden', 'upright', 'latest', 'leaf', 'standStill', 'away',
     `const pressed = (key, arrow) => Number(keys.has(key) || keys.has(arrow));\n${body}\nreturn intent();`);
-  return run(e.keys, RUN, e.strafe, e.forward, e.yaw, e.ghost, { hidden: e.menuHidden }, { hidden: false }, true, false, undefined, () => false, { paused: e.paused }, { open: !!e.page }, standStill) as
+  return run(e.keys, RUN, e.strafe, e.forward, e.yaw, e.ghost, { hidden: e.menuHidden }, { hidden: false }, true, false, undefined, () => false, { paused: e.paused }, { open: !!e.page }, standStill, { busy: false }) as
     { x: number; z: number; yaw: number };
 }
 const len = (v: { x: number; z: number }) => Math.hypot(v.x, v.z);
@@ -271,9 +271,9 @@ test('mouse: yaw/pitch follow movementX/Y at 0.0022 rad/px × sensitivity, spike
     let handler: (e: unknown) => void = () => {};
     const state = { yaw: 0, pitch: 0 };
     const look = {};
-    new Function('document', 'look', 'settings', 'controller', 'state', src.replaceAll('yaw', 'state.yaw').replaceAll('pitch', 'state.pitch'))(
+    new Function('document', 'look', 'settings', 'controller', 'state', 'away', src.replaceAll('yaw', 'state.yaw').replaceAll('pitch', 'state.pitch'))(
       { addEventListener: (_t: string, fn: (e: unknown) => void) => { handler = fn; }, pointerLockElement: look }, look,
-      { sensitivity, invertY }, { signal: undefined }, state);
+      { sensitivity, invertY }, { signal: undefined }, state, { look: () => false });
     for (const [movementX, movementY] of moves) handler({ movementX, movementY });
     return state;
   };

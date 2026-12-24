@@ -1,6 +1,6 @@
 import { blurGuard } from './blur.ts';
 import { helpButton, helpSheet } from './help.ts';
-import { WebGLRenderer } from 'three';
+import { Vector3, WebGLRenderer } from 'three';
 import { COLORS, EYE_HEIGHT, ROUND, TICK_MS, type Character } from '../shared/constants.ts';
 import type { Connection } from '../shared/connection.ts';
 import { metrics } from '../shared/metrics.ts';
@@ -9,6 +9,7 @@ import { prediction } from './prediction.ts';
 import { timeline } from '../shared/interpolation.ts';
 import { radiators, roomAt } from '../shared/level/apartment.ts';
 import { hideSpots, personInView, targetInView } from '../shared/level/motion.ts';
+import { placeShut } from '../shared/level/places.ts';
 import { allTargets, ICONS, placeOf, shutBy, type ItemKind } from '../shared/level/items.ts';
 import { pickedUse } from '../shared/level/picked.ts';
 import { createAnnouncer, playing } from '../shared/announce.ts';
@@ -18,6 +19,7 @@ import { targetShapes } from '../shared/level/blockout.ts';
 import { createOutline, createPeopleOutline, PEOPLE_LAYER } from './outline.ts';
 import { createTilt } from './hits.ts';
 import { BLOOD, createBlood, grabbed } from './blood.ts';
+import { createHideaway } from './hideaway.ts';
 import { createOmens, HIT } from './omens.ts';
 import { createShades } from './shades.ts';
 import { roundNow } from '../shared/pause.ts';
@@ -48,7 +50,7 @@ import { createVoice } from '../shared/voice.ts';
 import { createChatter } from '../shared/chatter.ts';
 import { lateness } from '../shared/late.ts';
 import { settings, type Device } from './device.ts';
-import { createCamera, createStage, dropStage, fullRatio, takeStage } from './stage.ts';
+import { createCamera, NEAR, createStage, dropStage, fullRatio, takeStage } from './stage.ts';
 import { closeGpu, failed, gpu, tooSlow } from './graphics.ts';
 import type { ThreeRenderer } from '../shared/level/model.ts';
 import { hook } from '../shared/hooks.ts';
@@ -530,6 +532,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let latest = first;
   let yaw = self.yaw;
   let pitch = -.13;
+  // M-074: the eye goes into the wardrobe or under the bed.
+  const away = createHideaway(), hisHead = new Vector3();
   let strafe = 0;
   let forward = 0;
   let lastX = 0;
@@ -544,7 +548,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   function intent() {
     // A ghost watches through the cameras and does not walk; an open menu (laptop) stops the keys too.
     // Paused: the TV is in its F2 furniture editor (M-025), the round stands still.
-    if (!online || held || hidden || ghost || leaf.open || latest.paused || !menu.hidden || upright() || document.hidden
+    if (!online || held || hidden || away.busy || ghost || leaf.open || latest.paused || !menu.hidden || upright() || document.hidden
       || standStill(latest.stairs?.lift, latest.tick)) return { x: 0, z: 0, yaw };
     // Keys walk quietly (just under the running tilt of the joystick); Shift runs.
     const ku = pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft');
@@ -594,6 +598,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let itemSays = false;
   /** M-054: the door in front is boarded up from outside: USE is a hold. M-055: or it is Baia 2's, locked (`forcing`). */
   let prying = false, forcing = false;
+  /** M-074: why nobody can go into the hiding place in front now. */
+  const barred = () => selected?.kind === 'hide' && !hidden && !action ? placeShut(selected.id, latest.players, latest.rests, latest.tick) : undefined;
   /** M-054: the one thing USE does while he has this player by the ear. */
   const swing = () => heldBy === 'ear' && !ghost && pocket.includes('facalet');
   function toast(text: string, ms = 2000) {
@@ -660,8 +666,11 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       lastY = e.clientY;
     },
     move(e) {
-      yaw -= (e.clientX - lastX) * .008;
-      pitch = Math.max(-1.22, Math.min(1.15, pitch - (e.clientY - lastY) * .006));
+      const across = (lastX - e.clientX) * .008, up = (lastY - e.clientY) * .006;
+      if (!away.look(across, up)) {
+        yaw += across;
+        pitch = Math.max(-1.22, Math.min(1.15, pitch + up));
+      }
       lastX = e.clientX;
       lastY = e.clientY;
       send();
@@ -690,6 +699,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const broke = pried && !prying;
     pried = false;
     if (broke) return;
+    // M-074: somebody is in there, or it rests: nothing that Sebi hears.
+    if (barred()) { use.animate([{ translate: '0' }, { translate: '-1.2cqh' }, { translate: '1.2cqh' }, { translate: '-.7cqh' }, { translate: '0' }], 220); navigator.vibrate?.(30); return; }
     const meant = !pressCheek || pressCheek.who === cheek;
     pressCheek = undefined;
     if (cheek) { if (meant) socket.emit('interact', { kind: 'slap', yaw, id: cheek }); return; }
@@ -747,6 +758,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       // Chrome can report one huge jump right after the lock: not a real movement.
       if (Math.abs(e.movementX) > 250 || Math.abs(e.movementY) > 250) return;
       const speed = .0022 * settings.sensitivity;
+      if (away.look(-e.movementX * speed, -e.movementY * speed * (settings.invertY ? -1 : 1))) return;
       yaw -= e.movementX * speed;
       pitch = Math.max(-1.22, Math.min(1.15, pitch - e.movementY * speed * (settings.invertY ? -1 : 1)));
     }, { signal: controller.signal });
@@ -1057,7 +1069,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const closed = !!selected && latest.closed.includes(selected.id);
     // M-029: someone else is in the red room: its door does not open.
     const occupant = selected?.kind === 'red' && latest.red?.inside && latest.red.inside !== me ? latest.red.inside : undefined;
-    const what = (selected ? selected.kind + ':' + selected.id : '') + (action ? '|' + action.text : '') + (occupant ? '|busy' : '')
+    const shut = barred(), wait = shut && 'rest' in shut ? Math.ceil(shut.rest / HZ) : 0;
+    const what = (selected ? selected.kind + ':' + selected.id : '') + (action ? '|' + action.text : '') + (occupant ? '|busy' : '') + (shut ? '|full:' + ('by' in shut ? shut.by : wait) : '')
       + (heldBy ? '|held:' + heldBy : '') + (full ? '|full' : '')
       + (selected?.kind === 'open' ? ':' + latest.items?.open.includes(selected.id) : '') + (prying ? '|shut' : '') + (forcing ? '|force' : '') + (chained ? '|chain' : '') + (swing() ? '|hit' : '') + (cheek ? '|slap:' + cheek : '');
     const tapeKey = String(!!latest.heat?.thermostat.tape) + String(!!latest.heat?.thermostat.on);
@@ -1069,15 +1082,18 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const working = selected?.kind === 'thermostat' && !!latest.heat?.thermostat.on && !taped;
     // M-030 step 2: held by the ear or in a lecture, the greyed button says why instead of "USE".
     const reason = swing() ? '' : heldBy === 'ear' ? controls.earHeld : heldBy === 'lecture' ? controls.lectureHeld : full && !action ? controls.bagFull : '';
-    const text = swing() ? controls.hit : cheek ? controls.slap : reason || (occupant ? controls.redBusy : action ? action.text : selected?.kind === 'open' ? latest.items?.open.includes(selected.id) ? controls.shut : controls.openUp
+    const text = swing() ? controls.hit : cheek ? controls.slap : reason || (occupant ? controls.redBusy : shut ? wait ? hiding.rest(wait) : hiding.taken : action ? action.text : selected?.kind === 'open' ? latest.items?.open.includes(selected.id) ? controls.shut : controls.openUp
       : forcing ? controls.force : prying ? controls.hold : selected?.kind === 'pick' || selected?.kind === 'page' ? controls.pick : useLabel(selected, !!hidden, taped, working));
     if (use.textContent !== text) use.textContent = text;
     use.classList.toggle('long', text.length > 5);
     use.classList.toggle('hit', swing());
+    use.classList.toggle('shut', !!shut);
+    use.setAttribute('aria-disabled', String(!!shut));
     use.classList.toggle('reason', !!reason); // the longer reasons go on two lines
+    const shutText = !shut ? '' : 'by' in shut ? hiding.takenBy(ro.characters[shut.by]) : hiding.resting(wait);
     // The action stays available to screen readers; the screen only shows the outline.
     const thing = selected?.kind === 'pick' ? latest.items?.things.find((t) => String(t.id) === selected!.id) : undefined;
-    use.setAttribute('aria-label', swing() ? controls.hitAria : cheek ? controls.slapAria(ro.characters[cheek]) : reason || (occupant ? controls.redBusyAria(ro.characters[occupant]) : action ? action.aria : selected?.kind === 'open'
+    use.setAttribute('aria-label', swing() ? controls.hitAria : cheek ? controls.slapAria(ro.characters[cheek]) : reason || (occupant ? controls.redBusyAria(ro.characters[occupant]) : shut ? shutText : action ? action.aria : selected?.kind === 'open'
       ? latest.items?.open.includes(selected.id) ? controls.shutPiece : controls.openPiece
       : prying ? pryText() : chained ? controls.chainOff : thing ? controls.pickItem(itemNames[thing.kind]) : !selected ? controls.use : selected.kind === 'thermostat'
       ? taped ? controls.untape : working ? controls.statOnHint : controls.heat : selected.kind === 'radiator' ? controls.radiator
@@ -1098,9 +1114,11 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     root.dataset.target = action ? action.kind + ':' + (selected?.id ?? pocket[picked!]) : selected ? selected.kind + ':' + selected.id + ':' + state : cheek ? 'slap:' + cheek : '';
     use.disabled = !swing() && !cheek && !selected && !action || !!occupant || working && !action;
     // M-029: the reason, in full, above the button while you aim at the shut red door (M-030: and the working thermostat).
-    redBusy.hidden = !occupant && !working;
+    redBusy.hidden = !occupant && !working && !shut;
+    redBusy.classList.toggle('rest', !!shut);
     redBusy.classList.toggle('info', !occupant && working);
     if (occupant) redBusy.textContent = controls.redBusyHint(ro.characters[occupant]);
+    else if (shut) redBusy.textContent = shutText;
     else if (working) redBusy.textContent = controls.statOnHint;
   }
   receive(first);
@@ -1122,23 +1140,31 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     fabric(state, me, ghost || hidden ? undefined : { ...player, yaw, pitch }, now);
     // M-056: a ghost watches the TV's cameras: gone for the same moment.
     picture.style.opacity = ghost && darkRooms(state).includes(feeds[feed].id) ? '0' : '';
+    // His check of this very place: the head follows his to the crack.
+    const at = latest.sebi?.check, near = hidden && at && at.phase !== 'coming' && (at.spot === hidden || at.spot === 'red' && hidden.startsWith('red')) ? state.sebi : undefined;
+    const den = away.frame(roundNow(), ghost ? undefined : hidden, world.nook, { x: player.x, y: EYE_HEIGHT, z: player.z, yaw, pitch },
+      { calm: !!latest.calm, held, gone: ghost, sebi: near && (world.sebi?.headPoint(hisHead) ?? { x: near.x, z: near.z }), steady: omens.atCrack });
+    world.hide(den.nook, den.cover, { spot: hidden, calm: !!latest.calm, shut: omens.slammed });
     if (ghost) {
       const { x, z, tx, tz } = feedView(feeds[feed], latest.act, !!latest.stairs);
       camera.position.set(x, CAMERA.height, z);
       camera.lookAt(tx, CAMERA.aimHeight, tz);
     } else {
-      camera.position.set(player.x, EYE_HEIGHT, player.z);
+      // A leaf 2 cm from the eye must not be cut open.
+      const cut = den.nook ? .01 : NEAR;
+      if (camera.near !== cut) { camera.near = cut; camera.updateProjectionMatrix(); }
+      camera.position.set(den.view.x, den.view.y, den.view.z);
       const push = tilt.at(now), jolt = blood.shake(roundNow());
-      camera.rotation.set(pitch + push.pitch + jolt.pitch, yaw, push.roll + jolt.roll, 'YXZ');
+      camera.rotation.set(den.view.pitch + push.pitch + jolt.pitch, den.view.yaw, push.roll + jolt.roll, 'YXZ');
     }
     updateAim(player, now);
     valve();
-    world.view(camera.position, ghost ? undefined : yaw, pitch);
+    world.view(camera.position, ghost ? undefined : den.view.yaw, den.view.pitch);
     const spot = action?.kind === 'place' && selected ? placeOf(selected.id) : undefined;
     world.update(state, me, spot?.build === 'barricade' ? spot.door : undefined);
     const guest = world.warm();
     if (guest) world.scene.add(guest);
-    omens.frame(roundNow(), { x: player.x, z: player.z, yaw }, latest, held, !!hidden);
+    omens.frame(roundNow(), { x: player.x, z: player.z, yaw }, latest, held, !!hidden, den.nook?.kind);
     if (!ghost) shades.frame(roundNow(), { x: player.x, z: player.z, yaw }, latest.closed, !held && !hidden && latest.phase === 'playing' && latest.sebi?.cycle?.phase !== 'hunt');
     tone(renderer);
     if (look3d) { look3d.draw(); if (shows) renderer.clear(); drawn = 0; } else renderer.render(world.scene, camera);

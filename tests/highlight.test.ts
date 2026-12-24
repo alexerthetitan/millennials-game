@@ -25,8 +25,8 @@ test('outline colours: thermostat and lights show on/off, doors and items are ye
   for (const door of doors) assert.equal(outlineState('door', door.id, { heating: true, dark: [door.id] as never[] }), 'neutral');
   assert.equal(outlineState('item', 'any', lit), 'neutral');
   assert.equal(outlineState('hide', 'any', lit), 'neutral');
-  assert.deepEqual(OUTLINE, { on: '#2fe37a', off: '#ff3348', neutral: '#ffd21f' });
-  assert.equal(new Set(Object.values(OUTLINE)).size, 3);
+  assert.deepEqual(OUTLINE, { on: '#2fe37a', off: '#ff3348', neutral: '#ffd21f', shut: '#8d939c' });
+  assert.equal(new Set(Object.values(OUTLINE)).size, 4);
 });
 
 test('every usable object is outlined along its own visible shape, never a box frame', () => {

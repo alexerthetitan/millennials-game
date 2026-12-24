@@ -80,10 +80,10 @@ export class Chatter {
 
   tick(stage: ChatStage) {
     const { now } = stage;
-    // Cut off: Sebi speaks, or whoever was speaking is out of the round.
+    // Cut off: Sebi speaks, whoever was speaking is out of the round, or has just hidden (M-074).
     this.lines = this.lines.filter((line) => {
       if (now >= line.until) return false;
-      if (!stage.talking && !stage.hush && stage.living.some((p) => p.who === line.by && p.connected)) return true;
+      if (!stage.talking && !stage.hush && stage.living.some((p) => p.who === line.by && p.connected && !p.hidden)) return true;
       const entry = this.log.findLast((one) => one.id === line.id);
       if (entry) entry.cut = true;
       return false;
