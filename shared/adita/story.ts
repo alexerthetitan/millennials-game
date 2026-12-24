@@ -125,7 +125,7 @@ export function cabinLamp(t: number | undefined, calm: boolean) {
 }
 /** What he says `t` seconds after the press, and where. */
 export function liftLine(t: number): { id: 'A16' | 'A17'; since: number; at: { x: number; y: number; z: number } } | undefined {
-  for (const [id, from, at] of [['A16', LIFT.sorry, { x: 9.32, y: 1.4, z: 10.85 }], ['A17', LIFT.sleep, { x: 7.95, y: .7, z: 12.75 }]] as const) {
+  for (const [id, from, at] of [['A16', LIFT.sorry, { x: 9.32, y: 1.4, z: 10.85 }], ['A17', LIFT.sleep, { x: 8.35, y: 1.1, z: 12.6 }]] as const) {
     if (t >= from && t < from + ADITA_SOUNDS[id].seconds) return { id, since: t - from, at };
   }
   return undefined;
@@ -165,8 +165,8 @@ export function liftShake(since: number, t: number) {
   return last ? .006 * last.loud * Math.exp(-(t - last.at) * 9) * Math.sin((t - last.at) * 75) : 0;
 }
 
-/** His way on the floor, from the lift to the sofa (read off the clip): nobody is left standing in it. */
-export const LIFT_WAY = [{ x: 9.35, z: 10.4 }, { x: 9.35, z: 10.8 }, { x: 9.22, z: 11.35 }, { x: 8.98, z: 11.7 }, { x: 8.35, z: 12.2 }] as const;
+/** His way on the floor, from the lift to the sofa (printed by tools/adita/sofa.mjs): nobody is left standing in it. */
+export const LIFT_WAY = [{ x: 9.35, z: 10.4 }, { x: 9.34, z: 10.77 }, { x: 9.23, z: 11.23 }, { x: 9.05, z: 11.66 }, { x: 8.75, z: 12.02 }, { x: 8.35, z: 12.26 }] as const;
 /** Closer to it than this is in his way. */
 export const LIFT_CLEAR = .55;
 /** Metres from `at` to his way. */
