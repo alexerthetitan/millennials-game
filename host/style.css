@@ -83,7 +83,7 @@
 /* The rainbow floor (M-051) is a game of colours: while it runs, the cameras see them. */
 .monitor.horror.rainbow #feeds { filter: grayscale(.12) brightness(1.9) contrast(1.12) }
 
-/* M-028: the vote over the middle tile of the camera wall (the HUD's place), and the couch's advice in a lecture. */
+/* M-028: the vote over the middle tile of the camera wall (the HUD's place). */
 .monitor .tv-poll { position: absolute; z-index: 2; left: 33.4%; top: 33.4%; width: 33.2%; height: 33.2%; box-sizing: border-box;
   display: grid; align-content: center; gap: 1.1vh; padding: 1.6vh 1.6vw; background: #fff8e6; color: #162435;
   border: .35vh solid #162435; border-radius: 1.4vh; font-weight: 800; font-size: 1.7vh }
@@ -98,14 +98,6 @@
 .monitor .tv-poll figure i { font-style: normal; padding: .1vh .8vh; border-radius: 1.4vh; background: #162435; color: white }
 .monitor .tv-poll figure.called { background: #ff3c6e; color: white; transform: scale(1.1) rotate(-2deg) }
 .monitor .tv-poll .result { margin: 0; text-align: center; font-size: 3vh; font-weight: 900; color: #b0304f }
-.monitor .tv-poll .take { margin: 0; font-size: 2.2vh; line-height: 1.2 }
-.monitor .tv-poll .split { display: grid; gap: .8vh }
-.monitor .tv-poll .split div { position: relative; display: flex; justify-content: space-between; gap: 1vw; padding: .8vh 1vh; border: .3vh solid #162435; border-radius: 1vh; background: #ffce5c55; overflow: hidden }
-.monitor .tv-poll .split div.b { background: #8fdcff55 }
-.monitor .tv-poll .split i { position: absolute; inset: 0 auto 0 0; background: #ffce5c; z-index: -1; transition: width .3s }
-.monitor .tv-poll .split div.b i { background: #8fdcff }
-.monitor .tv-poll .split span, .monitor .tv-poll .split b { position: relative }
-.monitor .tv-poll .split div { isolation: isolate }
 .monitor .tv-poll .timer { white-space: nowrap }
 /* M-035: on glass, dark red in act 3. It covers the whole middle tile, so the still behind it is its own. */
 .monitor .tv-poll { background: linear-gradient(rgb(13 24 50 / .72), rgb(13 24 50 / .84)), url(../shared/brand/room.jpg) center / cover; color: var(--cream); border: 1px solid rgb(255 255 255 / .24); border-radius: 2.6vh }
@@ -116,9 +108,6 @@
 .monitor .tv-poll figure i { background: var(--cream); color: var(--navy) }
 .monitor .tv-poll figure.called { background: var(--call); transform: scale(1.06) }
 .monitor .tv-poll .result { color: var(--sun) }
-.monitor .tv-poll .split div { background: rgb(255 255 255 / .12); border: 0; border-radius: 1.4vh }
-.monitor .tv-poll .split i { background: #a8700a }
-.monitor .tv-poll .split div.b i { background: #1c6fa8 }
 .monitor.horror .tv-poll { background: linear-gradient(rgb(38 10 15 / .62), rgb(38 10 15 / .76)), url(../shared/brand/centre-horror.jpg) center / cover; color: #f0e6d4;
   border-color: rgb(214 72 72 / .38); box-shadow: inset 0 1px 0 rgb(255 170 160 / .26) }
 .monitor.horror .tv-poll figure { background: rgb(255 220 210 / .12) }
@@ -126,7 +115,6 @@
 .monitor.horror .tv-poll .timer, .monitor.horror .tv-poll figure.called { background: #c01724; color: #fff }
 .monitor.horror .tv-poll figure.called { box-shadow: 0 0 0 .35vh #f0e6d4 }
 .monitor.horror .tv-poll .result { color: #ffb0a0 }
-.monitor.horror .tv-poll .split div { background: rgb(255 220 210 / .12) }
 
 /* M-028: the recap after a round: the stars, three stills from the wall with captions, the titles. */
 .recap { min-height: 100dvh; box-sizing: border-box; padding: 4vh 5vw; display: grid; grid-template-rows: auto 1fr auto auto auto; gap: 2.4vh;
@@ -281,7 +269,8 @@
 .opening-look .cold { background: rgb(180 218 255) }
 .opening-look .black { background: #000; mix-blend-mode: normal }
 .opening-look .ice { inset: 0 }
-.opening-look .ice canvas { width: 100%; height: 100% }
+/* The frost grows from the edges: it fills the page whatever its shape (M-090). */
+.opening-look .ice canvas { width: 100%; height: 100%; object-fit: fill }
 .opening-look .said { left: 50%; bottom: 7.5vh; transform: translateX(-50%); display: flex; align-items: center; gap: .55em; width: max-content; max-width: 86vw; padding: .5em 1em .5em .6em;
   border-radius: 1em; background: rgb(12 20 38 / .82); color: #fff; font-size: 4.4vh; font-weight: 800; line-height: 1.2 }
 .opening-look .said b { padding: .12em .6em; border-radius: .7em; background: #ff406e }
@@ -301,7 +290,8 @@
 .losing-look .red { background: radial-gradient(farthest-corner, transparent 32%, rgb(6 0 2)) }
 .losing-look .black { background: #000 }
 .losing-look .ice { inset: 0 }
-.losing-look .ice canvas { width: 100%; height: 100% }
+/* The frost grows from the edges: it fills the page whatever its shape (M-090). */
+.losing-look .ice canvas { width: 100%; height: 100%; object-fit: fill }
 .losing-look .said { bottom: calc(48 * var(--u)); transform: translateX(-50%); width: max-content; max-width: 86vw; padding: calc(20 * var(--u)) calc(26 * var(--u)) calc(8 * var(--u)); border-radius: calc(24 * var(--u));
   background: rgb(12 18 30 / .8); color: #fff; font-size: calc(38 * var(--u)); font-weight: 700; line-height: 1.15 }
 .losing-look .said b { position: absolute; left: 50%; top: 0; transform: translate(-50%, -60%); padding: .12em .6em; border-radius: 1em; background: #ff406e; font-size: calc(24 * var(--u)); font-weight: 800 }
