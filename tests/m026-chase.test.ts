@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { CHASE, chaseLevel } from '../shared/chase.ts';
+import { CHASE, chaseEdge, chaseLevel } from '../shared/chase.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 
 // M-026 step 6: who hears the chase layer, and how loud.
@@ -41,4 +41,14 @@ test('reviewer fixes: the hunt check of your room keeps it; the sweater and the 
   assert.ok(chaseLevel(state({ state: 'Check', cycle: { phase: 'hunt', left: 20 }, heading: 'living' }), 'rada') > 0);
   assert.equal(chaseLevel(state({ state: 'Hunt', cycle: { phase: 'hunt', left: 20 }, seen: ['alex'] },
     [{ character: 'alex', connected: true, x: 6, z: 8, sweater: true }]), 'alex'), 0);
+});
+
+test('M-090: the red edge: only for whoever he has seen, faster up close, soft before 16 °C, gone when he gives up', () => {
+  const hunt = { state: 'Hunt', cycle: { phase: 'hunt', left: 20 } }, horror = (s: Snapshot) => ({ ...s, act: 3 }) as Snapshot;
+  const near = chaseEdge(horror(state({ ...hunt, seen: ['alex'] })), 'alex'), far = chaseEdge(horror(state({ ...hunt, seen: ['rada'] })), 'rada');
+  assert.equal(near.strength, 1);
+  assert.ok(near.beat > far.beat && near.beat < 3);
+  assert.equal(chaseEdge(state({ ...hunt, seen: ['alex'] }), 'alex').strength, CHASE.soft);
+  assert.equal(chaseEdge(horror(state({ ...hunt, heading: 'living' })), 'rada').strength, 0, 'he only heads for the room');
+  assert.equal(chaseEdge(horror(state({ seen: ['alex'] })), 'alex').strength, 0);
 });

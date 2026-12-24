@@ -949,3 +949,11 @@
 - **The scares' open mouth is a shape, not the jaw bone** (`GAPE` in shared/sebi/double.ts): on the final model that bone holds the chin only.
 - **Both of his eyes glow.** Since M-070 only one did: each eye has a material of its own and the glow went to the last one.
 - **Blood on his hands is not lifted on the camera wall** with the skin under it (`unlit` in shared/characters/person.ts).
+
+## M-090: a clear goal on every screen (2026-12-24)
+- **The TV and the phones name the room of a stopped thermostat until it is on again.** M-026 showed it for 2 s only; the playtest asked for the opposite.
+- **The goal line never goes away on phones** (it used to hide after 5 s), and it has no blur behind it, so it costs a phone nothing.
+- **An open window hides the goal, not the warning about the thermostat**: both cost heat.
+- **On the TV another player's lecture is in "Ceasul lui Sebi"**, not in a card over the middle tile.
+- **Glow only where an item has a place** (a build, the fuse box, Sebi for the tea, a television, the boiler). A magazine works anywhere, so it never glows.
+- **The red edges start only once Sebi has seen the player**; the chase music still starts when he heads for their room. Before 16 °C the edges are at 40 %.

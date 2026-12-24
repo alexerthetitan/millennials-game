@@ -131,7 +131,7 @@ function sweep(ctx: AudioContext, out: AudioNode, at: number, from: number, to: 
  *  its loudest 100 ms, against the files' -20) stays above all of it. */
 export const MIX = {
   doors: .45, furniture: .35, steps: .6, house: .6, events: 1,
-  music: { 1: .22, 2: .22, 3: .28 }, chase: .35, montage: .4,
+  music: { 1: .22, 2: .22, 3: .28 }, chase: .35, chasePhone: .9, montage: .4,
   /** M-037, the win cutscene as a whole: the TV's voice level (host/main.ts), so his lines are as loud as in the round. */
   film: .7,
 } as const;
@@ -514,7 +514,8 @@ export function createAmbience() {
 
 /** The chase layer: a recorded loop. `set(level)` 0–1 follows the danger (MIX.chase at 1); going to 0 fades out over
  *  `fade` s, then the loop stops (no CPU when nothing chases). */
-export function createChase({ fade = 3 } = {}) {
+/** `mix`: a phone's little speaker needs it over his steps (M-090). */
+export function createChase({ fade = 3, mix = MIX.chase as number } = {}) {
   let gain: GainNode | undefined;
   let level = 0, playing = false, disposed = false;
   let stop: (() => void) | undefined;
@@ -536,9 +537,9 @@ export function createChase({ fade = 3 } = {}) {
       gain.gain.cancelScheduledValues(t);
       gain.gain.setValueAtTime(gain.gain.value, t);
       // Up quickly (he is coming), down slowly (he lost you): `fade` s to silence.
-      if (target > level) gain.gain.setTargetAtTime(target * MIX.chase, t, .25);
+      if (target > level) gain.gain.setTargetAtTime(target * mix, t, .25);
       else if (target === 0) gain.gain.linearRampToValueAtTime(0, t + away);
-      else gain.gain.setTargetAtTime(target * MIX.chase, t, .6);
+      else gain.gain.setTargetAtTime(target * mix, t, .6);
       level = target;
       clearTimeout(sleep);
       if (target === 0) sleep = setTimeout(() => { stop?.(); stop = undefined; playing = false; }, (fade + 1) * 1000);
