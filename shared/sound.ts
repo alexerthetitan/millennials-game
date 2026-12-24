@@ -10,6 +10,9 @@ let context: AudioContext | undefined;
 let master: GainNode | undefined;
 /** M-039: after the master, everything the game plays goes through here: shut for the silence before a scare. */
 let house: GainNode | undefined;
+/** M-098: before the master: all but the music. Shut on the TV page during an online round. */
+let room: GainNode | undefined;
+let apart = false;
 /** The master's level. */
 export const MASTER = .9;
 
@@ -20,6 +23,8 @@ export function audio() {
     master.gain.value = MASTER;
     house = context.createGain();
     master.connect(house).connect(context.destination);
+    room = new GainNode(context, { gain: apart ? 0 : 1 });
+    room.connect(master);
     // iPhones: play with the ringer switch on silent too (Safari 16.4+; ignored elsewhere).
     try { (navigator as unknown as { audioSession?: { type: string } }).audioSession!.type = 'playback'; } catch { /* Not there. */ }
     // M-046: whatever it is that is not `running`: after a locked screen or a call iOS says `interrupted`. In every tap,
@@ -31,8 +36,16 @@ export function audio() {
     addEventListener('pageshow', resume);
     if (frozen()) void context.suspend().catch(() => {}); else resume();
   }
-  return { context, out: master! };
+  return { context, out: room!, music: master! };
 }
+/** M-098: friends far apart hear their own pages; the TV page, over a screen share or on the same laptop, would say all of it
+ *  again. On: this page plays only its music (and what a video says for itself). */
+export function onlyMusic(on: boolean) {
+  if (on === apart) return;
+  apart = on;
+  if (context) glide(room!.gain, on ? 0 : 1, .05, context.currentTime);
+}
+export const isOnlyMusic = () => apart;
 /** The sound was on when the round was paused. */
 let held = false;
 /** M-046: the round is paused, or goes on. The audio clock stops with it: every line, loop and planned sound stays where
@@ -497,7 +510,7 @@ export function createAmbience() {
   function start(bed: 1 | 2 | 3) {
     if (current?.bed === bed) return;
     try {
-      const { context: ctx, out } = audio();
+      const { context: ctx, music: out } = audio();
       if (current) fadeOut(current);
       const gain = ctx.createGain();
       gain.gain.value = 0;

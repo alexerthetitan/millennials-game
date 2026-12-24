@@ -21,7 +21,7 @@ import { lasting, ro, safety } from '../shared/strings.ro.ts';
 import { pausePanel } from './pause.ts';
 import { createWarning } from './warning.ts';
 import { playIntro } from './intro.ts';
-import { audio, MIX, createAmbience, createChase, createDraft, play as sound, preload, standStill } from '../shared/sound.ts';
+import { audio, onlyMusic, MIX, createAmbience, createChase, createDraft, play as sound, preload, standStill } from '../shared/sound.ts';
 import { chaseLevel } from '../shared/chase.ts';
 import { createGrannySound } from '../shared/granny/sound.ts';
 import { createSnatchFilm } from '../shared/snatch/film.ts';
@@ -215,6 +215,8 @@ connect((socket) => {
   });
   socket.on('state', (state) => {
     seen = state.phase;
+    // M-098: npm run online built this page: the players are not in this room.
+    onlyMusic(!!import.meta.env?.VITE_ONLINE && state.phase === 'playing');
     standStill(!!state.paused && state.phase === 'playing');
     pause(state.paused === 'menu', state.act === 3);
     if (state.phase === 'playing' || state.phase === 'intro') intro.end();
