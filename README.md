@@ -131,3 +131,5 @@ To see one jumpscare without waiting for it, start with its name: `SCARE=mirror/
 ## Installing on a phone
 
 The phone page has an **Adaugă pe ecranul principal** control with the M sticker icon. Tap it for installation guidance or the browser's install prompt when available. On iPhone, open the phone URL in Safari, tap Share, choose Add to Home Screen and launch the saved icon before joining. The standalone window can hide Safari's toolbar. A normal Safari tab may retain its controls. The LAN server still needs to be running. There is no service worker or offline game.
+
+Sources and their licences: [CREDITS.md](CREDITS.md).
