@@ -36,11 +36,19 @@ export interface PlayerLook {
 
 /** The clips of the model files it plays (they hold the hands' too). M-067: the new ones come over them (characters/moves.ts). */
 export const CLIPS = ['Idle01', 'Walk', 'Run', 'TurnLeft', 'TurnRight', 'Idle02', 'IdleF01', 'MxPoint1', 'MxArgue1', 'MxNo', 'MxShrug', 'MxDisappointed'];
-export const MOVES = ['WalkCarry', 'Sprint', 'Scared', 'Happy', 'IdleHat', 'IdleArms', 'FixKneeling', ...Object.values(ACTS).map((act) => act.clip)];
+export const MOVES = ['WalkCarry', 'Sprint', 'Scared', 'Happy', 'IdleHat', 'IdleArms', 'FixKneeling', 'SitDown', 'SitIdle', 'SitUp', ...Object.values(ACTS).map((act) => act.clip)];
 /** Seconds a clip takes to come in or go out: a gesture is gone this soon after the first step. M-067: the hands' work and the
  *  small life go sooner. */
 const FADE = .25;
-const leaving = (clip: string | undefined) => clip === 'FixKneeling' || Object.values(ACTS).some((act) => act.clip === clip) ? .15 : clip === 'Happy' || clip === 'IdleHat' || clip === 'Scared' ? .2 : FADE;
+const leaving = (clip: string | undefined) => SITTING.has(clip ?? '') ? SIT_FADE : clip === 'FixKneeling' || Object.values(ACTS).some((act) => act.clip === clip) ? .15 : clip === 'Happy' || clip === 'IdleHat' || clip === 'Scared' ? .2 : FADE;
+/** M-073: held at their end. SitDown and SitUp have the arms of their clips, SitIdle its own: a longer way between them. */
+const SITTING = new Set(['SitDown', 'SitIdle', 'SitUp']), SIT_FADE = .3;
+/** M-073: the clip's hips end where its root is: a body gets onto a seat, and off it, at the spot the server has it on. */
+function landed(clip: THREE.AnimationClip) {
+  const copy = clip.clone(), hips = copy.tracks.find((track) => track.name === 'Hips.position');
+  if (hips) { const z = hips.values.at(-1)!; hips.values = hips.values.map((v, i) => i % 3 === 2 ? v - z : v); }
+  return copy;
+}
 const RAD = 180 / Math.PI;
 /** The step lengths measured (moves.ts pace()). */
 const SHARES = [.25, .45, .65, 1];
@@ -121,14 +129,15 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
   const actions = new Map<string, THREE.AnimationAction>();
   const lengths: Record<string, number> = {};
   for (const name of [...CLIPS, ...MOVES]) {
-    const clip = clips.find((c) => c.name === name);
-    if (!clip) continue;
+    const found = clips.find((c) => c.name === name);
+    if (!found) continue;
+    const clip = name === 'SitDown' || name === 'SitUp' ? landed(found) : found;
     lengths[name] = clip.duration;
     // Only what is seen is played (below): the others cost nothing.
     const action = mixer.clipAction(clip).setEffectiveWeight(0);
     actions.set(name, action);
     // Held at its end until it has faded out.
-    if (leaving(name) === .15) { action.setLoop(THREE.LoopOnce, 1); action.clampWhenFinished = true; }
+    if (leaving(name) === .15 || name === 'SitDown' || name === 'SitUp') { action.setLoop(THREE.LoopOnce, 1); action.clampWhenFinished = true; }
   }
   const idle = actions.get('Idle01');
   const ground = strideTables.get(character) ?? { Walk: [[1, 2.3]], Run: [[1, 4.7]], WalkCarry: [[1, .65]], Sprint: [[1, 6]] };
@@ -147,6 +156,8 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
   const moves = createMoves(lengths), habit = lengths.IdleHat ? createHabit(lengths.IdleHat) : undefined;
   /** M-067: what the hands are at; one that a step has ended does not come back. */
   let doingNow = '', ended = '', fade = FADE;
+  /** M-073: getting onto a seat, on it, or up from it, for `sitFor` seconds. `seen`: when they were last drawn. */
+  let sits: 'SitDown' | 'SitIdle' | 'SitUp' | undefined, sitFor = 0, seen = -Infinity;
   const weights = new Map([...actions.keys()].map((name) => [name, name === 'Idle01' ? 1 : 0]));
   // Out of step from the start. It always plays: every step borrows from it.
   idle?.play();
@@ -196,9 +207,18 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
       if (doing.act && (isStep(gait) || doing.act.loop && gait !== 'Idle')) ended = doing.act.key;
       const act = doing.act && doing.act.key !== ended && actions.has(doing.act.clip) ? doing.act : undefined;
       if (!doing.act) ended = '';
-      const still = gait === 'Idle' && !act, hat = !!habit?.(now / 1000, still && doing.mood === 'calm');
+      const seated = sits === 'SitDown' || sits === 'SitIdle';
+      // Not drawn for a while: whatever they did since is done.
+      const at = performance.now(), fresh = at - seen < 500;
+      seen = at;
+      sitFor += dt;
+      if (!!doing.sit !== seated && actions.has('SitIdle')) { sits = doing.sit ? fresh ? 'SitDown' : 'SitIdle' : fresh ? 'SitUp' : undefined; sitFor = 0; }
+      else if (sits === 'SitDown' && sitFor > lengths.SitDown - SIT_FADE) sits = 'SitIdle';
+      // Up, or something else takes over: a step, somebody's hand.
+      if (sits === 'SitUp' && (sitFor > lengths.SitUp - FADE || gait !== 'Idle' || act || look.slap || doing.ear || doing.carry)) sits = undefined;
+      const still = gait === 'Idle' && !act && !sits, hat = !!habit?.(now / 1000, still && doing.mood === 'calm');
       const move = moves.update(now / 1000, doing.mood, still && !hat);
-      const want = act ? act.clip : gait !== 'Idle' ? gait : hat ? 'IdleHat' : doing.scared && actions.has('Scared') ? 'Scared' : move?.clip ?? doing.base;
+      const want = sits ?? (act ? act.clip : gait !== 'Idle' ? gait : hat ? 'IdleHat' : doing.scared && actions.has('Scared') ? 'Scared' : move?.clip ?? doing.base);
       if (want !== playing) {
         const action = actions.get(want), before = playing && actions.get(playing);
         // From its first frame, unless it is still fading out from last time.
@@ -208,7 +228,7 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
           // M-067: a run goes over into a sprint with the same foot in front, and back.
           else if (before && isStep(want) && isStep(playing!)) action.time = before.time / lengths[playing!] * lengths[want];
         }
-        fade = leaving(playing);
+        fade = sits ? SIT_FADE : leaving(playing);
         playing = want;
       }
       // A new act with a clip that still plays, or fades out from last time: from its own first frame again.
