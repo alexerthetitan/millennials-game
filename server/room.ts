@@ -2241,7 +2241,8 @@ export class Room {
       return true;
     }
     const puzzle = this.climb?.puzzle;
-    if (!(puzzle instanceof Lock) || onStairs(pose) || !puzzle.digits.some((d) => d.room === room) || !close(digitSpot(room)) || !puzzle.spray(room, now)) return false;
+    const digit = puzzle instanceof Lock ? puzzle.digits.find((d) => d.room === room) : undefined;
+    if (!(puzzle instanceof Lock) || onStairs(pose) || !digit || !close(digitSpot(digit)) || !puzzle.spray(room, now)) return false;
     this.items.spray = { x: pose.x, z: pose.z, tick: now };
     return true;
   }

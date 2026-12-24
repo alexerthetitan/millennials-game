@@ -31,11 +31,11 @@ import { KINDS } from '../server/scares.ts';
 import { PLAYER_LINES } from '../shared/player-lines.ts';
 import { doorSide, route, sees } from '../server/navigation.ts';
 import { ACTS, CHARACTERS, HZ, ITEMS, LOCKUP, PACE, REDROOM, ROUND, SNATCH, STAIRS } from '../shared/constants.ts';
-import { heaters, inRed, landmarks, mountPoint, mounts, onStairs, RED, roomAt, rooms, stairPoints, taps, windows, type Point, type RoomId } from '../shared/level/apartment.ts';
+import { heaters, inRed, landmarks, mounts, onStairs, RED, roomAt, rooms, stairPoints, taps, windows, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { approach, blocked, canHide, distanceTo, doorsInReach, heaterInReach, hideSpots, mountStand, spotRoom, standSpot, targetsInView, throughWall, windowInReach } from '../shared/level/motion.ts';
 import { containers, frontPoint, itemTargets, type Container } from '../shared/level/items.ts';
 import { LIFT, LIFT_SCENE } from '../shared/adita/story.ts';
-import { lights } from '../shared/level/digits.ts';
+import { digitSpot, lights } from '../shared/level/digits.ts';
 import { ANOMALIES, DIGIT_ROOMS, floorOf, HOME, PADLOCK, SEARCHED, TOP } from '../shared/level/stairs.ts';
 import { clues, redPoints } from '../shared/level/red.ts';
 
@@ -146,22 +146,22 @@ const oddStand = (odd: typeof ANOMALIES[number]) => stand('odd:' + odd.id, odd, 
   (from) => targetsInView(from, face(from, odd), { act: 3, stairs: { floor: TOP, gate: false, odd: [odd.id] } })
     .some((t) => t.kind === 'anomaly'));
 /** M-042: where a room's digit hangs, and where to read it from. */
-const digitAt = (room: RoomId): Point => ({ x: mountPoint(room).x + (room === 'living' ? 1.47 : 0), z: mountPoint(room).z });
-const digitStands = new Map<RoomId, Point>();
+type DigitPlace = { room: RoomId; spot: number };
+const digitStands = new Map<string, Point>();
 /** The first place in the room, coming from the landing, that sees it from the front, at most 2.1 m away: from there its light drives the cockroaches off (M-051). */
-const digitStand = (room: RoomId) => {
-  const at = digitAt(room), n = mounts[room].normal;
-  let best = digitStands.get(room), score = Infinity;
+const digitStand = (place: DigitPlace) => {
+  const { room } = place, at = digitSpot(place), n = at.normal, key = room + place.spot;
+  let best = digitStands.get(key), score = Infinity;
   if (best) return best;
   for (let x = at.x - 2.1; x <= at.x + 2.1; x += .15) for (let z = at.z - 2.1; z <= at.z + 2.1; z += .15) {
     const from = { x, z }, d = far(from, at), front = (x - at.x) * n.x + (z - at.z) * n.z;
     if (d > 2.1 || front < d * .5 || blocked(from, []) 
-      || [-.36, 0, .36].some((dx) => [-.36, 0, .36].some((dz) => roomAt({ x: x + dx, z: z + dz }) !== room)) || !lights({ ...from, yaw: face(from, at) }, room)) continue;
+      || [-.36, 0, .36].some((dx) => [-.36, 0, .36].some((dz) => roomAt({ x: x + dx, z: z + dz }) !== room)) || !lights({ ...from, yaw: face(from, at) }, place)) continue;
     const way = route(stairPoints.arrive[0], from);
     const length = way.reduce((sum, p, k) => sum + far(p, way[k - 1] ?? stairPoints.arrive[0]), 0);
     if (way.length && length < score) { best = from; score = length; }
   }
-  digitStands.set(room, best ??= landmarks.patrol[room]);
+  digitStands.set(key, best ??= landmarks.patrol[room]);
   return best;
 };
 /** M-053: where to crawl into a hiding place from. */
@@ -314,14 +314,15 @@ export function drive(room: Room, sockets: string[], index: number) {
         // Nobody knows which rooms: they share them out, and wait with the light on the cockroaches where there are some.
         const done = (r: RoomId) => visit.looked.has(r) || bots.some((b, k) => k !== i && able(k) && b.digit === r);
         if (bot.digit && visit.looked.has(bot.digit)) bot.digit = undefined;
-        const goal = visit.told.size === 3 ? undefined : bot.digit ?? DIGIT_ROOMS.filter((r) => !done(r)).sort((a, b) => far(pose, digitStand(a)) - far(pose, digitStand(b)))[0];
+        const goal = visit.told.size === 3 ? undefined : bot.digit ?? DIGIT_ROOMS.filter((r) => !done(r)).sort((a, b) => far(pose, landmarks.patrol[a]) - far(pose, landmarks.patrol[b]))[0];
         bot.digit = goal;
         if (goal) {
-          const at = digitStand(goal), patch = puzzle.digits.find((d) => d.room === goal);
+          const patch = puzzle.digits.find((d) => d.room === goal), place = patch ?? { room: goal, spot: 0 }, at = digitStand(place);
           intent = walk(bot, pose, at);
           if (far(pose, at) < .35) {
-            intent.yaw = face(pose, digitAt(goal));
-            if (!patch) { if (++bot.look >= HZ) { visit.looked.add(goal); bot.look = 0; } }
+            intent.yaw = face(pose, digitSpot(place));
+            // M-103: every wall of a room with none on it has to be looked at.
+            if (!patch) { if (++bot.look >= 3 * HZ) { visit.looked.add(goal); bot.look = 0; } }
             else if (patch.digit === undefined) bot.look = 0;
             else if (++bot.look >= SKILL.digitTicks / 2) { visit.told.set(patch.place!, patch.digit); visit.looked.add(goal); bot.look = 0; }
           } else bot.look = 0;

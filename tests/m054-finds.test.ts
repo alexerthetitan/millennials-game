@@ -209,7 +209,7 @@ test('the spray on floor 3 keeps one wall bare for 10 s', () => {
   const t = start(3), lock = t.inside.climb!.puzzle as Lock;
   assert.ok(lock instanceof Lock);
   t.sebi(middle('bath2'));
-  const { room, place } = lock.digits[0], spot = digitSpot(room);
+  const { room, place } = lock.digits[0], spot = digitSpot(lock.digits[0]);
   t.put('alex', near(spot, 1.2, (p) => roomAt(p) === room), { x: 2 * middle(room).x - spot.x, z: 2 * middle(room).z - spot.z });
   assert.equal(t.use('spray').left, 0);
   t.room.tick();
