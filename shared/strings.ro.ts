@@ -741,7 +741,8 @@ export const losing = {
   visits: { side: ['Hai să vedem cât reziști.'], low: ['Vă văd. Eu văd tot.'], over: ['V-am auzit.', 'Mă întorc.'] },
 } as const;
 
-/** M-037: the win scene and the credits on the TV. The credits are Xer's text, word for word. */
+/** M-037: the win scene and the credits on the TV. The credits are Xer's text, word for word; the sources
+ *  whose licence wants a name are in CREDITS.md. */
 export const win = {
   subtitles: {
     count: 'Sebi: Unu, doi... gazul, curentul...',
@@ -783,9 +784,6 @@ export const win = {
       { title: 'Cel mai șmecher dev', big: 'Claude' },
       { title: 'Imagini, voci și modele 3D', big: 'Magnific' },
       { title: 'Făcut cu', lines: ['Three.js, Blender și Socket.io'] },
-      // M-067: as their licences want it.
-      { title: 'Mișcarea personajelor', small: ['Motion: “The 100STYLE Dataset” by Ian Mason, CC BY 4.0, changed to fit our characters.',
-        'The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.'] },
       { title: 'Factura la gaz', big: '9.999 €', small: ['Scadentă ieri. Se împarte la toți.'] },
       { title: 'Mulțumiri speciale', lines: ['Puloverului nepurtat', 'Geamului deschis „să se aerisească”', 'Celor 23 °C'] },
     ] as { title: string; lines?: string[]; big?: string; small?: string[] }[],
