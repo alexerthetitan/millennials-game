@@ -857,7 +857,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
         if (night === was) return;
         was = night;
         const dark = night ? all : [];
-        // A round that ended on the stairs left its floor's colours.
+        // A round that ended on the stairs left its floor's things and colours.
+        stairs?.bare();
         setTheme(undefined);
         setCleanFloor(false);
         setLook(false, dark, night);

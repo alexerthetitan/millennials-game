@@ -55,8 +55,8 @@ const STAT = { walk: { p: [.074, 1.293, .386], up: [.184, 1.515, 1.22], n: [-.41
  *  nobody sees the rest of him. `x`: hidden, there. */
 const VISITS: Record<Visit, { x: readonly [number, number]; y: readonly [number, number]; z: number; yaw: number; over?: boolean; lean: number; chin: number; roll: number; tilt: number; eye: P3; to: P3; fov: number }> = {
   side: { x: [6, 6.63], y: [0, 0], z: 5.3, yaw: 170, lean: 70, chin: 4, roll: -36, tilt: 17, eye: [8.7, 1.4, 3.6], to: [7.69, 1.36, 5], fov: 16 },
-  // The door's other side: a low cabinet stands on the hinge's.
-  low: { x: [9.35, 8.72], y: [-.98, -.98], z: 5.3, yaw: 190, lean: -70, chin: -4, roll: 36, tilt: -17, eye: [7.75, .6, 3.3], to: [8.36, .44, 5], fov: 21 },
+  // From behind the low cabinet in the hall.
+  low: { x: [6.2, 6.72], y: [-.98, -.98], z: 5.65, yaw: 164, lean: 70, chin: -4, roll: -36, tilt: 17, eye: [8.75, .66, 3.5], to: [7.83, .42, 5], fov: 17 },
   over: { x: [7.8, 7.8], y: [4.1, 3.5], z: 5.28, yaw: 168, over: true, lean: 0, chin: 0, roll: 0, tilt: 20, eye: [8.55, 1.3, 3.3], to: [8.12, 1.74, 5], fov: 19 },
 };
 const COLD_PHONE: P3 = [-.06, 0, .4];
