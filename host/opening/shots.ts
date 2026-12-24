@@ -38,6 +38,7 @@ const blink = (t: number, seed: number) => {
   return a < .07 ? a / .07 : a < .22 ? 1 - (a - .07) / .15 : 0;
 };
 const lids = (level: number) => ({ blink_L: level, blink_R: level });
+/** Teeth that chatter. */
 const flutter = (t: number, speed: number, seed = 0) => ({ viseme_B: .4 * Math.abs(Math.sin(t * speed + seed)) });
 
 function breathe({ props }: Stage, who: Body, t: number, k: number, seed: number) {
@@ -70,11 +71,11 @@ function sofa(stage: Stage, t: number, k: number, listen: number) {
       alex.turn('Head', -7 * laugh);
       // Alone he laughs at the TV.
       alex.look(klax ? coupon : V(9.9, 1.1, 4), 1 - .5 * laugh);
-      alex.face({ smile_big: .5 + .5 * laugh, brows_up: .3, viseme_D: .3 * laugh * (.6 + .4 * Math.sin(t * 17)), ...lids(Math.max(blink(t, 2), .25 * laugh)) });
+      alex.feel('happy', t, { over: { viseme_D: .3 * laugh * (.6 + .4 * Math.sin(t * 17)), ...lids(.25 * laugh) } });
     }
     if (klax) {
       klax.look(t < 1.7 || !alex ? coupon : alex.spot('Head'), .85);
-      klax.face({ smile_big: .8, brows_up: .4, viseme_C: .35 * Math.abs(Math.sin(t * 9)) * (t < 1.7 ? 1 : .2), ...lids(blink(t, 1)) });
+      klax.feel('happy', t, { over: { viseme_C: .35 * Math.abs(Math.sin(t * 9)) * (t < 1.7 ? 1 : .2) } });
     }
     return;
   }
@@ -86,9 +87,9 @@ function sofa(stage: Stage, t: number, k: number, listen: number) {
     klax?.look(alex?.spot('Head') ?? from, listen);
     alex?.look(klax?.spot('Head') ?? from, listen);
   }
-  const scared = { brows_scared: .9 - .5 * listen, eyes_wide: .7, scared_mouth: .8 * (1 - listen * .6), brows_up: .7 * listen };
-  klax?.face({ ...scared, ...flutter(t, 31), ...lids(blink(t, 1)) });
-  alex?.face({ ...scared, ...flutter(t, 29, 1), ...lids(blink(t, 2)) });
+  const mood = listen > 0 ? 'surprised' : 'scared';
+  klax?.feel(mood, t, { over: flutter(t, 31) });
+  alex?.feel(mood, t, { over: flutter(t, 29, 1) });
   if (klax) breathe(stage, klax, t, k, .2);
   if (alex) breathe(stage, alex, t, k, .75);
   phone.show(listen > 0 ? 'message' : 'off');
@@ -121,9 +122,8 @@ function kitchen(stage: Stage, t: number, k: number, listen: boolean) {
   rada.carry('Right', 'mug', props.mug, grip, up, freezing ? rada.way(.95, 0, -.3) : rada.way(.8, 0, -.6), rada.at(-.7, .35, .15), own);
   if (freezing) rada.carry('Left', 'cup', undefined, grip, up, rada.way(-.95, 0, -.3), rada.at(.7, .35, .15));
   else rada.arm('Left', rada.at(.2, .795, .44), rada.at(.7, .35, .15), 1, rada.way(-.5, -.05, .85), rada.way(0, -1, 0));
-  rada.face(!freezing ? { smile_calm: .9 * (1 - sip), viseme_G: .3 * sip, ...lids(Math.max(sip * .8, blink(t, 3))) }
-    : listen ? { brows_angry: .7, brows_up: .3, frown_mouth: .7, ...lids(Math.max(.3, blink(t, 3))) }
-    : { brows_scared: 1, eyes_wide: .7, scared_mouth: .8, ...flutter(t, 30), ...lids(blink(t, 3)) });
+  if (freezing) rada.feel(listen ? 'suspicious' : 'scared', t, { over: listen ? {} : flutter(t, 30) });
+  else rada.feel('amused', t, { over: lids(.8 * sip) });
   props.steam(held.add(V(0, .05, 0)), t, 1 - .4 * k);
   breathe(stage, rada, t, k, .4);
 }
@@ -137,8 +137,9 @@ function gaming(stage: Stage, t: number, k: number) {
   marica.shiver(t, k, 6.3);
   if (freezing) marica.hug();
   marica.look(V(5, 1.05, 11.55), freezing ? .5 : .8);
-  marica.face(freezing ? { brows_scared: 1, eyes_wide: .7, scared_mouth: .8, ...flutter(t, 28), ...lids(blink(t, 4)) }
-    : { brows_angry: .9, brows_up: .2, viseme_D: .75 * Math.max(0, Math.sin(t * 11) * Math.sin(t * 3.1 + 1)), viseme_C: .5 * Math.max(0, Math.sin(t * 8 + 1)), ...lids(blink(t, 4)) });
+  if (freezing) marica.feel('scared', t, { over: flutter(t, 28) });
+  // Shouting at the game.
+  else marica.feel('angry', t, { over: { viseme_D: .75 * Math.max(0, Math.sin(t * 11) * Math.sin(t * 3.1 + 1)), viseme_C: .5 * Math.max(0, Math.sin(t * 8 + 1)) } });
   breathe(stage, marica, t, k, .1);
 }
 

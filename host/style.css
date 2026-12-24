@@ -151,10 +151,12 @@
 /* Three stills, the titles and this line fit a 16:9 screen together. */
 .recap:has(.pages) .moments { width: min(100%, 138vh) }
 .recap .pages strong { color: #9a1219; font-size: 1.25em }
+/* M-085: the last word of the round, as it is said. */
+.recap .outro { margin: 0; font-weight: 800; font-size: 1.25em; text-align: center; animation: recap-in .4s 1s ease-out both }
 .recap .skip { min-width: 10em }
 @keyframes recap-in { from { opacity: 0 } }
 @keyframes recap-card { from { opacity: 0; transform: translateY(1em) scale(.9) } }
-@media (prefers-reduced-motion: reduce) { .recap, .recap .moment, .recap .titles li, .recap .pages { animation: none } }
+@media (prefers-reduced-motion: reduce) { .recap, .recap .moment, .recap .titles li, .recap .pages, .recap .outro { animation: none } }
 
 /* M-029: one feed large. The red room while a living player is alone in it (bottom middle, over the bottom row and the
    panel's lowest strip, clear of its lines); Sebi on a ceiling, his feed over the whole wall for 2–3 s. */

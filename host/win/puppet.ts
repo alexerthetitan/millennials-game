@@ -1,6 +1,7 @@
 // M-037: a character posed by hand for the win scene: clips at a given time, then bone turns and two-bone IK on top.
 // Every frame starts from the clips, so a pose depends on the clock only (a skip lands on the right one).
 import * as THREE from 'three';
+import type { Face } from '../../shared/characters/face.ts';
 import type { Standing } from '../../shared/characters/light.ts';
 import type { RoomId } from '../../shared/level/apartment.ts';
 
@@ -16,6 +17,8 @@ export class Puppet {
   settle?: (t: number) => void;
   /** M-076: the clothes alone. */
   clothes?: () => void;
+  /** M-069: a player's face. */
+  face?: Face;
   private readonly bones = new Map<string, THREE.Object3D>();
   private readonly clips: Map<string, THREE.AnimationClip>;
   private readonly playing = new Set<THREE.AnimationAction>();

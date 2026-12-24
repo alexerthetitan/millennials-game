@@ -5,16 +5,17 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import type { Character } from '../constants.ts';
+import { CHARACTERS, type Character } from '../constants.ts';
+import { createFace, type Viseme } from '../characters/face.ts';
 import { betweenHands, createFingers } from '../characters/fingers.ts';
 import { moveClips, relaxHands, withMoves } from '../characters/moves.ts';
 import { dress } from '../characters/person.ts';
 import { groundSpeeds } from '../sebi/body.ts';
 import { createDriver } from '../sebi/driver.ts';
 import { turnBone } from '../sebi/talk.ts';
-import { createFace, type Viseme } from './face.ts';
 import { PLAYER_MODELS, prefetchPlayer, type PlayerProfile } from './models.ts';
 import { isMouth, outfit } from './parts.ts';
+import type { Feeling } from './moods.ts';
 import type { SlapPose } from './slapping.ts';
 import { ACTS } from './acts.ts';
 import { CARRY_MAX, chooseGait, createHabit, createMoves, isStep, pace, SCALE, type Doing, type Gait, type StepGait, type Strides } from './moves.ts';
@@ -29,6 +30,8 @@ export interface PlayerLook {
   doing: Doing;
   /** M-058: a slap, given or got, over all of it. M-072: or the walk by the ear. */
   slap?: SlapPose;
+  /** M-069: what their face shows. */
+  feeling?: Feeling;
 }
 
 /** The clips of the model files it plays (they hold the hands' too). M-067: the new ones come over them (characters/moves.ts). */
@@ -77,7 +80,7 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
   const root = new THREE.Group();
   root.name = 'player-model-' + character;
   // In the rest pose still.
-  const settle = createDriver(model), face = createFace(model, Math.random() * 100);
+  const settle = createDriver(model), face = createFace(model, CHARACTERS.indexOf(character) + 1);
   outfit(model);
   // glTF faces +z; the game's actors face -z.
   model.rotation.y = Math.PI;
@@ -149,7 +152,7 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
   idle?.play();
   if (idle) idle.time = Math.random() * lengths.Idle01;
   let gait: Gait = 'Idle', playing: string | undefined;
-  let mouth: Viseme = 'X';
+  let mouth: Viseme | null = null, feeling: Feeling | undefined;
   let carry = 0, reach = 0, squeeze = 0, twist = 0, pacing = 0, steps = { scale: 1, share: 1 };
   const rest = new Map(POSED.filter((name) => bones[name]).map((name) => [bones[name], bones[name].quaternion.clone()] as const));
   // M-058: the slap over it. `under`: the bones it has turned, as the clips left them; `legs`, `arms`: its share of those.
@@ -171,7 +174,7 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
   const a = new THREE.Vector3(), b = new THREE.Vector3(), facing = new THREE.Quaternion();
 
   const rig = {
-    root, meshes, ground, light,
+    root, meshes, ground, light, face,
     height: PLAYER_MODELS[character].top,
     /** Somebody drew them since the last update. */
     get drawn() { return drawn; },
@@ -298,13 +301,15 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
       }
       // The clothes and the forearms, to the pose as it is now.
       settle();
+      if (look.feeling !== feeling) { feeling = look.feeling; face.setMood(feeling?.mood ?? 'neutral', feeling?.strength); }
+      face.setViseme(mouth);
+      face.update(dt);
       // M-066: last, what the hands hold. A gesture a step has ended holds nothing; a slap has its own open palm, and what it
       // makes them drop is gone from the fingers too.
       fingers.lay(dt, slap && (slap.whole || !doing.carry) || doing.act && !act ? {} : doing.holds);
-      face(now / 1000, dt, mouth);
     },
-    /** The mouth of a line, cue by cue (nobody but Sebi has recorded lines yet). */
-    speak(shape: Viseme) { mouth = shape; },
+    /** The mouth of a line, cue by cue, and null at its end (nobody but Sebi has recorded lines yet). */
+    speak(shape: Viseme | null) { mouth = shape; },
     /** Where the hands meet, world space (a carried thermostat sits there). */
     holdPoint(out: THREE.Vector3) {
       return carry < .3 ? undefined : betweenHands(bones, out);

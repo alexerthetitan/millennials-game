@@ -79,7 +79,7 @@ export function createProps() {
   const phones = Object.fromEntries((['klax', 'rada', 'marica', 'sebi'] as const).map((who) => {
     const group = new THREE.Group();
     add(group, new THREE.BoxGeometry(.074, .152, .008), shell);
-    const glass = add(group, new THREE.PlaneGeometry(.068, .144), new THREE.MeshBasicMaterial({ map: screens.off, fog: false }));
+    const glass = add(group, new THREE.PlaneGeometry(.068, .144), new THREE.MeshBasicMaterial({ map: screens.off, color: '#a9a9a9', fog: false }));
     glass.castShadow = false;
     glass.position.z = .0043;
     root.add(group);

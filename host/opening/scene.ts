@@ -95,7 +95,7 @@ export function createOpeningScene({ host, scene, camera, loan, people }: Set, w
       gone = true;
       host.classList.remove('opening');
       look.dispose();
-      for (const body of bodies.values()) { body.relax(); body.face({}); people.back(body.root); }
+      for (const body of bodies.values()) { body.relax(); body.puppet.face?.setViseme(null); body.puppet.face?.rest(); people.back(body.root); }
       scene.remove(root);
       props.dispose();
       loan.back();

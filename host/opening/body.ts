@@ -3,6 +3,7 @@
 // own kit; the numbers in shots.ts are for these. World space, metres and degrees.
 import * as THREE from 'three';
 import type { RoomId } from '../../shared/level/apartment.ts';
+import type { Mood, Viseme } from '../../shared/characters/face.ts';
 import { HANDS } from '../../shared/characters/moves.ts';
 import { CLOTH } from '../../shared/sebi/driver.ts';
 import { V, type Puppet, type Side } from '../win/puppet.ts';
@@ -190,10 +191,22 @@ export class Body {
     }
   }
 
-  /** The face's shapes; whatever is not named is at rest. */
+  /** Sebi's face, shape by shape; whatever is not named is at rest. */
   face(shapes: Readonly<Record<string, number>>) {
     for (const mesh of this.faces) for (const [name, i] of Object.entries(mesh.morphTargetDictionary!)) {
       if (!CLOTH.test(name)) mesh.morphTargetInfluences![i] = shapes[name] ?? 0;
+    }
+  }
+  /** A player's face at `t` of the scene's clock (characters/face.ts), with some shapes over it. */
+  feel(mood: Mood, t: number, { says = null, over = {} }: { says?: Viseme | null; over?: Readonly<Record<string, number>> } = {}) {
+    const { face } = this.puppet;
+    if (!face) return;
+    face.setMood(mood);
+    face.setViseme(says);
+    face.at(t);
+    for (const mesh of this.faces) for (const [name, level] of Object.entries(over)) {
+      const i = mesh.morphTargetDictionary![name];
+      if (i !== undefined) mesh.morphTargetInfluences![i] = Math.max(mesh.morphTargetInfluences![i], level);
     }
   }
   /** Once posed: the clothes. */

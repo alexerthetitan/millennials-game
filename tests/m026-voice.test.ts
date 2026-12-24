@@ -95,7 +95,7 @@ test('his name line once per player per act; after that a chase line', () => {
     said.push(sebi.snapshot().say!.id);
   }
   assert.equal(said[0], 'L17_alex');
-  assert.ok(said.slice(1).every((id) => /^C[123]$/.test(id)), said.join());
+  assert.ok(said.slice(1).every((id) => /^(C\d|N[456])$/.test(id)), said.join());
 });
 
 test('idle muttering only with nobody near, at most one per 45 s', () => {
@@ -112,7 +112,7 @@ test('idle muttering only with nobody near, at most one per 45 s', () => {
     const line = sebi.snapshot().say;
     if (line && line.n !== lastN) {
       lastN = line.n;
-      if (/^D[123]$/.test(line.id)) {
+      if (/^(D[123]|N19|N20)$/.test(line.id)) {
         idle.push(round.elapsed);
         // Nobody within 6 m of him when he mutters, nor in his view.
         const s = sebi.snapshot();
