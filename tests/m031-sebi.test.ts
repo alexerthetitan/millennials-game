@@ -49,8 +49,8 @@ test('every recorded line has mouth cues in both voices, as long as its sound', 
     const sync = JSON.parse(readFileSync(new URL(`../shared/sebi/lipsync-${variant}.json`, import.meta.url), 'utf8')) as
       Record<string, { d: number; c: [number, string][]; e: number[]; f: number }>;
     for (const id of Object.keys(LINE_SECONDS)) {
-      // S1 to S3 are only said below 16 °C, with a rough mouth: no cues were made for them (M-057).
-      if (/^S\d$/.test(id)) continue;
+      // S1 to S3 and O1 are only said below 16 °C, with a rough mouth: no cues were made for them (M-057, M-096).
+      if (/^(S\d|O1)$/.test(id)) continue;
       const seconds = lineSeconds(id, variant === 'horror')!;
       const line = sync[id];
       assert.ok(line, `${variant} ${id} has cues`);

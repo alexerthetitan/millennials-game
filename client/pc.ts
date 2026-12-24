@@ -2,9 +2,9 @@
 import './pc.css';
 import type { Connection } from '../shared/connection.ts';
 import { crackStep, pcLeft, pcRows } from '../shared/pc.ts';
-import { drawCracks, drawDead } from '../shared/cracks.ts';
+import { drawCracks, drawDead, type Desk } from '../shared/cracks.ts';
 import type { PcView } from '../shared/protocol.ts';
-import { pcText as text } from '../shared/strings.ro.ts';
+import { landlady, pcText as text } from '../shared/strings.ro.ts';
 
 /** One press opens one hint: not again before the server has answered, or this long. */
 const AGAIN = 700;
@@ -27,18 +27,37 @@ export function pcScreen(root: HTMLElement, socket: Connection, desktop: boolean
     if (!w || !h || !ctx) return;
     glass.width = Math.round(w * dpr);
     glass.height = Math.round(h * dpr);
-    if (dying) drawDead(ctx, glass.width, glass.height, 'marica'); else drawCracks(ctx, glass.width, glass.height, step);
+    if (dying) drawDead(ctx, glass.width, glass.height, desk); else drawCracks(ctx, glass.width, glass.height, step);
   }
   const sized = new ResizeObserver(crack);
   sized.observe(panel);
-  let mine = false;
+  /** M-096: whose screen it is. */
+  let desk: Desk = 'marica';
+  const title = panel.querySelector<HTMLElement>('header b')!, bar = panel.querySelector<HTMLElement>('footer span')!;
+  /** Andrei's: his chat with Proprietara. */
+  function chat(view: PcView) {
+    list.replaceChildren(...landlady.chat.map(({ text: said, mine: his }, i) => {
+      const line = document.createElement('li'), bubble = document.createElement('p'), draft = view.more && i === landlady.chat.length - 1;
+      line.className = (his ? 'his' : 'hers') + (draft ? ' draft' : '');
+      bubble.textContent = said;
+      line.append(bubble);
+      if (draft) {
+        const button = document.createElement('button');
+        button.textContent = desktop ? landlady.sendKey : landlady.send;
+        button.setAttribute('aria-label', landlady.sendIt);
+        button.onclick = open;
+        line.append(button);
+      }
+      return line;
+    }));
+  }
   let count = 0, key = '', asked = -Infinity, more = false;
   function open() {
     if (panel.hidden || dying || !more || performance.now() - asked < AGAIN) return;
     asked = performance.now();
     socket.emit('interact', { kind: 'hint', yaw: yaw(), slot: count });
   }
-  function close() { if (panel.hidden || dying) return; mine = true; socket.emit('interact', { kind: 'pc', yaw: yaw(), id: 'off' }); }
+  function close() { if (panel.hidden || dying) return; socket.emit('interact', { kind: 'pc', yaw: yaw(), id: 'off' }); }
   panel.addEventListener('pointerdown', (e) => e.stopPropagation());
   panel.querySelector<HTMLButtonElement>('.shut')!.onclick = close;
   return {
@@ -46,33 +65,39 @@ export function pcScreen(root: HTMLElement, socket: Connection, desktop: boolean
     hint: open,
     close,
     /** `broken`: M-096, it will not come on again; whoever put it off themselves sees it go. */
-    show(view: PcView | undefined, broken = false) {
+    show(view: PcView | undefined, smashed: readonly Desk[] = []) {
+      const broken = smashed.includes(desk);
       if (dying) {
         if (performance.now() < dying && broken && !view) return;
         dying = 0;
         panel.classList.remove('dead');
-      } else if (!view && broken && mine && !panel.hidden) {
+      } else if (!view && broken && !panel.hidden) {
         dying = performance.now() + DEAD;
         panel.classList.add('dead');
         crack();
         return;
       }
-      if (!view) mine = false;
       if (panel.hidden !== !view) {
         panel.hidden = !view;
         root.classList.toggle('at-pc', !!view);
         // The tap that turned it on is not one for the button under it.
         asked = performance.now() - AGAIN + 350;
       }
-      const now = view ? view.open.join() + view.more + view.spent : key;
+      const now = view ? (view.desk ?? '') + view.open.join() + view.more + view.spent : key;
       if (!view || now === key) return;
       key = now;
       more = view.more;
       count = view.open.length;
+      desk = view.desk ?? 'marica';
       step = crackStep(view);
       crack();
       asked = Math.min(asked, performance.now() - AGAIN + 350);
-      left.textContent = pcLeft(view);
+      panel.classList.toggle('chat', desk === 'andrei');
+      title.textContent = desk === 'andrei' ? landlady.name : text.title;
+      bar.textContent = desk === 'andrei' ? landlady.bar : text.bar;
+      panel.setAttribute('aria-label', bar.textContent);
+      left.textContent = desk === 'andrei' ? '' : pcLeft(view);
+      if (desk === 'andrei') { chat(view); return; }
       list.replaceChildren(...pcRows(view).map((row) => {
         const line = document.createElement('li');
         line.className = row.shut ? row.next ? 'shut next' : 'shut' : '';

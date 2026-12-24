@@ -20,6 +20,8 @@ const PLACES: readonly Place[] = [
 ];
 /** The one in front of Marică's PC. */
 export const PC_SEAT = 'gamingChair';
+/** M-096: the seats with a screen in front of them, and whose it is. */
+export const PCS: Partial<Record<string, 'marica' | 'andrei'>> = { [PC_SEAT]: 'marica', andreiChair: 'andrei' };
 export const SEAT = {
   /** From a player's middle to the seat's. */
   reach: 1.05,

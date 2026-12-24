@@ -27,3 +27,14 @@
 /* M-096: the cracks lie over all of it and take no tap. */
 #pc .cracks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none }
 #pc.dead > :not(.cracks) { visibility: hidden }
+/* M-096: Andrei's laptop: his chat with Proprietara; the last message waits for SEND. */
+#pc.chat .window { background: #e9e3d6 }
+#pc.chat header { background: #2f6f5e; color: #fff }
+#pc.chat ol { display: flex; flex-direction: column; justify-content: flex-end; gap: 1.8cqh; padding: 2.4cqh 3cqh }
+#pc.chat li { padding: 0; border: 0; font-size: 5cqh; font-weight: 700; line-height: 1.25; justify-content: flex-start }
+#pc.chat li.his { justify-content: flex-end }
+#pc.chat p { margin: 0; padding: 1.4cqh 2.4cqh; border-radius: 2.4cqh; background: #fff; max-width: 78% }
+#pc.chat .his p { background: #d3f0c6 }
+#pc.chat .draft { margin: .6cqh -3cqh -2.4cqh; padding: 1.8cqh 3cqh; background: #fff }
+#pc.chat .draft p { flex: 1; max-width: none; background: #f1eee6 }
+#pc.chat .draft button { font-size: 4.6cqh; padding: 0 4cqh; background: #2f6f5e; color: #fff }

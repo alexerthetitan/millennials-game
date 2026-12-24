@@ -196,6 +196,13 @@ export const EJECT = {
 
 /** M-073: Marică's PC: hints a round, for the whole team. */
 export const PC = { hints: 3 } as const;
+/** M-096: Proprietara at the front door. `way`: from the message to her first knock at the soonest; `hear`: from it to his setting off;
+ *  `again`: between knocks; `open`: he stands there before he opens; `patience`: she waits this long; `hisStep`, `herStep`: metres
+ *  from the door's middle, `…Side`: to the sides, so that she is seen past him. */
+export const VISIT = {
+  wayTicks: 6 * HZ, hearTicks: 1.2 * HZ, againTicks: 5 * HZ, openTicks: .5 * HZ, patienceTicks: 45 * HZ, helloTicks: 1.2 * HZ, gapTicks: .4 * HZ,
+  byeTicks: 1.5 * HZ, slamTicks: 1.2 * HZ, hisStep: .85, hisSide: .17, herStep: .62, herSide: .1,
+} as const;
 /** Hiding under beds and in wardrobes: reach from the furniture edge. Sebi never sees a hidden player. */
 /** M-074: one player per hiding place (`redFits` in each of the red room's two); once it is empty, nobody gets in for `restTicks`. */
 export const HIDE = { reach: .7, restTicks: 20 * HZ, redFits: 2 } as const;

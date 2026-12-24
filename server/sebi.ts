@@ -1,9 +1,9 @@
-import { ACTS, CATCH_SLAP, CHASE_SPAN, CHECK, CYCLE, EJECT, HABIT, HEAR, HEAT, HUNT, HZ, ITEMS, LECTURE, LOCKUP, LURE, REDROOM, SEBI, SHUT, SLIP_FAR, SNATCH, STAIRS, STRIKE, STRIKE_OUT, SWEEP, TALK, VOTE, HORROR, HARD, levelOf, type Level, type Act, type Character } from '../shared/constants.ts';
+import { VISIT, ACTS, CATCH_SLAP, CHASE_SPAN, CHECK, CYCLE, EJECT, HABIT, HEAR, HEAT, HUNT, HZ, ITEMS, LECTURE, LOCKUP, LURE, REDROOM, SEBI, SHUT, SLIP_FAR, SNATCH, STAIRS, STRIKE, STRIKE_OUT, SWEEP, TALK, VOTE, HORROR, HARD, levelOf, type Level, type Act, type Character } from '../shared/constants.ts';
 import { isPossessed, LINE_SECONDS, lineSeconds } from '../shared/voice-lines.ts';
 import { Lecture, TakeDeck } from './lecture.ts';
 import { Lockup } from './lockup.ts';
 import { fromHinge } from '../shared/level/swing.ts';
-import { DOOR_ROOMS, doors, inRed, landmarks, onStairs, RED, roomAt, rooms, stairPoints, type Point, type Rect, type RoomId } from '../shared/level/apartment.ts';
+import { frontDoor, DOOR_ROOMS, doors, inRed, landmarks, onStairs, RED, roomAt, rooms, stairPoints, type Point, type Rect, type RoomId } from '../shared/level/apartment.ts';
 import { redPoints, type ThermostatPlace } from '../shared/level/red.ts';
 import { feeds } from '../shared/level/cameras.ts';
 import { checkSpot, gapSpot } from '../shared/level/hiding.ts';
@@ -345,7 +345,7 @@ export class Sebi {
   /** While he deals with a player, alerts and the heating wait until he is done. */
   private get busy() {
     return this.state === 'EjectPlayer' || this.state === 'Lecture' || this.state === 'Stare' || this.state === 'Carry'
-      || this.state === 'Relocate' || this.state === 'Ceiling' || this.state === 'Stairs' || this.state === 'Snatch'
+      || this.state === 'Relocate' || this.state === 'Ceiling' || this.state === 'Stairs' || this.state === 'Snatch' || this.state === 'Visitor'
       || this.state === 'LockUp' || this.state === 'Flee' || this.state === 'Locked' && (this.held?.state === 'Carry' || this.held?.state === 'Relocate');
   }
   /** Reading the gas bill at the kitchen table: the announced safe window, nothing pulls him away. */
@@ -598,8 +598,8 @@ export class Sebi {
 
   /** The rhythm (fun pass B). Runs every tick before his state machine. */
   private rhythm(world: World) {
-    // M-054: behind a barricaded door his time stands still.
-    if (this.state === 'Locked') return;
+    // M-054: behind a barricaded door his time stands still. M-096: at the front door too: the next hunt only waits.
+    if (this.state === 'Locked' || this.state === 'Visitor') return;
     if (this.guard) { this.guarding(world); return; }
     if (this.sweep) { this.sweeping(); return; }
     const now = world.round.elapsed, act = world.round.act;
@@ -790,6 +790,26 @@ export class Sebi {
   }
 
   /** Can a player start a lecture with him right now? */
+  // ── M-096: Proprietara at the front door (server/visit.ts) ────────────────────────
+  private door = { x: frontDoor.x + frontDoor.w / 2 + VISIT.hisSide, z: frontDoor.z - VISIT.hisStep };
+  private dismissed = false;
+  /** Nobody to deal with, nothing in his hands, no hunt on or announced. */
+  get idle() {
+    return this.act < 3 && this.cycle === 'calm' && !this.busy && !this.reading && this.stunned <= 0 && !this.shaken && !this.guard && !this.sweep && !this.pen
+      && (this.state === 'Routine' || this.state === 'Investigate') && !this.cut(this.door);
+  }
+  answer() {
+    if (!this.idle) return false;
+    this.check = this.lure = this.queued = undefined;
+    this.dismissed = false;
+    this.travel('Visitor', this.door);
+    return true;
+  }
+  get answering() { return this.state === 'Visitor'; }
+  get atFront() { return this.state === 'Visitor' && !this.path.length; }
+  tell(id: string) { this.say(id, this.lastTick, 0, 'urgent'); }
+  dismiss() { this.dismissed = true; }
+
   get approachable() { return !this.busy && !this.reading && this.stunned <= 0; }
 
   /** The player Sebi is lecturing or holding by the ear cannot move or use anything. */
@@ -2190,6 +2210,10 @@ export class Sebi {
           this.taped(now);
           this.moving = undefined;
           this.carryOn(world);
+          break;
+        case 'Visitor':
+          this.pose.yaw = Math.PI;
+          if (this.dismissed) this.carryOn(world);
           break;
         case 'Ceiling':
           this.onCeiling(world);

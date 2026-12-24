@@ -11,7 +11,7 @@ import { radiators, roomAt } from '../shared/level/apartment.ts';
 import { hideSpots, personInView, targetInView } from '../shared/level/motion.ts';
 import { placeShut } from '../shared/level/places.ts';
 import { allTargets, fits, ICONS, placeOf, shutBy, type ItemKind } from '../shared/level/items.ts';
-import { maySit, PC_SEAT, SEAT, seatBefore, seatById, seatInView } from '../shared/level/seats.ts';
+import { maySit, PCS, SEAT, seatBefore, seatById, seatInView } from '../shared/level/seats.ts';
 import { pickedUse } from '../shared/level/picked.ts';
 import { createAnnouncer, playing } from '../shared/announce.ts';
 import { landing, maySlap, smacked } from '../shared/level/slap.ts';
@@ -948,9 +948,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       if (Math.hypot(gaze.x, gaze.z) > SEAT.out + SEAT.reach) gaze.x = gaze.z = 0;
       local.pin(player, now);
     }
-    const at = state.phase === 'playing' && state.pc?.by === me ? state.pc : undefined;
+    const at = state.phase === 'playing' ? [state.pc, state.laptop].find((view) => view?.by === me) : undefined;
     if (at && !pc.open) release();
-    pc.show(at, !!state.smashed?.includes('marica'));
+    pc.show(at, state.smashed);
     const looking = state.sebi?.check;
     const check = hidden && looking && looking.phase !== 'coming' && (looking.spot === hidden || looking.spot === 'red' && hidden.startsWith('red'))
       ? looking.phase : undefined;
@@ -1078,7 +1078,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   /** M-073: what USE does on a seat; or the free one in front of them. */
   function seating(player: { x: number; z: number }): typeof selected {
     const target = (kind: 'sit' | 'stand' | 'pc', id: string) => ({ kind, id, distance: 0, score: 0 });
-    if (seat) return seat === PC_SEAT && !latest.smashed?.includes('marica') && latest.sebi?.target !== me && (!latest.sebi || roomAt(latest.sebi) !== roomAt(player)) ? target('pc', 'on') : target('stand', seat);
+    if (seat) return PCS[seat] && !latest.smashed?.includes(PCS[seat]!) && latest.sebi?.target !== me && (!latest.sebi || roomAt(latest.sebi) !== roomAt(player)) ? target('pc', 'on') : target('stand', seat);
     const free = maySit(latest.stairs?.floor, carrying) ? seatInView(player, yaw, latest.players.map((p) => p.seat)) : undefined;
     return free && target('sit', free.id);
   }

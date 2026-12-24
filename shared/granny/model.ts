@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { createFace } from '../characters/face.ts';
+import { createFace, mouthFor } from '../characters/face.ts';
 import { createFingers } from '../characters/fingers.ts';
 import { sampleLike } from '../characters/looks.ts';
 import { softHair } from '../players/parts.ts';
@@ -156,6 +156,8 @@ export async function loadGranny(profile: GrannyProfile, renderer: object, trans
       const n = Math.floor(t * 13) * 7 % FLAMES ** 2;
       fire.offset.set(n % FLAMES / FLAMES, Math.floor(n / FLAMES) / FLAMES);
     },
+    /** M-096: how loud she is now, 0 to 1. Before face(). */
+    talk(loud: number) { face.setViseme(mouthFor(loud)); },
     /** Where the candle burns, in the flat. */
     flame(to: THREE.Vector3) { return flameAt.getWorldPosition(to); },
     dispose() {
