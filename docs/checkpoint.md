@@ -1,6 +1,6 @@
-# Run (2026-12-24): M-089 Sebi per level, and heat · IN REVIEW
+# Run (2026-12-24): M-089 Sebi per level, and heat · DONE
 Branch card/m-089 (logs/.wt/m-089), base ce71125. Not pushed. Plan: vault Codex/Notes/Plan - After the playtest 2026-12-24.md. Choices: docs/DECISIONS.md, M-089.
-- `LEVELS` in shared/constants.ts; `keen`, `level` in server/sebi.ts; `spawnsFor()` in server/items.ts. Tests: tests/m089-levels.test.ts. Bots: `logs/m089/all.sh NAME ROOT ROUNDS` (results logs/m089/before.*, after.*).
+- `LEVELS` in shared/constants.ts; `keen`, `level` in server/sebi.ts; `spawnsFor()` in server/items.ts. Tests: tests/m089-levels.test.ts. Bots: `logs/m089/all.sh NAME ROOT ROUNDS` (results logs/m089/before.*, after.*). Report: vault Codex/Reports/M-089 - report.md. Main with M-090 is joined into the branch. Nothing to resume.
 
 # Run (2026-12-23): night/horror joined into main · DONE
 Not pushed. `main` before it: tag `main-before-horror-2026-12-23`; branch night/horror is kept. Choices: docs/DECISIONS.md, "Joining M-033 and M-070". Report: vault Codex/Reports/Join horror into main - report.md.
