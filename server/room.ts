@@ -857,22 +857,24 @@ export class Room {
   /** M-055: who is locked in Baia 2 (Sebi keeps it). */
   private get lockup(): Lockup | undefined { return this.sebi?.lockup; }
 
-  /** Its door shuts for good, `who` and everybody in the doorway inside it. */
+  /** Its door shuts for good, `who` and everybody in the doorway inside it. Whoever is put down in there has the door within reach
+   *  (M-093): all of that floor is under the leaf's swing, so it shuts past them. */
   private lockIn(who?: Character): Character[] {
     const id = LOCKUP.room, leaf = doors.find((door) => door.id === id)!.box, side = doorSide(id);
     this.items.unlock(id);
     const shut = [...this.closed.filter((other) => other !== id), id];
     const inside = [...this.sessions.values()].filter((s) => s.character && !s.ghost && !s.hidden && !inRed(s.pose) && !onStairs(s.pose)
       && (s.character === who || roomAt(s.pose) === id || distanceTo(s.pose, leaf) < RADIUS + .02));
-    const taken: Point[] = [];
+    const taken: Point[] = [], brought = this.sebi?.frozen();
     for (const s of inside) {
       if (s.character === who && s.carrying === 'thermostat') this.letFall(s, freeNear(side.hall, shut));
-      const free = (at: Point) => roomAt(at) === id && !blocked(at, shut) && (inside.length > 1 || !inSweep(id, at, RADIUS)) && taken.every((o) => Math.hypot(o.x - at.x, o.z - at.z) >= 2 * RADIUS);
-      if (!free(s.pose)) {
+      const free = (at: Point) => roomAt(at) === id && !blocked(at, shut) && taken.every((o) => Math.hypot(o.x - at.x, o.z - at.z) >= 2 * RADIUS);
+      const byDoor = (at: Point) => distanceTo(at, leaf) < LOCKUP.setDown;
+      if (!free(s.pose) || s.character === brought && !byDoor(s.pose)) {
         let best: Point | undefined, near = Infinity;
         const box = rooms.find((room) => room.id === id)!.areas[0];
         for (let x = box.x; x < box.x + box.w; x += .1) for (let z = box.z; z < box.z + box.d; z += .1) {
-          const at = { x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100 }, d = Math.hypot(at.x - s.pose.x, at.z - s.pose.z);
+          const at = { x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100 }, d = Math.hypot(at.x - s.pose.x, at.z - s.pose.z) + (byDoor(at) ? 0 : 100);
           if (d < near && free(at)) { best = at; near = d; }
         }
         s.pose = { ...best ?? freeNear(landmarks.patrol[id], shut), yaw: s.pose.yaw };
@@ -882,8 +884,8 @@ export class Room {
     // Shut even if it was before: it slams.
     if (this.closed.includes(id)) this.closed.splice(this.closed.indexOf(id), 1);
     if (!this.slamDoor(id)) { this.closed.push(id); this.slam = id; }
-    // Too small a room for its leaf to swing two of them aside.
-    if (inside.length > 1) this.shutBefore = [...this.closed];
+    // Too small a room for its leaf to swing them aside: they would end out of the door's reach.
+    this.shutBefore = [...this.closed];
     return inside.filter((s) => s.socket || s.character === who).map((s) => s.character!);
   }
 
@@ -1406,6 +1408,8 @@ export class Room {
       if (blocked(at, this.closed) || roomAt(at) !== roomAt(player.pose) || pastBalcony(player.pose, at, this.closed) || throughWall(player.pose, { ...at, w: 0, d: 0 })) continue;
       if (!best || far(at) < far(best) - .05 || far(at) < far(best) + .05 && at.z > best.z) best = at;
     }
+    // M-093: whoever is in Baia 2 is wanted on the stairs like the others: its door flies open.
+    if (this.lockup?.shut) this.closed = this.closed.filter((id) => id !== LOCKUP.room);
     this.sebi!.snatch(best ?? freeNear(redPoints.hall, this.closed), player.pose, now);
   }
 

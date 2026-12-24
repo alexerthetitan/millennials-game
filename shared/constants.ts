@@ -347,6 +347,8 @@ export const LOCKUP = {
   hear: 4, standTicks: 4 * HZ, limitTicks: 45 * HZ, limitSoloTicks: 60 * HZ, collectTicks: .9 * HZ, stop: [2, 3], passTicks: 15 * HZ,
   /** M-093: when the door gives he runs off, `clear` metres from it at least, and catches nobody for `awayTicks`; then he comes to look. */
   clear: 6, awayTicks: 8 * HZ,
+  /** M-093: whoever he puts in there stands this near its door at most (a door is in reach from .96 m). */
+  setDown: .85,
   /** At the open door he looks in for this long; nobody there: it is over. */
   lookTicks: 1.5 * HZ,
   /** Captures a player gets out of (the next one makes a ghost). */
