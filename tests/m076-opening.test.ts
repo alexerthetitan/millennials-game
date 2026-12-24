@@ -38,6 +38,7 @@ test('READY from all: the scene, then the round; the clock starts with the round
 test('once per room: from the lobby again it goes straight to the round', () => {
   const { room, ready } = setup();
   ready();
+  room.opened('tv', 'started');
   assert.ok(room.navigate('lobby').ok);
   assert.ok(room.navigate(1).ok);
   assert.equal(room.snapshot().opening, undefined);
@@ -54,6 +55,14 @@ test('skip from any TV; a second TV that cannot play it does not end it', () => 
   assert.ok(room.opened('other', 'skip'));
   assert.equal(room.snapshot().phase, 'playing');
   assert.equal(room.opened('tv', 'over'), false);
+});
+
+test('back to the lobby before anything was shown: the next START has it', () => {
+  const { room, ready } = setup();
+  ready();
+  assert.ok(room.navigate('lobby').ok);
+  assert.ok(room.navigate(1).ok);
+  assert.ok(room.snapshot().opening);
 });
 
 test('a TV whose page reloaded may end it', () => {

@@ -499,7 +499,8 @@ body.desktop #rotate { display: none !important }
 /* M-046: the note that says they are out makes room for the ghost's line above it. */
 
 /* M-076: during the opening scene: look at the TV, then Sebi's voice message. */
-.phone:has(.opening-phone) { height: 100dvh; min-height: 0; max-width: none; display: grid; place-items: center }
+.phone:has(.opening-phone) { height: 100dvh; min-height: 0; max-width: none; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center }
+.phone:has(.opening-phone) #panel { grid-area: 1 / 1 }
 .phone:has(.opening-phone) > .brand, .phone:has(.opening-phone) #install, .phone:has(.opening-phone) #error:empty, .phone:has(.opening-phone) .lobby-help { display: none }
 .opening-phone { display: grid; gap: 22px; justify-items: center; width: min(88vw, 520px) }
 .opening-phone .watch { margin: 0; font-size: clamp(20px, 3.4vw, 28px); font-weight: 800; text-align: center; opacity: .85 }

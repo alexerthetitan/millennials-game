@@ -428,7 +428,6 @@ export class Room {
   private seated() { return this.players().map((p) => p.character); }
   private curtainUp() {
     const cast = this.seated();
-    this.opens = false;
     this.opening = { cast, until: this.now() + openingPlan(cast).seconds * 1000 + OPENING_SPARE_MS };
     this.setPhase('intro');
     return true;
@@ -437,7 +436,7 @@ export class Room {
   opened(tv: string, step: unknown) {
     const opening = this.phase === 'intro' ? this.opening : undefined;
     if (!opening) return false;
-    if (step === 'started' && opening.since === undefined) { opening.since = this.now(); opening.by = tv; opening.until = this.now() + openingPlan(opening.cast).seconds * 1000 + OPENING_SPARE_MS; return true; }
+    if (step === 'started' && opening.since === undefined) { this.opens = false; opening.since = this.now(); opening.by = tv; opening.until = this.now() + openingPlan(opening.cast).seconds * 1000 + OPENING_SPARE_MS; return true; }
     // A second TV that cannot play it does not end it for the one that does.
     if (step === 'skip' || step === 'over' && (opening.by ?? tv) === tv) return this.curtainDown();
     if (step === 'over') opening.done = true;
@@ -457,6 +456,7 @@ export class Room {
   }
   /** On to the round. With nobody connected back to the loading screen, which waits for them as launch() says. */
   private curtainDown() {
+    this.opens = false;
     if (this.start().ok) return true;
     for (const session of this.sessions.values()) session.ready = session.loaded = false;
     this.setPhase('loading');
