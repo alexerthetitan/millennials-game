@@ -237,7 +237,7 @@ function chain(t: Game, door: string) {
 }
 const shutAll = (t: Game) => { t.inside.closed = [...new Set([...t.inside.closed, ...doors.map((d) => d.id as string)])]; };
 
-test('the chain: any shut door at home, 15 s, Sebi neither in nor out, no line; an open one not', () => {
+test('the chain: any door at home, 15 s, Sebi neither in nor out, no line; M-103: one that stands open shuts first', () => {
   for (const { id } of doors) {
     if (id === BALCONY) continue;
     const t = start();
@@ -245,9 +245,8 @@ test('the chain: any shut door at home, 15 s, Sebi neither in nor out, no line; 
     t.inside.closed = [];
     t.run(1);
     t.sebi(middle(id as RoomId));
-    assert.equal(chain(t, id), false, id + ' open');
-    shutAll(t);
     assert.equal(chain(t, id), true, id);
+    assert.ok(t.inside.closed.includes(id), id + ' was open');
     assert.equal(t.room.takeHint('one'), itemHints.shutIn);
     const lines = t.snap().sebi!.say?.id, n = t.run(20 * HZ, () => !t.inside.items.chain);
     assert.ok(Math.abs(n - ITEMS.chainTicks) <= 2, id + ' ' + n / HZ);
@@ -290,6 +289,11 @@ test('the chain never keeps a player: 3 s of USE from inside, a tap from outside
   assert.ok(!t.inside.closed.includes('kitchen'), 'and it is open');
   shutAll(t);
   assert.ok(chain(t, 'kitchen'));
+  t.room.use('one', { kind: 'door', yaw: t.session('alex').pose.yaw, id: 'kitchen' });
+  assert.ok(t.inside.items.chain, 'M-103: the second of two quick taps does not throw it away');
+  const { pose } = t.session('alex');
+  t.run(ITEMS.chainFresh, () => { t.sebi(middle('living')); });
+  t.put('alex', pose, at);
   t.room.use('one', { kind: 'door', yaw: t.session('alex').pose.yaw, id: 'kitchen' });
   assert.equal(t.inside.items.chain, undefined);
   assert.ok(t.inside.closed.includes('kitchen'), 'still shut');

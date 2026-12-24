@@ -713,7 +713,7 @@ export const itemHints = {
     bunica: 'Merge deja serialul.', boiler: 'E deja 23. Nu forțăm.',
     // The finds of the floors.
     sclipici: 'De aruncat unde calcă Sebi.', tort: 'Cui îi place dulcele în casa asta?', dulceata: 'Un borcan spart se aude departe.',
-    facalet: 'Proprietara știe cum se folosește. Când te ține cineva de ureche...', spray: 'Pentru gândaci. Sau pentru cine mai bate la cap.', lant: 'Pe o ușă închisă ar sta perfect.',
+    facalet: 'Proprietara știe cum se folosește. Când te ține cineva de ureche...', spray: 'Pentru gândaci. Sau pentru cine mai bate la cap.', lant: 'Pe o ușă ar sta perfect.',
   } as Partial<Record<string, string>>,
   tvOn: 'Merge deja.',
   busy: 'Acum n-are chef de ceai.',
@@ -733,7 +733,7 @@ export const itemHints = {
     ciorapi: 'Pentru o capcană la geam: Sebi alunecă.', ulei: 'Pentru o capcană la geam: podeaua alunecă.', foarfeca: 'Din geantă: dezlipești mai repede banda de pe termostat.',
     papuci: 'Acasă, pune-i în picioare: Sebi nu te mai aude 30 s.', bunica: 'Acasă, pornește un televizor vechi: îl atrage pe Sebi.', boiler: 'Acasă, pornește boilerul: +1 °C.',
     sclipici: 'Aruncă-l unde calcă Sebi: îl oprește din drum.', tort: 'Pune-l jos: Sebi se oprește la el.', dulceata: 'Aruncă borcanul: Sebi aude și se duce acolo.',
-    facalet: 'Când te ține Sebi de ureche, lovește-l și scapi.', spray: 'Dă cu el în Sebi: tușește și stă pe loc.', lant: 'Pe o ușă închisă: Sebi nu mai trece.',
+    facalet: 'Când te ține Sebi de ureche, lovește-l și scapi.', spray: 'Dă cu el în Sebi: tușește și stă pe loc.', lant: 'Pe o ușă: Sebi nu mai trece.',
   } as Partial<Record<string, string>>,
 };
 

@@ -27,9 +27,17 @@ export function pickedUse(kind: ItemKind, target: { kind: UseKind; score?: numbe
     const his = rank(at, yaw, sebi.x, sebi.z);
     return door && !(his && his.score < (target.score ?? Infinity)) ? undefined : 'give';
   }
+  // M-103: what the item is for, right in front of them, goes before the door or the drawer beside it.
+  const sooner = (x: number, z: number) => {
+    const it = rank(at, yaw, x, z);
+    return !!it && it.score < (target?.score ?? Infinity);
+  };
   // M-054: the finds of the floors work there too, not on floor 23. The rolling pin and the chain have moments of their own.
   if ((FINDS as readonly string[]).includes(kind)) {
-    if (first || inRed(at) || state.stairs?.floor === TOP) return undefined;
+    if (inRed(at) || state.stairs?.floor === TOP) return undefined;
+    if (first && kind === 'spray' && sebi && !sebi.away && !inRed(sebi) && Math.hypot(sebi.x - at.x, sebi.z - at.z) <= ITEMS.sprayReach
+      && (roomAt(sebi) === roomAt(at) || !throughWall(at, { x: sebi.x, z: sebi.z, w: 0, d: 0 })) && sooner(sebi.x, sebi.z)) return 'spray';
+    if (first) return undefined;
     return kind === 'sclipici' || kind === 'dulceata' ? 'throw' : kind === 'tort' ? 'putDown' : kind === 'spray' ? 'spray' : undefined;
   }
   // M-032: the rest is for home.
@@ -37,7 +45,7 @@ export function pickedUse(kind: ItemKind, target: { kind: UseKind; score?: numbe
   if (kind === 'telecomanda') return !door && roomAt(at) === 'living' && !state.items?.tv.living ? 'tvOn' : undefined;
   if (kind === 'siguranta') {
     const box = fusePoint();
-    return !door && roomAt(at) === 'hall' && Math.hypot(box.x - at.x, box.z - at.z) <= ITEMS.buildReach ? 'fuse' : undefined;
+    return (!door || sooner(box.x, box.z)) && roomAt(at) === 'hall' && Math.hypot(box.x - at.x, box.z - at.z) <= ITEMS.buildReach ? 'fuse' : undefined;
   }
   if (first) return undefined;
   if (kind === 'papuci') return 'wear';

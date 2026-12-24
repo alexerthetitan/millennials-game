@@ -987,7 +987,11 @@ export class Room {
       else this.water.set(tap.id, this.round.elapsed);
     }
     // M-054: a tap from the other side takes the bicycle chain off; the door stays shut.
-    if (kind === 'door' && door && this.items.chain?.door === door && !this.chainedIn(player, door)) { this.items.chain = undefined; return; }
+    // M-103: not with the second of two quick taps, which would throw the chain away as it goes on.
+    if (kind === 'door' && door && this.items.chain?.door === door && !this.chainedIn(player, door)) {
+      if (this.items.chain.until - this.round.elapsed <= ITEMS.chainTicks - ITEMS.chainFresh) this.items.chain = undefined;
+      return;
+    }
     if (kind !== 'door' || !door || (this.round.act === 3 && door === RED.door) || this.locked.includes(door) || this.bolted.includes(door)) return;
     // M-051: once open, floor 1's bathroom stays open.
     if (this.rainbow && door === 'bath') return;
@@ -2061,7 +2065,9 @@ export class Room {
     if (build === 'chain') {
       if (part !== 'lant' || !door || !canChain(door, this.scene(player))) return;
       items.splice(slot!, 1);
+      this.shut(door);
       this.items.chain = { door, until: now + ITEMS.chainTicks };
+      this.did(player, 'put');
       if (this.sebi?.room === door && !inRed(this.sebi.snapshot())) (player.hints ??= new Hints()).say(itemHints.shutIn);
       return;
     }
