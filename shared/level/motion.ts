@@ -8,7 +8,7 @@ import { inSweep, openLeaves } from './swing.ts';
 import { clues, redPoints, redSpots } from './red.ts';
 import type { ItemsView, RedState, StairsView } from '../protocol.ts';
 import { onCamera } from './cameras.ts';
-import { onLayout } from './layout.ts';
+import { centreOf, currentLayout, onLayout } from './layout.ts';
 
 export const RADIUS = .18;
 const thermostat = furniture.find((piece) => piece.kind === 'thermostat')!.box;
@@ -110,9 +110,23 @@ function walk(pos: Point, dx: number, dz: number, closed: string[]): Point {
   return current;
 }
 
-/** Beds you can crawl under and wardrobes you can climb into. */
-const hideable = () => furniture.filter((piece) => (piece.kind === 'bed' || piece.kind === 'wardrobe') && !piece.hidden);
+const tub = furniture.find((piece) => piece.id === 'bathtub')!;
+/** M-080: behind the shower curtain (its box is the tub's, so it follows the layout) and behind Sebi's curtain south of the balcony door. */
+const curtains = [
+  { ...tub, id: 'bathCurtain', kind: 'curtain' as const },
+  { id: 'sebiCurtain', kind: 'curtain' as const, box: { x: 1, z: 2.4, w: .3, d: .5 }, height: 2.3, solid: false, hidden: false },
+];
+/** Beds you can crawl under, wardrobes you can climb into, curtains you can stand behind. */
+const hideable = () => [...furniture.filter((piece) => (piece.kind === 'bed' || piece.kind === 'wardrobe') && !piece.hidden),
+  ...curtains.filter((spot) => spot.id !== 'bathCurtain' || !tub.hidden)];
 export const hideSpots = [...hideable(), ...redSpots];
+
+/** Where to aim at the tub: at its taps for the water, at the curtain's half to hide (metres along it from its middle). */
+const AIM = { tap: -.75, curtain: .3 } as const;
+function onTub(along: number): Point {
+  const at = centreOf(tub.box), turn = (currentLayout()?.pieces.find((piece) => piece.id === tub.id)?.rot ?? 0) * Math.PI / 180;
+  return { x: at.x + along * Math.cos(turn), z: at.z - along * Math.sin(turn) };
+}
 
 // Only from the same room and with no wall in between (rooms share walls; the hall has a wall inside it).
 export const spotRoom = new Map<string, RoomId>();
@@ -131,8 +145,10 @@ export function canHide(pos: Point, id: string) {
   const spot = hideSpots.find((piece) => piece.id === id);
   if (!spot || distanceTo(pos, spot.box) > HIDE.reach || spotRoom.get(id) !== roomAt(pos)) return false;
   // One room can have a wall inside it (the hall's dividing wall runs beside the built-in wardrobe).
-  return !throughWall(pos, spot.box);
+  return !throughWall(pos, spot.box) && !behindIt(id, pos);
 }
+/** The balcony belongs to Sebi's room: his curtain is hung, entered and left on the room's side only. */
+const behindIt = (id: string, at: Point) => id === 'sebiCurtain' && at.x < balcony.x + balcony.w;
 
 /** Where a player comes out of a hiding spot (M-021): the spot they crawled in from when it is still free, else the
  *  nearest free floor in reach of the spot, on its side of the walls, clear of everyone else and in the room camera's
@@ -142,7 +158,7 @@ export function exitSpot(id: string, from: Point, others: readonly Point[], clos
   if (!spot) return from;
   const room = spotRoom.get(id)!;
   const free = (at: Point) => !blocked(at, closed) && roomAt(at) === room && onCamera(room, at)
-    && distanceTo(at, spot.box) <= HIDE.reach && !throughWall(at, spot.box)
+    && distanceTo(at, spot.box) <= HIDE.reach && !throughWall(at, spot.box) && !behindIt(id, at)
     && others.every((other) => Math.hypot(other.x - at.x, other.z - at.z) >= 2 * RADIUS);
   if (free(from)) return { x: from.x, z: from.z };
   const b = spot.box, step = .05, cells: Point[] = [];
@@ -395,7 +411,9 @@ export function targetsInView(pos: Point, yaw: number, scene: Scene = {}) {
   }
   for (const piece of fixturesInReach(pos)) {
     const b = piece.box;
-    consider(piece.id === CLOTHES_FROM ? 'clothes' : 'tap', piece.id, clamp(pos.x, b.x, b.x + b.w), clamp(pos.z, b.z, b.z + b.d));
+    // M-080: the tub is two things: the taps at one end, the curtain at the other.
+    const at = piece === tub ? onTub(AIM.tap) : { x: clamp(pos.x, b.x, b.x + b.w), z: clamp(pos.z, b.z, b.z + b.d) };
+    consider(piece.id === CLOTHES_FROM ? 'clothes' : 'tap', piece.id, at.x, at.z);
   }
   if (scene.sebi && Math.hypot(scene.sebi.x - pos.x, scene.sebi.z - pos.z) <= LECTURE.talk && !throughWall(pos, { ...scene.sebi, w: 0, d: 0 })) {
     // Only when looking straight at him, and anything else in front wins: nobody asks for a lecture by accident
@@ -418,7 +436,10 @@ export function targetsInView(pos: Point, yaw: number, scene: Scene = {}) {
     const nx = clamp(pos.x, b.x, b.x + b.w), nz = clamp(pos.z, b.z, b.z + b.d);
     const cx = b.x + b.w / 2 - nx, cz = b.z + b.d / 2 - nz;
     const inward = Math.min(.5, Math.hypot(cx, cz)) / (Math.hypot(cx, cz) || 1);
-    consider('hide', spot.id, nx + cx * inward, nz + cz * inward);
+    const at = spot.id === 'bathCurtain' ? onTub(AIM.curtain) : { x: nx + cx * inward, z: nz + cz * inward };
+    // M-051: on floor 23 something is wrong at both curtains: that comes first.
+    const odd = stairs?.odd?.some((o) => o === (spot.id === 'bathCurtain' ? 'tub' : spot.id === 'sebiCurtain' ? 'feet' : undefined));
+    consider('hide', spot.id, at.x, at.z, odd ? 1 : 0);
   }
   return candidates.sort((a, b) => a.score - b.score);
 }

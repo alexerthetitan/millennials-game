@@ -12,7 +12,7 @@ import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { eyesKit, MIRROR } from './level/eyes.ts';
 import { PLAN, WIDEN } from './level/apartment.ts';
 import { CATCH_SLAP, LURE, SLAP } from './constants.ts';
-import { pieceRoom, RADIUS } from './level/motion.ts';
+import { pieceRoom, RADIUS, spotRoom } from './level/motion.ts';
 import type { Snapshot } from './protocol.ts';
 import { CAMERA, feeds, feedView } from './level/cameras.ts';
 import { AMBIENT, dayFog, fill, NIGHT_STUDIO, FOG, HAZE, WET, flicker, flickerLevel, setCameras, setCleanFloor, setLook, setOldLook, setTheme, STEADY_DIM, TONE, SOAKED_NOW, steadiness, watched } from './level/look.ts';
@@ -22,8 +22,9 @@ import { createKeyLight } from './level/keylight.ts';
 import { createHeaters } from './heaters.ts';
 import { createProps } from './props.ts';
 import { createCovers, type Covers } from './covers.ts';
-import { nookOf, type Nook } from './level/hiding.ts';
+import { CURTAINS, fromNook, nookOf, type Nook } from './level/hiding.ts';
 import { createWardrobes, type Wardrobes } from './wardrobes.ts';
+import { createCurtains, type Curtains } from './curtains.ts';
 import { createPile, HEAP_DIM } from './clothes/pile.ts';
 import { loadClothes } from './clothes/models.ts';
 import { createTvs } from './tvs.ts';
@@ -300,7 +301,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   let stairs: ReturnType<typeof createStairwell> | undefined;
   let propRoom: RoomId | undefined;
   // Phones: the bathroom mirrors really reflect (each only while the eye is in its bathroom).
-  const mirrors: { room: RoomId; glass: THREE.Mesh; /** WebGL only. */ target?: THREE.WebGLRenderTarget; free(): void }[] = [];
+  const mirrors: { room: RoomId; glass: THREE.Mesh; ends: [THREE.Vector3, THREE.Vector3]; /** WebGL only. */ target?: THREE.WebGLRenderTarget; free(): void }[] = [];
   let eyeRoom: RoomId | undefined;
   let self: THREE.Object3D | undefined;
   /** Where this phone's own player stands and looks right now (predicted, not the snapshot). */
@@ -336,7 +337,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   const props = createProps(files);
   scene.add(props.group);
   // M-074: the doors of the hiding places, and what is close around the own phone's eye in one.
-  let wardrobes: Wardrobes | undefined, den: { id?: string; calm?: boolean; shut?: boolean } | undefined;
+  let wardrobes: Wardrobes | undefined, curtains: Curtains | undefined, den: { id?: string; calm?: boolean; shut?: boolean } | undefined;
+  const headAt = new THREE.Vector3();
   let covers: Covers | undefined, inside: string | undefined;
   // M-027 step 6: the TVs in the flat play a muted loop while on and in view.
   const tvs = createTvs(security);
@@ -385,6 +387,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     // After the red copy and the stairwell (they take Sebi's and the front door's leaf as modelled).
     swings = createDoors(loaded.leaves, loaded.root);
     wardrobes = createWardrobes(loaded.root);
+    curtains = createCurtains(loaded.root);
     if (!security && !covers) scene.add((covers = createCovers()).group);
     lamp.caster(red.thermostat);
     lamp.locate(loaded.root);
@@ -427,7 +430,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
         glass.position[alongX ? 'x' : 'z'] += inward * .012;
         glass.rotation.y = alongX ? inward * Math.PI / 2 : inward > 0 ? 0 : Math.PI;
         glass.visible = false;
-        mirrors.push({ room, glass, target, free });
+        const end = (s: number) => centre.clone().setComponent(alongX ? 2 : 0, centre.getComponent(alongX ? 2 : 0) + s * w / 2);
+        mirrors.push({ room, glass, ends: [end(-1), end(1)], target, free });
         scene.add(glass);
       }
     }
@@ -483,6 +487,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     swings.update(state, roundNow());
     wardrobes?.update(state, roundNow(), den, security ? undefined : me);
     if (inside) wardrobes?.inside(inside);
+    curtains?.update(state, roundNow(), den?.id);
     dimCloth?.color.setScalar(HEAP_DIM[security ? 'tv' : 'phone'][state.act === 3 ? 'horror' : 'off']);
     heaps.forEach((heap, i) => {
       const at = state.clothes[i], room = pileRooms[i] = at && roomAt(at);
@@ -754,7 +759,14 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     inside = cover && nook?.kind === 'doors' ? nook.id : undefined;
     den = { id: more.spot, calm: more.calm, shut: more.shut };
     wardrobes?.inside(inside);
-    covers?.show(nook, cover, horror ? .35 : 1, more.shut);
+    curtains?.inside(cover ? nook?.id : undefined);
+    const curtain = nook && CURTAINS[nook.id] ? spotRoom.get(nook.id) : undefined;
+    covers?.show(nook, cover, horror ? .35 : curtain && darkRooms.includes(curtain) ? .45 : 1, more.shut);
+    if (cover && nook?.id === 'bathCurtain') {
+      // Between his feet and his head: in act 3 he bends far forward.
+      const sebi = last?.sebi, feet = npc.group.position, at = sebiModel?.headPoint(headAt) ?? headAt.copy(feet).setY(1.62);
+      covers?.beyond(sebi && !sebi.away && !sebi.ceiling && npcRoom === 'bath' ? { x: (at.x + feet.x) / 2, z: (at.z + feet.z) / 2, tall: Math.max(1.45, at.y + .19) } : undefined, fromNook(nook, nook.side, nook.out), nook.turn);
+    }
   }
   /** Phones: the red room is only drawn for an eye that is inside it. */
   function view(eye: { x: number; z: number }, yaw?: number, pitch?: number) {
@@ -767,7 +779,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     lamp.caster(npc.group, npcRoom === eyeRoom);
     piles.forEach((pile, i) => lamp.caster(pile, pileRooms[i] === eyeRoom));
     if (red) lamp.caster(red.thermostat, propRoom === eyeRoom);
-    for (const { room, glass } of mirrors) glass.visible = room === eyeRoom && !onStairs(eye);
+    // M-080: behind the cloths around the eye nobody sees one, and it draws the whole scene again.
+    for (const { room, glass, ends } of mirrors) glass.visible = room === eyeRoom && !onStairs(eye) && !covers?.hides(eye, ...ends);
     fogFor(eyeRoom, inRed(eye));
   }
   /** M-031: load Sebi's final model into his group (the world keeps the capsule until it is in, or if it fails). */
@@ -830,6 +843,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     for (const id of swings.ids) swings.set(id, 0);
     swings.show(living);
     wardrobes?.still();
+    curtains?.still();
     tvs.stop();
     flat.setWindows([], true);
     outside(scene.background as THREE.Color, true);
@@ -1011,6 +1025,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     pc.dispose();
     red?.dispose();
     stairs?.dispose();
+    curtains?.dispose();
     for (const { free } of mirrors) free();
     TORCH.value = AFTERGLOW.value = 0;
     model?.dispose();

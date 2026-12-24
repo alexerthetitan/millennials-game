@@ -16,6 +16,12 @@ interface Wardrobe {
 const WOOD: Readonly<Record<string, readonly number[]>> = { gamingWardrobe: [92, 74, 64], livingWardrobe: [150, 116, 78] };
 const CLOTHES = [[150, 60, 66], [74, 92, 128], [178, 168, 150], [66, 104, 78], [120, 84, 132]];
 
+/** Whoever hides there. A dropped phone holds nothing: whoever came in after it counts. */
+export function whoIsIn(players: Snapshot['players'], id: string, was?: string): string | undefined {
+  const all = players.filter((p) => p.hidden === id && !p.ghost), here = all.filter((p) => p.connected);
+  return (here.find((p) => p.character === was) ?? here[0] ?? all[0])?.character ?? undefined;
+}
+
 /** How far the doors stand open `t` seconds after the change, from `v0`. */
 export function doorsAt(mode: Wardrobe['mode'], t: number, v0: number) {
   const to = (a: number, b: number, k: number) => a + (b - a) * Math.min(1, Math.max(0, k)), H = HIDING;
@@ -121,9 +127,7 @@ export function createWardrobes(root: THREE.Object3D) {
     last = now;
     floor = state.stairs?.floor;
     for (const w of list) {
-      const id = w.nook.id, all = state.players.filter((p) => p.hidden === id && !p.ghost), here = all.filter((p) => p.connected);
-      // A dropped phone holds nothing: whoever came in after it counts.
-      const who = (here.find((p) => p.character === w.who) ?? here[0] ?? all[0])?.character ?? undefined;
+      const id = w.nook.id, who = whoIsIn(state.players, id, w.who);
       if (jump) Object.assign(w, { who, mode: who ? 'in' : 'shut', since: now - 60_000 });
       else if (who !== w.who) {
         const before = w.who, gone = who ? undefined : state.players.find((p) => p.character === before);

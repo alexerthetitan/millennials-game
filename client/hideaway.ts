@@ -74,10 +74,10 @@ export function createHideaway() {
       turn += (goal.turn - turn) * ease;
       tilt += ((auto ? auto.tilt : v * LEAN.tilt) - tilt) * ease;
       if (state === 'in') {
-        const T = HIDING.into[n.kind], k = n.kind === 'under' ? { drop: smooth(t, .1, .8), move: smooth(t, .55, T), turn: smooth(t, .6, T) }
-          : n.kind === 'doors' ? { move: smooth(t, .3, 1.3), drop: smooth(t, .3, 1.3), turn: smooth(t, .5, T) } : { move: smooth(t, .05, 1), drop: smooth(t, .05, 1), turn: smooth(t, .25, T) };
+        const T = n.into ?? HIDING.into[n.kind], k = n.kind === 'under' ? { drop: smooth(t, .1, .8), move: smooth(t, .55, T), turn: smooth(t, .6, T) }
+          : n.kind === 'doors' ? { move: smooth(t, .3, 1.3), drop: smooth(t, .3, 1.3), turn: smooth(t, .5, T) } : { move: smooth(t, .05, 1), drop: smooth(t, .05, 1), turn: n.into ? smooth(t, .35, 1.4) : smooth(t, .25, T) };
         view = between(n, from!, seat(n, now), k);
-        on = n.kind === 'cloth' ? smooth(t, .85, T) : k.move > .9 ? 1 : 0;
+        on = n.kind === 'cloth' ? smooth(t, n.into ? 1.2 : .85, T) : k.move > .9 ? 1 : 0;
         if (t >= T) state = 'inside';
       } else if (state === 'inside') { view = seat(n, now); on = 1; }
       else {
