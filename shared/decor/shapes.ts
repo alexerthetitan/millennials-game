@@ -57,15 +57,6 @@ export function bunting(from: number, to: number, strings: readonly number[], y 
   });
 }
 
-/** Every Romanian television had one: blown glass, 35 cm, its nose to -x. */
-export function glassFish(): Part[] {
-  const tail = (k: number) => cone(.07, .16, [0, 0, 0], 14).scale(1, 1, .3).rotateZ(Math.PI / 2 + k).translate(.2, .15 + k * .1, 0);
-  const green = '#2f8f7c', orange = '#e58a2c';
-  return [{ g: ball(.1, [0, .14, 0], [1.45, .75, .5], 20), color: green }, { g: ball(.075, [-.05, .15, 0], [1.4, .7, .62], 20), color: orange }, { g: tail(.6), color: green }, { g: tail(-.6), color: green },
-    { g: cone(.05, .12, [0, 0, 0], 14).scale(1.4, 1, .3).translate(0, .25, 0), color: orange }, { g: rod(.03, .07, .05, [0, .03, 0]), color: '#cfe8e0' }, { g: ball(.014, [-.1, .17, .05], undefined, 8), color: '#111111' },
-  ].map((part) => ({ ...part, look: 'shiny' as const }));
-}
-
 /** A jar of pickles, 15 cm times `size`. */
 export const jar = (at: P, color: string, size = 1): Part[] => [
   { g: rod(.052 * size, .055 * size, .15 * size, [at[0], at[1] + .075 * size, at[2]], 14), color, look: 'shiny' },

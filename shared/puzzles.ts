@@ -7,7 +7,7 @@ import { DIGIT, digitSpot } from './level/digits.ts';
 import { createParlour } from './granny/parlour.ts';
 import { containerById, frontPoint } from './level/items.ts';
 import { PADLOCK } from './level/stairs.ts';
-import { dialNumbers } from './decor/pictures.ts';
+import { dialNumbers, type PictureId } from './decor/pictures.ts';
 import { padlock as padlockShape } from './decor/shapes.ts';
 import { NIGHT_TV } from './lowpoly.ts';
 import type { PuzzleView, Snapshot } from './protocol.ts';
@@ -17,7 +17,8 @@ import { createPatches, createRats, torchAfter } from './roaches.ts';
 
 export { DIGIT, digitSpot } from './level/digits.ts';
 
-export function createPuzzles(phone: boolean) {
+/** `picture`: the floors' pictures (decor.ts). */
+export function createPuzzles(phone: boolean, picture: (id: PictureId) => THREE.Texture) {
   const group = new THREE.Group();
   group.name = 'puzzles';
   const textures: THREE.Texture[] = [];
@@ -36,7 +37,7 @@ export function createPuzzles(phone: boolean) {
   textures.push(rainbow.texture);
 
   // ── Bunica, her armchair and her TV (M-049) ───────────────────────────────────────────────────────────────────
-  const parlour = createParlour(phone);
+  const parlour = createParlour(phone, picture);
   group.add(parlour.group);
   textures.push(...parlour.textures);
   const put = (parent: THREE.Object3D, geometry: THREE.BufferGeometry, material: THREE.Material) => {

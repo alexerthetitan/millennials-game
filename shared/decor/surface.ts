@@ -109,6 +109,22 @@ function sheet(position: ArrayLike<number>, normals: ArrayLike<number>, uv: Arra
   return geometry;
 }
 
+/** A mesh's geometry without the triangles whose middle is in one of `boxes` (world space); undefined when it loses none. */
+export function outside(mesh: THREE.Mesh, boxes: readonly THREE.Box3[]) {
+  const kept: number[] = [], middle = new THREE.Vector3();
+  let lost = false;
+  mesh.updateWorldMatrix(true, false);
+  triangles(mesh, ([a, b, c], ids) => {
+    middle.copy(a).add(b).add(c).divideScalar(3);
+    if (boxes.some((box) => box.containsPoint(middle))) lost = true; else kept.push(...ids);
+  });
+  if (!lost) return undefined;
+  const geometry = new THREE.BufferGeometry();
+  for (const [name, attribute] of Object.entries(mesh.geometry.attributes)) geometry.setAttribute(name, attribute);
+  geometry.setIndex(kept);
+  return geometry;
+}
+
 /** A copy that can be moved: the packed corners are 16-bit fractions, which hold nothing beyond one metre. */
 export function loose(source: THREE.BufferGeometry) {
   const geometry = source.clone(), packed = source.getAttribute('position'), at = new Float32Array(packed.count * 3);
