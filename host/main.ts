@@ -59,7 +59,6 @@ app.innerHTML = `<section class="lobby">
     <p id="message" role="status">${ro.errors.needPlayer}</p>
     <button id="start" class="tape" disabled>${ro.start} ${chevron}</button>
     <button id="calm" type="button" role="switch" aria-checked="false"><i></i>${safety.calm}</button>
-    <button id="scares" type="button" role="switch" aria-checked="true"><i></i>${safety.scares(true)}</button>
   </div>
   <div id="lasting" class="glass" role="radiogroup" aria-label="${lasting.label}"><h2>${lasting.label}</h2>${ROUND_MINUTES.map((n) =>
     `<button type="button" role="radio" aria-checked="false" data-minutes="${n}" aria-label="${lasting.levels[n]}, ${lasting.minutes(n)}"><b>${lasting.levels[n]}</b><small>${n} min</small></button>`).join('')}</div>
@@ -190,14 +189,7 @@ connect((socket) => {
     saved.setCalm(on);
     socket.emit('calm', on);
   };
-  // M-033 B: next to it, the jumpscares (the server's director asks before each).
-  const scares = lobby.querySelector<HTMLButtonElement>('#scares')!;
-  scares.onclick = () => {
-    const on = scares.getAttribute('aria-checked') !== 'true';
-    saved.setScares(on);
-    socket.emit('scares', on);
-  };
-  // The difficulty: the room's, like the two switches. Last in the page, so that Enter with nothing focused is START.
+  // The difficulty: the room's, like the switch. Last in the page, so that Enter with nothing focused is START.
   const lasts = [...lobby.querySelectorAll<HTMLButtonElement>('#lasting button')];
   for (const button of lasts) button.onclick = () => socket.emit('minutes', Number(button.dataset.minutes));
   let modes: HTMLElement | undefined;
@@ -209,7 +201,6 @@ connect((socket) => {
   socket.on('welcome', (code, url, qr) => {
     if (saved.restore()) socket.emit('restore');
     if (saved.calm()) socket.emit('calm', true);
-    if (!saved.scares()) socket.emit('scares', false);
     warning.room(code);
     lobby.querySelector('#code')!.textContent = code;
     lobby.querySelector('#url')!.textContent = url.replace(/^https?:\/\/|\/$/g, '');
@@ -223,10 +214,6 @@ connect((socket) => {
     if (!intro.playing) warning.update(state.phase);
     calm.setAttribute('aria-checked', String(!!state.calm));
     for (const button of lasts) button.setAttribute('aria-checked', String(Number(button.dataset.minutes) === (state.minutes ?? HARD)));
-    if (scares.getAttribute('aria-checked') !== String(!state.noScares)) {
-      scares.setAttribute('aria-checked', String(!state.noScares));
-      scares.lastChild!.textContent = safety.scares(!state.noScares);
-    }
     const oldIndex = state.phase !== 'playing' && phase === state.phase
       ? [...app.querySelectorAll('button:not(:disabled)')].findIndex((b) => b === document.activeElement) : 0;
     const newWin = state.phase === 'won' && phase !== 'won';
@@ -370,7 +357,7 @@ connect((socket) => {
     const count = state.players.filter((p) => p.connected).length;
     const min = Math.max(1, state.mode?.min ?? 1);
     start.disabled = count < min;
-    if (!start.disabled && document.activeElement !== start && document.activeElement !== calm && document.activeElement !== scares) focus();
+    if (!start.disabled && document.activeElement !== start && document.activeElement !== calm && !lasts.includes(document.activeElement as HTMLButtonElement)) focus();
     message.textContent = count < 1 ? ro.errors.needPlayer : '';
     document.querySelector('#count')!.textContent = count + ' / ' + (state.mode?.max ?? 4);
     const seats = CHARACTERS.map((key) => {
