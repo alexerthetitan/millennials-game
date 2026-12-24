@@ -10,7 +10,7 @@ export function rnd(i: number, k = 0) {
   return s - Math.floor(s);
 }
 
-function drawn(width: number, height: number, draw: (c: CanvasRenderingContext2D) => void) {
+export function drawn(width: number, height: number, draw: (c: CanvasRenderingContext2D) => void) {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;

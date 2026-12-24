@@ -29,6 +29,8 @@ import { createAnnouncer } from '../shared/announce.ts';
 import { createCast, type Cast } from './win/cast.ts';
 import { playScene, type SceneOptions } from './win/scene.ts';
 import type { Playing } from './win/video.ts';
+import { createOpeningScene, type OpeningEvents, type OpeningScene } from './opening/scene.ts';
+import { dropScore, loadScore } from './opening/score.ts';
 import type { Character } from '../shared/constants.ts';
 import { apartmentSources } from '../shared/level/sources.ts';
 import { hook } from '../shared/hooks.ts';
@@ -163,10 +165,11 @@ function webglBackend(canvas: HTMLCanvasElement, world: ReturnType<typeof create
  *  disposes this monitor and starts a new one (host/main.ts), as often as it takes. */
 /** `recorder`: takes the recap's stills from the wall (M-028). */
 /** `adita`: M-039, the drunk on the stairs, kept from wall to wall. */
-export interface MonitorOptions { attempt?: number; lost?: () => void; recorder?: Recorder; adita?: AditaShow }
+/** `opening`: M-076, built while the phones load, with the opening scene for these players on it; the round begins with begin(). */
+export interface MonitorOptions { attempt?: number; lost?: () => void; recorder?: Recorder; adita?: AditaShow; opening?: readonly Character[] }
 
 export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connection,
-  { attempt = 0, lost, recorder, adita }: MonitorOptions = {}) {
+  { attempt = 0, lost, recorder, adita, opening }: MonitorOptions = {}) {
   if (adita) first = adita.filter(first);
   app.innerHTML = `<div class="monitor"><canvas id="feeds" aria-label="${monitor.feeds}"></canvas>
     <canvas id="overlay" aria-label="${monitor.time}, ${monitor.temperature}, ${monitor.watch}"></canvas></div>`;
@@ -174,7 +177,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   const overlay = app.querySelector<HTMLCanvasElement>('#overlay')!;
   const host = app.querySelector<HTMLElement>('.monitor')!;
   const stats = metrics(host, socket);
-  const clock = timeline(first);
+  let clock = timeline(first);
   const world = createWorld(true, first.players.map((p) => p.character));
   // Quality preset: ?quality=high|medium|low, else auto (starts high, steps down while the TV runs under 50 fps).
   const params = new URLSearchParams(location.search);
@@ -194,10 +197,16 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   let filmLost: ((reason: unknown) => void) | undefined;
   let drunkTimer: ReturnType<typeof setTimeout> | undefined;
   let latest = first;
+  // M-076: the scene before the round. `curtain`: it can play (false: it will not). `onAir`: the round has begun.
+  let show: OpeningScene | undefined, live = !opening, rehearsed = false, resume = () => {};
+  let raised = (_ready: boolean) => {}, startRound = () => {};
+  const curtain = new Promise<boolean>((done) => { raised = done; });
+  const onAir = new Promise<void>((done) => { startRound = done; });
   const giveBack = () => {
     if (gone || disposed) return;
     gone = true;
-    if (filming) { filmLost?.('the GPU context was lost'); return; }
+    if (filming) { filmLost?.('the GPU context was lost'); if (!opening || live) return; }
+    raised(false);
     console.warn('monitor: the GPU context was lost, starting the wall again');
     lost?.();
   };
@@ -286,12 +295,21 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
         () => { if (!disposed) { warmFrames = 2; chosen.renderer.setAnimationLoop(loop); } }))
       .finally(() => {
         ready = true;
+      }).then(async () => {
+        if (!opening) return;
+        canvas.dataset.opening = 'loading';
+        if (!live && !disposed) raised(await rehearse(chosen, opening).catch((error) => { console.warn('opening scene: not ready', error); if (!live) closeOpening(); return false; }));
+        canvas.dataset.opening = rehearsed ? 'ready' : 'none';
+        // Everything below is the round's.
+        await onAir;
+      }).then(() => {
         // The win scene's people, behind the round. Not on a wall that has already given up twice, nor on the lightest preset:
         // such a TV gets the video.
         const transcoder = apartmentSources('tv')?.transcoder;
         if (disposed || !transcoder || !world.model || attempt >= 2 || quality.name === 'low') return;
-        cast = createCast(chosen.renderer, transcoder);
+        cast ??= createCast(chosen.renderer, transcoder);
         cast.want(latest.players.map((p) => p.character));
+        cast.rest(rehearsed);
       }).then(() => {
         const transcoder = apartmentSources('tv')?.transcoder;
         // Nor Adiță and Bunica on a wall that has given up twice: the climb plays without them there.
@@ -422,6 +440,14 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       if (frames % 60 === 0) { canvas.dataset.cpu = (cpuSum / 60).toFixed(2); cpuSum = 0; }
     };
     chosen.renderer.setAnimationLoop(loop);
+    // M-076: the scene is over: this wall as the round finds it on its first frame.
+    resume = () => {
+      aimedAct = 0;
+      settledAt = windowStart = slow = window_.length = 0;
+      warmFrames = 2;
+      resize();
+      if (ready) chosen.renderer.setAnimationLoop(loop);
+    };
     // Dev only: the perf runs read the renderer's counters (draw calls, triangles, textures).
     if (import.meta.env?.DEV) unhook = hook('__renderer', chosen.renderer);
   }, (error: unknown) => {
@@ -452,28 +478,81 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   heard(id: string, horror: boolean, seconds: number) { world.sebi?.heard(id, horror, seconds); },
   /** M-037: the win scene can play now, with everybody in `who`. */
   filmReady(who: readonly Character[]) { return !gone && !disposed && !!backend && !!world.model && !!world.sebi?.ready && !!cast?.ready(who); },
-  film, dispose };
+  film, dispose, /** M-076: true once the opening scene can play, false when it will not. */ curtain, playOpening, begin };
+
+  /** One picture from the living room's camera over the whole screen, wherever a scene has put it. */
+  function screenful(chosen: Backend) {
+    const camera = cameras[LIVING];
+    // Framed for 16:9: a narrower screen sees the same width.
+    camera.aspect = innerWidth / innerHeight;
+    if (camera.aspect < 16 / 9) camera.fov = 2 * Math.atan(Math.tan(camera.fov * Math.PI / 360) * 16 / 9 / camera.aspect) * 180 / Math.PI;
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    chosen.renderer.info.reset();
+    world.scene.updateMatrixWorld();
+    const offscreen = chosen.keeps(quality, true), region = regions[LIVING];
+    chosen.lens(camera, region.h);
+    chosen.draw(LIVING, region, offscreen, true);
+    if (chosen.name === 'webgl') (chosen.renderer as WebGLRenderer).render(world.scene, camera);
+    chosen.finish(quality, offscreen);
+    canvas.dataset.calls = String(chosen.calls());
+  }
+
+  // ── M-076: the opening scene, before the round (host/opening/flow.ts) ──
+  /** Load its people and draw every shot once, behind the loading screen. */
+  async function rehearse(chosen: Backend, who: readonly Character[]) {
+    const transcoder = apartmentSources('tv')?.transcoder;
+    if (!transcoder || !world.model || attempt >= 2 || quality.name === 'low') return false;
+    chosen.renderer.setAnimationLoop(null);
+    await world.sebi?.loaded;
+    if (live || disposed) return false;
+    const people = cast = createCast(chosen.renderer, transcoder);
+    await Promise.all([people.hurry(who, () => live || disposed), loadScore()]);
+    if (live || disposed) return false;
+    const loan = world.borrow();
+    if (!loan) throw new Error('no flat or no Sebi');
+    filming = true;
+    resize();
+    show = createOpeningScene({ host, scene: world.scene, camera: cameras[LIVING], loan, people: people.people() }, who);
+    rehearsed = await show.rehearse(() => screenful(chosen));
+    return rehearsed;
+  }
+  function playOpening(events: OpeningEvents): Playing {
+    const chosen = backend!;
+    return show!.play({ canvas, lost(callback) { filmLost = callback; }, start(frame) {
+      chosen.renderer.setAnimationLoop((now: number) => {
+        frame(now);
+        if (disposed || live) return;
+        try { screenful(chosen); } catch (error) { filmLost?.(error); }
+      });
+    } }, { ...events, onEnd() { chosen.renderer.setAnimationLoop(null); events.onEnd(); }, onFail(t) { chosen.renderer.setAnimationLoop(null); events.onFail(t); } });
+  }
+  function closeOpening() {
+    show?.dispose();
+    show = undefined;
+    filming = false;
+    filmLost = undefined;
+    dropScore();
+  }
+  /** The round begins on this wall. */
+  function begin(state: Snapshot, drunk?: AditaShow) {
+    adita = drunk;
+    if (adita) state = adita.filter(state);
+    latest = state;
+    clock = timeline(state);
+    live = true;
+    closeOpening();
+    banner.update(state);
+    host.classList.toggle('horror', horror = state.act === 3);
+    resume();
+    startRound();
+  }
 
   /** M-037: the round is won: this wall's renderer, flat and Sebi become the win scene, full screen in `panel`. The
    *  wall itself is over and frees everything when the scene ends, fails or is stopped. */
   function film(panel: HTMLElement, who: readonly Character[], options: SceneOptions, onEnd: () => void,
     onFail: (t: number) => void): Playing {
-    const chosen = backend!, camera = cameras[LIVING];
-    const draw = () => {
-      // Framed for 16:9: a narrower screen sees the same width.
-      camera.aspect = innerWidth / innerHeight;
-      if (camera.aspect < 16 / 9) camera.fov = 2 * Math.atan(Math.tan(camera.fov * Math.PI / 360) * 16 / 9 / camera.aspect) * 180 / Math.PI;
-      camera.updateProjectionMatrix();
-      camera.updateMatrixWorld();
-      chosen.renderer.info.reset();
-      world.scene.updateMatrixWorld();
-      const offscreen = chosen.keeps(quality, true), region = regions[LIVING];
-      chosen.lens(camera, region.h);
-      chosen.draw(LIVING, region, offscreen, true);
-      if (chosen.name === 'webgl') (chosen.renderer as WebGLRenderer).render(world.scene, camera);
-      chosen.finish(quality, offscreen);
-      canvas.dataset.calls = String(chosen.calls());
-    };
+    const chosen = backend!, camera = cameras[LIVING], draw = () => screenful(chosen);
     try {
       chosen.renderer.setAnimationLoop(null);
       const set = world.strike();
@@ -506,6 +585,8 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
     if (disposed) return;
     disposed = true;
     clearTimeout(drunkTimer);
+    raised(false);
+    if (opening && !live) closeOpening();
     cast?.dispose();
     snow.dispose();
     banner.dispose();

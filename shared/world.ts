@@ -872,6 +872,24 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       },
     };
   }
+  /** M-076: the flat before the round, for the opening scene: everybody of the round is away, the flat stays as it is.
+   *  `room(id)` before each picture; `back()` gives the round its people again. Undefined when the flat or Sebi's model is missing. */
+  function borrow() {
+    const sebi = model && sebiModel?.standIn();
+    if (!sebi) return undefined;
+    return {
+      sebi,
+      room(id: RoomId) {
+        showRoom(id, undefined, true);
+        for (const { group } of characters.values()) group.visible = false;
+        npc.group.visible = false;
+        // He is alone in there.
+        swings.set('sebi', 0);
+        [fog.near, fog.far] = FOG.none;
+      },
+      back() { sebi.dispose(); swings.set('sebi', 1); lamp.aim(undefined); if (last) update(last); },
+    };
+  }
   // ── M-039: Adiță, the drunk on the stairs ─────────────────────────────────────────────────────────────────────────
   let drunk: Adita | undefined;
   /** Who came behind the round and is not drawn yet: a mesh at a time, far under the floor, so nothing of them compiles or
@@ -985,7 +1003,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     useSlaps() { slaps = SLAP.on; }, slapReady: slapClips.ready,
     /** M-061: and those of Sebi's; `failed`: they are not coming. */
     useCatches(failed: () => void) { if (CATCH_SLAP.on) noCatch = failed; },
-    scene, hide, nook: (id: string) => wardrobes?.nook(id) ?? nookOf(id), update, showRoom, strike, attach, prepare, undress() { stairs?.bare(); }, dispose, setSpectator, view, setSkyGain, get model() { return model; },
+    scene, hide, nook: (id: string) => wardrobes?.nook(id) ?? nookOf(id), update, showRoom, strike, borrow, attach, prepare, undress() { stairs?.bare(); }, dispose, setSpectator, view, setSkyGain, get model() { return model; },
     useAdita, useGranny, warm, get redShapes() { return red?.shapes; }, get stairShapes() { return stairs?.shapes; }, get plush() { return stairs?.plush; }, useSebi, get sebi() { return sebiModel; }, usePlayers, useClothes,
     /** M-038: a player's model came in (perhaps after prepare(), on a slow connection). */
     set onModel(f: (who: Character, group: THREE.Group) => void) { onModel = f; },

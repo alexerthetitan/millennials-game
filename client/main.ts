@@ -19,6 +19,7 @@ import { CHARACTERS, COLORS, type Character } from '../shared/constants.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 import { connect } from '../shared/connection.ts';
 import { standStill } from '../shared/sound.ts';
+import { expectMessage, openingScreen } from './message.ts';
 import { loading, pause as paused, ro } from '../shared/strings.ro.ts';
 import { dropPreloaded, preloadApartment } from '../shared/level/model.ts';
 import { howTo } from '../shared/howto.ts';
@@ -155,6 +156,8 @@ connect((socket) => {
   let percent = 0;
   let pressed = false;
   let pager: ReturnType<typeof howTo> | undefined;
+  /** M-076: the opening scene is on the TV. */
+  let film: ReturnType<typeof openingScreen> | undefined;
   /** Each loading screen's own callbacks: an older one's late progress or end is ignored. */
   let generation = 0;
   function showLoading(state: Snapshot, character: Character) {
@@ -169,7 +172,7 @@ connect((socket) => {
       pager.element.querySelector('.howto-nav')!.insertAdjacentHTML('beforeend', `<button class="tape ready" disabled><span></span></button>`);
       button = box.querySelector<HTMLButtonElement>('.ready')!;
       const press = button;
-      press.onclick = () => { pressed = true; paint(); socket.emit('ready'); };
+      press.onclick = () => { pressed = true; expectMessage(); paint(); socket.emit('ready'); };
     }
     if (!loaded) {
       if (decideAgain() || staleStage(state, character)) { dropPreloaded(); dropStage(); closeGpu(); }
@@ -241,6 +244,8 @@ connect((socket) => {
     closeGpu();
     generation++;
     loaded = undefined;
+    film?.dispose();
+    film = undefined;
     saved.forget();
     code = '';
     me = null;
@@ -314,7 +319,9 @@ connect((socket) => {
     pause.firstElementChild!.textContent = state.paused === 'menu' ? paused.title : ro.paused;
     if (!code) return;
     // Out of the loading screen: a round takes the flat loaded ahead (play.ts); anything else lets it go.
-    if (state.phase !== 'loading' && loaded) {
+    if (state.phase !== 'intro') { film?.dispose(); film = undefined; }
+    // M-076: what was loaded waits for the end of the opening scene.
+    if (state.phase !== 'loading' && state.phase !== 'intro' && loaded) {
       // Back in the lobby the load carries on for the next START; leaving the room (quit) lets it go.
       generation++;
       loaded = undefined;
@@ -348,6 +355,11 @@ connect((socket) => {
     if (!app.contains(lobby)) app.replaceChildren(lobby);
     lobbyButton.hidden = false;
     if (state.phase === 'loading' && me) { showLoading(state, me); return; }
+    if (state.phase === 'intro' && me) {
+      if (!film) { lobbyHelp?.close(); shown = ''; film = openingScreen(panel as HTMLElement); }
+      film.update(state);
+      return;
+    }
     if (!me) {
       if (state.phase === 'lobby') choose(state);
       else panel.textContent = ro.waiting;

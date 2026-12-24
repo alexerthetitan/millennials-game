@@ -719,6 +719,14 @@ export const poll = {
   splitNone: 'Ceilalți încă n-au votat',
 };
 
+/** M-076: the opening scene, and Sebi's voice message on every phone. (Xer's recorded lines, word for word.) */
+export const opening = {
+  from: 'Sebi', voice: 'Mesaj vocal', coupon: 'CUPON',
+  /** The message's parts, each shown while it is said; `lines[1]` is the second recording. */
+  lines: [['Vreți căldură?', 'Puneți mâna pe un pulover.'], ['Căldura se dă în ianuarie.']],
+  watch: 'Uitați-vă la televizor', skip: 'Orice tastă: sari peste',
+} as const;
+
 /** M-037: the win scene and the credits on the TV. The credits are Xer's text, word for word. */
 export const win = {
   subtitles: {
