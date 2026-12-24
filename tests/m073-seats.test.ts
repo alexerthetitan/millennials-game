@@ -11,8 +11,10 @@ import type { BuildId, ItemKind } from '../shared/level/items.ts';
 import { useLayout, type Layout } from '../shared/level/layout.ts';
 import { blocked, RADIUS } from '../shared/level/motion.ts';
 import { PC_SEAT, SEAT, seatById, seatInView, seats, standUp } from '../shared/level/seats.ts';
+import { createSeating } from '../shared/players/seating.ts';
+import { pcLeft, pcRows } from '../shared/pc.ts';
 import { maySlap } from '../shared/level/slap.ts';
-import type { Intent } from '../shared/protocol.ts';
+import type { Intent, Player } from '../shared/protocol.ts';
 
 const layout = JSON.parse(readFileSync(new URL('../public/levels/apartment-layout.json', import.meta.url), 'utf8')) as Layout;
 useLayout(layout);
@@ -187,4 +189,25 @@ test('which build: the most parts found first, never one that is made or seen', 
   for (const build of builds.values()) build.done = true;
   assert.equal(made.hint(builds, []), undefined);
   assert.equal(made.open.length, 0);
+});
+
+test('on every screen the body glides onto its seat and off it; one first seen there sits there', () => {
+  const seat = seatById('andreiChair')!, from = { x: seat.x - .5, z: seat.z, yaw: 0 };
+  const who = (more: object) => ({ character: 'alex', connected: true, ...from, ...more }) as Player;
+  const sitting = who({ seat: seat.id, x: seat.x, z: seat.z }), bodies = createSeating();
+  bodies.at(who({}), from, 0);
+  const first = bodies.at(sitting, sitting, 16), half = bodies.at(sitting, sitting, 240), there = bodies.at(sitting, sitting, 700);
+  assert.ok(Math.abs(first.x - from.x) < .01 && half.x > from.x + .1 && half.x < seat.x - .1);
+  assert.deepEqual([there.x, there.z, there.yaw, there.still], [seat.x, seat.z, seat.yaw, true]);
+  const up = bodies.at(who({}), from, 716);
+  assert.ok(Math.abs(up.x - seat.x) < .01);
+  assert.equal(bodies.at(who({}), from, 1200).x, from.x);
+  assert.equal(createSeating().at(sitting, sitting, 0).x, seat.x);
+});
+
+test('the PC shows recipes from the game, one button, and what is left', () => {
+  const rows = pcRows({ open: ['trap'], more: true });
+  assert.deepEqual(rows.map((row) => [row.parts.length, !!row.shut, !!row.next]), [[2, false, false], [3, true, true], [3, true, false]]);
+  assert.ok(!pcRows({ open: ['trap'], more: false }).some((row) => row.next));
+  assert.deepEqual([[], ['jam'], ['jam', 'trap'], ['jam', 'trap', 'bleed']].map((open) => pcLeft({ open: open as BuildId[] })), ['Mai ai 3', 'Mai ai 2', 'Mai ai 1', 'Gata']);
 });

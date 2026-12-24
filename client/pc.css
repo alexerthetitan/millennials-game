@@ -1,0 +1,25 @@
+/* ───── M-073: Marică's PC ─────
+   The whole screen of who sits at it. On a phone the window leaves the stick its corner: a push gets up. */
+#pc { --stick: 0px; position: absolute; inset: 0; z-index: 20; display: grid; grid-template-rows: 1fr auto; background: #14304a; color: #17212b; font-family: var(--font); font-weight: 900; user-select: none; -webkit-user-select: none }
+#pc[hidden] { display: none }
+#pc:not([hidden]) ~ #poll { z-index: 22 }
+.play:not(.desktop) #pc { --stick: calc(33cqh + 1.4 * var(--edge) + var(--left)) }
+.play.at-pc #stick { z-index: 21 }
+#pc .window { display: grid; grid-template-rows: auto 1fr; overflow: hidden; border-radius: 1.6cqh; background: #f4f1ea; box-shadow: 0 2cqh 5.5cqh #0007;
+  margin: calc(4cqh + var(--top)) max(5cqh, 8cqw - var(--stick) * .2, var(--right)) 4cqh max(8cqw, var(--stick)) }
+#pc header { display: flex; justify-content: space-between; align-items: center; padding: 1.6cqh 3.6cqh; background: #ffd23f; font-size: 5.2cqh; line-height: 1.2 }
+#pc ol { display: grid; grid-template-rows: repeat(3, 1fr); margin: 0; padding: 0; list-style: none }
+#pc li { display: flex; justify-content: space-between; align-items: center; gap: 2cqh; padding: 0 4cqh; font-size: min(12.4cqh, 6.4cqw); line-height: 1 }
+#pc li + li { border-top: 2px solid #d9d2c3 }
+#pc li span { display: flex; align-items: center; gap: .22em; white-space: nowrap }
+#pc li i { font-style: normal }
+#pc li b { font-size: .64em; font-weight: 800; color: #6b6456 }
+#pc li.shut span, #pc li.shut span b { font-size: 1em; font-weight: 900; color: #b9b1a1 }
+#pc li.shut span { font-size: .84em }
+#pc li.next span, #pc li.next span b { color: #8c8474 }
+#pc button { min-height: 44px; border: 0; border-radius: 1.8cqh; font: 900 5.2cqh/1 var(--font); cursor: pointer; touch-action: manipulation }
+#pc button:focus-visible { outline: 3px solid #ff8a4c; outline-offset: 2px }
+#pc li button { padding: 2.2cqh 5.4cqh; background: #17212b; color: #ffd23f }
+#pc footer { display: flex; justify-content: space-between; align-items: center; gap: 3cqh; background: #0b1c2c; color: #dfe9f2; font-size: 3.6cqh; font-weight: 700;
+  padding: 1cqh max(3cqh, var(--right)) calc(1cqh + var(--bottom)) max(3cqh, var(--stick)) }
+#pc footer button { padding: 0 4.4cqh; background: #dfe9f2; color: #0b1c2c; font-size: 4.2cqh }

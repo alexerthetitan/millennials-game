@@ -25,6 +25,7 @@ import { roundNow } from '../shared/pause.ts';
 import { lectureScreen } from './lecture.ts';
 import { keypad } from './keypad.ts';
 import { pageScreen } from './page.ts';
+import { pcScreen } from './pc.ts';
 import { pollCard } from './poll.ts';
 import type { Omen, PageView, Shade, Snapshot } from '../shared/protocol.ts';
 import { caught, controls, desktop as keyboard, hiding, itemNames, lockup, monitor, notebook, redDoor, ro, roomNames, stairwell } from '../shared/strings.ro.ts';
@@ -154,6 +155,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   // A USE still held down lets go: the page is over the button.
   const read = (view: PageView | null) => { if (view) release(); leaf.show(view); };
   socket.on('page', read);
+  // M-073: Marică's PC, for who sits at it.
+  const pc = pcScreen(root, socket, desktop, () => yaw);
   // M-028: "Cine a fost?" and the advice in someone else's lecture (the laptop's digits vote while it is up).
   const ballot = pollCard(root, socket, me);
   let pollOpen = false;
@@ -605,7 +608,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     clearTimeout(tipTimer);
     tipTimer = setTimeout(() => { tip.hidden = true; itemSays = false; }, ms);
   }
-  const taken = () => pollOpen || pad.open || sheetOpen || leaf.open || held || ghost || !!hidden || announcer.open
+  const taken = () => pollOpen || pad.open || sheetOpen || leaf.open || pc.open || held || ghost || !!hidden || announcer.open
     || standStill(latest.stairs?.lift, latest.tick);
   const whisper = (text: string) => {
     if (!online || taken()) return;
@@ -750,6 +753,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       // Chrome can report one huge jump right after the lock: not a real movement.
       if (Math.abs(e.movementX) > 250 || Math.abs(e.movementY) > 250) return;
       const speed = .0022 * settings.sensitivity;
+      gaze.turn = 0;
       yaw -= e.movementX * speed;
       pitch = Math.max(-1.22, Math.min(1.15, pitch - e.movementY * speed * (settings.invertY ? -1 : 1)));
     }, { signal: controller.signal });
@@ -761,6 +765,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       const vote = pollOpen && !sheetOpen && /^Digit[1-4]$/.test(e.code)
         ? root.querySelector<HTMLButtonElement>(`#poll:not([hidden]) button[data-poll="${e.code.slice(5)}"]:enabled`) : null;
       // M-044: E puts the page away; only a vote works over it.
+      if (pc.open && (e.code === 'KeyE' || e.code === 'KeyQ')) { if (!e.repeat) { if (e.code === 'KeyE') pc.hint(); else pc.close(); } return; }
       if (leaf.open) { if (e.code === 'KeyE') leaf.close(); else vote?.click(); return; }
       // M-042: the padlock's keypad takes the digits while it is up, before a vote card.
       if (!sheetOpen && !ghost && pad.key(e.code)) return;
@@ -884,6 +889,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       if (Math.hypot(gaze.x, gaze.z) > SEAT.out + SEAT.reach) gaze.x = gaze.z = 0;
       local.pin(player, now);
     }
+    const at = state.phase === 'playing' && state.pc?.by === me ? state.pc : undefined;
+    if (at && !pc.open) release();
+    pc.show(at);
     const looking = state.sebi?.check;
     const check = hidden && looking && looking.phase !== 'coming' && (looking.spot === hidden || looking.spot === 'red' && hidden.startsWith('red'))
       ? looking.phase : undefined;
@@ -937,7 +945,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (coming && !warned) pad.close();
     warned = coming;
     pad.update(state, player, held || ghost || !!hidden || state.sebi?.target === me);
-    announcer.update(state, pollOpen || pad.open || sheetOpen || leaf.open);
+    announcer.update(state, pollOpen || pad.open || sheetOpen || leaf.open || pc.open);
     if (itemSays && taken()) { clearTimeout(tipTimer); tip.hidden = true; itemSays = false; }
     // M-051: whoever stood on the wrong square has the unicorn's glitter in their eyes. It covers no control.
     const floor = state.stairs?.puzzle, off = floor?.kind === 'rainbow' && floor.wrong?.includes(me) && !ghost ? floor.since : undefined;
@@ -1046,7 +1054,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (selected?.kind === 'radiator' && !latest.heat?.open.includes(selected.id)) hint('radiator');
     if (selected?.kind === 'pick') hint('item');
     // M-030 step 5: a full bag in front of an item says so (it used to be a grey "USE").
-    const full = !selected && !held && !ghost && !hidden && pocket.length >= ITEMS.slots
+    const full = !selected && !held && !ghost && !hidden && !seat && pocket.length >= ITEMS.slots
       && allTargets(player, yaw, { windows: latest.windows, carrying, act: latest.act, red: latest.red, heat: latest.heat,
         items: latest.items, selected: kind, stairs: latest.stairs, closed: latest.closed })[0]?.kind === 'pick';
     // M-055: Baia 2, locked: it gives from inside and from the hall.
@@ -1059,16 +1067,17 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // M-049: nor the one Bunica holds shut.
     if (selected?.kind === 'door' && selected.id === 'living' && latest.stairs?.puzzle?.kind === 'adverts' && latest.stairs.puzzle.bolted) selected = undefined;
     prying = !!selected && !hidden && !held && (forcing || !!shutIn(player));
-    action = held || ghost || hidden ? undefined : itemAction(selected, player, full);
+    action = held || ghost || hidden || seat ? undefined : itemAction(selected, player, full);
     // A picked item used where you stand: no outline (a part goes into the spot it names).
     if (action?.kind === 'item') selected = undefined;
-    const friend = selected && selected.kind !== 'drop' || held || ghost || hidden || seat ? undefined
-      : personInView(player, yaw, latest.players.filter((p) => p.character !== me && !p.hidden && !p.ghost));
+    const others = selected && selected.kind !== 'drop' || held || ghost || hidden || seat ? [] : latest.players.filter((p) => p.character !== me && !p.hidden && !p.ghost);
+    // M-073: one who sits is not in the way of one beside them.
+    const standing = personInView(player, yaw, others.filter((p) => !p.seat)), friend = standing ?? personInView(player, yaw, others);
     // M-058: only with nothing at all to use, nothing picked, nothing in the arms (the server asks the same).
     cheek = friend && !options.length && !selected && !action && !full && picked === undefined && !carrying && world.slapReady(me, friend.character)
       && maySlap(latest, me, { ...player, yaw }, friend.character) ? friend.character : undefined;
     // M-073: last of all a seat. Not between two slaps: a friend on their feet comes before it.
-    if (!options.length && !selected && !action && !full && !held && !ghost && !hidden && (!friend || friend.seat)) selected = seating(player);
+    if (!options.length && !selected && !action && !full && !held && !ghost && !hidden && !standing) selected = seating(player);
     const state = selected ? outlineState(selected.kind, selected.id, latest) : undefined;
     // No shape for what has no fixed place (a drop, Sebi himself, the thermostat lying on the floor).
     const loose = selected?.kind === 'drop' || selected?.kind === 'talk' || selected?.kind === 'adita' || selected?.kind === 'stand' || selected?.kind === 'pc' || selected?.kind === 'take' && latest.red?.thermostat === 'floor';
@@ -1214,6 +1223,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     pad.dispose();
     announcer.dispose();
     leaf.dispose();
+    pc.dispose();
     wool.dispose();
     blood.dispose();
     chase.dispose();

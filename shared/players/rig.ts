@@ -153,8 +153,8 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
   const moves = createMoves(lengths), habit = lengths.IdleHat ? createHabit(lengths.IdleHat) : undefined;
   /** M-067: what the hands are at; one that a step has ended does not come back. */
   let doingNow = '', ended = '', fade = FADE;
-  /** M-073: getting onto a seat, on it, or up from it, for `sitFor` seconds. `met`: they have been seen before. */
-  let sits: 'SitDown' | 'SitIdle' | 'SitUp' | undefined, sitFor = 0, met = false;
+  /** M-073: getting onto a seat, on it, or up from it, for `sitFor` seconds. `seen`: when they were last drawn. */
+  let sits: 'SitDown' | 'SitIdle' | 'SitUp' | undefined, sitFor = 0, seen = -Infinity;
   const weights = new Map([...actions.keys()].map((name) => [name, name === 'Idle01' ? 1 : 0]));
   // Out of step from the start. It always plays: every step borrows from it.
   idle?.play();
@@ -205,12 +205,14 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
       const act = doing.act && doing.act.key !== ended && actions.has(doing.act.clip) ? doing.act : undefined;
       if (!doing.act) ended = '';
       const seated = sits === 'SitDown' || sits === 'SitIdle';
+      // Not drawn for a while: whatever they did since is done.
+      const at = performance.now(), fresh = at - seen < 500;
+      seen = at;
       sitFor += dt;
-      if (!!doing.sit !== seated && actions.has('SitIdle')) { sits = doing.sit ? met ? 'SitDown' : 'SitIdle' : 'SitUp'; sitFor = 0; }
+      if (!!doing.sit !== seated && actions.has('SitIdle')) { sits = doing.sit ? fresh ? 'SitDown' : 'SitIdle' : fresh ? 'SitUp' : undefined; sitFor = 0; }
       else if (sits === 'SitDown' && sitFor > lengths.SitDown - SIT_FADE) sits = 'SitIdle';
       // Up, or something else takes over: a step, somebody's hand.
       if (sits === 'SitUp' && (sitFor > lengths.SitUp - FADE || gait !== 'Idle' || act || look.slap || doing.ear || doing.carry)) sits = undefined;
-      met = true;
       const still = gait === 'Idle' && !act && !sits, hat = !!habit?.(now / 1000, still && doing.mood === 'calm');
       const move = moves.update(now / 1000, doing.mood, still && !hat);
       const want = sits ?? (act ? act.clip : gait !== 'Idle' ? gait : hat ? 'IdleHat' : doing.scared && actions.has('Scared') ? 'Scared' : move?.clip ?? doing.base);

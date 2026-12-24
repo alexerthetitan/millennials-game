@@ -17,7 +17,6 @@ export function createSeating() {
     drop(who: Character) { bodies.delete(who); },
     at(player: Player, live: Spot, now: number): Seated {
       const was = bodies.get(player.character), seat = seatById(player.seat);
-      if (!was && !seat) return live;
       const goal = seat ?? live, dt = was ? (now - was.now) / 1000 : 0, gone = was ? Math.hypot(live.x - was.raw.x, live.z - was.raw.z) : 0;
       const body = was ?? { seat: player.seat, at: goal, raw: live, now, since: -Infinity, walks: 0 };
       if (dt > 0) body.walks = seat || gone / dt > PUT ? 0 : gone / dt;
@@ -27,8 +26,8 @@ export function createSeating() {
       body.at = from ? { x: from.x + (goal.x - from.x) * k, z: from.z + (goal.z - from.z) * k, yaw: from.yaw + turn * k } : { x: goal.x, z: goal.z, yaw: goal.yaw };
       body.raw = { x: live.x, z: live.z, yaw: live.yaw };
       body.now = now;
-      // On their feet, and there: like anybody again.
-      if (!seat && !from) bodies.delete(player.character); else bodies.set(player.character, body);
+      bodies.set(player.character, body);
+      if (!seat && !from) return live;
       return { ...body.at, ...(seat || from && body.walks < .3 ? { still: true } : {}) };
     },
   };
