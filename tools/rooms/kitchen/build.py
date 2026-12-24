@@ -804,10 +804,10 @@ def fridge(ctx, M, b):
         d = Piece(ctx, part)
         d.rbox(fx + .002, x1 - .004, z0 + .02, z1 - .02, ya, yb, M['white'], r=.012, step=.3)
         hy0, hy1 = (ya + .3, ya + .5) if part == 'door_freezer' else (ya + .05, ya + .35)   # handle grip on the edge
-        d.rbox(x1 - .03, x1 + .008, z1 - .048, z1 - .023, hy0, hy1, M['whiteplastic'], r=.008, step=1)
+        d.rbox(x1 - .03, x1 + .008, z0 + .023, z0 + .048, hy0, hy1, M['whiteplastic'], r=.008, step=1)
         ma, mb = (ya + .09, yb - .06) if part == 'door_freezer' else (ya + .06, yb - .05)
         d.quad([(xf + .001, z1 - .06, ma), (xf + .001, z0 + .05, ma), (xf + .001, z0 + .05, mb), (xf + .001, z1 - .06, mb)], M['magnets'], uvs=uvs)
-        d.opening(ob, part, (fx + .002, z0 + .025, ya), 'hinge', 'z', 110 * swing((0, 1), (1, 0)))
+        d.opening(ob, part, (fx + .002, z1 - .025, ya), 'hinge', 'z', 110 * swing((0, -1), (1, 0)))   # hinged on the kitchen door's side (M-100)
     # wine bottles (Poly Haven model) and a red box on top of the fridge
     bt = import_model('wine_bottles_01', ctx.col, 'kitchen__decor__fridge_bottles')
     decimate(bt, .4)

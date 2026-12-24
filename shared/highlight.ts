@@ -35,7 +35,7 @@ export function approachable(sebi: Snapshot['sebi']) {
 /** Which visible shape outlines a target: a door shows its leaf when closed and its frame when open. */
 export function shapeKey(kind: UseKind | 'hide', id: string, closed: readonly string[]) {
   // M-042: the padlock's cupboard, whole.
-  if (kind === 'lock' || kind === 'search') return `open:${id}`;
+  if (kind === 'lock') return `open:${id}`;
   if (kind === 'door') return `door:${id}:${closed.includes(id) ? 'closed' : 'open'}`;
   // M-073: the whole sofa for a place on it.
   if (kind === 'sit') return `sit:${seatById(id)?.piece}`;

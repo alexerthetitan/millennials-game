@@ -1005,3 +1005,11 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - **While he talks to her nothing takes him away** (a window trap, a tea, a vote), and the next hunt waits as long as she stays.
 - **The open front door is a picture only**: players and Sebi's sight still meet a shut one.
 - **She stands on the last frame of StandUp**, a little bent: she has no standing clip. The TV's hall camera does not see the front door; the TV has her subtitle and voice.
+
+## M-100 (2026-12-25): kitchen switch, fridge and door, drawers
+- **The model is fitted when it loads, not baked again** (shared/level/kitchen.ts): the switch to its new place, the fridge's grips to the other edge and its hinge to the door's side. A later bake that has it already is left alone; tools/rooms/kitchen/build.py and tools/layout/apartment.json say the same.
+- **Door and fridge take turns on the server**: the fridge is never open while the kitchen door is. USE on the fridge shuts the door first (0.2 s for the hand, then 0.4 s until the fridge opens). Somebody in the doorway: it waits 2 s, then says "Stă cineva în ușă." Whoever opens the fridge from the threshold steps in, and a player whose phone is gone is moved aside. It holds on the climb's floors too.
+- **Only the body turns to the door** (Player.act `yaw`), as others and the TV see it. The player's own view is never turned.
+- **A long piece opens where its drawers are**: the TV unit is two pieces (`livingTvUnit`, `livingTvUnitRight`), the kitchen counter its drawers left of the stool, Andrei's desk its pedestal. The coin and the scissors moved from the desk to the TV unit's right bank, because the desk's real drawer is 40 cm wide.
+- **Proprietara's cabinet (floor 2) is still searched as a whole**, anywhere along it.
+- **The living room desk's drawer is built in code** (shared/drawer.ts), in the desk's own wood and light, over the open compartment above the PC. The printer in there is hidden by it.

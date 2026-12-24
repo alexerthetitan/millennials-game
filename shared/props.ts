@@ -4,11 +4,13 @@
 import { roundNow } from './pause.ts';
 import * as THREE from 'three';
 import { HZ, ITEMS, NOTEBOOK } from './constants.ts';
-import { DOOR_ROOMS, doors, roomAt, type RoomId } from './level/apartment.ts';
+import { DOOR_ROOMS, doors, furniture, roomAt, type RoomId } from './level/apartment.ts';
 import { itemModel, loadItems } from './items/models.ts';
 import { BUILD_HEIGHT, buildPoint, containers, frontPoint, fusePoint, ICONS, TOOLBOX, type Container, type ItemKind } from './level/items.ts';
 import { CARTON_SIZE, createCarton, type Carton } from './carton.ts';
-import { TOP } from './level/stairs.ts';
+import { SEARCHED, TOP } from './level/stairs.ts';
+import { deskDrawer } from './drawer.ts';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mountPoint } from './level/apartment.ts';
 import type { Snapshot } from './protocol.ts';
 import type { ApartmentModel } from './level/model.ts';
@@ -54,6 +56,8 @@ interface Opening {
   top?: number;
   /** M-044: a piece with drawers over flaps (the shoe cabinets): its upper drawer, where a page lies in sight. */
   upper?: { slide: THREE.Vector3; top: number };
+  /** M-100: a drawer built for a piece that has none in its model: always drawn, and it slides this far. */
+  travel?: number;
   /** M-075: the balcony's top carton draws itself. */
   carton?: Carton;
 }
@@ -284,6 +288,12 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
     shape.translate(c.box.x + c.box.w / 2, c.high / 2, c.box.z + c.box.d / 2);
     shapes.set(`open:${c.id}`, shape);
   }
+  // M-051: Bunica's cabinet, all of it.
+  {
+    const { box: b, height } = furniture.find((f) => f.id === SEARCHED)!, shape = geo(new THREE.BoxGeometry(b.w, height, b.d));
+    shape.translate(b.x + b.w / 2, height / 2, b.z + b.d / 2);
+    shapes.set(`search:${SEARCHED}`, shape);
+  }
 
   // ── The fuse box on the hall wall ──
   const fuse = fusePoint();
@@ -448,12 +458,12 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
       // (The world shows every prop once at load to compile it: the stand-ins are hidden again here every frame.)
       if (o.parts.length) { o.moving.visible = false; o.hole.visible = o.c.id === 'fridge' && o.t > 0; continue; }
       // The balcony lid hangs from the props group itself (the feeds' show() reads `want`).
-      if (o.moving.parent === group) want(o.moving, o.t > 0); else o.moving.visible = o.t > 0;
+      if (o.moving.parent === group) want(o.moving, o.t > 0); else o.moving.visible = !!o.travel || o.t > 0;
       o.hole.visible = o.t > 0;
       if (o.hole.userData.rim) (o.hole.userData.rim as THREE.Object3D).visible = o.t > 0;
       // Swung well back, so the leaf does not cover the view of the inside (tester M-027).
       if (o.c.style === 'doors') o.moving.rotation.y = -k * 2.25;
-      else if (o.c.style === 'drawer') o.moving.position.z = k * .32;
+      else if (o.c.style === 'drawer') o.moving.position.z = k * (o.travel ?? .32);
       else o.moving.rotation.x = -k * 1.9;
     }
     // Items: loose ones always, the ones inside only once their piece is open.
@@ -606,6 +616,15 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
       const c = o.c, front = new THREE.Vector3(c.front.x, 0, c.front.z);
       const nodes = (model.openParts ?? []).filter((p) => p.id === c.id);
       if (nodes.length) {
+        // M-100: the outline of a bank of drawers is the drawers themselves.
+        if (c.piece) {
+          const boxes = nodes.map(({ node }) => {
+            const b = new THREE.Box3().setFromObject(node), size = b.getSize(new THREE.Vector3()), at = b.getCenter(new THREE.Vector3());
+            return new THREE.BoxGeometry(size.x, size.y, size.z).translate(at.x, at.y, at.z);
+          });
+          shapes.set(`open:${c.id}`, geo(mergeGeometries(boxes)));
+          for (const b of boxes) b.dispose();
+        }
         o.parts = nodes.map((p) => rig(p.node, front, geo)).filter((p): p is Part => !!p);
         const drawers = o.parts.filter((p) => p.offset);
         if (drawers.length && drawers.length < o.parts.length) {
@@ -642,6 +661,22 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
         roomOf.set(o.carton.group, c.room);
         o.moving.visible = o.hole.visible = false;
         if (o.hole.userData.rim) (o.hole.userData.rim as THREE.Object3D).removeFromParent();
+        continue;
+      }
+      if (c.piece) {
+        const made = deskDrawer(c, skin, model, geo);
+        o.root.remove(o.moving);
+        o.root.add(made.drawer);
+        o.moving = made.drawer;
+        model.relight();
+        o.travel = made.travel;
+        o.slide = front.clone().multiplyScalar(made.travel);
+        o.top = made.floor;
+        // The dark of the compartment behind it: what stands in there does not show over the open drawer.
+        o.hole.geometry = geo(new THREE.PlaneGeometry(made.width, c.high - c.low));
+        o.hole.position.set(0, (c.high - c.low) / 2, -.03);
+        shapes.set(`open:${c.id}`, geo(new THREE.BoxGeometry(front.x ? .03 : made.width, c.high - c.low, front.x ? made.width : .03)
+          .translate(o.root.position.x, (c.low + c.high) / 2, o.root.position.z)));
         continue;
       }
       const material = mat(skin.material.clone());

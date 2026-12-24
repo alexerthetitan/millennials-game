@@ -16,7 +16,7 @@ import { notebookPages } from '../shared/strings.ro.ts';
 import { facing } from './places.ts';
 
 type Session = { socket: string | null; character: string | null; pose: Point & { yaw: number }; items?: ItemKind[]; hidden?: string; page?: unknown };
-type Inside = { sessions: Map<string, Session>; phase: string; round: ThermalRound; items: Items; climb?: { floor: number }; arrive(floor: number): void; snatch(s: Session): void;
+type Inside = { sessions: Map<string, Session>; phase: string; round: ThermalRound; items: Items; closed: string[]; climb?: { floor: number }; arrive(floor: number): void; snatch(s: Session): void;
   sebi: { snapshot(): object; frozen(): string | undefined }; reading(): void };
 
 const seeded = (n: number) => () => { n = (n * 1664525 + 1013904223) >>> 0; return n / 2 ** 32; };
@@ -40,6 +40,8 @@ function setup(characters = ['alex', 'rada', 'marica']) {
     assert.ok(page, 'a page left');
     const at = before(page.in);
     session(c).pose = { ...at, yaw: facing(at, page) };
+    // The fridge opens at once only behind the shut door (M-100).
+    if (page.in === 'fridge' && !inside.closed.includes('kitchen')) inside.closed.push('kitchen');
     if (!inside.items.open.has(page.in)) room.use(socket(c), { kind: 'open', yaw: facing(at, frontPoint(containerById(page.in)!)), id: page.in });
     room.use(socket(c), { kind: 'page', yaw: facing(at, page), id: String(page.id) });
   };

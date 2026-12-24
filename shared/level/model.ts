@@ -17,7 +17,8 @@ import { BALCONY, RED, CLOTHES_FROM, DOOR_ROOMS, doors, PLAN, rooms, straddlers,
 import { hideSpots } from './motion.ts';
 import { seats } from './seats.ts';
 import { hinges } from './swing.ts';
-import { containerById, containers } from './items.ts';
+import { containers } from './items.ts';
+import { fitKitchen } from './kitchen.ts';
 import { loadView, NIGHT_PICTURE, VIEW_NIGHT, viewMaterial, viewSheets } from './view.ts';
 import { BOUNCE, BOUNCE_GLSL, WET, DETAIL, CURVE_PARS, curved, curveUniforms, currentLook, DOOR_LIGHT, oldLook, roomLight, SOAKED_NOW, setCameras, setLook, setOldLook, TONE, type RoomLight, TORCH_TINT } from './look.ts';
 import { doorLight } from '../characters/light.ts';
@@ -144,7 +145,9 @@ export interface Skin {
 /** M-030: a moving part of a piece that opens, as loaded (its extras are in userData: open_kind, open_axis, open_max). */
 export interface OpenPart { id: string; node: THREE.Object3D }
 /** A piece's own material, with the uv / uv1 of one texel of its front (its colour and its baked light). */
-export interface PieceSkin { id: string; material: THREE.Material; uv?: [number, number]; uv1?: [number, number]; box: THREE.Box3;
+export interface PieceSkin { id: string;
+  /** M-100: texture units to a metre, and the light of its front beside the part that opens. */
+  scale?: number; face?: [number, number]; material: THREE.Material; uv?: [number, number]; uv1?: [number, number]; box: THREE.Box3;
   /** M-075: the balcony stack's top carton, apart from the stack: carton.ts builds one that opens in its place. */
   top?: THREE.Object3D }
 
@@ -910,6 +913,7 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
   root.updateMatrixWorld(true);
   widenModel(root);
   const movables = arrangeModel(root, currentLayout(), editable);
+  fitKitchen(root);
   hangBalcony(root);
   const leaves = new Map<string, THREE.Object3D>();
   const pieces = new Map<string, THREE.BufferGeometry[]>();
@@ -1124,10 +1128,13 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     // M-080: the curtains that move (shared/curtains.ts).
     if (Object.values(CURTAINS).some((name) => name.test(node.name))) node.traverse((mesh) => { if (mesh instanceof THREE.Mesh) mesh.userData.loose = true; });
     const m = /^[a-z0-9]+__([A-Za-z0-9]+)__open_/.exec(node.name);
-    const c = m && containerById(m[1]);
-    if (!c || !node.parent) return;
+    const own = m ? containers.filter((it) => (it.piece ?? it.id) === m[1]) : [];
+    if (!own.length || !node.parent) return;
     const box = new THREE.Box3().setFromObject(node);
-    const y = (box.min.y + box.max.y) / 2;
+    const y = (box.min.y + box.max.y) / 2, x = (box.min.x + box.max.x) / 2, z = (box.min.z + box.max.z) / 2;
+    // M-100: of a long unit only the bank that opens; its other drawers stay shut.
+    const c = own.find((it) => !it.piece || Math.abs(x - it.box.x - it.box.w / 2) < it.box.w / 2 && Math.abs(z - it.box.z - it.box.d / 2) < it.box.d / 2);
+    if (!c) return;
     if (y < c.low - .06 || y > c.high + .06) return;
     node.traverse((mesh) => { if (mesh instanceof THREE.Mesh) mesh.userData.loose = true; });
     openParts.push({ id: c.id, node });
@@ -1136,7 +1143,7 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
   for (const c of containers) {
     if (openParts.some((p) => p.id === c.id)) continue;
     let piece: THREE.Object3D | undefined;
-    root.traverse((node) => { if (!piece && new RegExp(`^[a-z0-9]+__${c.id}$`).test(node.name)) piece = node; });
+    root.traverse((node) => { if (!piece && new RegExp(`^[a-z0-9]+__${c.piece ?? c.id}$`).test(node.name)) piece = node; });
     if (!piece) continue;
     // The balcony stack opens at its top box; anything else at the whole piece.
     const carton = piece.children.find((child) => /battered_box/.test(child.name)), top = carton ?? piece;
@@ -1166,7 +1173,24 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
       const a = best!.geometry.attributes[name];
       return a ? [near.reduce((sum, i) => sum + a.getX(i), 0) / 3, near.reduce((sum, i) => sum + a.getY(i), 0) / 3] as [number, number] : undefined;
     };
-    skins.set(c.id, { id: c.id, material: best.material as THREE.Material, uv: pick('uv'), uv1: pick('uv1'), box: new THREE.Box3().setFromObject(top), ...(carton ? { top: carton } : {}) });
+    let scale: number | undefined, face: [number, number] | undefined;
+    if (c.piece) {
+      const { uv, uv1 } = best.geometry.attributes, sizes: number[] = [], [a, b, d] = [0, 1, 2].map(() => new THREE.Vector3()), out = new THREE.Vector3(c.front.x, 0, c.front.z);
+      const want = new THREE.Vector3(c.box.x + c.box.w / 2 + out.x * c.box.w / 2, (c.low + c.high) / 2, c.box.z + c.box.d / 2 + out.z * c.box.d / 2);
+      let closest = Infinity;
+      for (let t = 0; t < (index ? index.count : position.count) / 3; t++) {
+        const [i, j, k] = [0, 1, 2].map((n) => index ? index.getX(t * 3 + n) : t * 3 + n);
+        [a, b, d].forEach((p, n) => p.fromBufferAttribute(position, [i, j, k][n]).applyMatrix4(best!.matrixWorld));
+        const long = a.distanceTo(b), middle = a.clone().add(b).add(d).divideScalar(3), normal = b.clone().sub(a).cross(d.clone().sub(a)), area = normal.length();
+        if (uv && long > .1) sizes.push(Math.hypot(uv.getX(i) - uv.getX(j), uv.getY(i) - uv.getY(j)) / long);
+        // Not the thinnest slivers: a bevel's light is its neighbour's.
+        if (!uv1 || area < .002 || normal.divideScalar(area).dot(out) < .95) continue;
+        const far = middle.distanceTo(want);
+        if (far < closest) { closest = far; face = [(uv1.getX(i) + uv1.getX(j) + uv1.getX(k)) / 3, (uv1.getY(i) + uv1.getY(j) + uv1.getY(k)) / 3]; }
+      }
+      scale = sizes.sort((m, n) => m - n)[sizes.length >> 1];
+    }
+    skins.set(c.id, { id: c.id, scale, face, material: best.material as THREE.Material, uv: pick('uv'), uv1: pick('uv1'), box: new THREE.Box3().setFromObject(top), ...(carton ? { top: carton } : {}) });
   }
   if (!editable) batch(root, nodesByRoom);
 

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { GRANNY } from '../level/stairs.ts';
-import { furniture } from '../level/apartment.ts';
+import { furniture, TV_OFF } from '../level/apartment.ts';
 import type { PictureId } from '../decor/pictures.ts';
 import { frozen, roundNow } from '../pause.ts';
 import type { Snapshot } from '../protocol.ts';
@@ -38,7 +38,7 @@ export function createParlour(phone: boolean, picture: (id: PictureId) => THREE.
   const wood = litBy(new THREE.MeshStandardMaterial(look), light), thread = litBy(new THREE.MeshStandardMaterial({ ...look, alphaTest: .45, side: THREE.DoubleSide }), light);
   const S = GRANNY.set, top = S.y, unit = furniture.find((f) => f.id === 'livingTvUnit')!.box;
   const at3 = (g: THREE.BufferGeometry, x: number, y: number, z: number, yaw: number) => g.rotateY(yaw).translate(x, y, z);
-  const onUnit = (g: THREE.BufferGeometry, y: number) => at3(g, unit.x + unit.w / 2 - .06, y, unit.z + unit.d / 2 - .015, Math.PI);
+  const onUnit = (g: THREE.BufferGeometry, y: number) => at3(g, unit.x + unit.w / 2 + TV_OFF - .06, y, unit.z + unit.d / 2 - .015, Math.PI);
   const one = (parts: THREE.BufferGeometry[]) => { const g = geo(mergeGeometries(parts)!); for (const part of parts) part.dispose(); return g; };
   const chair = armchair();
   group.add(

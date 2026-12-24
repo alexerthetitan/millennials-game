@@ -26,7 +26,7 @@ import { barred, busy, CLIP_TICKS, HIT_TICKS, maySlap, slapSide } from '../share
 import { MODES, modeById, type Mode } from '../shared/modes.ts';
 import { digitSpot } from '../shared/level/digits.ts';
 import { canSit, maySit, PCS, SEAT, seatById, standUp, type Seat } from '../shared/level/seats.ts';
-import { allTargets, BLEED_ROOM, buildPoint, canChain, containerById, containers, FINDS, fits, fusePoint, placeOf, TRAP_ROOM, type BuildId, type ItemKind } from '../shared/level/items.ts';
+import { allTargets, BLEED_ROOM, buildPoint, canChain, containerById, containers, FINDS, FRIDGE, FRIDGE_DOOR, fits, fusePoint, placeOf, TRAP_ROOM, type BuildId, type ItemKind } from '../shared/level/items.ts';
 import { CHARACTERS, CHATTER, CHECK, degreeTicksFor, levelOf, type Level, GHOST, HABIT, HEAT, HIDE, HZ, ITEMS, LOADING_MS, LOCKUP, LURE, NOTEBOOK, PUZZLE, REDROOM, RESERVE_MS, ROUND, ROUND_MINUTES, HARD, RUN, SEARCH, SLAP, SNATCH, LAST, STAIRS, STARS, WALK_SPEED, type Character } from '../shared/constants.ts';
 import { frontDoor, CLOTHES_FROM, DOOR_ROOMS, doors, FRONT_OPEN, furniture, heaters, inRed, LANDING, landmarks, mountPoint, NO_DOORS, onStairs, RED, roomAt, rooms, spawns, stairPoints, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { inSweep, openLeaves, SWING_MS } from '../shared/level/swing.ts';
@@ -152,6 +152,8 @@ export class Room {
   private shutBefore?: string[];
   private swinging: { id: string; left: number; /** Where each one steps to. */ to: Map<Session, Point> }[] = [];
   private slam?: string;
+  /** M-100: who is about to open the fridge, once the kitchen door is shut (`shut`: the tick it went). */
+  private fridge?: { by: Session; items: Items; since: number; shut?: number };
   private dark: string[] = [];
   /** Rooms whose window is open. */
   private windows: string[] = [];
@@ -499,7 +501,7 @@ export class Room {
     if (this.phase === 'playing') return { ok: false, error: 'started' };
     if (!this.players().some((p) => p.connected)) return { ok: false, error: 'needPlayer' };
     this.closed = [];
-    this.shutBefore = this.slam = undefined;
+    this.shutBefore = this.slam = this.fridge = undefined;
     this.dark = [];
     this.windows = [];
     this.clothes = [];
@@ -999,11 +1001,12 @@ export class Room {
     this.closed.push(door);
   }
 
-  /** Nobody shuts a door on a body in its opening, nor on somebody who has nowhere to step out of the leaf's way. */
-  private inTheWay(id: string) {
+  /** Nobody shuts a door on a body in its opening, nor on somebody who has nowhere to step out of the leaf's way. `moved`: these
+   *  step out of the opening first. */
+  private inTheWay(id: string, moved: readonly Session[] = []) {
     const box = doors.find((door) => door.id === id)!.box;
     // A ghost is no body: it does not hold a door open.
-    return [...this.sessions.values()].some((s) => s.character && !s.ghost && (distanceTo(s.pose, box) < RADIUS
+    return [...this.sessions.values()].some((s) => s.character && !s.ghost && (!moved.includes(s) && distanceTo(s.pose, box) < RADIUS
       || !s.hidden && !s.seat && inSweep(id, s.pose, RADIUS) && !stepAside(id, s.pose, [...this.closed, id])))
       || !!this.sebi && distanceTo(this.sebi.snapshot(), box) < RADIUS;
   }
@@ -1018,6 +1021,39 @@ export class Room {
     this.slam = id;
     this.noises.push({ kind: 'slam', range: ITEMS.slamRange, x: box.x + box.w / 2, z: box.z + box.d / 2 });
     return true;
+  }
+
+  /** M-100, every tick: the kitchen's door and the fridge are never open together. Whoever opens the door (a player, Sebi, the
+   *  horror director) shuts the fridge with it; whoever opens the fridge shuts the door first. */
+  private fridgeAndDoor() {
+    const now = this.round.elapsed, shut = this.closed.includes(FRIDGE_DOOR), job = this.fridge;
+    if (!shut && this.items.open.has(FRIDGE)) this.items.shutAway(FRIDGE);
+    if (!job) return;
+    const { by } = job, box = containerById(FRIDGE)?.box;
+    // Gone, caught or walked off, another floor, or somebody opened the door again: nothing more happens.
+    if (!box || job.items !== this.items || !by.character || !by.socket || by.ghost || by.hidden || this.sebi?.frozen() === by.character
+      || distanceTo(by.pose, box) > ITEMS.reach + .4 || this.items.open.has(FRIDGE) || job.shut !== undefined && !shut) { this.fridge = undefined; return; }
+    if (!shut) {
+      if (now - job.since < ITEMS.fridge.reach) return;
+      // Whoever opens the fridge steps in from the threshold, and a player whose phone is gone does not hold the door open.
+      const opening = doors.find((d) => d.id === FRIDGE_DOOR)!.box;
+      const moved = [...this.sessions.values()].filter((s) => s.character && !s.ghost && !s.hidden && !s.seat && (s === by || !s.socket) && distanceTo(s.pose, opening) < RADIUS);
+      if (!this.inTheWay(FRIDGE_DOOR, moved)) {
+        this.closed.push(FRIDGE_DOOR);
+        job.shut = now;
+        for (const s of moved) Object.assign(s.pose, freeNear(s === by ? { x: opening.x + opening.w + RADIUS + .02, z: s.pose.z } : s.pose, this.closed));
+        return;
+      }
+      if (now - job.since < ITEMS.fridge.wait) return;
+      (by.hints ??= new Hints()).say(itemHints.doorway);
+      this.fridge = undefined;
+      return;
+    }
+    // Somebody else may have shut it meanwhile.
+    job.shut ??= now;
+    if (now - job.shut < ITEMS.fridge.after) return;
+    this.fridge = undefined;
+    this.pranked(by, () => { this.items.toggle(FRIDGE, now, false); this.did(by, 'open'); });
   }
 
   /** Every tick, whoever moved a door (a player, Sebi, the horror director, a barricade): the players in the way of its
@@ -1222,6 +1258,7 @@ export class Room {
           this.stat = { ...this.stat, room: 'sebi', carried: false, tape: 0, last: this.stat.room };
         }, place: () => { this.red.thermostat = 'ice'; } },
       heat: this.heatControls() });
+    this.fridgeAndDoor();
     this.swing();
     if (this.sebi?.snapshot().state === 'RedCheck' || this.red.thermostat !== 'ice' && !this.redOccupied()) this.red.alarm = false;
     this.noises = [];
@@ -1609,7 +1646,7 @@ export class Room {
    *  rest are empty. */
   private extras({ id: theme, finds }: Floor) {
     const pick = <T>(list: T[]) => list.splice(Math.floor(Math.random() * list.length), 1)[0];
-    const places = containers.filter((c) => c.room !== RED.door && c.id !== PADLOCK && c.id !== SEARCHED && !(theme === 'unicorn' && c.room === 'bath')).map((c) => c.id);
+    const places = containers.filter((c) => c.room !== RED.door && c.id !== PADLOCK && c.piece !== SEARCHED && !(theme === 'unicorn' && c.room === 'bath')).map((c) => c.id);
     // M-056: something to go into Sebi's room for: one of floor 1's two is always in there.
     const sebis = theme === 'unicorn' ? places.filter((id) => id === 'sebiDresser' || id === 'sebiNightstand') : [], first = sebis.length ? pick(sebis) : undefined;
     if (first) places.splice(places.indexOf(first), 1);
@@ -2038,6 +2075,15 @@ export class Room {
     if (kind === 'open') {
       const running = !!player.input && Math.hypot(player.input.x, player.input.z) > RUN.threshold;
       const c = containerById(id);
+      if (id === FRIDGE && !this.items.open.has(id) && !this.closed.includes(FRIDGE_DOOR)) {
+        // First the door, then the fridge (fridgeAndDoor). One of them is enough.
+        if (this.fridge) return;
+        this.fridge = { by: player, items: this.items, since: now };
+        const leaf = openLeaves.get(FRIDGE_DOOR)!;
+        this.did(player, 'use');
+        player.act!.yaw = Math.atan2(player.pose.x - leaf.x - leaf.w / 2, player.pose.z - leaf.z - leaf.d / 2);
+        return;
+      }
       const how = this.items.toggle(id, now, running);
       if (how === 'open' && c?.style !== 'drawer') this.did(player, 'open');
       if (how === 'slam' && c) {

@@ -92,7 +92,7 @@ export const stepHeight = (at: Point) => {
 // The balcony (closed, glazed) is part of Sebi's room; both halls are one room, 'hall'.
 export const rooms = [
   { id: 'living', areas: [box(517, 75, 828, 385)], switch: p(591, 380), color: '#3f6fa8' },
-  { id: 'kitchen', areas: [box(597, 386, 882, 548)], switch: p(603, 447), color: '#7fb5a6' },
+  { id: 'kitchen', areas: [box(597, 386, 882, 548)], switch: p(603, 517), color: '#7fb5a6' },
   { id: 'bath', areas: [box(396, 143, 517, 318)], switch: p(427, 312), color: '#8cc4d6' },
   { id: 'sebi', areas: [box(75, 102, 391, 399)], switch: p(387, 326), color: '#b9a7d8' },
   { id: 'andrei', areas: [box(191, 409, 420, 645)], switch: p(414, 516), color: '#c9a48f' },
@@ -170,6 +170,9 @@ export const windows = [
   { room: 'gaming', box: box(189, 690, 194, 850), sill: .85, top: 2.3 },
 ] as const;
 
+/** M-100: the television and all that was placed with it (Proprietara's radio, the frost on the drawers, the bare wall) stand
+ *  round a line this far from the middle of the TV unit. */
+export const TV_OFF = -15.5 / 66;
 type Kind = 'wardrobe' | 'sofa' | 'table' | 'tv' | 'rug' | 'counter' | 'chair' | 'washer' | 'tub' | 'sink'
   | 'toilet' | 'bed' | 'thermostat' | 'desk' | 'fridge' | 'bench' | 'shelf' | 'bookcase' | 'plant' | 'dresser'
   | 'crate' | 'dryer' | 'cabinet' | 'shower' | 'boxes' | 'vacuum' | 'bin' | 'nightstand' | 'column' | 'rack';
@@ -185,7 +188,7 @@ export const furniture = [
   item('livingWardrobe', 'wardrobe', box(788, 81, 825, 121), 2.0),
   item('livingRug', 'rug', box(632, 156, 780, 264), .015),
   item('coffeeTable', 'table', box(673, 183, 740, 223), .45),
-  item('livingTvUnit', 'tv', box(611, 356, 799, 382), .5), // trimmed off the pilaster (photos: gap)
+  item('livingTvUnit', 'tv', box(642, 356, 799, 382), .5), // M-100: from where the furniture starts (it stood .47 m further west)
   // Kitchen
   item('fridge', 'fridge', box(601, 390, 648, 440), 1.75),
   item('cornerBench', 'bench', box(747, 390, 879, 423), .45),

@@ -3,7 +3,7 @@
 import { ITEMS, NOTEBOOK } from '../constants.ts';
 import type { ItemsView, UseKind } from '../protocol.ts';
 import { BALCONY, doors, furniture, heaters, inRed, landmarks, mountPoint, onStairs, RED, roomAt, type Point, type Rect, type RoomId } from './apartment.ts';
-import { onLayout } from './layout.ts';
+import { centreOf, currentLayout, defaultBox, onLayout, pending, placedBox } from './layout.ts';
 import { blocked, distanceTo, pastBalcony, pieceRoom, bestFirst, rank, targetsInView, throughWall, tilted, type Band, type Scene, type Target } from './motion.ts';
 import { floorOf, HOME, PADLOCK, SEARCHED, TOP } from './stairs.ts';
 
@@ -28,6 +28,8 @@ export const ICONS: Record<ItemKind, string> = {
 export type Style = 'doors' | 'drawer' | 'box';
 export interface Container {
   id: string;
+  /** M-100: the furniture it is part of, where that is not all of it: a bank of drawers of a long unit. */
+  piece?: string;
   style: Style;
   /** Its footprint (the toolbox is not a furniture piece: it sits on the hall's cube shelf). */
   box: Rect;
@@ -43,20 +45,26 @@ export interface Container {
 
 /** M-075: the balcony's stack: its top carton is taped until somebody opens it. */
 export const CARTON = 'balconyBoxes';
-const OPENABLE: { id: string; style: Style; low: number; high: number; front?: Point }[] = [
+/** M-100: `cut`: the part of the piece that really opens (its drawers, as modelled, where the piece stands without a layout):
+ *  USE, the outline and what lies inside keep to it. */
+const OPENABLE: { id: string; piece?: string; style: Style; low: number; high: number; front?: Point; cut?: Rect }[] = [
   { id: 'fridge', style: 'doors', low: .9, high: 1.6 },
-  { id: 'kitchenCounter', style: 'drawer', low: .62, high: .82 },
+  { id: 'kitchenCounter', piece: 'kitchenCounter', style: 'drawer', low: .62, high: .82, cut: { x: 10.135, z: 6.667, w: .6, d: .485 } },
   { id: 'washingMachine', style: 'doors', low: .2, high: .6 },
   { id: 'shoeCabinet', style: 'doors', low: .2, high: .9 },
   { id: 'shoeCabinet2', style: 'doors', low: .2, high: .9 },
   { id: 'sebiDresser', style: 'drawer', low: .5, high: .72 },
   { id: 'sebiNightstand', style: 'drawer', low: .3, high: .45 },
-  { id: 'livingDesk', style: 'drawer', low: .55, high: .7 },
-  { id: 'livingTvUnit', style: 'drawer', low: .15, high: .4 },
-  { id: 'gamingDesk', style: 'drawer', low: .55, high: .7 },
+  // The compartment over the PC: its front stands back from the desk's top (props.ts builds the drawer, the model has none).
+  { id: 'livingDesk', piece: 'livingDesk', style: 'drawer', low: .52, high: .72, cut: { x: 8.285, z: .121, w: .404, d: .495 } },
+  { id: 'livingTvUnit', piece: 'livingTvUnit', style: 'drawer', low: .15, high: .4, cut: { x: 9.115, z: 4.288, w: .59, d: .394 } },
+  { id: 'livingTvUnitRight', piece: 'livingTvUnit', style: 'drawer', low: .15, high: .4, cut: { x: 10.325, z: 4.288, w: .59, d: .394 } },
+  { id: 'gamingDesk', piece: 'gamingDesk', style: 'drawer', low: .55, high: .7, cut: { x: 4.606, z: 10.85, w: .591, d: .42 } },
   // Their east side faces the balcony wall: opened from the north end, the way in.
   { id: CARTON, style: 'box', low: .9, high: 1.15, front: { x: 0, z: -1 } },
 ];
+/** M-100: these two take turns: the fridge is open only while this door is shut. */
+export const FRIDGE = 'fridge', FRIDGE_DOOR = 'kitchen';
 /** The toolbox on the hall's shoe cabinet. */
 export const TOOLBOX = 'toolbox';
 
@@ -91,15 +99,24 @@ function spanOf(box: Rect, n: Point, room: RoomId): [number, number] | undefined
   return lo <= hi ? [lo, hi] : undefined;
 }
 
+/** Where `cut` of a piece is now: moved and turned with it. */
+function cutOf(id: string, box: Rect, cut: Rect): Rect {
+  const was = defaultBox(id)!, entry = currentLayout()?.pieces.find((piece) => piece.id === id);
+  const rot = entry && pending(entry, centreOf(was)) ? entry.rot : 0, a = rot * Math.PI / 180;
+  const from = centreOf(was), now = centreOf(box), at = centreOf(cut), dx = at.x - from.x, dz = at.z - from.z;
+  return placedBox(cut, { x: now.x + dx * Math.cos(a) + dz * Math.sin(a), z: now.z - dx * Math.sin(a) + dz * Math.cos(a) }, rot);
+}
+
 export const containers: Container[] = [];
 function fillContainers() {
   containers.length = 0;
-  for (const entry of OPENABLE) {
-    const piece = furniture.find((f) => f.id === entry.id);
+  for (const { cut, ...entry } of OPENABLE) {
+    const piece = furniture.find((f) => f.id === (entry.piece ?? entry.id));
     if (!piece || piece.hidden) continue;
     const room = pieceRoom(piece.box);
     const front = entry.front ?? frontOf(piece.box, room);
-    containers.push({ ...entry, box: piece.box, room, front, span: spanOf(piece.box, front, room) ?? [0, 1] });
+    const box = cut ? cutOf(piece.id, piece.box, cut) : piece.box;
+    containers.push({ ...entry, box, room, front, span: spanOf(box, front, room) ?? [0, 1] });
   }
   // On top of the hall shoe cabinet, at its far end from the fuse box (the cube shelf's top is full of decor: the reed
   // sticks went through it, tester M-027).
@@ -127,6 +144,11 @@ export function frontPoint(c: Container, t = (c.span[0] + c.span[1]) / 2): Point
 /** Where the `index`-th of `count` items shows inside an open container (on its front, spread along it). */
 export function slotIn(c: Container, index: number, count: number): Point & { y: number } {
   const { front: n } = c;
+  if (c.piece) {
+    // M-100: one bank of drawers: over all of it but the end where USE shuts it, every other one further in.
+    const f = frontPoint(c, .24 + .7 * (index + .5) / count), deep = index % 2 ? .24 : .12;
+    return { x: f.x - n.x * deep, z: f.z - n.z * deep, y: (c.low + c.high) / 2 };
+  }
   // Spread over the free stretch right of its middle (at most 0.75 m of it): left of the middle is where USE aims to
   // shut it again (shutPoint), so an item never stands in the way of shutting (tester M-027).
   const [a, b] = c.span, length = n.x !== 0 ? c.box.d : c.box.w;
@@ -139,7 +161,11 @@ export function slotIn(c: Container, index: number, count: number): Point & { y:
 
 /** M-044: where a notebook page shows in an open container: at the far right end of the stretch its items spread over,
  *  past the last of them, so no item moves for it. */
-export function pageSlot(c: Container): Point & { y: number } { return slotIn(c, 1, 1); }
+export function pageSlot(c: Container): Point & { y: number } {
+  if (!c.piece) return slotIn(c, 1, 1);
+  const f = frontPoint(c, .8);
+  return { x: f.x - c.front.x * .12, z: f.z - c.front.z * .12, y: (c.low + c.high) / 2 };
+}
 
 /** M-044: the pieces a page can lie in: not the small toolbox, nor a room the red door will seal. */
 export const pagePlaces = () => containers.filter((c) => c.id !== TOOLBOX && c.room !== RED.door);
@@ -147,6 +173,7 @@ export const pagePlaces = () => containers.filter((c) => c.id !== TOOLBOX && c.r
 /** Where USE aims to shut an open piece: 0.35 m to one side of its middle (seen from the front: right; its items lie
  *  left of it, tester-2 M-027), within its span. */
 export function shutPoint(c: Container): Point {
+  if (c.piece) return frontPoint(c, .05);
   const [a, b] = c.span, length = c.front.x !== 0 ? c.box.d : c.box.w;
   const mid = (a + b) / 2;
   return frontPoint(c, Math.max(a, mid - .35 / length));
@@ -177,11 +204,11 @@ export const SPAWNS: Record<typeof ITEM_KINDS[number], readonly string[]> = {
   galeata: ['balconyBoxes'],
   carpa: ['washingMachine'],
   banda: ['kitchenCounter', 'fridge'],
-  moneda: ['livingTvUnit', 'livingDesk'],
+  moneda: ['livingTvUnitRight', 'livingTvUnit'],
   guma: ['sebiNightstand'],
   ciorapi: ['sebiDresser', 'sebiNightstand'],
   ulei: ['kitchenCounter', 'fridge'],
-  foarfeca: ['kitchenCounter', 'livingDesk'],
+  foarfeca: ['kitchenCounter', 'livingTvUnitRight'],
 };
 
 /** A loose spot on top of a piece, for the `index`-th item lying there. */
@@ -263,7 +290,16 @@ export function itemTargets(pos: Point, yaw: number, scene: Scene): Target[] {
     const ranked = rank(pos, yaw, at.x, at.z, handicap);
     if (ranked) out.push({ kind, id, ...tilted(ranked, scene.pitch, band) });
   };
+  // M-051: Bunica's cabinet is full of things: it is searched, not opened, anywhere along it.
+  const searching = scene.stairs?.puzzle?.kind === 'adverts' && scene.stairs.done === undefined ? containerById(SEARCHED) : undefined;
+  if (searching?.room === room) {
+    const { box } = furniture.find((f) => f.id === searching.piece)!, n = searching.front;
+    const at = n.x !== 0 ? { x: box.x + (n.x > 0 ? box.w : 0), z: Math.max(box.z + .1, Math.min(box.z + box.d - .1, pos.z)) }
+      : { x: Math.max(box.x + .1, Math.min(box.x + box.w - .1, pos.x)), z: box.z + (n.z > 0 ? box.d : 0) };
+    if (distanceTo(pos, box) <= ITEMS.reach && !throughWall(pos, box)) consider('search', searching.id, at);
+  }
   for (const c of containers) {
+    if (searching && c.piece === searching.piece) continue;
     if (c.room !== room || distanceTo(pos, c.box) > ITEMS.reach || throughWall(pos, c.box)) continue;
     // Open, it shuts from left of its middle; its items lie right of it (tester M-027: a piece with an item in the
     // middle could not be shut).
@@ -271,8 +307,6 @@ export function itemTargets(pos: Point, yaw: number, scene: Scene): Target[] {
     // M-042: the padlock on it comes first.
     const puzzle = scene.stairs?.puzzle;
     if (c.id === PADLOCK && puzzle?.kind === 'lock' && !puzzle.open) { consider('lock', c.id, frontPoint(c)); continue; }
-    // M-051: Bunica's cabinet is full of things: it is searched, not opened.
-    if (c.id === SEARCHED && puzzle?.kind === 'adverts' && scene.stairs?.done === undefined) { consider('search', c.id, frontPoint(c)); continue; }
     consider('open', c.id, open ? shutPoint(c) : frontPoint(c), .05, [c.low, c.high]);
   }
   for (const thing of view.things) {

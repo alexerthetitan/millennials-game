@@ -1,3 +1,8 @@
+# Run (2026-12-25): M-100 kitchen switch, fridge and door, drawers · IN PROGRESS
+Branch card/m-100 (logs/.wt/m-100), base main 5a94d52. Not pushed; merges after M-098. Choices: docs/DECISIONS.md, M-100.
+- Built: shared/level/kitchen.ts, shared/drawer.ts, shared/players/turning.ts, `fridgeAndDoor()` in server/room.ts, `piece`/`cut` in shared/level/items.ts. Tests: tests/m100-kitchen.test.ts.
+- Left: pictures before/after and the clip (`logs/m100/run.sh NAME shots`, before: `ROOT=…/logs/.wt/m-100-before BEFORE=1`), one bot round, report. Only when no LAN game runs.
+
 # Run (2026-12-24): M-095 Sebi snatches the thermostat · DONE, not joined into main
 Branch card/m-095 (logs/.wt/m-095), main 4ad2179 joined. Not pushed. Merging needs Xer's yes. Choices: docs/DECISIONS.md, M-095. Report: vault Codex/Reports/M-095 - report.md.
 - Game: `snatch()`, `snatched` in server/room.ts; shared/snatch/story.ts (who, when), film.ts (player); client/dark.ts (`fell`), host/lids.ts. Tests: tests/m095-snatch.test.ts.

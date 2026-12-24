@@ -1,7 +1,7 @@
 // M-050, Xer's floors: the same flat, changed. Floor 1 as a six-year-old would want it, floor 2 as Bunica has it after
 // forty years, floor 3 after one body and one trail. Metres, the flat's own coordinates.
 import * as THREE from 'three';
-import { furniture, type Point, type RoomId } from '../level/apartment.ts';
+import { furniture, TV_OFF, type Point, type RoomId } from '../level/apartment.ts';
 import { unicornSpot } from '../level/plush.ts';
 import type { Dresser, GorePiece, Hands, Lamp } from './dresser.ts';
 import { crochet, oilcloth, throwCloth, type PictureId, type StainId } from './pictures.ts';
@@ -96,7 +96,7 @@ export function bunica(dresser: Dresser, texture: (id: PictureId) => THREE.Textu
   f.lay('living', /^floor_/, texture('persian'), { at: [rug.x, 0, rug.z + .25], normal: UP, w: 2.8, h: 1.89, off: .034, light: OPEN_FLOOR.at }, { color: '#d9cdc6', roughness: .95 }, 0);
   f.lay('living', /^paint_living$/, texture('serai'), { at: [sofa.x - .1, 1.72, .08], normal: SOUTH, w: 1.65, h: 1.108, off: .02 }, { roughness: .95 });
   f.swap('living', /^liv_sofa_fabric$/, { map: drawn(throwCloth()) }, (mesh) => tiled(mesh, .72, .72));
-  noScreens(f, tv, piece('livingDesk'));
+  noScreens(f, { ...tv, x: tv.x + TV_OFF }, piece('livingDesk'));
   // Kitchen: oilcloth, brown fronts, pickles on the cupboards and the table.
   f.lay('kitchen', /^kit_table_wood$/, drawn(oilcloth()), { at: [table.x, table.y, table.z], normal: UP, w: table.w + .02, h: table.d + .02, deep: .03, off: .006, part: [0, 0, 2.6, 1.8] }, { roughness: .45 }, 0);
   f.swap('kitchen', FRONTS, { map: null, color: '#8a6238' });
