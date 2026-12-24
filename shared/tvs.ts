@@ -1,12 +1,15 @@
-// M-027 step 6: the in-game TVs play a looping muted video. Sebi's dresser TV (on in act 1, his habit) and the
+// M-027 step 6: the in-game TVs play a looping muted video. Sebi's dresser TV (M-092: once a player turns it on; every
+// screen shows the same moment of the list, and its sound is shared/tv-sound.ts) and the
 // living-room TV on the TV unit (on = the remote's lure). M-032b: Xer's five clips one after another, each TV from its own
 // place in the list; in act 3 the horror montage, looped, with its sound on the host page only (from one TV). A video decodes only while its TV is on and was drawn in the last moment (frustum and
 // room visibility decide that: three skips the mesh, so onBeforeRender does not run and the video pauses).
 import { floorOf } from './level/stairs.ts';
-import { frozen } from './pause.ts';
+import { frozen, roundNow } from './pause.ts';
 import * as THREE from 'three';
 import type { Snapshot } from './protocol.ts';
 import { MIX } from './sound.ts';
+import { tickClock } from './granny/act.ts';
+import { catchUp, filmOf } from './tv-sound.ts';
 
 const CLIPS = [
   new URL('./video/sebi-tv-1.webm', import.meta.url).href, new URL('./video/sebi-tv-2.webm', import.meta.url).href,
@@ -16,6 +19,9 @@ const CLIPS = [
 const HORROR = new URL('./video/sebi-tv-horror.webm', import.meta.url).href;
 /** How long after its last draw a video keeps decoding (a feed redraws at least this often). */
 const SEEN_MS = 700;
+/** Sebi's picture out of step with the round by more than this (s) jumps to its place; less, it catches up as its sound does. The next
+ *  jump waits `every` ms, and twice as long each time one did not help (a slow line). */
+const STEP = { off: 1, every: 3000, most: 48000 };
 /** Sebi's TV screen in the model node's own frame (sebi__decor__tv, quantized positions: ±1 across the mesh). */
 const SEBI_SCREEN = { width: 1.974 * .985, height: 1.13 * .98, x: 0, y: .06, z: .0089, out: .006 };
 /** The living-room TV is part of the TV unit's mesh (its black glass, kit_black_glass): the screen in the frame of the
@@ -42,6 +48,11 @@ type Screen = {
   reset?: () => void;
   /** After a refused play() (autoplay blocked: iOS low power, data saver): no new try before this time. */
   retryAt: number;
+  /** The last jump to its place in the round. */
+  jumpedAt: number;
+  wait: number;
+  /** Drawn a moment ago, at the last look. */
+  seen?: boolean;
 };
 
 /** `sound`: the camera wall's page (the phones' TVs are always mute). */
@@ -84,7 +95,7 @@ export function createTvs(sound = false) {
     const mesh = new THREE.Mesh(geo(new THREE.PlaneGeometry(width, height)), material);
     mesh.name = `tv-screen__${id}`;
     mesh.visible = false;
-    const s: Screen = { id, mesh, material, video, texture, clip: '', next, drawnAt: -1e9, retryAt: 0 };
+    const s: Screen = { id, mesh, material, video, texture, clip: '', next, drawnAt: -1e9, retryAt: 0, jumpedAt: -1e9, wait: STEP.every };
     s.reset = () => { material.map = blank; };
     // The next clip (the montage loops, so it never ends).
     video.addEventListener('ended', () => { s.next = (s.next + 1) % CLIPS.length; });
@@ -110,7 +121,7 @@ export function createTvs(sound = false) {
     hang(living, unit?.children.find((c) => !c.name.includes('open_drawer')), LIVING_SCREEN);
   }
 
-  function drive(s: Screen | undefined, on: boolean, horror: boolean, loud: boolean, now: number) {
+  function drive(s: Screen | undefined, on: boolean, horror: boolean, loud: boolean, now: number, film?: { clip: number; at: number }) {
     if (!s) return;
     s.mesh.visible = on;
     // M-046: in a pause the picture stays, the film stops (its sound goes past the audio clock).
@@ -118,10 +129,13 @@ export function createTvs(sound = false) {
       if (!s.video.paused) s.video.pause();
       return;
     }
+    if (film) s.next = film.clip;
     const clip = horror ? HORROR : CLIPS[s.next];
     if (s.clip !== clip) {
       s.clip = clip;
       s.retryAt = 0;
+      s.jumpedAt = -1e9;
+      s.wait = STEP.every;
       s.reset?.();
       s.video.loop = horror;
       s.video.src = clip;
@@ -132,6 +146,18 @@ export function createTvs(sound = false) {
     const muted = !loud || !!s.refused;
     if (s.video.muted !== muted) { s.video.muted = muted; s.video.volume = MIX.montage; }
     const seen = now - s.drawnAt < SEEN_MS;
+    if (film && !horror && seen) {
+      // Seen again after a while: to its place at once.
+      if (!s.seen) { s.jumpedAt = -1e9; s.wait = STEP.every; }
+      const behind = film.at - s.video.currentTime;
+      if (Math.abs(behind) <= STEP.off) { s.video.playbackRate = catchUp(behind); if (now - s.jumpedAt > s.wait) s.wait = STEP.every; }
+      else if (now - s.jumpedAt > s.wait) {
+        s.wait = s.jumpedAt > 0 ? Math.min(STEP.most, s.wait * 2) : STEP.every;
+        s.jumpedAt = now;
+        s.video.currentTime = film.at;
+      }
+    }
+    s.seen = seen;
     if (seen && s.video.paused && now >= s.retryAt) {
       // Once per refusal, then every 3 s (not every frame).
       s.retryAt = now + 3000;
@@ -143,6 +169,7 @@ export function createTvs(sound = false) {
     else if (!seen && !s.video.paused) s.video.pause();
   }
 
+  const clock = tickClock();
   function update(state: Snapshot, horror: boolean) {
     const now = performance.now();
     const tv = state.phase === 'playing' ? state.items?.tv : undefined;
@@ -152,7 +179,8 @@ export function createTvs(sound = false) {
     const loud = sound && horror && !(state.stairs?.lift && !state.stairs.lift.open);
     // One of the two has the montage's sound, so it does not double.
     drive(living, flat, horror, loud, now);
-    drive(sebi, !!tv?.sebi, horror, loud && !flat, now);
+    const s = clock(state.tick, roundNow());
+    drive(sebi, !!tv?.sebi, horror, loud && !flat, now, tv?.sebi && filmOf(tv.sebi, s));
   }
 
   /** The round is over and nothing calls update() again: both off (their sound goes past the game's master). */

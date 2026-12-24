@@ -186,6 +186,11 @@ export const LURE = {
   delayTicks: 2 * HZ, fixTicks: 4 * HZ, cooldownTicks: 30 * HZ, gapTicks: 8 * HZ, lightSight: 10, piles: 3, reach: .8,
 } as const;
 
+/** M-092, Sebi's own TV (off until a player turns it on, no power from 16 °C): he goes and watches it for `watchTicks`, turns
+ *  it off, and it does not pull him again for `restTicks`. Whoever is in his room when he gets there has `graceTicks` to
+ *  walk out. USE reaches it from `reach` metres (nearer than that the dresser under it comes first). `clips`: their seconds. */
+export const SEBI_TV = { watchTicks: 25 * HZ, restTicks: 120 * HZ, graceTicks: 5 * HZ, reach: 2, clips: [16.624, 88.541, 13.041, 14.083, 120.166] } as const;
+
 /** Caught in Sebi's room: he chases, grabs the ear and walks the player to the hallway. */
 export const EJECT = {
   chase: 2.4, grab: .7, lostTicks: 2 * HZ, rerouteTicks: HZ / 2,
@@ -345,8 +350,10 @@ export const SCARES = {
  *  `standTicks`. After `limitTicks` (alone: `limitSoloTicks`) he comes back in. Until then he goes from door to door (`stop`
  *  seconds at each) and is back at this one within `passTicks`. */
 export const LOCKUP = {
-  room: 'bath2', /** M-081: the caught player sees none of it. */ walkTicks: 7 * HZ, putTicks: 1.2 * HZ, breakTicks: 1.5 * HZ, forceTicks: 8 * HZ, outsideTicks: 3 * HZ, bangTicks: HZ,
-  hear: 4, burst: 8, standTicks: 4 * HZ, limitTicks: 45 * HZ, limitSoloTicks: 60 * HZ, collectTicks: .9 * HZ, stop: [2, 3], passTicks: 15 * HZ,
+  room: 'bath2', /** M-081: the caught player sees none of it. */ walkTicks: 7 * HZ, putTicks: 1.2 * HZ, breakTicks: 1.5 * HZ, forceTicks: 8 * HZ, /** M-093: a round of two. */ forceTwoTicks: 5 * HZ, outsideTicks: 3 * HZ, bangTicks: HZ,
+  hear: 4, standTicks: 4 * HZ, limitTicks: 45 * HZ, limitSoloTicks: 60 * HZ, collectTicks: .9 * HZ, stop: [2, 3], passTicks: 15 * HZ,
+  /** M-093: when the door gives he runs off, `clear` metres from it at least, and catches nobody for `awayTicks`; then he comes to look. */
+  clear: 6, awayTicks: 8 * HZ,
   /** At the open door he looks in for this long; nobody there: it is over. */
   lookTicks: 1.5 * HZ,
   /** Captures a player gets out of (the next one makes a ghost). */

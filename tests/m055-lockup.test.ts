@@ -1,4 +1,4 @@
-// M-055: from 16 °C on every catch ends in Baia 2, locked. The door is forced from inside (8 s of held USE) or from the hall
+// M-055: from 16 °C on every catch ends in Baia 2, locked. The door is forced from inside (8 s of held USE, a round of two 5 s) or from the hall
 // (3 s), he comes back after 45 s (alone: 60 s), the one light drives him away and he hunts for 20 to 25 s; caught before that
 // is over, or a third time, makes a ghost.
 import assert from 'node:assert/strict';
@@ -59,7 +59,7 @@ function setup(characters = ['alex', 'rada'], seed = 11) {
     Object.assign(inner, inner.guard ? { path: [] } : { state: 'Hunt', path: [], cycle: 'calm', cycleLeft: 1e6, target: null });
     inner.pose = { x: 6, z: 8.2, yaw: Math.PI };
     place(c, { x: 6, z: 8.9 });
-    return run(4, () => seat(c).held === 'ear' || !!seat(c).ghost || room.snapshot().phase === 'lost');
+    return run(6, () => seat(c).held === 'ear' || !!seat(c).ghost || room.snapshot().phase === 'lost');
   };
   const capture = (c: string) => {
     assert.ok(caught(c), c + ' is caught');
@@ -81,6 +81,8 @@ function setup(characters = ['alex', 'rada'], seed = 11) {
     // The leaf swings them aside; they look away from the hall.
     input[c] = { yaw: Math.PI };
     run(.5, () => false, away);
+    // M-093: the time he keeps away is over (tests/m093-door.test.ts has it).
+    if (inner.guard) { Object.assign(inner.guard, { calm: 0 }); inner.spared.clear(); if (inner.state === 'Flee') Object.assign(inner, { state: 'Watch', path: [] }); }
     input[c] = undefined;
   };
   /** He stands `d` m before them, their torch on him. */
@@ -146,7 +148,7 @@ test('a walk of more than 7 s is cut: the door slams and they are inside', () =>
   assert.deepEqual([roomAt(t.seat('alex')), roomAt(state.sebi!), shut(t)], ['bath2', 'hall', true]);
 });
 
-test('forcing the door: 8 s from inside, 3 s from the hall, both add up, and what is done stays done', () => {
+test('forcing the door in a round of two: 5 s from inside, 3 s from the hall, both add up, and what is done stays done', () => {
   const time = (who: ('in' | 'hall')[], pause = false) => {
     const t = setup();
     t.capture('alex');
@@ -173,10 +175,10 @@ test('forcing the door: 8 s from inside, 3 s from the hall, both add up, and wha
     return ticks;
   };
   const near = (ticks: number, want: number) => assert.ok(Math.abs(ticks - want) <= 2, `${ticks} ticks, not ${want}`);
-  near(time(['in']), LOCKUP.forceTicks);
+  near(time(['in']), LOCKUP.forceTwoTicks);
   near(time(['hall']), LOCKUP.outsideTicks);
-  near(time(['in'], true), LOCKUP.forceTicks);
-  near(time(['in', 'hall']), 1 / (1 / LOCKUP.forceTicks + 1 / LOCKUP.outsideTicks));
+  near(time(['in'], true), LOCKUP.forceTwoTicks);
+  near(time(['in', 'hall']), 1 / (1 / LOCKUP.forceTwoTicks + 1 / LOCKUP.outsideTicks));
 });
 
 test('he hears the bangs within 4 m, stands before the door and goes on; farther off he hears nothing', () => {

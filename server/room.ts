@@ -1,6 +1,6 @@
 import { Sebi, type HeatControls, type Lure, type Noise } from './sebi.ts';
 import { ThermalRound } from './thermal.ts';
-import { doorSide, radiatorStand, seatVisitors, tvStand } from './navigation.ts';
+import { doorSide, radiatorStand, seatVisitors, shutOff, tvStand, wayOut } from './navigation.ts';
 import { buildsFor, Items, spawnsFor } from './items.ts';
 import { Lockup } from './lockup.ts';
 import { Hints } from './hints.ts';
@@ -67,7 +67,7 @@ interface Session {
   socket: string | null;
   character: Character | null;
   pose: Intent;
-  input?: Intent & { seq?: number; hold?: boolean; breath?: boolean; /** M-056: how far up or down the phone looks. */ pitch?: number };
+  input?: Intent & { seq?: number; hold?: boolean; /** M-091: what the phone shows as held (`kind:id`). */ on?: string; breath?: boolean; /** M-056: how far up or down the phone looks. */ pitch?: number };
   ack?: number;
   lastInput?: number;
   /** M-042: metres walked in this tick. */
@@ -557,15 +557,15 @@ export class Room {
     return { ok: true };
   }
 
-  input(socket: string, intent: Intent & { seq?: number; hold?: boolean; breath?: boolean; pitch?: number }) {
+  input(socket: string, intent: Intent & { seq?: number; hold?: boolean; on?: string; breath?: boolean; pitch?: number }) {
     const player = this.find(socket)?.[1];
     if (this.phase !== 'playing' || !player?.character || !intent) return;
-    const { x, z, yaw, seq, hold, breath, pitch } = intent;
+    const { x, z, yaw, seq, hold, on, breath, pitch } = intent;
     if (seq !== undefined && (!Number.isSafeInteger(seq) || seq <= (player.input?.seq ?? -1))) return;
     if (![x, z, yaw].every(Number.isFinite)) return;
     const length = Math.max(1, Math.hypot(x, z));
     player.input = { seq, x: x / length, z: z / length, yaw: yaw % (Math.PI * 2), hold: hold === true,
-      breath: breath === true, pitch: typeof pitch === 'number' && Math.abs(pitch) < 1.6 ? pitch : undefined };
+      on: typeof on === 'string' && on.length < 64 ? on : undefined, breath: breath === true, pitch: typeof pitch === 'number' && Math.abs(pitch) < 1.6 ? pitch : undefined };
     player.lastInput = this.round.elapsed;
   }
 
@@ -778,7 +778,7 @@ export class Room {
 
   private signature() {
     // M-027: furniture opened or shut, the living TV, a lure thrown or a build part going in count too.
-    const items = [[...this.items.open].join(), this.items.tvSince, this.items.things.filter((t) => t.thrownAt !== undefined).length,
+    const items = [[...this.items.open].join(), this.items.tvSince, this.items.sebiTv?.since, this.items.things.filter((t) => t.thrownAt !== undefined).length,
       [...this.items.builds.values()].map((b) => b.n).join()];
     return [this.closed, this.dark, this.windows, [...this.water.keys()], this.piles, this.red.found, this.red.thermostat, this.open,
       this.stat.on, ...items].join('|');
@@ -948,6 +948,13 @@ export class Room {
       if (open) this.windows = this.windows.filter((room) => room !== open.room);
       return;
     }
+    // M-092: his own TV: he goes and watches it (lures()).
+    if (kind === 'tv') {
+      if (!aimed && !targetsInView(player.pose, player.input?.yaw ?? player.pose.yaw, this.scene(player)).some((o) => o.kind === 'tv')) return;
+      this.items.switchSebiTv(this.round.elapsed);
+      this.did(player, 'use');
+      return;
+    }
     // The power is cut from the flip on: switches do nothing in the horror act.
     if (kind === 'light' && light && this.round.act < 3) {
       const on = this.dark.includes(light);
@@ -1022,13 +1029,16 @@ export class Room {
       for (const s of this.sessions.values()) {
         if (!s.character || s.ghost || s.hidden || s.seat || s.character === held) continue;
         // In its way, or in the place it comes to rest. Who has started to step finishes (half way may be too near a wall).
-        if (!swing.to.has(s) && !inSweep(swing.id, s.pose, RADIUS) && (this.closed.includes(swing.id) || distanceTo(s.pose, openLeaves.get(swing.id)!) >= RADIUS)) continue;
+        // M-093: nor is anybody left in the corner behind an open leaf.
+        const opened = !this.closed.includes(swing.id), corner = opened && swing.left === SWING_TICKS && shutOff(swing.id, s.pose);
+        if (!corner && !swing.to.has(s) && !inSweep(swing.id, s.pose, RADIUS) && (this.closed.includes(swing.id) || distanceTo(s.pose, openLeaves.get(swing.id)!) >= RADIUS)) continue;
         const others = [...this.sessions.values()].filter((o) => o !== s && o.character && !o.ghost && !o.hidden).map((o) => o.pose);
-        const to = swing.to.get(s) ?? stepAside(swing.id, s.pose, this.closed, others) ?? stepAside(swing.id, s.pose, this.closed);
+        let to = swing.to.get(s) ?? stepAside(swing.id, s.pose, this.closed, others) ?? stepAside(swing.id, s.pose, this.closed);
+        if (opened && !swing.to.has(s) && (corner || !to || shutOff(swing.id, to))) to = wayOut(swing.id, s.pose, this.closed, others) ?? wayOut(swing.id, s.pose, this.closed) ?? to;
         if (!to) continue;
         swing.to.set(s, to);
         const k = 1 / swing.left;
-        // Straight there (stepAside looked for walls and furniture on the way): the open leaf they stand in would hold them.
+        // Straight there (stepAside and wayOut looked for walls and furniture on the way): the open leaf they stand in would hold them.
         s.pose = { x: s.pose.x + (to.x - s.pose.x) * k, z: s.pose.z + (to.z - s.pose.z) * k, yaw: s.pose.yaw };
       }
       swing.left--;
@@ -1795,7 +1805,7 @@ export class Room {
     for (const player of this.sessions.values()) {
       const holding = player.character && player.socket && player.input?.hold && !player.hidden && !player.ghost
         && player.character !== frozen && this.round.elapsed - (player.lastInput ?? 0) <= HZ / 4 && inRed(player.pose)
-        && targetsInView(player.pose, player.input.yaw, this.scene(player))[0]?.kind === 'exit';
+        && targetsInView(player.pose, player.input.yaw, this.scene(player)).find((t, i) => player.input!.on ? player.input!.on === t.kind + ':' + t.id : !i)?.kind === 'exit';
       if (!holding) { player.exiting = undefined; continue; }
       player.exiting = (player.exiting ?? 0) + 1;
       if (player.exiting >= REDROOM.exitTicks) this.leave(player, this.red.found.length < REDROOM.need);
@@ -1878,11 +1888,14 @@ export class Room {
     }
     if (this.items.oldTv) list.push({ kind: 'tv', id: 'old', ...this.items.oldTv });
     if (this.items.tvSince !== undefined) list.push({ kind: 'tv', id: 'living', since: this.items.tvSince, ...tvStand() });
+    if (this.items.sebiTv) list.push({ kind: 'film', id: 'sebi', since: this.items.sebiTv.since, x: landmarks.anime.x, z: landmarks.anime.z });
     return list.sort((a, b) => a.since - b.since);
   }
 
   private fix(lure: Lure) {
     if (lure.kind === 'zara' || lure.kind === 'cupon' || lure.kind === 'tort' || lure.kind === 'dulceata') this.items.remove(Number(lure.id));
+    // M-092: off again, and no vote about it.
+    if (lure.kind === 'film') this.items.sebiTv = undefined;
     if (lure.kind === 'tv' && lure.id === 'old') this.items.oldTv = undefined;
     else if (lure.kind === 'tv') {
       this.items.tvSince = undefined;
@@ -1942,7 +1955,9 @@ export class Room {
    *  (small steps and turns are fine); only then the best radiator (or the taped thermostat) in view. */
   private holdTarget(player: Session, targets: ReturnType<typeof targetsInView>) {
     const holdable = targets.filter((t) => t.kind === 'radiator' || t.kind === 'search' || t.kind === 'thermostat' && this.stat.tape > 0 || t.kind === 'door' && (this.forces(player, t.id) || this.shutOn(player, t.id)));
-    return holdable.find((t) => player.valve?.on === t.kind + ':' + t.id || player.valve?.on === 'search' && t.kind === 'search') ?? holdable[0];
+    // M-091: the phone says which one it shows.
+    const shown = player.input?.on && holdable.find((t) => player.input!.on === t.kind + ':' + t.id);
+    return shown || (holdable.find((t) => player.valve?.on === t.kind + ':' + t.id || player.valve?.on === 'search' && t.kind === 'search') ?? holdable[0]);
   }
 
   /** M-054: the boards or the chain on the door of the room this player is in: held, they give from inside. */
@@ -1979,12 +1994,12 @@ export class Room {
         this.stat.tape = Math.max(0, this.stat.tape - cut);
         if (!this.stat.tape) player.valve = undefined;
       } else if (target!.kind === 'door' && this.forces(player, target!.id)) {
-        if (!this.lockup!.push(roomAt(player.pose) === 'hall' ? 'hall' : 'in', this.round.elapsed)) continue;
+        if (!this.lockup!.push(roomAt(player.pose) === 'hall' ? 'hall' : 'in', this.round.elapsed, this.participants.size === 2)) continue;
         player.valve = undefined;
         this.items.unlock(LOCKUP.room);
         this.closed = this.closed.filter((id) => id !== LOCKUP.room);
-        // He straightens up first, should he stand right there.
-        this.sebi!.spare(this.lockup!.out, this.round.elapsed + LOCKUP.lookTicks);
+        // M-093: he runs off, and catches nobody for a while: not the friend at the door either.
+        this.sebi!.spare(this.living().map((s) => s.character!), this.round.elapsed + LOCKUP.awayTicks);
       } else if (target!.kind === 'door') {
         if (ticks < this.breakTicks(target!.id)) continue;
         player.valve = undefined;
@@ -2220,7 +2235,8 @@ export class Room {
   /** M-027, every tick: the fuse runs out, a barricade or a jam ends, Sebi walks into the window trap. */
   private itemsTick() {
     const now = this.round.elapsed;
-    this.items.sebiTv = this.round.act === 1;
+    // M-092: no power from the flip on (before it only the players turn it on).
+    if (this.round.act === 3) this.items.sebiTv = undefined;
     const fuse = this.items.fuse;
     if (fuse && now >= fuse.until) {
       // From the flip the power is out: every room goes dark again.

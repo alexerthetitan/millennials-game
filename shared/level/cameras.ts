@@ -25,12 +25,14 @@ export const feeds: Feed[] = [
   { id: 'kitchen', slot: 2, x: 12.15, z: 4.85, tx: 8.9, tz: 6.5 },
   { id: 'bath', slot: 3, x: 4.95, z: 3.58, tx: 6.0, tz: 1.92 },
   { id: 'bath2', slot: 5, x: 5.32, z: 10.38, tx: 6.17, tz: 11.62 },
-  { id: 'sebi', slot: 6, x: 4.71, z: 4.8, tx: 2.23, tz: 2.23 },
+  // NE corner, by the bed: sees the TV's screen with Sebi in front of it, the door and the balcony doorway. The SE one
+  // hung just behind the screen's plane (M-092; it was x: 4.71, z: 4.8, tx: 2.23, tz: 2.23).
+  { id: 'sebi', slot: 6, x: 4.7, z: .6, tx: 2.6, tz: 3.2 },
   { id: 'andrei', slot: 7, x: 5.11, z: 8.53, tx: 3.14, tz: 6.47 },
   { id: 'gaming', slot: 8, x: 5.11, z: 8.73, tx: 3.14, tz: 10.86 },
 ].map((feed) => ({ ...feed, id: feed.id as RoomId, x: widen(feed.x), tx: widen(feed.tx) }));
 
-/** The feed as it is in this act: from the flip on, Andrei's camera is the red room's (the copy of Sebi's camera). */
+/** The feed as it is in this act: from the flip on, Andrei's camera is the red room's (a copy of Sebi's room). */
 export function feedView(feed: Feed, act: number, stairs = false): Feed {
   if (act !== 3 || feed.id !== RED.door) return feed;
   if (stairs) return { ...feed, ...STAIR_CAMERA };
@@ -38,9 +40,12 @@ export function feedView(feed: Feed, act: number, stairs = false): Feed {
 }
 /** M-032: during the climb it is the stairwell's: from its south-west corner, over the door, the lift and both flights. */
 const STAIR_CAMERA = { x: LANDING.x + .2, z: LANDING.z + LANDING.d - .2, tx: 9.5, tz: 11.1 };
+/** The red room keeps the mount Sebi's room had before M-092 (in Sebi's room's metres): the blood by the bed and the red
+ *  clock are in its picture, and it has no TV to show. */
+const RED_CAMERA = { x: 4.71, z: 4.8, tx: 2.23, tz: 2.23 };
 let redFeed: Feed | undefined;
 function redView(feed: Feed): Feed {
-  const { x, z, tx, tz } = feeds.find((entry) => entry.id === 'sebi')!;
+  const { x, z, tx, tz } = RED_CAMERA;
   return { ...feed, x: x + RED.dx, z, tx: tx + RED.dx, tz };
 }
 

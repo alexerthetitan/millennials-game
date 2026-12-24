@@ -16,6 +16,8 @@ export class Lockup {
   until = 0;
   force = 0;
   bang?: number;
+  /** M-093: it gave way at this tick, and he has not run from it yet. */
+  gave?: number;
   cut?: number;
   /** The last one got away, or out of the game, at this tick. */
   over = -Infinity;
@@ -39,12 +41,15 @@ export class Lockup {
   /** He shuts the door on `inside`. `who` he brought (undefined: the same ones once more, the door as they left it). Whoever was
    *  still out is free: he has somebody else now. Returns them. */
   close(inside: readonly Character[], who: Character | undefined, now: number, limit: number) {
+    // M-093: brought to a door that still holds somebody: what they pushed so far counts on.
+    const held = this.inside.some((c) => inside.includes(c));
     const free = this.out.filter((c) => !inside.includes(c));
     this.release(free, now);
     // Slipped out past him while he put somebody else in.
     for (const c of this.inside) if (!inside.includes(c)) this.cell(c).state = 'out';
     for (const c of inside) Object.assign(this.cell(c), { state: 'in', aim: 0 });
-    if (who) { this.cell(who).locks++; this.force = this.pushed = 0; }
+    if (who) this.cell(who).locks++;
+    if (who && !held) this.force = this.pushed = 0;
     this.shut = true;
     this.since = now;
     this.until = now + limit;
@@ -55,12 +60,12 @@ export class Lockup {
   join(who: Character) { if (this.shut) this.cell(who).state = 'in'; }
 
   /** A tick of pushing, from inside or from the hall. True when the door gives. */
-  push(from: 'in' | 'hall', now: number) {
+  push(from: 'in' | 'hall', now: number, two = false) {
     if (!this.shut) return false;
-    this.force = Math.min(1, this.force + 1 / (from === 'in' ? LOCKUP.forceTicks : LOCKUP.outsideTicks));
+    this.force = Math.min(1, this.force + 1 / (from === 'hall' ? LOCKUP.outsideTicks : two ? LOCKUP.forceTwoTicks : LOCKUP.forceTicks));
     if (this.pushed++ % LOCKUP.bangTicks === 0) this.bang = now;
     if (this.force < 1 - 1e-9) return false;
-    this.bang = now;
+    this.bang = this.gave = now;
     this.open();
     return true;
   }
@@ -103,7 +108,7 @@ export class Lockup {
     this.release([...this.inside, ...this.out], now);
     this.shut = false;
     this.force = this.pushed = 0;
-    this.bang = this.cut = undefined;
+    this.bang = this.cut = this.gave = undefined;
   }
 
   view(): LockupView | undefined {
