@@ -15,7 +15,7 @@ import { CATCH_SLAP, LURE, SLAP } from './constants.ts';
 import { pieceRoom, RADIUS } from './level/motion.ts';
 import type { Snapshot } from './protocol.ts';
 import { CAMERA, feeds, feedView } from './level/cameras.ts';
-import { AMBIENT, dayFog, fill, NIGHT_STUDIO, FOG, HAZE, WET, flicker, flickerLevel, setCameras, setLook, setOldLook, STEADY_DIM, TONE, SOAKED_NOW, steadiness, watched } from './level/look.ts';
+import { AMBIENT, dayFog, fill, NIGHT_STUDIO, FOG, HAZE, WET, flicker, flickerLevel, setCameras, setCleanFloor, setLook, setOldLook, setTheme, STEADY_DIM, TONE, SOAKED_NOW, steadiness, watched } from './level/look.ts';
 import { PERSON, STUDIO_ON } from './characters/person.ts';
 import type { Double } from './sebi/double.ts';
 import { createKeyLight } from './level/keylight.ts';
@@ -848,6 +848,28 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     return {
       sebi,
       door(shut: boolean) { swings.set('living', shut ? 0 : 1); },
+      /** M-083, the losing scene: how far that door stands open, 0 to 1. */
+      swing(share: number) { swings.set('living', share); },
+      /** M-083: a second Sebi in his rest pose, whom nothing of the round moves (standIn); free him with dispose(). */
+      twin: () => sebiModel?.standIn(),
+      /** M-083: midnight with every lamp off, or a grey morning. Not together with lights(). */
+      hour(night: boolean) {
+        if (night === was) return;
+        was = night;
+        const dark = night ? all : [];
+        // A round that ended on the stairs left its floor's colours.
+        setTheme(undefined);
+        setCleanFloor(false);
+        setLook(false, dark, night);
+        flat.setDark(dark);
+        flat.setWindows([], night);
+        outside(scene.background as THREE.Color, night);
+        scene.environmentIntensity = night ? .035 : fill().environment;
+        sun.intensity = 0;
+        lamp.aim(night ? undefined : 'living', !night);
+      },
+      /** M-083: how much of the studio's light is left on things. */
+      studio(level: number) { scene.environmentIntensity = level; },
       /** The lamps on, or act 3's dark with the key light as a torch of `torch` candela from the camera's side
        *  (or `from` there, `at` that). */
       lights(dark: boolean, torch: number, from?: THREE.Vector3, at?: THREE.Vector3) {

@@ -39,7 +39,7 @@ function coupon(c: CanvasRenderingContext2D) {
   for (const [x, y] of [[110, 380], [250, 380], [290, 450], [245, 470], [245, 620], [115, 620], [115, 470], [70, 450]]) c.lineTo(x, y);
   c.fill();
 }
-function puffOf(c: CanvasRenderingContext2D) {
+export function puffOf(c: CanvasRenderingContext2D) {
   for (let i = 0; i < 14; i++) {
     const x = 64 + Math.sin(i * 2.4) * 5.5 * Math.sqrt(i), y = 64 + Math.cos(i * 2.4) * 5.5 * Math.sqrt(i), r = 34 - i;
     const soft = c.createRadialGradient(x, y, 0, x, y, r);

@@ -17,14 +17,20 @@ export interface CelebrateOptions {
   scene?: (panel: HTMLElement, options: { from: number; calm: boolean }, onEnd: () => void, onFail: (t: number) => void) => Playing;
 }
 
-/** M-037: the ending of every win. Enter (not a held key) or a click skips once per press: to the credits, then out
- *  (the drawn film has no credits: out at once). `onEnd` runs once; the returned cancel ends it without `onEnd`. */
-export function celebrate(root: HTMLElement, state: Snapshot, socket: Connection, onEnd: () => void,
-  { photos, ending = 'drawn', scene, onDrawn }: CelebrateOptions = {}) {
+interface Cinema {
+  panel: HTMLElement;
+  /** It is over: `onEnd`, once. */
+  finish(): void;
+  /** What a skip and a cancel reach. */
+  hold(playing: Playing): void;
+  active(): boolean;
+}
+/** A film over the whole screen (every win; M-083: every loss). Enter (not a held key) or a click skips once per press, as far as what
+ *  is playing says. `onEnd` runs once; the returned cancel ends it without `onEnd`. */
+export function cinema(root: HTMLElement, onEnd: () => void, begin: (it: Cinema) => void) {
   const panel = document.createElement('div');
   panel.className = 'cinematic';
   root.replaceChildren(panel);
-  const cast = state.participants ?? state.players.map((player) => player.character);
   let active = true;
   let playing: Playing | undefined;
   function dispose() {
@@ -34,41 +40,49 @@ export function celebrate(root: HTMLElement, state: Snapshot, socket: Connection
     window.removeEventListener('keydown', key);
     panel.removeEventListener('click', skip);
   }
-  function finish() {
-    if (!active) return;
-    dispose();
-    onEnd();
-  }
   function skip() { if (active) playing?.skip(); }
   function key(event: KeyboardEvent) {
     if (event.key !== 'Enter' || event.repeat) return;
     event.preventDefault();
     skip();
   }
-  function play(what: Ending | undefined, t: number) {
-    if (!active) return;
-    if (!what) { finish(); return; }
-    panel.dataset.ending = what;
-    panel.replaceChildren();
-    const failed = (at: number) => play(afterFailure(what, at, videoReady()), at);
-    if (what === 'scene') {
-      try {
-        playing = scene!(panel, { from: t, calm: !!state.calm }, finish, failed);
-      } catch (error) {
-        console.warn('win scene: could not start', error);
-        failed(t);
-      }
-    // The lobby's switch against flashing lights: the video starts after its torch flicker (the scene has a steady one).
-    } else if (what === 'video') playing = playVideo(panel, state.calm ? Math.max(t, LIGHTS_AT) : t, finish, failed);
-    else {
-      playing = playDrawn(panel, cast, socket, finish, photos);
-      if (ending !== 'drawn') onDrawn?.(t);
-    }
-  }
   panel.addEventListener('click', skip);
   window.addEventListener('keydown', key);
-  play(ending, 0);
+  begin({ panel, active: () => active, hold(it) { playing = it; }, finish() {
+    if (!active) return;
+    dispose();
+    onEnd();
+  } });
   return dispose;
+}
+
+/** M-037: the ending of every win: a skip goes to the credits, then out (the drawn film has no credits: out at once). */
+export function celebrate(root: HTMLElement, state: Snapshot, socket: Connection, onEnd: () => void,
+  { photos, ending = 'drawn', scene, onDrawn }: CelebrateOptions = {}) {
+  const cast = state.participants ?? state.players.map((player) => player.character);
+  return cinema(root, onEnd, ({ panel, finish, hold, active }) => {
+    function play(what: Ending | undefined, t: number) {
+      if (!active()) return;
+      if (!what) { finish(); return; }
+      panel.dataset.ending = what;
+      panel.replaceChildren();
+      const failed = (at: number) => play(afterFailure(what, at, videoReady()), at);
+      if (what === 'scene') {
+        try {
+          hold(scene!(panel, { from: t, calm: !!state.calm }, finish, failed));
+        } catch (error) {
+          console.warn('win scene: could not start', error);
+          failed(t);
+        }
+      // The lobby's switch against flashing lights: the video starts after its torch flicker (the scene has a steady one).
+      } else if (what === 'video') hold(playVideo(panel, state.calm ? Math.max(t, LIGHTS_AT) : t, finish, failed));
+      else {
+        hold(playDrawn(panel, cast, socket, finish, photos));
+        if (ending !== 'drawn') onDrawn?.(t);
+      }
+    }
+    play(ending, 0);
+  });
 }
 
 /** The 2D film of M-016, for a TV that can play neither the scene nor the video. */

@@ -13,6 +13,8 @@ const RAD = Math.PI / 180;
 const FINGER = /(Thumb|Index|Middle|Ring|Little)/;
 export type Point = THREE.Vector3;
 export type Grip = keyof typeof grips;
+/** How a hand holds something: its fingers, and where the thing lies in it. */
+export interface Hold { fingers: Readonly<Record<string, readonly number[]>>; objectInHand: readonly number[] }
 /** A hand from a clip that has only that: `HandGrip`, `HandPress`…, and how much of it. */
 export type Hand = readonly [clip: string, share: number];
 
@@ -52,9 +54,9 @@ export class Body {
   at(x: number, y: number, z: number) { return this.puppet.at(x, y, z); }
   way(x: number, y: number, z: number) { return V(x, y, z).applyQuaternion(this.root.quaternion); }
 
-  place(room: RoomId, x: number, z: number, degrees: number) {
+  place(room: RoomId, x: number, z: number, degrees: number, y = 0) {
     this.root.visible = true;
-    this.puppet.place(x, z, degrees * RAD, 0, room);
+    this.puppet.place(x, z, degrees * RAD, y, room);
   }
 
   /** Back to the rest pose (the win scene's clips start from there too). */
@@ -142,17 +144,17 @@ export class Body {
 
   /** The object leads: it is at `at` with its long side along `up` and its face (what looks away from the palm) toward `face`; the hand
    *  and the fingers are where they hold it so. `own`: how the object's own model lies in that. */
-  carry(side: Side, grip: Grip, object: THREE.Object3D | undefined, at: Point, up: Point, face: Point, pole: Point, own?: THREE.Matrix4) {
-    const { fingers, objectInHand } = grips[grip];
+  carry(side: Side, grip: Grip | Hold, object: THREE.Object3D | undefined, at: Point, up: Point, face: Point, pole: Point, own?: THREE.Matrix4) {
+    const { fingers, objectInHand }: Hold = typeof grip === 'string' ? grips[grip] : grip;
     const y = up.clone().normalize(), z = face.clone().addScaledVector(y, -face.dot(y)).normalize();
-    const hand = new THREE.Matrix4().makeBasis(y.clone().cross(z), y, z).setPosition(at).multiply(new THREE.Matrix4().fromArray(objectInHand).invert());
+    const hand = new THREE.Matrix4().makeBasis(y.clone().cross(z), y, z).setPosition(at).multiply(new THREE.Matrix4().fromArray(objectInHand as number[]).invert());
     const along = V(0, 0, 0).setFromMatrixColumn(hand, 0), palm = V(0, 0, 0).setFromMatrixColumn(hand, 1);
     this.arm(side, V(0, 0, 0).setFromMatrixPosition(hand), pole, 1, along, palm);
-    for (const [bone, q] of Object.entries(fingers)) this.bone(bone).quaternion.fromArray(q);
+    for (const [bone, q] of Object.entries(fingers)) this.bone(bone).quaternion.fromArray(q as number[]);
     this.root.updateMatrixWorld(true);
     if (!object) return;
     // From the hand as it is now, not as it was asked for: an arm too short takes the object along.
-    const held = this.palm(side).multiply(new THREE.Matrix4().fromArray(objectInHand));
+    const held = this.palm(side).multiply(new THREE.Matrix4().fromArray(objectInHand as number[]));
     if (own) held.multiply(own);
     held.decompose(object.position, object.quaternion, V(0, 0, 0));
     object.visible = true;
@@ -191,7 +193,7 @@ export class Body {
     }
   }
 
-  /** Sebi's face, shape by shape; whatever is not named is at rest. */
+  /** A face, shape by shape (Sebi has no other way); whatever is not named is at rest. */
   face(shapes: Readonly<Record<string, number>>) {
     for (const mesh of this.faces) for (const [name, i] of Object.entries(mesh.morphTargetDictionary!)) {
       if (!CLOTH.test(name)) mesh.morphTargetInfluences![i] = shapes[name] ?? 0;

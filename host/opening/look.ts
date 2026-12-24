@@ -13,7 +13,7 @@ const TURN = [-.68, .37] as const;
 const FADE = { in: .4, out: .6 } as const;
 
 /** Ice that grows from the edges: noise in three sizes for how far, thin bright ridges for the crystals. */
-function frost(width: number, height: number) {
+export function frost(width: number, height: number) {
   let seed = 5;
   const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   const canvas = (w: number, h: number) => { const it = document.createElement('canvas'); it.width = w; it.height = h; return { it, c: it.getContext('2d', { willReadFrequently: true })! }; };
