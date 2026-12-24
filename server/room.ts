@@ -1959,12 +1959,12 @@ export class Room {
         this.stat.tape = Math.max(0, this.stat.tape - cut);
         if (!this.stat.tape) player.valve = undefined;
       } else if (target!.kind === 'door' && this.forces(player, target!.id)) {
-        if (!this.lockup!.push(roomAt(player.pose) === 'hall' ? 'hall' : 'in', this.round.elapsed)) continue;
+        if (!this.lockup!.push(roomAt(player.pose) === 'hall' ? 'hall' : 'in', this.round.elapsed, this.participants.size === 2)) continue;
         player.valve = undefined;
         this.items.unlock(LOCKUP.room);
         this.closed = this.closed.filter((id) => id !== LOCKUP.room);
-        // He straightens up first, should he stand right there.
-        this.sebi!.spare(this.lockup!.out, this.round.elapsed + LOCKUP.lookTicks);
+        // M-093: he runs off, and catches nobody for a while: not the friend at the door either.
+        this.sebi!.spare(this.living().map((s) => s.character!), this.round.elapsed + LOCKUP.awayTicks);
       } else if (target!.kind === 'door') {
         if (ticks < this.breakTicks(target!.id)) continue;
         player.valve = undefined;
