@@ -763,9 +763,9 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     const curtain = nook && CURTAINS[nook.id] ? spotRoom.get(nook.id) : undefined;
     covers?.show(nook, cover, horror ? .35 : curtain && darkRooms.includes(curtain) ? .45 : 1, more.shut);
     if (cover && nook?.id === 'bathCurtain') {
-      // Under his head, wherever he bends it.
-      const sebi = last?.sebi, at = sebiModel?.headPoint(headAt) ?? headAt.copy(npc.group.position).setY(1.62);
-      covers?.beyond(sebi && !sebi.away && !sebi.ceiling && npcRoom === 'bath' ? { x: at.x, z: at.z, tall: at.y + .19 } : undefined, fromNook(nook, nook.side, nook.out), nook.turn);
+      // Between his feet and his head: in act 3 he bends far forward.
+      const sebi = last?.sebi, feet = npc.group.position, at = sebiModel?.headPoint(headAt) ?? headAt.copy(feet).setY(1.62);
+      covers?.beyond(sebi && !sebi.away && !sebi.ceiling && npcRoom === 'bath' ? { x: (at.x + feet.x) / 2, z: (at.z + feet.z) / 2, tall: Math.max(1.45, at.y + .19) } : undefined, fromNook(nook, nook.side, nook.out), nook.turn);
     }
   }
   /** Phones: the red room is only drawn for an eye that is inside it. */
