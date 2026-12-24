@@ -24,11 +24,12 @@ import { MODES, modeById, type Mode } from '../shared/modes.ts';
 import { digitSpot } from '../shared/level/digits.ts';
 import { canSit, maySit, PC_SEAT, SEAT, seatById, standUp, type Seat } from '../shared/level/seats.ts';
 import { allTargets, BLEED_ROOM, buildPoint, canChain, containerById, containers, FINDS, fits, fusePoint, placeOf, TRAP_ROOM, type BuildId, type ItemKind } from '../shared/level/items.ts';
-import { CHARACTERS, CHATTER, CHECK, degreeTicksFor, GHOST, HABIT, HEAT, HZ, ITEMS, LOADING_MS, LOCKUP, LURE, NOTEBOOK, PUZZLE, REDROOM, RESERVE_MS, RUN, SEARCH, SLAP, SNATCH, LAST, STAIRS, STARS, WALK_SPEED, type Character } from '../shared/constants.ts';
+import { CHARACTERS, CHATTER, CHECK, degreeTicksFor, GHOST, HABIT, HEAT, HIDE, HZ, ITEMS, LOADING_MS, LOCKUP, LURE, NOTEBOOK, PUZZLE, REDROOM, RESERVE_MS, RUN, SEARCH, SLAP, SNATCH, LAST, STAIRS, STARS, WALK_SPEED, type Character } from '../shared/constants.ts';
 import { frontDoor, CLOTHES_FROM, DOOR_ROOMS, doors, FRONT_OPEN, furniture, heaters, inRed, LANDING, landmarks, mountPoint, NO_DOORS, onStairs, RED, roomAt, rooms, spawns, stairPoints, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { inSweep, openLeaves, SWING_MS } from '../shared/level/swing.ts';
 import { approach, blocked, canHide, freeNear, distanceTo, doorsInReach, exitSpot, fixturesInReach, move, nearby, pieceRoom, pastBalcony, RADIUS, stepAside, targetsInView, throughWall,
   windowInReach, type Scene } from '../shared/level/motion.ts';
+import { holders, placeShut } from '../shared/level/places.ts';
 import { clues, drawClues, redPoints } from '../shared/level/red.ts';
 import { ANOMALIES, atHome, floorOf, GRANNY, HOME, PADLOCK, SEARCHED, SOFA, TOP, type Anomaly, type Floor } from '../shared/level/stairs.ts';
 import type { AdviceView, GhostAction, Intent, JoinResult, LectureView, MistakeView, PageView, PcView, Player, RecapView, RedState, Result, SebiState, SlapView, Snapshot, StairsView, UseKind, UseRequest } from '../shared/protocol.ts';
@@ -193,6 +194,9 @@ export class Room {
   private tvBy?: Character;
   /** Catches per player (the ear or the cap's sweater), ghosts in the order they fell, every lecture's result. */
   private catches = new Map<Character, number>();
+  /** M-074: the hiding places with somebody in them, and until which tick each emptied one rests. */
+  private full = new Set<string>();
+  private rests: Record<string, number> = {};
   private ghosts: Character[] = [];
   /** M-058: the slaps that are playing. */
   private slaps: SlapView[] = [];
@@ -450,6 +454,7 @@ export class Room {
     this.lectureLog = [];
     this.slaps = [];
     this.climb = undefined;
+    this.freshPlaces();
     this.scares = new Scares(this.scares);
     this.chatter = new Chatter();
     this.startled = 0;
@@ -629,8 +634,28 @@ export class Room {
       return;
     }
     // On the climb the thermostat's carrier may hide too (a solo player always carries it).
-    if (!player.hidden && (!player.carrying || this.climb && player.carrying === 'thermostat') && canHide(player.pose, spot)) player.hidden = spot;
+    if (player.hidden || player.carrying && !(this.climb && player.carrying === 'thermostat') || !canHide(player.pose, spot)) return;
+    this.resting();
+    if (this.placeShut(spot)) return;
+    player.hidden = spot;
+    this.resting();
   }
+
+  /** M-074: why nobody can go into `spot` now. */
+  placeShut(spot: string) {
+    return placeShut(spot, this.hiders(), this.rests, this.round.elapsed);
+  }
+  private hiders() { return [...this.sessions.values()].map((s) => ({ character: s.character, hidden: s.hidden, ghost: s.ghost, connected: !!s.socket })); }
+  /** A place that has just emptied rests, however its player left: out by themselves, found, a ghost, gone. Every tick, and around
+   *  every way in: two messages can come between two ticks. */
+  private resting() {
+    const now = this.round.elapsed, players = this.hiders(), full = new Set(players.flatMap((p) => p.hidden && holders(players, p.hidden).length ? [p.hidden] : []));
+    for (const spot of this.full) if (!full.has(spot)) this.rests[spot] = now + HIDE.restTicks;
+    for (const spot in this.rests) if (this.rests[spot] <= now) delete this.rests[spot];
+    this.full = full;
+  }
+  /** A new round, a new floor: every place is free. */
+  private freshPlaces() { this.full = new Set(); this.rests = {}; }
 
   /** `id`: which door, when several are in reach (the USE target); defaults to the nearest. */
   /** `aimed`: use() already checked that this target is in front of the player. */
@@ -1087,6 +1112,7 @@ export class Room {
     // After the reset: the creak of a forced red door is heard on his next tick.
     this.leaving(held.character);
     this.breath();
+    this.resting();
     const released = this.sebi?.takeReleased() ?? [];
     for (const character of this.sebi?.takeCaught() ?? []) {
       this.catches.set(character, (this.catches.get(character) ?? 0) + 1);
@@ -1444,6 +1470,7 @@ export class Room {
       s.pose = { ...spots[n++ % spots.length], yaw: 0 };
       s.hidden = s.seat = s.input = s.valve = s.exiting = s.slipped = s.checked = undefined;
     }
+    this.freshPlaces();
     if (this.searching) this.sebi?.patrol(floor, this.solo);
     else this.sebi?.follow(this.followTicks);
     const theme = floorOf(floor)?.id;
@@ -2307,7 +2334,7 @@ export class Room {
         ...(this.stat.tape ? { tape: this.stat.tape / HEAT.untapeTicks } : {}), ...(this.stat.carried ? { carried: true } : {}),
         ...(this.stat.shown && this.stat.shown > this.round.elapsed ? { shown: this.stat.shown } : {}) } },
       phase: this.phase, ...(this.calm ? { calm: true } : {}), ...(this.scares.on ? {} : { noScares: true }), ...(this.mode ? { mode: { id: this.mode.id, min: this.mode.min, max: this.mode.max } } : {}),
-      tick: this.round.elapsed, players, closed: [...this.closed], ...(this.slam ? { slam: this.slam } : {}), dark: [...this.dark],
+      tick: this.round.elapsed, players, ...(this.phase === 'playing' && Object.keys(this.rests).length ? { rests: { ...this.rests } } : {}), closed: [...this.closed], ...(this.slam ? { slam: this.slam } : {}), dark: [...this.dark],
       windows: [...this.windows], clothes: this.clothes.map(({ id, x, z }) => ({ id, x, z })), water: [...this.water.keys()],
       knock: this.knock,
       ...(this.climb && this.phase === 'playing' ? { stairs: this.stairsView() } : {}), ...(this.round.extra ? { extra: this.round.extra } : {}),

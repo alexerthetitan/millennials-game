@@ -22,7 +22,7 @@ export const GRANNY = {
   id: 'bunica:chair', ...CHAIR, yaw: Math.atan2(look.x, look.z), reach: REACH, box: { x: 10.23, z: 2.63, w: .84, d: .84 },
   stand: { x: CHAIR.x + look.x / far * REACH, z: CHAIR.z + look.z / far * REACH },
   /** Turned between her and the door: the picture is seen on the way in too. `y`: the top of its stand. */
-  set: { id: 'bunica:tv', ...SET, yaw: Math.atan2(.5, .86), y: .5, box: { x: 8.93, z: 1.88, w: .54, d: .54 } },
+  set: { id: 'bunica:tv', ...SET, yaw: Math.atan2(.5, .86), y: .5, box: { x: 8.82, z: 1.82, w: .76, d: .66 } },
   /** In front of the living room's door, facing it: her left hand reaches the leaf by its handle. */
   post: { x: 8, z: 3.98, yaw: 0 },
 } as const;

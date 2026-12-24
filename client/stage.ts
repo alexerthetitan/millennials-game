@@ -10,7 +10,8 @@ import { createWorld } from '../shared/world.ts';
 import { noGpu } from './graphics.ts';
 import { createPeopleOutline, PEOPLE_LAYER } from './outline.ts';
 
-export const createCamera = () => new PerspectiveCamera(66, 1, .035, 24);
+export const NEAR = .035;
+export const createCamera = () => new PerspectiveCamera(66, 1, NEAR, 24);
 /** The drawing's pixels for each of the page's. */
 export const fullRatio = () => Math.min(1.5, devicePixelRatio);
 

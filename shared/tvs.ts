@@ -2,6 +2,7 @@
 // living-room TV on the TV unit (on = the remote's lure). M-032b: Xer's five clips one after another, each TV from its own
 // place in the list; in act 3 the horror montage, looped, with its sound on the host page only (from one TV). A video decodes only while its TV is on and was drawn in the last moment (frustum and
 // room visibility decide that: three skips the mesh, so onBeforeRender does not run and the video pauses).
+import { floorOf } from './level/stairs.ts';
 import { frozen } from './pause.ts';
 import * as THREE from 'three';
 import type { Snapshot } from './protocol.ts';
@@ -145,11 +146,13 @@ export function createTvs(sound = false) {
   function update(state: Snapshot, horror: boolean) {
     const now = performance.now();
     const tv = state.phase === 'playing' ? state.items?.tv : undefined;
+    // M-087: the flat one is not there on the Proprietara's floor.
+    const flat = !!tv?.living && !(state.stairs && floorOf(state.stairs.floor)?.id === 'bunica');
     // M-039: a video has its own volume, past the game's master: silent on Adiță's last landing, until he sleeps.
     const loud = sound && horror && !(state.stairs?.lift && !state.stairs.lift.open);
     // One of the two has the montage's sound, so it does not double.
-    drive(living, !!tv?.living, horror, loud, now);
-    drive(sebi, !!tv?.sebi, horror, loud && !tv?.living, now);
+    drive(living, flat, horror, loud, now);
+    drive(sebi, !!tv?.sebi, horror, loud && !flat, now);
   }
 
   /** The round is over and nothing calls update() again: both off (their sound goes past the game's master). */

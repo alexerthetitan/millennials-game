@@ -32,6 +32,9 @@ export const PICTURE = {
   gore: { files: [new URL('../stairwell/gore.webp', import.meta.url).href, new URL('../stairwell/gore_phone.webp', import.meta.url).href], plain: '#2a0806', wide: 1, high: 1 },
   goreBumps: { files: [new URL('../stairwell/gore_bumps.webp', import.meta.url).href, new URL('../stairwell/gore_wet_phone.webp', import.meta.url).href], plain: '#8080c0', wide: 1, high: 1, data: true },
   goreRough: { files: [new URL('../stairwell/gore_rough.webp', import.meta.url).href, ''], plain: '#808080', wide: 1, high: 1, data: true },
+  // M-087, the Proprietara's things: cloth, lace, woods and the television's panel; the glass of her fish (tools/parlour).
+  parlour: { files: [new URL('../stairwell/parlour.webp', import.meta.url).href, new URL('../stairwell/parlour_phone.webp', import.meta.url).href], plain: '#6b4327', wide: 1, high: 1 },
+  fish: { files: [new URL('../stairwell/glass_fish.webp', import.meta.url).href, new URL('../stairwell/glass_fish_phone.webp', import.meta.url).href], plain: '#7f86b8', wide: 1, high: 1 },
   grime: { files: [new URL('../stairwell/grime_atlas.webp', import.meta.url).href, new URL('../stairwell/grime_atlas_phone.webp', import.meta.url).href], plain: 'transparent', wide: 1, high: 1 },
 } as const satisfies Record<string, Picture>;
 export type PictureId = keyof typeof PICTURE;

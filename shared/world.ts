@@ -21,6 +21,9 @@ import type { Double } from './sebi/double.ts';
 import { createKeyLight } from './level/keylight.ts';
 import { createHeaters } from './heaters.ts';
 import { createProps } from './props.ts';
+import { createCovers, type Covers } from './covers.ts';
+import { nookOf, type Nook } from './level/hiding.ts';
+import { createWardrobes, type Wardrobes } from './wardrobes.ts';
 import { createPile, HEAP_DIM } from './clothes/pile.ts';
 import { loadClothes } from './clothes/models.ts';
 import { createTvs } from './tvs.ts';
@@ -332,6 +335,9 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   scene.add(heat.group);
   const props = createProps(files);
   scene.add(props.group);
+  // M-074: the doors of the hiding places, and what is close around the own phone's eye in one.
+  let wardrobes: Wardrobes | undefined, den: { id?: string; calm?: boolean; shut?: boolean } | undefined;
+  let covers: Covers | undefined, inside: string | undefined;
   // M-027 step 6: the TVs in the flat play a muted loop while on and in view.
   const tvs = createTvs(security);
   scene.add(tvs.group);
@@ -378,6 +384,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     props.attach(loaded);
     // After the red copy and the stairwell (they take Sebi's and the front door's leaf as modelled).
     swings = createDoors(loaded.leaves, loaded.root);
+    wardrobes = createWardrobes(loaded.root);
+    if (!security && !covers) scene.add((covers = createCovers()).group);
     lamp.caster(red.thermostat);
     lamp.locate(loaded.root);
     // The red room is a copy of Sebi's: it receives too, or its materials would need a second pipeline at the flip.
@@ -473,6 +481,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       }
     }
     swings.update(state, roundNow());
+    wardrobes?.update(state, roundNow(), den, security ? undefined : me);
+    if (inside) wardrobes?.inside(inside);
     dimCloth?.color.setScalar(HEAP_DIM[security ? 'tv' : 'phone'][state.act === 3 ? 'horror' : 'off']);
     heaps.forEach((heap, i) => {
       const at = state.clothes[i], room = pileRooms[i] = at && roomAt(at);
@@ -617,6 +627,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     tvs.prepare();
     pc.prepare();
     props.group.traverse((o) => { o.visible = true; });
+    wardrobes?.prepare();
+    covers?.prepare();
     // M-043: with the real and the wrong look of every object.
     if (red) { red.holder.traverse((node) => { node.visible = true; }); red.thermostat.visible = true; }
     stairs?.prepare();
@@ -737,6 +749,13 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     swings.show(seen);
     stairs?.show(seen, out || id === 'hall', fine);
   }
+  /** M-074: the own phone's hiding place (client/hideaway.ts): `cover` 0…1 is how much is drawn around the eye, `shut`: the crack is slammed. */
+  function hide(nook: Nook | undefined, cover = 0, more: { spot?: string; calm?: boolean; shut?: boolean } = {}) {
+    inside = cover && nook?.kind === 'doors' ? nook.id : undefined;
+    den = { id: more.spot, calm: more.calm, shut: more.shut };
+    wardrobes?.inside(inside);
+    covers?.show(nook, cover, horror ? .35 : 1, more.shut);
+  }
   /** Phones: the red room is only drawn for an eye that is inside it. */
   function view(eye: { x: number; z: number }, yaw?: number, pitch?: number) {
     eyePose = yaw === undefined ? undefined : { x: eye.x, z: eye.z, yaw, pitch };
@@ -810,6 +829,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     for (const [room, nodes] of flat.byRoom) for (const node of nodes) node.visible = living.has(room);
     for (const id of swings.ids) swings.set(id, 0);
     swings.show(living);
+    wardrobes?.still();
     tvs.stop();
     flat.setWindows([], true);
     outside(scene.background as THREE.Color, true);
@@ -965,7 +985,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     useSlaps() { slaps = SLAP.on; }, slapReady: slapClips.ready,
     /** M-061: and those of Sebi's; `failed`: they are not coming. */
     useCatches(failed: () => void) { if (CATCH_SLAP.on) noCatch = failed; },
-    scene, update, showRoom, strike, attach, prepare, undress() { stairs?.bare(); }, dispose, setSpectator, view, setSkyGain, get model() { return model; },
+    scene, hide, nook: (id: string) => wardrobes?.nook(id) ?? nookOf(id), update, showRoom, strike, attach, prepare, undress() { stairs?.bare(); }, dispose, setSpectator, view, setSkyGain, get model() { return model; },
     useAdita, useGranny, warm, get redShapes() { return red?.shapes; }, get stairShapes() { return stairs?.shapes; }, get plush() { return stairs?.plush; }, useSebi, get sebi() { return sebiModel; }, usePlayers, useClothes,
     /** M-038: a player's model came in (perhaps after prepare(), on a slow connection). */
     set onModel(f: (who: Character, group: THREE.Group) => void) { onModel = f; },

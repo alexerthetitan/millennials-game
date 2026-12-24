@@ -132,6 +132,7 @@ export interface SebiRig {
   light: Standing;
   /** Between his hands, in world space (where a carried thing sits). */
   holdPoint(out: THREE.Vector3): THREE.Vector3 | undefined;
+  headPoint(out: THREE.Vector3): THREE.Vector3 | undefined;
   update(dt: number, look: SebiLook, now: number): void;
   /** A line starts at `start` (performance.now() ms); `duration` seconds for a line with no cues. */
   say(id: string, variant: 'normal' | 'horror', start: number, duration?: number): void;
@@ -350,6 +351,8 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   let unhook: (() => void) | undefined;
   const rig: SebiRig = {
     root, light,
+    /** M-074: his head, world space. */
+    headPoint: (out: THREE.Vector3) => bones.Head?.getWorldPosition(out),
     holdPoint(out) {
       return betweenHands(bones, out);
     },

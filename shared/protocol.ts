@@ -164,6 +164,8 @@ export interface Snapshot {
   allOut?: boolean;
   tick: number;
   players: Player[];
+  /** M-074: the tick at which each resting hiding place is free again. Who is in one: `players[].hidden`. */
+  rests?: Record<string, number>;
   participants?: Character[];
   sebi?: SebiSnapshot;
   closed: string[];

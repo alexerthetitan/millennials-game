@@ -151,7 +151,8 @@ export const EJECT = {
 /** M-073: Marică's PC: hints a round, for the whole team. */
 export const PC = { hints: 3 } as const;
 /** Hiding under beds and in wardrobes: reach from the furniture edge. Sebi never sees a hidden player. */
-export const HIDE = { reach: .7 } as const;
+/** M-074: one player per hiding place (`redFits` in each of the red room's two); once it is empty, nobody gets in for `restTicks`. */
+export const HIDE = { reach: .7, restTicks: 20 * HZ, redFits: 2 } as const;
 
 /** The red room (§7): `need` of the five differences crack the ice. Sebi looks in every `checkTicks`, sooner by
  *  `checkStep` per crack. Leaving before the ice is broken: hold USE on the door for `exitTicks` (it creaks).

@@ -25,9 +25,9 @@ export function announce(state: Snapshot): Announcement | undefined {
     return now < done + SEARCH.noteTicks ? { key: 'note' + done, big: '„' + stairwell.notes[theme] + '”', small: '— ' + stairwell.noteBy }
       : { key: 'on' + done, big: stairwell.notHere, small: stairwell.goOn };
   }
-  // What waits on this floor, once, as they walk in. A lecture comes first.
+  // What waits on this floor, once, as they walk in, on its own: the goal is in the corner. A lecture comes first.
   const hello = stairs.floor === TOP ? stairwell.hello.top : theme && stairwell.hello[theme];
-  if (hello && playing(stairs) && now < stairs.hello! + PUZZLE.helloTicks && !state.players.some((p) => p.held === 'lecture')) return { key: 'hello' + stairs.hello, big: hello, small: stairwell.goal };
+  if (hello && playing(stairs) && now < stairs.hello! + PUZZLE.helloTicks && !state.players.some((p) => p.held === 'lecture')) return { key: 'hello' + stairs.hello, big: hello };
   if (puzzle?.kind === 'rainbow' && puzzle.phase === 'call') {
     const { css, path } = COLOURS[puzzle.call!];
     return { key: 'call' + puzzle.since, big: colourName(puzzle.call!), css, path };

@@ -9,7 +9,7 @@ import type { Floor } from '../level/stairs.ts';
 import { PICTURE, STAINS, type PictureId, type StainId } from './pictures.ts';
 import { GORE } from './gore-data.ts';
 import { build, type Part } from './shapes.ts';
-import { cling, inLight, lit, tiled, type Patch, type V } from './surface.ts';
+import { cling, inLight, lit, outside, tiled, type Patch, type V } from './surface.ts';
 
 /** The climb's floors, and M-033: the flat itself in act 3, and the red room (in Sebi's room's coordinates). */
 export type Theme = Floor['id'] | 'home' | 'red';
@@ -102,6 +102,17 @@ export function createDresser(model: ApartmentModel, texture: (id: PictureId) =>
       paper(room: RoomId, names: RegExp, picture: PictureId, skin: Skin = {}, scale = 1, from?: Lamp) {
         const { wide, high } = PICTURE[picture];
         swap(room, names, { picture, ...skin }, (mesh) => tiled(mesh, wide * scale, high * scale), from);
+      },
+      /** What of Sebi's things called `names` has its middle in one of `boxes` is not there (M-087: parts of merged meshes). */
+      without(room: RoomId, names: RegExp, boxes: readonly { box: THREE.Box3; mesh?: RegExp }[]) {
+        for (const from of on(room, names)) {
+          const mine = boxes.filter((b) => !b.mesh || b.mesh.test(from.name)).map((b) => b.box), rest = mine.length ? outside(from, mine) : undefined;
+          if (!rest) continue;
+          // In the thing's own material: nothing new to light.
+          const mesh = rest.index!.count ? new THREE.Mesh(keep(rest), from.material) : undefined;
+          if (mesh) { mesh.matrixAutoUpdate = false; mesh.visible = false; from.add(mesh); }
+          swaps.push({ theme, from, mesh });
+        }
       },
       gone(room: RoomId, names: RegExp) { for (const from of on(room, names)) swaps.push({ theme, from }); },
       /** A picture on the surfaces called `names`, in their light. 'own': more of what is there. */
