@@ -13,6 +13,9 @@ let house: GainNode | undefined;
 /** M-098: before the master: all but the music. Shut on the TV page during an online round. */
 let room: GainNode | undefined;
 let apart = false;
+/** M-114: the last one, for everything that is heard: the player's own sound switch. */
+let exit: GainNode | undefined;
+let muted = false;
 /** The master's level. */
 export const MASTER = .9;
 
@@ -22,7 +25,9 @@ export function audio() {
     master = context.createGain();
     master.gain.value = MASTER;
     house = context.createGain();
-    master.connect(house).connect(context.destination);
+    exit = new GainNode(context, { gain: muted ? 0 : 1 });
+    exit.connect(context.destination);
+    master.connect(house).connect(exit);
     room = new GainNode(context, { gain: apart ? 0 : 1 });
     room.connect(master);
     // iPhones: play with the ringer switch on silent too (Safari 16.4+; ignored elsewhere).
@@ -36,7 +41,12 @@ export function audio() {
     addEventListener('pageshow', resume);
     if (frozen()) void context.suspend().catch(() => {}); else resume();
   }
-  return { context, out: room!, music: master! };
+  return { context, out: room!, music: master!, /** Past the master and every silence. */ exit: exit! };
+}
+/** M-114: this page's sound off, or on again. What plays goes on unheard. */
+export function setMuted(on: boolean) {
+  muted = on;
+  if (context) glide(exit!.gain, on ? 0 : 1, .03, context.currentTime);
 }
 /** M-098: friends far apart hear their own pages; the TV page, over a screen share or on the same laptop, would say all of it
  *  again. On: this page plays only its music (and what a video says for itself). */

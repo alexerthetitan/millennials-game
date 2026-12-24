@@ -1,7 +1,7 @@
 // M-037: the win scene's sound, mixed like the video's (levels, times and ducking are the approved mix), as a whole at
 // the TV's voice level (MIX.film). Everything is put on the audio clock at once; stop() silences all of it at once.
 import type { Character } from '../../shared/constants.ts';
-import { audio, hush, MIX, silence } from '../../shared/sound.ts';
+import { audio, hush, isOnlyMusic, MIX, silence } from '../../shared/sound.ts';
 import { voiceUrl } from '../../shared/voice.ts';
 import { exits, footfalls } from './leave.ts';
 import { AFTER, CREDITS_AT, CREDITS_SONG, END_SONG, KNEES_AT, LEAVING_SONG, levelAt, LIGHTS_AT, LINES_AT, SHOTS, SONG } from './timeline.ts';
@@ -134,10 +134,10 @@ function play(from: number, after?: Afterwards): () => void {
         gain.connect(out);
         say(id as Line, wake + at, gain);
       }
-      if (spared || hit < from) return;
+      if (spared || hit < from || isOnlyMusic()) return;
       // Straight to the speakers, past the master and the silence: the loudest sound of the scene. Never level it.
       silence(zero + hit - SILENCE - .02, zero + hit + WAKE.hit.seconds);
-      say('hit', hit, ctx.destination);
+      say('hit', hit, audio().exit);
     }
     // The horror's low hum, the four sad notes, and the chord as they find Adiță.
     const tone = (frequency: number, at: number, seconds: number, peak: number) => {

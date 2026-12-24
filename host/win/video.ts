@@ -1,7 +1,16 @@
-// M-037: the win cutscene and credits as a video, for a win the 3D scene cannot play. Fetched whole during the round
+// M-037: the win cutscene, credits and (M-114) Adiță after them as a video, for a win the 3D scene cannot play. Fetched whole during the round
 // (a blob: it seeks at once and never buffers). M-076: the opening scene's video (host/opening/) is another one of these.
-import { MIX } from '../../shared/sound.ts';
+import { isOnlyMusic, MIX } from '../../shared/sound.ts';
 import { skipTo } from './timeline.ts';
+
+export interface PlayOptions {
+  /** M-114: it moves from `t` on: it began, or somebody skipped. */
+  onAt?: (t: number) => void;
+  /** Where the clock goes on from by itself. */
+  next?: (t: number) => number;
+  /** About 20 times a second. */
+  onTime?: (t: number) => void;
+}
 
 /** A film that is not moving for this long has failed. */
 const STALL_MS = 3000;
@@ -28,13 +37,16 @@ export function createVideo(name: string, file: string, skipTo: (t: number) => n
   }
   /** Play the video in `panel` from `from`. `onEnd` once at its end or after the last skip; `onFail(t)` once if it
    *  cannot play. Neither runs after stop(). */
-  function play(panel: HTMLElement, from: number, onEnd: () => void, onFail: (t: number) => void): Playing {
+  function play(panel: HTMLElement, from: number, onEnd: () => void, onFail: (t: number) => void, { onAt, next, onTime }: PlayOptions = {}): Playing {
     const video = document.createElement('video');
     video.playsInline = true;
     video.preload = 'auto';
     // The TV's voice level: his lines in the video are as loud as in the round.
     video.volume = MIX.film;
-    video.src = url!;
+    // M-098: an online round's TV page: the players hear it on their own pages.
+    video.muted = isOnlyMusic();
+    // M-114: not here yet: played as it comes.
+    video.src = url ?? file;
     if (from > 0) video.currentTime = from;
     let active = true;
     let seen = -1, movedAt = performance.now();
@@ -42,7 +54,10 @@ export function createVideo(name: string, file: string, skipTo: (t: number) => n
       if (video.currentTime !== seen) { seen = video.currentTime; movedAt = performance.now(); }
       // A hidden page may pause its timers and its video: not a failure.
       else if (!document.hidden && performance.now() - movedAt > STALL_MS) fail('it does not move');
-    }, 500);
+      const t = video.currentTime, to = next?.(t) ?? t;
+      if (to !== t && !video.seeking) video.currentTime = to;
+      onTime?.(to);
+    }, 50);
     function stop() {
       if (!active) return;
       active = false;
@@ -64,6 +79,7 @@ export function createVideo(name: string, file: string, skipTo: (t: number) => n
       stop();
       onEnd();
     }
+    video.addEventListener('playing', () => { if (active) onAt?.(video.currentTime); });
     video.addEventListener('ended', end);
     video.addEventListener('error', () => fail(video.error?.message));
     panel.append(video);
@@ -76,7 +92,7 @@ export function createVideo(name: string, file: string, skipTo: (t: number) => n
     return {
       skip() {
         // A key or a click: the sound is allowed from here on.
-        video.muted = false;
+        video.muted = isOnlyMusic();
         const to = skipTo(video.currentTime);
         if (to === undefined) end();
         else { video.currentTime = to; movedAt = performance.now(); }
@@ -88,5 +104,5 @@ export function createVideo(name: string, file: string, skipTo: (t: number) => n
   return { prefetch, ready: () => !!url, play, drop() { if (url) URL.revokeObjectURL(url); url = undefined; loading = undefined; wish++; } };
 }
 
-const win = createVideo('win', new URL('./win-cutscene.mp4', import.meta.url).href, skipTo);
+const win = createVideo('win', new URL('./win-cutscene.mp4', import.meta.url).href, (t) => skipTo(t, true));
 export const prefetchVideo = win.prefetch, videoReady = win.ready, playVideo = win.play;

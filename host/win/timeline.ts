@@ -20,6 +20,8 @@ export const KNEES_AT = 14.72;
  *  the scares switched off it cuts from here to `black`; `words`: "The End". */
 export const AFTER = { cut: 2, title: [1.85, 2], slide: [2.6, 3.4], scroll: [3.4, 24], away: [25.2, 25.9], wake: 26.5,
   spared: 42.5, black: 50.5, words: 51, end: 54.7 } as const;
+/** M-114: when he starts to wake up, in the whole scene; the fallback video has all of it, to the end. */
+export const WAKE_AT = CREDITS_AT + AFTER.wake;
 /** His face: seconds after CREDITS_AT. */
 export const SCARE_AT = { from: AFTER.wake + WAKE.scare[0] / WAKE.fps, to: AFTER.wake + WAKE.scare[1] / WAKE.fps } as const;
 /** The switch against flashing lights: his face comes out of the black in this many seconds. */
@@ -36,7 +38,8 @@ export function spare(t: number) {
 /** Where a skip at `t` lands: the credits, then Adiță waking up (if he `wakes`), then nothing left to see (the recap). */
 export function skipTo(t: number, wakes = false): number | undefined {
   if (t < CREDITS_AT) return CREDITS_AT;
-  return wakes && t < CREDITS_AT + AFTER.wake ? CREDITS_AT + AFTER.wake : undefined;
+  // A video lands a hair before the time it was sent to.
+  return wakes && t < WAKE_AT - .05 ? WAKE_AT : undefined;
 }
 
 /** Best first: the 3D scene, the video of it, the old drawn film (always there). A win never waits for the first two. */
@@ -44,10 +47,9 @@ export type Ending = 'scene' | 'video' | 'drawn';
 export function pickEnding(ready: { scene: boolean; video: boolean }): Ending {
   return ready.scene ? 'scene' : ready.video ? 'video' : 'drawn';
 }
-/** What takes over when `ending` breaks at `t`: the next best one, or nothing during the credits (the recap opens). */
+/** What takes over when `ending` breaks at `t`: the video, with everything after the credits too (M-114); without one the drawn film,
+ *  or nothing during the credits (the recap opens). */
 export function afterFailure(ending: Ending, t: number, video: boolean): Ending | undefined {
-  // The video has nothing after the credits.
-  if (t >= CREDITS_AT + AFTER.wake) return undefined;
   // `video`: it is there to play. One that has just failed is not tried again.
   if (ending === 'scene' && video) return 'video';
   return t < CREDITS_AT ? 'drawn' : undefined;

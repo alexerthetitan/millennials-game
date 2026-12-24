@@ -1,0 +1,58 @@
+// M-114: the films at the end of a round are on every screen, by one clock.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { createFilmClock, FILM_LATE_MS, FILM_SECONDS, FILM_WAIT_MS } from '../shared/film.ts';
+import { sceneSeconds } from '../host/win/timeline.ts';
+import { Room } from '../server/room.ts';
+
+test('the TV says where its film is, and everybody goes by that', () => {
+  let now = 1000;
+  const film = createFilmClock('won', () => now);
+  assert.deepEqual(film.view(), { film: { take: 0 } }, 'not begun');
+  now += 400;
+  assert.ok(film.step('tv', { at: 0 }));
+  now += 2000;
+  assert.deepEqual(film.view(), { film: { take: 1, at: 2000 } });
+  assert.ok(film.step('tv', { at: 26.4 }), 'a skip');
+  assert.equal(film.view().film!.take, 2);
+  assert.equal(film.view().film!.at, 26400);
+  assert.equal(film.step('another', { at: 3 }), false, 'the first TV has it');
+  assert.ok(film.step('tv', 'over'));
+  assert.deepEqual(film.view(), {});
+  assert.equal(film.step('tv', { at: 1 }), false);
+});
+
+test('with no TV to be seen the pages begin by themselves, and a late TV sends nobody back', () => {
+  let now = 0;
+  const film = createFilmClock('lost', () => now);
+  now = FILM_WAIT_MS + 1000;
+  assert.equal(film.view().film!.at, 1000);
+  now = FILM_LATE_MS + 1;
+  assert.equal(film.step('tv', { at: 0 }), false);
+  now = FILM_WAIT_MS + FILM_SECONDS.lost * 1000;
+  assert.deepEqual(film.view(), {}, 'over by itself');
+});
+
+test('what a page makes up is not taken', () => {
+  const film = createFilmClock('lost', () => 0);
+  for (const step of [undefined, null, 'x', {}, { at: '1' }, { at: -1 }, { at: 1e9 }, { at: NaN }]) assert.equal(film.step('tv', step), false);
+  assert.ok(film.step('tv', { at: 0, visit: 'nonsense' }));
+  assert.equal(film.view().film!.visit, undefined);
+  assert.ok(film.step('tv', { at: 1, visit: 'low' }));
+  assert.equal(film.view().film!.visit, 'low');
+});
+
+test('the win film is the whole scene, Adiță included', () => {
+  assert.ok(Math.abs(FILM_SECONDS.won - sceneSeconds(true)) < .01);
+});
+
+test('the room has a film only on the result screen', () => {
+  const room = new Room('FILM') as any;
+  assert.equal(room.filmed('tv', { at: 0 }), false);
+  room.phase = 'won';
+  room.lastWord();
+  assert.ok(room.filmed('tv', { at: 0 }));
+  assert.ok(room.snapshot().film);
+  room.setPhase('lobby');
+  assert.equal(room.snapshot().film, undefined);
+});

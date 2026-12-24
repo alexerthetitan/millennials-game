@@ -127,6 +127,7 @@ export function bind(io: Hub, room: Room, url: string, qr: string,
       peer.on('calm', (on) => { room.calm = on === true; publish(); });
       peer.on('minutes', (minutes) => { if (room.lasts(minutes)) publish(); });
       peer.on('opening', (step) => { if (room.opened(peer.id, step)) publish(); });
+      peer.on('film', (step) => { if (room.filmed(peer.id, step)) publish(); });
       // M-030 step 11: the mode screen makes the room; the lobby (code, QR) comes with it.
       peer.on('mode', (id, reply) => {
         if (typeof reply !== 'function') return;

@@ -19,6 +19,7 @@ import { Plushes } from './plush.ts';
 import { hitAt, LIFT, LIFT_CLEAR, offWay, placeOn, standStill, type LiftView } from '../shared/adita/story.ts';
 import { castOf, snatching } from '../shared/snatch/story.ts';
 import { lineSeconds } from '../shared/voice-lines.ts';
+import { createFilmClock } from '../shared/film.ts';
 import { OPENING_SPARE_MS, openingPlan } from '../shared/opening.ts';
 import { itemHints } from '../shared/strings.ro.ts';
 import { actTicks, type ActKind } from '../shared/players/acts.ts';
@@ -238,7 +239,10 @@ export class Room {
   /** The seats wait for their players: the loading screen, and the opening scene after it. */
   private get loading() { return this.phase === 'loading' || this.phase === 'intro'; }
 
+  /** M-114: the winning or losing film of the round that has just ended. */
+  private film?: ReturnType<typeof createFilmClock>;
   private setPhase(next: Snapshot['phase']) {
+    this.film = undefined;
     const was = this.waiting;
     this.phase = next;
     if (this.waiting && !was) {
@@ -489,7 +493,7 @@ export class Room {
   }
   /** For the snapshot: who is in it (from the loading screen on, for the TV to prepare it) and how long it has played, ms. */
   private openingView() {
-    if (this.phase === 'loading' && this.opens) return { opening: { cast: this.cast() } };
+    if (['lobby', 'select', 'loading'].includes(this.phase) && this.opens) return { opening: { cast: this.cast() } };
     if (this.phase !== 'intro' || !this.opening) return {};
     const { cast, since } = this.opening;
     return { opening: { cast, ...(since === undefined ? {} : { at: this.now() - since }) } };
@@ -1316,6 +1320,7 @@ export class Room {
     });
   }
   private lastWord() {
+    if (this.phase === 'won' || this.phase === 'lost') this.film = createFilmClock(this.phase, this.now);
     this.outro = this.chatter.outro(this.phase === 'won', [...this.sessions.values()].filter((s) => s.character && s.socket && this.participants.has(s.character))
       .map((s) => ({ who: s.character!, ghost: !!s.ghost })));
   }
@@ -1540,6 +1545,8 @@ export class Room {
   /** M-061: a screen could not load Sebi's slap. */
   slapless() { if (this.sebi) this.sebi.slapless = true; }
 
+  /** M-114: a TV says where its film is. True when it is news. */
+  filmed(tv: string, step: unknown) { return this.film?.step(tv, step) ?? false; }
   /** M-045: the TV's scene after the credits has just scared them. */
   scaredAfter() {
     if (this.phase !== 'won' || this.scares.hits.some(({ id }) => id === 'adita-post')) return;
@@ -2464,7 +2471,7 @@ export class Room {
       heat: { open: [...this.open], degreeSeconds: this.round.degreeTicks / HZ, thermostat: { room: this.stat.room, on: this.stat.on,
         ...(this.stat.tape ? { tape: this.stat.tape / HEAT.untapeTicks } : {}), ...(this.stat.carried ? { carried: true } : {}),
         ...(this.stat.shown && this.stat.shown > this.round.elapsed ? { shown: this.stat.shown } : {}) } },
-      phase: this.phase, ...this.openingView(), ...(this.calm ? { calm: true } : {}), ...(this.minutes !== HARD ? { minutes: this.minutes } : {}), ...(this.scares.on ? {} : { noScares: true }), ...(this.mode ? { mode: { id: this.mode.id, min: this.mode.min, max: this.mode.max } } : {}),
+      phase: this.phase, ...this.openingView(), ...this.film?.view(), ...(this.calm ? { calm: true } : {}), ...(this.minutes !== HARD ? { minutes: this.minutes } : {}), ...(this.scares.on ? {} : { noScares: true }), ...(this.mode ? { mode: { id: this.mode.id, min: this.mode.min, max: this.mode.max } } : {}),
       tick: this.round.elapsed, players, ...(this.phase === 'playing' && Object.keys(this.rests).length ? { rests: { ...this.rests } } : {}), closed: [...this.closed], ...(this.slam ? { slam: this.slam } : {}), dark: [...this.dark],
       windows: [...this.windows], clothes: this.clothes.map(({ id, x, z }) => ({ id, x, z })), water: [...this.water.keys()],
       knock: this.knock,

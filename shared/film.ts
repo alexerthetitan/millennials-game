@@ -1,0 +1,45 @@
+// M-114: the end of a round as a film on every screen. The TV shows it live (or its video) and says where it is; the server keeps that
+// time; the players' pages play a light film of the same scene by it. The opening scene has its own timetable (shared/opening.ts).
+
+/** The three ways the losing scene ends (host/losing/timeline.ts). */
+export const VISITS = ['side', 'low', 'over'] as const;
+export type Visit = typeof VISITS[number];
+/** How long each one lasts, seconds. */
+export const FILM_SECONDS = { won: 81.1, lost: 22.2 } as const;
+/** No TV has begun it by then (its page is in the background, or gone): the players' pages begin by themselves, ms. */
+export const FILM_WAIT_MS = 1500;
+/** A TV that begins later than this joins in alone: the others are not sent back to the start, ms. */
+export const FILM_LATE_MS = 6000;
+
+/** In the snapshot while the film of this result is on. `at`: ms into it (none: it has not begun). `take`: another number: the TV has
+ *  just said where it is (it began, or somebody skipped). */
+export interface FilmView { at?: number; take: number; visit?: Visit }
+/** From the TV: where its film is, seconds; or it was skipped to its end. */
+export type FilmStep = { at: number; visit?: Visit } | 'over';
+
+/** The server's side: one for each result. */
+export function createFilmClock(kind: keyof typeof FILM_SECONDS, now: () => number) {
+  const ended = now(), length = FILM_SECONDS[kind] * 1000;
+  /** When its first picture was (or would have been). */
+  let zero = ended + FILM_WAIT_MS, take = 0, by: string | undefined, visit: Visit | undefined, over = false;
+  return {
+    /** True when it is news. */
+    step(tv: string, step: unknown) {
+      if (over || by !== undefined && by !== tv) return false;
+      if (step === 'over') return over = true;
+      const { at, visit: way } = (step ?? {}) as { at?: unknown; visit?: unknown };
+      if (typeof at !== 'number' || !(at >= 0 && at * 1000 <= length)) return false;
+      if (by === undefined && now() - ended > FILM_LATE_MS) return false;
+      by = tv;
+      zero = now() - at * 1000;
+      if (VISITS.includes(way as Visit)) visit = way as Visit;
+      take++;
+      return true;
+    },
+    view(): { film?: FilmView } {
+      const at = now() - zero;
+      if (over || at >= length) return {};
+      return { film: { take, ...(at >= 0 ? { at } : {}), ...(visit ? { visit } : {}) } };
+    },
+  };
+}

@@ -1,7 +1,7 @@
 import { prefetchPlayer } from '../shared/players/models.ts';
 import { prefetchSebi } from '../shared/sebi/rig.ts';
 import { celebrate } from './celebration.ts';
-import { prefetchVideo, videoReady } from './win/video.ts';
+import { prefetchVideo } from './win/video.ts';
 import { LINES_AT, pickEnding, type Ending } from './win/timeline.ts';
 import { lament, lossEnding, prefetchLoss } from './losing/flow.ts';
 import { menuControls } from './menu.ts';
@@ -166,6 +166,8 @@ connect((socket) => {
   let ending: Ending | undefined;
   /** M-083: how the round that was just lost is shown; undefined: only its recap. */
   let loss: ReturnType<typeof lossEnding>;
+  /** M-114: the film of this result is over. */
+  let recapped = false;
   function showResult(index: number) {
     cancelMovie = undefined;
     app.replaceChildren(resultScreen(result, navigate));
@@ -215,8 +217,10 @@ connect((socket) => {
   });
   socket.on('state', (state) => {
     seen = state.phase;
-    // M-098: npm run online built this page: the players are not in this room.
-    onlyMusic(!!import.meta.env?.VITE_ONLINE && state.phase === 'playing');
+    // M-098: npm run online built this page: the players are not in this room. M-114: they hear the scenes on their own pages too.
+    const over = state.phase === 'won' || state.phase === 'lost';
+    if (!over) recapped = false;
+    onlyMusic(!!import.meta.env?.VITE_ONLINE && (state.phase === 'playing' || state.phase === 'intro' || over && !recapped));
     standStill(!!state.paused && state.phase === 'playing');
     pause(state.paused === 'menu', state.act === 3);
     if (state.phase === 'playing' || state.phase === 'intro') intro.end();
@@ -255,7 +259,7 @@ connect((socket) => {
     // Also on the result screen: his last line comes with the win.
     // M-037: the scene and the video say his lines themselves.
     if (newWin) {
-      ending = pickEnding({ scene: !!receive?.filmReady(state.participants ?? []), video: videoReady() });
+      ending = pickEnding({ scene: !!receive?.filmReady(state.participants ?? []), video: true });
       if (ending !== 'drawn') voice.hush();
     } else if (state.phase !== 'won') ending = undefined;
     // M-083: so does the losing scene, and nobody else speaks over it.
@@ -311,6 +315,8 @@ connect((socket) => {
       result = state;
       if (newEnd) recorder.end(state);
       const recap = () => {
+        recapped = true;
+        onlyMusic(false);
         // M-085: one of the players has the last word, a second into the recap and not over Sebi's own.
         const { recap: end, sebi } = result, say = sebi?.say, still = say ? (say.tick - result.tick) / HZ + (lineSeconds(say.id, !!say.horror) ?? 0) : 0;
         let open = false;
@@ -331,7 +337,7 @@ connect((socket) => {
         scene: filmed ? (panel, options, onEnd, onFail) => wall!.film(panel, state.participants ?? [],
           { ...options, spared: !!state.noScares, onScare: () => socket.emit('scared') }, onEnd, onFail) : undefined });
       // M-083: the loss, then its recap.
-      else if (newEnd && loss) cancelMovie = lament(app, loss, { who, calm: !!state.calm, spared,
+      else if (newEnd && loss) cancelMovie = lament(app, loss, { who, calm: !!state.calm, spared, tell: (step) => socket.emit('film', step),
         scene: filmed ? (panel, options, onEnd, onFail) => wall!.lament(panel, who, options, onEnd, onFail) : undefined }, recap);
       else if (newEnd) recap();
       else if (!cancelMovie) showResult(oldIndex);
