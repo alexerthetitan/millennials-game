@@ -1,5 +1,6 @@
 import { BoxGeometry, BufferGeometry, Color, Float32BufferAttribute, Mesh, MeshBasicMaterial } from 'three';
 import { doors, furniture, roomAt, rooms, walls, WALL_HEIGHT, type Piece, type Rect, type RoomId } from './apartment.ts';
+import { hideSpots } from './motion.ts';
 
 const cube = new BoxGeometry().toNonIndexed();
 const pos = cube.getAttribute('position');
@@ -202,6 +203,8 @@ export function targetShapes() {
     // Without the floor shadow: outline the piece, not its footprint.
     add(key, (b) => piece(b, { ...item, solid: false }, '#ffffff'));
   }
+  // M-080: the two curtains, as boxes until the model is there.
+  for (const spot of hideSpots) if (spot.kind === 'curtain') add(`hide:${spot.id}`, (b) => b.slab(spot.box, .3, 1.7, '#ffffff'));
   return shapes;
 }
 

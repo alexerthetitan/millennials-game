@@ -111,7 +111,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       <span class="scale"><i></i></span><strong>${monitor.degrees(ROUND.target)}</strong></div>
     <button id="use" disabled>${controls.use}</button>
     <div id="bag" role="toolbar" aria-label="${controls.inventory}"></div>
-    <div id="hiding" role="status" hidden><strong></strong><span>${hiding.detail}</span></div>
+    <div id="hiding" role="status" hidden><strong></strong><span>${desktop ? hiding.detailKey : hiding.detail}</span></div>
     <div id="breath" role="alert" hidden><i></i><strong>${hiding.breathWarn}</strong><span>${desktop ? hiding.breathKey : hiding.breath}</span></div>
     <div id="sweater" role="status" hidden></div>
     <div id="draft" role="status" hidden></div>
@@ -892,7 +892,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (hidden !== player.hidden) {
       hidden = player.hidden;
       shelter.hidden = !hidden;
-      shelter.querySelector('strong')!.textContent = hidden === 'redCurtain' ? redDoor.curtain
+      shelter.querySelector('strong')!.textContent = hidden === 'redCurtain' ? redDoor.curtain : hidden === 'bathCurtain' || hidden === 'sebiCurtain' ? hiding[hidden]
         : hideSpots.find((s) => s.id === hidden)?.kind === 'wardrobe' ? hiding.wardrobe : hiding.bed;
       inside = hidden ? { kind: 'hide', id: hidden, distance: 0, score: 0 } : undefined;
       root.classList.toggle('hiding', !!hidden);

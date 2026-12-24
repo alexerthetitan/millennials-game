@@ -6,6 +6,7 @@ import { fromHinge } from '../shared/level/swing.ts';
 import { DOOR_ROOMS, doors, inRed, landmarks, onStairs, RED, roomAt, rooms, stairPoints, type Point, type Rect, type RoomId } from '../shared/level/apartment.ts';
 import { redPoints, type ThermostatPlace } from '../shared/level/red.ts';
 import { feeds } from '../shared/level/cameras.ts';
+import { checkSpot, gapSpot } from '../shared/level/hiding.ts';
 import { distanceTo, freeAlong, freeNear, hideSpots, mountStand, RADIUS, spotRoom, standSpot } from '../shared/level/motion.ts';
 import type { Intent, Player, SebiSnapshot, SebiState, Strike } from '../shared/protocol.ts';
 import { CATCH_CLIP_TICKS } from '../shared/level/slap.ts';
@@ -1831,14 +1832,17 @@ export class Sebi {
   private walkToSpot(check: Check) {
     this.check = check;
     this.state = 'Check';
-    this.path = route(this.pose, standSpot(check.spot, this.pose));
+    const at = checkSpot(check.spot, this.pose);
+    this.path = route(this.pose, at);
+    // A moved piece (F2) can cut the floor before the gap off: then from the free side, as at every other place.
+    if (!this.path.length && Math.hypot(at.x - this.pose.x, at.z - this.pose.z) > .2) this.path = route(this.pose, standSpot(check.spot, this.pose));
   }
 
   /** Standing at the spot: a second of warning, then everyone inside must hold their breath to the end. */
   private checking(world: World) {
     const check = this.check!;
-    const box = hideSpots.find((spot) => spot.id === check.spot)!.box;
-    this.pose.yaw = Math.atan2(-(box.x + box.w / 2 - this.pose.x), -(box.z + box.d / 2 - this.pose.z));
+    const box = hideSpots.find((spot) => spot.id === check.spot)!.box, look = gapSpot(check.spot) ?? { x: box.x + box.w / 2, z: box.z + box.d / 2 };
+    this.pose.yaw = Math.atan2(-(look.x - this.pose.x), -(look.z - this.pose.z));
     if (check.ticks === 0) {
       // Act 3: over a spot someone holds their breath in, he whispers instead.
       const someone = world.round.act === 3 && world.players.some((p) => p.connected && world.hiding(p.character) === check.spot);
