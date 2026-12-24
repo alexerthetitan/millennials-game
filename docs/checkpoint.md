@@ -1,7 +1,7 @@
-# Run (2026-12-25): M-102 climb the stairs yourself · IN PROGRESS
-Branch card/m-102 (logs/.wt/m-102), base 5a94d52. Not pushed. Merge only on the coordinator's word, after M-098, M-100, M-101. Choices: docs/DECISIONS.md, M-102. Card: vault Handoff/Task 102 - Climb the stairs yourself.md.
+# Run (2026-12-25): M-102 climb the stairs yourself · DONE, not joined into main
+Branch card/m-102 (logs/.wt/m-102), base 5a94d52. Not pushed. Merge only on the coordinator's word, after M-098, M-100, M-101. Choices: docs/DECISIONS.md, M-102. Report: vault Codex/Reports/M-102 - report.md.
 - Done: rules (server/room.ts `setOff`, `walking`, `land`, `enter`; shared/level/stairs.ts `lanes`, `heightOn`), stairwell (shared/stairwell.ts `shaft`, `other`), bots (scripts/climb.ts), tests/m102-climb.test.ts.
-- To do: review, bots, pictures on phone and TV, one perf look, the clip for Xer, report. No browsers, bots or renders while a game runs on ports 3000, 5173, 5174.
+- Checked: review, bots (logs/m102/base-*.txt before, sim-4.txt and sim2-*.txt after), real phone and TV pages (`logs/m102/run.sh NAME`, `FLOOR=0..4`, `STILL=1`: one stays behind), draw calls. Before a merge: join main, `npm run check`, one walk again. Not done: a real phone.
 
 # Run (2026-12-24): M-095 Sebi snatches the thermostat · DONE, not joined into main
 Branch card/m-095 (logs/.wt/m-095), main 4ad2179 joined. Not pushed. Merging needs Xer's yes. Choices: docs/DECISIONS.md, M-095. Report: vault Codex/Reports/M-095 - report.md.
