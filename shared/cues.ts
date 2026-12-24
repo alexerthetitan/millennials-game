@@ -1,14 +1,16 @@
 // Which sound (shared/sound.ts) plays when: worked out from two snapshots in a row, so the phone and
 // the TV need no extra messages. Pure: the pages call play() with what this returns.
-import { HZ, LOCKUP, REDROOM, SEARCH, SHUT, SNATCH, type Character } from './constants.ts';
+import { HZ, VISIT, LOCKUP, REDROOM, SEARCH, SHUT, type Character } from './constants.ts';
 import { FRONT_OPEN, frontDoor, inRed, onStairs, RED, roomAt, doors, windows } from './level/apartment.ts';
 import { digitSpot } from './level/digits.ts';
 import { hideout } from './level/hideouts.ts';
+import { PC_SEAT, seatById } from './level/seats.ts';
 import { landing, smacked } from './level/slap.ts';
 import { atHome, floorOf, TOP } from './level/stairs.ts';
 import { BLOWS } from './players/acts.ts';
 import { nailing } from './players/moves.ts';
 import type { Snapshot } from './protocol.ts';
+import { filmOn } from './snatch/story.ts';
 import { CARTON, containerById } from './level/items.ts';
 import type { SoundName, Spot } from './sound.ts';
 
@@ -41,6 +43,8 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   if (now.phase !== 'playing' || before.phase !== 'playing') return list;
   // After a gap (a reconnect, a sleeping tab) the changes are old news: no burst of late sounds.
   if (now.tick - before.tick > 3) return list;
+  // M-095: the film has its own sound.
+  if (filmOn(now.stairs?.taken, now.tick)) return list;
   const mine = me && now.players.find((p) => p.character === me);
   const ear = mine && !mine.ghost ? mine : undefined;
   const personal = !!me;
@@ -64,6 +68,18 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   if (!arrived && now.heat && before.heat && now.heat.thermostat.room !== before.heat.thermostat.room && now.red?.thermostat === before.red?.thermostat) add('thermostatHang', personal ? .7 : .8);
   // M-094: shut again: the sash against its frame.
   for (const { room, box: b } of windows) if (!arrived && before.windows.includes(room) && !now.windows.includes(room)) add('cupboardClose', near(ear, { x: b.x + b.w / 2, z: b.z + b.d / 2 }, 9));
+  // M-096: Marică's monitor takes a crack with every hint; a screen that breaks.
+  const desk = (id: string) => { const seat = seatById(id === 'andrei' ? 'andreiChair' : PC_SEAT); return seat ? near(ear, seat, 8) : 0; };
+  if (now.pc && (now.pc.open.length > (before.pc?.open.length ?? Infinity))) add('iceCrack', desk('marica') * .7);
+  for (const id of now.smashed ?? []) if (!before.smashed?.includes(id)) add('iceBreak', desk(id));
+  // M-096: Proprietara: her knocks go through the whole flat, and so does the front door.
+  const call = now.visit, was96 = before.visit;
+  if (call?.phase === 'knock' && Math.floor((now.tick - call.since) / VISIT.againTicks) > (was96 ? Math.floor((before.tick - call.since) / VISIT.againTicks) : -1)) add('doorBang', .55);
+  if (call && call.phase !== was96?.phase) {
+    if (call.phase === 'talk') add('redDoorCreak', .7);
+    if (call.phase === 'bye') add('doorClose', .8);
+    if (call.phase === 'slam') { add('doorClose', 1); add('doorShove', 1); }
+  }
   if (now.water.length > before.water.length) add('waterRun', personal ? .6 : .4);
   if (!arrived && now.clothes.length > before.clothes.length) add('clothesDrop', near(ear, now.clothes[now.clothes.length - 1], 8));
   for (const player of now.players) {
@@ -138,12 +154,6 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   // M-032: up a flight.
   if (arrived) add('doorOpen', 1);
   const stairs = now.stairs, climbed = before.stairs, tick = now.tick;
-  // M-051: Sebi was busy: the light goes, the thermostat is gone, steps run up the stairs.
-  if (stairs?.taken?.how === 'dark') {
-    const t = tick - stairs.taken.tick;
-    if (!climbed?.taken) { add('torchOut', .9); add('thermostatRip', .7); }
-    if (t > SNATCH.darkTicks / 2 && t < SNATCH.stepsTicks && t % 4 === 0) add('footstep', .8 * (1 - t / SNATCH.stepsTicks * .8));
-  }
   if (stairs && !arrived && stairs.floor) {
     // The hiding place clicks like a thermostat for whoever is near; open, somebody walks about overhead.
     const theme = floorOf(stairs.floor)?.id;

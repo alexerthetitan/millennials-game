@@ -201,6 +201,13 @@ export const EJECT = {
 
 /** M-073: Marică's PC: hints a round, for the whole team. */
 export const PC = { hints: 3 } as const;
+/** M-096: Proprietara at the front door. `way`: from the message to her first knock at the soonest; `hear`: from it to his setting off;
+ *  `again`: between knocks; `open`: he stands there before he opens; `patience`: she waits this long; `hisStep`, `herStep`: metres
+ *  from the door's middle, `…Side`: to the sides, so that she is seen past him. */
+export const VISIT = {
+  wayTicks: 6 * HZ, hearTicks: 1.2 * HZ, againTicks: 5 * HZ, openTicks: .5 * HZ, patienceTicks: 45 * HZ, helloTicks: 1.2 * HZ, gapTicks: .4 * HZ,
+  byeTicks: 1.5 * HZ, slamTicks: 1.2 * HZ, hisStep: .85, hisSide: .17, herStep: .62, herSide: .1,
+} as const;
 /** Hiding under beds and in wardrobes: reach from the furniture edge. Sebi never sees a hidden player. */
 /** M-074: one player per hiding place (`redFits` in each of the red room's two); once it is empty, nobody gets in for `restTicks`. */
 export const HIDE = { reach: .7, restTicks: 20 * HZ, redFits: 2 } as const;
@@ -236,11 +243,9 @@ export const PUZZLE = {
  *  cockroaches off it in `clearTicks` (two lights: half of it); without light they are back after `backTicks`. The digit is
  *  read until they are on it again (`cover`, of 1 = all gone). A ghost's help: one digit bare for `helpTicks`. */
 export const ROACHES = { reach: 2.5, angle: Math.PI / 9, clearTicks: 3 * HZ, backTicks: 4 * HZ, cover: .2, helpTicks: 4 * HZ } as const;
-/** M-051: Sebi at the red door. He stands there with his hand out for `grabTicks`, takes the thermostat and runs (`speed` m/s);
- *  the front door swings open at `doorTicks`; nobody is caught before `truceTicks`. Busy with somebody: the light is out for
- *  `darkTicks`, steps on the stairs for `stepsTicks`. The screens say it from `sayTicks` on, for `bannerTicks`. */
-export const SNATCH = { grabTicks: .7 * HZ, doorTicks: 1 * HZ, speed: 4.4, goneTicks: 5 * HZ, truceTicks: 8 * HZ, darkTicks: 1 * HZ, stepsTicks: 3 * HZ,
-  sayTicks: 2.8 * HZ, bannerTicks: 5 * HZ } as const;
+/** M-095: Sebi tears the thermostat out of their hands: the film (`filmTicks`), then dark until their eyes are open (`stillTicks` in all: until
+ *  then the round stands still, the clock too). Nobody is caught before `truceTicks`. The screens say it from `sayTicks` on, for `bannerTicks`. */
+export const SNATCH = { filmTicks: Math.round(8.333 * HZ), stillTicks: Math.round(10.55 * HZ), truceTicks: 19 * HZ, sayTicks: Math.round(11.2 * HZ), bannerTicks: 5 * HZ } as const;
 /** M-051, the hiding places: `holdTicks` of USE in all for the cabinet on floor 2; the doors of floors 2 and 3 open after
  *  `doorTicks`; a click every `clickTicks`, heard `clickRange` metres away; the TV looks at the open place for `lookTicks`, the
  *  screens read Sebi's note for `noteTicks` and say `goOnTicks` long to go on; steps overhead from `noteTicks` on. */

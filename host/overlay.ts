@@ -2,7 +2,7 @@ import { HOME, TOP } from '../shared/level/stairs.ts';
 import { darkRooms } from '../shared/level/plush.ts';
 import { COLORS, HZ, NOTEBOOK, REDROOM, ROUND, type Character } from '../shared/constants.ts';
 import { liftLine } from '../shared/adita/story.ts';
-import { lockup, adita, monitor, notebook, redDoor, ro, roomNames, stairwell, voice } from '../shared/strings.ro.ts';
+import { landlady, lockup, adita, monitor, notebook, redDoor, ro, roomNames, stairwell, voice } from '../shared/strings.ro.ts';
 import { RED, roomAt } from '../shared/level/apartment.ts';
 import { createWindowNews, currentGoal, lectureLine, radiatorCount, thermostatWarning, windowCount } from '../shared/goal.ts';
 import type { Snapshot } from '../shared/protocol.ts';
@@ -13,6 +13,7 @@ import { floorName } from './floorsign.ts';
 import { FACES } from '../shared/lobby.ts';
 import { heatLogo } from '../shared/levels.ts';
 import { lineSeconds } from '../shared/voice-lines.ts';
+import { HER_LINES } from '../shared/granny/door.ts';
 
 const cream = '#fff6db';
 const navy = '#111e2c';
@@ -433,6 +434,8 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     // M-026: in an act 3 hunt the cameras lose him; no caption on a feed either (it would give his room away: the
     // phones still hear him, positioned).
     const speaking = npc && state.tick < captionUntil && !lost(state) ? roomAt(npc) : undefined;
+    // M-096: Proprietara in the front door, on the hall's camera; he answers after her.
+    const hers = state.visit?.line, she = hers && state.tick - hers.tick < ((HER_LINES[hers.id]?.seconds ?? 0) + .4) * HZ ? landlady.name + ': ' + landlady.lines[hers.id] : '';
     // M-085: what the players say, under the camera that shows them. Sebi and Adiță come first.
     const chat = captions(state);
     const lift = state.stairs?.lift?.from, drunk = lift === undefined ? state.stairs?.adita?.line : liftLine((state.tick - lift) / HZ);
@@ -523,7 +526,7 @@ export function createOverlay(canvas: HTMLCanvasElement) {
         pill(w / 2 - 120, h / 2 - 34, 240, 68, '#07101ad9', 14);
         text(monitor.knock, w / 2, h / 2, 40, '#ffd658', 'center');
       }
-      const said = speaking === id && caption ? ro.sebi + ': ' + caption : landing && drunkSaid ? adita.name + ': ' + drunkSaid : slip?.room === id ? slip.text : chat.find((one) => one.room === id)?.text ?? '';
+      const said = she && id === 'hall' ? she : speaking === id && caption ? ro.sebi + ': ' + caption : landing && drunkSaid ? adita.name + ': ' + drunkSaid : slip?.room === id ? slip.text : chat.find((one) => one.room === id)?.text ?? '';
       if (said) {
         ctx.font = face(22);
         const lines = wrap(said, w - 80);

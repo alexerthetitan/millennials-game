@@ -74,6 +74,9 @@ export class Chatter {
     this.due.push({ moment, from: now + after, until: now + after + wait, ...who });
   }
 
+  /** M-095: whatever anybody was saying, or about to, is over. */
+  hush() { this.lines = []; this.due = []; }
+
   view(): ChatLine[] | undefined {
     return this.lines.length ? this.lines.map(({ id, n, tick, by }) => ({ id, n, tick, by })) : undefined;
   }

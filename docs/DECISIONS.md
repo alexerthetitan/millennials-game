@@ -988,3 +988,20 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - **A sash stops at whoever stands in its way** and gives way to them. Sebi stands 30 cm from the living-room window when he opens it, so those sashes swing wide when he steps away.
 - **The USE outline is the window's frame alone**: it is made once, the sashes move. On your own phone a sash keeps clear of your camera, not of the snapshot's older place.
 - **The pale blue sheet is gone.** A soft wind is heard while a window is open, louder near it, and the sash when it shuts (an existing cupboard sound).
+
+## M-095 (2026-12-24): Sebi snatches the thermostat, as a film
+- **The scene is 32 films** (shared/snatch/film: who carries it, and who else is there), 8.3 s, 1.5 MB each, 49 MB in the repository; a page loads only the few it may need. Live, the falls would need a physics engine and every full model on each phone. Made with tools/snatch from the game's own flat, models and clips; no outside material.
+- **The sound is separate** (shared/snatch/sound, 16 files: who yells, how many fall): a silent video may start by itself on a phone, and the sound goes through the page's own volume. Quieter on the phones than on the TV.
+- **The scene plays every time**, also when Sebi is busy with somebody (his lecture ends there). The variant in the dark (M-051) is gone.
+- **Everybody is in it, wherever they were**, and wakes up where they stood. Ghosts and whoever is locked in Baia 2 watch it and are not in it; Baia 2's door opens (M-093b).
+- **The round stands still for 10.55 s**, until the eyes are open, and the clock gets the time back. Nobody is caught for 8 s after that.
+- **Waking up is M-081's effect**, not a new one: client/dark.ts on the phones, the same curve over the camera wall on the TV (host/lids.ts). They face the front door if they can see it from there; otherwise they look where they looked.
+- **A page that cannot show the film** (not loaded) is black for as long; one that may not play video by itself gets it frame by frame.
+
+## M-096 (2026-12-24): cracking screens, Proprietara at the door
+- **Marică's monitor breaks only when its user puts it off after the last hint.** If Sebi interrupts, the hint can still be read again.
+- **Nothing on screen says what the message does**: the chat only has an unsent "Bună seara! E cam frig la noi." (Xer: texts must not give solutions away.)
+- **She waits for the calm**: not in a hunt, a chase, a lecture or while he reads the bill. If something comes up before he sets off she tries again later. If he is shut in on his way she gives up after 45 s; there is no second message, the laptop broke with the first.
+- **While he talks to her nothing takes him away** (a window trap, a tea, a vote), and the next hunt waits as long as she stays.
+- **The open front door is a picture only**: players and Sebi's sight still meet a shut one.
+- **She stands on the last frame of StandUp**, a little bent: she has no standing clip. The TV's hall camera does not see the front door; the TV has her subtitle and voice.

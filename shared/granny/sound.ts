@@ -7,6 +7,7 @@ import { GRANNY } from '../level/stairs.ts';
 import { roundNow } from '../pause.ts';
 import type { Snapshot } from '../protocol.ts';
 import { audio, sounding } from '../sound.ts';
+import { createDoorTalk } from './door-sound.ts';
 import { filmAt, heardAt, tickClock, type Adverts } from './act.ts';
 
 const files = import.meta.glob('./audio/*.m4a', { query: '?url', import: 'default', eager: true }) as Record<string, string>;
@@ -110,7 +111,7 @@ export function createGrannySound({ positional }: { positional: boolean }) {
     speaking = undefined;
   }
 
-  const clock = tickClock();
+  const clock = tickClock(), atDoor = createDoorTalk({ positional });
   let wasShut: boolean | undefined, since = -1;
   function leave() {
     stopFilm();
@@ -122,6 +123,7 @@ export function createGrannySound({ positional }: { positional: boolean }) {
   return {
     /** With every snapshot. `ear`: the player of this phone. */
     update(state: Snapshot, ear?: Point) {
+      atDoor.update(state);
       const floor = state.phase === 'playing' ? state.stairs?.floor : undefined, puzzle = state.stairs?.lift ? undefined : state.stairs?.puzzle;
       // From the first landing on, so that the films are ready a floor early.
       const wanted = floor !== undefined && floor <= 2;
@@ -149,6 +151,6 @@ export function createGrannySound({ positional }: { positional: boolean }) {
       wasShut = shut;
       since = p.since;
     },
-    dispose() { gone = true; asked = false; leave(); decoded.clear(); bus?.disconnect(); },
+    dispose() { atDoor.dispose(); gone = true; asked = false; leave(); decoded.clear(); bus?.disconnect(); },
   };
 }

@@ -12,6 +12,7 @@ import { candle, SWAP, filmAt, lampLevel, pose, possessed, tickClock, torchLevel
 import { glassFish, shine } from './fish.ts';
 import { armchair, radio, runner, SET_SCREEN, stand, television } from './furniture.ts';
 import { GRANNY_LAMP, grannyLight, litBy } from './light.ts';
+import { DOORSTEP, loudAt } from './door.ts';
 import type { Granny } from './model.ts';
 
 const FILMS = { show: new URL('./video/show.webm', import.meta.url).href, ad: new URL('./video/ad.webm', import.meta.url).href } as const;
@@ -157,6 +158,25 @@ export function createParlour(phone: boolean, picture: (id: PictureId) => THREE.
     to.fill.x += level.dark; to.fill.y += level.dark; to.fill.z += level.dark * 1.3;
   }
 
+  let porch: THREE.Object3D | undefined;
+  /** M-096: in the front door, on her feet, in the landing's light. */
+  function visiting(state: Snapshot, s: number) {
+    if (!granny || !porch) return;
+    const visit = state.phase === 'playing' && state.visit?.phase !== 'knock' ? state.visit : undefined, { root } = granny;
+    if (!visit) { if (root.parent === porch) { group.add(root); root.visible = true; } return; }
+    if (root.parent !== porch) porch.add(root);
+    root.visible = visit.phase !== 'slam';
+    const line = visit.line, loud = line ? loudAt(line.id, s - line.tick / HZ) : 0;
+    // The end of the clip is the only way she has of standing: a little bent.
+    root.position.set(DOORSTEP.x, 0, DOORSTEP.z);
+    root.rotation.y = Math.PI + .04 * Math.sin(s * .8) + .03 * loud;
+    granny.pose([{ clip: 'StandUp', time: Infinity, weight: 1 }], 0);
+    granny.talk(loud);
+    granny.face(false, 0, s);
+    lamps(granny.light, 1, 0, 0);
+    granny.light.at[0].set(DOORSTEP.x + .3, 2.3, DOORSTEP.z - .9);
+  }
+
   function update(state: Snapshot) {
     const puzzle = state.phase === 'playing' ? state.stairs?.puzzle : undefined;
     p = puzzle?.kind === 'adverts' ? puzzle : undefined;
@@ -164,6 +184,8 @@ export function createParlour(phone: boolean, picture: (id: PictureId) => THREE.
     torch = 1;
     const ms = roundNow(), dt = Math.min(.1, (ms - last) / 1000);
     last = ms;
+    if (!p) visiting(state, clock(state.tick, ms));
+    else if (granny && granny.root.parent !== group) { group.add(granny.root); granny.root.visible = true; }
     if (!p) { drive(undefined, 0); now = from = undefined; at.set = false; return; }
     const s = clock(state.tick, ms), t = Math.max(0, s - p.since / HZ), g = p.granny, dark = possessed(p, t), on = lampLevel(p, t, state.calm);
     if (on < 1) lamp = on;
@@ -219,6 +241,8 @@ export function createParlour(phone: boolean, picture: (id: PictureId) => THREE.
     get lamp() { return lamp; },
     /** What is left of the torches near her, 0 to 1. */
     get torch() { return torch; },
+    /** M-096: where she stands when she visits. */
+    porch(landing: THREE.Object3D) { porch = landing; },
     /** Her model, once it has been drawn (world.ts useGranny). */
     seat(it: Granny) { granny = it; group.add(it.root); },
   };

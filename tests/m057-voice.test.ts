@@ -29,7 +29,7 @@ test('every line of the manifest has its files, and no file is left over', () =>
   for (const folder of ['ogg', 'm4a', 'horror/ogg', 'horror/m4a']) {
     for (const f of readdirSync(dir + folder)) assert.ok(want.has(`${folder}/${f}`), `${folder}/${f} is in the manifest`);
   }
-  assert.deepEqual(lines.filter((l) => !l.files.horror).map((l) => l.id), ['S1', 'S2', 'S3'], 'only said below 16 °C');
+  assert.deepEqual(lines.filter((l) => !l.files.horror).map((l) => l.id), ['O1', 'O2', 'S1', 'S2', 'S3'], 'only said below 16 °C');
 });
 
 test('the seconds in the code equal the manifest, both takes; L24 and S1 to S3 are always normal', () => {
@@ -37,7 +37,7 @@ test('the seconds in the code equal the manifest, both takes; L24 and S1 to S3 a
   assert.deepEqual(HORROR_SECONDS, Object.fromEntries(lines.filter((l) => l.horror_duration_s !== undefined).map((l) => [l.id, l.horror_duration_s])));
   assert.equal(lineSeconds('L19', false), 5.96);
   assert.equal(lineSeconds('L19', true), 8.13);
-  for (const id of ['L24', 'S1', 'S2', 'S3']) { assert.ok(!isPossessed(id, true)); assert.equal(lineSeconds(id, true), LINE_SECONDS[id]); }
+  for (const id of ['L24', 'O1', 'O2', 'S1', 'S2', 'S3']) { assert.ok(!isPossessed(id, true)); assert.equal(lineSeconds(id, true), LINE_SECONDS[id]); }
 });
 
 test('the mouth is shut in the opening breath and in the pause', () => {

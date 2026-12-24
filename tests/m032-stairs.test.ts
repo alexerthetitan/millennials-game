@@ -67,7 +67,7 @@ function climbTo(t: T, floor: number) {
 function climbOn(t: T, floor: number) {
   while (t.view()!.floor < floor) {
     const at = t.view()!.floor;
-    t.run(SNATCH.goneTicks + 1);
+    t.run(SNATCH.stillTicks + 1);
     t.calm();
     if (at) t.finish();
     t.landing();
@@ -97,13 +97,12 @@ test('step 1: the thermostat leaves the red room: Sebi takes it, the front door 
   const t = setup();
   assert.equal(t.view(), undefined);
   t.out();
-  assert.equal(t.view()!.taken!.how, 'snatch');
-  t.run(SNATCH.doorTicks + 1);
+  assert.equal(t.view()!.taken!.cast[0], 'alex');
+  t.run(SNATCH.stillTicks + 1);
   const state = t.room.snapshot();
   assert.ok(state.closed.includes(FRONT_OPEN) && !state.closed.includes('sebi'));
-  assert.equal(state.extra, STAIRS.clockTicks);
+  assert.equal(state.extra, STAIRS.clockTicks + SNATCH.stillTicks);
   assert.equal(t.session('alex').carrying, undefined);
-  t.run(SNATCH.goneTicks);
   assert.equal(t.room.snapshot().red!.thermostat, 'hidden');
   assert.match(redObjective(t.room.snapshot()), /Urcați pe scară/);
 });
@@ -111,7 +110,7 @@ test('step 1: the thermostat leaves the red room: Sebi takes it, the front door 
 test('step 4: the way up opens only with every living player on the landing and the hiding place searched', () => {
   const t = setup();
   t.out();
-  t.run(SNATCH.goneTicks);
+  t.run(SNATCH.stillTicks);
   t.calm();
   t.place('alex', stairPoints.middle);
   assert.equal(t.view()!.gate, false, 'rada is still inside');

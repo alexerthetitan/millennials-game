@@ -21,10 +21,13 @@ import { lasting, ro, safety } from '../shared/strings.ro.ts';
 import { pausePanel } from './pause.ts';
 import { createWarning } from './warning.ts';
 import { playIntro } from './intro.ts';
-import { audio, createAmbience, createChase, createDraft, play as sound, preload, standStill } from '../shared/sound.ts';
+import { audio, MIX, createAmbience, createChase, createDraft, play as sound, preload, standStill } from '../shared/sound.ts';
 import { chaseLevel } from '../shared/chase.ts';
 import { createGrannySound } from '../shared/granny/sound.ts';
 import { createTvSound } from '../shared/tv-sound.ts';
+import { createSnatchFilm } from '../shared/snatch/film.ts';
+import { snatching } from '../shared/snatch/story.ts';
+import { createLids } from './lids.ts';
 import { createVoice } from '../shared/voice.ts';
 import { createChatter } from '../shared/chatter.ts';
 import { lineSeconds } from '../shared/voice-lines.ts';
@@ -92,6 +95,10 @@ connect((socket) => {
   let resumeAt = 0;
   const music = createAmbience();
   const chase = createChase(), breeze = createDraft();
+  // M-095: the film of the snatch over the wall, and the eyes that open after it.
+  const wallBox = () => app.querySelector<HTMLElement>('.monitor') ?? app;
+  const snatch = createSnatchFilm(wallBox, { volume: MIX.film }), lids = createLids();
+  let filming = false;
   preload('powerCut', 'staticBurst', 'sebiScreech', 'omenHit');
   let heard: Snapshot | undefined;
   // The TV says every line (it also shows it as a subtitle), a little under the phones.
@@ -235,6 +242,11 @@ connect((socket) => {
       cancelMovie = undefined;
     }
     const late = lag(state.tick);
+    snatch.update(state, late / 1000);
+    if (snatch.on && !filming) { voice.hush(); chatter.quiet(); receive?.quiet(); music.stop(); }
+    if (!snatch.on && filming && snatching(state.stairs?.taken, state.tick)) lids.open(wallBox(), snatch.end, !!state.calm || !!state.noScares);
+    if (phase !== 'playing') lids.stop();
+    filming = snatch.on;
     if (late < 500 && heard && state.tick > heard.tick) for (const cue of cues(heard, state)) sound(cue.name, cue.volume * .6);
     heard = state;
     saved.observe(state.cleared);
@@ -264,7 +276,7 @@ connect((socket) => {
     if (state.phase !== 'mode') modes = undefined;
     if (state.phase === 'playing') {
       recorder.observe(state);
-      music.start(state.act);
+      if (!filming) music.start(state.act);
       if (!receive) {
         if (Date.now() < resumeAt || editing) return;
         const lost = () => {

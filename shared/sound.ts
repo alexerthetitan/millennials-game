@@ -136,6 +136,8 @@ export const MIX = {
   hisTv: .32, hisTvPhone: .16,
   /** M-037, the win cutscene as a whole: the TV's voice level (host/main.ts), so his lines are as loud as in the round. */
   film: .7,
+  /** M-095: the film of the snatch on a phone, under the TV's. */
+  filmPhone: .55,
 } as const;
 const sfx = (name: string) => new URL(`./audio/sfx/${name}.m4a`, import.meta.url).href;
 const takes = (name: string, n: number) => Array.from({ length: n }, (_, i) => sfx(`${name}-${i + 1}`));

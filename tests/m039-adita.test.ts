@@ -56,7 +56,7 @@ function climb(floor: number, { ready = true, characters = ['alex', 'rada'] } = 
   };
   const up = () => { place('alex', { x: 9.6, z: stairPoints.up.z }, -Math.PI / 2); room.use('p0', { kind: 'up', yaw: -Math.PI / 2, id: 'stairs' }); };
   out();
-  for (let i = 0; i <= SNATCH.goneTicks; i++) room.tick();
+  for (let i = 0; i <= SNATCH.stillTicks; i++) room.tick();
   park();
   landing();
   if (floor > 0) to(floor);

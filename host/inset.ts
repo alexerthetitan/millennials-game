@@ -2,8 +2,8 @@
 // couch watches them). Step 4: Sebi on the ceiling, his feed zoomed to the whole screen for 2–3 s. The tile is copied
 // out of the wall's canvas right after the wall is drawn (like the recap's stills), so no camera renders twice.
 import { feeds } from '../shared/level/cameras.ts';
-import { HZ, LOCKUP, SEARCH, SNATCH } from '../shared/constants.ts';
-import { RED, type RoomId } from '../shared/level/apartment.ts';
+import { HZ, LOCKUP, SEARCH } from '../shared/constants.ts';
+import { RED } from '../shared/level/apartment.ts';
 import { hideout } from '../shared/level/hideouts.ts';
 import { darkRooms } from '../shared/level/plush.ts';
 import { floorOf } from '../shared/level/stairs.ts';
@@ -20,10 +20,9 @@ export function insetFor(state: Snapshot): { index: number; mode: InsetMode } | 
     const index = feeds.findIndex((f) => f.id === stare.room);
     if (index >= 0) return { index, mode: 'zoom' };
   }
-  // M-051: Sebi with the thermostat in the hall; the hiding place somebody has just opened.
-  const stairs = state.stairs, theme = stairs && floorOf(stairs.floor)?.id, zoom = (room: RoomId) => ({ index: feeds.findIndex((f) => f.id === room), mode: 'zoom' as const });
-  if (stairs?.taken?.how === 'snatch' && state.tick < stairs.taken.tick + SNATCH.sayTicks) return zoom('hall');
-  if (theme && stairs.done !== undefined && state.tick < stairs.done + SEARCH.lookTicks) return zoom(hideout(theme).room);
+  // M-051: the hiding place somebody has just opened.
+  const stairs = state.stairs, theme = stairs && floorOf(stairs.floor)?.id;
+  if (theme && stairs.done !== undefined && state.tick < stairs.done + SEARCH.lookTicks) return { index: feeds.findIndex((f) => f.id === hideout(theme).room), mode: 'zoom' };
   // M-055: somebody is locked in Baia 2: its camera when they have just gone in or throw themselves against the door, else the hall
   // with him in it.
   const jail = state.lockup;
