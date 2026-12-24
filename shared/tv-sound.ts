@@ -13,8 +13,12 @@ const FILES = [
   new URL('./audio/tv/sebi-tv-3.m4a', import.meta.url).href, new URL('./audio/tv/sebi-tv-4.m4a', import.meta.url).href,
   new URL('./audio/tv/sebi-tv-5.m4a', import.meta.url).href,
 ];
-/** Out of step with the round by this much (s): it starts again at the right place. */
-const DRIFT = .3;
+/** Out of step with the round by this much (s): it starts again at the right place. Under it the film runs a little faster or
+ *  slower until it is right: the server's clock is up to 2% slow, and a jump every few seconds was heard. */
+const DRIFT = 1;
+export const catchUp = (behind: number) => 1 + Math.max(-.04, Math.min(.04, behind * .15));
+/** Switched on and off in a hurry: only a clip that stays this long (ms) is loaded. */
+const SETTLE = 300;
 /** A TV's sound does not need more, and the longest clip takes 11 MB decoded instead of 23. */
 const RATE = 24000;
 
@@ -33,15 +37,19 @@ export function createTvSound({ phone }: { phone: boolean }) {
   const clock = tickClock(), level = phone ? MIX.hisTvPhone : MIX.hisTv;
   /** One clip at a time: they are long. `buffer` is not there while it loads, or when it could not be loaded. */
   let loaded: { clip: number; buffer?: AudioBuffer } | undefined;
-  let playing: { clip: number; source: AudioBufferSourceNode; gain: GainNode; at: number; from: number } | undefined;
+  let playing: { clip: number; source: AudioBufferSourceNode; gain: GainNode; /** Where it is in the clip, as of `at` on the audio clock, and how fast it runs. */ pos: number; at: number; rate: number } | undefined;
 
   function load(clip: number) {
     const mine: typeof loaded = loaded = { clip };
     void (async () => {
       try {
+        await new Promise((done) => setTimeout(done, SETTLE));
+        if (loaded !== mine) return;
         const r = await fetch(FILES[clip]);
         if (!r.ok) throw new Error(String(r.status));
-        const buffer = await new OfflineAudioContext(1, 1, RATE).decodeAudioData(await r.arrayBuffer());
+        const bytes = await r.arrayBuffer();
+        if (loaded !== mine) return;
+        const buffer = await new OfflineAudioContext(1, 1, RATE).decodeAudioData(bytes);
         if (loaded === mine) mine.buffer = buffer;
       } catch (error) { console.warn(`Sebi's TV: clip ${clip + 1} is not heard on this page`, error); }
     })();
@@ -64,7 +72,13 @@ export function createTvSound({ phone }: { phone: boolean }) {
       if (!loaded?.buffer || !sounding()) { if (playing?.clip !== clip) quiet(); return; }
       const { context: ctx, out } = audio();
       if (playing) {
-        if (playing.clip === clip && Math.abs(playing.from + ctx.currentTime - playing.at - at) < DRIFT) return;
+        playing.pos += (ctx.currentTime - playing.at) * playing.rate;
+        playing.at = ctx.currentTime;
+        const behind = at - playing.pos;
+        if (playing.clip === clip && Math.abs(behind) < DRIFT) {
+          playing.rate = playing.source.playbackRate.value = catchUp(behind);
+          return;
+        }
         quiet();
       }
       const source = new AudioBufferSourceNode(ctx, { buffer: loaded.buffer }), gain = new GainNode(ctx, { gain: 0 });
@@ -72,7 +86,8 @@ export function createTvSound({ phone }: { phone: boolean }) {
       source.connect(gain).connect(out);
       if (import.meta.env?.DEV) (globalThis as { __hisTv?: GainNode }).__hisTv = gain;
       source.start(0, at);
-      playing = { clip, source, gain, at: ctx.currentTime, from: at };
+      if (import.meta.env?.DEV) (globalThis as { __hisTvStarts?: number }).__hisTvStarts = ((globalThis as { __hisTvStarts?: number }).__hisTvStarts ?? 0) + 1;
+      playing = { clip, source, gain, pos: at, at: ctx.currentTime, rate: 1 };
     },
     dispose() { quiet(); loaded = undefined; },
   };

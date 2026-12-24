@@ -89,7 +89,34 @@ test('M-092: whoever is in his room when he comes has 5 s to walk out, then he i
   t.put({ x: 2, z: 4.1, yaw: 0 });
   assert.ok(t.until(() => t.sebi.state === 'Distracted' && roomAt(t.sebi.pose) === 'sebi' && t.room.snapshot().sebi!.seen.includes('alex'), 40 * HZ), 'he sees them');
   const left = t.until(() => t.sebi.state === 'EjectPlayer', 20 * HZ);
-  assert.ok(left >= SEBI_TV.graceTicks - 2 && left <= SEBI_TV.graceTicks + 5 * HZ, `${left / HZ} s`);
+  assert.ok(left >= SEBI_TV.graceTicks - 2 && left <= SEBI_TV.graceTicks + 2, `${left / HZ} s`);
+});
+
+test('M-092: the 5 s hold when somebody turns the TV off in front of him, on every level', () => {
+  for (const minutes of [HARD, EASY]) {
+    const t = start(minutes);
+    t.inside.round.elapsed = 200 * HZ;
+    t.put(before); t.press();
+    t.put({ x: 2.6, z: 3.4, yaw: Math.PI });
+    assert.ok(t.until(() => roomAt(t.sebi.pose) === 'sebi' && t.room.snapshot().sebi!.seen.includes('alex'), 40 * HZ));
+    t.tick(HZ);
+    t.press();
+    assert.equal(t.on(), undefined);
+    const left = t.until(() => t.sebi.state === 'EjectPlayer', 4 * HZ - 3);
+    assert.equal(left, 0, `${minutes} min: after ${left / HZ} s`);
+  }
+});
+
+test('M-092: turned off during the film it rests the whole 2 minutes from then', () => {
+  const t = start(HARD);
+  t.put(before); t.press(); t.put(far);
+  assert.ok(t.until(t.watching, 30 * HZ));
+  t.tick(20 * HZ);
+  t.put(before); t.press(); t.press(); t.put(far);
+  // On again within one tick is the same film to him; off for a moment is not.
+  t.put(before); t.press(); t.put(far); t.tick(2); t.put(before); t.press(); t.put(far);
+  const again = t.until(() => t.room.snapshot().sebi!.lure?.kind === 'film', 200 * HZ);
+  assert.ok(again >= SEBI_TV.restTicks - 4, `${again / HZ} s`);
 });
 
 test('M-092: at 16 °C the power is gone, his TV too', () => {

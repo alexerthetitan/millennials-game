@@ -672,7 +672,7 @@ export class Sebi {
   prank(player: Player) {
     // M-026: the tea is a safe window, pranks included.
     if (this.busy || this.reading || this.watching || this.cycle === 'release' || this.state === 'Leave' || !this.seen.includes(player.character) || this.barred.includes(roomAt(player))
-      || (this.spared.get(player.character) ?? 0) > this.lastTick) return false;
+      || (this.spared.get(player.character) ?? 0) > this.lastTick || this.leaving(player.character)) return false;
     if (this.act < 3 && !this.level.strict) { this.sayFrom(this.pools.tease, this.lastTick, 'news'); return false; }
     if (!this.keen) return false;
     this.startChase(player);
@@ -1738,7 +1738,7 @@ export class Sebi {
     this.lure = lure;
     this.lureAt[lure.kind] = now + this.lureRest(lure.kind);
     this.fixing = 0;
-    this.toldAt = undefined;
+    if (lure.kind === 'film') this.told.clear();
     this.check = undefined;
     this.travel('Distracted', lure);
   }
@@ -1766,9 +1766,11 @@ export class Sebi {
     this.carryOn(world);
   }
 
-  /** M-092: he is on his way to his own TV, or in front of it; `toldAt`: when he first saw somebody in his room there. */
+  /** M-092: he is on his way to his own TV, or in front of it; `told`: until when he leaves each player he then saw in his room the
+   *  time to walk out, whatever becomes of the film. */
   private get viewing() { return this.state === 'Distracted' && this.lure?.kind === 'film'; }
-  private toldAt?: number;
+  private readonly told = new Map<Character, number>();
+  private leaving(character: Character) { return (this.told.get(character) ?? 0) > this.lastTick; }
   private lureRest(kind: LureKind) { return kind === 'radiator' ? this.radiatorRest : kind === 'film' ? SEBI_TV.restTicks : LURE.cooldownTicks; }
   private get radiatorRest() { return this.act === 3 ? HEAT.restTicks : this.level.restTicks; }
 
@@ -2066,8 +2068,8 @@ export class Sebi {
     else if (!this.busy && !this.reading && !inRed(this.pose) && this.state !== 'RedCheck') {
       const mounted = world.red.thermostat === 'wall' || world.red.thermostat === 'hung';
       // Alerts wait for the calm (a hunt or the tea first): they count as one trip when he gets to them.
-      // M-092: so does his film.
-      if (mounted && !this.viewing && this.cycle === 'calm' && this.state !== 'Signs' && !this.guard && this.nextAlert !== null && round.temperature >= this.nextAlert && !this.cut(this.dial(world))) {
+      // M-092: they wait for the end of his film too (not on his way to it: a barricade there would hold him for long).
+      if (mounted && !(this.viewing && !this.path.length) && this.cycle === 'calm' && this.state !== 'Signs' && !this.guard && this.nextAlert !== null && round.temperature >= this.nextAlert && !this.cut(this.dial(world))) {
         // Alerts missed while he was busy count as one: a single trip to the thermostat.
         while (this.nextAlert !== null && round.temperature >= this.nextAlert) this.alerts++;
         if (round.act < 3) this.say(this.alerts <= 1 ? 'L01' : round.temperature >= 13 ? 'L02' : 'L03', now, 8);
@@ -2083,6 +2085,7 @@ export class Sebi {
     // The lure he was walking to is gone (someone turned the water off): never mind.
     if (this.state === 'Distracted' && !world.lures.some((l) => l.kind === this.lure?.kind && l.id === this.lure.id)) {
       this.lureFree = now + LURE.gapTicks;
+      if (this.viewing) this.lureAt.film = now + SEBI_TV.restTicks;
       this.lure = undefined;
       this.carryOn(world);
     }
@@ -2231,14 +2234,16 @@ export class Sebi {
         this.startChase(prey);
       }
     } else if (this.ejects) {
-      const intruder = players.find((p) => this.seen.includes(p.character) && roomAt(p) === 'sebi'
+      const inHere = (p: Player) => this.seen.includes(p.character) && roomAt(p) === 'sebi';
+      // M-092: come for his film, he first leaves them the time to walk out.
+      if (this.viewing && this.room === 'sebi') for (const p of players) if (inHere(p) && !this.told.has(p.character)) this.told.set(p.character, now + SEBI_TV.graceTicks);
+      const intruder = players.find((p) => inHere(p) && !this.leaving(p.character)
         && (this.spared.get(p.character) ?? 0) <= now);
       if (intruder) {
         this.say('L07', now, 15);
-        // M-092: come for his film, he first leaves them the time to walk out.
-        if (this.viewing && this.room === 'sebi') this.toldAt ??= now;
-        if (this.keen && !(this.viewing && now - (this.toldAt ?? now) < SEBI_TV.graceTicks)) this.startChase(intruder);
-      }
+        // On his way there, not yet in his room, he only says it.
+        if (this.keen && !(this.viewing && this.room !== 'sebi')) this.startChase(intruder);
+      } else if (players.some((p) => inHere(p) && this.leaving(p.character))) this.say('L07', now, 15);
     }
   }
 

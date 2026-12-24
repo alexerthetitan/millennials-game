@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import type { Snapshot } from './protocol.ts';
 import { MIX } from './sound.ts';
 import { tickClock } from './granny/act.ts';
-import { filmOf } from './tv-sound.ts';
+import { catchUp, filmOf } from './tv-sound.ts';
 
 const CLIPS = [
   new URL('./video/sebi-tv-1.webm', import.meta.url).href, new URL('./video/sebi-tv-2.webm', import.meta.url).href,
@@ -19,8 +19,9 @@ const CLIPS = [
 const HORROR = new URL('./video/sebi-tv-horror.webm', import.meta.url).href;
 /** How long after its last draw a video keeps decoding (a feed redraws at least this often). */
 const SEEN_MS = 700;
-/** Sebi's picture out of step with the round by more than this (s) jumps to its place, at most every `every` ms. */
-const STEP = { off: .4, every: 3000 };
+/** Sebi's picture out of step with the round by more than this (s) jumps to its place; less, it catches up as its sound does. The next
+ *  jump waits `every` ms, and twice as long each time one did not help (a slow line). */
+const STEP = { off: 1, every: 3000, most: 48000 };
 /** Sebi's TV screen in the model node's own frame (sebi__decor__tv, quantized positions: ±1 across the mesh). */
 const SEBI_SCREEN = { width: 1.974 * .985, height: 1.13 * .98, x: 0, y: .06, z: .0089, out: .006 };
 /** The living-room TV is part of the TV unit's mesh (its black glass, kit_black_glass): the screen in the frame of the
@@ -49,6 +50,9 @@ type Screen = {
   retryAt: number;
   /** The last jump to its place in the round. */
   jumpedAt: number;
+  wait: number;
+  /** Drawn a moment ago, at the last look. */
+  seen?: boolean;
 };
 
 /** `sound`: the camera wall's page (the phones' TVs are always mute). */
@@ -91,7 +95,7 @@ export function createTvs(sound = false) {
     const mesh = new THREE.Mesh(geo(new THREE.PlaneGeometry(width, height)), material);
     mesh.name = `tv-screen__${id}`;
     mesh.visible = false;
-    const s: Screen = { id, mesh, material, video, texture, clip: '', next, drawnAt: -1e9, retryAt: 0, jumpedAt: -1e9 };
+    const s: Screen = { id, mesh, material, video, texture, clip: '', next, drawnAt: -1e9, retryAt: 0, jumpedAt: -1e9, wait: STEP.every };
     s.reset = () => { material.map = blank; };
     // The next clip (the montage loops, so it never ends).
     video.addEventListener('ended', () => { s.next = (s.next + 1) % CLIPS.length; });
@@ -131,6 +135,7 @@ export function createTvs(sound = false) {
       s.clip = clip;
       s.retryAt = 0;
       s.jumpedAt = -1e9;
+      s.wait = STEP.every;
       s.reset?.();
       s.video.loop = horror;
       s.video.src = clip;
@@ -138,13 +143,21 @@ export function createTvs(sound = false) {
       // Drawn just now or not, give the new clip a first look.
       s.drawnAt = now;
     }
-    if (film && !horror && now - s.jumpedAt > STEP.every && Math.abs(s.video.currentTime - film.at) > STEP.off) {
-      s.jumpedAt = now;
-      s.video.currentTime = film.at;
-    }
     const muted = !loud || !!s.refused;
     if (s.video.muted !== muted) { s.video.muted = muted; s.video.volume = MIX.montage; }
     const seen = now - s.drawnAt < SEEN_MS;
+    if (film && !horror && seen) {
+      // Seen again after a while: to its place at once.
+      if (!s.seen) { s.jumpedAt = -1e9; s.wait = STEP.every; }
+      const behind = film.at - s.video.currentTime;
+      if (Math.abs(behind) <= STEP.off) { s.video.playbackRate = catchUp(behind); if (now - s.jumpedAt > s.wait) s.wait = STEP.every; }
+      else if (now - s.jumpedAt > s.wait) {
+        s.wait = s.jumpedAt > 0 ? Math.min(STEP.most, s.wait * 2) : STEP.every;
+        s.jumpedAt = now;
+        s.video.currentTime = film.at;
+      }
+    }
+    s.seen = seen;
     if (seen && s.video.paused && now >= s.retryAt) {
       // Once per refusal, then every 3 s (not every frame).
       s.retryAt = now + 3000;
