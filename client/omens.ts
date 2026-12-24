@@ -9,16 +9,13 @@ import type { NookKind } from '../shared/level/hiding.ts';
 import { facing, MIRRORS, type Mirror } from '../shared/level/mirrors.ts';
 import { clearLine } from '../shared/level/plush.ts';
 import { blocked } from '../shared/level/motion.ts';
-import { roundNow, roundTimeout } from '../shared/pause.ts';
+import { roundNow } from '../shared/pause.ts';
 import type { Omen, OmenCue, ScareVariant } from '../shared/protocol.ts';
 import type { Double } from '../shared/sebi/double.ts';
 import { duck, play as sound } from '../shared/sound.ts';
-import { beside, GLOOM } from './darksound.ts';
 
 /** Seconds. `grab`: his face, then the blood; `ghost`: the blood closes in for `close`, then the face, then the ghost screen. */
 export const HIT = { mirror: .9, grab: .35, close: .8, ghost: .55, face: .6, eye: .75, hand: .6 } as const;
-/** M-081: on the walk to Baia 2 there is only sound: his breath at the ear, and the hit so long after. */
-const BREATH = 1.2;
 /** The room goes quiet: what is left of every sound; the torch, dimmed. */
 const QUIET = .28, DIM = .42;
 
@@ -55,7 +52,7 @@ export function reflected(eye: Point & { yaw: number }, mirror: Mirror, variant:
   return { ...at, yaw: Math.atan2(way.x, way.z) };
 }
 
-export function createOmens(root: HTMLElement, world: World, camera: PerspectiveCamera, blood: Blood, dark: { readonly on: boolean; readonly waking: boolean }) {
+export function createOmens(root: HTMLElement, world: World, camera: PerspectiveCamera, blood: Blood, gloom: { scare(now: number, hit?: () => void): void }) {
   const sheet = document.createElement('div');
   sheet.id = 'omen';
   sheet.setAttribute('aria-hidden', 'true');
@@ -86,10 +83,10 @@ export function createOmens(root: HTMLElement, world: World, camera: Perspective
     root.classList.remove('omen-on');
   }
   function scare(omen: Omen, now: number) {
+    // M-081: on the walk to Baia 2 there is only sound.
     if (omen.variant === 'walk') {
       hush(false, .05);
-      sound('omenBreath', .9 * GLOOM.louder, beside(eye, -.6));
-      if (!calm) roundTimeout(() => { if (dark.on && !dark.waking) loud('walk'); }, BREATH * 1000);
+      gloom.scare(now, calm ? undefined : () => loud('walk'));
       return;
     }
     const variant = omen.variant as ScareVariant, him = world.double(omen.scare === 'mirror' ? 'mirror' : 'seen');

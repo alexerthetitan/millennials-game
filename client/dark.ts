@@ -57,14 +57,15 @@ export function createDark() {
       const k = 1 - ease(0, DARK.gone, seconds(left.at, now)), { from } = left;
       return { shut: from.shut * k, lid: from.lid * k, pull: from.pull * k, down: from.down * k, veil: from.veil * k };
     }
-    return wake === undefined ? closing(seconds(hit, now), soft) : waking(seconds(wake, now), soft, moved);
+    // (Caught right at that door, they are locked in before it has closed.)
+    return wake === undefined || now < wake && seconds(hit, now) < DARK.close[1] ? closing(seconds(hit, now), soft) : waking(seconds(wake, now), soft, moved);
   }
   const over = (now: number) => left ? seconds(left.at, now) >= DARK.gone || !left.from.shut && !left.from.lid && !left.from.pull && !left.from.down && !left.from.veil
     : wake !== undefined && (soft ? seconds(wake, now) >= DARK.calm : seconds(wake, now) >= (moved === undefined ? DARK.rise[1] : Math.min(DARK.rise[1], moved + DARK.quick)));
   function clear() { hit = wake = left = moved = undefined; }
   return {
-    /** With every snapshot. `held`, `caught`: grabbed() of blood.ts. `at`: when the blood hits, if this page saw the catch. */
-    update(state: Snapshot, me: Character, now: number, { held, at, calm }: { held: boolean; at?: number; calm: boolean }) {
+    /** With every snapshot. `held`, `caught`: grabbed() of blood.ts. `at`: when the blood hits, if this page saw the catch. `late`: seconds this snapshot is old. */
+    update(state: Snapshot, me: Character, now: number, { held, at, calm, late = 0 }: { held: boolean; at?: number; calm: boolean; late?: number }) {
       const mine = state.players.find((p) => p.character === me);
       if (held) {
         if (hit === undefined || left || wake !== undefined) { clear(); hit = at ?? -Infinity; soft = calm; }
@@ -74,7 +75,7 @@ export function createDark() {
       // His for good, or another screen: that one comes at once.
       if (!mine || mine.ghost || state.phase !== 'playing') { clear(); return; }
       const inside = mine.locked === 'in' && !!state.lockup?.shut;
-      if (wake === undefined && !left && inside) wake = now + Math.max(0, DARK.after - (state.tick - state.lockup!.since) / HZ) * 1000;
+      if (wake === undefined && !left && inside) wake = now + (DARK.after - (state.tick - state.lockup!.since) / HZ - late) * 1000;
       else if (!left && !inside) left = { at: now, from: look(now) };
     },
     look(now: number) {

@@ -4,8 +4,11 @@ import test from 'node:test';
 import { closing, createDark, DARK, FLOOR, floorEye, toDoor, waking } from '../client/dark.ts';
 import { beside, createDarkSound, GLOOM, louder } from '../client/darksound.ts';
 import { EYE_HEIGHT, HZ, LOCKUP } from '../shared/constants.ts';
-import { doors, furniture, rooms } from '../shared/level/apartment.ts';
+import { doors, furniture, landmarks, rooms, type Point } from '../shared/level/apartment.ts';
 import { blocked, distanceTo } from '../shared/level/motion.ts';
+import { grabbed } from '../client/blood.ts';
+import { Room } from '../server/room.ts';
+import { readFileSync } from 'node:fs';
 import { roundNow } from '../shared/pause.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 
@@ -140,12 +143,108 @@ test('the sounds: the heart alone before the door gives, then door, body, slam, 
   assert.ok(gloom.cue({ name: 'doorClose', volume: 1 }, roundNow()) && gloom.cue({ name: 'bolt', volume: 1 }, roundNow()));
   await new Promise((r) => setTimeout(r, 600));
   assert.deepEqual(heard.slice(3).map((h) => h.name), ['omenSlam', 'doorClose', 'bolt']);
-  // The rolling pin while he pushes them in.
+  // A round over while he pushes them in.
   heard.length = 0;
   const other = createDark(), quiet = createDarkSound(other, (name) => heard.push({ name, at: 0 }));
-  const put = snap(1, { held: true, lockUp: true, closed: [] }), free = snap(2, {});
+  const put = snap(1, { held: true, lockUp: true, closed: [] }), free = snap(2, { phase: 'lost' });
   other.update(put, 'alex', roundNow(), { held: true, calm: false }); quiet.update(put, 'alex', ear);
   other.update(free, 'alex', roundNow(), { held: false, calm: false }); quiet.update(free, 'alex', ear);
   await new Promise((r) => setTimeout(r, 1000));
   assert.deepEqual(heard, []);
+});
+
+/** The real server; each page's black over its own snapshots. */
+function real(temperature: number) {
+  const room = new Room('DARK');
+  for (const c of ['alex', 'rada'] as const) { room.join(c, 'DARK'); room.pick(c, c); }
+  assert.ok(room.start().ok);
+  const inside = room as unknown as { sessions: Map<string, { character: string; pose: object; items?: string[]; hidden?: string }>; round: object; red: { thermostat: string };
+    players(): { character: string }[]; sebi: { pose: object; state: string; stare: number; path: object[]; spared: Map<string, number>; startChase(p: object): void; grab(p: object): void } };
+  Object.assign(inside.round, { act: temperature >= 16 ? 3 : 1, temperature, ...(temperature >= 16 ? { flipTick: 1 } : {}) });
+  inside.red.thermostat = 'hung';
+  const session = (c: string) => [...inside.sessions.values()].find((s) => s.character === c)!;
+  const put = (c: string, at: Point) => { session(c).pose = { ...session(c).pose, x: at.x, z: at.z }; };
+  put('alex', landmarks.patrol.kitchen); put('rada', landmarks.patrol.gaming);
+  for (let i = 0; i < 3; i++) room.tick();
+  const pages = (['alex', 'rada'] as const).map((me) => ({ me, dark: createDark(), last: undefined as Snapshot | undefined, black: 0, ends: 0, was: false }));
+  const step = () => {
+    room.tick();
+    const state = room.snapshot(), now = T + state.tick * 1000 / HZ;
+    for (const page of pages) {
+      const grab = grabbed(page.last, state, page.me);
+      page.dark.update(state, page.me, now, { held: grab.held, at: grab.caught ? now : undefined, calm: false });
+      page.dark.look(now);
+      const black = page.dark.black(now);
+      if (black) page.black++;
+      page.was = black;
+      page.last = state;
+    }
+    return state;
+  };
+  const grab = (c: string) => {
+    Object.assign(inside.sebi, { stare: 0, path: [], pose: { ...session(c).pose, yaw: 0 } });
+    const who = inside.players().find((p) => p.character === c)!;
+    inside.sebi.startChase(who); inside.sebi.grab(who);
+  };
+  const run = (seconds: number, until: (state: Snapshot) => boolean = () => false) => { for (let i = 0; i < seconds * HZ; i++) if (until(step())) return true; return false; };
+  return { room, pages, session, grab, run, seat: (c: string) => room.snapshot().players.find((p) => p.character === c)! };
+}
+
+test('on the server: whoever is caught sees nothing until Baia 2, the other sees everything; then the other way round', () => {
+  const t = real(16), [alex, rada] = t.pages;
+  t.grab('alex');
+  assert.ok(t.run(12, () => t.seat('alex').locked === 'in'));
+  assert.ok(alex.was && alex.black > HZ && rada.black === 0);
+  t.run(3);
+  const first = alex.black;
+  // He may lose them on the way (the test puts him there in the middle of his round of the doors): again.
+  let caught = false;
+  for (let i = 0; i < 6 && !caught; i++) { t.grab('rada'); caught = t.run(10, () => t.seat('rada').locked === 'in' && !t.seat('rada').held); }
+  assert.ok(caught);
+  t.run(1);
+  assert.ok(rada.was);
+  t.run(8);
+  assert.ok(!alex.dark.on && !rada.dark.on);
+  assert.equal(alex.black, first);
+});
+
+test('on the server: Bunica\'s rolling pin works in the black, and they see again', () => {
+  const t = real(16), [alex] = t.pages;
+  t.session('alex').items = ['facalet'];
+  t.grab('alex');
+  t.run(2.5);
+  assert.ok(alex.was && t.seat('alex').held === 'ear');
+  t.room.use('alex', { kind: 'item', yaw: 0, id: 'facalet', slot: 0 });
+  t.run(DARK.gone + .2);
+  assert.equal(t.seat('alex').held, undefined);
+  assert.equal(alex.dark.on, false);
+});
+
+test('on the server: before 16 °C nothing goes black, and he takes them to the kitchen', () => {
+  const t = real(10), [alex] = t.pages;
+  t.grab('alex');
+  let held = false;
+  t.run(20, () => { held ||= t.seat('alex').held === 'ear'; return t.seat('alex').held === 'lecture'; });
+  assert.ok(held && alex.black === 0 && !alex.dark.on && t.seat('alex').locked === undefined);
+});
+
+test('locked in before the black has closed: no jump', () => {
+  const { dark, go } = play({ inside: 0 }, 1.2);
+  let last = 0;
+  go(2.5, (now) => { const { shut } = dark.look(now); assert.ok(shut >= last && shut - last < .1); last = shut; });
+  assert.equal(last, 1);
+});
+
+test('a page that wakes up late does not go black again for what is over', () => {
+  const dark = createDark();
+  dark.update(snap(0, { held: true }), 'alex', T, { held: true, at: T, calm: false });
+  dark.update(snap(200, { inside: 200 }), 'alex', T + 20_000, { held: false, calm: false, late: 10 });
+  assert.equal(dark.black(T + 20_000), false);
+});
+
+test('while it is black the page takes HIT and nothing else', () => {
+  const play = readFileSync('client/play.ts', 'utf8');
+  assert.match(play, /if \(swing\(\)\) \{[^\n]*\n\s*if \(held \|\| blind\(\)\) return;/);
+  assert.match(play, /if \(blind\(\) && !\(e\.code === 'KeyE' && swing\(\)\)\) return;/);
+  assert.match(play, /swing = \(\) => heldBy === 'ear' && latest\.sebi\?\.state !== 'LockUp'/);
 });

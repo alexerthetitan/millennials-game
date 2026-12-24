@@ -375,7 +375,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const stage = eyes && (takeStage(eyes) ?? createStage(eyes, first, me)), look3d = stage?.look;
   const world = stage?.world ?? createWorld(false, first.players.map((p) => p.character), full), camera = stage?.camera ?? createCamera();
   /** M-033 B: the scares and false alarms that are for this phone alone. */
-  const omens = createOmens(root, world, camera, blood, dark);
+  const omens = createOmens(root, world, camera, blood, gloom);
   const omen = (it: Omen) => { if (online && !ghost) omens.tell(it); };
   socket.on('omen', omen);
   const shades = createShades(world), shade = (it: Shade) => { if (online && !ghost) shades.tell(it); };
@@ -612,7 +612,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   /** M-074: why nobody can go into the hiding place in front now. */
   const barred = () => selected?.kind === 'hide' && !hidden && !action ? placeShut(selected.id, latest.players, latest.rests, latest.tick) : undefined;
   /** M-054: the one thing USE does while he has this player by the ear. */
-  const swing = () => heldBy === 'ear' && !ghost && pocket.includes('facalet');
+  // (While he pushes them in it is too late for it: the server's rule.)
+  const swing = () => heldBy === 'ear' && latest.sebi?.state !== 'LockUp' && !ghost && pocket.includes('facalet');
   function toast(text: string, ms = 2000) {
     if (blind()) return;
     itemSays = false;
@@ -857,9 +858,10 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // Not for snapshots handled long after they were sent (the page was frozen): old news.
     const late = lag(state.tick), grab = grabbed(latest, state, me), seen = grab.caught && late < 500;
     // M-081. (His face may come before the blood.)
-    if (!last) dark.update(state, me, roundNow(), { held: grab.held, at: seen ? roundNow() + (omens.bloody ? HIT.grab * 1000 : 0) : undefined, calm: !!state.calm || !!state.noScares });
+    if (!last) dark.update(state, me, roundNow(), { held: grab.held, at: seen ? roundNow() + (omens.bloody ? HIT.grab * 1000 : 0) : undefined, calm: !!state.calm || !!state.noScares, late: late / 1000 });
     const mine = state.players.find((p) => p.character === me)!;
-    gloom.update(state, me, { x: mine.x, z: mine.z, yaw });
+    // Old news makes no sound.
+    if (late < 500) gloom.update(state, me, { x: mine.x, z: mine.z, yaw }); else gloom.stop();
     if (late < 500) for (const cue of cues(latest, state, me)) if (!gloom.cue(cue, roundNow())) sound(cue.name, cue.volume, cue.spot);
     if (late < 500) for (const slap of landing(latest, state)) if (slap.by === me || slap.to === me) {
       const got = slap.to === me;
