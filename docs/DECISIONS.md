@@ -969,3 +969,11 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - **On the TV another player's lecture is in "Ceasul lui Sebi"**, not in a card over the middle tile.
 - **Glow only where an item has a place** (a build, the fuse box, Sebi for the tea, a television, the boiler). A magazine works anywhere, so it never glows.
 - **The red edges start only once Sebi has seen the player**; the chase music still starts when he heads for their room. Before 16 °C the edges are at 40 %.
+
+## The red door is a question (Xer, 2026-12-24)
+- **"Ce se află după ușa roșie???" instead of what to do in there.** The room's instructions are only on the phone of whoever is inside. The TV and the others read who went in; neither says that the thermostat is behind the door.
+- **The line about the block's door is gone.** The thermostat leaves the room, Sebi takes it, and the goal is "Găsiți termostatul" until it can be taken on floor 23; the step in the way (climb, wait for everybody, the lift) is the small line under it.
+- **On phones a goal is up for 3 s when it changes** (Xer); the TV keeps it. The open window, the thermostat's warning and the count stay. This replaces "never goes away" of M-090.
+- **How to open a radiator is told only to who is stuck**: let go before it opened, or 8 s in front of closed ones with none opened yet.
+- **"Gheață 1/3" is only on the phone inside the red room**, and on the TV while somebody is in.
+- **An open window has a tag on its room's camera**, like the radiator's.

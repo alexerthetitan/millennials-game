@@ -154,7 +154,6 @@ export const redDoor = {
   room: '???',
   ice: (found: number, need: number) => 'Gheață ' + found + '/' + need,
   taken: 'Sebi a luat termostatul!',
-  behind: 'Termostatul e după ușa roșie',
   broken: 'Gheața s-a spart · ia termostatul!',
   mine: 'Duci termostatul · pune-\u2060l la loc în camera lui Sebi',
   carried: (name: string) => name + ' duce termostatul',
@@ -176,7 +175,7 @@ export const stairwell = {
   /** M-051: as the first of them walks in. They tease; no text in the game gives a floor's trick away. */
   hello: { unicorn: 'Atenție la culori!', bunica: 'Lidl: oferte ucigaș de atractive!', gore: 'Auziți cum foșnesc pereții?', top: 'Găsește anomaliile!' },
   taken: 'Sebi a luat termostatul!', everywhere: 'Căutați-l peste tot: în fiecare cameră, dulap și sertar.',
-  climb: 'Căutați termostatul · urcați pe scară',
+  climb: 'Urcați pe scară',
   back: 'Nu e aici · înapoi pe scară',
   wait: (here: number, all: number) => 'Toți pe scară · ' + here + '/' + all,
   up: 'Toți sunt aici · USE pe scară, în sus',
@@ -305,7 +304,7 @@ export const monitor = {
   thermostatTaped: (room?: string) => 'Termostat lipit cu bandă' + (room ? ' · ' + room : ''),
   thermostatMoving: 'Sebi mută termostatul…',
   /** Tags on a camera feed: the radiator, and the thermostat when it hangs in that room. */
-  on: 'PORNIT', off: 'OPRIT', tape: 'BANDĂ', dial: 'T',
+  on: 'PORNIT', off: 'OPRIT', tape: 'BANDĂ', dial: 'T', windowOpen: 'DESCHIS',
   watch: 'Ceasul lui Sebi',
   calm: 'Fără alertă',
   alert: 'Alertă!',
@@ -333,15 +332,17 @@ export const monitor = {
 
 /** M-090: the goal line of every screen (shared/goal.ts), one step at a time. No text gives a puzzle's trick away. */
 export const goals = {
-  radiators: 'Deschideți caloriferele: țineți apăsat USE pe ele',
+  radiators: 'Deschideți caloriferele',
   thermostat: (room: string) => 'Porniți termostatul: ' + room,
   untape: (room: string) => 'Dezlipiți banda de pe termostat: ' + room,
   toTheDoor: 'Deschideți cât mai multe calorifere. La 16 °C apare ușa roșie.',
-  redDoor: 'Intrați pe ușa roșie și găsiți trei diferențe, ca să scoateți termostatul',
-  inside: (name: string) => name + ' caută trei diferențe după ușa roșie. Aveți grijă de Sebi!',
+  // What is in there is the players' to find out (Xer, 2026-12-24): only the one who is in the room gets instructions.
+  redDoor: 'Ce se află după ușa roșie???',
+  look: 'Ceva e altfel în camera asta…',
+  take: 'Ia termostatul!', out: 'Ieși cu termostatul din cameră!',
+  inside: (name: string) => name + ' a intrat pe ușa roșie. Aveți grijă de Sebi!',
   /** From the flip until Sebi has it behind the red door. */
-  wait: 'Sebi duce termostatul după ușa roșie. Feriți-vă!',
-  broken: 'Scoateți termostatul din camera roșie. Abia atunci se deschide ușa blocului.',
+  wait: 'Sebi a luat termostatul! Feriți-vă!',
   toTheEnd: 'Termostatul e la loc. Deschideți caloriferele până la 23 °C.',
   hold: (s: number) => 'Țineți 23 °C încă ' + s + ' s',
   /** The two rooms with a window that opens. */

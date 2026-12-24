@@ -105,7 +105,7 @@ test('step 1: the thermostat leaves the red room: Sebi takes it, the front door 
   assert.equal(t.session('alex').carrying, undefined);
   t.run(SNATCH.goneTicks);
   assert.equal(t.room.snapshot().red!.thermostat, 'hidden');
-  assert.match(redObjective(t.room.snapshot()), /Căutați termostatul/);
+  assert.match(redObjective(t.room.snapshot()), /Urcați pe scară/);
 });
 
 test('step 4: the way up opens only with every living player on the landing and the hiding place searched', () => {

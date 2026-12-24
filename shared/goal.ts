@@ -3,9 +3,9 @@
 import { HZ, REDROOM, ROUND, type Character } from './constants.ts';
 import { redObjective } from './highlight.ts';
 import { heaters } from './level/apartment.ts';
-import { HOME } from './level/stairs.ts';
+import { HOME, TOP } from './level/stairs.ts';
 import type { Snapshot } from './protocol.ts';
-import { goals, monitor, ro, roomNames } from './strings.ro.ts';
+import { goals, monitor, ro, roomNames, stairwell } from './strings.ro.ts';
 
 type State = Pick<Snapshot, 'red' | 'players' | 'windows' | 'heating' | 'temperature' | 'holdTicks'> & Partial<Pick<Snapshot, 'heat' | 'stairs' | 'advice'>>;
 
@@ -27,20 +27,25 @@ export function thermostatWarning(state: Pick<State, 'heat' | 'stairs' | 'red'>)
   return stat.carried ? monitor.thermostatMoving : stat.tape ? monitor.thermostatTaped(nameOf(stat.room)) : stat.on ? '' : monitor.thermostatOff(nameOf(stat.room));
 }
 
-/** The one thing to do now. `alarm`: an open window, before everything else in the flat. `me`: the phone's own player. */
-export function currentGoal(state: State, me?: Character): { text: string; alarm?: boolean } {
-  if (climbing(state)) return { text: redObjective(state, me) };
+/** The one thing to do now. `alarm`: an open window, before everything else in the flat. `also`: the climb's next step, in small,
+ *  under a goal that stays the same. `me`: the phone's own player. */
+export function currentGoal(state: State, me?: Character): { text: string; alarm?: boolean; also?: string } {
+  if (climbing(state)) {
+    const now = redObjective(state, me), where = state.red?.thermostat, { floor, odd } = state.stairs!;
+    // Until they have it (on floor 23: until it can be taken) they look for it, whatever is in the way.
+    if ((where === 'sebi' || where === 'hidden') && !(floor === TOP && odd?.length === 0)) return { text: stairwell.goal, also: now === stairwell.goal ? '' : now };
+    return { text: now };
+  }
   if (state.windows.length) return { text: goals.window(state.windows), alarm: true };
   const red = state.red?.thermostat;
-  // One living player at a time goes in; the others hear who is there.
-  if (red === 'ice') {
+  if (red === 'wall' || red === 'sebi') return { text: goals.wait };
+  // Until it is out of the red room there is no climb. One living player at a time goes in and is told what to do; to the
+  // others and on the TV the room stays a question.
+  if (red && red !== 'hung' && !state.stairs) {
     const inside = state.red!.inside;
-    return { text: state.red!.found.length >= REDROOM.need ? goals.broken : inside && inside !== me ? goals.inside(ro.characters[inside]) : goals.redDoor };
-  }
-  if (red && !state.stairs) {
-    // Until it is out of the red room there is no climb: out with it, wherever it lies.
-    if (red === 'carried' || red === 'floor') return { text: goals.broken };
-    if (red === 'wall' || red === 'sebi') return { text: goals.wait };
+    if (!inside) return { text: goals.redDoor };
+    if (inside !== me) return { text: goals.inside(ro.characters[inside]) };
+    return { text: red === 'carried' ? goals.out : red === 'floor' || state.red!.found.length >= REDROOM.need ? goals.take : goals.look };
   }
   if (astray(state)) return { text: redObjective(state, me) };
   if (state.heating && state.temperature >= ROUND.target) return { text: goals.hold(Math.ceil((ROUND.holdTicks - state.holdTicks) / HZ)) };

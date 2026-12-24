@@ -19,10 +19,14 @@ test('the goal, one step at a time, is never empty in the flat', () => {
   assert.match(currentGoal(at({ heat: { open: ['living'], thermostat: stat({ tape: 3 }) } })).text, /banda/);
   const ice = { thermostat: 'ice', found: [] as string[] };
   assert.equal(currentGoal(at({ red: ice })).text, goals.redDoor);
-  assert.match(currentGoal(at({ red: { ...ice, found: ['a', 'b', 'c'] } })).text, /ușa blocului/);
-  assert.equal(currentGoal(at({ red: { ...ice, inside: 'alex' } }), 'alex').text, goals.redDoor);
-  assert.equal(currentGoal(at({ red: { ...ice, inside: 'alex' } }), 'rada').text, goals.inside('Alex'));
-  for (const thermostat of ['carried', 'floor']) assert.equal(currentGoal(at({ red: { thermostat, found: [] } })).text, goals.broken, 'still in the red room');
+  assert.equal(currentGoal(at({ red: { ...ice, found: ['a', 'b', 'c'] } })).text, goals.redDoor);
+  const inside = { ...ice, inside: 'alex' };
+  for (const [red, text] of [[inside, goals.look], [{ ...inside, found: ['a', 'b', 'c'] }, goals.take],
+    [{ ...inside, thermostat: 'floor' }, goals.take], [{ ...inside, thermostat: 'carried' }, goals.out]] as const) {
+    assert.equal(currentGoal(at({ red }), 'alex').text, text);
+    assert.equal(currentGoal(at({ red }), 'rada').text, goals.inside('Alex'));
+    assert.equal(currentGoal(at({ red })).text, goals.inside('Alex'), 'the TV keeps the question too');
+  }
   assert.equal(currentGoal(at({ red: { thermostat: 'sebi', found: [] } })).text, goals.wait);
   assert.equal(radiatorCount(at({ red: ice })), `Calorifere 1/${heaters.length - 1}`);
   assert.equal(currentGoal(at({ red: { thermostat: 'hung', found: [] } })).text, goals.toTheEnd);
@@ -38,7 +42,7 @@ test('an open window comes first until it is shut, but not on the climb', () => 
   assert.match(currentGoal(at({ windows: ['kitchen', 'living'] })).text, /^Geamurile din bucătărie și sufragerie sunt/);
   assert.equal(currentGoal(at()).alarm, undefined);
   const climb = { red: { thermostat: 'sebi', found: [] }, stairs: { floor: 0, here: 0, all: 2 } };
-  assert.equal(currentGoal(at({ ...climb, windows: ['living'] })).text, stairwell.climb);
+  assert.deepEqual(currentGoal(at({ ...climb, windows: ['living'] })), { text: stairwell.goal, also: stairwell.climb });
   assert.equal(radiatorCount(at(climb)), '');
 });
 
