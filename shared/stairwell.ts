@@ -194,16 +194,32 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
   put(landing, plane(W, H, W / WALL_WIDE), wall, X + W / 2, H / 2, south, Math.PI);
   put(landing, plane(W, D, W / FLOOR_WIDE, D / FLOOR_WIDE), floor, X + W / 2, .004, Z + D / 2, 0, -Math.PI / 2);
   put(landing, plane(W, D), hallMaterial({ color: '#8d8875' }), X + W / 2, H, Z + D / 2, 0, Math.PI / 2);
-  // The well around the two flights: plain, darker, open upwards and downwards.
-  const shaft = new THREE.Group();
+  // The well around the two flights. M-102: two storeys of it each way, so that the walk between two floors looks the same from both: the
+  // picture moves by one storey on the half-landing, and nothing in it changes. The landing's paint goes up along the steps.
+  const { storey, rise: half } = WELL, shaft = new THREE.Group();
   landing.add(shaft);
-  const well = hallMaterial({ color: '#6b6a58' });
-  // M-102: two storeys of it each way, so that the walk between two floors looks the same from both: the picture moves by one storey on the
-  // half-landing, and nothing in it changes.
-  const { storey, rise: half } = WELL, high = 4 * storey, deepWell = far - east;
-  put(shaft, plane(deepWell, high), well, east + deepWell / 2, 0, north);
-  put(shaft, plane(deepWell, high), well, east + deepWell / 2, 0, south, Math.PI);
-  put(shaft, plane(D, high), hallMaterial({ color: '#4a4a3e' }), far, 0, Z + D / 2, -Math.PI / 2);
+  const paint: number[] = [], paintAt: number[] = [];
+  /** A strip of wall between two points, whose foot follows the steps (`y0` to `y1`), up to the foot of the next one. */
+  const strip = (x0: number, z0: number, y0: number, x1: number, z1: number, y1: number, along: number) => {
+    const wide = Math.hypot(x1 - x0, z1 - z0) / WALL_WIDE;
+    for (const [low, high, v0, v1] of [[-.2, 0, .01, .01], [0, H, .01, .99], [H, storey - .2, .9, .99]]) {
+      const corners = [[x0, y0 + low, z0, along, v0], [x1, y1 + low, z1, along + wide, v0], [x1, y1 + high, z1, along + wide, v1], [x0, y0 + high, z0, along, v1]];
+      for (const k of [0, 1, 2, 0, 2, 3]) { const [x, y, z, u, v] = corners[k]; paint.push(x, y, z); paintAt.push(u, v); }
+    }
+  };
+  const bend = east + WELL.run;
+  for (let base = -3 * storey; base < 3 * storey; base += storey) {
+    strip(east, north, base, bend, north, base + half, 0);
+    strip(bend, north, base + half, far, north, base + half, WELL.run / WALL_WIDE);
+    strip(far, north, base + half, far, south, base + half, .3);
+    strip(far, south, base + half, bend, south, base + half, .1);
+    strip(bend, south, base + half, east, south, base + storey, .1 + WELL.half / WALL_WIDE);
+  }
+  const shell = new THREE.BufferGeometry();
+  shell.setAttribute('position', new THREE.Float32BufferAttribute(paint, 3));
+  shell.setAttribute('uv', new THREE.Float32BufferAttribute(paintAt, 2));
+  shell.computeVertexNormals();
+  put(shaft, shell, wall, 0, 0, 0);
   // Flights, railing, lift frame, the lamp's base: one merged mesh.
   const parts: Parameters<typeof solid>[0] = [];
   const { run, rise } = STEP, flight = D / 2 - .08, upZ = Z + flight / 2, downZ = south - flight / 2;
@@ -217,7 +233,7 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
     }
     parts.push({ at: [far - turn / 2, base + half - .1, middle], size: [turn, .2, D], color: '#8d867b' });
     // The edge of the floor above, between its ceiling and its own floor.
-    parts.push({ at: [east + .02, base + (storey + H) / 2 - .005, middle], size: [.04, storey - H - .01, D], color: '#7f7a68' });
+    parts.push({ at: [east + .02, base + (storey + H) / 2 + .003, middle], size: [.04, storey - H - .004, D], color: '#7f7a68' });
     // The railings of both flights.
     for (const [z, foot, way] of [[middle - .035, base, 1], [middle + .035, base + storey, -1]] as const) {
       parts.push({ at: [east + WELL.run / 2, foot + .95 + way * half / 2, z], size: [Math.hypot(WELL.run, half), .05, .05], color: '#7a3b22', tilt: way * slope });
