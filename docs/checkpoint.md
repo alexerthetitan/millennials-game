@@ -1,5 +1,5 @@
 # Run (2026-12-24): M-096 cracking screens, Proprietara at the door · BUILT, waits for Xer
-Branch card/m-096 (logs/.wt/m-096), base 20f7734. Not pushed, not merged: needs Xer's OK on the pictures and her voice, then a merge turn. What is where: docs/cards/M-096.md. Choices: docs/DECISIONS.md, M-096. Not done: bot rounds, perf pass, a real phone.
+Branch card/m-096 (logs/.wt/m-096), main 414ec53 joined. Not pushed, not merged: needs Xer's OK on the pictures and her voice, then a merge turn. What is where: docs/cards/M-096.md. Choices: docs/DECISIONS.md, M-096. Bots, floor 2 after a slammed visit and phone perf are done (logs/m096/bots.out, floor2.out, perf.out). Not done: a real phone.
 
 # Run (2026-12-24): M-089 Sebi per level, and heat · DONE
 Branch card/m-089 (logs/.wt/m-089), base ce71125. Not pushed. Plan: vault Codex/Notes/Plan - After the playtest 2026-12-24.md. Choices: docs/DECISIONS.md, M-089.
