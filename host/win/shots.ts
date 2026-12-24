@@ -168,8 +168,11 @@ function reading(s: Stage, t: number) {
   if (t < SHOTS.bill) look(s, V(SEBI.x + .37, 1.52, SEBI.z + 1.6 - (t - SHOTS.reading) * .14), V(SEBI.x - .01, 1.42, SEBI.z + .05), 30);
   else if (t < SHOTS.shock) {
     const out = V(0, 0, 1).applyQuaternion(bill.quaternion);
-    look(s, bill.position.clone().addScaledVector(out, .55 - (t - SHOTS.bill) * .05), bill.position, 44);
+    look(s, bill.position.clone().addScaledVector(out, .515 - (t - SHOTS.bill) * .0325), bill.position, 44);
     s.headless(true);
+    // His collar stands between his eyes and the sheet: cut it away.
+    s.camera.near = .415 - (t - SHOTS.bill) * .0325;
+    s.camera.updateProjectionMatrix();
   } else look(s, V(SEBI.x + .17, 1.6, SEBI.z + 1.2 - (t - SHOTS.shock) * .42), V(SEBI.x + .01, 1.6, SEBI.z + .05), 30);
 }
 
