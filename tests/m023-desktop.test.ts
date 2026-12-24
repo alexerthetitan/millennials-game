@@ -206,7 +206,7 @@ test('keys: WASD and arrows give the joystick\'s world deltas; W walks just unde
 });
 
 /** Runs the desktop keydown handler from play.ts on a list of key presses; returns what it clicked or pressed. */
-function keydown(events: { code: string; at: number; repeat?: boolean }[], { ghost = false, sheetAt = 0, knockReady = true, pingReady = true, sheetOpen = true, picked = undefined as number | undefined, pollOpen = false, pad = false, page = false, climb = false } = {}) {
+function keydown(events: { code: string; at: number; repeat?: boolean }[], { ghost = false, sheetAt = 0, knockReady = true, pingReady = true, sheetOpen = true, picked = undefined as number | undefined, pollOpen = false, pad = false, page = false, climb = false, pc = false } = {}) {
   const src = grab("    window.addEventListener('keydown', (e) => {\n      if (e.repeat) return;", '    }, { signal: controller.signal });\n');
   const clicks: string[] = [];
   const button = (name: string) => ({ click: () => clicks.push(name) });
@@ -218,14 +218,14 @@ function keydown(events: { code: string; at: number; repeat?: boolean }[], { gho
   const haunt = { querySelector: (sel: string) => button(sel) };
   let now = 0;
   new Function('window', 'performance', 'root', 'haunt', 'knock', 'ping', 'assist', 'ghost', 'sheetAt', 'controller', 'send', 'setPressing',
-    'sheetOpen', 'picked', 'choose', 'discard', 'pollOpen', 'pad', 'leaf',
+    'sheetOpen', 'picked', 'choose', 'discard', 'pollOpen', 'pad', 'leaf', 'pc',
     src.replace('press();', 'setPressing();'))(
     { addEventListener: (_t: string, fn: (e: unknown) => void) => { handler = fn; } }, { now: () => now }, root, haunt,
     { disabled: !knockReady, click: () => clicks.push('knock') }, { disabled: !pingReady, click: () => clicks.push('ping') }, { hidden: !climb, click: () => clicks.push('help') },
     ghost, sheetAt, { signal: undefined }, () => {}, () => { pressing = true; clicks.push('E down'); },
     sheetOpen, picked, (i: number) => clicks.push('slot ' + (i + 1)), (i: number) => clicks.push('drop ' + (i + 1)), pollOpen,
     { key: (code: string) => pad && code.startsWith('Digit') && !!clicks.push('pad ' + code.slice(5)) },
-    { open: page, close: () => clicks.push('page away') });
+    { open: page, close: () => clicks.push('page away') }, { open: pc, hint: () => clicks.push('hint'), close: () => clicks.push('pc off') });
   for (const e of events) { now = e.at; handler({ code: e.code, repeat: !!e.repeat }); }
   return { clicks, pressing };
 }
@@ -246,6 +246,8 @@ test('E presses USE (held until keyup); 1/2 and A/B answer a lecture, letters on
   assert.deepEqual(keydown([{ code: 'Digit2', at: 0 }], { sheetOpen: true, pollOpen: true }).clicks, ['answer B']);
   // M-044: over a page E puts it away; nothing under it is pressed, by a ghost neither.
   for (const ghost of [false, true]) assert.deepEqual(keydown([{ code: 'Digit1', at: 0 }, { code: 'KeyE', at: 10 }], { sheetOpen: false, page: true, ghost }).clicks, ['page away']);
+  // M-073: at Marică's PC E opens a hint and Q closes it.
+  assert.deepEqual(keydown([{ code: 'KeyE', at: 0 }, { code: 'KeyE', at: 5, repeat: true }, { code: 'KeyQ', at: 10 }], { sheetOpen: false, pc: true }).clicks, ['hint', 'pc off']);
   // M-042: the padlock's keypad takes the digits while it is up, and nothing else.
   assert.deepEqual(keydown([{ code: 'Digit1', at: 0 }, { code: 'KeyE', at: 10 }], { sheetOpen: false, pad: true }).clicks, ['pad 1', 'E down']);
   assert.deepEqual(keydown([{ code: 'Digit1', at: 0 }], { sheetOpen: false, pad: true, pollOpen: true }).clicks, ['pad 1']);
@@ -271,9 +273,9 @@ test('mouse: yaw/pitch follow movementX/Y at 0.0022 rad/px × sensitivity, spike
     let handler: (e: unknown) => void = () => {};
     const state = { yaw: 0, pitch: 0 };
     const look = {};
-    new Function('document', 'look', 'settings', 'controller', 'state', 'away', src.replaceAll('yaw', 'state.yaw').replaceAll('pitch', 'state.pitch'))(
+    new Function('document', 'look', 'settings', 'controller', 'state', 'gaze', 'pc', 'away', src.replaceAll('yaw', 'state.yaw').replaceAll('pitch', 'state.pitch'))(
       { addEventListener: (_t: string, fn: (e: unknown) => void) => { handler = fn; }, pointerLockElement: look }, look,
-      { sensitivity, invertY }, { signal: undefined }, state, { look: () => false });
+      { sensitivity, invertY }, { signal: undefined }, state, { turn: 0 }, { open: false }, { look: () => false });
     for (const [movementX, movementY] of moves) handler({ movementX, movementY });
     return state;
   };

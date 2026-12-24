@@ -83,6 +83,7 @@ export const controls = {
   radiator: 'Calorifer · ține apăsat ca să-i deschizi robinetul', untape: 'Termostat lipit cu bandă · ține apăsat ca s-o dezlipești',
   move: 'Mișcare', look: 'Privește în jur', use: 'USE',
   open: 'Deschide ușa', close: 'Închide ușa', on: 'Aprinde lumina', off: 'Stinge lumina',
+  sit: 'SIT', sitHere: 'Așază-te', stand: 'STAND', standUp: 'Ridică-te', pc: 'PC', pcOn: 'Deschide PC-ul lui Marică',
   hide: 'HIDE', hideHere: 'Ascunde-te', unhide: 'Ieși din ascunzătoare', exit: 'EXIT',
   closeWindow: 'Închide geamul',
   take: 'TAKE', drop: 'DROP', takeClothes: 'Ia hainele lui Sebi', dropClothes: 'Aruncă hainele pe jos',
@@ -789,6 +790,11 @@ export const notebookPages = [
   'La 16 se trezește. Să nu ajungă NICIODATĂ la 16.',
   'Dacă citiți asta, e deja cald. Nu mai sunt eu.',
 ];
+/** M-073: Marică's PC (client/pc.ts, shared/pc.ts). */
+export const pcText = {
+  title: 'Cum se face', left: ['Gata', 'Mai ai 1', 'Mai ai 2', 'Mai ai 3'], bar: 'PC Marică', clock: '23:23',
+  open: 'OPEN', close: 'CLOSE', openKey: 'E · OPEN', closeKey: 'Q · CLOSE', openHint: 'Deschide un indiciu', closeIt: 'Închide PC-ul',
+};
 export const notebook = {
   found: (name: string, n: number, total: number) => `${name} a găsit o pagină · ${n}/${total}`,
   recap: (n: number, total: number) => `Pagini găsite: ${n}/${total}`,

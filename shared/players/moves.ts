@@ -125,6 +125,8 @@ export interface Doing { mood: Mood; base: 'Idle01' | 'Idle02'; carry: boolean; 
   holds: Holds;
   /** M-067: Sebi is after them; he hunts, close by. */
   chased: boolean; scared: boolean;
+  /** M-073: on a seat. */
+  sit?: boolean;
   /** M-067: their hands at something, `t` seconds ago; `loop`: their dance. `key`: this one, not the next of its kind. */
   act?: { clip: string; key: string; rate: number; t: number; loop?: true } }
 const both = (hold: 'Grip' | 'Pinch'): Holds => ({ Left: hold, Right: hold });
@@ -158,5 +160,5 @@ export function doing(player: Player, state: Pick<Snapshot, 'vote' | 'phase' | '
   const scared = attacked || !voting && state.phase === 'playing' && state.act === 3 && player.connected && !player.held && !carry && !player.hidden
     && !!sebi && !sebi.away && (sebi.cycle?.phase === 'hunt' || sebi.state === 'EjectPlayer') && Math.hypot(sebi.x - player.x, sebi.z - player.z) < SCARY;
   const mood: Mood = scared || act || !player.connected || ear || reach || carry ? 'still' : lecture ? 'lecture' : voting ? 'vote' : 'calm';
-  return { mood, base: lecture ? 'Idle02' : 'Idle01', carry, reach, ear, holds: holding(player, state, act, reach), chased: isChased(player, sebi), scared, ...(act ? { act } : {}) };
+  return { mood, base: lecture ? 'Idle02' : 'Idle01', carry, reach, ear, holds: holding(player, state, act, reach), chased: isChased(player, sebi), scared, ...(player.seat && !player.held ? { sit: true } : {}), ...(act ? { act } : {}) };
 }

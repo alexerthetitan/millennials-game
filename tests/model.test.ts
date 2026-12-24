@@ -17,7 +17,8 @@ test('the real apartment meshes name their USE targets like the outline keys', (
   assert.deepEqual(targetKeyOf('shell__gaming__switch_rocker', {}), ['light:gaming']);
   assert.deepEqual(targetKeyOf('sebi__decor__thermostat', {}), ['thermostat:sebi']);
   assert.deepEqual(targetKeyOf('andrei__andreiBed', { furniture: 'andreiBed' }), ['hide:andreiBed']);
-  assert.deepEqual(targetKeyOf('living__livingSofa', { furniture: 'livingSofa' }), [], 'only hiding spots keep a shape');
+  assert.deepEqual(targetKeyOf('living__livingSofa', { furniture: 'livingSofa' }), ['sit:livingSofa']);
+  assert.deepEqual(targetKeyOf('living__livingTable', { furniture: 'livingTable' }), [], 'only what USE is for keeps a shape');
   // Every gameplay target has a name the Blender side produces (tools/blender/shell.py, tools/rooms/README.md).
   for (const door of doors) assert.deepEqual(targetKeyOf(`door__${door.id}`, {}), [`door:${door.id}:closed`]);
   for (const room of rooms) assert.deepEqual(targetKeyOf(`shell__${room.id}__switch`, {}), [`light:${room.id}`]);
