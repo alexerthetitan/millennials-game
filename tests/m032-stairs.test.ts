@@ -325,7 +325,7 @@ test('review: who opened a radiator at home is not mixed up with the floors', ()
 
 test('review: on a floor no build spot is offered, and only home has a hook for the thermostat', () => {
   const at = { x: landmarks.thermostat.x, z: landmarks.thermostat.z };
-  const items = { open: [], things: [], builds: [{ id: 'jam' as const, n: 0, total: 3 }], tv: { living: false, sebi: false } };
+  const items = { open: [], things: [], builds: [{ id: 'jam' as const, n: 0, total: 3 }], tv: { living: false } };
   const kinds = (floor: number) => allTargets(at, -Math.PI / 2, { act: 3, items, selected: 'banda', carrying: 'thermostat',
     red: { thermostat: 'carried', found: [] } as never, stairs: { floor, gate: false } as never }).map((x) => x.kind);
   assert.ok(!kinds(1).includes('place'));

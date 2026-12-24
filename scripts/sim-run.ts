@@ -137,7 +137,7 @@ function stand(key: string, at: Point, room: RoomId, ok: (from: Point) => boolea
   if (!found) stands.set(key, found = standAt({ x: at.x, z: at.z, w: 0, d: 0 }, room, (from) => roomAt(from) === room && ok(from)));
   return found;
 }
-const noItems = { open: [], things: [], builds: [], tv: { living: false, sebi: false } };
+const noItems = { open: [], things: [], builds: [], tv: { living: false } };
 const openStand = (c: Container) => stand('open:' + c.id, frontPoint(c), c.room,
   (from) => itemTargets(from, face(from, frontPoint(c)), { items: noItems }).some((t) => t.kind === 'open' && t.id === c.id));
 const pickStand = (thing: Point) => stand(`pick:${thing.x.toFixed(2)},${thing.z.toFixed(2)}`, thing, roomAt(thing),

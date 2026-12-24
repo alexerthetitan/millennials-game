@@ -13,7 +13,7 @@ import { itemHints } from '../shared/strings.ro.ts';
 import { facing } from './places.ts';
 
 const KINDS: ItemKind[] = [...ITEM_KINDS, ...FLOOR_ITEMS];
-const fresh = { open: [], things: [], builds: BUILDS.map((id) => ({ id, n: 0, total: RECIPES[id].length })), tv: { living: false, sebi: false } };
+const fresh = { open: [], things: [], builds: BUILDS.map((id) => ({ id, n: 0, total: RECIPES[id].length })), tv: { living: false } };
 /** Free floor of `room` within `reach` of `at`, on a grid. */
 function around(at: Point, reach: number, room = roomAt(at)): Point[] {
   const out: Point[] = [];

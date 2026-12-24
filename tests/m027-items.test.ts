@@ -70,7 +70,7 @@ test('every piece of furniture opens from walkable floor in its room, and every 
     assert.ok(!blocked(pose, []), `${c.id}: the floor in front is free`);
     assert.equal(roomAt(pose), c.room, c.id);
     assert.ok(route(landmarks.patrol.hall, pose).length > 0, `${c.id}: reachable`);
-    const scene = { items: { open: [c.id], things: [], builds: [], tv: { living: false, sebi: false } } };
+    const scene = { items: { open: [c.id], things: [], builds: [], tv: { living: false } } };
     assert.ok(allTargets(pose, pose.yaw, scene).some((t) => t.kind === 'open' && t.id === c.id), `${c.id} is a target`);
     for (let i = 0; i < 4; i++) {
       const at = slotIn(c, i, 4);
@@ -403,7 +403,7 @@ test('tester M-027: an open piece with items in it can still be shut (aim left o
   const bad: string[] = [];
   for (const c of containers) {
     const things = [0, 1, 2].map((i) => ({ id: i + 1, kind: 'zara' as const, in: c.id, ...slotIn(c, i, 3) }));
-    const items = { open: [c.id], things, builds: [], tv: { living: false, sebi: false } };
+    const items = { open: [c.id], things, builds: [], tv: { living: false } };
     const mid = frontPoint(c);
     const stands = [.45, .6, .75, .9].map((k) => ({ x: mid.x + c.front.x * k, z: mid.z + c.front.z * k })).filter((p) => !blocked(p, []));
     const ok = stands.some((stand) => {

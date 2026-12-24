@@ -92,9 +92,10 @@ test('the USE button reads HIDE at a hiding spot, EXIT while hidden, TURN ON/HOL
   assert.match(play, /useLabel\(selected, !!hidden, taped, working\)/);
 });
 
-test('no reticle or aim dot on the phone or the TV', () => {
-  for (const file of ['client/play.ts', 'client/style.css', 'host/main.ts', 'host/style.css', 'host/cameras.ts', 'host/overlay.ts']) {
-    assert.doesNotMatch(readFileSync(file, 'utf8'), /reticle|crosshair|aim-dot/i, file);
+test('the aim dot (M-091) is the players\' own: none on the TV', () => {
+  assert.match(readFileSync('client/play.ts', 'utf8'), /id="dot"/);
+  for (const file of ['host/main.ts', 'host/style.css', 'host/cameras.ts', 'host/overlay.ts']) {
+    assert.doesNotMatch(readFileSync(file, 'utf8'), /reticle|crosshair|aim-dot|id="dot"/i, file);
   }
 });
 

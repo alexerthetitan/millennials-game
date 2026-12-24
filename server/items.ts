@@ -1,8 +1,8 @@
 // M-027: the state of the flat's furniture, items and build spots for one round. The Room applies what they do
 // (lures, noises, Sebi); this keeps what is where.
-import { ITEMS } from '../shared/constants.ts';
+import { ITEMS, SEBI_TV } from '../shared/constants.ts';
 import { BUILDS, CARTON, containerById, containers, isPart, isTop, onTop, pagePlaces, pageSlot, RECIPES, slotIn, SPAWNS, type BuildId, type ItemKind } from '../shared/level/items.ts';
-import type { BuildView, ItemsView, PageThing, Thing } from '../shared/protocol.ts';
+import type { BuildView, ItemsView, PageThing, SebiTvView, Thing } from '../shared/protocol.ts';
 import type { RoomId } from '../shared/level/apartment.ts';
 
 /** M-089: with fewer players fewer things lie in the flat: whole builds (two of them for one or two players, three for three) and,
@@ -32,7 +32,14 @@ export class Items {
   readonly builds = new Map<BuildId, { n: number; until?: number; done?: boolean; door?: string }>();
   /** The living-room TV: on since this tick (a lure), or undefined. */
   tvSince?: number;
-  sebiTv = true;
+  /** M-092: Sebi's own TV, once a player has turned it on. Each time it goes on with the next clip. */
+  sebiTv?: SebiTvView;
+  private clip?: number;
+  switchSebiTv(now: number) {
+    if (this.sebiTv) { this.sebiTv = undefined; return; }
+    this.clip = ((this.clip ?? Math.floor(Math.random() * SEBI_TV.clips.length)) + 1) % SEBI_TV.clips.length;
+    this.sebiTv = { since: now, clip: this.clip };
+  }
   slam?: { id: string; tick: number };
   /** M-075: the balcony's carton has been opened: its tape is off for good. */
   private untaped = false;
@@ -198,7 +205,7 @@ export class Items {
           ...(b.done ? { done: true } : {}), ...(b.door ? { door: b.door } : {}) };
       }),
       ...(this.pages.length ? { pages: this.pages.map((page) => ({ ...page })) } : {}),
-      tv: { living: this.tvSince !== undefined, sebi: this.sebiTv },
+      tv: { living: this.tvSince !== undefined, ...(this.sebiTv ? { sebi: { ...this.sebiTv } } : {}) },
       ...(this.oldTv ? { oldTv: { x: this.oldTv.x, z: this.oldTv.z } } : {}),
       ...(this.untaped ? { untaped: true as const } : {}),
       ...(this.slam ? { slam: this.slam } : {}),
