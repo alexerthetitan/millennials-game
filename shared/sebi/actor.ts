@@ -1,10 +1,11 @@
 // M-031: the final Sebi inside the world's Sebi group, in place of the capsule. The world keeps placing the group
 // (floor or ceiling, yaw); this reads the snapshot for what the model should do: gait from how fast he moves, the
 // talk director and lip sync when a line starts, the mood, holding the thermostat, an ear, the possessed look.
-// If the model does not load, the capsule stays (and nothing here runs).
+// If the model does not load, the capsule stays (and nothing here runs) until a later try brings it (M-101).
 import { roundNow } from '../pause.ts';
 import * as THREE from 'three';
 import { HUNT, HZ } from '../constants.ts';
+import { keepTrying } from '../fetch-model.ts';
 import { lineSeconds } from '../voice-lines.ts';
 import type { SebiState, Snapshot } from '../protocol.ts';
 import { onStairs, roomAt } from '../level/apartment.ts';
@@ -50,7 +51,7 @@ export interface SebiActor {
   readonly ready: boolean;
   /** He has the thermostat in his hands (this frame). */
   readonly carrying: boolean;
-  /** Settles once the model is in, or has failed (then the capsule stays). */
+  /** Settles after the first try: the model is in, or the capsule stays for now. */
   readonly loaded: Promise<void>;
   /** `near`: 0–1, his colour kept near the room's key light (1 away from it). */
   /** `slap`: M-061, over all of it (the world has moved and turned his group already). */
@@ -74,20 +75,21 @@ export interface SebiActor {
 }
 
 /** `capsule`: the meshes the model replaces (hidden once it has loaded). `lift`: the camera wall's self-light (see
- *  loadSebi). */
+ *  loadSebi). `came`: the model is in, perhaps long after `loaded`. */
 export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], profile: SebiProfile, transcoder: string,
-  renderer: THREE.WebGLRenderer | object, { lift = 0 } = {}): SebiActor {
+  renderer: THREE.WebGLRenderer | object, { lift = 0, came = () => {} }: { lift?: number; came?: () => void } = {}): SebiActor {
   const shadow = contactShadow();
   let rig: SebiRig | undefined, hips: THREE.Object3D | undefined;
   let gone = false;
-  const loading = loadSebi(profile, renderer, transcoder, { lift }).then((loaded) => {
+  const loading = keepTrying('sebi', () => loadSebi(profile, renderer, transcoder, { lift }), (loaded) => {
     if (gone) { loaded.dispose(); return; }
     rig = loaded;
     // The capsule's group is stretched (×1.12 high); the model has its own height (1.80 m).
     rig.root.scale.y = 1 / group.scale.y;
     group.add(rig.root, shadow);
     for (const part of capsule) part.visible = false;
-  }, (error: unknown) => console.warn('sebi: model failed to load, the capsule stays', error));
+    came();
+  }, () => gone);
 
   let last: { x: number; z: number; yaw: number; at: number } | undefined;
   let carrying = false, hung = false, leads = false;

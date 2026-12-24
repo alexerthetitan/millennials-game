@@ -507,6 +507,8 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
     if (!transcoder || !world.model || attempt >= 2 || quality.name === 'low') return false;
     chosen.renderer.setAnimationLoop(null);
     await world.sebi?.loaded;
+    // M-101: a later try may bring him.
+    for (let i = 0; i < 80 && !world.sebi?.ready && !live && !disposed; i++) await new Promise((next) => setTimeout(next, 250));
     if (live || disposed) return false;
     const people = cast = createCast(chosen.renderer, transcoder);
     await Promise.all([people.hurry(who, () => live || disposed), loadScore()]);
