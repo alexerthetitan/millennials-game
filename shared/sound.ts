@@ -447,7 +447,8 @@ const FALL = Float32Array.from({ length: 64 }, (_, i) => Math.cos(i / 63 * Math.
  *  equal-power seam (sine in, cosine out: a steady level, no 3 dB dip). Returns the stop. */
 function loop(ctx: AudioContext, out: AudioNode, buffer: AudioBuffer, overlap: number) {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  let sources: AudioBufferSourceNode[] = [];
+  // Every pass not yet over: several wait in the queue when the buffer is shorter than it.
+  const sources = new Set<AudioBufferSourceNode>();
   const pass = (at: number) => {
     const source = ctx.createBufferSource();
     source.buffer = buffer;
@@ -459,8 +460,8 @@ function loop(ctx: AudioContext, out: AudioNode, buffer: AudioBuffer, overlap: n
     source.connect(part).connect(out);
     source.start(at);
     source.stop(end);
-    sources = [...sources.slice(-1), source];
-    source.onended = () => part.disconnect();
+    sources.add(source);
+    source.onended = () => { part.disconnect(); sources.delete(source); };
     const next = end - overlap;
     // Queued well ahead (a throttled tab's timers run late): the start time itself is exact on the audio clock.
     // While the audio clock stands (a pause, a locked phone) it waits: or the passes would pile up.
@@ -511,6 +512,43 @@ export function createAmbience() {
   return {
     start,
     stop() { if (current) fadeOut(current); current = undefined; },
+  };
+}
+
+/** M-094: the wind through an open window, for as long as it is open. Drawn here, no file: soft noise in slow gusts, looped. */
+export function createDraft() {
+  const SECONDS = 9;
+  let gain: GainNode | undefined, stop: (() => void) | undefined, level = 0, sleep: ReturnType<typeof setTimeout> | undefined, noise: AudioBuffer | undefined;
+  function wind(ctx: AudioContext) {
+    const rate = ctx.sampleRate, buffer = ctx.createBuffer(1, rate * SECONDS, rate), data = buffer.getChannelData(0);
+    let a = 0, b = 0;
+    for (let i = 0; i < data.length; i++) {
+      const t = i / data.length * Math.PI * 2, gust = .55 + .27 * Math.sin(t * 2) + .18 * Math.sin(t * 5 + 1.3);
+      // Two poles, opening with the gust: it whistles a little higher when it blows harder.
+      const k = .02 + .05 * gust;
+      a += (Math.random() * 2 - 1 - a) * k;
+      b += (a - b) * k;
+      data[i] = b * gust * 1.1;
+    }
+    return buffer;
+  }
+  return {
+    /** 0–1, by how near the window is. */
+    set(target: number) {
+      try {
+        if (target === level || !gain && target === 0) return;
+        const { context: ctx, out } = audio();
+        if (!gain) { gain = ctx.createGain(); gain.gain.value = 0; gain.connect(out); }
+        if (Math.abs(target - level) < .02 && target > 0) return;
+        gain.gain.cancelScheduledValues(ctx.currentTime);
+        gain.gain.setTargetAtTime(target * MIX.house, ctx.currentTime, target ? .5 : .15);
+        level = target;
+        clearTimeout(sleep);
+        if (target) stop ??= loop(ctx, gain, noise ??= wind(ctx), 1.5);
+        else sleep = setTimeout(() => { stop?.(); stop = undefined; }, 1500);
+      } catch { /* No audio on this page. */ }
+    },
+    dispose() { clearTimeout(sleep); stop?.(); stop = undefined; gain?.disconnect(); gain = undefined; level = 0; },
   };
 }
 

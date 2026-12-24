@@ -23,6 +23,7 @@ import { BOUNCE, BOUNCE_GLSL, WET, DETAIL, CURVE_PARS, curved, curveUniforms, cu
 import { doorLight } from '../characters/light.ts';
 import { centreOf, currentLayout, defaultBox, LOCKED, pending, type Layout } from './layout.ts';
 import { CURTAINS, DOORED } from './hiding.ts';
+import { isAired } from '../windows.ts';
 
 const ROOM_IDS: ReadonlySet<string> = new Set(rooms.map((r) => r.id));
 
@@ -110,8 +111,6 @@ export interface ApartmentModel {
   /** Every room's on and off lightmap, to upload before the first switch is flipped. */
   lightmaps: THREE.Texture[];
   setDark(dark: readonly string[]): void;
-  /** Open windows (by room): their glass becomes a pale sheet of cold air. */
-  setWindows(open: readonly string[], night?: boolean): void;
   /** TV: render the per-room reflection probes (both switch states) and give every baked material its room's
    *  probe; setDark then swaps them with the lightmaps. `environment` lights what is not baked (door leaves). */
   useProbes(renderer: ThreeRenderer, environment?: THREE.Texture, background?: THREE.Color, again?: boolean): void;
@@ -1120,6 +1119,8 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
   root.traverse((node) => {
     // M-074: the doors of the wardrobes one can hide in (shared/wardrobes.ts swings them).
     if (DOORED.some((id) => node.name.includes(`__${id}__open_door_`))) node.traverse((mesh) => { if (mesh instanceof THREE.Mesh) mesh.userData.loose = true; });
+    // M-094: the windows that open (shared/windows.ts).
+    if (isAired(node.name)) node.traverse((mesh) => { if (mesh instanceof THREE.Mesh) mesh.userData.loose = true; });
     // M-080: the curtains that move (shared/curtains.ts).
     if (Object.values(CURTAINS).some((name) => name.test(node.name))) node.traverse((mesh) => { if (mesh instanceof THREE.Mesh) mesh.userData.loose = true; });
     const m = /^[a-z0-9]+__([A-Za-z0-9]+)__open_/.exec(node.name);
@@ -1422,21 +1423,6 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     for (const texture of textures.values()) texture.dispose();
     for (const shape of shapes.values()) shape.dispose();
   }
-  // Open windows: the glass turns into a pale, see-through sheet of cold air (one shared material, no relight).
-  const panes = new Map<string, { mesh: THREE.Mesh; glass: THREE.Material | THREE.Material[] }[]>();
-  const draft = new THREE.MeshBasicMaterial({ color: '#cfeaff', transparent: true, opacity: .42, depthWrite: false,
-    side: THREE.DoubleSide, fog: false });
-  owned.push(draft);
-  root.traverse((node) => {
-    if (!(node instanceof THREE.Mesh)) return;
-    for (let n: THREE.Object3D | null = node; n && n !== root; n = n.parent) {
-      const pane = /^shell__([a-z0-9]+)__window\d+_glass$/i.exec(n.name);
-      if (!pane) continue;
-      if (!panes.has(pane[1])) panes.set(pane[1], []);
-      panes.get(pane[1])!.push({ mesh: node, glass: node.material });
-      break;
-    }
-  });
   // M-040: the view, on the outer face of every window frame.
   const frames = new Map<string, THREE.Box3>();
   root.traverse((node) => {
@@ -1460,16 +1446,6 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     if (sheets) sheets.visible = on;
     return !!sheets && (!dark || !!night);
   }
-  // Drawn from the first frame on (a speck under the floor), so the first open window compiles nothing mid-round.
-  const warm = new THREE.Mesh(new THREE.PlaneGeometry(.01, .01), draft);
-  warm.position.set(0, -1, 0);
-  warm.frustumCulled = false;
-  root.add(warm);
-  function setWindows(open: readonly string[], night = false) {
-    // Unlit: in the horror act it must not glow in the dark.
-    draft.color.set(night ? '#2c3a4a' : '#cfeaff');
-    for (const [room, list] of panes) for (const { mesh, glass } of list) mesh.material = open.includes(room) ? draft : glass;
-  }
-  return { root, leaves, shapes, byRoom: nodesByRoom, thermostat, chairs, mirrors, lightmaps: [...textures.values()], setDark, setWindows, showView, views: [picture, night].filter((t) => !!t), useProbes, paintDoor,
+  return { root, leaves, shapes, byRoom: nodesByRoom, thermostat, chairs, mirrors, lightmaps: [...textures.values()], setDark, showView, views: [picture, night].filter((t) => !!t), useProbes, paintDoor,
     dispose, movables: editable ? movables : [], openParts, skins, surfaces, coat, relight };
 }
