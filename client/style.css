@@ -86,6 +86,7 @@ body.in-game {
 #use.long { font-size: .9em; letter-spacing: -.01em }
 #use:enabled { color: #162435; background: #ffda51; border-color: #152238; box-shadow: 0 1cqh #162435, 0 0 0 .7cqh #fff8df }
 #use:active:enabled { box-shadow: 0 0 0 .7cqh #fff8df }
+.play.play.play #use.shut:enabled { color: #d5dae2; background: #4b515cd9; border-color: #8d939c; box-shadow: none }
 .location { font-size: min(.88em, 1.75cqw); gap: .45em }
 .temperature { position: absolute; top: calc(var(--edge) + var(--top)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: .62em; padding: .65em .92em; border-radius: 2em; background: #101f34e8; font-size: min(.94em, 2cqw); pointer-events: none; white-space: nowrap; font-variant-numeric: tabular-nums }
 .temperature strong { color: #ffab84 }
@@ -149,20 +150,12 @@ body.in-game {
 #hiding strong { font-size: 1.2em; color: #ffd21f }
 /* A dark layer, not a CSS filter on the WebGL canvas: a filtered full-screen canvas is costly on iPhones. */
 .play::before { content: ''; position: absolute; inset: 0; background: #050a12; opacity: 0; pointer-events: none }
-.play.hiding::before { opacity: .75 }
-/* M-033 B: the scares. The picture narrows on his silent walk; a wardrobe's gap, and its door banging to. */
-.play.omen-lit::before { opacity: 0 }
+/* M-033 B: the scares. The picture narrows on his silent walk. */
 .play.omen-on :is(#caught, #hiding, #bag, #use, #stick, #tip, #quest, #carry, #sweater, .temperature, .location, .helpbutton) { opacity: .06 }
 #omen, #omen i { position: absolute; inset: 0; pointer-events: none }
 #omen i { opacity: 0 }
 #omen .narrow { background: radial-gradient(ellipse 58% 74% at 50% 48%, transparent 30%, #000 100%); transition: opacity 1.6s }
 #omen.narrowed .narrow { opacity: .92 }
-#omen .slit { background: linear-gradient(90deg, #050304 82%, #0a0605 92%, transparent) }
-#omen .left { right: 57% }
-#omen .right { left: 57%; scale: -1 1 }
-#omen.gap .slit { opacity: 1 }
-#omen.gap.shut .left { right: 46% }
-#omen.gap.shut .right { left: 46% }
 .play.hiding #stick { opacity: .35 }
 /* Hold-to-heat: the USE button glows while the thermostat is being held. */
 .play.heating #use:enabled { background: #ff8a4c; box-shadow: 0 0 0 .7cqh #fff8df, 0 0 3cqh 1cqh #ff8a4caa }
@@ -196,6 +189,8 @@ body.in-game {
 #redbusy { position: absolute; left: 50%; bottom: 22cqh; transform: translateX(-50%); z-index: 5; padding: 1.2cqh 3cqh; border-radius: 99px;
   font-weight: 800; font-size: 3.4cqh; pointer-events: none; white-space: nowrap; background: #8b0f18f0; color: #fff }
 #redbusy.info { background: #1d6b45f0 }
+/* M-074: a hiding place somebody is in, or that rests. */
+#redbusy.rest { background: #3a4150f0 }
 #carry { position: absolute; left: 50%; top: calc(22.6cqh + var(--top)); transform: translateX(-50%); z-index: 5; padding: 1.2cqh 3cqh;
   border-radius: 99px; font-weight: 800; font-size: 3.2cqh; pointer-events: none; white-space: nowrap;
   background: #c3a0ffe6; color: #111e2c }

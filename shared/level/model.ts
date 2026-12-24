@@ -21,6 +21,7 @@ import { loadView, NIGHT_PICTURE, VIEW_NIGHT, viewMaterial, viewSheets } from '.
 import { BOUNCE, BOUNCE_GLSL, WET, DETAIL, CURVE_PARS, curved, curveUniforms, currentLook, DOOR_LIGHT, oldLook, roomLight, SOAKED_NOW, setCameras, setLook, setOldLook, TONE, type RoomLight, TORCH_TINT } from './look.ts';
 import { doorLight } from '../characters/light.ts';
 import { centreOf, currentLayout, defaultBox, LOCKED, pending, type Layout } from './layout.ts';
+import { DOORED } from './hiding.ts';
 
 const ROOM_IDS: ReadonlySet<string> = new Set(rooms.map((r) => r.id));
 
@@ -1090,6 +1091,8 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
   root.updateMatrixWorld(true);
   const openParts: OpenPart[] = [];
   root.traverse((node) => {
+    // M-074: the doors of the wardrobes one can hide in (shared/wardrobes.ts swings them).
+    if (DOORED.some((id) => node.name.includes(`__${id}__open_door_`))) node.traverse((mesh) => { if (mesh instanceof THREE.Mesh) mesh.userData.loose = true; });
     const m = /^[a-z0-9]+__([A-Za-z0-9]+)__open_/.exec(node.name);
     const c = m && containerById(m[1]);
     if (!c || !node.parent) return;

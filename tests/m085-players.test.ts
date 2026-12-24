@@ -111,6 +111,16 @@ test('M-085: never over Sebi: dropped while he speaks, cut off when he begins; o
   assert.equal(f.chatter.log[1].by, 'rada');
 });
 
+test('M-074: whoever hides in the middle of a line falls silent at once', () => {
+  const f = flat(person('alex', 'kitchen'), person('rada', 'kitchen'), person('klax', 'kitchen'));
+  assert.equal(works(f, 'alex').length, 1);
+  assert.ok(f.chatter.view());
+  f.stage.living = f.stage.living.map((p) => p.who === 'alex' ? { ...p, hidden: true } : p);
+  f.run(1);
+  assert.equal(f.chatter.view(), undefined);
+  assert.equal(f.chatter.log[0].cut, true);
+});
+
 test('M-085: cold after standing still, once; not in a hunt, nor when it is warm, hidden or in a lecture', () => {
   const cold = (more: Partial<Speaker>, change: Partial<ChatStage> = {}) => flat(person('alex', 'kitchen', more)).run(40 * HZ, change, true);
   assert.equal(cold({}).length, 1);

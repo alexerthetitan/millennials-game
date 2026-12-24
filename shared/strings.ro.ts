@@ -171,7 +171,7 @@ export const stairwell = {
   themes: { unicorn: 'Vecina cu unicornii', bunica: 'La Proprietară', gore: 'Aici nu mai locuiește nimeni' },
   /** M-051: Sebi has the thermostat; every floor asks for the same. */
   goal: 'Găsiți termostatul',
-  /** M-051: as the first of them walks in, over `goal`. They tease; no text in the game gives a floor's trick away. */
+  /** M-051: as the first of them walks in. They tease; no text in the game gives a floor's trick away. */
   hello: { unicorn: 'Atenție la culori!', bunica: 'Lidl: oferte ucigaș de atractive!', gore: 'Auziți cum foșnesc pereții?', top: 'Găsește anomaliile!' },
   taken: 'Sebi a luat termostatul!', everywhere: 'Căutați-l peste tot: în fiecare cameră, dulap și sertar.',
   climb: 'Căutați termostatul · urcați pe scară',
@@ -260,6 +260,9 @@ export const hiding = {
   sweater: 'Sebi ți-a pus un pulover. Abia te miști…',
   /** From 16 °C: the same slow, no sweater. */
   cold: 'Ți-au înghețat picioarele. Abia te miști…',
+  /** M-074: the place in front has somebody in it, or rests. */
+  taken: 'OCUPAT', takenBy: (name: string) => `Ocupat: ${name} e deja aici`,
+  rest: (seconds: number) => `${seconds} s`, resting: (seconds: number) => `Ascunzătoarea e liberă în ${seconds} s`,
   draft: (rooms: string) => 'Geam deschis · ' + rooms,
   carrying: 'Duci hainele lui Sebi · aruncă-le undeva ca să-l atragi',
 };

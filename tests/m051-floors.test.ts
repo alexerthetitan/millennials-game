@@ -468,7 +468,7 @@ test('the opening message: about 4 s as the first one walks in, the same everywh
     for (const [i, c] of ['alex', 'rada', 'marica'].entries()) t.session(c).pose = { x: 8, z: 9.6 - i * .5, yaw: 0 };
     t.run(1);
     const said = announce(t.room.snapshot())!;
-    assert.deepEqual([said.big, said.small], [big[floor], 'Găsiți termostatul']);
+    assert.deepEqual([said.big, said.small], [big[floor], undefined]);
     assert.equal(playing(t.view()), true);
     if (floor === 1) { t.run(PUZZLE.helloTicks - 3); assert.equal((t.inside.climb!.puzzle as Rainbow).phase, 'idle', 'no round while it is up'); t.run(4); }
     else t.run(PUZZLE.helloTicks + 1);
