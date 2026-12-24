@@ -5,6 +5,7 @@ import type { RoomId } from './level/apartment.ts';
 import type { BuildId, ItemKind } from './level/items.ts';
 import type { PlushPose } from './level/plush.ts';
 import type { AditaPlace, LiftView } from './adita/story.ts';
+import type { WalkView } from './level/stairs.ts';
 import type { AditaSound } from './adita/lines.ts';
 import type { SlapSide } from './players/slap/table.ts';
 import type { ActKind } from './players/acts.ts';
@@ -253,6 +254,8 @@ export interface StairsView {
   find?: { n: number; id: string; by: Character; tick: number };
   hint?: { room: RoomId; tick: number };
   glow?: { id: string; until?: number };
+  /** M-102: they are on the stairs between two floors. */
+  walk?: WalkView;
   /** M-039: Adiță on this landing. */
   adita?: AditaView;
   /** M-052, on the last landing: something is in the lift, and what became of it. */
@@ -292,6 +295,8 @@ export interface GrannyView { act: 'sit' | 'stand' | 'chase' | 'slam' | 'back' |
 export interface MistakeView { n: number; kind: PuzzleView['kind']; x: number; z: number; tick: number; hurry?: boolean; alone?: boolean }
 export interface AditaView {
   place: AditaPlace;
+  /** The tick he came here. */
+  since: number;
   /** What he is saying, since `tick`; `n` counts his lines. */
   line?: { id: AditaSound; n: number; tick: number };
   /** USE on him would get an answer now. */

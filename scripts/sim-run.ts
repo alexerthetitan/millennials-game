@@ -37,6 +37,7 @@ import { containers, frontPoint, itemTargets, type Container } from '../shared/l
 import { LIFT, LIFT_SCENE } from '../shared/adita/story.ts';
 import { lights } from '../shared/level/digits.ts';
 import { ANOMALIES, DIGIT_ROOMS, floorOf, HOME, PADLOCK, SEARCHED, TOP } from '../shared/level/stairs.ts';
+import { climbTo as overStairs } from './climb.ts';
 import { clues, redPoints } from '../shared/level/red.ts';
 
 const rounds = Number(process.argv[2]) || 20;
@@ -235,6 +236,9 @@ export function drive(room: Room, sockets: string[], index: number) {
     const pace = run ? 1 : .6;
     return { x: (next.x - pose.x) / d * pace, z: (next.z - pose.z) / d * pace, yaw: face(pose, next), there: false };
   }
+
+  /** M-102: on the stairs: straight at the next point, no route. */
+  const march = (pose: Point, to: Point) => { const d = far(pose, to); return { x: d < .05 ? 0 : (to.x - pose.x) / d, z: d < .05 ? 0 : (to.z - pose.z) / d, yaw: face(pose, to), there: false }; };
 
   /** M-042: a walk on the climb: in Bunica's room it stops for the adverts (once it has learnt that). */
   function step(bot: Bot, pose: Point, to: Point, state: Snapshot, tick: number) {
@@ -445,16 +449,8 @@ export function drive(room: Room, sockets: string[], index: number) {
       return intent;
     }
     // Everything this floor asks for is done: to the landing, and one of them up once everybody is there.
-    const presser = bots.findIndex((_, k) => able(k));
-    if (stairs.gate && presser === i && onStairs(pose)) {
-      const down = stairs.floor === TOP, foot = down ? stairPoints.top : stairPoints.up, at = { x: foot.x - .6, z: down ? 12.1 : foot.z };
-      intent = walk(bot, pose, at);
-      if (far(pose, at) < .35) {
-        intent.yaw = face(pose, foot);
-        room.use(bot.socket, { kind: down ? 'down' : 'up', yaw: intent.yaw, id: 'stairs' });
-      }
-      return intent;
-    }
+    // M-102: all of them walk, one after the other.
+    if (stairs.gate) return march(pose, overStairs(pose, stairs.floor === TOP ? 'down' : 'up', true, stairPoints.arrive[i]));
     return step(bot, pose, stairPoints.arrive[i], state, tick);
   }
 
@@ -637,6 +633,11 @@ export function drive(room: Room, sockets: string[], index: number) {
         return;
       }
       if (me.held) { send(); return; }
+      if (stairs?.walk) {
+        intent = march(pose, overStairs(pose, stairs.walk.way, stairs.walk.under.includes(me.character), stairPoints.arrive[i]));
+        send();
+        return;
+      }
       // M-044: reading aloud, blind to everything else, until it is read or Sebi closes it.
       if (room.pageView(bot.socket)) {
         if (++bot.read >= SKILL.pageTicks) room.fold(bot.socket);

@@ -81,6 +81,8 @@ export function redObjective(state: Pick<Snapshot, 'red' | 'players'> & Partial<
   if (!red) return '';
   // M-032: the climb, except while the thermostat lies on the floor; at home the usual lines are right again.
   const stairs = state.stairs;
+  // M-102: on the way to another floor; up there they wait for the rest.
+  if (stairs?.walk) return stairs.here ? stairwell.wait(stairs.here, stairs.all) : stairs.walk.way === 'up' ? stairwell.climb : stairwell.descend;
   // M-052: whatever is in the lift comes first, and while it comes out there is nothing to do.
   if (stairs?.lift && !stairs.lift.open) return stairs.lift.from === undefined ? stairwell.inLift : '';
   if (stairs && stairs.floor < HOME && red.thermostat !== 'floor') {

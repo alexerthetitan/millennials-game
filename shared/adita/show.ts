@@ -128,8 +128,8 @@ export function createAditaShow({ profile, tell, phone = profile === 'phone' }: 
     filter(state: Snapshot): Snapshot {
       const { stairs } = state;
       if (stairs?.floor !== floor || stairs?.floor === TOP) on = !!stairs && complete();
-      if (!stairs || on || !stairs.adita) return state;
-      return { ...state, stairs: { ...stairs, adita: undefined } };
+      if (!stairs || on || !stairs.adita && !stairs.walk?.adita) return state;
+      return { ...state, stairs: { ...stairs, adita: undefined, ...(stairs.walk ? { walk: { ...stairs.walk, adita: undefined } } : {}) } };
     },
     /** With every (filtered) snapshot. `late`: an old one, handled long after it was sent. `ghost`: this phone's player
      *  is out: they hear him, but the hit is on the TV for them. */

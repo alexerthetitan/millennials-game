@@ -42,10 +42,10 @@ import { createSweater } from './sweater.ts';
 import { createLighter, createPace, LIGHTER } from './lighter.ts';
 import { DETAIL, GLOSS } from '../shared/level/look.ts';
 import { itemIcons } from '../shared/items/models.ts';
-import { ACTS, HABIT, HZ, ITEMS, LOCKUP, NOTEBOOK, RAINBOW, REDROOM, RUN } from '../shared/constants.ts';
+import { ACTS, HABIT, HZ, ITEMS, LOCKUP, NOTEBOOK, RAINBOW, REDROOM, RUN, WALK } from '../shared/constants.ts';
 import { inRed, RED } from '../shared/level/apartment.ts';
 import { CAMERA, feeds, feedView } from '../shared/level/cameras.ts';
-import { HOME, PUZZLE_ROOM } from '../shared/level/stairs.ts';
+import { heightOn, HOME, lanes, PUZZLE_ROOM } from '../shared/level/stairs.ts';
 import { standStill } from '../shared/adita/story.ts';
 import { darkRooms } from '../shared/level/plush.ts';
 import { createSteps } from '../shared/plush/steps.ts';
@@ -564,6 +564,14 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   /** M-055: who is locked in Baia 2. */
   let jailed: Character[] = first.players.filter((p) => p.locked === 'in').map((p) => p.character), cutAt: number | undefined;
   const blackout = () => { cutBlack.hidden = false; cutBlack.getAnimations().forEach((a) => a.cancel()); void cutBlack.animate([{ opacity: 1 }, { opacity: 1, offset: .45 }, { opacity: 0 }], 1100).finished.catch(() => {}).then(() => { cutBlack.hidden = true; }); };
+  /** M-102: they stayed behind on the stairs: dark, and up there when it is light again. */
+  let fetchedAt: number | undefined;
+  const fetched = () => {
+    const dark = WALK.fadeTicks / HZ * 1000, all = dark + 1000;
+    cutBlack.hidden = false;
+    cutBlack.getAnimations().forEach((a) => a.cancel());
+    void cutBlack.animate([{ opacity: 0 }, { opacity: 1, offset: (dark - 50) / all }, { opacity: 1, offset: (dark + 400) / all }, { opacity: 0 }], all).finished.catch(() => {}).then(() => { cutBlack.hidden = true; });
+  };
   /** M-051: the round whose glitter is up. */
   let glittered: number | undefined, glitterTimer: ReturnType<typeof setTimeout> | undefined;
   /** M-044: the last page found that this phone knows of. */
@@ -1043,6 +1051,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       glitterTimer = setTimeout(() => { glitter.hidden = true; }, RAINBOW.glitterTicks / HZ * 1000);
     }
     glittered = off;
+    const brought = state.stairs?.walk?.fetched?.[me];
+    if (brought !== undefined && brought !== fetchedAt && state.tick - brought < HZ && !dark.on) fetched();
+    fetchedAt = brought;
     const slip = state.stairs?.mistake;
     if (slip && slip.tick !== slipped && state.tick - slip.tick < HZ) toast(stairwell.mistakes[slip.kind] + (slip.hurry ? ' ' + stairwell.hurry : ''), 2500);
     slipped = slip?.tick;
@@ -1097,7 +1108,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (root.classList.contains('horror') !== (state.act === 3)) root.classList.toggle('horror', state.act === 3);
     if (root.classList.contains('heating') !== state.heating) root.classList.toggle('heating', state.heating);
     if (ghost) hauntPanel(player, state);
-    if (!seat) local.reconcile(player, ghost ? outdoors(state) : state.closed, performance.now());
+    if (!seat) local.reconcile(player, ghost ? outdoors(state) : lanes(state.closed, state.stairs, me), performance.now());
     const degrees = monitor.degrees(state.temperature);
     if (reading.textContent !== degrees) {
       reading.textContent = degrees;
@@ -1266,7 +1277,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (darkened !== dark.blind(night)) root.classList.toggle('dark', darkened = !darkened);
     gloom.frame(night);
     const mine = seat && latest.players.find((p) => p.character === me);
-    const player = mine ? local.pin(mine, now) : local.frame(wish, ghost ? outdoors(latest) : latest.closed, now,
+    const player = mine ? local.pin(mine, now) : local.frame(wish, ghost ? outdoors(latest) : lanes(latest.closed, latest.stairs, me), now,
       (ghost ? .7 : slowed ? HABIT.sweaterSlow : 1) * (carrying === 'thermostat' ? REDROOM.carrySlow : 1));
     fabric(state, me, ghost || hidden ? undefined : { ...player, yaw, pitch }, now);
     // M-056: a ghost watches the TV's cameras: gone for the same moment.
@@ -1297,7 +1308,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       if (camera.near !== cut) { camera.near = cut; camera.updateProjectionMatrix(); }
       // M-081: pulled down by the ear; then on the floor, and up from it.
       const pull = den.nook ? 0 : see.pull;
-      camera.position.set(den.view.x, den.view.y - FLOOR.sink * pull, den.view.z);
+      // M-102: on the steps, and a storey apart from the others.
+      camera.position.set(den.view.x, den.view.y - FLOOR.sink * pull + heightOn(player, state.stairs, me), den.view.z);
       if (see.down) { const lie = floorEye(player); camera.position.lerp(low.set(lie.x, lie.y, lie.z), see.down); }
       const push = tilt.at(now), jolt = blood.shake(roundNow());
       camera.rotation.set(den.view.pitch * (1 - see.down) + push.pitch + jolt.pitch, den.view.yaw, push.roll + jolt.roll + FLOOR.pull * pull + FLOOR.roll * see.down, 'YXZ');
