@@ -25,7 +25,7 @@ export interface Nook {
 
 /** `past`: the eye's place out of the collider's front edge. */
 const BASE: Readonly<Record<string, { kind: NookKind; front: Point; past: number; eye: number; side?: number; gap: number; room?: number; as?: string }>> = {
-  gamingWardrobe: { kind: 'doors', front: { x: 0, z: 1 }, past: -.048, eye: 1.44, gap: .176, room: .24 },
+  gamingWardrobe: { kind: 'doors', front: { x: 0, z: 1 }, past: -.048, eye: 1.44, gap: .176, room: .33 },
   // Its doors end at 1.60 m.
   livingWardrobe: { kind: 'doors', front: { x: 0, z: 1 }, past: -.045, eye: 1.4, gap: .134, room: .19 },
   // An open rack: between the coats at its south end.

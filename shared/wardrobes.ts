@@ -30,7 +30,8 @@ export function createWardrobes(root: THREE.Object3D) {
   root.updateMatrixWorld(true);
   for (const id of DOORED) {
     const nodes: THREE.Object3D[] = [];
-    root.traverse((node) => { if (new RegExp(`__${id}__open_door_`).test(node.name)) nodes.push(node); });
+    // The leaf itself, not its meshes (`…_left_1`, one per material).
+    root.traverse((node) => { if (new RegExp(`__${id}__open_door_(left|right)$`).test(node.name)) nodes.push(node); });
     const nook = nookOf(id);
     if (!nook || nodes.length !== 2 || !nodes[0].parent) continue;
     // Its own axes: +z is the way out. Under the piece itself, so it is moved, shown and hidden with it.
@@ -87,7 +88,7 @@ export function createWardrobes(root: THREE.Object3D) {
     lining.visible = cell.visible = false;
     anchor.add(lining, cell);
     const width = leaves[0].width;
-    list.push({ nook: { ...nook, side: middle, out: plane - .021, gap: .021 + width * Math.sin(ajar(width)), room: width - .08 }, leaves, plane, lining, cell, paint, v: 0, since: -Infinity, mode: 'shut' });
+    list.push({ nook: { ...nook, side: middle, out: plane - .021, gap: .021 + width * Math.sin(ajar(width)), room: width - (width > .4 ? .17 : .08) }, leaves, plane, lining, cell, paint, v: 0, since: -Infinity, mode: 'shut' });
   }
   const from = new Map<string, number>();
   let last: number | undefined, floor: number | undefined;

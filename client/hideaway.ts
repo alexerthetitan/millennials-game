@@ -14,9 +14,9 @@ const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 /** Where the head goes to have `at` in the crack: to the other side, by as much as there is room. */
 export function peek(nook: Nook, at: Point) {
   const local = toNook(nook, at), left = local.side - nook.side, ahead = local.out - nook.out;
-  const angle = clamp(Math.atan2(left, Math.max(.05, ahead)), -1.1, 1.1);
-  if (nook.kind === 'under') return { side: 0, turn: clamp(angle, -LEAN.under, LEAN.under) };
-  return { side: clamp(-Math.tan(angle) * nook.gap, -nook.room, nook.room), turn: angle * .7 };
+  if (nook.kind === 'under') return { side: 0, turn: clamp(Math.atan2(left, Math.max(.05, ahead)), -LEAN.under, LEAN.under) };
+  const side = clamp(-left * nook.gap / Math.max(.05, ahead - nook.gap), -nook.room, nook.room), most = nook.kind === 'cloth' ? LEAN.turn : .95;
+  return { side, turn: clamp(Math.atan2(left - side, Math.max(.05, ahead)) * .8, -most, most) };
 }
 
 export function createHideaway() {

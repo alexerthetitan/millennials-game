@@ -34,7 +34,7 @@ test('the head goes to the side that puts Sebi in the crack, no further than the
   for (const [side, out] of [[0, 1], [.5, 1], [-.5, 1], [.8, .8], [3, .3]]) {
     const at = fromNook(n, n.side + side, n.out + out), p = peek(n, at);
     assert.ok(Math.abs(p.side) <= n.room);
-    if (Math.abs(p.side) < n.room - 1e-6) assert.ok(near(p.side + (side - p.side) * n.gap / out, 0, Math.abs(side) * n.gap + .01), 'the line to him goes through the crack');
+    if (Math.abs(p.side) < n.room - 1e-6) assert.ok(near(p.side + (side - p.side) * n.gap / out, 0, 1e-9), 'the line to him goes through the crack');
     assert.ok(side === 0 ? near(p.turn, 0) : Math.sign(p.turn) === Math.sign(side) && Math.sign(p.side) === -Math.sign(side));
   }
 });
@@ -77,6 +77,8 @@ test('the doors open, close to a 5 cm crack, stop at whoever stands there, and f
   for (const [name, x] of [['left', mid - w / 2 - .001], ['right', mid + w / 2 + .001]] as const) {
     const leaf = new THREE.Mesh(new THREE.BoxGeometry(w, 2, .05).translate(x, 1.07, z));
     leaf.name = `gaming__gamingWardrobe__open_door_${name}`;
+    // As the loader hands them over: one mesh per material, named after the leaf.
+    leaf.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(.02, .2, .02).translate(x, 1, z)), { name: leaf.name + '_1' }));
     piece.add(leaf);
   }
   const doors = createWardrobes(root), pivots = () => piece.children[0].children.slice(0, 2).map((p) => p.rotation.y);

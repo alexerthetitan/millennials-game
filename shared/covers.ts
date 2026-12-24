@@ -24,24 +24,26 @@ export const board = (rgb: readonly number[], right: boolean) => canvas(256, 102
 
 /** Hanging cloth in folds. `edge`: lit on this side only (the side of the gap); else evenly, a garment on a rail. */
 export function cloth(rgb: readonly number[], w: number, h: number, edge?: 'left' | 'right', gain = 1) {
-  const g = new THREE.PlaneGeometry(w, h, edge ? 160 : 40, 30), p = g.attributes.position, colour = new Float32Array(p.count * 3);
+  const g = new THREE.PlaneGeometry(w, h, edge ? 300 : 40, 30), p = g.attributes.position, colour = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) {
     const u = p.getX(i) / w + .5, v = p.getY(i) / h + .5, k = edge === 'left' ? 1 - u : edge ? u : 1, way = edge === 'left' ? -1 : 1;
     const a = u * w * 173 + Math.sin(v * 3 + (way > 0 ? 1 : 4)) * .8, fold = Math.sin(a) * .5 + Math.sin(a * 2.3 + 1) * .25;
     p.setZ(i, fold * .009 * (1.2 - v * .5));
     if (edge) p.setX(i, p.getX(i) + way * (Math.sin(v * 9 + (way > 0 ? 0 : 2)) * .01 - (v > .82 ? (v - .82) * .1 : 0)) * k);
-    const light = (edge ? .02 + .42 * Math.max(0, (k - .8) / .2) ** 2 : .3 + .25 * v) * (.7 + .6 * fold) * gain;
+    const light = (edge ? .02 + .42 * Math.max(0, 1 - (1 - k) * w / .13) ** 2 : .3 + .25 * v) * (.7 + .6 * fold) * gain;
     rgb.forEach((c, j) => { colour[i * 3 + j] = (c / 255) ** 2.2 * light * 1.6; });
   }
   g.setAttribute('color', new THREE.BufferAttribute(colour, 3));
   return new THREE.Mesh(g, plain({ vertexColors: true, side: THREE.DoubleSide }));
 }
 
+/** Wide enough for a head that turns after somebody beside the gap. */
+const WIDTH = 1.5;
 /** Two cloths with a gap between them, `apart` metres from its middle to each edge. */
 export function gapOf(left: readonly number[], right: readonly number[]) {
-  const group = new THREE.Group(), a = cloth(left, .8, 1.9, 'right'), b = cloth(right, .8, 1.9, 'left');
+  const group = new THREE.Group(), a = cloth(left, WIDTH, 1.9, 'right'), b = cloth(right, WIDTH, 1.9, 'left');
   group.add(a, b);
-  return { group, part(apart: number) { a.position.x = -.4 - apart; b.position.x = .4 + apart; } };
+  return { group, part(apart: number) { a.position.x = -WIDTH / 2 - apart; b.position.x = WIDTH / 2 + apart; } };
 }
 
 const COATS = [[190, 105, 125], [80, 105, 140]] as const, PURPLE = [[128, 74, 170], [128, 74, 170]] as const;

@@ -49,7 +49,7 @@ import { createGrannySound } from '../shared/granny/sound.ts';
 import { createVoice } from '../shared/voice.ts';
 import { lateness } from '../shared/late.ts';
 import { settings, type Device } from './device.ts';
-import { createCamera, createStage, dropStage, fullRatio, takeStage } from './stage.ts';
+import { createCamera, NEAR, createStage, dropStage, fullRatio, takeStage } from './stage.ts';
 import { closeGpu, failed, gpu, tooSlow } from './graphics.ts';
 import type { ThreeRenderer } from '../shared/level/model.ts';
 import { hook } from '../shared/hooks.ts';
@@ -1146,6 +1146,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       camera.position.set(x, CAMERA.height, z);
       camera.lookAt(tx, CAMERA.aimHeight, tz);
     } else {
+      // A leaf 2 cm from the eye must not be cut open.
+      const cut = den.nook ? .01 : NEAR;
+      if (camera.near !== cut) { camera.near = cut; camera.updateProjectionMatrix(); }
       camera.position.set(den.view.x, den.view.y, den.view.z);
       const push = tilt.at(now), jolt = blood.shake(roundNow());
       camera.rotation.set(den.view.pitch + push.pitch + jolt.pitch, den.view.yaw, push.roll + jolt.roll, 'YXZ');
