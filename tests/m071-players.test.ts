@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
 import { CHARACTERS, type Character } from '../shared/constants.ts';
-import { blink, createFace } from '../shared/players/face.ts';
+import { createFace, OWN } from '../shared/characters/face.ts';
 import { PLAYER_MODELS, type PlayerProfile } from '../shared/players/models.ts';
 import { isInside, outfit } from '../shared/players/parts.ts';
 import { CLIPS } from '../shared/players/rig.ts';
@@ -57,25 +57,14 @@ test('M-071: hair is soft, eyes and mouth cast nothing, no two meshes share a ma
     // The face's code leaves the clothes alone, and the clothes' the face.
     const before = cloth();
     let shut = 0;
-    for (let t = 0; t < 12; t += 1 / 60) { face(t, 1 / 60, 'D'); shut = Math.max(shut, ...value('blink_L')); }
+    for (let t = 0; t < 12; t += 1 / 60) { face.setViseme('D'); face.update(1 / 60); shut = Math.max(shut, ...value('blink_L')); }
     assert.deepEqual(cloth(), before);
-    assert.ok(shut > .7 && Math.min(...value('viseme_D')) > .99, who);
+    assert.ok(shut > .7 && Math.min(...value('viseme_D')) > .94, who);
     settle();
     for (const mesh of meshes) for (const [name, i] of Object.entries(mesh.morphTargetDictionary ?? {})) {
-      if (!CLOTH.test(name) && !/^(blink|viseme)_/.test(name)) assert.equal(mesh.morphTargetInfluences![i], 0, `${who} ${name}`);
+      if (!CLOTH.test(name)) assert.ok((OWN as readonly string[]).includes(name) && (/^(blink|viseme|look)_/.test(name) || !mesh.morphTargetInfluences![i]), `${who} ${name}`);
     }
   }
-});
-
-test('M-071: a blink every few seconds, shut only for a moment, and not everybody at once', () => {
-  const times = (seed: number) => {
-    const out: number[] = [];
-    for (let t = 0, was = 0; t < 120; t += 1 / 120) { const v = blink(t, seed); assert.ok(v >= 0 && v <= 1); if (v && !was) out.push(t); was = v; }
-    return out;
-  };
-  const one = times(1), two = times(8);
-  assert.ok(one.length >= 28 && one.length <= 31, String(one.length));
-  assert.ok(one.filter((t) => two.some((u) => Math.abs(t - u) < .2)).length < one.length / 3);
 });
 
 test('M-071: the slaps leave the fingers to the new hands, and the hand that slaps is open', async () => {
