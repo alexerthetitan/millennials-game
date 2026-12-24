@@ -7,7 +7,7 @@ import { Room } from '../server/room.ts';
 import { Sebi } from '../server/sebi.ts';
 import { HZ, LOCKUP, SEBI } from '../shared/constants.ts';
 import { roomAt } from '../shared/level/apartment.ts';
-import { blocked } from '../shared/level/motion.ts';
+import { blocked, nearby } from '../shared/level/motion.ts';
 import { currentGoal } from '../shared/goal.ts';
 import { lockup } from '../shared/strings.ro.ts';
 import { center, door, facing, skipErrand } from './places.ts';
@@ -195,6 +195,50 @@ test('forced, then the thumb straight at the hall: out within 3 s', () => {
   assert.ok(t.run(12, () => t.seat('alex').locked === 'out'));
   t.pushing.clear();
   t.run(.5);
+  let seq = 1e5;
+  assert.ok(t.run(3, () => roomAt(t.seat('alex')) === 'hall', () => { t.room.input('p0', { x: 0, z: -1, yaw: 0, seq: ++seq }); }), JSON.stringify(t.seat('alex')));
+});
+
+test('put down in Baia 2, the door is in reach at once: one, or a friend brought in too; and nobody is in a wall or in the other', () => {
+  for (let seed = 1; seed <= 6; seed++) {
+    const t = setup(['alex', 'rada'], seed);
+    const check = (who: string[]) => {
+      for (const c of who) {
+        const { x, z } = t.seat(c);
+        assert.equal(nearby({ x, z }).door, 'bath2', `seed ${seed}: ${c} at ${x}, ${z}`);
+        assert.equal(blocked({ x, z }, ['bath2']), false);
+      }
+    };
+    // As he leaves them, before any step: a second capture of the same one, once out.
+    t.he.lockup.clear(0);
+    t.he.guard = undefined;
+    t.inside.closed = [];
+    t.place('alex', corner);
+    t.catchIt('alex');
+    assert.ok(t.run(20, () => t.seat('alex').locked === 'in'));
+    t.run(1);
+    check(['alex']);
+    t.run(6);
+    t.catchIt('rada');
+    assert.ok(t.run(20, () => t.seat('rada').locked === 'in'));
+    t.run(1);
+    check(['alex', 'rada']);
+    const [a, b] = [t.seat('alex'), t.seat('rada')];
+    assert.ok(Math.hypot(a.x - b.x, a.z - b.z) >= .35);
+  }
+});
+
+test('the snatch while somebody is locked in: the door stands open, and they walk straight out', () => {
+  const t = setup();
+  t.inside.stairs = true;
+  t.place('rada', { x: 9.5, z: 3.8 });
+  const rada = [...t.inside.sessions.values()].find((s: Any) => s.character === 'rada');
+  rada.carrying = 'thermostat';
+  assert.ok(t.inside.closed.includes('bath2'));
+  t.inside.snatch(rada);
+  t.run(.5);
+  assert.equal(t.inside.closed.includes('bath2'), false);
+  assert.equal(t.seat('alex').locked, undefined);
   let seq = 1e5;
   assert.ok(t.run(3, () => roomAt(t.seat('alex')) === 'hall', () => { t.room.input('p0', { x: 0, z: -1, yaw: 0, seq: ++seq }); }), JSON.stringify(t.seat('alex')));
 });
