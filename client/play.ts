@@ -15,7 +15,8 @@ import { maySit, PC_SEAT, SEAT, seatBefore, seatById, seatInView } from '../shar
 import { pickedUse } from '../shared/level/picked.ts';
 import { createAnnouncer, playing } from '../shared/announce.ts';
 import { landing, maySlap, smacked } from '../shared/level/slap.ts';
-import { approachable, helpOf, helpReady, lockedDoor, outlineState, redObjective, shapeKey, useLabel } from '../shared/highlight.ts';
+import { approachable, helpOf, helpReady, lockedDoor, outlineState, shapeKey, useLabel } from '../shared/highlight.ts';
+import { currentGoal, lectureLine, radiatorCount, thermostatWarning } from '../shared/goal.ts';
 import { targetShapes } from '../shared/level/blockout.ts';
 import { createOutline, createPeopleOutline, PEOPLE_LAYER } from './outline.ts';
 import { createTilt } from './hits.ts';
@@ -32,7 +33,7 @@ import { pageScreen } from './page.ts';
 import { pcScreen } from './pc.ts';
 import { pollCard } from './poll.ts';
 import type { Omen, PageView, Shade, Snapshot } from '../shared/protocol.ts';
-import { caught, controls, desktop as keyboard, hiding, itemNames, lockup, monitor, notebook, redDoor, ro, roomNames, stairwell } from '../shared/strings.ro.ts';
+import { caught, controls, goals, desktop as keyboard, hiding, itemNames, lockup, monitor, notebook, redDoor, ro, roomNames, stairwell } from '../shared/strings.ro.ts';
 import { createWorld } from '../shared/world.ts';
 import { startApartment, studio } from '../shared/level/loading.ts';
 import { tone, useTone } from '../shared/level/tone.ts';
@@ -108,7 +109,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     <div class="vignette"></div>
     <div class="location" style="--mine:${COLORS[me]}"><span class="room"></span></div>
     <div id="look" aria-label="${controls.look}"></div>
-    <div id="stick" aria-label="${controls.move}"><i></i></div>
+    <div id="stick" aria-label="${controls.move}"><i></i><b class="run"></b></div>
+    <div id="runhint" role="status" hidden>${goals.run}</div>
     <div class="temperature" aria-label="${monitor.temperature}"><b></b>
       <span class="scale"><i></i></span><strong>${monitor.degrees(ROUND.target)}</strong></div>
     <button id="use" disabled>${controls.use}</button>
@@ -116,11 +118,11 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     <div id="hiding" role="status" hidden><strong></strong><span>${desktop ? hiding.detailKey : hiding.detail}</span></div>
     <div id="breath" role="alert" hidden><i></i><strong>${hiding.breathWarn}</strong><span>${desktop ? hiding.breathKey : hiding.breath}</span></div>
     <div id="sweater" role="status" hidden></div>
-    <div id="draft" role="status" hidden></div>
     <div id="redbusy" role="status" hidden></div>
     <div id="tip" role="status" hidden></div>
     <div id="carry" role="status" hidden>${hiding.carrying}</div>
-    <div id="quest" role="status" hidden></div>
+    <div id="corner"><div id="count" hidden></div><div id="alarm" role="alert" hidden></div>
+      <div id="quest" role="status" hidden></div><div id="other" hidden></div></div>
     <div id="glitter" aria-hidden="true" hidden></div>
     <div id="keys" ${desktop ? '' : 'hidden'}>${keyboard.hints}</div>
     <div id="lock" hidden>${keyboard.click}</div>
@@ -160,7 +162,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   socket.on('page', read);
   // M-073: Marică's PC, for who sits at it.
   const pc = pcScreen(root, socket, desktop, () => yaw);
-  // M-028: "Cine a fost?" and the advice in someone else's lecture (the laptop's digits vote while it is up).
+  // M-028: "Cine a fost?" (the laptop's digits vote while it is up).
   const ballot = pollCard(root, socket, me);
   let pollOpen = false;
   // Sebi's voice comes from where he stands; in your own lecture he talks straight at you.
@@ -187,7 +189,6 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const lungs = root.querySelector<HTMLElement>('#breath')!;
   const circle = lungs.querySelector<HTMLElement>('i')!;
   const sweater = root.querySelector<HTMLElement>('#sweater')!;
-  const draft = root.querySelector<HTMLElement>('#draft')!;
   const redBusy = root.querySelector<HTMLElement>('#redbusy')!;
   let breathing = false;
   let slowed = false;
@@ -201,7 +202,6 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let darkened = false;
   const low = new Vector3();
   let rest = { x: 0, y: 0 };
-  let drafts = '';
   const carry = root.querySelector<HTMLElement>('#carry')!;
   // ── M-027: the inventory on the bottom bar. A tap picks a slot (USE then uses or places that item), a long press
   // drops it on the floor. The server holds the list; the pick is this phone's own.
@@ -268,20 +268,21 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     navigator.vibrate?.(40);
   }
   /** What USE does with the picked item here, if anything (otherwise USE works on the target as usual). */
-  let action: { kind: 'item' | 'place'; text: string; aria: string } | undefined;
-  /** `free`: USE has something else to say (a full bag). */
+  let action: { kind: 'item' | 'place'; text: string; aria: string; fits?: boolean } | undefined;
+  /** `fits`: this is the place for it, and USE glows (M-090). What can be thrown anywhere has no place.
+   *  `free`: USE has something else to say (a full bag). */
   function itemAction(target: ReturnType<typeof targetInView> | undefined, at: { x: number; z: number }, free = false): typeof action {
     const kind = picked === undefined ? undefined : pocket[picked];
     const does = kind && pickedUse(kind, target, at, yaw, latest);
     // M-054: nothing to do with it here, and nothing else in front: USE asks the server for the item's line.
     if (!does) return kind && !target && !free ? { kind: 'item', text: controls.use, aria: controls.askItem(itemNames[kind]) } : undefined;
-    const name = itemNames[kind], item = (text: string, aria: string) => ({ kind: 'item' as const, text, aria });
+    const name = itemNames[kind], item = (text: string, aria: string, fits = true) => ({ kind: 'item' as const, text, aria, fits });
     switch (does) {
-      case 'place': return { kind: 'place', text: controls.place, aria: controls.placePart(name) };
-      case 'putDown': return item(controls.drop, controls.putCake);
+      case 'place': return { kind: 'place', text: controls.place, aria: controls.placePart(name), fits: true };
+      case 'putDown': return item(controls.drop, controls.putCake, false);
       case 'spray': return item(controls.spray, controls.sprayAria);
-      case 'throw': return item(controls.throwIt, controls.throwItem(name));
-      case 'wear': return item(controls.wear, stairwell.slippers);
+      case 'throw': return item(controls.throwIt, controls.throwItem(name), false);
+      case 'wear': return item(controls.wear, stairwell.slippers, false);
       case 'tvOn': return item(controls.tvOn, kind === 'bunica' ? stairwell.granny : controls.remote);
       case 'start': return item(controls.start, stairwell.boiler);
       case 'fuse': return item(controls.fuseIn, controls.fuse);
@@ -291,8 +292,13 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let carrying: 'clothes' | 'thermostat' | undefined;
   /** Desktop: the mouse has been locked once (so a free mouse now means Esc, not "not started yet"). */
   let started = false;
-  const quest = root.querySelector<HTMLElement>('#quest')!;
-  let lastGoal = '', lastStay = false, questTimer: ReturnType<typeof setTimeout> | undefined;
+  // M-090: top right, always there: the radiators, the thermostat's trouble, the goal (or the open window), another's lecture.
+  const corner = Object.fromEntries(['count', 'alarm', 'quest', 'other'].map((id) => [id, root.querySelector<HTMLElement>('#' + id)!]));
+  const tell = (id: 'count' | 'alarm' | 'quest' | 'other', text: string) => {
+    if (corner[id].textContent === text) return;
+    corner[id].textContent = text;
+    corner[id].hidden = !text;
+  };
   const menu = root.querySelector<HTMLElement>('#menu')!;
   // ── M-030 step 4: the menu sheet. Phone: a "?" top left opens it over the HUD (the round goes on; the stick lets
   // go). Laptop: it is part of the Esc menu, next to the mouse settings.
@@ -647,6 +653,16 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   }
 
   const holds = createHolds(controller.signal, () => { lostTouches++; });
+  // M-090: past the ring on the stick they run. Until this phone has run once, a word above it says so.
+  const runHint = root.querySelector<HTMLElement>('#runhint')!;
+  let ran = desktop || (() => { try { return !!localStorage.getItem('ran'); } catch { return false; } })();
+  function pace() {
+    const running = Math.hypot(strafe, forward) > RUN.threshold;
+    joystick.classList.toggle('running', running);
+    if (ran) return;
+    if (running) { ran = true; try { localStorage.setItem('ran', '1'); } catch { /* Private mode: said again next round. */ } }
+    runHint.hidden = ran || !strafe && !forward;
+  }
   function stick(e: PointerEvent) {
     const { left, top, width } = joystick.getBoundingClientRect();
     const x = e.clientX - left - width / 2;
@@ -656,6 +672,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     strafe = x / scale;
     forward = -y / scale;
     handle.style.transform = 'translate(' + strafe * radius + 'px,' + -forward * radius + 'px)';
+    pace();
     send();
   }
   function reset() {
@@ -666,11 +683,13 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     breathing = false;
     lungs.classList.remove('held');
     handle.style.transform = '';
+    pace();
     send();
   }
   holds.hold(joystick, { down: stick, move: stick, up() {
     strafe = forward = 0;
     handle.style.transform = '';
+    pace();
     send();
   } });
   holds.hold(look, {
@@ -706,6 +725,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   document.addEventListener('visibilitychange', reset, options);
   function offline() { online = false; reset(); chase.set(0); blood.clear(); dark.leave(roundNow()); gloom.stop(); omens.clear(); shades.clear(); }
   socket.on('disconnect', offline);
+  let watered = false;
   const tap = () => {
     if (!online) return;
     // M-054: by the ear, with Bunica's rolling pin in the bag.
@@ -740,6 +760,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (selected?.kind === 'front') { sound('lockRattle', .5); toast(stairwell.locked); return; }
     if (selected?.kind === 'take' && latest.red?.thermostat === 'hidden' && climb?.odd?.length) { toast(stairwell.holds, 2500); return; }
     if (selected?.kind === 'search') { if (performance.now() - pressAt < 600) toast(stairwell.search); return; }
+    // M-090: what the water is for, the first time this phone turns a tap on.
+    if (selected?.kind === 'tap' && !watered && !latest.water.includes(selected.id)) { watered = true; toast(goals.water, 4000); }
     if (selected && selected.kind !== 'radiator') socket.emit('interact', { kind: selected.kind, yaw, id: selected.id });
     // A tap on a closed radiator does nothing: say that it is a hold.
     if (selected?.kind === 'radiator' && !latest.heat?.open.includes(selected.id) && performance.now() - pressAt < 600) toast(controls.holdHint);
@@ -946,22 +968,12 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // Clothes show a chip; the thermostat is the objective line below.
     if (carrying !== player.carrying) carry.hidden = (carrying = player.carrying) !== 'clothes';
     // M-051: while a floor's mini game runs its line stays, for ghosts too.
-    const stay = playing(state.stairs), goal = ghost && !stay ? '' : redObjective(state, me);
-    if (lastGoal !== goal || lastStay !== stay) {
-      // M-036: a new objective shows for 5 s, then gets out of the way (the TV keeps it up all the time).
-      lastGoal = goal;
-      lastStay = stay;
-      clearTimeout(questTimer);
-      quest.classList.remove('gone');
-      quest.hidden = !goal;
-      if (goal) {
-        quest.textContent = goal;
-        if (!stay) questTimer = setTimeout(() => {
-          quest.classList.add('gone');
-          questTimer = setTimeout(() => { quest.hidden = true; }, 300);
-        }, 5000);
-      }
-    }
+    const gone = !!player.ghost, goal = gone && !playing(state.stairs) ? { text: '' } : currentGoal(state, me);
+    tell('count', gone ? '' : radiatorCount(state));
+    tell('alarm', gone ? '' : thermostatWarning(state));
+    tell('quest', goal.text);
+    corner.quest.classList.toggle('window', !!goal.alarm);
+    tell('other', gone ? '' : lectureLine(state, me));
     // M-053: it closes once as Sebi's warning begins: they have to see where they run.
     const coming = state.sebi?.sweep === 'warn';
     if (coming && !warned) pad.close();
@@ -1028,12 +1040,6 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const puzzle = ghost ? state.stairs?.puzzle : undefined;
     if (puzzle && shownFloor !== state.stairs!.floor) feed = feeds.findIndex((entry) => entry.id === PUZZLE_ROOM[puzzle.kind]);
     if (!state.stairs || puzzle) shownFloor = state.stairs?.floor;
-    const open = state.windows.map((room) => roomNames[room as keyof typeof roomNames]).join(', ');
-    if (open !== drafts) {
-      drafts = open;
-      draft.hidden = !open;
-      draft.textContent = open && hiding.draft(open);
-    }
     if (root.classList.contains('horror') !== (state.act === 3)) root.classList.toggle('horror', state.act === 3);
     if (root.classList.contains('heating') !== state.heating) root.classList.toggle('heating', state.heating);
     if (ghost) hauntPanel(player, state);
@@ -1136,6 +1142,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (use.textContent !== text) use.textContent = text;
     use.classList.toggle('long', text.length > 5);
     use.classList.toggle('hit', swing());
+    use.classList.toggle('fits', !!action?.fits && !swing() && !cheek && !reason);
     use.classList.toggle('shut', !!shut);
     use.setAttribute('aria-disabled', String(!!shut));
     use.classList.toggle('reason', !!reason); // the longer reasons go on two lines
@@ -1254,7 +1261,6 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     try { localStorage.setItem('played', '1'); } catch { /* private mode */ }
     clearTimeout(tipTimer);
     clearTimeout(glitterTimer);
-    clearTimeout(questTimer);
     clearTimeout(drunkTimer);
     adita?.leave();
     online = false;

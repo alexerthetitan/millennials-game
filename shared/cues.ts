@@ -51,6 +51,8 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     else if (!(shut && now.stairs?.puzzle?.kind === 'adverts' && now.slam === id)) add(shut ? 'doorClose' : 'doorOpen', near(ear, at, 9));
   }
   if (!arrived && now.windows.length > before.windows.length) add('windowOpen', personal ? .6 : .5);
+  // M-090: Sebi has hung the thermostat in another room (its own wall has its own sound, below).
+  if (!arrived && now.heat && before.heat && now.heat.thermostat.room !== before.heat.thermostat.room && now.red?.thermostat === before.red?.thermostat) add('thermostatHang', personal ? .7 : .8);
   if (now.water.length > before.water.length) add('waterRun', personal ? .6 : .4);
   if (!arrived && now.clothes.length > before.clothes.length) add('clothesDrop', near(ear, now.clothes[now.clothes.length - 1], 8));
   for (const player of now.players) {

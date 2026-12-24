@@ -3,8 +3,8 @@ import { darkRooms } from '../shared/level/plush.ts';
 import { COLORS, HZ, NOTEBOOK, REDROOM, ROUND, type Character } from '../shared/constants.ts';
 import { liftLine } from '../shared/adita/story.ts';
 import { lockup, adita, monitor, notebook, redDoor, ro, roomNames, stairwell, voice } from '../shared/strings.ro.ts';
-import { heaters, RED, roomAt } from '../shared/level/apartment.ts';
-import { redObjective } from '../shared/highlight.ts';
+import { RED, roomAt } from '../shared/level/apartment.ts';
+import { currentGoal, lectureLine, radiatorCount, thermostatWarning } from '../shared/goal.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 import { feeds, roomOccupants, timer, two } from './cameras.ts';
 import { createCaptions } from './chat.ts';
@@ -141,37 +141,35 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     const npc = state.sebi;
     if (debug && npc) text(ro.sebi + ' · ' + monitor.states[npc.state] + ' · ' + monitor.visible + ' ' + npc.seen.length, 320, 14, 18, ink, 'center');
     const art = night ? nightLogo : logo;
-    if (art.complete && art.naturalWidth) ctx.drawImage(art, 34, 24, 111 * art.naturalWidth / art.naturalHeight, 111);
-    clock(remaining, 606, 82, 100);
+    if (art.complete && art.naturalWidth) ctx.drawImage(art, 34, 22, 92 * art.naturalWidth / art.naturalHeight, 92);
+    clock(remaining, 606, 58, 76);
+    const count = radiatorCount(state);
+    if (count) text(count, 606, 110, 27, ink, 'right');
     const hot = state.heating;
-    const stat = state.heat?.thermostat;
-    const where = stat && (roomNames[stat.room as keyof typeof roomNames] ?? stat.room);
-    // M-026 step 7: where he moved it is shown for 2 s only; afterwards the TV names no room (on his own wall it is no
-    // secret).
-    const told = stat && (stat.room === 'sebi' || !!stat.shown) ? where : undefined;
     const away = state.red && state.red.thermostat !== 'hung' && state.red.thermostat !== 'wall';
     const opened = state.heat?.open.length ?? 0;
-    // M-026: the heating, most pressing first: the finale, the thermostat (moving, just moved, taped, off), the radiators.
+    // M-090: the thermostat's trouble and its room, for as long as it lasts.
+    const warning = thermostatWarning(state);
+    // M-026: the heating, most pressing first: the finale, the thermostat, the speed.
     const status = hot && state.temperature >= ROUND.target ? monitor.hold(Math.ceil((ROUND.holdTicks - state.holdTicks) / HZ))
       : state.stairs && state.red?.thermostat === 'carried' ? stairwell.carried
       : state.stairs && state.red?.thermostat === 'floor' ? redDoor.floor
       : state.stairs && state.red?.thermostat === 'sebi' ? redDoor.taken
       : state.red?.thermostat === 'hidden' ? state.stairs?.hello !== undefined && state.stairs.floor === TOP ? stairwell.seen : stairwell.gone
       : away ? redDoor.behind
-      : stat?.carried ? monitor.thermostatMoving
-      : stat?.shown && where ? monitor.thermostatMoved(where)
-      : stat?.tape ? monitor.thermostatTaped(told)
-      : stat && !stat.on ? monitor.thermostatOff(told)
-      // M-030 step 6: with the speed (this round's pace for its player count, over the open radiators).
-      : hot ? monitor.radiators(opened, heaters.length) + (state.heat?.degreeSeconds && opened
-        ? ' · ' + monitor.pace(state.heat.degreeSeconds / opened) : '') : monitor.cooling;
-    // The rows sit 8 px apart, as in the approved preview (v2/kit/WallTV and WallGroaza, times 1.5).
-    const [line, bar, watchTop, watchHeight] = night ? [168, 206, 272, 55] : [171, 211, 264, 63];
-    const fitted = [28, 24, 20, 18].find((px) => { ctx.font = face(px); return ctx.measureText(status).width <= 410; }) ?? 16;
-    text(status, 34, line, fitted, stat?.shown || stat?.carried || stat?.tape ? '#ffb0a0' : ink);
-    const goal = ' / ' + monitor.degrees(ROUND.target);
-    text(goal, 606, line, 30, ink, 'right');
-    text(String(state.temperature), 606 - ctx.measureText(goal).width, line, 30,
+      : warning ? warning
+      // M-030 step 6: this round's pace for its player count, over the open radiators.
+      : hot ? monitor.heating + (state.heat?.degreeSeconds && opened ? ' · ' + monitor.pace(state.heat.degreeSeconds / opened) : '') : opened ? '' : monitor.cooling;
+    const line = 150, bar = 173, goalTop = 206, goalHeight = 70, watchTop = 284, watchHeight = 48;
+    const fitted = [27, 24, 21, 18].find((px) => { ctx.font = face(px); return ctx.measureText(status).width <= (warning ? 392 : 410); }) ?? 16;
+    if (warning) {
+      ctx.font = face(fitted);
+      pill(28, line - 19, ctx.measureText(warning).width + 28, 37, night ? '#a01420' : '#d61f45');
+      text(warning, 42, line + 1, fitted, '#fff');
+    } else text(status, 34, line, fitted, ink);
+    const target = ' / ' + monitor.degrees(ROUND.target);
+    text(target, 606, line, 30, ink, 'right');
+    text(String(state.temperature), 606 - ctx.measureText(target).width, line, 30,
       night ? hot ? '#ffb36b' : ink : hot ? '#ffd92e' : '#8adbf9', 'right');
     const width = 572 * state.temperature / ROUND.target;
     pill(34, bar, 572, 22, night ? 'rgb(255 220 210 / .16)' : '#ffffff38');
@@ -190,11 +188,21 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     if (night) {
       // Blood hangs from the level of the bar.
       ctx.save();
-      ctx.translate(34 + width - 38, bar + 21);
-      ctx.scale(1.5, 1.5);
+      ctx.translate(34 + width - 14, bar + 21);
+      ctx.scale(.5, .5);
       ctx.fillStyle = '#c01724';
       ctx.fill(drip);
       ctx.restore();
+    }
+    // M-090: what to do now, always there; an open window stands out until somebody shuts it.
+    const { text: todo, alarm } = currentGoal(state);
+    if (todo) {
+      pill(34, goalTop, 572, goalHeight, alarm ? '#bfe6ff' : night ? 'rgb(255 220 210 / .14)' : '#ffd92e', 18);
+      const say = todo + (state.red?.thermostat === 'ice' ? ' · ' + redDoor.ice(Math.min(state.red.found.length, REDROOM.need), REDROOM.need) : '');
+      const fits = [27, 25, 23, 21].find((n) => { ctx.font = face(n); return wrap(say, 536).length <= 2; }) ?? 19;
+      ctx.font = face(fits);
+      const rows = wrap(say, 536);
+      rows.forEach((value, i) => text(value, 320, goalTop + goalHeight / 2 + 2 + (i - (rows.length - 1) / 2) * (fits + 3), fits, alarm || !night ? navy : bone, 'center'));
     }
     pill(34, watchTop, 572, watchHeight, night ? 'rgb(150 18 30 / .5)' : '#ffffff1f', 21);
     const row = watchTop + watchHeight / 2;
@@ -210,41 +218,36 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     ctx.lineCap = 'butt';
     const phase = npc?.cycle?.phase;
     const urgent = !!state.lockup?.shut || !npc?.shut && (state.tick < flashUntil || npc?.state === 'GoToThermostat' || phase === 'signs' || phase === 'hunt' || !!npc?.sweep);
-    const open = state.windows.map((id) => roomNames[id as keyof typeof roomNames]).join(', ');
-    // Act 3: where the thermostat is, with the ice counter while it is frozen in.
-    const objective = state.red && redObjective(state)
-      + (state.red.thermostat === 'ice' ? ' · ' + redDoor.ice(Math.min(state.red.found.length, REDROOM.need), REDROOM.need) : '');
-    // One line, most pressing first: the alert, the gas-bill safe window, an open window, the next alert.
-    // M-032: on the climb the objective comes first, and Sebi on the stairs before it.
+    // Sebi's own line, most pressing first: the alert, the gas-bill safe window, whom he lectures, the next alert.
+    // M-032: on the climb only where he is; the objective has its own row (M-090).
     // M-055: somebody is locked in Baia 2: that comes before all of it.
     const locked = state.lockup?.shut ? state.players.filter((p) => p.locked === 'in').map((p) => ro.characters[p.character]) : [];
-    const watch = locked.length ? lockup.told(locked) : state.stairs && objective ? npc?.sweep && npc.sweep !== 'warn' ? stairwell.searching : npc?.state === 'Stairs' && !npc.away ? stairwell.sebi : objective
+    const lecture = lectureLine(state);
+    const watch = locked.length ? lockup.told(locked) : npc?.sweep && npc.sweep !== 'warn' ? stairwell.searching : npc?.state === 'Stairs' && !npc.away ? stairwell.sebi
       : npc?.shut ? monitor.shutIn(roomNames[npc.shut])
       : state.tick < flashUntil ? monitor.alert
       // M-026: the signs and the hunt beat everything; the tea is a safe window like the gas bill.
       : phase === 'signs' ? monitor.signs
       : phase === 'hunt' ? monitor.hunting
       : phase === 'release' && npc?.cycle ? monitor.tea(npc.cycle.left)
-      : objective ? objective
+      : lecture ? lecture
       : npc?.state === 'GoToThermostat' ? monitor.approaching
       : npc?.left ? monitor.safe(npc.left)
-      : open ? monitor.draft(open)
       : npc?.nextAlert ? monitor.next(npc.nextAlert) : monitor.calm;
-    const calm = !urgent && (npc?.left || npc?.shut || phase === 'release' || !open);
     // The label keeps its place while the line fits beside it; a long line gets the whole row, a very long one two lines.
     const labelAt = 98, endAt = 586;
     ctx.font = face(26);
     const room = endAt - labelAt - ctx.measureText(monitor.watch).width - 22;
     const wide = (px: number) => { ctx.font = face(px); return ctx.measureText(watch).width; };
-    const size = [25, 21].find((px) => wide(px) <= room);
-    const color = urgent ? '#ffb0a0' : night ? bone : calm ? mint : '#9fd8ff';
+    const size = [24, 21].find((px) => wide(px) <= room);
+    const color = urgent ? '#ffb0a0' : night ? bone : mint;
     if (size) text(monitor.watch, labelAt, row + 2, 26, ink);
     const px = size ?? [25, 21].find((n) => wide(n) <= endAt - labelAt) ?? 20;
     ctx.font = face(px);
     const lines = size ? [watch] : wrap(watch, endAt - labelAt);
     // Act 3 starts a line without the label where the label would be.
     const left = night && !size;
-    lines.forEach((value, i) => text(value, left ? labelAt : endAt, row + 2 + (i - (lines.length - 1) / 2) * 24, px, color, left ? 'left' : 'right'));
+    lines.forEach((value, i) => text(value, left ? labelAt : endAt, row + 2 + (i - (lines.length - 1) / 2) * 21, px, color, left ? 'left' : 'right'));
     ctx.restore();
   }
 
@@ -415,7 +418,7 @@ export function createOverlay(canvas: HTMLCanvasElement) {
       debug && npc?.seen.length, ...roster, [...hiding].join(), [...away].join(), state.windows.join(), npc?.left, state.knock && state.tick - state.knock.tick < 2 * HZ && state.knock.tick,
       speaking && said, state.act, state.red?.thermostat, state.red?.found.length,
       state.heat?.open.join(), JSON.stringify(state.heat?.thermostat), state.heat?.thermostat.shown && state.tick % 10 < 6,
-      state.players.find((p) => p.carrying === 'thermostat')?.character, JSON.stringify(state.stairs && { ...state.stairs, plush: undefined }), npc?.away, npc?.sweep, wide, drunkSaid, JSON.stringify(chat)].join('|');
+      state.players.find((p) => p.carrying === 'thermostat')?.character, JSON.stringify(state.stairs && { ...state.stairs, plush: undefined }), npc?.away, npc?.sweep, wide, lectureLine(state), drunkSaid, JSON.stringify(chat)].join('|');
     if (key === previous) return;
     previous = key;
     night = state.act === 3;
@@ -479,7 +482,7 @@ export function createOverlay(canvas: HTMLCanvasElement) {
       const chips = occupants(roster[i], hiding, away, h);
       radiator(w, !!state.heat?.open.includes(id), state.heating, !(state.act === 3 && id === RED.door));
       const stat = state.heat?.thermostat;
-      if (stat && stat.room === id && !stat.carried && (stat.room === 'sebi' || stat.shown) && (!state.red || state.red.thermostat === 'hung')) {
+      if (stat && stat.room === id && !stat.carried && (stat.room === 'sebi' || stat.shown || !stat.on || !!stat.tape) && (!state.red || state.red.thermostat === 'hung')) {
         thermostatTag(w, stat.on && !stat.tape, !!stat.tape, !!stat.shown && state.tick % 10 < 6);
       }
       if (find && roomAt(find) === id) scrap(notebook.found(ro.characters[find.character], state.pages!.found, state.pages!.total));

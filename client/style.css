@@ -82,7 +82,16 @@ body.in-game {
 #look { position: absolute; inset: 0 0 0 50%; touch-action: none; cursor: grab }
 #stick { position: absolute; bottom: calc(var(--edge) + var(--bottom)); left: calc(var(--edge) + var(--left)); width: 33cqh; aspect-ratio: 1; background: #13233765; border: 3px solid #fff9; border-radius: 100%; display: grid; place-items: center; touch-action: none }
 #stick i { width: 43%; aspect-ratio: 1; border-radius: 50%; background: #fff8dfde; border: 3px solid white; box-shadow: 0 4px 8px #0003; pointer-events: none }
+/* M-090: past this ring they run (RUN.threshold): the handle's edge meets it there. */
+#stick .run { position: absolute; width: 82.7%; aspect-ratio: 1; box-sizing: border-box; border-radius: 50%; border: 2px dashed #fff9; pointer-events: none }
+#stick.running .run { border: 3px solid var(--sun) }
+#runhint { position: absolute; left: calc(var(--edge) + var(--left)); bottom: calc(var(--edge) + var(--bottom) + 35cqh); z-index: 6; padding: 1.1cqh 2.4cqh; border-radius: 3cqh; font-size: 3.6cqh; font-weight: 800;
+  background: var(--cream); color: var(--navy); pointer-events: none }
+#runhint[hidden] { display: none }
 #use { position: absolute; right: calc(7cqh + var(--right)); bottom: calc(7cqh + var(--bottom)); width: 25cqh; aspect-ratio: 1; border-radius: 50%; padding: 0; font-size: 1.28em; font-weight: 950; letter-spacing: .04em; white-space: nowrap; background: #455369d9; border: 3px solid #e8edf8 }
+/* The thing in the hand belongs here. */
+#use.fits::after { content: ''; position: absolute; inset: -1.6cqh; border-radius: inherit; border: 1cqh solid #7dffb8; box-shadow: 0 0 4cqh 1.4cqh #7dffb8; pointer-events: none; animation: fits 1s ease-in-out infinite }
+@keyframes fits { 50% { opacity: .35 } }
 #use.long { font-size: .9em; letter-spacing: -.01em }
 #use:enabled { color: #162435; background: #ffda51; border-color: #152238; box-shadow: 0 1cqh #162435, 0 0 0 .7cqh #fff8df }
 #use:active:enabled { box-shadow: 0 0 0 .7cqh #fff8df }
@@ -148,7 +157,7 @@ body.in-game {
 /* A dark layer, not a CSS filter on the WebGL canvas: a filtered full-screen canvas is costly on iPhones. */
 .play::before { content: ''; position: absolute; inset: 0; background: #050a12; opacity: 0; pointer-events: none }
 /* M-033 B: the scares. The picture narrows on his silent walk. */
-.play.omen-on :is(#hiding, #bag, #use, #stick, #tip, #quest, #carry, #sweater, .temperature, .location, .helpbutton) { opacity: .06 }
+.play.omen-on :is(#hiding, #bag, #use, #stick, #tip, #corner, #runhint, #carry, #sweater, .temperature, .location, .helpbutton) { opacity: .06 }
 #omen, #omen i { position: absolute; inset: 0; pointer-events: none }
 #omen i { opacity: 0 }
 #omen .narrow { background: radial-gradient(ellipse 58% 74% at 50% 48%, transparent 30%, #000 100%); transition: opacity 1.6s }
@@ -164,7 +173,7 @@ body.in-game {
 #breath { position: absolute; inset: 0; z-index: 6; display: grid; place-content: center; justify-items: center; gap: 1.6cqh;
   background: radial-gradient(circle at 50% 46%, #0000 18%, #05080dcc 70%); color: #fff6db; text-align: center;
   font-weight: 800; pointer-events: none }
-#breath[hidden], #sweater[hidden], #draft[hidden], #redbusy[hidden], #tip[hidden] { display: none }
+#breath[hidden], #sweater[hidden], #redbusy[hidden], #tip[hidden] { display: none }
 /* M-030: a short line above USE (the radiator hold hint, the first-round hints). */
 #tip { position: absolute; right: calc(4cqh + var(--right)); bottom: calc(35cqh + var(--bottom)); z-index: 6; max-width: 62cqh;
   padding: 1.3cqh 2.6cqh; border-radius: 1.6cqh; font-weight: 800; font-size: 3.3cqh; line-height: 1.2; pointer-events: none;
@@ -179,25 +188,31 @@ body.in-game {
 #breath strong { font-size: 5.2cqh }
 #breath span { font-size: 3.6cqh; opacity: .9 }
 @keyframes heartbeat { 0%, 40%, 100% { transform: scale(1) } 12% { transform: scale(1.09) } 26% { transform: scale(1.04) } }
-#sweater, #draft { position: absolute; left: 50%; transform: translateX(-50%); z-index: 5; padding: 1.2cqh 3cqh;
+#sweater { position: absolute; left: 50%; transform: translateX(-50%); z-index: 5; padding: 1.2cqh 3cqh;
   border-radius: 99px; font-weight: 800; font-size: 3.4cqh; pointer-events: none; white-space: nowrap }
 #sweater { bottom: 20cqh; background: #ffd658; color: #111e2c }
-#draft { top: calc(15.8cqh + var(--top)); background: #bfe6ffe6; color: #0e2a40 }
 #redbusy { position: absolute; left: 50%; bottom: 22cqh; transform: translateX(-50%); z-index: 5; padding: 1.2cqh 3cqh; border-radius: 99px;
   font-weight: 800; font-size: 3.4cqh; pointer-events: none; white-space: nowrap; background: #8b0f18f0; color: #fff }
 #redbusy.info { background: #1d6b45f0 }
 /* M-074: a hiding place somebody is in, or that rests. */
 #redbusy.rest { background: #3a4150f0 }
 #carry { position: absolute; left: 50%; top: calc(22.6cqh + var(--top)); transform: translateX(-50%); z-index: 5; padding: 1.2cqh 3cqh;
-  border-radius: 99px; font-weight: 800; font-size: 3.2cqh; pointer-events: none; white-space: nowrap;
+  border-radius: 4cqh; font-weight: 800; font-size: 3.2cqh; pointer-events: none; max-width: 30cqw; text-align: center; text-wrap: balance;
   background: #c3a0ffe6; color: #111e2c }
 #carry[hidden] { display: none }
-/* Act 3: where the thermostat is. Top right, for 5 s (play.ts); it wraps before it reaches the temperature bar. */
-#quest { position: absolute; right: calc(var(--edge) + var(--right)); top: calc(var(--edge) + var(--top)); z-index: 5; padding: 1.2cqh 3cqh;
-  max-width: calc(34cqw - var(--edge) - var(--right)); text-align: center; text-wrap: balance; line-height: 1.25;
-  font-weight: 800; font-size: 3.1cqh; pointer-events: none; transition: opacity .3s;
-  background: #1a0306d9; color: #f3d9c8; border: 1px solid #7a0f16 }
-#quest.gone { opacity: 0 }
+/* M-090: top right, always there, one under the other: the radiators, the thermostat's trouble, the goal, another's lecture.
+   It wraps before it reaches the temperature bar and ends above USE. */
+#corner { position: absolute; right: calc(var(--edge) + var(--right)); top: calc(var(--edge) + var(--top)); z-index: 5; width: calc(33cqw - var(--edge) - var(--right));
+  display: grid; justify-items: end; gap: 1.2cqh; pointer-events: none; font-weight: 800; line-height: 1.2; text-align: right }
+#corner > * { padding: 1.1cqh 2.4cqh; border-radius: 3cqh; font-size: 3.6cqh; background: var(--pane); color: var(--cream); border: 1px solid var(--line) }
+#corner > [hidden] { display: none }
+#corner #count { font-size: 4cqh; font-weight: 900 }
+#corner #alarm { background: #d61f45; color: #fff; border-color: #fff6 }
+#corner #quest { text-align: center; text-wrap: balance }
+#corner #quest.window { background: #bfe6ff; color: #0e2a40; border-color: #fff; animation: window-open 1.1s ease-in-out 4 }
+#corner #other { font-size: 3.1cqh; opacity: .9 }
+@keyframes window-open { 50% { transform: scale(1.05) } }
+.play:has(:is(#poll, .announce):not([hidden])) #corner { visibility: hidden }
 /* M-051: the big line of the climb (shared/announce.ts), clear of the stick and USE; it takes no taps. And the glitter. */
 .play .announce { position: absolute; left: 50%; top: calc(20cqh + var(--top)); transform: translateX(-50%); z-index: 5; width: max-content; max-width: 62cqw; padding: 2cqh 4cqh; border-radius: 4cqh;
   display: grid; justify-items: center; gap: .6cqh; text-align: center; text-wrap: balance; pointer-events: none; background: var(--pane); color: var(--cream); border: 1px solid var(--line); box-shadow: var(--rim) }
@@ -229,9 +244,9 @@ body.in-game {
 #keypad .back { grid-column: span 2 }
 #keypad.resting .code b { color: #ff5a4c }
 #keypad.resting .keys { opacity: .4 }
-.play:has(#keypad:not([hidden])) :is(#use, #bag, #tip, #quest, #poll) { visibility: hidden }
-@media (prefers-reduced-motion: reduce) { #quest { transition: none } }
-#quest[hidden], #ice[hidden] { display: none }
+.play:has(#keypad:not([hidden])) :is(#use, #bag, #tip, #corner, #poll) { visibility: hidden }
+@media (prefers-reduced-motion: reduce) { #corner #quest.window, #use.fits::after { animation: none } }
+#ice[hidden] { display: none }
 /* Holding the red room's door: the button fills up over three seconds. */
 #use[data-leaving]:not([data-leaving=""]) { background-image: conic-gradient(#d0202a calc(var(--leave) * 1turn), transparent 0) }
 /* The ghost banner (the full horror skin is in the horror UI block). */
@@ -280,8 +295,7 @@ body.in-game {
 .play.horror.heating #use:enabled { background-color: #d8331f; box-shadow: 0 0 0 .7cqh rgb(58 14 20 / .8), 0 0 3cqh 1cqh #c81b25aa }
 .play.horror #bag .slot { background: rgb(255 205 195 / .1) }
 .play.horror #bag .slot.picked { background: var(--cream) }
-.play.horror #draft { top: calc(29.6cqh + var(--top)) }
-.play.horror :is(#carry, #draft, #sweater, #tip) { background: var(--pane); color: var(--cream); box-shadow: var(--rim) }
+.play.horror :is(#carry, #sweater, #tip) { background: var(--pane); color: var(--cream); box-shadow: var(--rim) }
 .play.horror #hiding strong { color: #ff8d7a }
 .play.horror #poll :is(.faces button.mine, .choices button), .play.horror .help-card :is(nav button.on, .help-stay) { background: #8f1420; color: var(--cream) }
 .play.horror #poll .choices button.b { background: #4a3236 }
@@ -338,7 +352,7 @@ body.desktop #rotate { display: none !important }
 .play.desktop #bag { left: auto; right: calc(var(--edge) + var(--right)); transform: none; bottom: calc(var(--edge) + var(--bottom)) }
 .play.ghost #bag, .play.hiding #bag { display: none }
 
-/* M-028: the vote card ("Cine a fost?") and the advice in someone else's lecture. Top middle, clear of the stick
+/* M-028: the vote card ("Cine a fost?"). Top middle, clear of the stick
    and USE: the player keeps moving while they vote. */
 #poll { position: absolute; top: calc(15cqh + var(--top, 0px)); left: 50%; transform: translateX(-50%); z-index: 7; width: min(60%, 40em) }
 #poll[hidden] { display: none }
@@ -386,7 +400,6 @@ body.desktop #rotate { display: none !important }
 /* M-041 (MB-010): the short lines above USE step down beside it while a card is up. */
 .play:not(.desktop):has(#poll:not([hidden])) #tip { right: calc(34cqh + var(--right)); bottom: calc(20cqh + var(--bottom)) }
 /* The lectured player: what the others think, under the two answers. */
-#lecture .advice { margin: 0; font-weight: 800; font-size: .86em; color: #5b6475; text-align: center }
 #poll .timer { white-space: nowrap }
 /* Laptop: the same card, smaller (the bar is 1080 px tall). */
 .play.desktop #poll { width: min(44%, 46em); top: calc(12cqh + var(--top, 0px)) }

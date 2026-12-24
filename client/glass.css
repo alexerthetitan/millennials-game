@@ -4,12 +4,10 @@
 .play { --glass: rgb(13 24 50 / .62); --pane: rgb(13 24 50 / .8); --round: rgb(13 24 50 / .7); --pad: rgb(13 24 50 / .34); --line: rgb(255 255 255 / .22); --card: #13203f;
   --rim: inset 0 1px 0 rgb(255 255 255 / .34), 0 5px 16px rgb(4 8 22 / .28); font-family: var(--font); color: var(--cream) }
 .play.no-blur { --glass: rgb(13 24 50 / .76) }
-.play :is(.temperature, #stick, #bag, #poll .card, #quest) { background: var(--glass); border: 1px solid var(--line); box-shadow: var(--rim);
+.play :is(.temperature, #stick, #bag, #poll .card) { background: var(--glass); border: 1px solid var(--line); box-shadow: var(--rim);
   -webkit-backdrop-filter: blur(12px) saturate(1.5); backdrop-filter: blur(12px) saturate(1.5) }
-.play.no-blur :is(.temperature, #stick, #bag, #poll .card, #quest) { -webkit-backdrop-filter: none; backdrop-filter: none }
+.play.no-blur :is(.temperature, #stick, #bag, #poll .card) { -webkit-backdrop-filter: none; backdrop-filter: none }
 .play :is(#keys, #lock, #hiding, #spirit button, #spirit .where) { background: var(--pane); color: var(--cream); border: 1px solid var(--line) }
-.play #quest { --glass: rgb(122 14 24 / .66); color: var(--cream); border-radius: 3cqh }
-.play.no-blur #quest { --glass: rgb(122 14 24 / .84) }
 .play button:focus-visible { outline-color: var(--sun) }
 .play .help-button { background: var(--round); color: var(--cream); border: 1px solid var(--line); font-weight: 900 }
 /* The "?" sits in the middle of its circle, in every act. */
@@ -49,7 +47,7 @@
 .play #ghost { background: var(--pane); color: var(--cream); border: 1px solid var(--line); box-shadow: var(--rim) }
 .play #ghost strong { font-weight: 900 }
 
-/* The vote and the advice. */
+/* The vote. */
 .play #poll .card { color: var(--cream); border-radius: 5cqh; transform: none }
 .play #poll :is(.where, .prompt, .prompt.result) { color: inherit }
 .play #poll .timer { background: var(--call); font-weight: 900 }
@@ -65,7 +63,7 @@
 .play #lecture { font-family: var(--font); background: rgb(7 13 28 / .72) }
 .play #lecture .card { background: #13203f; color: var(--cream); border: 1px solid rgb(255 255 255 / .24); border-radius: 1.4em; box-shadow: 0 14px 34px rgb(4 8 22 / .5); transform: none }
 .play #lecture :is(header, .wrong, .grumble) { color: #ffb0a0 }
-.play #lecture :is(.timer, .advice) { color: inherit }
+.play #lecture .timer { color: inherit }
 .play #lecture .right { color: var(--mint) }
 .play #lecture blockquote { background: rgb(255 255 255 / .1); border-left-color: var(--sun) }
 .play #lecture .choices button { background: var(--sun); color: var(--navy); border: 0; box-shadow: none; border-radius: 1.1em; font-weight: 900 }
