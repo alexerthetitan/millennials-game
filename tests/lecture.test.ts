@@ -31,7 +31,7 @@ test('the takes file has the 20 takes from the vault note, complete, with comma-
   }
 });
 
-test('a lecture is three different takes with both answers in random order', () => {
+test('a lecture is four different takes with both answers in random order', () => {
   const lecture = new Lecture('alex', { random: seeded() });
   assert.equal(lecture.view().stage, 'coming');
   lecture.begin();
@@ -50,7 +50,7 @@ test('a lecture is three different takes with both answers in random order', () 
     assert.equal(lecture.view().stage, 'right');
     ticks(lecture, LECTURE.rightTicks);
   }
-  assert.equal(seen.size, 3);
+  assert.equal(seen.size, LECTURE.topics);
   const orders = new Set(Array.from({ length: 40 }, (_, i) => {
     const l = new Lecture('alex', { random: seeded(i + 1) });
     const v = l.view();
@@ -60,7 +60,7 @@ test('a lecture is three different takes with both answers in random order', () 
   void sebiFirst;
 });
 
-test('right answers end the lecture quickly; wrong ones cost his full take and a verdict', () => {
+test('M-089: right answers keep him talking, take after take; the first wrong one costs his full take and a verdict, and is the last', () => {
   const fast = new Lecture('alex', { random: seeded() });
   fast.begin();
   let fastTicks = 0;
@@ -69,7 +69,7 @@ test('right answers end the lecture quickly; wrong ones cost his full take and a
     fast.tick();
     fastTicks++;
   }
-  assert.equal(fastTicks, 3 * LECTURE.rightTicks);
+  assert.equal(fastTicks, LECTURE.topics * LECTURE.rightTicks);
 
   const slow = new Lecture('rada', { random: seeded() });
   slow.begin();
@@ -81,19 +81,22 @@ test('right answers end the lecture quickly; wrong ones cost his full take and a
   assert.equal(slow.view().stage, 'full', 'his full take cannot be skipped');
   ticks(slow, LECTURE.fullTicks);
   assert.equal(slow.view().stage, 'verdict');
-  slow.answer(0);
-  assert.equal(slow.view().stage, 'pick', 'De acord goes straight to the next take');
-  assert.equal(slow.view().index, 1);
-  slow.answer(1 - sebiAnswer(slow.view()));
-  ticks(slow, LECTURE.fullTicks);
   slow.answer(1);
   assert.equal(slow.view().stage, 'grumble', 'Nu makes him grumble');
   slow.answer(0);
   ticks(slow, LECTURE.grumbleTicks - 1);
   assert.equal(slow.view().stage, 'grumble', 'the grumbling costs its full time');
   slow.tick();
-  assert.equal(slow.view().index, 2);
-  assert.deepEqual(slow.stats, { wrong: 2, disagreed: 1 });
+  assert.ok(slow.done, 'nothing more after a wrong answer');
+  assert.deepEqual(slow.stats, { wrong: 1, disagreed: 1 });
+  const agrees = new Lecture('rada', { random: seeded() });
+  agrees.begin();
+  agrees.answer(sebiAnswer(agrees.view()));
+  ticks(agrees, LECTURE.rightTicks);
+  agrees.answer(1 - sebiAnswer(agrees.view()));
+  ticks(agrees, LECTURE.fullTicks);
+  agrees.answer(0);
+  assert.ok(agrees.done, 'De acord ends it at once');
 });
 
 test('no answer counts as wrong, no verdict counts as agreeing, and junk input is ignored', () => {
@@ -107,8 +110,7 @@ test('no answer counts as wrong, no verdict counts as agreeing, and junk input i
   ticks(lecture, LECTURE.pickTicks);
   assert.equal(lecture.view().stage, 'full');
   ticks(lecture, LECTURE.fullTicks + LECTURE.verdictTicks);
-  assert.equal(lecture.view().stage, 'pick');
-  assert.equal(lecture.view().index, 1);
+  assert.ok(lecture.done);
 });
 
 type Inside = { sessions: Map<string, { character: string | null; pose: { x: number; z: number; yaw: number } }>;

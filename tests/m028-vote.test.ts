@@ -126,13 +126,13 @@ test('Room: Sebi closing a radiator starts the vote on every screen; the one vot
 });
 
 test('Room: a called chase outlasts a plain one (6 s); a called player who hides mid-chase is not looked for', () => {
-  const { room, inside, session, socket } = start(['alex', 'rada']);
+  const { room, inside, session, socket } = start();
   session('alex').pose = { ...landmarks.patrol.living, yaw: 0 };
   session('rada').pose = { ...landmarks.patrol.gaming, yaw: 0 };
   inside.fix({ kind: 'radiator', id: 'living', x: 0, z: 0, since: 0 });
   room.vote(socket('alex'), 'rada');
   room.vote(socket('rada'), 'alex');
-  // Force the result on rada (a 1–1 tie is drawn): vote again is ignored, so read who it is and use them.
+  room.vote(socket('marica'), 'rada');
   room.tick();
   const target = room.snapshot().vote!.result!;
   assert.equal(room.snapshot().sebi?.target, target);
@@ -147,7 +147,7 @@ test('Room: a called chase outlasts a plain one (6 s); a called player who hides
 });
 
 test('Room: a player hiding when called is not found; a lone player gets no vote; the living TV starts one too', () => {
-  const { room, inside, session, socket } = start(['alex', 'rada']);
+  const { room, inside, session, socket } = start();
   // A TV nobody switched on (M-029's director) starts no vote; one a player switched on does.
   inside.fix({ kind: 'tv', id: 'living', x: 0, z: 0, since: 0 });
   assert.equal(room.snapshot().vote, undefined);
@@ -157,10 +157,15 @@ test('Room: a player hiding when called is not found; a lone player gets no vote
   room.vote(socket('alex'), 'rada');
   session('rada').hidden = 'sebiBed';
   room.vote(socket('rada'), 'alex');
-  // A tie: alex or rada. Whoever it is, a hidden rada cannot be chased.
+  room.vote(socket('marica'), 'rada');
+  // A hidden rada cannot be chased.
   room.tick();
   const { vote, sebi } = room.snapshot();
   if (vote?.result === 'rada') assert.notEqual(sebi?.target, 'rada');
+  // M-089: nor two.
+  const two = start(['alex', 'rada']);
+  two.inside.fix({ kind: 'radiator', id: 'living', x: 0, z: 0, since: 0 });
+  assert.equal(two.room.snapshot().vote, undefined);
   const lone = start(['alex']);
   lone.inside.fix({ kind: 'radiator', id: 'living', x: 0, z: 0, since: 0 });
   assert.equal(lone.room.snapshot().vote, undefined);

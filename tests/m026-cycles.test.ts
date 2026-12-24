@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Sebi, TEA, WARNINGS } from '../server/sebi.ts';
 import { ThermalRound } from '../server/thermal.ts';
-import { CYCLE, HZ, SEBI } from '../shared/constants.ts';
+import { CYCLE, HARD, HZ, LEVELS, SEBI } from '../shared/constants.ts';
 import { landmarks, roomAt } from '../shared/level/apartment.ts';
 import type { Player } from '../shared/protocol.ts';
 import { world } from './places.ts';
@@ -30,12 +30,13 @@ function setup(players: Player[] = [], act: 1 | 2 | 3 = 1) {
   return { round, sebi, step, phase, lasts, w };
 }
 
-test('the constants: signs 5–8 s (horror 3–4), hunt 20–30 s, tea 30–40 s, calm 100–130 / 60–80 / 35–50 s', () => {
+test('the constants: signs 5–8 s (horror 3–4), hunt 20–30 s, tea 30–40 s, calm 80–110 / 60–80 (Greu) / 35–50 s', () => {
   assert.deepEqual(CYCLE.signs, [5, 8]);
   assert.deepEqual(CYCLE.signsHorror, [3, 4]);
   assert.deepEqual(CYCLE.hunt, [20, 30]);
   assert.deepEqual(CYCLE.release, [30, 40]);
-  assert.deepEqual(CYCLE.calm, { 1: [100, 130], 2: [60, 80], 3: [35, 50] });
+  assert.deepEqual(CYCLE.calm, [35, 50]);
+  assert.deepEqual(LEVELS[HARD].calm, { 1: [80, 110], 2: [60, 80] });
 });
 
 test('act 1: calm, then signs (he stops, warning line), a hunt, tea in the kitchen, calm again', () => {
@@ -43,7 +44,7 @@ test('act 1: calm, then signs (he stops, warning line), a hunt, tea in the kitch
   assert.equal(t.phase(), 'calm');
   const calm = t.lasts(200);
   // The calm may run over while he reads the gas bill (nothing pulls him away from it).
-  assert.ok(calm >= CYCLE.calm[1][0] * HZ - 1, `calm ${calm / HZ} s`);
+  assert.ok(calm >= LEVELS[HARD].calm[1][0] * HZ - 1, `calm ${calm / HZ} s`);
   assert.equal(t.phase(), 'signs');
   assert.equal(t.sebi.snapshot().state, 'Signs');
   assert.ok(WARNINGS.includes(t.sebi.snapshot().say?.id as never), 'a warning line (pool H, M-026 step 8)');
@@ -59,7 +60,7 @@ test('act 1: calm, then signs (he stops, warning line), a hunt, tea in the kitch
   assert.equal(t.phase(), 'hunt');
   assert.equal(t.sebi.snapshot().state, 'Hunt');
   const hunt = t.lasts(60);
-  assert.ok(within(hunt, CYCLE.hunt), `hunt ${hunt / HZ} s`);
+  assert.ok(within(hunt, LEVELS[HARD].hunt), `hunt ${hunt / HZ} s`);
   assert.equal(t.phase(), 'release');
   assert.equal(t.sebi.snapshot().state, 'Tea');
   let tea = 0;
@@ -171,5 +172,5 @@ test('the snapshot carries the phase and the seconds left', () => {
   const t = setup();
   const c = t.sebi.snapshot().cycle!;
   assert.equal(c.phase, 'calm');
-  assert.ok(c.left >= CYCLE.calm[1][0] && c.left <= CYCLE.calm[1][1]);
+  assert.ok(c.left >= LEVELS[HARD].calm[1][0] && c.left <= LEVELS[HARD].calm[1][1]);
 });

@@ -25,6 +25,7 @@ import { createCovers, type Covers } from './covers.ts';
 import { CURTAINS, fromNook, nookOf, type Nook } from './level/hiding.ts';
 import { createWardrobes, type Wardrobes } from './wardrobes.ts';
 import { createCurtains, type Curtains } from './curtains.ts';
+import { createWindows, type Windows } from './windows.ts';
 import { createPile, HEAP_DIM } from './clothes/pile.ts';
 import { loadClothes } from './clothes/models.ts';
 import { createTvs } from './tvs.ts';
@@ -337,7 +338,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   const props = createProps(files);
   scene.add(props.group);
   // M-074: the doors of the hiding places, and what is close around the own phone's eye in one.
-  let wardrobes: Wardrobes | undefined, curtains: Curtains | undefined, den: { id?: string; calm?: boolean; shut?: boolean } | undefined;
+  let wardrobes: Wardrobes | undefined, curtains: Curtains | undefined, airing: Windows | undefined, den: { id?: string; calm?: boolean; shut?: boolean } | undefined;
   const headAt = new THREE.Vector3();
   let covers: Covers | undefined, inside: string | undefined;
   // M-027 step 6: the TVs in the flat play a muted loop while on and in view.
@@ -372,7 +373,6 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   function attach(loaded: ApartmentModel, environment?: THREE.Texture) {
     model = loaded;
     darkKey = undefined;
-    windowKey = '';
     scene.remove(frame, ...surfaces.values());
     for (const leaf of leaves.values()) leaf.parent?.removeFromParent();
     for (const mesh of [frame, ...leaves.values(), ...surfaces.values()]) { mesh.geometry.dispose(); mesh.material.dispose(); }
@@ -388,6 +388,11 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     swings = createDoors(loaded.leaves, loaded.root);
     wardrobes = createWardrobes(loaded.root);
     curtains = createCurtains(loaded.root);
+    airing = createWindows(loaded.root);
+    for (const { room } of airing.list) {
+      const key = `window:${room}`, shape = airing.shape(room);
+      if (shape) { loaded.shapes.get(key)?.dispose(); loaded.shapes.set(key, shape); }
+    }
     if (!security && !covers) scene.add((covers = createCovers()).group);
     lamp.caster(red.thermostat);
     lamp.locate(loaded.root);
@@ -467,7 +472,6 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     const close = 1.4 ** 2 / Math.max(.01, (at.x - lampAt.x) ** 2 + (y - lampAt.y) ** 2 + (at.z - lampAt.z) ** 2);
     return Math.max(.2, Math.min(1, (1 + rest) / (close + rest)));
   }
-  let windowKey = '';
   /** `aim`: the door this phone's player would board up (props.ts). */
   function update(state: Snapshot, me?: Character, aim?: string) {
     last = state;
@@ -477,8 +481,6 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       // Re-walks every material: only when a switch actually changed something.
       const key = state.dark.join() + '|' + WET.value;
       if (key !== darkKey) { darkKey = key; setLook(horror, state.dark); model.setDark(state.dark); lamp.pools(state.dark, horror); if (horror) outside(scene.background as THREE.Color, true); }
-      const open = state.windows.join() + (state.act === 3 ? '|night' : '');
-      if (open !== windowKey) { windowKey = open; model.setWindows(state.windows, state.act === 3); }
     } else {
       for (const [id, surface] of surfaces) {
         surface.material.color.set(state.dark.includes(id) ? '#526588' : '#ffffff');
@@ -488,6 +490,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     wardrobes?.update(state, roundNow(), den, security ? undefined : me);
     if (inside) wardrobes?.inside(inside);
     curtains?.update(state, roundNow(), den?.id);
+    airing?.update(state, roundNow(), me && !security && !spectator && eyePose ? { character: me, x: eyePose.x, z: eyePose.z } : undefined);
     dimCloth?.color.setScalar(HEAP_DIM[security ? 'tv' : 'phone'][state.act === 3 ? 'horror' : 'off']);
     heaps.forEach((heap, i) => {
       const at = state.clothes[i], room = pileRooms[i] = at && roomAt(at);
@@ -635,6 +638,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     pc.prepare();
     props.group.traverse((o) => { o.visible = true; });
     wardrobes?.prepare();
+    airing?.prepare();
     covers?.prepare();
     // M-043: with the real and the wrong look of every object.
     if (red) { red.holder.traverse((node) => { node.visible = true; }); red.thermostat.visible = true; }
@@ -846,8 +850,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     swings.show(living);
     wardrobes?.still();
     curtains?.still();
+    airing?.still();
     tvs.stop();
-    flat.setWindows([], true);
     outside(scene.background as THREE.Color, true);
     flat.showView(false);
     [fog.near, fog.far] = FOG.none;
@@ -879,7 +883,6 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
         setCleanFloor(false);
         setLook(false, dark, night);
         flat.setDark(dark);
-        flat.setWindows([], night);
         outside(scene.background as THREE.Color, night);
         scene.environmentIntensity = night ? .035 : fill().environment;
         sun.intensity = 0;
@@ -1028,6 +1031,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     red?.dispose();
     stairs?.dispose();
     curtains?.dispose();
+    airing?.dispose();
     for (const { free } of mirrors) free();
     TORCH.value = AFTERGLOW.value = 0;
     model?.dispose();

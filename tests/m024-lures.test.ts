@@ -26,9 +26,9 @@ const atLivingSwitch = { x: livingSwitch.x, z: livingSwitch.z - .5 };
 /** In the hall, looking at the living-room door and the room behind it (10 m sight for lit rooms). */
 const hallLookingIn = { x: 6.0, z: 5.6, yaw: facing({ x: 6.0, z: 5.6 }, landmarks.patrol.living) };
 
-function start() {
+function start(others: [string, string][] = []) {
   const room = new Room(code, undefined, { ejects: false, freeTalk: true });
-  for (const [socket, character] of [['one', 'alex'], ['two', 'rada']] as const) {
+  for (const [socket, character] of [['one', 'alex'], ['two', 'rada'], ...others]) {
     room.join(socket, code);
     room.pick(socket, character);
   }
@@ -188,7 +188,8 @@ test('cooldown: 30 s per kind from the pull; a second pile during it is ignored,
 });
 
 test('M-027: his clothes are an item in his dresser; hidden or caught players cannot pick them up; piles are capped', () => {
-  const t = start();
+  // M-089: with two players they are not in the flat.
+  const t = start([['three', 'marica'], ['four', 'klax']]);
   const pose = { ...atDresser, yaw: facing(atDresser, center(dresser)) };
   const view = () => t.room.snapshot().items!;
   assert.ok(!targetsInView(pose, pose.yaw).some((o) => (o.kind as string) === 'clothes'), 'no clothes target any more');

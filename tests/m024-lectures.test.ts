@@ -346,14 +346,15 @@ test('TakeDeck: 20 distinct takes before any repeat across lectures, then a fres
   assert.ok(counts.every((n) => n >= 1 && n <= 3), `every take comes back after the reshuffle (${counts.join(',')})`);
   for (let i = 0; i + 3 <= seq.length; i += 3) assert.equal(new Set(seq.slice(i, i + 3)).size, 3, 'no repeat inside one lecture');
   assert.notDeepEqual(seq.slice(0, 20), seq.slice(20, 40), 'a new order after the reshuffle');
-  // Through the Room: seven talks in one run.
+  // Through the Room: six talks in one run (each after the last one's rest, M-089).
   const t = setup();
   t.place('rada', away);
   const topics: string[] = [];
-  for (let n = 0; n < 7; n++) {
+  for (let n = 0; n < 6; n++) {
+    (t.inside.sebi as unknown as { askedAt: Map<string, number> }).askedAt.clear();
     assert.ok(t.run(30, () => t.inside.sebi.approachable), `approachable again (talk ${n})`);
     talkedToKitchen(t, 'alex');
-    t.plans.alex = [true, true, true];
+    t.plans.alex = [true, true, true, true];
     let index = -1;
     assert.ok(t.run(60, () => t.sebi().state !== 'Lecture', () => {
       const v = t.room.lectureView('p0');
@@ -361,7 +362,7 @@ test('TakeDeck: 20 distinct takes before any repeat across lectures, then a fres
     }));
     t.plans.alex = undefined;
   }
-  assert.equal(topics.length, 21);
+  assert.equal(topics.length, 24);
   assert.equal(new Set(topics.slice(0, 20)).size, 20, 'no take twice in one run before all 20 are used');
 });
 
