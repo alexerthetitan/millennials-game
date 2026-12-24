@@ -1,9 +1,25 @@
 // M-027: the state of the flat's furniture, items and build spots for one round. The Room applies what they do
 // (lures, noises, Sebi); this keeps what is where.
 import { ITEMS } from '../shared/constants.ts';
-import { BUILDS, CARTON, containerById, containers, isTop, onTop, pagePlaces, pageSlot, RECIPES, slotIn, SPAWNS, type BuildId, type ItemKind } from '../shared/level/items.ts';
+import { BUILDS, CARTON, containerById, containers, isPart, isTop, onTop, pagePlaces, pageSlot, RECIPES, slotIn, SPAWNS, type BuildId, type ItemKind } from '../shared/level/items.ts';
 import type { BuildView, ItemsView, PageThing, Thing } from '../shared/protocol.ts';
 import type { RoomId } from '../shared/level/apartment.ts';
+
+/** M-089: with fewer players fewer things lie in the flat: whole builds (two of them for one or two players, three for three) and,
+ *  for one or two, only the finds that explain themselves. */
+const FEW: { builds: readonly BuildId[]; finds?: readonly ItemKind[] }[] = [
+  { builds: ['trap', 'bleed'], finds: ['lanterna', 'foarfeca', 'ceai', 'telecomanda'] },
+  { builds: ['trap', 'bleed', 'jam'] },
+];
+export function spawnsFor(players: number): Partial<Record<ItemKind, readonly string[]>> {
+  const few = players > 3 ? undefined : FEW[players > 2 ? 1 : 0];
+  if (!few) return SPAWNS;
+  const parts = few.builds.flatMap((id) => [...RECIPES[id]] as ItemKind[]);
+  return Object.fromEntries(Object.entries(SPAWNS).filter(([kind]) => isPart(kind as ItemKind) ? parts.includes(kind as ItemKind)
+    : !few.finds || few.finds.includes(kind as ItemKind)));
+}
+/** The builds that can be made with what lies there. */
+export const buildsFor = (players: number) => BUILDS.filter((id) => RECIPES[id].every((kind) => kind in spawnsFor(players)));
 
 interface Placed extends Omit<Thing, 'thrown'> { place?: string; thrownAt?: number }
 

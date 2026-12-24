@@ -124,10 +124,10 @@ test('a lectured player whose phone drops keeps the lecture; the new socket gets
   assert.ok(run(10, () => sebi().lectures === 1 || room.lectureView('a2')?.stage === 'pick'));
 });
 
-test('an abandoned lecture times out on its own after the one-minute cap and Sebi goes back to his routine', () => {
+test('an abandoned lecture times out on its own when nobody answers and Sebi goes back to his routine', () => {
   const { room, run, sebi, seat } = lectured();
   room.disconnect('a');
-  const cap = LECTURE.maxTicks / HZ;
+  const cap = (LECTURE.pickTicks + LECTURE.fullTicks + LECTURE.verdictTicks) / HZ;
   assert.ok(!run(cap - 3, () => sebi().lectures === 1), 'still lecturing just before the cap');
   assert.ok(run(5, () => sebi().lectures === 1), `done by ${cap} s without any answer`);
   assert.equal(seat('alex').held, undefined);

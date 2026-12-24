@@ -50,7 +50,7 @@ export const HEAT = {
  *  The card's first table (55/85/120/150) ended the pacing sim's rounds at 8–10 min; these hit 10–14 min (see
  *  docs/DECISIONS.md, M-030 step 1). The 4+ value is no longer HEAT.degreeTicks. */
 export const PACE = [90, 125, 140, 160] as const;
-export const degreeTicksFor = (players: number) => PACE[Math.min(PACE.length, Math.max(1, Math.round(players))) - 1] * HZ;
+export const degreeTicksFor = (players: number, pace: readonly number[] = PACE) => pace[Math.min(pace.length, Math.max(1, Math.round(players))) - 1] * HZ;
 
 /** The acts follow the highest temperature reached: comedy, unease from `unease`, horror from `horror` (the flip).
  *  The horror never flips back: from there the temperature cannot fall under `horror`. */
@@ -74,11 +74,51 @@ export const SEBI = {
   sight: 5, darkSight: 1.2, halfCone: Math.PI / 4, investigateTicks: 3 * HZ,
 } as const;
 
+/** M-089: what the TV lobby's difficulty changes before 16 °C, by the round's minutes. From 16 °C on every level is the same. */
+export interface Level {
+  /** Seconds, [min, max], as in CYCLE: the calm between hunts under and over 10 °C, and the hunt. */
+  calm: Record<1 | 2, readonly [number, number]>;
+  hunt: readonly [number, number];
+  /** Nobody is caught this long after the start. */
+  quietTicks: number;
+  /** He goes after somebody at most this often in any CHASE_SPAN. */
+  chases: number;
+  /** He sees somebody use something: he comes for them, or only has a word on it. */
+  strict: boolean;
+  /** Whoever he let go is left alone for this long. */
+  peaceTicks: number;
+  /** HEAT.noticeTicks and HEAT.restTicks: how soon an open radiator pulls him wherever he is, and his rest after one. */
+  noticeTicks: number;
+  restTicks: number;
+  /** "Cine a dat drumul la căldură?": polls in a round, by the players who started it (1, 2, 3, 4+). */
+  votes: readonly [number, number, number, number];
+  /** Sweaters that slow a player, for each of them. */
+  sweaters: number;
+  /** The degrees at which he goes to the thermostat, and from which on he moves it as well. */
+  alerts: readonly number[];
+  moves: number;
+  /** Seconds per degree per open radiator, as PACE. */
+  pace: readonly [number, number, number, number];
+}
+export const CHASE_SPAN = 10 * 60 * HZ;
+const MEDIUM = ROUND_MINUTES[1];
+export const LEVELS: Record<(typeof ROUND_MINUTES)[number], Level> = {
+  [EASY]: { calm: { 1: [150, 180], 2: [150, 180] }, hunt: [20, 30], quietTicks: 150 * HZ, chases: 3, strict: false, peaceTicks: 60 * HZ,
+    noticeTicks: 120 * HZ, restTicks: 60 * HZ, votes: [0, 0, 0, 0], sweaters: 0, alerts: SEBI.alerts.filter((at) => at >= 10), moves: 13, pace: [70, 90, 110, 130] },
+  [MEDIUM]: { calm: { 1: [110, 140], 2: [90, 120] }, hunt: [20, 30], quietTicks: 0, chases: 5, strict: true, peaceTicks: 30 * HZ,
+    noticeTicks: 90 * HZ, restTicks: 40 * HZ, votes: [0, 0, 1, 1], sweaters: 1, alerts: SEBI.alerts, moves: 10, pace: [80, 110, 125, 145] },
+  [HARD]: { calm: { 1: [80, 110], 2: [60, 80] }, hunt: [25, 35], quietTicks: 0, chases: 8, strict: true, peaceTicks: 4 * HZ,
+    noticeTicks: HEAT.noticeTicks, restTicks: HEAT.restTicks, votes: [0, 0, 3, 3], sweaters: Infinity, alerts: SEBI.alerts, moves: 10, pace: PACE },
+};
+export const levelOf = (minutes: number): Level => LEVELS[minutes as keyof typeof LEVELS] ?? LEVELS[HARD];
+
 /** Sebi's habits (gameplay v2 §6). Act 2: he may skip a stop (`skip`) or go back to his room early (`early`), and
  *  stays `dwell` of the usual time. The sweater he leaves on a caught player slows them for `sweaterTicks`. */
 export const HABIT = { early: .3, skip: .3, dwell: .7, sweaterTicks: 5 * HZ, sweaterSlow: .5,
   /** M-026 lecture cap: one lecture per player per act; a second catch is this sweater, on the spot, instead. */
-  capSweaterTicks: 20 * HZ } as const;
+  capSweaterTicks: 20 * HZ,
+  /** M-089: the sweater's lines, any of them, at most once in so long. */
+  sweaterLineTicks: 240 * HZ } as const;
 /** How far he hears a running player (metres), per act. */
 export const HEAR = { unease: 4.5, horror: 9 } as const;
 /** Checking a hiding spot: a second of warning, then everyone inside holds their breath this long. */
@@ -94,7 +134,8 @@ export const HUNT = {
  *  → hunt (fast, whoever he sees is caught) → release (tea in the kitchen, nobody caught). Seconds, [min, max].
  *  In the horror act the signs are shorter and calm is shorter; outside a hunt, act 3 catches only up close. */
 export const CYCLE = {
-  calm: { 1: [100, 130], 2: [60, 80], 3: [35, 50] } as Record<1 | 2 | 3, readonly [number, number]>,
+  /** The horror act's calm and hunt; before 16 °C they follow the difficulty (LEVELS, M-089). */
+  calm: [35, 50],
   signs: [5, 8], signsHorror: [3, 4], hunt: [20, 30], release: [30, 40],
   /** Hunting speed (m/s) in every act; the hall boost of act 3 still applies on top. */
   huntWalk: 1.9,
@@ -253,12 +294,15 @@ export const GHOST = { cooldownTicks: 20 * HZ, gapTicks: 10 * HZ, speed: .7, pin
 
 /** Caught: Sebi takes the player by the ear to the kitchen and lectures them on three of his hot takes. */
 export const LECTURE = {
-  topics: 3, reach: 1.1,
+  /** M-089: every right answer keeps him talking (another take, about 10 s more for the others), the first wrong one is his last. */
+  topics: 4, reach: 1.1,
   /** "Ia-l la vorbă": how close a player must stand to start a lecture on purpose. */
   talk: 1.3,
   pickTicks: 15 * HZ, rightTicks: 1.5 * HZ, fullTicks: 8 * HZ, verdictTicks: 10 * HZ, grumbleTicks: 5 * HZ,
-  /** Sebi gives up after a minute: he is busy (no alerts) for the whole lecture. */
-  maxTicks: 60 * HZ,
+  /** Sebi gives up after this long: he is busy (no alerts) for the whole lecture. */
+  maxTicks: 45 * HZ,
+  /** M-089: one player gets him talking ("Ia-l la vorbă") at most once in so long. */
+  askTicks: 240 * HZ,
 } as const;
 
 /** M-033 B: the scare director (server/scares.ts). Ticks unless said otherwise. The lead's starting values, to tune after a playtest. */

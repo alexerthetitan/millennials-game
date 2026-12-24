@@ -51,6 +51,8 @@ export interface Player extends Intent {
   items?: ItemKind[];
   /** M-027: wears the head torch (a lanterna in the inventory). */
   torch?: boolean;
+  /** M-089: got Sebi talking a while ago ("Ia-l la vorbă"): not again yet. */
+  talkRest?: true;
   /** M-058: slapped somebody a moment ago (no SLAP yet); got one a moment ago (nobody slaps them yet). */
   slapRest?: true;
   slapSafe?: true;

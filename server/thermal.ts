@@ -23,9 +23,10 @@ export class ThermalRound {
   flipTick?: number;
   private warm = 0;
   private cool = 0;
-  /** M-030: ticks of one open radiator per degree (PACE: depends on how many play). */
-  readonly degreeTicks: number;
-  constructor(degreeTicks: number = HEAT.degreeTicks) { this.degreeTicks = degreeTicks; }
+  /** M-030: ticks of one open radiator per degree (PACE: depends on how many play). M-089: `horrorTicks` from 16 °C on, whatever the difficulty. */
+  degreeTicks: number;
+  private readonly horrorTicks?: number;
+  constructor(degreeTicks: number = HEAT.degreeTicks, horrorTicks?: number) { this.degreeTicks = degreeTicks; this.horrorTicks = horrorTicks; }
 
   /** Everyone is out (all ghosts): the run is lost before the clock. */
   fail() {
@@ -74,6 +75,7 @@ export class ThermalRound {
     if (this.act < 3 && this.temperature >= ACTS.horror) {
       this.act = 3;
       this.flipTick = this.elapsed;
+      this.degreeTicks = this.horrorTicks ?? this.degreeTicks;
     }
     if (this.elapsed >= ROUND.durationTicks + this.extra && this.phase === 'playing') this.phase = 'lost';
   }

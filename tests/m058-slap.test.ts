@@ -19,7 +19,7 @@ type Session = { character: Character; pose: Intent; hidden?: string; ghost?: bo
 type Inside = { sessions: Map<string, Session>; round: { elapsed: number; temperature: number }; closed: string[]; sebi: { pose: Intent }; phase: string };
 
 /** Every round of this file is dealt the same: what lies about must not decide whether USE is free. */
-const deal = () => { let seed = 5; Math.random = () => (seed = seed * 16807 % 2147483647) / 2147483647; };
+const deal = () => { let seed = 6; Math.random = () => (seed = seed * 16807 % 2147483647) / 2147483647; };
 
 /** Free floor of the living room with nothing in reach whichever way one looks, and a metre of the same round it. */
 const MIDDLE = (() => {
