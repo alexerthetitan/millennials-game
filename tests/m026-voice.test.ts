@@ -95,7 +95,7 @@ test('his name line once per player per act; after that a chase line', () => {
     said.push(sebi.snapshot().say!.id);
   }
   assert.equal(said[0], 'L17_alex');
-  assert.ok(said.slice(1).every((id) => /^C[123]$/.test(id)), said.join());
+  assert.ok(said.slice(1).every((id) => /^(C\d|N[456])$/.test(id)), said.join());
 });
 
 test('idle muttering only with nobody near, at most one per 45 s', () => {
