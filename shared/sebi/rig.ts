@@ -132,7 +132,8 @@ export interface SebiRig {
   /** M-040: the light he stands in. */
   light: Standing;
   /** Between his hands, in world space (where a carried thing sits). */
-  holdPoint(out: THREE.Vector3): THREE.Vector3 | undefined;
+  /** `ear`: M-081, an ear in his right hand: from the left one, not in the air between them. */
+  holdPoint(out: THREE.Vector3, ear?: boolean): THREE.Vector3 | undefined;
   headPoint(out: THREE.Vector3): THREE.Vector3 | undefined;
   update(dt: number, look: SebiLook, now: number): void;
   /** A line starts at `start` (performance.now() ms); `duration` seconds for a line with no cues. */
@@ -358,8 +359,8 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
     root, light,
     /** M-074: his head, world space. */
     headPoint: (out: THREE.Vector3) => bones.Head?.getWorldPosition(out),
-    holdPoint(out) {
-      return betweenHands(bones, out);
+    holdPoint(out, ear) {
+      return ear && bones.LeftHand ? (bones.LeftMiddleIntermediate ?? bones.LeftHand).getWorldPosition(out) : betweenHands(bones, out);
     },
     update(dt, look, now) {
       // Before any clip starts or stops: the mixer keeps a starting clip's bones as they are then, and gives them back at its end.

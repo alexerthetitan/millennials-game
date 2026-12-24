@@ -519,7 +519,8 @@ export function createChase({ fade = 3 } = {}) {
   let level = 0, playing = false, disposed = false;
   let stop: (() => void) | undefined;
   let sleep: ReturnType<typeof setTimeout> | undefined;
-  function set(target: number) {
+  /** `away`: seconds to silence, where it is not `fade`. */
+  function set(target: number, away: number = fade) {
     try {
       const { context: ctx, out } = audio();
       if (!gain) {
@@ -536,7 +537,7 @@ export function createChase({ fade = 3 } = {}) {
       gain.gain.setValueAtTime(gain.gain.value, t);
       // Up quickly (he is coming), down slowly (he lost you): `fade` s to silence.
       if (target > level) gain.gain.setTargetAtTime(target * MIX.chase, t, .25);
-      else if (target === 0) gain.gain.linearRampToValueAtTime(0, t + fade);
+      else if (target === 0) gain.gain.linearRampToValueAtTime(0, t + away);
       else gain.gain.setTargetAtTime(target * MIX.chase, t, .6);
       level = target;
       clearTimeout(sleep);

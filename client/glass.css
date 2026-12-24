@@ -44,7 +44,6 @@
 /* Short notices: dark glass for what is happening, colour only where it means something. */
 .play #tip { background: var(--cream); color: var(--navy); box-shadow: 0 5px 16px rgb(4 8 22 / .4) }
 .play #hiding strong { color: var(--sun) }
-.play #caught { background: var(--call); border: 0; color: #fff; box-shadow: 0 8px 24px rgb(4 8 22 / .5) }
 .play #menu .resume { background: var(--sun); color: var(--navy); border: 0 }
 
 .play #ghost { background: var(--pane); color: var(--cream); border: 1px solid var(--line); box-shadow: var(--rim) }

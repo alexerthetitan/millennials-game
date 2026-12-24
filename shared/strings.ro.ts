@@ -123,8 +123,6 @@ export const controls = {
 };
 
 export const caught = {
-  ear: 'Sebi te-a prins!',
-  earDetail: 'Te duce de ureche la bucătărie…', earHorror: 'Te duce de ureche în Baia 2…',
   ghost: 'Ești fantomă',
   ghostDetail: 'Sebi nu te mai vede. Ajută-i pe ceilalți.',
   ghostSebi: (room: string) => 'Sebi: ' + room,

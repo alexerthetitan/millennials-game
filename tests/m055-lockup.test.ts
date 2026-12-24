@@ -135,7 +135,7 @@ test('"Ia-l la vorbă" from 16 °C on: Baia 2 too', () => {
   assert.ok(t.run(15, () => t.seat('alex').locked === 'in'));
 });
 
-test('a walk of more than 12 s is cut: the door slams and they are inside', () => {
+test('a walk of more than 7 s is cut: the door slams and they are inside', () => {
   const t = setup();
   t.caught('alex');
   let ticks = 0;

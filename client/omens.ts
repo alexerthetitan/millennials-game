@@ -15,7 +15,7 @@ import type { Double } from '../shared/sebi/double.ts';
 import { duck, play as sound } from '../shared/sound.ts';
 
 /** Seconds. `grab`: his face, then the blood; `ghost`: the blood closes in for `close`, then the face, then the ghost screen. */
-export const HIT = { mirror: .9, grab: .35, walk: .7, close: .8, ghost: .55, face: .6, eye: .75, hand: .6 } as const;
+export const HIT = { mirror: .9, grab: .35, close: .8, ghost: .55, face: .6, eye: .75, hand: .6 } as const;
 /** The room goes quiet: what is left of every sound; the torch, dimmed. */
 const QUIET = .28, DIM = .42;
 
@@ -52,7 +52,7 @@ export function reflected(eye: Point & { yaw: number }, mirror: Mirror, variant:
   return { ...at, yaw: Math.atan2(way.x, way.z) };
 }
 
-export function createOmens(root: HTMLElement, world: World, camera: PerspectiveCamera, blood: Blood) {
+export function createOmens(root: HTMLElement, world: World, camera: PerspectiveCamera, blood: Blood, gloom: { scare(now: number, hit?: () => void): void }) {
   const sheet = document.createElement('div');
   sheet.id = 'omen';
   sheet.setAttribute('aria-hidden', 'true');
@@ -83,10 +83,16 @@ export function createOmens(root: HTMLElement, world: World, camera: Perspective
     root.classList.remove('omen-on');
   }
   function scare(omen: Omen, now: number) {
+    // M-081: on the walk to Baia 2 there is only sound.
+    if (omen.variant === 'walk') {
+      hush(false, .05);
+      gloom.scare(now, calm ? undefined : () => loud('walk'));
+      return;
+    }
     const variant = omen.variant as ScareVariant, him = world.double(omen.scare === 'mirror' ? 'mirror' : 'seen');
     hush(false, .05);
     // No model on this phone: the sound alone, never a capsule.
-    const seconds = variant === 'grab' ? HIT.grab : variant === 'walk' ? HIT.walk : variant === 'ghost' ? HIT.ghost : variant === 'face' ? HIT.face : variant === 'eye' ? HIT.eye : variant === 'hand' ? HIT.hand : HIT.mirror;
+    const seconds = variant === 'grab' ? HIT.grab : variant === 'ghost' ? HIT.ghost : variant === 'face' ? HIT.face : variant === 'eye' ? HIT.eye : variant === 'hand' ? HIT.hand : HIT.mirror;
     const at = variant === 'ghost' ? now + HIT.close * 1000 : now, side = Math.random() < .5 ? -1 : 1;
     if (variant === 'grab') blood.hit(now + HIT.grab * 1000, calm);
     if (variant === 'ghost') { blood.close(now, calm); holding = at + HIT.ghost * 1000; }
@@ -158,7 +164,7 @@ export function createOmens(root: HTMLElement, world: World, camera: Perspective
       // He goes as the torch blinks, once.
       world.setDim(now - blink < 110 && !calm ? .05 : dim);
       if (!hit) return;
-      const t = (now - hit.at) / 1000, k = t / hit.seconds;
+      const t = (now - hit.at) / 1000;
       if (t < 0) return;
       if (hit.variant === 'ghost' && !said) { said = true; loud('ghost'); }
       const over = t >= hit.seconds || hit.mirror && !facing(eye, hit.mirror, SCARES.reach + .6, SCARES.cone + .3) || (hit.variant === 'face' || hit.variant === 'eye' || hit.variant === 'hand') && !hidden;
@@ -171,8 +177,7 @@ export function createOmens(root: HTMLElement, world: World, camera: Perspective
       // Outside the real crack: past the leaves' edges, or past the two cloths.
       const past = nook === 'cloth' ? 1.5 : 1.6;
       const shake = (f: number) => Math.sin(now / 1000 * f) * .008, land = 1 - (1 - Math.min(1, t / .11)) ** 3;
-      if (hit.variant === 'walk') him.before(camera, 'face', MathUtils.lerp(.8, .19, Math.min(1, k * 1.5) ** 1.6), shake(83), shake(67), hit.roll, .5);
-      else if (hit.variant === 'face') him.before(camera, 'face', .23, .02 * hit.side + shake(91), MathUtils.lerp(.62, .01, land) + shake(73), Math.PI + hit.roll, 1);
+      if (hit.variant === 'face') him.before(camera, 'face', .23, .02 * hit.side + shake(91), MathUtils.lerp(.62, .01, land) + shake(73), Math.PI + hit.roll, 1);
       else if (hit.variant === 'eye') him.before(camera, 'face', .17, hit.side * .032 + shake(29) * .3, -.005, hit.roll * .5, past);
       else if (hit.variant === 'hand') {
         him.before(camera, 'hand', MathUtils.lerp(.7, .24, land), .02 * hit.side, .03, 0, past);

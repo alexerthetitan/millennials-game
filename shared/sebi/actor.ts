@@ -88,7 +88,7 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
   }, (error: unknown) => console.warn('sebi: model failed to load, the capsule stays', error));
 
   let last: { x: number; z: number; yaw: number; at: number } | undefined;
-  let carrying = false, hung = false;
+  let carrying = false, hung = false, leads = false;
   /** M-068: whom he follows with his head, and where that head is. */
   let follows: string | undefined;
   const target = new THREE.Vector3();
@@ -150,11 +150,12 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
       const player = up || sebi.away ? undefined : followed(state, follows);
       follows = player?.character;
       if (player) target.set(player.x, FOLLOW.head, player.z);
+      leads = state.players.some((p) => p.held === 'ear');
       rig.update(dt, {
         speed: up ? 0 : speed, turn: up ? 0 : turn,
         mood: horror && (s === 'Hunt' || s === 'Stare' || s === 'Ceiling' || s === 'Watch' || s === 'LockUp' || up) ? 'stare'
           : s === 'Lecture' || s === 'Debate' || s === 'EjectPlayer' ? 'annoyed' : 'calm',
-        dark, near, carry, ear: s === 'EjectPlayer' || s === 'LockUp' && state.players.some((p) => p.held === 'ear'), ceiling: up,
+        dark, near, carry, ear: s === 'EjectPlayer' || s === 'LockUp' && leads, ceiling: up,
         cower: s === 'Flee', listen: s === 'Watch' && speed < .2, slap,
         possessed: horror, search: dark && LOOKING.has(s),
         target: player && target, jumped, limp: wholeBody(slap),
@@ -175,7 +176,7 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
       }
       else early = { id, at, seconds };
     },
-    holdPoint(out) { return rig?.holdPoint(out); },
+    holdPoint(out) { return rig?.holdPoint(out, leads); },
     release() {
       const own = rig;
       if (!own) return undefined;

@@ -289,7 +289,7 @@ export const SCARES = {
  *  `standTicks`. After `limitTicks` (alone: `limitSoloTicks`) he comes back in. Until then he goes from door to door (`stop`
  *  seconds at each) and is back at this one within `passTicks`. */
 export const LOCKUP = {
-  room: 'bath2', walkTicks: 12 * HZ, putTicks: 1.2 * HZ, breakTicks: 1.5 * HZ, forceTicks: 8 * HZ, outsideTicks: 3 * HZ, bangTicks: HZ,
+  room: 'bath2', /** M-081: the caught player sees none of it. */ walkTicks: 7 * HZ, putTicks: 1.2 * HZ, breakTicks: 1.5 * HZ, forceTicks: 8 * HZ, outsideTicks: 3 * HZ, bangTicks: HZ,
   hear: 4, burst: 8, standTicks: 4 * HZ, limitTicks: 45 * HZ, limitSoloTicks: 60 * HZ, collectTicks: .9 * HZ, stop: [2, 3], passTicks: 15 * HZ,
   /** At the open door he looks in for this long; nobody there: it is over. */
   lookTicks: 1.5 * HZ,

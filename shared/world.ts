@@ -1,7 +1,7 @@
 import { roundNow } from './pause.ts';
 import { hook } from './hooks.ts';
 import * as THREE from 'three';
-import { CHARACTERS, COLORS, HZ, type Character } from './constants.ts';
+import { CHARACTERS, COLORS, HZ, LOCKUP, type Character } from './constants.ts';
 import { buildApartment } from './level/blockout.ts';
 import { AFTERGLOW, TORCH, type ApartmentModel, type ThreeRenderer } from './level/model.ts';
 import { DOOR_ROOMS, furniture, inRed, onStairs, RED, roomAt, rooms, stairHeight, taps, WALL_HEIGHT, walls, type RoomId } from './level/apartment.ts';
@@ -515,7 +515,9 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     // M-026: in the horror act the cameras lose him during a hunt (the TV only; the phones still see him).
     const lostOnCameras = security && horror && sebi?.cycle?.phase === 'hunt';
     npcRoom = sebi && !sebi.away && !lostOnCameras ? roomAt(sebi) : undefined;
-    npc.group.visible = !!sebi && !sebi.away && !lostOnCameras;
+    // M-081: right behind the locked door of Baia 2 his head came through the leaf: whoever wakes up in there faces it.
+    const boxed = !!alive && !!state.lockup?.shut && state.closed.includes(LOCKUP.room) && roomAt(alive) === LOCKUP.room && npcRoom !== LOCKUP.room;
+    npc.group.visible = !!sebi && !sebi.away && !lostOnCameras && !boxed;
     // M-026: the signs of a hunt: the lights of the room he stands in flicker (or go dim, M-036).
     const signs = sebi?.cycle?.phase === 'signs' ? roomAt(sebi) : undefined;
     // M-049: Bunica's lamp fails: for that second it goes before his signs.
