@@ -229,7 +229,7 @@ connect((socket) => {
     if (state.phase === 'playing' && phase !== 'playing') {
       recorder.reset();
       void prefetchVideo();
-      prefetchLoss(state.participants ?? state.players.map((player) => player.character), !!state.noScares);
+      prefetchLoss(state.participants ?? state.players.map((player) => player.character), !!state.noScares || !!state.calm);
     }
     phase = state.phase;
     if (phase === 'playing') {
@@ -254,7 +254,7 @@ connect((socket) => {
     // M-083: so does the losing scene, and nobody else speaks over it.
     const who = state.participants ?? state.players.map((player) => player.character), spared = !!state.noScares;
     if (newEnd && state.phase === 'lost') {
-      loss = lossEnding(!!receive?.filmReady(who), who, spared);
+      loss = lossEnding(!!receive?.filmReady(who), who, spared || !!state.calm);
       if (loss) voice.hush();
     } else if (state.phase !== 'lost') loss = undefined;
     if (!loss && (!ending || ending === 'drawn')) voice.update(state);

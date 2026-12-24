@@ -4,13 +4,13 @@ import type { Character } from '../../shared/constants.ts';
 import { cinema } from '../celebration.ts';
 import { createVideo, type Playing } from '../win/video.ts';
 import type { LossOptions } from './scene.ts';
-import { CALM_FROM, createEvening, pickLossEnding, SLAM, videoFits, type LossEnding } from './timeline.ts';
+import { createEvening, pickLossEnding, SLAM, videoFits, type LossEnding } from './timeline.ts';
 
 const video = createVideo('losing', new URL('./lose_cutscene.mp4', import.meta.url).href, () => undefined);
 const evening = createEvening();
 
-/** At the start of a round: the video, for the rooms that could be shown it. */
-export function prefetchLoss(who: readonly Character[], spared: boolean) { if (videoFits(who, spared)) void video.prefetch(); }
+/** At the start of a round: the video, for the rooms that could be shown it. `gentle`: no scares, or no flicker, in this room. */
+export function prefetchLoss(who: readonly Character[], gentle: boolean) { if (videoFits(who, gentle)) void video.prefetch(); }
 
 export interface Lament {
   who: readonly Character[];
@@ -22,8 +22,8 @@ export interface Lament {
 }
 
 /** What this loss will be shown with; undefined: the recap comes at once. */
-export const lossEnding = (scene: boolean, who: readonly Character[], spared: boolean) =>
-  pickLossEnding({ scene, video: videoFits(who, spared) && video.ready() });
+export const lossEnding = (scene: boolean, who: readonly Character[], gentle: boolean) =>
+  pickLossEnding({ scene, video: videoFits(who, gentle) && video.ready() });
 
 export function lament(root: HTMLElement, ending: LossEnding, { who, calm, spared, scene }: Lament, onEnd: () => void) {
   const loss = evening.next(Date.now());
@@ -36,10 +36,10 @@ export function lament(root: HTMLElement, ending: LossEnding, { who, calm, spare
       if (what === 'video') {
         // It has the first ending only.
         evening.shown('side', Date.now());
-        hold(video.play(panel, calm ? Math.max(t, CALM_FROM) : t, finish, () => finish()));
+        hold(video.play(panel, t, finish, () => finish()));
         return;
       }
-      const failed = (at: number) => play(at < SLAM ? lossEnding(false, who, spared) : undefined, at);
+      const failed = (at: number) => play(at < SLAM ? lossEnding(false, who, spared || calm) : undefined, at);
       try {
         hold(scene!(panel, { ...loss, calm, spared }, finish, failed));
         evening.shown(loss.visit, Date.now());

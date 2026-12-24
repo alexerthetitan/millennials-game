@@ -14,8 +14,6 @@ export const TITLE = 17.55;
 export const SLAM = 21, LOSS_SECONDS = 22.2;
 /** From the second loss of an evening on: only this. */
 export const SHORT_FROM = 17;
-/** The video starts here with the switch against flashing lights: after the light has died. */
-export const CALM_FROM = SHOTS.morning;
 
 /** The three ways it ends: where the head comes from. The first is the approved film's. */
 export const VISITS = ['side', 'low', 'over'] as const;
@@ -66,8 +64,9 @@ export function createEvening(storage: () => Pick<Storage, 'getItem' | 'setItem'
 }
 
 export type LossEnding = 'scene' | 'video';
-/** The video shows all four and the possessed face: only when all four played, and never with the scares switched off. */
-export const videoFits = (who: readonly Character[], spared: boolean) => who.length === CHARACTERS.length && !spared;
+/** The video shows all four and the possessed face: only when all four played, and never with the scares or the flicker switched off (its
+ *  dying light and its flash are in the picture). */
+export const videoFits = (who: readonly Character[], gentle: boolean) => who.length === CHARACTERS.length && !gentle;
 /** What shows a loss; undefined: straight to the recap. */
 export function pickLossEnding(ready: { scene: boolean; video: boolean }): LossEnding | undefined {
   return ready.scene ? 'scene' : ready.video ? 'video' : undefined;

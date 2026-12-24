@@ -138,6 +138,7 @@ export function createCast(renderer: object, transcoder: string) {
       sync ??= await words();
       low ??= await lipsync('horror');
       await loadScore();
+      if (gone) return;
       await loadLossScore();
       adita ??= await load(loader, prefetchAdita('tv'));
       for (;;) {
