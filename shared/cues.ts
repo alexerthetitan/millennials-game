@@ -5,7 +5,7 @@ import { FRONT_OPEN, frontDoor, inRed, onStairs, RED, roomAt, doors, windows } f
 import { digitSpot } from './level/digits.ts';
 import { hideout } from './level/hideouts.ts';
 import { landing, smacked } from './level/slap.ts';
-import { floorOf, TOP } from './level/stairs.ts';
+import { atHome, floorOf, TOP } from './level/stairs.ts';
 import { BLOWS } from './players/acts.ts';
 import { nailing } from './players/moves.ts';
 import type { Snapshot } from './protocol.ts';
@@ -29,7 +29,7 @@ export function draftLevel(state: Snapshot, me?: Character) {
   if (state.phase !== 'playing' || !state.windows.length) return 0;
   if (!me) return .3;
   const ear = state.players.find((p) => p.character === me);
-  if (!ear || ear.ghost || inRed(ear) || state.stairs?.floor) return 0;
+  if (!ear || ear.ghost || inRed(ear) || !atHome(state.stairs?.floor, ear)) return 0;
   return Math.max(...windows.filter((w) => state.windows.includes(w.room)).map(({ box: b }) => near(ear, { x: b.x + b.w / 2, z: b.z + b.d / 2 }, 7)));
 }
 

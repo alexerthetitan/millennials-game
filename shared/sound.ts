@@ -445,7 +445,8 @@ const FALL = Float32Array.from({ length: 64 }, (_, i) => Math.cos(i / 63 * Math.
  *  equal-power seam (sine in, cosine out: a steady level, no 3 dB dip). Returns the stop. */
 function loop(ctx: AudioContext, out: AudioNode, buffer: AudioBuffer, overlap: number) {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  let sources: AudioBufferSourceNode[] = [];
+  // Every pass not yet over: several wait in the queue when the buffer is shorter than it.
+  const sources = new Set<AudioBufferSourceNode>();
   const pass = (at: number) => {
     const source = ctx.createBufferSource();
     source.buffer = buffer;
@@ -457,8 +458,8 @@ function loop(ctx: AudioContext, out: AudioNode, buffer: AudioBuffer, overlap: n
     source.connect(part).connect(out);
     source.start(at);
     source.stop(end);
-    sources = [...sources.slice(-1), source];
-    source.onended = () => part.disconnect();
+    sources.add(source);
+    source.onended = () => { part.disconnect(); sources.delete(source); };
     const next = end - overlap;
     // Queued well ahead (a throttled tab's timers run late): the start time itself is exact on the audio clock.
     // While the audio clock stands (a pause, a locked phone) it waits: or the passes would pile up.
@@ -515,7 +516,7 @@ export function createAmbience() {
 /** M-094: the wind through an open window, for as long as it is open. Drawn here, no file: soft noise in slow gusts, looped. */
 export function createDraft() {
   const SECONDS = 9;
-  let gain: GainNode | undefined, stop: (() => void) | undefined, level = 0, sleep: ReturnType<typeof setTimeout> | undefined;
+  let gain: GainNode | undefined, stop: (() => void) | undefined, level = 0, sleep: ReturnType<typeof setTimeout> | undefined, noise: AudioBuffer | undefined;
   function wind(ctx: AudioContext) {
     const rate = ctx.sampleRate, buffer = ctx.createBuffer(1, rate * SECONDS, rate), data = buffer.getChannelData(0);
     let a = 0, b = 0;
@@ -541,7 +542,7 @@ export function createDraft() {
         gain.gain.setTargetAtTime(target * MIX.house, ctx.currentTime, target ? .5 : .15);
         level = target;
         clearTimeout(sleep);
-        if (target) stop ??= loop(ctx, gain, wind(ctx), 1.5);
+        if (target) stop ??= loop(ctx, gain, noise ??= wind(ctx), 1.5);
         else sleep = setTimeout(() => { stop?.(); stop = undefined; }, 1500);
       } catch { /* No audio on this page. */ }
     },

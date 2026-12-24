@@ -490,7 +490,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     wardrobes?.update(state, roundNow(), den, security ? undefined : me);
     if (inside) wardrobes?.inside(inside);
     curtains?.update(state, roundNow(), den?.id);
-    airing?.update(state, roundNow());
+    airing?.update(state, roundNow(), me && !security && !spectator && eyePose ? { character: me, x: eyePose.x, z: eyePose.z } : undefined);
     dimCloth?.color.setScalar(HEAP_DIM[security ? 'tv' : 'phone'][state.act === 3 ? 'horror' : 'off']);
     heaps.forEach((heap, i) => {
       const at = state.clothes[i], room = pileRooms[i] = at && roomAt(at);

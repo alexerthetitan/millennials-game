@@ -975,4 +975,5 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - **The kitchen's zebra blind rolls up** while its window is open: it hangs right before the sashes. Its box hangs 4 cm higher. The living room has no curtain, and none was added.
 - **The kitchen's north sash opens less**: it stands right before the TV's camera.
 - **A sash stops at whoever stands in its way** and gives way to them. Sebi stands 30 cm from the living-room window when he opens it, so those sashes swing wide when he steps away.
+- **The USE outline is the window's frame alone**: it is made once, the sashes move. On your own phone a sash keeps clear of your camera, not of the snapshot's older place.
 - **The pale blue sheet is gone.** A soft wind is heard while a window is open, louder near it, and the sash when it shuts (an existing cupboard sound).

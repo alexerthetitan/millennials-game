@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { cues, draftLevel } from '../shared/cues.ts';
 import { RADIUS } from '../shared/level/motion.ts';
+import { HOME, TOP } from '../shared/level/stairs.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 import { AIRING, createWindows, givesWay } from '../shared/windows.ts';
 
@@ -21,6 +22,8 @@ test('M-094: the wind blows while a window is open, louder near it, and the sash
   assert.equal(draftLevel(at([], 11), 'rada'), 0);
   assert.ok(draftLevel(at(['living'], 11), 'rada') > draftLevel(at(['living'], 8), 'rada'));
   assert.ok(draftLevel(at(['living'], 11)) > 0, 'on the TV too');
+  const on = (floor: number) => draftLevel({ ...at(['living'], 11), stairs: { floor } } as unknown as Snapshot, 'rada');
+  assert.ok(on(HOME) > 0 && on(0) > 0 && on(TOP) === 0, 'in the real flat only');
   assert.ok(cues(at(['living'], 11), at([], 11, 2), 'rada').some((cue) => cue.name === 'cupboardClose'));
 });
 
@@ -70,6 +73,15 @@ test('M-094: the sashes swing into the room, shut again, and go through nobody w
   // North of the window the wardrobe stands: nobody walks on past there.
   const past = walk([11.2, 4.4], [11.2, 1.2]);
   assert.ok(past >= RADIUS - .01, `along the wall ${past.toFixed(2)}`);
+  // On their own phone the camera is ahead of the snapshots: the sash keeps clear of the camera.
+  for (let x = 10; x <= 11.5; x += .03) {
+    now += 1000 / 60;
+    windows.update({ windows: ['living'], players: [{ character: 'rada', x: x - .25, z: 1.9 }] } as unknown as Parameters<typeof windows.update>[0], now, { character: 'rada', x, z: 1.9 });
+    assert.ok(clear({ x, z: 1.9 }) >= RADIUS - .01, `own eye at ${x.toFixed(2)}`);
+  }
+  // The outline is the frame's: no sash in it, wherever they stand.
+  const shape = new THREE.Box3().setFromBufferAttribute(windows.shape('living')!.getAttribute('position') as THREE.BufferAttribute);
+  assert.ok(shape.min.x >= 11.9 - 1e-4 && shape.max.z - shape.min.z > 2.1);
   for (let i = 0; i < 60; i++) step(false);
   assert.equal(frame.geometry, whole);
   assert.ok(w.sashes.every((s) => !s.pivot.visible && s.angle === 0));

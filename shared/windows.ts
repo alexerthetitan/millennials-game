@@ -34,7 +34,7 @@ export function givesWay(goal: number, width: number, along: number, out: number
 }
 
 interface Sash { pivot: THREE.Group; sign: 1 | -1; hinge: number; width: number; angle: number; behind: Map<string, boolean> }
-interface Pane { mesh: THREE.Mesh; whole: THREE.BufferGeometry; bare: THREE.BufferGeometry }
+interface Pane { mesh: THREE.Mesh; pvc: boolean; whole: THREE.BufferGeometry; bare: THREE.BufferGeometry }
 interface Aired { room: string; plane: number; inward: 1 | -1; sashes: Sash[]; panes: Pane[]; open: boolean; since: number; from: number[]; bare: boolean }
 
 type Light = [number, number];
@@ -195,8 +195,8 @@ export function createWindows(root: THREE.Object3D) {
   let last: number | undefined, floor: number | undefined, up0 = 0;
 
   return {
-    /** `now`: the round's clock, ms. */
-    update(state: Pick<Snapshot, 'windows' | 'players' | 'sebi' | 'stairs'>, now: number) {
+    /** `now`: the round's clock, ms. `own`: this phone's player where their own camera is, ahead of the snapshots. */
+    update(state: Pick<Snapshot, 'windows' | 'players' | 'sebi' | 'stairs'>, now: number, own?: { character: string; x: number; z: number }) {
       const dt = last === undefined ? 0 : (now - last) / 1000, jump = last === undefined || dt > 1 || dt < 0 || state.stairs?.floor !== floor;
       last = now;
       floor = state.stairs?.floor;
@@ -208,7 +208,7 @@ export function createWindows(root: THREE.Object3D) {
         }
         const t = (now - w.since) / 1000;
         if (!open && !w.bare && !(blind && rolled > 0)) continue;
-        const bodies = open ? [...state.players.filter((p) => !p.hidden && !p.ghost).map((p) => ({ id: p.character as string, x: p.x, z: p.z })),
+        const bodies = open ? [...state.players.filter((p) => !p.hidden && !p.ghost).map((p) => own?.character === p.character ? own : p).map((p) => ({ id: p.character as string, x: p.x, z: p.z })),
           ...state.sebi && !state.sebi.away && !state.sebi.ceiling ? [{ id: 'sebi', x: state.sebi.x, z: state.sebi.z }] : []] : [];
         w.sashes.forEach((s, i) => {
           if (!open) { s.angle = w.from[i] * (1 - smooth(t, 0, AIRING.shut)); return; }
@@ -234,29 +234,25 @@ export function createWindows(root: THREE.Object3D) {
         show(w);
       }
     },
-    /** The outline of a USE target: the window as it stands open, in the flat's own space. */
+    /** The outline of a USE target, in the flat's own space: the frame alone, the sashes move. */
     shape(room: string) {
       const w = list.find((it) => it.room === room);
       if (!w) return undefined;
-      const was = w.sashes.map((s) => s.angle), at: number[] = [];
-      w.sashes.forEach((s, i) => { s.angle = AIRING.angles[room][i]; });
-      show(w);
-      root.updateMatrixWorld(true);
-      const add = (geometry: THREE.BufferGeometry, world: THREE.Matrix4) => {
-        const p = geometry.getAttribute('position'), index = geometry.index!;
-        for (let i = 0; i < index.count; i++) at.push(...v.fromBufferAttribute(p, index.getX(i)).applyMatrix4(world).toArray());
-      };
-      for (const { mesh, bare } of w.panes) add(bare, mesh.matrixWorld);
-      for (const s of w.sashes) for (const leaf of s.pivot.children) add((leaf as THREE.Mesh).geometry, leaf.matrixWorld);
-      w.sashes.forEach((s, i) => { s.angle = was[i]; });
-      show(w);
+      const at: number[] = [];
+      for (const { mesh, bare, pvc } of w.panes) if (pvc) {
+        const p = bare.getAttribute('position');
+        for (const i of bare.index!.array) at.push(...v.fromBufferAttribute(p, i).applyMatrix4(mesh.matrixWorld).toArray());
+      }
       return new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
     },
     /** Drawn once ahead of the round (world.ts prepare()). */
     prepare() { for (const w of list) { for (const s of w.sashes) s.angle ||= 1e-4; show(w); } },
     /** Shut (the win scene). */
     still() { roll(0); for (const w of list) { for (const s of w.sashes) s.angle = 0; w.open = false; w.since = -Infinity; show(w); } },
-    dispose() { for (const geometry of made) geometry.dispose(); },
+    dispose() {
+      for (const w of list) for (const { mesh, whole } of w.panes) { mesh.geometry = whole; whole.dispose(); }
+      for (const geometry of made) geometry.dispose();
+    },
     /** For the tests. */
     list,
   };
