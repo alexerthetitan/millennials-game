@@ -44,6 +44,9 @@ test('M-092: off at the start; USE from a step back turns it on and off; at the 
   const items = t.room.snapshot().items;
   for (const x of [2.2, 2.7, 3.2]) assert.equal(allTargets({ x, z: 3.9 }, Math.PI, { act: 1, items })[0]?.kind, 'open');
   assert.equal(allTargets(before, before.yaw, { act: 1, items })[0]?.kind, 'tv');
+  // M-091: the tilt decides at the dresser, and never takes the TV away from a step back.
+  for (const [pitch, kind] of [[-.13, 'open'], [-.8, 'open'], [.15, 'tv']] as const) assert.equal(allTargets({ x: 2.7, z: 3.9 }, Math.PI, { act: 1, items, pitch })[0]?.kind, kind);
+  for (const pitch of [-.8, -.13, .3]) assert.equal(allTargets(before, before.yaw, { act: 1, items, pitch })[0]?.kind, 'tv');
   assert.ok(!allTargets(before, before.yaw, { act: 3 }).some((o) => o.kind === 'tv'), 'no power from the flip on');
   t.press();
   const first = t.on()!;
