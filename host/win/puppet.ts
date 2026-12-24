@@ -117,6 +117,20 @@ export class Puppet {
     upper.updateMatrixWorld(true);
   }
 
+  /** A hand exactly at `hand` (its bone's place and turn in the world), with its fingers; the elbow toward `pole`. */
+  hold(side: Side, hand: THREE.Matrix4, fingers: Readonly<Record<string, readonly number[]>>, pole: readonly [number, number, number], weight = 1) {
+    if (weight <= 0) return;
+    const at = V(0, 0, 0), turn = new THREE.Quaternion();
+    hand.decompose(at, turn, V(0, 0, 0));
+    const { x, y, z } = this.root.worldToLocal(at);
+    this.reach(side, [x, y, z], pole, weight);
+    const bone = this.bone(side + 'Hand');
+    turn.premultiply(bone.parent!.getWorldQuaternion(new THREE.Quaternion()).invert());
+    bone.quaternion.slerp(turn, weight);
+    for (const [name, q] of Object.entries(fingers)) this.bone(name).quaternion.slerp(new THREE.Quaternion(q[0], q[1], q[2], q[3]), weight);
+    bone.updateMatrixWorld(true);
+  }
+
   dispose() {
     this.mixer.stopAllAction();
     this.root.traverse((o) => { (o as THREE.SkinnedMesh).skeleton?.dispose(); });
