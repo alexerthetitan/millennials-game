@@ -434,9 +434,9 @@ export class Room {
   }
 
   // --- M-076: the opening scene, between the loading screen and the round. The TV plays it, the room keeps the time.
-  private seated() { return this.players().map((p) => p.character); }
+  private cast() { return this.players().map((p) => p.character); }
   private curtainUp() {
-    const cast = this.seated();
+    const cast = this.cast();
     this.opening = { cast, until: this.now() + openingPlan(cast).seconds * 1000 + OPENING_SPARE_MS };
     this.setPhase('intro');
     return true;
@@ -460,7 +460,7 @@ export class Room {
   /** The room's own limit, and a room everybody left. */
   private curtain() {
     if (this.phase !== 'intro') return false;
-    if (!this.seated().length) { this.setPhase('lobby'); return true; }
+    if (!this.cast().length) { this.setPhase('lobby'); return true; }
     return this.now() >= this.opening!.until && this.curtainDown();
   }
   /** On to the round. With nobody connected back to the loading screen, which waits for them as launch() says. */
@@ -473,7 +473,7 @@ export class Room {
   }
   /** For the snapshot: who is in it (from the loading screen on, for the TV to prepare it) and how long it has played, ms. */
   private openingView() {
-    if (this.phase === 'loading' && this.opens) return { opening: { cast: this.seated() } };
+    if (this.phase === 'loading' && this.opens) return { opening: { cast: this.cast() } };
     if (this.phase !== 'intro' || !this.opening) return {};
     const { cast, since } = this.opening;
     return { opening: { cast, ...(since === undefined ? {} : { at: this.now() - since }) } };
