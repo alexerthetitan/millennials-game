@@ -1,3 +1,8 @@
+# Run (2026-12-25): M-098 sound and the laptop's screen · IN PROGRESS
+Branch card/m-098 (logs/.wt/m-098), base 5a94d52. Not pushed, not joined. Choices: docs/DECISIONS.md, M-098.
+- Built: Sebi's TV by room, periodic cues once per tick, laptop HUD, warning text. HUD sketch without the game: `node logs/m098/hud.mjs`.
+- Left: once Xer's LAN game is over: `npm run check`, one real round on a laptop page (Sonnet), pictures before/after. The TV page and a player's page doubling every sound: waits for Xer's answer.
+
 # Run (2026-12-24): M-095 Sebi snatches the thermostat · DONE, not joined into main
 Branch card/m-095 (logs/.wt/m-095), main 4ad2179 joined. Not pushed. Merging needs Xer's yes. Choices: docs/DECISIONS.md, M-095. Report: vault Codex/Reports/M-095 - report.md.
 - Game: `snatch()`, `snatched` in server/room.ts; shared/snatch/story.ts (who, when), film.ts (player); client/dark.ts (`fell`), host/lids.ts. Tests: tests/m095-snatch.test.ts.

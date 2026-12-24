@@ -1005,3 +1005,9 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - **While he talks to her nothing takes him away** (a window trap, a tea, a vote), and the next hunt waits as long as she stays.
 - **The open front door is a picture only**: players and Sebi's sight still meet a shut one.
 - **She stands on the last frame of StandUp**, a little bent: she has no standing clip. The TV's hall camera does not see the front door; the TV has her subtitle and voice.
+
+## M-098 · Sound and the laptop's screen after the online test (2026-12-25)
+- **Sebi's TV is not heard on the TV page any more** (that page is in no room; it played it evenly for everybody). Heard in his room, dull in the hall within 3 m of his door, nowhere else. Players' pages play it at .28 instead of .16: it is now the only source. The levels were not listened to.
+- **What is periodic in `cues()` sounds once per tick**: a tick can be sent twice when somebody joins or drops out. A rare double. The usual one is the TV page and the player's page playing the same sound; the fix for that waits for Xer.
+- **Laptop**: bag in the middle, round USE on the right with E on its rim; DROP moves to the left in windows squarer than 3:2. The line with the keys shows for 8 s to who has not finished a round in that browser, and to a new ghost. Esc has them always.
+- **The warning says nothing of horror** (Xer): "Atenție, jocul are lumini intermitente și sunete bruște."
