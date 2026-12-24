@@ -63,7 +63,7 @@ interface Opening {
 }
 
 /** One moving part: a pivot group the GLB node now hangs from (at its hinge line, or at the origin for a drawer). */
-interface Part { pivot: THREE.Group; offset?: THREE.Vector3; axis?: THREE.Vector3; angle?: number }
+export interface Part { pivot: THREE.Group; offset?: THREE.Vector3; axis?: THREE.Vector3; angle?: number }
 
 /** Blender's local axes in glTF space (tools/rooms README: X → x, Y → −z, Z → y). */
 const AXES: Record<string, THREE.Vector3> = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 0, -1), z: new THREE.Vector3(0, 1, 0) };
@@ -118,7 +118,7 @@ function relight(node: THREE.Object3D, out: THREE.Vector3, geo: <T extends THREE
  *  quantized, so the origin is no longer on the hinge line). `front`: the piece's front, world, unit. */
 /** M-054: a find thrown on the floor lies tipped over in this. */
 const SPILT: Partial<Record<ItemKind, string>> = { dulceata: '#7d1022', sclipici: '#ff7ad9' };
-function rig(node: THREE.Object3D, front: THREE.Vector3, geo: <T extends THREE.BufferGeometry>(g: T) => T): Part | undefined {
+export function rig(node: THREE.Object3D, front: THREE.Vector3, geo: <T extends THREE.BufferGeometry>(g: T) => T): Part | undefined {
   const parent = node.parent;
   const kind = node.userData.open_kind, axis = AXES[node.userData.open_axis as string], max = Number(node.userData.open_max);
   if (!parent || !axis || !Number.isFinite(max) || (kind !== 'drawer' && kind !== 'hinge' && kind !== 'lid')) return undefined;

@@ -25,7 +25,7 @@ const glass = (room: RoomId): ShadeSpot => { const { x, z } = MIRRORS.find((m) =
 export const SHADE_SPOTS: readonly ShadeSpot[] = [
   { id: 'hall-west', room: 'hall', x: 6.3, z: 8.2 },
   { id: 'hall-east', room: 'hall', x: 8.15, z: 9.9 },
-  { id: 'hall-nook', room: 'hall', x: 5.75, z: 4.1 },
+  { id: 'hall-nook', room: 'hall', x: 5.67, z: 4.1 },
   { id: 'hall-cross', room: 'hall', x: 7.0, z: 5.5, to: { x: 5.05, z: 4.35 } },
   glass('hall'),
   { id: 'living-door', room: 'living', x: 7.95, z: 4.25 },

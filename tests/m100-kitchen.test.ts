@@ -2,14 +2,18 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
+import { readLayout } from '../server/layout.ts';
 import { Room } from '../server/room.ts';
 import { HZ, ITEMS } from '../shared/constants.ts';
 import { doors, furniture, rooms, type Point } from '../shared/level/apartment.ts';
 import { allTargets, containerById, containers, frontPoint, slotIn } from '../shared/level/items.ts';
 import { fitKitchen } from '../shared/level/kitchen.ts';
+import { useLayout } from '../shared/level/layout.ts';
 import { blocked } from '../shared/level/motion.ts';
 import { hinges, openLeaves } from '../shared/level/swing.ts';
+import { rig } from '../shared/props.ts';
 import { createTurning } from '../shared/players/turning.ts';
 import { itemHints } from '../shared/strings.ro.ts';
 import { facing } from './places.ts';
@@ -247,4 +251,54 @@ test('USE finds a drawer in front of it, not half a room along the furniture', (
       if (n < 4 && i) { const next = slotIn(c, i - 1, n); assert.ok(Math.hypot(at.x - next.x, at.z - next.z) > .1, `${c.id}: apart`); }
     }
   }
+});
+
+/** The flat as it ships, its meshes as their boxes: enough to open its furniture. */
+function flat() {
+  type Node = { name?: string; mesh?: number; extras?: object; children?: number[]; translation?: [number, number, number]; rotation?: [number, number, number, number]; scale?: [number, number, number] };
+  const file = readFileSync(new URL('../shared/apartment/phone/apartment.glb', import.meta.url)), json = JSON.parse(file.subarray(20, 20 + file.readUInt32LE(12)).toString());
+  const build = (i: number): THREE.Object3D => {
+    const n = json.nodes[i] as Node, o = new THREE.Object3D();
+    Object.assign(o, { name: n.name ?? '', userData: { ...n.extras } });
+    if (n.translation) o.position.set(...n.translation);
+    if (n.rotation) o.quaternion.set(...n.rotation);
+    if (n.scale) o.scale.set(...n.scale);
+    for (const p of n.mesh === undefined ? [] : json.meshes[n.mesh].primitives as { attributes: { POSITION: number } }[]) {
+      const a = json.accessors[p.attributes.POSITION], unit = a.normalized ? 32767 : 1, low = new THREE.Vector3(...a.min as [number, number, number]).divideScalar(unit), high = new THREE.Vector3(...a.max as [number, number, number]).divideScalar(unit);
+      const size = high.clone().sub(low), at = high.clone().add(low).divideScalar(2);
+      o.add(new THREE.Mesh(new THREE.BoxGeometry(size.x, size.y, size.z).translate(at.x, at.y, at.z), new THREE.MeshBasicMaterial()));
+    }
+    for (const c of n.children ?? []) o.add(build(c));
+    return o;
+  };
+  const root = new THREE.Group();
+  for (const i of json.scenes[0].nodes as number[]) root.add(build(i));
+  root.updateMatrixWorld(true);
+  return root;
+}
+test('every door, flap and drawer of the furniture opens out into the room, the washing machine\'s too, in Xer\'s layout', () => {
+  useLayout(readLayout(fileURLToPath(new URL('../public/levels/apartment-layout.json', import.meta.url))));
+  try {
+    const washer = containerById('washingMachine')!;
+    assert.deepEqual(washer.front, { x: -1, z: 0 }, 'it stands turned: its porthole faces west');
+    const at = frontPoint(washer), stand = { x: at.x - .5, z: at.z };
+    assert.ok(!blocked(stand, []) && allTargets(stand, facing(stand, at), { items: { open: [], things: [], builds: [], tv: { living: false } } }).some((t) => t.kind === 'open' && t.id === washer.id));
+    const root = flat();
+    let seen = 0;
+    for (const c of containers) {
+      const front = new THREE.Vector3(c.front.x, 0, c.front.z), nodes: THREE.Object3D[] = [];
+      root.traverse((node) => { if (new RegExp(`__${c.piece ?? c.id}__open_`).test(node.name) && !node.name.endsWith('__pivot') && !node.parent!.name.endsWith('__pivot')) nodes.push(node); });
+      for (const node of nodes) {
+        const middle = () => new THREE.Box3().setFromObject(node).getCenter(new THREE.Vector3()), before = middle(), part = rig(node, front, (g) => g)!;
+        assert.ok(part, node.name);
+        if (part.offset) part.pivot.position.add(part.offset); else part.pivot.quaternion.setFromAxisAngle(part.axis!, part.angle!);
+        part.pivot.updateMatrixWorld(true);
+        const out = middle().sub(before).dot(front);
+        assert.ok(out > (part.offset ? .15 : Math.abs(part.angle!) < .5 ? .03 : .1), `${node.name} comes out ${out.toFixed(2)}`);
+        part.pivot.position.set(0, 0, 0);
+        seen++;
+      }
+    }
+    assert.ok(seen > 30, String(seen));
+  } finally { useLayout(undefined); }
 });

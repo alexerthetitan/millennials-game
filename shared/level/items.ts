@@ -47,10 +47,12 @@ export interface Container {
 export const CARTON = 'balconyBoxes';
 /** M-100: `cut`: the part of the piece that really opens (its drawers, as modelled, where the piece stands without a layout):
  *  USE, the outline and what lies inside keep to it. */
+/** `front`: as modelled; it turns with the piece. */
 const OPENABLE: { id: string; piece?: string; style: Style; low: number; high: number; front?: Point; cut?: Rect }[] = [
   { id: 'fridge', style: 'doors', low: .9, high: 1.6 },
   { id: 'kitchenCounter', piece: 'kitchenCounter', style: 'drawer', low: .62, high: .82, cut: { x: 10.135, z: 6.667, w: .6, d: .485 } },
-  { id: 'washingMachine', style: 'doors', low: .2, high: .6 },
+  // Its own front: it stands with more than one side free, and the door swung into it (M-100).
+  { id: 'washingMachine', style: 'doors', low: .2, high: .6, front: { x: 0, z: 1 } },
   { id: 'shoeCabinet', style: 'doors', low: .2, high: .9 },
   { id: 'shoeCabinet2', style: 'doors', low: .2, high: .9 },
   { id: 'sebiDresser', style: 'drawer', low: .5, high: .72 },
@@ -99,10 +101,19 @@ function spanOf(box: Rect, n: Point, room: RoomId): [number, number] | undefined
   return lo <= hi ? [lo, hi] : undefined;
 }
 
+/** How far the layout turned a piece, degrees. */
+function turnOf(id: string) {
+  const entry = currentLayout()?.pieces.find((piece) => piece.id === id);
+  return entry && pending(entry, centreOf(defaultBox(id)!)) ? entry.rot : 0;
+}
+/** A modelled front, turned with its piece, to the nearest side. */
+function turned(front: Point, id: string): Point {
+  const a = turnOf(id) * Math.PI / 180, x = front.x * Math.cos(a) + front.z * Math.sin(a), z = front.z * Math.cos(a) - front.x * Math.sin(a);
+  return Math.abs(x) > Math.abs(z) ? { x: Math.sign(x), z: 0 } : { x: 0, z: Math.sign(z) };
+}
 /** Where `cut` of a piece is now: moved and turned with it. */
 function cutOf(id: string, box: Rect, cut: Rect): Rect {
-  const was = defaultBox(id)!, entry = currentLayout()?.pieces.find((piece) => piece.id === id);
-  const rot = entry && pending(entry, centreOf(was)) ? entry.rot : 0, a = rot * Math.PI / 180;
+  const was = defaultBox(id)!, rot = turnOf(id), a = rot * Math.PI / 180;
   const from = centreOf(was), now = centreOf(box), at = centreOf(cut), dx = at.x - from.x, dz = at.z - from.z;
   return placedBox(cut, { x: now.x + dx * Math.cos(a) + dz * Math.sin(a), z: now.z - dx * Math.sin(a) + dz * Math.cos(a) }, rot);
 }
@@ -114,7 +125,9 @@ function fillContainers() {
     const piece = furniture.find((f) => f.id === (entry.piece ?? entry.id));
     if (!piece || piece.hidden) continue;
     const room = pieceRoom(piece.box);
-    const front = entry.front ?? frontOf(piece.box, room);
+    // In the flat without Xer's layout the cube shelf stands before the washing machine: then any free side.
+    const own = entry.front && turned(entry.front, piece.id);
+    const front = own && (entry.style === 'box' || spanOf(piece.box, own, room)) ? own : frontOf(piece.box, room);
     const box = cut ? cutOf(piece.id, piece.box, cut) : piece.box;
     containers.push({ ...entry, box, room, front, span: spanOf(box, front, room) ?? [0, 1] });
   }
