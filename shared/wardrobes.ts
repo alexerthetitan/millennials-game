@@ -82,7 +82,7 @@ export function createWardrobes(root: THREE.Object3D) {
     // The own phone's: nothing of the room past the leaves' edges.
     const cell = new THREE.Group(), black = plain({ color: '#040303' });
     const wall = (w: number, tall: number, d: number, x: number, y: number, z: number) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, tall, d), black); m.position.set(x, y, z); cell.add(m); };
-    for (const side of [-1, 1]) wall(.02, 2.4, .5, middle + side * wide / 2, 1.2, plane - .25);
+    for (const side of [-1, 1]) wall(.05, 2.4, .5, middle + side * (wide / 2 - .015), 1.2, plane - .25);
     wall(wide + .06, .6, .02, middle, top + .29, plane + .01);
     wall(wide + .06, .3, .02, middle, low - .14, plane + .01);
     lining.visible = cell.visible = false;
