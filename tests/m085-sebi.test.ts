@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { CATCH_LINES, CHASE_LINES, HORROR_IDLE, IDLE_LINES, LOST_LINES, MOVE_LINES, RADIATOR_LINES, Sebi, SHUT_LINES, SLIP_LINES } from '../server/sebi.ts';
+import { CATCH_LINES, CHASE_LINES, HORROR_IDLE, IDLE_LINES, LOST_LINES, MOVE_LINES, Pool, RADIATOR_LINES, Sebi, SHUT_LINES, SLIP_LINES } from '../server/sebi.ts';
 import { HZ } from '../shared/constants.ts';
 
 type Line = { id: string; pool?: string; phase: string; duration_s: number; horror_duration_s: number };
@@ -55,4 +55,16 @@ test('M-085: after a chase he does not talk over himself, nor say the same withi
   for (const id of CATCH_LINES) sebi.spoke.set(id, 60);
   assert.equal(sebi.catchLine(world(2, 100), false), undefined);
   assert.equal(sebi.catchLine(world(2, 100), true), 'L16', 'out of a hiding place there is always one');
+});
+
+test('M-085: the new lines come up within a round: anywhere after the first, the old ones in their order', () => {
+  const old = CHASE_LINES.filter((id) => !/^N/.test(id)), places = new Set<number>();
+  for (let i = 0; i < 200; i++) {
+    const pool = new Pool(CHASE_LINES, Math.random, true), said = CHASE_LINES.map(() => pool.draw()!);
+    assert.equal(said[0], 'C1');
+    assert.deepEqual(said.filter((id) => !/^N/.test(id)), old);
+    assert.deepEqual([...said].sort(), [...CHASE_LINES].sort());
+    places.add(said.indexOf('N4'));
+  }
+  assert.equal(places.size, CHASE_LINES.length - 1);
 });

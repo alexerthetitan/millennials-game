@@ -77,7 +77,8 @@ export class Pool {
   private bag: string[] = [];
   private last?: string;
   private next = 0;
-  private readonly ids: readonly string[];
+  private mixed = false;
+  private ids: readonly string[];
   private readonly random: () => number;
   private readonly ordered: boolean;
   constructor(ids: readonly string[], random: () => number, ordered = false) {
@@ -88,6 +89,14 @@ export class Pool {
   /** The next line, among those `ok` allows (the 4-minute rule); undefined when none may be said now. Nothing is
    *  used up unless it is returned. */
   draw(ok: (id: string) => boolean = () => true, prefer?: (id: string) => boolean) {
+    // M-085: the new lines (N…) take a place of their own in every round, after the first line; at the end of the list a round
+    // would hardly ever get to them. The old ones keep their order.
+    if (this.ordered && !this.mixed) {
+      this.mixed = true;
+      const ids = this.ids.filter((id) => !/^N\d/.test(id));
+      for (const id of this.ids) if (/^N\d/.test(id)) ids.splice(1 + Math.floor(this.random() * ids.length), 0, id);
+      this.ids = ids;
+    }
     if (this.ordered && this.next < this.ids.length) {
       const id = this.ids[this.next];
       if (!ok(id)) return undefined;

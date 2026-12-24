@@ -11,14 +11,14 @@ type Talker = Pick<Sebi, 'snapshot' | 'stun'> & { lastTick: number; act: number;
 const him = () => new Sebi(0) as unknown as Talker;
 const said = (s: Talker) => s.snapshot().say?.id;
 
-test('the oil: U1 the first time, U2 the next; the fuse: F1', () => {
+test('the oil: U1 the first time, U2 or a new one the next (M-085); the fuse: F1', () => {
   const s = him();
   s.lastTick = 100;
   assert.ok(s.stun(20, 'slip'));
   assert.equal(said(s), 'U1');
   s.stunned = 0; s.lastTick += 60 * HZ;
   s.stun(20, 'slip');
-  assert.equal(said(s), 'U2');
+  assert.ok(['U2', 'N15', 'N16'].includes(said(s)!), said(s));
   s.stunned = 0; s.lastTick += 60 * HZ;
   s.stun(20);
   assert.equal(said(s), 'F1');
