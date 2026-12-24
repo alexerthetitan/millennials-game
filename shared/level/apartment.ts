@@ -79,6 +79,14 @@ export const landingWalls: Rect[] = [
 export const onStairs = (at: Point) => at.z >= LANDING.z - .02 && at.x >= LANDING.x && at.x < RED.dx - 1;
 /** Height of the flights at `at` (Sebi on them): the one down is the southern half of the well, the one up the northern. */
 export const stairHeight = (at: Point) => onStairs(at) ? (at.z < LANDING.z + LANDING.d / 2 ? 1 : -1) * Math.max(0, at.x - LANDING.x - LANDING.w) * .62 : 0;
+/** The flights' steps (drawn in stairwell.ts). */
+export const STEP = { run: .28, rise: .17, count: 10 } as const;
+/** M-068: the step a foot stands on, in the same flight (stairHeight is the slope his body goes along). */
+export const stepHeight = (at: Point) => {
+  const past = at.x - LANDING.x - LANDING.w, step = Math.floor(past / STEP.run) + 1;
+  if (past <= 0 || !onStairs(at)) return 0;
+  return step <= STEP.count ? Math.sign(stairHeight(at)) * STEP.rise * step : stairHeight(at);
+};
 
 // Areas run to the middle of the walls, so a doorway belongs to one side or the other.
 // The balcony (closed, glazed) is part of Sebi's room; both halls are one room, 'hall'.

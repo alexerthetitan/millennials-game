@@ -5,6 +5,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { deinterleaveAttribute } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { createFace, mouthFor } from '../characters/face.ts';
 import { sampleLike } from '../characters/looks.ts';
 import { moveClips, withMoves } from '../characters/moves.ts';
 import { outfit } from '../players/parts.ts';
@@ -14,6 +15,10 @@ import { turnBone } from '../sebi/talk.ts';
 import { crawl, FOOT, LIFT, LIFT_SCENE, LIFT_SPOT, liftPose, SCARE, STEP, type AditaPlace } from './story.ts';
 
 export type AditaProfile = 'tv' | 'phone';
+/** M-069: his face's own blinks (the players' are 1 to 4). */
+export const ADITA_SEED = 5;
+/** The top of mouthAt (story.ts). */
+const LOUDEST = .45;
 const FILES = {
   tv: { model: new URL('./tv/adita.glb', import.meta.url).href, scare: {
     Adita_Face: new URL('./tv/scare-face.ktx2', import.meta.url).href, Adita_Head: new URL('./tv/scare-head.ktx2', import.meta.url).href, Hands_B: new URL('./tv/scare-hands.ktx2', import.meta.url).href } },
@@ -92,7 +97,7 @@ function open(model: THREE.Object3D, clips: THREE.AnimationClip[]) {
       return action.setEffectiveWeight(0).play();
     },
     /** The same value on the face, the head and the mouth. */
-    shape(name: 'MouthOpen' | 'Scare', value: number) {
+    shape(name: 'Scare', value: number) {
       for (const mesh of meshes) {
         const i = mesh.morphTargetDictionary?.[name];
         if (i !== undefined) mesh.morphTargetInfluences![i] = value;
@@ -136,6 +141,9 @@ export async function loadAdita(profile: AditaProfile, renderer: object, transco
   const ktx2 = loaderFor(renderer, transcoder);
   const it = await parse(profile, ktx2).finally(() => ktx2.dispose());
   const { model, bones, mixer, materials, meshes, settle, eyes } = it;
+  const face = createFace(model, ADITA_SEED);
+  /** M-069: `t` seconds on his clock. */
+  const speak = (t: number, mouth: number) => { face.setViseme(mouthFor(mouth / LOUDEST)); face.at(t); };
   const root = new THREE.Group();
   root.name = 'adita';
   root.add(model);
@@ -219,7 +227,7 @@ export async function loadAdita(profile: AditaProfile, renderer: object, transco
         turnBone(model, bones.Head, k * 1.3, 0, 0);
       }
       settle();
-      it.shape('MouthOpen', mouth);
+      speak(t, mouth);
       shine(lit(lamp));
     },
     /** M-052: `t` seconds since the lift's button was pressed (0: he sits behind its doors). The clip carries him from the
@@ -238,7 +246,7 @@ export async function loadAdita(profile: AditaProfile, renderer: object, transco
         turnBone(model, bones.Head, 0, 0, -k * 1.6);
       }
       settle();
-      it.shape('MouthOpen', mouth);
+      if (t < LIFT.eyes) speak(t, mouth); else face.rest();
       root.updateMatrixWorld(true);
       root.worldToLocal(bones.Hips.getWorldPosition(hips));
       shadow.visible = t < LIFT.walk + 3.6;

@@ -3,12 +3,15 @@
 import * as THREE from 'three';
 import type { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
-import { eyesOf, ownShapes, prefetchAdita, scareMaps } from '../../shared/adita/model.ts';
+import { ADITA_SEED, eyesOf, ownShapes, prefetchAdita, scareMaps } from '../../shared/adita/model.ts';
+import { createFace, mouthFor } from '../../shared/characters/face.ts';
 import { isInside, outfit } from '../../shared/players/parts.ts';
 import { createDriver } from '../../shared/sebi/driver.ts';
 import { Puppet } from './puppet.ts';
 import { loadWakeScore } from './score.ts';
 
+/** The top of MOUTH (wake/data.ts). */
+const LOUDEST = .75;
 const CLIP = new URL('./wake/clip.glb', import.meta.url).href;
 async function bytes(url: string) {
   const r = await fetch(url, { priority: 'low' });
@@ -23,10 +26,12 @@ export async function loadWake(loader: GLTFLoader, ktx2: KTX2Loader) {
   const clip = await loader.parseAsync(await bytes(CLIP), '');
   const gltf = await loader.parseAsync(await prefetchAdita('tv'), '');
   // In the rest pose still.
-  const settle = createDriver(gltf.scene), eyes = eyesOf(gltf.scene);
+  const settle = createDriver(gltf.scene), eyes = eyesOf(gltf.scene), face = createFace(gltf.scene, ADITA_SEED);
   outfit(gltf.scene);
   const puppet = new Puppet(gltf.scene, [...gltf.animations, ...clip.animations]);
-  puppet.settle = settle;
+  let awake = false;
+  // M-069: his lips and lids by the scene's clock; the scare and the shut eyes have shapes and eyes of their own.
+  puppet.settle = (t) => { settle(); if (awake) face.at(t); else face.rest(); };
   ownShapes(puppet.meshes);
   // Free what is here if the rest does not come.
   try {
@@ -49,11 +54,11 @@ export async function loadWake(loader: GLTFLoader, ktx2: KTX2Loader) {
       face({ mouth, scare, asleep }: { mouth: number; scare: boolean; asleep: boolean }) {
         look(scare);
         eyes(scare ? 'scare' : asleep ? 'closed' : 'open');
+        awake = !scare && !asleep;
+        face.setViseme(mouthFor(mouth / LOUDEST));
         for (const mesh of puppet.meshes) {
-          const shapes = mesh.morphTargetDictionary;
-          if (shapes?.MouthOpen === undefined) continue;
-          mesh.morphTargetInfluences![shapes.MouthOpen] = scare ? 0 : mouth;
-          mesh.morphTargetInfluences![shapes.Scare] = scare ? 1 : 0;
+          const i = mesh.morphTargetDictionary?.Scare;
+          if (i !== undefined) mesh.morphTargetInfluences![i] = scare ? 1 : 0;
         }
       },
       dispose() {
