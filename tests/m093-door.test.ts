@@ -2,11 +2,12 @@
 // 8 s, so nobody who just got out is put back in with the friend who helped; and no text says how to get out.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { doorSide } from '../server/navigation.ts';
+import { doorSide, shutOff } from '../server/navigation.ts';
 import { Room } from '../server/room.ts';
 import { Sebi } from '../server/sebi.ts';
 import { HZ, LOCKUP, SEBI } from '../shared/constants.ts';
 import { roomAt } from '../shared/level/apartment.ts';
+import { blocked } from '../shared/level/motion.ts';
 import { currentGoal } from '../shared/goal.ts';
 import { lockup } from '../shared/strings.ro.ts';
 import { center, door, facing, skipErrand } from './places.ts';
@@ -52,7 +53,7 @@ function setup(characters = ['alex', 'rada'], seed = 11) {
   run(1);
   place('alex', side.inside);
   const off = () => Math.hypot(he.pose.x - side.hall.x, he.pose.z - side.hall.z);
-  return { room, he, place, seat, run, pushing, catchIt, off };
+  return { room, inside, he, place, seat, run, pushing, catchIt, off };
 }
 
 test('a round of two: 5 s; three players: 8 s as ever', () => {
@@ -121,4 +122,37 @@ test('the goal on the phone of who is locked in says where they are, not how to 
   assert.equal(currentGoal(state, 'alex').text, lockup.inside);
   assert.notEqual(currentGoal(state, 'rada').text, lockup.inside);
   assert.notEqual(currentGoal(state).text, lockup.inside);
+});
+
+test('nobody is left in the corner behind the open leaf: from anywhere in there they walk straight out, two at once too', () => {
+  const spots = [];
+  for (let x = 5.3; x < 6.9; x += .15) for (let z = 10.5; z < 11.5; z += .15) if (roomAt({ x, z }) === 'bath2' && !blocked({ x, z }, ['bath2'])) spots.push({ x, z });
+  assert.ok(spots.length > 15);
+  assert.ok(shutOff('bath2', { x: 5.55, z: 11.3 }), 'the corner is still there: without the step they were stuck');
+  const t = setup();
+  t.he.tick = () => {};
+  for (const [i, spot] of spots.entries()) {
+    const both = i % 2 === 1;
+    t.place('alex', spot);
+    t.place('rada', both ? { x: 5.7, z: 11.3 } : corner);
+    t.inside.closed = ['bath2'];
+    t.run(.1);
+    t.inside.closed = [];
+    t.run(1);
+    for (const c of both ? ['alex', 'rada'] : ['alex']) {
+      const { x, z } = t.seat(c);
+      assert.equal(blocked({ x, z }, []), false, `${c} from ${JSON.stringify(spot)}: in a wall at ${x}, ${z}`);
+      assert.equal(roomAt({ x, z }) === 'bath2' && shutOff('bath2', { x, z }), false, `${c} from ${JSON.stringify(spot)} is stuck at ${x}, ${z}`);
+    }
+  }
+});
+
+test('forced, then the thumb straight at the hall: out within 3 s', () => {
+  const t = setup();
+  t.pushing.add('alex');
+  assert.ok(t.run(12, () => t.seat('alex').locked === 'out'));
+  t.pushing.clear();
+  t.run(.5);
+  let seq = 1e5;
+  assert.ok(t.run(3, () => roomAt(t.seat('alex')) === 'hall', () => { t.room.input('p0', { x: 0, z: -1, yaw: 0, seq: ++seq }); }), JSON.stringify(t.seat('alex')));
 });
