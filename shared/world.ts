@@ -456,7 +456,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       }
     }
     swings.update(state, roundNow());
-    wardrobes?.update(state, roundNow(), den);
+    wardrobes?.update(state, roundNow(), den, security ? undefined : me);
     if (inside) wardrobes?.inside(inside);
     dimCloth?.color.setScalar(HEAP_DIM[security ? 'tv' : 'phone'][state.act === 3 ? 'horror' : 'off']);
     heaps.forEach((heap, i) => {

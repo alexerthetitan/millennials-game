@@ -109,27 +109,31 @@ export function createWardrobes(root: THREE.Object3D) {
       leaf.pivot.rotation.y = leaf.sign * angle;
     }
     w.lining.visible = w.v > 0;
+    // prepare() showed it: only the eye inside sees it (inside()).
+    w.cell.visible = false;
   }
 
-  /** `now`: the round's clock, ms. `mine`: the spot of this phone's own player, and what the picture does with it. */
-  function update(state: Pick<Snapshot, 'players' | 'sebi' | 'stairs' | 'act' | 'dark'>, now: number, mine?: { id?: string; calm?: boolean; shut?: boolean }) {
+  /** `me`: the own phone's player, whose doors do not stop at themself.
+   *  `now`: the round's clock, ms. `mine`: the spot of this phone's own player, and what the picture does with it. */
+  function update(state: Pick<Snapshot, 'players' | 'sebi' | 'stairs' | 'act' | 'dark'>, now: number, mine?: { id?: string; calm?: boolean; shut?: boolean }, me?: string) {
     const dt = last === undefined ? 0 : (now - last) / 1000, jump = last === undefined || dt > 1 || dt < 0 || state.stairs?.floor !== floor;
     last = now;
     floor = state.stairs?.floor;
     for (const w of list) {
-      const id = w.nook.id, inside = state.players.find((p) => p.hidden === id && !p.ghost), who = inside?.character ?? undefined;
+      const id = w.nook.id, all = state.players.filter((p) => p.hidden === id && !p.ghost), here = all.filter((p) => p.connected);
+      // A dropped phone holds nothing: whoever came in after it counts.
+      const who = (here.find((p) => p.character === w.who) ?? here[0] ?? all[0])?.character ?? undefined;
       if (jump) Object.assign(w, { who, mode: who ? 'in' : 'shut', since: now - 60_000 });
       else if (who !== w.who) {
-        const gone = !who && state.players.find((p) => p.character === w.who);
+        const before = w.who, gone = who ? undefined : state.players.find((p) => p.character === before);
         from.set(id, w.v);
-        // Somebody else in the same picture (the first one left): the doors stay as they are.
-        if (!who || !w.who) Object.assign(w, { mode: who ? 'in' : gone && gone.held ? 'found' : 'out', since: now });
+        Object.assign(w, { mode: who ? 'in' : gone?.held ? 'found' : 'out', since: now });
         w.who = who;
       }
       w.v = doorsAt(w.mode, (now - w.since) / 1000, from.get(id) ?? 0);
       if (mine?.id === id && mine.calm) w.v = 1;
       if (mine?.id === id && mine.shut) w.v = 0;
-      const bodies = [...state.players.filter((p) => !p.hidden && !p.ghost && p.character !== w.who), ...state.sebi && !state.sebi.away && !state.sebi.ceiling ? [state.sebi] : []]
+      const bodies = [...state.players.filter((p) => !p.hidden && !p.ghost && p.character !== me), ...state.sebi && !state.sebi.away && !state.sebi.ceiling ? [state.sebi] : []]
         .map((p) => toNook(w.nook, p));
       pose(w, w.v || w.leaves[0].angle ? bodies : [], jump ? -1 : dt);
       const dim = (state.act === 3 ? .35 : 1) * (state.dark.includes(id.startsWith('gaming') ? 'gaming' : 'living') ? .6 : 1);

@@ -94,6 +94,19 @@ test('the doors open, close to a 5 cm crack, stop at whoever stands there, and f
   const sebi = { x: mid + .3, z: z + .45, yaw: 0 };
   run(2950, .5, [player({ held: 'ear' })], sebi);
   assert.ok(near(pivots()[0], -WIDE, .01) && pivots()[1] < 1, 'the leaf on his side stops at him: ' + pivots());
+  doors.prepare();
   run(3500, 3, [player({ held: 'ear' })], sebi);
+  assert.deepEqual(piece.children[0].children.slice(-2).map((g) => g.visible), [false, false], 'nothing of the inside is left on a screen that is not in it');
+  // A dropped phone in there and somebody else goes in: the doors open for them.
+  const gone = player({ hidden: 'gamingWardrobe', connected: false }), next = player({ character: 'alex', hidden: 'gamingWardrobe' });
+  run(6600, 3, [gone]);
+  run(9650, .5, [gone, next]);
+  assert.ok(near(pivots()[1], WIDE, .01));
+  run(10200, 3, [gone]);
+  assert.ok(near(pivots()[1], ajar(w), .001));
+  // Their own phone sees its own doors fly open, close as they stand.
+  for (let t = 13250; t < 13500; t += 50) doors.update({ players: [player({ held: 'ear', z: z + .28 })], act: 1, dark: [] } as never, t, undefined, 'rada');
+  assert.ok(near(pivots()[1], WIDE, .01));
+  run(13500, 3, [player()]);
   assert.deepEqual(pivots().map((a) => Math.round(Math.abs(a) * 100)), [0, 0]);
 });

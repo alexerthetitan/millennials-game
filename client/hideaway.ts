@@ -21,7 +21,7 @@ export function peek(nook: Nook, at: Point) {
 
 export function createHideaway() {
   let state: 'free' | 'in' | 'inside' | 'found' | 'out' = 'free', nook: Nook | undefined, since = 0, last = 0;
-  let from: View | undefined, view: View | undefined, on = 0, u = 0, v = 0, side = 0, turn = 0, tilt = 0, own = true, checked = false;
+  let from: View | undefined, view: View | undefined, on = 0, /** The cover there was when the way out began. */ most = 0, u = 0, v = 0, side = 0, turn = 0, tilt = 0, own = true, checked = false;
   /** The eye in its place, leaning. */
   const seat = (n: Nook, now: number): View => ({ ...fromNook(n, n.side + side, n.out), y: n.eye + (n.kind === 'under' ? .002 : .004) * Math.sin(now / 480),
     yaw: n.turn + Math.PI + turn, pitch: (n.kind === 'under' ? .04 : -.03) + tilt });
@@ -31,7 +31,7 @@ export function createHideaway() {
     return { x: i * i * a.x + 2 * i * m * front.x + m * m * b.x, z: i * i * a.z + 2 * i * m * front.z + m * m * b.z,
       y: mix(a.y, b.y, k.drop), yaw: a.yaw + wrap(b.yaw - a.yaw) * k.turn, pitch: mix(a.pitch, b.pitch, k.drop) };
   }
-  const go = (next: typeof state, now: number) => { state = next; since = now; };
+  const go = (next: typeof state, now: number) => { state = next; since = now; most = on; };
   return {
     /** Turns the head instead of the player; false: nothing is hidden, the look is the player's own. Radians, as the look would turn. */
     look(yaw: number, pitch: number) {
@@ -83,7 +83,7 @@ export function createHideaway() {
         // `eyes` is where they stand now: the server may have put them beside the place they went in from.
         const wait = state === 'found' ? HIDING.found : 0, T = state === 'found' ? HIDING.up : HIDING.back, k = clamp((t - wait) / T, 0, 1), s = smooth(k, 0, 1);
         view = between(n, eyes, from!, { move: 1 - s, turn: 1 - (n.kind === 'under' ? smooth(k, .1, 1) : s), drop: 1 - (n.kind === 'under' ? smooth(k, .35, 1) : s) });
-        on = n.kind === 'cloth' ? Math.max(0, 1 - t / .2) : s < .1 ? 1 : 0;
+        on = Math.min(most, n.kind === 'cloth' ? Math.max(0, 1 - t / .2) : s < .1 ? 1 : 0);
         if (k >= 1) { state = 'free'; nook = undefined; view = eyes; on = 0; }
       }
       return { view: view!, nook: n, cover: on };
