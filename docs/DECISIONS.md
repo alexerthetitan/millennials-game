@@ -11,6 +11,7 @@
 - A walk costs no time: up to 10 s of the round's clock are given back for each. Sebi does not move meanwhile, and while he is seen on the stairs the way is not free.
 - The neighbour lies nearer the wall, so that they get past him; he is solid during the walk. Each phone sees him where he was until its player has turned on the half-landing.
 - The TV's stair camera changes to the next floor's with the flat.
+- After the review: what a dropped phone lets fall on the steps lies on the landing once they are up; a phone that dropped inside the flat waits on the landing, not in the next flat; the neighbour is as solid on a screen without his picture; while Sebi blocks the steps the goal says so ("Sebi e pe scară · așteptați să treacă", words not from Xer).
 - Not changed, only seen: floor 23's slam and home's shutting door still put whoever is on the wrong side of it into the hall.
 
 

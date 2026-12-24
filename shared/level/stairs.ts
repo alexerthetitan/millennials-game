@@ -49,14 +49,15 @@ export interface WalkView { way: 'up' | 'down'; since: number; turned?: true; un
   adita?: AditaView; lift?: LiftView }
 /** Adiță at the foot of the flight up: while they walk past him he is solid. */
 export const DRUNKARD = { id: 'adita:foot', box: { x: 9.95, z: 10.5, w: 1.75, d: .46 } } as const;
-type Climbing = { floor: number; gate: boolean; walk?: WalkView; adita?: Pick<AditaView, 'place'> };
+/** `unseen`: he lies there, but this screen has no picture of him (adita/show.ts). */
+type Climbing = { floor: number; gate: boolean; walk?: WalkView; adita?: Pick<AditaView, 'place'>; unseen?: { now?: AditaView; before?: AditaView } };
 /** The lane of a walk they set off on. */
 const firstLane = (way: WalkView['way']) => way === 'up' ? 'north' as const : 'south' as const;
 /** The doors as `who` meets them: the round's `closed`, and the lane of the stairs that is free for them. */
 export function lanes(closed: string[], stairs: Climbing | undefined, who: Character | null): string[] {
   if (!stairs || !stairs.gate && !stairs.walk) return closed;
   const { walk } = stairs, way = walk?.way ?? (stairs.floor === TOP ? 'down' : 'up'), near = !walk || !who || walk.under.includes(who);
-  const first = firstLane(way), adita = near && walk?.turned ? walk.adita : stairs.adita;
+  const first = firstLane(way), adita = near && walk?.turned ? walk.adita ?? stairs.unseen?.before : stairs.adita ?? stairs.unseen?.now;
   const lies = way === 'up' && near && (adita?.place === 'floor' || adita?.place === 'steps');
   return [...closed.filter((id) => !walk || id !== FRONT_OPEN), LANE[near ? first : first === 'north' ? 'south' : 'north'], ...lies ? [DRUNKARD.id] : []];
 }

@@ -5,7 +5,7 @@ import { Room } from '../server/room.ts';
 import { climb, climbTo } from '../scripts/climb.ts';
 import { ACTS, HZ, SEARCH, SNATCH, WALK, WALK_SPEED } from '../shared/constants.ts';
 import { FRONT_OPEN, landmarks, onStairs, stairPoints, WELL, type Point } from '../shared/level/apartment.ts';
-import { heightOn, TOP, type WalkView } from '../shared/level/stairs.ts';
+import { heightOn, lanes, TOP, type WalkView } from '../shared/level/stairs.ts';
 import { redPoints } from '../shared/level/red.ts';
 import { cues } from '../shared/cues.ts';
 import type { Snapshot } from '../shared/protocol.ts';
@@ -214,3 +214,30 @@ test('the sounds: no doors of the old flat as it changes, the new front door as 
   assert.ok(steps >= 8 && steps <= 12, steps + ' steps');
 });
 
+
+test('review: what a dropped phone let fall on the steps lies on the landing at home', () => {
+  const t = setup(['alex', 'rada'], TOP);
+  for (let i = 0; i < 20 * HZ && !t.view().walk?.turned; i++) t.step(['alex']);
+  t.room.disconnect('p0');
+  climb(t.room, t.who(['rada']));
+  assert.equal(t.view().walk, undefined);
+  const { red } = t.room.snapshot();
+  assert.equal(red!.thermostat, 'floor');
+  assert.ok(red!.at!.x < WELL.x - .5, 'within reach');
+});
+
+test('review: a phone that dropped in the flat and comes back during the walk is on the landing with the rest', () => {
+  const t = setup(['alex', 'rada']);
+  t.session('rada').pose = { ...landmarks.patrol.hall, yaw: 0 };
+  t.room.disconnect('p1');
+  assert.equal(t.view().gate, true);
+  for (let i = 0; i < 5 * HZ && !t.view().walk; i++) t.step(['alex']);
+  assert.ok(onStairs(t.session('rada').pose));
+  assert.ok(t.view().walk!.under.includes('rada'), 'on the near side');
+  assert.equal(t.view().floor, 0);
+});
+
+test('review: he is as solid on a phone without his picture', () => {
+  const stairs = { floor: 0, gate: true }, him = { place: 'floor', since: 0 } as const;
+  assert.deepEqual(lanes([], { ...stairs, unseen: { now: him } }, 'alex'), lanes([], { ...stairs, adita: him }, 'alex'));
+});

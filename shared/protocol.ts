@@ -258,6 +258,8 @@ export interface StairsView {
   walk?: WalkView;
   /** M-039: Adiță on this landing. */
   adita?: AditaView;
+  /** M-102, never sent: Adiță on a screen that has no picture of him; he is as solid there (adita/show.ts filter()). */
+  unseen?: { now?: AditaView; before?: AditaView };
   /** M-052, on the last landing: something is in the lift, and what became of it. */
   lift?: LiftView;
   /** M-042: this floor's puzzle, and the last mistake made on it. Every screen gets the same facts (M-051). */

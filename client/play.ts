@@ -793,7 +793,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const climb = latest.stairs;
     if (climb && (selected?.kind === 'up' || selected?.kind === 'down') && !climb.gate) {
       toast(selected.kind === 'up' && climb.floor && climb.done === undefined ? stairwell.notYet(climb.floor)
-        : selected.kind === 'down' && climb.here === climb.all ? stairwell.withoutIt : stairwell.waitAll(climb.here, climb.all), 2500);
+        : selected.kind === 'down' && climb.here === climb.all ? stairwell.withoutIt : climb.here === climb.all && latest.sebi && !latest.sebi.away && onStairs(latest.sebi) ? stairwell.blocked : stairwell.waitAll(climb.here, climb.all), 2500);
       return;
     }
     if (selected?.kind === 'front') { sound('lockRattle', .5); toast(stairwell.locked); return; }

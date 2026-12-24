@@ -1571,8 +1571,11 @@ export class Room {
     const c = this.climb!, now = this.round.elapsed;
     c.walk = { way: c.floor === TOP ? 'down' : 'up', since: now, turned: false, under: new Set(), fetched: new Map() };
     this.closed = this.closed.filter((id) => id !== FRONT_OPEN);
+    let n = this.living().length;
     for (const s of this.sessions.values()) {
-      if (!s.character || s.ghost || !onStairs(s.pose)) continue;
+      if (!s.character || s.ghost) continue;
+      // A phone that dropped inside the flat: they wait on the landing, not behind the shut door.
+      if (!onStairs(s.pose)) this.settle(s, n++);
       c.walk.under.add(s);
       s.valve = s.exiting = undefined;
       // Out of the doorway.
@@ -1628,6 +1631,11 @@ export class Room {
       let n = living.length;
       for (const s of this.sessions.values()) if (s.character && !living.includes(s)) this.settle(s, n++);
       c.walk = undefined;
+      // What a phone that dropped let fall on the steps lies up here: nobody gets back to it.
+      const spot = (c.floor === TOP ? stairPoints.arriveTop : stairPoints.arrive)[0];
+      for (const it of [...this.red.thermostat === 'floor' && this.red.at ? [this.red.at] : [], ...this.items.things.filter((t) => !t.in)]) {
+        if (onStairs(it) && it.x > WELL.x - RADIUS) { it.x = spot.x; it.z = spot.z; }
+      }
     }
     c.since = now;
     if (c.floor === HOME) this.closed = [...this.closed.filter((id) => id !== FRONT_OPEN), FRONT_OPEN];
