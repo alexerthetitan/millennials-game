@@ -1,8 +1,8 @@
 import type { UseKind } from '../protocol.ts';
-import { HEAT, HIDE, LECTURE, LURE, REDROOM, ROUND, STAIRS } from '../constants.ts';
+import { EYE_HEIGHT, HEAT, HIDE, ITEMS, LECTURE, LURE, REDROOM, ROUND, SEBI_TV, STAIRS } from '../constants.ts';
 import { ANOMALIES, TOP, VISITORS } from './stairs.ts';
 import { LIFT, LIFT_SCENE, talkPoint } from '../adita/story.ts';
-import { BALCONY, CLOTHES_FROM, DOOR_ROOMS, doors, FRONT_OPEN, NO_BALCONY, NO_DOORS, fromRed, frontDoor, landingWalls, onStairs, stairPoints, furniture, heaters, inRed, landmarks, mounts, RED, roomAt, rooms, taps, toRed, walls, windows,
+import { BALCONY, CLOTHES_FROM, DOOR_ROOMS, doors, FRONT_OPEN, NO_BALCONY, NO_DOORS, fromRed, frontDoor, landingWalls, onStairs, stairPoints, furniture, heaters, inRed, landmarks, mounts, RED, roomAt, rooms, SEBI_SCREEN, taps, toRed, walls, windows,
   type Point, type Rect, type RoomId } from './apartment.ts';
 import { inSweep, openLeaves } from './swing.ts';
 import { clues, redPoints, redSpots } from './red.ts';
@@ -202,6 +202,10 @@ export interface Scene {
   /** M-032: the climb, from the front door opening until the thermostat hangs at home. */
   stairs?: Pick<StairsView, 'floor' | 'gate'> & Partial<Pick<StairsView, 'odd' | 'shut' | 'done' | 'adita' | 'puzzle' | 'lift'>>;
   selected?: string;
+  /** M-091: how far up the phone looks (radians); without it the resting tilt. */
+  pitch?: number;
+  /** M-091: Sebi is after this player. */
+  chased?: boolean;
 }
 
 /** The thermostat's wall mount in `room` is within reach from pos (same room, no wall in between). */
@@ -245,6 +249,8 @@ export function fixturesInReach(pos: Point) {
 }
 // The kitchen's window is behind the table and the corner bench: 1.75 m from the nearest free floor.
 const WINDOW_REACH = 2.3;
+/** Sebi's dresser, under his TV. */
+const dresser = furniture.find((piece) => piece.id === CLOTHES_FROM)!;
 
 /** The open window of this room within reach (furniture stands under most windows, so the reach is generous). */
 export function windowInReach(pos: Point, open: readonly string[] = []) {
@@ -307,7 +313,41 @@ export function rank(pos: Point, yaw: number, x: number, z: number, handicap = 0
   const forward = -dx * Math.sin(yaw) - dz * Math.cos(yaw);
   if (forward < distance * Math.cos(cone)) return undefined;
   const angle = distance > 1e-6 ? Math.acos(Math.min(1, forward / distance)) : 0;
-  return { distance, score: angle + PER_METRE * distance + handicap };
+  return { distance, off: angle, score: angle + PER_METRE * distance + handicap };
+}
+
+// M-091: a dot marks the middle of the picture, and looking up or down counts too: from the resting tilt, where only the
+// direction counts (most thumbs never tilt), up to TILT.full beyond it, where the height counts like the direction.
+const TILT = { rest: -.13, full: .35 };
+/** From the floor: the lowest and the highest point of a target. */
+export type Band = readonly [low: number, high: number];
+const heightOff = (distance: number, pitch: number, [low, high]: Band) =>
+  Math.max(0, Math.atan2(low - EYE_HEIGHT, distance) - pitch, pitch - Math.atan2(high - EYE_HEIGHT, distance));
+/** `ranked` with the tilt of the phone counted in. `aside`: how far off the middle of the picture it is, all in all. */
+export function tilted(ranked: { distance: number; off: number; score: number }, pitch = TILT.rest, band?: Band) {
+  const up = band ? heightOff(ranked.distance, pitch, band) : 0;
+  const counted = up * Math.min(1, Math.abs(pitch - TILT.rest) / TILT.full);
+  return { ...ranked, aside: Math.hypot(ranked.off, up), score: ranked.score + Math.hypot(ranked.off, counted) - ranked.off };
+}
+
+export interface Target { kind: UseKind; id: string; distance: number; score: number; off?: number; aside?: number; /** Only to be read. */ idle?: boolean }
+/** M-091: small things, which lose to a door beside them by its size alone. */
+const SMALL: ReadonlySet<UseKind> = new Set(['light', 'pick', 'page', 'thermostat', 'take', 'hang']);
+/** `within`: this near to the middle a small thing goes before a door, unless the door is the one looked at: `times` nearer to the
+ *  middle. (Measured over all rooms, logs/m091/measure.ts.) `sure`: with the dot on the small thing itself, always. */
+const SMALL_FIRST = { within: 25 * Math.PI / 180, times: 3, sure: 8 * Math.PI / 180 };
+/** Best first. With an item in the hand a door still goes before its switch or the thermostat, or USE would throw the item; with Sebi after them
+ *  nothing small gets in the way of a door. */
+export function bestFirst(all: Target[], { selected: picked, chased }: Pick<Scene, 'selected' | 'chased'>): Target[] {
+  const inFront = chased ? [] : all.filter((t) => t.kind === 'door' || t.kind === 'red');
+  for (const small of inFront.length ? all : []) {
+    // The thermostat that only says that it works is nothing to use.
+    if (!SMALL.has(small.kind) || small.idle || picked && (small.kind === 'light' || small.kind === 'thermostat') || small.off === undefined || small.off > SMALL_FIRST.within) continue;
+    for (const door of inFront) {
+      if (small.off < SMALL_FIRST.times * (door.off ?? 0) || (small.aside ?? Infinity) < SMALL_FIRST.sure) small.score = Math.min(small.score, door.score - 1e-6);
+    }
+  }
+  return all.sort((a, b) => a.score - b.score);
 }
 
 /** M-038: the player a phone outlines: the best one within a step, in front, on this side of the walls. Nothing can be
@@ -325,16 +365,21 @@ export function personInView<P extends Point>(pos: Point, yaw: number, people: r
   return best;
 }
 
+/** The heights of what hangs in the same place everywhere. */
+const SWITCH_BAND: Band = [1.16, 1.24], ON_WALL: Band = [1.3, 1.53], DOOR_BAND: Band = [0, 2.05], RADIATOR_BAND: Band = [.1, .8];
+/** M-092: Sebi's TV on his dresser. */
+const TV_BAND: Band = [.87, 1.6];
+
 // The USE target: the nearest usable object in front of the character, within reach and on this side of the
-// walls, ranked by how straight ahead it is, then by distance. No reticle and no pitch: looking up or
-// down never changes it (M-019).
+// walls, ranked by how straight ahead it is, then by distance. The tilt (M-091) only changes the order, never what is in
+// the list: the server takes any target of it that the phone names.
 export function targetInView(pos: Point, yaw: number, scene: Scene = {}) {
   return targetsInView(pos, yaw, scene)[0];
 }
 
 /** Every usable object in front, best first (see targetInView). */
 export function targetsInView(pos: Point, yaw: number, scene: Scene = {}) {
-  const candidates: { kind: UseKind; id: string; distance: number; score: number }[] = [];
+  const candidates: Target[] = [];
   if (scene.carrying === 'clothes') return [{ kind: 'drop' as UseKind, id: 'clothes', distance: 0, score: 0 }];
   const place = scene.red?.thermostat ?? 'wall';
   if (inRed(pos)) {
@@ -384,17 +429,17 @@ export function targetsInView(pos: Point, yaw: number, scene: Scene = {}) {
   const statBox = mounts[stat.room as RoomId]?.box;
   // M-030 step 3: on and untaped it is still a target (a read-only label, ranked behind anything usable next to it, Sebi's "talk" (.6) too).
   if (mounted && statBox && mountInReach(pos, stat.room)) {
-    consider('thermostat', stat.room, statBox.x + statBox.w / 2, statBox.z + statBox.d / 2, !stat.on || stat.tape ? 0 : .7);
+    consider('thermostat', stat.room, statBox.x + statBox.w / 2, statBox.z + statBox.d / 2, !stat.on || stat.tape ? 0 : .7, undefined, ON_WALL, stat.on && !stat.tape);
   }
   const mount = near.thermostat && scene.carrying === 'thermostat' && (!stairs || stairs.floor > TOP) ? 'hang' : undefined;
   // M-051: on floor 23 it hangs on Sebi's wall (it does not come off before the last wrong thing is gone).
   if (place === 'hidden' && stairs?.floor === TOP && near.thermostat && !scene.carrying) consider('take', 'thermostat', thermostat.x + thermostat.w / 2, thermostat.z + thermostat.d / 2);
-  function consider(kind: UseKind, id: string, x: number, z: number, handicap = 0, cone = Math.PI * .29) {
+  function consider(kind: UseKind, id: string, x: number, z: number, handicap = 0, cone = Math.PI * .29, band?: Band, idle = false) {
     if (id !== BALCONY && pastBalcony(pos, { x, z }, scene.closed)) return;
     const ranked = rank(pos, yaw, x, z, handicap, cone);
-    if (ranked) candidates.push({ kind, id, ...ranked });
+    if (ranked) candidates.push({ kind, id, ...tilted(ranked, scene.pitch, band), ...(idle ? { idle } : {}) });
   }
-  if (mount) consider(mount, 'sebi', thermostat.x + thermostat.w / 2, thermostat.z + thermostat.d / 2);
+  if (mount) consider(mount, 'sebi', thermostat.x + thermostat.w / 2, thermostat.z + thermostat.d / 2, 0, undefined, ON_WALL);
   // Every door in reach, not only the nearest: a nearer door off to the side must not hide the one ahead.
   for (const door of doorsInReach(pos)) {
     // In the horror act Andrei's door is the red door: it does not open, it takes you through.
@@ -403,17 +448,23 @@ export function targetsInView(pos: Point, yaw: number, scene: Scene = {}) {
     if (red && (!!stairs?.floor || roomAt(pos) !== 'hall' || place === 'wall' || place === 'sebi')) continue;
     // M-051: once open, floor 1's bathroom stays open: nothing to do there.
     if (door.id === 'bath' && stairs?.puzzle?.kind === 'rainbow' && stairs.puzzle.open) continue;
-    consider(red ? 'red' : 'door', door.id, door.box.x + door.box.w / 2, door.box.z + door.box.d / 2);
+    consider(red ? 'red' : 'door', door.id, door.box.x + door.box.w / 2, door.box.z + door.box.d / 2, 0, undefined, DOOR_BAND);
   }
-  if (near.light) {
+  // M-091: from the flip the power is out: a switch does nothing (the server's rule too).
+  if (near.light && (scene.act ?? 1) < 3) {
     const point = rooms.find((room) => room.id === near.light)!.switch;
-    consider('light', near.light, point.x, point.z);
+    consider('light', near.light, point.x, point.z, 0, undefined, SWITCH_BAND);
   }
   for (const piece of fixturesInReach(pos)) {
     const b = piece.box;
     // M-080: the tub is two things: the taps at one end, the curtain at the other.
     const at = piece === tub ? onTub(AIM.tap) : { x: clamp(pos.x, b.x, b.x + b.w), z: clamp(pos.z, b.z, b.z + b.d) };
-    consider(piece.id === CLOTHES_FROM ? 'clothes' : 'tap', piece.id, at.x, at.z);
+    consider(piece.id === CLOTHES_FROM ? 'clothes' : 'tap', piece.id, at.x, at.z, 0, undefined, [Math.min(.5, piece.height), piece.height + .3]);
+  }
+  // M-092: his TV, while there is power. From a step back: at the dresser itself its drawer and the clothes come first,
+  // unless the phone is tilted to the screen (M-091).
+  if ((scene.act ?? 1) < 3 && !stairs && !scene.carrying && roomAt(pos) === 'sebi' && Math.hypot(SEBI_SCREEN.x - pos.x, SEBI_SCREEN.z - pos.z) <= SEBI_TV.reach) {
+    consider('tv', 'sebi', SEBI_SCREEN.x, SEBI_SCREEN.z, distanceTo(pos, dresser.box) <= ITEMS.reach ? .35 : 0, undefined, TV_BAND);
   }
   if (scene.sebi && Math.hypot(scene.sebi.x - pos.x, scene.sebi.z - pos.z) <= LECTURE.talk && !throughWall(pos, { ...scene.sebi, w: 0, d: 0 })) {
     // Only when looking straight at him, and anything else in front wins: nobody asks for a lecture by accident
@@ -426,9 +477,9 @@ export function targetsInView(pos: Point, yaw: number, scene: Scene = {}) {
     const b = heater.box;
     // An open window wins over the radiator under it (they share the wall, so their scores tie, and a tap on a
     // radiator does nothing): the radiator steps back only then, so nothing else changes rank.
-    consider('radiator', heater.room, clamp(pos.x, b.x, b.x + b.w), clamp(pos.z, b.z, b.z + b.d), open ? .15 : 0);
+    consider('radiator', heater.room, clamp(pos.x, b.x, b.x + b.w), clamp(pos.z, b.z, b.z + b.d), open ? .15 : 0, undefined, RADIATOR_BAND);
   }
-  if (open) consider('window', open.room, clamp(pos.x, open.box.x, open.box.x + open.box.w), clamp(pos.z, open.box.z, open.box.z + open.box.d));
+  if (open) consider('window', open.room, clamp(pos.x, open.box.x, open.box.x + open.box.w), clamp(pos.z, open.box.z, open.box.z + open.box.d), 0, undefined, [open.sill, open.top]);
   for (const spot of hideSpots) {
     const b = spot.box;
     if (!canHide(pos, spot.id)) continue;
@@ -439,7 +490,7 @@ export function targetsInView(pos: Point, yaw: number, scene: Scene = {}) {
     const at = spot.id === 'bathCurtain' ? onTub(AIM.curtain) : { x: nx + cx * inward, z: nz + cz * inward };
     // M-051: on floor 23 something is wrong at both curtains: that comes first.
     const odd = stairs?.odd?.some((o) => o === (spot.id === 'bathCurtain' ? 'tub' : spot.id === 'sebiCurtain' ? 'feet' : undefined));
-    consider('hide', spot.id, at.x, at.z, odd ? 1 : 0);
+    consider('hide', spot.id, at.x, at.z, odd ? 1 : 0, undefined, [0, 'height' in spot ? spot.height : 2]);
   }
-  return candidates.sort((a, b) => a.score - b.score);
+  return bestFirst(candidates, scene);
 }

@@ -186,6 +186,11 @@ export const LURE = {
   delayTicks: 2 * HZ, fixTicks: 4 * HZ, cooldownTicks: 30 * HZ, gapTicks: 8 * HZ, lightSight: 10, piles: 3, reach: .8,
 } as const;
 
+/** M-092, Sebi's own TV (off until a player turns it on, no power from 16 °C): he goes and watches it for `watchTicks`, turns
+ *  it off, and it does not pull him again for `restTicks`. Whoever is in his room when he gets there has `graceTicks` to
+ *  walk out. USE reaches it from `reach` metres (nearer than that the dresser under it comes first). `clips`: their seconds. */
+export const SEBI_TV = { watchTicks: 25 * HZ, restTicks: 120 * HZ, graceTicks: 5 * HZ, reach: 2, clips: [16.624, 88.541, 13.041, 14.083, 120.166] } as const;
+
 /** Caught in Sebi's room: he chases, grabs the ear and walks the player to the hallway. */
 export const EJECT = {
   chase: 2.4, grab: .7, lostTicks: 2 * HZ, rerouteTicks: HZ / 2,

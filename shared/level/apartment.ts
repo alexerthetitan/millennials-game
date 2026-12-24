@@ -287,6 +287,8 @@ export const mountPoint = (room: RoomId): Point => {
 export const taps = furniture.filter((piece) => ['bathSink', 'bathtub', 'bath2Sink', 'bath2Shower'].includes(piece.id));
 /** Sebi's clothes are taken from his dresser. */
 export const CLOTHES_FROM = 'sebiDresser';
+/** M-092: the middle of his TV's screen (tools/rooms/sebi/build.py: on that dresser). */
+export const SEBI_SCREEN = { x: 2.74, z: 4.71 } as const;
 
 // Four players stand on the green rug between the folded sofa and the coffee table, facing the TV.
 export const spawns = [650, 690, 730, 770].map((x) => ({ ...p(x, 160), yaw: Math.PI }));

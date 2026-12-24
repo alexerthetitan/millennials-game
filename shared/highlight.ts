@@ -13,13 +13,14 @@ export type OutlineState = keyof typeof OUTLINE;
 /** On/off objects show their state; everything without one (doors, items, hiding spots) is neutral.
  *  M-074: a hiding place nobody can go into now is grey. */
 export function outlineState(kind: UseKind | 'item' | 'hide', id: string,
-  state: Pick<Snapshot, 'heating' | 'dark'> & Partial<Pick<Snapshot, 'water' | 'heat' | 'players' | 'rests' | 'tick'>>): OutlineState {
+  state: Pick<Snapshot, 'heating' | 'dark'> & Partial<Pick<Snapshot, 'water' | 'heat' | 'players' | 'rests' | 'tick' | 'items'>>): OutlineState {
   // M-026: the thermostat is a target only while off or taped; a radiator only while closed.
   if (kind === 'thermostat') return state.heat?.thermostat.on && !state.heat.thermostat.tape ? 'on' : 'off';
   if (kind === 'radiator') return state.heat?.open.includes(id) ? 'on' : 'off';
   if (kind === 'light') return state.dark.includes(id as never) ? 'off' : 'on';
   // Only an open window is a target, and open is the bad state.
   if (kind === 'window') return 'off';
+  if (kind === 'tv') return state.items?.tv.sebi ? 'on' : 'off';
   if (kind === 'tap') return state.water?.includes(id) ? 'on' : 'off';
   if (kind === 'hide' && state.players && placeShut(id, state.players, state.rests, state.tick ?? 0)) return 'shut';
   return 'neutral';
