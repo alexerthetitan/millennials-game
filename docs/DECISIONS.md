@@ -807,7 +807,7 @@
 - Steps, teeth and breath get a side only while somebody is locked in or not free yet; through the door they, and his voice, lose everything
   above 620 Hz (voice 930 Hz). His distance is in the volume, as before.
 - The screech is his own K1 and the cry of U1, faster (tools/sebi/screech.sh): loudest 100 ms at -13 dBFS, between the other sounds (-20) and his
-  voice (-10), far under the scare on the stairs. With "Sperieturi: oprite" at a third of the volume and dull.
+  voice (-10), far under the scare on the stairs. In a room without scares (`noScares`) at a third of the volume and dull.
 - The TV shows one big tile, the red room's place: Baia 2 for the first 4 s and while somebody pushes, else the hall with him in it.
 - The ghost's picture in the recap is Baia 2 as its door shut.
 - M-033 B: `onCaught()` and `onGhost()` in client/hits.ts, empty, each called once from client/play.ts.
@@ -921,7 +921,7 @@
 - **The last face** (caught for good) holds the ghost screen back for about 1.35 s on that one phone. The server's round is not delayed.
 - **Under a bed it is his face, in a wardrobe the eye or the hand.** The controls fade during a face, but keep working.
 - **The hall's haze thins** while somebody is in the hall's mirror; nothing would be seen through it.
-- **The switch "Sperieturi: pornite / oprite"** is in the TV lobby next to the calm switch. Off: the build-ups and the silhouette stay, nothing hits, and Adiță and the rats keep their own rules for it (`noScares`).
+- **The scares are always on** (Xer, 2026-12-24): the lobby's switch "Sperieturi: pornite / oprite" was removed, with its message and the saved choice. Tests and sims can still make a room without them (`scares.on`, `noScares`): the build-ups and the silhouette stay, nothing hits, and Adiță and the rats keep their own rules for it.
 - **Nobody is protected from a friend's slap during a scare:** a scare is told to one screen only, so the slap's rule (`busy()`) cannot know about it.
 - **The black silhouette** (server/shades.ts, spots in shared/level/shades.ts):
   - "Two rooms away": all rooms open on the hall, so Sebi is in another room, not in the hall, not in sight, and at least 4 m away where the hall is one of the two rooms.
