@@ -584,7 +584,7 @@ export class Room {
 
   /** M-085: it worked, or it did not: they may have a word on it. */
   private worked(player: Session, moment: 'works' | 'zara' | 'fails' = 'works') {
-    if (player.character) this.chatter.note(moment, this.round.elapsed, { who: player.character, after: HZ });
+    if (player.character) this.chatter.note(moment, this.round.elapsed, { who: player.character, after: HZ, wait: moment === 'fails' ? 0 : CHATTER.waitTicks });
   }
 
   /** Runs what the player did; Sebi notices a prank only if something actually changed in front of him. */
@@ -1685,7 +1685,7 @@ export class Room {
     if (lure.kind === 'water') this.water.delete(lure.id);
     if (lure.kind === 'radiator') {
       this.open = this.open.filter((room) => room !== lure.id);
-      this.chatter.note('T2', this.round.elapsed, { near: lure, wait: CHATTER.waitTicks });
+      this.chatter.note('T2', this.round.elapsed, { near: lure, wait: CHATTER.longWaitTicks });
       this.openedAt.delete(lure.id as RoomId);
       this.blame('radiator', lure.id, this.openedBy.get(lure.id as RoomId));
     }
@@ -1953,7 +1953,7 @@ export class Room {
     if (kind === 'boiler') { if (this.round.boost()) { used(); this.sebi?.boiler(); this.worked(player); } else not(notHere.boiler); return; }
     const at = this.ahead(pose, request.yaw);
     if (kind === 'bunica') { if (!this.items.oldTv) { used(); this.items.oldTv = { ...at, since: now }; this.did(player, 'put'); } else not(notHere.bunica); return; }
-    if (kind === 'zara' || kind === 'cupon') { used(); this.items.put(kind, at, now, true); this.did(player, 'put'); this.worked(player, 'zara'); return; }
+    if (kind === 'zara' || kind === 'cupon') { used(); this.items.put(kind, at, now, true); this.did(player, 'put'); this.worked(player, player.character === 'klax' ? 'zara' : 'works'); return; }
     if (kind === 'haine') {
       used();
       this.did(player, 'put');

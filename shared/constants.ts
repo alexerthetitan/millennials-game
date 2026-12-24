@@ -123,7 +123,7 @@ export const CHATTER = { hz: HZ, ownGap: 25 * HZ, anyGap: 10 * HZ, repeats: 2,
   /** Scared: he is this close (m) after they had not seen him for this long; `sight`: how far they see him at all. */
   close: 3.5, unseenTicks: 8 * HZ, sight: 9,
   /** A line that waits for the end of Sebi's sentence waits this long; the ear pull has lasted this long first. */
-  waitTicks: 6 * HZ, earTicks: HZ,
+  waitTicks: 6 * HZ, longWaitTicks: 8 * HZ, earTicks: HZ,
   /** "Somebody nearby" (m, and within earshot). */
   near: 8,
   /** Two in one room for this long; the answer comes so many seconds after the first line. */

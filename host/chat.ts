@@ -9,8 +9,8 @@ import { playerVoice, ro } from '../shared/strings.ro.ts';
 import { feeds } from './cameras.ts';
 import { lost } from './focus.ts';
 
-/** These say where Sebi is: not while the cameras have lost him (act 3's hunt, M-026). */
-const TELLS = ['T1', 'T5'];
+/** These say where Sebi is, or are said right next to him: not while the cameras have lost him (act 3's hunt, M-026). */
+const TELLS = ['T1', 'T2', 'T3', 'T5', 'scared', 'ear'];
 
 /** The camera that shows this speaker, if any. The landing's takes the place of the red door's. */
 export function feedOf(state: Snapshot, by: Character, id: string): RoomId | undefined {

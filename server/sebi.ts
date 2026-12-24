@@ -851,10 +851,12 @@ export class Sebi {
    *  end up face to face). */
   /** He has them (M-026 lecture cap): the ear and the lecture, or, for someone he already lectured this act, a sweater
    *  on the spot (slowed 20 s) and he leaves them be for as long. */
-  private catch(player: Player, world: World, line?: string) {
+  private catch(player: Player, world: World, hiding = false) {
     if (this.cycle === 'hunt' || this.sweep) this.huntCaught = true;
     this.caught.push(player.character);
     const wrap = this.lectured.get(player.character) === world.round.act;
+    // Before a sweater only the old one: its own line follows at once, and nobody is taken to the kitchen.
+    const line = !hiding ? undefined : wrap && world.round.act < 3 ? 'L16' : this.catchLine(world, true);
     if (CATCH_SLAP.on && !this.slapless && world.round.act < 3 && !this.sweep) {
       const now = world.round.elapsed;
       this.slap = { player, tick: now, wrap, line, ticks: CATCH_SLAP.ticks };
@@ -1653,7 +1655,7 @@ export class Sebi {
       const found = world.found('red');
       if (found.length) {
         this.startChase(found[0]);
-        this.catch(found[0], world, this.catchLine(world, true));
+        this.catch(found[0], world, true);
         return;
       }
       this.path = route(this.pose, redPoints.entry);
@@ -1836,7 +1838,7 @@ export class Sebi {
     const found = world.found(check.spot);
     if (found.length) {
       this.startChase(found[0]);
-      this.catch(found[0], world, this.catchLine(world, true));
+      this.catch(found[0], world, true);
       return;
     }
     const next = check.queue.shift();

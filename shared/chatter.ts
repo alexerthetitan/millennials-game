@@ -14,6 +14,8 @@ const files = import.meta.glob('./audio/players/*/*.{ogg,m4a}', { query: '?url',
 const OPEN = 20000;
 /** Ticks into the round before the first file is fetched: the flat and Sebi's own lines go first. */
 const LATER = 10 * HZ;
+/** A file that takes longer than this (ms) comes too late: its line would lose its end. */
+const SLOW = 400;
 
 /** The lines a round with these characters can use: their own, and the exchanges of those pairs that are there. */
 export function linesFor(there: readonly Character[]) {
@@ -95,9 +97,9 @@ export function createChatter({ positional, volume }: ChatterOptions) {
   type Hears = (by: Character, id: string) => Heard;
 
   async function speak(id: string, n: number, by: Character, hears: () => Heard, where: () => Point | undefined) {
-    const buffer = await decode(id);
+    const asked = performance.now(), buffer = await decode(id);
     // Taken back or over while it loaded, or this page may not sound yet: nothing is queued for later.
-    if (!buffer || disposed || !current.has(n) || !sounding()) return;
+    if (!buffer || disposed || !current.has(n) || performance.now() - asked > SLOW || !sounding()) return;
     const at = positional ? where() : undefined;
     if (positional && !at) return;
     const one = begin(buffer, by, hears(), at);

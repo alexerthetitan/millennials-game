@@ -189,3 +189,11 @@ test('M-085: at most 12 lines of one player in a round, whatever happens to them
   for (let i = 0; i < 200; i++) { f.chatter.note(moments[i % moments.length], f.stage.now + 1, { who: 'alex' }); f.run(40 * HZ); }
   assert.ok(f.chatter.log.length <= CHATTER.most, String(f.chatter.log.length));
 });
+
+test('M-085: "it works" waits for the end of what Sebi says about it', () => {
+  const f = flat(person('alex', 'kitchen'));
+  f.run(1);
+  f.chatter.note('works', f.stage.now, { who: 'alex', after: HZ, wait: CHATTER.waitTicks });
+  assert.equal(f.run(4 * HZ, { talking: true }).length, 0);
+  assert.equal(f.run(2, { talking: false }).length, 1);
+});

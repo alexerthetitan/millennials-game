@@ -283,8 +283,11 @@ connect((socket) => {
         // M-085: one of the players has the last word, a second into the recap and not over Sebi's own.
         const { recap: end, sebi } = result, say = sebi?.say, still = say ? (say.tick - result.tick) / HZ + (lineSeconds(say.id, !!say.horror) ?? 0) : 0;
         clearTimeout(lastWord);
+        // A win film that was skipped: he does not finish.
+        if (newWin) voice.hush();
         if (end?.outro) lastWord = setTimeout(() => void chatter.say(end.outro!), Math.max(1, newEnd && !newWin ? still + .4 : 0) * 1000);
-        cancelMovie = showRecap(app, result, recorder.list(), () => showResult(0)); };
+        cancelMovie = showRecap(app, result, recorder.list(), () => { clearTimeout(lastWord); chatter.quiet(); showResult(0); });
+      };
       if (newWin) cancelMovie = celebrate(app, state, socket, recap, { photos: FACES, ending,
         // His line for the win, unless the scene or the video has said it already.
         onDrawn: (t) => { if (t < LINES_AT.L24) voice.say('L24', result); },
