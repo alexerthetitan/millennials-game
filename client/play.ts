@@ -47,6 +47,7 @@ import { createSteps } from '../shared/plush/steps.ts';
 import { FRONT_OPEN, NO_DOORS, onStairs } from '../shared/level/apartment.ts';
 import { createGrannySound } from '../shared/granny/sound.ts';
 import { createVoice } from '../shared/voice.ts';
+import { createChatter } from '../shared/chatter.ts';
 import { lateness } from '../shared/late.ts';
 import { settings, type Device } from './device.ts';
 import { createCamera, createStage, dropStage, fullRatio, takeStage } from './stage.ts';
@@ -164,6 +165,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const bunica = createGrannySound({ positional: true });
   const voice = createVoice({ positional: true, volume: 1,
     onStart: (id, horror, seconds) => world.sebi?.heard(id, horror, seconds) });
+  // M-085: the players' own voices, from where they stand.
+  const chatter = createChatter({ positional: true, volume: 1 });
   const chase = createChase();
   preload('powerCut', 'staticBurst', 'radiatorTurn', 'sebiScreech', 'bloodHit', 'heartbeat', 'omenCreak', 'omenBreath', 'omenHit', 'omenSlam');
   /** M-032b: the valve's sound while this player turns it. */
@@ -861,6 +864,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const player = state.players.find((p) => p.character === me)!;
     voice.update(omens.muted && state.sebi?.say ? { ...state, sebi: { ...state.sebi, say: undefined } } : state, { x: player.x, z: player.z, yaw }, player.held === 'lecture', !!state.lockup?.shut && player.locked === 'in' && !!state.sebi && roomAt(state.sebi) !== LOCKUP.room);
     // After the voice: it puts the listener where the player stands.
+    chatter.update(state, { ear: player, quiet: omens.muted });
     adita?.update(state, { late, ghost: !!player.ghost });
     bunica.update(state, player);
     pollOpen = ballot.update(state);
@@ -1228,6 +1232,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     blood.dispose();
     chase.dispose();
     bunica.dispose();
+    chatter.dispose();
     // On a win his last line is still said over the result screen.
     if (final) voice.finish(final); else voice.dispose();
     clearInterval(interval);

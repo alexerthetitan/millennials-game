@@ -201,7 +201,11 @@ export interface Snapshot {
   slaps?: SlapView[];
   /** M-073: only while somebody uses Marică's PC. */
   pc?: PcView;
+  /** M-085: what players are saying, each line as long as it lasts (gone before that: cut off). */
+  chats?: ChatLine[];
 }
+/** `id` in PLAYER_LINES (shared/player-lines.ts); `n` counts the round's lines, `tick`: when it began. */
+export interface ChatLine { id: string; n: number; tick: number; by: Character }
 /** M-055. `shut`: the door is locked, since `since`; `force`: how far it gives, 0 to 1; `bang`: the tick of the latest blow on it;
  *  `cut`: the walk there was cut short at this tick. */
 export interface LockupView { shut?: true; since: number; force: number; bang?: number; cut?: number }
@@ -317,6 +321,8 @@ export interface RecapView {
   /** Who became a ghost, in order (the last one ends a lost round in the same snapshot, M-028 review). */
   ghosts?: Character[];
   titles: { key: RecapTitle; character: Character; n?: number }[];
+  /** M-085: the last word (a line in PLAYER_LINES), said by the TV on the recap. */
+  outro?: string;
 }
 export interface RedState {
   thermostat: ThermostatPlace;

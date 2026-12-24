@@ -128,6 +128,8 @@ export class Scares {
   resting(now: number) { return now < this.restUntil; }
   /** Something is on, or was a moment ago: nothing else of the director's (a change of the flat, a silhouette). */
   quiet(now: number) { return !!this.build || this.resting(now); }
+  /** M-085: one is building up: nobody talks into it. */
+  get brewing() { return !!this.build; }
   /** May a real scare come at `now`, by the clocks alone? */
   ready(now: number) {
     const before = this.clock.at(-1);

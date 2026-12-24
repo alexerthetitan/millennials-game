@@ -75,7 +75,7 @@ export function liftPose(t: number) {
     other: talking ? ARGUE : since + TALK, weight: Math.min(1, .5 + since / FADE / 2, .5 + ((talking ? 2 * TALK : ARGUE) - since) / FADE / 2) };
 }
 
-/** How far his mouth opens `t` seconds into a line: 0 to .45 of the MouthOpen shape. */
+/** How far his mouth opens `t` seconds into a line: 0 to .45; model.ts makes a mouth's shape of it. */
 export function mouthAt(id: string, t: number) {
   const mouth = ADITA_SOUNDS[id as AditaSound]?.mouth ?? '';
   const i = Math.floor(t * 30), at = (n: number) => Number(mouth[n] ?? 0);

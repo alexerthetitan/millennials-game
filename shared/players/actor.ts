@@ -8,6 +8,7 @@ import { TONE } from '../level/look.ts';
 import type { Player, Snapshot } from '../protocol.ts';
 import { contactShadow, disposeShadow, shadowUnder } from '../sebi/body.ts';
 import type { PlayerRig } from './rig.ts';
+import type { Feeling } from './moods.ts';
 import type { SlapPose } from './slapping.ts';
 import { doing, isJump, stride } from './moves.ts';
 
@@ -29,6 +30,7 @@ export interface PlayerSight {
   glow: number;
   grey?: THREE.Color;
   slap?: SlapPose;
+  feeling?: Feeling;
 }
 
 export type PlayerActor = ReturnType<typeof createPlayerActor>;
@@ -84,7 +86,7 @@ export function createPlayerActor(character: Character, group: THREE.Group, caps
         back = walk.back;
         hips = walk.hips;
       } else back = false;
-      rig.update(step, { speed, turn, back, hips, doing: doing(player, state), slap: sight.slap }, now);
+      rig.update(step, { speed, turn, back, hips, doing: doing(player, state), slap: sight.slap, feeling: sight.feeling }, now);
       // Its shadow slides along (a flat disc in the group).
       const { slap } = sight, c = Math.cos(at.yaw), s = Math.sin(at.yaw);
       if (shadow && (slap?.whole || rig.hammering)) shadowUnder(shadow, body ??= rig.root.getObjectByName('Hips'));

@@ -13,7 +13,7 @@ import { startMonitor } from './monitor.ts';
 import { showRecap } from './recap.ts';
 import { createRecorder } from './recorder.ts';
 import { app, avatar, chevron, FACES } from '../shared/lobby.ts';
-import { CHARACTERS } from '../shared/constants.ts';
+import { CHARACTERS, HZ } from '../shared/constants.ts';
 import { connect } from '../shared/connection.ts';
 import { ro, safety } from '../shared/strings.ro.ts';
 import { pausePanel } from './pause.ts';
@@ -23,6 +23,9 @@ import { audio, createAmbience, createChase, play as sound, preload, standStill 
 import { chaseLevel } from '../shared/chase.ts';
 import { createGrannySound } from '../shared/granny/sound.ts';
 import { createVoice } from '../shared/voice.ts';
+import { createChatter } from '../shared/chatter.ts';
+import { lineSeconds } from '../shared/voice-lines.ts';
+import { feedOf } from './chat.ts';
 import { lateness } from '../shared/late.ts';
 import { loadingScreen, modeScreen } from './stages.ts';
 import { prefetchApartment } from '../shared/level/model.ts';
@@ -91,6 +94,9 @@ connect((socket) => {
   const bunica = createGrannySound({ positional: false });
   const voice = createVoice({ positional: false, volume: .7,
     onStart: (id, horror, seconds) => receive?.heard(id, horror, seconds) });
+  // M-085: the players' own voices, from the rooms on the wall.
+  const chatter = createChatter({ positional: false, volume: .7 });
+  let lastWord: ReturnType<typeof setTimeout> | undefined;
   // Made at page start so its resume-on-first-key listeners are in place long before the sting.
   try { audio(); } catch { /* No audio on this page. */ }
   // M-025 step 0: F2 opens the furniture editor (dev only: the production build has no editor and no save).
@@ -235,6 +241,8 @@ connect((socket) => {
       if (ending !== 'drawn') voice.hush();
     } else if (state.phase !== 'won') ending = undefined;
     if (!ending || ending === 'drawn') voice.update(state);
+    chatter.update(state, { on: (by, id) => feedOf(state, by, id) && 'clear' });
+    if (state.phase !== 'won' && state.phase !== 'lost') { clearTimeout(lastWord); chatter.quiet(); }
     if (phase === 'playing') adita?.update(state, { late });
     bunica.update(state);
     chase.set(chaseLevel(state));
@@ -271,7 +279,21 @@ connect((socket) => {
     if (state.phase === 'won' || state.phase === 'lost') {
       result = state;
       if (newEnd) recorder.end(state);
-      const recap = () => { cancelMovie = showRecap(app, result, recorder.list(), () => showResult(0)); };
+      const recap = () => {
+        // M-085: one of the players has the last word, a second into the recap and not over Sebi's own.
+        const { recap: end, sebi } = result, say = sebi?.say, still = say ? (say.tick - result.tick) / HZ + (lineSeconds(say.id, !!say.horror) ?? 0) : 0;
+        let open = false;
+        clearTimeout(lastWord);
+        // A win film that was skipped: he does not finish.
+        if (newWin) voice.hush();
+        if (end?.outro) lastWord = setTimeout(() => void chatter.say(end.outro!), Math.max(1, newEnd && !newWin ? still + .4 : 0) * 1000);
+        cancelMovie = showRecap(app, result, recorder.list(), () => {
+          // Skipped, or over. A recap with nothing to show never opened: the last word is said over the result.
+          if (open) { clearTimeout(lastWord); chatter.quiet(); }
+          showResult(0);
+        });
+        open = true;
+      };
       if (newWin) cancelMovie = celebrate(app, state, socket, recap, { photos: FACES, ending,
         // His line for the win, unless the scene or the video has said it already.
         onDrawn: (t) => { if (t < LINES_AT.L24) voice.say('L24', result); },
