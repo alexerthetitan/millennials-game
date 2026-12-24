@@ -301,7 +301,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   let stairs: ReturnType<typeof createStairwell> | undefined;
   let propRoom: RoomId | undefined;
   // Phones: the bathroom mirrors really reflect (each only while the eye is in its bathroom).
-  const mirrors: { room: RoomId; glass: THREE.Mesh; /** WebGL only. */ target?: THREE.WebGLRenderTarget; free(): void }[] = [];
+  const mirrors: { room: RoomId; glass: THREE.Mesh; ends: [THREE.Vector3, THREE.Vector3]; /** WebGL only. */ target?: THREE.WebGLRenderTarget; free(): void }[] = [];
   let eyeRoom: RoomId | undefined;
   let self: THREE.Object3D | undefined;
   /** Where this phone's own player stands and looks right now (predicted, not the snapshot). */
@@ -430,7 +430,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
         glass.position[alongX ? 'x' : 'z'] += inward * .012;
         glass.rotation.y = alongX ? inward * Math.PI / 2 : inward > 0 ? 0 : Math.PI;
         glass.visible = false;
-        mirrors.push({ room, glass, target, free });
+        const end = (s: number) => centre.clone().setComponent(alongX ? 2 : 0, centre.getComponent(alongX ? 2 : 0) + s * w / 2);
+        mirrors.push({ room, glass, ends: [end(-1), end(1)], target, free });
         scene.add(glass);
       }
     }
@@ -762,8 +763,9 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     const curtain = nook && CURTAINS[nook.id] ? spotRoom.get(nook.id) : undefined;
     covers?.show(nook, cover, horror ? .35 : curtain && darkRooms.includes(curtain) ? .45 : 1, more.shut);
     if (cover && nook?.id === 'bathCurtain') {
-      const at = npc.group.position, sebi = last?.sebi, head = sebiModel?.headPoint(headAt);
-      covers?.beyond(sebi && !sebi.away && !sebi.ceiling && npcRoom === 'bath' ? { x: at.x, z: at.z, tall: (head ? headAt.y : 1.62) + .19 } : undefined, fromNook(nook, nook.side, nook.out), nook.turn);
+      // Under his head, wherever he bends it.
+      const sebi = last?.sebi, at = sebiModel?.headPoint(headAt) ?? headAt.copy(npc.group.position).setY(1.62);
+      covers?.beyond(sebi && !sebi.away && !sebi.ceiling && npcRoom === 'bath' ? { x: at.x, z: at.z, tall: at.y + .19 } : undefined, fromNook(nook, nook.side, nook.out), nook.turn);
     }
   }
   /** Phones: the red room is only drawn for an eye that is inside it. */
@@ -777,7 +779,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     lamp.caster(npc.group, npcRoom === eyeRoom);
     piles.forEach((pile, i) => lamp.caster(pile, pileRooms[i] === eyeRoom));
     if (red) lamp.caster(red.thermostat, propRoom === eyeRoom);
-    for (const { room, glass } of mirrors) glass.visible = room === eyeRoom && !onStairs(eye);
+    // M-080: behind the cloths around the eye nobody sees one, and it draws the whole scene again.
+    for (const { room, glass, ends } of mirrors) glass.visible = room === eyeRoom && !onStairs(eye) && !covers?.hides(eye, ...ends);
     fogFor(eyeRoom, inRed(eye));
   }
   /** M-031: load Sebi's final model into his group (the world keeps the capsule until it is in, or if it fails). */

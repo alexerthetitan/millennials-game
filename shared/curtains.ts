@@ -16,7 +16,7 @@ interface Sheet { geometry: THREE.BufferGeometry; rest: Float32Array; full: Floa
 interface Curtain { id: string; sheets: Sheet[]; meshes: THREE.Mesh[]; v: number; drawn: number; who?: string; from: number; since: number; mode: keyof typeof PULL }
 
 /** How far the balcony curtain stands out at height `y`, `t` −1…1 across it: the rod holds it, the hem swings a little. */
-export const bulge = (y: number, t: number) => BULGE * smooth(y, 2.2, 1.55) * (.45 + .55 * smooth(y, 0, .9)) * (1 - .6 * Math.min(1, Math.abs(t)) ** 2.5);
+export const bulge = (y: number, t: number) => BULGE * (1 - smooth(y, 1.55, 2.2)) * (.45 + .55 * smooth(y, 0, .9)) * (1 - .6 * Math.min(1, Math.abs(t)) ** 2.5);
 
 /** Floats: the file's own numbers are packed. */
 function floats(from: THREE.BufferAttribute | THREE.InterleavedBufferAttribute) {

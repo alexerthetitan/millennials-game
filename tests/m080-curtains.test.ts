@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
+import { route } from '../server/navigation.ts';
 import { Room } from '../server/room.ts';
 import { CHECK, HIDE } from '../shared/constants.ts';
 import { createCurtains } from '../shared/curtains.ts';
@@ -111,6 +112,18 @@ test('a tub moved with F2 takes its hiding place along; a tub taken away has non
   assert.ok(hideSpots.some((s) => s.id === 'bathCurtain'));
 });
 
+test('a turned tub that cuts the floor before the gap off: he still walks up to it', () => {
+  const tub = furniture.find((p) => p.id === 'bathtub')!.box, was = { x: tub.x + tub.w / 2, z: tub.z + tub.d / 2 };
+  try {
+    useLayout({ pieces: [{ id: 'bathtub', x: 5.16 + tub.d / 2, z: 1.21 + tub.w / 2, rot: 90, from: was }] } as never);
+    const sebi = (round().room as unknown as { sebi: { pose: Point; path: Point[]; walkToSpot(c: object): void } }).sebi;
+    Object.assign(sebi.pose, landmarks.patrol.hall);
+    assert.equal(route(sebi.pose, checkSpot('bathCurtain', sebi.pose)).length, 0);
+    sebi.walkToSpot({ spot: 'bathCurtain', ticks: 0, queue: [] });
+    assert.ok(sebi.path.length > 0);
+  } finally { useLayout(null); }
+});
+
 // Step 2: the curtains on every screen.
 const flat = () => {
   const root = new THREE.Group(), tub = new THREE.Group(), box = (name: string, w: number, h: number, d: number, x: number, y: number, z: number, parent: THREE.Object3D) => {
@@ -140,6 +153,9 @@ test('draws the shower curtain from its east edge, pushes the other out, and put
   curtains.update(state('sebiCurtain'), 2000);
   near(width(bath, 'x').size, .7);
   assert.ok(width(sebi, 'x').max > .2);
+  // At the body, not up at the rod.
+  const p = sebi.geometry.getAttribute('position'), at = (y: number) => Math.max(...Array.from({ length: p.count }, (_, i) => i).filter((i) => Math.abs(p.getY(i) - y) < .01).map((i) => p.getX(i)));
+  assert.ok(at(0) > .2 && at(1.15) < .06, `${at(0)} at the body, ${at(1.15)} at the rod`);
   // Found: torn back at once.
   curtains.update(state(undefined, 'ear'), 2050);
   curtains.update(state(undefined, 'ear'), 2200);

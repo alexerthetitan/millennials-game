@@ -64,6 +64,11 @@ export const toNook = (n: Pick<Nook, 'x' | 'z' | 'turn'>, at: Point) => {
 
 /** Metres from the eye to where Sebi stands at his check, where he has to be straight before it to be in the gap (M-080). */
 const BEFORE: Readonly<Record<string, number>> = { bathCurtain: .73, sebiCurtain: .7, gamingWardrobe: .55, builtInWardrobe: .55 };
+/** The gap he looks into there: not always the middle of the piece. */
+export function gapSpot(id: string): Point | undefined {
+  const nook = BEFORE[id] ? nookOf(id) : undefined;
+  return nook && fromNook(nook, nook.side, nook.out);
+}
 /** Where he looks into a hiding place from: before its gap, or at the nearest free floor (`standSpot`) as at every other place. Which
  *  place he goes to, and when, does not depend on it. */
 export function checkSpot(id: string, from: Point): Point {

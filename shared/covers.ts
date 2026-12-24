@@ -2,7 +2,7 @@
 // boards and the edge of a bed. Plain unlit meshes, compiled with the rest (world.ts prepare()). M-080: the shower curtain and Sebi's
 // balcony curtain from behind, and Sebi's shape on the thin one.
 import * as THREE from 'three';
-import type { Nook } from './level/hiding.ts';
+import { toNook, type Nook } from './level/hiding.ts';
 import { eyesKit } from './level/eyes.ts';
 import { canvas } from './redroom.ts';
 
@@ -115,6 +115,8 @@ export interface Covers {
   show(nook: Nook | undefined, on: number, dim: number, shut?: boolean): void;
   /** Sebi in the bathroom, for his shape on the shower curtain: his feet, the top of his head, the eye. */
   beyond(sebi: { x: number; z: number; tall: number } | undefined, eye: { x: number; z: number }, turn: number): void;
+  /** Nothing of what stands between `a` and `b` shows through the gap: a mirror there need not be drawn. */
+  hides(eye: { x: number; z: number }, a: { x: number; z: number }, b: { x: number; z: number }): boolean;
   prepare(): void;
 }
 
@@ -147,9 +149,11 @@ export function createCovers(): Covers {
   roof.add(boards, edge);
   group.add(coats.group, purple.group, bath.group, velvet.group, roof);
   const materials = [...new Set(group.children.flatMap((g) => g.children).map((m) => (m as THREE.Mesh).material as THREE.MeshBasicMaterial))], own = materials.map((m) => m.color.clone());
+  let closed: { x: number; z: number; turn: number; half: number } | undefined;
   return {
     group,
     show(nook, on, dim, shut = false) {
+      closed = undefined;
       const drape = nook?.kind !== 'cloth' ? undefined : drapes[nook.id] ?? coats;
       for (const one of [coats, purple, bath, velvet]) one.group.visible = drape === one && on > 0;
       roof.visible = nook?.kind === 'under' && on > 0;
@@ -158,12 +162,25 @@ export function createCovers(): Covers {
       const at = drape?.group ?? roof, out = nook.kind === 'under' ? nook.out + .14 : nook.out + nook.gap;
       at.position.set(nook.x + nook.side * Math.cos(nook.turn) + out * Math.sin(nook.turn), drape ? 1.15 : 0, nook.z - nook.side * Math.sin(nook.turn) + out * Math.cos(nook.turn));
       at.rotation.y = nook.turn;
-      drape?.part(shut ? 0 : PARTED + ((drape === bath || drape === velvet ? CURTAIN_GAP : GAP) - PARTED) * on);
+      const half = shut ? 0 : PARTED + ((drape === bath || drape === velvet ? CURTAIN_GAP : GAP) - PARTED) * on;
+      drape?.part(half);
+      // Their edges swing by 1 or 2 cm.
+      if (drape) closed = { x: at.position.x, z: at.position.z, turn: nook.turn, half: half + .025 };
+    },
+    hides(eye, a, b) {
+      if (!closed) return false;
+      const from = toNook(closed, eye), half = closed.half;
+      if (from.out > -.02) return false;
+      const sides = [a, b].map((p) => {
+        const to = toNook(closed!, p);
+        return to.out <= 0 ? Math.sign(to.side) * Infinity : from.side + (to.side - from.side) * -from.out / (to.out - from.out);
+      });
+      return sides.every((s) => s < -half) || sides.every((s) => s > half);
     },
     beyond(sebi, eye, turn) {
       shape.way.set(Math.sin(turn), Math.cos(turn));
       const far = sebi ? (sebi.x - eye.x) * shape.way.x + (sebi.z - eye.z) * shape.way.y : 0;
-      shape.strength = sebi && far > .2 ? .8 * (1 - THREE.MathUtils.smoothstep(far, .9, 2.3)) : 0;
+      shape.strength = sebi ? .8 * THREE.MathUtils.smoothstep(far, .1, .18) * (1 - THREE.MathUtils.smoothstep(far, .9, 2.3)) : 0;
       shape.soft = .03 + .06 * Math.max(0, far - .5);
       if (sebi) shape.him.set(sebi.x, sebi.tall, sebi.z);
       bath.thin?.set();

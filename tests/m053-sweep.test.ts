@@ -85,9 +85,10 @@ test('quiet, 10 s of warning, a sweep of 40 s at most, out, 60 s of quiet: again
     }
     lists.push('');
   }
+  // M-080: a check in the bathroom too, and a few steps more to stand before the gap: 1.5 s more a sweep (mean of 12 runs: 30.7, was 29.2).
   const mean = lengths.reduce((a, b) => a + b) / lengths.length;
   if (process.env.SHOW) console.log(lengths.map((l) => l.toFixed(0)).join(' '), 'mean', mean.toFixed(1), lists.join(' | '));
-  assert.ok(mean > 18 && mean < 32, `mean sweep ${mean.toFixed(1)} s`);
+  assert.ok(mean > 18 && mean < 34, `mean sweep ${mean.toFixed(1)} s`);
 });
 
 test('alone: later the first time, and 80 s of quiet', () => {
