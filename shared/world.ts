@@ -24,6 +24,7 @@ import { createProps } from './props.ts';
 import { createPile, HEAP_DIM } from './clothes/pile.ts';
 import { loadClothes } from './clothes/models.ts';
 import { createTvs } from './tvs.ts';
+import { createPc } from './pc.ts';
 import { createSebiActor, type SebiActor } from './sebi/actor.ts';
 import { createPlayerActor, LIFT, type PlayerActor } from './players/actor.ts';
 import { createCatchClips, createSlapClips } from './players/slaps.ts';
@@ -331,6 +332,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   // M-027 step 6: the TVs in the flat play a muted loop while on and in view.
   const tvs = createTvs(security);
   scene.add(tvs.group);
+  const pc = createPc();
   /** M-073: a chair under the table comes out with who sits on it, as fast as they get there. */
   const pulls = new Map<string, number>();
   let pulledAt = 0;
@@ -419,6 +421,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       }
     }
     tvs.attach(loaded.root);
+    pc.attach(loaded.root);
     // The water falls from the model's own tap or shower head, where it has one.
     for (const [id, { mesh }] of streams) {
       const node = STREAMS[id].node && loaded.root.getObjectByName(STREAMS[id].node!);
@@ -477,6 +480,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     heat.update(state, roundNow());
     props.update(state, roundNow(), me ? state.players.find((p) => p.character === me) : undefined, aim);
     tvs.update(state, horror);
+    pc.update(state);
     const alive = me && !security && !spectator ? eyePose ?? state.players.find((p) => p.character === me) : undefined;
     stairs?.update(state, roundNow(), alive);
     drunkUpdate(state);
@@ -607,6 +611,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     for (const stream of streams.values()) stream.mesh.visible = true;
     // M-027: the TV screens and every furniture prop (open insides, leaves, lids, boards, puddle, tags, icons).
     tvs.prepare();
+    pc.prepare();
     props.group.traverse((o) => { o.visible = true; });
     // M-043: with the real and the wrong look of every object.
     if (red) { red.holder.traverse((node) => { node.visible = true; }); red.thermostat.visible = true; }
@@ -938,6 +943,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     props.dispose();
     for (const heap of heaps) heap.dispose();
     tvs.dispose();
+    pc.dispose();
     red?.dispose();
     stairs?.dispose();
     for (const { free } of mirrors) free();
