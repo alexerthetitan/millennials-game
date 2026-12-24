@@ -118,13 +118,7 @@ body.in-game {
 @media (prefers-reduced-motion: reduce) { .confetti i { animation-play-state: paused } }
 /* M-055: the walk to Baia 2 cut short: nothing for a moment. */
 #cut { position: absolute; inset: 0; z-index: 19; background: #000; pointer-events: none }
-#caught { position: absolute; z-index: 6; left: 50%; top: 22%; transform: translateX(-50%) rotate(-2deg); display: grid; gap: .2em; text-align: center;
-  background: #ff3c6e; color: #fff8e6; border: 3px solid #162435; border-radius: 1em; padding: .6em 1.2em; box-shadow: 0 .3em 0 #162435; pointer-events: none; animation: tug .5s ease-in-out infinite alternate }
-#caught[hidden] { display: none }
-#caught strong { font-size: 1.25em }
 .play.held #stick, .play.held #use { opacity: .35 }
-@keyframes tug { to { transform: translateX(-50%) rotate(2deg) } }
-@media (prefers-reduced-motion: reduce) { #caught { animation: none } }
 #lecture { position: absolute; inset: 0; z-index: 8; display: grid; place-items: center; padding: max(.6em, env(safe-area-inset-top)) max(1em, env(safe-area-inset-right)) max(.6em, env(safe-area-inset-bottom)) max(1em, env(safe-area-inset-left));
   background: #101a2ccc; color: #fff8e6 }
 #lecture[hidden] { display: none }
@@ -151,7 +145,7 @@ body.in-game {
 /* A dark layer, not a CSS filter on the WebGL canvas: a filtered full-screen canvas is costly on iPhones. */
 .play::before { content: ''; position: absolute; inset: 0; background: #050a12; opacity: 0; pointer-events: none }
 /* M-033 B: the scares. The picture narrows on his silent walk. */
-.play.omen-on :is(#caught, #hiding, #bag, #use, #stick, #tip, #quest, #carry, #sweater, .temperature, .location, .helpbutton) { opacity: .06 }
+.play.omen-on :is(#hiding, #bag, #use, #stick, #tip, #quest, #carry, #sweater, .temperature, .location, .helpbutton) { opacity: .06 }
 #omen, #omen i { position: absolute; inset: 0; pointer-events: none }
 #omen i { opacity: 0 }
 #omen .narrow { background: radial-gradient(ellipse 58% 74% at 50% 48%, transparent 30%, #000 100%); transition: opacity 1.6s }

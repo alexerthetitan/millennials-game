@@ -127,7 +127,6 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       <label><input type="checkbox"> ${keyboard.invert}</label>
       <button class="resume">${keyboard.resume}</button><small>${keyboard.note}</small></div>
     <div id="ice" role="status" hidden></div>
-    <div id="caught" role="alert" hidden><strong>${caught.ear}</strong><span>${caught.earDetail}</span></div>
     <div id="cut" hidden></div>
     <div id="ghost" role="status" hidden><strong>${caught.ghost}</strong><span>${caught.ghostDetail}</span></div>
     <div id="spirit" hidden>
@@ -141,7 +140,6 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const label = root.querySelector('.location .room')!;
   const use = root.querySelector<HTMLButtonElement>('#use')!;
   const reading = root.querySelector('.temperature b')!;
-  const notice = root.querySelector<HTMLElement>('#caught')!;
   const sermon = lectureScreen(root, socket);
   // Laptop: when the lecture sheet came up (the letter keys wait a moment, A is also "walk left").
   let sheetAt = 0, sheetOpen = false;
@@ -883,12 +881,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (state.sebi?.cycle?.phase === 'signs' && !ghost) hint(state.calm ? 'dim' : 'flicker');
     chase.set(chaseLevel(state, me));
     heldBy = player.held;
-    if (held !== !!player.held || notice.hidden === (player.held === 'ear')) {
-      held = !!player.held;
-      notice.hidden = player.held !== 'ear';
-      notice.querySelector('span')!.textContent = state.act === 3 ? caught.earHorror : caught.earDetail;
-      root.classList.toggle('held', held);
-    }
+    if (held !== !!player.held) root.classList.toggle('held', held = !!player.held);
     if (hidden !== player.hidden) {
       hidden = player.hidden;
       shelter.hidden = !hidden;
