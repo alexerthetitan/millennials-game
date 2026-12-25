@@ -961,7 +961,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     },
   });
   /** M-115a: the film camera and its bar; the whole page is the button. */
-  const moment = createMomentBar(root, { words: { hammer: controls.pull }, ...(desktop ? { key: 'E' } : {}), tap() { if (online) { socket.emit('tap'); navigator.vibrate?.(12); } return online; } });
+  const moment = createMomentBar(root, { words: { hammer: controls.pull, door: controls.push }, ...(desktop ? { key: 'E' } : {}), tap() { if (online) { socket.emit('tap'); navigator.vibrate?.(12); } return online; } });
   /** M-128: the choices and presses of a chase: this page's when its player is the one chased. */
   const choices = createChaseBar(root, chaseWords, { keys: desktop, send(what) { if (online) { socket.emit('chase', what); if (what.hold !== false) navigator.vibrate?.(12); } return online; } });
   const interval = setInterval(send, TICK_MS);
