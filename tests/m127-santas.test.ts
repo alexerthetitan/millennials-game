@@ -63,6 +63,20 @@ test('the flight down is walked to the door, half a floor below, and not on to t
   assert.equal(targetsInView({ ...g.seat('rada').pose, z: STREET.z }, EAST, { stairs: g.view() } as never)[0]?.kind, 'entrance');
 });
 
+test('a phone that dropped at the door and comes back during the walk up is on the landing, and turns nothing over', () => {
+  const g = start(['alex', 'rada']);
+  g.put('alex', 9.7, 11.37);
+  g.put('rada', STREET.x - .4, STREET.z);
+  g.run(1);
+  g.room.disconnect(g.socket('rada'));
+  for (let i = 0; i < 60 && !g.view().walk; i++) g.walk('alex', 11, 11.37, 1);
+  assert.ok(g.view().walk);
+  assert.ok(g.seat('rada').pose.x < WELL.x, 'on the landing');
+  g.room.join('back', 'SANTAS'); g.room.pick('back', 'rada');
+  g.run(5);
+  assert.deepEqual([g.view().floor, !!g.view().walk?.turned], [0, false]);
+});
+
 test('the way up waits for whoever is down there', () => {
   const g = start();
   CHARACTERS.forEach((c, i) => g.put(c, 8.2 + i * .45, 12.6));
@@ -101,6 +115,16 @@ test('USE plays it for all: the one at the door is in it, nothing moves, the clo
   assert.equal(t.round.extra - t.round.elapsed, left);
   g.run(1);
   assert.ok(g.view().gate, 'the way up is free');
+});
+
+test('a door still swinging takes nobody off the landing', () => {
+  const g = start(['alex', 'rada']);
+  const t = g.t as unknown as { swinging: { id: string; left: number; to: Map<unknown, unknown> }[] };
+  g.put('rada', 8.6, 11.9);
+  t.swinging = [{ id: 'livingDoor', left: 5, to: new Map([[g.seat('rada'), { x: 8, z: 3.8 }]]) }];
+  g.open('alex');
+  assert.ok(g.view().santas);
+  assert.equal(t.swinging[0]?.to.size ?? 0, 0);
 });
 
 test('once per game: afterwards the flight down is shut and the door is nothing', () => {

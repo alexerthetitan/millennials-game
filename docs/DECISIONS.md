@@ -1219,3 +1219,13 @@ Part 0, before the checkpoints themselves: skipping, and the losing scene's word
 - **The losing scene is whole every time** (22 s); before, only its last 5 s came from the second loss on. The three endings still change.
 - **"Încearcă din nou"** is a new title picture in the logo's lettering (Knewave, SIL Open Font License), in the scene and in all its films. The players' `loss-low` and `loss-over` are whole films now.
 - The TV's spare film of the win had "Enter: sari peste" in its picture: painted over with the same corner without it.
+
+## M-127 (2026-12-25): the film of the Santas at the building's door
+- **The game had no building door.** It is now half a floor under the flat, down the flight that was already drawn there; a grating shuts the cellar's steps. A whole entrance hall was not built.
+- **The flight down is free only on floor 0, until the film has been on.** The way up waits for whoever is down there. Before the film the door shows the night and snow, no Santas, no sound: nothing gives it away. So the shout "Aho, aho" of the vault's task note is left out.
+- **Nobody has to open it**: who goes straight up never sees the film in that game.
+- **Everybody stands on the landing afterwards**, facing the flight up; what lay on the steps down lies there too. The round's clock gets the film's time back. Sebi comes 20 s later on floor 1.
+- **No flashing lights** (whole room, as elsewhere): black 31.75 to 32.6 s and 35.95 to 46.6 s, sound as it is. **Scares off**: black from 31.75 s to the end, the sound goes on at 35 % from 36 s.
+- **Skipping**: host/skip.ts, scene `santas`. Unlike in the opening, Esc pauses: 50 s is long.
+- **Loading**: fetched in act 3, on phones in small pieces; a phone that has not got it all plays it as it comes. The sound (19 MB decoded) is on a phone only while the film is on, and nothing is kept after it.
+- Not done: bodies, blood and Sebi eating on the landing after the film (needs models).

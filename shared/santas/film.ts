@@ -23,14 +23,18 @@ const whole = (url: string) => fetch(url).then((r) => r.ok ? r.blob() : Promise.
 /** `host`: what it is shown in. `volume`: of its sound. `load`: how a file is fetched ahead. */
 export function createSantasFilm(host: () => HTMLElement, { volume, size, load = whole }: { volume: number; size: keyof typeof FILES; load?: (url: string) => Promise<Blob | undefined> }) {
   const files = FILES[size], here = new Map<string, string>(), asked = new Map<string, Promise<void>>();
-  let sound: AudioBuffer | undefined, gone = false;
+  /** `clip`: the sound as it came; `sound`: ready to play, about 19 MB, so a phone has it only while the film is on. */
+  let clip: Blob | undefined, sound: AudioBuffer | undefined, gone = false, spent = false;
+  const decode = async (blob: Blob) => audio().context.decodeAudioData(await blob.arrayBuffer());
   /** Each file once; one that failed is tried again the next time it is asked for. */
   function get(url: string) {
     let it = asked.get(url);
     if (!it) asked.set(url, it = load(url).then(async (blob) => {
       // A dev server answers a missing file with a page.
-      if (!blob || gone || blob.type.startsWith('text/')) throw new Error('not a film: ' + blob?.type);
-      if (url === SOUND) sound = await audio().context.decodeAudioData(await blob.arrayBuffer()); else here.set(url, URL.createObjectURL(blob));
+      if (gone || spent) return;
+      if (!blob || blob.type.startsWith('text/')) throw new Error('not a film: ' + blob?.type);
+      if (url !== SOUND) here.set(url, URL.createObjectURL(blob));
+      else { clip = blob; if (size === 'tv') sound = await decode(blob); }
     }).catch((error: unknown) => { asked.delete(url); if (!gone) console.warn('santas: not loaded', error); }));
     return it;
   }
@@ -39,7 +43,15 @@ export function createSantasFilm(host: () => HTMLElement, { volume, size, load =
   async function expect(who: readonly Character[]) {
     if (expecting) return;
     expecting = true;
-    for (const url of [SOUND, files.rest, ...who.map((c) => files[c])]) if (!gone) await get(url);
+    for (const url of [SOUND, files.rest, ...who.map((c) => files[c])]) if (!gone && !spent) await get(url);
+  }
+  /** It has been on, or they are past it: nothing of it is kept until the next game. */
+  function release() {
+    spent = true;
+    for (const url of here.values()) URL.revokeObjectURL(url);
+    here.clear();
+    asked.clear();
+    clip = sound = undefined;
   }
 
   const box = document.createElement('div'), cover = document.createElement('i');
@@ -78,8 +90,10 @@ export function createSantasFilm(host: () => HTMLElement, { volume, size, load =
   async function hear(mine: number) {
     mute();
     try {
-      await get(SOUND);
-      if (!sound || on !== mine || gone) return;
+      // On and not here yet (a page that was loaded again): at once, not gently.
+      const ready = sound ?? await decode(clip ?? await whole(SOUND));
+      if (on !== mine || gone) return;
+      sound = ready;
       const { context, out } = audio(), t = Math.max(0, now());
       if (t >= sound.duration) return;
       const spared = !!gentle.noScares, gain = new GainNode(context, { gain: volume * loudness(t, spared) });
@@ -103,9 +117,9 @@ export function createSantasFilm(host: () => HTMLElement, { volume, size, load =
     mute();
     for (const video of [open, rest]) { video.pause(); video.removeAttribute('src'); video.load(); }
     box.remove();
+    release();
   }
   function start(by: Character, tick: number) {
-    stop();
     on = tick;
     still = seen = false;
     for (const [video, url] of [[open, files[by]], [rest, files.rest]] as const) video.src = here.get(url) ?? url;
@@ -117,8 +131,10 @@ export function createSantasFilm(host: () => HTMLElement, { volume, size, load =
   return {
     /** With every snapshot. `late`: seconds it is old. */
     update(state: Snapshot, late = 0) {
+      if (state.phase !== 'playing') { if (spent) spent = expecting = false; }
+      else if (!spent && state.stairs?.floor) release();
       const it = state.phase === 'playing' ? state.stairs?.santas : undefined;
-      if (state.phase === 'playing' && state.act === 3 && !it) void expect(CHARACTERS.filter((c) => state.players.some((p) => p.character === c)));
+      if (state.phase === 'playing' && state.act === 3 && !it && !spent) void expect(CHARACTERS.filter((c) => state.players.some((p) => p.character === c)));
       if (!it || !carolOn(it, state.tick)) { stop(); return; }
       gentle = { calm: state.calm, noScares: state.noScares };
       const from = roundNow() - (carolTime(it, state.tick) + late) * 1000;
@@ -135,9 +151,7 @@ export function createSantasFilm(host: () => HTMLElement, { volume, size, load =
     dispose() {
       gone = true;
       stop();
-      for (const url of here.values()) URL.revokeObjectURL(url);
-      here.clear();
-      sound = undefined;
+      release();
     },
   };
 }

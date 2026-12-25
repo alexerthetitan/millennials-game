@@ -181,7 +181,7 @@ test('the stairs are shut before the way is free, and the other flight once the 
   assert.ok(push(11.37) < WELL.x);
   // M-127: down to the building's door, until the carol singers have been in.
   assert.ok(push(12.5) > WELL.x);
-  t.inside.santas = { tick: 0, by: 'alex', end: 0 };
+  (t.inside as { santas?: unknown }).santas = { tick: 0, by: 'alex', end: 0 };
   assert.ok(push(12.5) < WELL.x);
   t.landing();
   assert.equal(t.view().gate, true);

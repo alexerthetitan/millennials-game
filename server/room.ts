@@ -1575,6 +1575,8 @@ export class Room {
       this.settle(s, n++);
       s.pose.yaw = -Math.PI / 2;
     }
+    // No door still on its way takes them back to where they stood.
+    for (const swing of this.swinging) swing.to.clear();
     this.offSteps(stairPoints.arrive[0]);
     this.noises = [];
     this.ballot.drop();
@@ -1711,7 +1713,8 @@ export class Room {
     for (const s of this.sessions.values()) {
       if (!s.character || s.ghost) continue;
       // A phone that dropped inside the flat: they wait on the landing, not behind the shut door.
-      if (!onStairs(s.pose)) this.settle(s, n++);
+      // M-127: or at the building's door, half a floor below: not as if they were past the half-landing.
+      if (!onStairs(s.pose) || c.floor === 0 && isBelow(s.pose)) this.settle(s, n++);
       c.walk.under.add(s);
       s.valve = s.exiting = undefined;
       // Out of the doorway.
