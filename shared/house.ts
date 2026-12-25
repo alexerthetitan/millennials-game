@@ -31,6 +31,9 @@ function picture() {
   return texture;
 }
 
+/** On the ceiling: seconds his head is behind the one he watches. */
+const FOLLOW = .5;
+
 export function createHouse() {
   const group = new THREE.Group();
   group.name = 'house';
@@ -49,7 +52,8 @@ export function createHouse() {
   /** `him` on the ceiling, `shape` at the frame: his second and third self, made as soon as his model is in and drawn once far below
    *  (also when it comes late), so nothing is compiled in the middle of an event. */
   let him: Haunter | undefined, shape: Haunter | undefined;
-  const began: Partial<Record<HouseEvent, { since: number; from: number }>> = {}, gaze = new THREE.Vector3(), ahead = new THREE.Vector3();
+  const began: Partial<Record<HouseEvent, { since: number; from: number }>> = {}, gaze = new THREE.Vector3(), watched = new THREE.Vector3(), ahead = new THREE.Vector3();
+  let seenAt: number | undefined;
   const make = (sebi?: SebiActor) => {
     if (him) return;
     const one = sebi?.standIn(), two = one && sebi?.standIn();
@@ -87,12 +91,16 @@ export function createHouse() {
       const crawl = at('crawl'), peek = at('peek');
       if (make(sebi) || !him || !shape) return;
       him.root.visible = !!crawl; shape.root.visible = !!peek;
+      // His head goes after whoever he looks at slowly.
+      const late = seenAt === undefined || !crawl ? 1 : 1 - Math.exp(-Math.max(0, now - seenAt) / 1000 / FOLLOW);
+      watched.lerp(ahead.set(eye.x, eye.y, eye.z), late);
+      seenAt = crawl ? now : undefined;
       gaze.set(eye.x, eye.y, eye.z);
       if (crawl) {
         const walked = crawl.gone === undefined ? 0 : run(crawl.gone), there = along(walked + 2.5), k = Math.min(1, walked / .8);
         // Off he goes: he looks where he runs.
-        gaze.lerp(ahead.set(there.x, there.y + .1, there.z), k * k * (3 - 2 * k));
-        him.cling(walked, gaze);
+        gaze.copy(watched).lerp(ahead.set(there.x, there.y + .1, there.z), k * k * (3 - 2 * k));
+        him.cling(walked, gaze, crawl.t, crawl.gone);
       }
       if (peek) {
         // Out slowly, back a little faster.

@@ -46,7 +46,7 @@ const TURNS: readonly (Point & { round?: number })[] = [
 /** The wall over the door on it: where, `half` as thick, and how high the door is. */
 const FACES: readonly { x?: number; z?: number; half: number }[] = [{ z: 10.28, half: .05 }], LINTEL = 2.08;
 /** The front door opens before him by itself and slams behind him: seconds after he went. A picture and a sound only, nobody gets out by it. */
-export const LEAF = { open: .45, shut: 2.95 } as const;
+export const LEAF = { open: .45, shut: 3.1 } as const;
 export const leafOpen = (gone: number) => gone >= LEAF.open && gone < LEAF.shut;
 /** Whether somebody whose eyes are at `eye` looks up at him: at him, and not just along the hall. */
 export function looksUp(eye: Point & { yaw: number; pitch?: number }) {
@@ -115,9 +115,9 @@ export function roomFor(p: { x: number; y: number; z: number }) {
   for (const face of FACES) room = Math.min(room, Math.hypot(Math.max(0, Math.abs(past(face, p)) - face.half), Math.max(0, LINTEL - p.y)));
   return room;
 }
-/** He stands frozen for a moment, then goes, and gets faster. Metres after `s` seconds. */
-const SPEED = 2.8, SOON = .35;
-export function run(s: number) { const t = Math.max(0, s - .12); return Math.min(WAY_LENGTH, t < SOON ? t * t * SPEED / SOON / 2 : SPEED * (t - SOON / 2)); }
+/** He pulls himself back, then goes, and gets faster. Metres after `s` seconds. */
+const SPEED = 2.8, SOON = .5;
+export function run(s: number) { const t = Math.max(0, s - .18); return Math.min(WAY_LENGTH, t < SOON ? t * t * SPEED / SOON / 2 : SPEED * (t - SOON / 2)); }
 /** Where his middle is after `m` metres. */
 export function along(m: number) { const { x, z } = wayAt(m); return { x, y: WALL_HEIGHT - .42 - dropAt(m), z }; }
 /** Ticks until it is really gone. */

@@ -8,21 +8,39 @@ import film from './crawl.json' with { type: 'json' };
 import type { SebiRig } from './rig.ts';
 
 type V = THREE.Vector3;
+/** Where a hand or foot holds on: metres along his way, how high, and how far to his right. */
+type Grip = { at: number; y: number; aside: number };
+const smooth = (k: number) => { const t = Math.max(0, Math.min(1, k)); return t * t * (3 - 2 * t); };
 const SIDES = [['Left', 1], ['Right', -1]] as const;
 /** `stride`: metres in one round of all four. `hold`: the part of the time each holds on. `low`: the film's heights, his arms bent more.
  *  `longer`: his shoulders are further from his hips than the film's (m). `tilt`: his head end hangs lower.
- *  `from`: where in the film he hangs still. */
-const CRAWL = { stride: 1, deep: 1.05, hold: .5, lift: .1, low: .85, longer: .2, tilt: .1, from: .22 };
+ *  `from`: where in the film he hangs still. `hips`: they are this much lower than the film's, or his legs would fold too far (m). */
+const CRAWL = { stride: 1, deep: 1.05, hold: .5, lift: .1, low: .85, longer: .2, tilt: .2, from: .22, hips: .16 };
 /** Each limb: the middle of its hold in the film (part of a round); and how far in front of his middle that is, how far out (m), and what it
  *  holds on to near a door (level/house.ts `holdAt`). */
 const HOLDS = { LeftHand: .85, RightHand: .4, LeftFoot: .54, RightFoot: .06 };
-const HAND = { front: .52, out: .3, before: .45, after: .3, from: .5 }, FOOT = { front: -.7, out: .18, before: .2, after: .2, from: .45 };
+const HAND = { front: .52, out: .3, before: .4, after: .48, from: .5 }, FOOT = { front: -.65, out: .32, before: .27, after: .23, from: .51 };
+/** Where they hold on while he hangs in his corner, spread like a spider's legs: ahead of his middle, and out (m). */
+const SPRAWL = { LeftHand: [.3, .28], RightHand: [.37, .26], LeftFoot: [-.63, .48], RightFoot: [-.71, .24] };
+/** He is alive there: a breath every so many seconds, how far it moves him (m), and how far his chest and his head turn with it (radians); one
+ *  hand finds a new grip every so often, for so long. Then, before he goes, he pulls himself back (m) for so many seconds. `lean`: his chest hangs lower than on the way, so that he can look at whoever comes. */
+const LIFE = { lean: .62, breath: 3.4, sink: .014, chest: .05, nod: .13, grip: 4.3, takes: .8, lift: .05, coil: .09, coils: .2 };
 const PLACE = Object.fromEntries(film.joints.map((name, i) => [name, i * 3])) as Record<string, number>;
 
 /** How far (m) the bones of the fingers and the ball of the foot are from what they lie on, how far back and aside a wrist goes, and between what angles a foot is to its shin (radians). */
-const FINGER = .02, TOE = .085, BACK = 1.1, ASIDE = .6, ANKLE = [.4, 1.6];
+const FINGER = .02, TOE = .035, BACK = 1.1, ASIDE = .5, ANKLE = 1.6;
+/** How far back his fingers bend at the knuckles (radians); how long the last part of a finger is, and how thick (m). */
+const STRETCH = .36, TIP = .022, THICK = .022;
+/** The corners of his sole from the ankle, as he stands, in lengths from the ankle to the ball of the foot: heel and toes. */
+const SOLE = [[-.25, -.35], [.25, -.35], [-.3, 1.2], [.3, 1.2]], UNDER = .72;
+/** How steep the line from his ankle to the ball of his foot is with the sole flat (radians). */
+const FLAT = .52;
 /** Where a knee goes, against his hips: to his belly's side and up to his chest, a little out. */
-const KNEE = { up: .2, front: 1, out: .3 };
+/** And while he hangs there: up, front, out. */
+const KNEES: Record<'Left' | 'Right', [number, number, number]> = { Left: [-.97, .52, .63], Right: [-.46, .23, -.27] };
+/** The least of a round that the first step takes. */
+const FIRST = .34;
+const KNEE = { up: .53, front: 1.29, out: .52 };
 /** The film's place of his middle, ahead of its own zero. */
 const MIDDLE = .13;
 /** A knee or an elbow is so thick (m). */
@@ -30,8 +48,8 @@ const JOINT = .075;
 
 export interface Haunter {
   readonly root: THREE.Group;
-  /** On the ceiling, `walked` metres along his way (level/house.ts), looking at `eye`. */
-  cling(walked: number, eye: V): void;
+  /** On the ceiling, `walked` metres along his way (level/house.ts), looking at `eye`; `t` seconds after he came, `gone` since he went. */
+  cling(walked: number, eye: V, t?: number, gone?: number): void;
   /** Behind a door frame's edge at `edge` (a wall along x, he to its `side`), `out`: 0 hidden, 1 half a face and a hand; looking at `eye`. */
   peek(edge: { x: number; z: number }, side: 1 | -1, out: number, eye: V): void;
   dispose(): void;
@@ -132,12 +150,14 @@ export function createHaunter(one: ReturnType<SebiRig['standIn']>, dark = false)
     bone.updateMatrixWorld(true);
   }
   const frame = (up: V, left: V) => { const y = up.clone().normalize(), x = left.clone().addScaledVector(y, -left.dot(y)).normalize(); return q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, x.clone().cross(y))); };
+  /** How steeply his head end hangs lower now. */
+  let lean: number = CRAWL.tilt;
   /** A joint of the film at `phase` rounds: x his left, y off the ground, z ahead of his middle. */
   function filmed(phase: number, joint: string) {
     const n = film.frames.length, at = ((phase % 1) + 1) % 1 * n, i = Math.floor(at), k = at - i, j = PLACE[joint], one = film.frames[i % n], two = film.frames[(i + 1) % n];
     const p = v().set(one[j] + (two[j] - one[j]) * k, one[j + 1] + (two[j + 1] - one[j + 1]) * k, one[j + 2] + (two[j + 2] - one[j + 2]) * k);
     p.z += /Arm|Hand|Neck/.test(joint) ? CRAWL.longer : joint === 'Waist' ? CRAWL.longer / 2 : 0;
-    p.y = p.y * CRAWL.low + CRAWL.tilt * (p.z - MIDDLE);
+    p.y = p.y * CRAWL.low + lean * (p.z - MIDDLE);
     return p;
   }
   const mid = (phase: number, part: string) => filmed(phase, 'Left' + part).add(filmed(phase, 'Right' + part)).multiplyScalar(.5);
@@ -147,10 +167,10 @@ export function createHaunter(one: ReturnType<SebiRig['standIn']>, dark = false)
     const m = walked + p.z - MIDDLE, w = wayAt(m);
     return v().set(w.x - w.tz * p.x, WALL_HEIGHT - dropAt(m) * CRAWL.deep - p.y, w.z + w.tx * p.x);
   }
-  /** A hand or foot after `steps` holds (the part after the point: on its way through the air), `aside` to his right: its place, and the way ahead. */
-  function hold(near: typeof HAND, step: number, t: number, first: number, aside: number, lift: number) {
-    const one = holdAt(first + step * CRAWL.stride, near), two = holdAt(first + (step + 1) * CRAWL.stride, near), k = t * t * (3 - 2 * t);
-    const m = one.at + (two.at - one.at) * k, w = wayAt(m), y = one.y + (two.y - one.y) * k;
+  /** A hand or foot on its way through the air (`t`, 0 to 1) from one hold to the next, each so many metres along and `aside` to his right:
+   *  its place, and the way ahead. */
+  function hold(one: Grip, two: Grip, t: number, lift: number) {
+    const k = t * t * (3 - 2 * t), m = one.at + (two.at - one.at) * k, aside = one.aside + (two.aside - one.aside) * k, w = wayAt(m), y = one.y + (two.y - one.y) * k;
     return { point: v().set(w.x + w.tz * aside, t > 0 ? Math.min(y, airAt(m)) - Math.sin(t * Math.PI) * lift : y, w.z - w.tx * aside), ahead: v().set(w.tx, 0, w.tz) };
   }
   /** A limb's end to `target`, its joint out `one` way; as far round to the `other` as it must to stay clear of ceiling and walls. */
@@ -178,11 +198,13 @@ export function createHaunter(one: ReturnType<SebiRig['standIn']>, dark = false)
     return lower.normalize();
   }
   /** The fingers flat on the ceiling; the palm comes off it, and the hand turns aside, as far as his wrist needs. */
-  function hand(name: 'Left' | 'Right', point: V, ahead: V, off: V, out: V, air: number) {
-    const { long, rest: was } = palms[name], fingers = v(), palm = v(), knuckle = point.clone().addScaledVector(off, FINGER), back = ahead.clone().multiplyScalar(-1);
+  function hand(name: 'Left' | 'Right', point: V, way: V, off: V, out: V, air: number, lower_ = 0) {
+    const ahead = way.clone();
+    const { long, rest: was } = palms[name], fingers = v(), palm = v(), knuckle = v(), back = ahead.clone().multiplyScalar(-1);
     let tilt = .35;
     for (let i = 0; i < 4; i++) {
       fingers.copy(ahead).multiplyScalar(Math.cos(tilt)).addScaledVector(off, -Math.sin(tilt));
+      knuckle.copy(point).addScaledVector(off, FINGER + lower_);
       const lower = reach(name + 'Hand', knuckle.clone().addScaledVector(fingers, -long), out, back);
       palm.copy(off).multiplyScalar(-Math.cos(tilt)).addScaledVector(ahead, -Math.sin(tilt));
       const bent = Math.atan2(lower.dot(palm), lower.dot(fingers)) - BACK, aside = Math.asin(lower.dot(b.crossVectors(ahead, off)));
@@ -192,44 +214,64 @@ export function createHaunter(one: ReturnType<SebiRig['standIn']>, dark = false)
       ahead.multiplyScalar(Math.cos(turned)).addScaledVector(b.crossVectors(ahead, off), Math.sin(turned)).normalize();
     }
     face_(bones[name + 'Hand'], basisOf(fingers, palm).multiply(was.clone().invert()));
-    // The fingers lie down on it, each its own way.
-    for (const finger of ['Index', 'Middle', 'Ring', 'Little', 'Thumb']) for (const [part, next] of [['Proximal', 'Intermediate'], ['Intermediate', 'Distal']]) {
-      const bone = bones[name + finger + part], end = bones[name + finger + next];
+    // The fingers lie down on it, each its own way, as far back as a finger goes.
+    for (const finger of ['Index', 'Middle', 'Ring', 'Little', 'Thumb']) {
+      const bone = bones[name + finger + 'Proximal'], end = bones[name + finger + 'Intermediate'];
       if (!bone || !end) continue;
+      bone.quaternion.copy(rest.get(bone)!); bone.updateMatrixWorld(true);
       const from = end.getWorldPosition(v()).sub(bone.getWorldPosition(a)).normalize(), to = from.clone().addScaledVector(off, -from.dot(off));
       if (finger !== 'Thumb') to.addScaledVector(ahead, .6);
-      swing(bone, from, to.normalize(), 1 - air * .4);
+      to.normalize();
+      swing(bone, from, to, Math.min(1, STRETCH / Math.max(.01, from.angleTo(to))) * (1 - air * .4));
     }
+    // Where the hand is steeper than they bend, he hangs by their tips.
+    let deep = 0;
+    for (const finger of ['Index', 'Middle', 'Ring', 'Little']) {
+      const last = bones[name + finger + 'Distal'], before = bones[name + finger + 'Intermediate'];
+      if (!last || !before) continue;
+      const tip = last.getWorldPosition(v()), from = before.getWorldPosition(a);
+      tip.addScaledVector(b.subVectors(tip, from).normalize(), TIP);
+      deep = Math.max(deep, -tip.sub(point).dot(off) + THICK);
+    }
+    if (!lower_ && deep > .002) hand(name, point, way, off, out, air, deep);
   }
-  /** On the ball of the foot, the heel off. */
-  function foot(name: 'Left' | 'Right', point: V, ahead: V, off: V, out: V, hips: THREE.Quaternion) {
-    const { long, rest: was } = soles[name], ball = point.clone().addScaledVector(off, TOE), toes = v(), knee = v().set(0, KNEE.up, KNEE.front).applyQuaternion(hips).addScaledVector(out, KNEE.out);
-    // How steep the foot is against the ceiling; as steep as his ankle can.
-    let steep = 1;
-    for (let i = 0; i < 4; i++) {
-      toes.copy(ahead).multiplyScalar(-Math.cos(steep)).addScaledVector(off, -Math.sin(steep));
-      const lower = reach(name + 'Foot', ball.clone().addScaledVector(toes, -long), knee, out);
-      const angle = lower.angleTo(toes), over = angle - Math.max(ANKLE[0], Math.min(ANKLE[1], angle));
-      if (!over) break;
-      // The toes away from the shin, or towards it.
-      const shin = Math.atan2(-lower.dot(off), -lower.dot(ahead));
-      steep -= Math.sign(steep - shin) * over;
+  /** The sole on the ceiling, the toes ahead and out; the heel comes off it as far as his ankle needs. */
+  function foot(name: 'Left' | 'Right', point: V, ahead: V, off: V, out: V, hips: THREE.Quaternion, spread: number, lower = 0) {
+    const { long, rest: was } = soles[name], ball = v(), toes = v(), mix = (k: 0 | 1 | 2, to: number) => to + (KNEES[name][k] - to) * spread;
+    const knee = v().set(0, mix(0, KNEE.up), mix(1, KNEE.front)).applyQuaternion(hips).addScaledVector(out, mix(2, KNEE.out));
+    let steep = FLAT;
+    for (let i = 0; i < 6; i++) {
+      toes.copy(ahead).multiplyScalar(Math.cos(steep)).addScaledVector(off, -Math.sin(steep));
+      ball.copy(point).addScaledVector(off, TOE + lower);
+      const over = reach(name + 'Foot', ball.clone().addScaledVector(toes, -long), knee, out).angleTo(toes) - ANKLE;
+      if (over <= 0) break;
+      steep = Math.min(1.35, steep + over);
     }
     const end = bones[name + 'Foot'];
+    end.quaternion.copy(rest.get(end)!);
     end.updateMatrixWorld(true);
     const loose = end.getWorldQuaternion(q());
-    face_(end, basisOf(toes, ahead.clone().sub(off)).multiply(was.clone().invert()));
+    face_(end, basisOf(toes, off).multiply(was.clone().invert()));
     const now = end.getWorldQuaternion(q()), far = loose.angleTo(now);
     if (far > .95) face_(end, loose.slerp(now, .95 / far).multiply(were.get(end)!.clone().invert()));
+    // Not a corner of the sole in the ceiling.
+    const by = end.getWorldQuaternion(q()).multiply(were.get(end)!.clone().invert()), ankle = end.getWorldPosition(v());
+    const deep = Math.max(...SOLE.map(([x, z]) => -v().set(x, -UNDER, z).multiplyScalar(long).applyQuaternion(by).add(ankle).sub(point).dot(off)));
+    if (!lower && deep > .002) foot(name, point, ahead, off, out, hips, spread, deep);
   }
   return {
     root,
-    cling(walked, eye) {
+    cling(walked, eye, t = 0, gone = 0) {
       for (const [bone, was] of rest) bone.quaternion.copy(was);
-      const phase = CRAWL.from + walked / CRAWL.stride, going = Math.min(1, walked / .25);
+      const phase = CRAWL.from + walked / CRAWL.stride, still = 1 - smooth(walked / .4), coil = smooth(gone / LIFE.coils) * (1 - smooth(walked / .6));
+      lean = CRAWL.tilt + (LIFE.lean - CRAWL.tilt) * (1 - smooth(walked / .8));
+      const breath = Math.sin(t / LIFE.breath * 2 * Math.PI) * still, grip = Math.max(0, t % LIFE.grip - LIFE.grip + LIFE.takes) / LIFE.takes;
+      // Hanging: up and down with his breath, and back before he goes. His hands and feet stay where they are.
+      const start = wayAt(walked), shift = v().set(-start.tx * LIFE.coil * coil, -LIFE.sink * breath + .03 * coil, -start.tz * LIFE.coil * coil);
       // The body hangs on the film's joints, bent along his way: round the corners and down under the doors like a snake.
       const hip = mid(phase, 'UpperLeg'), waist = seen(phase, 'Waist', walked), chest = mid(phase, 'UpperArm');
-      const low = onWay(hip, walked), top = onWay(chest, walked);
+      waist.add(shift); waist.y -= CRAWL.hips / 2;
+      const low = onWay(hip, walked).add(shift), top = onWay(chest, walked).add(shift); top.y -= LIFE.chest * .3 * breath; low.y -= CRAWL.hips;
       const across = (part: string) => onWay(filmed(phase, 'Left' + part), walked).sub(onWay(filmed(phase, 'Right' + part), walked));
       const hips = frame(waist.clone().sub(low), across('UpperLeg')), ribs = frame(top.clone().sub(waist), across('UpperArm'));
       root.quaternion.identity(); root.position.set(0, 0, 0); root.updateMatrixWorld(true);
@@ -239,15 +281,24 @@ export function createHaunter(one: ReturnType<SebiRig['standIn']>, dark = false)
       root.updateMatrixWorld(true);
       face_(bones.Spine, hips.clone().slerp(ribs, .35)); face_(bones.Chest, hips.clone().slerp(ribs, .7)); face_(bones.UpperChest, ribs);
       for (const [name, side] of SIDES) for (const end of ['Hand', 'Foot'] as const) {
-        const mid = HOLDS[`${name}${end}`], it = end === 'Hand' ? HAND : FOOT, round = phase - mid + CRAWL.hold / 2, n = Math.floor(round), p = round - n;
-        // It holds on at one place of the ceiling; then through the air to the next, softly off and on.
-        const t = Math.max(0, (p - CRAWL.hold) / (1 - CRAWL.hold)), off = v().set(0, -1, 0);
-        const { point, ahead } = hold(it, n, t, (mid - CRAWL.from) * CRAWL.stride + it.front, -side * it.out, CRAWL.lift * going);
+        const limb = `${name}${end}` as const, mid = HOLDS[limb], it = end === 'Hand' ? HAND : FOOT, round = phase - mid + CRAWL.hold / 2, n = Math.floor(round);
+        // It holds on at one place of the ceiling; then through the air to the next, softly off and on. The first one is where he hung.
+        const air = (at: number) => Math.max(0, (at - Math.floor(at) - CRAWL.hold) / (1 - CRAWL.hold)), first = CRAWL.from - mid + CRAWL.hold / 2;
+        const place = (n: number): Grip => n <= Math.floor(first) ? { at: SPRAWL[limb][0], y: WALL_HEIGHT, aside: -side * SPRAWL[limb][1] } : { ...holdAt((mid - CRAWL.from + n) * CRAWL.stride + it.front, it), aside: -side * it.out };
+        // Its first way through the air is never a short jerk, wherever in the film he starts.
+        const part = first - Math.floor(first), lands = Math.max(1 - part, FIRST) * CRAWL.stride, lifts = Math.max(0, CRAWL.hold - part) * CRAWL.stride, begins = walked < lands;
+        let t = begins ? Math.max(0, (walked - lifts) / (lands - lifts)) : air(round);
+        const from = begins ? Math.floor(first) : n, off = v().set(0, -1, 0), { point, ahead } = hold(place(from), place(from + 1), t, CRAWL.lift);
+        // A hand that finds a better grip.
+        if (limb === 'RightHand' && grip && !t) { t = Math.sin(grip * Math.PI) * still; point.y -= LIFE.lift * t; }
         const out = v().crossVectors(off, ahead).multiplyScalar(side);
         if (end === 'Hand') hand(name, point, ahead.addScaledVector(out, .3).normalize(), off, out, t);
-        else foot(name, point, ahead, off, out, hips);
+        else foot(name, point, ahead, off, out, hips, begins ? 1 - smooth(t) : 0);
       }
-      look(eye, .45, [.95, .8]);
+      look(eye, .45, [.77, .7]);
+      // The head to one side and the other, slowly.
+      const nod = LIFE.nod * Math.sin(t * .8) * still;
+      swing(bones.Head, v().set(0, 1, 0), v().set(Math.sin(nod) * start.tz, Math.cos(nod), -Math.sin(nod) * start.tx));
       one.settle();
     },
     peek(edge, side, out, eye) {
