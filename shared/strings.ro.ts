@@ -31,7 +31,6 @@ export const ro = {
   bill: 'FACTURĂ',
   amount: '9.999 €',
   euro: '€',
-  skip: 'Enter sau clic pentru a sări',
   lose: 'A expirat timpul!',
   loseGhosts: 'Sebi v-a prins pe toți!',
   start: 'Start',
@@ -770,12 +769,15 @@ export const opening = {
   from: 'Sebi', voice: 'Mesaj vocal', coupon: 'CUPON',
   /** The message's parts, each shown while it is said; `lines[1]` is the second recording. */
   lines: [['Vreți căldură?', 'Puneți mâna pe un pulover.'], ['Căldura se dă în ianuarie.']],
-  watch: 'Uitați-vă la televizor', skip: 'Orice tastă: sari peste',
+  watch: 'Uitați-vă la televizor',
 } as const;
+
+/** M-123: a scene on the TV that was seen before (host/skip.ts). */
+export const skipping = { hold: 'Ține apăsată o tastă 3 secunde ca să sari' };
 
 /** M-083: the losing scene (Xer's recorded lines, word for word). `title` is the picture's text too (host/losing/title.webp). */
 export const losing = {
-  title: 'Încă o rundă?',
+  title: 'Încearcă din nou',
   who: 'Sebi',
   /** Whoever looks round the door. */
   whoever: 'Sebi?',
@@ -804,7 +806,6 @@ export const win = {
   theEnd: 'The End',
   degrees: '23 °C',
   after: '(factura rămâne la el)',
-  skip: 'Enter: sari peste',
   bill: {
     gas: 'gaze naturale · decembrie',
     client: 'Client: Sebi',

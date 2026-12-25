@@ -13,8 +13,8 @@ export const DOOR = { in: 5, beep: 12.9, leave: 14.1, close: 15.7 } as const;
 export const VISIT = { open: 17.5, head: 17.75, tilt: 19.35, grin: 19.95 } as const;
 export const TITLE = 17.55;
 export const SLAM = 21, LOSS_SECONDS = 22.2;
-/** From the second loss of an evening on: only this. */
-export const SHORT_FROM = 17;
+/** Its last part: the shut door, which opens again. */
+export const END_FROM = 17;
 
 /** The three ways it ends: where the head comes from. The first is the approved film's. */
 export { VISITS, type Visit } from '../../shared/film.ts';
@@ -34,16 +34,15 @@ export const VISIT_LINES: Readonly<Record<Visit, readonly Said[]>> = {
 export interface Before { at: number; visit: Visit }
 /** After this long without a loss it is another evening, ms. */
 export const EVENING_MS = 8 * 3600_000;
-export interface Loss { from: number; visit: Visit }
-/** The whole scene for an evening's first loss, then its end, never the same one twice in a row. */
-export function pickLoss(before: Before | undefined, now: number, random: () => number = Math.random): Loss {
-  if (!before || now - before.at > EVENING_MS || now < before.at) return { from: 0, visit: 'side' };
+/** How this one ends: an evening's first loss as the approved film, then never the same way twice in a row. */
+export function pickVisit(before: Before | undefined, now: number, random: () => number = Math.random): Visit {
+  if (!before || now - before.at > EVENING_MS || now < before.at) return 'side';
   const others = VISITS.filter((visit) => visit !== before.visit);
-  return { from: SHORT_FROM, visit: others[Math.min(others.length - 1, Math.floor(random() * others.length))] };
+  return others[Math.min(others.length - 1, Math.floor(random() * others.length))];
 }
 
 const KEY = 'millennials.lastLoss';
-/** What this page remembers of the evening: a reload in the middle of it does not bring the whole scene back. */
+/** What this page remembers of the evening: how the last loss ended, also after a reload. */
 export function createEvening(storage: () => Pick<Storage, 'getItem' | 'setItem'> = () => sessionStorage) {
   let before: Before | undefined;
   function read() {
@@ -54,7 +53,7 @@ export function createEvening(storage: () => Pick<Storage, 'getItem' | 'setItem'
     return before;
   }
   return {
-    next: (now: number, random?: () => number) => pickLoss(read(), now, random),
+    next: (now: number, random?: () => number) => pickVisit(read(), now, random),
     /** It was shown. */
     shown(visit: Visit, now: number) {
       before = { at: now, visit };

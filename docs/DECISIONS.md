@@ -1155,3 +1155,15 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - The separate speaker button is gone from every screen, films included: a phone has its own volume buttons. M still works on a laptop.
 - Sound still unlocks on the first tap anywhere (shared/sound.ts); the old button had no part in it.
 - The join form, before a room is joined, has no switch: the menu button appears once joined.
+
+## M-123 (2026-12-25): checkpoints instead of the clock
+Part 0, before the checkpoints themselves: skipping, and the losing scene's words.
+- **Skipping** (Xer): the opening, the win and the losing scene cannot be skipped until that very scene was seen to its end on this computer; then a key held for 3 seconds skips it. One piece for all, `host/skip.ts`; the list is in localStorage (`millennials.seen`), or in the page's memory when storage is refused. No tap or click skips any more.
+- **Seen** means played to its end: a scene that failed, was skipped or was broken off by a new round does not count.
+- **Which key:** any, except the computer's own (F keys, Shift, Cmd, volume). The hint is shown for 6 s, and again with a filling ring while a key is held. A scene that cannot be skipped yet says nothing.
+- A key still held when the scene is over does not press the button that comes after it.
+- **The win** still skips in three steps, as before: to the credits, to Adiță waking up, then out. Each needs its own hold.
+- **The studio logo** when the page loads (2.5 s) is not a scene of the story: any key still ends it.
+- **The losing scene is whole every time** (22 s); before, only its last 5 s came from the second loss on. The three endings still change.
+- **"Încearcă din nou"** is a new title picture in the logo's lettering (Knewave, SIL Open Font License), in the scene and in all its films. The players' `loss-low` and `loss-over` are whole films now.
+- The TV's spare film of the win had "Enter: sari peste" in its picture: painted over with the same corner without it.

@@ -1,7 +1,7 @@
 // M-114: what client/film.ts knows about its films: which picture belongs to which moment, and how they are fetched.
 import { CHARACTERS } from '../shared/constants.ts';
 import { openingPlan, type OpeningPlan } from '../shared/opening.ts';
-import { SHORT_FROM, SHOTS } from '../host/losing/timeline.ts';
+import { END_FROM, SHOTS } from '../host/losing/timeline.ts';
 
 /** A piece, and the rest after each: about 1.3 Mbit/s for each player, so that the round's own messages always get through. */
 const PIECE = 160 * 1024, REST_MS = 1000;
@@ -19,7 +19,7 @@ export function openingFrame(plan: OpeningPlan, t: number) {
 }
 
 /** `gentle`: no scares, or no flashing lights, in this room. Seconds of a loss that may be shown then; undefined: all of it. */
-export const lossPart = (gentle: boolean) => gentle ? { from: SHOTS.morning, to: SHORT_FROM } : undefined;
+export const lossPart = (gentle: boolean) => gentle ? { from: SHOTS.morning, to: END_FROM } : undefined;
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
