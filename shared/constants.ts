@@ -224,7 +224,7 @@ export const HIDE = { reach: .7, restTicks: 20 * HZ, redFits: 2 } as const;
  *  The thermostat's carrier walks at `carrySlow` of the normal speed. */
 /** M-032: the stairwell. Sebi reaches the ground floor `followTicks` after the group (floors 1 to 3: SWEEP; `followSoloTicks` in a round that started
  *  with one player, M-034: a search alone takes about 108 s); the last `stepsTicks` he is on the stairs
- *  (heard, and on the stairwell camera). `clockTicks`: added to the round's clock when the front door opens. The timer
+ *  (heard, and on the stairwell camera). The timer
  *  light: on for `lightOn` seconds, off for `lightOff` */
 export const STAIRS = { followTicks: 40 * HZ, followSoloTicks: 90 * HZ, stepsTicks: 7 * HZ, reach: 1.5, lightOn: 25, lightOff: 7 } as const;
 /** M-102, the walk between two floors. Who is not up `waitTicks` after the first of them (`mostTicks` after they set off, if nobody is) is brought

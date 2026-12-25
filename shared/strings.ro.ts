@@ -297,7 +297,6 @@ export const monitor = {
   metrics: (fps: number, ping: number | undefined, age: number, lost?: number) =>
     fps + ' FPS · Ping ' + (ping ?? '–') + ' ms · Date ' + age + ' ms' + (lost === undefined ? '' : ' · Atingeri pierdute ' + lost),
   recording: 'ÎNREG.',
-  time: 'Timp rămas',
   temperature: 'Temperatură',
   degrees: (n: number) => n + ' °C',
   heating: 'Caloriferele încălzesc',

@@ -90,7 +90,7 @@ interface Session {
   moved?: number;
   /** Set while a dropped player waits in the lobby or level select. */
   droppedAt?: number;
-  /** M-123: since when their phone has been away from this round (-Infinity: they left it on purpose). */
+  /** M-123: the tick their phone left this round, so a pause does not count (-Infinity: they left it on purpose). */
   gone?: number;
   /** M-030 step 11: pressed READY on the loading screen. */
   ready?: boolean;
@@ -390,7 +390,7 @@ export class Room {
       if (this.playing && this.climb?.puzzle instanceof Adverts && !match[1].ghost && roomAt(match[1].pose) === 'living'
         && !(match[1].hidden && this.sebi?.about) && this.sebi?.frozen() !== match[1].character) this.putOut(match[1]);
       if (this.waiting) match[1].droppedAt = this.now() - silent;
-      match[1].gone = this.now() - silent;
+      match[1].gone = this.round.elapsed - Math.round(silent / 1000 * HZ);
     } else this.sessions.delete(match[0]);
   }
 
@@ -659,11 +659,14 @@ export class Room {
     for (const s of this.sessions.values()) {
       if (!s.character) continue;
       this.clean(s);
+      // Whoever came back while the TV asked plays on.
+      if (s.socket) this.participants.add(s.character);
       s.items = [...mark.bags.get(s.character) ?? []];
       if (dead.includes(s.character)) s.ghost = true;
       s.pose = place === 'dark' ? { ...spawns[CHARACTERS.indexOf(s.character)] } : { ...stairPoints.arrive[0], yaw: 0 };
       if (place === 'dark') Object.assign(s.pose, freeNear(s.pose, []));
     }
+    if (this.participants.size > 1) this.solo = false;
     this.setPhase('playing');
     if (place === 'dark') {
       this.round.flipTick = now;
@@ -678,13 +681,13 @@ export class Room {
       if (place === 'stairs') {
         this.bringIn();
         this.sebi.snatch(now);
-        this.deaths.reach(this.mark('stairs'));
       } else this.arrive(place);
-      const bearer = place === HOME && this.living()[0];
+      const bearer = place === HOME && (this.living().find((s) => s.socket) ?? this.living()[0]);
       if (bearer) { bearer.carrying = 'thermostat'; this.red.thermostat = 'carried'; }
     }
-    // What the dead had is there for the others.
-    for (const s of this.sessions.values()) if (s.ghost) this.spill(s);
+    // What the dead had, and who is away, is there for the others; and so it is the next time.
+    for (const s of this.sessions.values()) if (s.ghost || !s.socket) this.spill(s);
+    this.deaths.reach(this.mark(place));
     this.sebi.spare(CHARACTERS, now + SNATCH.truceTicks);
     return { ok: true };
   }
@@ -1477,7 +1480,7 @@ export class Room {
     // Only who plays this round counts: a seat that dropped in the lobby is not a survivor.
     const alive = [...this.sessions.values()].filter((s) => s.character && this.participants.has(s.character) && !s.ghost);
     // M-123: nor is a phone that has gone, once a ghost is the only one left to play.
-    if (alive.every((s) => !s.socket && this.now() - (s.gone ?? Infinity) >= RESERVE_MS) && (!alive.length || [...this.sessions.values()].some((s) => s.ghost && s.socket))) {
+    if (alive.every((s) => !s.socket && this.round.elapsed - (s.gone ?? Infinity) >= RESERVE_MS / 1000 * HZ) && (!alive.length || [...this.sessions.values()].some((s) => s.ghost && s.socket))) {
       this.round.fail();
       this.phase = this.round.phase;
       for (const player of this.sessions.values()) this.rise(player);

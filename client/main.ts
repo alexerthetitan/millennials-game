@@ -64,6 +64,8 @@ connect((socket) => {
   let code = saved.room();
   let me: Character | null = null;
   let receive: ReturnType<typeof play> | undefined;
+  /** Which try the screen shows (snapshot.again). */
+  let tries: number | undefined;
   let relabel = () => {};
   // What the player really uses decides the layout, until the round starts.
   watchInput(() => { relabel(); if (code) socket.emit('device', device()); });
@@ -348,6 +350,10 @@ connect((socket) => {
     setCalm(!!state.calm);
     if (me) films.ahead(state);
     if (state.phase === 'playing') {
+      afterHelp?.close();
+      // M-123: asleep through the whole losing screen: what this page still shows is another try.
+      if (receive && state.again !== tries) { receive.dispose(); receive = undefined; }
+      tries = state.again;
       films.update(state);
       if (!me) { app.innerHTML = `<h1>${ro.errors.started}</h1>`; return; }
       if (!receive) {

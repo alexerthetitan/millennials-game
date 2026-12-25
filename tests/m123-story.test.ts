@@ -13,7 +13,7 @@ import type { ItemKind } from '../shared/level/items.ts';
 import { atHome, HOME, TOP } from '../shared/level/stairs.ts';
 
 type Session = { socket: string | null; character: Character | null; pose: { x: number; z: number; yaw: number }; ghost?: boolean; items?: ItemKind[]; carrying?: string };
-type Inside = { sessions: Map<string, Session>; round: ThermalRound; items: Items; closed: string[]; red: { thermostat: string; found: string[]; drawn: string[] }; climb?: { floor: number; lift?: object };
+type Inside = { sessions: Map<string, Session>; round: ThermalRound; items: Items; closed: string[]; red: { thermostat: string; found: string[]; drawn: string[] }; climb?: { floor: number; home?: { items: Items } };
   sebi: { lockup: { used: boolean } }; notebook: { lies(place: string): boolean }; lose(s: Session): void; snatch(s: Session): void; arrive(floor: number): void; beginEnding(): void; inPieces(): boolean };
 
 function setup(characters: Character[] = ['alex', 'rada', 'klax'], clock = { now: 0 }) {
@@ -161,6 +161,50 @@ test('who is dead at that place leaves their bag to the others', () => {
   assert.equal(t.inside.items.things.length, lying);
 });
 
+test('review: a dead player\'s bag, and the bag of who is away, is there after every return, at every place', () => {
+  for (const place of ['dark', 'stairs', 2, HOME, 'home'] as const) {
+    const t = setup(), fuses = () => {
+      const all = (items?: { things: { kind: string }[] }) => items?.things.filter((q) => q.kind === 'siguranta').length ?? 0;
+      return all(t.inside.items) + (t.inside.climb && t.inside.climb.floor < HOME ? all(t.inside.climb.home?.items) : 0) + [...t.inside.sessions.values()].flatMap((s) => s.items ?? []).filter((k) => k === 'siguranta').length;
+    };
+    t.session('alex').items = ['siguranta', 'siguranta'];
+    t.session('klax').items = ['siguranta'];
+    t.dark();
+    t.die('alex');
+    if (place !== 'dark') t.up(typeof place === 'number' ? place : 0);
+    if (place === 'home') { t.inside.arrive(HOME); t.inside.red.thermostat = 'hung'; t.inside.beginEnding(); }
+    const before = fuses();
+    t.room.quit('p2');
+    for (let n = 0; n < 3; n++) {
+      t.die('rada');
+      assert.equal(t.room.snapshot().phase, 'lost');
+      t.back(1);
+      assert.equal(fuses(), before, place + ' ' + n);
+      assert.deepEqual(t.session('klax').items, [], 'who is away holds nothing');
+    }
+  }
+});
+
+test('review: who comes back while the TV asks plays on', () => {
+  const room = new Room('BACK', () => 0, { ejects: false }), at = (c: string) => [...inside.sessions.values()].find((s) => s.character === c)!;
+  const inside = room as unknown as Inside;
+  room.join('p0', 'BACK'); room.pick('p0', 'alex');
+  const rada = room.join('p1', 'BACK'); room.pick('p1', 'rada');
+  assert.ok(rada.ok);
+  room.disconnect('p1');
+  room.start();
+  inside.round.temperature = ACTS.horror;
+  room.tick();
+  inside.lose(at('alex'));
+  room.tick();
+  assert.equal(room.snapshot().phase, 'lost');
+  assert.ok(room.join('p1', 'BACK', rada.token).ok);
+  assert.ok(room.again(0).ok);
+  inside.lose(at('alex'));
+  room.tick();
+  assert.equal(room.snapshot().phase, 'playing');
+});
+
 test('Baia 2 stays used, a page that was found stays found', () => {
   const t = setup(['alex']);
   t.dark();
@@ -206,8 +250,10 @@ test('who leaves: with only ghosts left to play it is a loss, and they can go on
   t.room.disconnect('p1');
   t.run(5);
   assert.equal(t.room.snapshot().phase, 'playing', 'a dropped phone has its time to come back');
-  t.clock.now += RESERVE_MS;
+  t.clock.now += 10 * RESERVE_MS;
   t.run(1);
+  assert.equal(t.room.snapshot().phase, 'playing', 'a pause is no absence');
+  t.run(RESERVE_MS / 1000 * HZ);
   assert.equal(t.room.snapshot().phase, 'lost');
   t.back(0);
   assert.deepEqual(t.ghosts(), []);
@@ -226,8 +272,7 @@ test('who leaves: with only ghosts left to play it is a loss, and they can go on
   const n = setup(['alex']);
   n.dark();
   n.room.disconnect('p0');
-  n.clock.now += 10 * RESERVE_MS;
-  n.run(1);
+  n.run(2 * RESERVE_MS / 1000 * HZ);
   assert.equal(n.room.snapshot().phase, 'playing');
 });
 

@@ -85,6 +85,8 @@ connect((socket) => {
   const start = document.querySelector<HTMLButtonElement>('#start')!;
   const message = document.querySelector('#message')!;
   let receive: ReturnType<typeof startMonitor> | undefined;
+  /** Which try the wall shows (snapshot.again). */
+  let tries: number | undefined;
   // GPU losses of the camera wall this round, and when the next start may happen (1 s, 2 s, 4 s ... 10 s apart).
   let losses = 0;
   // M-039: Adiță's face and sounds, kept from wall to wall.
@@ -289,6 +291,8 @@ connect((socket) => {
     if (state.phase !== 'mode') modes = undefined;
     if (state.phase === 'playing') {
       recorder.observe(state);
+      if (receive && state.again !== tries) { receive.dispose(); receive = undefined; }
+      tries = state.again;
       if (!filming) music.start(state.act);
       if (!receive) {
         if (Date.now() < resumeAt || editing) return;
