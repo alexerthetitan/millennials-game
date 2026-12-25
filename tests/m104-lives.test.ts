@@ -31,10 +31,9 @@ test('alone there is one more, until it is used', () => {
 
 test('no hearts before 16 °C, nor for a ghost', () => assert.deepEqual(heartsOf({}), []));
 
-test('the TV: a face is a third greyer for each life, all grey for a ghost', () => {
+test('the TV: a face is a third greyer for each life', () => {
   assert.equal(livesGone({}), 0);
   assert.deepEqual([3, 2, 1].map((left) => Math.round(100 * livesGone({ lives: { now: 1, left, of: 3 } }))), [0, 33, 67]);
-  assert.equal(livesGone({ ghost: true }), 1);
 });
 
 test('radiators count in our own flat only: no USE and no number anywhere else', () => {

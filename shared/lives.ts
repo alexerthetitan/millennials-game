@@ -12,5 +12,5 @@ export function heartsOf({ lives }: Pick<Player, 'lives'>): Heart[] {
   return lives ? Array.from({ length: lives.of }, (_, i) => i < lives.now ? 'full' : i < lives.left ? 'risk' : 'lost') : [];
 }
 
-/** How much of them is gone, 0 to 1: a third for each life, all of it for a ghost. */
-export const livesGone = ({ lives, ghost }: Pick<Player, 'lives' | 'ghost'>) => ghost ? 1 : lives ? 1 - lives.left / lives.of : 0;
+/** How much of them is gone, 0 to 1: a third for each life. Never 1: a ghost is not on the cameras. */
+export const livesGone = ({ lives }: Pick<Player, 'lives'>) => lives ? 1 - lives.left / lives.of : 0;
