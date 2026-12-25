@@ -247,6 +247,8 @@ export interface StairsView {
   all: number;
   /** M-095, floor 0: Sebi tore the thermostat out of the first one's hands at `tick`; they all fell. */
   taken?: { tick: number; cast: Character[] };
+  /** M-127, floor 0, once per game: `by` opened the building's door at `tick`: the film of the Santas, until `end` (sooner: skipped). */
+  santas?: { tick: number; by: Character; end: number };
   /** This floor's flat was entered at this tick (floor 23: its door slammed behind them). */
   hello?: number;
   /** The front door is shut. */
@@ -409,6 +411,8 @@ export type UseKind = 'door' | 'light' | 'thermostat' | 'hide' | 'window' | 'clo
   | 'aerial' | 'string'
   /** M-052: the button of the lift on the last landing. */
   | 'lift'
+  /** M-127: the building's door, under floor 0. */
+  | 'entrance'
   /** M-109: the coloured lamp; the handle on the floor; the handle onto its door (held). */
   | 'lamp' | 'handle' | 'fit'
   /** M-039: a word with Adiță. */
@@ -472,6 +476,8 @@ export interface Commands {
   opening: (step: 'started' | 'over' | 'skip') => void;
   /** M-114: where this TV's winning or losing film is. */
   film: (step: FilmStep) => void;
+  /** M-127: somebody skipped the film of the Santas on this TV. */
+  santas: (step: 'skip') => void;
 }
 /** `help` (M-051): this floor's one help for the living. */
 export type GhostAction = { kind: 'knock'; room: string } | { kind: 'ping' } | { kind: 'help' };

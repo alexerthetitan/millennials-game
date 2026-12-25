@@ -13,6 +13,7 @@ import { BLOWS } from './players/acts.ts';
 import { nailing } from './players/moves.ts';
 import type { Snapshot } from './protocol.ts';
 import { filmOn } from './snatch/story.ts';
+import { carolOn } from './santas/story.ts';
 import { CARTON, containerById, fusePoint, inHands } from './level/items.ts';
 import type { SoundName, Spot } from './sound.ts';
 
@@ -53,7 +54,7 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   // After a gap (a reconnect, a sleeping tab) the changes are old news: no burst of late sounds.
   if (now.tick - before.tick > 3) return list;
   // M-095: the film has its own sound.
-  if (filmOn(now.stairs?.taken, now.tick)) return list;
+  if (filmOn(now.stairs?.taken, now.tick) || carolOn(now.stairs?.santas, now.tick)) return list;
   const mine = me && now.players.find((p) => p.character === me);
   // M-098: the same tick can come twice (somebody joins or drops out between two ticks): what is heard every so often is heard once.
   const every = (ticks: number, tick = now.tick) => now.tick !== before.tick && tick % ticks === 0;
