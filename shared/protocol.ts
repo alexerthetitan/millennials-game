@@ -67,7 +67,7 @@ export interface Player extends Intent {
   slapRest?: true;
   slapSafe?: true;
   /** M-067: what their hands have just done, at `tick`; `won`: with that they finished a build or solved a puzzle. For the picture only. */
-  act?: { do: ActKind; tick: number; won?: true };
+  act?: { do: ActKind; tick: number; won?: true; /** M-100: the body turns this way for it, whatever the eyes look at. */ yaw?: number };
   /** M-067: the valve they hold is a radiator's. */
   kneel?: true;
   /** M-073: the seat they sit on (shared/level/seats.ts). Their yaw is still where they look. */

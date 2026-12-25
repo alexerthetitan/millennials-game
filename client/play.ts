@@ -1260,7 +1260,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // No shape for what has no fixed place (a drop, Sebi himself, the thermostat lying on the floor).
     const loose = selected?.kind === 'drop' || selected?.kind === 'talk' || selected?.kind === 'adita' || selected?.kind === 'stand' || selected?.kind === 'pc' || selected?.kind === 'take' && latest.red?.thermostat === 'floor';
     // M-051: on floor 23 it hangs on Sebi's wall.
-    const key = selected?.kind === 'take' && latest.red?.thermostat === 'hidden' ? 'hang:sebi' : selected && !hidden && !loose ? shapeKey(selected.kind, selected.id, latest.closed) : undefined;
+    const key = selected?.kind === 'take' && latest.red?.thermostat === 'hidden' ? 'hang:sebi' : selected && !hidden && !loose ? world.outlineOf(shapeKey(selected.kind, selected.id, latest.closed), latest.items?.open.includes(selected.id)) : undefined;
     outline.show(key, state ?? 'neutral', now, renderer);
     // Only one outline at a time: whatever USE would act on (an object, Sebi) comes first. Clothes in the arms can be
     // dropped anywhere: that is no object.

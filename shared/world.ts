@@ -41,6 +41,7 @@ import { createFeelings } from './players/moods.ts';
 import { createSlapping } from './players/slapping.ts';
 import { seatById } from './level/seats.ts';
 import { createSeating } from './players/seating.ts';
+import { createTurning } from './players/turning.ts';
 import { playerLoader } from './players/rig.ts';
 import { createDoors, type Doors } from './doors.ts';
 import { createSill } from './sill.ts';
@@ -153,7 +154,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   // M-038: the players' models, each in its own capsule's group once it has loaded.
   const models = new Map<Character, PlayerActor>();
   // M-058: the slaps, their clips once useSlaps() was called.
-  const seating = createSeating();
+  const seating = createSeating(), turning = createTurning();
   const slapClips = createSlapClips(), slapping = createSlapping(slapClips.clip);
   let slaps = false;
   // M-069: what their faces show.
@@ -568,10 +569,11 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
         material.color.set(COLORS[id]).multiplyScalar(state.dark.includes(roomAt(player)) ? .28 : 1);
         if (group === self) embody(player, at);
       }
-      if (!player || !group.visible) { if (group !== self) models.get(id)?.rest(); seating.drop(id); continue; }
+      if (!player || !group.visible) { if (group !== self) models.get(id)?.rest(); seating.drop(id); turning.drop(id); continue; }
       locations.set(id, roomAt(player));
-      const spot = seating.at(player, player, now);
+      const spot = { ...seating.at(player, player, now) };
       group.position.set(spot.x, heightOn(spot, state.stairs, id), spot.z);
+      spot.yaw += turning.at(player, spot.yaw, now);
       group.rotation.y = spot.yaw;
       material.color.set(COLORS[id]).multiplyScalar(state.dark.includes(roomAt(player)) ? .28 : 1);
       material.emissive.set(COLORS[id]).multiplyScalar(horror && (security || spectator) ? .22 : 0);
@@ -1053,5 +1055,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     /** M-038: a player's model came in (perhaps after prepare(), on a slow connection). */
     set onModel(f: (who: Character, group: THREE.Group) => void) { onModel = f; },
     /** M-038: the meshes that show a player now: the model's, or the capsule. */
-    bodyOf(who: Character): readonly THREE.Mesh[] { return models.get(who)?.rig?.meshes ?? characters.get(who)!.body; }, heatShapes: heat.shapes, propShapes: props.shapes, tvShapes: tvs.shapes, setTorch, setDim, double: showDouble, setShadeDim, shade: showShade, keyLight: lamp.light };
+    bodyOf(who: Character): readonly THREE.Mesh[] { return models.get(who)?.rig?.meshes ?? characters.get(who)!.body; }, heatShapes: heat.shapes, propShapes: props.shapes, tvShapes: tvs.shapes,
+    /** M-100: an open drawer's outline is out with it. */
+    outlineOf(key: string, open?: boolean) { return open && props.shapes.has(key + ':out') ? key + ':out' : key; }, setTorch, setDim, double: showDouble, setShadeDim, shade: showShade, keyLight: lamp.light };
 }

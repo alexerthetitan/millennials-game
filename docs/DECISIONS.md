@@ -1042,6 +1042,18 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - **The open front door is a picture only**: players and Sebi's sight still meet a shut one.
 - **She stands on the last frame of StandUp**, a little bent: she has no standing clip. The TV's hall camera does not see the front door; the TV has her subtitle and voice.
 
+## M-100 (2026-12-25): kitchen switch, fridge and door, drawers
+- **The model is fitted when it loads, not baked again** (shared/level/kitchen.ts): the switch to its new place, the fridge's grips to the other edge and its hinge to the door's side. A later bake that has it already is left alone; tools/rooms/kitchen/build.py and tools/layout/apartment.json say the same.
+- **Door and fridge take turns on the server**: the fridge is never open while the kitchen door is. USE on the fridge shuts the door first (0.2 s for the hand, then 0.4 s until the fridge opens). Somebody in the doorway: it waits 2 s, then says "Stă cineva în ușă." Whoever opens the fridge from the threshold steps in, and a player whose phone is gone is moved aside. It holds on the climb's floors too.
+- **Only the body turns to the door** (Player.act `yaw`), as others and the TV see it. The player's own view is never turned.
+- **A long piece opens where its drawers are**: the TV unit is two pieces (`livingTvUnit`, `livingTvUnitRight`), the kitchen counter its drawers left of the stool, Andrei's desk its pedestal. The coin and the scissors moved from the desk to the TV unit's right bank, because the desk's real drawer is 40 cm wide.
+- **Proprietara's cabinet (floor 2) is still searched as a whole**, anywhere along it.
+- **The living room desk's drawer is built in code** (shared/drawer.ts), in the desk's own wood and light, over the open compartment above the PC. The printer in there is hidden by it.
+- **The washing machine opens on its modelled front.** Its front was guessed from the free floor round it and came out as its side, so the porthole swung into the drum, and USE and what lay inside were at the side too. All other doors, flaps and drawers that open were checked against the shipped model: only this one was wrong.
+- After Xer's two pictures (02:39): the fridge's doors are on the side towards the kitchen door, hinged on the table's edge. The baked fridge is turned a quarter turn at load (`turnFridge`), so the side towards the table is plain white, with the light the old front had. This replaces the first version (hinge moved on the old front).
+- Its leaf comes out over the floor before it, so whoever stands there steps out of its reach, as at a door. What is inside can be taken from wherever the fridge can be reached.
+- The washing machine's porthole hinges on the right. The part of the model on that edge is kept as it is and reads as the hinge.
+
 ## M-098 · Sound and the laptop's screen after the online test (2026-12-25)
 - **Sebi's TV is not heard on the TV page any more** (that page is in no room; it played it evenly for everybody). Heard in his room, dull in the hall within 3 m of his door, nowhere else. Players' pages play it at .28 instead of .16: it is now the only source. The levels were not listened to.
 - **What is periodic in `cues()` sounds once per tick**: a tick can be sent twice when somebody joins or drops out. A rare double. The usual one is the TV page and the player's page playing the same sound (next line).
@@ -1135,3 +1147,9 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - **The next one already**: whoever she threw before still flies, lies and gets up on their own screen and to the others; she lets go of the throw in .25 s.
 - **Whoever stands on the threshold, on the hall side, takes a step back** as the door shuts (before, she waited 5 s and gave up).
 - **The slam is heard when the door really shuts**, not by the film: with somebody still in the room she does not shut it.
+
+## M-122 (2026-12-25): one burger button, the sound switch inside its menu
+- The "?" menu already is the small menu (help tabs), so the switch is one more button in its top row and no new popup was added.
+- The separate speaker button is gone from every screen, films included: a phone has its own volume buttons. M still works on a laptop.
+- Sound still unlocks on the first tap anywhere (shared/sound.ts); the old button had no part in it.
+- The join form, before a room is joined, has no switch: the menu button appears once joined.
