@@ -1,7 +1,7 @@
-# Run (2026-12-25): M-108 Sebi comes in visits · IN PROGRESS
-Branch card/m-108 (logs/.wt/m-108), base d68d452. Not pushed. Card: vault Handoff/Task 108 - Sebi comes in visits.md. Choices: docs/DECISIONS.md, M-108.
+# Run (2026-12-25): M-108 Sebi comes in visits · DONE, not joined into main
+Branch card/m-108 (logs/.wt/m-108), main 7f445ea joined. Not pushed. Merging on the coordinator's word. Card: vault Handoff/Task 108 - Sebi comes in visits.md. Choices: docs/DECISIONS.md, M-108.
 - Done: the visits (server/visits.ts, `Haunt` in server/sebi.ts, shared/haunt.ts, `HAUNT` in shared/constants.ts), sounds, doors, TV. Tests: tests/m108-visits.test.ts.
-- Bots: `logs/m108/all.sh NAME ROUNDS`; base of the comparison in logs/m108/base. Next: big series, review, pictures, report.
+- Bots: `logs/m108/all.sh NAME ROUNDS`; base of the comparison in logs/m108/base. Pictures: `logs/m108/run2.sh` (a copy of the game in logs/m108/shot). Report: vault Codex/Reports/M-108 - report.md. Nothing to resume.
 
 # Run (2026-12-25): M-104 quest path, lives, no anomaly hints · DONE, joined into main
 Branch card/m-104 (logs/.wt/m-104), base main 5a94d52. Not pushed. What is where: docs/cards/M-104.md. Choices: docs/DECISIONS.md, M-104.
