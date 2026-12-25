@@ -60,6 +60,12 @@ const turn = (x: number, n: number) => Math.floor((x - Math.floor(x)) * n) % n;
 export const poseAt = (kind: AnimalKind, { moving, gone, time }: { moving: boolean; gone: number; time: number }, gait: Gait = 'walk') =>
   moving || gait === 'run' ? turn(gone / (gait === 'run' ? GROUND.run : GROUND[kind]), STRIDE) : STRIDE + turn(time / TIME[kind], REST[kind]);
 
+/** The same between two poses: from, to, and how far (0 to 1). */
+export function poseBetween(kind: AnimalKind, { moving, gone, time }: { moving: boolean; gone: number; time: number }): [number, number, number] {
+  const n = moving ? STRIDE : REST[kind], at = moving ? gone / GROUND[kind] : time / TIME[kind], step = (at - Math.floor(at)) * n, i = Math.floor(step) % n, base = moving ? 0 : STRIDE;
+  return [base + i, base + (i + 1) % n, step - Math.floor(step)];
+}
+
 /** What stands in: the middle and the half size, metres. */
 type Lump = readonly [x: number, y: number, z: number, w: number, h: number, d: number, colour: string];
 const LUMP: Record<AnimalKind, Lump> = { rat: [0, .03, 0, .025, .025, .08, '#4a3f38'], roach: [0, .004, 0, .007, .003, .015, '#3a1a0c'] };

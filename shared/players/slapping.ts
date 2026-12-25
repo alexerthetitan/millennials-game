@@ -1,6 +1,7 @@
 // M-058: how a slap looks, worked out by every screen for itself from the snapshot: which moment of which clip, and how far the
 // slapper is drawn from where they really stand, so that the hand meets the head. The players themselves do not move.
 import { SLAP, TICK_MS, type Character } from '../constants.ts';
+import type { Handwork } from '../characters/arms.ts';
 import { move } from '../level/motion.ts';
 import type { Intent, SlapView, Snapshot } from '../protocol.ts';
 import { SLAP_CLIP } from './slap/table.ts';
@@ -12,6 +13,8 @@ export interface SlapPose { clip: SlapClip; t: number; weight: number; x: number
   whole?: true;
   /** M-067: how much of the way the clip itself goes there is floor for, 0 to 1. */
   reach?: number;
+  /** M-115a: and the hands on something in the world. */
+  work?: Handwork;
   /** M-061: another one on top (its place and turn are in this one's already). */
   over?: SlapPose }
 const { start, hit, end } = SLAP_CLIP;

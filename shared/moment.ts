@@ -5,6 +5,8 @@ import type { PerspectiveCamera } from 'three';
 import { HZ, type Character } from './constants.ts';
 import { ANVIL } from './finale.ts';
 import type { RoomId } from './level/apartment.ts';
+import { struggleEye } from './level/struggle.ts';
+import type { ChaseView } from './chases.ts';
 import type { Snapshot } from './protocol.ts';
 
 /** All of them are starting values. The bar runs from 0 (his) to 1 (theirs). */
@@ -45,7 +47,14 @@ export interface Shot { feed: RoomId; key: string; x: number; y: number; z: numb
 /** Low over the table, from the bench (the wall is right behind the camera): the thermostat, his face and the hammer over it. It creeps
  *  in while they pull (`near`, 0 to 1). */
 function hammer(key: string, near: number, shake: number): Shot {
-  return { feed: 'kitchen', key, x: ANVIL.x + .5 - .1 * near, y: 1.12 + shake, z: ANVIL.z - 1 + .16 * near, tx: ANVIL.x - .14, ty: 1.13 + shake * .6, tz: ANVIL.z + .4, fov: 62 };
+  return { feed: 'kitchen', key, x: ANVIL.x + .5 - .1 * near, y: 1.12 + shake, z: ANVIL.z - .85 + .14 * near, tx: ANVIL.x - .14, ty: 1.13 + shake * .6, tz: ANVIL.z + .55, fov: 62 };
+}
+
+/** M-128: beside the two of them, at the height of the arm he has; it creeps in while they pull, and stays on them when he drags them off. */
+function struggle(it: ChaseView, tick: number, shake: number): Shot | undefined {
+  if (!it.stand) return undefined;
+  const near = Math.max(0, Math.min(1, (tick - it.since) / (4 * HZ))), { x, z, tx, tz } = struggleEye({ ...it.stand, far: it.stand.far * (1 - .1 * near) });
+  return { feed: it.stand.room, key: 'struggle' + it.who, x, y: 1.35 + shake, z, tx, ty: 1.12 + shake * .5, tz, fov: 52 };
 }
 
 /** The film camera of this tick, if any. `wall`: the TV: it goes there with his first blow already, while the phones still run to him. */
@@ -55,6 +64,7 @@ export function shotOf(state: Pick<Snapshot, 'moment' | 'finale' | 'red' | 'sebi
   // A short jolt after each thrust; none in a calm room.
   const jolt = (at?: number, size = .02) => { const t = at === undefined || state.calm ? 1 : (tick - at) / HZ; return t < 0 || t > .35 ? 0 : Math.sin(t * 60) * size * (1 - t / .35); };
   if (it?.kind === 'hammer') return hammer('hammer:hold', Math.max(0, Math.min(1, (tick - it.since) / (4 * HZ))), jolt(it.thrust));
+  if (it?.kind === 'chase') return struggle(it, tick, jolt([...it.marks ?? []].reverse().find((mark) => mark.hit !== undefined)?.said));
   const f = state.finale;
   if (wall && f?.blows && state.red?.thermostat === 'table' && state.sebi?.state === 'Smash') return hammer('hammer', 0, 0);
   return undefined;

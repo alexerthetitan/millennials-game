@@ -1,25 +1,9 @@
-// M-027: the state of the flat's furniture, items and build spots for one round. The Room applies what they do
-// (lures, noises, Sebi); this keeps what is where.
+// M-027: the state of the flat's furniture and items for one round. The Room applies what they do (lures, noises, Sebi); this
+// keeps what is where.
 import { ITEMS, SEBI_TV } from '../shared/constants.ts';
-import { BUILDS, CARTON, containerById, containers, isPart, isTop, onTop, pagePlaces, pageSlot, RECIPES, slotIn, SPAWNS, type BuildId, type ItemKind } from '../shared/level/items.ts';
-import type { BuildView, ItemsView, PageThing, SebiTvView, Thing } from '../shared/protocol.ts';
+import { CARTON, containerById, containers, isTop, onTop, pagePlaces, pageSlot, slotIn, type Container, type ItemKind } from '../shared/level/items.ts';
+import type { ItemsView, PageThing, SebiTvView, Thing } from '../shared/protocol.ts';
 import type { RoomId } from '../shared/level/apartment.ts';
-
-/** M-089: with fewer players fewer things lie in the flat: whole builds (two of them for one or two players, three for three) and,
- *  for one or two, only the finds that explain themselves. */
-const FEW: { builds: readonly BuildId[]; finds?: readonly ItemKind[] }[] = [
-  { builds: ['trap', 'bleed'], finds: ['lanterna', 'foarfeca', 'ceai'] },
-  { builds: ['trap', 'bleed', 'jam'] },
-];
-export function spawnsFor(players: number): Partial<Record<ItemKind, readonly string[]>> {
-  const few = players > 3 ? undefined : FEW[players > 2 ? 1 : 0];
-  if (!few) return SPAWNS;
-  const parts = few.builds.flatMap((id) => [...RECIPES[id]] as ItemKind[]);
-  return Object.fromEntries(Object.entries(SPAWNS).filter(([kind]) => isPart(kind as ItemKind) ? parts.includes(kind as ItemKind)
-    : !few.finds || few.finds.includes(kind as ItemKind)));
-}
-/** The builds that can be made with what lies there. */
-export const buildsFor = (players: number) => BUILDS.filter((id) => RECIPES[id].every((kind) => kind in spawnsFor(players)));
 
 interface Placed extends Omit<Thing, 'thrown'> { place?: string; thrownAt?: number }
 
@@ -28,8 +12,6 @@ export class Items {
   private openedAt = new Map<string, number>();
   things: Placed[] = [];
   private next = 1;
-  /** `door`: the barricade's, from its first part on. */
-  readonly builds = new Map<BuildId, { n: number; until?: number; done?: boolean; door?: string }>();
   /** The living-room TV: on since this tick (a lure), or undefined. M-121: a player's USE on it, or the horror act by itself. */
   tvSince?: number;
   /** M-092: Sebi's own TV, once a player has turned it on. Each time it goes on with the next clip. */
@@ -43,39 +25,32 @@ export class Items {
   slam?: { id: string; tick: number };
   /** M-075: the balcony's carton has been opened: its tape is off for good. */
   private untaped = false;
-  clank?: { x: number; z: number; tick: number };
   drop?: { x: number; z: number; tick: number };
   /** Every light on until this tick (the fuse), and the dark rooms to put back then. */
   /** The fuse in: until when, the rooms dark before it, the rooms switched by hand since. */
   fuse?: { until: number; dark: RoomId[]; lit: RoomId[] };
-  /** Items that work once per run and have been used (Sebi's clothes, the fuse). */
-  readonly spent = new Set<ItemKind>();
 
   /** M-054: the bicycle chain; what the screens hear of the pin and the spray. */
   chain?: { door: string; until: number };
   hit?: { x: number; z: number; tick: number };
   spray?: { x: number; z: number; tick: number; cough?: boolean };
+  /** M-110: the radiator the wrench is on; what has just got Sebi, for the screens to show. */
+  hot?: { room: RoomId; tick: number };
+  dazed?: { by: 'fuse' | 'glitter' | 'oil'; tick: number; until: number };
 
 
-  /** M-044: the notebook pages still lying in the furniture. */
-  pages: PageThing[] = [];
+  /** M-044: the notebook pages still lying in the furniture. `key`: which one it is, for the Notebook. */
+  pages: (PageThing & { key: string })[] = [];
 
-  /** `spawns`: what is in this flat and where it may be (a floor of the climb has one item). */
-  constructor(random: () => number = Math.random, spawns: Partial<Record<ItemKind, readonly string[]>> = SPAWNS) {
-    for (const id of BUILDS) this.builds.set(id, { n: 0 });
-    // M-054: one Zara lure a round, the magazine or the coupon.
-    const spare = spawns.zara && spawns.cupon && (random() < .5 ? 'zara' : 'cupon');
-    for (const [kind, places] of Object.entries(spawns) as [ItemKind, readonly string[]][]) {
-      if (kind === spare) continue;
-      const place = places[Math.floor(random() * places.length)] ?? places[0];
+  /** `lying`: what is in this flat and where (level/items.ts `scatter`; on a floor, its finds). */
+  constructor(lying: readonly (readonly [ItemKind, string])[] = []) {
+    const lay = (kind: ItemKind, place: string) => {
       if (isTop(place)) {
-        const index = this.things.filter((t) => t.place === place).length;
-        const at = onTop(place, index);
+        const at = onTop(place, this.things.filter((t) => t.place === place).length);
         if (at) this.things.push({ id: this.next++, kind, place, ...at });
-      } else if (containerById(place)) {
-        this.things.push({ id: this.next++, kind, in: place, x: 0, z: 0, y: 0 });
-      }
-    }
+      } else if (containerById(place)) this.things.push({ id: this.next++, kind, in: place, x: 0, z: 0, y: 0 });
+    };
+    for (const [kind, place] of lying) lay(kind, place);
     this.arrange();
   }
 
@@ -125,19 +100,38 @@ export class Items {
     return thing;
   }
 
-  /** M-044: `count` notebook pages into the furniture, each in another room. The items stay as they were drawn. */
-  hide(count: number, random: () => number = Math.random) {
-    const places = pagePlaces(), rooms = [...new Set(places.map((c) => c.room))];
+  /** M-044: a notebook page for each of `keys` into the furniture `allowed`, each in another room. The items stay as they were drawn. */
+  hide(keys: readonly string[], allowed: (c: Container) => boolean = () => true, random: () => number = Math.random) {
+    const places = pagePlaces().filter(allowed), rooms = [...new Set(places.map((c) => c.room))];
     this.pages = [];
-    while (this.pages.length < count && rooms.length) {
+    for (const key of keys) {
+      if (!rooms.length) return;
       const [room] = rooms.splice(Math.floor(random() * rooms.length), 1);
-      const pieces = places.filter((c) => c.room === room), c = pieces[Math.floor(random() * pieces.length)];
-      this.pages.push({ id: this.pages.length + 1, in: c.id, ...pageSlot(c) });
+      const pieces = places.filter((c) => c.room === room);
+      this.lay(key, pieces[Math.floor(random() * pieces.length)].id);
     }
+  }
+  /** M-123: a page into this piece. `open`: for everybody to see. */
+  lay(key: string, id: string, open = false) {
+    this.pages.push({ id: Math.max(0, ...this.pages.map((p) => p.id)) + 1, key, in: id, ...pageSlot(containerById(id)!) });
+    if (open) this.open.add(id);
+  }
+
+  /** M-123, a checkpoint: what lies where and what is open; nothing that was just happening. */
+  copy(): Items {
+    const copy = new Items();
+    copy.things = this.things.map((t) => ({ ...t, thrownAt: undefined }));
+    for (const id of this.open) copy.open.add(id);
+    copy.pages = this.pages.map((page) => ({ ...page }));
+    copy.next = this.next;
+    copy.clip = this.clip;
+    copy.untaped = this.untaped;
+    copy.hot = this.hot;
+    return copy;
   }
 
   /** Take a page out of an open piece. */
-  takePage(id: number): PageThing | undefined {
+  takePage(id: number) {
     const page = this.pages.find((p) => p.id === id && this.open.has(p.in));
     if (page) this.pages = this.pages.filter((p) => p !== page);
     return page;
@@ -153,65 +147,23 @@ export class Items {
 
   remove(id: number) { this.things = this.things.filter((t) => t.id !== id); }
 
-  /** Put a part into a build spot: true when it is the next one of the recipe (it goes in); otherwise it stays with the
-   *  player (M-054: only a part that does not belong there clanks, in the Room). */
-  place(id: BuildId, kind: ItemKind, door?: string) {
-    const build = this.builds.get(id)!;
-    if (build.done || build.until !== undefined || RECIPES[id][build.n] !== kind) return false;
-    if (door && build.door !== undefined && build.door !== door) return false;
-    build.n++;
-    if (door) build.door = door;
-    return true;
-  }
-
-  /** M-054: the door the boards hold shut now. */
-  boarded(now: number) { const b = this.builds.get('barricade')!; return b.until !== undefined && b.until > now ? b.door : undefined; }
   /** Every door something holds shut now. */
-  shut(now: number) { const boards = this.boarded(now); return [...boards ? [boards] : [], ...this.chain && this.chain.until > now ? [this.chain.door] : []]; }
-  /** A barricade begun on `door`, which takes no more boards: its parts come back out. */
-  strip(door: string): ItemKind[] {
-    const b = this.builds.get('barricade')!;
-    if (b.door !== door || b.done || b.until !== undefined) return [];
-    const parts = RECIPES.barricade.slice(0, b.n);
-    b.n = 0;
-    b.door = undefined;
-    return parts;
-  }
-  /** Whatever holds `door` gives (any door without it): boards and chain. */
-  unlock(door?: string) {
-    if (!door || this.builds.get('barricade')!.door === door) this.unboard();
-    if (!door || this.chain?.door === door) this.chain = undefined;
-  }
-  /** They give (their time is up, somebody broke out, the red room, the climb). */
-  unboard() { const b = this.builds.get('barricade')!; if (b.until !== undefined) { b.until = undefined; b.done = true; } }
-  /** The jammed thermostat: armed until Sebi tries to switch it off, then ITEMS.jamTicks. */
-  fiddle(now: number) { const b = this.builds.get('jam')!; if (b.until === Number.MAX_SAFE_INTEGER) b.until = now + ITEMS.jamTicks; }
-  /** Off the wall another way: what is stuck in it is spent. */
-  unjam() { const b = this.builds.get('jam')!; if (b.until !== undefined) { b.until = undefined; b.done = true; } }
-
-  /** A build whose last part just went in. */
-  complete(id: BuildId) {
-    const build = this.builds.get(id)!;
-    return build.n >= RECIPES[id].length && !build.done && build.until === undefined;
-  }
+  shut(now: number) { return this.chain && this.chain.until > now ? [this.chain.door] : []; }
+  /** The chain on `door` gives (on any door without it). */
+  unlock(door?: string) { if (!door || this.chain?.door === door) this.chain = undefined; }
 
   view(now: number): ItemsView {
     return {
       open: [...this.open],
       things: this.things.map(({ id, kind, in: inside, x, z, y, thrownAt }) => ({ id, kind, ...(inside ? { in: inside } : {}),
         ...(thrownAt !== undefined ? { thrown: true } : {}), x, z, y })),
-      builds: BUILDS.map((id): BuildView => {
-        const b = this.builds.get(id)!;
-        return { id, n: b.n, total: RECIPES[id].length, ...(b.until !== undefined && b.until > now ? { until: b.until } : {}),
-          ...(b.done ? { done: true } : {}), ...(b.door ? { door: b.door } : {}) };
-      }),
-      ...(this.pages.length ? { pages: this.pages.map((page) => ({ ...page })) } : {}),
+      ...(this.pages.length ? { pages: this.pages.map(({ id, in: inside, x, z, y }) => ({ id, in: inside, x, z, y })) } : {}),
       tv: { living: this.tvSince !== undefined, ...(this.sebiTv ? { sebi: { ...this.sebiTv } } : {}) },
       ...(this.untaped ? { untaped: true as const } : {}),
       ...(this.slam ? { slam: this.slam } : {}),
-      ...(this.clank ? { clank: this.clank } : {}),
       ...(this.drop ? { drop: this.drop } : {}),
       ...(this.chain && this.chain.until > now ? { chain: { ...this.chain } } : {}), ...(this.hit ? { hit: this.hit } : {}), ...(this.spray ? { spray: this.spray } : {}),
+      ...(this.hot ? { hot: this.hot } : {}), ...(this.dazed && this.dazed.until > now ? { dazed: this.dazed } : {}),
       ...(this.fuse && this.fuse.until > now ? { fuse: this.fuse.until } : {}),
     };
   }

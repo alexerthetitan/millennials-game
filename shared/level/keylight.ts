@@ -70,6 +70,9 @@ export const TORCHES = { colour: '#fff3e0', intensity: 1.3, angle: 32, penumbra:
  *  same). `torch`: how much of it stays where a player's torch lights the room. */
 export const NIGHT_LIGHT = { level: .8, back: 4, up: 1.5, torch: .7 };
 
+/** M-119: from the living room's window towards its door. `walls`, `candle`: BOUNCE of this level from there, or from her candle. */
+export const MOON = { colour: '#a9c1ee', intensity: .36, angle: 50, from: [11.7, 2.3, 1.9], to: [8.4, .7, 3.6], walls: .3, candle: .11 } as const;
+
 interface Placed { at: THREE.Vector3; colour: THREE.Color; intensity: number; angle: number;
   /** The room's floor (bounds of its areas): the phone's catcher covers only this. */
   floor: { x: number; z: number; w: number; d: number } }
@@ -203,8 +206,24 @@ export function createKeyLight(scene: THREE.Scene, phone: boolean) {
     light.updateMatrixWorld();
     light.target.updateMatrixWorld();
   }
+  /** M-119, the TV's scene in Proprietara's living room: the night through the window on everybody (`gain`: 0 while they must not see), and
+   *  on the walls her candle, once it burns. After `aim()`. */
+  function night(gain: number, candle: { x: number; y: number; z: number } | undefined, flame: number) {
+    held = true;
+    light.color.set(MOON.colour);
+    Object.assign(light, { distance: 0, decay: 0, penumbra: 1, angle: THREE.MathUtils.degToRad(MOON.angle), intensity: MOON.intensity * gain * scale });
+    light.shadow.autoUpdate = light.intensity > 0;
+    light.shadow.intensity = 1;
+    light.position.set(...MOON.from);
+    light.target.position.set(...MOON.to);
+    light.updateMatrixWorld();
+    light.target.updateMatrixWorld();
+    const lit = candle && flame > 0;
+    BOUNCE.level.value = lit ? MOON.candle * flame : MOON.walls * gain;
+    if (lit) BOUNCE.at.value.set(candle.x, candle.y, candle.z); else BOUNCE.at.value.set(...MOON.from);
+  }
   return {
-    light, catcher, locate, aim, watch, torch,
+    light, catcher, locate, aim, watch, torch, night,
     /** Where room `id`'s key light hangs (its lamp), once the flat is located. */
     lampAt(id: RoomId) { return placed.get(id)?.at; },
     /** Phones: the pools of the rooms whose lamp is on (none in the horror act). */

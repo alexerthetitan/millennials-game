@@ -21,3 +21,10 @@ While `Snapshot.moment` is there, every phone, laptop and the TV show the same f
 - On the TV nothing of the security cameras may show during it: no grid, labels, clock or grey (Xer, 2026-12-25). `host/style.css`, `.monitor.film`.
 - Nothing announces it, and no explanation is on the screen: only the button and the bar.
 - The camera also shows the player's own body: `world.update()` gets no own player during a shot.
+
+## Bodies in a moment
+
+`shared/players/wrestling.ts` gives both bodies a filmed clip and, as `work`, where their hands are (`shared/characters/arms.ts`: `Grasp`
+is the middle of the palm, the way the fingers point and the way the palm faces, in the world). For the door: a clip for whoever holds it,
+their palms as grasps on the leaf, and the same function called from `shared/world.ts`. Look at it from the side and measure every frame
+that no arm is inside the other body, for all four players, before showing it.

@@ -1,9 +1,43 @@
+# Run (2026-12-25): M-128 chases with choices · the machine and the short struggle are built, not in main
+Branch card/m-128 (logs/.wt/m-128), card/m-123 (de8fc99) joined: goes into main right after it. The struggle took the place of `Room.mercy`; after a return it is easier (`returns` in server/chase.ts). Not pushed. What is where, how to add one: docs/cards/M-128-chases.md. Choices: docs/DECISIONS.md, M-128. Plan of all twelve: vault Codex/Notes/Plan - Chases with choices 2026-12-25.
+- Real pages: `WHO=rada TREE=$PWD bash logs/m128/run.sh tussle tussle 400`, pictures in logs/m128/out/tussle.
+- NEXT: a new trial clip of number 6 (Xer: the movement needs work, no high-pitched sound; logs/m128/shot, play.ts). Number 6 goes into the game only after Xer's yes to the clip.
+
 # Run (2026-12-25): M-115a the ending, first half: hammer, chase, throw · DONE, waits for its turn to join main
-Branch card/m-115a (logs/.wt/m-115a), main aa11cad (M-105, M-122b) joined. Not pushed, not in main yet: waits for Xer's yes. Choices: docs/DECISIONS.md, M-115a.
+Branch card/m-115a (logs/.wt/m-115a), main c434868 (M-119) joined. Not pushed, not in main yet: waits for Xer on the new clip (animations redone), then the coordinator gives the turn. Choices: docs/DECISIONS.md, M-115a.
 - DONE: rules (shared/finale.ts, server/finale.ts, `ending()` in server/room.ts and server/sebi.ts, shared/level/throw.ts), phone, TV, sounds, texts, bots (`finale()` in scripts/sim-run.ts). Tests: tests/m115-finale.test.ts. Bots, the ending only: `node logs/m115/end.mjs ROUNDS PLAYERS`.
 - The hammer is a full-screen moment with taps (shared/moment.ts, server/moment.ts, shared/momentbar.ts): docs/cards/M-115-moment.md. Real pages and clips of it: `logs/m115/look3.sh`.
 - Reviewed, findings fixed. Pictures: `logs/m115/look.sh` (its copy of the game: logs/m115/shot; `fit.sh` fits the blow). Report: vault Codex/Reports/M-115a - report.md.
 - NEXT, M-115b: the door goes into `home()` in server/room.ts, as a second moment.
+
+# Run (2026-12-25): M-136 Sebi's screech out of the whole game · DONE
+Branch card/m-136 (logs/.wt/m-136), from main c434868. Not pushed. What and where: docs/DECISIONS.md, M-136. Test: tests/m136-screech.test.ts. An older branch that joins main: take main's files for every sound the test names, and `sebiGrowl` for the old name.
+
+# Run (2026-12-25): M-119 Proprietara's game, the key in her lap · DONE, joined into main
+Branch card/m-119 (logs/.wt/m-119), main 4fda60e (M-105b) joined. Not pushed. Choices: docs/DECISIONS.md, M-119.
+- Server: `Adverts` in server/granny.ts (`aerial`, `pull`, `open`, `watch`, `vanish`, act `lurk`), holds in server/room.ts. Numbers: `AERIAL`, `KEY`, `EVENING`. Picture and sound: shared/granny (act, parlour, furniture, sound). Tests: tests/m119-key.test.ts.
+- Real pages: main folder, `logs/m119/run.sh game game 420 27000` (perf: `MEASURE=1 … perf perf 200`). Bots: `scripts/sim-run.ts`, line "Bunica per round".
+- New end (Xer, 2026-12-25): everybody taken at once, the TV as a film scene (shared/granny/story.ts). Real pages: `logs/m119/run.sh end end 300 26000`, clip: `run.sh clip clip 420 26000`.
+- For M-115a: its `shotOf` (shared/moment.ts) can take over story.ts and its part in host/monitor.ts. The clock of the climb is 7 minutes.
+
+# Run (2026-12-25): M-105b cockroaches over the player's own face, a rat's head in the corner · DONE, joined into main
+Branch card/m-105b (logs/.wt/m-105), main 2f840a4 joined. Not pushed. When: client/crawl.ts (`CRAWL`), pictures: shared/crawlers.ts, sounds `faceRoach`, `faceRat`. Choices: docs/DECISIONS.md, M-105b.
+- Real pages: `ONLY=crawl logs/m105/run.sh NAME look 580`; frame times: `WHAT=perf CARVE=1`.
+
+# Run (2026-12-25): M-123 checkpoints instead of the clock · BUILT AND CHECKED, waits for its turn after M-115a
+Branch card/m-123 (logs/.wt/m-123), card/m-115a (a3b9275) joined. Not pushed, Part A not in main. Plan: vault Codex/Notes/Plan - Checkpoints instead of the clock 2026-12-25.md. Choices: docs/DECISIONS.md, M-123.
+- Part 0 (in main): `host/skip.ts`, the losing scene whole every time with "Încearcă din nou". Films again: main folder, `logs/m123/all.sh`, then `encode.sh`.
+- Part A: server/deaths.ts (who died, from where on), `mark()` and `again()` in server/room.ts, `lockup.used`, `LEVELS` by act, server/notebook.ts, the choice on the TV in shared/levels.ts. Tests: tests/m123-story.test.ts. Reviewed, findings fixed.
+- Bots: `scripts/sim-run.ts` returns after a loss from the first death. Logs: logs/m123/p*-*mercy.log.
+- A minute at home after the power cut (9685575): `REDROOM.homeTicks`, `quietTicks`, `homeMost`; `quietTill` in server/sebi.ts. Tests: tests/m123-home.test.ts. Bots: logs/m123/home1.log, home2.log, home4.log. Not tied to M-112's and M-125's moments: whoever joins second does that.
+- Needs M-109b (b93b5e2) in main before it or with it: without it floor 1 sometimes never ends, and there is no clock any more to end the round.
+- Real pages checked (TV and two phones). The TV keeps its wall over a loss; a disposed round leaves nothing in the phone's memory.
+- Open: a real phone. The door of the ending is M-115b.
+
+# Run (2026-12-25): M-110 ten items, one job each; everybody's torch seen by everybody · DONE, joined into main
+Branch card/m-110 (logs/.wt/m-110), main aa11cad joined. Not pushed. Choices: docs/DECISIONS.md, M-110.
+- Rules: shared/level/items.ts, shared/level/picked.ts, `useItem`/`place` in server/room.ts. Seen and heard: shared/reactions.ts, shared/players/handlamp.ts, `BEAM` in shared/level/look.ts, shared/cues.ts. Tests: tests/m110-items.test.ts.
+- Bots: logs/m110/before-*.txt, after-*.txt (`THINGS=0`: nobody uses the wrench and the oil). Pages: `logs/m110/page/run.sh items.ts` (`MODE=phone`, `ONLY=cheie,ulei`), `beams.ts`.
 
 # Run (2026-12-25): M-122b icons instead of "Calorifere" and "Geamuri" · DONE, joined into main
 Branch card/m-122b (logs/.wt/m-122b), main 313799d (M-105) joined. Not pushed. Choices: docs/DECISIONS.md, M-122b. Real pages: logs/m122b/run.sh.
@@ -22,6 +56,8 @@ Branch card/m-109 (logs/.wt/m-109), base d68d452. Not pushed. Xer said yes to th
 - Rules: `Lamp` in server/puzzles.ts, LAMP in shared/constants.ts, shared/level/lamp.ts (places, ways, marks). Pictures: shared/lamp.ts; its light is LANTERN in shared/level/look.ts (WebGL) and `lantern()` in shared/gpu/kit.ts (WebGPU). Steps of the animals: shared/plush/steps.ts. Bots: `lamplight()` in scripts/sim-run.ts. Tests: tests/m109-lamp.test.ts.
 - Real pages: `logs/m109/run.sh NAME look SECONDS` (ONLY=regex of views), bots: `logs/m109/bots.sh NAME ROUNDS PLAYERS`.
 - M-118's `pieces.man` (shared/story/pieces.ts) shows only in the red light.
+
+# Run (2026-12-25): M-116 horror sound for the whole game · DONE, ready to join into main (main 8a21b04 is in it)
 
 # Run (2026-12-25): M-122 one burger button, sound switch in its menu · DONE, joined into main
 Branch card/m-122 (logs/.wt/m-122), main a122c3f (M-100) joined. Not pushed. Choices: docs/DECISIONS.md, M-122.

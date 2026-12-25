@@ -152,8 +152,10 @@ function acting(player: Player, state: Pick<Snapshot, 'phase' | 'tick' | 'act'>)
 /** M-072: are they hammering, for the ear and for the crate too. */
 export const nailing = (player: Player, state: Pick<Snapshot, 'phase' | 'tick' | 'act'>) => player.act?.do === 'hammer' && !player.hidden && acting(player, state)?.clip === ACTS.hammer.clip;
 /** (Held or lectured, the server turns them to face Sebi.) */
-export function doing(player: Player, state: Pick<Snapshot, 'vote' | 'phase' | 'sebi' | 'tick' | 'act' | 'moment'>): Doing {
-  const carry = !!player.carrying, act = acting(player, state), reach = !act && (!!player.valve || !!player.exiting || state.moment?.who === player.character), { sebi } = state;
+export function doing(player: Player, state: Pick<Snapshot, 'vote' | 'phase' | 'sebi' | 'tick' | 'act' | 'stairs' | 'moment'>): Doing {
+  // M-119: Bunica's aerial in their hand.
+  const tv = state.stairs?.puzzle, aerial = tv?.kind === 'adverts' && !!tv.aerial.by && tv.aerial.by === player.character;
+  const carry = !!player.carrying, act = acting(player, state), reach = !act && (!!player.valve || !!player.exiting || aerial), { sebi } = state;
   const lecture = player.held === 'lecture', ear = player.held === 'ear';
   const voting = !!state.vote && !state.vote.result && state.vote.left > 0;
   const attacked = player.held === 'slap' && sebi?.slap?.victim === player.character && sebi.slap.strike?.kind === 'scratch';

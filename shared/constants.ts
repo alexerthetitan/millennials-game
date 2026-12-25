@@ -22,22 +22,17 @@ export const ROUND = {
   awayTicks: 20 * HZ,
   /** Finale: the flat must stay heated at 23 °C this long (thermostat on, a radiator open). Losing the heat
    *  drains it at the same speed. */
-  holdTicks: 15 * HZ, durationTicks: 15 * 60 * HZ,
+  holdTicks: 15 * HZ,
   reach: 1,
 } as const;
 
-/** The TV lobby's difficulty: how many minutes a round lasts (the stairwell adds its own), easy, medium and hard. HARD is
- *  ROUND.durationTicks; the others start the round with the difference in `extra`, so the clock and the third star follow.
- *  The real server's rooms open on EASY (Xer: first-time players explore); a bare Room (tests, sims) is HARD. */
-export const EASY = 25, HARD = 15, ROUND_MINUTES = [EASY, 20, HARD] as const;
-
 /** M-026: the radiators. Each open one warms the flat while the thermostat is on and on a wall (n open: n times as
  *  fast). USE held on a closed valve opens it in `valveTicks`; Sebi closes one in `closeTicks`. In acts 2–3 he tapes
- *  the thermostat after moving it: `untapeTicks` of held USE pull the tape off (scissors, M-027: `scissorsTicks`).
+ *  the thermostat after moving it: `untapeTicks` of held USE pull the tape off.
  *  The TV shows the thermostat's new room for `shownTicks`. */
 export const HEAT = {
   /** M-026's single pace (tests, and the default of a bare ThermalRound). A round uses PACE by player count (M-030). */
-  degreeTicks: 150 * HZ, valveTicks: 2.5 * HZ, closeTicks: 2 * HZ, untapeTicks: 6 * HZ, scissorsTicks: HZ,
+  degreeTicks: 150 * HZ, valveTicks: 2.5 * HZ, closeTicks: 2 * HZ, untapeTicks: 6 * HZ,
   shownTicks: 2 * HZ, reach: 1,
   /** An open radiator he has not seen pulls him anyway once it has been open this long (he feels the warmth). */
   noticeTicks: 45 * HZ,
@@ -76,10 +71,11 @@ export const SEBI = {
   sight: 5, darkSight: 1.2, halfCone: Math.PI / 4, investigateTicks: 3 * HZ,
 } as const;
 
-/** M-089: what the TV lobby's difficulty changes before 16 °C, by the round's minutes. From 16 °C on every level is the same. */
+/** M-089, M-123: how hard he is before 16 °C. Nobody chooses it: the game gets harder by itself, from act 1 (easy) to act 2 (moderate);
+ *  from 16 °C on the horror act's own numbers count. */
 export interface Level {
-  /** Seconds, [min, max], as in CYCLE: the calm between hunts under and over 10 °C, and the hunt. */
-  calm: Record<1 | 2, readonly [number, number]>;
+  /** Seconds, [min, max], as in CYCLE: the calm between hunts, and the hunt. */
+  calm: readonly [number, number];
   hunt: readonly [number, number];
   /** Nobody is caught this long after the start. */
   quietTicks: number;
@@ -103,16 +99,21 @@ export interface Level {
   pace: readonly [number, number, number, number];
 }
 export const CHASE_SPAN = 10 * 60 * HZ;
-const MEDIUM = ROUND_MINUTES[1];
-export const LEVELS: Record<(typeof ROUND_MINUTES)[number], Level> = {
-  [EASY]: { calm: { 1: [150, 180], 2: [150, 180] }, hunt: [20, 30], quietTicks: 150 * HZ, chases: 3, strict: false, peaceTicks: 60 * HZ,
-    noticeTicks: 120 * HZ, restTicks: 60 * HZ, votes: [0, 0, 0, 0], sweaters: 0, alerts: SEBI.alerts.filter((at) => at >= 10), moves: 13, pace: [70, 90, 110, 130] },
-  [MEDIUM]: { calm: { 1: [110, 140], 2: [90, 120] }, hunt: [20, 30], quietTicks: 0, chases: 5, strict: true, peaceTicks: 30 * HZ,
-    noticeTicks: 90 * HZ, restTicks: 40 * HZ, votes: [0, 0, 1, 1], sweaters: 1, alerts: SEBI.alerts, moves: 10, pace: [80, 110, 125, 145] },
-  [HARD]: { calm: { 1: [80, 110], 2: [60, 80] }, hunt: [25, 35], quietTicks: 0, chases: 8, strict: true, peaceTicks: 4 * HZ,
-    noticeTicks: HEAT.noticeTicks, restTicks: HEAT.restTicks, votes: [0, 0, 3, 3], sweaters: Infinity, alerts: SEBI.alerts, moves: 10, pace: PACE },
+export type Levels = Readonly<Record<1 | 2, Level>>;
+const alerts = SEBI.alerts.filter((at) => at >= ACTS.unease);
+export const LEVELS: Levels = {
+  1: { calm: [150, 180], hunt: [20, 30], quietTicks: 150 * HZ, chases: 3, strict: false, peaceTicks: 60 * HZ,
+    noticeTicks: 120 * HZ, restTicks: 60 * HZ, votes: [0, 0, 0, 0], sweaters: 0, alerts, moves: ACTS.unease, pace: [70, 90, 110, 130] },
+  2: { calm: [90, 120], hunt: [20, 30], quietTicks: 0, chases: 5, strict: true, peaceTicks: 30 * HZ,
+    noticeTicks: 90 * HZ, restTicks: 40 * HZ, votes: [0, 0, 1, 1], sweaters: 1, alerts, moves: ACTS.unease, pace: [80, 110, 125, 145] },
 };
-export const levelOf = (minutes: number): Level => LEVELS[minutes as keyof typeof LEVELS] ?? LEVELS[HARD];
+/** Tests and flow sims only: he is quick and strict from the first second. */
+const bare: Level = { calm: [80, 110], hunt: [25, 35], quietTicks: 0, chases: 8, strict: true, peaceTicks: 4 * HZ,
+  noticeTicks: HEAT.noticeTicks, restTicks: HEAT.restTicks, votes: [0, 0, 3, 3], sweaters: Infinity, alerts: SEBI.alerts, moves: ACTS.unease, pace: PACE };
+export const BARE: Levels = { 1: bare, 2: { ...bare, calm: [60, 80] } };
+/** M-030: the heating's pace in each act, by how many started. */
+export const paceFor = (players: number, levels: Levels): [number, number, number] =>
+  [degreeTicksFor(players, levels[1].pace), degreeTicksFor(players, levels[2].pace), degreeTicksFor(players)];
 
 /** Sebi's habits (gameplay v2 §6). Act 2: he may skip a stop (`skip`) or go back to his room early (`early`), and
  *  stays `dwell` of the usual time. The sweater he leaves on a caught player slows them for `sweaterTicks`. */
@@ -136,7 +137,7 @@ export const HUNT = {
  *  → hunt (fast, whoever he sees is caught) → release (tea in the kitchen, nobody caught). Seconds, [min, max].
  *  In the horror act the signs are shorter and calm is shorter; outside a hunt, act 3 catches only up close. */
 export const CYCLE = {
-  /** The horror act's calm and hunt; before 16 °C they follow the difficulty (LEVELS, M-089). */
+  /** The horror act's calm and hunt; before 16 °C LEVELS. */
   calm: [35, 50],
   signs: [5, 8], signsHorror: [3, 4], hunt: [20, 30], release: [30, 40],
   /** Hunting speed (m/s) in every act; the hall boost of act 3 still applies on top. */
@@ -223,13 +224,12 @@ export const HIDE = { reach: .7, restTicks: 20 * HZ, redFits: 2 } as const;
  *  The thermostat's carrier walks at `carrySlow` of the normal speed. */
 /** M-032: the stairwell. Sebi reaches the ground floor `followTicks` after the group (floors 1 to 3: SWEEP; `followSoloTicks` in a round that started
  *  with one player, M-034: a search alone takes about 108 s); the last `stepsTicks` he is on the stairs
- *  (heard, and on the stairwell camera). `clockTicks`: added to the round's clock when the front door opens. The timer
- *  light: on for `lightOn` seconds, off for `lightOff`. `quietTicks`: the slippers. */
-export const STAIRS = { followTicks: 40 * HZ, followSoloTicks: 90 * HZ, stepsTicks: 7 * HZ, clockTicks: 5 * 60 * HZ, reach: 1.5, lightOn: 25, lightOff: 7,
-  quietTicks: 30 * HZ } as const;
+ *  (heard, and on the stairwell camera). The timer
+ *  light: on for `lightOn` seconds, off for `lightOff` */
+export const STAIRS = { followTicks: 40 * HZ, followSoloTicks: 90 * HZ, stepsTicks: 7 * HZ, reach: 1.5, lightOn: 25, lightOff: 7 } as const;
 /** M-102, the walk between two floors. Who is not up `waitTicks` after the first of them (`mostTicks` after they set off, if nobody is) is brought
- *  there: their screen is dark after `fadeTicks`. Whoever is on their way is waited for `graceTicks` longer. The clock gets back up to `clockTicks`. */
-export const WALK = { waitTicks: 15 * HZ, mostTicks: 45 * HZ, graceTicks: 8 * HZ, fadeTicks: Math.round(.45 * HZ), clockTicks: 10 * HZ } as const;
+ *  there: their screen is dark after `fadeTicks`. Whoever is on their way is waited for `graceTicks` longer. */
+export const WALK = { waitTicks: 15 * HZ, mostTicks: 45 * HZ, graceTicks: 8 * HZ, fadeTicks: Math.round(.45 * HZ) } as const;
 /** M-053, floors 1 to 3: Sebi comes by, searches two or three rooms and leaves. `firstTicks` after the first of them walked in he is at
  *  the door, by floor (alone: `firstSoloTicks`; the card's 75 and 100 s came after every floor was done), the last `warnTicks` of them are the warning: steps on the stairs, one line. He searches for
  *  `searchTicks` at most (a look round of `lookTicks` and one hiding place in each room, `spots` places in all) and walks out; after
@@ -266,10 +266,10 @@ export const ROACHES = { reach: 2.5, angle: Math.PI / 9, clearTicks: 3 * HZ, bac
 /** M-095: Sebi tears the thermostat out of their hands: the film (`filmTicks`), then dark until their eyes are open (`stillTicks` in all: until
  *  then the round stands still, the clock too). Nobody is caught before `truceTicks`. The screens say it from `sayTicks` on, for `bannerTicks`. */
 export const SNATCH = { filmTicks: Math.round(8.333 * HZ), stillTicks: Math.round(10.55 * HZ), truceTicks: 19 * HZ, sayTicks: Math.round(11.2 * HZ), bannerTicks: 5 * HZ } as const;
-/** M-051, the hiding places: `holdTicks` of USE in all for the cabinet on floor 2; the doors of floors 2 and 3 open after
+/** M-051, the hiding places: `holdTicks` of USE for the key in the cabinet of floor 2 (M-119: once it is out of her lap); the doors of floors 2 and 3 open after
  *  `doorTicks`; a click every `clickTicks`, heard `clickRange` metres away; the TV looks at the open place for `lookTicks`, the
  *  screens read Sebi's note for `noteTicks` and say `goOnTicks` long to go on; steps overhead from `noteTicks` on. */
-export const SEARCH = { holdTicks: 6 * HZ, doorTicks: 1 * HZ, clickTicks: 1.5 * HZ, clickRange: 3, lookTicks: 3.5 * HZ, noteTicks: 3.5 * HZ, goOnTicks: 3.5 * HZ } as const;
+export const SEARCH = { holdTicks: 1 * HZ, doorTicks: 1 * HZ, clickTicks: 1.5 * HZ, clickRange: 3, lookTicks: 3.5 * HZ, noteTicks: 3.5 * HZ, goOnTicks: 3.5 * HZ } as const;
 /** M-051, floor 23: the door slams `waitTicks` after the first one is in, at the latest. No hint says
  *  where a thing is (M-104). A ghost's help: one glows for `helpTicks`. */
 export const LAST = { waitTicks: 10 * HZ, helpTicks: 6 * HZ, sayTicks: 3 * HZ, breakTicks: 2.3 * HZ } as const;
@@ -300,8 +300,26 @@ export const PLUSH = {
   /** M-109, the steps of one nobody sees: heard this far, louder and quicker with every metre; within `stepsHush` they stop dead. */
   stepsRange: 6, stepsHush: 1.7,
 } as const;
-/** M-049, Bunica's evening. The first adverts begin `firstTicks` after the first player walks into her living room; later
- *  shows run `show` seconds (min, max). `warnTicks`: the advert is heard, the lamp fails; then `advertTicks` of dark, in
+/** M-119, the aerial on her TV. It and the clear place are at -1 to 1; the picture is whole within `clear` of it and gone at `gone`. Whoever holds
+ *  it turns it by turning: `swing` radians from the middle to one end. Let go, the clear place stays `stillTicks` (`manyTicks` with more than one in her room), then
+ *  leaves at `drift` a second, at most `far` away; held, it wanders at `wander`. Below `dead` for `deadTicks` the picture dies. After it her show
+ *  comes back `off` beside the clear place and stays `backTicks` longer. `reach`: metres from the set. */
+export const AERIAL = {
+  clear: .12, gone: .6, swing: 35 * Math.PI / 180, stillTicks: 12 * HZ, manyTicks: 2.5 * HZ, drift: .12, far: .75, wander: .045, wanderTicks: [3 * HZ, 6 * HZ],
+  dead: .15, deadTicks: 4 * HZ, off: .35, backTicks: 3 * HZ, reach: .6,
+} as const;
+/** M-119, the key on its string in her lap. She laughs for `laughTicks`, `gap` ticks (min, max) after the last time, only with a picture of at least
+ *  `picture`. USE held for `pullTicks` in a laugh (or `lateTicks` after it) gets the string one of `need` steps on; one step a laugh. Held for `quietTicks` while
+ *  she is quiet: the first time her head turns for `glanceTicks`, the second time she gets up. `runTicks`: the key's way along the string. */
+export const KEY = {
+  need: 3, laughTicks: 2.6 * HZ, firstTicks: 1 * HZ, gap: [3.4 * HZ, 6.4 * HZ], picture: .6, pullTicks: .9 * HZ, lateTicks: .5 * HZ, quietTicks: .4 * HZ,
+  glanceTicks: 2.2 * HZ, runTicks: .8 * HZ, reach: .75,
+} as const;
+/** M-119, the end of her evening: `waitTicks` after the cabinet opened the TV goes off; `moveTicks` into the dark she is not in her chair any more.
+ *  She stands where nobody looks, `near` metres away at least, until somebody has her in view (`cone` radians to a side) for `seenTicks` or somebody walks, `lurk` ticks (min, max).
+ *  Then every torch fails for `blackTicks`, and she has everybody by the throat, each on their own screen. The door is shut from the TV's end to the throw. */
+export const EVENING = { waitTicks: 2.5 * HZ, moveTicks: .5 * HZ, near: 1.25, away: 1.15, cone: .6, seenTicks: .25 * HZ, lurk: [1.6 * HZ, 3.2 * HZ], blackTicks: .25 * HZ } as const;
+/** M-049, Bunica's evening. M-119: the adverts come when the picture dies or she is woken. `warnTicks`: the advert is heard, the lamp fails; then `advertTicks` of dark, in
  *  which moving counts after `graceTicks`. She stands up (`standTicks`), runs at `speed` m/s after whoever is nearest,
  *  takes them by the throat at `catch` metres, and gives up after `chaseTicks`. With the room empty she has
  *  `doorTicks` to get the door shut: `slamAt` into the slam (`slamTicks` long); it stays shut `boltTicks`.
@@ -309,14 +327,17 @@ export const PLUSH = {
  *  `throwTicks` of hers and `flyTicks` of theirs, and they are themselves again after `upTicks`. `dark`: who is put out otherwise is
  *  moved so many ticks after their picture began to go black, and sees again after so many. */
 export const GRANNY_TIMES = {
-  firstTicks: 5 * HZ, show: [8, 14], warnTicks: 1.2 * HZ, advertTicks: 6 * HZ, graceTicks: .4 * HZ,
+  warnTicks: 1.2 * HZ, advertTicks: 6 * HZ, graceTicks: .4 * HZ,
   standTicks: 1.2 * HZ, speed: Math.min(2.6, WALK_SPEED * .9), catch: .62, chaseTicks: 10 * HZ, doorTicks: 5 * HZ,
   hold: [59, 5 * HZ], drag: 1.4, throwTicks: 6, flyTicks: 13, upTicks: 58, dark: [10, 22],
-  slamAt: .5 * HZ, slamTicks: 2.8 * HZ, backTicks: 5 * HZ, downTicks: 1.5 * HZ, boltTicks: 6 * HZ, afterTicks: 4 * HZ,
+  slamAt: .5 * HZ, slamTicks: 2.8 * HZ, backTicks: 5 * HZ, downTicks: 1.5 * HZ, boltTicks: 6 * HZ,
 } as const;
 /** Her films, seconds. `ads`: where each break of adverts begins, one after the other. */
 export const GRANNY_FILMS = { show: 141.5, ad: 20, ads: [0, 6.2, 17] } as const;
 export const REDROOM = {
+  /** M-123, after the power cut: so long until he fetches the thermostat. For the first `quietTicks` he keeps to a room away from them and
+   *  catches nobody, then he searches the flat. It goes on heating meanwhile, up to `homeMost` °C. */
+  homeTicks: 60 * HZ, quietTicks: 25 * HZ, homeMost: 19,
   need: 3, checkTicks: 40 * HZ, checkStep: 6 * HZ, exitTicks: 3 * HZ, carrySlow: .7, ripTicks: 1.5 * HZ, reach: 1.1,
 } as const;
 
@@ -380,8 +401,6 @@ export const LOCKUP = {
   setDown: .85,
   /** At the open door he looks in for this long; nobody there: it is over. */
   lookTicks: 1.5 * HZ,
-  /** Captures a player gets out of (the next one makes a ghost). */
-  most: 2,
   /** The one light: on him within `angle` radians and `reach` metres for `litTicks`; then he runs (`flee` m/s), and after
    *  `fleeTicks` hunts for `hunt` seconds. `dieTicks` after it hit him (he is seen running) the torch
    *  is dead for `deadTicks`. */
@@ -416,11 +435,11 @@ export const SHADES = {
   size: 1.08,
 } as const;
 
-/** M-027: openable furniture, items, the 5-slot inventory and the co-op builds. */
+/** M-027: openable furniture, items, the 5-slot inventory. */
 export const ITEMS = {
   slots: 5,
-  /** Reach to a piece of furniture's front, to an item, to a build spot, to Sebi (tea). */
-  reach: .95, pickReach: 1.1, buildReach: 1.2, giveReach: 1.8,
+  /** Reach to a piece of furniture's front, to an item, to where an item goes, to Sebi (tea). */
+  reach: .95, pickReach: 1.1, placeReach: 1.2, giveReach: 1.8,
   /** How long the doors take to swing (the pages animate it; the server only knows open or shut). */
   swingMs: 280,
   /** M-100: USE on the fridge while the kitchen door is open: the hand goes out for `reach`, the door shuts, and after `after` the
@@ -428,36 +447,33 @@ export const ITEMS = {
   fridge: { reach: HZ * .2, after: HZ * .4, wait: HZ * 2 },
   /** A door shut within this long of opening it, or while running, is a slam (Sebi hears it this far). */
   slamTicks: HZ * .6, slamRange: 10,
-  /** A dropped item, a wrong part at a build spot: heard this far (any act). */
-  dropRange: 6, clankRange: 14,
+  /** A dropped item: heard this far (any act). */
+  dropRange: 6,
   /** What he does with each thrown item (ticks), act 3 in brackets where it differs. */
-  zaraTicks: 8 * HZ, zaraHorrorTicks: 4 * HZ, couponTicks: 12 * HZ, foldTicks: 10 * HZ, foldHorrorTicks: 6 * HZ,
+  zaraTicks: 8 * HZ, zaraHorrorTicks: 4 * HZ, foldTicks: 10 * HZ, foldHorrorTicks: 6 * HZ,
   tvFixTicks: 3 * HZ, teaTicks: 15 * HZ,
   /** The fuse: every light on for `fuseTicks`, Sebi stunned for `stunTicks`. */
   fuseTicks: 10 * HZ, stunTicks: 5 * HZ,
-  /** Builds: a barricaded door holds `barricadeTicks` (`shutInTicks` with Sebi inside; a player in there breaks out in
-   *  `breakTicks` of holding USE), the jammed thermostat `jamTicks`, the bled radiator heats
-   *  `bleed` times as much for the rest of the round, the window trap holds him `slipTicks` (once). */
-  barricadeTicks: 45 * HZ, shutInTicks: 30 * HZ, breakTicks: 6 * HZ, jamTicks: 30 * HZ, bleed: 2, slipTicks: 5 * HZ, trapReach: 1,
-  /** M-054: the same item at the same place gets a new hint (and clanks again) after `hintTicks`; a hint shows for `hintMs`. */
-  hintTicks: 4 * HZ, hintMs: 3500,
+  /** M-110: with the wrench on it a radiator heats `wrench` times as much for the rest of the round; the oil on the floor
+   *  has Sebi down for `slipTicks` (once), from `oilReach`. */
+  wrench: 2, slipTicks: 5 * HZ, oilReach: .8,
+  /** The same item says that it is of no use here at most this often. */
+  failTicks: 4 * HZ,
   /** M-054, the finds of the floors: the glitter stops him within `glitterReach` for `glitterTicks`; the cake and the jam are
    *  lures; hit with the rolling pin he stands for `hitTicks` and leaves that player alone for `hitSpareTicks`; the spray
    *  reaches `sprayReach` (`coughTicks`; on floor 3 it keeps a wall bare for `bareTicks`); the chain holds a door for
    *  `chainTicks` (a tap takes it off only after `chainFresh`), and from inside it is off in `unchainTicks` of holding USE. */
-  glitterReach: 1, glitterTicks: 8 * HZ, cakeTicks: 10 * HZ, jamCleanTicks: 8 * HZ, hitTicks: 4 * HZ, hitSpareTicks: 8 * HZ,
+  glitterReach: 1, glitterTicks: 8 * HZ, hitTicks: 4 * HZ, hitSpareTicks: 8 * HZ,
   sprayReach: 2, coughTicks: 4 * HZ, bareTicks: 10 * HZ, chainTicks: 15 * HZ, chainFresh: HZ, unchainTicks: 3 * HZ,
-  /** The head torch: how much brighter than the phone's own in act 3. */
-  headTorch: 1.7,
 } as const;
 
 /** M-054: shut in a room, he bangs on its door every `bang` seconds; heard this far on a phone, and never silent. */
 export const SHUT = { bang: [3, 5], range: 14, least: .3 } as const;
 
-/** M-044: the pages of Sebi's notebook: `perRound` of them lie in the flat, in different rooms; the TV says who found one
+/** M-044: the pages of Sebi's notebook: `home` of them lie in the flat, in different rooms, the others further on (server/notebook.ts); the TV says who found one
  *  for `sayTicks`. One taken while Sebi was after its finder opens after `calmTicks` of peace. With an item closer than
  *  `beside` (m) the item goes first. */
-export const NOTEBOOK = { pages: 6, perRound: 2, sayTicks: 5 * HZ, calmTicks: 3 * HZ, beside: .2 } as const;
+export const NOTEBOOK = { pages: 6, home: 2, sayTicks: 5 * HZ, calmTicks: 3 * HZ, beside: .2 } as const;
 
 /** M-058, a slap for a friend: USE with nothing else to do. It changes nothing in the round. `horror`: also from 16 °C on and in the
  *  stairwell. A slapper waits `restTicks`; whoever got one is left alone for `safeTicks`. Further apart than `miss` metres at the hit
@@ -481,9 +497,8 @@ export const CATCH_SLAP = { on: true as boolean, ticks: 16, slide: .3 } as const
 /** `callTicks`: how long he goes after the one called before he gives up (a plain chase gives up in 6 s). */
 export const VOTE = { ticks: 5 * HZ, showTicks: 4 * HZ, callTicks: 25 * HZ } as const;
 
-/** M-028: stars at the end of a won round: 1 won, 2 + nobody became a ghost, 3 + under `fastTicks` or every lecture
- *  passed (no wrong answer). */
-export const STARS = { fastTicks: 11 * 60 * HZ } as const;
+/** M-123, how good a job it was: a star for the end of the story, two with so many returns at most, three with none and nobody dead. */
+export const STARS = { returns: 2 } as const;
 
 /** M-029, the horror act's systems. `changeTicks`: one change of the flat every 40–60 s where nobody looks; `lookRange`
  *  / `lookHalfCone`: what a phone is taken to see from another room (wider than Sebi's cone). */

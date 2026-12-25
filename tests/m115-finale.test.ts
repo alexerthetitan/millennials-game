@@ -152,11 +152,10 @@ test('wherever it is thrown, somebody can reach it', () => {
   }
 });
 
-test('he catches the carrier: Baia 2 costs a life, the thermostat goes back under the hammer, the others can take it again', () => {
+test('he catches the carrier: Baia 2 once, the thermostat goes back under the hammer, the others can take it again', () => {
   const t = setup();
   t.table();
   t.take('rada');
-  const lives = t.at().players.find((p) => p.character === 'rada')!.lives!.now;
   t.place('alex', landmarks.patrol.living);
   t.until(() => t.at().players.find((p) => p.character === 'rada')!.held !== undefined, 10);
   assert.equal(t.inside.red.thermostat, 'sebi');
@@ -168,7 +167,7 @@ test('he catches the carrier: Baia 2 costs a life, the thermostat goes back unde
   assert.equal(t.session('alex').carrying, 'thermostat');
   t.place('alex', landmarks.patrol.sebi);
   t.until(() => { t.inside.sebi.pose = { ...t.inside.sebi.pose, ...landmarks.patrol.living }; return !t.inside.sebi.lockup.active; }, 60);
-  assert.ok(t.at().players.find((p) => p.character === 'rada')!.lives!.now < lives);
+  assert.equal(t.inside.sebi.lockup.used, true);
 });
 
 test('a carrier who drops out lets it fall; a barred door gives', () => {
@@ -291,9 +290,9 @@ test('the bar is as fair for one as for four, a ghost taps too, and a machine th
   const t = setup(['alex', 'rada']);
   t.session('rada').ghost = true;
   t.table(); t.grab('alex');
-  const bar = t.at().moment!.bar;
+  const bar = () => { const it = t.at().moment!; assert.ok(it.kind === 'hammer'); return it.bar; }, was = bar();
   t.room.tap('p1');
-  assert.ok(t.at().moment!.bar > bar);
+  assert.ok(bar() > was);
 });
 
 test('whoever grabbed it loses the connection: the moment is over and the hammer goes on', () => {

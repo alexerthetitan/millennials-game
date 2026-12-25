@@ -5,6 +5,7 @@
 // clothes and forearms follow the pose (driver.ts).
 // The world keeps the capsule until this is in, and for good if it fails to load.
 import * as THREE from 'three';
+import { createArms, WORKED } from '../characters/arms.ts';
 import { betweenHands, createFingers } from '../characters/fingers.ts';
 import { sampleLike } from '../characters/looks.ts';
 import { moveClips, relaxHands, withMoves } from '../characters/moves.ts';
@@ -42,8 +43,8 @@ export interface SebiLook {
   ear: boolean;
   /** M-055: running from a light, an arm over his face; an ear to a door. */
   cower?: boolean;
-  /** M-115a: the hammer in his right hand: 0 on the table, 1 over his head. */
-  smash?: number;
+  /** M-115a: the hammer is in his right hand (the blow itself is a clip, `slap`). */
+  smash?: boolean;
   listen?: boolean;
   /** Upside down on the ceiling (M-029): his face turns up to the lens. */
   ceiling: boolean;
@@ -145,6 +146,8 @@ export interface SebiRig {
   say(id: string, variant: 'normal' | 'horror', start: number, duration?: number): void;
   hush(): void;
   possess(on: boolean): void;
+  /** M-123: his own colours with no camera lift for a scene of standIn()s; what it returns puts the round's back. */
+  lend(): () => void;
   /** M-037: hands the model to the win scene, which poses it itself from then on: clips stopped, face at rest, his own
    *  colours with no camera lift. Only possess() and dispose() may be used after it. `settle`:
    *  once he is posed, every frame (driver.ts). */
@@ -217,7 +220,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   relaxHands(bones, fresh);
   const mixer = new THREE.AnimationMixer(model);
   // `clips`: his own, for his talk, the win scene and the double of the scares. M-067: the new ones move him in the round.
-  const clips = gltf.animations, moving = withMoves(clips, fresh), fingers = createFingers(bones, clips);
+  const clips = gltf.animations, moving = withMoves(clips, fresh), fingers = createFingers(bones, clips), arms = createArms(model, bones);
   const actions = new Map<Gait, THREE.AnimationAction>();
   for (const name of LOCOMOTION) {
     const clip = moving.find((c) => c.name === name);
@@ -287,8 +290,6 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   let possessed = false;
   let mood: SebiLook['mood'] = 'calm';
   let carryW = 0, ceilingW = 0, cowerW = 0, listenW = 0;
-  /** M-115a. */
-  let smashW = 0, smashUp = 0;
   /** Every bone a procedural turn touches, with its pose as the clips left it this frame. */
   const rest = new Map(['UpperChest', 'Neck', 'Head', 'LeftUpperArm', 'LeftLowerArm', 'RightUpperArm', 'RightLowerArm']
     .filter((name) => bones[name]).map((name) => [bones[name], bones[name].quaternion.clone()] as const));
@@ -319,6 +320,16 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   let level = 1;
   /** The camera wall's lift now: in the new picture he is lit like the room, so only a dark room needs a little. */
   let raise = TONE.value ? 0 : lift;
+  /** His own colours, with no camera lift. */
+  function plain() {
+    lift = raise = 0;
+    level = 1;
+    for (const m of materials) {
+      m.color.copy(m.userData.base as THREE.Color);
+      if (looks.has(m) && m.name !== EYES) m.emissive.setScalar(0);
+    }
+    paint();
+  }
   /** Maps and self-light for the current look and room light. Every swap keeps the same shader: a material that ever
    *  has an emissive map has one from the start (the head's glow, or its own colours when lifted). */
   function paint() {
@@ -433,19 +444,6 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
         turnBone(model, bones.RightUpperArm, -124 * cowerW, 0, 22 * cowerW);
         turnBone(model, bones.RightLowerArm, -28 * cowerW, 78 * cowerW, 0);
       }
-      // M-115a: over the table with the hammer: the left hand towards it, the right one goes up and comes down.
-      smashW += (Number(look.smash !== undefined) - smashW) * Math.min(1, dt * 8);
-      if (look.smash !== undefined) smashUp += (look.smash - smashUp) * Math.min(1, dt * (look.smash < smashUp ? 40 : 7));
-      if (smashW > .01) {
-        const up = smashUp * smashW, down = (1 - smashUp) * smashW;
-        // Down: fitted on the page, the head of the hammer on the thermostat (ANVIL).
-        turnBone(model, bones.UpperChest, 18 * down - 10 * up, 0, 0);
-        turnBone(model, bones.RightUpperArm, 4 * down - 150 * up, -27 * down, 24 * down + 10 * up);
-        turnBone(model, bones.RightLowerArm, -44 * down - 58 * up, -12 * down, 0);
-        turnBone(model, bones.RightHand, -30 * down, 0, 0);
-        turnBone(model, bones.LeftUpperArm, -38 * smashW, 0, -8 * smashW);
-        turnBone(model, bones.LeftLowerArm, -22 * smashW, 0, 0);
-      }
       // An ear to the door.
       if (listenW > .01) {
         turnBone(model, bones.UpperChest, 13 * listenW, 0, 0);
@@ -461,9 +459,13 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       layer.update(dt, { speed: look.speed, target: look.target, attention: state || look.carry ? .6 : 1,
         look: upright && free, feet: upright, jumped: look.jumped });
       // The clothes and the forearms, to the pose as it is now.
+      if (look.slap?.work) {
+        for (const name of WORKED) { const bone = bones[name]; if (bone && !rest.has(bone) && !under.has(bone)) under.set(bone, { q: bone.quaternion.clone(), p: bone.position.clone() }); }
+        arms(look.slap.work, look.slap.weight);
+      }
       settle();
       // M-066: what his hands hold: the thermostat. (The slap, the ear walk and the hammering bring their own fingers.)
-      fingers.lay(dt, look.slap ? {} : look.carry ? { Left: 'Grip', Right: 'Grip' } : look.smash !== undefined ? { Right: 'Grip' } : {});
+      fingers.lay(dt, look.slap ? look.slap.work?.holds : look.carry ? { Left: 'Grip', Right: 'Grip' } : look.smash ? { Right: 'Grip' } : {});
       // Mouth: the cue at this moment; a line with no cues opens and closes on a rough syllable rhythm.
       let shape = 'X';
       if (cues && now < lineEnd) {
@@ -497,7 +499,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       // Near the key light (decay 2, tuned for the capsule's middle) his face took 4–50× the light: scaled back
       // (steps of .05: a repaint is only colours, but not every frame).
       const fresh = TONE.value > 0, want = fresh ? 1 : Math.round((look.dark ? .45 : 1) * look.near * 20) / 20;
-      const up = look.smash !== undefined ? lift * SMASH_LIFT : !fresh ? lift : look.dark ? lift * DARK_LIFT : 0;
+      const up = look.smash ? lift * SMASH_LIFT : !fresh ? lift : look.dark ? lift * DARK_LIFT : 0;
       if (want !== level || up !== raise) {
         level = want;
         raise = up;
@@ -558,14 +560,13 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       });
       return { model: copy, clips: moving, settle: createDriver(copy), dispose: () => { for (const skeleton of skeletons) skeleton.dispose(); } };
     },
+    lend() {
+      const was = { lift, raise, level };
+      plain();
+      return () => { ({ lift, raise, level } = was); paint(); };
+    },
     puppet() {
-      lift = raise = 0;
-      level = 1;
-      for (const m of materials) {
-        m.color.copy(m.userData.base as THREE.Color);
-        if (looks.has(m) && m.name !== EYES) m.emissive.setScalar(0);
-      }
-      paint();
+      plain();
       layer.release();
       mixer.stopAllAction();
       for (const mesh of morphs) mesh.morphTargetInfluences!.fill(0);

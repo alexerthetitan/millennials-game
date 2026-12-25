@@ -9,10 +9,10 @@ def events(who, n):
     line, long = YELL[who]
     ev = [(0, A+'redDoorCreak.m4a', 1.6, ''), (0, A+'redDoorHum.m4a', .7, 'afade=t=out:st=1.2:d=1'),
       (1.75, A+'powerCut.m4a', 2.2, ''), (1.8, A+'omenBreath.m4a', 1.8, 'atrim=0:1.4,afade=t=out:st=1:d=0.4'), (1.95, A+'heartbeat.m4a', 1.6, ''),
-      (2.5, A+'omenHit.m4a', .7, ''), (2.62, A+'sebiScreech.m4a', .45, 'afade=t=out:st=0.5:d=0.4'),
+      (2.5, A+'omenHit.m4a', .7, ''), (2.62, A+'sebiGrowl.m4a', .45, 'afade=t=out:st=0.5:d=0.4'),
       (3.17, A+'earGrab-1.m4a', 1, ''), (3.17, A+'bloodHit.m4a', .6, ''),
       (3.32, V, 1.15, 'atrim=1.15:2.35,asetpts=PTS-STARTPTS'),
-      (4.42, A+'thermostatRip.m4a', 1.5, ''), (4.45, A+'omenSlam.m4a', .9, ''), (4.47, A+'sebiScreech.m4a', .7, ''),
+      (4.42, A+'thermostatRip.m4a', 1.5, ''), (4.45, A+'omenSlam.m4a', .9, ''), (4.47, A+'sebiGrowl.m4a', .7, ''),
       (4.62, P+line+'.m4a', .8, f'atrim=0:{long},afade=t=out:st={long-.2}:d=0.2'),
       (5.93, A+'omenSlam.m4a', .8, ''), (5.95, A+'doorOpen.m4a', 1.2, ''),
       (6.7, V, .85, 'atrim=3.42:4.849,asetpts=PTS-STARTPTS,lowpass=f=3200,aecho=0.8:0.7:90|170:0.45|0.28'),

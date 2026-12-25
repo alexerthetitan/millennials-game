@@ -84,12 +84,13 @@ test('the USE button reads HIDE at a hiding spot, EXIT while hidden, TURN ON/HOL
   assert.equal(useLabel({ kind: 'hide' }, false), 'HIDE');
   assert.equal(useLabel({ kind: 'hide' }, true), 'EXIT');
   assert.equal(useLabel(undefined, true), 'EXIT');
+  assert.deepEqual([useLabel({ kind: 'search' }, false), useLabel({ kind: 'search' }, false, false, false, true), useLabel({ kind: 'string' }, false), useLabel({ kind: 'aerial' }, false)], ['HOLD', 'USE', 'HOLD', 'HOLD'], 'M-119: locked, a tap rattles');
   // Real targets: by Andrei's bed the label switches; turned to the door it is USE again.
   const bed = targetInView(byAndreiBed, byAndreiBed.yaw);
   assert.equal(bed?.kind, 'hide');
   assert.equal(useLabel(bed, false), 'HIDE');
   const play = readFileSync('client/play.ts', 'utf8');
-  assert.match(play, /useLabel\(selected, !!hidden, taped, working\)/);
+  assert.match(play, /useLabel\(selected, !!hidden, taped, working, selected\?\.kind === 'search' && !unlocked\(\)\)/);
 });
 
 test('the aim dot (M-091) is the players\' own: none on the TV', () => {

@@ -1,4 +1,4 @@
-// M-044: six pages of Sebi's notebook. In order, none twice before all six, remembered over a replay; the text reaches
+// M-044: six pages of Sebi's notebook. M-123: all in one game, in the story's order, the last one by his bed; the text reaches
 // its finder's phone only; the items lie where they always did.
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -9,7 +9,8 @@ import { Room } from '../server/room.ts';
 import type { ThermalRound } from '../server/thermal.ts';
 import { HZ, NOTEBOOK } from '../shared/constants.ts';
 import { landmarks, RED, roomAt, type Point } from '../shared/level/apartment.ts';
-import { allTargets, containerById, containers, frontPoint, pagePlaces, shutPoint, SPAWNS, TOOLBOX, type ItemKind } from '../shared/level/items.ts';
+import { allTargets, containerById, containers, frontPoint, pagePlaces, shutPoint, scatter, TOOLBOX, type ItemKind } from '../shared/level/items.ts';
+import { floorOf, HOME, PADLOCK, SEARCHED, TOP } from '../shared/level/stairs.ts';
 import { blocked, targetsInView } from '../shared/level/motion.ts';
 import type { PageView } from '../shared/protocol.ts';
 import { notebookPages } from '../shared/strings.ro.ts';
@@ -19,6 +20,7 @@ type Session = { socket: string | null; character: string | null; pose: Point & 
 type Inside = { sessions: Map<string, Session>; phase: string; round: ThermalRound; items: Items; closed: string[]; climb?: { floor: number }; arrive(floor: number): void; snatch(s: Session): void;
   sebi: { snapshot(): object; frozen(): string | undefined }; reading(): void };
 
+const two = ['home:0', 'home:1'];
 const seeded = (n: number) => () => { n = (n * 1664525 + 1013904223) >>> 0; return n / 2 ** 32; };
 
 /** Free floor in front of a piece. */
@@ -34,8 +36,10 @@ function setup(characters = ['alex', 'rada', 'marica']) {
   const inside = room as unknown as Inside;
   const session = (c: string) => [...inside.sessions.values()].find((s) => s.character === c)!;
   const socket = (c: string) => session(c).socket!;
-  /** Opens the piece a page lies in and takes the page, through USE as a phone does. */
+  let more = 0;
+  /** Opens the piece a page lies in (a new one once the two are found) and takes the page, through USE as a phone does. */
   const take = (c: string) => {
+    if (!inside.items.pages.length) inside.items.hide(['more:' + more++]);
     const page = inside.items.pages[0];
     assert.ok(page, 'a page left');
     const at = before(page.in);
@@ -51,11 +55,11 @@ function setup(characters = ['alex', 'rada', 'marica']) {
   return { room, inside, tokens, session, socket, take, end, replay, shown };
 }
 
-test('two pages a round, in two rooms, in furniture that opens; never in the toolbox or behind the red door', () => {
+test('two pages at home, in two rooms, in furniture that opens; never in the toolbox or behind the red door', () => {
   const used = new Set<string>();
   for (let i = 0; i < 400; i++) {
-    const items = new Items(seeded(i));
-    items.hide(NOTEBOOK.perRound, seeded(i + 1000));
+    const items = new Items(scatter(4, seeded(i)));
+    items.hide(two, undefined, seeded(i + 1000));
     assert.equal(items.pages.length, 2);
     const [a, b] = items.pages.map((p) => containerById(p.in)!);
     assert.ok(a && b && a.room !== b.room);
@@ -66,22 +70,22 @@ test('two pages a round, in two rooms, in furniture that opens; never in the too
 
 test('the items lie exactly where they did without pages', () => {
   for (let i = 0; i < 50; i++) {
-    const plain = new Items(seeded(i)), paged = new Items(seeded(i));
-    paged.hide(2);
+    const plain = new Items(scatter(4, seeded(i))), paged = new Items(scatter(4, seeded(i)));
+    paged.hide(two);
     paged.arrange();
     assert.deepEqual(paged.things, plain.things);
   }
-  const { pages, ...rest } = (() => { const items = new Items(seeded(1)); items.hide(2); return items.view(0); })();
+  const { pages, ...rest } = (() => { const items = new Items(scatter(4, seeded(1))); items.hide(two); return items.view(0); })();
   assert.equal(pages!.length, 2);
-  assert.deepEqual(rest, new Items(seeded(1)).view(0));
+  assert.deepEqual(rest, new Items(scatter(4, seeded(1))).view(0));
 });
 
 test('every page can be taken from in front of its piece, with a full bag too, and the piece still shuts', () => {
   for (const c of pagePlaces()) {
     // The most items that can lie in it at once.
-    const kinds = (Object.entries(SPAWNS) as [ItemKind, readonly string[]][]).filter(([, places]) => places.includes(c.id)).map(([kind]) => kind);
-    const items = new Items(() => 0, Object.fromEntries(kinds.map((kind) => [kind, [c.id]])));
-    while (!items.pages.some((p) => p.in === c.id)) items.hide(2);
+    const kinds: ItemKind[] = ['zara', 'cheie'];
+    const items = new Items(kinds.map((kind) => [kind, c.id]));
+    while (!items.pages.some((p) => p.in === c.id)) items.hide(two);
     const page = items.pages.find((p) => p.in === c.id)!, at = before(c.id);
     assert.ok(!blocked(at, []) && route(landmarks.patrol.hall, at).length, c.id);
     const best = (look: Point, full: boolean) => allTargets(at, facing(at, look), { items: items.view(0), full })[0];
@@ -100,42 +104,32 @@ test('every page can be taken from in front of its piece, with a full bag too, a
   }
 });
 
-test('in order, none twice before all six, kept over a replay and a lost round; then from the start', () => {
-  const t = setup(), said: number[] = [];
-  const names = ['alex', 'rada', 'marica'];
-  for (let round = 0; round < 3; round++) {
-    for (let k = 0; k < 2; k++) {
-      const who = names[(round + k) % 3];
-      t.take(who);
-      const page = t.room.pageView(t.socket(who))!;
-      assert.deepEqual(page, { n: said.length + 1, total: 6, text: notebookPages[said.length] });
-      assert.equal(t.shown().filter(Boolean).length, 1, 'one phone only');
-      assert.equal(t.session(who).items!.length, 0, 'no bag slot');
-      said.push(page.n);
-      t.room.fold(t.socket(who));
-      assert.deepEqual(t.shown(), [null, null, null]);
-    }
-    assert.equal(t.inside.items.pages.length, 0);
-    t.end(round === 1 ? 'lost' : 'won');
-    assert.deepEqual(t.room.snapshot().pages?.found, said.length);
-    t.replay();
-  }
-  assert.deepEqual(said, [1, 2, 3, 4, 5, 6]);
-  assert.deepEqual(t.room.snapshot().pages, { found: 0, total: 6 });
+test('M-123: the first five in order, whoever takes them; the one by his bed is always the last; a new game starts at none', () => {
+  const t = setup(), names = ['alex', 'rada', 'marica'];
   t.take('alex');
-  assert.equal(t.room.pageView(t.socket('alex'))!.n, 1);
-});
-
-test('one left to find: one page lies in the flat; none found: the count stays', () => {
-  const t = setup();
-  t.take('alex'); t.end('won'); t.replay();
-  for (let round = 0; round < 2; round++) { t.take('alex'); t.take('alex'); t.end('won'); t.replay(); }
-  assert.equal(t.room.snapshot().pages!.found, 5);
-  assert.equal(t.inside.items.pages.length, 1);
-  t.end('lost'); t.replay();
-  assert.equal(t.room.snapshot().pages!.found, 5);
+  t.room.fold('p0');
+  t.inside.items.pages = [];
+  t.inside.items.lay('end', 'gamingDesk');
   t.take('rada');
-  assert.equal(t.room.pageView(t.socket('rada'))!.n, 6);
+  assert.deepEqual(t.room.pageView(t.socket('rada')), { n: 6, total: 6, text: notebookPages[5] });
+  t.room.fold('p1');
+  t.inside.items.pages = [];
+  for (let n = 2; n <= 5; n++) {
+    const who = names[n % 3];
+    t.take(who);
+    assert.deepEqual(t.room.pageView(t.socket(who)), { n, total: 6, text: notebookPages[n - 1] });
+    assert.equal(t.shown().filter(Boolean).length, 1, 'one phone only');
+    assert.equal(t.session(who).items!.length, 0, 'no bag slot');
+    t.room.fold(t.socket(who));
+    assert.deepEqual(t.shown(), [null, null, null]);
+  }
+  t.end('won');
+  assert.equal(t.room.snapshot().pages?.found, 6);
+  t.replay();
+  assert.deepEqual(t.room.snapshot().pages, { found: 0, total: 6 });
+  assert.equal(t.room.pagesView('p0').length, 6, 'the earlier game can be read again');
+  t.take('alex');
+  assert.equal(t.room.pageView('p0')!.n, 1);
 });
 
 test('Sebi puts it away: after its reader, holding them, checking their hiding place; one taken in a chase waits', () => {
@@ -185,10 +179,10 @@ test('two taken in one chase: both are read, in order', () => {
 
 test('a page beside an item never takes its place: every item is picked from where it was, whatever lies with it', () => {
   for (const c of pagePlaces()) {
-    const kinds = (Object.entries(SPAWNS) as [ItemKind, readonly string[]][]).filter(([, places]) => places.includes(c.id)).map(([kind]) => kind);
+    const kinds: ItemKind[] = ['zara', 'cheie'];
     for (let n = 1; n <= kinds.length; n++) {
-      const items = new Items(() => 0, Object.fromEntries(kinds.slice(0, n).map((kind) => [kind, [c.id]])));
-      while (!items.pages.some((p) => p.in === c.id)) items.hide(2);
+      const items = new Items(kinds.slice(0, n).map((kind) => [kind, c.id]));
+      while (!items.pages.some((p) => p.in === c.id)) items.hide(two);
       items.toggle(c.id, 0, false);
       const view = items.view(0), bare = { ...view, pages: undefined }, middle = frontPoint(c);
       for (const thing of view.things.filter((q) => q.in === c.id)) for (const side of [-.3, 0, .3]) for (const back of [.3, .5, .7]) {
@@ -200,13 +194,21 @@ test('a page beside an item never takes its place: every item is picked from whe
   }
 });
 
-test('the climb: no page on the floors, the ones at home are still there after it', () => {
-  const t = setup(), left = structuredClone(t.inside.items.pages);
-  t.inside.snatch([...t.inside.sessions.values()][0]);
-  t.inside.arrive(1);
-  assert.equal(t.room.snapshot().items!.pages, undefined);
-  t.inside.arrive(5);
-  assert.deepEqual(t.room.snapshot().items!.pages, left);
+test('M-123, the climb: one page on each themed floor, none behind its puzzle, none on the last; those at home are still there after it', () => {
+  for (let n = 0; n < 25; n++) {
+    const t = setup(), left = structuredClone(t.room.snapshot().items!.pages);
+    t.inside.snatch([...t.inside.sessions.values()][0]);
+    for (const floor of [1, 2, 3]) {
+      t.inside.arrive(floor);
+      const { pages } = t.room.snapshot().items!, piece = containerById(pages![0].in)!;
+      assert.equal(pages!.length, 1);
+      assert.ok(piece.id !== PADLOCK && piece.piece !== SEARCHED && !(floor === 1 && piece.room === 'bath') && !(floorOf(floor)!.id === 'bunica' && piece.room === 'living'), floor + ' ' + piece.id);
+    }
+    t.inside.arrive(TOP);
+    assert.equal(t.room.snapshot().items!.pages, undefined);
+    t.inside.arrive(HOME);
+    assert.deepEqual(t.room.snapshot().items!.pages, left);
+  }
 });
 
 test('the wire: the text goes to the finder alone, again after a reconnect; the found ones to everyone from the recap on', () => {

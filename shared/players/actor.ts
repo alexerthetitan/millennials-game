@@ -15,7 +15,7 @@ import { doing, isJump, stride } from './moves.ts';
 
 /** Self-light. The camera wall: a little out of dim rooms in acts 1–2 (like Sebi's), enough to find them in the horror
  *  act; `ghost`: the phone of a ghost, watching through the cameras. */
-export const LIFT = { day: .05, horror: .12, ghost: .35 } as const;
+export const LIFT = { day: .05, horror: .12, film: .06, scene: .02, ghost: .35 } as const;
 /** M-040, acts 1-2: they are lit like the room; on the wall a dark room leaves them this much. */
 export const DARK_LIFT = .012;
 /** What a switched-off room leaves of their colours (Sebi's number). */

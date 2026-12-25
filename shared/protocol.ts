@@ -2,10 +2,11 @@ import type { FilmStep, FilmView } from './film.ts';
 import type { ThermostatPlace } from './level/red.ts';
 import type { FinaleView } from './finale.ts';
 import type { MomentView } from './moment.ts';
+import type { ChaseAct, ChaseView } from './chases.ts';
 import type { Act, Character } from './constants.ts';
 import type { Layout } from './level/layout.ts';
 import type { RoomId } from './level/apartment.ts';
-import type { BuildId, ItemKind } from './level/items.ts';
+import type { ItemKind, TipId } from './level/items.ts';
 import type { PlushPose } from './level/plush.ts';
 import type { LampColour } from './level/lamp.ts';
 import type { AditaPlace, LiftView } from './adita/story.ts';
@@ -40,8 +41,6 @@ export interface Player extends Intent {
   cold?: boolean;
   /** M-055: locked in Baia 2, or out of it and not free yet. `flare`: the torch is charged, he runs from it. `blind`: it is dead. */
   locked?: 'in' | 'out';
-  /** M-104, from 16 °C on: so many catches until the last one: `now`, and `left` once they are free of him; `of` at the start. */
-  lives?: { now: number; left: number; of: number };
   flare?: true;
   blind?: true;
   /** Caught for good: a ghost for the rest of the run. Sebi cannot see or catch them any more. */
@@ -61,14 +60,12 @@ export interface Player extends Intent {
   valve?: number;
   /** M-027: the inventory, at most ITEMS.slots (only this player's phone shows it). */
   items?: ItemKind[];
-  /** M-027: wears the head torch (a lanterna in the inventory). */
-  torch?: boolean;
   /** M-089: got Sebi talking a while ago ("Ia-l la vorbă"): not again yet. */
   talkRest?: true;
   /** M-058: slapped somebody a moment ago (no SLAP yet); got one a moment ago (nobody slaps them yet). */
   slapRest?: true;
   slapSafe?: true;
-  /** M-067: what their hands have just done, at `tick`; `won`: with that they finished a build or solved a puzzle. For the picture only. */
+  /** M-067: what their hands have just done, at `tick`; `won`: with that they solved a puzzle. For the picture only. */
   act?: { do: ActKind; tick: number; won?: true; /** M-100: the body turns this way for it, whatever the eyes look at. */ yaw?: number };
   /** M-067: the valve they hold is a radiator's. */
   kneel?: true;
@@ -81,34 +78,32 @@ export interface SlapView { by: Character; to: Character; side: SlapSide; tick: 
 /** M-027: an item in the flat: in a piece of furniture (`in`), or lying loose (on top of a piece or on the floor). */
 /** `thrown`: a lure lying where it was thrown (nobody picks it back up). */
 export interface Thing { id: number; kind: ItemKind; in?: string; thrown?: boolean; x: number; z: number; y: number }
-/** M-027: a build spot. `n` parts in of `total`; `until`: its effect holds until this tick (the barricade, the jam). */
-/** `door`: M-054, the barricade's, from its first part on. */
-export interface BuildView { id: BuildId; n: number; total: number; until?: number; done?: boolean; door?: string }
 export interface SebiTvView { since: number; clip: number }
 export interface ItemsView {
   /** Open furniture (container ids, shared/level/items.ts). */
   open: string[];
   things: Thing[];
-  builds: BuildView[];
   /** The living-room TV is on (a lure). M-092: Sebi's own, once a player has turned it on: since when, and the clip it began with. */
   tv: { living: boolean; sebi?: SebiTvView };
   /** M-075: somebody has opened the taped carton on the balcony this round. */
   untaped?: true;
-  /** The latest slam, clank and drop (the screens play each once). */
+  /** The latest slam and drop (the screens play each once). */
   slam?: { id: string; tick: number };
-  clank?: { x: number; z: number; tick: number };
   drop?: { x: number; z: number; tick: number };
   /** M-054: the bicycle chain on a door; the latest hit with the rolling pin, and spray (`cough`: Sebi got it). */
   chain?: { door: string; until: number };
   hit?: { x: number; z: number; tick: number };
   spray?: { x: number; z: number; tick: number; cough?: boolean };
+  /** M-110: the radiator the wrench is on, since `tick`; what has just got Sebi (drawn on him while it lasts). */
+  hot?: { room: string; tick: number };
+  dazed?: { by: 'fuse' | 'glitter' | 'oil'; tick: number; until: number };
   /** The fuse is in: every light is on until this tick. */
   fuse?: number;
   /** M-044: pages of Sebi's notebook still lying in the furniture. Which page it is, nobody knows before taking it. */
   pages?: PageThing[];
 }
-/** M-073: Marică's PC while somebody uses it: who, the builds the team has opened, and is there one more to open. */
-export interface PcView { by: Character; open: BuildId[]; more: boolean; /** M-096: that was the last of them: it breaks when they put it off. */ spent?: true;
+/** M-073: Marică's PC while somebody uses it: who, the hints the team has opened, and is there one more to open. */
+export interface PcView { by: Character; open: TipId[]; more: boolean; /** M-096: that was the last of them: it breaks when they put it off. */ spent?: true;
   /** M-096: Andrei's laptop instead: a message to Proprietara. `more`: it has not been sent yet. */ desk?: 'andrei' }
 /** M-096: Proprietara at the front door, which is open from `talk` on; `line`: the latest thing she said. */
 export interface VisitView { phase: 'knock' | 'talk' | 'bye' | 'slam'; since: number; line?: { id: string; tick: number } }
@@ -157,12 +152,10 @@ export type FalseVariant = 'nobody' | 'silent' | 'back' | 'normal' | 'frozen' | 
 export interface Snapshot {
   /** M-115a: the ending, from the moment the thermostat hangs at home again. */
   finale?: FinaleView;
-  /** M-115a: every screen shows one film camera, and everybody taps. */
-  moment?: MomentView;
+  /** M-115a: every screen shows one film camera, and everybody taps. M-128: or one is chased, chooses and presses, and the others watch. */
+  moment?: MomentView | ChaseView;
   /** M-009: the room plays without full-screen static (the TV lobby's switch). */
   calm?: boolean;
-  /** How long a round lasts in this room, if not HARD. */
-  minutes?: number;
   /** M-045: this room plays without the scares. No player can choose it (Xer, 2026-12-24); only tests and sims do. */
   noScares?: boolean;
   /** M-030 step 11: 'mode' the TV's game-mode screen (no room yet); 'loading' after START until every connected
@@ -187,7 +180,11 @@ export interface Snapshot {
   flipTick?: number;
   holdTicks: number;
   cleared: boolean;
-  /** Lost because every player became a ghost, not because the clock ran out. */
+  /** M-123: how often this game has gone on from a death. Another number: everything a screen remembers of the scene is over. */
+  again?: number;
+  /** Lost: the deaths to go on from, the first one first (`n`: for the `again` message). */
+  choices?: { n: number; who: Character[] }[];
+  /** Lost because every player became a ghost. */
   allOut?: boolean;
   /** M-115a, on a loss: he broke the thermostat. */
   broken?: true;
@@ -215,13 +212,12 @@ export interface Snapshot {
   red?: RedState;
   /** The round stands still: the TV is in the F2 layout editor (dev only, M-025), or paused it (`menu`, M-046). */
   paused?: boolean | 'menu';
-  /** M-027: furniture, items and builds. */
+  /** M-027: furniture and items. */
   items?: ItemsView;
   /** M-104: the step of the path before 16 °C. */
   quest?: Early;
-  /** M-032: the climb, and the ticks it added to the round's clock. */
+  /** M-032: the climb. */
   stairs?: StairsView;
-  extra?: number;
   /** M-028: the "Cine a dat drumul la căldură?" vote, while it runs and while its result is shown. */
   vote?: VoteView;
   /** M-028: a lecture's take, for everyone but the lectured player to vote on (only while they pick). */
@@ -302,10 +298,13 @@ export type PuzzleView =
     flicker?: number; open?: true }
   /** M-049, Bunica's TV: her show, the warning (the advert is on, the lamp fails), or the adverts in the dark; `since`: the
    *  tick it began. `film`: the show or the advert was at second `from` at tick `at`; `breaks`: how many
-   *  breaks of adverts there were. `takes`: which neck crack, which
+   *  breaks of adverts there were. M-119: `off`: it went off by itself, at the end. `signal`: how much of the picture there is, 0 to 1. `aerial`: how
+   *  it is turned, -1 to 1, and in whose hand. `laugh`: her last one. `key`: how many steps the string has given; `out`: since when it hangs in the
+   *  cabinet's lock. `glance`: she turned her head to whoever pulled. `takes`: which neck crack, which
    *  voice and which laugh. `bolted`: she holds the living room's door shut. */
-  | { kind: 'adverts'; tv: 'show' | 'warn' | 'adverts'; since: number; film: { at: number; from: number }; breaks: number;
-    granny: GrannyView; takes: [number, number, number]; bolted?: true }
+  | { kind: 'adverts'; tv: 'show' | 'warn' | 'adverts' | 'off'; since: number; film: { at: number; from: number }; breaks: number;
+    granny: GrannyView; takes: [number, number, number]; bolted?: true;
+    signal: number; aerial: { angle: number; by?: Character }; laugh?: { since: number; n: number }; key: { pull: number; out?: number }; glance?: { since: number; look: number } }
   /** The padlock: open for good once the code was right; after a wrong one it takes no code until tick `wait`. `digits`: on
    *  the wall of `room`, under cockroaches (M-051): `gone` 0 to 1; which digit it is and its `place`, 1 to 3 in the code, only
    *  while it can be read. */
@@ -313,9 +312,11 @@ export type PuzzleView =
 /** Where Bunica stands and what she does since tick `since`. `yaw`: atan2(dx, dz) of the way she faces. `look`: how far to
  *  her left her head turns in these adverts (radians). M-106: `hold`: she has `grip.who` by the throat and walks them backwards to
  *  the door; `throw`: they fly. `grip.out`: the tick of the throw. `out`: who was put out at tick `since`: thrown, or (`dark`) moved
- *  behind a black picture. */
-export interface GrannyView { act: 'sit' | 'stand' | 'chase' | 'hold' | 'throw' | 'slam' | 'back' | 'down'; since: number; x: number; z: number; yaw: number; look: number;
-  grip?: { who: Character; out: number }; out?: { who: Character; since: number; dark?: true }[] }
+ *  behind a black picture. M-119, the end of her evening: she has everybody in the room at once, each on their own screen: `each`: where
+ *  she stands for whom; `grip`, `x`, `z`, `yaw` are for everybody else, and the TV. `aside`: thrown in that moment, true for those the TV does
+ *  not show (shared/granny/attack.ts `asSeen`, `unseen`). `lurk`: out of her chair in the dark, standing. */
+export interface GrannyView { act: 'sit' | 'lurk' | 'stand' | 'chase' | 'hold' | 'throw' | 'slam' | 'back' | 'down'; since: number; x: number; z: number; yaw: number; look: number;
+  grip?: { who: Character; out: number }; each?: { who: Character; x: number; z: number; yaw: number }[]; out?: { who: Character; since: number; dark?: true; aside?: boolean }[] }
 /** `hurry`: it brought Sebi closer. `alone`: he is about, nothing else jumps at them (no rats, M-053). */
 export interface MistakeView { n: number; kind: Exclude<PuzzleView['kind'], 'lamp'>; x: number; z: number; tick: number; hurry?: boolean; alone?: boolean }
 export interface AditaView {
@@ -418,6 +419,8 @@ export type UseKind = 'door' | 'light' | 'thermostat' | 'hide' | 'window' | 'clo
   | 'up' | 'anomaly'
   /** M-051: the cabinet of floor 2 (held); from floor 23 the flight down; the shut front door (it only says so). */
   | 'search' | 'down' | 'front'
+  /** M-119: the aerial on her TV and the string with the key (both held). */
+  | 'aerial' | 'string'
   /** M-052: the button of the lift on the last landing. */
   | 'lift'
   /** M-109: the coloured lamp; the handle on the floor; the handle onto its door (held). */
@@ -436,12 +439,16 @@ export interface UseRequest { kind: UseKind; yaw: number; id?: string; pitch?: n
 export interface Commands {
   probe: (reply: () => void) => void;
   navigate: (target: Destination, reply: (result: Result) => void) => void;
+  /** M-123, the TV after a loss: on from before this death. */
+  again: (n: number, reply: (result: Result) => void) => void;
   restore: () => void;
   /** `hold`: USE is held down (a radiator valve, the thermostat's tape, the red room's door), `on` what (`kind:id`, M-091). `breath`: the thumb rests on the breath circle (hiding check). */
   input: (intent: Intent & { seq: number; hold?: boolean; on?: string; breath?: boolean; pitch?: number }) => void;
   interact: (request: UseRequest) => void;
   /** M-115a: one tap of a moment (shared/moment.ts). */
   tap: () => void;
+  /** M-128: what the chased player did in a chase (shared/chases.ts). */
+  chase: (what: ChaseAct) => void;
   join: (code: string, token: string | null, reply: (result: JoinResult) => void) => void;
   pick: (character: Character, reply: (result: Result) => void) => void;
   answer: (choice: number) => void;
@@ -465,8 +472,6 @@ export interface Commands {
   quit: () => void;
   /** M-009 step 0: the TV's switch "no full-screen static", for every screen of the room. */
   calm: (on: boolean) => void;
-  /** The lobby's difficulty: how long a round lasts (ROUND_MINUTES). */
-  minutes: (minutes: number) => void;
   /** M-030 step 11: the TV picked a game mode (it makes the room with it). */
   mode: (id: string, reply: (result: Result) => void) => void;
   /** M-030 step 11: this phone loaded the round and pressed READY. */
@@ -499,8 +504,6 @@ export interface Events {
   page: (view: PageView | null) => void;
   /** M-044: the pages this phone may read again in the "?" menu (from the recap on), in order. */
   pages: (texts: string[]) => void;
-  /** M-054: private to the phone that pressed USE: what its picked item says here. */
-  hint: (text: string) => void;
   /** M-033 B: private to the one screen a scare or a false alarm is for: a phone, or the TV. */
   omen: (omen: Omen) => void;
   shade: (shade: Shade) => void;
@@ -524,7 +527,7 @@ export interface LectureView {
   advice?: [number, number];
 }
 
-export type LureKind = 'clothes' | 'light' | 'water' | 'radiator' | 'zara' | 'cupon' | 'tv' | 'tort' | 'dulceata'
+export type LureKind = 'clothes' | 'light' | 'water' | 'radiator' | 'zara' | 'tv'
   /** M-092: his own TV. */
   | 'film';
 export type SebiState = 'Routine' | 'GoToThermostat' | 'Investigate' | 'Lecture'
