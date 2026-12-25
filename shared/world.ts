@@ -261,6 +261,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   }
   /** M-049: what is left of the torch while Bunica changes. */
   let failing = 1;
+  /** M-110: the part of it that is everybody's. */
+  let blackout = 1;
   /** M-033 B: what a scare leaves of the torch. */
   let dimmed = 1, dimmer = 1;
   function setDim(level: number) { if (level !== dimmed) { dimmed = level; beam(); } }
@@ -274,17 +276,20 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     TORCH.value = on ? eyesNight('torch') * failing * ray.beam * dimmed * dimmer : 0;
     AFTERGLOW.value = on ? ray.glow * GLOW : 0;
   }
-  /** M-110: the torches of the others, on a player's page, as far as the wall in front of each; one's own is the beam above. The
-   *  cameras have the light of whoever is in the room (showRoom). */
-  function shine(state: Snapshot, me?: Character) {
+  /** M-110: the torch in each hand that is drawn, once the bodies stand, and on a player's page what the others' light up, as far
+   *  as the wall in front of each; one's own is the beam above. The cameras have the light of whoever is in the room (showRoom). */
+  function shine(state: Snapshot, bodies: ReadonlyMap<Character, { x: number; z: number; yaw: number }>, me?: Character) {
     BEAM.count.value = 0;
-    if (security || !horror || state.phase !== 'playing') return;
     for (const it of state.players) {
-      const n = BEAM.count.value;
-      if (n === BEAMS || it.character === me || !shines(it)) continue;
-      const { reach, area, leaves } = beamOf(it, state.closed);
-      BEAM.at.value[n].set(it.x, SHINE.high + heightOn(it, state.stairs, it.character ?? undefined), it.z, SHINE.level * failing);
-      BEAM.to.value[n].set(-Math.sin(it.yaw) * Math.cos(TORCH_DOWN), -Math.sin(TORCH_DOWN), -Math.cos(it.yaw) * Math.cos(TORCH_DOWN), reach);
+      const body = bodies.get(it.character), rig = models.get(it.character)?.rig, n = BEAM.count.value;
+      const on = horror && body && shines(it);
+      if (!on) { if (rig) handlamps.follow(it.character, rig); continue; }
+      const at = { x: body.x, z: body.z, yaw: it.character === me ? body.yaw : it.yaw }, { reach, area, leaves } = beamOf(at, state.closed);
+      const level = blackout * (stairs?.parlour.dropped(it.character) ?? 1);
+      if (rig) handlamps.follow(it.character, rig, { turn: at.yaw - body.yaw, reach, level, busy: !!it.carrying || rig.hammering > 0 });
+      if (security || state.phase !== 'playing' || n === BEAMS || it.character === me) continue;
+      BEAM.at.value[n].set(at.x, SHINE.high + heightOn(at, state.stairs, it.character), at.z, SHINE.level * level);
+      BEAM.to.value[n].set(-Math.sin(at.yaw) * Math.cos(TORCH_DOWN), -Math.sin(TORCH_DOWN), -Math.cos(at.yaw) * Math.cos(TORCH_DOWN), reach);
       BEAM.area.value[n].set(...area);
       BEAM.side.value[n] = leaves ? .5 : 0;
       BEAM.count.value = n + 1;
@@ -528,7 +533,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     const hers = stairs?.parlour.lamp;
     // And the torch with it, in her room and at its door.
     // M-106: in her grip the torch is in a hand that has something else to do: her candle is the light.
-    const left = Math.min(stairs?.torch ?? 1, eyeRoom === 'living' || eyeRoom === 'hall' ? stairs?.parlour.torch ?? 1 : 1) * (eye && stairs ? stairs.parlour.dropped(me) : 1);
+    blackout = Math.min(stairs?.torch ?? 1, eyeRoom === 'living' || eyeRoom === 'hall' ? stairs?.parlour.torch ?? 1 : 1);
+    const left = blackout * (eye && stairs ? stairs.parlour.dropped(me) : 1);
     if (left !== failing) { failing = left; beam(); }
     const mine = me && state.players.find((p) => p.character === me);
     if (mine && !security) {
@@ -565,8 +571,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     // M-110: what has just got him, and what he holds.
     const drawn = !!sebi && npc.group.visible && sebiModel?.ready;
     reactions.update(state, roundNow(), drawn ? { head: sebiModel!.headPoint(brow), hands: sebiModel!.holdPoint(handsAt), has: sebiModel!.has, yaw: sebi.yaw } : undefined);
-    shine(state, me);
     locations.clear();
+    const bodies = new Map<Character, { x: number; z: number; yaw: number }>();
     const own = me && state.players.find((p) => p.character === me);
     self = me && own && eyeRoom && mirrors.some((mirror) => mirror.room === eyeRoom) && !own.hidden && !own.ghost
       ? characters.get(me)!.group : undefined;
@@ -587,7 +593,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
         group.position.set(at.x, heightOn(at, state.stairs, id), at.z);
         group.rotation.y = at.yaw;
         material.color.set(COLORS[id]).multiplyScalar(state.dark.includes(roomAt(player)) ? .28 : 1);
-        if (group === self) embody(player, at);
+        if (group === self) { embody(player, at); bodies.set(id, at); }
       }
       if (!player || !group.visible) { if (group !== self) models.get(id)?.rest(); seating.drop(id); turning.drop(id); continue; }
       locations.set(id, roomAt(player));
@@ -599,9 +605,11 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       material.emissive.set(COLORS[id]).multiplyScalar(horror && (security || spectator) ? .22 : 0);
       if (!player.connected) material.color.lerp(OFFLINE, .6);
       embody(player, spot);
+      bodies.set(id, spot);
     }
     // M-106: her hand on somebody's throat, once both bodies stand.
     stairs?.parlour.seize(state.players, (who) => { const { group } = characters.get(who)!; return group.visible ? models.get(who)?.rig : undefined; }, eye, me);
+    shine(state, bodies, me);
     /** M-038: the model does what the snapshot says. */
     function embody(player: Snapshot['players'][number], at: { x: number; z: number; yaw: number; still?: boolean }) {
       const actor = models.get(player.character);
@@ -612,8 +620,6 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
         grey: player.connected ? undefined : OFFLINE, feeling: feelings.of(player, state),
         slap: smack?.caught && smack.victim === player.character ? over(hands.get(player.character), smack.caught) : hands.get(player.character) }, now);
       hammering.follow(player.character, actor.rig, at, nailing(player, state), now, undefined, state.closed);
-      // M-110: the torch in their hand.
-      handlamps.follow(player.character, actor.rig, horror && shines(player));
       // The thermostat they carry sits between their hands (the red room's code puts it in front of the capsule).
       if (player.carrying === 'thermostat' && player.character !== me && red?.thermostat.visible && actor.rig.holdPoint(held)) {
         red.thermostat.position.set(held.x, held.y, held.z);

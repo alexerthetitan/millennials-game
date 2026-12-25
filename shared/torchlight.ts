@@ -36,8 +36,13 @@ export function beamOf(at: Point & { yaw: number }, closed: readonly string[], m
   const cut = (d: number) => { const end = to(d); return throughWall(at, { ...end, w: 0, d: 0 }) || shut.some((door) => crosses(at, end, door.box)); };
   let reach = most;
   if (cut(most)) for (let lo = 0, i = 0; i < 9; i++) { const mid = (lo + reach) / 2; if (cut(mid)) reach = mid; else lo = mid; }
-  const own = rooms.flatMap((room) => room.areas).find((a) => at.x >= a.x && at.x <= a.x + a.w && at.z >= a.z && at.z <= a.z + a.d);
-  const area = own ? [own.x - .06, own.z - .06, own.x + own.w + .06, own.z + own.d + .06] as const : [-1e3, -1e3, 1e3, 1e3] as const, end = to(reach);
+  type Area = (typeof rooms)[number]['areas'][number];
+  const holds = (a: Area, p: Point) => p.x >= a.x && p.x <= a.x + a.w && p.z >= a.z && p.z <= a.z + a.d;
+  const end = to(reach), room = rooms.find((r) => r.areas.some((a) => holds(a, at)));
+  // The hall is of two pieces: the one it stands in, and any other of the same room that the beam goes into.
+  const own = room?.areas.filter((a) => holds(a, at) || [.25, .5, .75, .98].some((k) => holds(a, to(reach * k)))) ?? [];
+  const area = own.length ? [Math.min(...own.map((a) => a.x)) - .06, Math.min(...own.map((a) => a.z)) - .06, Math.max(...own.map((a) => a.x + a.w)) + .06, Math.max(...own.map((a) => a.z + a.d)) + .06] as const
+    : [-1e3, -1e3, 1e3, 1e3] as const;
   return { reach, area, leaves: end.x < area[0] || end.z < area[1] || end.x > area[2] || end.z > area[3] };
 }
 

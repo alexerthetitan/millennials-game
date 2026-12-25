@@ -6,7 +6,7 @@ import type { Character } from '../constants.ts';
 import type { PlayerRig } from './rig.ts';
 
 /** The beam in the air: how far, how wide it is there, how much it looks down, and of how many cones it is. */
-const FAR = 2.6, WIDE = .85, DOWN = .04, SHELLS = 7;
+const FAR = 2.6, WIDE = .85, DOWN = .04, SHELLS = 7, THICK = .016;
 export const TORCH_DOWN = DOWN;
 
 export function createHandlamps(who: readonly Character[]) {
@@ -20,31 +20,46 @@ export function createHandlamps(who: readonly Character[]) {
   cone.setAttribute('color', new THREE.BufferAttribute(light, 3));
   const barrel = mergeGeometries([new THREE.CylinderGeometry(.016, .016, .13, 12).translate(0, -.045, 0), new THREE.CylinderGeometry(.027, .017, .045, 12).translate(0, .042, 0)].map((it) => it.rotateX(-Math.PI / 2)));
   const round = new THREE.SphereGeometry(.024, 12, 8);
-  const air = new THREE.MeshBasicMaterial({ color: '#fff1d0', vertexColors: true, transparent: true, opacity: .016, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+  const air = new THREE.MeshBasicMaterial({ color: '#fff1d0', vertexColors: true, transparent: true, opacity: THICK, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
   const glass = new THREE.MeshBasicMaterial({ color: '#fffbe8', fog: false, toneMapped: false }), metal = new THREE.MeshStandardMaterial({ color: '#24272c', roughness: .5, metalness: .3 });
   const at = new THREE.Vector3(), lamps = new Map(who.map((id) => {
-    const lamp = new THREE.Group(), beam = new THREE.Mesh(cone, air), lens = new THREE.Mesh(round, glass), body = new THREE.Mesh(barrel, metal);
+    // Its own brightness: the light of one can fail alone.
+    const lamp = new THREE.Group(), ray = air.clone(), beam = new THREE.Mesh(cone, ray), lens = new THREE.Mesh(round, glass), body = new THREE.Mesh(barrel, metal);
     lamp.name = 'handlamp';
     lens.scale.z = .4;
     lens.position.z = beam.position.z = -.064;
+    lamp.rotation.order = 'YXZ';
     lamp.rotation.x = -DOWN;
     for (const it of [beam, lens, body]) it.userData.noCast = true;
     lamp.add(beam, lens, body);
-    return [id, lamp];
+    return [id, { lamp, ray, beam, lens, body }];
   }));
   return {
-    parts: [...lamps.values()],
-    away() { for (const lamp of lamps.values()) lamp.removeFromParent(); },
-    /** After a body has moved on. */
-    follow(id: Character, rig: PlayerRig, on: boolean): void {
-      const lamp = lamps.get(id)!, hand = on ? rig.root.getObjectByName('RightHand') : undefined;
-      if (!hand) { lamp.removeFromParent(); return; }
+    parts: [...lamps.values()].map((it) => it.lamp),
+    away() { for (const { lamp } of lamps.values()) lamp.removeFromParent(); },
+    /** Once the body stands. `turn`: from where the body faces to where they look, which is where it points; `reach`: metres from the
+     *  body to the wall or shut door ahead; `level`: 0 to 1; `busy`: the hands hold something else, so it hangs on the chest. */
+    follow(id: Character, rig: PlayerRig, on?: { turn: number; reach: number; level: number; busy: boolean }): void {
+      const { lamp, ray, beam, lens, body } = lamps.get(id)!, hand = on ? rig.root.getObjectByName('RightHand') : undefined;
+      if (!hand || !on) { lamp.removeFromParent(); return; }
       if (lamp.parent !== rig.root) rig.root.add(lamp);
-      lamp.position.copy(rig.root.worldToLocal(hand.getWorldPosition(at)));
-      // In the fist, not in the wrist.
-      lamp.position.y -= .06;
-      lamp.position.z -= .03;
+      if (on.busy) lamp.position.set(0, rig.height * .72, -.2);
+      else {
+        lamp.position.copy(rig.root.worldToLocal(hand.getWorldPosition(at)));
+        // In the fist, not in the wrist.
+        lamp.position.y -= .06;
+        lamp.position.z -= .03;
+      }
+      const { turn } = on;
+      lamp.rotation.y = turn;
+      body.visible = !on.busy;
+      lens.visible = on.level > .05;
+      // Never into the next room.
+      const ahead = -Math.sin(turn) * lamp.position.x - Math.cos(turn) * lamp.position.z;
+      beam.scale.setScalar(Math.min(1, Math.max(.02, (on.reach - ahead - .06) / FAR)));
+      beam.visible = on.level > 0;
+      ray.opacity = THICK * on.level;
     },
-    dispose() { this.away(); for (const it of [cone, barrel, round, air, glass, metal]) it.dispose(); },
+    dispose() { this.away(); for (const { ray } of lamps.values()) ray.dispose(); for (const it of [cone, barrel, round, air, glass, metal]) it.dispose(); },
   };
 }

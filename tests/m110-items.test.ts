@@ -245,9 +245,20 @@ test('a second fuse waits until the first one is out', () => {
   assert.equal(t.session('alex').items!.length, 1);
   use();
   assert.equal(t.session('alex').items!.length, 1, 'kept');
+  // And its button is not there meanwhile.
+  const box = fusePoint(), button = (fuse?: number) => [{ x: 0, z: .8 }, { x: 0, z: -.8 }, { x: .8, z: 0 }, { x: -.8, z: 0 }]
+    .map((d) => pickedUse('siguranta', undefined, { x: box.x + d.x, z: box.z + d.z }, 0, { closed: [], items: { open: [], things: [], tv: { living: false }, fuse } } as never)).find(Boolean);
+  assert.equal(button(), 'fuse');
+  assert.equal(button(5), undefined);
 });
 
 test('a beam in the red room stays in it', () => {
   const at = { ...toRed(landmarks.patrol.sebi), yaw: 0 }, { reach, area, leaves } = beamOf(at, []);
   assert.ok(reach < 5 && !leaves && at.x > area[0] && at.x < area[2]);
+});
+
+test('the light of a beam that goes along the hall is not cut where its two pieces meet', () => {
+  const all = doors.map((door) => door.id), along = beamOf({ x: 6.2, z: 4.2, yaw: Math.PI }, all);
+  assert.ok(along.reach > 3 && along.area[3] >= 4.2 + along.reach - .1, `${along.reach} ${along.area}`);
+  assert.ok(!along.leaves);
 });

@@ -1,7 +1,7 @@
-# Run (2026-12-25): M-110 twelve items, one job each · DONE, waits for its turn to join main
-Branch card/m-110 (logs/.wt/m-110), base b2d08f8. Not pushed, not joined: the merge waits for the coordinator's turn. Choices: docs/DECISIONS.md, M-110.
-- Rules: shared/level/items.ts, shared/level/picked.ts, `useItem`/`place` in server/room.ts. Seen and heard: shared/reactions.ts, shared/players/headlamp.ts, `BEAM` in shared/level/look.ts, shared/cues.ts. Tests: tests/m110-items.test.ts.
-- Bots: logs/m110/before-*.txt, after-*.txt (`THINGS=0`: nobody uses the wrench and the oil). Pages: `logs/m110/page/run.sh items.ts` (`MODE=phone`, `ONLY=cheie,ulei`).
+# Run (2026-12-25): M-110 ten items, one job each; everybody's torch seen by everybody · DONE, waits for its turn to join main
+Branch card/m-110 (logs/.wt/m-110), main bb5d73c joined. Not pushed, not joined: the merge waits for the coordinator's turn. Choices: docs/DECISIONS.md, M-110.
+- Rules: shared/level/items.ts, shared/level/picked.ts, `useItem`/`place` in server/room.ts. Seen and heard: shared/reactions.ts, shared/players/handlamp.ts, `BEAM` in shared/level/look.ts, shared/cues.ts. Tests: tests/m110-items.test.ts.
+- Bots: logs/m110/before-*.txt, after-*.txt (`THINGS=0`: nobody uses the wrench and the oil). Pages: `logs/m110/page/run.sh items.ts` (`MODE=phone`, `ONLY=cheie,ulei`), `beams.ts`.
 
 # Run (2026-12-25): M-116 horror sound for the whole game · DONE, ready to join into main (main 8a21b04 is in it)
 

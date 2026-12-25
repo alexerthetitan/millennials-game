@@ -49,6 +49,8 @@ export function pickedUse(kind: ItemKind, target: { kind: UseKind; score?: numbe
   // M-032: the rest is for home. (The rolling pin and the chain have moments of their own.)
   if (!atHome(state.stairs?.floor, at)) return undefined;
   if (kind === 'siguranta') {
+    // One at a time: the next waits until the light is out.
+    if (state.items?.fuse) return undefined;
     const box = fusePoint();
     return (target?.kind !== 'door' || !straight || sooner(box)) && roomAt(at) === 'hall' && Math.hypot(box.x - at.x, box.z - at.z) <= ITEMS.placeReach ? 'fuse' : undefined;
   }

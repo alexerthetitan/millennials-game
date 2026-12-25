@@ -3,17 +3,18 @@
 - Step 7: the hall nook lamp (sconce 2) goes 70 → 30 W with its bulb a little further from the wall: its hotspot set the hall's lightmap scale and clipped the nook to white (A7, the only high artifact left after the second hunt); the hall is re-baked alone (`bake.py -- --rooms hall`). The zero-artifact target is not met: 24 left (0 high, 10 medium, 14 low), listed in the report; corner hairlines survived two bake attempts, so they are left for a next card (corner trim or one island per corner) rather than a third try here.
 
 
-## M-110 (2026-12-25): twelve items, each with one job
-- Builds are gone: no recipes, no parts, no places that count to three. The clip `hammer`, shared/players/hammering.ts and `hammerBlow` stay for M-115 and M-117. Bunica's remote stays until M-119.
-- The flat has the same seven things for every number of players; with three or four a second magazine, tea and oil, each in another place.
+## M-110 (2026-12-25): ten items, each with one job
+- Builds are gone: no recipes, no parts, no places that count to three. The clip `hammer`, shared/players/hammering.ts and `hammerBlow` stay for M-115 and M-117. Bunica's remote goes with M-118.
+- The flat has the same six things for every number of players. Three players: a second magazine, tea and oil (9 pieces). Four (Xer, 25 Dec: "only 7 items? there are four of us"): three magazines, teas and oils, two of his clothes and fuses (14). `countsFor` in shared/level/items.ts. One wrench always: it heats twice for the whole round. A second fuse waits until the first is out.
 - **Wrench:** a tap of USE on any radiator of our flat. It opens at once, hisses and gives `ITEMS.wrench` (2) times the heat whenever it is open, for the rest of the round; Sebi can shut it. One a round.
-- **Oil:** poured on the floor ahead, at home and on floors 1 to 3. He slips once and the pool is gone. While he runs after somebody it does nothing yet: `stun()` in server/sebi.ts refuses then (M-108's file).
-- **Head torch:** off in the bag; USE puts it on and lights it, USE again takes it off. Before 16 °C it lights dark rooms, after it the player's own beam is brighter. Everybody else sees the lamp, its beam and what it lights, one wearer at a time (the first). It goes to the wall or the shut door ahead and stays in the wearer's room, but for a narrow part through an open door (`beamOf`, shared/torchlight.ts).
+- **Oil:** poured on the floor ahead, at home and on floors 1 to 3. He slips once and the pool is gone. In a chase too (M-108).
+- **No head torch** (Xer, 25 Dec: everybody has a torch in the hand anyway; the others' beams should be seen). Before, nobody's beam was drawn on anybody else's screen. Now from 16 °C on each has a torch in the right hand (shared/players/handlamp.ts), and on a player's page up to three of the others' beams light the flat (`BEAM` in shared/level/look.ts): to the wall or the shut door ahead, inside their room but for a narrow part through an open door (`beamOf`, shared/torchlight.ts). The beams do not light people. The cameras keep one light a room (M-033), and show the torches. Pitch is not in the snapshot, so the beams are level. The cone in the air ends at the same wall or shut door. It points where they look, also from a seat; with the thermostat or the hammer in the hands it comes from the chest; in Proprietara's grip it goes out like one's own (M-106).
 - **No text says what an item is for.** `itemHints` and server/hints.ts are gone; the world shows it: steam and a hotter glow, stars and glitter round his head, the magazine and the mug in his hands, sparks at the fuse box, a cloud from the spray, and a sound for each. A press that is of no use here gives a voice line of the character, nothing on the screen.
 - A door or a drawer goes before the item in the hand only within 10° of the middle of the picture (`STRAIGHT`). A thing to pick up, a hiding place and the like still go first.
 - Marică's PC shows three pictures: item, place, effect (wrench, oil, fuse). They are pictures the player asks for, so they stayed; a question for Xer.
 - Floors 1 and 3 have no item of their own in the hiding place any more (slippers, boiler key). Opening them is still the puzzle.
-- Bots, 24 rounds: two players win 24 of 24 as before, at 16.6 min (16.4); four win 24 of 24 (20), at 18.0 min (18.9). The bots never used items before.
+- Bots, 24 rounds against main bb5d73c: two players win all as before, at 17.0 min (16.4); four win all, at about 18.0 min (19.4), one star less often. The bots use only the wrench and the oil.
+- M-100's "Stă cineva în ușă." at the fridge is a voice line now, as every press of no use.
 
 ## M-113 (2026-12-25): darker for players from 16 °C on, so that the torch matters
 - Xer picked B, the middle of three steps. The numbers are `EYES_NIGHT` in shared/level/look.ts, one for each light that is there without the torch.
