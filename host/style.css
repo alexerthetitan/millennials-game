@@ -296,10 +296,10 @@
 
 /* M-123: hold a key to skip a scene that was seen before (host/skip.ts): said for a moment, and while a key is held. */
 .hold-skip { position: fixed; left: 2.2vw; bottom: 3.6vh; z-index: 2147483000; display: flex; align-items: center; gap: .6em; margin: 0; padding: .45em 1em .45em .55em; border-radius: 3em; background: rgb(13 24 50 / .69);
-  color: var(--cream); font: 800 2.4vh/1.25 var(--font); pointer-events: none; animation: hold-skip 6s forwards }
+  color: var(--cream); font: 800 2vh/1.25 var(--font); pointer-events: none; animation: hold-skip 6s forwards }
 .hold-skip.held { animation: none }
 .hold-skip svg { width: 1.7em; height: 1.7em; transform: rotate(-90deg) }
-.hold-skip circle { fill: none; stroke: rgb(255 255 255 / .3); stroke-width: 3.5 }
+.hold-skip circle { fill: none; stroke: rgb(255 255 255 / .35); stroke-width: 4 }
 .hold-skip .full { stroke: #fff; stroke-dasharray: 1; stroke-dashoffset: 1 }
 .hold-skip.held .full { stroke-dashoffset: 0; transition: stroke-dashoffset var(--hold) linear }
 @keyframes hold-skip { 85% { opacity: 1 } to { opacity: 0 } }

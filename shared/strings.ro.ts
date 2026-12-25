@@ -773,7 +773,7 @@ export const opening = {
 } as const;
 
 /** M-123: a scene on the TV that was seen before (host/skip.ts). */
-export const skipping = { hold: 'Ține apăsată o tastă 3 secunde ca să sari' };
+export const skipping = { hold: 'Ține o tastă 3 secunde: sari' };
 
 /** M-083: the losing scene (Xer's recorded lines, word for word). `title` is the picture's text too (host/losing/title.webp). */
 export const losing = {
