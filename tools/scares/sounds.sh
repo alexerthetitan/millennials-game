@@ -28,14 +28,17 @@ ffmpeg -v error -y -i $S/waterRun.m4a -i $S/waterRun.m4a -filter_complex "
 [1:a]aresample=48000,atrim=0.3:1.8,asetpts=PTS-STARTPTS,asetrate=48000*0.8,aresample=48000,highpass=f=260,lowpass=f=1500,afade=t=in:d=0.12,afade=t=out:st=0.3:d=1.3:curve=qsin,volume=1.2,adelay=1250[out];
 [in][out]amix=inputs=2:normalize=0:duration=longest,atrim=0:3" -ac 1 -ar 48000 $T/omenBreath.wav
 level omenBreath -24
-# The hit: a drop, something torn, his voice an octave down. Under a second.
-ffmpeg -v error -y -i $S/powerCut.m4a -i $S/sebiScreech.m4a -i $S/sebiAuHorror.m4a -i $S/teethGrind.m4a -filter_complex "
+# The hit: a drop, teeth, his voice an octave down. Under a second. (M-136: the screech that was in it is gone from the whole game.)
+ffmpeg -v error -y -i $S/powerCut.m4a -i $S/sebiAuHorror.m4a -i $S/teethGrind.m4a -filter_complex "
 [0:a]aresample=48000,asetrate=48000*0.7,aresample=48000,volume=1.4[drop];
-[1:a]aresample=48000,atrim=0:0.7,asetrate=48000*0.8,aresample=48000,highpass=f=300,volume=1.0[tear];
-[2:a]aresample=48000,asetrate=48000*0.5,aresample=48000,atrim=0:0.9,volume=1.2[voice];
-[3:a]aresample=48000,asetrate=48000*1.3,aresample=48000,atrim=0:0.6,volume=0.7[teeth];
-[drop][tear][voice][teeth]amix=inputs=4:normalize=0:duration=longest,atrim=0:0.95,afade=t=out:st=0.5:d=0.45" -ac 1 -ar 48000 $T/omenHit.wav
+[1:a]aresample=48000,asetrate=48000*0.5,aresample=48000,atrim=0:0.9,volume=1.2[voice];
+[2:a]aresample=48000,asetrate=48000*1.3,aresample=48000,atrim=0:0.6,volume=0.7[teeth];
+[drop][voice][teeth]amix=inputs=3:normalize=0:duration=longest,atrim=0:0.95,afade=t=out:st=0.5:d=0.45" -ac 1 -ar 48000 $T/omenHit.wav
 level omenHit -13
+# M-136, in place of his screech: the same cry of U1, slow and low, rough at the edges, nothing high in it.
+ffmpeg -v error -y -i $S/sebiAuHorror.m4a -filter_complex "[0:a]aresample=48000,asetrate=48000*0.6,aresample=48000,volume=14,asoftclip=type=tanh,tremolo=f=23:d=0.35,
+highpass=f=260,lowpass=f=1600,afade=t=in:d=0.02,afade=t=out:st=0.75:d=0.35,atrim=0:1.1" -ac 1 -ar 48000 $T/sebiGrowl.wav
+level sebiGrowl -15
 # A hand against the wardrobe's door.
 ffmpeg -v error -y -i $S/doorClose.m4a -i $S/dropThud.m4a -filter_complex "
 [0:a]aresample=48000,asetrate=48000*0.8,aresample=48000,volume=1.4[door];
