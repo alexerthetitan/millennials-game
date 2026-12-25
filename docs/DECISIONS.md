@@ -3,6 +3,15 @@
 - Step 7: the hall nook lamp (sconce 2) goes 70 → 30 W with its bulb a little further from the wall: its hotspot set the hall's lightmap scale and clipped the nook to white (A7, the only high artifact left after the second hunt); the hall is re-baked alone (`bake.py -- --rooms hall`). The zero-artifact target is not met: 24 left (0 high, 10 medium, 14 low), listed in the report; corner hairlines survived two bake attempts, so they are left for a next card (corner trim or one island per corner) rather than a third try here.
 
 
+## M-113 (2026-12-25): darker for players from 16 °C on, so that the torch matters
+- Xer picked B, the middle of three steps. The numbers are `EYES_NIGHT` in shared/level/look.ts, one for each light that is there without the torch.
+- Only players' pages: the TV keeps what Xer picked in M-078, and a ghost, who has no torch, sees as before.
+- A room whose lamps are on (the fuse) keeps its light.
+- The reflections are taken without it (`setTaking`), or the TV and the ghosts would get darker metal and doors too.
+- `metal`: taps, sinks and frames on phones have no bake and shone grey in the dark; laptops had them dark already.
+- `people` stays at .7: the torch hardly lights Sebi, so with less he went darker inside the beam too.
+- The torch lights Sebi too (`TORCH_ON_HIM`), on phones and laptops: Xer's yes, 02:41.
+
 ## M-102 (2026-12-25): they climb the stairs themselves
 - Xer: leaving the flat put them on floor 1 without their noticing; "let me climb the stairs". So nobody is moved any more: USE on the stairs is gone, the free flight is walked, for all floors and the way down from 23.
 - All floors keep one set of coordinates. The flat becomes the next one when the first of them crosses the middle of the half-landing: both floors look the same from there, and its door is shut.
@@ -1029,6 +1038,17 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - **On a laptop the first hint at an object names the key** ("E îl pune în geantă"), not a tap.
 - **Still heard everywhere, on purpose:** the front door's slam at 16 °C, the front door opening for the stairs, the hunt's warning, scares, what is found on the stair floors.
 
+## M-121 · Both TVs with USE, no remote (2026-12-25)
+- **USE turns the living room's TV on and off**, as Sebi's; the item `telecomanda` is gone. Its model stays in items.glb and the two remotes that are part of the furniture stay as decor.
+- **Both work from 16 °C on** (Xer: the clips everywhere), though the power is out: they show the horror montage. At the change itself Sebi's film goes out. From then on he only comes and switches his TV off (lure kind `tv`, as the living room's, with its shared rest), so server/sebi.ts is unchanged.
+- **With an item in the hand USE at a TV is the TV's**: before, a magazine was thrown.
+- **Right at the furniture the drawer still comes first** unless the phone is tilted to the screen (M-091).
+- **`bunica` stays** (coordinator): floor 2 is finished by finding it. M-119 replaces it.
+- With one or two players 8 things lie in the flat instead of 9.
+- **Sebi's picture on a slow line** (shared/tvs.ts): a jump to the round's place dropped what was loading; at 4 Mbit/s the first picture took up to 5.6 s, now at most .7 s. It jumps only to what has loaded, or when more than 8 s off. Until then his sound (a file of its own) may be ahead of the picture. At 1.5 Mbit/s the longest clip still stops now and then.
+- **The spray goes before the TV** when Sebi stands within its reach.
+- After he has switched one TV off, from 16 °C on he ignores the other for up to 30 s (one rest for the kind `tv`).
+
 ## M-104 (2026-12-25): one path through the round, lives, no hints for the anomalies
 - **A goal is a goal or a question, never the how**, and the path has one owner: shared/quest.ts says when, `quest` in strings.ro.ts says what. Before 16 °C the server keeps the step, so that a phone that joins late shows the same as the TV.
 - **"De ce umblă Sebi la căldură?" stays** from his first turned-off radiator (or anything he does to the thermostat) until act 2. It never goes back to an earlier step.
@@ -1040,7 +1060,35 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - **Floor 23 says nothing about where to look**, however long nobody finds anything. A ghost's own help still lights one thing for 6 s, once: a player does that, not the game.
 - **Items say what they do, not where they go.**
 - **Radiators and windows count in our own flat only** (Xer: on floors 1 to 3 they make no sense): elsewhere no USE on a radiator, no count, no message, no tag on the TV's cameras. While our front door stands open it goes by where each player is.
-- **A new ghost reads the one rule**: "Fantomele nu vorbesc! Ajută-i doar cu sunete." (Xer: talking to the living gives the puzzles away). For 10 s, not all the time; nothing enforces it.
+- **A new ghost reads the one rule**: "Fantomele nu vorbesc! Ajută-i doar cu sunete." (Xer: talking to the living gives the puzzles away). For 10 s or until a tap (not in the first second, they were still tapping to live); nothing enforces it.
+
+## M-103 (2026-12-25): bugs from the playtest
+- **The chain goes on a door that stands open too**: one press shuts it and puts the chain on. It works from the hall and from inside the room, on every door USE itself would reach. Within a second of being put on, a second press does not take it off.
+- **The black "curtain" at the hall's mirror was M-024's haze**: eight dark see-through sheets across the passage. They are gone, and with them the rule that kept silhouettes from standing behind them.
+- **The spray at Sebi and the fuse at the fuse box go before a door or a drawer** when the player aims at them better. Thrown things still let a door go first (an earlier rule; asked of the gameplay plan).
+- **Adiță sleeps sitting, not lying**: his walk is M-067's own (unused till now), sitting down is Alex's, turned onto his bones; his standing feet are held in place. The scene stays 20 s long, his voice and the free way to the sofa moved with him.
+- **His legs are solid** from the dark on (`SLEEPER`), when everybody is put out of his way: nobody walks through his feet. The chain does not go on Baia 2 while somebody is locked in it, and the spray leaves the door to USE while Sebi cannot be stopped anyway (review).
+- **Chaining an open door slams it**, and Sebi can hear and see that, as when the boards go on. Left so.
+- **Floor 3's digits hang somewhere else each round** (Xer: whoever played before knows the places). 18 places in the same four rooms, three to six in each (none over the bathtub, whose curtain hides it, none behind an open door's leaf: seen in the pictures): low by the furniture, up under the ceiling, in corners; three rooms and one place in each are drawn. The code was already new each round. No text says anything about it.
+- The places are `DIGIT_SPOTS` in shared/level/digits.ts, measured on the real walls by `tools/decor/digits.ts` (`check` tests the list). The running cockroaches of the kitchen and the bathrooms were laid anew round them (`tools/decor/walks.ts`). Home's stains may cover a place: they are never on floor 3.
+- The bots look round a room without a digit for 3 s instead of 1 s.
+
+## M-108 (2026-12-25): Sebi comes in visits
+- From 16 °C, once the thermostat is in the ice, he is out of the flat and comes by (`server/visits.ts` when and by which door, `server/sebi.ts` what he does, `shared/haunt.ts` the ways, `HAUNT` the numbers). A visit is a sweep of M-053 with other rooms and an end by the front door.
+- Before 16 °C, on the climb and at home after it nothing changes: there he still heads for rooms with somebody in them. The end belongs to M-115.
+- Three ways: front door (gaming, Baia 2, kitchen), red door (kitchen, living, his room), pipes of the bathroom (bathroom, his room, living). Not the red door while somebody is behind it, nor the pipes while somebody is in the bathroom or it is barricaded. The way past the noise he heard comes first, else another one than last time.
+- The sign lasts 8 to 10 s and is always true. He never appears before somebody's eyes: when somebody is in the bathroom or looks into it as the knocking ends, he waits 3 s, then the front door's sign begins and he comes that way.
+- He never comes within 45 s of a chase, nor within 45 to 65 s after he left (alone 55 to 75), whatever noise there is. A wrong object in the red room waits for that too: it brought him at once before.
+- What they set up for him (lights, water, radiators, treats) works on a visit; in the old hunt only treats did.
+- Hunting out of the light (M-055) he knows only where he last saw them.
+- He walks out past everybody the first time: they stand at the red door he comes out of (12 s without a catch).
+- After the review: a lure (light, water, TV, radiator, clothes) calls him only in the rooms of his door or in the hall; cake and jam from anywhere. He looks behind the red door without knowing whether somebody is there: when a look is due a visit begins with one at odds of a half, then the rooms. A wrong object in there is a noise he heard.
+- A vote (M-028) during a visit still tells him where the one they named is: they told him themselves.
+- The TV scare (M-033) does not come between the ice and the climb: no camera has him while he is away, and on a visit he hunts.
+- The moment on the ceiling and the second voice do not come before the climb any more: both need him walking about the flat.
+- On a visit the cameras show him until he runs after somebody. No new text on any screen.
+- `scripts/sim-run.ts`: `SEARCH=22` makes the bots slower in the red room (people are); `offCameras()` and the announced rooms are what a bot knows.
+- The oil works on a chasing Sebi too (asked for by M-110): he falls and loses whom he ran after, at every temperature. Not with somebody by the ear.
 
 ## M-116 (2026-12-25): horror sound for the whole game
 - **Nothing announces a scare.** At the build-up a page does nothing at all: no quiet, no dimming, no creak, no breath. The quiet of the flat drains at random moments on every page's own dice, mostly for nothing.

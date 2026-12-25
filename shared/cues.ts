@@ -2,6 +2,7 @@
 // the TV need no extra messages. Pure: the pages call play() with what this returns.
 import { HZ, VISIT, LOCKUP, REDROOM, SEARCH, SHUT, type Character } from './constants.ts';
 import { FRONT_OPEN, frontDoor, heaters, inRed, mountPoint, onStairs, RED, roomAt, doors, taps, WELL, windows, type RoomId } from './level/apartment.ts';
+import { WAYS } from './haunt.ts';
 import { digitSpot } from './level/digits.ts';
 import { hideout } from './level/hideouts.ts';
 import { PC_SEAT, seatById } from './level/seats.ts';
@@ -207,8 +208,8 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     if (tv.phase === 'check' && tv.counted) add('glitter', .9);
   }
   // M-051: the cockroaches on a digit, for whoever is close to one: a rustle, livelier while they run from the light.
-  if (personal && ear && tv?.kind === 'lock') for (const { room, gone } of tv.digits) {
-    const spot = digitSpot(room), run = prev?.kind === 'lock' && gone > (prev.digits.find((d) => d.room === room)?.gone ?? gone);
+  if (personal && ear && tv?.kind === 'lock') for (const { room, spot: place, gone } of tv.digits) {
+    const spot = digitSpot({ room, spot: place }), run = prev?.kind === 'lock' && gone > (prev.digits.find((d) => d.room === room)?.gone ?? gone);
     if (every(run ? HZ / 2 : HZ) && roomAt(ear) === room && !onStairs(ear)) add('skitter', near(ear, spot, 5) * (run ? .8 : .45));
   }
   if (slip?.kind === 'lock' && slip.tick !== before.stairs?.mistake?.tick) { add('torchOut', .8); if (!now.noScares && !slip.alone) add('ratRun', .8); }
@@ -237,5 +238,25 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     // M-116: he stands there: no step, and then his breath.
     if (was?.check?.phase === 'warn') add('sebiBreath', 1, from(sebi));
   }
+  // M-108: he is on his way, and by which door is heard from there: at the front door steps, then the lock; the red door creaks; it
+  // knocks in the bathroom's pipes. Heard in the whole flat, and in the red room.
+  if (sebi?.way && sebi.cycle?.phase === 'signs') {
+    const { at } = WAYS[sebi.way], first = was?.cycle?.phase !== 'signs' || was.way !== sebi.way, left = sebi.cycle.left, spot = personal ? at : undefined;
+    const loud = Math.max(.4, near(ear, at, 14)), again = (seconds: number) => first || every(Math.round(seconds * HZ));
+    if (sebi.way === 'red') { if (again(3)) add('redDoorCreak', loud * .8, spot); }
+    else if (sebi.way === 'pipes') { if (again(1.4)) add('radiatorKnock', loud, spot); }
+    else if (left > 3) { if (again(.5)) add('footstep', loud * (1.1 - left * .06), spot); }
+    else if (again(1)) add('lockRattle', loud, spot);
+  }
+  if (sebi && was && sebi.door !== was.door) {
+    const at = WAYS[sebi.door ?? was.door!].at, spot = personal ? at : undefined;
+    if (sebi.door) add(sebi.door === 'red' ? 'redDoorCreak' : 'doorOpen', Math.max(.35, near(ear, at, 14)), spot); else add('doorClose', Math.max(.35, near(ear, at, 14)), spot);
+  }
+  // While he is away: somebody behind the red door coughs, somebody walks on the stairs.
+  if (sebi?.far && sebi.far.tick !== was?.far?.tick) {
+    const { at } = WAYS.red;
+    if (sebi.far.kind === 'cough') add('cough', Math.max(.12, near(ear, at, 12) * .5), personal ? { ...at, dull: true } : undefined);
+  }
+  if (sebi?.far?.kind === 'steps' && every(Math.round(.6 * HZ))) add('stepsAbove', Math.max(.15, near(ear, WAYS.front.at, 12) * .5), personal ? { ...WAYS.front.at, dull: true } : undefined);
   return list;
 }

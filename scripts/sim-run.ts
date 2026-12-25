@@ -23,6 +23,7 @@
 // Run: node scripts/sim-run.ts [rounds] [players 1-4, default 3]     Prints one line per round and the spread.
 // M-030: with one bot it does every job (windows too); a fourth bot is a second helper.
 import { pathToFileURL } from 'node:url';
+import { offCameras, WAYS } from '../shared/haunt.ts';
 import { Room } from '../server/room.ts';
 import { readLayout } from '../server/layout.ts';
 import { useLayout } from '../shared/level/layout.ts';
@@ -31,11 +32,11 @@ import { KINDS } from '../server/scares.ts';
 import { PLAYER_LINES } from '../shared/player-lines.ts';
 import { doorSide, route, sees } from '../server/navigation.ts';
 import { ACTS, CHARACTERS, HZ, ITEMS, LOCKUP, PACE, REDROOM, ROUND, SNATCH, STAIRS } from '../shared/constants.ts';
-import { heaters, inRed, landmarks, mountPoint, mounts, onStairs, RED, roomAt, rooms, stairPoints, taps, windows, type Point, type RoomId } from '../shared/level/apartment.ts';
+import { heaters, inRed, landmarks, mounts, onStairs, RED, roomAt, rooms, stairPoints, taps, windows, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { approach, blocked, canHide, distanceTo, doorsInReach, heaterInReach, hideSpots, mountStand, spotRoom, standSpot, targetsInView, throughWall, windowInReach } from '../shared/level/motion.ts';
 import { containers, frontPoint, itemTargets, type Container } from '../shared/level/items.ts';
 import { LIFT, LIFT_SCENE } from '../shared/adita/story.ts';
-import { lights } from '../shared/level/digits.ts';
+import { digitSpot, lights } from '../shared/level/digits.ts';
 import { ANOMALIES, DIGIT_ROOMS, floorOf, HOME, PADLOCK, SEARCHED, TOP } from '../shared/level/stairs.ts';
 import { climbTo as overStairs } from './climb.ts';
 import { clues, redPoints } from '../shared/level/red.ts';
@@ -47,7 +48,8 @@ const players = Math.min(4, Math.max(1, Number(process.argv[3]) || 3));
 // PACE=<seconds>: try another seconds-per-degree for this player count (tuning only; the game reads shared/constants.ts).
 if (process.env.PACE) (PACE as unknown as number[])[players - 1] = Number(process.env.PACE);
 /** How often a bot touches a wrong object, and how good it is at everything else. */
-const SKILL = { wrongClue: .2, searchTicks: 7 * HZ, reactTicks: 1.5 * HZ, findTicks: 20 * HZ,
+/** M-108: SEARCH=20: seconds at each clue of the red room; people take longer than a bot's 7. */
+const SKILL = { wrongClue: .2, searchTicks: +(process.env.SEARCH ?? 7) * HZ, reactTicks: 1.5 * HZ, findTicks: 20 * HZ,
   /** How often the team catches the TV naming the thermostat's new room in its 2 s. */
   catchShown: .6,
   /** Act 3 hunts: the cameras lose him; a bot still hears/sees him this close. */
@@ -147,22 +149,22 @@ const oddStand = (odd: typeof ANOMALIES[number]) => stand('odd:' + odd.id, odd, 
   (from) => targetsInView(from, face(from, odd), { act: 3, stairs: { floor: TOP, gate: false, odd: [odd.id] } })
     .some((t) => t.kind === 'anomaly'));
 /** M-042: where a room's digit hangs, and where to read it from. */
-const digitAt = (room: RoomId): Point => ({ x: mountPoint(room).x + (room === 'living' ? 1.47 : 0), z: mountPoint(room).z });
-const digitStands = new Map<RoomId, Point>();
+type DigitPlace = { room: RoomId; spot: number };
+const digitStands = new Map<string, Point>();
 /** The first place in the room, coming from the landing, that sees it from the front, at most 2.1 m away: from there its light drives the cockroaches off (M-051). */
-const digitStand = (room: RoomId) => {
-  const at = digitAt(room), n = mounts[room].normal;
-  let best = digitStands.get(room), score = Infinity;
+const digitStand = (place: DigitPlace) => {
+  const { room } = place, at = digitSpot(place), n = at.normal, key = room + place.spot;
+  let best = digitStands.get(key), score = Infinity;
   if (best) return best;
   for (let x = at.x - 2.1; x <= at.x + 2.1; x += .15) for (let z = at.z - 2.1; z <= at.z + 2.1; z += .15) {
     const from = { x, z }, d = far(from, at), front = (x - at.x) * n.x + (z - at.z) * n.z;
     if (d > 2.1 || front < d * .5 || blocked(from, []) 
-      || [-.36, 0, .36].some((dx) => [-.36, 0, .36].some((dz) => roomAt({ x: x + dx, z: z + dz }) !== room)) || !lights({ ...from, yaw: face(from, at) }, room)) continue;
+      || [-.36, 0, .36].some((dx) => [-.36, 0, .36].some((dz) => roomAt({ x: x + dx, z: z + dz }) !== room)) || !lights({ ...from, yaw: face(from, at) }, place)) continue;
     const way = route(stairPoints.arrive[0], from);
     const length = way.reduce((sum, p, k) => sum + far(p, way[k - 1] ?? stairPoints.arrive[0]), 0);
     if (way.length && length < score) { best = from; score = length; }
   }
-  digitStands.set(room, best ??= landmarks.patrol[room]);
+  digitStands.set(key, best ??= landmarks.patrol[room]);
   return best;
 };
 /** M-053: where to crawl into a hiding place from. */
@@ -318,14 +320,15 @@ export function drive(room: Room, sockets: string[], index: number) {
         // Nobody knows which rooms: they share them out, and wait with the light on the cockroaches where there are some.
         const done = (r: RoomId) => visit.looked.has(r) || bots.some((b, k) => k !== i && able(k) && b.digit === r);
         if (bot.digit && visit.looked.has(bot.digit)) bot.digit = undefined;
-        const goal = visit.told.size === 3 ? undefined : bot.digit ?? DIGIT_ROOMS.filter((r) => !done(r)).sort((a, b) => far(pose, digitStand(a)) - far(pose, digitStand(b)))[0];
+        const goal = visit.told.size === 3 ? undefined : bot.digit ?? DIGIT_ROOMS.filter((r) => !done(r)).sort((a, b) => far(pose, landmarks.patrol[a]) - far(pose, landmarks.patrol[b]))[0];
         bot.digit = goal;
         if (goal) {
-          const at = digitStand(goal), patch = puzzle.digits.find((d) => d.room === goal);
+          const patch = puzzle.digits.find((d) => d.room === goal), place = patch ?? { room: goal, spot: 0 }, at = digitStand(place);
           intent = walk(bot, pose, at);
           if (far(pose, at) < .35) {
-            intent.yaw = face(pose, digitAt(goal));
-            if (!patch) { if (++bot.look >= HZ) { visit.looked.add(goal); bot.look = 0; } }
+            intent.yaw = face(pose, digitSpot(place));
+            // M-103: every wall of a room with none on it has to be looked at.
+            if (!patch) { if (++bot.look >= 3 * HZ) { visit.looked.add(goal); bot.look = 0; } }
             else if (patch.digit === undefined) bot.look = 0;
             else if (++bot.look >= SKILL.digitTicks / 2) { visit.told.set(patch.place!, patch.digit); visit.looked.add(goal); bot.look = 0; }
           } else bot.look = 0;
@@ -645,13 +648,14 @@ export function drive(room: Room, sockets: string[], index: number) {
       }
       bot.read = 0;
       // What this player knows of him: the TV, except in an act 3 hunt, where only what is close is heard.
-      const lost = state.act === 3 && sebi.cycle?.phase === 'hunt';
+      const lost = state.act === 3 && offCameras(sebi);
       const him: Point = !lost || inRed(sebi) === inRed(pose) && far(sebi, pose) < SKILL.hearRange ? sebi : lastSeen;
       // M-032: still on the stairs (out of sight, or climbing the last flight): nobody to hide from yet.
       const below = sebi.state === 'Stairs';
       const sebiNear = !below && inRed(him) === inRed(pose) ? far(him, pose) : 99;
       // His steps on the last flight, heard and seen on every screen: time to hide.
-      const steps = below && !sebi.away;
+      // M-108: or the last seconds before he comes in by a door that leads through this room.
+      const steps = below && (!sebi.away || !!sebi.way && sebi.cycle?.phase === 'signs' && sebi.cycle.left <= 4 && !onStairs(pose) && !inRed(pose) && WAYS[sebi.way].rooms.includes(roomAt(pose) as never));
 
       // Hidden: hold the breath while he looks, come out when he is away.
       if (me.hidden) {
@@ -847,7 +851,7 @@ export function drive(room: Room, sockets: string[], index: number) {
       intent = walk(bot, pose, landmarks.patrol[quiet as RoomId]);
       send();
     });
-    if (!(state.act === 3 && sebi.cycle?.phase === 'hunt')) lastSeen = { x: sebi.x, z: sebi.z };
+    if (!(state.act === 3 && offCameras(sebi))) lastSeen = { x: sebi.x, z: sebi.z };
     if (process.env.TRACE2 === String(index) && tick % (10 * HZ) === 0) {
       console.log(min(tick), state.temperature + '°', sebi.state, roomAt(sebi), JSON.stringify(state.heat), 'win', state.windows.join(','), '|',
         bots.map((b, k) => `${b.role}:${roomAt(sessions[k].pose)}:${b.radiator ?? '-'}${state.players[k].held ? ':' + state.players[k].held : ''}${state.players[k].hidden ? ':hid' : ''}`).join(' '));

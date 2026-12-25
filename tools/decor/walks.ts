@@ -8,7 +8,7 @@ import { lit, type V } from '../../shared/decor/surface.ts';
 import { rooms, type RoomId } from '../../shared/level/apartment.ts';
 import { containerById, frontPoint } from '../../shared/level/items.ts';
 import { DIGIT_ROOMS, PADLOCK } from '../../shared/level/stairs.ts';
-import { DIGIT, digitSpot } from '../../shared/puzzles.ts';
+import { DIGIT, DIGIT_SPOTS } from '../../shared/level/digits.ts';
 import { loadFlat } from './flat.ts';
 
 type Where = 'floor' | 'tops' | 'wall';
@@ -36,9 +36,8 @@ function bare(meshes: THREE.Mesh[], on: RegExp, p: THREE.Vector3, n: THREE.Vecto
 function allowed(room: RoomId, p: THREE.Vector3, n: THREE.Vector3) {
   if (room === 'hall' && Math.hypot(p.x - lock.x, p.z - lock.z) < LOCK.reach) return false;
   if (n.y > .5 || !(DIGIT_ROOMS as readonly string[]).includes(room)) return true;
-  const spot = digitSpot(room as typeof DIGIT_ROOMS[number]);
-  return Math.abs(spot.normal.x * (p.x - spot.x) + spot.normal.z * (p.z - spot.z)) > .2 || Math.abs(p.y - spot.y) > DIGIT.h / 2 + LOCK.digits
-    || Math.abs(spot.normal.z * (p.x - spot.x) - spot.normal.x * (p.z - spot.z)) > DIGIT.w / 2 + LOCK.digits;
+  return DIGIT_SPOTS[room as typeof DIGIT_ROOMS[number]].every((spot) => Math.abs(spot.normal.x * (p.x - spot.x) + spot.normal.z * (p.z - spot.z)) > .2 || Math.abs(p.y - spot.y) > DIGIT.h / 2 + LOCK.digits
+    || Math.abs(spot.normal.z * (p.x - spot.x) - spot.normal.x * (p.z - spot.z)) > DIGIT.w / 2 + LOCK.digits);
 }
 
 const ON: Record<Where, RegExp> = { floor: /^floor_/, tops: /./, wall: /^tiles_wall/ };

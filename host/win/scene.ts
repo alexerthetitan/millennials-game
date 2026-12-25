@@ -9,7 +9,7 @@ import { Puppet } from './puppet.ts';
 import { dropScore, playScore } from './score.ts';
 import { pose, type Stage } from './shots.ts';
 import { runFilm, type Reel } from './film.ts';
-import { AFTER, CREDITS_AT, SCARE_AT, sceneSeconds, skipTo, spare } from './timeline.ts';
+import { CREDITS_AT, SCARE_AT, sceneSeconds, skipTo, spare, WAKE_AT } from './timeline.ts';
 import { createTitles } from './titles.ts';
 import type { Playing } from './video.ts';
 
@@ -23,10 +23,10 @@ export interface Screen extends Reel {
 }
 
 /** `spared`: no scares in this room. `onScare`: once, as his face jumps at them after the credits (M-045). */
-export interface SceneOptions { from: number; calm: boolean; spared?: boolean; onScare?: () => void }
+export interface SceneOptions { from: number; calm: boolean; spared?: boolean; onScare?: () => void; onAt?: (t: number) => void }
 
 export function playScene(panel: HTMLElement, screen: Screen, people: ReturnType<Cast['take']>, who: readonly Character[],
-  { from, calm, spared = false, onScare }: SceneOptions, onEnd: () => void, onFail: (t: number) => void): Playing {
+  { from, calm, spared = false, onScare, onAt }: SceneOptions, onEnd: () => void, onFail: (t: number) => void): Playing {
   const { scene, camera, set } = screen;
   const sebi = new Puppet(set.sebi.model, set.sebi.clips, set.sebi.mixer);
   for (const [character, puppet] of people.players) puppet.root.visible = who.includes(character);
@@ -58,7 +58,7 @@ export function playScene(panel: HTMLElement, screen: Screen, people: ReturnType
     sound: (at) => playScore(at, who, wakes ? { spared } : undefined),
     next: (t) => wakes && spared ? spare(t) : t,
     // Once he is up nothing better could take over.
-    watched: (t) => t < CREDITS_AT + AFTER.wake,
+    watched: (t) => t < WAKE_AT,
     frame(t) {
       pose(stage, t);
       // Their clothes to that pose.
@@ -71,7 +71,8 @@ export function playScene(panel: HTMLElement, screen: Screen, people: ReturnType
       dropScore();
       try { screen.dispose(); } finally { screen.canvas.remove(); }
     },
-    onEnd, onFail,
+    // M-114: he was not ready in time: the video has him, from where the credits end.
+    onAt, onEnd: wakes ? onEnd : () => onFail(WAKE_AT), onFail,
   });
   return { skip: () => film.seek((t) => skipTo(t, wakes)), stop: film.stop };
 }

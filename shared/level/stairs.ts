@@ -32,7 +32,9 @@ export const GRANNY = {
 /** M-050: the plush sofa on the landing of floor 23, against its south wall, facing north. M-052's Adiță sleeps on it. */
 export const SOFA = { id: 'landing:sofa', x: 8.378, z: 12.838, box: { x: 7.273, z: 12.42, w: 2.21, d: .84 } } as const;
 /** Furniture that is only there on one floor of the climb: solid while its id is in the round's `closed` list. */
-export const VISITORS = [GRANNY, GRANNY.set, SOFA] as const;
+/** M-103: Adiță's legs, once he sits on it asleep (tools/adita/sofa.mjs): solid from the dark on, when the way is cleared for him. */
+export const SLEEPER = { id: 'landing:adita', box: { x: 8.08, z: 12.14, w: .54, d: .28 } } as const;
+export const VISITORS = [GRANNY, GRANNY.set, SOFA, SLEEPER] as const;
 /** M-042, floor 3: the cupboard with the padlock (a container id), and the rooms whose wall may hold a digit of its code:
  *  not the hall, where the cupboard is, nor Andrei's, behind the red door, nor the two farthest ones (the climb must not
  *  get longer). */

@@ -39,8 +39,8 @@ export function torchLight(lit: boolean): AnyNode {
 }
 /** The torch on wet skin and blood (person.ts soakedShader). `where`: how wet. */
 export const torchOnWet = (where: AnyNode): AnyNode => tint().mul(now(TORCH)).mul(beam(false)).mul(where).mul(shine(roughness));
-/** The torch on Bunica (granny/light.ts): softer than on a wall. */
-export function torchOnGranny(normal: AnyNode): AnyNode {
+/** The torch on Bunica (granny/light.ts), softer than on a wall; on Sebi the same, `level` strong. */
+export function torchOnGranny(normal: AnyNode, level: AnyNode = .8): AnyNode {
   const far: AnyNode = positionView.length();
-  return tint().mul(now(TORCH)).mul(beam(false)).mul(mix(float(.35), 1, smoothstep(.3, 1.8, far))).mul(.8).mul(normal.dot(positionView.negate().normalize()).add(.3).div(1.3).max(0));
+  return tint().mul(now(TORCH)).mul(beam(false)).mul(mix(float(.35), 1, smoothstep(.3, 1.8, far))).mul(level).mul(normal.dot(positionView.negate().normalize()).add(.3).div(1.3).max(0));
 }

@@ -91,11 +91,11 @@ export function createAditaSound({ positional, volume }: { positional: boolean; 
   let scheduled: AudioBufferSourceNode[] = [], timers: (() => void)[] = [];
   /** Straight to the destination, past the silence; `gain` 1 for the hit. `at`: seconds from now (a little late: from inside the sound). */
   function direct(id: AditaSound, at: number, gain: number, offset = 0) {
-    const buffer = decoded.get(id), { context: ctx } = audio();
+    const buffer = decoded.get(id), { context: ctx, exit } = audio();
     if (!buffer || !running() || at < -.3 || isOnlyMusic()) return;
     const source = new AudioBufferSourceNode(ctx, { buffer });
-    if (gain === 1) source.connect(ctx.destination);
-    else source.connect(new GainNode(ctx, { gain })).connect(ctx.destination);
+    if (gain === 1) source.connect(exit);
+    else source.connect(new GainNode(ctx, { gain })).connect(exit);
     source.start(ctx.currentTime + Math.max(0, at), offset + Math.max(0, -at));
     scheduled.push(source);
   }

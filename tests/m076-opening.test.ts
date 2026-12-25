@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { Room } from '../server/room.ts';
 import { CHARACTERS, RESERVE_MS, type Character } from '../shared/constants.ts';
 import { MODES } from '../shared/modes.ts';
-import { BEAT, LEAD, MESSAGE, OPENING_SPARE_MS, openingAt, openingPlan } from '../shared/opening.ts';
+import { BEAT, LEAD, MESSAGE, OPENING_ALONE_MS, openingAt, openingPlan } from '../shared/opening.ts';
 
 function setup(cast: readonly Character[] = ['klax', 'rada']) {
   let now = 0;
@@ -87,9 +87,12 @@ test('the server\'s own limit starts the round', () => {
   const { room, ready, pass } = setup();
   ready();
   const { seconds } = openingPlan(['klax', 'rada']);
-  pass(seconds * 1000 + OPENING_SPARE_MS - 10);
+  assert.equal(pass(OPENING_ALONE_MS - 10), false);
+  assert.ok(pass(20), 'M-114: no TV has begun it: the players\' pages do');
+  assert.ok(room.snapshot().opening!.at! < 20);
+  pass(seconds * 1000 - 20);
   assert.equal(room.snapshot().phase, 'intro');
-  assert.ok(pass(20));
+  assert.ok(pass(40));
   assert.equal(room.snapshot().phase, 'playing');
 });
 
