@@ -19,6 +19,7 @@ import { isMouth, outfit } from './parts.ts';
 import type { Feeling } from './moods.ts';
 import { working } from './catching.ts';
 import type { SlapPose } from './slapping.ts';
+import { readClips } from './slaps.ts';
 import { ACTS } from './acts.ts';
 import { CARRY_MAX, chooseGait, createHabit, createMoves, isStep, pace, SCALE, type Doing, type Gait, type StepGait, type Strides } from './moves.ts';
 
@@ -56,6 +57,8 @@ const RAD = 180 / Math.PI;
 const SHARES = [.25, .45, .65, 1];
 /** M-066: metres between the hands' fingers with the thermostat between them (it is .17 wide). */
 const HELD = .19;
+/** Seconds of the carrying walk: both feet down. */
+const LADEN = 1.86;
 /** The measured steps, once per player and page: the same clips every round, and 480 poses to go through. */
 const strideTables = new Map<Character, Record<StepGait, Strides>>();
 /** The bones the poses turn. */
@@ -141,6 +144,7 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
     // Held at its end until it has faded out.
     if (leaving(name) === .15 || name === 'SitDown' || name === 'SitUp') { action.setLoop(THREE.LoopOnce, 1); action.clampWhenFinished = true; }
   }
+  const walk = clips.find(({ name }) => name === 'WalkCarry'), laden = walk && [...readClips([walk]).get('WalkCarry')!].filter(({ bone, what }) => what === 'quaternion' && /(Shoulder|UpperArm|LowerArm|Hand)$/.test(bone) && bones[bone]);
   const idle = actions.get('Idle01');
   const ground = strideTables.get(character) ?? { Walk: [[1, 2.3]], Run: [[1, 4.7]], WalkCarry: [[1, .65]], Sprint: [[1, 6]] };
   if (idle && !strideTables.has(character)) {
@@ -170,7 +174,7 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
   const rest = new Map(POSED.filter((name) => bones[name]).map((name) => [bones[name], bones[name].quaternion.clone()] as const));
   // M-058: the slap over it. `under`: the bones it has turned, as the clips left them; `legs`, `arms`: its share of those.
   const under = new Map<THREE.Object3D, { q: THREE.Quaternion; p: THREE.Vector3 }>();
-  let torn = 0, slapped = false, legs = 1, arms = 1;
+  let torn = false, slapped = false, legs = 1, arms = 1;
   const goal = new THREE.Quaternion(), shift = new THREE.Vector3();
   function overlay({ clip, t, weight, reach = 1, rise = 0 }: SlapPose) {
     for (const { bone: name, what, at } of clip) {
@@ -275,7 +279,7 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
       // The legs keep walking, the arms keep what they carry. From the first frame of a slap on, eased only within it.
       const { slap } = look, quick = slap && slapped ? 8 : 1e6;
       slapped = !!slap;
-      torn = slap?.work?.hands.Right?.held ?? 0;
+      if (slap?.work?.hands.Right?.held) torn = true; else if (!doing.carry) torn = false;
       legs = slap?.whole ? 1 : ease(legs, gait === 'Idle', quick);
       // (M-115a: with the hands put somewhere the pose keeps its arms until it is gone.)
       arms = ease(arms, !doing.carry || !!slap?.work, quick);
@@ -289,16 +293,22 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
       // Sebi's carry, a little lower and wider (their arms hang closer in): upper arms forward, forearms level, the
       // hands a thermostat apart.
       // M-067: the walk that carries has its own arms.
-      const arm = carry * (1 - (weights.get('WalkCarry') ?? 0));
-      if (arm > .01) for (const [side, inward] of [['Left', -1], ['Right', 1]] as const) {
+      // M-115a: and as far as another pose has them, they are not the carry's to bend.
+      const free = slap?.work ? 1 - slap.weight : 1, arm = carry * (1 - (weights.get('WalkCarry') ?? 0)) * free;
+      // Standing, the arms are that walk's too, with both feet down: the idle's own arms may be at a face or a hip.
+      if (arm > .01 && laden) for (const { bone: name, at } of laden) {
+        const bone = bones[name], v = at(LADEN + Math.sin(now / 1000 * 1.7) * .02);
+        if (!under.has(bone)) under.set(bone, { q: bone.quaternion.clone(), p: bone.position.clone() });
+        bone.quaternion.slerp(goal.set(v[0], v[1], v[2], v[3]), arm);
+      } else if (arm > .01) for (const [side, inward] of [['Left', -1], ['Right', 1]] as const) {
         turnBone(model, bones[side + 'UpperArm'], -24 * arm, 0, 5 * inward * arm);
         turnBone(model, bones[side + 'LowerArm'], -56 * arm, 8 * inward * arm, 0);
       }
       // M-066: the forearms close until both hands are at the thermostat's sides, whatever the clip does.
-      const wide = carry > .3 && doing.carry && doing.holds.Left === 'Grip';
+      const wide = carry > .3 && free > .6 && doing.carry && doing.holds.Left === 'Grip';
       if (!wide) squeeze = Math.max(0, squeeze - dt * 120);
       if (squeeze || wide) {
-        for (const [side, inward] of [['Left', -1], ['Right', 1]] as const) turnBone(model, bones[side + 'LowerArm'], 0, squeeze * inward, 0);
+        for (const [side, inward] of [['Left', -1], ['Right', 1]] as const) turnBone(model, bones[side + 'LowerArm'], 0, squeeze * inward * free, 0);
         const left = bones.LeftMiddleIntermediate, right = bones.RightMiddleIntermediate;
         if (wide && left && right) squeeze = THREE.MathUtils.clamp(squeeze + (left.getWorldPosition(a).distanceTo(right.getWorldPosition(b)) - HELD) * Math.min(1, dt * 6) * 100, 0, 50);
       }
@@ -344,10 +354,13 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
     /** Where the hands meet, world space (a carried thermostat sits there). */
     holdPoint(out: THREE.Vector3) {
       // M-115a: torn out of his hand it is in the right one first, and comes between both as that arm comes in.
-      const right = torn > 0 ? bones.RightMiddleIntermediate ?? bones.RightHand : undefined;
+      const right = torn ? bones.RightMiddleIntermediate ?? bones.RightHand : undefined;
       if (carry < .3 && !right) return undefined;
       const point = betweenHands(bones, out);
-      return point && right ? point.lerp(right.getWorldPosition(b), torn) : point;
+      if (!point || !right) return point;
+      const apart = right.getWorldPosition(b).distanceTo(point) * 2, one = THREE.MathUtils.smoothstep(apart, HELD, HELD + .15);
+      if (one <= 0 && !under.size) torn = false;
+      return point.lerp(b, one);
     },
     /** Their colours times `level` (a dark room, a lamp close by), `glow` of them as self-light (the camera wall), and
      *  `grey`: a dropped phone. */
