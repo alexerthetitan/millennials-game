@@ -1,9 +1,9 @@
 # Run (2026-12-25): M-119 Proprietara's game, the key in her lap · BUILT, waits for its turn into main
 Branch card/m-119 (logs/.wt/m-119), main 332c18a (M-116) joined. Not pushed. Choices: docs/DECISIONS.md, M-119.
-- Server: `Adverts` in server/granny.ts (`aerial`, `pull`, `open`, `watch`, `vanish`, act `lurk`), holds in server/room.ts. Numbers: `AERIAL`, `KEY`, `FINALE`. Picture and sound: shared/granny (act, parlour, furniture, sound). Tests: tests/m119-key.test.ts.
+- Server: `Adverts` in server/granny.ts (`aerial`, `pull`, `open`, `watch`, `vanish`, act `lurk`), holds in server/room.ts. Numbers: `AERIAL`, `KEY`, `EVENING`. Picture and sound: shared/granny (act, parlour, furniture, sound). Tests: tests/m119-key.test.ts.
 - Real pages: main folder, `logs/m119/run.sh game game 420 27000` (perf: `MEASURE=1 … perf perf 200`). Bots: `scripts/sim-run.ts`, line "Bunica per round".
 - New end (Xer, 2026-12-25): everybody taken at once, the TV as a film scene (shared/granny/story.ts). Main 1b66f21 joined. Real pages: `logs/m119/run.sh end end 300 26000`, clip: `run.sh clip clip 420 26000`.
-- WAITS for its turn: M-115a first, then this, then M-110. At that join: give story.ts to M-115a's `shotOf` (shared/moment.ts) and drop the own path in host/monitor.ts; rename `FINALE` (shared/constants.ts); then check that the TV unit opens with the key and that the four contracts are seen.
+- WAITS for its turn: M-115a first, then this, then M-110. At that join: give story.ts to M-115a's `shotOf` (shared/moment.ts) and drop the own path in host/monitor.ts; rename `EVENING` (shared/constants.ts); then check that the TV unit opens with the key and that the four contracts are seen.
 
 # Run (2026-12-25): M-118 the story pieces · DONE, joined into main
 Branch card/m-118 (logs/.wt/m-118), main 922a0ae (M-109) joined. Not pushed. What is where: docs/cards/M-118.md. Choices: docs/DECISIONS.md, M-118. Vault: Handoff/Task 118.
