@@ -202,6 +202,9 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     const prior = before.moment?.kind === 'chase' ? before.moment : undefined, spot = it.stand && from(it.stand);
     for (const mark of it.marks ?? []) if (mark.hit !== undefined && prior?.at === it.at && prior.marks?.find((m) => m.at === mark.at)?.hit === undefined) add(mark.hit ? 'clothesDrop' : 'dropThud', .9, spot);
     if (it.part === 'loose' && prior?.part !== it.part) add('catchIt', 1, spot);
+    // M-130: the slipper lands; every step closer is a bang on the bathroom door.
+    if (it.id === 'slipper' && (it.part === 'over' || it.part === 'thud') && prior?.part !== it.part) add('dropThud', 1, spot);
+    if (it.id === 'bath' && prior && it.closer > prior.closer) add('doorBang', .8, spot);
   }
 
   const red = now.red, old = before.red;

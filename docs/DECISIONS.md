@@ -1298,3 +1298,15 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - Xer never wants to hear it again. The file and its recipe (tools/sebi/screech.sh) are deleted, so M-055's note on how it was made is history. tests/m136-screech.test.ts fails if the name or one of the old mixes comes back.
 - **It was hidden in other sounds too:** slowed in `omenHit`, and from there in shared/audio/horror/hit.m4a, the losing scene's visit.m4a and lose_cutscene.mp4, and in the 16 mixes of the snatch. `omenHit` is made without it (tools/scares/sounds.sh), the three finished mixes have the old one taken out and the new one put in (tools/sound/unscreech.py, the film's picture untouched), the snatch is mixed again.
 - **In its place** when the light hits him and twice in the snatch: `sebiGrowl`, the cry of U1 slow and low (1 % of it over 1500 Hz, the screech had 34 %). Xer can still say no to it.
+
+## M-130 (2026-12-25): act 1's three chases, script, rules and starts (no filmed movement yet)
+- The gas bill at the first radiator, the slipper in the kitchen, hot water behind the shut bathroom door. Data: shared/chases-act1.ts; when and where: server/act1.ts; who walks where, for any act: server/staging.ts.
+- **Nobody dies in them.** Caught is an ordinary catch before 16 °C (the ear and the talk, or the sweater). The switch is `kills` in shared/chases-act1.ts. There is no checkpoint before 16 °C yet: if they are to kill, act 1 needs one first (`place`).
+- **Nobody can run round the kitchen table** in Xer's layout: DREAPTA is a feint and the run for the door while he is in the bay by the fridge; STÂNGA is the plain run, he cuts it off and they turn back.
+- **Two extra words** besides the six choices: the button of a press needs one (ÎNAPOI, FUGI, JOS).
+- **The first knock from Andrei's room (M-118) waits** until the bathroom's chase was, or for act 2: at 7 °C act 1 has barely a minute left, and the two keep a minute between them.
+- **A talk, a sweater and the landlady's visit start the minute of quiet too**, else a scene began in the very tick he let go of somebody.
+- **The next one goes to somebody else**; the same player only after a minute, or alone.
+- **He opens the door of the room he comes into.** Baia 2 has no floor for two: he stays in its doorway. A room that is chained, or he chained in: no scene.
+- **Who only stands in that room is left out of the picture** (`aside`, shared/moment.ts).
+- **The camera is a stopgap** (`lookout`, server/staging.ts), one still view a room, until Xer has decided how the chases are filmed. The slipper, the blanket and the smoke come with the filming.

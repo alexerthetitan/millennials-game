@@ -7,6 +7,8 @@ import { Finale } from './finale.ts';
 import { ANVIL, FINALE, GRIP } from '../shared/finale.ts';
 import { Moment } from './moment.ts';
 import { Moments } from './moments.ts';
+import { Act1, linesAt } from './act1.ts';
+import { lookout, Staging, type Stage } from './staging.ts';
 import { Chase } from './chase.ts';
 import { struggleAt, struggling, within } from '../shared/level/struggle.ts';
 import type { ChaseAct, ChaseId, Stand } from '../shared/chases.ts';
@@ -159,6 +161,9 @@ export class Room {
   private moment?: Moment | Chase;
   /** The minute of quiet after a scene or a scare (M-112). */
   private moments = new Moments();
+  /** M-130. */
+  private act1 = new Act1();
+  private staging?: Staging;
   /** M-128: which chases there were this game, and whose the last one was. */
   private readonly chased = new Map<ChaseId, number>();
   private participants = new Set<Character>();
@@ -566,6 +571,8 @@ export class Room {
     this.finale = undefined;
     this.moment = undefined;
     this.moments = new Moments();
+    this.act1 = new Act1();
+    this.staging = undefined;
     this.chased.clear();
     this.red = { thermostat: 'wall', drawn: drawClues(this.red.drawn), found: [], opened: false, alarm: false, wrong: 0 };
     this.stings = [];
@@ -644,7 +651,7 @@ export class Room {
     this.openedBy = new Map(kept.openedBy);
     // A page that has been found since is not found again.
     this.items.pages = this.items.pages.filter((page) => this.notebook.lies(page.key));
-    this.shutBefore = this.slam = this.fridge = this.climb = this.finale = this.moment = this.back = this.knock = this.lastPhase = this.tvBy = this.outro = undefined;
+    this.shutBefore = this.slam = this.fridge = this.climb = this.finale = this.moment = this.back = this.staging = this.knock = this.lastPhase = this.tvBy = this.outro = undefined;
     this.swinging = [];
     this.noises = [];
     this.stings = [];
@@ -1490,6 +1497,8 @@ export class Room {
     this.lastPhase = phase;
     for (const player of this.sessions.values()) if (player.seat?.pc && (warned || this.watched(player))) player.seat.pc = false;
     for (const { character, outcome, asked } of released) {
+      // M-130: his talk, or a sweater below, was a moment too.
+      this.moments.note(this.round.elapsed, 'catch');
       const player = [...this.sessions.values()].find((s) => s.character === character);
       // Before 16 °C a lecture costs time and leaves a sweater on you, unless the player asked for it ("Ia-l la vorbă", §8b).
       if (outcome === 'sitcom' && !asked && player) this.dress(player, HABIT.sweaterTicks);
@@ -1498,7 +1507,7 @@ export class Room {
     // M-026: a second catch in the act: the sweater, 20 s, no lecture.
     const capped = this.sebi?.takeSweatered();
     const wrapped = capped && [...this.sessions.values()].find((s) => s.character === capped);
-    if (wrapped) this.dress(wrapped, HABIT.capSweaterTicks);
+    if (wrapped) { this.dress(wrapped, HABIT.capSweaterTicks); this.moments.note(this.round.elapsed, 'catch'); }
     // Everyone is out: the run is lost.
     // Only who plays this round counts: a seat that dropped in the lobby is not a survivor.
     const alive = [...this.sessions.values()].filter((s) => s.character && this.participants.has(s.character) && !s.ghost);
@@ -1520,6 +1529,7 @@ export class Room {
     // Last of all: everybody stands where the screens will show them.
     this.stalk();
     this.slapping();
+    this.comedy();
     this.chat();
     if (this.phase === 'lost') this.lastWord();
   }
@@ -1666,7 +1676,9 @@ export class Room {
     const now = this.round.elapsed, player = [...this.sessions.values()].find((s) => s.character === it.who);
     // A page that was loaded anew is there once it sends again, and has had a second to draw the flat.
     if (player && !(player.socket && player.input)) this.drawing = HZ; else if (this.drawing) this.drawing--;
-    if (player && !it.tick(now, !this.drawing)) return;
+    const over = !player || it.tick(now, !this.drawing);
+    if (player) this.direct(it, player);
+    if (!over) return;
     this.moment = undefined;
     this.drawing = 0;
     this.moments.note(now, 'chase');
@@ -1674,7 +1686,45 @@ export class Room {
     this.back = undefined;
     if (it.id === 'struggle') this.sebi?.struggled(!player || !it.dead);
     else if (player && it.dead) this.lose(player);
+    else if (player && this.staging) this.sebi?.played(this.players().find((p) => p.character === it.who)!, !!it.end?.won);
+    if (this.staging) {
+      this.sebi?.relayout(this.closed);
+      // A leaf that was pushing them aside before it looks anew from where they stand now.
+      if (player) for (const swing of this.swinging) swing.to.delete(player);
+    }
+    this.staging = undefined;
     this.deaths.over();
+  }
+  /** M-130: a chase with a place of its own: both are put on their marks, behind the cut to its picture. */
+  private staged(id: ChaseId, player: Session, stage: Stage) {
+    if (!this.chase(id, player, lookout(stage, this.closed))) return false;
+    this.staging = new Staging(stage, this.closed);
+    this.direct(this.moment as Chase, player);
+    return true;
+  }
+  /** Every tick of it: where they are now, and what he says. */
+  private direct(it: Chase, player: Session) {
+    if (!this.staging) return;
+    const now = this.round.elapsed, view = it.view();
+    this.staging.tick(view, now);
+    const { sebi, you } = this.staging.poses;
+    player.pose = { ...you };
+    this.sebi?.play(now, sebi, linesAt(view, now));
+  }
+  /** M-130: act 1's three chases, once a round each, in a quiet minute while he is about his own business. */
+  private comedy() {
+    const { act, temperature, elapsed: now } = this.round, { sebi } = this;
+    if (act !== 1 || this.phase !== 'playing' || !sebi || !this.ejects || this.climb) return;
+    if (this.visit.view) this.moments.note(now, 'visit');
+    if (!this.moments.free(now) || !sebi.easy || !sebi.approachable || sebi.trapped || this.scares.brewing) return;
+    const chain = this.items.chain?.door, living = this.living();
+    const it = this.act1.next({ now, temperature, living: living.length, open: this.open, water: [...this.water.keys()], closed: this.closed, barred: chain ? [chain] : [],
+      players: living.filter((s) => !s.hidden && !sebi.spares(s.character!) && !s.carrying && !s.page?.open).map((s) => ({ who: s.character!, at: s.pose })) });
+    const player = it && living.find((s) => s.character === it.who);
+    if (!it || !player || !this.mayChase(player)) return;
+    // He comes in: the door is open. (Not the bathroom's in its own: he stays outside.)
+    if (it.id !== 'bath') this.closed = this.closed.filter((id) => id !== it.stage.room);
+    if (this.staged(it.id, player, it.stage)) this.act1.began(it);
   }
   /** He has somebody who has had their time in Baia 2: they tear loose or it is over. */
   private struggle(who: Character) {
@@ -2905,9 +2955,12 @@ export class Room {
   private knocking() {
     const { act, temperature, elapsed } = this.round;
     if (this.firstKnock !== undefined || act === 3 || temperature < FIRST_KNOCK || !this.sebi || this.climb) return;
-    if (this.sebi.hunting || this.sebi.talking || this.sebi.lecture || this.visit.view || this.scares.quiet(elapsed)) return;
+    // M-130: act 1 has barely a minute left at 7 °C: the bathroom's chase goes first, else the knock comes with act 2.
+    if (act === 1 && this.ejects && !this.act1.done.has('bath')) return;
+    if (this.sebi.hunting || this.sebi.talking || this.sebi.lecture || this.visit.view || this.scares.quiet(elapsed) || !this.moments.free(elapsed)) return;
     if (this.sebi.room === RED.door || this.living().some((s) => roomAt(s.pose) === RED.door)) return;
     this.firstKnock = elapsed;
+    this.moments.note(elapsed, 'knock');
   }
 
   /** The poll's clock, and the group vote's take. */

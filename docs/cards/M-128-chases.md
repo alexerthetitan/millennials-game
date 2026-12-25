@@ -21,6 +21,10 @@ A full-screen scene on every phone, laptop and the TV. One player is chased: onl
 5. Tests as in `tests/m128-chase.test.ts`: every way through ends, cameras stand in the room.
 6. Look at the bodies from the front, both sides and close to the hands, for all four players.
 
+## With a place of its own (M-130)
+- `server/staging.ts`, for any act: a `Stage` names marks on the floor and says per part who goes to which mark, from which tick, how fast and looking where (`Cue`). `Staging` moves both poses every tick; every screen draws the ordinary walk and run. `to: 'you'` with `short` keeps that distance, less for each step closer.
+- In `server/room.ts`: `staged(id, player, stage)` begins it, `direct()` plays it, `chasing()` says what the end means (`sebi.played`). `Stand.from`: where the camera stands. Act 1's stages, starts and lines: `server/act1.ts`; its scripts, words and danger: `shared/chases-act1.ts`.
+
 ## The short struggle
 - When: from 16 °C he catches somebody who has had their time in Baia 2 (`doomed` in `server/sebi.ts`). `World.struggle(who)` begins it, `sebi.struggled(loose)` gets the answer. It waits while a vote is open; he holds on to them.
 - Three presses in about four seconds, one miss allowed. Loose: he falls, and leaves them alone for 20 s. Lost: `lose([who])`, a ghost, as before. M-123 puts its own death there.

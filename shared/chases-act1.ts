@@ -1,0 +1,52 @@
+// M-130: the chases of act 1, the comedy: he is angry like a flatmate, and nobody dies. Data only: scripts and danger; where they stand
+// and walk is in server/act1.ts, when each one begins too.
+import type { ChaseScript, Danger } from './chases.ts';
+import { HZ } from './constants.ts';
+
+export type Act1Chase = 'bill' | 'slipper' | 'bath';
+export type Act1Word = 'blanket' | 'sit' | 'left' | 'right' | 'turn' | 'run' | 'duck' | 'sing' | 'flush';
+
+/** All three alike. `kills` false: caught is a scolding (his ear walk and the lecture, or the sweater), as any catch before 16 °C. Xer has
+ *  not decided that yet (2026-12-25): true makes it a death, nothing else needs to change. */
+const COMIC: Danger = { kills: false, steps: 3, miss: 1, silent: 1, window: 6 };
+export const ACT1_DANGER: Record<Act1Chase, Danger> = { bill: { ...COMIC }, slipper: { ...COMIC }, bath: { ...COMIC } };
+
+/** When: from this temperature on, and how long one waits for somebody else when the same player had the last one. */
+export const ACT1 = { slipper: 5, bath: 7, turnTicks: 60 * HZ } as const;
+
+export const ACT1_CHASES: Record<Act1Chase, ChaseScript> = {
+  // He comes in with the gas bill; the radiator behind them is hot.
+  bill: { first: 'comes', caught: 'caught', parts: {
+    comes: { do: 'watch', ticks: 40, next: 'pick' },
+    pick: { do: 'choose', ticks: 60, ways: [{ word: 'blanket', to: 'cover' }, { word: 'sit', to: 'sit' }], silent: 1 },
+    // Over it, then pat the smoke down.
+    cover: { do: 'press', ticks: 64, word: 'blanket', marks: [[22, 46], [26, 50], [20, 44]], next: 'sniffs' },
+    // Hot: let go and they jump up.
+    sit: { do: 'hold', ticks: 90, word: 'sit', from: 10, next: 'sniffs' },
+    sniffs: { do: 'watch', ticks: 56, next: 'away' },
+    caught: { do: 'watch', ticks: 24, next: 'away' },
+  } },
+  // The slipper comes off his foot. (Nobody gets round the table in this kitchen: right is a feint, left the plain run for the door.)
+  slipper: { first: 'aims', caught: 'caught', parts: {
+    aims: { do: 'watch', ticks: 30, next: 'pick' },
+    pick: { do: 'choose', ticks: 60, ways: [{ word: 'left', to: 'cut', costs: 1 }, { word: 'right', to: 'round' }], silent: 0 },
+    cut: { do: 'press', ticks: 54, word: 'turn', marks: [[24], [28]], next: 'low' },
+    low: { do: 'press', ticks: 40, word: 'duck', marks: [[24], [20]], next: 'over' },
+    over: { do: 'watch', ticks: 44, next: 'away' },
+    round: { do: 'press', ticks: 62, word: 'run', marks: [[22, 46], [26, 48]], next: 'door' },
+    door: { do: 'press', ticks: 40, word: 'duck', marks: [[22], [26]], next: 'thud' },
+    thud: { do: 'watch', ticks: 36, next: 'away' },
+    caught: { do: 'watch', ticks: 24, next: 'away' },
+  } },
+  // He is outside, the handle moves; hot water is running.
+  bath: { first: 'handle', caught: 'caught', parts: {
+    handle: { do: 'watch', ticks: 40, next: 'pick' },
+    pick: { do: 'choose', ticks: 60, ways: [{ word: 'sing', to: 'song' }, { word: 'flush', to: 'flush', costs: 1 }], silent: 1 },
+    // On the beat; he joins in.
+    song: { do: 'press', ticks: 86, word: 'sing', marks: [[20, 40, 60], [20, 40, 70]], next: 'goes' },
+    // He counts the litres.
+    flush: { do: 'hold', ticks: 72, word: 'flush', from: 12, next: 'goes' },
+    goes: { do: 'watch', ticks: 44, next: 'away' },
+    caught: { do: 'watch', ticks: 24, next: 'away' },
+  } },
+};

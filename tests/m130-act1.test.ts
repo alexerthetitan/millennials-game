@@ -1,0 +1,244 @@
+// M-130: act 1's three chases: the scripts, where they are played, when they begin, and what comes of them.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { Act1, type Act1World } from '../server/act1.ts';
+import { Chase } from '../server/chase.ts';
+import { readLayout } from '../server/layout.ts';
+import { APART } from '../server/moments.ts';
+import { Room } from '../server/room.ts';
+import { lookout, PACE, Staging, type Stage } from '../server/staging.ts';
+import type { ThermalRound } from '../server/thermal.ts';
+import { ACT1, ACT1_CHASES, ACT1_DANGER, type Act1Chase } from '../shared/chases-act1.ts';
+import type { ChaseView } from '../shared/chases.ts';
+import { HZ, type Character } from '../shared/constants.ts';
+import { doors, landmarks, radiators, roomAt, walls, type Point, type RoomId } from '../shared/level/apartment.ts';
+import { useLayout } from '../shared/level/layout.ts';
+import { blocked, crosses, heaterInReach } from '../shared/level/motion.ts';
+import { aside, shotOf } from '../shared/moment.ts';
+import { chaseWords } from '../shared/strings.ro.ts';
+import { radiatorStand } from '../server/navigation.ts';
+
+const world = (over: Partial<Act1World> = {}): Act1World => ({ now: 0, temperature: 4, living: 2, open: [], water: [], closed: [], barred: [], players: [], ...over });
+/** Every stage there is, by what begins it. */
+function stages(): { id: Act1Chase; stage: Stage; closed: string[] }[] {
+  const out = radiators.map((room) => ({ id: 'bill' as const, closed: [] as string[], stage: new Act1().next(world({ open: [room], players: [{ who: 'alex', at: radiatorStand(room) }] }))!.stage }));
+  // Shut doors: he opens them.
+  for (const room of radiators) if (room !== 'hall') out.push({ id: 'bill', closed: [], stage: new Act1().next(world({ open: [room], closed: [room], players: [{ who: 'alex', at: radiatorStand(room) }] }))!.stage });
+  const kitchen = new Act1().next(world({ temperature: ACT1.slipper, players: [{ who: 'alex', at: landmarks.patrol.kitchen }] }))!;
+  const bath = (['bath', 'bath2'] as const).map((room) => ({ id: 'bath' as const, closed: [room as string], stage: new Act1().next(world({ temperature: ACT1.bath, water: [room === 'bath' ? 'bathtub' : 'bath2Shower'], closed: [room], players: [{ who: 'alex', at: landmarks.patrol[room] }] }))!.stage }));
+  return [...out, { id: kitchen.id as 'slipper', closed: [], stage: kitchen.stage }, ...bath] as never;
+}
+/** Plays one with the choice `way`, pressing right, wrong or not at all. */
+function play(id: Act1Chase, stage: Stage, closed: string[], way: 0 | 1 | undefined, good: boolean) {
+  const it = new Chase(id, 'alex', 0), staging = new Staging(stage, closed), seen: { part: string; sebi: Point; you: Point }[] = [];
+  let now = 0;
+  for (; now < 60 * HZ; now++) {
+    const v = it.view();
+    if (way !== undefined && v.part === 'pick' && now === v.at + 20) it.act({ part: v.part, at: now, pick: way }, now);
+    if (good) { for (const m of v.marks ?? []) if (m.hit === undefined && m.at === now) it.act({ part: v.part, at: now }, now); it.act({ part: v.part, at: now, hold: true }, now); }
+    const over = it.tick(now, true);
+    staging.tick(it.view(), now);
+    seen.push({ part: it.view().part, sebi: { ...staging.poses.sebi }, you: { ...staging.poses.you } });
+    if (over) break;
+  }
+  assert.ok(now < 30 * HZ, `${id} ends`);
+  return { it, seen, now };
+}
+
+const plans: [string, () => void][] = [['the plain flat', () => useLayout(undefined)], ['Xer\'s layout', () => useLayout(readLayout())]];
+for (const [name, lay] of plans) test(`${name}: every way through each: on free floor, no jumps, never through each other, seen by the camera`, () => {
+  lay();
+  try {
+    for (const { id, stage, closed } of stages()) {
+      const label = `${name} ${id} ${stage.room}`;
+      for (const [mark, at] of Object.entries(stage.marks)) assert.equal(blocked(at, closed), false, `${label} ${mark}`);
+      const stand = lookout(stage, closed), eye = stand.from!;
+      assert.ok(roomAt(eye) === stage.room && Object.values(stage.marks).every((p) => Math.hypot(p.x - eye.x, p.z - eye.z) > .4), `${label}: the camera is in the room`);
+      assert.equal(walls.some((w) => crosses(eye, stage.marks[stage.start.you], w)), false, `${label}: sees them`);
+      for (const way of [0, 1, undefined] as const) for (const good of [true, false]) {
+        const { it, seen } = play(id, stage, closed, way, good);
+        assert.equal(it.end!.won, good || it.closer < ACT1_DANGER[id].steps, `${label} ${way} ${good}`);
+        assert.equal(it.dead, false);
+        seen.forEach((s, i) => {
+          for (const who of ['sebi', 'you'] as const) {
+            assert.equal(blocked(s[who], closed), false, `${label} ${s.part} ${who} ${s[who].x} ${s[who].z}`);
+            if (i) assert.ok(Math.hypot(s[who].x - seen[i - 1][who].x, s[who].z - seen[i - 1][who].z) <= PACE.run / HZ + 1e-6, `${label} ${s.part} ${who} jumps`);
+          }
+          if (roomAt(s.sebi) === roomAt(s.you)) assert.ok(Math.hypot(s.sebi.x - s.you.x, s.sebi.z - s.you.z) >= .45, `${label} ${s.part}: into each other, ${Math.hypot(s.sebi.x - s.you.x, s.sebi.z - s.you.z)}`);
+        });
+      }
+    }
+  } finally { useLayout(undefined); }
+});
+
+test('everything right gets away; doing nothing at all does not', () => {
+  for (const { id, stage, closed } of stages()) {
+    for (const way of [0, 1] as const) assert.equal(play(id, stage, closed, way, true).it.end!.won, true);
+    assert.equal(play(id, stage, closed, undefined, false).it.end!.won, false, id);
+  }
+  for (const script of Object.values(ACT1_CHASES)) for (const part of Object.values(script.parts)) for (const word of part.do === 'choose' ? part.ways.map((w) => w.word) : part.do === 'watch' ? [] : [part.word]) assert.ok(chaseWords[word]);
+});
+
+test('when: a radiator somebody stands at, the kitchen from 5 °C, hot water behind a shut door from 7 °C; once; somebody else first', () => {
+  const at = (room: RoomId) => landmarks.patrol[room], alex = (p: Point) => [{ who: 'alex' as Character, at: p }];
+  const first = (over: Partial<Act1World>) => new Act1().next(world(over))?.id;
+  assert.equal(heaterInReach(radiatorStand('andrei'))?.room, 'andrei');
+  assert.equal(first({ open: ['andrei'], players: alex(radiatorStand('andrei')) }), 'bill');
+  assert.equal(first({ open: ['andrei'], players: alex(at('living')) }), undefined, 'nobody at it');
+  assert.equal(first({ open: ['andrei'], barred: ['andrei'], players: alex(radiatorStand('andrei')) }), undefined, 'he cannot get in');
+  assert.equal(first({ temperature: 4.9, players: alex(at('kitchen')) }), undefined);
+  assert.equal(first({ temperature: 5, players: alex(at('kitchen')) }), 'slipper');
+  const bath = { temperature: 7, water: ['bathtub'], closed: ['bath'], players: alex(at('bath')) };
+  assert.equal(first(bath), 'bath');
+  for (const over of [{ temperature: 6.9 }, { closed: [] }, { water: ['bathSink'] }, { players: alex(at('hall')) }]) assert.equal(first({ ...bath, ...over }), undefined, JSON.stringify(over));
+  // Turns.
+  const a = new Act1(), w = { temperature: 5, players: alex(at('kitchen')) };
+  a.began({ id: 'bill', who: 'alex', stage: undefined as never });
+  assert.equal(a.next(world(w)), undefined);
+  assert.equal(a.next(world({ ...w, now: 1, players: [...w.players, { who: 'rada', at: at('kitchen') }] }))?.who, 'rada');
+  assert.equal(a.next(world({ ...w, now: ACT1.turnTicks }))?.who, 'alex', 'after a minute the same one');
+  const solo = new Act1();
+  solo.began({ id: 'bill', who: 'alex', stage: undefined as never });
+  assert.equal(solo.next(world({ ...w, living: 1 }))?.id, 'slipper');
+  solo.began({ id: 'slipper', who: 'alex', stage: undefined as never });
+  assert.equal(solo.next(world({ ...w, living: 1, now: 9999 })), undefined, 'once a round');
+});
+
+type Session = { character: string; pose: Point & { yaw: number }; ghost?: boolean };
+type Inside = { sessions: Map<string, Session>; round: ThermalRound; open: RoomId[]; closed: string[]; water: Map<string, number>; act1: Act1; moments: { note(now: number, by: string): void; free(now: number): boolean };
+  sebi: { hunting: boolean; easy: boolean; state: string; target?: string; lecture?: unknown; pose: Point; frozen(): string | undefined } };
+function game(names: string[]) {
+  const room = new Room('ACTU'), inside = room as unknown as Inside;
+  names.forEach((c, i) => { room.join('p' + i, 'ACTU'); room.pick('p' + i, c); });
+  room.start();
+  let seq = 0;
+  const tick = (n = 1) => { while (n--) { names.forEach((_, i) => room.input('p' + i, { x: 0, z: 0, yaw: 0, seq: ++seq })); room.tick(); } };
+  const put = (who: string, at: Point) => { [...inside.sessions.values()].find((s) => s.character === who)!.pose = { ...at, yaw: 0 }; };
+  const view = (): ChaseView | undefined => { const it = room.snapshot().moment; return it?.kind === 'chase' ? it : undefined; };
+  const run = (good: boolean, way: 0 | 1 = 0) => {
+    let n = 0;
+    for (; view() && n < 40 * HZ; n++) {
+      const it = view()!, now = room.snapshot().tick, by = 'p' + names.indexOf(it.who);
+      if (good && it.part === 'pick' && now === it.at + 20) room.chaseAct(by, { part: it.part, at: now, pick: way });
+      if (good) { for (const m of it.marks ?? []) if (m.hit === undefined && m.at === now) room.chaseAct(by, { part: it.part, at: now }); room.chaseAct(by, { part: it.part, at: now, hold: true }); }
+      tick();
+    }
+    assert.ok(n < 40 * HZ);
+    return n;
+  };
+  tick(3);
+  return { room, inside, tick, put, view, run };
+}
+
+test('in a game of 1, 2 and 4: the radiator begins it, the game stands still, everybody has the picture, then a minute of quiet', () => {
+  for (const names of [['alex'], ['alex', 'rada'], ['alex', 'rada', 'marica', 'klax']]) {
+    const g = game(names), others = names.slice(1);
+    g.put('alex', radiatorStand('living'));
+    for (const o of others) g.put(o, landmarks.patrol.living);
+    g.inside.open.push('living');
+    g.tick();
+    assert.equal(g.view()?.id, 'bill', String(names.length));
+    const s = g.room.snapshot();
+    assert.ok(shotOf(s, s.tick, true) && shotOf(s, s.tick, false));
+    assert.deepEqual([...aside(s)].sort(), [...others].sort(), 'who only stands there is not in the picture');
+    const seconds = g.run(true) / HZ;
+    assert.ok(seconds > 6 && seconds < 20, `${seconds} s`);
+    assert.equal(g.room.snapshot().temperature, s.temperature);
+    g.tick(5 * HZ);
+    assert.equal(g.inside.sebi.frozen(), undefined);
+    assert.notEqual(g.inside.sebi.target, 'alex', 'he lets them be');
+    g.inside.round.temperature = 5;
+    g.put(names.at(-1)!, landmarks.patrol.kitchen);
+    g.tick();
+    assert.equal(g.view(), undefined, 'not within a minute');
+  }
+});
+
+test('lost: a catch as any before 16 °C, no death; in the bathroom he comes in for them; the switch makes it a death', () => {
+  const g = game(['alex', 'rada']);
+  g.put('alex', radiatorStand('living'));
+  g.inside.open.push('living');
+  g.tick();
+  g.run(false);
+  g.tick(3);
+  assert.equal(g.inside.sebi.frozen(), 'alex');
+  assert.equal([...g.inside.sessions.values()][0].ghost, undefined);
+  const b = game(['alex', 'rada']);
+  b.inside.round.temperature = 7;
+  b.inside.closed.push('bath');
+  b.inside.water.set('bathtub', b.room.snapshot().tick);
+  b.put('alex', landmarks.patrol.bath);
+  b.tick();
+  assert.equal(b.view()?.id, 'bath');
+  b.run(false);
+  let n = 0;
+  for (; n < 8 * HZ && b.inside.sebi.frozen() !== 'alex'; n++) b.tick();
+  assert.equal(b.inside.sebi.frozen(), 'alex', 'through the door');
+  const was = ACT1_DANGER.bill.kills;
+  ACT1_DANGER.bill.kills = true;
+  try {
+    const d = game(['alex', 'rada']);
+    d.put('alex', radiatorStand('living'));
+    d.inside.open.push('living');
+    d.tick();
+    d.run(false);
+    d.tick(2);
+    assert.equal([...d.inside.sessions.values()][0].ghost, true);
+  } finally { ACT1_DANGER.bill.kills = was; }
+});
+
+test('not while he hunts, nor from 10 °C on; the first knock keeps its minute from them', () => {
+  const g = game(['alex', 'rada']);
+  g.inside.round.temperature = 7;
+  g.put('alex', landmarks.patrol.kitchen);
+  Object.assign(g.inside.sebi, { cycle: 'hunt' });
+  g.tick();
+  assert.equal(g.view(), undefined);
+  const k = game(['alex', 'rada']);
+  k.inside.moments.note(k.room.snapshot().tick, 'chase');
+  k.inside.round.temperature = 7.5;
+  k.tick(5);
+  assert.equal((k.inside as unknown as { firstKnock?: number }).firstKnock, undefined);
+  assert.ok(APART >= 60 * HZ && doors.length);
+});
+
+test('a shut bathroom opens for him; nobody slides off after the scene; not while he is chained in, nor right after his talk', () => {
+  for (const room of ['bath', 'bath2'] as const) {
+    const g = game(['alex', 'rada']);
+    g.inside.closed.push(room);
+    g.put('alex', radiatorStand(room));
+    g.inside.open.push(room);
+    g.tick();
+    assert.equal(g.view()?.id, 'bill');
+    assert.equal(g.inside.closed.includes(room), false);
+    g.run(true);
+  }
+  const b = game(['alex', 'rada']), me = [...b.inside.sessions.values()][0];
+  b.inside.round.temperature = 7;
+  b.inside.water.set('bathtub', b.room.snapshot().tick);
+  b.put('alex', landmarks.patrol.bath);
+  b.tick();
+  assert.equal(b.view(), undefined, 'the door is open');
+  // It shuts on them: the step aside it wants is from before the scene.
+  b.put('alex', { x: 5.9, z: 3.2 });
+  b.inside.closed.push('bath');
+  b.tick();
+  assert.equal(b.view()?.id, 'bath');
+  b.run(true);
+  const at = { ...me.pose };
+  b.tick(10);
+  assert.ok(Math.hypot(me.pose.x - at.x, me.pose.z - at.z) < .05, 'they stay where the scene left them');
+  const c = game(['alex', 'rada']);
+  c.inside.round.temperature = 5;
+  c.put('alex', landmarks.patrol.kitchen);
+  Object.assign(c.inside.sebi, { state: 'Locked' });
+  Object.defineProperty(c.inside.sebi, 'pen', { get: () => 'living', set() {} });
+  c.tick();
+  assert.equal(c.view(), undefined, 'chained in');
+  const t = game(['alex', 'rada']);
+  t.put('alex', landmarks.patrol.kitchen);
+  t.inside.round.temperature = 5;
+  (t.inside.sebi as unknown as { released: unknown[] }).released.push({ character: 'alex', outcome: 'sitcom', asked: false, perfect: true });
+  t.tick(5);
+  assert.equal(t.view(), undefined, 'he has only just let go of them');
+});

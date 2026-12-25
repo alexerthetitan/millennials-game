@@ -2,11 +2,12 @@
 // watch. A chase is data: its parts, one after the other, and what each mistake costs. The rules that play it are in server/chase.ts,
 // what lies over the picture in shared/chasebar.ts, the cameras in shared/moment.ts. How to add one: docs/cards/M-128-chases.md.
 import { HZ, type Character } from './constants.ts';
-import type { RoomId } from './level/apartment.ts';
+import type { Point, RoomId } from './level/apartment.ts';
+import { ACT1_CHASES, ACT1_DANGER, type Act1Chase, type Act1Word } from './chases-act1.ts';
 
-export type ChaseId = 'struggle';
+export type ChaseId = 'struggle' | Act1Chase;
 /** The words on the screen: strings.ro.ts, `chase`. */
-export type ChaseWord = 'pull';
+export type ChaseWord = 'pull' | Act1Word;
 
 /** How dangerous each one is, all in one place: Xer judges it after a playtest (2026-12-25). Every number may change without touching
  *  anything else. */
@@ -23,6 +24,7 @@ export interface Danger {
 export const DANGER: Record<ChaseId, Danger> = {
   // After 16 °C, once Baia 2 is used up: the second miss is death.
   struggle: { kills: true, steps: 2, miss: 1, silent: 1, window: 5 },
+  ...ACT1_DANGER,
 };
 
 /** M-128, the struggle: torn loose, he takes nobody of them for so long. */
@@ -48,6 +50,7 @@ export const CHASES: Record<ChaseId, ChaseScript> = {
     loose: { do: 'watch', ticks: 12, next: 'away' },
     taken: { do: 'watch', ticks: 26, next: 'away' },
   } },
+  ...ACT1_CHASES,
 };
 
 export const CHASE = {
@@ -66,7 +69,8 @@ export const CHASE = {
 } as const;
 
 /** Where it is played: on the floor of `room`, `side` 1 or -1 the one the camera stands on (`far` metres), for a chase that has no place of its own. */
-export interface Stand { x: number; z: number; yaw: number; room: RoomId; side: 1 | -1; far: number }
+export interface Stand { x: number; z: number; yaw: number; room: RoomId; side: 1 | -1; far: number;
+  /** M-130: the camera stands here and looks at x, z; `side` and `far` do not count. */ from?: Point }
 export interface ChaseView {
   kind: 'chase';
   id: ChaseId;

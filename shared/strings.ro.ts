@@ -84,7 +84,9 @@ export const roomNames = {
   sebi: 'Camera lui Sebi', andrei: 'Camera lui Andrei', gaming: 'Camera lui Marică',
 };
 /** M-128: the words of the chases: one each, and none says which way is better. */
-export const chaseWords = { pull: 'TRAGE' };
+export const chaseWords = { pull: 'TRAGE',
+  // M-130, act 1.
+  blanket: 'PĂTURA', sit: 'STAI PE EL', left: 'STÂNGA', right: 'DREAPTA', turn: 'ÎNAPOI', run: 'FUGI', duck: 'JOS', sing: 'CÂNTĂ', flush: 'TRAGE APA' };
 /** The short texts ON the action buttons are English (AGENTS.md); lines, hints and aria labels are Romanian. */
 export const controls = {
   heat: 'Pornește căldura de la termostat', hold: 'HOLD', start: 'TURN ON', turn: 'TURN',

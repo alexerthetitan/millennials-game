@@ -4,7 +4,7 @@
 import type { PerspectiveCamera } from 'three';
 import { HZ, type Character } from './constants.ts';
 import { ANVIL } from './finale.ts';
-import type { RoomId } from './level/apartment.ts';
+import { roomAt, type RoomId } from './level/apartment.ts';
 import { struggleEye } from './level/struggle.ts';
 import type { ChaseView } from './chases.ts';
 import type { Snapshot } from './protocol.ts';
@@ -53,6 +53,9 @@ function hammer(key: string, near: number, shake: number): Shot {
 /** M-128: beside the two of them, at the height of the arm he has; it creeps in while they pull, and stays on them when he drags them off. */
 function struggle(it: ChaseView, tick: number, shake: number): Shot | undefined {
   if (!it.stand) return undefined;
+  // M-130: the plain camera of a chase in its own place.
+  const { from } = it.stand;
+  if (from) return { feed: it.stand.room, key: it.id + it.since, x: from.x, y: 1.6 + shake, z: from.z, tx: it.stand.x, ty: 1.05 + shake * .5, tz: it.stand.z, fov: 58 };
   const near = Math.max(0, Math.min(1, (tick - it.since) / (4 * HZ))), { x, z, tx, tz } = struggleEye({ ...it.stand, far: it.stand.far * (1 - .1 * near) });
   return { feed: it.stand.room, key: 'struggle' + it.who, x, y: 1.35 + shake, z, tx, ty: 1.12 + shake * .5, tz, fov: 52 };
 }
@@ -68,6 +71,12 @@ export function shotOf(state: Pick<Snapshot, 'moment' | 'finale' | 'red' | 'sebi
   const f = state.finale;
   if (wall && f?.blows && state.red?.thermostat === 'table' && state.sebi?.state === 'Smash') return hammer('hammer', 0, 0);
   return undefined;
+}
+
+/** M-130: who else stands in the room of a chase that has a place of its own is left out of its picture. */
+export function aside({ moment, players }: Pick<Snapshot, 'moment' | 'players'>): Character[] {
+  const stand = moment?.kind === 'chase' ? moment.stand : undefined;
+  return stand?.from ? players.filter((p) => p.character !== (moment as ChaseView).who && roomAt(p) === stand.room).map((p) => p.character) : [];
 }
 
 /** Puts a page's camera there. Framed for 16:9: a narrower screen sees the same width. */

@@ -3,7 +3,7 @@
 .chase[hidden], .chase [hidden] { display: none !important }
 .chase.mine { pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none }
 .chase b { font-weight: 950; letter-spacing: .02em; color: #fff3cf; text-shadow: 0 .4cqh 1.6cqh #000, 0 0 .6cqh #000 }
-.chase .ways b { position: absolute; bottom: 15cqh; width: 50%; text-align: center; font-size: min(9cqh, 6cqw); transition: opacity .15s, transform .15s }
+.chase .ways b { position: absolute; left: 0; bottom: 15cqh; width: 50%; text-align: center; font-size: min(9cqh, 6cqw); transition: opacity .15s, transform .15s }
 .chase .ways b + b { left: 50% }
 .chase .ways b.on { transform: scale(1.18); color: #ffb545 }
 .chase .ways b.off { opacity: .18 }

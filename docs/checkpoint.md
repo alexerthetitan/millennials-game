@@ -1,3 +1,8 @@
+# Run (2026-12-25): M-130 the chases of act 1 · step 1 (script, rules, starts, tests) built, not in main
+Branch card/m-130 (logs/.wt/m-130), stands on card/m-128 8151ebb. Not pushed. Choices: docs/DECISIONS.md, M-130. How to add a chase with a place of its own: docs/cards/M-128-chases.md, "With a place of its own".
+- Tests: tests/m130-act1.test.ts. Bots: `scripts/sim-run.ts`, line "act 1 chases". Real pages: logs/m130/look.sh, which waits in the numbered queue (logs/slot.py).
+- NEXT: filmed movement (CMU archive or mov2rig), the slipper, blanket and smoke, the camera, once the coordinator says how the chases are filmed; then the checker (card/m-135) before Xer sees anything. Then delete logs/m130/out.
+
 # Run (2026-12-25): M-128 chases with choices · the machine and the short struggle are built, not in main
 Branch card/m-128 (logs/.wt/m-128), card/m-123 (b974dae) joined: goes into main right after it. The struggle took the place of `Room.mercy`; after a return it is easier (`returns` in server/chase.ts). Not pushed. What is where, how to add one: docs/cards/M-128-chases.md. Choices: docs/DECISIONS.md, M-128. Plan of all twelve: vault Codex/Notes/Plan - Chases with choices 2026-12-25.
 - Real pages: `WHO=rada TREE=$PWD bash logs/m128/run.sh tussle tussle 400`, pictures in logs/m128/out/tussle.

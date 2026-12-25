@@ -52,6 +52,7 @@ import { createReactions } from './reactions.ts';
 import { beamOf, createTorchlight, shines } from './torchlight.ts';
 import { loadAdita, type Adita } from './adita/model.ts';
 import { unseen } from './granny/attack.ts';
+import { aside } from './moment.ts';
 import { telling } from './granny/story.ts';
 import { loadGranny, type Granny } from './granny/model.ts';
 import { liftLine, mouthAt } from './adita/story.ts';
@@ -597,7 +598,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     if (slaps && state.players.length > 1) for (const { character } of state.players) slapClips.want(character);
     const hands = slapping.update(state, now, drawnAt);
     feelings.update(state);
-    const away = unseen(state, me, security), tale = security && !!telling(state);
+    const away = [...unseen(state, me, security), ...aside(state)], tale = security && !!telling(state);
     for (const [id, { group, material }] of characters) {
       const player = state.players.find((p) => p.character === id);
       if (player) enlist?.(id);
