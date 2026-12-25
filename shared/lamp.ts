@@ -23,12 +23,23 @@ const COLOURS: Record<LampColour, { light: [number, number, number]; glow: strin
 /** The cameras' night grade lifts everything (host/style.css). */
 const TV = .5;
 
-/** A mark is bright inside a dark edge: it reads on parquet, on wallpaper and on a door. `trace` draws its line. */
+/** A mark is bright in a soft dark shadow: it reads on parquet, on wallpaper and on a door. `trace` draws its line. */
 const edged = (c: Ctx, trace: () => void, line = 0) => {
   c.lineJoin = 'round'; c.lineCap = 'round';
   c.beginPath(); trace();
-  c.strokeStyle = 'rgba(0,0,0,.75)'; c.lineWidth = line + 12; c.stroke();
+  c.shadowColor = '#000'; c.shadowBlur = 9;
+  c.strokeStyle = 'rgba(0,0,0,.55)'; c.lineWidth = line + 5; c.stroke();
+  c.shadowBlur = 0;
   if (line) { c.strokeStyle = '#fff'; c.lineWidth = line; c.stroke(); } else { c.fillStyle = '#fff'; c.fill(); }
+};
+/** Worn: what did not touch the floor or the wall is missing, in blots and grain. The same every time. */
+const worn = (c: Ctx, w: number, h: number, much: number) => {
+  let seed = 9;
+  const some = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  c.globalCompositeOperation = 'destination-out';
+  for (let i = 0; i < much * 26; i++) { c.fillStyle = `rgba(0,0,0,${.12 + some() * .4})`; c.beginPath(); c.ellipse(some() * w, some() * h, 2 + some() * 11, 1 + some() * 5, some() * 3, 0, 7); c.fill(); }
+  for (let i = 0; i < much * 420; i++) { c.fillStyle = `rgba(0,0,0,${.3 + some() * .6})`; const r = .6 + some() * 1.7; c.fillRect(some() * w, some() * h, r, r); }
+  c.globalCompositeOperation = 'source-over';
 };
 const stroke = (c: Ctx, ...points: readonly (readonly [number, number])[]) => { c.beginPath(); points.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); };
 /** A small shod hoof, its toe up. */
@@ -37,6 +48,7 @@ function hoof(c: Ctx) {
   c.fillStyle = '#000';
   for (const [x, y] of [[33, 80], [35, 50], [50, 28], [78, 28], [93, 50], [95, 80]]) c.fillRect(x - 2.5, y - 2.5, 5, 5);
   edged(c, () => { c.moveTo(64, 92); c.lineTo(52, 58); c.lineTo(64, 50); c.lineTo(76, 58); c.closePath(); });
+  worn(c, 128, 128, 1);
 }
 /** A left hand whose fingers are too long, dragged down a little. */
 function palm(c: Ctx) {
@@ -44,6 +56,12 @@ function palm(c: Ctx) {
   edged(c, () => { c.moveTo(40, 150); c.bezierCurveTo(38, 190, 48, 214, 70, 214); c.bezierCurveTo(94, 214, 102, 186, 96, 150); c.bezierCurveTo(84, 134, 54, 134, 40, 150); c.closePath(); });
   c.strokeStyle = 'rgba(255,255,255,.4)'; c.lineWidth = 6;
   for (const x of [54, 70, 84]) stroke(c, [x, 214], [x - 1, 236 + x % 7 * 2]);
+  // The joints and the hollow of the hand hardly touch.
+  c.globalCompositeOperation = 'destination-out'; c.fillStyle = 'rgba(0,0,0,.5)';
+  c.beginPath(); c.ellipse(68, 180, 13, 17, .3, 0, 7); c.fill();
+  for (const [x, y, a] of [[31, 104, .3], [52, 82, .15], [76, 78, -.05], [99, 92, -.25], [112, 150, -.6]]) { c.beginPath(); c.ellipse(x, y, 9, 2.6, a, 0, 7); c.fill(); }
+  c.globalCompositeOperation = 'source-over';
+  worn(c, 144, 256, 2);
 }
 /** Wide open round the place of the handle, which is its pupil. */
 function eye(c: Ctx) {
@@ -54,6 +72,7 @@ function eye(c: Ctx) {
   for (let i = 0; i < 14; i++) ray(i / 7 * Math.PI, 96, [25, 25], [36, 36]);
   c.lineWidth = 7;
   for (let i = 0; i < 7; i++) ray(Math.PI * (1.2 + i * .1), 104, [92, 72], [116, 98]);
+  worn(c, 256, 192, 2);
 }
 
 const METAL = '#cdd0d4';
@@ -64,11 +83,11 @@ const handleParts = (): Part[] => {
     { g: new THREE.CapsuleGeometry(.0095, .105, 5, 12).rotateZ(Math.PI / 2).translate(-.05, 0, .05), color: METAL, look: 'metal' }];
 };
 /** For the hand of whoever has it (client/hand.ts, which has lamps of its own). */
-export function handleModel(): THREE.Object3D {
-  const holder = new THREE.Group();
-  holder.add(new THREE.Mesh(build(handleParts()), new THREE.MeshLambertMaterial({ vertexColors: true })));
-  holder.scale.setScalar(.8);
-  return holder;
+export function handleModel() {
+  const model = new THREE.Group(), geometry = build(handleParts()), material = new THREE.MeshLambertMaterial({ vertexColors: true });
+  model.add(new THREE.Mesh(geometry, material));
+  model.scale.setScalar(.8);
+  return { model, dispose() { geometry.dispose(); material.dispose(); } };
 }
 const lampParts = (): Part[] => {
   const turned = (points: [number, number][]) => new THREE.LatheGeometry(points.map(([x, y]) => new THREE.Vector2(x, y)), 24);
@@ -124,9 +143,9 @@ export function createLamp(phone: boolean, leaf?: THREE.Object3D) {
       } };
   });
 
-  // The door: a hole where the handle was, and the eye round it.
+  // The door: a hole where the handle was, and the eye round it, clear of the door's frame.
   const place = new THREE.Group(), hole = put(place, new THREE.CircleGeometry(.021, 20), new THREE.MeshBasicMaterial({ color: '#050304', ...over }));
-  const look = new THREE.MeshBasicMaterial({ map: paint(256, 192, eye), ...over }), sign = put(place, new THREE.PlaneGeometry(.5, .375).translate(0, 0, .002), look);
+  const look = new THREE.MeshBasicMaterial({ map: paint(256, 192, eye), ...over }), sign = put(place, new THREE.PlaneGeometry(.36, .27).translate(0, 0, .036), look);
   hole.renderOrder = 3;
   sign.renderOrder = 2;
   group.add(place);
@@ -150,6 +169,8 @@ export function createLamp(phone: boolean, leaf?: THREE.Object3D) {
     to.needsUpdate = true;
     g.computeBoundingSphere();
     g.computeBoundingBox();
+    // The outline's hull follows (client/outline.ts).
+    g.userData.at = [x, y, z];
   };
   let stale = true, lies = '';
   const off = onLayout(() => { stale = true; });
@@ -200,6 +221,8 @@ export function createLamp(phone: boolean, leaf?: THREE.Object3D) {
       sign.visible = hall && on && now!.colour === 'red';
       handle.visible = on && !!room && (!seen || seen.has(room));
     },
+    /** world.prepare(): the door's own handle too, though this floor hides it. */
+    prepare() { for (const mesh of own) mesh.visible = true; },
     dispose() {
       off?.();
       LANTERN.colour.value.setRGB(0, 0, 0);

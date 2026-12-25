@@ -118,5 +118,5 @@ export function createPuzzles(phone: boolean, picture: (id: PictureId) => THREE.
     rats.dispose();
     for (const mesh of made) { mesh.geometry.dispose(); (mesh.material as THREE.Material).dispose(); }
   }
-  return { group, parlour, textures, /** What USE outlines. */ shapes: lamp.shapes, /** What is left of every torch: they go out on a wrong code. */ get torch() { return torch; }, update, show, dispose };
+  return { group, parlour, textures, /** What USE outlines. */ shapes: lamp.shapes, prepare: lamp.prepare, /** What is left of every torch: they go out on a wrong code. */ get torch() { return torch; }, update, show, dispose };
 }

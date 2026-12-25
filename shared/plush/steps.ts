@@ -12,14 +12,14 @@ export function footfall(far: number, clear: boolean) {
   return { volume: (.1 + .75 * near ** 1.4) * (clear ? 1 : .55), wait: PACE[1] + (PACE[0] - PACE[1]) * near };
 }
 export function createSteps(play: (spot: { x: number; z: number }, volume: number) => () => void) {
-  let next = 0, tail = 0, foot: { stop: () => void; until: number } | undefined, last: { x: number; z: number; volume: number } | undefined;
+  let next = 0, tail = 0, foot: { stop: () => void; until: number } | undefined, last: { x: number; z: number; volume: number; who: number } | undefined;
   const dead = () => { if (foot) foot.stop(); foot = undefined; last = undefined; tail = 0; };
   /** `eye`: this phone's player, awake and not hidden; undefined: nobody who could hear them. */
   return (state: Snapshot, eye: (Intent & { pitch?: number }) | undefined, now: number) => {
     const animals = state.stairs?.plush?.animals;
     if (!animals || !eye || state.paused) { dead(); return; }
     if (foot && now > foot.until) foot = undefined;
-    const all = animals.map((a) => ({ a, far: Math.hypot(a.x - eye.x, a.z - eye.z) })).sort((p, q) => p.far - q.far);
+    const all = animals.map((a, who) => ({ a, who, far: Math.hypot(a.x - eye.x, a.z - eye.z) })).sort((p, q) => p.far - q.far);
     // One right behind them, walking or not: nothing at all is heard.
     if (all.some(({ a, far }) => a.pose !== 'sit' && far <= PLUSH.stepsHush && clearLine(eye, a, state.closed))) { dead(); return; }
     const it = all.find(({ a, far }) => a.pose === 'walk' && far < PLUSH.stepsRange && !inPicture(eye, a, state.closed));
@@ -27,12 +27,12 @@ export function createSteps(play: (spot: { x: number; z: number }, volume: numbe
     const step = (x: number, z: number, volume: number, wait: number) => { next = now + wait; foot = { stop: play({ x, z }, volume), until: now + 300 }; };
     if (it) {
       const { volume, wait } = footfall(it.far, clearLine(eye, it.a, state.closed));
-      last = { x: it.a.x, z: it.a.z, volume };
+      last = { x: it.a.x, z: it.a.z, volume, who: it.who };
       tail = TAIL;
       step(it.a.x, it.a.z, volume, wait);
     } else if (last && tail > 0) {
       // Seen at last: it stands as if it had never moved.
-      if (animals.some((a) => Math.hypot(a.x - last!.x, a.z - last!.z) < .8 && inPicture(eye, a, state.closed))) { dead(); return; }
+      if (animals[last.who] && inPicture(eye, animals[last.who], state.closed)) { dead(); return; }
       step(last.x, last.z, last.volume * (tail === 2 ? .5 : .22), PACE[1] + (TAIL - tail) * 140);
       if (!--tail) last = undefined;
     }

@@ -60,8 +60,9 @@ export function hoofPrints(way: readonly number[]): Print[] {
 const REACH = 1.05, HIGH = 1.28;
 /** Tall things standing against a wall: no hand behind them. */
 const tall = () => furniture.filter((f) => !f.hidden && (f.height ?? 2) > HIGH - .25);
+type Near = { walls: readonly (typeof walls)[number][]; doors: readonly (typeof doors)[number][]; things: ReturnType<typeof tall> };
 /** The wall `side` of somebody walking (dx, dz) at `at`: the point on it, or none (a doorway, too far, something before it). */
-function wallBeside(at: Point, nx: number, nz: number, things: ReturnType<typeof tall>): Point | undefined {
+function wallBeside(at: Point, nx: number, nz: number, { walls, doors, things }: Near): Point | undefined {
   const hit = (p: Point) => {
     for (let d = .1; d <= REACH; d += .02) {
       const q = { x: p.x + nx * d, z: p.z + nz * d };
@@ -78,7 +79,11 @@ function wallBeside(at: Point, nx: number, nz: number, things: ReturnType<typeof
 }
 /** Blue: hands along the walls; where there is no wall to touch, and before what they lead to, on the floor. */
 export function palmPrints(way: readonly number[]): Print[] {
-  const steps = [...along(way, .46, .2)].slice(0, LAMP.prints), things = tall(), out: Print[] = [];
+  const steps = [...along(way, .46, .2)].slice(0, LAMP.prints), out: Print[] = [];
+  // Only what stands along the way: a phone lays them all in one frame.
+  const xs = way.filter((_, i) => !(i % 2)).map((v) => v / 100), zs = way.filter((_, i) => i % 2).map((v) => v / 100), far = REACH + .2;
+  const by = (b: { x: number; z: number; w: number; d: number }) => b.x < Math.max(...xs) + far && b.x + b.w > Math.min(...xs) - far && b.z < Math.max(...zs) + far && b.z + b.d > Math.min(...zs) - far;
+  const near: Near = { walls: walls.filter(by), doors: doors.filter((d) => by(d.box)), things: tall().filter((f) => by(f.box)) };
   let side = 1, left = false;
   steps.forEach(({ x, z, dx, dz }, i) => {
     left = !left;
@@ -86,7 +91,7 @@ export function palmPrints(way: readonly number[]): Print[] {
     if (straight && i < steps.length - 2 && roomAt({ x, z }) === 'hall' && !onStairs({ x, z })) {
       for (const k of [side, -side]) {
         // To their left and to their right: a quarter turn from the way they walk.
-        const nx = dz * k > .5 ? 1 : dz * k < -.5 ? -1 : 0, nz = nx ? 0 : dx * k > 0 ? -1 : 1, at = wallBeside({ x, z }, nx, nz, things);
+        const nx = dz * k > .5 ? 1 : dz * k < -.5 ? -1 : 0, nz = nx ? 0 : dx * k > 0 ? -1 : 1, at = wallBeside({ x, z }, nx, nz, near);
         if (!at) continue;
         side = k;
         const slope = left ? .35 : .6, flat = Math.sqrt(1 - slope * slope);

@@ -564,7 +564,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     const own = me && state.players.find((p) => p.character === me);
     self = me && own && eyeRoom && mirrors.some((mirror) => mirror.room === eyeRoom) && !own.hidden && !own.ghost
       ? characters.get(me)!.group : undefined;
-    murk.visible = horror;
+    // M-109: a lamp burns in that stretch on floor 1.
+    murk.visible = horror && state.stairs?.puzzle?.kind !== 'lamp';
     const now = roundNow();
     // M-033 B: nobody would see him in the hall's mirror through it: it thins while he is there.
     if (doubled === 'mirror' || shaded === 'mirror' || veil.opacity < VEIL) veil.opacity = Math.max(.03, Math.min(VEIL, veil.opacity + (now - veiledAt) / 1000 * (doubled === 'mirror' || shaded === 'mirror' ? -2.4 : .7)));

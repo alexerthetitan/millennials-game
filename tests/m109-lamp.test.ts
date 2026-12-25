@@ -12,6 +12,7 @@ import { FRONT_OPEN, onStairs, roomAt, walls, type Point } from '../shared/level
 import { HANDLE_ROOMS, handlePlace, hoofPrints, lampFoot, lampSpot, palmPrints } from '../shared/level/lamp.ts';
 import { useLayout } from '../shared/level/layout.ts';
 import { blocked, distanceTo, targetsInView } from '../shared/level/motion.ts';
+import { pickedUse } from '../shared/level/picked.ts';
 import { redPoints } from '../shared/level/red.ts';
 import { createSteps } from '../shared/plush/steps.ts';
 import type { PuzzleView, Snapshot } from '../shared/protocol.ts';
@@ -110,6 +111,22 @@ test('only who has the handle can put it on; caught with it, it lies where they 
   assert.deepEqual(way!.slice(-2), [Math.round(handle.x * 100), Math.round(handle.z * 100)]);
 });
 
+test('a find in the hand does not get in the way of the lamp, the handle and the door', () => {
+  const t = setup(['alex']);
+  for (const kind of ['sclipici', 'tort'] as const) for (const target of ['lamp', 'handle', 'fit'] as const) assert.equal(pickedUse(kind, { kind: target }, lampFoot(), 0, t.room.snapshot()), undefined);
+  assert.equal(pickedUse('sclipici', undefined, lampFoot(), 0, t.room.snapshot()), 'throw');
+});
+
+test('a phone put down with the handle in hand: the others get it after a while; alone it stays', () => {
+  const calm = { hunted: false, closed: [] } as never, at = { x: 7.9, z: 7, yaw: 0, moved: 0 };
+  for (const others of [[], [{ ...at, character: 'rada', moved: .05 }]]) {
+    const l = new Lamp(0);
+    l.take('alex', 1);
+    for (let n = 1; n < LAMP.idleTicks + 5; n++) l.tick(n, [{ ...at, character: 'alex' }, ...others] as never, calm);
+    assert.equal(l.handle.by, others.length ? undefined : 'alex');
+  }
+});
+
 test('45 s with nothing new: the lamp fails and stands in the colour that helps; not while he hunts, and a ghost can do it at once', () => {
   const inHall = [{ character: 'alex', x: 7.9, z: 7, yaw: 0, moved: 0 }] as never, calm = { hunted: false, closed: [] } as never, hunted = { hunted: true, closed: [] } as never;
   const l = new Lamp(0);
@@ -123,7 +140,9 @@ test('45 s with nothing new: the lamp fails and stands in the colour that helps;
   assert.equal(l.colour, 'yellow');
   assert.ok(Math.abs(n - from - LAMP.helpTicks - LAMP.flickerTicks) < 5, String(n - from));
   assert.equal(l.help(n), false, 'it is the one they need already');
-  l.press(n);
+  assert.equal(l.press(n), false, 'that press was for the colour before');
+  n += LAMP.settleTicks + LAMP.pressTicks;
+  assert.ok(l.press(n));
   assert.equal(l.colour, 'blue');
   assert.ok(l.help(n));
   assert.equal(l.press(n + LAMP.pressTicks), true, 'a press goes before the failing');

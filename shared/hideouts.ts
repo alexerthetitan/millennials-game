@@ -105,7 +105,8 @@ export function createHideouts(phone: boolean) {
     show(seen: ReadonlySet<RoomId> | undefined) {
       for (const p of places) {
         const here = p.id === now && !!p.at;
-        p.sign.visible = here && !open && (!seen || seen.has(p.at!.from));
+        // M-109: on floor 1 nothing shows at the door; one hears the clock behind it.
+        p.sign.visible = here && p.id !== 'unicorn' && !open && (!seen || seen.has(p.at!.from));
         p.left.visible = here && open && (!seen || seen.has(p.at!.room));
       }
     },

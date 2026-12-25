@@ -11,7 +11,7 @@ import { atHome, TOP } from './stairs.ts';
 /** A door to open, a drawer, a hiding place… go before the item in the hand. A radiator, a switch or a tap does not:
  *  "the magazine can be thrown by the radiator". */
 const FIRST: ReadonlySet<UseKind> = new Set(['door', 'open', 'pick', 'page', 'hide', 'red', 'exit', 'clue', 'take', 'hang', 'lock', 'search',
-  'up', 'down', 'lift', 'front', 'anomaly', 'clothes', 'drop']);
+  'up', 'down', 'lift', 'front', 'anomaly', 'clothes', 'drop', 'lamp', 'handle', 'fit']);
 type State = Pick<Snapshot, 'temperature'> & Partial<Pick<Snapshot, 'stairs' | 'items' | 'sebi'>>;
 export type Picked = 'spray' | 'putDown' | 'place' | 'throw' | 'wear' | 'tvOn' | 'start' | 'fuse' | 'give';
 

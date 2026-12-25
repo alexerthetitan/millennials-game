@@ -260,7 +260,9 @@ export const RATS = { darkTicks: 4 * HZ, count: 13 } as const;
  *  The bathroom's door is found from `doorNear` metres; the handle goes on it while USE is held for `fitTicks`. `reach`: of the lamp.
  *  The marks come out `printEvery` ticks apart, from the lamp on, `prints` at most. */
 export const LAMP = {
-  reach: 1.15, pressTicks: .3 * HZ, helpTicks: 45 * HZ, quietTicks: 8 * HZ, flickerTicks: 1.2 * HZ, doorNear: 1.1, fitTicks: 3 * HZ, handleReach: 1.2, fitReach: 1.15,
+  reach: 1.15, pressTicks: .3 * HZ, helpTicks: 45 * HZ, /** A press this soon after it changed by itself was meant for the colour before. */ settleTicks: HZ,
+  /** Whoever has the handle and does not move for this long lays it down, with others there. */ idleTicks: 40 * HZ,
+  quietTicks: 8 * HZ, flickerTicks: 1.2 * HZ, doorNear: 1.1, fitTicks: 3 * HZ, handleReach: 1.2, fitReach: 1.15,
   printEvery: .08 * HZ, prints: 48,
 } as const;
 /** M-056, floor 1: four plush animals that walk only while no living player has them in view. `cone` radians to either side and

@@ -1023,6 +1023,8 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - The way in yellow and blue is the server's own route, in the snapshot (a few corners in centimetres); every screen lays the same marks along it. They come out one after the other from under the lamp.
 - The handle is held by the puzzle, not by the bag: a full bag never blocks it. Who is caught or gone leaves it where they last stood, and blue leads there.
 - It lies in Sebi's room, the living room, the kitchen or the gaming room, never twice running in the same one. Not in Baia 2: its door sweeps over all of its free floor.
+- Whoever has the handle and does not move for 40 s lays it down when others are there: a phone put on the table must not stop them.
+- The black haze in that stretch of the hall (M-024) and the frost on the door (M-087) are off on this floor: the lamp burns there, and only the clock tells what is behind the door.
 - 45 s without anything new (nobody hunted): the lamp fails for 1.2 s and stands in the colour that helps. A ghost can do that at once.
 - Red: the animals walk 1.7 times as fast, wait less, and begin by themselves; their eyes burn. They leave 0.7 m free before the lamp. Every rule of M-056 stands: never seen moving, never touching anybody.
 - Their steps are heard from 6 m, one foot at a time, louder and quicker with every metre, and stop dead at 1.7 m. How they sound is M-116's.

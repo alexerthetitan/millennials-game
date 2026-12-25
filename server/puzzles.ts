@@ -41,6 +41,8 @@ export class Lamp implements Puzzle {
   /** The last tick something new was found, and since when the lamp fails. */
   private fresh?: number;
   private failing?: number;
+  /** For how many ticks whoever has the handle has not moved. */
+  private idle = 0;
   private readonly ways: Record<'yellow' | 'blue', number[]>;
   private readonly foot = lampFoot();
 
@@ -48,8 +50,12 @@ export class Lamp implements Puzzle {
     this.since = now;
     const rooms = HANDLE_ROOMS.filter((id) => id !== not), first = Math.floor(random() * rooms.length);
     // A room the furniture has filled up is left out.
-    const spot = rooms.map((_, i) => rooms[(first + i) % rooms.length]).map((room) => ({ room, at: handleSpot(room, this.foot, random) })).find((s) => s.at)!;
-    this.handle = { room: spot.room, ...spot.at! };
+    let lies: Lamp['handle'] = { room: 'hall', ...this.foot };
+    for (let i = 0; i < rooms.length; i++) {
+      const room = rooms[(first + i) % rooms.length], at = handleSpot(room, this.foot, random);
+      if (at) { lies = { room, ...at }; break; }
+    }
+    this.handle = lies;
     const place = handlePlace();
     this.ways = { yellow: this.lay({ x: place.x - .25, z: place.z + .3 }), blue: this.lay(this.handle) };
   }
@@ -71,6 +77,7 @@ export class Lamp implements Puzzle {
     if (this.open || this.handle.by) return false;
     this.handle.by = who;
     this.fresh = now;
+    this.idle = 0;
     return true;
   }
   /** Held long enough at the door, in red. */
@@ -84,8 +91,10 @@ export class Lamp implements Puzzle {
     const inside = players.filter((p) => !onStairs(p)), { handle } = this;
     if (handle.by) {
       const who = players.find((p) => p.character === handle.by);
+      // A phone put down with it in hand must not keep the others here.
+      if (!flat.hunted) this.idle = who?.moved || players.length < 2 ? 0 : this.idle + 1;
       // Caught or gone: it lies where they last stood in here.
-      if (who) { if (!onStairs(who) && roomAt(who) !== RED.door) Object.assign(handle, { x: who.x, z: who.z }); }
+      if (who && this.idle < LAMP.idleTicks) { if (!onStairs(who) && roomAt(who) !== RED.door) Object.assign(handle, { x: who.x, z: who.z }); }
       else {
         const at = freeNear(handle, [...flat.closed]);
         Object.assign(handle, { x: Math.round(at.x * 100) / 100, z: Math.round(at.z * 100) / 100, room: roomAt(at), by: undefined });
@@ -98,7 +107,7 @@ export class Lamp implements Puzzle {
     if (!this.found && this.colour !== 'plain' && inside.some((p) => distanceTo(p, door.box) < LAMP.doorNear && roomAt(p) === 'hall')) { this.found = true; this.fresh = now; }
     // Sebi is about: the clock stands still.
     if (flat.hunted) this.fresh++;
-    if (this.failing !== undefined) { if (now >= this.failing + LAMP.flickerTicks) { this.turn(this.need, now); this.fresh = now; } }
+    if (this.failing !== undefined) { if (now >= this.failing + LAMP.flickerTicks) { this.turn(this.need, now); this.fresh = now; this.pressed = now + LAMP.settleTicks; } }
     else if (this.colour !== this.need && now >= this.fresh + LAMP.helpTicks && now >= this.pressed + LAMP.quietTicks) this.failing = now;
     return [];
   }
