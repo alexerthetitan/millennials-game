@@ -1,8 +1,8 @@
-# Run (2026-12-25): M-106 Proprietara's attack · IN PROGRESS, waits for its turn to be joined
+# Run (2026-12-25): M-106 Proprietara's attack · DONE, joined into main
 Branch card/m-106 (logs/.wt/m-106), main 8bdee1a (M-108, M-114) joined. Not pushed. Choices: docs/DECISIONS.md, M-106.
 - DONE: server (server/granny.ts `attack`, `grab`, `hold`, `thrown`, `clearOut`), pose, face and moments (shared/granny/attack.ts, grapple.ts, head.ts, motion.ts), the caught player's screen (client/throat.ts), sound (beats.ts, sound.ts; chase slot: shared/granny/audio/chase.m4a, no file yet). Tests: tests/m106-attack.test.ts, tests/m106-picture.test.ts.
 - Real pages: main folder, `logs/m106/run.sh NAME SCRIPT SECONDS` from the worktree (look2: phone and laptop caught in turn).
-- Review done, findings fixed. Clip from the real pages: `logs/m106/run.sh film film 1200`, then `cut.py`. Next: Xer's look at the clip, the coordinator's word, join main again, merge.
+- Review done, findings fixed. Clip from the real pages: `logs/m106/run.sh film film 1200`, then `cut.py`. Open: the chase's track, how it sounds to Xer.
 
 # Run (2026-12-25): M-108 Sebi comes in visits · DONE, joined into main
 Branch card/m-108 (logs/.wt/m-108), main b2d08f8 joined. Not pushed. Card: vault Handoff/Task 108 - Sebi comes in visits.md. Choices: docs/DECISIONS.md, M-108.
