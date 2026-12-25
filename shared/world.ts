@@ -527,7 +527,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     // M-049: Bunica's lamp fails: for that second it goes before his signs.
     const hers = stairs?.parlour.lamp;
     // And the torch with it, in her room and at its door.
-    const left = Math.min(stairs?.torch ?? 1, eyeRoom === 'living' || eyeRoom === 'hall' ? stairs?.parlour.torch ?? 1 : 1);
+    // M-106: in her grip the torch is in a hand that has something else to do: her candle is the light.
+    const left = Math.min(stairs?.torch ?? 1, eyeRoom === 'living' || eyeRoom === 'hall' ? stairs?.parlour.torch ?? 1 : 1) * (eye ? stairs!.parlour.dropped : 1);
     if (left !== failing) { failing = left; beam(); }
     const mine = me && state.players.find((p) => p.character === me);
     if (mine && !security) {

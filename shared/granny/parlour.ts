@@ -163,6 +163,7 @@ export function createParlour(phone: boolean, picture: (id: PictureId) => THREE.
   // ── M-106: whom she has by the throat ──
   const grapple = createGrapple(), side = { f: new THREE.Vector3(), r: new THREE.Vector3() }, eyeOf = new THREE.Vector3();
   let moment: Moment | undefined, second = 0, fierce = 1;
+  const dropped = () => moment ? 1 - .85 * ss(FILM.grab, FILM.grab + .4, moment.t) * (1 - ss(FILM.open, FILM.up, moment.t)) : 1;
   /** After everybody stands where they stand: the two bodies, her face, and the flame in her hand. `body`: a player's, if this page
    *  draws it; `eye`: where the player of this page sees from. */
   function seize(players: readonly Player[], body: (who: Player['character']) => Them | undefined, eye?: { x: number; y: number; z: number }) {
@@ -189,7 +190,8 @@ export function createParlour(phone: boolean, picture: (id: PictureId) => THREE.
     }
     granny.burn();
     granny.flame(spot);
-    for (const it of [granny.light, light]) { it.at[2].copy(spot); it.colour[2].multiplyScalar(fierce); }
+    // (By its light alone they see her: it burns higher for them than for the cameras.)
+    for (const it of [granny.light, light]) { it.at[2].copy(spot); it.colour[2].multiplyScalar(fierce * (moment && eye ? 1 + .7 * (1 - dropped()) : 1)); }
     warm.position.set(spot.x, .014, spot.z);
   }
 
@@ -284,6 +286,8 @@ export function createParlour(phone: boolean, picture: (id: PictureId) => THREE.
   }
   return {
     group, textures: [blank, soft, ...shines] as THREE.Texture[], update, seize, show, dispose,
+    /** M-106: what the torch of whoever she has still gives. */
+    get dropped() { return dropped(); },
     /** M-106: every bone as its clip left it, before the next clips are laid. */
     loose() { grapple.back(); },
     /** Her lamp's level while it fails, undefined when it is steady. */
