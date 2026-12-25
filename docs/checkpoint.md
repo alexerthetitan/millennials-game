@@ -1,4 +1,9 @@
-# Run (2026-12-25): M-116 horror sound for the whole game · DONE, ready to join into main (main 8a21b04 is in it)
+# Run (2026-12-25): M-100 kitchen switch, fridge and door, drawers · DONE, joined into main
+Branch card/m-100 (logs/.wt/m-100), main 332c18a (M-116) joined. Not pushed. Choices: docs/DECISIONS.md, M-100.
+- Built: shared/level/kitchen.ts, shared/drawer.ts, shared/players/turning.ts, `fridgeAndDoor()` in server/room.ts, `piece`/`cut` in shared/level/items.ts. Tests: tests/m100-kitchen.test.ts.
+- Report: vault Codex/Reports/M-100 - report.md. Real pages again: `logs/m100/run.sh NAME shots 540`. Xer: ok on the clip. Nothing to resume.
+
+# Run (2026-12-25): M-116 horror sound for the whole game · DONE, joined into main (332c18a)
 Branch card/m-116 (logs/.wt/m-116), base main 7f445ea. Not pushed. What is where: docs/cards/M-116.md. Choices: docs/DECISIONS.md, M-116.
 - Done: Part A, Part C (players, Sebi, live filmed scenes), review, levels on real pages (logs/m116/r4), 1082 tests, recording for Xer (logs/m116/xer). Xer: ok on both recordings.
 - Main 8a21b04 (M-108, M-114, M-106) joined; Proprietara has steps. Part B and all the films are built, reviewed and recorded (logs/m116/demo_b.py makes the clip for Xer).

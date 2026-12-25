@@ -715,6 +715,7 @@ export const itemHints = {
   /** The barricade closed on him; the plank is on another door. */
   shutIn: 'L-am închis! Fuga la calorifere!',
   otherDoor: 'Scândura e la altă ușă.',
+  doorway: 'Stă cineva în ușă.',
   /** Nothing to do with it here. */
   notHere: {
     scandura: 'Asta ar ține o ușă închisă.', cuie: 'Aici n-am ce prinde.', ciocan: 'Aici n-am ce bate.',
