@@ -27,6 +27,7 @@ import { createDarkSound } from './darksound.ts';
 import { createHideaway } from './hideaway.ts';
 import { createOmens, HIT } from './omens.ts';
 import { createShades } from './shades.ts';
+import { createThroat } from './throat.ts';
 import { roundNow } from '../shared/pause.ts';
 import { lectureScreen } from './lecture.ts';
 import { keypad } from './keypad.ts';
@@ -218,7 +219,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   /** M-033: he has got this player in the horror act. */
   const blood = createBlood();
   /** M-081: and then they see nothing until they wake up in Baia 2. */
-  const dark = createDark(), gloom = createDarkSound(dark), blind = () => dark.blind(roundNow());
+  const dark = createDark(), gloom = createDarkSound(dark), throat = createThroat(), blind = () => throat.on || dark.blind(roundNow());
   let darkened = false;
   /** M-095: the film of the snatch. */
   const snatch = createSnatchFilm(() => root, { volume: MIX.filmPhone });
@@ -1299,11 +1300,14 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const state = clock.sample(now);
     const wish = intent(), night = roundNow();
     if (wish.x || wish.z || pressing) dark.move(night);
-    const see = dark.look(night), black = dark.black(night);
-    if (darkened !== dark.blind(night)) root.classList.toggle('dark', darkened = !darkened);
+    // M-106: by the throat, thrown, or in the dark on the way out: where the server has them, as smooth as the others are.
+    const gripped = ghost ? undefined : throat.frame(state, me, night);
+    const see = throat.over(dark.look(night)), black = dark.black(night) || see.veil >= 1;
+    if (darkened !== blind()) root.classList.toggle('dark', darkened = !darkened);
     gloom.frame(night);
     const mine = seat && latest.players.find((p) => p.character === me);
-    const player = mine ? local.pin(mine, now) : local.frame(wish, ghost ? outdoors(latest) : lanes(latest.closed, latest.stairs, me), now,
+    const pinned = gripped ?? mine;
+    const player = pinned ? local.pin(pinned, now) : local.frame(wish, ghost ? outdoors(latest) : lanes(latest.closed, latest.stairs, me), now,
       (ghost ? .7 : slowed ? HABIT.sweaterSlow : 1) * (carrying === 'thermostat' ? REDROOM.carrySlow : 1));
     fabric(state, me, ghost || hidden ? undefined : { ...player, yaw, pitch }, now);
     // M-056: a ghost watches the TV's cameras: gone for the same moment.
@@ -1322,7 +1326,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // His check of this very place: the head follows his to the crack.
     const at = latest.sebi?.check, near = hidden && at && at.phase !== 'coming' && (at.spot === hidden || at.spot === 'red' && hidden.startsWith('red')) ? state.sebi : undefined;
     const den = away.frame(roundNow(), ghost ? undefined : hidden, world.nook, own,
-      { calm: !!latest.calm, held, gone: ghost, sebi: near && (world.sebi?.headPoint(hisHead) ?? { x: near.x, z: near.z }), steady: omens.atCrack, pinned: latest.act === 3 && held && !black });
+      { calm: !!latest.calm, held, gone: ghost, sebi: near && (world.sebi?.headPoint(hisHead) ?? { x: near.x, z: near.z }), steady: omens.atCrack, pinned: latest.act === 3 && held && !gripped && !black });
     world.hide(den.nook, den.cover, { spot: hidden, calm: !!latest.calm, shut: omens.slammed });
     if (ghost) {
       const { x, z, tx, tz } = feedView(feeds[feed], latest.act, !!latest.stairs);
@@ -1344,7 +1348,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     valve();
     world.view(camera.position, ghost ? undefined : den.view.yaw, den.view.pitch);
     const spot = action?.kind === 'place' && selected ? placeOf(selected.id) : undefined;
-    world.update(state, me, spot?.build === 'barricade' ? spot.door : undefined);
+    world.update(state, me, spot?.build === 'barricade' ? spot.door : undefined, throat.eye);
+    const facing = throat.look(camera, throat.eye && world.grannyHead(hisHead));
+    if (facing) ({ yaw, pitch } = facing);
     const guest = black ? undefined : world.warm();
     if (guest) world.scene.add(guest);
     omens.frame(roundNow(), { x: player.x, z: player.z, yaw }, latest, held, !!hidden, den.nook?.kind);

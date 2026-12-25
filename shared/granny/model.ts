@@ -11,6 +11,8 @@ import { sampleLike } from '../characters/looks.ts';
 import { softHair } from '../players/parts.ts';
 import { contactShadow, disposeShadow } from '../sebi/body.ts';
 import { CLIPS, type Clip } from './act.ts';
+import type { Face } from './grapple.ts';
+import { createHead } from './head.ts';
 import { grannyLight, litBy } from './light.ts';
 
 export type GrannyProfile = 'tv' | 'phone';
@@ -85,6 +87,7 @@ export async function loadGranny(profile: GrannyProfile, renderer: object, trans
     if (!own.transparent) own.side = THREE.DoubleSide;
     return litBy(own, light);
   };
+  const plain = (part('Bunica_HeadPossessed') as THREE.Mesh).material as THREE.MeshStandardMaterial;
   for (const mesh of meshes) {
     mesh.castShadow = mesh.receiveShadow = false;
     if ((mesh as THREE.SkinnedMesh).isSkinnedMesh) (mesh as THREE.SkinnedMesh).boundingSphere = ball.clone().applyMatrix4(mesh.matrixWorld.clone().invert());
@@ -98,6 +101,12 @@ export async function loadGranny(profile: GrannyProfile, renderer: object, trans
     return { material, good, dark: sampleLike(dark, good) };
   });
   const kind = meshes.filter((mesh) => /^Bunica_(Face|Eyes|Mouth|Hair)/.test(mesh.name)), other = part('Bunica_HeadPossessed'), candle = part('Candle'), flameAt = part('FlameAt');
+  // M-106: the other head's jaw, eyes and lids.
+  const lidSkin = plain.clone(), bones: Record<string, THREE.Object3D> = {};
+  lidSkin.vertexColors = true;
+  materials.set(lidSkin, make(lidSkin));
+  const head = createHead(other as THREE.SkinnedMesh, materials.get(lidSkin)!);
+  meshes.push(...head.lids);
   const wax = [...materials.values()].filter((m) => m.name === 'Wax');
   const fire = flames(), flame = new THREE.Sprite(new THREE.SpriteMaterial({ map: fire, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, toneMapped: false }));
   flame.scale.setScalar(.12);
@@ -113,13 +122,23 @@ export async function loadGranny(profile: GrannyProfile, renderer: object, trans
     if (!clip) throw new Error(`granny: no clip ${name}`);
     actions[name] = mixer.clipAction(clip).setEffectiveWeight(0).play();
   }
-  const bones: Record<string, THREE.Object3D> = {};
   model.traverse((o) => { if ((o as THREE.Bone).isBone) bones[o.name] = o; });
   const fingers = createFingers(bones, clips), face = createFace(model, 6);
   const at = new THREE.Vector3();
+  let glowing = 0;
+  /** The flame on its wick, wherever her hand is now. */
+  function burn() {
+    root.updateWorldMatrix(true, true);
+    flame.position.copy(root.worldToLocal(flameAt.getWorldPosition(at)));
+    flame.material.color.setScalar(.75 + .25 * glowing);
+  }
 
   return {
-    root, meshes, light,
+    root, meshes, light, bones, burn,
+    /** M-106: how her head sits in the bind pose. */
+    head: head.rest,
+    /** M-106: the other face's jaw, eyes and lids; without a word: as they were made. */
+    grind(it?: Face) { head.set(it); },
     /** Everything that is drawn, one by one, for the first uploads (world.ts warm()). */
     get parts(): THREE.Object3D[] { return [...meshes, flame, shadow]; },
     get textures() { return [...new Set([fire, ...second.flatMap(({ good, dark }) => [good, dark]), ...[...materials.values()].flatMap((m) => [m.map, m.normalMap].flatMap((map) => map ? [map] : []))])]; },
@@ -150,9 +169,8 @@ export async function loadGranny(profile: GrannyProfile, renderer: object, trans
       if (!possessed) { face.at(t); return; }
       face.rest();
       for (const m of wax) m.emissive.set('#ff8a3a').multiplyScalar(.55 * glow);
-      root.updateWorldMatrix(true, true);
-      flame.position.copy(root.worldToLocal(flameAt.getWorldPosition(at)));
-      flame.material.color.setScalar(.75 + .25 * glow);
+      glowing = glow;
+      burn();
       const n = Math.floor(t * 13) * 7 % FLAMES ** 2;
       fire.offset.set(n % FLAMES / FLAMES, Math.floor(n / FLAMES) / FLAMES);
     },

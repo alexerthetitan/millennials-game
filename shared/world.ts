@@ -472,9 +472,10 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     const close = 1.4 ** 2 / Math.max(.01, (at.x - lampAt.x) ** 2 + (y - lampAt.y) ** 2 + (at.z - lampAt.z) ** 2);
     return Math.max(.2, Math.min(1, (1 + rest) / (close + rest)));
   }
-  /** `aim`: the door this phone's player would board up (props.ts). */
-  function update(state: Snapshot, me?: Character, aim?: string) {
+  /** `aim`: the door this phone's player would board up (props.ts). `eye`: M-106, where this phone's player sees from in her grip. */
+  function update(state: Snapshot, me?: Character, aim?: string, eye?: { x: number; y: number; z: number }) {
     last = state;
+    stairs?.parlour.loose();
     darkRooms = state.dark;
     if ((state.act === 3) !== horror) setHorror(state.act === 3);
     if (model) {
@@ -597,6 +598,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       if (!player.connected) material.color.lerp(OFFLINE, .6);
       embody(player, spot);
     }
+    // M-106: her hand on somebody's throat, once both bodies stand.
+    stairs?.parlour.seize(state.players, (who) => { const { group } = characters.get(who)!; return group.visible ? models.get(who)?.rig : undefined; }, eye);
     /** M-038: the model does what the snapshot says. */
     function embody(player: Snapshot['players'][number], at: { x: number; z: number; yaw: number; still?: boolean }) {
       const actor = models.get(player.character);
@@ -1057,6 +1060,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     /** M-061: and those of Sebi's; `failed`: they are not coming. */
     useCatches(failed: () => void) { if (CATCH_SLAP.on) noCatch = failed; },
     scene, hide, nook: (id: string) => wardrobes?.nook(id) ?? nookOf(id), update, showRoom, strike, borrow, attach, prepare, undress() { stairs?.bare(); }, dispose, setSpectator, view, setSkyGain, get model() { return model; },
+    /** M-106: her head, in the flat. */
+    grannyHead(to: THREE.Vector3) { return granny?.bones.Head.getWorldPosition(to); },
     useAdita, useGranny, warm, get redShapes() { return red?.shapes; }, get stairShapes() { return stairs?.shapes; }, get plush() { return stairs?.plush; }, useSebi, get sebi() { return sebiModel; }, usePlayers, useClothes,
     /** M-038: a player's model came in (perhaps after prepare(), on a slow connection). */
     set onModel(f: (who: Character, group: THREE.Group) => void) { onModel = f; },
