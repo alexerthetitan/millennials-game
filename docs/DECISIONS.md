@@ -1026,6 +1026,9 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - **Proprietara's cabinet (floor 2) is still searched as a whole**, anywhere along it.
 - **The living room desk's drawer is built in code** (shared/drawer.ts), in the desk's own wood and light, over the open compartment above the PC. The printer in there is hidden by it.
 - **The washing machine opens on its modelled front.** Its front was guessed from the free floor round it and came out as its side, so the porthole swung into the drum, and USE and what lay inside were at the side too. All other doors, flaps and drawers that open were checked against the shipped model: only this one was wrong.
+- After Xer's two pictures (02:39): the fridge's doors are on the side towards the kitchen door, hinged on the table's edge. The baked fridge is turned a quarter turn at load (`turnFridge`), so the side towards the table is plain white, with the light the old front had. This replaces the first version (hinge moved on the old front).
+- Its leaf comes out over the floor before it, so whoever stands there steps out of its reach, as at a door. What is inside can be taken from wherever the fridge can be reached.
+- The washing machine's porthole hinges on the right. The part of the model on that edge is kept as it is and reads as the hinge.
 
 ## M-098 · Sound and the laptop's screen after the online test (2026-12-25)
 - **Sebi's TV is not heard on the TV page any more** (that page is in no room; it played it evenly for everybody). Heard in his room, dull in the hall within 3 m of his door, nowhere else. Players' pages play it at .28 instead of .16: it is now the only source. The levels were not listened to.

@@ -155,7 +155,9 @@ export class Room {
   private shutBefore?: string[];
   private swinging: { id: string; left: number; /** Where each one steps to. */ to: Map<Session, Point> }[] = [];
   private slam?: string;
-  /** M-100: who is about to open the fridge, once the kitchen door is shut (`shut`: the tick it went). */
+  /** M-100: whether the fridge stood open at the last tick. */
+  private fridgeWas = false;
+  /** Who is about to open it, once the kitchen door is shut (`shut`: the tick it went). */
   private fridge?: { by: Session; items: Items; since: number; shut?: number };
   private dark: string[] = [];
   /** Rooms whose window is open. */
@@ -1067,20 +1069,24 @@ export class Room {
   private swing() {
     const before = this.shutBefore;
     this.shutBefore = [...this.closed];
-    if (!before) { this.swinging = []; return; }
+    if (!before) { this.swinging = []; this.fridgeWas = this.items.open.has(FRIDGE); return; }
     for (const { id } of doors) {
       if (before.includes(id) === this.closed.includes(id)) continue;
       this.swinging = [...this.swinging.filter((s) => s.id !== id), { id, left: SWING_TICKS, to: new Map() }];
       if (this.slam && (this.slam !== id || !this.closed.includes(id))) this.slam = undefined;
     }
+    // M-100: the fridge's leaf comes out over the floor before it: they step out of its reach too.
+    const fridge = this.items.open.has(FRIDGE);
+    if (fridge !== this.fridgeWas) this.swinging = [...this.swinging.filter((s) => s.id !== FRIDGE), { id: FRIDGE, left: SWING_TICKS, to: new Map() }];
+    this.fridgeWas = fridge;
     const held = this.sebi?.frozen();
     for (const swing of this.swinging) {
       for (const s of this.sessions.values()) {
         if (!s.character || s.ghost || s.hidden || s.seat || s.character === held) continue;
         // In its way, or in the place it comes to rest. Who has started to step finishes (half way may be too near a wall).
         // M-093: nor is anybody left in the corner behind an open leaf.
-        const opened = !this.closed.includes(swing.id), corner = opened && swing.left === SWING_TICKS && shutOff(swing.id, s.pose);
-        if (!corner && !swing.to.has(s) && !inSweep(swing.id, s.pose, RADIUS) && (this.closed.includes(swing.id) || distanceTo(s.pose, openLeaves.get(swing.id)!) >= RADIUS)) continue;
+        const rest = openLeaves.get(swing.id), opened = !!rest && !this.closed.includes(swing.id), corner = opened && swing.left === SWING_TICKS && shutOff(swing.id, s.pose);
+        if (!corner && !swing.to.has(s) && !inSweep(swing.id, s.pose, RADIUS) && (!rest || !opened || distanceTo(s.pose, rest) >= RADIUS)) continue;
         const others = [...this.sessions.values()].filter((o) => o !== s && o.character && !o.ghost && !o.hidden).map((o) => o.pose);
         let to = swing.to.get(s) ?? stepAside(swing.id, s.pose, this.closed, others) ?? stepAside(swing.id, s.pose, this.closed);
         if (opened && !swing.to.has(s) && (corner || !to || shutOff(swing.id, to))) to = wayOut(swing.id, s.pose, this.closed, others) ?? wayOut(swing.id, s.pose, this.closed) ?? to;
@@ -1372,7 +1378,7 @@ export class Room {
     const c = this.climb, sebi = this.sebi;
     if (!c?.plush) return;
     const game = this.rainbow;
-    c.plush.tick({ now: this.round.elapsed, closed: this.closed, swinging: this.swinging.map((s) => s.id),
+    c.plush.tick({ now: this.round.elapsed, closed: this.closed, swinging: this.swinging.map((s) => s.id).filter((id) => id !== FRIDGE),
       players: [...this.sessions.values()].filter((s) => s.character && !s.ghost && this.participants.has(s.character))
         .map((s) => ({ character: s.character!, x: s.pose.x, z: s.pose.z, yaw: s.pose.yaw, pitch: s.input?.pitch, looks: !!s.socket && !s.hidden, hidden: !!s.hidden })),
       game: !!game && !game.open, round: !!game && !game.open && game.phase !== 'idle', done: c.done,

@@ -1,6 +1,7 @@
 // M-027: openable furniture, the items in it, and the co-op build spots (design "Fun pass" §6–§7, Task 27).
 // Pure data and geometry, shared by the server (what is where), the pages (what to draw, what USE does) and tests.
 import { ITEMS, NOTEBOOK } from '../constants.ts';
+import { hinges } from './swing.ts';
 import type { ItemsView, UseKind } from '../protocol.ts';
 import { BALCONY, doors, furniture, heaters, inRed, landmarks, mountPoint, onStairs, RED, roomAt, type Point, type Rect, type RoomId } from './apartment.ts';
 import { centreOf, currentLayout, defaultBox, onLayout, pending, placedBox } from './layout.ts';
@@ -41,6 +42,9 @@ export interface Container {
   /** The part of that side with free floor in front (0..1 along it): what is inside shows there (a long counter
    *  has stools and a table in front of its middle). */
   span: [number, number];
+  /** M-100: its leaf hangs at the far end of that side (both leaves with a modelled `front` hang on the right): what is inside
+   *  keeps to the near end, and USE shuts it by the leaf. */
+  flip?: true;
 }
 
 /** M-075: the balcony's stack: its top carton is taped until somebody opens it. */
@@ -49,7 +53,7 @@ export const CARTON = 'balconyBoxes';
  *  USE, the outline and what lies inside keep to it. */
 /** `front`: as modelled; it turns with the piece. */
 const OPENABLE: { id: string; piece?: string; style: Style; low: number; high: number; front?: Point; cut?: Rect }[] = [
-  { id: 'fridge', style: 'doors', low: .9, high: 1.6 },
+  { id: 'fridge', style: 'doors', low: .9, high: 1.6, front: { x: 0, z: 1 } },
   { id: 'kitchenCounter', piece: 'kitchenCounter', style: 'drawer', low: .62, high: .82, cut: { x: 10.135, z: 6.667, w: .6, d: .485 } },
   // Its own front: it stands with more than one side free, and the door swung into it (M-100).
   { id: 'washingMachine', style: 'doors', low: .2, high: .6, front: { x: 0, z: 1 } },
@@ -129,7 +133,7 @@ function fillContainers() {
     const own = entry.front && turned(entry.front, piece.id);
     const front = own && (entry.style === 'box' || spanOf(piece.box, own, room)) ? own : frontOf(piece.box, room);
     const box = cut ? cutOf(piece.id, piece.box, cut) : piece.box;
-    containers.push({ ...entry, box, room, front, span: spanOf(box, front, room) ?? [0, 1] });
+    containers.push({ ...entry, box, room, front, span: spanOf(box, front, room) ?? [0, 1], ...(entry.style === 'doors' && front === own && front.z - front.x > 0 ? { flip: true as const } : {}) });
   }
   // On top of the hall shoe cabinet, at its far end from the fuse box (the cube shelf's top is full of decor: the reed
   // sticks went through it, tester M-027).
@@ -141,8 +145,16 @@ function fillContainers() {
     containers.push({ id: TOOLBOX, style: 'box', box, low: shelf.height, high: shelf.height + .18, room, front, span: [0, 1] });
   }
 }
-fillContainers();
-onLayout(fillContainers);
+/** M-100: the fridge's leaf, for who stands in its way: hinged on the right edge of its front. */
+function hangFridge() {
+  const c = containers.find((it) => it.id === FRIDGE);
+  if (!c) { hinges.delete(FRIDGE); return; }
+  const { front: out, box } = c, along = { x: -out.z, z: out.x }, half = { x: box.w / 2, z: box.d / 2 };
+  hinges.set(FRIDGE, { x: box.x + half.x + (out.x - along.x) * half.x, z: box.z + half.z + (out.z - along.z) * half.z, along, out, length: along.x ? box.w : box.d, max: 110 * Math.PI / 180, tuck: 0 });
+}
+const refill = () => { fillContainers(); hangFridge(); };
+refill();
+onLayout(refill);
 
 export const containerById = (id: string) => containers.find((c) => c.id === id);
 
@@ -167,7 +179,8 @@ export function slotIn(c: Container, index: number, count: number): Point & { y:
   const [a, b] = c.span, length = n.x !== 0 ? c.box.d : c.box.w;
   const half = Math.min((b - a) / 2, .75 / length), mid = (a + b) / 2;
   const t = mid + .06 / length + ((index + 1) / (count + 1)) * (half - .06 / length);
-  const f = frontPoint(c, t);
+  // Beside a leaf: from the middle on, clear of it (a porthole is narrow).
+  const f = frontPoint(c, c.flip ? mid - (.03 + (length < .6 ? .09 : .3) * index / count) / length : t);
   // A hand's breadth in from the front, so it sits in the opening.
   return { x: f.x - n.x * .12, z: f.z - n.z * .12, y: (c.low + c.high) / 2 };
 }
@@ -189,7 +202,7 @@ export function shutPoint(c: Container): Point {
   if (c.piece) return frontPoint(c, .05);
   const [a, b] = c.span, length = c.front.x !== 0 ? c.box.d : c.box.w;
   const mid = (a + b) / 2;
-  return frontPoint(c, Math.max(a, mid - .35 / length));
+  return frontPoint(c, c.flip ? Math.min(b, mid + .35 / length) : Math.max(a, mid - .35 / length));
 }
 
 /** Where items lie loose at the start (on top of a piece, not inside). */
@@ -322,18 +335,21 @@ export function itemTargets(pos: Point, yaw: number, scene: Scene): Target[] {
     if (c.id === PADLOCK && puzzle?.kind === 'lock' && !puzzle.open) { consider('lock', c.id, frontPoint(c)); continue; }
     consider('open', c.id, open ? shutPoint(c) : frontPoint(c), .05, [c.low, c.high]);
   }
+  // M-100: the fridge's leaf sends whoever opens it a step back: what is inside is in reach wherever the fridge itself is.
+  const inReach = (at: Point, within?: string) => Math.hypot(at.x - pos.x, at.z - pos.z) <= ITEMS.pickReach
+    || within === FRIDGE && distanceTo(pos, containerById(FRIDGE)!.box) <= ITEMS.reach;
   for (const thing of view.things) {
     // A full bag takes nothing more: no pick target (USE then shuts the piece).
     if (scene.full || thing.thrown || thing.in && !view.open.includes(thing.in)) continue;
     const spot = { x: thing.x, z: thing.z, w: 0, d: 0 };
-    if (roomAt(thing) !== room || Math.hypot(thing.x - pos.x, thing.z - pos.z) > ITEMS.pickReach || throughWall(pos, spot)) continue;
+    if (roomAt(thing) !== room || !inReach(thing, thing.in) || throughWall(pos, spot)) continue;
     // In front of its furniture: it wins over shutting the doors again.
     consider('pick', String(thing.id), thing, -.1, [thing.y, thing.y + .1]);
   }
   // M-044: a page needs no room in the bag. In a narrow piece it lies on an item's spot: then the item goes first, as if
   // there were no page (with a full bag there is nothing to pick, and the page is free).
   for (const page of view.pages ?? []) {
-    if (!view.open.includes(page.in) || roomAt(page) !== room || Math.hypot(page.x - pos.x, page.z - pos.z) > ITEMS.pickReach
+    if (!view.open.includes(page.in) || roomAt(page) !== room || !inReach(page, page.in)
       || throughWall(pos, { x: page.x, z: page.z, w: 0, d: 0 })) continue;
     const crowded = !scene.full && view.things.some((t) => t.in === page.in && !t.thrown && Math.hypot(t.x - page.x, t.z - page.z) < NOTEBOOK.beside);
     consider('page', String(page.id), page, crowded ? 0 : -.1, [page.y, page.y + .05]);

@@ -8,11 +8,11 @@ import { readLayout } from '../server/layout.ts';
 import { Room } from '../server/room.ts';
 import { HZ, ITEMS } from '../shared/constants.ts';
 import { doors, furniture, rooms, type Point } from '../shared/level/apartment.ts';
-import { allTargets, containerById, containers, frontPoint, slotIn } from '../shared/level/items.ts';
+import { allTargets, containerById, containers, frontPoint, slotIn, shutPoint } from '../shared/level/items.ts';
 import { fitKitchen } from '../shared/level/kitchen.ts';
 import { useLayout } from '../shared/level/layout.ts';
 import { blocked } from '../shared/level/motion.ts';
-import { hinges, openLeaves } from '../shared/level/swing.ts';
+import { hinges, inSweep, openLeaves } from '../shared/level/swing.ts';
 import { rig } from '../shared/props.ts';
 import { createTurning } from '../shared/players/turning.ts';
 import { itemHints } from '../shared/strings.ro.ts';
@@ -119,7 +119,7 @@ test('whoever opens the fridge from the threshold steps into the kitchen; a play
     assert.ok(t.inside.items.open.has('fridge'), `${at.x} ${at.z}`);
     const { pose } = t.session('alex');
     assert.ok(pose.x > 8.485 && !blocked(pose, t.inside.closed), `stands ${JSON.stringify(pose)}`);
-    assert.ok(Math.hypot(pose.x - at.x, pose.z - at.z) < .8, `out of the leaf's way, no further:  ${JSON.stringify(at)} ${JSON.stringify(pose)}`);
+    assert.ok(Math.hypot(pose.x - at.x, pose.z - at.z) < .95, `out of both leaves' way, no further:  ${JSON.stringify(at)} ${JSON.stringify(pose)}`);
   }
   const t = start();
   t.put('rada', IN_DOOR);
@@ -166,48 +166,59 @@ test('the body turns to the door and back, no further than it has to', () => {
   assert.equal(turn, 0);
 });
 
-/** A leaf as loaded: enamel, and the grip on the edge at `side` (+1: south). */
-function kitchen(side: number) {
-  const root = new THREE.Group(), mesh = (name: string, material: string, w: number, h: number, d: number, x: number, y: number, z: number) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ name: material }));
-    m.name = name; m.position.set(x, y, z);
-    return m;
-  };
-  root.add(mesh('shell__kitchen__switch', 'switch_plate', .012, .08, .08, 8.49, 1.2, 5.656), mesh('shell__kitchen__switch_rocker', 'switch_rocker', .006, .044, .044, 8.5, 1.2, 5.656));
-  for (const part of ['fridge', 'freezer']) {
-    const leaf = new THREE.Group();
-    leaf.name = `kitchen__fridge__open_door_${part}`;
-    leaf.position.set(9.177, 1.19, 5.182);
-    leaf.userData = { open_kind: 'hinge', open_axis: 'z', open_max: 110 * side };
-    leaf.add(mesh('', 'kit_white_enamel', .05, 1.1, .718, 0, 0, 0), mesh('', 'andrei_white_plastic_gloss', .04, .3, .025, .02, 0, .34 * side));
-    root.add(leaf);
+test('the switch of the loaded kitchen goes to its place, once', () => {
+  const root = new THREE.Group(), at = rooms.find((r) => r.id === 'kitchen')!.switch;
+  for (const [name, w] of [['shell__kitchen__switch', .08], ['shell__kitchen__switch_rocker', .044]] as const) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(.012, w, w), new THREE.MeshBasicMaterial());
+    m.name = name; m.position.set(8.49, 1.2, 5.656); root.add(m);
   }
   root.updateMatrixWorld(true);
-  return root;
-}
-test('the loaded kitchen: switch at its place, grips to the far edge and the hinge to the door\'s side; a model that has it already stays', () => {
-  const root = kitchen(1), at = rooms.find((r) => r.id === 'kitchen')!.switch;
-  const grip = (r: THREE.Object3D) => r.getObjectByName('kitchen__fridge__open_door_fridge')!.children[1].position.z;
   for (let i = 0; i < 2; i++) {
     fitKitchen(root);
     for (const name of ['shell__kitchen__switch', 'shell__kitchen__switch_rocker']) assert.ok(Math.abs(root.getObjectByName(name)!.position.z - at.z) < .001);
-    assert.ok(Math.abs(grip(root) + .34) < 1e-6);
-    assert.equal(root.getObjectByName('kitchen__fridge__open_door_freezer')!.userData.open_max, -110);
   }
-  const done = kitchen(-1);
-  fitKitchen(done);
-  assert.ok(Math.abs(grip(done) + .34) < 1e-6);
-  assert.equal(done.getObjectByName('kitchen__fridge__open_door_fridge')!.userData.open_max, -110);
 });
 
-test('the open fridge stays in the kitchen and clear of the door\'s own leaf', () => {
-  const { box } = furniture.find((f) => f.id === 'fridge')!, wide = .72, hinge = { x: box.x + box.w - .05, z: box.z + box.d - .02 };
-  // The shut leaf points north from its hinge; it turns out into the room.
+test('the model\'s fridge opens towards the kitchen door, hinged on the table\'s edge; the porthole is hinged on its right', () => {
+  const root = flat(), { box } = furniture.find((f) => f.id === 'fridge')!;
+  // East of the hall's wall the game stands .485 m further east than the model.
+  const bounds = (o: THREE.Object3D) => new THREE.Box3().setFromObject(o), leaf = root.getObjectByName('kitchen__fridge__open_door_fridge')!;
+  fitKitchen(root);
+  const once = bounds(leaf);
+  fitKitchen(root);
+  assert.ok(once.equals(bounds(leaf)), 'turned once');
+  const size = once.getSize(new THREE.Vector3());
+  assert.ok(size.z < .08 && size.x > .65, 'it faces south');
+  assert.ok(Math.abs(once.max.z - box.z - box.d) < .02, `flush with its floor ${once.max.z}`);
+  const body = bounds(root.getObjectByName('kitchen__fridge')!);
+  assert.ok(body.min.x + .485 > 8.485 && body.min.z > 4.78, `out of the walls ${body.min.x + .485} ${body.min.z}`);
+  assert.ok(body.max.x + .485 < box.x + box.w + .04);
+  const c = containerById('fridge')!;
+  assert.deepEqual(c.front, { x: 0, z: 1 });
+  const edge = (node: THREE.Object3D, front: Point) => { const part = rig(node, new THREE.Vector3(front.x, 0, front.z), (g) => g)!; return part.pivot.getWorldPosition(new THREE.Vector3()); };
+  assert.ok(Math.abs(edge(leaf, c.front).x - once.max.x) < .02, 'the hinge is by the table');
+  assert.ok(Math.abs(hinges.get('fridge')!.x - once.max.x - .485) < .05 && Math.abs(hinges.get('fridge')!.z - once.max.z) < .05, 'the same for whoever stands in its way');
+  // Its porthole faces west: right is south.
+  const porthole = root.getObjectByName('hall__washingMachine__open_door')!, was = bounds(porthole);
+  assert.ok(Math.abs(edge(porthole, { x: -1, z: 0 }).z - was.max.z) < .02, 'hinged on the right');
+});
+
+test('the open fridge stays in the kitchen, clear of the counter, and nobody stands in its leaf', () => {
+  const h = hinges.get('fridge')!;
   for (let a = 0; a <= 110; a += 5) {
-    const r = a * Math.PI / 180, tip = { x: hinge.x + wide * Math.sin(r), z: hinge.z - wide * Math.cos(r) };
-    assert.ok(tip.z > 4.75, 'not through the wall to the living room');
-    const h = hinges.get('kitchen')!;
-    assert.ok(tip.z < h.z + .1 || tip.x > h.x + h.length, 'nor across the doorway');
+    const r = a * Math.PI / 180, tip = { x: h.x + h.length * (h.along.x * Math.cos(r) + h.out.x * Math.sin(r)), z: h.z + h.length * (h.along.z * Math.cos(r) + h.out.z * Math.sin(r)) };
+    assert.ok(tip.x > 8.48 && tip.z > 5.5 && tip.z < 6.6, `${a}: ${tip.x} ${tip.z}`);
+  }
+  for (let x = 8.7; x < 9.9; x += .1) for (let z = 5.8; z < 6.5; z += .1) {
+    if (blocked({ x, z }, ['kitchen'])) continue;
+    const t = start();
+    t.inside.closed.push('kitchen');
+    t.put('rada', { x: 11.6, z: 6.3 }); t.put('alex', { x, z });
+    t.run(1);
+    t.inside.items.open.add('fridge');
+    t.run(HZ);
+    const { pose } = t.session('alex');
+    assert.ok(!inSweep('fridge', pose, .1) && !blocked(pose, ['kitchen']), `${x.toFixed(1)} ${z.toFixed(1)} -> ${pose.x.toFixed(2)} ${pose.z.toFixed(2)}`);
   }
 });
 
@@ -283,7 +294,10 @@ test('every door, flap and drawer of the furniture opens out into the room, the 
     assert.deepEqual(washer.front, { x: -1, z: 0 }, 'it stands turned: its porthole faces west');
     const at = frontPoint(washer), stand = { x: at.x - .5, z: at.z };
     assert.ok(!blocked(stand, []) && allTargets(stand, facing(stand, at), { items: { open: [], things: [], builds: [], tv: { living: false } } }).some((t) => t.kind === 'open' && t.id === washer.id));
+    // What lies in the machine hangs clear of its leaf, on the other side.
+    for (const n of [1, 2]) for (let i = 0; i < n; i++) assert.ok(slotIn(washer, i, n).z < washer.box.z + washer.box.d / 2, 'away from the hinge');
     const root = flat();
+    fitKitchen(root);
     let seen = 0;
     for (const c of containers) {
       const front = new THREE.Vector3(c.front.x, 0, c.front.z), nodes: THREE.Object3D[] = [];
@@ -301,4 +315,33 @@ test('every door, flap and drawer of the furniture opens out into the room, the 
     }
     assert.ok(seen > 30, String(seen));
   } finally { useLayout(undefined); }
+});
+
+test('opened from anywhere, the next USE takes what is in the fridge, from where its leaf sent them', () => {
+  let spots = 0, straight = 0;
+  for (let x = 8.6; x < 10.4; x += .15) for (let z = 5.6; z < 6.6; z += .15) {
+    if (blocked({ x, z }, ['kitchen'])) continue;
+    const t = start(), c = containerById('fridge')!, me = t.session('alex');
+    t.inside.closed.push('kitchen');
+    t.put('alex', { x, z });
+    const targets = (yaw: number, open: string[]) => allTargets(me.pose, yaw, { closed: t.inside.closed, items: { open, things: [{ id: 1, kind: 'ceai', in: 'fridge', ...slotIn(c, 0, 1) }], builds: [], tv: { living: false } } });
+    if (targets(me.pose.yaw, [])[0]?.id !== 'fridge') continue;
+    t.press(); t.run(HZ / 2);
+    assert.ok(t.inside.items.open.has('fridge'));
+    spots++;
+    if (targets(me.pose.yaw, ['fridge'])[0]?.kind === 'pick') straight++;
+    const item = slotIn(c, 0, 1);
+    assert.equal(targets(facing(me.pose, item), ['fridge'])[0]?.kind, 'pick', `${x.toFixed(2)} ${z.toFixed(2)}`);
+    assert.equal(targets(facing(me.pose, shutPoint(c)), ['fridge']).some((it) => it.kind === 'open'), true, 'and it can be shut');
+  }
+  assert.ok(spots > 20 && straight / spots > .85, `without turning: ${straight} of ${spots}`);
+});
+
+test('a fridge left open by the last round moves nobody in the next', () => {
+  const t = start();
+  t.inside.closed.push('kitchen'); t.inside.items.open.add('fridge'); t.run(5);
+  t.room.start();
+  t.put('alex', { x: 9, z: 5.95 });
+  t.run(HZ);
+  assert.ok(Math.abs(t.session('alex').pose.z - 5.95) < .01);
 });

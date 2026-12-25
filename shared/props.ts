@@ -219,11 +219,12 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
     }
     let moving: THREE.Object3D;
     if (c.style === 'doors') {
-      // One leaf, hinged at its left edge.
+      // One leaf, hinged at its left edge (M-100: at the right one where the model's is).
       const hinge = new THREE.Group();
-      hinge.position.set(-width / 2, 0, .01);
+      const side = c.flip ? -1 : 1;
+      hinge.position.set(-side * width / 2, 0, .01);
       const leaf = new THREE.Mesh(geo(new THREE.BoxGeometry(width, height, .02)), c.id === 'fridge' || c.id === 'washingMachine' ? white : wood);
-      leaf.position.set(width / 2, height / 2, 0);
+      leaf.position.set(side * width / 2, height / 2, 0);
       hinge.add(leaf);
       moving = hinge;
     } else if (c.style === 'drawer') {
@@ -463,7 +464,7 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
       o.hole.visible = o.t > 0;
       if (o.hole.userData.rim) (o.hole.userData.rim as THREE.Object3D).visible = o.t > 0;
       // Swung well back, so the leaf does not cover the view of the inside (tester M-027).
-      if (o.c.style === 'doors') o.moving.rotation.y = -k * 2.25;
+      if (o.c.style === 'doors') o.moving.rotation.y = (o.c.flip ? k : -k) * 2.25;
       else if (o.c.style === 'drawer') o.moving.position.z = k * (o.travel ?? .32);
       else o.moving.rotation.x = -k * 1.9;
     }
@@ -649,7 +650,8 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
           const width = Math.max(size.x, size.z) * .92, height = size.y * .9;
           o.hole.geometry = geo(new THREE.BoxGeometry(width, height, .05));
           o.hole.material = fridgeLight;
-          o.hole.position.set(0, (door.min.y + door.max.y) / 2 - c.low, -.02);
+          o.root.updateMatrixWorld(true);
+          o.hole.position.set(o.root.worldToLocal(door.getCenter(new THREE.Vector3())).x, (door.min.y + door.max.y) / 2 - c.low, -.02);
           for (const shelf of o.hole.children) shelf.position.z = .026;
           (o.hole.children[0] as THREE.Mesh).position.y = .18 + c.low - (door.min.y + door.max.y) / 2 - .04;
           (o.hole.children[1] as THREE.Mesh).position.y = .48 + c.low - (door.min.y + door.max.y) / 2 - .04;

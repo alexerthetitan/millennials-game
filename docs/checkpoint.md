@@ -1,7 +1,7 @@
-# Run (2026-12-25): M-100 kitchen switch, fridge and door, drawers · DONE, joined into main
+# Run (2026-12-25): M-100 kitchen switch, fridge and door, drawers · DONE, not joined into main
 Branch card/m-100 (logs/.wt/m-100), main 7f445ea (M-104) joined. Not pushed. Choices: docs/DECISIONS.md, M-100.
 - Built: shared/level/kitchen.ts, shared/drawer.ts, shared/players/turning.ts, `fridgeAndDoor()` in server/room.ts, `piece`/`cut` in shared/level/items.ts. Tests: tests/m100-kitchen.test.ts.
-- Report: vault Codex/Reports/M-100 - report.md. Real pages again: `logs/m100/run.sh NAME shots 540`. Nothing to resume.
+- Report: vault Codex/Reports/M-100 - report.md. Real pages again: `logs/m100/run.sh NAME shots 540`. Left: Xer looks at the new clip, then joining into main.
 
 # Run (2026-12-25): M-104 quest path, lives, no anomaly hints · DONE, joined into main
 Branch card/m-104 (logs/.wt/m-104), base main 5a94d52. Not pushed. What is where: docs/cards/M-104.md. Choices: docs/DECISIONS.md, M-104.
