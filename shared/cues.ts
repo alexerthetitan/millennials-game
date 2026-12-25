@@ -246,7 +246,7 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   if (jail?.bang !== undefined && jail.bang !== old55?.bang) add('doorShove', Math.max(personal ? .12 : .4, near(ear, door, 13)), boxed ? undefined : from(door));
   if (personal && ear && jail?.shut && sebi?.state === 'Watch' && was && Math.hypot(sebi.x - door.x, sebi.z - door.z) < .8 && Math.hypot(sebi.x - was.x, sebi.z - was.z) < .01
     && every(Math.round(2.3 * HZ))) add('doorBreath', near(ear, sebi, 4) * .9, from(sebi));
-  if (sebi?.state === 'Flee' && was?.state !== 'Flee') add('sebiScreech', (now.noScares ? .35 : 1) * Math.max(.3, near(ear, sebi, 16)), now.noScares ? { x: sebi.x, z: sebi.z, dull: true } : from(sebi));
+  if (sebi?.state === 'Flee' && was?.state !== 'Flee') add('sebiGrowl', (now.noScares ? .35 : 1) * Math.max(.3, near(ear, sebi, 16)), now.noScares ? { x: sebi.x, z: sebi.z, dull: true } : from(sebi));
   if (personal && mine?.blind && !before.players.find((p) => p.character === me)?.blind) add('torchDies', .9);
   // M-054: shut in, he bangs on the door: every screen hears it, near ones louder.
   if (sebi?.bang && sebi.bang !== was?.bang) add('doorBang', Math.max(SHUT.least, near(ear, sebi, SHUT.range)));

@@ -168,6 +168,9 @@
 .monitor .tv-inset.zoom figcaption { background: #000c; color: #ff4b55 }
 @keyframes inset-in { from { opacity: 0; transform: translateY(8%) scale(.92) } }
 @keyframes inset-zoom { from { transform: scale(.34); opacity: .4 } }
+/* M-119: the end of Proprietara's evening is a scene: nothing of the cameras is on it. */
+.monitor.horror.film #feeds { filter: brightness(1.55) contrast(1.06) }
+.monitor.film :is(.tv-inset, .tv-omen, .tv-floor, .announce, .exit) { display: none }
 @media (prefers-reduced-motion: reduce) { .monitor .tv-inset.red, .monitor .tv-inset.zoom { animation: none } }
 
 /* M-032: the floor the group just reached. */
