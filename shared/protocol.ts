@@ -556,7 +556,8 @@ export interface SebiSnapshot extends Intent {
   /** `soft`: played quieter (the horror act's hunt warning). */
   /** `from`: M-029's fake voice, said from another room than his (the voice plays there; the TV shows where he is). */
   /** `horror`: heard in its possessed take (M-057: settled when he starts it, so the flip to 16 °C does not change it). */
-  say?: { id: string; n: number; tick: number; horror?: boolean; soft?: boolean; from?: { x: number; z: number } };
+  /** `cut`: M-118: he breaks off after this many seconds. */
+  say?: { id: string; n: number; tick: number; cut?: number; horror?: boolean; soft?: boolean; from?: { x: number; z: number } };
   /** The lure he is walking to or fixing. */
   lure?: { kind: LureKind; id: string };
   /** Seconds left of the gas bill: the safe window the TV announces. */

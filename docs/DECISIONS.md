@@ -9,6 +9,8 @@
 - The contracts lie in the TV unit that floor 2 has them open anyway (`SEARCHED`): 1984, 1997 and 2011 with drawn faces scratched out, 2026 with this round's players (`Snapshot.participants`, now sent during the climb too), not scratched.
 - The thermostat of floor 3 is across from the padlock, where the bloody hands already reached. Its hammer marks are pale plaster: dark holes with cracks looked like spiders beside the real roaches.
 - No text about any of it, and nothing can be done with it.
+- Sebi in act 2 (server/dread.ts): 1.5 times his walk to an open radiator (closing it takes as long as before), a look at the red door after it and in passing (at most every 25 s), and six recorded jokes that stop in a pause of the recording (`BROKEN`), followed by a look. No new voice lines. Only when he is free to look: in a hunt, or at the front door with Proprietara, the same lines stay whole.
+- A joke he breaks off by the window takes the place of his look into a hiding spot at that stop.
 
 ## M-113 (2026-12-25): darker for players from 16 °C on, so that the torch matters
 - Xer picked B, the middle of three steps. The numbers are `EYES_NIGHT` in shared/level/look.ts, one for each light that is there without the torch.

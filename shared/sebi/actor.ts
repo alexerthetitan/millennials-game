@@ -137,7 +137,7 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
           // little behind and `late` counts from the older snapshot of the pair).
           const sound = early?.id === say.id && now - early.at < 1500 ? early : undefined;
           rig.say(say.id, say.horror ? 'horror' : 'normal', sound ? sound.at : now - 120 - late * 1000,
-            sound?.seconds ?? lineSeconds(say.id, !!say.horror) ?? 2.2);
+            sound?.seconds ?? say.cut ?? lineSeconds(say.id, !!say.horror) ?? 2.2);
           if (import.meta.env?.DEV) (globalThis as { __sebiTimed?: string[] }).__sebiTimed = [
             ...(globalThis as { __sebiTimed?: string[] }).__sebiTimed ?? [], `${say.id}:${sound ? 'sound' : 'guess'}`];
         }

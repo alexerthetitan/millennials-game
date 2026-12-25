@@ -1,7 +1,7 @@
-# Run (2026-12-25): M-118 the story pieces · FOUR OF FIVE DONE, not joined into main
-Branch card/m-118 (logs/.wt/m-118), main b2d08f8 joined. Not pushed. What is where: docs/cards/M-118.md. Choices: docs/DECISIONS.md, M-118. Vault: Handoff/Task 118.
+# Run (2026-12-25): M-118 the story pieces · ALL FIVE DONE, not joined into main
+Branch card/m-118 (logs/.wt/m-118), main 91d32c8 joined. Not pushed. What is where: docs/cards/M-118.md. Choices: docs/DECISIONS.md, M-118. Vault: Handoff/Task 118.
 - Seen on real pages (laptop and TV): `logs/m118/run.sh look2.ts`, pictures in logs/m118/shots. Not done: a phone page, the knock by ear.
-- WAITS: Xer's word on the pictures, then the coordinator's turn for the merge. Piece 5 (Sebi in act 2) starts once M-108 is in main.
+- WAITS: Xer's word on the pictures, then the coordinator's turn for the merge. Sebi in act 2: `logs/m118/run.sh sebi.ts`.
 
 # Run (2026-12-25): M-108 Sebi comes in visits · DONE, joined into main
 Branch card/m-108 (logs/.wt/m-108), main b2d08f8 joined. Not pushed. Card: vault Handoff/Task 108 - Sebi comes in visits.md. Choices: docs/DECISIONS.md, M-108.

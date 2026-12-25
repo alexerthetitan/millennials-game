@@ -524,6 +524,11 @@ export const playerVoice: Record<string, string> = {
   'D18a-R': 'Nu mișca.',
   'D18b-A': 'Nu mișc. Tremur, coaie.',
 };
+/** M-118: as much of a line as is heard when he breaks it off (BROKEN in shared/voice-lines.ts). */
+export const voiceCut: Record<string, string> = {
+  D1: 'Unu, doi... gazul, curentul...', D4: 'Dacă scot frigiderul din priză noaptea...', D5: 'Paisprezece grade. Perfect...',
+  D6: 'Un bec. Un singur bec...', L04: 'Hai că deschid puțin geamul, să se aerisească...', L06: 'Lasă mă, că vă organizez eu totul. Voi doar îmi dați banii la sfârșit...',
+};
 /** Sebi's voice lines as subtitles, by the id in the voice manifest (Art/Audio/Sebi/manifest.json). */
 export const voice: Record<string, string> = {
   L01: 'Băi! Cine a dat drumul la căldură?! Puneți-vă un pulover... nu suntem la Hidroelectrica!',
