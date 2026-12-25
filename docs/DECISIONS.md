@@ -1155,3 +1155,9 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - The separate speaker button is gone from every screen, films included: a phone has its own volume buttons. M still works on a laptop.
 - Sound still unlocks on the first tap anywhere (shared/sound.ts); the old button had no part in it.
 - The join form, before a room is joined, has no switch: the menu button appears once joined.
+
+## M-125 (2026-12-25): Marică's PC, a retro game and one scare (trial)
+- **The flat in the game is read from `level/apartment.ts`** and the layout file, never drawn by hand.
+- **One stick, no button, no words**: a radiator opens by standing at it, walking into a bed hides under it.
+- **The tune does not change when the figure appears**: nothing announces it (M-116). The only loud thing is the glass.
+- **Nobody at the PC after 16 °C (proposal)**: it waits 45 s for somebody to sit down, then the same moment comes on every screen with the figure behind whoever is furthest from the others. Not during a chase and not with somebody in the red room.
