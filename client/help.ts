@@ -1,9 +1,10 @@
 import { NOTEBOOK } from '../shared/constants.ts';
 import { help } from '../shared/strings.ro.ts';
 import { sheet as leaf } from './page.ts';
+import { soundSwitch } from './soundbutton.ts';
 
-/** M-030 step 4: the menu sheet with three tabs (how to play, controls, leave the room). The phone opens it from a "?"
- *  button top left, a laptop with Esc, the lobby from its own "?". The game keeps running while it is open. */
+/** M-030 step 4: the menu sheet with three tabs (how to play, controls, leave the room). The phone opens it from a burger
+ *  button top left (M-122), a laptop with Esc, the lobby from its own. The game keeps running while it is open. */
 export type Tab = 'how' | 'controls' | 'pages' | 'leave';
 
 /** M-044: the notebook pages this phone may read again (the server's list; empty: no such tab). */
@@ -47,6 +48,7 @@ export function helpSheet(parent: HTMLElement, { desktop, inRound, onQuit, onClo
     <section data-tab="leave"><p>${inRound ? help.leaveRound : help.leaveLobby}</p>
       <div class="help-leave"><button class="help-quit">${help.confirm}</button><button class="help-stay">${help.stay}</button></div></section>
     <small>${help.running}</small></div>`;
+  el.querySelector('.help-close')!.before(soundSwitch());
   if (extra) el.querySelector('section[data-tab="controls"]')!.append(extra);
   parent.append(el);
   let tab: Tab = 'how', drawn = '';
@@ -82,11 +84,11 @@ export function helpSheet(parent: HTMLElement, { desktop, inRound, onQuit, onClo
   return sheet;
 }
 
-/** The round "?" button (phones; a laptop has Esc). */
+/** The round burger button (M-122; phones: a laptop has Esc). */
 export function helpButton(onClick: () => void) {
   const button = document.createElement('button');
   button.className = 'help-button';
-  button.textContent = help.button;
+  button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg>';
   button.setAttribute('aria-label', help.open);
   button.addEventListener('pointerdown', (e) => e.stopPropagation());
   button.onclick = onClick;

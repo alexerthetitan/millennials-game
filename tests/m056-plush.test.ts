@@ -8,19 +8,19 @@ import { interest } from '../host/focus.ts';
 import { onHisWay, type Plushes } from '../server/plush.ts';
 import type { Sebi } from '../server/sebi.ts';
 import type { ThermalRound } from '../server/thermal.ts';
-import type { Rainbow } from '../server/puzzles.ts';
+import type { Lamp } from '../server/puzzles.ts';
 import { ACTS, HZ, PLUSH } from '../shared/constants.ts';
 import { doors, FRONT_OPEN, landmarks, onStairs, roomAt, stairPoints, type Point } from '../shared/level/apartment.ts';
 import { useLayout } from '../shared/level/layout.ts';
 import { hideSpots, spotRoom, standSpot } from '../shared/level/motion.ts';
 import { redPoints } from '../shared/level/red.ts';
 import { containerById } from '../shared/level/items.ts';
-import { darkRooms, FAREWELL, freeWidth, inPicture, mayStand, PLUSH_PLACES, SEBI_HALL, SEBI_ROOM, seatOf } from '../shared/level/plush.ts';
+import { darkRooms, FAREWELL, freeWidth, inPicture, mayStand, PLUSH_PLACES, SEBI_HALL, seatOf } from '../shared/level/plush.ts';
 import type { Intent, PlushAnimal, Snapshot } from '../shared/protocol.ts';
 import { createGaze } from '../shared/plush/gaze.ts';
-import { createSteps } from '../shared/plush/steps.ts';
 import { timeline } from '../shared/interpolation.ts';
 import { stanceOf } from '../shared/plush/model.ts';
+import { createSteps } from '../shared/plush/steps.ts';
 
 useLayout(JSON.parse(readFileSync(new URL('../public/levels/apartment-layout.json', import.meta.url), 'utf8')));
 
@@ -32,7 +32,7 @@ const seeded = (seed: number) => () => (seed = seed * 16807 % 2147483647) / 2147
 const apart = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
 const facing = (from: Point, to: Point) => Math.atan2(-(to.x - from.x), -(to.z - from.z));
 
-/** On floor 1. `open`: the colours are over, the bathroom is open. Sebi stays away until he is called. */
+/** On floor 1. `open`: the handle is on, the bathroom is open. Sebi stays away until he is called. */
 function setup(characters = ['alex', 'rada'], open = true, seed = 7) {
   const room = new Room('PLUS');
   const tokens = characters.map((c, i) => { const joined = room.join('p' + i, 'PLUS'); room.pick('p' + i, c); return joined.ok ? joined.token : ''; });
@@ -62,7 +62,7 @@ function setup(characters = ['alex', 'rada'], open = true, seed = 7) {
   const until = (done: () => boolean, most: number) => { let n = 0; while (!done() && n < most * HZ) { tick(); n++; } assert.ok(done(), `not within ${most} s`); return n / HZ; };
   characters.forEach((c, i) => place(c, { x: 7.7 + i * .2, z: 7 - i * .4 }, Math.PI));
   run(1.2);
-  if (open) { (inside.climb!.puzzle as Rainbow).open = true; tick(); }
+  if (open) { (inside.climb!.puzzle as Lamp).open = true; tick(); }
   return { room, inside, tokens, session, place, tick, run, at, animals, until, push, plush, characters };
 }
 const still = (a: PlushAnimal, b: PlushAnimal) => a.x === b.x && a.z === b.z && a.yaw === b.yaw && a.turn === b.turn && a.nod === b.nod && a.step === b.step && a.pose === b.pose;
@@ -79,7 +79,7 @@ test('every place by hand is on free floor and leaves 0.7 m in its doorway, two 
   for (const id of ['living', 'kitchen', 'sebi', 'gaming']) assert.ok(PLUSH_PLACES.some((p) => p.door === id), id);
 });
 
-test('on arrival all four sit on the sofa, still, eyes ahead, whoever walks about; it does not begin by itself while the colours are played', () => {
+test('on arrival all four sit on the sofa, still, eyes ahead, whoever walks about; it does not begin by itself while the lamp is not red', () => {
   const t = setup(['alex', 'rada'], false);
   const first = t.animals();
   assert.equal(sitting(first), 4);
@@ -132,23 +132,6 @@ test('nobody leaves the sofa while a living player looks at it, nor appears wher
   assert.equal(t.at().stairs!.plush!.cut?.tick === undefined || t.at().tick - t.at().stairs!.plush!.cut!.tick < PLUSH.darkTicks, true);
 });
 
-test('while the colours are played the rabbit waits for the end of a round and then stands on the room\'s side; nobody is ever in the hall', () => {
-  const t = setup(['alex', 'rada'], false), game = t.inside.climb!.puzzle as Rainbow;
-  t.until(() => game.phase === 'show', 20);
-  t.place('alex', { x: 2.2, z: 3.3 }, Math.PI / 2);
-  while (game.phase !== 'idle') { t.tick(); assert.equal(sitting(t.animals()), 4, game.phase); }
-  t.until(() => { if (game.phase !== 'idle') assert.equal(sitting(t.animals()), 4); return sitting(t.animals()) === 3 || game.open; }, 60);
-  // The pause between two rounds is shorter than the TV's cut: with everybody quick it comes when the colours are over.
-  assert.ok(game.open || apart(t.animals()[0], SEBI_ROOM) < .01);
-  const u = setup(['alex', 'rada'], false), still_ = u.inside.climb!.puzzle as Rainbow;
-  (still_ as unknown as { entered: number }).entered = 1e9;
-  u.place('alex', { x: 2.2, z: 3.3 }, Math.PI / 2);
-  u.until(() => sitting(u.animals()) === 3, 5);
-  assert.ok(apart(u.animals()[0], SEBI_ROOM) < .01);
-  u.run(120, () => { u.session('alex').pose.yaw += .02; assert.ok(!still_.open); for (const a of u.animals()) assert.notEqual(roomAt(a), 'hall'); });
-  assert.equal(sitting(u.animals()), 0);
-});
-
 for (const spot of ['sebiBed', 'builtInWardrobe']) {
   test(`not during a warning or a sweep: with somebody in ${spot} the rabbit comes when he has left`, () => {
     const t = setup(['alex', 'rada'], false);
@@ -163,9 +146,6 @@ for (const spot of ['sebiBed', 'builtInWardrobe']) {
     t.until(() => { assert.equal(sitting(t.animals()), 4); return !t.at().sebi!.sweep; }, 90);
     t.inside.sebi.coming = 1e6;
     t.until(() => sitting(t.animals()) === 3, 5);
-    const rabbit = t.animals()[0];
-    assert.notEqual(roomAt(rabbit), 'hall', 'the colours are still played');
-    if (spot === 'sebiBed') assert.ok(apart(rabbit, SEBI_ROOM) < .01);
   });
 }
 
@@ -250,13 +230,13 @@ test('everybody out and the way up open: all four stand in the front doorway, no
 });
 
 /** Bots that turn at random and walk where the way is free. Every rule, every tick. */
-function stroll(characters: string[], minutes: number, seed: number, game: boolean) {
-  const random = seeded(seed), t = setup(characters, !game, seed);
-  if (game) (t.inside.climb!.puzzle as unknown as { entered: number }).entered = 1e9;
+function stroll(characters: string[], minutes: number, seed: number, red: boolean) {
+  const random = seeded(seed), t = setup(characters, !red, seed);
   const to = new Map<string, { yaw: number; until: number; go: boolean }>();
   let last = t.at(), walked = 0, seenTicks = 0, close = Infinity;
   const rested = new Map<number, string>();
   for (let n = 0; n < minutes * 60 * HZ; n++) {
+    if (red) (t.inside.climb!.puzzle as Lamp).colour = 'red';
     for (const c of characters) {
       const s = t.session(c);
       let plan = to.get(c);
@@ -281,12 +261,11 @@ function stroll(characters: string[], minutes: number, seed: number, game: boole
       if (!same && animal.pose === 'walk') {
         walked++;
         const step = apart(animal, a[i]);
-        assert.ok(step <= PLUSH.speed / HZ + .003, `tick ${n}: a step of ${step}`);
+        assert.ok(step <= PLUSH.speed * (red ? PLUSH.red : 1) / HZ + .003, `tick ${n}: a step of ${step}`);
         for (const p of now.players) if (!p.ghost && step > 0 && apart(p, animal) < apart(p, a[i]) - 1e-3) { const d = apart(p, animal); if (d < PLUSH.near.at(-1)! - .002) assert.fail(`tick ${n}: walked to ${d.toFixed(2)} m`); close = Math.min(close, d); }
       }
       const crowd = characters.length > 1 ? PLUSH.crowd : PLUSH.crowdSolo;
       if (!same && animal.pose === 'walk' && a[i].pose === 'walk') for (const p of now.players) if (!p.ghost && apart(p, a[i]) >= crowd + .1 && apart(p, animal) < crowd) assert.ok(b.filter((o) => o.pose !== 'sit' && apart(o, p) < crowd).length <= 2, `tick ${n}: three round one player`);
-      if (game) assert.notEqual(roomAt(animal), 'hall', `tick ${n}: on the squares`);
       if (same && animal.pose !== 'walk') {
         const key = `${animal.x},${animal.z},${animal.pose}`;
         if (rested.get(i) !== key) { rested.set(i, key); resting.push({ animal, closed: now.closed }); }
@@ -306,7 +285,7 @@ const resting: { animal: PlushAnimal; closed: string[] }[] = [];
 const MINUTES = Number(process.env.SIM_MINUTES ?? 16);
 /** SIM_PART=2/6: only every sixth round, from the third on, to run the parts side by side. */
 const [PART, PARTS] = (process.env.SIM_PART ?? '0/1').split('/').map(Number);
-test(`${MINUTES} simulated minutes with 1 to 4 bots that turn at random: no step in view, none too close, none on the squares`, () => {
+test(`${MINUTES} simulated minutes with 1 to 4 bots that turn at random: no step in view, none too close, in the red light too`, () => {
   const all = ['alex', 'rada', 'marica', 'klax'], sum = { walked: 0, seenTicks: 0, close: Infinity };
   const each = 2, rounds = Math.max(8, Math.round(MINUTES / each));
   for (let k = PART; k < rounds; k += PARTS) {
@@ -361,20 +340,19 @@ test('a phone 250 ms behind: fifty fast looks back, and nothing in its picture e
   assert.ok(held > 0, 'and news was held back');
 });
 
-test('the fabric steps: behind you, on the nearest phone, once in 20 s, gone when you turn', () => {
-  let started = 0, stopped = 0;
-  const t = setup(['alex', 'rada']), shot = t.at(), steps = createSteps(() => { started++; return () => { stopped++; }; });
-  const eye = { ...landmarks.patrol.gaming, yaw: 0 }, walker = { x: eye.x, z: eye.z + 1.5, yaw: 0, pose: 'walk' as const, turn: 0, nod: 0, step: 0 };
-  const state = (away: Point): Snapshot => ({ ...shot, players: shot.players.map((p) => p.character === 'rada' ? { ...p, ...away } : { ...p, ...eye }), stairs: { ...shot.stairs!, plush: { animals: [walker] } } });
-  const alone = state(landmarks.patrol.sebi);
-  steps(state({ x: walker.x, z: walker.z + .5 }), 'alex', eye, 0); assert.equal(started, 0, 'the other one is nearer');
-  steps(alone, 'alex', { ...eye, yaw: Math.PI }, 0); assert.equal(started, 0, 'in view');
-  steps(alone, 'alex', undefined, 0); assert.equal(started, 0, 'a ghost, or hidden');
-  steps(alone, 'alex', eye, 100); assert.equal(started, 1);
-  steps(alone, 'alex', { ...eye, yaw: .2 }, 200); assert.equal(stopped, 0);
-  steps(alone, 'alex', { ...eye, yaw: .4 }, 300); assert.equal(stopped, 1);
-  steps(alone, 'alex', eye, 19_000); assert.equal(started, 1);
-  steps(alone, 'alex', eye, 20_200); assert.equal(started, 2);
+test('the cloth feet: closer is louder and quicker, close by they stop dead; not in view, not for a ghost', () => {
+  let stops = 0, now = 0, dead = 0;
+  const heard: number[] = [], t = setup(['alex']), shot = t.at(), eye = { x: 7.95, z: 9.5, yaw: Math.PI };
+  const steps = createSteps((_, volume) => { heard.push(volume); return () => { stops++; }; }, () => { dead++; });
+  const state = (far: number) => ({ ...shot, stairs: { ...shot.stairs!, plush: { animals: [{ x: 7.95, z: 9.5 - far, yaw: 0, pose: 'walk' as const, turn: 0, nod: 0, step: 0 }] } } }) as Snapshot;
+  const listen = (ms: number, s: Snapshot, e: typeof eye | undefined) => { const from = heard.length; for (const end = now + ms; now < end; now += 16) steps(s, e, now); return heard.slice(from); };
+  assert.equal(listen(2000, state(PLUSH.stepsRange + .2), eye).length, 0);
+  const far = listen(3000, state(5), eye), near = listen(3000, state(2.2), eye);
+  assert.ok(near.length > far.length * 1.3 && near.at(-1)! > far.at(-1)! * 2, `${far} ${near}`);
+  assert.equal(listen(2000, state(PLUSH.stepsHush - .1), eye).length, 0);
+  assert.equal(dead, 1, 'told once');
+  assert.equal(listen(2000, state(4), { ...eye, yaw: 0 }).length, 0, 'in view');
+  assert.equal(listen(2000, state(4), undefined).length, 0, 'a ghost, or hidden');
 });
 
 test('the TV: both cameras of a jump are dark before and after it; the big picture is not held by Sebi a floor below', () => {
@@ -416,5 +394,6 @@ test('Sebi comes while they stand in the front doorway: gone as soon as nobody l
   t.place('rada', stairPoints.arrive[1], -Math.PI / 2);
   t.until(() => t.animals().every((a, i) => apart(a, FAREWELL[i]) < .01), 6);
   Object.defineProperty(t.inside.sebi, 'about', { get: () => true, configurable: true });
-  t.until(() => t.animals().every((a) => FAREWELL.every((f) => apart(a, f) > .3)), 5);
+  // In up to three goes, 2 s apart (M-109 keeps the floor before the lamp free); he warns 10 s before.
+  t.until(() => t.animals().every((a) => FAREWELL.every((f) => apart(a, f) > .3)), 8);
 });

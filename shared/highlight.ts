@@ -36,7 +36,7 @@ export function approachable(sebi: Snapshot['sebi']) {
 /** Which visible shape outlines a target: a door shows its leaf when closed and its frame when open. */
 export function shapeKey(kind: UseKind | 'hide', id: string, closed: readonly string[]) {
   // M-042: the padlock's cupboard, whole.
-  if (kind === 'lock' || kind === 'search') return `open:${id}`;
+  if (kind === 'lock') return `open:${id}`;
   if (kind === 'door') return `door:${id}:${closed.includes(id) ? 'closed' : 'open'}`;
   // M-073: the whole sofa for a place on it.
   if (kind === 'sit') return `sit:${seatById(id)?.piece}`;
@@ -59,21 +59,21 @@ export function useLabel(target: { kind: UseKind | 'hide' } | undefined, hidden:
   if (target?.kind === 'clothes') return controls.take;
   if (target?.kind === 'talk' || target?.kind === 'adita') return controls.talk;
   if (target?.kind === 'drop') return controls.drop;
-  if (target?.kind === 'take' || target?.kind === 'page') return controls.take;
+  if (target?.kind === 'take' || target?.kind === 'page' || target?.kind === 'handle') return controls.take;
   if (target?.kind === 'hang') return controls.hang;
   if (target?.kind === 'exit') return controls.exit;
   if (target?.kind === 'lift') return controls.openUp;
-  if (target?.kind === 'search') return controls.hold;
+  if (target?.kind === 'search' || target?.kind === 'fit') return controls.hold;
   if (target?.kind === 'sit') return controls.sit;
   if (target?.kind === 'stand') return controls.stand;
   if (target?.kind === 'pc') return controls.pc;
   return target?.kind === 'hide' ? controls.hide : controls.use;
 }
 
-/** M-051: USE on this door says that it is locked (floor 1's bathroom, until the unicorn has had enough). */
+/** M-051: USE on this door says that it is locked (M-109, floor 1's bathroom: it has no handle). */
 export function lockedDoor(state: Pick<Snapshot, 'stairs'>, id: string) {
   const puzzle = state.stairs?.puzzle;
-  return id === 'bath' && puzzle?.kind === 'rainbow' && !puzzle.open;
+  return id === 'bath' && puzzle?.kind === 'lamp' && !puzzle.open;
 }
 
 /** Act 3's one-line objective: where the thermostat is and what to do about it. `me`: the phone's own player. */
@@ -114,13 +114,13 @@ export function redObjective(state: Pick<Snapshot, 'red' | 'players'> & Partial<
 export function helpOf(state: Pick<Snapshot, 'stairs'>): PuzzleView['kind'] | 'odd' | undefined {
   const puzzle = state.stairs?.puzzle;
   if (state.stairs?.odd?.length && state.stairs.hello !== undefined) return 'odd';
-  return puzzle?.kind === 'adverts' || puzzle?.kind === 'lock' && !puzzle.open || puzzle?.kind === 'rainbow' && !puzzle.open ? puzzle.kind : undefined;
+  return puzzle?.kind === 'adverts' || puzzle?.kind === 'lock' && !puzzle.open || puzzle?.kind === 'lamp' && !puzzle.open ? puzzle.kind : undefined;
 }
 export function helpReady(state: Pick<Snapshot, 'stairs' | 'sebi'>) {
   const puzzle = state.stairs?.puzzle;
   if (state.stairs?.odd?.length) return !state.stairs.glow;
   if (puzzle?.kind === 'lock') return puzzle.digits.some((d) => d.digit === undefined);
-  if (puzzle?.kind === 'rainbow') return puzzle.phase === 'call' && !puzzle.colours;
+  if (puzzle?.kind === 'lamp') return puzzle.need !== puzzle.colour && puzzle.flicker === undefined;
   // The knock only reaches him before his last flight.
   return state.sebi?.state === 'Stairs' && !!state.sebi.away;
 }

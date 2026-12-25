@@ -7,13 +7,13 @@
 import * as THREE from 'three/webgpu';
 import {
   cameraWorldMatrix, materialLightMap, materialReference, normalView, normalWorld, pmremTexture, positionViewDirection, positionWorld,
-  atan, cameraPosition, dot, float, mix, roughness, smoothstep, texture, uniform, vec2, vec3,
+  atan, cameraPosition, dot, float, mix, roughness, smoothstep, step, texture, uniform, vec2, vec3,
 } from 'three/tsl';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { type DoorLight, KEY_SHADE, type ThreeRenderer, type TvKit } from '../level/model.ts';
 import type { ProbeBox } from '../level/probes.ts';
 import { VIEW, VIEW_NIGHT } from '../level/view.ts';
-import { AMBIENT, BOUNCE, eyesNight, fill, NIGHT_STUDIO, TONE, type RoomLight } from '../level/look.ts';
+import { AMBIENT, BOUNCE, eyesNight, fill, LANTERN, LANTERN_ROOM, NIGHT_STUDIO, TONE, type RoomLight } from '../level/look.ts';
 import { EYES, torchLight } from './torch.ts';
 
 type Builder = { context: Record<string, unknown> };
@@ -119,10 +119,19 @@ function doorIrradiance(door: DoorLight): AnyNode {
   return mix(first as AnyNode, second as AnyNode, smoothstep(-.05, .05, side)).mul(Math.PI);
 }
 /** The torch's bounce (look.ts BOUNCE_GLSL) as irradiance. */
+/** M-109: the coloured lamp's light (look.ts LANTERN_GLSL). */
+export function lantern(at: AnyNode, n: AnyNode): AnyNode {
+  const from: AnyNode = uniform(new THREE.Vector3()).onRenderUpdate(() => LANTERN.at.value), colour: AnyNode = uniform(new THREE.Color()).onRenderUpdate(() => LANTERN.colour.value);
+  const inside = ([x, z, X, Z]: readonly number[]): AnyNode => step(x, at.x).mul(step(at.x, float(X))).mul(step(z, at.z)).mul(step(at.z, float(Z)));
+  const [a, b, z] = LANTERN_ROOM.wall, across = from.x.add(at.x.sub(from.x).mul(from.z.oneMinus().add(z - 1)).div(at.z.sub(from.z).max(1e-3)));
+  const shade = smoothstep(0, .1, at.z.sub(z)).mul(smoothstep(a - .08, a + .08, across)).mul(smoothstep(b - .08, b + .08, across).oneMinus());
+  const to: AnyNode = from.sub(at), far: AnyNode = to.dot(to);
+  return colour.mul(inside(LANTERN_ROOM.south).max(inside(LANTERN_ROOM.north))).mul(shade.oneMinus()).mul(n.dot(to).div(far.max(1e-4).sqrt()).mul(.75).add(.25).max(0)).div(far.mul(.3).add(.35));
+}
 function bounced(): AnyNode {
   const from: AnyNode = uniform(new THREE.Vector3()).onRenderUpdate(() => BOUNCE.at.value), level: AnyNode = uniform(0).onRenderUpdate(() => BOUNCE.level.value);
   const to: AnyNode = from.sub(positionWorld), far: AnyNode = to.dot(to);
-  return vec3(1, .95, .88).mul(level).mul((normalWorld as AnyNode).dot(to).div(far.max(1e-4).sqrt()).mul(.4).add(.6)).div(far.mul(.6).add(1)).mul(Math.PI);
+  return vec3(1, .95, .88).mul(level).mul((normalWorld as AnyNode).dot(to).div(far.max(1e-4).sqrt()).mul(.4).add(.6)).div(far.mul(.6).add(1)).add(lantern(positionWorld, normalWorld)).mul(Math.PI);
 }
 class OnDoor extends ShadedByKey {
   door!: DoorLight;

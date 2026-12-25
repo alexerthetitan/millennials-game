@@ -123,6 +123,9 @@ export function createOutline(shapes: Map<string, THREE.BufferGeometry>, gpu?: L
       if (!gpu) {
         if (!hulls.has(key)) hulls.set(key, hullGeometry(shape));
         rim.geometry = hulls.get(key)!;
+        // M-109: a shape that was put somewhere else (its place in `at`): its hull goes with it.
+        const { at } = shape.userData as { at?: number[] }, hull = rim.geometry, was = (hull.userData.at ?? at) as number[] | undefined;
+        if (at && was) { hull.translate(at[0] - was[0], at[1] - was[1], at[2] - was[2]); hull.userData.at = at; }
       }
       mask.geometry = shape;
       shown = key;

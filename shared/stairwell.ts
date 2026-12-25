@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { eyesKit } from './level/eyes.ts';
 import { HZ, STAIRS } from './constants.ts';
-import { frontDoor, FRONT_OPEN, LANDING, onStairs, roomAt, stairPoints, STEP, WALL_HEIGHT, WELL, type RoomId } from './level/apartment.ts';
+import { frontDoor, FRONT_OPEN, LANDING, onStairs, stairPoints, STEP, WALL_HEIGHT, WELL, type RoomId } from './level/apartment.ts';
 import { eyesNight, flickerLevel, setCleanFloor, setTheme, SOAKED_NOW, STEADY_DIM, WET } from './level/look.ts';
 import { dimOwnLight, DOOR_LEVEL, ownLightKey, torchPatch, type ApartmentModel } from './level/model.ts';
 import { ANOMALIES, floorOf, HOME, SOFA, TOP, type Floor } from './level/stairs.ts';
@@ -14,13 +14,14 @@ import { createPuzzles } from './puzzles.ts';
 import { createHideouts } from './hideouts.ts';
 import { createWrong } from './wrong.ts';
 import { createReal } from './real/models.ts';
+import { createPieces } from './story/pieces.ts';
 import { createDecor } from './decor/decor.ts';
 import { createPlushes } from './plush/model.ts';
 import { plushCloth } from './decor/pictures.ts';
 import { plushSofa } from './decor/shapes.ts';
-import { canvas, prop } from './redroom.ts';
+import { canvas } from './redroom.ts';
 import type { Intent, Snapshot } from './protocol.ts';
-import { cabinLamp, LIFT, liftDoors, liftLight, liftShake } from './adita/story.ts';
+import { LIFT, liftDoors, liftLight, liftShake } from './adita/story.ts';
 import { stairwell as text } from './strings.ro.ts';
 
 type Ctx = CanvasRenderingContext2D;
@@ -106,12 +107,6 @@ const number = (label: string) => (c: Ctx) => {
   c.fillStyle = '#1d3f6e'; c.textAlign = 'center'; c.textBaseline = 'middle';
   c.font = '800 104px system-ui, sans-serif'; c.fillText(label, 80, 86);
 };
-function oldScreen(c: Ctx) {
-  c.fillStyle = '#9fc7d8'; c.fillRect(0, 0, 128, 96);
-  for (let y = 0; y < 96; y += 3) { c.fillStyle = y % 2 ? 'rgba(255,255,255,.35)' : 'rgba(10,20,40,.3)'; c.fillRect(0, y, 128, 1); }
-  c.fillStyle = '#2b3c56'; c.beginPath(); c.arc(64, 44, 20, 0, 7); c.fill(); c.fillRect(38, 66, 52, 30);
-}
-
 /** `small`: the phones' smaller pictures (redroom.ts). */
 export function createStairwell(model: ApartmentModel, phone: boolean, small = phone) {
   const group = new THREE.Group();
@@ -359,16 +354,9 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
   for (const a of ANOMALIES) shapes.set('anomaly:' + a.id, wrong.shape(a));
   shapes.set('down:stairs', new THREE.BoxGeometry(run * 2, .12, flight).translate(east + run, .02, stairPoints.top.z));
   shapes.set('front:front', new THREE.BoxGeometry(frontDoor.w, 2.05, .05).translate(frontDoor.x + frontDoor.w / 2, 1.02, frontDoor.z + frontDoor.d / 2));
-  const set = new THREE.Group();
-  set.visible = false;
-  group.add(set);
-  put(set, solid([{ at: [0, .3, 0], size: [.56, .44, .4], color: '#6b4327' }, { at: [0, .04, 0], size: [.4, .08, .3], color: '#2a1a10' },
-    { at: [.12, .66, 0], size: [.015, .34, .015], color: '#b9b9b9', tilt: -.5 }, { at: [-.12, .66, 0], size: [.015, .34, .015], color: '#b9b9b9', tilt: .5 }]),
-  prop({ vertexColors: true }, phone, .3), 0, 0, 0);
-  put(set, plane(.44, .33), new THREE.MeshBasicMaterial({ map: picture(128, 96, oldScreen) }), 0, .31, .205);
-
   // M-042: the floors' puzzles.
-  const puzzles = createPuzzles(phone, decor.texture, real);
+  const puzzles = createPuzzles(phone, decor.texture, real, model.leaves.get('bath'));
+  for (const [key, shape] of puzzles.shapes) shapes.set(key, shape);
   group.add(puzzles.group);
   puzzles.parlour.porch(landing);
   textures.push(...puzzles.textures);
@@ -376,9 +364,15 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
   // M-056: the plush animals of floor 1.
   const plushes = createPlushes(phone, real);
   group.add(plushes.group);
+  textures.push(...plushes.textures);
   loading.push(...real.loaded);
 
-  let floorNow: number | undefined, themeNow: Theme | undefined, setRoom: RoomId | undefined, open = 0, last = 0, lamp = 1, called = false;
+  // M-118: each floor's piece of the story.
+  const pieces = createPieces(phone);
+  group.add(pieces.group);
+  textures.push(...pieces.textures);
+
+  let floorNow: number | undefined, themeNow: Theme | undefined, open = 0, last = 0, lamp = 1, called = false;
   /** The snapshots' ticks in seconds, made smooth between two of them; 0: nothing has begun. */
   let time = 0;
 
@@ -395,14 +389,14 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
     if (floorNow !== undefined && state.stairs && state.stairs.floor !== floorNow) open = state.closed.includes(FRONT_OPEN) ? 1 : 0;
     // M-051: the door of 23 slams behind them.
     const slam = s?.floor === TOP && s.shut && s.hello !== undefined || state.visit?.phase === 'slam';
-    // M-096: open for Proprietara: a picture only, nobody walks out past her.
-    called = !!state.visit && state.visit.phase !== 'knock' || !s && called && open > .01;
-    open = Math.max(0, Math.min(1, open + (state.closed.includes(FRONT_OPEN) || state.visit?.phase === 'talk' ? dt / .9 : -dt / (slam ? .16 : .9))));
+    // M-096: open for Proprietara, M-108: and for Sebi: a picture only, nobody walks out past them.
+    called = !!state.visit && state.visit.phase !== 'knock' || !s && (state.sebi?.door === 'front' || called && open > .01);
+    open = Math.max(0, Math.min(1, open + (state.closed.includes(FRONT_OPEN) || state.visit?.phase === 'talk' || state.sebi?.door === 'front' ? dt / .9 : -dt / (slam ? .16 : .9))));
     pivot.rotation.y = -open * open * (3 - 2 * open) * 1.62;
     if (s?.floor !== floorNow) {
       floorNow = s?.floor;
       sign.map = signs[floorNow ?? 0];
-      if (floorNow === HOME) decor.release();
+      if (floorNow === HOME) { decor.release(); pieces.release(); }
     }
     // M-033: at home in act 3 the flat is as it was left. Floor 23 stays clean: its wrong things must be the only ones.
     setCleanFloor(floorNow !== undefined && floorNow !== HOME && floorOf(floorNow)?.id !== 'gore');
@@ -429,7 +423,7 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
       leaf.position.x = at(s?.lift ? doors : 0) + shake * (i ? 1 : .6);
       twin.get(leaf)!.position.x = at(far === TOP ? doors : 0);
     });
-    CABIN.value = lift ? cabinLamp(t, !!state.calm) : 0;
+    CABIN.value = lift ? 1 : 0;
     tube.color.set('#d8ffe6').multiplyScalar(CABIN.value * (phone ? 1 : .8));
     wrong.update(state, time);
     hideouts.update(state, time);
@@ -445,12 +439,10 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
     for (const { material, base, by } of lit) material.color.copy(base).multiplyScalar(by.value);
     bulb.color.set('#fff0c0').multiplyScalar(level);
     setTheme(themeNow === 'home' ? undefined : themeNow, themeNow === 'gore' ? flickerLevel(now, state.calm && STEADY_DIM.floor) : 1);
-    const tv = state.items?.oldTv;
-    setRoom = tv && roomAt(tv);
-    if (tv) set.position.set(tv.x, 0, tv.z);
     decor.update(now, state.items?.things ?? []);
     puzzles.update(state, time);
     plushes.update(state, eye, now);
+    pieces.update(state);
     show(undefined, true);
   }
 
@@ -461,15 +453,15 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
     decor.show(seen);
     wrong.show(seen);
     hideouts.show(seen);
-    set.visible = setRoom !== undefined && (!seen || seen.has(setRoom));
     puzzles.show(seen);
     plushes.show(seen);
+    pieces.show(seen);
   }
   /** world.prepare(): everything on, to compile and upload. */
-  function prepare() { group.traverse((o) => { o.visible = true; }); decor.prepare(); wrong.bare(); }
+  function prepare() { group.traverse((o) => { o.visible = true; }); decor.prepare(); puzzles.prepare(); wrong.bare(); }
 
   /** After prepare(), which uploads every picture: a screen that comes back when the climb is over needs none of the floors'. */
-  function rest() { if (floorNow === HOME) decor.release(); }
+  function rest() { if (floorNow === HOME) { decor.release(); pieces.release(); } }
   /** The flat as it is until the next update(), to take its reflections. */
   function bare() { decor.wear(undefined); decor.show(undefined); wrong.bare(); }
 
@@ -482,10 +474,11 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
     decor.dispose();
     wrong.dispose();
     hideouts.dispose();
+    pieces.dispose();
     for (const mesh of made) { mesh.geometry.dispose(); (mesh.material as THREE.Material).dispose(); }
     for (const { night } of worn) night.dispose();
     for (const texture of textures) texture.dispose();
     for (const shape of shapes.values()) shape.dispose();
   }
-  return { group, /** M-033: the red room's blood and what lies in it. */ redDecor: decor.red, landing, shapes, pictures: Promise.all(loading), parlour: puzzles.parlour, get plush() { return plushes.shown; }, /** Before and after a mirror's picture. */ reflect: (on: boolean) => { plushes.group.visible = on; }, get torch() { return puzzles.torch; }, textures, get lamp() { return lamp; }, /** M-095: how far the front door stands open, 0 to 1, until the next update(). */ swing(share: number) { pivot.rotation.y = -share * 1.62; }, /** M-052: the lamp in the lift. */ get cabin() { return CABIN.value; }, get clock() { return time; }, update, show, prepare, rest, bare, dispose, get climbing() { return floorNow !== undefined; }, get home() { return floorNow === undefined || floorNow === HOME; } };
+  return { group, /** M-033: the red room's blood and what lies in it. */ redDecor: decor.red, landing, shapes, pictures: Promise.all(loading), parlour: puzzles.parlour, pieces, get plush() { return plushes.shown; }, /** Before and after a mirror's picture. */ reflect: (on: boolean) => { plushes.group.visible = on; }, get torch() { return puzzles.torch; }, textures, get lamp() { return lamp; }, /** M-095: how far the front door stands open, 0 to 1, until the next update(). */ swing(share: number) { pivot.rotation.y = -share * 1.62; }, /** M-052: the lamp in the lift. */ get cabin() { return CABIN.value; }, get clock() { return time; }, update, show, prepare, rest, bare, dispose, get climbing() { return floorNow !== undefined; }, get home() { return floorNow === undefined || floorNow === HOME; } };
 }

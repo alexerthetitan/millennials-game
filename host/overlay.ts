@@ -3,7 +3,7 @@ import { HOME, TOP } from '../shared/level/stairs.ts';
 import { darkRooms } from '../shared/level/plush.ts';
 import { COLORS, HZ, NOTEBOOK, REDROOM, ROUND, type Character } from '../shared/constants.ts';
 import { liftLine } from '../shared/adita/story.ts';
-import { landlady, lockup, adita, monitor, notebook, redDoor, ro, roomNames, stairwell, voice } from '../shared/strings.ro.ts';
+import { landlady, lockup, adita, monitor, notebook, redDoor, ro, roomNames, stairwell, voice, voiceCut } from '../shared/strings.ro.ts';
 import { RED, roomAt } from '../shared/level/apartment.ts';
 import { createWindowNews, currentGoal, lectureLine, radiatorCount, thermostatWarning, windowCount } from '../shared/goal.ts';
 import type { Snapshot } from '../shared/protocol.ts';
@@ -234,13 +234,13 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     ctx.stroke();
     ctx.lineCap = 'butt';
     const phase = npc?.cycle?.phase;
-    const urgent = !!state.lockup?.shut || !npc?.shut && (state.tick < flashUntil || npc?.state === 'GoToThermostat' || phase === 'signs' || phase === 'hunt' || !!npc?.sweep);
+    const urgent = !!state.lockup?.shut || !npc?.shut && (state.tick < flashUntil || npc?.state === 'GoToThermostat' || phase === 'signs' || phase === 'hunt' || !!npc?.sweep && !npc.way);
     // Sebi's own line, most pressing first: the alert, the gas-bill safe window, whom he lectures, the next alert.
     // M-032: on the climb only where he is; the objective has its own row (M-090).
     // M-055: somebody is locked in Baia 2: that comes before all of it.
     const locked = state.lockup?.shut ? state.players.filter((p) => p.locked === 'in').map((p) => ro.characters[p.character]) : [];
     const lecture = lectureLine(state);
-    const watch = locked.length ? lockup.told(locked) : npc?.sweep && npc.sweep !== 'warn' ? stairwell.searching : npc?.state === 'Stairs' && !npc.away ? stairwell.sebi
+    const watch = locked.length ? lockup.told(locked) : npc?.sweep && npc.sweep !== 'warn' && !npc.way ? stairwell.searching : npc?.state === 'Stairs' && !npc.away ? stairwell.sebi
       : npc?.shut ? monitor.shutIn(roomNames[npc.shut])
       : state.tick < flashUntil ? monitor.alert
       // M-026: the signs and the hunt beat everything; the tea is a safe window like the gas bill.
@@ -248,7 +248,7 @@ export function createOverlay(canvas: HTMLCanvasElement) {
       : phase === 'hunt' ? monitor.hunting
       : phase === 'release' && npc?.cycle ? monitor.tea(npc.cycle.left)
       : lecture ? lecture
-      : state.stairs && npc?.away ? monitor.calm
+      : npc?.away ? monitor.calm
       : npc?.state === 'GoToThermostat' ? monitor.approaching
       : npc?.left ? monitor.safe(npc.left)
       : npc?.nextAlert ? monitor.next(npc.nextAlert) : monitor.calm;
@@ -441,9 +441,9 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     // The fake voice (M-029) has no caption on the TV: it is heard only on the phones, from an empty room.
     if (npc?.say && npc.say.n !== said && !npc.say.from) {
       said = npc.say.n;
-      caption = voice[npc.say.id] ?? '';
+      caption = (npc.say.cut !== undefined && voiceCut[npc.say.id]) || (voice[npc.say.id] ?? '');
       // At least until the sound has ended (M-057).
-      captionUntil = npc.say.tick + Math.max(3 * HZ, caption.length * 1.4, ((lineSeconds(npc.say.id, !!npc.say.horror) ?? 0) + .4) * HZ);
+      captionUntil = npc.say.tick + Math.max(3 * HZ, caption.length * 1.4, ((npc.say.cut ?? lineSeconds(npc.say.id, !!npc.say.horror) ?? 0) + .4) * HZ);
     }
     // M-026: in an act 3 hunt the cameras lose him; no caption on a feed either (it would give his room away: the
     // phones still hear him, positioned).

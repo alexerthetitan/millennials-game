@@ -56,8 +56,6 @@ export class Items {
   hit?: { x: number; z: number; tick: number };
   spray?: { x: number; z: number; tick: number; cough?: boolean };
 
-  /** M-032: a TV the grandmother's remote switched on somewhere (a lure). */
-  oldTv?: { x: number; z: number; since: number };
 
   /** M-044: the notebook pages still lying in the furniture. */
   pages: PageThing[] = [];
@@ -113,6 +111,9 @@ export class Items {
     if (slam) this.slam = { id, tick: now };
     return slam ? 'slam' : 'shut';
   }
+
+  /** M-100: shut by something else than a hand: never a slam. */
+  shutAway(id: string) { this.open.delete(id); }
 
   /** Take an item out of the flat (into an inventory). */
   take(id: number): Placed | undefined {
@@ -206,7 +207,6 @@ export class Items {
       }),
       ...(this.pages.length ? { pages: this.pages.map((page) => ({ ...page })) } : {}),
       tv: { living: this.tvSince !== undefined, ...(this.sebiTv ? { sebi: { ...this.sebiTv } } : {}) },
-      ...(this.oldTv ? { oldTv: { x: this.oldTv.x, z: this.oldTv.z } } : {}),
       ...(this.untaped ? { untaped: true as const } : {}),
       ...(this.slam ? { slam: this.slam } : {}),
       ...(this.clank ? { clank: this.clank } : {}),

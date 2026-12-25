@@ -13,14 +13,14 @@ import { padlock as padlockShape } from './decor/shapes.ts';
 import { NIGHT_TV } from './lowpoly.ts';
 import type { PuzzleView, Snapshot } from './protocol.ts';
 import { prop } from './redroom.ts';
-import { createRainbow } from './rainbow-floor.ts';
+import { createLamp } from './lamp.ts';
 import type { Real } from './real/models.ts';
 import { createPatches, createRats, torchAfter } from './roaches.ts';
 
 export { DIGIT, digitSpot } from './level/digits.ts';
 
-/** `picture`: the floors' pictures (decor.ts). */
-export function createPuzzles(phone: boolean, picture: (id: PictureId) => THREE.Texture, real: Real) {
+/** `picture`: the floors' pictures (decor.ts). `bathDoor`: the leaf that has no handle on floor 1. */
+export function createPuzzles(phone: boolean, picture: (id: PictureId) => THREE.Texture, real: Real, bathDoor?: THREE.Object3D) {
   const group = new THREE.Group();
   group.name = 'puzzles';
   const textures: THREE.Texture[] = [];
@@ -33,10 +33,10 @@ export function createPuzzles(phone: boolean, picture: (id: PictureId) => THREE.
     return material;
   };
 
-  // ── The rainbow floor (M-051) ─────────────────────────────────────────────────────────────────────────────────
-  const rainbow = createRainbow(phone);
-  group.add(rainbow.group);
-  textures.push(rainbow.texture);
+  // ── The coloured lamp (M-109) ──────────────────────────────────────────────────────────────
+  const lamp = createLamp(phone, bathDoor);
+  group.add(lamp.group);
+  textures.push(...lamp.textures);
 
   // ── Bunica, her armchair and her TV (M-049) ───────────────────────────────────────────────────────────────────
   const parlour = createParlour(phone, picture);
@@ -70,7 +70,7 @@ export function createPuzzles(phone: boolean, picture: (id: PictureId) => THREE.
   /** `time`: the snapshots' ticks in seconds, made smooth. */
   function update(state: Snapshot, time = state.tick / HZ) {
     puzzle = state.stairs?.puzzle;
-    rainbow.update(puzzle, state.tick);
+    lamp.update(state, time);
     carved.update(bare().map((d) => ({ digit: d.digit!, place: d.place!, ...digitSpot(d) })), time);
     patches.update(puzzle?.kind === 'lock' ? puzzle.digits : [], time);
     const slip = state.stairs?.mistake;
@@ -80,7 +80,7 @@ export function createPuzzles(phone: boolean, picture: (id: PictureId) => THREE.
   }
   /** `seen`: the rooms in this camera's picture (undefined: the phone, everything). */
   function show(seen: ReadonlySet<RoomId> | undefined) {
-    rainbow.show(seen);
+    lamp.show(seen);
     parlour.show(seen);
     padlock.visible = puzzle?.kind === 'lock' && !puzzle.open && (!seen || seen.has('hall'));
     patches.show(puzzle?.kind === 'lock', seen);
@@ -89,11 +89,11 @@ export function createPuzzles(phone: boolean, picture: (id: PictureId) => THREE.
   }
   function dispose() {
     parlour.dispose();
-    rainbow.dispose();
+    lamp.dispose();
     patches.dispose();
     rats.dispose();
     carved.dispose();
     for (const mesh of made) { mesh.geometry.dispose(); (mesh.material as THREE.Material).dispose(); }
   }
-  return { group, parlour, textures, /** What is left of every torch: they go out on a wrong code. */ get torch() { return torch; }, update, show, dispose };
+  return { group, parlour, textures, /** What USE outlines. */ shapes: lamp.shapes, prepare: lamp.prepare, /** What is left of every torch: they go out on a wrong code. */ get torch() { return torch; }, update, show, dispose };
 }

@@ -17,6 +17,20 @@ function mark(c: Ctx) {
   c.fillStyle = '#f3ead2'; c.fillRect(7, 7, 82, 114);
   for (const y of [34, 94]) { c.fillStyle = '#1b1410'; c.beginPath(); c.arc(48, y, 7, 0, 7); c.fill(); c.fillStyle = '#6b5a48'; c.beginPath(); c.arc(50, y - 2, 2.4, 0, 7); c.fill(); }
 }
+/** M-109, floor 1: an old wall clock, stopped at five to eleven but for its ticking. */
+function clock(c: Ctx) {
+  const disc = (r: number, fill: string) => { c.fillStyle = fill; c.beginPath(); c.arc(128, 128, r, 0, 7); c.fill(); };
+  disc(126, '#20120b'); disc(119, '#6e4526'); disc(108, '#2a180e'); disc(102, '#e9ddbd');
+  const stain = c.createRadialGradient(150, 160, 10, 128, 128, 102);
+  stain.addColorStop(0, 'rgba(120,80,30,.05)'); stain.addColorStop(1, 'rgba(90,55,20,.5)');
+  c.fillStyle = stain; c.beginPath(); c.arc(128, 128, 102, 0, 7); c.fill();
+  c.fillStyle = c.strokeStyle = '#1d140c'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '700 23px Georgia, serif';
+  ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'].forEach((n, i) => { const a = i * Math.PI / 6; c.fillText(n, 128 + Math.sin(a) * 80, 129 - Math.cos(a) * 80); });
+  c.lineCap = 'round';
+  for (const [a, long, w] of [[10.92 / 6 * Math.PI, 46, 8], [55 / 30 * Math.PI, 72, 5]]) { c.lineWidth = w; c.beginPath(); c.moveTo(128, 128); c.lineTo(128 + Math.sin(a) * long, 128 - Math.cos(a) * long); c.stroke(); }
+  disc(7, '#1d140c');
+  c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 2; c.beginPath(); c.moveTo(70, 60); c.lineTo(110, 104); c.lineTo(98, 150); c.stroke();
+}
 const paper = (line: string) => (c: Ctx) => {
   c.fillStyle = '#ffe773'; c.fillRect(0, 0, 192, 192);
   c.fillStyle = 'rgba(120,90,0,.16)'; c.fillRect(0, 0, 192, 26);
@@ -43,7 +57,7 @@ export function createHideouts(phone: boolean) {
   const shapes: THREE.BufferGeometry[] = [], ices: THREE.MeshBasicMaterial[] = [], gleam = slit();
   textures.push(gleam);
   const light = new THREE.MeshBasicMaterial({ map: gleam, ...over, blending: THREE.AdditiveBlending });
-  const pale = prop({ map: picture(96, 128, mark), ...over }, phone, .4);
+  const pale = prop({ map: picture(96, 128, mark), ...over }, phone, .4), dial = prop({ map: picture(256, 256, clock), ...over }, phone, .5);
   const lay = (mesh: THREE.Mesh, at: Panel, off: number) => {
     mesh.position.set(at.x + at.normal.x * off, at.y, at.z + at.normal.z * off);
     mesh.rotation.y = Math.atan2(at.normal.x, at.normal.z);
@@ -59,7 +73,7 @@ export function createHideouts(phone: boolean) {
     }
     shapes.push(glow);
     sign.add(new THREE.Mesh(glow, light));
-    const meshes = { mark: put(left, 1, 1, pale), note: put(left, 1, 1, note) };
+    const meshes = { mark: put(left, 1, 1, id === 'unicorn' ? dial : pale), note: put(left, 1, 1, note) };
     let laid = '';
     return { id, sign, left, at: undefined as Hideout | undefined, note,
       /** Where the furniture is now (a new layout moves it). */
@@ -91,10 +105,11 @@ export function createHideouts(phone: boolean) {
     show(seen: ReadonlySet<RoomId> | undefined) {
       for (const p of places) {
         const here = p.id === now && !!p.at;
-        p.sign.visible = here && !open && (!seen || seen.has(p.at!.from));
+        // M-109: on floor 1 nothing shows at the door; one hears the clock behind it.
+        p.sign.visible = here && p.id !== 'unicorn' && !open && (!seen || seen.has(p.at!.from));
         p.left.visible = here && open && (!seen || seen.has(p.at!.room));
       }
     },
-    dispose() { for (const mesh of made) mesh.geometry.dispose(); for (const shape of shapes) shape.dispose(); for (const m of [...ices, light, pale, ...places.map((p) => p.note)]) m.dispose(); },
+    dispose() { for (const mesh of made) mesh.geometry.dispose(); for (const shape of shapes) shape.dispose(); for (const m of [...ices, light, pale, dial, ...places.map((p) => p.note)]) m.dispose(); },
   };
 }
