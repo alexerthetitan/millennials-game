@@ -1,4 +1,4 @@
-# Run (2026-12-26): M-130 the chases of act 1 · steps 1 (script, rules, starts) and 2 (cameras, words, props) built, not in main
+# Run (2026-12-26): M-130 the chases of act 1 · steps 1 (script, rules, starts) and 2 (cameras, words, props) built, slipper frequency mended, not in main
 Branch card/m-130 (logs/.wt/m-130), stands on card/m-128 62db1c5. Not pushed. Choices: docs/DECISIONS.md, M-130. How to add a chase with a place of its own: docs/cards/M-128-chases.md, "With a place of its own".
 - Tests: tests/m130-act1.test.ts. Bots: `scripts/sim-run.ts`, line "act 1 chases". Real pages: logs/m130/look.sh, which waits in the numbered queue (logs/slot.py).
 - NEXT: filmed movement (CMU archive or mov2rig), the slipper, blanket and smoke, the camera, once the coordinator says how the chases are filmed; then the checker (card/m-135) before Xer sees anything. Then delete logs/m130/out.

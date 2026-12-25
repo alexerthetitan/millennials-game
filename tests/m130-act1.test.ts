@@ -306,3 +306,19 @@ test('what they chose stays with the picture: the blanket lies over it to the en
   }
   assert.equal(parts.get('sniffs'), 'cover');
 });
+
+test('the first knock lets the slipper go first in act 2, but not for ever', () => {
+  const knocked = (temperature: number, done: Act1Chase[]) => {
+    const g = game(['alex', 'rada']), inside = g.inside as unknown as { firstKnock?: number; knocking(): void; scares: { quiet(now: number): boolean } };
+    for (const [name, value] of Object.entries({ hunting: false, talking: false, lecture: undefined, room: 'sebi' })) Object.defineProperty(g.inside.sebi, name, { get: () => value, configurable: true });
+    inside.scares.quiet = () => false;
+    for (const who of ['alex', 'rada']) g.put(who, landmarks.patrol.living);
+    for (const id of done) g.inside.act1.done.add(id);
+    Object.assign(g.inside.round, { act: 2, temperature });
+    inside.knocking();
+    return inside.firstKnock !== undefined;
+  };
+  assert.equal(knocked(ACT1.knock - .1, ['bill', 'bath']), false);
+  assert.equal(knocked(ACT1.knock - .1, ['bill', 'bath', 'slipper']), true);
+  assert.equal(knocked(ACT1.knock, ['bill']), true);
+});

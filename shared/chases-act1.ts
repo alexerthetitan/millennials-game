@@ -13,7 +13,7 @@ const COMIC: Danger = { kills: false, steps: 3, miss: 1, silent: 1, window: 6 };
 export const ACT1_DANGER: Record<Act1Chase, Danger> = { bill: { ...COMIC }, slipper: { ...COMIC }, bath: { ...COMIC } };
 
 /** When: the bill not in the first seconds of a round, the other two from this temperature on, until 16 °C; and how long one waits for somebody else when the same player had the last one. */
-export const ACT1 = { bill: 45 * HZ, slipper: 4, bath: 7, /** Metres from the door of the kitchen or a bathroom, in the hall. */ near: 2, turnTicks: 60 * HZ, /** After an ordinary catch. */ breath: 20 * HZ } as const;
+export const ACT1 = { bill: 45 * HZ, slipper: 4, bath: 7, /** The first knock (M-118) lets the slipper go first until then, °C. */ knock: 12, /** Metres from the door of the kitchen or a bathroom, in the hall. */ near: 2, turnTicks: 60 * HZ, /** After an ordinary catch. */ breath: 20 * HZ } as const;
 
 export const ACT1_CHASES: Record<Act1Chase, ChaseScript> = {
   // He comes in with the gas bill; the radiator behind them is hot.

@@ -11,6 +11,7 @@ import { Act1, linesAt, wet } from './act1.ts';
 import { Staging, type Stage } from './staging.ts';
 import { Chase } from './chase.ts';
 import { struggleAt, struggling, within } from '../shared/level/struggle.ts';
+import { ACT1 } from '../shared/chases-act1.ts';
 import type { ChaseAct, ChaseId, Stand } from '../shared/chases.ts';
 import { MOMENT } from '../shared/moment.ts';
 import { catcher } from '../shared/level/throw.ts';
@@ -2963,6 +2964,8 @@ export class Room {
     if (this.firstKnock !== undefined || act === 3 || temperature < FIRST_KNOCK || !this.sebi || this.climb) return;
     // M-130: act 1 has barely a minute left at 7 °C: the bathroom's chase goes first, else the knock comes with act 2.
     if (act === 1 && this.ejects && !this.act1.done.has('bath')) return;
+    // Act 2 is short too, and the knock's minute would take most of it from the slipper.
+    if (this.ejects && !this.act1.done.has('slipper') && temperature < ACT1.knock) return;
     if (this.sebi.hunting || this.sebi.talking || this.sebi.lecture || this.visit.view || this.scares.quiet(elapsed) || !this.moments.free(elapsed)) return;
     if (this.sebi.room === RED.door || this.living().some((s) => roomAt(s.pose) === RED.door)) return;
     this.firstKnock = elapsed;
