@@ -98,15 +98,19 @@ export class Act2 {
 
 /** Straight up to them, round the furniture, and a hand's reach before them he stops. */
 function reaching(him: Point, you: Point): Way {
-  const way = [...route(him, you).slice(1, -1), you], legs: [number, number, number][] = [];
+  const legs: [number, number, number][] = [], far = (p: Point) => Math.hypot(p.x - you.x, p.z - you.z);
   let at: Point = him, t = 0;
-  way.forEach((p, i) => {
-    let d = Math.hypot(p.x - at.x, p.z - at.z), to = p;
-    if (i === way.length - 1) { const k = d > REACH ? (d - REACH) / d : 0; to = { x: at.x + (p.x - at.x) * k, z: at.z + (p.z - at.z) * k }; d *= k; }
-    t += d;
+  for (const p of far(him) <= REACH ? [] : [...route(him, you).slice(1, -1), you]) {
+    const d = Math.hypot(p.x - at.x, p.z - at.z), steps = Math.ceil(d / .02);
+    // Along the way until he is within reach, wherever on it that is.
+    let k = 1;
+    for (let i = 1; i <= steps; i++) if (far({ x: at.x + (p.x - at.x) * i / steps, z: at.z + (p.z - at.z) * i / steps }) <= REACH) { k = i / steps; break; }
+    const to = { x: at.x + (p.x - at.x) * k, z: at.z + (p.z - at.z) * k };
+    t += d * k;
     legs.push([t, to.x, to.z]);
     at = to;
-  });
+    if (far(at) <= REACH) break;
+  }
   // There in a second, however far.
   const k = Math.min(1 / 2.6, 1 / Math.max(t, .01));
   return { legs: legs.map(([s, x, z]) => [s * k, x, z] as const), look: you };

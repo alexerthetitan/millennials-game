@@ -200,7 +200,9 @@ test('mistakes bring him nearer; at none left he has them: the ear, not death; w
     const { last } = t.run({ press: false, hold: false }, w.each);
     assert.equal(last.end?.won, false, id);
     const { x, z } = t.inside.sebi.pose, you = t.session('alex');
-    assert.ok(Math.hypot(you.pose.x - x, you.pose.z - z) < 1.6, `${id}: he stands before them`);
+    const apart = Math.hypot(you.pose.x - x, you.pose.z - z);
+    // (Out of a hiding place it is his ordinary catch that puts them right.)
+    assert.ok(apart > (id === 'race' ? .65 : .4) && apart < 1.1, `${id}: he stands before them, not in them (${apart})`);
     t.tick(3);
     assert.deepEqual([you.ghost, you.hidden], [undefined, undefined]);
     assert.equal(t.inside.sebi.target, 'alex');

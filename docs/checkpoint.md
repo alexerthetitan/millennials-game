@@ -1,5 +1,6 @@
 # Run (2026-12-25): M-131 the chases of act 2 · IN PROGRESS
-Branch card/m-131 (logs/.wt/m-131), from card/m-128 5bba456, card/m-115a a3b9275 (main 0a52f66) joined. Not pushed, not in main. What is where: docs/cards/M-131-act2.md. Choices: docs/DECISIONS.md, M-131.
+Branch card/m-131 (logs/.wt/m-131), with card/m-128 8151ebb (M-123, main 0a52f66) joined. Not pushed, not in main. What is where: docs/cards/M-131-act2.md. Choices: docs/DECISIONS.md, M-131.
+- Step 1 DONE: scripts, places, rules, tests, reviewed, bots, seen on the TV and a phone (logs/m131/out).
 - Next: filmed motion and cameras, only after the coordinator says that Xer approved number 6; then the checker (card/m-135, body.ts) and a FOR-CHECKER.md.
 
 # Run (2026-12-25): M-128 chases with choices · the machine and the short struggle are built, not in main

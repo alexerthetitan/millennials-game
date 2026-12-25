@@ -55,7 +55,7 @@ export const SCENES: Record<Act2Chase, Scene> = {
 };
 
 /** So much nearer he is for every step he has come closer (metres), and never nearer than this before he has them. */
-export const NEARER = .3, APART = .8, REACH = .55;
+export const NEARER = .3, APART = .8, REACH = .75;
 
 export const act2 = (it: Pick<ChaseView, 'id'>): it is ChaseView & { id: Act2Chase } => it.id in SCENES;
 
@@ -81,7 +81,8 @@ export const unseeing = (it: ChaseView) => it.id === 'race' && (it.part === 'dar
 /** A camera, and where it is after `over` seconds of the part. */
 interface Eye { feed: RoomId; at: readonly [x: number, y: number, z: number]; to: readonly [x: number, y: number, z: number]; fov: number }
 const under = () => { const nook = nookOf('sebiBed')!, at = fromNook(nook, 0, nook.out); return { at: [at.x, .15, at.z] as const, to: [at.x, .2, at.z + 1.5] as const }; };
-const behind = () => { const nook = nookOf('sebiCurtain')!, at = fromNook(nook, nook.side, nook.out), out = fromNook(nook, nook.side, nook.out + 1); return { at: [at.x, nook.eye, at.z] as const, to: [out.x, 1.5, out.z] as const }; };
+/** Through the gap of the curtain: before the cloth, or it would be all there is to see. */
+const behind = () => { const nook = nookOf('sebiCurtain')!, at = fromNook(nook, nook.side, nook.out + .32), out = fromNook(nook, nook.side, nook.out + 1.3); return { at: [at.x, 1.52, at.z] as const, to: [out.x, 1.58, out.z] as const }; };
 const CORRIDOR: Eye = { feed: 'hall', at: [5.75, 1.5, 4.35], to: [6, 1.05, 8.5], fov: 50 }, DOORWAY: Eye = { feed: 'living', at: [9.15, 1.45, 3.1], to: [7.75, 1.15, 4.9], fov: 55 };
 const EYES: Record<Act2Chase, Record<string, () => Eye>> = {
   race: {
@@ -90,10 +91,11 @@ const EYES: Record<Act2Chase, Record<string, () => Eye>> = {
     falls: () => ({ feed: 'living', at: [11.5, 1.1, 1.5], to: [9.5, .75, 3.05], fov: 62 }),
     dark: () => ({ feed: 'living', at: [10.1, 1.4, 3.95], to: [8.3, 1.2, 4.3], fov: 55 }),
     past: () => ({ feed: 'living', at: [8.95, 1.5, 3.95], to: [11.4, 1.2, 2.6], fov: 45 }),
-    taken: () => ({ feed: 'living', at: [9.9, 1.5, 3.9], to: [8.2, 1.1, 4.2], fov: 62 }),
+    // Wherever in the room, or in its door, he has them.
+    taken: () => ({ feed: 'living', at: [11.5, 1.45, 1.5], to: [8.9, 1.05, 3.9], fov: 58 }),
   },
   redDoor: {
-    steps: () => ({ feed: 'sebi', at: [1.75, 1.55, 3.05], to: [4.8, 1.1, 4.25], fov: 50 }),
+    steps: () => ({ feed: 'sebi', at: [1.7, 1.6, 3.75], to: [4.6, 1.15, 4.1], fov: 50 }),
     where: () => ({ feed: 'sebi', at: [4.35, 1.6, 3.75], to: [2.1, .8, 2.75], fov: 65 }),
     under: () => ({ feed: 'sebi', ...under(), fov: 62 }), underHush: () => ({ feed: 'sebi', ...under(), fov: 58 }), underLeaves: () => ({ feed: 'sebi', ...under(), fov: 62 }),
     behind: () => ({ feed: 'sebi', ...behind(), fov: 55 }), behindHush: () => ({ feed: 'sebi', ...behind(), fov: 50 }), behindLeaves: () => ({ feed: 'sebi', ...behind(), fov: 55 }),
