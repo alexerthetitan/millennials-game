@@ -4,6 +4,7 @@ import { HZ, VISIT, LOCKUP, REDROOM, SEARCH, SHUT, type Character } from './cons
 import { FRONT_OPEN, frontDoor, heaters, inRed, mountPoint, onStairs, RED, roomAt, doors, STEP, taps, WELL, windows, type RoomId } from './level/apartment.ts';
 import { WAYS } from './haunt.ts';
 import { digitSpot } from './level/digits.ts';
+import { ANVIL, FINALE } from './finale.ts';
 import { hideout } from './level/hideouts.ts';
 import { PC_SEAT, seatById } from './level/seats.ts';
 import { landing, smacked } from './level/slap.ts';
@@ -154,6 +155,17 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     }
     for (const thing of items.things) if (thing.kind === 'dulceata' && thing.thrown && !prior.things.some((t) => t.id === thing.id)) add('iceBreak', Math.max(.35, near(ear, thing, 14)));
     if (items.drop && items.drop.tick !== prior.drop?.tick) add('dropThud', near(ear, items.drop, 8) * .6);
+  }
+
+  // M-115a: the ending.
+  const end = now.finale, wasEnd = before.finale;
+  if (end) {
+    if (end.phase === 'rush' && every(HZ)) add('heatRoar', personal ? .45 + .4 * Math.min(1, (now.tick - end.since) / (20 * HZ)) : .5);
+    if (end.phase === 'chase' && wasEnd?.phase === 'rush') add('powerCut', 1);
+    if (end.blows > (wasEnd?.blows ?? 0)) add('hammerSmash', personal ? Math.max(.3, near(ear, ANVIL, 14)) : .9);
+    if (end.air && end.air.tick !== wasEnd?.air?.tick) add('throwWhoosh', near(ear, end.air.from, 9));
+    if (wasEnd?.air && !end.air && now.red?.thermostat === 'carried') { const by = now.players.find((p) => p.carrying === 'thermostat'); if (by) add('catchIt', near(ear, by, 9)); }
+    if (mine && (mine.hot ?? 0) >= FINALE.glowTicks / FINALE.burnTicks && mine.carrying && every(HZ / 2)) add('handSizzle', mine.hot!);
   }
 
   const red = now.red, old = before.red;

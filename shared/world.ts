@@ -1034,7 +1034,15 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       for (const material of [node.material].flat()) material.dispose();
     });
   }
-  return { /** M-058: fetch the slaps' clips now (behind the round); may this one slap that one on this screen? */
+  return { /** M-115a: the thermostat in this phone's own hand, before the camera; `up`: about to be thrown. */
+    inHand(camera: THREE.Object3D, up: boolean) {
+      const it = red?.thermostat;
+      if (!it) return;
+      it.visible = true;
+      it.position.set(up ? .1 : .17, up ? -.13 : -.23, -.5).applyQuaternion(camera.quaternion).add(camera.position);
+      it.quaternion.copy(camera.quaternion);
+    },
+    /** M-058: fetch the slaps' clips now (behind the round); may this one slap that one on this screen? */
     useSlaps() { slaps = SLAP.on; }, slapReady: slapClips.ready,
     /** M-061: and those of Sebi's; `failed`: they are not coming. */
     useCatches(failed: () => void) { if (CATCH_SLAP.on) noCatch = failed; },

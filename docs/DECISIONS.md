@@ -3,6 +3,17 @@
 - Step 7: the hall nook lamp (sconce 2) goes 70 → 30 W with its bulb a little further from the wall: its hotspot set the hall's lightmap scale and clipped the nook to white (A7, the only high artifact left after the second hunt); the hall is re-baked alone (`bake.py -- --rooms hall`). The zero-artifact target is not met: 24 left (0 high, 10 medium, 14 low), listed in the report; corner hairlines survived two bake attempts, so they are left for a next card (corner trim or one island per corner) rather than a third try here.
 
 
+## M-115a: the ending, first half (2026-12-25)
+- It begins when the thermostat hangs at home after the climb (`beginEnding()` in server/room.ts). At that moment everybody still on the stairs is brought in and the front door shuts; Sebi is gone until 20 °C.
+- 16 to 20 °C: 20 s, whatever is open. Then the lights drop and Sebi appears in the nearest room nobody sees, and takes the thermostat to the kitchen table.
+- In the ending only the hand heats: radiators, windows and the 15 s hold do not count. The round's clock runs on.
+- He is after the thermostat only. No visits, votes, scares or shades during the ending.
+- A caught player costs a life and sits in Baia 2 as always, but Sebi does not stand guard: he goes back to his hammer. When the time is up the door opens by itself.
+- THROW is a button of its own (laptop: G), on the screen only with the thermostat in hand, so that USE keeps working on doors.
+- A hot hand cools as fast as it warmed. With nobody to throw it to it does not burn.
+- Numbers against the plan, from the bots: after a snatch he waits 4 s before he runs. Alone: 10 s of holding a degree (team: 20), a blow every 12 s (team: 6), he runs 1.5 m/s (team: 1.9).
+- INTERIM: hanging it at 23 °C wins at once (`home()` in server/room.ts). M-115b puts the door and its scene there.
+
 ## M-113 (2026-12-25): darker for players from 16 °C on, so that the torch matters
 - Xer picked B, the middle of three steps. The numbers are `EYES_NIGHT` in shared/level/look.ts, one for each light that is there without the torch.
 - Only players' pages: the TV keeps what Xer picked in M-078, and a ghost, who has no torch, sees as before.

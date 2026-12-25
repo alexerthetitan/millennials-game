@@ -8,6 +8,8 @@ export interface Heat {
   windows: number;
   /** The thermostat is off its wall (behind the red door or being carried): no heating, slow loss. */
   away: boolean;
+  /** M-115a, the ending: the part of a degree this tick adds, whatever the rest says. */
+  own?: number;
 }
 const idle: Heat = { radiators: 0, windows: 0, away: false };
 
@@ -44,9 +46,23 @@ export class ThermalRound {
     return true;
   }
 
-  tick({ radiators, windows, away }: Heat = idle) {
+  /** M-115a: a blow of his hammer costs a degree; the last one breaks the thermostat; it hangs at 23 °C. */
+  chill() { this.temperature = Math.max(ROUND.start, this.temperature - ROUND.degreesPerStep); this.warm = 0; }
+  smash() { if (this.phase === 'playing') { this.phase = 'lost'; this.broken = true; } }
+  win() { if (this.phase === 'playing') this.phase = 'won'; }
+  broken = false;
+
+  tick({ radiators, windows, away, own }: Heat = idle) {
     if (this.phase !== 'playing') return;
     this.elapsed++;
+    if (own !== undefined) {
+      this.heating = own > 0;
+      this.holdTicks = this.cool = 0;
+      this.warm = this.temperature >= ROUND.target ? 0 : this.warm + own * this.degreeTicks;
+      if (this.warm >= this.degreeTicks - 1e-6) { this.warm = 0; this.temperature = Math.min(ROUND.target, this.temperature + ROUND.degreesPerStep); }
+      if (this.elapsed >= ROUND.durationTicks + this.extra) this.phase = 'lost';
+      return;
+    }
     this.heating = radiators > 0 && !away;
     if (this.heating && this.temperature >= ROUND.target) {
       if (++this.holdTicks >= ROUND.holdTicks) this.phase = 'won';

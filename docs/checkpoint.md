@@ -1,3 +1,8 @@
+# Run (2026-12-25): M-115a the ending, first half: hammer, chase, throw · IN PROGRESS
+Branch card/m-115a (logs/.wt/m-115a), based on main 8a21b04. Not pushed, not joined. Choices: docs/DECISIONS.md, M-115a.
+- DONE: rules (shared/finale.ts, server/finale.ts, `ending()` in server/room.ts and server/sebi.ts, shared/level/throw.ts), phone, TV, sounds, texts, bots (`finale()` in scripts/sim-run.ts). Tests: tests/m115-finale.test.ts. Bots, the ending only: `node logs/m115/end.mjs ROUNDS PLAYERS`.
+- TO DO: pictures from the real pages, diff review, whole rounds with bots, report in the vault.
+
 # Run (2026-12-25): M-106 Proprietara's attack · DONE, joined into main
 Branch card/m-106 (logs/.wt/m-106), main 8bdee1a (M-108, M-114) joined. Not pushed. Choices: docs/DECISIONS.md, M-106.
 - DONE: server (server/granny.ts `attack`, `grab`, `hold`, `thrown`, `clearOut`), pose, face and moments (shared/granny/attack.ts, grapple.ts, head.ts, motion.ts), the caught player's screen (client/throat.ts), sound (beats.ts, sound.ts; chase slot: shared/granny/audio/chase.m4a, no file yet). Tests: tests/m106-attack.test.ts, tests/m106-picture.test.ts.

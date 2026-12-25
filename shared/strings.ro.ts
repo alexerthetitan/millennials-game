@@ -36,6 +36,8 @@ export const ro = {
   skip: 'Enter sau clic pentru a sări',
   lose: 'A expirat timpul!',
   loseGhosts: 'Sebi v-a prins pe toți!',
+  /** M-115a: his hammer had the last word. */
+  loseBroken: 'Sebi a făcut praf termostatul!',
   start: 'Start',
   replay: 'Joacă din nou',
   startedRound: 'Runda a început!',
@@ -96,6 +98,7 @@ export const controls = {
   sebiTvOn: 'Pornește televizorul lui Sebi', sebiTvOff: 'Oprește televizorul lui Sebi',
   livingTvOn: 'Pornește televizorul din sufragerie', livingTvOff: 'Oprește televizorul din sufragerie',
   talk: 'TALK', talkTo: 'Ia-l la vorbă pe Sebi', talkAdita: 'Vorbește cu Adiță',
+  throw: 'THROW', throwKey: 'G', throwAria: 'Ține apăsat, uită-te la cineva și dă drumul ca să-i arunci termostatul',
   hang: 'PLACE', hangUp: 'Pune termostatul la loc pe perete', takeThermostat: 'Ia termostatul',
   redDoor: 'Intră pe ușa roșie', leave: 'Ține apăsat ca să ieși', touch: 'Atinge obiectul',
   // M-029: the red room takes one living player at a time.
@@ -324,7 +327,7 @@ export const monitor = {
     Check: 'Verifică ascunzătorile', Hunt: 'Vânează',
     Carry: 'Duce termostatul', RedCheck: 'Verifică ușa roșie', Signs: 'Se uită după voi', Tea: 'Își face ceai', Ceiling: 'Pe tavan',
     Relocate: 'Mută termostatul', Stairs: 'Urcă pe scară', Leave: 'Pleacă', Locked: 'Bate în ușă',
-    LockUp: 'Încuie Baia 2', Watch: 'Ascultă la uși', Visitor: 'La ușă', Flee: 'Fuge',
+    LockUp: 'Încuie Baia 2', Watch: 'Ascultă la uși', Visitor: 'La ușă', Flee: 'Fuge', Smash: 'Dă cu ciocanul',
   },
   visible: 'Vede',
   knock: 'TOC! TOC!',
@@ -356,6 +359,8 @@ export const quest = {
   home: 'Duceți termostatul acasă', back: 'Puneți termostatul la loc',
   most: 'Dați căldura la maximum!',
   hold: (s: number) => 'Mai rezistați ' + s + ' s',
+  /** M-115a: each for a moment. */
+  smash: 'Luați termostatul, altfel îl sparge!', wall: 'Puneți termostatul la loc pe perete!',
 };
 
 /** M-090: short lines beside the goal (shared/goal.ts). */

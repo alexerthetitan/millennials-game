@@ -19,6 +19,8 @@ import { approachable, helpOf, helpReady, lockedDoor, outlineState, shapeKey, us
 import { HEART, heartsOf } from '../shared/lives.ts';
 import { createWindowNews, currentGoal, lectureLine, radiatorCount, thermostatWarning, windowCount } from '../shared/goal.ts';
 import { targetShapes } from '../shared/level/blockout.ts';
+import { FINALE } from '../shared/finale.ts';
+import { catcher } from '../shared/level/throw.ts';
 import { createOutline, createPeopleOutline, PEOPLE_LAYER } from './outline.ts';
 import { createTilt } from './hits.ts';
 import { BLOOD, createBlood, grabbed } from './blood.ts';
@@ -118,7 +120,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
   }
   app.innerHTML = `<div class="play${desktop ? ' desktop' : ''}">
-    <div class="vignette"></div><div id="chased" aria-hidden="true"></div><div id="dot" aria-hidden="true"></div>
+    <div class="vignette"></div><div id="chased" aria-hidden="true"></div><div id="hot" aria-hidden="true"></div><div id="dot" aria-hidden="true"></div>
     <div id="lives" role="img" hidden></div>
     <div id="look" aria-label="${controls.look}"></div>
     <div id="stick" aria-label="${controls.move}"><i></i><b class="run"></b></div>
@@ -126,6 +128,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     <div class="temperature" aria-label="${monitor.temperature}"><b></b>
       <span class="scale"><i></i></span><strong>${monitor.degrees(ROUND.target)}</strong></div>
     <button id="use" disabled>${controls.use}</button>
+    <button id="throw" data-key="${controls.throwKey}" aria-label="${controls.throwAria}" hidden>${controls.throw}</button>
     <div id="bag" role="toolbar" aria-label="${controls.inventory}"></div>
     <div id="hiding" role="status" hidden><strong></strong><span>${desktop ? hiding.detailKey : hiding.detail}</span></div>
     <div id="breath" role="alert" hidden><i></i><strong>${hiding.breathWarn}</strong><span>${desktop ? hiding.breathKey : hiding.breath}</span></div>
@@ -722,8 +725,12 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     pace();
     send();
   }
+  /** M-115a: THROW is held. */
+  let aiming = false;
   function reset() {
     keys.clear();
+    aiming = false;
+    root.querySelector('#throw')!.classList.remove('aiming');
     strafe = forward = 0;
     holds.drop();
     release();
@@ -883,6 +890,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       if (vote) { vote.click(); return; }
       // M-027: 1–5 pick a slot, G drops the picked item (the digits answer the lecture while its sheet is up).
       if (!sheetOpen && !ghost && /^Digit[1-5]$/.test(e.code)) { choose(Number(e.code.slice(5)) - 1); return; }
+      if (!sheetOpen && !ghost && e.code === 'KeyG' && mayThrow()) { wind(); return; }
       if (!sheetOpen && !ghost && e.code === 'KeyG' && picked !== undefined) { discard(picked); return; }
       const answer = e.code === 'Digit1' || letters && e.code === 'KeyA' ? 'A' : e.code === 'Digit2' || letters && e.code === 'KeyB' ? 'B' : '';
       if (answer) root.querySelector<HTMLButtonElement>(`#lecture:not([hidden]) .choices button[data-key="${answer}"]:enabled`)?.click();
@@ -898,12 +906,24 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       }
     }, { signal: controller.signal });
     window.addEventListener('keyup', (e) => {
+      if (e.code === 'KeyG') letFly(true);
       if (e.code !== 'KeyE' || !pressing) return;
       release();
       tap();
       send();
     }, { signal: controller.signal });
   }
+  // M-115a: THROW: held it lights up whoever would catch the thermostat, let go it flies.
+  const throwIt = root.querySelector<HTMLButtonElement>('#throw')!, hotEdge = root.querySelector<HTMLElement>('#hot')!;
+  const mayThrow = () => !!latest.finale && carrying === 'thermostat' && !held && !hidden && !blind();
+  function wind() { if (mayThrow()) { aiming = true; throwIt.classList.add('aiming'); } }
+  function letFly(go: boolean) {
+    if (!aiming) return;
+    aiming = false;
+    throwIt.classList.remove('aiming');
+    if (go && online && mayThrow()) { socket.emit('interact', { kind: 'throw', yaw }); navigator.vibrate?.(40); }
+  }
+  holds.hold(throwIt, { down: wind, move() {}, up(cancelled) { letFly(!cancelled); } });
   holds.hold(use, {
     down() {
       press();
@@ -1044,6 +1064,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     world.setTorch(player.torch ? ITEMS.headTorch : 1);
     // Clothes show a chip; the thermostat is the objective line below.
     if (carrying !== player.carrying) carry.hidden = (carrying = player.carrying) !== 'clothes';
+    if (throwIt.hidden === mayThrow()) { throwIt.hidden = !mayThrow(); letFly(false); }
+    const heat = carrying === 'thermostat' ? Math.max(0, ((player.hot ?? 0) * FINALE.burnTicks - FINALE.glowTicks) / (FINALE.burnTicks - FINALE.glowTicks)) : 0;
+    hotEdge.style.setProperty('--hot', heat ? String(.35 + .65 * heat) : '0');
     // M-051: while a floor's mini game runs its line stays, for ghosts too.
     const gone = !!player.ghost, goal: ReturnType<typeof currentGoal> = gone && !playing(state.stairs) ? { text: '' } : currentGoal(state, me);
     tell('count', gone ? '' : radiatorCount(state, me));
@@ -1233,7 +1256,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     outline.show(key, state ?? 'neutral', now, renderer);
     // Only one outline at a time: whatever USE would act on (an object, Sebi) comes first. Clothes in the arms can be
     // dropped anywhere: that is no object.
-    people.show(selected?.kind === 'sit' ? undefined : friend?.character, now, renderer);
+    const reached = aiming ? catcher({ ...player, yaw }, latest.players.filter((p) => p.character !== me && p.connected && !p.hidden && !p.ghost && !p.held && p.locked !== 'in'), latest.closed)?.character : undefined;
+    people.show(aiming ? reached : selected?.kind === 'sit' ? undefined : friend?.character, now, renderer);
     const closed = !!selected && latest.closed.includes(selected.id);
     // M-029: someone else is in the red room: its door does not open.
     const occupant = selected?.kind === 'red' && latest.red?.inside && latest.red.inside !== me ? latest.red.inside : undefined;
@@ -1319,7 +1343,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const puzzle = state.stairs?.puzzle, grip = !ghost && puzzle?.kind === 'adverts' && puzzle.granny.grip, prey = grip && state.players.find((p) => p.character === grip.who);
     const walk = prey && stood && inTheirWay(stood, wish, [puzzle.granny, prey]) ? { ...wish, x: 0, z: 0 } : wish;
     const player = stood = pinned ? local.pin(pinned, now) : local.frame(walk, ghost ? outdoors(latest) : lanes(latest.closed, latest.stairs, me), now,
-      (ghost ? .7 : slowed ? HABIT.sweaterSlow : 1) * (carrying === 'thermostat' ? REDROOM.carrySlow : 1));
+      (ghost ? .7 : slowed ? HABIT.sweaterSlow : 1) * (carrying === 'thermostat' && !latest.finale?.alone ? REDROOM.carrySlow : 1));
     fabric(state, me, ghost || hidden ? undefined : { ...player, yaw, pitch }, now);
     // M-056: a ghost watches the TV's cameras: gone for the same moment.
     picture.style.opacity = ghost && darkRooms(state).includes(feeds[feed].id) ? '0' : '';
@@ -1360,6 +1384,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     world.view(camera.position, ghost ? undefined : den.view.yaw, den.view.pitch);
     const spot = action?.kind === 'place' && selected ? placeOf(selected.id) : undefined;
     world.update(state, me, spot?.build === 'barricade' ? spot.door : undefined, throat.eye);
+    if (latest.finale && carrying === 'thermostat' && !ghost && !held) world.inHand(camera, aiming);
     const facing = throat.look(camera, throat.eye && world.grannyHead(hisHead));
     if (facing) ({ yaw, pitch } = facing);
     const guest = black ? undefined : world.warm();

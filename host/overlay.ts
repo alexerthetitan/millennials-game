@@ -167,7 +167,9 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     // M-090: the thermostat's trouble, for as long as it lasts.
     const warning = thermostatWarning(state);
     // M-026: the heating, most pressing first: the finale, the thermostat, the speed.
-    const status = hot && state.temperature >= ROUND.target ? monitor.hold(Math.ceil((ROUND.holdTicks - state.holdTicks) / HZ))
+    const it = state.red?.thermostat, bearer = state.finale && state.players.find((p) => p.carrying === 'thermostat')?.character;
+    const status = state.finale ? state.finale.phase === 'rush' ? monitor.heating : bearer ? redDoor.carried(ro.characters[bearer]) : it === 'floor' ? redDoor.floor : it === 'sebi' || it === 'table' ? redDoor.taken : ''
+      : hot && state.temperature >= ROUND.target ? monitor.hold(Math.ceil((ROUND.holdTicks - state.holdTicks) / HZ))
       : state.stairs && state.red?.thermostat === 'carried' ? stairwell.carried
       : state.stairs && state.red?.thermostat === 'floor' ? redDoor.floor
       : state.stairs && state.red?.thermostat === 'sebi' ? redDoor.taken

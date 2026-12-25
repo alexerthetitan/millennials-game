@@ -42,6 +42,8 @@ export interface SebiLook {
   ear: boolean;
   /** M-055: running from a light, an arm over his face; an ear to a door. */
   cower?: boolean;
+  /** M-115a: the hammer in his right hand: 0 on the table, 1 over his head. */
+  smash?: number;
   listen?: boolean;
   /** Upside down on the ceiling (M-029): his face turns up to the lens. */
   ceiling: boolean;
@@ -283,6 +285,8 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   let possessed = false;
   let mood: SebiLook['mood'] = 'calm';
   let carryW = 0, ceilingW = 0, cowerW = 0, listenW = 0;
+  /** M-115a. */
+  let smashW = 0, smashUp = 0;
   /** Every bone a procedural turn touches, with its pose as the clips left it this frame. */
   const rest = new Map(['UpperChest', 'Neck', 'Head', 'LeftUpperArm', 'LeftLowerArm', 'RightUpperArm', 'RightLowerArm']
     .filter((name) => bones[name]).map((name) => [bones[name], bones[name].quaternion.clone()] as const));
@@ -427,6 +431,17 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
         turnBone(model, bones.RightUpperArm, -124 * cowerW, 0, 22 * cowerW);
         turnBone(model, bones.RightLowerArm, -28 * cowerW, 78 * cowerW, 0);
       }
+      // M-115a: over the table with the hammer: the left hand flat on it, the right one goes up and comes down.
+      smashW += (Number(look.smash !== undefined) - smashW) * Math.min(1, dt * 8);
+      if (look.smash !== undefined) smashUp += (look.smash - smashUp) * Math.min(1, dt * (look.smash < smashUp ? 40 : 7));
+      if (smashW > .01) {
+        const up = smashUp * smashW, down = (1 - smashUp) * smashW;
+        turnBone(model, bones.UpperChest, 20 * down - 10 * up, 0, 0);
+        turnBone(model, bones.RightUpperArm, -44 * down - 150 * up, 0, 10 * smashW);
+        turnBone(model, bones.RightLowerArm, -26 * down - 58 * up, 0, 0);
+        turnBone(model, bones.LeftUpperArm, -38 * smashW, 0, -8 * smashW);
+        turnBone(model, bones.LeftLowerArm, -22 * smashW, 0, 0);
+      }
       // An ear to the door.
       if (listenW > .01) {
         turnBone(model, bones.UpperChest, 13 * listenW, 0, 0);
@@ -444,7 +459,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       // The clothes and the forearms, to the pose as it is now.
       settle();
       // M-066: what his hands hold: the thermostat. (The slap, the ear walk and the hammering bring their own fingers.)
-      fingers.lay(dt, look.slap ? {} : look.carry ? { Left: 'Grip', Right: 'Grip' } : {});
+      fingers.lay(dt, look.slap ? {} : look.carry ? { Left: 'Grip', Right: 'Grip' } : look.smash !== undefined ? { Right: 'Grip' } : {});
       // Mouth: the cue at this moment; a line with no cues opens and closes on a rough syllable rhythm.
       let shape = 'X';
       if (cues && now < lineEnd) {

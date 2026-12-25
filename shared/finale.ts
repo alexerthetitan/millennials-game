@@ -1,0 +1,59 @@
+// M-115a: the first half of the ending. The thermostat hangs again at 16 °C and the flat heats by itself to 20; then Sebi takes it to
+// the kitchen table for his hammer, somebody snatches it, and from there it only heats in a hand, up to 23. The numbers and
+// the kitchen spot: the server and the screens go by the same ones. All of them are starting values, to tune by playing.
+import { HZ, type Character } from './constants.ts';
+import { furniture, landmarks, type Point } from './level/apartment.ts';
+import { onLayout } from './level/layout.ts';
+
+export const FINALE = {
+  /** The rush: so long a degree, up to `rushTo`, whatever is open. */
+  rushTicks: 5 * HZ, rushTo: 20,
+  /** In a hand: so long a degree. */
+  holdTicks: 20 * HZ,
+  /** One blow every so often, the first after `firstTicks`; each costs a degree, and one at `breaksAt` breaks it. */
+  blowTicks: 6 * HZ, firstTicks: 4 * HZ, breaksAt: 16,
+  /** A hand glows from `glowTicks` on and lets go at `burnTicks`; empty, it cools as fast as it warmed. */
+  glowTicks: 8 * HZ, burnTicks: 12 * HZ,
+  /** Snatched from under his hammer: he catches nobody for so long. */
+  graceTicks: 4 * HZ,
+  /** Metres a second: to fetch it, with it in his hand, and after whoever has it. */
+  fetch: 2.4, carry: 1.7, chase: 1.9,
+  /** A throw: within `aim` radians of the middle, `reach` metres at most; at nobody it lands `far` metres on. */
+  aim: 25 * Math.PI / 180, reach: 8, far: 3, flight: 9, leastTicks: 6,
+  /** From the table; what they set up for him counts this near. */
+  take: 1.35, lure: 7,
+  /** A door barred against him holds so long. */
+  barTicks: 8 * HZ,
+  /** Alone, with nobody to throw it to: he runs slower and strikes less often, and it heats faster. */
+  soloChase: 1.5, soloBlowTicks: 12 * HZ, soloHoldTicks: 10 * HZ,
+  /** How long a goal stays on the screens. */
+  askTicks: 3 * HZ,
+} as const;
+
+/** Where it lies under his hammer, and where he stands to it. */
+export const ANVIL = { x: 0, y: .75, z: 0 };
+const onTable = () => { const { x, z, d } = furniture.find((f) => f.id === 'kitchenTable')!.box; Object.assign(ANVIL, { x: x + .16, z: z + d / 2 }); };
+onTable();
+onLayout(onTable);
+export const SMITH = { ...landmarks.lecture.player, yaw: -Math.PI / 2 };
+
+/** It is in the air: from where, to where (it follows whoever it was thrown to), since `tick`. */
+export interface Flight { from: Point; to: Point; who?: Character; tick: number; ticks: number }
+export interface FinaleView {
+  phase: 'rush' | 'chase';
+  since: number;
+  /** The goal of the moment, since `tick`. */
+  ask?: { what: 'smash' | 'home'; tick: number };
+  /** The next blow falls at this tick; how many have fallen. */
+  next?: number;
+  blows: number;
+  /** One is left: no slow walk with it. */
+  alone?: true;
+  air?: Flight;
+}
+
+/** Where it is on its way, 0 to 1 of it: an arc. */
+export function flying({ from, to, tick, ticks }: Flight, now: number) {
+  const k = Math.max(0, Math.min(1, (now - tick) / ticks));
+  return { x: from.x + (to.x - from.x) * k, y: 1.2 + 1.4 * k * (1 - k), z: from.z + (to.z - from.z) * k };
+}

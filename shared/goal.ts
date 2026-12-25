@@ -7,7 +7,7 @@ import type { Snapshot } from './protocol.ts';
 import { questStep, type Step } from './quest.ts';
 import { goals, lockup, monitor, ro } from './strings.ro.ts';
 
-type State = Pick<Snapshot, 'red' | 'players' | 'windows' | 'heating' | 'temperature' | 'holdTicks'> & Partial<Pick<Snapshot, 'heat' | 'stairs' | 'advice' | 'lockup' | 'quest'>>;
+type State = Pick<Snapshot, 'red' | 'players' | 'windows' | 'heating' | 'temperature' | 'holdTicks'> & Partial<Pick<Snapshot, 'heat' | 'stairs' | 'advice' | 'lockup' | 'quest' | 'finale'>>;
 
 /** The windows that open (AIRING in windows.ts, which would bring all of three.js in here). */
 const PANES = 2, WINDOW_TICKS = 3 * HZ;

@@ -41,7 +41,7 @@ export function resultScreen(state: Snapshot, navigate?: (target: Destination) =
   const section = document.createElement('section');
   section.className = 'levels result';
   section.innerHTML = `<img src="${heatLogo}" alt="${ro.title}">
-    <h1>${state.phase === 'won' ? ro.win : state.allOut ? ro.loseGhosts : ro.lose}</h1>
+    <h1>${state.phase === 'won' ? ro.win : state.allOut ? ro.loseGhosts : state.broken ? ro.loseBroken : ro.lose}</h1>
     <h2>${monitor.degrees(state.temperature)}</h2>
     ${state.phase === 'won' && state.recap?.stars ? starRow(state.recap.stars, 'stars earned')
       + `<ul class="rules">${recap.rules(starMinutes(state)).map((rule, i) => `<li class="${i < state.recap!.stars! ? 'on' : ''}">${'★'.repeat(i + 1)} ${rule}</li>`).join('')}</ul>` : ''}`;

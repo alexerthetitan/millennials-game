@@ -173,6 +173,15 @@ body.in-game {
 #chased { position: absolute; inset: 0; pointer-events: none }
 #chased::before { content: ''; position: absolute; inset: 0; opacity: var(--chased, 0); transition: opacity .3s;
   background: radial-gradient(ellipse 74% 78% at 50% 50%, #0000 62%, rgb(255 24 24 / .5) 88%, rgb(255 24 24 / .85)) }
+/* M-115a: the thermostat burns in this hand: the edge glows, and only its opacity moves. */
+#hot { position: absolute; inset: 0; pointer-events: none; opacity: var(--hot, 0); transition: opacity .25s;
+  background: radial-gradient(ellipse 72% 76% at 50% 50%, #0000 58%, rgb(255 138 30 / .5) 86%, rgb(255 178 60 / .9)) }
+#throw { position: absolute; right: calc(9cqh + var(--right)); bottom: calc(37cqh + var(--bottom)); width: 21cqh; aspect-ratio: 1; border-radius: 50%; padding: 0; font-size: 1em; font-weight: 950; letter-spacing: 0;
+  color: #2a1204; background: #ff9a3c; border: 3px solid #ffd9a0; box-shadow: 0 5px 18px rgb(0 0 0 / .5); touch-action: none }
+#throw[hidden] { display: none }
+#throw.aiming { background: #ffc45c; box-shadow: 0 0 0 .8cqh #fff3cf }
+.play.desktop #throw { width: 17cqh }
+.play.desktop #throw::before { content: attr(data-key); position: absolute; left: 50%; top: -2.6cqh; transform: translateX(-50%); display: grid; place-items: center; width: 5cqh; height: 5cqh; border-radius: 1cqh; background: #fff8df; color: #162435; font-size: 3cqh }
 /* Hold your breath (hiding check): a heartbeat circle; the thumb rests on it until Sebi walks away. */
 #breath { position: absolute; inset: 0; z-index: 6; display: grid; place-content: center; justify-items: center; gap: 1.6cqh;
   background: radial-gradient(circle at 50% 46%, #0000 18%, #05080dcc 70%); color: #fff6db; text-align: center;

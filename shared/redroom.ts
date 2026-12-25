@@ -2,9 +2,10 @@
 // things wrong in it, knee-high red fog and the thermostat in a block of ice on the dresser. The copy reuses the
 // real room's meshes and materials (no new textures to download); the differences are small overlays drawn here.
 // M-043: ten objects have a wrong version, all built at load; a round's draw only shows and hides them.
+import { ANVIL, FINALE, flying } from './finale.ts';
 import * as THREE from 'three';
 import { eyesKit } from './level/eyes.ts';
-import { REDROOM } from './constants.ts';
+import { HZ, REDROOM } from './constants.ts';
 import { BALCONY, RED, fromRed, mountPoint, mounts, type RoomId } from './level/apartment.ts';
 import { dimOwnLight, ownLightKey, torchPatch, type ApartmentModel } from './level/model.ts';
 import { eyesNight } from './level/look.ts';
@@ -544,7 +545,7 @@ export function createRedRoom(model: ApartmentModel, phone: boolean, small = pho
   let shown = -1;
   /** `eye`: the phone's own player (their thermostat-in-hand is not drawn, the HUD says it). `time` in ms. */
   function update(state: { act?: number; red?: RedState; sebi?: { x: number; z: number; yaw: number }; heat?: Snapshot['heat']; stairs?: Snapshot['stairs'];
-    players: { character: string; x: number; z: number; yaw: number; carrying?: string; ghost?: boolean }[] },
+    finale?: Snapshot['finale']; tick?: number; players: { character: string; x: number; z: number; yaw: number; carrying?: string; ghost?: boolean }[] },
   eye: string | undefined, time: number) {
     const red = state.red;
     if (!!red !== painted) {
@@ -575,7 +576,7 @@ export function createRedRoom(model: ApartmentModel, phone: boolean, small = pho
     const place = red?.thermostat;
     const carrier = place === 'carried' ? state.players.find((p) => p.carrying === 'thermostat') : undefined;
     const hand = place === 'sebi' || moving ? state.sebi : carrier;
-    thermostat.visible = place === 'ice' || place === 'floor' || elsewhere || !!hand && (place === 'sebi' || moving || carrier?.character !== eye);
+    thermostat.visible = place === 'ice' || place === 'floor' || place === 'table' || place === 'air' && !!state.finale?.air || elsewhere || !!hand && (place === 'sebi' || moving || carrier?.character !== eye);
     front.map = stat && !stat.on && onWall ? faces.off : faces.on;
     if (elsewhere) {
       const at = mountPoint(stat.room as RoomId), n = mounts[stat.room as RoomId].normal;
@@ -584,6 +585,15 @@ export function createRedRoom(model: ApartmentModel, phone: boolean, small = pho
     } else if (place === 'ice') {
       thermostat.position.set(redPoints.ice.x, .97, redPoints.ice.z);
       thermostat.rotation.set(0, Math.PI, 0);
+    } else if (place === 'table') {
+      // M-115a: on its back under the hammer; every blow makes it jump.
+      const since = state.finale?.next === undefined ? 1 : Math.max(0, (FINALE.blowTicks - (state.finale.next - (state.tick ?? 0))) / HZ), jump = state.finale!.blows ? Math.max(0, 1 - since * 5) : 0;
+      thermostat.position.set(ANVIL.x, ANVIL.y + .03 + .05 * jump, ANVIL.z);
+      thermostat.rotation.set(-Math.PI / 2, .3 * jump, -Math.PI / 2 + .12 * (state.finale?.blows ?? 0));
+    } else if (place === 'air' && state.finale?.air) {
+      const at = flying(state.finale.air, state.tick ?? 0);
+      thermostat.position.set(at.x, at.y, at.z);
+      thermostat.rotation.set(time / 90, time / 160, 0);
     } else if (place === 'floor' && red?.at) {
       thermostat.position.set(red.at.x, .05 + .02 * Math.sin(time / 300), red.at.z);
       thermostat.rotation.set(-Math.PI / 2, 0, time / 900);
