@@ -86,7 +86,8 @@ export function createHolding(rigOf: (who: Character) => PlayerRig | undefined) 
       // The snapshots' ticks are steps: this clock runs between them, a little behind, and is only nudged.
       const dt = Math.min(.25, Math.max(0, (now - was) / 1000)), off = said + .5 / HZ - t - dt;
       was = now;
-      t = fresh || Math.abs(off) > .4 ? Math.max(0, said) : t + Math.max(0, dt + Math.max(-.004, Math.min(.004, off * .05)));
+      // No ticks (nobody is there, or the net is slow): it stands and waits for them, never back.
+      t = fresh || off > .4 ? Math.max(0, said) : off < -.4 ? t : t + Math.max(0, dt + Math.max(-.004, Math.min(.004, off * .05)));
       it = beats(moment.door, moment.since);
       rows.forEach((row, i) => {
         if (holders.has(row.who)) return;

@@ -35,6 +35,8 @@ export interface Stand {
 
 interface Point { low: boolean; /** Bone, offset, weight, one after the other. */ parts: number[] }
 
+const grips = new WeakMap<object, Record<Side, Point[]>>();
+const skins = new WeakMap<object, Record<'hips' | 'blades' | 'skull' | 'under', Point[]>>();
 export function createBracer(rig: Pick<PlayerRig, 'born' | 'meshes'>) {
   const { born } = rig, count = BONES.length;
   // ── the skeleton ──
@@ -71,36 +73,41 @@ export function createBracer(rig: Pick<PlayerRig, 'born' | 'meshes'>) {
   }
 
   // ── its skin: the hindmost points of the hips, of the shoulders and of the head ──
-  const points: (Point & { z: number; y: number; bone: string })[] = [];
-  /** The bone of the small skeleton that another one hangs on. */
-  const holder = (name: string | undefined): number => name === undefined ? 0 : INDEX.get(name) ?? holder(born.parents.get(name));
   const v = new V(), m = new THREE.Matrix4();
-  for (const mesh of rig.meshes) {
-    if (!mesh.isSkinnedMesh) continue;
-    const { skinIndex, skinWeight, position } = mesh.geometry.attributes, step = Math.max(1, Math.floor(position.count / 9000));
-    for (let i = 0; i < position.count; i += step) {
-      let best = 0;
-      for (let k = 1; k < 4; k++) if (skinWeight.getComponent(i, k) > skinWeight.getComponent(i, best)) best = k;
-      const bone = mesh.skeleton.bones[skinIndex.getComponent(i, best)].name;
-      if (!/^(Hips|Chest|UpperChest|LeftShoulder|RightShoulder|Head|(Left|Right)UpperLeg(Twist)?)$/.test(bone)) continue;
-      const point = { low: bone === 'Hips', bone, z: 0, y: 0, parts: [] as number[] };
-      for (let k = 0; k < 4; k++) {
-        const w = skinWeight.getComponent(i, k), n = skinIndex.getComponent(i, k);
-        if (!w) continue;
-        const { name } = mesh.skeleton.bones[n], b = holder(name);
-        v.fromBufferAttribute(position, i).applyMatrix4(mesh.bindMatrix).applyMatrix4(m.multiplyMatrices(born.bones.get(name)!, mesh.skeleton.boneInverses[n]));
-        point.z += v.z * w;
-        point.y += v.y * w;
-        v.sub(restP[b]).applyQuaternion(back.copy(restQ[b]).invert());
-        point.parts.push(b, v.x, v.y, v.z, w);
+  // Read once a rig: a lost door begins again at once.
+  const read = () => {
+    const points: (Point & { z: number; y: number; bone: string })[] = [];
+    /** The bone of the small skeleton that another one hangs on. */
+    const holder = (name: string | undefined): number => name === undefined ? 0 : INDEX.get(name) ?? holder(born.parents.get(name));
+    for (const mesh of rig.meshes) {
+      if (!mesh.isSkinnedMesh) continue;
+      const { skinIndex, skinWeight, position } = mesh.geometry.attributes, step = Math.max(1, Math.floor(position.count / 9000));
+      for (let i = 0; i < position.count; i += step) {
+        let best = 0;
+        for (let k = 1; k < 4; k++) if (skinWeight.getComponent(i, k) > skinWeight.getComponent(i, best)) best = k;
+        const bone = mesh.skeleton.bones[skinIndex.getComponent(i, best)].name;
+        if (!/^(Hips|Chest|UpperChest|LeftShoulder|RightShoulder|Head|(Left|Right)UpperLeg(Twist)?)$/.test(bone)) continue;
+        const point = { low: bone === 'Hips', bone, z: 0, y: 0, parts: [] as number[] };
+        for (let k = 0; k < 4; k++) {
+          const w = skinWeight.getComponent(i, k), n = skinIndex.getComponent(i, k);
+          if (!w) continue;
+          const { name } = mesh.skeleton.bones[n], b = holder(name);
+          v.fromBufferAttribute(position, i).applyMatrix4(mesh.bindMatrix).applyMatrix4(m.multiplyMatrices(born.bones.get(name)!, mesh.skeleton.boneInverses[n]));
+          point.z += v.z * w;
+          point.y += v.y * w;
+          v.sub(restP[b]).applyQuaternion(back.copy(restQ[b]).invert());
+          point.parts.push(b, v.x, v.y, v.z, w);
+        }
+        points.push(point);
       }
-      points.push(point);
     }
-  }
-  const hindmost = (of: (p: typeof points[number]) => boolean, most: number): Point[] => points.filter(of).sort((a, b) => a.z - b.z).slice(0, most);
-  const above = (rest('Chest').y + rest('Neck').y) / 2 - .06;
-  const hips = hindmost((p) => p.low, 160), blades = hindmost((p) => /Chest|Shoulder/.test(p.bone) && p.y > above, 160), skull = hindmost((p) => p.bone === 'Head', 160), under = hindmost((p) => /UpperLeg/.test(p.bone) && p.y > rest('Hips').y * .72 || p.low && p.y < rest('Hips').y + .04, 260);
-  points.length = 0;
+    const hindmost = (of: (p: typeof points[number]) => boolean, most: number): Point[] => points.filter(of).sort((a, b) => a.z - b.z).slice(0, most);
+    const above = (rest('Chest').y + rest('Neck').y) / 2 - .06;
+    return { hips: hindmost((p) => p.low, 160), blades: hindmost((p) => /Chest|Shoulder/.test(p.bone) && p.y > above, 160), skull: hindmost((p) => p.bone === 'Head', 160), under: hindmost((p) => /UpperLeg/.test(p.bone) && p.y > rest('Hips').y * .72 || p.low && p.y < rest('Hips').y + .04, 260) };
+  };
+  let skin = skins.get(rig);
+  if (!skin) skins.set(rig, skin = read());
+  const { hips, blades, skull, under } = skin;
   const rows = new Float64Array(count * 3);
   /** The furthest back any of them is; or, on the floor, the lowest. */
   function hind(of: readonly Point[], axis: 'z' | 'y' = 'z') {
@@ -123,14 +130,15 @@ export function createBracer(rig: Pick<PlayerRig, 'born' | 'meshes'>) {
   const basis = (f: Vec, a: Vec) => { f.normalize(); across(a, f); return new Q().setFromRotationMatrix(m.makeBasis(f, a, f.clone().cross(a))); };
   const palms = Object.fromEntries(SIDES.map((s) => [s, basis(restAt(s + 'MiddleProximal').sub(rest(s + 'Hand')), restAt(s + 'IndexProximal').sub(restAt(s + 'LittleProximal'))).invert()])) as Record<Side, Quat>;
 
-  /** From one step to the next: the plane each limb folds in, how far the elbow has left it, the forearms' turn. */
-  const planes = new Map<string, Vec>(), leaning = new Map<string, number>(), wrist = new Map<Side, number>();
+  /** From one step to the next: the plane each limb folds in, how far the elbow has left it, the forearms' turn, how much further the palms have to go. */
+  const planes = new Map<string, Vec>(), leaning = new Map<string, number>(), wrist = new Map<Side, number>(), press: Record<Side, number> = { Left: 0, Right: 0 };
+  let propped = false;
   /** Two bones to a point; `pole`: where the knee or elbow points; `bad`: how much is in the elbow's way at (x, z). */
   function reach(a: string, mid: string, end: string, goal: Vec, pole: Vec, bad?: (x: number, z: number) => number) {
     follow();
     const A = at(a).clone(), l1 = rest(a).distanceTo(rest(mid)), l2 = rest(mid).distanceTo(rest(end)), to = goal.clone().sub(A), L = l1 + l2, far = to.length(), arm = a.endsWith('Arm');
-    // An arm is never quite straight; a leg almost.
-    const d = !arm ? Math.min(far, L * .995) : far > .88 * L ? (.88 + .095 * (1 - Math.exp(-(far / L - .88) / .095))) * L : far;
+    // An arm is never quite straight; a leg almost, and an arm somebody leans on.
+    const soft = propped ? .94 : .88, play = propped ? .05 : .095, d = !arm ? Math.min(far, L * .995) : far > soft * L ? (soft + play * (1 - Math.exp(-(far / L - soft) / play))) * L : far;
     to.normalize();
     const p = pole.clone().normalize();
     p.addScaledVector(to, -p.dot(to));
@@ -221,21 +229,25 @@ export function createBracer(rig: Pick<PlayerRig, 'born' | 'meshes'>) {
     legs();
     // Its weight is on the floor: down, or up, until it touches.
     if (o.seat) for (let k = 0; k < 2; k++) { place[0].y -= hind(under, 'y') + .004; follow(); legs(); }
+    propped = !!o.seat;
     for (const s of SIDES) {
-      const out = s === 'Left' ? 1 : -1, h = o.hands[s], wood = o.at(h.x), goal = o.seat ? new V(h.x, h.y, at('Hips').z + h.off) : new V(h.x, h.y, wood + .042 + h.off);
+      const out = s === 'Left' ? 1 : -1, h = o.hands[s], wood = o.at(h.x), near = press[s], goal = o.seat ? new V(h.x, h.y - near, at(s + 'UpperArm').z + h.off) : new V(h.x, h.y, wood + .042 + h.off - near);
       reach(s + 'UpperArm', s + 'LowerArm', s + 'Hand', goal, new V(out, -.1, h.poke), (x, z) => {
         const side = out === 1 ? Math.max(0, x - o.side + .065) : 0, next = Math.max(0, out * x - o.room[s]), deep = o.seat ? 0 : Math.max(0, o.at(x) + .075 - z);
         return side * side + next * next + deep * deep;
       });
       follow();
-      const c = Math.cos(h.turn), n = Math.sin(h.turn), palm = (o.seat ? basis(new V(out * n, -.04, c), new V(-out * c, 0, n)) : basis(new V(out * n, -c, .02), new V(-out * c, -n, 0))).multiply(palms[s]).multiply(restQ[id(s + 'Hand')]);
+      // Arms too short for the flat palm lean on the fingers.
+      const c = Math.cos(h.turn), n = Math.sin(h.turn), tip = .3 + clamp((near - .02) * 14, 0, 1), palm = (o.seat ? basis(new V(out * n, -tip, c), new V(-out * c, 0, n)) : basis(new V(out * n, -c, .02), new V(-out * c, -n, 0))).multiply(palms[s]).multiply(restQ[id(s + 'Hand')]);
       const fore = at(s + 'Hand').clone().sub(at(s + 'LowerArm')).normalize(), lower = id(s + 'LowerArm'), f0 = rest(s + 'Hand').clone().sub(restP[lower]).normalize();
       const dq = restQ[lower].clone().multiply(world[lower].clone().invert()).multiply(palm).multiply(restQ[id(s + 'Hand')].clone().invert());
       const twist = (((2 * Math.atan2(dq.x * f0.x + dq.y * f0.y + dq.z * f0.z, dq.w) * RAD * out + 150) % 360 + 360) % 360) - 150, off = clamp(twist, -88, 88) - twist, was = wrist.get(s) ?? off;
       wrist.set(s, was + clamp(off - was, -14, 14));
       put(s + 'Hand', palm.premultiply(back.setFromAxisAngle(fore, wrist.get(s)! * out / RAD)));
+      follow();
+      // The next step puts the skin itself on it: short arms and thick hands leave no gap. Out of it at once, onto it slower.
+      press[s] = clamp(near + clamp((o.seat ? hind(grip![s], 'y') : hind(grip![s]) - wood - h.off) * .8, -.08, .02), -.05, o.seat ? .1 : .2);
     }
-    follow();
   }
 
   const hipsLocal = new V();
@@ -259,6 +271,54 @@ export function createBracer(rig: Pick<PlayerRig, 'born' | 'meshes'>) {
       });
     });
   });
+  // The palms' own skin with the fingers laid open: what of it comes nearest to wood, wall or floor. Rigid, in the hand's space.
+  let grip = grips.get(rig);
+  if (!grip) {
+    grip = { Left: [], Right: [] };
+    const posed = new Map<string, THREE.Matrix4>(), turns = new Map(open.map(({ bone, q }) => [bone, q])), l = new V(), q = new Q(), scale = new V();
+    const pose = (name: string): THREE.Matrix4 => {
+      const own = turns.get(name), rested = born.bones.get(name)!, up = born.parents.get(name);
+      if (!own) return rested;
+      let it = posed.get(name);
+      if (!it) {
+        const under = pose(up!).clone();
+        born.bones.get(up!)!.clone().invert().multiply(rested).decompose(l, q, scale);
+        posed.set(name, it = under.multiply(new THREE.Matrix4().compose(l, q.fromArray(own), scale)));
+      }
+      return it;
+    };
+    for (const s of SIDES) {
+      const from = restAt(s + 'Hand'), to = new Q().copy(restQ[id(s + 'Hand')]).invert(), hand = id(s + 'Hand'), fingers = new RegExp(`^${s}(Hand|Thumb|Index|Middle|Ring|Little)`);
+      // Towards the palm.
+      const down = restAt(s + 'MiddleProximal').sub(from).cross(restAt(s + 'IndexProximal').sub(restAt(s + 'LittleProximal'))).normalize().multiplyScalar(s === 'Left' ? 1 : -1);
+      const ahead = restAt(s + 'MiddleProximal').sub(from).normalize(), all: Vec[] = [];
+      for (const mesh of rig.meshes) {
+        if (!mesh.isSkinnedMesh) continue;
+        const { skinIndex, skinWeight, position } = mesh.geometry.attributes, names = mesh.skeleton.bones.map((b) => b.name), ours = names.map((name) => fingers.test(name));
+        for (let i = 0; i < position.count; i++) {
+          let much = 0;
+          for (let k = 0; k < 4; k++) if (ours[skinIndex.getComponent(i, k)]) much += skinWeight.getComponent(i, k);
+          if (much < .9) continue;
+          const p = new V();
+          for (let k = 0; k < 4; k++) {
+            const w = skinWeight.getComponent(i, k), n = skinIndex.getComponent(i, k);
+            if (w && ours[n]) p.addScaledVector(v.fromBufferAttribute(position, i).applyMatrix4(mesh.bindMatrix).applyMatrix4(m.multiplyMatrices(pose(names[n]), mesh.skeleton.boneInverses[n])), w / much);
+          }
+          p.sub(from);
+          all.push(p);
+        }
+      }
+      // Whatever touches first: laid flat, and tilted to any side.
+      const wide = down.clone().cross(ahead), first = new Set<Vec>(), way = new V();
+      for (let i = 0; i < 13; i++) {
+        way.copy(down);
+        if (i) way.addScaledVector(ahead, .6 * Math.cos(i * Math.PI / 6)).addScaledVector(wide, .6 * Math.sin(i * Math.PI / 6));
+        for (const p of all.map((p) => ({ p, deep: p.dot(way) })).sort((a, b) => b.deep - a.deep).slice(0, i ? 12 : 60)) first.add(p.p);
+      }
+      grip[s] = [...first].map((p) => ({ low: false, parts: [hand, ...p.applyQuaternion(to).toArray(), 1] }));
+    }
+    grips.set(rig, grip);
+  }
   return {
     open, stand, leg, tallest: rest('LeftUpperArm').y,
     /** Where a joint is, in the model's space. */

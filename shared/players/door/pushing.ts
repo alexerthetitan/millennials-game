@@ -33,8 +33,8 @@ export function createPusher(body: Bracer, x: number, i: number, hushed: (t: num
   // The arms hang long, the palms low beside the hips: higher up neither shoulder nor wrist could lay them flat behind the back.
   const inner = Math.abs(x) < .1 ? 0 : x < 0 ? 1 : -1, tall = body.tallest * .64 - .27, tight = SIDE - x < .4, behind = x < -.2;
   const hand = (out: number, k: number) => out === inner ? { x: out * .185, y: tall - .05, off: 0, turn: .05, poke: -.4 }
-    : out > 0 ? { x: tight ? SIDE - x - .1 : Math.min(.27, .3 - x), y: tall + .02 * own(k), off: 0, turn: tight ? 0 : .3, poke: -.4 }
-    : { x: -.27, y: tall - .03 * own(k), off: 0, turn: .3, poke: -.4 };
+    : out > 0 ? { x: tight ? SIDE - x - .1 : Math.min(.27, .26 - x), y: tall + .02 * own(k), off: 0, turn: tight ? 0 : .12 + .4 * own(k + 2), poke: -.4 }
+    : { x: -.27, y: tall - .03 * own(k), off: 0, turn: .12 + .4 * own(k + 2), poke: -.4 };
   let plane: number | undefined, ground: number | undefined;
   return (t: number, it: Beat) => {
     const { blows } = it, h = hushed(t, it), strain = 1 - h, w = waiting(t * (.8 + .3 * own(7)) + i * 2.3 + own(9) * 3).map((v) => v * h), sum = (fn: (d: number, hard: number) => number) => blows.reduce((a, b) => a + fn(t - b.t - late, b.hard), 0);
@@ -81,7 +81,7 @@ export function createPusher(body: Bracer, x: number, i: number, hushed: (t: num
     // The leaf turns about its hinge: it takes the shoulder on the handle's side further in.
     const askew = Math.atan(open), turn = (n: number, a: number, b: number, c: number, leaf: number): Turn => [dev(n, a) + w[n - 6] * .6, dev(n + 1, b) + w[n - 5] * .6 + askew * leaf, dev(n + 2, c) + w[n - 4]];
     if (knees) {
-      const arm = (out: number, k: number) => ({ x: out * (out === inner ? .235 : out > 0 ? Math.min(.31, SIDE - x - .07) : .31), y: .05, off: (i % 2 ? .1 : .02) + .04 * own(k), turn: out === inner || out > 0 && SIDE - x < .4 ? .1 : .7, poke: -.5 });
+      const arm = (out: number, k: number) => ({ x: out * (out === inner ? .22 : out > 0 ? Math.min(.31, SIDE - x - .07, .29) : .29), y: .08, off: (i % 2 ? .1 : .02) + .04 * own(k), turn: out === inner || out > 0 && SIDE - x < .4 ? .1 : .7, poke: -.5 });
       body.stand({
         pelvis: turn(9, .15, .25, .2, 0), chest: turn(12, .25, .2, .25, 0), lean: .52 - .12 * hit + .05 * push, curl: .2 + .3 * hit + breath - .06 * push,
         head: [.1 + .3 * snap - .14 * push * (1 - Math.min(1, hit)) - .1 * h + w[9] * .7, dev(10, .3) + h * (i % 2 ? .4 : -.4) + w[10] * .8 + strain * .12 * Math.sin(strained * 1.1 + phase), dev(11, .4) + w[11] * .7],

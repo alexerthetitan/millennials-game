@@ -302,8 +302,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   let ray = { beam: 1, glow: 0 };
   function beam() {
     const on = horror && !security && !spectator;
-    TORCH.value = on ? eyesNight('torch') * failing * ray.beam * dimmed * dimmer * (bracing ? HOLD.eye : 1) : 0;
-    AFTERGLOW.value = on ? ray.glow * GLOW : 0;
+    TORCH.value = on ? eyesNight('torch') * failing * (bracing ? HOLD.eye : ray.beam) * dimmed * dimmer : 0;
+    AFTERGLOW.value = on && !bracing ? ray.glow * GLOW : 0;
   }
   /** M-110: the torch in each hand that is drawn, once the bodies stand, and on a player's page what the others' light up, as far
    *  as the wall in front of each; one's own is the beam above. The cameras have the light of whoever is in the room (showRoom). */
@@ -578,8 +578,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       sill?.update(state, mine.ghost ? undefined : mine, roundNow());
     }
     if (hers !== undefined) flicker('living', hers);
-    // M-115b: the TV's own night light of his room stays low: the lamp at the door is the picture's.
-    else if (security && state.moment?.kind === 'door') flicker('sebi', HOLD.room);
+    // M-115b: the TV's and a ghost's own night light of his room stays low: the lamp at the door is the picture's.
+    else if ((security || spectator) && state.moment?.kind === 'door') flicker('sebi', HOLD.room);
     else flicker(signs, signs ? flickerLevel(roundNow(), state.calm && STEADY_DIM.room) : 1);
     const drawnAt = (who: Character) => who === me && eyePose || state.players.find((p) => p.character === who);
     if (noCatch && state.phase === 'playing') for (const who of ['sebi' as const, ...state.players.map((p) => p.character)]) catchClips.want(who);
@@ -663,7 +663,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       const door = holding?.place(player.character), wood = door && atDoor(door.x, 0);
       if (door) holding!.gaze(player.character);
       actor.update(player, state, { at, dark, near: nearLamp(at, actor.rig.height - .15, room, dark, 2),
-        glow: security ? tale ? LIFT.scene : horror ? state.moment?.kind === 'chase' || door ? LIFT.film : LIFT.horror : LIFT.day * (dark ? .45 : 1) : horror && spectator ? LIFT.ghost : 0,
+        glow: security ? tale ? LIFT.scene : horror ? state.moment?.kind === 'chase' || door ? LIFT.film : LIFT.horror : LIFT.day * (dark ? .45 : 1) : horror && spectator ? door ? LIFT.film : LIFT.ghost : 0,
         grey: player.connected ? undefined : OFFLINE, feeling: door ? holding!.feeling(player.character) : feelings.of(player, state),
         slap: door ? { clip: holding!.clip(player.character)!, t: 0, weight: 1, x: wood!.x - at.x, z: wood!.z - at.z, turn: 0, whole: true } : smack?.caught && smack.victim === player.character ? over(hands.get(player.character), smack.caught) : hands.get(player.character) }, now);
       hammering.follow(player.character, actor.rig, at, nailing(player, state), now, undefined, state.closed);
