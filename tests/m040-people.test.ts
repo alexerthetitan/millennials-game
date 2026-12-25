@@ -107,5 +107,5 @@ test('M-033 with M-070: blood on the clothes, hands and forearms of the final Se
   assert.match(soakedShader(base, soakedPart('Hands_B')!), /\* diffuse \* unlit, bloodOn/);
   assert.match(soakedShader(base, soakedPart('M12_Linen_Body')!), /\* diffuse, bloodOn/);
   // M-113: the torch lights his own colours.
-  assert.match(hands, /torchHere \* diffuseColor\.rgb \* torchOnHim/);
+  assert.match(soakedShader(base, soakedPart('Hands_B')!), /torchHere \* diffuseColor\.rgb \* torchOnHim/);
 });
