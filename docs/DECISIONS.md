@@ -3,6 +3,18 @@
 - Step 7: the hall nook lamp (sconce 2) goes 70 → 30 W with its bulb a little further from the wall: its hotspot set the hall's lightmap scale and clipped the nook to white (A7, the only high artifact left after the second hunt); the hall is re-baked alone (`bake.py -- --rooms hall`). The zero-artifact target is not met: 24 left (0 high, 10 medium, 14 low), listed in the report; corner hairlines survived two bake attempts, so they are left for a next card (corner trim or one island per corner) rather than a third try here.
 
 
+## M-118 (2026-12-25): the story pieces
+- The first knock comes at 7 °C (`FIRST_KNOCK`), once a round: early enough to be forgotten, before unease at 10. Three slow blows, dull, from Andrei's door, only while nobody (nor Sebi) is in that room, in a quiet moment. It is part of the story, so it also comes with "no scares" on.
+- The child's drawing hangs in the hall of floor 1 at a child's height, by the front door. The tall man is a layer of his own (`pieces.man`), so that M-109's lamp can be the only thing that shows him.
+- The contracts lie in the TV unit that floor 2 has them open anyway (`SEARCHED`): 1984, 1997 and 2011 with drawn faces scratched out, 2026 with this round's players (`Snapshot.participants`, now sent during the climb too), not scratched.
+- The thermostat of floor 3 is across from the padlock, where the bloody hands already reached. Its hammer marks are pale plaster: dark holes with cracks looked like spiders beside the real roaches.
+- No text about any of it, and nothing can be done with it.
+- Sebi in act 2 (server/dread.ts): 1.5 times his walk to an open radiator (closing it takes as long as before), a look at the red door after it and in passing (at most every 25 s), and six recorded jokes that stop in a pause of the recording (`BROKEN`), followed by a look. No new voice lines. Only when he is free to look: in a hunt, or at the front door with Proprietara, the same lines stay whole.
+- Proprietara's remote (item `bunica`, the pager in the bag) is out, on Xer's word (2026-12-25): her cabinet on floor 2 holds only the contracts, and her old TV can no longer be switched on at home as a lure. The floor opens as before, by the search.
+- With M-100 each stack of the TV unit is a drawer of its own: the four contracts (.17 x .241 m) lie in the searched one, overlapping, the players' own on top.
+- The man in the child's drawing shows only while floor 1's lamp (M-109) is red and the bathroom is still shut.
+- A joke he breaks off by the window takes the place of his look into a hiding spot at that stop.
+
 ## M-113 (2026-12-25): darker for players from 16 °C on, so that the torch matters
 - Xer picked B, the middle of three steps. The numbers are `EYES_NIGHT` in shared/level/look.ts, one for each light that is there without the torch.
 - Only players' pages: the TV keeps what Xer picked in M-078, and a ghost, who has no torch, sees as before.
@@ -1155,6 +1167,19 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - The separate speaker button is gone from every screen, films included: a phone has its own volume buttons. M still works on a laptop.
 - Sound still unlocks on the first tap anywhere (shared/sound.ts); the old button had no part in it.
 - The join form, before a room is joined, has no switch: the menu button appears once joined.
+
+## M-105 (2026-12-25): real animals, anomalies that burn, better things on floor 23
+- **Every model has its own file for each screen** (shared/real, made by tools/animals, all our own work): a phone fetches only the phone's, a laptop and the TV the finer ones. A plain shape of the same size stands in until the file is there, and stays if it never comes: a wrong thing of floor 23 must be there to be found.
+- **An animal is a row of poses, not bones in the page**: made once while loading, then each herd draws the poses in use as instances. Steps follow the ground it covers, so the feet do not slide; a resting one sniffs or moves its feelers by the clock.
+- **The rats of a wrong code are as dark as the room** (Xer), only their red eyes show; the torch still lights them.
+- **A found thing burns to ash in 2.3 s** (`LAST.breakTicks`), all seven the same way: triangles in the order they burn and draw ranges, no shader. What it burns as is made before anybody finds it, 3 ms of a frame at a time, so nothing hitches. Two found at once both burn to the end. A page that has just come and has no fire ready shows the thing until it has, then burns it.
+- **The chair on the ceiling is the room's own.** While it hangs it is gone from the desk; when it has burnt it stands there again (Claude's pick, asked of Xer). The desk chair stays solid all the while: nobody can sit during the climb, and the players' paths do not change.
+- **The balcony's curtain stands out over the two feet**, with the same movement as over a hider, and falls back when they are found. Somebody can still hide there meanwhile; from outside it looks the same.
+- **Chair, cake and feet moved a little** (`ANOMALIES`): the chair to the free ceiling before the desk, the cake off the edge, the feet 2 cm to the wall.
+- The plushes' own motion (M-056) is as it was, only the bodies are new.
+- **The mirrors draw no outlines on phones**: what USE would act on was a yellow lump in them (an old fault, seen behind the cake).
+- **Floor 3's digits are carved and burnt in** (Xer, 2026-12-25): jagged cuts instead of chalk, whatever the wall is made of; the holes under a digit are its place in the code. It burns in (1.4 s) when the cockroaches are off it, each time anew, with embers left in it. The server's rules did not change: a digit is known the moment it is bare.
+- **One digit place in the bathroom moved up**: it was on the towel rail, which tools/decor/digits.ts did not know (shared/heaters.ts draws it). The tool knows it now; the running cockroaches' paths were laid again.
 
 ## M-122b (2026-12-25): icons for the radiators and windows on the player's screen
 - Xer: no words; the icons of the TV's cameras, side by side. The radiators' chip is always there; the windows' only while one is open.

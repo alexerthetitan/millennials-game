@@ -317,7 +317,6 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       case 'spray': return item(controls.spray, controls.sprayAria, !!him && !him.away && Math.hypot(him.x - at.x, him.z - at.z) <= ITEMS.sprayReach);
       case 'throw': return item(controls.throwIt, controls.throwItem(name), false);
       case 'wear': return item(controls.wear, stairwell.slippers, false);
-      case 'tvOn': return item(controls.tvOn, stairwell.granny, false);
       case 'start': return item(controls.start, stairwell.boiler, false);
       case 'fuse': return item(controls.fuseIn, controls.fuse);
       case 'give': return item(controls.give, controls.giveTea);

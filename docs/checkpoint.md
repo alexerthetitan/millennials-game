@@ -1,11 +1,20 @@
-# Run (2026-12-25): M-122b icons instead of "Calorifere" and "Geamuri" · READY, waits for the merge turn (after M-105)
-Branch card/m-122b (logs/.wt/m-122b), base main 922a0ae. Not pushed. Choices: docs/DECISIONS.md, M-122b. Real pages: logs/m122b/run.sh.
+# Run (2026-12-25): M-122b icons instead of "Calorifere" and "Geamuri" · DONE, joined into main
+Branch card/m-122b (logs/.wt/m-122b), main 313799d (M-105) joined. Not pushed. Choices: docs/DECISIONS.md, M-122b. Real pages: logs/m122b/run.sh.
+
+# Run (2026-12-25): M-105 real animals, burning anomalies, floor 23 · DONE, joined into main. Added: floor 3's digits are carved and burnt in (shared/carved.ts), one bathroom place moved off the towel rail.
+Branch card/m-105 (logs/.wt/m-105), main 1b66f21 joined. Not pushed. Card: vault Handoff/Task 105. What is where: docs/cards/M-105.md. Choices: docs/DECISIONS.md, M-105.
+- Done: code, tests, digit places and walks (unchanged). Pictures and frame times: `logs/m105/run.sh NAME look SECONDS` in the worktree (`ONLY=` views, `WHAT=perf`).
+
+# Run (2026-12-25): M-118 the story pieces · DONE, joined into main
+Branch card/m-118 (logs/.wt/m-118), main 922a0ae (M-109) joined. Not pushed. What is where: docs/cards/M-118.md. Choices: docs/DECISIONS.md, M-118. Vault: Handoff/Task 118.
+- Seen on real pages (laptop and TV): `logs/m118/run.sh look2.ts`, pictures in logs/m118/shots. Not done: a phone page, the knock by ear.
+- Xer: ok. Proprietara's remote (item `bunica`) is out. `pieces.man` shows only in the lamp's red. Real pages: `logs/m118/run.sh` with look2.ts, red.ts, papers.ts, sebi.ts. Nothing to resume.
 
 # Run (2026-12-25): M-109 the coloured lamp on floor 1 · DONE, joined into main
 Branch card/m-109 (logs/.wt/m-109), base d68d452. Not pushed. Xer said yes to the merge. Card: vault Handoff/Task 109. Choices: docs/DECISIONS.md, M-109.
 - Rules: `Lamp` in server/puzzles.ts, LAMP in shared/constants.ts, shared/level/lamp.ts (places, ways, marks). Pictures: shared/lamp.ts; its light is LANTERN in shared/level/look.ts (WebGL) and `lantern()` in shared/gpu/kit.ts (WebGPU). Steps of the animals: shared/plush/steps.ts. Bots: `lamplight()` in scripts/sim-run.ts. Tests: tests/m109-lamp.test.ts.
 - Real pages: `logs/m109/run.sh NAME look SECONDS` (ONLY=regex of views), bots: `logs/m109/bots.sh NAME ROUNDS PLAYERS`.
-- Later: M-118's `pieces.man` (shared/story/pieces.ts) shows only in the red light, once M-118 is in main.
+- M-118's `pieces.man` (shared/story/pieces.ts) shows only in the red light.
 
 # Run (2026-12-25): M-122 one burger button, sound switch in its menu · DONE, joined into main
 Branch card/m-122 (logs/.wt/m-122), main a122c3f (M-100) joined. Not pushed. Choices: docs/DECISIONS.md, M-122.

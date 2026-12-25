@@ -321,7 +321,7 @@ export function drive(room: Room, sockets: string[], index: number) {
     const fetcher = bots.map((_, k) => k).filter(able)[0];
     // Done: the one who opened it takes what lies there, if there is room in the bag; nobody needs it.
     const wanted = i === fetcher && (state.players[i].items?.length ?? 0) < ITEMS.slots && view.things.some((t) => t.kind === item && !t.thrown);
-    if (item && (stairs.done === undefined || wanted)) {
+    if (floor && (stairs.done === undefined || wanted)) {
       // They read the goal and tell each other what their phones say.
       if (tick - visit.at < (bots.filter((_, k) => able(k)).length > 1 ? SKILL.talkTicks : SKILL.readTicks)) return walk(bot, pose, stairPoints.arrive[i]);
       const hands = bots.map((_, k) => k).filter(able);
@@ -730,11 +730,10 @@ export function drive(room: Room, sockets: string[], index: number) {
 
       // ── In the flat ──
       const thermostatHere = !red || red.thermostat === 'hung' || red.thermostat === 'wall';
-      // M-032: the floors' items, at home: the boiler key at once, the grandmother's remote when he goes for the
-      // thermostat, the slippers when he is after someone.
+      // M-032: the floors' items, at home: the boiler key at once, the slippers when he is after someone.
       if (!climbing) {
         const kind = me.items?.find((k) => k === 'boiler' && state.temperature < ROUND.target
-          || k === 'bunica' && sebi.state === 'GoToThermostat' || k === 'papuci' && hunting);
+          || k === 'papuci' && hunting);
         if (kind) room.use(bot.socket, { kind: 'item', yaw: pose.yaw, id: kind, slot: me.items!.indexOf(kind) });
       }
       // Flee: he is coming for the heat or for someone, and he is close.

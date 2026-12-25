@@ -30,7 +30,7 @@ import { MODES, modeById, type Mode } from '../shared/modes.ts';
 import { digitSpot } from '../shared/level/digits.ts';
 import { canSit, maySit, PCS, SEAT, seatById, standUp, type Seat } from '../shared/level/seats.ts';
 import { allTargets, BLEED_ROOM, buildPoint, canChain, containerById, containers, FINDS, FRIDGE, FRIDGE_DOOR, fits, fusePoint, placeOf, TRAP_ROOM, type BuildId, type ItemKind } from '../shared/level/items.ts';
-import { CHARACTERS, CHATTER, CHECK, degreeTicksFor, levelOf, type Level, GHOST, HABIT, HEAT, HIDE, HZ, ITEMS, LOADING_MS, LOCKUP, LURE, NOTEBOOK, PUZZLE, REDROOM, RESERVE_MS, ROUND, ROUND_MINUTES, HARD, RUN, SEARCH, SLAP, SNATCH, LAMP, LAST, STAIRS, STARS, WALK_SPEED, type Character, WALK } from '../shared/constants.ts';
+import { FIRST_KNOCK, CHARACTERS, CHATTER, CHECK, degreeTicksFor, levelOf, type Level, GHOST, HABIT, HEAT, HIDE, HZ, ITEMS, LOADING_MS, LOCKUP, LURE, NOTEBOOK, PUZZLE, REDROOM, RESERVE_MS, ROUND, ROUND_MINUTES, HARD, RUN, SEARCH, SLAP, SNATCH, LAMP, LAST, STAIRS, STARS, WALK_SPEED, type Character, WALK } from '../shared/constants.ts';
 import { frontDoor, CLOTHES_FROM, DOOR_ROOMS, doors, FRONT_OPEN, furniture, heaters, inRed, LANDING, landmarks, mountPoint, NO_DOORS, onStairs, RED, roomAt, rooms, spawns, stairPoints, WELL, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { inSweep, openLeaves, SWING_MS } from '../shared/level/swing.ts';
 import { approach, blocked, canHide, freeNear, distanceTo, doorsInReach, exitSpot, fixturesInReach, move, nearby, pieceRoom, pastBalcony, RADIUS, stepAside, targetsInView, throughWall,
@@ -179,6 +179,8 @@ export class Room {
   private startled = 0;
   private outro?: string;
   private knock?: { room: string; tick: number };
+  /** M-118: when something first knocked behind the later red door. */
+  private firstKnock?: number;
   /** The red door, from the flip on. `alarm`: a wrong USE in the red room, Sebi comes to look at once. */
   private red: RedState & { alarm: boolean } = { thermostat: 'wall', drawn: [], found: [], opened: false, alarm: false, wrong: 0 };
   /** Ticks of flips not yet sent to the screens as a `sting`. */
@@ -544,7 +546,7 @@ export class Room {
     this.bait.clear();
     this.burned = [];
     this.noises = [];
-    this.knock = undefined;
+    this.knock = this.firstKnock = undefined;
     // M-043: another five wrong objects than last round (at most three of them again).
     this.red = { thermostat: 'wall', drawn: drawClues(this.red.drawn), found: [], opened: false, alarm: false, wrong: 0 };
     this.stings = [];
@@ -1347,6 +1349,7 @@ export class Room {
       this.scares.tick(this.shades.on ? { ...stage, calm: false } : stage);
     }
     this.votes();
+    this.knocking();
     this.reading();
     // M-073: his signs put the PC off too, once: they are in the room behind it.
     const phase = this.sebi?.snapshot().cycle?.phase, warned = phase === 'signs' && this.lastPhase !== 'signs';
@@ -1788,7 +1791,7 @@ export class Room {
       this.windows = [];
       this.open = [];
       this.clothes = [];
-      this.items = new Items(Math.random, theme ? { [theme.item]: theme.spawns, ...this.extras(theme) } : {});
+      this.items = new Items(Math.random, theme ? { ...(theme.item && { [theme.item]: theme.spawns }), ...this.extras(theme) } : {});
       // M-042: Bunica sits in front of her own TV. The flat's stays off: it would call Sebi in there.
       // M-049: and her lamp is on, the only one on the climb.
       if (theme?.id === 'bunica') { this.closed.push(GRANNY.id, GRANNY.set.id); this.lamp(true); }
@@ -2015,7 +2018,6 @@ export class Room {
     // What lies on the landing comes in too, and he forgets whatever he was after out there.
     const inside = { x: 8.0, z: 9.7 };
     for (const thing of [...this.items.things, ...this.clothes]) if (onStairs(thing)) Object.assign(thing, inside);
-    if (this.items.oldTv && onStairs(this.items.oldTv)) Object.assign(this.items.oldTv, inside);
     this.sebi?.shutIn();
     this.sebi?.place(freeNear(this.sebi.snapshot(), this.closed));
     this.climb = undefined;
@@ -2120,7 +2122,6 @@ export class Room {
       if (thing.thrownAt === undefined || thing.kind !== 'zara' && thing.kind !== 'cupon' && thing.kind !== 'tort' && thing.kind !== 'dulceata') continue;
       list.push({ kind: thing.kind, id: String(thing.id), x: thing.x, z: thing.z, since: thing.thrownAt });
     }
-    if (this.items.oldTv) list.push({ kind: 'tv', id: 'old', ...this.items.oldTv });
     if (this.items.tvSince !== undefined) list.push({ kind: 'tv', id: 'living', since: this.items.tvSince, ...tvStand() });
     // M-121: from the flip he does not sit down to it: he comes and switches it off, as the living room's.
     if (this.items.sebiTv) list.push({ kind: this.round.act === 3 ? 'tv' : 'film', id: 'sebi', since: this.items.sebiTv.since, x: landmarks.anime.x, z: landmarks.anime.z });
@@ -2131,7 +2132,6 @@ export class Room {
     if (lure.kind === 'zara' || lure.kind === 'cupon' || lure.kind === 'tort' || lure.kind === 'dulceata') this.items.remove(Number(lure.id));
     // M-092: off again, and no vote about it.
     if (lure.id === 'sebi' && (lure.kind === 'film' || lure.kind === 'tv')) this.items.sebiTv = undefined;
-    else if (lure.kind === 'tv' && lure.id === 'old') this.items.oldTv = undefined;
     else if (lure.kind === 'tv') {
       this.items.tvSince = undefined;
       // A TV that switched itself on (M-029's director) has nobody to blame: no vote (review M-029).
@@ -2426,7 +2426,6 @@ export class Room {
     if (kind === 'papuci') { used(); player.quietUntil = now + STAIRS.quietTicks; return; }
     if (kind === 'boiler') { if (this.round.boost()) { used(); this.sebi?.boiler(); this.worked(player); } else not(notHere.boiler); return; }
     const at = this.ahead(pose, request.yaw);
-    if (kind === 'bunica') { if (!this.items.oldTv) { used(); this.items.oldTv = { ...at, since: now }; this.did(player, 'put'); } else not(notHere.bunica); return; }
     if (kind === 'zara' || kind === 'cupon') { used(); this.items.put(kind, at, now, true); this.did(player, 'put'); this.worked(player, player.character === 'klax' ? 'zara' : 'works'); return; }
     if (kind === 'haine') {
       used();
@@ -2605,6 +2604,15 @@ export class Room {
     this.ballot.start(this.round.elapsed, reason, candidates, voters, { room, culprit });
   }
 
+  /** M-118: three knocks from behind Andrei's door while nobody is in there, in a quiet moment: nobody hunted, nothing else going on. */
+  private knocking() {
+    const { act, temperature, elapsed } = this.round;
+    if (this.firstKnock !== undefined || act === 3 || temperature < FIRST_KNOCK || !this.sebi || this.climb) return;
+    if (this.sebi.hunting || this.sebi.talking || this.sebi.lecture || this.visit.view || this.scares.quiet(elapsed)) return;
+    if (this.sebi.room === RED.door || this.living().some((s) => roomAt(s.pose) === RED.door)) return;
+    this.firstKnock = elapsed;
+  }
+
   /** The poll's clock, and the group vote's take. */
   private votes() {
     const verdict = this.ballot.tick(this.round.elapsed);
@@ -2701,13 +2709,13 @@ export class Room {
       phase: this.phase, ...this.openingView(), ...this.film?.view(), ...(this.calm ? { calm: true } : {}), ...(this.minutes !== HARD ? { minutes: this.minutes } : {}), ...(this.scares.on ? {} : { noScares: true }), ...(this.mode ? { mode: { id: this.mode.id, min: this.mode.min, max: this.mode.max } } : {}),
       tick: this.round.elapsed, players, ...(this.phase === 'playing' && Object.keys(this.rests).length ? { rests: { ...this.rests } } : {}), closed: [...this.closed], ...(this.slam ? { slam: this.slam } : {}), dark: [...this.dark],
       windows: [...this.windows], clothes: this.clothes.map(({ id, x, z }) => ({ id, x, z })), water: [...this.water.keys()],
-      knock: this.knock,
+      knock: this.knock, ...(this.firstKnock === undefined ? {} : { firstKnock: this.firstKnock }),
       ...(this.climb && this.phase === 'playing' ? { stairs: this.stairsView() } : {}), ...(this.round.extra ? { extra: this.round.extra } : {}),
       red: this.round.act === 3 ? { thermostat: this.red.thermostat, at: this.red.at, drawn: [...this.red.drawn], found: [...this.red.found], wrong: this.red.wrong,
         opened: this.red.opened, ping: this.red.ping && this.red.ping.until > this.round.elapsed ? this.red.ping : undefined,
         ...(this.redInside() ? { inside: this.redInside() } : {}) } : undefined,
       sebi: this.sebi?.snapshot(),
-      participants: this.phase === 'won' ? [...this.participants] : undefined,
+      participants: this.phase === 'won' || this.climb && this.phase === 'playing' ? [...this.participants] : undefined,
       allOut: this.phase === 'lost' && this.round.allOut ? true : undefined,
       ...(this.phase === 'playing' ? { items: this.items.view(this.round.elapsed) } : {}),
       ...(pc ? { pc } : {}), ...(laptop ? { laptop } : {}),

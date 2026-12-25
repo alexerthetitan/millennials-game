@@ -62,6 +62,8 @@ export const ACTS = {
   stareTicks: 4 * HZ,
 } as const;
 export type Act = 1 | 2 | 3;
+/** M-118: the first knock from behind the door that turns red later: once a round, from this many degrees on. */
+export const FIRST_KNOCK = 7;
 
 export const SEBI = {
   /** `doorAhead`: how far before a door that swings towards him he opens it, metres of his way. */
@@ -158,6 +160,10 @@ export const TALK = { gapTicks: 20 * HZ, horrorGapTicks: 40 * HZ, repeatTicks: 2
   /** M-029: the fake voice waits this long after any line of his; in the horror act a pool picks a line of at most
    *  `horrorShort` seconds (of its normal take) when it has one (the talk budget itself is halved since M-026: horrorGapTicks). */
   fakeGapTicks: 15 * HZ, horrorShort: 3 } as const;
+
+/** M-118: Sebi in act 2 (server/dread.ts): his walk to an open radiator, times his own; how long he looks at the red door, how long it
+ *  is before the next look in passing, and how near he then is (m). */
+export const DREAD = { hz: HZ, hurry: 1.5, lookTicks: Math.round(1.6 * HZ), brokenTicks: Math.round(2.4 * HZ), restTicks: 25 * HZ, near: 5 } as const;
 
 /** M-085, the players' own voices (server/chatter.ts): the gaps from the end of one line to the next (`ownGap`: of the same player,
  *  `anyGap`: of anybody), how often one line is said in a round, and how long each moment rests after a line of its own. */
@@ -266,7 +272,7 @@ export const SNATCH = { filmTicks: Math.round(8.333 * HZ), stillTicks: Math.roun
 export const SEARCH = { holdTicks: 6 * HZ, doorTicks: 1 * HZ, clickTicks: 1.5 * HZ, clickRange: 3, lookTicks: 3.5 * HZ, noteTicks: 3.5 * HZ, goOnTicks: 3.5 * HZ } as const;
 /** M-051, floor 23: the door slams `waitTicks` after the first one is in, at the latest. No hint says
  *  where a thing is (M-104). A ghost's help: one glows for `helpTicks`. */
-export const LAST = { waitTicks: 10 * HZ, helpTicks: 6 * HZ, sayTicks: 3 * HZ, breakTicks: 1.2 * HZ } as const;
+export const LAST = { waitTicks: 10 * HZ, helpTicks: 6 * HZ, sayTicks: 3 * HZ, breakTicks: 2.3 * HZ } as const;
 /** A wrong code: every torch out for `darkTicks`, `count` rats. */
 export const RATS = { darkTicks: 4 * HZ, count: 13 } as const;
 /** M-109, floor 1: the coloured lamp. A press counts `pressTicks` after the last one. With nothing new found for `helpTicks`, and no

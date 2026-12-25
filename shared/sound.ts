@@ -292,6 +292,15 @@ export const SOUNDS = {
       sweep(ctx, out, at + t, 210, 120, .12, .3 * k, 'sawtooth');
     }
   } },
+  /** M-118: something behind the wall: three slow blows, heavy and far down, the last one late. */
+  wallKnock: { mix: 'events', synth(ctx, out, at) {
+    for (const [t, k] of [[0, .85], [.68, 1], [1.62, .8]]) {
+      thump(ctx, out, at + t, 96, 38, .34, .95 * k);
+      thump(ctx, out, at + t, 190, 90, .09, .4 * k);
+      grit(ctx, out, at + t, .06, 260, .35 * k);
+      grit(ctx, out, at + t + .06, .3, 140, .16 * k);
+    }
+  } },
   /** A ghost knocking on a radiator: two metallic knocks. */
   radiatorKnock: { mix: 'events', file: sfx('radiatorKnock'), synth(ctx, out, at) {
     for (const t of [0, .19]) {

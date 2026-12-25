@@ -76,7 +76,7 @@ test('each floor has its two finds in two cupboards, and none lies in the flat a
   assert.ok(!start().inside.items.things.some((x) => (FINDS as readonly string[]).includes(x.kind)));
   for (const floor of [1, 2, 3]) {
     const things = start(floor).inside.items.things;
-    assert.deepEqual(things.map((x) => x.kind).sort(), [FLOORS[floor - 1].item, ...FLOORS[floor - 1].finds].sort());
+    assert.deepEqual(things.map((x) => x.kind).sort(), [FLOORS[floor - 1].item ?? [], ...FLOORS[floor - 1].finds].flat().sort());
     assert.ok(things.every((x) => x.kind === FLOORS[floor - 1].item || x.in), 'in a cupboard');
   }
 });
