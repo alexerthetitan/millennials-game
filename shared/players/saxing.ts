@@ -73,6 +73,9 @@ export function createSaxing() {
   let holder: PlayerRig | undefined, worn: ReturnType<typeof strapOn> | undefined;
   /** `hand`: the right hand's hold of it; `round`: from the back (0) to the lips (1); `last`: when it was drawn. */
   let hand = 0, round = 0, last = 0;
+  /** Just picked up, `bare`: when somebody was last seen without it. */
+  let fresh = false, turns = -1;
+  const bare = new WeakMap<PlayerRig, number>(), straps = new WeakMap<PlayerRig, ReturnType<typeof strapOn>>();
   const fill = () => { if (!horn.children.length) { const model = saxophone(); if (model) horn.add(model); } };
   function away() { for (const part of parts) part.removeFromParent(); holder = undefined; }
 
@@ -141,7 +144,7 @@ export function createSaxing() {
       y.copy(at[j]).addScaledVector(z, STRAP.off);
       const far = y.distanceTo(tip);
       if (far < near) { near = far; goal.copy(y); }
-      for (const [k, side] of [[0, -1], [3, 1]] as const) { p.copy(y).addScaledVector(way, side * STRAP.wide).toArray(spots, i * 6 + k); z.toArray(outs, i * 6 + k); }
+      for (let k = 0; k < 6; k += 3) { p.copy(y).addScaledVector(way, k ? STRAP.wide : -STRAP.wide).toArray(spots, i * 6 + k); z.toArray(outs, i * 6 + k); }
     }
     band.attributes.position.needsUpdate = band.attributes.normal.needsUpdate = true;
     cord.position.copy(goal).add(tip).multiplyScalar(.5);
@@ -156,24 +159,37 @@ export function createSaxing() {
     fill,
     /** After a body has moved on. `has`: it is theirs; `now`: ms. */
     follow(who: Character, rig: PlayerRig, has: boolean, now: number) {
-      if (!has) { if (rig === holder) away(); return; }
+      if (!has) { bare.set(rig, now); if (rig === holder) away(); return; }
       if (rig !== holder) {
         away();
         fill();
         holder = rig;
-        rig.root.updateMatrixWorld(true);
-        worn = strapOn(rig, who, body.multiplyMatrices(rig.bones.UpperChest.matrixWorld, rig.stands.chest).invert());
+        worn = straps.get(rig);
+        if (!worn) straps.set(rig, worn = rig.standing(() => strapOn(rig, who, body.multiplyMatrices(rig.bones.UpperChest.matrixWorld, rig.stands.chest).invert())));
         for (const part of parts) { part.visible = true; rig.meshes[0].parent!.add(part); }
         // (Somebody who is seen again in the middle of a tune.)
         hand = round = rig.saxing > .9 ? 1 : 0;
+        // Just picked up: from beside them, in the hand, onto the back.
+        fresh = now - (bare.get(rig) ?? -Infinity) < 300;
+        if (fresh) round = .5;
         last = now;
+        turns = -1;
       }
+      // (Their model may come in before the saxophone does.)
+      fill();
+      strap.visible = cord.visible = !!horn.children.length;
+      if (!horn.children.length) return;
+      // Nobody sees them: they keep still, and it with them.
+      if (rig.turns === turns) return;
+      turns = rig.turns;
       const dt = Math.min(.1, Math.max(0, now - last) / 1000), plays = rig.sounding;
       last = now;
       if (plays && hand < 1) hand = Math.min(1, hand + dt / TAKE);
       else if (plays) round = Math.min(1, round + dt / SWING);
       else {
+        if (fresh) hand = Math.min(1, hand + dt / GONE);
         if (round) round = Math.max(0, round - dt / SWING);
+        else fresh = false;
         if (!round || rig.struck) hand = Math.max(0, hand - dt / (rig.struck ? GONE : TAKE));
       }
 

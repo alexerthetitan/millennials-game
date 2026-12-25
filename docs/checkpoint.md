@@ -1,7 +1,7 @@
-# Run (2026-12-25): M-126 the saxophone as an item · DONE, waits to be joined into main
+# Run (2026-12-25): M-126 the saxophone as an item · repaired after the animation check (round 3), waits for the next one
 Branch card/m-126 (logs/.wt/m-126), from main 0a52f66. Not pushed. Choices: docs/DECISIONS.md, M-126.
 - Rules: `playSax`, `saxTick` in server/room.ts, `dance` in server/sebi.ts, `ITEMS.sax*`. Picture: shared/players/saxing.ts, catching.ts, client/hand.ts. Sound: shared/saxsound.ts. Tests: tests/m126-sax.test.ts.
-- Clip: `tools/sax/play.ts` → `tools/sax/pack.mjs`; sources in logs/m126/src (project files design/santa-cutscene/sax-item). Checker without a browser: logs/m126/nodecheck.ts. Joining: main's move files first, then `node tools/sax/pack.mjs logs/m126/clips logs/m126/src/sebi_dance_calus.glb`.
+- Clips: `tools/sax/play.ts` (players), `tools/sax/dance.ts` (Sebi) → `tools/sax/pack.mjs`; sources in logs/m126/src (project files design/santa-cutscene/sax-item). Checker without a browser: logs/m126/nodecheck.ts. Joining: main's move files first, then `node tools/sax/pack.mjs logs/m126/clips`. Without a browser: logs/m126/sim.ts (the rig and saxing.ts, pictures and M-135's numbers). Film in the real game: `logs/m126/film.sh WHO film 600`.
 - Before publishing: replace the carol recording (CREDITS.md).
 
 # Run (2026-12-25): M-136 Sebi's screech out of the whole game · DONE

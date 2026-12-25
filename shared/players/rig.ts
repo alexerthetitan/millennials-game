@@ -111,10 +111,11 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
   /** From the model's own space, as it stands in the rest pose, to a bone's. */
   const stood = (name: string) => bones[name]?.matrixWorld.clone().invert().multiply(model.matrixWorld) ?? new THREE.Matrix4();
   const stands = { chest: stood('UpperChest'), arm: stood('RightUpperArm') };
+  const upright = Object.values(bones).map((bone) => ({ bone, q: bone.quaternion.clone(), p: bone.position.clone() }));
   /** M-040: the light of the spot they stand on. */
   const light = dress(model);
   // A player nobody sees keeps still: the renderer says who was drawn.
-  let drawn = true;
+  let drawn = true, turns = 0;
   for (const mesh of meshes) mesh.onBeforeRender = () => { drawn = true; };
 
   // Their own colours as self-light, at zero until asked for: the slot is there from the start, so nothing recompiles.
@@ -197,6 +198,8 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
     height: PLAYER_MODELS[character].top,
     /** Somebody drew them since the last update. */
     get drawn() { return drawn; },
+    /** How often they have moved on. */
+    get turns() { return turns; },
     /** M-072: 0 to 1, how much of the hammering is to be seen. */
     get hammering() { return weights.get('Hammer') ?? 0; },
     /** M-126: and of the saxophone. */
@@ -206,12 +209,23 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
     get struck() { return slapped; },
     /** Before somebody else turns a bone of theirs this frame: the next update puts it back as the clips left it. */
     keep(bone: THREE.Object3D) { if (!under.has(bone)) under.set(bone, { q: (rest.get(bone) ?? bone.quaternion).clone(), p: bone.position.clone() }); },
+    /** While `work` runs they stand in the rest pose. */
+    standing<T>(work: () => T) {
+      const now = upright.map(({ bone }) => ({ q: bone.quaternion.clone(), p: bone.position.clone() }));
+      for (const { bone, q, p } of upright) { bone.quaternion.copy(q); bone.position.copy(p); }
+      root.updateMatrixWorld(true);
+      const it = work();
+      upright.forEach(({ bone }, i) => { bone.quaternion.copy(now[i].q); bone.position.copy(now[i].p); });
+      root.updateMatrixWorld(true);
+      return it;
+    },
     /** For the test scripts. */
     get state() { return { gait, playing, weights: Object.fromEntries([...weights].filter(([, w]) => w > 0)), carry, reach, twist, ground, steps }; },
     update(dt: number, look: PlayerLook, now: number) {
       // Before any clip starts or stops: the mixer keeps a starting clip's bones as they are then, and gives them back at its end.
       fingers.back();
       drawn = false;
+      turns++;
       const { doing } = look;
       const was = gait;
       gait = chooseGait(look.speed, look.turn, gait, look.back, doing.chased && actions.has('Sprint'),

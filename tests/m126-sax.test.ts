@@ -268,3 +268,25 @@ test('it lies on what is under it, wherever its own middle is', () => {
   near(box.min.x + box.max.x, 0);
   near(box.min.z + box.max.z, 0);
 });
+
+test('a round that ends in the middle of a dance takes nothing from the next one', () => {
+  const t = start(), room = t.inside as unknown as { danced: boolean; saxPlays: number };
+  t.use();
+  assert.ok(room.danced);
+  (t.room as unknown as { phase: string }).phase = 'won';
+  assert.equal(t.room.start().ok, true);
+  assert.equal(room.danced, false);
+  assert.equal(room.saxPlays, 0);
+});
+
+test('a slap breaks it off, whoever gives it', () => {
+  for (const gives of ['alex', 'rada']) {
+    const t = start(), rada = [...t.inside.sessions.values()].find((s) => s.character === 'rada')!;
+    Object.assign(rada.pose, { x: t.alex.pose.x, z: t.alex.pose.z - (gives === 'alex' ? .7 : -.7), yaw: 0 });
+    t.use();
+    assert.ok(t.snap().sebi!.dance);
+    t.room.use(gives === 'alex' ? 'one' : 'two', { kind: 'slap', id: gives === 'alex' ? 'rada' : 'alex', yaw: 0 } as never);
+    assert.equal(t.snap().items!.tune, undefined, gives);
+    assert.equal(t.snap().sebi!.dance, undefined, gives);
+  }
+});

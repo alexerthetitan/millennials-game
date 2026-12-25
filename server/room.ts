@@ -586,7 +586,7 @@ export class Room {
     this.round.extra = this.minutes * 60 * HZ - ROUND.durationTicks;
     this.items = new Items(scatter(count));
     this.saxPlays = 0;
-    this.saxSpared = false;
+    this.saxSpared = this.danced = false;
     this.computer = new Computer();
     this.visit = new Visit();
     this.items.hide(this.notebook.begin());
@@ -655,6 +655,9 @@ export class Room {
     // USE comes first for everything else in reach, with a full bag too.
     if (!maySlap(this.snapshot(), by, at, to) || allTargets(at, at.yaw, { ...this.scene(player), full: false }).length) return;
     player.slapAt = other.slappedAt = now;
+    // M-126: nobody plays on with a hand in the face, or while giving one.
+    const plays = this.items.tune?.by;
+    if (plays && (plays === by || plays === to)) this.hushSax();
     this.slaps.push({ by, to, side: slapSide(at, other.pose), tick: now });
   }
 
@@ -2439,6 +2442,7 @@ export class Room {
   private playSax(player: Session) {
     const now = this.round.elapsed;
     const take = this.saxPlays < ITEMS.saxPlays ? this.saxPlays + 1 as 1 | 2 : 0, ticks = take ? ITEMS.saxTicks : ITEMS.squawkTicks;
+    this.danced = false;
     this.items.tune = { by: player.character!, tick: now + ITEMS.saxLead, until: now + ITEMS.saxLead + ticks, take };
     this.did(player, take ? 'sax' : 'saxFail');
   }
