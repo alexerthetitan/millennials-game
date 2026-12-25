@@ -3,7 +3,7 @@
 //   node --disable-warning=ExperimentalWarning tools/decor/digits.ts [check]
 // NEW=1 leaves the running cockroaches out: walks.ts, run after a change of the list, lays their paths round the places.
 // A place counts when the whole digit lies on bare wall with nothing in front of it, no stain, no running cockroach, no window and
-// no open door's leaf on it, and two players can stand and see all of it, each on their own free floor they can walk to.
+// no open door's leaf on it or straight before it, and two players can stand and see all of it, each on their own free floor they can walk to.
 import * as THREE from 'three';
 import { route } from '../../server/navigation.ts';
 import { ROACHES } from '../../shared/constants.ts';
@@ -14,7 +14,7 @@ import { HERDS } from '../../shared/decor/walks-data.ts';
 import { doors, onStairs, roomAt, rooms, stairPoints, windows, type Point, type RoomId } from '../../shared/level/apartment.ts';
 import { DIGIT, DIGIT_SPOTS } from '../../shared/level/digits.ts';
 import { blocked } from '../../shared/level/motion.ts';
-import { openLeaves } from '../../shared/level/swing.ts';
+import { hinges, openLeaves } from '../../shared/level/swing.ts';
 import { loadFlat } from './flat.ts';
 
 const WALL = /^paint_(?!ceiling)|^tiles_wall/, EYES = 1.5, OFF = .045, FRONT = .4;
@@ -71,6 +71,12 @@ function why(room: RoomId, s: Spot): string | undefined {
   for (const box of [...windows.map((w) => w.box), ...doors.map((d) => openLeaves.get(d.id)!)]) {
     const dx = Math.max(box.x - s.x, 0, s.x - box.x - box.w), dz = Math.max(box.z - s.z, 0, s.z - box.z - box.d);
     if (Math.hypot(dx, dz) < DIGIT.w / 2 + .15) return 'window or door';
+  }
+  // An open door's whole leaf between the digit and who stands straight before it: they would have to look round it.
+  for (const { id } of doors) {
+    const h = hinges.get(id)!, tip = { x: h.x + h.out.x * h.length, z: h.z + h.out.z * h.length };
+    const a = [h, tip].map((p) => s.normal.x ? p.z - s.z : p.x - s.x), d = [h, tip].map((p) => (p.x - s.x) * s.normal.x + (p.z - s.z) * s.normal.z);
+    if (roomAt({ x: (h.x + tip.x) / 2, z: (h.z + tip.z) / 2 }) === room && Math.min(...a) < DIGIT.w / 2 - .05 && Math.max(...a) > .05 - DIGIT.w / 2 && Math.max(...d) > 0 && Math.min(...d) < 1.7) return 'behind an open door';
   }
   const close = near(room, [...patch, ...patch.map((p) => p.clone().addScaledVector(n, FRONT))], .06);
   for (const p of patch) {
