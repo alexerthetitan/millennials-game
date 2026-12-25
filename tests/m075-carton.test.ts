@@ -72,10 +72,10 @@ test('the flaps: one after another, all still in time, shut again flat', () => {
 test('it opens, shuts and opens again; a late page sees it as it ended', () => {
   const { model, skin, top, piece } = stack(), carton = createCarton(model, skin)!;
   assert.ok(!piece.children.includes(top), 'the modelled carton is gone');
-  const plank = new THREE.Object3D(), bucket = new THREE.Object3D();
+  const oil = new THREE.Object3D(), torch = new THREE.Object3D();
   carton.update({ ...view, snap: true });
   assert.deepEqual(carton.flaps, [0, 0, 0, 0]);
-  assert.ok(!carton.place('scandura', plank));
+  assert.ok(!carton.place('ulei', oil));
   const shut = seen(carton.group), still = shut + 1;
   assert.equal(shut, 2, 'at rest its card is one mesh, the tape another (the note needs a page)');
   // Its box: no wider than the old one, a little under its top.
@@ -88,25 +88,25 @@ test('it opens, shuts and opens again; a late page sees it as it ended', () => {
   assert.ok(most > still + 20 && most <= still + 54, 'dust and crumbs: ' + (most - still));
   assert.equal(seen(carton.group), still, 'and none left');
   assert.deepEqual(carton.flaps, [1, 1, 1, 1]);
-  assert.ok(carton.place('scandura', plank) && carton.place('galeata', bucket));
-  const at = plank.position.clone();
+  assert.ok(carton.place('ulei', oil) && carton.place('lanterna', torch));
+  const at = oil.position.clone();
   // Shut and open again: no dust.
   for (let ms = 0; ms <= 400; ms += 16) carton.update({ ...view, untaped: true, now: 5000 + ms });
   assert.deepEqual(carton.flaps, [0, 0, 0, 0]);
   assert.equal(seen(carton.group), shut, 'no paper in a shut box');
-  assert.ok(!carton.place('galeata', bucket));
+  assert.ok(!carton.place('lanterna', torch));
   for (let ms = 0; ms <= 700; ms += 16) { carton.update({ ...view, open: true, untaped: true, now: 6000 + ms }); assert.ok(seen(carton.group) <= still + 4, 'no dust'); }
   assert.equal(seen(carton.group), still);
   assert.deepEqual(carton.flaps, [1, 1, 1, 1]);
   // Opened again before it had shut: the things stay in sight.
   carton.update({ ...view, untaped: true, now: 7000 });
   carton.update({ ...view, untaped: true, now: 7100 });
-  for (let ms = 0; ms <= 700; ms += 16) { carton.update({ ...view, open: true, untaped: true, now: 7110 + ms }); assert.ok(carton.place('galeata', bucket)); }
+  for (let ms = 0; ms <= 700; ms += 16) { carton.update({ ...view, open: true, untaped: true, now: 7110 + ms }); assert.ok(carton.place('lanterna', torch)); }
   // A page that came late: the same picture at once.
   const late = createCarton(...Object.values((({ model: m, skin: s }) => ({ m, s }))(stack())) as [ApartmentModel, PieceSkin])!, other = new THREE.Object3D();
   late.update({ ...view, open: true, untaped: true, now: 50, snap: true });
   assert.deepEqual(late.flaps, [1, 1, 1, 1]);
-  assert.ok(late.place('scandura', other) && other.position.distanceTo(at) < .01);
+  assert.ok(late.place('ulei', other) && other.position.distanceTo(at) < .01);
   assert.equal(seen(late.group), still);
   // A new round: taped and shut.
   carton.update({ ...view, now: 9000, snap: true });

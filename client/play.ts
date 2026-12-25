@@ -10,7 +10,7 @@ import { timeline } from '../shared/interpolation.ts';
 import { radiators, roomAt } from '../shared/level/apartment.ts';
 import { hideSpots, personInView, targetInView } from '../shared/level/motion.ts';
 import { placeShut } from '../shared/level/places.ts';
-import { allTargets, fits, ICONS, placeOf, shutBy, type ItemKind } from '../shared/level/items.ts';
+import { allTargets, chainOn, ICONS, placeOf, type ItemKind } from '../shared/level/items.ts';
 import { maySit, PCS, SEAT, seatBefore, seatById, seatInView } from '../shared/level/seats.ts';
 import { pickedUse } from '../shared/level/picked.ts';
 import { createAnnouncer, playing } from '../shared/announce.ts';
@@ -304,13 +304,12 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const name = itemNames[kind], item = (text: string, aria: string, fits = true) => ({ kind: 'item' as const, text, aria, fits });
     const spot = placeOf(target?.id ?? ''), him = latest.sebi;
     switch (does) {
-      case 'place': return { kind: 'place', text: controls.place, aria: controls.placePart(name), fits: spot.build === 'chain' || fits(spot.build, kind) };
-      case 'putDown': return item(controls.drop, controls.putCake, false);
+      case 'place': return { kind: 'place', text: controls.place, aria: spot.what === 'wrench' ? controls.onRadiator : controls.placePart(name), fits: true };
       case 'spray': return item(controls.spray, controls.sprayAria, !!him && !him.away && Math.hypot(him.x - at.x, him.z - at.z) <= ITEMS.sprayReach);
       case 'throw': return item(controls.throwIt, controls.throwItem(name), false);
-      case 'wear': return item(controls.wear, stairwell.slippers, false);
+      case 'pour': return item(controls.pour, controls.pourOil, false);
+      case 'lamp': { const on = latest.players.find((p) => p.character === me)?.torch; return item(on ? controls.off : controls.tvOn, on ? controls.lampOff : controls.lampOn, false); }
       case 'tvOn': return item(controls.tvOn, stairwell.granny, false);
-      case 'start': return item(controls.start, stairwell.boiler, false);
       case 'fuse': return item(controls.fuseIn, controls.fuse);
       case 'give': return item(controls.give, controls.giveTea);
     }
@@ -655,9 +654,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   // A short line above USE for a couple of seconds (the hold hint; M-030's first-round hints use it too).
   const tip = root.querySelector<HTMLElement>('#tip')!;
   let tipTimer: ReturnType<typeof setTimeout> | undefined;
-  /** M-054: the line in it is an item's: it gives way to the vote, the keypad, a lecture, a page, the big line. */
-  let itemSays = false;
-  /** M-054: the door in front is boarded up from outside: USE is a hold. M-055: or it is Baia 2's, locked (`forcing`). */
+  /** M-054: the door in front is chained from outside: USE is a hold. M-055: or it is Baia 2's, locked (`forcing`). */
   let prying = false, forcing = false;
   /** M-074: why nobody can go into the hiding place in front now. */
   const barred = () => selected?.kind === 'hide' && !hidden && !action ? placeShut(selected.id, latest.players, latest.rests, latest.tick) : undefined;
@@ -666,20 +663,11 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const swing = () => heldBy === 'ear' && latest.sebi?.state !== 'LockUp' && !ghost && pocket.includes('facalet');
   function toast(text: string, ms = 2000) {
     if (blind()) return;
-    itemSays = false;
     tip.textContent = text;
     tip.hidden = false;
     clearTimeout(tipTimer);
-    tipTimer = setTimeout(() => { tip.hidden = true; itemSays = false; }, ms);
+    tipTimer = setTimeout(() => { tip.hidden = true; }, ms);
   }
-  const taken = () => blind() || snatched() || pollOpen || pad.open || sheetOpen || leaf.open || pc.open || held || ghost || !!hidden || announcer.open
-    || standStill(latest.stairs?.lift, latest.tick);
-  const whisper = (text: string) => {
-    if (!online || taken()) return;
-    toast(text, ITEMS.hintMs);
-    itemSays = true;
-  };
-  socket.on('hint', whisper);
   // M-030 step 6: first-round hints (this phone has never finished a round): each once, when it first matters.
   const firstRound = (() => { try { return !localStorage.getItem('played'); } catch { return false; } })();
   let stuck = 0, stuckAt = 0;
@@ -789,12 +777,11 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (cheek) { if (meant) socket.emit('interact', { kind: 'slap', yaw, id: cheek }); return; }
     if (action && picked !== undefined) {
       socket.emit('interact', { kind: action.kind, yaw, id: action.kind === 'place' ? selected!.id : pocket[picked], slot: picked, ...(action.kind === 'place' ? { item: pocket[picked] } : {}) });
-      if (action.text === controls.wear) toast(stairwell.quiet, 4000);
       return;
     }
     // Again closes it: a laptop's mouse is locked and cannot reach the ×.
     if (selected?.kind === 'lock') { if (pad.open) pad.close(); else pad.show(); return; }
-    // M-054: boarded up: a hold, not a tap.
+    // M-054: chained from inside: a hold, not a tap.
     if (prying) { if (performance.now() - pressAt < 600) toast(pryText()); return; }
     // M-051: a locked door only says so.
     if (selected?.kind === 'door' && lockedDoor(latest, selected.id)) { sound('lockRattle', .5); toast(stairwell.locked); return; }
@@ -1062,7 +1049,6 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     warned = coming;
     pad.update(state, player, held || ghost || !!hidden || state.sebi?.target === me);
     announcer.update(state, pollOpen || pad.open || sheetOpen || leaf.open || pc.open);
-    if (itemSays && taken()) { clearTimeout(tipTimer); tip.hidden = true; itemSays = false; }
     // M-051: whoever stood on the wrong square has the unicorn's glitter in their eyes. It covers no control.
     const floor = state.stairs?.puzzle, off = floor?.kind === 'rainbow' && floor.wrong?.includes(me) && !ghost ? floor.since : undefined;
     if (off !== undefined && off !== glittered) {
@@ -1152,8 +1138,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   /** M-032: a ghost floats through every door, and through the front one only while it is open (like the server's). */
   const outdoors = (state: Snapshot) => state.closed.includes(FRONT_OPEN) ? [NO_DOORS, FRONT_OPEN] : [NO_DOORS];
   /** M-054: the door he and whoever is in there with him cannot open: this player is in its room. */
-  const shutIn = (at: { x: number; z: number }) => selected?.kind === 'door' && !inRed(at) && !onStairs(at) && roomAt(at) === selected.id && shutBy(latest.items, selected.id);
-  const pryText = () => forcing ? controls.forceDoor : selected && shutBy(latest.items, selected.id) === 'chain' ? controls.unchain : controls.breakOut;
+  const shutIn = (at: { x: number; z: number }) => selected?.kind === 'door' && !inRed(at) && !onStairs(at) && roomAt(at) === selected.id && chainOn(latest.items, selected.id);
+  const pryText = () => forcing ? controls.forceDoor : controls.unchain;
   /** M-073: 0 on their feet, 1 sitting. */
   function lowness(now = performance.now()) {
     const k = Math.min(1, (now - gaze.since) / SEAT.eyesMs);
@@ -1196,10 +1182,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // M-055: Baia 2, locked: it gives from inside and from the hall.
     forcing = selected?.kind === 'door' && selected.id === LOCKUP.room && !!latest.lockup?.shut && !hidden && !held && !inRed(player) && !onStairs(player)
       && [LOCKUP.room as string, 'hall'].includes(roomAt(player));
-    // A barricaded door does not open for anyone while the boards hold.
-    // M-054: from inside, USE held breaks them. A chain comes off from outside with a tap.
-    const chained = selected?.kind === 'door' && shutBy(latest.items, selected.id) === 'chain' && !shutIn(player);
-    if (selected?.kind === 'door' && shutBy(latest.items, selected.id) === 'boards' && !forcing && !shutIn(player)) selected = undefined;
+    // M-054: a chain comes off from outside with a tap, from inside with USE held.
+    const chained = selected?.kind === 'door' && chainOn(latest.items, selected.id) && !shutIn(player);
     // M-049: nor the one Bunica holds shut.
     if (selected?.kind === 'door' && selected.id === 'living' && latest.stairs?.puzzle?.kind === 'adverts' && latest.stairs.puzzle.bolted) selected = undefined;
     prying = !!selected && !hidden && !held && (forcing || !!shutIn(player));
@@ -1349,8 +1333,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     updateAim(player, now);
     valve();
     world.view(camera.position, ghost ? undefined : den.view.yaw, den.view.pitch);
-    const spot = action?.kind === 'place' && selected ? placeOf(selected.id) : undefined;
-    world.update(state, me, spot?.build === 'barricade' ? spot.door : undefined);
+    world.update(state, me);
     const guest = black ? undefined : world.warm();
     if (guest) world.scene.add(guest);
     omens.frame(roundNow(), { x: player.x, z: player.z, yaw }, latest, held, !!hidden, den.nook?.kind);
@@ -1390,7 +1373,6 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     snow.dispose();
     socket.off('lecture', sermon.show);
     socket.off('page', read);
-    socket.off('hint', whisper);
     sermon.dispose();
     ballot.dispose();
     pad.dispose();

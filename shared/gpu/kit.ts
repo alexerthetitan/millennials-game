@@ -13,7 +13,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { type DoorLight, KEY_SHADE, type ThreeRenderer, type TvKit } from '../level/model.ts';
 import type { ProbeBox } from '../level/probes.ts';
 import { VIEW, VIEW_NIGHT } from '../level/view.ts';
-import { AMBIENT, BOUNCE, eyesNight, fill, NIGHT_STUDIO, TONE, type RoomLight } from '../level/look.ts';
+import { AMBIENT, BEAM, BOUNCE, eyesNight, fill, NIGHT_STUDIO, TONE, type RoomLight } from '../level/look.ts';
 import { EYES, torchLight } from './torch.ts';
 
 type Builder = { context: Record<string, unknown> };
@@ -118,11 +118,19 @@ function doorIrradiance(door: DoorLight): AnyNode {
   const side: AnyNode = (positionWorld as AnyNode).dot(vec3(door.plane.x, door.plane.y, door.plane.z)).add(door.plane.w);
   return mix(first as AnyNode, second as AnyNode, smoothstep(-.05, .05, side)).mul(Math.PI);
 }
+/** M-110: the head torch's beam (look.ts BEAM_GLSL), on a surface that looks to it. */
+function beamed(): AnyNode {
+  const at: AnyNode = uniform(new THREE.Vector3()).onRenderUpdate(() => BEAM.at.value), way: AnyNode = uniform(new THREE.Vector3()).onRenderUpdate(() => BEAM.to.value);
+  const level: AnyNode = uniform(0).onRenderUpdate(() => BEAM.level.value), reach: AnyNode = uniform(0).onRenderUpdate(() => BEAM.reach.value);
+  const to: AnyNode = (positionWorld as AnyNode).sub(at), far: AnyNode = to.length(), along: AnyNode = to.dot(way);
+  return vec3(1, .95, .84).mul(level).mul(smoothstep(.82, .95, along.div(far.max(1e-3)))).mul((smoothstep(reach.add(.2), reach.add(.6), along) as AnyNode).oneMinus())
+    .div(far.mul(far).mul(.12).add(1)).mul((normalWorld as AnyNode).dot(way).mul(-.7).add(.3).max(0));
+}
 /** The torch's bounce (look.ts BOUNCE_GLSL) as irradiance. */
 function bounced(): AnyNode {
   const from: AnyNode = uniform(new THREE.Vector3()).onRenderUpdate(() => BOUNCE.at.value), level: AnyNode = uniform(0).onRenderUpdate(() => BOUNCE.level.value);
   const to: AnyNode = from.sub(positionWorld), far: AnyNode = to.dot(to);
-  return vec3(1, .95, .88).mul(level).mul((normalWorld as AnyNode).dot(to).div(far.max(1e-4).sqrt()).mul(.4).add(.6)).div(far.mul(.6).add(1)).mul(Math.PI);
+  return vec3(1, .95, .88).mul(level).mul((normalWorld as AnyNode).dot(to).div(far.max(1e-4).sqrt()).mul(.4).add(.6)).div(far.mul(.6).add(1)).add(beamed()).mul(Math.PI);
 }
 class OnDoor extends ShadedByKey {
   door!: DoorLight;

@@ -19,7 +19,7 @@ import { seats } from './seats.ts';
 import { hinges } from './swing.ts';
 import { containerById, containers } from './items.ts';
 import { loadView, NIGHT_PICTURE, VIEW_NIGHT, viewMaterial, viewSheets } from './view.ts';
-import { BOUNCE, BOUNCE_GLSL, WET, DETAIL, CURVE_PARS, curved, curveUniforms, currentLook, DOOR_LIGHT, eyesNight, oldLook, roomLight, SOAKED_NOW, setCameras, setLook, setOldLook, setTaking, TONE, type RoomLight, TORCH_TINT } from './look.ts';
+import { BEAM, BEAM_GLSL, beamUniforms, BOUNCE, BOUNCE_GLSL, WET, DETAIL, CURVE_PARS, curved, curveUniforms, currentLook, DOOR_LIGHT, eyesNight, oldLook, roomLight, SOAKED_NOW, setCameras, setLook, setOldLook, setTaking, TONE, type RoomLight, TORCH_TINT } from './look.ts';
 import { doorLight } from '../characters/light.ts';
 import { centreOf, currentLayout, defaultBox, LOCKED, pending, type Layout } from './layout.ts';
 import { CURTAINS, DOORED } from './hiding.ts';
@@ -354,12 +354,13 @@ export function torchPatch(shader: THREE.WebGLProgramParametersWithUniforms, roo
   shader.uniforms.newLook = TONE;
   shader.uniforms.sheen = { value: room ? sheen : 0 };
   shader.uniforms.torchTint = TORCH_TINT;
+  Object.assign(shader.uniforms, beamUniforms());
   curveUniforms(shader, room);
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', '#include <common>\nvarying vec3 vTorch;\nvarying vec3 vGrain;')
     .replace('#include <project_vertex>', '#include <project_vertex>\nvTorch = mvPosition.xyz;\nvGrain = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz * 2.0;');
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', '#include <common>\nuniform float afterglow;\nuniform float torch;\nuniform float newLook;\nuniform float sheen;\nuniform vec3 torchTint;\nuniform float detail;\nuniform float weave;\nuniform sampler2D grainMap;\nvarying vec3 vTorch;\nvarying vec3 vGrain;\n' + TORCH_SHINE + CURVE_PARS)
+    .replace('#include <common>', '#include <common>\nuniform float afterglow;\nuniform float torch;\nuniform float newLook;\nuniform float sheen;\nuniform vec3 torchTint;\nuniform float detail;\nuniform float weave;\nuniform sampler2D grainMap;\nvarying vec3 vTorch;\nvarying vec3 vGrain;\n' + TORCH_SHINE + BEAM_GLSL + CURVE_PARS)
     .replace('lightMapTexel.rgb * lightMapIntensity * RECIPROCAL_PI', curved('lightMapTexel.rgb') + ' * lightMapIntensity * RECIPROCAL_PI')
     .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n\tdiffuseColor.rgb = mix( diffuseColor.rgb, vec3( 1.0 ), sheen * newLook );')
     .replace('#include <map_fragment>', `#include <map_fragment>
@@ -378,6 +379,8 @@ export function torchPatch(shader: THREE.WebGLProgramParametersWithUniforms, roo
 	// Dimmer on what is right in front of the lens: a wall at arm's length must not burn out to white.
 	torchBeam *= mix( 0.42, 1.0, smoothstep( 0.3, 1.6, torchDistance ) );
 	outgoingLight += diffuseColor.rgb * ( torch * ( torchBeam * ( 1.35 - 0.4 * wet ) + wet * 0.035 / ( 1.0 + 0.5 * torchDistance * torchDistance ) ) + afterglow * ( 1.0 - smoothstep( 0.3, 1.9, torchDistance ) ) ) * torchTint;
+	// M-110: somebody else's head torch.
+	outgoingLight += diffuseColor.rgb * beamed( vGrain * 0.5 );
 	#include <envmap_fragment>`);
   if (!door) return;
   doorSides(shader, door);
@@ -424,7 +427,7 @@ function bakedOnly(material: THREE.MeshStandardMaterial, room: RoomId, door?: Do
   material.onBeforeCompile = (shader) => {
     curveUniforms(shader, room);
     shader.uniforms.newLook = TONE;
-    Object.assign(shader.uniforms, { bounceAt: BOUNCE.at, bounceLevel: BOUNCE.level });
+    Object.assign(shader.uniforms, { bounceAt: BOUNCE.at, bounceLevel: BOUNCE.level }, beamUniforms());
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform float newLook;\n' + BOUNCE_GLSL + CURVE_PARS)
       .replace('#include <lights_fragment_begin>', 'float keyShade = 1.0;\n' + keyShades())
       .replace('#include <lights_fragment_maps>', THREE.ShaderChunk.lights_fragment_maps.replace(IBL_DIFFUSE, '')
@@ -442,7 +445,7 @@ function onDoor(shader: THREE.WebGLProgramParametersWithUniforms, door: DoorLigh
   doorSides(shader, door);
   // A jamb is baked too and has the bounce's GLSL already.
   const known = shader.fragmentShader.includes('vec3 bounced(');
-  Object.assign(shader.uniforms, { bounceAt: BOUNCE.at, bounceLevel: BOUNCE.level });
+  Object.assign(shader.uniforms, { bounceAt: BOUNCE.at, bounceLevel: BOUNCE.level }, beamUniforms());
   shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vDoorAt;')
     .replace('#include <project_vertex>', '#include <project_vertex>\nvDoorAt = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
   const at = '#include <lights_fragment_end>';
@@ -1296,7 +1299,8 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     const look = currentLook();
     // The torch on the cameras is not a part of the room either.
     const bounce = BOUNCE.level.value;
-    BOUNCE.level.value = 0;
+    const beam = BEAM.level.value;
+    BOUNCE.level.value = BEAM.level.value = 0;
     // Nor the player's: in the horror act (a phone that joins late, a restored context) every cube face would get its own
     // beam and the gloss would reflect a lit room.
     const torch = TORCH.value, after = AFTERGLOW.value;
@@ -1369,6 +1373,7 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
       setLook(look.horror, look.dark, look.night);
       showView(view, late);
       BOUNCE.level.value = bounce;
+      BEAM.level.value = beam;
       TORCH.value = torch;
       AFTERGLOW.value = after;
     }

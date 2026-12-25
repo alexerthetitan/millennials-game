@@ -111,9 +111,23 @@ export interface RoomLight { id: string; curve: { value: number }; tint: { value
 const NIGHT_CAP = 12;
 /** M-033, the cameras in act 3: what the torch in the room lights up lights the room a little: from where, and how much. */
 export const BOUNCE = { at: { value: new THREE.Vector3() }, level: { value: 0 } };
-export const BOUNCE_GLSL = `uniform vec3 bounceAt;
+/** M-110: the beam of the head torch somebody else wears, in the world: from `at` along `to` (a unit), as far as the wall in
+ *  front of them (`reach`). Everything baked takes it, on the cameras, a laptop and a phone. */
+export const BEAM = { at: { value: new THREE.Vector3() }, to: { value: new THREE.Vector3(0, 0, -1) }, level: { value: 0 }, reach: { value: 0 } };
+export const beamUniforms = () => ({ beamAt: BEAM.at, beamTo: BEAM.to, beamLevel: BEAM.level, beamReach: BEAM.reach });
+export const BEAM_GLSL = `uniform vec3 beamAt;
+uniform vec3 beamTo;
+uniform float beamLevel;
+uniform float beamReach;
+vec3 beamed( const in vec3 at ) {
+	if ( beamLevel <= 0.0 ) return vec3( 0.0 );
+	vec3 to = at - beamAt; float d = length( to ), along = dot( to, beamTo );
+	return vec3( 1.0, 0.95, 0.84 ) * beamLevel * smoothstep( 0.82, 0.95, along / max( d, 1e-3 ) ) * ( 1.0 - smoothstep( beamReach + 0.2, beamReach + 0.6, along ) ) / ( 1.0 + 0.12 * d * d );
+}
+`;
+export const BOUNCE_GLSL = BEAM_GLSL + `uniform vec3 bounceAt;
 uniform float bounceLevel;
-vec3 bounced( const in vec3 at, const in vec3 n ) { vec3 to = bounceAt - at; float d = dot( to, to ); return vec3( 1.0, 0.95, 0.88 ) * bounceLevel * ( 0.6 + 0.4 * dot( n, to ) * inversesqrt( max( d, 1e-4 ) ) ) / ( 1.0 + d * 0.6 ); }`;
+vec3 bounced( const in vec3 at, const in vec3 n ) { vec3 to = bounceAt - at; float d = dot( to, to ); return beamed( at ) * max( 0.0, - dot( n, beamTo ) * 0.7 + 0.3 ) + vec3( 1.0, 0.95, 0.88 ) * bounceLevel * ( 0.6 + 0.4 * dot( n, to ) * inversesqrt( max( d, 1e-4 ) ) ) / ( 1.0 + d * 0.6 ); }`;
 const lights = new Map<RoomId | undefined, RoomLight>([...rooms.map((r) => r.id), undefined].map((id) =>
   [id, { id: id ?? 'none', curve: { value: 1 }, tint: { value: new THREE.Color(1, 1, 1) }, cap: { value: 0 } }]));
 export function roomLight(room: RoomId | undefined): RoomLight {

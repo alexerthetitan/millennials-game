@@ -65,7 +65,5 @@ test('padlock: the digits are there for everybody, the code opens it, a wrong on
   assert.deepEqual(t.room.snapshot().items!.open, [PADLOCK]);
   assert.deepEqual(told(), []);
   assert.deepEqual(kinds(), ['open']);
-  const key = t.room.snapshot().items!.things[0];
-  t.room.use('p1', { kind: 'pick', yaw: Math.atan2(-(key.x - at.x), -(key.z - at.z)), id: String(key.id) });
-  assert.deepEqual(t.session('rada').items, ['boiler']);
+  assert.ok(!t.room.snapshot().items!.things.some((x) => x.in === PADLOCK), 'M-110: nothing to carry home in it');
 });

@@ -1,18 +1,16 @@
 // M-089: the difficulty sets Sebi and the heat before 16 °C; from 16 °C on every level is the same.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildsFor, spawnsFor } from '../server/items.ts';
-import { Computer } from '../server/pc.ts';
 import { Room } from '../server/room.ts';
 import type { Sebi } from '../server/sebi.ts';
 import type { ThermalRound } from '../server/thermal.ts';
 import { ACTS, CHARACTERS, CHASE_SPAN, EASY, HABIT, HARD, HEAT, HZ, LECTURE, LEVELS, PACE, ROUND_MINUTES, SEBI, type Character } from '../shared/constants.ts';
-import { RECIPES } from '../shared/level/items.ts';
+import { ITEM_KINDS, TWICE } from '../shared/level/items.ts';
 import { landmarks } from '../shared/level/apartment.ts';
 
 const [, MEDIUM] = ROUND_MINUTES;
 type Inner = Pick<Sebi, 'keen' | 'prank' | 'talk' | 'flip'> & { outings: number[]; spared: Map<string, number>; pose: { x: number; z: number; yaw: number }; path: unknown[]; lureAt: { radiator?: number } };
-type Inside = { sebi: Inner; round: ThermalRound; items: { things: { kind: string }[] };
+type Inside = { sebi: Inner; round: ThermalRound; items: { things: { kind: string; in?: string; place?: string }[] };
   sessions: Map<string, { character: Character; pose: { x: number; z: number; yaw: number }; sweaterUntil?: number }>;
   fix(lure: unknown): void; dress(player: unknown, ticks: number): void };
 function start(minutes: number, players = 2) {
@@ -125,21 +123,15 @@ test('16 °C ends the peace of the easier levels', () => {
   assert.ok(t.sebi.spared.get('alex')! <= 1 + HABIT.capSweaterTicks);
 });
 
-test('eight things for two, whole builds for three, all of it for four; the PC shows only what can be made', () => {
-  assert.equal(Object.keys(spawnsFor(2)).length, 8);
-  assert.deepEqual(spawnsFor(1), spawnsFor(2));
-  assert.deepEqual(buildsFor(2), ['bleed', 'trap']);
-  assert.equal(buildsFor(3).length, 3);
-  assert.equal(buildsFor(4).length, 4);
+test('M-110: the same seven things for everybody, and a second magazine, tea and oil for three and four', () => {
   for (const players of [1, 2, 3, 4]) {
-    const kinds = start(HARD, players).inside.items.things.map((thing) => thing.kind);
-    for (const build of buildsFor(players)) for (const part of RECIPES[build]) assert.ok(kinds.includes(part), `${players}: ${part}`);
-    if (players < 3) assert.equal(kinds.length, 8);
+    const { things } = start(HARD, players).inside.items;
+    assert.deepEqual(things.map((thing) => thing.kind).sort(), [...ITEM_KINDS, ...(players > 2 ? TWICE : [])].sort());
+    for (const kind of TWICE) {
+      const both = things.filter((thing) => thing.kind === kind).map((thing) => thing.in ?? thing.place);
+      assert.equal(new Set(both).size, both.length, kind + ': each in a place of its own');
+    }
   }
-  const pc = new Computer(buildsFor(2)), none = new Map(Object.keys(RECIPES).map((id) => [id, { n: 0 }])) as never;
-  assert.equal(pc.hint(none, []), 'bleed');
-  assert.equal(pc.hint(none, []), 'trap');
-  assert.equal(pc.next(none, []), undefined);
 });
 
 test('in play: they stand in front of him all the time, and he still keeps to the level', () => {

@@ -4,15 +4,15 @@ import { Room } from '../server/room.ts';
 import { Sebi } from '../server/sebi.ts';
 import type { ThermalRound } from '../server/thermal.ts';
 import { route } from '../server/navigation.ts';
-import { HEAT, HZ, ITEMS } from '../shared/constants.ts';
+import { HZ, ITEMS } from '../shared/constants.ts';
 import { doors, landmarks, mountPoint, roomAt, type Point, livingScreen } from '../shared/level/apartment.ts';
-import { allTargets, buildPoint, containers, frontPoint, fusePoint, ITEM_KINDS, onTop, RECIPES, shutPoint, slotIn, SPAWNS, TOOLBOX, type ItemKind } from '../shared/level/items.ts';
+import { allTargets, containers, frontPoint, fusePoint, ITEM_KINDS, shutPoint, slotIn, SPAWNS, TOOLBOX, TWICE, type ItemKind } from '../shared/level/items.ts';
 import { blocked } from '../shared/level/motion.ts';
 import { facing, world } from './places.ts';
 
-/** The door these tests board up (M-054: any door will do). */
-const BARRICADE_DOOR = 'gaming';
-// M-027: openable furniture, items, the 5-slot inventory, co-op builds, scissors.
+/** The door these tests hold shut. */
+const SHUT_DOOR = 'gaming';
+// M-027: openable furniture, items, the 5-slot inventory, and what Sebi makes of them.
 const code = 'ITEM';
 type Pose = { x: number; z: number; yaw: number };
 type Session = { character: string | null; pose: Pose; items?: ItemKind[]; sweaterUntil?: number; input?: unknown };
@@ -51,17 +51,9 @@ function before(id: string): Pose {
   return { ...f, yaw: Math.atan2(c.front.x, c.front.z) };
 }
 
-test('every item has a place that exists; every build part spawns, and each build\'s parts are in different rooms', () => {
-  const ids = new Set(containers.map((c) => c.id));
-  assert.ok(ids.has(TOOLBOX));
-  for (const kind of ITEM_KINDS) assert.ok(SPAWNS[kind].length > 0, kind);
-  // Every place a part can spawn (inside a piece, or on top of one), in every combination the shuffle can draw:
-  // a build's parts never all lie in one room (review M-027: only the first place was checked).
-  const roomOf = (place: string) => containers.find((c) => c.id === place)?.room ?? roomAt(onTop(place, 0)!);
-  for (const [build, parts] of Object.entries(RECIPES)) {
-    const combos = parts.reduce<string[][]>((all, part) => all.flatMap((c) => SPAWNS[part].map((place) => [...c, roomOf(place)])), [[]]);
-    for (const rooms of combos) assert.ok(new Set(rooms).size > 1, `${build}: all in ${rooms[0]}`);
-  }
+test('every item has a place that exists, and what there can be two of has two', () => {
+  assert.ok(containers.some((c) => c.id === TOOLBOX));
+  for (const kind of ITEM_KINDS) assert.ok(SPAWNS[kind].length > (TWICE.includes(kind) ? 1 : 0), kind);
 });
 
 test('every piece of furniture opens from walkable floor in its room, and every item in it can then be picked up from there', () => {
@@ -70,7 +62,7 @@ test('every piece of furniture opens from walkable floor in its room, and every 
     assert.ok(!blocked(pose, []), `${c.id}: the floor in front is free`);
     assert.equal(roomAt(pose), c.room, c.id);
     assert.ok(route(landmarks.patrol.hall, pose).length > 0, `${c.id}: reachable`);
-    const scene = { items: { open: [c.id], things: [], builds: [], tv: { living: false } } };
+    const scene = { items: { open: [c.id], things: [], tv: { living: false } } };
     assert.ok(allTargets(pose, pose.yaw, scene).some((t) => t.kind === 'open' && t.id === c.id), `${c.id} is a target`);
     for (let i = 0; i < 4; i++) {
       const at = slotIn(c, i, 4);
@@ -110,7 +102,7 @@ test('open, shut, slam: a quick shut is a slam Sebi hears (any act); items show 
   t.place('alex', before('kitchenCounter'));
   assert.ok(!allTargets(alex.pose, alex.pose.yaw, { items: t.view() }).some((x) => x.kind === 'pick' && things().some((y) => String(y.id) === x.id)));
   // Fill the inventory to 5 from the flat, then a sixth does nothing.
-  alex.items = ['zara', 'cupon', 'ceai', 'banda'];
+  alex.items = ['zara', 'haine', 'lant', 'siguranta'];
   t.use('alex', 'open', 'kitchenCounter');
   const counter = containers.find((c) => c.id === 'kitchenCounter')!;
   const inDrawer = things().length;
@@ -126,11 +118,11 @@ test('open, shut, slam: a quick shut is a slam Sebi hears (any act); items show 
 test('drop: a long press puts the item on the floor (a noise); someone else can pick it up', () => {
   const t = start();
   const alex = t.session('alex'), rada = t.session('rada');
-  alex.items = ['ciocan'];
+  alex.items = ['cheie'];
   t.place('alex', landmarks.patrol.hall);
-  t.use('alex', 'discard', 'ciocan', 0);
+  t.use('alex', 'discard', 'cheie', 0);
   assert.deepEqual(alex.items, []);
-  const dropped = t.view().things.find((x) => x.kind === 'ciocan' && !x.in)!;
+  const dropped = t.view().things.find((x) => x.kind === 'cheie' && !x.in)!;
   assert.ok(dropped, 'on the floor');
   assert.ok(t.inside.noises.some((n) => n.kind === 'drop'));
   assert.equal(t.view().drop?.x, dropped.x);
@@ -138,7 +130,7 @@ test('drop: a long press puts the item on the floor (a noise); someone else can 
   const stand = { x: dropped.x, z: dropped.z + .6 };
   t.place('rada', stand, dropped);
   t.use('rada', 'pick', String(dropped.id));
-  assert.deepEqual(rada.items, ['ciocan']);
+  assert.deepEqual(rada.items, ['cheie']);
 });
 
 test('the magazine: thrown, it pulls him; he reads it 8 s (I1) and keeps it', () => {
@@ -157,9 +149,8 @@ test('the magazine: thrown, it pulls him; he reads it 8 s (I1) and keeps it', ()
   assert.ok(Math.abs(t.inside.round.elapsed - said - (ITEMS.zaraTicks - 1)) <= 1, `${(t.inside.round.elapsed - said) / HZ} s`);
 });
 
-test('the coupon pulls him for 12 s (I2); USE turns the living-room TV on (M-121): a lure he switches off (I10)', () => {
+test('USE turns the living-room TV on (M-121): a lure he switches off (I10)', () => {
   const t = start();
-  const alex = t.session('alex');
   t.place('alex', landmarks.patrol.hall);
   t.use('alex', 'tv', 'living');
   assert.equal(t.view().tv.living, false, 'only at the TV');
@@ -170,15 +161,6 @@ test('the coupon pulls him for 12 s (I2); USE turns the living-room TV on (M-121
   assert.ok(t.until(() => t.sebi().say?.id === 'I10', 60 * HZ), 'I10');
   assert.ok(t.until(() => !t.view().tv.living, 10 * HZ), 'switched off');
   assert.equal(roomAt(t.sebi()), 'living');
-  alex.items = ['cupon'];
-  t.place('alex', landmarks.patrol.hall, landmarks.patrol.living);
-  const thrown = t.inside.round.elapsed;
-  t.use('alex', 'item', 'cupon', 0);
-  t.place('alex', landmarks.patrol.bath2);
-  assert.ok(t.until(() => t.sebi().say?.id === 'I2', 90 * HZ), `I2 (thrown at ${thrown})`);
-  const said = t.inside.round.elapsed;
-  assert.ok(t.until(() => !t.view().things.some((x) => x.kind === 'cupon' && !x.in), 20 * HZ));
-  assert.ok(Math.abs(t.inside.round.elapsed - said - (ITEMS.couponTicks - 1)) <= 1);
 });
 
 test('his clothes: folded (I3 after), and his next check is his own room', () => {
@@ -219,24 +201,6 @@ test('the fuse: at the box in the hall, every light on for 10 s and Sebi stands 
   assert.deepEqual(t.room.snapshot().dark.sort(), ['kitchen', 'living'], 'the lights go back');
 });
 
-test('the head torch shows in the snapshot; scissors cut the tape in 1 s', () => {
-  const t = start();
-  const alex = t.session('alex');
-  alex.items = ['lanterna'];
-  assert.equal(t.room.snapshot().players.find((p) => p.character === 'alex')!.torch, true);
-  // Tape on the thermostat in Sebi's room; scissors in the inventory.
-  Object.assign(t.inside.stat, { room: 'sebi', on: false, tape: HEAT.untapeTicks });
-  alex.items = ['foarfeca'];
-  const stand = landmarks.thermostat, dial = mountPoint('sebi');
-  t.place('alex', stand, dial);
-  let ticks = 0;
-  for (; ticks < 3 * HZ && t.inside.stat.tape > 0; ticks++) {
-    t.room.input('one', { x: 0, z: 0, yaw: alex.pose.yaw, seq: ticks + 1, hold: true } as never);
-    t.room.tick();
-  }
-  assert.ok(ticks <= HEAT.scissorsTicks + 1, `cut in ${ticks} ticks`);
-});
-
 test('tea: handed to him he sits down for 15 s (I4)', () => {
   const t = start();
   const alex = t.session('alex');
@@ -253,87 +217,26 @@ test('tea: handed to him he sits down for 15 s (I4)', () => {
   assert.ok(t.room.snapshot().sebi!.say?.id === 'I4');
 });
 
-test('builds: only N/total shows; a wrong part clanks (Sebi hears) and stays; the right order completes it', () => {
-  const t = start();
-  const alex = t.session('alex');
-  const at = buildPoint('barricade');
-  const hall = { x: at.x + .7, z: at.z };
-  assert.equal(roomAt(hall), 'hall');
-  t.place('alex', hall, at);
-  alex.items = ['cuie', 'scandura', 'ciocan', 'ciorapi'];
-  const spot = () => t.view().builds.find((b) => b.id === 'barricade')!;
-  assert.deepEqual(Object.keys(spot()).sort(), ['id', 'n', 'total'], 'nothing but the count');
-  // M-054: a right part too early makes no noise; one that does not belong there clanks.
-  t.use('alex', 'place', 'barricade:gaming', 0);
-  assert.equal(spot().n, 0);
-  assert.ok(!t.inside.noises.some((n) => n.kind === 'clank'), 'no clank');
-  t.use('alex', 'place', 'barricade:gaming', 1);
-  assert.equal(spot().n, 1);
-  t.use('alex', 'place', 'barricade:gaming', 2);
-  assert.ok(t.inside.noises.some((n) => n.kind === 'clank'), 'clank');
-  assert.deepEqual(alex.items, ['cuie', 'ciocan', 'ciorapi'], 'the wrong part stays');
-  t.use('alex', 'place', 'barricade:gaming', 0);
-  t.use('alex', 'place', 'barricade:gaming', 0);
-  assert.equal(spot().n, 3);
-  assert.ok(spot().until, 'active');
-  assert.ok(t.room.snapshot().closed.includes(BARRICADE_DOOR), 'shut');
-  // A player cannot open it either while it holds (review M-027: it used to open from the hall).
-  const door = doors.find((x) => x.id === BARRICADE_DOOR)!.box;
-  t.place('alex', hall, { x: door.x + door.w / 2, z: door.z + door.d / 2 });
-  t.inside.noises.length = 0;
-  t.use('alex', 'door', BARRICADE_DOOR);
-  assert.ok(t.room.snapshot().closed.includes(BARRICADE_DOOR), 'still shut for players');
-  // A working spot takes nothing more and makes no (silent) clank Sebi would hear.
-  alex.items = ['scandura'];
-  t.place('alex', hall, at);
-  t.use('alex', 'place', 'barricade:gaming', 0);
-  assert.ok(!t.inside.noises.some((n) => n.kind === 'clank'), 'no clank at a holding barricade');
-  assert.deepEqual(alex.items, ['scandura']);
-});
-
-test('a barricaded door holds Sebi out for 45 s', () => {
+test('a door held shut keeps Sebi out', () => {
   const sebi = new Sebi(0, { freeTalk: true });
   const t = start();
   const round = t.inside.round;
-  const d = doors.find((x) => x.id === BARRICADE_DOOR)!.box;
+  const d = doors.find((x) => x.id === SHUT_DOOR)!.box;
   Object.assign((sebi as unknown as { pose: Pose }).pose, { x: d.x + d.w / 2 + 1.2, z: d.z + d.d / 2 });
-  const closed = [BARRICADE_DOOR];
-  const w = world({ round, closed, dark: [], players: [], locked: [BARRICADE_DOOR] });
+  const closed = [SHUT_DOOR];
+  const w = world({ round, closed, dark: [], players: [], locked: [SHUT_DOOR] });
   (sebi as unknown as { travel(s: string, p: Point): void }).travel('Routine', landmarks.patrol.gaming);
   for (let i = 0; i < 20 * HZ; i++) { round.tick({ radiators: 0, windows: 0, away: false }); sebi.tick(w); }
   assert.notEqual(roomAt(sebi.snapshot()), 'gaming', 'still outside');
-  assert.ok(closed.includes(BARRICADE_DOOR), 'he did not open it');
+  assert.ok(closed.includes(SHUT_DOOR), 'he did not open it');
 });
 
-test('the jam: he cannot switch the thermostat off; the bleed doubles the living-room radiator; the trap slips him 5 s', () => {
-  const t = start();
-  const inner = t.room as unknown as { heatControls(): { jammed?: boolean }; heaters: number; open: string[];
-    items: { builds: Map<string, { n: number; until?: number; done?: boolean }> } };
-  inner.items.builds.get('jam')!.until = t.inside.round.elapsed + ITEMS.jamTicks;
-  assert.equal(inner.heatControls().jammed, true);
-  inner.open.push('living');
-  const plain = inner.heaters;
-  inner.items.builds.get('bleed')!.done = true;
-  assert.equal(inner.heaters, plain + ITEMS.bleed - 1);
-  // Trap set: Sebi stepping onto it stands 5 s.
-  inner.items.builds.get('trap')!.until = Number.MAX_SAFE_INTEGER;
-  const trap = buildPoint('trap');
-  const pose = (t.room as unknown as { sebi: { pose: Pose; path: Point[] } }).sebi;
-  Object.assign(pose.pose, { x: trap.x + .3, z: trap.z });
-  pose.path = [];
-  t.room.tick();
-  const was = { x: t.sebi().x, z: t.sebi().z };
-  for (let i = 0; i < ITEMS.slipTicks - 2; i++) t.room.tick();
-  assert.ok(Math.hypot(t.sebi().x - was.x, t.sebi().z - was.z) < 1e-6, 'slipped and down');
-  assert.equal(inner.items.builds.get('trap')!.done, true, 'used once');
-});
-
-test('review M-027: with the gaming room barricaded, Sebi walking past its door from bath2 to his room does not stop there', () => {
+test('review M-027: with the gaming room held shut, Sebi walking past its door from bath2 to his room does not stop there', () => {
   const sebi = new Sebi(0, { freeTalk: true });
   const t = start();
   const round = t.inside.round;
   Object.assign((sebi as unknown as { pose: Pose }).pose, { ...landmarks.patrol.bath2 });
-  const w = world({ round, closed: [BARRICADE_DOOR], dark: [], players: [], locked: [BARRICADE_DOOR] });
+  const w = world({ round, closed: [SHUT_DOOR], dark: [], players: [], locked: [SHUT_DOOR] });
   // His own room: the route runs along the hall past the gaming door (the reviewer's probe froze him there).
   (sebi as unknown as { travel(s: string, p: Point): void }).travel('Routine', landmarks.patrol.sebi);
   let arrived = false;
@@ -349,11 +252,11 @@ test('review M-027: a ghost drops everything it carried; a thrown lure cannot be
   const t = start();
   const alex = t.session('alex');
   // Spill (what a ghost or a dropped phone does): the bag lands on the floor, for the others.
-  alex.items = ['ciocan', 'siguranta'];
+  alex.items = ['cheie', 'siguranta'];
   t.place('alex', landmarks.patrol.hall);
   (t.room as unknown as { spill(s: Session): void }).spill(alex);
   assert.deepEqual(alex.items, []);
-  const floor = t.view().things.filter((x) => !x.in && (x.kind === 'ciocan' || x.kind === 'siguranta'));
+  const floor = t.view().things.filter((x) => !x.in && (x.kind === 'cheie' || x.kind === 'siguranta'));
   assert.equal(floor.length, 2);
   for (const x of floor) assert.equal(roomAt(x), 'hall');
   // A thrown magazine stays a lure: no pick target, and the server refuses the pick.
@@ -401,7 +304,7 @@ test('tester M-027: an open piece with items in it can still be shut (aim left o
   const bad: string[] = [];
   for (const c of containers) {
     const things = [0, 1, 2].map((i) => ({ id: i + 1, kind: 'zara' as const, in: c.id, ...slotIn(c, i, 3) }));
-    const items = { open: [c.id], things, builds: [], tv: { living: false } };
+    const items = { open: [c.id], things, tv: { living: false } };
     const mid = frontPoint(c);
     const stands = [.45, .6, .75, .9].map((k) => ({ x: mid.x + c.front.x * k, z: mid.z + c.front.z * k })).filter((p) => !blocked(p, []));
     const ok = stands.some((stand) => {

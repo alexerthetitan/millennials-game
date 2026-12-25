@@ -82,7 +82,7 @@ export const roomNames = {
 };
 /** The short texts ON the action buttons are English (AGENTS.md); lines, hints and aria labels are Romanian. */
 export const controls = {
-  heat: 'Pornește căldura de la termostat', hold: 'HOLD', start: 'TURN ON', turn: 'TURN',
+  heat: 'Pornește căldura de la termostat', hold: 'HOLD', turn: 'TURN',
   radiator: 'Calorifer · ține apăsat ca să-i deschizi robinetul', untape: 'Termostat lipit cu bandă · ține apăsat ca s-o dezlipești',
   move: 'Mișcare', look: 'Privește în jur', use: 'USE',
   open: 'Deschide ușa', close: 'Închide ușa', on: 'Aprinde lumina', off: 'Stinge lumina',
@@ -101,11 +101,12 @@ export const controls = {
   redBusyHint: (name: string) => `Ușa nu se deschide: ${name} e înăuntru`,
   /** The TV's large red-room feed. */
   redInside: (name: string) => `Camera roșie · ${name}`,
-  // M-027: furniture, items, builds.
-  openUp: 'OPEN', shut: 'CLOSE', pick: 'TAKE', place: 'PLACE', throwIt: 'DROP', give: 'GIVE', wear: 'WEAR',
+  // M-027: furniture and items.
+  openUp: 'OPEN', shut: 'CLOSE', pick: 'TAKE', place: 'PLACE', throwIt: 'DROP', give: 'GIVE', pour: 'POUR',
   tvOn: 'TURN ON', fuseIn: 'PLACE',
   openPiece: 'Deschide', shutPiece: 'Închide', pickItem: (name: string) => 'Ia ' + name,
   placePart: (name: string) => 'Pune ' + name + ' aici', throwItem: (name: string) => 'Aruncă ' + name + ' pe jos',
+  onRadiator: 'Desfă caloriferul cu cheia', pourOil: 'Varsă uleiul pe jos', lampOn: 'Pune-ți lanterna pe cap și aprinde-o', lampOff: 'Stinge lanterna',
   giveTea: 'Dă-i ceaiul lui Sebi', askItem: (item: string) => 'Încearcă ' + item + ' aici',
   fuse: 'Pune siguranța în tablou',
   inventory: 'Obiectele tale', slot: (name: string) => name + ' · atinge ca să-l alegi, ține apăsat ca să-l lași jos',
@@ -113,10 +114,10 @@ export const controls = {
   noGraphics: 'Nu pot porni grafica 3D. Încearcă un browser cu WebGL 2.',
   loadingApartment: 'Se încarcă apartamentul…',
   // M-030 step 2: a tap on a radiator explains the hold; a disabled USE says why.
-  holdHint: 'Ține apăsat ca să deschizi robinetul', breakOut: 'Ține apăsat ca să spargi scândurile',
+  holdHint: 'Ține apăsat ca să deschizi robinetul',
   // M-054: the finds of the floors.
   force: 'FORCE', forceDoor: 'Ține apăsat ca să forțezi ușa',
-  unchain: 'Ține apăsat ca să scoți lanțul', chainOff: 'Scoate lanțul', hit: 'HIT', hitAria: 'Dă-i cu făcălețul', slap: 'SLAP', slapAria: (name: string) => 'Dă-i o palmă lui ' + name, spray: 'SPRAY', sprayAria: 'Dă cu sprayul', putCake: 'Pune tortul jos',
+  unchain: 'Ține apăsat ca să scoți lanțul', chainOff: 'Scoate lanțul', hit: 'HIT', hitAria: 'Dă-i cu făcălețul', slap: 'SLAP', slapAria: (name: string) => 'Dă-i o palmă lui ' + name, spray: 'SPRAY', sprayAria: 'Dă cu sprayul',
   // M-030 step 6: a player's first round only, each once when it first matters.
   firstHints: { radiator: 'Ține butonul apăsat până se deschide robinetul', flicker: 'Luminile pâlpâie: ascunde-te!', dim: 'Lumina scade: ascunde-te!',
     item: 'Atinge USE ca să-l iei în geantă', itemKey: 'E îl pune în geantă' },
@@ -201,13 +202,12 @@ export const stairwell = {
   inLift: 'E ceva în lift · deschideți-l', openLift: 'Deschide liftul',
   carried: 'Termostatul e la voi', gone: 'Termostatul a dispărut', seen: 'Termostatul e pe perete',
   goUp: 'Urcă pe scară', goDown: 'Coboară pe scară', notHome: 'Asta nu e la locul ei', search: 'Ține apăsat: caută în dulap', frontDoor: 'Ușa de la intrare',
-  quiet: 'Papuci în picioare: nu te aude 30 s',
   locked: 'Încuiat',
   mistakes: { rainbow: 'Pe lângă!', adverts: 'Proprietara: Cine-i acolo?', lock: 'Cod greșit!' },
   /** The padlock's keypad. The dots under its places are the dots by the digits on the walls: nothing says so. */
   keypad: { title: 'Codul lacătului', wrong: 'Greșit', back: 'Șterge', close: 'Închide', digit: (n: number) => 'Cifra ' + n, open: 'Formează codul lacătului' },
   hurry: 'Sebi vine mai repede',
-  slippers: 'Pune papucii', granny: 'Pornește televizorul Proprietarei', boiler: 'Pornește boilerul: +1 °C',
+  granny: 'Pornește televizorul Proprietarei',
 };
 /** Laptop and PC players (M-023): key hints instead of the joystick and the USE button, and the Esc menu. */
 export const desktop = {
@@ -652,98 +652,9 @@ export const voice: Record<string, string> = {
 
 /** M-027: the items (design "Fun pass" §7). */
 export const itemNames: Record<string, string> = {
-  zara: 'revista Zara', cupon: 'cuponul Zara', haine: 'hainele lui Sebi', siguranta: 'siguranța',
-  lanterna: 'lanterna frontală', ceai: 'ceaiul', scandura: 'scândura', cuie: 'cuiele', ciocan: 'ciocanul',
-  cheie: 'cheia de calorifer', galeata: 'găleata', carpa: 'cârpa', banda: 'banda adezivă', moneda: 'moneda', guma: 'guma',
-  ciorapi: 'ciorapii', ulei: 'uleiul', foarfeca: 'foarfeca',
-  papuci: 'papucii de casă', bunica: 'telecomanda Proprietarei', boiler: 'cheia de la boiler',
-  sclipici: 'sclipiciul', tort: 'tortul cu unicorn', dulceata: 'dulceața Proprietarei', facalet: 'făcălețul Proprietarei', spray: 'sprayul de gândaci', lant: 'lanțul de bicicletă',
-};
-
-/** M-054: what a phone says when USE is pressed with an item picked. Only that phone. A key per build: `in`, a part went in ·
- *  `missing`, by the part in the hand and then by the first one that is not there yet · `done`. No line names a whole recipe,
- *  how many parts there are, or a list of rooms; none tells the player's gender. */
-export const itemHints = {
-  /** The part does not belong here: the character's own line first, then the shared ones. */
-  no: {
-    alex: 'Nu, nu. Combo greșit.', rada: 'Nu, nu. Nici cu forța.', marica: 'Nu, nu. Și nu negociez.', klax: 'Nu, nu. Nici la reducere.',
-    shared: ['Nu, nu. Asta n-are ce căuta aici.', 'Nu, nu. Frumoasă idee, alt loc.'],
-  },
-  builds: {
-    barricade: {
-      in: { scandura: ['Stă, dacă nu respiră nimeni.', 'Acum ceva ascuțit.'], cuie: ['Cu palma nu le bat.', 'Mai trebuie ceva greu.'] },
-      missing: {
-        cuie: { scandura: ['Mi-ar fi trebuit niște scânduri înainte.', 'Cuie în ce? În aer?'] },
-        ciocan: {
-          scandura: ['Am ciocan, dar n-am ce bate.', 'Bat direct în ușă? Mai bine într-o scândură.'],
-          cuie: ['Ar fi fost bune niște cuie acum.', 'Ciocan am. Cu ce prind scândura?'],
-        },
-      },
-      done: ['Pe aici nu mai intră nimeni!'],
-    },
-    bleed: {
-      in: { cheie: ['Bolborosește. O să curgă pe parchet!', 'Repede, ceva dedesubt!'], galeata: ['Prinde aproape tot. Pe jos e baltă.', 'Dacă vede Sebi balta, ne omoară.'] },
-      missing: {
-        galeata: { cheie: ['Găleată am, dar nu curge nimic.', 'Întâi trebuie desfăcut ceva la calorifer.'] },
-        carpa: {
-          cheie: ['Ce să șterg? E uscat.', 'Întâi trebuie desfăcut ceva la calorifer.'],
-          galeata: ['Curge prea tare pentru o cârpă.', 'Cârpa asta nu ține un calorifer întreg.'],
-        },
-      },
-      done: ['Fierbe! Ăsta încălzește cât două.'],
-    },
-    jam: {
-      in: { moneda: ['A intrat! Dar cade dacă suflu.', 'Bun. Acum să și stea acolo.'], guma: ['Scârbos, dar ține. Cât de cât.', 'Se vede de la o poștă. Trebuie acoperit.'] },
-      missing: {
-        guma: { moneda: ['Guma lipește, dar n-am ce lipi.', 'Întâi ceva mic și tare, să înțepenească butonul.'] },
-        banda: {
-          moneda: ['Doar cu bandă o dezlipește în două secunde.', 'Întâi ceva mic și tare, să înțepenească butonul.'],
-          guma: ['Moneda tot cade. Ar trebui ceva lipicios.', 'Se mișcă sub bandă. Are cineva ceva de mestecat?'],
-        },
-      },
-      done: ['Să-l văd acum cum îl mai oprește.'],
-    },
-    trap: {
-      in: { ciorapi: ['Ciorapi pe jos, clasic. Dar nu alunecă.', 'Ar merge ceva unsuros.'] },
-      missing: { ulei: { ciorapi: ['Uleiul singur se vede. Trebuie ceva deasupra.', 'Întâi ceva care pare uitat pe jos.'] } },
-      done: ['Hai, Sebi, vino la geam.'],
-    },
-  },
-  /** The barricade closed on him; the plank is on another door. */
-  shutIn: 'L-am închis! Fuga la calorifere!',
-  otherDoor: 'Scândura e la altă ușă.',
-  /** Nothing to do with it here. */
-  notHere: {
-    scandura: 'Asta ar ține o ușă închisă.', cuie: 'Aici n-am ce prinde.', ciocan: 'Aici n-am ce bate.',
-    cheie: 'Caut un calorifer. Unul pare încăpățânat.', galeata: 'Goală. Ca frigiderul lui Sebi.', carpa: 'Deocamdată n-am ce șterge.',
-    moneda: 'Ce buton ar înțepeni un bănuț?', guma: 'Bună de lipit ceva mic.', banda: 'Ar ține ceva apăsat. De exemplu un buton.',
-    ciorapi: 'Dacă i-ar călca Sebi, la geam...', ulei: 'Pe jos ar fi periculos. Perfect.',
-    siguranta: 'Undeva e un tablou electric.', ceai: 'E pentru Sebi. Trebuie dat din mână în mână.',
-    lanterna: 'Luminează singură, din geantă.', foarfeca: 'Bună la bandă. A lui, nu a noastră.',
-    bunica: 'Merge deja serialul.', boiler: 'E deja 23. Nu forțăm.',
-    // The finds of the floors.
-    sclipici: 'De aruncat unde calcă Sebi.', tort: 'Cui îi place dulcele în casa asta?', dulceata: 'Un borcan spart se aude departe.',
-    facalet: 'Proprietara știe cum se folosește. Când te ține cineva de ureche...', spray: 'Pentru gândaci. Sau pentru cine mai bate la cap.', lant: 'Pe o ușă ar sta perfect.',
-  } as Partial<Record<string, string>>,
-  busy: 'Acum n-are chef de ceai.',
-  /** On the stairs and the other floors: the floors' own items, and everything else from the flat. */
-  onFloor: {
-    papuci: 'Îi păstrez pentru acasă. Acolo mă aude Sebi.', bunica: 'Televizorul ei e ocupat. Al nostru, de acasă, nu.', boiler: 'Boilerul nostru e jos, la parter.',
-  } as Partial<Record<string, string>>,
-  away: 'Asta e bună acasă, nu aici.',
-  /** M-090: said as it is picked up: in one line, what it is for. */
-  taken: {
-    zara: 'Las-o pe jos: Sebi se oprește s-o răsfoiască.', cupon: 'Lasă-l pe jos: Sebi pierde timpul cu el.', haine: 'Aruncă-le departe: Sebi se duce să le strângă.',
-    siguranta: 'Pentru un tablou electric: aprinde tot și îl amețește pe Sebi.',
-    lanterna: 'Luminează singură când se ia lumina.', ceai: 'Dă-i-l lui Sebi în mână: stă liniștit o vreme.',
-    scandura: 'Ține o ușă închisă, ca să nu mai treacă Sebi.', cuie: 'Prind ceva de o ușă, ca să nu mai treacă Sebi.', ciocan: 'De bătut ceva într-o ușă, ca să nu mai treacă Sebi.',
-    cheie: 'Pentru un calorifer: poate încălzi dublu.', galeata: 'Strânge apa care curge dintr-un calorifer.', carpa: 'Șterge apa care curge dintr-un calorifer.',
-    moneda: 'Înțepenește butonul termostatului, să nu-l mai oprească Sebi.', guma: 'Lipește ceva mic pe butonul termostatului.', banda: 'Lipită peste butonul termostatului, îl ține apăsat.',
-    ciorapi: 'Pentru o capcană la geam: Sebi alunecă.', ulei: 'Pentru o capcană la geam: podeaua alunecă.', foarfeca: 'Din geantă: dezlipești mai repede banda de pe termostat.',
-    papuci: 'Acasă, pune-i în picioare: Sebi nu te mai aude 30 s.', bunica: 'Acasă, pornește un televizor vechi: îl atrage pe Sebi.', boiler: 'Acasă, pornește boilerul: +1 °C.',
-    sclipici: 'Aruncă-l unde calcă Sebi: îl oprește din drum.', tort: 'Pune-l jos: Sebi se oprește la el.', dulceata: 'Aruncă borcanul: Sebi aude și se duce acolo.',
-    facalet: 'Când te ține Sebi de ureche, lovește-l și scapi.', spray: 'Dă cu el în Sebi: tușește și stă pe loc.', lant: 'Pe o ușă: Sebi nu mai trece.',
-  } as Partial<Record<string, string>>,
+  zara: 'revista Zara', haine: 'hainele lui Sebi', siguranta: 'siguranța', lanterna: 'lanterna frontală', ceai: 'ceaiul',
+  cheie: 'cheia de calorifer', ulei: 'uleiul', bunica: 'telecomanda Proprietarei',
+  sclipici: 'sclipiciul', facalet: 'făcălețul Proprietarei', spray: 'sprayul de gândaci', lant: 'lanțul de bicicletă',
 };
 
 /** M-028: "Cine a fost?" on every phone and the TV. */

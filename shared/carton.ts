@@ -23,8 +23,8 @@ const WAVY = .008;
 const OPEN_BY = [152, 230, 196, 206] as const;
 /** Seconds after USE. `first`: with the tape; `again`: without; `shut`: folding in. */
 export const TIMES = {
-  first: { peel: [.02, .32], flaps: [.54, .6, .34, .43], spring: [[14, 6.5], [13, 6], [15, 6.5], [14, 6]], plank: .62, bucket: .46, shows: .36, end: 2.1 },
-  again: { flaps: [.09, .12, 0, .05], spring: [[17, 13], [16, 13], [18, 13], [17, 13]], plank: .1, bucket: .06, shows: .05, end: .65 },
+  first: { peel: [.02, .32], flaps: [.54, .6, .34, .43], spring: [[14, 6.5], [13, 6], [15, 6.5], [14, 6]], things: .46, shows: .36, end: 2.1 },
+  again: { flaps: [.09, .12, 0, .05], spring: [[17, 13], [16, 13], [18, 13], [17, 13]], things: .06, shows: .05, end: .65 },
   shut: { flaps: [[.08, .24], [.05, .21], [.19, .35], [.16, .32]], sink: .18, hides: .2, end: .35 },
 } as const;
 export type Way = keyof typeof TIMES;
@@ -38,12 +38,11 @@ export function flapAt(way: Way, i: number, t: number, from = way === 'shut' ? 1
   const strain = way === 'first' ? clamp((t - .1) / .24) * .035 * (1 - clamp(e)) : 0;
   return from + (1 - from) * e + strain;
 }
-/** The plank (13, 7) and the bucket (10, 7): how far up out of the box. */
-function riseAt(way: Way, what: 'plank' | 'bucket', t: number, from: number) {
+/** How far up out of the box its things are. */
+function riseAt(way: Way, t: number, from: number) {
   if (t >= TIMES[way].end) return way === 'shut' ? 0 : 1;
   if (way === 'shut') return from * (1 - ease(t / TIMES.shut.sink));
-  const f = what === 'plank' ? 13 : 10, k = way === 'first' ? 7 : 12;
-  return from + (1 - from) * spring(t - TIMES[way][what], f, k);
+  return from + (1 - from) * spring(t - TIMES[way].things, 10, way === 'first' ? 7 : 12);
 }
 /** Are the things in it drawn? Only once the flaps move, and not in a shut box. */
 export const inSight = (way: Way, t: number) => way === 'shut' ? t < TIMES.shut.hides : t >= TIMES[way].shows;
@@ -301,18 +300,13 @@ export function createCarton(model: Pick<ApartmentModel, 'surfaces' | 'coat' | '
   }
 
   // ── What lies in it ──
-  const lying = { at: new THREE.Vector3(cx, b.min.y + .25, cz), turn: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI - .92, 0)) };
-  const leaning = { at: new THREE.Vector3(cx + .02, b.min.y + .36, b.min.z + .1), turn: new THREE.Quaternion() };
-  {
-    const along = new THREE.Vector3(-.5, .86, .06).normalize(), up = new THREE.Vector3(0, .1, -1);
-    up.addScaledVector(along, -up.dot(along)).normalize();
-    leaning.turn.setFromRotationMatrix(new THREE.Matrix4().makeBasis(along, up, along.clone().cross(up)));
-  }
+  /** M-110: the oil and the head torch, side by side, coming up as the flaps spring open. */
+  const PLACES: Partial<Record<ItemKind, { x: number; z: number; turn: number }>> = { ulei: { x: .08, z: -.02, turn: .5 }, lanterna: { x: -.08, z: .08, turn: 2.9 } };
 
   /** Opened again before it had shut: its things never went. */
   let kept = false;
   let way: Way = 'shut', since = -Infinity, opened = false, taped = true, still = false, drawn = false, t = Infinity;
-  const now = { flaps: [0, 0, 0, 0], plank: 0, bucket: 0 }, from = { flaps: [0, 0, 0, 0], plank: 0, bucket: 0 };
+  const now = { flaps: [0, 0, 0, 0], up: 0 }, from = { flaps: [0, 0, 0, 0], up: 0 };
   /** What is drawn: the moving parts, or the one mesh of a box at rest. No paper in a shut one. Dust apart. */
   function parts() {
     const shut = still && way === 'shut';
@@ -336,8 +330,7 @@ export function createCarton(model: Pick<ApartmentModel, 'surfaces' | 'coat' | '
       for (let v = 0; v < p.count; v++) { const y = flat.getY(v) / (w / 2); p.setZ(v, flat.getZ(v) - bend * y * y); }
       p.needsUpdate = true;
     });
-    now.plank = riseAt(way, 'plank', t, from.plank);
-    now.bucket = riseAt(way, 'bucket', t, from.bucket);
+    now.up = riseAt(way, t, from.up);
     scatterAll(first ? t : -1);
   }
 
@@ -348,7 +341,7 @@ export function createCarton(model: Pick<ApartmentModel, 'surfaces' | 'coat' | '
       way = view.open ? 'again' : 'shut'; since = -Infinity;
       from.flaps.fill(view.open ? 0 : 1);
     } else if (view.open !== opened) {
-      Object.assign(from, { flaps: [...now.flaps], plank: now.plank, bucket: now.bucket });
+      Object.assign(from, { flaps: [...now.flaps], up: now.up });
       kept = view.open && inSight(way, (view.now - since) / 1000);
       way = !view.open ? 'shut' : taped ? 'first' : 'again';
       opened = view.open; taped = false; still = false; since = view.now;
@@ -365,20 +358,12 @@ export function createCarton(model: Pick<ApartmentModel, 'surfaces' | 'coat' | '
   /** Puts one of its things where it stands now; false: not in sight. The others do not move for it. */
   function place(kind: ItemKind, o: THREE.Object3D) {
     if (!kept && !inSight(way, t)) return false;
-    const first = way === 'first' && t < TIMES.first.end;
-    if ((o as THREE.Sprite).isSprite) o.position.set(cx + (kind === 'scandura' ? .08 : -.05), top + .05, cz);
-    else if (kind === 'scandura') {
-      o.quaternion.copy(lying.turn).slerp(leaning.turn, Math.min(1.12, now.plank));
-      o.position.copy(lying.at).lerp(leaning.at, now.plank);
-      if (first) o.position.y += Math.max(0, Math.sin(clamp((t - TIMES.first.plank) / .3) * Math.PI)) * .05;
-    } else if (kind === 'galeata') {
-      const rock = first && t > .4 ? Math.exp(-(t - .4) * 5) * Math.sin((t - .4) * 24) * .1 : 0;
-      o.position.set(cx + .015, b.min.y + REST + Math.abs(rock) * .1 - .1 * (1 - Math.min(1, now.bucket)), cz + .085);
-      o.rotation.set(-.16 + rock, .5, .1 + rock * .7);
-    } else o.position.set(cx, b.min.y + REST + .08, cz + .04);
+    const { x, z, turn } = PLACES[kind] ?? { x: 0, z: .04, turn: 0 }, sprite = (o as THREE.Sprite).isSprite;
+    o.position.set(cx + x, sprite ? top + .05 : b.min.y + REST + .02 - .1 * (1 - Math.min(1, now.up)), cz + z);
+    if (!sprite) o.rotation.y = turn;
     return true;
   }
-  /** M-044: a page stands at the back, over the bucket, its face to whoever opened the box. */
+  /** M-044: a page stands at the back, behind them, its face to whoever opened the box. */
   function placePage(o: THREE.Object3D) {
     if (!kept && !inSight(way, t)) return false;
     o.position.set(cx + .08, top + .05, b.max.z - .035);
@@ -397,4 +382,4 @@ export function createCarton(model: Pick<ApartmentModel, 'surfaces' | 'coat' | '
   return { group, update, place, placePage, dispose, flaps: now.flaps };
 }
 /** How big its things are drawn, across (itemModel). */
-export const CARTON_SIZE: Partial<Record<ItemKind, number>> = { scandura: .56, galeata: .3 };
+export const CARTON_SIZE: Partial<Record<ItemKind, number>> = { ulei: .3, lanterna: .24 };

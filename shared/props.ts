@@ -1,15 +1,14 @@
 // M-027: what the players open and carry, drawn over the baked flat: a door leaf that swings, a drawer that slides
 // out, a lid that lifts (the baked piece stays as it is, a dark opening covers its front while it is open); the items
-// as small icons (in an open piece, or lying loose); the build spots' "N/3"; the toolbox and the fuse box.
+// as small icons (in an open piece, or lying loose); the toolbox and the fuse box.
 import { roundNow } from './pause.ts';
 import * as THREE from 'three';
 import { HZ, ITEMS, NOTEBOOK } from './constants.ts';
 import { DOOR_ROOMS, doors, roomAt, type RoomId } from './level/apartment.ts';
 import { itemModel, loadItems } from './items/models.ts';
-import { BUILD_HEIGHT, buildPoint, containers, frontPoint, fusePoint, ICONS, TOOLBOX, type Container, type ItemKind } from './level/items.ts';
+import { containers, frontPoint, fusePoint, ICONS, TOOLBOX, type Container, type ItemKind } from './level/items.ts';
 import { CARTON_SIZE, createCarton, type Carton } from './carton.ts';
 import { TOP } from './level/stairs.ts';
-import { mountPoint } from './level/apartment.ts';
 import type { Snapshot } from './protocol.ts';
 import type { ApartmentModel } from './level/model.ts';
 
@@ -113,7 +112,7 @@ function relight(node: THREE.Object3D, out: THREE.Vector3, geo: <T extends THREE
  *  `open_max` degrees about its axis through the edge of the part that makes it swing out of the front (the GLB was
  *  quantized, so the origin is no longer on the hinge line). `front`: the piece's front, world, unit. */
 /** M-054: a find thrown on the floor lies tipped over in this. */
-const SPILT: Partial<Record<ItemKind, string>> = { dulceata: '#7d1022', sclipici: '#ff7ad9' };
+const SPILT: Partial<Record<ItemKind, string>> = { sclipici: '#ff7ad9', ulei: '#c98a1e' };
 function rig(node: THREE.Object3D, front: THREE.Vector3, geo: <T extends THREE.BufferGeometry>(g: T) => T): Part | undefined {
   const parent = node.parent;
   const kind = node.userData.open_kind, axis = AXES[node.userData.open_axis as string], max = Number(node.userData.open_max);
@@ -311,17 +310,17 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
   // M-030 step 10: each item as its low-poly model once items.glb is in, the emoji sprite until then (or for good).
   /** By kind and id: another floor's items count from 1 again (M-032). */
   const sprites = new Map<string, THREE.Object3D>();
-  // One coin under the floor, for good: the items' shader compiles with the flat (prepare()), not when the first
+  // One wrench under the floor, for good: the items' shader compiles with the flat (prepare()), not when the first
   // drawer opens. Frustum-culled, never drawn.
   void loadItems(profile).then((found) => {
-    const coin = found && itemModel('moneda');
-    if (!coin) return;
-    coin.position.set(0, -20, 0);
-    group.add(coin);
+    const spanner = found && itemModel('cheie');
+    if (!spanner) return;
+    spanner.position.set(0, -20, 0);
+    group.add(spanner);
   });
 
   // ── M-044: a page of Sebi's notebook ── one leaf of squared paper, the same for every page; which one it is shows
-  // only once it is taken. One waits under the floor, as the coin does.
+  // only once it is taken. One waits under the floor, as the wrench does.
   const paper = (() => {
     const canvas = document.createElement('canvas');
     canvas.width = 96;
@@ -357,26 +356,6 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
   group.add(spare);
   const pages = new Map<number, THREE.Mesh>();
 
-  // ── Build spots ──
-  const counts = new Map<string, THREE.SpriteMaterial>();
-  const count = (text: string) => {
-    if (!counts.has(text)) {
-      const map = label(text, { size: 64, font: 40, pill: true });
-      textures.push(map);
-      counts.set(text, mat(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false })));
-    }
-    return counts.get(text)!;
-  };
-  const tags = new Map<string, THREE.Sprite>();
-  // The barricade's boards across the door, the trap's socks and oil.
-  // M-054: any door's, on its hall side: laid along x round its middle, moved to the door they are on.
-  const boards = new THREE.Group();
-  for (const y of [.75, 1.35]) {
-    const board = new THREE.Mesh(geo(new THREE.BoxGeometry(1, .14, .03)), wood);
-    board.position.set(0, y, .06);
-    board.rotation.z = y > 1 ? .12 : -.1;
-    boards.add(board);
-  }
   /** On `door`, facing the hall. */
   function across(o: THREE.Object3D, door: string) {
     const { x, z, w, d } = doors.find((other) => other.id === door)!.box, wide = w > d;
@@ -386,9 +365,6 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
     o.rotation.y = (wide ? 0 : Math.PI / 2) + (plus ? 0 : Math.PI);
     return Math.max(w, d);
   }
-  boards.visible = false;
-  group.add(boards);
-  roomOf.set(boards, 'hall');
   // M-054: the bicycle chain, hung across the door at handle height.
   const chain = new THREE.Group(), LINKS = 15;
   const link = geo(new THREE.TorusGeometry(.036, .011, 6, 12)), steel = mat(new THREE.MeshStandardMaterial({ color: '#8d949c', roughness: .35, metalness: .7 }));
@@ -404,26 +380,16 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
   chain.visible = within.visible = false;
   group.add(chain, within);
   roomOf.set(chain, 'hall');
-  const blot = geo(new THREE.CircleGeometry(.24, 18)), spills = new Map<string, THREE.Material>();
+  const blot = geo(new THREE.CircleGeometry(.24, 24)), spills = new Map<string, THREE.Material>();
   const spill = (color: string) => {
     if (!spills.has(color)) spills.set(color, mat(new THREE.MeshStandardMaterial({ color, roughness: .25, metalness: .1 })));
     return spills.get(color)!;
   };
-  const trap = buildPoint('trap');
-  const puddle = new THREE.Mesh(geo(new THREE.CircleGeometry(.32, 20)),
-    mat(new THREE.MeshStandardMaterial({ color: '#d8b84a', roughness: .05, metalness: .3, transparent: true, opacity: .7 })));
-  puddle.rotation.x = -Math.PI / 2;
-  puddle.position.set(trap.x, .006, trap.z);
-  puddle.visible = false;
-  group.add(puddle);
-  roomOf.set(puddle, 'living');
 
   /** What update() wants shown; a TV feed (show()) hides further what is not in its rooms. */
   const want = (o: THREE.Object3D, v: boolean) => { o.userData.want = v; o.visible = v; };
   let last = roundNow(), tick = -Infinity, flat: number | undefined;
-  /** `eye`: the phone's own player (build tags show up close, or once a part is in); none on the TV. `aim`: the door this
-   *  player would put a plank on (M-054: an unstarted barricade shows only there). */
-  function update(state: Snapshot, now: number, eye?: { x: number; z: number }, aim?: string) {
+  function update(state: Snapshot, now: number) {
     const dt = Math.min(.1, (now - last) / 1000);
     last = now;
     const view = state.items;
@@ -480,6 +446,8 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
           const pool = new THREE.Mesh(blot, spill(spilt));
           pool.rotation.x = -Math.PI / 2;
           pool.position.y = -.004;
+          // M-110: the oil runs wide; it has to be seen, to be walked round.
+          if (thing.kind === 'ulei') pool.scale.setScalar(1.9);
           model.rotation.z = Math.PI / 2;
           model.position.set(.05, .05, 0);
           sprite = new THREE.Group().add(pool, model);
@@ -556,32 +524,6 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
       roomOf.delete(leaf);
       pages.delete(id);
     }
-    // Build spots: "N/total" over each one still in play (the jam's follows the thermostat).
-    const stat = state.heat?.thermostat;
-    for (const build of view?.builds ?? []) {
-      let tag = tags.get(build.id);
-      if (!tag) {
-        tag = new THREE.Sprite(count('0/3'));
-        tag.scale.set(.36, .18, 1);
-        tag.renderOrder = 5;
-        tags.set(build.id, tag);
-        group.add(tag);
-      }
-      const door = build.door ?? aim, boarding = build.id === 'barricade';
-      const at = buildPoint(build.id, stat?.room, mountPoint, door);
-      // Up close, or once someone has put a part in: a room full of "0/3" tags read as clutter (tester M-027).
-      const near = boarding ? !!aim : !!eye && Math.hypot(eye.x - at.x, eye.z - at.z) <= 2.5;
-      const gone = build.done || build.until !== undefined || build.n === 0 && !near
-        || build.id === 'jam' && (!stat || stat.carried || state.red && state.red.thermostat !== 'hung');
-      want(tag, !gone);
-      if (gone) continue;
-      tag.material = count(`${build.n}/${build.total}`);
-      tag.position.set(at.x, BUILD_HEIGHT[build.id], at.z);
-      roomOf.set(tag, boarding ? 'hall' : roomAt(at));
-    }
-    const barricade = view?.builds.find((b) => b.id === 'barricade');
-    if (barricade?.until && barricade.door) boards.scale.x = across(boards, barricade.door) + .2;
-    want(boards, !!barricade?.until);
     if (view?.chain) {
       const { door } = view.chain;
       across(chain, door);
@@ -591,7 +533,6 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
     }
     want(chain, !!view?.chain);
     want(within, !!view?.chain);
-    want(puddle, !!view?.builds.find((b) => b.id === 'trap')?.until);
   }
 
   /** TV feeds: only what is in a room the feed sees. */
