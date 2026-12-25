@@ -1,11 +1,25 @@
-# Run (2026-12-25): M-113 darker horror for players · DONE, not joined into main
-Branch card/m-113 (logs/.wt/m-113), base 5a94d52. Not pushed, not joined into main: the coordinator says when. Card: vault Handoff/Task 113. Choices: docs/DECISIONS.md, M-113.
+# Run (2026-12-25): M-113 darker horror for players · DONE, joined into main
+Branch card/m-113 (logs/.wt/m-113), base 5a94d52. Not pushed. Card: vault Handoff/Task 113. Choices: docs/DECISIONS.md, M-113.
 - B, Xer's pick: `EYES_NIGHT` in shared/level/look.ts. Test: tests/m113-dark.test.ts. Reviewed, findings fixed.
-- Trial apart, branch card/m-113-sebi: the torch lights Sebi. Xer has not decided.
+- The torch lights Sebi too (`TORCH_ON_HIM`, shared/characters/person.ts), Xer's yes. Main 7f445ea joined.
 - Pictures: main folder, `logs/m113/run.sh NAME look SECONDS`, `ONLY=` spots, `SET='name:{"room":.5}|…'` tries numbers live.
 
-# Run (2026-12-24): M-095 Sebi snatches the thermostat · DONE, not joined into main
-Branch card/m-095 (logs/.wt/m-095), main 4ad2179 joined. Not pushed. Merging needs Xer's yes. Choices: docs/DECISIONS.md, M-095. Report: vault Codex/Reports/M-095 - report.md.
+# Run (2026-12-25): M-104 quest path, lives, no anomaly hints · DONE, joined into main
+Branch card/m-104 (logs/.wt/m-104), base main 5a94d52. Not pushed. What is where: docs/cards/M-104.md. Choices: docs/DECISIONS.md, M-104.
+- Seen with staged lives on phone, laptop and TV (`logs/m104/run.sh NAME lives 420 24000`). Main e600923 (M-098, M-101, M-102) joined. Nothing to resume; M-115 changes the end of the path (`questStep`).
+
+# Run (2026-12-25): M-102 climb the stairs yourself · DONE, joined into main
+Branch card/m-102 (logs/.wt/m-102), main d68d452 (M-098) joined. Not pushed. Choices: docs/DECISIONS.md, M-102. Report: vault Codex/Reports/M-102 - report.md.
+- Done: rules (server/room.ts `setOff`, `walking`, `land`, `enter`; shared/level/stairs.ts `lanes`, `heightOn`), stairwell (shared/stairwell.ts `shaft`, `other`), bots (scripts/climb.ts), tests/m102-climb.test.ts.
+- Checked: review, bots (logs/m102/base-*.txt before, sim-4.txt and sim2-*.txt after), real phone and TV pages (`logs/m102/run.sh NAME`, `FLOOR=0..4`, `STILL=1`: one stays behind), draw calls. Not done: a real phone.
+
+# Run (2026-12-25): M-098 sound and the laptop's screen · DONE, joined into main (d68d452)
+Branch card/m-098 (logs/.wt/m-098), main 7682b49 (M-101) joined. Not pushed. Choices: docs/DECISIONS.md, M-098. Report: vault Codex/Reports/M-098 - report.md.
+- Where: shared/tv-sound.ts, shared/granny/door.ts (`heardAtDoor`), shared/cues.ts, `onlyMusic()` in shared/sound.ts, `.play.desktop` in client/style.css. Tests: tests/m098-*.test.ts, tests/m092-tv.test.ts.
+- Real pages again: `logs/m098/run.sh`. Nothing to resume.
+
+# Run (2026-12-24): M-095 Sebi snatches the thermostat · DONE, joined into main (fecc877)
+Branch card/m-095 (logs/.wt/m-095), main 4ad2179 joined. Not pushed. Choices: docs/DECISIONS.md, M-095. Report: vault Codex/Reports/M-095 - report.md.
 - Game: `snatch()`, `snatched` in server/room.ts; shared/snatch/story.ts (who, when), film.ts (player); client/dark.ts (`fell`), host/lids.ts. Tests: tests/m095-snatch.test.ts.
 - Films again: tools/snatch (scene.ts on a dev TV page, `__takenStage`), sound: tools/snatch/sound.py. Local scripts: `logs/m095/up.sh`, `render.py`. A real round, recorded: `logs/m095/round.sh NAME`, then `sheet.sh NAME seconds…`.
 

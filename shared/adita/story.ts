@@ -18,7 +18,7 @@ export const POOLS: Record<AditaPlace, readonly AditaSound[]> = {
 };
 
 /** The foot of the flight up: his model stands here for the crawl, facing up the stairs (+x). */
-export const FOOT = { x: 10.258, z: 11.02 } as const;
+export const FOOT = { x: 10.258, z: 10.74 } as const;
 export const STEP = { run: .28, rise: .17 } as const;
 /** Behind the lift's doors (their middle is at x 9.35): the thuds, the humming. */
 const LIFT_AT = { x: 9.35, y: 1.1, z: 10 } as const;

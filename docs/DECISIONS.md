@@ -10,6 +10,19 @@
 - The reflections are taken without it (`setTaking`), or the TV and the ghosts would get darker metal and doors too.
 - `metal`: taps, sinks and frames on phones have no bake and shone grey in the dark; laptops had them dark already.
 - `people` stays at .7: the torch hardly lights Sebi, so with less he went darker inside the beam too.
+- The torch lights Sebi too (`TORCH_ON_HIM`), on phones and laptops: Xer's yes, 02:41.
+
+## M-102 (2026-12-25): they climb the stairs themselves
+- Xer: leaving the flat put them on floor 1 without their noticing; "let me climb the stairs". So nobody is moved any more: USE on the stairs is gone, the free flight is walked, for all floors and the way down from 23.
+- All floors keep one set of coordinates. The flat becomes the next one when the first of them crosses the middle of the half-landing: both floors look the same from there, and its door is shut.
+- The door of a flat shuts as the first of them sets off (nobody can go back in), the next one opens when all of them are up. Before the way is free, and for the other flight, an unseen wall stops them.
+- Whoever stays behind: 15 s after the first is up (45 s after they set off, if nobody is), 8 s more while they move on the steps; then their own screen goes dark for .45 s and they stand up there. The coordinator's pick, not Xer's word yet.
+- A walk costs no time: up to 10 s of the round's clock are given back for each. Sebi does not move meanwhile, and while he is seen on the stairs the way is not free.
+- The neighbour lies nearer the wall, so that they get past him; he is solid during the walk. Each phone sees him where he was until its player has turned on the half-landing.
+- The TV's stair camera changes to the next floor's with the flat.
+- After the review: what a dropped phone lets fall on the steps lies on the landing once they are up; a phone that dropped inside the flat waits on the landing, not in the next flat; the neighbour is as solid on a screen without his picture; while Sebi blocks the steps the goal says so ("Sebi e pe scară · așteptați să treacă", words not from Xer).
+- Not changed, only seen: floor 23's slam and home's shutting door still put whoever is on the wrong side of it into the hall.
+
 
 ## M-035 (2026-12-22): menus, tutorial, glass HUD
 - The phone shows the Millennials logo until it is in a room, then Dă Căldura!'s.
@@ -1013,3 +1026,27 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - **While he talks to her nothing takes him away** (a window trap, a tea, a vote), and the next hunt waits as long as she stays.
 - **The open front door is a picture only**: players and Sebi's sight still meet a shut one.
 - **She stands on the last frame of StandUp**, a little bent: she has no standing clip. The TV's hall camera does not see the front door; the TV has her subtitle and voice.
+
+## M-098 · Sound and the laptop's screen after the online test (2026-12-25)
+- **Sebi's TV is not heard on the TV page any more** (that page is in no room; it played it evenly for everybody). Heard in his room, dull in the hall within 3 m of his door, nowhere else. Players' pages play it at .28 instead of .16: it is now the only source. The levels were not listened to.
+- **What is periodic in `cues()` sounds once per tick**: a tick can be sent twice when somebody joins or drops out. A rare double. The usual one is the TV page and the player's page playing the same sound (next line).
+- **`npm run online`: during a round the TV page plays only its music** (and the horror montage, which no other page plays). Effects, voices, chase and the snatch film's sound come from each player's own page. The opening and the endings keep their sound; `npm run dev` is as before. The coordinator's pick, easy to turn back: `onlyMusic()` in host/main.ts.
+- **Laptop**: bag in the middle, round USE on the right with E on its rim; DROP moves to the left in windows squarer than 3:2. The line with the keys shows for 8 s to who has not finished a round in that browser, and to a new ghost. Esc has them always.
+- **The warning says nothing of horror** (Xer): "Atenție, jocul are lumini intermitente și sunete bruște."
+- **Proprietara and Sebi at the front door are heard near it** (Xer): clear in the hall, lower along it, dull (900 Hz) in the rooms beside it, silent from about 7 m and in the red room. The TV page plays them at half of what the living player nearest to the door hears. `heardAtDoor()` in shared/granny/door.ts. At the slam his line stops with hers. Measured on real pages, not listened to.
+- **By distance on players' pages now:** a window opening, a tap turned on, the knock on a radiator, the thermostat hung in another room, the door for Proprietara. Her knocks keep a low floor (.12), so the visit is noticed. The TV page plays her door a little lower.
+- **On a laptop the first hint at an object names the key** ("E îl pune în geantă"), not a tap.
+- **Still heard everywhere, on purpose:** the front door's slam at 16 °C, the front door opening for the stairs, the hunt's warning, scares, what is found on the stair floors.
+
+## M-104 (2026-12-25): one path through the round, lives, no hints for the anomalies
+- **A goal is a goal or a question, never the how**, and the path has one owner: shared/quest.ts says when, `quest` in strings.ro.ts says what. Before 16 °C the server keeps the step, so that a phone that joins late shows the same as the TV.
+- **"De ce umblă Sebi la căldură?" stays** from his first turned-off radiator (or anything he does to the thermostat) until act 2. It never goes back to an earlier step.
+- **Hearts from 16 °C on only**: before that a catch costs a lecture, not a life. Three; alone four, since one deadly catch is forgiven there (M-034). The rule itself is unchanged.
+- **Locked in Baia 2, or out and not free of him yet, only one heart is full**: the next catch or the clock is the end. The others are pale with a dashed edge and fill again once he has lost them. The last one beats.
+- **The TV has no hearts** (Xer): a player's face turns grey from the top, a third for each life, with no line. Out for good, it is gone from the cameras. Alone it goes in quarters, since there are four lives.
+- **They stand where the room's name was** on phones and laptops (Xer: players know where they are); the names stay on the cameras. Before 16 °C that corner is empty.
+- **No words with the hearts**, and no message when one goes: it bursts, and leaves an empty one.
+- **Floor 23 says nothing about where to look**, however long nobody finds anything. A ghost's own help still lights one thing for 6 s, once: a player does that, not the game.
+- **Items say what they do, not where they go.**
+- **Radiators and windows count in our own flat only** (Xer: on floors 1 to 3 they make no sense): elsewhere no USE on a radiator, no count, no message, no tag on the TV's cameras. While our front door stands open it goes by where each player is.
+- **A new ghost reads the one rule**: "Fantomele nu vorbesc! Ajută-i doar cu sunete." (Xer: talking to the living gives the puzzles away). For 10 s, not all the time; nothing enforces it.

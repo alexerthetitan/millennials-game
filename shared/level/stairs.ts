@@ -1,7 +1,10 @@
 // M-032 "Scara blocului": the floors of the climb and the top floor's anomalies. Pure data, shared by server and pages.
 // Every floor is the same flat (same coordinates, colliders and containers); only what is in it and its look change.
 import type { ItemKind } from './items.ts';
-import { onStairs, type Point, type RoomId } from './apartment.ts';
+import type { Character } from '../constants.ts';
+import type { AditaView } from '../protocol.ts';
+import type { LiftView } from '../adita/story.ts';
+import { FRONT_OPEN, LANE, onStairs, WELL, type Point, type RoomId } from './apartment.ts';
 
 /** `finds`: M-054, what lies in two of the floor's other cupboards. */
 export interface Floor { id: 'unicorn' | 'bunica' | 'gore'; item: ItemKind; spawns: readonly string[]; finds: readonly [ItemKind, ItemKind] }
@@ -39,6 +42,37 @@ export const DIGIT_ROOMS = ['living', 'kitchen', 'bath', 'sebi'] as const satisf
 export const SEARCHED = 'livingTvUnit';
 /** M-046: where each floor's puzzle is: a ghost's camera opens there. */
 export const PUZZLE_ROOM = { rainbow: 'hall', adverts: 'living', lock: 'hall' } as const satisfies Record<string, RoomId>;
+/** M-102: the walk between two floors. `way`: up, or down from floor 23. `turned`: the first of them is past the half-landing: `floor` is the
+ *  one they walk to. `under`: who is still on the near side of it. `fetched`: who stayed behind, and the tick at which their screen goes dark. */
+export interface WalkView { way: 'up' | 'down'; since: number; turned?: true; under: Character[]; fetched?: Partial<Record<Character, number>>;
+  /** Adiță, and the lift of floor 23, as those still `under` have them. */
+  adita?: AditaView; lift?: LiftView }
+/** Adiță at the foot of the flight up: while they walk past him he is solid. */
+export const DRUNKARD = { id: 'adita:foot', box: { x: 9.95, z: 10.5, w: 1.75, d: .46 } } as const;
+/** `unseen`: he lies there, but this screen has no picture of him (adita/show.ts). */
+type Climbing = { floor: number; gate: boolean; walk?: WalkView; adita?: Pick<AditaView, 'place'>; unseen?: { now?: AditaView; before?: AditaView } };
+/** The lane of a walk they set off on. */
+const firstLane = (way: WalkView['way']) => way === 'up' ? 'north' as const : 'south' as const;
+/** The doors as `who` meets them: the round's `closed`, and the lane of the stairs that is free for them. */
+export function lanes(closed: string[], stairs: Climbing | undefined, who: Character | null): string[] {
+  if (!stairs || !stairs.gate && !stairs.walk) return closed;
+  const { walk } = stairs, way = walk?.way ?? (stairs.floor === TOP ? 'down' : 'up'), near = !walk || !who || walk.under.includes(who);
+  const first = firstLane(way), adita = near && walk?.turned ? walk.adita ?? stairs.unseen?.before : stairs.adita ?? stairs.unseen?.now;
+  const lies = way === 'up' && near && (adita?.place === 'floor' || adita?.place === 'steps');
+  return [...closed.filter((id) => !walk || id !== FRONT_OPEN), LANE[near ? first : first === 'north' ? 'south' : 'north'], ...lies ? [DRUNKARD.id] : []];
+}
+/** On the half-landing the near side is the lane they came up. Undefined: not on it. */
+export function nearSide(way: WalkView['way'], at: Point) {
+  return onStairs(at) && at.x >= WELL.x + WELL.run ? at.z < WELL.middle === (way === 'up') : undefined;
+}
+/** Metres above the floor of the landing that is drawn at 0 (the one of `stairs.floor`), for somebody at `at`. */
+export function heightOn(at: Point, stairs: { walk?: WalkView } | undefined, who?: Character) {
+  if (!stairs || !onStairs(at)) return 0;
+  const past = Math.max(0, at.x - WELL.x), h = Math.min(WELL.rise, past * WELL.rise / WELL.run), north = at.z < WELL.middle, { walk } = stairs;
+  if (!walk) return north ? h : -h;
+  const near = past > 0 ? north === (walk.way === 'up') : !who || walk.under.includes(who);
+  return (walk.way === 'up' ? 1 : -1) * ((near ? h : WELL.storey - h) - (walk.turned ? WELL.storey : 0));
+}
 /** Floor 0 is our flat with its door open; `TOP` is floor 23, which looks like home; `HOME` is the real one, downstairs. */
 export const TOP = FLOORS.length + 1, HOME = TOP + 1;
 /** M-054: the flat's items work here: at home, and in our own flat while its front door already stands open (`floor` 0). */

@@ -78,7 +78,6 @@ body.in-game {
 .play.two > canvas { position: absolute; inset: 0 }
 .play button { font: inherit; background: #142438dc; border: 2px solid #fff9; box-shadow: none; border-radius: 2em; padding: .8em 1em }
 .play button:disabled { opacity: .7 }
-.location { position: absolute; top: calc(var(--edge) + var(--top)); left: calc(var(--edge) + var(--left)); display: flex; align-items: center; gap: .75em; padding: .32em 1em .32em .32em; background: #122335de; border-radius: 2em; pointer-events: none }
 /* M-091: the middle of the picture: what USE goes by. */
 #dot { position: absolute; left: 50%; top: 50%; width: 6px; aspect-ratio: 1; margin: -3px; border-radius: 50%; background: #fffc; box-shadow: 0 0 0 1.5px #0007; pointer-events: none }
 #look { position: absolute; inset: 0 0 0 50%; touch-action: none; cursor: grab }
@@ -98,7 +97,6 @@ body.in-game {
 #use:enabled { color: #162435; background: #ffda51; border-color: #152238; box-shadow: 0 1cqh #162435, 0 0 0 .7cqh #fff8df }
 #use:active:enabled { box-shadow: 0 0 0 .7cqh #fff8df }
 .play.play.play #use.shut:enabled { color: #d5dae2; background: #4b515cd9; border-color: #8d939c; box-shadow: none }
-.location { font-size: min(.88em, 1.75cqw); gap: .45em }
 .temperature { position: absolute; top: calc(var(--edge) + var(--top)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: .62em; padding: .65em .92em; border-radius: 2em; background: #101f34e8; font-size: min(.94em, 2cqw); pointer-events: none; white-space: nowrap; font-variant-numeric: tabular-nums }
 .temperature strong { color: #ffab84 }
 .scale { width: 13cqw; height: .64em; position: relative; border-radius: 1em; background: linear-gradient(90deg, #5fc4ff, #ffe268 57%, #ff534c) }
@@ -159,7 +157,7 @@ body.in-game {
 /* A dark layer, not a CSS filter on the WebGL canvas: a filtered full-screen canvas is costly on iPhones. */
 .play::before { content: ''; position: absolute; inset: 0; background: #050a12; opacity: 0; pointer-events: none }
 /* M-033 B: the scares. The picture narrows on his silent walk. */
-.play.omen-on :is(#dot, #hiding, #bag, #use, #stick, #tip, #corner, #runhint, #carry, #sweater, .temperature, .location, .helpbutton) { opacity: .06 }
+.play.omen-on :is(#dot, #hiding, #bag, #use, #stick, #tip, #corner, #lives, #runhint, #carry, #sweater, .temperature, .helpbutton) { opacity: .06 }
 #omen, #omen i { position: absolute; inset: 0; pointer-events: none }
 #omen i { opacity: 0 }
 #omen .narrow { background: radial-gradient(ellipse 58% 74% at 50% 48%, transparent 30%, #000 100%); transition: opacity 1.6s }
@@ -202,6 +200,17 @@ body.in-game {
 #redbusy.info { background: #1d6b45f0 }
 /* M-074: a hiding place somebody is in, or that rests. */
 #redbusy.rest { background: #3a4150f0 }
+/* M-104: lives, from 16 °C on: at the top left, beside the "?" (Xer: the room's name is for the cameras only). A lost one bursts and leaves its mark; the last one beats. */
+#lives { position: absolute; left: calc(var(--edge) + var(--left)); top: calc(var(--edge) + var(--top)); height: max(9cqh, 40px); z-index: 5; display: flex; align-items: center; gap: 1.2cqh; pointer-events: none; animation: lives-in .5s ease-out }
+#lives[hidden], .play.ghost #lives { display: none }
+#lives svg { transform-box: fill-box; transform-origin: center; width: 7cqh; height: 7cqh; overflow: visible; fill: #e3172d; stroke: #fff8df; stroke-width: 1.8; stroke-linejoin: round; filter: drop-shadow(0 .3cqh .5cqh #000a) }
+#lives .risk { fill: #e3172d55; stroke-dasharray: 3.2 2.6 }
+#lives .lost { fill: #0a1220aa; stroke: #fff8df66 }
+#lives .gone { animation: life-lost 1.1s ease-out }
+#lives.last .full { animation: heartbeat .9s ease-in-out infinite }
+@keyframes lives-in { from { transform: scale(1.6); opacity: 0 } }
+@keyframes life-lost { 0% { fill: #e3172d; stroke: #fff; transform: scale(1) } 25% { fill: #fff; transform: scale(1.7) rotate(-12deg) } 100% { transform: none } }
+@media (prefers-reduced-motion: reduce) { #lives, #lives * { animation: none !important } }
 #carry { position: absolute; left: 50%; top: calc(22.6cqh + var(--top)); transform: translateX(-50%); z-index: 5; padding: 1.2cqh 3cqh;
   border-radius: 4cqh; font-weight: 800; font-size: 3.2cqh; pointer-events: none; max-width: 30cqw; text-align: center; text-wrap: balance;
   background: #c3a0ffe6; color: #111e2c }
@@ -257,17 +266,15 @@ body.in-game {
 /* Holding the red room's door: the button fills up over three seconds. */
 #use[data-leaving]:not([data-leaving=""]) { background-image: conic-gradient(#d0202a calc(var(--leave) * 1turn), transparent 0) }
 /* The ghost banner (the full horror skin is in the horror UI block). */
-#ghost { position: absolute; left: 50%; top: 19cqh; transform: translateX(-50%); z-index: 5; display: grid; gap: .4cqh;
+#ghost { width: max-content; max-width: 70cqw; text-wrap: balance; position: absolute; left: 50%; top: 19cqh; transform: translateX(-50%); z-index: 5; display: grid; gap: .4cqh;
   padding: 1.4cqh 3.4cqh; border-radius: 3cqh; background: #dfe9f5d9; color: #111e2c; text-align: center;
   pointer-events: none; font-weight: 800 }
 #ghost[hidden] { display: none }
 /* Said once: it fades so it does not cover the camera picture for the rest of the run. */
-#ghost { animation: ghost-note 7s forwards; pointer-events: none }
+#ghost { animation: ghost-note 10s forwards; pointer-events: none }
 @keyframes ghost-note { 0%, 70% { opacity: 1 } 100% { opacity: 0 } }
-/* The camera panel names the room on screen; the ghost's own whereabouts would contradict it. */
-.play.ghost .location { display: none }
 #ghost strong { font-size: 4.2cqh }
-#ghost span { font-size: 2.8cqh; opacity: .8 }
+#ghost span { font-size: 3.8cqh; font-weight: 800 }
 /* A pale wash, not a CSS filter on the WebGL canvas (a filtered full-screen canvas is costly on phones). */
 .play.ghost::before { opacity: .22; background: #b9c7d6 }
 /* Ghost: the walking controls go, a camera switcher and the two ghost jobs come. */
@@ -289,7 +296,6 @@ body.in-game {
 .play.horror { --glass: rgb(30 9 13 / .58); --pane: rgb(30 9 13 / .8); --round: rgb(58 14 20 / .62); --pad: rgb(30 9 13 / .42); --line: rgb(214 72 72 / .34); --card: #1c090d;
   --rim: inset 0 1px 0 rgb(255 170 160 / .26), 0 5px 18px rgb(0 0 0 / .5); --cream: #e9dfcd; --call: #b3131f }
 .play.horror.no-blur { --glass: rgb(30 9 13 / .78); --round: rgb(58 14 20 / .8); --pad: rgb(30 9 13 / .6) }
-.play.horror .location { filter: saturate(.7) brightness(.8) }
 /* The bar fills with blood, with one drop hanging from the level. */
 .play.horror .scale { background: rgb(255 220 210 / .16); overflow: visible }
 .play.horror .scale i { background: linear-gradient(90deg, #6d0c14, #c81a28) }
@@ -310,20 +316,19 @@ body.in-game {
   font-size: 4.4cqh; padding: 1.4cqh 3.2cqh; left: calc(var(--edge) + var(--left)); top: calc(var(--edge) + var(--top) + 14cqh); border-radius: 9em }
 
 /* ───── Laptop and PC players (M-023) ─────
-   The same HUD; key hints take the place of the joystick and the USE button keeps its label with its key. */
+   The phone's HUD without the joystick: the bag in the middle, USE on the right with its key. */
 body.desktop #rotate { display: none !important }
 .play.desktop #stick { display: none }
 .play.desktop #look { inset: 0; cursor: pointer }
-.play.desktop #use { width: auto; aspect-ratio: auto; min-width: 22cqh; height: 9cqh; border-radius: 2cqh; padding: 0 3cqh;
-  right: 50%; transform: translateX(50%); bottom: calc(6cqh + var(--bottom)); font-size: 1.05em; display: flex; align-items: center; gap: 1.6cqh;
-  justify-content: center; box-shadow: 0 .6cqh #162435 }
-.play.desktop #use::before { content: attr(data-key); display: grid; place-items: center; width: 5.4cqh; height: 5.4cqh; border-radius: 1cqh;
-  background: #162435; color: #fff8df; font-size: .82em; box-shadow: inset 0 -.5cqh #0006 }
-.play.desktop #use:disabled { opacity: .35 }
+.play.desktop #use { width: 20cqh }
+/* M-098: the phone's round USE, on the right, with its key on the rim. */
+.play.desktop #use::before { content: attr(data-key); position: absolute; z-index: 1; left: 50%; top: -2.6cqh; transform: translateX(-50%); display: grid; place-items: center; width: 5cqh; height: 5cqh; border-radius: 1cqh;
+  background: #162435; color: #fff8df; font-size: 2.8cqh; line-height: 1; letter-spacing: 0; box-shadow: inset 0 -.5cqh #0006 }
 .play.desktop.held #use.reason { opacity: .8 }
 .play.desktop.held #use.hit { opacity: 1 }
-#keys { position: absolute; left: calc(var(--edge) + var(--left)); bottom: calc(var(--edge) + var(--bottom)); z-index: 4; padding: 1cqh 2.2cqh;
-  border-radius: 1.4cqh; background: #101f34c9; color: #dfe9f5; font-size: min(2.5cqh, 22px); font-weight: 700; pointer-events: none; max-width: 38cqw }
+#keys { position: absolute; left: 50%; bottom: 30cqh; transform: translateX(-50%); z-index: 4; text-align: center; text-wrap: balance; padding: 1cqh 2.2cqh;
+  border-radius: 1.4cqh; background: #101f34c9; color: #dfe9f5; font-size: min(2.5cqh, 22px); font-weight: 700; pointer-events: none; width: max-content; max-width: 62cqw }
+.play:has(#tip:not([hidden])) #keys { visibility: hidden }
 #keys[hidden], #lock[hidden], #menu[hidden] { display: none }
 /* M-028 tester: the click-to-look hint never peeks out from under the vote card. */
 .play:has(#poll:not([hidden])) #lock { display: none }
@@ -355,7 +360,8 @@ body.desktop #rotate { display: none !important }
 #bag .slot.picked { background: #ffda51; border-color: #fff8df; box-shadow: 0 0 0 .5cqh #162435 inset }
 #bag .slot kbd { position: absolute; left: .7cqh; top: .5cqh; font: 700 2.2cqh var(--font); opacity: .75; color: #fff8df }
 #bag .slot.picked kbd { color: #162435 }
-.play.desktop #bag { left: auto; right: calc(var(--edge) + var(--right)); transform: none; bottom: calc(var(--edge) + var(--bottom)) }
+/* M-098: a squarer window: DROP on the other side, clear of USE. */
+@media (max-aspect-ratio: 3/2) { .play.desktop #bag .dropit { left: auto; right: calc(100% + 1.2cqh) } }
 .play.ghost #bag, .play.hiding #bag { display: none }
 
 /* M-028: the vote card ("Cine a fost?"). Top middle, clear of the stick
@@ -420,7 +426,7 @@ body.desktop #rotate { display: none !important }
   width: 9cqh; height: 9cqh; min-width: 40px; min-height: 40px; padding: 0; border-radius: 50%; font-size: 4.6cqh; font-weight: 950;
   background: #122335de; color: #fff8df; border: 2px solid #fff8df99; touch-action: manipulation }
 .help-button[hidden] { display: none }
-.play:not(.desktop) .location { left: calc(var(--edge) + var(--left) + 11cqh) }
+.play:not(.desktop) #lives { left: calc(var(--edge) + var(--left) + max(9cqh, 40px) + 2.4cqh) }
 .lobby-help { position: fixed; top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); width: 44px; height: 44px; font-size: 22px }
 .help-sheet { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; background: #0a1220b8; padding: 3cqh;
   pointer-events: auto; touch-action: manipulation }
@@ -454,7 +460,6 @@ body.desktop #rotate { display: none !important }
 .help-card { touch-action: pan-y; overscroll-behavior: contain }
 .help-sheet.embedded .help-close { display: none }
 #menu .help-slot { display: block; width: min(92vw, 118cqh) }
-.play.desktop #bag .dropit { left: auto; right: calc(100% + 1.2cqh) }
 /* The phone's loading screen takes the whole phone (no logo, no install button): the how-to pages, then one row with
    back, dots, next and READY, whose fill is the flat's loading progress. */
 .phone:has(.loading-phone) { max-width: none; height: 100dvh; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr);
