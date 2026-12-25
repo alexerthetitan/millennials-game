@@ -4,15 +4,20 @@
 // release. If a file fails to load or decode, play() falls back to the synth.
 // One AudioContext per page, resumed on the first tap or key (browsers start it suspended).
 import { EYE_HEIGHT } from './constants.ts';
+import { floorAt, type Air } from './level/air.ts';
 import { freeze, frozen } from './pause.ts';
+import { FOLEY, STEPS } from './sprites.ts';
 
 let context: AudioContext | undefined;
 let master: GainNode | undefined;
-/** M-039: after the master, everything the game plays goes through here: shut for the silence before a scare. */
+/** M-039: after the master, everything the game plays goes through here: shut while a scare is on. */
 let house: GainNode | undefined;
 /** M-098: before the master: all but the music. Shut on the TV page during an online round. */
 let room: GainNode | undefined;
 let apart = false;
+/** M-114: the last one, for everything that is heard: the player's own sound switch. */
+let exit: GainNode | undefined;
+let muted = false;
 /** The master's level. */
 export const MASTER = .9;
 
@@ -22,7 +27,9 @@ export function audio() {
     master = context.createGain();
     master.gain.value = MASTER;
     house = context.createGain();
-    master.connect(house).connect(context.destination);
+    exit = new GainNode(context, { gain: muted ? 0 : 1 });
+    exit.connect(context.destination);
+    master.connect(house).connect(exit);
     room = new GainNode(context, { gain: apart ? 0 : 1 });
     room.connect(master);
     // iPhones: play with the ringer switch on silent too (Safari 16.4+; ignored elsewhere).
@@ -36,7 +43,12 @@ export function audio() {
     addEventListener('pageshow', resume);
     if (frozen()) void context.suspend().catch(() => {}); else resume();
   }
-  return { context, out: room!, music: master! };
+  return { context, out: room!, music: master!, /** Past the master and every silence. */ exit: exit! };
+}
+/** M-114: this page's sound off, or on again. What plays goes on unheard. */
+export function setMuted(on: boolean) {
+  muted = on;
+  if (context) glide(exit!.gain, on ? 0 : 1, .03, context.currentTime);
 }
 /** M-098: friends far apart hear their own pages; the TV page, over a screen share or on the same laptop, would say all of it
  *  again. On: this page plays only its music (and what a video says for itself). */
@@ -62,11 +74,6 @@ function glide(param: AudioParam, to: number, seconds: number, at: number) {
   param.cancelScheduledValues(at);
   param.setValueAtTime(param.value, at);
   param.linearRampToValueAtTime(to, at + Math.max(.01, seconds));
-}
-/** M-039: the master to `to` over `seconds` (MASTER is home). */
-export function setMaster(to: number, seconds: number) {
-  const { context: ctx } = audio();
-  glide(master!.gain, to, seconds, ctx.currentTime);
 }
 /** M-039: everything out within `seconds` (or back). */
 export function hush(on: boolean, seconds = .1) {
@@ -153,11 +160,20 @@ export const MIX = {
   filmPhone: .55,
 } as const;
 const sfx = (name: string) => new URL(`./audio/sfx/${name}.m4a`, import.meta.url).href;
+/** M-116 (tools/sound/horror.py); the takes of a sprite lie in ./sprites.ts. */
+const horror = (name: string) => new URL(`./audio/horror/${name}.m4a`, import.meta.url).href;
 const takes = (name: string, n: number) => Array.from({ length: n }, (_, i) => sfx(`${name}-${i + 1}`));
 
+/** Sebi's open slides on what is under them there (M-116). */
+const slides = (at?: Spot): Takes => ({ wood: STEPS.sebiWood, carpet: STEPS.sebiCarpet, tile: STEPS.sebiTile, stone: STEPS.sebiStone, stair: STEPS.sebiStone })[at ? floorAt(at) : 'stone'];
+
 type Synth = (ctx: AudioContext, out: AudioNode, at: number) => void;
-/** `files`: variations, one picked at random per play (never the same one twice in a row). */
-interface Sound { synth: Synth; mix: 'doors' | 'furniture' | 'steps' | 'house' | 'events'; file?: string; files?: readonly string[] }
+/** `files`: variations, one picked at random per play (never one of the last two). */
+interface Sound { synth: Synth; mix: 'doors' | 'furniture' | 'steps' | 'house' | 'events';
+  file?: string; files?: readonly string[];
+  /** M-116: what a player's page (upClose) plays in its place; `db`: how loud a volume is there (loudest 100 ms, dBFS). */
+  close?: { file: string; takes?: (at?: Spot) => Takes; db?: (volume: number) => number } }
+type Takes = readonly (readonly [number, number])[];
 
 /** Sounds by name: a recorded file where there is one, the synth otherwise. Keep the names. */
 export const SOUNDS = {
@@ -173,7 +189,7 @@ export const SOUNDS = {
     hum.stop(at + 1);
   } },
   /** "Clac": the fuse goes and every light dies. */
-  powerCut: { mix: 'events', file: sfx('powerCut'), synth(ctx, out, at) {
+  powerCut: { mix: 'events', file: sfx('powerCut'), close: { file: horror('powerCut') }, synth(ctx, out, at) {
     const click = noise(ctx, .08);
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
@@ -192,12 +208,12 @@ export const SOUNDS = {
     for (let i = 0; i < 5; i++) grit(ctx, out, at + i * .11, .09, 1800 + i * 90, .22);
   } },
   /** One of Sebi's steps on the parquet. */
-  footstep: { mix: 'steps', files: takes('footstep', 6), synth(ctx, out, at) {
+  footstep: { mix: 'steps', files: takes('footstep', 6), close: { file: horror('steps'), takes: slides }, synth(ctx, out, at) {
     thump(ctx, out, at, 95, 48, .12, .5);
     grit(ctx, out, at, .05, 700, .12);
   } },
   /** M-053: the same steps on the stairs, the warning before he comes: over the music in every room. */
-  stairStep: { mix: 'events', files: takes('footstep', 6), synth(ctx, out, at) {
+  stairStep: { mix: 'events', files: takes('footstep', 6), close: { file: horror('steps'), takes: slides, db: (volume) => -42 + 12 * volume }, synth(ctx, out, at) {
     thump(ctx, out, at, 95, 48, .12, .5);
     grit(ctx, out, at, .05, 700, .12);
   } },
@@ -265,7 +281,7 @@ export const SOUNDS = {
     thump(ctx, out, at, 240, 110, .07, .45);
   } },
   /** M-033: caught from 16 °C on: a heavy, wet thud (tools/scares/sounds.sh). */
-  bloodHit: { mix: 'events', file: sfx('bloodHit'), synth(ctx, out, at) { thump(ctx, out, at, 110, 34, .4, .95); grit(ctx, out, at + .02, .3, 520, .4); } },
+  bloodHit: { mix: 'events', file: sfx('bloodHit'), close: { file: horror('bloodHit') }, synth(ctx, out, at) { thump(ctx, out, at, 110, 34, .4, .95); grit(ctx, out, at + .02, .3, 520, .4); } },
   sebiAu: { mix: 'events', file: sfx('sebiAu'), synth(ctx, out, at) { sweep(ctx, out, at + .06, 260, 170, .4, .3, 'triangle'); } },
   sebiAuHorror: { mix: 'events', file: sfx('sebiAuHorror'), synth(ctx, out, at) { sweep(ctx, out, at + .06, 130, 70, .5, .35, 'sawtooth'); } },
   /** The cockroach spray, and Sebi coughing in it. */
@@ -301,7 +317,7 @@ export const SOUNDS = {
     sweep(ctx, out, at + .2, 310, 190, .9, .18, 'square');
   } },
   /** The low hum of the red door, heard near it. */
-  redDoorHum: { mix: 'events', file: sfx('redDoorHum'), synth(ctx, out, at) {
+  redDoorHum: { mix: 'events', file: sfx('redDoorHum'), close: { file: horror('redDoorHum') }, synth(ctx, out, at) {
     sweep(ctx, out, at, 49, 51, 2.2, .3, 'sine');
     sweep(ctx, out, at, 98.5, 97, 2.2, .12, 'sine');
   } },
@@ -339,7 +355,7 @@ export const SOUNDS = {
     grit(ctx, out, at + .1, .9, 900, .14);
   } },
   /** One heartbeat while holding your breath in a hiding spot. */
-  heartbeat: { mix: 'events', file: sfx('heartbeat'), synth(ctx, out, at) {
+  heartbeat: { mix: 'events', file: sfx('heartbeat'), close: { file: horror('heartbeat') }, synth(ctx, out, at) {
     thump(ctx, out, at, 70, 42, .16, .8);
     thump(ctx, out, at + .22, 62, 40, .18, .55);
   } },
@@ -358,7 +374,7 @@ export const SOUNDS = {
   /** M-051, floor 3: cockroaches on the wallpaper; every torch dies; a dozen rats over the parquet. */
   skitter: { mix: 'events', synth(ctx, out, at) { for (let i = 0; i < 14; i++) grit(ctx, out, at + i * .055 + Math.random() * .03, .018, 5200 + Math.random() * 2600, .16); } },
   /** M-056, M-109: one foot of cloth on the floor. */
-  plushSteps: { mix: 'events', synth(ctx, out, at) { const f = 330 + Math.random() * 70; grit(ctx, out, at, .12, f, .6); thump(ctx, out, at, 90, 55, .07, .22); grit(ctx, out, at + .05, .09, 1500, .07); } },
+  plushSteps: { mix: 'events', close: { file: horror('steps'), takes: () => STEPS.plush, db: (volume) => -40 + 27 * volume }, synth(ctx, out, at) { const f = 330 + Math.random() * 70; grit(ctx, out, at, .12, f, .6); thump(ctx, out, at, 90, 55, .07, .22); grit(ctx, out, at + .05, .09, 1500, .07); } },
   torchOut: { mix: 'events', synth(ctx, out, at) { grit(ctx, out, at, .05, 2600, .4); thump(ctx, out, at + .05, 120, 50, .3, .5); } },
   ratRun: { mix: 'events', synth(ctx, out, at) {
     for (let i = 0; i < 44; i++) grit(ctx, out, at + .4 + i * .055 + Math.random() * .04, .03, 1500 + Math.random() * 1400, .1 + .16 * Math.sin(i / 44 * Math.PI));
@@ -378,7 +394,9 @@ export const SOUNDS = {
   /** M-033 B: the scares (tools/scares/sounds.sh): a floorboard and a breath behind you, the hit, a hand on the wardrobe's door. */
   omenCreak: { mix: 'events', file: sfx('omenCreak'), synth(ctx, out, at) { grit(ctx, out, at, .5, 420, .12); } },
   omenBreath: { mix: 'events', file: sfx('omenBreath'), synth(ctx, out, at) { grit(ctx, out, at, .8, 1300, .08); grit(ctx, out, at + 1.2, 1.2, 700, .09); } },
-  omenHit: { mix: 'events', file: sfx('omenHit'), synth(ctx, out, at) { thump(ctx, out, at, 120, 36, .5, .9); grit(ctx, out, at, .4, 1900, .5); } },
+  omenHit: { mix: 'events', file: horror('hit'), synth(ctx, out, at) { thump(ctx, out, at, 120, 36, .5, .9); grit(ctx, out, at, .4, 1900, .5); } },
+  /** M-116: he stands still in front of a hiding place: his breath, and nothing else. */
+  sebiBreath: { mix: 'events', close: { file: horror('foley'), takes: () => FOLEY.breath }, synth(ctx, out, at) { grit(ctx, out, at, 1.2, 700, .1); grit(ctx, out, at + 1.5, 1.4, 480, .1); } },
   omenSlam: { mix: 'events', file: sfx('omenSlam'), synth(ctx, out, at) { thump(ctx, out, at, 150, 50, .25, .9); grit(ctx, out, at, .08, 900, .5); } },
   /** A ghost's ping on a red-room object. */
   ghostPing: { mix: 'events', file: sfx('ghostPing'), synth(ctx, out, at) { ring(ctx, out, at, 1760, .5, .25); } },
@@ -386,15 +404,15 @@ export const SOUNDS = {
 export type SoundName = keyof typeof SOUNDS;
 
 const files = new Map<string, Promise<AudioBuffer | undefined>>();
-const last = new Map<string, number>();
-/** The file to play: the one file, or a random variation that is not the last one played. */
-function pick(name: string, sound: Sound) {
-  if (!sound.files?.length) return sound.file;
-  let i = Math.floor(Math.random() * sound.files.length);
-  if (sound.files.length > 1 && i === last.get(name)) i = (i + 1 + Math.floor(Math.random() * (sound.files.length - 1))) % sound.files.length;
-  last.set(name, i);
-  return sound.files[i];
+const last = new Map<string, number[]>();
+/** One of `n` takes, never one of the last two (M-116). */
+export function draw(name: string, n: number) {
+  const old = (last.get(name) ?? []).slice(-Math.min(2, n - 1)), free = Array.from({ length: n }, (_, i) => i).filter((i) => n === 1 || !old.includes(i));
+  const i = free[Math.floor(Math.random() * free.length)];
+  last.set(name, [...old, i]);
+  return i;
 }
+const pick = (name: string, sound: Sound) => sound.files?.length ? sound.files[draw(name, sound.files.length)] : sound.file;
 
 function load(ctx: AudioContext, file: string) {
   if (!files.has(file)) {
@@ -405,31 +423,80 @@ function load(ctx: AudioContext, file: string) {
 /** Fetch and decode ahead: sounds that must start on the instant (the flip, the valve under a thumb). */
 export function preload(...names: SoundName[]) {
   try {
-    for (const name of names) { const sound: Sound = SOUNDS[name]; for (const file of sound.files ?? (sound.file ? [sound.file] : [])) void load(audio().context, file); }
+    for (const name of names) { const sound: Sound = SOUNDS[name]; if (through && sound.close) { void load(audio().context, sound.close.file); continue; } for (const file of sound.files ?? (sound.file ? [sound.file] : [])) void load(audio().context, file); }
   } catch { /* No audio on this page. */ }
 }
 
 /** M-055: where a sound comes from (its loudness is in the volume already, this is left and right), and whether a shut door is
- *  between: only what is under `DULL` Hz comes through. The listener is where voice.ts put it. */
-export interface Spot { x: number; z: number; dull?: boolean }
+ *  between: only what is under `DULL` Hz comes through. The listener is where voice.ts put it. M-116: `air`: how it gets here, where the
+ *  page does not work it out itself; `own`: from the player's own body, so from no side. */
+export interface Spot { x: number; z: number; dull?: boolean; air?: Air; own?: boolean }
 export const DULL = 620;
 export function dulled(ctx: AudioContext) { return new BiquadFilterNode(ctx, { type: 'lowpass', frequency: DULL, Q: .4 }); }
 
-/** Play a named sound now, at `volume` 0..1 (times its kind's MIX gain). Never throws: a page without audio just stays
- *  silent. Returns a stop (a quick fade), for the sounds that end with what the player does. */
-export function play(name: SoundName, volume = 1, spot?: Spot): () => void {
+// ── M-116: a player's own page (phone or laptop): sounds have a place, walls, a room's echo and a ceiling. The TV page has none of it.
+let through: ((at: Spot) => Air) | undefined;
+const echoes = new Map<Air['echo'], AudioNode>();
+/** `dB` for a file at -20 dBFS (loudest 100 ms), as it leaves the page. */
+export const level = (db: number) => 10 ** ((db + 20) / 20) / MASTER;
+/** Steady up to -2 dBFS, never over -1: two loud sounds at once do not crackle. */
+export const ceiling = (x: number) => { const a = Math.abs(x), knee = .794, top = .891; return a <= knee ? x : Math.sign(x) * (knee + (top - knee) * Math.tanh((a - knee) / (top - knee))); };
+/** An echo's recording, scaled so that as much comes out as goes in. */
+export function evenEcho(echo: AudioBuffer) {
+  const parts = Array.from({ length: echo.numberOfChannels }, (_, c) => echo.getChannelData(c));
+  const scale = 1 / Math.sqrt(parts.reduce((sum, data) => sum + data.reduce((a, v) => a + v * v, 0), 0) / parts.length);
+  for (const data of parts) for (let i = 0; i < data.length; i++) data[i] *= scale;
+  return echo;
+}
+/** This page is a player's: `air` says how a sound at a spot reaches them. */
+export function upClose(air: (at: Spot) => Air) {
+  const first = !through;
+  through = air;
+  if (!first) return;
+  try {
+    const { context: ctx, out } = audio();
+    // The curve's input ends at 1: halved before it, so that it holds up to +6 dB.
+    const before = new GainNode(ctx, { gain: .5 }), curve = Float32Array.from({ length: 4097 }, (_, i) => ceiling((i / 2048 - 1) * 2));
+    house!.disconnect();
+    house!.connect(before).connect(new WaveShaperNode(ctx, { curve })).connect(exit!);
+    // The browser fetches its ears with the first one.
+    new PannerNode(ctx, { panningModel: 'HRTF' });
+    for (const kind of ['hall', 'room', 'bathroom'] as const) {
+      const into = ctx.createGain();
+      echoes.set(kind, into);
+      void load(ctx, horror(`echo-${kind}`)).then((buffer) => {
+        if (!buffer) return;
+        const node = new ConvolverNode(ctx, { disableNormalization: true });
+        node.buffer = evenEcho(buffer);
+        into.connect(node).connect(out);
+      });
+    }
+  } catch { /* No audio on this page. */ }
+}
+
+interface Voice { name: string; file?: string; takes?: Takes; synth?: Synth; gain: number; spot?: Spot; /** A little faster or slower, louder or softer each time. */ vary?: boolean; rate?: number }
+function emit({ name, file, takes, synth, gain: loud, spot, vary, rate = 1 }: Voice): () => void {
   try {
     const { context: ctx, out } = audio();
     // No tap or key yet on this page: the sound is dropped, not queued (they would all play at once at the first tap).
     if (ctx.state !== 'running') return () => {};
-    const sound: Sound = SOUNDS[name];
-    const gain = ctx.createGain();
-    gain.gain.value = volume * MIX[sound.mix];
-    if (spot) {
+    const gain = ctx.createGain(), air = spot && through ? spot.air ?? through(spot) : undefined;
+    vary = through && (vary || !!air);
+    gain.gain.value = loud * (vary ? 10 ** ((Math.random() * 3 - 1.5) / 20) : 1);
+    if (spot && air) {
+      let last: AudioNode = gain;
+      const top = spot.dull ? Math.min(DULL, air.top) : air.top;
+      if (top < 18000) last = last.connect(new BiquadFilterNode(ctx, { type: 'lowpass', frequency: top, Q: .5 }));
+      const into = echoes.get(air.echo);
+      // The trials' share: 5 dB under what it is called.
+      if (into) last.connect(new GainNode(ctx, { gain: 10 ** ((air.wet - 5) / 20) })).connect(into);
+      if (spot.own) last.connect(out);
+      // (Chrome's ears keep a step within 2 dB of its level from every side: measured.)
+      else last.connect(new PannerNode(ctx, { panningModel: 'HRTF', distanceModel: 'inverse', rolloffFactor: 0, positionX: spot.x, positionY: EYE_HEIGHT, positionZ: spot.z })).connect(out);
+    } else if (spot) {
       const side = new PannerNode(ctx, { panningModel: 'equalpower', distanceModel: 'inverse', rolloffFactor: 0, positionX: spot.x, positionY: EYE_HEIGHT, positionZ: spot.z });
       (spot.dull ? gain.connect(dulled(ctx)) : gain).connect(side).connect(out);
     } else gain.connect(out);
-    const file = pick(name, sound);
     let stopped = false;
     let source: AudioBufferSourceNode | undefined;
     const stop = () => {
@@ -438,18 +505,32 @@ export function play(name: SoundName, volume = 1, spot?: Spot): () => void {
       gain.gain.setTargetAtTime(0, ctx.currentTime, .03);
       try { source?.stop(ctx.currentTime + .2); } catch { /* Ended. */ }
     };
-    if (!file) { sound.synth(ctx, gain, ctx.currentTime + .005); return stop; }
+    if (!file) { synth?.(ctx, gain, ctx.currentTime + .005); return stop; }
+    const take = takes && takes[draw(name, takes.length)];
     void load(ctx, file).then((buffer) => {
       if (stopped) return;
-      if (!buffer) { sound.synth(ctx, gain, ctx.currentTime + .005); return; }
+      if (!buffer) { synth?.(ctx, gain, ctx.currentTime + .005); return; }
       source = ctx.createBufferSource();
       source.buffer = buffer;
+      source.playbackRate.value = rate * (vary ? .95 + Math.random() * .1 : 1);
       source.connect(gain);
-      source.start();
+      // (The silence between two takes covers a decoder that starts 21 ms late.)
+      if (take) source.start(0, take[0], take[1] + .035); else source.start();
     });
     return stop;
   } catch { return () => {}; /* No audio on this page. */ }
 }
+
+/** Play a named sound now, at `volume` 0..1 (times its kind's MIX gain). Never throws: a page without audio just stays
+ *  silent. Returns a stop (a quick fade), for the sounds that end with what the player does. */
+export function play(name: SoundName, volume = 1, spot?: Spot): () => void {
+  const sound: Sound = SOUNDS[name], near = through && sound.close, gain = volume * MIX[sound.mix];
+  if (near) return emit({ name, file: near.file, takes: near.takes?.(spot), synth: sound.synth, gain: near.db ? level(near.db(volume)) : gain, spot, vary: !!near.takes });
+  return emit({ name, file: pick(name, sound), synth: sound.synth, gain, spot });
+}
+/** M-116, a player's page only: one step of a shoe, one take of a thing in the flat, `db` loud (level()). */
+export const step = (kind: keyof typeof STEPS, db: number, spot?: Spot) => through ? emit({ name: kind, file: horror('steps'), takes: STEPS[kind], gain: level(db), spot, vary: true }) : () => {};
+export const foley = (kind: keyof typeof FOLEY, db: number, spot?: Spot, rate = 1) => through ? emit({ name: kind, file: horror('foley'), takes: FOLEY[kind], gain: level(db), spot, vary: true, rate }) : () => {};
 
 const RISE = Float32Array.from({ length: 64 }, (_, i) => Math.sin(i / 63 * Math.PI / 2));
 const FALL = Float32Array.from({ length: 64 }, (_, i) => Math.cos(i / 63 * Math.PI / 2));
@@ -522,6 +603,31 @@ export function createAmbience() {
   return {
     start,
     stop() { if (current) fadeOut(current); current = undefined; },
+  };
+}
+
+/** M-116: the quiet under everything on a player's page from 16 °C on: the flat, a radiator, a low tone. `set(db)`: its level (rms, dBFS;
+ *  -Infinity: none), reached in about `seconds`. */
+export function createBed() {
+  let gain: GainNode | undefined, stop: (() => void) | undefined, sleep: ReturnType<typeof setTimeout> | undefined, on = false, now = -Infinity;
+  return {
+    set(db: number, seconds: number) {
+      try {
+        if (db === now || !on && db === -Infinity) return;
+        now = db;
+        const { context: ctx, out } = audio();
+        if (!gain) { gain = ctx.createGain(); gain.gain.value = 0; gain.connect(out); }
+        gain.gain.cancelScheduledValues(ctx.currentTime);
+        gain.gain.setTargetAtTime(db === -Infinity ? 0 : level(db), ctx.currentTime, seconds / 3);
+        clearTimeout(sleep);
+        if (db === -Infinity) { sleep = setTimeout(() => { on = false; stop?.(); stop = undefined; }, seconds * 2000 + 200); return; }
+        if (on) return;
+        on = true;
+        const into = gain;
+        void load(ctx, horror('bed')).then((buffer) => { if (buffer && on && !stop) stop = loop(ctx, into, buffer, 3); });
+      } catch { /* No audio on this page. */ }
+    },
+    dispose() { clearTimeout(sleep); on = false; stop?.(); stop = undefined; gain?.disconnect(); gain = undefined; now = -Infinity; },
   };
 }
 

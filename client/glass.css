@@ -9,8 +9,8 @@
 .play.no-blur :is(.temperature, #stick, #bag, #poll .card) { -webkit-backdrop-filter: none; backdrop-filter: none }
 .play :is(#keys, #lock, #hiding, #spirit button, #spirit .where) { background: var(--pane); color: var(--cream); border: 1px solid var(--line) }
 .play button:focus-visible { outline-color: var(--sun) }
-.play .help-button { background: var(--round); color: var(--cream); border: 1px solid var(--line); font-weight: 900 }
-/* The "?" sits in the middle of its circle, in every act. */
+.play .help-button { background: var(--round); color: var(--cream); border: 1px solid var(--line); font-weight: 900; padding: 0 }
+/* The three lines sit in the middle of their circle, in every act. */
 .help-button:not([hidden]) { display: grid; place-items: center; line-height: 1 }
 
 /* The room I am in, on my colour. */

@@ -1,19 +1,16 @@
 // M-039: Adiță's sounds: the humming (harmless while it lasts), his lines from where he is, and the lift's. The hit is
 // the loudest sound of the whole game: S01 plays at gain 1 straight into the destination, past MIX and the master. Never
-// level it, normalise it or turn it down; if the difference is too small, the rest comes down (SHY).
-import { roundTimeout } from '../pause.ts';
-import { audio, hush, isOnlyMusic, MASTER, setMaster, sounding } from '../sound.ts';
+// level it, normalise it or turn it down (tools/sound/adita.py); if the difference is too small, the rest comes down (LIFT_MIX).
+import { roundNow, roundTimeout } from '../pause.ts';
+import { audio, hush, isOnlyMusic, silence, sounding } from '../sound.ts';
 import { ADITA_SOUNDS, type AditaSound } from './lines.ts';
-import { LIFT, SCARE, voicePoint, type AditaPlace, type Thud } from './story.ts';
+import { LIFT, liftSilence, voicePoint, type AditaPlace, type Thud } from './story.ts';
 
-/** Where the master glides on the last landing (over `stairs` seconds; within `press` once the lift opens), so that the hit
- *  is at least 12 dB over what they heard before the silence (at .4 Sebi's loudest line was 11 dB under it, at .3 it
- *  is 13.6). */
-export const SHY = { level: .3, stairs: 20, press: 1.5 } as const;
-/** M-052, the lift's own sounds, before the master. */
-export const LIFT_MIX = { thud: .9, press: .8, doors: .9, shaft: .5 } as const;
+/** M-052, the lift's own sounds, before the master. M-116: as loud as in the approved clip, and the same from their coming to the hit: the
+ *  game used to get quieter here. The loudest before the hit is his own line, 14 dB under it. */
+export const LIFT_MIX = { thud: .3, press: 1.4, doors: .65, shaft: .6, line: .58 } as const;
 /** The humming's level in each place, under his voice; `far` and `above` come muffled through the stairwell. */
-const HUM: Record<AditaPlace, number> = { floor: .8, steps: .8, lift: .8, above: .9, far: .5, inside: .8 };
+const HUM: Record<AditaPlace, number> = { floor: .8, steps: .8, lift: .8, above: .9, far: .5, inside: .27 };
 
 const files = import.meta.glob('./audio/*.m4a', { query: '?url', import: 'default', eager: true }) as Record<string, string>;
 const url = (id: AditaSound) => files[`./audio/${ADITA_SOUNDS[id].file}.m4a`];
@@ -87,16 +84,15 @@ export function createAditaSound({ positional, volume }: { positional: boolean; 
     scheduled.push(source);
     source.onended = () => { scheduled = scheduled.filter((one) => one !== source); };
   }
-  let shy = false, loop: { gain: GainNode; source: AudioBufferSourceNode } | undefined;
+  let loop: { gain: GainNode; source: AudioBufferSourceNode } | undefined;
   let scheduled: AudioBufferSourceNode[] = [], timers: (() => void)[] = [];
-  /** Straight to the destination, past the silence; `gain` 1 for the hit. `at`: seconds from now (a little late: from inside the sound). */
-  function direct(id: AditaSound, at: number, gain: number, offset = 0) {
-    const buffer = decoded.get(id), { context: ctx } = audio();
+  /** Straight to the destination, past the silence: the hit. `at`: seconds from now (a little late: from inside the sound). */
+  function direct(id: AditaSound, at: number) {
+    const buffer = decoded.get(id), { context: ctx, exit } = audio();
     if (!buffer || !running() || at < -.3 || isOnlyMusic()) return;
     const source = new AudioBufferSourceNode(ctx, { buffer });
-    if (gain === 1) source.connect(ctx.destination);
-    else source.connect(new GainNode(ctx, { gain })).connect(ctx.destination);
-    source.start(ctx.currentTime + Math.max(0, at), offset + Math.max(0, -at));
+    source.connect(exit);
+    source.start(ctx.currentTime + Math.max(0, at), Math.max(0, -at));
     scheduled.push(source);
   }
   const later = (seconds: number, run: () => void) => { timers.push(roundTimeout(run, Math.max(0, seconds * 1000))); };
@@ -104,7 +100,7 @@ export function createAditaSound({ positional, volume }: { positional: boolean; 
   return {
     /** Everything that must start on the instant, decoded before the front door opens; the lines only fetched. */
     async prepare() {
-      const now: AditaSound[] = ['S01', 'S02', 'H01', 'L01', 'L02', 'L03', 'L04', 'L05'];
+      const now: AditaSound[] = ['S01', 'H01', 'L01', 'L02', 'L03', 'L04', 'L05', 'A03', 'A16'];
       await Promise.all(now.map(async (id) => { const buffer = await decode(id); if (!gone) decoded.set(id, buffer); }));
       for (const id of Object.keys(ADITA_SOUNDS) as AditaSound[]) if (!now.includes(id)) void load(id).catch(() => bytes.delete(id));
     },
@@ -124,19 +120,14 @@ export function createAditaSound({ positional, volume }: { positional: boolean; 
       const buffer = await decode(id).catch(() => undefined);
       if (!buffer || gone || mine !== asked || !running()) return;
       const { context: ctx, out } = audio();
-      const source = new AudioBufferSourceNode(ctx, { buffer }), gain = new GainNode(ctx, { gain: volume });
+      const source = new AudioBufferSourceNode(ctx, { buffer }), gain = new GainNode(ctx, { gain: volume * (id === 'A03' ? LIFT_MIX.line : 1) });
       (positional ? source.connect(panner(typeof place === 'string' ? voicePoint(place) : place)) : source).connect(gain).connect(out);
       source.start(0, Math.min(late, buffer.duration));
       line = { gain, source };
     },
     stopLine,
-    /** The landing with the lift, until the door of 23 opens: its shaft is heard, and the whole game gets quieter, too slowly
-     *  to notice. With every snapshot. */
+    /** The landing with the lift, until the door of 23 opens: its shaft is heard. With every snapshot. */
     shaft(on: boolean) {
-      if (on !== shy) {
-        shy = on;
-        setMaster(on ? SHY.level : MASTER, on ? SHY.stairs : 1);
-      }
       const buffer = decoded.get('L05');
       if (on && !loop && buffer && running()) {
         const { context: ctx, out } = audio(), gain = ctx.createGain();
@@ -163,19 +154,19 @@ export function createAditaSound({ positional, volume }: { positional: boolean; 
       stopHum(calm ? .2 : .03);
       play('L03', BUTTON, LIFT_MIX.press, -t);
       play('L04', DOORS, LIFT_MIX.doors, LIFT.doorsFrom - t);
-      const { hit, dark } = LIFT, back = hit + SCARE.hit + SCARE.quietAfter;
-      if (!hits) return;
-      if (t > hit) { setMaster(MASTER, .1); if (t > back) return; }
-      else setMaster(SHY.level, SHY.press);
-      later(dark - t, () => hush(true));
-      later(hit + SCARE.hit - t, () => setMaster(MASTER, .3));
-      later(back - t, () => hush(false, .05));
+      // M-116: nothing goes quiet before it. The hit cuts everything off, his line too, on the audio clock.
+      if (!hits || !liftSilence(t)) return;
+      const pressed = roundNow() - t * 1000;
+      later(LIFT.hit - .4 - t, () => {
+        // By the clock, not by the timer: a locked phone wakes up late, and must not go silent in the middle of what comes after.
+        const cut = liftSilence((roundNow() - pressed) / 1000);
+        if (!cut || !running()) return;
+        const { currentTime } = audio().context;
+        silence(currentTime + cut[0], currentTime + cut[1]);
+      });
     },
-    /** The breath and the scream of the hit, `at` seconds from now; a screen without his face only hears the others'. */
-    scream(at: number) {
-      direct('S02', at - SCARE.breath, 1);
-      direct('S01', at, 1);
-    },
+    /** The scream of the hit, `at` seconds from now; a screen without his face only hears the others'. */
+    scream(at: number) { direct('S01', at); },
     /** Not going to happen after all (the round was left): nothing scheduled plays, and the sound is back. */
     cancel() {
       for (const cancel of timers) cancel();
@@ -191,7 +182,6 @@ export function createAditaSound({ positional, volume }: { positional: boolean; 
       stopHum(.1);
       stopLine();
       this.shaft(false);
-      setMaster(MASTER, 1);
     },
   };
 }

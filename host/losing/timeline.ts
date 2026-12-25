@@ -1,6 +1,7 @@
 // M-083: the losing scene's one clock, in seconds: "The morning after". The 3D scene and the fallback video share it. No picture and
 // no sound here: only when things happen, who sits where, and which way this loss ends.
 import { CHARACTERS, type Character } from '../../shared/constants.ts';
+import { VISITS, type Visit } from '../../shared/film.ts';
 
 /** When each shot starts: midnight on the sofa, the morning, Adiță's face, Sebi comes in, the tea, the four, his own eyes, he leaves,
  *  the door again. */
@@ -16,8 +17,7 @@ export const SLAM = 21, LOSS_SECONDS = 22.2;
 export const SHORT_FROM = 17;
 
 /** The three ways it ends: where the head comes from. The first is the approved film's. */
-export const VISITS = ['side', 'low', 'over'] as const;
-export type Visit = typeof VISITS[number];
+export { VISITS, type Visit } from '../../shared/film.ts';
 
 /** A piece of a recorded line: at second `at`, the recording from `from` to `to`. */
 export interface Said { id: string; at: number; from: number; to: number; horror?: boolean }

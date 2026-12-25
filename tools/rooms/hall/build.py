@@ -433,7 +433,7 @@ def washing_machine(ctx, M, b):
     p.append(lathe('wm_drum', [(0, .001), (.119, .001), (.119, .003), (0, .003)], xc, fz, yc, M['drum'], seg=32, axis='z'))
     root = join(p, 'wm')
     ctx.furniture(root, 'washingMachine')
-    # porthole door: hinged on its left edge (vertical Blender Z axis), opens toward the hall. It stands 6 mm
+    # porthole door: hinged on its right edge (vertical Blender Z axis), opens toward the hall. It stands 6 mm
     # proud of the front (clear of the gasket lip), so its back never lies in the front panel plane.
     dz = fz + .006
     rim = lathe('wm_door_rim', [(.178, .0306), (.17, .0346), (.13, .0366)], xc, dz, yc, M['washer'], seg=40, axis='z', caps=False)
@@ -443,7 +443,7 @@ def washing_machine(ctx, M, b):
             lathe('wm_door_glass', [(.122, .03), (.1, .038), (.06, .045), (0, .048)], xc, dz, yc, M['glass_dark'], seg=32, axis='z'),
             rim,
             rbox('wm_door_handle', xc + .15, xc + .19, dz + .02, dz + .042, yc - .06, yc + .06, M['washer_grey'], .008, 2)]
-    open_part(door, root, 'washingMachine', 'door', (xc - .183, dz + .02, yc), 'hinge', 'z', -100)
+    open_part(door, root, 'washingMachine', 'door', (xc + .183, dz + .02, yc), 'hinge', 'z', 100)   # M-100
     # detergent drawer top left: slides out toward the hall (game +z = Blender -Y)
     dr = [rbox('wm_drawer_front', x0 + .02, x0 + .18, fz - .002, fz + .012, H - .11, H - .03, M['washer'], .006, 2),
           rbox('wm_drawer_grip', x0 + .06, x0 + .14, fz + .011, fz + .014, H - .1, H - .088, M['washer_grey'], .002),

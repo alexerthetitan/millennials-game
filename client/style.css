@@ -307,7 +307,7 @@ body.in-game {
 .play.horror #poll .faces button.mine, .play.horror .help-card :is(nav button.on, .help-stay) { background: #8f1420; color: var(--cream) }
 /* The ice counter in the red room, under the "?". */
 #ice { position: absolute; z-index: 5; pointer-events: none; font-weight: 800; background: var(--pane); color: var(--cream); border: 1px solid var(--line); box-shadow: var(--rim);
-  font-size: 4.4cqh; padding: 1.4cqh 3.2cqh; left: calc(var(--edge) + var(--left)); top: calc(var(--edge) + var(--top) + 14cqh); border-radius: 9em }
+  font-size: 4.4cqh; padding: 1.4cqh 3.2cqh; left: calc(var(--edge) + var(--left)); top: calc(var(--edge) + var(--top) + 24cqh); border-radius: 9em }
 
 /* ───── Laptop and PC players (M-023) ─────
    The phone's HUD without the joystick: the bag in the middle, USE on the right with its key. */
@@ -415,11 +415,12 @@ body.desktop #rotate { display: none !important }
 .play.desktop #poll kbd { display: block; position: absolute; top: .6cqh; left: .8cqh; padding: 0 .8cqh; border-radius: .6cqh;
   background: #162435; color: white; font: 800 2cqh/1.5 var(--font) }
 
-/* ── M-030 step 4: the menu sheet (phone "?" top left, the laptop's Esc menu, the lobby). ── */
+/* ── M-030 step 4: the menu sheet (phone: the burger top left; the laptop's Esc menu, the lobby). ── */
 .help-button { position: absolute; top: calc(var(--edge, 4.5cqh) + var(--top, 0px)); left: calc(var(--edge, 4.5cqh) + var(--left, 0px)); z-index: 8;
   width: 9cqh; height: 9cqh; min-width: 40px; min-height: 40px; padding: 0; border-radius: 50%; font-size: 4.6cqh; font-weight: 950;
   background: #122335de; color: #fff8df; border: 2px solid #fff8df99; touch-action: manipulation }
 .help-button[hidden] { display: none }
+.help-button svg { width: 62%; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round }
 .play:not(.desktop) #lives { left: calc(var(--edge) + var(--left) + max(9cqh, 40px) + 2.4cqh) }
 .lobby-help { position: fixed; top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); width: 44px; height: 44px; font-size: 22px }
 .help-sheet { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; background: #0a1220b8; padding: 3cqh;
@@ -432,7 +433,10 @@ body.desktop #rotate { display: none !important }
 .help-card nav button { padding: 1cqh 2.2cqh; border-radius: 99px; font-weight: 850; font-size: inherit; background: #e4dcc2; color: #162435;
   border: 2px solid transparent }
 .help-card nav button.on { background: #162435; color: #fff8df }
-.help-card nav .help-close { margin-left: auto; width: 6.4cqh; height: 6.4cqh; min-width: 32px; min-height: 32px; padding: 0; border-radius: 50% }
+.help-card nav .help-sound { margin-left: auto; display: grid; place-items: center }
+.help-card nav .help-sound svg { width: 62%; height: 62%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+.help-card nav .help-sound .box { fill: currentColor }
+.help-card nav :is(.help-close, .help-sound) { width: 6.4cqh; height: 6.4cqh; min-width: 32px; min-height: 32px; padding: 0; border-radius: 50% }
 .help-card ol, .help-card ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 1.2cqh }
 .help-card li { display: grid; grid-template-columns: minmax(10em, 30%) 1fr; gap: 2cqh; align-items: baseline }
 .help-card ol { counter-reset: step }
@@ -459,7 +463,6 @@ body.desktop #rotate { display: none !important }
 .phone:has(.loading-phone) { max-width: none; height: 100dvh; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   padding: max(14px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)) }
 .phone:has(.loading-phone) .lobby-help { left: auto; top: calc(max(14px, env(safe-area-inset-top)) + 10px); right: calc(max(20px, env(safe-area-inset-right)) + 10px); background: rgb(255 255 255 / .12); border-width: 1px }
-.loading-phone .howto-page h2 { padding-right: 44px }
 .phone:has(.loading-phone) > .brand, .phone:has(.loading-phone) #install, .phone:has(.loading-phone) #error:empty { display: none }
 .phone:has(.loading-phone) #panel { grid-area: 1 / 1; align-self: stretch; min-height: 0 }
 .loading-phone, .loading-phone .howto { height: 100% }
@@ -467,6 +470,7 @@ body.desktop #rotate { display: none !important }
 .loading-phone .howto-page { grid-template-columns: clamp(170px, 30%, 236px) 1fr; border-radius: 24px }
 .loading-phone .art { padding: 14px }
 .loading-phone .copy { padding: 10px clamp(16px, 2.8vw, 24px) }
+.loading-phone .howto-page h2 { padding-right: 52px }
 .loading-phone .howto-page h2 { font-size: clamp(26px, 3.7vw, 31px); margin: 0 0 9px }
 .loading-phone .howto-page .lines { gap: 9px; font-size: clamp(20px, 2.6vw, 22px) }
 .loading-phone .howto-page .lines li { padding-left: 24px }
@@ -517,3 +521,9 @@ body.desktop #rotate { display: none !important }
 /* M-095: the film of the snatch */
 .play .snatch-film { position: fixed; inset: 0; z-index: 20; background: #000; touch-action: none }
 .snatch-film video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block }
+
+/* M-114: the TV's scenes on this page, over everything. */
+.scene-film { position: fixed; inset: 0; z-index: 110; background: #000 }
+.scene-film video { width: 100%; height: 100%; object-fit: contain; display: block }
+.scene-film.black video { visibility: hidden }
+body.filming #app { visibility: hidden }

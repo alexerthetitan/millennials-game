@@ -20,6 +20,7 @@ import type { Intent, PlushAnimal, Snapshot } from '../shared/protocol.ts';
 import { createGaze } from '../shared/plush/gaze.ts';
 import { timeline } from '../shared/interpolation.ts';
 import { stanceOf } from '../shared/plush/model.ts';
+import { createSteps } from '../shared/plush/steps.ts';
 
 useLayout(JSON.parse(readFileSync(new URL('../public/levels/apartment-layout.json', import.meta.url), 'utf8')));
 
@@ -337,6 +338,21 @@ test('a phone 250 ms behind: fifty fast looks back, and nothing in its picture e
   if (process.env.SHOW) console.log({ changed, held });
   assert.ok(changed > 300, `they walked behind it (${changed} frames)`);
   assert.ok(held > 0, 'and news was held back');
+});
+
+test('the cloth feet: closer is louder and quicker, close by they stop dead; not in view, not for a ghost', () => {
+  let stops = 0, now = 0, dead = 0;
+  const heard: number[] = [], t = setup(['alex']), shot = t.at(), eye = { x: 7.95, z: 9.5, yaw: Math.PI };
+  const steps = createSteps((_, volume) => { heard.push(volume); return () => { stops++; }; }, () => { dead++; });
+  const state = (far: number) => ({ ...shot, stairs: { ...shot.stairs!, plush: { animals: [{ x: 7.95, z: 9.5 - far, yaw: 0, pose: 'walk' as const, turn: 0, nod: 0, step: 0 }] } } }) as Snapshot;
+  const listen = (ms: number, s: Snapshot, e: typeof eye | undefined) => { const from = heard.length; for (const end = now + ms; now < end; now += 16) steps(s, e, now); return heard.slice(from); };
+  assert.equal(listen(2000, state(PLUSH.stepsRange + .2), eye).length, 0);
+  const far = listen(3000, state(5), eye), near = listen(3000, state(2.2), eye);
+  assert.ok(near.length > far.length * 1.3 && near.at(-1)! > far.at(-1)! * 2, `${far} ${near}`);
+  assert.equal(listen(2000, state(PLUSH.stepsHush - .1), eye).length, 0);
+  assert.equal(dead, 1, 'told once');
+  assert.equal(listen(2000, state(4), { ...eye, yaw: 0 }).length, 0, 'in view');
+  assert.equal(listen(2000, state(4), undefined).length, 0, 'a ghost, or hidden');
 });
 
 test('the TV: both cameras of a jump are dark before and after it; the big picture is not held by Sebi a floor below', () => {

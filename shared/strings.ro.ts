@@ -224,9 +224,10 @@ export const desktop = {
 };
 /** M-046: the TV pauses the round (Esc or "Niveluri"); the phones show the title. */
 export const pause = { title: 'Pauză', go: 'Continuă', end: 'Termină runda' };
-/** M-030 step 4: the menu (phone "?" top left, Esc on a laptop, the lobby too): how to play, controls, leave. */
+/** M-030 step 4: the menu (phone: the burger top left; Esc on a laptop; the lobby too): how to play, controls, leave. */
 export const help = {
-  open: 'Meniu și ajutor', button: '?', close: 'Închide',
+  open: 'Meniu și ajutor', close: 'Închide',
+  sound: { on: 'Sunet pornit', off: 'Sunet oprit' },
   tabs: { how: 'Cum se joacă', controls: 'Comenzi', pages: 'Caietul lui Sebi', leave: 'Ieși din cameră' },
   how: [
     ['Scopul', 'Încălziți apartamentul la 23 °C înainte să se termine timpul.'],
@@ -240,11 +241,12 @@ export const help = {
     ['Joystick (stânga jos)', 'mergi; trecut de cerc alergi, iar Sebi te aude'],
     ['Restul ecranului', 'trage cu degetul ca să te uiți în jur'],
     ['USE', 'atinge: ușă, lumină, obiect · ține apăsat: calorifer, bandă, ușa roșie din interior'],
+    ['Meniul (stânga sus)', 'ajutorul de aici și sunetul pornit sau oprit'],
     ['Geanta (jos)', 'atinge un loc ca să alegi obiectul; „DROP” sau o apăsare lungă îl lasă jos'],
   ] as [string, string][],
   laptop: [
     ['WASD · Shift', 'mergi · alergi'], ['Mouse', 'te uiți în jur'],
-    ['E', 'USE (apăsat scurt sau ținut, ca pe telefon)'], ['1–5 · G', 'alegi un obiect din geantă · îl lași jos'],
+    ['M', 'oprești sau pornești sunetul'], ['E', 'USE (apăsat scurt sau ținut, ca pe telefon)'], ['1–5 · G', 'alegi un obiect din geantă · îl lași jos'],
     ['Space', 'îți ții respirația sub pat'], ['Esc', 'meniul acesta'],
   ] as [string, string][],
   laptopTitle: 'Pe laptop', phoneTitle: 'Pe telefon',
@@ -712,6 +714,7 @@ export const itemHints = {
   /** The barricade closed on him; the plank is on another door. */
   shutIn: 'L-am închis! Fuga la calorifere!',
   otherDoor: 'Scândura e la altă ușă.',
+  doorway: 'Stă cineva în ușă.',
   /** Nothing to do with it here. */
   notHere: {
     scandura: 'Asta ar ține o ușă închisă.', cuie: 'Aici n-am ce prinde.', ciocan: 'Aici n-am ce bate.',
@@ -915,7 +918,7 @@ export const loading = {
    *  `calm`: the lines with the switch against flickering light on.
    *  The how-to pages, the same on the TV and the phones; their drawings are in shared/howto-art.ts, in this order.
    *  `numbered`: the controls, numbered as in the drawing. Not the first-round hints' words: those come later, in the
-   *  flat. The longer version is in the "?" menu (help). */
+   *  flat. The longer version is in the burger menu (help). */
   pages: [
     { title: 'Scopul: 23 °C', lines: ['Încălziți apartamentul lui Sebi la 23 °C.', 'Țineți căldura acolo 15 secunde.', 'Aveți {minutes} și până la trei stele.'] },
     { title: 'Caloriferele', lines: ['Ține apăsat USE 2,5 s ca să deschizi robinetul.', 'Mai multe deschise, căldură mai repede.', 'Termostatul trebuie să fie pornit.'] },

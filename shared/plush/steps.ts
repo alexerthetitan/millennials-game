@@ -11,7 +11,8 @@ export function footfall(far: number, clear: boolean) {
   const near = Math.max(0, 1 - far / PLUSH.stepsRange);
   return { volume: (.1 + .75 * near ** 1.4) * (clear ? 1 : .55), wait: PACE[1] + (PACE[0] - PACE[1]) * near };
 }
-export function createSteps(play: (spot: { x: number; z: number }, volume: number) => () => void) {
+/** `stopped` (M-116): the one there has just stopped dead, close by. */
+export function createSteps(play: (spot: { x: number; z: number }, volume: number) => () => void, stopped?: (spot: { x: number; z: number }) => void) {
   let next = 0, tail = 0, foot: { stop: () => void; until: number } | undefined, last: { x: number; z: number; volume: number; who: number } | undefined;
   const dead = () => { if (foot) foot.stop(); foot = undefined; last = undefined; tail = 0; };
   /** `eye`: this phone's player, awake and not hidden; undefined: nobody who could hear them. */
@@ -21,7 +22,7 @@ export function createSteps(play: (spot: { x: number; z: number }, volume: numbe
     if (foot && now > foot.until) foot = undefined;
     const all = animals.map((a, who) => ({ a, who, far: Math.hypot(a.x - eye.x, a.z - eye.z) })).sort((p, q) => p.far - q.far);
     // One right behind them, walking or not: nothing at all is heard.
-    if (all.some(({ a, far }) => a.pose !== 'sit' && far <= PLUSH.stepsHush && clearLine(eye, a, state.closed))) { dead(); return; }
+    if (all.some(({ a, far }) => a.pose !== 'sit' && far <= PLUSH.stepsHush && clearLine(eye, a, state.closed))) { if (last) stopped?.({ x: last.x, z: last.z }); dead(); return; }
     const it = all.find(({ a, far }) => a.pose === 'walk' && far < PLUSH.stepsRange && !inPicture(eye, a, state.closed));
     if (now < next) return;
     const step = (x: number, z: number, volume: number, wait: number) => { next = now + wait; foot = { stop: play({ x, z }, volume), until: now + 300 }; };

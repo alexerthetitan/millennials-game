@@ -23,6 +23,7 @@
 // Run: node scripts/sim-run.ts [rounds] [players 1-4, default 3]     Prints one line per round and the spread.
 // M-030: with one bot it does every job (windows too); a fourth bot is a second helper.
 import { pathToFileURL } from 'node:url';
+import { offCameras, WAYS } from '../shared/haunt.ts';
 import { Room } from '../server/room.ts';
 import { readLayout } from '../server/layout.ts';
 import { useLayout } from '../shared/level/layout.ts';
@@ -48,7 +49,8 @@ const players = Math.min(4, Math.max(1, Number(process.argv[3]) || 3));
 // PACE=<seconds>: try another seconds-per-degree for this player count (tuning only; the game reads shared/constants.ts).
 if (process.env.PACE) (PACE as unknown as number[])[players - 1] = Number(process.env.PACE);
 /** How often a bot touches a wrong object, and how good it is at everything else. */
-const SKILL = { wrongClue: .2, searchTicks: 7 * HZ, reactTicks: 1.5 * HZ, findTicks: 20 * HZ,
+/** M-108: SEARCH=20: seconds at each clue of the red room; people take longer than a bot's 7. */
+const SKILL = { wrongClue: .2, searchTicks: +(process.env.SEARCH ?? 7) * HZ, reactTicks: 1.5 * HZ, findTicks: 20 * HZ,
   /** How often the team catches the TV naming the thermostat's new room in its 2 s. */
   catchShown: .6,
   /** Act 3 hunts: the cameras lose him; a bot still hears/sees him this close. */
@@ -244,7 +246,7 @@ export function drive(room: Room, sockets: string[], index: number) {
     if (puzzle?.kind === 'adverts') {
       const inside = roomAt(pose) === 'living';
       // M-049: she is up: out of there, all of them.
-      if (inside && (puzzle.granny.act === 'stand' || puzzle.granny.act === 'chase')) return walk(bot, pose, { x: 7.95, z: 6 }, true);
+      if (inside && ['stand', 'chase', 'hold', 'throw'].includes(puzzle.granny.act)) return walk(bot, pose, { x: 7.95, z: 6 }, true);
       if (puzzle.tv === 'show') bot.warned = undefined;
       else if (bot.warned === undefined) {
         // Nobody is told the rule: in the first break of the evening half of them walk on.
@@ -656,13 +658,14 @@ export function drive(room: Room, sockets: string[], index: number) {
       }
       bot.read = 0;
       // What this player knows of him: the TV, except in an act 3 hunt, where only what is close is heard.
-      const lost = state.act === 3 && sebi.cycle?.phase === 'hunt';
+      const lost = state.act === 3 && offCameras(sebi);
       const him: Point = !lost || inRed(sebi) === inRed(pose) && far(sebi, pose) < SKILL.hearRange ? sebi : lastSeen;
       // M-032: still on the stairs (out of sight, or climbing the last flight): nobody to hide from yet.
       const below = sebi.state === 'Stairs';
       const sebiNear = !below && inRed(him) === inRed(pose) ? far(him, pose) : 99;
       // His steps on the last flight, heard and seen on every screen: time to hide.
-      const steps = below && !sebi.away;
+      // M-108: or the last seconds before he comes in by a door that leads through this room.
+      const steps = below && (!sebi.away || !!sebi.way && sebi.cycle?.phase === 'signs' && sebi.cycle.left <= 4 && !onStairs(pose) && !inRed(pose) && WAYS[sebi.way].rooms.includes(roomAt(pose) as never));
 
       // Hidden: hold the breath while he looks, come out when he is away.
       if (me.hidden) {
@@ -858,7 +861,7 @@ export function drive(room: Room, sockets: string[], index: number) {
       intent = walk(bot, pose, landmarks.patrol[quiet as RoomId]);
       send();
     });
-    if (!(state.act === 3 && sebi.cycle?.phase === 'hunt')) lastSeen = { x: sebi.x, z: sebi.z };
+    if (!(state.act === 3 && offCameras(sebi))) lastSeen = { x: sebi.x, z: sebi.z };
     if (process.env.TRACE2 === String(index) && tick % (10 * HZ) === 0) {
       console.log(min(tick), state.temperature + '°', sebi.state, roomAt(sebi), JSON.stringify(state.heat), 'win', state.windows.join(','), '|',
         bots.map((b, k) => `${b.role}:${roomAt(sessions[k].pose)}:${b.radiator ?? '-'}${state.players[k].held ? ':' + state.players[k].held : ''}${state.players[k].hidden ? ':hid' : ''}`).join(' '));

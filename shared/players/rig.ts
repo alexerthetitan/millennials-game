@@ -186,6 +186,8 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
 
   const rig = {
     root, meshes, ground, light, face,
+    /** M-106: whoever poses them from outside puts the bones back before the next update, and has the clothes follow. */
+    bones, settle,
     height: PLAYER_MODELS[character].top,
     /** Somebody drew them since the last update. */
     get drawn() { return drawn; },

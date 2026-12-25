@@ -72,9 +72,9 @@ test('M-037: every player has a packed model, and the credits are Xer\'s words',
   assert.ok(win.credits.parts[0].lines!.includes('Ionut Rada'), 'as Xer wrote it');
 });
 
-test('M-037: a scene that cannot start, or breaks, leaves the next ending on the screen', () => {
+test('M-037: a scene that cannot start, or breaks, leaves the next ending on the screen', async () => {
   const node = (tag: string): any => ({ tag, dataset: {}, children: [] as any[], append(...n: any[]) { this.children.push(...n); },
-    replaceChildren(...n: any[]) { this.children = n; }, setAttribute() {}, addEventListener() {}, removeEventListener() {},
+    replaceChildren(...n: any[]) { this.children = n; }, setAttribute() {}, removeAttribute() {}, remove() {}, load() {}, pause() {}, play: () => Promise.reject(new Error('refused')), addEventListener() {}, removeEventListener() {},
     getContext: () => new Proxy({}, { get: (_t, k) => k === 'canvas' ? { width: 1, height: 1 } : () => new Proxy({}, { get: () => () => {} }), set: () => true }) });
   Object.assign(globalThis, { innerWidth: 1920, innerHeight: 1080, location: { search: '' }, document: { createElement: node, hidden: false },
     window: { addEventListener() {}, removeEventListener() {} }, requestAnimationFrame: () => 1, cancelAnimationFrame() {} });
@@ -82,12 +82,16 @@ test('M-037: a scene that cannot start, or breaks, leaves the next ending on the
   const root = node('div');
   const run = (scene: any, onEnd = () => {}, calm = false) => celebrate(root, { ...state, calm }, { emit() {}, on() {}, off() {} } as any, onEnd, { ending: 'scene', scene });
   run(() => { throw new Error('no GPU'); });
+  assert.equal(root.children[0].dataset.ending, 'video', 'M-114: also one that was not loaded ahead');
+  await new Promise((done) => setTimeout(done, 5));
   assert.equal(root.children[0].dataset.ending, 'drawn', 'no video here either: the drawn film');
-  run((_p: any, options: any) => { assert.deepEqual(options, { from: 0, calm: true }, 'the switch: the whole scene, with a steady torch'); return { skip() {}, stop() {} }; }, undefined, true)();
+  run((_p: any, { onAt: _, ...options }: any) => { assert.deepEqual(options, { from: 0, calm: true }, 'the switch: the whole scene, with a steady torch'); return { skip() {}, stop() {} }; }, undefined, true)();
   let fail: (t: number) => void = () => {}, ended = 0;
-  const start = (_p: any, options: any, _end: any, onFail: any) => { assert.deepEqual(options, { from: 0, calm: false }); fail = onFail; return { skip() {}, stop() {} }; };
+  const start = (_p: any, { onAt: _, ...options }: any, _end: any, onFail: any) => { assert.deepEqual(options, { from: 0, calm: false }); fail = onFail; return { skip() {}, stop() {} }; };
   run(start, () => ended++);
   assert.equal(root.children[0].dataset.ending, 'scene');
   fail(30);
-  assert.equal(ended, 1, 'broken during the credits: on to the recap');
+  assert.equal(root.children[0].dataset.ending, 'video');
+  await new Promise((done) => setTimeout(done, 5));
+  assert.equal(ended, 1, 'broken during the credits, and no video: on to the recap');
 });
