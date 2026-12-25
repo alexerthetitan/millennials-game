@@ -13,7 +13,7 @@ import { redPoints } from '../shared/level/red.ts';
 import { SLEEPER, SOFA, TOP } from '../shared/level/stairs.ts';
 import { redObjective, useLabel } from '../shared/highlight.ts';
 import { ADITA_SOUNDS } from '../shared/adita/lines.ts';
-import { cabinLamp, hitAt, LIFT, LIFT_CLEAR, LIFT_SCENE, liftDoors, liftLight, liftLine, liftShake, liftShot, offWay, SCARE, standStill, thuds, thudsBetween, type LiftView } from '../shared/adita/story.ts';
+import { hitAt, LIFT, LIFT_CLEAR, LIFT_SCENE, liftDoors, liftLight, liftLine, liftShake, liftShot, lookUp, offWay, POOLS, SCARE, standStill, thuds, thudsBetween, type LiftView, UP } from '../shared/adita/story.ts';
 import { adita as text, stairwell } from '../shared/strings.ro.ts';
 
 type Session = { character: string | null; socket: string | null; pose: Point & { yaw: number }; ghost?: boolean; carrying?: string; items?: string[] };
@@ -173,7 +173,7 @@ test('no screen has him: no lift, the door of 23 is open at once, as before', ()
   assert.equal(t.inside.round.extra, extra);
 });
 
-test('nobody walks from just before the hit until the light is back; in the black his way is cleared', () => {
+test('nobody walks from the hit until the light is back; in the black his way is cleared', () => {
   const four = ['alex', 'rada', 'marica', 'klax'];
   // Everybody in the worst places: before the doors, on his way, against the sofa.
   const places = [{ x: 9.35, z: 10.75 }, { x: 9.2, z: 11.3 }, { x: 8.8, z: 11.75 }, { x: 8.35, z: 12.15 }];
@@ -184,10 +184,10 @@ test('nobody walks from just before the hit until the light is back; in the blac
     four.forEach((c, i) => { t.session(c).pose = { ...start[i], yaw: 0 }; });
     let seq = 0;
     const walk = () => four.forEach((_, i) => t.room.input('p' + i, { x: .3, z: 0, yaw: 0, seq: seq++ }));
-    t.run(LIFT.still - 1.1);
+    t.run(LIFT.hit - 1.1);
     const before = four.map((c) => ({ ...t.session(c).pose }));
     t.run(.2, walk);
-    t.run(LIFT.aside - LIFT.still - .3, () => { walk(); four.forEach((c, i) => assert.ok(Math.hypot(t.session(c).pose.x - before[i].x, t.session(c).pose.z - before[i].z) < .2)); });
+    t.run(LIFT.aside - LIFT.hit - .3, () => { walk(); four.forEach((c, i) => assert.ok(Math.hypot(t.session(c).pose.x - before[i].x, t.session(c).pose.z - before[i].z) < .2)); });
     const stood = four.map((c) => ({ ...t.session(c).pose }));
     t.run(LIFT.light - LIFT.aside - .05, walk);
     four.forEach((c, i) => {
@@ -200,7 +200,7 @@ test('nobody walks from just before the hit until the light is back; in the blac
     t.run(1, () => four.forEach((_, i) => t.room.input('p' + i, { x: 0, z: .5, yaw: 0, seq: seq++ })));
     assert.ok(four.some((c, i) => Math.hypot(t.session(c).pose.x - free[i].x, t.session(c).pose.z - free[i].z) > .1), 'they walk again');
   }
-  for (const [t, rooted] of [[6.55, false], [6.6, true], [8.6, true], [8.7, false]] as const) assert.equal(standStill({ from: 100 }, 100 + Math.round(t * HZ)), rooted);
+  for (const [t, rooted] of [[7.15, false], [7.2, true], [8.6, true], [8.7, false]] as const) assert.equal(standStill({ from: 100 }, 100 + Math.round(t * HZ)), rooted);
   assert.equal(standStill({}, 100), false);
 });
 
@@ -221,16 +221,26 @@ test('no vote, no other scare and no ghost behind the shut door while it lasts',
   assert.ok(round.hits.length === PLACES - 1 && round.mayHit('adita'), 'one place is his');
 });
 
-test('scares off: no hit, everything else at its time; the calm switch: no flicker, a slow light', () => {
+test('scares off: no hit, everything else at its time; the calm switch: a slow light', () => {
   assert.equal(hitAt({ noScares: true }), undefined);
   assert.equal(hitAt({}), LIFT.hit);
   for (let t = 0; t < 12; t += .01) {
-    assert.equal(cabinLamp(t, true), 1);
     const light = liftLight(t, true), next = liftLight(t + .01, true);
     if (light !== undefined && next !== undefined) assert.ok(Math.abs(next - light) < .02);
   }
-  assert.ok(liftLight(LIFT.dark + .25, false) === 0 && liftLight(LIFT.light - .01, false) === 0 && liftLight(LIFT.light + .1, false) === 1);
-  assert.ok(Math.min(...Array.from({ length: 1300 }, (_, i) => cabinLamp(LIFT.dark + i / 1000, false))) < .5);
+  assert.ok(liftLight(LIFT.hit + .1, false) === 0 && liftLight(LIFT.light - .01, false) === 0 && liftLight(LIFT.light + .1, false) === 1);
+});
+
+test('M-116: nothing tells that the hit comes: the light stays, everybody can walk, he only looks up and talks', () => {
+  for (let t = 0; t < LIFT.hit; t += .01) for (const calm of [true, false]) assert.equal(liftLight(t, calm), 1);
+  for (let i = 0; i < Math.round(LIFT.hit * HZ); i++) assert.equal(standStill({ from: 0 }, i), false);
+  assert.equal(liftLine(LIFT.says)?.id, 'A03');
+  // The hit comes in the middle of his last word.
+  assert.ok(liftLine(LIFT.hit)?.id === 'A03' && LIFT.says + ADITA_SOUNDS.A03.seconds < LIFT.sorry);
+  assert.ok(lookUp(UP.from) === 0 && lookUp(UP.up) === 1 && lookUp(LIFT.hit) === 1 && lookUp(UP.to) === 0);
+  assert.ok(Object.values(POOLS).every((lines) => !lines.includes('A03')), 'new in the lift');
+  const code = readFileSync(new URL('../shared/adita/sound.ts', import.meta.url), 'utf8');
+  assert.ok(!code.includes('setMaster'), 'the game does not get quieter before it');
 });
 
 test('the timetable holds together: doors, lines, pictures, and the clip is as long as the scene', () => {
@@ -239,7 +249,7 @@ test('the timetable holds together: doors, lines, pictures, and the clip is as l
   assert.equal(liftLine(LIFT.sorry)?.id, 'A16');
   assert.equal(liftLine(LIFT.sleep)?.id, 'A17');
   assert.equal(liftLine(LIFT.sorry + ADITA_SOUNDS.A16.seconds + .01), undefined);
-  for (const id of ['A16', 'A17']) assert.ok(text.lines[id]);
+  for (const id of ['A03', 'A16', 'A17']) assert.ok(text.lines[id]);
   assert.equal(liftShot({ lift: {} }, 5), undefined);
   assert.equal(liftShot({ lift: { from: 0 } }, 0)!.fov, 62);
   assert.equal(liftShot({ lift: { from: 0 } }, 14 * HZ)!.fov, 72);

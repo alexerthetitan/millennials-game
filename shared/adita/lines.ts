@@ -19,7 +19,6 @@ export const ADITA_SOUNDS = {
   L03: { file: 'L03_press', seconds: 0.85, mouth: '' },
   L04: { file: 'L04_doors', seconds: 1.7, mouth: '' },
   L05: { file: 'L05_shaft_loop', seconds: 11, mouth: '' },
-  S01: { file: 'S01_scare_hit', seconds: 0.95, mouth: '' },
-  S02: { file: 'S02_wet_breath', seconds: 0.75, mouth: '' },
+  S01: { file: 'S01_scare_hit', seconds: 3.2, mouth: '' },
 } as const;
 export type AditaSound = keyof typeof ADITA_SOUNDS;

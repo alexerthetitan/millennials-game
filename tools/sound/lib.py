@@ -6,9 +6,9 @@ def read(path, ch=1):
     raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', path, '-ac', str(ch), '-ar', str(R), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
     x = np.frombuffer(raw, np.float32).astype(float)
     return x if ch == 1 else x.reshape(-1, ch)
-def write(path, x, kbps):
+def write(path, x, kbps, codec='aac'):
     x = np.asarray(x, np.float32); ch = 1 if x.ndim == 1 else x.shape[1]
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(R), '-ac', str(ch), '-i', '-', '-c:a', 'aac', '-b:a', f'{kbps}k', '-movflags', '+faststart', path], input=x.tobytes(), check=True)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(R), '-ac', str(ch), '-i', '-', '-c:a', codec, '-b:a', f'{kbps}k', '-movflags', '+faststart', path], input=x.tobytes(), check=True)
 def loud(x):  # the loudest 100 ms, dBFS
     p = x ** 2 if x.ndim == 1 else (x ** 2).mean(1)
     c = np.cumsum(np.r_[0, p]); w = min(4800, len(p))

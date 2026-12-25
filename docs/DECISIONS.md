@@ -1101,4 +1101,9 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - **"Sperieturi: oprite"**: no hits, and none of the sudden small things near you (creak behind, bare step, gasp, half a laugh). Far ones stay.
 - **The three low sounds** (power cut, blood hit, red door's hum) have overtones on phones and laptops, so that a small speaker carries them.
 - **The plush steps are M-109's** (shared/plush/steps.ts), with cloth and bare feet and now and then a chuckle after they stop dead.
-- **Films**: steps on the feet's contacts, each in their own shoes. The fallback videos and the films for the players' pages wait for M-114, which renders them again.
+- **Films**: steps on the feet's contacts, each in their own shoes; the fallback videos and the players' films have them too (`tools/sound/ending.py`, `fallback.py`).
+- **Adiță in the lift**: gone before his face: the landing's light going out, the lamp's flickers, the silence, his breath, the second in which nobody could walk, and the game getting quieter from the landing on. New: he looks up, smiles a little and says A03, cut off by the hit. A03 is no longer said on the ground floor.
+- **On the landing with the lift** everything has one loudness, that of the approved clip; his line is the loudest thing before the hit, at least 12 dB under it.
+- **After the credits** his face comes with the second step: the clip jumps from frame 445 to 495 and everything after it comes 1.67 s earlier. The same quiet background lies under the scene from his waking up to The End.
+- **Players' page with flashes off**: the film goes black with his face, not half a second before it.
+- **In the videos** everything after the credits but the hit is 2.6 dB softer: a file cannot be louder than full, and the hit has to stay 12 dB over it.

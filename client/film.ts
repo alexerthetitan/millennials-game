@@ -7,7 +7,7 @@ import { openingPlan, type OpeningPlan } from '../shared/opening.ts';
 import { audio, MIX } from '../shared/sound.ts';
 import { dropScore, loadScore, playScore } from '../host/opening/score.ts';
 import { dropScore as dropLoss, loadScore as loadLoss, playScore as playLoss } from '../host/losing/score.ts';
-import { AFTER, CREDITS_AT, LIGHTS_AT, SCARE_AT, spare } from '../host/win/timeline.ts';
+import { CREDITS_AT, LIGHTS_AT, SCARE_AT, spare } from '../host/win/timeline.ts';
 import { SHORT_FROM } from '../host/losing/timeline.ts';
 import { fetchGently, lossPart, openingFrame } from './reels.ts';
 
@@ -180,8 +180,8 @@ export function createFilms() {
   }
   function ending(id: number, won: boolean, visit: Visit, calm: boolean, spared: boolean): Show {
     if (won) return { key: 'won ' + id, seconds: FILM_SECONDS.won, file: 'won', frame: (t) => t, ...track('wonSound'),
-      // Without scares straight over his face, as on the TV. With only the flashes switched off he comes slowly there: the video cannot, it stays black.
-      black: (t) => calm && (t < LIGHTS_AT || t >= CREDITS_AT + AFTER.spared && t < CREDITS_AT + SCARE_AT.to + .1), next: (t) => spared ? spare(t) : t };
+      // Without scares straight over his face, as on the TV. With only the flashes switched off he comes slowly there: the video cannot, it goes black with the hit, not before it.
+      black: (t) => calm && (t < LIGHTS_AT || t >= CREDITS_AT + SCARE_AT.from - .05 && t < CREDITS_AT + SCARE_AT.to + .1), next: (t) => spared ? spare(t) : t };
     const part = lossPart(calm || spared);
     return { key: `lost ${id} ${visit}`, seconds: part?.to ?? FILM_SECONDS.lost, file: visit, frame: (t) => visit === 'side' ? t : t - SHORT_FROM,
       load: loadLoss, play: (t) => playLoss(t, { visit, spared: calm || spared }), from: part?.from, black: (t) => t < (part?.from ?? 0) };

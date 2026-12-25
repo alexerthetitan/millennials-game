@@ -16,6 +16,7 @@ const FILES = {
   heartbeat: own('heartbeat'), powerCut: own('powerCut'), dropThud: own('dropThud'), clothesDrop: own('clothesDrop'),
   steps: new URL('../../shared/audio/horror/steps.m4a', import.meta.url).href,
   room: new URL('../../shared/audio/horror/echo-room.m4a', import.meta.url).href,
+  bed: new URL('../../shared/audio/horror/bed.m4a', import.meta.url).href,
 };
 type Name = keyof typeof FILES;
 type Buffers = Partial<Record<Name, AudioBuffer>>;
@@ -63,8 +64,9 @@ const STEP = { door: -36, credits: -40, adita: -35, room: -17 } as const;
 
 /** M-045: what follows the credits: who leaves, and whether the scare comes. */
 export interface Afterwards { spared: boolean }
-/** Nothing at all is heard for this long before the hit, his third step neither. */
-const SILENCE = 1;
+/** M-116: the empty flat under Adiță, in the film's own mix (the recording is at -20 dBFS rms): the same from his waking up to the end. The
+ *  quiet does not change before his face. */
+const BED = { level: 10 ** (-16 / 20), in: 1.5, out: 1.2 } as const;
 
 /** Play from `from` seconds into the scene. A page without sound yet (no key or click) joins in when it gets it. */
 export function playScore(from: number, cast: readonly Character[], after?: Afterwards): () => void {
@@ -143,7 +145,15 @@ function play(from: number, cast: readonly Character[], after?: Afterwards): () 
       for (const exit of exits(cast)) for (const t of footfalls(exit)) step(SHOES[exit.who], CREDITS_AT + t, STEP.credits);
       effect('clothesDrop', wake + 1, .25);
       effect('clothesDrop', wake + 9.9, .35);
-      for (const t of WAKE.steps) if (wake + t < hit - SILENCE) step('sneakerWood', wake + t, STEP.adita);
+      for (const t of WAKE.steps) if (!spared || t < WAKE.hit.start - .1) step('sneakerWood', wake + t, STEP.adita);
+      const bed = level(0), up = Math.max(from, wake), end = CREDITS_AT + AFTER.black;
+      if (up < end) {
+        bed.gain.setValueAtTime(0, zero + up);
+        bed.gain.linearRampToValueAtTime(BED.level, zero + Math.min(up + BED.in, end));
+        bed.gain.setValueAtTime(BED.level, zero + end);
+        bed.gain.linearRampToValueAtTime(0, zero + end + BED.out);
+        record('bed', wake, bed);
+      }
       const say = (id: Line, at: number, into: AudioNode) => {
         const source = ctx.createBufferSource();
         source.buffer = lines[id]!;
@@ -158,8 +168,8 @@ function play(from: number, cast: readonly Character[], after?: Afterwards): () 
         say(id as Line, wake + at, gain);
       }
       if (spared || hit < from || isOnlyMusic()) return;
-      // Straight to the speakers, past the master and the silence: the loudest sound of the scene. Never level it.
-      silence(zero + hit - SILENCE - .02, zero + hit + WAKE.hit.seconds);
+      // Straight to the speakers, past the master and the silence, which comes with it and not before: the loudest sound of the scene. Never level it.
+      silence(zero + hit, zero + hit + WAKE.hit.seconds);
       say('hit', hit, audio().exit);
     }
     // The horror's low hum, the four sad notes, and the chord as they find Adiță.
