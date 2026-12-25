@@ -585,7 +585,7 @@ export class Room {
     this.computer = new Computer(buildsFor(count));
     this.visit = new Visit();
     this.items.hide(this.notebook.begin());
-    this.sebi = new Sebi(undefined, { ejects: this.ejects, freeTalk: this.freeTalk, stale: this.sebi?.takesUsed, level: this.level });
+    this.sebi = new Sebi(undefined, { ejects: this.ejects, freeTalk: this.freeTalk, stale: this.sebi?.takesUsed, level: this.level, visits: true });
     this.setPhase('playing');
     return { ok: true };
   }
@@ -841,6 +841,7 @@ export class Room {
     const page = this.items.takePage(Number(id));
     if (!page) return;
     const taken = this.notebook.take(player.character!, page, this.round.elapsed);
+    this.sebi?.stir('quest', page);
     if (player.page) player.nextPage = taken;
     else player.page = taken;
     this.reading();
@@ -862,7 +863,7 @@ export class Room {
       }
       if (busy) player.page.wait = NOTEBOOK.calmTicks;
       else if (player.page.wait) {
-        const safe = !sebi?.target && !held && !sebi?.check && sebi?.cycle?.phase === 'calm' && !ALERT.has(sebi.state) && !this.climb && !player.valve && !player.exiting;
+        const safe = !sebi?.target && !held && !sebi?.check && sebi?.cycle?.phase === 'calm' && (!ALERT.has(sebi.state) || sebi.away && !sebi.sweep) && !this.climb && !player.valve && !player.exiting;
         player.page.wait = safe ? player.page.wait - 1 : NOTEBOOK.calmTicks;
       }
       if (!player.page.wait) player.page.open = true;
@@ -1122,7 +1123,7 @@ export class Room {
   private stage(): ScareStage {
     const sebi = this.sebi!, now = this.round.elapsed, floor = this.climb?.floor ?? 0, living = this.living(), frozen = sebi.frozen();
     return {
-      now, act: this.round.act, flipTick: this.round.flipTick, sebi: sebi.at, stays: sebi.stays, bound: sebi.bound, staring: sebi.aloft, check: sebi.spot, closed: this.closed,
+      now, act: this.round.act, flipTick: this.round.flipTick, sebi: sebi.at, out: sebi.gone, stays: sebi.stays, bound: sebi.bound, staring: sebi.aloft, check: sebi.spot, closed: this.closed,
       calm: sebi.easy && (floor === 0 || floor > TOP) && !this.lockup?.active && now >= sebi.lockup.over + LOCKUP.quietTicks,
       late: floor === 2 && this.climb!.done !== undefined || floor > 2 && floor <= TOP,
       phones: living.map((s) => ({ who: s.character!, x: s.pose.x, z: s.pose.z, yaw: s.pose.yaw, hidden: s.hidden, held: s.character === frozen,
@@ -1266,7 +1267,7 @@ export class Room {
         }, place: () => { this.red.thermostat = 'ice'; } },
       heat: this.heatControls() });
     this.swing();
-    if (this.sebi?.snapshot().state === 'RedCheck' || this.red.thermostat !== 'ice' && !this.redOccupied()) this.red.alarm = false;
+    if (this.sebi?.snapshot().state === 'RedCheck' || (this.red.thermostat !== 'ice' || this.sebi?.visiting) && !this.redOccupied()) this.red.alarm = false;
     this.noises = [];
     this.changes();
     // After the reset: the creak of a forced red door is heard on his next tick.
@@ -1765,8 +1766,8 @@ export class Room {
   private get hers() { const p = this.climb?.puzzle; return p instanceof Adverts && (p.up || p.bolted); }
   /** What he needs to know for it. */
   private search() {
-    if (!this.searching) return {};
     const living = this.living();
+    if (!this.searching) return this.sebi?.visiting ? { about: living.map((s) => s.pose) } : {};
     return { about: living.map((s) => s.pose), barred: this.hers ? ['living' as RoomId] : [], still: living.every((s) => onStairs(s.pose)) || this.hers };
   }
   /** They stand before the shut door of 23: something is in the lift, or he is on his way to the sofa. */
