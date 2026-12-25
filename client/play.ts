@@ -309,7 +309,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       case 'spray': return item(controls.spray, controls.sprayAria, !!him && !him.away && Math.hypot(him.x - at.x, him.z - at.z) <= ITEMS.sprayReach);
       case 'throw': return item(controls.throwIt, controls.throwItem(name), false);
       case 'wear': return item(controls.wear, stairwell.slippers, false);
-      case 'tvOn': return item(controls.tvOn, kind === 'bunica' ? stairwell.granny : controls.remote, kind !== 'bunica');
+      case 'tvOn': return item(controls.tvOn, stairwell.granny, false);
       case 'start': return item(controls.start, stairwell.boiler, false);
       case 'fuse': return item(controls.fuseIn, controls.fuse);
       case 'give': return item(controls.give, controls.giveTea);
@@ -517,7 +517,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     shownAt = performance.now();
     world.scene.remove(outline.mesh);
     outline.dispose();
-    outline = createOutline(new Map([...targetShapes(), ...model.shapes, ...world.redShapes ?? [], ...world.stairShapes ?? [], ...world.heatShapes, ...world.propShapes]), look3d?.rim);
+    outline = createOutline(new Map([...targetShapes(), ...model.shapes, ...world.redShapes ?? [], ...world.stairShapes ?? [], ...world.heatShapes, ...world.propShapes, ...world.tvShapes()]), look3d?.rim);
     world.scene.add(outline.mesh);
     aimed.key = undefined;
     // M-061: before he can catch anybody.
@@ -1272,7 +1272,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       : selected.kind === 'page' ? notebook.take
       : selected.kind === 'clothes' ? controls.takeClothes : selected.kind === 'drop' ? controls.dropClothes
       : selected.kind === 'tap' ? state === 'on' ? controls.tapOff : controls.tapOn
-      : selected.kind === 'tv' ? state === 'on' ? controls.sebiTvOff : controls.sebiTvOn
+      : selected.kind === 'tv' ? selected.id === 'living' ? state === 'on' ? controls.livingTvOff : controls.livingTvOn : state === 'on' ? controls.sebiTvOff : controls.sebiTvOn
       : selected.kind === 'red' ? controls.redDoor : selected.kind === 'exit' ? controls.leave
       : selected.kind === 'take' ? controls.takeThermostat : selected.kind === 'hang' ? controls.hangUp
       : selected.kind === 'clue' ? controls.touch

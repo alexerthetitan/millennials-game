@@ -7,7 +7,7 @@ import { onLayout } from './layout.ts';
 import { blocked, distanceTo, pastBalcony, pieceRoom, bestFirst, doorsInReach, rank, targetsInView, throughWall, tilted, type Band, type Scene, type Target } from './motion.ts';
 import { floorOf, HOME, PADLOCK, SEARCHED, TOP } from './stairs.ts';
 
-export const ITEM_KINDS = ['zara', 'cupon', 'haine', 'telecomanda', 'siguranta', 'lanterna', 'ceai',
+export const ITEM_KINDS = ['zara', 'cupon', 'haine', 'siguranta', 'lanterna', 'ceai',
   'scandura', 'cuie', 'ciocan', 'cheie', 'galeata', 'carpa', 'banda', 'moneda', 'guma', 'ciorapi', 'ulei', 'foarfeca'] as const;
 /** M-032: one per floor of the climb, used back home. They are not in the flat at the start. */
 export const FLOOR_ITEMS = ['papuci', 'bunica', 'boiler'] as const;
@@ -17,7 +17,7 @@ export type ItemKind = typeof ITEM_KINDS[number] | typeof FLOOR_ITEMS[number] | 
 
 /** The small icon on the bottom bar and over the item in the flat. */
 export const ICONS: Record<ItemKind, string> = {
-  zara: '📰', cupon: '🎟️', haine: '👕', telecomanda: '📺', siguranta: '🔌', lanterna: '🔦', ceai: '🍵',
+  zara: '📰', cupon: '🎟️', haine: '👕', siguranta: '🔌', lanterna: '🔦', ceai: '🍵',
   scandura: '🪵', cuie: '📌', ciocan: '🔨', cheie: '🔧', galeata: '🪣', carpa: '🧽', banda: '🩹', moneda: '🪙',
   guma: '🍬', ciorapi: '🧦', ulei: '🫗', foarfeca: '✂️',
   papuci: '🥿', bunica: '📟', boiler: '🗝️',
@@ -166,7 +166,6 @@ export const SPAWNS: Record<typeof ITEM_KINDS[number], readonly string[]> = {
   zara: ['coffeeTable', 'livingSofa'],
   cupon: ['gamingDesk', 'livingDesk'],
   haine: ['sebiDresser'],
-  telecomanda: ['livingSofa', 'coffeeTable'],
   siguranta: ['shoeCabinet'],
   lanterna: ['gamingDesk', 'shoeCabinet'],
   ceai: ['kitchenCounter', 'fridge'],

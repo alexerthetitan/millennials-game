@@ -1038,6 +1038,17 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - **On a laptop the first hint at an object names the key** ("E îl pune în geantă"), not a tap.
 - **Still heard everywhere, on purpose:** the front door's slam at 16 °C, the front door opening for the stairs, the hunt's warning, scares, what is found on the stair floors.
 
+## M-121 · Both TVs with USE, no remote (2026-12-25)
+- **USE turns the living room's TV on and off**, as Sebi's; the item `telecomanda` is gone. Its model stays in items.glb and the two remotes that are part of the furniture stay as decor.
+- **Both work from 16 °C on** (Xer: the clips everywhere), though the power is out: they show the horror montage. At the change itself Sebi's film goes out. From then on he only comes and switches his TV off (lure kind `tv`, as the living room's, with its shared rest), so server/sebi.ts is unchanged.
+- **With an item in the hand USE at a TV is the TV's**: before, a magazine was thrown.
+- **Right at the furniture the drawer still comes first** unless the phone is tilted to the screen (M-091).
+- **`bunica` stays** (coordinator): floor 2 is finished by finding it. M-119 replaces it.
+- With one or two players 8 things lie in the flat instead of 9.
+- **Sebi's picture on a slow line** (shared/tvs.ts): a jump to the round's place dropped what was loading; at 4 Mbit/s the first picture took up to 5.6 s, now at most .7 s. It jumps only to what has loaded, or when more than 8 s off. Until then his sound (a file of its own) may be ahead of the picture. At 1.5 Mbit/s the longest clip still stops now and then.
+- **The spray goes before the TV** when Sebi stands within its reach.
+- After he has switched one TV off, from 16 °C on he ignores the other for up to 30 s (one rest for the kind `tv`).
+
 ## M-104 (2026-12-25): one path through the round, lives, no hints for the anomalies
 - **A goal is a goal or a question, never the how**, and the path has one owner: shared/quest.ts says when, `quest` in strings.ro.ts says what. Before 16 °C the server keeps the step, so that a phone that joins late shows the same as the TV.
 - **"De ce umblă Sebi la căldură?" stays** from his first turned-off radiator (or anything he does to the thermostat) until act 2. It never goes back to an earlier step.
