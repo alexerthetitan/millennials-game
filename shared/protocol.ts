@@ -306,9 +306,11 @@ export type PuzzleView =
 /** Where Bunica stands and what she does since tick `since`. `yaw`: atan2(dx, dz) of the way she faces. `look`: how far to
  *  her left her head turns in these adverts (radians). M-106: `hold`: she has `grip.who` by the throat and walks them backwards to
  *  the door; `throw`: they fly. `grip.out`: the tick of the throw. `out`: who was put out at tick `since`: thrown, or (`dark`) moved
- *  behind a black picture. M-119: `lurk`: out of her chair in the dark, standing. */
+ *  behind a black picture. M-119, the end of her evening: she has everybody in the room at once, each on their own screen: `each`: where
+ *  she stands for whom; `grip`, `x`, `z`, `yaw` are for everybody else, and the TV. `aside`: thrown in that moment, true for those the TV does
+ *  not show (shared/granny/attack.ts `asSeen`, `unseen`). `lurk`: out of her chair in the dark, standing. */
 export interface GrannyView { act: 'sit' | 'lurk' | 'stand' | 'chase' | 'hold' | 'throw' | 'slam' | 'back' | 'down'; since: number; x: number; z: number; yaw: number; look: number;
-  grip?: { who: Character; out: number }; out?: { who: Character; since: number; dark?: true }[] }
+  grip?: { who: Character; out: number }; each?: { who: Character; x: number; z: number; yaw: number }[]; out?: { who: Character; since: number; dark?: true; aside?: boolean }[] }
 /** `hurry`: it brought Sebi closer. `alone`: he is about, nothing else jumps at them (no rats, M-053). */
 export interface MistakeView { n: number; kind: Exclude<PuzzleView['kind'], 'lamp'>; x: number; z: number; tick: number; hurry?: boolean; alone?: boolean }
 export interface AditaView {

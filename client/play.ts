@@ -27,7 +27,7 @@ import { createDarkSound } from './darksound.ts';
 import { createHideaway } from './hideaway.ts';
 import { createOmens, HIT } from './omens.ts';
 import { createShades } from './shades.ts';
-import { barred as inTheirWay } from '../shared/granny/attack.ts';
+import { asSeen, barred as inTheirWay } from '../shared/granny/attack.ts';
 import { createThroat } from './throat.ts';
 import { roundNow } from '../shared/pause.ts';
 import { lectureScreen } from './lecture.ts';
@@ -951,6 +951,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   function receive(state: Snapshot) {
     if (adita) state = adita.filter(state);
     if (state.tick < latest.tick) return;
+    // M-119: at the end of her evening everybody has her before their own eyes.
+    state = asSeen(state, me);
     // M-033 B: he has them for good; his face is first, then the ghost's screen.
     const last = omens.holds(roundNow()) && state.phase === 'playing' && state.players.some((p) => p.character === me && p.ghost);
     if (last) state = { ...state, players: state.players.map((p) => p.character === me ? { ...p, ghost: undefined, hidden: undefined, held: 'slap' } : p) };

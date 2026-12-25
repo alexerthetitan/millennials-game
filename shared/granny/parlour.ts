@@ -10,7 +10,7 @@ import type { Player, Snapshot } from '../protocol.ts';
 import { GRANNY_FILMS, GRANNY_TIMES as T, HZ } from '../constants.ts';
 import { FILM, hersOf, momentsOf, ss, type Moment } from './attack.ts';
 import { createGrapple, type Them } from './grapple.ts';
-import { candle, glancing, keyAt, laughing, running, SWAP, filmAt, lampLevel, pose, possessed, tickClock, torchLevel, type Adverts, type Clip } from './act.ts';
+import { candle, glancing, keyAt, laughing, running, SWAP, BLACK, heldFor, filmAt, lampLevel, pose, possessed, tickClock, torchLevel, type Adverts, type Clip } from './act.ts';
 import { glassFish, shine } from './fish.ts';
 import { aerial, armchair, key, radio, runner, SET_SCREEN, stand, television, wool } from './furniture.ts';
 import { GRANNY_LAMP, grannyLight, litBy } from './light.ts';
@@ -203,7 +203,7 @@ export function createParlour(phone: boolean, picture: (id: PictureId) => THREE.
   // ── Herself ────────────────────────────────────────────────────────────────────────────────────────────────────
   let granny: Granny | undefined, p: Adverts | undefined, lamp: number | undefined, torch = 1;
   const clock = tickClock(), at = { x: 0, z: 0, yaw: 0, set: false };
-  let now: { clip: Clip; time: number; seat: number } | undefined, lurked = false, from: typeof now, changed = 0, last = 0, wasDark = false;
+  let now: { clip: Clip; time: number; seat: number } | undefined, lurked: string | undefined, from: typeof now, changed = 0, last = 0, wasDark = false;
   const spot = new THREE.Vector3(), glass = new THREE.Vector3(GRANNY.set.x + .3 * Math.sin(GRANNY.set.yaw), top + .25, GRANNY.set.z + .3 * Math.cos(GRANNY.set.yaw));
   function lamps(to: typeof light, on: number, tv: number, flame: number) {
     to.at[0].copy(LAMP); to.at[1].copy(glass); to.at[2].copy(spot);
@@ -257,7 +257,7 @@ export function createParlour(phone: boolean, picture: (id: PictureId) => THREE.
     warm.position.set(spot.x, .014, spot.z);
   }
 
-  let porch: THREE.Object3D | undefined;
+  let porch: THREE.Object3D | undefined, burning = 0;
   /** M-096: in the front door, on her feet, in the landing's light. */
   function visiting(state: Snapshot, s: number) {
     if (!granny || !porch) return;
@@ -294,7 +294,7 @@ export function createParlour(phone: boolean, picture: (id: PictureId) => THREE.
     // The films' own brightness, seen on her and on the floor: it moves a little, never in jumps.
     const tv = on * (.86 + .14 * Math.sin(s * 2.3) * Math.sin(s * 1.1 + 1)), 
       // The candle catches as the dark ends: what it lights first is already the other one.
-      flame = dark && !(p.tv === 'warn' && t < SWAP + .08) && !(p.tv === 'off' && (g.act === 'lurk' || g.act === 'sit')) ? candle(s) : 0;
+      flame = burning = dark && !(p.tv === 'warn' && t < SWAP + .08) && !(p.tv === 'off' && (g.act === 'lurk' || g.act === 'sit' || (heldFor(p, t) ?? 1) < BLACK)) ? candle(s) : 0;
     film.color.setScalar(level.screen * Math.min(1, on * 1.1));
     // M-119: snow over it, more and more; it jumps some twenty times a second (slowly for who asked for a calm picture).
     const poor = p.tv === 'show' ? 1 - p.signal : 0, jump = Math.floor(s * (state.calm ? 5 : 22));
@@ -306,8 +306,9 @@ export function createParlour(phone: boolean, picture: (id: PictureId) => THREE.
     rods.rotation.y += (turned - rods.rotation.y) * back;
     string(p, s);
     // In the dark she is somewhere else: nobody sees her on the way.
-    if (g.act === 'lurk' && !lurked) at.set = false;
-    lurked = g.act === 'lurk';
+    const place = g.act === 'lurk' ? 'dark' : g.act === 'hold' && g.each ? 'throat' : undefined;
+    if (place && place !== lurked) at.set = false;
+    lurked = place;
     if (!at.set) Object.assign(at, { x: g.x, z: g.z, yaw: g.yaw, set: true });
     all = dark ? momentsOf(p, s) : [];
     moment = dark ? hersOf(p, s) : undefined;
@@ -392,6 +393,8 @@ export function createParlour(phone: boolean, picture: (id: PictureId) => THREE.
     get lamp() { return lamp; },
     /** What is left of the torches near her, 0 to 1. */
     get torch() { return torch; },
+    /** M-119: her candle: where the flame is, and how high (0: it does not burn). */
+    candle: { at: spot, get level() { return burning; } },
     /** M-096: where she stands when she visits. */
     porch(landing: THREE.Object3D) { porch = landing; },
     /** Her model, once it has been drawn (world.ts useGranny). */

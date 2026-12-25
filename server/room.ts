@@ -1901,7 +1901,7 @@ export class Room {
     },
     out: (who) => { for (const s of room.sessions.values()) if (s.character === who) room.putOut(s); },
     place: (who, at) => { for (const s of room.sessions.values()) if (s.character === who) room.setDown(s, at); },
-    landing: (who) => room.hallSpot(who, GRANNY.door.land),
+    landing: (who, taken) => room.hallSpot(who, GRANNY.door.land, taken),
     push: (who, dx, dz) => { for (const s of room.sessions.values()) if (s.character === who && !s.seat) Object.assign(s.pose, move(s.pose, dx, dz, room.closed)); },
     slam: () => room.shutOut(),
     trap: () => room.closed.includes('living') || room.slamDoor('living'),
@@ -1915,9 +1915,9 @@ export class Room {
     if (!g || !who) return undefined;
     return [g, ...[...this.sessions.values()].filter((s) => s.character === who).map((s) => s.pose)];
   }
-  /** The free place in the hall nearest to `from`, by default in front of the living room's door. */
-  private hallSpot(who: string | null | undefined, from?: Point) {
-    const others = [...this.sessions.values()].filter((s) => s.character !== who && s.character && !s.ghost && !s.hidden).map((s) => s.pose);
+  /** The free place in the hall nearest to `from`, by default in front of the living room's door. `taken`: nor there. */
+  private hallSpot(who: string | null | undefined, from?: Point, taken: readonly Point[] = []) {
+    const others: Point[] = [...taken, ...[...this.sessions.values()].filter((s) => s.character !== who && s.character && !s.ghost && !s.hidden).map((s) => s.pose)];
     const he = this.sebi?.snapshot(), leaf = doors.find((door) => door.id === 'living')!.box;
     from ??= { x: leaf.x + leaf.w / 2, z: leaf.z + leaf.d + .5 };
     if (he) others.push(he);

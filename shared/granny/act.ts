@@ -35,6 +35,9 @@ export function lampLevel(p: Adverts, t: number, calm = false) {
 /** The phones' torches in and before her room: out for the same moment, or they would show her change. */
 export function torchLevel(p: Adverts, t: number, calm = false) {
   const up = (from: number, seconds: number) => Math.max(0, Math.min(1, (t - from) / seconds));
+  // M-119: nor how she comes to stand before each of them.
+  const held = heldFor(p, t);
+  if (held !== undefined) return calm ? Math.max(0, Math.min(1, (held - BLACK) / .5)) : held < BLACK ? 0 : 1;
   // M-119: nobody sees her leave the chair.
   if (p.tv === 'off') return calm ? t < LEFT + .2 ? 1 - up(0, LEFT - .1) : up(LEFT + .2, .6) : t >= LEFT - .15 && t < LEFT + .5 ? 0 : 1;
   if (p.tv === 'warn') return calm ? t < SWAP ? 1 - up(0, SWAP - .02) : up(SWAP + .1, .6) : t >= .42 && t < .6 ? 0 : 1;
@@ -43,6 +46,10 @@ export function torchLevel(p: Adverts, t: number, calm = false) {
 }
 /** M-119: the second of the last dark at which she is out of her chair. */
 const LEFT = FINALE.moveTicks / HZ;
+/** M-119: how long all torches are out as she takes them, seconds. */
+export const BLACK = FINALE.blackTicks / HZ;
+/** M-119: seconds since she has had everybody (undefined: she has not); `t` since the TV's change. */
+export const heldFor = (p: Adverts, t: number) => p.granny.act === 'hold' && p.granny.each ? Math.max(0, t + (p.since - p.granny.since) / HZ) : undefined;
 export const possessed = (p: Adverts, t: number) => p.tv === 'adverts' || p.tv === 'off' && (p.granny.act !== 'sit' || t >= LEFT) || p.tv === 'warn' && t >= SWAP;
 
 /** The clip and its second; `t` since the TV's change, `at` since hers. `seat`: how much of her is still on the chair. */

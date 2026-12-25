@@ -6,6 +6,8 @@ import { Room } from '../server/room.ts';
 import type { ThermalRound } from '../server/thermal.ts';
 import { ACTS, AERIAL, FINALE, GRANNY_TIMES as T, HZ, KEY } from '../shared/constants.ts';
 import { keyAt, laughing, possessed, torchLevel } from '../shared/granny/act.ts';
+import { asSeen, unseen } from '../shared/granny/attack.ts';
+import { createStory } from '../shared/granny/story.ts';
 import { roomAt, type Point } from '../shared/level/apartment.ts';
 import { AERIAL_ID, allTargets, atAerial, containerById, frontPoint } from '../shared/level/items.ts';
 import { blocked, hideSpots } from '../shared/level/motion.ts';
@@ -177,9 +179,8 @@ test('the end: the TV goes off, she leaves her chair in the dark, out of view, c
       assert.ok(Math.hypot(at.x - g.x, at.z - g.z) >= 1.1, 'not on top of them');
       assert.ok(Math.abs(Math.atan2(Math.sin(face(at, g) - at.yaw), Math.cos(face(at, g) - at.yaw))) > .8, 'not before their eyes');
     }
-    const seconds = t.until(() => t.tv().granny.act === 'chase', 6 * HZ);
+    const seconds = t.until(() => t.tv().granny.act === 'hold', 6 * HZ);
     assert.ok(seconds >= FINALE.lurk[0] - 1);
-    t.until(() => t.tv().granny.act === 'hold', 12 * HZ);
     t.until(() => t.tv().granny.act === 'sit' && t.tv().tv === 'show', 60 * HZ);
     assert.equal(t.mistakes(), 0);
     // Nothing more, whoever comes back in.
@@ -232,12 +233,101 @@ test('one of those in the room is caught for certain: whoever runs for the door,
     const ticks = t.until(() => t.tv().granny.act === 'hold', 20 * HZ, run);
     assert.equal(t.tv().granny.grip?.who, 'rada', where);
     assert.ok(ticks < 10 * HZ, where + ' ' + ticks);
-    // The others may go from then on, and in the end the way is free.
-    assert.ok(!t.tv().bolted);
+    // Shut until she throws them out; in the end the way is free.
+    assert.ok(t.tv().bolted);
+    t.until(() => t.tv().granny.act === 'throw', 6 * HZ);
+    assert.ok(!t.inside.closed.includes('living'), where);
     t.until(() => t.tv().granny.act === 'sit' && t.tv().tv === 'show', 60 * HZ);
     t.until(() => !t.inside.closed.includes('living') || !t.tv().bolted, 10 * HZ);
     assert.equal(t.mistakes(), 0);
   }
+});
+
+/** The cabinet is open and the TV off, with everybody at these places. */
+const ending = (places: Record<string, Point>) => {
+  const t = setup(Object.keys(places));
+  (t.inside.climb!.puzzle as unknown as { key: number }).key = 0;
+  t.open(Object.keys(places)[0]);
+  for (const [who, at] of Object.entries(places)) t.put(who, at);
+  t.until(() => t.tv().tv === 'off', 6 * HZ);
+  return t;
+};
+
+test('everybody in the room is taken in the same tick and thrown in the same tick, each lands on a place of their own; one by chance is the one the TV shows', () => {
+  const shown = new Set<string>(), all = ['alex', 'rada', 'marica', 'klax'];
+  for (let round = 0; round < 24; round++) {
+    const t = ending({ alex: AT_CABINET, rada: AT_AERIAL, marica: IN_ROOM, klax: { x: 7.95, z: 6.5 } });
+    t.until(() => t.tv().granny.act === 'hold', 6 * HZ);
+    const g = t.tv().granny, state = t.room.snapshot();
+    assert.deepEqual(g.each!.map((h) => h.who).sort(), ['alex', 'marica', 'rada']);
+    shown.add(g.grip!.who);
+    for (const h of g.each!) {
+      const at = t.session(h.who).pose, seen = asSeen(state, h.who).stairs!.puzzle!;
+      const d = Math.hypot(h.x - at.x, h.z - at.z);
+      assert.ok(d > .3 && d < .95 && !blocked(h, t.inside.closed) && roomAt(h) === 'living', JSON.stringify([h, at]));
+      assert.ok(seen.kind === 'adverts' && seen.granny.grip!.who === h.who && seen.granny.x === h.x && seen.granny.z === h.z);
+      assert.equal(state.players.find((p) => p.character === h.who)!.held, 'granny');
+      assert.deepEqual([...unseen(asSeen(state, h.who), h.who)].sort(), g.each!.map((o) => o.who).filter((o) => o !== h.who).sort());
+    }
+    // Whoever is not in there has the TV's one.
+    assert.equal(asSeen(state, 'klax'), state);
+    assert.equal(unseen(state, undefined, true).length, 2);
+    let last = 0;
+    t.until(() => t.tv().granny.act === 'throw', 6 * HZ, () => {
+      for (const h of t.tv().granny.each ?? []) assert.ok(!blocked(h, t.inside.closed.filter((id) => id !== 'living')), JSON.stringify(h));
+      last++;
+    });
+    assert.ok(last <= T.hold[1] + 2);
+    const out = t.tv().granny.out!;
+    assert.equal(new Set(out.map((o) => o.since)).size, 1);
+    assert.equal(out.at(-1)!.who, g.grip!.who);
+    assert.deepEqual(out.map((o) => o.aside), [true, true, false]);
+    const thrown = asSeen(t.room.snapshot(), out[0].who).stairs!.puzzle!;
+    assert.ok(thrown.kind === 'adverts' && thrown.granny.out!.at(-1)!.who === out[0].who);
+    for (let i = 0; i < T.flyTicks + 1; i++) t.room.tick();
+    const lie = all.map((c) => t.session(c).pose);
+    lie.forEach((a, i) => { assert.equal(roomAt(a), 'hall'); lie.slice(i + 1).forEach((b) => assert.ok(Math.hypot(a.x - b.x, a.z - b.z) >= .35, JSON.stringify(lie))); });
+    t.until(() => t.inside.closed.includes('living'), 2 * HZ);
+    t.until(() => !t.tv().granny.out, 5 * HZ);
+    assert.equal(t.mistakes(), 0);
+    assert.deepEqual(unseen(t.room.snapshot(), undefined, true), []);
+  }
+  assert.equal(shown.size, 3, [...shown].join());
+});
+
+test('in her hands a phone drops, or Sebi comes: the others are still thrown out; he frees them all', () => {
+  for (const which of ['shown', 'other', 'both']) {
+    const t = ending({ alex: AT_CABINET, rada: AT_AERIAL });
+    t.until(() => t.tv().granny.act === 'hold', 6 * HZ);
+    for (let i = 0; i < 20; i++) t.room.tick();
+    const first = t.tv().granny.grip!.who, drops = ['alex', 'rada'].filter((c) => which === 'both' || (c === first) === (which === 'shown'));
+    for (const c of drops) t.room.disconnect('p' + ['alex', 'rada'].indexOf(c));
+    t.room.tick();
+    if (which !== 'both') assert.equal(t.tv().granny.grip!.who, ['alex', 'rada'].find((c) => !drops.includes(c)));
+    t.until(() => t.tv().granny.act === 'sit' && t.tv().tv === 'show', 60 * HZ);
+    t.until(() => !t.tv().bolted, 10 * HZ);
+    assert.ok(!t.inside.closed.includes('living') || which === 'both');
+  }
+  const s = ending({ alex: AT_CABINET, rada: AT_AERIAL });
+  s.until(() => s.tv().granny.act === 'hold', 6 * HZ);
+  Object.defineProperty(s.inside.sebi, 'about', { get: () => true, configurable: true });
+  s.room.tick(); s.room.tick();
+  assert.ok(!s.tv().granny.grip && !s.tv().granny.each && !s.tv().bolted && !s.inside.closed.includes('living'));
+  for (const c of ['alex', 'rada']) assert.ok(!s.room.snapshot().players.find((p) => p.character === c)!.held);
+});
+
+test('the TV tells it as a scene: from the dead set to the shut door, from inside her room, then its cameras are back', () => {
+  const t = ending({ alex: AT_CABINET, rada: { x: 7.95, z: 4.0 } }), story = createStory(), cuts: string[] = [];
+  let shut = 0;
+  t.until(() => !story(t.room.snapshot()), 30 * HZ, () => {
+    const shot = story(t.room.snapshot())!;
+    if (cuts.at(-1) !== shot.key) cuts.push(shot.key);
+    assert.equal(roomAt(shot), 'living', JSON.stringify(shot));
+    if (t.tv().granny.act === 'slam' && t.inside.closed.includes('living')) shut++;
+  });
+  assert.deepEqual(cuts, ['dark', 'throat', 'door']);
+  assert.ok(shut > HZ);
+  assert.equal(createStory()(setup().room.snapshot()), undefined);
 });
 
 test('everybody hidden, or somebody in the doorway: she goes on watching until she can have one', () => {
