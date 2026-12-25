@@ -13,12 +13,13 @@ import { NIGHT_TV, solid } from './lowpoly.ts';
 import { createPuzzles } from './puzzles.ts';
 import { createHideouts } from './hideouts.ts';
 import { createWrong } from './wrong.ts';
+import { createReal } from './real/models.ts';
 import { createPieces } from './story/pieces.ts';
 import { createDecor } from './decor/decor.ts';
 import { createPlushes } from './plush/model.ts';
 import { plushCloth } from './decor/pictures.ts';
 import { plushSofa } from './decor/shapes.ts';
-import { canvas, prop } from './redroom.ts';
+import { canvas } from './redroom.ts';
 import type { Intent, Snapshot } from './protocol.ts';
 import { LIFT, liftDoors, liftLight, liftShake } from './adita/story.ts';
 import { stairwell as text } from './strings.ro.ts';
@@ -106,17 +107,6 @@ const number = (label: string) => (c: Ctx) => {
   c.fillStyle = '#1d3f6e'; c.textAlign = 'center'; c.textBaseline = 'middle';
   c.font = '800 104px system-ui, sans-serif'; c.fillText(label, 80, 86);
 };
-function clock(c: Ctx) {
-  c.fillStyle = '#0a0000'; c.fillRect(0, 0, 128, 60);
-  c.fillStyle = '#ff2a1a'; c.font = '700 46px ui-monospace, Menlo, monospace'; c.textAlign = 'center'; c.fillText('23:00', 64, 46);
-}
-/** A door where home has none. */
-function oddDoor(c: Ctx) {
-  c.fillStyle = '#241512'; c.fillRect(0, 0, 128, 384);
-  c.fillStyle = '#7a1a1e'; c.fillRect(9, 9, 110, 375);
-  c.strokeStyle = '#3d0b0e'; c.lineWidth = 6; c.strokeRect(26, 34, 76, 130); c.strokeRect(26, 196, 76, 150);
-  c.fillStyle = '#d8b04a'; c.beginPath(); c.arc(106, 206, 8, 0, 7); c.fill();
-}
 /** `small`: the phones' smaller pictures (redroom.ts). */
 export function createStairwell(model: ApartmentModel, phone: boolean, small = phone) {
   const group = new THREE.Group();
@@ -349,52 +339,39 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
   group.add(other);
 
   // ── The floors' looks (M-050) ──────────────────────────────────────────────────────────────────────────────────
-  const decor = createDecor(model, phone, ({ files, plain, data }) => photo(files, plain, data), (t) => { textures.push(t); return t; }, small);
+  const real = createReal(small);
+  const decor = createDecor(model, phone, ({ files, plain, data }) => photo(files, plain, data), (t) => { textures.push(t); return t; }, real);
   group.add(decor.group);
 
   // ── Floor 23's wrong things, the grandmother's TV ────────────────────────────────────────────────────────────
   const shapes = new Map<string, THREE.BufferGeometry>();
   shapes.set('lift:lift', liftShape);
   shapes.set('up:stairs', new THREE.BoxGeometry(run * 3, rise * 3, flight).translate(east + run * 1.5, rise * 1.5, stairPoints.up.z));
-  const FLAT = new Set(['portrait', 'clock', 'door']);
-  const odd = new Map(ANOMALIES.filter((a) => FLAT.has(a.id)).map((a) => {
-    const draw = a.id === 'portrait' ? decor.texture('smiley') : a.id === 'clock' ? picture(128, 60, clock) : picture(128, 384, oddDoor);
-    const material = a.id === 'clock' ? new THREE.MeshBasicMaterial({ map: draw }) : prop({ map: draw }, phone, .22);
-    if (!phone) material.color.multiplyScalar(NIGHT_TV * (a.id === 'door' ? 6 : 2.4));
-    const mesh = put(group, plane(a.w, a.h), material, a.x + a.normal.x * .03, a.y, a.z + a.normal.z * .03, Math.atan2(a.normal.x, a.normal.z));
-    mesh.visible = false;
-    // The portrait hangs in a thin frame, like the room's other pictures.
-    if (a.id === 'portrait') put(mesh, solid([-1, 1].flatMap((k) => [{ at: [k * a.w / 2, 0, 0] as [number, number, number], size: [.022, a.h + .022, .03] as [number, number, number], color: '#2a1c14' },
-      { at: [0, k * a.h / 2, 0] as [number, number, number], size: [a.w, .022, .03] as [number, number, number], color: '#2a1c14' }])), prop({ vertexColors: true }, phone, .22), 0, 0, 0);
-    if (a.id === 'clock') put(mesh, solid([{ at: [0, 0, -.045], size: [a.w + .03, a.h + .03, .08], color: '#17171b' }]), prop({ vertexColors: true }, phone, .22), 0, 0, 0);
-    shapes.set('anomaly:' + a.id, new THREE.BoxGeometry(a.w, a.h, .05).rotateY(Math.atan2(a.normal.x, a.normal.z)).translate(a.x + a.normal.x * .03, a.y, a.z + a.normal.z * .03));
-    return [a.id as string, { mesh, room: a.room }];
-  }));
-  // M-051: the other four, the way they break, and the glow of a hint; the signs of the hiding places on the floors below.
-  const wrong = createWrong(phone), hideouts = createHideouts(phone);
+  // M-051: the seven wrong things, the way they burn, and the glow of a hint; the signs of the hiding places on the floors below.
+  const wrong = createWrong(model, phone, real, photo, decor.texture('smiley')), hideouts = createHideouts(phone);
   group.add(wrong.group, hideouts.group);
   textures.push(...wrong.textures, ...hideouts.textures);
-  for (const a of ANOMALIES) if (!FLAT.has(a.id)) shapes.set('anomaly:' + a.id, wrong.shape(a));
+  for (const a of ANOMALIES) shapes.set('anomaly:' + a.id, wrong.shape(a));
   shapes.set('down:stairs', new THREE.BoxGeometry(run * 2, .12, flight).translate(east + run, .02, stairPoints.top.z));
   shapes.set('front:front', new THREE.BoxGeometry(frontDoor.w, 2.05, .05).translate(frontDoor.x + frontDoor.w / 2, 1.02, frontDoor.z + frontDoor.d / 2));
   // M-042: the floors' puzzles.
-  const puzzles = createPuzzles(phone, decor.texture, model.leaves.get('bath'));
+  const puzzles = createPuzzles(phone, decor.texture, real, model.leaves.get('bath'));
   for (const [key, shape] of puzzles.shapes) shapes.set(key, shape);
   group.add(puzzles.group);
   puzzles.parlour.porch(landing);
   textures.push(...puzzles.textures);
 
   // M-056: the plush animals of floor 1.
-  const plushes = createPlushes(phone);
+  const plushes = createPlushes(phone, real);
   group.add(plushes.group);
   textures.push(...plushes.textures);
+  loading.push(...real.loaded);
 
   // M-118: each floor's piece of the story.
   const pieces = createPieces(phone);
   group.add(pieces.group);
   textures.push(...pieces.textures);
 
-  let wrongNow: readonly string[] | undefined;
   let floorNow: number | undefined, themeNow: Theme | undefined, open = 0, last = 0, lamp = 1, called = false;
   /** The snapshots' ticks in seconds, made smooth between two of them; 0: nothing has begun. */
   let time = 0;
@@ -448,7 +425,6 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
     });
     CABIN.value = lift ? 1 : 0;
     tube.color.set('#d8ffe6').multiplyScalar(CABIN.value * (phone ? 1 : .8));
-    wrongNow = s?.floor === TOP ? s.odd : undefined;
     wrong.update(state, time);
     hideouts.update(state, time);
     // The timer starts again when he is out.
@@ -471,28 +447,28 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
   }
 
   /** What is drawn: `seen` = the rooms in this camera's picture (undefined: the phone, everything). */
-  function show(seen: ReadonlySet<RoomId> | undefined, onLanding: boolean, fine = false) {
+  function show(seen: ReadonlySet<RoomId> | undefined, onLanding: boolean) {
     landing.visible = (floorNow !== undefined || called) && onLanding;
     decor.wear(themeNow);
     decor.show(seen);
-    for (const [id, { mesh, room }] of odd) mesh.visible = !!wrongNow && (wrongNow.includes(id) || wrong.breaking(id)) && (!seen || seen.has(room));
     wrong.show(seen);
     hideouts.show(seen);
     puzzles.show(seen);
-    plushes.show(seen, fine);
+    plushes.show(seen);
     pieces.show(seen);
   }
   /** world.prepare(): everything on, to compile and upload. */
-  function prepare() { group.traverse((o) => { o.visible = true; }); decor.prepare(); puzzles.prepare(); }
+  function prepare() { group.traverse((o) => { o.visible = true; }); decor.prepare(); puzzles.prepare(); wrong.bare(); }
 
   /** After prepare(), which uploads every picture: a screen that comes back when the climb is over needs none of the floors'. */
   function rest() { if (floorNow === HOME) { decor.release(); pieces.release(); } }
   /** The flat as it is until the next update(), to take its reflections. */
-  function bare() { decor.wear(undefined); decor.show(undefined); }
+  function bare() { decor.wear(undefined); decor.show(undefined); wrong.bare(); }
 
   function dispose() {
     setTheme(undefined);
     setCleanFloor(false);
+    real.dispose();
     puzzles.dispose();
     plushes.dispose();
     decor.dispose();

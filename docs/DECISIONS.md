@@ -1174,3 +1174,19 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - They do not go out in torch light as the plan said: the torch points wherever one looks, so nobody would see them for longer than a glance. They go when somebody is within 3 m.
 - While they are on, no scare and no silhouette comes. When Sebi is on his way they go, and no running feet are heard: his steps are never faked.
 - M-118's first knock moves from 7 to 10 °C, as notebook page 2 tells it (the coordinator's pick). The knocks along the radiators planned for 10 °C are dropped: they would repeat it.
+## M-105 (2026-12-25): real animals, anomalies that burn, better things on floor 23
+- **Every model has its own file for each screen** (shared/real, made by tools/animals, all our own work): a phone fetches only the phone's, a laptop and the TV the finer ones. A plain shape of the same size stands in until the file is there, and stays if it never comes: a wrong thing of floor 23 must be there to be found.
+- **An animal is a row of poses, not bones in the page**: made once while loading, then each herd draws the poses in use as instances. Steps follow the ground it covers, so the feet do not slide; a resting one sniffs or moves its feelers by the clock.
+- **The rats of a wrong code are as dark as the room** (Xer), only their red eyes show; the torch still lights them.
+- **A found thing burns to ash in 2.3 s** (`LAST.breakTicks`), all seven the same way: triangles in the order they burn and draw ranges, no shader. What it burns as is made before anybody finds it, 3 ms of a frame at a time, so nothing hitches. Two found at once both burn to the end. A page that has just come and has no fire ready shows the thing until it has, then burns it.
+- **The chair on the ceiling is the room's own.** While it hangs it is gone from the desk; when it has burnt it stands there again (Claude's pick, asked of Xer). The desk chair stays solid all the while: nobody can sit during the climb, and the players' paths do not change.
+- **The balcony's curtain stands out over the two feet**, with the same movement as over a hider, and falls back when they are found. Somebody can still hide there meanwhile; from outside it looks the same.
+- **Chair, cake and feet moved a little** (`ANOMALIES`): the chair to the free ceiling before the desk, the cake off the edge, the feet 2 cm to the wall.
+- The plushes' own motion (M-056) is as it was, only the bodies are new.
+- **The mirrors draw no outlines on phones**: what USE would act on was a yellow lump in them (an old fault, seen behind the cake).
+- **Floor 3's digits are carved and burnt in** (Xer, 2026-12-25): jagged cuts instead of chalk, whatever the wall is made of; the holes under a digit are its place in the code. It burns in (1.4 s) when the cockroaches are off it, each time anew, with embers left in it. The server's rules did not change: a digit is known the moment it is bare.
+- **One digit place in the bathroom moved up**: it was on the towel rail, which tools/decor/digits.ts did not know (shared/heaters.ts draws it). The tool knows it now; the running cockroaches' paths were laid again.
+
+## M-122b (2026-12-25): icons for the radiators and windows on the player's screen
+- Xer: no words; the icons of the TV's cameras, side by side. The radiators' chip is always there; the windows' only while one is open.
+- The words stay as the chip's label for screen readers. The TV's own HUD keeps its words.
