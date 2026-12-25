@@ -12,6 +12,8 @@
   for any body and any point in the world: the door hold can use it too.
 - They pull in the air over the corner of the table (`TUG`), so that the two bodies stand 0.7 m apart. Robbed, Sebi stays upright at the
   table, his eyes on whoever has it, until he sets off.
+- Kept from them, the blow falls 7 ticks after the bar is lost (2 before), so that the filmed strike is seen landing on it. If his clip file does
+  not load on a screen, he stands there without a pose (the page logs it): no second, hand-made one is kept for that.
 
 - It begins when the thermostat hangs at home after the climb (`beginEnding()` in server/room.ts). At that moment everybody still on the stairs is brought in and the front door shuts; Sebi is gone until 20 °C.
 - 16 to 20 °C: 20 s, whatever is open. Then the lights drop and Sebi appears in the nearest room nobody sees, and takes the thermostat to the kitchen table.

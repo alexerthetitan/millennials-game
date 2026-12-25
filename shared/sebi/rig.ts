@@ -5,7 +5,7 @@
 // clothes and forearms follow the pose (driver.ts).
 // The world keeps the capsule until this is in, and for good if it fails to load.
 import * as THREE from 'three';
-import { createArms } from '../characters/arms.ts';
+import { createArms, WORKED } from '../characters/arms.ts';
 import { betweenHands, createFingers } from '../characters/fingers.ts';
 import { sampleLike } from '../characters/looks.ts';
 import { moveClips, relaxHands, withMoves } from '../characters/moves.ts';
@@ -447,7 +447,10 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       layer.update(dt, { speed: look.speed, target: look.target, attention: state || look.carry ? .6 : 1,
         look: upright && free, feet: upright, jumped: look.jumped });
       // The clothes and the forearms, to the pose as it is now.
-      if (look.slap?.work) arms(look.slap.work, look.slap.weight);
+      if (look.slap?.work) {
+        for (const name of WORKED) { const bone = bones[name]; if (bone && !rest.has(bone) && !under.has(bone)) under.set(bone, { q: bone.quaternion.clone(), p: bone.position.clone() }); }
+        arms(look.slap.work, look.slap.weight);
+      }
       settle();
       // M-066: what his hands hold: the thermostat. (The slap, the ear walk and the hammering bring their own fingers.)
       fingers.lay(dt, look.slap ? look.slap.work?.holds : look.carry ? { Left: 'Grip', Right: 'Grip' } : look.smash ? { Right: 'Grip' } : {});

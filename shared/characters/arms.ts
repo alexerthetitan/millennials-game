@@ -17,6 +17,8 @@ export interface Handwork {
   /** What the fingers do, where the clip does not know. */
   holds: Holds;
 }
+/** All it may turn: a body puts them back before the next frame. */
+export const WORKED = ['Spine', 'Chest', 'UpperChest', 'Neck', 'Head', ...['Left', 'Right'].flatMap((side) => ['UpperArm', 'LowerArm', 'Hand'].map((part) => side + part))];
 /** How far an arm may be stretched. */
 const STRETCH = .985, PALM = .028;
 

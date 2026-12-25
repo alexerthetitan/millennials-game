@@ -1801,7 +1801,7 @@ export class Sebi {
   }
   /** Somebody took it from his table. */
   /** M-115a: somebody has a hand on it: the hammer stays up; `kept`: he won, and it comes down. */
-  wrestle(now: number, kept = false) { this.blowAt = now + (kept ? 2 : HZ); }
+  wrestle(now: number, kept = false) { this.blowAt = now + (kept ? FINALE.strikeTicks : HZ); }
   robbed() { this.grace = this.lastTick + FINALE.graceTicks; this.going = ''; }
 
   private head(state: SebiState, to: Point, pace: number, key: string) {

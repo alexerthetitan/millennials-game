@@ -4,10 +4,12 @@ import test from 'node:test';
 import * as THREE from 'three';
 import { readLayout } from '../server/layout.ts';
 import { createArms } from '../shared/characters/arms.ts';
-import { ANVIL, GRIP, SMITH, TUG } from '../shared/finale.ts';
+import { HZ, TICK_MS } from '../shared/constants.ts';
+import { ANVIL, FINALE, GRIP, SMITH, TUG } from '../shared/finale.ts';
 import { useLayout } from '../shared/level/layout.ts';
 import { blocked } from '../shared/level/motion.ts';
-import { between, keeping, pulling, raised } from '../shared/players/wrestling.ts';
+import { MOMENT } from '../shared/moment.ts';
+import { between, BLOW, createWrestling, keeping, pulling, raised } from '../shared/players/wrestling.ts';
 
 // The flat as it is played.
 useLayout(readLayout());
@@ -48,4 +50,21 @@ test('an arm bends to the point and stops where it ends', () => {
   const far = to([.2, 1.4, 3]);
   assert.ok(far.distanceTo(new THREE.Vector3(.2, 1.4, 0)) <= .531);
   assert.ok(![...hand.quaternion.toArray()].some(Number.isNaN));
+});
+
+for (const breaks of [false, true]) test(`kept from them, the hammer is up while they pull and comes down with the blow${breaks ? ', the last one too' : ''}`, () => {
+  const wrestle = createWrestling(() => []), end = 100, blow = end + FINALE.strikeTicks;
+  assert.ok(FINALE.strikeTicks < MOMENT.afterTicks);
+  let before = 0, at = 0;
+  for (let tick = 0; tick <= blow + 4; tick++) for (let part = 0; part < 3; part++) {
+    const now = 1e6 + (tick + part / 3) * TICK_MS, broken = breaks && tick >= blow;
+    const state = { phase: broken ? 'lost' : 'playing', tick, players: [], sebi: { ...SMITH, state: 'Smash' }, red: { thermostat: 'table' },
+      finale: { phase: 'chase', since: 0, blows: 1, next: tick < end ? 1000 : tick < blow ? blow : blow + 6 * HZ },
+      moment: tick < 20 ? undefined : { kind: 'hammer', since: 20, bar: .4, ...tick >= end ? { end: { tick: end, won: false } } : {} } };
+    const pose = wrestle(state as never, now, () => undefined);
+    if (tick === end - 1) before = pose!.sebi.t;
+    if (tick === blow && !part) { at = pose!.sebi.t; assert.equal(pose!.sebi.weight, 1); assert.equal(pose!.place, undefined, 'it lies on the table again'); }
+  }
+  assert.ok(Math.abs(before - BLOW.top) < .03, `up: ${before}`);
+  assert.ok(Math.abs(at - BLOW.hit) < .03, `down: ${at}`);
 });

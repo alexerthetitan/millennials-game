@@ -53,7 +53,7 @@ export function keeping({ x, y, z }: Place): Grasp {
 export interface Wrestling extends Catching { place?: Place; still: true }
 
 export function createWrestling(clip: (who: Catcher, name: string) => SlapClip | undefined) {
-  let last = 0, weight = 0, up = 0, tug = 0, give = 0, falls: { next: number; at: number } | undefined, thrust: { tick: number; at: number } | undefined, who: Character | undefined, hold = 0, reel = 0, taken = false;
+  let last = 0, weight = 0, up = 0, tug = 0, give = 0, falls: { next: number; at: number } | undefined, thrust: { tick: number; at: number } | undefined, who: Character | undefined, hold = 0, reel = 0, taken = false, falling = false;
   /** `now`: ms on the round's clock. `at`: where somebody is drawn, undefined when they are not. */
   return function update(state: Snapshot, now: number, at: (who: Character) => Intent | undefined): Wrestling | undefined {
     const { sebi, finale, moment } = state, dt = Math.max(0, Math.min(.1, (now - last) / 1000)), fresh = now - last > 1000;
@@ -63,13 +63,15 @@ export function createWrestling(clip: (who: Catcher, name: string) => SlapClip |
     if (pull) taken = !!pull.end?.won; else if (sebi?.state === 'Smash') taken = false;
     // Robbed, he stands there a moment: still at the table, his eyes on whoever has it, until he sets off.
     const robbed = taken && !!sebi && sebi.state !== 'Smash' && Math.hypot(sebi.x - SMITH.x, sebi.z - SMITH.z) < .12;
-    const on = state.phase === 'playing' && (sebi?.state === 'Smash' || robbed), step = (from: number, to: number, seconds: number) => from + Math.max(-dt / seconds, Math.min(dt / seconds, to - from));
+    // (The blow that breaks it ends the round: he stays at it.)
+    const on = state.phase === 'lost' && weight > 0 && sebi?.state === 'Smash' || state.phase === 'playing' && (sebi?.state === 'Smash' || robbed), step = (from: number, to: number, seconds: number) => from + Math.max(-dt / seconds, Math.min(dt / seconds, to - from));
     weight = step(weight, Number(on), FADE);
     const clock = (tick: number) => now - (state.tick - tick) * TICK_MS;
     if (pull && !tug) { who = pull.who; give = 0; }
     if (pull?.who) who = pull.who;
     const won = taken, over = !pull || pull.end && !won;
-    tug = step(tug, over ? 0 : 1, LIFT);
+    // Kept from them, it is back on the table before the hammer is.
+    tug = step(tug, over ? 0 : 1, over ? .2 : LIFT);
     // Torn out of his hand he gives way, off to his right.
     reel = step(reel, Number(taken), .35);
     // Whoever loses lets go.
@@ -85,13 +87,14 @@ export function createWrestling(clip: (who: Catcher, name: string) => SlapClip |
     // Won, it does not go back to the table.
     const place = between(won ? 1 : busy, give - .05 * jerk, (Math.sin(t * 13) * .004 + Math.sin(t * 7.3) * .005) * effort);
     // The hammer: up as long as they pull; else by the clock of the next blow. Down as fast as filmed, up in its own time.
-    const left = falls ? (falls.at - now) / 1000 : 9, want = pull && !pull.end ? 1 : pull ? up : robbed ? .3 : raised(left);
-    up = want > up && left > STRIKE ? Math.min(want, up + dt / .45) : pull ? want : Math.max(want, up - dt / (robbed ? .9 : STRIKE));
-    const clipAt = falls && !pull && left < STRIKE ? mix(BLOW.hit, BLOW.top, up) : mix(BLOW.from, BLOW.top, up) + (up > .9 ? Math.sin(t * 2.1) * .02 : 0);
+    const left = falls ? (falls.at - now) / 1000 : 9, want = pull && !pull.end ? 1 : !over ? up : robbed ? .3 : raised(left);
+    if (over && left < STRIKE) falling = true; else if (want > up || up <= 0) falling = false;
+    up = want > up && left > STRIKE ? Math.min(want, up + dt / .45) : !over ? want : Math.max(want, up - dt / (robbed ? .9 : STRIKE / 2));
+    const clipAt = falling ? mix(BLOW.hit, BLOW.top, up) : mix(BLOW.from, BLOW.top, up) + (up > .9 ? Math.sin(t * 2.1) * .02 : 0);
     const his = clip('sebi', SMASH_CLIP);
     if (!his) return undefined;
     // Between two blows he looks at it, breathing.
-    const [a, b] = BLOW.look, rests = (1 - smooth(up / .25)) * Number(!pull && !taken && left > STRIKE);
+    const [a, b] = BLOW.look, rests = (1 - smooth(up / .25)) * Number(!!over && !taken && !falling);
     const w = smooth(weight), high = smooth(up), low = 1 - high;
     const back = smooth(reel) * RECOIL, smith = standing(his, clipAt, w, { ...SMITH, x: SMITH.x + back, yaw: SMITH.yaw + back }, sebi);
     const work: Handwork = {

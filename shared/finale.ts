@@ -12,6 +12,8 @@ export const FINALE = {
   holdTicks: 20 * HZ,
   /** One blow every so often, the first after `firstTicks`; each costs a degree, and one at `breaksAt` breaks it. */
   blowTicks: 6 * HZ, firstTicks: 4 * HZ, breaksAt: 16,
+  /** Kept from them, he strikes: so long the hammer is on its way down. */
+  strikeTicks: 7,
   /** A hand glows from `glowTicks` on and lets go at `burnTicks`; empty, it cools as fast as it warmed. */
   glowTicks: 8 * HZ, burnTicks: 12 * HZ,
   /** Snatched from under his hammer: he catches nobody for so long. */
