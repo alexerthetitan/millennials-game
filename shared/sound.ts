@@ -443,6 +443,13 @@ const PANNED = 1.41;
 export const level = (db: number) => 10 ** ((db + 20) / 20) / MASTER;
 /** Steady up to -2 dBFS, never over -1: two loud sounds at once do not crackle. */
 export const ceiling = (x: number) => { const a = Math.abs(x), knee = .794, top = .891; return a <= knee ? x : Math.sign(x) * (knee + (top - knee) * Math.tanh((a - knee) / (top - knee))); };
+/** An echo's recording, scaled so that as much comes out as goes in. */
+export function evenEcho(echo: AudioBuffer) {
+  const parts = Array.from({ length: echo.numberOfChannels }, (_, c) => echo.getChannelData(c));
+  const scale = 1 / Math.sqrt(parts.reduce((sum, data) => sum + data.reduce((a, v) => a + v * v, 0), 0) / parts.length);
+  for (const data of parts) for (let i = 0; i < data.length; i++) data[i] *= scale;
+  return echo;
+}
 /** This page is a player's: `air` says how a sound at a spot reaches them. */
 export function upClose(air: (at: Spot) => Air) {
   const first = !through;
@@ -461,12 +468,8 @@ export function upClose(air: (at: Spot) => Air) {
       echoes.set(kind, into);
       void load(ctx, horror(`echo-${kind}`)).then((buffer) => {
         if (!buffer) return;
-        // As loud as what goes in.
-        const parts = Array.from({ length: buffer.numberOfChannels }, (_, c) => buffer.getChannelData(c));
-        const scale = 1 / Math.sqrt(parts.reduce((sum, data) => sum + data.reduce((a, v) => a + v * v, 0), 0) / parts.length);
-        for (const data of parts) for (let i = 0; i < data.length; i++) data[i] *= scale;
         const node = new ConvolverNode(ctx, { disableNormalization: true });
-        node.buffer = buffer;
+        node.buffer = evenEcho(buffer);
         into.connect(node).connect(out);
       });
     }

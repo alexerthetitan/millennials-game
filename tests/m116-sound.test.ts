@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { choose, HAUNT, ODDITIES, type Oddity } from '../client/haunt.ts';
 import { createFeet, createTread, falling, sebiStride, shoeOn, stride, TREAD } from '../client/tread.ts';
+import { doorfalls } from '../host/win/leave.ts';
+import { SHOTS } from '../host/win/timeline.ts';
 import { air, floorAt, PAST, SHUT } from '../shared/level/air.ts';
 import { doors, FRONT_OPEN, furniture, landmarks, RED, stairPoints } from '../shared/level/apartment.ts';
 import type { Snapshot } from '../shared/protocol.ts';
@@ -102,4 +104,12 @@ test('nothing tells of a scare: a build-up is neither heard nor seen, and the em
   const omens = readFileSync('client/omens.ts', 'utf8'), build = omens.slice(omens.indexOf("omen.step === 'build'"), omens.indexOf('if (omen.n !== n) return;'));
   assert.ok(build.length > 50 && !/sound\(|duck|classList|muted = true|dim/i.test(build), build);
   assert.ok(!/omen|scares\.ts'/i.test(readFileSync('client/haunt.ts', 'utf8').replace(/noScares/g, '')));
+});
+
+test('the winning scene: every foot on the way out of the door has its step, for any cast', () => {
+  const all = doorfalls(['alex', 'rada', 'marica', 'klax']);
+  assert.ok(all.length >= 9 && all.length <= 24, `${all.length}`);
+  assert.equal(new Set(all.map((f) => f.who)).size, 4);
+  for (const { at } of all) assert.ok(at >= SHOTS.door && at < SHOTS.above, `${at}`);
+  assert.ok(doorfalls(['rada']).every((f) => f.who === 'rada') && doorfalls(['rada']).length > 0);
 });
