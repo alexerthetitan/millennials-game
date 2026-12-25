@@ -24,15 +24,12 @@ export function filmRat(t: number): Beast | undefined {
     return { x: mix(6.45, 5.99, u ** .8), y: .35 + .045 * Math.sin(u * 1.7), z: 4.1 + .012 * u, head: -90, pitch: 12 - 12 * u, gait: 'run', moving: true, gone: .07 + .12 * u };
   }
   const s = t - CUTS.hall, land = .27;
-  // Out low past the open porthole, down at their feet, round the porthole, a look round, and off about its business.
-  if (s < land) { const u = s / land; return { x: mix(5.98, 5.76, u), y: Math.max(0, .42 + .3 * s - 6.9 * s * s), z: mix(4.1, 4.08, u), head: mix(-88, -70, u), pitch: mix(4, -28, u) + 24 * ramp(u, .8, 1), gait: 'run', moving: true, gone: .1 + u * .2 }; }
-  if (s < 1.15) {
-    const w = (s - land) / (1.15 - land), k = 1 - (1 - w) ** 1.5, bend = (a: number, b: number, c: number) => mix(mix(a, b, k), mix(b, c, k), k), way = (a: number, b: number, c: number) => mix(b - a, c - b, k);
-    return { x: bend(5.76, 5.6, 6), z: bend(4.08, 4.6, 5.1), head: mix(Math.atan2(way(5.76, 5.6, 6), way(4.08, 4.6, 5.1)) / DEG, -10, ramp(w, .75, 1)), gait: 'run', moving: true, gone: .3 + 1.15 * k };
-  }
-  if (s < 3.6) return { x: 6, z: 5.1, head: -10 - 135 * ramp(s, 1.7, 2.2) + 135 * ramp(s, 3.1, 3.6), moving: s > 1.7 && s < 2.2 || s > 3.1, gone: s * .3, time: s };
-  const d = .55 * (s - 3.6);
-  return { x: 6 + .18 * ramp(d, 0, .9), z: 5.1 + d, head: 10 * (1 - ramp(d, .5, 1)), moving: true, gone: d };
+  // Out low past the open porthole, down at their feet, under it and straight off along the hall; slower half way.
+  if (s < land) { const u = s / land; return { x: mix(5.98, 5.9, u), y: Math.max(0, .42 + .3 * s - 6.9 * s * s), z: mix(4.1, 4.12, u), head: mix(-88, -50, u), pitch: mix(4, -28, u) + 24 * ramp(u, .8, 1), gait: 'run', moving: true, gone: .1 + u * .2 }; }
+  const w = (s - land) / 1.95;
+  if (w >= 1) return undefined;
+  const k = w + .6 * Math.sin(2 * Math.PI * w) / (2 * Math.PI), bend = (a: number, b: number, c: number) => mix(mix(a, b, k), mix(b, c, k), k), way = (a: number, b: number, c: number) => mix(b - a, c - b, k);
+  return { x: bend(5.9, 5.8, 5.98), z: bend(4.12, 4.9, 6.9), head: mix(-50, Math.atan2(way(5.9, 5.8, 5.98), way(4.12, 4.9, 6.9)) / DEG, ramp(w, 0, .12)), gait: 'run', moving: true, gone: .3 + 2.8 * k };
 }
 
 /** The cockroaches' ways over each body: points on its skin, each in the frame of a bone. (tools/moves/vermin.mjs) */

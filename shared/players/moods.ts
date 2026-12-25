@@ -5,6 +5,7 @@ import { HZ, type Character } from '../constants.ts';
 import { doors, roomAt } from '../level/apartment.ts';
 import { CATCH_HIT_TICKS, HIT_TICKS } from '../level/slap.ts';
 import type { Player, Snapshot } from '../protocol.ts';
+import { CUTS } from '../vermin.ts';
 import { doing } from './moves.ts';
 
 /** `strength` 1 unless it says so. `seconds`: how long, then the next one of its row; without it as long as it goes on. */
@@ -25,6 +26,8 @@ const TABLE = {
   freed: [{ mood: 'amused', seconds: 2 }],
   /** The lights go out where they are, a door slams close by, the flat turns at 16 °C. */
   startled: [{ mood: 'surprised', seconds: .8 }, { mood: 'scared', seconds: 1.5 }],
+  /** M-129: the rat has just jumped out at whoever opened the washing machine. */
+  rat: [{ mood: 'surprised', seconds: .2 }, { mood: 'scared' }],
   /** He runs after them; from 16 °C on also: he sees them, or hunts close by. */
   chased: [{ mood: 'scared' }],
   /** Their own dance after a success. */
@@ -99,6 +102,7 @@ export function createFeelings() {
       case 'ear': return on(player.held === 'ear');
       case 'lecture': return on(player.held === 'lecture');
       case 'chased': { const { chased, scared } = doing(player, state); return on(chased || scared || state.act === 3 && !!here?.seen.includes(player.character)); }
+      case 'rat': { const film = state.vermin?.film, t = film?.who === player.character ? from(film.since)! - CUTS.hall : -1; return t >= 0 ? t : undefined; }
       case 'dance': return on(doing(player, state).act?.loop);
       case 'near': return on(far < NEAR || !!sebi?.steps || sebi?.sweep === 'warn' || sebi?.cycle?.phase === 'signs');
       case 'horror': return on(state.act === 3);

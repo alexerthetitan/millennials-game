@@ -10,7 +10,7 @@ export const VERMIN = {
    *  from `runAnyway` on it no longer waits for a look. */
   drawer: 'kitchenCounter', washer: 'washingMachine', runFrom: 13, runAnyway: 14.5,
   /** The washing machine's film. */
-  filmTicks: Math.round(12.9 * HZ),
+  filmTicks: 9 * HZ,
   /** Where it leaves whoever opened the machine. */
   after: { x: 5.2, z: 4.12, yaw: -2.06 },
   /** After the drawer: they climb up, the player steps back, and from here on taps count. */
@@ -96,7 +96,7 @@ export function filmShot(t: number, calm = false): Shot {
     const [x, y, z, tx, ty, tz, fov] = from.map((v, i) => v + (to[i] - v) * k), n = (f: number, p: number) => calm ? 0 : shake * (Math.sin(t * f + p) * .6 + Math.sin(t * f * 2.3 + p * 2) * .4);
     return { feed: 'hall', key: 'washer:' + key, x: x + n(19, 1), y: y + n(23, 2), z: z + n(17, 3), tx: tx + 1.4 * n(21, 4), ty: ty + 1.4 * n(27, 5), tz, fov };
   };
-  if (t < CUTS.drum) return shot('opens', [6.02, .95, 3.2, 5.82, .66, 4.2, 63], [6.05, .86, 3.3, 5.88, .7, 4.15, 63], smooth((t - .2) / 3.2), .002);
+  if (t < CUTS.drum) return shot('opens', [6.02, .95, 3.2, 5.82, .71, 4.2, 63], [6.05, .86, 3.3, 5.88, .76, 4.15, 63], smooth((t - .2) / 3.2), .002);
   if (t < CUTS.leap) return shot('drum', [5.5, .6, 4.13, 6.4, .43, 4.1, 46], [5.93, .46, 4.105, 6.5, .42, 4.1, 40], smooth((t - CUTS.drum) / 2.6), .002);
   if (t < CUTS.hall) { const u = (t - CUTS.leap) / (CUTS.hall - CUTS.leap); return shot('leap', [5.93, .46, 4.105, 6.5, .42, 4.1, 44], [5.82, .47, 4.12, 6.4, .44, 4.1, 58], u, .02 * u); }
   const s = t - CUTS.hall;
@@ -104,5 +104,5 @@ export function filmShot(t: number, calm = false): Shot {
 }
 /** The first picture is taken from this room's doorway: its door stands open for the film. */
 export const FILM_DOOR = 'bath';
-/** How far the porthole is open in it (radians): the hand pulls, lets go at 2.45 s, and it swings on by itself; wide open once the picture has cut. */
+/** How far the porthole is open in it (radians): the hand pulls, lets go at 2.3 s, and it swings on by itself; wide open once the picture has cut. */
 export const portholeAt = (t: number) => (t < CUTS.drum ? 74 * smooth((t - 1.75) / 1.3) : 95) * Math.PI / 180;
