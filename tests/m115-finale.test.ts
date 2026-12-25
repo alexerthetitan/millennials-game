@@ -11,6 +11,7 @@ import { mountPoint, landmarks, roomAt, type Point } from '../shared/level/apart
 import { blocked, freeNear } from '../shared/level/motion.ts';
 import { seats } from '../shared/level/seats.ts';
 import { allTargets } from '../shared/level/items.ts';
+import { MOMENT, shotOf } from '../shared/moment.ts';
 import { catcher } from '../shared/level/throw.ts';
 import { doorSide } from '../server/navigation.ts';
 
@@ -35,10 +36,13 @@ function setup(characters = ['alex', 'rada']) {
   characters.forEach((c) => place(c, landmarks.patrol.gaming));
   inside.red.thermostat = 'hung';
   inside.beginEnding();
-  const take = (c: string) => { place(c, { x: ANVIL.x, z: ANVIL.z - .6 }); session(c).pose.yaw = face(session(c).pose, ANVIL); room.use('p' + characters.indexOf(c), { kind: 'take', yaw: session(c).pose.yaw, id: 'thermostat' }); };
+  const grab = (c: string) => { place(c, { x: ANVIL.x, z: ANVIL.z - .6 }); session(c).pose.yaw = face(session(c).pose, ANVIL); room.use('p' + characters.indexOf(c), { kind: 'take', yaw: session(c).pose.yaw, id: 'thermostat' }); };
+  /** Everybody with a phone taps, `every` so many ticks, until it is decided and the picture is gone. */
+  const pull = (every = 4) => { let n = 0; while (at().moment && n < 20 * HZ) { if (n++ % every === 0) characters.forEach((c, i) => { if (session(c).socket) room.tap('p' + i); }); tick(); } };
+  const take = (c: string) => { grab(c); pull(); };
   const toss = (c: string, yaw: number) => room.use('p' + characters.indexOf(c), { kind: 'throw', yaw });
   const table = () => until(() => inside.red.thermostat === 'table', 60);
-  return { room, inside, at, session, place, tick, until, take, toss, table };
+  return { room, inside, at, session, place, tick, until, grab, pull, take, toss, table };
 }
 
 test('16 to 20 °C takes 20 s with the light on and him gone; then it is dark and he comes for it', () => {
@@ -232,4 +236,82 @@ test('whoever catches it sitting down can throw it on', () => {
   Object.assign(t.session('rada'), { seat: { ...seats.find((seat) => roomAt(seat) === 'living')!, from: { ...t.session('rada').pose } } });
   t.toss('rada', 0);
   assert.equal(t.inside.red.thermostat, 'air');
+});
+
+test('TAKE under his hammer begins the moment: nobody moves or loses a degree, taps win it, and it is in that hand', () => {
+  const t = setup();
+  t.table();
+  t.grab('rada');
+  const it = t.at().moment!;
+  assert.equal(it.kind, 'hammer');
+  assert.equal(it.who, 'rada');
+  assert.equal(t.inside.red.thermostat, 'table');
+  const before = t.at().temperature, stood = { ...t.session('rada').pose };
+  assert.ok(Math.hypot(stood.x - ANVIL.x, stood.z - ANVIL.z) < 1.3 && Math.hypot(stood.x - SMITH.x, stood.z - SMITH.z) > .4, 'beside him, not in him');
+  // Neither THROW nor TAKE does anything meanwhile, and nobody walks.
+  t.room.use('p0', { kind: 'take', yaw: 0, id: 'thermostat' });
+  t.room.input('p1', { x: 1, z: 1, yaw: 2, seq: 1e6 });
+  t.room.tick();
+  assert.deepEqual(t.session('rada').pose, stood);
+  t.pull();
+  assert.equal(t.at().moment, undefined);
+  assert.equal(t.session('rada').carrying, 'thermostat');
+  assert.ok(t.at().temperature >= before);
+  assert.equal(t.at().finale!.blows, 0);
+});
+
+test('nobody taps: he keeps it, the hammer falls once, and the next try is easier', () => {
+  const t = setup();
+  t.table();
+  t.grab('rada');
+  t.until(() => !!t.at().moment!.end, 9);
+  assert.equal(t.at().moment!.end!.won, false);
+  t.until(() => !t.at().moment, 2);
+  assert.equal(t.at().finale!.blows, 1);
+  assert.equal(t.at().temperature, FINALE.rushTo - 1);
+  assert.equal(t.inside.red.thermostat, 'table');
+  assert.equal(t.session('rada').carrying, undefined);
+  assert.equal(t.inside.finale!.kept, 1);
+});
+
+test('the bar is as fair for one as for four, a ghost taps too, and a machine that taps 100 times a second gains nothing', () => {
+  const time = (players: string[], perTick: (n: number) => number) => {
+    const t = setup(players);
+    t.table(); t.grab(players[0]);
+    let n = 0;
+    while (!t.at().moment!.end) { players.forEach((_, i) => { for (let k = 0; k < perTick(n); k++) t.room.tap('p' + i); }); n++; t.tick(); }
+    return { n, won: t.at().moment!.end!.won };
+  };
+  const five = (n: number) => Number(n % 4 === 0), one = time(['alex'], five), four = time(['alex', 'rada', 'marica', 'klax'], five);
+  assert.ok(one.won && four.won && Math.abs(one.n - four.n) < .5 * HZ, `${one.n} ${four.n}`);
+  assert.equal(time(['alex', 'rada'], (n) => Number(n % 10 === 0)).won, false, 'two taps a second are too few');
+  const fast = time(['alex'], () => 5), most = time(['alex'], (n) => Number(n % 2 === 0));
+  assert.ok(fast.n > most.n - MOMENT.burst * 3, `${fast.n} ${most.n}`);
+  const t = setup(['alex', 'rada']);
+  t.session('rada').ghost = true;
+  t.table(); t.grab('alex');
+  const bar = t.at().moment!.bar;
+  t.room.tap('p1');
+  assert.ok(t.at().moment!.bar > bar);
+});
+
+test('whoever grabbed it loses the connection: the moment is over and the hammer goes on', () => {
+  const t = setup();
+  t.table(); t.grab('rada');
+  t.room.disconnect('p1');
+  t.tick(2);
+  assert.equal(t.at().moment, undefined);
+  assert.equal(t.inside.red.thermostat, 'table');
+  t.until(() => t.at().finale!.blows === 1, 3);
+});
+
+test('the film camera: the TV has it from his first blow on, a phone only in the moment', () => {
+  const t = setup();
+  t.table();
+  assert.equal(shotOf(t.at(), t.at().tick, true), undefined, 'nothing shows him before he strikes');
+  t.until(() => t.at().finale!.blows === 1, 10);
+  assert.equal(shotOf(t.at(), t.at().tick, true)!.feed, 'kitchen');
+  assert.equal(shotOf(t.at(), t.at().tick, false), undefined);
+  t.grab('rada');
+  assert.equal(shotOf(t.at(), t.at().tick, false)!.feed, 'kitchen');
 });

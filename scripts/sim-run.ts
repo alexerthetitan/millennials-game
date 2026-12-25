@@ -53,7 +53,7 @@ if (process.env.PACE) (PACE as unknown as number[])[players - 1] = Number(proces
 /** M-108: SEARCH=20: seconds at each clue of the red room; people take longer than a bot's 7. */
 const SKILL = {
   /** M-115a: how long until it throws, how far off (radians, both sides together), how long until it takes it. */
-  throwTicks: .7 * HZ, throwOff: .5, grabTicks: .4 * HZ,
+  tapRate: +(process.env.TAPS ?? 4.5), throwTicks: .7 * HZ, throwOff: .5, grabTicks: .4 * HZ,
   wrongClue: .2, searchTicks: +(process.env.SEARCH ?? 7) * HZ, reactTicks: 1.5 * HZ, findTicks: 20 * HZ,
   /** How often the team catches the TV naming the thermostat's new room in its 2 s. */
   catchShown: .6,
@@ -706,6 +706,8 @@ export function drive(room: Room, sockets: string[], index: number) {
       const pose = sessions[i].pose;
       let intent: { x: number; z: number; yaw: number; there?: boolean } = { x: 0, z: 0, yaw: pose.yaw }, hold = false, breath = false;
       const send = () => room.input(bot.socket, { ...intent, seq: ++bot.seq, hold, breath });
+      // M-115a: everybody taps, `tapRate` times a second, ghosts and whoever is locked up too.
+      if (state.moment) { if (!state.moment.end && random() < SKILL.tapRate / HZ) room.tap(bot.socket); send(); return; }
       if (me.ghost) { send(); return; }
       // A lecture: answer after a second of thought.
       const lecture = room.lectureView(bot.socket);

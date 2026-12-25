@@ -1,0 +1,48 @@
+// M-115a: what lies over the film camera of a moment (shared/moment.ts): the black bands of a film, and the bar they and Sebi pull at.
+// On a player's page the whole page is the button.
+import './moment.css';
+import type { MomentView } from './moment.ts';
+
+/** `tap`: a player's page: one tap, and the word on the button (`key`: the laptop's). */
+export function createMomentBar(host: HTMLElement, tap?: { word: string; key?: string; tap(): void }) {
+  const box = document.createElement('div');
+  box.className = 'moment';
+  box.hidden = true;
+  box.innerHTML = '<i class="band"></i><i class="band"></i><div class="pull"><div class="bar"><i></i></div></div>';
+  const pull = box.querySelector<HTMLElement>('.pull')!, fill = box.querySelector<HTMLElement>('.bar i')!;
+  let button: HTMLElement | undefined;
+  if (tap) {
+    button = document.createElement('b');
+    button.textContent = tap.word;
+    if (tap.key) button.dataset.key = tap.key;
+    pull.append(button);
+    box.classList.add('mine');
+    box.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); hit(); });
+  }
+  host.append(box);
+  let open = false, thrust: number | undefined, last = -1;
+  function hit() {
+    if (!open || !tap) return;
+    tap.tap();
+    button!.animate([{ transform: 'scale(.86)' }, { transform: 'scale(1)' }], { duration: 110 });
+  }
+  return {
+    /** A tap by the keyboard. */
+    hit,
+    /** Every frame. `film`: the film camera is on. */
+    frame(it: MomentView | undefined, film: boolean) {
+      if (box.hidden === film) box.hidden = !film;
+      open = !!it && !it.end;
+      if (pull.hidden === !!it) pull.hidden = !it;
+      if (!it) { thrust = undefined; last = -1; return; }
+      if (it.bar !== last) fill.style.transform = `scaleX(${last = it.bar})`;
+      box.classList.toggle('won', !!it.end?.won);
+      box.classList.toggle('lost', !!it.end && !it.end.won);
+      if (it.thrust !== thrust) {
+        thrust = it.thrust;
+        if (thrust !== undefined) fill.parentElement!.animate([{ transform: 'translateX(-1.2%)' }, { transform: 'translateX(1%)' }, { transform: 'none' }], { duration: 180 });
+      }
+    },
+    dispose() { box.remove(); },
+  };
+}

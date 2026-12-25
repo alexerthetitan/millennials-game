@@ -171,6 +171,12 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     if (mine && (mine.hot ?? 0) >= FINALE.glowTicks / FINALE.burnTicks && mine.carrying && every(HZ / 2)) add('handSizzle', mine.hot!);
   }
 
+  const it = now.moment, was2 = before.moment;
+  if (it) {
+    if (it.thrust !== undefined && it.thrust !== was2?.thrust) add('dropThud', .7, from(ANVIL));
+    if (it.end?.won && !was2?.end) add('catchIt', 1, from(ANVIL));
+  }
+
   const red = now.red, old = before.red;
   if (red) {
     const inside = ear ? inRed(ear) : true;

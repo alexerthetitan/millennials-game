@@ -8,6 +8,8 @@ export class Finale {
   air?: Flight;
   next?: number;
   blows = 0;
+  /** How often he kept it from whoever grabbed it. */
+  kept = 0;
   /** The only one left: they carry it at a full walk. */
   alone = false;
   ask?: FinaleView['ask'];

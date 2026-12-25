@@ -20,6 +20,8 @@ import { HEART, heartsOf } from '../shared/lives.ts';
 import { createWindowNews, currentGoal, lectureLine, radiatorCount, thermostatWarning, windowCount } from '../shared/goal.ts';
 import { targetShapes } from '../shared/level/blockout.ts';
 import { FINALE } from '../shared/finale.ts';
+import { aim as aimFilm, shotOf } from '../shared/moment.ts';
+import { createMomentBar } from '../shared/momentbar.ts';
 import { catcher } from '../shared/level/throw.ts';
 import { createOutline, createPeopleOutline, PEOPLE_LAYER } from './outline.ts';
 import { createTilt } from './hits.ts';
@@ -884,6 +886,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     }, { signal: controller.signal });
     window.addEventListener('keydown', (e) => {
       if (e.repeat) return;
+      // M-115a: every E is a tap while the moment lasts.
+      if (latest.moment) { if (e.code === 'KeyE') moment.hit(); return; }
       if (blind() && !(e.code === 'KeyE' && swing())) return;
       const letters = performance.now() - sheetAt > 600;
       // M-028: a vote card up (and no lecture sheet of your own): the digits vote.
@@ -962,6 +966,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       send();
     },
   });
+  /** M-115a: the film camera and its bar; the whole page is the button. */
+  const moment = createMomentBar(root, { word: controls.pull, ...(desktop ? { key: 'E' } : {}), tap() { if (online) { socket.emit('tap'); navigator.vibrate?.(12); } } });
   const interval = setInterval(send, TICK_MS);
 
   const lag = lateness();
@@ -980,6 +986,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const filmed = snatch.on;
     snatch.update(state, late / 1000);
     if (snatch.on && !filmed) { reset(); voice.hush(); if (!desktop) sheet.close(); pad.close(); pc.close(); tip.hidden = true; omens.clear(); shades.clear(); blood.clear(); beating.cancel(); }
+    // M-115a: every screen goes to the film camera: whatever was held or open is let go.
+    if (state.moment && !latest.moment) { reset(); if (!desktop) sheet.close(); pad.close(); pc.close(); tip.hidden = true; }
     // M-081. (His face may come before the blood.)
     if (!last) dark.update(state, me, roundNow(), { held: grab.held, at: seen ? roundNow() + (omens.bloody ? HIT.grab * 1000 : 0) : undefined, calm: !!state.calm || !!state.noScares, late: late / 1000 });
     const mine = state.players.find((p) => p.character === me)!;
@@ -1338,6 +1346,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   if (eyes) { const render = renderer.render; renderer.render = (...what) => { drawn++; render.apply(renderer, what); }; }
   /** M-106: where they were in the last frame. */
   let stood: { x: number; z: number } | undefined;
+  /** M-115a: this page's own lens, while the film camera has the picture. */
+  let lens: number | undefined;
   const loop = (now: number) => {
     guardBlur(now);
     if (upright() || document.hidden) { eerie.rest(); return; }
@@ -1353,7 +1363,13 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (darkened !== blind()) root.classList.toggle('dark', darkened = !darkened);
     gloom.frame(night);
     const mine = seat && latest.players.find((p) => p.character === me);
-    const pinned = gripped ?? mine;
+    const shot = shotOf(latest, state.tick, false);
+    moment.frame(latest.moment, !!shot);
+    if (shot ? lens === undefined : lens !== undefined) {
+      root.classList.toggle('in-moment', !!shot);
+      if (shot) lens = camera.fov; else { camera.fov = lens!; lens = undefined; camera.updateProjectionMatrix(); }
+    }
+    const pinned = gripped ?? mine ?? (shot && !ghost ? latest.players.find((p) => p.character === me) : undefined);
     const puzzle = state.stairs?.puzzle, grip = !ghost && puzzle?.kind === 'adverts' && puzzle.granny.grip, prey = grip && state.players.find((p) => p.character === grip.who);
     const walk = prey && stood && inTheirWay(stood, wish, [puzzle.granny, prey]) ? { ...wish, x: 0, z: 0 } : wish;
     const player = stood = pinned ? local.pin(pinned, now) : local.frame(walk, ghost ? outdoors(latest) : lanes(latest.closed, latest.stairs, me), now,
@@ -1399,11 +1415,12 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     }
     updateAim(player, now);
     valve();
-    world.view(camera.position, ghost ? undefined : den.view.yaw, den.view.pitch);
+    if (shot) { world.hide(undefined, 0, { spot: undefined, calm: true, shut: false }); aimFilm(camera, shot); }
+    world.view(camera.position, ghost ? undefined : shot ? Math.atan2(shot.x - shot.tx, shot.z - shot.tz) : den.view.yaw, shot ? 0 : den.view.pitch);
     const spot = action?.kind === 'place' && selected ? placeOf(selected.id) : undefined;
-    world.update(state, me, spot?.build === 'barricade' ? spot.door : undefined, throat.eye);
+    world.update(state, shot ? undefined : me, spot?.build === 'barricade' ? spot.door : undefined, throat.eye);
     if (latest.finale && carrying === 'thermostat' && !ghost && !held) world.inHand(camera, aiming);
-    const facing = throat.look(camera, throat.eye && world.grannyHead(hisHead));
+    const facing = !shot && throat.look(camera, throat.eye && world.grannyHead(hisHead));
     if (facing) ({ yaw, pitch } = facing);
     const guest = black ? undefined : world.warm();
     if (guest) world.scene.add(guest);
@@ -1412,7 +1429,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     tone(renderer);
     if (black) { renderer.clear(); drawn = 0; } else if (look3d) { look3d.draw(); if (shows) renderer.clear(); drawn = 0; } else renderer.render(world.scene, camera);
     guest?.removeFromParent();
-    if (!black) hand.hold(ghost || hidden || held || picked === undefined ? undefined : pocket[picked], now);
+    if (!black) hand.hold(shot || ghost || hidden || held || picked === undefined ? undefined : pocket[picked], now);
     if (!black) hand.draw(renderer, camera, now, !!(wish.x || wish.z), latest.dark.includes(roomAt(player) ?? ''));
     if (!black) wool.draw(renderer, now);
     blood.draw(renderer, night, see);
@@ -1447,6 +1464,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     socket.off('hint', whisper);
     sermon.dispose();
     ballot.dispose();
+    moment.dispose();
     pad.dispose();
     announcer.dispose();
     leaf.dispose();

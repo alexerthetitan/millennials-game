@@ -25,17 +25,20 @@ export const FINALE = {
   /** A door barred against him holds so long. */
   barTicks: 8 * HZ,
   /** Alone, with nobody to throw it to: he runs slower and strikes less often, and it heats faster. */
-  soloChase: 1.5, soloBlowTicks: 12 * HZ, soloHoldTicks: 10 * HZ,
+  soloChase: 1.4, soloBlowTicks: 16 * HZ, soloHoldTicks: 10 * HZ,
   /** How long a goal stays on the screens. */
   askTicks: 3 * HZ,
 } as const;
 
 /** Where it lies under his hammer, and where he stands to it: south of the table, where no chair is between them. */
 export const ANVIL = { x: 0, y: .75, z: 0 }, SMITH = { x: 0, z: 0, yaw: 0 };
+/** Where whoever grabs it stands: at his left hand. */
+export const GRIP = { x: 0, z: 0 };
 const onTable = () => {
   const { x, z, d } = furniture.find((f) => f.id === 'kitchenTable')!.box;
   Object.assign(ANVIL, { x: x + .18, z: z + d - .2 });
   Object.assign(SMITH, { x: x + .02, z: z + d + .24 });
+  Object.assign(GRIP, { x: x - .5, z: z + d + .1 });
 };
 onTable();
 onLayout(onTable);
