@@ -784,10 +784,12 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       if (wallGone) for (const mesh of model!.thermostat) mesh.visible = false;
       red.thermostat.visible = propRoom !== undefined && (propRoom === id || seen.has(propRoom));
     }
-    npc.group.visible = npcRoom === id && doubled !== id;
+    // M-131: a chase's camera looks through doors: who stands in the next room is in its picture too.
+    const near = (room?: RoomId) => room === id || !!eye && last?.moment?.kind === 'chase' && !!room && seen.has(room);
+    npc.group.visible = near(npcRoom) && doubled !== id;
     if (double && doubled) double.root.visible = doubled === id;
     if (shade && shaded) shade.root.visible = shaded === id;
-    for (const [character, { group }] of characters) group.visible = locations.get(character) === id && !(eye && Math.hypot(group.position.x - eye.x, group.position.z - eye.z) < .75);
+    for (const [character, { group }] of characters) group.visible = near(locations.get(character)) && !(eye && Math.hypot(group.position.x - eye.x, group.position.z - eye.z) < .75);
     piles.forEach((pile, i) => { pile.visible = pileRooms[i] !== undefined && seen.has(pileRooms[i]!); });
     for (const stream of streams.values()) stream.mesh.visible = stream.on && seen.has(stream.room);
     props.show(seen);

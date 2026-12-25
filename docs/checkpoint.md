@@ -1,5 +1,5 @@
 # Run (2026-12-25): M-128 chases with choices · the machine and the short struggle are built, not in main
-Branch card/m-128 (logs/.wt/m-128), card/m-123 (b974dae) joined: goes into main right after it. The struggle took the place of `Room.mercy`; after a return it is easier (`returns` in server/chase.ts). Not pushed. What is where, how to add one: docs/cards/M-128-chases.md. Choices: docs/DECISIONS.md, M-128. Plan of all twelve: vault Codex/Notes/Plan - Chases with choices 2026-12-25.
+Branch card/m-128 (logs/.wt/m-128), card/m-123 (de8fc99) joined: goes into main right after it. The struggle took the place of `Room.mercy`; after a return it is easier (`returns` in server/chase.ts). Not pushed. What is where, how to add one: docs/cards/M-128-chases.md. Choices: docs/DECISIONS.md, M-128. Plan of all twelve: vault Codex/Notes/Plan - Chases with choices 2026-12-25.
 - Real pages: `WHO=rada TREE=$PWD bash logs/m128/run.sh tussle tussle 400`, pictures in logs/m128/out/tussle.
 - NEXT: a new trial clip of number 6 (Xer: the movement needs work, no high-pitched sound; logs/m128/shot, play.ts). Number 6 goes into the game only after Xer's yes to the clip.
 
