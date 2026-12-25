@@ -186,7 +186,7 @@ export const stairwell = {
   notYet: (n: number) => 'Sus e încuiat · terminați întâi etajul\u00a0' + n, waitAll: (here: number, all: number) => 'Așteptați-i pe toți · ' + here + '/' + all,
   withoutIt: 'Luați întâi termostatul',
   /** Sebi's notes in the three hiding places, and what the screens say after them. */
-  notes: { unicorn: 'Rece.', bunica: 'Tot rece.', gore: 'Căldicel. Nu vă bucurați.' }, noteBy: 'Sebi', notHere: 'Nu e aici', goOn: 'căutați mai sus',
+  notes: { unicorn: 'Rece.', bunica: 'Tot rece.', gore: 'Căldicel. Nu vă bucurați.' }, noteBy: 'Sebi', /** M-118: the head of the papers in the Proprietara's cabinet. */ contract: 'CONTRACT DE ÎNCHIRIERE', notHere: 'Nu e aici', goOn: 'căutați mai sus',
   /** Floor 23: a find (never how many are left), a hint, the thermostat before the last find. */
   foundOdd: (name: string) => name + ' a găsit o anomalie',
   more: (n: number) => n <= 3 ? 'Mai aveți câteva...' : n <= 5 ? 'Încă puțin...' : n === 6 ? 'Încă una și scăpați!' : '',

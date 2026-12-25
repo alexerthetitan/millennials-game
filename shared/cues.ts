@@ -61,6 +61,11 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     const at = heaters.find((h) => h.room === now.knock!.room)?.box;
     add('radiatorKnock', personal && at ? near(ear, middle(at), 9) : .9);
   }
+  // M-118: from behind a door, dull; everybody hears it, wherever they are.
+  if (now.firstKnock !== undefined && now.firstKnock !== before.firstKnock) {
+    const at = doorAt.get(RED.door)!;
+    add('wallKnock', personal ? Math.max(.4, near(ear, at, 14)) : .6, personal ? { ...at, dull: true } : undefined);
+  }
   // M-032: up a flight is another flat: its doors and furniture did not just move.
   const arrived = !!now.stairs?.floor && now.stairs.since !== before.stairs?.since;
   if (!arrived) for (const id of new Set([...now.closed, ...before.closed])) {

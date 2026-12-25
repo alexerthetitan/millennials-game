@@ -593,6 +593,13 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
     }
   }
 
+  /** M-118: how far the open drawer `id` has brought its things out, and the height they lie at; undefined while it is shut. */
+  function drawer(id: string) {
+    const o = openings.get(id);
+    if (!o?.slide || o.t <= .02) return undefined;
+    const k = ease(o.t);
+    return { x: o.slide.x * k, z: o.slide.z * k, top: o.top ?? o.c.high, open: k };
+  }
   function dispose() {
     for (const g of geometries) g.dispose();
     for (const m of materials) m.dispose();
@@ -685,5 +692,5 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
     }
   }
 
-  return { group, update, show, shapes, dispose, attach };
+  return { group, update, show, shapes, drawer, dispose, attach };
 }

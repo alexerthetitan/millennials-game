@@ -191,6 +191,8 @@ export interface Snapshot {
   water: string[];
   /** The latest radiator knock by a ghost: where and at which tick (the screens play it once). */
   knock?: { room: string; tick: number };
+  /** M-118: the tick something knocked behind the door that turns red later, once a round. */
+  firstKnock?: number;
   /** From the flip on: the red door, the ice and the thermostat's whereabouts. */
   red?: RedState;
   /** The round stands still: the TV is in the F2 layout editor (dev only, M-025), or paused it (`menu`, M-046). */

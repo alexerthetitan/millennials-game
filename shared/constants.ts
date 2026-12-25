@@ -62,6 +62,8 @@ export const ACTS = {
   stareTicks: 4 * HZ,
 } as const;
 export type Act = 1 | 2 | 3;
+/** M-118: the first knock from behind the door that turns red later: once a round, from this many degrees on. */
+export const FIRST_KNOCK = 7;
 
 export const SEBI = {
   /** `doorAhead`: how far before a door that swings towards him he opens it, metres of his way. */

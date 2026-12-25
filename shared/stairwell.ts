@@ -13,6 +13,7 @@ import { NIGHT_TV, solid } from './lowpoly.ts';
 import { createPuzzles } from './puzzles.ts';
 import { createHideouts } from './hideouts.ts';
 import { createWrong } from './wrong.ts';
+import { createPieces } from './story/pieces.ts';
 import { createDecor } from './decor/decor.ts';
 import { createPlushes } from './plush/model.ts';
 import { plushCloth } from './decor/pictures.ts';
@@ -352,6 +353,11 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
   group.add(plushes.group);
   textures.push(...plushes.textures);
 
+  // M-118: each floor's piece of the story.
+  const pieces = createPieces(phone);
+  group.add(pieces.group);
+  textures.push(...pieces.textures);
+
   let wrongNow: readonly string[] | undefined;
   let floorNow: number | undefined, themeNow: Theme | undefined, setRoom: RoomId | undefined, open = 0, last = 0, lamp = 1, called = false;
   /** The snapshots' ticks in seconds, made smooth between two of them; 0: nothing has begun. */
@@ -377,7 +383,7 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
     if (s?.floor !== floorNow) {
       floorNow = s?.floor;
       sign.map = signs[floorNow ?? 0];
-      if (floorNow === HOME) decor.release();
+      if (floorNow === HOME) { decor.release(); pieces.release(); }
     }
     // M-033: at home in act 3 the flat is as it was left. Floor 23 stays clean: its wrong things must be the only ones.
     setCleanFloor(floorNow !== undefined && floorNow !== HOME && floorOf(floorNow)?.id !== 'gore');
@@ -413,6 +419,7 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
     decor.update(now, state.items?.things ?? []);
     puzzles.update(state, time);
     plushes.update(state, eye, now);
+    pieces.update(state);
     show(undefined, true);
   }
 
@@ -427,12 +434,13 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
     set.visible = setRoom !== undefined && (!seen || seen.has(setRoom));
     puzzles.show(seen);
     plushes.show(seen, fine);
+    pieces.show(seen);
   }
   /** world.prepare(): everything on, to compile and upload. */
   function prepare() { group.traverse((o) => { o.visible = true; }); decor.prepare(); }
 
   /** After prepare(), which uploads every picture: a screen that comes back when the climb is over needs none of the floors'. */
-  function rest() { if (floorNow === HOME) decor.release(); }
+  function rest() { if (floorNow === HOME) { decor.release(); pieces.release(); } }
   /** The flat as it is until the next update(), to take its reflections. */
   function bare() { decor.wear(undefined); decor.show(undefined); }
 
@@ -444,10 +452,11 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
     decor.dispose();
     wrong.dispose();
     hideouts.dispose();
+    pieces.dispose();
     for (const mesh of made) { mesh.geometry.dispose(); (mesh.material as THREE.Material).dispose(); }
     for (const { night } of worn) night.dispose();
     for (const texture of textures) texture.dispose();
     for (const shape of shapes.values()) shape.dispose();
   }
-  return { group, /** M-033: the red room's blood and what lies in it. */ redDecor: decor.red, landing, shapes, pictures: Promise.all(loading), parlour: puzzles.parlour, get plush() { return plushes.shown; }, /** Before and after a mirror's picture. */ reflect: (on: boolean) => { plushes.group.visible = on; }, get torch() { return puzzles.torch; }, textures, get lamp() { return lamp; }, /** M-095: how far the front door stands open, 0 to 1, until the next update(). */ swing(share: number) { pivot.rotation.y = -share * 1.62; }, /** M-052: the lamp in the lift. */ get cabin() { return CABIN.value; }, get clock() { return time; }, update, show, prepare, rest, bare, dispose, get climbing() { return floorNow !== undefined; }, get home() { return floorNow === undefined || floorNow === HOME; } };
+  return { group, /** M-033: the red room's blood and what lies in it. */ redDecor: decor.red, landing, shapes, pictures: Promise.all(loading), parlour: puzzles.parlour, pieces, get plush() { return plushes.shown; }, /** Before and after a mirror's picture. */ reflect: (on: boolean) => { plushes.group.visible = on; }, get torch() { return puzzles.torch; }, textures, get lamp() { return lamp; }, /** M-095: how far the front door stands open, 0 to 1, until the next update(). */ swing(share: number) { pivot.rotation.y = -share * 1.62; }, /** M-052: the lamp in the lift. */ get cabin() { return CABIN.value; }, get clock() { return time; }, update, show, prepare, rest, bare, dispose, get climbing() { return floorNow !== undefined; }, get home() { return floorNow === undefined || floorNow === HOME; } };
 }
