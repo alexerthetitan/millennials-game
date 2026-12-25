@@ -6,35 +6,32 @@ import * as THREE from 'three';
 import { CHARACTERS, type Character } from '../shared/constants.ts';
 import { FROST, frostShader, frostVertex, rimeOf } from '../shared/characters/person.ts';
 import { losing } from '../shared/strings.ro.ts';
-import { createEvening, doorAt, DOOR, EVENING_MS, LOSS_SECONDS, pickLoss, pickLossEnding, seats, SHORT_FROM, SLAM, TITLE, videoFits, VISIT, VISIT_LINES, VISITS, type Visit } from '../host/losing/timeline.ts';
+import { createEvening, doorAt, DOOR, EVENING_MS, pickLossEnding, pickVisit, seats, END_FROM, SLAM, TITLE, videoFits, VISIT, VISIT_LINES, VISITS, type Visit } from '../host/losing/timeline.ts';
 
 const NOW = 1.8e12, file = (path: string) => fileURLToPath(new URL('../' + path, import.meta.url));
 
-test('M-083: an evening opens with the whole scene, then only its end, never the same twice in a row', () => {
-  assert.deepEqual(pickLoss(undefined, NOW), { from: 0, visit: 'side' });
-  assert.deepEqual(pickLoss({ at: NOW - EVENING_MS - 1, visit: 'low' }, NOW), { from: 0, visit: 'side' });
+test('M-083: an evening opens with the first ending, then never the same twice in a row', () => {
+  assert.equal(pickVisit(undefined, NOW), 'side');
+  assert.equal(pickVisit({ at: NOW - EVENING_MS - 1, visit: 'low' }, NOW), 'side');
   for (const visit of VISITS) {
-    const next = new Set([0, .3, .6, .999, 1].map((r) => pickLoss({ at: NOW - 1000, visit }, NOW, () => r)).map((loss) => { assert.equal(loss.from, SHORT_FROM); return loss.visit; }));
+    const next = new Set([0, .3, .6, .999, 1].map((r) => pickVisit({ at: NOW - 1000, visit }, NOW, () => r)));
     assert.deepEqual([...next].sort(), VISITS.filter((v) => v !== visit).sort());
   }
-  assert.ok(LOSS_SECONDS - SHORT_FROM < 5.5);
 });
 
 test('M-083: the evening is remembered over a reload, and without any storage', () => {
   const kept = new Map<string, string>();
   const storage = () => ({ getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => { kept.set(key, value); } });
   const first = createEvening(storage);
-  assert.equal(first.next(NOW).from, 0);
-  assert.equal(first.next(NOW).from, 0, 'asked, not shown');
+  assert.equal(first.next(NOW), 'side');
+  assert.equal(first.next(NOW), 'side', 'asked, not shown');
   first.shown('side', NOW);
-  const again = createEvening(storage).next(NOW + 60_000);
-  assert.equal(again.from, SHORT_FROM);
-  assert.notEqual(again.visit, 'side');
+  assert.notEqual(createEvening(storage).next(NOW + 60_000), 'side');
   kept.set('millennials.lastLoss', '{"at":"x"}');
-  assert.equal(createEvening(storage).next(NOW).from, 0);
+  assert.equal(createEvening(storage).next(NOW), 'side');
   const none = createEvening(() => { throw new Error('refused'); });
   none.shown('low', NOW);
-  assert.equal(none.next(NOW + 1).from, SHORT_FROM);
+  assert.notEqual(none.next(NOW + 1), 'low');
 });
 
 test('M-083: the video is for four players with scares; nothing at all goes straight to the recap', () => {
@@ -59,7 +56,7 @@ test('M-083: the door: shut, open for him, shut by itself, open again with the t
   assert.equal(doorAt(0), 0);
   assert.equal(doorAt(8), 1);
   assert.equal(doorAt(DOOR.close + 1), 0);
-  assert.equal(doorAt(SHORT_FROM), 0);
+  assert.equal(doorAt(END_FROM), 0);
   assert.ok(doorAt(VISIT.open + .8) > .85);
   assert.ok(TITLE - VISIT.open < .1);
 });

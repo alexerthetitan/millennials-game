@@ -61,6 +61,8 @@ export const CHASE = {
   slack: 8,
   /** Their phone is gone: the scene waits so long, then goes on by itself, the safer way. */
   waits: 10 * HZ,
+  /** M-123, after a return: a press may be so many ticks further off at most, one for each. */
+  eased: 3,
 } as const;
 
 /** Where it is played: on the floor of `room`, `side` 1 or -1 the one the camera stands on (`far` metres), for a chase that has no place of its own. */
@@ -81,6 +83,8 @@ export interface ChaseView {
   picked?: 0 | 1;
   /** The presses of this part: at which tick, how it went, and since which tick that is known. */
   marks?: { at: number; hit?: boolean; said?: number }[];
+  /** M-123, after a return: a press may be so many ticks further off than DANGER says. */
+  eased?: number;
   held?: true;
   /** Their phone is gone, it waits. */
   waits?: true;

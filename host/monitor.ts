@@ -40,6 +40,7 @@ import { apartmentSources } from '../shared/level/sources.ts';
 import { hook } from '../shared/hooks.ts';
 import type { AditaShow } from '../shared/adita/show.ts';
 import { liftShot } from '../shared/adita/story.ts';
+import { createStory } from '../shared/granny/story.ts';
 import { RED } from '../shared/level/apartment.ts';
 
 /** M-039: ms from the wall being ready to loading Adiță (after the win scene's people have begun). */
@@ -174,7 +175,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   { attempt = 0, lost, recorder, adita, opening }: MonitorOptions = {}) {
   if (adita) first = adita.filter(first);
   app.innerHTML = `<div class="monitor"><canvas id="feeds" aria-label="${monitor.feeds}"></canvas>
-    <canvas id="overlay" aria-label="${monitor.time}, ${monitor.temperature}, ${monitor.watch}"></canvas></div>`;
+    <canvas id="overlay" aria-label="${monitor.temperature}, ${monitor.watch}"></canvas></div>`;
   let canvas = app.querySelector<HTMLCanvasElement>('#feeds')!;
   const overlay = app.querySelector<HTMLCanvasElement>('#overlay')!;
   const host = app.querySelector<HTMLElement>('.monitor')!;
@@ -231,6 +232,8 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   let aimedAct = 1, aimedStairs = false;
   /** M-052: the landing over the whole screen, while Adiță comes out of its lift: the picture it is taken from. */
   let shot: Shot | undefined, solo = -1;
+  /** M-119: the end of Proprietara's evening, in her living room. */
+  const story = createStory();
   let wasOffscreen = false;
   let captured = false;
 
@@ -358,12 +361,14 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       }
       previous = now;
       const state = clock.sample(now);
-      // M-052: the lift, M-115a: a moment. One feed has the whole screen, from a film camera.
-      const lift = liftShot(state.stairs, state.tick), next: Shot | undefined = lift ? { ...lift, feed: RED.door, key: 'lift' + lift.fov } : shotOf(state, state.tick, true);
+      // One feed has the whole screen, from a film camera. M-052: the lift, M-115a: a moment, M-119: the end of her evening.
+      const lift = liftShot(state.stairs, state.tick), film = lift ? undefined : shotOf(state, state.tick, true) ?? story(state);
+      const next: Shot | undefined = lift ? { ...lift, feed: RED.door, key: 'lift' + lift.fov } : film;
       const cut = next?.key !== shot?.key, one = next ? feeds.findIndex((f) => f.id === next.feed) : -1, wide = one !== solo;
       shot = next;
       solo = one;
-      if (wide) { resize(); host.classList.toggle('film', !!shotOf(state, state.tick, true)); }
+      if (wide) resize();
+      if (cut) host.classList.toggle('film', !!film);
       if (cut || state.act !== aimedAct || !!state.stairs !== aimedStairs) {
         // The flip moves Andrei's camera behind the red door.
         aimedAct = state.act;

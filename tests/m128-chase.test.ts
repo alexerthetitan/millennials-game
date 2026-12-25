@@ -86,6 +86,19 @@ test('letting go costs, a wrong message does nothing, and the next time the pres
   assert.equal(play(good(), EASY, { nth: 1 }).c.closer, 0);
 });
 
+test('M-123, after a return: one mistake more is forgiven, and a press may be further off, up to a limit', () => {
+  const steps = (returns: number, off: number) => { const c = new Chase('struggle', 'alex', 0, { returns });
+    for (let now = 0; now < 20 * HZ; now++) { if (c.view().marks?.some((m) => m.hit === undefined && now === m.at + off)) c.act({ part: 'held', at: now }, now); if (c.tick(now, true)) break; }
+    return [c.end!.won, c.closer, c.view().eased]; };
+  const wide = DANGER.struggle.window;
+  assert.deepEqual(steps(0, wide + 1), [false, 2, undefined]);
+  assert.deepEqual(steps(1, wide + 1), [true, 0, 1]);
+  assert.deepEqual(steps(9, wide + CHASE.eased), [true, 0, CHASE.eased]);
+  const nothing = new Chase('struggle', 'alex', 0, { returns: 1 });
+  for (let now = 0; now < 20 * HZ && !nothing.tick(now, true); now++);
+  assert.deepEqual([nothing.end!.won, nothing.closer], [false, DANGER.struggle.steps + 1], 'who does nothing still dies');
+});
+
 test('their phone goes: it waits, goes on where it stood when they are back, and by itself the safer way when not', () => {
   const back = play(good(), EASY, { there: (now) => now < 30 || now > 100 }), all = play(good());
   assert.equal(back.c.closer, 0);

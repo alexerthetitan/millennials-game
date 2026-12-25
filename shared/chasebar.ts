@@ -53,7 +53,7 @@ export function createChaseBar(host: HTMLElement, words: Record<ChaseWord, strin
       if (box.hidden === !!it) box.hidden = !it;
       if (!it) { down = holding = false; pressed = undefined; return; }
       box.classList.toggle('mine', yours);
-      const part = partOf(it), t = tick - it.at, slack = DANGER[it.id].window;
+      const part = partOf(it), t = tick - it.at, slack = DANGER[it.id].window + (it.eased ?? 0);
       ways.hidden = part.do !== 'choose' || t < 0;
       if (part.do === 'choose') words2.forEach((b, i) => {
         text(b, words[part.ways[i].word]);

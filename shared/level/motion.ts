@@ -447,7 +447,7 @@ export function targetsInView(pos: Point, yaw: number, scene: Scene = {}) {
   // The thermostat on its wall (M-026: wherever Sebi last taped it): a target while it is off or taped; the empty
   // mount in Sebi's room for whoever carries it back from the red room.
   const stat = scene.heat?.thermostat ?? { room: 'sebi', on: true };
-  const mounted = (place === 'wall' && (scene.act ?? 1) < 3 || place === 'hung') && !stat.carried;
+  const mounted = (place === 'wall' || place === 'hung') && !stat.carried;
   const statBox = mounts[stat.room as RoomId]?.box;
   // M-030 step 3: on and untaped it is still a target (a read-only label, ranked behind anything usable next to it, Sebi's "talk" (.6) too).
   if (mounted && statBox && mountInReach(pos, stat.room)) {

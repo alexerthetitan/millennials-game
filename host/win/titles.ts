@@ -42,10 +42,10 @@ export function createTitles(panel: HTMLElement, after?: { spared: boolean; calm
   root.innerHTML = `<p class="subtitle"></p><p class="degrees">${win.degrees}</p>
     <div class="won"><h1>${ro.win}</h1><p>${win.after}</p></div>
     <section class="credits glass${leaving ? ' narrow' : ''}"><div class="window"><div class="scroll">${creditsText()}</div></div></section>
-    <p class="hint">${win.skip}</p>${after ? `<div class="black"><p>${win.theEnd}</p></div>` : ''}`;
+    ${after ? `<div class="black"><p>${win.theEnd}</p></div>` : ''}`;
   panel.append(root);
   const $ = (selector: string) => root.querySelector<HTMLElement>(selector)!;
-  const subtitle = $('.subtitle'), degrees = $('.degrees'), won = $('.won'), credits = $('.credits'), scroll = $('.scroll'), hint = $('.hint');
+  const subtitle = $('.subtitle'), degrees = $('.degrees'), won = $('.won'), credits = $('.credits'), scroll = $('.scroll');
   const black = after && $('.black'), end = after && $('.black p');
   const times = leaving ? { fade: AFTER.title, slide: AFTER.slide, scroll: AFTER.scroll, away: AFTER.away } : { ...CREDITS, away: [1e6, 2e6] as const };
   const unit = leaving ? 1 / SMALLER : 1, stop = leaving ? PANEL / 2 + 120 : LAST;
@@ -72,7 +72,6 @@ export function createTitles(panel: HTMLElement, after?: { spared: boolean; calm
       }
       const slid = smooth(part(c, times.slide)) * (1 - smooth(part(c, times.away)));
       set(credits, 'transform', `translateX(calc(${((1 - slid) * 640).toFixed(1)} * var(--u)))`);
-      set(hint, 'opacity', slid.toFixed(3));
       if (slid > 0) {
         // In parts of its own height, so a new window size needs no measuring.
         const k = part(c, times.scroll);

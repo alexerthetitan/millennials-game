@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Room } from '../server/room.ts';
-import { EASY, HARD, HZ, SEBI_TV } from '../shared/constants.ts';
+import { BARE, HZ, LEVELS, type Levels, SEBI_TV } from '../shared/constants.ts';
 import { doors, landmarks, roomAt, rooms, SEBI_SCREEN, livingScreen } from '../shared/level/apartment.ts';
 import { allTargets } from '../shared/level/items.ts';
 import { pickedUse } from '../shared/level/picked.ts';
@@ -15,8 +15,8 @@ type Pose = { x: number; z: number; yaw: number };
 type Inside = { sessions: Map<string, { character: string | null; pose: Pose }>; round: { elapsed: number; act: number; temperature: number };
   sebi: { cycleLeft: number; outings: number[]; pose: Pose; path: unknown[]; state: string; alerts: number }; open: string[]; openedAt: Map<string, number>; ballot: { held: number } };
 
-function start(minutes: number, players = 2) {
-  const room = new Room('FILM', undefined, { minutes });
+function start(levels: Levels, players = 2) {
+  const room = new Room('FILM', undefined, { levels });
   for (const [i, who] of ['alex', 'rada', 'marica', 'klax'].slice(0, players).entries()) { room.join('s' + i, 'FILM'); room.pick('s' + i, who); }
   assert.equal(room.start().ok, true);
   const inside = room as unknown as Inside, sebi = inside.sebi;
@@ -34,7 +34,7 @@ function start(minutes: number, players = 2) {
 }
 
 test('M-092: off at the start; USE from a step back turns it on and off; at the dresser the dresser comes first', () => {
-  const t = start(EASY);
+  const t = start(LEVELS);
   assert.equal(t.on(), undefined);
   t.tick(HZ);
   assert.equal(t.on(), undefined, 'nobody but a player turns it on');
@@ -58,7 +58,7 @@ test('M-092: off at the start; USE from a step back turns it on and off; at the 
 });
 
 test('M-092: he watches for 25 s, closes no radiator meanwhile, turns it off without a vote, and rests from it for 2 minutes', () => {
-  const t = start(HARD, 4);
+  const t = start(BARE, 4);
   t.put(before); t.press(); t.put(far);
   assert.ok(t.until(t.watching, 30 * HZ), 'he comes');
   t.inside.open.push('kitchen'); t.inside.openedAt.set('kitchen', -1e6);
@@ -76,7 +76,7 @@ test('M-092: he watches for 25 s, closes no radiator meanwhile, turns it off wit
 });
 
 test('M-092: turned off while he is on his way, he goes on, and it does not pull him again at once', () => {
-  const t = start(EASY);
+  const t = start(LEVELS);
   t.put(before); t.press();
   assert.ok(t.until(() => t.sebi.state === 'Distracted', 5 * HZ));
   t.press(); t.tick(2);
@@ -86,7 +86,7 @@ test('M-092: turned off while he is on his way, he goes on, and it does not pull
 });
 
 test('M-092: whoever is in his room when he comes has 5 s to walk out, then he is after them', () => {
-  const t = start(HARD);
+  const t = start(BARE);
   t.put(before); t.press();
   // Beside the TV, in front of his eyes.
   t.put({ x: 2, z: 4.1, yaw: 0 });
@@ -96,8 +96,8 @@ test('M-092: whoever is in his room when he comes has 5 s to walk out, then he i
 });
 
 test('M-092: the 5 s hold when somebody turns the TV off in front of him, on every level', () => {
-  for (const minutes of [HARD, EASY]) {
-    const t = start(minutes);
+  for (const levels of [BARE, LEVELS]) {
+    const t = start(levels);
     t.inside.round.elapsed = 200 * HZ;
     t.put(before); t.press();
     t.put({ x: 2.6, z: 3.4, yaw: Math.PI });
@@ -106,12 +106,12 @@ test('M-092: the 5 s hold when somebody turns the TV off in front of him, on eve
     t.press();
     assert.equal(t.on(), undefined);
     const left = t.until(() => t.sebi.state === 'EjectPlayer', 4 * HZ - 3);
-    assert.equal(left, 0, `${minutes} min: after ${left / HZ} s`);
+    assert.equal(left, 0, `${levels === BARE ? 'bare' : 'the game'}: after ${left / HZ} s`);
   }
 });
 
 test('M-092: turned off during the film it rests the whole 2 minutes from then', () => {
-  const t = start(HARD);
+  const t = start(BARE);
   t.put(before); t.press(); t.put(far);
   assert.ok(t.until(t.watching, 30 * HZ));
   t.tick(20 * HZ);
@@ -123,7 +123,7 @@ test('M-092: turned off during the film it rests the whole 2 minutes from then',
 });
 
 test('M-121: at 16 °C his film goes out; USE turns it on again, he comes, switches it off, and nobody votes', () => {
-  const t = start(EASY);
+  const t = start(LEVELS);
   t.put(before); t.press();
   assert.ok(t.on());
   t.inside.round.temperature = 16; t.tick(3);
@@ -142,7 +142,7 @@ test('M-121: at 16 °C his film goes out; USE turns it on again, he comes, switc
 });
 
 test('M-121: the living room\'s TV: USE at it turns it on and off, in every act, home only, whatever is in the hand', () => {
-  const t = start(EASY), at = { x: 9.5, z: 2.9 }, near = { ...at, yaw: facing(at, livingScreen()) };
+  const t = start(LEVELS), at = { x: 9.5, z: 2.9 }, near = { ...at, yaw: facing(at, livingScreen()) };
   const living = () => t.room.snapshot().items!.tv.living, press = () => t.room.use('s0', { kind: 'tv', id: 'living', yaw: near.yaw });
   t.put({ ...landmarks.patrol.hall, yaw: 0 }); press();
   assert.equal(living(), false, 'not from the hall');
@@ -161,8 +161,8 @@ test('M-121: the living room\'s TV: USE at it turns it on and off, in every act,
   const close = { x: 9.5, z: 3.7, yaw: near.yaw };
   assert.equal(kinds({ pitch: -.65 }, close)[0], 'tv:living');
   assert.ok(kinds({ pitch: -1.1 }, close)[0].startsWith('open:'));
-  assert.equal(pickedUse('zara', { kind: 'tv' }, near, near.yaw, { temperature: 10 }), undefined, 'USE is the TV\'s, not the magazine\'s');
-  const spray = (x: number, state = 'Hunt') => pickedUse('spray', { kind: 'tv' }, near, near.yaw, { temperature: 17, sebi: { ...t.room.snapshot().sebi!, state, x, z: near.z + 1 } as never });
+  assert.equal(pickedUse('zara', { kind: 'tv' }, near, near.yaw, {}), undefined, 'USE is the TV\'s, not the magazine\'s');
+  const spray = (x: number, state = 'Hunt') => pickedUse('spray', { kind: 'tv' }, near, near.yaw, { sebi: { ...t.room.snapshot().sebi!, state, x, z: near.z + 1 } as never });
   assert.equal(spray(near.x), 'spray', 'Sebi stands at it');
   assert.equal(spray(near.x - 6), undefined);
   assert.equal(spray(near.x, 'Stare'), undefined, 'the spray does nothing to him then');

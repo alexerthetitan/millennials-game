@@ -1,23 +1,25 @@
 // M-073: Marică's PC in the room: with somebody at it the monitor shows what they have on their own screen (client/pc.ts), and
 // throws a little light on the desk. A small canvas, drawn again only when something on it changed.
 import * as THREE from 'three';
-import { ICONS, RECIPES, type BuildId } from './level/items.ts';
+import { ICONS, type TipId } from './level/items.ts';
 import { PC } from './constants.ts';
 import type { PcView, Snapshot } from './protocol.ts';
 import { drawCracks, drawDead, LAST } from './cracks.ts';
 import { pcText as text } from './strings.ro.ts';
 
-/** What a build gives, beside its recipe. */
-export const GIVES: Record<BuildId, string> = { barricade: '🚪🔒', jam: '🌡️🔒', bleed: '♨️', trap: '💫' };
+/** M-110: a tip: the item, where it goes, what comes of it. No words. */
+export const TIP_ROWS: Record<TipId, { parts: string[]; gives: string }> = {
+  cheie: { parts: [ICONS.cheie, '♨️'], gives: '🔥🔥' }, ulei: { parts: [ICONS.ulei, '👣'], gives: '💫' }, siguranta: { parts: [ICONS.siguranta, '⚡'], gives: '💡😵' },
+};
 export const PC_COLOURS = { desktop: '#14304a', bar: '#0b1c2c', barText: '#dfe9f2', window: '#f4f1ea', title: '#ffd23f', text: '#17212b', line: '#d9d2c3', sign: '#6b6456', next: '#8c8474', wait: '#b9b1a1' };
 
 export interface PcRow { parts: string[]; gives: string; /** Nobody has opened this one; `next`: it has the button. */ shut?: boolean; next?: boolean }
 /** The three rows, open ones first. */
 export function pcRows(view: Pick<PcView, 'open' | 'more'>): PcRow[] {
   return Array.from({ length: PC.hints }, (_, i) => {
-    const build = view.open[i];
-    if (build) return { parts: RECIPES[build].map((kind) => ICONS[kind]), gives: GIVES[build] };
-    return { parts: ['?', '?', '?'], gives: '', shut: true, next: view.more && i === view.open.length };
+    const tip = view.open[i];
+    if (tip) return TIP_ROWS[tip];
+    return { parts: ['?', '?'], gives: '', shut: true, next: view.more && i === view.open.length };
   });
 }
 export const pcLeft = (view: Pick<PcView, 'open'>) => text.left[PC.hints - view.open.length];

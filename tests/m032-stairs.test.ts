@@ -7,9 +7,9 @@ import { Room } from '../server/room.ts';
 import { route, sees } from '../server/navigation.ts';
 import type { Items } from '../server/items.ts';
 import type { ThermalRound } from '../server/thermal.ts';
-import { ACTS, HZ, ROUND, SNATCH, STAIRS } from '../shared/constants.ts';
+import { ACTS, HZ, SNATCH, STAIRS } from '../shared/constants.ts';
 import { FRONT_OPEN, landmarks, onStairs, RED, roomAt, stairPoints, type Point } from '../shared/level/apartment.ts';
-import { containerById, allTargets, isTop } from '../shared/level/items.ts';
+import { allTargets } from '../shared/level/items.ts';
 import { ANOMALIES, FLOORS, HOME, TOP } from '../shared/level/stairs.ts';
 import { blocked, move } from '../shared/level/motion.ts';
 import { insetFor } from '../host/inset.ts';
@@ -95,7 +95,7 @@ test('the front door is a wall until the stairwell opens; then hall and landing 
   assert.equal(sees(eye, { x: 7.8, z: 11.5 }, [FRONT_OPEN], []), true);
 });
 
-test('step 1: the thermostat leaves the red room: Sebi takes it, the front door opens, the clock gets its minutes', () => {
+test('step 1: the thermostat leaves the red room: Sebi takes it, the front door opens', () => {
   const t = setup();
   assert.equal(t.view(), undefined);
   t.out();
@@ -103,7 +103,6 @@ test('step 1: the thermostat leaves the red room: Sebi takes it, the front door 
   t.run(SNATCH.stillTicks + 1);
   const state = t.room.snapshot();
   assert.ok(state.closed.includes(FRONT_OPEN) && !state.closed.includes('sebi'));
-  assert.equal(state.extra, STAIRS.clockTicks + SNATCH.stillTicks);
   assert.equal(t.session('alex').carrying, undefined);
   assert.equal(t.room.snapshot().red!.thermostat, 'hidden');
   assert.match(redObjective(t.room.snapshot()), /Urcați pe scară/);
@@ -139,19 +138,12 @@ test('step 4: the way up opens only with every living player on the landing and 
   assert.equal(t.view()!.gate, true);
 });
 
-test('step 3: every floor is a fresh flat with its item in the hiding place and two small things elsewhere', () => {
-  for (const floor of FLOORS) for (const id of floor.spawns) assert.ok(containerById(id) || isTop(id), id);
+test('step 3: every floor is a fresh flat with its small things in cupboards; only Bunica\'s hides one of its own', () => {
   const t = setup(['alex']);
   climbTo(t, 1);
-  const things = t.inside.items.things, own = things.find((x) => x.kind === 'papuci')!;
-  assert.equal(things.length, 3);
-  assert.equal(roomAt(own), 'bath');
-  assert.ok(things.filter((x) => x !== own).every((x) => (FLOORS[0].finds as readonly string[]).includes(x.kind) && x.in && roomAt(x) !== 'bath' && roomAt(x) !== RED.door));
-  const from = { x: own.x - .5, z: own.z }, yaw = -Math.PI / 2;
-  assert.equal(blocked(from, []), false);
-  t.place('alex', from, yaw);
-  t.room.use('p0', { kind: 'pick', yaw });
-  assert.deepEqual(t.session('alex').items, ['papuci']);
+  const { things } = t.inside.items;
+  assert.deepEqual(things.map((x) => x.kind).sort(), [...FLOORS[0].finds].sort());
+  assert.ok(things.every((x) => x.in && roomAt(x) !== 'bath' && roomAt(x) !== RED.door));
 });
 
 test('step 5: Sebi is out of sight, then on the stairs, then on the floor 40 s after the group, hunting', () => {
@@ -238,33 +230,6 @@ test('home again: the flat is as it was left, the thermostat hangs, and with it 
   assert.equal(state.sebi!.away, true);
 });
 
-test('the floors\' items work at home only: slippers, the boiler key', () => {
-  const t = setup();
-  climbTo(t, 1);
-  t.session('alex').items = ['papuci', 'boiler'];
-  const use = (kind: string) => t.room.use('p0', { kind: 'item', yaw: 0, id: kind, slot: t.session('alex').items!.indexOf(kind) });
-  use('boiler');
-  assert.equal(t.session('alex').items!.length, 2);
-  t.inside.climb = undefined;
-  t.inside.closed = [];
-  t.place('alex', landmarks.patrol.gaming);
-  const warm = t.inside.round.temperature;
-  use('boiler');
-  assert.equal(t.inside.round.temperature, warm + 1);
-  use('papuci');
-  assert.equal(t.session('alex').items!.length, 0);
-  // Nobody walks any more.
-  t.run(HZ);
-  const seen: string[] = [];
-  const noises = t.inside.noises;
-  noises.push = (...n) => { seen.push(...n.map((x) => x.kind)); return 0; };
-  t.room.input('p0', { x: 0, z: 1, yaw: 0, seq: 1e9 });
-  t.room.tick();
-  assert.ok(!seen.includes('run'), 'silent');
-  t.inside.round.temperature = ROUND.target;
-  assert.equal(t.inside.round.boost(), false);
-});
-
 test('a rematch starts without a stairwell', () => {
   const t = setup();
   climbTo(t, 2);
@@ -273,27 +238,37 @@ test('a rematch starts without a stairwell', () => {
   (t.room as unknown as { phase: string }).phase = 'lost';
   assert.equal(t.room.navigate('replay').ok, true);
   const state = t.room.snapshot();
-  assert.deepEqual([state.stairs, state.extra, state.closed.length], [undefined, undefined, 0]);
+  assert.deepEqual([state.stairs, state.closed.length], [undefined, 0]);
 });
 
-test('review: a bag dropped on a floor waits at home, only the floor\'s own item falls there', () => {
+test('review: a bag dropped on a floor waits at home, none of it there', () => {
   const t = setup();
-  climbTo(t, 1);
-  const own = FLOORS[0].item!;
-  t.session('rada').items = ['scandura', own, 'cuie'];
+  climbTo(t, 2);
+  t.session('rada').items = ['zara', 'ulei', 'cheie'];
   t.room.disconnect('p1');
   const loose = t.inside.items.things.filter((x) => !x.in).map((x) => x.kind);
-  assert.ok(loose.includes(own) && !loose.includes('scandura'), loose.join());
+  assert.deepEqual(loose, []);
   climbOn(t, HOME);
-  const home = t.inside.items.things.filter((x) => ['scandura', 'cuie'].includes(x.kind) && !x.in && !onStairs(x));
-  assert.ok(home.length >= 2, 'both parts are in the flat');
+  const home = t.inside.items.things.filter((x) => ['zara', 'cheie'].includes(x.kind) && !x.in && x.y < .1 && !onStairs(x));
+  assert.ok(home.length >= 2, 'both are in the flat');
   assert.ok(home.every((x) => !blocked(x, t.inside.closed)));
+});
+
+test('M-110: back home, a wrench nobody found is not there to be found any more; one in a bag stays', () => {
+  const t = setup();
+  const lying = () => t.inside.items.things.filter((x) => x.kind === 'cheie').length;
+  assert.equal(lying(), 1);
+  t.session('alex').items = ['cheie'];
+  climbTo(t, HOME);
+  assert.equal(lying(), 0);
+  assert.deepEqual(t.session('alex').items, ['cheie']);
+  assert.ok(t.inside.items.things.length > 5, 'the rest is');
 });
 
 test('review: at home the shut door leaves nothing on the landing, and Sebi does not walk out through it', () => {
   const t = setup();
   climbTo(t, HOME);
-  t.inside.items.put('scandura', { x: 9, z: 12 }, 0, false);
+  t.inside.items.put('zara', { x: 9, z: 12 }, 0, false);
   const sebi = t.inside.sebi as unknown as { state: string; pose: Point & { yaw: number }; path: Point[] };
   Object.assign(sebi, { state: 'Distracted', pose: { ...landmarks.patrol.kitchen, yaw: 0 }, path: route(landmarks.patrol.kitchen, { x: 9, z: 12 }) });
   assert.ok(onStairs(sebi.path.at(-1)!));
@@ -317,14 +292,14 @@ test('review: who opened a radiator at home is not mixed up with the floors', ()
   assert.equal(by.get('living'), 'alex');
 });
 
-test('review: on a floor no build spot is offered, and only home has a hook for the thermostat', () => {
+test('review: on a floor the wrench goes on nothing, and only home has a hook for the thermostat', () => {
   const at = { x: landmarks.thermostat.x, z: landmarks.thermostat.z };
-  const items = { open: [], things: [], builds: [{ id: 'jam' as const, n: 0, total: 3 }], tv: { living: false } };
-  const kinds = (floor: number) => allTargets(at, -Math.PI / 2, { act: 3, items, selected: 'banda', carrying: 'thermostat',
+  const items = { open: [], things: [], tv: { living: false } };
+  const kinds = (floor: number) => allTargets(at, -Math.PI / 2, { act: 3, items, selected: 'cheie', carrying: 'thermostat',
     red: { thermostat: 'carried', found: [] } as never, stairs: { floor, gate: false } as never }).map((x) => x.kind);
   assert.ok(!kinds(1).includes('place'));
   assert.ok(!kinds(TOP).includes('hang'));
-  assert.ok(kinds(HOME).includes('hang') && kinds(HOME).includes('place'));
+  assert.ok(kinds(HOME).includes('hang'));
 });
 
 test('review: the red-room inset and TALK stay off where they mean nothing', () => {

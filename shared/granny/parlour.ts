@@ -10,9 +10,9 @@ import type { Player, Snapshot } from '../protocol.ts';
 import { GRANNY_FILMS, GRANNY_TIMES as T, HZ } from '../constants.ts';
 import { FILM, hersOf, momentsOf, ss, type Moment } from './attack.ts';
 import { createGrapple, type Them } from './grapple.ts';
-import { candle, running, SWAP, filmAt, lampLevel, pose, possessed, tickClock, torchLevel, type Adverts, type Clip } from './act.ts';
+import { candle, glancing, keyAt, laughing, running, SWAP, BLACK, heldFor, filmAt, lampLevel, pose, possessed, tickClock, torchLevel, type Adverts, type Clip } from './act.ts';
 import { glassFish, shine } from './fish.ts';
-import { armchair, radio, runner, SET_SCREEN, stand, television } from './furniture.ts';
+import { aerial, armchair, key, radio, runner, SET_SCREEN, stand, television, wool } from './furniture.ts';
 import { GRANNY_LAMP, grannyLight, litBy } from './light.ts';
 import { DOORSTEP, loudAt } from './door.ts';
 import type { Granny } from './model.ts';
@@ -62,6 +62,60 @@ export function createParlour(phone: boolean, picture: (id: PictureId) => THREE.
   set.position.set(S.x, 0, S.z);
   set.rotation.y = S.yaw;
   group.add(set);
+
+  // ── M-119: the aerial, and the key on its string from her lap to the cabinet's lock ─────────────────────────────
+  const rods = new THREE.Mesh(geo(aerial()), wood), foot = new THREE.Vector3(.235, top + .449, -.03);
+  rods.position.copy(foot);
+  set.add(rods);
+  const { lap, arm, lock } = GRANNY.string, SAG = .3;
+  const { curve, thread: line } = wool([[lap.x, lap.y, lap.z], [(lap.x + arm.x) / 2, .662, (lap.z + arm.z) / 2], [arm.x, arm.y + .012, arm.z], [arm.x - .04, .5, arm.z + .12],
+    [(arm.x + lock.x) / 2 - .02, SAG, (arm.z + lock.z) / 2], [lock.x, SAG + .02, lock.z - .16], [lock.x, lock.y, lock.z]], .0045, 60);
+  const yarn = new THREE.Mesh(geo(line), wood), brass = new THREE.Mesh(geo(key()), wood), along = new THREE.Vector3(), tangent = new THREE.Vector3(), AHEAD = new THREE.Vector3(1, 0, 0);
+  group.add(yarn, brass);
+  const threads = line.index!.count;
+  /** Where on the string the arm of her chair is. */
+  const ON_ARM = .3;
+  function string(p: Adverts, s: number) {
+    // Up on her feet she has it with her: what is left hangs over the arm of the chair.
+    const out = p.key.out !== undefined, gone = !out && p.granny.act !== 'sit', at = gone ? ON_ARM : Math.min(1, keyAt(p, s)), first = Math.floor(at * 60) * 30;
+    line.setDrawRange(first, threads - first);
+    yarn.visible = first < threads;
+    brass.visible = !gone;
+    curve.getPointAt(at, along); curve.getTangentAt(at, tangent);
+    // In the lock it points into the cabinet.
+    if (at >= 1) tangent.set(0, 0, 1);
+    brass.position.copy(along);
+    brass.quaternion.setFromUnitVectors(AHEAD, tangent);
+  }
+  const snowy = (() => {
+    const w = 160, h = 120, data = new Uint8Array(w * h * 4);
+    let seed = 7;
+    const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    for (let y = 0; y < h; y++) { const band = .75 + .25 * Math.sin(y * .21) * Math.sin(y * .083 + 2); for (let x = 0; x < w; x++) { const v = 215 * random() ** 1.6 * band; data.set([v * .93, v * .97, v, 255], (y * w + x) * 4); } }
+    const map = new THREE.DataTexture(data, w, h);
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.wrapS = map.wrapT = THREE.RepeatWrapping;
+    map.magFilter = THREE.LinearFilter;
+    map.needsUpdate = true;
+    return map;
+  })();
+  const snow = new THREE.MeshBasicMaterial({ map: snowy, transparent: true, depthWrite: false, toneMapped: false, fog: false });
+  const flurry = new THREE.Mesh(geo(new THREE.PlaneGeometry(.43, .3225)), snow);
+  flurry.position.set(SET_SCREEN.x, top + SET_SCREEN.y, SET_SCREEN.z + .0015);
+  set.add(flurry);
+  materials.push(snow);
+  /** Her shoulders and her head on top of the clip, and back before the next one is laid. */
+  const nudged: { bone: THREE.Object3D; q: THREE.Quaternion }[] = [], step = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), ACROSS = new THREE.Vector3(1, 0, 0), FRONT = new THREE.Vector3(0, 0, 1), axis = new THREE.Vector3(), whole = new THREE.Quaternion();
+  const unlean = () => { for (const { bone, q } of nudged.splice(0)) bone.quaternion.copy(q); };
+  /** `by` radians round an axis of hers (her own up, or across), not the bone's. */
+  function lean(name: string, about: THREE.Vector3, by: number) {
+    const bone = granny?.bones[name];
+    if (!bone?.parent || !by) return;
+    if (!nudged.some((it) => it.bone === bone)) nudged.push({ bone, q: bone.quaternion.clone() });
+    axis.copy(about).applyQuaternion(granny!.root.getWorldQuaternion(whole)).applyQuaternion(bone.parent.getWorldQuaternion(whole).invert());
+    bone.quaternion.premultiply(step.setFromAxisAngle(axis.normalize(), by));
+    bone.updateWorldMatrix(false, true);
+  }
 
   // ── The films ──────────────────────────────────────────────────────────────────────────────────────────────────
   const blank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
@@ -149,7 +203,7 @@ export function createParlour(phone: boolean, picture: (id: PictureId) => THREE.
   // ── Herself ────────────────────────────────────────────────────────────────────────────────────────────────────
   let granny: Granny | undefined, p: Adverts | undefined, lamp: number | undefined, torch = 1;
   const clock = tickClock(), at = { x: 0, z: 0, yaw: 0, set: false };
-  let now: { clip: Clip; time: number; seat: number } | undefined, from: typeof now, changed = 0, last = 0, wasDark = false;
+  let now: { clip: Clip; time: number; seat: number } | undefined, lurked: string | undefined, from: typeof now, changed = 0, last = 0, wasDark = false;
   const spot = new THREE.Vector3(), glass = new THREE.Vector3(GRANNY.set.x + .3 * Math.sin(GRANNY.set.yaw), top + .25, GRANNY.set.z + .3 * Math.cos(GRANNY.set.yaw));
   function lamps(to: typeof light, on: number, tv: number, flame: number) {
     to.at[0].copy(LAMP); to.at[1].copy(glass); to.at[2].copy(spot);
@@ -203,7 +257,7 @@ export function createParlour(phone: boolean, picture: (id: PictureId) => THREE.
     warm.position.set(spot.x, .014, spot.z);
   }
 
-  let porch: THREE.Object3D | undefined;
+  let porch: THREE.Object3D | undefined, burning = 0;
   /** M-096: in the front door, on her feet, in the landing's light. */
   function visiting(state: Snapshot, s: number) {
     if (!granny || !porch) return;
@@ -229,7 +283,8 @@ export function createParlour(phone: boolean, picture: (id: PictureId) => THREE.
     torch = 1;
     const ms = roundNow(), dt = Math.min(.1, (ms - last) / 1000);
     last = ms;
-    if (!p) visiting(state, clock(state.tick, ms));
+    unlean();
+    if (!p) { granny?.mood('neutral'); visiting(state, clock(state.tick, ms)); }
     else if (granny && granny.root.parent !== group) { group.add(granny.root); granny.root.visible = true; }
     if (!p) { drive(undefined, 0); now = from = undefined; at.set = false; moment = slammed = undefined; all = []; granny?.grind(); return; }
     const s = clock(state.tick, ms), t = Math.max(0, s - p.since / HZ), g = p.granny, dark = possessed(p, t), on = lampLevel(p, t, state.calm);
@@ -239,8 +294,21 @@ export function createParlour(phone: boolean, picture: (id: PictureId) => THREE.
     // The films' own brightness, seen on her and on the floor: it moves a little, never in jumps.
     const tv = on * (.86 + .14 * Math.sin(s * 2.3) * Math.sin(s * 1.1 + 1)), 
       // The candle catches as the dark ends: what it lights first is already the other one.
-      flame = dark && !(p.tv === 'warn' && t < SWAP + .08) ? candle(s) : 0;
+      flame = burning = dark && !(p.tv === 'warn' && t < SWAP + .08) && !(p.tv === 'off' && (g.act === 'lurk' || g.act === 'sit' || (heldFor(p, t) ?? 1) < BLACK)) ? candle(s) : 0;
     film.color.setScalar(level.screen * Math.min(1, on * 1.1));
+    // M-119: snow over it, more and more; it jumps some twenty times a second (slowly for who asked for a calm picture).
+    const poor = p.tv === 'show' ? 1 - p.signal : 0, jump = Math.floor(s * (state.calm ? 5 : 22));
+    flurry.visible = poor > .02;
+    snow.opacity = Math.min(.97, poor ** .75);
+    snow.color.setScalar(level.screen * Math.min(1, on * 1.1) * .8);
+    snowy.offset.set(jump * .377 % 1, jump * .613 % 1);
+    const turned = p.aerial.angle * 1.1, back = 1 - Math.exp(-dt * 16);
+    rods.rotation.y += (turned - rods.rotation.y) * back;
+    string(p, s);
+    // In the dark she is somewhere else: nobody sees her on the way.
+    const place = g.act === 'lurk' ? 'dark' : g.act === 'hold' && g.each ? 'throat:' + g.grip?.who : undefined;
+    if (place && place !== lurked) at.set = false;
+    lurked = place;
     if (!at.set) Object.assign(at, { x: g.x, z: g.z, yaw: g.yaw, set: true });
     all = dark ? momentsOf(p, s) : [];
     moment = dark ? hersOf(p, s) : undefined;
@@ -271,14 +339,29 @@ export function createParlour(phone: boolean, picture: (id: PictureId) => THREE.
       }
       granny.pose(clips,
         GRANNY.reach * (from ? from.seat + (next.seat - from.seat) * w : next.seat));
+      const laugh = laughing(p, s), glance = glancing(p, s);
+      if (laugh) {
+        // Five times a second, not quite evenly: seen from the door with the sound off.
+        const beat = Math.abs(Math.sin(s * 15.5 + .8 * Math.sin(s * 3.1)));
+        lean('Chest', ACROSS, laugh * (.03 + .05 * beat));
+        for (const side of ['LeftShoulder', 'RightShoulder']) lean(side, FRONT, laugh * beat * (side === 'LeftShoulder' ? .13 : -.13));
+        lean('Head', ACROSS, -laugh * (.1 + .05 * beat));
+        granny.talk(laugh * (.25 + .7 * beat));
+      } else {
+        granny.talk(0);
+        // A poor picture: she cranes to see it.
+        if (poor > .3 && g.act === 'sit') { const cross = (poor - .3) / .7; lean('Chest', ACROSS, .07 * cross); lean('Head', FRONT, .16 * cross * Math.sin(s * 1.7)); lean('Head', UP, .12 * cross * Math.sin(s * .9 + 1)); }
+      }
+      if (glance) { lean('Chest', UP, glance * .18); lean('Neck', UP, glance * .35); lean('Head', UP, glance * .47); }
+      granny.mood(laugh ? 'happy' : glance ? 'suspicious' : poor > .3 ? 'angry' : 'amused');
       granny.face(dark, flame, s);
       granny.flame(spot);
-      lamps(granny.light, p.tv === 'adverts' ? 0 : on, tv, flame);
+      lamps(granny.light, p.tv === 'adverts' || p.tv === 'off' ? 0 : on, tv, flame);
     } else spot.set(GRANNY.x, 1, GRANNY.z);
-    lamps(light, p.tv === 'adverts' ? 0 : on, tv, granny ? flame : 0);
+    lamps(light, p.tv === 'adverts' || p.tv === 'off' ? 0 : on, tv, granny ? flame : 0);
     // The glass: the lamp's light, a little of her candle's, next to nothing in the dark.
     const near = .5 * flame / (1 + GRANNY_LAMP.fall * spot.distanceToSquared(glass));
-    for (const { color } of [clear, skin]) color.copy(WHITE).multiplyScalar(level.glass * (.05 + .95 * (p.tv === 'adverts' ? 0 : on))).add(warmth.copy(CANDLE).multiplyScalar(level.glass * near));
+    for (const { color } of [clear, skin]) color.copy(WHITE).multiplyScalar(level.glass * (.05 + .95 * (p.tv === 'adverts' || p.tv === 'off' ? 0 : on))).add(warmth.copy(CANDLE).multiplyScalar(level.glass * near));
     (cold.material as THREE.MeshBasicMaterial).color.setRGB(BLUE.x, BLUE.y, BLUE.z).multiplyScalar(level.glow * tv * (p.tv === 'adverts' ? 1 : .35));
     warm.visible = dark && !!granny;
     warm.position.set(spot.x, .014, spot.z);
@@ -292,10 +375,16 @@ export function createParlour(phone: boolean, picture: (id: PictureId) => THREE.
     granny = undefined;
     if (reels) for (const { video, texture } of Object.values(reels)) { video.pause(); video.removeAttribute('src'); video.load(); texture.dispose(); }
     shelf?.remove();
-    for (const it of [...geometries, ...materials, film, blank, soft, ...shines]) it.dispose();
+    for (const it of [...geometries, ...materials, film, blank, soft, snowy, ...shines]) it.dispose();
   }
   return {
-    group, textures: [blank, soft, ...shines] as THREE.Texture[], update, seize, show, dispose,
+    /** M-119: what USE outlines: the aerial's foot, and the string where it can be reached. */
+    shapes: () => {
+      const { x, z, yaw } = GRANNY.set, of = aerial(true).translate(foot.x, foot.y, foot.z).rotateY(yaw).translate(x, 0, z);
+      const near = wool([...Array(9)].map((_, i) => { const v = curve.getPointAt(.12 + i * .055); return [v.x, v.y, v.z] as [number, number, number]; }), .011, 24).thread;
+      return [['aerial:' + GRANNY.aerial, of], ['string:' + GRANNY.string.id, near]] as [string, THREE.BufferGeometry][];
+    },
+    group, textures: [blank, soft, snowy, ...shines] as THREE.Texture[], update, seize, show, dispose,
     /** M-106: what the torch of whoever she has still gives. */
     dropped,
     /** M-106: every bone as its clip left it, before the next clips are laid. */
@@ -304,6 +393,8 @@ export function createParlour(phone: boolean, picture: (id: PictureId) => THREE.
     get lamp() { return lamp; },
     /** What is left of the torches near her, 0 to 1. */
     get torch() { return torch; },
+    /** M-119: her candle: where the flame is, and how high (0: it does not burn). */
+    candle: { at: spot, get level() { return burning; } },
     /** M-096: where she stands when she visits. */
     porch(landing: THREE.Object3D) { porch = landing; },
     /** Her model, once it has been drawn (world.ts useGranny). */

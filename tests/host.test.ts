@@ -1,9 +1,8 @@
 import { menuKey } from '../host/menu.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { feeds, roomOccupants, timer } from '../host/cameras.ts';
+import { feeds, roomOccupants } from '../host/cameras.ts';
 import { Room } from '../server/room.ts';
-import { HZ } from '../shared/constants.ts';
 import { furniture, roomAt, rooms, walls, type Point } from '../shared/level/apartment.ts';
 import { door, walkTo } from './places.ts';
 import type { Snapshot } from '../shared/protocol.ts';
@@ -95,27 +94,6 @@ test('a moving player switches feeds at the doorway and returns after reconnecti
   const resumed = room.snapshot();
   assert.deepEqual(roomOccupants(resumed, 'hall'), ['alex']);
   assert.equal(JSON.stringify(resumed).includes(joined.token), false);
-});
-
-test('the timer starts at fifteen minutes, counts in server seconds and clamps at zero', () => {
-  assert.equal(timer(0), '15:00');
-  assert.equal(timer(HZ - 1), '15:00');
-  assert.equal(timer(HZ), '14:59');
-  assert.equal(timer(60 * HZ), '14:00');
-  assert.equal(timer((15 * 60 - 1) * HZ), '00:01');
-  assert.equal(timer(15 * 60 * HZ), '00:00');
-  assert.equal(timer(16 * 60 * HZ), '00:00');
-
-  const room = new Room(code);
-  assert.equal(room.join('one', code).ok, true);
-  assert.equal(room.pick('one', 'alex').ok, true);
-  assert.equal(room.join('two', code).ok, true);
-  assert.equal(room.pick('two', 'rada').ok, true);
-  for (let tick = 0; tick < 3 * HZ; tick++) room.tick();
-  assert.equal(room.start().ok, true);
-  assert.equal(room.snapshot().tick, 0);
-  for (let tick = 0; tick < HZ; tick++) room.tick();
-  assert.equal(timer(room.snapshot().tick), '14:59');
 });
 
 test('keyboard menus wrap, activate and return without acting on unrelated keys', () => {

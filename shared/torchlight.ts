@@ -2,8 +2,8 @@
 // (the only clue what it is good for); once he ran from it, it dies for a while and only an outline of what is near is left.
 // Pure: shared/world.ts puts the two numbers into the shader.
 import type { Player, Snapshot } from './protocol.ts';
-import { doors, inRed, type Point } from './level/apartment.ts';
-import { distanceTo, throughWall } from './level/motion.ts';
+import { doors, fromRed, inRed, RED, rooms, type Point } from './level/apartment.ts';
+import { crosses, distanceTo, throughWall } from './level/motion.ts';
 
 export const TORCHLIGHT = {
   /** How much brighter it burns with him in view: within `range` metres and `angle` radians of where the phone looks. */
@@ -20,6 +20,30 @@ export function inView(from: Point & { yaw: number }, at: Point, closed: readonl
   const shut = doors.filter((door) => closed.includes(door.id));
   for (let d = .1; d < far; d += .1) if (shut.some((door) => distanceTo({ x: from.x + dx * d / far, z: from.z + dz * d / far }, door.box) < .02)) return false;
   return true;
+}
+
+/** M-110: from 16 °C on everybody has a torch in the hand: is this one's to be seen? */
+export const shines = (p: Pick<Player, 'hidden' | 'ghost' | 'blind' | 'connected'>) => !p.hidden && !p.ghost && !p.blind && p.connected;
+/** M-110: how far its beam goes: to the first wall or shut door ahead, whatever stands in the room; the part of the flat it
+ *  is in (x and z, from and to); and does it leave that through a door. */
+export function beamOf(at: Point & { yaw: number }, closed: readonly string[], most = 8): { reach: number; area: readonly [number, number, number, number]; leaves: boolean } {
+  if (inRed(at)) {
+    // Sebi's room again, with every door shut.
+    const { reach, area: [x, z, w, d] } = beamOf(fromRed(at), doors.map((door) => door.id), most);
+    return { reach, area: [x + RED.dx, z, w + RED.dx, d], leaves: false };
+  }
+  const shut = doors.filter((door) => closed.includes(door.id)), to = (d: number) => ({ x: at.x - Math.sin(at.yaw) * d, z: at.z - Math.cos(at.yaw) * d });
+  const cut = (d: number) => { const end = to(d); return throughWall(at, { ...end, w: 0, d: 0 }) || shut.some((door) => crosses(at, end, door.box)); };
+  let reach = most;
+  if (cut(most)) for (let lo = 0, i = 0; i < 9; i++) { const mid = (lo + reach) / 2; if (cut(mid)) reach = mid; else lo = mid; }
+  type Area = (typeof rooms)[number]['areas'][number];
+  const holds = (a: Area, p: Point) => p.x >= a.x && p.x <= a.x + a.w && p.z >= a.z && p.z <= a.z + a.d;
+  const end = to(reach), room = rooms.find((r) => r.areas.some((a) => holds(a, at)));
+  // The hall is of two pieces: the one it stands in, and any other of the same room that the beam goes into.
+  const own = room?.areas.filter((a) => holds(a, at) || [.25, .5, .75, .98].some((k) => holds(a, to(reach * k)))) ?? [];
+  const area = own.length ? [Math.min(...own.map((a) => a.x)) - .06, Math.min(...own.map((a) => a.z)) - .06, Math.max(...own.map((a) => a.x + a.w)) + .06, Math.max(...own.map((a) => a.z + a.d)) + .06] as const
+    : [-1e3, -1e3, 1e3, 1e3] as const;
+  return { reach, area, leaves: end.x < area[0] || end.z < area[1] || end.x > area[2] || end.z > area[3] };
 }
 
 export function createTorchlight() {
