@@ -171,7 +171,12 @@ test('a TV that goes away ends its pause; "Termină runda" opens the level scree
   assert.equal(states.at(-1)!.paused, true, 'the furniture editor is told apart');
 });
 
-test('the round’s clock stands still in a pause: nothing is late after it, the pictures go on, planned things keep their time', async () => {
+test('the round’s clock stands still in a pause: nothing is late after it, the pictures go on, planned things keep their time', (t) => {
+  // A clock of its own: on a busy machine a real wait takes longer than it says.
+  let now = performance.now();
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  t.mock.method(performance, 'now', () => now);
+  const wait = (ms: number) => { now += ms; t.mock.timers.tick(ms); };
   const lag = lateness();
   const state = (tick: number) => ({ tick, players: [] }) as unknown as Snapshot;
   const start = performance.now(), clock = timeline(state(100), start);
@@ -180,13 +185,13 @@ test('the round’s clock stands still in a pause: nothing is late after it, the
   roundTimeout(() => { ran++; }, 30);
   freeze(true, start);
   assert.equal(roundTime(start + 30_000), roundTime(start));
-  await new Promise((done) => setTimeout(done, 60));
+  wait(60);
   assert.equal(ran, 0, 'the timer waits');
   freeze(false, start + 60);
   assert.ok(lag(101) < 60, 'nothing is late');
   clock.push(state(101), start + 60 + 50);
   assert.equal(clock.sample(start + 60 + 100).tick, 100, 'no jump: still the usual 100 ms behind');
-  await new Promise((done) => setTimeout(done, 60));
+  wait(60);
   assert.equal(ran, 1);
 });
 
