@@ -25,7 +25,9 @@ Branch card/m-123 (logs/.wt/m-123), card/m-115a (a3b9275) joined. Not pushed, Pa
 - Part A: server/deaths.ts (who died, from where on), `mark()` and `again()` in server/room.ts, `lockup.used`, `LEVELS` by act, server/notebook.ts, the choice on the TV in shared/levels.ts. Tests: tests/m123-story.test.ts. Reviewed, findings fixed.
 - Bots: `scripts/sim-run.ts` returns after a loss from the first death; `MERCY=1`: later catches lock in instead of killing. Logs: logs/m123/p*-*mercy.log.
 - `Room.mercy` (true) stands in for the struggle of M-128: with it hardly anybody dies. M-128 takes it out.
-- Open: more time at home after 16 °C (asked the coordinator). The door of the ending is M-115b.
+- A minute at home after the power cut (9685575): `REDROOM.homeTicks`, `quietTicks`, `homeMost`; `quietTill` in server/sebi.ts. Tests: tests/m123-home.test.ts. Bots: logs/m123/home1.log, home2.log, home4.log. Not tied to M-112's and M-125's moments: whoever joins second does that.
+- Needs M-109b (b93b5e2) in main before it or with it: without it floor 1 sometimes never ends, and there is no clock any more to end the round.
+- Open: the check on real pages. The door of the ending is M-115b.
 
 # Run (2026-12-25): M-110 ten items, one job each; everybody's torch seen by everybody · DONE, joined into main
 Branch card/m-110 (logs/.wt/m-110), main aa11cad joined. Not pushed. Choices: docs/DECISIONS.md, M-110.
