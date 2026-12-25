@@ -1,0 +1,36 @@
+// M-112: what the house's own events sound like on a player's page: only the last one does. Bare hands and feet over the ceiling, from
+// where he is, fast. The eyes and the one at the door frame make no sound at all.
+import { HZ } from '../shared/constants.ts';
+import { along, HOUSE, run, WAY_LENGTH } from '../shared/level/house.ts';
+import type { Snapshot } from '../shared/protocol.ts';
+import { foley } from '../shared/sound.ts';
+
+/** dB as in M-116; metres between two touches. */
+const TOUCH = { db: -27, every: .62 };
+
+export function createHouseSound() {
+  let ran: number | undefined, waits: ReturnType<typeof setTimeout>[] = [];
+  const quiet = () => { for (const wait of waits) clearTimeout(wait); waits = []; };
+  return {
+    /** Every frame; `hears`: they do (no ghost, no film, connected). */
+    frame(state: Snapshot, hears: boolean) {
+      const it = state.house?.crawl;
+      if (!hears || state.phase !== 'playing' || state.paused) { if (waits.length) quiet(); return; }
+      if (it?.out === undefined || ran === it.since) return;
+      ran = it.since;
+      // Old news after a reconnect.
+      const age = (state.tick - it.out) / HZ;
+      if (age > 1) return;
+      let last = 0;
+      for (let s = .1; s < HOUSE.crawl.gone; s += 1 / 60) {
+        const m = run(s);
+        if (m - last < TOUCH.every) continue;
+        last = m;
+        const { x, z } = along(m);
+        if (s > age) waits.push(setTimeout(() => foley('bare', TOUCH.db, { x, z }, 1.25 + Math.random() * .2), (s - age) * 1000));
+        if (m >= WAY_LENGTH) break;
+      }
+    },
+    dispose: quiet,
+  };
+}

@@ -7,7 +7,8 @@ import { Arcade, RULES } from '../shared/arcade/game.ts';
 import { drawFingers, FINGERS } from '../shared/arcade/fingers.ts';
 import { ground, heaters } from '../shared/arcade/flat.ts';
 import { Room } from '../server/room.ts';
-import { Scares } from '../server/scares.ts';
+import { APART, Moments } from '../server/moments.ts';
+import type { Scares } from '../server/scares.ts';
 import { castOf, wayOf } from '../shared/arcade/film.ts';
 import { HZ } from '../shared/constants.ts';
 import type { Intent } from '../shared/protocol.ts';
@@ -96,18 +97,15 @@ test('the fingers are off the picture in well under a second', () => {
   assert.ok(FINGERS.end < .8);
 });
 
-test('a minute after anything else that happened to them, whatever it was', () => {
-  const scares = new Scares();
-  assert.equal(scares.lastMoment, -Infinity);
-  scares.record('mirror', 100, 'alex');
-  assert.equal(scares.lastMoment, 100);
-  scares.moment(400);
-  assert.equal(scares.lastMoment, 400);
-  assert.equal(until(new Haunted(), () => around({ sitter: 'alex', last: scares.lastMoment }), 5000), 400 + HAUNTED.apartTicks);
+test('a minute after anything else that happened to them, and not right after a chase', () => {
+  const moments = new Moments();
+  moments.note(400, 'house');
+  assert.equal(until(new Haunted(), (now) => around({ sitter: 'alex', apart: moments.free(now) }), 5000), 400 + APART);
+  assert.equal(until(new Haunted(), (now) => around({ sitter: 'alex', hunted: now <= 400 }), 5000), 400 + HAUNTED.breathTicks);
 });
 
 type Inside = { sessions: Map<string, { character: string; pose: Intent; seat?: { id: string; pc?: boolean } }>; closed: string[]; round: { act: number; elapsed: number; extra: number; temperature: number };
-  sebi: { pose: Intent }; haunted: Haunted; scares: Scares; stage(): { calm: boolean } };
+  sebi: { pose: Intent }; haunted: Haunted; scares: Scares; moments: Moments; stage(): { calm: boolean } };
 function atThePc() {
   const room = new Room('HAUN'), inside = room as unknown as Inside;
   room.join('p0', 'HAUN'); room.pick('p0', 'rada');
@@ -147,7 +145,7 @@ test('in a round: while it is on nothing moves and the clock gets the time back;
   assert.deepEqual([inside.sebi.pose.x, inside.sebi.pose.z], [him.x, him.z]);
   assert.deepEqual([room.snapshot().players[1].x, room.snapshot().players[1].z], [at.x, at.z]);
   assert.deepEqual(room.snapshot().smashed, ['marica']);
-  assert.ok(inside.scares.lastMoment >= elapsed + HAUNTED.showTicks - 1, 'the next moment counts from its end');
+  assert.ok(!inside.moments.free(elapsed + HAUNTED.showTicks + APART - 2), 'the next moment counts from its end');
   assert.ok(HAUNTED.showTicks > 9 * HZ);
 });
 

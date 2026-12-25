@@ -1,11 +1,16 @@
-# Run (2026-12-25): M-125 Marică's PC, a retro game and one scare · TRIAL DONE, waits for Xer
-Branch card/m-125 (logs/.wt/m-125), base main 922a0ae. Not pushed, not joined. Nothing in the game uses it yet. Choices: docs/DECISIONS.md, M-125.
-- Built: shared/arcade (flat.ts map and ways, sprites.ts, game.ts rules, draw.ts picture, scare.ts the moment as a pure picture of its time). Trial page and clip: tools/arcade (`look.mjs OUT`, then `film.mjs OUT`), output logs/m125/t2.
-- Also built, on its own: its sound (shared/arcade/sound.ts, files by tools/arcade/sounds.sh), when the scare comes (server/haunted.ts), tests/m125-arcade.test.ts. No reviewer yet: with the wiring.
-- New ending (Xer, 14:47): the turn from the broken PC, filmed in the real game: `logs/m125/run.sh NAME turn 500 31000`, joined on by `node tools/arcade/join.mjs OUT CLIP FRAMES`. Fingers only, no shape (Xer): `drawFingers` over the victim's own page as they turn round.
-- The taste before 16 °C (Xer, 15:05; ok on its clip at 15:18, no scream there): HINT and `drawHint` in scare.ts, `Haunted.won()`; its clip: `HINT=1 logs/m125/run.sh NAME turn 500 31000`, then look.mjs and `hint.mjs OUT FRAMES`.
-- WAITS for the coordinator's turn (M-110 is in main; M-115a first). Then: into client/pc.ts, shared/pc.ts and server/pc.ts instead of the tips (M-110 changes those), on every page full screen with M-115a's moment (shared/moment.ts); state in the Room.
+# Run (2026-12-25): M-125 Marică's PC, a retro game and one scare · BUILT AND CHECKED, waits for the coordinator's turn
+Branch card/m-125 (logs/.wt/m-125), main 4fda60e and card/m-112 d31a14f joined (M-112 goes into main first). Not pushed. Choices: docs/DECISIONS.md, M-125.
+- The little game: shared/arcade (`game.ts` rules, `draw.ts`, `sound.ts`), on the player's page in client/pc.ts, on the monitor in the room in shared/pc.ts. The three tips and server/pc.ts are gone.
+- When: server/haunted.ts, `haunting()` in server/room.ts; a minute apart by `room.moments`. In the snapshot: `haunted`, `smashed`.
+- On every page: shared/arcade/film.ts (the full page, and `createFingers`), used by client/play.ts and host/main.ts.
+- Tests: tests/m125-arcade.test.ts. Real pages: `logs/m125/run.sh NAME wired 420 31000` from the main folder. Bots: scripts/sim-run.ts prints how often it came.
+- NEXT: join main when it is this card's turn (M-119, M-112, M-115a before it), tsc, check. The clips' tools: tools/arcade.
 
+# Run (2026-12-25): M-112 the house's own events · IN PROGRESS, waits for Xer's word on the clip
+Branch card/m-112 (logs/.wt/m-112), main 4fda60e joined. Not pushed. No merge before M-115a, M-119, M-110 and M-123's first part, and only on the coordinator's turn. Choices: docs/DECISIONS.md, M-112. Moments: vault Codex/Notes/M-112 - The house's own events 2026-12-25.
+- DONE: the shape at the frame, the eyes, Sebi on the ceiling (server/house.ts, shared/level/house.ts, shared/house.ts, shared/sebi/haunter.ts, client/house.ts, tests/m112-house.test.ts), a minute between moments (server/moments.ts), the first knock at 10 °C.
+- NEXT: kitchen drawers, eyes in every doorway in act 5, a second shape in act 2, then scares.ts and shades.ts at fixed moments. The TV's full page: M-115a's shared/moment.ts, once it is in main.
+- Real pages: `EJECTS=1 TAP=1 logs/m112/slot.sh clip3.ts 900`, then `logs/m112/cut3.sh` (without EJECTS=1 the house does not tick).
 # Run (2026-12-25): M-105b cockroaches over the player's own face, a rat's head in the corner · DONE, joined into main
 Branch card/m-105b (logs/.wt/m-105), main 2f840a4 joined. Not pushed. When: client/crawl.ts (`CRAWL`), pictures: shared/crawlers.ts, sounds `faceRoach`, `faceRat`. Choices: docs/DECISIONS.md, M-105b.
 - Real pages: `ONLY=crawl logs/m105/run.sh NAME look 580`; frame times: `WHAT=perf CARVE=1`.

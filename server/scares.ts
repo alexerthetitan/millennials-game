@@ -127,12 +127,6 @@ export class Scares {
     this.gapTicks = Math.round(lo + this.random() ** 2 * (hi - lo));
   }
 
-  /** M-125: the one place that knows when anything last happened to them: the flip, a stare, a catch, a scare, or a moment of
-   *  another kind (a silhouette, an event of the house), which tells it here with every tick it is on. It moves no scare's gap. */
-  moment(now: number) { this.other = now; }
-  private other = -Infinity;
-  get lastMoment() { return Math.max(this.other, this.clock.at(-1)?.tick ?? -Infinity); }
-
   /** The 30 to 45 s after a real scare. */
   resting(now: number) { return now < this.restUntil; }
   /** Something is on, or was a moment ago: nothing else of the director's (a change of the flat, a silhouette). */

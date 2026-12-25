@@ -1194,6 +1194,25 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - **A taste before 16 °C (Xer)**: whoever warms the little flat to 16° while the real one is colder sees the glass go .9 s into their win, and in the ordinary room the fingers on their picture. Once a round, only that player, no scream: that is kept for the scare. The PC cannot be played after it; the scare still comes, on the cracked screen coming on by itself.
 - **The game's sounds are Soundspack previews**: private play only, like the others.
 
+### M-125, in the game
+- **The server knows only who sits at the PC and that the game was won.** The game runs on the player's own page; the monitor in the room shows a game like it, not that very one.
+- **With scares switched off** the little game is just a game: nothing cracks, nothing comes.
+- **Who is in the red room does not hold the scare back**: the way to the thermostat takes most of the time between 16 °C and the climb. They see it too, but it never stands behind them, and the picture leaves them out.
+- **A minute after anything else** (`room.moments`; the flip counts), 15 s after a chase, not during a vote, not with the thermostat in somebody's hands. Bots, 14 rounds each: it came in 10 (2 players), 10 (3), 6 (4). They go straight to the red room; at 45 s it was 11, 13, 13 (measured before M-112 was joined).
+- **It takes none of the round's three scares**; the gap and the rest after it hold as after any.
+- **They do not turn round:** the fingers come after 15 s anyway; hidden or hunted for 25 s, not at all.
+- **A push of the stick that still lasts when the PC goes off** does not get them up.
+- **The round's clock gets the 10.4 s back**; what is timed by itself (a sweater, Sebi's next step) runs on, as in M-095.
+- **Rada's scream** is her own file (scream-her); nobody has listened to either in the game.
+
+## M-112: the house's own events (2026-12-25)
+- Each event comes once a round at a fixed story moment, the same on every page (Xer, 16:25: a story, played once), instead of the plan's one every 40-70 s. Its state is in the round (`House`, server/house.ts) and in `Snapshot.house`.
+- Changed on Xer's word (17:16): the eyes are small, at a man's height, still, far back in the dark room; they shut after 3.4 s of being looked at or when somebody comes within 4.2 m. No running feet any more.
+- **The shape at the frame** (act 2, from 13 °C, Sebi elsewhere): half a head, a shoulder and a hand, near black, in the lit living room. It takes the place of the planned shadow across a doorway.
+- **Sebi on the ceiling** (after 16 °C, the next time he is out after the eyes): hangs by the living room's far wall, looks at whoever looks; .8 s in somebody's picture and he runs over the ceiling, under the lintel and over their heads into the hall. He harms nobody. His limbs are posed in code (shared/sebi/haunter.ts), no motion file was needed.
+- Each comes only where nobody is looking and nobody is in the room; one that nobody saw comes again.
+- **A minute between two moments** (Xer, 17:21): server/moments.ts, in the room, new every round. `free(now)` before one starts, `note(now, by)` when it was seen. The scares and the silhouettes also wait a minute after one of the house's own.
+- M-118's first knock moves from 7 to 10 °C, as notebook page 2 tells it (the coordinator's pick). The knocks along the radiators planned for 10 °C are dropped: they would repeat it.
 ## M-105b (2026-12-25): cockroaches over the player's own face, a rat's head in the corner
 - **Each once, at a fixed moment of floor 3, for every player** (Xer: the game is a story that is played once). Nothing at random but the side and the paths.
 - **The cockroaches** (three) run over whoever drove them off a digit, 1.7 s after it is bare, so the digit is seen burning in first. Whoever drove off none gets them when the padlock opens.
