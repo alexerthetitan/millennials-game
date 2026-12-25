@@ -1,6 +1,6 @@
-# Run (2026-12-25): M-113 darker horror for players · IN RUN
+# Run (2026-12-25): M-113 darker horror for players · DONE, not joined into main
 Branch card/m-113 (logs/.wt/m-113), base 5a94d52. Not pushed, not joined into main: the coordinator says when. Card: vault Handoff/Task 113. Choices: docs/DECISIONS.md, M-113.
-- B, Xer's pick: `EYES_NIGHT` in shared/level/look.ts. Test: tests/m113-dark.test.ts. DONE.
+- B, Xer's pick: `EYES_NIGHT` in shared/level/look.ts. Test: tests/m113-dark.test.ts. Reviewed, findings fixed.
 - Trial apart, branch card/m-113-sebi: the torch lights Sebi. Xer has not decided.
 - Pictures: main folder, `logs/m113/run.sh NAME look SECONDS`, `ONLY=` spots, `SET='name:{"room":.5}|…'` tries numbers live.
 

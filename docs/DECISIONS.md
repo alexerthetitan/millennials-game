@@ -7,6 +7,8 @@
 - Xer picked B, the middle of three steps. The numbers are `EYES_NIGHT` in shared/level/look.ts, one for each light that is there without the torch.
 - Only players' pages: the TV keeps what Xer picked in M-078, and a ghost, who has no torch, sees as before.
 - A room whose lamps are on (the fuse) keeps its light.
+- The reflections are taken without it (`setTaking`), or the TV and the ghosts would get darker metal and doors too.
+- `metal`: taps, sinks and frames on phones have no bake and shone grey in the dark; laptops had them dark already.
 - `people` stays at .7: the torch hardly lights Sebi, so with less he went darker inside the beam too.
 
 ## M-035 (2026-12-22): menus, tutorial, glass HUD
