@@ -1,3 +1,4 @@
+import { livesGone } from '../shared/lives.ts';
 import { HOME, TOP } from '../shared/level/stairs.ts';
 import { darkRooms } from '../shared/level/plush.ts';
 import { COLORS, HZ, NOTEBOOK, REDROOM, ROUND, type Character } from '../shared/constants.ts';
@@ -43,10 +44,12 @@ export function createOverlay(canvas: HTMLCanvasElement) {
   };
   const dimmed = (hex: string) => `rgb(${dim([1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))).join(' ')})`;
   const shade = (hex: string) => night ? dimmed(hex) : hex;
-  /** Each face as a round picture on its colour, bright and dimmed, drawn once. */
-  const badges = new Map<string, HTMLCanvasElement>();
-  function badge(id: Character) {
-    const key = id + night, face = faces[id];
+  const greyed = ([r, g, b]: number[]) => Array(3).fill(Math.round((.213 * r + .715 * g + .072 * b) * .8 + 12));
+  /** Each face as a round picture on its colour, bright and dimmed, drawn once. M-104: `lost`, how much of it has gone grey, from
+   *  the top down, with no line between. */
+  const badges = new Map<string, HTMLCanvasElement>(), FADE = .08;
+  function badge(id: Character, lost = 0) {
+    const key = id + night + lost, face = faces[id];
     if (badges.has(key) || !face.complete || !face.naturalWidth) return badges.get(key);
     const size = 128;
     const art = document.createElement('canvas');
@@ -62,9 +65,13 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     c.fill();
     c.clip();
     c.drawImage(face, -.09 * size, -.03 * size, 1.18 * size, 1.18 * size);
-    if (night) {
+    if (night || lost) {
       const pixels = c.getImageData(0, 0, size, size);
-      for (let i = 0; i < pixels.data.length; i += 4) pixels.data.set(dim([...pixels.data.subarray(i, i + 3)]), i);
+      for (let i = 0; i < pixels.data.length; i += 4) {
+        const seen = [...pixels.data.subarray(i, i + 3)], now = night ? dim(seen) : seen, grey = greyed(now);
+        const k = lost && Math.min(1, Math.max(0, (lost - Math.floor(i / 4 / size) / size) / FADE + .5));
+        pixels.data.set(now.map((v, n) => Math.round(v + (grey[n] - v) * k)), i);
+      }
       c.putImageData(pixels, 0, 0);
     }
     badges.set(key, art);
@@ -82,7 +89,7 @@ export function createOverlay(canvas: HTMLCanvasElement) {
   let drunkSaid = '';
   // M-042: the last mistake in a floor's puzzle, on the feed it was made in.
   let slip: { text: string; room: string } | undefined;
-  function pill(x: number, y: number, w: number, h: number, color: string, radius = h / 2) {
+  function pill(x: number, y: number, w: number, h: number, color: string | CanvasGradient, radius = h / 2) {
     ctx.fillStyle = color;
     ctx.beginPath();
     ctx.roundRect(x, y, w, h, radius);
@@ -305,14 +312,21 @@ export function createOverlay(canvas: HTMLCanvasElement) {
   }
   /** M-041: their faces, each round on its player's colour, in one row bottom left: smaller from three on. No names.
    *  A hidden one is dimmed with a closed eye. Returns the height the row takes. */
-  function occupants(list: Character[], hiding: Set<Character>, away: Set<Character>, h: number) {
-    const size = list.length > 2 ? 37 : 55, y = h - 15 - size;
+  function occupants(list: Character[], hiding: Set<Character>, away: Set<Character>, h: number, lost: Map<Character, number>) {
+    // M-104: from 16 °C on they stay large, to be read from the sofa: how grey a face is says how many lives are gone.
+    const size = list.length > 2 && !night ? 37 : 55, y = h - 15 - size;
     list.forEach((id, i) => {
-      const x = 15 + i * (size + 7), hidden = hiding.has(id);
+      const x = 15 + i * (size + 7), hidden = hiding.has(id), part = lost.get(id) ?? 0;
       // A phone that dropped mid-round keeps its face, faded, until it is back.
       ctx.globalAlpha = away.has(id) ? .4 : hidden ? .72 : 1;
-      pill(x, y, size, size, shade(COLORS[id]));
-      const art = badge(id), rim = size * .07;
+      const own = shade(COLORS[id]), rgb = own.startsWith('#') ? [1, 3, 5].map((k) => parseInt(own.slice(k, k + 2), 16)) : own.match(/\d+/g)!.map(Number);
+      const grey = `rgb(${greyed(rgb).join(' ')})`, fill = ctx.createLinearGradient(0, y, 0, y + size), rim = size * .07;
+      const edge = part && (rim + part * (size - 2 * rim)) / size;
+      fill.addColorStop(0, part ? grey : own);
+      if (part) { fill.addColorStop(edge - FADE / 2, grey); fill.addColorStop(edge + FADE / 2, own); }
+      fill.addColorStop(1, own);
+      pill(x, y, size, size, fill);
+      const art = badge(id, part);
       if (art) ctx.drawImage(art, x + rim, y + rim, size - 2 * rim, size - 2 * rim);
       ctx.globalAlpha = 1;
       if (hidden) closedEye(x + size * .8, y + size * .8, size / 55);
@@ -447,7 +461,8 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     // M-056: the cameras of the rooms a plush animal goes from and to are gone for a moment: nobody sees it leave.
     const gone = darkRooms(state);
     opening = windowNews(state);
-    const key = [opening, gone.join(), canvas.width, !!slip, find?.tick, canvas.height, remaining, stamp, state.temperature, state.heating,
+    const faded = new Map(state.players.map((p) => [p.character, livesGone(p)]));
+    const key = [[...faded.values()].join(), opening, gone.join(), canvas.width, !!slip, find?.tick, canvas.height, remaining, stamp, state.temperature, state.heating,
       Math.floor(state.holdTicks / HZ), npc?.state, npc?.nextAlert, state.tick < flashUntil, npc?.cycle?.phase, npc?.cycle?.left,
       debug && npc?.seen.length, ...roster, [...hiding].join(), [...away].join(), state.windows.join(), npc?.left, state.knock && state.tick - state.knock.tick < 2 * HZ && state.knock.tick,
       speaking && said, state.act, state.red?.thermostat, state.red?.found.length, state.red?.inside,
@@ -513,11 +528,13 @@ export function createOverlay(canvas: HTMLCanvasElement) {
       pill(w - 116, rec - 7, 14, 14, night ? '#ff3b41' : '#ff574c');
       text(monitor.recording, w - 92, rec + 1, 18, night ? bone : '#ffffff');
       text(stamp, w - 21, h - 35, 23, night ? bone : '#ffffff', 'right', true);
-      const chips = occupants(roster[i], hiding, away, h);
-      radiator(w, !!state.heat?.open.includes(id), state.heating, !(state.act === 3 && id === RED.door));
+      const chips = occupants(roster[i], hiding, away, h, faded);
+      // M-104: another floor's radiators and windows mean nothing.
+      const ours = !state.stairs || state.stairs.floor === 0 || state.stairs.floor === HOME;
+      radiator(w, !!state.heat?.open.includes(id), state.heating, ours && !(state.act === 3 && id === RED.door));
       const stat = state.heat?.thermostat;
       const dial = !!stat && stat.room === id && !stat.carried && (stat.room === 'sebi' || stat.shown || !stat.on || !!stat.tape) && (!state.red || state.red.thermostat === 'hung');
-      if (state.windows.includes(id as 'kitchen') && (!state.stairs || state.stairs.floor === 0 || state.stairs.floor === HOME)) windowTag(w, dial ? 2 : 1);
+      if (ours && state.windows.includes(id as 'kitchen')) windowTag(w, dial ? 2 : 1);
       if (stat && dial) {
         thermostatTag(w, stat.on && !stat.tape, !!stat.tape, !!stat.shown && state.tick % 10 < 6);
       }

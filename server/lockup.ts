@@ -38,6 +38,12 @@ export class Lockup {
   /** Caught now, they become a ghost: not free yet, or locked in too often already. */
   doomed(who: Character) { return this.state(who) === 'out' || this.locks(who) >= LOCKUP.most; }
 
+  /** M-104: he can have them so many times, the last one included (doomed() above). Alone one is forgiven (`chance`: not yet). */
+  lives(who: Character, solo: boolean, chance: boolean) {
+    const spare = chance ? 1 : 0, left = Math.max(1, LOCKUP.most + 1 - this.locks(who)) + spare;
+    return { now: this.state(who) ? 1 + spare : left, left, of: LOCKUP.most + 1 + (solo ? 1 : 0) };
+  }
+
   /** He shuts the door on `inside`. `who` he brought (undefined: the same ones once more, the door as they left it). Whoever was
    *  still out is free: he has somebody else now. Returns them. */
   close(inside: readonly Character[], who: Character | undefined, now: number, limit: number) {
