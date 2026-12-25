@@ -1,8 +1,9 @@
 // M-112: the house's own events. The game is a story, played once (Xer, 2026-12-25): each event has its own moment, comes once a round,
 // and every page shows the same one. Nothing announces it, it changes nothing in the game, and it lives in the round's own state.
 // - `peek`, act 2 from 13 °C: somebody looks round the living room's door frame, with Sebi elsewhere in the flat.
-// - `eyes`, the first time Sebi has gone out after 16 °C: somebody stands far back in the dark living room.
-// - `crawl`, the next time he is out: he hangs in the corner of its ceiling, and is off over it into the hall once he is seen.
+// - `eyes`, after 16 °C, a minute after the flip, with Sebi out or in another room: somebody stands far back in the dark living room.
+// - `crawl`, the next time he is out, or back home from floor 23: he hangs in the corner of its ceiling, and is off over it into the hall
+//   once he is seen. At home it is enough that the real one is in no room near by.
 import { HZ } from '../shared/constants.ts';
 import { roomAt, type Point } from '../shared/level/apartment.ts';
 import { goneTicks, HOUSE, type HouseEvent, type HouseView } from '../shared/level/house.ts';
@@ -16,6 +17,8 @@ export interface HouseStage {
   flipTick?: number;
   /** At home, nobody hunted, and no scare or silhouette is on. */
   calm: boolean;
+  /** Back home from floor 23. */
+  home?: boolean;
   /** Sebi has left the flat. */
   out: boolean;
   sebi: Point;
@@ -37,8 +40,9 @@ export class House {
   private was = false;
   /** The outing the eyes were seen in. */
   private after = Infinity;
-  /** The tick the last one went, seen. */
+  /** The tick the last one went, seen; and the tick the eyes did. */
   went?: number;
+  eyes?: number;
 
   /** Something of its own is on: the scares and the silhouettes wait. */
   on(now: number) { return (Object.keys(this.events) as HouseEvent[]).some((id) => { const { out } = this.events[id]!; return out === undefined || now < out + goneTicks(id); }); }
@@ -53,9 +57,12 @@ export class House {
     return stage.eyes.filter((p) => !p.hidden).flatMap((p) => { const far = Math.hypot(p.x - at.x, p.z - at.z); return far <= at.far && clearLine(p, at, stage.closed) ? [{ far, off: offMiddle(p, at) }] : []; });
   }
   private moment(id: HouseEvent, stage: HouseStage) {
-    if (id === 'peek') return stage.act === 2 && stage.temperature >= PEEK_FROM && stage.calm && !stage.out && !['living', 'hall'].includes(roomAt(stage.sebi));
-    if (stage.act !== 3 || stage.flipTick === undefined || stage.now < stage.flipTick + FIRST || !stage.calm || !stage.out) return false;
-    return id === 'eyes' ? stage.dark.includes('living') : this.outing > this.after;
+    const elsewhere = stage.out || !['living', 'hall'].includes(roomAt(stage.sebi) ?? '');
+    if (!stage.calm || !elsewhere) return false;
+    if (id === 'peek') return stage.act === 2 && stage.temperature >= PEEK_FROM && !stage.out;
+    if (stage.act !== 3 || stage.flipTick === undefined || stage.now < stage.flipTick + FIRST) return false;
+    // In the last act they stand in every doorway as it is (`packAt`).
+    return id === 'eyes' ? !stage.home && stage.dark.includes('living') : !!stage.home || stage.out && this.outing > this.after;
   }
 
   tick(stage: HouseStage) {
@@ -68,8 +75,8 @@ export class House {
       if (!it) {
         if (this.on(now) || !this.moment(id, stage) || stage.eyes.some((p) => roomAt(p) === at.room)) continue;
         const looks = this.looks(id, stage);
-        // It is there when they come or turn, never popping up before their eyes. In the corner he waits for whoever comes in.
-        if (looks.some(({ off, far }) => off < 1 || far < at.near + .4) || id !== 'crawl' && !looks.length) continue;
+        // It is there when they come or turn, never popping up before their eyes. It waits for whoever comes.
+        if (looks.some(({ off, far }) => off < .85 || far < at.near + .4)) continue;
         this.events[id] = { since: now, seen: 0, looked: 0 };
         return;
       }
@@ -79,7 +86,7 @@ export class House {
       const over = !this.moment(id, stage), late = now - it.since > at.stay * HZ && best > 1;
       if (it.looked >= at.look * HZ || looks.some(({ far }) => far < at.near) || over || late) {
         // Nobody has seen it: it was never there, and comes again.
-        if (it.seen < GLIMPSE) delete this.events[id]; else { it.out = this.went = now; if (id === 'eyes') this.after = this.outing; }
+        if (it.seen < GLIMPSE) delete this.events[id]; else { it.out = this.went = now; if (id === 'eyes') { this.after = this.outing; this.eyes = now; } }
       }
       return;
     }

@@ -1,8 +1,9 @@
 // M-033 B: the black silhouette: Sebi's shape, all black, somewhere in the background while the real one is calm and far away. One
 // player's phone or one camera of the TV shows it, never both, and nothing says so. It is no scare: no sound, none of the round's
-// places, and the gap goes on; but it waits for the scare director's rest and build-ups, and some come shortly before a scare.
+// places, and the gap goes on; but it waits for the scare director's rest and build-ups.
+// M-112: twice a round, at the story's own moments: after the house's eyes, and once somebody has been through the red door.
 // It ends on the phone itself (client/shades.ts: looked at, come near, 6 s); a hunt ends it from here.
-import { SCARES, SHADES, type Character } from '../shared/constants.ts';
+import { HZ, SCARES, SHADES, type Character } from '../shared/constants.ts';
 import { roomAt, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { feeds, onCamera } from '../shared/level/cameras.ts';
 import { clearLine } from '../shared/level/plush.ts';
@@ -20,32 +21,22 @@ export function apart(sebi: Point, room: RoomId, at: Point) {
 
 export class Shades {
   /** This round's sightings. */
-  readonly seen: { spot: string; who?: Character; from: number; until: number; omen?: true }[] = [];
+  readonly seen: { spot: string; who?: Character; from: number; until: number }[] = [];
   /** Dev only (SCARE=shade/hall-west): this spot, again and again, whenever somebody could see it. */
   force?: string;
-  private readonly random: () => number;
-  /** The spots of the round before. */
-  private readonly old: readonly string[];
-  private quota = 0;
   private nextAt = 0;
-  private begun = false;
-  private wasReady = false;
-  private ended = -Infinity;
-  private wall?: boolean;
-  private tryUntil = 0;
+  private wall = false;
+  private tryUntil?: number;
   private now?: { n: number; spot: ShadeSpot; who?: Character; until: number };
   private n = 0;
   private out: { to?: Character; shade: Shade }[] = [];
 
-  constructor(before?: Shades, random: () => number = before?.random ?? Math.random) {
-    this.random = random;
-    this.old = before?.begun ? before.seen.map(({ spot }) => spot) : before?.old ?? [];
+  constructor(before?: Shades) {
     this.force = before?.force;
     this.n = before?.n ?? 0;
   }
   /** It is somewhere right now. */
   get on() { return !!this.now; }
-  private span([lo, hi]: readonly [number, number]) { return Math.round(lo + this.random() * (hi - lo)); }
   /** What there is to tell since the last call; no `to`: the TV. */
   take() { const list = this.out; this.out = []; return list; }
 
@@ -53,46 +44,32 @@ export class Shades {
   tick(stage: ScareStage, scares: Scares) {
     const { now } = stage;
     if (stage.act !== 3 || stage.flipTick === undefined) { this.end(now); return; }
-    if (!this.begun) {
-      this.begun = true;
-      this.quota = SHADES.round[0] + Math.floor(this.random() * (SHADES.round[1] - SHADES.round[0] + 1));
-      this.nextAt = this.force ? now : stage.flipTick + this.span(SHADES.gap);
-    }
-    const ready = scares.due(now);
-    // The next scare is due: one of these may go before it.
-    if (ready && !this.wasReady && !this.force && now >= this.ended + SHADES.gap[0] && now >= stage.flipTick + SHADES.gap[0] && this.random() < SHADES.omen) this.nextAt = Math.min(this.nextAt, now);
-    this.wasReady = ready;
     if (this.now) {
       const { spot, who } = this.now, phone = stage.phones.find((p) => p.who === who);
       if (!this.free(stage) || spot.within && !standsFree(spot, stage.closed) || (who ? !phone || !this.fitsPhone(phone, stage) : !this.fitsWall(spot, stage)) || !this.force && !apart(stage.sebi, spot.room, shadeAt(spot))) this.end(now);
-      else if (now >= this.now.until) this.end(now, scares);
+      else if (now >= this.now.until) this.end(now);
       return;
     }
-    if (now < this.nextAt || !this.force && this.seen.length >= this.quota || !this.free(stage) || scares.quiet(now) || now % SHADES.every) return;
+    const { story } = stage, due = story ? Number(story.eyes !== undefined) + Number(story.red) : 2;
+    if (now < this.nextAt || !this.force && (this.seen.length >= due || stage.spaced === false) || !this.free(stage) || scares.quiet(now) || now % SHADES.every) return;
     // For one screen at a time; if nobody is where they could see one, the other kind has its turn after a while.
-    if (this.wall === undefined || now >= this.tryUntil) { this.wall = this.random() < SHADES.wall; this.tryUntil = now + SHADES.patience; }
+    this.tryUntil ??= now + SHADES.patience;
+    if (now >= this.tryUntil) { this.wall = !this.wall; this.tryUntil = now + SHADES.patience; }
     const found = this.wall ? this.onWall(stage) : this.onPhone(stage);
     if (!found.length) return;
-    const weight = ({ spot }: typeof found[number]) => this.old.includes(spot.id) ? .5 : 1;
-    let at = this.random() * found.reduce((sum, one) => sum + weight(one), 0), i = 0;
-    while (i < found.length - 1 && (at -= weight(found[i])) >= 0) i++;
-    const { spot, who } = found[i], ticks = spot.to ? SHADES.slide : who ? SHADES.stay : this.span(SHADES.shown);
+    const { spot, who } = found[0], ticks = spot.to ? SHADES.slide : who ? SHADES.stay : SHADES.shown;
     this.now = { n: ++this.n, spot, who, until: now + ticks };
     this.seen.push({ spot: spot.id, ...(who ? { who } : {}), from: now, until: now + ticks });
     this.out.push({ to: who, shade: { n: this.n, spot: spot.id, ...(who ? {} : { ticks }) } });
-    this.wall = undefined;
+    this.wall = false; this.tryUntil = undefined;
   }
 
-  /** `scares`: it ran its time, so a scare may follow it. */
-  private end(now: number, scares?: Scares) {
+  private end(now: number) {
     if (!this.now) return;
     this.out.push({ to: this.now.who, shade: { n: this.now.n } });
-    const last = this.seen.at(-1)!;
-    last.until = now;
+    this.seen.at(-1)!.until = now;
     this.now = undefined;
-    this.ended = now;
-    this.nextAt = now + (this.force ? 60 : this.span(SHADES.gap));
-    if (scares?.due(now) && this.random() < SHADES.omen) { last.omen = true; scares.follow(now + this.span(SHADES.follow)); }
+    this.nextAt = now + 60 * (this.force ? 1 : HZ);
   }
 
   private free(stage: ScareStage) { return stage.calm && !stage.late && !stage.staring && !stage.check; }

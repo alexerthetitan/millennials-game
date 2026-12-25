@@ -6,7 +6,8 @@ import { WALL_HEIGHT, type Point, type RoomId } from './apartment.ts';
 
 export type HouseEvent = 'eyes' | 'peek' | 'crawl';
 export interface EventView { since: number; /** They saw it, or it is over: from this tick on it goes. */ out?: number }
-export type HouseView = Partial<Record<HouseEvent, EventView>>;
+/** `pack`: the last act, so many pairs of eyes still in the dark doorways. */
+export type HouseView = Partial<Record<HouseEvent, EventView>> & { pack?: number };
 
 /** Where each is, for "who sees it": `room`: nobody may be in there (`crawl`: they may, that is how he is found). `near`: this close it goes, whatever
  *  they look at. `look`: seconds near the middle of somebody's picture (`cone`, radians) until it goes. `far`: from further off nobody sees it.
@@ -25,6 +26,15 @@ export function eyesAt(t: number, gone?: number) {
   const at = t % EYES.every;
   return Math.min(1, Math.max(0, t) / 1.2, ...EYES.blinks.map((b) => Math.min(1, Math.abs(at - b) / EYES.shut)));
 }
+
+/** The last act: they stand in the dark doorways while the thermostat heats, and with every degree one pair goes out, the last of these
+ *  first. Whoever comes within `near` metres sees nothing there. */
+export const PACK: readonly (Point & { y: number })[] = [
+  { x: 5.95, z: 3.3, y: 1.6 }, { x: 8, z: 4.2, y: 1.66 }, { x: 8.85, z: 6.2, y: 1.58 }, { x: 4.85, z: 6.2, y: 1.7 }, { x: 4.85, z: 9.7, y: 1.62 }, { x: 5.97, z: 10.75, y: 1.64 }, { x: 8.3, z: 3.6, y: 1.5 },
+];
+export const PACK_NEAR = 2.2;
+/** How many are left at `temperature`: all of them until the last degrees, none at `goal`. */
+export const packAt = (temperature: number, goal: number) => Math.max(0, Math.min(PACK.length, Math.ceil(goal - temperature)));
 
 /** His way over the ceiling: out of the corner, under the lintel into the hall, round into Sebi's dark room. `y`: his middle. */
 const UP = WALL_HEIGHT - .22;

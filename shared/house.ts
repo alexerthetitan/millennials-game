@@ -2,8 +2,8 @@
 // TV's cameras. The eyes are one small picture of both, which turns to whoever looks at it; Sebi's other self is shared/sebi/haunter.ts.
 import * as THREE from 'three';
 import { HZ } from './constants.ts';
-import { WALL_HEIGHT } from './level/apartment.ts';
-import { along, EYES, eyesAt, HOUSE, run, type HouseEvent } from './level/house.ts';
+import { roomAt, WALL_HEIGHT } from './level/apartment.ts';
+import { along, EYES, eyesAt, HOUSE, PACK, PACK_NEAR, run, type HouseEvent } from './level/house.ts';
 import type { Snapshot } from './protocol.ts';
 import type { SebiActor } from './sebi/actor.ts';
 import { createHaunter, type Haunter } from './sebi/haunter.ts';
@@ -39,6 +39,13 @@ export function createHouse() {
   eyes.visible = false;
   eyes.position.set(HOUSE.eyes.x, EYES.height, HOUSE.eyes.z);
   group.add(eyes);
+  const pack = PACK.map(({ x, y, z }) => {
+    const one = new THREE.Sprite(material.clone());
+    one.position.set(x, y, z);
+    one.visible = false;
+    group.add(one);
+    return { one, open: 0, room: roomAt({ x, z }) };
+  });
   let him: Haunter | undefined;
   const began: Partial<Record<HouseEvent, { since: number; from: number }>> = {}, gaze = new THREE.Vector3();
   const self = (sebi?: SebiActor) => {
@@ -62,6 +69,15 @@ export function createHouse() {
       eyes.visible = open > .02;
       eyes.scale.set(WIDTH, HEIGHT * Math.max(.05, open), 1);
       material.opacity = open;
+      pack.forEach((it, i) => {
+        const want = i < (view?.pack ?? 0) && !!it.room && state.dark.includes(it.room) && Math.hypot(PACK[i].x - eye.x, PACK[i].z - eye.z) > PACK_NEAR ? 1 : 0;
+        // Never in step: each blinks at its own time.
+        it.open += (want - it.open) * .12;
+        const k = Math.min(it.open, want ? eyesAt(now / 1000 + i * 1.7 + 2) : 1);
+        it.one.visible = k > .03;
+        it.one.scale.set(WIDTH, HEIGHT * Math.max(.05, k), 1);
+        it.one.material.opacity = k;
+      });
       const crawl = at('crawl'), peek = at('peek');
       if (him) him.root.visible = !!(crawl || peek);
       if (!crawl && !peek || !self(sebi)) return;
@@ -83,6 +99,6 @@ export function createHouse() {
       eyes.visible = true;
       if (self(sebi)) { him!.root.visible = true; him!.root.position.y = -50; }
     },
-    dispose() { him?.dispose(); material.map?.dispose(); material.dispose(); },
+    dispose() { him?.dispose(); for (const { one } of pack) one.material.dispose(); material.map?.dispose(); material.dispose(); },
   };
 }
