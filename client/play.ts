@@ -58,6 +58,9 @@ import { createTvSound } from '../shared/tv-sound.ts';
 import { createVoice } from '../shared/voice.ts';
 import { createSnatchFilm } from '../shared/snatch/film.ts';
 import { snatching } from '../shared/snatch/story.ts';
+import { createSantasFilm } from '../shared/santas/film.ts';
+import { carolOn } from '../shared/santas/story.ts';
+import { fetchGently } from './reels.ts';
 import { createChatter } from '../shared/chatter.ts';
 import { lateness } from '../shared/late.ts';
 import { settings, type Device } from './device.ts';
@@ -232,7 +235,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let darkened = false;
   /** M-095: the film of the snatch. */
   const snatch = createSnatchFilm(() => root, { volume: MIX.filmPhone });
-  const snatched = () => snatching(latest.stairs?.taken, latest.tick);
+  /** M-127: the film of the Santas. */
+  const carol = createSantasFilm(() => root, { volume: MIX.filmPhone, size: 'phone', load: (url) => fetchGently(url, () => !disposed) });
+  const snatched = () => snatching(latest.stairs?.taken, latest.tick) || carolOn(latest.stairs?.santas, latest.tick);
   const low = new Vector3();
   let rest = { x: 0, y: 0 };
   const carry = root.querySelector<HTMLElement>('#carry')!;
@@ -941,9 +946,12 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // Not for snapshots handled long after they were sent (the page was frozen): old news.
     const late = lag(state.tick), grab = grabbed(latest, state, me), seen = grab.caught && late < 500;
     // M-095
-    const filmed = snatch.on;
+    const filmed = snatch.on || carol.on;
     snatch.update(state, late / 1000);
-    if (snatch.on && !filmed) { reset(); voice.hush(); if (!desktop) sheet.close(); pad.close(); pc.close(); tip.hidden = true; omens.clear(); shades.clear(); blood.clear(); beating.cancel(); }
+    carol.update(state, late / 1000);
+    // They end before the flight up.
+    if (carol.on && !filmed) { yaw = -Math.PI / 2; pitch = 0; }
+    if ((snatch.on || carol.on) && !filmed) { reset(); voice.hush(); if (!desktop) sheet.close(); pad.close(); pc.close(); tip.hidden = true; omens.clear(); shades.clear(); blood.clear(); beating.cancel(); }
     // M-081. (His face may come before the blood.)
     if (!last) dark.update(state, me, roundNow(), { held: grab.held, at: seen ? roundNow() + (omens.bloody ? HIT.grab * 1000 : 0) : undefined, calm: !!state.calm || !!state.noScares, late: late / 1000 });
     const mine = state.players.find((p) => p.character === me)!;
@@ -1261,6 +1269,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       : selected.kind === 'sit' ? controls.sitHere : selected.kind === 'stand' ? controls.standUp : selected.kind === 'pc' ? controls.pcOn
       : selected.kind === 'lift' ? stairwell.openLift : selected.kind === 'up' ? stairwell.goUp : selected.kind === 'down' ? stairwell.goDown
       : selected.kind === 'lamp' ? stairwell.lamp : selected.kind === 'handle' ? stairwell.takeHandle : selected.kind === 'fit' ? stairwell.fitHandle
+      : selected.kind === 'entrance' ? controls.open
       : selected.kind === 'search' ? stairwell.search : selected.kind === 'front' ? stairwell.frontDoor : selected.kind === 'anomaly' ? stairwell.notHome
       : closed ? controls.open : controls.close));
     root.dataset.target = action ? action.kind + ':' + (selected?.id ?? pocket[picked!]) : selected ? selected.kind + ':' + selected.id + ':' + state : cheek ? 'slap:' + cheek : '';
@@ -1309,7 +1318,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       (ghost ? .7 : slowed ? HABIT.sweaterSlow : 1) * (carrying === 'thermostat' ? REDROOM.carrySlow : 1));
     fabric(state, ghost || hidden ? undefined : { ...player, yaw, pitch }, now);
     ear = player;
-    const heard = !ghost && !snatch.on && online, spying = latest.sebi?.check, checked = !!hidden && spying?.phase === 'hold' && (spying.spot === hidden || spying.spot === 'red' && hidden.startsWith('red'));
+    const heard = !ghost && !snatch.on && !carol.on && online, spying = latest.sebi?.check, checked = !!hidden && spying?.phase === 'hold' && (spying.spot === hidden || spying.spot === 'red' && hidden.startsWith('red'));
     tread(state, me, player, !held && !hidden && !seat && !see.down, heard, now);
     eerie.frame(night, latest, { x: player.x, z: player.z, yaw }, heard, held || checked || !!chaseEdge(latest, me).strength || dark.on, checked);
     // M-056: a ghost watches the TV's cameras: gone for the same moment.
@@ -1400,6 +1409,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     blood.dispose();
     gloom.stop();
     snatch.dispose();
+    carol.dispose();
     beating.cancel(); chase.dispose(); breeze.dispose(); eerie.dispose();
     bunica.dispose();
     hisTv.dispose();

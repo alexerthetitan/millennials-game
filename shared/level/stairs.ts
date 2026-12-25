@@ -4,6 +4,7 @@ import type { ItemKind } from './items.ts';
 import type { Character } from '../constants.ts';
 import type { AditaView } from '../protocol.ts';
 import type { LiftView } from '../adita/story.ts';
+import { downstairs } from '../santas/story.ts';
 import { FRONT_OPEN, LANE, onStairs, WELL, type Point, type RoomId } from './apartment.ts';
 
 /** `finds`: M-054, what lies in the floor's other cupboards. */
@@ -54,12 +55,16 @@ export interface WalkView { way: 'up' | 'down'; since: number; turned?: true; un
   adita?: AditaView; lift?: LiftView }
 /** Adiță at the foot of the flight up: while they walk past him he is solid. */
 export const DRUNKARD = { id: 'adita:foot', box: { x: 9.95, z: 10.5, w: 1.75, d: .46 } } as const;
+/** M-127: the grating between the building's door and the cellar's steps: solid for whoever is down there. */
+export const CELLAR = { id: 'cellar:shut', box: { x: WELL.x + WELL.run, z: WELL.middle - .03, w: WELL.half, d: .06 } } as const;
 /** `unseen`: he lies there, but this screen has no picture of him (adita/show.ts). */
-type Climbing = { floor: number; gate: boolean; walk?: WalkView; adita?: Pick<AditaView, 'place'>; unseen?: { now?: AditaView; before?: AditaView } };
+type Climbing = { floor: number; gate: boolean; walk?: WalkView; santas?: unknown; adita?: Pick<AditaView, 'place'>; unseen?: { now?: AditaView; before?: AditaView } };
 /** The lane of a walk they set off on. */
 const firstLane = (way: WalkView['way']) => way === 'up' ? 'north' as const : 'south' as const;
 /** The doors as `who` meets them: the round's `closed`, and the lane of the stairs that is free for them. */
 export function lanes(closed: string[], stairs: Climbing | undefined, who: Character | null): string[] {
+  // M-127: down to the building's door, and no further.
+  if (downstairs(stairs)) closed = [...closed, LANE.south, CELLAR.id];
   if (!stairs || !stairs.gate && !stairs.walk) return closed;
   const { walk } = stairs, way = walk?.way ?? (stairs.floor === TOP ? 'down' : 'up'), near = !walk || !who || walk.under.includes(who);
   const first = firstLane(way), adita = near && walk?.turned ? walk.adita ?? stairs.unseen?.before : stairs.adita ?? stairs.unseen?.now;

@@ -2,7 +2,7 @@
 // seconds, so that nobody skips by mistake. Every scene has a name of its own; a new scene needs one more name and holdToSkip().
 import { skipping as text } from '../shared/strings.ro.ts';
 
-export type SceneName = 'opening' | 'win' | 'loss';
+export type SceneName = 'opening' | 'win' | 'loss' | 'santas';
 export const HOLD_MS = 3000;
 const KEY = 'millennials.seen';
 /** Keys that are the browser's or the computer's. */
