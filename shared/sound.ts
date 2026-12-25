@@ -226,7 +226,7 @@ export const SOUNDS = {
     }
   } },
   /** M-055, locked in Baia 2: a shoulder against the door, once a second; the bolt; his breath through the wood; what he does in the
-   *  light (made from his own K1, see tools/sebi/screech.sh); a torch that dies: a click, and a hum running down. */
+   *  light (a low growl, tools/scares/sounds.sh; Xer never wants the old screech back, M-136); a torch that dies: a click, and a hum running down. */
   doorShove: { mix: 'events', synth(ctx, out, at) {
     thump(ctx, out, at, 115, 46, .2, .85);
     grit(ctx, out, at + .01, .08, 380, .35);
@@ -248,7 +248,7 @@ export const SOUNDS = {
       source.start(at + t);
     }
   } },
-  sebiScreech: { mix: 'events', file: sfx('sebiScreech'), synth(ctx, out, at) { sweep(ctx, out, at, 1500, 620, .9, .3, 'sawtooth'); } },
+  sebiGrowl: { mix: 'events', file: sfx('sebiGrowl'), synth(ctx, out, at) { sweep(ctx, out, at, 190, 95, .9, .3, 'sawtooth'); } },
   torchDies: { mix: 'events', synth(ctx, out, at) {
     grit(ctx, out, at, .02, 3600, .5);
     thump(ctx, out, at, 700, 300, .03, .3);
