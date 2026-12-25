@@ -114,7 +114,7 @@ function patch(material: THREE.MeshStandardMaterial, light: Standing, soaked?: S
       shader.fragmentShader = frostShader(shader.fragmentShader, rime, frost!);
     }
     if (!part) return;
-    Object.assign(shader.uniforms, { wet: SOAKED_NOW, torch: TORCH, torchTint: TORCH_TINT, bloodMap: { value: soaked!.map }, unlit: soaked!.unlit });
+    Object.assign(shader.uniforms, { wet: SOAKED_NOW, torch: TORCH, torchOnHim: TORCH_ON_HIM, torchTint: TORCH_TINT, bloodMap: { value: soaked!.map }, unlit: soaked!.unlit });
     shader.fragmentShader = soakedShader(shader.fragmentShader, part);
   };
   material.customProgramCacheKey = () => part ? `person-soaked-${part.channel}-${part.skin}-${part.eyes}` : rime ? `person-frost-${rime === RIME.hair}-${frost}` : 'person';
@@ -147,9 +147,12 @@ float frostNoise( const in vec3 at ) {
 	}`);
 }
 
+/** M-113, act 3, a player's own torch on Sebi: times his own colours, softer than on a wall (as on Bunica, granny/light.ts), and it
+ *  reaches a little round his edge. A uniform: nothing compiles when it changes. */
+export const TORCH_ON_HIM = { value: .8 };
 /** The layer on top of personShader()'s result. */
 export function soakedShader(fragment: string, { channel, skin, eyes }: SoakedPart) {
-  let out = put(fragment, '#include <common>', `\nuniform float torch;\nuniform vec3 torchTint;\nuniform sampler2D bloodMap;\nuniform float unlit;\n${TORCH_SHINE}`);
+  let out = put(fragment, '#include <common>', `\nuniform float torch;\nuniform float torchOnHim;\nuniform vec3 torchTint;\nuniform sampler2D bloodMap;\nuniform float unlit;\n${TORCH_SHINE}`);
   out = put(out, '#include <color_fragment>', `
 	float bloodOn = ${channel ? `wet * texture2D( bloodMap, vMapUv ).${channel}` : '0.0'};
 	float dampOn = ${skin ? 'wet * smoothstep( 0.02, 0.08, dot( diffuseColor.rgb, vec3( 0.3333 ) ) )' : '0.0'}, eyeOn = 0.0;
@@ -163,7 +166,10 @@ export function soakedShader(fragment: string, { channel, skin, eyes }: SoakedPa
   return out.replace('#include <opaque_fragment>', `if ( wet * torch > 0.0 ) {
 		vec3 torchAt = - vViewPosition;
 		float torchFar = length( torchAt );
-		outgoingLight += torchTint * torch * smoothstep( 0.78, 0.96, vViewPosition.z / max( torchFar, 1e-4 ) ) / ( 1.0 + 0.2 * torchFar * torchFar )
+		vec3 torchHere = torchTint * torch * smoothstep( 0.78, 0.96, vViewPosition.z / max( torchFar, 1e-4 ) ) / ( 1.0 + 0.2 * torchFar * torchFar );
+		outgoingLight += torchHere * diffuseColor.rgb * torchOnHim * mix( 0.35, 1.0, smoothstep( 0.3, 1.8, torchFar ) )
+			* max( 0.0, ( dot( normal, vViewPosition / max( torchFar, 1e-4 ) ) + 0.3 ) / 1.3 );
+		outgoingLight += torchHere
 			* max( max( bloodOn * 0.6, eyeOn ), dampOn * ${f(SOAKED.shine)} ) * torchShine( torchAt, normal, roughnessFactor );
 	}
 	#include <opaque_fragment>`);
