@@ -64,14 +64,14 @@ function rests(side: Side, other?: N) {
     const o = chain(side, U, p), P = handOf(side, o[3], fingers(side, p.slice(10))), e: N = [];
     o[3].decompose(p0, q, p1); const f = ahead.clone().applyQuaternion(q), n = under.clone().applyQuaternion(q), pad = p0.clone().lerp(v3(0, 0, 0).setFromMatrixPosition(P[side + 'MiddleProximal']), .7).addScaledVector(n, .018 * M);
     e.push(...pad.clone().sub(goal).divideScalar(M).multiply(v3(20, 60, 60)).toArray(), ...f.sub(fwd).multiplyScalar(2).toArray(), ...n.sub(into).multiplyScalar(1.5).toArray(), 250 * (off(pad) - .001));
-    for (const name of [...FN, 'Thumb']) { const d = off(PAD[side + name + 'Distal'].clone().applyMatrix4(Ri[side + name + 'Distal']).applyMatrix4(P[side + name + 'Distal'])); e.push(200 * (d - .001), 600 * Math.max(0, -.002 - d)); }
+    for (const name of [...FN, 'Thumb']) { const d = off(PAD[side + name + 'Distal'].clone().applyMatrix4(Ri[side + name + 'Distal']).applyMatrix4(P[side + name + 'Distal'])); e.push((name === 'Middle' || name === 'Thumb' ? 200 : 40) * (d - .001), 600 * Math.max(0, -.002 - d)); }
     for (const name in P) if (!name.endsWith('Distal')) e.push(300 * Math.max(0, .01 - off(p1.setFromMatrixPosition(P[name]))));
     const E = v3(0, 0, 0).setFromMatrixPosition(o[2]), H = v3(0, 0, 0).setFromMatrixPosition(o[3]);
     for (const [c, need] of [[E, .1], [E.clone().lerp(H, .5), .06], [H, .03]] as const) e.push(40 * Math.max(0, need - off(c)));
     // The elbow out to the side and a little back.
     e.push(30 * Math.max(0, .34 - E.x * s / M), 6 * Math.max(0, E.z / M - .02), 30 * Math.max(0, -.18 - E.z / M));
     e.push(p[0] * .03, p[1] * .03, p[6] * .01, p[7] * .8, p[8] * 1.2, p[9] * 1.2, ...strain(side, o));
-    for (let k = 0; k < 16; k++) e.push((p[10 + k] - F0[k]) / 30 * (k % 3 === 1 && k < 12 ? .8 : .3)); for (let k = 1; k < 4; k++) e.push((p[10 + k * 3] - p[7 + k * 3]) / 30 * .6);
+    for (let k = 0; k < 16; k++) e.push((p[10 + k] - F0[k]) / 30 * (k % 3 === 1 && k < 12 ? .8 : .3)); for (let k = 1; k < 4; k++) e.push((p[10 + k * 3] - p[7 + k * 3]) / 30 * 5, (p[12 + k * 3] - p[9 + k * 3]) / 30 * 5);
     return e;
   };
   let best: { p: N; cost: number } | undefined;
