@@ -1,5 +1,6 @@
 // Which sound (shared/sound.ts) plays when: worked out from two snapshots in a row, so the phone and
 // the TV need no extra messages. Pure: the pages call play() with what this returns.
+import { runAt, VERMIN } from './vermin.ts';
 import { HZ, VISIT, LOCKUP, REDROOM, SEARCH, SHUT, type Character } from './constants.ts';
 import { FRONT_OPEN, frontDoor, heaters, inRed, mountPoint, onStairs, RED, roomAt, doors, taps, WELL, windows, type RoomId } from './level/apartment.ts';
 import { WAYS } from './haunt.ts';
@@ -17,6 +18,9 @@ import { filmOn } from './snatch/story.ts';
 import { CARTON, containerById, fusePoint, inHands } from './level/items.ts';
 import type { SoundName, Spot } from './sound.ts';
 
+/** M-129: the washing machine's film, by its own seconds. */
+const WASHER_SOUNDS: readonly (readonly [number, SoundName, number])[] = [[.1, 'footstep', .5], [.8, 'clothesDrop', .5], [1.72, 'cupboardOpen', .8], [3.9, 'heartbeat', .6], [4.85, 'heartbeat', .7], [5.7, 'heartbeat', .8],
+  [6.2, 'ratLeap', 1], [6.2, 'bloodHit', .9], [6.85, 'footstep', .8], [7.08, 'footstep', .8], [7.16, 'dropThud', .35], [7.2, 'ratPatter', .8], [8.25, 'ratPatter', .5], [9.65, 'ratPatter', .5], [10.15, 'ratPatter', .6], [10.7, 'ratPatter', .5], [11.25, 'ratPatter', .4]];
 export interface Cue { name: SoundName; volume: number; /** M-055: where from. */ spot?: Spot }
 
 /** How loud something at `at` is for a listener at `ear` (full volume within a metre, silent at `range`). */
@@ -141,7 +145,8 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   if (items && prior && !arrived) {
     for (const id of [...items.open.filter((c) => !prior.open.includes(c)), ...prior.open.filter((c) => !items.open.includes(c))]) {
       const piece = containerById(id);
-      if (!piece || items.slam?.id === id && items.slam.tick !== prior.slam?.tick) continue;
+      // M-129: the washing machine's film has its own.
+      if (!piece || id === VERMIN.washer && now.vermin?.film || items.slam?.id === id && items.slam.tick !== prior.slam?.tick) continue;
       const opened = items.open.includes(id), volume = near(ear, middle(piece.box), 6), spot = from(middle(piece.box));
       if (piece.style === 'drawer') add(opened ? 'drawerOpen' : 'drawerClose', volume, spot);
       else if (opened && now.items!.untaped && !prior.untaped && id === CARTON) add('boxOpen', volume, spot);
@@ -190,6 +195,20 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     if (wasEnd?.air && !end.air && now.red?.thermostat === 'carried') { const by = now.players.find((p) => p.carrying === 'thermostat'); if (by) add('catchIt', near(ear, by, 9), from(by)); }
     if (mine && (mine.hot ?? 0) >= FINALE.glowTicks / FINALE.burnTicks && mine.carrying && every(HZ / 2)) add('handSizzle', mine.hot!);
   }
+
+  // M-129: the three small animals.
+  const { film, brush, run } = now.vermin ?? {}, old3 = before.vermin;
+  if (film) {
+    const at = (s: number) => now.tick - film.since >= s * HZ && (!old3?.film || before.tick - film.since < s * HZ);
+    for (const [s, name, volume] of WASHER_SOUNDS) if (at(s)) add(name, volume * (personal ? .8 : 1));
+  }
+  if (brush) {
+    const at = now.players.find((p) => p.character === brush.who), own = brush.who === me, loud = own ? 1 : at ? near(ear, at, 8) * .7 : 0, on = now.tick - brush.since;
+    if (old3?.brush?.since !== brush.since) add('dropThud', loud * .5);
+    if (!brush.end && every(HZ)) add('bugRustle', loud * (on < VERMIN.climbTicks ? .9 : .9 - .6 * brush.bar), at && from(at));
+    if (brush.bar > (old3?.brush?.bar ?? 0)) add('brushOff', loud * .8, at && from(at));
+  }
+  if (run && every(HZ / 2)) { const at = runAt((now.tick - run.since) / HZ); if (at?.moving) add('ratPatter', personal ? near(ear, at, 9) : .6, from(at)); }
 
   const it = now.moment, was2 = before.moment;
   if (it?.kind === 'hammer') {

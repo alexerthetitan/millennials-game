@@ -2,9 +2,25 @@
 // a minute after the last scare. What stands in its way only puts it off: the drawer or the machine is simply opened, and the next time will do.
 import { ACTS, type Character } from '../shared/constants.ts';
 import type { Point } from '../shared/level/apartment.ts';
+import { containerById } from '../shared/level/items.ts';
+import { move } from '../shared/level/motion.ts';
 import { BRUSH, VERMIN, type VerminView } from '../shared/vermin.ts';
 import { Moment } from './moment.ts';
 import type { Moments } from './moments.ts';
+
+/** The way back from the drawer for a player at `at`: straight back, or as little to a side as the table behind them asks for. */
+export function backWay(at: Point, closed: string[]): Point {
+  const { front } = containerById(VERMIN.drawer)!;
+  let best: Point = front, far = 0;
+  for (const turn of [0, .5, -.5, 1, -1, 1.5, -1.5]) {
+    const c = Math.cos(turn), s = Math.sin(turn), way = { x: front.x * c - front.z * s, z: front.x * s + front.z * c };
+    let p = at;
+    for (let i = 0; i < 10; i++) p = move(p, way.x * VERMIN.back / 10, way.z * VERMIN.back / 10, closed);
+    const gone = (p.x - at.x) * way.x + (p.z - at.z) * way.z;
+    if (gone > far + .02) { best = way; far = gone; }
+  }
+  return best;
+}
 
 type Kind = 'roaches' | 'film' | 'run';
 export interface VerminWorld {
@@ -22,6 +38,8 @@ export class Vermin {
   /** What this story has had: it stays through a lost round. */
   private readonly had: Set<Kind>;
   brush?: Moment;
+  /** Which way whoever has them on steps back. */
+  way: Point = { x: 0, z: 0 };
   film?: { who: Character; since: number };
   private run?: { since: number };
   constructor(before?: Vermin) { this.had = new Set(before?.had); }

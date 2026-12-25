@@ -1,0 +1,187 @@
+// M-129: what every screen sees of the three animal moments (shared/vermin.ts): the rat of the washing machine and the one in the hall,
+// the cockroaches on whoever opened the drawer, and what that player's body does. Everything follows from the snapshot and its clock.
+import * as THREE from 'three';
+import { HZ, type Character } from '../constants.ts';
+import { roomAt, type RoomId } from '../level/apartment.ts';
+import { keepTrying } from '../fetch-model.ts';
+import type { Intent, Snapshot } from '../protocol.ts';
+import { poseAt, type Gait, type Real } from '../real/models.ts';
+import { prop } from '../redroom.ts';
+import type { SlapClip } from '../players/slaps.ts';
+import type { SlapPose } from '../players/slapping.ts';
+import { CUTS, runAt, SQUAT, VERMIN } from '../vermin.ts';
+
+const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x)), smooth = (x: number) => { const u = clamp(x); return u * u * (3 - 2 * u); };
+const mix = (a: number, b: number, k: number) => a + (b - a) * k, ramp = (t: number, a: number, b: number) => smooth((t - a) / (b - a)), wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+const DEG = Math.PI / 180, RAT = 1.2, ROACH = 1.7;
+
+/** Where the washing machine's rat is, `t` seconds into the film. `head`: 0 is +z, in degrees. */
+interface Beast { x: number; y?: number; z: number; head: number; pitch?: number; gait?: Gait; moving: boolean; gone: number; time?: number }
+export function filmRat(t: number): Beast | undefined {
+  if (t < CUTS.leap) return undefined;
+  if (t < CUTS.hall) {
+    const u = (t - CUTS.leap) / (CUTS.hall - CUTS.leap);
+    return { x: mix(6.45, 5.99, u ** .8), y: .35 + .045 * Math.sin(u * 1.7), z: 4.1 + .012 * u, head: -90, pitch: 12 - 12 * u, gait: 'run', moving: true, gone: .07 + .12 * u };
+  }
+  const s = t - CUTS.hall, land = .61;
+  // Over the open porthole (its top is at .63 m), down behind it, a look round, and off about its business.
+  if (s < land) { const u = s / land; return { x: mix(6.03, 6.06, u), y: Math.max(0, .6 + 2 * s - 4.9 * s * s), z: mix(4.1, 5, u), head: mix(-50, 5, clamp(u * 3)), pitch: mix(28, -30, u) + 26 * ramp(u, .85, 1), gait: 'run', moving: true, gone: .1 + u * .2 }; }
+  if (s < 1.15) { const w = (s - land) / .54; return { x: mix(6.06, 6, w), z: mix(5, 5.1, smooth(w)), head: mix(5, -10, w), moving: true, gone: .3 + .1 * smooth(w) }; }
+  if (s < 3.6) return { x: 6, z: 5.1, head: -10 - 135 * ramp(s, 1.7, 2.2) + 135 * ramp(s, 3.1, 3.6), moving: s > 1.7 && s < 2.2 || s > 3.1, gone: s * .3, time: s };
+  const d = .55 * (s - 3.6);
+  return { x: 6 + .18 * ramp(d, 0, .9), z: 5.1 + d, head: 10 * (1 - ramp(d, .5, 1)), moving: true, gone: d };
+}
+
+/** The cockroaches' ways over each body: points on its skin, each in the frame of a bone. (tools/moves/vermin.mjs) */
+type Way = { on: string; way: [bone: string, x: number, y: number, z: number, nx: number, ny: number, nz: number][] };
+const WAYS = new URL('./ways.json', import.meta.url).href;
+/** Seconds since the drawer: when the filmed hands get to each part, the first time; and the stretch of `Brush` that goes round again. */
+const REACH: Record<string, [number, number]> = { Left: [2.75, 4.2], Neck: [4.45, 5.3], Trunk: [4.4, 8.2], Right: [5.6, 7.1], RightLeg: [7.4, 8.4], LeftLeg: [8.3, 9.2] };
+const AGAIN = { from: 2.6, to: 8.6, fade: .4 }, END_FADE = .28;
+interface Bug { way: Way['way']; on: number; share: number; speed: number; phase: number; toss: [number, number, number]; spin: number; run: number; gone?: { t: number; p: THREE.Vector3; n: THREE.Vector3 } }
+
+export type Critters = ReturnType<typeof createCritters>;
+export function createCritters(phone: boolean, real: Real) {
+  const group = new THREE.Group(), fur = prop({ vertexColors: true }, phone, .4), skin = prop({ vertexColors: true }, phone, .55);
+  fur.color.multiplyScalar(1.5);
+  skin.color.multiplyScalar(1.25);
+  group.name = 'vermin';
+  const gaits = { walk: real.animal('rat', 'walk'), run: real.animal('rat', 'run') }, rat = new THREE.Mesh(gaits.walk[0], fur);
+  const dark = new THREE.RingGeometry(0, 1, 18, 4).rotateX(-Math.PI / 2), shades = new Float32Array(dark.getAttribute('position').count * 4);
+  for (let i = 0; i < shades.length / 4; i++) shades[i * 4 + 3] = .6 * Math.max(0, 1 - Math.hypot(dark.getAttribute('position').getX(i), dark.getAttribute('position').getZ(i)));
+  dark.setAttribute('color', new THREE.BufferAttribute(shades, 4));
+  const under = new THREE.Mesh(dark, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, toneMapped: false, fog: false }));
+  under.scale.set(.09, 1, .16);
+  group.add(rat, under);
+  // One mesh for each pose, as many copies as there are cockroaches in it.
+  const steps = real.animal('roach').map((geometry) => { const mesh = new THREE.InstancedMesh(geometry, skin, 48); mesh.frustumCulled = false; mesh.count = 0; mesh.visible = false; group.add(mesh); return mesh; });
+  rat.frustumCulled = under.frustumCulled = false;
+  let ways: Record<string, Way[]> | undefined, asked = false, gone = false;
+  let bugs: Bug[] = [], brush: { who: Character; since: number; ended?: number } | undefined, room: RoomId | undefined, bugRoom: RoomId | undefined, film = false;
+  const matrix = new THREE.Matrix4(), right = new THREE.Vector3(), tall = new THREE.Vector3(), ahead = new THREE.Vector3(), up = new THREE.Vector3(), at = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), na = new THREE.Vector3(), nb = new THREE.Vector3();
+
+  function stand(it: Beast | undefined) {
+    rat.visible = under.visible = !!it;
+    room = it && roomAt(it);
+    if (!it) return;
+    rat.geometry = gaits[it.gait ?? 'walk'][poseAt('rat', { moving: it.moving, gone: it.gone / RAT, time: it.time ?? 0 }, it.gait ?? 'walk')];
+    rat.rotation.set(-(it.pitch ?? 0) * DEG, it.head * DEG, 0, 'YXZ');
+    rat.scale.setScalar(RAT);
+    rat.position.set(it.x, it.y ?? 0, it.z);
+    under.position.set(it.x, .006, it.z);
+    under.rotation.y = it.head * DEG;
+    under.visible = (it.y ?? 0) < .3;
+  }
+  /** One cockroach at `at`, its back along `up`, on its way along `ahead`. */
+  function add(step: { moving: boolean; gone: number; time: number }) {
+    const mesh = steps[poseAt('roach', step)];
+    if (!mesh || mesh.count >= 48) return;
+    tall.copy(up).normalize();
+    ahead.addScaledVector(tall, -ahead.dot(tall));
+    if (ahead.lengthSq() < 1e-8) ahead.set(1, 0, 0);
+    ahead.normalize();
+    right.crossVectors(tall, ahead);
+    mesh.setMatrixAt(mesh.count++, matrix.makeBasis(right.multiplyScalar(ROACH), tall.multiplyScalar(ROACH), ahead.multiplyScalar(ROACH)).setPosition(at));
+  }
+  function hatch(who: Character) {
+    let seed = 11;
+    const random = () => (seed = seed * 16807 % 2147483647) / 2147483647, total: Record<string, number> = {}, n: Record<string, number> = {};
+    const all = ways?.[who] ?? [];
+    for (const { on } of all) total[on] = (total[on] ?? 0) + 1;
+    bugs = all.map(({ on, way }) => {
+      const k = n[on] = (n[on] ?? 0) + 1, [from, to] = REACH[on], when = mix(from, to, (k - .5) / total[on]);
+      return { way, on: .75 + (/Leg/.test(on) ? .5 : /Trunk|Neck/.test(on) ? .9 : .1) + random() * .75, share: clamp((when - 2.7) / 6.6, .02, .98), speed: .07 + random() * .06, phase: random() * 9,
+        toss: [(random() - .5) * 1.7, .5 + random() * 1.1, (random() - .5) * 1.7], spin: (random() - .5) * 30, run: random() * Math.PI * 2 };
+    });
+  }
+  /** Where a cockroach is on the body `t` seconds after the drawer: into `at`, `up` and `ahead`. False: that body has no such bone. */
+  function crawl(bug: Bug, t: number, bones: Readonly<Record<string, THREE.Object3D>>) {
+    const long = bug.way.length - 1, far = clamp((t - bug.on) * 1.1, 0, .45 + bug.phase / 30) + Math.max(0, t - bug.on - .6) * bug.speed * 2.2, back = far % 2 > 1;
+    const x = (1 - Math.abs(1 - far % 2)) * long, i = Math.min(long - 1, Math.floor(x)), k = x - i, [p, q] = [bug.way[i], bug.way[i + 1]], bp = bones[p[0]], bq = bones[q[0]];
+    if (!bp || !bq) return false;
+    a.set(p[1], p[2], p[3]).applyMatrix4(bp.matrixWorld); b.set(q[1], q[2], q[3]).applyMatrix4(bq.matrixWorld);
+    na.set(p[4], p[5], p[6]).transformDirection(bp.matrixWorld); nb.set(q[4], q[5], q[6]).transformDirection(bq.matrixWorld);
+    at.copy(a).lerp(b, k); up.copy(na).lerp(nb, k).normalize(); ahead.copy(b).sub(a);
+    if (back) ahead.negate();
+    return far * .5 + .001;
+  }
+
+  return {
+    group,
+    /** Milliseconds of the round's clock. The rat, for this picture. */
+    update(state: Snapshot, now: number) {
+      const it = state.vermin;
+      film = !!it?.film;
+      if (it?.film) stand(filmRat((state.tick - it.film.since) / HZ));
+      else if (it?.run) {
+        const place = runAt((state.tick - it.run.since) / HZ, state.players.filter((p) => !p.ghost && !p.hidden));
+        stand(place && { x: place.x, z: place.z, head: place.yaw / DEG, gait: place.moving ? 'run' : 'walk', moving: place.moving, gone: place.gone, time: now / 1000 });
+      } else stand(undefined);
+      if (!ways && !asked && typeof document !== 'undefined' && typeof Image !== 'undefined') {
+        asked = true;
+        void keepTrying('cockroach ways', async () => { const response = await fetch(WAYS); if (!response.ok) throw new Error(`${response.status}`); return await response.json() as Record<string, Way[]>; }, (come) => { ways = come; }, () => gone);
+      }
+      if (it?.brush && (brush?.who !== it.brush.who || brush.since !== it.brush.since)) { brush = { who: it.brush.who, since: it.brush.since }; hatch(brush.who); }
+      if (!it?.brush && brush && (state.tick < brush.since || state.tick - brush.since > VERMIN.climbTicks + 20 * HZ)) brush = undefined;
+      if (it?.brush?.end && brush && brush.ended === undefined) brush.ended = (it.brush.end.tick - brush.since) / HZ;
+    },
+    /** The bodies' poses: who opens the washing machine, who brushes. `at`: where they are drawn. */
+    pose(state: Snapshot, clip: (who: Character, name: string) => SlapClip | undefined, at: (who: Character) => Intent | undefined): { who: Character; pose: SlapPose } | undefined {
+      const it = state.vermin;
+      if (it?.film) {
+        const { who } = it.film, t = (state.tick - it.film.since) / HZ, you = at(who), opens = t < CUTS.hall, own = clip(who, opens ? 'WasherOpen' : 'WasherBack');
+        if (!you || !own) return undefined;
+        return { who, pose: { clip: own, t: opens ? t : t - CUTS.hall, weight: 1, x: SQUAT.x - you.x, z: SQUAT.z - you.z, turn: wrap(SQUAT.yaw - you.yaw), whole: true } };
+      }
+      if (!it?.brush || !brush) return undefined;
+      const { who } = it.brush, own = clip(who, 'Brush'), last = clip(who, 'BrushEnd'), t = (state.tick - brush.since) / HZ;
+      if (!own) return undefined;
+      const lay = (clip: SlapClip, t: number, weight: number, over?: SlapPose): SlapPose => ({ clip, t, weight, x: 0, z: 0, turn: 0, whole: true, ...over ? { over } : {} });
+      const round = (t: number): SlapPose => {
+        if (t < AGAIN.to) return lay(own, t, smooth(t / .2));
+        const long = AGAIN.to - AGAIN.from, u = (t - AGAIN.to) % long, k = smooth(u / AGAIN.fade);
+        return k < 1 ? lay(own, AGAIN.to + u, 1, lay(own, AGAIN.from + u, k)) : lay(own, AGAIN.from + u, 1);
+      };
+      if (brush.ended === undefined || !last) return { who, pose: round(t) };
+      const s = t - brush.ended, out = 1 - smooth((s - 1.8) / .4);
+      return { who, pose: s < END_FADE ? { ...round(t), over: lay(last, s, smooth(s / END_FADE)) } : lay(last, s, out) };
+    },
+    /** After the bodies are posed: the cockroaches on this one (its bones). Without `bones`: that body is not in this picture. */
+    crawlOver(state: Snapshot, bones: Readonly<Record<string, THREE.Object3D>> | undefined) {
+      for (const mesh of steps) mesh.count = 0;
+      const it = state.vermin?.brush, you = it && state.players.find((p) => p.character === it.who);
+      bugRoom = you && roomAt(you);
+      if (it && brush && you && bones) {
+        if (!bugs.length && ways) hatch(brush.who);
+        const t = (state.tick - brush.since) / HZ;
+        for (const bug of bugs) {
+          if (t < bug.on) continue;
+          // Tapped off as the bar fills, or at the end by themselves.
+          if (!bug.gone && (it.bar >= bug.share || it.end)) { if (crawl(bug, t, bones) !== false) bug.gone = { t: t + (it.end ? bug.share * .5 : 0), p: at.clone(), n: up.clone() }; }
+          const off = bug.gone;
+          if (!off || t < off.t) { const far = crawl(bug, t, bones); if (far !== false) add({ moving: true, gone: far, time: t + bug.phase }); continue; }
+          const s = t - off.t, vx = bug.toss[0] + off.n.x * .9, vz = bug.toss[2] + off.n.z * .9, vy = bug.toss[1], land = (vy + Math.sqrt(vy ** 2 + 19.6 * Math.max(0, off.p.y - .01))) / 9.8, f = Math.min(s, land);
+          at.set(off.p.x + vx * f, Math.max(.004, off.p.y + vy * f - 4.9 * f * f), off.p.z + vz * f);
+          if (s < land) { up.set(Math.sin(bug.spin * s), Math.cos(bug.spin * s), .3); ahead.set(Math.cos(bug.phase), 0, Math.sin(bug.phase)); add({ moving: true, gone: s * .4, time: s }); continue; }
+          const u = Math.max(0, s - land - .25);
+          if (u > 2.4) continue;
+          const course = bug.run + Math.sin(u * 4 + bug.phase) * .35;
+          at.x += Math.cos(bug.run) * .55 * u; at.z += Math.sin(bug.run) * .55 * u;
+          up.set(0, 1, 0); ahead.set(Math.cos(course), 0, Math.sin(course));
+          add({ moving: u > 0, gone: u * .55, time: s });
+        }
+      }
+      for (const mesh of steps) { mesh.visible = mesh.count > 0; if (mesh.visible) mesh.instanceMatrix.needsUpdate = true; }
+    },
+    /** A camera of the TV: only what is in its rooms. */
+    show(seen: ReadonlySet<RoomId>) {
+      rat.visible = !!room && seen.has(room);
+      under.visible = rat.visible && rat.position.y < .3;
+      for (const mesh of steps) mesh.visible = mesh.count > 0 && !!bugRoom && seen.has(bugRoom);
+    },
+    get film() { return film; },
+    /** world.prepare(): in the picture once, to compile and upload. */
+    prepare() { rat.visible = under.visible = true; for (const mesh of steps) { mesh.count = 1; mesh.setMatrixAt(0, matrix.makeTranslation(6, -3, 6)); mesh.visible = true; } },
+    dispose() { gone = true; for (const mesh of steps) mesh.dispose(); for (const list of [gaits.walk, gaits.run, steps.map((m) => m.geometry)]) for (const g of list) g.dispose(); dark.dispose(); (under.material as THREE.Material).dispose(); fur.dispose(); skin.dispose(); },
+  };
+}

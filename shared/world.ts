@@ -50,6 +50,9 @@ import { createSill } from './sill.ts';
 import { createReactions } from './reactions.ts';
 import { beamOf, createTorchlight, shines } from './torchlight.ts';
 import { loadAdita, type Adita } from './adita/model.ts';
+import { VERMIN } from './vermin.ts';
+import { createCritters, type Critters } from './vermin/scene.ts';
+import { createWasher } from './vermin/washer.ts';
 import { unseen } from './granny/attack.ts';
 import { telling } from './granny/story.ts';
 import { loadGranny, type Granny } from './granny/model.ts';
@@ -329,6 +332,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   let swings: Doors = createDoors(leaves, scene);
   // Behind the red door (built from the loaded apartment; the blockout has no red room).
   let red: ReturnType<typeof createRedRoom> | undefined;
+  /** M-129. */
+  let washer: ReturnType<typeof createWasher> | undefined, critters: Critters | undefined;
   // M-032: outside the front door, and the floors' looks.
   let stairs: ReturnType<typeof createStairwell> | undefined;
   let propRoom: RoomId | undefined;
@@ -398,6 +403,10 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     if (stairs.crawlers) scene.add(stairs.crawlers.group);
     red.inside.add(stairs.redDecor);
     // M-030 step 7: after the red copy (it copies Sebi's room shut), the pieces' own parts swing and slide.
+    // M-129: before its porthole gets its hinge. The red room and the stairwell copy the flat above: not the hall's machine.
+    washer = createWasher(loaded.root, loaded.openParts?.find((p) => p.id === VERMIN.washer)?.node, !security);
+    critters = createCritters(!security, stairs.real);
+    scene.add(washer.group, critters.group);
     props.attach(loaded);
     // After the red copy and the stairwell (they take Sebi's and the front door's leaf as modelled).
     swings = createDoors(loaded.leaves, loaded.root);
@@ -534,7 +543,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     const sebi = state.sebi;
     // M-026: in the horror act the cameras lose him during a hunt (the TV only; the phones still see him).
     const lostOnCameras = security && horror && offCameras(sebi);
-    npcRoom = sebi && !sebi.away && !lostOnCameras ? roomAt(sebi) : undefined;
+    npcRoom = sebi && !sebi.away && !lostOnCameras && !state.vermin?.film ? roomAt(sebi) : undefined;
     // M-081: right behind the locked door of Baia 2 his head came through the leaf: whoever wakes up in there faces it.
     const boxed = !!alive && !!state.lockup?.shut && state.closed.includes(LOCKUP.room) && roomAt(alive) === LOCKUP.room && npcRoom !== LOCKUP.room;
     npc.group.visible = !!sebi && !sebi.away && !lostOnCameras && !boxed;
@@ -560,6 +569,9 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     // M-072: by the ear, and whatever led to it over that until it has faded.
     const attack = catching(state, roundNow(), drawnAt), led = earWalk(state, roundNow(), drawnAt, attack);
     const wrestle = wrestling(state, roundNow(), drawnAt), smack = attack && led ? after(led, attack) : attack ?? led ?? wrestle;
+    // M-129: the washing machine's film, and whoever brushes the cockroaches off.
+    critters?.update(state, roundNow());
+    const itch = critters?.pose(state, catchClips.clip, drawnAt), film = state.vermin?.film;
     // M-115a: between their hands while they pull.
     if (wrestle?.place && state.red?.thermostat === 'table' && red) {
       red.thermostat.position.set(wrestle.place.x, wrestle.place.y, wrestle.place.z);
@@ -604,15 +616,17 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       // vanishes from the cameras. Only hiding takes a character out of the picture.
       // A ghost is out of the picture: Sebi and the cameras no longer see them.
       group.visible = !!player && id !== me && !player.hidden && !player.ghost && !away.includes(id) && (player.connected || state.phase === 'playing');
+      // M-129: nobody but them is in that film, and they are, on their own phone too.
+      if (film) group.visible = id === film.who;
       // Never drawn for its own phone, but the bathroom mirror shows it: keep it where the player stands.
       if (player && id === me) {
         const at = eyePose ?? player;
         group.position.set(at.x, heightOn(at, state.stairs, id), at.z);
         group.rotation.y = at.yaw;
         material.color.set(COLORS[id]).multiplyScalar(state.dark.includes(roomAt(player)) ? .28 : 1);
-        if (group === self) { embody(player, at); bodies.set(id, at); }
+        if (group === self || film) { embody(player, at); bodies.set(id, at); }
       }
-      if (!player || !group.visible) { if (group !== self) models.get(id)?.rest(); seating.drop(id); turning.drop(id); continue; }
+      if (!player || !group.visible || film && id === me) { if (film && id === me) { locations.set(id, 'hall'); continue; } if (group !== self) models.get(id)?.rest(); seating.drop(id); turning.drop(id); continue; }
       locations.set(id, roomAt(player));
       const spot = { ...seating.at(player, player, now) };
       group.position.set(spot.x, heightOn(spot, state.stairs, id), spot.z);
@@ -627,6 +641,10 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     // M-106: her hand on somebody's throat, once both bodies stand.
     stairs?.parlour.seize(state.players, (who) => { const { group } = characters.get(who)!; return group.visible ? models.get(who)?.rig : undefined; }, eye, me);
     shine(state, bodies, me);
+    if (film) npc.group.visible = false;
+    const itchy = state.vermin?.brush?.who, crawled = itchy && characters.get(itchy)!.group;
+    if (crawled) crawled.updateMatrixWorld(true);
+    critters?.crawlOver(state, crawled && crawled.visible && itchy !== me ? models.get(itchy)?.rig?.bones : undefined);
     /** M-038: the model does what the snapshot says. */
     function embody(player: Snapshot['players'][number], at: { x: number; z: number; yaw: number; still?: boolean }) {
       const actor = models.get(player.character);
@@ -635,7 +653,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       actor.update(player, state, { at, dark, near: nearLamp(at, actor.rig.height - .15, room, dark, 2),
         glow: security ? tale ? LIFT.scene : horror ? LIFT.horror : LIFT.day * (dark ? .45 : 1) : horror && spectator ? LIFT.ghost : 0,
         grey: player.connected ? undefined : OFFLINE, feeling: feelings.of(player, state),
-        slap: smack?.caught && smack.victim === player.character ? over(hands.get(player.character), smack.caught) : hands.get(player.character) }, now);
+        slap: itch?.who === player.character ? itch.pose : smack?.caught && smack.victim === player.character ? over(hands.get(player.character), smack.caught) : hands.get(player.character) }, now);
       hammering.follow(player.character, actor.rig, at, nailing(player, state), now, undefined, state.closed);
       // The thermostat they carry sits between their hands (the red room's code puts it in front of the capsule).
       if (player.carrying === 'thermostat' && player.character !== me && red?.thermostat.visible && actor.rig.holdPoint(held)) {
@@ -672,6 +690,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     // M-043: with the real and the wrong look of every object.
     if (red) { red.holder.traverse((node) => { node.visible = true; }); red.thermostat.visible = true; }
     stairs?.prepare();
+    critters?.prepare();
+    if (washer) washer.group.visible = true;
     for (const texture of [...stairs?.textures ?? [], ...red?.textures ?? []]) renderer.initTexture(texture);
     // M-072: they hang in nobody's hand yet.
     for (const part of [...hammering.parts, ...handlamps.parts]) { part.visible = true; scene.add(part); }
@@ -792,6 +812,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     reactions.show(seen);
     swings.show(seen);
     stairs?.show(seen, out || id === 'hall');
+    critters?.show(seen);
+    if (washer) washer.group.visible = seen.has('hall');
   }
   /** M-074: the own phone's hiding place (client/hideaway.ts): `cover` 0…1 is how much is drawn around the eye, `shut`: the crack is slammed. */
   function hide(nook: Nook | undefined, cover = 0, more: { spot?: string; calm?: boolean; shut?: boolean } = {}) {
@@ -1073,6 +1095,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     pc.dispose();
     red?.dispose();
     stairs?.dispose();
+    critters?.dispose();
+    washer?.dispose();
     curtains?.dispose();
     airing?.dispose();
     for (const { free } of mirrors) free();

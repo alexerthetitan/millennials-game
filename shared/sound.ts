@@ -430,6 +430,11 @@ export const SOUNDS = {
   /** M-056, M-109: one foot of cloth on the floor. */
   plushSteps: { mix: 'events', close: { file: horror('steps'), takes: () => STEPS.plush, db: (volume) => -40 + 27 * volume }, synth(ctx, out, at) { const f = 330 + Math.random() * 70; grit(ctx, out, at, .12, f, .6); thump(ctx, out, at, 90, 55, .07, .22); grit(ctx, out, at + .05, .09, 1500, .07); } },
   torchOut: { mix: 'events', synth(ctx, out, at) { grit(ctx, out, at, .05, 2600, .4); thump(ctx, out, at + .05, 120, 50, .3, .5); } },
+  /** M-129, all of it low (Xer: nothing high-pitched): the cockroaches on one's clothes, a hand that brushes them off, a rat's feet on the tiles, and the fright when it leaps out. */
+  bugRustle: { mix: 'events', synth(ctx, out, at) { for (let i = 0; i < 22; i++) grit(ctx, out, at + i * .045 + Math.random() * .03, .018, 600 + Math.random() * 900, .1 + .12 * Math.random()); } },
+  brushOff: { mix: 'events', synth(ctx, out, at) { grit(ctx, out, at, .13, 480 + Math.random() * 160, .5); for (let i = 0; i < 2; i++) grit(ctx, out, at + .3 + Math.random() * .2, .025, 700, .2); } },
+  ratPatter: { mix: 'events', synth(ctx, out, at) { for (let i = 0; i < 9; i++) grit(ctx, out, at + i * .055 + Math.random() * .015, .03, 420 + Math.random() * 500, .22 + .1 * Math.random()); } },
+  ratLeap: { mix: 'events', file: horror('hit'), synth(ctx, out, at) { thump(ctx, out, at, 120, 30, .6, 1); grit(ctx, out, at, .25, 420, .6); } },
   ratRun: { mix: 'events', synth(ctx, out, at) {
     for (let i = 0; i < 44; i++) grit(ctx, out, at + .4 + i * .055 + Math.random() * .04, .03, 1500 + Math.random() * 1400, .1 + .16 * Math.sin(i / 44 * Math.PI));
     for (let i = 0; i < 6; i++) sweep(ctx, out, at + .6 + i * .42 + Math.random() * .15, 2900 + Math.random() * 900, 2300, .09, .06, 'triangle');

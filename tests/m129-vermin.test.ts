@@ -39,7 +39,10 @@ test('the kitchen drawer: they climb on whoever opens it, taps brush them off, a
   t.room.tap('p0'); t.room.tap('p1');
   assert.equal(t.at().vermin!.brush!.bar, 0);
   t.tick(VERMIN.climbTicks, 1);
-  assert.deepEqual([t.session('alex').pose.x, t.session('alex').pose.z], [x, z]);
+  // They do not walk: only the filmed step back from the drawer.
+  t.tick(VERMIN.backTo * HZ - VERMIN.climbTicks, 1);
+  const back = Math.hypot(t.session('alex').pose.x - x, t.session('alex').pose.z - z);
+  assert.ok(back <= VERMIN.back + 1e-6 && back > VERMIN.back - .05, `${back} m back`);
   assert.notEqual(t.session('rada').pose.x, other.x);
   t.room.tap('p1');
   assert.equal(t.at().vermin!.brush!.bar, 0);

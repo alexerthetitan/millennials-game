@@ -12,15 +12,18 @@ import type { Intent, PuzzleView } from '../shared/protocol.ts';
 /** Seconds. `burnt`: after the digit is bare; `open`: after the padlock is; `rat`: after the second digit. `apart`: between the two. `seen`: what is cut off sooner comes again. */
 export const CRAWL = { burnt: 1.7, open: 1.2, rat: 6, apart: 5, seen: 1.5 } as const;
 
-export interface CrawlNow { /** Floor 3's puzzle, while this player plays it with scares on. */ puzzle?: PuzzleView; eye: Pick<Intent, 'yaw'> & { x: number; z: number }; /** Nothing else has this player or their screen. */ free: boolean }
+export interface CrawlNow { /** M-129: this player brushes them off: they have climbed up (`on`), and how many are left, 1 to 0. */ brush?: { on: boolean; left: number }; /** Floor 3's puzzle, while this player plays it with scares on. */ puzzle?: PuzzleView; eye: Pick<Intent, 'yaw'> & { x: number; z: number }; /** Nothing else has this player or their screen. */ free: boolean }
 export function createCrawl(crawlers: () => Crawlers | undefined, sound: (name: 'faceRoach' | 'faceRat') => void) {
   /** When each is due: undefined: not yet known, Infinity: it was. */
-  let roach: number | undefined, rat: number | undefined, rest = 0, since = 0, last: 'roach' | 'rat' | undefined, bare: Set<string> | undefined;
+  let roach: number | undefined, rat: number | undefined, rest = 0, since = 0, last: 'roach' | 'rat' | undefined, bare: Set<string> | undefined, brushed = false;
   return {
-    frame(camera: PerspectiveCamera, now: number, { puzzle, eye, free }: CrawlNow) {
+    frame(camera: PerspectiveCamera, now: number, { puzzle, eye, free, brush }: CrawlNow) {
       const it = crawlers();
       if (!it) return;
-      if (puzzle?.kind !== 'lock') { roach = rat = bare = undefined; it.stop(); }
+      // M-129: the ones of the kitchen drawer: over the picture as long as some are left to brush off.
+      if (brush) { if (brush.on && !it.on) it.roaches(brush.left > .66 ? 3 : brush.left > .33 ? 2 : 1, now, camera.aspect); brushed = true; }
+      else if (brushed) { brushed = false; it.stop(); }
+      else if (puzzle?.kind !== 'lock') { roach = rat = bare = undefined; it.stop(); }
       else {
         const read = puzzle.digits.filter((d) => d.digit !== undefined), first = !bare;
         bare ??= new Set(puzzle.open ? ['open'] : read.map((d) => d.room));

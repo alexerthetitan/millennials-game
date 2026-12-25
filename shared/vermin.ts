@@ -14,6 +14,8 @@ export const VERMIN = {
   after: { x: 5.2, z: 4.12, yaw: -2.06 },
   /** After the drawer: they climb up, the player steps back, and from here on taps count. */
   climbTicks: 2 * HZ,
+  /** That step back, as filmed: metres, and from when to when (seconds). */
+  back: .49, backFrom: 1.3, backTo: 2.5,
   /** Sebi leaves whoever brushes alone this much longer. */
   spareTicks: 5 * HZ,
   /** How long the running rat is on its way at most. */
@@ -29,6 +31,11 @@ export interface VerminView {
   film?: { who: Character; since: number };
   run?: { since: number };
 }
+
+/** How far back they have stepped `t` seconds after the drawer. */
+export const backAt = (t: number) => VERMIN.back * smooth((t - VERMIN.backFrom) / (VERMIN.backTo - VERMIN.backFrom));
+/** Where whoever opened the washing machine squats in the film, facing it. */
+export const SQUAT = { x: 5.62, z: 4.2, yaw: -Math.PI / 2 } as const;
 
 /** From under the shoe cabinet to behind the washing machine, along the hall. */
 export const RUN: readonly Point[] = [{ x: 7.2, z: 8.75 }, { x: 6.75, z: 8.4 }, { x: 6.2, z: 7.3 }, { x: 5.85, z: 6.1 }, { x: 5.95, z: 5.2 }, { x: 6.05, z: 4.62 }, { x: 6.4, z: 4.56 }];
@@ -82,3 +89,5 @@ export function filmShot(t: number, calm = false): Shot {
   const s = t - CUTS.hall;
   return shot('hall', [6.3, .36, 6.5, 5.7, .8, 4.4, 58], [6.28, .3, 6.55, 5.74, .68, 4.5, 55], smooth((s - .3) / 3.2), .02 * Math.exp(-s * 4) + .002);
 }
+/** How far the porthole is open in it (radians): the hand pulls, lets go at 2.3 s, and it swings on by itself. */
+export const portholeAt = (t: number) => 95 * Math.PI / 180 * smooth((t - 1.75) / 1.25);

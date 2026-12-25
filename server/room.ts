@@ -20,8 +20,8 @@ import { Drunk } from './adita.ts';
 import { Scares, type Force, type ScareStage } from './scares.ts';
 import { Shades } from './shades.ts';
 import { Moments } from './moments.ts';
-import { Vermin, type VerminWorld } from './vermin.ts';
-import { BRUSH, VERMIN } from '../shared/vermin.ts';
+import { backWay, Vermin, type VerminWorld } from './vermin.ts';
+import { backAt, BRUSH, VERMIN } from '../shared/vermin.ts';
 import { Chatter } from './chatter.ts';
 import { Plushes } from './plush.ts';
 import { hitAt, LIFT, LIFT_CLEAR, offWay, placeOn, standStill, type LiftView } from '../shared/adita/story.ts';
@@ -1332,7 +1332,11 @@ export class Room {
       // M-052: he stands there with his head down: nobody walks, until the light is back.
       if (this.moment) continue;
       // M-129: they are at the cockroaches.
-      if (this.vermin.brush?.who === player.character) { player.pose = { ...player.pose, yaw }; continue; }
+      if (this.vermin.brush?.who === player.character) {
+        const { way } = this.vermin, t = (this.round.elapsed - this.vermin.brush.since) / HZ, back = backAt(t) - backAt(t - 1 / HZ);
+        player.pose = { ...back > 0 ? move(player.pose, way.x * back, way.z * back, this.closed) : player.pose, yaw };
+        continue;
+      }
       if (rooted) { player.pose = { ...player.pose, yaw }; continue; }
       const step = WALK_SPEED / HZ * ((player.sweaterUntil ?? 0) > this.round.elapsed ? HABIT.sweaterSlow : 1)
         * (player.carrying === 'thermostat' && !this.finale?.alone ? REDROOM.carrySlow : 1);
@@ -2493,6 +2497,7 @@ export class Room {
       const how = this.items.toggle(id, now, running);
       const came = how === 'open' && !player.carrying && !player.seat ? this.vermin.opened(id, player.character!, this.critters()) : undefined;
       // He lets them brush in peace.
+      if (came === 'roaches') this.vermin.way = backWay(player.pose, this.closed);
       if (came === 'roaches') this.sebi?.spare([player.character!], now + VERMIN.climbTicks + BRUSH.ticks + VERMIN.spareTicks);
       if (came) return;
       if (how === 'open' && c?.style !== 'drawer') this.did(player, 'open');
