@@ -28,28 +28,35 @@ const TAKE = .3, SWING = .7, BACK = .95, GONE = .12;
 /** On the saxophone: where the strap hooks in, the wrist of the hand that takes hold beside the bell, and the way its palm looks. */
 const RING = new THREE.Vector3(-.034, .4, 0), BELL = new THREE.Vector3(.2, .265, .01), INTO = new THREE.Vector3(-1, -.1, 0).normalize();
 const D = Math.PI / 180, mix = THREE.MathUtils.lerp, soft = THREE.MathUtils.smoothstep;
-const STRAP = { points: 44, wide: .013, off: .011 };
+/** `fold`: how far round a point of the strap, and how high over it, the cloth counts as a fold that lifts it. */
+const STRAP = { points: 44, wide: .013, off: .011, fold: .034, folds: 14 };
 
 type Skin = { mesh: THREE.SkinnedMesh; i: number };
+type Laid = Skin & { r: number; at: THREE.Vector3; folds: Skin[] };
 /** Down from the left shoulder, under the right arm and back up: the outermost skin all the way round. `stands`: from the world to the body as it stands upright. */
 function strapOn(rig: PlayerRig, who: Character, stands: THREE.Matrix4) {
   const { side, hips, shoulder } = BODY[who], top = new THREE.Vector3(.1, shoulder, 0), low = new THREE.Vector3(-side, hips + .16, 0);
   const along = low.clone().sub(top).normalize(), across = new THREE.Vector3(-along.y, along.x, 0), middle = top.clone().add(low).multiplyScalar(.5), p = new THREE.Vector3(), of = new THREE.Matrix4();
-  const best: (Skin & { r: number })[] = [];
+  const best: Laid[] = [], cloth: (Skin & { at: THREE.Vector3 })[] = [];
   for (const mesh of rig.meshes) {
     const { position, skinIndex, skinWeight } = mesh.geometry.attributes;
     of.multiplyMatrices(stands, mesh.matrixWorld);
     for (let i = 0; i < position.count; i++) {
       let w = 0, bone = '';
       for (let k = 0; k < 4; k++) if (skinWeight.getComponent(i, k) > w) { w = skinWeight.getComponent(i, k); bone = mesh.skeleton.bones[skinIndex.getComponent(i, k)].name; }
-      if (!/^(Hips|Spine|Chest|UpperChest|LeftShoulder|RightShoulder)$/.test(bone)) continue;
+      if (!/^(Hips|Spine|Chest|UpperChest|LeftShoulder|RightShoulder|LeftUpperArm)$/.test(bone)) continue;
       mesh.getVertexPosition(i, p).applyMatrix4(of).sub(middle);
+      if (Math.abs(p.dot(across)) < STRAP.fold) cloth.push({ mesh, i, at: p.clone() });
+      if (bone === 'LeftUpperArm') continue;
       if (Math.abs(p.dot(across)) > .014) continue;
       const u = p.dot(along), r = Math.hypot(u, p.z), n = Math.floor((Math.atan2(p.z, u) / Math.PI / 2 + .5) * STRAP.points) % STRAP.points;
-      if (!best[n] || best[n].r < r) best[n] = { mesh, i, r };
+      if (!best[n] || best[n].r < r) best[n] = { mesh, i, r, at: p.clone(), folds: [] };
     }
   }
-  return { across, skin: best.filter(Boolean) as Skin[] };
+  const skin = best.filter(Boolean);
+  // The cloth beside it, the outermost first.
+  for (const one of skin) one.folds = cloth.filter((c) => c.at.distanceTo(one.at) < STRAP.fold && c.i !== one.i).sort((a, b) => b.at.lengthSq() - a.at.lengthSq()).slice(0, STRAP.folds);
+  return { across, skin };
 }
 
 const CURLED = ['Index', 'Middle', 'Ring', 'Little'].flatMap((finger) => ['Proximal', 'Intermediate'].map((part) => `Right${finger}${part}`));
@@ -172,8 +179,13 @@ export function createSaxing() {
       const j = Math.min(i, n) % n;
       z.crossVectors(x.copy(at[(j + 1) % n]).sub(at[(j + n - 1) % n]), way).normalize();
       if (z.dot(x.copy(at[j]).sub(elbow)) < 0) z.negate();
-      // Never under what it lies on.
-      y.copy(at[j]).addScaledVector(z, STRAP.off + Math.max(0, x.copy(skins[j]).sub(at[j]).dot(z)));
+      // Never under what it lies on, nor under a fold beside it.
+      let lift = Math.max(0, x.copy(skins[j]).sub(at[j]).dot(z));
+      for (const { mesh, i: v } of skin[j].folds) {
+        const up = mesh.getVertexPosition(v, x).applyMatrix4(mesh.matrixWorld).applyMatrix4(to).sub(at[j]).dot(z);
+        if (up > lift && up < STRAP.fold) lift = up;
+      }
+      y.copy(at[j]).addScaledVector(z, STRAP.off + lift);
       const far = y.distanceTo(tip);
       if (far < near) { near = far; goal.copy(y); }
       for (let k = 0; k < 6; k += 3) { p.copy(y).addScaledVector(way, k ? STRAP.wide : -STRAP.wide).toArray(spots, i * 6 + k); z.toArray(outs, i * 6 + k); }
