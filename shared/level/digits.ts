@@ -22,7 +22,8 @@ export const DIGIT_SPOTS: Record<typeof DIGIT_ROOMS[number], readonly DigitSpot[
   ],
   bath: [
     { x: 6.652, y: 1.1, z: 3.161, normal: WEST }, { x: 4.969, y: .75, z: 2.261, normal: EAST }, { x: 4.97, y: 2.1, z: 3.161, normal: EAST },
-    { x: 5.34, y: 1.9, z: 1.151, normal: SOUTH }, { x: 6.24, y: 1.5, z: 1.151, normal: SOUTH },
+    // None over the bathtub: its curtain is drawn while somebody hides there.
+    { x: 6.652, y: 2.1, z: 2.111, normal: WEST },
   ],
   sebi: [
     { x: 4.742, y: .75, z: 1.342, normal: WEST }, { x: 4.742, y: 1.9, z: 3.142, normal: WEST }, { x: 1.83, y: 1.1, z: .53, normal: SOUTH },
