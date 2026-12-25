@@ -33,7 +33,7 @@ import { keypad } from './keypad.ts';
 import { pageScreen } from './page.ts';
 import { pcScreen } from './pc.ts';
 import { pollCard } from './poll.ts';
-import type { Omen, PageView, Shade, Snapshot } from '../shared/protocol.ts';
+import type { Omen, PageView, Player, Shade, Snapshot } from '../shared/protocol.ts';
 import { caught, controls, goals, desktop as keyboard, hiding, itemNames, lockup, monitor, notebook, redDoor, ro, roomNames, stairwell } from '../shared/strings.ro.ts';
 import { createWorld } from '../shared/world.ts';
 import { startApartment, studio } from '../shared/level/loading.ts';
@@ -197,7 +197,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let turning: (() => void) | undefined;
   let held = false;
   /** Why this player is held (M-030: the USE button says so). */
-  let heldBy: 'slap' | 'ear' | 'lecture' | undefined;
+  let heldBy: Player['held'];
   let hidden: string | undefined;
   let inside: ReturnType<typeof targetInView> | undefined;
   /** M-073: the seat they are on, and the way of their eyes to it or up from it: from `x`, `z` off, `low` before (1: sitting). `turn`:

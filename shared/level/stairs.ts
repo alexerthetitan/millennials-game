@@ -26,8 +26,11 @@ export const GRANNY = {
   stand: { x: CHAIR.x + look.x / far * REACH, z: CHAIR.z + look.z / far * REACH },
   /** Turned between her and the door: the picture is seen on the way in too. `y`: the top of its stand. */
   set: { id: 'bunica:tv', ...SET, yaw: Math.atan2(.5, .86), y: .5, box: { x: 8.82, z: 1.82, w: .76, d: .66 } },
-  /** In front of the living room's door, facing it: her left hand reaches the leaf by its handle. */
+  /** In front of the living room's door, facing it. */
   post: { x: 8, z: 3.98, yaw: 0 },
+  /** M-106: where she has whoever she throws; where she stands while the leaf swings (into the room); then at its glass: neither her
+   *  palm nor her head goes through the shut door. */
+  door: { throw: { x: 7.97, z: 4.05 }, push: { x: 7.99, z: 4.12 }, clear: { x: 8.12, z: 3.62 }, glass: { x: 7.93, z: 3.89 }, land: { x: 7.95, z: 6.35 } },
 } as const;
 /** M-050: the plush sofa on the landing of floor 23, against its south wall, facing north. M-052's Adiță sleeps on it. */
 export const SOFA = { id: 'landing:sofa', x: 8.378, z: 12.838, box: { x: 7.273, z: 12.42, w: 2.21, d: .84 } } as const;

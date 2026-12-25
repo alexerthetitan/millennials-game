@@ -286,12 +286,16 @@ export const PLUSH = {
 /** M-049, Bunica's evening. The first adverts begin `firstTicks` after the first player walks into her living room; later
  *  shows run `show` seconds (min, max). `warnTicks`: the advert is heard, the lamp fails; then `advertTicks` of dark, in
  *  which moving counts after `graceTicks`. She stands up (`standTicks`), runs at `speed` m/s after whoever is nearest,
- *  puts them out at `catch` metres, and everybody who is left after `chaseTicks`. With the room empty she has
- *  `doorTicks` to get the door shut: `slamAt` into the slam (`slamTicks` long); it stays shut `boltTicks`. */
+ *  takes them by the throat at `catch` metres, and gives up after `chaseTicks`. With the room empty she has
+ *  `doorTicks` to get the door shut: `slamAt` into the slam (`slamTicks` long); it stays shut `boltTicks`.
+ *  M-106: she holds them for `hold` ticks (shortest, longest: as long as the way to the door needs at `drag` m/s), the throw takes
+ *  `throwTicks` of hers and `flyTicks` of theirs, and they are themselves again after `upTicks`. `dark`: who is put out otherwise is
+ *  moved so many ticks after their picture began to go black, and sees again after so many. */
 export const GRANNY_TIMES = {
   firstTicks: 5 * HZ, show: [8, 14], warnTicks: 1.2 * HZ, advertTicks: 6 * HZ, graceTicks: .4 * HZ,
-  standTicks: 1.2 * HZ, speed: Math.min(2.6, WALK_SPEED * .9), catch: .5, chaseTicks: 10 * HZ, doorTicks: 5 * HZ,
-  slamAt: .3 * HZ, slamTicks: 2.4 * HZ, backTicks: 5 * HZ, downTicks: 1.5 * HZ, boltTicks: 6 * HZ, afterTicks: 4 * HZ,
+  standTicks: 1.2 * HZ, speed: Math.min(2.6, WALK_SPEED * .9), catch: .62, chaseTicks: 10 * HZ, doorTicks: 5 * HZ,
+  hold: [59, 5 * HZ], drag: 1.4, throwTicks: 6, flyTicks: 13, upTicks: 58, dark: [10, 22],
+  slamAt: .5 * HZ, slamTicks: 2.8 * HZ, backTicks: 5 * HZ, downTicks: 1.5 * HZ, boltTicks: 6 * HZ, afterTicks: 4 * HZ,
 } as const;
 /** Her films, seconds. `ads`: where each break of adverts begins, one after the other. */
 export const GRANNY_FILMS = { show: 141.5, ad: 20, ads: [0, 6.2, 17] } as const;
