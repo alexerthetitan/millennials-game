@@ -3,15 +3,18 @@
 import { HZ, type Character } from '../shared/constants.ts';
 import type { Point } from '../shared/level/apartment.ts';
 import { SCARE } from '../shared/arcade/scare.ts';
+import type { HauntedView } from '../shared/protocol.ts';
 
-/** Starting values. `sitTicks`: they have sat there this long. */
-export const HAUNTED = { waitTicks: 20 * HZ, sitTicks: 2 * HZ, showTicks: Math.ceil(SCARE.end * HZ) } as const;
-export interface HauntedView { since: number; victim: Character }
+/** Starting values. `apartTicks`: so long after anything else that happened to them (Scares.lastMoment), the flip too. `sitTicks`: they
+ *  have sat there this long. */
+export const HAUNTED = { apartTicks: 60 * HZ, waitTicks: 20 * HZ, sitTicks: 2 * HZ, showTicks: Math.ceil(SCARE.end * HZ) } as const;
 export interface Around {
   /** From 16 °C on, in the flat, scares not switched off. */
   ready: boolean;
   /** A chase, somebody held or in the red room, a film: not now, and this time does not count. */
   busy: boolean;
+  /** When anything else last happened to them. */
+  last?: number;
   /** The thermostat is within reach: no more waiting. */
   soon?: boolean;
   /** It has been torn away: from here on it is the ending's. */
@@ -33,8 +36,10 @@ export function loneliest(living: Around['living']): Character | undefined {
 
 export class Haunted {
   view?: HauntedView;
-  /** It has been: the PC is broken. */
+  /** It has been: the PC is broken. Or it will not come any more. */
   over = false;
+  /** The thermostat was torn away first: it never came, and the PC is whole. */
+  missed = false;
   /** The little game was won before 16 °C: the glass has gone once, nobody plays on it any more. The scare still comes, on the same screen. */
   cracked = false;
   private waited = 0;
@@ -46,17 +51,17 @@ export class Haunted {
     return this.cracked = true;
   }
 
-  tick(now: number, { ready, busy, soon, ending, sitter, living }: Around) {
+  tick(now: number, { ready, busy, last = -Infinity, soon, ending, sitter, living }: Around) {
     if (this.view) {
       if (now - this.view.since >= HAUNTED.showTicks) { this.view = undefined; this.over = true; }
       return;
     }
-    if (ending) this.over = true;
-    if (this.over || !ready || busy || !living.length) { this.sat = 0; return; }
+    if (ending && !this.over) this.over = this.missed = true;
+    if (this.over || !ready || busy || now - last < HAUNTED.apartTicks || !living.length) { this.sat = 0; return; }
     this.waited++;
     const there = living.some((it) => it.character === sitter) ? sitter : undefined;
     this.sat = there ? this.sat + 1 : 0;
     const victim = this.sat >= HAUNTED.sitTicks ? there : soon || this.waited >= HAUNTED.waitTicks ? there ?? loneliest(living) : undefined;
-    if (victim) this.view = { since: now, victim };
+    if (victim) this.view = { since: now, victim, ...(this.cracked ? { cracked: true } : {}) };
   }
 }

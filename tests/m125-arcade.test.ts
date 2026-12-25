@@ -6,6 +6,11 @@ import { HAUNTED, Haunted, loneliest, type Around } from '../server/haunted.ts';
 import { Arcade, RULES } from '../shared/arcade/game.ts';
 import { drawFingers, FINGERS } from '../shared/arcade/fingers.ts';
 import { ground, heaters } from '../shared/arcade/flat.ts';
+import { Room } from '../server/room.ts';
+import { Scares } from '../server/scares.ts';
+import { castOf, wayOf } from '../shared/arcade/film.ts';
+import { HZ } from '../shared/constants.ts';
+import type { Intent } from '../shared/protocol.ts';
 import { landmarks } from '../shared/level/apartment.ts';
 import { useLayout, type Layout } from '../shared/level/layout.ts';
 
@@ -89,4 +94,68 @@ test('the fingers are off the picture in well under a second', () => {
   assert.equal(drawn(0), 12);
   assert.equal(drawn(FINGERS.end), 0);
   assert.ok(FINGERS.end < .8);
+});
+
+test('a minute after anything else that happened to them, whatever it was', () => {
+  const scares = new Scares();
+  assert.equal(scares.lastMoment, -Infinity);
+  scares.record('mirror', 100, 'alex');
+  assert.equal(scares.lastMoment, 100);
+  scares.moment(400);
+  assert.equal(scares.lastMoment, 400);
+  assert.equal(until(new Haunted(), () => around({ sitter: 'alex', last: scares.lastMoment }), 5000), 400 + HAUNTED.apartTicks + HAUNTED.sitTicks - 1);
+});
+
+type Inside = { sessions: Map<string, { character: string; pose: Intent; seat?: { id: string; pc?: boolean } }>; closed: string[]; round: { act: number; elapsed: number; extra: number; temperature: number };
+  sebi: { pose: Intent }; haunted: Haunted; scares: Scares; stage(): { calm: boolean } };
+function atThePc() {
+  const room = new Room('HAUN'), inside = room as unknown as Inside;
+  room.join('p0', 'HAUN'); room.pick('p0', 'rada');
+  room.join('p1', 'HAUN'); room.pick('p1', 'alex');
+  room.start();
+  inside.closed = [];
+  Object.assign(inside.sebi.pose, { x: 14, z: 2 });
+  const rada = [...inside.sessions.values()].find((s) => s.character === 'rada')!;
+  rada.seat = { id: 'gamingChair', pc: true };
+  return { room, inside, rada, win: () => room.use('p0', { kind: 'hint', yaw: 0 }) };
+}
+
+test('in a round: won before 16 °C the PC goes for good, and only then', () => {
+  const { room, rada, win } = atThePc();
+  assert.equal(room.snapshot().smashed, undefined);
+  win();
+  assert.deepEqual(room.snapshot().smashed, ['marica']);
+  assert.equal(room.snapshot().pc, undefined);
+  room.use('p0', { kind: 'pc', id: 'on', yaw: 0 });
+  assert.ok(!rada.seat!.pc, 'it does not come on again');
+  const spared = atThePc();
+  spared.inside.scares.on = false;
+  spared.win();
+  assert.equal(spared.room.snapshot().smashed, undefined, 'scares switched off: just a game');
+});
+
+test('in a round: while it is on nothing moves and the clock gets the time back; then the PC is broken', () => {
+  const { room, inside } = atThePc();
+  inside.haunted.view = { since: inside.round.elapsed, victim: 'rada' };
+  const { extra, temperature, elapsed } = inside.round, him = { ...inside.sebi.pose }, at = { ...room.snapshot().players[1] };
+  assert.deepEqual(room.snapshot().haunted, { since: elapsed, victim: 'rada' });
+  room.input('p1', { x: 1, z: 0, yaw: 0, seq: 1 });
+  for (let i = 0; i < HAUNTED.showTicks; i++) room.tick();
+  assert.equal(room.snapshot().haunted, undefined);
+  assert.equal(inside.round.extra - extra, HAUNTED.showTicks);
+  assert.equal(inside.round.temperature, temperature);
+  assert.deepEqual([inside.sebi.pose.x, inside.sebi.pose.z], [him.x, him.z]);
+  assert.deepEqual([room.snapshot().players[1].x, room.snapshot().players[1].z], [at.x, at.z]);
+  assert.deepEqual(room.snapshot().smashed, ['marica']);
+  assert.ok(inside.scares.lastMoment >= elapsed + HAUNTED.showTicks - 1, 'the next moment counts from its end');
+  assert.ok(HAUNTED.showTicks > 9 * HZ);
+});
+
+test('the picture has everybody where they stand, looking where they look', () => {
+  assert.deepEqual([0, Math.PI / 2, Math.PI, -Math.PI / 2].map(wayOf), ['up', 'left', 'down', 'right']);
+  const player = (character: 'alex' | 'rada' | 'klax', more = {}) => ({ character, connected: true, x: 1, z: 2, yaw: 0, ...more });
+  const { people, victim } = castOf({ players: [player('alex', { ghost: true }), player('klax'), player('rada', { seat: 'gamingChair' })] }, 'rada');
+  assert.deepEqual(people.map((it) => it.who), ['klax', 'rada']);
+  assert.equal(victim, 1);
+  assert.ok(people[1].sits);
 });

@@ -8,3 +8,7 @@ i=0; for it in open:retro-ui-button-single-01 shut:retro-ui-button-single-05 see
   make "${it%%:*}" "${A}${it#*:}.mp3" "silenceremove=start_periods=1:start_threshold=-50dB,volume=-3dB" 64k; done
 make won "${A}points-count-01.mp3" "silenceremove=start_periods=1:start_threshold=-50dB,atrim=0:2.6,afade=t=out:st=2.2:d=0.4,volume=-3dB" 64k
 make glass "${G}smash-debris-01.mp3" "silenceremove=start_periods=1:start_threshold=-50dB,volume=9dB,alimiter=limit=0.89:level=0" 80k
+# The player's own scream when the fingers are there: the men's, and Rada's.
+S="$P/all-humans-previews-organized/ALL HUMANS/Shout/human-shout-"
+make scream "${S}scream-male-pain-01.mp3" "atrim=0.09:1.1,asetpts=PTS-STARTPTS,afade=t=out:st=0.69:d=0.22,volume=9dB,alimiter=limit=0.89:level=0" 80k
+make scream-her "${S}combat-scream-female-pain-hard-01.mp3" "silenceremove=start_periods=1:start_threshold=-45dB,atrim=0:1.02,afade=t=out:st=0.8:d=0.22,volume=9dB,alimiter=limit=0.89:level=0" 80k

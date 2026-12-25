@@ -11,8 +11,9 @@ import type { FalseVariant, Omen, OmenCue, Scare, ScareVariant } from '../shared
 import { watched } from './horror.ts';
 
 /** `adita-post`: the scene after the credits (M-045). The round is over by then: it takes none of the 3 places.
+ *  `pc`: M-125, Marică's PC comes on by itself: none of the 3 places, the gap and the rest as after any.
  *  `rats`: they answer a wrong code on floor 3 (M-051): none of the 3 places, but the gap to the next scare counts from them. */
-export type ScareId = Scare | 'adita' | 'adita-post' | 'rats';
+export type ScareId = Scare | 'adita' | 'adita-post' | 'rats' | 'pc';
 /** How many scares a round has room for, his included. */
 export const PLACES = 3;
 
@@ -125,6 +126,12 @@ export class Scares {
     const [lo, hi] = SCARES.gap;
     this.gapTicks = Math.round(lo + this.random() ** 2 * (hi - lo));
   }
+
+  /** M-125: the one place that knows when anything last happened to them: the flip, a stare, a catch, a scare, or a moment of
+   *  another kind (a silhouette, an event of the house), which tells it here with every tick it is on. It moves no scare's gap. */
+  moment(now: number) { this.other = now; }
+  private other = -Infinity;
+  get lastMoment() { return Math.max(this.other, this.clock.at(-1)?.tick ?? -Infinity); }
 
   /** The 30 to 45 s after a real scare. */
   resting(now: number) { return now < this.restUntil; }

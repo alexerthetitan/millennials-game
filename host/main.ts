@@ -27,6 +27,7 @@ import { chaseLevel } from '../shared/chase.ts';
 import { createGrannySound } from '../shared/granny/sound.ts';
 import { createSnatchFilm } from '../shared/snatch/film.ts';
 import { snatching } from '../shared/snatch/story.ts';
+import { createHauntedFilm } from '../shared/arcade/film.ts';
 import { createLids } from './lids.ts';
 import { createVoice } from '../shared/voice.ts';
 import { createChatter } from '../shared/chatter.ts';
@@ -98,6 +99,8 @@ connect((socket) => {
   // M-095: the film of the snatch over the wall, and the eyes that open after it.
   const wallBox = () => app.querySelector<HTMLElement>('.monitor') ?? app;
   const snatch = createSnatchFilm(wallBox, { volume: MIX.film }), lids = createLids();
+  // M-125: Marică's PC, on by itself.
+  const haunted = createHauntedFilm(wallBox, { volume: MIX.haunted });
   let filming = false;
   preload('powerCut', 'staticBurst', 'sebiScreech', 'omenHit');
   let heard: Snapshot | undefined;
@@ -263,10 +266,12 @@ connect((socket) => {
     }
     const late = lag(state.tick);
     snatch.update(state, late / 1000);
-    if (snatch.on && !filming) { voice.hush(); chatter.quiet(); receive?.quiet(); music.stop(); }
-    if (!snatch.on && filming && snatching(state.stairs?.taken, state.tick)) lids.open(wallBox(), snatch.end, !!state.calm || !!state.noScares);
+    haunted.update(state, late / 1000);
+    const film = snatch.on || haunted.on;
+    if (film && !filming) { voice.hush(); chatter.quiet(); receive?.quiet(); music.stop(); }
+    if (!film && filming && snatching(state.stairs?.taken, state.tick)) lids.open(wallBox(), snatch.end, !!state.calm || !!state.noScares);
     if (phase !== 'playing') lids.stop();
-    filming = snatch.on;
+    filming = film;
     if (late < 500 && heard && state.tick > heard.tick) for (const cue of cues(heard, state)) sound(cue.name, cue.volume * .6);
     heard = state;
     saved.observe(state.cleared);

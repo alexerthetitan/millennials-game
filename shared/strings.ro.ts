@@ -759,10 +759,10 @@ export const notebookPages = [
   'La 16 se trezește. Să nu ajungă NICIODATĂ la 16.',
   'Dacă citiți asta, e deja cald. Nu mai sunt eu.',
 ];
-/** M-073: Marică's PC (client/pc.ts, shared/pc.ts). */
+/** M-073: Marică's PC (client/pc.ts). */
 export const pcText = {
-  title: 'Cum se face', left: ['Gata', 'Mai ai 1', 'Mai ai 2', 'Mai ai 3'], bar: 'PC Marică', clock: '23:23',
-  open: 'OPEN', close: 'CLOSE', openKey: 'E · OPEN', closeKey: 'Q · CLOSE', openHint: 'Deschide un indiciu', closeIt: 'Închide PC-ul',
+  bar: 'PC Marică', clock: '23:23',
+  close: 'CLOSE', closeKey: 'Q · CLOSE', closeIt: 'Închide PC-ul',
 };
 /** M-096: Andrei's laptop, and what Proprietara says at the door. */
 export const landlady = {

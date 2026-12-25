@@ -211,16 +211,6 @@ test('a dropped phone: they come back where the chain holds the door', () => {
   assert.equal(roomAt(alex.pose), 'gaming');
 });
 
-test('the PC goes on about the oil as long as there is one', () => {
-  const t = start(), pc = () => (t.room as unknown as { gone(): Set<string> }).gone().has('ulei');
-  assert.equal(pc(), false);
-  t.inside.items.things = t.inside.items.things.filter((x) => x.kind !== 'ulei');
-  t.session('rada').items = ['ulei'];
-  assert.equal(pc(), false, 'in a bag');
-  t.session('rada').items = [];
-  assert.equal(pc(), true);
-});
-
 test('the beam goes to the wall or the shut door ahead, whatever furniture stands there', () => {
   const at = { ...landmarks.patrol.living, yaw: 0 }, all = doors.map((d) => d.id as string);
   const north = beamOf(at, all);

@@ -3,7 +3,7 @@ import type { ThermostatPlace } from './level/red.ts';
 import type { Act, Character } from './constants.ts';
 import type { Layout } from './level/layout.ts';
 import type { RoomId } from './level/apartment.ts';
-import type { ItemKind, TipId } from './level/items.ts';
+import type { ItemKind } from './level/items.ts';
 import type { PlushPose } from './level/plush.ts';
 import type { LampColour } from './level/lamp.ts';
 import type { AditaPlace, LiftView } from './adita/story.ts';
@@ -99,9 +99,11 @@ export interface ItemsView {
   /** M-044: pages of Sebi's notebook still lying in the furniture. Which page it is, nobody knows before taking it. */
   pages?: PageThing[];
 }
-/** M-073: Marică's PC while somebody uses it: who, the hints the team has opened, and is there one more to open. */
-export interface PcView { by: Character; open: TipId[]; more: boolean; /** M-096: that was the last of them: it breaks when they put it off. */ spent?: true;
-  /** M-096: Andrei's laptop instead: a message to Proprietara. `more`: it has not been sent yet. */ desk?: 'andrei' }
+/** M-073: a PC while somebody uses it: who. M-125: on Marică's they play (their own page knows how it stands). M-096: `desk`: Andrei's
+ *  laptop instead: a message to Proprietara. `more`: it has not been sent yet. */
+export interface PcView { by: Character; more: boolean; desk?: 'andrei' }
+/** M-125: Marică's PC has come on by itself: every page shows it, and nothing else moves (shared/arcade/scare.ts). `cracked`: the glass went before. */
+export interface HauntedView { since: number; victim: Character; cracked?: true }
 /** M-096: Proprietara at the front door, which is open from `talk` on; `line`: the latest thing she said. */
 export interface VisitView { phase: 'knock' | 'talk' | 'bye' | 'slam'; since: number; line?: { id: string; tick: number } }
 /** M-044: a notebook page in a piece of furniture. */
@@ -226,6 +228,7 @@ export interface Snapshot {
   laptop?: PcView;
   /** M-096: whose screens are broken for the rest of the round. */
   smashed?: ('marica' | 'andrei')[];
+  haunted?: HauntedView;
   visit?: VisitView;
   /** M-085: what players are saying, each line as long as it lasts (gone before that: cut off). */
   chats?: ChatLine[];
@@ -410,7 +413,8 @@ export type UseKind = 'door' | 'light' | 'thermostat' | 'hide' | 'window' | 'clo
   | 'lock'
   /** M-058: a friend (`id`: their character), with nothing else to do. */
   | 'slap'
-  /** M-073: a free seat; up from it again; Marică's PC on and off, and its next hint (`hint`), from the seat in front of it. */
+  /** M-073: a free seat; up from it again; a PC on and off, and its one button (`hint`), from the seat in front of it: Andrei's
+   *  message goes; M-125: Marică's little game was won. */
   | 'sit' | 'stand' | 'pc' | 'hint';
 /** `id`: the target the phone outlined; the server takes it when it is still valid from the player's pose.
  *  `yaw`: where the player looked when the finger went down (M-091). `pitch` is ignored; kept for older clients. */

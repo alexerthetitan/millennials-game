@@ -205,8 +205,6 @@ export const EJECT = {
   maxTicks: { 1: 6 * HZ, 2: 6 * HZ, 3: 12 * HZ },
 } as const;
 
-/** M-073: Marică's PC: hints a round, for the whole team. */
-export const PC = { hints: 3 } as const;
 /** M-096: Proprietara at the front door. `way`: from the message to her first knock at the soonest; `hear`: from it to his setting off;
  *  `again`: between knocks; `open`: he stands there before he opens; `patience`: she waits this long; `hisStep`, `herStep`: metres
  *  from the door's middle, `…Side`: to the sides, so that she is seen past him. */
