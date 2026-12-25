@@ -86,8 +86,9 @@ export const CAMERA_LOOK: RoomLook = { curve: .75, gain: .9, tint: '#e2eaff' };
 
 /** M-113, act 3 on a player's page (phone or laptop, not a ghost's): how much is left of the light that is there without the
  *  torch, so that the torch decides what one sees. `room`: the dark rooms' bake, `doors`: their leaves, `stairs`: the landing's
- *  lamp, `props`: the glow of what lies about, `people`: the fill on people and things. `torch`: times the torch itself. */
-export const EYES_NIGHT = { room: 1, doors: 1, stairs: 1, props: 1, people: 1, torch: 1 };
+ *  lamp, `props`: the glow of what lies about, `people`: the fill on people and things. `torch`: times the torch itself.
+ *  Xer picked these (B) from three steps, 2026-12-25; the others are in the card. */
+export const EYES_NIGHT = { room: .25, doors: .5, stairs: .13, props: .5, people: .7, torch: 1.05 };
 
 /** Fill light for what is not baked (actors, door leaves): phones' hemisphere + sun, the TV's studio environment.
  *  Before M-025: hemisphere 1.95, sun 1.65, environment 1. */

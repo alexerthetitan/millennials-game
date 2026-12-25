@@ -3,6 +3,12 @@
 - Step 7: the hall nook lamp (sconce 2) goes 70 → 30 W with its bulb a little further from the wall: its hotspot set the hall's lightmap scale and clipped the nook to white (A7, the only high artifact left after the second hunt); the hall is re-baked alone (`bake.py -- --rooms hall`). The zero-artifact target is not met: 24 left (0 high, 10 medium, 14 low), listed in the report; corner hairlines survived two bake attempts, so they are left for a next card (corner trim or one island per corner) rather than a third try here.
 
 
+## M-113 (2026-12-25): darker for players from 16 °C on, so that the torch matters
+- Xer picked B, the middle of three steps. The numbers are `EYES_NIGHT` in shared/level/look.ts, one for each light that is there without the torch.
+- Only players' pages: the TV keeps what Xer picked in M-078, and a ghost, who has no torch, sees as before.
+- A room whose lamps are on (the fuse) keeps its light.
+- `people` stays at .7: the torch hardly lights Sebi, so with less he went darker inside the beam too.
+
 ## M-035 (2026-12-22): menus, tutorial, glass HUD
 - The phone shows the Millennials logo until it is in a room, then Dă Căldura!'s.
 - The intro reads "Divine Integrity Studio", as in the still of Xer's intro; Xer called it "Games" (a question for Xer).

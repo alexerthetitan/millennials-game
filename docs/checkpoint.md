@@ -1,3 +1,9 @@
+# Run (2026-12-25): M-113 darker horror for players · IN RUN
+Branch card/m-113 (logs/.wt/m-113), base 5a94d52. Not pushed, not joined into main: the coordinator says when. Card: vault Handoff/Task 113. Choices: docs/DECISIONS.md, M-113.
+- B, Xer's pick: `EYES_NIGHT` in shared/level/look.ts. Test: tests/m113-dark.test.ts. DONE.
+- Trial apart, branch card/m-113-sebi: the torch lights Sebi. Xer has not decided.
+- Pictures: main folder, `logs/m113/run.sh NAME look SECONDS`, `ONLY=` spots, `SET='name:{"room":.5}|…'` tries numbers live.
+
 # Run (2026-12-24): M-095 Sebi snatches the thermostat · DONE, not joined into main
 Branch card/m-095 (logs/.wt/m-095), main 4ad2179 joined. Not pushed. Merging needs Xer's yes. Choices: docs/DECISIONS.md, M-095. Report: vault Codex/Reports/M-095 - report.md.
 - Game: `snatch()`, `snatched` in server/room.ts; shared/snatch/story.ts (who, when), film.ts (player); client/dark.ts (`fell`), host/lids.ts. Tests: tests/m095-snatch.test.ts.
