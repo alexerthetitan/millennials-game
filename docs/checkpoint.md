@@ -1,9 +1,15 @@
 # Run (2026-12-25): M-115a the ending, first half: hammer, chase, throw · DONE, waits for its turn to join main
-Branch card/m-115a (logs/.wt/m-115a), main 0a52f66 (M-136) joined. Not pushed, not in main yet: round 2 of the animation checker (logs/m115/pose/FOR-CHECKER.md), then Xer on the new clip, then the coordinator gives the turn. Choices: docs/DECISIONS.md, M-115a.
+Branch card/m-115a (logs/.wt/m-115a), main d448034 (M-056b, M-109b, M-127) joined. Not pushed, not in main yet: round 2 of the animation checker (logs/m115/pose/FOR-CHECKER.md), then Xer on the new clip, then the coordinator gives the turn. Choices: docs/DECISIONS.md, M-115a.
 - DONE: rules (shared/finale.ts, server/finale.ts, `ending()` in server/room.ts and server/sebi.ts, shared/level/throw.ts), phone, TV, sounds, texts, bots (`finale()` in scripts/sim-run.ts). Tests: tests/m115-finale.test.ts. Bots, the ending only: `node logs/m115/end.mjs ROUNDS PLAYERS`.
 - The hammer is a full-screen moment with taps (shared/moment.ts, server/moment.ts, shared/momentbar.ts): docs/cards/M-115-moment.md. Real pages and clips of it: `logs/m115/look3.sh`. The filmed pull: tools/moves/tug.mjs (again after pack.mjs).
 - Reviewed, findings fixed. Pictures: `logs/m115/look.sh` (its copy of the game: logs/m115/shot; `fit.sh` fits the blow). Report: vault Codex/Reports/M-115a - report.md.
 - NEXT, M-115b: the door goes into `home()` in server/room.ts, as a second moment.
+
+# Run (2026-12-25): M-127 the film of the Santas at the building's door · DONE, joined into main
+Branch card/m-127 (logs/.wt/m-127). Choices: docs/DECISIONS.md, M-127.
+- Times, door, black parts: shared/santas/story.ts. Playing: shared/santas/film.ts. The door's look: shared/santas/door.ts. Rules: `carol`, `skipCarol` in server/room.ts. Files: shared/santas/film. Tests: tests/m127-santas.test.ts.
+- Real pages: `logs/m127/run.sh film.ts` in the worktree (`PHONE=1`, `MODE=calm|spared`, `TIMES=`, `AGAIN=1`: reload, pause, skip).
+- Not checked: a real phone, the sound by ear, bots.
 
 # Run (2026-12-25): M-136 Sebi's screech out of the whole game · DONE
 Branch card/m-136 (logs/.wt/m-136), from main c434868. Not pushed. What and where: docs/DECISIONS.md, M-136. Test: tests/m136-screech.test.ts. An older branch that joins main: take main's files for every sound the test names, and `sebiGrowl` for the old name.

@@ -5,10 +5,11 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 
+// Not in dist: an old build is no part of the game's source, and git leaves it out.
 const ROOT = join(import.meta.dirname, '..'), GONE = 'sebi' + 'Screech';
 const files = ['client', 'host', 'server', 'shared', 'public', 'tests', 'tools/snatch', 'tools/scares', 'tools/sebi']
   .flatMap((dir) => readdirSync(join(ROOT, dir), { recursive: true, withFileTypes: true }))
-  .filter((f) => f.isFile() && !f.parentPath.includes('node_modules')).map((f) => join(f.parentPath, f.name));
+  .filter((f) => f.isFile() && !/[\\/](node_modules|dist)([\\/]|$)/.test(f.parentPath)).map((f) => join(f.parentPath, f.name));
 
 test('nothing in the game names the screech, and its file is gone', () => {
   assert.deepEqual(files.filter((f) => f.includes(GONE)), []);
