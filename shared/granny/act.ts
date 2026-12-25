@@ -3,6 +3,7 @@
 import { GRANNY_FILMS, GRANNY_TIMES as T, HZ } from '../constants.ts';
 import { onStairs, roomAt, type Point } from '../level/apartment.ts';
 import type { PuzzleView } from '../protocol.ts';
+import { FILM, ss } from './attack.ts';
 
 export type Adverts = Extract<PuzzleView, { kind: 'adverts' }>;
 export const CLIPS = ['SitIdle', 'HeadTurn', 'StandUp', 'Run', 'SlamDoor', 'SitDown'] as const;
@@ -43,12 +44,16 @@ export function pose(p: Adverts, t: number, at: number): { clip: Clip; time: num
   const { act, look } = p.granny;
   if (act === 'stand') return { clip: 'StandUp', time: Math.min(at, T.standTicks / HZ), seat: 1 };
   if (act === 'chase' || act === 'back') return { clip: 'Run', time: at * T.speed / 2.6 % (16 / 30), seat: 0 };
-  if (act === 'slam') return { clip: 'SlamDoor', time: Math.min(at, 2.4), seat: 0 };
+  if (act === 'hold' || act === 'throw') return { clip: 'Run', time: at * .42 % (16 / 30), seat: 0 };
+  // M-106: her palm is on the glass as the leaf falls to.
+  if (act === 'slam') return { clip: 'SlamDoor', time: .3 + Math.min(at, 2), seat: 0 };
   if (act === 'down') return { clip: 'SitDown', time: Math.min(at, 1.5), seat: 1 };
   if (p.tv === 'adverts') return { clip: 'HeadTurn', time: Math.min(t, headTime(look)), seat: 1 };
   if (possessed(p, t)) return { clip: 'HeadTurn', time: 0, seat: 1 };
   return { clip: 'SitIdle', time: at % 4, seat: 1 };
 }
+/** M-106: how much of her is still running while she holds and throws; the rest stands straight. `t`: the film's second (attack.ts). */
+export const running = (t: number) => (.5 + .5 * (1 - ss(FILM.grab - .1, FILM.grab + .25, t))) * (1 - .6 * ss(FILM.held - .3, FILM.out, t));
 
 /** Which second of which film is on, `t` seconds after it began here. */
 export function filmAt(p: Adverts, t: number) {

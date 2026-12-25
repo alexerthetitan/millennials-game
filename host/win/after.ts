@@ -6,7 +6,7 @@ import { V, type Puppet } from './puppet.ts';
 import type { Stage } from './shots.ts';
 import { AFTER, CREDITS_AT } from './timeline.ts';
 import type { Wake } from './wake.ts';
-import { BILL, MOUTH, WAKE } from './wake/data.ts';
+import { BILL, clipFrame, MOUTH, WAKE } from './wake/data.ts';
 
 const { clamp } = THREE.MathUtils;
 const PI = Math.PI, DEGREES = 180 / PI;
@@ -46,9 +46,9 @@ function wakeUp(s: Stage, { puppet, face }: Wake, t: number) {
   puppet.root.visible = true;
   // His root stays: the clip moves him.
   puppet.place(BED.x, BED.z, BED.yaw, BED.up);
-  const since = Math.max(0, t - AFTER.wake), frame = since * WAKE.fps, now = Math.floor(frame + 1e-6);
+  const since = Math.max(0, t - AFTER.wake), frame = clipFrame(since * WAKE.fps + 1e-6), now = Math.floor(frame + 1e-6);
   if (t < AFTER.wake) puppet.clip('PassedOut', (t + CREDITS_AT) * 4 / 4.8);
-  else puppet.clip('PostCredits', Math.min(since, WAKE.seconds - .02));
+  else puppet.clip('PostCredits', Math.min(frame / WAKE.fps, clipFrame(WAKE.seconds * WAKE.fps) / WAKE.fps - .02));
   const within = ([from, to]: readonly [number, number]) => now >= from && now < to;
   const scare = within(WAKE.scare), last = MOUTH.length - 1, a = Math.min(now, last), b = Math.min(now + 1, last);
   face({ mouth: MOUTH[a] + (MOUTH[b] - MOUTH[a]) * (frame - now), scare, asleep: within(WAKE.eyesClosed) });

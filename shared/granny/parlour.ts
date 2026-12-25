@@ -6,9 +6,11 @@ import { GRANNY } from '../level/stairs.ts';
 import { furniture } from '../level/apartment.ts';
 import type { PictureId } from '../decor/pictures.ts';
 import { frozen, roundNow } from '../pause.ts';
-import type { Snapshot } from '../protocol.ts';
-import { GRANNY_FILMS, HZ } from '../constants.ts';
-import { candle, SWAP, filmAt, lampLevel, pose, possessed, tickClock, torchLevel, type Adverts, type Clip } from './act.ts';
+import type { Player, Snapshot } from '../protocol.ts';
+import { GRANNY_FILMS, GRANNY_TIMES as T, HZ } from '../constants.ts';
+import { FILM, hersOf, momentsOf, ss, type Moment } from './attack.ts';
+import { createGrapple, type Them } from './grapple.ts';
+import { candle, running, SWAP, filmAt, lampLevel, pose, possessed, tickClock, torchLevel, type Adverts, type Clip } from './act.ts';
 import { glassFish, shine } from './fish.ts';
 import { armchair, radio, runner, SET_SCREEN, stand, television } from './furniture.ts';
 import { GRANNY_LAMP, grannyLight, litBy } from './light.ts';
@@ -158,6 +160,49 @@ export function createParlour(phone: boolean, picture: (id: PictureId) => THREE.
     to.fill.x += level.dark; to.fill.y += level.dark; to.fill.z += level.dark * 1.3;
   }
 
+  // ── M-106: whom she has by the throat ──
+  const grapple = createGrapple(), side = { f: new THREE.Vector3(), r: new THREE.Vector3() }, flown = { f: new THREE.Vector3(), r: new THREE.Vector3() }, eyeOf = new THREE.Vector3();
+  /** Hers, and everybody's. `slammed`: the second the door fell to behind them. */
+  let moment: Moment | undefined, all: Moment[] = [], second = 0, fierce = 1, slammed: number | undefined;
+  const dropped = (who?: Player['character']) => { const m = all.find((it) => it.who === who); return m ? 1 - .85 * ss(FILM.grab, FILM.grab + .4, m.t) * (1 - ss(FILM.open, FILM.up, m.t)) : 1; };
+  /** After everybody stands where they stand: the two bodies, her face, and the flame in her hand. `body`: a player's, if this page
+   *  draws it; `eye`: where the player of this page sees from. */
+  function seize(players: readonly Player[], body: (who: Player['character']) => Them | undefined, eye?: { x: number; y: number; z: number }, me?: Player['character']) {
+    if (!granny || !p || !at.set) return;
+    const { root } = granny, g = p.granny;
+    side.f.set(Math.sin(root.rotation.y), 0, Math.cos(root.rotation.y));
+    side.r.set(-side.f.z, 0, side.f.x);
+    const her = { root, bones: granny.bones, head: granny.head };
+    // Each of those thrown, with their back to the way they fly.
+    for (const m of all) if (m.t >= FILM.out) {
+      const it = players.find((q) => q.character === m.who), them = it && body(m.who);
+      if (!them) continue;
+      flown.f.set(Math.sin(it.yaw), 0, Math.cos(it.yaw)); flown.r.set(-flown.f.z, 0, flown.f.x);
+      grapple.fling(them, m, second, flown);
+    }
+    if (moment) {
+      const it = players.find((q) => q.character === moment!.who), them = it && body(it.character);
+      if (!it) { granny.grind(); return; }
+      if (eye && it.character === me) eyeOf.copy(eye as THREE.Vector3); else eyeOf.set(it.x, 1.53, it.z);
+      granny.grind(grapple.pose(her, moment, second, side, them, eyeOf));
+    } else {
+      granny.grind();
+      if (g.act !== 'chase') { grapple.rest(); return; }
+      // Whoever is within her reach.
+      let near = 0;
+      for (const q of players) if (!q.ghost && !q.hidden && !q.held) {
+        const x = q.x - root.position.x, z = q.z - root.position.z, far = Math.hypot(x, z);
+        if (x * side.f.x + z * side.f.z > .7 * far) near = Math.max(near, 1 - ss(.62, 1.5, far));
+      }
+      grapple.lunge(her, near, second, side);
+    }
+    granny.burn();
+    granny.flame(spot);
+    // (By its light alone they see her: it burns higher for them than for the cameras.)
+    for (const it of [granny.light, light]) { it.at[2].copy(spot); it.colour[2].multiplyScalar(fierce * (1 + .7 * (1 - dropped(me)))); }
+    warm.position.set(spot.x, .014, spot.z);
+  }
+
   let porch: THREE.Object3D | undefined;
   /** M-096: in the front door, on her feet, in the landing's light. */
   function visiting(state: Snapshot, s: number) {
@@ -186,7 +231,7 @@ export function createParlour(phone: boolean, picture: (id: PictureId) => THREE.
     last = ms;
     if (!p) visiting(state, clock(state.tick, ms));
     else if (granny && granny.root.parent !== group) { group.add(granny.root); granny.root.visible = true; }
-    if (!p) { drive(undefined, 0); now = from = undefined; at.set = false; return; }
+    if (!p) { drive(undefined, 0); now = from = undefined; at.set = false; moment = slammed = undefined; all = []; granny?.grind(); return; }
     const s = clock(state.tick, ms), t = Math.max(0, s - p.since / HZ), g = p.granny, dark = possessed(p, t), on = lampLevel(p, t, state.calm);
     if (on < 1) lamp = on;
     torch = torchLevel(p, t, state.calm);
@@ -197,7 +242,14 @@ export function createParlour(phone: boolean, picture: (id: PictureId) => THREE.
       flame = dark && !(p.tv === 'warn' && t < SWAP + .08) ? candle(s) : 0;
     film.color.setScalar(level.screen * Math.min(1, on * 1.1));
     if (!at.set) Object.assign(at, { x: g.x, z: g.z, yaw: g.yaw, set: true });
-    const k = 1 - Math.exp(-dt * 14), turn = Math.atan2(Math.sin(g.yaw - at.yaw), Math.cos(g.yaw - at.yaw));
+    all = dark ? momentsOf(p, s) : [];
+    moment = dark ? hersOf(p, s) : undefined;
+    second = s;
+    // Her candle flares as the door falls to.
+    if (g.act !== 'slam' || !state.closed.includes('living')) slammed = undefined; else slammed ??= s;
+    fierce = moment && slammed !== undefined ? 1 + ss(-.1, .2, s - slammed) * (1 - ss(FILM.open, FILM.up, moment.t)) : 1;
+    // Closer to whom she holds than the steps of the snapshots would leave her.
+    const k = 1 - Math.exp(-dt * (moment ? 24 : 14)), turn = Math.atan2(Math.sin(g.yaw - at.yaw), Math.cos(g.yaw - at.yaw));
     at.x += (g.x - at.x) * k; at.z += (g.z - at.z) * k; at.yaw += turn * k;
     if (granny) {
       const next = pose(p, t, Math.max(0, s - g.since / HZ));
@@ -210,7 +262,14 @@ export function createParlour(phone: boolean, picture: (id: PictureId) => THREE.
       now = next;
       granny.root.position.set(at.x, 0, at.z);
       granny.root.rotation.y = at.yaw;
-      granny.pose(from ? [{ ...from, weight: 1 - w }, { ...next, weight: w }] : [{ ...next, weight: 1 }],
+      const clips = from ? [{ ...from, weight: 1 - w }, { ...next, weight: w }] : [{ ...next, weight: 1 }];
+      if (moment && moment.t < FILM.out + (T.throwTicks / HZ)) for (const it of clips) if (it.clip === 'Run') {
+        const run = running(moment.t);
+        clips.push({ clip: 'StandUp', time: Infinity, seat: 0, weight: it.weight * (1 - run) });
+        it.weight *= run;
+        break;
+      }
+      granny.pose(clips,
         GRANNY.reach * (from ? from.seat + (next.seat - from.seat) * w : next.seat));
       granny.face(dark, flame, s);
       granny.flame(spot);
@@ -236,7 +295,11 @@ export function createParlour(phone: boolean, picture: (id: PictureId) => THREE.
     for (const it of [...geometries, ...materials, film, blank, soft, ...shines]) it.dispose();
   }
   return {
-    group, textures: [blank, soft, ...shines] as THREE.Texture[], update, show, dispose,
+    group, textures: [blank, soft, ...shines] as THREE.Texture[], update, seize, show, dispose,
+    /** M-106: what the torch of whoever she has still gives. */
+    dropped,
+    /** M-106: every bone as its clip left it, before the next clips are laid. */
+    loose() { grapple.back(); },
     /** Her lamp's level while it fails, undefined when it is steady. */
     get lamp() { return lamp; },
     /** What is left of the torches near her, 0 to 1. */

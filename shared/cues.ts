@@ -1,7 +1,8 @@
 // Which sound (shared/sound.ts) plays when: worked out from two snapshots in a row, so the phone and
 // the TV need no extra messages. Pure: the pages call play() with what this returns.
 import { HZ, VISIT, LOCKUP, REDROOM, SEARCH, SHUT, type Character } from './constants.ts';
-import { FRONT_OPEN, frontDoor, heaters, inRed, mountPoint, onStairs, RED, roomAt, doors, STEP, taps, WELL, windows, type RoomId } from './level/apartment.ts';
+import { FRONT_OPEN, frontDoor, heaters, inRed, mountPoint, onStairs, RED, roomAt, doors, taps, WELL, windows, type RoomId } from './level/apartment.ts';
+import { WAYS } from './haunt.ts';
 import { digitSpot } from './level/digits.ts';
 import { hideout } from './level/hideouts.ts';
 import { PC_SEAT, seatById } from './level/seats.ts';
@@ -25,6 +26,10 @@ function near(ear: { x: number; z: number } | undefined, at: { x: number; z: num
 const doorAt = new Map(doors.map((door) => [door.id as string, { x: door.box.x + door.box.w / 2, z: door.box.z + door.box.d / 2 }]));
 // M-032: the front door is in `closed` as a token while it stands open.
 const frontAt = { x: frontDoor.x + frontDoor.w / 2, z: frontDoor.z };
+/** 0 to 1, the same on every page for one tick, and no rhythm in it. */
+const chance = (tick: number) => { const x = Math.sin(tick * 12.9898) * 43758.5453; return x - Math.floor(x); };
+const nearest = <T extends { x: number; z: number }>(ear: { x: number; z: number } | undefined, points: T[]): T | undefined =>
+  ear ? [...points].sort((a, b) => Math.hypot(a.x - ear.x, a.z - ear.z) - Math.hypot(b.x - ear.x, b.z - ear.z))[0] : points[0];
 const middle = (box: { x: number; z: number; w: number; d: number }) => ({ x: box.x + box.w / 2, z: box.z + box.d / 2 });
 const radiatorAt = new Map(heaters.map((h) => [h.room as string, middle(h.box)]));
 doorAt.set(FRONT_OPEN, { x: frontDoor.x + frontDoor.w / 2, z: frontDoor.z });
@@ -55,37 +60,36 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   const personal = !!me;
   // M-055: while somebody is locked in, or not free yet, he is heard from where he is: left, right, and dull through the door.
   const jail = now.lockup, boxed = !!jail?.shut && mine?.locked === 'in';
-  const from = (at: { x: number; z: number }): Spot | undefined => personal && jail ? { x: at.x, z: at.z, ...(boxed && roomAt(at) !== LOCKUP.room ? { dull: true } : {}) } : undefined;
+  // M-116: and from 16 °C on everything that belongs to a place, for whoever has ears.
+  const from = (at: { x: number; z: number }): Spot | undefined => personal && (jail || ear && now.act === 3) ? { x: at.x, z: at.z, ...(boxed && roomAt(at) !== LOCKUP.room ? { dull: true } : {}) } : undefined;
+
+  // M-116: on the stairs: slaps up a stairwell, clearer as he comes.
+  const stairwell = (near: number): Spot | undefined => personal && ear ? { x: WELL.x, z: WELL.middle, air: { top: onStairs(ear) ? 5000 : 700 + 1300 * near, wet: 1, echo: 'hall' } } : undefined;
 
   if (now.knock && now.knock.tick !== before.knock?.tick) {
     // M-098: what belongs to a place is heard near it; the TV has it even.
     const at = heaters.find((h) => h.room === now.knock!.room)?.box;
-    add('radiatorKnock', personal && at ? near(ear, middle(at), 9) : .9);
+    add('radiatorKnock', personal && at ? near(ear, middle(at), 9) : .9, at && from(middle(at)));
   }
   // M-032: up a flight is another flat: its doors and furniture did not just move.
   // M-102: it becomes the next one while they are on the stairs; the door that opens for them up there is heard.
   const arrived = !!now.stairs?.floor && now.stairs.floor !== before.stairs?.floor;
-  // Their own steps on the flight.
-  if (ear && now.stairs) {
-    const was = before.players.find((p) => p.character === me), step = (at: { x: number }) => Math.floor(Math.max(0, Math.min(WELL.run, at.x - WELL.x)) / (2 * STEP.run));
-    if (was && onStairs(ear) && step(ear) !== step(was)) add('stairStep', .4);
-  }
   if (!arrived) for (const id of new Set([...now.closed, ...before.closed])) {
     const shut = now.closed.includes(id), at = doorAt.get(id);
     if (shut === before.closed.includes(id) || !at) continue;
     // The front door (its token means open) is heard through the whole flat.
-    if (id === FRONT_OPEN) add(shut ? 'redDoorCreak' : 'doorClose', shut ? .9 : 1);
+    if (id === FRONT_OPEN) add(shut ? 'redDoorCreak' : 'doorClose', shut ? .9 : 1, from(at));
     // M-049: Bunica slams hers herself (shared/granny/sound.ts).
-    else if (!(shut && now.stairs?.puzzle?.kind === 'adverts' && now.slam === id)) add(shut ? 'doorClose' : 'doorOpen', near(ear, at, 9));
+    else if (!(shut && now.stairs?.puzzle?.kind === 'adverts' && now.slam === id)) add(shut ? 'doorClose' : 'doorOpen', near(ear, at, 9), from(at));
   }
   if (!arrived && now.windows.length > before.windows.length) {
-    const at = windows.filter((w) => now.windows.includes(w.room) && !before.windows.includes(w.room)).map(({ box }) => near(ear, middle(box), 8));
-    add('windowOpen', personal && at.length ? Math.max(...at) * .9 : .5);
+    const at = nearest(ear, windows.filter((w) => now.windows.includes(w.room) && !before.windows.includes(w.room)).map(({ box }) => middle(box)));
+    add('windowOpen', personal && at ? near(ear, at, 8) * .9 : .5, at && from(at));
   }
   // M-090: Sebi has hung the thermostat in another room (its own wall has its own sound, below).
-  if (!arrived && now.heat && before.heat && now.heat.thermostat.room !== before.heat.thermostat.room && now.red?.thermostat === before.red?.thermostat) add('thermostatHang', personal ? near(ear, mountPoint(now.heat.thermostat.room as RoomId), 8) * .9 : .8);
+  if (!arrived && now.heat && before.heat && now.heat.thermostat.room !== before.heat.thermostat.room && now.red?.thermostat === before.red?.thermostat) add('thermostatHang', personal ? near(ear, mountPoint(now.heat.thermostat.room as RoomId), 8) * .9 : .8, from(mountPoint(now.heat.thermostat.room as RoomId)));
   // M-094: shut again: the sash against its frame.
-  for (const { room, box: b } of windows) if (!arrived && before.windows.includes(room) && !now.windows.includes(room)) add('cupboardClose', near(ear, { x: b.x + b.w / 2, z: b.z + b.d / 2 }, 9));
+  for (const { room, box: b } of windows) if (!arrived && before.windows.includes(room) && !now.windows.includes(room)) add('cupboardClose', near(ear, middle(b), 9), from(middle(b)));
   // M-096: Marică's monitor takes a crack with every hint; a screen that breaks.
   const desk = (id: string) => { const seat = seatById(id === 'andrei' ? 'andreiChair' : PC_SEAT); return seat ? near(ear, seat, 8) : 0; };
   if (now.pc && (now.pc.open.length > (before.pc?.open.length ?? Infinity))) add('iceCrack', desk('marica') * .7);
@@ -99,10 +103,10 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     if (call.phase === 'slam') { add('doorClose', 1); add('doorShove', 1); }
   }
   if (now.water.length > before.water.length) {
-    const at = taps.filter((t) => now.water.includes(t.id) && !before.water.includes(t.id)).map(({ box }) => near(ear, middle(box), 7));
-    add('waterRun', personal && at.length ? Math.max(...at) * .8 : .4);
+    const at = nearest(ear, taps.filter((t) => now.water.includes(t.id) && !before.water.includes(t.id)).map(({ box }) => middle(box)));
+    add('waterRun', personal && at ? near(ear, at, 7) * .8 : .4, at && from(at));
   }
-  if (!arrived && now.clothes.length > before.clothes.length) add('clothesDrop', near(ear, now.clothes[now.clothes.length - 1], 8));
+  if (!arrived && now.clothes.length > before.clothes.length) add('clothesDrop', near(ear, now.clothes[now.clothes.length - 1], 8), from(now.clothes[now.clothes.length - 1]));
   for (const player of now.players) {
     const was = before.players.find((p) => p.character === player.character);
     if (player.held === 'ear' && was?.held !== 'ear') add('earGrab', near(ear, player, 10));
@@ -131,17 +135,17 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     for (const id of [...items.open.filter((c) => !prior.open.includes(c)), ...prior.open.filter((c) => !items.open.includes(c))]) {
       const piece = containerById(id);
       if (!piece || items.slam?.id === id && items.slam.tick !== prior.slam?.tick) continue;
-      const opened = items.open.includes(id), volume = near(ear, { x: piece.box.x + piece.box.w / 2, z: piece.box.z + piece.box.d / 2 }, 6);
-      if (piece.style === 'drawer') add(opened ? 'drawerOpen' : 'drawerClose', volume);
-      else if (opened && now.items!.untaped && !prior.untaped && id === CARTON) add('boxOpen', volume);
-      else add(opened ? 'cupboardOpen' : 'cupboardClose', volume);
+      const opened = items.open.includes(id), volume = near(ear, middle(piece.box), 6), spot = from(middle(piece.box));
+      if (piece.style === 'drawer') add(opened ? 'drawerOpen' : 'drawerClose', volume, spot);
+      else if (opened && now.items!.untaped && !prior.untaped && id === CARTON) add('boxOpen', volume, spot);
+      else add(opened ? 'cupboardOpen' : 'cupboardClose', volume, spot);
     }
     if (items.slam && items.slam.tick !== prior.slam?.tick) {
       const piece = containerById(items.slam.id);
-      if (piece) add('dropThud', near(ear, { x: piece.box.x + piece.box.w / 2, z: piece.box.z + piece.box.d / 2 }, 12));
+      if (piece) add('dropThud', near(ear, middle(piece.box), 12), from(middle(piece.box)));
     }
     // M-054: the finds: the chain on or off, the rolling pin, the spray, the jar.
-    if (items.chain?.door !== prior.chain?.door) { const at = doorAt.get((items.chain ?? prior.chain)!.door); if (at) add('lockRattle', near(ear, at, 9)); }
+    if (items.chain?.door !== prior.chain?.door) { const at = doorAt.get((items.chain ?? prior.chain)!.door); if (at) add('lockRattle', near(ear, at, 9), from(at)); }
     if (items.hit && items.hit.tick !== prior.hit?.tick) {
       const volume = Math.max(.35, near(ear, items.hit, 14));
       add('bonk', volume);
@@ -153,20 +157,20 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     }
     // M-110: what the items do is heard: the radiator's steam (and a low hiss as long as it heats), the oil poured, him on his back
     // in it, the glitter, the fuse; the pages he turns, the tea he drinks.
-    if (items.hot && items.hot.tick !== prior.hot?.tick) add('steamBurst', Math.max(.35, near(ear, radiatorAt.get(items.hot.room)!, 12)));
-    else if (items.hot && now.heat?.open.includes(items.hot.room) && every(2 * HZ)) add('steamHiss', personal ? near(ear, radiatorAt.get(items.hot.room)!, 5) * .6 : .1);
-    for (const thing of items.things) if (thing.kind === 'ulei' && thing.thrown && !prior.things.some((t) => t.id === thing.id)) add('oilPour', near(ear, thing, 8));
-    if (items.fuse !== undefined && prior.fuse === undefined) add('fuseZap', Math.max(.35, near(ear, fusePoint(), 14)));
+    if (items.hot && items.hot.tick !== prior.hot?.tick) add('steamBurst', Math.max(.35, near(ear, radiatorAt.get(items.hot.room)!, 12)), from(radiatorAt.get(items.hot.room)!));
+    else if (items.hot && now.heat?.open.includes(items.hot.room) && every(2 * HZ)) add('steamHiss', personal ? near(ear, radiatorAt.get(items.hot.room)!, 5) * .6 : .1, from(radiatorAt.get(items.hot.room)!));
+    for (const thing of items.things) if (thing.kind === 'ulei' && thing.thrown && !prior.things.some((t) => t.id === thing.id)) add('oilPour', near(ear, thing, 8), from(thing));
+    if (items.fuse !== undefined && prior.fuse === undefined) add('fuseZap', Math.max(.35, near(ear, fusePoint(), 14)), from(fusePoint()));
     const { sebi } = now, him = sebi && !sebi.away ? sebi : undefined;
     if (him && items.dazed && items.dazed.tick !== prior.dazed?.tick) {
       const volume = Math.max(.35, near(ear, him, 14));
-      if (items.dazed.by === 'glitter') add('glitter', volume);
-      if (items.dazed.by === 'oil') { add('slipThud', volume); add(now.act === 3 ? 'sebiAuHorror' : 'sebiAu', volume); }
+      if (items.dazed.by === 'glitter') add('glitter', volume, from(him));
+      if (items.dazed.by === 'oil') { add('slipThud', volume, from(him)); add(now.act === 3 ? 'sebiAuHorror' : 'sebiAu', volume, from(him)); }
     }
     const has = inHands(him, before.sebi && him ? Math.hypot(him.x - before.sebi.x, him.z - before.sebi.z) * HZ : 0);
-    if (has === 'zara' && every(1.5 * HZ)) add('pageRustle', near(ear, him!, 8));
-    if (has === 'ceai' && every(3 * HZ)) add('teaSip', near(ear, him!, 8));
-    if (items.drop && items.drop.tick !== prior.drop?.tick) add('dropThud', near(ear, items.drop, 8) * .6);
+    if (has === 'zara' && every(1.5 * HZ)) add('pageRustle', near(ear, him!, 8), from(him!));
+    if (has === 'ceai' && every(3 * HZ)) add('teaSip', near(ear, him!, 8), from(him!));
+    if (items.drop && items.drop.tick !== prior.drop?.tick) add('dropThud', near(ear, items.drop, 8) * .6, from(items.drop));
   }
 
   const red = now.red, old = before.red;
@@ -182,7 +186,7 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     if (red.ping && red.ping.until !== old?.ping?.until) { if (inside) add('ghostPing', .7); }
     // The red door hums for anyone standing near it in the hall.
     const door = doorAt.get(RED.door);
-    if (ear && door && !inside && every(2 * HZ)) add('redDoorHum', near(ear, door, 4.5));
+    if (ear && door && !inside && every(2 * HZ)) add('redDoorHum', near(ear, door, 4.5), from(door));
   }
 
   // M-032: up a flight.
@@ -238,14 +242,35 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   if (sebi?.bang && sebi.bang !== was?.bang) add('doorBang', Math.max(SHUT.least, near(ear, sebi, SHUT.range)));
   // His steps on the stairs, in every flat and on the TV: the warning that he is almost here.
   // M-053: on the floors they come up louder and louder, and fade when he goes.
-  if (sebi?.state === 'Stairs' && !sebi.away) { if (every(HZ / 2)) sebi.steps === undefined ? add('footstep', .8) : add('stairStep', sebi.steps); }
+  if (sebi?.state === 'Stairs' && !sebi.away) { if (every(HZ / 2)) sebi.steps === undefined ? add('footstep', .8, stairwell(.8)) : add('stairStep', sebi.steps, stairwell(sebi.steps)); }
   else if (personal && ear && sebi && was && !sebi.away && !was.away && inRed(sebi) === inRed(ear)) {
-    // His steps, twice a second while he walks; from the flip on his teeth too.
-    const moved = Math.hypot(sebi.x - was.x, sebi.z - was.z) > .01;
-    if (moved && every(HZ / 2)) add('footstep', near(ear, sebi, now.act === 3 ? 11 : 7) * .8, from(sebi));
-    if (now.act === 3 && every(3 * HZ)) add('teethGrind', near(ear, sebi, 7), from(sebi));
+    // (His steps in the flat: M-116, client/tread.ts.) From the flip on his teeth too, now and then: every second may be it.
+    if (now.act === 3 && every(HZ) && chance(now.tick) < .24) add('teethGrind', near(ear, sebi, 7), from(sebi));
   }
-  if (personal && mine?.hidden && sebi?.check?.phase === 'hold' && every(HZ)
-    && (sebi.check.spot === mine.hidden || sebi.check.spot === 'red' && mine.hidden.startsWith('red'))) add('heartbeat', 1);
+  if (personal && mine?.hidden && sebi?.check?.phase === 'hold' && (sebi.check.spot === mine.hidden || sebi.check.spot === 'red' && mine.hidden.startsWith('red'))) {
+    if (every(HZ)) add('heartbeat', 1);
+    // M-116: he stands there: no step, and then his breath.
+    if (was?.check?.phase === 'warn') add('sebiBreath', 1, from(sebi));
+  }
+  // M-108: he is on his way, and by which door is heard from there: at the front door steps, then the lock; the red door creaks; it
+  // knocks in the bathroom's pipes. Heard in the whole flat, and in the red room.
+  if (sebi?.way && sebi.cycle?.phase === 'signs') {
+    const { at } = WAYS[sebi.way], first = was?.cycle?.phase !== 'signs' || was.way !== sebi.way, left = sebi.cycle.left, spot = personal ? at : undefined;
+    const loud = Math.max(.4, near(ear, at, 14)), again = (seconds: number) => first || every(Math.round(seconds * HZ));
+    if (sebi.way === 'red') { if (again(3)) add('redDoorCreak', loud * .8, spot); }
+    else if (sebi.way === 'pipes') { if (again(1.4)) add('radiatorKnock', loud, spot); }
+    else if (left > 3) { if (again(.5)) add('footstep', loud * (1.1 - left * .06), spot); }
+    else if (again(1)) add('lockRattle', loud, spot);
+  }
+  if (sebi && was && sebi.door !== was.door) {
+    const at = WAYS[sebi.door ?? was.door!].at, spot = personal ? at : undefined;
+    if (sebi.door) add(sebi.door === 'red' ? 'redDoorCreak' : 'doorOpen', Math.max(.35, near(ear, at, 14)), spot); else add('doorClose', Math.max(.35, near(ear, at, 14)), spot);
+  }
+  // While he is away: somebody behind the red door coughs, somebody walks on the stairs.
+  if (sebi?.far && sebi.far.tick !== was?.far?.tick) {
+    const { at } = WAYS.red;
+    if (sebi.far.kind === 'cough') add('cough', Math.max(.12, near(ear, at, 12) * .5), personal ? { ...at, dull: true } : undefined);
+  }
+  if (sebi?.far?.kind === 'steps' && every(Math.round(.6 * HZ))) add('stepsAbove', Math.max(.15, near(ear, WAYS.front.at, 12) * .5), personal ? { ...WAYS.front.at, dull: true } : undefined);
   return list;
 }

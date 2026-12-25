@@ -1084,3 +1084,51 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - **Floor 3's digits hang somewhere else each round** (Xer: whoever played before knows the places). 18 places in the same four rooms, three to six in each (none over the bathtub, whose curtain hides it, none behind an open door's leaf: seen in the pictures): low by the furniture, up under the ceiling, in corners; three rooms and one place in each are drawn. The code was already new each round. No text says anything about it.
 - The places are `DIGIT_SPOTS` in shared/level/digits.ts, measured on the real walls by `tools/decor/digits.ts` (`check` tests the list). The running cockroaches of the kitchen and the bathrooms were laid anew round them (`tools/decor/walks.ts`). Home's stains may cover a place: they are never on floor 3.
 - The bots look round a room without a digit for 3 s instead of 1 s.
+
+## M-108 (2026-12-25): Sebi comes in visits
+- From 16 °C, once the thermostat is in the ice, he is out of the flat and comes by (`server/visits.ts` when and by which door, `server/sebi.ts` what he does, `shared/haunt.ts` the ways, `HAUNT` the numbers). A visit is a sweep of M-053 with other rooms and an end by the front door.
+- Before 16 °C, on the climb and at home after it nothing changes: there he still heads for rooms with somebody in them. The end belongs to M-115.
+- Three ways: front door (gaming, Baia 2, kitchen), red door (kitchen, living, his room), pipes of the bathroom (bathroom, his room, living). Not the red door while somebody is behind it, nor the pipes while somebody is in the bathroom or it is barricaded. The way past the noise he heard comes first, else another one than last time.
+- The sign lasts 8 to 10 s and is always true. He never appears before somebody's eyes: when somebody is in the bathroom or looks into it as the knocking ends, he waits 3 s, then the front door's sign begins and he comes that way.
+- He never comes within 45 s of a chase, nor within 45 to 65 s after he left (alone 55 to 75), whatever noise there is. A wrong object in the red room waits for that too: it brought him at once before.
+- What they set up for him (lights, water, radiators, treats) works on a visit; in the old hunt only treats did.
+- Hunting out of the light (M-055) he knows only where he last saw them.
+- He walks out past everybody the first time: they stand at the red door he comes out of (12 s without a catch).
+- After the review: a lure (light, water, TV, radiator, clothes) calls him only in the rooms of his door or in the hall; cake and jam from anywhere. He looks behind the red door without knowing whether somebody is there: when a look is due a visit begins with one at odds of a half, then the rooms. A wrong object in there is a noise he heard.
+- A vote (M-028) during a visit still tells him where the one they named is: they told him themselves.
+- The TV scare (M-033) does not come between the ice and the climb: no camera has him while he is away, and on a visit he hunts.
+- The moment on the ceiling and the second voice do not come before the climb any more: both need him walking about the flat.
+- On a visit the cameras show him until he runs after somebody. No new text on any screen.
+- `scripts/sim-run.ts`: `SEARCH=22` makes the bots slower in the red room (people are); `offCameras()` and the announced rooms are what a bot knows.
+- The oil works on a chasing Sebi too (asked for by M-110): he falls and loses whom he ran after, at every temperature. Not with somebody by the ear.
+
+## M-116 (2026-12-25): horror sound for the whole game
+- **Nothing announces a scare.** At the build-up a page does nothing at all: no quiet, no dimming, no creak, no breath. The quiet of the flat drains at random moments on every page's own dice, mostly for nothing.
+- **Chase music only for whoever he has really seen**, on phones and laptops. A hunt that comes to your room unseen is heard by his steps. The TV keeps its music.
+- **He stops at your hiding place: his steps end, then his breath**, once, when the check begins.
+- **His teeth now and then**, not every third second: a clock can be learnt.
+- **A friend's shoes**: Rada leather, Klax boots, Alex and Marică sneakers (nobody had said; easy to change in `SHOES`). Your own steps are always sneakers, as in the clip.
+- **Trainers on tiles use the stone recording**, everybody else's shoes the tile one. The balcony is stone.
+- **A ghost hears none of it**: no steps, no bed, nothing at random.
+- **"Sperieturi: oprite"**: no hits, and none of the sudden small things near you (creak behind, bare step, gasp, half a laugh). Far ones stay.
+- **The three low sounds** (power cut, blood hit, red door's hum) have overtones on phones and laptops, so that a small speaker carries them.
+- **The plush steps are M-109's** (shared/plush/steps.ts), with cloth and bare feet and now and then a chuckle after they stop dead.
+- **Films**: steps on the feet's contacts, each in their own shoes; the fallback videos and the players' films have them too (`tools/sound/ending.py`, `fallback.py`).
+- **Adiță in the lift**: gone before his face: the landing's light going out, the lamp's flickers, the silence, his breath, the second in which nobody could walk, and the game getting quieter from the landing on. New: he looks up, smiles a little and says A03, cut off by the hit. A03 is no longer said on the ground floor.
+- **On the landing with the lift** everything has one loudness, that of the approved clip; his line is the loudest thing before the hit, at least 12 dB under it.
+- **After the credits** his face comes with the second step: the clip jumps from frame 445 to 495 and everything after it comes 1.67 s earlier. The same quiet background lies under the scene from his waking up to The End.
+- **Players' page with flashes off**: the film goes black with his face, not half a second before it.
+- **In the videos** everything after the credits but the hit is 2.6 dB softer: a file cannot be louder than full, and the hit has to stay 12 dB over it.
+
+## M-106 (2026-12-25): Proprietara's attack
+- **`attack(who?)` begins on the next tick and is no mistake**: it does not count towards the adverts' mistakes. M-119 calls it from outside. If Sebi is about she lets go.
+- **She has them from .62 m, for 2.95 to 5 s**: as long as it takes her to walk them to the door. A longer way stretches the middle of the film, with more strokes of the jaw, never slower ones.
+- **The others in the room are taken out in the dark**: a short black, then the hall. Nobody loses anything by it.
+- **Who hides is still left alone** while she hunts, as before.
+- **In her grip the torch gives next to nothing**: her candle lights her, as in the approved clip. It comes back as they get up.
+- **Calm switch**: no shaking or rolling, no eyelids, only evenly dark. **Scares off**: no sudden loud sound (the hit, the flesh, the slam's boom), the rest at .6.
+- **The chase's music has a place and no file**: put `chase.m4a` in shared/granny/audio. It never plays over Sebi's, dips in the hold, and is cut at the slam.
+- **Steps**: hard soles on the floor under her, from the way she really goes (`client/tread.ts`, M-116); on players' pages only, like everybody's.
+- **The next one already**: whoever she threw before still flies, lies and gets up on their own screen and to the others; she lets go of the throw in .25 s.
+- **Whoever stands on the threshold, on the hall side, takes a step back** as the door shuts (before, she waited 5 s and gave up).
+- **The slam is heard when the door really shuts**, not by the film: with somebody still in the room she does not shut it.

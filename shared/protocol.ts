@@ -1,3 +1,4 @@
+import type { FilmStep, FilmView } from './film.ts';
 import type { ThermostatPlace } from './level/red.ts';
 import type { Act, Character } from './constants.ts';
 import type { Layout } from './level/layout.ts';
@@ -10,6 +11,7 @@ import type { AditaSound } from './adita/lines.ts';
 import type { Early } from './quest.ts';
 import type { SlapSide } from './players/slap/table.ts';
 import type { ActKind } from './players/acts.ts';
+import type { Way } from './haunt.ts';
 
 export interface Intent { x: number; z: number; yaw: number }
 export type Strike = { kind: 'scratch' } | ({ kind: 'pull' } & Intent);
@@ -25,8 +27,9 @@ export interface Player extends Intent {
   ready?: boolean;
   /** On the loading screen: this phone has the flat and only waits for READY (M-036). */
   loaded?: boolean;
-  /** Sebi is walking this player out by the ear, or lecturing them. `slap` (M-061): he has just caught them. */
-  held?: 'slap' | 'ear' | 'lecture';
+  /** Sebi is walking this player out by the ear, or lecturing them. `slap` (M-061): he has just caught them. `granny` (M-106):
+   *  Bunica has them by the throat, or they lie where she threw them. */
+  held?: 'slap' | 'ear' | 'lecture' | 'granny';
   /** The bed or wardrobe this player is hiding in. */
   hidden?: string;
   /** Sebi left a sweater on them: slowed for a few seconds. M-054: from 16 °C on there is no sweater, only `cold` legs. */
@@ -156,9 +159,11 @@ export interface Snapshot {
   /** M-030 step 11: 'mode' the TV's game-mode screen (no room yet); 'loading' after START until every connected
    *  player pressed READY; 'intro' (M-076) the opening scene on the TV, once per room. */
   phase: 'mode' | 'lobby' | 'select' | 'loading' | 'intro' | 'playing' | 'won' | 'lost';
-  /** M-076: the opening scene, while it is still to come (`loading`) or on (`intro`): who is in it, and how long the TV has
+  /** M-076: the opening scene, while it is still to come (`lobby`, `select`, `loading`) or on (`intro`): who is in it, and how long the TV has
    *  been playing it, ms (none: it has not begun). */
   opening?: { cast: Character[]; at?: number };
+  /** M-114: the winning or the losing film, while it is on. */
+  film?: FilmView;
   /** M-030 step 11: the room's mode (none on the mode screen). */
   mode?: { id: string; min: number; max: number };
   temperature: number;
@@ -293,8 +298,11 @@ export type PuzzleView =
    *  while it can be read. */
   | { kind: 'lock'; open: boolean; wait?: number; digits: { room: RoomId; spot: number; gone: number; place?: number; digit?: number }[] };
 /** Where Bunica stands and what she does since tick `since`. `yaw`: atan2(dx, dz) of the way she faces. `look`: how far to
- *  her left her head turns in these adverts (radians). */
-export interface GrannyView { act: 'sit' | 'stand' | 'chase' | 'slam' | 'back' | 'down'; since: number; x: number; z: number; yaw: number; look: number }
+ *  her left her head turns in these adverts (radians). M-106: `hold`: she has `grip.who` by the throat and walks them backwards to
+ *  the door; `throw`: they fly. `grip.out`: the tick of the throw. `out`: who was put out at tick `since`: thrown, or (`dark`) moved
+ *  behind a black picture. */
+export interface GrannyView { act: 'sit' | 'stand' | 'chase' | 'hold' | 'throw' | 'slam' | 'back' | 'down'; since: number; x: number; z: number; yaw: number; look: number;
+  grip?: { who: Character; out: number }; out?: { who: Character; since: number; dark?: true }[] }
 /** `hurry`: it brought Sebi closer. `alone`: he is about, nothing else jumps at them (no rats, M-053). */
 export interface MistakeView { n: number; kind: PuzzleView['kind']; x: number; z: number; tick: number; hurry?: boolean; alone?: boolean }
 export interface AditaView {
@@ -454,6 +462,8 @@ export interface Commands {
   scared: () => void;
   /** M-076: this TV began the opening scene, it is over there (or cannot be played), or somebody skipped it. */
   opening: (step: 'started' | 'over' | 'skip') => void;
+  /** M-114: where this TV's winning or losing film is. */
+  film: (step: FilmStep) => void;
 }
 /** `help` (M-051): this floor's one help for the living. */
 export type GhostAction = { kind: 'knock'; room: string } | { kind: 'ping' } | { kind: 'help' };
@@ -515,6 +525,11 @@ export interface SebiSnapshot extends Intent {
   away?: boolean;
   /** M-053, floors 1 to 3: he is on the stairs on his way here (the warning), in the flat, or on his way off. */
   sweep?: 'warn' | 'here' | 'leave';
+  /** M-108: the same for his visits at home, and by which way he comes, or came. While he warns he is still `away`. `door`: this leaf stands open
+   *  for him now. `far`: heard from outside, now and then, while he is away. */
+  way?: Way;
+  door?: 'front' | 'red';
+  far?: { kind: 'cough' | 'steps'; tick: number };
   /** How loud his steps on the stairs are, 0 to 1 (only then). */
   steps?: number;
   /** M-054: the room he is shut in, and the tick of his latest bang on its door. */

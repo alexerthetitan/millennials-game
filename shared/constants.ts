@@ -232,6 +232,17 @@ export const SWEEP = {
   firstTicks: [45 * HZ, 50 * HZ, 28 * HZ], firstSoloTicks: [50 * HZ, 60 * HZ, 38 * HZ], warnTicks: 10 * HZ, quietTicks: 60 * HZ, quietSoloTicks: 80 * HZ,
   searchTicks: 26 * HZ, lookTicks: 2 * HZ, spots: 2, third: .3, flightTicks: 4 * HZ, goneTicks: 4 * HZ, spareTicks: 13 * HZ,
 } as const;
+/** M-108, from 16 °C until the thermostat is torn away: Sebi is out of the flat for `awayTicks`, the sign that he comes included (a round
+ *  alone: `…SoloTicks`). A noise that carries `loud` metres, or a step of the quest, brings him after `stirTicks`, but not before
+ *  `leastTicks` without him (the sign comes on top), and nothing within `restTicks` of a chase. The sign lasts `signTicks`, and `holdTicks` longer when somebody sees
+ *  where he comes out of the pipes: then the front door's sign begins and he comes that way; his line comes `lineTicks` into it. In the flat for `searchTicks` at most, then he leaves. He turns to
+ *  what he heard for `heedTicks`. A torch in his face for `glareTicks`, within `glareReach` metres and `glareAngle` radians, brings him to
+ *  whoever holds it. Whoever goes behind the red door has `redTicks` before his first look in there; when one is due a visit begins with it at odds of `redOdds`. `leafTicks`: a door opens for him this long before he is in it. */
+export const HAUNT = {
+  awayTicks: [60 * HZ, 100 * HZ], awaySoloTicks: [70 * HZ, 110 * HZ], stirTicks: [2 * HZ, 5 * HZ], leastTicks: [45 * HZ, 65 * HZ], leastSoloTicks: [55 * HZ, 75 * HZ], restTicks: 45 * HZ,
+  loud: 6, waterTicks: 8 * HZ, signTicks: [8 * HZ, 10 * HZ], holdTicks: 3 * HZ, lineTicks: 2 * HZ, searchTicks: 36 * HZ, heedTicks: .8 * HZ,
+  glareTicks: .7 * HZ, glareReach: 5, glareAngle: Math.PI / 18, redTicks: 25 * HZ, redOdds: .5, leafTicks: HZ, pastTicks: 12 * HZ,
+} as const;
 /** M-042: one puzzle per floor of the climb. A mistake is a loud noise and brings Sebi `hurryTicks` closer, at most
  *  `hurries` times per floor (never past his last flight of steps).
  *  Adverts (M-049): GRANNY_TIMES below. `lockTicks`: the padlock's rest after a wrong code. */
@@ -279,18 +290,22 @@ export const RAINBOW = {
 export const PLUSH = {
   cone: Math.PI / 3, range: 14, calmTicks: .6 * HZ, speed: 1.2, near: [5, 3.5, 2, 1.2], crowd: 2.5, crowdSolo: 4, inside: 1,
   lateTicks: 20 * HZ, aloneTicks: 15 * HZ, gapTicks: 12 * HZ, cutTicks: .5 * HZ, darkTicks: 1 * HZ, doorway: .7, roomTicks: 25 * HZ, rest: [7, 14],
-  /** The steps behind the nearest phone: once in so long, this far, at this volume. */
-  stepsMs: 20_000, stepsRange: 4,
+  /** M-109, the steps of one nobody sees: heard this far, louder and quicker with every metre; within `stepsHush` they stop dead. */
+  stepsRange: 6, stepsHush: 1.7,
 } as const;
 /** M-049, Bunica's evening. The first adverts begin `firstTicks` after the first player walks into her living room; later
  *  shows run `show` seconds (min, max). `warnTicks`: the advert is heard, the lamp fails; then `advertTicks` of dark, in
  *  which moving counts after `graceTicks`. She stands up (`standTicks`), runs at `speed` m/s after whoever is nearest,
- *  puts them out at `catch` metres, and everybody who is left after `chaseTicks`. With the room empty she has
- *  `doorTicks` to get the door shut: `slamAt` into the slam (`slamTicks` long); it stays shut `boltTicks`. */
+ *  takes them by the throat at `catch` metres, and gives up after `chaseTicks`. With the room empty she has
+ *  `doorTicks` to get the door shut: `slamAt` into the slam (`slamTicks` long); it stays shut `boltTicks`.
+ *  M-106: she holds them for `hold` ticks (shortest, longest: as long as the way to the door needs at `drag` m/s), the throw takes
+ *  `throwTicks` of hers and `flyTicks` of theirs, and they are themselves again after `upTicks`. `dark`: who is put out otherwise is
+ *  moved so many ticks after their picture began to go black, and sees again after so many. */
 export const GRANNY_TIMES = {
   firstTicks: 5 * HZ, show: [8, 14], warnTicks: 1.2 * HZ, advertTicks: 6 * HZ, graceTicks: .4 * HZ,
-  standTicks: 1.2 * HZ, speed: Math.min(2.6, WALK_SPEED * .9), catch: .5, chaseTicks: 10 * HZ, doorTicks: 5 * HZ,
-  slamAt: .3 * HZ, slamTicks: 2.4 * HZ, backTicks: 5 * HZ, downTicks: 1.5 * HZ, boltTicks: 6 * HZ, afterTicks: 4 * HZ,
+  standTicks: 1.2 * HZ, speed: Math.min(2.6, WALK_SPEED * .9), catch: .62, chaseTicks: 10 * HZ, doorTicks: 5 * HZ,
+  hold: [59, 5 * HZ], drag: 1.4, throwTicks: 6, flyTicks: 13, upTicks: 58, dark: [10, 22],
+  slamAt: .5 * HZ, slamTicks: 2.8 * HZ, backTicks: 5 * HZ, downTicks: 1.5 * HZ, boltTicks: 6 * HZ, afterTicks: 4 * HZ,
 } as const;
 /** Her films, seconds. `ads`: where each break of adverts begins, one after the other. */
 export const GRANNY_FILMS = { show: 141.5, ad: 20, ads: [0, 6.2, 17] } as const;

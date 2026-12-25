@@ -106,17 +106,21 @@ test('thermostat: rip, hang, drop each once; ghost ping once per ping', () => {
 test('footsteps, teeth, heartbeat, red door hum: phones only, never on the TV', () => {
   const walking = (tick: number, act: 1 | 3 = 1) => [snap(tick - 1, { act, sebi: sebi({ x: 5, z: 7 }) }),
     snap(tick, { act, sebi: sebi({ x: 5.1, z: 7 }) })] as const;
-  const [a, b] = walking(HZ / 2);
-  assert.deepEqual(names(cues(a, b, 'alex')), ['footstep'], 'his step, every half second');
-  assert.deepEqual(names(cues(a, b)), [], 'TV: no steps');
-  assert.deepEqual(names(cues(...walking(HZ / 2 + 1), 'alex')), [], 'not between steps');
-  const [c, d] = walking(3 * HZ, 3);
-  assert.deepEqual(names(cues(c, d, 'alex')).sort(), ['footstep', 'teethGrind']);
-  assert.deepEqual(names(cues(c, d)), []);
+  // M-116: his steps come from the way he walks (client/tread.ts), his teeth now and then.
+  const teeth: number[] = [];
+  for (let s = 1; s <= 120; s++) {
+    const [a, b] = walking(s * HZ, 3);
+    if (cues(a, b, 'alex').some((c) => c.name === 'teethGrind')) teeth.push(s);
+    assert.deepEqual(names(cues(a, b)), [], 'TV');
+    assert.deepEqual(names(cues(...walking(s * HZ), 'alex')), [], 'not before 16 °C');
+  }
+  assert.ok(teeth.length > 15 && teeth.length < 45 && new Set(teeth.slice(1).map((s, i) => s - teeth[i])).size > 4, teeth.join(' '));
   // Heartbeat: hidden in the spot he is holding a check on.
   const hidden = { players: [player({ hidden: 'builtInWardrobe' })], sebi: sebi({ check: { spot: 'builtInWardrobe', phase: 'hold' } }) };
   assert.deepEqual(names(cues(snap(HZ - 1, hidden), snap(HZ, hidden), 'alex')), ['heartbeat']);
   assert.deepEqual(names(cues(snap(HZ - 1, hidden), snap(HZ, hidden))), [], 'TV');
+  const came = { ...hidden, sebi: sebi({ check: { spot: 'builtInWardrobe', phase: 'warn' } }) };
+  assert.deepEqual(names(cues(snap(HZ, came), snap(HZ + 1, hidden), 'alex')), ['sebiBreath'], 'M-116: he stands there, then his breath, once');
   const other = { ...hidden, sebi: sebi({ check: { spot: 'bed', phase: 'hold' } }) };
   assert.deepEqual(names(cues(snap(HZ - 1, other), snap(HZ, other), 'alex')), [], 'another spot');
   const warn = { ...hidden, sebi: sebi({ check: { spot: 'builtInWardrobe', phase: 'warn' } }) };
@@ -147,7 +151,7 @@ test('every name cues() can return exists in SOUNDS; the unused ones are listed'
   const code = readFileSync('shared/cues.ts', 'utf8');
   const used = new Set([...code.matchAll(/add\('(\w+)'/g), ...code.matchAll(/'(\w+)' : '(\w+)'/g)].flatMap((m) => m.slice(1)));
   for (const name of used) assert.ok(name in SOUNDS, name);
-  assert.equal(Object.keys(SOUNDS).length, 65, 'what the items do (M-110: eight, and the clank gone), the hammer (M-072), the carton (M-075), 21 of M-024, doors split in two, drawers, cupboards and the valve (M-032b), the climb\'s puzzles (M-042, M-051), his steps on the stairs (M-053), Baia 2 (M-055: five), the plush animals\' feet (M-056), the slap (M-058), the blood and the scares (M-033: five)');
+  assert.equal(Object.keys(SOUNDS).length, 66, 'what the items do (M-110: eight, and the clank gone), the hammer (M-072), the carton (M-075), 21 of M-024, doors split in two, drawers, cupboards and the valve (M-032b), the climb\'s puzzles (M-042, M-051), his steps on the stairs (M-053), Baia 2 (M-055: five), the plush animals\' feet (M-056), the slap (M-058), the blood and the scares (M-033: five)');
   const unused = Object.keys(SOUNDS).filter((name) => !used.has(name));
   // bloodHit by the phone he caught (client/play.ts); the omens by the screen a scare is for (client/omens.ts); plushSteps by the phone whose back they are behind (shared/plush/steps.ts); staticBurst/powerCut are played by the flip sting, radiatorTurn by the phone whose thumb is on the valve; wrongTouch (a wrong USE in the red room) has no trigger yet.
   assert.deepEqual(unused.sort(), ['bloodHit', 'omenBreath', 'omenCreak', 'omenHit', 'omenSlam', 'plushSteps', 'powerCut', 'radiatorTurn', 'staticBurst']);

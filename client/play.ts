@@ -27,13 +27,15 @@ import { createDarkSound } from './darksound.ts';
 import { createHideaway } from './hideaway.ts';
 import { createOmens, HIT } from './omens.ts';
 import { createShades } from './shades.ts';
+import { barred as inTheirWay } from '../shared/granny/attack.ts';
+import { createThroat } from './throat.ts';
 import { roundNow } from '../shared/pause.ts';
 import { lectureScreen } from './lecture.ts';
 import { keypad } from './keypad.ts';
 import { pageScreen } from './page.ts';
 import { pcScreen } from './pc.ts';
 import { pollCard } from './poll.ts';
-import type { Omen, PageView, Shade, Snapshot } from '../shared/protocol.ts';
+import type { Omen, PageView, Player, Shade, Snapshot } from '../shared/protocol.ts';
 import { caught, controls, goals, desktop as keyboard, hiding, itemNames, lockup, monitor, notebook, redDoor, ro, roomNames, stairwell } from '../shared/strings.ro.ts';
 import { createWorld } from '../shared/world.ts';
 import { startApartment, studio } from '../shared/level/loading.ts';
@@ -64,7 +66,10 @@ import { closeGpu, failed, gpu, tooSlow } from './graphics.ts';
 import type { ThreeRenderer } from '../shared/level/model.ts';
 import { hook } from '../shared/hooks.ts';
 import { cues, draftLevel } from '../shared/cues.ts';
-import { audio, createChase, createDraft, MIX, play as sound, preload } from '../shared/sound.ts';
+import { audio, createChase, createDraft, foley, MIX, play as sound, preload, step, upClose } from '../shared/sound.ts';
+import { air } from '../shared/level/air.ts';
+import { createHaunt } from './haunt.ts';
+import { createTread } from './tread.ts';
 import { chaseEdge, chaseLevel } from '../shared/chase.ts';
 import { createStatic } from '../shared/static.ts';
 import { DAYLIGHT, NIGHT } from '../shared/world.ts';
@@ -194,12 +199,17 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (beating.playState !== 'running') beating.play();
     beating.updatePlaybackRate(beat);
   }
-  preload('powerCut', 'staticBurst', 'radiatorTurn', 'sebiScreech', 'bloodHit', 'heartbeat', 'omenCreak', 'omenBreath', 'omenHit', 'omenSlam', 'doorOpen', 'doorClose', 'dropThud', 'clothesDrop', 'footstep', 'teethGrind');
+  // M-116: sounds have a place here, walls, an echo.
+  upClose((at) => air(at, ear, latest.closed));
+  const eerie = createHaunt();
+  /** M-116: where this page's ear is drawn. */
+  let ear = { x: 0, z: 0 };
+  preload('sebiBreath', 'powerCut', 'staticBurst', 'radiatorTurn', 'sebiScreech', 'bloodHit', 'heartbeat', 'omenCreak', 'omenBreath', 'omenHit', 'omenSlam', 'doorOpen', 'doorClose', 'dropThud', 'clothesDrop', 'footstep', 'teethGrind');
   /** M-032b: the valve's sound while this player turns it. */
   let turning: (() => void) | undefined;
   let held = false;
   /** Why this player is held (M-030: the USE button says so). */
-  let heldBy: 'slap' | 'ear' | 'lecture' | undefined;
+  let heldBy: Player['held'];
   let hidden: string | undefined;
   let inside: ReturnType<typeof targetInView> | undefined;
   /** M-073: the seat they are on, and the way of their eyes to it or up from it: from `x`, `z` off, `low` before (1: sitting). `turn`:
@@ -220,7 +230,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   /** M-033: he has got this player in the horror act. */
   const blood = createBlood();
   /** M-081: and then they see nothing until they wake up in Baia 2. */
-  const dark = createDark(), gloom = createDarkSound(dark), blind = () => dark.blind(roundNow());
+  const dark = createDark(), gloom = createDarkSound(dark), throat = createThroat(), blind = () => throat.on || dark.blind(roundNow());
   let darkened = false;
   /** M-095: the film of the snatch. */
   const snatch = createSnatchFilm(() => root, { volume: MIX.filmPhone });
@@ -411,7 +421,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const stage = eyes && (takeStage(eyes) ?? createStage(eyes, first, me)), look3d = stage?.look;
   const world = stage?.world ?? createWorld(false, first.players.map((p) => p.character), full), camera = stage?.camera ?? createCamera();
   /** M-033 B: the scares and false alarms that are for this phone alone. */
-  const omens = createOmens(root, world, camera, blood, gloom);
+  const omens = createOmens(root, world, camera, blood, gloom, (now) => eerie.struck(now, () => !dark.on));
   const omen = (it: Omen) => { if (online && !ghost) omens.tell(it); };
   socket.on('omen', omen);
   const shades = createShades(world), shade = (it: Shade) => { if (online && !ghost) shades.tell(it); };
@@ -757,7 +767,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   window.addEventListener('blur', reset, options);
   portrait.addEventListener('change', reset, options);
   document.addEventListener('visibilitychange', reset, options);
-  function offline() { online = false; reset(); chase.set(0); breeze.set(0); edge(0); blood.clear(); dark.leave(roundNow()); gloom.stop(); omens.clear(); shades.clear(); }
+  function offline() { online = false; reset(); chase.set(0); breeze.set(0); eerie.rest(); edge(0); blood.clear(); dark.leave(roundNow()); gloom.stop(); omens.clear(); shades.clear(); }
   socket.on('disconnect', offline);
   let watered = false;
   const tap = () => { act(); pin = undefined; };
@@ -969,7 +979,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // After the voice: it puts the listener where the player stands.
     chatter.update(state, { ear: player, quiet: omens.muted });
     adita?.update(state, { late, ghost: !!player.ghost });
-    bunica.update(state, player);
+    bunica.update(state, player, me);
     hisTv.update(state, player);
     pollOpen = ballot.update(state);
     if (state.sebi?.cycle?.phase === 'signs' && !ghost) hint(state.calm ? 'dim' : 'flicker');
@@ -1276,26 +1286,43 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   }
   receive(first);
   const guardBlur = blurGuard(root);
-  const fabric = createSteps((spot, volume) => sound('plushSteps', volume, spot));
+  const fabric = createSteps((spot, volume) => sound('plushSteps', volume, spot), (spot) => { if (!latest.noScares && Math.random() < .35) eerie.chuckle(spot); });
+  const tread = createTread({
+    step: (kind, db, spot) => step(kind, db, spot),
+    // Through the dark walk's own ears too, like any cue of his.
+    sebi(db, spot) { const cue = { name: 'footstep' as const, volume: 10 ** ((db + 20.9) / 20) / MIX.steps, spot }; if (!gloom.cue(cue, roundNow())) sound(cue.name, cue.volume, spot); },
+    creak: (db, spot) => foley('creak', db, spot),
+  });
   /** M-062: the clear canvas over the flat shows only while something is drawn on it. */
   let drawn = 0, shows = true;
   if (eyes) { const render = renderer.render; renderer.render = (...what) => { drawn++; render.apply(renderer, what); }; }
+  /** M-106: where they were in the last frame. */
+  let stood: { x: number; z: number } | undefined;
   const loop = (now: number) => {
     guardBlur(now);
-    if (upright() || document.hidden) return;
+    if (upright() || document.hidden) { eerie.rest(); return; }
     stats?.frame(now);
     // M-062: nor do a laptop's first seconds, when every page of the room starts at once.
     if (flatShown && (!full || now - shownAt > LIGHTER.grace)) lighter.frame(now);
     const state = clock.sample(now);
     const wish = intent(), night = roundNow();
     if (wish.x || wish.z || pressing) dark.move(night);
-    const see = dark.look(night), black = dark.black(night);
-    if (darkened !== dark.blind(night)) root.classList.toggle('dark', darkened = !darkened);
+    // M-106: by the throat, thrown, or in the dark on the way out: where the server has them, as smooth as the others are.
+    const gripped = ghost ? undefined : throat.frame(state, me, night);
+    const see = throat.over(dark.look(night)), black = dark.black(night) || see.veil >= 1;
+    if (darkened !== blind()) root.classList.toggle('dark', darkened = !darkened);
     gloom.frame(night);
     const mine = seat && latest.players.find((p) => p.character === me);
-    const player = mine ? local.pin(mine, now) : local.frame(wish, ghost ? outdoors(latest) : lanes(latest.closed, latest.stairs, me), now,
+    const pinned = gripped ?? mine;
+    const puzzle = state.stairs?.puzzle, grip = !ghost && puzzle?.kind === 'adverts' && puzzle.granny.grip, prey = grip && state.players.find((p) => p.character === grip.who);
+    const walk = prey && stood && inTheirWay(stood, wish, [puzzle.granny, prey]) ? { ...wish, x: 0, z: 0 } : wish;
+    const player = stood = pinned ? local.pin(pinned, now) : local.frame(walk, ghost ? outdoors(latest) : lanes(latest.closed, latest.stairs, me), now,
       (ghost ? .7 : slowed ? HABIT.sweaterSlow : 1) * (carrying === 'thermostat' ? REDROOM.carrySlow : 1));
-    fabric(state, me, ghost || hidden ? undefined : { ...player, yaw, pitch }, now);
+    fabric(state, ghost || hidden ? undefined : { ...player, yaw, pitch }, now);
+    ear = player;
+    const heard = !ghost && !snatch.on && online, spying = latest.sebi?.check, checked = !!hidden && spying?.phase === 'hold' && (spying.spot === hidden || spying.spot === 'red' && hidden.startsWith('red'));
+    tread(state, me, player, !held && !hidden && !seat && !see.down, heard, now);
+    eerie.frame(night, latest, { x: player.x, z: player.z, yaw }, heard, held || checked || !!chaseEdge(latest, me).strength || dark.on, checked);
     // M-056: a ghost watches the TV's cameras: gone for the same moment.
     picture.style.opacity = ghost && darkRooms(state).includes(feeds[feed].id) ? '0' : '';
     // M-081: they wake up facing the door.
@@ -1312,7 +1339,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // His check of this very place: the head follows his to the crack.
     const at = latest.sebi?.check, near = hidden && at && at.phase !== 'coming' && (at.spot === hidden || at.spot === 'red' && hidden.startsWith('red')) ? state.sebi : undefined;
     const den = away.frame(roundNow(), ghost ? undefined : hidden, world.nook, own,
-      { calm: !!latest.calm, held, gone: ghost, sebi: near && (world.sebi?.headPoint(hisHead) ?? { x: near.x, z: near.z }), steady: omens.atCrack, pinned: latest.act === 3 && held && !black });
+      { calm: !!latest.calm, held, gone: ghost, sebi: near && (world.sebi?.headPoint(hisHead) ?? { x: near.x, z: near.z }), steady: omens.atCrack, pinned: latest.act === 3 && held && !gripped && !black });
     world.hide(den.nook, den.cover, { spot: hidden, calm: !!latest.calm, shut: omens.slammed });
     if (ghost) {
       const { x, z, tx, tz } = feedView(feeds[feed], latest.act, !!latest.stairs);
@@ -1333,7 +1360,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     updateAim(player, now);
     valve();
     world.view(camera.position, ghost ? undefined : den.view.yaw, den.view.pitch);
-    world.update(state, me);
+    world.update(state, me, throat.eye);
+    const facing = throat.look(camera, throat.eye && world.grannyHead(hisHead));
+    if (facing) ({ yaw, pitch } = facing);
     const guest = black ? undefined : world.warm();
     if (guest) world.scene.add(guest);
     omens.frame(roundNow(), { x: player.x, z: player.z, yaw }, latest, held, !!hidden, den.nook?.kind);
@@ -1383,7 +1412,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     blood.dispose();
     gloom.stop();
     snatch.dispose();
-    beating.cancel(); chase.dispose(); breeze.dispose();
+    beating.cancel(); chase.dispose(); breeze.dispose(); eerie.dispose();
     bunica.dispose();
     hisTv.dispose();
     chatter.dispose();

@@ -361,20 +361,19 @@ test('a phone 250 ms behind: fifty fast looks back, and nothing in its picture e
   assert.ok(held > 0, 'and news was held back');
 });
 
-test('the fabric steps: behind you, on the nearest phone, once in 20 s, gone when you turn', () => {
-  let started = 0, stopped = 0;
-  const t = setup(['alex', 'rada']), shot = t.at(), steps = createSteps(() => { started++; return () => { stopped++; }; });
-  const eye = { ...landmarks.patrol.gaming, yaw: 0 }, walker = { x: eye.x, z: eye.z + 1.5, yaw: 0, pose: 'walk' as const, turn: 0, nod: 0, step: 0 };
-  const state = (away: Point): Snapshot => ({ ...shot, players: shot.players.map((p) => p.character === 'rada' ? { ...p, ...away } : { ...p, ...eye }), stairs: { ...shot.stairs!, plush: { animals: [walker] } } });
-  const alone = state(landmarks.patrol.sebi);
-  steps(state({ x: walker.x, z: walker.z + .5 }), 'alex', eye, 0); assert.equal(started, 0, 'the other one is nearer');
-  steps(alone, 'alex', { ...eye, yaw: Math.PI }, 0); assert.equal(started, 0, 'in view');
-  steps(alone, 'alex', undefined, 0); assert.equal(started, 0, 'a ghost, or hidden');
-  steps(alone, 'alex', eye, 100); assert.equal(started, 1);
-  steps(alone, 'alex', { ...eye, yaw: .2 }, 200); assert.equal(stopped, 0);
-  steps(alone, 'alex', { ...eye, yaw: .4 }, 300); assert.equal(stopped, 1);
-  steps(alone, 'alex', eye, 19_000); assert.equal(started, 1);
-  steps(alone, 'alex', eye, 20_200); assert.equal(started, 2);
+test('the cloth feet: closer is louder and quicker, close by they stop dead; not in view, not for a ghost', () => {
+  let stops = 0, now = 0, dead = 0;
+  const heard: number[] = [], t = setup(['alex']), shot = t.at(), eye = { x: 7.95, z: 9.5, yaw: Math.PI };
+  const steps = createSteps((_, volume) => { heard.push(volume); return () => { stops++; }; }, () => { dead++; });
+  const state = (far: number) => ({ ...shot, stairs: { ...shot.stairs!, plush: { animals: [{ x: 7.95, z: 9.5 - far, yaw: 0, pose: 'walk' as const, turn: 0, nod: 0, step: 0 }] } } }) as Snapshot;
+  const listen = (ms: number, s: Snapshot, e: typeof eye | undefined) => { const from = heard.length; for (const end = now + ms; now < end; now += 16) steps(s, e, now); return heard.slice(from); };
+  assert.equal(listen(2000, state(PLUSH.stepsRange + .2), eye).length, 0);
+  const far = listen(3000, state(5), eye), near = listen(3000, state(2.2), eye);
+  assert.ok(near.length > far.length * 1.3 && near.at(-1)! > far.at(-1)! * 2, `${far} ${near}`);
+  assert.equal(listen(2000, state(PLUSH.stepsHush - .1), eye).length, 0);
+  assert.equal(dead, 1, 'told once');
+  assert.equal(listen(2000, state(4), { ...eye, yaw: 0 }).length, 0, 'in view');
+  assert.equal(listen(2000, state(4), undefined).length, 0, 'a ghost, or hidden');
 });
 
 test('the TV: both cameras of a jump are dark before and after it; the big picture is not held by Sebi a floor below', () => {
