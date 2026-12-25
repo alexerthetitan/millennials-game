@@ -366,6 +366,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     scene.add(red.holder, red.thermostat);
     stairs = createStairwell(loaded, !security, !detailed);
     scene.add(stairs.group);
+    if (stairs.crawlers) scene.add(stairs.crawlers.group);
+    if (import.meta.env?.DEV) hooks.push(hook('__crawl', (what: 'roach' | 'rat', n = 3) => { const now = roundNow() / 1000; if (what === 'rat') stairs?.crawlers?.rat(1, now); else stairs?.crawlers?.roaches(n, now, innerWidth / innerHeight); }));
     red.inside.add(stairs.redDecor);
     // M-030 step 7: after the red copy (it copies Sebi's room shut), the pieces' own parts swing and slide.
     props.attach(loaded);
@@ -1037,7 +1039,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     /** M-061: and those of Sebi's; `failed`: they are not coming. */
     useCatches(failed: () => void) { if (CATCH_SLAP.on) noCatch = failed; },
     scene, hide, nook: (id: string) => wardrobes?.nook(id) ?? nookOf(id), update, showRoom, strike, borrow, attach, prepare, undress() { stairs?.bare(); }, dispose, setSpectator, view, setSkyGain, get model() { return model; },
-    useAdita, useGranny, warm, get redShapes() { return red?.shapes; }, get stairShapes() { return stairs?.shapes; }, get plush() { return stairs?.plush; }, useSebi, get sebi() { return sebiModel; }, usePlayers, useClothes,
+    useAdita, useGranny, warm, get redShapes() { return red?.shapes; }, get stairShapes() { return stairs?.shapes; }, get plush() { return stairs?.plush; }, get crawlers() { return stairs?.crawlers; }, useSebi, get sebi() { return sebiModel; }, usePlayers, useClothes,
     /** M-038: a player's model came in (perhaps after prepare(), on a slow connection). */
     set onModel(f: (who: Character, group: THREE.Group) => void) { onModel = f; },
     /** M-038: the meshes that show a player now: the model's, or the capsule. */

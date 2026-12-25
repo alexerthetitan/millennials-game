@@ -25,6 +25,7 @@ import { BLOOD, createBlood, grabbed } from './blood.ts';
 import { createDark, FLOOR, floorEye, toDoor, toFront } from './dark.ts';
 import { createDarkSound } from './darksound.ts';
 import { createHideaway } from './hideaway.ts';
+import { createCrawl } from './crawl.ts';
 import { createOmens, HIT } from './omens.ts';
 import { createShades } from './shades.ts';
 import { roundNow } from '../shared/pause.ts';
@@ -43,7 +44,7 @@ import { createSweater } from './sweater.ts';
 import { createLighter, createPace, LIGHTER } from './lighter.ts';
 import { DETAIL, GLOSS } from '../shared/level/look.ts';
 import { itemIcons } from '../shared/items/models.ts';
-import { ACTS, HABIT, HZ, ITEMS, LOCKUP, NOTEBOOK, RAINBOW, REDROOM, RUN, WALK } from '../shared/constants.ts';
+import { ACTS, HABIT, HZ, ITEMS, LOCKUP, NOTEBOOK, RAINBOW, RATS, REDROOM, RUN, WALK } from '../shared/constants.ts';
 import { inRed, RED } from '../shared/level/apartment.ts';
 import { CAMERA, feeds, feedView } from '../shared/level/cameras.ts';
 import { heightOn, HOME, lanes, PUZZLE_ROOM } from '../shared/level/stairs.ts';
@@ -412,6 +413,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const stage = eyes && (takeStage(eyes) ?? createStage(eyes, first, me)), look3d = stage?.look;
   const world = stage?.world ?? createWorld(false, first.players.map((p) => p.character), full), camera = stage?.camera ?? createCamera();
   /** M-033 B: the scares and false alarms that are for this phone alone. */
+  const crawl = createCrawl(() => world.crawlers, (name) => { sound(name, .7); navigator.vibrate?.(name === 'faceRat' ? [20, 400, 20] : [8, 90, 8, 90, 8]); });
   const omens = createOmens(root, world, camera, blood, gloom);
   const omen = (it: Omen) => { if (online && !ghost) omens.tell(it); };
   socket.on('omen', omen);
@@ -1356,6 +1358,10 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     omens.frame(roundNow(), { x: player.x, z: player.z, yaw }, latest, held, !!hidden, den.nook?.kind);
     if (!ghost) shades.frame(roundNow(), { x: player.x, z: player.z, yaw }, latest.closed, !held && !hidden && latest.phase === 'playing' && latest.sebi?.cycle?.phase !== 'hunt');
     tone(renderer);
+    // M-105: over their own face, on floor 3.
+    const slip = latest.stairs?.mistake, room = roomAt(player);
+    crawl.frame(camera, night / 1000, { here: latest.stairs?.floor === 3 && latest.phase === 'playing' && !latest.noScares && !ghost, free: !taken() && !black && !den.nook && !latest.paused && latest.sebi?.target !== me,
+      near: room === 'kitchen' || room === 'bath' || room === 'bath2', slip: slip?.kind === 'lock' && !slip.alone ? { id: slip.tick, ago: (latest.tick - slip.tick - RATS.darkTicks) / HZ } : undefined });
     if (black) { renderer.clear(); drawn = 0; } else if (look3d) { look3d.draw(); if (shows) renderer.clear(); drawn = 0; } else renderer.render(world.scene, camera);
     guest?.removeFromParent();
     if (!black) hand.hold(ghost || hidden || held || picked === undefined ? undefined : pocket[picked], now);

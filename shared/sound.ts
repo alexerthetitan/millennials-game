@@ -362,6 +362,13 @@ export const SOUNDS = {
   /** M-042: the padlock: a wrong code rattles against the doors, the right one clicks open. */
   /** M-051, floor 3: cockroaches on the wallpaper; every torch dies; a dozen rats over the parquet. */
   skitter: { mix: 'events', synth(ctx, out, at) { for (let i = 0; i < 14; i++) grit(ctx, out, at + i * .055 + Math.random() * .03, .018, 5200 + Math.random() * 2600, .16); } },
+  /** M-105: a cockroach over your own face, close at both ears; a rat that sniffs beside it, and one small squeak. */
+  faceRoach: { mix: 'events', synth(ctx, out, at) { for (let i = 0; i < 26; i++) grit(ctx, out, at + i * .07 + Math.random() * .035, .014, 3400 + Math.random() * 3200, .1 + .14 * Math.sin(i / 26 * Math.PI)); } },
+  faceRat: { mix: 'events', synth(ctx, out, at) {
+    for (let i = 0; i < 12; i++) grit(ctx, out, at + .45 + i * .16 + Math.random() * .03, .06, 1900 + i % 2 * 700, .12);
+    sweep(ctx, out, at + 1.75, 2700, 3500, .08, .1, 'triangle');
+    sweep(ctx, out, at + 1.87, 3300, 2500, .1, .08, 'triangle');
+  } },
   /** M-056: feet of cloth on the floor, one after the other: hardly there. */
   plushSteps: { mix: 'events', synth(ctx, out, at) { for (let i = 0; i < 6; i++) { grit(ctx, out, at + i * .25, .13, i % 2 ? 330 : 390, .5); grit(ctx, out, at + i * .25 + .05, .1, 1500, .06); } } },
   torchOut: { mix: 'events', synth(ctx, out, at) { grit(ctx, out, at, .05, 2600, .4); thump(ctx, out, at + .05, 120, 50, .3, .5); } },
