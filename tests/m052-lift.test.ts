@@ -8,9 +8,9 @@ import { PLACES, Scares } from '../server/scares.ts';
 import { ACTS, HZ, STAIRS } from '../shared/constants.ts';
 import { FRONT_OPEN, LANDING, onStairs, stairPoints, type Point } from '../shared/level/apartment.ts';
 import { allTargets } from '../shared/level/items.ts';
-import { blocked, RADIUS } from '../shared/level/motion.ts';
+import { blocked, move, RADIUS } from '../shared/level/motion.ts';
 import { redPoints } from '../shared/level/red.ts';
-import { SOFA, TOP } from '../shared/level/stairs.ts';
+import { SLEEPER, SOFA, TOP } from '../shared/level/stairs.ts';
 import { redObjective, useLabel } from '../shared/highlight.ts';
 import { ADITA_SOUNDS } from '../shared/adita/lines.ts';
 import { cabinLamp, hitAt, LIFT, LIFT_CLEAR, LIFT_SCENE, liftDoors, liftLight, liftLine, liftShake, liftShot, offWay, SCARE, standStill, thuds, thudsBetween, type LiftView } from '../shared/adita/story.ts';
@@ -274,5 +274,14 @@ test('the thuds: the same on every screen, 4 to 7 s apart, louder each time, oft
     assert.ok(list.filter(({ at }) => at > LIFT.often).length >= 5);
     assert.equal(thudsBetween(since, 0, 100).length, list.length);
     for (let t = 0; t < 40; t += .05) assert.ok(Math.abs(liftShake(since, t)) <= .006);
+  }
+});
+
+test('M-103: nobody walks through the legs of the one asleep on the sofa, and there is room to pass', () => {
+  const asleep = [FRONT_OPEN, SOFA.id, SLEEPER.id], { box } = SLEEPER;
+  assert.ok(move({ x: 8.35, z: 11.6 }, 0, 1, asleep).z <= box.z - RADIUS + .01, 'they stop before his feet');
+  for (let x = 7.5; x <= 9.5; x += .05) assert.ok(!blocked({ x, z: 11.9 }, asleep), `free at ${x}`);
+  for (let x = LANDING.x; x < LANDING.x + LANDING.w; x += .1) for (let z = LANDING.z; z < LANDING.z + LANDING.d; z += .1) {
+    if (offWay({ x, z }) >= LIFT_CLEAR) assert.ok(blocked({ x, z }, asleep) === blocked({ x, z }, [FRONT_OPEN, SOFA.id]), 'whoever was put out of his way does not stand in them');
   }
 });

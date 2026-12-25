@@ -1,3 +1,14 @@
+# Run (2026-12-25): M-103 bugs from the playtest, then the test sweep · PART 1 DONE, joined into main
+Branch card/m-103 (logs/.wt/m-103), main dca6bf8 (M-113) joined. Not pushed. Card: vault Handoff/Task 103. Choices: docs/DECISIONS.md, M-103.
+- Seen on real pages: the chain, the hall's mirror, Adiță (`tools/adita/sofa.mjs`, after every `tools/moves/pack.mjs adita`), the 13 items that stay, floor 3's digit places (`tools/decor/digits.ts check`, then `tools/decor/walks.ts`).
+- WAITS: part 2, the sweep, once the fixes are in main. It starts from the handover in the card's note.
+
+# Run (2026-12-25): M-113 darker horror for players · DONE, joined into main
+Branch card/m-113 (logs/.wt/m-113), base 5a94d52. Not pushed. Card: vault Handoff/Task 113. Choices: docs/DECISIONS.md, M-113.
+- B, Xer's pick: `EYES_NIGHT` in shared/level/look.ts. Test: tests/m113-dark.test.ts. Reviewed, findings fixed.
+- The torch lights Sebi too (`TORCH_ON_HIM`, shared/characters/person.ts), Xer's yes. Main 7f445ea joined.
+- Pictures: main folder, `logs/m113/run.sh NAME look SECONDS`, `ONLY=` spots, `SET='name:{"room":.5}|…'` tries numbers live.
+
 # Run (2026-12-25): M-104 quest path, lives, no anomaly hints · DONE, joined into main
 Branch card/m-104 (logs/.wt/m-104), base main 5a94d52. Not pushed. What is where: docs/cards/M-104.md. Choices: docs/DECISIONS.md, M-104.
 - Seen with staged lives on phone, laptop and TV (`logs/m104/run.sh NAME lives 420 24000`). Main e600923 (M-098, M-101, M-102) joined. Nothing to resume; M-115 changes the end of the path (`questStep`).

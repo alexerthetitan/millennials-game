@@ -48,16 +48,12 @@ export const shadeSpot = (id: string) => SHADE_SPOTS.find((spot) => spot.id === 
 
 /** Its place: the middle of its way, if it has one. */
 export const shadeAt = (spot: ShadeSpot): Point => spot.to ? { x: (spot.x + spot.to.x) / 2, z: (spot.z + spot.to.z) / 2 } : spot;
-/** Nobody makes out something black through the haze between the two halls (world.ts `murk`): where that is, west to east. */
-const HAZE = [6.7, 7.2] as const;
 /** Its door is as it needs it. */
 export const standsFree = (spot: ShadeSpot, closed: readonly string[]) => !(spot.door && !closed.includes(spot.door)) && !(spot.within && closed.includes(spot.within));
 /** What of it an eye at `eye` has to see: itself, the middle of its way, or the place in the window it is seen through. Undefined: it
  *  cannot be seen from there at all. */
 export function shadeAim(spot: ShadeSpot, eye: Point, closed: readonly string[]): Point | undefined {
   if (spot.mirror || !standsFree(spot, closed)) return;
-  const west = Math.min(eye.x, shadeAt(spot).x), east = Math.max(eye.x, shadeAt(spot).x);
-  if (west < HAZE[0] && east > HAZE[1]) return;
   if (!spot.window) return shadeAt(spot);
   const { box } = windows.find((w) => w.room === spot.room)!, inside = eye.x > box.x ? box.x + box.w + .05 : box.x - .05;
   const k = (inside - eye.x) / (spot.x - eye.x), z = eye.z + (spot.z - eye.z) * k;
