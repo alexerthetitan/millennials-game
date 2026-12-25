@@ -1,9 +1,9 @@
-# Run (2026-12-25): M-100 kitchen switch, fridge and door, drawers · IN PROGRESS
-Branch card/m-100 (logs/.wt/m-100), base main 5a94d52. Not pushed; merges after M-098. Choices: docs/DECISIONS.md, M-100.
+# Run (2026-12-25): M-100 kitchen switch, fridge and door, drawers · DONE, not joined into main
+Branch card/m-100 (logs/.wt/m-100), main d68d452 (M-098) joined. Not pushed. Choices: docs/DECISIONS.md, M-100.
 - Built: shared/level/kitchen.ts, shared/drawer.ts, shared/players/turning.ts, `fridgeAndDoor()` in server/room.ts, `piece`/`cut` in shared/level/items.ts. Tests: tests/m100-kitchen.test.ts.
-- Left: pictures before/after and the clip (`logs/m100/run.sh NAME shots`, before: `ROOT=…/logs/.wt/m-100-before BEFORE=1`), one bot round, report. Only when no LAN game runs.
+- Report: vault Codex/Reports/M-100 - report.md. Real pages again: `logs/m100/run.sh NAME shots 540`. Left: joining into main.
 
-# Run (2026-12-25): M-098 sound and the laptop's screen · DONE, not joined into main
+# Run (2026-12-25): M-098 sound and the laptop's screen · DONE, joined into main (d68d452)
 Branch card/m-098 (logs/.wt/m-098), main 7682b49 (M-101) joined. Not pushed. Merging needs Xer's yes. Choices: docs/DECISIONS.md, M-098. Report: vault Codex/Reports/M-098 - report.md.
 - Where: shared/tv-sound.ts, shared/granny/door.ts (`heardAtDoor`), shared/cues.ts, `onlyMusic()` in shared/sound.ts, `.play.desktop` in client/style.css. Tests: tests/m098-*.test.ts, tests/m092-tv.test.ts.
 - Real pages again: `logs/m098/run.sh`. Nothing to resume.
