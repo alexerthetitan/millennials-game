@@ -1,6 +1,6 @@
 // M-117: the red room's bed: one of the players' characters under a blanket, possessed (shared/possessed.ts says how far it is). The
-// film is baked (tools/redbed): a body motion for each of the four and one blanket for all; only the head is live, it follows whoever
-// is in there. Everything is placed in the real room's coordinates.
+// film is baked (tools/redbed): a body motion for each of the four and one blanket for all; only the head is live (bedlook.ts), and the
+// back's turn with it: it follows whoever is in there. Everything is placed in the real room's coordinates.
 import * as THREE from 'three';
 import { CHARACTERS, type Character } from './constants.ts';
 import { FILM, type BedView } from './possessed.ts';
@@ -8,6 +8,7 @@ import { AGAIN_MS } from './fetch-model.ts';
 import { prefetchPlayer, type PlayerProfile } from './players/models.ts';
 import type { PlayerRig } from './players/rig.ts';
 import { prop } from './redroom.ts';
+import { createLook } from './bedlook.ts';
 import { createDriver } from './sebi/driver.ts';
 
 const FILE = new URL('./redbed/film.bin', import.meta.url).href;
@@ -29,14 +30,13 @@ export function readFilm(bytes: ArrayBuffer): RedFilm {
 
 /** Greyed like the dead, white eyes. */
 const PALE = new THREE.Color('#8f9aa0'), WHITE = '#e9e6da', CLOTH = '#8f887b';
-/** The head: how far from where the film has it, how fast it follows (per second), and from when on. */
-const LOOK = { most: 75 * Math.PI / 180, rate: 2.2, from: FILM.out + 2, whole: FILM.sat } as const;
+/** The head (bedlook.ts): how fast it follows (per second), and from when on. */
+const LOOK = { rate: 1.6, from: FILM.out + 2, whole: FILM.sat } as const;
 /** The blanket stands this much nearer to the eye than it is: a knee under it never comes through. */
 const NEARER = .06;
-/** More of that while it is still all under it, until these seconds of the film. */
-const UNDER = { more: .08, whole: 8.8, gone: 10 } as const;
-/** Until then all of it is under there, and nothing is drawn of it: no elbow comes through a fold. */
-const COVERED = 6.4;
+/** While it is still all under it, until these seconds of the film: more of that, and the body sunk this far into the mattress, so that no
+ *  hem and no elbow comes through a fold. */
+const UNDER = { more: .08, sunk: .08, whole: 8.8, gone: 10 } as const;
 /** Behind the server's clock by this rate (per second): its steps are smoothed away. */
 const FOLLOW = 5;
 
@@ -47,7 +47,7 @@ export function createRedBed(phone: boolean) {
   let film: RedFilm | undefined, asked = false, disposed = false;
   let load: ((who: Character) => Promise<PlayerRig>) | undefined, texture: ((it: THREE.Texture) => void) | undefined;
   /** The body that lies there, and the one on its way. */
-  let body: { who: Character; rig: PlayerRig; frame: THREE.Object3D; bones: Record<string, THREE.Object3D>; settle: () => void; later: THREE.Texture[] } | undefined;
+  let body: { who: Character; rig: PlayerRig; frame: THREE.Object3D; bones: Record<string, THREE.Object3D>; settle: () => void; look: ReturnType<typeof createLook>; trousers: [number[], number][]; later: THREE.Texture[] } | undefined;
   let coming: Character | undefined, again = 0, tries = 0;
   const cloth = prop({ color: CLOTH, vertexColors: true, side: THREE.DoubleSide }, phone), eyes = prop({ color: phone ? WHITE : '#ffffff' }, phone);
   let sheet: THREE.Mesh<THREE.BufferGeometry, THREE.Material> | undefined, still = new Float32Array(0);
@@ -62,7 +62,7 @@ export function createRedBed(phone: boolean) {
     return mesh;
   });
   const gaze = new THREE.Vector3(0, 0, 1);
-  const q = new THREE.Quaternion(), r = new THREE.Quaternion(), turn = new THREE.Quaternion(), v = new THREE.Vector3(), n = new THREE.Vector3(), to = new THREE.Vector3(), from = new THREE.Vector3();
+  const q = new THREE.Quaternion(), r = new THREE.Quaternion(), v = new THREE.Vector3(), n = new THREE.Vector3(), to = new THREE.Vector3(), from = new THREE.Vector3();
 
   /** From the flip on: the files, so that nobody waits for them inside. */
   function fetchAll(profile: PlayerProfile) {
@@ -96,7 +96,7 @@ export function createRedBed(phone: boolean) {
       const rig = await load(who);
       if (disposed || coming !== who) { rig.dispose(); return; }
       body?.rig.dispose();
-      const frame = rig.root.children[0], bones: Record<string, THREE.Object3D> = {}, later: THREE.Texture[] = [];
+      const frame = rig.root.children[0], bones: Record<string, THREE.Object3D> = {}, later: THREE.Texture[] = [], trousers: [number[], number][] = [];
       // As its file has it: the film is in the model's own space, its front to +z.
       frame.quaternion.identity();
       frame.updateMatrixWorld(true);
@@ -109,11 +109,12 @@ export function createRedBed(phone: boolean) {
         if (!mesh.isMesh) return;
         mesh.frustumCulled = false;
         mesh.userData.noCast = true;
+        for (const [name, i] of Object.entries(mesh.morphTargetDictionary ?? {})) if (name.startsWith('hip_')) trousers.push([mesh.morphTargetInfluences!, i]);
         const material = [mesh.material].flat()[0] as THREE.MeshStandardMaterial;
         if (/Eye/.test(material.name)) mesh.material = eyes;
         else for (const map of [material.map, material.normalMap, material.roughnessMap]) if (map && !later.includes(map)) later.push(map);
       });
-      body = { who, rig, frame, bones, settle, later };
+      body = { who, rig, frame, bones, settle, look: createLook(bones), trousers, later };
       drawn = -1;
       tries = again = 0;
     } catch {
@@ -122,7 +123,7 @@ export function createRedBed(phone: boolean) {
     } finally { if (coming === who) coming = undefined; }
   }
 
-  function pose(t: number, share: number) {
+  function pose(t: number, share: number, dt: number) {
     if (!film || !body) return;
     const { bones: names, fps, frames, who } = film, k = who.indexOf(body.who), at = Math.max(0, Math.min(frames - 1.001, t * fps)), a = Math.floor(at), w = at - a;
     const turns = film.turns[k], hips = film.hips[k], stride = names.length * 4;
@@ -135,35 +136,13 @@ export function createRedBed(phone: boolean) {
     });
     const h = a * 3;
     body.bones.Hips.position.set(hips[h] * (1 - w) + hips[h + 3] * w, hips[h + 1] * (1 - w) + hips[h + 4] * w, hips[h + 2] * (1 - w) + hips[h + 5] * w);
+    const free = THREE.MathUtils.smoothstep(t, UNDER.whole, UNDER.gone);
+    body.bones.Hips.position.y -= UNDER.sunk * (1 - free);
     body.frame.updateMatrixWorld(true);
-    look(share);
+    body.look.turn(gaze, share, dt);
     body.settle();
-  }
-  /** The head to `to` (world), as far as a neck goes; two thirds of it the head's own. */
-  function look(share: number) {
-    const { Head: head, Neck: neck, UpperChest: chest } = body!.bones;
-    if (!share || !head || !neck) return;
-    // Which way it looks in the film: its face is the way from the head's bone between the eyes.
-    const { LeftEye: left, RightEye: right } = body!.bones;
-    if (!left || !right) return;
-    left.getWorldPosition(from).add(right.getWorldPosition(v)).multiplyScalar(.5);
-    head.getWorldPosition(v);
-    n.copy(from).sub(v);
-    n.y = 0;
-    if (n.lengthSq() < 1e-6 || !chest) return;
-    n.normalize();
-    // Round the upright only: the film has the tilt.
-    turn.setFromUnitVectors(n, to.set(gaze.x, 0, gaze.z).normalize());
-    const angle = 2 * Math.acos(Math.min(1, Math.abs(turn.w)));
-    if (angle < 1e-3) return;
-    const part = share * Math.min(1, LOOK.most / angle);
-    for (const [bone, some] of [[neck, .35], [head, .65]] as const) {
-      q.identity().slerp(turn, part * some);
-      bone.parent!.getWorldQuaternion(r);
-      // The turn is the world's; the bone's own is behind its parent's.
-      bone.quaternion.premultiply(r.clone().invert().multiply(q).multiply(r));
-      bone.updateMatrixWorld(true);
-    }
+    // Pressed flat under the blanket: what the driver gives the lap of somebody seated would stand through it.
+    if (free < 1) for (const [much, i] of body.trousers) much[i] *= free;
   }
   function spread(t: number) {
     const { nx, nz, shapes, mean, size, weights, basis, fps, frames } = film!, count = nx * nz * 3;
@@ -225,7 +204,7 @@ export function createRedBed(phone: boolean) {
       const there = !!body && body.who === view.who;
       if (body && body.rig.root.parent !== group) group.add(body.rig.root);
       if (body) {
-        body.rig.root.visible = there && shown > COVERED;
+        body.rig.root.visible = there;
         // One picture a frame goes up while it still lies there.
         const next = body.later.pop();
         if (next) texture?.(next);
@@ -234,7 +213,7 @@ export function createRedBed(phone: boolean) {
       if (there) {
         const share = THREE.MathUtils.smoothstep(shown, LOOK.from, LOOK.whole);
         if (visitor) { to.copy(visitor).sub(body!.bones.Head.getWorldPosition(v).sub(group.getWorldPosition(from))).normalize(); gaze.lerp(to, Math.min(1, dt * LOOK.rate)).normalize(); }
-        pose(shown, share);
+        pose(shown, share, dt);
       }
       drawn = shown;
       shade(shown, now, eye);

@@ -1,10 +1,10 @@
 # Run (2026-12-25): M-117 the red room, the hammer and the body in the bed · IN PROGRESS
 Branch card/m-117 (logs/.wt/m-117), main 0a52f66 and card/m-128 5e833a6 (with M-123, M-115a a3b9275) joined. Not pushed; into main only on the coordinator's word. Card: vault Handoff/Task 117. Choices: docs/DECISIONS.md, M-117.
-Hands of the one in the bed: kept out of the clothes as the game shapes them (tools/redbed/worn.mjs + hands.py), left hand by the knee while it leans. Animation checker: PASS in round 3.
+Xer refused the first clip (neck, anatomy); repaired: head and back in shared/bedlook.ts (limits of a neck, never fast), hands on the thighs, stands up all the way, new blanket (tools/redbed). Clips in real time: main folder, `logs/m117/films.sh NAME klax:me:.28:0 klax:tv:0:0`. Animation checker: round 4 asked for.
 - DONE, step 1, the rules: shared/possessed.ts, shared/level/red.ts, server/bed.ts, `visiting()`/`caughtInRed()` in server/room.ts, bots. Tests: tests/m117-redroom.test.ts.
 - DONE, steps 2 and 3, the pictures: shared/redbed.ts (tools/redbed), `possessed()` in shared/moment.ts, the black (`blackOut`), `hammerModel`/`carry` in shared/players/hammering.ts, client/hand.ts. Tests: tests/m117-redbed.test.ts. Real pages: main folder, `logs/m117/run.sh NAME room|live|perf SECONDS 23900` (`WHO=`, `LAP=1`, `FLEE=1`, `BODY=1`).
 - DONE, step 4, checks: Opus review (9 findings, all fixed), bots 20 rounds each with 1 to 4 players (no round stuck; in and out with the thermostat in 35 s, 55 s at worst; sim-run's own walk to the bed place repaired).
-- NEXT: the animation checker (M-135) on the clip (main folder, `logs/m117/clip.ts`), clip to Xer, report; then join main again when M-115a is in it.
+- NEXT: the checker's answer on round 4, the clips to Xer, report; then join M-115a's last commit; into main on the coordinator's word.
 
 # Run (2026-12-25): M-128 chases with choices · the machine and the short struggle are built, not in main
 Branch card/m-128 (logs/.wt/m-128), card/m-123 (de8fc99) joined: goes into main right after it. The struggle took the place of `Room.mercy`; after a return it is easier (`returns` in server/chase.ts). Not pushed. What is where, how to add one: docs/cards/M-128-chases.md. Choices: docs/DECISIONS.md, M-128. Plan of all twelve: vault Codex/Notes/Plan - Chases with choices 2026-12-25.

@@ -1,4 +1,4 @@
-"""M-117 trial: the body gets out of bed. Sit-up from CMU 113_08 on Sebi's bones; legs over the edge by IK; standing up from the players' SitUp clip; then his own PossessedIdle.
+"""M-117 trial: the body gets out of bed. Sit-up from CMU 113_08 on Sebi's bones; legs over the edge by IK; standing up from the players' SitUp clip, all the way (Xer, 2026-12-25: in a stoop he looked half up).
 Room coordinates of the real Sebi room (x east, z south); the bed's head end is at z .485."""
 from rt import *
 import json
@@ -64,19 +64,25 @@ hst[:,1]=np.maximum(hst[:,1],0);y0=TOP+.11;hst[:,1]+=np.maximum(0,(y0-hst[0,1]))
 # --- the swing: from the last sitting picture to the seat; the turn first, the legs after it
 nW=int(3.4*FPS);nQ=int(8.9*FPS);t=np.arange(nW)/(nW-1);w=ss(0,1,t)
 rw=qslerp(np.repeat(r[-1:],nW,0),np.repeat(rst[:1],nW,0),np.repeat(w[:,None],r.shape[1],1));hw=h[-1]+(hst[0]-h[-1])*w[:,None];hw[:,1]=np.maximum(hw[:,1],y0)
-Ra,Pa=fkT(T,r[-1:],h[-1:]);Rb,Pb=fkT(T,rst[:1],hst[:1]);tg={}
+# The left leg stays stretched under the blanket until the swing (7.5 s on): in the capture its knee comes up a metre high, and the cloth over it stood there like a pipe.
+kL=int(7.5*FPS);RL,PL=fkT(T,r[kL:kL+1],h[kL:kL+1]);LAY=PL[0,u['LeftFoot']].copy()
+Ra,Pa=fkT(T,r[-1:],h[-1:]);Pa[0,u['LeftFoot']]=LAY;Rb,Pb=fkT(T,rst[:1],hst[:1]);tg={}
 for s,(a,b) in dict(Left=(.0,.72),Right=(.28,1.)).items():
     A=Pa[0,u[s+'Foot']].copy();B=Pb[0,u[s+'Foot']].copy();B[1]=T.P0[u[s+'Foot'],1];A[1]=max(A[1],TOP+.07);q=(t-a)/(b-a)
     E=np.array([3.92,TOP+.16,A[2]*.45+B[2]*.55]);p1=ss(0,.55,q)[:,None];p2=ss(.5,1,q)[:,None];tg[s]=(A+(E-A)*p1)*(1-p2)+B*p2
 # feet stay on the floor while standing up
 ri0,ti0=g.anim('PossessedIdle');Ri,Pi=g.fk(ri0,ti0);hi0=Pi[:,H];f=qr(qm(Ri[0,H],qi(T.R0[H])),[0,0,1.]);ri0,hi0=rotw(ri0,hi0,yaw(np.pi/2-np.arctan2(f[0],f[2])))
-wb=ss(.35,1,U);goal=hi0[0]*[0,1,0]+hst[-1]*[1,0,1];rst=qslerp(rst,np.repeat(ri0[:1],nT,0),np.repeat(wb[:,None],r.shape[1],1));hst=hst*(1-wb[:,None])+goal*wb[:,None]
+wb=.12*ss(.35,1,U);goal=hi0[0]*[0,1,0]+hst[-1]*[1,0,1];rst=qslerp(rst,np.repeat(ri0[:1],nT,0),np.repeat(wb[:,None],r.shape[1],1));hst=hst*(1-wb[:,None])+goal*wb[:,None]
+hst=hst+ss(.4,1,U)[:,None]*np.array([.13,.045,0])   # over its feet, the knees straight
 r=np.concatenate([r,rw,np.repeat(rst[:1],nQ,0),rst]);h=np.concatenate([h,hw,np.repeat(hst[:1],nQ,0),hst]);n=len(r)
 R,P=fkT(T,r,h);tgt={}
 for s in SIDES:
-    B=tg[s][-1];q=P[:,u[s+'Foot']].copy();q[nS:nS+nW]=tg[s];q[nS+nW:]=B;q[nS+nW:,1]=B[1];tgt[s]=smooth(q,1.2)
-r2=legik(T,r,h,tgt,R,P);m=ss(nS-12,nS+4,np.arange(n));r=qslerp(r,r2,np.repeat(m[:,None],r.shape[1],1))
-ri,hi=ri0,hi0;nI=int(3*FPS);j=np.arange(nI)%len(ri);ri,hi=ri[j],hi[j];hi=hi-hi[0]*[1,0,1]+h[-1]*[1,0,1];R1,P1=fkT(T,ri,hi);ri=legik(T,ri,hi,{s:np.repeat(tgt[s][-1:],nI,0) for s in SIDES},R1,P1)
+    B=tg[s][-1];q=P[:,u[s+'Foot']].copy();q[nS:nS+nW]=tg[s];q[nS+nW:]=B;q[nS+nW:,1]=B[1];
+    if s=='Left': lay=ss(kL,kL+45,np.arange(n))[:nS,None];q[:nS]=q[:nS]*(1-lay)+LAY*lay
+    tgt[s]=smooth(q,1.2)
+kk=np.arange(n);lay=ss(kL,kL+45,kk)*(1-ss(nS,nS+nW*.5,kk));R=R.copy();R[:,u['LeftFoot']]=qslerp(R[:,u['LeftFoot']],np.repeat(RL[:,u['LeftFoot']],n,0),lay)
+r2=legik(T,r,h,tgt,R,P);m=ss(kL-12,kL,np.arange(n));r=qslerp(r,r2,np.repeat(m[:,None],r.shape[1],1))
+nI=int(3*FPS);ri,hi=np.repeat(r[-1:],nI,0),np.repeat(h[-1:],nI,0)
 r=np.concatenate([r,ri]);h=np.concatenate([h,hi]);n=len(r);n0n=n;r=smq(r,1.2);h=smooth(h,1.2)
 R,P=fkT(T,r,h);k=np.arange(n);low=(ss(n0+60,nS,k)*(1-ss(nS+nW+nQ,nS+nW+nQ+nL,k)))*28
 def bend(name,axis,deg):
@@ -89,12 +95,16 @@ for nm,sh in(('Chest',.15),('UpperChest',.3),('Neck',.5),('Head',1.)):
     mx=np.radians(55);ang=2*np.arccos(np.clip(abs(d[:,3]),0,1));d=qslerp(one,d,np.minimum(1,mx/np.maximum(ang,1e-6)));r=r.copy();r[:,i]=qm(qi(R[:,g.par[i]]),qm(d,R[:,i]))
 # --- the left hand slides out over the edge first (1.6 to 3.6 s) and is taken back when he sits up
 R,P=fkT(T,r,h);hang=ss(1.6*FPS,3.8*FPS,k)*(1-ss(n0+5,n0+115,k))
-for q in [0]:
+# --- pushing the blanket off, the left hand goes down and away from him (8.2 to 11.4 s): at the height of his face the cloth over it stood up like a pipe
+down=ss(8.0*FPS,9.0*FPS,k)*(1-ss(10.6*FPS,11.6*FPS,k))
+for q in [0,1]:
+    R,P=fkT(T,r,h)
     a,b,c=u['LeftUpperArm'],u['LeftLowerArm'],u['LeftHand'];sh=P[:,a];g0=np.array([3.84,.40,1.12]);tar=P[:,c]*(1-hang[:,None])+g0*hang[:,None];tar[:,1]+=.16*np.sin(np.pi*np.clip(hang,0,1))
+    if q: tar=P[:,c]+down[:,None]*np.array([.06,-.30,.10]);tar[:,1]=np.maximum(tar[:,1],np.minimum(P[:,c,1],TOP+.2))
     l1=np.linalg.norm(T.P0[b]-T.P0[a]);l2=np.linalg.norm(T.P0[c]-T.P0[b]);v=tar-sh;d=np.linalg.norm(v,axis=1);dd=np.minimum(d,(l1+l2)*.995);v/=d[:,None]
     pole=np.array([.3,1.,.2]);pl=pole-(v@pole)[:,None]*v;pl/=np.linalg.norm(pl,axis=1,keepdims=True);xx=(l1*l1-l2*l2+dd*dd)/(2*dd);hh=np.sqrt(np.maximum(l1*l1-xx*xx,1e-8));Bn=sh+v*xx[:,None]+pl*hh[:,None];Cn=sh+v*dd[:,None]
     Ra=qm(qbetween(P[:,b]-P[:,a],Bn-sh),R[:,a]);Rb0=qm(qbetween(P[:,b]-P[:,a],Bn-sh),R[:,b]);Cp=Bn+qr(qbetween(P[:,b]-P[:,a],Bn-sh),P[:,c]-P[:,b]);Rb=qm(qbetween(Cp-Bn,Cn-Bn),Rb0)
-    r3=r.copy();r3[:,a]=qm(qi(R[:,g.par[a]]),Ra);r3[:,b]=qm(qi(Ra),Rb);r=qslerp(r,r3,np.repeat(ss(0,.6,hang)[:,None],r.shape[1],1))
+    r3=r.copy();r3[:,a]=qm(qi(R[:,g.par[a]]),Ra);r3[:,b]=qm(qi(Ra),Rb);r=qslerp(r,r3,np.repeat((down if q else ss(0,.6,hang))[:,None],r.shape[1],1))
 R,P=fkT(T,r,h)
 marks=dict(hand=1.6,sit=n0/FPS,sat=nS/FPS,feet=(nS+nW)/FPS,rise=(nS+nW+nQ)/FPS,lean=(nS+nW+nQ+nL)/FPS,up=(nS+nW+nQ+nT)/FPS,end=n0n/FPS,close=n0n/FPS,all=n/FPS);print(marks)
 J=[i for i in g.order if g.name[i] and i in {u[x] for x in u}];bones=[g.name[i] for i in J]

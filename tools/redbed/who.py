@@ -20,7 +20,8 @@ for who in sys.argv[1:]:
         p=g.par[i];Rp=R[:,p] if p>=0 else np.tile([0,0,0,1.],(n,1));nm=g.name[i]
         if nm in W: R[:,i]=W[nm];r[:,i]=qm(qi(Rp),W[nm])
         else: R[:,i]=qm(Rp,r[:,i])
-    h=d['P'][:,names.index('Hips')].copy();R,P=fkT(T,r,h)
+    h=d['P'][:,names.index('Hips')].copy();y=h[:,1];k0=int(M['marks']['rise']*M['fps']);up=np.zeros(n);x=np.clip((y[k0:]-y[k0])/(y[-1]-y[k0]),0,1);up[k0:]=x*x*(3-2*x);h[:,1]+=up*(T.leg-S.leg)   # standing, as long as its own legs
+    R,P=fkT(T,r,h)
     dy=T.P0[u['LeftFoot'],1]-S.P0[S.u['LeftFoot'],1];tg={s:d['P'][:,names.index(s+'Foot')]+[0,dy,0] for s in('Left','Right')};r=legik(T,r,h,tg,R,P);R,P=fkT(T,r,h)
     print(who,'leg %.3f (sebi %.3f)'%(T.leg,S.leg),'head height seated',P[600,u['Head'],1].round(2),'sebi',d['P'][600,names.index('Head'),1].round(2),'foot miss',max(np.linalg.norm(P[:,u[s+'Foot']]-tg[s],axis=1).max() for s in tg).round(3))
     J=[i for i in g.order if g.name[i] in W];hl=h-g.t[g.par[u['Hips']]] if g.par[u['Hips']]>=0 else h

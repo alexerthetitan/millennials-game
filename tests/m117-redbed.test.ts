@@ -2,7 +2,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import * as THREE from 'three';
 import { blow } from '../client/hand.ts';
+import { createLook, NECK } from '../shared/bedlook.ts';
 import { CHARACTERS, HZ, REDROOM } from '../shared/constants.ts';
 import { blackOut, shotOf } from '../shared/moment.ts';
 import { hammerOf } from '../shared/players/moves.ts';
@@ -56,4 +58,66 @@ test('the hammer: in the hand of whoever is in there and has found it, until the
   const times = Array.from({ length: 100 }, (_, i) => i / 100), lowest = times.reduce((a, t) => blow(t) < blow(a) ? t : a, 0);
   assert.ok(Math.abs(lowest - REDROOM.landTicks / HZ) < .03, String(lowest));
   assert.ok(blow(.17) > .5 && blow(0) === 0 && blow(1) === 0);
+});
+
+/** A character's bones as its file has them. */
+function skeleton(who: string) {
+  const file = readFileSync(new URL(`../shared/players/tv/${who}.glb`, import.meta.url)), j = JSON.parse(file.subarray(20, 20 + file.readUInt32LE(12)).toString());
+  type Node = { name?: string; translation?: number[]; rotation?: number[]; scale?: number[]; children?: number[] };
+  const nodes = (j.nodes as Node[]).map((it) => {
+    const o = new THREE.Object3D();
+    o.name = it.name ?? '';
+    if (it.translation) o.position.fromArray(it.translation);
+    if (it.rotation) o.quaternion.fromArray(it.rotation as [number, number, number, number]);
+    if (it.scale) o.scale.fromArray(it.scale);
+    return o;
+  });
+  (j.nodes as Node[]).forEach((it, i) => { for (const child of it.children ?? []) nodes[i].add(nodes[child]); });
+  const root = new THREE.Group();
+  for (const i of j.scenes[j.scene ?? 0].nodes) root.add(nodes[i]);
+  root.updateMatrixWorld(true);
+  return { root, bones: Object.fromEntries(nodes.map((o) => [o.name, o])) };
+}
+
+test('the head of the one in the bed: never further than a neck goes, no jump wherever the visitor stands, and the hands stay where the film has them', () => {
+  const near = 1e-3, RATE = 60, dt = 1 / RATE, a = new THREE.Quaternion(), b = new THREE.Quaternion();
+  // By the ice, the door, west of the bed, by the nightstand; the last walks round it, from one side of its back to the other.
+  const places: [number, number][] = [[3.6, 3.95], [4.3, 4.33], [2, 3.4], [4.6, 2.4], [1.5, 1.3], [4.6, 1.1], [4.45, 1.3], [NaN, 0]];
+  for (const [k, who] of film.who.entries()) {
+    const { root, bones } = skeleton(who), gaze = new THREE.Vector3(), v = new THREE.Vector3();
+    const chest = bones.UpperChest, before = { chest: new THREE.Quaternion(), head: new THREE.Quaternion(), bare: new THREE.Quaternion() };
+    for (const [n, [x, z]] of places.entries()) {
+      root.updateMatrixWorld(true);
+      const { bones: fresh } = skeleton(who), look = createLook(bones), stride = film.bones.length;
+      Object.entries(fresh).forEach(([name, bone]) => bones[name].quaternion.copy(bone.quaternion));
+      for (let t = FILM.sat, first = true; t < FILM.end - .1; t += dt, first = false) {
+        const f = Math.floor(t * film.fps), w = t * film.fps - f, hips = film.hips[k];
+        film.bones.forEach((name, i) => bones[name]?.quaternion.copy(a.fromArray(film.turns[k], (f * stride + i) * 4).normalize().slerp(b.fromArray(film.turns[k], ((f + 1) * stride + i) * 4).normalize(), w)));
+        bones.Hips.position.fromArray(hips, f * 3).lerp(v.fromArray(hips, f * 3 + 3), w);
+        root.updateMatrixWorld(true);
+        const hands = ['LeftHand', 'RightHand'].map((name) => bones[name].getWorldPosition(new THREE.Vector3())), bare = chest.getWorldQuaternion(new THREE.Quaternion());
+        const at = Number.isNaN(x) ? new THREE.Vector3(3.6 + 1.2 * Math.sin(t * 1.2), 1.6, 1.4 + 1.2 * Math.cos(t * 1.2)) : new THREE.Vector3(x, 1.6, z);
+        look.turn(gaze.copy(at).sub(bones.Head.getWorldPosition(v)), 1, dt);
+        const held = look.held(new THREE.Euler()), here = `${who}, place ${n}, at ${t.toFixed(2)}`, now = { chest: chest.getWorldQuaternion(new THREE.Quaternion()), head: bones.Head.getWorldQuaternion(new THREE.Quaternion()) };
+        assert.ok(Math.abs(held.y) <= NECK.turn + near && held.x <= NECK.down + near && held.x >= -NECK.up - near && Math.abs(held.z) <= NECK.tilt + near, `${here}: ${held.toArray()}`);
+        if (!first) {
+          const film = bare.angleTo(before.bare);
+          assert.ok(now.chest.angleTo(before.chest) < film + .03, `the back jumps: ${here}: ${now.chest.angleTo(before.chest).toFixed(3)}`);
+          assert.ok(now.head.angleTo(before.head) < film + .1, `the head jumps: ${here}: ${now.head.angleTo(before.head).toFixed(3)}`);
+        }
+        before.chest.copy(now.chest); before.head.copy(now.head); before.bare.copy(bare);
+        ['LeftHand', 'RightHand'].forEach((name, i) => { const off = bones[name].getWorldPosition(v).distanceTo(hands[i]); assert.ok(off < .05, `${name} off by ${off.toFixed(3)}: ${here}`); });
+      }
+    }
+  }
+});
+
+test('it gets up all the way: at the end the hips are nearly a leg’s length above the feet, in all four', () => {
+  for (const [k, who] of film.who.entries()) {
+    const { root, bones } = skeleton(who), y = (name: string) => bones[name].getWorldPosition(new THREE.Vector3()).y, leg = y('LeftUpperLeg') - y('LeftFoot'), f = Math.round(FILM.up * film.fps);
+    film.bones.forEach((name, i) => bones[name]?.quaternion.fromArray(film.turns[k], (f * film.bones.length + i) * 4).normalize());
+    bones.Hips.position.fromArray(film.hips[k], f * 3);
+    root.updateMatrixWorld(true);
+    assert.ok(y('LeftUpperLeg') - y('LeftFoot') > leg * .9, `${who}: ${((y('LeftUpperLeg') - y('LeftFoot')) / leg).toFixed(2)}`);
+  }
 });

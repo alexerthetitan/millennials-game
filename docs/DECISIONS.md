@@ -1259,7 +1259,10 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - **The TV has the whole page for it** from the moment it sits up under the blanket until it is over (`shotOf`, as for the hammer in the kitchen): from the foot of the bed, then from the door as it gets up. Colder and darker than the kitchen's. No beam in the air there: the camera stands inside it, and its cones were stripes over the picture.
 - **Searched places show it:** an open drawer, soil on the floor, a box from under the bed. The curtain hangs as before.
 - **The hammer** is low in the picture until the ice is in reach: whoever sits on the bed is on that side. While it is in the hand the torch hangs on the chest, as with the thermostat.
-- Alex, Rada and Marica rest the left hand on the thigh by the knee while they lean forward; in the lap the belly came down on it. Klax keeps his in the lap, it is free there.
+- **After Xer's no to the first clip** (2026-12-25: the neck looked broken in two, the anatomy was wrong): the head turns at most 50°, nods 30 to 36° and tilts 12° against the chest, whatever it wants to look at; the back turns up to 22° with it (shared/bedlook.ts). Out of reach, it looks as far as a neck goes. It never turns faster than 120° a second (the back 60°), and looks over the other shoulder only once the visitor is well round behind it. No tilted head on purpose any more.
+- **It stands up all the way**, straight, instead of ending in Sebi's stoop; both hands lie on the thighs while it sits, all four alike; under the blanket the left leg stays stretched, so the cloth does not stand up like a pipe.
+- The shorts' puffed shape is off while the blanket lies on them (Rada's came through it).
+- The body is drawn from the start, sunk 8 cm into the mattress while it is covered: its hand slides out from under the blanket and nothing appears at once. (It was hidden until 6.4 s of the film.)
 - M-123: whoever dies while somebody is in the red room shares one entry (`deaths.big` when they go in, `deaths.over` when the visit ends). Being caught in there kills nobody.
 
 ## M-105b (2026-12-25): cockroaches over the player's own face, a rat's head in the corner

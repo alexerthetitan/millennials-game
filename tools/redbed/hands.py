@@ -8,9 +8,9 @@ from g import *
 GIVE = .012     # metres of a forearm that stay inside: cloth gives
 LIFT = .006     # a hand lies on the cloth, this far clear of it: a palm is only 3 cm thick, and in the cloth it is loose fingers
 PASSES = int(os.environ.get('PASSES', 24))
-# Leaning forward, the belly comes down on the left hand in the lap: with these it goes to the thigh by the knee meanwhile, where it
-# pushes off afterwards. Film seconds: goes, is there, goes back into the motion, is back; how far down the thigh, how far off its bone.
-KNEE, ON_KNEE, DOWN, OFF = ('alex', 'rada', 'marica'), (14.9, 16.0, 17.6, 18.7), .66, .095
+# Seated, each hand lies on its own thigh towards the knee, palm down, until it pushes off there to get up. Film seconds: goes, is there,
+# goes back into the motion, is back; how far down the thigh the wrist is, how far off its bone, how far the fingers point inwards.
+ON_KNEE, DOWN, OFF, INWARDS = (13.2, 14.6, 18.0, 19.1), .56, .105, .22
 
 class Skin:
     def __init__(s, base, g):
@@ -78,9 +78,13 @@ def free(who, names, q, hips, skins, fps, start, say=lambda x: print(x, flush=Tr
         hip, knee = W0P[:, u[side + 'UpperLeg']], W0P[:, u[side + 'LowerLeg']]; bone = unit(knee - hip); low = .5 * W0P[:, b] + .5 * W0P[:, c] - hip
         way = unit(low - (low * bone).sum(1, keepdims=True) * bone); way = np.stack([blur(way[:, i], 2.5) for i in range(3)], 1)
         sec = np.arange(n) / fps; sm = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1)); a0, a1, a2, a3 = ON_KNEE
-        rest = sm((sec - a0) / (a1 - a0)) * (1 - sm((sec - a2) / (a3 - a2))) if side == 'Left' and who in KNEE else np.zeros(n)
+        rest = sm((sec - a0) / (a1 - a0)) * (1 - sm((sec - a2) / (a3 - a2)))
         way = unit(way * (1 - rest)[:, None] + front * rest[:, None])
         lap = hip + (knee - hip) * DOWN + front * OFF + out * .02; C0 = W0P[:, c] * (1 - rest)[:, None] + lap * rest[:, None] + front * (.05 * np.sin(np.pi * rest))[:, None]
+        # How it lies there: the fingers down the thigh, the palm on it.
+        palm0 = np.cross(unit(P0[u[side + 'MiddleProximal']] - P0[c]), P0[u[side + 'IndexProximal']] - P0[u[side + 'LittleProximal']]); f0_ = unit(P0[u[side + 'MiddleProximal']] - P0[c]); p0_ = unit(palm0 - (palm0 @ f0_) * f0_) * (1 if palm0[1] < 0 else -1)
+        fT = unit(bone - INWARDS * out); up_ = unit(front - (front * fT).sum(1, keepdims=True) * fT); lies0 = qbetween(np.repeat(f0_[None], n, 0), fT); have = qr(lies0, p0_)
+        ang = np.arctan2((np.cross(have, -up_) * fT).sum(1), (have * -up_).sum(1)); LIES = qm(qm(qaa(fT, ang), lies0), np.repeat(R0[c][None], n, 0))
         dl = unit(way + .3 * front + .15 * out); de = unit(out + .25 * ahead)
         mine = {k: (lambda m: m[np.linspace(0, len(m) - 1, min(len(m), 260 if k == 'Hand' else 160)).astype(int)])(np.flatnonzero(skin.part == side + k)) for k in ('Hand', 'Forearm')}
         pts = np.concatenate([mine['Hand'], mine['Forearm']]); isHand = np.arange(len(pts)) < len(mine['Hand'])
@@ -97,7 +101,7 @@ def free(who, names, q, hips, skins, fps, start, say=lambda x: print(x, flush=Tr
             pl = E - A; pl = unit(pl - (pl * v).sum(1, keepdims=True) * v); x = (l1 * l1 - l2 * l2 + dd * dd) / (2 * dd); h = np.sqrt(np.maximum(l1 * l1 - x * x, 1e-8)); B = A + v * x[:, None] + pl * h[:, None]
             q1 = qbetween(W0P[:, b] - A, B - A); Ra = qm(q1, W0R[:, a]); q2 = qbetween(qr(q1, W0P[:, c] - W0P[:, b]), C - B); Rb = qm(q2, qm(q1, W0R[:, b]))
             # The hand: half of the forearm's turn, then sideways no further than a wrist goes.
-            whole = qm(q2, q1); one_ = np.tile([0, 0, 0, 1.], (n, 1)); Rc = qm(qslerp(one_, whole, np.minimum(1, .5 + .5 * rest)), W0R[:, c])
+            whole = qm(q2, q1); one_ = np.tile([0, 0, 0, 1.], (n, 1)); Rc = qslerp(qm(qslerp(one_, whole, np.full(n, .5)), W0R[:, c]), LIES, rest)
             moved = np.clip((s_leg + s_belly + s_elbow + rest) / .02, 0, 1)
             rel = qm(qm(Rc, qi(R0[c])[None]), one_); fing = qr(rel, unit(P0[mid[1]] - P0[c])); thumb = qr(rel, unit(P0[mid[0]] - P0[mid[2]])); thumb = unit(thumb - (thumb * fing).sum(1, keepdims=True) * fing); palm = np.cross(fing, thumb)
             fore = unit(C - B); sidew = np.arctan2(-(fore * thumb).sum(1), (fore * fing).sum(1)); over = sidew - np.clip(sidew, -np.radians(32), np.radians(32))
