@@ -54,7 +54,7 @@ function hammer(key: string, near: number, shake: number): Shot {
 function struggle(it: ChaseView, tick: number, shake: number): Shot | undefined {
   if (!it.stand) return undefined;
   const near = Math.max(0, Math.min(1, (tick - it.since) / (4 * HZ))), { x, z, tx, tz } = struggleEye({ ...it.stand, far: it.stand.far * (1 - .1 * near) });
-  return { feed: it.stand.room, key: 'struggle' + it.who, x, y: 1.35 + shake, z, tx, ty: 1.12 + shake * .5, tz, fov: 52 };
+  return { feed: it.stand.room, key: 'struggle' + it.who, x, y: 1.35 + shake, z, tx, ty: 1.2 + shake * .5, tz, fov: 52 };
 }
 
 /** The film camera of this tick, if any. `wall`: the TV: it goes there with his first blow already, while the phones still run to him. */
