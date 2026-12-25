@@ -416,6 +416,9 @@ export const ITEMS = {
   reach: .95, pickReach: 1.1, placeReach: 1.2, giveReach: 1.8,
   /** How long the doors take to swing (the pages animate it; the server only knows open or shut). */
   swingMs: 280,
+  /** M-100: USE on the fridge while the kitchen door is open: the hand goes out for `reach`, the door shuts, and after `after` the
+   *  fridge opens. With somebody in the doorway they wait this long for them at most. */
+  fridge: { reach: HZ * .2, after: HZ * .4, wait: HZ * 2 },
   /** A door shut within this long of opening it, or while running, is a slam (Sebi hears it this far). */
   slamTicks: HZ * .6, slamRange: 10,
   /** A dropped item: heard this far (any act). */

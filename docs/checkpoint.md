@@ -4,6 +4,18 @@ Branch card/m-110 (logs/.wt/m-110), base b2d08f8. Not pushed, not joined: the me
 - Bots: logs/m110/before-*.txt, after-*.txt (`THINGS=0`: nobody uses the wrench and the oil). Pages: `logs/m110/page/run.sh items.ts` (`MODE=phone`, `ONLY=cheie,ulei`).
 
 # Run (2026-12-25): M-116 horror sound for the whole game · DONE, ready to join into main (main 8a21b04 is in it)
+
+# Run (2026-12-25): M-122 one burger button, sound switch in its menu · DONE, joined into main
+Branch card/m-122 (logs/.wt/m-122), main a122c3f (M-100) joined. Not pushed. Choices: docs/DECISIONS.md, M-122.
+- `helpButton`, `helpSheet` in client/help.ts; `startSound`, `soundSwitch` in client/soundbutton.ts. No `.sound-button` any more.
+- Real pages: logs/m122/run.sh.
+
+# Run (2026-12-25): M-100 kitchen switch, fridge and door, drawers · DONE, joined into main
+Branch card/m-100 (logs/.wt/m-100), main 332c18a (M-116) joined. Not pushed. Choices: docs/DECISIONS.md, M-100.
+- Built: shared/level/kitchen.ts, shared/drawer.ts, shared/players/turning.ts, `fridgeAndDoor()` in server/room.ts, `piece`/`cut` in shared/level/items.ts. Tests: tests/m100-kitchen.test.ts.
+- Report: vault Codex/Reports/M-100 - report.md. Real pages again: `logs/m100/run.sh NAME shots 540`. Xer: ok on the clip. Nothing to resume.
+
+# Run (2026-12-25): M-116 horror sound for the whole game · DONE, joined into main (332c18a)
 Branch card/m-116 (logs/.wt/m-116), base main 7f445ea. Not pushed. What is where: docs/cards/M-116.md. Choices: docs/DECISIONS.md, M-116.
 - Done: Part A, Part C (players, Sebi, live filmed scenes), review, levels on real pages (logs/m116/r4), 1082 tests, recording for Xer (logs/m116/xer). Xer: ok on both recordings.
 - Main 8a21b04 (M-108, M-114, M-106) joined; Proprietara has steps. Part B and all the films are built, reviewed and recorded (logs/m116/demo_b.py makes the clip for Xer).

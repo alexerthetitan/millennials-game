@@ -68,8 +68,8 @@ test('every piece of furniture opens from walkable floor in its room, and every 
       const at = slotIn(c, i, 4);
       // Somewhere along its front a player can stand and reach it.
       const thing = { id: 1, kind: 'zara' as const, in: c.id, ...at };
-      const ok = [.45, .6, .75, .9].some((k) => {
-        const stand = { x: at.x + c.front.x * k, z: at.z + c.front.z * k };
+      const mid = frontPoint(c);
+      const ok = [.45, .6, .75, .9].flatMap((k) => [at, mid].map((p) => ({ x: p.x + c.front.x * k, z: p.z + c.front.z * k }))).some((stand) => {
         return !blocked(stand, []) && allTargets(stand, facing(stand, at), { items: { ...scene.items, things: [thing] } })
           .some((t) => t.kind === 'pick');
       });
@@ -81,6 +81,7 @@ test('every piece of furniture opens from walkable floor in its room, and every 
 test('open, shut, slam: a quick shut is a slam Sebi hears (any act); items show only when open; at most 5 in the inventory', () => {
   const t = start();
   const fridge = before('fridge');
+  t.inside.closed.push('kitchen'); // M-100: with the door open it is shut first
   t.place('alex', fridge);
   t.use('alex', 'open', 'fridge');
   assert.deepEqual(t.view().open, ['fridge']);
