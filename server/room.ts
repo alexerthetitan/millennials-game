@@ -1,6 +1,6 @@
 import { Sebi, type HeatControls, type Lure, type Noise } from './sebi.ts';
 import { ThermalRound } from './thermal.ts';
-import { doorSide, radiatorStand, seatVisitors, shutOff, tvStand, wayOut } from './navigation.ts';
+import { doorSide, radiatorStand, seatVisitors, shutOff, tvStand, wayOut, route } from './navigation.ts';
 import { Items } from './items.ts';
 import { Lockup } from './lockup.ts';
 import { Computer } from './pc.ts';
@@ -2443,9 +2443,17 @@ export class Room {
     this.did(player, take ? 'sax' : 'saxFail');
     this.danced = !!take && !!sebi && !sebi.away && Math.hypot(sebi.x - pose.x, sebi.z - pose.z) <= ITEMS.saxReach && this.sebi!.dance(ticks, take);
     if (this.danced) this.saxPlays++;
-    else this.noises.push({ kind: 'sax', range: ITEMS.saxRange, x: pose.x, z: pose.z });
+    else this.noises.push({ kind: 'sax', range: ITEMS.saxRange, ...sebi ? this.short(sebi, pose) : { x: pose.x, z: pose.z } });
   }
   private danced = false;
+  /** Where he stops on his way from `from`: a step before whoever stands there playing, not in them. */
+  private short(from: Point, to: Point): Point {
+    // The side he comes from: himself, or where he comes into their room.
+    const side = [{ x: from.x, z: from.z }, ...route(from, to)].find((at) => roomAt(at) === roomAt(to)) ?? to, long = Math.hypot(side.x - to.x, side.z - to.z);
+    if (long <= ITEMS.saxStep) return side;
+    const k = ITEMS.saxStep / long;
+    return freeNear({ x: to.x + (side.x - to.x) * k, z: to.z + (side.z - to.z) * k }, this.closed);
+  }
   /** Every tick: over, or whoever plays it does something else. */
   private saxTick(now: number) {
     const tune = this.items.tune;

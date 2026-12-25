@@ -84,6 +84,23 @@ test('too far off he only hears it, and it does not count', () => {
   }
 });
 
+test('used up, it only calls him: he stops a step before them on the side he comes from, never in them', () => {
+  const t = start(), { living } = landmarks.patrol;
+  for (const from of [{ x: living.x + 1.6, z: living.z - .7 }, { x: living.x - 2, z: living.z + .5 }, t.kitchen]) {
+    (t.room as unknown as { saxPlays: number }).saxPlays = ITEMS.saxPlays;
+    Object.assign(t.inside.sebi, { state: 'Routine', cycle: 'calm' });
+    t.far(from);
+    t.inside.items.tune = undefined;
+    t.use();
+    let near = Infinity;
+    for (let i = 0; i < ITEMS.squawkTicks; i++) {
+      t.run(1);
+      near = Math.min(near, Math.hypot(t.inside.sebi.pose.x - t.alex.pose.x, t.inside.sebi.pose.z - t.alex.pose.z));
+    }
+    assert.ok(near > .5, near.toFixed(2));
+  }
+});
+
 test('a step breaks it off: he stops too; at once it does not count, later it does', () => {
   for (const [wait, next] of [[3, 1], [30, 2]] as const) {
     const t = start();

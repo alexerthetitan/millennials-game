@@ -457,7 +457,7 @@ export const ITEMS = {
   wrench: 2, slipTicks: 5 * HZ, oilReach: .8,
   /** M-126, the saxophone: a tune lasts `saxTicks`; Sebi within `saxReach` dances to it, `saxPlays` times in a round; after that it only
    *  squawks for `squawkTicks`. Broken off within `saxFresh` it does not count. Heard this far by him when he does not dance. */
-  saxPlays: 2, saxTicks: 5.2 * HZ, squawkTicks: 2.7 * HZ, saxReach: 6, saxRange: 10, saxFresh: HZ / 2,
+  saxPlays: 2, saxTicks: 5.2 * HZ, squawkTicks: 2.7 * HZ, saxReach: 6, saxRange: 10, saxFresh: HZ / 2, /** He stops this far before them. */ saxStep: .9,
   /** The same item says that it is of no use here at most this often. */
   failTicks: 4 * HZ,
   /** M-054, the finds of the floors: the glitter stops him within `glitterReach` for `glitterTicks`; the cake and the jam are
