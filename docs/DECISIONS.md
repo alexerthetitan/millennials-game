@@ -1155,3 +1155,7 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - The separate speaker button is gone from every screen, films included: a phone has its own volume buttons. M still works on a laptop.
 - Sound still unlocks on the first tap anywhere (shared/sound.ts); the old button had no part in it.
 - The join form, before a room is joined, has no switch: the menu button appears once joined.
+
+## M-122b (2026-12-25): icons for the radiators and windows on the player's screen
+- Xer: no words; the icons of the TV's cameras, side by side. The radiators' chip is always there; the windows' only while one is open.
+- The words stay as the chip's label for screen readers. The TV's own HUD keeps its words.

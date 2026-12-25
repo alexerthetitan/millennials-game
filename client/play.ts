@@ -136,7 +136,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     <div id="redbusy" role="status" hidden></div>
     <div id="tip" role="status" hidden></div>
     <div id="carry" role="status" hidden>${hiding.carrying}</div>
-    <div id="corner"><div id="count" hidden></div><div id="panes" hidden></div><div id="alarm" role="alert" hidden></div>
+    <div id="corner"><div id="count" role="img" hidden></div><div id="panes" role="img" hidden></div><div id="alarm" role="alert" hidden></div>
       <div id="quest" role="status" hidden></div><div id="other" hidden></div></div>
     <div id="keys" hidden></div>
     <div id="lock" hidden>${keyboard.click}</div>
@@ -335,6 +335,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     corner[id].textContent = text;
     corner[id].hidden = !text;
   };
+  // M-122b: these two show the camera's icon (style.css) and the numbers; the words are only for a screen reader.
+  const counted = (id: 'count' | 'panes', line: string) => { tell(id, line.match(/\d+\/\d+/)?.[0] ?? ''); corner[id].ariaLabel = line; };
   const menu = root.querySelector<HTMLElement>('#menu')!;
   // ── M-030 step 4: the menu sheet. Phone: a "?" top left opens it over the HUD (the round goes on; the stick lets
   // go). Laptop: it is part of the Esc menu, next to the mouse settings.
@@ -1051,8 +1053,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (carrying !== player.carrying) carry.hidden = (carrying = player.carrying) !== 'clothes';
     // M-051: while a floor's mini game runs its line stays, for ghosts too.
     const gone = !!player.ghost, goal: ReturnType<typeof currentGoal> = gone && !playing(state.stairs) ? { text: '' } : currentGoal(state, me);
-    tell('count', gone ? '' : radiatorCount(state, me));
-    tell('panes', gone ? '' : windowCount(state, me));
+    counted('count', gone ? '' : radiatorCount(state, me));
+    counted('panes', gone || !state.windows.length ? '' : windowCount(state, me));
     corner.panes.classList.toggle('open', !!state.windows.length);
     tell('alarm', gone ? '' : thermostatWarning(state));
     // A new goal, or its next step, is up for GOAL_MS in sight and then goes (the TV keeps it); a window that opens comes first.
