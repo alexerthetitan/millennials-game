@@ -271,7 +271,7 @@ export const SNATCH = { filmTicks: Math.round(8.333 * HZ), stillTicks: Math.roun
 export const SEARCH = { holdTicks: 6 * HZ, doorTicks: 1 * HZ, clickTicks: 1.5 * HZ, clickRange: 3, lookTicks: 3.5 * HZ, noteTicks: 3.5 * HZ, goOnTicks: 3.5 * HZ } as const;
 /** M-051, floor 23: the door slams `waitTicks` after the first one is in, at the latest. No hint says
  *  where a thing is (M-104). A ghost's help: one glows for `helpTicks`. */
-export const LAST = { waitTicks: 10 * HZ, helpTicks: 6 * HZ, sayTicks: 3 * HZ, breakTicks: 1.2 * HZ } as const;
+export const LAST = { waitTicks: 10 * HZ, helpTicks: 6 * HZ, sayTicks: 3 * HZ, breakTicks: 2.3 * HZ } as const;
 /** A wrong code: every torch out for `darkTicks`, `count` rats. */
 export const RATS = { darkTicks: 4 * HZ, count: 13 } as const;
 /** M-109, floor 1: the coloured lamp. A press counts `pressTicks` after the last one. With nothing new found for `helpTicks`, and no
@@ -430,7 +430,7 @@ export const ITEMS = {
   /** A dropped item: heard this far (any act). */
   dropRange: 6,
   /** What he does with each thrown item (ticks), act 3 in brackets where it differs. */
-  zaraTicks: 8 * HZ, zaraHorrorTicks: 4 * HZ, couponTicks: 12 * HZ, foldTicks: 10 * HZ, foldHorrorTicks: 6 * HZ,
+  zaraTicks: 8 * HZ, zaraHorrorTicks: 4 * HZ, foldTicks: 10 * HZ, foldHorrorTicks: 6 * HZ,
   tvFixTicks: 3 * HZ, teaTicks: 15 * HZ,
   /** The fuse: every light on for `fuseTicks`, Sebi stunned for `stunTicks`. */
   fuseTicks: 10 * HZ, stunTicks: 5 * HZ,
@@ -443,7 +443,7 @@ export const ITEMS = {
    *  lures; hit with the rolling pin he stands for `hitTicks` and leaves that player alone for `hitSpareTicks`; the spray
    *  reaches `sprayReach` (`coughTicks`; on floor 3 it keeps a wall bare for `bareTicks`); the chain holds a door for
    *  `chainTicks` (a tap takes it off only after `chainFresh`), and from inside it is off in `unchainTicks` of holding USE. */
-  glitterReach: 1, glitterTicks: 8 * HZ, cakeTicks: 10 * HZ, jamCleanTicks: 8 * HZ, hitTicks: 4 * HZ, hitSpareTicks: 8 * HZ,
+  glitterReach: 1, glitterTicks: 8 * HZ, hitTicks: 4 * HZ, hitSpareTicks: 8 * HZ,
   sprayReach: 2, coughTicks: 4 * HZ, bareTicks: 10 * HZ, chainTicks: 15 * HZ, chainFresh: HZ, unchainTicks: 3 * HZ,
 } as const;
 

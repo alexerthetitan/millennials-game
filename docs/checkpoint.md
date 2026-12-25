@@ -1,7 +1,14 @@
-# Run (2026-12-25): M-110 ten items, one job each; everybody's torch seen by everybody · DONE, waits for its turn to join main
-Branch card/m-110 (logs/.wt/m-110), main 1b66f21 joined. Not pushed, not joined: the merge waits for the coordinator's turn. Choices: docs/DECISIONS.md, M-110.
+# Run (2026-12-25): M-110 ten items, one job each; everybody's torch seen by everybody · DONE, joined into main
+Branch card/m-110 (logs/.wt/m-110), main aa11cad joined. Not pushed. Choices: docs/DECISIONS.md, M-110.
 - Rules: shared/level/items.ts, shared/level/picked.ts, `useItem`/`place` in server/room.ts. Seen and heard: shared/reactions.ts, shared/players/handlamp.ts, `BEAM` in shared/level/look.ts, shared/cues.ts. Tests: tests/m110-items.test.ts.
 - Bots: logs/m110/before-*.txt, after-*.txt (`THINGS=0`: nobody uses the wrench and the oil). Pages: `logs/m110/page/run.sh items.ts` (`MODE=phone`, `ONLY=cheie,ulei`), `beams.ts`.
+
+# Run (2026-12-25): M-122b icons instead of "Calorifere" and "Geamuri" · DONE, joined into main
+Branch card/m-122b (logs/.wt/m-122b), main 313799d (M-105) joined. Not pushed. Choices: docs/DECISIONS.md, M-122b. Real pages: logs/m122b/run.sh.
+
+# Run (2026-12-25): M-105 real animals, burning anomalies, floor 23 · DONE, joined into main. Added: floor 3's digits are carved and burnt in (shared/carved.ts), one bathroom place moved off the towel rail.
+Branch card/m-105 (logs/.wt/m-105), main 1b66f21 joined. Not pushed. Card: vault Handoff/Task 105. What is where: docs/cards/M-105.md. Choices: docs/DECISIONS.md, M-105.
+- Done: code, tests, digit places and walks (unchanged). Pictures and frame times: `logs/m105/run.sh NAME look SECONDS` in the worktree (`ONLY=` views, `WHAT=perf`).
 
 # Run (2026-12-25): M-118 the story pieces · DONE, joined into main
 Branch card/m-118 (logs/.wt/m-118), main 922a0ae (M-109) joined. Not pushed. What is where: docs/cards/M-118.md. Choices: docs/DECISIONS.md, M-118. Vault: Handoff/Task 118.

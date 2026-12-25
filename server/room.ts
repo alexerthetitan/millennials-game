@@ -1778,6 +1778,8 @@ export class Room {
       const home = c.home!;
       this.shutBefore = this.slam = undefined;
       Object.assign(this, { closed: home.closed, windows: home.windows, open: home.open, items: home.items, clothes: home.clothes });
+      // M-110: from here on only the thermostat they carry heats: a wrench nobody found is not left to be found.
+      this.items.things = this.items.things.filter((thing) => thing.kind !== 'cheie' || !thing.in && !thing.place);
       for (const [room] of home.openedAt) this.openedAt.set(room, now);
       for (const [room, by] of home.openedBy) this.openedBy.set(room, by);
     } else {

@@ -502,7 +502,7 @@ export interface LectureView {
   advice?: [number, number];
 }
 
-export type LureKind = 'clothes' | 'light' | 'water' | 'radiator' | 'zara' | 'cupon' | 'tv' | 'tort' | 'dulceata'
+export type LureKind = 'clothes' | 'light' | 'water' | 'radiator' | 'zara' | 'tv'
   /** M-092: his own TV. */
   | 'film';
 export type SebiState = 'Routine' | 'GoToThermostat' | 'Investigate' | 'Lecture'

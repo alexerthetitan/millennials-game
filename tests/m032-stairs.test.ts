@@ -259,6 +259,17 @@ test('review: a bag dropped on a floor waits at home, none of it there', () => {
   assert.ok(home.every((x) => !blocked(x, t.inside.closed)));
 });
 
+test('M-110: back home, a wrench nobody found is not there to be found any more; one in a bag stays', () => {
+  const t = setup();
+  const lying = () => t.inside.items.things.filter((x) => x.kind === 'cheie').length;
+  assert.equal(lying(), 1);
+  t.session('alex').items = ['cheie'];
+  climbTo(t, HOME);
+  assert.equal(lying(), 0);
+  assert.deepEqual(t.session('alex').items, ['cheie']);
+  assert.ok(t.inside.items.things.length > 5, 'the rest is');
+});
+
 test('review: at home the shut door leaves nothing on the landing, and Sebi does not walk out through it', () => {
   const t = setup();
   climbTo(t, HOME);
