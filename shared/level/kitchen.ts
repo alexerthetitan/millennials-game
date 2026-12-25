@@ -1,9 +1,21 @@
 // M-100: the baked kitchen as Xer wants it, until a bake has it so: the light switch on the free side of the door (the
 // open leaf stands over its old place), the fridge hinged on the door's side, its grips on the other edge.
 import * as THREE from 'three';
+import { cling } from '../decor/surface.ts';
 import { rooms } from './apartment.ts';
+import type { ApartmentModel } from './model.ts';
 
 const GRIP = 'andrei_white_plastic_gloss';
+
+/** Tiles over the baked shadow of a switch that was moved, in the light beside it. */
+export function coverSwitch(model: Pick<ApartmentModel, 'root' | 'surfaces' | 'coat'>, keep: <T extends THREE.BufferGeometry>(g: T) => T) {
+  const node = model.root.getObjectByName('shell__kitchen__switch'), was = node?.userData.was as [number, number, number] | undefined;
+  if (!node || !was) return;
+  const wall = model.surfaces('kitchen').filter((s) => /^tiles_wall/.test(s.name)).map((s) => s.mesh);
+  const sheet = cling(wall, { at: was, normal: [1, 0, 0], w: .16, h: .16, off: .002, part: 'own', light: [was[0], was[1] + .2, was[2]] });
+  if (!sheet) return;
+  node.attach(new THREE.Mesh(keep(sheet), model.coat('kitchen', { decal: true }, wall[0].material as THREE.Material)));
+}
 
 /** Once, on the loaded flat (after widenModel). A model that already has it is left as it is. */
 export function fitKitchen(root: THREE.Object3D) {
@@ -14,6 +26,8 @@ export function fitKitchen(root: THREE.Object3D) {
     const middle = new THREE.Box3().setFromObject(node).getCenter(new THREE.Vector3());
     const by = at.z - middle.z;
     if (Math.abs(by) < .05) continue;
+    // Its shadow is baked into the tiles there: props.ts lays clean ones over it (coverSwitch).
+    node.userData.was = [middle.x, middle.y, middle.z];
     node.position.z += by;
     node.updateMatrixWorld(true);
   }

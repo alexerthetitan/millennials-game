@@ -1152,7 +1152,9 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     top.traverse((mesh) => {
       if (!(mesh instanceof THREE.Mesh) || Array.isArray(mesh.material) || mesh.material.transparent) return;
       const s = new THREE.Box3().setFromObject(mesh).getSize(new THREE.Vector3());
-      if (s.x * s.y * s.z > size) { size = s.x * s.y * s.z; best = mesh; }
+      // M-100: a drawer is of the desk's wood, not of what stands on it.
+      const much = s.x * s.y * s.z * (c.piece && /wood/.test(origins.get(mesh.material)?.source.name ?? mesh.material.name) ? 100 : 1);
+      if (much > size) { size = much; best = mesh; }
     });
     if (!best) continue;
     // The texel: the middle of the triangle nearest the middle of its top, which is always lit (the front of a desk's

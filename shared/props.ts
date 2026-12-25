@@ -9,6 +9,7 @@ import { itemModel, loadItems } from './items/models.ts';
 import { BUILD_HEIGHT, buildPoint, containers, frontPoint, fusePoint, ICONS, TOOLBOX, type Container, type ItemKind } from './level/items.ts';
 import { CARTON_SIZE, createCarton, type Carton } from './carton.ts';
 import { SEARCHED, TOP } from './level/stairs.ts';
+import { coverSwitch } from './level/kitchen.ts';
 import { deskDrawer } from './drawer.ts';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mountPoint } from './level/apartment.ts';
@@ -612,6 +613,8 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
   /** M-030 step 7: the loaded flat's own moving parts and skins replace the stand-in leaf, drawer and lid. Called once
    *  the model is in the scene. */
   function attach(model: ApartmentModel) {
+    coverSwitch(model, geo);
+    model.relight();
     for (const o of openings.values()) {
       const c = o.c, front = new THREE.Vector3(c.front.x, 0, c.front.z);
       const nodes = (model.openParts ?? []).filter((p) => p.id === c.id);
