@@ -59,7 +59,9 @@ export const slapClip = (side: SlapSide, to?: Character) => side === 'face' ? to
 export const pullClip = (who: Character) => `Pull_${who[0].toUpperCase()}${who.slice(1)}`, PULLED_CLIP = 'PullVictim', SCRATCH_CLIP = 'Scratch', SLIP_CLIP = 'SlipFallGetUp';
 /** M-072: the walk by the ear, his for each of them and theirs. */
 export const earClip = (who: Character) => `Ear_${who[0].toUpperCase()}${who.slice(1)}`, EARWALK_CLIP = 'EarWalk';
-const MORE = /^(Pull|Scratch$|SlipFallGetUp$|Ear)/;
+/** M-115a: his hammer, and how whoever pulls at the thermostat stands. */
+export const SMASH_CLIP = 'Smash', PULLER_CLIP = 'WalkCarry';
+const MORE = /^(Pull|Scratch$|SlipFallGetUp$|Ear|Smash$|WalkCarry$)/;
 const catches = async (who: Catcher): Promise<SlapClips> => {
   const [slap, moves] = await Promise.all([fetchClips(CATCH_FILES[who]), moveClips(who)]);
   // His attacks hold them both for a second: without them nothing would show.

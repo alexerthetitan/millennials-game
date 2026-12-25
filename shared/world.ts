@@ -37,6 +37,7 @@ import { createCatching, over } from './players/catching.ts';
 import { after, createEarWalk } from './players/earwalk.ts';
 import { nailing } from './players/moves.ts';
 import { createHammering } from './players/hammering.ts';
+import { createWrestling } from './players/wrestling.ts';
 import { createFeelings } from './players/moods.ts';
 import { createSlapping } from './players/slapping.ts';
 import { seatById } from './level/seats.ts';
@@ -164,7 +165,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   const feelings = createFeelings();
   // M-061: and Sebi's, once useCatches() was called.
   let noCatch: (() => void) | undefined;
-  const catchClips = createCatchClips(() => noCatch?.()), catching = createCatching(catchClips.clip), earWalk = createEarWalk(catchClips.clip);
+  const catchClips = createCatchClips(() => noCatch?.()), catching = createCatching(catchClips.clip), earWalk = createEarWalk(catchClips.clip), wrestling = createWrestling(catchClips.clip);
   // M-072: the crate, the plank and the hammer of the one who nails the barricade.
   const hammering = createHammering();
   let enlist: ((who: Character) => void) | undefined;
@@ -530,7 +531,12 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     if (noCatch && state.phase === 'playing') for (const who of ['sebi' as const, ...state.players.map((p) => p.character)]) catchClips.want(who);
     // M-072: by the ear, and whatever led to it over that until it has faded.
     const attack = catching(state, roundNow(), drawnAt), led = earWalk(state, roundNow(), drawnAt, attack);
-    const smack = attack && led ? after(led, attack) : attack ?? led;
+    const wrestle = wrestling(state, roundNow(), drawnAt), smack = attack && led ? after(led, attack) : attack ?? led ?? wrestle;
+    // M-115a: between their hands while they pull.
+    if (wrestle?.place && state.red?.thermostat === 'table' && red) {
+      red.thermostat.position.set(wrestle.place.x, wrestle.place.y, wrestle.place.z);
+      red.thermostat.rotation.set(-Math.PI / 2, 0, wrestle.place.turn);
+    }
     if (sebi) {
       // M-029 step 4 (§8): on the ceiling, upside down, a slight sway (no cling animation: a static pose).
       const up = !!sebi.ceiling;

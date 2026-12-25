@@ -7,6 +7,7 @@ import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { CHARACTERS, type Character } from '../constants.ts';
 import { createFace, type Viseme } from '../characters/face.ts';
+import { createArms } from '../characters/arms.ts';
 import { betweenHands, createFingers } from '../characters/fingers.ts';
 import { moveClips, relaxHands, withMoves } from '../characters/moves.ts';
 import { dress } from '../characters/person.ts';
@@ -124,7 +125,7 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
   }
 
   relaxHands(bones, fresh);
-  const fingers = createFingers(bones, clips);
+  const fingers = createFingers(bones, clips), work = createArms(model, bones);
   const mixer = new THREE.AnimationMixer(model);
   const actions = new Map<string, THREE.AnimationAction>();
   const lengths: Record<string, number> = {};
@@ -321,6 +322,7 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
         root.getWorldQuaternion(facing).invert();
         model.position.add(shift.set(slap.x, 0, slap.z).applyQuaternion(facing));
       }
+      if (slap?.work) work(slap.work, slap.weight);
       // The clothes and the forearms, to the pose as it is now.
       settle();
       if (look.feeling !== feeling) { feeling = look.feeling; face.setMood(feeling?.mood ?? 'neutral', feeling?.strength); }
@@ -328,7 +330,7 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
       face.update(dt);
       // M-066: last, what the hands hold. A gesture a step has ended holds nothing; a slap has its own open palm, and what it
       // makes them drop is gone from the fingers too.
-      fingers.lay(dt, slap && (slap.whole || !doing.carry) || doing.act && !act ? {} : doing.holds);
+      fingers.lay(dt, slap?.work ? slap.work.holds : slap && (slap.whole || !doing.carry) || doing.act && !act ? {} : doing.holds);
     },
     /** The mouth of a line, cue by cue, and null at its end (nobody but Sebi has recorded lines yet). */
     speak(shape: Viseme | null) { mouth = shape; },

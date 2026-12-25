@@ -1,0 +1,51 @@
+// M-115a: the blow and the pull: the real bodies' bones, the clip and the hands put on the thermostat.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import * as THREE from 'three';
+import { readLayout } from '../server/layout.ts';
+import { createArms } from '../shared/characters/arms.ts';
+import { ANVIL, GRIP, SMITH, TUG } from '../shared/finale.ts';
+import { useLayout } from '../shared/level/layout.ts';
+import { blocked } from '../shared/level/motion.ts';
+import { between, keeping, pulling, raised } from '../shared/players/wrestling.ts';
+
+// The flat as it is played.
+useLayout(readLayout());
+
+test('the hammer is down at the blow and high before it, and does not hang there from the start', () => {
+  assert.equal(raised(0), 0);
+  assert.equal(raised(.6), 1);
+  assert.equal(raised(3), 0);
+  for (let left = 0; left < 3; left += .01) assert.ok(raised(left) >= 0 && raised(left) <= 1);
+});
+
+test('both stand on free floor, a body apart, with the thermostat between them', () => {
+  assert.equal(blocked(SMITH, []), false);
+  assert.equal(blocked(GRIP, []), false);
+  assert.ok(Math.hypot(SMITH.x - GRIP.x, SMITH.z - GRIP.z) > .65);
+  for (const at of [SMITH, GRIP]) { const far = Math.hypot(TUG.x - at.x, TUG.z - at.z); assert.ok(far > .3 && far < .6, String(far)); }
+  assert.ok(Math.hypot(SMITH.x - ANVIL.x, SMITH.z - ANVIL.z) < .7);
+});
+
+test('three hands on the thermostat, none in another', () => {
+  for (const give of [-.1, 0, .16]) {
+    const place = between(1, give, 0), hands = [pulling(place).Left, pulling(place).Right, keeping(place)];
+    for (const { at } of hands) assert.ok(Math.hypot(at[0] - place.x, at[1] - place.y, at[2] - place.z) < .11);
+    for (const [a, b] of [[0, 1], [0, 2], [1, 2]]) assert.ok(new THREE.Vector3(...hands[a].at).distanceTo(new THREE.Vector3(...hands[b].at)) > .1);
+  }
+});
+
+test('an arm bends to the point and stops where it ends', () => {
+  const model = new THREE.Object3D(), bones: Record<string, THREE.Object3D> = {};
+  const add = (name: string, parent: THREE.Object3D, x: number, y: number, z: number) => { const it = bones[name] = new THREE.Object3D(); it.name = name; it.position.set(x, y, z); parent.add(it); return it; };
+  const hand = add('LeftHand', add('LeftLowerArm', add('LeftUpperArm', model, .2, 1.4, 0), .28, 0, .01), .25, 0, 0);
+  add('LeftMiddleProximal', hand, .09, 0, 0); add('LeftIndexProximal', hand, .09, 0, .02); add('LeftLittleProximal', hand, .08, 0, -.04);
+  const work = createArms(model, bones), to = (at: [number, number, number]) => { work({ upright: 0, holds: {}, hands: { Left: { share: 1, grasp: { at, fingers: [0, 0, 1], palm: [0, -1, 0], elbow: [0, -1, 0] } } } }, 1); return hand.getWorldPosition(new THREE.Vector3()); };
+  // The middle of the palm: the knuckles before the wrist, a little below them.
+  const near = to([.1, 1.1, .35]);
+  assert.ok(near.distanceTo(new THREE.Vector3(.1, 1.128, .26)) < .002, near.toArray().join(' '));
+  assert.ok(bones.LeftLowerArm.getWorldPosition(new THREE.Vector3()).y < 1.3, 'the elbow hangs');
+  const far = to([.2, 1.4, 3]);
+  assert.ok(far.distanceTo(new THREE.Vector3(.2, 1.4, 0)) <= .531);
+  assert.ok(![...hand.quaternion.toArray()].some(Number.isNaN));
+});

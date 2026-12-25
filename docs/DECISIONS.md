@@ -4,6 +4,15 @@
 
 
 ## M-115a: the ending, first half (2026-12-25)
+
+- **The bodies at the hammer (Xer: "Sebi is hunched, his hand looks broken, Alex's hand goes into his body").** No pose by hand any more.
+  Sebi's blow is the players' `Hammer` (a man filmed while nailing, approved with M-072) turned onto his skeleton
+  (`tools/moves/smash.mjs`, run it again after `pack.mjs`), wound to the server's tick, his back 9 to 17 degrees straighter than filmed.
+  The puller stands as in the walk with something heavy, leaning away. `shared/characters/arms.ts` puts the hands on the thermostat itself,
+  for any body and any point in the world: the door hold can use it too.
+- They pull in the air over the corner of the table (`TUG`), so that the two bodies stand 0.7 m apart. Robbed, Sebi stays upright at the
+  table, his eyes on whoever has it, until he sets off.
+
 - It begins when the thermostat hangs at home after the climb (`beginEnding()` in server/room.ts). At that moment everybody still on the stairs is brought in and the front door shuts; Sebi is gone until 20 °C.
 - 16 to 20 °C: 20 s, whatever is open. Then the lights drop and Sebi appears in the nearest room nobody sees, and takes the thermostat to the kitchen table.
 - In the ending only the hand heats: radiators, windows and the 15 s hold do not count. The round's clock runs on.

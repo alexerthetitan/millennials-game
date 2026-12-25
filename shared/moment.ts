@@ -45,7 +45,7 @@ export interface Shot { feed: RoomId; key: string; x: number; y: number; z: numb
 /** Low over the table, from the bench (the wall is right behind the camera): the thermostat, his face and the hammer over it. It creeps
  *  in while they pull (`near`, 0 to 1). */
 function hammer(key: string, near: number, shake: number): Shot {
-  return { feed: 'kitchen', key, x: ANVIL.x + .5 - .1 * near, y: 1.12 + shake, z: ANVIL.z - 1 + .16 * near, tx: ANVIL.x - .14, ty: 1.13 + shake * .6, tz: ANVIL.z + .4, fov: 62 };
+  return { feed: 'kitchen', key, x: ANVIL.x + .5 - .1 * near, y: 1.12 + shake, z: ANVIL.z - .85 + .14 * near, tx: ANVIL.x - .14, ty: 1.13 + shake * .6, tz: ANVIL.z + .55, fov: 62 };
 }
 
 /** The film camera of this tick, if any. `wall`: the TV: it goes there with his first blow already, while the phones still run to him. */
