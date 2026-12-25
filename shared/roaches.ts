@@ -30,6 +30,9 @@ function add(meshes: readonly THREE.InstancedMesh[], pose: number, size: number)
   for (const mesh of [meshes[pose], meshes[meshes.length - 1]]) mesh.setMatrixAt(mesh.count++, matrix);
 }
 
+/** After the last add(): a pose nobody wears costs no draw call. */
+const sent = (meshes: readonly THREE.InstancedMesh[]) => { for (const mesh of meshes) { mesh.visible = mesh.count > 0; mesh.instanceMatrix.needsUpdate = mesh.visible; } };
+
 /** The crawling patches: one for each digit. */
 export function createPatches(phone: boolean, real: Real) {
   const group = new THREE.Group(), material = prop({ vertexColors: true }, phone, .5), dark = darken();
@@ -83,7 +86,7 @@ export function createPatches(phone: boolean, real: Real) {
           const flees = run > .04, moving = flees || Math.sin(t * .7 + i * 2.1) > .1;
           add(patch.meshes, poseAt('roach', { moving, gone: t * (flees ? .5 : .1) + i * .037, time: t + i * .9 }), SIZE * (1 - run * .5));
         }
-        for (const mesh of patch.meshes) mesh.instanceMatrix.needsUpdate = true;
+        sent(patch.meshes);
       });
     },
     show(on: boolean, seen: ReadonlySet<RoomId> | undefined) { for (const { own, room } of patches) own.visible = on && !!room && (!seen || seen.has(room)); },
@@ -152,7 +155,7 @@ export function createRats(phone: boolean, real: Real) {
         add(meshes, poseAt('rat', { moving: true, gone: gone + i * .1, time: 0 }, 'run'), 1.35);
         glow.setMatrixAt(glow.count++, matrix);
       }
-      for (const mesh of [...meshes, glow]) mesh.instanceMatrix.needsUpdate = true;
+      sent([...meshes, glow]);
     },
     show(seen: ReadonlySet<RoomId> | undefined) { group.visible = on && (!seen || runs.some((run) => seen.has(run.room))); },
     dispose() { for (const mesh of [...meshes, glow]) { mesh.geometry.dispose(); mesh.dispose(); } material.dispose(); dark.dispose(); eyes.dispose(); },

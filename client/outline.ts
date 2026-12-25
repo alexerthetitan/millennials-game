@@ -108,8 +108,9 @@ export function createOutline(shapes: Map<string, THREE.BufferGeometry>, gpu?: L
   rim.renderOrder = 11;
   const mesh = new THREE.Group();
   mesh.add(mask);
-  if (gpu) mask.layers.set(PEOPLE_LAYER); else mesh.add(rim);
-  for (const part of [mask, rim]) part.frustumCulled = false;
+  if (!gpu) mesh.add(rim);
+  // On the layer the mirrors do not draw: a mirror's picture has no stencil, there the whole hull was a yellow lump (M-105).
+  for (const part of [mask, rim]) { part.frustumCulled = false; part.layers.set(PEOPLE_LAYER); }
   mesh.visible = false;
   let shown: string | undefined;
 
@@ -159,7 +160,7 @@ export function smoothNormals(source: THREE.BufferGeometry) {
   source.setAttribute('hullNormal', new THREE.BufferAttribute(smooth, 4, true));
 }
 
-/** M-038: the layer the players' outlines are drawn on: this phone's camera sees it, its mirrors do not. */
+/** M-038: the layer every outline is drawn on: this phone's camera sees it, its mirrors do not. */
 export const PEOPLE_LAYER = 1;
 /** M-038: the player within reach lights up like an object, in their own colour. `body`: the meshes that show them now
  *  (their model's, or the capsule). The outline hangs on those meshes and shares their skeleton. */
