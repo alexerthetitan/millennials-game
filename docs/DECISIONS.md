@@ -1198,7 +1198,7 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - **The server knows only who sits at the PC and that the game was won.** The game runs on the player's own page; the monitor in the room shows a game like it, not that very one.
 - **With scares switched off** the little game is just a game: nothing cracks, nothing comes.
 - **Who is in the red room does not hold the scare back**: the way to the thermostat takes most of the time between 16 °C and the climb. They see it too, but it never stands behind them, and the picture leaves them out.
-- **A minute after anything else** (`room.moments`; the flip counts), 15 s after a chase, not during a vote, not with the thermostat in somebody's hands. Bots, 14 rounds each: it came in 10 (2 players), 10 (3), 6 (4). They go straight to the red room; at 45 s it was 11, 13, 13 (measured before M-112 was joined). Alone it never came (0 of 14): a lone player is in the red room until the climb; open question.
+- **45 s after anything else** (`room.moments`; the flip counts; the coordinator's pick, the others keep a minute), 15 s after a chase, not during a vote, not with the thermostat in somebody's hands. Bots, 14 rounds each: it came in 11 (2 players), 13 (3), 13 (4); at 60 s in 10, 10, 6. Alone it never came (0 of 14, at 60 s): a lone player is in the red room until the climb; left as it is.
 - **It takes none of the round's three scares**; the gap and the rest after it hold as after any.
 - **They do not turn round:** the fingers come after 15 s anyway; hidden or hunted for 25 s, not at all.
 - **A push of the stick that still lasts when the PC goes off** does not get them up.

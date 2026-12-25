@@ -1,7 +1,7 @@
 # Run (2026-12-25): M-125 Marică's PC, a retro game and one scare · BUILT AND CHECKED, waits for the coordinator's turn
 Branch card/m-125 (logs/.wt/m-125), main 4fda60e and card/m-112 d31a14f joined (M-112 goes into main first). Not pushed. Choices: docs/DECISIONS.md, M-125.
 - The little game: shared/arcade (`game.ts` rules, `draw.ts`, `sound.ts`), on the player's page in client/pc.ts, on the monitor in the room in shared/pc.ts. The three tips and server/pc.ts are gone.
-- When: server/haunted.ts, `haunting()` in server/room.ts; a minute apart by `room.moments`. In the snapshot: `haunted`, `smashed`.
+- When: server/haunted.ts, `haunting()` in server/room.ts; 45 s apart by `room.moments`. In the snapshot: `haunted`, `smashed`.
 - On every page: shared/arcade/film.ts (the full page, and `createFingers`), used by client/play.ts and host/main.ts.
 - Tests: tests/m125-arcade.test.ts. Real pages: `logs/m125/run.sh NAME wired 420 31000` from the main folder. Bots: scripts/sim-run.ts prints how often it came.
 - NEXT: join main when it is this card's turn (M-119, M-112, M-115a before it), tsc, check. The clips' tools: tools/arcade.

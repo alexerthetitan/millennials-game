@@ -97,10 +97,10 @@ test('the fingers are off the picture in well under a second', () => {
   assert.ok(FINGERS.end < .8);
 });
 
-test('a minute after anything else that happened to them, and not right after a chase', () => {
+test('apart from anything else that happened to them, and not right after a chase', () => {
   const moments = new Moments();
   moments.note(400, 'house');
-  assert.equal(until(new Haunted(), (now) => around({ sitter: 'alex', apart: moments.free(now) }), 5000), 400 + APART);
+  assert.equal(until(new Haunted(), (now) => around({ sitter: 'alex', apart: moments.free(now, HAUNTED.apartTicks) }), 5000), 400 + HAUNTED.apartTicks);
   assert.equal(until(new Haunted(), (now) => around({ sitter: 'alex', hunted: now <= 400 }), 5000), 400 + HAUNTED.breathTicks);
 });
 

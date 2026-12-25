@@ -6,8 +6,9 @@ import type { Point } from '../shared/level/apartment.ts';
 import { SCARE } from '../shared/arcade/scare.ts';
 import type { HauntedView } from '../shared/protocol.ts';
 
-/** Starting values. `breathTicks`: after a chase. `sitTicks`: they have sat there this long. */
-export const HAUNTED = { breathTicks: 15 * HZ, waitTicks: 20 * HZ, sitTicks: 2 * HZ, showTicks: Math.ceil(SCARE.end * HZ) } as const;
+/** Starting values. `apartTicks`: after anything else that happened to them; shorter than the others' minute, or most rounds of four
+ *  would miss it. `breathTicks`: after a chase. `sitTicks`: they have sat there this long. */
+export const HAUNTED = { apartTicks: 45 * HZ, breathTicks: 15 * HZ, waitTicks: 20 * HZ, sitTicks: 2 * HZ, showTicks: Math.ceil(SCARE.end * HZ) } as const;
 export interface Around {
   /** From 16 °C on, in the flat, scares not switched off. */
   ready: boolean;
