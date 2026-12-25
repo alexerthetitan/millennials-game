@@ -3,13 +3,14 @@
 // and the grade. The focus moves at most every HOLD ms, so a player crossing a doorway does not make it flicker.
 import { roomAt, type RoomId } from '../shared/level/apartment.ts';
 import type { Snapshot } from '../shared/protocol.ts';
+import { offCameras } from '../shared/haunt.ts';
 
 export const FOCUS = { hold: 2500, sebi: 3, player: 1 } as const;
 
 export interface Focus { index: number; since: number }
 
 /** The horror act's hunt: the cameras do not show Sebi (fun pass B). */
-export const lost = (state: Partial<Pick<Snapshot, 'act' | 'sebi'>>) => state.act === 3 && state.sebi?.cycle?.phase === 'hunt';
+export const lost = (state: Partial<Pick<Snapshot, 'act' | 'sebi'>>) => state.act === 3 && offCameras(state.sebi);
 
 /** Interest of each feed's room right now. */
 export function interest(state: Pick<Snapshot, 'players' | 'sebi'> & Partial<Pick<Snapshot, 'act'>>, rooms: readonly RoomId[]) {

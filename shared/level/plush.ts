@@ -143,8 +143,6 @@ export function places(closed: readonly string[]) {
   }
   return all;
 }
-/** The rooms they may be in while the colours are played: all but the hall. */
-export const offSquares = (at: Point) => roomAt(at) as RoomId !== 'hall';
 export { PLACES as PLUSH_PLACES, RADIUS as PLUSH_WALK };
 
 /** The rooms whose cameras are gone for a moment on the TV: from one of them an animal goes, in another it appears. */

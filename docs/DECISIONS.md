@@ -3,6 +3,18 @@
 - Step 7: the hall nook lamp (sconce 2) goes 70 → 30 W with its bulb a little further from the wall: its hotspot set the hall's lightmap scale and clipped the nook to white (A7, the only high artifact left after the second hunt); the hall is re-baked alone (`bake.py -- --rooms hall`). The zero-artifact target is not met: 24 left (0 high, 10 medium, 14 low), listed in the report; corner hairlines survived two bake attempts, so they are left for a next card (corner trim or one island per corner) rather than a third try here.
 
 
+## M-118 (2026-12-25): the story pieces
+- The first knock comes at 7 °C (`FIRST_KNOCK`), once a round: early enough to be forgotten, before unease at 10. Three slow blows, dull, from Andrei's door, only while nobody (nor Sebi) is in that room, in a quiet moment. It is part of the story, so it also comes with "no scares" on.
+- The child's drawing hangs in the hall of floor 1 at a child's height, by the front door. The tall man is a layer of his own (`pieces.man`), so that M-109's lamp can be the only thing that shows him.
+- The contracts lie in the TV unit that floor 2 has them open anyway (`SEARCHED`): 1984, 1997 and 2011 with drawn faces scratched out, 2026 with this round's players (`Snapshot.participants`, now sent during the climb too), not scratched.
+- The thermostat of floor 3 is across from the padlock, where the bloody hands already reached. Its hammer marks are pale plaster: dark holes with cracks looked like spiders beside the real roaches.
+- No text about any of it, and nothing can be done with it.
+- Sebi in act 2 (server/dread.ts): 1.5 times his walk to an open radiator (closing it takes as long as before), a look at the red door after it and in passing (at most every 25 s), and six recorded jokes that stop in a pause of the recording (`BROKEN`), followed by a look. No new voice lines. Only when he is free to look: in a hunt, or at the front door with Proprietara, the same lines stay whole.
+- Proprietara's remote (item `bunica`, the pager in the bag) is out, on Xer's word (2026-12-25): her cabinet on floor 2 holds only the contracts, and her old TV can no longer be switched on at home as a lure. The floor opens as before, by the search.
+- With M-100 each stack of the TV unit is a drawer of its own: the four contracts (.17 x .241 m) lie in the searched one, overlapping, the players' own on top.
+- The man in the child's drawing shows only while floor 1's lamp (M-109) is red and the bathroom is still shut.
+- A joke he breaks off by the window takes the place of his look into a hiding spot at that stop.
+
 ## M-113 (2026-12-25): darker for players from 16 °C on, so that the torch matters
 - Xer picked B, the middle of three steps. The numbers are `EYES_NIGHT` in shared/level/look.ts, one for each light that is there without the torch.
 - Only players' pages: the TV keeps what Xer picked in M-078, and a ghost, who has no torch, sees as before.
@@ -1027,6 +1039,18 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - **The open front door is a picture only**: players and Sebi's sight still meet a shut one.
 - **She stands on the last frame of StandUp**, a little bent: she has no standing clip. The TV's hall camera does not see the front door; the TV has her subtitle and voice.
 
+## M-100 (2026-12-25): kitchen switch, fridge and door, drawers
+- **The model is fitted when it loads, not baked again** (shared/level/kitchen.ts): the switch to its new place, the fridge's grips to the other edge and its hinge to the door's side. A later bake that has it already is left alone; tools/rooms/kitchen/build.py and tools/layout/apartment.json say the same.
+- **Door and fridge take turns on the server**: the fridge is never open while the kitchen door is. USE on the fridge shuts the door first (0.2 s for the hand, then 0.4 s until the fridge opens). Somebody in the doorway: it waits 2 s, then says "Stă cineva în ușă." Whoever opens the fridge from the threshold steps in, and a player whose phone is gone is moved aside. It holds on the climb's floors too.
+- **Only the body turns to the door** (Player.act `yaw`), as others and the TV see it. The player's own view is never turned.
+- **A long piece opens where its drawers are**: the TV unit is two pieces (`livingTvUnit`, `livingTvUnitRight`), the kitchen counter its drawers left of the stool, Andrei's desk its pedestal. The coin and the scissors moved from the desk to the TV unit's right bank, because the desk's real drawer is 40 cm wide.
+- **Proprietara's cabinet (floor 2) is still searched as a whole**, anywhere along it.
+- **The living room desk's drawer is built in code** (shared/drawer.ts), in the desk's own wood and light, over the open compartment above the PC. The printer in there is hidden by it.
+- **The washing machine opens on its modelled front.** Its front was guessed from the free floor round it and came out as its side, so the porthole swung into the drum, and USE and what lay inside were at the side too. All other doors, flaps and drawers that open were checked against the shipped model: only this one was wrong.
+- After Xer's two pictures (02:39): the fridge's doors are on the side towards the kitchen door, hinged on the table's edge. The baked fridge is turned a quarter turn at load (`turnFridge`), so the side towards the table is plain white, with the light the old front had. This replaces the first version (hinge moved on the old front).
+- Its leaf comes out over the floor before it, so whoever stands there steps out of its reach, as at a door. What is inside can be taken from wherever the fridge can be reached.
+- The washing machine's porthole hinges on the right. The part of the model on that edge is kept as it is and reads as the hinge.
+
 ## M-098 · Sound and the laptop's screen after the online test (2026-12-25)
 - **Sebi's TV is not heard on the TV page any more** (that page is in no room; it played it evenly for everybody). Heard in his room, dull in the hall within 3 m of his door, nowhere else. Players' pages play it at .28 instead of .16: it is now the only source. The levels were not listened to.
 - **What is periodic in `cues()` sounds once per tick**: a tick can be sent twice when somebody joins or drops out. A rare double. The usual one is the TV page and the player's page playing the same sound (next line).
@@ -1037,6 +1061,23 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - **By distance on players' pages now:** a window opening, a tap turned on, the knock on a radiator, the thermostat hung in another room, the door for Proprietara. Her knocks keep a low floor (.12), so the visit is noticed. The TV page plays her door a little lower.
 - **On a laptop the first hint at an object names the key** ("E îl pune în geantă"), not a tap.
 - **Still heard everywhere, on purpose:** the front door's slam at 16 °C, the front door opening for the stairs, the hunt's warning, scares, what is found on the stair floors.
+
+## M-109 (2026-12-25): the coloured lamp on floor 1, for the rainbow floor
+- The lamp stands on the hall's cube shelf, seen from the front door. It is one small warm light until somebody presses USE, then yellow, blue, red, round and round. No wrong move and no mistakes: a colour that does not help only shows its own marks.
+- The three signs differ in shape too: hooves on the floor, long-fingered hands on walls and floor, an eye round the handle's place.
+- The way in yellow and blue is the server's own route, in the snapshot (a few corners in centimetres); every screen lays the same marks along it. They come out one after the other from under the lamp.
+- The handle is held by the puzzle, not by the bag: a full bag never blocks it. Who is caught or gone leaves it where they last stood, and blue leads there.
+- It lies in Sebi's room, the living room, the kitchen or the gaming room, never twice running in the same one. Not in Baia 2: its door sweeps over all of its free floor.
+- Whoever has the handle and does not move for 40 s lays it down when others are there: a phone put on the table must not stop them.
+- The frost on the door (M-087) is off on this floor: only the clock tells what is behind the door.
+- 45 s without anything new (nobody hunted): the lamp fails for 1.2 s and stands in the colour that helps. A ghost can do that at once.
+- Red: the animals walk 1.7 times as fast, wait less, and begin by themselves; their eyes burn. They leave 0.7 m free before the lamp. Every rule of M-056 stands: never seen moving, never touching anybody.
+- Their steps are heard from 6 m, one foot at a time, louder and quicker with every metre, and stop dead at 1.7 m. How they sound is M-116's.
+- The lamp's light is a term in the shaders of the baked rooms (two uniforms, nothing compiles in a round), for the hall only: it does not go through doors, and people and Sebi are not coloured by it.
+- Behind the door an old wall clock hangs where the thermostat's mark was; it ticks through the door, and the note under it still says "Rece."
+- In front of the front door the animals leave in up to three goes when Sebi comes, about 6 s in all instead of 5 (he warns 10 s before).
+- **How long it takes** (16 rounds each, four bots, the same rounds on main bb5d73c and with the lamp): floor 1 median 163 s with the lamp, 190 s with the rainbow floor; every round won on both. The floor was not made shorter.
+- Gone with the rainbow floor: its squares and calls, `glitter`, `buzzer`, `toySqueak`.
 
 ## M-121 · Both TVs with USE, no remote (2026-12-25)
 - **USE turns the living room's TV on and off**, as Sebi's; the item `telecomanda` is gone. Its model stays in items.glb and the two remotes that are part of the furniture stay as decor.
@@ -1072,6 +1113,68 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - **Floor 3's digits hang somewhere else each round** (Xer: whoever played before knows the places). 18 places in the same four rooms, three to six in each (none over the bathtub, whose curtain hides it, none behind an open door's leaf: seen in the pictures): low by the furniture, up under the ceiling, in corners; three rooms and one place in each are drawn. The code was already new each round. No text says anything about it.
 - The places are `DIGIT_SPOTS` in shared/level/digits.ts, measured on the real walls by `tools/decor/digits.ts` (`check` tests the list). The running cockroaches of the kitchen and the bathrooms were laid anew round them (`tools/decor/walks.ts`). Home's stains may cover a place: they are never on floor 3.
 - The bots look round a room without a digit for 3 s instead of 1 s.
+
+## M-108 (2026-12-25): Sebi comes in visits
+- From 16 °C, once the thermostat is in the ice, he is out of the flat and comes by (`server/visits.ts` when and by which door, `server/sebi.ts` what he does, `shared/haunt.ts` the ways, `HAUNT` the numbers). A visit is a sweep of M-053 with other rooms and an end by the front door.
+- Before 16 °C, on the climb and at home after it nothing changes: there he still heads for rooms with somebody in them. The end belongs to M-115.
+- Three ways: front door (gaming, Baia 2, kitchen), red door (kitchen, living, his room), pipes of the bathroom (bathroom, his room, living). Not the red door while somebody is behind it, nor the pipes while somebody is in the bathroom or it is barricaded. The way past the noise he heard comes first, else another one than last time.
+- The sign lasts 8 to 10 s and is always true. He never appears before somebody's eyes: when somebody is in the bathroom or looks into it as the knocking ends, he waits 3 s, then the front door's sign begins and he comes that way.
+- He never comes within 45 s of a chase, nor within 45 to 65 s after he left (alone 55 to 75), whatever noise there is. A wrong object in the red room waits for that too: it brought him at once before.
+- What they set up for him (lights, water, radiators, treats) works on a visit; in the old hunt only treats did.
+- Hunting out of the light (M-055) he knows only where he last saw them.
+- He walks out past everybody the first time: they stand at the red door he comes out of (12 s without a catch).
+- After the review: a lure (light, water, TV, radiator, clothes) calls him only in the rooms of his door or in the hall; cake and jam from anywhere. He looks behind the red door without knowing whether somebody is there: when a look is due a visit begins with one at odds of a half, then the rooms. A wrong object in there is a noise he heard.
+- A vote (M-028) during a visit still tells him where the one they named is: they told him themselves.
+- The TV scare (M-033) does not come between the ice and the climb: no camera has him while he is away, and on a visit he hunts.
+- The moment on the ceiling and the second voice do not come before the climb any more: both need him walking about the flat.
+- On a visit the cameras show him until he runs after somebody. No new text on any screen.
+- `scripts/sim-run.ts`: `SEARCH=22` makes the bots slower in the red room (people are); `offCameras()` and the announced rooms are what a bot knows.
+- The oil works on a chasing Sebi too (asked for by M-110): he falls and loses whom he ran after, at every temperature. Not with somebody by the ear.
+
+## M-116 (2026-12-25): horror sound for the whole game
+- **Nothing announces a scare.** At the build-up a page does nothing at all: no quiet, no dimming, no creak, no breath. The quiet of the flat drains at random moments on every page's own dice, mostly for nothing.
+- **Chase music only for whoever he has really seen**, on phones and laptops. A hunt that comes to your room unseen is heard by his steps. The TV keeps its music.
+- **He stops at your hiding place: his steps end, then his breath**, once, when the check begins.
+- **His teeth now and then**, not every third second: a clock can be learnt.
+- **A friend's shoes**: Rada leather, Klax boots, Alex and Marică sneakers (nobody had said; easy to change in `SHOES`). Your own steps are always sneakers, as in the clip.
+- **Trainers on tiles use the stone recording**, everybody else's shoes the tile one. The balcony is stone.
+- **A ghost hears none of it**: no steps, no bed, nothing at random.
+- **"Sperieturi: oprite"**: no hits, and none of the sudden small things near you (creak behind, bare step, gasp, half a laugh). Far ones stay.
+- **The three low sounds** (power cut, blood hit, red door's hum) have overtones on phones and laptops, so that a small speaker carries them.
+- **The plush steps are M-109's** (shared/plush/steps.ts), with cloth and bare feet and now and then a chuckle after they stop dead.
+- **Films**: steps on the feet's contacts, each in their own shoes; the fallback videos and the players' films have them too (`tools/sound/ending.py`, `fallback.py`).
+- **Adiță in the lift**: gone before his face: the landing's light going out, the lamp's flickers, the silence, his breath, the second in which nobody could walk, and the game getting quieter from the landing on. New: he looks up, smiles a little and says A03, cut off by the hit. A03 is no longer said on the ground floor.
+- **On the landing with the lift** everything has one loudness, that of the approved clip; his line is the loudest thing before the hit, at least 12 dB under it.
+- **After the credits** his face comes with the second step: the clip jumps from frame 445 to 495 and everything after it comes 1.67 s earlier. The same quiet background lies under the scene from his waking up to The End.
+- **Players' page with flashes off**: the film goes black with his face, not half a second before it.
+- **In the videos** everything after the credits but the hit is 2.6 dB softer: a file cannot be louder than full, and the hit has to stay 12 dB over it.
+
+## M-106 (2026-12-25): Proprietara's attack
+- **`attack(who?)` begins on the next tick and is no mistake**: it does not count towards the adverts' mistakes. M-119 calls it from outside. If Sebi is about she lets go.
+- **She has them from .62 m, for 2.95 to 5 s**: as long as it takes her to walk them to the door. A longer way stretches the middle of the film, with more strokes of the jaw, never slower ones.
+- **The others in the room are taken out in the dark**: a short black, then the hall. Nobody loses anything by it.
+- **Who hides is still left alone** while she hunts, as before.
+- **In her grip the torch gives next to nothing**: her candle lights her, as in the approved clip. It comes back as they get up.
+- **Calm switch**: no shaking or rolling, no eyelids, only evenly dark. **Scares off**: no sudden loud sound (the hit, the flesh, the slam's boom), the rest at .6.
+- **The chase's music has a place and no file**: put `chase.m4a` in shared/granny/audio. It never plays over Sebi's, dips in the hold, and is cut at the slam.
+- **Steps**: hard soles on the floor under her, from the way she really goes (`client/tread.ts`, M-116); on players' pages only, like everybody's.
+- **The next one already**: whoever she threw before still flies, lies and gets up on their own screen and to the others; she lets go of the throw in .25 s.
+- **Whoever stands on the threshold, on the hall side, takes a step back** as the door shuts (before, she waited 5 s and gave up).
+- **The slam is heard when the door really shuts**, not by the film: with somebody still in the room she does not shut it.
+
+## M-122 (2026-12-25): one burger button, the sound switch inside its menu
+- The "?" menu already is the small menu (help tabs), so the switch is one more button in its top row and no new popup was added.
+- The separate speaker button is gone from every screen, films included: a phone has its own volume buttons. M still works on a laptop.
+- Sound still unlocks on the first tap anywhere (shared/sound.ts); the old button had no part in it.
+- The join form, before a room is joined, has no switch: the menu button appears once joined.
+
+## M-105b (2026-12-25): cockroaches over the player's own face, a rat's head in the corner
+- **Each once, at a fixed moment of floor 3, for every player** (Xer: the game is a story that is played once). Nothing at random but the side and the paths.
+- **The cockroaches** (three) run over whoever drove them off a digit, 1.7 s after it is bare, so the digit is seen burning in first. Whoever drove off none gets them when the padlock opens.
+- **The rat** looks into the corner of everybody's picture 6 s after the second digit is bare, or 5 s after the cockroaches if those came late.
+- They wait while something else has the player (Sebi after them, a hiding place, the menu, the dark after a wrong code). Cut off in the first 1.5 s, they come again.
+- Scares off, ghosts and the TV: none. A player who comes back once the padlock is open: none.
+- They show their backs, not the belly one would see through glass: from below nobody knew what they were.
 
 ## M-105 (2026-12-25): real animals, anomalies that burn, better things on floor 23
 - **Every model has its own file for each screen** (shared/real, made by tools/animals, all our own work): a phone fetches only the phone's, a laptop and the TV the finer ones. A plain shape of the same size stands in until the file is there, and stays if it never comes: a wrong thing of floor 23 must be there to be found.

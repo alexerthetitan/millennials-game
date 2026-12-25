@@ -6,7 +6,7 @@ import { doors, landmarks, onStairs, RED, roomAt, stairPoints, type Point, type 
 import { feeds, onCamera } from '../shared/level/cameras.ts';
 import { onLayout } from '../shared/level/layout.ts';
 import { distanceTo, hideSpots, standSpot } from '../shared/level/motion.ts';
-import { clearLine, FAREWELL, HALL_END, headOf, inPicture, mayStand, offItems, offSquares, places, PLUSH_KINDS, PLUSH_SIZE, seatOf, SEBI_HALL, SEBI_ROOM,
+import { clearLine, FAREWELL, HALL_END, headOf, inPicture, mayStand, offItems, places, PLUSH_KINDS, PLUSH_SIZE, seatOf, SEBI_HALL,
   type Place, type PlushKind, type PlushPose } from '../shared/level/plush.ts';
 import type { PlushView } from '../shared/protocol.ts';
 import { route } from './navigation.ts';
@@ -20,9 +20,9 @@ export interface Nursery {
   closed: readonly string[];
   /** Doors still on their way: they hide nothing yet. */
   swinging: readonly string[];
-  /** The colours: played until the bathroom opens; a round is shown or run right now. */
-  game: boolean;
-  round: boolean;
+  /** M-109: the lamp is red: it all goes faster. `lamp`: the floor before it, which they leave free. */
+  red: boolean;
+  lamp: Point;
   /** The tick the bathroom opened. */
   done?: number;
   /** Sebi: on the stairs or on the floor; only on his way up yet. */
@@ -63,7 +63,7 @@ interface Hop { list: { animal: Animal; to: Place }[]; at: number; scene?: boole
 const apart = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const mm = (v: number) => Math.round(v * 1000) / 1000;
-const STEP = PLUSH.speed / HZ, LEAST = PLUSH.near.at(-1)!, NECK = 1.2;
+const LEAST = PLUSH.near.at(-1)!, NECK = 1.2;
 
 /** The ways Sebi takes: from the front door to each room's middle and each hiding place. */
 let ways: Point[] | undefined;
@@ -87,7 +87,6 @@ export class Plushes {
   private next?: number;
   private out = 0;
   private hop?: Hop;
-  private lastHop = -Infinity;
   /** The next one may not be tried before: a dark picture is not to come twice in a row. */
   private again = 0;
   private cut?: PlushView['cut'];
@@ -114,6 +113,8 @@ export class Plushes {
       for (const { character } of by) this.looked.set(character, now);
     }
     this.start(w, eyes);
+    // M-109: in the red light their time runs faster; how they walk: walk().
+    if (w.red && !w.hunted) { for (const animal of this.animals) animal.rest -= PLUSH.red - 1; if (this.next !== undefined) this.next -= PLUSH.red - 1; }
     if (this.hop) { this.carryOut(w, seen); if (this.hop?.scene) return; }
     if (w.leaving && !w.hunted && !this.scene) { this.gather(w, seen); return; }
     if (w.hunted) {
@@ -147,21 +148,19 @@ export class Plushes {
     if (this.begun !== undefined) return;
     const door = doors.find((d) => d.id === 'sebi')!.box;
     if (eyes.some((p) => roomAt(p) === 'sebi' && p.x <= door.x - PLUSH.inside)) this.why = 'room';
-    else if (swept || w.done !== undefined && w.now >= w.done + PLUSH.lateTicks) this.why = 'late';
+    else if (swept || w.red || w.done !== undefined && w.now >= w.done + PLUSH.lateTicks) this.why = 'late';
     if (this.why) this.begun = w.now;
   }
 
   /** The rabbit's first place: Sebi's door; or, when nobody went in there, the door of a room somebody is in, or the hall's end. */
   private firstPlace(w: Nursery, seen: (at: Place) => boolean): Place | undefined {
-    if (this.why === 'room') return w.game ? SEBI_ROOM : SEBI_HALL;
+    if (this.why === 'room') return SEBI_HALL;
     const near = w.players.filter((p) => !onStairs(p)).map(roomAt);
-    const spots = places(w.closed).spots.filter((p) => !w.game || offSquares(p)), good = (p: Place) => !seen(p) && this.clearOf(p, w);
-    return spots.find((p) => p.door && near.includes(p.door as RoomId) && good(p)) ?? (!w.game && good(HALL_END) ? HALL_END : spots.find((p) => p.door && good(p)));
+    const spots = places(w.closed).spots, good = (p: Place) => !seen(p) && this.clearOf(p, w);
+    return spots.find((p) => p.door && near.includes(p.door as RoomId) && good(p)) ?? (good(HALL_END) ? HALL_END : spots.find((p) => p.door && good(p)));
   }
 
   private appear(w: Nursery, seen: (at: Place) => boolean) {
-    // Never into a round of colours that is shown or run.
-    if (w.round) return;
     const rabbit = this.animals[0], to = this.firstPlace(w, seen);
     if (!to || seen(to) || !this.clearOf(to, w) || !this.free(rabbit, w.now)) return;
     this.leap([{ animal: rabbit, to }], w.now);
@@ -178,7 +177,7 @@ export class Plushes {
   }
   private pick<T>(list: readonly T[]): T | undefined { return list[Math.floor(this.random() * list.length)]; }
 
-  // ── There at once: from the sofa, between two rooms while the colours are played, into the front doorway ────────
+  // ── There at once: from the sofa, into the front doorway ────────
   private leap(list: Hop['list'], now: number, scene = false, away = false) {
     if (this.hop || now < this.again) return false;
     this.again = now + 2 * HZ;
@@ -194,11 +193,10 @@ export class Plushes {
   private carryOut(w: Nursery, seen: (at: Place) => boolean) {
     const { list, at, scene, away } = this.hop!;
     const off = list.some(({ animal, to }) => !this.free(animal, w.now) || seen(to) || !scene && !this.clearOf(to, w))
-      || w.hunted && !away || (scene ? !w.leaving : list.some(({ animal, to }) => w.round && animal === this.animals[0] && animal.pose === 'sit' || w.game && !offSquares(to)));
+      || w.hunted && !away || scene && !w.leaving;
     if (off) { this.hop = undefined; return; }
     if (w.now < at) return;
     this.hop = undefined;
-    this.lastHop = w.now;
     for (const { animal, to } of list) {
       if (animal.pose === 'sit') {
         if (animal === this.animals[0] && !scene) { this.rabbit = w.now; }
@@ -257,27 +255,21 @@ export class Plushes {
         Object.assign(animal, { goal: to, path, stuck: 0, pose: 'walk', lean: undefined });
         return true;
       }
-      if (w.game && roomAt(to) !== roomAt(animal) && !w.round && w.now >= this.lastHop + PLUSH.roomTicks) {
-        if (!this.leap([{ animal, to }], w.now)) return false;
-        if (far) animal.level = 0;
-        return true;
-      }
     }
     return false;
   }
 
-  /** A walk there: through no shut door, over no square while the colours are played, past nobody within a step. */
+  /** A walk there: through no shut door, past nobody within a step. */
   private way(from: Point, to: Point, w: Nursery): Point[] | undefined {
     const path = [...route(from, to), { x: to.x, z: to.z }];
     if (path.length < 2 || apart(path[0], from) > .3) return;
-    if (w.game && path.some((p) => !offSquares(p))) return;
     if (path.some((p) => doors.some((d) => w.closed.includes(d.id) && distanceTo(p, d.box) < .1))) return;
     if (path.some((p) => w.players.some((o) => apart(p, o) < LEAST + .05 && apart(p, o) < apart(from, o)))) return;
     return path;
   }
 
   private walk(animal: Animal, w: Nursery, seen: (at: Place) => boolean) {
-    let left = STEP;
+    let left = PLUSH.speed / HZ * (w.red ? PLUSH.red : 1);
     const at = { x: animal.x, z: animal.z }, path = [...animal.path];
     while (left > 1e-6 && path.length) {
       const [next] = path, d = apart(at, next);
@@ -353,7 +345,7 @@ export class Plushes {
 
   /** One more of them may be at `p`: the rules of places, doorways and crowds. */
   private fits(p: Place, animal: Animal, w: Nursery) {
-    if (!this.clearOf(p, w) || !offItems(p, w.things) || w.game && !offSquares(p) || w.warned && onHisWay(p)) return false;
+    if (!this.clearOf(p, w) || !offItems(p, w.things) || apart(p, w.lamp) < .7 || w.warned && onHisWay(p)) return false;
     const others = this.animals.filter((o) => o !== animal && (o.pose !== 'sit' || this.bound(o))).map((o) => this.bound(o) ?? o.goal ?? o);
     if (others.some((o) => apart(o, p) < .45)) return false;
     const door = doorwayOf(p), crowd = w.solo ? PLUSH.crowdSolo : PLUSH.crowd;

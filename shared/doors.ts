@@ -2,7 +2,7 @@
 // knows open or shut (`closed`); TV and phones run the same swing from the same snapshots.
 import * as THREE from 'three';
 import { LOCKUP } from './constants.ts';
-import { DOOR_ROOMS, type RoomId } from './level/apartment.ts';
+import { DOOR_ROOMS, RED, type RoomId } from './level/apartment.ts';
 import { RADIUS } from './level/motion.ts';
 import { fromHinge, hinges, inSweep, SLAM_MS, SWING_MS } from './level/swing.ts';
 import type { Snapshot } from './protocol.ts';
@@ -70,7 +70,8 @@ export function createDoors(leaves: ReadonlyMap<string, THREE.Object3D>, parent:
     const shoved = state.lockup?.shut && state.lockup.bang !== undefined && state.lockup.bang !== bang;
     bang = state.lockup?.bang;
     for (const d of list) {
-      const open = !state.closed.includes(d.id);
+      // M-108: the red door lets Sebi out; it stays shut in `closed`.
+      const open = !state.closed.includes(d.id) || d.id === RED.door && state.sebi?.door === 'red';
       if (jump) { Object.assign(d, { open, t: open ? 1 : 0, rattle: 0 }); pose(d, d.t); continue; }
       if (open !== d.open) {
         Object.assign(d, { open, since: now, slam: !open && state.slam === d.id, rattle: 0 });

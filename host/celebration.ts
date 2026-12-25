@@ -4,8 +4,9 @@ import { drawVictory, VICTORY_SECONDS, type Faces } from './victory.ts';
 import type { Character } from '../shared/constants.ts';
 import { metrics } from '../shared/metrics.ts';
 import type { Connection } from '../shared/connection.ts';
-import { playVideo, videoReady, type Playing } from './win/video.ts';
-import { afterFailure, LIGHTS_AT, type Ending } from './win/timeline.ts';
+import { playVideo, type Playing } from './win/video.ts';
+import { afterFailure, CREDITS_AT, LIGHTS_AT, SCARE_AT, spare, type Ending } from './win/timeline.ts';
+import type { FilmStep } from '../shared/film.ts';
 
 export interface CelebrateOptions {
   photos?: Record<Character, string>;
@@ -14,7 +15,7 @@ export interface CelebrateOptions {
   /** The drawn film has taken over at `t` from one that broke: it has no voice of its own. */
   onDrawn?: (t: number) => void;
   /** Starts the 3D scene in `panel` (monitor.ts film()); throws when it cannot. */
-  scene?: (panel: HTMLElement, options: { from: number; calm: boolean }, onEnd: () => void, onFail: (t: number) => void) => Playing;
+  scene?: (panel: HTMLElement, options: { from: number; calm: boolean; onAt: (t: number) => void }, onEnd: () => void, onFail: (t: number) => void) => Playing;
 }
 
 interface Cinema {
@@ -27,7 +28,8 @@ interface Cinema {
 }
 /** A film over the whole screen (every win; M-083: every loss). Enter (not a held key) or a click skips once per press, as far as what
  *  is playing says. `onEnd` runs once; the returned cancel ends it without `onEnd`. */
-export function cinema(root: HTMLElement, onEnd: () => void, begin: (it: Cinema) => void) {
+/** M-114: `tell`: the players' pages show the same film: where this one is, and that somebody skipped it to its end. */
+export function cinema(root: HTMLElement, onEnd: () => void, begin: (it: Cinema) => void, tell?: (step: FilmStep) => void) {
   const panel = document.createElement('div');
   panel.className = 'cinematic';
   root.replaceChildren(panel);
@@ -40,7 +42,8 @@ export function cinema(root: HTMLElement, onEnd: () => void, begin: (it: Cinema)
     window.removeEventListener('keydown', key);
     panel.removeEventListener('click', skip);
   }
-  function skip() { if (active) playing?.skip(); }
+  let skipping = false;
+  function skip() { if (!active) return; skipping = true; playing?.skip(); skipping = false; }
   function key(event: KeyboardEvent) {
     if (event.key !== 'Enter' || event.repeat) return;
     event.preventDefault();
@@ -51,6 +54,7 @@ export function cinema(root: HTMLElement, onEnd: () => void, begin: (it: Cinema)
   begin({ panel, active: () => active, hold(it) { playing = it; }, finish() {
     if (!active) return;
     dispose();
+    if (skipping) tell?.('over');
     onEnd();
   } });
   return dispose;
@@ -60,29 +64,38 @@ export function cinema(root: HTMLElement, onEnd: () => void, begin: (it: Cinema)
 export function celebrate(root: HTMLElement, state: Snapshot, socket: Connection, onEnd: () => void,
   { photos, ending = 'drawn', scene, onDrawn }: CelebrateOptions = {}) {
   const cast = state.participants ?? state.players.map((player) => player.character);
+  const tell = (step: FilmStep) => socket.emit('film', step), onAt = (at: number) => tell({ at });
+  // The video has the scare and the flashes: without them for whoever switched them off.
+  const gentle = !!state.noScares || !!state.calm;
   return cinema(root, onEnd, ({ panel, finish, hold, active }) => {
     function play(what: Ending | undefined, t: number) {
       if (!active()) return;
       if (!what) { finish(); return; }
       panel.dataset.ending = what;
       panel.replaceChildren();
-      const failed = (at: number) => play(afterFailure(what, at, videoReady()), at);
+      const failed = (at: number) => play(afterFailure(what, at, true), at);
       if (what === 'scene') {
         try {
-          hold(scene!(panel, { from: t, calm: !!state.calm }, finish, failed));
+          hold(scene!(panel, { from: t, calm: !!state.calm, onAt }, finish, failed));
         } catch (error) {
           console.warn('win scene: could not start', error);
           failed(t);
         }
       // The lobby's switch against flashing lights: the video starts after its torch flicker (the scene has a steady one).
-      } else if (what === 'video') hold(playVideo(panel, state.calm ? Math.max(t, LIGHTS_AT) : t, finish, failed));
+      } else if (what === 'video') {
+        let scared = false;
+        hold(playVideo(panel, state.calm ? Math.max(t, LIGHTS_AT) : t, finish, failed, { onAt, next: gentle ? spare : undefined, onTime(at) {
+          if (!gentle && !scared && at >= CREDITS_AT + SCARE_AT.from) { scared = true; socket.emit('scared'); }
+        } }));
+      }
       else {
         hold(playDrawn(panel, cast, socket, finish, photos));
         if (ending !== 'drawn') onDrawn?.(t);
       }
     }
-    play(ending, 0);
-  });
+    // M-114: a TV page loaded again in the middle goes on with the others.
+    play(ending, (state.film?.at ?? 0) / 1000);
+  }, tell);
 }
 
 /** The 2D film of M-016, for a TV that can play neither the scene nor the video. */

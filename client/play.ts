@@ -28,13 +28,15 @@ import { createHideaway } from './hideaway.ts';
 import { createCrawl } from './crawl.ts';
 import { createOmens, HIT } from './omens.ts';
 import { createShades } from './shades.ts';
+import { barred as inTheirWay } from '../shared/granny/attack.ts';
+import { createThroat } from './throat.ts';
 import { roundNow } from '../shared/pause.ts';
 import { lectureScreen } from './lecture.ts';
 import { keypad } from './keypad.ts';
 import { pageScreen } from './page.ts';
 import { pcScreen } from './pc.ts';
 import { pollCard } from './poll.ts';
-import type { Omen, PageView, Shade, Snapshot } from '../shared/protocol.ts';
+import type { Omen, PageView, Player, Shade, Snapshot } from '../shared/protocol.ts';
 import { caught, controls, goals, desktop as keyboard, hiding, itemNames, lockup, monitor, notebook, redDoor, ro, roomNames, stairwell } from '../shared/strings.ro.ts';
 import { createWorld } from '../shared/world.ts';
 import { startApartment, studio } from '../shared/level/loading.ts';
@@ -44,7 +46,7 @@ import { createSweater } from './sweater.ts';
 import { createLighter, createPace, LIGHTER } from './lighter.ts';
 import { DETAIL, GLOSS } from '../shared/level/look.ts';
 import { itemIcons } from '../shared/items/models.ts';
-import { ACTS, HABIT, HZ, ITEMS, LOCKUP, NOTEBOOK, RAINBOW, RATS, REDROOM, RUN, WALK } from '../shared/constants.ts';
+import { ACTS, HABIT, HZ, ITEMS, LOCKUP, NOTEBOOK, RATS, REDROOM, RUN, WALK } from '../shared/constants.ts';
 import { inRed, RED } from '../shared/level/apartment.ts';
 import { CAMERA, feeds, feedView } from '../shared/level/cameras.ts';
 import { heightOn, HOME, lanes, PUZZLE_ROOM } from '../shared/level/stairs.ts';
@@ -65,7 +67,10 @@ import { closeGpu, failed, gpu, tooSlow } from './graphics.ts';
 import type { ThreeRenderer } from '../shared/level/model.ts';
 import { hook } from '../shared/hooks.ts';
 import { cues, draftLevel } from '../shared/cues.ts';
-import { audio, createChase, createDraft, MIX, play as sound, preload } from '../shared/sound.ts';
+import { audio, createChase, createDraft, foley, MIX, play as sound, preload, step, upClose } from '../shared/sound.ts';
+import { air } from '../shared/level/air.ts';
+import { createHaunt } from './haunt.ts';
+import { createTread } from './tread.ts';
 import { chaseEdge, chaseLevel } from '../shared/chase.ts';
 import { createStatic } from '../shared/static.ts';
 import { DAYLIGHT, NIGHT } from '../shared/world.ts';
@@ -134,7 +139,6 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     <div id="carry" role="status" hidden>${hiding.carrying}</div>
     <div id="corner"><div id="count" hidden></div><div id="panes" hidden></div><div id="alarm" role="alert" hidden></div>
       <div id="quest" role="status" hidden></div><div id="other" hidden></div></div>
-    <div id="glitter" aria-hidden="true" hidden></div>
     <div id="keys" hidden></div>
     <div id="lock" hidden>${keyboard.click}</div>
     <div id="menu" hidden><h2>${keyboard.paused}</h2><span class="help-slot"></span>
@@ -166,7 +170,6 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   });
   const pad = keypad(root, socket);
   const announcer = createAnnouncer(root);
-  const glitter = root.querySelector<HTMLElement>('#glitter')!;
   // M-044: a page of Sebi's notebook, on its finder's phone only. The player stands still while reading.
   const leaf = pageScreen(root, socket, desktop);
   // A USE still held down lets go: the page is over the button.
@@ -195,12 +198,17 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (beating.playState !== 'running') beating.play();
     beating.updatePlaybackRate(beat);
   }
-  preload('powerCut', 'staticBurst', 'radiatorTurn', 'sebiScreech', 'bloodHit', 'heartbeat', 'omenCreak', 'omenBreath', 'omenHit', 'omenSlam', 'doorOpen', 'doorClose', 'dropThud', 'clothesDrop', 'footstep', 'teethGrind');
+  // M-116: sounds have a place here, walls, an echo.
+  upClose((at) => air(at, ear, latest.closed));
+  const eerie = createHaunt();
+  /** M-116: where this page's ear is drawn. */
+  let ear = { x: 0, z: 0 };
+  preload('sebiBreath', 'powerCut', 'staticBurst', 'radiatorTurn', 'sebiScreech', 'bloodHit', 'heartbeat', 'omenCreak', 'omenBreath', 'omenHit', 'omenSlam', 'doorOpen', 'doorClose', 'dropThud', 'clothesDrop', 'footstep', 'teethGrind');
   /** M-032b: the valve's sound while this player turns it. */
   let turning: (() => void) | undefined;
   let held = false;
   /** Why this player is held (M-030: the USE button says so). */
-  let heldBy: 'slap' | 'ear' | 'lecture' | undefined;
+  let heldBy: Player['held'];
   let hidden: string | undefined;
   let inside: ReturnType<typeof targetInView> | undefined;
   /** M-073: the seat they are on, and the way of their eyes to it or up from it: from `x`, `z` off, `low` before (1: sitting). `turn`:
@@ -221,7 +229,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   /** M-033: he has got this player in the horror act. */
   const blood = createBlood();
   /** M-081: and then they see nothing until they wake up in Baia 2. */
-  const dark = createDark(), gloom = createDarkSound(dark), blind = () => dark.blind(roundNow());
+  const dark = createDark(), gloom = createDarkSound(dark), throat = createThroat(), blind = () => throat.on || dark.blind(roundNow());
   let darkened = false;
   /** M-095: the film of the snatch. */
   const snatch = createSnatchFilm(() => root, { volume: MIX.filmPhone });
@@ -310,7 +318,6 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       case 'spray': return item(controls.spray, controls.sprayAria, !!him && !him.away && Math.hypot(him.x - at.x, him.z - at.z) <= ITEMS.sprayReach);
       case 'throw': return item(controls.throwIt, controls.throwItem(name), false);
       case 'wear': return item(controls.wear, stairwell.slippers, false);
-      case 'tvOn': return item(controls.tvOn, stairwell.granny, false);
       case 'start': return item(controls.start, stairwell.boiler, false);
       case 'fuse': return item(controls.fuseIn, controls.fuse);
       case 'give': return item(controls.give, controls.giveTea);
@@ -414,7 +421,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const world = stage?.world ?? createWorld(false, first.players.map((p) => p.character), full), camera = stage?.camera ?? createCamera();
   /** M-033 B: the scares and false alarms that are for this phone alone. */
   const crawl = createCrawl(() => world.crawlers, (name) => { sound(name, .7); navigator.vibrate?.(name === 'faceRat' ? [20, 400, 20] : [8, 90, 8, 90, 8]); });
-  const omens = createOmens(root, world, camera, blood, gloom);
+  const omens = createOmens(root, world, camera, blood, gloom, (now) => eerie.struck(now, () => !dark.on));
   const omen = (it: Omen) => { if (online && !ghost) omens.tell(it); };
   socket.on('omen', omen);
   const shades = createShades(world), shade = (it: Shade) => { if (online && !ghost) shades.tell(it); };
@@ -583,8 +590,6 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     cutBlack.getAnimations().forEach((a) => a.cancel());
     void cutBlack.animate([{ opacity: 0 }, { opacity: 1, offset: (dark - 50) / all }, { opacity: 1, offset: (dark + 400) / all }, { opacity: 0 }], all).finished.catch(() => {}).then(() => { cutBlack.hidden = true; });
   };
-  /** M-051: the round whose glitter is up. */
-  let glittered: number | undefined, glitterTimer: ReturnType<typeof setTimeout> | undefined;
   /** M-044: the last page found that this phone knows of. */
   let paged = first.pages?.last?.tick;
   let latest = first;
@@ -691,7 +696,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     hinted.add(key);
     toast(controls.firstHints[key], 4000);
   }
-  const holding = () => pressing && !held && !hidden && !blind() && (selected?.kind === 'radiator' || prying || selected?.kind === 'exit' || selected?.kind === 'search'
+  const holding = () => pressing && !held && !hidden && !blind() && (selected?.kind === 'radiator' || prying || selected?.kind === 'exit' || selected?.kind === 'search' || selected?.kind === 'fit'
     || selected?.kind === 'thermostat' && !!latest.heat?.thermostat.tape);
   function send() {
     if (!online) return;
@@ -771,7 +776,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   window.addEventListener('blur', reset, options);
   portrait.addEventListener('change', reset, options);
   document.addEventListener('visibilitychange', reset, options);
-  function offline() { online = false; reset(); chase.set(0); breeze.set(0); edge(0); blood.clear(); dark.leave(roundNow()); gloom.stop(); omens.clear(); shades.clear(); }
+  function offline() { online = false; reset(); chase.set(0); breeze.set(0); eerie.rest(); edge(0); blood.clear(); dark.leave(roundNow()); gloom.stop(); omens.clear(); shades.clear(); }
   socket.on('disconnect', offline);
   let watered = false;
   const tap = () => { act(); pin = undefined; };
@@ -799,7 +804,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // M-054: boarded up: a hold, not a tap.
     if (prying) { if (performance.now() - pressAt < 600) toast(pryText()); return; }
     // M-051: a locked door only says so.
-    if (selected?.kind === 'door' && lockedDoor(latest, selected.id)) { sound('lockRattle', .5); toast(stairwell.locked); return; }
+    if (selected?.kind === 'door' && lockedDoor(latest, selected.id)) { sound('lockRattle', .5); toast(selected.id === 'bath' ? stairwell.noHandle : stairwell.locked); return; }
     // M-051: what is still missing for the stairs, and what does not come off its wall yet, only this phone says.
     const climb = latest.stairs;
     if (climb && (selected?.kind === 'up' || selected?.kind === 'down') && !climb.gate) {
@@ -809,6 +814,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     }
     if (selected?.kind === 'front') { sound('lockRattle', .5); toast(stairwell.locked); return; }
     if (selected?.kind === 'take' && latest.red?.thermostat === 'hidden' && climb?.odd?.length) { toast(stairwell.holds, 2500); return; }
+    if (selected?.kind === 'fit') { if (performance.now() - pressAt < 600) toast(stairwell.fitHandle); return; }
     if (selected?.kind === 'search') { if (performance.now() - pressAt < 600) toast(stairwell.search); return; }
     // M-090: what the water is for, the first time this phone turns a tap on.
     if (selected?.kind === 'tap' && !watered && !(latest.stairs && latest.stairs.floor < HOME && latest.stairs.floor > 0) && !latest.water.includes(selected.id)) { watered = true; toast(goals.water, 4000); }
@@ -984,7 +990,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // After the voice: it puts the listener where the player stands.
     chatter.update(state, { ear: player, quiet: omens.muted });
     adita?.update(state, { late, ghost: !!player.ghost });
-    bunica.update(state, player);
+    bunica.update(state, player, me);
     hisTv.update(state, player);
     pollOpen = ballot.update(state);
     if (state.sebi?.cycle?.phase === 'signs' && !ghost) hint(state.calm ? 'dim' : 'flicker');
@@ -1065,14 +1071,6 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     pad.update(state, player, held || ghost || !!hidden || state.sebi?.target === me);
     announcer.update(state, pollOpen || pad.open || sheetOpen || leaf.open || pc.open);
     if (itemSays && taken()) { clearTimeout(tipTimer); tip.hidden = true; itemSays = false; }
-    // M-051: whoever stood on the wrong square has the unicorn's glitter in their eyes. It covers no control.
-    const floor = state.stairs?.puzzle, off = floor?.kind === 'rainbow' && floor.wrong?.includes(me) && !ghost ? floor.since : undefined;
-    if (off !== undefined && off !== glittered) {
-      glitter.hidden = false;
-      clearTimeout(glitterTimer);
-      glitterTimer = setTimeout(() => { glitter.hidden = true; }, RAINBOW.glitterTicks / HZ * 1000);
-    }
-    glittered = off;
     const brought = state.stairs?.walk?.fetched?.[me];
     if (brought !== undefined && brought !== fetchedAt && state.tick - brought < HZ && !dark.on) fetched();
     fetchedAt = brought;
@@ -1178,7 +1176,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // come out: no outline, USE stays live.
     const kind = picked === undefined ? undefined : pocket[picked];
     const options = held || ghost || inside || seat ? [] : allTargets(player, faces, { pitch: aim.pitch, chased, windows: latest.windows, carrying,
-      act: latest.act, red: latest.red, sebi: approachable(latest.sebi) && !latest.players.find((p) => p.character === me)?.talkRest ? latest.sebi : undefined, heat: latest.heat,
+      me: me ?? undefined, act: latest.act, red: latest.red, sebi: approachable(latest.sebi) && !latest.players.find((p) => p.character === me)?.talkRest ? latest.sebi : undefined, heat: latest.heat,
       items: latest.items, selected: kind, full: pocket.length >= ITEMS.slots, stairs: latest.stairs, closed: latest.closed, lockup: latest.lockup });
     // M-030 step 2: a held valve stays the target while it is still one in front (the server counts on it the same way).
     // M-091: and so does everything else that was pressed.
@@ -1193,7 +1191,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (selected?.kind === 'pick') hint(desktop ? 'itemKey' : 'item');
     // M-030 step 5: a full bag in front of an item says so (it used to be a grey "USE").
     const full = !selected && !held && !ghost && !hidden && !seat && pocket.length >= ITEMS.slots
-      && allTargets(player, faces, { pitch: aim.pitch, chased, windows: latest.windows, carrying, act: latest.act, red: latest.red, heat: latest.heat,
+      && allTargets(player, faces, { pitch: aim.pitch, chased, windows: latest.windows, carrying, me: me ?? undefined, act: latest.act, red: latest.red, heat: latest.heat,
         items: latest.items, selected: kind, stairs: latest.stairs, closed: latest.closed })[0]?.kind === 'pick';
     // M-055: Baia 2, locked: it gives from inside and from the hall.
     forcing = selected?.kind === 'door' && selected.id === LOCKUP.room && !!latest.lockup?.shut && !hidden && !held && !inRed(player) && !onStairs(player)
@@ -1229,7 +1227,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // No shape for what has no fixed place (a drop, Sebi himself, the thermostat lying on the floor).
     const loose = selected?.kind === 'drop' || selected?.kind === 'talk' || selected?.kind === 'adita' || selected?.kind === 'stand' || selected?.kind === 'pc' || selected?.kind === 'take' && latest.red?.thermostat === 'floor';
     // M-051: on floor 23 it hangs on Sebi's wall.
-    const key = selected?.kind === 'take' && latest.red?.thermostat === 'hidden' ? 'hang:sebi' : selected && !hidden && !loose ? shapeKey(selected.kind, selected.id, latest.closed) : undefined;
+    const key = selected?.kind === 'take' && latest.red?.thermostat === 'hidden' ? 'hang:sebi' : selected && !hidden && !loose ? world.outlineOf(shapeKey(selected.kind, selected.id, latest.closed), latest.items?.open.includes(selected.id)) : undefined;
     outline.show(key, state ?? 'neutral', now, renderer);
     // Only one outline at a time: whatever USE would act on (an object, Sebi) comes first. Clothes in the arms can be
     // dropped anywhere: that is no object.
@@ -1280,6 +1278,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       : selected.kind === 'clue' ? controls.touch
       : selected.kind === 'sit' ? controls.sitHere : selected.kind === 'stand' ? controls.standUp : selected.kind === 'pc' ? controls.pcOn
       : selected.kind === 'lift' ? stairwell.openLift : selected.kind === 'up' ? stairwell.goUp : selected.kind === 'down' ? stairwell.goDown
+      : selected.kind === 'lamp' ? stairwell.lamp : selected.kind === 'handle' ? stairwell.takeHandle : selected.kind === 'fit' ? stairwell.fitHandle
       : selected.kind === 'search' ? stairwell.search : selected.kind === 'front' ? stairwell.frontDoor : selected.kind === 'anomaly' ? stairwell.notHome
       : closed ? controls.open : controls.close));
     root.dataset.target = action ? action.kind + ':' + (selected?.id ?? pocket[picked!]) : selected ? selected.kind + ':' + selected.id + ':' + state : cheek ? 'slap:' + cheek : '';
@@ -1294,26 +1293,43 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   }
   receive(first);
   const guardBlur = blurGuard(root);
-  const fabric = createSteps((spot, volume) => sound('plushSteps', volume, spot));
+  const fabric = createSteps((spot, volume) => sound('plushSteps', volume, spot), (spot) => { if (!latest.noScares && Math.random() < .35) eerie.chuckle(spot); });
+  const tread = createTread({
+    step: (kind, db, spot) => step(kind, db, spot),
+    // Through the dark walk's own ears too, like any cue of his.
+    sebi(db, spot) { const cue = { name: 'footstep' as const, volume: 10 ** ((db + 20.9) / 20) / MIX.steps, spot }; if (!gloom.cue(cue, roundNow())) sound(cue.name, cue.volume, spot); },
+    creak: (db, spot) => foley('creak', db, spot),
+  });
   /** M-062: the clear canvas over the flat shows only while something is drawn on it. */
   let drawn = 0, shows = true;
   if (eyes) { const render = renderer.render; renderer.render = (...what) => { drawn++; render.apply(renderer, what); }; }
+  /** M-106: where they were in the last frame. */
+  let stood: { x: number; z: number } | undefined;
   const loop = (now: number) => {
     guardBlur(now);
-    if (upright() || document.hidden) return;
+    if (upright() || document.hidden) { eerie.rest(); return; }
     stats?.frame(now);
     // M-062: nor do a laptop's first seconds, when every page of the room starts at once.
     if (flatShown && (!full || now - shownAt > LIGHTER.grace)) lighter.frame(now);
     const state = clock.sample(now);
     const wish = intent(), night = roundNow();
     if (wish.x || wish.z || pressing) dark.move(night);
-    const see = dark.look(night), black = dark.black(night);
-    if (darkened !== dark.blind(night)) root.classList.toggle('dark', darkened = !darkened);
+    // M-106: by the throat, thrown, or in the dark on the way out: where the server has them, as smooth as the others are.
+    const gripped = ghost ? undefined : throat.frame(state, me, night);
+    const see = throat.over(dark.look(night)), black = dark.black(night) || see.veil >= 1;
+    if (darkened !== blind()) root.classList.toggle('dark', darkened = !darkened);
     gloom.frame(night);
     const mine = seat && latest.players.find((p) => p.character === me);
-    const player = mine ? local.pin(mine, now) : local.frame(wish, ghost ? outdoors(latest) : lanes(latest.closed, latest.stairs, me), now,
+    const pinned = gripped ?? mine;
+    const puzzle = state.stairs?.puzzle, grip = !ghost && puzzle?.kind === 'adverts' && puzzle.granny.grip, prey = grip && state.players.find((p) => p.character === grip.who);
+    const walk = prey && stood && inTheirWay(stood, wish, [puzzle.granny, prey]) ? { ...wish, x: 0, z: 0 } : wish;
+    const player = stood = pinned ? local.pin(pinned, now) : local.frame(walk, ghost ? outdoors(latest) : lanes(latest.closed, latest.stairs, me), now,
       (ghost ? .7 : slowed ? HABIT.sweaterSlow : 1) * (carrying === 'thermostat' ? REDROOM.carrySlow : 1));
-    fabric(state, me, ghost || hidden ? undefined : { ...player, yaw, pitch }, now);
+    fabric(state, ghost || hidden ? undefined : { ...player, yaw, pitch }, now);
+    ear = player;
+    const heard = !ghost && !snatch.on && online, spying = latest.sebi?.check, checked = !!hidden && spying?.phase === 'hold' && (spying.spot === hidden || spying.spot === 'red' && hidden.startsWith('red'));
+    tread(state, me, player, !held && !hidden && !seat && !see.down, heard, now);
+    eerie.frame(night, latest, { x: player.x, z: player.z, yaw }, heard, held || checked || !!chaseEdge(latest, me).strength || dark.on, checked);
     // M-056: a ghost watches the TV's cameras: gone for the same moment.
     picture.style.opacity = ghost && darkRooms(state).includes(feeds[feed].id) ? '0' : '';
     // M-081: they wake up facing the door.
@@ -1330,7 +1346,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // His check of this very place: the head follows his to the crack.
     const at = latest.sebi?.check, near = hidden && at && at.phase !== 'coming' && (at.spot === hidden || at.spot === 'red' && hidden.startsWith('red')) ? state.sebi : undefined;
     const den = away.frame(roundNow(), ghost ? undefined : hidden, world.nook, own,
-      { calm: !!latest.calm, held, gone: ghost, sebi: near && (world.sebi?.headPoint(hisHead) ?? { x: near.x, z: near.z }), steady: omens.atCrack, pinned: latest.act === 3 && held && !black });
+      { calm: !!latest.calm, held, gone: ghost, sebi: near && (world.sebi?.headPoint(hisHead) ?? { x: near.x, z: near.z }), steady: omens.atCrack, pinned: latest.act === 3 && held && !gripped && !black });
     world.hide(den.nook, den.cover, { spot: hidden, calm: !!latest.calm, shut: omens.slammed });
     if (ghost) {
       const { x, z, tx, tz } = feedView(feeds[feed], latest.act, !!latest.stairs);
@@ -1352,19 +1368,20 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     valve();
     world.view(camera.position, ghost ? undefined : den.view.yaw, den.view.pitch);
     const spot = action?.kind === 'place' && selected ? placeOf(selected.id) : undefined;
-    world.update(state, me, spot?.build === 'barricade' ? spot.door : undefined);
+    world.update(state, me, spot?.build === 'barricade' ? spot.door : undefined, throat.eye);
+    const facing = throat.look(camera, throat.eye && world.grannyHead(hisHead));
+    if (facing) ({ yaw, pitch } = facing);
     const guest = black ? undefined : world.warm();
     if (guest) world.scene.add(guest);
     omens.frame(roundNow(), { x: player.x, z: player.z, yaw }, latest, held, !!hidden, den.nook?.kind);
     if (!ghost) shades.frame(roundNow(), { x: player.x, z: player.z, yaw }, latest.closed, !held && !hidden && latest.phase === 'playing' && latest.sebi?.cycle?.phase !== 'hunt');
     tone(renderer);
     // M-105: over their own face, on floor 3.
-    const slip = latest.stairs?.mistake, room = roomAt(player);
-    crawl.frame(camera, night / 1000, { here: latest.stairs?.floor === 3 && latest.phase === 'playing' && !latest.noScares && !ghost, free: !taken() && !black && !den.nook && !latest.paused && latest.sebi?.target !== me,
-      near: room === 'kitchen' || room === 'bath' || room === 'bath2', slip: slip?.kind === 'lock' && !slip.alone ? { id: slip.tick, ago: (latest.tick - slip.tick - RATS.darkTicks) / HZ } : undefined });
+    crawl.frame(camera, night / 1000, { puzzle: latest.stairs?.floor === 3 && latest.phase === 'playing' && !latest.noScares && !ghost ? latest.stairs.puzzle : undefined, eye: { x: player.x, z: player.z, yaw },
+      free: !taken() && !black && !den.nook && !latest.paused && latest.sebi?.target !== me && !(latest.stairs?.mistake?.kind === 'lock' && latest.tick - latest.stairs.mistake.tick < RATS.darkTicks) });
     if (black) { renderer.clear(); drawn = 0; } else if (look3d) { look3d.draw(); if (shows) renderer.clear(); drawn = 0; } else renderer.render(world.scene, camera);
     guest?.removeFromParent();
-    if (!black) hand.hold(ghost || hidden || held || picked === undefined ? undefined : pocket[picked], now);
+    if (!black) { const floor = latest.stairs?.puzzle; hand.hold(ghost || hidden || held ? undefined : picked !== undefined ? pocket[picked] : floor?.kind === 'lamp' && !floor.open && floor.handle.by === me ? 'clanta' : undefined, now); }
     if (!black) hand.draw(renderer, camera, now, !!(wish.x || wish.z), latest.dark.includes(roomAt(player) ?? ''));
     if (!black) wool.draw(renderer, now);
     blood.draw(renderer, night, see);
@@ -1379,7 +1396,6 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // A round played (won, lost or left): no first-round hints from now on (review M-030: a loss never reached here).
     try { localStorage.setItem('played', '1'); } catch { /* private mode */ }
     clearTimeout(tipTimer);
-    clearTimeout(glitterTimer);
     clearTimeout(drunkTimer);
     adita?.leave();
     online = false;
@@ -1407,7 +1423,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     blood.dispose();
     gloom.stop();
     snatch.dispose();
-    beating.cancel(); chase.dispose(); breeze.dispose();
+    beating.cancel(); chase.dispose(); breeze.dispose(); eerie.dispose();
     bunica.dispose();
     hisTv.dispose();
     chatter.dispose();

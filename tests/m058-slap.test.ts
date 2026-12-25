@@ -167,7 +167,7 @@ test('M-058: off from 16 °C on by one constant; with it on, still never in a sc
   assert.ok(!maySlap({ ...state, act: 1, stairs }, 'alex', at, 'rada'), 'the stairwell');
   assert.ok(maySlap({ ...state, stairs }, 'alex', at, 'rada', true));
   const never: object[] = [{ taken: { tick: 1990, cast: ['alex'] } }, { lift: {} }, { lift: { from: 1990 } }, { mistake: { kind: 'lock', tick: 1990 } },
-    { puzzle: { kind: 'rainbow', phase: 'show' } }, { puzzle: { kind: 'adverts', tv: 'adverts' } }];
+    { puzzle: { kind: 'adverts', tv: 'adverts' } }];
   for (const more of never) assert.ok(!maySlap({ ...state, stairs: { ...stairs, ...more } } as Snapshot, 'alex', at, 'rada', true), JSON.stringify(more));
   // On the server as well.
   const s = setup();

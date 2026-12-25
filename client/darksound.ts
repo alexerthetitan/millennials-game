@@ -10,8 +10,8 @@ import type { Dark } from './dark.ts';
 
 /** How much louder it is in the black, and `most` (over it the teeth clip); not these (they are as loud as sounds get). Seconds: one heartbeat, and how long they go on once
  *  the eyes open; the breath, after the hit; the dragged foot, after his; after the door gives: it opens (until then only the heart), the
- *  body, the cloth; `cut`: all of that after the lock, before the slam; the bolt, after the slam; the hit of a scare, after its breath. */
-export const GLOOM = { louder: 2.2, most: 1.35, beat: 1.15, beats: 2.4, breath: 2.7, drag: .24, open: .45, body: .85, cloth: .08, cut: .7, bolt: .45, scare: 1.2 } as const;
+ *  body, the cloth; `cut`: all of that after the lock, before the slam; the bolt, after the slam. */
+export const GLOOM = { louder: 2.2, most: 1.35, beat: 1.15, beats: 2.4, breath: 2.7, drag: .24, open: .45, body: .85, cloth: .08, cut: .7, bolt: .45 } as const;
 const LOUD: readonly SoundName[] = ['heartbeat', 'omenSlam', 'omenHit', 'bolt', 'slap', 'bonk', 'sebiAuHorror', 'sebiScreech'];
 export const louder = (name: SoundName, black: boolean) => black && !LOUD.includes(name) ? GLOOM.louder : 1;
 const level = (name: SoundName, volume: number, black: boolean) => black && !LOUD.includes(name) ? Math.max(volume, Math.min(GLOOM.most, volume * GLOOM.louder)) : volume;
@@ -94,11 +94,10 @@ export function createDarkSound(dark: Dark, sound: (name: SoundName, volume?: nu
       if (now >= next) { next += Math.max(1, Math.ceil((now - next) / 1000 / GLOOM.beat)) * GLOOM.beat * 1000; void sound('heartbeat', .55); }
       if (held && !putting && breathed === -Infinity && Number.isFinite(t) && t >= GLOOM.breath) breath(now);
     },
-    /** The scare on the walk: his breath, and `hit` after it, if he still leads them. */
+    /** The scare on the walk, if he still leads them. M-116: at once: no breath tells of it. Without `hit`: only his breath. */
     scare(now: number, hit?: () => void) {
       if (!held || putting) return;
-      breath(now);
-      if (hit) waits.push(roundTimeout(() => { if (held && !putting) hit(); }, GLOOM.scare * 1000));
+      if (hit) hit(); else breath(now);
     },
     stop,
   };

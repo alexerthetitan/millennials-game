@@ -1,10 +1,11 @@
 // M-037: the win scene's sound, mixed like the video's (levels, times and ducking are the approved mix), as a whole at
 // the TV's voice level (MIX.film). Everything is put on the audio clock at once; stop() silences all of it at once.
 import type { Character } from '../../shared/constants.ts';
-import { audio, hush, MIX, silence } from '../../shared/sound.ts';
+import { audio, draw, evenEcho, hush, isOnlyMusic, MIX, silence } from '../../shared/sound.ts';
+import { STEPS } from '../../shared/sprites.ts';
 import { voiceUrl } from '../../shared/voice.ts';
-import { exits, footfalls } from './leave.ts';
-import { AFTER, CREDITS_AT, CREDITS_SONG, END_SONG, KNEES_AT, LEAVING_SONG, levelAt, LIGHTS_AT, LINES_AT, SHOTS, SONG } from './timeline.ts';
+import { doorfalls, exits, footfalls, type Leaver } from './leave.ts';
+import { AFTER, CREDITS_AT, CREDITS_SONG, END_SONG, KNEES_AT, LEAVING_SONG, levelAt, LIGHTS_AT, LINES_AT, SONG } from './timeline.ts';
 import { WAKE } from './wake/data.ts';
 
 const own = (name: string) => new URL(`../../shared/audio/sfx/${name}.m4a`, import.meta.url).href;
@@ -13,7 +14,9 @@ const FILES = {
   credits: new URL('./audio/credits-song.m4a', import.meta.url).href,
   D1: voiceUrl('D1', false, 'm4a'), L24: voiceUrl('L24', false, 'm4a'),
   heartbeat: own('heartbeat'), powerCut: own('powerCut'), dropThud: own('dropThud'), clothesDrop: own('clothesDrop'),
-  step1: own('footstep-1'), step2: own('footstep-2'),
+  steps: new URL('../../shared/audio/horror/steps.m4a', import.meta.url).href,
+  room: new URL('../../shared/audio/horror/echo-room.m4a', import.meta.url).href,
+  bed: new URL('../../shared/audio/horror/bed.m4a', import.meta.url).href,
 };
 type Name = keyof typeof FILES;
 type Buffers = Partial<Record<Name, AudioBuffer>>;
@@ -51,25 +54,31 @@ export async function loadWakeScore() {
 const EFFECTS: readonly (readonly [Name, number, number])[] = [
   ['heartbeat', 0, .9], ['heartbeat', .62, .9], ['heartbeat', 1.24, .9], ['powerCut', 1.86, .7], ['dropThud', KNEES_AT, .9],
   ['D1', LINES_AT.D1, 1], ['L24', LINES_AT.L24, 1], ['clothesDrop', 26.1, .6],
-  ...Array.from({ length: 9 }, (_, i) => [i % 2 ? 'step2' : 'step1', SHOTS.door + .1 + i * .24, .5] as const),
 ];
 
+/** M-116: whose shoes, on the living room's floor: one recording each time, never one of the last two. */
+const SHOES: Record<Leaver, keyof typeof STEPS> = { alex: 'sneakerWood', marica: 'sneakerWood', rada: 'leatherWood', klax: 'bootWood', sebi: 'sebiWood' };
+/** dBFS in the loudest 100 ms, in the film's own mix (the takes are at -20): out of the door, away under the credits, Adiță's. `room`: the
+ *  room's echo against the step. */
+const STEP = { door: -36, credits: -40, adita: -35, room: -17 } as const;
+
 /** M-045: what follows the credits: who leaves, and whether the scare comes. */
-export interface Afterwards { cast: readonly Character[]; spared: boolean }
-/** Nothing at all is heard for this long before the hit, his third step neither. */
-const SILENCE = 1;
+export interface Afterwards { spared: boolean }
+/** M-116: the empty flat under Adiță, in the film's own mix (the recording is at -20 dBFS rms): the same from his waking up to the end. The
+ *  quiet does not change before his face. */
+const BED = { level: 10 ** (-16 / 20), in: 1.5, out: 1.2 } as const;
 
 /** Play from `from` seconds into the scene. A page without sound yet (no key or click) joins in when it gets it. */
-export function playScore(from: number, after?: Afterwards): () => void {
+export function playScore(from: number, cast: readonly Character[], after?: Afterwards): () => void {
   let stop = () => {};
   try {
     const { context } = audio();
-    if (context.state === 'running') return play(from, after);
+    if (context.state === 'running') return play(from, cast, after);
     const asked = performance.now();
     const wake = () => {
       if (context.state !== 'running') return;
       context.removeEventListener('statechange', wake);
-      stop = play(from + (performance.now() - asked) / 1000, after);
+      stop = play(from + (performance.now() - asked) / 1000, cast, after);
     };
     context.addEventListener('statechange', wake);
     return () => { context.removeEventListener('statechange', wake); stop(); };
@@ -77,7 +86,7 @@ export function playScore(from: number, after?: Afterwards): () => void {
   return stop;
 }
 
-function play(from: number, after?: Afterwards): () => void {
+function play(from: number, cast: readonly Character[], after?: Afterwards): () => void {
   let stop = () => {};
   try {
     const { context: ctx, out } = audio();
@@ -102,6 +111,22 @@ function play(from: number, after?: Afterwards): () => void {
       source.buffer = buffer;
       start(source, at, buffer.duration, into);
     };
+    const echo = ctx.createConvolver(), wet = level(10 ** (STEP.room / 20));
+    echo.normalize = false;
+    if (buffers.room) echo.buffer = evenEcho(buffers.room);
+    echo.connect(wet);
+    /** M-116: a foot comes down. */
+    const step = (kind: keyof typeof STEPS, at: number, db: number) => {
+      const takes = STEPS[kind], [offset, seconds] = takes[draw(kind, takes.length)];
+      if (!buffers.steps || at < from) return;
+      const source = ctx.createBufferSource(), gain = level(10 ** ((db + 20 + (Math.random() - .5) * 2.4) / 20));
+      source.buffer = buffers.steps;
+      source.playbackRate.value = .96 + Math.random() * .08;
+      source.connect(gain).connect(echo);
+      source.start(zero + at, offset, seconds);
+      sources.push(source);
+    };
+    for (const { who, at } of doorfalls(cast)) step(SHOES[who], at, STEP.door);
     for (const [name, at, volume] of EFFECTS) if (at >= from) record(name, at, level(volume));
     const songs = [['song', SONG], ['credits', after ? LEAVING_SONG : CREDITS_SONG]] as [Name, typeof SONG][];
     if (after) {
@@ -114,13 +139,21 @@ function play(from: number, after?: Afterwards): () => void {
       for (const [t, v] of curve) if (t > from) gain.gain.linearRampToValueAtTime(v, zero + t);
       record(name, curve[0][0], gain);
     }
-    function wakeUp({ cast, spared }: Afterwards) {
+    function wakeUp({ spared }: Afterwards) {
       const wake = CREDITS_AT + AFTER.wake, hit = wake + WAKE.hit.start;
       const effect = (name: Name, at: number, volume: number) => { if (at >= from) record(name, at, level(volume)); };
-      for (const exit of exits(cast)) footfalls(exit).forEach((t, i) => effect(i % 2 ? 'step2' : 'step1', CREDITS_AT + t, .16));
+      for (const exit of exits(cast)) for (const t of footfalls(exit)) step(SHOES[exit.who], CREDITS_AT + t, STEP.credits);
       effect('clothesDrop', wake + 1, .25);
       effect('clothesDrop', wake + 9.9, .35);
-      for (const t of WAKE.steps) if (wake + t < hit - SILENCE) effect('step1', wake + t, .5);
+      for (const t of WAKE.steps) if (!spared || t < WAKE.hit.start - .1) step('sneakerWood', wake + t, STEP.adita);
+      const bed = level(0), up = Math.max(from, wake), end = CREDITS_AT + AFTER.black;
+      if (up < end) {
+        bed.gain.setValueAtTime(0, zero + up);
+        bed.gain.linearRampToValueAtTime(BED.level, zero + Math.min(up + BED.in, end));
+        bed.gain.setValueAtTime(BED.level, zero + end);
+        bed.gain.linearRampToValueAtTime(0, zero + end + BED.out);
+        record('bed', wake, bed);
+      }
       const say = (id: Line, at: number, into: AudioNode) => {
         const source = ctx.createBufferSource();
         source.buffer = lines[id]!;
@@ -134,10 +167,10 @@ function play(from: number, after?: Afterwards): () => void {
         gain.connect(out);
         say(id as Line, wake + at, gain);
       }
-      if (spared || hit < from) return;
-      // Straight to the speakers, past the master and the silence: the loudest sound of the scene. Never level it.
-      silence(zero + hit - SILENCE - .02, zero + hit + WAKE.hit.seconds);
-      say('hit', hit, ctx.destination);
+      if (spared || hit < from || isOnlyMusic()) return;
+      // Straight to the speakers, past the master and the silence, which comes with it and not before: the loudest sound of the scene. Never level it.
+      silence(zero + hit, zero + hit + WAKE.hit.seconds);
+      say('hit', hit, audio().exit);
     }
     // The horror's low hum, the four sad notes, and the chord as they find Adiță.
     const tone = (frequency: number, at: number, seconds: number, peak: number) => {

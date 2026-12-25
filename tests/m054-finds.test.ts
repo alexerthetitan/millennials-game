@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Items } from '../server/items.ts';
-import { Lock, Rainbow } from '../server/puzzles.ts';
+import { Lamp, Lock } from '../server/puzzles.ts';
 import { Room } from '../server/room.ts';
 import type { ThermalRound } from '../server/thermal.ts';
 import { cues } from '../shared/cues.ts';
@@ -76,7 +76,7 @@ test('each floor has its two finds in two cupboards, and none lies in the flat a
   assert.ok(!start().inside.items.things.some((x) => (FINDS as readonly string[]).includes(x.kind)));
   for (const floor of [1, 2, 3]) {
     const things = start(floor).inside.items.things;
-    assert.deepEqual(things.map((x) => x.kind).sort(), [FLOORS[floor - 1].item, ...FLOORS[floor - 1].finds].sort());
+    assert.deepEqual(things.map((x) => x.kind).sort(), [FLOORS[floor - 1].item ?? [], ...FLOORS[floor - 1].finds].flat().sort());
     assert.ok(things.every((x) => x.kind === FLOORS[floor - 1].item || x.in), 'in a cupboard');
   }
 });
@@ -277,7 +277,7 @@ test('the chain on the floors: not on a door that has its own lock, not on 23, n
   assert.equal(canChain('kitchen', scene), true);
   assert.equal(canChain('kitchen', { ...scene, stairs: { ...s.stairs!, floor: TOP } }), false);
   assert.equal(canChain('kitchen', { ...scene, stairs: { ...s.stairs!, floor: HOME } }), true);
-  assert.ok(t.inside.climb!.puzzle instanceof Rainbow);
+  assert.ok(t.inside.climb!.puzzle instanceof Lamp);
 });
 
 test('the chain never keeps a player: 3 s of USE from inside, a tap from outside', () => {

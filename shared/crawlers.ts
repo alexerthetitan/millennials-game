@@ -6,7 +6,7 @@ import { prop } from './redroom.ts';
 
 /** The picture is laid out `far` metres before the eye and drawn `near` times as far and as large, before anything of the flat. */
 const FAR = .2, NEARER = .4;
-const LOOK = { roach: { size: 2, speed: .2 }, rat: { size: 1.2 } } as const;
+const LOOK = { roach: { size: 2, speed: .2 }, rat: { size: 1.75 } } as const;
 export const MOST = 3;
 /** Seconds: the rat comes, stays, is gone. */
 export const PEEK = { come: .7, stay: 2.6, go: .3 } as const;
@@ -103,8 +103,8 @@ export function createCrawlers(real: Real) {
         const [x, y] = bend(path, k), [ax, ay] = bend(path, k + .01), sway = Math.sin(k * 19 + i * 2) * .16;
         ahead.set(ax - x, ay - y, 0).normalize();
         ahead.applyAxisAngle(up.set(0, 0, 1), sway);
-        // Its feet are on the player's face: what they see is its belly.
-        up.set(0, 0, -1);
+        // Its back to the eye, tipped a little: that is what one knows it by.
+        up.set(Math.sin(k * 7 + i) * .25, .3, 1).normalize();
         at.set(x * high, y * high, -FAR);
         pose({ moving, gone: k * long / LOOK.roach.size, time: t + i });
         put(mesh, LOOK.roach.size);
@@ -121,7 +121,7 @@ export function createCrawlers(real: Real) {
         ahead.set(-side * (.85 - .3 * look), .16 + nod, .28 + .5 * look + Math.sin(t * 1.7) * .1).normalize();
         up.set(side * .12, 1, .1);
         // Where its nose is.
-        at.set(side * (wide * 1.02 + .06 - out * (.06 + wide * .42)), -high * (.62 + .5 * (1 - out)), -FAR * 1.05).addScaledVector(ahead, -.112 * LOOK.rat.size);
+        at.set(side * (wide * 1.02 + .06 - out * (.06 + wide * .4)), -high * (.66 + .16 * look + .5 * (1 - out)), -FAR * 1.05).addScaledVector(ahead, -.112 * LOOK.rat.size);
         at.y -= .031 * LOOK.rat.size;
         rat.pose({ moving: false, gone: 0, time: t });
         put(rat.mesh, LOOK.rat.size);

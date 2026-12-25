@@ -103,7 +103,7 @@ export const controls = {
   redInside: (name: string) => `Camera roșie · ${name}`,
   // M-027: furniture, items, builds.
   openUp: 'OPEN', shut: 'CLOSE', pick: 'TAKE', place: 'PLACE', throwIt: 'DROP', give: 'GIVE', wear: 'WEAR',
-  tvOn: 'TURN ON', fuseIn: 'PLACE',
+  fuseIn: 'PLACE',
   openPiece: 'Deschide', shutPiece: 'Închide', pickItem: (name: string) => 'Ia ' + name,
   placePart: (name: string) => 'Pune ' + name + ' aici', throwItem: (name: string) => 'Aruncă ' + name + ' pe jos',
   giveTea: 'Dă-i ceaiul lui Sebi', askItem: (item: string) => 'Încearcă ' + item + ' aici',
@@ -137,7 +137,7 @@ export const caught = {
   ping: 'Arată un indiciu',
   pingIdle: 'Indiciu: în camera roșie',
   /** M-051: one help per floor of the climb. */
-  helps: { rainbow: 'Arată-le culorile o clipă', adverts: 'Bate pe scară: Sebi întârzie', lock: 'Sperie gândacii', odd: 'Luminează o anomalie' } as Partial<Record<string, string>>, helped: 'Ai ajutat la etajul ăsta',
+  helps: { lamp: 'Fă lampa să pâlpâie', adverts: 'Bate pe scară: Sebi întârzie', lock: 'Sperie gândacii', odd: 'Luminează o anomalie' } as Partial<Record<string, string>>, helped: 'Ai ajutat la etajul ăsta',
   wait: (label: string, s: number) => label + ' · ' + s + ' s',
   previous: 'Camera anterioară',
   next: 'Camera următoare',
@@ -151,8 +151,6 @@ export const lockup = {
 };
 
 /** The red door (act 3): the objective line on the phone and the TV, and the ice counter. */
-/** M-051, floor 1: what the unicorn calls. */
-export const rainbow = { colours: { red: 'ROȘU', yellow: 'GALBEN', green: 'VERDE', blue: 'ALBASTRU', purple: 'MOV' } };
 export const redDoor = {
   room: '???',
   ice: (found: number, need: number) => 'Gheață ' + found + '/' + need,
@@ -176,7 +174,7 @@ export const stairwell = {
   /** M-051: Sebi has the thermostat; every floor asks for the same. */
   goal: 'Găsiți termostatul',
   /** M-051: as the first of them walks in. They tease; no text in the game gives a floor's trick away. */
-  hello: { unicorn: 'Atenție la culori!', bunica: 'Lidl: oferte ucigaș de atractive!', gore: 'Auziți cum foșnesc pereții?', top: 'Găsește anomaliile!' },
+  hello: { unicorn: 'Umblă la lampă.', bunica: 'Lidl: oferte ucigaș de atractive!', gore: 'Auziți cum foșnesc pereții?', top: 'Găsește anomaliile!' },
   taken: 'Sebi a luat termostatul!',
   climb: 'Urcați pe scară',
   back: 'Nu e aici · înapoi pe scară',
@@ -188,7 +186,7 @@ export const stairwell = {
   notYet: (n: number) => 'Sus e încuiat · terminați întâi etajul\u00a0' + n, waitAll: (here: number, all: number) => 'Așteptați-i pe toți · ' + here + '/' + all,
   withoutIt: 'Luați întâi termostatul',
   /** Sebi's notes in the three hiding places, and what the screens say after them. */
-  notes: { unicorn: 'Rece.', bunica: 'Tot rece.', gore: 'Căldicel. Nu vă bucurați.' }, noteBy: 'Sebi', notHere: 'Nu e aici', goOn: 'căutați mai sus',
+  notes: { unicorn: 'Rece.', bunica: 'Tot rece.', gore: 'Căldicel. Nu vă bucurați.' }, noteBy: 'Sebi', /** M-118: the head of the papers in the Proprietara's cabinet. */ contract: 'CONTRACT DE ÎNCHIRIERE', notHere: 'Nu e aici', goOn: 'căutați mai sus',
   /** Floor 23: a find (never how many are left), the thermostat before the last find. */
   foundOdd: (name: string) => name + ' a găsit o anomalie',
   more: (n: number) => n <= 3 ? 'Mai aveți câteva...' : n <= 5 ? 'Încă puțin...' : n === 6 ? 'Încă una și scăpați!' : '',
@@ -203,11 +201,13 @@ export const stairwell = {
   goUp: 'Urcă pe scară', goDown: 'Coboară pe scară', notHome: 'Asta nu e la locul ei', search: 'Ține apăsat: caută în dulap', frontDoor: 'Ușa de la intrare',
   quiet: 'Papuci în picioare: nu te aude 30 s',
   locked: 'Încuiat',
-  mistakes: { rainbow: 'Pe lângă!', adverts: 'Proprietara: Cine-i acolo?', lock: 'Cod greșit!' },
+  /** M-109, floor 1. */
+  noHandle: 'Ușa n-are clanță', lamp: 'Schimbă culoarea lămpii', takeHandle: 'Ia clanța', fitHandle: 'Ține apăsat ca să pui clanța',
+  mistakes: { adverts: 'Proprietara: Cine-i acolo?', lock: 'Cod greșit!' },
   /** The padlock's keypad. The dots under its places are the dots by the digits on the walls: nothing says so. */
   keypad: { title: 'Codul lacătului', wrong: 'Greșit', back: 'Șterge', close: 'Închide', digit: (n: number) => 'Cifra ' + n, open: 'Formează codul lacătului' },
   hurry: 'Sebi vine mai repede',
-  slippers: 'Pune papucii', granny: 'Pornește televizorul Proprietarei', boiler: 'Pornește boilerul: +1 °C',
+  slippers: 'Pune papucii', boiler: 'Pornește boilerul: +1 °C',
 };
 /** Laptop and PC players (M-023): key hints instead of the joystick and the USE button, and the Esc menu. */
 export const desktop = {
@@ -224,9 +224,10 @@ export const desktop = {
 };
 /** M-046: the TV pauses the round (Esc or "Niveluri"); the phones show the title. */
 export const pause = { title: 'Pauză', go: 'Continuă', end: 'Termină runda' };
-/** M-030 step 4: the menu (phone "?" top left, Esc on a laptop, the lobby too): how to play, controls, leave. */
+/** M-030 step 4: the menu (phone: the burger top left; Esc on a laptop; the lobby too): how to play, controls, leave. */
 export const help = {
-  open: 'Meniu și ajutor', button: '?', close: 'Închide',
+  open: 'Meniu și ajutor', close: 'Închide',
+  sound: { on: 'Sunet pornit', off: 'Sunet oprit' },
   tabs: { how: 'Cum se joacă', controls: 'Comenzi', pages: 'Caietul lui Sebi', leave: 'Ieși din cameră' },
   how: [
     ['Scopul', 'Încălziți apartamentul la 23 °C înainte să se termine timpul.'],
@@ -240,11 +241,12 @@ export const help = {
     ['Joystick (stânga jos)', 'mergi; trecut de cerc alergi, iar Sebi te aude'],
     ['Restul ecranului', 'trage cu degetul ca să te uiți în jur'],
     ['USE', 'atinge: ușă, lumină, obiect · ține apăsat: calorifer, bandă, ușa roșie din interior'],
+    ['Meniul (stânga sus)', 'ajutorul de aici și sunetul pornit sau oprit'],
     ['Geanta (jos)', 'atinge un loc ca să alegi obiectul; „DROP” sau o apăsare lungă îl lasă jos'],
   ] as [string, string][],
   laptop: [
     ['WASD · Shift', 'mergi · alergi'], ['Mouse', 'te uiți în jur'],
-    ['E', 'USE (apăsat scurt sau ținut, ca pe telefon)'], ['1–5 · G', 'alegi un obiect din geantă · îl lași jos'],
+    ['M', 'oprești sau pornești sunetul'], ['E', 'USE (apăsat scurt sau ținut, ca pe telefon)'], ['1–5 · G', 'alegi un obiect din geantă · îl lași jos'],
     ['Space', 'îți ții respirația sub pat'], ['Esc', 'meniul acesta'],
   ] as [string, string][],
   laptopTitle: 'Pe laptop', phoneTitle: 'Pe telefon',
@@ -524,6 +526,11 @@ export const playerVoice: Record<string, string> = {
   'D18a-R': 'Nu mișca.',
   'D18b-A': 'Nu mișc. Tremur, coaie.',
 };
+/** M-118: as much of a line as is heard when he breaks it off (BROKEN in shared/voice-lines.ts). */
+export const voiceCut: Record<string, string> = {
+  D1: 'Unu, doi... gazul, curentul...', D4: 'Dacă scot frigiderul din priză noaptea...', D5: 'Paisprezece grade. Perfect...',
+  D6: 'Un bec. Un singur bec...', L04: 'Hai că deschid puțin geamul, să se aerisească...', L06: 'Lasă mă, că vă organizez eu totul. Voi doar îmi dați banii la sfârșit...',
+};
 /** Sebi's voice lines as subtitles, by the id in the voice manifest (Art/Audio/Sebi/manifest.json). */
 export const voice: Record<string, string> = {
   L01: 'Băi! Cine a dat drumul la căldură?! Puneți-vă un pulover... nu suntem la Hidroelectrica!',
@@ -656,7 +663,7 @@ export const itemNames: Record<string, string> = {
   lanterna: 'lanterna frontală', ceai: 'ceaiul', scandura: 'scândura', cuie: 'cuiele', ciocan: 'ciocanul',
   cheie: 'cheia de calorifer', galeata: 'găleata', carpa: 'cârpa', banda: 'banda adezivă', moneda: 'moneda', guma: 'guma',
   ciorapi: 'ciorapii', ulei: 'uleiul', foarfeca: 'foarfeca',
-  papuci: 'papucii de casă', bunica: 'telecomanda Proprietarei', boiler: 'cheia de la boiler',
+  papuci: 'papucii de casă', boiler: 'cheia de la boiler',
   sclipici: 'sclipiciul', tort: 'tortul cu unicorn', dulceata: 'dulceața Proprietarei', facalet: 'făcălețul Proprietarei', spray: 'sprayul de gândaci', lant: 'lanțul de bicicletă',
 };
 
@@ -712,6 +719,7 @@ export const itemHints = {
   /** The barricade closed on him; the plank is on another door. */
   shutIn: 'L-am închis! Fuga la calorifere!',
   otherDoor: 'Scândura e la altă ușă.',
+  doorway: 'Stă cineva în ușă.',
   /** Nothing to do with it here. */
   notHere: {
     scandura: 'Asta ar ține o ușă închisă.', cuie: 'Aici n-am ce prinde.', ciocan: 'Aici n-am ce bate.',
@@ -720,7 +728,7 @@ export const itemHints = {
     ciorapi: 'Dacă i-ar călca Sebi, la geam...', ulei: 'Pe jos ar fi periculos. Perfect.',
     siguranta: 'Undeva e un tablou electric.', ceai: 'E pentru Sebi. Trebuie dat din mână în mână.',
     lanterna: 'Luminează singură, din geantă.', foarfeca: 'Bună la bandă. A lui, nu a noastră.',
-    bunica: 'Merge deja serialul.', boiler: 'E deja 23. Nu forțăm.',
+    boiler: 'E deja 23. Nu forțăm.',
     // The finds of the floors.
     sclipici: 'De aruncat unde calcă Sebi.', tort: 'Cui îi place dulcele în casa asta?', dulceata: 'Un borcan spart se aude departe.',
     facalet: 'Proprietara știe cum se folosește. Când te ține cineva de ureche...', spray: 'Pentru gândaci. Sau pentru cine mai bate la cap.', lant: 'Pe o ușă ar sta perfect.',
@@ -728,7 +736,7 @@ export const itemHints = {
   busy: 'Acum n-are chef de ceai.',
   /** On the stairs and the other floors: the floors' own items, and everything else from the flat. */
   onFloor: {
-    papuci: 'Îi păstrez pentru acasă. Acolo mă aude Sebi.', bunica: 'Televizorul ei e ocupat. Al nostru, de acasă, nu.', boiler: 'Boilerul nostru e jos, la parter.',
+    papuci: 'Îi păstrez pentru acasă. Acolo mă aude Sebi.', boiler: 'Boilerul nostru e jos, la parter.',
   } as Partial<Record<string, string>>,
   away: 'Asta e bună acasă, nu aici.',
   /** M-090: said as it is picked up: in one line, what it is for. */
@@ -740,7 +748,7 @@ export const itemHints = {
     cheie: 'Pentru un calorifer: poate încălzi dublu.', galeata: 'Strânge apa care curge dintr-un calorifer.', carpa: 'Șterge apa care curge dintr-un calorifer.',
     moneda: 'Înțepenește butonul termostatului, să nu-l mai oprească Sebi.', guma: 'Lipește ceva mic pe butonul termostatului.', banda: 'Lipită peste butonul termostatului, îl ține apăsat.',
     ciorapi: 'Pentru o capcană la geam: Sebi alunecă.', ulei: 'Pentru o capcană la geam: podeaua alunecă.', foarfeca: 'Din geantă: dezlipești mai repede banda de pe termostat.',
-    papuci: 'Acasă, pune-i în picioare: Sebi nu te mai aude 30 s.', bunica: 'Acasă, pornește un televizor vechi: îl atrage pe Sebi.', boiler: 'Acasă, pornește boilerul: +1 °C.',
+    papuci: 'Acasă, pune-i în picioare: Sebi nu te mai aude 30 s.', boiler: 'Acasă, pornește boilerul: +1 °C.',
     sclipici: 'Aruncă-l unde calcă Sebi: îl oprește din drum.', tort: 'Pune-l jos: Sebi se oprește la el.', dulceata: 'Aruncă borcanul: Sebi aude și se duce acolo.',
     facalet: 'Când te ține Sebi de ureche, lovește-l și scapi.', spray: 'Dă cu el în Sebi: tușește și stă pe loc.', lant: 'Pe o ușă: Sebi nu mai trece.',
   } as Partial<Record<string, string>>,
@@ -915,7 +923,7 @@ export const loading = {
    *  `calm`: the lines with the switch against flickering light on.
    *  The how-to pages, the same on the TV and the phones; their drawings are in shared/howto-art.ts, in this order.
    *  `numbered`: the controls, numbered as in the drawing. Not the first-round hints' words: those come later, in the
-   *  flat. The longer version is in the "?" menu (help). */
+   *  flat. The longer version is in the burger menu (help). */
   pages: [
     { title: 'Scopul: 23 °C', lines: ['Încălziți apartamentul lui Sebi la 23 °C.', 'Țineți căldura acolo 15 secunde.', 'Aveți {minutes} și până la trei stele.'] },
     { title: 'Caloriferele', lines: ['Ține apăsat USE 2,5 s ca să deschizi robinetul.', 'Mai multe deschise, căldură mai repede.', 'Termostatul trebuie să fie pornit.'] },

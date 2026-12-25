@@ -30,6 +30,9 @@ export const HORROR_SECONDS: Record<string, number> = {
   N22: 3.98, N23: 5.26, N24: 5.1,
 };
 
+/** M-118: the jokes that break off in act 2, and after how many seconds: in the pause the recording has there. */
+export const BROKEN: Record<string, number> = { D1: 4.15, D4: 2.7, D5: 2.15, D6: 2.4, L04: 3.25, L06: 4.7 };
+
 /** Whether line `id`, said in the horror act (`horror`), is heard in its possessed take. L24 (the win) has none: it is
  *  comedy again; nor do S1 to S3, O1 and O2, which are only said below 16 °C. */
 export const isPossessed = (id: string, horror: boolean) => horror && id in HORROR_SECONDS;

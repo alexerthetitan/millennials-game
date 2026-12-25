@@ -7,11 +7,11 @@ import type { LiftView } from '../adita/story.ts';
 import { FRONT_OPEN, LANE, onStairs, WELL, type Point, type RoomId } from './apartment.ts';
 
 /** `finds`: M-054, what lies in two of the floor's other cupboards. */
-export interface Floor { id: 'unicorn' | 'bunica' | 'gore'; item: ItemKind; spawns: readonly string[]; finds: readonly [ItemKind, ItemKind] }
+export interface Floor { id: 'unicorn' | 'bunica' | 'gore'; /** M-118: floor 2 has none (Xer took the remote out). */ item?: ItemKind; spawns: readonly string[]; finds: readonly [ItemKind, ItemKind] }
 /** Floors 1–3. `spawns`: the one place its item is in: this floor's hiding place (M-051, hideouts.ts). */
 export const FLOORS: readonly Floor[] = [
   { id: 'unicorn', item: 'papuci', spawns: ['bathToilet'], finds: ['sclipici', 'tort'] },
-  { id: 'bunica', item: 'bunica', spawns: ['livingTvUnit'], finds: ['dulceata', 'facalet'] },
+  { id: 'bunica', spawns: ['livingTvUnit'], finds: ['dulceata', 'facalet'] },
   { id: 'gore', item: 'boiler', spawns: ['shoeCabinet2'], finds: ['spray', 'lant'] },
 ];
 /** M-049, floor 2: Bunica's armchair in the living room, her old TV on its stand, the place she slams the door from. She
@@ -26,8 +26,11 @@ export const GRANNY = {
   stand: { x: CHAIR.x + look.x / far * REACH, z: CHAIR.z + look.z / far * REACH },
   /** Turned between her and the door: the picture is seen on the way in too. `y`: the top of its stand. */
   set: { id: 'bunica:tv', ...SET, yaw: Math.atan2(.5, .86), y: .5, box: { x: 8.82, z: 1.82, w: .76, d: .66 } },
-  /** In front of the living room's door, facing it: her left hand reaches the leaf by its handle. */
+  /** In front of the living room's door, facing it. */
   post: { x: 8, z: 3.98, yaw: 0 },
+  /** M-106: where she has whoever she throws; where she stands while the leaf swings (into the room); then at its glass: neither her
+   *  palm nor her head goes through the shut door. */
+  door: { throw: { x: 7.97, z: 4.05 }, push: { x: 7.99, z: 4.12 }, clear: { x: 8.12, z: 3.62 }, glass: { x: 7.93, z: 3.89 }, land: { x: 7.95, z: 6.35 } },
 } as const;
 /** M-050: the plush sofa on the landing of floor 23, against its south wall, facing north. M-052's Adiță sleeps on it. */
 export const SOFA = { id: 'landing:sofa', x: 8.378, z: 12.838, box: { x: 7.273, z: 12.42, w: 2.21, d: .84 } } as const;
@@ -43,7 +46,7 @@ export const DIGIT_ROOMS = ['living', 'kitchen', 'bath', 'sebi'] as const satisf
 /** M-051, floor 2: the cabinet by Bunica's TV. It takes a while to go through (SEARCH.holdTicks). */
 export const SEARCHED = 'livingTvUnit';
 /** M-046: where each floor's puzzle is: a ghost's camera opens there. */
-export const PUZZLE_ROOM = { rainbow: 'hall', adverts: 'living', lock: 'hall' } as const satisfies Record<string, RoomId>;
+export const PUZZLE_ROOM = { lamp: 'hall', adverts: 'living', lock: 'hall' } as const satisfies Record<string, RoomId>;
 /** M-102: the walk between two floors. `way`: up, or down from floor 23. `turned`: the first of them is past the half-landing: `floor` is the
  *  one they walk to. `under`: who is still on the near side of it. `fetched`: who stayed behind, and the tick at which their screen goes dark. */
 export interface WalkView { way: 'up' | 'down'; since: number; turned?: true; under: Character[]; fetched?: Partial<Record<Character, number>>;

@@ -80,8 +80,8 @@
 .monitor.horror #feeds { filter: grayscale(.82) brightness(1.9) contrast(1.12) }
 /* M-033, ?blood=red (redblood.ts): the same picture, and what is red stays red. */
 .monitor.horror.redblood #feeds { filter: url(#redblood) }
-/* The rainbow floor (M-051) is a game of colours: while it runs, the cameras see them. */
-.monitor.horror.rainbow #feeds { filter: grayscale(.12) brightness(1.9) contrast(1.12) }
+/* The lamp (M-109) speaks in colours: until the bathroom is open, the cameras see them. */
+.monitor.horror.lamplight #feeds { filter: grayscale(.12) brightness(1.9) contrast(1.12) }
 
 /* M-028: the vote over the middle tile of the camera wall (the HUD's place). */
 .monitor .tv-poll { position: absolute; z-index: 2; left: 33.4%; top: 33.4%; width: 33.2%; height: 33.2%; box-sizing: border-box;
@@ -181,8 +181,6 @@
   text-align: center; text-wrap: balance; pointer-events: none; background: rgb(30 9 13 / .86); border: 2px solid rgb(214 72 72 / .5); color: #f0e6d4; font-family: var(--font) }
 .monitor .announce[hidden] { display: none }
 .monitor .announce strong { display: flex; align-items: center; gap: .3em; font-size: 5.6vw; line-height: 1.1; font-weight: 900 }
-.monitor .announce.coloured strong { color: var(--say); font-size: 9vw }
-.monitor .announce svg { width: 1em; height: 1em; fill: currentColor; flex-shrink: 0 }
 .monitor .announce span { font-size: 2.6vw; font-weight: 800 }
 
 /* M-009 step 0: the flashing-light warning over the TV's menus, and the lobby's switch against full-screen static. */

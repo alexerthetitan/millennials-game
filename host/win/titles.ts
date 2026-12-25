@@ -13,7 +13,7 @@ export const SUBTITLES: readonly (readonly [number, number, string])[] = [[8.6, 
 /** M-045: Adiță's, while he is awake. */
 const line = (id: keyof typeof his, { start, end }: { start: number; end: number }) => [CREDITS_AT + AFTER.wake + start, CREDITS_AT + AFTER.wake + end, his[id]] as const;
 export const HIS_SUBTITLES: typeof SUBTITLES = [line('what', WAKE.voice.P01), line('where', WAKE.voice.P02), line('done', WAKE.voice.P03),
-  line('looking', WAKE.voice.P04), line('laugh', { start: 20.6, end: 22.7 })];
+  line('looking', WAKE.voice.P04), line('laugh', { start: 18.93, end: 21.03 })];
 /** Seconds after CREDITS_AT: the title fades, the panel slides in, the text scrolls from ... to. */
 export const CREDITS = { fade: [1.6, 2], slide: [2, 2.8], scroll: [3.2, 24.2] } as const;
 /** M-045: how much smaller the credits are in the narrow panel (style.css has the same number). */

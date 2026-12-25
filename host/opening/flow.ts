@@ -2,6 +2,7 @@
 // once everybody is READY it plays, and then the same wall is the round's. Without a scene: the video, when all four play (it shows
 // all four), or nothing. Whatever happens the server hears that it is over, and the round starts.
 import type { Character } from '../../shared/constants.ts';
+import { openingPlan } from '../../shared/opening.ts';
 import type { Connection } from '../../shared/connection.ts';
 import type { Snapshot } from '../../shared/protocol.ts';
 import type { startMonitor } from '../monitor.ts';
@@ -54,8 +55,15 @@ export function openingFlow(app: HTMLElement, socket: Connection, open: (box: HT
   async function begin() {
     begun = true;
     const over = () => { if (begun) socket.emit('opening', 'over'); };
-    // This page came in the middle of it (a reload): nothing to show. A hidden one leaves it to the page that is seen.
-    if (!wall) { if (!document.hidden) over(); return; }
+    // M-114: nobody sees this page (an online game, played in another tab): no picture is drawn here, the players' pages show it.
+    if (document.hidden) {
+      // A moment for another TV page that is seen.
+      let timer = setTimeout(() => { socket.emit('opening', 'started'); timer = setTimeout(over, openingPlan(cast).seconds * 1000); }, 1000);
+      playing = { skip() {}, stop() { clearTimeout(timer); } };
+      return;
+    }
+    // This page came in the middle of it (a reload): nothing to show.
+    if (!wall) { over(); return; }
     // Until something plays the loading screen is still there, with its way back to the lobby.
     const instead = (t: number) => {
       if (!begun) return;

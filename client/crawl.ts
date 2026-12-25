@@ -1,34 +1,43 @@
-// M-105 (Xer): when a cockroach runs over this player's face, and when a rat looks round the corner of their eye. Floor 3 only, all of
-// it this screen's own (the pictures: shared/crawlers.ts): it hides nothing that matters for long, and nobody else sees it.
+// M-105 (Xer): the cockroaches over this player's own face, and the rat that looks round the corner of their eye. The game is a story
+// that is played once, so each comes once, at its own moment of floor 3 (nothing at random), and every player gets both:
+// - the cockroaches a digit was under run over whoever drove them off it, once the digit has burnt in; over whoever drove off none,
+//   when the padlock opens;
+// - the rat comes to everybody a little after the second digit is bare, or after the padlock if they were that quick.
+// All of it is this screen's own (the pictures: shared/crawlers.ts).
 import type { PerspectiveCamera } from 'three';
 import type { Crawlers } from '../shared/crawlers.ts';
+import { lights } from '../shared/level/digits.ts';
+import type { Intent, PuzzleView } from '../shared/protocol.ts';
 
-/** Seconds on floor 3, free to look about: to the first, then between two. `near`: how much faster among the cockroaches. `apart`: the
- *  least between the two kinds. `after`: a rat, so long after the torches are back from a wrong code. */
-export const CRAWL = { roach: { first: [7, 14], then: [22, 45] }, rat: { first: [25, 45], then: [55, 100] }, near: 1.8, apart: 7, after: 1.2 } as const;
-const between = ([a, b]: readonly [number, number], random: () => number) => a + (b - a) * random();
+/** Seconds. `burnt`: after the digit is bare; `open`: after the padlock is; `rat`: after the second digit. `apart`: between the two. `seen`: what is cut off sooner comes again. */
+export const CRAWL = { burnt: 1.7, open: 1.2, rat: 6, apart: 5, seen: 1.5 } as const;
 
-export interface CrawlNow { /** On floor 3, with scares on. */ here: boolean; /** Nothing else has this player or their screen. */ free: boolean; /** Cockroaches live in this room. */ near: boolean; /** The last wrong code: its tick, and for how many seconds the torches have been back (less than 0: not yet). */ slip?: { id: number; ago: number } }
-export function createCrawl(crawlers: () => Crawlers | undefined, sound: (name: 'faceRoach' | 'faceRat') => void, random = Math.random) {
-  let last = 0, roach = 0, rat = 0, rest = 0, was = false, answered: number | undefined;
+export interface CrawlNow { /** Floor 3's puzzle, while this player plays it with scares on. */ puzzle?: PuzzleView; eye: Pick<Intent, 'yaw'> & { x: number; z: number }; /** Nothing else has this player or their screen. */ free: boolean }
+export function createCrawl(crawlers: () => Crawlers | undefined, sound: (name: 'faceRoach' | 'faceRat') => void) {
+  /** When each is due: undefined: not yet known, Infinity: it was. */
+  let roach: number | undefined, rat: number | undefined, rest = 0, since = 0, last: 'roach' | 'rat' | undefined, bare: Set<string> | undefined;
   return {
-    frame(camera: PerspectiveCamera, now: number, { here, free, near, slip }: CrawlNow) {
-      const it = crawlers(), dt = Math.min(.25, Math.max(0, now - last));
-      last = now;
+    frame(camera: PerspectiveCamera, now: number, { puzzle, eye, free }: CrawlNow) {
+      const it = crawlers();
       if (!it) return;
-      if (here && !was) { roach = between(CRAWL.roach.first, random); rat = between(CRAWL.rat.first, random); rest = 0; answered = slip?.id; }
-      was = here;
-      if (!here || !free) { if (it.on) it.stop(); }
-      else if (!it.on) {
-        rest -= dt;
-        roach -= dt * (near ? CRAWL.near : 1);
-        rat -= dt;
-        if (slip && slip.id !== answered && slip.ago >= CRAWL.after) { answered = slip.id; if (slip.ago < 6) rat = rest = 0; }
-        if (rest <= 0 && rat <= 0) { it.rat(random() < .5 ? -1 : 1, now); rat = between(CRAWL.rat.then, random); rest = CRAWL.apart; sound('faceRat'); }
-        else if (rest <= 0 && roach <= 0) {
-          const dice = random();
-          it.roaches(dice < .55 ? 1 : dice < .85 ? 2 : 3, now, camera.aspect, random);
-          roach = between(CRAWL.roach.then, random); rest = CRAWL.apart; sound('faceRoach');
+      if (puzzle?.kind !== 'lock') { roach = rat = bare = undefined; it.stop(); }
+      else {
+        const read = puzzle.digits.filter((d) => d.digit !== undefined), first = !bare;
+        bare ??= new Set(puzzle.open ? ['open'] : read.map((d) => d.room));
+        // Back into a round where it is over already: not for them any more.
+        if (first && puzzle.open) roach = rat = Infinity;
+        for (const d of read) if (!bare.has(d.room)) { bare.add(d.room); if (lights(eye, d)) roach ??= now + CRAWL.burnt; }
+        if (puzzle.open && !bare.has('open')) { bare.add('open'); roach ??= now + CRAWL.open; rat ??= now + CRAWL.open + CRAWL.apart; }
+        if (bare.size > 1) rat ??= now + CRAWL.rat;
+        if (!free) {
+          // Cut off before they had seen it: again, later.
+          if (it.on && now - since < CRAWL.seen) { if (last === 'rat') rat = now; else roach = now; }
+          it.stop();
+        }
+        else if (it.on) rest = now + CRAWL.apart;
+        else if (now >= rest) {
+          if (roach !== undefined && now >= roach) { it.roaches(3, now, camera.aspect); roach = Infinity; since = now; last = 'roach'; sound('faceRoach'); }
+          else if (rat !== undefined && now >= rat) { it.rat(Math.random() < .5 ? -1 : 1, now); rat = Infinity; since = now; last = 'rat'; sound('faceRat'); }
         }
       }
       it.frame(camera, now);

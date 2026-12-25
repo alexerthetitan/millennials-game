@@ -49,9 +49,9 @@ test('the torch flares only for who is charged and has him in view, dies with a 
 test('inside, all that comes from the hall has a place and is dull; the shoulder on the door is their own', () => {
   const lockup = { shut: true, since: 5, force: 0 };
   const before = snap(99, { lockup }, { locked: 'in' });
-  const step = snap(100, { lockup, sebi: { ...before.sebi, x: 6.2, state: 'Watch' } }, { locked: 'in' });
-  const heard = cues(before, step, 'alex').find((c) => c.name === 'footstep')!;
-  assert.deepEqual([heard.spot!.x, heard.spot!.dull], [6.2, true]);
+  const shut = snap(100, { lockup, closed: [LOCKUP.room, 'kitchen'] }, { locked: 'in' });
+  const heard = cues(before, shut, 'alex').find((c) => c.name === 'doorClose')!;
+  assert.equal(heard.spot!.dull, true);
   const banged = cues(before, snap(100, { lockup: { ...lockup, bang: 100 } }, { locked: 'in' }), 'alex').find((c) => c.name === 'doorShove')!;
   assert.deepEqual([banged.volume, banged.spot], [1, undefined]);
   // In the hall: from the door, and clear.

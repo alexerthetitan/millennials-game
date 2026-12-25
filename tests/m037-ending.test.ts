@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { celebrate } from '../host/celebration.ts';
-import { afterFailure, createPace, CREDITS_AT, LIGHTS_AT, pickEnding, skipTo, WIN_SECONDS } from '../host/win/timeline.ts';
+import { afterFailure, createPace, CREDITS_AT, LIGHTS_AT, pickEnding, skipTo, WIN_SECONDS, WAKE_AT } from '../host/win/timeline.ts';
 import { prefetchVideo, videoReady } from '../host/win/video.ts';
 import type { Connection } from '../shared/connection.ts';
 import type { Snapshot } from '../shared/protocol.ts';
@@ -57,7 +57,7 @@ test('M-037: the scene first, then the video, then the drawn film', () => {
   assert.equal(afterFailure('scene', 5, true), 'video');
   assert.equal(afterFailure('scene', 5, false), 'drawn');
   assert.equal(afterFailure('video', 5, false), 'drawn');
-  assert.equal(afterFailure('video', CREDITS_AT + 1, false), undefined, 'the credits are not worth a second film');
+  assert.equal(afterFailure('video', CREDITS_AT + 1, false), undefined, 'the credits are not worth the drawn film');
   assert.equal(afterFailure('scene', CREDITS_AT + 1, true), 'video');
 });
 
@@ -68,7 +68,7 @@ test('M-037: a skip lands on the credits, the next one on the recap', () => {
   assert.ok(WIN_SECONDS - CREDITS_AT > 25 && WIN_SECONDS - CREDITS_AT < 28);
 });
 
-test('M-037: Enter in the video jumps to the credits, a second one ends it, a held key does nothing', async () => {
+test('M-037: Enter in the video jumps to the credits, the next ones to Adiță and out, a held key does nothing', async () => {
   const p = page();
   let ended = 0;
   celebrate(p.root, state, socket, () => ended++, { ending: 'video' });
@@ -78,6 +78,9 @@ test('M-037: Enter in the video jumps to the credits, a second one ends it, a he
   assert.equal(video.currentTime, 4);
   p.enter();
   assert.equal(video.currentTime, CREDITS_AT);
+  assert.equal(ended, 0);
+  p.enter();
+  assert.equal(video.currentTime, WAKE_AT, 'M-114: Adiță is in the video too');
   assert.equal(ended, 0);
   p.panel.fire('click');
   assert.equal(ended, 1);
