@@ -34,7 +34,7 @@ import { doorSide, route, sees } from '../server/navigation.ts';
 import { ACTS, CHARACTERS, HZ, ITEMS, KEY, LAMP, LOCKUP, PACE, REDROOM, ROUND, SNATCH, STAIRS } from '../shared/constants.ts';
 import { heaters, inRed, landmarks, mounts, onStairs, RED, roomAt, rooms, stairPoints, taps, windows, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { approach, blocked, canHide, distanceTo, doorsInReach, heaterInReach, hideSpots, mountStand, spotRoom, standSpot, targetsInView, throughWall, windowInReach } from '../shared/level/motion.ts';
-import { containers, frontPoint, itemTargets, type Container } from '../shared/level/items.ts';
+import { containers, frontPoint, itemTargets, type Container, type ItemKind } from '../shared/level/items.ts';
 import { LIFT, LIFT_SCENE } from '../shared/adita/story.ts';
 import { digitSpot, lights } from '../shared/level/digits.ts';
 import { handlePlace, lampFoot, lampSpot } from '../shared/level/lamp.ts';
@@ -82,6 +82,8 @@ const SKILL = { wrongClue: .2, searchTicks: +(process.env.SEARCH ?? 7) * HZ, rea
 interface Capture { who: number; n: number; at: number; out?: number; way: string; helped?: true; end?: 'free' | 'caught' | 'clock' | 'again' | 'round' }
 /** M-044: PAGES=0: nobody looks for the notebook's pages. */
 const SEEK = process.env.PAGES !== '0';
+/** M-110: THINGS=0: nobody uses the wrench and the oil. */
+const THINGS = process.env.THINGS !== '0';
 
 function seeded(seed: number) {
   let a = seed >>> 0;
@@ -142,7 +144,7 @@ function stand(key: string, at: Point, room: RoomId, ok: (from: Point) => boolea
   if (!found) stands.set(key, found = standAt({ x: at.x, z: at.z, w: 0, d: 0 }, room, (from) => roomAt(from) === room && ok(from)));
   return found;
 }
-const noItems = { open: [], things: [], builds: [], tv: { living: false } };
+const noItems = { open: [], things: [], tv: { living: false } };
 const openStand = (c: Container) => stand('open:' + c.id, frontPoint(c), c.room,
   (from) => itemTargets(from, face(from, frontPoint(c)), { items: noItems }).some((t) => t.kind === 'open' && t.id === c.id));
 const pickStand = (thing: Point) => stand(`pick:${thing.x.toFixed(2)},${thing.z.toFixed(2)}`, thing, roomAt(thing),
@@ -220,7 +222,9 @@ export function drive(room: Room, sockets: string[], index: number) {
     // whether the top floor sent them back, the last floor reached, and why a lost round was lost.
     pages: 0, slips: [0, 0, 0], /** M-119: her evening: adverts, looks, attacks at the end, throws. */ hers: { breaks: 0, glances: 0, ends: 0, grips: 0 }, floorAt: [] as number[], climbEnd: 0, slam: 0, all: 0, floor: -1, lost: '',
     // M-053: warnings and visits per floor, lectures that came of them.
-    warned: [0, 0, 0], visits: [0, 0, 0], caught: 0, sweep: undefined as string | undefined };
+    warned: [0, 0, 0], visits: [0, 0, 0], caught: 0, sweep: undefined as string | undefined,
+    /** M-110: since when the wrench is on; oil poured, and how often he slipped on it. */
+    wrench: 0, oil: 0, fell: 0, dazed: 0 };
   // M-032: what the team knows about the flight it is on (forgotten on every arrival).
   let visit = { since: -1, searched: new Set<string>(), visited: new Set<string>(), blindTo: new Map<string, boolean>(), at: 0, told: new Map<number, number>(), looked: new Set<RoomId>(), slipped: 0, wrong: false };
   let lastPoll = 0;
@@ -361,13 +365,11 @@ export function drive(room: Room, sockets: string[], index: number) {
       if (tick - visit.at > SKILL.reactTicks) room.use(bot.socket, { kind: 'lift', yaw: intent.yaw, id: 'lift' });
       return intent;
     }
-    const floor = floorOf(stairs.floor), item = floor?.item, puzzle = stairs.puzzle;
+    const floor = floorOf(stairs.floor), puzzle = stairs.puzzle;
     const fetcher = bots.map((_, k) => k).filter(able)[0];
-    // Done: the one who opened it takes what lies there, if there is room in the bag; nobody needs it.
-    const wanted = i === fetcher && (state.players[i].items?.length ?? 0) < ITEMS.slots && view.things.some((t) => t.kind === item && !t.thrown);
     // M-119: whoever opened the cabinet looks at what lies in it.
     if (puzzle?.kind === 'adverts' && stairs.done !== undefined && i === fetcher && roomAt(pose) === 'living' && (puzzle.granny.act !== 'chase' || state.tick - puzzle.granny.since < SKILL.startleTicks) && state.tick - stairs.done < SKILL.contractTicks) return intent;
-    if (floor && (stairs.done === undefined || wanted)) {
+    if (floor && stairs.done === undefined) {
       // They read the goal and tell each other what their phones say.
       if (tick - visit.at < (bots.filter((_, k) => able(k)).length > 1 ? SKILL.talkTicks : SKILL.readTicks)) return walk(bot, pose, stairPoints.arrive[i]);
       const hands = bots.map((_, k) => k).filter(able);
@@ -406,20 +408,9 @@ export function drive(room: Room, sockets: string[], index: number) {
         return intent;
       }
       // One goes in, the others wait on the landing: not the one whose phone guides, if there is a choice.
-      const goalRoom = containers.find((c) => c.id === floor.spawns[0])?.room ?? 'bath';
       if (puzzle?.kind === 'adverts') return evening(bot, i, puzzle, state, pose, hands, tick);
+      const goalRoom = 'bath';
       if (fetcher !== i) return step(bot, pose, stairPoints.arrive[i], state, tick);
-      // Seen: lying on the floor (the team watched it fall), or in an open piece of the room the bot is in.
-      const thing = view.things.find((t) => t.kind === item && (!t.in || view.open.includes(t.in) && roomAt(t) === roomAt(pose)));
-      if (thing) {
-        const at = pickStand(thing);
-        intent = step(bot, pose, at, state, tick);
-        if (far(pose, thing) <= ITEMS.pickReach && far(pose, at) < .35) {
-          intent.yaw = face(pose, thing);
-          room.use(bot.socket, { kind: 'pick', yaw: intent.yaw, id: String(thing.id) });
-        }
-        return intent;
-      }
       if (bot.piece && visit.searched.has(bot.piece)) bot.piece = undefined;
       if (!bot.piece) {
         const free = () => containers.filter((c) => c.room === goalRoom && !visit.searched.has(c.id));
@@ -526,6 +517,26 @@ export function drive(room: Room, sockets: string[], index: number) {
       if (!view.open.includes(piece.id)) { if (!watched) room.use(bot.socket, { kind: 'open', yaw: intent.yaw, id: piece.id }); }
       else if (--bot.look <= 0) rummaged.add(piece.id);
     }
+    return intent;
+  }
+
+  /** M-110: picks up a wrench or an oil in sight, and takes the wrench to a radiator. */
+  function fetch(bot: Bot, state: Snapshot, pose: Point & { yaw: number }, him: Point, bag: readonly ItemKind[]) {
+    const view = state.items!;
+    if (bag.includes('cheie') && !view.hot) {
+      const heater = heaters.filter((h) => h.room !== roomAt(him) && h.room !== RED.door).sort((a, b) => far(heaterStands.get(a.room)!, pose) - far(heaterStands.get(b.room)!, pose))[0];
+      const at = heaterStands.get(heater.room)!, intent = walk(bot, pose, at);
+      if (far(pose, at) < .35) {
+        intent.yaw = face(pose, nearest(heater.box, pose));
+        room.use(bot.socket, { kind: 'place', yaw: intent.yaw, id: 'wrench:' + heater.room, slot: bag.indexOf('cheie'), item: 'cheie' });
+      }
+      return intent;
+    }
+    if (bag.length >= ITEMS.slots) return undefined;
+    const thing = view.things.find((t) => (t.kind === 'cheie' || t.kind === 'ulei') && !t.thrown && roomAt(t) === roomAt(pose) && (!t.in || view.open.includes(t.in)));
+    if (!thing) return undefined;
+    const at = pickStand(thing), intent = walk(bot, pose, at);
+    if (far(pose, at) < .35) { intent.yaw = face(pose, thing); room.use(bot.socket, { kind: 'pick', yaw: intent.yaw, id: String(thing.id) }); }
     return intent;
   }
 
@@ -767,11 +778,12 @@ export function drive(room: Room, sockets: string[], index: number) {
 
       // ── In the flat ──
       const thermostatHere = !red || red.thermostat === 'hung' || red.thermostat === 'wall';
-      // M-032: the floors' items, at home: the boiler key at once, the slippers when he is after someone.
       if (!climbing) {
-        const kind = me.items?.find((k) => k === 'boiler' && state.temperature < ROUND.target
-          || k === 'papuci' && hunting);
-        if (kind) room.use(bot.socket, { kind: 'item', yaw: pose.yaw, id: kind, slot: me.items!.indexOf(kind) });
+        const kind = me.items?.find((k) =>
+          // M-110: the oil between him and them, as he comes.
+          k === 'ulei' && THINGS && hunting && roomAt(him) === roomAt(pose) && sebiNear > .9 && sebiNear < 2.6);
+        if (kind === 'ulei') { stats.oil++; intent = { ...pose, x: 0, z: 0, yaw: face(pose, him) }; }
+        if (kind) room.use(bot.socket, { kind: 'item', yaw: kind === 'ulei' ? face(pose, him) : pose.yaw, id: kind, slot: me.items!.indexOf(kind) });
       }
       // Flee: he is coming for the heat or for someone, and he is close.
       // In the hunt: he is in this room, or close and looking this way (the team watches him on the TV).
@@ -865,7 +877,10 @@ export function drive(room: Room, sockets: string[], index: number) {
       }
       // M-044: before the horror act one of them looks through the furniture while he is calm (alone: only when idle).
       const watched = roomAt(him) === roomAt(pose) || seen && sebiNear < 5;
-      const seek = SEEK && state.act < 3 && phase === 'calm' && !!state.items?.pages?.length;
+      const seek = SEEK && state.act < 3 && phase === 'calm' && (!!state.items?.pages?.length || THINGS && !state.items?.hot && !state.players.some((p) => p.items?.includes('cheie')));
+      // M-110: the wrench and the oil, once somebody sees them; the wrench goes on the nearest radiator he is not at.
+      const fetched = THINGS && !watched ? fetch(bot, state, pose, him, me.items ?? []) : undefined;
+      if (fetched) { intent = fetched; send(); return; }
       const looks = seek && bot.role === 'lurer' ? rummage(bot, state, pose, watched, him) : undefined;
       if (looks) { intent = looks; send(); return; }
       // Radiators: the nearest closed one nobody else is on, away from Sebi, never in his view.
@@ -931,6 +946,9 @@ export function drive(room: Room, sockets: string[], index: number) {
     });
     if (after.phase === 'playing') stats.ghosts = after.players.filter((p) => p.ghost).length;
     stats.end = tick;
+    if (after.items?.hot) stats.wrench ||= tick;
+    const dazed = after.items?.dazed;
+    if (dazed && dazed.tick !== stats.dazed) { stats.dazed = dazed.tick; if (dazed.by === 'oil') stats.fell++; }
     const now = after.sebi?.sweep, on = (after.stairs?.floor ?? 0) - 1;
     if (now !== stats.sweep && on >= 0 && on < 3) { if (now === 'warn') stats.warned[on]++; if (now === 'here' && stats.sweep === 'warn') stats.visits[on]++; }
     if (now && after.sebi!.lectures > before) stats.caught++;
@@ -1044,6 +1062,8 @@ console.log('Sebi on floors 1 2 3, warnings per round: ' + [0, 1, 2].map((f) => 
   + ' · visits ' + [0, 1, 2].map((f) => (climbs.reduce((a, r) => a + r.visits[f], 0) / Math.max(1, climbs.length)).toFixed(2)).join(' ')
   + ' · rounds with a warning on 0, 1, 2, 3 floors: ' + [0, 1, 2, 3].map((n) => climbs.filter((r) => r.warned.filter(Boolean).length === n).length).join(' ')
   + ' · caught in a visit: ' + results.reduce((a, r) => a + r.caught, 0));
+const hot = results.filter((r) => r.wrench);
+console.log('the wrench: in ' + hot.length + '/' + rounds + ' rounds, at minute ' + avg(hot.map((r) => r.wrench)) + ' · oil poured ' + results.reduce((a, r) => a + r.oil, 0) + ', slipped on ' + results.reduce((a, r) => a + r.fell, 0));
 console.log('notebook pages per round: ' + (results.reduce((a, r) => a + r.pages, 0) / rounds).toFixed(2) + ', both found in ' + results.filter((r) => r.pages === 2).length + '/' + rounds);
 // M-055: a player's first capture, second and later, by how it ended.
 const all = results.flatMap((r) => r.captures), kinds = ['free', 'caught', 'clock', 'again', 'round'] as const;

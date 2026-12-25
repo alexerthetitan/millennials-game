@@ -24,10 +24,9 @@ test('he follows the nearest player in his room, and the one he holds before all
   // Two at the same distance: he stays with the one he has.
   assert.equal(who(state([at('rada', 8.2, 2.6), at('klax', 9.2, 2.5)]), 'klax'), 'klax');
 });
-test('in the dark only close by, or by their torch; in act 3 exactly whom the server sees', () => {
+test('in the dark only close by; in act 3 exactly whom the server sees', () => {
   const far = [at('klax', 8.75, 1.2)];
   assert.equal(who(state(far, { dark: ['living'] })), undefined);
-  assert.equal(who(state([at('klax', 8.75, 1.2, { torch: true })], { dark: ['living'] })), 'klax');
   const behind = [at('klax', 8.75, 4.4)];
   assert.equal(who(state(behind)), 'klax');
   assert.equal(who(state(behind, { act: 3 })), undefined);
@@ -35,7 +34,7 @@ test('in the dark only close by, or by their torch; in act 3 exactly whom the se
   // Act 3, every room dark: the same answer as the server's own rule, for anywhere in the flat.
   let seen = 0;
   for (let i = 0; i < 4000; i++) {
-    const near = (n: number) => 1 + (i * n * .618034) % 1 * 11, player = at('klax', near(1), near(7.3), { torch: i % 2 > 0 });
+    const near = (n: number) => 1 + (i * n * .618034) % 1 * 11, player = at('klax', near(1), near(7.3));
     const sebi = { x: near(3.1), z: near(5.7), yaw: i % 63 / 10 }, closed = i % 3 ? ['living', 'kitchen'] : [];
     if (onStairs(sebi) !== onStairs(player)) continue;
     const sight = sees(sebi, player, closed, [], HUNT.sight); seen += +sight;

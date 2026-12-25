@@ -29,7 +29,7 @@ const TABLE = {
   chased: [{ mood: 'scared' }],
   /** Their own dance after a success. */
   dance: [{ mood: 'happy' }],
-  /** Before 16 °C, for everybody: a whole degree more, something built. */
+  /** Before 16 °C, for everybody: a whole degree more, the wrench on a radiator. */
   success: [{ mood: 'happy', seconds: 2 }],
   /** Before 16 °C he has caught somebody else. */
   friend: [{ mood: 'amused', seconds: 2 }],
@@ -46,8 +46,6 @@ export const WIN_MOODS = { dark: 'scared', party: 'happy' } as const satisfies R
 /** Metres. */
 const NEAR = 4, SLAM = 6;
 const CALM: Feeling = { mood: 'neutral' };
-/** Every part is in. (`done` comes later for most: when it has been used up.) */
-const whole = (b?: { n: number; total: number }) => !!b && b.n >= b.total;
 const ROWS = Object.keys(TABLE) as Reason[];
 type Moment = 'slap' | 'freed' | 'startled' | 'success' | 'friend';
 
@@ -76,8 +74,7 @@ export function createFeelings() {
     if (!was || was.phase !== 'playing' || tick === was.tick || tick - was.tick > HZ || was.stairs?.since !== state.stairs?.since || was.stairs?.floor !== state.stairs?.floor) return;
     const everybody = (what: Moment, but?: Character) => { for (const { character } of state.players) if (character !== but) mark(character, what, tick); };
     if (act < 3) {
-      const built = state.items?.builds.some((b) => whole(b) && !whole(was.items?.builds.find((o) => o.id === b.id)));
-      if (built || warmer) everybody('success');
+      if (state.items?.hot && !was.items?.hot || warmer) everybody('success');
       if (caught && caught.tick !== was.sebi?.slap?.tick) everybody('friend', caught.victim);
     } else if (was.act < 3) everybody('startled');
     const slammed = state.slam !== was.slam && doors.find((door) => door.id === state.slam)?.box;

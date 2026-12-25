@@ -1,8 +1,8 @@
 // M-083: what lies over the losing scene's picture, the same on both renderers: the colours of the night, the morning and the thing at the
-// door, the frost on the lens, Sebi's words, "Încă o rundă?", and black. All of it follows the scene's clock.
-import { losing, win } from '../../shared/strings.ro.ts';
+// door, the frost on the lens, Sebi's words, "Încearcă din nou", and black. All of it follows the scene's clock.
+import { losing } from '../../shared/strings.ro.ts';
 import { frost } from '../opening/look.ts';
-import { clamp, DIES, LOSS_SECONDS, MORNING_LINES, SHORT_FROM, SHOTS, SLAM, ss, TITLE, VISIT, VISIT_LINES, type Visit } from './timeline.ts';
+import { clamp, DIES, LOSS_SECONDS, MORNING_LINES, END_FROM, SHOTS, SLAM, ss, TITLE, VISIT, VISIT_LINES, type Visit } from './timeline.ts';
 
 const title = new URL('./title.webp', import.meta.url).href;
 /** The light dies: how bright each 24th of a second is. */
@@ -23,9 +23,9 @@ export function createLook(panel: HTMLElement, canvas: HTMLElement, { visit, spa
   const layer = document.createElement('div');
   layer.className = 'losing-look';
   layer.innerHTML = `<i class="glow"></i><i class="tint"></i><div class="ice"></div><i class="night"></i><i class="day"></i><i class="red"></i>
-    <p class="said"><b></b><span></span></p><p class="hint">${win.skip}</p><i class="black"></i><img class="again" src="${title}" alt="${losing.title}">`;
+    <p class="said"><b></b><span></span></p><i class="black"></i><img class="again" src="${title}" alt="${losing.title}">`;
   const $ = (name: string) => layer.querySelector<HTMLElement>(name)!;
-  const glow = $('.glow'), tint = $('.tint'), ice = $('.ice'), dark = $('.night'), day = $('.day'), red = $('.red'), said = $('.said'), who = $('.said b'), text = $('.said span'), hint = $('.hint'), black = $('.black'), again = $('.again');
+  const glow = $('.glow'), tint = $('.tint'), ice = $('.ice'), dark = $('.night'), day = $('.day'), red = $('.red'), said = $('.said'), who = $('.said b'), text = $('.said span'), black = $('.black'), again = $('.again');
   ice.append(frost(960, 540));
   panel.append(layer);
   const lines = words(visit, spared), written = new Map<HTMLElement, Map<string, string>>();
@@ -38,13 +38,13 @@ export function createLook(panel: HTMLElement, canvas: HTMLElement, { visit, spa
   return {
     at(t: number) {
       const night = t < SHOTS.morning, end = t >= SLAM;
-      const worse = spared ? 0 : ss(SHORT_FROM, SHORT_FROM + 1, t);
+      const worse = spared ? 0 : ss(END_FROM, END_FROM + 1, t);
       set(tint, 'background', night ? 'rgb(255 231 255)' : `rgb(${[[203, 200], [229, 165], [255, 200]].map(([a, b]) => Math.round(a + (b - a) * worse)).join(' ')})`);
       // The clock's red on the table, and the same red on the door that opens by itself (the bake knows neither).
       set(glow, 'background', night ? GLOW.clock : GLOW.door);
       set(glow, 'opacity', night ? '1' : spared || t >= SHOTS.door ? '0' : ss(VISIT.open - .1, VISIT.open + .15, t).toFixed(3));
       const flash = !calm && !spared && t >= VISIT.head + .11 && t < VISIT.head + .2 ? 1.35 : 1;
-      set(canvas, 'filter', `brightness(${((night ? GAIN.night : GAIN.morning + (GAIN.door - GAIN.morning) * ss(SHORT_FROM, SHORT_FROM + 1, t)) * flash).toFixed(3)}) contrast(1.14) saturate(1.05)`);
+      set(canvas, 'filter', `brightness(${((night ? GAIN.night : GAIN.morning + (GAIN.door - GAIN.morning) * ss(END_FROM, END_FROM + 1, t)) * flash).toFixed(3)}) contrast(1.14) saturate(1.05)`);
       set(dark, 'opacity', night ? '1' : '0');
       set(ice, 'opacity', night ? '0' : '1');
       set(day, 'opacity', night ? '0' : '1');
@@ -58,7 +58,6 @@ export function createLook(panel: HTMLElement, canvas: HTMLElement, { visit, spa
         said.classList.toggle('horror', !!word.horror);
         set(said, 'left', `${(word.at ?? .5) * 100}%`);
       }
-      set(hint, 'opacity', (1 - ss(3, 3.6, t)).toFixed(3));
       // Black: in at the start, as the light dies (no flicker with the switch against flashing lights), before the morning, and at the end.
       let light = 1;
       if (t < .3) light = t / .3;

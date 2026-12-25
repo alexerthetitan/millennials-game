@@ -4,7 +4,7 @@ import test from 'node:test';
 import type { Adverts } from '../server/granny.ts';
 import { Room } from '../server/room.ts';
 import type { ThermalRound } from '../server/thermal.ts';
-import { ACTS, AERIAL, FINALE, GRANNY_TIMES as T, HZ, KEY } from '../shared/constants.ts';
+import { ACTS, AERIAL, EVENING, GRANNY_TIMES as T, HZ, KEY } from '../shared/constants.ts';
 import { keyAt, laughing, possessed, torchLevel } from '../shared/granny/act.ts';
 import { asSeen, unseen } from '../shared/granny/attack.ts';
 import { createStory } from '../shared/granny/story.ts';
@@ -170,7 +170,7 @@ test('the end: the TV goes off, she leaves her chair in the dark, out of view, c
     if (who[1]) t.put('alex', AT_AERIAL, GRANNY.set);
     t.open(puller);
     const off = t.until(() => t.tv().tv === 'off', 10 * HZ);
-    assert.ok(Math.abs(off - FINALE.waitTicks) <= 2, String(off));
+    assert.ok(Math.abs(off - EVENING.waitTicks) <= 2, String(off));
     t.until(() => t.tv().granny.act === 'lurk', HZ);
     const g = t.tv().granny;
     assert.ok(!blocked(g, t.inside.closed) && roomAt(g) === 'living');
@@ -180,7 +180,7 @@ test('the end: the TV goes off, she leaves her chair in the dark, out of view, c
       assert.ok(Math.abs(Math.atan2(Math.sin(face(at, g) - at.yaw), Math.cos(face(at, g) - at.yaw))) > .8, 'not before their eyes');
     }
     const seconds = t.until(() => t.tv().granny.act === 'hold', 6 * HZ);
-    assert.ok(seconds >= FINALE.lurk[0] - 1);
+    assert.ok(seconds >= EVENING.lurk[0] - 1);
     t.until(() => t.tv().granny.act === 'sit' && t.tv().tv === 'show', 60 * HZ);
     assert.equal(t.mistakes(), 0);
     // Nothing more, whoever comes back in.
@@ -437,8 +437,8 @@ test('the picture: she laughs only when the server says so, nobody sees her leav
   assert.equal(laughing(at({ laugh: { since: 100, n: 1 } }), (100 + KEY.laughTicks) / HZ), 0);
   assert.equal(laughing(p, 5), 0);
   const off = at({ tv: 'off', since: 0 });
-  for (const calm of [false, true]) { assert.ok(torchLevel(off, FINALE.moveTicks / HZ, calm) < .01); assert.ok(torchLevel(off, 2, calm) === 1); }
-  assert.ok(!possessed(off, .1) && possessed(off, FINALE.moveTicks / HZ));
+  for (const calm of [false, true]) { assert.ok(torchLevel(off, EVENING.moveTicks / HZ, calm) < .01); assert.ok(torchLevel(off, 2, calm) === 1); }
+  assert.ok(!possessed(off, .1) && possessed(off, EVENING.moveTicks / HZ));
   let last = -1;
   for (const key of [{ pull: 0 }, { pull: 1 }, { pull: 2 }, { pull: 3, out: 0 }]) for (const s of [0, .3, .6, 1]) { const now = keyAt(at({ key }), s); assert.ok(now >= last); last = now; }
   assert.equal(last, 1);

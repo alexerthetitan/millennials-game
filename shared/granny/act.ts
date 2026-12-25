@@ -1,6 +1,6 @@
 // M-049: what Bunica, her lamp and her TV look like at a moment, from the server's ticks alone: a phone that comes back in
 // the middle sees the same as the others.
-import { FINALE, GRANNY_FILMS, GRANNY_TIMES as T, HZ, KEY } from '../constants.ts';
+import { EVENING, GRANNY_FILMS, GRANNY_TIMES as T, HZ, KEY } from '../constants.ts';
 import { onStairs, roomAt, type Point } from '../level/apartment.ts';
 import type { PuzzleView } from '../protocol.ts';
 import { FILM, ss } from './attack.ts';
@@ -45,9 +45,9 @@ export function torchLevel(p: Adverts, t: number, calm = false) {
   return 1;
 }
 /** M-119: the second of the last dark at which she is out of her chair. */
-const LEFT = FINALE.moveTicks / HZ;
+const LEFT = EVENING.moveTicks / HZ;
 /** M-119: how long all torches are out as she takes them, seconds. */
-export const BLACK = FINALE.blackTicks / HZ;
+export const BLACK = EVENING.blackTicks / HZ;
 /** M-119: seconds since she has had everybody (undefined: she has not); `t` since the TV's change. */
 export const heldFor = (p: Adverts, t: number) => p.granny.act === 'hold' && p.granny.each ? Math.max(0, t + (p.since - p.granny.since) / HZ) : undefined;
 export const possessed = (p: Adverts, t: number) => p.tv === 'adverts' || p.tv === 'off' && (p.granny.act !== 'sit' || t >= LEFT) || p.tv === 'warn' && t >= SWAP;

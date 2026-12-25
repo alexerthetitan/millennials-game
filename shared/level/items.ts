@@ -1,28 +1,24 @@
-// M-027: openable furniture, the items in it, and the co-op build spots (design "Fun pass" §6–§7, Task 27).
+// M-027: openable furniture and the items in it (M-110: twelve, one job each).
 // Pure data and geometry, shared by the server (what is where), the pages (what to draw, what USE does) and tests.
 import { AERIAL, ITEMS, KEY, LOCKUP, NOTEBOOK } from '../constants.ts';
 import { hinges } from './swing.ts';
-import type { ItemsView, UseKind } from '../protocol.ts';
-import { BALCONY, doors, furniture, heaters, inRed, landmarks, mountPoint, onStairs, RED, roomAt, type Point, type Rect, type RoomId } from './apartment.ts';
+import type { ItemsView, SebiSnapshot, UseKind } from '../protocol.ts';
+import { BALCONY, doors, furniture, inRed, landmarks, onStairs, RED, roomAt, type Point, type Rect, type RoomId } from './apartment.ts';
 import { centreOf, currentLayout, defaultBox, onLayout, pending, placedBox } from './layout.ts';
-import { blocked, distanceTo, pastBalcony, pieceRoom, bestFirst, doorsInReach, rank, targetsInView, throughWall, tilted, type Band, type Scene, type Target } from './motion.ts';
-import { floorOf, GRANNY, HOME, PADLOCK, SEARCHED, TOP } from './stairs.ts';
+import { blocked, distanceTo, pastBalcony, pieceRoom, bestFirst, doorsInReach, heaterInReach, rank, targetsInView, throughWall, tilted, type Band, type Scene, type Target } from './motion.ts';
+import { atHome, floorOf, GRANNY, PADLOCK, SEARCHED, TOP } from './stairs.ts';
 
-export const ITEM_KINDS = ['zara', 'cupon', 'haine', 'siguranta', 'lanterna', 'ceai',
-  'scandura', 'cuie', 'ciocan', 'cheie', 'galeata', 'carpa', 'banda', 'moneda', 'guma', 'ciorapi', 'ulei', 'foarfeca'] as const;
-/** M-032: one per floor of the climb, used back home. They are not in the flat at the start. */
-export const FLOOR_ITEMS = ['papuci', 'boiler'] as const;
-/** M-054: what lies in the cupboards of floors 1 to 3 (two of them each, stairs.ts): of use there and at home, once. */
-export const FINDS = ['sclipici', 'tort', 'dulceata', 'facalet', 'spray', 'lant'] as const;
-export type ItemKind = typeof ITEM_KINDS[number] | typeof FLOOR_ITEMS[number] | typeof FINDS[number];
+/** M-110: ten items with one job each: one item, one effect, seen at once where a player
+ *  would try it. No recipes. These lie in the flat. */
+export const ITEM_KINDS = ['zara', 'haine', 'siguranta', 'ceai', 'cheie', 'ulei'] as const;
+/** M-054: what lies in the cupboards of floors 1 to 3 (stairs.ts): of use there and at home, once. */
+export const FINDS = ['sclipici', 'facalet', 'spray', 'lant'] as const;
+export type ItemKind = typeof ITEM_KINDS[number] | typeof FINDS[number];
 
 /** The small icon on the bottom bar and over the item in the flat. */
 export const ICONS: Record<ItemKind, string> = {
-  zara: '📰', cupon: '🎟️', haine: '👕', siguranta: '🔌', lanterna: '🔦', ceai: '🍵',
-  scandura: '🪵', cuie: '📌', ciocan: '🔨', cheie: '🔧', galeata: '🪣', carpa: '🧽', banda: '🩹', moneda: '🪙',
-  guma: '🍬', ciorapi: '🧦', ulei: '🫗', foarfeca: '✂️',
-  papuci: '🥿', boiler: '🗝️',
-  sclipici: '✨', tort: '🎂', dulceata: '🍓', facalet: '🥖', spray: '🧴', lant: '⛓️',
+  zara: '📰', haine: '👕', siguranta: '🔌', ceai: '🍵', cheie: '🔧', ulei: '🫗',
+  sclipici: '✨', facalet: '🥖', spray: '🧴', lant: '⛓️',
 };
 
 /** How a piece opens: doors swing on a hinge, a drawer slides out, a box's lid lifts. */
@@ -209,32 +205,30 @@ export function shutPoint(c: Container): Point {
 const ON_TOP: Record<string, { piece: string; y: number }> = {
   coffeeTable: { piece: 'coffeeTable', y: .47 },
   livingSofa: { piece: 'livingSofa', y: .5 },
-  // M-042: only for a floor of the climb (the unicorns' slippers).
-  bathToilet: { piece: 'bathToilet', y: .44 },
 };
 
-/** Each item's places: one is picked per round (the little shuffle), the first is the usual one. A place is a
- *  container id, or a piece the item lies on top of. Every build's parts sit in different rooms. */
-export const SPAWNS: Record<typeof ITEM_KINDS[number], readonly string[]> = {
-  zara: ['coffeeTable', 'livingSofa'],
-  cupon: ['gamingDesk', 'livingDesk'],
-  haine: ['sebiDresser'],
-  siguranta: ['shoeCabinet'],
-  lanterna: ['gamingDesk', 'shoeCabinet'],
-  ceai: ['kitchenCounter', 'fridge'],
-  scandura: ['balconyBoxes'],
-  cuie: ['livingDesk', 'livingTvUnit'],
-  ciocan: [TOOLBOX],
-  cheie: ['livingDesk', 'livingTvUnit'],
-  galeata: ['balconyBoxes'],
-  carpa: ['washingMachine'],
-  banda: ['kitchenCounter', 'fridge'],
-  moneda: ['livingTvUnitRight', 'livingTvUnit'],
-  guma: ['sebiNightstand'],
-  ciorapi: ['sebiDresser', 'sebiNightstand'],
-  ulei: ['kitchenCounter', 'fridge'],
-  foarfeca: ['kitchenCounter', 'livingTvUnitRight'],
-};
+/** M-110: the items whose place Marică's PC shows, in this order. */
+export const TIPS = ['cheie', 'ulei', 'siguranta'] as const satisfies readonly ItemKind[];
+export type TipId = typeof TIPS[number];
+/** M-110: what lies in the flat (Xer, 25 Dec: 20 for four players, a bag's five for each; random places). Alone: one of each of
+ *  the flat's own. From two on the floors' finds too. The wrench stays one: it heats twice for the whole round. */
+export function itemsFor(players: number): Partial<Record<ItemKind, number>> {
+  const one = Object.fromEntries([...ITEM_KINDS, ...(players > 1 ? FINDS : [])].map((kind) => [kind, 1]));
+  return players > 3 ? { ...one, zara: 3, ceai: 3, ulei: 3, haine: 2, siguranta: 2, sclipici: 2, spray: 2 }
+    : players > 2 ? { ...one, zara: 2, ceai: 2, ulei: 2, sclipici: 2, spray: 2 } : one;
+}
+/** Where they may lie: any furniture that opens, the coffee table and the sofa. At most two in one place, never two of a kind. */
+export const itemPlaces = () => [...containers.filter((c) => c.room !== RED.door).map((c) => c.id), ...Object.keys(ON_TOP)];
+export function scatter(players: number, random: () => number = Math.random): [ItemKind, string][] {
+  const laid = new Map(itemPlaces().map((place) => [place, [] as ItemKind[]]));
+  // The most of a kind first, so that there is always a place left without one.
+  const all = (Object.entries(itemsFor(players)) as [ItemKind, number][]).sort((a, b) => b[1] - a[1]).flatMap(([kind, n]) => Array.from({ length: n }, () => kind));
+  return all.map((kind) => {
+    const free = [...laid].filter(([, there]) => there.length < 2 && !there.includes(kind)), [place, there] = free[Math.floor(random() * free.length) % free.length];
+    there.push(kind);
+    return [kind, place];
+  });
+}
 
 /** A loose spot on top of a piece, for the `index`-th item lying there. */
 export function onTop(place: string, index: number): (Point & { y: number }) | undefined {
@@ -248,59 +242,23 @@ export function onTop(place: string, index: number): (Point & { y: number }) | u
 }
 export const isTop = (place: string) => place in ON_TOP;
 
-// ── Co-op builds ────────────────────────────────────────────────────────────────────────────────────────────────
-export type BuildId = 'barricade' | 'bleed' | 'jam' | 'trap';
-/** The parts in order. The spot only ever shows how many are in ("1/3"), never what comes next. */
-export const RECIPES: Record<BuildId, readonly (typeof ITEM_KINDS[number])[]> = {
-  barricade: ['scandura', 'cuie', 'ciocan'],
-  bleed: ['cheie', 'galeata', 'carpa'],
-  jam: ['moneda', 'guma', 'banda'],
-  trap: ['ciorapi', 'ulei'],
-};
-export const BUILDS = Object.keys(RECIPES) as BuildId[];
-/** M-054: only a build's parts get PLACE; `fits`: this build's recipe holds it. */
-export const fits = (build: BuildId, kind: ItemKind) => (RECIPES[build] as readonly ItemKind[]).includes(kind);
-export const isPart = (kind: ItemKind) => BUILDS.some((id) => fits(id, kind));
-/** M-054: a barricade goes on any door of the flat, from the hall. Its USE target names the door: 'barricade:kitchen'. */
-export const placeId = (build: BuildId, door?: string) => door ? build + ':' + door : build;
-export const placeOf = (id: string) => { const [build, door] = id.split(':'); return { build: build as BuildId | 'chain', door }; };
+// ── Places an item is put on ────────────────────────────────────────────────────────────────────────────────────
+/** A `place` target names what goes there and where: 'chain:kitchen', 'wrench:living'. */
+export const placeOf = (id: string) => { const [what, where] = id.split(':'); return { what: what as 'chain' | 'wrench', where }; };
 /** Not Andrei's from 16 °C on (the red door), and never the balcony's: it is not on the hall. */
 export const canBoard = (door: string, act: number | undefined) => door !== BALCONY && doors.some((d) => d.id === door) && !(act === 3 && door === RED.door);
-/** What holds this door shut right now. */
-export function shutBy(items: Pick<ItemsView, 'builds' | 'chain'> | undefined, door: string): 'boards' | 'chain' | undefined {
-  if (items?.chain?.door === door) return 'chain';
-  return items?.builds.some((b) => b.id === 'barricade' && b.door === door && b.until !== undefined && !b.done) ? 'boards' : undefined;
-}
+/** Does the chain hold this door shut right now? */
+export const chainOn = (items: Pick<ItemsView, 'chain'> | undefined, door: string) => items?.chain?.door === door;
 /** The bicycle chain: on any door, from the hall or from its room (M-103: one that stands open shuts first). On the climb only on floors 1 to 3; not on the red door, nor on
  *  Bunica's, which has a lock of its own, nor on a bathroom the unicorn keeps locked. */
 export function canChain(door: string, scene: Pick<Scene, 'act' | 'stairs' | 'items' | 'lockup'>) {
   const floor = scene.stairs?.floor, puzzle = scene.stairs?.puzzle;
-  return canBoard(door, scene.act) && !(door === LOCKUP.room && scene.lockup?.shut) && !shutBy(scene.items, door) && floor !== 0 && floor !== TOP
+  return canBoard(door, scene.act) && !(door === LOCKUP.room && scene.lockup?.shut) && !chainOn(scene.items, door) && floor !== 0 && floor !== TOP
     && !(door === 'living' && floor !== undefined && floorOf(floor)?.id === 'bunica') && !(door === 'bath' && puzzle?.kind === 'lamp');
 }
-/** The radiator a bleed works on. */
-export const BLEED_ROOM: RoomId = 'living';
-/** The window the trap goes under. */
-export const TRAP_ROOM: RoomId = 'living';
+const doorPoint = (id: string): Point => { const { x, z, w, d } = doors.find((o) => o.id === id)!.box; return { x: x + w / 2, z: z + d / 2 }; };
 
-/** Where a build spot is; a barricade is at its `door`. The jam follows the thermostat (its wall `statRoom`). */
-export function buildPoint(id: BuildId, statRoom: string = 'sebi', mount?: (room: RoomId) => Point, door = 'gaming'): Point {
-  if (id === 'barricade') {
-    const d = doors.find((other) => other.id === door)!.box;
-    return { x: d.x + d.w / 2, z: d.z + d.d / 2 };
-  }
-  if (id === 'bleed') {
-    const h = heaters.find((r) => r.room === BLEED_ROOM)!;
-    // M-054: at its far end, where the valve is: at least 0.8 m from the trap under the window's middle.
-    const c = { x: h.box.x + h.box.w / 2, z: h.box.z + h.box.d / 2 };
-    const end = h.normal.x ? { x: c.x, z: h.box.z + h.box.d - .04 } : { x: h.box.x + h.box.w - .04, z: c.z };
-    return { x: end.x + h.normal.x * .1, z: end.z + h.normal.z * .1 };
-  }
-  if (id === 'trap') return { x: landmarks.airLiving.x, z: landmarks.airLiving.z };
-  return mount ? mount(statRoom as RoomId) : landmarks.thermostat;
-}
-/** Height of the "N/3" label over a spot. */
-export const BUILD_HEIGHT: Record<BuildId, number> = { barricade: 1.3, bleed: .9, jam: 1.75, trap: .35 };
+const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 // ── USE targets ─────────────────────────────────────────────────────────────────────────────────────────────────
 /** M-119: near enough to the aerial to hold it; which way they look does not matter once they have it. */
@@ -309,7 +267,7 @@ export function atAerial(pos: Point, more = 0) {
   const { set } = GRANNY;
   return distanceTo(pos, set.box) <= AERIAL.reach + more && (pos.x - set.x) * Math.sin(set.yaw) + (pos.z - set.z) * Math.cos(set.yaw) < .4 + more;
 }
-/** Furniture to open or shut, items to pick up and (with an item picked on the bottom bar) build spots. */
+/** Furniture to open or shut, items to pick up and (with one picked on the bottom bar) where it goes. */
 export function itemTargets(pos: Point, yaw: number, scene: Scene): Target[] {
   const view = scene.items;
   // On the climb the thermostat's carrier searches too (a solo player has nobody else to do it).
@@ -368,46 +326,31 @@ export function itemTargets(pos: Point, yaw: number, scene: Scene): Target[] {
     const crowded = !scene.full && view.things.some((t) => t.in === page.in && !t.thrown && Math.hypot(t.x - page.x, t.z - page.z) < NOTEBOOK.beside);
     consider('page', String(page.id), page, crowded ? 0 : -.1, [page.y, page.y + .05]);
   }
-  // M-032: the build spots are at home, not on the floors.
-  // M-054: only a part gets PLACE, and the spot whose recipe holds it goes first, however near another one is.
   const part = scene.selected as ItemKind | undefined;
-  if (part && isPart(part) && !(scene.stairs && scene.stairs.floor < HOME)) {
-    const spots: { id: string; build: BuildId; at: Point }[] = [];
-    const reach = (id: string, build: BuildId, at: Point) => {
-      if (Math.hypot(at.x - pos.x, at.z - pos.z) <= ITEMS.buildReach && !throughWall(pos, { x: at.x, z: at.z, w: 0, d: 0 })) spots.push({ id, build, at });
-    };
-    for (const build of view.builds) {
-      // Done, or working right now (a barricade holding, a jam running, a trap set): nothing more goes in.
-      if (build.done || build.until !== undefined) continue;
-      if (build.id === 'barricade') {
-        // On the hall side only. One of its parts: at every door (the first one picks it; after that the others say so).
-        // Any other part only fails where the boards already are.
-        if (room === 'hall') for (const { id } of doors) if (canBoard(id, scene.act) && (fits('barricade', part) || build.door === id)) reach(placeId('barricade', id), 'barricade', buildPoint('barricade', undefined, undefined, id));
-        continue;
-      }
-      const at = buildPoint(build.id, scene.heat?.thermostat?.room, mountPoint);
-      if (roomAt(at) === room || build.id === 'jam') reach(build.id, build.id, at);
-    }
-    const placed = spots.flatMap(({ id, build, at }) => {
-      const mine = fits(build, part);
-      const ranked = rank(pos, yaw, at.x, at.z, mine ? -1 : -.2);
-      return ranked ? [{ mine, target: { kind: 'place' as const, id, ...ranked } }] : [];
-    });
-    const mine = placed.filter((p) => p.mine);
-    out.push(...(mine.length ? mine : placed).map((p) => p.target));
+  // M-110: the wrench, on any radiator of our own flat, open or shut: it goes before the valve and the window above it.
+  if (part === 'cheie' && !view.hot && atHome(scene.stairs?.floor, pos)) {
+    const heater = heaterInReach(pos);
+    if (heater) { const { x, z, w, d } = heater.box; consider('place', 'wrench:' + heater.room, { x: clamp(pos.x, x, x + w), z: clamp(pos.z, z, z + d) }, -1); }
   }
   // M-103: wherever USE would reach the door itself: with the chain in the hand it never just opens or shuts it.
   if (part === 'lant' && !onStairs(pos)) for (const { id } of doorsInReach(pos)) {
-    if (canChain(id, scene)) consider('place', 'chain:' + id, buildPoint('barricade', undefined, undefined, id), -1);
+    if (canChain(id, scene)) consider('place', 'chain:' + id, doorPoint(id), -1);
   }
   return out;
 }
 
+/** M-110: this near to the middle of the picture (radians) a door or a drawer goes before the item in the hand. */
+export const STRAIGHT = 10 * Math.PI / 180;
 /** Every USE target in front, best first: the flat's own (motion.ts) and M-027's. */
 export function allTargets(pos: Point, yaw: number, scene: Scene = {}) {
   const base = targetsInView(pos, yaw, scene);
   if (scene.carrying === 'clothes' || scene.stairs?.walk) return base;
-  return bestFirst([...base, ...itemTargets(pos, yaw, scene)], scene);
+  const all = bestFirst([...base, ...itemTargets(pos, yaw, scene)], scene);
+  // M-110: the wrench gives way to a door or a drawer they look at straight, and straighter than at the radiator.
+  const [top] = all;
+  if (top?.kind !== 'place' || !top.id.startsWith('wrench:')) return all;
+  const leaf = all.find((t) => (t.kind === 'door' || t.kind === 'open') && (t.off ?? Infinity) <= Math.min(STRAIGHT, top.off ?? 0));
+  return leaf ? [leaf, ...all.filter((t) => t !== leaf)] : all;
 }
 export const targetWithItems = (pos: Point, yaw: number, scene: Scene = {}) => allTargets(pos, yaw, scene)[0];
 
@@ -416,4 +359,11 @@ export function fusePoint(): Point & { y: number } {
   const b = furniture.find((f) => f.id === 'shoeCabinet')!.box;
   // Above the coats on the hooks (at 1.6 m it was hidden among them).
   return { x: b.x + .03, z: b.z + b.d / 2, y: 2.1 };
+}
+
+/** Magazine or mug: what Sebi has in his hands now, as the snapshot has it. */
+export function inHands(sebi: SebiSnapshot | undefined, speed: number): 'zara' | 'ceai' | undefined {
+  if (!sebi || sebi.away || inRed(sebi)) return undefined;
+  if (sebi.state === 'Tea') return 'ceai';
+  return sebi.state === 'Distracted' && sebi.lure?.kind === 'zara' && speed < .25 ? 'zara' : undefined;
 }

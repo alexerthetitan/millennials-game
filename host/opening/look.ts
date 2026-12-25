@@ -47,13 +47,13 @@ export function createLook(panel: HTMLElement, plan: OpeningPlan) {
   const layer = document.createElement('div');
   layer.className = 'opening-look';
   layer.innerHTML = `<i class="warm"></i><i class="cold"></i><div class="ice"></div>
-    <p class="said"><b>${opening.from}</b><span></span></p><p class="hint">${opening.skip}</p>
+    <p class="said"><b>${opening.from}</b><span></span></p>
     <div class="title"><img src="${heatLogo}" alt="${ro.title}"></div><i class="black"></i>`;
   const ice = layer.querySelector<HTMLElement>('.ice')!;
   ice.append(frost(960, 540));
   panel.append(layer);
   const $ = (name: string) => layer.querySelector<HTMLElement>(name)!;
-  const warm = $('.warm'), chill = $('.cold'), said = $('.said'), words = $('.said span'), title = $('.title'), logo = $('.title img'), black = $('.black'), hint = $('.hint');
+  const warm = $('.warm'), chill = $('.cold'), said = $('.said'), words = $('.said span'), title = $('.title'), logo = $('.title img'), black = $('.black');
   const written = new Map<string, string>();
   const set = (element: HTMLElement, property: string, value: string) => {
     const key = element.className + property;
@@ -69,7 +69,6 @@ export function createLook(panel: HTMLElement, plan: OpeningPlan) {
       const text = word ? opening.lines[word.line][word.part] ?? '' : '';
       set(said, 'opacity', text ? '1' : '0');
       if (text && words.textContent !== text) words.textContent = text;
-      set(hint, 'opacity', (1 - ss(3, 3.6, t)).toFixed(3));
       set(title, 'opacity', Math.min(1, Math.max(0, u / .25)).toFixed(3));
       set(title, 'visibility', u >= 0 ? 'visible' : 'hidden');
       const after = Math.max(0, u - .12);

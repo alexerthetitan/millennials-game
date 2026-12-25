@@ -3,7 +3,7 @@ import type { ThermostatPlace } from './level/red.ts';
 import type { Act, Character } from './constants.ts';
 import type { Layout } from './level/layout.ts';
 import type { RoomId } from './level/apartment.ts';
-import type { BuildId, ItemKind } from './level/items.ts';
+import type { ItemKind, TipId } from './level/items.ts';
 import type { PlushPose } from './level/plush.ts';
 import type { LampColour } from './level/lamp.ts';
 import type { AditaPlace, LiftView } from './adita/story.ts';
@@ -57,14 +57,12 @@ export interface Player extends Intent {
   valve?: number;
   /** M-027: the inventory, at most ITEMS.slots (only this player's phone shows it). */
   items?: ItemKind[];
-  /** M-027: wears the head torch (a lanterna in the inventory). */
-  torch?: boolean;
   /** M-089: got Sebi talking a while ago ("Ia-l la vorbă"): not again yet. */
   talkRest?: true;
   /** M-058: slapped somebody a moment ago (no SLAP yet); got one a moment ago (nobody slaps them yet). */
   slapRest?: true;
   slapSafe?: true;
-  /** M-067: what their hands have just done, at `tick`; `won`: with that they finished a build or solved a puzzle. For the picture only. */
+  /** M-067: what their hands have just done, at `tick`; `won`: with that they solved a puzzle. For the picture only. */
   act?: { do: ActKind; tick: number; won?: true; /** M-100: the body turns this way for it, whatever the eyes look at. */ yaw?: number };
   /** M-067: the valve they hold is a radiator's. */
   kneel?: true;
@@ -77,34 +75,32 @@ export interface SlapView { by: Character; to: Character; side: SlapSide; tick: 
 /** M-027: an item in the flat: in a piece of furniture (`in`), or lying loose (on top of a piece or on the floor). */
 /** `thrown`: a lure lying where it was thrown (nobody picks it back up). */
 export interface Thing { id: number; kind: ItemKind; in?: string; thrown?: boolean; x: number; z: number; y: number }
-/** M-027: a build spot. `n` parts in of `total`; `until`: its effect holds until this tick (the barricade, the jam). */
-/** `door`: M-054, the barricade's, from its first part on. */
-export interface BuildView { id: BuildId; n: number; total: number; until?: number; done?: boolean; door?: string }
 export interface SebiTvView { since: number; clip: number }
 export interface ItemsView {
   /** Open furniture (container ids, shared/level/items.ts). */
   open: string[];
   things: Thing[];
-  builds: BuildView[];
   /** The living-room TV is on (a lure). M-092: Sebi's own, once a player has turned it on: since when, and the clip it began with. */
   tv: { living: boolean; sebi?: SebiTvView };
   /** M-075: somebody has opened the taped carton on the balcony this round. */
   untaped?: true;
-  /** The latest slam, clank and drop (the screens play each once). */
+  /** The latest slam and drop (the screens play each once). */
   slam?: { id: string; tick: number };
-  clank?: { x: number; z: number; tick: number };
   drop?: { x: number; z: number; tick: number };
   /** M-054: the bicycle chain on a door; the latest hit with the rolling pin, and spray (`cough`: Sebi got it). */
   chain?: { door: string; until: number };
   hit?: { x: number; z: number; tick: number };
   spray?: { x: number; z: number; tick: number; cough?: boolean };
+  /** M-110: the radiator the wrench is on, since `tick`; what has just got Sebi (drawn on him while it lasts). */
+  hot?: { room: string; tick: number };
+  dazed?: { by: 'fuse' | 'glitter' | 'oil'; tick: number; until: number };
   /** The fuse is in: every light is on until this tick. */
   fuse?: number;
   /** M-044: pages of Sebi's notebook still lying in the furniture. Which page it is, nobody knows before taking it. */
   pages?: PageThing[];
 }
-/** M-073: Marică's PC while somebody uses it: who, the builds the team has opened, and is there one more to open. */
-export interface PcView { by: Character; open: BuildId[]; more: boolean; /** M-096: that was the last of them: it breaks when they put it off. */ spent?: true;
+/** M-073: Marică's PC while somebody uses it: who, the hints the team has opened, and is there one more to open. */
+export interface PcView { by: Character; open: TipId[]; more: boolean; /** M-096: that was the last of them: it breaks when they put it off. */ spent?: true;
   /** M-096: Andrei's laptop instead: a message to Proprietara. `more`: it has not been sent yet. */ desk?: 'andrei' }
 /** M-096: Proprietara at the front door, which is open from `talk` on; `line`: the latest thing she said. */
 export interface VisitView { phase: 'knock' | 'talk' | 'bye' | 'slam'; since: number; line?: { id: string; tick: number } }
@@ -205,7 +201,7 @@ export interface Snapshot {
   red?: RedState;
   /** The round stands still: the TV is in the F2 layout editor (dev only, M-025), or paused it (`menu`, M-046). */
   paused?: boolean | 'menu';
-  /** M-027: furniture, items and builds. */
+  /** M-027: furniture and items. */
   items?: ItemsView;
   /** M-104: the step of the path before 16 °C. */
   quest?: Early;
@@ -490,8 +486,6 @@ export interface Events {
   page: (view: PageView | null) => void;
   /** M-044: the pages this phone may read again in the "?" menu (from the recap on), in order. */
   pages: (texts: string[]) => void;
-  /** M-054: private to the phone that pressed USE: what its picked item says here. */
-  hint: (text: string) => void;
   /** M-033 B: private to the one screen a scare or a false alarm is for: a phone, or the TV. */
   omen: (omen: Omen) => void;
   shade: (shade: Shade) => void;
@@ -515,7 +509,7 @@ export interface LectureView {
   advice?: [number, number];
 }
 
-export type LureKind = 'clothes' | 'light' | 'water' | 'radiator' | 'zara' | 'cupon' | 'tv' | 'tort' | 'dulceata'
+export type LureKind = 'clothes' | 'light' | 'water' | 'radiator' | 'zara' | 'tv'
   /** M-092: his own TV. */
   | 'film';
 export type SebiState = 'Routine' | 'GoToThermostat' | 'Investigate' | 'Lecture'

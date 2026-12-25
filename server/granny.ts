@@ -2,7 +2,7 @@
 // out by its string while she laughs. When the picture dies, or she notices, the adverts are on, the lamp goes out and she is somebody else;
 // whoever moves in her living room then is chased out, and she slams the door. Nobody gets a countdown: every screen has the same signs. The Room owns the players, the lamp and the door; this only says what happens to them (Parlour).
 import { PAIR_ROOM } from '../shared/granny/attack.ts';
-import { AERIAL, FINALE, GRANNY_FILMS, GRANNY_TIMES as T, HZ, KEY, type Character } from '../shared/constants.ts';
+import { AERIAL, EVENING, GRANNY_FILMS, GRANNY_TIMES as T, HZ, KEY, type Character } from '../shared/constants.ts';
 import { roomAt, type Point } from '../shared/level/apartment.ts';
 import { blocked } from '../shared/level/motion.ts';
 import { GRANNY } from '../shared/level/stairs.ts';
@@ -212,7 +212,7 @@ export class Adverts implements Puzzle {
     if (!this.begun && inside.length) { this.begun = true; this.laughAt = now + KEY.firstTicks; this.still = now + AERIAL.stillTicks; }
     if (flat.hunted) { this.called = undefined; this.blamed = false; }
     if (this.granny.act !== 'sit') this.move(now, inside, players, flat);
-    else if (this.tv === 'off') { if (now - this.since >= FINALE.moveTicks) this.vanish(now, inside, flat); }
+    else if (this.tv === 'off') { if (now - this.since >= EVENING.moveTicks) this.vanish(now, inside, flat); }
     else if (this.tv !== 'show') { if (now >= this.until) this.next(now, inside); }
     else {
       this.watch(now, inside, flat);
@@ -244,7 +244,7 @@ export class Adverts implements Puzzle {
     if (this.over) {
       this.signal += (1 - this.signal) * .1;
       // Her evening ends while somebody is there to see it.
-      if (this.ended || quiet || ++this.waited < FINALE.waitTicks) return;
+      if (this.ended || quiet || ++this.waited < EVENING.waitTicks) return;
       // Somebody she can catch, and the door shut behind them; until then she goes on watching.
       if (!this.nearest(inside) || !flat.trap()) return;
       this.ended = this.sealed = true;
@@ -315,7 +315,7 @@ export class Adverts implements Puzzle {
       const at = { x, z };
       if (roomAt(at) !== DOOR || blocked(at, closed) || apart(at, GRANNY) < .8) continue;
       // In view is worst, then too near, then too far.
-      const view = Math.max(0, ...inside.map((p) => FINALE.away - this.aside(p, at))), near = Math.max(0, ...inside.map((p) => FINALE.near - apart(p, at)));
+      const view = Math.max(0, ...inside.map((p) => EVENING.away - this.aside(p, at))), near = Math.max(0, ...inside.map((p) => EVENING.near - apart(p, at)));
       const cost = view * 20 + near * 40 + Math.min(...inside.map((p) => apart(p, at)), 9);
       if (cost < least) { least = cost; best = at; }
     }
@@ -378,9 +378,9 @@ export class Adverts implements Puzzle {
       if (flat.hunted) { this.act('back', now, T.backTicks); return; }
       const at = this.nearest(inside);
       if (at) this.face(Math.atan2(at.x - g.x, at.z - g.z), .06);
-      if (inside.some((p) => !p.hidden && (this.aside(p, g) < FINALE.cone || p.moved > .01))) this.seen++;
-      const [least, most] = FINALE.lurk;
-      if (into < most && (into < least || this.seen < FINALE.seenTicks)) return;
+      if (inside.some((p) => !p.hidden && (this.aside(p, g) < EVENING.cone || p.moved > .01))) this.seen++;
+      const [least, most] = EVENING.lurk;
+      if (into < most && (into < least || this.seen < EVENING.seenTicks)) return;
       // The torches fail, and she has them: everybody at once (Xer, 2026-12-25).
       const all = inside.filter((p) => !p.hidden);
       if (all.length) this.grab(all, now, flat, true); else { this.act('chase', now); this.emptied = false; }

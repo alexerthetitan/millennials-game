@@ -13,6 +13,7 @@ import { sees } from '../level/sight.ts';
 import type { SlapPose } from '../players/slapping.ts';
 import { contactShadow, disposeShadow, shadowUnder } from './body.ts';
 import type { Double } from './double.ts';
+import { inHands } from '../level/items.ts';
 import { loadSebi, type SebiProfile, type SebiRig } from './rig.ts';
 
 /** M-067: he looks for somebody (or for what is wrong). */
@@ -34,7 +35,7 @@ export function followed(state: Snapshot, was?: string) {
     const far = Math.hypot(player.x - sebi.x, player.z - sebi.z);
     if (state.act === 3) {
       if (!sees(sebi, player, state.closed, [], HUNT.sight)) continue;
-    } else if (roomAt(player) !== room || !sees(sebi, player, state.closed, [], state.dark.includes(room) && !player.torch ? FOLLOW.dark : FOLLOW.far, Math.PI)) continue;
+    } else if (roomAt(player) !== room || !sees(sebi, player, state.closed, [], state.dark.includes(room) ? FOLLOW.dark : FOLLOW.far, Math.PI)) continue;
     const rank = far - (player.character === was ? FOLLOW.keep : 0);
     if (rank < least) { least = rank; best = player; }
   }
@@ -51,6 +52,8 @@ export interface SebiActor {
   readonly ready: boolean;
   /** He has the thermostat in his hands (this frame). */
   readonly carrying: boolean;
+  /** M-110: the magazine or the mug he has in them (reactions.ts draws it). */
+  readonly has: 'zara' | 'ceai' | undefined;
   /** Settles after the first try: the model is in, or the capsule stays for now. */
   readonly loaded: Promise<void>;
   /** `near`: 0–1, his colour kept near the room's key light (1 away from it). */
@@ -92,7 +95,7 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
   }, () => gone);
 
   let last: { x: number; z: number; yaw: number; at: number } | undefined;
-  let carrying = false, hung = false, leads = false;
+  let carrying = false, hung = false, leads = false, has: 'zara' | 'ceai' | undefined;
   /** M-068: whom he follows with his head, and where that head is. */
   let follows: string | undefined;
   const target = new THREE.Vector3();
@@ -102,6 +105,7 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
   return {
     get ready() { return !!rig; },
     get carrying() { return !!rig && carrying; },
+    get has() { return rig && !carrying ? has : undefined; },
     loaded: loading,
     update(state, dark, now, near = 1, slap) {
       const sebi = state.sebi;
@@ -150,6 +154,8 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
       const up = !!sebi.ceiling;
       if (up !== hung) { hung = up; jumped = true; }
       carrying = carry && !up;
+      has = slap ? undefined : inHands(sebi, speed);
+      const dazed = state.items?.dazed, zapped = dazed?.by !== 'oil' && !!dazed && state.tick < dazed.until;
       rig.light.at(roomAt(sebi), sebi.x, sebi.z, dark, speed > 9 ? 0 : dt);
       const player = up || sebi.away ? undefined : followed(state, follows);
       follows = player?.character;
@@ -159,8 +165,8 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
         speed: up ? 0 : speed, turn: up ? 0 : turn,
         mood: horror && (s === 'Hunt' || s === 'Stare' || s === 'Ceiling' || s === 'Watch' || s === 'LockUp' || up) ? 'stare'
           : s === 'Lecture' || s === 'Debate' || s === 'EjectPlayer' ? 'annoyed' : 'calm',
-        dark, near, carry, ear: s === 'EjectPlayer' || s === 'LockUp' && leads, ceiling: up,
-        cower: s === 'Flee', listen: s === 'Watch' && speed < .2, slap,
+        dark, near, carry: carry || !!has, ear: s === 'EjectPlayer' || s === 'LockUp' && leads, ceiling: up,
+        cower: s === 'Flee' || zapped, listen: s === 'Watch' && speed < .2, slap,
         possessed: horror, search: dark && LOOKING.has(s),
         target: player && target, jumped, limp: wholeBody(slap),
       }, now);

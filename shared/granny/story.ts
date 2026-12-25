@@ -1,6 +1,6 @@
 // M-119: the end of her evening on the TV: a scene of its own, not a security camera's picture (Xer, 2026-12-25: "e moment cheie de poveste").
 // The dead set, the room in the dark; then she has one of them by the throat; then the door. Only where the picture is taken from: host/monitor.ts.
-import { FINALE, HZ } from '../constants.ts';
+import { EVENING, HZ } from '../constants.ts';
 import type { Point } from '../level/apartment.ts';
 import { GRANNY } from '../level/stairs.ts';
 import type { Snapshot } from '../protocol.ts';
@@ -34,7 +34,7 @@ export function createStory() {
     const hand = (n: number) => sway * (.012 * Math.sin(s * 1.3 + n) + .007 * Math.sin(s * 2.9 + n * 2.3));
     if (g.act !== 'hold' && !thrown) {
       // Slowly in, while nothing happens.
-      const k = Math.min(1, (state.tick - p.since) / (FINALE.moveTicks + FINALE.lurk[1])) * .35;
+      const k = Math.min(1, (state.tick - p.since) / (EVENING.moveTicks + EVENING.lurk[1])) * .35;
       return { ...WIDE, x: WIDE.x + k + hand(0), y: WIDE.y + hand(1), z: WIDE.z - k * .6, fov: 58, feed: 'living', key: 'dark' };
     }
     const them = g.grip && state.players.find((q) => q.character === g.grip!.who), into = (state.tick - g.since) / HZ;
