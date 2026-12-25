@@ -30,11 +30,15 @@ export interface HouseStage {
 const PEEK_FROM = 13;
 /** After the flip the players first find their feet. */
 export const FIRST = 20 * HZ;
+/** Radians off the middle: the edge of a wide phone's picture. */
+const EDGE = 1;
+/** Ticks until one nobody saw comes again. */
+const AGAIN = 15 * HZ;
 /** Less than so many ticks before somebody's eyes: they have not seen it, and it comes again the next time. */
 const GLIMPSE = 5;
 
 export class House {
-  private readonly events: Partial<Record<HouseEvent, { since: number; out?: number; seen: number; looked: number }>> = {};
+  private readonly events: Partial<Record<HouseEvent, { since: number; out?: number; seen: number; looked: number; /** Nobody saw it: it comes again. */ missed?: true }>> = {};
   /** Which of his outings this is, from the flip on. */
   private outing = 0;
   private was = false;
@@ -44,8 +48,8 @@ export class House {
   went?: number;
   eyes?: number;
 
-  /** Something of its own is on: the scares and the silhouettes wait. */
-  on(now: number) { return (Object.keys(this.events) as HouseEvent[]).some((id) => { const { out } = this.events[id]!; return out === undefined || now < out + goneTicks(id); }); }
+  /** One is in somebody's picture, or on its way out: the scares and the silhouettes wait. One nobody has seen yet gives way to them. */
+  on(now: number) { return (Object.keys(this.events) as HouseEvent[]).some((id) => { const { out, seen } = this.events[id]!; return out === undefined ? seen > 0 : now < out + goneTicks(id); }); }
   view(): HouseView | undefined {
     const list = Object.entries(this.events);
     return list.length ? Object.fromEntries(list.map(([id, { since, out }]) => [id, { since, ...(out === undefined ? {} : { out }) }])) : undefined;
@@ -71,22 +75,30 @@ export class House {
     this.was = stage.act === 3 && stage.out;
     for (const id of ['peek', 'eyes', 'crawl'] as const) {
       const it = this.events[id], at = HOUSE[id];
-      if (it?.out !== undefined) continue;
+      // His way goes through these two: while one is shut he does not come, and one who hangs there stays and looks.
+      const shut = id === 'crawl' && ['living', 'sebi'].some((door) => stage.closed.includes(door));
+      if (it?.out !== undefined) {
+        if (it.missed && now >= it.out + goneTicks(id) + AGAIN) delete this.events[id];
+        continue;
+      }
       if (!it) {
-        if (this.on(now) || !this.moment(id, stage) || stage.eyes.some((p) => roomAt(p) === at.room)) continue;
+        if (this.on(now) || !this.moment(id, stage) || shut || stage.eyes.some((p) => roomAt(p) === at.room)) continue;
         const looks = this.looks(id, stage);
         // It is there when they come or turn, never popping up before their eyes. It waits for whoever comes.
-        if (looks.some(({ off, far }) => off < .85 || far < at.near + .4)) continue;
+        if (looks.some(({ off, far }) => off < EDGE || far < at.near + .4)) continue;
         this.events[id] = { since: now, seen: 0, looked: 0 };
         return;
       }
       const looks = this.looks(id, stage), best = Math.min(Infinity, ...looks.map(({ off }) => off));
-      if (best < .6) it.seen++;
+      if (best < EDGE) it.seen++;
       if (best < at.cone) it.looked++;
-      const over = !this.moment(id, stage), late = now - it.since > at.stay * HZ && best > 1;
+      const over = !this.moment(id, stage), late = now - it.since > at.stay * HZ && best > EDGE;
       if (it.looked >= at.look * HZ || looks.some(({ far }) => far < at.near) || over || late) {
-        // Nobody has seen it: it was never there, and comes again.
-        if (it.seen < GLIMPSE) delete this.events[id]; else { it.out = this.went = now; if (id === 'eyes') { this.after = this.outing; this.eyes = now; } }
+        if (shut && !late) { it.looked = 0; return; }
+        // It always goes the way it goes: a camera of the TV may show it.
+        it.out = now;
+        if (it.seen < GLIMPSE) it.missed = true;
+        else { this.went = now; if (id === 'eyes') { this.after = this.outing; this.eyes = now; } }
       }
       return;
     }

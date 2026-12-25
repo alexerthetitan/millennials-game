@@ -17,16 +17,19 @@ export interface Haunter {
   dispose(): void;
 }
 
-export function createHaunter(one: ReturnType<SebiRig['standIn']>): Haunter {
-  /** Round a door frame nobody can say who it is: a dark shape. */
-  const dark = new THREE.MeshStandardMaterial({ color: '#08080a', roughness: 1 }), worn: [THREE.Mesh, THREE.Material | THREE.Material[]][] = [];
-  const shape = (on: boolean) => { for (const [mesh, own] of worn) mesh.material = on ? dark : own; };
+/** `dark`: nobody can say who it is, only a dark shape. */
+export function createHaunter(one: ReturnType<SebiRig['standIn']>, dark = false): Haunter {
+  const shapes: THREE.Material[] = [];
   const root = new THREE.Group(), { model } = one, bones: Record<string, THREE.Object3D> = {};
   root.name = 'house-sebi';
   root.add(model);
   model.traverse((node) => {
     if ((node as THREE.Bone).isBone) bones[node.name] = node;
-    if ((node as THREE.Mesh).isMesh) { node.castShadow = false; node.frustumCulled = false; worn.push([node as THREE.Mesh, (node as THREE.Mesh).material]); }
+    if ((node as THREE.Mesh).isMesh) {
+      node.castShadow = false; node.frustumCulled = false;
+      // One each: meshes with other shapes on one material would have its shader looked up again every frame (rig.ts).
+      if (dark) { const shape = new THREE.MeshStandardMaterial({ color: '#08080a', roughness: 1 }); (node as THREE.Mesh).material = shape; shapes.push(shape); }
+    }
   });
   const rest = new Map(Object.values(bones).map((bone) => [bone, bone.quaternion.clone()] as const));
   root.updateMatrixWorld(true);
@@ -81,7 +84,6 @@ export function createHaunter(one: ReturnType<SebiRig['standIn']>): Haunter {
   return {
     root,
     cling(at, going, height, walked, eye) {
-      shape(false);
       // Belly to the ceiling, head first.
       Y.set(going.x, going.y * .7, going.z).normalize();
       X.copy(Y).cross(b.set(0, 1, 0)).normalize();
@@ -105,7 +107,6 @@ export function createHaunter(one: ReturnType<SebiRig['standIn']>): Haunter {
       one.settle();
     },
     peek(edge, side, out, eye) {
-      shape(true);
       // He faces the one he looks at, leans over sideways, and holds on to the frame.
       const lean = .4 * out;
       Z.set(eye.x - edge.x, 0, eye.z - edge.z).normalize();
@@ -117,11 +118,11 @@ export function createHaunter(one: ReturnType<SebiRig['standIn']>): Haunter {
       place({ x: edge.x + side * (.43 + .34 * (1 - out)), y: 1.2, z: edge.z + back * .26 });
       // The hand on the side he leans to.
       const name = X.dot(dir) > 0 ? 'Left' : 'Right', free = name === 'Left' ? 'Right' : 'Left';
-      if (out > .15) limb([name + 'UpperArm', name + 'LowerArm', name + 'Hand'], v().set(edge.x - side * .03, 1.02, edge.z + back * .03), v().set(side, -.6, back * .5), v().set(-side * .35, .5, -back), name + 'MiddleProximal');
+      limb([name + 'UpperArm', name + 'LowerArm', name + 'Hand'], v().set(edge.x + side * (.5 - .53 * Math.min(1, out * 1.6)), 1.02, edge.z + back * .03), v().set(side, -.6, back * .5), v().set(-side * .35, .5, -back), name + 'MiddleProximal');
       limb([free + 'UpperArm', free + 'LowerArm', free + 'Hand'], v().set(edge.x + side * .75, .75, edge.z + back * .3), v().set(side, 0, back), v().set(0, -1, 0));
       look(eye, .4);
       one.settle();
     },
-    dispose() { dark.dispose(); one.dispose(); root.removeFromParent(); },
+    dispose() { for (const shape of shapes) shape.dispose(); one.dispose(); root.removeFromParent(); },
   };
 }

@@ -46,11 +46,17 @@ export function createHouse() {
     group.add(one);
     return { one, open: 0, room: roomAt({ x, z }) };
   });
-  let him: Haunter | undefined;
+  /** `him` on the ceiling, `shape` at the frame: his second and third self, made as soon as his model is in and drawn once far below
+   *  (also when it comes late), so nothing is compiled in the middle of an event. */
+  let him: Haunter | undefined, shape: Haunter | undefined;
   const began: Partial<Record<HouseEvent, { since: number; from: number }>> = {}, gaze = new THREE.Vector3();
-  const self = (sebi?: SebiActor) => {
-    if (!him) { const one = sebi?.standIn(); if (one) { him = createHaunter(one); group.add(him.root); him.root.visible = false; } }
-    return him;
+  const make = (sebi?: SebiActor) => {
+    if (him) return;
+    const one = sebi?.standIn(), two = one && sebi?.standIn();
+    if (!one || !two) return;
+    him = createHaunter(one); shape = createHaunter(two, true);
+    for (const { root } of [him, shape]) { group.add(root); root.position.y = -50; root.visible = true; }
+    return true;
   };
   return {
     group,
@@ -79,26 +85,27 @@ export function createHouse() {
         it.one.material.opacity = k;
       });
       const crawl = at('crawl'), peek = at('peek');
-      if (him) him.root.visible = !!(crawl || peek);
-      if (!crawl && !peek || !self(sebi)) return;
-      him!.root.visible = true;
+      if (make(sebi) || !him || !shape) return;
+      him.root.visible = !!crawl; shape.root.visible = !!peek;
       gaze.set(eye.x, eye.y, eye.z);
       if (crawl) {
         const walked = crawl.gone === undefined ? 0 : run(crawl.gone), spot = along(walked);
         // Off he goes: he looks where he runs.
         if (walked > .4) gaze.set(spot.x + spot.way.x * 3, spot.y - .5, spot.z + spot.way.z * 3);
-        him!.cling(spot, spot.way, WALL_HEIGHT, walked, gaze);
-      } else {
+        him.cling(spot, spot.way, WALL_HEIGHT, walked, gaze);
+      }
+      if (peek) {
         // Out slowly, back a little faster.
-        const k = Math.min(1, peek!.t / 2.2, peek!.gone === undefined ? 1 : 1 - peek!.gone / HOUSE.peek.gone);
-        him!.peek(HOUSE.peek, 1, k * k * (3 - 2 * k), gaze);
+        const k = Math.min(1, peek.t / 2.2, peek.gone === undefined ? 1 : 1 - peek.gone / HOUSE.peek.gone);
+        shape.peek(HOUSE.peek, 1, k * k * (3 - 2 * k), gaze);
       }
     },
     /** Behind the loading screen: he is made, and all is drawn once (far under the floor). */
     prepare(sebi?: SebiActor) {
       eyes.visible = true;
-      if (self(sebi)) { him!.root.visible = true; him!.root.position.y = -50; }
+      make(sebi);
+      for (const one of [him, shape]) if (one) { one.root.visible = true; one.root.position.y = -50; }
     },
-    dispose() { him?.dispose(); for (const { one } of pack) one.material.dispose(); material.map?.dispose(); material.dispose(); },
+    dispose() { him?.dispose(); shape?.dispose(); for (const { one } of pack) one.material.dispose(); material.map?.dispose(); material.dispose(); },
   };
 }

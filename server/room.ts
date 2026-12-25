@@ -1556,8 +1556,8 @@ export class Room {
     this.climb = { floor: 0, since: now, entered: false, adita: new Drunk(), hurried: 0, taken: { tick: now, cast }, search: 0, odd: [] };
     this.climb.adita.move('floor', now);
     this.items.unlock();
-    // M-112: when the film is over every drawer of the flat stands open, and the fridge: something has looked for it. Nobody hears it.
-    for (const c of containers) if (c.room !== RED.door && c.id !== PADLOCK && (c.style === 'drawer' || c.room === 'kitchen')) this.items.open.add(c.id);
+    // M-112: when the film is over every drawer of the flat stands open, and the fridge if the door it hits is shut: something has looked for it. Nobody hears it.
+    for (const c of containers) if (c.room !== RED.door && c.id !== PADLOCK && (c.style === 'drawer' || c.id === FRIDGE && this.closed.includes(FRIDGE_DOOR))) this.items.open.add(c.id);
     this.round.extra += STAIRS.clockTicks;
     this.vanish();
     for (const s of this.sessions.values()) {

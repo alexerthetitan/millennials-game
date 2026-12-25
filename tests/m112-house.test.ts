@@ -30,8 +30,10 @@ test('M-112: on the ceiling the next time he is out, off when somebody looks; un
   let now = FIRST + 201;
   run_(house, now, now += 20, { out: false });
   run_(house, now, now += 20); assert.ok(house.view()!.crawl);
-  run_(house, now, now += 5, { out: false }); assert.equal(house.view()!.crawl, undefined, 'nobody saw him');
-  run_(house, now, now += 20); assert.ok(house.view()!.crawl);
+  run_(house, now, now += 5, { out: false }); assert.ok(house.view()!.crawl!.out, 'nobody saw him: he goes');
+  run_(house, now, now += 20 * HZ, { out: false }); assert.equal(house.view()!.crawl, undefined);
+  run_(house, now, now += 20); assert.equal(house.view()!.crawl!.out, undefined, 'and comes again'); assert.ok(!house.on(now), 'unseen he holds nothing up');
+  run_(house, now, now += 60, { closed: ['sebi'], eyes: [look(.1)] }); assert.equal(house.view()!.crawl!.out, undefined, 'his way is shut');
   run_(house, now, now += 40, { eyes: [look(1.2)] }); assert.equal(house.view()!.crawl!.out, undefined);
   run_(house, now, now += 40, { eyes: [look(.1)] }); assert.ok(house.view()!.crawl!.out);
 });

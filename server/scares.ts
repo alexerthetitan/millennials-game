@@ -2,7 +2,7 @@
 // screens agree. It never changes the game, and only the screen it is for is told (`take()`).
 // M-112: the game is a story, played once: no dice. Each of the four comes once, at its own moment, the same one of its kind in every
 // round: the TV's (his whole face) once the house's eyes were seen, the mirror after that, his hand at the first catch, and a hand or a
-// face at the first hiding place he walks away from. A moment that never comes is left out; false alarms are for the dev switch only.
+// face at the first hiding place he walks away from. A moment that never comes is left out; false alarms, and the other ways of each, are for the dev switch only.
 // Adiță (M-039/M-052, his scene in the lift before floor 23, the same every round): he has one of the round's places for himself
 // from the start and may always hit; from the group's arrival on that landing until the door of 23 opens nothing else may
 // (`held`, set by the room); his hit restarts the gap.

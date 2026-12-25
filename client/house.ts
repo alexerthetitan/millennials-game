@@ -15,12 +15,12 @@ export function createHouseSound() {
     /** Every frame; `hears`: they do (no ghost, no film, connected). */
     frame(state: Snapshot, hears: boolean) {
       const it = state.house?.crawl;
-      if (!hears || state.phase !== 'playing' || state.paused) { if (waits.length) quiet(); return; }
+      if (!hears || state.phase !== 'playing' || state.paused) { if (waits.length) { quiet(); ran = undefined; } return; }
       if (it?.out === undefined || ran === it.since) return;
       ran = it.since;
       // Old news after a reconnect.
       const age = (state.tick - it.out) / HZ;
-      if (age > 1) return;
+      if (age > HOUSE.crawl.gone) return;
       let last = 0;
       for (let s = .1; s < HOUSE.crawl.gone; s += 1 / 60) {
         const m = run(s);
