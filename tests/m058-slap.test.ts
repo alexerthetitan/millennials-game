@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import type { Items } from '../server/items.ts';
 import { Room } from '../server/room.ts';
 import { cues } from '../shared/cues.ts';
 import { approachable } from '../shared/highlight.ts';
@@ -21,6 +22,8 @@ type Inside = { sessions: Map<string, Session>; round: { elapsed: number; temper
 /** Every round of this file is dealt the same: what lies about must not decide whether USE is free. */
 const deal = () => { let seed = 6; Math.random = () => (seed = seed * 16807 % 2147483647) / 2147483647; };
 
+const bare = (room: Room) => { const { items } = room as unknown as { items: Items }; items.things = items.things.filter((t) => t.in); };
+
 /** Free floor of the living room with nothing in reach whichever way one looks, and a metre of the same round it. */
 const MIDDLE = (() => {
   deal();
@@ -28,6 +31,8 @@ const MIDDLE = (() => {
   room.join('p', 'FREE');
   room.pick('p', 'alex');
   room.start();
+  // M-110: with four players a magazine lies on the sofa and one on the table: not in this file.
+  bare(room);
   const { items } = room.snapshot();
   const quiet = (p: Point) => !blocked(p, []) && Array.from({ length: 24 }, (_, i) => i).every((i) => !allTargets(p, i * Math.PI / 12, { items }).length);
   for (let x = 7.2; x < 11; x += .05) for (let z = 1; z < 5; z += .05) {
@@ -43,6 +48,7 @@ function setup() {
   const room = new Room('SLAP', undefined, { ejects: false });
   who.forEach((c, i) => { room.join('p' + i, 'SLAP'); room.pick('p' + i, c); });
   room.start();
+  bare(room);
   const inside = room as unknown as Inside, session = (c: Character) => [...inside.sessions.values()].find((s) => s.character === c)!;
   const seat = (c: Character, x: number, z: number, yaw: number) => { session(c).pose = { x, z, yaw }; };
   seat('alex', MIDDLE.x, MIDDLE.z, 0);

@@ -192,11 +192,11 @@ test('a player who drops in Sebi\'s room and one who comes back change nothing',
   assert.equal(sitting(t.animals()), 0);
 });
 
-test('one of the floor\'s two finds is in a drawer in Sebi\'s room, always', () => {
+test('the floor\'s find is in a drawer in Sebi\'s room, always', () => {
   for (let i = 0; i < 25; i++) {
     const { inside } = setup(['alex'], true, i + 1);
-    const finds = inside.items.things.filter((thing) => ['sclipici', 'tort'].includes(thing.kind));
-    assert.equal(finds.length, 2);
+    const finds = inside.items.things.filter((thing) => thing.kind === 'sclipici');
+    assert.equal(finds.length, 1);
     assert.ok(finds.some((thing) => thing.in && containerById(thing.in)!.room === 'sebi'));
   }
 });

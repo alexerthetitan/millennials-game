@@ -3,6 +3,21 @@
 - Step 7: the hall nook lamp (sconce 2) goes 70 → 30 W with its bulb a little further from the wall: its hotspot set the hall's lightmap scale and clipped the nook to white (A7, the only high artifact left after the second hunt); the hall is re-baked alone (`bake.py -- --rooms hall`). The zero-artifact target is not met: 24 left (0 high, 10 medium, 14 low), listed in the report; corner hairlines survived two bake attempts, so they are left for a next card (corner trim or one island per corner) rather than a third try here.
 
 
+## M-110 (2026-12-25): ten items, each with one job
+- Builds are gone: no recipes, no parts, no places that count to three. The clip `hammer`, shared/players/hammering.ts and `hammerBlow` stay for M-115 and M-117. 
+- How many lie in the flat (Xer, 25 Dec: five slots each, so at least 20; then "I would stay at 20, in random places"): five for each player, 20, 15 and 10 for four, three and two, and 6 for one. From two players on the finds of the floors (glitter, spray, pin, chain) are among them; they already worked at home. One wrench always: it heats twice for the whole round. Each piece lies in any furniture that opens, on the coffee table or on the sofa, at most two in one place. `itemsFor` and `scatter` in shared/level/items.ts. A second fuse waits until the first is out.
+- **Wrench:** a tap of USE on any radiator of our flat. It opens at once, hisses and gives `ITEMS.wrench` (2) times the heat whenever it is open, for the rest of the round; Sebi can shut it. One a round.
+- **Oil:** poured on the floor ahead, at home and on floors 1 to 3. He slips once and the pool is gone. In a chase too (M-108).
+- **No head torch** (Xer, 25 Dec: everybody has a torch in the hand anyway; the others' beams should be seen). Before, nobody's beam was drawn on anybody else's screen. Now from 16 °C on each has a torch in the right hand (shared/players/handlamp.ts), and on a player's page up to three of the others' beams light the flat (`BEAM` in shared/level/look.ts): to the wall or the shut door ahead, inside their room but for a narrow part through an open door (`beamOf`, shared/torchlight.ts). The beams do not light people. The cameras keep one light a room (M-033), and show the torches. Pitch is not in the snapshot, so the beams are level. The cone in the air ends at the same wall or shut door. It points where they look, also from a seat; with the thermostat or the hammer in the hands it comes from the chest; in Proprietara's grip it goes out like one's own (M-106).
+- **No text says what an item is for.** `itemHints` and server/hints.ts are gone; the world shows it: steam and a hotter glow, stars and glitter round his head, the magazine and the mug in his hands, sparks at the fuse box, a cloud from the spray, and a sound for each. A press that is of no use here gives a voice line of the character, nothing on the screen.
+- A door or a drawer goes before the item in the hand only within 10° of the middle of the picture (`STRAIGHT`). A thing to pick up, a hiding place and the like still go first.
+- Marică's PC shows three pictures: item, place, effect (wrench, oil, fuse). They are pictures the player asks for, so they stayed; M-125 gives the PC a new use.
+- Floors 1 and 3 have no item of their own in the hiding place any more (slippers, boiler key). Opening them is still the puzzle.
+- Bots, 24 rounds, against main bb5d73c: four players with the 20 win 23, at 18.4 min (24, 19.3); two with the 10 win 23, at 16.2 min (24, 16.4). The bots use only the wrench and the oil.
+- M-100's "Stă cineva în ușă." at the fridge is a voice line now, as every press of no use.
+- Once they are home from the climb, a wrench nobody found is taken out of the flat: in the ending only the carried thermostat heats. One in a bag stays.
+- The coupon, cake and jam lures are out of server/sebi.ts and `LureKind`: nothing makes them any more. So on a floor, and in a hunt, no lure draws him; the oil and the glitter still work.
+
 ## M-118 (2026-12-25): the story pieces
 - The first knock comes at 7 °C (`FIRST_KNOCK`), once a round: early enough to be forgotten, before unease at 10. Three slow blows, dull, from Andrei's door, only while nobody (nor Sebi) is in that room, in a quiet moment. It is part of the story, so it also comes with "no scares" on.
 - The child's drawing hangs in the hall of floor 1 at a child's height, by the front door. The tall man is a layer of his own (`pieces.man`), so that M-109's lamp can be the only thing that shows him.
@@ -1170,10 +1185,20 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 
 ## M-112: the house's own events (2026-12-25)
 - Each event comes once a round at a fixed story moment, the same on every page (Xer, 16:25: a story, played once), instead of the plan's one every 40-70 s. Its state is in the round (`House`, server/house.ts) and in `Snapshot.house`.
-- The eyes wait up to 20 s until two players can see them, then one is enough. They never appear in the middle of anybody's picture, so nobody sees them pop up.
-- They do not go out in torch light as the plan said: the torch points wherever one looks, so nobody would see them for longer than a glance. They go when somebody is within 4.2 m, before the torch shows the room behind them. They are always in the living room's doorway, seen down the hall: in the kitchen the torch lights the wall behind them and they look pasted on (seen in logs/m112/shots).
-- While they are on, no scare and no silhouette comes. When Sebi is on his way they go, and no running feet are heard: his steps are never faked.
+- Changed on Xer's word (17:16): the eyes are small, at a man's height, still, far back in the dark room; they shut after 3.4 s of being looked at or when somebody comes within 4.2 m. No running feet any more.
+- **The shape at the frame** (act 2, from 13 °C, Sebi elsewhere): half a head, a shoulder and a hand, near black, in the lit living room. It takes the place of the planned shadow across a doorway.
+- **Sebi on the ceiling** (after 16 °C, the next time he is out after the eyes): hangs by the living room's far wall, looks at whoever looks; .8 s in somebody's picture and he runs over the ceiling, under the lintel and over their heads into the hall. He harms nobody. His limbs are posed in code (shared/sebi/haunter.ts), no motion file was needed.
+- Each comes only where nobody is looking and nobody is in the room; one that nobody saw comes again.
+- **A minute between two moments** (Xer, 17:21): server/moments.ts, in the room, new every round. `free(now)` before one starts, `note(now, by)` when it was seen. The scares and the silhouettes also wait a minute after one of the house's own.
 - M-118's first knock moves from 7 to 10 °C, as notebook page 2 tells it (the coordinator's pick). The knocks along the radiators planned for 10 °C are dropped: they would repeat it.
+## M-105b (2026-12-25): cockroaches over the player's own face, a rat's head in the corner
+- **Each once, at a fixed moment of floor 3, for every player** (Xer: the game is a story that is played once). Nothing at random but the side and the paths.
+- **The cockroaches** (three) run over whoever drove them off a digit, 1.7 s after it is bare, so the digit is seen burning in first. Whoever drove off none gets them when the padlock opens.
+- **The rat** looks into the corner of everybody's picture 6 s after the second digit is bare, or 5 s after the cockroaches if those came late.
+- They wait while something else has the player (Sebi after them, a hiding place, the menu, the dark after a wrong code). Cut off in the first 1.5 s, they come again.
+- Scares off, ghosts and the TV: none. A player who comes back once the padlock is open: none.
+- They show their backs, not the belly one would see through glass: from below nobody knew what they were.
+
 ## M-105 (2026-12-25): real animals, anomalies that burn, better things on floor 23
 - **Every model has its own file for each screen** (shared/real, made by tools/animals, all our own work): a phone fetches only the phone's, a laptop and the TV the finer ones. A plain shape of the same size stands in until the file is there, and stays if it never comes: a wrong thing of floor 23 must be there to be found.
 - **An animal is a row of poses, not bones in the page**: made once while loading, then each herd draws the poses in use as instances. Steps follow the ground it covers, so the feet do not slide; a resting one sniffs or moves its feelers by the clock.
@@ -1190,3 +1215,15 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 ## M-122b (2026-12-25): icons for the radiators and windows on the player's screen
 - Xer: no words; the icons of the TV's cameras, side by side. The radiators' chip is always there; the windows' only while one is open.
 - The words stay as the chip's label for screen readers. The TV's own HUD keeps its words.
+
+## M-123 (2026-12-25): checkpoints instead of the clock
+Part 0, before the checkpoints themselves: skipping, and the losing scene's words.
+- **Skipping** (Xer): the opening, the win and the losing scene cannot be skipped until that very scene was seen to its end on this computer; then a key held for 3 seconds skips it. One piece for all, `host/skip.ts`; the list is in localStorage (`millennials.seen`), or in the page's memory when storage is refused. No tap or click skips any more.
+- **Seen** means played to its end: a scene that failed, was skipped or was broken off by a new round does not count.
+- **Which key:** any, except the computer's own (F keys, Shift, Cmd, volume). The hint is shown for 6 s, and again with a filling ring while a key is held. A scene that cannot be skipped yet says nothing.
+- A key still held when the scene is over does not press the button that comes after it.
+- **The win** still skips in three steps, as before: to the credits, to Adiță waking up, then out. Each needs its own hold.
+- **The studio logo** when the page loads (2.5 s) is not a scene of the story: any key still ends it.
+- **The losing scene is whole every time** (22 s); before, only its last 5 s came from the second loss on. The three endings still change.
+- **"Încearcă din nou"** is a new title picture in the logo's lettering (Knewave, SIL Open Font License), in the scene and in all its films. The players' `loss-low` and `loss-over` are whole films now.
+- The TV's spare film of the win had "Enter: sari peste" in its picture: painted over with the same corner without it.

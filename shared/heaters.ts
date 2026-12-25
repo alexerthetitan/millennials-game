@@ -111,19 +111,22 @@ export function createHeaters() {
   group.add(tape);
 
   let key = '';
-  function update(state: Pick<Snapshot, 'heat' | 'act'>, time: number) {
+  function update(state: Pick<Snapshot, 'heat' | 'act' | 'items'>, time: number) {
     // The studio light that shades the enamel doesn't know about the power cut.
     metal.color.set(WHITE).multiplyScalar(WET.value ? NIGHT_METAL : 1);
     const heat = state.heat;
     const stat = heat?.thermostat;
-    const now = (heat?.open.join() ?? '') + '|' + (stat ? `${stat.room}:${stat.tape ? 1 : 0}:${stat.carried ? 1 : 0}` : '');
+    // M-110: the one with the wrench on it glows hotter, and pulses.
+    const hot = state.items?.hot?.room;
+    const now = (heat?.open.join() ?? '') + '|' + (hot ?? '') + '|' + (stat ? `${stat.room}:${stat.tape ? 1 : 0}:${stat.carried ? 1 : 0}` : '');
     // The glow breathes a little; everything else only changes with the state.
     for (const { knob, glow, room } of parts.values()) {
       const open = !!heat?.open.includes(room);
-      glow.opacity = open ? .5 + .12 * Math.sin(time / 420 + room.length) : 0;
+      glow.opacity = !open ? 0 : room === hot ? 1.05 + .25 * Math.sin(time / 170) : .5 + .12 * Math.sin(time / 420 + room.length);
       if (now === key) continue;
       knob.color.copy(open ? knobOpen : knobShut);
-      knob.emissive.set(open ? HOT : '#000000').multiplyScalar(open ? .9 : 0);
+      knob.emissive.set(open ? HOT : '#000000').multiplyScalar(!open ? 0 : room === hot ? 2 : .9);
+      glow.color.set(room === hot ? '#ff4a14' : '#ff7a30');
     }
     if (now === key) return;
     key = now;

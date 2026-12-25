@@ -37,12 +37,6 @@ export class ThermalRound {
   allOut = false;
   /** M-032: ticks added to the clock (the climb). */
   extra = 0;
-  /** M-032: the boiler key, a degree at once. False at the target (nothing to add). */
-  boost() {
-    if (this.phase !== 'playing' || this.temperature >= ROUND.target) return false;
-    this.temperature = Math.min(ROUND.target, this.temperature + ROUND.degreesPerStep);
-    return true;
-  }
 
   tick({ radiators, windows, away }: Heat = idle) {
     if (this.phase !== 'playing') return;

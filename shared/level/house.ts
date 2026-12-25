@@ -1,43 +1,47 @@
 // M-112: the house's own events, as far as every page and the server agree on them. Each comes once a round, at its own moment of the
-// story (server/house.ts), and everybody sees the same one. The first is the eyes: two dull lights low in a dark room, as of something
-// that sits there. They blink, and each time they open again they are higher, until they look down on you. Come near, and nothing is there.
+// story (server/house.ts), and everybody sees the same one: somebody stands far back in a dark room, and only his eyes show; somebody
+// looks round a door frame; and he hangs in a corner of the ceiling, looks, and is off over it like a spider once he is seen.
 import { HZ } from '../constants.ts';
-import { SHADE_SPOTS, type ShadeSpot } from './shades.ts';
+import { WALL_HEIGHT, type Point, type RoomId } from './apartment.ts';
 
-/** Seconds, metres. All of them are starting values. */
-export const EYES = {
-  /** Eyes at these heights, one after the other; `blinks`: when they shut on their way to the next one. */
-  heights: [.42, 1.15, 1.96], blinks: [3.2, 6.4],
-  /** Shutting, staying shut, opening. */
-  shut: .09, dark: .55, open: .16,
-  /** They go when somebody is this near (before the torch reaches the room behind them), or after so long, then never before they stand. */
-  near: 4.2, stay: 15,
-  /** Nobody has to see them at once: a player this near and this far sees them at all. */
-  from: 4.7, far: 10,
-  /** This far off the middle of the picture (radians) of whoever they come for: there as they turn, never popping up before their eyes. */
-  aside: .3, edge: 1.3,
-} as const;
+export type HouseEvent = 'eyes' | 'peek' | 'crawl';
+export interface EventView { since: number; /** They saw it, or it is over: from this tick on it goes. */ out?: number }
+export type HouseView = Partial<Record<HouseEvent, EventView>>;
 
-export interface EyesView { spot: string; since: number; /** They have gone out, at this tick. */ out?: number }
-export interface HouseView { eyes?: EyesView }
+/** Where each is, for "who sees it": `room`: nobody may be in there (`crawl`: they may, that is how he is found). `near`: this close it goes, whatever
+ *  they look at. `look`: seconds near the middle of somebody's picture (`cone`, radians) until it goes. `far`: from further off nobody sees it.
+ *  `stay`: seconds, seen or not. `gone`: seconds it takes to go. All starting values. */
+export const HOUSE: Record<HouseEvent, Point & { room: RoomId; near: number; far: number; cone: number; look: number; stay: number; gone: number }> = {
+  eyes: { room: 'living', x: 8.02, z: 3.4, near: 4.2, far: 10, cone: .22, look: 3.4, stay: 40, gone: .12 },
+  peek: { room: 'living', x: 8.22, z: 4.72, near: 2.2, far: 8, cone: .24, look: 1.1, stay: 40, gone: .9 },
+  crawl: { room: 'living', x: 7.85, z: 1.25, near: 1.3, far: 5.6, cone: .3, look: .8, stay: 60, gone: 2.6 },
+};
 
-/** Where they are: in the living room's doorway at the end of the long hall, the one place that stays black in the torch (the kitchen does
- *  not: there they hang before a lit wall). One of the silhouette's free places. */
-export const EYE_SPOTS: readonly ShadeSpot[] = SHADE_SPOTS.filter((s) => s.id === 'living-door');
-
-/** How high they are and how far open (0 to 1), `t` seconds after they came; `gone`: seconds since they went out. */
-export function eyesAt(t: number, gone?: number): { height: number; open: number } {
-  const { heights, blinks, shut, dark, open } = EYES;
-  if (gone !== undefined && gone >= 0) return { height: heights[blinks.filter((b) => t - gone >= b + shut).length], open: Math.max(0, 1 - gone / shut) };
-  let height = 0, lid = Math.min(1, Math.max(0, t) / .5);
-  blinks.forEach((b, i) => {
-    if (t < b) return;
-    if (t >= b + shut) height = i + 1;
-    if (t < b + shut) lid = 1 - (t - b) / shut;
-    else if (t < b + shut + dark) lid = 0;
-    else lid = Math.min(1, (t - b - shut - dark) / open);
-  });
-  return { height: heights[height], open: lid };
+/** The eyes: a man's height and a man's distance apart; they blink, slowly, at these seconds of every `every`. */
+export const EYES = { height: 1.63, blinks: [2.1, 5.6, 5.95], every: 8.5, shut: .16 } as const;
+/** How far open, 0 to 1, `t` seconds after they came, `gone` since they went. */
+export function eyesAt(t: number, gone?: number) {
+  if (gone !== undefined && gone >= 0) return Math.max(0, 1 - gone / HOUSE.eyes.gone);
+  const at = t % EYES.every;
+  return Math.min(1, Math.max(0, t) / 1.2, ...EYES.blinks.map((b) => Math.min(1, Math.abs(at - b) / EYES.shut)));
 }
-/** Ticks until they stand. */
-export const RISEN = Math.round((EYES.blinks[EYES.blinks.length - 1] + EYES.shut + EYES.dark + EYES.open) * HZ);
+
+/** His way over the ceiling: out of the corner, under the lintel into the hall, round into Sebi's dark room. `y`: his middle. */
+const UP = WALL_HEIGHT - .22;
+export const WAY: readonly (Point & { y: number })[] = [
+  { x: 7.85, z: 1.25, y: UP }, { x: 7.88, z: 2.6, y: UP }, { x: 7.92, z: 4.15, y: UP - .06 }, { x: 7.9, z: 4.62, y: 1.72 }, { x: 7.8, z: 4.95, y: 1.78 },
+  { x: 7.4, z: 5.25, y: UP }, { x: 6.5, z: 4.75, y: UP }, { x: 5.4, z: 4.33, y: UP - .06 }, { x: 4.95, z: 4.33, y: 1.75 }, { x: 4.6, z: 4.33, y: 1.75 }, { x: 3.6, z: 3.9, y: UP },
+];
+const PARTS = WAY.slice(1).map((b, i) => Math.hypot(b.x - WAY[i].x, b.y - WAY[i].y, b.z - WAY[i].z));
+export const WAY_LENGTH = PARTS.reduce((a, b) => a + b, 0);
+/** He stands frozen for a moment, then goes, and gets faster. Metres after `s` seconds. */
+export function run(s: number) { const t = Math.max(0, s - .12); return Math.min(WAY_LENGTH, t < .3 ? t * t * 8 : .72 + (t - .3) * 4.8); }
+/** Where he is after `m` metres, and which way he goes (a unit vector). */
+export function along(m: number): { x: number; y: number; z: number; way: { x: number; y: number; z: number } } {
+  let i = 0;
+  while (i < PARTS.length - 1 && m > PARTS[i]) m -= PARTS[i++];
+  const a = WAY[i], b = WAY[i + 1], k = Math.min(1, m / PARTS[i]), l = PARTS[i];
+  return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: a.z + (b.z - a.z) * k, way: { x: (b.x - a.x) / l, y: (b.y - a.y) / l, z: (b.z - a.z) / l } };
+}
+/** Ticks until it is really gone. */
+export const goneTicks = (event: HouseEvent) => Math.round(HOUSE[event].gone * HZ);

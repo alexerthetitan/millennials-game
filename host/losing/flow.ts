@@ -1,5 +1,5 @@
-// M-083: a lost round on the TV: the losing scene, its video when the scene cannot play, or nothing; then `onEnd` (the recap). Enter or a
-// click skips all of it. Main.ts calls this for both ways to lose.
+// M-083: a lost round on the TV: the losing scene, its video when the scene cannot play, or nothing; then `onEnd` (the recap). M-123: whole
+// every time; skipped as host/skip.ts says. Main.ts calls this for both ways to lose.
 import type { Character } from '../../shared/constants.ts';
 import { cinema } from '../celebration.ts';
 import { createVideo, type Playing } from '../win/video.ts';
@@ -29,28 +29,28 @@ export const lossEnding = (scene: boolean, who: readonly Character[], gentle: bo
   pickLossEnding({ scene, video: videoFits(who, gentle) && video.ready() });
 
 export function lament(root: HTMLElement, ending: LossEnding, { who, calm, spared, scene, tell }: Lament, onEnd: () => void) {
-  const loss = evening.next(Date.now());
-  return cinema(root, onEnd, ({ panel, finish, hold }) => {
+  const visit = evening.next(Date.now());
+  return cinema(root, 'loss', onEnd, ({ panel, finish, hold }) => {
     function play(what: LossEnding | undefined, t: number) {
       // Not before the caller holds the way to cancel it.
-      if (!what) { queueMicrotask(finish); return; }
+      if (!what) { queueMicrotask(() => finish(false)); return; }
       panel.dataset.ending = what;
       panel.replaceChildren();
       if (what === 'video') {
         // It has the first ending only.
         evening.shown('side', Date.now());
-        hold(video.play(panel, t, finish, () => finish(), { onAt: (at) => tell?.({ at, visit: 'side' }) }));
+        hold(video.play(panel, t, finish, () => finish(false), { onAt: (at) => tell?.({ at, visit: 'side' }) }));
         return;
       }
       const failed = (at: number) => play(at < SLAM ? lossEnding(false, who, spared || calm) : undefined, at);
       try {
-        hold(scene!(panel, { ...loss, calm, spared, onAt: (at) => tell?.({ at, visit: loss.visit }) }, finish, failed));
-        evening.shown(loss.visit, Date.now());
+        hold(scene!(panel, { from: 0, visit, calm, spared, onAt: (at) => tell?.({ at, visit }) }, finish, failed));
+        evening.shown(visit, Date.now());
       } catch (error) {
         console.warn('losing scene: could not start', error);
         failed(t);
       }
     }
-    play(ending, loss.from);
+    play(ending, 0);
   }, tell);
 }

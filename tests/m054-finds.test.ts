@@ -1,4 +1,4 @@
-// M-054 step 5: the two finds of each floor: glitter, cake, jam, rolling pin, spray, chain. Each once, on its floor and at home.
+// M-054 step 5: the two finds of each floor: glitter, rolling pin, spray, chain. Each once, on its floor and at home.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Items } from '../server/items.ts';
@@ -9,13 +9,12 @@ import { cues } from '../shared/cues.ts';
 import { ACTS, HZ, ITEMS } from '../shared/constants.ts';
 import { BALCONY, doors, landmarks, onStairs, RED, roomAt, stairPoints, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { digitSpot } from '../shared/level/digits.ts';
-import { allTargets, buildPoint, canChain, FINDS, type ItemKind } from '../shared/level/items.ts';
+import { allTargets, canChain, FINDS, type ItemKind } from '../shared/level/items.ts';
 import { blocked } from '../shared/level/motion.ts';
 import { pickedUse } from '../shared/level/picked.ts';
 import { redPoints } from '../shared/level/red.ts';
 import { FLOORS, HOME, TOP } from '../shared/level/stairs.ts';
 import type { Snapshot } from '../shared/protocol.ts';
-import { itemHints } from '../shared/strings.ro.ts';
 import { calm, facing } from './places.ts';
 
 type Pose = Point & { yaw: number };
@@ -55,7 +54,7 @@ function start(floor?: number) {
     session('alex').items = [kind];
     const does = pickedUse(kind, undefined, session('alex').pose, session('alex').pose.yaw, snap());
     room.use('one', { kind: 'item', yaw: session('alex').pose.yaw, id: kind, slot: 0 });
-    return { does, left: session('alex').items!.length, line: room.takeHint('one') };
+    return { does, left: session('alex').items!.length };
   };
   let seq = 0;
   const hold = (on = true) => room.input('one', { x: 0, z: 0, yaw: session('alex').pose.yaw, seq: ++seq, hold: on } as never);
@@ -66,18 +65,18 @@ const near = (at: Point, d: number, more: (p: Point) => boolean = () => true) =>
   for (let a = 0; a < 36; a++) { const p = { x: at.x + Math.cos(a / 18 * Math.PI) * d, z: at.z + Math.sin(a / 18 * Math.PI) * d }; if (!blocked(p, doors.map((x) => x.id)) && more(p)) return p; }
   throw new Error('no floor there');
 };
+const doorAt = (id: string) => { const { x, z, w, d } = doors.find((o) => o.id === id)!.box; return { x: x + w / 2, z: z + d / 2 }; };
 const middle = (room: RoomId) => landmarks.patrol[room];
 /** The floor a find lies on, and home. */
 const places = (kind: ItemKind) => [FLOORS.findIndex((f) => f.finds.includes(kind)) + 1, undefined];
 const line = (t: Game) => t.snap().sebi?.say?.id;
 
-test('each floor has its two finds in two cupboards, and none lies in the flat at the start', () => {
+test('each floor has its finds in cupboards', () => {
   assert.deepEqual(FLOORS.flatMap((f) => [...f.finds]).sort(), [...FINDS].sort());
-  assert.ok(!start().inside.items.things.some((x) => (FINDS as readonly string[]).includes(x.kind)));
   for (const floor of [1, 2, 3]) {
-    const things = start(floor).inside.items.things;
-    assert.deepEqual(things.map((x) => x.kind).sort(), [FLOORS[floor - 1].item ?? [], ...FLOORS[floor - 1].finds].flat().sort());
-    assert.ok(things.every((x) => x.kind === FLOORS[floor - 1].item || x.in), 'in a cupboard');
+    const { things } = start(floor).inside.items, { finds } = FLOORS[floor - 1];
+    assert.deepEqual(things.map((x) => x.kind).sort(), [...finds].sort());
+    assert.ok(things.every((x) => x.in), 'in a cupboard');
   }
 });
 
@@ -91,7 +90,7 @@ test('the glitter: he steps in it and wipes himself for 8 s with I7, once', () =
     assert.deepEqual([does, left], ['throw', 0]);
     t.run(2);
     assert.equal(line(t), 'I7');
-    assert.ok(!t.inside.items.things.some((x) => x.kind === 'sclipici' && !x.in), 'gone');
+    assert.ok(!t.inside.items.things.some((x) => x.kind === 'sclipici' && x.thrownAt !== undefined), 'gone');
     const pose = { x: t.him.pose.x, z: t.him.pose.z }, n = t.run(20 * HZ, () => Math.hypot(t.him.pose.x - pose.x, t.him.pose.z - pose.z) > .01);
     assert.ok(n >= ITEMS.glitterTicks - 3, floor + ': he stood ' + n / HZ + ' s');
   }
@@ -111,47 +110,6 @@ test('the glitter stops a chase too, and whoever he was after gets away', () => 
   assert.equal(t.session('alex').ghost ?? false, false);
 });
 
-for (const [kind, ticks, says] of [['tort', ITEMS.cakeTicks, 'I8'], ['dulceata', ITEMS.jamCleanTicks, 'I5']] as const) test(kind + ': he comes for it and stays, then it is gone', () => {
-  for (const floor of places(kind)) {
-    const t = start(floor), at = middle('kitchen');
-    // On floor 2 the living room is hers: the kitchen is open to him on every floor.
-    t.sebi(middle('hall'));
-    t.put('rada', middle('bath2'));
-    t.put('alex', at);
-    t.inside.closed = t.inside.closed.filter((id) => id !== 'kitchen');
-    const before = t.snap();
-    assert.deepEqual([t.use(kind).does, t.session('alex').items!.length], [kind === 'tort' ? 'putDown' : 'throw', 0]);
-    t.room.tick();
-    assert.equal(cues(before, { ...t.snap(), tick: before.tick + 1 }, 'alex').some((c) => c.name === 'iceBreak'), kind === 'dulceata');
-    t.put('alex', middle('bath2'));
-    assert.ok(t.run(25 * HZ, () => t.him.state === 'Distracted' && !t.him.path.length) < 25 * HZ, `${floor}: he came (${t.him.state})`);
-    t.run(5 * HZ, () => line(t) === says);
-    assert.equal(line(t), says);
-    // Right in front of him: he only has eyes for it.
-    t.put('alex', near(t.him.pose, 1, (p) => roomAt(p) === 'kitchen'));
-    const n = t.run(20 * HZ, () => !t.inside.items.things.some((x) => x.kind === kind && !x.in));
-    assert.ok(n > ticks - 7 * HZ && n <= ticks, floor + ': ' + n / HZ);
-    if (floor) assert.equal(t.him.sweep !== undefined, true);
-  }
-});
-
-test('the cake pulls him out of a hunt at home, where a magazine does not', () => {
-  for (const kind of ['zara', 'tort'] as const) {
-    const t = start();
-    t.sebi(middle('hall'));
-    t.him.cycle = 'hunt'; t.him.cycleLeft = 60 * HZ; t.him.hunt();
-    t.put('rada', middle('bath2'));
-    t.put('alex', middle('kitchen'));
-    t.inside.closed = [];
-    // Whoever he sees on the way is not what this is about.
-    for (const c of ['alex', 'rada']) t.him.spared.set(c, Infinity);
-    t.use(kind);
-    t.put('alex', middle('bath2'));
-    const n = t.run(6 * HZ, () => t.him.state === 'Distracted');
-    assert.equal(n < 6 * HZ, kind === 'tort', kind + ' ' + t.him.state);
-  }
-});
-
 test('the rolling pin: held by the ear, one USE and he lets go and stands there for 4 s; it is not a lecture', () => {
   for (const floor of places('facalet')) for (const act of floor ? [3] : [1, 3]) {
     const t = start(floor);
@@ -162,7 +120,7 @@ test('the rolling pin: held by the ear, one USE and he lets go and stands there 
     t.put('alex', near(middle('kitchen'), .8, (p) => roomAt(p) === 'kitchen'));
     // Not yet: he has nobody by the ear.
     const early = t.use('facalet');
-    assert.deepEqual([early.does, early.left, early.line], [undefined, 1, itemHints.notHere.facalet]);
+    assert.deepEqual([early.does, early.left], [undefined, 1]);
     const me = t.inside.players().find((p) => p.character === 'alex');
     t.him.startChase(me); t.him.grab(me);
     assert.equal(t.snap().players.find((p) => p.character === 'alex')!.held, 'ear');
@@ -185,7 +143,7 @@ test('the rolling pin: held by the ear, one USE and he lets go and stands there 
   }
 });
 
-test('the spray: he coughs for 4 s with K1; nobody near and no digits, only the line', () => {
+test('the spray: he coughs for 4 s with K1; nobody near and no digits, it stays in the bag', () => {
   for (const floor of places('spray')) {
     const t = start(floor), at = middle('gaming');
     t.sebi(at);
@@ -201,7 +159,7 @@ test('the spray: he coughs for 4 s with K1; nobody near and no digits, only the 
     t.sebi(middle('kitchen'));
     t.put('alex', middle('bath2'));
     const no = t.use('spray');
-    assert.deepEqual([no.left, no.line], [1, itemHints.notHere.spray]);
+    assert.equal(no.left, 1);
   }
 });
 
@@ -227,7 +185,7 @@ test('the spray on floor 3 keeps one wall bare for 10 s', () => {
 
 /** Alex in the hall before this door, the chain in the bag; true when it went on. */
 function chain(t: Game, door: string) {
-  const at = buildPoint('barricade', undefined, undefined, door);
+  const at = doorAt(door);
   t.put('alex', near(at, .8, (p) => roomAt(p) === 'hall' && !onStairs(p)), at);
   t.session('alex').items = ['lant'];
   const pose = t.session('alex').pose, s = t.snap();
@@ -250,7 +208,6 @@ test('the chain: any door at home, 15 s, Sebi neither in nor out, no line; M-103
     t.sebi(middle(id as RoomId));
     assert.equal(chain(t, id), true, id);
     assert.ok(t.inside.closed.includes(id), id + ' was open');
-    assert.equal(t.room.takeHint('one'), itemHints.shutIn);
     const lines = t.snap().sebi!.say?.id, n = t.run(20 * HZ, () => !t.inside.items.chain);
     assert.ok(Math.abs(n - ITEMS.chainTicks) <= 2, id + ' ' + n / HZ);
     assert.equal(roomAt(t.him.pose), id);
@@ -285,7 +242,7 @@ test('the chain never keeps a player: 3 s of USE from inside, a tap from outside
   t.sebi(middle('living'));
   shutAll(t);
   assert.ok(chain(t, 'kitchen'));
-  const at = buildPoint('barricade', undefined, undefined, 'kitchen');
+  const at = doorAt('kitchen');
   t.put('alex', near(at, .8, (p) => roomAt(p) === 'kitchen'), at);
   const n = t.run(6 * HZ, () => { if (!t.inside.items.chain) return true; t.hold(); });
   assert.ok(Math.abs(n - ITEMS.unchainTicks) <= 3, n / HZ + ' s');
@@ -320,14 +277,8 @@ test('Sebi chained in on a floor: his time stands still, then he goes down the s
   assert.ok(Math.hypot(t.him.pose.x - stairPoints.top.x, t.him.pose.z - stairPoints.top.z) < 3);
 });
 
-test('the boiler key at home: he hears it (I9), unless he is busy; on 23 none of the finds works', () => {
-  const t = start();
-  t.sebi(middle('living'));
-  t.put('alex', middle('bath2'));
-  t.run(1);
-  assert.equal(t.use('boiler').left, 0);
-  assert.equal(line(t), 'I9');
-  const snap = t.snap(), top = { ...snap, stairs: { floor: TOP } } as unknown as Snapshot;
+test('on 23 none of the finds works', () => {
+  const top = { ...start().snap(), stairs: { floor: TOP } } as unknown as Snapshot;
   for (const kind of FINDS) assert.equal(pickedUse(kind, undefined, middle('hall'), 0, top), undefined, kind);
 });
 

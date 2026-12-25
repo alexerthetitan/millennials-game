@@ -3,7 +3,7 @@
 // scares). What he says at the door is played here, because it changes. All of it at the TV's voice level (MIX.film).
 import { audio, MIX } from '../../shared/sound.ts';
 import { voiceUrl } from '../../shared/voice.ts';
-import { SHORT_FROM, VISIT_LINES, type Visit } from './timeline.ts';
+import { END_FROM, VISIT_LINES, type Visit } from './timeline.ts';
 
 const own = (name: string) => new URL(`./audio/${name}.m4a`, import.meta.url).href;
 const FILES = { morning: own('morning'), visit: own('visit'), kind: own('kind'), L20: voiceUrl('L20', true, 'm4a'), X1: voiceUrl('X1', true, 'm4a'), M4: voiceUrl('M4', true, 'm4a') };
@@ -52,7 +52,7 @@ function play(from: number, { visit, spared }: Told) {
   const level = (value: number, into: AudioNode) => { const gain = ctx.createGain(); gain.gain.value = value; gain.connect(into); return gain; };
   const bus = level(MIX.film, out);
   // Not in the middle of a sound, at full height.
-  if (from >= SHORT_FROM) { bus.gain.setValueAtTime(0, ctx.currentTime); bus.gain.linearRampToValueAtTime(MIX.film, zero + from + .15); }
+  if (from >= END_FROM) { bus.gain.setValueAtTime(0, ctx.currentTime); bus.gain.linearRampToValueAtTime(MIX.film, zero + from + .15); }
   /** The recording from its second `a` to `b`, at `at` in the scene. */
   const put = (name: Name, at: number, into: AudioNode, a = 0, b = Infinity) => {
     const buffer = buffers[name], late = Math.max(0, from - at);

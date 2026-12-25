@@ -111,6 +111,33 @@ export interface RoomLight { id: string; curve: { value: number }; tint: { value
 const NIGHT_CAP = 12;
 /** M-033, the cameras in act 3: what the torch in the room lights up lights the room a little: from where, and how much. */
 export const BOUNCE = { at: { value: new THREE.Vector3() }, level: { value: 0 } };
+/** M-110: the torches in the hands of the others, from 16 °C on, on a player's page: the first `count` of them. Of each: from
+ *  where (`at`, w: how bright), along what (`to`, a unit; w: as far as the wall or shut door ahead), and the part of the flat
+ *  it stays in (`area`: x and z, from and to), but for `side` metres round its axis: through a door. */
+export const BEAMS = 3;
+const fours = () => Array.from({ length: BEAMS }, () => new THREE.Vector4());
+export const BEAM = { at: { value: fours() }, to: { value: fours() }, area: { value: fours() }, side: { value: Array.from({ length: BEAMS }, () => 0) }, count: { value: 0 } };
+export const beamUniforms = () => ({ beamAt: BEAM.at, beamTo: BEAM.to, beamArea: BEAM.area, beamSide: BEAM.side, beamCount: BEAM.count });
+/** `facing`: 1 where the surface's normal `n` is known, 0 where it is not. */
+export const BEAM_GLSL = `uniform vec4 beamAt[ ${BEAMS} ];
+uniform vec4 beamTo[ ${BEAMS} ];
+uniform vec4 beamArea[ ${BEAMS} ];
+uniform float beamSide[ ${BEAMS} ];
+uniform int beamCount;
+vec3 beamed( const in vec3 at, const in vec3 n, const in float facing ) {
+	float sum = 0.0;
+	for ( int i = 0; i < ${BEAMS}; i ++ ) {
+		if ( i >= beamCount ) break;
+		vec3 way = beamTo[ i ].xyz, to = at - beamAt[ i ].xyz;
+		float d = length( to ), along = dot( to, way ), reach = beamTo[ i ].w, side = beamSide[ i ];
+		vec4 inside = step( vec4( beamArea[ i ].xy, at.xz ), vec4( at.xz, beamArea[ i ].zw ) );
+		float keep = max( inside.x * inside.y * inside.z * inside.w, ( 1.0 - smoothstep( side * 0.6, side + 1e-3, sqrt( max( d * d - along * along, 0.0 ) ) ) ) * step( 1e-3, side ) );
+		sum += beamAt[ i ].w * keep * smoothstep( 0.82, 0.95, along / max( d, 1e-3 ) ) * ( 1.0 - smoothstep( reach + 0.2, reach + 0.6, along ) ) / ( 1.0 + 0.12 * d * d )
+			* mix( 1.0, max( 0.0, - dot( n, way ) * 0.7 + 0.3 ), facing );
+	}
+	return vec3( 1.0, 0.95, 0.84 ) * sum;
+}
+`;
 /** M-109, the coloured lamp of floor 1 (shared/lamp.ts): where it stands and its colour times its strength; black: there is none. It
  *  shines in the hall only, and the wall in the middle of the hall keeps it off the floor behind. Numbers: nothing compiles. */
 export const LANTERN = { at: { value: new THREE.Vector3() }, colour: { value: new THREE.Color(0, 0, 0) } };
@@ -129,10 +156,10 @@ vec3 lantern( const in vec3 at, const in vec3 n ) {
 	float d = dot( to, to );
 	return lanternColour * on * max( 0.0, 0.25 + 0.75 * dot( n, to ) * inversesqrt( max( d, 1e-4 ) ) ) / ( 0.35 + d * 0.3 );
 }`;
-export const BOUNCE_GLSL = LANTERN_GLSL + `
+export const BOUNCE_GLSL = BEAM_GLSL + LANTERN_GLSL + `
 uniform vec3 bounceAt;
 uniform float bounceLevel;
-vec3 bounced( const in vec3 at, const in vec3 n ) { vec3 to = bounceAt - at; float d = dot( to, to ); return vec3( 1.0, 0.95, 0.88 ) * bounceLevel * ( 0.6 + 0.4 * dot( n, to ) * inversesqrt( max( d, 1e-4 ) ) ) / ( 1.0 + d * 0.6 ) + lantern( at, n ); }`;
+vec3 bounced( const in vec3 at, const in vec3 n ) { vec3 to = bounceAt - at; float d = dot( to, to ); return beamed( at, n, 1.0 ) + vec3( 1.0, 0.95, 0.88 ) * bounceLevel * ( 0.6 + 0.4 * dot( n, to ) * inversesqrt( max( d, 1e-4 ) ) ) / ( 1.0 + d * 0.6 ) + lantern( at, n ); }`;
 const lights = new Map<RoomId | undefined, RoomLight>([...rooms.map((r) => r.id), undefined].map((id) =>
   [id, { id: id ?? 'none', curve: { value: 1 }, tint: { value: new THREE.Color(1, 1, 1) }, cap: { value: 0 } }]));
 export function roomLight(room: RoomId | undefined): RoomLight {

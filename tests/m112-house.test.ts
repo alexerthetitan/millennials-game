@@ -1,45 +1,54 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { HZ } from '../shared/constants.ts';
-import { rooms } from '../shared/level/apartment.ts';
-import { EYES, EYE_SPOTS, eyesAt, RISEN } from '../shared/level/house.ts';
+import { rooms, roomAt } from '../shared/level/apartment.ts';
+import { along, eyesAt, HOUSE, run, WAY_LENGTH, type HouseEvent } from '../shared/level/house.ts';
+import { clearLine } from '../shared/level/plush.ts';
+import { APART, Moments } from '../server/moments.ts';
 import { FIRST, House, type HouseStage } from '../server/house.ts';
 
 const all = rooms.map((r) => r.id);
-/** In the hall before the living room's open door, the spot at the edge of the picture. */
-function stage(now: number, more: Partial<HouseStage> = {}): HouseStage {
-  const spot = EYE_SPOTS.find((s) => s.id === 'living-door')!, x = 7.9, z = 9.2;
-  return { now, act: 3, flipTick: 0, alone: true, dark: all, closed: [], eyes: [{ who: 'alex', x, z, yaw: Math.atan2(-(spot.x - x), -(spot.z - z)) + .7 }], ...more };
-}
-function run(house: House, from: number, to: number, more: Partial<HouseStage> = {}) { for (let now = from; now <= to; now++) house.tick(stage(now, more)); }
+/** Somebody in the hall, `off` radians beside where `id` is. */
+const looker = (id: HouseEvent, off: number, z = 8.6) => { const at = HOUSE[id], x = 7.9; return { x, z, yaw: Math.atan2(-(at.x - x), -(at.z - z)) + off }; };
+const stage = (now: number, more: Partial<HouseStage> = {}): HouseStage => ({ now, act: 3, temperature: 16, flipTick: 0, calm: true, out: true, sebi: { x: 2.5, z: 10 }, dark: all, closed: [], eyes: [looker('eyes', 1.4)], ...more });
+const run_ = (house: House, from: number, to: number, more: Partial<HouseStage> = {}) => { for (let now = from; now <= to; now++) house.tick(stage(now, more)); };
 
-test('M-112: the eyes come once, only when the players are alone after the flip', () => {
+test('M-112: the eyes, the first time Sebi is out: there as you turn, gone after a look', () => {
   const house = new House();
-  run(house, 0, FIRST - 1);
-  assert.equal(house.view(), undefined);
-  run(house, FIRST, FIRST + 60 * HZ, { alone: false });
-  assert.equal(house.view(), undefined);
-  const from = FIRST + 60 * HZ + 1;
-  run(house, from, from + 30 * HZ);
-  const seen = house.view()!.eyes!;
-  assert.ok(seen.out !== undefined, 'they leave on their own');
-  assert.ok(seen.out - seen.since >= RISEN, 'not before they stand');
-  run(house, from + 30 * HZ, from + 200 * HZ);
-  assert.deepEqual(house.view()!.eyes, seen, 'never a second time');
+  run_(house, 0, FIRST - 1); assert.equal(house.view(), undefined);
+  run_(house, FIRST, FIRST + 100, { out: false }); assert.equal(house.view(), undefined);
+  run_(house, FIRST + 101, FIRST + 200, { eyes: [looker('eyes', 0)] }); assert.equal(house.view(), undefined, 'never before their eyes');
+  run_(house, FIRST + 201, FIRST + 210); assert.ok(house.view()!.eyes);
+  run_(house, FIRST + 211, FIRST + 211 + HOUSE.eyes.look * HZ + 1, { eyes: [looker('eyes', .05)] });
+  const seen = house.view()!.eyes!; assert.ok(seen.out);
+  run_(house, seen.out + 1, seen.out + 90 * HZ); assert.deepEqual(house.view(), { eyes: seen }, 'once, and nothing else while he is out this time');
 });
-test('M-112: they go out when somebody comes near, or Sebi does', () => {
-  for (const near of [true, false]) {
-    const house = new House();
-    run(house, FIRST, FIRST + 5);
-    const spot = EYE_SPOTS.find((s) => s.id === house.view()!.eyes!.spot)!;
-    assert.ok(house.on);
-    house.tick(stage(FIRST + 6, near ? { eyes: [{ who: 'alex', x: spot.x + .5, z: spot.z - .5, yaw: 0 }] } : { alone: false }));
-    assert.equal(house.view()!.eyes!.out, FIRST + 6);
-  }
+test('M-112: on the ceiling the next time he is out, off when somebody looks; unseen he comes again', () => {
+  const house = new House(), inside = { x: 9.4, z: 3.2, yaw: 0 };
+  const look = (off: number) => ({ ...inside, yaw: Math.atan2(-(HOUSE.crawl.x - inside.x), -(HOUSE.crawl.z - inside.z)) + off });
+  run_(house, FIRST, FIRST + 5); run_(house, FIRST + 6, FIRST + 200, { eyes: [looker('eyes', 0)] });
+  let now = FIRST + 201;
+  run_(house, now, now += 20, { out: false });
+  run_(house, now, now += 20); assert.ok(house.view()!.crawl);
+  run_(house, now, now += 5, { out: false }); assert.equal(house.view()!.crawl, undefined, 'nobody saw him');
+  run_(house, now, now += 20); assert.ok(house.view()!.crawl);
+  run_(house, now, now += 40, { eyes: [look(1.2)] }); assert.equal(house.view()!.crawl!.out, undefined);
+  run_(house, now, now += 40, { eyes: [look(.1)] }); assert.ok(house.view()!.crawl!.out);
 });
-test('M-112: each time they open again they are higher', () => {
-  assert.equal(eyesAt(1).height, EYES.heights[0]);
-  assert.equal(eyesAt(4.5).height, EYES.heights[1]);
-  assert.equal(eyesAt(9).height, EYES.heights[2]);
-  for (let t = 0, last = eyesAt(0); t < 10; t += 1 / 60) { const next = eyesAt(t); if (next.height !== last.height) assert.ok(next.open < .2, 'they rise with the lids shut'); last = next; }
+test('M-112: somebody at the door frame from 13 °C, never with Sebi near', () => {
+  const at = { act: 2, flipTick: undefined, out: false, eyes: [looker('peek', 1.2)] };
+  const house = new House();
+  run_(house, 0, 50, { ...at, temperature: 12.9 }); run_(house, 0, 50, { ...at, temperature: 13, sebi: { x: 7, z: 6 } }); assert.equal(house.view(), undefined);
+  run_(house, 51, 60, { ...at, temperature: 13 }); assert.ok(house.view()!.peek);
+});
+test('M-112: his way starts in the corner, goes under both lintels and ends in Sebi\'s room', () => {
+  assert.equal(roomAt(along(0)), 'living'); assert.equal(roomAt(along(WAY_LENGTH)), 'sebi');
+  assert.equal(run(HOUSE.crawl.gone), WAY_LENGTH, 'he gets there before he is gone');
+  for (let m = 0; m < WAY_LENGTH; m += .05) { const a = along(m), b = along(m + .05); assert.ok(clearLine(a, b, []), 'through no wall at ' + m); }
+  assert.equal(eyesAt(3), 1);
+});
+test('one common place for the last moment: a minute between two', () => {
+  const moments = new Moments(); assert.ok(moments.free(0));
+  moments.note(100, 'house'); moments.note(40, 'scare'); assert.equal(moments.by, 'house', 'older news changes nothing');
+  assert.ok(!moments.free(100 + APART - 1)); assert.ok(moments.free(100 + APART));
 });

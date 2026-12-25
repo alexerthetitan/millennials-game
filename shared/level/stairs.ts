@@ -6,13 +6,13 @@ import type { AditaView } from '../protocol.ts';
 import type { LiftView } from '../adita/story.ts';
 import { FRONT_OPEN, LANE, onStairs, WELL, type Point, type RoomId } from './apartment.ts';
 
-/** `finds`: M-054, what lies in two of the floor's other cupboards. */
-export interface Floor { id: 'unicorn' | 'bunica' | 'gore'; /** M-118: floor 2 has none (Xer took the remote out). */ item?: ItemKind; spawns: readonly string[]; finds: readonly [ItemKind, ItemKind] }
-/** Floors 1–3. `spawns`: the one place its item is in: this floor's hiding place (M-051, hideouts.ts). */
+/** `finds`: M-054, what lies in the floor's other cupboards. */
+export interface Floor { id: 'unicorn' | 'bunica' | 'gore'; finds: readonly ItemKind[] }
+/** Floors 1–3. */
 export const FLOORS: readonly Floor[] = [
-  { id: 'unicorn', item: 'papuci', spawns: ['bathToilet'], finds: ['sclipici', 'tort'] },
-  { id: 'bunica', spawns: ['livingTvUnit'], finds: ['dulceata', 'facalet'] },
-  { id: 'gore', item: 'boiler', spawns: ['shoeCabinet2'], finds: ['spray', 'lant'] },
+  { id: 'unicorn', finds: ['sclipici'] },
+  { id: 'bunica', finds: ['facalet'] },
+  { id: 'gore', finds: ['spray', 'lant'] },
 ];
 /** M-049, floor 2: Bunica's armchair in the living room, her old TV on its stand, the place she slams the door from. She
  *  faces +z in her own file, so `yaw` = atan2(dx, dz) of the way she looks. The door is 63 degrees to her left: whoever

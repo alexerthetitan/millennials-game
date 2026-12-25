@@ -1,61 +1,87 @@
 // M-112: the house's own events. The game is a story, played once (Xer, 2026-12-25): each event has its own moment, comes once a round,
-// and every page shows the same one. Nothing announces it. It changes nothing in the game, and it lives in the round's own state.
-// - The eyes: from 16 °C on, the first time the players are alone (Sebi has gone out), in a dark room somebody can look into.
-import { HZ, SHADES, type Character } from '../shared/constants.ts';
+// and every page shows the same one. Nothing announces it, it changes nothing in the game, and it lives in the round's own state.
+// - `peek`, act 2 from 13 °C: somebody looks round the living room's door frame, with Sebi elsewhere in the flat.
+// - `eyes`, the first time Sebi has gone out after 16 °C: somebody stands far back in the dark living room.
+// - `crawl`, the next time he is out: he hangs in the corner of its ceiling, and is off over it into the hall once he is seen.
+import { HZ } from '../shared/constants.ts';
 import { roomAt, type Point } from '../shared/level/apartment.ts';
-import { EYES, EYE_SPOTS, RISEN, type HouseView } from '../shared/level/house.ts';
+import { goneTicks, HOUSE, type HouseEvent, type HouseView } from '../shared/level/house.ts';
 import { clearLine } from '../shared/level/plush.ts';
-import { offMiddle, type ShadeSpot } from '../shared/level/shades.ts';
+import { offMiddle } from '../shared/level/shades.ts';
 
 export interface HouseStage {
   now: number;
   act: number;
+  temperature: number;
   flipTick?: number;
-  /** At home, he is out, and nothing else is going on. */
-  alone: boolean;
+  /** At home, nobody hunted, and no scare or silhouette is on. */
+  calm: boolean;
+  /** Sebi has left the flat. */
+  out: boolean;
+  sebi: Point;
   dark: readonly string[];
   closed: readonly string[];
-  eyes: readonly (Point & { yaw: number; who: Character; hidden?: string })[];
+  /** Everybody alive who can look. */
+  eyes: readonly (Point & { yaw: number; hidden?: string })[];
 }
-
+const PEEK_FROM = 13;
 /** After the flip the players first find their feet. */
 export const FIRST = 20 * HZ;
-/** This long it waits for a place more than one of them can see. */
-const PATIENCE = 20 * HZ;
+/** Less than so many ticks before somebody's eyes: they have not seen it, and it comes again the next time. */
+const GLIMPSE = 5;
 
 export class House {
-  private eyes?: { spot: ShadeSpot; since: number; out?: number };
-  private waits?: number;
+  private readonly events: Partial<Record<HouseEvent, { since: number; out?: number; seen: number; looked: number }>> = {};
+  /** Which of his outings this is, from the flip on. */
+  private outing = 0;
+  private was = false;
+  /** The outing the eyes were seen in. */
+  private after = Infinity;
+  /** The tick the last one went, seen. */
+  went?: number;
 
   /** Something of its own is on: the scares and the silhouettes wait. */
-  get on() { return !!this.eyes && this.eyes.out === undefined; }
+  on(now: number) { return (Object.keys(this.events) as HouseEvent[]).some((id) => { const { out } = this.events[id]!; return out === undefined || now < out + goneTicks(id); }); }
   view(): HouseView | undefined {
-    return this.eyes && { eyes: { spot: this.eyes.spot.id, since: this.eyes.since, ...(this.eyes.out === undefined ? {} : { out: this.eyes.out }) } };
+    const list = Object.entries(this.events);
+    return list.length ? Object.fromEntries(list.map(([id, { since, out }]) => [id, { since, ...(out === undefined ? {} : { out }) }])) : undefined;
+  }
+
+  /** How far off the middle of the picture it is, for each who could see it. */
+  private looks(id: HouseEvent, stage: HouseStage) {
+    const at = HOUSE[id];
+    return stage.eyes.filter((p) => !p.hidden).flatMap((p) => { const far = Math.hypot(p.x - at.x, p.z - at.z); return far <= at.far && clearLine(p, at, stage.closed) ? [{ far, off: offMiddle(p, at) }] : []; });
+  }
+  private moment(id: HouseEvent, stage: HouseStage) {
+    if (id === 'peek') return stage.act === 2 && stage.temperature >= PEEK_FROM && stage.calm && !stage.out && !['living', 'hall'].includes(roomAt(stage.sebi));
+    if (stage.act !== 3 || stage.flipTick === undefined || stage.now < stage.flipTick + FIRST || !stage.calm || !stage.out) return false;
+    return id === 'eyes' ? stage.dark.includes('living') : this.outing > this.after;
   }
 
   tick(stage: HouseStage) {
     const { now } = stage;
-    if (this.eyes) {
-      if (this.eyes.out !== undefined) return;
-      const { spot, since } = this.eyes, up = now - since >= RISEN;
-      const near = stage.eyes.some((p) => Math.hypot(p.x - spot.x, p.z - spot.z) < EYES.near && clearLine(p, spot, stage.closed));
-      // He comes, a door shuts, a light goes on: not there any more. Near them they go at once, too.
-      if (!stage.alone || !stage.dark.includes(spot.room) || near || up && now - since >= EYES.stay * HZ) this.eyes.out = now;
+    if (stage.act === 3 && stage.out && !this.was) this.outing++;
+    this.was = stage.act === 3 && stage.out;
+    for (const id of ['peek', 'eyes', 'crawl'] as const) {
+      const it = this.events[id], at = HOUSE[id];
+      if (it?.out !== undefined) continue;
+      if (!it) {
+        if (this.on(now) || !this.moment(id, stage) || stage.eyes.some((p) => roomAt(p) === at.room)) continue;
+        const looks = this.looks(id, stage);
+        // It is there when they come or turn, never popping up before their eyes. In the corner he waits for whoever comes in.
+        if (looks.some(({ off, far }) => off < 1 || far < at.near + .4) || id !== 'crawl' && !looks.length) continue;
+        this.events[id] = { since: now, seen: 0, looked: 0 };
+        return;
+      }
+      const looks = this.looks(id, stage), best = Math.min(Infinity, ...looks.map(({ off }) => off));
+      if (best < .6) it.seen++;
+      if (best < at.cone) it.looked++;
+      const over = !this.moment(id, stage), late = now - it.since > at.stay * HZ && best > 1;
+      if (it.looked >= at.look * HZ || looks.some(({ far }) => far < at.near) || over || late) {
+        // Nobody has seen it: it was never there, and comes again.
+        if (it.seen < GLIMPSE) delete this.events[id]; else { it.out = this.went = now; if (id === 'eyes') this.after = this.outing; }
+      }
       return;
     }
-    if (stage.act !== 3 || stage.flipTick === undefined || now < stage.flipTick + FIRST || !stage.alone) { this.waits = undefined; return; }
-    if (now % SHADES.every) return;
-    this.waits ??= now;
-    const awake = stage.eyes.filter((p) => !p.hidden);
-    const found = EYE_SPOTS.flatMap((spot) => {
-      if (!stage.dark.includes(spot.room) || stage.eyes.some((p) => roomAt(p) === spot.room)) return [];
-      const see = awake.filter((p) => { const far = Math.hypot(p.x - spot.x, p.z - spot.z); return far > EYES.from && far < EYES.far && clearLine(p, spot, stage.closed); });
-      const off = see.map((p) => offMiddle(p, spot));
-      // Before nobody's eyes, at the edge of somebody's.
-      return off.some((a) => a < EYES.aside) || !off.some((a) => a < EYES.edge) ? [] : [{ spot, n: see.length }];
-    }).sort((a, b) => b.n - a.n);
-    const best = found[0];
-    if (!best || best.n < Math.min(2, awake.length) && now - this.waits < PATIENCE) return;
-    this.eyes = { spot: best.spot, since: now };
   }
 }

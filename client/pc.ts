@@ -1,4 +1,4 @@
-// M-073: Marică's PC, over the whole screen of who sits at it: three recipes for the whole team, opened one at a time.
+// M-073: Marică's PC, over the whole screen of who sits at it: three tips for the whole team, opened one at a time.
 import './pc.css';
 import type { Connection } from '../shared/connection.ts';
 import { crackStep, pcLeft, pcRows } from '../shared/pc.ts';
