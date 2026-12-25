@@ -1083,3 +1083,5 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - **Chair, cake and feet moved a little** (`ANOMALIES`): the chair to the free ceiling before the desk, the cake off the edge, the feet 2 cm to the wall.
 - The plushes' own motion (M-056) is as it was, only the bodies are new.
 - **The mirrors draw no outlines on phones**: what USE would act on was a yellow lump in them (an old fault, seen behind the cake).
+- **Floor 3's digits are carved and burnt in** (Xer, 2026-12-25): jagged cuts instead of chalk, whatever the wall is made of; the holes under a digit are its place in the code. It burns in (1.4 s) when the cockroaches are off it, each time anew, with embers left in it. The server's rules did not change: a digit is known the moment it is bare.
+- **One digit place in the bathroom moved up**: it was on the towel rail, which tools/decor/digits.ts did not know (shared/heaters.ts draws it). The tool knows it now; the running cockroaches' paths were laid again.
