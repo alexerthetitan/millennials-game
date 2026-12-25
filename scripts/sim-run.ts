@@ -248,7 +248,7 @@ export function drive(room: Room, sockets: string[], index: number) {
     if (puzzle?.kind === 'adverts') {
       const inside = roomAt(pose) === 'living';
       // M-049: she is up: out of there, all of them.
-      if (inside && (puzzle.granny.act === 'stand' || puzzle.granny.act === 'chase')) return walk(bot, pose, { x: 7.95, z: 6 }, true);
+      if (inside && ['stand', 'chase', 'hold', 'throw'].includes(puzzle.granny.act)) return walk(bot, pose, { x: 7.95, z: 6 }, true);
       if (puzzle.tv === 'show') bot.warned = undefined;
       else if (bot.warned === undefined) {
         // Nobody is told the rule: in the first break of the evening half of them walk on.

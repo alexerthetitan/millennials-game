@@ -3,6 +3,28 @@ Branch card/m-118 (logs/.wt/m-118), main 91d32c8 joined. Not pushed. What is whe
 - Seen on real pages (laptop and TV): `logs/m118/run.sh look2.ts`, pictures in logs/m118/shots. Not done: a phone page, the knock by ear.
 - WAITS: Xer's word on the pictures, then the coordinator's turn for the merge. Sebi in act 2: `logs/m118/run.sh sebi.ts`.
 
+# Run (2026-12-25): M-122 one burger button, sound switch in its menu · DONE, joined into main
+Branch card/m-122 (logs/.wt/m-122), main a122c3f (M-100) joined. Not pushed. Choices: docs/DECISIONS.md, M-122.
+- `helpButton`, `helpSheet` in client/help.ts; `startSound`, `soundSwitch` in client/soundbutton.ts. No `.sound-button` any more.
+- Real pages: logs/m122/run.sh.
+
+# Run (2026-12-25): M-100 kitchen switch, fridge and door, drawers · DONE, joined into main
+Branch card/m-100 (logs/.wt/m-100), main 332c18a (M-116) joined. Not pushed. Choices: docs/DECISIONS.md, M-100.
+- Built: shared/level/kitchen.ts, shared/drawer.ts, shared/players/turning.ts, `fridgeAndDoor()` in server/room.ts, `piece`/`cut` in shared/level/items.ts. Tests: tests/m100-kitchen.test.ts.
+- Report: vault Codex/Reports/M-100 - report.md. Real pages again: `logs/m100/run.sh NAME shots 540`. Xer: ok on the clip. Nothing to resume.
+
+# Run (2026-12-25): M-116 horror sound for the whole game · DONE, joined into main (332c18a)
+Branch card/m-116 (logs/.wt/m-116), base main 7f445ea. Not pushed. What is where: docs/cards/M-116.md. Choices: docs/DECISIONS.md, M-116.
+- Done: Part A, Part C (players, Sebi, live filmed scenes), review, levels on real pages (logs/m116/r4), 1082 tests, recording for Xer (logs/m116/xer). Xer: ok on both recordings.
+- Main 8a21b04 (M-108, M-114, M-106) joined; Proprietara has steps. Part B and all the films are built, reviewed and recorded (logs/m116/demo_b.py makes the clip for Xer).
+- M-105, M-110 and M-109 join onto this one: steps go through `step(shoeOn(shoe, point), db, spot)`, the plushes' own are shared/plush/steps.ts.
+
+# Run (2026-12-25): M-106 Proprietara's attack · DONE, joined into main
+Branch card/m-106 (logs/.wt/m-106), main 8bdee1a (M-108, M-114) joined. Not pushed. Choices: docs/DECISIONS.md, M-106.
+- DONE: server (server/granny.ts `attack`, `grab`, `hold`, `thrown`, `clearOut`), pose, face and moments (shared/granny/attack.ts, grapple.ts, head.ts, motion.ts), the caught player's screen (client/throat.ts), sound (beats.ts, sound.ts; chase slot: shared/granny/audio/chase.m4a, no file yet). Tests: tests/m106-attack.test.ts, tests/m106-picture.test.ts.
+- Real pages: main folder, `logs/m106/run.sh NAME SCRIPT SECONDS` from the worktree (look2: phone and laptop caught in turn).
+- Review done, findings fixed. Clip from the real pages: `logs/m106/run.sh film film 1200`, then `cut.py`. Open: the chase's track, how it sounds to Xer.
+
 # Run (2026-12-25): M-108 Sebi comes in visits · DONE, joined into main
 Branch card/m-108 (logs/.wt/m-108), main b2d08f8 joined. Not pushed. Card: vault Handoff/Task 108 - Sebi comes in visits.md. Choices: docs/DECISIONS.md, M-108.
 - Done: the visits (server/visits.ts, `Haunt` in server/sebi.ts, shared/haunt.ts, `HAUNT` in shared/constants.ts), sounds, doors, TV. Tests: tests/m108-visits.test.ts.
@@ -11,6 +33,7 @@ Branch card/m-108 (logs/.wt/m-108), main b2d08f8 joined. Not pushed. Card: vault
 # Run (2026-12-25): M-121 both TVs with USE, no remote · DONE, joined into main
 Branch card/m-121 (logs/.wt/m-121), main 096d5e9 joined. Not pushed. Choices: docs/DECISIONS.md, M-121. Vault: Handoff/Task 121.
 - `tvs()` in shared/level/motion.ts, `livingScreen()` in shared/level/apartment.ts, USE kind `tv` in server/room.ts, shared/tvs.ts. Tests: tests/m092-tv.test.ts. Browser: `logs/m121/run.sh NAME SCRIPT` (after.ts, slow.ts). Nothing to resume.
+
 
 # Run (2026-12-25): M-103 bugs from the playtest, then the test sweep · PART 1 DONE, joined into main
 Branch card/m-103 (logs/.wt/m-103), main dca6bf8 (M-113) joined. Not pushed. Card: vault Handoff/Task 103. Choices: docs/DECISIONS.md, M-103.

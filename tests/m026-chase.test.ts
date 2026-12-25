@@ -22,8 +22,10 @@ test('a hunt that sees you: loud up close, quieter far, never under the floor', 
   assert.equal(chaseLevel(state({ state: 'Hunt', cycle: { phase: 'hunt', left: 20 }, seen: ['alex'] }), 'rada'), 0, 'not rada');
 });
 
-test('a hunt heading for your room, unseen: you hear it', () => {
-  assert.ok(chaseLevel(state({ state: 'Hunt', cycle: { phase: 'hunt', left: 20 }, heading: 'living' }), 'rada') > 0);
+test('M-116: a hunt heading for your room, unseen: no music tells you; the TV has it', () => {
+  const coming = state({ state: 'Hunt', cycle: { phase: 'hunt', left: 20 }, heading: 'living' });
+  assert.equal(chaseLevel(coming, 'rada'), 0);
+  assert.ok(chaseLevel(coming) > 0);
 });
 
 test('a chase of you in any phase; not once he holds your ear', () => {
@@ -37,8 +39,8 @@ test('the TV: quieter, whenever someone is in danger', () => {
   assert.equal(chaseLevel({ ...state({ state: 'EjectPlayer', target: 'alex' }), phase: 'won' } as Snapshot), 0);
 });
 
-test('reviewer fixes: the hunt check of your room keeps it; the sweater and the red room do not hear it', () => {
-  assert.ok(chaseLevel(state({ state: 'Check', cycle: { phase: 'hunt', left: 20 }, heading: 'living' }), 'rada') > 0);
+test('reviewer fixes: the check of a hunt keeps it for whoever he has seen; the sweater and the red room do not hear it', () => {
+  assert.ok(chaseLevel(state({ state: 'Check', cycle: { phase: 'hunt', left: 20 }, seen: ['rada'] }), 'rada') > 0);
   assert.equal(chaseLevel(state({ state: 'Hunt', cycle: { phase: 'hunt', left: 20 }, seen: ['alex'] },
     [{ character: 'alex', connected: true, x: 6, z: 8, sweater: true }]), 'alex'), 0);
 });

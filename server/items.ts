@@ -112,6 +112,9 @@ export class Items {
     return slam ? 'slam' : 'shut';
   }
 
+  /** M-100: shut by something else than a hand: never a slam. */
+  shutAway(id: string) { this.open.delete(id); }
+
   /** Take an item out of the flat (into an inventory). */
   take(id: number): Placed | undefined {
     const thing = this.things.find((t) => t.id === id);
