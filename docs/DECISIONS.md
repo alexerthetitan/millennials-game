@@ -1040,4 +1040,4 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - **Floor 23 says nothing about where to look**, however long nobody finds anything. A ghost's own help still lights one thing for 6 s, once: a player does that, not the game.
 - **Items say what they do, not where they go.**
 - **Radiators and windows count in our own flat only** (Xer: on floors 1 to 3 they make no sense): elsewhere no USE on a radiator, no count, no message, no tag on the TV's cameras. While our front door stands open it goes by where each player is.
-- **A new ghost reads the one rule**: "Fantomele nu vorbesc! Ajută-i doar cu sunete." (Xer: talking to the living gives the puzzles away). For 10 s, not all the time; nothing enforces it.
+- **A new ghost reads the one rule**: "Fantomele nu vorbesc! Ajută-i doar cu sunete." (Xer: talking to the living gives the puzzles away). For 10 s or until a tap (not in the first second, they were still tapping to live); nothing enforces it.
