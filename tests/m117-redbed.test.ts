@@ -7,7 +7,7 @@ import { blow } from '../client/hand.ts';
 import { createLook, NECK } from '../shared/bedlook.ts';
 import { CHARACTERS, HZ, REDROOM } from '../shared/constants.ts';
 import { blackOut, shotOf } from '../shared/moment.ts';
-import { hammerOf } from '../shared/players/moves.ts';
+import { doing, hammerOf } from '../shared/players/moves.ts';
 import { FILM, type BedView } from '../shared/possessed.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 import { readFilm } from '../shared/redbed.ts';
@@ -85,11 +85,13 @@ test('the head of the one in the bed: never further than a neck goes, no jump wh
   const places: [number, number][] = [[3.6, 3.95], [4.3, 4.33], [2, 3.4], [4.6, 2.4], [1.5, 1.3], [4.6, 1.1], [4.45, 1.3], [NaN, 0]];
   for (const [k, who] of film.who.entries()) {
     const { root, bones } = skeleton(who), gaze = new THREE.Vector3(), v = new THREE.Vector3();
+    const level = bones.Head.getWorldQuaternion(new THREE.Quaternion()).invert();
     const chest = bones.UpperChest, before = { chest: new THREE.Quaternion(), head: new THREE.Quaternion(), bare: new THREE.Quaternion() };
     for (const [n, [x, z]] of places.entries()) {
+      // As its file has it, before the look takes its rest from it.
+      Object.entries(skeleton(who).bones).forEach(([name, bone]) => { bones[name].quaternion.copy(bone.quaternion); bones[name].position.copy(bone.position); });
       root.updateMatrixWorld(true);
-      const { bones: fresh } = skeleton(who), look = createLook(bones), stride = film.bones.length;
-      Object.entries(fresh).forEach(([name, bone]) => bones[name].quaternion.copy(bone.quaternion));
+      const look = createLook(bones), stride = film.bones.length;
       for (let t = FILM.sat, first = true; t < FILM.end - .1; t += dt, first = false) {
         const f = Math.floor(t * film.fps), w = t * film.fps - f, hips = film.hips[k];
         film.bones.forEach((name, i) => bones[name]?.quaternion.copy(a.fromArray(film.turns[k], (f * stride + i) * 4).normalize().slerp(b.fromArray(film.turns[k], ((f + 1) * stride + i) * 4).normalize(), w)));
@@ -100,6 +102,11 @@ test('the head of the one in the bed: never further than a neck goes, no jump wh
         look.turn(gaze.copy(at).sub(bones.Head.getWorldPosition(v)), 1, dt);
         const held = look.held(new THREE.Euler()), here = `${who}, place ${n}, at ${t.toFixed(2)}`, now = { chest: chest.getWorldQuaternion(new THREE.Quaternion()), head: bones.Head.getWorldQuaternion(new THREE.Quaternion()) };
         assert.ok(Math.abs(held.y) <= NECK.turn + near && held.x <= NECK.down + near && held.x >= -NECK.up - near && Math.abs(held.z) <= NECK.tilt + near, `${here}: ${held.toArray()}`);
+        // Whoever stands where the game has them stand, until it has them: its head never lies on its side (Xer, 2026-12-25), however far it bends.
+        if (n < 4 && t <= FILM.up) {
+          const side = Math.asin(v.set(1, 0, 0).applyQuaternion(b.copy(now.head).multiply(level)).y) * 180 / Math.PI;
+          assert.ok(Math.abs(side) < 28, `the head lies on its side by ${side.toFixed(0)}: ${here}`);
+        }
         if (!first) {
           const film = bare.angleTo(before.bare);
           assert.ok(now.chest.angleTo(before.chest) < film + .03, `the back jumps: ${here}: ${now.chest.angleTo(before.chest).toFixed(3)}`);
@@ -110,6 +117,12 @@ test('the head of the one in the bed: never further than a neck goes, no jump wh
       }
     }
   }
+});
+
+test('whoever is in there stands quietly, before the film camera and before it comes on: one idle, no change of clip', () => {
+  const state = { ...at({ who: 'alex', t: 0 }), act: 3 } as Snapshot, rada = { character: 'rada', connected: true, x: 0, z: 0 } as Snapshot['players'][number];
+  assert.deepEqual([doing(rada, state).base, doing(rada, state).mood], ['Quiet', 'still']);
+  assert.deepEqual([doing({ ...rada, character: 'klax' }, state).base, doing({ ...rada, character: 'klax' }, state).mood], ['Idle01', 'calm']);
 });
 
 test('it gets up all the way: at the end the hips are nearly a leg’s length above the feet, in all four', () => {

@@ -9,6 +9,9 @@ export const NECK = { turn: 50 * DEG, up: 30 * DEG, down: 36 * DEG, tilt: 12 * D
 const BACK = { from: 30 * DEG, most: 22 * DEG } as const;
 /** How fast head and back come to where they would be (per second), and how far behind it somebody must have gone (a turn, radians) before it looks over the other shoulder. */
 const EASE = 5, OVER = 150 * DEG, /** Never faster than this, radians a second: slow is what frightens. */ FAST = { head: 120 * DEG, back: 60 * DEG } as const;
+/** Bent forward it looks at the floor before it, and up again as the back comes up: a head kept on somebody from there lies on its side.
+ *  Forward lean of the chest at which it begins to look down, and from which it does; and how far down, against the chest. */
+export const BENT = { from: 32 * DEG, whole: 50 * DEG, nod: 8 * DEG } as const;
 type Bones = Record<string, THREE.Object3D>;
 
 /** `bones` as the model's file has them, before anything moved. */
@@ -81,8 +84,9 @@ export function createLook(bones: Bones) {
       keep(film);
       if (share && gaze.lengthSq() > 1e-6) {
         // The back first, with what the head alone would have too much of.
+        const lean = Math.asin(within(-v.set(0, 0, 1).applyQuaternion(trunk).y, -1, 1));
         v.copy(gaze).normalize().applyQuaternion(q.copy(trunk).invert());
-        const wide = round(), angle = Math.sign(wide) * within((Math.abs(wide) - BACK.from) * .6, 0, BACK.most) * share;
+        const wide = round(), angle = Math.sign(wide) * within((Math.abs(wide) - BACK.from) * .6, 0, BACK.most) * share * (1 - THREE.MathUtils.smoothstep(lean, BENT.from, BENT.whole));
         const turned = back.length && (angle || Math.abs(at?.back ?? 0) > 1e-4) ? twist(angle, at?.back, dt) : 0;
         if (turned) moved(chest, 0, trunk);
         v.copy(gaze).normalize().applyQuaternion(q.copy(trunk).invert());
@@ -91,6 +95,8 @@ export function createLook(bones: Bones) {
         const upright = v.set(0, 1, 0).applyQuaternion(q.copy(trunk).invert()).applyQuaternion(q.setFromEuler(to).invert());
         to.z = Math.atan2(-upright.x, Math.max(.2, upright.y));
         keep(to);
+        const bent = THREE.MathUtils.smoothstep(lean, BENT.from, BENT.whole);
+        to.set(to.x + (BENT.nod - to.x) * bent, to.y * (1 - bent), to.z * (1 - bent), 'YXZ');
         at = at ? { back: turned, x: ease(at.x, to.x, dt, FAST.head), y: ease(at.y, to.y, dt, FAST.head), z: ease(at.z, to.z, dt, FAST.head) } : { back: turned, x: to.x, y: to.y, z: to.z };
         to.set(at.x, at.y, at.z, 'YXZ');
         film.set(film.x + (to.x - film.x) * share, film.y + (to.y - film.y) * share, film.z + (to.z - film.z) * share, 'YXZ');

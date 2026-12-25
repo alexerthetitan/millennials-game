@@ -58,12 +58,12 @@ function struggle(it: ChaseView, tick: number, shake: number): Shot | undefined 
   return { feed: it.stand.room, key: 'struggle' + it.who, x, y: 1.35 + shake, z, tx, ty: 1.12 + shake * .5, tz, fov: 52 };
 }
 
-/** M-117, in the red room (the real one's coordinates). While it sits there: from the foot of the bed, low, creeping in. Getting up: from
+/** M-117, in the red room (the real one's coordinates). While it sits there: from the foot of the bed, low, creeping in as it bends forward. Getting up: from
  *  the door, where whoever is in there has to go. */
 function possessed({ t, up }: BedView): Shot {
   const part = (from: number, to: number) => { const k = Math.min(1, Math.max(0, (t - from) / (to - from))); return k * k * (3 - 2 * k); };
   // It turns to the bed's side and puts its feet down: the camera goes along, then closer.
-  const along = part(FILM.sat, FILM.seated), near = part(FILM.lean, FILM.leant);
+  const along = part(FILM.sat, FILM.seated), near = part(FILM.seated - 1.5, FILM.leant);
   const [x, y, z, tx, ty, tz, fov] = up ? [4.55, 1.45, 4.3, 3.4, .98, 1.6, 50] : [2.35 + .75 * along + .15 * near, 1.2, 3.7 - .15 * along - .35 * near, 2.95 + .7 * along, .92 + .08 * near, 1.35 + .2 * along, 46];
   return { feed: RED.door, key: up ? 'red:up' : 'red:sits', x: x + RED.dx, y, z, tx: tx + RED.dx, ty, tz, fov };
 }

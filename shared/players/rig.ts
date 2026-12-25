@@ -51,6 +51,36 @@ function landed(clip: THREE.AnimationClip) {
   if (hips) { const z = hips.values.at(-1)!; hips.values = hips.values.map((v, i) => i % 3 === 2 ? v - z : v); }
   return copy;
 }
+/** M-117: how much of the idle's sway stays for whoever stands near a film camera, and its pace. That clip has no breath of its own: this
+ *  one gets it, `every` so many seconds: the chest rises and falls, the head stays, the shoulders go up a little (radians). */
+const QUIET = { sway: .04, pace: .6, every: 4, chest: .022, shoulders: .025 } as const;
+/** `clip` round its own middle, with next to no sway, and a breath. `bones` as the rig has them before anything moves: turned round, their front to -z. */
+function quiet(clip: THREE.AnimationClip, bones: Record<string, THREE.Object3D>) {
+  const it = clip.clone(), mid = new THREE.Quaternion(), q = new THREE.Quaternion(), long = clip.duration;
+  it.name = 'Quiet';
+  for (const { values, times } of it.tracks) {
+    const size = values.length / times.length, sum = new Array<number>(size).fill(0);
+    for (let i = 0; i < values.length; i += size) {
+      const sign = size === 4 && values[i] * values[0] + values[i + 1] * values[1] + values[i + 2] * values[2] + values[i + 3] * values[3] < 0 ? -1 : 1;
+      for (let k = 0; k < size; k++) sum[k] += values[i + k] * sign;
+    }
+    if (size === 4) {
+      mid.fromArray(sum).normalize();
+      for (let i = 0; i < values.length; i += 4) q.copy(mid).slerp(new THREE.Quaternion().fromArray(values, i), QUIET.sway).toArray(values, i);
+    } else for (let i = 0; i < values.length; i++) { const m = sum[i % size] / times.length; values[i] = m + (values[i] - m) * QUIET.sway; }
+  }
+  // Whole breaths, so that the loop closes.
+  const breaths = Math.max(1, Math.round(long / QUIET.pace / QUIET.every)), keys = Array.from({ length: breaths * 12 + 1 }, (_, i) => long * i / (breaths * 12));
+  for (const [name, x, z, much] of [['UpperChest', 1, 0, -QUIET.chest], ['Neck', 1, 0, QUIET.chest], ['LeftShoulder', 0, 1, QUIET.shoulders], ['RightShoulder', 0, 1, -QUIET.shoulders]] as const) {
+    const n = it.tracks.findIndex((track) => track.name === `${name}.quaternion`), bone = bones[name];
+    if (n < 0 || !bone) continue;
+    const { times, values } = it.tracks[n], from = new THREE.QuaternionLinearInterpolant(times, values, 4);
+    const axis = new THREE.Vector3(-x, 0, -z).applyQuaternion(bone.getWorldQuaternion(new THREE.Quaternion()).invert());
+    it.tracks[n] = new THREE.QuaternionKeyframeTrack(`${name}.quaternion`, keys, keys.flatMap((t) => q.fromArray(from.evaluate(t) as unknown as number[]).normalize()
+      .multiply(mid.setFromAxisAngle(axis, much * (.5 - .5 * Math.cos(2 * Math.PI * breaths * t / long)))).toArray()));
+  }
+  return it;
+}
 const RAD = 180 / Math.PI;
 /** The step lengths measured (moves.ts pace()). */
 const SHARES = [.25, .45, .65, 1];
@@ -142,6 +172,7 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
     if (leaving(name) === .15 || name === 'SitDown' || name === 'SitUp') { action.setLoop(THREE.LoopOnce, 1); action.clampWhenFinished = true; }
   }
   const idle = actions.get('Idle01');
+  if (idle) actions.set('Quiet', mixer.clipAction(quiet(idle.getClip(), bones)).setEffectiveWeight(0).setEffectiveTimeScale(QUIET.pace));
   const ground = strideTables.get(character) ?? { Walk: [[1, 2.3]], Run: [[1, 4.7]], WalkCarry: [[1, .65]], Sprint: [[1, 6]] };
   if (idle && !strideTables.has(character)) {
     const gaits = [...actions].filter(([name]) => isStep(name)) as [StepGait, THREE.AnimationAction][], measured = [idle, ...gaits.map(([, action]) => action)];
@@ -222,7 +253,7 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
       if (sits === 'SitUp' && (sitFor > lengths.SitUp - FADE || gait !== 'Idle' || act || look.slap || doing.ear || doing.carry)) sits = undefined;
       const still = gait === 'Idle' && !act && !sits, hat = !!habit?.(now / 1000, still && doing.mood === 'calm');
       const move = moves.update(now / 1000, doing.mood, still && !hat);
-      const want = sits ?? (act ? act.clip : gait !== 'Idle' ? gait : hat ? 'IdleHat' : doing.scared && actions.has('Scared') ? 'Scared' : move?.clip ?? doing.base);
+      const want = sits ?? (act ? act.clip : gait !== 'Idle' ? gait : hat ? 'IdleHat' : doing.scared && actions.has('Scared') ? 'Scared' : move?.clip ?? (actions.has(doing.base) ? doing.base : 'Idle01'));
       if (want !== playing) {
         const action = actions.get(want), before = playing && actions.get(playing);
         // From its first frame, unless it is still fading out from last time.

@@ -120,7 +120,7 @@ export function isChased(player: Player, sebi: Snapshot['sebi']) {
     && (sebi.state === 'EjectPlayer' && sebi.target === player.character || sebi.cycle?.phase === 'hunt' && sebi.seen.includes(player.character));
 }
 /** What a player is busy with, from the snapshot alone. */
-export interface Doing { mood: Mood; base: 'Idle01' | 'Idle02'; carry: boolean; reach: boolean; ear: boolean;
+export interface Doing { mood: Mood; /** `Quiet`: M-117, the idle with next to no sway (rig.ts). */ base: 'Idle01' | 'Idle02' | 'Quiet'; carry: boolean; reach: boolean; ear: boolean;
   /** M-066: what the fingers hold or press (characters/fingers.ts). */
   holds: Holds;
   /** M-067: Sebi is after them; he hunts, close by. */
@@ -161,9 +161,11 @@ export function doing(player: Player, state: Pick<Snapshot, 'vote' | 'phase' | '
   const carry = !!player.carrying, act = acting(player, state), reach = !act && (!!player.valve || !!player.exiting || aerial), { sebi } = state;
   const lecture = player.held === 'lecture', ear = player.held === 'ear';
   const voting = !!state.vote && !state.vote.result && state.vote.left > 0;
+  // M-117: whoever is in the red room stands before the film camera, near: nothing but a breath.
+  const watching = !!state.red?.bed && state.red.inside === player.character;
   const attacked = player.held === 'slap' && sebi?.slap?.victim === player.character && sebi.slap.strike?.kind === 'scratch';
   const scared = attacked || !voting && state.phase === 'playing' && state.act === 3 && player.connected && !player.held && !carry && !player.hidden
     && !!sebi && !sebi.away && (sebi.cycle?.phase === 'hunt' || sebi.state === 'EjectPlayer') && Math.hypot(sebi.x - player.x, sebi.z - player.z) < SCARY;
-  const mood: Mood = scared || act || !player.connected || ear || reach || carry ? 'still' : lecture ? 'lecture' : voting ? 'vote' : 'calm';
-  return { mood, base: lecture ? 'Idle02' : 'Idle01', carry, reach, ear, holds: holding(player, state, act, reach), chased: isChased(player, sebi), scared, ...(player.seat && !player.held ? { sit: true } : {}), ...(act ? { act } : {}) };
+  const mood: Mood = scared || act || !player.connected || ear || reach || carry || watching ? 'still' : lecture ? 'lecture' : voting ? 'vote' : 'calm';
+  return { mood, base: lecture ? 'Idle02' : watching ? 'Quiet' : 'Idle01', carry, reach, ear, holds: holding(player, state, act, reach), chased: isChased(player, sebi), scared, ...(player.seat && !player.held ? { sit: true } : {}), ...(act ? { act } : {}) };
 }

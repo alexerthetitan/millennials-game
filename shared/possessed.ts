@@ -5,8 +5,8 @@ import { HZ, type Character } from './constants.ts';
 import type { NookId } from './level/red.ts';
 
 /** The film's marks, in its seconds: the hand is out, it sits, its feet are on the floor, it has leaned forward, it stands. Between
- *  `seated` and `lean` nothing moves but its head. */
-export const FILM = { out: 4.6, sat: 10.2, seated: 14.9, lean: 15, leant: 17.4, up: 19.7, end: 20.5 } as const;
+ *  `seated` and `lean` nothing moves but its head. (`leant` is a little of the way: bent further, a head that looks at somebody lies on its side.) */
+export const FILM = { out: 4.6, sat: 10.2, seated: 14.9, lean: 15, leant: 15.9, up: 19.7, end: 20.5 } as const;
 
 /** All of them are starting values. */
 export const BED = {

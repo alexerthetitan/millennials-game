@@ -74,6 +74,16 @@ for s,(a,b) in dict(Left=(.0,.72),Right=(.28,1.)).items():
 ri0,ti0=g.anim('PossessedIdle');Ri,Pi=g.fk(ri0,ti0);hi0=Pi[:,H];f=qr(qm(Ri[0,H],qi(T.R0[H])),[0,0,1.]);ri0,hi0=rotw(ri0,hi0,yaw(np.pi/2-np.arctan2(f[0],f[2])))
 wb=.12*ss(.35,1,U);goal=hi0[0]*[0,1,0]+hst[-1]*[1,0,1];rst=qslerp(rst,np.repeat(ri0[:1],nT,0),np.repeat(wb[:,None],r.shape[1],1));hst=hst*(1-wb[:,None])+goal*wb[:,None]
 hst=hst+ss(.4,1,U)[:,None]*np.array([.13,.045,0])   # over its feet, the knees straight
+# As he comes up, back and arms go over into the players' standing clip: shoulders level, the arms hanging. SitUp ends crooked, a hand out in the air. (That clip sways by 25 cm: its middle.)
+rj,tj=K.g.anim('Idle01');rj=qcont(rj).mean(0,keepdims=True);rj/=np.linalg.norm(rj,axis=-1,keepdims=True);Rj,Pj=K.g.fk(rj,tj[:1])
+# The arms hang by the thighs, the elbows a little bent: in that clip the forearms reach forward.
+for s in SIDES:
+    a,b,c=(K.u[s+x] for x in('UpperArm','LowerArm','Hand'));o=np.sign(Pj[0,a,0]-Pj[0,K.u['Hips'],0]);unit_=lambda v:v/np.linalg.norm(v)
+    # From the rest pose, its palms down: so the palm lies to the thigh and the wrist is straight. (That clip's turns outwards.)
+    q1=qbetween(unit_(K.P0[b]-K.P0[a])[None],unit_(np.array([.16*o,-1,-.12]))[None]);q2=qbetween(unit_(K.P0[c]-K.P0[b])[None],unit_(np.array([.05*o,-1,.03]))[None]);Rj[:,a]=qm(q1,K.R0[a][None]);Rj[:,b]=qm(q2,K.R0[b][None]);Rj[:,c]=qm(q2,K.R0[c][None])
+rj=fromworld({n:qm(qm(Rj[:,K.u[n]],qi(K.R0[K.u[n]])[None]),T.R0[u[n]][None]) for n in names if n in K.u},1);wa=ss(.4,.97,U)
+for nm in ['Spine','Chest','UpperChest','Neck','Head']+[a+b for a in SIDES for b in('Shoulder','UpperArm','LowerArm','Hand')]:
+    i=u[nm];rst=rst.copy();rst[:,i]=qslerp(rst[:,i:i+1],np.repeat(rj[:,i:i+1],nT,0),wa[:,None])[:,0]
 r=np.concatenate([r,rw,np.repeat(rst[:1],nQ,0),rst]);h=np.concatenate([h,hw,np.repeat(hst[:1],nQ,0),hst]);n=len(r)
 R,P=fkT(T,r,h);tgt={}
 for s in SIDES:
@@ -89,7 +99,7 @@ def bend(name,axis,deg):
     global r;R,P=fkT(T,r,h);i=u[name];Wn=qm(qaa(np.broadcast_to(axis,(n,3)) if np.ndim(axis)==1 else axis,np.radians(deg)),R[:,i]);r=r.copy();r[:,i]=qm(qi(R[:,g.par[i]]),Wn)
 side=qr(qm(R[:,u['UpperChest']],qi(T.R0[u['UpperChest']])[None]),[1.,0,0])
 bend('Neck',side,low*.5);bend('Head',side,low*.5)
-tr=json.load(open('../track3.json'));tt=np.arange(n)/FPS;EYE=np.stack([np.interp(tt-.35,tr['t'],tr['x']),np.full(n,1.5),np.interp(tt-.35,tr['t'],tr['z'])],1);EYE=smooth(EYE,5);look=ss(nS+nW-25,nS+nW+45,k)
+tr=json.load(open('../track3.json'));tt=np.arange(n)/FPS;EYE=np.stack([np.interp(tt-.35,tr['t'],tr['x']),np.full(n,1.5),np.interp(tt-.35,tr['t'],tr['z'])],1);EYE=smooth(EYE,5);look=ss(nS+nW-25,nS+nW+45,k)*(1-ss(nS+nW+nQ,nS+nW+nQ+30,k))   # bending forward he lets go of whoever he looked at: a back turned to them then lies on its side, the head with it
 for nm,sh in(('Chest',.15),('UpperChest',.3),('Neck',.5),('Head',1.)):
     R,P=fkT(T,r,h);i=u[nm];fw=qr(qm(R[:,u['Head']],qi(T.R0[u['Head']])[None]),[0,0,1.]);to=EYE-P[:,u['Head']]-[0,.07,0];to/=np.linalg.norm(to,axis=1,keepdims=True);d=qbetween(fw,to);one=np.tile([0,0,0,1.],(n,1));d=qslerp(one,d,look*sh)
     mx=np.radians(55);ang=2*np.arccos(np.clip(abs(d[:,3]),0,1));d=qslerp(one,d,np.minimum(1,mx/np.maximum(ang,1e-6)));r=r.copy();r[:,i]=qm(qi(R[:,g.par[i]]),qm(d,R[:,i]))
