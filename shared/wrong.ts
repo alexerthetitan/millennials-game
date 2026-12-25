@@ -107,7 +107,9 @@ export function createWrong(model: ApartmentModel, phone: boolean, real: Real, p
   // The room's own gaming chair, from its ceiling: as long as it hangs there it is gone from the desk.
   const desk: THREE.Mesh[] = [];
   model.root.updateMatrixWorld(true);
-  model.root.traverse((node) => { if (node.userData.furniture === PC_SEAT) node.traverse((mesh) => { if (mesh instanceof THREE.Mesh && !desk.includes(mesh)) desk.push(mesh); }); });
+  // Not what hangs on its meshes: floor 1's cloth over them comes and goes with its floor (decor/dresser.ts).
+  const own = (node: THREE.Object3D) => { if (node instanceof THREE.Mesh) desk.push(node); else node.children.forEach(own); };
+  model.root.traverse((node) => { if (node.userData.furniture === PC_SEAT && node.parent?.userData.furniture !== PC_SEAT) own(node); });
   add('chair', WALL_HEIGHT, (node) => {
     node.rotation.set(Math.PI, .7, 0, 'YXZ');
     const box = new THREE.Box3();

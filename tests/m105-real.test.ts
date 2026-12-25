@@ -91,6 +91,10 @@ test('Floor 23: the chair hangs from the ceiling and is gone from the desk until
   t.after(() => { delete page.document; });
   const root = new THREE.Group(), node = new THREE.Group(), seat = new THREE.Mesh(new THREE.BoxGeometry(.5, 1, .5).translate(4.1, .5, 11.4), new THREE.MeshBasicMaterial());
   node.userData.furniture = 'gamingChair';
+  // Floor 1's cloth over it, put away by its owner.
+  const cloth = new THREE.Mesh(seat.geometry, new THREE.MeshBasicMaterial());
+  cloth.visible = false;
+  seat.add(cloth);
   root.add(node.add(seat));
   const wrong = createWrong({ root } as unknown as ApartmentModel, true, createReal(true), () => new THREE.Texture(), new THREE.Texture());
   const at = (floor: number, odd: string[], find?: { id: string; tick: number }) => ({ stairs: { floor, odd, find } }) as unknown as Snapshot;
@@ -109,7 +113,7 @@ test('Floor 23: the chair hangs from the ceiling and is gone from the desk until
   assert.ok(seat.visible, 'back at the desk');
   see(at(TOP, ANOMALIES.map(({ id }) => id)), 9);
   see(at(3, []), 10);
-  assert.ok(seat.visible);
+  assert.ok(seat.visible && !cloth.visible, 'the cloth of another floor stays put away');
   for (const a of ANOMALIES) {
     const g = wrong.shape(a);
     g.computeBoundingBox();
