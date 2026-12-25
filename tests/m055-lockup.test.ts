@@ -19,7 +19,7 @@ type Guard = { stage: string; since: number; used: Set<string> };
 type InnerSebi = { pose: Pose; state: string; alerts: number; cycle: string; cycleLeft: number; stare: number; path: Point[]; guard?: Guard; sweep?: { over: boolean };
   spared: Map<string, number>; target: string | null };
 type Inside = { sessions: Map<string, Session>; sebi: Sebi; closed: string[]; round: { elapsed: number }; chance: boolean; lectureLog: { character: string; perfect: boolean }[];
-  red: { thermostat: string; at?: Point; found: string[] }; items: { chain?: { door: string; until: number }; builds: Map<string, { door?: string; until?: number; n: number }> };
+  red: { thermostat: string; at?: Point; found: string[] }; items: { chain?: { door: string; until: number } };
   arrive(floor: number): void; director: { log: { tick: number }[] } };
 const seeded = (seed: number) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 const side = doorSide('bath2');
@@ -517,12 +517,11 @@ test('with the thermostat: it falls in the hall before the door, within reach; t
   assert.ok(inRed(red.inside.red.at!));
 });
 
-test('boards or a chain on Baia 2 go first', () => {
-  for (const what of ['chain', 'boards']) {
+test('a chain on Baia 2 goes first', () => {
+  {
     const t = setup();
     t.inside.closed.push('bath2');
-    if (what === 'chain') t.inside.items.chain = { door: 'bath2', until: 1e9 };
-    else Object.assign(t.inside.items.builds.get('barricade')!, { door: 'bath2', until: 1e9, n: 3 });
+    t.inside.items.chain = { door: 'bath2', until: 1e9 };
     t.capture('alex');
     assert.equal(roomAt(t.seat('alex')), 'bath2');
     assert.equal((t.room.snapshot().items as unknown as { chain?: object }).chain, undefined);

@@ -215,13 +215,21 @@ body.in-game {
   border-radius: 4cqh; font-weight: 800; font-size: 3.2cqh; pointer-events: none; max-width: 30cqw; text-align: center; text-wrap: balance;
   background: #c3a0ffe6; color: #111e2c }
 #carry[hidden] { display: none }
-/* M-090: top right, always there, one under the other: the radiators, the thermostat's trouble, the goal, another's lecture.
+/* M-090: top right, always there, one under the other: the radiators and windows in one row, the thermostat's trouble, the goal, another's lecture.
    It wraps before it reaches the temperature bar and ends above USE. */
 #corner { position: absolute; right: calc(var(--edge) + var(--right)); top: calc(var(--edge) + var(--top)); z-index: 5; width: calc(33cqw - var(--edge) - var(--right));
-  display: grid; justify-items: end; gap: 1.2cqh; pointer-events: none; font-weight: 800; line-height: 1.2; text-align: right }
-#corner > * { padding: 1.1cqh 2.4cqh; border-radius: 3cqh; font-size: 3.6cqh; background: var(--pane); color: var(--cream); border: 1px solid var(--line) }
+  display: grid; grid-template-columns: 1fr auto auto; justify-items: end; gap: 1.2cqh; pointer-events: none; font-weight: 800; line-height: 1.2; text-align: right }
+#corner > * { grid-column: 1 / -1; padding: 1.1cqh 2.4cqh; border-radius: 3cqh; font-size: 3.6cqh; background: var(--pane); color: var(--cream); border: 1px solid var(--line) }
 #corner > [hidden] { display: none }
-#corner :is(#count, #panes) { font-size: 4cqh; font-weight: 900 }
+#corner :is(#count, #panes) { font-size: 4cqh; font-weight: 900; grid-row: 1; display: flex; align-items: center; gap: .4em }
+/* M-122b: the two side by side, each with the icon the TV's cameras draw for it. */
+#corner :is(#count, #panes)::before { content: ''; height: .95em; background: currentColor; -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat }
+#corner :is(#count, #panes)[hidden] { display: none }
+#corner #count { grid-column: 2 }
+#corner #count::before { aspect-ratio: 42 / 20; height: .8em; --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 42 20'%3E%3Crect x='0' width='6' height='20' rx='2'/%3E%3Crect x='9' width='6' height='20' rx='2'/%3E%3Crect x='18' width='6' height='20' rx='2'/%3E%3Crect x='27' width='6' height='20' rx='2'/%3E%3Crect x='36' width='6' height='20' rx='2'/%3E%3C/svg%3E") }
+#corner #panes { grid-column: 3 }
+#corner:has(#panes[hidden]) #count { grid-column: 2 / -1 }
+#corner #panes::before { aspect-ratio: 27 / 28; --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 27 28' fill='none' stroke='black' stroke-width='2.5' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5h24v21h-24zM13.5 1.5v21M25.5 1.5l-7 5v20l7-4'/%3E%3C/svg%3E") }
 #corner #panes.open { background: #bfe6ff; color: #0e2a40; border-color: #fff }
 #corner #alarm { background: #d61f45; color: #fff; border-color: #fff6 }
 #corner #quest { text-align: center; text-wrap: balance }

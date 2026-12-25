@@ -5,9 +5,17 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { PLUSH_KINDS, PLUSH_SEAT, PLUSH_SIZE } from '../level/plush.ts';
 import { roomAt, type RoomId } from '../level/apartment.ts';
 import type { Intent, PlushAnimal, Snapshot } from '../protocol.ts';
+import type { Real } from '../real/models.ts';
 import { canvas, prop } from '../redroom.ts';
 import { createGaze } from './gaze.ts';
-import { eyesOf, furTexture, JOINTS, pattern, sew } from './toys.ts';
+
+/** Where each piece that moves hangs from the body, metres. */
+const JOINTS = { head: [0, .419, 0], arm: [.125, .3625, 0], leg: [.0775, .15, 0] } as const;
+
+/** How far out of the head the eyes sit (tools/animals/plush.py). */
+const EYES_AT = { bear: .13, rabbit: .127, cat: .125, lamb: .136 } as const;
+/** The two eyes in the head's own metres (M-109: they glow in the red light); one of the rabbit's hangs out. */
+const eyesOf = (kind: typeof PLUSH_KINDS[number]): [number, number, number][] => [[-.056, .134, EYES_AT[kind]], kind === 'rabbit' ? [.079, .04, EYES_AT[kind] + .027] : [.056, .134, EYES_AT[kind]]];
 
 /** Radians of its waddle for a metre walked; how low it sits with its seat on the sofa's. */
 const PACE = 12.5, SEATED = .1;
@@ -31,13 +39,11 @@ function blob() {
   return new THREE.Mesh(disc, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, toneMapped: false, fog: false }));
 }
 
-export function createPlushes(phone: boolean) {
-  const group = new THREE.Group(), fur = furTexture(), gaze = createGaze();
+export function createPlushes(phone: boolean, real: Real) {
+  const group = new THREE.Group(), gaze = createGaze();
   group.name = 'plush';
-  const skin = prop({ vertexColors: true, map: fur }, phone, GLOW);
-  const hair = phone ? undefined : new THREE.MeshBasicMaterial({ vertexColors: true, map: fur, alphaTest: .5 });
+  const skin = prop({ vertexColors: true }, phone, GLOW);
   if (!phone) skin.color.setScalar(TV);
-  hair?.color.setScalar(TV);
   const geometries: THREE.BufferGeometry[] = [], under = blob();
   // M-109: in the lamp's red their eyes burn, through the dark: a hot point in a soft light, seen from the front.
   const ember = canvas(64, 64, (c) => {
@@ -48,22 +54,23 @@ export function createPlushes(phone: boolean) {
   const burning = new THREE.MeshBasicMaterial({ map: ember, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
   let red = false;
   const toys = PLUSH_KINDS.map((kind) => {
-    const { body, head, arm, leg } = pattern(kind, !phone), root = new THREE.Group(), trunk = new THREE.Group(), coats: THREE.Mesh[] = [];
+    const root = new THREE.Group(), trunk = new THREE.Group();
     root.name = 'plush-' + kind;
     root.rotation.order = 'YXZ';
     trunk.rotation.order = 'XZY';
     root.add(trunk);
-    const hang = ({ skin: g, coat }: ReturnType<typeof sew>, at: readonly [number, number, number] = [0, 0, 0]) => {
+    const hang = (g: THREE.BufferGeometry, at: readonly [number, number, number] = [0, 0, 0]) => {
       const piece = new THREE.Group();
       piece.position.set(...at);
       piece.rotation.order = 'YXZ';
       piece.add(new THREE.Mesh(g, skin));
-      if (coat) { const mesh = new THREE.Mesh(coat, hair); coats.push(mesh); piece.add(mesh); }
       trunk.add(piece);
       return piece;
     };
-    const sewn = { body: sew(body, !phone), head: sew(head, !phone), arm: sew(arm, !phone), leg: sew(leg, !phone) };
-    for (const { skin: g, coat } of Object.values(sewn)) geometries.push(g, ...coat ? [coat] : []);
+    // M-105: real ones; a plain lump of the right size until they are here.
+    const sewn = { body: real.piece(kind, 'body', [0, .26, 0, .13, .16, .11, '#8a7a6c']), head: real.piece(kind, 'head', [0, .11, 0, .13, .13, .12, '#8a7a6c']),
+      arm: real.piece(kind, 'arm', [0, -.09, 0, .045, .11, .045, '#8a7a6c']), leg: real.piece(kind, 'leg', [0, -.06, .03, .055, .09, .08, '#8a7a6c']) };
+    geometries.push(...Object.values(sewn));
     hang(sewn.body);
     const shadow = new THREE.Mesh(under.geometry, under.material);
     shadow.position.y = .012;
@@ -72,15 +79,15 @@ export function createPlushes(phone: boolean) {
     root.add(shadow);
     root.visible = false;
     group.add(root);
-    const crown = hang(sewn.head, JOINTS.head), spots = eyesOf(kind).map(([x, y, z]) => new THREE.PlaneGeometry(.15, .15).translate(x, y, z + .024));
+    const crown = hang(sewn.head, JOINTS.head), spots = eyesOf(kind).map(([x, y, z]) => new THREE.PlaneGeometry(.17, .17).translate(x, y, z + .02));
     const eyes = new THREE.Mesh(mergeGeometries(spots)!, burning);
     for (const g of spots) g.dispose();
     geometries.push(eyes.geometry);
     eyes.userData.noCast = true;
     eyes.renderOrder = 3;
     crown.add(eyes);
-    const pair = (piece: ReturnType<typeof sew>, [x, y, z]: readonly [number, number, number]) => [-1, 1].map((k) => hang(piece, [k * x, y, z]));
-    return { root, trunk, coats, shadow, head: crown, eyes, arms: pair(sewn.arm, JOINTS.arm), legs: pair(sewn.leg, JOINTS.leg),
+    const pair = (piece: THREE.BufferGeometry, [x, y, z]: readonly [number, number, number]) => [-1, 1].map((k) => hang(piece, [k * x, y, z]));
+    return { root, trunk, shadow, head: crown, eyes, arms: pair(sewn.arm, JOINTS.arm), legs: pair(sewn.leg, JOINTS.leg),
       now: undefined as { at: PlushAnimal; stance: Stance } | undefined, room: undefined as RoomId | undefined };
   });
   let last = 0;
@@ -115,21 +122,19 @@ export function createPlushes(phone: boolean) {
       toy.shadow.visible = at.pose !== 'sit';
     });
   }
-  /** `seen`: the rooms in this picture (undefined: a phone, all). `fine`: the TV's large picture: with their hair. */
-  function show(seen: ReadonlySet<RoomId> | undefined, fine = false) {
-    for (const { root, coats, room, eyes } of toys) {
+  /** `seen`: the rooms in this picture (undefined: a phone, all). */
+  function show(seen: ReadonlySet<RoomId> | undefined) {
+    for (const { root, room, eyes } of toys) {
       eyes.visible = red;
       root.visible = !!room && (!seen || seen.has(room));
-      for (const mesh of coats) mesh.visible = fine;
     }
   }
-  return { group, textures: [fur, ember], update, show, /** What this screen shows (tests, the steps behind a player). */ get shown() { return toys.map((toy) => toy.now?.at); },
+  return { group, textures: [ember], update, show, /** What this screen shows (tests, the steps behind a player). */ get shown() { return toys.map((toy) => toy.now?.at); },
     dispose() {
       for (const g of geometries) g.dispose();
       under.geometry.dispose();
       under.material.dispose();
       burning.dispose();
       skin.dispose();
-      hair?.dispose();
     } };
 }

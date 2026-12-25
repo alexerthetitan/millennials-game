@@ -7,6 +7,7 @@ import type { Connection } from '../shared/connection.ts';
 import { playVideo, type Playing } from './win/video.ts';
 import { afterFailure, CREDITS_AT, LIGHTS_AT, SCARE_AT, spare, type Ending } from './win/timeline.ts';
 import type { FilmStep } from '../shared/film.ts';
+import { holdToSkip, seen, type SceneName } from './skip.ts';
 
 export interface CelebrateOptions {
   photos?: Record<Character, string>;
@@ -20,16 +21,16 @@ export interface CelebrateOptions {
 
 interface Cinema {
   panel: HTMLElement;
-  /** It is over: `onEnd`, once. */
-  finish(): void;
+  /** It is over: `onEnd`, once. `whole` false: it broke off, so it was not seen. */
+  finish(whole?: boolean): void;
   /** What a skip and a cancel reach. */
   hold(playing: Playing): void;
   active(): boolean;
 }
-/** A film over the whole screen (every win; M-083: every loss). Enter (not a held key) or a click skips once per press, as far as what
- *  is playing says. `onEnd` runs once; the returned cancel ends it without `onEnd`. */
+/** A film over the whole screen (every win; M-083: every loss). M-123: skipped as host/skip.ts says, as far as what is playing says.
+ *  `onEnd` runs once; the returned cancel ends it without `onEnd`. */
 /** M-114: `tell`: the players' pages show the same film: where this one is, and that somebody skipped it to its end. */
-export function cinema(root: HTMLElement, onEnd: () => void, begin: (it: Cinema) => void, tell?: (step: FilmStep) => void) {
+export function cinema(root: HTMLElement, scene: SceneName, onEnd: () => void, begin: (it: Cinema) => void, tell?: (step: FilmStep) => void) {
   const panel = document.createElement('div');
   panel.className = 'cinematic';
   root.replaceChildren(panel);
@@ -39,22 +40,15 @@ export function cinema(root: HTMLElement, onEnd: () => void, begin: (it: Cinema)
     if (!active) return;
     active = false;
     playing?.stop();
-    window.removeEventListener('keydown', key);
-    panel.removeEventListener('click', skip);
+    release();
   }
   let skipping = false;
-  function skip() { if (!active) return; skipping = true; playing?.skip(); skipping = false; }
-  function key(event: KeyboardEvent) {
-    if (event.key !== 'Enter' || event.repeat) return;
-    event.preventDefault();
-    skip();
-  }
-  panel.addEventListener('click', skip);
-  window.addEventListener('keydown', key);
-  begin({ panel, active: () => active, hold(it) { playing = it; }, finish() {
+  const release = holdToSkip(scene, () => { if (!active) return; skipping = true; playing?.skip(); skipping = false; });
+  begin({ panel, active: () => active, hold(it) { playing = it; }, finish(whole = true) {
     if (!active) return;
     dispose();
     if (skipping) tell?.('over');
+    else if (whole) seen.add(scene);
     onEnd();
   } });
   return dispose;
@@ -67,10 +61,10 @@ export function celebrate(root: HTMLElement, state: Snapshot, socket: Connection
   const tell = (step: FilmStep) => socket.emit('film', step), onAt = (at: number) => tell({ at });
   // The video has the scare and the flashes: without them for whoever switched them off.
   const gentle = !!state.noScares || !!state.calm;
-  return cinema(root, onEnd, ({ panel, finish, hold, active }) => {
+  return cinema(root, 'win', onEnd, ({ panel, finish, hold, active }) => {
     function play(what: Ending | undefined, t: number) {
       if (!active()) return;
-      if (!what) { finish(); return; }
+      if (!what) { finish(false); return; }
       panel.dataset.ending = what;
       panel.replaceChildren();
       const failed = (at: number) => play(afterFailure(what, at, true), at);
@@ -102,7 +96,7 @@ export function celebrate(root: HTMLElement, state: Snapshot, socket: Connection
 function playDrawn(panel: HTMLElement, cast: readonly Character[], socket: Connection, onEnd: () => void,
   photos?: Record<Character, string>): Playing {
   const canvas = document.createElement('canvas');
-  canvas.setAttribute('aria-label', ro.win + ' ' + ro.skip);
+  canvas.setAttribute('aria-label', ro.win);
   panel.append(canvas);
   const stats = metrics(panel, socket);
   const ctx = canvas.getContext('2d', { alpha: false })!;

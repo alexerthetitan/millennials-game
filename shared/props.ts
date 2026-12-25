@@ -1,18 +1,17 @@
 // M-027: what the players open and carry, drawn over the baked flat: a door leaf that swings, a drawer that slides
 // out, a lid that lifts (the baked piece stays as it is, a dark opening covers its front while it is open); the items
-// as small icons (in an open piece, or lying loose); the build spots' "N/3"; the toolbox and the fuse box.
+// as small icons (in an open piece, or lying loose); the toolbox and the fuse box.
 import { roundNow } from './pause.ts';
 import * as THREE from 'three';
 import { HZ, ITEMS, NOTEBOOK } from './constants.ts';
 import { DOOR_ROOMS, doors, furniture, roomAt, type RoomId } from './level/apartment.ts';
 import { itemModel, loadItems } from './items/models.ts';
-import { BUILD_HEIGHT, buildPoint, containers, frontPoint, fusePoint, ICONS, TOOLBOX, type Container, type ItemKind } from './level/items.ts';
+import { containers, frontPoint, fusePoint, ICONS, TOOLBOX, type Container, type ItemKind } from './level/items.ts';
 import { CARTON_SIZE, createCarton, type Carton } from './carton.ts';
 import { SEARCHED, TOP } from './level/stairs.ts';
 import { coverSwitch } from './level/kitchen.ts';
 import { deskDrawer } from './drawer.ts';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { mountPoint } from './level/apartment.ts';
 import type { Snapshot } from './protocol.ts';
 import type { ApartmentModel } from './level/model.ts';
 
@@ -118,7 +117,7 @@ function relight(node: THREE.Object3D, out: THREE.Vector3, geo: <T extends THREE
  *  `open_max` degrees about its axis through the edge of the part that makes it swing out of the front (the GLB was
  *  quantized, so the origin is no longer on the hinge line). `front`: the piece's front, world, unit. */
 /** M-054: a find thrown on the floor lies tipped over in this. */
-const SPILT: Partial<Record<ItemKind, string>> = { dulceata: '#7d1022', sclipici: '#ff7ad9' };
+const SPILT: Partial<Record<ItemKind, string>> = { sclipici: '#ff7ad9', ulei: '#c98a1e' };
 export function rig(node: THREE.Object3D, front: THREE.Vector3, geo: <T extends THREE.BufferGeometry>(g: T) => T): Part | undefined {
   const parent = node.parent;
   const kind = node.userData.open_kind, axis = AXES[node.userData.open_axis as string], max = Number(node.userData.open_max);
@@ -323,17 +322,17 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
   // M-030 step 10: each item as its low-poly model once items.glb is in, the emoji sprite until then (or for good).
   /** By kind and id: another floor's items count from 1 again (M-032). */
   const sprites = new Map<string, THREE.Object3D>();
-  // One coin under the floor, for good: the items' shader compiles with the flat (prepare()), not when the first
+  // One wrench under the floor, for good: the items' shader compiles with the flat (prepare()), not when the first
   // drawer opens. Frustum-culled, never drawn.
   void loadItems(profile).then((found) => {
-    const coin = found && itemModel('moneda');
-    if (!coin) return;
-    coin.position.set(0, -20, 0);
-    group.add(coin);
+    const spanner = found && itemModel('cheie');
+    if (!spanner) return;
+    spanner.position.set(0, -20, 0);
+    group.add(spanner);
   });
 
   // ── M-044: a page of Sebi's notebook ── one leaf of squared paper, the same for every page; which one it is shows
-  // only once it is taken. One waits under the floor, as the coin does.
+  // only once it is taken. One waits under the floor, as the wrench does.
   const paper = (() => {
     const canvas = document.createElement('canvas');
     canvas.width = 96;
@@ -369,26 +368,6 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
   group.add(spare);
   const pages = new Map<number, THREE.Mesh>();
 
-  // ── Build spots ──
-  const counts = new Map<string, THREE.SpriteMaterial>();
-  const count = (text: string) => {
-    if (!counts.has(text)) {
-      const map = label(text, { size: 64, font: 40, pill: true });
-      textures.push(map);
-      counts.set(text, mat(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false })));
-    }
-    return counts.get(text)!;
-  };
-  const tags = new Map<string, THREE.Sprite>();
-  // The barricade's boards across the door, the trap's socks and oil.
-  // M-054: any door's, on its hall side: laid along x round its middle, moved to the door they are on.
-  const boards = new THREE.Group();
-  for (const y of [.75, 1.35]) {
-    const board = new THREE.Mesh(geo(new THREE.BoxGeometry(1, .14, .03)), wood);
-    board.position.set(0, y, .06);
-    board.rotation.z = y > 1 ? .12 : -.1;
-    boards.add(board);
-  }
   /** On `door`, facing the hall. */
   function across(o: THREE.Object3D, door: string) {
     const { x, z, w, d } = doors.find((other) => other.id === door)!.box, wide = w > d;
@@ -398,9 +377,6 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
     o.rotation.y = (wide ? 0 : Math.PI / 2) + (plus ? 0 : Math.PI);
     return Math.max(w, d);
   }
-  boards.visible = false;
-  group.add(boards);
-  roomOf.set(boards, 'hall');
   // M-054: the bicycle chain, hung across the door at handle height.
   const chain = new THREE.Group(), LINKS = 15;
   const link = geo(new THREE.TorusGeometry(.036, .011, 6, 12)), steel = mat(new THREE.MeshStandardMaterial({ color: '#8d949c', roughness: .35, metalness: .7 }));
@@ -416,26 +392,46 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
   chain.visible = within.visible = false;
   group.add(chain, within);
   roomOf.set(chain, 'hall');
-  const blot = geo(new THREE.CircleGeometry(.24, 18)), spills = new Map<string, THREE.Material>();
+  const blot = geo(new THREE.CircleGeometry(.24, 24)), spills = new Map<string, THREE.Material>();
   const spill = (color: string) => {
     if (!spills.has(color)) spills.set(color, mat(new THREE.MeshStandardMaterial({ color, roughness: .25, metalness: .1 })));
     return spills.get(color)!;
   };
-  const trap = buildPoint('trap');
-  const puddle = new THREE.Mesh(geo(new THREE.CircleGeometry(.32, 20)),
-    mat(new THREE.MeshStandardMaterial({ color: '#d8b84a', roughness: .05, metalness: .3, transparent: true, opacity: .7 })));
-  puddle.rotation.x = -Math.PI / 2;
-  puddle.position.set(trap.x, .006, trap.z);
-  puddle.visible = false;
-  group.add(puddle);
-  roomOf.set(puddle, 'living');
+  /** M-110: the oil: see-through gold with a wavy rim, darker towards it, and two bent gleams. The light is in the vertices. */
+  const oil = (() => {
+    const rim = (a: number) => .45 * (1 + .1 * Math.sin(a * 3 + .6) + .06 * Math.sin(a * 5 + 2)), at: number[] = [], colour: number[] = [], face: number[] = [];
+    const strip = (around: number, from: number, to: number, rows: (readonly [share: number, r: number, g: number, b: number, alpha: number])[], y: number) => {
+      const first = at.length / 3;
+      for (const [share, ...c] of rows) for (let i = 0; i <= around; i++) {
+        const a = from + (to - from) * i / around, fade = to - from < 6 ? Math.sin(i / around * Math.PI) : 1;
+        at.push(Math.cos(a) * rim(a) * share, y, -Math.sin(a) * rim(a) * share);
+        colour.push(c[0], c[1], c[2], c[3] * fade);
+      }
+      const wide = around + 1;
+      for (let r = 0; r < rows.length - 1; r++) for (let i = 0; i < around; i++) {
+        const p = first + r * wide + i;
+        face.push(p, p + wide, p + 1, p + 1, p + wide, p + wide + 1);
+      }
+    };
+    strip(48, 0, Math.PI * 2, [[0, .85, .5, .06, .5], [.7, .8, .44, .04, .58], [.93, .5, .23, .01, .78], [1, .4, .17, 0, 0]], 0);
+    strip(12, .5, 1.9, [[.7, 1, .95, .75, 0], [.77, 1, .95, .75, .85], [.83, 1, .95, .75, 0]], .002);
+    strip(10, 3.7, 4.5, [[.5, 1, .95, .75, 0], [.56, 1, .95, .75, .6], [.61, 1, .95, .75, 0]], .002);
+    const shape = geo(new THREE.BufferGeometry());
+    shape.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
+    shape.setAttribute('normal', new THREE.Float32BufferAttribute(at.map((_, i) => i % 3 === 1 ? 1 : 0), 3));
+    shape.setAttribute('color', new THREE.Float32BufferAttribute(colour, 4));
+    shape.setIndex(face);
+    const material = mat(new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, depthWrite: false, roughness: .15 })), waiting = new THREE.Mesh(shape, material);
+    // Under the floor, as the wrench.
+    waiting.position.y = -20;
+    group.add(waiting);
+    return { shape, material };
+  })();
 
   /** What update() wants shown; a TV feed (show()) hides further what is not in its rooms. */
   const want = (o: THREE.Object3D, v: boolean) => { o.userData.want = v; o.visible = v; };
   let last = roundNow(), tick = -Infinity, flat: number | undefined;
-  /** `eye`: the phone's own player (build tags show up close, or once a part is in); none on the TV. `aim`: the door this
-   *  player would put a plank on (M-054: an unstarted barricade shows only there). */
-  function update(state: Snapshot, now: number, eye?: { x: number; z: number }, aim?: string) {
+  function update(state: Snapshot, now: number) {
     const dt = Math.min(.1, (now - last) / 1000);
     last = now;
     const view = state.items;
@@ -489,8 +485,8 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
         const spilt = thing.thrown && SPILT[thing.kind];
         if (model && spilt) {
           // M-054: tipped over in what came out of it.
-          const pool = new THREE.Mesh(blot, spill(spilt));
-          pool.rotation.x = -Math.PI / 2;
+          const wide = thing.kind === 'ulei', pool = wide ? new THREE.Mesh(oil.shape, oil.material) : new THREE.Mesh(blot, spill(spilt));
+          if (!wide) pool.rotation.x = -Math.PI / 2;
           pool.position.y = -.004;
           model.rotation.z = Math.PI / 2;
           model.position.set(.05, .05, 0);
@@ -568,32 +564,6 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
       roomOf.delete(leaf);
       pages.delete(id);
     }
-    // Build spots: "N/total" over each one still in play (the jam's follows the thermostat).
-    const stat = state.heat?.thermostat;
-    for (const build of view?.builds ?? []) {
-      let tag = tags.get(build.id);
-      if (!tag) {
-        tag = new THREE.Sprite(count('0/3'));
-        tag.scale.set(.36, .18, 1);
-        tag.renderOrder = 5;
-        tags.set(build.id, tag);
-        group.add(tag);
-      }
-      const door = build.door ?? aim, boarding = build.id === 'barricade';
-      const at = buildPoint(build.id, stat?.room, mountPoint, door);
-      // Up close, or once someone has put a part in: a room full of "0/3" tags read as clutter (tester M-027).
-      const near = boarding ? !!aim : !!eye && Math.hypot(eye.x - at.x, eye.z - at.z) <= 2.5;
-      const gone = build.done || build.until !== undefined || build.n === 0 && !near
-        || build.id === 'jam' && (!stat || stat.carried || state.red && state.red.thermostat !== 'hung');
-      want(tag, !gone);
-      if (gone) continue;
-      tag.material = count(`${build.n}/${build.total}`);
-      tag.position.set(at.x, BUILD_HEIGHT[build.id], at.z);
-      roomOf.set(tag, boarding ? 'hall' : roomAt(at));
-    }
-    const barricade = view?.builds.find((b) => b.id === 'barricade');
-    if (barricade?.until && barricade.door) boards.scale.x = across(boards, barricade.door) + .2;
-    want(boards, !!barricade?.until);
     if (view?.chain) {
       const { door } = view.chain;
       across(chain, door);
@@ -603,7 +573,6 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
     }
     want(chain, !!view?.chain);
     want(within, !!view?.chain);
-    want(puddle, !!view?.builds.find((b) => b.id === 'trap')?.until);
   }
 
   /** TV feeds: only what is in a room the feed sees. */
@@ -614,6 +583,13 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
     }
   }
 
+  /** M-118: how far the open drawer `id` has brought its things out, and the height they lie at; undefined while it is shut. */
+  function drawer(id: string) {
+    const o = openings.get(id);
+    if (!o?.slide || o.t <= .02) return undefined;
+    const k = ease(o.t);
+    return { x: o.slide.x * k, z: o.slide.z * k, top: o.top ?? o.c.high, open: k };
+  }
   function dispose() {
     for (const g of geometries) g.dispose();
     for (const m of materials) m.dispose();
@@ -738,5 +714,5 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
     }
   }
 
-  return { group, update, show, shapes, dispose, attach };
+  return { group, update, show, shapes, drawer, dispose, attach };
 }

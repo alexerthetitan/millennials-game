@@ -5,19 +5,22 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { eyesKit } from './level/eyes.ts';
 import { HZ, STAIRS } from './constants.ts';
-import { frontDoor, FRONT_OPEN, LANDING, onStairs, roomAt, stairPoints, STEP, WALL_HEIGHT, WELL, type RoomId } from './level/apartment.ts';
+import { frontDoor, FRONT_OPEN, LANDING, onStairs, stairPoints, STEP, WALL_HEIGHT, WELL, type RoomId } from './level/apartment.ts';
 import { eyesNight, flickerLevel, setCleanFloor, setTheme, SOAKED_NOW, STEADY_DIM, WET } from './level/look.ts';
 import { dimOwnLight, DOOR_LEVEL, ownLightKey, torchPatch, type ApartmentModel } from './level/model.ts';
 import { ANOMALIES, floorOf, HOME, SOFA, TOP, type Floor } from './level/stairs.ts';
 import { NIGHT_TV, solid } from './lowpoly.ts';
+import { createCrawlers } from './crawlers.ts';
 import { createPuzzles } from './puzzles.ts';
 import { createHideouts } from './hideouts.ts';
 import { createWrong } from './wrong.ts';
+import { createReal } from './real/models.ts';
+import { createPieces } from './story/pieces.ts';
 import { createDecor } from './decor/decor.ts';
 import { createPlushes } from './plush/model.ts';
 import { plushCloth } from './decor/pictures.ts';
 import { plushSofa } from './decor/shapes.ts';
-import { canvas, prop } from './redroom.ts';
+import { canvas } from './redroom.ts';
 import type { Intent, Snapshot } from './protocol.ts';
 import { LIFT, liftDoors, liftLight, liftShake } from './adita/story.ts';
 import { stairwell as text } from './strings.ro.ts';
@@ -105,23 +108,6 @@ const number = (label: string) => (c: Ctx) => {
   c.fillStyle = '#1d3f6e'; c.textAlign = 'center'; c.textBaseline = 'middle';
   c.font = '800 104px system-ui, sans-serif'; c.fillText(label, 80, 86);
 };
-function clock(c: Ctx) {
-  c.fillStyle = '#0a0000'; c.fillRect(0, 0, 128, 60);
-  c.fillStyle = '#ff2a1a'; c.font = '700 46px ui-monospace, Menlo, monospace'; c.textAlign = 'center'; c.fillText('23:00', 64, 46);
-}
-/** A door where home has none. */
-function oddDoor(c: Ctx) {
-  c.fillStyle = '#241512'; c.fillRect(0, 0, 128, 384);
-  c.fillStyle = '#7a1a1e'; c.fillRect(9, 9, 110, 375);
-  c.strokeStyle = '#3d0b0e'; c.lineWidth = 6; c.strokeRect(26, 34, 76, 130); c.strokeRect(26, 196, 76, 150);
-  c.fillStyle = '#d8b04a'; c.beginPath(); c.arc(106, 206, 8, 0, 7); c.fill();
-}
-function oldScreen(c: Ctx) {
-  c.fillStyle = '#9fc7d8'; c.fillRect(0, 0, 128, 96);
-  for (let y = 0; y < 96; y += 3) { c.fillStyle = y % 2 ? 'rgba(255,255,255,.35)' : 'rgba(10,20,40,.3)'; c.fillRect(0, y, 128, 1); }
-  c.fillStyle = '#2b3c56'; c.beginPath(); c.arc(64, 44, 20, 0, 7); c.fill(); c.fillRect(38, 66, 52, 30);
-}
-
 /** `small`: the phones' smaller pictures (redroom.ts). */
 export function createStairwell(model: ApartmentModel, phone: boolean, small = phone) {
   const group = new THREE.Group();
@@ -354,56 +340,42 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
   group.add(other);
 
   // ── The floors' looks (M-050) ──────────────────────────────────────────────────────────────────────────────────
-  const decor = createDecor(model, phone, ({ files, plain, data }) => photo(files, plain, data), (t) => { textures.push(t); return t; }, small);
+  const real = createReal(small);
+  const decor = createDecor(model, phone, ({ files, plain, data }) => photo(files, plain, data), (t) => { textures.push(t); return t; }, real);
   group.add(decor.group);
 
   // ── Floor 23's wrong things, the grandmother's TV ────────────────────────────────────────────────────────────
   const shapes = new Map<string, THREE.BufferGeometry>();
   shapes.set('lift:lift', liftShape);
   shapes.set('up:stairs', new THREE.BoxGeometry(run * 3, rise * 3, flight).translate(east + run * 1.5, rise * 1.5, stairPoints.up.z));
-  const FLAT = new Set(['portrait', 'clock', 'door']);
-  const odd = new Map(ANOMALIES.filter((a) => FLAT.has(a.id)).map((a) => {
-    const draw = a.id === 'portrait' ? decor.texture('smiley') : a.id === 'clock' ? picture(128, 60, clock) : picture(128, 384, oddDoor);
-    const material = a.id === 'clock' ? new THREE.MeshBasicMaterial({ map: draw }) : prop({ map: draw }, phone, .22);
-    if (!phone) material.color.multiplyScalar(NIGHT_TV * (a.id === 'door' ? 6 : 2.4));
-    const mesh = put(group, plane(a.w, a.h), material, a.x + a.normal.x * .03, a.y, a.z + a.normal.z * .03, Math.atan2(a.normal.x, a.normal.z));
-    mesh.visible = false;
-    // The portrait hangs in a thin frame, like the room's other pictures.
-    if (a.id === 'portrait') put(mesh, solid([-1, 1].flatMap((k) => [{ at: [k * a.w / 2, 0, 0] as [number, number, number], size: [.022, a.h + .022, .03] as [number, number, number], color: '#2a1c14' },
-      { at: [0, k * a.h / 2, 0] as [number, number, number], size: [a.w, .022, .03] as [number, number, number], color: '#2a1c14' }])), prop({ vertexColors: true }, phone, .22), 0, 0, 0);
-    if (a.id === 'clock') put(mesh, solid([{ at: [0, 0, -.045], size: [a.w + .03, a.h + .03, .08], color: '#17171b' }]), prop({ vertexColors: true }, phone, .22), 0, 0, 0);
-    shapes.set('anomaly:' + a.id, new THREE.BoxGeometry(a.w, a.h, .05).rotateY(Math.atan2(a.normal.x, a.normal.z)).translate(a.x + a.normal.x * .03, a.y, a.z + a.normal.z * .03));
-    return [a.id as string, { mesh, room: a.room }];
-  }));
-  // M-051: the other four, the way they break, and the glow of a hint; the signs of the hiding places on the floors below.
-  const wrong = createWrong(phone), hideouts = createHideouts(phone);
+  // M-051: the seven wrong things, the way they burn, and the glow of a hint; the signs of the hiding places on the floors below.
+  const wrong = createWrong(model, phone, real, photo, decor.texture('smiley')), hideouts = createHideouts(phone);
   group.add(wrong.group, hideouts.group);
   textures.push(...wrong.textures, ...hideouts.textures);
-  for (const a of ANOMALIES) if (!FLAT.has(a.id)) shapes.set('anomaly:' + a.id, wrong.shape(a));
+  for (const a of ANOMALIES) shapes.set('anomaly:' + a.id, wrong.shape(a));
   shapes.set('down:stairs', new THREE.BoxGeometry(run * 2, .12, flight).translate(east + run, .02, stairPoints.top.z));
   shapes.set('front:front', new THREE.BoxGeometry(frontDoor.w, 2.05, .05).translate(frontDoor.x + frontDoor.w / 2, 1.02, frontDoor.z + frontDoor.d / 2));
-  const set = new THREE.Group();
-  set.visible = false;
-  group.add(set);
-  put(set, solid([{ at: [0, .3, 0], size: [.56, .44, .4], color: '#6b4327' }, { at: [0, .04, 0], size: [.4, .08, .3], color: '#2a1a10' },
-    { at: [.12, .66, 0], size: [.015, .34, .015], color: '#b9b9b9', tilt: -.5 }, { at: [-.12, .66, 0], size: [.015, .34, .015], color: '#b9b9b9', tilt: .5 }]),
-  prop({ vertexColors: true }, phone, .3), 0, 0, 0);
-  put(set, plane(.44, .33), new THREE.MeshBasicMaterial({ map: picture(128, 96, oldScreen) }), 0, .31, .205);
-
   // M-042: the floors' puzzles.
-  const puzzles = createPuzzles(phone, decor.texture, model.leaves.get('bath'));
+  const puzzles = createPuzzles(phone, decor.texture, real, model.leaves.get('bath'));
   for (const [key, shape] of puzzles.shapes) shapes.set(key, shape);
   group.add(puzzles.group);
   puzzles.parlour.porch(landing);
   textures.push(...puzzles.textures);
 
   // M-056: the plush animals of floor 1.
-  const plushes = createPlushes(phone);
+  const plushes = createPlushes(phone, real);
   group.add(plushes.group);
+  // Before a player's own eyes. The world's camera moves them, so they are not in this group.
+  const crawlers = phone ? createCrawlers(real) : undefined;
   textures.push(...plushes.textures);
+  loading.push(...real.loaded);
 
-  let wrongNow: readonly string[] | undefined;
-  let floorNow: number | undefined, themeNow: Theme | undefined, setRoom: RoomId | undefined, open = 0, last = 0, lamp = 1, called = false;
+  // M-118: each floor's piece of the story.
+  const pieces = createPieces(phone);
+  group.add(pieces.group);
+  textures.push(...pieces.textures);
+
+  let floorNow: number | undefined, themeNow: Theme | undefined, open = 0, last = 0, lamp = 1, called = false;
   /** The snapshots' ticks in seconds, made smooth between two of them; 0: nothing has begun. */
   let time = 0;
 
@@ -427,7 +399,7 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
     if (s?.floor !== floorNow) {
       floorNow = s?.floor;
       sign.map = signs[floorNow ?? 0];
-      if (floorNow === HOME) decor.release();
+      if (floorNow === HOME) { decor.release(); pieces.release(); }
     }
     // M-033: at home in act 3 the flat is as it was left. Floor 23 stays clean: its wrong things must be the only ones.
     setCleanFloor(floorNow !== undefined && floorNow !== HOME && floorOf(floorNow)?.id !== 'gore');
@@ -456,7 +428,6 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
     });
     CABIN.value = lift ? 1 : 0;
     tube.color.set('#d8ffe6').multiplyScalar(CABIN.value * (phone ? 1 : .8));
-    wrongNow = s?.floor === TOP ? s.odd : undefined;
     wrong.update(state, time);
     hideouts.update(state, time);
     // The timer starts again when he is out.
@@ -471,47 +442,47 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
     for (const { material, base, by } of lit) material.color.copy(base).multiplyScalar(by.value);
     bulb.color.set('#fff0c0').multiplyScalar(level);
     setTheme(themeNow === 'home' ? undefined : themeNow, themeNow === 'gore' ? flickerLevel(now, state.calm && STEADY_DIM.floor) : 1);
-    const tv = state.items?.oldTv;
-    setRoom = tv && roomAt(tv);
-    if (tv) set.position.set(tv.x, 0, tv.z);
     decor.update(now, state.items?.things ?? []);
     puzzles.update(state, time);
     plushes.update(state, eye, now);
+    pieces.update(state);
     show(undefined, true);
   }
 
   /** What is drawn: `seen` = the rooms in this camera's picture (undefined: the phone, everything). */
-  function show(seen: ReadonlySet<RoomId> | undefined, onLanding: boolean, fine = false) {
+  function show(seen: ReadonlySet<RoomId> | undefined, onLanding: boolean) {
     landing.visible = (floorNow !== undefined || called) && onLanding;
     decor.wear(themeNow);
     decor.show(seen);
-    for (const [id, { mesh, room }] of odd) mesh.visible = !!wrongNow && (wrongNow.includes(id) || wrong.breaking(id)) && (!seen || seen.has(room));
     wrong.show(seen);
     hideouts.show(seen);
-    set.visible = setRoom !== undefined && (!seen || seen.has(setRoom));
     puzzles.show(seen);
-    plushes.show(seen, fine);
+    plushes.show(seen);
+    pieces.show(seen);
   }
   /** world.prepare(): everything on, to compile and upload. */
-  function prepare() { group.traverse((o) => { o.visible = true; }); decor.prepare(); puzzles.prepare(); }
+  function prepare() { group.traverse((o) => { o.visible = true; }); decor.prepare(); puzzles.prepare(); wrong.bare(); crawlers?.prepare(); }
 
   /** After prepare(), which uploads every picture: a screen that comes back when the climb is over needs none of the floors'. */
-  function rest() { if (floorNow === HOME) decor.release(); }
+  function rest() { if (floorNow === HOME) { decor.release(); pieces.release(); } }
   /** The flat as it is until the next update(), to take its reflections. */
-  function bare() { decor.wear(undefined); decor.show(undefined); }
+  function bare() { decor.wear(undefined); decor.show(undefined); wrong.bare(); }
 
   function dispose() {
     setTheme(undefined);
     setCleanFloor(false);
+    real.dispose();
     puzzles.dispose();
+    crawlers?.dispose();
     plushes.dispose();
     decor.dispose();
     wrong.dispose();
     hideouts.dispose();
+    pieces.dispose();
     for (const mesh of made) { mesh.geometry.dispose(); (mesh.material as THREE.Material).dispose(); }
     for (const { night } of worn) night.dispose();
     for (const texture of textures) texture.dispose();
     for (const shape of shapes.values()) shape.dispose();
   }
-  return { group, /** M-033: the red room's blood and what lies in it. */ redDecor: decor.red, landing, shapes, pictures: Promise.all(loading), parlour: puzzles.parlour, get plush() { return plushes.shown; }, /** Before and after a mirror's picture. */ reflect: (on: boolean) => { plushes.group.visible = on; }, get torch() { return puzzles.torch; }, textures, get lamp() { return lamp; }, /** M-095: how far the front door stands open, 0 to 1, until the next update(). */ swing(share: number) { pivot.rotation.y = -share * 1.62; }, /** M-052: the lamp in the lift. */ get cabin() { return CABIN.value; }, get clock() { return time; }, update, show, prepare, rest, bare, dispose, get climbing() { return floorNow !== undefined; }, get home() { return floorNow === undefined || floorNow === HOME; } };
+  return { group, crawlers, /** M-033: the red room's blood and what lies in it. */ redDecor: decor.red, landing, shapes, pictures: Promise.all(loading), parlour: puzzles.parlour, pieces, get plush() { return plushes.shown; }, /** Before and after a mirror's picture. */ reflect: (on: boolean) => { plushes.group.visible = on; }, get torch() { return puzzles.torch; }, textures, get lamp() { return lamp; }, /** M-095: how far the front door stands open, 0 to 1, until the next update(). */ swing(share: number) { pivot.rotation.y = -share * 1.62; }, /** M-052: the lamp in the lift. */ get cabin() { return CABIN.value; }, get clock() { return time; }, update, show, prepare, rest, bare, dispose, get climbing() { return floorNow !== undefined; }, get home() { return floorNow === undefined || floorNow === HOME; } };
 }

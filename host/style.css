@@ -240,8 +240,6 @@
 .win-titles .notes { margin-top: calc(60 * var(--u)) }
 .win-titles .end { margin-top: calc(86 * var(--u)) }
 .win-titles .studio { display: block; width: calc(430 * var(--u)); margin: calc(22 * var(--u)) auto 0 }
-.win-titles .hint { position: absolute; left: calc(28 * var(--u)); bottom: calc(28 * var(--u)); padding: calc(10 * var(--u)) calc(20 * var(--u)); border-radius: 3em;
-  background: rgb(13 24 50 / .69); color: var(--cream); font-size: calc(19 * var(--u)); font-weight: 800; line-height: 1.25 }
 
 /* M-046: the pause: the wall stands still under it. */
 .pause { position: fixed; inset: 0; z-index: 2147483001; display: grid; place-items: center; background: rgb(8 14 30 / .5) }
@@ -274,7 +272,6 @@
 .opening-look .said b { padding: .12em .6em; border-radius: .7em; background: #ff406e }
 .opening-look .title { inset: 0; display: grid; place-items: center; background: rgb(8 16 34 / .45); backdrop-filter: blur(1.1vh) }
 .opening-look .title img { width: 54.7% }
-.opening-look .hint { right: 2vw; bottom: 2.4vh; color: #fff; opacity: .8; font-size: 2vh; font-weight: 700; text-shadow: 0 1px 4px #000 }
 
 /* M-083: the losing scene: what lies over its picture. */
 .losing-look { position: absolute; inset: 0; overflow: hidden; isolation: auto; pointer-events: none; font-family: var(--font) }
@@ -296,7 +293,16 @@
 .losing-look .said.horror { background: rgb(22 4 8 / .84) }
 .losing-look .said.horror b { background: #960a14 }
 .losing-look .again { width: 36%; filter: drop-shadow(calc(8 * var(--u)) calc(12 * var(--u)) 0 rgb(0 0 0 / .45)) }
-.losing-look .hint { left: calc(28 * var(--u)); bottom: calc(28 * var(--u)); padding: calc(8 * var(--u)) calc(18 * var(--u)); border-radius: 3em; background: rgb(13 24 50 / .69); color: var(--cream); font-size: calc(19 * var(--u)); font-weight: 800 }
+
+/* M-123: hold a key to skip a scene that was seen before (host/skip.ts): said for a moment, and while a key is held. */
+.hold-skip { position: fixed; left: 2.2vw; bottom: 3.6vh; z-index: 2147483000; display: flex; align-items: center; gap: .6em; margin: 0; padding: .45em 1em .45em .55em; border-radius: 3em; background: rgb(13 24 50 / .69);
+  color: var(--cream); font: 800 2vh/1.25 var(--font); pointer-events: none; animation: hold-skip 6s forwards }
+.hold-skip.held { animation: none }
+.hold-skip svg { width: 1.7em; height: 1.7em; transform: rotate(-90deg) }
+.hold-skip circle { fill: none; stroke: rgb(255 255 255 / .35); stroke-width: 4 }
+.hold-skip .full { stroke: #fff; stroke-dasharray: 1; stroke-dashoffset: 1 }
+.hold-skip.held .full { stroke-dashoffset: 0; transition: stroke-dashoffset var(--hold) linear }
+@keyframes hold-skip { 85% { opacity: 1 } to { opacity: 0 } }
 
 /* M-095: the film of the snatch */
 .snatch-film { position: fixed; inset: 0; z-index: 10; background: #000; touch-action: none }
