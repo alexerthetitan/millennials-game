@@ -53,6 +53,8 @@ test('16 to 20 °C takes 20 s with the light on and him gone; then it is dark an
   assert.equal(t.at().temperature, FINALE.rushTo);
   assert.equal(t.at().dark.length, 8);
   assert.equal(t.at().sebi!.away, undefined);
+  assert.equal(t.at().finale!.ask, undefined, 'nothing says that he is there');
+  t.until(() => t.at().finale!.blows === 1, 60);
   assert.equal(t.at().finale!.ask!.what, 'smash');
   t.tick(FINALE.askTicks + 1);
   assert.equal(t.at().finale!.ask, undefined);

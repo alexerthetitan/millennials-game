@@ -5,7 +5,7 @@
 export const VISITS = ['side', 'low', 'over'] as const;
 export type Visit = typeof VISITS[number];
 /** How long each one lasts, seconds. */
-export const FILM_SECONDS = { won: 81.1, lost: 22.2 } as const;
+export const FILM_SECONDS = { won: 79.433, lost: 22.2 } as const;
 /** No TV has begun it by then (its page is in the background, or gone): the players' pages begin by themselves, ms. */
 export const FILM_WAIT_MS = 1500;
 /** A TV that begins later than this joins in alone: the others are not sent back to the start, ms. */

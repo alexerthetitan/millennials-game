@@ -64,6 +64,8 @@ type LineSync = { phase: string; pool?: string; d: number; c: Cue[]; f: number; 
 
 /** M-040: how much of the camera wall's lift is left in a dark room of acts 1-2. */
 const DARK_LIFT = .15;
+/** M-115a: over the kitchen table with the hammer the camera has to show him. */
+const SMASH_LIFT = 1.6;
 /** The camera wall's lift of his skin through its colour, per unit of `lift` (≈ the clothes' emissive lift at mid light). */
 const SKIN_LIFT = 5;
 /** M-070: every material of the model by its name. `map`: its possessed picture. `skin`: the camera wall lifts it through
@@ -495,7 +497,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       // Near the key light (decay 2, tuned for the capsule's middle) his face took 4–50× the light: scaled back
       // (steps of .05: a repaint is only colours, but not every frame).
       const fresh = TONE.value > 0, want = fresh ? 1 : Math.round((look.dark ? .45 : 1) * look.near * 20) / 20;
-      const up = !fresh ? lift : look.dark ? lift * DARK_LIFT : 0;
+      const up = look.smash !== undefined ? lift * SMASH_LIFT : !fresh ? lift : look.dark ? lift * DARK_LIFT : 0;
       if (want !== level || up !== raise) {
         level = want;
         raise = up;

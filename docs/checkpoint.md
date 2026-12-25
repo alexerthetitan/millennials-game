@@ -1,8 +1,14 @@
 # Run (2026-12-25): M-115a the ending, first half: hammer, chase, throw · DONE, waits for its turn to join main
-Branch card/m-115a (logs/.wt/m-115a), based on main 8a21b04. Not pushed, not joined. Choices: docs/DECISIONS.md, M-115a.
+Branch card/m-115a (logs/.wt/m-115a), main 332c18a (M-116) joined. Not pushed, not in main yet: waits for Xer's yes. Choices: docs/DECISIONS.md, M-115a.
 - DONE: rules (shared/finale.ts, server/finale.ts, `ending()` in server/room.ts and server/sebi.ts, shared/level/throw.ts), phone, TV, sounds, texts, bots (`finale()` in scripts/sim-run.ts). Tests: tests/m115-finale.test.ts. Bots, the ending only: `node logs/m115/end.mjs ROUNDS PLAYERS`.
 - Reviewed, findings fixed. Pictures: `logs/m115/look.sh` (its copy of the game: logs/m115/shot; `fit.sh` fits the blow). Report: vault Codex/Reports/M-115a - report.md.
 - NEXT, M-115b: the door goes into `home()` in server/room.ts. Joining: M-118 (server/sebi.ts), M-110 (room.ts, play.ts, world.ts).
+
+# Run (2026-12-25): M-116 horror sound for the whole game · DONE, joined into main (332c18a)
+Branch card/m-116 (logs/.wt/m-116), base main 7f445ea. Not pushed. What is where: docs/cards/M-116.md. Choices: docs/DECISIONS.md, M-116.
+- Done: Part A, Part C (players, Sebi, live filmed scenes), review, levels on real pages (logs/m116/r4), 1082 tests, recording for Xer (logs/m116/xer). Xer: ok on both recordings.
+- Main 8a21b04 (M-108, M-114, M-106) joined; Proprietara has steps. Part B and all the films are built, reviewed and recorded (logs/m116/demo_b.py makes the clip for Xer).
+- M-105, M-110 and M-109 join onto this one: steps go through `step(shoeOn(shoe, point), db, spot)`, the plushes' own are shared/plush/steps.ts.
 
 # Run (2026-12-25): M-106 Proprietara's attack · DONE, joined into main
 Branch card/m-106 (logs/.wt/m-106), main 8bdee1a (M-108, M-114) joined. Not pushed. Choices: docs/DECISIONS.md, M-106.

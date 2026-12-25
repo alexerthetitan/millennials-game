@@ -1432,7 +1432,6 @@ export class Room {
       if (this.round.temperature < FINALE.rushTo) return;
       f.phase = 'chase';
       f.since = now;
-      f.ask = { what: 'smash', tick: now };
       this.dark = rooms.map((room) => room.id);
       this.bait.clear();
       this.sebi?.finish(this.living().filter((s) => !inRed(s.pose)).map((s) => s.pose));
@@ -1509,7 +1508,8 @@ export class Room {
       },
       lay: () => { this.red.thermostat = 'table'; },
       blow: () => {
-        f.blows++;
+        // The goal comes with the first blow: before it nothing says that he is there.
+        if (++f.blows === 1) f.ask = { what: 'smash', tick: this.round.elapsed };
         if (this.round.temperature <= FINALE.breaksAt) this.round.smash(); else this.round.chill();
       },
       open: () => { this.closed = this.closed.filter((id) => id !== LOCKUP.room); },

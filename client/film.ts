@@ -70,8 +70,8 @@ export function createFilms() {
     return urls.get(name)!;
   };
 
-  /** The sound of an ending: one recording. */
-  function track(name: Name) {
+  /** The sound of an ending: one recording. `until`: not a sound of it from there on, when it begins before that. */
+  function track(name: Name, until = Infinity) {
     let buffer: AudioBuffer | undefined;
     return {
       async load() {
@@ -83,6 +83,8 @@ export function createFilms() {
         const { context, out } = audio(), node = new AudioBufferSourceNode(context, { buffer }), gain = new GainNode(context, { gain: MIX.filmPhone });
         node.connect(gain).connect(out);
         node.start(0, t);
+        // On the audio clock: a page in the background looks at the time once a second, too late for a room without scares.
+        if (t < until && until < buffer.duration) node.stop(context.currentTime + until - t);
         return () => { try { node.stop(); } catch { /* It never began. */ } gain.disconnect(); };
       },
     };
@@ -179,9 +181,9 @@ export function createFilms() {
     return { key: 'open', seconds: it.seconds, file: 'open', frame: (t) => openingFrame(it, t), load: loadScore, play: (t) => playScore(it, t) };
   }
   function ending(id: number, won: boolean, visit: Visit, calm: boolean, spared: boolean): Show {
-    if (won) return { key: 'won ' + id, seconds: FILM_SECONDS.won, file: 'won', frame: (t) => t, ...track('wonSound'),
-      // Without scares straight over his face, as on the TV. With only the flashes switched off he comes slowly there: the video cannot, it stays black.
-      black: (t) => calm && (t < LIGHTS_AT || t >= CREDITS_AT + AFTER.spared && t < CREDITS_AT + SCARE_AT.to + .1), next: (t) => spared ? spare(t) : t };
+    if (won) return { key: 'won ' + id, seconds: FILM_SECONDS.won, file: 'won', frame: (t) => t, ...track('wonSound', spared ? CREDITS_AT + AFTER.spared : undefined),
+      // Without scares straight over his face, as on the TV. With only the flashes switched off he comes slowly there: the video cannot, it goes black with the hit, not before it.
+      black: (t) => calm && (t < LIGHTS_AT || t >= CREDITS_AT + SCARE_AT.from - .05 && t < CREDITS_AT + SCARE_AT.to + .1), next: (t) => spared ? spare(t) : t };
     const part = lossPart(calm || spared);
     return { key: `lost ${id} ${visit}`, seconds: part?.to ?? FILM_SECONDS.lost, file: visit, frame: (t) => visit === 'side' ? t : t - SHORT_FROM,
       load: loadLoss, play: (t) => playLoss(t, { visit, spared: calm || spared }), from: part?.from, black: (t) => t < (part?.from ?? 0) };
