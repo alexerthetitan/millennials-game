@@ -5,6 +5,7 @@ import { FRONT_OPEN, frontDoor, heaters, inRed, mountPoint, onStairs, RED, roomA
 import { WAYS } from './haunt.ts';
 import { digitSpot } from './level/digits.ts';
 import { hideout } from './level/hideouts.ts';
+import { lampSpot } from './level/lamp.ts';
 import { PC_SEAT, seatById } from './level/seats.ts';
 import { landing, smacked } from './level/slap.ts';
 import { atHome, floorOf, TOP } from './level/stairs.ts';
@@ -187,7 +188,8 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     const theme = floorOf(stairs.floor)?.id;
     if (theme && stairs.done === undefined && personal && ear && every(SEARCH.clickTicks) && !onStairs(ear)) {
       const { sign } = hideout(theme), far = Math.hypot(sign.x - ear.x, sign.z - ear.z);
-      if (far < SEARCH.clickRange) add('statClick', .5 * (1 - far / SEARCH.clickRange) + .15);
+      // M-109: behind floor 1's door an old clock ticks.
+      if (far < SEARCH.clickRange) add(theme === 'unicorn' ? 'clockTick' : 'statClick', .5 * (1 - far / SEARCH.clickRange) + .15, theme === 'unicorn' ? from(sign) : undefined);
     }
     if (theme && stairs.done !== undefined) {
       const t = tick - stairs.done;
@@ -202,15 +204,17 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   // M-042: a mistake in a floor's puzzle.
   const slip = now.stairs?.mistake;
   if (slip && slip.tick !== before.stairs?.mistake?.tick) {
-    if (slip.kind === 'rainbow') add('buzzer', .8);
     if (slip.kind === 'lock') add('lockRattle', Math.max(.45, near(ear, slip, 12)));
   }
   const tv = now.stairs?.puzzle, prev = before.stairs?.puzzle;
-  // M-051: the unicorn: the colours light up, one is called, a round counts.
-  if (tv?.kind === 'rainbow' && prev?.kind === 'rainbow' && !arrived && tv.phase !== prev.phase) {
-    if (tv.phase === 'show') add('glitter', .5);
-    if (tv.phase === 'call') add('toySqueak', .9);
-    if (tv.phase === 'check' && tv.counted) add('glitter', .9);
+  // M-109: the lamp's switch, its failing, the handle off the floor and on its door.
+  if (tv?.kind === 'lamp' && prev?.kind === 'lamp' && !arrived) {
+    const lamp = lampSpot();
+    if (tv.since !== prev.since) add('lampClick', Math.max(personal ? .25 : .5, near(ear, lamp, 9)), from(lamp));
+    if (tv.flicker !== undefined && prev.flicker === undefined) add('lampBuzz', Math.max(personal ? .2 : .4, near(ear, lamp, 10)), from(lamp));
+    if (tv.handle.by && !prev.handle.by) add('lockRattle', near(ear, tv.handle, 8) * .5);
+    if (!tv.handle.by && prev.handle.by) add('dropThud', near(ear, tv.handle, 9) * .6);
+    if (tv.open && !prev.open) add('lockOpen', .8);
   }
   // M-051: the cockroaches on a digit, for whoever is close to one: a rustle, livelier while they run from the light.
   if (personal && ear && tv?.kind === 'lock') for (const { room, spot: place, gone } of tv.digits) {

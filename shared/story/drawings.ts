@@ -58,7 +58,7 @@ export function childRoom(c: Ctx) {
   line([[206, 293], [216, 287], [227, 293]], '#b3202a', 4, 1);
   scribble(138, 344, 30, 18, '#ee8fc0', 6, 7); line([[142, 362], [142, 376]], '#ee8fc0', 5); line([[164, 362], [164, 376]], '#ee8fc0', 5); line([[138, 344], [130, 326]], '#e8b92c', 5);
 }
-/** The man beside the radiator, on a sheet of his own: as high as the room, an empty head. M-109's red lamp may keep him for itself. */
+/** The man beside the radiator, on a sheet of his own: as high as the room, an empty head. Only M-109's red lamp shows him. */
 export function tallMan(c: Ctx) {
   const next = seeded(29), { line, scribble, ring } = crayon(c, next), dark = '#1d1a22';
   c.clearRect(0, 0, 640, 480);

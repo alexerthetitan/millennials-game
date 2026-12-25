@@ -10,7 +10,9 @@ import { cues } from '../shared/cues.ts';
 import { doors, mounts, RED, roomAt } from '../shared/level/apartment.ts';
 import { MARKS } from '../shared/decor/floors.ts';
 import { photoSpots } from '../shared/story/drawings.ts';
-import { PIECES } from '../shared/story/pieces.ts';
+import { containerById } from '../shared/level/items.ts';
+import { SEARCHED } from '../shared/level/stairs.ts';
+import { createPieces, LIE, PIECES, SHEET } from '../shared/story/pieces.ts';
 import { voiceCut } from '../shared/strings.ro.ts';
 import { BROKEN, LINE_SECONDS } from '../shared/voice-lines.ts';
 import type { Snapshot } from '../shared/protocol.ts';
@@ -120,4 +122,17 @@ test('M-118: the real round: the bill\u2019s joke breaks off and he turns to the
   Object.assign(sebi, { state: 'Visitor', quietUntil: 0 });
   sebi.tell('D5');
   assert.deepEqual([room.snapshot().sebi!.say!.id, room.snapshot().sebi!.say!.cut], ['D5', undefined]);
+});
+
+test('M-118: the contracts lie on the drawer that opens, none beside it', () => {
+  const { box } = containerById(SEARCHED)!, wide = Math.max(box.w, box.d);
+  for (const { along, turn } of LIE) assert.ok(Math.abs(along) + (SHEET.w * Math.cos(turn) + SHEET.h * Math.abs(Math.sin(turn))) / 2 <= wide / 2 + .01, String(along));
+});
+
+test('M-118: the man in the drawing is there in the lamp\u2019s red only', () => {
+  const ctx: unknown = new Proxy(() => {}, { get: () => ctx, apply: () => ({ width: 1 }), set: () => true });
+  Object.assign(globalThis, { document: { createElement: () => ({ width: 0, height: 0, getContext: () => ctx }) } });
+  const pieces = createPieces(true), at = (colour: string, open?: boolean) => { pieces.update({ phase: 'playing', stairs: { floor: 1, puzzle: { kind: 'lamp', colour, open } } } as unknown as Snapshot); return pieces.man.visible; };
+  assert.deepEqual([at('plain'), at('yellow'), at('blue'), at('red'), at('red', true)], [false, false, false, true, false]);
+  pieces.dispose();
 });

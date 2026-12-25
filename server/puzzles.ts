@@ -1,14 +1,16 @@
 // M-042: the puzzle of one floor of the climb. Every screen gets the same `view` (M-051: no secrets). The Room feeds it the
 // players' steps (tick) and makes the noise for each mistake (Slip).
-import { ITEMS, PUZZLE, RAINBOW, RATS, ROACHES } from '../shared/constants.ts';
-import { FRONT_OPEN, onStairs, roomAt, type Point, type RoomId } from '../shared/level/apartment.ts';
+import { ITEMS, LAMP, PUZZLE, RATS, ROACHES } from '../shared/constants.ts';
+import { BALCONY, DOOR_ROOMS, doors, FRONT_OPEN, landmarks, onStairs, RED, roomAt, rooms, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { DIGIT_SPOTS, lights } from '../shared/level/digits.ts';
-import { blocked } from '../shared/level/motion.ts';
-import { COLOURS } from '../shared/rainbow.ts';
+import { after, HANDLE_ROOMS, handlePlace, LAMP_DOOR, lampFoot, packWay, type LampColour } from '../shared/level/lamp.ts';
+import { blocked, distanceTo, freeNear, pastBalcony } from '../shared/level/motion.ts';
+import { inSweep } from '../shared/level/swing.ts';
 import { DIGIT_ROOMS, type Floor } from '../shared/level/stairs.ts';
 import type { Character } from '../shared/constants.ts';
 import type { MistakeView, PuzzleView } from '../shared/protocol.ts';
 import { Adverts, type Parlour } from './granny.ts';
+import { route } from './navigation.ts';
 
 export type Slip = Pick<MistakeView, 'kind' | 'x' | 'z'>;
 /** A living, connected player this tick; `moved`: metres they walked by themselves; `held`: Sebi has them. */
@@ -21,131 +23,142 @@ export interface Puzzle {
   /** A ghost's help for the living, once per ghost and floor. False when there is nothing it would do now. */
   help?(now: number): boolean;
 }
-/** The puzzle of floor `id`, from tick `now` on. */
-export function puzzleOf(id: Floor['id'], now: number, random: () => number = Math.random): Puzzle {
-  return id === 'unicorn' ? new Rainbow(now, random) : id === 'bunica' ? new Adverts(now, random) : new Lock(random);
+/** The puzzle of floor `id`, from tick `now` on. `not`: the room the handle was in last time. */
+export function puzzleOf(id: Floor['id'], now: number, random: () => number = Math.random, not?: RoomId): Puzzle {
+  return id === 'unicorn' ? new Lamp(now, random, not) : id === 'bunica' ? new Adverts(now, random) : new Lock(random);
 }
 
-/** Floor 1: the hall's squares, five colours, each on two of them at least. They light up, go grey, and the unicorn calls one:
- *  a round counts when all the living stand on it. It always ends: after RAINBOW.most rounds the door opens anyway. */
-export class Rainbow implements Puzzle {
-  private readonly random: () => number;
-  readonly squares: Point[];
-  private readonly flatSquares: readonly number[];
-  colours: number[] = [];
-  phase: 'idle' | 'show' | 'grey' | 'call' | 'check' = 'idle';
-  call = 0;
-  open = false;
+/** M-109, floor 1: one lamp, three colours. Yellow leads to the bathroom's door, which has no handle; blue to the room where it lies,
+ *  another one each round; only red shows where it goes, and brings the plush animals on. There are no mistakes in it. */
+export class Lamp implements Puzzle {
+  colour: LampColour = 'plain';
   private since: number;
-  private entered?: number;
-  private wrong: Character[] = [];
-  /** Not before this tick: they come out of hiding first (M-053). */
-  private rest = 0;
-  private counted = false;
-  private glimpse = 0;
-  private now: number;
-  good = 0;
-  rounds = 0;
+  private pressed = -Infinity;
+  /** Somebody has stood before the door without a handle. */
+  private found = false;
+  readonly handle: { room: RoomId; x: number; z: number; by?: Character };
+  open = false;
+  /** The last tick something new was found, and since when the lamp fails. */
+  private fresh?: number;
+  private failing?: number;
+  /** For how many ticks whoever has the handle has not moved. */
+  private idle = 0;
+  private readonly ways: Record<'yellow' | 'blue', number[]>;
+  private readonly foot = lampFoot();
 
-  constructor(now: number, random: () => number = Math.random) {
-    this.random = random;
-    this.since = this.now = now;
-    this.squares = hallSquares();
-    this.flatSquares = this.squares.flatMap(({ x, z }) => [Math.round(x * 100), Math.round(z * 100)]);
+  constructor(now: number, random: () => number = Math.random, not?: RoomId) {
+    this.since = now;
+    const rooms = HANDLE_ROOMS.filter((id) => id !== not), first = Math.floor(random() * rooms.length);
+    // A room the furniture has filled up is left out.
+    let lies: Lamp['handle'] = { room: 'hall', ...this.foot };
+    for (let i = 0; i < rooms.length; i++) {
+      const room = rooms[(first + i) % rooms.length], at = handleSpot(room, this.foot, random);
+      if (at) { lies = { room, ...at }; break; }
+    }
+    this.handle = lies;
+    const place = handlePlace();
+    this.ways = { yellow: this.lay({ x: place.x - .25, z: place.z + .3 }), blue: this.lay(this.handle) };
   }
+  private lay(to: Point) { return packWay(straighten([this.foot, ...route(this.foot, to), to])); }
 
-  /** The square somebody stands on (its number), or -1. */
-  on(at: Point): number {
-    let best = -1, near: number = RAINBOW.reach;
-    this.squares.forEach((s, i) => {
-      const d = Math.max(Math.abs(s.x - at.x), Math.abs(s.z - at.z));
-      if (d <= near) { best = i; near = d; }
-    });
-    return roomAt(at) === 'hall' ? best : -1;
+  /** The colour that helps them on now. */
+  get need(): LampColour { return this.handle.by ? 'red' : this.found ? 'blue' : 'yellow'; }
+  private turn(colour: LampColour, now: number) { this.colour = colour; this.since = now; this.failing = undefined; }
+
+  /** USE on the lamp. False: right after the last press, so that two at once do not skip a colour. */
+  press(now: number) {
+    if (this.open || now - this.pressed < LAMP.pressTicks) return false;
+    this.pressed = now;
+    this.turn(after(this.colour), now);
+    return true;
   }
-
-  private to(phase: Rainbow['phase'], now: number) { this.phase = phase; this.since = now; }
+  /** The handle off the floor: in the hand, not in the bag. */
+  take(who: Character, now: number) {
+    if (this.open || this.handle.by) return false;
+    this.handle.by = who;
+    this.fresh = now;
+    this.idle = 0;
+    return true;
+  }
+  /** Held long enough at the door, in red. */
+  fit(who: Character) {
+    if (this.open || this.handle.by !== who || this.colour !== 'red') return false;
+    return this.open = true;
+  }
 
   tick(now: number, players: readonly Step[], flat: Parlour): Slip[] {
-    this.now = now;
     if (this.open) return [];
-    const into = now - this.since;
-    // M-053: Sebi is on the stairs: the round in play is off, nobody's mistake, until he has left. One that is over counts.
-    if (flat.hunted) this.rest = now + RAINBOW.backTicks;
-    if (flat.hunted && this.phase !== 'idle') {
-      if (this.phase === 'check') this.open = this.done;
-      this.wrong = [];
-      this.to('idle', now);
-      return [];
-    }
-    if (this.phase === 'idle') {
-      if (this.entered === undefined) {
-        if (players.some((p) => !onStairs(p))) this.entered = now;
-        return [];
+    const inside = players.filter((p) => !onStairs(p)), { handle } = this;
+    if (handle.by) {
+      const who = players.find((p) => p.character === handle.by);
+      // A phone put down with it in hand must not keep the others here.
+      if (!flat.hunted) this.idle = who?.moved || players.length < 2 ? 0 : this.idle + 1;
+      // Caught or gone: it lies where they last stood in here.
+      if (who && this.idle < LAMP.idleTicks) { if (!onStairs(who) && roomAt(who) !== RED.door) Object.assign(handle, { x: who.x, z: who.z }); }
+      else {
+        const at = freeNear(handle, [...flat.closed]);
+        Object.assign(handle, { x: Math.round(at.x * 100) / 100, z: Math.round(at.z * 100) / 100, room: roomAt(at), by: undefined });
+        this.ways.blue = this.lay(handle);
+        this.found = true;
+        this.fresh = now;
       }
-      const all = players.length > 0 && players.every((p) => roomAt(p) === 'hall' || p.hidden || p.held);
-      const ready = this.rounds ? into >= RAINBOW.restTicks : now >= this.entered + PUZZLE.helloTicks && (all || now >= this.entered + RAINBOW.startTicks);
-      // Not while he is about, nor under a vote's card: it goes on after that.
-      if (!ready || now < this.rest || flat.voting) return [];
-      this.colours = this.deal();
-      this.wrong = [];
-      this.to('show', now);
-    } else if (this.phase === 'show' && into >= RAINBOW.showTicks) this.to('grey', now);
-    else if (this.phase === 'grey' && into >= RAINBOW.greyTicks) {
-      const others = COLOURS.map((_, i) => i).filter((i) => !this.rounds || i !== this.call);
-      this.call = others[Math.floor(this.random() * others.length)];
-      this.to('call', now);
-    } else if (this.phase === 'call' && into >= RAINBOW.runTicks) {
-      // Whoever hides, or whom Sebi has, is not judged.
-      const judged = players.filter((p) => !p.hidden && !p.held), off = judged.filter((p) => this.colours[this.on(p)] !== this.call);
-      this.wrong = off.map((p) => p.character);
-      this.counted = judged.length > 0 && !off.length;
-      this.rounds++;
-      if (this.counted) this.good++;
-      this.to('check', now);
-      if (off.length) return [{ kind: 'rainbow', x: off[0].x, z: off[0].z }];
-    } else if (this.phase === 'check' && into >= RAINBOW.checkTicks) {
-      this.open = this.done;
-      this.to('idle', now);
     }
+    if (this.fresh === undefined) { if (inside.length) this.fresh = now; return []; }
+    if (!this.found && this.colour !== 'plain' && inside.some((p) => distanceTo(p, door.box) < LAMP.doorNear && roomAt(p) === 'hall')) { this.found = true; this.fresh = now; }
+    // Sebi is about: the clock stands still.
+    if (flat.hunted) this.fresh++;
+    if (this.failing !== undefined) { if (now >= this.failing + LAMP.flickerTicks) { this.turn(this.need, now); this.fresh = now; this.pressed = now + LAMP.settleTicks; } }
+    else if (this.colour !== this.need && now >= this.fresh + LAMP.helpTicks && now >= this.pressed + LAMP.quietTicks) this.failing = now;
     return [];
   }
-  private get done() { return this.good >= RAINBOW.need || this.rounds >= RAINBOW.most; }
 
-  private deal() {
-    const list = this.squares.map((_, i) => i < COLOURS.length * 2 ? i % COLOURS.length : Math.floor(this.random() * COLOURS.length));
-    for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(this.random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
-    return list;
-  }
-
-  /** A ghost's help: the colours once more, while the living run. */
+  /** A ghost's help: the lamp fails into the colour they need. */
   help(now: number) {
-    if (this.phase !== 'call' || now < this.glimpse) return false;
-    this.glimpse = now + RAINBOW.glimpseTicks;
+    if (this.open || this.failing !== undefined || this.colour === this.need) return false;
+    this.failing = now;
     return true;
   }
 
   view(): PuzzleView {
-    const lit = this.phase === 'show' || this.phase === 'check' || this.phase === 'call' && this.now < this.glimpse;
-    return { kind: 'rainbow', phase: this.phase, since: this.since, squares: this.flatSquares, ...(lit ? { colours: [...this.colours] } : {}),
-      ...(this.phase === 'call' || this.phase === 'check' ? { call: this.call } : {}), ...(this.phase === 'check' && this.wrong.length ? { wrong: [...this.wrong] } : {}),
-      ...(this.phase === 'check' && this.counted ? { counted: true } : {}), ...(this.open ? { open: true } : {}) };
+    const { room, x, z, by } = this.handle, way = this.open ? undefined : this.colour === 'yellow' ? this.ways.yellow : this.colour === 'blue' && !by ? this.ways.blue : undefined;
+    return { kind: 'lamp', colour: this.colour, since: this.since, need: this.need, ...(way ? { way } : {}), handle: { room, x, z, ...(by ? { by } : {}) },
+      ...(this.failing === undefined ? {} : { flicker: this.failing }), ...(this.open ? { open: true } : {}) };
   }
 }
+const door = doors.find((d) => d.id === LAMP_DOOR)!;
 
-/** Where the hall's squares may lie (their middles): the nook, the cross hall, both corridors. */
-const SQUARES: readonly Point[] = [{ x: 5.4, z: 4.3 }, { x: 5.9, z: 5.2 }, { x: 5.9, z: 6.1 }, { x: 6.8, z: 6.05 }, { x: 7.85, z: 6.1 }, { x: 7.9, z: 5.2 },
-  ...[7, 7.9, 8.8, 9.7].flatMap((z) => [{ x: 5.9, z }, { x: 7.85, z }])];
-/** Those a player can stand on. Not kept: the furniture may move between two climbs (M-025). */
-function hallSquares() {
-  return SQUARES.filter((s) => {
-    let free = 0;
-    for (let x = -.4; x <= .41; x += .1) for (let z = -.4; z <= .41; z += .1) {
-      const at = { x: s.x + x, z: s.z + z };
-      if (roomAt(at) === 'hall' && !blocked(at, [FRONT_OPEN, 'bath'])) free++;
-    }
-    return free >= 8;
-  });
+/** Somewhere on the free floor of `room`, away from its door, where one can walk to from the lamp. */
+export function handleSpot(room: RoomId, from: Point, random: () => number = Math.random): Point | undefined {
+  const open = [FRONT_OPEN], ways = doors.filter((d) => DOOR_ROOMS.get(d.id)?.includes(room)), spots: { at: Point; far: number }[] = [];
+  for (const area of rooms.find((r) => r.id === room)!.areas) for (let x = area.x + .3; x < area.x + area.w - .25; x += .15) for (let z = area.z + .3; z < area.z + area.d - .25; z += .15) {
+    const at = { x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100 };
+    // The balcony is Sebi's room too, but outside.
+    if (roomAt(at) !== room || blocked(at, open) || doors.some((d) => inSweep(d.id, at, .1)) || pastBalcony(landmarks.patrol[room], at, [BALCONY])) continue;
+    const clear = [[.12, 0], [-.12, 0], [0, .12], [0, -.12]].every(([a, b]) => !blocked({ x: at.x + a, z: at.z + b }, open));
+    if (clear) spots.push({ at, far: Math.min(...ways.map((d) => distanceTo(at, d.box))) });
+  }
+  const most = Math.max(...spots.map((s) => s.far)), good = spots.filter((s) => s.far >= most * .55);
+  while (good.length) {
+    const { at } = good.splice(Math.floor(random() * good.length), 1)[0], way = route(from, at);
+    if (way.length && Math.hypot(way.at(-1)!.x - at.x, way.at(-1)!.z - at.z) < .2) return at;
+  }
+  return undefined;
+}
+/** The corners of a walk only: from each to the farthest one there is a clear line to. */
+function straighten(path: readonly Point[]): Point[] {
+  const out = [path[0]], open = [FRONT_OPEN];
+  const clear = (a: Point, b: Point) => {
+    const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / .05);
+    for (let i = 1; i < n; i++) if (blocked({ x: a.x + (b.x - a.x) * i / n, z: a.z + (b.z - a.z) * i / n }, open)) return false;
+    return true;
+  };
+  for (let i = 0; i < path.length - 1;) {
+    let to = i + 1;
+    for (let k = path.length - 1; k > to; k--) if (clear(path[i], path[k])) { to = k; break; }
+    out.push(path[to]);
+    i = to;
+  }
+  return out;
 }
 
 /** Floor 3: the key is behind a padlock. Its three digits are on the walls of three rooms. */

@@ -378,7 +378,8 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
   shapes.set('down:stairs', new THREE.BoxGeometry(run * 2, .12, flight).translate(east + run, .02, stairPoints.top.z));
   shapes.set('front:front', new THREE.BoxGeometry(frontDoor.w, 2.05, .05).translate(frontDoor.x + frontDoor.w / 2, 1.02, frontDoor.z + frontDoor.d / 2));
   // M-042: the floors' puzzles.
-  const puzzles = createPuzzles(phone, decor.texture);
+  const puzzles = createPuzzles(phone, decor.texture, model.leaves.get('bath'));
+  for (const [key, shape] of puzzles.shapes) shapes.set(key, shape);
   group.add(puzzles.group);
   puzzles.parlour.porch(landing);
   textures.push(...puzzles.textures);
@@ -482,7 +483,7 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
     pieces.show(seen);
   }
   /** world.prepare(): everything on, to compile and upload. */
-  function prepare() { group.traverse((o) => { o.visible = true; }); decor.prepare(); }
+  function prepare() { group.traverse((o) => { o.visible = true; }); decor.prepare(); puzzles.prepare(); }
 
   /** After prepare(), which uploads every picture: a screen that comes back when the climb is over needs none of the floors'. */
   function rest() { if (floorNow === HOME) { decor.release(); pieces.release(); } }

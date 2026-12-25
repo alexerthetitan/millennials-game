@@ -19,9 +19,10 @@ export const PIECES = {
 } as const;
 /** The old contracts, the oldest at the bottom; the newest one is the players' own. */
 const OLD = [{ year: '1984', faces: 1 }, { year: '1997', faces: 2 }, { year: '2011', faces: 3 }] as const, NEW = '2026';
-/** One sheet, metres (A4 and a little: as deep as the open drawer), and how the four lie: along the unit's front from
- *  `frontPoint(.3)`, and turned. The unit has a stack of drawers at each end (.58 m wide) and nothing between: two sheets on each. */
-const SHEET = { w: .22, h: .312 }, LIE = [{ along: -1.26, turn: .08 }, { along: -1, turn: -.06 }, { along: -.05, turn: .07 }, { along: .21, turn: -.05 }] as const;
+/** One sheet, metres (a little under A5), and how the four lie: along the open drawer from its middle, and turned. The drawer is
+ *  .59 m wide (M-100): each lies over the edge of the older one, the players' own on top. */
+export const SHEET = { w: .17, h: .241 };
+export const LIE = [{ along: -.198, turn: .06 }, { along: -.064, turn: -.05 }, { along: .068, turn: .05 }, { along: .198, turn: -.04 }] as const;
 
 /** A drawer that is open: how far out its things have ridden, and the height they lie at. */
 export interface Drawer { x: number; z: number; top: number; open: number }
@@ -102,18 +103,19 @@ export function createPieces(phone: boolean) {
   const all = [drawn, papers, struck];
   let floor: Floor['id'] | undefined, drawer: Drawer | undefined;
   return {
-    group, textures,
-    /** The figure in the drawing, a mesh of its own (M-109: it may show in one colour of the lamp only). */
-    man,
+    group, textures, man,
     /** Where the cabinet's things are now (props.ts); undefined while it is shut. */
     ride(at: Drawer | undefined) { drawer = at; },
     update(state: Snapshot) {
       floor = state.phase === 'playing' && state.stairs ? floorOf(state.stairs.floor)?.id : undefined;
+      // The man beside the radiator is there in the coloured lamp's red only (M-109).
+      const lamp = state.stairs?.puzzle;
+      man.visible = lamp?.kind === 'lamp' && lamp.colour === 'red' && !lamp.open;
       if (floor !== 'bunica') return;
       sign(state.participants ?? []);
       const c = containerById(SEARCHED);
       if (!c || !drawer) return;
-      const n = c.front, at = frontPoint(c, .3);
+      const n = c.front, at = frontPoint(c);
       // From the left of whoever stands before it; its writing upright for them.
       papers.holder.position.set(at.x + drawer.x, drawer.top, at.z + drawer.z);
       papers.holder.rotation.y = Math.atan2(n.x, n.z);

@@ -2,7 +2,7 @@
 // camera over the whole screen, and what only a player has: the torch (torch.ts), mirrors, the outline of what USE would act on.
 // The hand, the sweater and the blood are WebGL (client/): they are drawn on a clear canvas over this one, under the HUD.
 import * as THREE from 'three/webgpu';
-import { cameraPosition, float, length, materialColor, max, min, mix, positionWorld, perspectiveDepthToViewZ, positionView, reflector, screenUV, smoothstep, texture, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
+import { cameraPosition, diffuseColor, float, length, materialColor, max, min, mix, normalWorldGeometry, positionWorld, perspectiveDepthToViewZ, positionView, reflector, screenUV, smoothstep, texture, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { usePersonKit } from '../characters/person.ts';
 import { SHAPE } from '../covers.ts';
 import { useGrannyKit } from '../granny/light.ts';
@@ -10,7 +10,7 @@ import { MIRROR, useEyesKit, type EyesKit } from '../level/eyes.ts';
 import type { createWorld } from '../world.ts';
 import { QUALITIES } from '../quality.ts';
 import { grannyKit } from './granny.ts';
-import { gpuKit } from './kit.ts';
+import { gpuKit, lantern } from './kit.ts';
 import { letGo } from './letgo.ts';
 import { personKit } from './person.ts';
 import { EYES, torchLight } from './torch.ts';
@@ -27,7 +27,7 @@ class PlainMaterial extends THREE.MeshBasicNodeMaterial {
   customProgramCacheKey() { return super.customProgramCacheKey() + '|plain:' + this.mark; }
   setupLighting(builder: THREE.NodeBuilder) {
     const own: AnyNode = super.setupLighting(builder);
-    return own.mul(now(this.level)).add(torchLight(false));
+    return own.mul(now(this.level)).add(torchLight(false)).add(lantern(positionWorld, normalWorldGeometry).mul((diffuseColor as AnyNode).rgb));
   }
 }
 

@@ -2,6 +2,7 @@
 // drawn after the flat over a cleared depth buffer, so a wall up close never cuts into it.
 import * as THREE from 'three';
 import { itemModel } from '../shared/items/models.ts';
+import { handleModel } from '../shared/lamp.ts';
 import type { ItemKind } from '../shared/level/items.ts';
 import { TONE } from '../shared/level/look.ts';
 
@@ -39,7 +40,7 @@ export function createHand(buttons: () => Button[] = () => []) {
   const holder = new THREE.Group();
   holder.position.set(RIGHT, HELD.y, -AWAY);
   scene.add(holder);
-  let shown: ItemKind | undefined;
+  let shown: ItemKind | 'clanta' | undefined;
   // Its own copies of the item materials: shared with the flat's items, each frame's other lights would rebuild
   // their programs (review M-030).
   const copies = new Map<THREE.Material, THREE.Material>();
@@ -52,20 +53,24 @@ export function createHand(buttons: () => Button[] = () => []) {
       mesh.material = Array.isArray(mesh.material) ? mine : mine[0];
     });
   }
+  const clanta = handleModel();
+  own(clanta.model);
   let since = 0;
   let low = HELD.y, side = RIGHT, fitted = '';
   return {
-    /** What is held (undefined: nothing). The model comes once items.glb is in; until then nothing shows. */
-    hold(kind: ItemKind | undefined, now: number) {
+    /** What is held (undefined: nothing). The model comes once items.glb is in; until then nothing shows.
+     *  M-109, 'clanta': the bathroom door's handle, which is in no bag. */
+    hold(kind: ItemKind | 'clanta' | undefined, now: number) {
       if (kind === shown && (holder.children.length || !kind)) return;
       holder.clear();
       shown = kind;
       if (!kind) return;
       const how = kind === 'haine' ? CLOTHES : HELD;
-      const model = itemModel(kind, how.least, how.most);
+      const model = kind === 'clanta' ? clanta.model : itemModel(kind, how.least, how.most);
       if (!model) return;
-      own(model);
+      if (model !== clanta.model) own(model);
       // Centred on the holder.
+      model.position.set(0, 0, 0);
       const box = new THREE.Box3().setFromObject(model);
       const centre = box.getCenter(new THREE.Vector3());
       model.position.sub(centre);
@@ -105,15 +110,15 @@ export function createHand(buttons: () => Button[] = () => []) {
     /** Compiles the hand's shader behind the loading (one item stands in for all: same kind of
      *  material; the clothes have their own). */
     compile(renderer: THREE.WebGLRenderer) {
-      const samples = (['moneda', 'haine'] as const).map((kind) => itemModel(kind)).filter((model) => !!model);
-      if (!samples.length) return;
-      samples.forEach(own);
+      const samples = [...(['moneda', 'haine'] as const).map((kind) => itemModel(kind)).filter((model) => !!model), clanta.model];
+      samples.forEach((model) => { if (model !== clanta.model) own(model); });
       holder.add(...samples);
       renderer.compile(scene, camera);
       holder.remove(...samples);
     },
     dispose() {
       holder.clear();
+      clanta.dispose();
       for (const m of copies.values()) m.dispose();
       copies.clear();
     },
