@@ -756,7 +756,7 @@ export class Room {
     // On the climb the thermostat's carrier may hide too (a solo player always carries it).
     if (player.hidden || player.carrying && !(this.climb && player.carrying === 'thermostat') || !canHide(player.pose, spot)) return;
     this.resting();
-    if (this.placeShut(spot)) return;
+    if (this.placeShut(spot) || this.adverts?.trapped && roomAt(player.pose) === 'living') return;
     player.hidden = spot;
     this.resting();
   }
@@ -1848,6 +1848,7 @@ export class Room {
     landing: (who) => room.hallSpot(who, GRANNY.door.land),
     push: (who, dx, dz) => { for (const s of room.sessions.values()) if (s.character === who && !s.seat) Object.assign(s.pose, move(s.pose, dx, dz, room.closed)); },
     slam: () => room.shutOut(),
+    trap: () => room.closed.includes('living') || room.slamDoor('living'),
     open: () => { room.closed = room.closed.filter((id) => id !== 'living'); },
   }))(this);
 

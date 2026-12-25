@@ -310,8 +310,9 @@ export const KEY = {
   glanceTicks: 2.2 * HZ, runTicks: .8 * HZ, reach: .75,
 } as const;
 /** M-119, the end of her evening: `waitTicks` after the cabinet opened the TV goes off; `moveTicks` into the dark she is not in her chair any more.
- *  She stands where nobody looks, `near` metres away at least, until somebody has her in view (`cone` radians to a side) for `seenTicks` or somebody walks, `lurk` ticks (min, max). */
-export const FINALE = { waitTicks: 2.5 * HZ, moveTicks: .5 * HZ, near: 1.25, away: 1.15, cone: .6, seenTicks: .25 * HZ, lurk: [1.6 * HZ, 3.2 * HZ] } as const;
+ *  She stands where nobody looks, `near` metres away at least, until somebody has her in view (`cone` radians to a side) for `seenTicks` or somebody walks, `lurk` ticks (min, max).
+ *  The door is shut until she has one of them; over `hasteTicks` of running she gets faster by `haste` (nobody outruns her in there). */
+export const FINALE = { waitTicks: 2.5 * HZ, moveTicks: .5 * HZ, near: 1.25, away: 1.15, cone: .6, seenTicks: .25 * HZ, lurk: [1.6 * HZ, 3.2 * HZ], hasteTicks: 4 * HZ, haste: .8 } as const;
 /** M-049, Bunica's evening. M-119: the adverts come when the picture dies or she is woken. `warnTicks`: the advert is heard, the lamp fails; then `advertTicks` of dark, in
  *  which moving counts after `graceTicks`. She stands up (`standTicks`), runs at `speed` m/s after whoever is nearest,
  *  takes them by the throat at `catch` metres, and gives up after `chaseTicks`. With the room empty she has

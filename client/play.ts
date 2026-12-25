@@ -1221,6 +1221,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (selected?.kind === 'door' && shutBy(latest.items, selected.id) === 'boards' && !forcing && !shutIn(player)) selected = undefined;
     // M-049: nor the one Bunica holds shut.
     if (selected?.kind === 'door' && selected.id === 'living' && latest.stairs?.puzzle?.kind === 'adverts' && latest.stairs.puzzle.bolted) selected = undefined;
+    // M-119: her last dark: nowhere to hide.
+    if (selected?.kind === 'hide' && !hidden && latest.stairs?.puzzle?.kind === 'adverts' && latest.stairs.puzzle.bolted && roomAt(player) === 'living') selected = undefined;
     prying = !!selected && !hidden && !held && (forcing || !!shutIn(player));
     action = held || ghost || hidden || seat ? undefined : itemAction(selected, player, full);
     // A picked item used where you stand: no outline (a part goes into the spot it names).

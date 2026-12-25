@@ -8,7 +8,7 @@ import { ACTS, AERIAL, FINALE, GRANNY_TIMES as T, HZ, KEY } from '../shared/cons
 import { keyAt, laughing, possessed, torchLevel } from '../shared/granny/act.ts';
 import { roomAt, type Point } from '../shared/level/apartment.ts';
 import { AERIAL_ID, allTargets, atAerial, containerById, frontPoint } from '../shared/level/items.ts';
-import { blocked } from '../shared/level/motion.ts';
+import { blocked, hideSpots } from '../shared/level/motion.ts';
 import { redPoints } from '../shared/level/red.ts';
 import { GRANNY, SEARCHED } from '../shared/level/stairs.ts';
 
@@ -199,8 +199,60 @@ test('nobody stays to see it: her evening waits, and does not end behind an empt
   assert.equal(t.tv().tv, 'show');
   t.put('rada', AT_CABINET);
   t.until(() => t.tv().tv === 'off', 5 * HZ);
+  // Nobody left in there (a phone that dropped): the door opens again.
   t.put('rada', { x: 7.9, z: 7 });
+  t.room.tick();
+  assert.ok(!t.inside.closed.includes('living') && !t.tv().bolted);
   t.until(() => t.tv().granny.act === 'sit' && t.tv().tv === 'show', 30 * HZ);
+});
+
+test('one of those in the room is caught for certain: whoever runs for the door, round the table, or for the wardrobe', () => {
+  const spots = [AT_CABINET, AT_STRING, AT_AERIAL, IN_ROOM, { x: 7.95, z: 3.6 }, { x: 7.95, z: 4.0 }, { x: 11.3, z: 1.2 }];
+  for (const from of spots) for (const way of ['door', 'away', 'still', 'wardrobe']) {
+    const t = setup(['alex', 'rada']), where = JSON.stringify({ from, way });
+    (t.inside.climb!.puzzle as unknown as { key: number }).key = 0;
+    t.open('rada');
+    t.put('rada', from);
+    const run = () => {
+      const at = t.session('rada').pose, g = t.tv().granny;
+      if (way === 'still' || t.session('rada').hidden) return;
+      let best = { x: 0, z: 0 }, most = -Infinity;
+      for (let a = 0; a < 16; a++) {
+        const x = Math.sin(a * Math.PI / 8), z = Math.cos(a * Math.PI / 8), to = { x: at.x + x * .3, z: at.z + z * .3 };
+        if (blocked(to, t.inside.closed)) continue;
+        const good = way === 'away' && g.act !== 'sit' ? Math.hypot(to.x - g.x, to.z - g.z) : -Math.hypot(to.x - 7.9, to.z - 5);
+        if (good > most) { most = good; best = { x, z }; }
+      }
+      t.room.input('p1', { ...best, yaw: at.yaw });
+      if (way === 'door') t.room.interact('p1', 'door', 'living');
+      if (way === 'wardrobe') for (const nook of hideSpots) t.room.hide('p1', nook.id);
+    };
+    t.until(() => t.tv().tv === 'off', 6 * HZ);
+    assert.ok(t.inside.closed.includes('living') && t.tv().bolted, where);
+    const ticks = t.until(() => t.tv().granny.act === 'hold', 20 * HZ, run);
+    assert.equal(t.tv().granny.grip?.who, 'rada', where);
+    assert.ok(ticks < 10 * HZ, where + ' ' + ticks);
+    // The others may go from then on, and in the end the way is free.
+    assert.ok(!t.tv().bolted);
+    t.until(() => t.tv().granny.act === 'sit' && t.tv().tv === 'show', 60 * HZ);
+    t.until(() => !t.inside.closed.includes('living') || !t.tv().bolted, 10 * HZ);
+    assert.equal(t.mistakes(), 0);
+  }
+});
+
+test('everybody hidden, or somebody in the doorway: she goes on watching until she can have one', () => {
+  const t = setup();
+  (t.inside.climb!.puzzle as unknown as { key: number }).key = 0;
+  t.open('rada');
+  t.put('rada', { x: 7.95, z: 4.62 });
+  for (let i = 0; i < 6 * HZ; i++) t.room.tick();
+  assert.equal(t.tv().tv, 'show');
+  t.put('rada', AT_CABINET);
+  t.session('rada').hidden = 'livingWardrobe';
+  for (let i = 0; i < 6 * HZ; i++) t.room.tick();
+  assert.equal(t.tv().tv, 'show');
+  t.session('rada').hidden = undefined;
+  t.until(() => t.tv().tv === 'off', HZ);
 });
 
 test('Sebi and she: he does not set out from the moment the TV goes off; while he is about nothing moves on, and she stays down', () => {

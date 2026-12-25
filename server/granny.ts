@@ -30,6 +30,8 @@ export interface Parlour {
   push(who: Character, dx: number, dz: number): void;
   /** The door slams. False: not now (Sebi stands in it). */
   slam(): boolean;
+  /** M-119: the door shut on whoever is in there with her. False: not now (somebody stands in it). */
+  trap(): boolean;
   open(): void;
 }
 const DOOR = 'living';
@@ -102,6 +104,8 @@ export class Adverts implements Puzzle {
   private over = false;
   private waited = 0;
   private ended = false;
+  /** Xer, 2026-12-25: one of those in the room is caught for certain. Nobody opens the door until she has them. */
+  private sealed = false;
   private seen = 0;
   private flights = new Map<Character, { from: Point; to: Point; yaw: number }>();
 
@@ -114,7 +118,9 @@ export class Adverts implements Puzzle {
   }
 
   /** Nobody opens her door now (Sebi does). */
-  get bolted() { return this.bolt !== undefined; }
+  get bolted() { return this.bolt !== undefined || this.sealed; }
+  /** M-119: her last dark, the door shut: nobody hides from her any more. */
+  get trapped() { return this.sealed; }
   /** M-119: from the moment the TV goes off by itself, too. */
   get up() { return this.granny.act !== 'sit' || this.tv === 'off'; }
   /** M-119: the key is in the cabinet's lock. */
@@ -191,6 +197,8 @@ export class Adverts implements Puzzle {
       this.bolt = undefined;
       if (flat.closed.includes(DOOR)) flat.open();
     }
+    // Only for as long as she is after somebody: Sebi, or nobody left to catch (a phone that dropped), and it opens.
+    if (this.sealed && (flat.hunted || !this.nearest(inside))) this.unseal(flat);
     if (!this.begun && inside.length) { this.begun = true; this.laughAt = now + KEY.firstTicks; this.still = now + AERIAL.stillTicks; }
     if (flat.hunted) { this.called = undefined; this.blamed = false; }
     if (this.granny.act !== 'sit') this.move(now, inside, players, flat);
@@ -227,7 +235,9 @@ export class Adverts implements Puzzle {
       this.signal += (1 - this.signal) * .1;
       // Her evening ends while somebody is there to see it.
       if (this.ended || quiet || ++this.waited < FINALE.waitTicks) return;
-      this.ended = true;
+      // Somebody she can catch, and the door shut behind them; until then she goes on watching.
+      if (!this.nearest(inside) || !flat.trap()) return;
+      this.ended = this.sealed = true;
       this.tv = 'off';
       this.since = now;
       this.breaks++;
@@ -247,6 +257,10 @@ export class Adverts implements Puzzle {
       }
     }
     this.tugging(now, inside);
+  }
+  private unseal(flat: Parlour) {
+    this.sealed = false;
+    if (flat.closed.includes(DOOR)) flat.open();
   }
   private between([a, b]: readonly [number, number]) { return Math.round(a + this.random() * (b - a)); }
 
@@ -368,10 +382,11 @@ export class Adverts implements Puzzle {
     }
     if (g.act === 'chase') {
       const prey = this.nearest(inside);
-      if (prey && this.chased < T.chaseTicks) {
+      if (prey && (this.sealed || this.chased < T.chaseTicks)) {
         this.chased++;
         this.emptied = false;
-        this.run(prey, now, flat);
+        // Round and round the table does not help them here: she gets faster than they are.
+        this.run(prey, now, flat, this.sealed ? 1 + Math.min(1, into / FINALE.hasteTicks) * FINALE.haste : 1);
         const d = apart(g, prey);
         if (d > T.catch || d > .5 && !this.clear(g, prey, flat.closed)) return;
         // Not while Sebi is about: she has no time for it.
@@ -432,6 +447,9 @@ export class Adverts implements Puzzle {
     const g = this.granny, to = GRANNY.door.throw, at = { x: prey.x, z: prey.z };
     this.act('hold', now);
     this.prey = undefined;
+    // She has one: the others may run.
+    if (this.sealed) this.chased = 0;
+    this.sealed = false;
     // In the doorway already: from there.
     const way: Point[] = [at];
     if (!(at.z > to.z - .1 && Math.abs(at.x - to.x) < .22)) {
@@ -539,8 +557,8 @@ export class Adverts implements Puzzle {
   }
 
   /** One tick towards `to`, round the furniture and never out of the room. True once she is there. */
-  private run(to: Point, now: number, flat: Parlour) {
-    const g = this.granny, step = T.speed / HZ;
+  private run(to: Point, now: number, flat: Parlour, haste = 1) {
+    const g = this.granny, step = T.speed * haste / HZ;
     if (apart(g, to) <= step) { if (roomAt(to) === DOOR) Object.assign(g, { x: to.x, z: to.z }); return true; }
     let aim = to;
     if (!this.clear(g, to, flat.closed)) {
