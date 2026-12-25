@@ -11,6 +11,9 @@ export const FILM_WAIT_MS = 1500;
 /** A TV that begins later than this joins in alone: the others are not sent back to the start, ms. */
 export const FILM_LATE_MS = 6000;
 
+/** The time is said again this long into a scene: a page that was busy when it first came is put right, ms. */
+export const FILM_AGAIN_MS = [700, 1500, 3000, 8000, 25_000] as const;
+
 /** In the snapshot while the film of this result is on. `id`: another one for each result of the room. `at`: ms into it (none: it has not begun). `take`: another number: the TV has
  *  just said where it is (it began, or somebody skipped). */
 export interface FilmView { id: number; at?: number; take: number; visit?: Visit }

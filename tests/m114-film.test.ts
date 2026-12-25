@@ -58,6 +58,22 @@ test('without a TV the opening begins by itself', () => {
   assert.equal(room.snapshot().opening.at, 0);
 });
 
+test('the time is said again a few times, and with a TV here nobody begins the opening for it', () => {
+  let now = 0;
+  const room = new Room('AGAIN', () => now) as any;
+  room.phase = 'won';
+  room.lastWord();
+  room.filmed('tv', { at: 0 });
+  let said = 0;
+  for (; now < 60_000; now += 50) if (room.sweep()) said++;
+  assert.equal(said, 5);
+  room.cast = () => ['alex'];
+  room.screens = 1;
+  room.curtainUp();
+  now += 10_000;
+  assert.equal(room.curtain(), false);
+});
+
 test('what a page makes up is not taken', () => {
   const film = createFilmClock('lost', () => 0);
   for (const step of [undefined, null, 'x', {}, { at: '1' }, { at: -1 }, { at: 1e9 }, { at: NaN }]) assert.equal(film.step('tv', step), false);

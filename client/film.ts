@@ -7,7 +7,7 @@ import { openingPlan, type OpeningPlan } from '../shared/opening.ts';
 import { audio, MIX } from '../shared/sound.ts';
 import { dropScore, loadScore, playScore } from '../host/opening/score.ts';
 import { dropScore as dropLoss, loadScore as loadLoss, playScore as playLoss } from '../host/losing/score.ts';
-import { LIGHTS_AT, spare } from '../host/win/timeline.ts';
+import { AFTER, CREDITS_AT, LIGHTS_AT, SCARE_AT, spare } from '../host/win/timeline.ts';
 import { SHORT_FROM } from '../host/losing/timeline.ts';
 import { fetchGently, lossPart, openingFrame } from './reels.ts';
 
@@ -119,6 +119,9 @@ export function createFilms() {
     if (t < 0 || waits) { if (!video.paused) video.pause(); if (!video.seeking && Math.abs(video.currentTime - to) > .06) send(to); return; }
     // It lands a little late: so much ahead the next time.
     if (Math.abs(video.currentTime - to) > OFF && !video.seeking) send(to + lead);
+    // Under that: a little faster or slower, which nobody sees.
+    const off = to - video.currentTime;
+    video.playbackRate = Math.abs(off) < .03 ? 1 : 1 + Math.max(-.12, Math.min(.12, off));
     if (video.paused && !video.ended) video.play().catch((error: unknown) => { if ((error as DOMException).name === 'NotAllowedError') still = true; });
   }
   video.addEventListener('seeked', () => { lead = still ? 0 : Math.min(.8, (performance.now() - sent) / 1000); });
@@ -177,8 +180,8 @@ export function createFilms() {
   }
   function ending(id: number, won: boolean, visit: Visit, calm: boolean, spared: boolean): Show {
     if (won) return { key: 'won ' + id, seconds: FILM_SECONDS.won, file: 'won', frame: (t) => t, ...track('wonSound'),
-      // As on the TV: without the torch's flicker, and straight over his face.
-      black: (t) => calm && t < LIGHTS_AT, next: (t) => calm || spared ? spare(t) : t };
+      // Without scares straight over his face, as on the TV. With only the flashes switched off he comes slowly there: the video cannot, it stays black.
+      black: (t) => calm && (t < LIGHTS_AT || t >= CREDITS_AT + AFTER.spared && t < CREDITS_AT + SCARE_AT.to + .1), next: (t) => spared ? spare(t) : t };
     const part = lossPart(calm || spared);
     return { key: `lost ${id} ${visit}`, seconds: part?.to ?? FILM_SECONDS.lost, file: visit, frame: (t) => visit === 'side' ? t : t - SHORT_FROM,
       load: loadLoss, play: (t) => playLoss(t, { visit, spared: calm || spared }), from: part?.from, black: (t) => t < (part?.from ?? 0) };

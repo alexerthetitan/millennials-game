@@ -19,7 +19,7 @@ import { Plushes } from './plush.ts';
 import { hitAt, LIFT, LIFT_CLEAR, offWay, placeOn, standStill, type LiftView } from '../shared/adita/story.ts';
 import { castOf, snatching } from '../shared/snatch/story.ts';
 import { lineSeconds } from '../shared/voice-lines.ts';
-import { createFilmClock } from '../shared/film.ts';
+import { createFilmClock, FILM_AGAIN_MS } from '../shared/film.ts';
 import { OPENING_ALONE_MS, OPENING_SPARE_MS, openingPlan } from '../shared/opening.ts';
 import { itemHints } from '../shared/strings.ro.ts';
 import { actTicks, type ActKind } from '../shared/players/acts.ts';
@@ -242,8 +242,13 @@ export class Room {
   /** M-114: the winning or losing film of the round that has just ended. */
   private film?: ReturnType<typeof createFilmClock>;
   private films = 0;
+  /** How often the time of the scene that is on has been said again. */
+  private again = 0;
+  /** M-114: TV pages that are here (server/bind.ts). */
+  screens = 0;
   private setPhase(next: Snapshot['phase']) {
     this.film = undefined;
+    this.again = 0;
     const was = this.waiting;
     this.phase = next;
     if (this.waiting && !was) {
@@ -262,7 +267,7 @@ export class Room {
 
   /** Frees characters whose time ran out. True when the TV needs a fresh snapshot. */
   sweep() {
-    if (!this.waiting) return false;
+    if (!this.waiting) return this.sayAgain();
     let changed = false;
     for (const [token, session] of this.sessions) {
       if (session.droppedAt === undefined) continue;
@@ -277,7 +282,14 @@ export class Room {
       session.shown = seconds;
     }
     // Loading: the READY still missing may be one nobody waits for any longer.
-    return this.launch() || this.curtain() || changed;
+    return this.launch() || this.curtain() || this.sayAgain() || changed;
+  }
+
+  private sayAgain() {
+    const at = this.film?.view().film?.at ?? this.openingView().opening?.at;
+    if (at === undefined || !(at >= FILM_AGAIN_MS[this.again])) return false;
+    this.again++;
+    return true;
   }
 
   private find(socket: string) {
@@ -485,7 +497,7 @@ export class Room {
     if (!this.cast().length) { this.setPhase('lobby'); return true; }
     const opening = this.opening!;
     // M-114: no TV has begun it: the players' pages show it all the same.
-    if (opening.since === undefined && this.now() >= opening.alone) {
+    if (opening.since === undefined && !this.screens && this.now() >= opening.alone) {
       this.opens = false;
       opening.since = this.now();
       opening.until = this.now() + openingPlan(opening.cast).seconds * 1000;

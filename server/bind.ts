@@ -114,7 +114,8 @@ export function bind(io: Hub, room: Room, url: string, qr: string,
     if (host) {
       hosts.set(peer.id, who(peer));
       tvs.set(peer.id, peer);
-      peer.on('disconnect', () => { hosts.delete(peer.id); tvs.delete(peer.id); room.unopened(peer.id); room.prepared(peer.id, false); change(() => { editing.delete(peer.id); pausing.delete(peer.id); }); });
+      room.screens = tvs.size;
+      peer.on('disconnect', () => { hosts.delete(peer.id); tvs.delete(peer.id); room.screens = tvs.size; room.unopened(peer.id); room.prepared(peer.id, false); change(() => { editing.delete(peer.id); pausing.delete(peer.id); }); });
       peer.on('adita', (ready) => room.prepared(peer.id, ready === true));
       peer.on('slapless', () => room.slapless());
       // M-101: into the Terminal and logs/server-errors.log.
