@@ -235,7 +235,7 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   // M-108: he is on his way, and by which door is heard from there: at the front door steps, then the lock; the red door creaks; it
   // knocks in the bathroom's pipes. Heard in the whole flat, and in the red room.
   if (sebi?.way && sebi.cycle?.phase === 'signs') {
-    const { at } = WAYS[sebi.way], first = was?.cycle?.phase !== 'signs', left = sebi.cycle.left, spot = personal ? at : undefined;
+    const { at } = WAYS[sebi.way], first = was?.cycle?.phase !== 'signs' || was.way !== sebi.way, left = sebi.cycle.left, spot = personal ? at : undefined;
     const loud = Math.max(.4, near(ear, at, 14)), again = (seconds: number) => first || every(Math.round(seconds * HZ));
     if (sebi.way === 'red') { if (again(3)) add('redDoorCreak', loud * .8, spot); }
     else if (sebi.way === 'pipes') { if (again(1.4)) add('radiatorKnock', loud, spot); }
@@ -244,7 +244,7 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   }
   if (sebi && was && sebi.door !== was.door) {
     const at = WAYS[sebi.door ?? was.door!].at, spot = personal ? at : undefined;
-    if (sebi.door) add('redDoorCreak', Math.max(.35, near(ear, at, 14)), spot); else add('doorClose', Math.max(.35, near(ear, at, 14)), spot);
+    if (sebi.door) add(sebi.door === 'red' ? 'redDoorCreak' : 'doorOpen', Math.max(.35, near(ear, at, 14)), spot); else add('doorClose', Math.max(.35, near(ear, at, 14)), spot);
   }
   // While he is away: somebody behind the red door coughs, somebody walks on the stairs.
   if (sebi?.far && sebi.far.tick !== was?.far?.tick) {

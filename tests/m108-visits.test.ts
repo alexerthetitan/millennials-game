@@ -122,6 +122,17 @@ test('somebody in the bathroom, hidden or not: he does not come out of the pipes
   }
 });
 
+test('the bathroom is watched as the knocking ends: the front door gets its own sign and he comes that way', () => {
+  const t = setup(3);
+  (t.inside.sebi.haunt!.when as unknown as { way(): Way }).way = () => 'pipes';
+  t.until(() => signed(t), 110);
+  t.place('rada', landmarks.patrol.bath);
+  t.until(() => t.him().way === 'front', 16);
+  const sign = t.until(() => !t.him().away, 15);
+  assert.ok(sign >= HAUNT.signTicks[0] - 2, `${sign / HZ} s`);
+  assert.ok(t.him().x > 7);
+});
+
 test('he looks into the red room only after a sign, too', () => {
   const t = setup(7);
   t.place('alex', redPoints.stand);

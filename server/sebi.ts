@@ -1678,14 +1678,17 @@ export class Sebi {
     this.cycleLeft = Math.max(1, sign.until - now);
     if (now < sign.until) return;
     if (sign.way === 'pipes') {
-      const eyes = world.players.filter((p) => p.connected && !inRed(p));
-      if (watched('bath', eyes, world.closed, at)) {
-        if (++sign.held < HAUNT.holdTicks) return;
-        // They will not go: he comes in the dark.
-        if (!world.dark.includes('bath')) world.dark.push('bath');
+      // Nobody sees him come out of the wall: while somebody is there or looks he waits a little, then it is the front door after all, with its
+      // own sign.
+      const inBath = (world.about ?? world.players).some((p) => !inRed(p) && !onStairs(p) && roomAt(p) === 'bath');
+      if (inBath || this.locked.includes('bath') || watched('bath', world.players.filter((p) => p.connected && !inRed(p)), world.closed, at)) {
+        if (!this.locked.includes('bath') && ++sign.held < HAUNT.holdTicks) return;
+        Object.assign(sign, { way: 'front', until: now + haunt.when.span(HAUNT.signTicks), since: now });
+        this.cycleLeft = sign.until - now;
+        return;
       }
     }
-    const sweep = this.sweep!, from = sign.way === 'front' ? stairPoints.top : sign.way === 'red' ? redPoints.hall : freeNear(at, world.closed);
+    const sweep = this.sweep!, from = sign.way === 'front' ? stairPoints.top : sign.way === 'red' ? doorSide(RED.door).inside : freeNear(at, world.closed);
     const out = landmarks.patrol.hall;
     this.pose = { x: from.x, z: from.z, yaw: Math.atan2(-(out.x - from.x), -(out.z - from.z)) };
     Object.assign(haunt, { way: sign.way, at: now, sign: undefined });
