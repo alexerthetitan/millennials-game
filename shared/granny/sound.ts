@@ -161,8 +161,11 @@ export function createGrannySound({ positional }: { positional: boolean }) {
   // ── M-106: the attack ──────────────────────────────────────────────────────────────────────────────────────────
   /** `me`: the player of this page. `level`: how her room is heard from here. */
   function attack(p: Adverts, s: number, me: Character | undefined, level: number, soft: boolean) {
-    for (const it of momentsOf(p, s)) for (const beat of beatsOf(it.extra)) {
-      const mine = it.who === me, key = `${it.key}:${it.who}:${beat.id}`, ago = (beat.early ? it.early : it.late) - beat.at;
+    // M-119: several at the same moment are heard once, and whoever is one of them hears only their own.
+    const all = momentsOf(p, s), own = all.find((it) => it.who === me);
+    for (const it of all) for (const beat of beatsOf(it.extra)) {
+      if (it !== own && it.key === own?.key) continue;
+      const mine = it.who === me, key = `${it.key}:${mine}:${beat.id}`, ago = (beat.early ? it.early : it.late) - beat.at;
       // (Without scares: nothing loud out of nowhere.)
       if (ago < -AHEAD || done.has(key) || beat.near && !mine || soft && beat.sudden) continue;
       const volume = beat.level * (soft ? .6 : 1) * (mine ? 1 : .8);

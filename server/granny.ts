@@ -205,8 +205,10 @@ export class Adverts implements Puzzle {
       this.bolt = undefined;
       if (flat.closed.includes(DOOR)) flat.open();
     }
-    // Only for as long as there is somebody for her: Sebi, or nobody left to catch (a phone that dropped), and it opens.
-    if (this.sealed && this.granny.act !== 'hold' && (flat.hunted || !this.nearest(inside))) this.unseal(flat);
+    // Only for as long as there is somebody for her: Sebi, or nobody left to catch (a phone that dropped), and it opens. And only in the
+    // dark before she takes them and while she has them: whoever comes out of hiding meanwhile is not locked in with her.
+    const { act } = this.granny, dark = act === 'lurk' || act === 'sit' && this.tv === 'off';
+    if (this.sealed && act !== 'hold' && (!dark || flat.hunted || !this.nearest(inside))) this.unseal(flat);
     if (!this.begun && inside.length) { this.begun = true; this.laughAt = now + KEY.firstTicks; this.still = now + AERIAL.stillTicks; }
     if (flat.hunted) { this.called = undefined; this.blamed = false; }
     if (this.granny.act !== 'sit') this.move(now, inside, players, flat);

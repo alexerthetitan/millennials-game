@@ -306,7 +306,7 @@ export function createParlour(phone: boolean, picture: (id: PictureId) => THREE.
     rods.rotation.y += (turned - rods.rotation.y) * back;
     string(p, s);
     // In the dark she is somewhere else: nobody sees her on the way.
-    const place = g.act === 'lurk' ? 'dark' : g.act === 'hold' && g.each ? 'throat' : undefined;
+    const place = g.act === 'lurk' ? 'dark' : g.act === 'hold' && g.each ? 'throat:' + g.grip?.who : undefined;
     if (place && place !== lurked) at.set = false;
     lurked = place;
     if (!at.set) Object.assign(at, { x: g.x, z: g.z, yaw: g.yaw, set: true });

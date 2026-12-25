@@ -316,6 +316,20 @@ test('in her hands a phone drops, or Sebi comes: the others are still thrown out
   for (const c of ['alex', 'rada']) assert.ok(!s.room.snapshot().players.find((p) => p.character === c)!.held);
 });
 
+test('who comes out of hiding while she has the others is not locked in, also if those phones drop', () => {
+  const t = ending({ alex: AT_CABINET, rada: { x: 10.9, z: 1.3 } });
+  const rada = [...t.inside.sessions.values()].find((s) => s.character === 'rada')!;
+  rada.hidden = 'livingWardrobe';
+  t.until(() => t.tv().granny.act === 'hold', 6 * HZ);
+  assert.deepEqual(t.tv().granny.each?.map((h) => h.who), ['alex']);
+  for (let i = 0; i < 10; i++) t.room.tick();
+  t.room.hide('p1', null);
+  for (let i = 0; i < 5; i++) t.room.tick();
+  t.room.disconnect('p0');
+  t.until(() => !t.tv().bolted && !t.inside.closed.includes('living'), 2 * HZ);
+  assert.equal(roomAt(rada.pose), 'living');
+});
+
 test('the TV tells it as a scene: from the dead set to the shut door, from inside her room, then its cameras are back', () => {
   const t = ending({ alex: AT_CABINET, rada: { x: 7.95, z: 4.0 } }), story = createStory(), cuts: string[] = [];
   let shut = 0;

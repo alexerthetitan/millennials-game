@@ -26,7 +26,7 @@ export function telling(state: Snapshot) {
 }
 
 export function createStory() {
-  let since: number | undefined, near: Point = DOORWAY;
+  let since: string | undefined, near: Point = DOORWAY, key = 'throat';
   return (state: Snapshot): Shot | undefined => {
     const on = telling(state);
     if (!on) { since = undefined; return undefined; }
@@ -38,16 +38,26 @@ export function createStory() {
       return { ...WIDE, x: WIDE.x + k + hand(0), y: WIDE.y + hand(1), z: WIDE.z - k * .6, fov: 58, feed: 'living', key: 'dark' };
     }
     const them = g.grip && state.players.find((q) => q.character === g.grip!.who), into = (state.tick - g.since) / HZ;
-    if (them && into < FIRST) {
-      if (since !== g.since) { since = g.since; near = beside(g, them); }
+    // (Not to the door before they are past the camera there.)
+    if (them && (into < FIRST || Math.max(them.x, g.x) > DOORWAY.x - .95)) {
+      const now = g.since + them.character;
+      if (since !== now) { since = now; near = beside(g, them); key = 'throat'; }
+      // Their way round her chair comes too near: from across the room instead.
+      if (key === 'throat' && Math.min(Math.hypot(them.x - near.x, them.z - near.z), Math.hypot(g.x - near.x, g.z - near.z)) < 1) { near = WIDE; key = 'across'; }
       const push = ss(0, FIRST, into) * .16, mx = (g.x + them.x) / 2, mz = (g.z + them.z) / 2;
-      return { x: near.x + (mx - near.x) * push + hand(0), y: 1.42 + hand(1), z: near.z + (mz - near.z) * push + hand(2), tx: mx, ty: 1.36, tz: mz, fov: 46, feed: 'living', key: 'throat' };
+      return { x: near.x + (mx - near.x) * push + hand(0), y: 1.42 + hand(1), z: near.z + (mz - near.z) * push + hand(2), tx: mx, ty: 1.36, tz: mz, fov: key === 'across' ? 34 : 46, feed: 'living', key };
     }
     // The two of them, then the way they fly, then her at the door.
     const door = GRANNY.door.throw, out = thrown ? (state.tick - thrown.since) / HZ : 0, k = ss(0, FILM.slam - FILM.out, out);
     const mx = them ? (g.x + them.x) / 2 : door.x, mz = them ? (g.z + them.z) / 2 : door.z - .2;
     return { x: DOORWAY.x + hand(0), y: DOORWAY.y + hand(1), z: DOORWAY.z + hand(2), tx: mx, ty: 1.32 - .1 * k, tz: mz + .15 * k, fov: 50, feed: 'living', key: 'door' };
   };
+}
+
+/** How far `p` is from the straight way from `a` to `b`. */
+function aside(p: Point, a: Point, b: Point) {
+  const x = b.x - a.x, z = b.z - a.z, k = Math.max(0, Math.min(1, ((p.x - a.x) * x + (p.z - a.z) * z) / (x * x + z * z || 1)));
+  return Math.hypot(a.x + x * k - p.x, a.z + z * k - p.z);
 }
 
 /** From where both of them are seen best as she takes them: from the side. */
@@ -60,7 +70,7 @@ function beside(her: Point, them: Point): Point {
     const a = i * Math.PI / 12, at = { x: m.x + Math.sin(way + a) * far, z: m.z + Math.cos(way + a) * far };
     if (at.x < ROOM.x0 || at.x > ROOM.x1 || at.z < ROOM.z0 || at.z > ROOM.z1) continue;
     if ([.25, .5, .75, 1].some((k) => TALL.some((b) => { const x = m.x + (at.x - m.x) * k, z = m.z + (at.z - m.z) * k; return x > b.x && x < b.x + b.w && z > b.z && z < b.z + b.d; }))) continue;
-    const off = Math.abs(Math.atan2(Math.sin(a), Math.cos(a))), cost = Math.abs(off - 1.45) + (1.9 - far) * .8;
+    const off = Math.abs(Math.atan2(Math.sin(a), Math.cos(a))), cost = Math.abs(off - 1.45) + (1.9 - far) * .8 + 6 * Math.max(0, 1 - aside(at, them, GRANNY.door.throw));
     if (cost < least - 1e-6) { least = cost; best = at; }
   }
   return best;
