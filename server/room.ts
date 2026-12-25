@@ -630,7 +630,7 @@ export class Room {
 
   use(socket: string, request: UseRequest) {
     const player = this.find(socket)?.[1];
-    if (!player?.character || player.ghost || !request || !Number.isFinite(request.yaw) || this.snatched || this.climb?.walk || this.moment || this.adverts?.has(player.character)) return;
+    if (!player?.character || player.ghost || !request || !Number.isFinite(request.yaw) || this.snatched || this.climb?.walk || this.moment || this.adverts?.has(player.character) || this.inBlack(player)) return;
     // M-115a: they catch it sitting down, and get up to throw it.
     if (player.seat && request.kind === 'throw') this.rise(player);
     if (player.seat && !this.seated(player, request)) return;
@@ -1647,6 +1647,9 @@ export class Room {
     if (kind === 'red' && (this.climb?.floor || this.finale)) return;
     // One living player at a time: the others find the door shut until they come out (fun pass §2 D, "on your own").
     if (kind === 'red' && this.redInside() && this.redInside() !== player.character) return;
+    // M-117: nor while Sebi has a look in there.
+    const sebi = kind === 'red' ? this.sebi?.snapshot() : undefined;
+    if (sebi && !sebi.away && inRed(sebi)) return;
     if (kind === 'red') {
       // Through the red door: into the copy of Sebi's room, just inside its door.
       player.pose = { ...redPoints.entry, yaw: Math.PI / 2 };

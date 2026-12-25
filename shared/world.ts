@@ -35,7 +35,7 @@ import { createPlayerActor, LIFT, type PlayerActor } from './players/actor.ts';
 import { createCatchClips, createSlapClips } from './players/slaps.ts';
 import { createCatching, over } from './players/catching.ts';
 import { after, createEarWalk } from './players/earwalk.ts';
-import { nailing } from './players/moves.ts';
+import { hammerOf, nailing } from './players/moves.ts';
 import { createHammering } from './players/hammering.ts';
 import { createHandlamps, TORCH_DOWN } from './players/handlamp.ts';
 import { createFeelings } from './players/moods.ts';
@@ -131,6 +131,8 @@ function webglMirror(shape: THREE.BufferGeometry, size: number, reflect: (draw: 
   return { glass, target, free: () => glass.dispose() };
 }
 
+/** M-117: the red room's film has so much more of the camera's own night light: whoever flees has the torch at the door. */
+const FILM_NIGHT = 2.2;
 /** `security`: the camera wall (muted footage, one room a feed, no torch of one's own). `cast`: who plays, so their models load
  *  with the flat (whoever comes later loads when they appear). `detailed` (M-062): the TV's files and lit materials; a laptop
  *  player has them too, seen as a phone sees: with a torch, mirrors and the phones' fog. */
@@ -289,7 +291,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       if (!on) { if (rig) handlamps.follow(it.character, rig); continue; }
       const at = { x: body.x, z: body.z, yaw: it.character === me ? body.yaw : it.yaw }, { reach, area, leaves } = beamOf(at, state.closed);
       const level = blackout * (stairs?.parlour.dropped(it.character) ?? 1);
-      if (rig) handlamps.follow(it.character, rig, { turn: at.yaw - body.yaw, reach, level, busy: !!it.carrying || rig.hammering > 0 });
+      if (rig) handlamps.follow(it.character, rig, { turn: at.yaw - body.yaw, reach, level, busy: !!it.carrying || rig.hammering > 0 || hammerOf(state.red) === it.character });
       if (security || state.phase !== 'playing' || n === BEAMS || it.character === me) continue;
       BEAM.at.value[n].set(at.x, SHINE.high + heightOn(at, state.stairs, it.character), at.z, SHINE.level * level);
       BEAM.to.value[n].set(-Math.sin(at.yaw) * Math.cos(TORCH_DOWN), -Math.sin(TORCH_DOWN), -Math.cos(at.yaw) * Math.cos(TORCH_DOWN), reach);
@@ -319,6 +321,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   }
   let model: ApartmentModel | undefined;
   let last: Snapshot | undefined;
+  /** M-117: where the TV's film camera is, while there is one. */
+  let filmEye: { x: number; y: number; z: number } | undefined;
   /** The leaves that swing: the blockout's until the flat has loaded. */
   let swings: Doors = createDoors(leaves, scene);
   // Behind the red door (built from the loaded apartment; the blockout has no red room).
@@ -519,6 +523,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     if (red) {
       const at = red.update(state, me, roundNow());
       propRoom = at && roomAt(at);
+      layBed(state, me, performance.now());
       const stat = state.heat?.thermostat;
       // Off Sebi's wall: behind the red door, in someone's hands, or (M-026) taped to another room's wall.
       // M-051: on floor 23 it hangs there again.
@@ -612,6 +617,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       embody(player, spot);
       bodies.set(id, spot);
     }
+    const smith = hammerOf(state.red);
+    hammering.carry(smith, smith && smith !== me ? models.get(smith)?.rig : undefined);
     // M-106: her hand on somebody's throat, once both bodies stand.
     stairs?.parlour.seize(state.players, (who) => { const { group } = characters.get(who)!; return group.visible ? models.get(who)?.rig : undefined; }, eye, me);
     shine(state, bodies, me);
@@ -748,7 +755,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     prepared = true;
   }
   /** `eye`: nobody who stands right in front of it is in its picture (M-052). `fine`: the wall's best picture (M-056): its torch casts. */
-  function showRoom(id: RoomId, eye?: { x: number; z: number }, fine = false) {
+  function showRoom(id: RoomId, eye?: { x: number; y: number; z: number }, fine = false) {
+    if (id === RED.door || eye) filmEye = eye;
     // From the flip on, Andrei's camera is the red room's: nothing of the flat is in its picture.
     const behind = horror && id === RED.door, out = behind && !!stairs?.climbing;
     // M-032: during the climb it is the stairwell's, looking in through the open front door.
@@ -758,7 +766,9 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     // M-033: in act 3 the torch of whoever is in the room, one a camera.
     const bearer = WET.value && !out && last?.players.find((p) => !p.hidden && !p.ghost && p.connected && !p.blind && (behind ? inRed(p) : !inRed(p) && roomAt(p) === id));
     // The red room is lit as Sebi's, whose copy it is.
-    if (security && !out && watched(behind ? 'sebi' : id)) lamp.watch(feedView(feedOf.get(id)!, 3), CAMERA.height, steadiness(behind ? 'sebi' : id));
+    if (security && !out && watched(behind ? 'sebi' : id)) lamp.watch(feedView(feedOf.get(id)!, 3), CAMERA.height, steadiness(behind ? 'sebi' : id) * (behind && eye ? FILM_NIGHT : 1));
+    // M-117: from inside a beam its cones are stripes over the whole picture.
+    if (eye && behind && !out) handlamps.clear();
     if (bearer) lamp.torch(bearer, failing, fine);
     // Only what stands in the lit room casts (walls do not stop the key light).
     piles.forEach((pile, i) => lamp.caster(pile, pileRooms[i] === id));
@@ -854,7 +864,28 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       for (const who of new Set([...cast, ...last?.players.map((p) => p.character) ?? []])) enlist(who);
     }
     if (import.meta.env?.DEV) hooks.push(hook('__players', models));
+    const bodies = playerLoader(profile, renderer, transcoder);
+    bedding = () => {
+      if (!red) return;
+      red.bed.use((who) => bodies.load(who), (texture) => renderer.initTexture(texture));
+      red.bed.fetch(profile);
+      bedding = undefined;
+    };
     return Promise.all([...models.values()].map((actor) => actor.loaded)).then(() => {});
+  }
+  /** M-117: the one in the red room's bed has a model of its own. */
+  let bedding: (() => void) | undefined;
+  const bedEye = new THREE.Vector3(), bedGuest = new THREE.Vector3();
+  function layBed(state: Snapshot, me: Character | undefined, now: number) {
+    if (!red || !state.red || state.phase !== 'playing') return;
+    bedding?.();
+    // The camera: the phone's own eye, the TV's film camera, else Andrei's camera, which is the red room's.
+    const watching = security || spectator;
+    const at = watching ? filmEye ?? { ...feedView(feedOf.get(RED.door)!, 3), y: CAMERA.height } : eyePose && { ...eyePose, y: 1.6 };
+    const guest = state.red.inside && state.players.find((p) => p.character === state.red!.inside), own = !security && guest && guest.character === me ? eyePose : undefined;
+    if (at) bedEye.set(at.x - RED.dx, at.y, at.z);
+    if (guest) bedGuest.set((own ?? guest).x - RED.dx, 1.6, (own ?? guest).z);
+    red.bed.update(state.red.bed, watching || !!at && inRed(at), bedEye, guest ? bedGuest : undefined, now);
   }
   /** M-037: the round is over and won: everything but the flat and its lights is put away, for the win scene, which
    *  draws from here on (no update() or showRoom() after this). Undefined when the flat or Sebi's model is missing.

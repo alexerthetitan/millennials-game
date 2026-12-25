@@ -22,7 +22,7 @@ import { nextFocus, type Focus } from './focus.ts';
 import { createBanner } from './votes.ts';
 import type { Recorder } from './recorder.ts';
 import { createInset } from './inset.ts';
-import { aim, shotOf, type Shot } from '../shared/moment.ts';
+import { aim, blackOut, shotOf, type Shot } from '../shared/moment.ts';
 import { createMomentBar } from '../shared/momentbar.ts';
 import { createOmens } from './omens.ts';
 import { createShades } from './shades.ts';
@@ -363,6 +363,8 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       shot = next;
       solo = one;
       if (wide) { resize(); host.classList.toggle('film', !!shotOf(state, state.tick, true)); }
+      host.classList.toggle('possessed', !!next?.key.startsWith('red'));
+      host.classList.toggle('blackout', state.phase === 'playing' && blackOut(state.red, state.tick));
       if (cut || state.act !== aimedAct || !!state.stairs !== aimedStairs) {
         // The flip moves Andrei's camera behind the red door.
         aimedAct = state.act;
@@ -551,7 +553,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   }
 
   /** The film camera of the ending lets go of the screen. */
-  function calm() { shot = undefined; solo = -1; host.classList.remove('film'); }
+  function calm() { shot = undefined; solo = -1; host.classList.remove('film', 'possessed', 'blackout'); }
   // M-095, dev only: the people and the hall for tools/snatch, which films the snatch one picture at a time.
   async function takenStage() {
     const chosen = backend!, loan = world.borrow();

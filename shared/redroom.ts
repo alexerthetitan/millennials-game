@@ -4,6 +4,7 @@
 import { ANVIL, FINALE, flying } from './finale.ts';
 import * as THREE from 'three';
 import { eyesKit } from './level/eyes.ts';
+import { createRedBed } from './redbed.ts';
 import { HZ, REDROOM } from './constants.ts';
 import { BALCONY, RED, fromRed, mountPoint, mounts, toRed, type RoomId } from './level/apartment.ts';
 import { dimOwnLight, ownLightKey, torchPatch, type ApartmentModel } from './level/model.ts';
@@ -221,6 +222,33 @@ export function createRedRoom(model: ApartmentModel, phone: boolean, small = pho
     front, new THREE.MeshBasicMaterial({ color: '#c9c2b4' }),
   ]);
   thermostat.visible = false;
+  // M-117: what a searched place looks like: a drawer left open, soil dug out of the pot, a box dragged from under the bed. (The curtain
+  // hangs as before.)
+  const wood = prop({ color: '#8d7a63' }, phone), inner = prop({ color: '#2b231c' }, phone), soil = prop({ color: '#33261b' }, phone), card = prop({ color: '#8a6f4d' }, phone);
+  const left = new Map<NookId, THREE.Group>();
+  const leave = (id: NookId, x: number, y: number, z: number, turn: number, parts: [w: number, h: number, d: number, x: number, y: number, z: number, material: THREE.Material][]) => {
+    const it = new THREE.Group();
+    it.position.set(x, y, z);
+    it.rotation.y = turn;
+    for (const [w, h, d, px, py, pz, material] of parts) {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+      mesh.position.set(px, py, pz);
+      made.push(mesh);
+      it.add(mesh);
+    }
+    it.visible = false;
+    shift.add(it);
+    left.set(id, it);
+  };
+  const tray = (w: number, h: number, d: number, face: THREE.Material): Parameters<typeof leave>[5] => [[w, h, .018, 0, 0, d / 2, face], [.014, h * .8, d, -w / 2 + .02, 0, 0, face], [.014, h * .8, d, w / 2 - .02, 0, 0, face],
+    [w - .05, .01, d, 0, -h * .3, 0, inner]];
+  leave('nightstand', 3.985, .38, 1.03, 0, tray(.36, .15, .2, wood));
+  leave('dresser', 1.95, .62, 4.34, Math.PI, tray(.62, .17, .24, wood));
+  leave('plant', 1.45, .012, 3.72, .4, [[.24, .02, .17, 0, 0, 0, soil], [.12, .035, .1, .1, .01, .06, soil], [.05, .04, .05, -.17, .01, .05, soil], [.04, .03, .04, .06, .01, -.14, soil]]);
+  leave('bed', 2.66, .065, 2.74, .25, [[.36, .13, .012, 0, 0, .12, card], [.36, .13, .012, 0, 0, -.12, card], [.012, .13, .24, .175, 0, 0, card], [.012, .13, .24, -.175, 0, 0, card], [.34, .012, .23, 0, -.05, 0, inner],
+    [.38, .012, .26, .34, -.05, .1, card]]);
+  const bed = createRedBed(phone);
+  shift.add(bed.group);
   // The hammer's place after a while, or when a ghost shows it: a glint.
   const mark = new THREE.Mesh(new THREE.OctahedronGeometry(.035), new THREE.MeshBasicMaterial({ color: '#fff3c4',
     transparent: true, opacity: .9, depthTest: false }));
@@ -304,6 +332,7 @@ export function createRedRoom(model: ApartmentModel, phone: boolean, small = pho
       thermostat.position.set(hand.x - Math.sin(hand.yaw) * .32, 1.05, hand.z - Math.cos(hand.yaw) * .32);
       thermostat.rotation.set(0, hand.yaw + Math.PI, 0);
     }
+    for (const [id, it] of left) it.visible = !!red?.searched?.includes(id);
     const glint = red?.glint && nooks.find((nook) => nook.id === red.glint);
     const me = state.players.find((p) => p.character === eye);
     mark.visible = !!glint && !!me && !me.ghost;
@@ -315,6 +344,7 @@ export function createRedRoom(model: ApartmentModel, phone: boolean, small = pho
 
   function dispose() {
     disposed = true;
+    bed.dispose();
     for (const mesh of [...made, thermostat, mark]) {
       mesh.geometry.dispose();
       for (const material of [mesh.material].flat()) {
@@ -328,6 +358,6 @@ export function createRedRoom(model: ApartmentModel, phone: boolean, small = pho
     for (const shape of shapes.values()) shape.dispose();
   }
   // The pictures of the wrong objects are uploaded at load too: a round's draw must not wait for one.
-  return { holder, /** What hangs in here is placed in the real room's coordinates. */ inside: shift, thermostat, shapes, update, dispose, pictures: Promise.all(loading),
+  return { holder, /** What hangs in here is placed in the real room's coordinates. */ inside: shift, bed, thermostat, shapes, update, dispose, pictures: Promise.all(loading),
     get textures() { return made.flatMap((mesh) => (mesh.material as THREE.MeshBasicMaterial).map ?? []); } };
 }

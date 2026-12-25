@@ -828,7 +828,12 @@ export function drive(room: Room, sockets: string[], index: number) {
           } else if (nook && --bot.search <= 0) {
             const stand = standBy(nook);
             intent = walk(bot, pose, stand);
-            if (far(pose, stand) < .3) { intent = { ...intent, x: 0, z: 0, yaw: face(pose, nook) }; hold = true; }
+            if (far(pose, stand) < .3) {
+              // Close by, but the place itself may still be out of reach: the last steps slowly.
+              hold = far(pose, nook) < nook.reach - .05;
+              const step = march(pose, nook), slow = hold ? 0 : .4;
+              intent = { ...step, x: step.x * slow, z: step.z * slow, yaw: face(pose, nook) };
+            }
           }
         }
         send();

@@ -36,6 +36,8 @@ export function createHandlamps(who: readonly Character[]) {
   }));
   return {
     parts: [...lamps.values()].map((it) => it.lamp),
+    /** No beam in the air for this picture: the camera stands in it. */
+    clear() { for (const { beam } of lamps.values()) beam.visible = false; },
     away() { for (const { lamp } of lamps.values()) lamp.removeFromParent(); },
     /** Once the body stands. `turn`: from where the body faces to where they look, which is where it points; `reach`: metres from the
      *  body to the wall or shut door ahead; `level`: 0 to 1; `busy`: the hands hold something else, so it hangs on the chest. */

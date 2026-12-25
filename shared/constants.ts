@@ -215,8 +215,8 @@ export const VISIT = {
   byeTicks: 1.5 * HZ, slamTicks: 1.2 * HZ, hisStep: .85, hisSide: .17, herStep: .62, herSide: .1,
 } as const;
 /** Hiding under beds and in wardrobes: reach from the furniture edge. Sebi never sees a hidden player. */
-/** M-074: one player per hiding place (`redFits` in each of the red room's two); once it is empty, nobody gets in for `restTicks`. */
-export const HIDE = { reach: .7, restTicks: 20 * HZ, redFits: 2 } as const;
+/** M-074: one player per hiding place; once it is empty, nobody gets in for `restTicks`. */
+export const HIDE = { reach: .7, restTicks: 20 * HZ } as const;
 
 /** The red room (§7): `need` of the five differences crack the ice. Sebi looks in every `checkTicks`, sooner by
  *  `checkStep` per crack. Leaving before the ice is broken: hold USE on the door for `exitTicks` (it creaks).

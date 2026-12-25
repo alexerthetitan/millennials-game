@@ -20,7 +20,8 @@ import { HEART, heartsOf } from '../shared/lives.ts';
 import { createWindowNews, currentGoal, lectureLine, radiatorCount, thermostatWarning, windowCount } from '../shared/goal.ts';
 import { targetShapes } from '../shared/level/blockout.ts';
 import { FINALE } from '../shared/finale.ts';
-import { aim as aimFilm, shotOf } from '../shared/moment.ts';
+import { aim as aimFilm, blackOut, shotOf } from '../shared/moment.ts';
+import { hammerOf } from '../shared/players/moves.ts';
 import { createMomentBar } from '../shared/momentbar.ts';
 import { catcher } from '../shared/level/throw.ts';
 import { createOutline, createPeopleOutline, PEOPLE_LAYER } from './outline.ts';
@@ -236,6 +237,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   /** M-081: and then they see nothing until they wake up in Baia 2. */
   const dark = createDark(), gloom = createDarkSound(dark), throat = createThroat(), blind = () => throat.on || dark.blind(roundNow());
   let darkened = false;
+  /** M-117: the tick of the last blow my hammer was seen to do. */
+  let smashed: number | undefined;
   /** M-095: the film of the snatch. */
   const snatch = createSnatchFilm(() => root, { volume: MIX.filmPhone });
   const snatched = () => snatching(latest.stairs?.taken, latest.tick);
@@ -1251,7 +1254,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     people.show(aiming ? reached : selected?.kind === 'sit' ? undefined : friend?.character, now, renderer);
     const closed = !!selected && latest.closed.includes(selected.id);
     // M-029: someone else is in the red room: its door does not open.
-    const occupant = selected?.kind === 'red' && latest.red?.inside && latest.red.inside !== me ? latest.red.inside : undefined;
+    // M-117: or Sebi is, for a look.
+    const occupant = selected?.kind !== 'red' ? undefined : latest.red?.inside && latest.red.inside !== me ? latest.red.inside : latest.sebi && !latest.sebi.away && inRed(latest.sebi) ? 'sebi' : undefined;
     const shut = barred(), wait = shut && 'rest' in shut ? Math.ceil(shut.rest / HZ) : 0;
     const what = (selected ? selected.kind + ':' + selected.id : '') + (action ? '|' + action.text + !!action.fits : '') + (occupant ? '|busy' : '') + (shut ? '|full:' + ('by' in shut ? shut.by : wait) : '')
       + (heldBy ? '|held:' + heldBy : '') + (full ? '|full' : '')
@@ -1277,7 +1281,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const shutText = !shut ? '' : 'by' in shut ? hiding.takenBy(ro.characters[shut.by]) : hiding.resting(wait);
     // The action stays available to screen readers; the screen only shows the outline.
     const thing = selected?.kind === 'pick' ? latest.items?.things.find((t) => String(t.id) === selected!.id) : undefined;
-    use.setAttribute('aria-label', swing() ? controls.hitAria : cheek ? controls.slapAria(ro.characters[cheek]) : reason || (occupant ? controls.redBusyAria(ro.characters[occupant]) : shut ? shutText : action ? action.aria : selected?.kind === 'open'
+    use.setAttribute('aria-label', swing() ? controls.hitAria : cheek ? controls.slapAria(ro.characters[cheek]) : reason || (occupant ? controls.redBusyAria(occupant === 'sebi' ? ro.sebi : ro.characters[occupant]) : shut ? shutText : action ? action.aria : selected?.kind === 'open'
       ? latest.items?.open.includes(selected.id) ? controls.shutPiece : controls.openPiece
       : prying ? pryText() : chained ? controls.chainOff : thing ? controls.pickItem(itemNames[thing.kind]) : !selected ? controls.use : selected.kind === 'thermostat'
       ? taped ? controls.untape : working ? controls.statOnHint : controls.heat : selected.kind === 'radiator' ? controls.radiator
@@ -1304,7 +1308,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     redBusy.hidden = !occupant && !working && !shut;
     redBusy.classList.toggle('rest', !!shut);
     redBusy.classList.toggle('info', !occupant && working);
-    if (occupant) redBusy.textContent = controls.redBusyHint(ro.characters[occupant]);
+    if (occupant) redBusy.textContent = controls.redBusyHint(occupant === 'sebi' ? ro.sebi : ro.characters[occupant]);
     else if (shut) redBusy.textContent = shutText;
     else if (working) redBusy.textContent = controls.statOnHint;
   }
@@ -1335,7 +1339,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (wish.x || wish.z || pressing) dark.move(night);
     // M-106: by the throat, thrown, or in the dark on the way out: where the server has them, as smooth as the others are.
     const gripped = ghost ? undefined : throat.frame(state, me, night);
-    const see = throat.over(dark.look(night)), black = dark.black(night) || see.veil >= 1;
+    const see = throat.over(dark.look(night)), black = dark.black(night) || see.veil >= 1 || state.red?.caught?.who === me && blackOut(state.red, state.tick);
     if (darkened !== blind()) root.classList.toggle('dark', darkened = !darkened);
     gloom.frame(night);
     const mine = seat && latest.players.find((p) => p.character === me);
@@ -1408,7 +1412,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       free: !taken && !black && !den.nook && !latest.paused && latest.sebi?.target !== me && !(latest.stairs?.mistake?.kind === 'lock' && latest.tick - latest.stairs.mistake.tick < RATS.darkTicks) });
     if (black) { renderer.clear(); drawn = 0; } else if (look3d) { look3d.draw(); if (shows) renderer.clear(); drawn = 0; } else renderer.render(world.scene, camera);
     guest?.removeFromParent();
-    if (!black) { const floor = latest.stairs?.puzzle; hand.hold(shot || ghost || hidden || held ? undefined : picked !== undefined ? pocket[picked] : floor?.kind === 'lamp' && !floor.open && floor.handle.by === me ? 'clanta' : undefined, now); }
+    if (!black) { const floor = latest.stairs?.puzzle; const act = mine ? mine.act : undefined, swung = act?.do === 'smash' ? act.tick : undefined; if (swung !== undefined && swung !== smashed) hand.strike(now); smashed = swung; hand.aimed = selected?.kind === 'ice'; hand.hold(shot || ghost || hidden || held ? undefined : hammerOf(latest.red) === me ? 'ciocan' : picked !== undefined ? pocket[picked] : floor?.kind === 'lamp' && !floor.open && floor.handle.by === me ? 'clanta' : undefined, now); }
     if (!black) hand.draw(renderer, camera, now, !!(wish.x || wish.z), latest.dark.includes(roomAt(player) ?? ''));
     if (!black) wool.draw(renderer, now);
     blood.draw(renderer, night, see);

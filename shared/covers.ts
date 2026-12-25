@@ -105,7 +105,7 @@ function drape(rgb: readonly number[], shape?: Silhouette) {
   return { group, thin, part(apart: number) { halves.forEach((m, n) => { m.position.x = (n ? 1 : -1) * (WIDTH / 2 + apart); }); } };
 }
 
-const COATS = [[190, 105, 125], [80, 105, 140]] as const, PURPLE = [[128, 74, 170], [128, 74, 170]] as const;
+const COATS = [[190, 105, 125], [80, 105, 140]] as const;
 /** From the gap's middle to its edges, and with the cloths held apart. */
 const GAP = .027, PARTED = .55, CURTAIN_GAP = .035;
 
@@ -121,7 +121,7 @@ export interface Covers {
 }
 
 export function createCovers(): Covers {
-  const group = new THREE.Group(), coats = gapOf(...COATS), purple = gapOf(...PURPLE), roof = new THREE.Group();
+  const group = new THREE.Group(), coats = gapOf(...COATS), roof = new THREE.Group();
   const shape: Silhouette = { him: new THREE.Vector3(0, 1.8, 0), way: new THREE.Vector2(0, 1), strength: 0, soft: .05 };
   const bath = drape([1, .95, .87], shape), velvet = drape([.36, .13, .24]), drapes = { bathCurtain: bath, sebiCurtain: velvet } as Record<string, { group: THREE.Group; part(apart: number): void }>;
   group.name = 'hiding-covers';
@@ -147,7 +147,7 @@ export function createCovers(): Covers {
   const edge = new THREE.Mesh(new THREE.BoxGeometry(2.4, .1, .025), plain({ color: '#0c0907' }));
   edge.position.set(0, .24, .05);
   roof.add(boards, edge);
-  group.add(coats.group, purple.group, bath.group, velvet.group, roof);
+  group.add(coats.group, bath.group, velvet.group, roof);
   const materials = [...new Set(group.children.flatMap((g) => g.children).map((m) => (m as THREE.Mesh).material as THREE.MeshBasicMaterial))], own = materials.map((m) => m.color.clone());
   let closed: { x: number; z: number; turn: number; half: number } | undefined;
   return {
@@ -155,7 +155,7 @@ export function createCovers(): Covers {
     show(nook, on, dim, shut = false) {
       closed = undefined;
       const drape = nook?.kind !== 'cloth' ? undefined : drapes[nook.id] ?? coats;
-      for (const one of [coats, purple, bath, velvet]) one.group.visible = drape === one && on > 0;
+      for (const one of [coats, bath, velvet]) one.group.visible = drape === one && on > 0;
       roof.visible = nook?.kind === 'under' && on > 0;
       if (!nook || !on) return;
       materials.forEach((m, i) => m.color.copy(own[i]).multiplyScalar(dim));

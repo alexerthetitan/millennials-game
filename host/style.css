@@ -83,6 +83,10 @@
 /* The lamp (M-109) speaks in colours: until the bathroom is open, the cameras see them. */
 /* M-115a: a film camera has the whole screen: nothing of the security cameras, not their grey either. */
 .monitor.horror.film #feeds { filter: brightness(1.55) contrast(1.06) }
+/* M-117: the red room's film: colder and darker than the kitchen's; and black for whoever is caught in there. */
+.monitor.horror.film.possessed #feeds { filter: grayscale(.45) brightness(1.15) contrast(1.18) }
+.monitor.blackout { background: #000 }
+.monitor.blackout #feeds { visibility: hidden }
 .monitor.horror.lamplight #feeds { filter: grayscale(.12) brightness(1.9) contrast(1.12) }
 
 /* M-028: the vote over the middle tile of the camera wall (the HUD's place). */

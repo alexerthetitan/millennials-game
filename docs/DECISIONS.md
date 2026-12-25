@@ -1213,6 +1213,10 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - **Sebi leaves whoever is in there alone;** he still looks in every 40 s while it is empty. So the two hiding places in there are gone, and with them the alarm of a wrong object.
 - **After 45 s the hammer's place glints**, or for 6 s when a ghost uses its hint.
 - The smileys on the three scrolls stay; the other nine wrong objects are gone.
+- **The bed is a baked film** (shared/redbed/film.bin, tools/redbed): one for each of the four and one blanket for all, 570 KB, asked for at 16 °C. The body is a second copy of that player's model, loaded when somebody goes in: one short hitch (0.2 to 0.45 s on a laptop) while it still lies still.
+- **The TV has the whole page for it** from the moment it sits up under the blanket until it is over (`shotOf`, as for the hammer in the kitchen): from the foot of the bed, then from the door as it gets up. Colder and darker than the kitchen's. No beam in the air there: the camera stands inside it, and its cones were stripes over the picture.
+- **Searched places show it:** an open drawer, soil on the floor, a box from under the bed. The curtain hangs as before.
+- **The hammer** is low in the picture until the ice is in reach: whoever sits on the bed is on that side. While it is in the hand the torch hangs on the chest, as with the thermostat.
 
 ## M-105b (2026-12-25): cockroaches over the player's own face, a rat's head in the corner
 - **Each once, at a fixed moment of floor 3, for every player** (Xer: the game is a story that is played once). Nothing at random but the side and the paths.
