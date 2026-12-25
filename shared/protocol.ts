@@ -5,6 +5,7 @@ import type { RoomId } from './level/apartment.ts';
 import type { BuildId, ItemKind } from './level/items.ts';
 import type { PlushPose } from './level/plush.ts';
 import type { AditaPlace, LiftView } from './adita/story.ts';
+import type { WalkView } from './level/stairs.ts';
 import type { AditaSound } from './adita/lines.ts';
 import type { Early } from './quest.ts';
 import type { SlapSide } from './players/slap/table.ts';
@@ -257,8 +258,12 @@ export interface StairsView {
   odd?: string[];
   find?: { n: number; id: string; by: Character; tick: number };
   glow?: { id: string; until?: number };
+  /** M-102: they are on the stairs between two floors. */
+  walk?: WalkView;
   /** M-039: Adiță on this landing. */
   adita?: AditaView;
+  /** M-102, never sent: Adiță on a screen that has no picture of him; he is as solid there (adita/show.ts filter()). */
+  unseen?: { now?: AditaView; before?: AditaView };
   /** M-052, on the last landing: something is in the lift, and what became of it. */
   lift?: LiftView;
   /** M-042: this floor's puzzle, and the last mistake made on it. Every screen gets the same facts (M-051). */
@@ -296,6 +301,8 @@ export interface GrannyView { act: 'sit' | 'stand' | 'chase' | 'slam' | 'back' |
 export interface MistakeView { n: number; kind: PuzzleView['kind']; x: number; z: number; tick: number; hurry?: boolean; alone?: boolean }
 export interface AditaView {
   place: AditaPlace;
+  /** The tick he came here. */
+  since: number;
   /** What he is saying, since `tick`; `n` counts his lines. */
   line?: { id: AditaSound; n: number; tick: number };
   /** USE on him would get an answer now. */
@@ -443,6 +450,8 @@ export interface Commands {
   adita: (ready: boolean) => void;
   /** M-061: the clips of Sebi's slap did not come: he catches without it for the rest of this round. */
   slapless: () => void;
+  /** M-101, a TV: a model did not load, and why (for the server's log). */
+  trouble: (text: string) => void;
   /** M-045: his face has jumped at them after the credits. */
   scared: () => void;
   /** M-076: this TV began the opening scene, it is over there (or cannot be played), or somebody skipped it. */
@@ -452,6 +461,8 @@ export interface Commands {
 export type GhostAction = { kind: 'knock'; room: string } | { kind: 'ping' } | { kind: 'help' };
 export interface Events {
   welcome: (code: string, url: string, qr: string) => void;
+  /** M-101, a TV: which start of the server this is. Another one than before: the page may be from another build. */
+  run: (id: string) => void;
   state: (snapshot: Snapshot) => void;
   /** Private to the lectured phone; null when there is no lecture for it. */
   lecture: (view: LectureView | null) => void;

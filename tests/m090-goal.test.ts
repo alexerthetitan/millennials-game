@@ -39,7 +39,14 @@ test('the path on the stairs: find it, what the stairs ask for in small, the fla
   assert.equal(stairs({ stairs: { floor: TOP, odd: ['a'], lift: {} } }).text, stairwell.inLift);
   assert.equal(stairs({ stairs: { floor: TOP, odd: ['a'], hello: 9 } }).text, quest.copy);
   assert.equal(stairs({ stairs: { floor: TOP, hello: 9 } }).text, stairwell.goal);
+  for (const floor of [2, TOP]) {
+    assert.deepEqual(stairs({ stairs: { floor, here: 0, odd: ['a'], walk: { way: 'up' } } }), { text: stairwell.goal, also: stairwell.climb });
+    assert.equal(stairs({ stairs: { floor, here: 1, odd: ['a'], walk: { way: 'up' } } }).also, stairwell.wait(1, 2));
+  }
   const carried = { ...red, thermostat: 'carried' };
+  const down = { red: carried, stairs: { floor: HOME, walk: { way: 'down' } }, heat: { open: [], thermostat: stat() } };
+  assert.deepEqual(stairs(down), { text: quest.home, also: stairwell.descend });
+  assert.equal(radiatorCount(at(down), 'alex') + windowCount(at(down), 'alex'), '', 'not home yet');
   assert.deepEqual(stairs({ red: carried, stairs: { floor: TOP } }), { text: quest.home, also: '' });
   assert.equal(stairs({ red: carried, stairs: { floor: TOP, here: 1 } }).also, stairwell.wait(1, 2));
   assert.equal(stairs({ red: carried, stairs: { floor: HOME } }).text, quest.back);

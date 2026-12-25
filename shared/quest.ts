@@ -34,6 +34,8 @@ export function questStep(state: State, climbing: boolean, me?: Character): Step
     const now = redObjective(state, me);
     if (where === 'floor') return { text: now };
     if (where === 'carried') return { text: quest.home, also: now === stairwell.carryDown ? '' : now };
+    // M-102: on the steps between two floors.
+    if (stairs!.walk) return { text: stairwell.goal, also: now };
     // M-052: whatever is in the lift comes first.
     if (stairs!.lift && !stairs!.lift.open) return { text: now };
     // Home again, it seems: only once the door has slammed behind them.

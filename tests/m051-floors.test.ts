@@ -1,6 +1,7 @@
 // M-051: no secrets on the floors, a ghost's one help per floor, the rainbow floor, the cockroaches over the code.
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { climb } from '../scripts/climb.ts';
 import { Room } from '../server/room.ts';
 import type { ThermalRound } from '../server/thermal.ts';
 import type { Lock, Puzzle, Rainbow } from '../server/puzzles.ts';
@@ -239,11 +240,8 @@ test('cockroaches: a ghost bares one digit for 4 s; a wrong code puts the torche
 // ── Step 4: Sebi takes the thermostat, the hiding places ─────────────────────────────────────────────────────────
 type Game = ReturnType<typeof setup>;
 const land = (t: Game, who = ['alex', 'rada', 'marica']) => who.forEach((c, i) => { t.session(c).pose = { ...stairPoints.arrive[i], yaw: 0 }; });
-const press = (t: Game, who = 'alex', kind: 'up' | 'down' = 'up') => {
-  const at = kind === 'up' ? stairPoints.up : stairPoints.top;
-  t.session(who).pose = { x: at.x - .65, z: kind === 'up' ? at.z : 12.1, yaw: 0 };
-  t.room.use(t.socket(who), { kind, id: 'stairs', yaw: Math.atan2(-.65, -(at.z - t.session(who).pose.z)) });
-};
+/** M-102: they walk, if the way is free. */
+const press = (t: Game) => { climb(t.room, t.room.snapshot().players.map(({ character }) => ({ socket: t.socket(character), character }))); };
 /** Stands in front of a wrong thing and faces it. */
 const facing = (id: string) => {
   const odd = ANOMALIES.find((a) => a.id === id)!;
@@ -399,7 +397,7 @@ test('floor 23: seven finds in any order, the thermostat holds until the last, t
   t.room.use('p2', { kind: 'take', id: 'thermostat', yaw: Math.PI / 2 });
   assert.equal(t.session('marica').carrying, 'thermostat');
   assert.equal(t.view().gate, true);
-  press(t, 'alex', 'down');
+  press(t);
   assert.equal(t.view().floor, HOME);
   assert.equal(t.session('marica').carrying, 'thermostat');
 });

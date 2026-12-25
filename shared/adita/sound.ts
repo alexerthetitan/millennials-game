@@ -2,7 +2,7 @@
 // the loudest sound of the whole game: S01 plays at gain 1 straight into the destination, past MIX and the master. Never
 // level it, normalise it or turn it down; if the difference is too small, the rest comes down (SHY).
 import { roundTimeout } from '../pause.ts';
-import { audio, hush, MASTER, setMaster, sounding } from '../sound.ts';
+import { audio, hush, isOnlyMusic, MASTER, setMaster, sounding } from '../sound.ts';
 import { ADITA_SOUNDS, type AditaSound } from './lines.ts';
 import { LIFT, SCARE, voicePoint, type AditaPlace, type Thud } from './story.ts';
 
@@ -92,7 +92,7 @@ export function createAditaSound({ positional, volume }: { positional: boolean; 
   /** Straight to the destination, past the silence; `gain` 1 for the hit. `at`: seconds from now (a little late: from inside the sound). */
   function direct(id: AditaSound, at: number, gain: number, offset = 0) {
     const buffer = decoded.get(id), { context: ctx } = audio();
-    if (!buffer || !running() || at < -.3) return;
+    if (!buffer || !running() || at < -.3 || isOnlyMusic()) return;
     const source = new AudioBufferSourceNode(ctx, { buffer });
     if (gain === 1) source.connect(ctx.destination);
     else source.connect(new GainNode(ctx, { gain })).connect(ctx.destination);

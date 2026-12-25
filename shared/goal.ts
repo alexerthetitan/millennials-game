@@ -12,12 +12,12 @@ type State = Pick<Snapshot, 'red' | 'players' | 'windows' | 'heating' | 'tempera
 /** The windows that open (AIRING in windows.ts, which would bring all of three.js in here). */
 const PANES = 2, WINDOW_TICKS = 3 * HZ;
 /** On another floor, or on the way there: the flat's radiators and thermostat are no business of theirs now. */
-const climbing = (state: Pick<State, 'stairs'>) => !!state.stairs && state.stairs.floor < HOME;
+const climbing = (state: Pick<State, 'stairs'>) => !!state.stairs && (state.stairs.floor < HOME || !!state.stairs.walk);
 /** Our flat's radiators and windows are this screen's business: at home, and on its own phone while they are still in the flat
  *  with its front door open (floor 0). */
 const inFlat = (state: Pick<State, 'stairs' | 'players'>, me?: Character) => {
   const own = state.players.find((p) => p.character === me);
-  return !climbing(state) || !!own && atHome(state.stairs!.floor, own);
+  return !climbing(state) || state.stairs!.floor === 0 && !!own && atHome(0, own);
 };
 /** From 16 °C until it hangs on its wall again, the thermostat has a story of its own (quest.ts). */
 const astray = (state: Pick<State, 'red'>) => !!state.red && state.red.thermostat !== 'hung';

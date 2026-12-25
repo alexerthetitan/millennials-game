@@ -1,6 +1,7 @@
 // M-037, M-038: the characters' models, packed by tools/players/pack.mjs. The one table of them: the round (TV wall,
 // phones, mirrors) and the win scene read the same files. Heights are built in: load at scale 1, feet at y = 0, glTF
 // +z forward. Clips (the four name them alike): Idle01, Idle02, IdleF01, Walk, Run, TurnLeft, MxShrug, ...
+import { fetchGlb } from '../fetch-model.ts';
 import { moveClips } from '../characters/moves.ts';
 import type { Character } from '../constants.ts';
 
@@ -28,7 +29,7 @@ export function prefetchPlayer(character: Character, profile: PlayerProfile) {
   const url = PLAYER_MODELS[character][profile];
   let got = bytes.get(url);
   if (!got) {
-    got = fetch(url).then((r) => r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${character}.glb: ${r.status}`)));
+    got = fetchGlb(url);
     // A failed fetch is tried again next time.
     got.catch(() => bytes.delete(url));
     bytes.set(url, got);

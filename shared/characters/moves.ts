@@ -5,6 +5,7 @@ import type * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import type { Character } from '../constants.ts';
+import { fetchGlb, trouble } from '../fetch-model.ts';
 
 /** Not Bunica: her model's own clips are the new ones (M-066). */
 export type Mover = Character | 'sebi' | 'adita';
@@ -24,9 +25,15 @@ const files = new Map<Mover, Promise<THREE.AnimationClip[]>>();
 export function moveClips(who: Mover): Promise<THREE.AnimationClip[]> {
   let got = files.get(who);
   if (!got) {
-    got = fetch(MOVE_FILES[who]).then((r) => r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${r.status}`)))
+    // M-101: asked for three times; a model that has come without them is not loaded again for them.
+    const ask = (waits: number[]): Promise<ArrayBuffer> => fetchGlb(MOVE_FILES[who]).catch(async (error: unknown) => {
+      if (!waits.length) throw error;
+      await new Promise((next) => setTimeout(next, waits[0]));
+      return ask(waits.slice(1));
+    });
+    got = ask([1000, 3000])
       .then((bytes) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(bytes, '')).then((gltf) => gltf.animations)
-      .catch((error: unknown) => { console.warn(`${who}: no new moves, the old ones stay`, error); files.delete(who); return []; });
+      .catch((error: unknown) => { trouble(`${who}: no new moves, the old ones stay`, error); files.delete(who); return []; });
     files.set(who, got);
   }
   return got;

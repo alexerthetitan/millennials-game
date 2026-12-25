@@ -4,10 +4,10 @@ import * as THREE from 'three';
 import { CHARACTERS, COLORS, HZ, LOCKUP, type Character } from './constants.ts';
 import { buildApartment } from './level/blockout.ts';
 import { AFTERGLOW, TORCH, type ApartmentModel, type ThreeRenderer } from './level/model.ts';
-import { DOOR_ROOMS, furniture, inRed, onStairs, RED, roomAt, rooms, stairHeight, taps, WALL_HEIGHT, walls, type RoomId } from './level/apartment.ts';
+import { DOOR_ROOMS, furniture, inRed, onStairs, RED, roomAt, rooms, stairHeight, taps, WALL_HEIGHT, walls, WELL, type RoomId } from './level/apartment.ts';
 import { createRedRoom } from './redroom.ts';
 import { createStairwell } from './stairwell.ts';
-import { TOP } from './level/stairs.ts';
+import { heightOn, TOP } from './level/stairs.ts';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { eyesKit, MIRROR } from './level/eyes.ts';
 import { PLAN, WIDEN } from './level/apartment.ts';
@@ -149,7 +149,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   npc.group.visible = false;
   scene.add(npc.group);
   let npcRoom: RoomId | undefined;
-  let sebiModel: SebiActor | undefined;
+  let sebiModel: SebiActor | undefined, prepared = false;
   // M-038: the players' models, each in its own capsule's group once it has loaded.
   const models = new Map<Character, PlayerActor>();
   // M-058: the slaps, their clips once useSlaps() was called.
@@ -504,7 +504,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     pc.update(state);
     const alive = me && !security && !spectator ? eyePose ?? state.players.find((p) => p.character === me) : undefined;
     stairs?.update(state, roundNow(), alive);
-    drunkUpdate(state);
+    drunkUpdate(state, alive ? me : undefined);
     if (red) {
       const at = red.update(state, me, roundNow());
       propRoom = at && roomAt(at);
@@ -582,7 +582,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       // Never drawn for its own phone, but the bathroom mirror shows it: keep it where the player stands.
       if (player && id === me) {
         const at = eyePose ?? player;
-        group.position.set(at.x, 0, at.z);
+        group.position.set(at.x, heightOn(at, state.stairs, id), at.z);
         group.rotation.y = at.yaw;
         material.color.set(COLORS[id]).multiplyScalar(state.dark.includes(roomAt(player)) ? .28 : 1);
         if (group === self) embody(player, at);
@@ -590,7 +590,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       if (!player || !group.visible) { if (group !== self) models.get(id)?.rest(); seating.drop(id); continue; }
       locations.set(id, roomAt(player));
       const spot = seating.at(player, player, now);
-      group.position.set(spot.x, 0, spot.z);
+      group.position.set(spot.x, heightOn(spot, state.stairs, id), spot.z);
       group.rotation.y = spot.yaw;
       material.color.set(COLORS[id]).multiplyScalar(state.dark.includes(roomAt(player)) ? .28 : 1);
       material.emissive.set(COLORS[id]).multiplyScalar(horror && (security || spectator) ? .22 : 0);
@@ -727,6 +727,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     outside(scene.background as THREE.Color, horror);
     if (last) update(last);
     stairs?.rest();
+    prepared = true;
   }
   /** `eye`: nobody who stands right in front of it is in its picture (M-052). `fine`: the wall's best picture (M-056). */
   function showRoom(id: RoomId, eye?: { x: number; z: number }, fine = false) {
@@ -789,20 +790,20 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     for (const { room, glass, ends } of mirrors) glass.visible = room === eyeRoom && !onStairs(eye) && !covers?.hides(eye, ...ends);
     fogFor(eyeRoom, inRed(eye));
   }
-  /** M-031: load Sebi's final model into his group (the world keeps the capsule until it is in, or if it fails). */
+  /** M-031: load Sebi's final model into his group (the world keeps the capsule until it is in). */
   function useSebi(profile: 'tv' | 'phone', renderer: ThreeRenderer, transcoder: string) {
     // A world left while its flat was loading (back to the lobby, a replay) gets no model (it would never be freed).
     if (disposed) return Promise.resolve();
     if (sebiModel) return sebiModel.loaded;
     // The camera wall lifts him a little out of dim rooms (M-031 image review); the phones see him as lit.
-    sebiModel = createSebiActor(npc.group, npc.parts, profile, transcoder, renderer, { lift: security ? .16 : 0 });
-    // The key light's caster list was made from the capsule's meshes.
-    void sebiModel.loaded.then(() => {
+    sebiModel = createSebiActor(npc.group, npc.parts, profile, transcoder, renderer, { lift: security ? .16 : 0, came() {
+      // The key light's caster list was made from the capsule's meshes.
       lamp.recast(npc.group);
-      if (disposed) return;
       double ??= sebiModel!.double();
       shade ??= sebiModel!.double(black);
-    });
+      // Came after prepare() (M-101): the possessed look's pictures go up now, not at the flip.
+      if (prepared) for (const texture of sebiModel!.textures) renderer.initTexture(texture);
+    } });
     return sebiModel.loaded;
   }
   /** M-059: the heaps instead of the coloured boxes; the boxes stay if a file fails. */
@@ -817,7 +818,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     if (last) update(last);
   }
   /** M-038: load the players' models into their groups. Settles once everybody of the cast has theirs or keeps the
-   *  capsule for good. */
+   *  capsule for now. */
   function usePlayers(profile: 'tv' | 'phone', renderer: ThreeRenderer, transcoder: string) {
     if (disposed) return Promise.resolve();
     if (!enlist) {
@@ -825,7 +826,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       enlist = (who) => {
         if (disposed || models.has(who)) return;
         const { group, parts } = characters.get(who)!;
-        models.set(who, createPlayerActor(who, group, parts, loader.load(who), () => {
+        models.set(who, createPlayerActor(who, group, parts, () => loader.load(who), () => {
           // The key light's caster list was made from the capsule's meshes.
           lamp.recast(group);
           onModel?.(who, group);
@@ -937,6 +938,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   }
   // ── M-039: Adiță, the drunk on the stairs ─────────────────────────────────────────────────────────────────────────
   let drunk: Adita | undefined;
+  /** The landing he is on. */
+  const drunkAt = new THREE.Group();
   /** Who came behind the round and is not drawn yet: a mesh at a time, far under the floor, so nothing of them compiles or
    *  uploads when they are first seen. One after the other. */
   interface Late { root: THREE.Object3D; parts: THREE.Object3D[]; shown: Map<THREE.Object3D, boolean>; drawn: number; place: () => void; done: () => void }
@@ -965,7 +968,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     if (disposed) { him.dispose(); throw new Error('adita: the round is over'); }
     him.update('floor', { t: 0, mouth: 0, lamp: 1 });
     coming = him;
-    await draw(him, him.meshes, () => { him.root.visible = false; drunk = him; stairs!.landing.add(him.root); }, renderer, camera);
+    await draw(him, him.meshes, () => { him.root.visible = false; drunk = him; stairs!.landing.add(drunkAt); drunkAt.add(him.root); }, renderer, camera);
   }
   let coming: Adita | undefined, granny: Granny | undefined;
   /** M-049: the same for Bunica, into her armchair. */
@@ -995,9 +998,12 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     it.done();
     return undefined;
   }
-  function drunkUpdate(state: Snapshot) {
+  function drunkUpdate(state: Snapshot, self?: Character) {
     if (!drunk) return;
-    const view = state.stairs?.adita, lift = state.stairs?.lift, clock = stairs!.clock;
+    // M-102: whoever is still on the near side of the half-landing has him where he was; for everybody else he has moved on.
+    const walk = state.stairs?.walk, behind = !!walk?.turned && !!self && walk.under.includes(self);
+    const view = behind ? walk.adita : state.stairs?.adita, lift = behind ? walk.lift : state.stairs?.lift, clock = stairs!.clock;
+    drunkAt.position.y = behind ? (walk.way === 'up' ? -1 : 1) * WELL.storey : 0;
     // M-052: on the last landing he is in the lift from the start, behind its doors.
     drunk.root.visible = !!lift || !!view && view.place !== 'above' && view.place !== 'far' && view.place !== 'inside';
     if (!drunk.root.visible) return;
@@ -1007,7 +1013,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       return;
     }
     const { line } = view!;
-    drunk.update(view!.place, { t: clock - state.stairs!.since / HZ, lamp: stairs!.lamp,
+    drunk.update(view!.place, { t: clock - view!.since / HZ, lamp: stairs!.lamp,
       mouth: line ? mouthAt(line.id, clock - line.tick / HZ) : 0 });
   }
   let disposed = false;

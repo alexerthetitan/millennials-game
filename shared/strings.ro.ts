@@ -71,7 +71,7 @@ const minutes = (n: number) => n + (n % 100 >= 20 || n % 100 === 0 ? ' de minute
 /** The TV lobby's difficulty: how long a round lasts (ROUND_MINUTES). */
 export const lasting = { label: 'Dificultate', levels: { 25: 'Ușor', 20: 'Mediu', 15: 'Greu' }, minutes };
 export const safety = {
-  warning: 'Atenție: jocul are lumini intermitente, sunete bruște și scene horror.',
+  warning: 'Atenție, jocul are lumini intermitente și sunete bruște.',
   ok: 'Am înțeles',
   calm: 'Fără paraziți și lumini care pâlpâie',
 };
@@ -118,7 +118,7 @@ export const controls = {
   unchain: 'Ține apăsat ca să scoți lanțul', chainOff: 'Scoate lanțul', hit: 'HIT', hitAria: 'Dă-i cu făcălețul', slap: 'SLAP', slapAria: (name: string) => 'Dă-i o palmă lui ' + name, spray: 'SPRAY', sprayAria: 'Dă cu sprayul', putCake: 'Pune tortul jos',
   // M-030 step 6: a player's first round only, each once when it first matters.
   firstHints: { radiator: 'Ține butonul apăsat până se deschide robinetul', flicker: 'Luminile pâlpâie: ascunde-te!', dim: 'Lumina scade: ascunde-te!',
-    item: 'Atinge USE ca să-l iei în geantă' },
+    item: 'Atinge USE ca să-l iei în geantă', itemKey: 'E îl pune în geantă' },
   earHeld: 'Sebi te ține de ureche', lectureHeld: 'Predică',
   // M-030 step 3: the thermostat on and untaped answers with a read-only label.
   // M-030 step 5: the drop button by the bag, and a full bag in front of an item.
@@ -180,8 +180,8 @@ export const stairwell = {
   climb: 'Urcați pe scară',
   back: 'Nu e aici · înapoi pe scară',
   wait: (here: number, all: number) => 'Toți pe scară · ' + here + '/' + all,
-  up: 'Toți sunt aici · USE pe scară, în sus',
-  down: 'Toți sunt aici · USE pe scară, în jos',
+  up: 'Toți sunt aici · urcați pe scară', blocked: 'Sebi e pe scară · așteptați să treacă',
+  down: 'Toți sunt aici · coborâți pe scară', descend: 'Coborâți pe scară',
   onWall: 'Luați termostatul din Camera lui Sebi', carryDown: 'Cu termostatul, jos pe scară',
   /** M-051: USE on the flight up before its time, on that phone only. */
   notYet: (n: number) => 'Sus e încuiat · terminați întâi etajul\u00a0' + n, waitAll: (here: number, all: number) => 'Așteptați-i pe toți · ' + here + '/' + all,

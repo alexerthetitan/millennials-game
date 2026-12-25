@@ -1,3 +1,4 @@
+import { onStairs } from './level/apartment.ts';
 import { controls, redDoor, stairwell } from './strings.ro.ts';
 import { HOME, TOP } from './level/stairs.ts';
 import { seatById } from './level/seats.ts';
@@ -76,11 +77,13 @@ export function lockedDoor(state: Pick<Snapshot, 'stairs'>, id: string) {
 }
 
 /** Act 3's one-line objective: where the thermostat is and what to do about it. `me`: the phone's own player. */
-export function redObjective(state: Pick<Snapshot, 'red' | 'players'> & Partial<Pick<Snapshot, 'heat' | 'stairs'>>, me?: string) {
+export function redObjective(state: Pick<Snapshot, 'red' | 'players'> & Partial<Pick<Snapshot, 'heat' | 'stairs' | 'sebi'>>, me?: string) {
   const red = state.red;
   if (!red) return '';
   // M-032: the climb, except while the thermostat lies on the floor; at home the usual lines are right again.
   const stairs = state.stairs;
+  // M-102: on the way to another floor; up there they wait for the rest.
+  if (stairs?.walk) return stairs.here ? stairwell.wait(stairs.here, stairs.all) : stairs.walk.way === 'up' ? stairwell.climb : stairwell.descend;
   // M-052: whatever is in the lift comes first, and while it comes out there is nothing to do.
   if (stairs?.lift && !stairs.lift.open) return stairs.lift.from === undefined ? stairwell.inLift : '';
   if (stairs && stairs.floor < HOME && red.thermostat !== 'floor') {
@@ -89,6 +92,8 @@ export function redObjective(state: Pick<Snapshot, 'red' | 'players'> & Partial<
     if (floor === TOP) return stairs.odd?.length !== 0 ? stairwell.goal
       : stairs.gate ? stairwell.down : red.thermostat !== 'carried' ? stairwell.onWall : here ? stairwell.wait(here, all) : stairwell.carryDown;
     if (stairs.gate) return stairwell.up;
+    // M-102: they have everything, but he is on the steps.
+    if (stairs.done !== undefined && here === all && state.sebi && !state.sebi.away && onStairs(state.sebi)) return stairwell.blocked;
     if (floor && stairs.done === undefined || stairs.taken && stairs.shut) return stairwell.goal;
     return here ? stairwell.wait(here, all) : floor ? stairwell.back : stairwell.climb;
   }
