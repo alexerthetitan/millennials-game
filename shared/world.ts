@@ -37,6 +37,7 @@ import { createCatching, over } from './players/catching.ts';
 import { after, createEarWalk } from './players/earwalk.ts';
 import { nailing } from './players/moves.ts';
 import { createHammering } from './players/hammering.ts';
+import { createSaxing } from './players/saxing.ts';
 import { createHandlamps, TORCH_DOWN } from './players/handlamp.ts';
 import { createFeelings } from './players/moods.ts';
 import { createSlapping } from './players/slapping.ts';
@@ -172,7 +173,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   let noCatch: (() => void) | undefined;
   const catchClips = createCatchClips(() => noCatch?.()), catching = createCatching(catchClips.clip), earWalk = createEarWalk(catchClips.clip);
   // M-072: the crate, the plank and the hammer of the one who nails the barricade.
-  const hammering = createHammering(), handlamps = createHandlamps(CHARACTERS);
+  const hammering = createHammering(), saxing = createSaxing(), handlamps = createHandlamps(CHARACTERS);
   let enlist: ((who: Character) => void) | undefined;
   let onModel: ((who: Character, group: THREE.Group) => void) | undefined;
   const held = new THREE.Vector3();
@@ -293,7 +294,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       const at = { x: body.x, z: body.z, yaw: it.character === me ? body.yaw : it.yaw }, { reach, area, leaves } = beamOf(at, state.closed);
       // (Hers go out for whoever is in her room, on the cameras too.)
       const level = Math.min(blackout, roomAt(at) === 'living' ? stairs?.parlour.torch ?? 1 : 1) * (stairs?.parlour.dropped(it.character) ?? 1);
-      if (rig) handlamps.follow(it.character, rig, { turn: at.yaw - body.yaw, reach, level, busy: !!it.carrying || rig.hammering > 0 || puzzle?.kind === 'adverts' && puzzle.aerial.by === it.character });
+      if (rig) handlamps.follow(it.character, rig, { turn: at.yaw - body.yaw, reach, level, busy: !!it.carrying || rig.hammering > 0 || rig.saxing > 0 || puzzle?.kind === 'adverts' && puzzle.aerial.by === it.character });
       if (security || state.phase !== 'playing' || n === BEAMS || it.character === me) continue;
       BEAM.at.value[n].set(at.x, SHINE.high + heightOn(at, state.stairs, it.character), at.z, SHINE.level * level);
       BEAM.to.value[n].set(-Math.sin(at.yaw) * Math.cos(TORCH_DOWN), -Math.sin(TORCH_DOWN), -Math.cos(at.yaw) * Math.cos(TORCH_DOWN), reach);
@@ -605,7 +606,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
         material.color.set(COLORS[id]).multiplyScalar(state.dark.includes(roomAt(player)) ? .28 : 1);
         if (group === self) { embody(player, at); bodies.set(id, at); }
       }
-      if (!player || !group.visible) { if (group !== self) models.get(id)?.rest(); seating.drop(id); turning.drop(id); continue; }
+      if (!player || !group.visible) { if (group !== self) { models.get(id)?.rest(); saxing.drop(models.get(id)?.rig); } seating.drop(id); turning.drop(id); continue; }
       locations.set(id, roomAt(player));
       const spot = { ...seating.at(player, player, now) };
       group.position.set(spot.x, heightOn(spot, state.stairs, id), spot.z);
@@ -630,6 +631,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
         grey: player.connected ? undefined : OFFLINE, feeling: feelings.of(player, state),
         slap: smack?.caught && smack.victim === player.character ? over(hands.get(player.character), smack.caught) : hands.get(player.character) }, now);
       hammering.follow(player.character, actor.rig, at, nailing(player, state), now, undefined, state.closed);
+      saxing.follow(player.character, actor.rig);
       // The thermostat they carry sits between their hands (the red room's code puts it in front of the capsule).
       if (player.carrying === 'thermostat' && player.character !== me && red?.thermostat.visible && actor.rig.holdPoint(held)) {
         red.thermostat.position.set(held.x, held.y, held.z);
@@ -667,7 +669,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     stairs?.prepare();
     for (const texture of [...stairs?.textures ?? [], ...red?.textures ?? []]) renderer.initTexture(texture);
     // M-072: they hang in nobody's hand yet.
-    for (const part of [...hammering.parts, ...handlamps.parts]) { part.visible = true; scene.add(part); }
+    saxing.fill();
+    for (const part of [...hammering.parts, ...saxing.parts, ...handlamps.parts]) { part.visible = true; scene.add(part); }
     reactions.prepare();
     if (sill) sill.group.visible = true;
     for (const { glass } of mirrors) glass.visible = true;
@@ -742,6 +745,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     showDouble();
     showShade();
     hammering.away();
+    saxing.away();
     handlamps.away();
     for (const [leaf, shown] of leavesShown) leaf.visible = shown;
     if (red) red.holder.visible = red.thermostat.visible = false;
@@ -1052,6 +1056,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     for (const it of late.splice(0)) it.done();
     sebiModel?.dispose();
     hammering.dispose();
+    saxing.dispose();
     handlamps.dispose();
     reactions.dispose();
     for (const actor of models.values()) actor.dispose();

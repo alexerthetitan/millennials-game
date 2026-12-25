@@ -1,17 +1,26 @@
 // M-030 step 10: the item picked in the bag, held low on the right of the view. Its own little scene and camera,
 // drawn after the flat over a cleared depth buffer, so a wall up close never cuts into it.
 import * as THREE from 'three';
-import { itemModel } from '../shared/items/models.ts';
+import { itemModel, saxophone } from '../shared/items/models.ts';
 import { handleModel } from '../shared/lamp.ts';
 import type { ItemKind } from '../shared/level/items.ts';
 import { TONE } from '../shared/level/look.ts';
 
 /** Where an item is held: size across its longest side (metres, least and most), tilted to show its top and a side, how low. */
-interface Hold { least: number; most: number; tilt: [number, number, number]; y: number }
+interface Hold { least: number; most: number; tilt: readonly [number, number, number]; y: number }
 const HELD: Hold = { least: .07, most: .11, tilt: [.5, -.6, .08], y: -.1 };
 /** M-059: the folded clothes, smaller and lower, clear of USE and the bag. */
 const CLOTHES: Hold = { least: .07, most: .078, tilt: [.6, -.35, .05], y: -.14 };
 
+/** M-126: the saxophone hangs from the hand; played, it comes up before their mouth. Its height here, and both places. */
+const SAX = { high: .27, tilt: [.25, -.9, -.4], y: -.13 } as const, PLAYED = { x: .03, y: -.13, z: -.36, tilt: [-.35, -.5, -.12] } as const, RAISE_MS = 350;
+function hornModel() {
+  const horn = saxophone();
+  if (!horn) return undefined;
+  const model = new THREE.Group().add(horn), { min, max } = new THREE.Box3().setFromObject(horn);
+  model.scale.setScalar(SAX.high / (max.y - min.y));
+  return model;
+}
 const FOV = 50, AWAY = .46, RIGHT = .2;
 export interface Button { left: number; right: number; top: number; bottom: number }
 /** M-059: where the clothes are held on a screen of `width` x `height` with these buttons on it: as low on the right as
@@ -56,7 +65,9 @@ export function createHand(buttons: () => Button[] = () => []) {
   const clanta = handleModel();
   own(clanta.model);
   let since = 0;
+  const played = new THREE.Vector3(), turn = [0, 0, 0];
   let low = HELD.y, side = RIGHT, fitted = '';
+  let raised = false, raise = 0, drawn = 0;
   return {
     /** What is held (undefined: nothing). The model comes once items.glb is in; until then nothing shows.
      *  M-109, 'clanta': the bathroom door's handle, which is in no bag. */
@@ -65,8 +76,8 @@ export function createHand(buttons: () => Button[] = () => []) {
       holder.clear();
       shown = kind;
       if (!kind) return;
-      const how = kind === 'haine' ? CLOTHES : HELD;
-      const model = kind === 'clanta' ? clanta.model : itemModel(kind, how.least, how.most);
+      const how = kind === 'haine' ? CLOTHES : kind === 'saxofon' ? { ...HELD, tilt: SAX.tilt, y: SAX.y } : HELD;
+      const model = kind === 'clanta' ? clanta.model : kind === 'saxofon' ? hornModel() : itemModel(kind, how.least, how.most);
       if (!model) return;
       if (model !== clanta.model) own(model);
       // Centred on the holder.
@@ -83,6 +94,8 @@ export function createHand(buttons: () => Button[] = () => []) {
       side = RIGHT;
       fitted = '';
     },
+    /** M-126: they are playing it. */
+    raise(on: boolean) { raised = on; },
     /** `dark`: the player's room has its light off (the item is lit as dimly as the room). */
     draw(renderer: THREE.WebGLRenderer, view: THREE.PerspectiveCamera, now: number, moving: boolean, dark: boolean) {
       if (!holder.children.length) return;
@@ -101,6 +114,15 @@ export function createHand(buttons: () => Button[] = () => []) {
       const sway = moving ? Math.sin(now / 160) * .006 : 0;
       holder.position.set(side, low - (1 - up) * .08 + sway, -AWAY);
       holder.rotation.y = Math.sin(now / 1400) * .05;
+      const horn = shown === 'saxofon';
+      raise = horn ? THREE.MathUtils.clamp(raise + (raised ? 1 : -1) * Math.min(100, now - drawn) / RAISE_MS, 0, 1) : 0;
+      drawn = now;
+      if (horn) {
+        const k = raise * raise * (3 - 2 * raise), swing = Math.sin(now / 420) * .05 * k;
+        holder.position.lerp(played.set(PLAYED.x, PLAYED.y, PLAYED.z), k);
+        SAX.tilt.forEach((from, i) => { turn[i] = from + (PLAYED.tilt[i] - from) * k; });
+        holder.children[0].rotation.set(turn[0], turn[1], turn[2] + swing);
+      }
       const clear = renderer.autoClear;
       renderer.autoClear = false;
       renderer.clearDepth();
@@ -110,7 +132,7 @@ export function createHand(buttons: () => Button[] = () => []) {
     /** Compiles the hand's shader behind the loading (one item stands in for all: same kind of
      *  material; the clothes have their own). */
     compile(renderer: THREE.WebGLRenderer) {
-      const samples = [...(['cheie', 'haine'] as const).map((kind) => itemModel(kind)).filter((model) => !!model), clanta.model];
+      const samples = [...(['cheie', 'haine'] as const).map((kind) => itemModel(kind)).filter((model) => !!model), clanta.model, ...[hornModel()].filter((model) => !!model)];
       samples.forEach((model) => { if (model !== clanta.model) own(model); });
       holder.add(...samples);
       renderer.compile(scene, camera);

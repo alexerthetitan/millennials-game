@@ -17,7 +17,7 @@ import { PLAYER_MODELS, prefetchPlayer, type PlayerProfile } from './models.ts';
 import { isMouth, outfit } from './parts.ts';
 import type { Feeling } from './moods.ts';
 import type { SlapPose } from './slapping.ts';
-import { ACTS } from './acts.ts';
+import { ACTS, SAX_CLIP } from './acts.ts';
 import { CARRY_MAX, chooseGait, createHabit, createMoves, isStep, pace, SCALE, type Doing, type Gait, type StepGait, type Strides } from './moves.ts';
 
 export interface PlayerLook {
@@ -40,6 +40,8 @@ export const MOVES = ['WalkCarry', 'Sprint', 'Scared', 'Happy', 'IdleHat', 'Idle
 /** Seconds a clip takes to come in or go out: a gesture is gone this soon after the first step. M-067: the hands' work and the
  *  small life go sooner. */
 const FADE = .25;
+/** M-126: both hands have a long way up to it, and down. */
+const SAX_FADE = .45;
 const leaving = (clip: string | undefined) => SITTING.has(clip ?? '') ? SIT_FADE : clip === 'FixKneeling' || Object.values(ACTS).some((act) => act.clip === clip) ? .15 : clip === 'Happy' || clip === 'IdleHat' || clip === 'Scared' ? .2 : FADE;
 /** M-073: held at their end. SitDown and SitUp have the arms of their clips, SitIdle its own: a longer way between them. */
 const SITTING = new Set(['SitDown', 'SitIdle', 'SitUp']), SIT_FADE = .3;
@@ -193,6 +195,8 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
     get drawn() { return drawn; },
     /** M-072: 0 to 1, how much of the hammering is to be seen. */
     get hammering() { return weights.get('Hammer') ?? 0; },
+    /** M-126: and of the saxophone. */
+    get saxing() { return weights.get(SAX_CLIP) ?? 0; },
     /** For the test scripts. */
     get state() { return { gait, playing, weights: Object.fromEntries([...weights].filter(([, w]) => w > 0)), carry, reach, twist, ground, steps }; },
     update(dt: number, look: PlayerLook, now: number) {
@@ -230,7 +234,7 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
           // M-067: a run goes over into a sprint with the same foot in front, and back.
           else if (before && isStep(want) && isStep(playing!)) action.time = before.time / lengths[playing!] * lengths[want];
         }
-        fade = sits ? SIT_FADE : leaving(playing);
+        fade = sits ? SIT_FADE : want === SAX_CLIP || playing === SAX_CLIP ? SAX_FADE : leaving(playing);
         playing = want;
       }
       // A new act with a clip that still plays, or fades out from last time: from its own first frame again.

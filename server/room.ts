@@ -585,6 +585,8 @@ export class Room {
     this.round = new ThermalRound(degreeTicksFor(count, this.level.pace), degreeTicksFor(count));
     this.round.extra = this.minutes * 60 * HZ - ROUND.durationTicks;
     this.items = new Items(scatter(count));
+    this.saxPlays = 0;
+    this.saxSpared = false;
     this.computer = new Computer();
     this.visit = new Visit();
     this.items.hide(this.notebook.begin());
@@ -621,7 +623,7 @@ export class Room {
       // The fuse stuns him and the tea is for him: those are not.
       const kind = player.items?.[request.slot ?? -1];
       // M-054: nor are the rolling pin, the glitter and the spray, nor the oil (M-110).
-      if (request.kind === 'item' && !(kind && ['siguranta', 'ceai', 'facalet', 'sclipici', 'spray', 'ulei'].includes(kind))) this.pranked(player, () => this.useItem(player, request));
+      if (request.kind === 'item' && !(kind && ['siguranta', 'ceai', 'facalet', 'sclipici', 'spray', 'ulei', 'saxofon'].includes(kind))) this.pranked(player, () => this.useItem(player, request));
       else this.useItem(player, request);
       return;
     }
@@ -797,6 +799,8 @@ export class Room {
     const player = this.find(socket)?.[1];
     if (this.phase !== 'playing' || this.snatched || !player?.character || player.hidden || player.seat || player.ghost) return;
     if (this.sebi?.frozen() === player.character || this.adverts?.has(player.character)) return;
+    // M-126: a hand on something else: the tune is over.
+    if (this.items.tune?.by === player.character) this.hushSax();
     this.pranked(player, () => this.apply(player, kind, id, aimed));
   }
 
@@ -1757,6 +1761,7 @@ export class Room {
 
   /** The flat, its things and the landing of `floor`. */
   private enter(floor: number) {
+    this.hushSax();
     const c = this.climb!, now = this.round.elapsed;
     if (c.floor === 0) {
       this.items.tvSince = this.items.sebiTv = this.items.fuse = undefined;
@@ -2396,6 +2401,11 @@ export class Room {
       this.did(player, kind === 'ulei' ? 'pour' : 'throw');
       return;
     }
+    if (kind === 'saxofon') {
+      if (inRed(pose) || this.climb?.floor === TOP || player.carrying) return not();
+      if (!this.items.tune) this.playSax(player);
+      return;
+    }
     // M-032: on the climb only what helps right there works; the rest is for home.
     if (inRed(pose) || !atHome(this.climb?.floor, pose)) return not();
     const at = this.ahead(pose, request.yaw);
@@ -2419,6 +2429,48 @@ export class Room {
       return;
     }
     not();
+  }
+
+  /** M-126: how often Sebi has danced this round, on whichever floor the saxophone is. */
+  private saxPlays = 0;
+  /** One that broke off at once has been given back: only the first is. */
+  private saxSpared = false;
+  /** It stays in the bag. Near enough, and in the mood, he dances; otherwise he has heard it. */
+  private playSax(player: Session) {
+    const now = this.round.elapsed, pose = player.pose, sebi = this.sebi?.snapshot();
+    const take = this.saxPlays < ITEMS.saxPlays ? this.saxPlays + 1 as 1 | 2 : 0, ticks = take ? ITEMS.saxTicks : ITEMS.squawkTicks;
+    this.items.tune = { by: player.character!, tick: now, until: now + ticks, take };
+    this.did(player, take ? 'sax' : 'saxFail');
+    this.danced = !!take && !!sebi && !sebi.away && Math.hypot(sebi.x - pose.x, sebi.z - pose.z) <= ITEMS.saxReach && this.sebi!.dance(ticks, take);
+    if (this.danced) this.saxPlays++;
+    else this.noises.push({ kind: 'sax', range: ITEMS.saxRange, x: pose.x, z: pose.z });
+  }
+  private danced = false;
+  /** Every tick: over, or whoever plays it does something else. */
+  private saxTick(now: number) {
+    const tune = this.items.tune;
+    if (!tune) return;
+    const player = [...this.sessions.values()].find((s) => s.character === tune.by), done = now >= tune.until;
+    // (USE comes between two ticks: they still have the last one's step.)
+    const plays = player && !player.hidden && !player.seat && !player.ghost && !player.carrying && !player.valve && !player.exiting && this.sebi?.frozen() !== tune.by && !this.adverts?.has(tune.by) && !this.snatched
+      && (player.act?.do === 'sax' || player.act?.do === 'saxFail') && !!player.items?.includes('saxofon') && (now - tune.tick < 2 || (player.moved ?? 0) <= .01);
+    if (plays && !done) return;
+    if (!done) { this.hushSax(); return; }
+    this.items.tune = undefined;
+    if (player && (this.danced || !tune.take)) this.worked(player, tune.take ? 'works' : 'fails');
+    this.danced = false;
+  }
+  /** It breaks off, and so does he. */
+  private hushSax() {
+    const tune = this.items.tune, player = tune && [...this.sessions.values()].find((s) => s.character === tune.by);
+    if (!tune) return;
+    this.items.tune = undefined;
+    if (player?.act?.do === 'sax' || player?.act?.do === 'saxFail') player.act = undefined;
+    if (this.danced) {
+      this.sebi?.undance();
+      if (!this.saxSpared && this.round.elapsed - tune.tick < ITEMS.saxFresh) { this.saxPlays--; this.saxSpared = true; }
+    }
+    this.danced = false;
   }
 
   /** Thrown a metre ahead, onto free floor. */
@@ -2446,6 +2498,7 @@ export class Room {
   /** M-027, every tick: the fuse runs out, the chain gives, Sebi walks into the glitter or the oil. */
   private itemsTick() {
     const now = this.round.elapsed;
+    this.saxTick(now);
     const fuse = this.items.fuse;
     if (fuse && now >= fuse.until) {
       // From the flip the power is out: every room goes dark again.
@@ -2481,6 +2534,7 @@ export class Room {
 
   /** 16 °C: the power goes (every room dark, switches dead), Sebi stares into the camera, every screen gets the static. */
   private flip() {
+    this.hushSax();
     // M-085: once his stare is over.
     this.chatter.note('T6', this.round.elapsed, { after: HZ, wait: 12 * HZ });
     this.dark = rooms.map((room) => room.id);

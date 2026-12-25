@@ -39,6 +39,9 @@ export class Items {
   dazed?: { by: 'fuse' | 'glitter' | 'oil'; tick: number; until: number };
 
 
+  /** M-126: somebody plays the saxophone. */
+  tune?: NonNullable<ItemsView['tune']>;
+
   /** M-044: the notebook pages still lying in the furniture. */
   pages: PageThing[] = [];
 
@@ -145,7 +148,7 @@ export class Items {
       ...(this.drop ? { drop: this.drop } : {}),
       ...(this.chain && this.chain.until > now ? { chain: { ...this.chain } } : {}), ...(this.hit ? { hit: this.hit } : {}), ...(this.spray ? { spray: this.spray } : {}),
       ...(this.hot ? { hot: this.hot } : {}), ...(this.dazed && this.dazed.until > now ? { dazed: this.dazed } : {}),
-      ...(this.fuse && this.fuse.until > now ? { fuse: this.fuse.until } : {}),
+      ...(this.tune && this.tune.until > now ? { tune: { ...this.tune } } : {}), ...(this.fuse && this.fuse.until > now ? { fuse: this.fuse.until } : {}),
     };
   }
 }

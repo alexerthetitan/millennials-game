@@ -1238,3 +1238,15 @@ Part 0, before the checkpoints themselves: skipping, and the losing scene's word
 - Xer never wants to hear it again. The file and its recipe (tools/sebi/screech.sh) are deleted, so M-055's note on how it was made is history. tests/m136-screech.test.ts fails if the name or one of the old mixes comes back.
 - **It was hidden in other sounds too:** slowed in `omenHit`, and from there in shared/audio/horror/hit.m4a, the losing scene's visit.m4a and lose_cutscene.mp4, and in the 16 mixes of the snatch. `omenHit` is made without it (tools/scares/sounds.sh), the three finished mixes have the old one taken out and the new one put in (tools/sound/unscreech.py, the film's picture untouched), the snatch is mixed again.
 - **In its place** when the light hits him and twice in the snatch: `sebiGrowl`, the cry of U1 slow and low (1 % of it over 1500 Hz, the screech had 34 %). Xer can still say no to it.
+
+## M-126 (2026-12-25): the saxophone as an item
+- Xer: a player finds it and plays it, Sebi stops and dances for a few seconds; it works twice, then no more. Everything else here is Claude's pick.
+- **One in every flat**, in a random place like the rest, on top of M-110's numbers (21, 16, 11 and 7 things). It stays in the bag when it is used up, and then only squawks.
+- **Nothing says what it does:** the button is the plain USE, no glow, no text, no tip on Marică's PC.
+- **He dances within 6 m** (`ITEMS.saxReach`), through walls too, on the spot he stands on. Farther off he only hears it, comes to look, and it does not count. Two tunes, two dances (the slower Călușari one Xer approved, and the one with the kick), 5.2 s each.
+- **It saves nobody:** only while he is calm. Not in a hunt or its signs, on his way to somebody, in a check of a hiding place, a scene, on the stairs, behind the red door. In act 3 it works too, but only while he is calm (question for Xer).
+- **The player stands still for it.** A step, a hiding place or his hand breaks it off and he stops dancing at once. So does a hand on anything else. The first one broken off within half a second does not count; after that every one does.
+- **16 °C and a vote end it at once:** he stares, or comes for whoever they named, as if nobody played.
+- **Motion:** the sway is filmed (Mixkit 43779, by way of the santas Xer approved), arms and fingers are solved onto the keys frame by frame (tools/sax/play.ts), for each of the four bodies. While it fades in and out the saxophone is in the right hand, so it comes up with the arm.
+- **The model** is the santas' own, from 35,975 triangles to 5,805, one file for all (tools/sax/light.mjs). In a player's own view it hangs from the hand and comes up before the mouth.
+- **Files again:** tools/sax/pack.mjs adds the clips to the moves; run it after tools/moves/pack.mjs, which writes those files from the start.

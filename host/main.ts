@@ -22,6 +22,7 @@ import { lasting, ro, safety } from '../shared/strings.ro.ts';
 import { pausePanel } from './pause.ts';
 import { createWarning } from './warning.ts';
 import { playIntro } from './intro.ts';
+import { createSaxSound } from '../shared/saxsound.ts';
 import { audio, onlyMusic, isOnlyMusic, MIX, createAmbience, createChase, createDraft, play as sound, preload, standStill } from '../shared/sound.ts';
 import { chaseLevel } from '../shared/chase.ts';
 import { createGrannySound } from '../shared/granny/sound.ts';
@@ -94,12 +95,12 @@ connect((socket) => {
   socket.on('connect', () => adita?.announce());
   let resumeAt = 0;
   const music = createAmbience();
-  const chase = createChase(), breeze = createDraft();
+  const chase = createChase(), breeze = createDraft(), sax = createSaxSound();
   // M-095: the film of the snatch over the wall, and the eyes that open after it.
   const wallBox = () => app.querySelector<HTMLElement>('.monitor') ?? app;
   const snatch = createSnatchFilm(wallBox, { volume: MIX.film }), lids = createLids();
   let filming = false;
-  preload('powerCut', 'staticBurst', 'sebiGrowl', 'omenHit');
+  preload('powerCut', 'staticBurst', 'sebiGrowl', 'omenHit', 'saxTune1', 'saxTune2', 'saxSquawk');
   let heard: Snapshot | undefined;
   // The TV says every line (it also shows it as a subtitle), a little under the phones.
   const bunica = createGrannySound({ positional: false });
@@ -290,6 +291,7 @@ connect((socket) => {
     bunica.update(state);
     chase.set(chaseLevel(state));
     breeze.set(draftLevel(state));
+    sax.update(state, late >= 500);
     // Screens of other phases are built afresh next time (a round or the level list may have replaced them).
     if (state.phase !== 'loading' && state.phase !== 'intro' && loader) { loader.dispose(); loader = undefined; }
     if (state.phase !== 'mode') modes = undefined;

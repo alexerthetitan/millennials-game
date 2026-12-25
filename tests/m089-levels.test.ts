@@ -123,11 +123,11 @@ test('16 °C ends the peace of the easier levels', () => {
   assert.ok(t.sebi.spared.get('alex')! <= 1 + HABIT.capSweaterTicks);
 });
 
-test('M-110: 20 things for four players, five a bag, each round in other places', () => {
+test('M-110: 20 things for four players, five a bag (M-126: and the saxophone on top), each round in other places', () => {
   const were = new Set<string>();
   for (const players of [1, 2, 3, 4]) for (let round = 0; round < 40; round++) {
     const counts = itemsFor(players), { things } = start(HARD, players).inside.items, at = things.map((thing) => thing.in ?? thing.place);
-    assert.equal(things.length, [6, 10, 15, 20][players - 1]);
+    assert.equal(things.length, [7, 11, 16, 21][players - 1]);
     for (const [kind, n] of Object.entries(counts)) {
       const places = things.filter((thing) => thing.kind === kind).map((thing) => thing.in ?? thing.place);
       assert.equal(places.length, n, kind);

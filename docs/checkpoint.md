@@ -1,3 +1,8 @@
+# Run (2026-12-25): M-126 the saxophone as an item · IN PROGRESS
+Branch card/m-126 (logs/.wt/m-126), from main 0a52f66. Not pushed. Choices: docs/DECISIONS.md, M-126.
+- Rules: `playSax`, `saxTick` in server/room.ts, `dance` in server/sebi.ts, `ITEMS.sax*`. Picture: shared/players/saxing.ts, catching.ts, client/hand.ts. Sound: shared/saxsound.ts. Tests: tests/m126-sax.test.ts.
+- Clip: `tools/sax/play.ts` → `tools/sax/pack.mjs`; sources in logs/m126/src (project files design/santa-cutscene/sax-item). Checker: `logs/m126/run.sh check.mjs`.
+
 # Run (2026-12-25): M-136 Sebi's screech out of the whole game · DONE
 Branch card/m-136 (logs/.wt/m-136), from main c434868. Not pushed. What and where: docs/DECISIONS.md, M-136. Test: tests/m136-screech.test.ts. An older branch that joins main: take main's files for every sound the test names, and `sebiGrowl` for the old name.
 

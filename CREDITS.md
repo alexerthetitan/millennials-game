@@ -6,3 +6,6 @@ Sources that must be named, or that limit what may be done with the game. They a
 - Motion: "The 100STYLE Dataset" by Ian Mason, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Changed to fit our characters.
 - The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. (Also Adiță getting up and walking after the credits.)
 - Adiță waking up after the credits: made from Mixkit video 6250, for personal use only. **Replace it before the game is published.**
+- Sebi's two dances to the saxophone: from footage by TvEuroFolk, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Changed to fit him.
+- The sway of whoever plays the saxophone: made from Mixkit video 43779. **Check its licence before the game is published.**
+- The saxophone's tunes (shared/audio/sfx/sax*.m4a): made from the carol "Măruț, mărgăritar" by Cipri Popescu, a commercial recording. **Private play only: license or replace it before the game is published.**

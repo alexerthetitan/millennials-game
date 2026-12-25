@@ -1,0 +1,212 @@
+// M-126: the saxophone: Sebi dances to it twice, near enough and in the mood; it never saves anybody; it is heard as long as it is played.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import type { Items } from '../server/items.ts';
+import { Room } from '../server/room.ts';
+import type { ThermalRound } from '../server/thermal.ts';
+import { HZ, ITEMS } from '../shared/constants.ts';
+import { landmarks, stairPoints, toRed, type Point } from '../shared/level/apartment.ts';
+import { ITEM_KINDS, itemsFor, type ItemKind } from '../shared/level/items.ts';
+import { pickedUse } from '../shared/level/picked.ts';
+import { TOP } from '../shared/level/stairs.ts';
+import { ACTS } from '../shared/players/acts.ts';
+import { createCatching } from '../shared/players/catching.ts';
+import { doing } from '../shared/players/moves.ts';
+import type { Snapshot } from '../shared/protocol.ts';
+import { createSaxSound } from '../shared/saxsound.ts';
+import { controls } from '../shared/strings.ro.ts';
+import { calm } from './places.ts';
+
+type Session = { character: string; pose: Point & { yaw: number }; items?: ItemKind[]; carrying?: string; act?: unknown };
+type Him = { state: string; cycle: string; pose: Point & { yaw: number }; path: Point[]; seen: string[]; stunned: number; target: string | null; holding: boolean };
+type Inside = { sessions: Map<string, Session>; round: ThermalRound; items: Items; sebi: Him; closed: string[]; noises: { kind: string }[] };
+
+function start() {
+  const room = new Room('ONEJ', undefined, { ejects: true, freeTalk: true });
+  for (const [socket, character] of [['one', 'alex'], ['two', 'rada']] as const) { room.join(socket, 'ONEJ'); room.pick(socket, character); }
+  assert.equal(room.start().ok, true);
+  calm(room);
+  const inside = room as unknown as Inside, alex = [...inside.sessions.values()].find((s) => s.character === 'alex')!;
+  const { living, kitchen } = landmarks.patrol;
+  Object.assign(alex.pose, living, { yaw: 0 });
+  alex.items = ['saxofon'];
+  const far = (at: Point) => { Object.assign(inside.sebi.pose, at); inside.sebi.path = []; };
+  far({ x: living.x + .8, z: living.z });
+  const snap = () => room.snapshot(), run = (ticks: number) => { for (let i = 0; i < ticks; i++) room.tick(); };
+  return { room, inside, alex, kitchen, far, snap, run, use: () => room.use('one', { kind: 'item', slot: 0, yaw: 0 } as never) };
+}
+
+test('one lies in every flat, and the button gives nothing away', () => {
+  assert.ok(ITEM_KINDS.includes('saxofon'));
+  for (const n of [1, 2, 3, 4]) assert.equal(itemsFor(n).saxofon, 1);
+  const at = landmarks.patrol.living;
+  assert.equal(pickedUse('saxofon', undefined, at, 0, {}), 'play');
+  assert.equal(pickedUse('saxofon', { kind: 'pick' }, at, 0, {}), undefined, 'what lies there goes first');
+  assert.equal(pickedUse('saxofon', undefined, at, 0, { stairs: { floor: TOP } } as never), undefined);
+  assert.equal(controls.use, 'USE');
+});
+
+test('Sebi near it dances as long as the tune, two different dances, and then no more; it stays in the bag', () => {
+  const t = start();
+  for (const take of [1, 2] as const) {
+    t.use();
+    const now = t.snap(), him = { x: now.sebi!.x, z: now.sebi!.z };
+    assert.equal(now.items!.tune!.take, take);
+    assert.equal(now.sebi!.dance!.take, take);
+    assert.equal(now.players.find((p) => p.character === 'alex')!.act!.do, 'sax');
+    t.run(ITEMS.saxTicks - 3);
+    assert.ok(t.snap().sebi!.dance, 'still');
+    assert.deepEqual({ x: t.snap().sebi!.x, z: t.snap().sebi!.z }, him, 'on the spot');
+    t.run(5);
+    assert.equal(t.snap().sebi!.dance, undefined);
+    assert.equal(t.snap().items!.tune, undefined);
+    t.inside.sebi.cycle = 'calm';
+    Object.assign(t.inside.sebi, { state: 'Routine' });
+    t.far({ x: t.alex.pose.x + .8, z: t.alex.pose.z });
+  }
+  t.use();
+  assert.equal(t.snap().items!.tune!.take, 0);
+  assert.equal(t.snap().sebi!.dance, undefined);
+  assert.equal(t.snap().players.find((p) => p.character === 'alex')!.act!.do, 'saxFail');
+  t.run(ITEMS.squawkTicks + 1);
+  assert.equal(t.snap().items!.tune, undefined);
+  assert.deepEqual(t.alex.items, ['saxofon']);
+});
+
+test('too far off he only hears it, and it does not count', () => {
+  const t = start();
+  t.far({ x: t.alex.pose.x + ITEMS.saxReach + 1, z: t.alex.pose.z });
+  for (let i = 0; i < 3; i++) {
+    t.use();
+    assert.equal(t.snap().sebi!.dance, undefined);
+    assert.equal(t.snap().items!.tune!.take, 1);
+    t.inside.items.tune = undefined;
+  }
+});
+
+test('a step breaks it off: he stops too; at once it does not count, later it does', () => {
+  for (const [wait, next] of [[3, 1], [30, 2]] as const) {
+    const t = start();
+    t.use();
+    t.run(wait);
+    t.room.input('one', { x: 1, z: 0, yaw: 0, seq: 1 } as never);
+    t.run(2);
+    assert.equal(t.snap().items!.tune, undefined);
+    assert.equal(t.snap().sebi!.dance, undefined);
+    assert.equal(t.alex.act, undefined);
+    assert.equal(t.inside.sebi.stunned, 0);
+    t.room.input('one', { x: 0, z: 0, yaw: 0, seq: 2 } as never);
+    t.run(2);
+    t.inside.sebi.cycle = 'calm';
+    t.far({ x: t.alex.pose.x + .8, z: t.alex.pose.z });
+    t.use();
+    assert.equal(t.snap().items!.tune!.take, next);
+  }
+});
+
+test('it saves nobody: not in a hunt, not on his way to somebody, not with a check, a scene or the red room', () => {
+  for (const state of ['EjectPlayer', 'Lecture', 'Stare', 'Carry', 'Relocate', 'Ceiling', 'Stairs', 'Visitor', 'LockUp', 'Flee', 'Check', 'RedCheck', 'Leave', 'Tea']) {
+    const t = start();
+    t.inside.sebi.state = state;
+    if (state === 'EjectPlayer') t.inside.sebi.target = 'rada';
+    t.use();
+    assert.equal(t.snap().sebi!.dance, undefined, state);
+    assert.equal(t.inside.sebi.stunned, 0, state);
+  }
+  for (const cycle of ['signs', 'hunt', 'release']) {
+    const t = start();
+    t.inside.sebi.cycle = cycle;
+    t.use();
+    assert.equal(t.snap().sebi!.dance, undefined, cycle);
+  }
+  const t = start();
+  Object.assign(t.alex.pose, toRed(landmarks.patrol.andrei));
+  t.use();
+  assert.equal(t.snap().items!.tune, undefined);
+});
+
+test('the player stands with it for the whole tune, and his dance is drawn from the spot he stood on, out softly when it breaks', () => {
+  const t = start();
+  t.use();
+  const state = t.snap(), alex = state.players.find((p) => p.character === 'alex')!;
+  assert.deepEqual([doing(alex, state).act!.clip, ACTS.sax.seconds], ['PlaySax', 5.2]);
+  const clip = [{ bone: 'Hips', what: 'quaternion', at: () => [0, 0, 0, 1] }] as never, update = createCatching((_, name) => name === 'DanceCalus' ? clip : undefined);
+  const at = () => undefined;
+  update(state, 0, at);
+  const full = update({ ...state, tick: state.tick + 20 }, 1000, at)!;
+  assert.equal(full.sebi.weight, 1);
+  const gone = { ...state, tick: state.tick + 21, sebi: { ...state.sebi!, dance: undefined } };
+  assert.ok(update(gone, 1050, at)!.sebi.weight > .9);
+  const half = update(gone, 1275, at)!.sebi.weight;
+  assert.ok(half > .3 && half < .7, String(half));
+  assert.equal(update(gone, 1600, at), undefined);
+});
+
+test('heard once per tune, breaks off with it, rings out by itself, and nobody hears one that is long under way', () => {
+  const played: string[] = [];
+  let stopped = 0;
+  const sound = createSaxSound(undefined, ((name: string) => { played.push(name); return () => { stopped++; }; }) as never), t = start();
+  t.use();
+  const state = t.snap(), tune = state.items!.tune!;
+  const on = (tick: number, still = true) => sound.update({ ...state, tick, items: { ...state.items!, tune: still ? tune : undefined } } as Snapshot);
+  on(state.tick); on(state.tick + 1);
+  assert.deepEqual(played, ['saxTune1']);
+  on(state.tick + HZ, false);
+  assert.equal(stopped, 1, 'broken off');
+  on(state.tick); on(tune.until, false);
+  assert.equal(stopped, 1, 'over by itself');
+  on(state.tick + 40);
+  assert.equal(played.length, 2);
+});
+
+test('nobody gets more than two dances out of it: only the first that breaks off at once is given back', () => {
+  const t = start();
+  let dances = 0;
+  for (let i = 0; i < 12; i++) {
+    t.inside.sebi.cycle = 'calm';
+    t.far({ x: t.alex.pose.x + .8, z: t.alex.pose.z });
+    t.use();
+    if (t.snap().sebi!.dance) dances++;
+    t.run(3);
+    t.room.input('one', { x: 1, z: 0, yaw: 0, seq: i * 2 + 1 } as never);
+    t.run(2);
+    t.room.input('one', { x: 0, z: 0, yaw: 0, seq: i * 2 + 2 } as never);
+    t.run(2);
+  }
+  assert.equal(dances, ITEMS.saxPlays + 1);
+});
+
+test('16 °C, a vote and a hand on something else end it at once; not on the stairs', () => {
+  const inner = (t: ReturnType<typeof start>) => t.room as unknown as { flip(): void; enter(floor: number): void };
+  const over = (t: ReturnType<typeof start>, why: string) => {
+    assert.equal(t.snap().sebi?.dance, undefined, why);
+    assert.equal(t.inside.items.tune, undefined, why);
+    assert.equal(t.alex.act, undefined, why);
+  };
+  let t = start();
+  t.use(); t.run(20);
+  inner(t).flip();
+  over(t, 'flip');
+  assert.equal(t.inside.sebi.state, 'Stare');
+  assert.equal(t.inside.sebi.stunned, 0);
+  t = start();
+  t.use(); t.run(20);
+  t.room.interact('one', 'door');
+  over(t, 'door');
+  t = start();
+  t.use(); t.run(20);
+  (t.alex as { valve?: unknown }).valve = { on: 'living', ticks: 1 };
+  (t.room as unknown as { saxTick(now: number): void }).saxTick(t.inside.round.elapsed);
+  over(t, 'valve');
+  t = start();
+  t.use(); t.run(20);
+  const him = t.inside.sebi as unknown as { call(p: unknown, all: boolean): boolean };
+  him.call(t.snap().players.find((p) => p.character === 'rada'), false);
+  assert.equal(t.snap().sebi!.dance, undefined, 'vote');
+  t = start();
+  const landing = stairPoints.middle;
+  Object.assign(t.alex.pose, landing);
+  t.far(landing);
+  t.use();
+  assert.equal(t.snap().sebi!.dance, undefined, 'stairs');
+});

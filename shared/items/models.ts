@@ -7,6 +7,11 @@ import { foldedClothes, loadClothes } from '../clothes/models.ts';
 import { FINDS, ITEM_KINDS, type ItemKind } from '../level/items.ts';
 
 const url = new URL('./items.glb', import.meta.url).href;
+/** M-126: a file of its own (tools/sax/light.mjs), upright, its real size; one without it leaves the emoji. */
+const saxUrl = new URL('./saxophone.glb', import.meta.url).href;
+let horn: THREE.Object3D | undefined;
+/** As it is played: the bell's bow at y = 0, the mouthpiece up. Its shapes and materials are shared. */
+export const saxophone = () => horn?.clone(true);
 let models: Map<string, THREE.Object3D> | undefined;
 let loading: Promise<Map<string, THREE.Object3D> | undefined> | undefined;
 /** M-059: `haine` is the folded stack of shared/clothes; settled once that is in, or known to have failed. */
@@ -19,9 +24,10 @@ let icons: Promise<Map<ItemKind, string>> | undefined;
 export function loadItems(profile: 'tv' | 'phone' = 'phone') {
   // Node (tests, sims) has no page to draw on.
   if (typeof document === 'undefined') return Promise.resolve(undefined);
-  loading ??= new GLTFLoader().loadAsync(url).then((gltf) => {
+  const loader = new GLTFLoader();
+  loading ??= Promise.all([loader.loadAsync(url), loader.loadAsync(saxUrl).catch((error: unknown) => { console.warn('saxophone: keeping the emoji', error); return undefined; })]).then(([gltf, sax]) => {
     const found = new Map<string, THREE.Object3D>();
-    for (const node of gltf.scene.children) {
+    for (const node of [...gltf.scene.children, ...sax?.scene.children ?? []]) {
       node.traverse((o) => {
         const mesh = o as THREE.Mesh;
         if (!mesh.isMesh) return;
@@ -30,6 +36,15 @@ export function loadItems(profile: 'tv' | 'phone' = 'phone') {
         mesh.frustumCulled = true;
       });
       found.set(node.name, node);
+    }
+    horn = found.get('saxofon');
+    if (horn) {
+      // In the flat it lies on its side.
+      const lies = new THREE.Group(), side = horn.clone(true);
+      side.rotation.x = -Math.PI / 2;
+      lies.add(side);
+      side.position.y = -new THREE.Box3().setFromObject(side).min.y;
+      found.set('saxofon', lies);
     }
     // The old flat stack only shows if the new one cannot load; until that is known, the emoji.
     const old = found.get('haine');
