@@ -3,6 +3,15 @@
 - Step 7: the hall nook lamp (sconce 2) goes 70 → 30 W with its bulb a little further from the wall: its hotspot set the hall's lightmap scale and clipped the nook to white (A7, the only high artifact left after the second hunt); the hall is re-baked alone (`bake.py -- --rooms hall`). The zero-artifact target is not met: 24 left (0 high, 10 medium, 14 low), listed in the report; corner hairlines survived two bake attempts, so they are left for a next card (corner trim or one island per corner) rather than a third try here.
 
 
+## M-113 (2026-12-25): darker for players from 16 °C on, so that the torch matters
+- Xer picked B, the middle of three steps. The numbers are `EYES_NIGHT` in shared/level/look.ts, one for each light that is there without the torch.
+- Only players' pages: the TV keeps what Xer picked in M-078, and a ghost, who has no torch, sees as before.
+- A room whose lamps are on (the fuse) keeps its light.
+- The reflections are taken without it (`setTaking`), or the TV and the ghosts would get darker metal and doors too.
+- `metal`: taps, sinks and frames on phones have no bake and shone grey in the dark; laptops had them dark already.
+- `people` stays at .7: the torch hardly lights Sebi, so with less he went darker inside the beam too.
+- The torch lights Sebi too (`TORCH_ON_HIM`), on phones and laptops: Xer's yes, 02:41.
+
 ## M-102 (2026-12-25): they climb the stairs themselves
 - Xer: leaving the flat put them on floor 1 without their noticing; "let me climb the stairs". So nobody is moved any more: USE on the stairs is gone, the free flight is walked, for all floors and the way down from 23.
 - All floors keep one set of coordinates. The flat becomes the next one when the first of them crosses the middle of the half-landing: both floors look the same from there, and its door is shut.

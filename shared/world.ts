@@ -15,7 +15,7 @@ import { CATCH_SLAP, LURE, SLAP } from './constants.ts';
 import { pieceRoom, RADIUS, spotRoom } from './level/motion.ts';
 import type { Snapshot } from './protocol.ts';
 import { CAMERA, feeds, feedView } from './level/cameras.ts';
-import { AMBIENT, dayFog, fill, NIGHT_STUDIO, FOG, HAZE, WET, flicker, flickerLevel, setCameras, setCleanFloor, setLook, setOldLook, setTheme, STEADY_DIM, TONE, SOAKED_NOW, steadiness, watched } from './level/look.ts';
+import { AMBIENT, dayFog, eyesNight, fill, setWatching, NIGHT_STUDIO, FOG, HAZE, WET, flicker, flickerLevel, setCameras, setCleanFloor, setLook, setOldLook, setTheme, STEADY_DIM, TONE, SOAKED_NOW, steadiness, watched } from './level/look.ts';
 import { PERSON, STUDIO_ON } from './characters/person.ts';
 import type { Double } from './sebi/double.ts';
 import { createKeyLight } from './level/keylight.ts';
@@ -178,6 +178,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   sun.position.set(3, 5, 2);
   const sky = new THREE.HemisphereLight('#fff6e3', '#debfbe', AMBIENT.sky);
   setCameras(security);
+  // Whoever ended the last round as a ghost is alive again.
+  setWatching(false);
   setLook(false, []);
   /** The fill light for what is not baked, for this act (look.ts). A TV's flat brings its own environment instead. */
   let studio = false;
@@ -185,7 +187,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     const { sun: a, sky: b, environment } = fill();
     // A laptop player (M-062): the studio by day, as on the TV; the phones' sun and sky at night, not both at once.
     const day = detailed && !security && !!scene.environment && !horror;
-    if (!studio) { sun.intensity = day ? 0 : a; sky.intensity = day ? 0 : b; }
+    if (!studio) { const left = eyesNight('people'); sun.intensity = day ? 0 : a * left; sky.intensity = day ? 0 : b * left; }
     // TV: the power is out, so what the bake does not cover (door leaves, frames) goes as dark as the rooms;
     // the people keep a faint glow of their own colour so the night cameras still show them.
     if (detailed) scene.environmentIntensity = horror ? security ? AMBIENT.horrorEnvironment : NIGHT_STUDIO : environment;
@@ -271,14 +273,14 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   let ray = { beam: 1, glow: 0 };
   function beam() {
     const on = horror && !security && !spectator;
-    TORCH.value = on ? torchGain * failing * ray.beam * dimmed * dimmer : 0;
+    TORCH.value = on ? eyesNight('torch') * torchGain * failing * ray.beam * dimmed * dimmer : 0;
     AFTERGLOW.value = on ? ray.glow * GLOW : 0;
   }
   function setHorror(on: boolean) {
     horror = on;
-    beam();
     // Every baked surface's lightmap curve and the tone mapping (look.ts): uniforms only.
     setLook(on);
+    beam();
     refill();
     // The next update walks the flat's materials again: a door leaf's own light depends on the look.
     darkKey = undefined;
@@ -290,6 +292,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   let spectator = false;
   function setSpectator(on: boolean) {
     spectator = on;
+    if (!security) setWatching(on);
     setHorror(horror);
   }
   let model: ApartmentModel | undefined;

@@ -6,7 +6,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { eyesKit } from './level/eyes.ts';
 import { HZ, STAIRS } from './constants.ts';
 import { frontDoor, FRONT_OPEN, LANDING, onStairs, roomAt, stairPoints, STEP, WALL_HEIGHT, WELL, type RoomId } from './level/apartment.ts';
-import { flickerLevel, setCleanFloor, setTheme, SOAKED_NOW, STEADY_DIM, WET } from './level/look.ts';
+import { eyesNight, flickerLevel, setCleanFloor, setTheme, SOAKED_NOW, STEADY_DIM, WET } from './level/look.ts';
 import { dimOwnLight, DOOR_LEVEL, ownLightKey, torchPatch, type ApartmentModel } from './level/model.ts';
 import { ANOMALIES, floorOf, HOME, SOFA, TOP, type Floor } from './level/stairs.ts';
 import { NIGHT_TV, solid } from './lowpoly.ts';
@@ -462,9 +462,10 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
     const scripted = t === undefined ? undefined : liftLight(t, !!state.calm);
     const level = !s ? state.visit?.phase === 'slam' ? flickerLevel(now, state.calm && STEADY_DIM.floor) : 1 : scripted ?? timerLight(state.tick, Math.max(s.since, walk?.since ?? 0, from === undefined ? 0 : from + LIFT.light * HZ));
     lamp = level;
-    LAMP.value = level;
+    // M-113: for a player the lamp is weaker than it was painted.
+    LAMP.value = phone ? level * eyesNight('stairs') : level;
     // Outside, the lamp; inside, the dark hall's level, as every other door (model.ts lightDoors); by day its own colour.
-    FRONT.value = s && !(eye && !onStairs(eye)) ? level : (SOAKED_NOW.value && state.dark.includes('hall') ? DOOR_LEVEL.night : 1) / HALL_PHONE;
+    FRONT.value = s && !(eye && !onStairs(eye)) ? LAMP.value : (SOAKED_NOW.value && state.dark.includes('hall') ? DOOR_LEVEL.night * eyesNight('doors') : 1) / HALL_PHONE;
     for (const { mesh, day, night } of worn) mesh.material = s || SOAKED_NOW.value ? night : day;
     for (const { material, base, by } of lit) material.color.copy(base).multiplyScalar(by.value);
     bulb.color.set('#fff0c0').multiplyScalar(level);
