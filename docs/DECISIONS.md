@@ -11,9 +11,9 @@
 - **No head torch** (Xer, 25 Dec: everybody has a torch in the hand anyway; the others' beams should be seen). Before, nobody's beam was drawn on anybody else's screen. Now from 16 °C on each has a torch in the right hand (shared/players/handlamp.ts), and on a player's page up to three of the others' beams light the flat (`BEAM` in shared/level/look.ts): to the wall or the shut door ahead, inside their room but for a narrow part through an open door (`beamOf`, shared/torchlight.ts). The beams do not light people. The cameras keep one light a room (M-033), and show the torches. Pitch is not in the snapshot, so the beams are level. The cone in the air ends at the same wall or shut door. It points where they look, also from a seat; with the thermostat or the hammer in the hands it comes from the chest; in Proprietara's grip it goes out like one's own (M-106).
 - **No text says what an item is for.** `itemHints` and server/hints.ts are gone; the world shows it: steam and a hotter glow, stars and glitter round his head, the magazine and the mug in his hands, sparks at the fuse box, a cloud from the spray, and a sound for each. A press that is of no use here gives a voice line of the character, nothing on the screen.
 - A door or a drawer goes before the item in the hand only within 10° of the middle of the picture (`STRAIGHT`). A thing to pick up, a hiding place and the like still go first.
-- Marică's PC shows three pictures: item, place, effect (wrench, oil, fuse). They are pictures the player asks for, so they stayed; a question for Xer.
+- Marică's PC shows three pictures: item, place, effect (wrench, oil, fuse). They are pictures the player asks for, so they stayed; M-125 gives the PC a new use.
 - Floors 1 and 3 have no item of their own in the hiding place any more (slippers, boiler key). Opening them is still the puzzle.
-- Bots, 24 rounds against main bb5d73c: two players win all as before, at 17.0 min (16.4); four win all, at about 18.0 min (19.4), one star less often. The bots use only the wrench and the oil.
+- Bots, 24 rounds, against main bb5d73c: four players with the 20 win 23, at 18.4 min (24, 19.3); two with the 10 win 23, at 16.2 min (24, 16.4). The bots use only the wrench and the oil.
 - M-100's "Stă cineva în ușă." at the fridge is a voice line now, as every press of no use.
 
 ## M-118 (2026-12-25): the story pieces
