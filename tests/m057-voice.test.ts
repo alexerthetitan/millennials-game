@@ -66,11 +66,11 @@ test('in the horror act nothing is said over the end of a possessed line, unless
 test('news waits for his sentence: 8 s in the horror act, 5 s before it', () => {
   assert.equal(TALK.queueTicks, 5 * HZ);
   assert.equal(TALK.horrorQueueTicks, 8 * HZ);
-  // L06 lasts 8.0 s possessed, 5.8 s normal. News that comes 2 s into it is said right after it.
-  for (const [act, seconds] of [[2, 5.79], [3, 8.04]]) {
+  // L06 lasts 8.0 s possessed, L05 5.7 s normal (L06 breaks off in act 2, M-118). News that comes 2 s into it is said right after it.
+  for (const [act, line, seconds] of [[2, 'L05', 5.67], [3, 'L06', 8.04]] as const) {
     const { inner, said } = possessed();
     inner.act = act;
-    inner.say('L06', 0, 0, 'urgent');
+    inner.say(line, 0, 0, 'urgent');
     inner.sayFrom(new Pool(['P1'], () => 0), 2 * HZ, 'news');
     for (let now = 2 * HZ + 1; now < 12 * HZ; now++) inner.sayQueued(now);
     assert.deepEqual([said()!.id, said()!.tick], ['P1', ticks(seconds)], 'act ' + act);

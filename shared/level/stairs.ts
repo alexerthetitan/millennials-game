@@ -6,12 +6,12 @@ import type { AditaView } from '../protocol.ts';
 import type { LiftView } from '../adita/story.ts';
 import { FRONT_OPEN, LANE, onStairs, WELL, type Point, type RoomId } from './apartment.ts';
 
-/** `finds`: M-054, what lies in the floor's other cupboards. `own`: what lies in this floor's hiding place (M-051, hideouts.ts), if anything. */
-export interface Floor { id: 'unicorn' | 'bunica' | 'gore'; own?: { kind: ItemKind; place: string }; finds: readonly ItemKind[] }
+/** `finds`: M-054, what lies in the floor's other cupboards. */
+export interface Floor { id: 'unicorn' | 'bunica' | 'gore'; finds: readonly ItemKind[] }
 /** Floors 1–3. */
 export const FLOORS: readonly Floor[] = [
   { id: 'unicorn', finds: ['sclipici'] },
-  { id: 'bunica', own: { kind: 'bunica', place: 'livingTvUnit' }, finds: ['facalet'] },
+  { id: 'bunica', finds: ['facalet'] },
   { id: 'gore', finds: ['spray', 'lant'] },
 ];
 /** M-049, floor 2: Bunica's armchair in the living room, her old TV on its stand, the place she slams the door from. She

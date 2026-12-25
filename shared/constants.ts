@@ -62,6 +62,8 @@ export const ACTS = {
   stareTicks: 4 * HZ,
 } as const;
 export type Act = 1 | 2 | 3;
+/** M-118: the first knock from behind the door that turns red later: once a round, from this many degrees on. */
+export const FIRST_KNOCK = 7;
 
 export const SEBI = {
   /** `doorAhead`: how far before a door that swings towards him he opens it, metres of his way. */
@@ -158,6 +160,10 @@ export const TALK = { gapTicks: 20 * HZ, horrorGapTicks: 40 * HZ, repeatTicks: 2
   /** M-029: the fake voice waits this long after any line of his; in the horror act a pool picks a line of at most
    *  `horrorShort` seconds (of its normal take) when it has one (the talk budget itself is halved since M-026: horrorGapTicks). */
   fakeGapTicks: 15 * HZ, horrorShort: 3 } as const;
+
+/** M-118: Sebi in act 2 (server/dread.ts): his walk to an open radiator, times his own; how long he looks at the red door, how long it
+ *  is before the next look in passing, and how near he then is (m). */
+export const DREAD = { hz: HZ, hurry: 1.5, lookTicks: Math.round(1.6 * HZ), brokenTicks: Math.round(2.4 * HZ), restTicks: 25 * HZ, near: 5 } as const;
 
 /** M-085, the players' own voices (server/chatter.ts): the gaps from the end of one line to the next (`ownGap`: of the same player,
  *  `anyGap`: of anybody), how often one line is said in a round, and how long each moment rests after a line of its own. */

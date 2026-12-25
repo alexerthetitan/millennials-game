@@ -9,7 +9,7 @@ import type { Items } from '../server/items.ts';
 import type { ThermalRound } from '../server/thermal.ts';
 import { ACTS, HZ, SNATCH, STAIRS } from '../shared/constants.ts';
 import { FRONT_OPEN, landmarks, onStairs, RED, roomAt, stairPoints, type Point } from '../shared/level/apartment.ts';
-import { containerById, allTargets, isTop } from '../shared/level/items.ts';
+import { allTargets } from '../shared/level/items.ts';
 import { ANOMALIES, FLOORS, HOME, TOP } from '../shared/level/stairs.ts';
 import { blocked, move } from '../shared/level/motion.ts';
 import { insetFor } from '../host/inset.ts';
@@ -140,8 +140,6 @@ test('step 4: the way up opens only with every living player on the landing and 
 });
 
 test('step 3: every floor is a fresh flat with its small things in cupboards; only Bunica\'s hides one of its own', () => {
-  for (const floor of FLOORS) if (floor.own) assert.ok(containerById(floor.own.place) || isTop(floor.own.place), floor.own.place);
-  assert.deepEqual(FLOORS.map((f) => f.own?.kind), [undefined, 'bunica', undefined]);
   const t = setup(['alex']);
   climbTo(t, 1);
   const { things } = t.inside.items;
@@ -237,21 +235,6 @@ test('home again: the flat is as it was left, the thermostat hangs, the door shu
   assert.ok(!onStairs(state.sebi!));
 });
 
-test('the grandmother\'s remote works at home only', () => {
-  const t = setup();
-  climbTo(t, 1);
-  t.session('alex').items = ['bunica'];
-  const use = () => t.room.use('p0', { kind: 'item', yaw: 0, id: 'bunica', slot: 0 });
-  use();
-  assert.equal(t.session('alex').items!.length, 1);
-  t.inside.climb = undefined;
-  t.inside.closed = [];
-  t.place('alex', landmarks.patrol.gaming);
-  use();
-  assert.ok(t.room.snapshot().items!.oldTv);
-  assert.equal(t.session('alex').items!.length, 0);
-});
-
 test('a rematch starts without a stairwell', () => {
   const t = setup();
   climbTo(t, 2);
@@ -263,14 +246,13 @@ test('a rematch starts without a stairwell', () => {
   assert.deepEqual([state.stairs, state.extra, state.closed.length], [undefined, undefined, 0]);
 });
 
-test('review: a bag dropped on a floor waits at home, only the floor\'s own item falls there', () => {
+test('review: a bag dropped on a floor waits at home, none of it there', () => {
   const t = setup();
   climbTo(t, 2);
-  const own = 'bunica';
-  t.session('rada').items = ['zara', own, 'cheie'];
+  t.session('rada').items = ['zara', 'ulei', 'cheie'];
   t.room.disconnect('p1');
   const loose = t.inside.items.things.filter((x) => !x.in).map((x) => x.kind);
-  assert.ok(loose.includes(own) && !loose.includes('zara'), loose.join());
+  assert.deepEqual(loose, []);
   climbOn(t, HOME);
   const home = t.inside.items.things.filter((x) => ['zara', 'cheie'].includes(x.kind) && !x.in && x.y < .1 && !onStairs(x));
   assert.ok(home.length >= 2, 'both are in the flat');
@@ -281,7 +263,6 @@ test('review: at home the shut door leaves nothing on the landing, and Sebi does
   const t = setup();
   climbTo(t, HOME);
   t.inside.items.put('zara', { x: 9, z: 12 }, 0, false);
-  t.inside.items.oldTv = { x: 9, z: 12, since: 0 };
   const sebi = t.inside.sebi as unknown as { state: string; pose: Point & { yaw: number }; path: Point[] };
   Object.assign(sebi, { state: 'Distracted', pose: { ...landmarks.patrol.kitchen, yaw: 0 }, path: route(landmarks.patrol.kitchen, { x: 9, z: 12 }) });
   assert.ok(onStairs(sebi.path.at(-1)!));
@@ -290,7 +271,7 @@ test('review: at home the shut door leaves nothing on the landing, and Sebi does
   t.session('alex').carrying = undefined;
   t.room.tick();
   assert.equal(t.inside.climb, undefined);
-  assert.ok(![...t.inside.items.things, t.inside.items.oldTv!].some((x) => onStairs(x)));
+  assert.ok(!t.inside.items.things.some((x) => onStairs(x)));
   for (let i = 0; i < 30 * HZ; i++) { t.room.tick(); assert.ok(!onStairs(t.room.snapshot().sebi!), 'tick ' + i); }
 });
 

@@ -71,13 +71,12 @@ const middle = (room: RoomId) => landmarks.patrol[room];
 const places = (kind: ItemKind) => [FLOORS.findIndex((f) => f.finds.includes(kind)) + 1, undefined];
 const line = (t: Game) => t.snap().sebi?.say?.id;
 
-test('each floor has its finds in cupboards, and none lies in the flat at the start', () => {
+test('each floor has its finds in cupboards', () => {
   assert.deepEqual(FLOORS.flatMap((f) => [...f.finds]).sort(), [...FINDS].sort());
-  assert.ok(!start().inside.items.things.some((x) => (FINDS as readonly string[]).includes(x.kind)));
   for (const floor of [1, 2, 3]) {
-    const { things } = start(floor).inside.items, { own, finds } = FLOORS[floor - 1];
-    assert.deepEqual(things.map((x) => x.kind).sort(), [...(own ? [own.kind] : []), ...finds].sort());
-    assert.ok(things.every((x) => x.kind === own?.kind || x.in), 'in a cupboard');
+    const { things } = start(floor).inside.items, { finds } = FLOORS[floor - 1];
+    assert.deepEqual(things.map((x) => x.kind).sort(), [...finds].sort());
+    assert.ok(things.every((x) => x.in), 'in a cupboard');
   }
 });
 

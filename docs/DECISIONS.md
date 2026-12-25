@@ -4,8 +4,8 @@
 
 
 ## M-110 (2026-12-25): ten items, each with one job
-- Builds are gone: no recipes, no parts, no places that count to three. The clip `hammer`, shared/players/hammering.ts and `hammerBlow` stay for M-115 and M-117. Bunica's remote goes with M-118.
-- The flat has the same six things for every number of players. Three players: a second magazine, tea and oil (9 pieces). Four (Xer, 25 Dec: "only 7 items? there are four of us"): three magazines, teas and oils, two of his clothes and fuses (14). `countsFor` in shared/level/items.ts. One wrench always: it heats twice for the whole round. A second fuse waits until the first is out.
+- Builds are gone: no recipes, no parts, no places that count to three. The clip `hammer`, shared/players/hammering.ts and `hammerBlow` stay for M-115 and M-117. 
+- How many lie in the flat (Xer, 25 Dec: five slots each, so at least 20; then "I would stay at 20, in random places"): five for each player, 20, 15 and 10 for four, three and two, and 6 for one. From two players on the finds of the floors (glitter, spray, pin, chain) are among them; they already worked at home. One wrench always: it heats twice for the whole round. Each piece lies in any furniture that opens, on the coffee table or on the sofa, at most two in one place. `itemsFor` and `scatter` in shared/level/items.ts. A second fuse waits until the first is out.
 - **Wrench:** a tap of USE on any radiator of our flat. It opens at once, hisses and gives `ITEMS.wrench` (2) times the heat whenever it is open, for the rest of the round; Sebi can shut it. One a round.
 - **Oil:** poured on the floor ahead, at home and on floors 1 to 3. He slips once and the pool is gone. In a chase too (M-108).
 - **No head torch** (Xer, 25 Dec: everybody has a torch in the hand anyway; the others' beams should be seen). Before, nobody's beam was drawn on anybody else's screen. Now from 16 °C on each has a torch in the right hand (shared/players/handlamp.ts), and on a player's page up to three of the others' beams light the flat (`BEAM` in shared/level/look.ts): to the wall or the shut door ahead, inside their room but for a narrow part through an open door (`beamOf`, shared/torchlight.ts). The beams do not light people. The cameras keep one light a room (M-033), and show the torches. Pitch is not in the snapshot, so the beams are level. The cone in the air ends at the same wall or shut door. It points where they look, also from a seat; with the thermostat or the hammer in the hands it comes from the chest; in Proprietara's grip it goes out like one's own (M-106).
@@ -15,6 +15,18 @@
 - Floors 1 and 3 have no item of their own in the hiding place any more (slippers, boiler key). Opening them is still the puzzle.
 - Bots, 24 rounds against main bb5d73c: two players win all as before, at 17.0 min (16.4); four win all, at about 18.0 min (19.4), one star less often. The bots use only the wrench and the oil.
 - M-100's "Stă cineva în ușă." at the fridge is a voice line now, as every press of no use.
+
+## M-118 (2026-12-25): the story pieces
+- The first knock comes at 7 °C (`FIRST_KNOCK`), once a round: early enough to be forgotten, before unease at 10. Three slow blows, dull, from Andrei's door, only while nobody (nor Sebi) is in that room, in a quiet moment. It is part of the story, so it also comes with "no scares" on.
+- The child's drawing hangs in the hall of floor 1 at a child's height, by the front door. The tall man is a layer of his own (`pieces.man`), so that M-109's lamp can be the only thing that shows him.
+- The contracts lie in the TV unit that floor 2 has them open anyway (`SEARCHED`): 1984, 1997 and 2011 with drawn faces scratched out, 2026 with this round's players (`Snapshot.participants`, now sent during the climb too), not scratched.
+- The thermostat of floor 3 is across from the padlock, where the bloody hands already reached. Its hammer marks are pale plaster: dark holes with cracks looked like spiders beside the real roaches.
+- No text about any of it, and nothing can be done with it.
+- Sebi in act 2 (server/dread.ts): 1.5 times his walk to an open radiator (closing it takes as long as before), a look at the red door after it and in passing (at most every 25 s), and six recorded jokes that stop in a pause of the recording (`BROKEN`), followed by a look. No new voice lines. Only when he is free to look: in a hunt, or at the front door with Proprietara, the same lines stay whole.
+- Proprietara's remote (item `bunica`, the pager in the bag) is out, on Xer's word (2026-12-25): her cabinet on floor 2 holds only the contracts, and her old TV can no longer be switched on at home as a lure. The floor opens as before, by the search.
+- With M-100 each stack of the TV unit is a drawer of its own: the four contracts (.17 x .241 m) lie in the searched one, overlapping, the players' own on top.
+- The man in the child's drawing shows only while floor 1's lamp (M-109) is red and the bathroom is still shut.
+- A joke he breaks off by the window takes the place of his look into a hiding spot at that stop.
 
 ## M-113 (2026-12-25): darker for players from 16 °C on, so that the torch matters
 - Xer picked B, the middle of three steps. The numbers are `EYES_NIGHT` in shared/level/look.ts, one for each light that is there without the torch.

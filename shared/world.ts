@@ -7,7 +7,7 @@ import { AFTERGLOW, TORCH, type ApartmentModel, type ThreeRenderer } from './lev
 import { DOOR_ROOMS, furniture, inRed, onStairs, RED, roomAt, rooms, stairHeight, taps, WALL_HEIGHT, walls, WELL, type RoomId } from './level/apartment.ts';
 import { createRedRoom } from './redroom.ts';
 import { createStairwell } from './stairwell.ts';
-import { heightOn, TOP } from './level/stairs.ts';
+import { heightOn, SEARCHED, TOP } from './level/stairs.ts';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { eyesKit, MIRROR } from './level/eyes.ts';
 import { CATCH_SLAP, LURE, SLAP } from './constants.ts';
@@ -509,6 +509,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     tvs.update(state, horror);
     pc.update(state);
     const alive = me && !security && !spectator ? eyePose ?? state.players.find((p) => p.character === me) : undefined;
+    stairs?.pieces.ride(props.drawer(SEARCHED));
     stairs?.update(state, roundNow(), alive);
     drunkUpdate(state, alive ? me : undefined);
     if (red) {

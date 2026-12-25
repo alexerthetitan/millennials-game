@@ -1,7 +1,7 @@
 // M-027: the state of the flat's furniture and items for one round. The Room applies what they do (lures, noises, Sebi); this
 // keeps what is where.
 import { ITEMS, SEBI_TV } from '../shared/constants.ts';
-import { CARTON, containerById, containers, isTop, onTop, pagePlaces, pageSlot, slotIn, SPAWNS, type ItemKind } from '../shared/level/items.ts';
+import { CARTON, containerById, containers, isTop, onTop, pagePlaces, pageSlot, slotIn, type ItemKind } from '../shared/level/items.ts';
 import type { ItemsView, PageThing, SebiTvView, Thing } from '../shared/protocol.ts';
 import type { RoomId } from '../shared/level/apartment.ts';
 
@@ -38,24 +38,19 @@ export class Items {
   hot?: { room: RoomId; tick: number };
   dazed?: { by: 'fuse' | 'glitter' | 'oil'; tick: number; until: number };
 
-  /** M-032: a TV the grandmother's remote switched on somewhere (a lure). */
-  oldTv?: { x: number; z: number; since: number };
 
   /** M-044: the notebook pages still lying in the furniture. */
   pages: PageThing[] = [];
 
-  /** `spawns`: what is in this flat and where it may be; `counts`: how many of what there is more than one of, each in a place of its own. */
-  constructor(random: () => number = Math.random, spawns: Partial<Record<ItemKind, readonly string[]>> = SPAWNS, counts: Partial<Record<ItemKind, number>> = {}) {
+  /** `lying`: what is in this flat and where (level/items.ts `scatter`; on a floor, its finds). */
+  constructor(lying: readonly (readonly [ItemKind, string])[] = []) {
     const lay = (kind: ItemKind, place: string) => {
       if (isTop(place)) {
         const at = onTop(place, this.things.filter((t) => t.place === place).length);
         if (at) this.things.push({ id: this.next++, kind, place, ...at });
       } else if (containerById(place)) this.things.push({ id: this.next++, kind, in: place, x: 0, z: 0, y: 0 });
     };
-    for (const [kind, places] of Object.entries(spawns) as [ItemKind, readonly string[]][]) {
-      const n = Math.floor(random() * places.length) % places.length;
-      for (let i = 0; i < Math.min(counts[kind] ?? 1, places.length); i++) lay(kind, places[(n + i) % places.length]);
-    }
+    for (const [kind, place] of lying) lay(kind, place);
     this.arrange();
   }
 
@@ -145,7 +140,6 @@ export class Items {
         ...(thrownAt !== undefined ? { thrown: true } : {}), x, z, y })),
       ...(this.pages.length ? { pages: this.pages.map((page) => ({ ...page })) } : {}),
       tv: { living: this.tvSince !== undefined, ...(this.sebiTv ? { sebi: { ...this.sebiTv } } : {}) },
-      ...(this.oldTv ? { oldTv: { x: this.oldTv.x, z: this.oldTv.z } } : {}),
       ...(this.untaped ? { untaped: true as const } : {}),
       ...(this.slam ? { slam: this.slam } : {}),
       ...(this.drop ? { drop: this.drop } : {}),

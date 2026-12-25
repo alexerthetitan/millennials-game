@@ -8,19 +8,17 @@ import { centreOf, currentLayout, defaultBox, onLayout, pending, placedBox } fro
 import { blocked, distanceTo, pastBalcony, pieceRoom, bestFirst, doorsInReach, heaterInReach, rank, targetsInView, throughWall, tilted, type Band, type Scene, type Target } from './motion.ts';
 import { atHome, floorOf, PADLOCK, SEARCHED, TOP } from './stairs.ts';
 
-/** M-110: twelve items with one job each (and Bunica's remote, until M-119): one item, one effect, seen at once where a player
+/** M-110: ten items with one job each: one item, one effect, seen at once where a player
  *  would try it. No recipes. These lie in the flat. */
 export const ITEM_KINDS = ['zara', 'haine', 'siguranta', 'ceai', 'cheie', 'ulei'] as const;
-/** M-032: brought home from a floor of the climb. */
-export const FLOOR_ITEMS = ['bunica'] as const;
 /** M-054: what lies in the cupboards of floors 1 to 3 (stairs.ts): of use there and at home, once. */
 export const FINDS = ['sclipici', 'facalet', 'spray', 'lant'] as const;
-export type ItemKind = typeof ITEM_KINDS[number] | typeof FLOOR_ITEMS[number] | typeof FINDS[number];
+export type ItemKind = typeof ITEM_KINDS[number] | typeof FINDS[number];
 
 /** The small icon on the bottom bar and over the item in the flat. */
 export const ICONS: Record<ItemKind, string> = {
   zara: '📰', haine: '👕', siguranta: '🔌', ceai: '🍵', cheie: '🔧', ulei: '🫗',
-  bunica: '📟', sclipici: '✨', facalet: '🥖', spray: '🧴', lant: '⛓️',
+  sclipici: '✨', facalet: '🥖', spray: '🧴', lant: '⛓️',
 };
 
 /** How a piece opens: doors swing on a hinge, a drawer slides out, a box's lid lifts. */
@@ -209,23 +207,27 @@ const ON_TOP: Record<string, { piece: string; y: number }> = {
   livingSofa: { piece: 'livingSofa', y: .5 },
 };
 
-/** Each item's places: one is picked per round (the little shuffle), the first is the usual one. A place is a
- *  container id, or a piece the item lies on top of. */
-export const SPAWNS: Record<typeof ITEM_KINDS[number], readonly string[]> = {
-  zara: ['coffeeTable', 'livingSofa', 'sebiNightstand'],
-  haine: ['sebiDresser', 'washingMachine'],
-  siguranta: ['shoeCabinet', 'livingDesk'],
-  ceai: ['kitchenCounter', 'fridge', 'gamingDesk'],
-  cheie: [TOOLBOX, 'livingTvUnit'],
-  ulei: ['kitchenCounter', CARTON, 'fridge'],
-};
 /** M-110: the items whose place Marică's PC shows, in this order. */
 export const TIPS = ['cheie', 'ulei', 'siguranta'] as const satisfies readonly ItemKind[];
 export type TipId = typeof TIPS[number];
-/** M-110: how many of an item lie in the flat, where it is not one: each in another of its places. The wrench stays one: it
- *  heats twice for the whole round. */
-export function countsFor(players: number): Partial<Record<ItemKind, number>> {
-  return players > 3 ? { zara: 3, ceai: 3, ulei: 3, haine: 2, siguranta: 2 } : players > 2 ? { zara: 2, ceai: 2, ulei: 2 } : {};
+/** M-110: what lies in the flat (Xer, 25 Dec: 20 for four players, a bag's five for each; random places). Alone: one of each of
+ *  the flat's own. From two on the floors' finds too. The wrench stays one: it heats twice for the whole round. */
+export function itemsFor(players: number): Partial<Record<ItemKind, number>> {
+  const one = Object.fromEntries([...ITEM_KINDS, ...(players > 1 ? FINDS : [])].map((kind) => [kind, 1]));
+  return players > 3 ? { ...one, zara: 3, ceai: 3, ulei: 3, haine: 2, siguranta: 2, sclipici: 2, spray: 2 }
+    : players > 2 ? { ...one, zara: 2, ceai: 2, ulei: 2, sclipici: 2, spray: 2 } : one;
+}
+/** Where they may lie: any furniture that opens, the coffee table and the sofa. At most two in one place, never two of a kind. */
+export const itemPlaces = () => [...containers.filter((c) => c.room !== RED.door).map((c) => c.id), ...Object.keys(ON_TOP)];
+export function scatter(players: number, random: () => number = Math.random): [ItemKind, string][] {
+  const laid = new Map(itemPlaces().map((place) => [place, [] as ItemKind[]]));
+  // The most of a kind first, so that there is always a place left without one.
+  const all = (Object.entries(itemsFor(players)) as [ItemKind, number][]).sort((a, b) => b[1] - a[1]).flatMap(([kind, n]) => Array.from({ length: n }, () => kind));
+  return all.map((kind) => {
+    const free = [...laid].filter(([, there]) => there.length < 2 && !there.includes(kind)), [place, there] = free[Math.floor(random() * free.length) % free.length];
+    there.push(kind);
+    return [kind, place];
+  });
 }
 
 /** A loose spot on top of a piece, for the `index`-th item lying there. */

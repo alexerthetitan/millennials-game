@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { Items } from '../server/items.ts';
 import { Room } from '../server/room.ts';
 import { Sebi, type Lure, type Noise } from '../server/sebi.ts';
 import type { ThermalRound } from '../server/thermal.ts';
@@ -192,12 +193,14 @@ test('M-027: his clothes are an item in his dresser; hidden or caught players ca
   const t = start([['three', 'marica'], ['four', 'klax']]);
   const pose = { ...atDresser, yaw: facing(atDresser, center(dresser)) };
   const view = () => t.room.snapshot().items!;
+  // M-110: they may lie anywhere; here in the dresser, and nothing else.
+  (t.room as unknown as { items: Items }).items = new Items([['haine', CLOTHES_FROM]]);
   assert.ok(!targetsInView(pose, pose.yaw).some((o) => (o.kind as string) === 'clothes'), 'no clothes target any more');
   const alex = t.session('alex');
   t.place('alex', pose);
   t.use('alex', 'open', CLOTHES_FROM);
   assert.ok(view().open.includes(CLOTHES_FROM), 'the dresser opens');
-  const clothes = view().things.find((thing) => thing.kind === 'haine' && thing.in === CLOTHES_FROM)!;
+  const clothes = view().things.find((thing) => thing.kind === 'haine')!;
   assert.equal(clothes.in, CLOTHES_FROM);
   // In front of that drawer (the dresser is 2.3 m long).
   const before = { x: clothes.x, z: clothes.z - .75 };

@@ -1,13 +1,18 @@
 # Run (2026-12-25): M-110 ten items, one job each; everybody's torch seen by everybody · DONE, waits for its turn to join main
-Branch card/m-110 (logs/.wt/m-110), main bb5d73c joined. Not pushed, not joined: the merge waits for the coordinator's turn. Choices: docs/DECISIONS.md, M-110.
+Branch card/m-110 (logs/.wt/m-110), main 1b66f21 joined. Not pushed, not joined: the merge waits for the coordinator's turn. Choices: docs/DECISIONS.md, M-110.
 - Rules: shared/level/items.ts, shared/level/picked.ts, `useItem`/`place` in server/room.ts. Seen and heard: shared/reactions.ts, shared/players/handlamp.ts, `BEAM` in shared/level/look.ts, shared/cues.ts. Tests: tests/m110-items.test.ts.
 - Bots: logs/m110/before-*.txt, after-*.txt (`THINGS=0`: nobody uses the wrench and the oil). Pages: `logs/m110/page/run.sh items.ts` (`MODE=phone`, `ONLY=cheie,ulei`), `beams.ts`.
+
+# Run (2026-12-25): M-118 the story pieces · DONE, joined into main
+Branch card/m-118 (logs/.wt/m-118), main 922a0ae (M-109) joined. Not pushed. What is where: docs/cards/M-118.md. Choices: docs/DECISIONS.md, M-118. Vault: Handoff/Task 118.
+- Seen on real pages (laptop and TV): `logs/m118/run.sh look2.ts`, pictures in logs/m118/shots. Not done: a phone page, the knock by ear.
+- Xer: ok. Proprietara's remote (item `bunica`) is out. `pieces.man` shows only in the lamp's red. Real pages: `logs/m118/run.sh` with look2.ts, red.ts, papers.ts, sebi.ts. Nothing to resume.
 
 # Run (2026-12-25): M-109 the coloured lamp on floor 1 · DONE, joined into main
 Branch card/m-109 (logs/.wt/m-109), base d68d452. Not pushed. Xer said yes to the merge. Card: vault Handoff/Task 109. Choices: docs/DECISIONS.md, M-109.
 - Rules: `Lamp` in server/puzzles.ts, LAMP in shared/constants.ts, shared/level/lamp.ts (places, ways, marks). Pictures: shared/lamp.ts; its light is LANTERN in shared/level/look.ts (WebGL) and `lantern()` in shared/gpu/kit.ts (WebGPU). Steps of the animals: shared/plush/steps.ts. Bots: `lamplight()` in scripts/sim-run.ts. Tests: tests/m109-lamp.test.ts.
 - Real pages: `logs/m109/run.sh NAME look SECONDS` (ONLY=regex of views), bots: `logs/m109/bots.sh NAME ROUNDS PLAYERS`.
-- Later: M-118's `pieces.man` (shared/story/pieces.ts) shows only in the red light, once M-118 is in main.
+- M-118's `pieces.man` (shared/story/pieces.ts) shows only in the red light.
 
 # Run (2026-12-25): M-116 horror sound for the whole game · DONE, ready to join into main (main 8a21b04 is in it)
 

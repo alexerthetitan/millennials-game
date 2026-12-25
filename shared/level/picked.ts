@@ -16,7 +16,7 @@ const FIRST: ReadonlySet<UseKind> = new Set(['pick', 'page', 'hide', 'red', 'exi
 /** M-103: the spray does nothing to him then (`halt()` in server/sebi.ts): the door goes first. */
 const DEAF: ReadonlySet<string> = new Set(['Lecture', 'Stare', 'Carry', 'Relocate', 'Ceiling', 'Stairs', 'Visitor', 'LockUp', 'Flee']);
 type State = Partial<Pick<Snapshot, 'stairs' | 'items' | 'sebi'>>;
-export type Picked = 'spray' | 'place' | 'throw' | 'pour' | 'tvOn' | 'fuse' | 'give';
+export type Picked = 'spray' | 'place' | 'throw' | 'pour' | 'fuse' | 'give';
 
 /** `target`: what USE would act on without the item. Undefined: USE works on that, as with nothing picked. */
 export function pickedUse(kind: ItemKind, target: { kind: UseKind; score?: number; off?: number } | undefined, at: Point, yaw: number, state: State): Picked | undefined {
@@ -55,6 +55,5 @@ export function pickedUse(kind: ItemKind, target: { kind: UseKind; score?: numbe
     return (target?.kind !== 'door' || !straight || sooner(box)) && roomAt(at) === 'hall' && Math.hypot(box.x - at.x, box.z - at.z) <= ITEMS.placeReach ? 'fuse' : undefined;
   }
   if (first || straight) return undefined;
-  if (kind === 'bunica') return state.items?.oldTv ? undefined : 'tvOn';
   return kind === 'zara' || kind === 'haine' ? 'throw' : undefined;
 }

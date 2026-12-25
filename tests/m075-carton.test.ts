@@ -32,7 +32,7 @@ const view = { open: false, untaped: false, now: 0, snap: false, dark: false, ho
 const seen = (group: THREE.Object3D) => { let n = 0; group.traverse((o) => { if (o.visible && ((o as THREE.Sprite).isSprite || (o as THREE.Mesh).isMesh)) n++; }); return n; };
 
 test('the tape is off for good once somebody opens the carton, and only that piece has any', () => {
-  const items = new Items(() => 0);
+  const items = new Items();
   assert.equal(items.view(0).untaped, undefined);
   items.toggle('sebiDresser', 10, false);
   assert.equal(items.view(10).untaped, undefined);
@@ -44,7 +44,7 @@ test('the tape is off for good once somebody opens the carton, and only that pie
 });
 
 test('the tape is heard once; shutting and opening again sound like a cupboard', () => {
-  const items = new Items(() => 0);
+  const items = new Items();
   const snap = (tick: number) => ({ phase: 'playing', tick, act: 1, players: [], closed: [], windows: [], water: [], clothes: [], items: items.view(tick) }) as unknown as Snapshot;
   const step = (tick: number) => { const before = snap(tick - 1); items.toggle(CARTON, tick, false); return cues(before, snap(tick)).map((c) => c.name); };
   assert.deepEqual(step(100), ['boxOpen']);

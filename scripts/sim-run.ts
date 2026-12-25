@@ -321,11 +321,9 @@ export function drive(room: Room, sockets: string[], index: number) {
       if (tick - visit.at > SKILL.reactTicks) room.use(bot.socket, { kind: 'lift', yaw: intent.yaw, id: 'lift' });
       return intent;
     }
-    const floor = floorOf(stairs.floor), item = floor?.own?.kind, puzzle = stairs.puzzle;
+    const floor = floorOf(stairs.floor), puzzle = stairs.puzzle;
     const fetcher = bots.map((_, k) => k).filter(able)[0];
-    // Done: the one who opened it takes what lies there, if there is room in the bag; nobody needs it.
-    const wanted = i === fetcher && (state.players[i].items?.length ?? 0) < ITEMS.slots && view.things.some((t) => t.kind === item && !t.thrown);
-    if (floor && (stairs.done === undefined || wanted)) {
+    if (floor && stairs.done === undefined) {
       // They read the goal and tell each other what their phones say.
       if (tick - visit.at < (bots.filter((_, k) => able(k)).length > 1 ? SKILL.talkTicks : SKILL.readTicks)) return walk(bot, pose, stairPoints.arrive[i]);
       const hands = bots.map((_, k) => k).filter(able);
@@ -364,19 +362,8 @@ export function drive(room: Room, sockets: string[], index: number) {
         return intent;
       }
       // One goes in, the others wait on the landing: not the one whose phone guides, if there is a choice.
-      const goalRoom = containers.find((c) => c.id === floor.own?.place)?.room ?? (floor.id === 'bunica' ? 'living' : 'bath');
+      const goalRoom = floor.id === 'bunica' ? 'living' : 'bath';
       if (fetcher !== i) return step(bot, pose, stairPoints.arrive[i], state, tick);
-      // Seen: lying on the floor (the team watched it fall), or in an open piece of the room the bot is in.
-      const thing = view.things.find((t) => t.kind === item && (!t.in || view.open.includes(t.in) && roomAt(t) === roomAt(pose)));
-      if (thing) {
-        const at = pickStand(thing);
-        intent = step(bot, pose, at, state, tick);
-        if (far(pose, thing) <= ITEMS.pickReach && far(pose, at) < .35) {
-          intent.yaw = face(pose, thing);
-          room.use(bot.socket, { kind: 'pick', yaw: intent.yaw, id: String(thing.id) });
-        }
-        return intent;
-      }
       // Bunica's cabinet: frost and a click give it away once they are in the room; then USE is held.
       if (floor.id === 'bunica' && stairs.done === undefined) {
         const cabinet = containers.find((c) => c.id === SEARCHED)!, at = stand('search', frontPoint(cabinet), cabinet.room, (from) => far(from, frontPoint(cabinet)) < .75);
@@ -754,11 +741,10 @@ export function drive(room: Room, sockets: string[], index: number) {
 
       // ── In the flat ──
       const thermostatHere = !red || red.thermostat === 'hung' || red.thermostat === 'wall';
-      // M-032: at home, the grandmother's remote when he goes for the thermostat.
       if (!climbing) {
-        const kind = me.items?.find((k) => k === 'bunica' && sebi.state === 'GoToThermostat'
+        const kind = me.items?.find((k) =>
           // M-110: the oil between him and them, as he comes.
-          || k === 'ulei' && THINGS && hunting && roomAt(him) === roomAt(pose) && sebiNear > .9 && sebiNear < 2.6);
+          k === 'ulei' && THINGS && hunting && roomAt(him) === roomAt(pose) && sebiNear > .9 && sebiNear < 2.6);
         if (kind === 'ulei') { stats.oil++; intent = { ...pose, x: 0, z: 0, yaw: face(pose, him) }; }
         if (kind) room.use(bot.socket, { kind: 'item', yaw: kind === 'ulei' ? face(pose, him) : pose.yaw, id: kind, slot: me.items!.indexOf(kind) });
       }

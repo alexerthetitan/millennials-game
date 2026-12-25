@@ -54,7 +54,7 @@ export function pulse(ms: number) {
  *  TURN ON at a switched-off thermostat (HOLD while it is taped, ON while it works: M-030), otherwise USE. */
 export function useLabel(target: { kind: UseKind | 'hide' } | undefined, hidden: boolean, taped = false, working = false) {
   if (hidden) return controls.exit;
-  if (target?.kind === 'thermostat') return taped ? controls.hold : working ? controls.statOn : controls.tvOn;
+  if (target?.kind === 'thermostat') return taped ? controls.hold : working ? controls.statOn : controls.start;
   if (target?.kind === 'radiator') return controls.turn;
   if (target?.kind === 'clothes') return controls.take;
   if (target?.kind === 'talk' || target?.kind === 'adita') return controls.talk;

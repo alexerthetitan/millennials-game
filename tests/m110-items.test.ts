@@ -8,7 +8,7 @@ import type { ThermalRound } from '../server/thermal.ts';
 import { cues } from '../shared/cues.ts';
 import { ACTS, ITEMS } from '../shared/constants.ts';
 import { doors, heaters, landmarks, onStairs, RED, roomAt, toRed, type Point, type RoomId } from '../shared/level/apartment.ts';
-import { allTargets, FINDS, FLOOR_ITEMS, fusePoint, inHands, ITEM_KINDS, STRAIGHT, type ItemKind } from '../shared/level/items.ts';
+import { allTargets, FINDS, fusePoint, inHands, ITEM_KINDS, STRAIGHT, type ItemKind } from '../shared/level/items.ts';
 import { blocked, distanceTo, RADIUS } from '../shared/level/motion.ts';
 import { pickedUse } from '../shared/level/picked.ts';
 import { help, itemNames, loading } from '../shared/strings.ro.ts';
@@ -58,9 +58,9 @@ function wrench(t: ReturnType<typeof start>, room: RoomId) {
   t.room.use('one', { kind: 'place', yaw: pose.yaw, id: target.id, slot: 0, item: 'cheie' });
 }
 
-test('eleven items with Bunica\'s remote, each with a name', () => {
-  assert.deepEqual([...ITEM_KINDS, ...FINDS].length + FLOOR_ITEMS.length, 11);
-  assert.deepEqual(Object.keys(itemNames).sort(), [...ITEM_KINDS, ...FLOOR_ITEMS, ...FINDS].sort());
+test('ten items, each with a name', () => {
+  assert.deepEqual([...ITEM_KINDS, ...FINDS].length, 10);
+  assert.deepEqual(Object.keys(itemNames).sort(), [...ITEM_KINDS, ...FINDS].sort());
 });
 
 test('the wrench: one tap on any radiator, open or shut; it is open, twice as hot as long as it is open, and seen and heard', () => {

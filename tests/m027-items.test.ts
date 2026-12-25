@@ -6,7 +6,7 @@ import type { ThermalRound } from '../server/thermal.ts';
 import { route } from '../server/navigation.ts';
 import { HZ, ITEMS } from '../shared/constants.ts';
 import { doors, landmarks, mountPoint, roomAt, type Point, livingScreen } from '../shared/level/apartment.ts';
-import { allTargets, containers, frontPoint, fusePoint, ITEM_KINDS, shutPoint, slotIn, SPAWNS, TOOLBOX, countsFor, type ItemKind } from '../shared/level/items.ts';
+import { allTargets, containers, frontPoint, fusePoint, isTop, itemPlaces, shutPoint, slotIn, TOOLBOX, type ItemKind } from '../shared/level/items.ts';
 import { blocked } from '../shared/level/motion.ts';
 import { facing, world } from './places.ts';
 
@@ -51,9 +51,10 @@ function before(id: string): Pose {
   return { ...f, yaw: Math.atan2(c.front.x, c.front.z) };
 }
 
-test('every item has a place that exists, and as many as there can be of it', () => {
+test('every place an item may be in exists, and there is room for all of them', () => {
   assert.ok(containers.some((c) => c.id === TOOLBOX));
-  for (const kind of ITEM_KINDS) assert.ok(SPAWNS[kind].length >= (countsFor(4)[kind] ?? 1), kind);
+  assert.ok(itemPlaces().every((place) => isTop(place) || containers.some((c) => c.id === place)));
+  assert.ok(itemPlaces().length * 2 >= 24);
 });
 
 test('every piece of furniture opens from walkable floor in its room, and every item in it can then be picked up from there', () => {
@@ -255,9 +256,10 @@ test('review M-027: a ghost drops everything it carried; a thrown lure cannot be
   // Spill (what a ghost or a dropped phone does): the bag lands on the floor, for the others.
   alex.items = ['cheie', 'siguranta'];
   t.place('alex', landmarks.patrol.hall);
+  const before = new Set(t.view().things.map((x) => x.id));
   (t.room as unknown as { spill(s: Session): void }).spill(alex);
   assert.deepEqual(alex.items, []);
-  const floor = t.view().things.filter((x) => !x.in && (x.kind === 'cheie' || x.kind === 'siguranta'));
+  const floor = t.view().things.filter((x) => !before.has(x.id) && (x.kind === 'cheie' || x.kind === 'siguranta'));
   assert.equal(floor.length, 2);
   for (const x of floor) assert.equal(roomAt(x), 'hall');
   // A thrown magazine stays a lure: no pick target, and the server refuses the pick.

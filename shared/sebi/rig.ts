@@ -502,8 +502,10 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
           : line?.phase === 'lecture' || line?.phase === 'unease' || line?.phase === 'win' ? line.phase as TalkPhase : 'comedy';
         if (line) {
           cues = line.c;
-          lineEnd = start + line.d * 1000;
-          plan = planLine({ env: line.e, fps: line.f, phase, seed, clipLen: talk.clipLen });
+          // M-118: a line he breaks off: the mouth stops with the sound.
+          const said = Math.min(line.d, duration ?? line.d);
+          lineEnd = start + said * 1000;
+          plan = planLine({ env: said < line.d - .3 ? line.e.slice(0, Math.ceil(said * line.f)) : line.e, fps: line.f, phase, seed, clipLen: talk.clipLen });
         } else {
           // W01 and the M-029 fake voice: no cues, a rough mouth for the length of the sound.
           cues = undefined;

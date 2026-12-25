@@ -82,7 +82,7 @@ export const roomNames = {
 };
 /** The short texts ON the action buttons are English (AGENTS.md); lines, hints and aria labels are Romanian. */
 export const controls = {
-  heat: 'Pornește căldura de la termostat', hold: 'HOLD', turn: 'TURN',
+  heat: 'Pornește căldura de la termostat', hold: 'HOLD', start: 'TURN ON', turn: 'TURN',
   radiator: 'Calorifer · ține apăsat ca să-i deschizi robinetul', untape: 'Termostat lipit cu bandă · ține apăsat ca s-o dezlipești',
   move: 'Mișcare', look: 'Privește în jur', use: 'USE',
   open: 'Deschide ușa', close: 'Închide ușa', on: 'Aprinde lumina', off: 'Stinge lumina',
@@ -103,7 +103,7 @@ export const controls = {
   redInside: (name: string) => `Camera roșie · ${name}`,
   // M-027: furniture and items.
   openUp: 'OPEN', shut: 'CLOSE', pick: 'TAKE', place: 'PLACE', throwIt: 'DROP', give: 'GIVE', pour: 'POUR',
-  tvOn: 'TURN ON', fuseIn: 'PLACE',
+  fuseIn: 'PLACE',
   openPiece: 'Deschide', shutPiece: 'Închide', pickItem: (name: string) => 'Ia ' + name,
   placePart: (name: string) => 'Pune ' + name + ' aici', throwItem: (name: string) => 'Aruncă ' + name + ' pe jos',
   onRadiator: 'Desfă caloriferul cu cheia', pourOil: 'Varsă uleiul pe jos',
@@ -187,7 +187,7 @@ export const stairwell = {
   notYet: (n: number) => 'Sus e încuiat · terminați întâi etajul\u00a0' + n, waitAll: (here: number, all: number) => 'Așteptați-i pe toți · ' + here + '/' + all,
   withoutIt: 'Luați întâi termostatul',
   /** Sebi's notes in the three hiding places, and what the screens say after them. */
-  notes: { unicorn: 'Rece.', bunica: 'Tot rece.', gore: 'Căldicel. Nu vă bucurați.' }, noteBy: 'Sebi', notHere: 'Nu e aici', goOn: 'căutați mai sus',
+  notes: { unicorn: 'Rece.', bunica: 'Tot rece.', gore: 'Căldicel. Nu vă bucurați.' }, noteBy: 'Sebi', /** M-118: the head of the papers in the Proprietara's cabinet. */ contract: 'CONTRACT DE ÎNCHIRIERE', notHere: 'Nu e aici', goOn: 'căutați mai sus',
   /** Floor 23: a find (never how many are left), the thermostat before the last find. */
   foundOdd: (name: string) => name + ' a găsit o anomalie',
   more: (n: number) => n <= 3 ? 'Mai aveți câteva...' : n <= 5 ? 'Încă puțin...' : n === 6 ? 'Încă una și scăpați!' : '',
@@ -207,7 +207,6 @@ export const stairwell = {
   /** The padlock's keypad. The dots under its places are the dots by the digits on the walls: nothing says so. */
   keypad: { title: 'Codul lacătului', wrong: 'Greșit', back: 'Șterge', close: 'Închide', digit: (n: number) => 'Cifra ' + n, open: 'Formează codul lacătului' },
   hurry: 'Sebi vine mai repede',
-  granny: 'Pornește televizorul Proprietarei',
 };
 /** Laptop and PC players (M-023): key hints instead of the joystick and the USE button, and the Esc menu. */
 export const desktop = {
@@ -526,6 +525,11 @@ export const playerVoice: Record<string, string> = {
   'D18a-R': 'Nu mișca.',
   'D18b-A': 'Nu mișc. Tremur, coaie.',
 };
+/** M-118: as much of a line as is heard when he breaks it off (BROKEN in shared/voice-lines.ts). */
+export const voiceCut: Record<string, string> = {
+  D1: 'Unu, doi... gazul, curentul...', D4: 'Dacă scot frigiderul din priză noaptea...', D5: 'Paisprezece grade. Perfect...',
+  D6: 'Un bec. Un singur bec...', L04: 'Hai că deschid puțin geamul, să se aerisească...', L06: 'Lasă mă, că vă organizez eu totul. Voi doar îmi dați banii la sfârșit...',
+};
 /** Sebi's voice lines as subtitles, by the id in the voice manifest (Art/Audio/Sebi/manifest.json). */
 export const voice: Record<string, string> = {
   L01: 'Băi! Cine a dat drumul la căldură?! Puneți-vă un pulover... nu suntem la Hidroelectrica!',
@@ -655,7 +659,7 @@ export const voice: Record<string, string> = {
 /** M-027: the items (design "Fun pass" §7). */
 export const itemNames: Record<string, string> = {
   zara: 'revista Zara', haine: 'hainele lui Sebi', siguranta: 'siguranța', ceai: 'ceaiul',
-  cheie: 'cheia de calorifer', ulei: 'uleiul', bunica: 'telecomanda Proprietarei',
+  cheie: 'cheia de calorifer', ulei: 'uleiul',
   sclipici: 'sclipiciul', facalet: 'făcălețul Proprietarei', spray: 'sprayul de gândaci', lant: 'lanțul de bicicletă',
 };
 
