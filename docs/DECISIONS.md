@@ -1244,6 +1244,7 @@ Part 0, before the checkpoints themselves: skipping, and the losing scene's word
 - **No flashing lights** (whole room, as elsewhere): black 31.75 to 32.6 s and 35.95 to 46.6 s, sound as it is. **Scares off**: black from 31.75 s to the end, the sound goes on at 35 % from 36 s.
 - **Skipping**: host/skip.ts, scene `santas`. Unlike in the opening, Esc pauses: 50 s is long.
 - **Loading**: fetched in act 3, on phones in small pieces; a phone that has not got it all plays it as it comes. The sound (19 MB decoded) is on a phone only while the film is on, and nothing is kept after it.
+- **The film's second version**: in the shadows three figures jumped to another pose within one frame (film 36.5, 38.2, 39.1 s). Made again from 36 to 43 s by the film's thread, checked frame by frame; sound and openings are the same.
 - Not done: bodies, blood and Sebi eating on the landing after the film (needs models).
 
 ## M-136 (2026-12-25): Sebi's screech is gone from the whole game

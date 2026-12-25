@@ -1,4 +1,4 @@
-# Run (2026-12-25): M-127 the film of the Santas at the building's door · DONE, ready to join into main (main 66f18fa is in it)
+# Run (2026-12-25): M-127 the film of the Santas at the building's door · DONE, ready to join into main (main 431ea1f is in it)
 Branch card/m-127 (logs/.wt/m-127). Not pushed, not merged. Choices: docs/DECISIONS.md, M-127.
 - Times, door, black parts: shared/santas/story.ts. Playing: shared/santas/film.ts. The door's look: shared/santas/door.ts. Rules: `carol`, `skipCarol` in server/room.ts. Files: shared/santas/film. Tests: tests/m127-santas.test.ts.
 - Real pages: `logs/m127/run.sh film.ts` in the worktree (`PHONE=1`, `MODE=calm|spared`, `TIMES=`, `AGAIN=1`: reload, pause, skip).
