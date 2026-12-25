@@ -1,8 +1,14 @@
-# Run (2026-12-25): M-116 horror sound for the whole game · IN PROGRESS
+# Run (2026-12-25): M-116 horror sound for the whole game · DONE, joined into main
 Branch card/m-116 (logs/.wt/m-116), base main 7f445ea. Not pushed. What is where: docs/cards/M-116.md. Choices: docs/DECISIONS.md, M-116.
-- Done: Part A, Part C (players, Sebi, live filmed scenes), review, levels on real pages (logs/m116/r4), 1082 tests, recording for Xer (logs/m116/xer). Waits for Xer to listen.
-- Main 8bdee1a (M-108, M-114) joined. Part B and all the films are built, reviewed and recorded (logs/m116/demo_b.py makes the clip for Xer).
-- Waits: Xer's word on the recordings; the merge comes last, after M-106, M-105, M-110 and M-109, on the coordinator's word.
+- Done: Part A, Part C (players, Sebi, live filmed scenes), review, levels on real pages (logs/m116/r4), 1082 tests, recording for Xer (logs/m116/xer). Xer: ok on both recordings.
+- Main 8a21b04 (M-108, M-114, M-106) joined; Proprietara has steps. Part B and all the films are built, reviewed and recorded (logs/m116/demo_b.py makes the clip for Xer).
+- M-105, M-110 and M-109 join onto this one: steps go through `step(shoeOn(shoe, point), db, spot)`, the plushes' own are shared/plush/steps.ts.
+
+# Run (2026-12-25): M-106 Proprietara's attack · DONE, joined into main
+Branch card/m-106 (logs/.wt/m-106), main 8bdee1a (M-108, M-114) joined. Not pushed. Choices: docs/DECISIONS.md, M-106.
+- DONE: server (server/granny.ts `attack`, `grab`, `hold`, `thrown`, `clearOut`), pose, face and moments (shared/granny/attack.ts, grapple.ts, head.ts, motion.ts), the caught player's screen (client/throat.ts), sound (beats.ts, sound.ts; chase slot: shared/granny/audio/chase.m4a, no file yet). Tests: tests/m106-attack.test.ts, tests/m106-picture.test.ts.
+- Real pages: main folder, `logs/m106/run.sh NAME SCRIPT SECONDS` from the worktree (look2: phone and laptop caught in turn).
+- Review done, findings fixed. Clip from the real pages: `logs/m106/run.sh film film 1200`, then `cut.py`. Open: the chase's track, how it sounds to Xer.
 
 # Run (2026-12-25): M-108 Sebi comes in visits · DONE, joined into main
 Branch card/m-108 (logs/.wt/m-108), main b2d08f8 joined. Not pushed. Card: vault Handoff/Task 108 - Sebi comes in visits.md. Choices: docs/DECISIONS.md, M-108.
@@ -12,6 +18,7 @@ Branch card/m-108 (logs/.wt/m-108), main b2d08f8 joined. Not pushed. Card: vault
 # Run (2026-12-25): M-121 both TVs with USE, no remote · DONE, joined into main
 Branch card/m-121 (logs/.wt/m-121), main 096d5e9 joined. Not pushed. Choices: docs/DECISIONS.md, M-121. Vault: Handoff/Task 121.
 - `tvs()` in shared/level/motion.ts, `livingScreen()` in shared/level/apartment.ts, USE kind `tv` in server/room.ts, shared/tvs.ts. Tests: tests/m092-tv.test.ts. Browser: `logs/m121/run.sh NAME SCRIPT` (after.ts, slow.ts). Nothing to resume.
+
 
 # Run (2026-12-25): M-103 bugs from the playtest, then the test sweep · PART 1 DONE, joined into main
 Branch card/m-103 (logs/.wt/m-103), main dca6bf8 (M-113) joined. Not pushed. Card: vault Handoff/Task 103. Choices: docs/DECISIONS.md, M-103.

@@ -1,5 +1,5 @@
 // M-116: everybody's steps on a player's own page, a foot at a time from the way each of them walks (never from a clock): their own
-// sneakers, the friends' shoes and Sebi's slides, each on the floor under it. The TV page has none of this.
+// sneakers, the friends' shoes, Sebi's slides and Proprietara's hard soles, each on the floor under it. The TV page has none of this.
 import type { Character } from '../shared/constants.ts';
 import { inRed, onStairs, type Point } from '../shared/level/apartment.ts';
 import { floorAt } from '../shared/level/air.ts';
@@ -8,8 +8,8 @@ import type { Spot } from '../shared/sound.ts';
 import type { STEPS } from '../shared/sprites.ts';
 
 /** dBFS in the loudest 100 ms (the clips Xer chose): their own; a friend's beside them and at the edge of `friendRange`; Sebi's beside
- *  them and at the edge of his range (metres; before 16 °C and after). */
-export const TREAD = { own: -38, friend: [-37.5, -47], friendRange: 10, sebi: [-25, -43], sebiRange: [7, 11], creak: .3 } as const;
+ *  them and at the edge of his range (metres; before 16 °C and after); Proprietara's, between the two. */
+export const TREAD = { own: -38, friend: [-37.5, -47], friendRange: 10, sebi: [-25, -43], sebiRange: [7, 11], granny: [-29, -44], grannyRange: 9, creak: .3 } as const;
 /** Metres from one foot to the next at `speed` m/s: longer when faster, and quicker too. */
 export const stride = (speed: number) => .38 + .21 * speed;
 export const sebiStride = (speed: number) => .55 + .27 * speed;
@@ -68,6 +68,13 @@ export function createTread(out: Out) {
       if (of(p.character, stride)(p, now) !== 'step') continue;
       const far = Math.hypot(p.x - own.x, p.z - own.z);
       if (far < TREAD.friendRange) out.step(shoeOn(SHOES[p.character], p), falling(TREAD.friend, far, TREAD.friendRange), { x: p.x, z: p.z });
+    }
+    // Up from her chair, after them, back, and with one of them by the throat: from the way she goes, whatever she does.
+    const puzzle = state.stairs?.puzzle, her = puzzle?.kind === 'adverts' && !state.stairs?.lift ? puzzle.granny : undefined;
+    if (!her) feet.delete('granny');
+    else if (of('granny', stride)(her, now) === 'step') {
+      const far = Math.hypot(her.x - own.x, her.z - own.z);
+      if (far < TREAD.grannyRange) out.step(shoeOn('leather', her), falling(TREAD.granny, far, TREAD.grannyRange), { x: her.x, z: her.z });
     }
     const sebi = state.sebi, range = TREAD.sebiRange[state.act === 3 ? 1 : 0];
     // On the stairs he is heard through the cues (shared/cues.ts), in every flat.

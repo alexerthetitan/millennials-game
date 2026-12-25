@@ -1107,3 +1107,16 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - **After the credits** his face comes with the second step: the clip jumps from frame 445 to 495 and everything after it comes 1.67 s earlier. The same quiet background lies under the scene from his waking up to The End.
 - **Players' page with flashes off**: the film goes black with his face, not half a second before it.
 - **In the videos** everything after the credits but the hit is 2.6 dB softer: a file cannot be louder than full, and the hit has to stay 12 dB over it.
+
+## M-106 (2026-12-25): Proprietara's attack
+- **`attack(who?)` begins on the next tick and is no mistake**: it does not count towards the adverts' mistakes. M-119 calls it from outside. If Sebi is about she lets go.
+- **She has them from .62 m, for 2.95 to 5 s**: as long as it takes her to walk them to the door. A longer way stretches the middle of the film, with more strokes of the jaw, never slower ones.
+- **The others in the room are taken out in the dark**: a short black, then the hall. Nobody loses anything by it.
+- **Who hides is still left alone** while she hunts, as before.
+- **In her grip the torch gives next to nothing**: her candle lights her, as in the approved clip. It comes back as they get up.
+- **Calm switch**: no shaking or rolling, no eyelids, only evenly dark. **Scares off**: no sudden loud sound (the hit, the flesh, the slam's boom), the rest at .6.
+- **The chase's music has a place and no file**: put `chase.m4a` in shared/granny/audio. It never plays over Sebi's, dips in the hold, and is cut at the slam.
+- **Steps**: hard soles on the floor under her, from the way she really goes (`client/tread.ts`, M-116); on players' pages only, like everybody's.
+- **The next one already**: whoever she threw before still flies, lies and gets up on their own screen and to the others; she lets go of the throw in .25 s.
+- **Whoever stands on the threshold, on the hall side, takes a step back** as the door shuts (before, she waited 5 s and gave up).
+- **The slam is heard when the door really shuts**, not by the film: with somebody still in the room she does not shut it.

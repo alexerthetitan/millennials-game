@@ -27,13 +27,15 @@ import { createDarkSound } from './darksound.ts';
 import { createHideaway } from './hideaway.ts';
 import { createOmens, HIT } from './omens.ts';
 import { createShades } from './shades.ts';
+import { barred as inTheirWay } from '../shared/granny/attack.ts';
+import { createThroat } from './throat.ts';
 import { roundNow } from '../shared/pause.ts';
 import { lectureScreen } from './lecture.ts';
 import { keypad } from './keypad.ts';
 import { pageScreen } from './page.ts';
 import { pcScreen } from './pc.ts';
 import { pollCard } from './poll.ts';
-import type { Omen, PageView, Shade, Snapshot } from '../shared/protocol.ts';
+import type { Omen, PageView, Player, Shade, Snapshot } from '../shared/protocol.ts';
 import { caught, controls, goals, desktop as keyboard, hiding, itemNames, lockup, monitor, notebook, redDoor, ro, roomNames, stairwell } from '../shared/strings.ro.ts';
 import { createWorld } from '../shared/world.ts';
 import { startApartment, studio } from '../shared/level/loading.ts';
@@ -207,7 +209,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let turning: (() => void) | undefined;
   let held = false;
   /** Why this player is held (M-030: the USE button says so). */
-  let heldBy: 'slap' | 'ear' | 'lecture' | undefined;
+  let heldBy: Player['held'];
   let hidden: string | undefined;
   let inside: ReturnType<typeof targetInView> | undefined;
   /** M-073: the seat they are on, and the way of their eyes to it or up from it: from `x`, `z` off, `low` before (1: sitting). `turn`:
@@ -228,7 +230,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   /** M-033: he has got this player in the horror act. */
   const blood = createBlood();
   /** M-081: and then they see nothing until they wake up in Baia 2. */
-  const dark = createDark(), gloom = createDarkSound(dark), blind = () => dark.blind(roundNow());
+  const dark = createDark(), gloom = createDarkSound(dark), throat = createThroat(), blind = () => throat.on || dark.blind(roundNow());
   let darkened = false;
   /** M-095: the film of the snatch. */
   const snatch = createSnatchFilm(() => root, { volume: MIX.filmPhone });
@@ -990,7 +992,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // After the voice: it puts the listener where the player stands.
     chatter.update(state, { ear: player, quiet: omens.muted });
     adita?.update(state, { late, ghost: !!player.ghost });
-    bunica.update(state, player);
+    bunica.update(state, player, me);
     hisTv.update(state, player);
     pollOpen = ballot.update(state);
     if (state.sebi?.cycle?.phase === 'signs' && !ghost) hint(state.calm ? 'dim' : 'flicker');
@@ -1310,6 +1312,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   /** M-062: the clear canvas over the flat shows only while something is drawn on it. */
   let drawn = 0, shows = true;
   if (eyes) { const render = renderer.render; renderer.render = (...what) => { drawn++; render.apply(renderer, what); }; }
+  /** M-106: where they were in the last frame. */
+  let stood: { x: number; z: number } | undefined;
   const loop = (now: number) => {
     guardBlur(now);
     if (upright() || document.hidden) { eerie.rest(); return; }
@@ -1319,11 +1323,16 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const state = clock.sample(now);
     const wish = intent(), night = roundNow();
     if (wish.x || wish.z || pressing) dark.move(night);
-    const see = dark.look(night), black = dark.black(night);
-    if (darkened !== dark.blind(night)) root.classList.toggle('dark', darkened = !darkened);
+    // M-106: by the throat, thrown, or in the dark on the way out: where the server has them, as smooth as the others are.
+    const gripped = ghost ? undefined : throat.frame(state, me, night);
+    const see = throat.over(dark.look(night)), black = dark.black(night) || see.veil >= 1;
+    if (darkened !== blind()) root.classList.toggle('dark', darkened = !darkened);
     gloom.frame(night);
     const mine = seat && latest.players.find((p) => p.character === me);
-    const player = mine ? local.pin(mine, now) : local.frame(wish, ghost ? outdoors(latest) : lanes(latest.closed, latest.stairs, me), now,
+    const pinned = gripped ?? mine;
+    const puzzle = state.stairs?.puzzle, grip = !ghost && puzzle?.kind === 'adverts' && puzzle.granny.grip, prey = grip && state.players.find((p) => p.character === grip.who);
+    const walk = prey && stood && inTheirWay(stood, wish, [puzzle.granny, prey]) ? { ...wish, x: 0, z: 0 } : wish;
+    const player = stood = pinned ? local.pin(pinned, now) : local.frame(walk, ghost ? outdoors(latest) : lanes(latest.closed, latest.stairs, me), now,
       (ghost ? .7 : slowed ? HABIT.sweaterSlow : 1) * (carrying === 'thermostat' ? REDROOM.carrySlow : 1));
     fabric(state, ghost || hidden ? undefined : { ...player, yaw, pitch }, now);
     ear = player;
@@ -1346,7 +1355,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // His check of this very place: the head follows his to the crack.
     const at = latest.sebi?.check, near = hidden && at && at.phase !== 'coming' && (at.spot === hidden || at.spot === 'red' && hidden.startsWith('red')) ? state.sebi : undefined;
     const den = away.frame(roundNow(), ghost ? undefined : hidden, world.nook, own,
-      { calm: !!latest.calm, held, gone: ghost, sebi: near && (world.sebi?.headPoint(hisHead) ?? { x: near.x, z: near.z }), steady: omens.atCrack, pinned: latest.act === 3 && held && !black });
+      { calm: !!latest.calm, held, gone: ghost, sebi: near && (world.sebi?.headPoint(hisHead) ?? { x: near.x, z: near.z }), steady: omens.atCrack, pinned: latest.act === 3 && held && !gripped && !black });
     world.hide(den.nook, den.cover, { spot: hidden, calm: !!latest.calm, shut: omens.slammed });
     if (ghost) {
       const { x, z, tx, tz } = feedView(feeds[feed], latest.act, !!latest.stairs);
@@ -1368,7 +1377,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     valve();
     world.view(camera.position, ghost ? undefined : den.view.yaw, den.view.pitch);
     const spot = action?.kind === 'place' && selected ? placeOf(selected.id) : undefined;
-    world.update(state, me, spot?.build === 'barricade' ? spot.door : undefined);
+    world.update(state, me, spot?.build === 'barricade' ? spot.door : undefined, throat.eye);
+    const facing = throat.look(camera, throat.eye && world.grannyHead(hisHead));
+    if (facing) ({ yaw, pitch } = facing);
     const guest = black ? undefined : world.warm();
     if (guest) world.scene.add(guest);
     omens.frame(roundNow(), { x: player.x, z: player.z, yaw }, latest, held, !!hidden, den.nook?.kind);

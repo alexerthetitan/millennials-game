@@ -90,6 +90,12 @@ test('whose steps a page hears: their own, a friend\'s, his louder as he comes; 
   const him = run(() => [], (x) => ({ state: 'Hunt', x: at.x, z: at.z - 6 + x }));
   assert.ok(him.length > 4 && him.at(-1)!.db > him[0].db + 5);
   assert.equal(run(() => [], (x) => ({ state: 'Stairs', x: at.x, z: at.z - x })).length, 0, 'the cues have those');
+  // M-106: Proprietara after them, hers alone; none while she sits, none on another landing.
+  const her = (moves: boolean, stairs: object = {}) => { heard.length = 0; tread({ ...base, players: [] } as unknown as Snapshot, 'alex', at, false, false, 0);
+    for (let i = 0; i < 180; i++) tread({ ...base, stairs: { puzzle: { kind: 'adverts', granny: { act: 'chase', x: at.x, z: at.z - 5 + (moves ? i * .028 : 0) } }, ...stairs } } as unknown as Snapshot, 'alex', at, false, true, i * 16); return heard.slice(); };
+  const run2 = her(true);
+  assert.ok(run2.length > 4 && run2.every((h) => h.kind.startsWith('leather') || h.kind === 'tile' || h.kind === 'carpet') && run2.at(-1)!.db > run2[0].db + 4);
+  assert.ok(her(false).length === 0 && her(true, { puzzle: { kind: 'other' } }).length === 0);
   assert.deepEqual([falling(TREAD.sebi, .5, 11), falling(TREAD.sebi, 11, 11)], [-25, -43]);
 });
 
