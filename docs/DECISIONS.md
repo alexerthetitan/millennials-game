@@ -1302,7 +1302,7 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - **In its place** when the light hits him and twice in the snatch: `sebiGrowl`, the cry of U1 slow and low (1 % of it over 1500 Hz, the screech had 34 %). Xer can still say no to it.
 
 ## M-131 (2026-12-25): act 2's two chases, the race for the radiator and the red door
-- Built first as script, places, rules and tests, with the movements the bodies always have. Cameras are plain ones; no filmed clips until Xer has approved how number 6 is filmed.
+- Built first as script, places, rules and tests, with the movements the bodies always have. Cameras were plain ones at first; no filmed clips until Xer has approved how number 6 is filmed.
 - **The race: the coffee table instead of a chair** (`MASA`, plan: `SCAUNUL`). There is no chair in the living room or the hall; the coffee table stands on the way to the radiator. The model keeps it apart from the room so that it can move; after the scene it is back.
 - **Both start in the inner hall**, he right behind: that is where everybody passes, and the run needs its length. Whoever is in the inner hall sets it off, not whoever opens a radiator: the run is towards it.
 - **Each way has its own end**: the table, and the living room's radiator is on; the light, and he shuts it, in a dark room.
@@ -1312,5 +1312,10 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - **From 11 °C the race, from 13 °C the red door** (bots, 20 rounds each: the race in 15 to 19; the red door in 4, 0, 3 and 8 with one to four players). From 15 °C it never came: the flat is at 16 °C within seconds, and the minute of quiet covers them. Few walk into Sebi's room by themselves, so the hall outside his door sets it off too, and the cut has them inside. All in `ACT2.from`.
 - **On the TV a chase's camera also shows who stands in the next room**: it looks through doors, and the TV hid everybody outside its own room, so Sebi was missing behind them.
 - **Only the two of them are in the film**: teammates are not drawn while act 2's chases play (whoever stood in the living room was in the camera's way). Nobody is moved; they are there again afterwards.
+- **2026-12-26, cameras by the rules from number 6**: the words stand on the side where the thing is in the picture (LUMINA | MASA, PERDEAUA | PATUL). No answer still takes the same way as before.
+- **The table is pushed from behind**, from between the sofa and the table, and not pulled from its end: the hands can be seen, and it goes towards him. At the end the radiator is turned on in the picture (`valve`), he on the floor behind.
+- **The choice in his room is seen through his eyes**, coming to the door: bed, curtain, the player and him do not fit in one picture there. The picture before shows him coming.
+- **In front of the hiding place he does not only stand**: at TACI he turns round to them.
+- **Shorter**: the race with the table was 6.5 s of him lying and getting up, now 4; the two exits lost 1.5 s each.
 - **Behind the curtain** the camera stands just before the cloth: from behind it there was only cloth to see.
 - **He is taken only from his ordinary round** (`takeable`), never out of a hunt, his tea, a lecture or an errand.

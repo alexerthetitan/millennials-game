@@ -1710,17 +1710,18 @@ export class Room {
     player.pose = you;
     sebi.stand(him, you);
     // They go through the doors as they come to them.
-    if (view.part === 'door' || view.id === 'redDoor' && view.part === 'where') this.closed = this.closed.filter((id) => id !== (view.id === 'race' ? 'living' : 'sebi'));
+    if (view.part === 'door' || view.id === 'redDoor' && !view.end) this.closed = this.closed.filter((id) => id !== (view.id === 'race' ? 'living' : 'sebi'));
     if (hides && !player.hidden && !view.end) { player.hidden = hides; this.resting(); }
     if (view.part === 'dark' && now - view.at === LIGHT_OFF && !this.dark.includes('living')) { this.dark = [...this.dark, 'living']; this.bait.delete('living'); this.did(player, 'use'); }
-    if (view.part === 'falls') { if (now === view.at) sebi.tumble(now, him.yaw); else if (view.waits) sebi.lies(); }
+    if (view.part === 'falls' && now === view.at) sebi.tumble(now, him.yaw);
+    else if ((view.part === 'falls' || view.part === 'valve') && view.waits) sebi.lies();
   }
   private act2Ends(it: Chase, player: Session | undefined) {
     const sebi = this.sebi, who = it.who, won = !player || !!it.end?.won, last = it.view().part;
     if (!sebi) return;
     if (won) {
       // The radiator is whose way it was.
-      if (last === 'falls') { if (!this.open.includes('living')) { this.open.push('living'); this.openedAt.set('living', this.round.elapsed); } this.openedBy.set('living', who); }
+      if (last === 'valve') { if (!this.open.includes('living')) { this.open.push('living'); this.openedAt.set('living', this.round.elapsed); } this.openedBy.set('living', who); }
       if (last === 'past') this.open = this.open.filter((room) => room !== 'living');
       sebi.leaveBe(who, this.round.elapsed + ACT2.spareTicks);
       return;

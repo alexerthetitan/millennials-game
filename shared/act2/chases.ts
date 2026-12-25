@@ -24,10 +24,12 @@ export const ACT2_CHASES: Record<Act2Chase, ChaseScript> = {
     // He is behind them in the inner hall, and both know where to.
     seen: { do: 'watch', ticks: 20, next: 'run' },
     run: { do: 'press', ticks: 52, word: 'run', marks: [[18, 42], [20, 43]], next: 'door' },
-    door: { do: 'choose', ticks: 60, ways: [{ word: 'table', to: 'table' }, { word: 'light', to: 'dark' }], silent: 1 },
+    door: { do: 'choose', ticks: 60, // Left and right as they are in the picture.
+      ways: [{ word: 'light', to: 'dark' }, { word: 'table', to: 'table' }], silent: 0 },
     // The coffee table into his way: he goes over it, and the radiator is theirs. He gets up and says nothing.
-    table: { do: 'press', ticks: 52, word: 'push', marks: [[30], [32]], next: 'falls' },
-    falls: { do: 'watch', ticks: 130, next: 'away' },
+    table: { do: 'press', ticks: 50, word: 'push', marks: [[28], [30]], next: 'falls' },
+    falls: { do: 'watch', ticks: 48, next: 'valve' },
+    valve: { do: 'watch', ticks: 34, next: 'away' },
     // Beside the switch, flat against the wall: he runs past within reach, and shuts the radiator.
     dark: { do: 'hold', ticks: 80, word: 'still', from: 20, next: 'past' },
     past: { do: 'watch', ticks: 60, next: 'away' },
@@ -36,14 +38,14 @@ export const ACT2_CHASES: Record<Act2Chase, ChaseScript> = {
   redDoor: { first: 'steps', caught: 'found', parts: {
     // They are in his room, and he is in the hall outside the door.
     steps: { do: 'watch', ticks: 40, next: 'where' },
-    where: { do: 'choose', ticks: 60, ways: [{ word: 'bed', to: 'under' }, { word: 'curtain', to: 'behind' }], silent: 0 },
+    where: { do: 'choose', ticks: 60, ways: [{ word: 'curtain', to: 'behind' }, { word: 'bed', to: 'under' }], silent: 1 },
     // His shoes, or his face, and nothing happens for five seconds.
-    under: { do: 'hold', ticks: 140, word: 'still', from: 40, next: 'underHush' },
+    under: { do: 'hold', ticks: 124, word: 'still', from: 40, next: 'underHush' },
     underHush: { do: 'press', ticks: 40, word: 'hush', marks: [[22], [26]], next: 'underLeaves' },
-    underLeaves: { do: 'watch', ticks: 90, next: 'away' },
-    behind: { do: 'hold', ticks: 140, word: 'still', from: 40, next: 'behindHush' },
+    underLeaves: { do: 'watch', ticks: 56, next: 'away' },
+    behind: { do: 'hold', ticks: 124, word: 'still', from: 40, next: 'behindHush' },
     behindHush: { do: 'press', ticks: 40, word: 'hush', marks: [[22], [26]], next: 'behindLeaves' },
-    behindLeaves: { do: 'watch', ticks: 90, next: 'away' },
+    behindLeaves: { do: 'watch', ticks: 62, next: 'away' },
     found: { do: 'watch', ticks: 26, next: 'away' },
   } },
 };

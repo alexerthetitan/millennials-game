@@ -122,8 +122,8 @@ test('the race, the table: he goes over it and lies there, the radiator is on, h
   t.inside.closed = ['living'];
   t.begin();
   let fell = false, moved = 0;
-  const w = watched(t, 'race'), { parts, last, seconds } = t.run({ way: 0 }, (it) => { w.each(it); fell ||= !!t.inside.sebi.snapshot().slip; moved = Math.max(moved, tableAt(it, t.room.snapshot().tick).z); });
-  assert.deepEqual(parts, ['seen', 'run', 'door', 'table', 'falls']);
+  const w = watched(t, 'race'), { parts, last, seconds } = t.run({ way: 1 }, (it) => { w.each(it); fell ||= !!t.inside.sebi.snapshot().slip; moved = Math.max(moved, tableAt(it, t.room.snapshot().tick).z); });
+  assert.deepEqual(parts, ['seen', 'run', 'door', 'table', 'falls', 'valve']);
   assert.ok(seconds >= 10 && seconds <= 30, String(seconds));
   assert.ok(fell && moved > .6 && w.nearest >= APART - .2, `${fell} ${moved} ${w.nearest}`);
   assert.equal(last.closer, 0);
@@ -139,7 +139,7 @@ test('the race, the light: it is dark, he runs past within reach and shuts the r
   t.inside.open = ['living'];
   t.begin();
   let past = Infinity;
-  const w = watched(t, 'race'), { parts } = t.run({ way: 1 }, (it) => { w.each(it); if (it.part === 'dark') past = Math.min(past, w.nearest); });
+  const w = watched(t, 'race'), { parts } = t.run({ way: 0 }, (it) => { w.each(it); if (it.part === 'dark') past = Math.min(past, w.nearest); });
   assert.deepEqual(parts, ['seen', 'run', 'door', 'dark', 'past']);
   assert.ok(t.inside.dark.includes('living') && !t.inside.open.includes('living'));
   assert.ok(past < .9 && past > .35, String(past));
@@ -154,12 +154,12 @@ test('his room: under the bed or behind the curtain he stops in front of them fo
     let still = 0;
     const w = watched(t, 'redDoor'), { parts } = t.run({ way }, (it) => {
       w.each(it);
-      const { x, z } = t.inside.sebi.pose, at = way ? { x: 1.15, z: 2.65 } : { x: 2.9, z: 2.36 };
+      const { x, z } = t.inside.sebi.pose, at = way ? { x: 2.9, z: 2.36 } : { x: 1.15, z: 2.65 };
       if (it.part !== 'steps' && Math.hypot(x - at.x, z - at.z) < 1) still++;
     });
     assert.equal(parts.length, 5);
     assert.ok(still >= 5 * HZ, `${still / HZ} s`);
-    assert.equal(t.session('alex').hidden, way ? 'sebiCurtain' : 'sebiBed', 'still in there');
+    assert.equal(t.session('alex').hidden, way ? 'sebiBed' : 'sebiCurtain', 'still in there');
     assert.equal(roomAt(t.inside.sebi.pose), 'hall');
     // Out at once: he does not turn round for them.
     t.session('alex').hidden = undefined;
@@ -188,7 +188,7 @@ test('the coffee table never jumps, pressed or missed, and is there before he fa
     const t = setup('race');
     t.begin();
     let was = 0, step = 0, there = 0;
-    t.run({ way: 0, press: (n) => n === 0 || press }, (it) => { const { z } = tableAt(it, t.room.snapshot().tick); step = Math.max(step, z - was); was = z; if (it.part === 'table') there = z; });
+    t.run({ way: 1, press: (n) => n === 0 || press }, (it) => { const { z } = tableAt(it, t.room.snapshot().tick); step = Math.max(step, z - was); was = z; if (it.part === 'table') there = z; });
     assert.ok(step > 0 && step < .25 && there > .7, `${press} ${step} ${there}`);
   }
 });
@@ -230,7 +230,7 @@ test('every way through ends, wherever it goes wrong; the others and their butto
 
 test('their phone goes in the middle: it waits, then goes on the safer way; the flat is as it was', () => {
   for (const [id, part] of [['race', 'run'], ['race', 'falls'], ['race', 'dark'], ['redDoor', 'where'], ['redDoor', 'under'], ['redDoor', 'behindLeaves']] as const) {
-    const t = setup(id), way = part === 'dark' || part === 'behindLeaves' ? 1 : 0;
+    const t = setup(id), way = part === 'falls' || part === 'under' ? 1 : 0;
     t.begin();
     for (let m = 0; t.view()?.part !== part && m < 60 * HZ; m++) {
       const it = t.view()!, now = t.room.snapshot().tick, does = CHASES[id].parts[it.part].do;
@@ -243,7 +243,7 @@ test('their phone goes in the middle: it waits, then goes on the safer way; the 
     t.tick(20);
     t.room.disconnect('p0');
     if (part === 'falls') { t.tick(5 * HZ); assert.ok(t.room.snapshot().tick - (t.inside.sebi.snapshot().slip as { tick: number }).tick < 25, 'he lies there as long as it waits'); }
-    let n = 0;
+    let n = part === 'falls' ? 5 * HZ : 0;
     while (t.view() && n++ < 60 * HZ) t.tick();
     assert.ok(n > CHASE.waits && n < 60 * HZ);
     assert.equal(t.session('alex').ghost, undefined);

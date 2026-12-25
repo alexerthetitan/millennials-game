@@ -1,7 +1,8 @@
 # Run (2026-12-25): M-131 the chases of act 2 · IN PROGRESS
 Branch card/m-131 (logs/.wt/m-131), with card/m-128 62db1c5 (M-123, main 0a52f66) joined. Not pushed, not in main. What is where: docs/cards/M-131-act2.md. Choices: docs/DECISIONS.md, M-131.
 - Step 1 DONE: scripts, places, rules, tests, reviewed, bots, seen on the TV and a phone (logs/m131/out).
-- Next: filmed motion and cameras, only after the coordinator says that Xer approved number 6; then the checker (card/m-135, body.ts) and a FOR-CHECKER.md.
+- Step 2, part 1 DONE: cameras, words, rhythm by number 6's rules; the filmed motions are chosen (table in docs/cards/M-131-act2.md), not built in.
+- Next: build the motions in and film every miss, only after the coordinator says that Xer likes number 6; then the checker (card/m-135, body.ts) and a FOR-CHECKER.md.
 
 # Run (2026-12-25): M-128 chases with choices · the machine and the short struggle are built, not in main
 Branch card/m-128 (logs/.wt/m-128), card/m-123 (b974dae) joined: goes into main right after it. The struggle took the place of `Room.mercy`; after a return it is easier (`returns` in server/chase.ts). Not pushed. What is where, how to add one: docs/cards/M-128-chases.md. Choices: docs/DECISIONS.md, M-128. Plan of all twelve: vault Codex/Notes/Plan - Chases with choices 2026-12-25.
