@@ -1,6 +1,6 @@
 // M-051: where the thermostat is not: the hiding place of each floor of the climb. The same sign marks all three (frost, a
 // cold light, a click); one of them is a door, two are pieces of furniture, so they follow the layout. Pure.
-import { doors, type Point, type RoomId } from './apartment.ts';
+import { doors, furniture, TV_OFF, type Point, type RoomId } from './apartment.ts';
 import { containerById, frontPoint } from './items.ts';
 import { PADLOCK, SEARCHED, type Floor } from './stairs.ts';
 
@@ -22,11 +22,13 @@ export function hideout(theme: Floor['id']): Hideout {
     return { room: 'bath', from: 'hall', sign: { x: box.x + box.w / 2, y: 1.02, z: box.z + box.d, w: box.w - .04, h: 2, normal },
       mark: { x: 6.67, y: 1.5, z: 3.3, normal: wall, ...MARK }, note: { x: 6.67, y: 1.27, z: 3.33, normal: wall, ...NOTE } };
   }
-  const c = containerById(theme === 'bunica' ? SEARCHED : PADLOCK)!, { front: normal, box } = c, along = normal.x ? box.d : box.w, middle = frontPoint(c, .5);
+  // Bunica's is the whole TV unit, not one bank of its drawers.
+  const bank = containerById(theme === 'bunica' ? SEARCHED : PADLOCK)!, c = theme === 'bunica' ? { ...bank, box: furniture.find((f) => f.id === SEARCHED)!.box } : bank;
+  const { front: normal, box } = c, along = normal.x ? box.d : box.w, off = theme === 'bunica' ? TV_OFF / along : 0, middle = frontPoint(c, .5 + off);
   const at = (t: number, y: number, size: { w: number; h: number }): Panel => ({ ...frontPoint(c, t), y, normal, ...size });
   const high = (c.low + c.high) / 2, tall = Math.min(1, (c.high - c.low) / .2);
   return { room: c.room, from: c.room, sign: { ...middle, y: c.high / 2 + .04, normal, w: along * .96, h: c.high },
     // The items lie right of the middle.
-    mark: at(c.style === 'doors' ? .14 : .42, c.style === 'doors' ? high - .1 : high, { w: MARK.w * tall, h: MARK.h * tall }),
-    note: at(c.style === 'doors' ? .3 : .36, c.style === 'doors' ? high - .1 : high, NOTE) };
+    mark: at(c.style === 'doors' ? .14 : .5 + off - .228 / along, c.style === 'doors' ? high - .1 : high, { w: MARK.w * tall, h: MARK.h * tall }),
+    note: at(c.style === 'doors' ? .3 : .5 + off - .399 / along, c.style === 'doors' ? high - .1 : high, NOTE) };
 }
