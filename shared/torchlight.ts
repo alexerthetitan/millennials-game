@@ -2,7 +2,7 @@
 // (the only clue what it is good for); once he ran from it, it dies for a while and only an outline of what is near is left.
 // Pure: shared/world.ts puts the two numbers into the shader.
 import type { Player, Snapshot } from './protocol.ts';
-import { doors, inRed, rooms, type Point } from './level/apartment.ts';
+import { doors, fromRed, inRed, RED, rooms, type Point } from './level/apartment.ts';
 import { crosses, distanceTo, throughWall } from './level/motion.ts';
 
 export const TORCHLIGHT = {
@@ -22,11 +22,16 @@ export function inView(from: Point & { yaw: number }, at: Point, closed: readonl
   return true;
 }
 
-/** M-110: does a head torch shine: on the head of somebody everybody can see? */
-export const shines = (p: Pick<Player, 'torch' | 'hidden' | 'ghost' | 'blind' | 'connected'>) => !!p.torch && !p.hidden && !p.ghost && !p.blind && p.connected;
+/** M-110: from 16 °C on everybody has a torch in the hand: is this one's to be seen? */
+export const shines = (p: Pick<Player, 'hidden' | 'ghost' | 'blind' | 'connected'>) => !p.hidden && !p.ghost && !p.blind && p.connected;
 /** M-110: how far its beam goes: to the first wall or shut door ahead, whatever stands in the room; the part of the flat it
  *  is in (x and z, from and to); and does it leave that through a door. */
-export function beamOf(at: Point & { yaw: number }, closed: readonly string[], most = 8) {
+export function beamOf(at: Point & { yaw: number }, closed: readonly string[], most = 8): { reach: number; area: readonly [number, number, number, number]; leaves: boolean } {
+  if (inRed(at)) {
+    // Sebi's room again, with every door shut.
+    const { reach, area: [x, z, w, d] } = beamOf(fromRed(at), doors.map((door) => door.id), most);
+    return { reach, area: [x + RED.dx, z, w + RED.dx, d], leaves: false };
+  }
   const shut = doors.filter((door) => closed.includes(door.id)), to = (d: number) => ({ x: at.x - Math.sin(at.yaw) * d, z: at.z - Math.cos(at.yaw) * d });
   const cut = (d: number) => { const end = to(d); return throughWall(at, { ...end, w: 0, d: 0 }) || shut.some((door) => crosses(at, end, door.box)); };
   let reach = most;

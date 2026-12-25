@@ -13,7 +13,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { type DoorLight, KEY_SHADE, type ThreeRenderer, type TvKit } from '../level/model.ts';
 import type { ProbeBox } from '../level/probes.ts';
 import { VIEW, VIEW_NIGHT } from '../level/view.ts';
-import { AMBIENT, BEAM, BOUNCE, eyesNight, fill, NIGHT_STUDIO, TONE, type RoomLight } from '../level/look.ts';
+import { AMBIENT, BEAM, BEAMS, BOUNCE, eyesNight, fill, NIGHT_STUDIO, TONE, type RoomLight } from '../level/look.ts';
 import { EYES, torchLight } from './torch.ts';
 
 type Builder = { context: Record<string, unknown> };
@@ -118,16 +118,20 @@ function doorIrradiance(door: DoorLight): AnyNode {
   const side: AnyNode = (positionWorld as AnyNode).dot(vec3(door.plane.x, door.plane.y, door.plane.z)).add(door.plane.w);
   return mix(first as AnyNode, second as AnyNode, smoothstep(-.05, .05, side)).mul(Math.PI);
 }
-/** M-110: the head torch's beam (look.ts BEAM_GLSL), on a surface that looks to it. */
+/** M-110: the others' torches (look.ts BEAM_GLSL), on a surface that looks to them. */
 function beamed(): AnyNode {
-  const at: AnyNode = uniform(new THREE.Vector3()).onRenderUpdate(() => BEAM.at.value), way: AnyNode = uniform(new THREE.Vector3()).onRenderUpdate(() => BEAM.to.value);
-  const level: AnyNode = uniform(0).onRenderUpdate(() => BEAM.level.value), reach: AnyNode = uniform(0).onRenderUpdate(() => BEAM.reach.value);
-  const area: AnyNode = uniform(new THREE.Vector4()).onRenderUpdate(() => BEAM.area.value), side: AnyNode = uniform(0).onRenderUpdate(() => BEAM.side.value);
-  const here: AnyNode = positionWorld, to: AnyNode = here.sub(at), far: AnyNode = to.length(), along: AnyNode = to.dot(way);
-  const inside: AnyNode = step(area.x, here.x).mul(step(area.y, here.z)).mul(step(here.x, area.z)).mul(step(here.z, area.w));
-  const round: AnyNode = (smoothstep(side.mul(.6), side.add(1e-3), far.mul(far).sub(along.mul(along)).max(0).sqrt()) as AnyNode).oneMinus().mul(step(1e-3, side));
-  return vec3(1, .95, .84).mul(level).mul(inside.max(round)).mul(smoothstep(.82, .95, along.div(far.max(1e-3)))).mul((smoothstep(reach.add(.2), reach.add(.6), along) as AnyNode).oneMinus())
-    .div(far.mul(far).mul(.12).add(1)).mul((normalWorld as AnyNode).dot(way).mul(-.7).add(.3).max(0));
+  const four = (of: { value: THREE.Vector4[] }, i: number): AnyNode => uniform(new THREE.Vector4()).onRenderUpdate(() => of.value[i]), here: AnyNode = positionWorld;
+  let sum: AnyNode = float(0);
+  for (let i = 0; i < BEAMS; i++) {
+    const at = four(BEAM.at, i), way = four(BEAM.to, i), area = four(BEAM.area, i), side: AnyNode = uniform(0).onRenderUpdate(() => BEAM.side.value[i]);
+    const level: AnyNode = uniform(0).onRenderUpdate(() => i < BEAM.count.value ? 1 : 0);
+    const to: AnyNode = here.sub(at.xyz), far: AnyNode = to.length(), along: AnyNode = to.dot(way.xyz);
+    const inside: AnyNode = step(area.x, here.x).mul(step(area.y, here.z)).mul(step(here.x, area.z)).mul(step(here.z, area.w));
+    const round: AnyNode = (smoothstep(side.mul(.6), side.add(1e-3), far.mul(far).sub(along.mul(along)).max(0).sqrt()) as AnyNode).oneMinus().mul(step(1e-3, side));
+    sum = sum.add(level.mul(at.w).mul(inside.max(round)).mul(smoothstep(.82, .95, along.div(far.max(1e-3)))).mul((smoothstep(way.w.add(.2), way.w.add(.6), along) as AnyNode).oneMinus())
+      .div(far.mul(far).mul(.12).add(1)).mul((normalWorld as AnyNode).dot(way.xyz).mul(-.7).add(.3).max(0)));
+  }
+  return vec3(1, .95, .84).mul(sum);
 }
 /** The torch's bounce (look.ts BOUNCE_GLSL) as irradiance. */
 function bounced(): AnyNode {

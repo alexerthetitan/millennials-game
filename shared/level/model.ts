@@ -379,8 +379,8 @@ export function torchPatch(shader: THREE.WebGLProgramParametersWithUniforms, roo
 	// Dimmer on what is right in front of the lens: a wall at arm's length must not burn out to white.
 	torchBeam *= mix( 0.42, 1.0, smoothstep( 0.3, 1.6, torchDistance ) );
 	outgoingLight += diffuseColor.rgb * ( torch * ( torchBeam * ( 1.35 - 0.4 * wet ) + wet * 0.035 / ( 1.0 + 0.5 * torchDistance * torchDistance ) ) + afterglow * ( 1.0 - smoothstep( 0.3, 1.9, torchDistance ) ) ) * torchTint;
-	// M-110: somebody else's head torch.
-	outgoingLight += diffuseColor.rgb * beamed( vGrain * 0.5 );
+	// M-110: the others' torches.
+	outgoingLight += diffuseColor.rgb * beamed( vGrain * 0.5, vec3( 0.0 ), 0.0 );
 	#include <envmap_fragment>`);
   if (!door) return;
   doorSides(shader, door);
@@ -450,7 +450,7 @@ function onDoor(shader: THREE.WebGLProgramParametersWithUniforms, door: DoorLigh
     .replace('#include <project_vertex>', '#include <project_vertex>\nvDoorAt = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
   const at = '#include <lights_fragment_end>';
   shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vDoorAt;\n' + (known ? '' : BOUNCE_GLSL) + DOOR_PARS)
-    .replace(at, `irradiance = mix( irradiance${known ? '' : ' + bounced( vDoorAt, transformNormalByInverseViewMatrix( geometryNormal, viewMatrix ) ) * PI'}, ${DOOR_NOW} * PI * keyShade, newLook );\n\tirradiance += newLook * PI * beamed( vDoorAt ) * max( 0.0, - dot( transformNormalByInverseViewMatrix( geometryNormal, viewMatrix ), beamTo ) * 0.7 + 0.3 );\n\tiblIrradiance *= 1.0 - newLook;\n${at}`);
+    .replace(at, `irradiance = mix( irradiance${known ? '' : ' + bounced( vDoorAt, transformNormalByInverseViewMatrix( geometryNormal, viewMatrix ) ) * PI'}, ${DOOR_NOW} * PI * keyShade, newLook );\n\tirradiance += newLook * PI * beamed( vDoorAt, transformNormalByInverseViewMatrix( geometryNormal, viewMatrix ), 1.0 );\n\tiblIrradiance *= 1.0 - newLook;\n${at}`);
 }
 function leafOnly(material: THREE.MeshStandardMaterial, door: DoorLight) {
   material.onBeforeCompile = (shader) => {
@@ -1299,8 +1299,8 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     const look = currentLook();
     // The torch on the cameras is not a part of the room either.
     const bounce = BOUNCE.level.value;
-    const beam = BEAM.level.value;
-    BOUNCE.level.value = BEAM.level.value = 0;
+    const beams = BEAM.count.value;
+    BOUNCE.level.value = BEAM.count.value = 0;
     // Nor the player's: in the horror act (a phone that joins late, a restored context) every cube face would get its own
     // beam and the gloss would reflect a lit room.
     const torch = TORCH.value, after = AFTERGLOW.value;
@@ -1373,7 +1373,7 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
       setLook(look.horror, look.dark, look.night);
       showView(view, late);
       BOUNCE.level.value = bounce;
-      BEAM.level.value = beam;
+      BEAM.count.value = beams;
       TORCH.value = torch;
       AFTERGLOW.value = after;
     }

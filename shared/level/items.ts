@@ -9,7 +9,7 @@ import { atHome, floorOf, PADLOCK, SEARCHED, TOP } from './stairs.ts';
 
 /** M-110: twelve items with one job each (and Bunica's remote, until M-119): one item, one effect, seen at once where a player
  *  would try it. No recipes. These lie in the flat. */
-export const ITEM_KINDS = ['zara', 'haine', 'siguranta', 'lanterna', 'ceai', 'cheie', 'ulei'] as const;
+export const ITEM_KINDS = ['zara', 'haine', 'siguranta', 'ceai', 'cheie', 'ulei'] as const;
 /** M-032: brought home from a floor of the climb. */
 export const FLOOR_ITEMS = ['bunica'] as const;
 /** M-054: what lies in the cupboards of floors 1 to 3 (stairs.ts): of use there and at home, once. */
@@ -18,7 +18,7 @@ export type ItemKind = typeof ITEM_KINDS[number] | typeof FLOOR_ITEMS[number] | 
 
 /** The small icon on the bottom bar and over the item in the flat. */
 export const ICONS: Record<ItemKind, string> = {
-  zara: '📰', haine: '👕', siguranta: '🔌', lanterna: '🔦', ceai: '🍵', cheie: '🔧', ulei: '🫗',
+  zara: '📰', haine: '👕', siguranta: '🔌', ceai: '🍵', cheie: '🔧', ulei: '🫗',
   bunica: '📟', sclipici: '✨', facalet: '🥖', spray: '🧴', lant: '⛓️',
 };
 
@@ -159,19 +159,21 @@ const ON_TOP: Record<string, { piece: string; y: number }> = {
 /** Each item's places: one is picked per round (the little shuffle), the first is the usual one. A place is a
  *  container id, or a piece the item lies on top of. */
 export const SPAWNS: Record<typeof ITEM_KINDS[number], readonly string[]> = {
-  zara: ['coffeeTable', 'livingSofa'],
-  haine: ['sebiDresser'],
-  siguranta: ['shoeCabinet'],
-  lanterna: ['gamingDesk', CARTON],
-  ceai: ['kitchenCounter', 'fridge'],
+  zara: ['coffeeTable', 'livingSofa', 'sebiNightstand'],
+  haine: ['sebiDresser', 'washingMachine'],
+  siguranta: ['shoeCabinet', 'livingDesk'],
+  ceai: ['kitchenCounter', 'fridge', 'gamingDesk'],
   cheie: [TOOLBOX, 'livingTvUnit'],
-  ulei: ['kitchenCounter', CARTON],
+  ulei: ['kitchenCounter', CARTON, 'fridge'],
 };
 /** M-110: the items whose place Marică's PC shows, in this order. */
 export const TIPS = ['cheie', 'ulei', 'siguranta'] as const satisfies readonly ItemKind[];
 export type TipId = typeof TIPS[number];
-/** M-110: with three or four players a second one of these lies in another of its places. */
-export const TWICE: readonly ItemKind[] = ['zara', 'ceai', 'ulei'];
+/** M-110: how many of an item lie in the flat, where it is not one: each in another of its places. The wrench stays one: it
+ *  heats twice for the whole round. */
+export function countsFor(players: number): Partial<Record<ItemKind, number>> {
+  return players > 3 ? { zara: 3, ceai: 3, ulei: 3, haine: 2, siguranta: 2 } : players > 2 ? { zara: 2, ceai: 2, ulei: 2 } : {};
+}
 
 /** A loose spot on top of a piece, for the `index`-th item lying there. */
 export function onTop(place: string, index: number): (Point & { y: number }) | undefined {

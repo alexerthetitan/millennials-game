@@ -1,12 +1,9 @@
 // M-027: the state of the flat's furniture and items for one round. The Room applies what they do (lures, noises, Sebi); this
 // keeps what is where.
 import { ITEMS, SEBI_TV } from '../shared/constants.ts';
-import { CARTON, containerById, containers, isTop, onTop, pagePlaces, pageSlot, slotIn, SPAWNS, TWICE, type ItemKind } from '../shared/level/items.ts';
+import { CARTON, containerById, containers, isTop, onTop, pagePlaces, pageSlot, slotIn, SPAWNS, type ItemKind } from '../shared/level/items.ts';
 import type { ItemsView, PageThing, SebiTvView, Thing } from '../shared/protocol.ts';
 import type { RoomId } from '../shared/level/apartment.ts';
-
-/** M-110: what there are two of in this flat. */
-export const doublesFor = (players: number): readonly ItemKind[] => players > 2 ? TWICE : [];
 
 interface Placed extends Omit<Thing, 'thrown'> { place?: string; thrownAt?: number }
 
@@ -32,8 +29,6 @@ export class Items {
   /** Every light on until this tick (the fuse), and the dark rooms to put back then. */
   /** The fuse in: until when, the rooms dark before it, the rooms switched by hand since. */
   fuse?: { until: number; dark: RoomId[]; lit: RoomId[] };
-  /** Items that work once per run and have been used (Sebi's clothes, the fuse). */
-  readonly spent = new Set<ItemKind>();
 
   /** M-054: the bicycle chain; what the screens hear of the pin and the spray. */
   chain?: { door: string; until: number };
@@ -49,8 +44,8 @@ export class Items {
   /** M-044: the notebook pages still lying in the furniture. */
   pages: PageThing[] = [];
 
-  /** `spawns`: what is in this flat and where it may be; `twice`: what there are two of, each in a place of its own. */
-  constructor(random: () => number = Math.random, spawns: Partial<Record<ItemKind, readonly string[]>> = SPAWNS, twice: readonly ItemKind[] = []) {
+  /** `spawns`: what is in this flat and where it may be; `counts`: how many of what there is more than one of, each in a place of its own. */
+  constructor(random: () => number = Math.random, spawns: Partial<Record<ItemKind, readonly string[]>> = SPAWNS, counts: Partial<Record<ItemKind, number>> = {}) {
     const lay = (kind: ItemKind, place: string) => {
       if (isTop(place)) {
         const at = onTop(place, this.things.filter((t) => t.place === place).length);
@@ -59,8 +54,7 @@ export class Items {
     };
     for (const [kind, places] of Object.entries(spawns) as [ItemKind, readonly string[]][]) {
       const n = Math.floor(random() * places.length) % places.length;
-      lay(kind, places[n]);
-      if (twice.includes(kind)) lay(kind, places[(n + 1) % places.length]);
+      for (let i = 0; i < Math.min(counts[kind] ?? 1, places.length); i++) lay(kind, places[(n + i) % places.length]);
     }
     this.arrange();
   }

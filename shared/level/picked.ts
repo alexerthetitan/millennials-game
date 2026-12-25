@@ -16,7 +16,7 @@ const FIRST: ReadonlySet<UseKind> = new Set(['pick', 'page', 'hide', 'red', 'exi
 /** M-103: the spray does nothing to him then (`halt()` in server/sebi.ts): the door goes first. */
 const DEAF: ReadonlySet<string> = new Set(['Lecture', 'Stare', 'Carry', 'Relocate', 'Ceiling', 'Stairs', 'Visitor', 'LockUp', 'Flee']);
 type State = Partial<Pick<Snapshot, 'stairs' | 'items' | 'sebi'>>;
-export type Picked = 'spray' | 'place' | 'throw' | 'pour' | 'lamp' | 'tvOn' | 'fuse' | 'give';
+export type Picked = 'spray' | 'place' | 'throw' | 'pour' | 'tvOn' | 'fuse' | 'give';
 
 /** `target`: what USE would act on without the item. Undefined: USE works on that, as with nothing picked. */
 export function pickedUse(kind: ItemKind, target: { kind: UseKind; score?: number; off?: number } | undefined, at: Point, yaw: number, state: State): Picked | undefined {
@@ -32,8 +32,6 @@ export function pickedUse(kind: ItemKind, target: { kind: UseKind; score?: numbe
   const near = (to: Point, reach: number) => Math.hypot(to.x - at.x, to.z - at.z) <= reach && (roomAt(to) === roomAt(at) || !throughWall(at, { x: to.x, z: to.z, w: 0, d: 0 }));
   // The tea: he is right there.
   if (kind === 'ceai') return sebi && approachable(sebi) && !inRed(sebi) && near(sebi, ITEMS.giveReach) && (!straight || sooner(sebi)) ? 'give' : undefined;
-  // On the head and off it again, wherever they are.
-  if (kind === 'lanterna') return first || straight ? undefined : 'lamp';
   if (inRed(at)) return undefined;
   // M-054: the finds of the floors, and the oil, work on the floors too, not on floor 23.
   if (kind === 'spray') {

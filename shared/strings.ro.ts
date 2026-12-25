@@ -105,10 +105,10 @@ export const controls = {
   redInside: (name: string) => `Camera roșie · ${name}`,
   // M-027: furniture and items.
   openUp: 'OPEN', shut: 'CLOSE', pick: 'TAKE', place: 'PLACE', throwIt: 'DROP', give: 'GIVE', pour: 'POUR',
-  tvOn: 'TURN ON', lampOut: 'TURN OFF', fuseIn: 'PLACE',
+  tvOn: 'TURN ON', fuseIn: 'PLACE',
   openPiece: 'Deschide', shutPiece: 'Închide', pickItem: (name: string) => 'Ia ' + name,
   placePart: (name: string) => 'Pune ' + name + ' aici', throwItem: (name: string) => 'Aruncă ' + name + ' pe jos',
-  onRadiator: 'Desfă caloriferul cu cheia', pourOil: 'Varsă uleiul pe jos', lampOn: 'Pune-ți lanterna pe cap și aprinde-o', lampOff: 'Stinge lanterna',
+  onRadiator: 'Desfă caloriferul cu cheia', pourOil: 'Varsă uleiul pe jos',
   giveTea: 'Dă-i ceaiul lui Sebi', askItem: (item: string) => 'Încearcă ' + item + ' aici',
   fuse: 'Pune siguranța în tablou',
   inventory: 'Obiectele tale', slot: (name: string) => name + ' · atinge ca să-l alegi, ține apăsat ca să-l lași jos',
@@ -655,7 +655,7 @@ export const voice: Record<string, string> = {
 
 /** M-027: the items (design "Fun pass" §7). */
 export const itemNames: Record<string, string> = {
-  zara: 'revista Zara', haine: 'hainele lui Sebi', siguranta: 'siguranța', lanterna: 'lanterna frontală', ceai: 'ceaiul',
+  zara: 'revista Zara', haine: 'hainele lui Sebi', siguranta: 'siguranța', ceai: 'ceaiul',
   cheie: 'cheia de calorifer', ulei: 'uleiul', bunica: 'telecomanda Proprietarei',
   sclipici: 'sclipiciul', facalet: 'făcălețul Proprietarei', spray: 'sprayul de gândaci', lant: 'lanțul de bicicletă',
 };

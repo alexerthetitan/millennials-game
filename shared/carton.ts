@@ -300,8 +300,8 @@ export function createCarton(model: Pick<ApartmentModel, 'surfaces' | 'coat' | '
   }
 
   // ── What lies in it ──
-  /** M-110: the oil and the head torch, side by side, coming up as the flaps spring open. */
-  const PLACES: Partial<Record<ItemKind, { x: number; z: number; turn: number }>> = { ulei: { x: .08, z: -.02, turn: .5 }, lanterna: { x: -.08, z: .08, turn: 2.9 } };
+  /** M-110: the oil, coming up as the flaps spring open. */
+  const PLACES: Partial<Record<ItemKind, { x: number; z: number; turn: number }>> = { ulei: { x: 0, z: .02, turn: .5 } };
 
   /** Opened again before it had shut: its things never went. */
   let kept = false;
@@ -382,4 +382,4 @@ export function createCarton(model: Pick<ApartmentModel, 'surfaces' | 'coat' | '
   return { group, update, place, placePage, dispose, flaps: now.flaps };
 }
 /** How big its things are drawn, across (itemModel). */
-export const CARTON_SIZE: Partial<Record<ItemKind, number>> = { ulei: .3, lanterna: .24 };
+export const CARTON_SIZE: Partial<Record<ItemKind, number>> = { ulei: .3 };

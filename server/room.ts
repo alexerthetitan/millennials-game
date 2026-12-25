@@ -1,7 +1,7 @@
 import { Sebi, type HeatControls, type Lure, type Noise } from './sebi.ts';
 import { ThermalRound } from './thermal.ts';
 import { doorSide, radiatorStand, seatVisitors, shutOff, tvStand, wayOut } from './navigation.ts';
-import { doublesFor, Items } from './items.ts';
+import { Items } from './items.ts';
 import { Lockup } from './lockup.ts';
 import { Computer } from './pc.ts';
 import { Visit } from './visit.ts';
@@ -26,7 +26,7 @@ import { barred, busy, CLIP_TICKS, HIT_TICKS, maySlap, slapSide } from '../share
 import { MODES, modeById, type Mode } from '../shared/modes.ts';
 import { digitSpot } from '../shared/level/digits.ts';
 import { canSit, maySit, PCS, SEAT, seatById, standUp, type Seat } from '../shared/level/seats.ts';
-import { allTargets, canChain, containerById, containers, fusePoint, placeOf, SPAWNS, type ItemKind } from '../shared/level/items.ts';
+import { allTargets, canChain, containerById, containers, fusePoint, placeOf, SPAWNS, TIPS, countsFor, type ItemKind } from '../shared/level/items.ts';
 import { CHARACTERS, CHATTER, CHECK, degreeTicksFor, levelOf, type Level, GHOST, HABIT, HEAT, HIDE, HZ, ITEMS, LOADING_MS, LOCKUP, LURE, NOTEBOOK, PUZZLE, REDROOM, RESERVE_MS, ROUND, ROUND_MINUTES, HARD, RUN, SEARCH, SLAP, SNATCH, LAST, STAIRS, STARS, WALK_SPEED, type Character, WALK } from '../shared/constants.ts';
 import { frontDoor, CLOTHES_FROM, DOOR_ROOMS, doors, FRONT_OPEN, furniture, heaters, inRed, LANDING, landmarks, NO_DOORS, onStairs, RED, roomAt, rooms, spawns, stairPoints, WELL, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { inSweep, openLeaves, SWING_MS } from '../shared/level/swing.ts';
@@ -91,8 +91,6 @@ interface Session {
   sweaterUntil?: number;
   /** How many of them they have had this round (M-089). */
   sweaters?: number;
-  /** M-110: the head torch in their bag is on their head, and lit. */
-  lamp?: true;
   /** The item that was of no use here a moment ago. */
   failed?: { kind: ItemKind; tick: number };
   carrying?: 'clothes' | 'thermostat';
@@ -565,7 +563,7 @@ export class Room {
       session.input = undefined;
       session.ack = undefined;
       session.hidden = session.slipped = session.sweaterUntil = session.sweaters = session.carrying = session.ghost = session.knockAt = session.pingAt = session.helpedAt = session.exiting = undefined;
-      session.valve = session.lamp = session.failed = session.page = session.nextPage = session.slapAt = session.slappedAt = session.act = session.seat = undefined;
+      session.valve = session.failed = session.page = session.nextPage = session.slapAt = session.slappedAt = session.act = session.seat = undefined;
       session.items = [];
       // A spawn a moved piece of furniture now covers (M-025 layout) gives way to the nearest free floor.
       if (session.character) session.pose = { ...spawns[CHARACTERS.indexOf(session.character)] };
@@ -579,7 +577,7 @@ export class Room {
     this.level = levelOf(this.minutes);
     this.round = new ThermalRound(degreeTicksFor(count, this.level.pace), degreeTicksFor(count));
     this.round.extra = this.minutes * 60 * HZ - ROUND.durationTicks;
-    this.items = new Items(Math.random, SPAWNS, doublesFor(count));
+    this.items = new Items(Math.random, SPAWNS, countsFor(count));
     this.computer = new Computer();
     this.visit = new Visit();
     this.items.hide(this.notebook.begin());
@@ -615,8 +613,8 @@ export class Room {
       // Throwing his clothes or a lure, or the TV going on, in front of him is a prank like a switch (review M-027).
       // The fuse stuns him and the tea is for him: those are not.
       const kind = player.items?.[request.slot ?? -1];
-      // M-054: nor are the rolling pin, the glitter and the spray, nor the oil and the head torch (M-110).
-      if (request.kind === 'item' && !(kind && ['siguranta', 'ceai', 'facalet', 'sclipici', 'spray', 'ulei', 'lanterna'].includes(kind))) this.pranked(player, () => this.useItem(player, request));
+      // M-054: nor are the rolling pin, the glitter and the spray, nor the oil (M-110).
+      if (request.kind === 'item' && !(kind && ['siguranta', 'ceai', 'facalet', 'sclipici', 'spray', 'ulei'].includes(kind))) this.pranked(player, () => this.useItem(player, request));
       else this.useItem(player, request);
       return;
     }
@@ -724,11 +722,10 @@ export class Room {
     this.rise(player);
     return { x: player.pose.x, z: player.pose.z };
   }
-  /** M-110: what there is none of any more at home, for the PC: used up, or (the oil, which there can be two of) nowhere left. */
+  /** M-110: what there is none of any more at home, for the PC. */
   private gone(): ReadonlySet<ItemKind> {
-    const { spent, things } = this.climb?.home?.items ?? this.items;
-    const left = this.bags().some((bag) => bag.includes('ulei')) || things.some((t) => t.kind === 'ulei' && t.thrownAt === undefined);
-    return left ? spent : new Set([...spent, 'ulei' as const]);
+    const { things } = this.climb?.home?.items ?? this.items, bags = this.bags();
+    return new Set(TIPS.filter((kind) => !bags.some((bag) => bag.includes(kind)) && !things.some((t) => t.kind === kind && t.thrownAt === undefined)));
   }
   private bags() { return [...this.sessions.values()].map((s) => s.items ?? []); }
 
@@ -2234,7 +2231,6 @@ export class Room {
       if (part !== 'cheie' || this.items.hot) return;
       const room = where as RoomId;
       items.splice(slot!, 1);
-      this.items.spent.add('cheie');
       this.items.hot = { room, tick: now };
       if (!this.open.includes(room)) { this.open.push(room); this.openedAt.set(room, now); }
       this.openedBy.set(room, player.character!);
@@ -2259,7 +2255,6 @@ export class Room {
       this.items.put(kind, at, this.round.elapsed, false);
     });
     player.items = [];
-    player.lamp = undefined;
   }
 
   /** M-054: this door shuts now, whoever stands in it: they step out of its opening first, Sebi too (review M-027). */
@@ -2291,7 +2286,6 @@ export class Room {
     if (this.sebi?.frozen() === player.character) return;
     if (request.kind === 'discard') {
       used();
-      if (kind === 'lanterna') player.lamp = undefined;
       this.items.put(kind, freeNear({ x: pose.x, z: pose.z }, this.closed), now, false);
       this.noises.push({ kind: 'drop', range: ITEMS.dropRange, x: pose.x, z: pose.z });
       return;
@@ -2303,8 +2297,6 @@ export class Room {
       this.worked(player, 'fails');
     };
     const sebi = this.sebi?.snapshot();
-    // M-110: on their head, and lit; or off again. Everybody sees its beam.
-    if (kind === 'lanterna') { player.lamp = player.lamp ? undefined : true; this.did(player, 'use'); return; }
     if (kind === 'ceai') {
       // Handed over, not through a wall (review M-027).
       if (!sebi || inRed(pose) || inRed(sebi) || Math.hypot(sebi.x - pose.x, sebi.z - pose.z) > ITEMS.giveReach
@@ -2331,15 +2323,14 @@ export class Room {
     if (kind === 'haine') {
       used();
       this.did(player, 'put');
-      this.items.spent.add('haine');
       this.clothes.push({ id: ++this.piles, x: at.x, z: at.z, since: now });
       if (this.clothes.length > LURE.piles) this.clothes.shift();
       return;
     }
     const fuse = fusePoint();
-    if (kind === 'siguranta' && roomAt(pose) === 'hall' && Math.hypot(fuse.x - pose.x, fuse.z - pose.z) <= ITEMS.placeReach) {
+    // One at a time: the second would take the first one's light for the round's.
+    if (kind === 'siguranta' && !this.items.fuse && roomAt(pose) === 'hall' && Math.hypot(fuse.x - pose.x, fuse.z - pose.z) <= ITEMS.placeReach) {
       used();
-      this.items.spent.add('siguranta');
       this.did(player, 'use');
       this.worked(player);
       this.items.fuse = { until: now + ITEMS.fuseTicks, dark: [...this.dark] as RoomId[], lit: [] };
@@ -2445,7 +2436,7 @@ export class Room {
   private players() {
     const left = (at?: number) => Math.max(0, Math.ceil(((at ?? 0) - this.round.elapsed) / HZ));
     return [...this.sessions.values()].flatMap(({ character, socket, pose, ack, droppedAt, hidden, sweaterUntil, carrying, ghost,
-      knockAt, pingAt, helpedAt, exiting, device, valve, items, lamp, ready, loaded, slapAt, slappedAt, act, seat }) => {
+      knockAt, pingAt, helpedAt, exiting, device, valve, items, ready, loaded, slapAt, slappedAt, act, seat }) => {
       if (!character) return [];
       const reconnect = droppedAt === undefined ? undefined
         : Math.max(0, Math.ceil(this.left(droppedAt) / 1000));
@@ -2466,7 +2457,7 @@ export class Room {
         ...(act && this.phase === 'playing' && this.round.elapsed - act.tick < actTicks(act.do, act.won) ? { act } : {}), ...(valve?.on.startsWith('radiator:') && this.phase === 'playing' ? { kneel: true as const } : {}),
         ...(this.phase === 'playing' && slapAt !== undefined && this.round.elapsed - slapAt < SLAP.restTicks ? { slapRest: true as const } : {}),
         ...(this.phase === 'playing' && slappedAt !== undefined && this.round.elapsed - slappedAt < SLAP.safeTicks ? { slapSafe: true as const } : {}),
-        ...(this.phase === 'playing' && items?.length ? { items: [...items], ...(lamp && items.includes('lanterna') ? { torch: true } : {}) } : {}) }];
+        ...(this.phase === 'playing' && items?.length ? { items: [...items] } : {}) }];
     });
   }
 

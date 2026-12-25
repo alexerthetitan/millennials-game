@@ -56,8 +56,6 @@ export interface Player extends Intent {
   valve?: number;
   /** M-027: the inventory, at most ITEMS.slots (only this player's phone shows it). */
   items?: ItemKind[];
-  /** M-027: wears the head torch, and it is on. */
-  torch?: boolean;
   /** M-089: got Sebi talking a while ago ("Ia-l la vorbă"): not again yet. */
   talkRest?: true;
   /** M-058: slapped somebody a moment ago (no SLAP yet); got one a moment ago (nobody slaps them yet). */

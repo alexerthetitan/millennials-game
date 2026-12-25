@@ -1,4 +1,4 @@
-// M-110: twelve items, each with one job: the wrench on a radiator, the oil on the floor, the head torch; what is in the hand
+// M-110: eleven items, each with one job: the wrench on a radiator, the oil on the floor; what is in the hand
 // goes before a door or a drawer unless they look straight at it.
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -7,8 +7,8 @@ import { Room } from '../server/room.ts';
 import type { ThermalRound } from '../server/thermal.ts';
 import { cues } from '../shared/cues.ts';
 import { ACTS, ITEMS } from '../shared/constants.ts';
-import { doors, heaters, landmarks, onStairs, RED, roomAt, type Point, type RoomId } from '../shared/level/apartment.ts';
-import { allTargets, FINDS, FLOOR_ITEMS, inHands, ITEM_KINDS, STRAIGHT, type ItemKind } from '../shared/level/items.ts';
+import { doors, heaters, landmarks, onStairs, RED, roomAt, toRed, type Point, type RoomId } from '../shared/level/apartment.ts';
+import { allTargets, FINDS, FLOOR_ITEMS, fusePoint, inHands, ITEM_KINDS, STRAIGHT, type ItemKind } from '../shared/level/items.ts';
 import { blocked, distanceTo, RADIUS } from '../shared/level/motion.ts';
 import { pickedUse } from '../shared/level/picked.ts';
 import { help, itemNames, loading } from '../shared/strings.ro.ts';
@@ -58,8 +58,8 @@ function wrench(t: ReturnType<typeof start>, room: RoomId) {
   t.room.use('one', { kind: 'place', yaw: pose.yaw, id: target.id, slot: 0, item: 'cheie' });
 }
 
-test('twelve items and Bunica\'s remote, each with a name', () => {
-  assert.deepEqual([...ITEM_KINDS, ...FINDS].length + FLOOR_ITEMS.length, 12);
+test('eleven items with Bunica\'s remote, each with a name', () => {
+  assert.deepEqual([...ITEM_KINDS, ...FINDS].length + FLOOR_ITEMS.length, 11);
   assert.deepEqual(Object.keys(itemNames).sort(), [...ITEM_KINDS, ...FLOOR_ITEMS, ...FINDS].sort());
 });
 
@@ -131,28 +131,9 @@ test('the oil: poured ahead, he slips on it and is down for 5 s, once; no act an
   }
 });
 
-test('the head torch: off in the bag, on and off with USE, off when it leaves the bag', () => {
-  const t = start();
-  t.put('alex', landmarks.patrol.gaming);
-  t.session('alex').items = ['lanterna'];
-  const lit = () => t.snap().players.find((p) => p.character === 'alex')!.torch;
-  const use = () => t.room.use('one', { kind: 'item', yaw: 0, id: 'lanterna', slot: 0 });
-  assert.equal(lit(), undefined);
-  use();
-  assert.equal(lit(), true);
-  assert.deepEqual(t.session('alex').items, ['lanterna'], 'not used up');
-  use();
-  assert.equal(lit(), undefined);
-  use();
-  t.room.use('one', { kind: 'discard', yaw: 0, id: 'lanterna', slot: 0 });
-  assert.equal(lit(), undefined);
-  t.session('alex').items = ['lanterna'];
-  assert.equal(lit(), undefined, 'picked up again it is off');
-});
-
 test('the item in the hand goes before a door or a drawer, unless they look straight at it', () => {
   const t = start(), at = landmarks.patrol.hall, s = t.snap();
-  for (const kind of ['door', 'open'] as const) for (const item of ['zara', 'haine', 'ulei', 'sclipici', 'lanterna'] as const) {
+  for (const kind of ['door', 'open'] as const) for (const item of ['zara', 'haine', 'ulei', 'sclipici'] as const) {
     assert.ok(pickedUse(item, { kind, off: STRAIGHT + .02 }, at, 0, s), `${item} beside a ${kind}`);
     assert.equal(pickedUse(item, { kind, off: STRAIGHT - .02 }, at, 0, s), undefined, `${item}, straight at a ${kind}`);
   }
@@ -215,20 +196,16 @@ test('chained in: letting go of USE starts over, and it works with the thermosta
   }
 });
 
-test('a dropped phone: the torch goes out with the bag, and they come back where the chain holds the door', () => {
+test('a dropped phone: they come back where the chain holds the door', () => {
   const room = new Room('DROP', undefined, { ejects: true, freeTalk: true }), joined = room.join('one', 'DROP');
   assert.ok(joined.ok);
   room.pick('one', 'alex'); room.join('two', 'DROP'); room.pick('two', 'rada');
   room.start(); calm(room);
   const inside = room as unknown as Inside, alex = [...inside.sessions.values()].find((s) => s.character === 'alex')!;
   alex.pose = { ...landmarks.patrol.gaming, yaw: 0 };
-  alex.items = ['lanterna'];
-  room.use('one', { kind: 'item', yaw: 0, id: 'lanterna', slot: 0 });
-  assert.equal((alex as { lamp?: true }).lamp, true);
   inside.closed.push('gaming');
   inside.items.chain = { door: 'gaming', until: 1e9 };
   room.disconnect('one');
-  assert.equal((alex as { lamp?: true }).lamp, undefined);
   room.tick();
   assert.ok(room.join('three', 'DROP', joined.token).ok);
   assert.equal(roomAt(alex.pose), 'gaming');
@@ -257,4 +234,20 @@ test('the beam goes to the wall or the shut door ahead, whatever furniture stand
 
 test('no help text speaks of parts and builds', () => {
   assert.doesNotMatch(JSON.stringify([help, loading]), /construc|piese/i);
+});
+
+test('a second fuse waits until the first one is out', () => {
+  const t = start(), f = fusePoint();
+  t.put('alex', near(f, 1, 'hall'), f);
+  t.session('alex').items = ['siguranta', 'siguranta'];
+  const use = () => t.room.use('one', { kind: 'item', yaw: t.session('alex').pose.yaw, id: 'siguranta', slot: 0 });
+  use();
+  assert.equal(t.session('alex').items!.length, 1);
+  use();
+  assert.equal(t.session('alex').items!.length, 1, 'kept');
+});
+
+test('a beam in the red room stays in it', () => {
+  const at = { ...toRed(landmarks.patrol.sebi), yaw: 0 }, { reach, area, leaves } = beamOf(at, []);
+  assert.ok(reach < 5 && !leaves && at.x > area[0] && at.x < area[2]);
 });

@@ -5,7 +5,7 @@ import { Room } from '../server/room.ts';
 import type { Sebi } from '../server/sebi.ts';
 import type { ThermalRound } from '../server/thermal.ts';
 import { ACTS, CHARACTERS, CHASE_SPAN, EASY, HABIT, HARD, HEAT, HZ, LECTURE, LEVELS, PACE, ROUND_MINUTES, SEBI, type Character } from '../shared/constants.ts';
-import { ITEM_KINDS, TWICE } from '../shared/level/items.ts';
+import { countsFor, ITEM_KINDS } from '../shared/level/items.ts';
 import { landmarks } from '../shared/level/apartment.ts';
 
 const [, MEDIUM] = ROUND_MINUTES;
@@ -123,11 +123,12 @@ test('16 °C ends the peace of the easier levels', () => {
   assert.ok(t.sebi.spared.get('alex')! <= 1 + HABIT.capSweaterTicks);
 });
 
-test('M-110: the same seven things for everybody, and a second magazine, tea and oil for three and four', () => {
+test('M-110: the same six things for everybody, and more of them for three and four', () => {
   for (const players of [1, 2, 3, 4]) {
+    assert.equal(ITEM_KINDS.reduce((n, kind) => n + (countsFor(players)[kind] ?? 1), 0), players > 3 ? 14 : players > 2 ? 9 : 6);
     const { things } = start(HARD, players).inside.items;
-    assert.deepEqual(things.map((thing) => thing.kind).sort(), [...ITEM_KINDS, ...(players > 2 ? TWICE : [])].sort());
-    for (const kind of TWICE) {
+    assert.deepEqual(things.map((thing) => thing.kind).sort(), ITEM_KINDS.flatMap((kind) => Array.from({ length: countsFor(players)[kind] ?? 1 }, () => kind)).sort());
+    for (const kind of ITEM_KINDS) {
       const both = things.filter((thing) => thing.kind === kind).map((thing) => thing.in ?? thing.place);
       assert.equal(new Set(both).size, both.length, kind + ': each in a place of its own');
     }

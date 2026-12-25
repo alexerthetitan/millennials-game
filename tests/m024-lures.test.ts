@@ -197,7 +197,7 @@ test('M-027: his clothes are an item in his dresser; hidden or caught players ca
   t.place('alex', pose);
   t.use('alex', 'open', CLOTHES_FROM);
   assert.ok(view().open.includes(CLOTHES_FROM), 'the dresser opens');
-  const clothes = view().things.find((thing) => thing.kind === 'haine')!;
+  const clothes = view().things.find((thing) => thing.kind === 'haine' && thing.in === CLOTHES_FROM)!;
   assert.equal(clothes.in, CLOTHES_FROM);
   // In front of that drawer (the dresser is 2.3 m long).
   const before = { x: clothes.x, z: clothes.z - .75 };

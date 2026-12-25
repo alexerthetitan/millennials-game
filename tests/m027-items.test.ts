@@ -6,7 +6,7 @@ import type { ThermalRound } from '../server/thermal.ts';
 import { route } from '../server/navigation.ts';
 import { HZ, ITEMS } from '../shared/constants.ts';
 import { doors, landmarks, mountPoint, roomAt, type Point, livingScreen } from '../shared/level/apartment.ts';
-import { allTargets, containers, frontPoint, fusePoint, ITEM_KINDS, shutPoint, slotIn, SPAWNS, TOOLBOX, TWICE, type ItemKind } from '../shared/level/items.ts';
+import { allTargets, containers, frontPoint, fusePoint, ITEM_KINDS, shutPoint, slotIn, SPAWNS, TOOLBOX, countsFor, type ItemKind } from '../shared/level/items.ts';
 import { blocked } from '../shared/level/motion.ts';
 import { facing, world } from './places.ts';
 
@@ -51,9 +51,9 @@ function before(id: string): Pose {
   return { ...f, yaw: Math.atan2(c.front.x, c.front.z) };
 }
 
-test('every item has a place that exists, and what there can be two of has two', () => {
+test('every item has a place that exists, and as many as there can be of it', () => {
   assert.ok(containers.some((c) => c.id === TOOLBOX));
-  for (const kind of ITEM_KINDS) assert.ok(SPAWNS[kind].length > (TWICE.includes(kind) ? 1 : 0), kind);
+  for (const kind of ITEM_KINDS) assert.ok(SPAWNS[kind].length >= (countsFor(4)[kind] ?? 1), kind);
 });
 
 test('every piece of furniture opens from walkable floor in its room, and every item in it can then be picked up from there', () => {

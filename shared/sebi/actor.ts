@@ -35,7 +35,7 @@ export function followed(state: Snapshot, was?: string) {
     const far = Math.hypot(player.x - sebi.x, player.z - sebi.z);
     if (state.act === 3) {
       if (!sees(sebi, player, state.closed, [], HUNT.sight)) continue;
-    } else if (roomAt(player) !== room || !sees(sebi, player, state.closed, [], state.dark.includes(room) && !player.torch ? FOLLOW.dark : FOLLOW.far, Math.PI)) continue;
+    } else if (roomAt(player) !== room || !sees(sebi, player, state.closed, [], state.dark.includes(room) ? FOLLOW.dark : FOLLOW.far, Math.PI)) continue;
     const rank = far - (player.character === was ? FOLLOW.keep : 0);
     if (rank < least) { least = rank; best = player; }
   }

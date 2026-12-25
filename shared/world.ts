@@ -1,7 +1,7 @@
 import { roundNow } from './pause.ts';
 import { hook } from './hooks.ts';
 import * as THREE from 'three';
-import { CHARACTERS, COLORS, HZ, ITEMS, LOCKUP, type Character } from './constants.ts';
+import { CHARACTERS, COLORS, HZ, LOCKUP, type Character } from './constants.ts';
 import { buildApartment } from './level/blockout.ts';
 import { AFTERGLOW, TORCH, type ApartmentModel, type ThreeRenderer } from './level/model.ts';
 import { DOOR_ROOMS, furniture, inRed, onStairs, RED, roomAt, rooms, stairHeight, taps, WALL_HEIGHT, walls, WELL, type RoomId } from './level/apartment.ts';
@@ -15,7 +15,7 @@ import { pieceRoom, RADIUS, spotRoom } from './level/motion.ts';
 import type { Snapshot } from './protocol.ts';
 import { offCameras, SIGN_ROOMS } from './haunt.ts';
 import { CAMERA, feeds, feedView } from './level/cameras.ts';
-import { AMBIENT, BEAM, dayFog, eyesNight, fill, setWatching, NIGHT_STUDIO, FOG, HAZE, WET, flicker, flickerLevel, setCameras, setCleanFloor, setLook, setOldLook, setTheme, STEADY_DIM, TONE, SOAKED_NOW, steadiness, watched } from './level/look.ts';
+import { AMBIENT, BEAM, BEAMS, dayFog, eyesNight, fill, setWatching, NIGHT_STUDIO, FOG, HAZE, WET, flicker, flickerLevel, setCameras, setCleanFloor, setLook, setOldLook, setTheme, STEADY_DIM, TONE, SOAKED_NOW, steadiness, watched } from './level/look.ts';
 import { PERSON, STUDIO_ON } from './characters/person.ts';
 import type { Double } from './sebi/double.ts';
 import { createKeyLight } from './level/keylight.ts';
@@ -37,7 +37,7 @@ import { createCatching, over } from './players/catching.ts';
 import { after, createEarWalk } from './players/earwalk.ts';
 import { nailing } from './players/moves.ts';
 import { createHammering } from './players/hammering.ts';
-import { createHeadlamp } from './players/headlamp.ts';
+import { createHandlamps, TORCH_DOWN } from './players/handlamp.ts';
 import { createFeelings } from './players/moods.ts';
 import { createSlapping } from './players/slapping.ts';
 import { seatById } from './level/seats.ts';
@@ -106,8 +106,8 @@ const BEHIND = '#2a2a2a';
 const NIGHT_FOG = new THREE.Color(NIGHT), RED_FOG = new THREE.Color('#16040a');
 const feedOf = new Map(feeds.map((feed) => [feed.id, feed]));
 const NOTHING: ReadonlySet<RoomId> = new Set(), HALL: ReadonlySet<RoomId> = new Set(['hall']);
-/** M-110: the head torch: somebody else's in the dark and in a lit room (BEAM), one's own before act 3 (TORCH). */
-const SHINE = { dark: .9, lit: .3, ownDark: .9, ownLit: .22 } as const;
+/** M-110: how bright the others' torches are on what they light up, and how high they are held. */
+const SHINE = { level: .9, high: .95 } as const;
 /** M-055: how bright the outline is that a dead torch leaves. */
 const GLOW = .11;
 
@@ -166,7 +166,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   let noCatch: (() => void) | undefined;
   const catchClips = createCatchClips(() => noCatch?.()), catching = createCatching(catchClips.clip), earWalk = createEarWalk(catchClips.clip);
   // M-072: the crate, the plank and the hammer of the one who nails the barricade.
-  const hammering = createHammering(), headlamp = createHeadlamp();
+  const hammering = createHammering(), handlamps = createHandlamps(CHARACTERS);
   let enlist: ((who: Character) => void) | undefined;
   let onModel: ((who: Character, group: THREE.Group) => void) | undefined;
   const held = new THREE.Vector3();
@@ -258,13 +258,6 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     skyGain = gain;
     if (model) outside(scene.background as THREE.Color, horror);
   }
-  /** M-027: the head torch makes the phone's own beam brighter (the gain while it is on). */
-  let torchGain = 1;
-  function setTorch(gain: number) {
-    if (gain === torchGain) return;
-    torchGain = gain;
-    beam();
-  }
   /** M-049: what is left of the torch while Bunica changes. */
   let failing = 1;
   /** M-033 B: what a scare leaves of the torch. */
@@ -277,24 +270,24 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   let ray = { beam: 1, glow: 0 };
   function beam() {
     const on = horror && !security && !spectator;
-    // M-110: before act 3 only the head torch lights anything.
-    const own = !security && !spectator && torchGain > 1 ? eyeRoom && darkRooms.includes(eyeRoom) ? SHINE.ownDark : SHINE.ownLit : 0;
-    TORCH.value = (on ? eyesNight('torch') * torchGain : own) * failing * ray.beam * dimmed * dimmer;
+    TORCH.value = on ? eyesNight('torch') * failing * ray.beam * dimmed * dimmer : 0;
     AFTERGLOW.value = on ? ray.glow * GLOW : 0;
   }
-  /** M-110: the head torch of somebody else in the world: as far as the wall in front of them. One's own is the beam above. In
-   *  act 3 the cameras have the light of whoever is in the room (showRoom). */
+  /** M-110: the torches of the others, on a player's page, as far as the wall in front of each; one's own is the beam above. The
+   *  cameras have the light of whoever is in the room (showRoom). */
   function shine(state: Snapshot, me?: Character) {
-    const it = state.players.find((p) => shines(p) && p.character !== me);
-    if (!it || security && horror || state.phase !== 'playing') { BEAM.level.value = 0; return; }
-    const dark = horror || state.dark.includes(roomAt(it));
-    const { reach, area, leaves } = beamOf(it, state.closed);
-    BEAM.at.value.set(it.x, 1.62 + heightOn(it, state.stairs, it.character ?? undefined), it.z);
-    BEAM.to.value.set(-Math.sin(it.yaw), -.12, -Math.cos(it.yaw)).normalize();
-    BEAM.reach.value = reach;
-    BEAM.area.value.set(...area);
-    BEAM.side.value = leaves ? .5 : 0;
-    BEAM.level.value = (dark ? SHINE.dark : SHINE.lit) * failing;
+    BEAM.count.value = 0;
+    if (security || !horror || state.phase !== 'playing') return;
+    for (const it of state.players) {
+      const n = BEAM.count.value;
+      if (n === BEAMS || it.character === me || !shines(it)) continue;
+      const { reach, area, leaves } = beamOf(it, state.closed);
+      BEAM.at.value[n].set(it.x, SHINE.high + heightOn(it, state.stairs, it.character ?? undefined), it.z, SHINE.level * failing);
+      BEAM.to.value[n].set(-Math.sin(it.yaw) * Math.cos(TORCH_DOWN), -Math.sin(TORCH_DOWN), -Math.cos(it.yaw) * Math.cos(TORCH_DOWN), reach);
+      BEAM.area.value[n].set(...area);
+      BEAM.side.value[n] = leaves ? .5 : 0;
+      BEAM.count.value = n + 1;
+    }
   }
   function setHorror(on: boolean) {
     horror = on;
@@ -572,7 +565,6 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     const drawn = !!sebi && npc.group.visible && sebiModel?.ready;
     reactions.update(state, roundNow(), drawn ? { head: sebiModel!.headPoint(brow), hands: sebiModel!.holdPoint(handsAt), has: sebiModel!.has, yaw: sebi.yaw } : undefined);
     shine(state, me);
-    if (torchGain > 1 && !horror) beam();
     locations.clear();
     const own = me && state.players.find((p) => p.character === me);
     self = me && own && eyeRoom && mirrors.some((mirror) => mirror.room === eyeRoom) && !own.hidden && !own.ghost
@@ -618,8 +610,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
         grey: player.connected ? undefined : OFFLINE, feeling: feelings.of(player, state),
         slap: smack?.caught && smack.victim === player.character ? over(hands.get(player.character), smack.caught) : hands.get(player.character) }, now);
       hammering.follow(player.character, actor.rig, at, nailing(player, state), now, undefined, state.closed);
-      // M-110: the head torch.
-      headlamp.follow(actor.rig, shines(player));
+      // M-110: the torch in their hand.
+      handlamps.follow(player.character, actor.rig, horror && shines(player));
       // The thermostat they carry sits between their hands (the red room's code puts it in front of the capsule).
       if (player.carrying === 'thermostat' && player.character !== me && red?.thermostat.visible && actor.rig.holdPoint(held)) {
         red.thermostat.position.set(held.x, held.y, held.z);
@@ -657,7 +649,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     stairs?.prepare();
     for (const texture of [...stairs?.textures ?? [], ...red?.textures ?? []]) renderer.initTexture(texture);
     // M-072: they hang in nobody's hand yet.
-    for (const part of [...hammering.parts, headlamp.part]) { part.visible = true; scene.add(part); }
+    for (const part of [...hammering.parts, ...handlamps.parts]) { part.visible = true; scene.add(part); }
     reactions.prepare();
     if (sill) sill.group.visible = true;
     for (const { glass } of mirrors) glass.visible = true;
@@ -732,7 +724,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     showDouble();
     showShade();
     hammering.away();
-    headlamp.away();
+    handlamps.away();
     for (const [leaf, shown] of leavesShown) leaf.visible = shown;
     if (red) red.holder.visible = red.thermostat.visible = false;
     for (const { glass } of mirrors) glass.visible = false;
@@ -751,11 +743,10 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     fogFor(id);
     lamp.aim(behind ? undefined : id, !horror && !darkRooms.includes(id));
     // M-033: in act 3 the torch of whoever is in the room, one a camera.
-    // (Who wears the head torch goes first.)
-    const bearer = WET.value && !out && [...last?.players ?? []].sort((a, b) => Number(!!b.torch) - Number(!!a.torch)).find((p) => !p.hidden && !p.ghost && p.connected && !p.blind && (behind ? inRed(p) : !inRed(p) && roomAt(p) === id));
+    const bearer = WET.value && !out && last?.players.find((p) => !p.hidden && !p.ghost && p.connected && !p.blind && (behind ? inRed(p) : !inRed(p) && roomAt(p) === id));
     // The red room is lit as Sebi's, whose copy it is.
     if (security && !out && watched(behind ? 'sebi' : id)) lamp.watch(feedView(feedOf.get(id)!, 3), CAMERA.height, steadiness(behind ? 'sebi' : id));
-    if (bearer) lamp.torch(bearer, failing * (bearer.torch ? ITEMS.headTorch : 1), fine);
+    if (bearer) lamp.torch(bearer, failing, fine);
     // Only what stands in the lit room casts (walls do not stop the key light).
     piles.forEach((pile, i) => lamp.caster(pile, pileRooms[i] === id));
     if (red) lamp.caster(red.thermostat, propRoom === id);
@@ -1042,7 +1033,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     for (const it of late.splice(0)) it.done();
     sebiModel?.dispose();
     hammering.dispose();
-    headlamp.dispose();
+    handlamps.dispose();
     reactions.dispose();
     for (const actor of models.values()) actor.dispose();
     lamp.dispose();
@@ -1059,7 +1050,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     curtains?.dispose();
     airing?.dispose();
     for (const { free } of mirrors) free();
-    TORCH.value = AFTERGLOW.value = BEAM.level.value = 0;
+    TORCH.value = AFTERGLOW.value = BEAM.count.value = 0;
     model?.dispose();
     scene.environment?.dispose();
     scene.traverse((node) => {
@@ -1080,5 +1071,5 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     /** M-038: a player's model came in (perhaps after prepare(), on a slow connection). */
     set onModel(f: (who: Character, group: THREE.Group) => void) { onModel = f; },
     /** M-038: the meshes that show a player now: the model's, or the capsule. */
-    bodyOf(who: Character): readonly THREE.Mesh[] { return models.get(who)?.rig?.meshes ?? characters.get(who)!.body; }, heatShapes: heat.shapes, propShapes: props.shapes, tvShapes: tvs.shapes, setTorch, setDim, double: showDouble, setShadeDim, shade: showShade, keyLight: lamp.light };
+    bodyOf(who: Character): readonly THREE.Mesh[] { return models.get(who)?.rig?.meshes ?? characters.get(who)!.body; }, heatShapes: heat.shapes, propShapes: props.shapes, tvShapes: tvs.shapes, setDim, double: showDouble, setShadeDim, shade: showShade, keyLight: lamp.light };
 }

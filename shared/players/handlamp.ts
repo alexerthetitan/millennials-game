@@ -1,0 +1,50 @@
+// M-110: from 16 °C on everybody has a torch in the right hand: the torch itself, its lens lit, and the beam in the air. What it
+// lights up is level/look.ts BEAM.
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import type { Character } from '../constants.ts';
+import type { PlayerRig } from './rig.ts';
+
+/** The beam in the air: how far, how wide it is there, how much it looks down, and of how many cones it is. */
+const FAR = 2.6, WIDE = .85, DOWN = .04, SHELLS = 7;
+export const TORCH_DOWN = DOWN;
+
+export function createHandlamps(who: readonly Character[]) {
+  // Cones from the lens to -z, one inside the other, so that the beam has no edge; gone at the far end: that is in the
+  // vertices' colours.
+  const shells = Array.from({ length: SHELLS }, (_, i) => new THREE.CylinderGeometry(.03 * (i + 1) / SHELLS, WIDE * (i + 1) / SHELLS, FAR, 20, 6, true).translate(0, -FAR / 2, 0).rotateX(Math.PI / 2));
+  const cone = mergeGeometries(shells);
+  for (const it of shells) it.dispose();
+  const depth = cone.attributes.position, light = new Float32Array(depth.count * 3);
+  for (let i = 0; i < depth.count; i++) light.fill(Math.max(0, 1 + depth.getZ(i) / FAR) ** 2, i * 3, i * 3 + 3);
+  cone.setAttribute('color', new THREE.BufferAttribute(light, 3));
+  const barrel = mergeGeometries([new THREE.CylinderGeometry(.016, .016, .13, 12).translate(0, -.045, 0), new THREE.CylinderGeometry(.027, .017, .045, 12).translate(0, .042, 0)].map((it) => it.rotateX(-Math.PI / 2)));
+  const round = new THREE.SphereGeometry(.024, 12, 8);
+  const air = new THREE.MeshBasicMaterial({ color: '#fff1d0', vertexColors: true, transparent: true, opacity: .016, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+  const glass = new THREE.MeshBasicMaterial({ color: '#fffbe8', fog: false, toneMapped: false }), metal = new THREE.MeshStandardMaterial({ color: '#24272c', roughness: .5, metalness: .3 });
+  const at = new THREE.Vector3(), lamps = new Map(who.map((id) => {
+    const lamp = new THREE.Group(), beam = new THREE.Mesh(cone, air), lens = new THREE.Mesh(round, glass), body = new THREE.Mesh(barrel, metal);
+    lamp.name = 'handlamp';
+    lens.scale.z = .4;
+    lens.position.z = beam.position.z = -.064;
+    lamp.rotation.x = -DOWN;
+    for (const it of [beam, lens, body]) it.userData.noCast = true;
+    lamp.add(beam, lens, body);
+    return [id, lamp];
+  }));
+  return {
+    parts: [...lamps.values()],
+    away() { for (const lamp of lamps.values()) lamp.removeFromParent(); },
+    /** After a body has moved on. */
+    follow(id: Character, rig: PlayerRig, on: boolean): void {
+      const lamp = lamps.get(id)!, hand = on ? rig.root.getObjectByName('RightHand') : undefined;
+      if (!hand) { lamp.removeFromParent(); return; }
+      if (lamp.parent !== rig.root) rig.root.add(lamp);
+      lamp.position.copy(rig.root.worldToLocal(hand.getWorldPosition(at)));
+      // In the fist, not in the wrist.
+      lamp.position.y -= .06;
+      lamp.position.z -= .03;
+    },
+    dispose() { this.away(); for (const it of [cone, barrel, round, air, glass, metal]) it.dispose(); },
+  };
+}
