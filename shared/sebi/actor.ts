@@ -71,6 +71,8 @@ export interface SebiActor {
   /** M-037: the model for the win scene (rig.ts puppet), out of the world's group; undefined when it did not load. The
    *  actor still frees it. */
   release(): (ReturnType<SebiRig['puppet']> & { possess(on: boolean): void }) | undefined;
+  /** M-123: his look for the losing scene, which plays with a standIn(); `back`: the round goes on. */
+  lend(): { possess(on: boolean): void; back(): void } | undefined;
   /** M-033 B: a second one of him (rig.ts); undefined while the model is not in. */
   double(material?: THREE.Material): Double | undefined;
   /** M-076: one more of him to pose freely (rig.ts); undefined while the model is not in. */
@@ -198,6 +200,12 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
       if (!own) return undefined;
       own.root.removeFromParent();
       return { ...own.puppet(), possess: (on) => own.possess(on) };
+    },
+    lend() {
+      const own = rig;
+      if (!own) return undefined;
+      const back = own.lend();
+      return { possess: (on) => own.possess(on), back() { last = undefined; back(); } };
     },
     headPoint: (out) => rig?.headPoint(out),
     double: (material) => rig?.double(material),

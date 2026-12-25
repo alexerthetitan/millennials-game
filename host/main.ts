@@ -85,6 +85,9 @@ connect((socket) => {
   const start = document.querySelector<HTMLButtonElement>('#start')!;
   const message = document.querySelector('#message')!;
   let receive: ReturnType<typeof startMonitor> | undefined;
+  /** M-123: the wall of the round just lost, for the next try: a new one takes half a minute. */
+  let kept: typeof receive;
+  const dropKept = () => { kept?.dispose(); kept = undefined; };
   /** Which try the wall shows (snapshot.again). */
   let tries: number | undefined;
   // GPU losses of the camera wall this round, and when the next start may happen (1 s, 2 s, 4 s ... 10 s apart).
@@ -120,6 +123,7 @@ connect((socket) => {
       event.preventDefault();
       if (editing) { closeEditor?.(); return; }
       editing = true;
+      dropKept();
       receive?.dispose();
       receive = undefined;
       opening.drop();
@@ -145,6 +149,7 @@ connect((socket) => {
     if (!useLayout(layout) || editing) return;
     // The next state builds it again with the new one.
     opening.drop();
+    dropKept();
     receive?.dispose();
     receive = undefined;
   });
@@ -252,7 +257,9 @@ connect((socket) => {
     if (phase === 'playing') {
       adita ??= createAditaShow({ profile: 'tv', tell: (ready) => socket.emit('adita', ready) });
       state = adita.filter(state);
-    } else { adita?.dispose(); adita = undefined; }
+    } else if (phase !== 'lost') { adita?.dispose(); adita = undefined; }
+    // M-123: he stays for the next try, but is not heard under the losing scene.
+    else if (newEnd) adita?.leave();
     if (phase !== 'won' && phase !== 'lost' && cancelMovie) {
       cancelMovie();
       cancelMovie = undefined;
@@ -291,7 +298,7 @@ connect((socket) => {
     if (state.phase !== 'mode') modes = undefined;
     if (state.phase === 'playing') {
       recorder.observe(state);
-      if (receive && state.again !== tries) { receive.dispose(); receive = undefined; }
+      if (receive && state.again !== tries) receive.begin(state, adita);
       tries = state.again;
       if (!filming) music.start(state.act);
       if (!receive) {
@@ -303,6 +310,13 @@ connect((socket) => {
           losses++;
         };
         receive = opening.take(state, lost);
+        if (!receive && kept?.usable) {
+          receive = kept;
+          kept = undefined;
+          receive.element.querySelector('.exit')?.remove();
+          app.replaceChildren(receive.element);
+        }
+        dropKept();
         if (receive) receive.begin(state, adita);
         else receive = startMonitor(app, state, socket, { attempt: losses, recorder, adita, lost });
         const leave = document.createElement('button');
@@ -320,7 +334,8 @@ connect((socket) => {
     const wall = receive;
     receive = undefined;
     const filmed = newWin && ending === 'scene' || newEnd && loss === 'scene';
-    if (!filmed) wall?.dispose();
+    if (state.phase !== 'lost') { dropKept(); if (!filmed) wall?.dispose(); }
+    else if (wall) { dropKept(); kept = wall; if (!filmed) wall.idle(); }
     if (state.phase !== 'loading') losses = 0;
     resumeAt = 0;
     music.stop();

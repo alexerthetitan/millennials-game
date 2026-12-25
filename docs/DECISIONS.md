@@ -1293,6 +1293,8 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - **Stars:** three with no return and no ghost, two with at most two returns (`STARS.returns`) or a ghost, else one.
 - **The notebook:** all six pages in one game (Xer). Two at home, one on each of the floors 1 to 3, never behind a puzzle; the last one in the open drawer by Sebi's bed when the ending begins. The first five come in the story's order whoever finds them. A page missed is missed: nothing says so.
 - **A minute at home after the power cut** (the coordinator's pick; `REDROOM.homeTicks`, `quietTicks`, `homeMost`): before, he took the thermostat 12 s after it. Now 25 s of quiet, he is only heard in a room away from them and catches nobody; then he searches the flat, room by room, and goes only for whom he sees close by, no hunt; after 60 s, as soon as he is free, he fetches the thermostat. It hangs and heats meanwhile, up to 19 °C. The goal on the screens stays the one of act 2, so nothing says that he will take it.
+- After a loss the TV keeps its camera wall and goes on with it (a new one took about 34 s to compile): `lament()`, `idle()` and `begin()` in host/monitor.ts, `lend()` in shared/world.ts. A lost graphics card or a changed layout still builds a new one.
+- An alert degree reached during the minute at home is counted, but does not send him to the thermostat before the minute is over.
 
 ## M-136 (2026-12-25): Sebi's screech is gone from the whole game
 - Xer never wants to hear it again. The file and its recipe (tools/sebi/screech.sh) are deleted, so M-055's note on how it was made is history. tests/m136-screech.test.ts fails if the name or one of the old mixes comes back.

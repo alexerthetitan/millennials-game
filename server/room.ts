@@ -666,7 +666,10 @@ export class Room {
     this.scares = new Scares(this.scares);
     this.shades = new Shades(this.shades);
     this.visit = Object.assign(new Visit(), { sent: this.visit.sent, over: true });
+    // A TV that cannot show his slaps said so once, for the whole game.
+    const slapless = this.sebi?.slapless;
     this.sebi = new Sebi(undefined, { ejects: this.ejects, freeTalk: this.freeTalk, stale: this.sebi?.takesUsed, levels: this.levels, visits: true, jailed: this.lockup?.used });
+    if (slapless) this.sebi.slapless = true;
     this.red = place === 'dark' ? { thermostat: 'wall', drawn: drawClues(this.red.drawn), found: [], opened: false, alarm: false, wrong: 0 }
       : { ...this.red, thermostat: place === 'home' ? 'hung' : 'hidden', at: undefined, ping: undefined, end: undefined, alarm: false };
     this.ghosts = [...dead];

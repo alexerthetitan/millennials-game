@@ -2470,6 +2470,8 @@ export class Sebi {
       const mounted = world.red.thermostat === 'wall' || world.red.thermostat === 'hung';
       // Alerts wait for the calm (a hunt or the tea first): they count as one trip when he gets to them.
       // M-092: they wait for the end of his film too (not on his way to it: a barricade there would hold him for long).
+      // M-123, the minute at home: he fetches it at its end, an alert does not send him there before.
+      if (round.act === 3 && world.red.thermostat === 'wall') while (this.nextAlert !== null && round.temperature >= this.nextAlert) this.alerts++;
       if (mounted && !(this.viewing && !this.path.length) && this.cycle === 'calm' && this.state !== 'Signs' && !this.guard && this.nextAlert !== null && round.temperature >= this.nextAlert && !this.cut(this.dial(world))) {
         // Alerts missed while he was busy count as one: a single trip to the thermostat.
         while (this.nextAlert !== null && round.temperature >= this.nextAlert) this.alerts++;
