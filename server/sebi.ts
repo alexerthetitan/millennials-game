@@ -1946,7 +1946,8 @@ export class Sebi {
         if (!this.say(LURE_LINE[lure.kind], world.round.elapsed, 0, 'news')) this.queued = { line: LURE_LINE[lure.kind], until: world.round.elapsed + TALK.queueTicks };
       } else this.say(LURE_LINE[lure.kind], world.round.elapsed);
     }
-    if (lure.kind === 'film') this.pose.yaw = landmarks.anime.yaw;
+    // M-121: from 16 °C on his own TV is a 'tv' as the others.
+    if (lure.kind === 'film' || lure.kind === 'tv' && lure.id === 'sebi') this.pose.yaw = landmarks.anime.yaw;
     if (++this.fixing < this.fixTicks(lure.kind, world.round.act)) return;
     world.fix(lure);
     if (radiator) this.closes++;
