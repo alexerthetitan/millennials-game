@@ -40,10 +40,10 @@ export interface MomentView {
 /** A film camera: its room's feed shows it. `key`: another one is a cut. */
 export interface Shot { feed: RoomId; key: string; x: number; y: number; z: number; tx: number; ty: number; tz: number; fov: number }
 
-/** Low over the table, from the bench: the thermostat before him, his face and the hammer over it. It creeps in as he wins or strikes. */
-function hammer(near: number, shake: number): Shot {
-  const from = { x: ANVIL.x + .5, y: 1.02, z: ANVIL.z - 1.35 };
-  return { feed: 'kitchen', key: near < 0 ? 'hammer:wait' : 'hammer:hold', x: from.x - .12 * near, y: from.y + shake, z: from.z + .18 * near, tx: ANVIL.x + .02, ty: 1.12 + shake * .6, tz: ANVIL.z + .4, fov: 52 };
+/** Low over the table, from the bench (the wall is right behind the camera): the thermostat, his face and the hammer over it. It creeps
+ *  in while they pull (`near`, 0 to 1). */
+function hammer(key: string, near: number, shake: number): Shot {
+  return { feed: 'kitchen', key, x: ANVIL.x + .5 - .1 * near, y: 1.12 + shake, z: ANVIL.z - 1 + .16 * near, tx: ANVIL.x - .14, ty: 1.13 + shake * .6, tz: ANVIL.z + .4, fov: 62 };
 }
 
 /** The film camera of this tick, if any. `wall`: the TV: it goes there with his first blow already, while the phones still run to him. */
@@ -52,9 +52,9 @@ export function shotOf(state: Pick<Snapshot, 'moment' | 'finale' | 'red' | 'sebi
   const it = state.moment;
   // A short jolt after each thrust; none in a calm room.
   const jolt = (at?: number, size = .02) => { const t = at === undefined || state.calm ? 1 : (tick - at) / HZ; return t < 0 || t > .35 ? 0 : Math.sin(t * 60) * size * (1 - t / .35); };
-  if (it?.kind === 'hammer') return hammer(Math.min(1, (tick - it.since) / (4 * HZ)), jolt(it.thrust));
+  if (it?.kind === 'hammer') return hammer('hammer:hold', Math.max(0, Math.min(1, (tick - it.since) / (4 * HZ))), jolt(it.thrust));
   const f = state.finale;
-  if (wall && f?.blows && state.red?.thermostat === 'table' && state.sebi?.state === 'Smash') return hammer(-.6, 0);
+  if (wall && f?.blows && state.red?.thermostat === 'table' && state.sebi?.state === 'Smash') return hammer('hammer', 0, 0);
   return undefined;
 }
 

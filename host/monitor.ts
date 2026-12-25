@@ -362,7 +362,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       const cut = next?.key !== shot?.key, one = next ? feeds.findIndex((f) => f.id === next.feed) : -1, wide = one !== solo;
       shot = next;
       solo = one;
-      if (wide) resize();
+      if (wide) { resize(); host.classList.toggle('film', !!shotOf(state, state.tick, true)); }
       if (cut || state.act !== aimedAct || !!state.stairs !== aimedStairs) {
         // The flip moves Andrei's camera behind the red door.
         aimedAct = state.act;

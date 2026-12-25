@@ -7,7 +7,7 @@ import type { Sebi } from '../server/sebi.ts';
 import type { ThermalRound } from '../server/thermal.ts';
 import { ACTS, HZ, LOCKUP, ROUND } from '../shared/constants.ts';
 import { ANVIL, FINALE, SMITH } from '../shared/finale.ts';
-import { mountPoint, landmarks, roomAt, type Point } from '../shared/level/apartment.ts';
+import { mountPoint, landmarks, roomAt, rooms, type Point } from '../shared/level/apartment.ts';
 import { blocked, freeNear } from '../shared/level/motion.ts';
 import { seats } from '../shared/level/seats.ts';
 import { allTargets } from '../shared/level/items.ts';
@@ -302,7 +302,7 @@ test('whoever grabbed it loses the connection: the moment is over and the hammer
   t.tick(2);
   assert.equal(t.at().moment, undefined);
   assert.equal(t.inside.red.thermostat, 'table');
-  t.until(() => t.at().finale!.blows === 1, 3);
+  t.until(() => t.at().finale!.blows === 1, FINALE.firstTicks / HZ + 1);
 });
 
 test('the film camera: the TV has it from his first blow on, a phone only in the moment', () => {
@@ -314,4 +314,10 @@ test('the film camera: the TV has it from his first blow on, a phone only in the
   assert.equal(shotOf(t.at(), t.at().tick, false), undefined);
   t.grab('rada');
   assert.equal(shotOf(t.at(), t.at().tick, false)!.feed, 'kitchen');
+  // Always inside its room, off the walls, from the first tick to the last.
+  const { areas } = rooms.find((r) => r.id === 'kitchen')!;
+  for (let n = -5; n < MOMENT.ticks + 20; n++) {
+    const s = shotOf(t.at(), t.at().moment!.since + n, false)!;
+    assert.ok(areas.some((a) => s.x > a.x + .1 && s.x < a.x + a.w - .1 && s.z > a.z + .1 && s.z < a.z + a.d - .1), `${s.x} ${s.z}`);
+  }
 });

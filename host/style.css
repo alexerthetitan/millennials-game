@@ -81,6 +81,8 @@
 /* M-033, ?blood=red (redblood.ts): the same picture, and what is red stays red. */
 .monitor.horror.redblood #feeds { filter: url(#redblood) }
 /* The lamp (M-109) speaks in colours: until the bathroom is open, the cameras see them. */
+/* M-115a: a film camera has the whole screen: nothing of the security cameras, not their grey either. */
+.monitor.horror.film #feeds { filter: brightness(1.55) contrast(1.06) }
 .monitor.horror.lamplight #feeds { filter: grayscale(.12) brightness(1.9) contrast(1.12) }
 
 /* M-028: the vote over the middle tile of the camera wall (the HUD's place). */
