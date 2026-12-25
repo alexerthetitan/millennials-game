@@ -978,7 +978,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // After the voice: it puts the listener where the player stands.
     chatter.update(state, { ear: player, quiet: omens.muted });
     adita?.update(state, { late, ghost: !!player.ghost });
-    bunica.update(state, player);
+    bunica.update(state, player, me);
     hisTv.update(state, player);
     pollOpen = ballot.update(state);
     if (state.sebi?.cycle?.phase === 'signs' && !ghost) hint(state.calm ? 'dim' : 'flicker');
