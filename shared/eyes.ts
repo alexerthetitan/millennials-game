@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { HZ } from './constants.ts';
 import { EYES, EYE_SPOTS, eyesAt, type EyesView } from './level/house.ts';
 
-const WIDTH = .2, HEIGHT = .075;
+const WIDTH = .34, HEIGHT = .13;
 
 function picture() {
   const canvas = document.createElement('canvas');
@@ -28,7 +28,7 @@ function picture() {
 }
 
 export function createEyes() {
-  const material = new THREE.SpriteMaterial({ map: picture(), color: '#b9b2a0', transparent: true, depthWrite: false, fog: false });
+  const material = new THREE.SpriteMaterial({ map: picture(), color: '#fff3d2', transparent: true, depthWrite: false, fog: false });
   const sprite = new THREE.Sprite(material);
   sprite.name = 'house-eyes';
   sprite.visible = false;

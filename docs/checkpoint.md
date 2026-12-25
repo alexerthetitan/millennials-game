@@ -1,3 +1,9 @@
+# Run (2026-12-25): M-112 the house's own events · IN PROGRESS, waits for Xer's word on the clip
+Branch card/m-112 (logs/.wt/m-112), main aa11cad joined. Not pushed. No merge before M-115a, M-119, M-110 and M-123's first part, and only on the coordinator's turn. Choices: docs/DECISIONS.md, M-112. Moments: vault Codex/Notes/M-112 - The house's own events 2026-12-25.
+- DONE: the eyes (server/house.ts, shared/level/house.ts, shared/eyes.ts, client/house.ts, tests/m112-house.test.ts), the first knock at 10 °C.
+- NEXT, after Xer's yes: shadow at 13 °C, kitchen drawers, eyes in every doorway in act 5, then scares.ts and shades.ts at fixed moments. The TV's full page: M-115a's shared/moment.ts, once it is in main.
+- Real pages: `EJECTS=1 TAP=1 logs/m112/slot.sh clip.ts 900`, then `logs/m112/cut.py` (without EJECTS=1 the house does not tick).
+
 # Run (2026-12-25): M-122b icons instead of "Calorifere" and "Geamuri" · DONE, joined into main
 Branch card/m-122b (logs/.wt/m-122b), main 313799d (M-105) joined. Not pushed. Choices: docs/DECISIONS.md, M-122b. Real pages: logs/m122b/run.sh.
 

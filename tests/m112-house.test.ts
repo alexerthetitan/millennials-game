@@ -8,7 +8,7 @@ import { FIRST, House, type HouseStage } from '../server/house.ts';
 const all = rooms.map((r) => r.id);
 /** In the hall before the living room's open door, the spot at the edge of the picture. */
 function stage(now: number, more: Partial<HouseStage> = {}): HouseStage {
-  const spot = EYE_SPOTS.find((s) => s.id === 'living-door')!, x = 7.9, z = 8.6;
+  const spot = EYE_SPOTS.find((s) => s.id === 'living-door')!, x = 7.9, z = 9.2;
   return { now, act: 3, flipTick: 0, alone: true, dark: all, closed: [], eyes: [{ who: 'alex', x, z, yaw: Math.atan2(-(spot.x - x), -(spot.z - z)) + .7 }], ...more };
 }
 function run(house: House, from: number, to: number, more: Partial<HouseStage> = {}) { for (let now = from; now <= to; now++) house.tick(stage(now, more)); }

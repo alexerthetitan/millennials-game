@@ -7,13 +7,13 @@ import { SHADE_SPOTS, type ShadeSpot } from './shades.ts';
 /** Seconds, metres. All of them are starting values. */
 export const EYES = {
   /** Eyes at these heights, one after the other; `blinks`: when they shut on their way to the next one. */
-  heights: [.42, 1.15, 2.12], blinks: [3.2, 6.4],
+  heights: [.42, 1.15, 1.96], blinks: [3.2, 6.4],
   /** Shutting, staying shut, opening. */
   shut: .09, dark: .55, open: .16,
-  /** They go when somebody is this near, or after so long; never before they stand. */
-  near: 3, stay: 15,
+  /** They go when somebody is this near (before the torch reaches the room behind them), or after so long, then never before they stand. */
+  near: 4.2, stay: 15,
   /** Nobody has to see them at once: a player this near and this far sees them at all. */
-  from: 3.6, far: 10,
+  from: 4.7, far: 10,
   /** This far off the middle of the picture (radians) of whoever they come for: there as they turn, never popping up before their eyes. */
   aside: .3, edge: 1.3,
 } as const;
@@ -21,8 +21,9 @@ export const EYES = {
 export interface EyesView { spot: string; since: number; /** They have gone out, at this tick. */ out?: number }
 export interface HouseView { eyes?: EyesView }
 
-/** Where they may be: the free places of the black silhouette inside a room (never before an item, a radiator or a hiding place). */
-export const EYE_SPOTS: readonly ShadeSpot[] = SHADE_SPOTS.filter((s) => s.room !== 'hall' && !s.door && !s.within && !s.window && !s.mirror && !s.to);
+/** Where they are: in the living room's doorway at the end of the long hall, the one place that stays black in the torch (the kitchen does
+ *  not: there they hang before a lit wall). One of the silhouette's free places. */
+export const EYE_SPOTS: readonly ShadeSpot[] = SHADE_SPOTS.filter((s) => s.id === 'living-door');
 
 /** How high they are and how far open (0 to 1), `t` seconds after they came; `gone`: seconds since they went out. */
 export function eyesAt(t: number, gone?: number): { height: number; open: number } {
