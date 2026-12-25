@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { HZ } from '../shared/constants.ts';
-import { rooms, roomAt } from '../shared/level/apartment.ts';
-import { along, eyesAt, HOUSE, PACK, packAt, run, WAY_LENGTH, type HouseEvent } from '../shared/level/house.ts';
+import { FRONT_OPEN, frontDoor, onStairs, rooms, roomAt, WALL_HEIGHT, walls } from '../shared/level/apartment.ts';
+import { along, eyesAt, holdAt, HOUSE, LEAF, leafOpen, PACK, packAt, run, WAY_LENGTH, wayAt, type HouseEvent } from '../shared/level/house.ts';
 import { clearLine } from '../shared/level/plush.ts';
 import { APART, Moments } from '../server/moments.ts';
 import { FIRST, House, type HouseStage } from '../server/house.ts';
@@ -23,9 +23,9 @@ test('M-112: the eyes, with Sebi out of the way: there as you turn, gone after a
   const seen = house.view()!.eyes!; assert.ok(seen.out);
   run_(house, seen.out + 1, seen.out + 90 * HZ); assert.deepEqual(house.view(), { eyes: seen }, 'once, and nothing else while he is out this time');
 });
-test('M-112: on the ceiling the next time he is out, off when somebody looks; unseen he comes again', () => {
-  const house = new House(), inside = { x: 9.4, z: 3.2, yaw: 0 };
-  const look = (off: number) => ({ ...inside, yaw: Math.atan2(-(HOUSE.crawl.x - inside.x), -(HOUSE.crawl.z - inside.z)) + off });
+test('M-112: on the ceiling the next time he is out, off when somebody looks up; unseen he comes again', () => {
+  const house = new House(), inside = { x: 7.8, z: 9, yaw: 0 };
+  const look = (off: number, pitch = .15, z = 9) => ({ ...inside, z, yaw: Math.atan2(-(HOUSE.crawl.x - inside.x), -(HOUSE.crawl.z - z)) + off, pitch });
   run_(house, FIRST, FIRST + 5); run_(house, FIRST + 6, FIRST + 200, { eyes: [looker('eyes', 0)] });
   let now = FIRST + 201;
   run_(house, now, now += 20, { out: false });
@@ -33,7 +33,7 @@ test('M-112: on the ceiling the next time he is out, off when somebody looks; un
   run_(house, now, now += 5, { out: false }); assert.ok(house.view()!.crawl!.out, 'nobody saw him: he goes');
   run_(house, now, now += 20 * HZ, { out: false }); assert.equal(house.view()!.crawl, undefined);
   run_(house, now, now += 20); assert.equal(house.view()!.crawl!.out, undefined, 'and comes again'); assert.ok(!house.on(now), 'unseen he holds nothing up');
-  run_(house, now, now += 60, { closed: ['sebi'], eyes: [look(.1)] }); assert.equal(house.view()!.crawl!.out, undefined, 'his way is shut');
+  run_(house, now, now += 60, { eyes: [look(.1, -.13), look(.1, 0, 6.2)] }); assert.equal(house.view()!.crawl!.out, undefined, 'along the hall, or right under him: he only looks');
   run_(house, now, now += 40, { eyes: [look(1.2)] }); assert.equal(house.view()!.crawl!.out, undefined);
   run_(house, now, now += 40, { eyes: [look(.1)] }); assert.ok(house.view()!.crawl!.out);
 });
@@ -43,11 +43,28 @@ test('M-112: somebody at the door frame from 13 °C, never with Sebi near', () =
   run_(house, 0, 50, { ...at, temperature: 12.9 }); run_(house, 0, 50, { ...at, temperature: 13, sebi: { x: 7, z: 6 } }); assert.equal(house.view(), undefined);
   run_(house, 51, 60, { ...at, temperature: 13 }); assert.ok(house.view()!.peek);
 });
-test('M-112: his way starts in the corner, goes under both lintels and ends in Sebi\'s room', () => {
-  assert.equal(roomAt(along(0)), 'living'); assert.equal(roomAt(along(WAY_LENGTH)), 'sebi');
+test('M-112: his way starts in the hall, goes out by the front door and ends on the landing', () => {
+  assert.equal(roomAt(along(0)), 'hall'); assert.ok(onStairs(along(WAY_LENGTH)));
   assert.equal(run(HOUSE.crawl.gone), WAY_LENGTH, 'he gets there before he is gone');
-  for (let m = 0; m < WAY_LENGTH; m += .05) { const a = along(m), b = along(m + .05); assert.ok(clearLine(a, b, []), 'through no wall at ' + m); }
+  for (let m = 0; m < WAY_LENGTH; m += .05) { const a = along(m), b = along(m + .05); assert.ok(clearLine(a, b, [FRONT_OPEN]), 'through no wall at ' + m); }
   assert.equal(eyesAt(3), 1);
+});
+test('M-112: he turns over many frames, all of him ducks under the door, and he holds on to no wall', () => {
+  const near = { before: .3, after: .3, from: .5 }, over = walls.filter((w) => w !== frontDoor);
+  let last: number | undefined;
+  for (let s = 0; s < HOUSE.crawl.gone; s += 1 / 30) {
+    const w = wayAt(run(s)), turn = Math.atan2(w.tx, w.tz);
+    if (last !== undefined) assert.ok(Math.abs(Math.atan2(Math.sin(turn - last), Math.cos(turn - last))) < .19, 'a snap at ' + s);
+    last = turn;
+  }
+  for (let m = 0; m < WAY_LENGTH; m += .02) { const { y, z } = along(m); if (Math.abs(z - 10.28) < .1) assert.ok(y < 1.75, 'low in the door'); }
+  const when = (z: number) => { let t = 0; while (along(run(t)).z < z) t += .01; return t; };
+  assert.ok(leafOpen(when(9.4)) && LEAF.open + .9 < when(9.6), 'the door is open when he comes to it'); assert.ok(leafOpen(when(12)), 'and until he is out');
+  for (let m = 0; m < WAY_LENGTH; m += .02) {
+    const { at, y } = holdAt(m, near), p = wayAt(at);
+    assert.ok(y === WALL_HEIGHT || y === 2.08);
+    for (const w of over) assert.ok(p.x < w.x || p.x > w.x + w.w || p.z < w.z || p.z > w.z + w.d, 'in a wall at ' + m);
+  }
 });
 test('one common place for the last moment: a minute between two', () => {
   const moments = new Moments(); assert.ok(moments.free(0));

@@ -6,6 +6,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { eyesKit } from './level/eyes.ts';
 import { HZ, STAIRS } from './constants.ts';
 import { frontDoor, FRONT_OPEN, LANDING, onStairs, stairPoints, STEP, WALL_HEIGHT, WELL, type RoomId } from './level/apartment.ts';
+import { leafOpen } from './level/house.ts';
 import { eyesNight, flickerLevel, setCleanFloor, setTheme, SOAKED_NOW, STEADY_DIM, WET } from './level/look.ts';
 import { dimOwnLight, DOOR_LEVEL, ownLightKey, torchPatch, type ApartmentModel } from './level/model.ts';
 import { ANOMALIES, floorOf, HOME, SOFA, TOP, type Floor } from './level/stairs.ts';
@@ -391,10 +392,12 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
     // M-052: on another landing they come to another door; nobody sees the one of the floor below swing shut.
     if (floorNow !== undefined && state.stairs && state.stairs.floor !== floorNow) open = state.closed.includes(FRONT_OPEN) ? 1 : 0;
     // M-051: the door of 23 slams behind them.
-    const slam = s?.floor === TOP && s.shut && s.hello !== undefined || state.visit?.phase === 'slam';
+    const slam = s?.floor === TOP && s.shut && s.hello !== undefined || state.visit?.phase === 'slam' || state.house?.crawl?.out !== undefined && state.sebi?.door !== 'front';
     // M-096: open for Proprietara, M-108: and for Sebi: a picture only, nobody walks out past them.
-    called = !!state.visit && state.visit.phase !== 'knock' || !s && (state.sebi?.door === 'front' || called && open > .01);
-    open = Math.max(0, Math.min(1, open + (state.closed.includes(FRONT_OPEN) || state.visit?.phase === 'talk' || state.sebi?.door === 'front' ? dt / .9 : -dt / (slam ? .16 : .9))));
+    // M-112: and for the one on the ceiling.
+    const fled = state.phase === 'playing' ? state.house?.crawl?.out : undefined, his = state.sebi?.door === 'front' || fled !== undefined && leafOpen(time - fled / HZ);
+    called = !!state.visit && state.visit.phase !== 'knock' || !s && (his || called && open > .01);
+    open = Math.max(0, Math.min(1, open + (state.closed.includes(FRONT_OPEN) || state.visit?.phase === 'talk' || his ? dt / .9 : -dt / (slam ? .16 : .9))));
     pivot.rotation.y = -open * open * (3 - 2 * open) * 1.62;
     if (s?.floor !== floorNow) {
       floorNow = s?.floor;

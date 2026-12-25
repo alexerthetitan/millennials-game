@@ -2,11 +2,11 @@
 // and every page shows the same one. Nothing announces it, it changes nothing in the game, and it lives in the round's own state.
 // - `peek`, act 2 from 13 °C: somebody looks round the living room's door frame, with Sebi elsewhere in the flat.
 // - `eyes`, 20 s after the flip, with Sebi out or in another room: somebody stands far back in the dark living room.
-// - `crawl`, the next time he is out, or back home from floor 23: he hangs in the corner of its ceiling, and is off over it into the hall
-//   once he is seen. At home it is enough that the real one is in no room near by.
+// - `crawl`, the next time he is out: he hangs in the hall's upper corner, whoever walks under him, and is off over the ceiling and out by
+//   the front door once somebody looks up at him. The real one is out on the stairs then, and stays there a good while more (room.ts).
 import { HZ } from '../shared/constants.ts';
-import { roomAt, type Point } from '../shared/level/apartment.ts';
-import { goneTicks, HOUSE, type HouseEvent, type HouseView } from '../shared/level/house.ts';
+import { FRONT_OPEN, roomAt, type Point } from '../shared/level/apartment.ts';
+import { goneTicks, HOUSE, looksUp, type HouseEvent, type HouseView } from '../shared/level/house.ts';
 import { clearLine } from '../shared/level/plush.ts';
 import { offMiddle } from '../shared/level/shades.ts';
 
@@ -27,7 +27,7 @@ export interface HouseStage {
   dark: readonly string[];
   closed: readonly string[];
   /** Everybody alive who can look. */
-  eyes: readonly (Point & { yaw: number; hidden?: string })[];
+  eyes: readonly (Point & { yaw: number; /** How far up. */ pitch?: number; hidden?: string })[];
 }
 const PEEK_FROM = 13;
 /** After the flip the players first find their feet. */
@@ -60,7 +60,7 @@ export class House {
   /** How far off the middle of the picture it is, for each who could see it. */
   private looks(id: HouseEvent, stage: HouseStage) {
     const at = HOUSE[id];
-    return stage.eyes.filter((p) => !p.hidden).flatMap((p) => { const far = Math.hypot(p.x - at.x, p.z - at.z); return far <= at.far && clearLine(p, at, stage.closed) ? [{ far, off: offMiddle(p, at) }] : []; });
+    return stage.eyes.filter((p) => !p.hidden).flatMap((p) => { const far = Math.hypot(p.x - at.x, p.z - at.z); return far <= at.far && clearLine(p, at, stage.closed) ? [{ far, off: offMiddle(p, at), up: looksUp(p) }] : []; });
   }
   private moment(id: HouseEvent, stage: HouseStage) {
     const elsewhere = stage.out || !['living', 'hall'].includes(roomAt(stage.sebi) ?? '');
@@ -68,7 +68,7 @@ export class House {
     if (id === 'peek') return stage.act === 2 && stage.temperature >= PEEK_FROM && !stage.out;
     if (stage.act !== 3 || stage.flipTick === undefined || stage.now < stage.flipTick + FIRST) return false;
     // In the last act they stand in every doorway as it is (`packAt`).
-    return id === 'eyes' ? !stage.home && stage.dark.includes('living') : !!stage.home || stage.out && this.outing > this.after;
+    return id === 'eyes' ? !stage.home && stage.dark.includes('living') : stage.out && (!!stage.home || this.outing > this.after);
   }
 
   tick(stage: HouseStage) {
@@ -77,14 +77,13 @@ export class House {
     this.was = stage.act === 3 && stage.out;
     for (const id of ['peek', 'eyes', 'crawl'] as const) {
       const it = this.events[id], at = HOUSE[id];
-      // His way goes through these two: while one is shut he does not come, and one who hangs there stays and looks.
-      const shut = id === 'crawl' && ['living', 'sebi'].some((door) => stage.closed.includes(door));
+      const above = id === 'crawl';
       if (it?.out !== undefined) {
         if (it.missed && now >= it.out + goneTicks(id) + AGAIN) delete this.events[id];
         continue;
       }
       if (!it) {
-        if (this.on(now) || !this.moment(id, stage) || shut || stage.eyes.some((p) => roomAt(p) === at.room)) continue;
+        if (this.on(now) || !this.moment(id, stage) || (above ? stage.closed.includes(FRONT_OPEN) : stage.eyes.some((p) => roomAt(p) === at.room))) continue;
         const looks = this.looks(id, stage);
         // It is there when they come or turn, never popping up before their eyes. It waits for whoever comes.
         if (looks.some(({ off, far }) => off < EDGE || far < at.near + .4)) continue;
@@ -93,13 +92,13 @@ export class House {
       }
       const looks = this.looks(id, stage), best = Math.min(Infinity, ...looks.map(({ off }) => off));
       if (best < EDGE) it.seen++;
-      if (best < at.cone) it.looked++;
+      if (above ? looks.some(({ up }) => up) : best < at.cone) it.looked++;
       const over = !this.moment(id, stage), late = now - it.since > at.stay * HZ && best > EDGE;
-      if (it.looked >= at.look * HZ || looks.some(({ far }) => far < at.near) || over || late) {
-        if (shut && !late) { it.looked = 0; return; }
+      if (it.looked >= at.look * HZ || !above && looks.some(({ far }) => far < at.near) || over || late) {
         // It always goes the way it goes: a camera of the TV may show it.
         it.out = now;
-        if (it.seen < GLIMPSE) it.missed = true;
+        // Somebody he hung over all the while without their looking up has not found him.
+        if (above ? it.looked < at.look * HZ : it.seen < GLIMPSE) it.missed = true;
         else if (id === 'eyes') { this.after = this.outing; this.eyes = now; } else this.went = now;
       }
       return;

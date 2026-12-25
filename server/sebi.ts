@@ -1642,6 +1642,9 @@ export class Sebi {
   /** M-108: something that brings him sooner, while he is out: a step of the quest (the Room), a noise he hears. */
   stir(why: Why, at?: Point) { if (this.haunt && this.state === 'Stairs' && !this.haunt.sign) this.haunt.when.stir(why, this.lastTick, at && !inRed(at) ? roomAt(at) : undefined); }
 
+  /** M-112: his other self has just run out by the front door: he is not back for as long as after a visit. */
+  linger() { if (this.haunt && this.state === 'Stairs' && !this.haunt.sign) this.haunt.when.left(this.lastTick); }
+
   /** Every tick at home: whoever has just gone behind the red door is left alone there for a while. */
   private watchRed(world: World, haunt: Haunt) {
     const occupied = !!world.red.occupied;
