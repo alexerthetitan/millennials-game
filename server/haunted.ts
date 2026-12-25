@@ -59,7 +59,9 @@ export class Haunted {
 
   tick(now: number, { ready, busy, apart = true, hunted, soon, ending, sitter, living }: Around) {
     if (this.view) {
-      if (now - this.view.since >= HAUNTED.showTicks) { this.view = undefined; this.over = true; }
+      // Broken from the crack on: a page whose picture ends a moment before the word of it never shows a whole monitor.
+      if (now - this.view.since >= SCARE.crack * HZ) this.over = true;
+      if (now - this.view.since >= HAUNTED.showTicks) this.view = undefined;
       return;
     }
     if (hunted) this.breath = now + HAUNTED.breathTicks;

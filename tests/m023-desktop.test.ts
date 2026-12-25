@@ -171,7 +171,7 @@ function intentOf(env: Partial<Env>) {
   const e: Env = { keys: new Set(), strafe: 0, forward: 0, yaw: 0, ghost: false, menuHidden: true, ...env };
   const body = grab('  function intent() {');
   const run = new Function('keys', 'RUN', 'strafe', 'forward', 'yaw', 'ghost', 'menu', 'document', 'online', 'held', 'hidden', 'upright', 'latest', 'leaf', 'standStill', 'away', 'blind', 'snatched', 'pc',
-    `const pressed = (key, arrow) => Number(keys.has(key) || keys.has(arrow));\n${body}\nreturn intent();`);
+    `const pressed = (key, arrow) => Number(keys.has(key) || keys.has(arrow)), gripping = () => false, rooted = false;\n${body}\nreturn intent();`);
   return run(e.keys, RUN, e.strafe, e.forward, e.yaw, e.ghost, { hidden: e.menuHidden }, { hidden: false }, true, false, undefined, () => false, { paused: e.paused }, { open: !!e.page }, standStill, { busy: false }, () => false, () => false, { playing: !!e.game }) as
     { x: number; z: number; yaw: number };
 }

@@ -168,6 +168,9 @@
 .monitor .tv-inset.zoom figcaption { background: #000c; color: #ff4b55 }
 @keyframes inset-in { from { opacity: 0; transform: translateY(8%) scale(.92) } }
 @keyframes inset-zoom { from { transform: scale(.34); opacity: .4 } }
+/* M-119: the end of Proprietara's evening is a scene: nothing of the cameras is on it. */
+.monitor.horror.film #feeds { filter: brightness(1.55) contrast(1.06) }
+.monitor.film :is(.tv-inset, .tv-omen, .tv-floor, .announce, .exit) { display: none }
 @media (prefers-reduced-motion: reduce) { .monitor .tv-inset.red, .monitor .tv-inset.zoom { animation: none } }
 
 /* M-032: the floor the group just reached. */
@@ -307,6 +310,9 @@
 /* M-095: the film of the snatch */
 .snatch-film { position: fixed; inset: 0; z-index: 10; background: #000; touch-action: none }
 .snatch-film video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block }
+/* M-127: two videos one after the other, and the dark over them. */
+.santas-film video[hidden] { visibility: hidden }
+.santas-film i { position: absolute; inset: 0; background: #000; opacity: 0 }
 .monitor .snatch-lids { position: absolute; inset: 0; z-index: 10; width: 100%; height: 100%; pointer-events: none }
 
 /* M-125: Marică's PC comes on by itself, over everything on this page, frames and all. */

@@ -13,6 +13,7 @@ import { BLOWS } from './players/acts.ts';
 import { nailing } from './players/moves.ts';
 import type { Snapshot } from './protocol.ts';
 import { filmOn } from './snatch/story.ts';
+import { carolOn } from './santas/story.ts';
 import { CARTON, containerById, fusePoint, inHands } from './level/items.ts';
 import type { SoundName, Spot } from './sound.ts';
 
@@ -53,7 +54,7 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   // After a gap (a reconnect, a sleeping tab) the changes are old news: no burst of late sounds.
   if (now.tick - before.tick > 3) return list;
   // M-095: the film has its own sound.
-  if (filmOn(now.stairs?.taken, now.tick) || now.haunted) return list;
+  if (filmOn(now.stairs?.taken, now.tick) || carolOn(now.stairs?.santas, now.tick) || now.haunted) return list;
   const mine = me && now.players.find((p) => p.character === me);
   // M-098: the same tick can come twice (somebody joins or drops out between two ticks): what is heard every so often is heard once.
   const every = (ticks: number, tick = now.tick) => now.tick !== before.tick && tick % ticks === 0;
@@ -244,7 +245,7 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   if (jail?.bang !== undefined && jail.bang !== old55?.bang) add('doorShove', Math.max(personal ? .12 : .4, near(ear, door, 13)), boxed ? undefined : from(door));
   if (personal && ear && jail?.shut && sebi?.state === 'Watch' && was && Math.hypot(sebi.x - door.x, sebi.z - door.z) < .8 && Math.hypot(sebi.x - was.x, sebi.z - was.z) < .01
     && every(Math.round(2.3 * HZ))) add('doorBreath', near(ear, sebi, 4) * .9, from(sebi));
-  if (sebi?.state === 'Flee' && was?.state !== 'Flee') add('sebiScreech', (now.noScares ? .35 : 1) * Math.max(.3, near(ear, sebi, 16)), now.noScares ? { x: sebi.x, z: sebi.z, dull: true } : from(sebi));
+  if (sebi?.state === 'Flee' && was?.state !== 'Flee') add('sebiGrowl', (now.noScares ? .35 : 1) * Math.max(.3, near(ear, sebi, 16)), now.noScares ? { x: sebi.x, z: sebi.z, dull: true } : from(sebi));
   if (personal && mine?.blind && !before.players.find((p) => p.character === me)?.blind) add('torchDies', .9);
   // M-054: shut in, he bangs on the door: every screen hears it, near ones louder.
   if (sebi?.bang && sebi.bang !== was?.bang) add('doorBang', Math.max(SHUT.least, near(ear, sebi, SHUT.range)));

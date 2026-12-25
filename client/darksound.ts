@@ -12,7 +12,7 @@ import type { Dark } from './dark.ts';
  *  the eyes open; the breath, after the hit; the dragged foot, after his; after the door gives: it opens (until then only the heart), the
  *  body, the cloth; `cut`: all of that after the lock, before the slam; the bolt, after the slam. */
 export const GLOOM = { louder: 2.2, most: 1.35, beat: 1.15, beats: 2.4, breath: 2.7, drag: .24, open: .45, body: .85, cloth: .08, cut: .7, bolt: .45 } as const;
-const LOUD: readonly SoundName[] = ['heartbeat', 'omenSlam', 'omenHit', 'bolt', 'slap', 'bonk', 'sebiAuHorror', 'sebiScreech'];
+const LOUD: readonly SoundName[] = ['heartbeat', 'omenSlam', 'omenHit', 'bolt', 'slap', 'bonk', 'sebiAuHorror', 'sebiGrowl'];
 export const louder = (name: SoundName, black: boolean) => black && !LOUD.includes(name) ? GLOOM.louder : 1;
 const level = (name: SoundName, volume: number, black: boolean) => black && !LOUD.includes(name) ? Math.max(volume, Math.min(GLOOM.most, volume * GLOOM.louder)) : volume;
 

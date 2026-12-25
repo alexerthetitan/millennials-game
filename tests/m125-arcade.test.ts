@@ -10,6 +10,7 @@ import { Room } from '../server/room.ts';
 import { APART, Moments } from '../server/moments.ts';
 import type { Scares } from '../server/scares.ts';
 import { castOf, wayOf } from '../shared/arcade/film.ts';
+import { SCARE } from '../shared/arcade/scare.ts';
 import { HZ } from '../shared/constants.ts';
 import type { Intent } from '../shared/protocol.ts';
 import { landmarks } from '../shared/level/apartment.ts';
@@ -89,10 +90,20 @@ test('won before 16 °C: the glass goes once, and the scare still comes', () => 
   assert.ok(!new Haunted().won(true), 'not after 16 °C');
 });
 
+test('the monitor is broken from the crack on, before the picture on the pages ends', () => {
+  const it = new Haunted();
+  const from = until(it, () => around({ sitter: 'alex' }), 5000)!;
+  for (let now = from + 1; now < from + SCARE.crack * HZ; now++) { it.tick(now, around({})); assert.ok(it.view && !it.over); }
+  for (let now = Math.ceil(from + SCARE.crack * HZ); now < from + HAUNTED.showTicks; now++) { it.tick(now, around({})); assert.ok(it.view && it.over); }
+});
+
 test('the fingers are off the picture in well under a second', () => {
   const drawn = (t: number) => { let n = 0; drawFingers(new Proxy({}, { get: (_, key) => key === 'fill' ? () => n++ : () => undefined, set: () => true }) as CanvasRenderingContext2D, 1920, 1080, t); return n; };
   assert.equal(drawn(-.01), 0);
-  assert.equal(drawn(0), 12);
+  // They come over the edge, not from one picture to the next.
+  assert.equal(drawn(0), 0);
+  assert.ok(drawn(1 / 30) > 0 && drawn(1 / 30) < 12);
+  assert.equal(drawn(FINGERS.hold), 12);
   assert.equal(drawn(FINGERS.end), 0);
   assert.ok(FINGERS.end < .8);
 });

@@ -182,6 +182,27 @@ export function television() {
   return mergeGeometries(parts)!;
 }
 
+/** M-119: the aerial on the set, its foot at y 0: a round foot and two rods. `foot`: only what does not change as it turns. */
+export function aerial(foot = false) {
+  const parts = [knob(new THREE.CylinderGeometry(.052, .064, .022, 20).translate(0, .011, 0), '#1b1715'), knob(new THREE.SphereGeometry(.03, 14, 8).scale(1, .9, 1).translate(0, .03, 0), '#2a2522')];
+  if (!foot) for (const k of [-1, 1]) {
+    const lean = k * .62, up = (g: THREE.BufferGeometry, y: number) => g.translate(0, y, 0).rotateZ(-lean).translate(k * .008, .034, 0);
+    parts.push(knob(up(new THREE.CylinderGeometry(.0042, .0048, .24, 7), .12), '#b9b4a8'), knob(up(new THREE.CylinderGeometry(.0028, .0034, .22, 6), .35), '#d6d2c8'), knob(up(new THREE.SphereGeometry(.0075, 8, 6), .465), '#e4e0d6'));
+  }
+  return mergeGeometries(parts)!;
+}
+/** M-119: the key to her cabinet, its ring in the origin, its bit towards +x. */
+export function key() {
+  const brass = '#d9a441';
+  return mergeGeometries([knob(new THREE.TorusGeometry(.017, .0042, 7, 16), brass), knob(new THREE.CylinderGeometry(.0042, .0042, .062, 7).rotateZ(Math.PI / 2).translate(.048, 0, 0), brass),
+    knob(new THREE.BoxGeometry(.008, .02, .005).translate(.066, -.011, 0), brass), knob(new THREE.BoxGeometry(.007, .014, .005).translate(.053, -.008, 0), brass)])!;
+}
+/** M-119: red wool from `points` first to last, `thick` metres. */
+export function wool(points: readonly V[], thick = .0038, steps = 48) {
+  const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)), false, 'centripetal');
+  return { curve, thread: knob(new THREE.TubeGeometry(curve, steps, thick, 5), '#d3221c') };
+}
+
 /** Its stand, `high` metres: a low cabinet with two sliding doors on thin splayed legs. */
 export function stand(high: number) {
   const parts: THREE.BufferGeometry[] = [], add = (b: Block) => { parts.push(block(b)); }, y = high - .16;

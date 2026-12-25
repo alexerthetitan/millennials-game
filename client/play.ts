@@ -10,7 +10,7 @@ import { timeline } from '../shared/interpolation.ts';
 import { radiators, roomAt } from '../shared/level/apartment.ts';
 import { hideSpots, personInView, targetInView } from '../shared/level/motion.ts';
 import { placeShut } from '../shared/level/places.ts';
-import { allTargets, chainOn, ICONS, placeOf, type ItemKind } from '../shared/level/items.ts';
+import { AERIAL_ID, allTargets, atAerial, chainOn, ICONS, placeOf, type ItemKind } from '../shared/level/items.ts';
 import { maySit, PCS, SEAT, seatBefore, seatById, seatInView } from '../shared/level/seats.ts';
 import { pickedUse } from '../shared/level/picked.ts';
 import { createAnnouncer, playing } from '../shared/announce.ts';
@@ -28,7 +28,7 @@ import { createHideaway } from './hideaway.ts';
 import { createCrawl } from './crawl.ts';
 import { createOmens, HIT } from './omens.ts';
 import { createShades } from './shades.ts';
-import { barred as inTheirWay } from '../shared/granny/attack.ts';
+import { asSeen, barred as inTheirWay } from '../shared/granny/attack.ts';
 import { createThroat } from './throat.ts';
 import { roundNow } from '../shared/pause.ts';
 import { lectureScreen } from './lecture.ts';
@@ -60,6 +60,9 @@ import { createVoice } from '../shared/voice.ts';
 import { createSnatchFilm } from '../shared/snatch/film.ts';
 import { snatching } from '../shared/snatch/story.ts';
 import { createFingers, createHauntedFilm } from '../shared/arcade/film.ts';
+import { createSantasFilm } from '../shared/santas/film.ts';
+import { carolOn } from '../shared/santas/story.ts';
+import { fetchGently } from './reels.ts';
 import { createChatter } from '../shared/chatter.ts';
 import { lateness } from '../shared/late.ts';
 import { settings, type Device } from './device.ts';
@@ -208,7 +211,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const eerie = createHaunt(), house = createHouseSound();
   /** M-116: where this page's ear is drawn. */
   let ear = { x: 0, z: 0 };
-  preload('sebiBreath', 'powerCut', 'staticBurst', 'radiatorTurn', 'sebiScreech', 'bloodHit', 'heartbeat', 'omenCreak', 'omenBreath', 'omenHit', 'omenSlam', 'doorOpen', 'doorClose', 'dropThud', 'clothesDrop', 'footstep', 'teethGrind');
+  preload('sebiBreath', 'powerCut', 'staticBurst', 'radiatorTurn', 'sebiGrowl', 'bloodHit', 'heartbeat', 'omenCreak', 'omenBreath', 'omenHit', 'omenSlam', 'doorOpen', 'doorClose', 'dropThud', 'clothesDrop', 'footstep', 'teethGrind');
   /** M-032b: the valve's sound while this player turns it. */
   let turning: (() => void) | undefined;
   let held = false;
@@ -240,7 +243,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const snatch = createSnatchFilm(() => root, { volume: MIX.filmPhone });
   /** M-125: Marică's PC, on by itself; and the fingers. */
   const itself = createHauntedFilm(() => root, { volume: MIX.hauntedPhone }), fingers = createFingers(root, me, { volume: MIX.fingers });
-  const snatched = () => itself.on || snatching(latest.stairs?.taken, latest.tick);
+  /** M-127: the film of the Santas. */
+  const carol = createSantasFilm(() => root, { volume: MIX.filmPhone, size: 'phone', load: (url) => fetchGently(url, () => !disposed) });
+  const snatched = () => itself.on || snatching(latest.stairs?.taken, latest.tick) || carolOn(latest.stairs?.santas, latest.tick);
   const low = new Vector3();
   let rest = { x: 0, y: 0 };
   const carry = root.querySelector<HTMLElement>('#carry')!;
@@ -621,7 +626,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   function intent() {
     // A ghost watches through the cameras and does not walk; an open menu (laptop) stops the keys too.
     // Paused: the TV is in its F2 furniture editor (M-025), the round stands still.
-    if (!online || held || hidden || away.busy || blind() || snatched() || ghost || leaf.open || pc.playing || latest.paused || !menu.hidden || upright() || document.hidden
+    if (!online || gripping() || rooted || held || hidden || away.busy || blind() || snatched() || ghost || leaf.open || pc.playing || latest.paused || !menu.hidden || upright() || document.hidden
       || standStill(latest.stairs?.lift, latest.tick)) return { x: 0, z: 0, yaw };
     // Keys walk quietly (just under the running tilt of the joystick); Shift runs.
     const ku = pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft');
@@ -633,6 +638,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const z = -u * Math.sin(yaw) - v * Math.cos(yaw);
     return { x, z, yaw };
   }
+  /** M-119: with the aerial in their hand they stand still: the stick and the keys turn them, and it with them. */
+  let rooted = false;
+  const gripping = () => pressing && selected?.kind === 'aerial' && holding();
   /** USE held down: a radiator's valve, the thermostat's tape (M-026), the red room's door from inside. Sent with
    *  every input, so letting go (or a dropped connection) stops the hold by itself. */
   let pressing = false;
@@ -692,7 +700,10 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     hinted.add(key);
     toast(controls.firstHints[key], 4000);
   }
-  const holding = () => pressing && !held && !hidden && !blind() && (selected?.kind === 'radiator' || prying || selected?.kind === 'exit' || selected?.kind === 'search' || selected?.kind === 'fit'
+  /** M-119: the key is in the cabinet of floor 2. */
+  const unlocked = () => latest.stairs?.puzzle?.kind === 'adverts' && latest.stairs.puzzle.key.out !== undefined;
+  const holding = () => pressing && !held && !hidden && !blind() && (selected?.kind === 'radiator' || prying || selected?.kind === 'exit' || selected?.kind === 'aerial' || selected?.kind === 'string'
+    || selected?.kind === 'fit' || selected?.kind === 'search' && unlocked()
     || selected?.kind === 'thermostat' && !!latest.heat?.thermostat.tape);
   function send() {
     if (!online) return;
@@ -811,7 +822,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (selected?.kind === 'front') { sound('lockRattle', .5); toast(stairwell.locked); return; }
     if (selected?.kind === 'take' && latest.red?.thermostat === 'hidden' && climb?.odd?.length) { toast(stairwell.holds, 2500); return; }
     if (selected?.kind === 'fit') { if (performance.now() - pressAt < 600) toast(stairwell.fitHandle); return; }
-    if (selected?.kind === 'search') { if (performance.now() - pressAt < 600) toast(stairwell.search); return; }
+    if (selected?.kind === 'search') { if (!unlocked()) { sound('lockRattle', .5); toast(stairwell.locked); } return; }
+    if (selected?.kind === 'aerial' || selected?.kind === 'string') return;
     // M-090: what the water is for, the first time this phone turns a tap on.
     if (selected?.kind === 'tap' && !watered && !(latest.stairs && latest.stairs.floor < HOME && latest.stairs.floor > 0) && !latest.water.includes(selected.id)) { watered = true; toast(goals.water, 4000); }
     if (selected && selected.kind !== 'radiator') socket.emit('interact', { kind: selected.kind, yaw, id: selected.id });
@@ -942,6 +954,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   function receive(state: Snapshot) {
     if (adita) state = adita.filter(state);
     if (state.tick < latest.tick) return;
+    // M-119: at the end of her evening everybody has her before their own eyes.
+    state = asSeen(state, me);
     // M-033 B: he has them for good; his face is first, then the ghost's screen.
     const last = omens.holds(roundNow()) && state.phase === 'playing' && state.players.some((p) => p.character === me && p.ghost);
     if (last) state = { ...state, players: state.players.map((p) => p.character === me ? { ...p, ghost: undefined, hidden: undefined, held: 'slap' } : p) };
@@ -951,12 +965,15 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // Not for snapshots handled long after they were sent (the page was frozen): old news.
     const late = lag(state.tick), grab = grabbed(latest, state, me), seen = grab.caught && late < 500;
     // M-095
-    const filmed = snatch.on || itself.on, looked = itself.on;
+    const filmed = snatch.on || itself.on || carol.on, looked = itself.on;
     snatch.update(state, late / 1000);
     itself.update(state, late / 1000);
+    carol.update(state, late / 1000);
     if (state.act === 3 || state.pc?.by === me) fingers.preload();
     if (looked && !itself.on && latest.haunted?.victim === me && state.phase === 'playing') fingers.behind(yaw, roundNow());
-    if ((snatch.on || itself.on) && !filmed) { reset(); voice.hush(); fingers.clear(); if (!desktop) sheet.close(); pad.close(); pc.clear(); tip.hidden = true; omens.clear(); shades.clear(); blood.clear(); beating.cancel(); }
+    // They end before the flight up.
+    if (carol.on && !filmed) { yaw = -Math.PI / 2; pitch = 0; }
+    if ((snatch.on || itself.on || carol.on) && !filmed) { reset(); voice.hush(); fingers.clear(); if (!desktop) sheet.close(); pad.close(); pc.clear(); tip.hidden = true; omens.clear(); shades.clear(); blood.clear(); beating.cancel(); }
     // M-081. (His face may come before the blood.)
     if (!last) dark.update(state, me, roundNow(), { held: grab.held, at: seen ? roundNow() + (omens.bloody ? HIT.grab * 1000 : 0) : undefined, calm: !!state.calm || !!state.noScares, late: late / 1000 });
     const mine = state.players.find((p) => p.character === me)!;
@@ -1178,7 +1195,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       items: latest.items, selected: kind, full: pocket.length >= ITEMS.slots, stairs: latest.stairs, closed: latest.closed, lockup: latest.lockup });
     // M-030 step 2: a held valve stays the target while it is still one in front (the server counts on it the same way).
     // M-091: and so does everything else that was pressed.
-    const best = pin ? options.find((o) => nameOf(o) === pin!.top) : options[0];
+    // M-119: the aerial stays in their hand whichever way they turn.
+    const kept = pin?.live && pin.top === 'aerial:' + AERIAL_ID && latest.stairs?.puzzle?.kind === 'adverts' && latest.stairs.puzzle.tv === 'show' && latest.stairs.done === undefined && atAerial(player, .1);
+    const best = kept ? { kind: 'aerial' as const, id: AERIAL_ID, distance: 0, score: 0 } : pin ? options.find((o) => nameOf(o) === pin!.top) : options[0];
     top = best && nameOf(best);
     selected = held || ghost ? undefined : inside ?? best;
     // How a radiator opens is told only to somebody who does not find out: this long in front of closed ones, with none opened.
@@ -1198,6 +1217,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const chained = selected?.kind === 'door' && chainOn(latest.items, selected.id) && !shutIn(player);
     // M-049: nor the one Bunica holds shut.
     if (selected?.kind === 'door' && selected.id === 'living' && latest.stairs?.puzzle?.kind === 'adverts' && latest.stairs.puzzle.bolted) selected = undefined;
+    // M-119: her last dark: nowhere to hide.
+    if (selected?.kind === 'hide' && !hidden && latest.stairs?.puzzle?.kind === 'adverts' && latest.stairs.puzzle.bolted && roomAt(player) === 'living') selected = undefined;
     prying = !!selected && !hidden && !held && (forcing || !!shutIn(player));
     action = held || ghost || hidden || seat ? undefined : itemAction(selected, player, full);
     // A picked item used where you stand: no outline (a part goes into the spot it names).
@@ -1234,7 +1255,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const shut = barred(), wait = shut && 'rest' in shut ? Math.ceil(shut.rest / HZ) : 0;
     const what = (selected ? selected.kind + ':' + selected.id : '') + (action ? '|' + action.text + !!action.fits : '') + (occupant ? '|busy' : '') + (shut ? '|full:' + ('by' in shut ? shut.by : wait) : '')
       + (heldBy ? '|held:' + heldBy : '') + (full ? '|full' : '')
-      + (selected?.kind === 'open' ? ':' + latest.items?.open.includes(selected.id) : '') + (prying ? '|shut' : '') + (forcing ? '|force' : '') + (chained ? '|chain' : '') + (swing() ? '|hit' : '') + (cheek ? '|slap:' + cheek : '');
+      + (selected?.kind === 'open' ? ':' + latest.items?.open.includes(selected.id) : '') + (prying ? '|shut' : '') + (forcing ? '|force' : '') + (chained ? '|chain' : '') + (selected?.kind === 'search' && unlocked() ? '|key' : '') + (swing() ? '|hit' : '') + (cheek ? '|slap:' + cheek : '');
     const tapeKey = String(!!latest.heat?.thermostat.tape) + String(!!latest.heat?.thermostat.on);
     if (key === aimed.key && state === aimed.state && closed === aimed.closed && hidden === aimed.hidden && what === aimed.what
       && tapeKey === aimed.tape) return;
@@ -1245,7 +1266,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // M-030 step 2: held by the ear or in a lecture, the greyed button says why instead of "USE".
     const reason = swing() ? '' : heldBy === 'ear' ? controls.earHeld : heldBy === 'lecture' ? controls.lectureHeld : full && !action ? controls.bagFull : '';
     const text = swing() ? controls.hit : cheek ? controls.slap : reason || (occupant ? controls.redBusy : shut ? wait ? hiding.rest(wait) : hiding.taken : action ? action.text : selected?.kind === 'open' ? latest.items?.open.includes(selected.id) ? controls.shut : controls.openUp
-      : forcing ? controls.force : prying ? controls.hold : selected?.kind === 'pick' || selected?.kind === 'page' ? controls.pick : useLabel(selected, !!hidden, taped, working));
+      : forcing ? controls.force : prying ? controls.hold : selected?.kind === 'pick' || selected?.kind === 'page' ? controls.pick : useLabel(selected, !!hidden, taped, working, selected?.kind === 'search' && !unlocked()));
     if (use.textContent !== text) use.textContent = text;
     use.classList.toggle('long', text.length > 5);
     use.classList.toggle('hit', swing());
@@ -1275,7 +1296,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       : selected.kind === 'sit' ? controls.sitHere : selected.kind === 'stand' ? controls.standUp : selected.kind === 'pc' ? controls.pcOn
       : selected.kind === 'lift' ? stairwell.openLift : selected.kind === 'up' ? stairwell.goUp : selected.kind === 'down' ? stairwell.goDown
       : selected.kind === 'lamp' ? stairwell.lamp : selected.kind === 'handle' ? stairwell.takeHandle : selected.kind === 'fit' ? stairwell.fitHandle
-      : selected.kind === 'search' ? stairwell.search : selected.kind === 'front' ? stairwell.frontDoor : selected.kind === 'anomaly' ? stairwell.notHome
+      : selected.kind === 'entrance' ? controls.open
+      : selected.kind === 'search' ? stairwell.search : selected.kind === 'aerial' ? stairwell.aerial : selected.kind === 'string' ? stairwell.string : selected.kind === 'front' ? stairwell.frontDoor : selected.kind === 'anomaly' ? stairwell.notHome
       : closed ? controls.open : controls.close));
     root.dataset.target = action ? action.kind + ':' + (selected?.id ?? pocket[picked!]) : selected ? selected.kind + ':' + selected.id + ':' + state : cheek ? 'slap:' + cheek : '';
     use.disabled = !swing() && !cheek && !selected && !action || !!occupant || working && !action;
@@ -1301,6 +1323,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   if (eyes) { const render = renderer.render; renderer.render = (...what) => { drawn++; render.apply(renderer, what); }; }
   /** M-106: where they were in the last frame. */
   let stood: { x: number; z: number } | undefined;
+  let turnedAt = 0;
   const loop = (now: number) => {
     guardBlur(now);
     if (upright() || document.hidden) { eerie.rest(); return; }
@@ -1308,6 +1331,13 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // M-062: nor do a laptop's first seconds, when every page of the room starts at once.
     if (flatShown && (!full || now - shownAt > LIGHTER.grace)) lighter.frame(now);
     const state = clock.sample(now);
+    // M-119: the stick and the keys turn whoever holds the aerial.
+    const span = Math.min(.1, (now - turnedAt) / 1000);
+    turnedAt = now;
+    // The picture dies in their hand: the push that turned them is no step, until it is let go.
+    if (gripping()) rooted = true;
+    else if (!pressing || !strafe && !forward && !['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight'].some((key) => keys.has(key))) rooted = false;
+    if (gripping()) yaw -= Math.max(-1, Math.min(1, strafe + pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft'))) * .5 * span;
     const wish = intent(), night = roundNow();
     if (wish.x || wish.z || pressing) dark.move(night);
     // M-106: by the throat, thrown, or in the dark on the way out: where the server has them, as smooth as the others are.
@@ -1323,7 +1353,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       (ghost ? .7 : slowed ? HABIT.sweaterSlow : 1) * (carrying === 'thermostat' ? REDROOM.carrySlow : 1));
     fabric(state, ghost || hidden ? undefined : { ...player, yaw, pitch }, now);
     ear = player;
-    const heard = !ghost && !snatch.on && !itself.on && online, spying = latest.sebi?.check, checked = !!hidden && spying?.phase === 'hold' && (spying.spot === hidden || spying.spot === 'red' && hidden.startsWith('red'));
+    const heard = !ghost && !snatch.on && !itself.on && !carol.on && online, spying = latest.sebi?.check, checked = !!hidden && spying?.phase === 'hold' && (spying.spot === hidden || spying.spot === 'red' && hidden.startsWith('red'));
     tread(state, me, player, !held && !hidden && !seat && !see.down, heard, now);
     eerie.frame(night, latest, { x: player.x, z: player.z, yaw }, heard, held || checked || !!chaseEdge(latest, me).strength || dark.on, checked);
     house.frame(latest, heard);
@@ -1423,6 +1453,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     beating.cancel(); chase.dispose(); breeze.dispose(); eerie.dispose(); house.dispose();
     itself.dispose();
     fingers.clear();
+    carol.dispose();
     bunica.dispose();
     hisTv.dispose();
     chatter.dispose();

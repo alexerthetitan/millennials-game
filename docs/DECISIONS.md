@@ -17,6 +17,7 @@
 - M-100's "Stă cineva în ușă." at the fridge is a voice line now, as every press of no use.
 - Once they are home from the climb, a wrench nobody found is taken out of the flat: in the ending only the carried thermostat heats. One in a bag stays.
 - The coupon, cake and jam lures are out of server/sebi.ts and `LureKind`: nothing makes them any more. So on a floor, and in a hunt, no lure draws him; the oil and the glitter still work.
+- **The beam in the air stays on its side of the wall** (Xer saw a dark arch in his torch's circle): it starts at the hand, not at the body, and got wide through the walls beside it. `airOf` measures from the hand and to both sides. On the laptop's and the TV's WebGPU picture, what is nearly invisible (under a tenth) no longer writes its normals over the wall behind it: the ambient occlusion made the dark patch from those.
 
 ## M-118 (2026-12-25): the story pieces
 - The first knock comes at 7 °C (`FIRST_KNOCK`), once a round: early enough to be forgotten, before unease at 10. Three slow blows, dull, from Andrei's door, only while nobody (nor Sebi) is in that room, in a quiet moment. It is part of the story, so it also comes with "no scares" on.
@@ -1091,6 +1092,7 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - The lamp's light is a term in the shaders of the baked rooms (two uniforms, nothing compiles in a round), for the hall only: it does not go through doors, and people and Sebi are not coloured by it.
 - Behind the door an old wall clock hangs where the thermostat's mark was; it ticks through the door, and the note under it still says "Rece."
 - In front of the front door the animals leave in up to three goes when Sebi comes, about 6 s in all instead of 5 (he warns 10 s before).
+- **Fixed after the merge (M-109b):** the bathroom door could be opened by the horror director ("something is different") on the way up, before floor 1 had its lamp; the handle then ended nothing and the round was lost. Bots: 1 of 20 rounds. The door is locked from the moment the floor is there, and the handle ends the floor whether the door was shut or not.
 - **How long it takes** (16 rounds each, four bots, the same rounds on main bb5d73c and with the lamp): floor 1 median 163 s with the lamp, 190 s with the rainbow floor; every round won on both. The floor was not made shorter.
 - Gone with the rainbow floor: its squares and calls, `glitter`, `buzzer`, `toySqueak`.
 
@@ -1176,6 +1178,20 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - **The next one already**: whoever she threw before still flies, lies and gets up on their own screen and to the others; she lets go of the throw in .25 s.
 - **Whoever stands on the threshold, on the hall side, takes a step back** as the door shuts (before, she waited 5 s and gave up).
 - **The slam is heard when the door really shuts**, not by the film: with somebody still in the room she does not shut it.
+## M-119 (2026-12-25): Proprietara's game, "the key in her lap"
+- **The adverts have no clock any more**: they come only when her picture is dead for 4 s or she is woken. Nothing runs before the first one is in her room, nor while Sebi is about, a vote is on, or the room is empty.
+- **The aerial follows whoever holds it**: their turning turns it, the stick and A/D turn them (they do not walk). It stays theirs whichever way they look. Let go: 12 s of rest alone, 2.5 s with others in the room.
+- **After the dark her show comes back poor, not dead**: about 9 s to get to the aerial.
+- **One step of the key a laugh**, .9 s of USE; they let go in between. What is out stays out, also when she gets up. The first pull in the quiet turns her head, the second wakes her (one mistake); after she has sat down again they have a first one again.
+- **The string can be reached from her left only**, the side towards the cabinet.
+- **The cabinet without the key is locked**: USE rattles it. With the key: 1 s of USE (6 s before).
+- **The end**: 2.5 s after the cabinet opens the TV goes off, once somebody is in the room. All torches fail for a moment, so nobody sees her leave the chair. She stands at least 1.25 m away where nobody looks and comes when somebody has her in their light, or walks, or after 3.2 s. It costs nothing, and she stays in her chair afterwards.
+- **The end is for everybody in the room at once** (Xer, 2026-12-25: "toti vad aceeasi chestie", "si sunt dati afara"). The door shuts as the TV goes off; whoever is seen in the room is taken in the same tick and thrown out in the same tick. Each phone shows her at its own throat (`asSeen`) and leaves the others out until the eyes open. No mistake is counted.
+- **The TV shows one of them, by chance, as a film scene** ("pe cutscene de pe TV doar unu la apare luat de gat", "n-as vrea sa apra camere de filmat"): shared/granny/story.ts, three pictures, no camera wall, no names, no buttons. Its light is not the room's: the moon through the window (`MOON` in shared/level/keylight.ts), then her candle.
+- **Whoever hides** is put out afterwards behind a black picture, without the throat.
+- **Sebi**: she counts as up from the moment the TV goes off, so he does not set out. If he comes while she stands in the dark she goes back to her chair.
+- **The climb's clock: 5 to 7 minutes** (bots: alone the floor takes 126 s instead of 37). The third star's limit moves with it, "sub 18 minute".
+- **Her laughs and grumbles** are Xer's approved takes (2026-12-25, 80 Magnific credits), all eight: six laughs in turn, four grumbles. Cut so that a laugh is over inside its 2.6 s, because it says when the string may be pulled (`scripts/granny-laugh.ts`).
 
 ## M-122 (2026-12-25): one burger button, the sound switch inside its menu
 - The "?" menu already is the small menu (help tabs), so the switch is one more button in its top row and no new popup was added.
@@ -1249,3 +1265,19 @@ Part 0, before the checkpoints themselves: skipping, and the losing scene's word
 - **The losing scene is whole every time** (22 s); before, only its last 5 s came from the second loss on. The three endings still change.
 - **"Încearcă din nou"** is a new title picture in the logo's lettering (Knewave, SIL Open Font License), in the scene and in all its films. The players' `loss-low` and `loss-over` are whole films now.
 - The TV's spare film of the win had "Enter: sari peste" in its picture: painted over with the same corner without it.
+
+## M-127 (2026-12-25): the film of the Santas at the building's door
+- **The game had no building door.** It is now half a floor under the flat, down the flight that was already drawn there; a grating shuts the cellar's steps. A whole entrance hall was not built.
+- **The flight down is free only on floor 0, until the film has been on.** The way up waits for whoever is down there. Before the film the door shows the night and snow, no Santas, no sound: nothing gives it away. So the shout "Aho, aho" of the vault's task note is left out.
+- **Nobody has to open it**: who goes straight up never sees the film in that game.
+- **Everybody stands on the landing afterwards**, facing the flight up; what lay on the steps down lies there too. The round's clock gets the film's time back. On floor 1 there is no sign of Sebi until 60 s after the film (Xer: a minute to breathe after every scene; `SANTAS.restTicks`).
+- **No flashing lights** (whole room, as elsewhere): black 31.75 to 32.6 s and 35.95 to 46.6 s, sound as it is. **Scares off**: black from 31.75 s to the end, the sound goes on at 35 % from 36 s.
+- **Skipping**: host/skip.ts, scene `santas`. Unlike in the opening, Esc pauses: 50 s is long.
+- **Loading**: fetched in act 3, on phones in small pieces; a phone that has not got it all plays it as it comes. The sound (19 MB decoded) is on a phone only while the film is on, and nothing is kept after it.
+- **The film's second version**: in the shadows three figures jumped to another pose within one frame (film 36.5, 38.2, 39.1 s). Made again from 36 to 43 s by the film's thread, checked frame by frame; sound and openings are the same.
+- Not done: bodies, blood and Sebi eating on the landing after the film (needs models).
+
+## M-136 (2026-12-25): Sebi's screech is gone from the whole game
+- Xer never wants to hear it again. The file and its recipe (tools/sebi/screech.sh) are deleted, so M-055's note on how it was made is history. tests/m136-screech.test.ts fails if the name or one of the old mixes comes back.
+- **It was hidden in other sounds too:** slowed in `omenHit`, and from there in shared/audio/horror/hit.m4a, the losing scene's visit.m4a and lose_cutscene.mp4, and in the 16 mixes of the snatch. `omenHit` is made without it (tools/scares/sounds.sh), the three finished mixes have the old one taken out and the new one put in (tools/sound/unscreech.py, the film's picture untouched), the snatch is mixed again.
+- **In its place** when the light hits him and twice in the snatch: `sebiGrowl`, the cry of U1 slow and low (1 % of it over 1500 Hz, the screech had 34 %). Xer can still say no to it.

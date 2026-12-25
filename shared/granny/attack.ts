@@ -1,6 +1,7 @@
 // M-106: her attack as numbers: what the server's ticks make of a moment in the film Xer approved (clip v2, its seconds), and
 // what the picture, the bodies, her face and the sound take from that moment. Nothing here knows of a page or of Three.js.
 import { GRANNY_TIMES as T, HZ, type Character } from '../constants.ts';
+import type { Snapshot } from '../protocol.ts';
 import type { Adverts } from './act.ts';
 
 /** The film's seconds: she has them, the arm is stretched, they fly, they are down, the door is shut, their eyes open again, up. */
@@ -115,3 +116,24 @@ export const veilAt = (since: number) => Math.min(ss(0, T.dark[0] / HZ - .08, si
 export function musicAt({ granny }: Adverts, shut: boolean): number {
   return granny.act === 'stand' || granny.act === 'chase' ? 1 : granny.act === 'hold' || granny.act === 'throw' || granny.act === 'slam' && !shut ? .7 : 0;
 }
+
+// ── M-119, the end of her evening: she has everybody at once, and every phone shows its own player's (Xer, 2026-12-25) ──
+/** The snapshot as `me` lives it: she stands before them, has them, and throws them last. For everybody else (and the TV) it is the one she took by chance. */
+export function asSeen(state: Snapshot, me: Character): Snapshot {
+  const puzzle = state.stairs?.puzzle, g = puzzle?.kind === 'adverts' ? puzzle.granny : undefined;
+  if (!g) return state;
+  const mine = g.grip && g.each?.find((h) => h.who === me), flight = g.out?.find((o) => o.who === me && o.aside);
+  if (!mine && !flight) return state;
+  const granny = { ...g, ...(mine ? { x: mine.x, z: mine.z, yaw: mine.yaw, grip: { ...g.grip!, who: me } } : {}), ...(flight ? { out: [...g.out!.filter((o) => o !== flight), flight] } : {}) };
+  return { ...state, stairs: { ...state.stairs!, puzzle: { ...puzzle!, granny } as Adverts } };
+}
+/** Whom she has at the same time is not in this picture: not beside `me`, until their eyes are open again; and on the TV (`tv`) not until its cameras are back. */
+export function unseen(state: Snapshot, me?: Character, tv = false): readonly Character[] {
+  const puzzle = state.stairs?.puzzle, g = state.phase === 'playing' && puzzle?.kind === 'adverts' ? puzzle.granny : undefined;
+  if (!g) return [];
+  const held = g.grip && g.each ? g.each.filter((h) => h.who !== g.grip!.who).map((h) => h.who) : [];
+  const all = g.out?.filter((o) => o.aside !== undefined) ?? [], own = all.some((o) => o.who === me);
+  return [...held, ...all.filter((o) => own ? o.who !== me && (state.tick - o.since) / HZ < FILM.open - FILM.out : tv && o.aside && state.tick - o.since < STORY_TICKS).map((o) => o.who)];
+}
+/** M-119: how long after the throw the TV stays with her and the shut door. */
+export const STORY_TICKS = T.throwTicks + T.slamAt + 1.4 * HZ;

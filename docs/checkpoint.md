@@ -11,6 +11,23 @@ Branch card/m-112 (logs/.wt/m-112), main 4fda60e joined. Not pushed. No merge be
 - DONE: the shape at the frame, the eyes, Sebi on the ceiling (server/house.ts, shared/level/house.ts, shared/house.ts, shared/sebi/haunter.ts, client/house.ts, tests/m112-house.test.ts), a minute between moments (server/moments.ts), the first knock at 10 °C.
 - NEXT: kitchen drawers, eyes in every doorway in act 5, a second shape in act 2, then scares.ts and shades.ts at fixed moments. The TV's full page: M-115a's shared/moment.ts, once it is in main.
 - Real pages: `EJECTS=1 TAP=1 logs/m112/slot.sh clip3.ts 900`, then `logs/m112/cut3.sh` (without EJECTS=1 the house does not tick).
+
+# Run (2026-12-25): M-127 the film of the Santas at the building's door · DONE, joined into main
+Branch card/m-127 (logs/.wt/m-127). Choices: docs/DECISIONS.md, M-127.
+- Times, door, black parts: shared/santas/story.ts. Playing: shared/santas/film.ts. The door's look: shared/santas/door.ts. Rules: `carol`, `skipCarol` in server/room.ts. Files: shared/santas/film. Tests: tests/m127-santas.test.ts.
+- Real pages: `logs/m127/run.sh film.ts` in the worktree (`PHONE=1`, `MODE=calm|spared`, `TIMES=`, `AGAIN=1`: reload, pause, skip).
+- Not checked: a real phone, the sound by ear, bots.
+
+# Run (2026-12-25): M-136 Sebi's screech out of the whole game · DONE
+Branch card/m-136 (logs/.wt/m-136), from main c434868. Not pushed. What and where: docs/DECISIONS.md, M-136. Test: tests/m136-screech.test.ts. An older branch that joins main: take main's files for every sound the test names, and `sebiGrowl` for the old name.
+
+# Run (2026-12-25): M-119 Proprietara's game, the key in her lap · DONE, joined into main
+Branch card/m-119 (logs/.wt/m-119), main 4fda60e (M-105b) joined. Not pushed. Choices: docs/DECISIONS.md, M-119.
+- Server: `Adverts` in server/granny.ts (`aerial`, `pull`, `open`, `watch`, `vanish`, act `lurk`), holds in server/room.ts. Numbers: `AERIAL`, `KEY`, `EVENING`. Picture and sound: shared/granny (act, parlour, furniture, sound). Tests: tests/m119-key.test.ts.
+- Real pages: main folder, `logs/m119/run.sh game game 420 27000` (perf: `MEASURE=1 … perf perf 200`). Bots: `scripts/sim-run.ts`, line "Bunica per round".
+- New end (Xer, 2026-12-25): everybody taken at once, the TV as a film scene (shared/granny/story.ts). Real pages: `logs/m119/run.sh end end 300 26000`, clip: `run.sh clip clip 420 26000`.
+- For M-115a: its `shotOf` (shared/moment.ts) can take over story.ts and its part in host/monitor.ts. The clock of the climb is 7 minutes.
+
 # Run (2026-12-25): M-105b cockroaches over the player's own face, a rat's head in the corner · DONE, joined into main
 Branch card/m-105b (logs/.wt/m-105), main 2f840a4 joined. Not pushed. When: client/crawl.ts (`CRAWL`), pictures: shared/crawlers.ts, sounds `faceRoach`, `faceRat`. Choices: docs/DECISIONS.md, M-105b.
 - Real pages: `ONLY=crawl logs/m105/run.sh NAME look 580`; frame times: `WHAT=perf CARVE=1`.

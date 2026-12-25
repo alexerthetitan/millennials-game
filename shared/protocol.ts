@@ -253,6 +253,8 @@ export interface StairsView {
   all: number;
   /** M-095, floor 0: Sebi tore the thermostat out of the first one's hands at `tick`; they all fell. */
   taken?: { tick: number; cast: Character[] };
+  /** M-127, floor 0, once per game: `by` opened the building's door at `tick`: the film of the Santas, until `end` (sooner: skipped). */
+  santas?: { tick: number; by: Character; end: number };
   /** This floor's flat was entered at this tick (floor 23: its door slammed behind them). */
   hello?: number;
   /** The front door is shut. */
@@ -294,10 +296,13 @@ export type PuzzleView =
     flicker?: number; open?: true }
   /** M-049, Bunica's TV: her show, the warning (the advert is on, the lamp fails), or the adverts in the dark; `since`: the
    *  tick it began. `film`: the show or the advert was at second `from` at tick `at`; `breaks`: how many
-   *  breaks of adverts there were. `takes`: which neck crack, which
+   *  breaks of adverts there were. M-119: `off`: it went off by itself, at the end. `signal`: how much of the picture there is, 0 to 1. `aerial`: how
+   *  it is turned, -1 to 1, and in whose hand. `laugh`: her last one. `key`: how many steps the string has given; `out`: since when it hangs in the
+   *  cabinet's lock. `glance`: she turned her head to whoever pulled. `takes`: which neck crack, which
    *  voice and which laugh. `bolted`: she holds the living room's door shut. */
-  | { kind: 'adverts'; tv: 'show' | 'warn' | 'adverts'; since: number; film: { at: number; from: number }; breaks: number;
-    granny: GrannyView; takes: [number, number, number]; bolted?: true }
+  | { kind: 'adverts'; tv: 'show' | 'warn' | 'adverts' | 'off'; since: number; film: { at: number; from: number }; breaks: number;
+    granny: GrannyView; takes: [number, number, number]; bolted?: true;
+    signal: number; aerial: { angle: number; by?: Character }; laugh?: { since: number; n: number }; key: { pull: number; out?: number }; glance?: { since: number; look: number } }
   /** The padlock: open for good once the code was right; after a wrong one it takes no code until tick `wait`. `digits`: on
    *  the wall of `room`, under cockroaches (M-051): `gone` 0 to 1; which digit it is and its `place`, 1 to 3 in the code, only
    *  while it can be read. */
@@ -305,9 +310,11 @@ export type PuzzleView =
 /** Where Bunica stands and what she does since tick `since`. `yaw`: atan2(dx, dz) of the way she faces. `look`: how far to
  *  her left her head turns in these adverts (radians). M-106: `hold`: she has `grip.who` by the throat and walks them backwards to
  *  the door; `throw`: they fly. `grip.out`: the tick of the throw. `out`: who was put out at tick `since`: thrown, or (`dark`) moved
- *  behind a black picture. */
-export interface GrannyView { act: 'sit' | 'stand' | 'chase' | 'hold' | 'throw' | 'slam' | 'back' | 'down'; since: number; x: number; z: number; yaw: number; look: number;
-  grip?: { who: Character; out: number }; out?: { who: Character; since: number; dark?: true }[] }
+ *  behind a black picture. M-119, the end of her evening: she has everybody in the room at once, each on their own screen: `each`: where
+ *  she stands for whom; `grip`, `x`, `z`, `yaw` are for everybody else, and the TV. `aside`: thrown in that moment, true for those the TV does
+ *  not show (shared/granny/attack.ts `asSeen`, `unseen`). `lurk`: out of her chair in the dark, standing. */
+export interface GrannyView { act: 'sit' | 'lurk' | 'stand' | 'chase' | 'hold' | 'throw' | 'slam' | 'back' | 'down'; since: number; x: number; z: number; yaw: number; look: number;
+  grip?: { who: Character; out: number }; each?: { who: Character; x: number; z: number; yaw: number }[]; out?: { who: Character; since: number; dark?: true; aside?: boolean }[] }
 /** `hurry`: it brought Sebi closer. `alone`: he is about, nothing else jumps at them (no rats, M-053). */
 export interface MistakeView { n: number; kind: Exclude<PuzzleView['kind'], 'lamp'>; x: number; z: number; tick: number; hurry?: boolean; alone?: boolean }
 export interface AditaView {
@@ -406,8 +413,12 @@ export type UseKind = 'door' | 'light' | 'thermostat' | 'hide' | 'window' | 'clo
   | 'up' | 'anomaly'
   /** M-051: the cabinet of floor 2 (held); from floor 23 the flight down; the shut front door (it only says so). */
   | 'search' | 'down' | 'front'
+  /** M-119: the aerial on her TV and the string with the key (both held). */
+  | 'aerial' | 'string'
   /** M-052: the button of the lift on the last landing. */
   | 'lift'
+  /** M-127: the building's door, under floor 0. */
+  | 'entrance'
   /** M-109: the coloured lamp; the handle on the floor; the handle onto its door (held). */
   | 'lamp' | 'handle' | 'fit'
   /** M-039: a word with Adiță. */
@@ -472,6 +483,8 @@ export interface Commands {
   opening: (step: 'started' | 'over' | 'skip') => void;
   /** M-114: where this TV's winning or losing film is. */
   film: (step: FilmStep) => void;
+  /** M-127: somebody skipped the film of the Santas on this TV. */
+  santas: (step: 'skip') => void;
 }
 /** `help` (M-051): this floor's one help for the living. */
 export type GhostAction = { kind: 'knock'; room: string } | { kind: 'ping' } | { kind: 'help' };

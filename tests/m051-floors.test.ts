@@ -204,13 +204,13 @@ test('USE on the flight up: nothing before the floor is searched, nothing while 
   assert.equal(t.view().floor, TOP, 'the floor passed without its item');
 });
 
-test('floors 2 and 3 open by themselves; the cabinet takes 6 s of USE in all, only while the TV runs its adverts', () => {
+test('floors 2 and 3 open by themselves; the cabinet takes its key (M-119) and a second of USE, only during her show', () => {
   for (const floor of [2, 3]) {
     const t = setup(floor);
     t.run(SEARCH.doorTicks + 1);
     assert.ok(t.inside.closed.includes(FRONT_OPEN), 'floor ' + floor);
   }
-  const t = setup(2), puzzle = t.inside.climb!.puzzle as unknown as { tv: string; tick(...a: unknown[]): unknown };
+  const t = setup(2), puzzle = t.inside.climb!.puzzle as unknown as { tv: string; key?: number; tick(...a: unknown[]): unknown };
   const cabinet = containerById(SEARCHED)!, at = frontPoint(cabinet), n = cabinet.front;
   const hold = (ticks: number, tv: string) => {
     for (let i = 0; i < ticks; i++) {
@@ -220,10 +220,13 @@ test('floors 2 and 3 open by themselves; the cabinet takes 6 s of USE in all, on
       (t.inside as unknown as { valves(): void }).valves();
     }
   };
+  hold(SEARCH.holdTicks * 2, 'show');
+  assert.equal(t.view().search, undefined, 'locked');
+  puzzle.key = 0;
   hold(SEARCH.holdTicks / 2, 'show');
   const half = t.view().search!;
   assert.ok(half > .4 && half < .6, String(half));
-  hold(SEARCH.holdTicks, 'watch');
+  hold(SEARCH.holdTicks, 'adverts');
   assert.equal(t.view().search, half, 'nothing while she looks');
   hold(SEARCH.holdTicks / 2 + 1, 'show');
   assert.notEqual(t.view().done, undefined);
