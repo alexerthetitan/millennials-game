@@ -14,13 +14,18 @@ test('only the back goes, and it comes back whole', () => {
   chair.add(mesh); chair.position.set(3, 0, 5); chair.updateMatrixWorld(true);
   const back = createSeatBack(chair, seat);
   assert.equal(back.size, 1);
-  back.show(false);
+  back.show(0);
   assert.equal(mesh.geometry.index!.count, 72, 'seat and armrest stay');
   const ys = [...mesh.geometry.index!.array].map((i) => mesh.geometry.attributes.position.getY(i));
   assert.ok(Math.max(...ys) < .7);
-  back.show(true);
-  assert.equal(mesh.geometry, whole);
-  assert.ok(back.at({ x: 3.05, z: 5 }) && !back.at({ x: 3.5, z: 5 }));
-  back.show(false); back.dispose();
-  assert.equal(mesh.geometry, whole);
+  // On its way: half its height over the seat, in the flat's own axes.
+  back.show(.5);
+  const part = mesh.children[0] as THREE.Mesh, top = new THREE.Box3().setFromObject(part).max.y;
+  assert.ok(part.visible && Math.abs(top - (.47 + (1.05 - .47) / 2)) < .001, `${top}`);
+  back.show(1);
+  assert.ok(mesh.geometry === whole && !part.visible);
+  const steps = [0, .1, .2, .3, .4, .5, .8].map((x) => back.height({ x: 3 + x, z: 5 }));
+  assert.ok(steps[1] < .001 && steps[5] > .999 && steps[6] === 1 && steps.every((k, i) => !i || k >= steps[i - 1]), steps.join());
+  back.show(0); back.dispose();
+  assert.ok(mesh.geometry === whole && !mesh.children.length);
 });

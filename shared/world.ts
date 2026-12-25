@@ -525,8 +525,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       heap.lay(at, state.act === 3 || !!room && state.dark.includes(room));
     });
     if (model?.chairs?.size) pullChairs(state);
-    // Goes as the eyes come down past it and is back as they leave, so nobody sees it come or go.
-    seatBack?.show(spectator || !eyePose || !seatBack.at(eyePose));
+    seatBack?.show(spectator || !eyePose ? 1 : seatBack.height(eyePose));
     for (const [id, stream] of streams) stream.mesh.visible = stream.on = state.water.includes(id);
     heat.update(state, roundNow());
     house.update(state, roundNow(), sebiModel, eyePose && !security && !spectator ? { x: eyePose.x, y: 1.6, z: eyePose.z } : { x: lens.x, y: CAMERA.height, z: lens.z });
