@@ -5,7 +5,7 @@ import { radiatorCount, windowCount } from '../shared/goal.ts';
 import { heaters, stairPoints } from '../shared/level/apartment.ts';
 import { allTargets } from '../shared/level/items.ts';
 import { HOME, TOP } from '../shared/level/stairs.ts';
-import { heartsOf } from '../shared/lives.ts';
+import { heartsOf, livesGone } from '../shared/lives.ts';
 
 test('a heart for every catch until the last: the last one left is the one that kills', () => {
   const jail = new Lockup(), hearts = () => heartsOf({ lives: jail.lives('alex', false, false) }).join(' ');
@@ -30,6 +30,12 @@ test('alone there is one more, until it is used', () => {
 });
 
 test('no hearts before 16 °C, nor for a ghost', () => assert.deepEqual(heartsOf({}), []));
+
+test('the TV: a face is a third greyer for each life, all grey for a ghost', () => {
+  assert.equal(livesGone({}), 0);
+  assert.deepEqual([3, 2, 1].map((left) => Math.round(100 * livesGone({ lives: { now: 1, left, of: 3 } }))), [0, 33, 67]);
+  assert.equal(livesGone({ ghost: true }), 1);
+});
 
 test('radiators count in our own flat only: no USE and no number anywhere else', () => {
   const b = heaters.find((h) => h.room === 'living')!.box, middle = { x: b.x + b.w / 2, z: b.z + b.d / 2 };

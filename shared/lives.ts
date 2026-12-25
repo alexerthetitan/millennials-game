@@ -1,4 +1,5 @@
-// M-104: how many times Sebi may still catch somebody from 16 °C on, the last time included, as hearts on every screen.
+// M-104: how many times Sebi may still catch somebody from 16 °C on, the last time included: hearts on a player's
+// own screen, a face that turns grey on the TV.
 import type { Player } from './protocol.ts';
 
 /** In a box of 24. */
@@ -10,3 +11,6 @@ export type Heart = 'full' | 'risk' | 'lost';
 export function heartsOf({ lives }: Pick<Player, 'lives'>): Heart[] {
   return lives ? Array.from({ length: lives.of }, (_, i) => i < lives.now ? 'full' : i < lives.left ? 'risk' : 'lost') : [];
 }
+
+/** How much of them is gone, 0 to 1: a third for each life, all of it for a ghost. */
+export const livesGone = ({ lives, ghost }: Pick<Player, 'lives' | 'ghost'>) => ghost ? 1 : lives ? 1 - lives.left / lives.of : 0;
