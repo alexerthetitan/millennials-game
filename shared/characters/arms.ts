@@ -26,6 +26,8 @@ const WRIST = [-28, 17].map((degrees) => degrees * Math.PI / 180);
 
 /** Radians a head goes from the chest, each way alone; and how much of that it uses. */
 const NECK = { nod: .98, lean: .66, turn: 1.4 }, REACH = .85;
+/** One over how much of the way to a grasp the elbow's own direction takes to give way. */
+const EASE = 4;
 /** Radians an upper arm turns about its own length. */
 const ROLL = 104 * Math.PI / 180;
 /** Radians the head is bent over the neck at most. */
@@ -123,9 +125,10 @@ export function createArms(model: THREE.Object3D, bones: Record<string, THREE.Ob
       // Where the clip's elbow is off its own line from shoulder to hand; an arm nearly straight says so by the way it would fold.
       pole.copy(e).sub(s).divideScalar(a);
       if (held) {
+        const own = bent.copy(pole).addScaledVector(way, -pole.dot(way)).normalize();
         side3.copy(w).sub(s).normalize();
-        pole.addScaledVector(f.set(side === 'Left' ? -1 : 1, 0, 0).applyQuaternion(upper.getWorldQuaternion(q)), .15 * Math.min(1, held * 8));
-        pole.addScaledVector(side3, -pole.dot(side3)).applyQuaternion(q.setFromUnitVectors(side3, way));
+        pole.addScaledVector(f.set(side === 'Left' ? -1 : 1, 0, 0).applyQuaternion(upper.getWorldQuaternion(q)), .15);
+        pole.addScaledVector(side3, -pole.dot(side3)).applyQuaternion(q.setFromUnitVectors(side3, way)).normalize().lerp(own, Math.max(0, 1 - held * EASE));
       }
       pole.addScaledVector(way, -pole.dot(way)).normalize();
       if (it.grasp?.elbow) {
