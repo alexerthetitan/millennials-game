@@ -1,11 +1,11 @@
 // M-027: openable furniture, the items in it, and the co-op build spots (design "Fun pass" §6–§7, Task 27).
 // Pure data and geometry, shared by the server (what is where), the pages (what to draw, what USE does) and tests.
-import { ITEMS, LOCKUP, NOTEBOOK } from '../constants.ts';
+import { AERIAL, ITEMS, KEY, LOCKUP, NOTEBOOK } from '../constants.ts';
 import type { ItemsView, UseKind } from '../protocol.ts';
 import { BALCONY, doors, furniture, heaters, inRed, landmarks, mountPoint, onStairs, RED, roomAt, type Point, type Rect, type RoomId } from './apartment.ts';
 import { onLayout } from './layout.ts';
 import { blocked, distanceTo, pastBalcony, pieceRoom, bestFirst, doorsInReach, rank, targetsInView, throughWall, tilted, type Band, type Scene, type Target } from './motion.ts';
-import { floorOf, HOME, PADLOCK, SEARCHED, TOP } from './stairs.ts';
+import { floorOf, GRANNY, HOME, PADLOCK, SEARCHED, TOP } from './stairs.ts';
 
 export const ITEM_KINDS = ['zara', 'cupon', 'haine', 'siguranta', 'lanterna', 'ceai',
   'scandura', 'cuie', 'ciocan', 'cheie', 'galeata', 'carpa', 'banda', 'moneda', 'guma', 'ciorapi', 'ulei', 'foarfeca'] as const;
@@ -250,6 +250,12 @@ export function buildPoint(id: BuildId, statRoom: string = 'sebi', mount?: (room
 export const BUILD_HEIGHT: Record<BuildId, number> = { barricade: 1.3, bleed: .9, jam: 1.75, trap: .35 };
 
 // ── USE targets ─────────────────────────────────────────────────────────────────────────────────────────────────
+/** M-119: near enough to the aerial to hold it; which way they look does not matter once they have it. */
+export const AERIAL_ID = GRANNY.aerial;
+export function atAerial(pos: Point, more = 0) {
+  const { set } = GRANNY;
+  return distanceTo(pos, set.box) <= AERIAL.reach + more && (pos.x - set.x) * Math.sin(set.yaw) + (pos.z - set.z) * Math.cos(set.yaw) < .4 + more;
+}
 /** Furniture to open or shut, items to pick up and (with an item picked on the bottom bar) build spots. */
 export function itemTargets(pos: Point, yaw: number, scene: Scene): Target[] {
   const view = scene.items;
@@ -270,9 +276,16 @@ export function itemTargets(pos: Point, yaw: number, scene: Scene): Target[] {
     // M-042: the padlock on it comes first.
     const puzzle = scene.stairs?.puzzle;
     if (c.id === PADLOCK && puzzle?.kind === 'lock' && !puzzle.open) { consider('lock', c.id, frontPoint(c)); continue; }
-    // M-051: Bunica's cabinet is full of things: it is searched, not opened.
+    // M-051, M-119: Bunica's cabinet is locked: its key is on the string.
     if (c.id === SEARCHED && puzzle?.kind === 'adverts' && scene.stairs?.done === undefined) { consider('search', c.id, frontPoint(c)); continue; }
     consider('open', c.id, open ? shutPoint(c) : frontPoint(c), .05, [c.low, c.high]);
+  }
+  // M-119: the aerial, from beside or behind the set (in front they would stand in her picture), and the string on the arm of her chair.
+  const show = scene.stairs?.puzzle;
+  if (room === 'living' && show?.kind === 'adverts' && show.tv === 'show' && scene.stairs!.done === undefined && show.granny.act === 'sit') {
+    const { set, string } = GRANNY;
+    if (atAerial(pos)) consider('aerial', AERIAL_ID, set, -.1);
+    if (show.key.out === undefined && Math.hypot(string.arm.x - pos.x, string.arm.z - pos.z) <= KEY.reach) consider('string', string.id, string.arm, -.15);
   }
   for (const thing of view.things) {
     // A full bag takes nothing more: no pick target (USE then shuts the piece).

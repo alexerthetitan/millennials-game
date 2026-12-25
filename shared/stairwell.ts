@@ -394,6 +394,7 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
   const puzzles = createPuzzles(phone, decor.texture);
   group.add(puzzles.group);
   puzzles.parlour.porch(landing);
+  for (const [key, shape] of puzzles.parlour.shapes()) shapes.set(key, shape);
   textures.push(...puzzles.textures);
 
   // M-056: the plush animals of floor 1.

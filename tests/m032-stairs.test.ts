@@ -285,7 +285,7 @@ test('a rematch starts without a stairwell', () => {
 test('review: a bag dropped on a floor waits at home, only the floor\'s own item falls there', () => {
   const t = setup();
   climbTo(t, 1);
-  const own = FLOORS[0].item;
+  const own = FLOORS[0].item!;
   t.session('rada').items = ['scandura', own, 'cuie'];
   t.room.disconnect('p1');
   const loose = t.inside.items.things.filter((x) => !x.in).map((x) => x.kind);

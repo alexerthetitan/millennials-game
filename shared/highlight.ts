@@ -52,7 +52,7 @@ export function pulse(ms: number) {
 
 /** The text on the USE button: HIDE at a hiding spot, EXIT while hidden, TURN at a radiator's valve,
  *  TURN ON at a switched-off thermostat (HOLD while it is taped, ON while it works: M-030), otherwise USE. */
-export function useLabel(target: { kind: UseKind | 'hide' } | undefined, hidden: boolean, taped = false, working = false) {
+export function useLabel(target: { kind: UseKind | 'hide' } | undefined, hidden: boolean, taped = false, working = false, locked = false) {
   if (hidden) return controls.exit;
   if (target?.kind === 'thermostat') return taped ? controls.hold : working ? controls.statOn : controls.start;
   if (target?.kind === 'radiator') return controls.turn;
@@ -63,7 +63,7 @@ export function useLabel(target: { kind: UseKind | 'hide' } | undefined, hidden:
   if (target?.kind === 'hang') return controls.hang;
   if (target?.kind === 'exit') return controls.exit;
   if (target?.kind === 'lift') return controls.openUp;
-  if (target?.kind === 'search') return controls.hold;
+  if (target?.kind === 'search' && !locked || target?.kind === 'aerial' || target?.kind === 'string') return controls.hold;
   if (target?.kind === 'sit') return controls.sit;
   if (target?.kind === 'stand') return controls.stand;
   if (target?.kind === 'pc') return controls.pc;

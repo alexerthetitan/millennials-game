@@ -10,7 +10,7 @@ import { timeline } from '../shared/interpolation.ts';
 import { radiators, roomAt } from '../shared/level/apartment.ts';
 import { hideSpots, personInView, targetInView } from '../shared/level/motion.ts';
 import { placeShut } from '../shared/level/places.ts';
-import { allTargets, fits, ICONS, placeOf, shutBy, type ItemKind } from '../shared/level/items.ts';
+import { AERIAL_ID, allTargets, atAerial, fits, ICONS, placeOf, shutBy, type ItemKind } from '../shared/level/items.ts';
 import { maySit, PCS, SEAT, seatBefore, seatById, seatInView } from '../shared/level/seats.ts';
 import { pickedUse } from '../shared/level/picked.ts';
 import { createAnnouncer, playing } from '../shared/announce.ts';
@@ -609,7 +609,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   function intent() {
     // A ghost watches through the cameras and does not walk; an open menu (laptop) stops the keys too.
     // Paused: the TV is in its F2 furniture editor (M-025), the round stands still.
-    if (!online || held || hidden || away.busy || blind() || snatched() || ghost || leaf.open || latest.paused || !menu.hidden || upright() || document.hidden
+    if (!online || gripping() || held || hidden || away.busy || blind() || snatched() || ghost || leaf.open || latest.paused || !menu.hidden || upright() || document.hidden
       || standStill(latest.stairs?.lift, latest.tick)) return { x: 0, z: 0, yaw };
     // Keys walk quietly (just under the running tilt of the joystick); Shift runs.
     const ku = pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft');
@@ -621,6 +621,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const z = -u * Math.sin(yaw) - v * Math.cos(yaw);
     return { x, z, yaw };
   }
+  /** M-119: with the aerial in their hand they stand still: the stick and the keys turn them, and it with them. */
+  const gripping = () => pressing && selected?.kind === 'aerial' && holding();
   /** USE held down: a radiator's valve, the thermostat's tape (M-026), the red room's door from inside. Sent with
    *  every input, so letting go (or a dropped connection) stops the hold by itself. */
   let pressing = false;
@@ -691,7 +693,10 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     hinted.add(key);
     toast(controls.firstHints[key], 4000);
   }
-  const holding = () => pressing && !held && !hidden && !blind() && (selected?.kind === 'radiator' || prying || selected?.kind === 'exit' || selected?.kind === 'search'
+  /** M-119: the key is in the cabinet of floor 2. */
+  const unlocked = () => latest.stairs?.puzzle?.kind === 'adverts' && latest.stairs.puzzle.key.out !== undefined;
+  const holding = () => pressing && !held && !hidden && !blind() && (selected?.kind === 'radiator' || prying || selected?.kind === 'exit' || selected?.kind === 'aerial' || selected?.kind === 'string'
+    || selected?.kind === 'search' && unlocked()
     || selected?.kind === 'thermostat' && !!latest.heat?.thermostat.tape);
   function send() {
     if (!online) return;
@@ -809,7 +814,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     }
     if (selected?.kind === 'front') { sound('lockRattle', .5); toast(stairwell.locked); return; }
     if (selected?.kind === 'take' && latest.red?.thermostat === 'hidden' && climb?.odd?.length) { toast(stairwell.holds, 2500); return; }
-    if (selected?.kind === 'search') { if (performance.now() - pressAt < 600) toast(stairwell.search); return; }
+    if (selected?.kind === 'search') { if (!unlocked()) { sound('lockRattle', .5); toast(stairwell.locked); } return; }
+    if (selected?.kind === 'aerial' || selected?.kind === 'string') return;
     // M-090: what the water is for, the first time this phone turns a tap on.
     if (selected?.kind === 'tap' && !watered && !(latest.stairs && latest.stairs.floor < HOME && latest.stairs.floor > 0) && !latest.water.includes(selected.id)) { watered = true; toast(goals.water, 4000); }
     if (selected && selected.kind !== 'radiator') socket.emit('interact', { kind: selected.kind, yaw, id: selected.id });
@@ -1182,7 +1188,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       items: latest.items, selected: kind, full: pocket.length >= ITEMS.slots, stairs: latest.stairs, closed: latest.closed, lockup: latest.lockup });
     // M-030 step 2: a held valve stays the target while it is still one in front (the server counts on it the same way).
     // M-091: and so does everything else that was pressed.
-    const best = pin ? options.find((o) => nameOf(o) === pin!.top) : options[0];
+    // M-119: the aerial stays in their hand whichever way they turn.
+    const kept = pin?.live && pin.top === 'aerial:' + AERIAL_ID && latest.stairs?.puzzle?.kind === 'adverts' && latest.stairs.puzzle.tv === 'show' && latest.stairs.done === undefined && atAerial(player, .1);
+    const best = kept ? { kind: 'aerial' as const, id: AERIAL_ID, distance: 0, score: 0 } : pin ? options.find((o) => nameOf(o) === pin!.top) : options[0];
     top = best && nameOf(best);
     selected = held || ghost ? undefined : inside ?? best;
     // How a radiator opens is told only to somebody who does not find out: this long in front of closed ones, with none opened.
@@ -1240,7 +1248,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const shut = barred(), wait = shut && 'rest' in shut ? Math.ceil(shut.rest / HZ) : 0;
     const what = (selected ? selected.kind + ':' + selected.id : '') + (action ? '|' + action.text + !!action.fits : '') + (occupant ? '|busy' : '') + (shut ? '|full:' + ('by' in shut ? shut.by : wait) : '')
       + (heldBy ? '|held:' + heldBy : '') + (full ? '|full' : '')
-      + (selected?.kind === 'open' ? ':' + latest.items?.open.includes(selected.id) : '') + (prying ? '|shut' : '') + (forcing ? '|force' : '') + (chained ? '|chain' : '') + (swing() ? '|hit' : '') + (cheek ? '|slap:' + cheek : '');
+      + (selected?.kind === 'open' ? ':' + latest.items?.open.includes(selected.id) : '') + (prying ? '|shut' : '') + (forcing ? '|force' : '') + (chained ? '|chain' : '') + (selected?.kind === 'search' && unlocked() ? '|key' : '') + (swing() ? '|hit' : '') + (cheek ? '|slap:' + cheek : '');
     const tapeKey = String(!!latest.heat?.thermostat.tape) + String(!!latest.heat?.thermostat.on);
     if (key === aimed.key && state === aimed.state && closed === aimed.closed && hidden === aimed.hidden && what === aimed.what
       && tapeKey === aimed.tape) return;
@@ -1251,7 +1259,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // M-030 step 2: held by the ear or in a lecture, the greyed button says why instead of "USE".
     const reason = swing() ? '' : heldBy === 'ear' ? controls.earHeld : heldBy === 'lecture' ? controls.lectureHeld : full && !action ? controls.bagFull : '';
     const text = swing() ? controls.hit : cheek ? controls.slap : reason || (occupant ? controls.redBusy : shut ? wait ? hiding.rest(wait) : hiding.taken : action ? action.text : selected?.kind === 'open' ? latest.items?.open.includes(selected.id) ? controls.shut : controls.openUp
-      : forcing ? controls.force : prying ? controls.hold : selected?.kind === 'pick' || selected?.kind === 'page' ? controls.pick : useLabel(selected, !!hidden, taped, working));
+      : forcing ? controls.force : prying ? controls.hold : selected?.kind === 'pick' || selected?.kind === 'page' ? controls.pick : useLabel(selected, !!hidden, taped, working, selected?.kind === 'search' && !unlocked()));
     if (use.textContent !== text) use.textContent = text;
     use.classList.toggle('long', text.length > 5);
     use.classList.toggle('hit', swing());
@@ -1280,7 +1288,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       : selected.kind === 'clue' ? controls.touch
       : selected.kind === 'sit' ? controls.sitHere : selected.kind === 'stand' ? controls.standUp : selected.kind === 'pc' ? controls.pcOn
       : selected.kind === 'lift' ? stairwell.openLift : selected.kind === 'up' ? stairwell.goUp : selected.kind === 'down' ? stairwell.goDown
-      : selected.kind === 'search' ? stairwell.search : selected.kind === 'front' ? stairwell.frontDoor : selected.kind === 'anomaly' ? stairwell.notHome
+      : selected.kind === 'search' ? stairwell.search : selected.kind === 'aerial' ? stairwell.aerial : selected.kind === 'string' ? stairwell.string : selected.kind === 'front' ? stairwell.frontDoor : selected.kind === 'anomaly' ? stairwell.notHome
       : closed ? controls.open : controls.close));
     root.dataset.target = action ? action.kind + ':' + (selected?.id ?? pocket[picked!]) : selected ? selected.kind + ':' + selected.id + ':' + state : cheek ? 'slap:' + cheek : '';
     use.disabled = !swing() && !cheek && !selected && !action || !!occupant || working && !action;
@@ -1300,6 +1308,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   if (eyes) { const render = renderer.render; renderer.render = (...what) => { drawn++; render.apply(renderer, what); }; }
   /** M-106: where they were in the last frame. */
   let stood: { x: number; z: number } | undefined;
+  let turnedAt = 0;
   const loop = (now: number) => {
     guardBlur(now);
     if (upright() || document.hidden) return;
@@ -1307,6 +1316,10 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // M-062: nor do a laptop's first seconds, when every page of the room starts at once.
     if (flatShown && (!full || now - shownAt > LIGHTER.grace)) lighter.frame(now);
     const state = clock.sample(now);
+    // M-119: the stick and the keys turn whoever holds the aerial.
+    const span = Math.min(.1, (now - turnedAt) / 1000);
+    turnedAt = now;
+    if (gripping()) yaw -= Math.max(-1, Math.min(1, strafe + pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft'))) * .5 * span;
     const wish = intent(), night = roundNow();
     if (wish.x || wish.z || pressing) dark.move(night);
     // M-106: by the throat, thrown, or in the dark on the way out: where the server has them, as smooth as the others are.

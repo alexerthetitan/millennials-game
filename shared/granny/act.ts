@@ -1,6 +1,6 @@
 // M-049: what Bunica, her lamp and her TV look like at a moment, from the server's ticks alone: a phone that comes back in
 // the middle sees the same as the others.
-import { GRANNY_FILMS, GRANNY_TIMES as T, HZ } from '../constants.ts';
+import { FINALE, GRANNY_FILMS, GRANNY_TIMES as T, HZ, KEY } from '../constants.ts';
 import { onStairs, roomAt, type Point } from '../level/apartment.ts';
 import type { PuzzleView } from '../protocol.ts';
 import { FILM, ss } from './attack.ts';
@@ -25,6 +25,8 @@ export const SWAP = .5;
 const WARN = [[.1, .35], [.42, .9], [.6, .04], [.95, .7], [1.2, .25]] as const, BACK = [[.16, .04], [.4, .8], [.52, .15]] as const;
 const steps = (list: readonly (readonly [number, number])[], t: number) => list.find(([until]) => t < until)?.[1] ?? 1;
 export function lampLevel(p: Adverts, t: number, calm = false) {
+  // M-119: it goes off by itself: no flicker, just gone.
+  if (p.tv === 'off') return Math.max(0, 1 - t / (calm ? .3 : .06));
   if (p.tv === 'warn') return calm ? Math.max(.04, 1 - t / (SWAP - .02) * .96) : steps(WARN, Math.min(t, 1.19));
   // The first show of the evening has no blink: nothing went before it.
   if (p.tv === 'show' && p.breaks) return calm ? Math.min(1, .04 + t) : steps(BACK, t);
@@ -33,15 +35,21 @@ export function lampLevel(p: Adverts, t: number, calm = false) {
 /** The phones' torches in and before her room: out for the same moment, or they would show her change. */
 export function torchLevel(p: Adverts, t: number, calm = false) {
   const up = (from: number, seconds: number) => Math.max(0, Math.min(1, (t - from) / seconds));
+  // M-119: nobody sees her leave the chair.
+  if (p.tv === 'off') return calm ? t < LEFT + .2 ? 1 - up(0, LEFT - .1) : up(LEFT + .2, .6) : t >= LEFT - .15 && t < LEFT + .5 ? 0 : 1;
   if (p.tv === 'warn') return calm ? t < SWAP ? 1 - up(0, SWAP - .02) : up(SWAP + .1, .6) : t >= .42 && t < .6 ? 0 : 1;
   if (p.tv === 'show' && p.breaks) return calm ? up(0, 1) : t < .16 ? 0 : 1;
   return 1;
 }
-export const possessed = (p: Adverts, t: number) => p.tv === 'adverts' || p.tv === 'warn' && t >= SWAP;
+/** M-119: the second of the last dark at which she is out of her chair. */
+const LEFT = FINALE.moveTicks / HZ;
+export const possessed = (p: Adverts, t: number) => p.tv === 'adverts' || p.tv === 'off' && (p.granny.act !== 'sit' || t >= LEFT) || p.tv === 'warn' && t >= SWAP;
 
 /** The clip and its second; `t` since the TV's change, `at` since hers. `seat`: how much of her is still on the chair. */
 export function pose(p: Adverts, t: number, at: number): { clip: Clip; time: number; seat: 0 | 1 } {
   const { act, look } = p.granny;
+  // On her feet: the end of that clip.
+  if (act === 'lurk') return { clip: 'StandUp', time: Infinity, seat: 0 };
   if (act === 'stand') return { clip: 'StandUp', time: Math.min(at, T.standTicks / HZ), seat: 1 };
   if (act === 'chase' || act === 'back') return { clip: 'Run', time: at * T.speed / 2.6 % (16 / 30), seat: 0 };
   if (act === 'hold' || act === 'throw') return { clip: 'Run', time: at * .42 % (16 / 30), seat: 0 };
@@ -52,12 +60,32 @@ export function pose(p: Adverts, t: number, at: number): { clip: Clip; time: num
   if (possessed(p, t)) return { clip: 'HeadTurn', time: 0, seat: 1 };
   return { clip: 'SitIdle', time: at % 4, seat: 1 };
 }
+
+// ── M-119 ────────────────────────────────────────────────────────────────────────────────────────────────────────
+const ramp = (a: number, b: number, v: number) => { const k = Math.max(0, Math.min(1, (v - a) / (b - a))); return k * k * (3 - 2 * k); };
+/** She laughs at her show: how much, 0 to 1. `s`: the page's clock. */
+export function laughing(p: Adverts, s: number) {
+  if (p.tv !== 'show' || p.granny.act !== 'sit' || !p.laugh) return 0;
+  const t = s - p.laugh.since / HZ, long = KEY.laughTicks / HZ;
+  return ramp(0, .18, t) * (1 - ramp(long - .35, long, t));
+}
+/** How far to her left her head is turned to whoever pulled, radians: quickly there, slowly back. */
+export function glancing(p: Adverts, s: number) {
+  if (p.tv !== 'show' || p.granny.act !== 'sit' || !p.glance) return 0;
+  const t = s - p.glance.since / HZ, long = KEY.glanceTicks / HZ;
+  return Math.min(1.5, p.glance.look) * ramp(0, .3, t) * (1 - ramp(long - .7, long, t));
+}
+/** The key's way: 0 in her lap, 1 in the lock. */
+export function keyAt(p: Adverts, s: number) {
+  const { pull, out } = p.key, before = (KEY.need - 1) * .09;
+  return out === undefined ? pull * .09 : before + (1 - before) * ramp(0, KEY.runTicks / HZ, s - out / HZ);
+}
 /** M-106: how much of her is still running while she holds and throws; the rest stands straight. `t`: the film's second (attack.ts). */
 export const running = (t: number) => (.5 + .5 * (1 - ss(FILM.grab - .1, FILM.grab + .25, t))) * (1 - .6 * ss(FILM.held - .3, FILM.out, t));
 
 /** Which second of which film is on, `t` seconds after it began here. */
 export function filmAt(p: Adverts, t: number) {
-  const film = p.tv === 'show' ? 'show' as const : 'ad' as const;
+  const film = p.tv === 'show' || p.tv === 'off' ? 'show' as const : 'ad' as const;
   return { film, at: (p.film.from + Math.max(0, t)) % GRANNY_FILMS[film] };
 }
 

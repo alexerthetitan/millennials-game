@@ -286,6 +286,17 @@ export const SOUNDS = {
       sweep(ctx, out, at + t, 210, 120, .12, .3 * k, 'sawtooth');
     }
   } },
+  /** M-119: the key on its string slips a little further. */
+  keySlip: { mix: 'events', synth: (ctx, out, at) => {
+    for (const [after, f, peak] of [[0, 3140, .1], [.045, 4270, .08], [.12, 3620, .07], [.2, 5130, .04]] as const) ring(ctx, out, at + after, f, .16, peak);
+    grit(ctx, out, at, .16, 1500, .05);
+  } },
+  /** M-119: her TV goes off by itself: the switch, and the whine falling away. */
+  tvOff: { mix: 'events', synth: (ctx, out, at) => {
+    grit(ctx, out, at, .03, 2600, .5);
+    thump(ctx, out, at, 210, 50, .12, .5);
+    sweep(ctx, out, at + .02, 7200, 900, .45, .035, 'sine');
+  } },
   /** A ghost knocking on a radiator: two metallic knocks. */
   radiatorKnock: { mix: 'events', file: sfx('radiatorKnock'), synth(ctx, out, at) {
     for (const t of [0, .19]) {

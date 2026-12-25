@@ -10,7 +10,7 @@ import { atHome, TOP } from './stairs.ts';
 
 /** A door to open, a drawer, a hiding place… go before the item in the hand. A radiator, a switch or a tap does not:
  *  "the magazine can be thrown by the radiator". */
-const FIRST: ReadonlySet<UseKind> = new Set(['door', 'open', 'pick', 'page', 'hide', 'red', 'exit', 'clue', 'take', 'hang', 'lock', 'search',
+const FIRST: ReadonlySet<UseKind> = new Set(['door', 'open', 'pick', 'page', 'hide', 'red', 'exit', 'clue', 'take', 'hang', 'lock', 'search', 'aerial', 'string',
   'up', 'down', 'lift', 'front', 'anomaly', 'clothes', 'drop', 'tv']);
 /** M-103: the spray does nothing to him then (`halt()` in server/sebi.ts): the door goes first. */
 const DEAF: ReadonlySet<string> = new Set(['Lecture', 'Stare', 'Carry', 'Relocate', 'Ceiling', 'Stairs', 'Visitor', 'LockUp', 'Flee']);
