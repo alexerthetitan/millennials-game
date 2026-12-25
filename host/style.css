@@ -62,6 +62,9 @@
 .result-actions .death { display: grid; justify-items: center; gap: .5em; padding: 1em 1.2em }
 .death .faces { display: flex; gap: .3em }
 .death .faces > * { width: calc(110 * var(--u)); height: calc(110 * var(--u)) }
+/* M-123: with deaths to choose from, the whole screen fits: a smaller logo, less air. */
+.result:has(.deaths) > img { height: 20dvh }
+.result:has(.deaths) { gap: 1.4dvh }
 .monitor .exit { position: absolute; z-index: 7; bottom: 1.1vh; left: 50%; transform: translateX(-50%); font-size: clamp(12px,1vw,20px); padding: .38em 1em }
 .monitor:not(.horror) .exit { background: rgb(13 24 50 / .8) }
 .monitor.horror .exit { background: rgb(38 10 15 / .8); color: #f0e6d4; border-color: rgb(214 72 72 / .5) }

@@ -231,7 +231,8 @@ export function createCast(renderer: object, transcoder: string) {
       stage.add(loss!.root, adita!.root);
       for (const puppet of players.values()) stage.add(puppet.root);
       stage.traverse((o) => { o.visible = true; });
-      return { stage, adita: adita!, props: loss!, noses, sync: { normal: sync!, horror: low! },
+      const back = () => { for (const root of [loss!.root, adita!.root, ...[...players.values()].map((puppet) => puppet.root)]) { cellar.add(root); root.visible = true; } stage.removeFromParent(); };
+      return { stage, /** M-123: the round goes on, and may be lost again. */ back, adita: adita!, props: loss!, noses, sync: { normal: sync!, horror: low! },
         players: new Map([...players].map(([who, puppet]) => [who, { puppet, clips: withMoves(puppet.own, clips.get(who) ?? []) }])) };
     },
     dispose() {
