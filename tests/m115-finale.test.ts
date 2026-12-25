@@ -9,6 +9,7 @@ import { ACTS, HZ, LOCKUP, ROUND } from '../shared/constants.ts';
 import { ANVIL, FINALE, SMITH } from '../shared/finale.ts';
 import { mountPoint, landmarks, roomAt, type Point } from '../shared/level/apartment.ts';
 import { blocked, freeNear } from '../shared/level/motion.ts';
+import { seats } from '../shared/level/seats.ts';
 import { allTargets } from '../shared/level/items.ts';
 import { catcher } from '../shared/level/throw.ts';
 import { doorSide } from '../server/navigation.ts';
@@ -203,4 +204,30 @@ test('under 23 °C it does not go back on the wall; at 23 it does, and that is t
   assert.equal(t.inside.red.thermostat, 'hung');
   t.tick();
   assert.equal(t.at().phase, 'won');
+});
+
+test('no corner is safe from him, and nothing but a hand heats', () => {
+  // The pocket behind the leaf of Baia 2: free floor for a player, none on his grid.
+  const t = setup(['alex']);
+  t.table();
+  t.take('alex');
+  t.session('alex').pose = { x: 5.6, z: 11.3, yaw: 0 };
+  t.until(() => t.at().players.find((p) => p.character === 'alex')!.held !== undefined, 25);
+  const he = setup();
+  he.table();
+  he.place('alex', landmarks.patrol.gaming);
+  he.session('alex').pose.yaw = 0;
+  Object.assign(he.session('alex'), { items: ['boiler'] });
+  he.room.use('p0', { kind: 'item', yaw: 0, id: 'boiler', slot: 0 });
+  assert.equal(he.at().temperature, 20);
+});
+
+test('whoever catches it sitting down can throw it on', () => {
+  const t = setup();
+  t.table();
+  t.take('rada');
+  t.place('rada', landmarks.patrol.living);
+  Object.assign(t.session('rada'), { seat: { ...seats.find((seat) => roomAt(seat) === 'living')!, from: { ...t.session('rada').pose } } });
+  t.toss('rada', 0);
+  assert.equal(t.inside.red.thermostat, 'air');
 });

@@ -15,7 +15,7 @@ import { checkSpot, gapSpot } from '../shared/level/hiding.ts';
 import { distanceTo, freeAlong, freeNear, hideSpots, mountStand, RADIUS, spotRoom, standSpot } from '../shared/level/motion.ts';
 import type { Intent, Player, SebiSnapshot, SebiState, Strike } from '../shared/protocol.ts';
 import { CATCH_CLIP_TICKS } from '../shared/level/slap.ts';
-import { doorSide, route, sees } from './navigation.ts';
+import { doorSide, reachableNear, route, sees } from './navigation.ts';
 import { routines } from './routines.ts';
 import type { ThermalRound } from './thermal.ts';
 import type { Stat } from './room.ts';
@@ -173,7 +173,7 @@ export interface World {
   /** `occupied`: someone living, or the dropped thermostat, is in the red room. */
   red: { thermostat: ThermostatPlace; cracks: number; alarm: boolean; occupied?: boolean; rip(): void; place(): void };
   /** M-115a, the ending, from 20 °C on: where the thermostat lies or lands, who has it, and what he does with it. */
-  finale?: { since: number; at?: Point; holder?: Character; alone: boolean; seize(): void; lay(): void; aim(tick: number): void; blow(): void; open(): void };
+  finale?: { since: number; at?: Point; holder?: Character; alone: boolean; seize(): void; lay(): void; blow(): void; open(): void };
   /** M-026: the radiators and the thermostat. Left out by older tests: the thermostat then hangs in his room. */
   heat?: HeatControls;
 }
@@ -1798,14 +1798,19 @@ export class Sebi {
     if (this.going === key && this.state === state && --this.reroute > 0) return;
     this.going = key;
     this.reroute = EJECT.rerouteTicks;
-    this.travel(state, to);
+    // Behind an open door leaf there is room for them and none on his grid: as near as he can get.
+    this.travel(state, reachableNear(to, this.pose));
   }
+  /** When the next blow falls, however long something held him up. */
+  get nextBlow() { return this.blowAt; }
 
   private ending(world: World, it: NonNullable<World['finale']>) {
     const now = world.round.elapsed, jail = this.lockup;
     this.sayQueued(now);
     this.seen = [];
     if (this.guard) {
+      // Somebody broke out while he brought the next one: that one still goes in.
+      jail.gave = undefined;
       this.guarding(world);
       if (this.guard?.stage === 'put') return;
       // Whoever is in there is in there: he has something to do.
@@ -1851,7 +1856,6 @@ export class Sebi {
       this.path = [];
       this.pose.yaw = SMITH.yaw;
       if (now >= this.blowAt) { it.blow(); this.blowAt = now + (it.alone ? FINALE.soloBlowTicks : FINALE.blowTicks); }
-      it.aim(this.blowAt);
     } else if (it.holder) {
       const player = world.players.find((p) => p.character === it.holder);
       if (!player) return;

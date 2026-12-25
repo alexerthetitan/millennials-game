@@ -612,6 +612,8 @@ export class Room {
   use(socket: string, request: UseRequest) {
     const player = this.find(socket)?.[1];
     if (!player?.character || player.ghost || !request || !Number.isFinite(request.yaw) || this.snatched || this.climb?.walk || this.adverts?.has(player.character)) return;
+    // M-115a: they catch it sitting down, and get up to throw it.
+    if (player.seat && request.kind === 'throw') this.rise(player);
     if (player.seat && !this.seated(player, request)) return;
     if (request.kind === 'slap') { this.slap(player, request); return; }
     // Hidden players can only come out, whatever they aim at.
@@ -1411,7 +1413,8 @@ export class Room {
     this.finale = new Finale(now);
     this.red.end = 'low';
     this.ballot = new Ballot();
-    this.visit = new Visit();
+    // Her visit is over; what it broke stays broken.
+    this.visit = Object.assign(new Visit(), { sent: this.visit.sent, over: true });
     this.dark = [];
   }
 
@@ -1444,12 +1447,16 @@ export class Room {
       if (now >= f.air.tick + f.air.ticks) {
         const { to: at } = f.air;
         f.air = undefined;
-        if (to) { to.carrying = 'thermostat'; this.red.thermostat = 'carried'; }
+        if (to) {
+          // His clothes fall out of their arms.
+          if (to.carrying === 'clothes') this.clothes.push({ id: ++this.piles, x: to.pose.x, z: to.pose.z, since: now });
+          to.carrying = 'thermostat'; this.red.thermostat = 'carried'; }
         else { this.red.thermostat = 'floor'; this.red.at = freeNear(at, this.closed); }
       }
     }
     f.alone = this.living().length < 2;
     const holder = [...this.sessions.values()].find((s) => s.carrying === 'thermostat');
+    f.next = this.red.thermostat === 'table' ? this.sebi?.nextBlow : undefined;
     // With nobody to throw it to it does not burn.
     if (f.heat(holder?.character ?? undefined, this.hands().length > 1)) this.letFall(holder!, freeNear(holder!.pose, this.closed));
   }
@@ -1501,7 +1508,6 @@ export class Room {
         this.red.thermostat = 'sebi';
       },
       lay: () => { this.red.thermostat = 'table'; },
-      aim: (tick) => { f.next = tick; },
       blow: () => {
         f.blows++;
         if (this.round.temperature <= FINALE.breaksAt) this.round.smash(); else this.round.chill();
@@ -1560,7 +1566,7 @@ export class Room {
     if (kind === 'take' && this.red.thermostat === 'hidden' && (this.climb?.floor !== TOP || this.climb.odd.length)) return;
     if (kind === 'take') {
       // M-115a: out from under the hammer.
-      if (this.red.thermostat === 'table') { this.sebi?.robbed(); this.finale!.next = undefined; }
+      if (this.red.thermostat === 'table') this.sebi?.robbed();
       player.carrying = 'thermostat';
       this.red.thermostat = 'carried';
       this.red.at = undefined;
@@ -2483,7 +2489,7 @@ export class Room {
     // M-032: on the climb only what helps right there works; the rest is for home.
     if (inRed(pose) || !atHome(this.climb?.floor, pose)) return not(onFloor[kind] ?? away);
     if (kind === 'papuci') { used(); player.quietUntil = now + STAIRS.quietTicks; return; }
-    if (kind === 'boiler') { if (this.round.boost()) { used(); this.sebi?.boiler(); this.worked(player); } else not(notHere.boiler); return; }
+    if (kind === 'boiler') { if (!this.finale && this.round.boost()) { used(); this.sebi?.boiler(); this.worked(player); } else not(notHere.boiler); return; }
     const at = this.ahead(pose, request.yaw);
     if (kind === 'bunica') { if (!this.items.oldTv) { used(); this.items.oldTv = { ...at, since: now }; this.did(player, 'put'); } else not(notHere.bunica); return; }
     if (kind === 'zara' || kind === 'cupon') { used(); this.items.put(kind, at, now, true); this.did(player, 'put'); this.worked(player, player.character === 'klax' ? 'zara' : 'works'); return; }
@@ -2544,7 +2550,7 @@ export class Room {
     if (fuse && now >= fuse.until) {
       // From the flip the power is out: every room goes dark again.
       // Before it, the rooms that were dark then and are still not lit by hand since (a switch used meanwhile wins).
-      this.dark = this.round.act === 3 ? rooms.map((room) => room.id) : [...new Set([...fuse.dark.filter((r) => !fuse.lit.includes(r)), ...this.dark])];
+      this.dark = this.finale?.phase === 'rush' ? [] : this.round.act === 3 ? rooms.map((room) => room.id) : [...new Set([...fuse.dark.filter((r) => !fuse.lit.includes(r)), ...this.dark])];
       this.items.fuse = undefined;
       this.chatter.note('T6', now, { after: HZ, wait: 3 * HZ });
     }

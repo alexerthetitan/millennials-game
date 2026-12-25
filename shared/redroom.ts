@@ -587,7 +587,7 @@ export function createRedRoom(model: ApartmentModel, phone: boolean, small = pho
       thermostat.rotation.set(0, Math.PI, 0);
     } else if (place === 'table') {
       // M-115a: on its back under the hammer; every blow makes it jump.
-      const since = state.finale?.next === undefined ? 1 : Math.max(0, (FINALE.blowTicks - (state.finale.next - (state.tick ?? 0))) / HZ), jump = state.finale!.blows ? Math.max(0, 1 - since * 5) : 0;
+      const since = state.finale?.next === undefined ? 1 : Math.max(0, ((state.finale.alone ? FINALE.soloBlowTicks : FINALE.blowTicks) - (state.finale.next - (state.tick ?? 0))) / HZ), jump = state.finale!.blows ? Math.max(0, 1 - since * 5) : 0;
       thermostat.position.set(ANVIL.x, ANVIL.y + .03 + .05 * jump, ANVIL.z);
       thermostat.rotation.set(-Math.PI / 2, .3 * jump, -Math.PI / 2 + .12 * (state.finale?.blows ?? 0));
     } else if (place === 'air' && state.finale?.air) {
