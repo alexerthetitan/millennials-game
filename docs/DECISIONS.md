@@ -1120,3 +1120,16 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - **The next one already**: whoever she threw before still flies, lies and gets up on their own screen and to the others; she lets go of the throw in .25 s.
 - **Whoever stands on the threshold, on the hall side, takes a step back** as the door shuts (before, she waited 5 s and gave up).
 - **The slam is heard when the door really shuts**, not by the film: with somebody still in the room she does not shut it.
+## M-119 (2026-12-25): Proprietara's game, "the key in her lap"
+- **The adverts have no clock any more**: they come only when her picture is dead for 4 s or she is woken. Nothing runs before the first one is in her room, nor while Sebi is about, a vote is on, or the room is empty.
+- **The aerial follows whoever holds it**: their turning turns it, the stick and A/D turn them (they do not walk). It stays theirs whichever way they look. Let go: 12 s of rest alone, 2.5 s with others in the room.
+- **After the dark her show comes back poor, not dead**: about 9 s to get to the aerial.
+- **One step of the key a laugh**, .9 s of USE; they let go in between. What is out stays out, also when she gets up. The first pull in the quiet turns her head, the second wakes her (one mistake); after she has sat down again they have a first one again.
+- **The string can be reached from her left only**, the side towards the cabinet.
+- **The cabinet without the key is locked**: USE rattles it. With the key: 1 s of USE (6 s before).
+- **The end**: 2.5 s after the cabinet opens the TV goes off, once somebody is in the room. All torches fail for a moment, so nobody sees her leave the chair. She stands at least 1.25 m away where nobody looks and comes when somebody has her in their light, or walks, or after 3.2 s. It costs nothing, and she stays in her chair afterwards.
+- **Who runs out at once gets away**: she is slower than they are, as before. She is not put between them and the door.
+- **Sebi**: she counts as up from the moment the TV goes off, so he does not set out. If he comes while she stands in the dark she goes back to her chair.
+- **The climb's clock: 5 to 7 minutes** (bots: alone the floor takes 126 s instead of 37). The third star's limit moves with it, "sub 18 minute".
+- **Laugh and grumble are placeholders** cut from her own approved lines (`scripts/granny-laugh.ts`).
+- **No remote on floor 2.** Its code stays until M-110 is in.

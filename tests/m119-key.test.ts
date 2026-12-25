@@ -16,6 +16,7 @@ type Session = { socket: string | null; character: string | null; pose: Point & 
 type Inside = { sessions: Map<string, Session>; round: ThermalRound; climb?: { puzzle?: Adverts; done?: number }; arrive(floor: number): void; closed: string[];
   red: { thermostat: string; found: string[] }; leave(s: Session, creak: boolean): void; sebi: { coming: number; about: boolean; state: string } };
 const AT_AERIAL = { x: 9.75, z: 1.42 }, AT_STRING = { x: 9.95, z: 3.72 }, cabinet = frontPoint(containerById(SEARCHED)!), AT_CABINET = { x: cabinet.x - .3, z: cabinet.z - .45 };
+const IN_ROOM = { x: 8.6, z: 3.4 };
 const face = (from: Point, to: Point) => Math.atan2(-(to.x - from.x), -(to.z - from.z));
 
 function setup(characters = ['alex', 'rada']) {
@@ -232,6 +233,32 @@ test('Sebi and she: he does not set out from the moment the TV goes off; while h
   about = true;
   e.until(() => e.tv().granny.act === 'back', 2 * HZ);
   e.until(() => e.tv().granny.act === 'sit' && e.tv().tv === 'show', 20 * HZ, () => assert.ok(!['chase', 'hold'].includes(e.tv().granny.act)));
+});
+
+test('the aerial is not lost to a gap in the net, turned away as they are; the second hand has it as soon as the first lets go', () => {
+  const t = setup();
+  t.put('alex', AT_AERIAL, GRANNY.set);
+  t.put('rada', { x: 8.4, z: 1.5 }, GRANNY.set);
+  const away = t.session('alex').pose.yaw + 1.5, other = t.session('rada').pose.yaw + 1.5;
+  t.hold('alex', 'aerial:set', away - 1.5); t.room.tick();
+  t.hold('alex', 'aerial:set', away); t.room.tick();
+  t.free('alex');
+  for (let i = 0; i < 6; i++) t.room.tick();
+  assert.equal(t.tv().aerial.by, undefined);
+  for (let i = 0; i < 3; i++) { t.hold('alex', 'aerial:set', away); t.hold('rada', 'aerial:set', other); t.room.tick(); }
+  assert.equal(t.tv().aerial.by, 'alex');
+  for (let i = 0; i < 4; i++) { t.free('alex'); t.hold('rada', 'aerial:set', other); t.room.tick(); }
+  assert.equal(t.tv().aerial.by, 'rada');
+});
+
+test('Sebi sets out in her adverts: whoever moves then does not wake her', () => {
+  const t = setup();
+  t.put('rada', IN_ROOM);
+  t.until(() => t.tv().tv === 'adverts', 40 * HZ);
+  Object.defineProperty(t.inside.sebi, 'about', { get: () => true, configurable: true });
+  let k = 0;
+  t.until(() => t.tv().tv === 'show', 8 * HZ, () => { t.room.input('p1', { x: k++ % 2 ? .3 : -.3, z: 0, yaw: 0 }); assert.equal(t.tv().granny.act, 'sit'); });
+  assert.equal(t.mistakes(), 0);
 });
 
 test('a phone drops with the aerial, with the string, in the last dark: the others go on', () => {

@@ -617,7 +617,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   function intent() {
     // A ghost watches through the cameras and does not walk; an open menu (laptop) stops the keys too.
     // Paused: the TV is in its F2 furniture editor (M-025), the round stands still.
-    if (!online || gripping() || held || hidden || away.busy || blind() || snatched() || ghost || leaf.open || latest.paused || !menu.hidden || upright() || document.hidden
+    if (!online || gripping() || rooted || held || hidden || away.busy || blind() || snatched() || ghost || leaf.open || latest.paused || !menu.hidden || upright() || document.hidden
       || standStill(latest.stairs?.lift, latest.tick)) return { x: 0, z: 0, yaw };
     // Keys walk quietly (just under the running tilt of the joystick); Shift runs.
     const ku = pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft');
@@ -630,6 +630,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     return { x, z, yaw };
   }
   /** M-119: with the aerial in their hand they stand still: the stick and the keys turn them, and it with them. */
+  let rooted = false;
   const gripping = () => pressing && selected?.kind === 'aerial' && holding();
   /** USE held down: a radiator's valve, the thermostat's tape (M-026), the red room's door from inside. Sent with
    *  every input, so letting go (or a dropped connection) stops the hold by itself. */
@@ -1333,6 +1334,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // M-119: the stick and the keys turn whoever holds the aerial.
     const span = Math.min(.1, (now - turnedAt) / 1000);
     turnedAt = now;
+    // The picture dies in their hand: the push that turned them is no step, until it is let go.
+    if (gripping()) rooted = true;
+    else if (!pressing || !strafe && !forward && !['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight'].some((key) => keys.has(key))) rooted = false;
     if (gripping()) yaw -= Math.max(-1, Math.min(1, strafe + pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft'))) * .5 * span;
     const wish = intent(), night = roundNow();
     if (wish.x || wish.z || pressing) dark.move(night);

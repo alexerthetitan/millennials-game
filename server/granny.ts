@@ -205,7 +205,7 @@ export class Adverts implements Puzzle {
     if (this.granny.act !== 'sit') return [];
     if (this.tv !== 'adverts') return [];
     // A real step: not the last centimetre of sliding along a wall.
-    const woken = this.blamed, moved = now - this.since >= T.graceTicks && inside.some((p) => p.moved > .01) && !this.called;
+    const woken = this.blamed, moved = !flat.hunted && now - this.since >= T.graceTicks && inside.some((p) => p.moved > .01) && !this.called;
     if (moved) this.called = {};
     if (!this.called) return [];
     this.prey = this.called.who;

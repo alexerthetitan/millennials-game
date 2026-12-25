@@ -283,9 +283,9 @@ export function createParlour(phone: boolean, picture: (id: PictureId) => THREE.
     torch = 1;
     const ms = roundNow(), dt = Math.min(.1, (ms - last) / 1000);
     last = ms;
-    if (!p) visiting(state, clock(state.tick, ms));
-    else if (granny && granny.root.parent !== group) { group.add(granny.root); granny.root.visible = true; }
     unlean();
+    if (!p) { granny?.mood('neutral'); visiting(state, clock(state.tick, ms)); }
+    else if (granny && granny.root.parent !== group) { group.add(granny.root); granny.root.visible = true; }
     if (!p) { drive(undefined, 0); now = from = undefined; at.set = false; moment = slammed = undefined; all = []; granny?.grind(); return; }
     const s = clock(state.tick, ms), t = Math.max(0, s - p.since / HZ), g = p.granny, dark = possessed(p, t), on = lampLevel(p, t, state.calm);
     if (on < 1) lamp = on;

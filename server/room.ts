@@ -2142,10 +2142,10 @@ export class Room {
     return shown || (holdable.find((t) => player.valve?.on === t.kind + ':' + t.id || player.valve?.on === 'search' && t.kind === 'search') ?? holdable[0]);
   }
 
-  /** M-119: who has the aerial keeps it, whichever way they turn, until they let go or leave. */
+  /** M-119: who has the aerial keeps it, whichever way they turn, until they let go or leave (the phone takes it only when it is in view; nobody loses it to a gap in the net). */
   private aerialOf(player: Session): Target | undefined {
     const id = AERIAL_ID;
-    return player.valve?.on === 'aerial' && player.input?.on === 'aerial:' + id && roomAt(player.pose) === 'living' && atAerial(player.pose, .1) ? { kind: 'aerial', id, distance: 0, score: 0 } : undefined;
+    return player.input?.on === 'aerial:' + id && roomAt(player.pose) === 'living' && atAerial(player.pose, .1) ? { kind: 'aerial', id, distance: 0, score: 0 } : undefined;
   }
 
   /** M-054: the boards or the chain on the door of the room this player is in: held, they give from inside. */
