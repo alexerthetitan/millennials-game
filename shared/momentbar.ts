@@ -27,9 +27,11 @@ export function createMomentBar(host: HTMLElement, tap?: { words: Record<MomentK
   return {
     /** A tap by the keyboard. */
     hit,
-    /** Every frame. `film`: the film camera is on. */
+    /** Every frame. `film`: the film camera is on. (M-129: brushing them off is in the normal picture, with no bands.) */
     frame(it: MomentView | undefined, film: boolean) {
-      if (box.hidden === film) box.hidden = !film;
+      const own = it?.kind === 'brush' && !film, shown = film || own;
+      if (box.hidden === shown) box.hidden = !shown;
+      if (box.classList.contains('own') !== own) box.classList.toggle('own', own);
       open = !!it && !it.end;
       if (pull.hidden === !!it) pull.hidden = !it;
       if (it && button && button.textContent !== tap!.words[it.kind]) button.textContent = tap!.words[it.kind];

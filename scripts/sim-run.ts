@@ -766,6 +766,9 @@ export function drive(room: Room, sockets: string[], index: number) {
       const send = () => room.input(bot.socket, { ...intent, seq: ++bot.seq, hold, breath });
       // M-115a: everybody taps, `tapRate` times a second, ghosts and whoever is locked up too.
       if (state.moment) { if (!state.moment.end && random() < SKILL.tapRate / HZ) room.tap(bot.socket); send(); return; }
+      // M-129: the washing machine's film; the cockroaches on this one.
+      if (state.vermin?.film) { send(); return; }
+      if (state.vermin?.brush?.who === CHARACTERS[i]) { if (!state.vermin.brush.end && random() < SKILL.tapRate / HZ) room.tap(bot.socket); send(); return; }
       if (me.ghost) { send(); return; }
       // A lecture: answer after a second of thought.
       const lecture = room.lectureView(bot.socket);

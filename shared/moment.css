@@ -4,6 +4,9 @@
 .moment.mine { pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none }
 .moment .band { position: absolute; left: 0; right: 0; top: 0; height: 9cqh; background: #000 }
 .moment .band + .band { top: auto; bottom: 0 }
+/* M-129: one player's own, over the normal picture. */
+.moment.own .band { display: none }
+.moment.own .bar { background: rgb(22 36 53 / .75) }
 .moment .pull { position: absolute; left: 50%; bottom: 14cqh; width: min(62cqw, 110cqh); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 3cqh }
 .moment .bar { order: 2; width: 100%; height: 3.6cqh; border-radius: 2cqh; overflow: hidden; background: #a3121c; box-shadow: 0 0 0 .5cqh rgb(0 0 0 / .65) }
 .moment .bar i { display: block; height: 100%; background: #fff3cf; transform-origin: left; transform: scaleX(.4); transition: transform .06s linear }

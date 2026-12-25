@@ -19,6 +19,9 @@ import { Director, watched } from './horror.ts';
 import { Drunk } from './adita.ts';
 import { Scares, type Force, type ScareStage } from './scares.ts';
 import { Shades } from './shades.ts';
+import { Moments } from './moments.ts';
+import { Vermin, type VerminWorld } from './vermin.ts';
+import { BRUSH, VERMIN } from '../shared/vermin.ts';
 import { Chatter } from './chatter.ts';
 import { Plushes } from './plush.ts';
 import { hitAt, LIFT, LIFT_CLEAR, offWay, placeOn, standStill, type LiftView } from '../shared/adita/story.ts';
@@ -144,6 +147,10 @@ export class Room {
   /** M-115a: the ending, once the thermostat hangs at home again. */
   private finale?: Finale;
   private moment?: Moment;
+  /** When the last scare or strange moment was: everything that wants to show one asks here. */
+  moments = new Moments();
+  /** M-129: the animals before 16 °C. */
+  private vermin = new Vermin();
   private participants = new Set<Character>();
   /** M-034: the round started with one player, and their one second chance (server/lockup.ts) is unused.
    *  Both belong to the round, not to a phone: a refresh or a late seat changes neither. */
@@ -576,6 +583,8 @@ export class Room {
     this.startled = 0;
     this.outro = undefined;
     this.shades = new Shades(this.shades);
+    this.moments = new Moments();
+    this.vermin = new Vermin(this.vermin);
     for (const session of this.sessions.values()) {
       session.input = undefined;
       session.ack = undefined;
@@ -618,12 +627,12 @@ export class Room {
   /** M-115a: a tap of the moment, from anybody in the round: a ghost and whoever is locked up too. */
   tap(socket: string) {
     const who = this.find(socket)?.[1].character;
-    if (this.phase === 'playing' && who && this.participants.has(who)) this.moment?.tap(who, this.round.elapsed);
+    if (this.phase === 'playing' && who && this.participants.has(who) && !this.vermin.tap(who, this.round.elapsed)) this.moment?.tap(who, this.round.elapsed);
   }
 
   use(socket: string, request: UseRequest) {
     const player = this.find(socket)?.[1];
-    if (!player?.character || player.ghost || !request || !Number.isFinite(request.yaw) || this.snatched || this.climb?.walk || this.moment || this.adverts?.has(player.character)) return;
+    if (!player?.character || player.ghost || !request || !Number.isFinite(request.yaw) || this.snatched || this.climb?.walk || this.moment || this.vermin.film || this.vermin.brush?.who === player.character || this.adverts?.has(player.character)) return;
     // M-115a: they catch it sitting down, and get up to throw it.
     if (player.seat && request.kind === 'throw') this.rise(player);
     if (player.seat && !this.seated(player, request)) return;
@@ -1211,6 +1220,13 @@ export class Room {
       },
     };
   }
+  /** M-129: what the animals go by. */
+  private critters(): VerminWorld {
+    const sebi = this.sebi!, frozen = sebi.frozen();
+    return { now: this.round.elapsed, temperature: this.round.temperature, act: this.round.act, moments: this.moments,
+      calm: this.ejects && this.scares.on && !this.climb && !this.finale && !this.moment && sebi.easy && !sebi.chasing && !frozen && !sebi.lecture && !this.lockup?.active && !this.ballot.busy && !this.visit.view,
+      players: this.living().filter((s) => !s.hidden && s.character !== frozen).map((s) => ({ who: s.character!, x: s.pose.x, z: s.pose.z, hall: roomAt(s.pose) === 'hall' })) };
+  }
   /** M-033 B: what a phone (by its socket) or the TV is told, once. */
   takeOmens() {
     return this.scares.take().map(({ to, omen }) => ({ omen, to: to && [...this.sessions.values()].find((s) => s.character === to)?.socket }))
@@ -1262,6 +1278,16 @@ export class Room {
       if (!this.snatched) for (const s of this.sessions.values()) if (s.character && this.climb!.taken!.cast.includes(s.character) && !s.ghost) this.did(s, 'rise');
       return;
     }
+    // M-129: the washing machine's film: the same.
+    if (this.vermin.film) {
+      this.round.elapsed++;
+      this.round.extra++;
+      for (const s of this.sessions.values()) if (s.input) s.ack = s.input.seq;
+      const who = this.vermin.roll(this.round.elapsed), player = who && [...this.sessions.values()].find((s) => s.character === who);
+      // Where the film leaves them.
+      if (player) { player.pose = { ...freeNear(VERMIN.after, this.closed), yaw: VERMIN.after.yaw }; player.act = undefined; }
+      return;
+    }
     seatVisitors(this.closed);
     const held = { character: this.sebi?.frozen() };
     // From the flip until the thermostat hangs on Sebi's wall again nothing heats, and the flat slowly cools.
@@ -1272,6 +1298,8 @@ export class Room {
     this.phase = this.round.phase;
     if (this.phase === 'won') {
       this.cleared = true;
+      // The next story has all of them again.
+      this.vermin = new Vermin();
       this.sebi?.concede(this.round.elapsed);
     }
     if (this.phase !== 'playing') { for (const player of this.sessions.values()) this.rise(player); this.lastWord(); return; }
@@ -1303,6 +1331,8 @@ export class Room {
       }
       // M-052: he stands there with his head down: nobody walks, until the light is back.
       if (this.moment) continue;
+      // M-129: they are at the cockroaches.
+      if (this.vermin.brush?.who === player.character) { player.pose = { ...player.pose, yaw }; continue; }
       if (rooted) { player.pose = { ...player.pose, yaw }; continue; }
       const step = WALK_SPEED / HZ * ((player.sweaterUntil ?? 0) > this.round.elapsed ? HABIT.sweaterSlow : 1)
         * (player.carrying === 'thermostat' && !this.finale?.alone ? REDROOM.carrySlow : 1);
@@ -1369,6 +1399,8 @@ export class Room {
       // One thing at a time.
       this.scares.tick(this.shades.on ? { ...stage, calm: false } : stage);
     }
+    for (const last of [this.scares.clock.at(-1), this.scares.falses.at(-1)]) if (last) this.moments.note(last.tick, 'scare');
+    this.vermin.tick(this.critters());
     if (!this.finale) { this.votes(); this.knocking(); }
     this.reading();
     // M-073: his signs put the PC off too, once: they are in the room behind it.
@@ -2459,6 +2491,10 @@ export class Room {
         return;
       }
       const how = this.items.toggle(id, now, running);
+      const came = how === 'open' && !player.carrying && !player.seat ? this.vermin.opened(id, player.character!, this.critters()) : undefined;
+      // He lets them brush in peace.
+      if (came === 'roaches') this.sebi?.spare([player.character!], now + VERMIN.climbTicks + BRUSH.ticks + VERMIN.spareTicks);
+      if (came) return;
       if (how === 'open' && c?.style !== 'drawer') this.did(player, 'open');
       if (how === 'slam' && c) {
         this.noises.push({ kind: 'slam', range: ITEMS.slamRange, x: c.box.x + c.box.w / 2, z: c.box.z + c.box.d / 2 });
@@ -2836,6 +2872,7 @@ export class Room {
         ...(this.stat.tape ? { tape: this.stat.tape / HEAT.untapeTicks } : {}), ...(this.stat.carried ? { carried: true } : {}),
         ...(this.stat.shown && this.stat.shown > this.round.elapsed ? { shown: this.stat.shown } : {}) } },
       ...(this.moment && this.phase === 'playing' ? { moment: this.moment.view() } : {}),
+      ...(this.phase === 'playing' && this.vermin.view() ? { vermin: this.vermin.view() } : {}),
       ...(this.finale && this.phase === 'playing' ? { finale: this.finale.view(this.round.elapsed) } : {}),
       phase: this.phase, ...this.openingView(), ...this.film?.view(), ...(this.calm ? { calm: true } : {}), ...(this.minutes !== HARD ? { minutes: this.minutes } : {}), ...(this.scares.on ? {} : { noScares: true }), ...(this.mode ? { mode: { id: this.mode.id, min: this.mode.min, max: this.mode.max } } : {}),
       tick: this.round.elapsed, players, ...(this.phase === 'playing' && Object.keys(this.rests).length ? { rests: { ...this.rests } } : {}), closed: [...this.closed], ...(this.slam ? { slam: this.slam } : {}), dark: [...this.dark],

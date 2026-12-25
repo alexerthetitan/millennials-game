@@ -1,0 +1,135 @@
+// M-129: the cockroaches of the kitchen drawer, the rat in the washing machine, the rat that runs through the hall.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { Room } from '../server/room.ts';
+import { APART } from '../server/moments.ts';
+import { HZ } from '../shared/constants.ts';
+import { roomAt, type Point } from '../shared/level/apartment.ts';
+import { containerById, frontPoint } from '../shared/level/items.ts';
+import { blocked, freeNear } from '../shared/level/motion.ts';
+import { shotOf } from '../shared/moment.ts';
+import { BRUSH, filmShot, RUN_LENGTH, runAt, VERMIN } from '../shared/vermin.ts';
+
+type Session = { character: string; socket: string | null; pose: Point & { yaw: number }; carrying?: string };
+type Inside = { sessions: Map<string, Session>; round: { temperature: number; elapsed: number }; closed: string[]; moments: { note(now: number, by: string): void }; items: { open: Set<string> }; phase: string };
+function setup(characters = ['alex', 'rada']) {
+  const room = new Room('VERM');
+  characters.forEach((c, i) => { room.join('p' + i, 'VERM'); room.pick('p' + i, c); });
+  room.start();
+  const inside = room as unknown as Inside, session = (c: string) => [...inside.sessions.values()].find((s) => s.character === c)!;
+  let seq = 0;
+  const tick = (n = 1, x = 0) => { while (n--) { characters.forEach((c, i) => { if (session(c).socket) room.input('p' + i, { x, z: 0, yaw: session(c).pose.yaw, seq: ++seq }); }); room.tick(); } };
+  const open = (c: string, id: string) => {
+    const f = frontPoint(containerById(id)!), n = containerById(id)!.front, s = session(c), at = { x: f.x + n.x * .6, z: f.z + n.z * .6 };
+    s.pose = { ...freeNear(at, inside.closed), yaw: 0 };
+    s.pose.yaw = Math.atan2(-(f.x - s.pose.x), -(f.z - s.pose.z));
+    room.use('p' + characters.indexOf(c), { kind: 'open', id, yaw: s.pose.yaw });
+    assert.ok(inside.items.open.has(id), id + ' does not open');
+  };
+  tick();
+  return { room, inside, session, tick, open, at: () => room.snapshot() };
+}
+
+test('the kitchen drawer: they climb on whoever opens it, taps brush them off, and it comes once', () => {
+  const t = setup();
+  t.open('alex', VERMIN.drawer);
+  assert.equal(t.at().vermin?.brush?.who, 'alex');
+  const { x, z } = t.session('alex').pose, other = { ...t.session('rada').pose };
+  // Too early, and not theirs.
+  t.room.tap('p0'); t.room.tap('p1');
+  assert.equal(t.at().vermin!.brush!.bar, 0);
+  t.tick(VERMIN.climbTicks, 1);
+  assert.deepEqual([t.session('alex').pose.x, t.session('alex').pose.z], [x, z]);
+  assert.notEqual(t.session('rada').pose.x, other.x);
+  t.room.tap('p1');
+  assert.equal(t.at().vermin!.brush!.bar, 0);
+  let n = 0;
+  while (!t.at().vermin!.brush!.end && n++ < 15 * HZ) { if (n % 5 === 0) t.room.tap('p0'); t.tick(); }
+  assert.ok(t.at().vermin!.brush!.end!.won);
+  assert.ok(n > 2 * HZ && n < 8 * HZ, `${n / HZ} s`);
+  t.tick(BRUSH.afterTicks + 1);
+  assert.equal(t.at().vermin, undefined);
+  t.inside.items.open.delete(VERMIN.drawer);
+  t.tick(APART);
+  t.open('rada', VERMIN.drawer);
+  assert.equal(t.at().vermin, undefined);
+});
+
+test('nobody has to tap: they fall off by themselves, and nothing is lost', () => {
+  const t = setup();
+  t.open('alex', VERMIN.drawer);
+  t.tick(BRUSH.ticks);
+  assert.ok(t.at().vermin!.brush!.end);
+  t.tick(BRUSH.afterTicks);
+  assert.equal(t.at().vermin, undefined);
+  assert.equal(t.at().phase, 'playing');
+  assert.equal(t.at().players.some((p) => p.ghost || p.held), false);
+});
+
+test('the washing machine: a film on every screen, nobody moves, and the clock gets the time back', () => {
+  const t = setup(), { extra = 0 } = t.at();
+  t.open('rada', VERMIN.washer);
+  const was = t.at(), pose = { ...t.session('alex').pose };
+  assert.equal(was.vermin?.film?.who, 'rada');
+  assert.ok(shotOf(was, was.tick, true)?.key.startsWith('washer'));
+  t.tick(VERMIN.filmTicks - 1, 1);
+  assert.deepEqual(t.session('alex').pose, pose);
+  assert.ok(t.at().vermin?.film);
+  t.tick();
+  assert.equal(t.at().vermin, undefined);
+  assert.equal((t.at().extra ?? 0) - extra, VERMIN.filmTicks);
+  assert.equal(t.at().temperature, was.temperature);
+  assert.equal(blocked(t.session('rada').pose, t.at().closed), false);
+});
+
+test('its camera stays in the hall', () => {
+  for (let s = 0; s < VERMIN.filmTicks / HZ; s += .05) { const shot = filmShot(s); assert.equal(roomAt(shot), 'hall', `${s}`); assert.ok(shot.y > .2 && shot.y < 2.4); }
+});
+
+test('the rat runs once, when somebody is in the hall and it is warm enough, and round whoever stands in its way', () => {
+  const t = setup();
+  t.session('alex').pose = { ...freeNear({ x: 6, z: 7 }, []), yaw: 0 };
+  t.tick(5);
+  assert.equal(t.at().vermin, undefined);
+  t.inside.round.temperature = VERMIN.runFrom;
+  t.tick();
+  assert.ok(t.at().vermin?.run);
+  t.tick(VERMIN.runTicks + 1);
+  assert.equal(t.at().vermin, undefined);
+  t.tick(APART + 5);
+  assert.equal(t.at().vermin, undefined);
+  let last: Point | undefined, seconds = 0;
+  for (let s = 0; s < VERMIN.runTicks / HZ; s += 1 / 60) {
+    const at = runAt(s), round = runAt(s, [{ x: 6, z: 7 }]);
+    if (!at) continue;
+    seconds = s;
+    assert.equal(roomAt(at), 'hall');
+    assert.ok(Math.hypot(round!.x - 6, round!.z - 7) > .4);
+    if (last) assert.ok(Math.hypot(at.x - last.x, at.z - last.z) < .06);
+    last = at;
+  }
+  assert.ok(seconds > RUN_LENGTH / 2.2 && seconds < VERMIN.runTicks / HZ - .1);
+});
+
+test('a minute after another scare, never from 16 °C on, and a lost round does not bring them back', () => {
+  const t = setup();
+  t.inside.moments.note(t.inside.round.elapsed, 'scare');
+  t.open('alex', VERMIN.drawer);
+  assert.equal(t.at().vermin, undefined);
+  t.inside.items.open.delete(VERMIN.drawer);
+  t.tick(APART);
+  t.open('alex', VERMIN.drawer);
+  assert.ok(t.at().vermin?.brush);
+  // One at a time.
+  t.open('rada', VERMIN.washer);
+  assert.equal(t.at().vermin?.film, undefined);
+  t.inside.phase = 'lost';
+  t.room.start();
+  t.tick();
+  t.open('alex', VERMIN.drawer);
+  assert.equal(t.at().vermin, undefined);
+  t.inside.round.temperature = 16;
+  t.tick();
+  t.open('rada', VERMIN.washer);
+  assert.equal(t.at().vermin?.film, undefined);
+});

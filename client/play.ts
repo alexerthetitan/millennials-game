@@ -22,6 +22,7 @@ import { targetShapes } from '../shared/level/blockout.ts';
 import { FINALE } from '../shared/finale.ts';
 import { aim as aimFilm, shotOf } from '../shared/moment.ts';
 import { createMomentBar } from '../shared/momentbar.ts';
+import { VERMIN } from '../shared/vermin.ts';
 import { catcher } from '../shared/level/throw.ts';
 import { createOutline, createPeopleOutline, PEOPLE_LAYER } from './outline.ts';
 import { createTilt } from './hits.ts';
@@ -619,7 +620,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   function intent() {
     // A ghost watches through the cameras and does not walk; an open menu (laptop) stops the keys too.
     // Paused: the TV is in its F2 furniture editor (M-025), the round stands still.
-    if (!online || gripping() || rooted || held || hidden || away.busy || blind() || snatched() || ghost || leaf.open || latest.paused || latest.moment || !menu.hidden || upright() || document.hidden
+    if (!online || gripping() || rooted || held || hidden || away.busy || blind() || snatched() || ghost || leaf.open || latest.paused || latest.moment || latest.vermin?.film || latest.vermin?.brush && brushing() || !menu.hidden || upright() || document.hidden
       || standStill(latest.stairs?.lift, latest.tick)) return { x: 0, z: 0, yaw };
     // Keys walk quietly (just under the running tilt of the joystick); Shift runs.
     const ku = pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft');
@@ -880,7 +881,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     window.addEventListener('keydown', (e) => {
       if (e.repeat) return;
       // M-115a: every E is a tap while the moment lasts.
-      if (latest.moment) { if (e.code === 'KeyE') moment.hit(); return; }
+      if (latest.moment || latest.vermin?.film || latest.vermin?.brush && brushing()) { if (e.code === 'KeyE') moment.hit(); return; }
       if (blind() && !(e.code === 'KeyE' && swing())) return;
       const letters = performance.now() - sheetAt > 600;
       // M-028: a vote card up (and no lecture sheet of your own): the digits vote.
@@ -960,7 +961,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     },
   });
   /** M-115a: the film camera and its bar; the whole page is the button. */
-  const moment = createMomentBar(root, { words: { hammer: controls.pull }, ...(desktop ? { key: 'E' } : {}), tap() { if (online) { socket.emit('tap'); navigator.vibrate?.(12); } return online; } });
+  const moment = createMomentBar(root, { words: { hammer: controls.pull, brush: controls.brush }, ...(desktop ? { key: 'E' } : {}), tap() { if (online) { socket.emit('tap'); navigator.vibrate?.(12); } return online; } });
+  /** M-129: the cockroaches are on this player. */
+  function brushing() { const it = latest.vermin?.brush; return it?.who === me ? it : undefined; }
   const interval = setInterval(send, TICK_MS);
 
   const lag = lateness();
@@ -982,7 +985,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     snatch.update(state, late / 1000);
     if (snatch.on && !filmed) { reset(); voice.hush(); if (!desktop) sheet.close(); pad.close(); pc.close(); tip.hidden = true; omens.clear(); shades.clear(); blood.clear(); beating.cancel(); }
     // M-115a: every screen goes to the film camera: whatever was held or open is let go.
-    if (state.moment && !latest.moment) { reset(); if (!desktop) sheet.close(); pad.close(); pc.close(); tip.hidden = true; }
+    if (state.moment && !latest.moment || state.vermin?.film && !latest.vermin?.film || state.vermin?.brush?.who === me && !brushing()) { reset(); if (!desktop) sheet.close(); pad.close(); pc.close(); tip.hidden = true; }
     // M-081. (His face may come before the blood.)
     if (!last) dark.update(state, me, roundNow(), { held: grab.held, at: seen ? roundNow() + (omens.bloody ? HIT.grab * 1000 : 0) : undefined, calm: !!state.calm || !!state.noScares, late: late / 1000 });
     const mine = state.players.find((p) => p.character === me)!;
@@ -1360,7 +1363,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     gloom.frame(night);
     const mine = seat && latest.players.find((p) => p.character === me);
     const shot = shotOf(latest, state.tick, false);
-    moment.frame(latest.moment, !!shot);
+    const brush = brushing();
+    moment.frame(latest.moment ?? (brush && state.tick >= brush.since + VERMIN.climbTicks ? brush : undefined), !!shot);
     if (shot ? lens === undefined : lens !== undefined) {
       root.classList.toggle('in-moment', !!shot);
       if (shot) lens = camera.fov; else { camera.fov = lens!; lens = undefined; camera.updateProjectionMatrix(); }

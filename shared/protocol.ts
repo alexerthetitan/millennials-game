@@ -2,6 +2,7 @@ import type { FilmStep, FilmView } from './film.ts';
 import type { ThermostatPlace } from './level/red.ts';
 import type { FinaleView } from './finale.ts';
 import type { MomentView } from './moment.ts';
+import type { VerminView } from './vermin.ts';
 import type { Act, Character } from './constants.ts';
 import type { Layout } from './level/layout.ts';
 import type { RoomId } from './level/apartment.ts';
@@ -155,6 +156,8 @@ export interface Snapshot {
   finale?: FinaleView;
   /** M-115a: every screen shows one film camera, and everybody taps. */
   moment?: MomentView;
+  /** M-129: the animals before 16 °C. */
+  vermin?: VerminView;
   /** M-009: the room plays without full-screen static (the TV lobby's switch). */
   calm?: boolean;
   /** How long a round lasts in this room, if not HARD. */

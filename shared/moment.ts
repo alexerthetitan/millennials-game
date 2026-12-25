@@ -6,6 +6,7 @@ import { HZ, type Character } from './constants.ts';
 import { ANVIL, TUG } from './finale.ts';
 import type { RoomId } from './level/apartment.ts';
 import type { Snapshot } from './protocol.ts';
+import { filmShot } from './vermin.ts';
 
 /** All of them are starting values. The bar runs from 0 (his) to 1 (theirs). */
 export const MOMENT = {
@@ -26,7 +27,8 @@ export const MOMENT = {
   afterTicks: .7 * HZ,
 } as const;
 
-export type MomentKind = 'hammer';
+/** M-129: 'brush' is one player's own, in the normal picture (shared/vermin.ts); the others have the film camera. */
+export type MomentKind = 'hammer' | 'brush';
 export interface MomentView {
   kind: MomentKind;
   since: number;
@@ -48,11 +50,12 @@ const blows = (): Shot => ({ feed: 'kitchen', key: 'hammer', x: ANVIL.x + .5, y:
 const hold = (near: number, shake: number): Shot => ({ feed: 'kitchen', key: 'hammer:hold', x: TUG.x - .3, y: 1.4 + shake, z: TUG.z - 1.16 + .12 * near, tx: TUG.x - .25, ty: 1.14 + shake * .6, tz: TUG.z, fov: 66 - 3 * near });
 
 /** The film camera of this tick, if any. `wall`: the TV: it goes there with his first blow already, while the phones still run to him. */
-export function shotOf(state: Pick<Snapshot, 'moment' | 'finale' | 'red' | 'sebi' | 'phase' | 'calm'>, tick: number, wall: boolean): Shot | undefined {
+export function shotOf(state: Pick<Snapshot, 'moment' | 'vermin' | 'finale' | 'red' | 'sebi' | 'phase' | 'calm'>, tick: number, wall: boolean): Shot | undefined {
   if (state.phase !== 'playing') return undefined;
   const it = state.moment;
   // A short jolt after each thrust; none in a calm room.
   const jolt = (at?: number, size = .02) => { const t = at === undefined || state.calm ? 1 : (tick - at) / HZ; return t < 0 || t > .35 ? 0 : Math.sin(t * 60) * size * (1 - t / .35); };
+  if (state.vermin?.film) return filmShot((tick - state.vermin.film.since) / HZ, state.calm);
   if (it?.kind === 'hammer') return hold(Math.max(0, Math.min(1, (tick - it.since) / (4 * HZ))), jolt(it.thrust));
   const f = state.finale;
   if (wall && f?.blows && state.red?.thermostat === 'table' && state.sebi?.state === 'Smash') return blows();

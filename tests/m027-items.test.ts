@@ -81,6 +81,7 @@ test('every piece of furniture opens from walkable floor in its room, and every 
 
 test('open, shut, slam: a quick shut is a slam Sebi hears (any act); items show only when open; at most 5 in the inventory', () => {
   const t = start();
+  t.room.scares.on = false; // M-129: no cockroaches out of the drawer here.
   const fridge = before('fridge');
   t.inside.closed.push('kitchen'); // M-100: with the door open it is shut first
   t.place('alex', fridge);

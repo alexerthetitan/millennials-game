@@ -1,0 +1,84 @@
+// M-129: three small animals before 16 °C, each once in a story: cockroaches out of the kitchen drawer climb on whoever opens it (they tap
+// them off), a rat jumps out of the washing machine (a short film on every screen), a rat runs through the hall. Nobody dies, nothing is
+// lost. When they come: server/vermin.ts.
+import { HZ, type Character } from './constants.ts';
+import type { Point } from './level/apartment.ts';
+import type { MomentView, Shot } from './moment.ts';
+
+export const VERMIN = {
+  /** What brings them: these two pieces, opened, and this many degrees with somebody in the hall. */
+  drawer: 'kitchenCounter', washer: 'washingMachine', runFrom: 13,
+  /** The washing machine's film. */
+  filmTicks: Math.round(12.9 * HZ),
+  /** Where it leaves whoever opened the machine. */
+  after: { x: 5.2, z: 4.12, yaw: -2.06 },
+  /** After the drawer: they climb up, the player steps back, and from here on taps count. */
+  climbTicks: 2 * HZ,
+  /** Sebi leaves whoever brushes alone this much longer. */
+  spareTicks: 5 * HZ,
+  /** How long the running rat is on its way at most. */
+  runTicks: 4 * HZ,
+} as const;
+/** The taps against the cockroaches (server/moment.ts): nobody pulls back, and what is never tapped falls off at the end by itself. */
+export const BRUSH = { start: 0, tap: .055, ticks: 12 * HZ, afterTicks: 2.2 * HZ } as const;
+
+/** The three, as every screen gets them. */
+export interface VerminView {
+  /** On whom, since when, and how far they are off (`bar`). */
+  brush?: MomentView & { who: Character };
+  film?: { who: Character; since: number };
+  run?: { since: number };
+}
+
+/** From under the shoe cabinet to behind the washing machine, along the hall. */
+export const RUN: readonly Point[] = [{ x: 7.2, z: 8.75 }, { x: 6.75, z: 8.4 }, { x: 6.2, z: 7.3 }, { x: 5.85, z: 6.1 }, { x: 5.95, z: 5.2 }, { x: 6.05, z: 4.62 }, { x: 6.4, z: 4.56 }];
+const RUN_SPEED = 2.1, HALT = { at: 3.2, seconds: .45 }, AROUND = .42;
+const legs = RUN.slice(1).map((b, i) => Math.hypot(b.x - RUN[i].x, b.z - RUN[i].z));
+export const RUN_LENGTH = legs.reduce((a, b) => a + b);
+
+/** Where it is `t` seconds after it set off; undefined before and after. It stops once for a moment, and goes round whoever stands there. */
+export function runAt(t: number, players: readonly Point[] = []): (Point & { yaw: number; gone: number; moving: boolean }) | undefined {
+  const halt = HALT.at / RUN_SPEED, moving = t < halt || t > halt + HALT.seconds;
+  const gone = (t < halt ? t : Math.max(halt, t - HALT.seconds)) * RUN_SPEED;
+  if (t < 0 || gone >= RUN_LENGTH) return undefined;
+  const on = (far: number): Point => {
+    let left = Math.max(0, Math.min(RUN_LENGTH - 1e-6, far)), i = 0;
+    while (left > legs[i]) left -= legs[i++];
+    const a = RUN[i], b = RUN[i + 1], k = left / legs[i];
+    return { x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k };
+  };
+  const place = (far: number): Point => {
+    // The corners are rounded off, and nobody is run through.
+    const parts = [-.24, -.08, .08, .24].map((d) => on(far + d)), p = { x: 0, z: 0 };
+    for (const part of parts) { p.x += part.x / 4; p.z += part.z / 4; }
+    for (const who of players) {
+      const dx = p.x - who.x, dz = p.z - who.z, d = Math.hypot(dx, dz);
+      if (d >= AROUND) continue;
+      // To the side of its way that it is on already.
+      const next = on(far + .1), before = on(far - .1), l = Math.hypot(next.x - before.x, next.z - before.z) || 1, sx = -(next.z - before.z) / l, sz = (next.x - before.x) / l;
+      const side = dx * sx + dz * sz >= 0 ? 1 : -1, along = Math.sqrt(Math.max(0, d * d - (dx * sx + dz * sz) ** 2));
+      const push = side * Math.sqrt(AROUND ** 2 - along ** 2) - (dx * sx + dz * sz);
+      p.x += sx * push; p.z += sz * push;
+    }
+    return p;
+  };
+  const p = place(gone), q = place(gone + .05);
+  return { ...p, yaw: Math.atan2(q.x - p.x, q.z - p.z), gone, moving };
+}
+
+/** The washing machine's film: seconds at which one picture cuts to the next: the player opens it, into the drum, the leap, the hall. */
+export const CUTS = { drum: 3.6, leap: 6.2, hall: 6.55 } as const;
+const smooth = (x: number) => { const u = Math.max(0, Math.min(1, x)); return u * u * (3 - 2 * u); };
+type Lens = readonly [x: number, y: number, z: number, tx: number, ty: number, tz: number, fov: number];
+/** Its camera at `t` seconds. `calm`: it does not shake. */
+export function filmShot(t: number, calm = false): Shot {
+  const shot = (key: string, from: Lens, to: Lens, k: number, shake = 0): Shot => {
+    const [x, y, z, tx, ty, tz, fov] = from.map((v, i) => v + (to[i] - v) * k), n = (f: number, p: number) => calm ? 0 : shake * (Math.sin(t * f + p) * .6 + Math.sin(t * f * 2.3 + p * 2) * .4);
+    return { feed: 'hall', key: 'washer:' + key, x: x + n(19, 1), y: y + n(23, 2), z: z + n(17, 3), tx: tx + 1.4 * n(21, 4), ty: ty + 1.4 * n(27, 5), tz, fov };
+  };
+  if (t < CUTS.drum) return shot('opens', [5.86, 1.35, 6.1, 5.75, .8, 4.2, 50], [5.9, 1.05, 5.5, 6, .5, 4.13, 44], smooth((t - .2) / 3.2), .003);
+  if (t < CUTS.leap) return shot('drum', [5.5, .6, 4.13, 6.4, .43, 4.1, 46], [5.93, .46, 4.105, 6.5, .42, 4.1, 40], smooth((t - CUTS.drum) / 2.6), .002);
+  if (t < CUTS.hall) { const u = (t - CUTS.leap) / (CUTS.hall - CUTS.leap); return shot('leap', [5.93, .46, 4.105, 6.5, .42, 4.1, 44], [5.82, .47, 4.12, 6.4, .44, 4.1, 58], u, .02 * u); }
+  const s = t - CUTS.hall;
+  return shot('hall', [6.3, .36, 6.5, 5.7, .8, 4.4, 58], [6.28, .3, 6.55, 5.74, .68, 4.5, 55], smooth((s - .3) / 3.2), .02 * Math.exp(-s * 4) + .002);
+}
