@@ -3,7 +3,8 @@ Branch card/m-115b (logs/.wt/m-115b), card/m-128 (5e833a6) joined. Not pushed; n
 - DONE: rules, bodies, camera, lamp, bar, sounds, sensor, bots' taps.
 - DONE since: new filmed movement (pushing.ts), the TV's wall no longer burnt out, m-137 (trousers; main d448034 with it) joined. The Santas' film stays seen after a return to a checkpoint.
 - DONE since: reviewer, palms by their own skin, card/m-137 4f03c8c joined, all 15 line-ups of the game measured (logs/m115b/every.sh).
-- NEXT: M-115a's light repair for the full-screen TV shot, then the film for Xer from the real TV page (logs/m115b/real/all.sh, picture by picture), animation checker, Xer's yes, report. Never film for Xer on the stage (shoot2.mjs): its materials are not the game's.
+- card/m-115a 6b34f6b joined: the TV's shot has the shared film light (FILM); the door's own lamp (HOLD) is only for ghosts' phones now.
+- NEXT: the film for Xer from the real TV page (logs/m115b/real/all.sh, picture by picture), animation checker, Xer's yes, report. Never film for Xer on the stage (shoot2.mjs): its materials are not the game's.
 
 # Run (2026-12-25): M-128 chases with choices · the machine and the short struggle are built, not in main
 Branch card/m-128 (logs/.wt/m-128), card/m-123 (de8fc99) joined: goes into main right after it. The struggle took the place of `Room.mercy`; after a return it is easier (`returns` in server/chase.ts). Not pushed. What is where, how to add one: docs/cards/M-128-chases.md. Choices: docs/DECISIONS.md, M-128. Plan of all twelve: vault Codex/Notes/Plan - Chases with choices 2026-12-25.
@@ -11,9 +12,9 @@ Branch card/m-128 (logs/.wt/m-128), card/m-123 (de8fc99) joined: goes into main 
 - NEXT: a new trial clip of number 6 (Xer: the movement needs work, no high-pitched sound; logs/m128/shot, play.ts). Number 6 goes into the game only after Xer's yes to the clip.
 
 # Run (2026-12-25): M-115a the ending, first half: hammer, chase, throw · DONE, waits for its turn to join main
-Branch card/m-115a (logs/.wt/m-115a), main c434868 (M-119) joined. Not pushed, not in main yet: waits for Xer on the new clip (animations redone), then the coordinator gives the turn. Choices: docs/DECISIONS.md, M-115a.
+Branch card/m-115a (logs/.wt/m-115a), main 0a52f66 (M-136) joined. Not pushed, not in main yet: round 2 of the animation checker (logs/m115/pose/FOR-CHECKER.md), then Xer on the new clip, then the coordinator gives the turn. Choices: docs/DECISIONS.md, M-115a.
 - DONE: rules (shared/finale.ts, server/finale.ts, `ending()` in server/room.ts and server/sebi.ts, shared/level/throw.ts), phone, TV, sounds, texts, bots (`finale()` in scripts/sim-run.ts). Tests: tests/m115-finale.test.ts. Bots, the ending only: `node logs/m115/end.mjs ROUNDS PLAYERS`.
-- The hammer is a full-screen moment with taps (shared/moment.ts, server/moment.ts, shared/momentbar.ts): docs/cards/M-115-moment.md. Real pages and clips of it: `logs/m115/look3.sh`.
+- The hammer is a full-screen moment with taps (shared/moment.ts, server/moment.ts, shared/momentbar.ts): docs/cards/M-115-moment.md. Real pages and clips of it: `logs/m115/look3.sh`. The filmed pull: tools/moves/tug.mjs (again after pack.mjs).
 - Reviewed, findings fixed. Pictures: `logs/m115/look.sh` (its copy of the game: logs/m115/shot; `fit.sh` fits the blow). Report: vault Codex/Reports/M-115a - report.md.
 - NEXT, M-115b: the door goes into `home()` in server/room.ts, as a second moment.
 

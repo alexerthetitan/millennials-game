@@ -78,6 +78,10 @@ export const MOON = { colour: '#a9c1ee', intensity: .36, angle: 50, from: [11.7,
 export const HOLD = { colour: '#ffe4c4', intensity: 3, angle: 23, reach: 9, decay: 1.6, walls: .06, eye: .5, room: .15 };
 type Point3 = readonly [number, number, number];
 
+/** M-115a, a film camera's picture on the TV: the torch as the phones have it in that picture, from beside and over the camera, so
+ *  that faces have a lit and a dark side. `bounce`: what the room gets of it. */
+export const FILM = { intensity: 2.1, angle: 33, side: .7, up: .5, back: .35, reach: 5, bounce: .1 } as const;
+
 interface Placed { at: THREE.Vector3; colour: THREE.Color; intensity: number; angle: number;
   /** The room's floor (bounds of its areas): the phone's catcher covers only this. */
   floor: { x: number; z: number; w: number; d: number } }
@@ -211,6 +215,21 @@ export function createKeyLight(scene: THREE.Scene, phone: boolean) {
     light.updateMatrixWorld();
     light.target.updateMatrixWorld();
   }
+  /** M-115a: after `aim()` and `watch()`, in place of `torch()`: no hand in the picture has one. */
+  function film(shot: { x: number; y: number; z: number; tx: number; ty: number; tz: number }, gain: number) {
+    const { intensity, angle, side, up, back, reach, bounce } = FILM, dx = shot.tx - shot.x, dz = shot.tz - shot.z, far = Math.hypot(dx, dz) || 1;
+    held = true;
+    light.color.set(TORCHES.colour);
+    Object.assign(light, { distance: reach, decay: TORCHES.decay, penumbra: TORCHES.penumbra, angle: THREE.MathUtils.degToRad(angle), intensity: intensity * gain * scale * WET.value });
+    light.shadow.autoUpdate = light.intensity > 0;
+    light.shadow.intensity = 1;
+    light.position.set(shot.x - (dx * back + dz * side) / far, shot.y + up, shot.z - (dz * back - dx * side) / far);
+    light.target.position.set(shot.tx, shot.ty, shot.tz);
+    light.updateMatrixWorld();
+    light.target.updateMatrixWorld();
+    BOUNCE.level.value = bounce * gain * WET.value;
+    BOUNCE.at.value.copy(light.position);
+  }
   /** M-119, the TV's scene in Proprietara's living room: the night through the window on everybody (`gain`: 0 while they must not see), and
    *  on the walls her candle, once it burns. After `aim()`. */
   function night(gain: number, candle: { x: number; y: number; z: number } | undefined, flame: number) {
@@ -244,7 +263,7 @@ export function createKeyLight(scene: THREE.Scene, phone: boolean) {
     BOUNCE.at.value.set(...from);
   }
   return {
-    light, catcher, locate, aim, watch, torch, night, hold,
+    light, catcher, locate, aim, watch, torch, film, night, hold,
     /** Where room `id`'s key light hangs (its lamp), once the flat is located. */
     lampAt(id: RoomId) { return placed.get(id)?.at; },
     /** Phones: the pools of the rooms whose lamp is on (none in the horror act). */
