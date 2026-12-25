@@ -931,7 +931,7 @@ export const loading = {
    *  `numbered`: the controls, numbered as in the drawing. Not the first-round hints' words: those come later, in the
    *  flat. The longer version is in the burger menu (help). */
   pages: [
-    { title: 'Scopul: 23 °C', lines: ['Încălziți apartamentul lui Sebi la 23 °C.', 'Țineți căldura acolo 15 secunde.', 'Aveți {minutes} și până la trei stele.'] },
+    { title: 'Scopul: 23 °C', lines: ['Încălziți apartamentul lui Sebi la 23 °C.', 'Aveți {minutes} și până la trei stele.'] },
     { title: 'Caloriferele', lines: ['Ține apăsat USE 2,5 s ca să deschizi robinetul.', 'Mai multe deschise, căldură mai repede.', 'Termostatul trebuie să fie pornit.'] },
     { title: 'Sebi', lines: ['Pâlpâie luminile? Ascunde-te sub pat sau în dulap.', 'Sub pat, ține degetul nemișcat pe cerc.', 'Te-a prins? Ghicește ce ar zice el la predică.'],
       calm: ['Scade lumina într-o cameră? Ascunde-te sub pat sau în dulap.', 'Sub pat, ține degetul nemișcat pe cerc.', 'Te-a prins? Ghicește ce ar zice el la predică.'] },

@@ -2,6 +2,7 @@
 // the whole tub and the other is pushed out from the wall. As with the wardrobes, the server only says who is hidden where.
 import * as THREE from 'three';
 import { CURTAINS, fromNook, nookOf, toNook } from './level/hiding.ts';
+import { TOP } from './level/stairs.ts';
 import type { Snapshot } from './protocol.ts';
 import { whoIsIn } from './wardrobes.ts';
 
@@ -110,6 +111,9 @@ export function createCurtains(root: THREE.Object3D) {
       if (restN && fullN) mix(geometry.getAttribute('normal') as THREE.BufferAttribute, restN, fullN);
     }
   }
+  /** M-105, floor 23: two feet under the south one push it out like a hider, until they are found. A real hider there changes nothing
+   *  to see from outside. */
+  const stood = (state: Pick<Snapshot, 'stairs'>) => state.stairs?.floor === TOP && state.stairs.odd?.includes('feet') ? 'feet' : undefined;
   let last: number | undefined, floor: number | undefined, eye: string | undefined;
   return {
     /** `now`: the round's clock, ms. `mine`: the hiding place of this phone's own player, whose curtain never moves through their eye. */
@@ -118,7 +122,7 @@ export function createCurtains(root: THREE.Object3D) {
       last = now;
       floor = state.stairs?.floor;
       for (const c of list) {
-        const who = whoIsIn(state.players, c.id, c.who);
+        const who = whoIsIn(state.players, c.id, c.who) ?? (c.id === 'sebiCurtain' ? stood(state) : undefined);
         if (who !== c.who || jump) {
           const before = c.who;
           Object.assign(c, { from: c.v, since: jump ? -Infinity : now, mode: who ? 'in' : state.players.find((p) => p.character === before)?.held ? 'found' : 'out' });

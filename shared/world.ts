@@ -114,6 +114,9 @@ function webglMirror(shape: THREE.BufferGeometry, size: number, reflect: (draw: 
   // The picture is the whole mirrored view sampled by projection, so it takes the screen's shape (long side `size`),
   // not the glass's.
   const draw = glass.onBeforeRender, target = glass.getRenderTarget(), screen = new THREE.Vector2();
+  // Its camera is a copy of the eye's, with all its layers: the outlines' layer is not for the mirror (client/outline.ts).
+  const eyeIn = glass.getReflectionCamera as (camera: THREE.Camera) => THREE.Camera;
+  glass.getReflectionCamera = ((camera: THREE.Camera) => { const own = eyeIn.call(glass, camera); own.layers.set(0); return own; }) as typeof glass.getReflectionCamera;
   glass.onBeforeRender = function (...args) {
     args[0].getDrawingBufferSize(screen);
     const long = Math.max(screen.x, screen.y, 1);
@@ -714,7 +717,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     stairs?.rest();
     prepared = true;
   }
-  /** `eye`: nobody who stands right in front of it is in its picture (M-052). `fine`: the wall's best picture (M-056). */
+  /** `eye`: nobody who stands right in front of it is in its picture (M-052). `fine`: the wall's best picture (M-056): its torch casts. */
   function showRoom(id: RoomId, eye?: { x: number; z: number }, fine = false) {
     // From the flip on, Andrei's camera is the red room's: nothing of the flat is in its picture.
     const behind = horror && id === RED.door, out = behind && !!stairs?.climbing;
@@ -744,7 +747,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     for (const stream of streams.values()) stream.mesh.visible = stream.on && seen.has(stream.room);
     props.show(seen);
     swings.show(seen);
-    stairs?.show(seen, out || id === 'hall', fine);
+    stairs?.show(seen, out || id === 'hall');
   }
   /** M-074: the own phone's hiding place (client/hideaway.ts): `cover` 0…1 is how much is drawn around the eye, `shut`: the crack is slammed. */
   function hide(nook: Nook | undefined, cover = 0, more: { spot?: string; calm?: boolean; shut?: boolean } = {}) {
