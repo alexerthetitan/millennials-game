@@ -329,7 +329,7 @@ export function itemTargets(pos: Point, yaw: number, scene: Scene): Target[] {
 /** Every USE target in front, best first: the flat's own (motion.ts) and M-027's. */
 export function allTargets(pos: Point, yaw: number, scene: Scene = {}) {
   const base = targetsInView(pos, yaw, scene);
-  if (scene.carrying === 'clothes') return base;
+  if (scene.carrying === 'clothes' || scene.stairs?.walk) return base;
   return bestFirst([...base, ...itemTargets(pos, yaw, scene)], scene);
 }
 export const targetWithItems = (pos: Point, yaw: number, scene: Scene = {}) => allTargets(pos, yaw, scene)[0];

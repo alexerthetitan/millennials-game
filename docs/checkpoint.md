@@ -1,16 +1,24 @@
-# Run (2026-12-25): M-103 bugs from the playtest, then the test sweep · IN PROGRESS
-Branch card/m-103 (logs/.wt/m-103), base 5a94d52. Not pushed; merging on the coordinator's word. Card: vault Handoff/Task 103. Choices: docs/DECISIONS.md, M-103.
-- DONE in code, not yet seen on a page: the chain (603a0c0), the black sheets at the hall's mirror (603a0c0), Adiță's walk and seat (`tools/adita/sofa.mjs`, after every `tools/moves/pack.mjs adita`).
-- NEXT, once no game runs in the main folder: browser pictures of these three, every item used on a phone and a laptop page. Stick figures without a browser: `logs/m103/sticks.mjs`, `draw.mjs`.
-- WAITS: part 2, the sweep, for a main with M-098, M-100, M-101, M-102.
+# Run (2026-12-25): M-103 bugs from the playtest, then the test sweep · PART 1 DONE on the branch
+Branch card/m-103 (logs/.wt/m-103), main 7f445ea (M-102, M-104) joined. Not pushed; merging in the coordinator's order. Card: vault Handoff/Task 103. Choices: docs/DECISIONS.md, M-103.
+- Seen on real pages: the chain, the hall's mirror, Adiță (`tools/adita/sofa.mjs`, after every `tools/moves/pack.mjs adita`), the 13 items that stay, floor 3's digit places (`tools/decor/digits.ts check`, then `tools/decor/walks.ts`).
+- WAITS: part 2, the sweep, once the fixes are in main. It starts from the handover in the card's note.
 
-# Run (2026-12-25): M-098 sound and the laptop's screen · DONE, not joined into main
-Branch card/m-098 (logs/.wt/m-098), main 7682b49 (M-101) joined. Not pushed. Merging needs Xer's yes. Choices: docs/DECISIONS.md, M-098. Report: vault Codex/Reports/M-098 - report.md.
+# Run (2026-12-25): M-104 quest path, lives, no anomaly hints · DONE, joined into main
+Branch card/m-104 (logs/.wt/m-104), base main 5a94d52. Not pushed. What is where: docs/cards/M-104.md. Choices: docs/DECISIONS.md, M-104.
+- Seen with staged lives on phone, laptop and TV (`logs/m104/run.sh NAME lives 420 24000`). Main e600923 (M-098, M-101, M-102) joined. Nothing to resume; M-115 changes the end of the path (`questStep`).
+
+# Run (2026-12-25): M-102 climb the stairs yourself · DONE, joined into main
+Branch card/m-102 (logs/.wt/m-102), main d68d452 (M-098) joined. Not pushed. Choices: docs/DECISIONS.md, M-102. Report: vault Codex/Reports/M-102 - report.md.
+- Done: rules (server/room.ts `setOff`, `walking`, `land`, `enter`; shared/level/stairs.ts `lanes`, `heightOn`), stairwell (shared/stairwell.ts `shaft`, `other`), bots (scripts/climb.ts), tests/m102-climb.test.ts.
+- Checked: review, bots (logs/m102/base-*.txt before, sim-4.txt and sim2-*.txt after), real phone and TV pages (`logs/m102/run.sh NAME`, `FLOOR=0..4`, `STILL=1`: one stays behind), draw calls. Not done: a real phone.
+
+# Run (2026-12-25): M-098 sound and the laptop's screen · DONE, joined into main (d68d452)
+Branch card/m-098 (logs/.wt/m-098), main 7682b49 (M-101) joined. Not pushed. Choices: docs/DECISIONS.md, M-098. Report: vault Codex/Reports/M-098 - report.md.
 - Where: shared/tv-sound.ts, shared/granny/door.ts (`heardAtDoor`), shared/cues.ts, `onlyMusic()` in shared/sound.ts, `.play.desktop` in client/style.css. Tests: tests/m098-*.test.ts, tests/m092-tv.test.ts.
 - Real pages again: `logs/m098/run.sh`. Nothing to resume.
 
-# Run (2026-12-24): M-095 Sebi snatches the thermostat · DONE, not joined into main
-Branch card/m-095 (logs/.wt/m-095), main 4ad2179 joined. Not pushed. Merging needs Xer's yes. Choices: docs/DECISIONS.md, M-095. Report: vault Codex/Reports/M-095 - report.md.
+# Run (2026-12-24): M-095 Sebi snatches the thermostat · DONE, joined into main (fecc877)
+Branch card/m-095 (logs/.wt/m-095), main 4ad2179 joined. Not pushed. Choices: docs/DECISIONS.md, M-095. Report: vault Codex/Reports/M-095 - report.md.
 - Game: `snatch()`, `snatched` in server/room.ts; shared/snatch/story.ts (who, when), film.ts (player); client/dark.ts (`fell`), host/lids.ts. Tests: tests/m095-snatch.test.ts.
 - Films again: tools/snatch (scene.ts on a dev TV page, `__takenStage`), sound: tools/snatch/sound.py. Local scripts: `logs/m095/up.sh`, `render.py`. A real round, recorded: `logs/m095/round.sh NAME`, then `sheet.sh NAME seconds…`.
 
