@@ -21,6 +21,6 @@ test('effects shut, music open; and both open again', () => {
   assert.ok(level(out) > .5 && level(out) === level(music));
 });
 
-test('only the TV page of npm run online, only during a round', () => {
-  assert.match(readFileSync(new URL('../host/main.ts', import.meta.url), 'utf8'), /onlyMusic\(!!import\.meta\.env\?\.VITE_ONLINE && state\.phase === 'playing'\)/);
+test('only the TV page of npm run online, during a round and in the scenes (M-114)', () => {
+  assert.match(readFileSync(new URL('../host/main.ts', import.meta.url), 'utf8'), /onlyMusic\(!!import\.meta\.env\?\.VITE_ONLINE && \(state\.phase === 'playing' \|\| state\.phase === 'intro' \|\| over && !recapped\)\)/);
 });

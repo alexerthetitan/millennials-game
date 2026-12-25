@@ -114,7 +114,8 @@ export function bind(io: Hub, room: Room, url: string, qr: string,
     if (host) {
       hosts.set(peer.id, who(peer));
       tvs.set(peer.id, peer);
-      peer.on('disconnect', () => { hosts.delete(peer.id); tvs.delete(peer.id); room.unopened(peer.id); room.prepared(peer.id, false); change(() => { editing.delete(peer.id); pausing.delete(peer.id); }); });
+      room.screens = tvs.size;
+      peer.on('disconnect', () => { hosts.delete(peer.id); tvs.delete(peer.id); room.screens = tvs.size; room.unopened(peer.id); room.prepared(peer.id, false); change(() => { editing.delete(peer.id); pausing.delete(peer.id); }); });
       peer.on('adita', (ready) => room.prepared(peer.id, ready === true));
       peer.on('slapless', () => room.slapless());
       // M-101: into the Terminal and logs/server-errors.log.
@@ -132,6 +133,7 @@ export function bind(io: Hub, room: Room, url: string, qr: string,
       peer.on('calm', (on) => { room.calm = on === true; publish(); });
       peer.on('minutes', (minutes) => { if (room.lasts(minutes)) publish(); });
       peer.on('opening', (step) => { if (room.opened(peer.id, step)) publish(); });
+      peer.on('film', (step) => { if (room.filmed(peer.id, step)) publish(); });
       // M-030 step 11: the mode screen makes the room; the lobby (code, QR) comes with it.
       peer.on('mode', (id, reply) => {
         if (typeof reply !== 'function') return;

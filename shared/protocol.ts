@@ -1,3 +1,4 @@
+import type { FilmStep, FilmView } from './film.ts';
 import type { ThermostatPlace } from './level/red.ts';
 import type { Act, Character } from './constants.ts';
 import type { Layout } from './level/layout.ts';
@@ -159,9 +160,11 @@ export interface Snapshot {
   /** M-030 step 11: 'mode' the TV's game-mode screen (no room yet); 'loading' after START until every connected
    *  player pressed READY; 'intro' (M-076) the opening scene on the TV, once per room. */
   phase: 'mode' | 'lobby' | 'select' | 'loading' | 'intro' | 'playing' | 'won' | 'lost';
-  /** M-076: the opening scene, while it is still to come (`loading`) or on (`intro`): who is in it, and how long the TV has
+  /** M-076: the opening scene, while it is still to come (`lobby`, `select`, `loading`) or on (`intro`): who is in it, and how long the TV has
    *  been playing it, ms (none: it has not begun). */
   opening?: { cast: Character[]; at?: number };
+  /** M-114: the winning or the losing film, while it is on. */
+  film?: FilmView;
   /** M-030 step 11: the room's mode (none on the mode screen). */
   mode?: { id: string; min: number; max: number };
   temperature: number;
@@ -457,6 +460,8 @@ export interface Commands {
   scared: () => void;
   /** M-076: this TV began the opening scene, it is over there (or cannot be played), or somebody skipped it. */
   opening: (step: 'started' | 'over' | 'skip') => void;
+  /** M-114: where this TV's winning or losing film is. */
+  film: (step: FilmStep) => void;
 }
 /** `help` (M-051): this floor's one help for the living. */
 export type GhostAction = { kind: 'knock'; room: string } | { kind: 'ping' } | { kind: 'help' };

@@ -78,11 +78,11 @@ test('M-045: the three skips: to the credits, to Adiță, to the recap; without 
   assert.equal(skipTo(at(5), false), undefined);
 });
 
-test('M-045: without his files the credits end as they did; a break in his scene opens the recap, not the video', () => {
+test('M-045: whatever breaks, he still wakes up: the video has him too (M-114)', () => {
   assert.equal(sceneSeconds(false), WIN_SECONDS);
   assert.ok(Math.abs(sceneSeconds(true) - 81.1) < 1e-9);
   assert.equal(afterFailure('scene', at(10), true), 'video');
-  assert.equal(afterFailure('scene', at(30), true), undefined);
+  assert.equal(afterFailure('scene', at(30), true), 'video');
 });
 
 test('M-045: with the scares switched off the clock goes straight over the scare', () => {
