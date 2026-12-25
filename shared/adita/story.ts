@@ -14,7 +14,8 @@ export function placeOn(floor: number): AditaPlace | undefined {
 
 /** The lines he says by himself (or at USE) in each place. A01, A07 and A11 have their own moments: see server/adita.ts. */
 export const POOLS: Record<AditaPlace, readonly AditaSound[]> = {
-  floor: ['A02', 'A03', 'A04'], steps: ['A05', 'A06', 'A07'], lift: ['A08', 'A09', 'A10'], above: [], far: [], inside: [],
+  // A03 is kept for the lift (M-116): new there, right before his face.
+  floor: ['A02', 'A04'], steps: ['A05', 'A06', 'A07'], lift: ['A08', 'A09', 'A10'], above: [], far: [], inside: [],
 };
 
 /** The foot of the flight up: his model stands here for the crawl, facing up the stairs (+x). */
@@ -85,13 +86,14 @@ export function mouthAt(id: string, t: number) {
 export const lineTicks = (id: AditaSound) => Math.ceil(ADITA_SOUNDS[id].seconds * HZ);
 
 // ── The scare ───────────────────────────────────────────────────────────────────────────────────────────────────
-/** Seconds. `hit`: his face; `black`: after it; `breath`: before it; `quietAfter`: until the sound is back. */
-export const SCARE = { hit: .93, black: .55, breath: .6, quietAfter: .5 } as const;
+/** Seconds. `hit`: his face; `black`: after it; `quietAfter`: until the sound is back. */
+export const SCARE = { hit: .93, black: .55, quietAfter: .5 } as const;
 
 // ── M-052: in the lift before floor 23 ──────────────────────────────────────────────────────────────────────────
-/** Seconds since the button was pressed (the README of his folder). `still`: from here to `light` nobody walks; `aside`:
- *  in the black, whoever stands in his way is put beside it; `eyes`: shut from here on; `open`: the door of 23. */
-export const LIFT = { doorsFrom: .4, doorsTo: 1.6, dark: 5.9, still: 6.6, hit: 7.2, aside: 8.25, light: 8.68, sorry: 8.95,
+/** Seconds since the button was pressed (the README of his folder). `says`: he looks up and talks, and the hit cuts him off; from `hit` to
+ *  `light` nobody walks; `aside`: in the black, whoever stands in his way is put beside it; `eyes`: shut from here on; `open`: the door of 23.
+ *  M-116: nothing before `hit` may tell that it comes: no light, no silence, no breath, nobody held still. */
+export const LIFT = { doorsFrom: .4, doorsTo: 1.6, says: 4.34, hit: 7.2, aside: 8.25, light: 8.68, sorry: 8.95,
   walk: 11.9, sleep: 16.6, eyes: 17.9, open: 20,
   /** Before the press, seconds since they came: the first thud, then one every `gap`; from `often` every `rush`; at `alone`
    *  the lift opens by itself. */
@@ -105,27 +107,32 @@ export const LIFT_SCENE = { x: 9.35, z: 10.33 } as const;
 /** His face comes this many seconds after the press; never in a room with the scares switched off. */
 export const hitAt = (state: { noScares?: boolean }) => state.noScares ? undefined : LIFT.hit;
 
-/** Nobody walks: from just before the hit until the light is back. */
+/** The hit cuts everything else off. `t` seconds after the press: the seconds from then to that silence's beginning and end, or undefined
+ *  when it is over. It never begins before the hit. */
+export function liftSilence(t: number): readonly [from: number, to: number] | undefined {
+  const back = LIFT.hit + SCARE.hit + SCARE.quietAfter;
+  return t < back ? [Math.max(0, LIFT.hit - t), back - t] : undefined;
+}
+
+/** Nobody walks: from the hit until the light is back. */
 export function standStill(lift: LiftView | undefined, tick: number) {
   const t = lift?.from === undefined ? -1 : (tick - lift.from) / HZ;
-  return t >= LIFT.still && t < LIFT.light;
+  return t >= LIFT.hit && t < LIFT.light;
 }
 /** How far the doors are open, 0 to 1. */
 export const liftDoors = (t: number | undefined) => t === undefined ? 0 : smooth((t - LIFT.doorsFrom) / (LIFT.doorsTo - LIFT.doorsFrom));
-/** The landing's light, 0 to 1; undefined: the timer's as ever. `calm`: slowly. */
+/** The landing's light, 0 to 1; undefined: the timer's as ever. `calm`: slowly. It goes out with the hit, never before it. */
 export function liftLight(t: number, calm: boolean) {
   if (t >= LIFT.light + 1) return undefined;
-  if (t < LIFT.dark) return 1;
-  return t < LIFT.light ? Math.max(0, 1 - (t - LIFT.dark) / (calm ? .6 : .25)) : Math.min(1, (t - LIFT.light) / (calm ? .6 : .08));
+  if (t < LIFT.hit) return 1;
+  return t < LIFT.light ? Math.max(0, 1 - (t - LIFT.hit) / (calm ? .6 : .08)) : Math.min(1, (t - LIFT.light) / (calm ? .6 : .08));
 }
-/** The cabin's lamp: two short flickers while he stands still. */
-export function cabinLamp(t: number | undefined, calm: boolean) {
-  if (t === undefined || calm) return 1;
-  return t >= 6.15 && t < 6.25 ? .25 : t >= 6.7 && t < 6.78 ? .4 : 1;
-}
+/** M-116: how far he has looked up at them, 0 to 1, from the clip's bent back to the pose it has at `UP.to`. */
+export const UP = { from: 4.5, up: 5.8, smile: 5.6, to: 9.05 } as const;
+export const lookUp = (t: number) => t >= UP.to ? 0 : smooth((t - UP.from) / (UP.up - UP.from));
 /** What he says `t` seconds after the press, and where. */
-export function liftLine(t: number): { id: 'A16' | 'A17'; since: number; at: { x: number; y: number; z: number } } | undefined {
-  for (const [id, from, at] of [['A16', LIFT.sorry, { x: 9.32, y: 1.4, z: 10.85 }], ['A17', LIFT.sleep, { x: 8.35, y: 1.1, z: 12.6 }]] as const) {
+export function liftLine(t: number): { id: 'A03' | 'A16' | 'A17'; since: number; at: { x: number; y: number; z: number } } | undefined {
+  for (const [id, from, at] of [['A03', LIFT.says, { x: 9.35, y: 1.5, z: 9.9 }], ['A16', LIFT.sorry, { x: 9.32, y: 1.4, z: 10.85 }], ['A17', LIFT.sleep, { x: 8.35, y: 1.1, z: 12.6 }]] as const) {
     if (t >= from && t < from + ADITA_SOUNDS[id].seconds) return { id, since: t - from, at };
   }
   return undefined;

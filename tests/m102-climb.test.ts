@@ -201,17 +201,17 @@ test('the clock and Sebi wait for the walk; USE does nothing on it', () => {
 
 test('the sounds: no doors of the old flat as it changes, the new front door as it opens', () => {
   const t = setup(['alex']);
-  let was = t.room.snapshot(), steps = 0;
+  let was = t.room.snapshot();
   const heard: string[] = [];
   climb(t.room, t.who(), { each() {
     const now = t.room.snapshot(), list = cues(was, now, 'alex').map((c) => c.name);
     if (was.stairs!.floor !== now.stairs!.floor) assert.ok(!list.some((n) => /door|window|cupboard/i.test(n)), list.join());
-    steps += list.filter((n) => n === 'stairStep').length;
     heard.push(...list);
     was = now;
   } });
   assert.ok(heard.includes('doorClose') && heard.includes('redDoorCreak'), heard.join());
-  assert.ok(steps >= 8 && steps <= 12, steps + ' steps');
+  // M-116: their feet are client/tread.ts's.
+  assert.ok(!heard.includes('stairStep'));
 });
 
 

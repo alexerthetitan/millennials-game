@@ -1,5 +1,5 @@
 // M-026 step 6: how loud the chase layer plays (0–1). A phone hears it while Sebi chases its player, or hunts and
-// sees them or heads for their room; louder the closer he is. The TV plays it quieter whenever anyone is in danger.
+// sees them; louder the closer he is. The TV plays it quieter whenever anyone is in danger.
 import type { Character } from './constants.ts';
 import { inRed, roomAt } from './level/apartment.ts';
 import type { Snapshot } from './protocol.ts';
@@ -31,6 +31,7 @@ export function chaseEdge(state: Snapshot, me: Character) {
 /** `me`: the phone's player; none for the TV. */
 export function chaseLevel(state: Snapshot, me?: Character): number {
   if (state.phase !== 'playing') return 0;
-  if (me) return danger(state, me);
+  // M-116: nor does the music tell a player that he is only on his way: it starts when he has seen them.
+  if (me) return danger(state, me, true);
   return CHASE.tv * Math.max(0, ...state.players.map((p) => danger(state, p.character)));
 }
