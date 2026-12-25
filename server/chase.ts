@@ -17,7 +17,7 @@ export class Chase {
   readonly id: ChaseId;
   readonly who: Character;
   private since: number;
-  readonly stand?: Stand;
+  stand?: Stand;
   private readonly nth: number;
   private readonly script: ChaseScript;
   private readonly danger: Danger;

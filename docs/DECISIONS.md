@@ -1311,7 +1311,16 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - **The next one goes to somebody else**; the same player only after a minute, or alone.
 - **He opens the door of the room he comes into.** Baia 2 has no floor for two: he stays in its doorway. A room that is chained, or he chained in: no scene.
 - **Who only stands in that room is left out of the picture** (`aside`, shared/moment.ts).
-- **The camera is a stopgap** (`lookout`, server/staging.ts), one still view a room, until Xer has decided how the chases are filmed. The slipper, the blanket and the smoke come with the filming.
+- **The camera** was a stopgap until 2026-12-26, see below.
 - **When** (lead, 2026-12-25; all in `ACT1`, shared/chases-act1.ts): the bill from 45 s on, for whoever is in a room with an open radiator, act 1 only. The slipper from 4 °C and the bathroom from 7 °C, in act 2 as well, each once a round. Also for somebody in the hall within 2 m of the kitchen's door, or of a bathroom's where water runs, if nobody is in there: they are inside at the cut.
 - **The bathroom needs neither water nor a shut door any more**: the door is shut behind the cut. Where no water runs he says nothing about water.
 - **Aim: each in at least half of the rounds.** Bots, 10 rounds each with 1, 2 and 4 players: bill 10, 10, 10; slipper 7, 5, 9; bathroom 8, 6, 9. One bot goes for a bath on purpose; without that the bathroom comes in 1, 1 and 9, as bots alone or in twos hardly ever go near one.
+
+## M-130 (2026-12-26): how act 1's chases are filmed (movements and every miss still open)
+- By the six rules that came out of number 6 (M-128): what a word names is in the picture, Sebi is always on his way, a cut changes the angle clearly or there is none.
+- **The server finds the cameras** (`find`, server/takes.ts) in the flat as it is furnished: everything the shot is about seen, nobody's head cut by the bars, nothing and nobody in front. What each shot is about: `STAGES`, server/act1.ts. The shot goes out in `Stand.eye`.
+- **He is never there too early**: `over` in a `Cue` spreads his way over the ticks there are.
+- **The bill no longer comes in the kitchen, the hall and Baia 2**: the kitchen's radiator is behind the table, in the other two no camera sees them, the radiator and him.
+- **Props made in code** (shared/act1/props.ts): the bill, the blanket (folded, then over the radiator), the slipper (in his hand, then over their head).
+- **CÂNTĂ cannot be shown before it is chosen**; the shot has their face instead. In Baia 2 there is one camera place, and the toilet of TRAGE APA is not in it.
+- **Filmed takes chosen** (CMU mocap, free to use; seconds in the take), not yet on the bodies. Bill: Sebi 18_10, 80_48; blanket 124_12 (2.3-3), patting 79_30 (1.4-5.3), waving smoke 79_88 (1.5-6), sitting 13_01 (3.9-7.7), sniffing 111_17 (1-2.5). Slipper: taking it off 111_17 (1.3-2.5), throwing 111_33 (1.6-2.4), ducking 77_09 (1.7-3.3), running and ducking 127_37 (1.5-2.4), feint 78_20. Bathroom: knocking 82_16 (2.3-8.9), listening 15_06 (5-7), singing 120_04 (3-9).

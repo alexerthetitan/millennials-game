@@ -54,6 +54,7 @@ import { beamOf, createTorchlight, shines } from './torchlight.ts';
 import { loadAdita, type Adita } from './adita/model.ts';
 import { unseen } from './granny/attack.ts';
 import { aside } from './moment.ts';
+import { createAct1Props } from './act1/props.ts';
 import { telling } from './granny/story.ts';
 import { loadGranny, type Granny } from './granny/model.ts';
 import { liftLine, mouthAt } from './adita/story.ts';
@@ -354,6 +355,10 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   // M-110: what the items do.
   const reactions = createReactions(), handsAt = new THREE.Vector3(), brow = new THREE.Vector3();
   scene.add(reactions.group);
+  // M-130: the bill, the blanket, the slipper.
+  const comedy = createAct1Props();
+  let palm: THREE.Object3D | undefined;
+  scene.add(comedy.group);
   // M-074: the doors of the hiding places, and what is close around the own phone's eye in one.
   let wardrobes: Wardrobes | undefined, curtains: Curtains | undefined, airing: Windows | undefined, den: { id?: string; calm?: boolean; shut?: boolean } | undefined;
   const headAt = new THREE.Vector3();
@@ -590,6 +595,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     // M-110: what has just got him, and what he holds.
     const drawn = !!sebi && npc.group.visible && sebiModel?.ready;
     reactions.update(state, roundNow(), drawn ? { head: sebiModel!.headPoint(brow), hands: sebiModel!.holdPoint(handsAt), has: sebiModel!.has, yaw: sebi.yaw } : undefined);
+    comedy.update(state, drawn ? palm ??= npc.group.getObjectByName('RightMiddleIntermediate') ?? npc.group.getObjectByName('RightHand') : undefined);
     locations.clear();
     const bodies = new Map<Character, { x: number; z: number; yaw: number }>();
     const own = me && state.players.find((p) => p.character === me);
@@ -679,6 +685,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     // M-072: they hang in nobody's hand yet.
     for (const part of [...hammering.parts, ...handlamps.parts]) { part.visible = true; scene.add(part); }
     reactions.prepare();
+    comedy.prepare();
     if (sill) sill.group.visible = true;
     for (const { glass } of mirrors) glass.visible = true;
     // The phone's shadow catcher and lamp pools too (also in the mirrors' variant).
@@ -795,6 +802,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     for (const stream of streams.values()) stream.mesh.visible = stream.on && seen.has(stream.room);
     props.show(seen);
     reactions.show(seen);
+    comedy.show(seen);
     swings.show(seen);
     stairs?.show(seen, out || id === 'hall');
   }
@@ -1086,6 +1094,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     hammering.dispose();
     handlamps.dispose();
     reactions.dispose();
+    comedy.dispose();
     for (const actor of models.values()) actor.dispose();
     lamp.dispose();
     double?.dispose();

@@ -23,7 +23,7 @@ A full-screen scene on every phone, laptop and the TV. One player is chased: onl
 
 ## With a place of its own (M-130)
 - `server/staging.ts`, for any act: a `Stage` names marks on the floor and says per part who goes to which mark, from which tick, how fast and looking where (`Cue`). `Staging` moves both poses every tick; every screen draws the ordinary walk and run. `to: 'you'` with `short` keeps that distance, less for each step closer.
-- In `server/room.ts`: `staged(id, player, stage)` begins it, `direct()` plays it, `chasing()` says what the end means (`sebi.played`). `Stand.from`: where the camera stands. Act 1's stages, starts and lines: `server/act1.ts`; its scripts, words and danger: `shared/chases-act1.ts`.
+- In `server/room.ts`: `staged(id, player, stage)` begins it, `direct()` plays it, `chasing()` says what the end means (`sebi.played`). `Stage.takes`: the shots of each part (`Take`: from which tick, where from, creeping where to, in which room); `server/takes.ts` finds the places, `Stand.eye` carries the one of this tick. `Cue.over`: so many ticks for the whole way, so that nobody arrives early and waits. Act 1's stages, starts and lines: `server/act1.ts`; its scripts, words and danger: `shared/chases-act1.ts`.
 
 ## The short struggle
 - When: from 16 °C he catches somebody who has had their time in Baia 2 (`doomed` in `server/sebi.ts`). `World.struggle(who)` begins it, `sebi.struggled(loose)` gets the answer. It waits while a vote is open; he holds on to them.

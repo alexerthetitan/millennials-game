@@ -2,7 +2,7 @@
 // watch. A chase is data: its parts, one after the other, and what each mistake costs. The rules that play it are in server/chase.ts,
 // what lies over the picture in shared/chasebar.ts, the cameras in shared/moment.ts. How to add one: docs/cards/M-128-chases.md.
 import { HZ, type Character } from './constants.ts';
-import type { Point, RoomId } from './level/apartment.ts';
+import type { RoomId } from './level/apartment.ts';
 import { ACT1_CHASES, ACT1_DANGER, type Act1Chase, type Act1Word } from './chases-act1.ts';
 
 export type ChaseId = 'struggle' | Act1Chase;
@@ -70,7 +70,10 @@ export const CHASE = {
 
 /** Where it is played: on the floor of `room`, `side` 1 or -1 the one the camera stands on (`far` metres), for a chase that has no place of its own. */
 export interface Stand { x: number; z: number; yaw: number; room: RoomId; side: 1 | -1; far: number;
-  /** M-130: the camera stands here and looks at x, z; `side` and `far` do not count. */ from?: Point }
+  /** M-130: its own camera, `side` and `far` do not count. */ eye?: Eye; /** The part they chose. */ chose?: string }
+export interface Frame { x: number; y: number; z: number; tx: number; ty: number; tz: number; fov: number }
+/** One shot, from tick `since` on. Another `key` is a cut. `to`: it creeps there in `ticks`. `room`: it stands in another one than the scene. */
+export interface Eye { key: string; since: number; from: Frame; to?: Frame; ticks?: number; room?: RoomId }
 export interface ChaseView {
   kind: 'chase';
   id: ChaseId;

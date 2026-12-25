@@ -29,7 +29,7 @@ export const ACT1_CHASES: Record<Act1Chase, ChaseScript> = {
   } },
   // The slipper comes off his foot. (Nobody gets round the table in this kitchen: right is a feint, left the plain run for the door.)
   slipper: { first: 'aims', caught: 'caught', parts: {
-    aims: { do: 'watch', ticks: 30, next: 'pick' },
+    aims: { do: 'watch', ticks: 36, next: 'pick' },
     pick: { do: 'choose', ticks: 60, ways: [{ word: 'left', to: 'cut', costs: 1 }, { word: 'right', to: 'round' }], silent: 0 },
     cut: { do: 'press', ticks: 54, word: 'turn', marks: [[24], [28]], next: 'low' },
     low: { do: 'press', ticks: 40, word: 'duck', marks: [[24], [20]], next: 'over' },
@@ -39,9 +39,9 @@ export const ACT1_CHASES: Record<Act1Chase, ChaseScript> = {
     thud: { do: 'watch', ticks: 36, next: 'away' },
     caught: { do: 'watch', ticks: 24, next: 'away' },
   } },
-  // He is outside, the handle moves.
+  // He comes to the door; inside, the handle moves.
   bath: { first: 'handle', caught: 'caught', parts: {
-    handle: { do: 'watch', ticks: 40, next: 'pick' },
+    handle: { do: 'watch', ticks: 56, next: 'pick' },
     pick: { do: 'choose', ticks: 60, ways: [{ word: 'sing', to: 'song' }, { word: 'flush', to: 'flush', costs: 1 }], silent: 1 },
     // On the beat; he joins in.
     song: { do: 'press', ticks: 86, word: 'sing', marks: [[20, 40, 60], [20, 40, 70]], next: 'goes' },

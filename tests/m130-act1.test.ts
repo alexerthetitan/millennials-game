@@ -6,24 +6,27 @@ import { Chase } from '../server/chase.ts';
 import { readLayout } from '../server/layout.ts';
 import { APART } from '../server/moments.ts';
 import { Room } from '../server/room.ts';
-import { lookout, PACE, Staging, type Stage } from '../server/staging.ts';
+import { PACE, Staging, type Stage } from '../server/staging.ts';
+import { blocks, hidden } from '../server/takes.ts';
 import type { ThermalRound } from '../server/thermal.ts';
 import { ACT1, ACT1_CHASES, ACT1_DANGER, type Act1Chase } from '../shared/chases-act1.ts';
 import type { ChaseView } from '../shared/chases.ts';
 import { HZ, type Character } from '../shared/constants.ts';
-import { doors, landmarks, radiators, roomAt, walls, type Point, type RoomId } from '../shared/level/apartment.ts';
+import { doors, landmarks, radiators, roomAt, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { useLayout } from '../shared/level/layout.ts';
-import { blocked, crosses, heaterInReach } from '../shared/level/motion.ts';
+import { blocked, heaterInReach } from '../shared/level/motion.ts';
 import { aside, shotOf } from '../shared/moment.ts';
 import { chaseWords } from '../shared/strings.ro.ts';
 import { doorSide, radiatorStand } from '../server/navigation.ts';
 
 const world = (over: Partial<Act1World> = {}): Act1World => ({ now: ACT1.bill, act: 1, temperature: 4, living: 2, open: [], water: [], closed: [], barred: [], used: [], players: [], ...over });
+/** The kitchen's radiator is behind the table, Baia 2 has no floor for two, the hall no place for a camera. */
+const warm = radiators.filter((room) => room !== 'kitchen' && room !== 'bath2' && room !== 'hall');
 /** Every stage there is, by what begins it. */
 function stages(): { id: Act1Chase; stage: Stage; closed: string[] }[] {
-  const out = radiators.map((room) => ({ id: 'bill' as const, closed: [] as string[], stage: new Act1().next(world({ open: [room], players: [{ who: 'alex', at: radiatorStand(room) }] }))!.stage }));
+  const out = warm.map((room) => ({ id: 'bill' as const, closed: [] as string[], stage: new Act1().next(world({ open: [room], players: [{ who: 'alex', at: radiatorStand(room) }] }))!.stage }));
   // Shut doors: he opens them.
-  for (const room of radiators) if (room !== 'hall') out.push({ id: 'bill', closed: [], stage: new Act1().next(world({ open: [room], closed: [room], players: [{ who: 'alex', at: radiatorStand(room) }] }))!.stage });
+  for (const room of warm) out.push({ id: 'bill', closed: [], stage: new Act1().next(world({ open: [room], closed: [room], players: [{ who: 'alex', at: radiatorStand(room) }] }))!.stage });
   const kitchen = new Act1().next(world({ temperature: ACT1.slipper, players: [{ who: 'alex', at: landmarks.patrol.kitchen }] }))!;
   const bath = (['bath', 'bath2'] as const).map((room) => ({ id: 'bath' as const, closed: [room as string], stage: new Act1().next(world({ temperature: ACT1.bath, water: [room === 'bath' ? 'bathtub' : 'bath2Shower'], closed: [room], players: [{ who: 'alex', at: landmarks.patrol[room] }] }))!.stage }));
   return [...out, { id: kitchen.id as 'slipper', closed: [], stage: kitchen.stage }, ...bath] as never;
@@ -52,9 +55,13 @@ for (const [name, lay] of plans) test(`${name}: every way through each: on free 
     for (const { id, stage, closed } of stages()) {
       const label = `${name} ${id} ${stage.room}`;
       for (const [mark, at] of Object.entries(stage.marks)) assert.equal(blocked(at, closed), false, `${label} ${mark}`);
-      const stand = lookout(stage, closed), eye = stand.from!;
-      assert.ok(roomAt(eye) === stage.room && Object.values(stage.marks).every((p) => Math.hypot(p.x - eye.x, p.z - eye.z) > .4), `${label}: the camera is in the room`);
-      assert.equal(walls.some((w) => crosses(eye, stage.marks[stage.start.you], w)), false, `${label}: sees them`);
+      // The cameras: in the flat, nobody right in front of them, and in every shot from inside the one who is chased is seen.
+      const theirs = { ...stage.marks[stage.start.you], y: 1.5 };
+      for (const [part, takes] of Object.entries(stage.takes)) for (const { from: eye, room = stage.room, key } of takes) {
+        assert.ok(roomAt(eye) === room && eye.fov >= 30 && eye.fov <= 64, `${label} ${part} ${key}: where it is`);
+        if (['both', 'side', 'low', 'in', 'sings'].includes(key) && stage.start.you === 'you') assert.equal(hidden(eye, theirs, blocks(room, closed)), false, `${label} ${key}: sees them`);
+      }
+      assert.equal(stage.takes[ACT1_CHASES[id].first]![0].at, 0);
       for (const way of [0, 1, undefined] as const) for (const good of [true, false]) {
         const { it, seen } = play(id, stage, closed, way, good);
         assert.equal(it.end!.won, good || it.closer < ACT1_DANGER[id].steps, `${label} ${way} ${good}`);
@@ -62,6 +69,8 @@ for (const [name, lay] of plans) test(`${name}: every way through each: on free 
         seen.forEach((s, i) => {
           for (const who of ['sebi', 'you'] as const) {
             assert.equal(blocked(s[who], closed), false, `${label} ${s.part} ${who} ${s[who].x} ${s[who].z}`);
+            // He is on his way, or he has them: never a second on one spot before he has turned away.
+            if (who === 'sebi' && i >= HZ && ['comes', 'pick', 'cover', 'aims'].includes(s.part) && seen[i - HZ].part === s.part && s.sebi.x === seen[i - HZ].sebi.x && s.sebi.z === seen[i - HZ].sebi.z) assert.equal(id, 'bath', `${label} ${s.part}: he waits`);
             if (i) assert.ok(Math.hypot(s[who].x - seen[i - 1][who].x, s[who].z - seen[i - 1][who].z) <= PACE.run / HZ + 1e-6, `${label} ${s.part} ${who} jumps`);
           }
           if (roomAt(s.sebi) === roomAt(s.you)) assert.ok(Math.hypot(s.sebi.x - s.you.x, s.sebi.z - s.you.z) >= .45, `${label} ${s.part}: into each other, ${Math.hypot(s.sebi.x - s.you.x, s.sebi.z - s.you.z)}`);
@@ -220,7 +229,7 @@ test('not while he hunts, nor from 10 °C on; the first knock keeps its minute f
 });
 
 test('a shut bathroom opens for him; nobody slides off after the scene; not while he is chained in, nor right after his talk', () => {
-  for (const room of ['bath', 'bath2'] as const) {
+  for (const room of ['bath', 'andrei'] as const) {
     const g = game(['alex', 'rada']);
     g.inside.closed.push(room);
     g.put('alex', radiatorStand(room));
@@ -279,4 +288,21 @@ test('a shut bathroom opens for him; nobody slides off after the scene; not whil
   (t.inside.sebi as unknown as { released: unknown[] }).released.push({ character: 'alex', outcome: 'sitcom', asked: false, perfect: true });
   t.tick(5);
   assert.equal(t.view(), undefined, 'he has only just let go of them');
+});
+
+test('what they chose stays with the picture: the blanket lies over it to the end, also after their phone was gone', () => {
+  const g = game(['alex']);
+  g.put('alex', radiatorStand('living'));
+  g.inside.open.push('living');
+  g.tick();
+  assert.equal(g.view()!.stand!.chose, undefined);
+  const parts = new Map<string, string | undefined>();
+  for (let n = 0; g.view() && n < 40 * HZ; n++) {
+    const it = g.view()!, now = g.room.snapshot().tick;
+    parts.set(it.part, it.stand!.chose);
+    if (it.part === 'pick' && now === it.at + 20) g.room.chaseAct('p0', { part: it.part, at: now, pick: 0 });
+    for (const m of it.marks ?? []) if (m.hit === undefined && m.at === now) g.room.chaseAct('p0', { part: it.part, at: now });
+    g.tick();
+  }
+  assert.equal(parts.get('sniffs'), 'cover');
 });

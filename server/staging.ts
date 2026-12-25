@@ -1,23 +1,30 @@
 // M-130: who stands and walks where during a chase, for any act: named marks on the floor of the room, and what each of the two does from
-// which tick of a part. The server moves them; every screen draws the walk and the run it always draws. No film camera style in here.
-import type { ChaseView, Stand } from '../shared/chases.ts';
+// which tick of a part, and which shots it is filmed in (server/takes.ts finds them). The server moves them; every screen draws the walk and
+// the run it always draws.
+import type { ChaseView, Eye, Frame } from '../shared/chases.ts';
 import { HZ } from '../shared/constants.ts';
-import { furniture, inRed, onStairs, roomAt, walls, type Point, type RoomId } from '../shared/level/apartment.ts';
-import { blocked, crosses, distanceTo } from '../shared/level/motion.ts';
+import type { Point, RoomId } from '../shared/level/apartment.ts';
+import { blocked } from '../shared/level/motion.ts';
 import type { Intent } from '../shared/protocol.ts';
-import { openLeaves } from '../shared/level/swing.ts';
 import { route } from './navigation.ts';
 
 export type Actor = 'sebi' | 'you';
 /** `to`: a mark, or the other one (then `short` metres are kept, less for every step he is closer). `look`: a mark or the other one,
- *  once there; else the way they came. Who has no cue in a part goes on with the last one. */
-export interface Cue { who: Actor; at: number; to?: string; pace?: number; short?: number; look?: string }
+ *  once there; else the way they came. `over`: so many ticks for all of it, instead of a pace: who comes closer is never there too early
+ *  and waits. Who has no cue in a part goes on with the last one. */
+export interface Cue { who: Actor; at: number; to?: string; pace?: number; over?: number; short?: number; look?: string }
+/** One shot, from `at` ticks into its part on; the next one is a cut, unless it has the same `key`. */
+export interface Take { at: number; key: string; from: Frame; to?: Frame; ticks?: number; room?: RoomId }
 export interface Stage {
   room: RoomId;
   marks: Readonly<Record<string, Point>>;
+  /** What they only look at. */
+  sights?: Readonly<Record<string, Point>>;
   /** Where they are when the picture comes. */
   start: Record<Actor, string>;
   parts: Readonly<Record<string, readonly Cue[]>>;
+  /** A part without any goes on in the last one. The first part has one at 0. */
+  takes: Readonly<Record<string, readonly Take[]>>;
 }
 export const PACE = { walk: 1.3, run: 2.6 } as const;
 /** Every step closer takes so much off `short`; never nearer than `least`. */
@@ -31,7 +38,7 @@ const facing = (from: Point, to: Point) => Math.atan2(-(to.x - from.x), -(to.z -
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 /** Nothing in the way of a straight walk. */
 export function clear(a: Point, b: Point, closed: string[]) {
-  const n = Math.ceil(far(a, b) / .05);
+  const n = Math.ceil(far(a, b) / .01);
   for (let i = 1; i < n; i++) if (blocked({ x: a.x + (b.x - a.x) * i / n, z: a.z + (b.z - a.z) * i / n }, closed)) return false;
   return true;
 }
@@ -47,7 +54,7 @@ export function way(from: Point, to: Point, closed: string[]): Point[] {
   return out;
 }
 
-interface Walk { cue: Cue; path: Point[]; closer: number }
+interface Walk { cue: Cue; path: Point[]; closer: number; /** Ticks since its cue. */ t: number }
 
 export class Staging {
   readonly stage: Stage;
@@ -56,6 +63,10 @@ export class Staging {
   private walks: Partial<Record<Actor, Walk>> = {};
   private part = '';
   private begun = 0;
+  /** The shot of this tick. */
+  eye?: Eye;
+  /** The part that came of their choice. */
+  chose?: string;
   constructor(stage: Stage, closed: string[]) {
     this.stage = stage;
     this.closed = closed;
@@ -67,9 +78,11 @@ export class Staging {
   tick(it: Pick<ChaseView, 'part' | 'at' | 'closer' | 'waits'>, now: number) {
     // Their phone is gone: they stand.
     if (it.waits) return;
-    if (it.part !== this.part) { this.part = it.part; this.begun = 0; }
+    if (it.part !== this.part) { if (this.part === 'pick') this.chose = it.part; this.part = it.part; this.begun = 0; }
     const cues = this.stage.parts[it.part] ?? [], t = now - it.at;
-    for (; this.begun < cues.length && cues[this.begun].at <= t; this.begun++) this.walks[cues[this.begun].who] = { cue: cues[this.begun], path: [], closer: -1 };
+    for (; this.begun < cues.length && cues[this.begun].at <= t; this.begun++) this.walks[cues[this.begun].who] = { cue: cues[this.begun], path: [], closer: -1, t: 0 };
+    const take = this.stage.takes[it.part]?.findLast((one) => one.at <= t);
+    if (take && take.key !== this.eye?.key) this.eye = { since: it.at + take.at, key: take.key, from: take.from, ...(take.to ? { to: take.to, ticks: take.ticks } : {}), ...(take.room ? { room: take.room } : {}) };
     for (const who of ['you', 'sebi'] as const) this.step(who, it.closer);
   }
 
@@ -81,7 +94,8 @@ export class Staging {
       walk.closer = closer;
       walk.path = cue.to === OTHER[who] ? this.upTo(me, other, Math.max(LEAST, (cue.short ?? 1.5) - CLOSER * closer)) : way(me, this.stage.marks[cue.to], this.closed);
     }
-    let left = (cue.pace ?? PACE.walk) / HZ, aim: number | undefined;
+    const rest = [me, ...walk.path].reduce((sum, p, i, all) => i ? sum + far(all[i - 1], p) : 0, 0);
+    let left = cue.over ? Math.min(rest / Math.max(1, cue.over - walk.t++), PACE.run / HZ) : (cue.pace ?? PACE.walk) / HZ, aim: number | undefined;
     while (left > 1e-6 && walk.path.length) {
       const [next] = walk.path, d = far(me, next);
       if (d > .01) aim = facing(me, next);
@@ -91,7 +105,7 @@ export class Staging {
       left = 0;
     }
     if (aim === undefined && cue.look) {
-      const at = cue.look === OTHER[who] ? other : this.stage.marks[cue.look];
+      const at = cue.look === OTHER[who] ? other : this.stage.marks[cue.look] ?? this.stage.sights![cue.look];
       if (far(me, at) > .05) aim = facing(me, at);
     }
     if (aim !== undefined) { const off = wrap(aim - me.yaw); me.yaw = wrap(me.yaw + Math.max(-TURN, Math.min(TURN, off))); }
@@ -112,27 +126,4 @@ export class Staging {
     }
     return out;
   }
-}
-
-/** They have a curtain round them. */
-const CURTAINS = ['bathtub', 'bath2Shower'];
-/** What stands in the way of a camera at 1.6 m: walls, tall furniture, the leaf of an open door. */
-const tall = (closed: string[]) => [...walls, ...furniture.filter((f) => f.height > 1.2 || CURTAINS.includes(f.id)).map((f) => f.box), ...[...openLeaves].filter(([id]) => !closed.includes(id)).map(([, box]) => box)];
-/** A plain camera for a stage, until the way these are filmed is decided (Xer): in its room, over low furniture too, on nobody's back, with
- *  as many of the marks as it can see, and the two of them not one behind the other. */
-export function lookout({ room, marks, start, parts }: Stage, closed: string[]): Stand {
-  // Only where somebody goes, not what they look at.
-  const used = new Set([start.sebi, start.you, ...Object.values(parts).flat().map((cue) => cue.to)]);
-  const at = Object.entries(marks).filter(([name, p]) => used.has(name) && roomAt(p) === room).map(([, p]) => p), theirs = marks[start.you], his = marks[start.sebi], walled = tall(closed);
-  const mid = { x: at.reduce((n, p) => n + p.x, 0) / at.length, z: at.reduce((n, p) => n + p.z, 0) / at.length };
-  let from = theirs, least = Infinity;
-  for (let x = -5; x <= 5; x += .2) for (let z = -5; z <= 5; z += .2) {
-    const eye = { x: mid.x + x, z: mid.z + z };
-    if (inRed(eye) || onStairs(eye) || roomAt(eye) !== room || walled.some((box) => distanceTo(eye, box) < .22) || walled.some((box) => crosses(eye, theirs, box))) continue;
-    const ahead = facing(eye, mid), wide = Math.max(...at.map((p) => Math.abs(wrap(facing(eye, p) - ahead)))), near = Math.min(...at.map((p) => far(eye, p)));
-    const hidden = at.filter((p) => walled.some((box) => crosses(eye, p, box))).length, apart = roomAt(his) === room ? Math.abs(wrap(facing(eye, his) - facing(eye, theirs))) : 1;
-    const bad = hidden * 1.5 + Math.max(0, wide - .75) * 4 + Math.max(0, 1.4 - near) * 3 + Math.max(0, near - 2.6) * .3 + Math.max(0, .35 - apart) * 5;
-    if (bad < least) { least = bad; from = eye; }
-  }
-  return { ...mid, yaw: facing(from, mid), room, side: 1, far: far(from, mid), from: { x: from.x, z: from.z } };
 }

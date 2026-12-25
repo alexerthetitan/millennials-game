@@ -1,4 +1,4 @@
-# Run (2026-12-25): M-130 the chases of act 1 · step 1 (script, rules, starts, tests) built, not in main
+# Run (2026-12-26): M-130 the chases of act 1 · steps 1 (script, rules, starts) and 2 (cameras, words, props) built, not in main
 Branch card/m-130 (logs/.wt/m-130), stands on card/m-128 62db1c5. Not pushed. Choices: docs/DECISIONS.md, M-130. How to add a chase with a place of its own: docs/cards/M-128-chases.md, "With a place of its own".
 - Tests: tests/m130-act1.test.ts. Bots: `scripts/sim-run.ts`, line "act 1 chases". Real pages: logs/m130/look.sh, which waits in the numbered queue (logs/slot.py).
 - NEXT: filmed movement (CMU archive or mov2rig), the slipper, blanket and smoke, the camera, once the coordinator says how the chases are filmed; then the checker (card/m-135) before Xer sees anything. Then delete logs/m130/out.
@@ -594,6 +594,10 @@ settings switch with uniforms only (no shader compile at the flip).
   Tester bug fixed after: each feed's first focus built its SSR + GTAO pipelines (10 since load); now the first 2
   loop frames draw every heavy graph, and a re-run (logs/m025/step6/fix/) built 0 pipelines since load (focus walk,
   flip, act 3), 0 warnings (the empty red-room cracks draw at load is gone), flip frame TV 25 ms, phone 10 ms.
+
+## M-130 (card/m-130), 2026-12-26
+- DONE: script, starts, rules (58ffac9); cameras, words, rhythm, props of the three chases; takes chosen (docs/DECISIONS.md).
+- WAITS for Xer's word on number 6 (M-128): the filmed movements on the bodies, every miss (`caught`), the M-135 check.
 
 ## Next
 - Report written (vault `Codex/Reports/M-025 - report.md`); after shots in `logs/look-M-025/after-*`, pairs in

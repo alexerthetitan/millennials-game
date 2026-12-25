@@ -8,7 +8,7 @@ import { ANVIL, FINALE, GRIP } from '../shared/finale.ts';
 import { Moment } from './moment.ts';
 import { Moments } from './moments.ts';
 import { Act1, linesAt, wet } from './act1.ts';
-import { lookout, Staging, type Stage } from './staging.ts';
+import { Staging, type Stage } from './staging.ts';
 import { Chase } from './chase.ts';
 import { struggleAt, struggling, within } from '../shared/level/struggle.ts';
 import type { ChaseAct, ChaseId, Stand } from '../shared/chases.ts';
@@ -1699,7 +1699,8 @@ export class Room {
   }
   /** M-130: a chase with a place of its own: both are put on their marks, behind the cut to its picture. */
   private staged(id: ChaseId, player: Session, stage: Stage) {
-    if (!this.chase(id, player, lookout(stage, this.closed))) return false;
+    const { x, z } = stage.marks[stage.start.you];
+    if (!this.chase(id, player, { x, z, yaw: 0, room: stage.room, side: 1, far: 0 })) return false;
     this.staging = new Staging(stage, this.closed);
     this.direct(this.moment as Chase, player);
     return true;
@@ -1709,7 +1710,8 @@ export class Room {
     if (!this.staging) return;
     const now = this.round.elapsed, view = it.view();
     this.staging.tick(view, now);
-    const { sebi, you } = this.staging.poses;
+    const { poses: { sebi, you }, eye, chose } = this.staging;
+    if (it.stand && (it.stand.eye !== eye || it.stand.chose !== chose)) it.stand = { ...it.stand, eye, ...(chose ? { chose } : {}) };
     player.pose = { ...you };
     this.sebi?.play(now, sebi, linesAt(view, now, !wet(roomAt(you), [...this.water.keys()])));
   }
