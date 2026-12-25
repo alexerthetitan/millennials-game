@@ -273,19 +273,21 @@ export function throughWall(pos: Point, r: Rect) {
 }
 
 /** Does the segment a→b pass through the inside of r? (slab test, edges touching do not count) */
-export function crosses(a: Point, b: Point, r: Rect) {
+export function crosses(a: Point, b: Point, r: Rect) { return entry(a, b, r) < 1; }
+/** Where on the way from a (0) to b (1) that begins; 1 when it does not. */
+export function entry(a: Point, b: Point, r: Rect) {
   let t0 = 0, t1 = 1;
   for (const [p, d, lo, hi] of [[a.x, b.x - a.x, r.x, r.x + r.w], [a.z, b.z - a.z, r.z, r.z + r.d]]) {
     if (Math.abs(d) < 1e-12) {
-      if (p <= lo || p >= hi) return false;
+      if (p <= lo || p >= hi) return 1;
       continue;
     }
     let u = (lo - p) / d, v = (hi - p) / d;
     if (u > v) [u, v] = [v, u];
     t0 = Math.max(t0, u); t1 = Math.min(t1, v);
-    if (t0 >= t1) return false;
+    if (t0 >= t1) return 1;
   }
-  return t1 - t0 > 1e-6;
+  return t1 - t0 > 1e-6 ? t0 : 1;
 }
 
 /** A tiny rect at point p nudged 5 cm toward `from` (out of the wall it is mounted on). */
