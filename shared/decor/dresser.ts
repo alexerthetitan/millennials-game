@@ -152,6 +152,15 @@ export function createDresser(model: ApartmentModel, texture: (id: PictureId) =>
         if (spot) pile(theme, room, 'gore', { map: texture('gore'), wet: goreWet, gain, glow, roughness: 1 }, 0,
           inLight(goreShape(id).scale(size, size, size).rotateY(turn).translate(at[0], at[1] + .006, at[2]), spot.uv1));
       },
+      /** A model that may still be on its way, in a mesh of its own: `made` calls `lit` after every change of its shape. */
+      stand(room: RoomId, at: V, made: (lit: (g: THREE.BufferGeometry) => void) => THREE.BufferGeometry, { turn = 0, from = { at }, gain = 1.25 }: { turn?: number; from?: Lamp; gain?: number } = {}) {
+        const spot = light(room, from);
+        if (!spot) return;
+        const mesh = new THREE.Mesh(keep(made((g) => inLight(g, spot.uv1))), model.coat(room, { vertexColors: true, gain, roughness: .85 }));
+        mesh.position.set(...at as [number, number, number]);
+        mesh.rotation.y = turn;
+        holder(theme, room).add(mesh);
+      },
       /** Small solid things, together one mesh a room: `turn` about the upright, in the light of `from`. */
       put(room: RoomId, at: V, parts: readonly Part[], { turn = 0, from = { at }, gain = 1.25 }: { turn?: number; from?: Lamp; gain?: number } = {}) {
         const spot = light(room, from);

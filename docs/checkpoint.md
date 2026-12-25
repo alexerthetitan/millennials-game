@@ -1,3 +1,7 @@
+# Run (2026-12-25): M-105 real animals, burning anomalies, floor 23 · DONE, joined into main. Added: floor 3's digits are carved and burnt in (shared/carved.ts), one bathroom place moved off the towel rail.
+Branch card/m-105 (logs/.wt/m-105), main 1b66f21 joined. Not pushed. Card: vault Handoff/Task 105. What is where: docs/cards/M-105.md. Choices: docs/DECISIONS.md, M-105.
+- Done: code, tests, digit places and walks (unchanged). Pictures and frame times: `logs/m105/run.sh NAME look SECONDS` in the worktree (`ONLY=` views, `WHAT=perf`).
+
 # Run (2026-12-25): M-118 the story pieces · DONE, joined into main
 Branch card/m-118 (logs/.wt/m-118), main 922a0ae (M-109) joined. Not pushed. What is where: docs/cards/M-118.md. Choices: docs/DECISIONS.md, M-118. Vault: Handoff/Task 118.
 - Seen on real pages (laptop and TV): `logs/m118/run.sh look2.ts`, pictures in logs/m118/shots. Not done: a phone page, the knock by ear.

@@ -13,9 +13,9 @@ export const NORMALS: readonly V[] = [[0, 1, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1
 export interface Herd { room: RoomId; kind: 'rat' | 'roach'; steps: number; paths: string }
 
 /** Metres a second, seconds of rest and metres of one dash; each animal has its own share of them. */
-const GAIT = { rat: { speed: .55, rest: 1.6, dash: .45, strides: 9 }, roach: { speed: .22, rest: 1.2, dash: .22, strides: 14 } };
+const GAIT = { rat: { speed: .55, rest: 1.6, dash: .45 }, roach: { speed: .22, rest: 1.2, dash: .22 } };
 
-export interface Walk { normal: THREE.Vector3; points: Float32Array; steps: number; speed: number; rest: number; dash: number; strides: number; phase: number }
+export interface Walk { normal: THREE.Vector3; points: Float32Array; steps: number; speed: number; rest: number; dash: number; phase: number }
 export function readWalks({ kind, steps, paths }: Herd): Walk[] {
   const bytes = Uint8Array.from(atob(paths), (c) => c.charCodeAt(0)), data = new Uint16Array(bytes.buffer), size = 1 + (steps + 1) * 5, gait = GAIT[kind];
   return Array.from({ length: data.length / size }, (_, i) => {
@@ -23,14 +23,14 @@ export function readWalks({ kind, steps, paths }: Herd): Walk[] {
     for (let k = 0; k < points.length; k++) points[k] = data[i * size + 1 + k] / (k % 5 < 3 ? 1000 : 65535);
     // A whole number of dashes to the end: it turns round after a rest, not in the middle of a run.
     const long = steps * STEP, dash = long / Math.max(1, Math.round(long / (gait.dash * (.7 + .8 * own(1)))));
-    return { normal: new THREE.Vector3(...NORMALS[data[i * size]]), points, steps, dash, strides: gait.strides, speed: gait.speed * (.8 + .5 * own(2)), rest: gait.rest * (.4 + 1.3 * own(3)), phase: own(4) * 60 };
+    return { normal: new THREE.Vector3(...NORMALS[data[i * size]]), points, steps, dash, speed: gait.speed * (.8 + .5 * own(2)), rest: gait.rest * (.4 + 1.3 * own(3)), phase: own(4) * 60 };
   });
 }
 
-export interface Step { at: THREE.Vector3; ahead: THREE.Vector3; uv: [number, number]; pose: 0 | 1 }
-export const newStep = (): Step => ({ at: new THREE.Vector3(), ahead: new THREE.Vector3(), uv: [0, 0], pose: 0 });
+export interface Step { at: THREE.Vector3; ahead: THREE.Vector3; uv: [number, number]; /** For the legs: does it run, the metres of ground so far, seconds. */ moving: boolean; gone: number; time: number }
+export const newStep = (): Step => ({ at: new THREE.Vector3(), ahead: new THREE.Vector3(), uv: [0, 0], moving: false, gone: 0, time: 0 });
 /** Where it is `t` seconds in, into `out`. */
-export function walk({ normal, points, steps, dash, speed, rest, strides, phase }: Walk, t: number, out: Step) {
+export function walk({ normal, points, steps, dash, speed, rest, phase }: Walk, t: number, out: Step) {
   const run = dash / speed, cycle = run + rest, time = t + phase, turn = Math.floor(time / cycle), into = Math.min(1, (time - turn * cycle) / run);
   const dashes = Math.round(steps * STEP / dash), leg = turn % (2 * dashes), back = leg >= dashes;
   const gone = (leg + into) * dash / STEP, along = Math.min(steps - 1e-4, Math.max(0, back ? 2 * steps - gone : gone));
@@ -45,6 +45,8 @@ export function walk({ normal, points, steps, dash, speed, rest, strides, phase 
   // At the ends of its path it turns on the spot as it sets off.
   if (leg % dashes === 0 && into < .3) out.ahead.applyAxisAngle(normal, Math.PI * (1 - into / .3));
   out.ahead.normalize();
-  out.pose = into < 1 && Math.floor(time * strides) % 2 ? 1 : 0;
+  out.moving = into < 1;
+  out.gone = (leg + into) * dash;
+  out.time = time;
   return out;
 }
