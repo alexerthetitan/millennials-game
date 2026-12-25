@@ -12,9 +12,9 @@ Branch card/m-128 (logs/.wt/m-128), card/m-123 (de8fc99) joined: goes into main 
 - NEXT: a new trial clip of number 6 (Xer: the movement needs work, no high-pitched sound; logs/m128/shot, play.ts). Number 6 goes into the game only after Xer's yes to the clip.
 
 # Run (2026-12-25): M-115a the ending, first half: hammer, chase, throw · DONE, waits for its turn to join main
-Branch card/m-115a (logs/.wt/m-115a), main c434868 (M-119) joined. Not pushed, not in main yet: waits for Xer on the new clip (animations redone), then the coordinator gives the turn. Choices: docs/DECISIONS.md, M-115a.
+Branch card/m-115a (logs/.wt/m-115a), main 0a52f66 (M-136) joined. Not pushed, not in main yet: round 2 of the animation checker (logs/m115/pose/FOR-CHECKER.md), then Xer on the new clip, then the coordinator gives the turn. Choices: docs/DECISIONS.md, M-115a.
 - DONE: rules (shared/finale.ts, server/finale.ts, `ending()` in server/room.ts and server/sebi.ts, shared/level/throw.ts), phone, TV, sounds, texts, bots (`finale()` in scripts/sim-run.ts). Tests: tests/m115-finale.test.ts. Bots, the ending only: `node logs/m115/end.mjs ROUNDS PLAYERS`.
-- The hammer is a full-screen moment with taps (shared/moment.ts, server/moment.ts, shared/momentbar.ts): docs/cards/M-115-moment.md. Real pages and clips of it: `logs/m115/look3.sh`.
+- The hammer is a full-screen moment with taps (shared/moment.ts, server/moment.ts, shared/momentbar.ts): docs/cards/M-115-moment.md. Real pages and clips of it: `logs/m115/look3.sh`. The filmed pull: tools/moves/tug.mjs (again after pack.mjs).
 - Reviewed, findings fixed. Pictures: `logs/m115/look.sh` (its copy of the game: logs/m115/shot; `fit.sh` fits the blow). Report: vault Codex/Reports/M-115a - report.md.
 - NEXT, M-115b: the door goes into `home()` in server/room.ts, as a second moment.
 

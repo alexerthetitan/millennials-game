@@ -19,6 +19,7 @@ import { isMouth, outfit } from './parts.ts';
 import type { Feeling } from './moods.ts';
 import { working } from './catching.ts';
 import type { SlapPose } from './slapping.ts';
+import { readClips } from './slaps.ts';
 import { ACTS } from './acts.ts';
 import { CARRY_MAX, chooseGait, createHabit, createMoves, isStep, pace, SCALE, type Doing, type Gait, type StepGait, type Strides } from './moves.ts';
 
@@ -86,6 +87,8 @@ const RAD = 180 / Math.PI;
 const SHARES = [.25, .45, .65, 1];
 /** M-066: metres between the hands' fingers with the thermostat between them (it is .17 wide). */
 const HELD = .19;
+/** Seconds of the carrying walk: both feet down. */
+const LADEN = 1.86;
 /** The measured steps, once per player and page: the same clips every round, and 480 poses to go through. */
 const strideTables = new Map<Character, Record<StepGait, Strides>>();
 /** The bones the poses turn. */
@@ -171,6 +174,7 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
     // Held at its end until it has faded out.
     if (leaving(name) === .15 || name === 'SitDown' || name === 'SitUp') { action.setLoop(THREE.LoopOnce, 1); action.clampWhenFinished = true; }
   }
+  const walk = clips.find(({ name }) => name === 'WalkCarry'), laden = walk && [...readClips([walk]).get('WalkCarry')!].filter(({ bone, what }) => what === 'quaternion' && /(Shoulder|UpperArm|LowerArm|Hand)$/.test(bone) && bones[bone]);
   const idle = actions.get('Idle01');
   if (idle) actions.set('Quiet', mixer.clipAction(quiet(idle.getClip(), bones)).setEffectiveWeight(0).setEffectiveTimeScale(QUIET.pace));
   const ground = strideTables.get(character) ?? { Walk: [[1, 2.3]], Run: [[1, 4.7]], WalkCarry: [[1, .65]], Sprint: [[1, 6]] };
@@ -201,9 +205,9 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
   const rest = new Map(POSED.filter((name) => bones[name]).map((name) => [bones[name], bones[name].quaternion.clone()] as const));
   // M-058: the slap over it. `under`: the bones it has turned, as the clips left them; `legs`, `arms`: its share of those.
   const under = new Map<THREE.Object3D, { q: THREE.Quaternion; p: THREE.Vector3 }>();
-  let slapped = false, legs = 1, arms = 1;
+  let torn = false, pulled = false, slapped = false, legs = 1, arms = 1;
   const goal = new THREE.Quaternion(), shift = new THREE.Vector3();
-  function overlay({ clip, t, weight, reach = 1 }: SlapPose) {
+  function overlay({ clip, t, weight, reach = 1, rise = 0 }: SlapPose) {
     for (const { bone: name, what, at } of clip) {
       const bone = bones[name];
       if (!bone) continue;
@@ -211,7 +215,7 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
       if (share < .001) continue;
       if (!under.has(bone)) under.set(bone, { q: bone.quaternion.clone(), p: bone.position.clone() });
       const v = at(t);
-      if (what === 'position') bone.position.lerp(shift.set(v[0] * reach, v[1], v[2] * reach), share);
+      if (what === 'position') { bone.position.lerp(shift.set(v[0] * reach, v[1], v[2] * reach), share); bone.position.y += rise; }
       else bone.quaternion.slerp(goal.set(v[0], v[1], v[2], v[3]), share);
     }
   }
@@ -251,7 +255,8 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
       else if (sits === 'SitDown' && sitFor > lengths.SitDown - SIT_FADE) sits = 'SitIdle';
       // Up, or something else takes over: a step, somebody's hand.
       if (sits === 'SitUp' && (sitFor > lengths.SitUp - FADE || gait !== 'Idle' || act || look.slap || doing.ear || doing.carry)) sits = undefined;
-      const still = gait === 'Idle' && !act && !sits, hat = !!habit?.(now / 1000, still && doing.mood === 'calm');
+      // (No fidgeting with something in the arms, nor in somebody's hands.)
+      const still = gait === 'Idle' && !act && !sits && !look.slap && !doing.carry, hat = !!habit?.(now / 1000, still && doing.mood === 'calm');
       const move = moves.update(now / 1000, doing.mood, still && !hat);
       const want = sits ?? (act ? act.clip : gait !== 'Idle' ? gait : hat ? 'IdleHat' : doing.scared && actions.has('Scared') ? 'Scared' : move?.clip ?? (actions.has(doing.base) ? doing.base : 'Idle01'));
       if (want !== playing) {
@@ -306,8 +311,12 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
       // The legs keep walking, the arms keep what they carry. From the first frame of a slap on, eased only within it.
       const { slap } = look, quick = slap && slapped ? 8 : 1e6;
       slapped = !!slap;
+      const busy = working(slap);
+      pulled = !!busy?.work?.hands.Right?.held;
+      if (pulled) torn = true; else if (!doing.carry) torn = false;
       legs = slap?.whole ? 1 : ease(legs, gait === 'Idle', quick);
-      arms = ease(arms, !doing.carry, quick);
+      // (M-115a: with the hands put somewhere the pose keeps its arms until it is gone.)
+      arms = ease(arms, !doing.carry || !!busy, quick);
       for (let it = slap; it; it = it.over) overlay(it);
       // M-061: what he makes them drop leaves the arms as fast as his clip comes in.
       carry = ease(carry, doing.carry, slap?.whole ? 20 : 6);
@@ -318,16 +327,22 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
       // Sebi's carry, a little lower and wider (their arms hang closer in): upper arms forward, forearms level, the
       // hands a thermostat apart.
       // M-067: the walk that carries has its own arms.
-      const arm = carry * (1 - (weights.get('WalkCarry') ?? 0));
-      if (arm > .01) for (const [side, inward] of [['Left', -1], ['Right', 1]] as const) {
+      // M-115a: and as far as another pose has them, they are not the carry's to bend.
+      const free = busy ? 1 - busy.weight : 1, arm = carry * (1 - (weights.get('WalkCarry') ?? 0)) * free;
+      // Standing, the arms are that walk's too, with both feet down: the idle's own arms may be at a face or a hip.
+      if (arm > .01 && laden) for (const { bone: name, at } of laden) {
+        const bone = bones[name], v = at(LADEN + Math.sin(now / 1000 * 1.7) * .02);
+        if (!under.has(bone)) under.set(bone, { q: bone.quaternion.clone(), p: bone.position.clone() });
+        bone.quaternion.slerp(goal.set(v[0], v[1], v[2], v[3]), arm);
+      } else if (arm > .01) for (const [side, inward] of [['Left', -1], ['Right', 1]] as const) {
         turnBone(model, bones[side + 'UpperArm'], -24 * arm, 0, 5 * inward * arm);
         turnBone(model, bones[side + 'LowerArm'], -56 * arm, 8 * inward * arm, 0);
       }
       // M-066: the forearms close until both hands are at the thermostat's sides, whatever the clip does.
-      const wide = carry > .3 && doing.carry && doing.holds.Left === 'Grip';
+      const wide = carry > .3 && free > .6 && doing.carry && doing.holds.Left === 'Grip';
       if (!wide) squeeze = Math.max(0, squeeze - dt * 120);
       if (squeeze || wide) {
-        for (const [side, inward] of [['Left', -1], ['Right', 1]] as const) turnBone(model, bones[side + 'LowerArm'], 0, squeeze * inward, 0);
+        for (const [side, inward] of [['Left', -1], ['Right', 1]] as const) turnBone(model, bones[side + 'LowerArm'], 0, squeeze * inward * free, 0);
         const left = bones.LeftMiddleIntermediate, right = bones.RightMiddleIntermediate;
         if (wide && left && right) squeeze = THREE.MathUtils.clamp(squeeze + (left.getWorldPosition(a).distanceTo(right.getWorldPosition(b)) - HELD) * Math.min(1, dt * 6) * 100, 0, 50);
       }
@@ -354,7 +369,6 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
         root.getWorldQuaternion(facing).invert();
         model.position.add(shift.set(slap.x, 0, slap.z).applyQuaternion(facing));
       }
-      const busy = working(slap);
       if (busy) {
         for (const name of WORKED) { const bone = bones[name]; if (bone && !rest.has(bone) && !under.has(bone)) under.set(bone, { q: bone.quaternion.clone(), p: bone.position.clone() }); }
         work(busy.work!, busy.weight);
@@ -372,7 +386,14 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
     speak(shape: Viseme | null) { mouth = shape; },
     /** Where the hands meet, world space (a carried thermostat sits there). */
     holdPoint(out: THREE.Vector3) {
-      return carry < .3 ? undefined : betweenHands(bones, out);
+      // M-115a: torn out of his hand it is in the right one first, and comes between both as that arm comes in.
+      const right = torn ? bones.RightMiddleIntermediate ?? bones.RightHand : undefined;
+      if (carry < .3 && !right) return undefined;
+      const point = betweenHands(bones, out);
+      if (!point || !right) return point;
+      const apart = right.getWorldPosition(b).distanceTo(point) * 2, one = THREE.MathUtils.smoothstep(apart, HELD, HELD + .3);
+      if (one < .02 && !pulled) torn = false;
+      return point.lerp(b, one);
     },
     /** Their colours times `level` (a dark room, a lamp close by), `glow` of them as self-light (the camera wall), and
      *  `grey`: a dropped phone. */

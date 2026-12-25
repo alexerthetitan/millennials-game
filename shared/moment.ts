@@ -3,7 +3,7 @@
 // server/moment.ts, the bar and the full-screen page part in shared/momentbar.ts.
 import type { PerspectiveCamera } from 'three';
 import { HZ, REDROOM, type Character } from './constants.ts';
-import { ANVIL } from './finale.ts';
+import { ANVIL, TUG } from './finale.ts';
 import { RED, type RoomId } from './level/apartment.ts';
 import { FILM, type BedView } from './possessed.ts';
 import { struggleEye } from './level/struggle.ts';
@@ -45,11 +45,10 @@ export interface MomentView {
 /** A film camera: its room's feed shows it. `key`: another one is a cut. */
 export interface Shot { feed: RoomId; key: string; x: number; y: number; z: number; tx: number; ty: number; tz: number; fov: number }
 
-/** Low over the table, from the bench (the wall is right behind the camera): the thermostat, his face and the hammer over it. It creeps
- *  in while they pull (`near`, 0 to 1). */
-function hammer(key: string, near: number, shake: number): Shot {
-  return { feed: 'kitchen', key, x: ANVIL.x + .5 - .1 * near, y: 1.12 + shake, z: ANVIL.z - .85 + .14 * near, tx: ANVIL.x - .14, ty: 1.13 + shake * .6, tz: ANVIL.z + .55, fov: 62 };
-}
+/** His blows: low over the table, from the bench: the thermostat, his face and the hammer over it. */
+const blows = (): Shot => ({ feed: 'kitchen', key: 'hammer', x: ANVIL.x + .5, y: 1.12, z: ANVIL.z - .85, tx: ANVIL.x - .14, ty: 1.13, tz: ANVIL.z + .55, fov: 62 });
+/** The pull: from the wall beside the bench, both of them from head to knee with the thermostat in the middle. It creeps in (`near`, 0 to 1). */
+const hold = (near: number, shake: number): Shot => ({ feed: 'kitchen', key: 'hammer:hold', x: TUG.x - .3, y: 1.4 + shake, z: TUG.z - 1.16 + .12 * near, tx: TUG.x - .25, ty: 1.14 + shake * .6, tz: TUG.z, fov: 66 - 3 * near });
 
 /** M-128: beside the two of them, at the height of the arm he has; it creeps in while they pull, and stays on them when he drags them off. */
 function struggle(it: ChaseView, tick: number, shake: number): Shot | undefined {
@@ -78,10 +77,10 @@ export function shotOf(state: Pick<Snapshot, 'moment' | 'finale' | 'red' | 'sebi
   const it = state.moment;
   // A short jolt after each thrust; none in a calm room.
   const jolt = (at?: number, size = .02) => { const t = at === undefined || state.calm ? 1 : (tick - at) / HZ; return t < 0 || t > .35 ? 0 : Math.sin(t * 60) * size * (1 - t / .35); };
-  if (it?.kind === 'hammer') return hammer('hammer:hold', Math.max(0, Math.min(1, (tick - it.since) / (4 * HZ))), jolt(it.thrust));
+  if (it?.kind === 'hammer') return hold(Math.max(0, Math.min(1, (tick - it.since) / (4 * HZ))), jolt(it.thrust));
   if (it?.kind === 'chase') return struggle(it, tick, jolt([...it.marks ?? []].reverse().find((mark) => mark.hit !== undefined)?.said));
   const f = state.finale;
-  if (wall && f?.blows && state.red?.thermostat === 'table' && state.sebi?.state === 'Smash') return hammer('hammer', 0, 0);
+  if (wall && f?.blows && state.red?.thermostat === 'table' && state.sebi?.state === 'Smash') return blows();
   if (wall && state.red?.bed && (state.red.bed.t >= SITS || state.red.bed.up)) return possessed(state.red.bed);
   if (wall && blackOut(state.red, tick)) return { ...possessed({ who: 'klax', t: FILM.up, up: true }), key: 'red:black' };
   return undefined;
