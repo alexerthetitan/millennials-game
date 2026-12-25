@@ -1,9 +1,10 @@
-import { VISIT, HAUNT, CHARACTERS, ACTS, CATCH_SLAP, CHASE_SPAN, CHECK, CYCLE, EJECT, HABIT, HEAR, HEAT, HUNT, HZ, ITEMS, LECTURE, LOCKUP, LURE, REDROOM, SEBI, SEBI_TV, SHUT, SLIP_FAR, STAIRS, STRIKE, STRIKE_OUT, SWEEP, TALK, VOTE, HORROR, HARD, levelOf, type Level, type Act, type Character } from '../shared/constants.ts';
+import { DREAD, VISIT, HAUNT, CHARACTERS, ACTS, CATCH_SLAP, CHASE_SPAN, CHECK, CYCLE, EJECT, HABIT, HEAR, HEAT, HUNT, HZ, ITEMS, LECTURE, LOCKUP, LURE, REDROOM, SEBI, SEBI_TV, SHUT, SLIP_FAR, STAIRS, STRIKE, STRIKE_OUT, SWEEP, TALK, VOTE, HORROR, HARD, levelOf, type Level, type Act, type Character } from '../shared/constants.ts';
 import { isPossessed, LINE_SECONDS, lineSeconds } from '../shared/voice-lines.ts';
 import { Lecture, TakeDeck } from './lecture.ts';
 import { Lockup } from './lockup.ts';
 import { FINALE, SMITH } from '../shared/finale.ts';
 import { clearLine } from '../shared/level/plush.ts';
+import { Dread } from './dread.ts';
 import { Visits, type Why } from './visits.ts';
 import { WAYS, type Way } from '../shared/haunt.ts';
 import { watched } from './horror.ts';
@@ -360,6 +361,7 @@ export class Sebi {
     if (this.state === 'GoToThermostat') return SEBI.response * Math.min(SEBI.speedFactor ** this.alerts, SEBI.responseCap);
     if (this.cycle === 'hunt' && this.state === 'Hunt') return CYCLE.huntWalk * (roomAt(this.pose) === 'hall' ? HUNT.hallBoost : 1);
     if (this.state === 'Flee') return LOCKUP.flee;
+    if (this.act === 2 && this.state === 'Distracted' && this.lure?.kind === 'radiator') return SEBI.walk * DREAD.hurry;
     if (this.act < 3 || this.state === 'Watch') return SEBI.walk;
     // Act 3: quicker than a sneaking player everywhere, and fast in the hall (rooms stay survivable).
     return HUNT.walk * (roomAt(this.pose) === 'hall' ? HUNT.hallBoost : 1);
@@ -388,14 +390,22 @@ export class Sebi {
     if (!this.freeTalk && kind !== 'urgent' && now < last + TALK.repeatTicks) return false;
     if (!this.freeTalk && kind === 'talk' && now < this.talkedAt + this.budget) return false;
     const horror = isPossessed(id, this.act === 3);
-    this.line = { id, n: ++this.lines, tick: now, ...(horror ? { horror } : {}), ...(soft ? { soft: true } : {}) };
+    // M-118: in act 2 he breaks some jokes off, where he can look at the door then (not to Proprietara, nor in a hunt).
+    const cut = this.dreading ? this.dread.breaks(id, this.act, now) : undefined;
+    this.line = { id, n: ++this.lines, tick: now, ...(cut === undefined ? {} : { cut }), ...(horror ? { horror } : {}), ...(soft ? { soft: true } : {}) };
     this.lineAt = now;
     // Quiet until the take that is heard has ended.
-    const seconds = lineSeconds(id, horror);
+    const seconds = cut ?? lineSeconds(id, horror);
     if (seconds) this.quietUntil = now + Math.ceil((seconds + .4) * HZ);
     this.spoke.set(id, now);
     if (kind === 'talk') this.talkedAt = now;
     return true;
+  }
+  private readonly dread = new Dread();
+  private looks = false;
+  /** M-118: he stands and looks towards the red door: in act 2, in the calm, with nothing else to do. */
+  private get dreading() {
+    return this.act === 2 && !this.freeTalk && this.cycle === 'calm' && this.state === 'Routine' && !this.guard && !this.sweep && !this.pen;
   }
   private get budget() { return this.act === 3 ? TALK.horrorGapTicks : TALK.gapTicks; }
   /** Say the next line of a pool, if he may talk now; drawn only then, so a held-back line does not use up its place
@@ -2094,6 +2104,7 @@ export class Sebi {
     if (++this.fixing < this.fixTicks(lure.kind, world.round.act)) return;
     world.fix(lure);
     if (radiator) this.closes++;
+    if (radiator && this.act === 2) this.dread.look(world.round.elapsed + 1, DREAD.lookTicks);
     // M-027: his clothes folded: he knows someone was in his drawer.
     if (lure.kind === 'clothes') { this.say('I3', world.round.elapsed, 0, 'news'); this.ownRoomNext = true; }
     this.lureAt[lure.kind] = world.round.elapsed + this.lureRest(lure.kind);
@@ -2430,7 +2441,10 @@ export class Sebi {
     if (this.slap) return;
     if (this.state === 'Lecture') this.lecturing(world);
     if (round.act === 3 && this.state === 'EjectPlayer' && this.holding && !this.blocked && ++this.led > LOCKUP.walkTicks) this.cutShort(world);
-    const still = this.heeding();
+    this.looks = this.dread.tick(this.pose, this.dreading, now, this.dreading && !this.reading);
+    // The bill's time runs on.
+    if (this.looks && this.arrived) this.remaining--;
+    const still = this.heeding() || this.looks;
     if (this.holding && this.pull > 0) this.pull = Math.max(0, this.pull - 2);
     else if (!still) {
       this.walk(closed, round.act === 3);
@@ -2507,7 +2521,7 @@ export class Sebi {
             if (stop.activity === 'bill') this.say('L06', now);
             if (stop.activity === 'clothes') this.say('L10', now, 60);
             // Act 2: he checks one hiding spot in the room he walks into, then comes back to this stop.
-            if (round.act === 2 && this.startCheck(roomAt(this.pose), world)) break;
+            if (round.act === 2 && !this.dread.due(now) && this.startCheck(roomAt(this.pose), world)) break;
           }
           this.pose.yaw = stop.yaw;
           if (--this.remaining <= 0) this.advance(world);
@@ -2604,7 +2618,7 @@ export class Sebi {
       ...(sweep && (here || way) ? { sweep: stairs && !sweep.going ? 'warn' as const : stairs || this.state === 'Leave' ? 'leave' as const : 'here' as const } : {}),
       ...(sweep && here && stairs && !haunt ? { steps: Math.round((sweep.going ? .7 * sweep.going / SWEEP.goneTicks : 1 - .7 * this.coming / SWEEP.warnTicks) * 100) / 100 } : {}), state: this.state, variant: this.variant, activity: this.destination.activity,
       ...(this.pen && this.locked.includes(this.pen) ? { shut: this.pen } : {}), ...(this.bang.tick ? { bang: this.bang.tick } : {}),
-      moving: this.path.length > 0 && !this.blocked && !haunt?.heed && this.stunned <= 0 || stairs && here, alerts: this.alerts, speed: this.speed, nextAlert: this.nextAlert,
+      moving: this.path.length > 0 && !this.blocked && !haunt?.heed && !this.looks && this.stunned <= 0 || stairs && here, alerts: this.alerts, speed: this.speed, nextAlert: this.nextAlert,
       visits: this.visits, seen: [...this.seen], ejections: this.ejections, lectures: this.lectures, target: this.target,
       ...(this.smack ? { slap: { ...this.smack } } : {}), ...(this.slip ? { slip: this.slip } : {}), ...(check ? { check } : {}), ...(this.line ? { say: this.line } : {}),
       ...(this.lure && this.state === 'Distracted' ? { lure: { kind: this.lure.kind, id: this.lure.id } } : {}),

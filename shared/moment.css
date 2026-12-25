@@ -9,7 +9,9 @@
 .moment .bar i { display: block; height: 100%; background: #fff3cf; transform-origin: left; transform: scaleX(.4); transition: transform .06s linear }
 .moment.won .bar i { background: #ffb545 }
 .moment.lost .bar { background: #5a0a10 }
-.moment b { display: grid; place-items: center; width: 24cqh; height: 24cqh; border-radius: 50%; font-size: 6cqh; font-weight: 950; color: #162435; background: #fff3cf; border: .7cqh solid #fff; box-shadow: 0 1cqh 3cqh rgb(0 0 0 / .6); position: relative }
+.moment b { display: grid; place-items: center; width: 24cqh; height: 24cqh; border-radius: 50%; font-size: 6cqh; font-weight: 950; color: #162435; background: #fff3cf; border: .7cqh solid #fff; box-shadow: 0 1cqh 3cqh rgb(0 0 0 / .6);
+  /* Under the right thumb, off the middle: what they fight for is there. */
+  position: absolute; left: calc(50% + 27cqw); bottom: 6cqh }
 .moment b[data-key]::after { content: attr(data-key); position: absolute; right: -2cqh; top: -1cqh; display: grid; place-items: center; width: 7cqh; height: 7cqh; border-radius: 1.4cqh; background: #162435; color: #fff8df; font-size: 4cqh }
 .moment.won b, .moment.lost b { opacity: 0; transition: opacity .15s }
 .play.in-moment > :not(.moment, canvas, .view, .snatch-film) { visibility: hidden }

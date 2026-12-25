@@ -11,7 +11,7 @@ import { floorOf, HOME, PADLOCK, SEARCHED, TOP } from './stairs.ts';
 export const ITEM_KINDS = ['zara', 'cupon', 'haine', 'siguranta', 'lanterna', 'ceai',
   'scandura', 'cuie', 'ciocan', 'cheie', 'galeata', 'carpa', 'banda', 'moneda', 'guma', 'ciorapi', 'ulei', 'foarfeca'] as const;
 /** M-032: one per floor of the climb, used back home. They are not in the flat at the start. */
-export const FLOOR_ITEMS = ['papuci', 'bunica', 'boiler'] as const;
+export const FLOOR_ITEMS = ['papuci', 'boiler'] as const;
 /** M-054: what lies in the cupboards of floors 1 to 3 (two of them each, stairs.ts): of use there and at home, once. */
 export const FINDS = ['sclipici', 'tort', 'dulceata', 'facalet', 'spray', 'lant'] as const;
 export type ItemKind = typeof ITEM_KINDS[number] | typeof FLOOR_ITEMS[number] | typeof FINDS[number];
@@ -21,7 +21,7 @@ export const ICONS: Record<ItemKind, string> = {
   zara: '📰', cupon: '🎟️', haine: '👕', siguranta: '🔌', lanterna: '🔦', ceai: '🍵',
   scandura: '🪵', cuie: '📌', ciocan: '🔨', cheie: '🔧', galeata: '🪣', carpa: '🧽', banda: '🩹', moneda: '🪙',
   guma: '🍬', ciorapi: '🧦', ulei: '🫗', foarfeca: '✂️',
-  papuci: '🥿', bunica: '📟', boiler: '🗝️',
+  papuci: '🥿', boiler: '🗝️',
   sclipici: '✨', tort: '🎂', dulceata: '🍓', facalet: '🥖', spray: '🧴', lant: '⛓️',
 };
 

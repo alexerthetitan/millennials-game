@@ -78,7 +78,7 @@ test('every door opens with any item that is no part picked, and no such item ge
 type Pose = Point & { yaw: number };
 type Session = { character: string | null; pose: Pose; items?: ItemKind[]; ghost?: boolean };
 type Inside = { sessions: Map<string, Session>; noises: { kind: string }[]; round: ThermalRound; climb?: unknown;
-  items: { builds: Map<string, { n: number; until?: number; done?: boolean }>; tvSince?: number; oldTv?: unknown } };
+  items: { builds: Map<string, { n: number; until?: number; done?: boolean }>; tvSince?: number } };
 
 function start() {
   const room = new Room('HINT', undefined, { ejects: false, freeTalk: true });
@@ -150,7 +150,6 @@ test('an item with nothing to do here has its line, and a player who cannot answ
   const t = start();
   for (const kind of KINDS) {
     if (['zara', 'cupon', 'haine', 'papuci'].includes(kind)) continue; // they work anywhere at home
-    if (kind === 'bunica') t.inside.items.oldTv = { x: 0, z: 0, since: 0 };
     if (kind === 'boiler') (t.inside.round as { temperature: number }).temperature = 23;
     t.wait(ITEMS.hintTicks);
     assert.equal(t.item(kind, { x: 6.0, z: 5.6 }), itemHints.notHere[kind], kind);

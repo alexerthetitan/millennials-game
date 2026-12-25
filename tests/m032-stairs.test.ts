@@ -238,21 +238,19 @@ test('home again: the flat is as it was left, the thermostat hangs, and with it 
   assert.equal(state.sebi!.away, true);
 });
 
-test('the floors\' items work at home only: slippers, the grandmother\'s remote, the boiler key', () => {
+test('the floors\' items work at home only: slippers, the boiler key', () => {
   const t = setup();
   climbTo(t, 1);
-  t.session('alex').items = ['papuci', 'bunica', 'boiler'];
+  t.session('alex').items = ['papuci', 'boiler'];
   const use = (kind: string) => t.room.use('p0', { kind: 'item', yaw: 0, id: kind, slot: t.session('alex').items!.indexOf(kind) });
   use('boiler');
-  assert.equal(t.session('alex').items!.length, 3);
+  assert.equal(t.session('alex').items!.length, 2);
   t.inside.climb = undefined;
   t.inside.closed = [];
   t.place('alex', landmarks.patrol.gaming);
   const warm = t.inside.round.temperature;
   use('boiler');
   assert.equal(t.inside.round.temperature, warm + 1);
-  use('bunica');
-  assert.ok(t.room.snapshot().items!.oldTv);
   use('papuci');
   assert.equal(t.session('alex').items!.length, 0);
   // Nobody walks any more.
@@ -281,7 +279,7 @@ test('a rematch starts without a stairwell', () => {
 test('review: a bag dropped on a floor waits at home, only the floor\'s own item falls there', () => {
   const t = setup();
   climbTo(t, 1);
-  const own = FLOORS[0].item;
+  const own = FLOORS[0].item!;
   t.session('rada').items = ['scandura', own, 'cuie'];
   t.room.disconnect('p1');
   const loose = t.inside.items.things.filter((x) => !x.in).map((x) => x.kind);
@@ -296,7 +294,6 @@ test('review: at home the shut door leaves nothing on the landing, and Sebi does
   const t = setup();
   climbTo(t, HOME);
   t.inside.items.put('scandura', { x: 9, z: 12 }, 0, false);
-  t.inside.items.oldTv = { x: 9, z: 12, since: 0 };
   const sebi = t.inside.sebi as unknown as { state: string; pose: Point & { yaw: number }; path: Point[] };
   Object.assign(sebi, { state: 'Distracted', pose: { ...landmarks.patrol.kitchen, yaw: 0 }, path: route(landmarks.patrol.kitchen, { x: 9, z: 12 }) });
   assert.ok(onStairs(sebi.path.at(-1)!));
@@ -305,7 +302,7 @@ test('review: at home the shut door leaves nothing on the landing, and Sebi does
   t.session('alex').carrying = undefined;
   t.room.tick();
   assert.equal(t.inside.climb, undefined);
-  assert.ok(![...t.inside.items.things, t.inside.items.oldTv!].some((x) => onStairs(x)));
+  assert.ok(!t.inside.items.things.some((x) => onStairs(x)));
   for (let i = 0; i < 30 * HZ; i++) { t.room.tick(); assert.ok(!onStairs(t.room.snapshot().sebi!), 'tick ' + i); }
 });
 

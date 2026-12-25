@@ -11,12 +11,28 @@
 - A caught player costs a life and sits in Baia 2 as always, but Sebi does not stand guard: he goes back to his hammer. When the time is up the door opens by itself.
 - THROW is a button of its own (laptop: G), on the screen only with the thermostat in hand, so that USE keeps working on doors.
 - A hot hand cools as fast as it warmed. With nobody to throw it to it does not burn.
-- Numbers against the plan, from the bots: after a snatch he waits 4 s before he runs. Alone: 10 s of holding a degree (team: 20), a blow every 12 s (team: 6), he runs 1.5 m/s (team: 1.9).
+- Numbers against the plan, from the bots: after a snatch he waits 4 s before he runs. Alone: 10 s of holding a degree (team: 20), a blow every 16 s (team: 6), he runs 1.4 m/s (team: 1.9).
 - He stands south of the kitchen table (`SMITH`): on the west side a chair is between him and the thermostat. The downstroke is fitted on the real page in the horror act, where he stoops.
 - The boiler key does nothing in the ending; radiator and window counts are off the screens; no TALK on him.
 - The goal "take it or he breaks it" comes with his first blow, not as the lights drop: nothing says beforehand that he is there (the coordinator's choice, Xer told).
 - On the TV he is a little brighter while he hammers (`SMASH_LIFT`). The lamp over the table still covers part of him on the kitchen's camera: it is merged into the room's mesh.
 - INTERIM: hanging it at 23 °C wins at once (`home()` in server/room.ts). M-115b puts the door and its scene there.
+- The hammer as one full-screen moment (Xer's idea, 2026-12-25): TAKE at the table seizes the thermostat, and until it is decided every screen shows the same film camera and everybody taps, wherever they are, ghosts and whoever is locked up too. Nobody can be caught meanwhile. How it is built and how the door uses it: docs/cards/M-115-moment.md.
+- A tap counts for 1 / (how many have tapped): four players do not win four times as fast. At most 10 taps a second each. Lost: the hammer falls once more, and the next try is 15 % easier (`MOMENT.easier`).
+- The TV already has the film camera from his first blow until the thermostat leaves the table; it shows the picture in colour, without anything of the security cameras (Xer).
+- Taps instead of holding cost a lone player time, so alone he strikes every 16 s and runs 1.4 m/s (before: 12 s, 1.5).
+
+## M-118 (2026-12-25): the story pieces
+- The first knock comes at 7 °C (`FIRST_KNOCK`), once a round: early enough to be forgotten, before unease at 10. Three slow blows, dull, from Andrei's door, only while nobody (nor Sebi) is in that room, in a quiet moment. It is part of the story, so it also comes with "no scares" on.
+- The child's drawing hangs in the hall of floor 1 at a child's height, by the front door. The tall man is a layer of his own (`pieces.man`), so that M-109's lamp can be the only thing that shows him.
+- The contracts lie in the TV unit that floor 2 has them open anyway (`SEARCHED`): 1984, 1997 and 2011 with drawn faces scratched out, 2026 with this round's players (`Snapshot.participants`, now sent during the climb too), not scratched.
+- The thermostat of floor 3 is across from the padlock, where the bloody hands already reached. Its hammer marks are pale plaster: dark holes with cracks looked like spiders beside the real roaches.
+- No text about any of it, and nothing can be done with it.
+- Sebi in act 2 (server/dread.ts): 1.5 times his walk to an open radiator (closing it takes as long as before), a look at the red door after it and in passing (at most every 25 s), and six recorded jokes that stop in a pause of the recording (`BROKEN`), followed by a look. No new voice lines. Only when he is free to look: in a hunt, or at the front door with Proprietara, the same lines stay whole.
+- Proprietara's remote (item `bunica`, the pager in the bag) is out, on Xer's word (2026-12-25): her cabinet on floor 2 holds only the contracts, and her old TV can no longer be switched on at home as a lure. The floor opens as before, by the search.
+- With M-100 each stack of the TV unit is a drawer of its own: the four contracts (.17 x .241 m) lie in the searched one, overlapping, the players' own on top.
+- The man in the child's drawing shows only while floor 1's lamp (M-109) is red and the bathroom is still shut.
+- A joke he breaks off by the window takes the place of his look into a hiding spot at that stop.
 
 ## M-113 (2026-12-25): darker for players from 16 °C on, so that the torch matters
 - Xer picked B, the middle of three steps. The numbers are `EYES_NIGHT` in shared/level/look.ts, one for each light that is there without the torch.

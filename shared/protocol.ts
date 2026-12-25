@@ -104,8 +104,6 @@ export interface ItemsView {
   spray?: { x: number; z: number; tick: number; cough?: boolean };
   /** The fuse is in: every light is on until this tick. */
   fuse?: number;
-  /** M-032: the grandmother's TV, playing here (a lure). */
-  oldTv?: { x: number; z: number };
   /** M-044: pages of Sebi's notebook still lying in the furniture. Which page it is, nobody knows before taking it. */
   pages?: PageThing[];
 }
@@ -211,6 +209,8 @@ export interface Snapshot {
   water: string[];
   /** The latest radiator knock by a ghost: where and at which tick (the screens play it once). */
   knock?: { room: string; tick: number };
+  /** M-118: the tick something knocked behind the door that turns red later, once a round. */
+  firstKnock?: number;
   /** From the flip on: the red door, the ice and the thermostat's whereabouts. */
   red?: RedState;
   /** The round stands still: the TV is in the F2 layout editor (dev only, M-025), or paused it (`menu`, M-046). */
@@ -584,7 +584,8 @@ export interface SebiSnapshot extends Intent {
   /** `soft`: played quieter (the horror act's hunt warning). */
   /** `from`: M-029's fake voice, said from another room than his (the voice plays there; the TV shows where he is). */
   /** `horror`: heard in its possessed take (M-057: settled when he starts it, so the flip to 16 °C does not change it). */
-  say?: { id: string; n: number; tick: number; horror?: boolean; soft?: boolean; from?: { x: number; z: number } };
+  /** `cut`: M-118: he breaks off after this many seconds. */
+  say?: { id: string; n: number; tick: number; cut?: number; horror?: boolean; soft?: boolean; from?: { x: number; z: number } };
   /** The lure he is walking to or fixing. */
   lure?: { kind: LureKind; id: string };
   /** Seconds left of the gas bill: the safe window the TV announces. */

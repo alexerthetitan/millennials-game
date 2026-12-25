@@ -3,7 +3,7 @@ import { HOME, TOP } from '../shared/level/stairs.ts';
 import { darkRooms } from '../shared/level/plush.ts';
 import { COLORS, HZ, NOTEBOOK, REDROOM, ROUND, type Character } from '../shared/constants.ts';
 import { liftLine } from '../shared/adita/story.ts';
-import { landlady, lockup, adita, monitor, notebook, redDoor, ro, roomNames, stairwell, voice } from '../shared/strings.ro.ts';
+import { landlady, lockup, adita, monitor, notebook, redDoor, ro, roomNames, stairwell, voice, voiceCut } from '../shared/strings.ro.ts';
 import { RED, roomAt } from '../shared/level/apartment.ts';
 import { createWindowNews, currentGoal, lectureLine, radiatorCount, thermostatWarning, windowCount } from '../shared/goal.ts';
 import type { Snapshot } from '../shared/protocol.ts';
@@ -443,9 +443,9 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     // The fake voice (M-029) has no caption on the TV: it is heard only on the phones, from an empty room.
     if (npc?.say && npc.say.n !== said && !npc.say.from) {
       said = npc.say.n;
-      caption = voice[npc.say.id] ?? '';
+      caption = (npc.say.cut !== undefined && voiceCut[npc.say.id]) || (voice[npc.say.id] ?? '');
       // At least until the sound has ended (M-057).
-      captionUntil = npc.say.tick + Math.max(3 * HZ, caption.length * 1.4, ((lineSeconds(npc.say.id, !!npc.say.horror) ?? 0) + .4) * HZ);
+      captionUntil = npc.say.tick + Math.max(3 * HZ, caption.length * 1.4, ((npc.say.cut ?? lineSeconds(npc.say.id, !!npc.say.horror) ?? 0) + .4) * HZ);
     }
     // M-026: in an act 3 hunt the cameras lose him; no caption on a feed either (it would give his room away: the
     // phones still hear him, positioned).
