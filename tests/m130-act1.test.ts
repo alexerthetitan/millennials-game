@@ -1,7 +1,7 @@
 // M-130: act 1's three chases: the scripts, where they are played, when they begin, and what comes of them.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { Act1, type Act1World } from '../server/act1.ts';
+import { Act1, linesAt, type Act1World } from '../server/act1.ts';
 import { Chase } from '../server/chase.ts';
 import { readLayout } from '../server/layout.ts';
 import { APART } from '../server/moments.ts';
@@ -16,9 +16,9 @@ import { useLayout } from '../shared/level/layout.ts';
 import { blocked, crosses, heaterInReach } from '../shared/level/motion.ts';
 import { aside, shotOf } from '../shared/moment.ts';
 import { chaseWords } from '../shared/strings.ro.ts';
-import { radiatorStand } from '../server/navigation.ts';
+import { doorSide, radiatorStand } from '../server/navigation.ts';
 
-const world = (over: Partial<Act1World> = {}): Act1World => ({ now: 0, temperature: 4, living: 2, open: [], water: [], closed: [], barred: [], players: [], ...over });
+const world = (over: Partial<Act1World> = {}): Act1World => ({ now: ACT1.bill, act: 1, temperature: 4, living: 2, open: [], water: [], closed: [], barred: [], used: [], players: [], ...over });
 /** Every stage there is, by what begins it. */
 function stages(): { id: Act1Chase; stage: Stage; closed: string[] }[] {
   const out = radiators.map((room) => ({ id: 'bill' as const, closed: [] as string[], stage: new Act1().next(world({ open: [room], players: [{ who: 'alex', at: radiatorStand(room) }] }))!.stage }));
@@ -79,24 +79,40 @@ test('everything right gets away; doing nothing at all does not', () => {
   for (const script of Object.values(ACT1_CHASES)) for (const part of Object.values(script.parts)) for (const word of part.do === 'choose' ? part.ways.map((w) => w.word) : part.do === 'watch' ? [] : [part.word]) assert.ok(chaseWords[word]);
 });
 
-test('when: a radiator somebody stands at, the kitchen from 5 °C, hot water behind a shut door from 7 °C; once; somebody else first', () => {
+test('when: a room with an open radiator after 45 s, the kitchen from 4 °C, a bathroom from 7 °C, the last two in act 2 as well; once; somebody else first', () => {
   const at = (room: RoomId) => landmarks.patrol[room], alex = (p: Point) => [{ who: 'alex' as Character, at: p }];
   const first = (over: Partial<Act1World>) => new Act1().next(world(over))?.id;
   assert.equal(heaterInReach(radiatorStand('andrei'))?.room, 'andrei');
   assert.equal(first({ open: ['andrei'], players: alex(radiatorStand('andrei')) }), 'bill');
-  assert.equal(first({ open: ['andrei'], players: alex(at('living')) }), undefined, 'nobody at it');
+  assert.equal(first({ open: ['andrei'], players: alex(at('living')) }), undefined, 'nobody in there');
+  const warm = { open: ['andrei' as RoomId], players: alex(at('andrei')) };
+  assert.equal(first(warm), 'bill', 'anywhere in the room');
+  assert.equal(first({ ...warm, now: ACT1.bill - 1 }), undefined, 'not in the first 45 s');
+  assert.equal(first({ ...warm, act: 2 }), undefined, 'act 1 only');
+  const door = (room: RoomId) => doorSide(room).hall;
   assert.equal(first({ open: ['andrei'], barred: ['andrei'], players: alex(radiatorStand('andrei')) }), undefined, 'he cannot get in');
-  assert.equal(first({ temperature: 4.9, players: alex(at('kitchen')) }), undefined);
-  assert.equal(first({ temperature: 5, players: alex(at('kitchen')) }), 'slipper');
+  assert.equal(first({ temperature: 3.9, players: alex(at('kitchen')) }), undefined);
+  assert.equal(first({ temperature: 4, players: alex(at('kitchen')) }), 'slipper');
+  assert.equal(first({ temperature: 12, act: 2, players: alex(at('kitchen')) }), 'slipper');
+  assert.equal(first({ temperature: 4, players: alex(door('kitchen')) }), 'slipper', 'by its door');
+  assert.equal(first({ temperature: 4, used: ['kitchen'], players: alex(door('kitchen')) }), undefined, 'somebody is in there already');
   const bath = { temperature: 7, water: ['bathtub'], closed: ['bath'], players: alex(at('bath')) };
   assert.equal(first(bath), 'bath');
-  for (const over of [{ temperature: 6.9 }, { closed: [] }, { water: ['bathSink'] }, { players: alex(at('hall')) }]) assert.equal(first({ ...bath, ...over }), undefined, JSON.stringify(over));
+  for (const over of [{ act: 2 }, { closed: [] }, { water: [] }, { closed: [], water: ['bathSink'] }, { players: alex(door('bath')) }]) assert.equal(first({ ...bath, ...over }), 'bath', JSON.stringify(over));
+  for (const over of [{ temperature: 6.9 }, { players: alex(at('living')) }, { water: [], players: alex(door('bath')) }]) assert.equal(first({ ...bath, ...over }), undefined, JSON.stringify(over));
+  const said = (dry: boolean) => linesAt({ id: 'bath', part: 'handle', at: 0 }, 14, dry);
+  assert.ok(said(false)!.includes('W01') && !said(true)!.includes('W01'), 'nothing about water where none runs');
+  // An ordinary catch: 20 s, no whole minute.
+  const c = new Act1();
+  c.breathe(ACT1.bill);
+  assert.equal(c.next(world({ ...warm, now: ACT1.bill + ACT1.breath - 1 })), undefined);
+  assert.equal(c.next(world({ ...warm, now: ACT1.bill + ACT1.breath }))?.id, 'bill');
   // Turns.
   const a = new Act1(), w = { temperature: 5, players: alex(at('kitchen')) };
   a.began({ id: 'bill', who: 'alex', stage: undefined as never });
   assert.equal(a.next(world(w)), undefined);
-  assert.equal(a.next(world({ ...w, now: 1, players: [...w.players, { who: 'rada', at: at('kitchen') }] }))?.who, 'rada');
-  assert.equal(a.next(world({ ...w, now: ACT1.turnTicks }))?.who, 'alex', 'after a minute the same one');
+  assert.equal(a.next(world({ ...w, now: ACT1.bill + 1, players: [...w.players, { who: 'rada', at: at('kitchen') }] }))?.who, 'rada');
+  assert.equal(a.next(world({ ...w, now: ACT1.bill + ACT1.turnTicks }))?.who, 'alex', 'after a minute the same one');
   const solo = new Act1();
   solo.began({ id: 'bill', who: 'alex', stage: undefined as never });
   assert.equal(solo.next(world({ ...w, living: 1 }))?.id, 'slipper');
@@ -127,6 +143,7 @@ function game(names: string[]) {
     return n;
   };
   tick(3);
+  inside.round.elapsed = ACT1.bill;
   return { room, inside, tick, put, view, run };
 }
 
@@ -216,9 +233,30 @@ test('a shut bathroom opens for him; nobody slides off after the scene; not whil
   const b = game(['alex', 'rada']), me = [...b.inside.sessions.values()][0];
   b.inside.round.temperature = 7;
   b.inside.water.set('bathtub', b.room.snapshot().tick);
+  // The door is open and rada stands in it: not now.
+  const leaf = doors.find((d) => d.id === 'bath')!.box;
   b.put('alex', landmarks.patrol.bath);
+  b.put('rada', { x: leaf.x + leaf.w / 2, z: leaf.z + leaf.d / 2 });
   b.tick();
-  assert.equal(b.view(), undefined, 'the door is open');
+  assert.equal(b.view(), undefined, 'somebody in the doorway');
+  assert.equal(b.inside.closed.includes('bath'), false);
+  const open = game(['alex']);
+  open.inside.round.temperature = 7;
+  open.put('alex', landmarks.patrol.bath);
+  open.tick();
+  assert.equal(open.view()?.id, 'bath');
+  assert.ok(open.inside.closed.includes('bath'), 'it is shut behind the cut');
+  b.put('rada', landmarks.patrol.living);
+  // Won: they stay where the scene left them, though the door was open before.
+  const two = game(['alex']), him = [...two.inside.sessions.values()][0];
+  two.inside.round.temperature = 7;
+  two.put('alex', landmarks.patrol.bath2);
+  two.tick();
+  assert.equal(two.view()?.id, 'bath');
+  two.run(true);
+  const was = { ...him.pose };
+  two.tick(20);
+  assert.ok(Math.hypot(him.pose.x - was.x, him.pose.z - was.z) < .05, 'no door pushes them');
   // It shuts on them: the step aside it wants is from before the scene.
   b.put('alex', { x: 5.9, z: 3.2 });
   b.inside.closed.push('bath');

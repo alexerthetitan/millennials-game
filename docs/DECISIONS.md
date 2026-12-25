@@ -1307,8 +1307,11 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - **Nobody can run round the kitchen table** in Xer's layout: DREAPTA is a feint and the run for the door while he is in the bay by the fridge; STÂNGA is the plain run, he cuts it off and they turn back.
 - **Two extra words** besides the six choices: the button of a press needs one (ÎNAPOI, FUGI, JOS).
 - **The first knock from Andrei's room (M-118) waits** until the bathroom's chase was, or for act 2: at 7 °C act 1 has barely a minute left, and the two keep a minute between them.
-- **A talk, a sweater and the landlady's visit start the minute of quiet too**, else a scene began in the very tick he let go of somebody.
+- **An ordinary catch gives 20 s of pause, not the whole minute** (`breathe`): he catches somebody about once a minute, and that kept the scenes out of most rounds. The landlady's visit still starts the minute.
 - **The next one goes to somebody else**; the same player only after a minute, or alone.
 - **He opens the door of the room he comes into.** Baia 2 has no floor for two: he stays in its doorway. A room that is chained, or he chained in: no scene.
 - **Who only stands in that room is left out of the picture** (`aside`, shared/moment.ts).
 - **The camera is a stopgap** (`lookout`, server/staging.ts), one still view a room, until Xer has decided how the chases are filmed. The slipper, the blanket and the smoke come with the filming.
+- **When** (lead, 2026-12-25; all in `ACT1`, shared/chases-act1.ts): the bill from 45 s on, for whoever is in a room with an open radiator, act 1 only. The slipper from 4 °C and the bathroom from 7 °C, in act 2 as well, each once a round. Also for somebody in the hall within 2 m of the kitchen's door, or of a bathroom's where water runs, if nobody is in there: they are inside at the cut.
+- **The bathroom needs neither water nor a shut door any more**: the door is shut behind the cut. Where no water runs he says nothing about water.
+- **Aim: each in at least half of the rounds.** Bots, 10 rounds each with 1, 2 and 4 players: bill 10, 10, 10; slipper 7, 5, 9; bathroom 8, 6, 9. One bot goes for a bath on purpose; without that the bathroom comes in 1, 1 and 9, as bots alone or in twos hardly ever go near one.

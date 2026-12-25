@@ -1,24 +1,29 @@
-// M-130: the three chases of act 1: when each begins, once a round, and where the two of them are in it. What is said and chosen:
+// M-130: the three chases of act 1: when each begins, once a round (the bill in act 1, the other two in act 2 as well), and where the two of them are in it. What is said and chosen:
 // shared/chases-act1.ts. The Room asks `next` every tick and plays what it gets.
 import type { ChaseView } from '../shared/chases.ts';
 import { ACT1, type Act1Chase } from '../shared/chases-act1.ts';
 import type { Character } from '../shared/constants.ts';
-import { furniture, landmarks, roomAt, type Point, type RoomId } from '../shared/level/apartment.ts';
-import { approach, blocked, freeNear, heaterInReach, pieceRoom } from '../shared/level/motion.ts';
+import { furniture, landmarks, roomAt, taps, type Point, type RoomId } from '../shared/level/apartment.ts';
+import { approach, blocked, freeNear, pieceRoom } from '../shared/level/motion.ts';
 import { doorSide, radiatorStand, reachableNear, route } from './navigation.ts';
 import { PACE, type Cue, type Stage } from './staging.ts';
 
-/** Where hot water runs into a tub or a shower. (The washing machine has a chase of its own in act 2.) */
+/** Water runs in `room`. */
+export const wet = (room: RoomId, water: readonly string[]) => taps.some((t) => water.includes(t.id) && pieceRoom(t.box) === room);
+/** Where they stand: by the tub or the shower. (The washing machine has a chase of its own in act 2.) */
 const TUBS = ['bathtub', 'bath2Shower'];
+const BATHS: readonly RoomId[] = ['bath', 'bath2'];
 
 export interface Act1World {
-  now: number; temperature: number;
+  now: number; act: number; temperature: number;
   /** Alive, on their phone, not hidden, nothing in their arms, no page open. */
   players: readonly { who: Character; at: Point }[];
   /** Everybody alive. */
   living: number;
   /** Open radiators, running taps, shut doors, rooms he cannot get into. */
   open: readonly RoomId[]; water: readonly string[]; closed: readonly string[]; barred: readonly string[];
+  /** Rooms where somebody is, hidden or not. */
+  used: readonly RoomId[];
 }
 export interface Act1Start { id: Act1Chase; who: Character; stage: Stage }
 
@@ -27,8 +32,13 @@ export class Act1 {
   private last?: Character;
   private since = new Map<Act1Chase, number>();
 
+  private rests = -Infinity;
+
+  /** He has just let go of somebody, or put a sweater on them: everyday business, no big moment, but nothing right on top of it. */
+  breathe(now: number) { this.rests = now + ACT1.breath; }
   /** What could begin now. It counts only once `began` says so. */
   next(w: Act1World): Act1Start | undefined {
+    if (w.now < this.rests) return undefined;
     for (const id of ['bill', 'slipper', 'bath'] as const) {
       if (this.done.has(id)) continue;
       const found = FIND[id](w).filter((f) => !w.barred.includes(f.room));
@@ -36,7 +46,7 @@ export class Act1 {
       if (!this.since.has(id)) this.since.set(id, w.now);
       // Somebody else first, for about a minute.
       const it = found.find((f) => f.who !== this.last) ?? (w.living < 2 || w.now - this.since.get(id)! >= ACT1.turnTicks ? found[0] : undefined);
-      if (it) return { id, who: it.who, stage: STAGES[id](it.room, it.at, id === 'bath' ? w.closed : w.closed.filter((door) => door !== it.room)) };
+      if (it) return { id, who: it.who, stage: STAGES[id](it.room, it.at, [...w.closed.filter((door) => door !== it.room), ...(id === 'bath' ? [it.room] : [])]) };
     }
     return undefined;
   }
@@ -44,14 +54,16 @@ export class Act1 {
 }
 
 interface Found { who: Character; at: Point; room: RoomId }
+/** In the hall by the door of `room`: they are inside at the cut (if nobody is there already, whose place it might be). */
+const by = (at: Point, room: RoomId) => { const { hall } = doorSide(room); return roomAt(at) === 'hall' && Math.hypot(at.x - hall.x, at.z - hall.z) < ACT1.near; };
 const FIND: Record<Act1Chase, (w: Act1World) => Found[]> = {
-  // Whoever opened it: who stands at an open radiator.
-  bill: (w) => w.players.flatMap((p) => { const room = heaterInReach(p.at)?.room; return room && w.open.includes(room) ? [{ ...p, room }] : []; }),
-  slipper: (w) => w.temperature < ACT1.slipper ? [] : w.players.filter((p) => roomAt(p.at) === 'kitchen').map((p) => ({ ...p, room: 'kitchen' as const })),
+  // Whoever is where a radiator is open.
+  bill: (w) => w.act > 1 || w.now < ACT1.bill ? [] : w.players.map((p) => ({ ...p, room: roomAt(p.at) })).filter((p) => w.open.includes(p.room)),
+  slipper: (w) => w.temperature < ACT1.slipper ? [] : w.players.filter((p) => roomAt(p.at) === 'kitchen' || by(p.at, 'kitchen') && !w.used.includes('kitchen')).map((p) => ({ ...p, room: 'kitchen' as const })),
   bath: (w) => {
     if (w.temperature < ACT1.bath) return [];
-    const rooms = furniture.filter((f) => TUBS.includes(f.id) && w.water.includes(f.id)).map((f) => pieceRoom(f.box)).filter((room) => w.closed.includes(room));
-    return w.players.flatMap((p) => { const room = roomAt(p.at); return rooms.includes(room) ? [{ ...p, room }] : []; });
+    // In there, or by its door in the hall while water runs in it.
+    return w.players.flatMap((p) => BATHS.filter((room) => roomAt(p.at) === room || by(p.at, room) && !w.used.includes(room) && wet(room, w.water)).map((room) => ({ ...p, room })));
   },
 };
 
@@ -128,7 +140,10 @@ const LINES: Record<Act1Chase, Record<string, { at: number; ids: readonly string
   slipper: { aims: { at: 2, ids: ['C1', 'C5', 'N6'] }, over: { at: 6, ids: ['U2', 'C4'] }, thud: { at: 6, ids: ['U2', 'C2'] } },
   bath: { handle: { at: 14, ids: ['W01', 'D3'] }, goes: { at: 2, ids: ['D2', 'L09'] } },
 };
-export function linesAt(it: Pick<ChaseView, 'id' | 'part' | 'at' | 'waits'>, now: number) {
-  const say = it.waits ? undefined : LINES[it.id as Act1Chase]?.[it.part];
+/** In a bathroom where no water runs: nothing about water, nor what he says before a hunt or after one. */
+const DRY: (typeof LINES)[Act1Chase] = { handle: { at: 14, ids: ['B2'] }, goes: { at: 2, ids: ['L09'] } };
+/** `dry`: no tap runs where they are. */
+export function linesAt(it: Pick<ChaseView, 'id' | 'part' | 'at' | 'waits'>, now: number, dry = false) {
+  const say = it.waits ? undefined : (dry && it.id === 'bath' ? DRY : LINES[it.id as Act1Chase])?.[it.part];
   return say && now - it.at === say.at ? say.ids : undefined;
 }

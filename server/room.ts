@@ -7,7 +7,7 @@ import { Finale } from './finale.ts';
 import { ANVIL, FINALE, GRIP } from '../shared/finale.ts';
 import { Moment } from './moment.ts';
 import { Moments } from './moments.ts';
-import { Act1, linesAt } from './act1.ts';
+import { Act1, linesAt, wet } from './act1.ts';
 import { lookout, Staging, type Stage } from './staging.ts';
 import { Chase } from './chase.ts';
 import { struggleAt, struggling, within } from '../shared/level/struggle.ts';
@@ -1500,8 +1500,7 @@ export class Room {
     this.lastPhase = phase;
     for (const player of this.sessions.values()) if (player.seat?.pc && (warned || this.watched(player))) player.seat.pc = false;
     for (const { character, outcome, asked } of released) {
-      // M-130: his talk, or a sweater below, was a moment too.
-      this.moments.note(this.round.elapsed, 'catch');
+      this.act1.breathe(this.round.elapsed);
       const player = [...this.sessions.values()].find((s) => s.character === character);
       // Before 16 °C a lecture costs time and leaves a sweater on you, unless the player asked for it ("Ia-l la vorbă", §8b).
       if (outcome === 'sitcom' && !asked && player) this.dress(player, HABIT.sweaterTicks);
@@ -1510,7 +1509,7 @@ export class Room {
     // M-026: a second catch in the act: the sweater, 20 s, no lecture.
     const capped = this.sebi?.takeSweatered();
     const wrapped = capped && [...this.sessions.values()].find((s) => s.character === capped);
-    if (wrapped) { this.dress(wrapped, HABIT.capSweaterTicks); this.moments.note(this.round.elapsed, 'catch'); }
+    if (wrapped) { this.dress(wrapped, HABIT.capSweaterTicks); this.act1.breathe(this.round.elapsed); }
     // Everyone is out: the run is lost.
     // Only who plays this round counts: a seat that dropped in the lobby is not a survivor.
     const alive = [...this.sessions.values()].filter((s) => s.character && this.participants.has(s.character) && !s.ghost);
@@ -1712,21 +1711,23 @@ export class Room {
     this.staging.tick(view, now);
     const { sebi, you } = this.staging.poses;
     player.pose = { ...you };
-    this.sebi?.play(now, sebi, linesAt(view, now));
+    this.sebi?.play(now, sebi, linesAt(view, now, !wet(roomAt(you), [...this.water.keys()])));
   }
-  /** M-130: act 1's three chases, once a round each, in a quiet minute while he is about his own business. */
+  /** M-130: act 1's three chases, once a round each, in a quiet minute while he is about his own business; two of them in act 2 as well. */
   private comedy() {
     const { act, temperature, elapsed: now } = this.round, { sebi } = this;
-    if (act !== 1 || this.phase !== 'playing' || !sebi || !this.ejects || this.climb) return;
+    if (act > 2 || this.phase !== 'playing' || !sebi || !this.ejects || this.climb) return;
     if (this.visit.view) this.moments.note(now, 'visit');
     if (!this.moments.free(now) || !sebi.easy || !sebi.approachable || sebi.trapped || this.scares.brewing) return;
     const chain = this.items.chain?.door, living = this.living();
-    const it = this.act1.next({ now, temperature, living: living.length, open: this.open, water: [...this.water.keys()], closed: this.closed, barred: chain ? [chain] : [],
+    const it = this.act1.next({ now, act, temperature, living: living.length, open: this.open, water: [...this.water.keys()], closed: this.closed, barred: chain ? [chain] : [], used: living.map((s) => roomAt(s.pose)),
       players: living.filter((s) => !s.hidden && !sebi.spares(s.character!) && !s.carrying && !s.page?.open).map((s) => ({ who: s.character!, at: s.pose })) });
     const player = it && living.find((s) => s.character === it.who);
     if (!it || !player || !this.mayChase(player)) return;
-    // He comes in: the door is open. (Not the bathroom's in its own: he stays outside.)
-    if (it.id !== 'bath') this.closed = this.closed.filter((id) => id !== it.stage.room);
+    // He comes in: the door is open. In the bathroom's own he stays outside: it is shut, unless somebody stands in it (behind the cut: it swings at nobody).
+    const { room } = it.stage;
+    if (it.id !== 'bath') this.closed = this.closed.filter((id) => id !== room);
+    else if (!this.closed.includes(room)) { if (this.inTheWay(room, [player])) return; this.closed = [...this.closed, room]; this.shutBefore?.push(room); }
     if (this.staged(it.id, player, it.stage)) this.act1.began(it);
   }
   /** He has somebody who has had their time in Baia 2: they tear loose or it is over. */

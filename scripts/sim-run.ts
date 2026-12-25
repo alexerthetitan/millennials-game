@@ -227,7 +227,7 @@ const freshStats = () => ({ /** M-123: deaths, and the ticks from each checkpoin
   /** M-110: since when the wrench is on; oil poured, and how often he slipped on it. */
   wrench: 0, oil: 0, fell: 0, dazed: 0,
   /** M-130: act 1's chases: which, the minute, how it ended. */
-  act1: [] as string[] });
+  act1: [] as string[], bathed: 0 });
 type Stats = ReturnType<typeof freshStats>;
 
 /** M-030: the bots, attachable to any Room with a round running: `sockets[i]` plays CHARACTERS[i]. Each server tick:
@@ -979,8 +979,9 @@ export function drive(room: Room, sockets: string[], index: number, going?: Stat
         send();
         return;
       }
-      // M-130: the last of them takes a bath, once, behind a shut door.
-      if (i === bots.length - 1 && state.act === 1 && state.temperature >= ACT1.bath && !stats.act1.some((c) => c.startsWith('bath')) && roomAt(him) !== 'bath' && tick > bot.wait) {
+      // M-130: the last of them takes a bath, once, behind a shut door, for a minute at most.
+      if (state.act <= 2 && state.temperature >= ACT1.bath) stats.bathed ||= tick;
+      if (tick - stats.bathed < 60 * HZ && i === bots.length - 1 && state.act <= 2 && state.temperature >= ACT1.bath && !stats.act1.some((c) => c.startsWith('bath')) && roomAt(him) !== 'bath' && tick > bot.wait) {
         const tub = taps.find((t) => t.id === 'bathtub')!, at = approach(tub.box, 'bath'), shut = state.closed.includes('bath');
         intent = walk(bot, pose, at);
         if (roomAt(pose) === 'bath' && far(pose, at) < .5) {

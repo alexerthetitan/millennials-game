@@ -12,8 +12,8 @@ export type Act1Word = 'blanket' | 'sit' | 'left' | 'right' | 'turn' | 'run' | '
 const COMIC: Danger = { kills: false, steps: 3, miss: 1, silent: 1, window: 6 };
 export const ACT1_DANGER: Record<Act1Chase, Danger> = { bill: { ...COMIC }, slipper: { ...COMIC }, bath: { ...COMIC } };
 
-/** When: from this temperature on, and how long one waits for somebody else when the same player had the last one. */
-export const ACT1 = { slipper: 5, bath: 7, turnTicks: 60 * HZ } as const;
+/** When: the bill not in the first seconds of a round, the other two from this temperature on, until 16 °C; and how long one waits for somebody else when the same player had the last one. */
+export const ACT1 = { bill: 45 * HZ, slipper: 4, bath: 7, /** Metres from the door of the kitchen or a bathroom, in the hall. */ near: 2, turnTicks: 60 * HZ, /** After an ordinary catch. */ breath: 20 * HZ } as const;
 
 export const ACT1_CHASES: Record<Act1Chase, ChaseScript> = {
   // He comes in with the gas bill; the radiator behind them is hot.
@@ -39,7 +39,7 @@ export const ACT1_CHASES: Record<Act1Chase, ChaseScript> = {
     thud: { do: 'watch', ticks: 36, next: 'away' },
     caught: { do: 'watch', ticks: 24, next: 'away' },
   } },
-  // He is outside, the handle moves; hot water is running.
+  // He is outside, the handle moves.
   bath: { first: 'handle', caught: 'caught', parts: {
     handle: { do: 'watch', ticks: 40, next: 'pick' },
     pick: { do: 'choose', ticks: 60, ways: [{ word: 'sing', to: 'song' }, { word: 'flush', to: 'flush', costs: 1 }], silent: 1 },
