@@ -1239,3 +1239,9 @@ Part 0, before the checkpoints themselves: skipping, and the losing scene's word
 - Xer never wants to hear it again. The file and its recipe (tools/sebi/screech.sh) are deleted, so M-055's note on how it was made is history. tests/m136-screech.test.ts fails if the name or one of the old mixes comes back.
 - **It was hidden in other sounds too:** slowed in `omenHit`, and from there in shared/audio/horror/hit.m4a, the losing scene's visit.m4a and lose_cutscene.mp4, and in the 16 mixes of the snatch. `omenHit` is made without it (tools/scares/sounds.sh), the three finished mixes have the old one taken out and the new one put in (tools/sound/unscreech.py, the film's picture untouched), the snatch is mixed again.
 - **In its place** when the light hits him and twice in the snatch: `sebiGrowl`, the cry of U1 slow and low (1 % of it over 1500 Hz, the screech had 34 %). Xer can still say no to it.
+
+## M-137 (2026-12-25): the trousers stay under the shirt
+- Xer allowed hiding the part of the trousers under the shirt. Measured over every clip: that alone hardly helps (they come out at the hem, not above it) and leaves gaps seen from below. So nothing is hidden and no model file changes: around the waist the trousers are drawn as if 7 cm further from the eye (`DEEPER`, shared/characters/waist.ts), and the shirt wins where the two are that near.
+- 7 cm and not more: with 10 cm less comes through, but the inside of the shirt shows and Klax's hem gets teeth from behind.
+- Trousers seen through the shirt, average per pose over all clips (TV models): Alex 87 to 47 cm², Rada 246 to 58, Marică 283 to 180, Klax 121 to 19, Sebi 50 to 25.
+- **Left:** getting up from the back (`GetUpBack`, the end of `SlipFallGetUp`) is still crooked in the lap for all, a scrap of shirt can lie on the trousers there; Marică gains least; her drawstring still hangs loose in a crouch. Those need the cloth's shapes, not the drawing.

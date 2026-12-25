@@ -1,3 +1,7 @@
+# Run (2026-12-25): M-137 trousers no longer through the shirt · DONE
+Branch card/m-137 (logs/.wt/m-137). Not pushed, not joined. Choices and what is left: docs/DECISIONS.md, M-137. Test: tests/m137-waist.test.ts.
+- What: shared/characters/waist.ts, called from `dress()` and `patch()` in shared/characters/person.ts, `PersonMaterial.deeper` in shared/gpu/person.ts. No .glb touched: it reads each model when it is loaded, so changed model files join as they are while their meshes keep their names (`Alex_Trousers`, `Klax_Jeans`, `Rada_Shorts`, `*_Tee` …).
+
 # Run (2026-12-25): M-136 Sebi's screech out of the whole game · DONE
 Branch card/m-136 (logs/.wt/m-136), from main c434868. Not pushed. What and where: docs/DECISIONS.md, M-136. Test: tests/m136-screech.test.ts. An older branch that joins main: take main's files for every sound the test names, and `sebiGrowl` for the old name.
 
