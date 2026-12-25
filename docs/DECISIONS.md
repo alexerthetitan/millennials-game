@@ -49,6 +49,7 @@
 - M-100's "Stă cineva în ușă." at the fridge is a voice line now, as every press of no use.
 - Once they are home from the climb, a wrench nobody found is taken out of the flat: in the ending only the carried thermostat heats. One in a bag stays.
 - The coupon, cake and jam lures are out of server/sebi.ts and `LureKind`: nothing makes them any more. So on a floor, and in a hunt, no lure draws him; the oil and the glitter still work.
+- **The beam in the air stays on its side of the wall** (Xer saw a dark arch in his torch's circle): it starts at the hand, not at the body, and got wide through the walls beside it. `airOf` measures from the hand and to both sides. On the laptop's and the TV's WebGPU picture, what is nearly invisible (under a tenth) no longer writes its normals over the wall behind it: the ambient occlusion made the dark patch from those.
 
 ## M-118 (2026-12-25): the story pieces
 - The first knock comes at 7 °C (`FIRST_KNOCK`), once a round: early enough to be forgotten, before unease at 10. Three slow blows, dull, from Andrei's door, only while nobody (nor Sebi) is in that room, in a quiet moment. It is part of the story, so it also comes with "no scares" on.
@@ -1123,6 +1124,7 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - The lamp's light is a term in the shaders of the baked rooms (two uniforms, nothing compiles in a round), for the hall only: it does not go through doors, and people and Sebi are not coloured by it.
 - Behind the door an old wall clock hangs where the thermostat's mark was; it ticks through the door, and the note under it still says "Rece."
 - In front of the front door the animals leave in up to three goes when Sebi comes, about 6 s in all instead of 5 (he warns 10 s before).
+- **Fixed after the merge (M-109b):** the bathroom door could be opened by the horror director ("something is different") on the way up, before floor 1 had its lamp; the handle then ended nothing and the round was lost. Bots: 1 of 20 rounds. The door is locked from the moment the floor is there, and the handle ends the floor whether the door was shut or not.
 - **How long it takes** (16 rounds each, four bots, the same rounds on main bb5d73c and with the lamp): floor 1 median 163 s with the lamp, 190 s with the rainbow floor; every round won on both. The floor was not made shorter.
 - Gone with the rainbow floor: its squares and calls, `glitter`, `buzzer`, `toySqueak`.
 
@@ -1296,6 +1298,17 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - After a loss the TV keeps its camera wall and goes on with it (a new one took about 34 s to compile): `lament()`, `idle()` and `begin()` in host/monitor.ts, `lend()` in shared/world.ts. A lost graphics card or a changed layout still builds a new one.
 - An alert degree reached during the minute at home is counted, but does not send him to the thermostat before the minute is over.
 
+## M-127 (2026-12-25): the film of the Santas at the building's door
+- **The game had no building door.** It is now half a floor under the flat, down the flight that was already drawn there; a grating shuts the cellar's steps. A whole entrance hall was not built.
+- **The flight down is free only on floor 0, until the film has been on.** The way up waits for whoever is down there. Before the film the door shows the night and snow, no Santas, no sound: nothing gives it away. So the shout "Aho, aho" of the vault's task note is left out.
+- **Nobody has to open it**: who goes straight up never sees the film in that game.
+- **Everybody stands on the landing afterwards**, facing the flight up; what lay on the steps down lies there too. The round's clock gets the film's time back. On floor 1 there is no sign of Sebi until 60 s after the film (Xer: a minute to breathe after every scene; `SANTAS.restTicks`).
+- **No flashing lights** (whole room, as elsewhere): black 31.75 to 32.6 s and 35.95 to 46.6 s, sound as it is. **Scares off**: black from 31.75 s to the end, the sound goes on at 35 % from 36 s.
+- **Skipping**: host/skip.ts, scene `santas`. Unlike in the opening, Esc pauses: 50 s is long.
+- **Loading**: fetched in act 3, on phones in small pieces; a phone that has not got it all plays it as it comes. The sound (19 MB decoded) is on a phone only while the film is on, and nothing is kept after it.
+- **The film's second version**: in the shadows three figures jumped to another pose within one frame (film 36.5, 38.2, 39.1 s). Made again from 36 to 43 s by the film's thread, checked frame by frame; sound and openings are the same.
+- Not done: bodies, blood and Sebi eating on the landing after the film (needs models).
+
 ## M-136 (2026-12-25): Sebi's screech is gone from the whole game
 - Xer never wants to hear it again. The file and its recipe (tools/sebi/screech.sh) are deleted, so M-055's note on how it was made is history. tests/m136-screech.test.ts fails if the name or one of the old mixes comes back.
 - **It was hidden in other sounds too:** slowed in `omenHit`, and from there in shared/audio/horror/hit.m4a, the losing scene's visit.m4a and lose_cutscene.mp4, and in the 16 mixes of the snatch. `omenHit` is made without it (tools/scares/sounds.sh), the three finished mixes have the old one taken out and the new one put in (tools/sound/unscreech.py, the film's picture untouched), the snatch is mixed again.
@@ -1314,3 +1327,10 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - **Heard costs two blows.** The hard one comes at once and the one the quiet would have ended with after it: with one alone, moving on purpose was the quickest way through (bots, 4 players: 15.9 s against 18.8 s).
 - **Phones that drop.** The door waits while no phone at all is there; whoever has dropped keeps their place at it.
 - **How hard** (bots, 200 rounds): held at the first try with 4 taps a second: 82% alone, 100% with four; with 3 a second 36% and 68%; with 2 a second after three or four tries. One tap a second, alone, may never do: his strength falls three times and then no more. Question for Xer.
+
+## M-137 (2026-12-25): the trousers stay under the shirt
+- Xer allowed hiding the part of the trousers under the shirt. Measured over every clip: that alone hardly helps (they come out at the hem, not above it) and leaves gaps seen from below. So nothing is hidden and no model file changes: around the waist the trousers are drawn as if 7 cm further from the eye (`DEEPER`, shared/characters/waist.ts), and the shirt wins where the two are that near.
+- 7 cm and not more: with 10 cm less comes through, but the inside of the shirt shows and Klax's hem gets teeth from behind.
+- Trousers seen through the shirt, average per pose over all clips (TV models): Alex 87 to 47 cm², Rada 246 to 58, Marică 283 to 180, Klax 121 to 19, Sebi 50 to 25.
+- **Left:** getting up from the back (`GetUpBack`, the end of `SlipFallGetUp`) is still crooked in the lap for all, a scrap of shirt can lie on the trousers there; Marică gains least; her drawstring still hangs loose in a crouch. Those need the cloth's shapes, not the drawing.
+- The floor and a seat also win over the waist by those 7 cm. Looked at lying and sitting on a plain floor and block (Klax, Alex, Rada): no sinking to be seen. Not looked at: the live game's rooms, a real phone, the possessed Sebi's own pictures.

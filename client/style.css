@@ -526,6 +526,9 @@ body.desktop #rotate { display: none !important }
 /* M-095: the film of the snatch */
 .play .snatch-film { position: fixed; inset: 0; z-index: 20; background: #000; touch-action: none }
 .snatch-film video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block }
+/* M-127: two videos one after the other, and the dark over them. */
+.santas-film video[hidden] { visibility: hidden }
+.santas-film i { position: absolute; inset: 0; background: #000; opacity: 0 }
 
 /* M-114: the TV's scenes on this page, over everything. */
 .scene-film { position: fixed; inset: 0; z-index: 110; background: #000 }
