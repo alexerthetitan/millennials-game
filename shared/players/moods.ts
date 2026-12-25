@@ -22,7 +22,7 @@ const TABLE = {
   /** A hand has just met their face: a friend's or his. */
   slap: [{ mood: 'pain', seconds: .6 }, { mood: 'angry', seconds: 2 }],
   /** Cockroaches run up them, and they brush them off. */
-  roaches: [{ mood: 'scared' }],
+  roaches: [{ mood: 'panic' }],
   /** The lecture is behind them. */
   freed: [{ mood: 'amused', seconds: 2 }],
   /** The lights go out where they are, a door slams close by, the flat turns at 16 °C. */
