@@ -137,7 +137,7 @@ export const caught = {
   ping: 'Arată un indiciu',
   pingIdle: 'Indiciu: în camera roșie',
   /** M-051: one help per floor of the climb. */
-  helps: { rainbow: 'Arată-le culorile o clipă', adverts: 'Bate pe scară: Sebi întârzie', lock: 'Sperie gândacii', odd: 'Luminează o anomalie' } as Partial<Record<string, string>>, helped: 'Ai ajutat la etajul ăsta',
+  helps: { lamp: 'Fă lampa să pâlpâie', adverts: 'Bate pe scară: Sebi întârzie', lock: 'Sperie gândacii', odd: 'Luminează o anomalie' } as Partial<Record<string, string>>, helped: 'Ai ajutat la etajul ăsta',
   wait: (label: string, s: number) => label + ' · ' + s + ' s',
   previous: 'Camera anterioară',
   next: 'Camera următoare',
@@ -151,8 +151,6 @@ export const lockup = {
 };
 
 /** The red door (act 3): the objective line on the phone and the TV, and the ice counter. */
-/** M-051, floor 1: what the unicorn calls. */
-export const rainbow = { colours: { red: 'ROȘU', yellow: 'GALBEN', green: 'VERDE', blue: 'ALBASTRU', purple: 'MOV' } };
 export const redDoor = {
   room: '???',
   ice: (found: number, need: number) => 'Gheață ' + found + '/' + need,
@@ -176,7 +174,7 @@ export const stairwell = {
   /** M-051: Sebi has the thermostat; every floor asks for the same. */
   goal: 'Găsiți termostatul',
   /** M-051: as the first of them walks in. They tease; no text in the game gives a floor's trick away. */
-  hello: { unicorn: 'Atenție la culori!', bunica: 'Lidl: oferte ucigaș de atractive!', gore: 'Auziți cum foșnesc pereții?', top: 'Găsește anomaliile!' },
+  hello: { unicorn: 'Umblă la lampă.', bunica: 'Lidl: oferte ucigaș de atractive!', gore: 'Auziți cum foșnesc pereții?', top: 'Găsește anomaliile!' },
   taken: 'Sebi a luat termostatul!',
   climb: 'Urcați pe scară',
   back: 'Nu e aici · înapoi pe scară',
@@ -203,7 +201,9 @@ export const stairwell = {
   goUp: 'Urcă pe scară', goDown: 'Coboară pe scară', notHome: 'Asta nu e la locul ei', search: 'Ține apăsat: caută în dulap', frontDoor: 'Ușa de la intrare',
   quiet: 'Papuci în picioare: nu te aude 30 s',
   locked: 'Încuiat',
-  mistakes: { rainbow: 'Pe lângă!', adverts: 'Proprietara: Cine-i acolo?', lock: 'Cod greșit!' },
+  /** M-109, floor 1. */
+  noHandle: 'Ușa n-are clanță', lamp: 'Schimbă culoarea lămpii', takeHandle: 'Ia clanța', fitHandle: 'Ține apăsat ca să pui clanța',
+  mistakes: { adverts: 'Proprietara: Cine-i acolo?', lock: 'Cod greșit!' },
   /** The padlock's keypad. The dots under its places are the dots by the digits on the walls: nothing says so. */
   keypad: { title: 'Codul lacătului', wrong: 'Greșit', back: 'Șterge', close: 'Închide', digit: (n: number) => 'Cifra ' + n, open: 'Formează codul lacătului' },
   hurry: 'Sebi vine mai repede',

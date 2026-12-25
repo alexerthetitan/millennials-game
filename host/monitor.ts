@@ -470,7 +470,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
     sign.update(state);
     announcer.update(state, !!state.vote);
     const puzzle = state.stairs?.puzzle;
-    host.classList.toggle('rainbow', puzzle?.kind === 'rainbow' && !puzzle.open);
+    host.classList.toggle('lamplight', puzzle?.kind === 'lamp' && !puzzle.open);
     if ((state.act === 3) !== horror) host.classList.toggle('horror', horror = state.act === 3);
   }, /** M-033 B: a scare or a false alarm of the wall's. */ omen(it: Omen) { if (!filming) omens.tell(it); },
   shade(it: Shade) { if (!filming) shades.tell(it); },
