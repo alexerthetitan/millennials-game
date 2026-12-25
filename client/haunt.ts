@@ -48,8 +48,8 @@ export function createHaunt() {
     else if (kind === 'laugh') sing('halfLaugh', -29, at(behind, { top: 3800, wet: -12, echo: 'room' }));
     else if (kind === 'voices') {
       const wall: Air = { top: 780, wet: -3, echo: 'hall' }, more = round(eye, Math.random() * Math.PI * 2, 5);
-      sing('voices', -35, at(more, wall), .97 + Math.random() * .06);
-      later(.9, () => sing('voices', -37, at({ x: more.x + .8, z: more.z + .5 }, { ...wall, top: 700 })));
+      sing('voices', -40, at(more, wall), .97 + Math.random() * .06);
+      later(.9, () => sing('voices', -42, at({ x: more.x + .8, z: more.z + .5 }, { ...wall, top: 700 })));
     } else {
       const room = bathroom(state, eye)!;
       hum = { room, stop: foley('hum', -34, at(middle(room), { top: 1500, wet: 0, echo: 'bathroom' })) };

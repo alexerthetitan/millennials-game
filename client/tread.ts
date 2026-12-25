@@ -9,7 +9,7 @@ import type { STEPS } from '../shared/sprites.ts';
 
 /** dBFS in the loudest 100 ms (the clips Xer chose): their own; a friend's beside them and at the edge of `friendRange`; Sebi's beside
  *  them and at the edge of his range (metres; before 16 °C and after). */
-export const TREAD = { own: -38, friend: [-36, -46], friendRange: 10, sebi: [-25, -43], sebiRange: [7, 11], creak: .3 } as const;
+export const TREAD = { own: -38, friend: [-37.5, -47], friendRange: 10, sebi: [-25, -43], sebiRange: [7, 11], creak: .3 } as const;
 /** Metres from one foot to the next at `speed` m/s: longer when faster, and quicker too. */
 export const stride = (speed: number) => .38 + .21 * speed;
 export const sebiStride = (speed: number) => .55 + .27 * speed;
