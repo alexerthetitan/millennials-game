@@ -121,9 +121,12 @@ export function createArms(model: THREE.Object3D, bones: Record<string, THREE.Ob
       way.normalize();
       const along = (a * a - b * b + d * d) / (2 * d), out = Math.sqrt(Math.max(0, a * a - along * along));
       // Where the clip's elbow is off its own line from shoulder to hand; an arm nearly straight says so by the way it would fold.
-      side3.copy(w).sub(s).normalize();
-      pole.copy(e).sub(s).divideScalar(a).addScaledVector(f.set(side === 'Left' ? -1 : 1, 0, 0).applyQuaternion(upper.getWorldQuaternion(q)), .15);
-      pole.addScaledVector(side3, -pole.dot(side3)).applyQuaternion(q.setFromUnitVectors(side3, way));
+      pole.copy(e).sub(s).divideScalar(a);
+      if (held) {
+        side3.copy(w).sub(s).normalize();
+        pole.addScaledVector(f.set(side === 'Left' ? -1 : 1, 0, 0).applyQuaternion(upper.getWorldQuaternion(q)), .15 * Math.min(1, held * 8));
+        pole.addScaledVector(side3, -pole.dot(side3)).applyQuaternion(q.setFromUnitVectors(side3, way));
+      }
       pole.addScaledVector(way, -pole.dot(way)).normalize();
       if (it.grasp?.elbow) {
         // Round the line from shoulder to hand, an even turn by way of below and behind: straight across, the elbow would whip round halfway.
