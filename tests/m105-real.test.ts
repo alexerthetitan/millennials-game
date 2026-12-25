@@ -1,5 +1,5 @@
 // M-105: the real-looking animals and wrong things: their files, which pose an animal wears, how a wrong thing burns to ash, the
-// chair that is gone from the desk while it hangs from the ceiling, the curtain that is out over the two feet.
+// chair that is gone from the desk while it hangs from the ceiling. (The curtain over the two feet: m080-curtains.)
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -99,10 +99,15 @@ test('Floor 23: the chair hangs from the ceiling and is gone from the desk until
   const wrong = createWrong({ root } as unknown as ApartmentModel, true, createReal(true), () => new THREE.Texture(), new THREE.Texture());
   const at = (floor: number, odd: string[], find?: { id: string; tick: number }) => ({ stairs: { floor, odd, find } }) as unknown as Snapshot;
   const see = (state: Snapshot, time: number) => { wrong.update(state, time); wrong.show(undefined); };
+  const fires = () => wrong.group.children[0].children.filter((it) => it.type === 'Group' && it.visible), all = ANOMALIES.map(({ id }) => id);
+  /** Frames until every fire is made and was drawn once. */
+  const settle = (state: Snapshot, time: number) => { for (let i = 0; i < 400; i++) { see(state, time); for (const it of fires()) it.children.forEach((mesh) => (mesh as THREE.Mesh & { onAfterRender: () => void }).onAfterRender()); } };
   see(at(3, []), 0);
   assert.ok(seat.visible);
-  see(at(TOP, ANOMALIES.map(({ id }) => id)), 1);
+  see(at(TOP, all), 1);
   assert.ok(!seat.visible);
+  settle(at(TOP, all), 1.5);
+  assert.equal(fires().length, 0);
   const find = { id: 'chair', tick: 2 * HZ }, rest = ANOMALIES.map(({ id }) => id).filter((id) => id !== 'chair');
   see(at(TOP, rest, find), 2.5);
   assert.ok(!seat.visible, 'burning');
@@ -111,9 +116,26 @@ test('Floor 23: the chair hangs from the ceiling and is gone from the desk until
   assert.ok(!seat.visible);
   see(at(TOP, rest.slice(1), { id: rest[0], tick: 3 * HZ }), 2 + BURNS + .05);
   assert.ok(seat.visible, 'back at the desk');
-  see(at(TOP, ANOMALIES.map(({ id }) => id)), 9);
+  // Two in one tick: the snapshot names one, both burn.
+  settle(at(TOP, all), 9);
+  see(at(TOP, all.filter((id) => id !== 'chair' && id !== 'tub'), { id: 'tub', tick: 10 * HZ }), 10.1);
+  assert.equal(fires().length, 2);
+  see(at(TOP, all.filter((id) => id !== 'chair' && id !== 'tub'), { id: 'tub', tick: 10 * HZ }), 10.2 + BURNS);
+  assert.equal(fires().length, 0);
+  see(at(TOP, all), 20);
+  assert.ok(!seat.visible);
+  wrong.bare();
+  assert.ok(seat.visible, 'for the reflections');
+  see(at(TOP, all), 20.1);
   see(at(3, []), 10);
   assert.ok(seat.visible && !cloth.visible, 'the cloth of another floor stays put away');
+  // A page that comes while the chair burns: it hangs there until its fire is made, then burns.
+  const late = at(TOP, all.filter((id) => id !== 'chair'), { id: 'chair', tick: 30 * HZ });
+  see(late, 31);
+  settle(late, 31.2);
+  assert.ok(fires().length === 1 && !seat.visible);
+  see(late, 31.3 + BURNS);
+  assert.ok(seat.visible);
   for (const a of ANOMALIES) {
     const g = wrong.shape(a);
     g.computeBoundingBox();

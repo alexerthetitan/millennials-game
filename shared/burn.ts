@@ -75,7 +75,7 @@ function* cut(mesh: THREE.Mesh, most: number, key: (x: number, y: number, z: num
 
 /** Where a fire starts: this share of the thing's box along each axis. */
 export type Start = readonly [x: number, y: number, z: number];
-export interface Ash { group: THREE.Group; /** Does it take the thing's whole shape already? */ readonly ready: boolean; /** Works on it for `ms`; true: done. */ work(ms: number): boolean; burn(t: number): void; /** Out, and its shape forgotten. */ rest(): void }
+export interface Ash { group: THREE.Group; /** Does it take the thing's whole shape already? */ readonly ready: boolean; /** Ready, but no frame has drawn it yet: one triangle, where the thing has the same one, takes its numbers to the graphics card before it burns. */ readonly unseen: boolean; /** Works on it for `ms`; true: done. */ work(ms: number): boolean; /** `t` seconds into the fire; only once it is ready. */ burn(t: number): void; /** Out, and its shape forgotten. */ rest(): void }
 
 export function createFire(phone: boolean) {
   const bright = phone ? 1 : .35, group = new THREE.Group(), all: { stubs: THREE.BufferGeometry[]; rest: () => void }[] = [];
@@ -110,6 +110,9 @@ export function createFire(phone: boolean) {
       const [body, burnt, rim] = [mesh.material as THREE.Material, char, hot].map((material) => { const it = new THREE.Mesh(new THREE.BufferGeometry(), material); wear(it.geometry, stub); own.add(it); return it; });
       return { mesh, stub, body, burnt, rim, shape: undefined as Shape | undefined };
     });
+    // Each part tells when it was drawn, whichever room is in view.
+    const undrawn = new Set<THREE.Mesh>();
+    for (const { body } of parts) { body.frustumCulled = false; body.onAfterRender = () => { undrawn.delete(body); }; }
     let making: Generator<void, void> | undefined, ready = false, from = new THREE.Vector3(), grain = 1, seeds: Shape['seeds'] = [];
     function* make() {
       const box = new THREE.Box3();
@@ -120,12 +123,13 @@ export function createFire(phone: boolean) {
       grain = Math.min(1, Math.max(.4, high * .75));
       const key = (x: number, y: number, z: number) => Math.max(0, Math.min(1, Math.hypot(x - from.x, y - from.y, z - from.z) / high * .62 + noise(x, y, z, 9) * .3 + noise(x, y, z, 31) * .1));
       for (const part of parts) {
-        const shape: Shape = yield* cut(part.mesh, Math.min(.03, Math.max(.011, high * .025)), key, Math.floor(FLAKES / parts.length));
+        const shape: Shape = yield* cut(part.mesh, Math.min(.03, Math.max(phone ? .015 : .011, high * .025)), key, Math.floor(FLAKES / parts.length));
         part.shape = shape;
         for (const it of [part.body, part.burnt, part.rim]) wear(it.geometry, shape);
         yield;
       }
       seeds = parts.flatMap(({ shape }) => shape!.seeds);
+      for (const { body, burnt, rim } of parts) { undrawn.add(body); burnt.visible = rim.visible = false; }
     }
     function work(ms: number) {
       if (ready) return true;
@@ -135,7 +139,7 @@ export function createFire(phone: boolean) {
       return false;
     }
     function burn(t: number) {
-      work(Infinity);
+      if (!ready) return;
       own.visible = true;
       const p = t / RUN * PAST;
       for (const { shape, body, burnt, rim } of parts) {
@@ -169,10 +173,11 @@ export function createFire(phone: boolean) {
       ready = false;
       making = undefined;
       seeds = [];
+      undrawn.clear();
       for (const part of parts) { part.shape = undefined; for (const it of [part.body, part.burnt, part.rim]) { wear(it.geometry, part.stub); it.visible = true; } }
     }
     all.push({ stubs: parts.flatMap(({ body, burnt, rim }) => [body.geometry, burnt.geometry, rim.geometry]), rest });
-    return { group: own, get ready() { return ready; }, work, burn, rest };
+    return { group: own, get ready() { return ready; }, get unseen() { return undrawn.size > 0; }, work, burn, rest };
   }
   return {
     group, ash,

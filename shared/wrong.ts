@@ -69,6 +69,10 @@ export function createWrong(model: ApartmentModel, phone: boolean, real: Real, p
   const fire = createFire(phone), flames: THREE.Mesh[] = [];
   group.add(fire.group);
   const things = new Map<Id, { node: THREE.Group; room: RoomId; ash: Ash }>();
+  /** What burns, and since when: two can be found within one fire's time. */
+  const burning = new Map<Id, number>();
+  /** Its file came after all: what it burns as is made anew. */
+  const again = (id: Id) => () => { if (!burning.has(id)) things.get(id)?.ash.rest(); };
   const add = (id: Id, y: number, build: (node: THREE.Group, a: Anomaly) => void) => {
     const a = place(id), node = new THREE.Group();
     node.position.set(a.x, y, a.z);
@@ -90,13 +94,13 @@ export function createWrong(model: ApartmentModel, phone: boolean, real: Real, p
   });
   add('door', 0, (node) => {
     put(node, door(), painted('door', photo(DOOR_PICTURE, '#4a1216')));
-    put(node, real.piece('knob', 'all', [0, 0, .03, .025, .025, .03, '#6b5a34']), painted('door')).position.set(.213, .975, .02);
+    put(node, real.piece('knob', 'all', [0, 0, .03, .025, .025, .03, '#6b5a34'], again('door')), painted('door')).position.set(.213, .975, .02);
   });
-  add('tub', .46, (node) => { put(node, real.piece('tub', 'all', [0, 0, -.27, .76, .03, .28, '#050607']), painted('tub')); });
-  add('feet', 0, (node) => { put(node, real.piece('feet', 'all', [0, .06, 0, .15, .06, .13, '#cfa996']), painted('feet')); });
+  add('tub', .46, (node) => { put(node, real.piece('tub', 'all', [0, 0, -.27, .76, .03, .28, '#050607'], again('tub')), painted('tub')); });
+  add('feet', 0, (node) => { put(node, real.piece('feet', 'all', [0, .06, 0, .15, .06, .13, '#cfa996'], again('feet')), painted('feet')); });
   add('cake', .86, (node) => {
     node.scale.setScalar(.92);
-    put(node, real.piece('cake', 'all', [0, .1, 0, .15, .1, .15, '#5b3322']), painted('cake'));
+    put(node, real.piece('cake', 'all', [0, .1, 0, .15, .1, .15, '#5b3322'], again('cake')), painted('cake'));
     const light = paint(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }), phone ? 1 : 1.2), flame = real.piece('flame', 'all', [0, .012, 0, .005, .012, .005, '#ffc24a']);
     for (let i = 0; i < 5; i++) {
       const one = put(node, flame, light), turn = i / 5 * Math.PI * 2;
@@ -132,8 +136,6 @@ export function createWrong(model: ApartmentModel, phone: boolean, real: Real, p
   group.add(aura);
 
   let on = false, odd: readonly string[] = [], lit: Anomaly | undefined;
-  /** What burns, and since when: two can be found within one fire's time. */
-  const burning = new Map<Id, number>();
   return {
     group, textures,
     /** The USE outline around each. */
@@ -146,6 +148,7 @@ export function createWrong(model: ApartmentModel, phone: boolean, real: Real, p
     },
     update(state: Snapshot, time: number) {
       const s = state.stairs;
+      const was = on;
       on = s?.floor === TOP;
       if (!on) {
         odd = [];
@@ -154,17 +157,23 @@ export function createWrong(model: ApartmentModel, phone: boolean, real: Real, p
         for (const { ash } of things.values()) ash.rest();
         return;
       }
+      const before = odd, find = s!.find;
       odd = s!.odd ?? [];
-      const since = s!.find && s!.find.tick / HZ;
-      if (since !== undefined && time - since < BURNS) burning.set(s!.find!.id as Id, since);
+      for (const [id, { ash }] of things) {
+        const since = find?.id === id ? find.tick / HZ : undefined;
+        if (odd.includes(id)) { if (burning.delete(id)) ash.rest(); }
+        // The snapshot names only the last find: of two at once the other is known by being gone. A page that comes later sees the last one burn.
+        else if (!burning.has(id) && (was ? before.includes(id) : since !== undefined && time - since < BURNS)) burning.set(id, since ?? time);
+      }
       for (const [id, start] of burning) {
         const { ash } = things.get(id)!;
-        if (time - start < BURNS) ash.burn(Math.max(0, time - start));
+        // Found before its fire was made (a page that has just come): it stands there until it is, and burns then.
+        if (!ash.ready) { if (ash.work(WORK_MS * 2)) burning.set(id, Math.max(start, time)); }
+        else if (time - start < BURNS) ash.burn(Math.max(0, time - start));
         else { burning.delete(id); ash.rest(); }
       }
-      // What they burn as is made while nobody has found them yet, a little every frame.
-      const next = !burning.size && [...things].find(([id, { ash }]) => odd.includes(id) && !ash.ready);
-      if (next) next[1].ash.work(WORK_MS);
+      // What they burn as is made while nobody has found them yet, a little every frame, one after the other.
+      if (![...things.values()].some(({ ash }) => ash.unseen)) for (const [id, { ash }] of things) if (odd.includes(id) && !ash.ready) { ash.work(WORK_MS); break; }
       flames.forEach((flame, i) => {
         flame.scale.set(1 - .08 * Math.sin(time * 13 + i), .9 + .2 * Math.sin(time * 9 + i * 2), 1);
         flame.rotation.set(.12 * Math.sin(time * 5 + i), 0, .12 * Math.sin(time * 6.3 + i * 3));
@@ -181,14 +190,17 @@ export function createWrong(model: ApartmentModel, phone: boolean, real: Real, p
     show(seen: ReadonlySet<RoomId> | undefined) {
       const drawn = (room: RoomId) => on && (!seen || seen.has(room));
       for (const [id, { node, room, ash }] of things) {
-        node.visible = drawn(room) && odd.includes(id) && !burning.has(id);
-        ash.group.visible = drawn(room) && burning.has(id);
+        const fires = burning.has(id) && ash.ready;
+        node.visible = drawn(room) && (odd.includes(id) || burning.has(id)) && !fires;
+        ash.group.visible = on && (fires ? drawn(room) : ash.unseen);
       }
       fire.show();
       const hangs = on && (odd.includes('chair') || burning.has('chair'));
       for (const mesh of desk) mesh.visible = !hangs;
       aura.visible = pin.visible = !!lit && drawn(lit.room);
     },
+    /** The room as it is on every other floor, until the next show(). */
+    bare() { for (const mesh of desk) mesh.visible = true; },
     dispose() { fire.dispose(); for (const it of [...geometries, ...materials]) it.dispose(); },
   };
 }

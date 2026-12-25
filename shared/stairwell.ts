@@ -466,12 +466,12 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
     plushes.show(seen);
   }
   /** world.prepare(): everything on, to compile and upload. */
-  function prepare() { group.traverse((o) => { o.visible = true; }); decor.prepare(); }
+  function prepare() { group.traverse((o) => { o.visible = true; }); decor.prepare(); wrong.bare(); }
 
   /** After prepare(), which uploads every picture: a screen that comes back when the climb is over needs none of the floors'. */
   function rest() { if (floorNow === HOME) decor.release(); }
   /** The flat as it is until the next update(), to take its reflections. */
-  function bare() { decor.wear(undefined); decor.show(undefined); }
+  function bare() { decor.wear(undefined); decor.show(undefined); wrong.bare(); }
 
   function dispose() {
     setTheme(undefined);
