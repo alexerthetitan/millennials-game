@@ -1,5 +1,5 @@
 # Run (2026-12-25): M-125 Marică's PC, a retro game and one scare · BUILT AND CHECKED, waits for the coordinator's turn
-Branch card/m-125 (logs/.wt/m-125), main d448034 joined. Not pushed. Choices: docs/DECISIONS.md, M-125.
+Branch card/m-125 (logs/.wt/m-125), main d448034 and card/m-112 d31a14f (an early state, not in main) joined. Not pushed. MERGE ONLY AFTER M-112: until then this branch would bring its early state into main. Choices: docs/DECISIONS.md, M-125.
 - The little game: shared/arcade (`game.ts` rules, `draw.ts`, `sound.ts`), on the player's page in client/pc.ts, on the monitor in the room in shared/pc.ts. The three tips and server/pc.ts are gone.
 - When: server/haunted.ts, `haunting()` in server/room.ts; 45 s apart by `room.moments`. In the snapshot: `haunted`, `smashed`.
 - On every page: shared/arcade/film.ts (the full page, and `createFingers`), used by client/play.ts and host/main.ts.
