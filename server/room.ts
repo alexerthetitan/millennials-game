@@ -1777,7 +1777,7 @@ export class Room {
     if (c.floor === HOME) this.closed = [...this.closed.filter((id) => id !== FRONT_OPEN), FRONT_OPEN];
     else if (c.floor === 1) this.closed.push(FRONT_OPEN);
     this.freshPlaces();
-    if (this.searching) this.sebi?.patrol(c.floor, this.solo, c.floor === 1 && this.santas ? SANTAS.eatTicks : 0);
+    if (this.searching) this.sebi?.patrol(c.floor, this.solo, c.floor === 1 && this.santas ? this.santas.end + SANTAS.restTicks - this.round.elapsed : 0);
     else this.sebi?.follow(this.followTicks);
     const theme = floorOf(c.floor)?.id;
     c.puzzle = theme && puzzleOf(theme, now, Math.random, this.handleRoom);

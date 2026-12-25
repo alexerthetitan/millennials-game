@@ -1224,7 +1224,7 @@ Part 0, before the checkpoints themselves: skipping, and the losing scene's word
 - **The game had no building door.** It is now half a floor under the flat, down the flight that was already drawn there; a grating shuts the cellar's steps. A whole entrance hall was not built.
 - **The flight down is free only on floor 0, until the film has been on.** The way up waits for whoever is down there. Before the film the door shows the night and snow, no Santas, no sound: nothing gives it away. So the shout "Aho, aho" of the vault's task note is left out.
 - **Nobody has to open it**: who goes straight up never sees the film in that game.
-- **Everybody stands on the landing afterwards**, facing the flight up; what lay on the steps down lies there too. The round's clock gets the film's time back. Sebi comes 20 s later on floor 1.
+- **Everybody stands on the landing afterwards**, facing the flight up; what lay on the steps down lies there too. The round's clock gets the film's time back. On floor 1 there is no sign of Sebi until 60 s after the film (Xer: a minute to breathe after every scene; `SANTAS.restTicks`).
 - **No flashing lights** (whole room, as elsewhere): black 31.75 to 32.6 s and 35.95 to 46.6 s, sound as it is. **Scares off**: black from 31.75 s to the end, the sound goes on at 35 % from 36 s.
 - **Skipping**: host/skip.ts, scene `santas`. Unlike in the opening, Esc pauses: 50 s is long.
 - **Loading**: fetched in act 3, on phones in small pieces; a phone that has not got it all plays it as it comes. The sound (19 MB decoded) is on a phone only while the film is on, and nothing is kept after it.

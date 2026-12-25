@@ -162,18 +162,21 @@ test('the door is for the living on floor 0 who stand at it', () => {
   assert.equal(g.view().santas, undefined);
 });
 
-test('Sebi has eaten: he is on floor 1 later; without the film nothing changes', () => {
+test('Sebi has eaten: no sign of him on floor 1 until a minute after the film; without it nothing changes', () => {
   const coming = (seen: boolean) => {
     const g = start();
-    if (seen) { g.open('alex'); g.run(SANTAS.filmTicks + 1); }
+    if (seen) { g.open('alex'); g.run(SANTAS.filmTicks); }
+    const end = g.t.round.elapsed;
     CHARACTERS.forEach((c, i) => g.put(c, 8.2 + i * .45, 12.6));
     g.run(1);
     climb(g.room, CHARACTERS.map((c, i) => ({ socket: 'p' + i, character: c })));
     assert.equal(g.view().floor, 1);
-    return g.t.sebi.coming;
+    // His wait only runs once somebody is in the flat, so this is the soonest his steps can be heard.
+    return (g.t.round.elapsed + g.t.sebi.coming - SWEEP.warnTicks - end) / HZ;
   };
-  assert.ok(Math.abs(coming(true) - coming(false) - SANTAS.eatTicks) <= 2);
-  assert.ok(SWEEP.firstTicks[0] > 0);
+  const without = coming(false), after = coming(true);
+  assert.ok(without < 60, `${without}`);
+  assert.ok(after >= 60 && after < 62, `${after}`);
 });
 
 test('what somebody drops on the steps down lies at their top', () => {
