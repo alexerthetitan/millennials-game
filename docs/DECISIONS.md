@@ -1169,7 +1169,9 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - **The string can be reached from her left only**, the side towards the cabinet.
 - **The cabinet without the key is locked**: USE rattles it. With the key: 1 s of USE (6 s before).
 - **The end**: 2.5 s after the cabinet opens the TV goes off, once somebody is in the room. All torches fail for a moment, so nobody sees her leave the chair. She stands at least 1.25 m away where nobody looks and comes when somebody has her in their light, or walks, or after 3.2 s. It costs nothing, and she stays in her chair afterwards.
-- **Who runs out at once gets away**: she is slower than they are, as before. She is not put between them and the door.
+- **The end is for everybody in the room at once** (Xer, 2026-12-25: "toti vad aceeasi chestie", "si sunt dati afara"). The door shuts as the TV goes off; whoever is seen in the room is taken in the same tick and thrown out in the same tick. Each phone shows her at its own throat (`asSeen`) and leaves the others out until the eyes open. No mistake is counted.
+- **The TV shows one of them, by chance, as a film scene** ("pe cutscene de pe TV doar unu la apare luat de gat", "n-as vrea sa apra camere de filmat"): shared/granny/story.ts, three pictures, no camera wall, no names, no buttons. Its light is not the room's: the moon through the window (`MOON` in shared/level/keylight.ts), then her candle.
+- **Whoever hides** is put out afterwards behind a black picture, without the throat.
 - **Sebi**: she counts as up from the moment the TV goes off, so he does not set out. If he comes while she stands in the dark she goes back to her chair.
 - **The climb's clock: 5 to 7 minutes** (bots: alone the floor takes 126 s instead of 37). The third star's limit moves with it, "sub 18 minute".
 - **Her laughs and grumbles** are Xer's approved takes (2026-12-25, 80 Magnific credits), all eight: six laughs in turn, four grumbles. Cut so that a laugh is over inside its 2.6 s, because it says when the string may be pulled (`scripts/granny-laugh.ts`).
