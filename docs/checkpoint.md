@@ -4,6 +4,11 @@ Branch card/m-103 (logs/.wt/m-103), base 5a94d52. Not pushed; merging on the coo
 - NEXT, once no game runs in the main folder: browser pictures of these three, every item used on a phone and a laptop page. Stick figures without a browser: `logs/m103/sticks.mjs`, `draw.mjs`.
 - WAITS: part 2, the sweep, for a main with M-098, M-100, M-101, M-102.
 
+# Run (2026-12-25): M-098 sound and the laptop's screen · DONE, not joined into main
+Branch card/m-098 (logs/.wt/m-098), main 7682b49 (M-101) joined. Not pushed. Merging needs Xer's yes. Choices: docs/DECISIONS.md, M-098. Report: vault Codex/Reports/M-098 - report.md.
+- Where: shared/tv-sound.ts, shared/granny/door.ts (`heardAtDoor`), shared/cues.ts, `onlyMusic()` in shared/sound.ts, `.play.desktop` in client/style.css. Tests: tests/m098-*.test.ts, tests/m092-tv.test.ts.
+- Real pages again: `logs/m098/run.sh`. Nothing to resume.
+
 # Run (2026-12-24): M-095 Sebi snatches the thermostat · DONE, not joined into main
 Branch card/m-095 (logs/.wt/m-095), main 4ad2179 joined. Not pushed. Merging needs Xer's yes. Choices: docs/DECISIONS.md, M-095. Report: vault Codex/Reports/M-095 - report.md.
 - Game: `snatch()`, `snatched` in server/room.ts; shared/snatch/story.ts (who, when), film.ts (player); client/dark.ts (`fell`), host/lids.ts. Tests: tests/m095-snatch.test.ts.

@@ -1006,6 +1006,17 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - **The open front door is a picture only**: players and Sebi's sight still meet a shut one.
 - **She stands on the last frame of StandUp**, a little bent: she has no standing clip. The TV's hall camera does not see the front door; the TV has her subtitle and voice.
 
+## M-098 · Sound and the laptop's screen after the online test (2026-12-25)
+- **Sebi's TV is not heard on the TV page any more** (that page is in no room; it played it evenly for everybody). Heard in his room, dull in the hall within 3 m of his door, nowhere else. Players' pages play it at .28 instead of .16: it is now the only source. The levels were not listened to.
+- **What is periodic in `cues()` sounds once per tick**: a tick can be sent twice when somebody joins or drops out. A rare double. The usual one is the TV page and the player's page playing the same sound (next line).
+- **`npm run online`: during a round the TV page plays only its music** (and the horror montage, which no other page plays). Effects, voices, chase and the snatch film's sound come from each player's own page. The opening and the endings keep their sound; `npm run dev` is as before. The coordinator's pick, easy to turn back: `onlyMusic()` in host/main.ts.
+- **Laptop**: bag in the middle, round USE on the right with E on its rim; DROP moves to the left in windows squarer than 3:2. The line with the keys shows for 8 s to who has not finished a round in that browser, and to a new ghost. Esc has them always.
+- **The warning says nothing of horror** (Xer): "Atenție, jocul are lumini intermitente și sunete bruște."
+- **Proprietara and Sebi at the front door are heard near it** (Xer): clear in the hall, lower along it, dull (900 Hz) in the rooms beside it, silent from about 7 m and in the red room. The TV page plays them at half of what the living player nearest to the door hears. `heardAtDoor()` in shared/granny/door.ts. At the slam his line stops with hers. Measured on real pages, not listened to.
+- **By distance on players' pages now:** a window opening, a tap turned on, the knock on a radiator, the thermostat hung in another room, the door for Proprietara. Her knocks keep a low floor (.12), so the visit is noticed. The TV page plays her door a little lower.
+- **On a laptop the first hint at an object names the key** ("E îl pune în geantă"), not a tap.
+- **Still heard everywhere, on purpose:** the front door's slam at 16 °C, the front door opening for the stairs, the hunt's warning, scares, what is found on the stair floors.
+
 ## M-103 (2026-12-25): bugs from the playtest
 - **The chain goes on a door that stands open too**: one press shuts it and puts the chain on. It works from the hall and from inside the room, on every door USE itself would reach. Within a second of being put on, a second press does not take it off.
 - **The black "curtain" at the hall's mirror was M-024's haze**: eight dark see-through sheets across the passage. They are gone, and with them the rule that kept silhouettes from standing behind them.

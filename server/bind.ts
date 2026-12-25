@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { Commands, Events } from '../shared/protocol.ts';
 import type { Layout } from '../shared/level/layout.ts';
 import type { Room } from './room.ts';
@@ -83,7 +84,7 @@ export function bind(io: Hub, room: Room, url: string, qr: string,
   }
   // M-023: the TV's browser never plays. A join from the same machine and the same browser as an open TV page is
   // refused (another browser on that machine still works, e.g. for tests).
-  const hosts = new Map<string, string>();
+  const hosts = new Map<string, string>(), run = randomUUID();
   // M-082: a friend at home comes through the gateway on this machine, so their own address counts, not its.
   const who = (peer: Peer) => peer.handshake.headers[REMOTE] ? 'online ' + String(peer.handshake.headers[REMOTE]) + '|' + (peer.handshake.headers['user-agent'] ?? '') : peer.handshake.address === undefined ? peer.id
     : peer.handshake.address.replace(/^::ffff:/, '').replace(/^::1$/, '127.0.0.1') + '|' + (peer.handshake.headers['user-agent'] ?? '');
@@ -116,8 +117,12 @@ export function bind(io: Hub, room: Room, url: string, qr: string,
       peer.on('disconnect', () => { hosts.delete(peer.id); tvs.delete(peer.id); room.unopened(peer.id); room.prepared(peer.id, false); change(() => { editing.delete(peer.id); pausing.delete(peer.id); }); });
       peer.on('adita', (ready) => room.prepared(peer.id, ready === true));
       peer.on('slapless', () => room.slapless());
+      // M-101: into the Terminal and logs/server-errors.log.
+      let troubles = 0;
+      peer.on('trouble', (text) => { if (typeof text === 'string' && ++troubles <= 60) failed?.(text.slice(0, 400).replace(/\p{Cc}/gu, ' '), 'TV page'); });
       peer.on('scared', () => room.scaredAfter());
       peer.join('public');
+      peer.emit('run', run);
       peer.emit('welcome', room.code, url, qr);
       attempt('snapshot', () => peer.emit('state', snapshot()));
       peer.on('edit', (on) => edit(peer.id, on === true));

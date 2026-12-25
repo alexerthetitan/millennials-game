@@ -439,6 +439,8 @@ export interface Commands {
   adita: (ready: boolean) => void;
   /** M-061: the clips of Sebi's slap did not come: he catches without it for the rest of this round. */
   slapless: () => void;
+  /** M-101, a TV: a model did not load, and why (for the server's log). */
+  trouble: (text: string) => void;
   /** M-045: his face has jumped at them after the credits. */
   scared: () => void;
   /** M-076: this TV began the opening scene, it is over there (or cannot be played), or somebody skipped it. */
@@ -448,6 +450,8 @@ export interface Commands {
 export type GhostAction = { kind: 'knock'; room: string } | { kind: 'ping' } | { kind: 'help' };
 export interface Events {
   welcome: (code: string, url: string, qr: string) => void;
+  /** M-101, a TV: which start of the server this is. Another one than before: the page may be from another build. */
+  run: (id: string) => void;
   state: (snapshot: Snapshot) => void;
   /** Private to the lectured phone; null when there is no lecture for it. */
   lecture: (view: LectureView | null) => void;

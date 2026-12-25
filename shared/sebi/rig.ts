@@ -12,6 +12,7 @@ import { dress, type SoakedPart } from '../characters/person.ts';
 import type { Standing } from '../characters/light.ts';
 import { TONE } from '../level/look.ts';
 import { hook } from '../hooks.ts';
+import { fetchGlb } from '../fetch-model.ts';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
@@ -114,7 +115,7 @@ const bytes = new Map<SebiProfile, Promise<ArrayBuffer>>();
 export function prefetchSebi(profile: SebiProfile) {
   let got = bytes.get(profile);
   if (!got) {
-    got = fetch(glb(profile)).then((r) => r.ok ? r.arrayBuffer() : Promise.reject(new Error(`sebi.glb: ${r.status}`)));
+    got = fetchGlb(glb(profile));
     // A failed fetch is tried again next time.
     got.catch(() => bytes.delete(profile));
     bytes.set(profile, got);
@@ -160,7 +161,9 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   { lift = 0 } = {}): Promise<SebiRig> {
   const ktx2 = new KTX2Loader().setTranscoderPath(transcoder).detectSupport(renderer as THREE.WebGLRenderer);
   const loader = new GLTFLoader().setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder);
-  const [gltf, fresh] = await Promise.all([prefetchSebi(profile).then((file) => loader.parseAsync(file, '')), moveClips('sebi')]);
+  // Asked for again when it fails (M-101): its transcoder's workers do not stay behind.
+  const [gltf, fresh] = await Promise.all([prefetchSebi(profile).then((file) => loader.parseAsync(file, '')), moveClips('sebi')])
+    .catch((error: unknown) => { ktx2.dispose(); throw error; });
   const model = gltf.scene;
   const root = new THREE.Group();
   root.name = 'sebi-model';
