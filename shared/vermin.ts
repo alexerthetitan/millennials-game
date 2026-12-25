@@ -96,7 +96,7 @@ export function filmShot(t: number, calm = false): Shot {
     const [x, y, z, tx, ty, tz, fov] = from.map((v, i) => v + (to[i] - v) * k), n = (f: number, p: number) => calm ? 0 : shake * (Math.sin(t * f + p) * .6 + Math.sin(t * f * 2.3 + p * 2) * .4);
     return { feed: 'hall', key: 'washer:' + key, x: x + n(19, 1), y: y + n(23, 2), z: z + n(17, 3), tx: tx + 1.4 * n(21, 4), ty: ty + 1.4 * n(27, 5), tz, fov };
   };
-  if (t < CUTS.drum) return shot('opens', [6.02, .95, 3.2, 5.82, .6, 4.2, 62], [6.05, .84, 3.3, 5.88, .6, 4.15, 60], smooth((t - .2) / 3.2), .002);
+  if (t < CUTS.drum) return shot('opens', [6.02, .95, 3.2, 5.82, .66, 4.2, 63], [6.05, .86, 3.3, 5.88, .7, 4.15, 63], smooth((t - .2) / 3.2), .002);
   if (t < CUTS.leap) return shot('drum', [5.5, .6, 4.13, 6.4, .43, 4.1, 46], [5.93, .46, 4.105, 6.5, .42, 4.1, 40], smooth((t - CUTS.drum) / 2.6), .002);
   if (t < CUTS.hall) { const u = (t - CUTS.leap) / (CUTS.hall - CUTS.leap); return shot('leap', [5.93, .46, 4.105, 6.5, .42, 4.1, 44], [5.82, .47, 4.12, 6.4, .44, 4.1, 58], u, .02 * u); }
   const s = t - CUTS.hall;
