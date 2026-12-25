@@ -210,7 +210,10 @@ test('the spray on floor 3 keeps one wall bare for 10 s', () => {
   assert.ok(lock instanceof Lock);
   t.sebi(middle('bath2'));
   const { room, place } = lock.digits[0], spot = digitSpot(lock.digits[0]);
-  t.put('alex', near(spot, 1.2, (p) => roomAt(p) === room), { x: 2 * middle(room).x - spot.x, z: 2 * middle(room).z - spot.z });
+  // One place in Sebi's room has furniture all round at 1.2 m (M-121: the test failed whenever it was drawn).
+  const there = [1.2, 1, .8, 1.4].flatMap((d) => { try { return [near(spot, d, (p) => roomAt(p) === room)]; } catch { return []; } })[0];
+  assert.ok(there, `floor by ${room}'s digit`);
+  t.put('alex', there, { x: 2 * middle(room).x - spot.x, z: 2 * middle(room).z - spot.z });
   assert.equal(t.use('spray').left, 0);
   t.room.tick();
   const shown = () => { const p = t.snap().stairs!.puzzle!; return p.kind === 'lock' && p.digits.some((d) => d.place === place); };
