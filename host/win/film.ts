@@ -22,6 +22,8 @@ export interface Film {
   frame(t: number): void;
   /** Starts the sound at `t`; returns what stops it. */
   sound(t: number): () => void;
+  /** M-114: the clock was set to `t`: it began, or somebody skipped. */
+  onAt?(t: number): void;
   /** The clock begins with the first picture, not before it. */
   onStart?(): void;
   /** False: from here on a slow picture is not worth giving up for. */
@@ -59,6 +61,7 @@ export function runFilm({ canvas, start, lost }: Reel, film: Film): Playing & { 
     zero = now - at * 1000;
     pace.restart(now);
     hush = film.sound(at);
+    film.onAt?.(at);
   }
   lost(fail);
   start((now) => {

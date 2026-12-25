@@ -10,12 +10,12 @@ import { createStairwell } from './stairwell.ts';
 import { heightOn, TOP } from './level/stairs.ts';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { eyesKit, MIRROR } from './level/eyes.ts';
-import { PLAN, WIDEN } from './level/apartment.ts';
 import { CATCH_SLAP, LURE, SLAP } from './constants.ts';
 import { pieceRoom, RADIUS, spotRoom } from './level/motion.ts';
 import type { Snapshot } from './protocol.ts';
+import { offCameras, SIGN_ROOMS } from './haunt.ts';
 import { CAMERA, feeds, feedView } from './level/cameras.ts';
-import { AMBIENT, dayFog, fill, NIGHT_STUDIO, FOG, HAZE, WET, flicker, flickerLevel, setCameras, setCleanFloor, setLook, setOldLook, setTheme, STEADY_DIM, TONE, SOAKED_NOW, steadiness, watched } from './level/look.ts';
+import { AMBIENT, dayFog, eyesNight, fill, setWatching, NIGHT_STUDIO, FOG, HAZE, WET, flicker, flickerLevel, setCameras, setCleanFloor, setLook, setOldLook, setTheme, STEADY_DIM, TONE, SOAKED_NOW, steadiness, watched } from './level/look.ts';
 import { PERSON, STUDIO_ON } from './characters/person.ts';
 import type { Double } from './sebi/double.ts';
 import { createKeyLight } from './level/keylight.ts';
@@ -179,6 +179,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   sun.position.set(3, 5, 2);
   const sky = new THREE.HemisphereLight('#fff6e3', '#debfbe', AMBIENT.sky);
   setCameras(security);
+  // Whoever ended the last round as a ghost is alive again.
+  setWatching(false);
   setLook(false, []);
   /** The fill light for what is not baked, for this act (look.ts). A TV's flat brings its own environment instead. */
   let studio = false;
@@ -186,7 +188,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     const { sun: a, sky: b, environment } = fill();
     // A laptop player (M-062): the studio by day, as on the TV; the phones' sun and sky at night, not both at once.
     const day = detailed && !security && !!scene.environment && !horror;
-    if (!studio) { sun.intensity = day ? 0 : a; sky.intensity = day ? 0 : b; }
+    if (!studio) { const left = eyesNight('people'); sun.intensity = day ? 0 : a * left; sky.intensity = day ? 0 : b * left; }
     // TV: the power is out, so what the bake does not cover (door leaves, frames) goes as dark as the rooms;
     // the people keep a faint glow of their own colour so the night cameras still show them.
     if (detailed) scene.environmentIntensity = horror ? security ? AMBIENT.horrorEnvironment : NIGHT_STUDIO : environment;
@@ -272,14 +274,14 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   let ray = { beam: 1, glow: 0 };
   function beam() {
     const on = horror && !security && !spectator;
-    TORCH.value = on ? torchGain * failing * ray.beam * dimmed * dimmer : 0;
+    TORCH.value = on ? eyesNight('torch') * torchGain * failing * ray.beam * dimmed * dimmer : 0;
     AFTERGLOW.value = on ? ray.glow * GLOW : 0;
   }
   function setHorror(on: boolean) {
     horror = on;
-    beam();
     // Every baked surface's lightmap curve and the tone mapping (look.ts): uniforms only.
     setLook(on);
+    beam();
     refill();
     // The next update walks the flat's materials again: a door leaf's own light depends on the look.
     darkKey = undefined;
@@ -291,6 +293,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   let spectator = false;
   function setSpectator(on: boolean) {
     spectator = on;
+    if (!security) setWatching(on);
     setHorror(horror);
   }
   let model: ApartmentModel | undefined;
@@ -308,26 +311,6 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   let self: THREE.Object3D | undefined;
   /** Where this phone's own player stands and looks right now (predicted, not the snapshot). */
   let eyePose: { x: number; z: number; yaw: number; pitch?: number } | undefined;
-  // The stretch of hall beside the thick wall: black haze in the horror act.
-  const murk = new THREE.Group(), VEIL = .3;
-  // Thin sheets both ways (seen from the hall and from along the stretch), so no single one pops when crossed.
-  const veil = new THREE.MeshBasicMaterial({ color: '#06080c', transparent: true, opacity: VEIL, depthWrite: false, side: THREE.DoubleSide, fog: false });
-  let veiledAt = 0;
-  murk.visible = false;
-  {
-    const x0 = (WIDEN.from - PLAN.origin.x) / PLAN.pxPerMetre, x1 = x0 + (WIDEN.to - WIDEN.from + WIDEN.by) / PLAN.pxPerMetre;
-    const z0 = (386 - PLAN.origin.z) / PLAN.pxPerMetre, z1 = (486 - PLAN.origin.z) / PLAN.pxPerMetre;
-    for (const t of [.12, .37, .63, .88]) {
-      const sheet = new THREE.Mesh(new THREE.PlaneGeometry(z1 - z0, 2.6), veil);
-      sheet.position.set(x0 + (x1 - x0) * t, 1.3, (z0 + z1) / 2);
-      sheet.rotation.y = Math.PI / 2;
-      const cross = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, 2.6), veil);
-      cross.position.set((x0 + x1) / 2, 1.3, z0 + (z1 - z0) * t);
-      sheet.renderOrder = cross.renderOrder = 2;
-      murk.add(sheet, cross);
-    }
-  }
-  scene.add(murk);
   // Dev test hook: where the glass of this phone's mirrors is.
   if (import.meta.env?.DEV) hooks.push(hook('__world', { scene, double: showDouble, shade: showShade, mirrors: () => mirrors.map(({ room, glass }) => {
     const box = new THREE.Box3().setFromObject(glass), way = new THREE.Vector3(0, 0, 1).applyQuaternion(glass.quaternion);
@@ -473,9 +456,10 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     const close = 1.4 ** 2 / Math.max(.01, (at.x - lampAt.x) ** 2 + (y - lampAt.y) ** 2 + (at.z - lampAt.z) ** 2);
     return Math.max(.2, Math.min(1, (1 + rest) / (close + rest)));
   }
-  /** `aim`: the door this phone's player would board up (props.ts). */
-  function update(state: Snapshot, me?: Character, aim?: string) {
+  /** `aim`: the door this phone's player would board up (props.ts). `eye`: M-106, where this phone's player sees from in her grip. */
+  function update(state: Snapshot, me?: Character, aim?: string, eye?: { x: number; y: number; z: number }) {
     last = state;
+    stairs?.parlour.loose();
     darkRooms = state.dark;
     if ((state.act === 3) !== horror) setHorror(state.act === 3);
     if (model) {
@@ -517,17 +501,18 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     }
     const sebi = state.sebi;
     // M-026: in the horror act the cameras lose him during a hunt (the TV only; the phones still see him).
-    const lostOnCameras = security && horror && sebi?.cycle?.phase === 'hunt';
+    const lostOnCameras = security && horror && offCameras(sebi);
     npcRoom = sebi && !sebi.away && !lostOnCameras ? roomAt(sebi) : undefined;
     // M-081: right behind the locked door of Baia 2 his head came through the leaf: whoever wakes up in there faces it.
     const boxed = !!alive && !!state.lockup?.shut && state.closed.includes(LOCKUP.room) && roomAt(alive) === LOCKUP.room && npcRoom !== LOCKUP.room;
     npc.group.visible = !!sebi && !sebi.away && !lostOnCameras && !boxed;
     // M-026: the signs of a hunt: the lights of the room he stands in flicker (or go dim, M-036).
-    const signs = sebi?.cycle?.phase === 'signs' ? roomAt(sebi) : undefined;
+    const signs = sebi?.cycle?.phase === 'signs' ? sebi.way ? SIGN_ROOMS[sebi.way] : roomAt(sebi) : undefined;
     // M-049: Bunica's lamp fails: for that second it goes before his signs.
     const hers = stairs?.parlour.lamp;
     // And the torch with it, in her room and at its door.
-    const left = Math.min(stairs?.torch ?? 1, eyeRoom === 'living' || eyeRoom === 'hall' ? stairs?.parlour.torch ?? 1 : 1);
+    // M-106: in her grip the torch is in a hand that has something else to do: her candle is the light.
+    const left = Math.min(stairs?.torch ?? 1, eyeRoom === 'living' || eyeRoom === 'hall' ? stairs?.parlour.torch ?? 1 : 1) * (eye && stairs ? stairs.parlour.dropped(me) : 1);
     if (left !== failing) { failing = left; beam(); }
     const mine = me && state.players.find((p) => p.character === me);
     if (mine && !security) {
@@ -565,11 +550,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     const own = me && state.players.find((p) => p.character === me);
     self = me && own && eyeRoom && mirrors.some((mirror) => mirror.room === eyeRoom) && !own.hidden && !own.ghost
       ? characters.get(me)!.group : undefined;
-    murk.visible = horror;
     const now = roundNow();
-    // M-033 B: nobody would see him in the hall's mirror through it: it thins while he is there.
-    if (doubled === 'mirror' || shaded === 'mirror' || veil.opacity < VEIL) veil.opacity = Math.max(.03, Math.min(VEIL, veil.opacity + (now - veiledAt) / 1000 * (doubled === 'mirror' || shaded === 'mirror' ? -2.4 : .7)));
-    veiledAt = now;
     if (slaps && state.players.length > 1) for (const { character } of state.players) slapClips.want(character);
     const hands = slapping.update(state, now, drawnAt);
     feelings.update(state);
@@ -599,6 +580,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       if (!player.connected) material.color.lerp(OFFLINE, .6);
       embody(player, spot);
     }
+    // M-106: her hand on somebody's throat, once both bodies stand.
+    stairs?.parlour.seize(state.players, (who) => { const { group } = characters.get(who)!; return group.visible ? models.get(who)?.rig : undefined; }, eye, me);
     /** M-038: the model does what the snapshot says. */
     function embody(player: Snapshot['players'][number], at: { x: number; z: number; yaw: number; still?: boolean }) {
       const actor = models.get(player.character);
@@ -648,7 +631,6 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     for (const texture of [...stairs?.textures ?? [], ...red?.textures ?? []]) renderer.initTexture(texture);
     // M-072: they hang in nobody's hand yet.
     for (const part of hammering.parts) { part.visible = true; scene.add(part); }
-    murk.visible = true;
     if (sill) sill.group.visible = true;
     for (const { glass } of mirrors) glass.visible = true;
     // The phone's shadow catcher and lamp pools too (also in the mirrors' variant).
@@ -1059,11 +1041,13 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     /** M-061: and those of Sebi's; `failed`: they are not coming. */
     useCatches(failed: () => void) { if (CATCH_SLAP.on) noCatch = failed; },
     scene, hide, nook: (id: string) => wardrobes?.nook(id) ?? nookOf(id), update, showRoom, strike, borrow, attach, prepare, undress() { stairs?.bare(); }, dispose, setSpectator, view, setSkyGain, get model() { return model; },
+    /** M-106: her head, in the flat. */
+    grannyHead(to: THREE.Vector3) { return granny?.bones.Head.getWorldPosition(to); },
     useAdita, useGranny, warm, get redShapes() { return red?.shapes; }, get stairShapes() { return stairs?.shapes; }, get plush() { return stairs?.plush; }, useSebi, get sebi() { return sebiModel; }, usePlayers, useClothes,
     /** M-038: a player's model came in (perhaps after prepare(), on a slow connection). */
     set onModel(f: (who: Character, group: THREE.Group) => void) { onModel = f; },
     /** M-038: the meshes that show a player now: the model's, or the capsule. */
-    bodyOf(who: Character): readonly THREE.Mesh[] { return models.get(who)?.rig?.meshes ?? characters.get(who)!.body; }, heatShapes: heat.shapes, propShapes: props.shapes,
+    bodyOf(who: Character): readonly THREE.Mesh[] { return models.get(who)?.rig?.meshes ?? characters.get(who)!.body; }, heatShapes: heat.shapes, propShapes: props.shapes, tvShapes: tvs.shapes,
     /** M-100: an open drawer's outline is out with it. */
     outlineOf(key: string, open?: boolean) { return open && props.shapes.has(key + ':out') ? key + ':out' : key; }, setTorch, setDim, double: showDouble, setShadeDim, shade: showShade, keyLight: lamp.light };
 }

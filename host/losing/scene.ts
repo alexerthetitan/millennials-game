@@ -15,10 +15,10 @@ import { pose, type Lamp, type Stage } from './shots.ts';
 import { LOSS_SECONDS, seats, SLAM, type Visit } from './timeline.ts';
 
 /** `spared`: no scares in this room. */
-export interface LossOptions { from: number; visit: Visit; calm: boolean; spared: boolean }
+export interface LossOptions { from: number; visit: Visit; calm: boolean; spared: boolean; onAt?: (t: number) => void }
 
 export function playLoss(panel: HTMLElement, screen: Screen, people: ReturnType<Cast['mourn']>, who: readonly Character[],
-  { from, visit, calm, spared }: LossOptions, onEnd: () => void, onFail: (t: number) => void): Playing {
+  { from, visit, calm, spared, onAt }: LossOptions, onEnd: () => void, onFail: (t: number) => void): Playing {
   const { scene, camera, set } = screen, twin = set.twin();
   if (!twin) throw new Error('no Sebi');
   const sebi = new Body(new Puppet(twin.model, twin.clips), twin.clips, twin.settle);
@@ -83,7 +83,7 @@ export function playLoss(panel: HTMLElement, screen: Screen, people: ReturnType<
       twin.dispose();
       try { screen.dispose(); } finally { screen.canvas.remove(); }
     },
-    onEnd, onFail,
+    onAt, onEnd, onFail,
   });
   return { skip: film.skip, stop: film.stop };
 }

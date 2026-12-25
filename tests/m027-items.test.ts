@@ -5,7 +5,7 @@ import { Sebi } from '../server/sebi.ts';
 import type { ThermalRound } from '../server/thermal.ts';
 import { route } from '../server/navigation.ts';
 import { HEAT, HZ, ITEMS } from '../shared/constants.ts';
-import { doors, landmarks, mountPoint, roomAt, type Point } from '../shared/level/apartment.ts';
+import { doors, landmarks, mountPoint, roomAt, type Point, livingScreen } from '../shared/level/apartment.ts';
 import { allTargets, buildPoint, containers, frontPoint, fusePoint, ITEM_KINDS, onTop, RECIPES, shutPoint, slotIn, SPAWNS, TOOLBOX, type ItemKind } from '../shared/level/items.ts';
 import { blocked } from '../shared/level/motion.ts';
 import { facing, world } from './places.ts';
@@ -158,17 +158,15 @@ test('the magazine: thrown, it pulls him; he reads it 8 s (I1) and keeps it', ()
   assert.ok(Math.abs(t.inside.round.elapsed - said - (ITEMS.zaraTicks - 1)) <= 1, `${(t.inside.round.elapsed - said) / HZ} s`);
 });
 
-test('the coupon pulls him for 12 s (I2); the remote turns the living-room TV on: a lure he switches off (I10)', () => {
+test('the coupon pulls him for 12 s (I2); USE turns the living-room TV on (M-121): a lure he switches off (I10)', () => {
   const t = start();
   const alex = t.session('alex');
-  alex.items = ['telecomanda'];
   t.place('alex', landmarks.patrol.hall);
-  t.use('alex', 'item', 'telecomanda', 0);
-  assert.equal(t.view().tv.living, false, 'only in the living room');
-  t.place('alex', landmarks.patrol.living);
-  t.use('alex', 'item', 'telecomanda', 0);
+  t.use('alex', 'tv', 'living');
+  assert.equal(t.view().tv.living, false, 'only at the TV');
+  t.place('alex', { x: 9.5, z: 2.9 }, livingScreen());
+  t.use('alex', 'tv', 'living');
   assert.equal(t.view().tv.living, true);
-  assert.deepEqual(alex.items, ['telecomanda'], 'the remote stays');
   t.place('alex', landmarks.patrol.bath2);
   assert.ok(t.until(() => t.sebi().say?.id === 'I10', 60 * HZ), 'I10');
   assert.ok(t.until(() => !t.view().tv.living, 10 * HZ), 'switched off');

@@ -80,7 +80,7 @@ export function createPuzzles(phone: boolean, picture: (id: PictureId) => THREE.
         c.beginPath(); c.arc(96 + (k - (d.place! - 1) / 2) * 46, 226, 13, 0, 7); c.lineWidth = 14; c.stroke(); c.fill();
       }
       spot.map.needsUpdate = true;
-      const { x, y, z, normal } = digitSpot(d.room);
+      const { x, y, z, normal } = digitSpot(d);
       spot.mesh.position.set(x, y, z);
       spot.mesh.rotation.y = Math.atan2(normal.x, normal.z);
     });

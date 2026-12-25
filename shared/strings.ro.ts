@@ -1,6 +1,8 @@
 export const ro = {
   title: 'Dă Căldura!',
   brand: 'Millennials',
+  /** M-114: the player's own switch (for screen readers: the button is a picture). */
+  sound: 'Sunet',
   studio: 'Divine Integrity Studio',
   sebi: 'Sebi',
   /** M-075: in marker on the carton on his balcony. */
@@ -92,6 +94,7 @@ export const controls = {
   take: 'TAKE', drop: 'DROP', takeClothes: 'Ia hainele lui Sebi', dropClothes: 'Aruncă hainele pe jos',
   tapOn: 'Dă drumul la apă', tapOff: 'Oprește apa',
   sebiTvOn: 'Pornește televizorul lui Sebi', sebiTvOff: 'Oprește televizorul lui Sebi',
+  livingTvOn: 'Pornește televizorul din sufragerie', livingTvOff: 'Oprește televizorul din sufragerie',
   talk: 'TALK', talkTo: 'Ia-l la vorbă pe Sebi', talkAdita: 'Vorbește cu Adiță',
   hang: 'PLACE', hangUp: 'Pune termostatul la loc pe perete', takeThermostat: 'Ia termostatul',
   redDoor: 'Intră pe ușa roșie', leave: 'Ține apăsat ca să ieși', touch: 'Atinge obiectul',
@@ -105,7 +108,7 @@ export const controls = {
   tvOn: 'TURN ON', fuseIn: 'PLACE',
   openPiece: 'Deschide', shutPiece: 'Închide', pickItem: (name: string) => 'Ia ' + name,
   placePart: (name: string) => 'Pune ' + name + ' aici', throwItem: (name: string) => 'Aruncă ' + name + ' pe jos',
-  giveTea: 'Dă-i ceaiul lui Sebi', askItem: (item: string) => 'Încearcă ' + item + ' aici', remote: 'Pornește televizorul din sufragerie',
+  giveTea: 'Dă-i ceaiul lui Sebi', askItem: (item: string) => 'Încearcă ' + item + ' aici',
   fuse: 'Pune siguranța în tablou',
   inventory: 'Obiectele tale', slot: (name: string) => name + ' · atinge ca să-l alegi, ține apăsat ca să-l lași jos',
   emptySlot: 'Loc liber', full: 'Ai mâinile pline (5 obiecte)',
@@ -239,11 +242,12 @@ export const help = {
     ['Joystick (stânga jos)', 'mergi; trecut de cerc alergi, iar Sebi te aude'],
     ['Restul ecranului', 'trage cu degetul ca să te uiți în jur'],
     ['USE', 'atinge: ușă, lumină, obiect · ține apăsat: calorifer, bandă, ușa roșie din interior'],
+    ['Difuzorul (stânga sus)', 'oprește sau pornește sunetul pe telefonul tău'],
     ['Geanta (jos)', 'atinge un loc ca să alegi obiectul; „DROP” sau o apăsare lungă îl lasă jos'],
   ] as [string, string][],
   laptop: [
     ['WASD · Shift', 'mergi · alergi'], ['Mouse', 'te uiți în jur'],
-    ['E', 'USE (apăsat scurt sau ținut, ca pe telefon)'], ['1–5 · G', 'alegi un obiect din geantă · îl lași jos'],
+    ['M', 'oprești sau pornești sunetul'], ['E', 'USE (apăsat scurt sau ținut, ca pe telefon)'], ['1–5 · G', 'alegi un obiect din geantă · îl lași jos'],
     ['Space', 'îți ții respirația sub pat'], ['Esc', 'meniul acesta'],
   ] as [string, string][],
   laptopTitle: 'Pe laptop', phoneTitle: 'Pe telefon',
@@ -651,7 +655,7 @@ export const voice: Record<string, string> = {
 
 /** M-027: the items (design "Fun pass" §7). */
 export const itemNames: Record<string, string> = {
-  zara: 'revista Zara', cupon: 'cuponul Zara', haine: 'hainele lui Sebi', telecomanda: 'telecomanda', siguranta: 'siguranța',
+  zara: 'revista Zara', cupon: 'cuponul Zara', haine: 'hainele lui Sebi', siguranta: 'siguranța',
   lanterna: 'lanterna frontală', ceai: 'ceaiul', scandura: 'scândura', cuie: 'cuiele', ciocan: 'ciocanul',
   cheie: 'cheia de calorifer', galeata: 'găleata', carpa: 'cârpa', banda: 'banda adezivă', moneda: 'moneda', guma: 'guma',
   ciorapi: 'ciorapii', ulei: 'uleiul', foarfeca: 'foarfeca',
@@ -718,14 +722,13 @@ export const itemHints = {
     cheie: 'Caut un calorifer. Unul pare încăpățânat.', galeata: 'Goală. Ca frigiderul lui Sebi.', carpa: 'Deocamdată n-am ce șterge.',
     moneda: 'Ce buton ar înțepeni un bănuț?', guma: 'Bună de lipit ceva mic.', banda: 'Ar ține ceva apăsat. De exemplu un buton.',
     ciorapi: 'Dacă i-ar călca Sebi, la geam...', ulei: 'Pe jos ar fi periculos. Perfect.',
-    siguranta: 'Undeva e un tablou electric.', telecomanda: 'Prea departe de televizor.', ceai: 'E pentru Sebi. Trebuie dat din mână în mână.',
+    siguranta: 'Undeva e un tablou electric.', ceai: 'E pentru Sebi. Trebuie dat din mână în mână.',
     lanterna: 'Luminează singură, din geantă.', foarfeca: 'Bună la bandă. A lui, nu a noastră.',
     bunica: 'Merge deja serialul.', boiler: 'E deja 23. Nu forțăm.',
     // The finds of the floors.
     sclipici: 'De aruncat unde calcă Sebi.', tort: 'Cui îi place dulcele în casa asta?', dulceata: 'Un borcan spart se aude departe.',
-    facalet: 'Proprietara știe cum se folosește. Când te ține cineva de ureche...', spray: 'Pentru gândaci. Sau pentru cine mai bate la cap.', lant: 'Pe o ușă închisă ar sta perfect.',
+    facalet: 'Proprietara știe cum se folosește. Când te ține cineva de ureche...', spray: 'Pentru gândaci. Sau pentru cine mai bate la cap.', lant: 'Pe o ușă ar sta perfect.',
   } as Partial<Record<string, string>>,
-  tvOn: 'Merge deja.',
   busy: 'Acum n-are chef de ceai.',
   /** On the stairs and the other floors: the floors' own items, and everything else from the flat. */
   onFloor: {
@@ -735,7 +738,7 @@ export const itemHints = {
   /** M-090: said as it is picked up: in one line, what it is for. */
   taken: {
     zara: 'Las-o pe jos: Sebi se oprește s-o răsfoiască.', cupon: 'Lasă-l pe jos: Sebi pierde timpul cu el.', haine: 'Aruncă-le departe: Sebi se duce să le strângă.',
-    telecomanda: 'Pornește un televizor: îl atrage pe Sebi.', siguranta: 'Pentru un tablou electric: aprinde tot și îl amețește pe Sebi.',
+    siguranta: 'Pentru un tablou electric: aprinde tot și îl amețește pe Sebi.',
     lanterna: 'Luminează singură când se ia lumina.', ceai: 'Dă-i-l lui Sebi în mână: stă liniștit o vreme.',
     scandura: 'Ține o ușă închisă, ca să nu mai treacă Sebi.', cuie: 'Prind ceva de o ușă, ca să nu mai treacă Sebi.', ciocan: 'De bătut ceva într-o ușă, ca să nu mai treacă Sebi.',
     cheie: 'Pentru un calorifer: poate încălzi dublu.', galeata: 'Strânge apa care curge dintr-un calorifer.', carpa: 'Șterge apa care curge dintr-un calorifer.',
@@ -743,7 +746,7 @@ export const itemHints = {
     ciorapi: 'Pentru o capcană la geam: Sebi alunecă.', ulei: 'Pentru o capcană la geam: podeaua alunecă.', foarfeca: 'Din geantă: dezlipești mai repede banda de pe termostat.',
     papuci: 'Acasă, pune-i în picioare: Sebi nu te mai aude 30 s.', bunica: 'Acasă, pornește un televizor vechi: îl atrage pe Sebi.', boiler: 'Acasă, pornește boilerul: +1 °C.',
     sclipici: 'Aruncă-l unde calcă Sebi: îl oprește din drum.', tort: 'Pune-l jos: Sebi se oprește la el.', dulceata: 'Aruncă borcanul: Sebi aude și se duce acolo.',
-    facalet: 'Când te ține Sebi de ureche, lovește-l și scapi.', spray: 'Dă cu el în Sebi: tușește și stă pe loc.', lant: 'Pe o ușă închisă: Sebi nu mai trece.',
+    facalet: 'Când te ține Sebi de ureche, lovește-l și scapi.', spray: 'Dă cu el în Sebi: tușește și stă pe loc.', lant: 'Pe o ușă: Sebi nu mai trece.',
   } as Partial<Record<string, string>>,
 };
 

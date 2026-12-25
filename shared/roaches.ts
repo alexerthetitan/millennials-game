@@ -41,21 +41,22 @@ export function createPatches(phone: boolean) {
       own.add(mesh);
     }
     group.add(own);
-    return { own, meshes, room: undefined as RoomId | undefined, gone: 0, seen() { const was = drawn; drawn = false; return was; } };
+    return { own, meshes, room: undefined as RoomId | undefined, spot: undefined as number | undefined, gone: 0, seen() { const was = drawn; drawn = false; return was; } };
   });
   let last = 0;
   return {
     group,
     /** `t`: seconds. `list`: the rooms and how far off the digit they are (0 to 1). */
-    update(list: readonly { room: RoomId; gone: number }[], t: number) {
+    update(list: readonly { room: RoomId; spot: number; gone: number }[], t: number) {
       const dt = Math.min(.25, Math.max(0, t - last));
       last = t;
       patches.forEach((patch, k) => {
         const now = list[k];
-        if (now?.room !== patch.room) {
+        if (now?.room !== patch.room || now?.spot !== patch.spot) {
           patch.room = now?.room;
+          patch.spot = now?.spot;
           patch.gone = now?.gone ?? 0;
-          if (now) { const { x, y, z, normal } = digitSpot(now.room); patch.own.position.set(x, y, z); patch.own.rotation.y = Math.atan2(normal.x, normal.z); }
+          if (now) { const { x, y, z, normal } = digitSpot(now); patch.own.position.set(x, y, z); patch.own.rotation.y = Math.atan2(normal.x, normal.z); }
         }
         if (!now) return;
         patch.gone += (now.gone - patch.gone) * Math.min(1, dt * 6);

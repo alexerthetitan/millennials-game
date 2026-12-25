@@ -3,6 +3,7 @@
 import type { Character } from '../../shared/constants.ts';
 import { cinema } from '../celebration.ts';
 import { createVideo, type Playing } from '../win/video.ts';
+import type { FilmStep } from '../../shared/film.ts';
 import type { LossOptions } from './scene.ts';
 import { createEvening, pickLossEnding, SLAM, videoFits, type LossEnding } from './timeline.ts';
 
@@ -17,6 +18,8 @@ export interface Lament {
   calm: boolean;
   /** No scares in this room. */
   spared: boolean;
+  /** M-114: for the players' pages. */
+  tell?: (step: FilmStep) => void;
   /** Starts the 3D scene in `panel` (monitor.ts lament()); throws when it cannot. Undefined: this wall has none. */
   scene?: (panel: HTMLElement, options: LossOptions, onEnd: () => void, onFail: (t: number) => void) => Playing;
 }
@@ -25,7 +28,7 @@ export interface Lament {
 export const lossEnding = (scene: boolean, who: readonly Character[], gentle: boolean) =>
   pickLossEnding({ scene, video: videoFits(who, gentle) && video.ready() });
 
-export function lament(root: HTMLElement, ending: LossEnding, { who, calm, spared, scene }: Lament, onEnd: () => void) {
+export function lament(root: HTMLElement, ending: LossEnding, { who, calm, spared, scene, tell }: Lament, onEnd: () => void) {
   const loss = evening.next(Date.now());
   return cinema(root, onEnd, ({ panel, finish, hold }) => {
     function play(what: LossEnding | undefined, t: number) {
@@ -36,12 +39,12 @@ export function lament(root: HTMLElement, ending: LossEnding, { who, calm, spare
       if (what === 'video') {
         // It has the first ending only.
         evening.shown('side', Date.now());
-        hold(video.play(panel, t, finish, () => finish()));
+        hold(video.play(panel, t, finish, () => finish(), { onAt: (at) => tell?.({ at, visit: 'side' }) }));
         return;
       }
       const failed = (at: number) => play(at < SLAM ? lossEnding(false, who, spared || calm) : undefined, at);
       try {
-        hold(scene!(panel, { ...loss, calm, spared }, finish, failed));
+        hold(scene!(panel, { ...loss, calm, spared, onAt: (at) => tell?.({ at, visit: loss.visit }) }, finish, failed));
         evening.shown(loss.visit, Date.now());
       } catch (error) {
         console.warn('losing scene: could not start', error);
@@ -49,5 +52,5 @@ export function lament(root: HTMLElement, ending: LossEnding, { who, calm, spare
       }
     }
     play(ending, loss.from);
-  });
+  }, tell);
 }

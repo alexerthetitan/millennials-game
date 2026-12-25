@@ -411,8 +411,10 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
     ring.scale.x = 1.35;
     chain.add(ring);
   }
-  chain.visible = false;
-  group.add(chain);
+  // M-103: on both sides of the door, for whoever is shut in with it.
+  const within = chain.clone();
+  chain.visible = within.visible = false;
+  group.add(chain, within);
   roomOf.set(chain, 'hall');
   const blot = geo(new THREE.CircleGeometry(.24, 18)), spills = new Map<string, THREE.Material>();
   const spill = (color: string) => {
@@ -592,8 +594,15 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
     const barricade = view?.builds.find((b) => b.id === 'barricade');
     if (barricade?.until && barricade.door) boards.scale.x = across(boards, barricade.door) + .2;
     want(boards, !!barricade?.until);
-    if (view?.chain) across(chain, view.chain.door);
+    if (view?.chain) {
+      const { door } = view.chain;
+      across(chain, door);
+      across(within, door);
+      within.rotation.y += Math.PI;
+      roomOf.set(within, DOOR_ROOMS.get(door)!.find((room) => room !== 'hall')!);
+    }
     want(chain, !!view?.chain);
+    want(within, !!view?.chain);
     want(puddle, !!view?.builds.find((b) => b.id === 'trap')?.until);
   }
 

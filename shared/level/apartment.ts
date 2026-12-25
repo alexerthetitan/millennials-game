@@ -306,6 +306,8 @@ export const taps = furniture.filter((piece) => ['bathSink', 'bathtub', 'bath2Si
 export const CLOTHES_FROM = 'sebiDresser';
 /** M-092: the middle of his TV's screen (tools/rooms/sebi/build.py: on that dresser). */
 export const SEBI_SCREEN = { x: 2.74, z: 4.71 } as const;
+/** M-121: the middle of the living room's, on its unit, wherever the layout has that. */
+export const livingScreen = (): Point => { const { box } = furniture.find((piece) => piece.id === 'livingTvUnit')!; return { x: box.x + box.w / 2 - .05, z: box.z + .1 }; };
 
 // Four players stand on the green rug between the folded sofa and the coffee table, facing the TV.
 export const spawns = [650, 690, 730, 770].map((x) => ({ ...p(x, 160), yaw: Math.PI }));

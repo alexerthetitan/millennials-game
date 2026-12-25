@@ -97,7 +97,8 @@ export function createFeelings() {
     switch (why) {
       case 'lost': return on(state.phase === 'lost');
       case 'ghost': return on(player.ghost);
-      case 'attack': return player.held === 'slap' && sebi?.slap?.strike && sebi.slap.victim === player.character ? from(sebi.slap.tick) : undefined;
+      case 'attack': if (player.held === 'granny') { const g = state.stairs?.puzzle?.kind === 'adverts' ? state.stairs.puzzle.granny : undefined; return g?.grip?.who === player.character ? from(g.since) : undefined; }
+        return player.held === 'slap' && sebi?.slap?.strike && sebi.slap.victim === player.character ? from(sebi.slap.tick) : undefined;
       case 'ear': return on(player.held === 'ear');
       case 'lecture': return on(player.held === 'lecture');
       case 'chased': { const { chased, scared } = doing(player, state); return on(chased || scared || state.act === 3 && !!here?.seen.includes(player.character)); }

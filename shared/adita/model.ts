@@ -12,7 +12,7 @@ import { outfit } from '../players/parts.ts';
 import { contactShadow, disposeShadow } from '../sebi/body.ts';
 import { createDriver } from '../sebi/driver.ts';
 import { turnBone } from '../sebi/talk.ts';
-import { crawl, FOOT, LIFT, LIFT_SCENE, LIFT_SPOT, liftPose, SCARE, STEP, type AditaPlace } from './story.ts';
+import { crawl, FOOT, LIFT, LIFT_SCENE, LIFT_SPOT, liftPose, lookUp, SCARE, STEP, UP, type AditaPlace } from './story.ts';
 
 export type AditaProfile = 'tv' | 'phone';
 /** M-069: his face's own blinks (the players' are 1 to 4). */
@@ -165,7 +165,7 @@ export async function loadAdita(profile: AditaProfile, renderer: object, transco
   const all = [crawling, again, argue, talk, scene];
   const shadow = contactShadow();
   root.add(shadow);
-  const chest = ['Spine', 'Chest', 'UpperChest', 'Head'].map((name) => bones[name]).filter(Boolean);
+  const chest = ['Spine', 'Chest', 'UpperChest', 'Neck', 'Head'].map((name) => bones[name]).filter(Boolean);
   const rest = new Map(chest.map((bone) => [bone, bone.quaternion.clone()] as const));
   const light = LIGHT[seen];
 
@@ -191,6 +191,9 @@ export async function loadAdita(profile: AditaProfile, renderer: object, transco
   }
   const lit = (lamp: number) => light.off + (light.on - light.off) * lamp;
   const hips = new THREE.Vector3(), length = scene.getClip().duration;
+  // M-116: his back and head as he comes out of the lift: so he looks up at them before the hit.
+  pose([[scene, UP.to, 1]]);
+  const upright = chest.map((bone) => bone.quaternion.clone());
 
   return {
     root, meshes, materials,
@@ -237,13 +240,16 @@ export async function loadAdita(profile: AditaProfile, renderer: object, transco
       root.rotation.y = 0;
       eyes(t >= LIFT.eyes ? 'closed' : 'open');
       pose([[scene, Math.max(0, Math.min(length, t)), 1]]);
-      // Asleep: his chest rises, slowly. He lies along the wall, on his back.
+      const up = lookUp(t);
+      if (up) chest.forEach((bone, i) => bone.quaternion.slerp(upright[i], up));
+      face.setMood(t >= UP.smile && t < LIFT.hit ? 'amused' : 'neutral');
+      // Asleep: his chest rises, slowly. He sits with his back to the wall (M-103).
       const k = t > LIFT.eyes ? Math.min(1, (t - LIFT.eyes) / 2) * 1.3 * (1 - Math.cos((t - LIFT.eyes) * Math.PI * 2 / 5.2)) : 0;
       if (k) {
-        turnBone(model, bones.Spine, 0, 0, k * .5);
-        turnBone(model, bones.Chest, 0, 0, k);
-        turnBone(model, bones.UpperChest, 0, 0, k * .5);
-        turnBone(model, bones.Head, 0, 0, -k * 1.6);
+        turnBone(model, bones.Spine, k * .5, 0, 0);
+        turnBone(model, bones.Chest, k, 0, 0);
+        turnBone(model, bones.UpperChest, k * .5, 0, 0);
+        turnBone(model, bones.Head, -k * 1.6, 0, 0);
       }
       settle();
       if (t < LIFT.eyes) speak(t, mouth); else face.rest();

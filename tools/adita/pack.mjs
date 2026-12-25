@@ -41,8 +41,9 @@ for (const [profile, { size, rdo }] of Object.entries(PROFILES)) {
 if (!wanted.length || wanted.includes('audio')) {
   mkdirSync(join(OUT, 'audio'), { recursive: true });
   const table = [];
-  // Not in the game: A12, and since M-052 the old scare's words (A13, A15) and H02.
-  const files = [SOUNDS, LIFT].flatMap((dir) => readdirSync(join(dir, 'audio')).filter((f) => f.endsWith('.m4a') && !/^(\.|A12|A13|A15|H02)/.test(f)).map((f) => [f, join(dir, 'audio', f)]));
+  // Not in the game: A12, since M-052 the old scare's words (A13, A15) and H02, and since M-116 its breath (S02).
+  // S01 is M-116's: run tools/sound/adita.py after this, and put its 3.2 s back in lines.ts.
+  const files = [SOUNDS, LIFT].flatMap((dir) => readdirSync(join(dir, 'audio')).filter((f) => f.endsWith('.m4a') && !/^(\.|A12|A13|A15|H02|S02)/.test(f)).map((f) => [f, join(dir, 'audio', f)]));
   for (const [file, from] of files.sort(([a], [b]) => a < b ? -1 : 1)) {
     const rate = 24000;
     writeFileSync(join(OUT, 'audio', file), readFileSync(from));
