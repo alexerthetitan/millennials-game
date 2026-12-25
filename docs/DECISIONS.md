@@ -8,8 +8,12 @@
 - **The bodies at the hammer (Xer: "Sebi is hunched, his hand looks broken, Alex's hand goes into his body").** No pose by hand any more.
   Sebi's blow is the players' `Hammer` (a man filmed while nailing, approved with M-072) turned onto his skeleton
   (`tools/moves/smash.mjs`, run it again after `pack.mjs`), wound to the server's tick, his back 9 to 17 degrees straighter than filmed.
-  The puller stands as in the walk with something heavy, leaning away. `shared/characters/arms.ts` puts the hands on the thermostat itself,
-  for any body and any point in the world: the door hold can use it too.
+  The pull is two people filmed while one drags the other by the hand (CMU motion capture, 18_03 and 19_03, free to use;
+  `tools/moves/tug.mjs`, also after `pack.mjs`): clip `Tug` for every player, `Resist` for Sebi, wound by the bar, so that hips and feet give
+  with it. As filmed, the player pulls with one hand. `shared/characters/arms.ts` puts the hands on the thermostat itself, for any body
+  and any point in the world: the door hold can use it too. An arm on its way to a grasp moves by its goal (`held`), and its elbow folds
+  only the way an elbow does.
+- The pull has a film camera of its own (`hold` in shared/moment.ts, key `hammer:hold`): from the wall beside the bench, with both faces.
 - They pull in the air over the corner of the table (`TUG`), so that the two bodies stand 0.7 m apart. Robbed, Sebi stays upright at the
   table, his eyes on whoever has it, until he sets off.
 - Kept from them, the blow falls 7 ticks after the bar is lost (2 before), so that the filmed strike is seen landing on it. If his clip file does

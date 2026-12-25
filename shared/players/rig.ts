@@ -172,7 +172,7 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
   const under = new Map<THREE.Object3D, { q: THREE.Quaternion; p: THREE.Vector3 }>();
   let slapped = false, legs = 1, arms = 1;
   const goal = new THREE.Quaternion(), shift = new THREE.Vector3();
-  function overlay({ clip, t, weight, reach = 1 }: SlapPose) {
+  function overlay({ clip, t, weight, reach = 1, rise = 0 }: SlapPose) {
     for (const { bone: name, what, at } of clip) {
       const bone = bones[name];
       if (!bone) continue;
@@ -180,7 +180,7 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
       if (share < .001) continue;
       if (!under.has(bone)) under.set(bone, { q: bone.quaternion.clone(), p: bone.position.clone() });
       const v = at(t);
-      if (what === 'position') bone.position.lerp(shift.set(v[0] * reach, v[1], v[2] * reach), share);
+      if (what === 'position') { bone.position.lerp(shift.set(v[0] * reach, v[1], v[2] * reach), share); bone.position.y += rise; }
       else bone.quaternion.slerp(goal.set(v[0], v[1], v[2], v[3]), share);
     }
   }

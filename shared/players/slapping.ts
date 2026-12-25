@@ -13,6 +13,8 @@ export interface SlapPose { clip: SlapClip; t: number; weight: number; x: number
   whole?: true;
   /** M-067: how much of the way the clip itself goes there is floor for, 0 to 1. */
   reach?: number;
+  /** M-115a: metres the hips are kept higher: halfway from one stance to another the legs would be too long. */
+  rise?: number;
   /** M-115a: and the hands on something in the world. */
   work?: Handwork;
   /** M-061: another one on top (its place and turn are in this one's already). */

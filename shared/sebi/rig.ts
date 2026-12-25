@@ -294,13 +294,13 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   /** M-061: the bones the slap turned last frame, as they were. */
   const under = new Map<THREE.Object3D, { q: THREE.Quaternion; p: THREE.Vector3 }>();
   const goal = new THREE.Quaternion();
-  function overlay({ clip, t, weight, reach = 1 }: SlapPose) {
+  function overlay({ clip, t, weight, reach = 1, rise = 0 }: SlapPose) {
     for (const { bone: name, what, at } of clip) {
       const bone = bones[name];
       if (!bone || weight < .001) continue;
       if (!under.has(bone)) under.set(bone, { q: bone.quaternion.clone(), p: bone.position.clone() });
       const to = at(t);
-      if (what === 'position') bone.position.lerp(scratch.set(to[0] * reach, to[1], to[2] * reach), weight);
+      if (what === 'position') { bone.position.lerp(scratch.set(to[0] * reach, to[1], to[2] * reach), weight); bone.position.y += rise; }
       else bone.quaternion.slerp(goal.set(to[0], to[1], to[2], to[3]), weight);
     }
   }
