@@ -431,14 +431,16 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
         turnBone(model, bones.RightUpperArm, -124 * cowerW, 0, 22 * cowerW);
         turnBone(model, bones.RightLowerArm, -28 * cowerW, 78 * cowerW, 0);
       }
-      // M-115a: over the table with the hammer: the left hand flat on it, the right one goes up and comes down.
+      // M-115a: over the table with the hammer: the left hand towards it, the right one goes up and comes down.
       smashW += (Number(look.smash !== undefined) - smashW) * Math.min(1, dt * 8);
       if (look.smash !== undefined) smashUp += (look.smash - smashUp) * Math.min(1, dt * (look.smash < smashUp ? 40 : 7));
       if (smashW > .01) {
         const up = smashUp * smashW, down = (1 - smashUp) * smashW;
-        turnBone(model, bones.UpperChest, 20 * down - 10 * up, 0, 0);
-        turnBone(model, bones.RightUpperArm, -44 * down - 150 * up, 0, 10 * smashW);
-        turnBone(model, bones.RightLowerArm, -26 * down - 58 * up, 0, 0);
+        // Down: fitted on the page, the head of the hammer on the thermostat (ANVIL).
+        turnBone(model, bones.UpperChest, 18 * down - 10 * up, 0, 0);
+        turnBone(model, bones.RightUpperArm, 4 * down - 150 * up, -27 * down, 24 * down + 10 * up);
+        turnBone(model, bones.RightLowerArm, -44 * down - 58 * up, -12 * down, 0);
+        turnBone(model, bones.RightHand, -30 * down, 0, 0);
         turnBone(model, bones.LeftUpperArm, -38 * smashW, 0, -8 * smashW);
         turnBone(model, bones.LeftLowerArm, -22 * smashW, 0, 0);
       }
@@ -538,6 +540,8 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
     double: (material) => createDouble(root, standing, clips.find((clip) => clip.name === 'Idle01'), material),
     standIn() {
       const copy = clone(model), skeletons = new Set<THREE.Skeleton>();
+      // M-115a: not with his hammer.
+      copy.getObjectByName('hammer')?.removeFromParent();
       // Not only rotation.y: read back from a quaternion the half turn may be in the other two.
       copy.quaternion.identity();
       // The materials are shared, so the light is too (a copy of userData is only numbers).

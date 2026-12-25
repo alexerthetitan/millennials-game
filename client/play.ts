@@ -1201,7 +1201,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // come out: no outline, USE stays live.
     const kind = picked === undefined ? undefined : pocket[picked];
     const options = held || ghost || inside || seat ? [] : allTargets(player, faces, { pitch: aim.pitch, chased, windows: latest.windows, carrying,
-      act: latest.act, red: latest.red, sebi: approachable(latest.sebi) && !latest.players.find((p) => p.character === me)?.talkRest ? latest.sebi : undefined, heat: latest.heat,
+      act: latest.act, red: latest.red, sebi: approachable(latest.sebi) && !latest.finale && !latest.players.find((p) => p.character === me)?.talkRest ? latest.sebi : undefined, heat: latest.heat,
       items: latest.items, selected: kind, full: pocket.length >= ITEMS.slots, stairs: latest.stairs, closed: latest.closed, lockup: latest.lockup });
     // M-030 step 2: a held valve stays the target while it is still one in front (the server counts on it the same way).
     // M-091: and so does everything else that was pressed.

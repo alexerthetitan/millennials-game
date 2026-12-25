@@ -2,7 +2,7 @@
 // the kitchen table for his hammer, somebody snatches it, and from there it only heats in a hand, up to 23. The numbers and
 // the kitchen spot: the server and the screens go by the same ones. All of them are starting values, to tune by playing.
 import { HZ, type Character } from './constants.ts';
-import { furniture, landmarks, type Point } from './level/apartment.ts';
+import { furniture, type Point } from './level/apartment.ts';
 import { onLayout } from './level/layout.ts';
 
 export const FINALE = {
@@ -30,12 +30,15 @@ export const FINALE = {
   askTicks: 3 * HZ,
 } as const;
 
-/** Where it lies under his hammer, and where he stands to it. */
-export const ANVIL = { x: 0, y: .75, z: 0 };
-const onTable = () => { const { x, z, d } = furniture.find((f) => f.id === 'kitchenTable')!.box; Object.assign(ANVIL, { x: x + .16, z: z + d / 2 }); };
+/** Where it lies under his hammer, and where he stands to it: south of the table, where no chair is between them. */
+export const ANVIL = { x: 0, y: .75, z: 0 }, SMITH = { x: 0, z: 0, yaw: 0 };
+const onTable = () => {
+  const { x, z, d } = furniture.find((f) => f.id === 'kitchenTable')!.box;
+  Object.assign(ANVIL, { x: x + .18, z: z + d - .2 });
+  Object.assign(SMITH, { x: x + .02, z: z + d + .24 });
+};
 onTable();
 onLayout(onTable);
-export const SMITH = { ...landmarks.lecture.player, yaw: -Math.PI / 2 };
 
 /** It is in the air: from where, to where (it follows whoever it was thrown to), since `tick`. */
 export interface Flight { from: Point; to: Point; who?: Character; tick: number; ticks: number }

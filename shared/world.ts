@@ -1039,7 +1039,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       const it = red?.thermostat;
       if (!it) return;
       it.visible = true;
-      it.position.set(up ? .1 : .17, up ? -.13 : -.23, -.5).applyQuaternion(camera.quaternion).add(camera.position);
+      it.position.set(up ? .1 : .2, up ? -.1 : -.16, -.5).applyQuaternion(camera.quaternion).add(camera.position);
       it.quaternion.copy(camera.quaternion);
     },
     /** M-058: fetch the slaps' clips now (behind the round); may this one slap that one on this screen? */

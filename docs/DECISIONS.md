@@ -12,6 +12,8 @@
 - THROW is a button of its own (laptop: G), on the screen only with the thermostat in hand, so that USE keeps working on doors.
 - A hot hand cools as fast as it warmed. With nobody to throw it to it does not burn.
 - Numbers against the plan, from the bots: after a snatch he waits 4 s before he runs. Alone: 10 s of holding a degree (team: 20), a blow every 12 s (team: 6), he runs 1.5 m/s (team: 1.9).
+- He stands south of the kitchen table (`SMITH`): on the west side a chair is between him and the thermostat. The downstroke is fitted on the real page in the horror act, where he stoops.
+- The boiler key does nothing in the ending; radiator and window counts are off the screens; no TALK on him.
 - INTERIM: hanging it at 23 °C wins at once (`home()` in server/room.ts). M-115b puts the door and its scene there.
 
 ## M-113 (2026-12-25): darker for players from 16 °C on, so that the torch matters

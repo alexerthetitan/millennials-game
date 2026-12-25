@@ -32,6 +32,8 @@ export function createDouble(model: THREE.Group, standing: ReadonlyMap<string, T
   root.name = 'sebi-double';
   root.scale.setScalar(1);
   root.removeFromParent();
+  // M-115a: not with his hammer.
+  root.getObjectByName('hammer')?.removeFromParent();
   const frame = root.children[0], bones: Record<string, THREE.Object3D> = {}, faces: THREE.Mesh[] = [], skeletons = new Set<THREE.Skeleton>();
   root.traverse((node) => {
     if ((node as THREE.Bone).isBone) bones[node.name] = node;

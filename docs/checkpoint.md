@@ -1,7 +1,8 @@
-# Run (2026-12-25): M-115a the ending, first half: hammer, chase, throw · IN PROGRESS
+# Run (2026-12-25): M-115a the ending, first half: hammer, chase, throw · DONE, waits for its turn to join main
 Branch card/m-115a (logs/.wt/m-115a), based on main 8a21b04. Not pushed, not joined. Choices: docs/DECISIONS.md, M-115a.
 - DONE: rules (shared/finale.ts, server/finale.ts, `ending()` in server/room.ts and server/sebi.ts, shared/level/throw.ts), phone, TV, sounds, texts, bots (`finale()` in scripts/sim-run.ts). Tests: tests/m115-finale.test.ts. Bots, the ending only: `node logs/m115/end.mjs ROUNDS PLAYERS`.
-- TO DO: pictures from the real pages, diff review, whole rounds with bots, report in the vault.
+- Reviewed, findings fixed. Pictures: `logs/m115/look.sh` (its copy of the game: logs/m115/shot; `fit.sh` fits the blow). Report: vault Codex/Reports/M-115a - report.md.
+- NEXT, M-115b: the door goes into `home()` in server/room.ts. Joining: M-118 (server/sebi.ts), M-110 (room.ts, play.ts, world.ts).
 
 # Run (2026-12-25): M-106 Proprietara's attack · DONE, joined into main
 Branch card/m-106 (logs/.wt/m-106), main 8bdee1a (M-108, M-114) joined. Not pushed. Choices: docs/DECISIONS.md, M-106.
