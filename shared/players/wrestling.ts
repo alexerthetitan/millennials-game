@@ -110,10 +110,10 @@ export function createWrestling(clip: (who: Catcher, name: string) => SlapClip |
         Left: { share: 1, loose: .2, shift: [LOWER.x * low, (LOWER.y + .01) * low, LOWER.z * low], ...grip > 0 ? { grasp: keeping(place), held: smooth(grip) } : {} } },
     };
     const you = who && (pull || tug > 0 || robbed) ? at(who) : undefined, theirs = who && clip(who, PULLER_CLIP);
-    if (you && (busy > 0 || robbed)) work.look = { at: [you.x, 1.45, you.z], share: robbed ? .75 : .75 * busy };
+    if (you && (busy > 0 || robbed)) work.look = { at: [you.x, 1.45, you.z], share: robbed ? .3 : .3 * busy };
     const caught = you && theirs && hold > 0 ? {
       ...standing(theirs, pulls, smooth(hold), { x: TUG.x - TUG.ux * FROM[who!], z: TUG.z - TUG.uz * FROM[who!], yaw: Math.atan2(-TUG.uz, TUG.ux) }, you),
-      rise: halfway(smooth(hold)), work: { upright: 0, look: { at: [sebi.x, 1.6, sebi.z] as const, share: .33 }, holds: { Right: 'Grip' } as const,
+      rise: halfway(smooth(hold)), work: { upright: 0, look: { at: [sebi.x, 1.6, sebi.z] as const, share: .3 }, holds: { Right: 'Grip' } as const,
         // The goal goes there and back, not the arm's turns: those would swing the elbow round.
         hands: { Right: { share: 1 / smooth(hold), grasp: pulling(place).Right, held: smooth(hold) } } },
     } satisfies SlapPose : undefined;

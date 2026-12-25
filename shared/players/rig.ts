@@ -224,7 +224,8 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
       else if (sits === 'SitDown' && sitFor > lengths.SitDown - SIT_FADE) sits = 'SitIdle';
       // Up, or something else takes over: a step, somebody's hand.
       if (sits === 'SitUp' && (sitFor > lengths.SitUp - FADE || gait !== 'Idle' || act || look.slap || doing.ear || doing.carry)) sits = undefined;
-      const still = gait === 'Idle' && !act && !sits, hat = !!habit?.(now / 1000, still && doing.mood === 'calm');
+      // (No fidgeting with something in the arms, nor in somebody's hands.)
+      const still = gait === 'Idle' && !act && !sits && !look.slap && !doing.carry, hat = !!habit?.(now / 1000, still && doing.mood === 'calm');
       const move = moves.update(now / 1000, doing.mood, still && !hat);
       const want = sits ?? (act ? act.clip : gait !== 'Idle' ? gait : hat ? 'IdleHat' : doing.scared && actions.has('Scared') ? 'Scared' : move?.clip ?? doing.base);
       if (want !== playing) {
