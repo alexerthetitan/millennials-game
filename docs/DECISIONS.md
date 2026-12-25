@@ -1248,7 +1248,7 @@ Part 0, before the checkpoints themselves: skipping, and the losing scene's word
 - **The player stands still for it.** A step, a hiding place or his hand breaks it off and he stops dancing at once. So does a hand on anything else. The first one broken off within half a second does not count; after that every one does.
 - **16 °C and a vote end it at once:** he stares, or comes for whoever they named, as if nobody played.
 - **Motion:** the sway is filmed (Mixkit 43779, by way of the santas Xer approved), arms and fingers are solved onto the keys frame by frame (tools/sax/play.ts), for each of the four bodies. While it fades in and out the saxophone is in the right hand, so it comes up with the arm.
-- **When he only hears it** he stops a step (`ITEMS.saxStep`) before whoever plays, on the side he comes from.
+- **When he only hears it** he stops a step (`ITEMS.saxStep`) before whoever plays, on his own route; in the doorway if they stand just inside.
 - **Sebi's two dances** are repaired in tools/sax/pack.mjs: the elbows fold on their hinge, and the left arm hangs 4 to 14 degrees further out where it went into his belly. The hands' paths change only by that.
 - **The model** is the santas' own, from 35,975 triangles to 5,805, one file for all (tools/sax/light.mjs). In a player's own view it hangs from the hand and comes up before the mouth.
 - **Files again:** tools/sax/pack.mjs adds the clips to the moves; run it after tools/moves/pack.mjs, which writes those files from the start.

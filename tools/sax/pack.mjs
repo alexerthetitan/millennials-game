@@ -16,7 +16,13 @@ const [clips, dances] = process.argv.slice(2), TWIST = /Twist2?$/;
 /** `add(put)`: put(clip name, bone, path, times, values) for every track. */
 async function into(file, names, add) {
   const doc = await io.read(join(repo, file)), root = doc.getRoot(), buffer = root.listBuffers()[0], nodes = new Map(root.listNodes().map((n) => [n.getName(), n]));
-  for (const old of root.listAnimations()) if (names.includes(old.getName())) { for (const it of old.listSamplers()) { it.getInput()?.dispose(); it.getOutput()?.dispose(); it.dispose(); } old.dispose(); }
+  for (const old of root.listAnimations()) if (names.includes(old.getName())) { 
+    const samplers = old.listSamplers(), keys = new Set(samplers.flatMap((it) => [it.getInput(), it.getOutput()]));
+    for (const it of samplers) it.dispose();
+    old.dispose();
+    // Clips share their times: only what no other clip still reads.
+    for (const it of keys) if (!it.listParents().some((user) => user.propertyType === 'AnimationSampler')) it.dispose();
+  }
   const made = new Map();
   add((name, bone, path, times, values) => {
     const node = nodes.get(bone);

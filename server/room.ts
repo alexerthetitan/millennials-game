@@ -2446,13 +2446,13 @@ export class Room {
     else this.noises.push({ kind: 'sax', range: ITEMS.saxRange, ...sebi ? this.short(sebi, pose) : { x: pose.x, z: pose.z } });
   }
   private danced = false;
-  /** Where he stops on his way from `from`: a step before whoever stands there playing, not in them. */
+  /** Where he stops on his way from `from`: on his own route, a step before whoever stands there playing; in the doorway if they stand just inside. */
   private short(from: Point, to: Point): Point {
-    // The side he comes from: himself, or where he comes into their room.
-    const side = [{ x: from.x, z: from.z }, ...route(from, to)].find((at) => roomAt(at) === roomAt(to)) ?? to, long = Math.hypot(side.x - to.x, side.z - to.z);
-    if (long <= ITEMS.saxStep) return side;
-    const k = ITEMS.saxStep / long;
-    return freeNear({ x: to.x + (side.x - to.x) * k, z: to.z + (side.z - to.z) * k }, this.closed);
+    const way = [{ x: from.x, z: from.z }, ...route(from, to)], off = (i: number) => Math.hypot(way[i].x - to.x, way[i].z - to.z);
+    let i = way.findIndex((at, n) => roomAt(at) === roomAt(to) && off(n) < ITEMS.saxStep);
+    if (i < 0) i = way.length - 1;
+    while (i > 0 && off(i) < ITEMS.saxStep) i--;
+    return way[i];
   }
   /** Every tick: over, or whoever plays it does something else. */
   private saxTick(now: number) {

@@ -86,20 +86,28 @@ test('too far off he only hears it, and it does not count', () => {
   }
 });
 
-test('used up, it only calls him: he stops a step before them on the side he comes from, never in them', () => {
-  const t = start(), { living } = landmarks.patrol;
-  for (const from of [{ x: living.x + 1.6, z: living.z - .7 }, { x: living.x - 2, z: living.z + .5 }, t.kitchen]) {
+test('used up, it only calls him: he comes and stops a step before them, also when they stand just inside a door, and never walks into them', () => {
+  const { living, kitchen } = landmarks.patrol;
+  const pairs: [Point, Point][] = [[{ x: living.x + 1.6, z: living.z - .7 }, living], [{ x: living.x - 2, z: living.z + .5 }, living], [kitchen, living],
+    // Just inside a doorway, and round a corner of the hall.
+    [{ x: 4.13, z: 9.38 }, { x: 5.93, z: 10.38 }], [{ x: 3.74, z: 3.03 }, { x: 5, z: 4.31 }], [{ x: 8.04, z: 4.89 }, { x: 5.88, z: 3.48 }], [{ x: 4.05, z: 4.3 }, { x: 4.92, z: 5.96 }],
+    [{ x: 3.52, z: 9.82 }, { x: 7.91, z: 7.3 }]];
+  for (const [from, to] of pairs) {
+    const t = start(), what = JSON.stringify([from, to]);
+    Object.assign(t.alex.pose, to);
     (t.room as unknown as { saxPlays: number }).saxPlays = ITEMS.saxPlays;
-    Object.assign(t.inside.sebi, { state: 'Routine', cycle: 'calm' });
     t.far(from);
-    t.inside.items.tune = undefined;
     t.use();
-    let near = Infinity;
-    for (let i = 0; i < ITEMS.squawkTicks; i++) {
+    const off = () => Math.hypot(t.inside.sebi.pose.x - to.x, t.inside.sebi.pose.z - to.z);
+    let near = Infinity, came = false;
+    for (let i = 0; i < 20 * HZ && !came; i++) {
       t.run(1);
-      near = Math.min(near, Math.hypot(t.inside.sebi.pose.x - t.alex.pose.x, t.inside.sebi.pose.z - t.alex.pose.z));
+      near = Math.min(near, off());
+      came = t.inside.sebi.state === 'Investigate' && !t.inside.sebi.path.length;
     }
-    assert.ok(near > .5, near.toFixed(2));
+    assert.ok(came, 'he comes ' + what);
+    assert.ok(near > ITEMS.saxStep - .15, near.toFixed(2) + ' ' + what);
+    assert.ok(off() < ITEMS.saxStep + .5, off().toFixed(2) + ' ' + what);
   }
 });
 
