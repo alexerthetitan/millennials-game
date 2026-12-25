@@ -243,3 +243,17 @@ test('everybody hears of it from the server alone: a phone that joins in the mid
   assert.equal(t.room.snapshot().tick - g.since, 20);
   assert.ok(g.grip!.out > g.since);
 });
+
+test('somebody stands on the threshold, on the hall side: a step back, and the door shuts', () => {
+  for (const z of [4.75, 4.8, 4.85, 4.9, 4.95]) {
+    const t = setup();
+    t.put('rada', CORNERS.chair);
+    assert.equal(t.puzzle().attack('rada' as never), true);
+    t.act('throw');
+    t.put('alex', { x: 7.99, z });
+    assert.equal(roomAt(t.session('alex').pose), 'hall');
+    t.until(() => t.inside.closed.includes('living'), 3 * HZ);
+    assert.equal(t.tv().bolted, true);
+    t.until(t.good, 60 * HZ);
+  }
+});

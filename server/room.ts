@@ -1854,7 +1854,13 @@ export class Room {
   private shutOut() {
     // M-053: nor while Sebi is about and somebody hides in there: she would put them in front of him. M-106: nor on anybody.
     if ([...this.sessions.values()].some((s) => s.character && !s.ghost && roomAt(s.pose) === 'living')) return false;
-    return this.closed.includes('living') || this.slamDoor('living');
+    if (this.closed.includes('living')) return true;
+    // Whoever stands on the threshold takes a step back into the hall, a phone that dropped there too.
+    const { box } = doors.find((door) => door.id === 'living')!;
+    for (const s of this.sessions.values()) if (s.character && !s.ghost && !s.hidden && !s.seat && distanceTo(s.pose, box) < RADIUS + .02) {
+      s.pose = { ...s.pose, ...move(s.pose, 0, Math.min(.15, box.z + box.d + RADIUS + .03 - s.pose.z), this.closed) };
+    }
+    return this.slamDoor('living');
   }
 
   /** The padlock's keypad, on the phone of someone who stands at it (not while Sebi has them or is after them). */

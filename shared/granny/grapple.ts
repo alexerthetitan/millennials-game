@@ -132,6 +132,8 @@ export function createGrapple() {
       saved.push(...keep(her.bones));
       arms(her.bones, undefined, FILM.grab, s, way, arm, 1);
     },
+    /** Whoever has left her hand: through the air, on the floor, up again. (Before `pose`: she looks after them.) */
+    fling(them: Them, m: Moment, s: number, way: Side3) { they(them, m, s, way)(); },
     /** `them`: their body, if this page draws it; `eye`: where they see from, if not. Gives what her face does. */
     pose(her: Her, m: Moment, s: number, way: Side3, them: Them | undefined, eye: Vec): Face {
       const { t } = m, { f, r } = way, { root, bones: G } = her, part = holdPart(t);
@@ -139,9 +141,9 @@ export function createGrapple() {
       last = s;
       saved.push(...keep(G));
       root.updateMatrixWorld(true);
-      const settle = them && they(them, m, s, way), at = them ? wp(them.bones.Head).addScaledVector(UP, .08) : eye;
+      const own = m.left ?? 1, settle = them && t < FILM.out ? they(them, m, s, way) : undefined, at = them ? wp(them.bones.Head).addScaledVector(UP, .08) : eye;
       const to = (v: Vec) => new V().addScaledVector(f, v.x).addScaledVector(r, v.y).addScaledVector(UP, v.z);
-      const h = 1 - ss(FILM.out - .04, FILM.out + .05, t), T = ss(FILM.out - .06, FILM.out + .05, t) * (1 - ss(FILM.out + .42, FILM.out + .62, t)), thrown = clamp(0, 1, ((t - FILM.out) * 30 + 3) / 16);
+      const h = 1 - ss(FILM.out - .04, FILM.out + .05, t), T = ss(FILM.out - .06, FILM.out + .05, t) * (1 - ss(FILM.out + .42, FILM.out + .62, t)) * own, thrown = clamp(0, 1, ((t - FILM.out) * 30 + 3) / 16);
       const back = along(MOTION.her.torso, part), over = along(MOTION.her.across, part);
       const taken = ss(FILM.grab - .02, FILM.grab + .15, t);
       lean(G, to(back.set(back.x + .16 + .1 * ss(1.2, 2.6, t), back.y * .5, back.z)), h * .8 * taken);
@@ -155,7 +157,7 @@ export function createGrapple() {
         lean(G, to(a.set(a.x + .12, a.y * .4, a.z)), T * .9);
         twist(G, to(along(MOTION.herThrow.across, thrown)), T * .8);
       }
-      const facing = (1 - ss(FILM.out + .9, FILM.out + 1.6, t)) * taken;
+      const facing = (1 - ss(FILM.out + .9, FILM.out + 1.6, t)) * taken * own;
       if (facing > 0) {
         const d = at.clone().sub(wp(G.Head).add(new V(0, .07, 0))).normalize(), tilt = mix(.3, -.12, ss(.9, 2.8, t)) * (1 - ss(FILM.out, FILM.out + .3, t)) + .03 * noise(s * .9, 7) * h + .2 * ss(FILM.out, FILM.out + .4, t);
         const goal = new Q().setFromRotationMatrix(new THREE.Matrix4().lookAt(d, new V(), UP)).multiply(turn(new V(0, 0, 1), tilt)).multiply(her.head);

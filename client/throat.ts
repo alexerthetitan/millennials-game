@@ -22,11 +22,11 @@ export function createThroat() {
     /** Every frame, before the player is placed: where the server has them, if she has them (or they are being moved). `state`: the smooth one. */
     frame(state: Snapshot, me: Character, now: number): Player | undefined {
       const s = clock(state.tick, now), puzzle = state.phase === 'playing' ? state.stairs?.puzzle : undefined, p = puzzle?.kind === 'adverts' ? puzzle : undefined;
-      const mine = state.players.find((q) => q.character === me), it = p && momentOf(p, s);
+      const mine = state.players.find((q) => q.character === me), it = p && momentOf(p, s, me);
       moment = sight = moved = at = undefined;
       if (!p || !mine || mine.ghost) return undefined;
       soft = !!state.calm;
-      if (it?.who === me) {
+      if (it) {
         moment = it;
         sight = throatAt(it, s, EYE_HEIGHT, sinkAt(it.t), soft);
         // (Thrown, they still face the way she had them.)

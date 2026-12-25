@@ -11,7 +11,7 @@ import type { Snapshot } from '../protocol.ts';
 import { audio, MIX, play, sounding } from '../sound.ts';
 import { createDoorTalk } from './door-sound.ts';
 import { filmAt, heardAt, tickClock, type Adverts } from './act.ts';
-import { momentOf, musicAt } from './attack.ts';
+import { momentsOf, musicAt } from './attack.ts';
 import { beatsOf } from './beats.ts';
 
 const files = import.meta.glob('./audio/*.m4a', { query: '?url', import: 'default', eager: true }) as Record<string, string>;
@@ -120,12 +120,10 @@ export function createGrannySound({ positional }: { positional: boolean }) {
   }
 
   // ── M-106: the attack ──────────────────────────────────────────────────────────────────────────────────────────
-  /** `mine`: she has the player of this page. `level`, `top`: how her room is heard from here. */
-  function attack(p: Adverts, s: number, mine: boolean, level: number, soft: boolean) {
-    const it = momentOf(p, s);
-    if (!it) return;
-    for (const beat of beatsOf(it.extra)) {
-      const key = `${it.key}:${beat.id}`, ago = (beat.early ? it.early : it.late) - beat.at;
+  /** `me`: the player of this page. `level`: how her room is heard from here. */
+  function attack(p: Adverts, s: number, me: Character | undefined, level: number, soft: boolean) {
+    for (const it of momentsOf(p, s)) for (const beat of beatsOf(it.extra)) {
+      const mine = it.who === me, key = `${it.key}:${it.who}:${beat.id}`, ago = (beat.early ? it.early : it.late) - beat.at;
       // (Without scares: nothing loud out of nowhere.)
       if (ago < -AHEAD || done.has(key) || beat.near && !mine || soft && beat.sudden) continue;
       const volume = beat.level * (soft ? .6 : 1) * (mine ? 1 : .8);
@@ -192,10 +190,18 @@ export function createGrannySound({ positional }: { positional: boolean }) {
       // The door is heard by everybody near it at once, whatever is left of the room behind it.
       const near = positional && ear ? heardAt(ear, false).level : .6;
       set(slam, DOOR, Math.min(1, near * 2), near < .2 ? 900 : 18000, true);
-      if (wasShut === false && shut && state.slam === 'living') once('slam' + state.tick, 'slam', LEVEL.slam, 0, slam);
-      attack(p, s - SHOWN, !!me && (g.grip?.who === me || !!g.out?.some((o) => o.who === me && !o.dark)), positional && ear ? heardAt(ear, shut).level : .5, !!state.noScares);
+      if (wasShut === false && shut && state.slam === 'living') {
+        once('slam' + state.tick, 'slam', LEVEL.slam, 0, slam);
+        // M-106: thrown out, they lie right behind it.
+        if (g.act === 'slam' && g.out?.some((o) => !o.dark)) {
+          const soft = state.noScares ? .6 : 1, mine = !!me && g.out.some((o) => o.who === me && !o.dark);
+          play('doorClose', .8 * soft * (mine ? 1 : Math.min(1, near * 2)));
+          if (mine && !state.noScares) play('omenSlam', .9);
+        }
+      }
+      attack(p, s - SHOWN, me, positional && ear ? heardAt(ear, shut).level : .5, !!state.noScares);
       // Never two of them: Sebi's own goes first.
-      score(chaseLevel(state, me) > 0 ? 0 : musicAt(p) * (positional ? level : somebody ? 1 : .5));
+      score(chaseLevel(state, me) > 0 ? 0 : musicAt(p, shut) * (positional ? level : somebody ? 1 : .5));
       wasShut = shut;
       since = p.since;
     },

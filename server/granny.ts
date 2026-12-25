@@ -1,6 +1,7 @@
 // M-049, floor 2: Bunica watches her telenovela. In every advert break the lamp goes out and she is somebody else; whoever
 // moves in her living room then is chased out, and she slams the door. Nobody gets a countdown: every screen has the
 // same signs. The Room owns the players, the lamp and the door; this only says what happens to them (Parlour).
+import { PAIR_ROOM } from '../shared/granny/attack.ts';
 import { GRANNY_FILMS, GRANNY_TIMES as T, HZ, type Character } from '../shared/constants.ts';
 import { roomAt, type Point } from '../shared/level/apartment.ts';
 import { blocked } from '../shared/level/motion.ts';
@@ -37,7 +38,7 @@ const turn = (from: number, to: number) => Math.atan2(Math.sin(to - from), Math.
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 const smooth = (a: number, b: number, n: number) => { const k = Math.min(1, Math.max(0, (n - a) / (b - a))); return k * k * (3 - 2 * k); };
 /** Nobody comes nearer than this to her or to whom she holds, metres. */
-const ROOM = .45;
+const ROOM = PAIR_ROOM;
 const RIGHT = 128 * Math.PI / 180;
 
 export class Adverts implements Puzzle {

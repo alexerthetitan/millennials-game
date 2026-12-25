@@ -510,7 +510,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     const hers = stairs?.parlour.lamp;
     // And the torch with it, in her room and at its door.
     // M-106: in her grip the torch is in a hand that has something else to do: her candle is the light.
-    const left = Math.min(stairs?.torch ?? 1, eyeRoom === 'living' || eyeRoom === 'hall' ? stairs?.parlour.torch ?? 1 : 1) * (eye ? stairs!.parlour.dropped : 1);
+    const left = Math.min(stairs?.torch ?? 1, eyeRoom === 'living' || eyeRoom === 'hall' ? stairs?.parlour.torch ?? 1 : 1) * (eye && stairs ? stairs.parlour.dropped(me) : 1);
     if (left !== failing) { failing = left; beam(); }
     const mine = me && state.players.find((p) => p.character === me);
     if (mine && !security) {
@@ -578,7 +578,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       embody(player, spot);
     }
     // M-106: her hand on somebody's throat, once both bodies stand.
-    stairs?.parlour.seize(state.players, (who) => { const { group } = characters.get(who)!; return group.visible ? models.get(who)?.rig : undefined; }, eye);
+    stairs?.parlour.seize(state.players, (who) => { const { group } = characters.get(who)!; return group.visible ? models.get(who)?.rig : undefined; }, eye, me);
     /** M-038: the model does what the snapshot says. */
     function embody(player: Snapshot['players'][number], at: { x: number; z: number; yaw: number; still?: boolean }) {
       const actor = models.get(player.character);

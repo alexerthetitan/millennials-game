@@ -7,7 +7,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { EYE_HEIGHT, GRANNY_TIMES as T, HZ } from '../shared/constants.ts';
 import type { Adverts } from '../shared/granny/act.ts';
-import { eyesAt, FILM, jawAt, momentOf, movedSince, musicAt, strokesOf, throatAt, veilAt } from '../shared/granny/attack.ts';
+import { eyesAt, FILM, jawAt, hersOf, momentOf, momentsOf, movedSince, musicAt, strokesOf, throatAt, veilAt } from '../shared/granny/attack.ts';
 import { beatsOf } from '../shared/granny/beats.ts';
 import { sinkAt } from '../shared/granny/grapple.ts';
 import { createHead } from '../shared/granny/head.ts';
@@ -19,7 +19,7 @@ function* seen(ticks: number) {
   const out = 100 + ticks;
   for (let tick = 100; tick < out + T.upTicks; tick += HZ / 60) {
     const p = tick < out ? her({ grip: { who: 'rada', out } }) : her({ act: tick < out + T.throwTicks ? 'throw' : 'slam', since: out, out: [{ who: 'rada', since: out }] });
-    yield { tick, m: momentOf(p, tick / HZ)! };
+    yield { tick, m: momentOf(p, tick / HZ, 'rada')! };
   }
 }
 
@@ -61,7 +61,7 @@ test('moved out of the way: black at the tick they are moved, and not one before
   assert.equal(veilAt(0), 0);
   assert.equal(veilAt(movedSince(p, 'klax', (200 + T.dark[0]) / HZ)!), 1);
   assert.equal(veilAt(T.dark[1] / HZ), 0);
-  assert.equal(momentOf(p, 11), undefined, 'nobody throws them');
+  assert.equal(hersOf(p, 11), undefined, 'nobody throws them');
 });
 test('a longer way: more strokes of the jaw, and as many sounds of teeth', () => {
   assert.deepEqual(strokesOf(0), [...FILM.strokes]);
@@ -72,11 +72,24 @@ test('a longer way: more strokes of the jaw, and as many sounds of teeth', () =>
   assert.equal(new Set(beatsOf(extra).map((b) => b.id)).size, beatsOf(extra).length);
 });
 test('the music: from when she gets up, lower in the hold, gone at the slam', () => {
-  const at = (act: GrannyView['act']) => musicAt(her({ act }));
+  const at = (act: GrannyView['act'], shut = false) => musicAt(her({ act }), shut);
   assert.equal(at('sit'), 0);
   assert.equal(at('stand'), at('chase'));
   assert.ok(at('hold') > 0 && at('hold') < at('chase'));
-  assert.equal(at('slam'), 0);
+  assert.ok(at('slam') > 0, 'the door is not shut yet');
+  assert.equal(at('slam', true), 0);
+  assert.equal(at('back'), 0);
+});
+test('the next one already: the first still flies and gets up on their own screen; she looks at the second', () => {
+  const p = her({ since: 212, grip: { who: 'alex', out: 280 }, out: [{ who: 'rada', since: 200 }] }), s = 213 / HZ;
+  assert.deepEqual(momentsOf(p, s).map((m) => m.who), ['alex', 'rada']);
+  assert.equal(hersOf(p, s)!.who, 'alex');
+  assert.ok(Math.abs(momentOf(p, s, 'rada')!.t - (FILM.out + 13 / HZ)) < 1e-9);
+  // Still after them: the throw is over for her, not for whom she threw.
+  const after = her({ act: 'chase', since: 205, out: [{ who: 'rada', since: 200 }] });
+  assert.ok(hersOf(after, 206 / HZ)!.left! < 1);
+  assert.equal(hersOf(after, 211 / HZ), undefined);
+  assert.ok(momentOf(after, 211 / HZ, 'rada'));
 });
 for (const file of ['tv', 'phone']) test(`${file}: jaw, eyes and lids are found on the head, move, and go back`, async () => {
   (globalThis as { self?: unknown }).self ??= globalThis;

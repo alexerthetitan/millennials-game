@@ -17,20 +17,38 @@ export const noise = (t: number, s: number) => Math.sin(t * 7.3 + s) * .5 + Math
 
 /** `t`: the film's second; `early`, `late`: the same second counted from the grab and from the throw (they differ while the film
  *  waits). `extra`: how much longer than the film she holds them. `key`: this attack and no other. */
-export interface Moment { who: Character; t: number; early: number; late: number; extra: number; key: number }
-/** `s`: the page's clock in seconds of ticks (act.ts tickClock). */
-export function momentOf(p: Adverts, s: number): Moment | undefined {
-  const { grip, since, out } = p.granny;
+export interface Moment { who: Character; t: number; early: number; late: number; extra: number; key: number;
+  /** What is left of it in her own body, 0 to 1 (undefined: all): after the next one already, she lets the throw go. */
+  left?: number }
+/** Everybody in it now: whom she holds, then those she has thrown, the last one first. `s`: the page's clock in seconds of ticks (act.ts tickClock). */
+export function momentsOf(p: Adverts, s: number): Moment[] {
+  const { grip, since, out } = p.granny, all: Moment[] = [];
   if (p.granny.act === 'hold' && grip) {
     const from = since / HZ, to = grip.out / HZ, extra = Math.max(0, to - from - SHORT), [a, b] = FILM.slow;
     const early = Math.max(FILM.grab, FILM.grab + s - from), late = Math.min(FILM.out, FILM.out + s - to);
-    return { who: grip.who, early, late, extra, key: grip.out, t: early < a ? early : late > b ? late : a + (early - a) * (b - a) / (b - a + extra) };
+    all.push({ who: grip.who, early, late, extra, key: grip.out, t: early < a ? early : late > b ? late : a + (early - a) * (b - a) / (b - a + extra) });
   }
-  const thrown = out?.findLast((o) => !o.dark);
-  if (!thrown) return undefined;
-  const t = Math.max(FILM.out, FILM.out + s - thrown.since / HZ);
-  return t < FILM.up + .05 ? { who: thrown.who, t, early: t, late: t, extra: 0, key: thrown.since } : undefined;
+  for (const thrown of out?.toReversed() ?? []) if (!thrown.dark) {
+    const t = Math.max(FILM.out, FILM.out + s - thrown.since / HZ);
+    if (t < FILM.up + .05) all.push({ who: thrown.who, t, early: t, late: t, extra: 0, key: thrown.since });
+  }
+  return all;
 }
+/** This player's own moment, whatever she does with the next one meanwhile. */
+export const momentOf = (p: Adverts, s: number, who: Character) => momentsOf(p, s).find((m) => m.who === who);
+/** Hers: whom she holds or has just thrown. Once she is after the next one it is over, in a quarter of a second. */
+export function hersOf(p: Adverts, s: number): Moment | undefined {
+  const m = momentsOf(p, s)[0];
+  if (!m || p.granny.act !== 'chase') return m;
+  const left = 1 - ss(0, .25, s - p.granny.since / HZ);
+  return left > 0 ? { ...m, left } : undefined;
+}
+/** Nobody walks through her and whom she holds (server/granny.ts `past`): is this step barred? */
+export function barred(at: { x: number; z: number }, way: { x: number; z: number }, pair: readonly { x: number; z: number }[]) {
+  return pair.some((p) => Math.hypot(p.x - at.x, p.z - at.z) < PAIR_ROOM + .04 && way.x * (p.x - at.x) + way.z * (p.z - at.z) > 0);
+}
+/** M-106: how near anybody comes to the two of them. */
+export const PAIR_ROOM = .45;
 /** Seconds since this player's picture began to go black to be moved out of the way. */
 export function movedSince(p: Adverts, who: Character, s: number) {
   const it = p.granny.out?.find((o) => o.dark && o.who === who);
@@ -93,7 +111,7 @@ export function throatAt(m: Moment, s: number, eye: number, sink: number, calm: 
 /** The one moved out of the way: black before they are, and seeing again when they stand outside. */
 export const veilAt = (since: number) => Math.min(ss(0, T.dark[0] / HZ - .08, since), 1 - ss(T.dark[0] / HZ + .1, T.dark[1] / HZ, since));
 
-/** The chase's music: from the moment she gets up to the slam, a little lower while she holds somebody. */
-export function musicAt({ granny }: Adverts): number {
-  return granny.act === 'stand' || granny.act === 'chase' ? 1 : granny.act === 'hold' || granny.act === 'throw' ? .7 : 0;
+/** The chase's music: from the moment she gets up until the door is `shut` behind them, a little lower from the hold on. */
+export function musicAt({ granny }: Adverts, shut: boolean): number {
+  return granny.act === 'stand' || granny.act === 'chase' ? 1 : granny.act === 'hold' || granny.act === 'throw' || granny.act === 'slam' && !shut ? .7 : 0;
 }

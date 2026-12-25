@@ -27,6 +27,7 @@ import { createDarkSound } from './darksound.ts';
 import { createHideaway } from './hideaway.ts';
 import { createOmens, HIT } from './omens.ts';
 import { createShades } from './shades.ts';
+import { barred as inTheirWay } from '../shared/granny/attack.ts';
 import { createThroat } from './throat.ts';
 import { roundNow } from '../shared/pause.ts';
 import { lectureScreen } from './lecture.ts';
@@ -1297,6 +1298,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   /** M-062: the clear canvas over the flat shows only while something is drawn on it. */
   let drawn = 0, shows = true;
   if (eyes) { const render = renderer.render; renderer.render = (...what) => { drawn++; render.apply(renderer, what); }; }
+  /** M-106: where they were in the last frame. */
+  let stood: { x: number; z: number } | undefined;
   const loop = (now: number) => {
     guardBlur(now);
     if (upright() || document.hidden) return;
@@ -1313,7 +1316,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     gloom.frame(night);
     const mine = seat && latest.players.find((p) => p.character === me);
     const pinned = gripped ?? mine;
-    const player = pinned ? local.pin(pinned, now) : local.frame(wish, ghost ? outdoors(latest) : lanes(latest.closed, latest.stairs, me), now,
+    const puzzle = state.stairs?.puzzle, grip = !ghost && puzzle?.kind === 'adverts' && puzzle.granny.grip, prey = grip && state.players.find((p) => p.character === grip.who);
+    const walk = prey && stood && inTheirWay(stood, wish, [puzzle.granny, prey]) ? { ...wish, x: 0, z: 0 } : wish;
+    const player = stood = pinned ? local.pin(pinned, now) : local.frame(walk, ghost ? outdoors(latest) : lanes(latest.closed, latest.stairs, me), now,
       (ghost ? .7 : slowed ? HABIT.sweaterSlow : 1) * (carrying === 'thermostat' ? REDROOM.carrySlow : 1));
     fabric(state, me, ghost || hidden ? undefined : { ...player, yaw, pitch }, now);
     // M-056: a ghost watches the TV's cameras: gone for the same moment.
