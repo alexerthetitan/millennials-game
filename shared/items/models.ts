@@ -20,6 +20,16 @@ let folded: Promise<void> | undefined;
 const FOLDED_WAIT_MS = 15000;
 let icons: Promise<Map<ItemKind, string>> | undefined;
 
+/** A copy of an upright model on its side, as it lies in the flat: its lowest point at y = 0, its middle over the spot. */
+export function lying(model: THREE.Object3D) {
+  const lies = new THREE.Group(), side = model.clone(true);
+  side.rotation.x = -Math.PI / 2;
+  lies.add(side);
+  const box = new THREE.Box3().setFromObject(side), middle = box.getCenter(new THREE.Vector3());
+  side.position.sub(middle.setY(box.min.y));
+  return lies;
+}
+
 /** Starts the download once; resolves undefined when it fails (the emoji stay). */
 export function loadItems(profile: 'tv' | 'phone' = 'phone') {
   // Node (tests, sims) has no page to draw on.
@@ -39,12 +49,7 @@ export function loadItems(profile: 'tv' | 'phone' = 'phone') {
     }
     horn = found.get('saxofon');
     if (horn) {
-      // In the flat it lies on its side.
-      const lies = new THREE.Group(), side = horn.clone(true);
-      side.rotation.x = -Math.PI / 2;
-      lies.add(side);
-      side.position.y = -new THREE.Box3().setFromObject(side).min.y;
-      found.set('saxofon', lies);
+      found.set('saxofon', lying(horn));
     }
     // The old flat stack only shows if the new one cannot load; until that is known, the emoji.
     const old = found.get('haine');

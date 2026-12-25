@@ -1,4 +1,6 @@
 // M-126: the saxophone: Sebi dances to it twice, near enough and in the mood; it never saves anybody; it is heard as long as it is played.
+import * as THREE from 'three';
+import { lying } from '../shared/items/models.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Items } from '../server/items.ts';
@@ -226,4 +228,14 @@ test('16 °C, a vote and a hand on something else end it at once; not on the sta
   t.far(landing);
   t.use();
   assert.equal(t.snap().sebi!.dance, undefined, 'stairs');
+});
+
+test('it lies on what is under it, wherever its own middle is', () => {
+  const model = new THREE.Mesh(new THREE.BoxGeometry(.35, .66, .14));
+  model.position.set(.1, .331, .05);
+  const box = new THREE.Box3().setFromObject(lying(model)), near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-6, a + ' ' + b);
+  near(box.min.y, 0);
+  near(box.max.y, .14);
+  near(box.min.x + box.max.x, 0);
+  near(box.min.z + box.max.z, 0);
 });
