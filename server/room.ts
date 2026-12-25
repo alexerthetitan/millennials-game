@@ -20,7 +20,7 @@ import { hitAt, LIFT, LIFT_CLEAR, offWay, placeOn, standStill, type LiftView } f
 import { castOf, snatching } from '../shared/snatch/story.ts';
 import { lineSeconds } from '../shared/voice-lines.ts';
 import { createFilmClock } from '../shared/film.ts';
-import { OPENING_SPARE_MS, openingPlan } from '../shared/opening.ts';
+import { OPENING_ALONE_MS, OPENING_SPARE_MS, openingPlan } from '../shared/opening.ts';
 import { itemHints } from '../shared/strings.ro.ts';
 import { actTicks, type ActKind } from '../shared/players/acts.ts';
 import { barred, busy, CLIP_TICKS, HIT_TICKS, maySlap, slapSide } from '../shared/level/slap.ts';
@@ -221,7 +221,7 @@ export class Room {
   /** M-076: the opening scene is still to come in this room (only the real server; once per room). While the phase is `intro`:
    *  who is in it, when it ends at the latest, since when the TV plays it, and which TV that is. */
   private opens: boolean;
-  private opening?: { cast: Character[]; until: number; since?: number; by?: string; done?: boolean };
+  private opening?: { alone: number; cast: Character[]; until: number; since?: number; by?: string; done?: boolean };
   constructor(code: string, now: () => number = Date.now, { ejects = true, freeTalk = false, flow = false, stairs = true, opening = false, minutes = HARD as number } = {}) {
     this.minutes = minutes;
     this.opens = flow && opening;
@@ -241,6 +241,7 @@ export class Room {
 
   /** M-114: the winning or losing film of the round that has just ended. */
   private film?: ReturnType<typeof createFilmClock>;
+  private films = 0;
   private setPhase(next: Snapshot['phase']) {
     this.film = undefined;
     const was = this.waiting;
@@ -457,7 +458,7 @@ export class Room {
   private cast() { return this.players().map((p) => p.character); }
   private curtainUp() {
     const cast = this.cast();
-    this.opening = { cast, until: this.now() + openingPlan(cast).seconds * 1000 + OPENING_SPARE_MS };
+    this.opening = { cast, alone: this.now() + OPENING_ALONE_MS, until: this.now() + openingPlan(cast).seconds * 1000 + OPENING_SPARE_MS };
     this.setPhase('intro');
     return true;
   }
@@ -473,6 +474,7 @@ export class Room {
   }
   /** That TV's page is gone: another that has nothing to play ends it, now if it has said so already (a page loaded again before its old connection dropped). */
   unopened(tv: string) {
+    this.film?.gone(tv);
     if (this.opening?.by !== tv) return;
     this.opening.by = undefined;
     if (this.phase === 'intro' && this.opening.done) this.curtainDown();
@@ -481,7 +483,15 @@ export class Room {
   private curtain() {
     if (this.phase !== 'intro') return false;
     if (!this.cast().length) { this.setPhase('lobby'); return true; }
-    return this.now() >= this.opening!.until && this.curtainDown();
+    const opening = this.opening!;
+    // M-114: no TV has begun it: the players' pages show it all the same.
+    if (opening.since === undefined && this.now() >= opening.alone) {
+      this.opens = false;
+      opening.since = this.now();
+      opening.until = this.now() + openingPlan(opening.cast).seconds * 1000;
+      return true;
+    }
+    return this.now() >= opening.until && this.curtainDown();
   }
   /** On to the round. With nobody connected back to the loading screen, which waits for them as launch() says. */
   private curtainDown() {
@@ -1320,7 +1330,7 @@ export class Room {
     });
   }
   private lastWord() {
-    if (this.phase === 'won' || this.phase === 'lost') this.film = createFilmClock(this.phase, this.now);
+    if (this.phase === 'won' || this.phase === 'lost') this.film = createFilmClock(this.phase, this.now, ++this.films);
     this.outro = this.chatter.outro(this.phase === 'won', [...this.sessions.values()].filter((s) => s.character && s.socket && this.participants.has(s.character))
       .map((s) => ({ who: s.character!, ghost: !!s.ghost })));
   }

@@ -93,7 +93,8 @@ export function celebrate(root: HTMLElement, state: Snapshot, socket: Connection
         if (ending !== 'drawn') onDrawn?.(t);
       }
     }
-    play(ending, 0);
+    // M-114: a TV page loaded again in the middle goes on with the others.
+    play(ending, (state.film?.at ?? 0) / 1000);
   }, tell);
 }
 

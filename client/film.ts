@@ -1,7 +1,6 @@
 // M-114: the scenes of the TV on the player's own page: the opening, the end of a win (with the credits and Adiță) and of a loss. Whoever
 // plays from another house never sees the TV. A light silent video follows the room's clock, the sound comes from the page's own audio.
 // Fetched ahead, a piece at a time: the opening in the lobby, the endings during the round. What is not here in time plays as it comes.
-import { CHARACTERS } from '../shared/constants.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 import { FILM_SECONDS, FILM_WAIT_MS, type Visit } from '../shared/film.ts';
 import { openingPlan, type OpeningPlan } from '../shared/opening.ts';
@@ -9,7 +8,8 @@ import { audio, MIX } from '../shared/sound.ts';
 import { dropScore, loadScore, playScore } from '../host/opening/score.ts';
 import { dropScore as dropLoss, loadScore as loadLoss, playScore as playLoss } from '../host/losing/score.ts';
 import { LIGHTS_AT, spare } from '../host/win/timeline.ts';
-import { SHORT_FROM, SHOTS } from '../host/losing/timeline.ts';
+import { SHORT_FROM } from '../host/losing/timeline.ts';
+import { fetchGently, lossPart, openingFrame } from './reels.ts';
 
 const FILES = {
   open: new URL('./film/open.mp4', import.meta.url).href,
@@ -26,24 +26,6 @@ const OFF = .25, OFF_SOUND = .12;
 const NOTHING_MS = 7000;
 /** The endings are fetched this long into the round: the flat, the voices and the hello are over, ms. */
 const QUIET_MS = 45_000;
-/** A piece, and the rest after each: about 1.3 Mbit/s for each player, so that the round's own messages always get through. */
-const PIECE = 160 * 1024, REST_MS = 1000;
-/** The whole opening scene, seconds. */
-const OPENING = 30.5;
-
-const ALL_SHOTS = openingPlan(CHARACTERS).cuts;
-/** Where the opening's video is at `t`: the shots of whoever does not play are left out. */
-export function openingFrame(plan: OpeningPlan, t: number) {
-  if (t >= plan.logo) return Math.min(OPENING, OPENING - plan.seconds + t);
-  const i = Math.max(0, plan.cuts.findLastIndex(({ from }) => from <= t)), cut = plan.cuts[i], whole = cut.whole + t - cut.from;
-  // In the video the others' shots are on both sides of it: one made longer waits on its last picture.
-  const own = ALL_SHOTS.find(({ id }) => id === cut.id)!;
-  return Math.max(own.from, Math.min(whole, own.to - .05));
-}
-
-/** `gentle`: no scares, or no flashing lights, in this room. Seconds of a loss that may be shown then; undefined: all of it. */
-export const lossPart = (gentle: boolean) => gentle ? { from: SHOTS.morning, to: SHORT_FROM } : undefined;
-
 interface Show {
   /** Another one: another film. */
   key: string;
@@ -53,34 +35,13 @@ interface Show {
   frame(t: number): number;
   /** Nothing but black there. */
   black?(t: number): boolean;
+  /** The sound begins here, seconds. */
+  from?: number;
   /** Where the clock goes on from by itself. */
   next?(t: number): number;
   load(): Promise<unknown>;
   /** The sound from `t` on; returns its end. */
   play(t: number): (() => void) | undefined;
-}
-
-const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
-
-/** A file in pieces, with a rest after each. A server that knows no pieces gives it whole. */
-export async function fetchGently(url: string, alive: () => boolean, { piece = PIECE, rest = REST_MS } = {}): Promise<Blob | undefined> {
-  const parts: Blob[] = [];
-  for (let from = 0, total = Infinity; from < total;) {
-    if (!alive()) return undefined;
-    const answer = await fetch(url, { headers: { Range: `bytes=${from}-${from + piece - 1}` } });
-    if (!answer.ok) throw new Error(`${answer.status}`);
-    const type = answer.headers.get('content-type') ?? '';
-    // A dev server answers a missing file with a page.
-    if (type.startsWith('text/')) throw new Error('not a film: ' + type);
-    const part = await answer.blob();
-    if (answer.status !== 206) return part;
-    total = Number(answer.headers.get('content-range')?.split('/')[1]);
-    if (!part.size || !Number.isFinite(total)) throw new Error('no length');
-    parts.push(part);
-    from += part.size;
-    if (from < total) await wait(rest);
-  }
-  return new Blob(parts, { type: parts[0].type });
 }
 
 export function createFilms() {
@@ -143,7 +104,7 @@ export function createFilms() {
     if (context.state !== 'running') { hush(); return; }
     // The page's sound stood still for a while (a call, another tab), or the film jumped.
     if (silence && Math.abs((t - began.film) - (context.currentTime - began.audio)) > OFF_SOUND) hush();
-    if (silence || t < 0) return;
+    if (silence || t < (show.from ?? 0)) return;
     began = { film: t, audio: context.currentTime };
     silence = show.play(t) ?? (() => {});
   }
@@ -214,13 +175,13 @@ export function createFilms() {
     const it = plan.it;
     return { key: 'open', seconds: it.seconds, file: 'open', frame: (t) => openingFrame(it, t), load: loadScore, play: (t) => playScore(it, t) };
   }
-  function ending(won: boolean, visit: Visit, calm: boolean, spared: boolean): Show {
-    if (won) return { key: 'won', seconds: FILM_SECONDS.won, file: 'won', frame: (t) => t, ...track('wonSound'),
+  function ending(id: number, won: boolean, visit: Visit, calm: boolean, spared: boolean): Show {
+    if (won) return { key: 'won ' + id, seconds: FILM_SECONDS.won, file: 'won', frame: (t) => t, ...track('wonSound'),
       // As on the TV: without the torch's flicker, and straight over his face.
       black: (t) => calm && t < LIGHTS_AT, next: (t) => calm || spared ? spare(t) : t };
     const part = lossPart(calm || spared);
-    return { key: 'lost ' + visit, seconds: part?.to ?? FILM_SECONDS.lost, file: visit, frame: (t) => visit === 'side' ? t : t - SHORT_FROM,
-      load: loadLoss, play: (t) => playLoss(t, { visit, spared: calm || spared }), next: (t) => part ? Math.max(t, part.from) : t };
+    return { key: `lost ${id} ${visit}`, seconds: part?.to ?? FILM_SECONDS.lost, file: visit, frame: (t) => visit === 'side' ? t : t - SHORT_FROM,
+      load: loadLoss, play: (t) => playLoss(t, { visit, spared: calm || spared }), from: part?.from, black: (t) => t < (part?.from ?? 0) };
   }
 
   return {
@@ -237,7 +198,7 @@ export function createFilms() {
         return;
       }
       if (ends && film) {
-        const next = ending(state.phase === 'won', film.visit ?? 'side', !!state.calm, !!state.noScares);
+        const next = ending(film.id, state.phase === 'won', film.visit ?? 'side', !!state.calm, !!state.noScares);
         if (done === next.key) return;
         if (show?.key !== next.key) { zero = Infinity; take = -1; open(next); }
         // Nobody has begun it: black, then by itself.

@@ -101,6 +101,7 @@ connect((socket) => {
     socket.emit('join', value, saved.token(value), (result) => {
       if (!result.ok) {
         saved.forget();
+        films.stop();
         if (receive) { location.reload(); return; }
         if (!app.contains(lobby)) app.replaceChildren(lobby);
         code = '';
@@ -163,8 +164,15 @@ connect((socket) => {
   let pager: ReturnType<typeof howTo> | undefined;
   /** M-076: the opening scene is on the TV. */
   let film: ReturnType<typeof openingScreen> | undefined;
-  /** M-114: this page cannot play it: the words about it instead. */
-  let filmless = false;
+  /** M-114: this page cannot play it: the words about it instead, from the newest state of it on. */
+  let filmless = false, intro: { state: Snapshot; since: number } | undefined;
+  function words() {
+    filmless = true;
+    const at = intro?.state.opening?.at;
+    if (!intro || at === undefined) return;
+    if (!film) { shown = ''; film = openingScreen(panel as HTMLElement); }
+    film.update({ ...intro.state, opening: { ...intro.state.opening!, at: at + performance.now() - intro.since } });
+  }
   /** Each loading screen's own callbacks: an older one's late progress or end is ignored. */
   let generation = 0;
   function showLoading(state: Snapshot, character: Character) {
@@ -327,7 +335,8 @@ connect((socket) => {
     pause.firstElementChild!.textContent = state.paused === 'menu' ? paused.title : ro.paused;
     if (!code) return;
     // Out of the loading screen: a round takes the flat loaded ahead (play.ts); anything else lets it go.
-    if (state.phase !== 'intro') { film?.dispose(); film = undefined; filmless = false; }
+    if (state.phase !== 'intro') { film?.dispose(); film = undefined; filmless = false; intro = undefined; }
+    else intro = { state, since: performance.now() };
     // M-076: what was loaded waits for the end of the opening scene.
     if (state.phase !== 'loading' && state.phase !== 'intro' && loaded) {
       // Back in the lobby the load carries on for the next START; leaving the room (quit) lets it go.
@@ -354,7 +363,7 @@ connect((socket) => {
     receive?.dispose(state.phase === 'won' && !state.film ? state : undefined);
     receive = undefined;
     sober();
-    films.update(state, () => { filmless = true; });
+    films.update(state, words);
     if (state.phase === 'won' || state.phase === 'lost') {
       // The open menu stays in place (its scroll, a tap on its way) when only the screen under it changes.
       const screen = resultScreen(state);
@@ -370,9 +379,7 @@ connect((socket) => {
     if (state.phase === 'intro' && me) {
       lobbyHelp?.close();
       // Until it begins on the TV the loading screen stays.
-      if (state.opening?.at === undefined || !filmless) return;
-      if (!film) { shown = ''; film = openingScreen(panel as HTMLElement); }
-      film.update(state);
+      if (filmless) words();
       return;
     }
     if (!me) {

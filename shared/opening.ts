@@ -58,3 +58,5 @@ export function openingAt(plan: OpeningPlan, t: number) {
 }
 /** The server waits this much longer than the scene for the TV to say that it is over. */
 export const OPENING_SPARE_MS = 5000;
+/** M-114: no TV has begun it for this long (it has 8 s to build its scene): the players' pages begin without one. */
+export const OPENING_ALONE_MS = 10_000;

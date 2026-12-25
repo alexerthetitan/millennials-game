@@ -1,7 +1,7 @@
 // M-114: the scenes on the player's page: which picture at which moment, and the files that come a piece at a time.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { fetchGently, lossPart, openingFrame } from '../client/film.ts';
+import { fetchGently, lossPart, openingFrame } from '../client/reels.ts';
 import { openingPlan } from '../shared/opening.ts';
 import type { Character } from '../shared/constants.ts';
 
