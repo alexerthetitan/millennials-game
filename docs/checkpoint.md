@@ -1,3 +1,10 @@
+# Run (2026-12-25): M-129 three small animal moments · IN PROGRESS
+Branch card/m-129 (logs/.wt/m-129), from main 0a52f66. Not pushed; no joining into main before the coordinator's word. Choices: docs/DECISIONS.md, M-129.
+- DONE: rules (shared/vermin.ts, server/vermin.ts, server/moments.ts), the bar, bots, pictures (shared/vermin/scene.ts, washer.ts), sounds and cues. Tests: tests/m129-vermin.test.ts.
+- NOW: the clips of all four players: `logs/m129/bake.sh play|brush WHO...` leaves logs/m129/motion/*.baked.json, then `node tools/moves/vermin.mjs`. Then the real pages: `KIND=film|brush|run WHO=klax`, `ROOT=$PWD logs/m129/run.sh NAME look 500`.
+- NEXT: every new body in motion goes to the animation checker (M-135) through the coordinator, then clips for Xer.
+- For the join with M-112: its drawers open in `snatch()` through `this.items.open`; `moments` is the same field in both.
+
 # Run (2026-12-25): M-115a the ending, first half: hammer, chase, throw · DONE, waits for its turn to join main
 Branch card/m-115a (logs/.wt/m-115a), main c434868 (M-119) joined. Not pushed, not in main yet: waits for Xer on the new clip (animations redone), then the coordinator gives the turn. Choices: docs/DECISIONS.md, M-115a.
 - DONE: rules (shared/finale.ts, server/finale.ts, `ending()` in server/room.ts and server/sebi.ts, shared/level/throw.ts), phone, TV, sounds, texts, bots (`finale()` in scripts/sim-run.ts). Tests: tests/m115-finale.test.ts. Bots, the ending only: `node logs/m115/end.mjs ROUNDS PLAYERS`.

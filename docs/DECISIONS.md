@@ -1274,3 +1274,12 @@ Part 0, before the checkpoints themselves: skipping, and the losing scene's word
 - Xer never wants to hear it again. The file and its recipe (tools/sebi/screech.sh) are deleted, so M-055's note on how it was made is history. tests/m136-screech.test.ts fails if the name or one of the old mixes comes back.
 - **It was hidden in other sounds too:** slowed in `omenHit`, and from there in shared/audio/horror/hit.m4a, the losing scene's visit.m4a and lose_cutscene.mp4, and in the 16 mixes of the snatch. `omenHit` is made without it (tools/scares/sounds.sh), the three finished mixes have the old one taken out and the new one put in (tools/sound/unscreech.py, the film's picture untouched), the snatch is mixed again.
 - **In its place** when the light hits him and twice in the snatch: `sebiGrowl`, the cry of U1 slow and low (1 % of it over 1500 Hz, the screech had 34 %). Xer can still say no to it.
+
+## M-129 (2026-12-25): three small animal moments before 16 °C
+- **When:** the cockroaches come out of the kitchen drawer (`kitchenCounter`), the rat out of the washing machine, each the first time somebody opens it; the running rat at 13 °C, once somebody is in the hall. Once in a story, also through a lost round; a win starts a new story. At least 60 s after the last scare (`server/moments.ts`, the same file as M-112's). When something stands in the way the piece simply opens, and the next opening will do.
+- **Never:** in act 3, during a chase, a lecture, a vote, a visit, a lock-up or another moment, nor in a room without scares.
+- **Cockroaches:** whoever opened the drawer steps back (filmed, 0.49 m; to a side when the table is behind them), cannot walk, can look round, and taps BRUSH (E on a laptop), about 18 taps. Without a tap they fall off after 12 s. Nothing is lost, and Sebi leaves that player alone meanwhile. The bar is the one of M-115a, over the normal picture.
+- **One's own view** has the cockroaches of M-105b over the picture, fewer as the bar fills: a player's own body is never drawn on their own screen.
+- **Washing machine:** a film of 12.9 s on every screen; nobody moves, the round's clock gets the time back. Only whoever opened it is in the picture. The machine has a real hole, a drum and some washing now, always (shared/vermin/washer.ts).
+- **Motion:** filmed (CMU 69_70, 76_11, 02_10), fitted to each of the four bodies, with the hands held on the surface (tools/moves/vermin.mjs).
+- **Sounds:** all low, no squeak (Xer: nothing high-pitched).
