@@ -1,5 +1,5 @@
 # Run (2026-12-25): M-129 three small animal moments · IN PROGRESS
-Branch card/m-129 (logs/.wt/m-129), from main 0a52f66. Not pushed; no joining into main before the coordinator's word. Choices: docs/DECISIONS.md, M-129.
+Branch card/m-129 (logs/.wt/m-129), on top of card/m-115a (34ddfa2) and main 0a52f66: M-115a joins main first. Not pushed; no joining into main before the coordinator's word. Choices: docs/DECISIONS.md, M-129.
 - DONE: rules (shared/vermin.ts, server/vermin.ts, server/moments.ts), the bar, bots, pictures (shared/vermin/scene.ts, washer.ts), sounds and cues. Tests: tests/m129-vermin.test.ts.
 - NOW: the clips of all four players: `logs/m129/bake.sh play|brush WHO...` leaves logs/m129/motion/*.baked.json, then `node tools/moves/vermin.mjs`. Then the real pages: `KIND=film|brush|run WHO=klax`, `ROOT=$PWD logs/m129/run.sh NAME look 500`.
 - NEXT: every new body in motion goes to the animation checker (M-135) through the coordinator, then clips for Xer.
