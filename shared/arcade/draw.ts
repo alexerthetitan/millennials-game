@@ -124,7 +124,8 @@ export function painter(make: () => HTMLCanvasElement) {
     const list: Tall[] = [...stands];
     heaters.forEach((h, i) => {
       const { x, y, w, h: d } = area(h.box), on = scene.open?.has(i), hot = on && Math.floor(scene.time * 4) % 2;
-      list.push({ base: y + d + .2, draw(c) {
+      // On a side wall: whoever stands at it is in front of it.
+      list.push({ base: y - 1, draw(c) {
         rect(c, INK, x - 1, y - 5, w + 2, d + 6); rect(c, on ? '#ff7a3c' : '#eef1f6', x, y - 4, w, d + 4);
         for (let k = 0; k < d + 4; k += 2) rect(c, on ? '#ffc35a' : '#a9b2c4', x, y - 4 + k, w, 1);
         // Warm air into the room.

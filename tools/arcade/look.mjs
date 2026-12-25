@@ -4,7 +4,7 @@ import { mkdirSync } from 'node:fs';
 const { chromium } = createRequire(import.meta.url)('/Users/xer/.npm/_npx/9833c18b2d85bc59/node_modules/playwright');
 const { build } = await import('vite');
 const out = process.argv[2]; mkdirSync(out, { recursive: true });
-await build({ root: new URL('.', import.meta.url).pathname, base: './', logLevel: 'error', configFile: false, build: { outDir: out + '/page', emptyOutDir: true, modulePreload: false } });
+await build({ root: new URL('.', import.meta.url).pathname, base: './', logLevel: 'error', configFile: false, build: { outDir: out + '/page', emptyOutDir: true, assetsInlineLimit: 1e7, modulePreload: false } });
 const { preview } = await import('vite');
 const server = await preview({ root: new URL('.', import.meta.url).pathname, configFile: false, logLevel: 'error', build: { outDir: out + '/page' }, preview: { port: 31250, strictPort: true, host: '127.0.0.1' } });
 const browser = await chromium.launch({ channel: 'chrome' }), page = await browser.newPage({ viewport: { width: 1280, height: 720 } });

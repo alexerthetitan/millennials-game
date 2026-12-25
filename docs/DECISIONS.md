@@ -1161,3 +1161,6 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - **One stick, no button, no words**: a radiator opens by standing at it, walking into a bed hides under it.
 - **The tune does not change when the figure appears**: nothing announces it (M-116). The only loud thing is the glass.
 - **Nobody at the PC after 16 °C (proposal)**: it waits 45 s for somebody to sit down, then the same moment comes on every screen with the figure behind whoever is furthest from the others. Not during a chase and not with somebody in the red room.
+- **What does not count towards the 45 s**: a chase, somebody held or in the red room, a film, the stairs. If the thermostat is torn away before, the rest of the wait goes on back home; whether that fits the ending is open.
+- **Whoever sits down at the PC after 16 °C** gets it after 2 s.
+- **The game's sounds are Soundspack previews**: private play only, like the others.

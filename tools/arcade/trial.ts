@@ -6,6 +6,7 @@ import { p } from '../../shared/level/apartment.ts';
 import { Arcade } from '../../shared/arcade/game.ts';
 import { gauges, painter, peopleOf, signs, type Figure } from '../../shared/arcade/draw.ts';
 import { H, middle, piece, W } from '../../shared/arcade/flat.ts';
+import { arcadeSound } from '../../shared/arcade/sound.ts';
 import { drawScare, SCARE } from '../../shared/arcade/scare.ts';
 
 useLayout(parseLayout(layout));
@@ -38,6 +39,10 @@ Object.assign(window, {
   scare(t: number) { drawScare(ctx, canvas.width, canvas.height, small, paint, t, { people: cast(t), victim: 0 }, t + 40); },
 });
 if (!film) {
+  const sound = arcadeSound();
+  sound.preload();
+  // A browser lets a page be heard only after the first key or tap.
+  for (const type of ['keydown', 'pointerdown'] as const) addEventListener(type, () => { void sound.tune(); }, { once: true });
   const keys = new Set<string>(), stick = { x: 0, y: 0 };
   let from: { id: number; x: number; y: number } | undefined, last = performance.now();
   addEventListener('keydown', (e) => { keys.add(e.code); if (e.code.startsWith('Arrow')) e.preventDefault(); });
@@ -50,7 +55,7 @@ if (!film) {
   const frame = (now: number) => {
     const x = down('KeyD', 'ArrowRight') - down('KeyA', 'ArrowLeft'), y = down('KeyS', 'ArrowDown') - down('KeyW', 'ArrowUp');
     for (let left = Math.min(.1, (now - last) / 1000); left > 0; left -= DT) game.tick(Math.min(DT, left), x || y ? { x, y } : stick);
-    game.sounds.length = 0;
+    for (const it of game.sounds.splice(0)) void sound.hear(it);
     last = now;
     show();
     requestAnimationFrame(frame);

@@ -17,7 +17,8 @@ export const piece = (id: string) => furniture.find((it) => it.id === id)!;
 /** The room a point of the floor is in; none outside the flat. */
 export const roomOf = (at: Point): RoomId | undefined => rooms.find((room) => room.areas.some((r) => at.x >= r.x && at.x < r.x + r.w && at.z >= r.z && at.z < r.z + r.d))?.id;
 
-const CELL = .2, COLS = Math.ceil(13 / CELL), ROWS = Math.ceil(12.4 / CELL), BODY = .17;
+export const CELL = .2;
+const COLS = Math.ceil(13 / CELL), ROWS = Math.ceil(12.4 / CELL), BODY = .17;
 export interface Ground {
   free(at: Point): boolean;
   /** Nothing tall between them. */

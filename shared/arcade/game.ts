@@ -1,13 +1,15 @@
 // M-125: the rules of Marică's retro game, the real ones in small: open the radiators, he comes and shuts them, he throws out
 // whoever he catches, and under a bed he sees nobody. One stick, no button, no words.
 import { landmarks, type Point } from '../level/apartment.ts';
-import { beds, ground, heaters, middle, type Ground } from './flat.ts';
+import { beds, CELL, ground, heaters, middle, type Ground } from './flat.ts';
 import type { Way } from './sprites.ts';
 
 /** Metres, seconds and degrees; all of them starting values. */
 export const RULES = {
   from: 5, goal: 16, warm: .16, cold: .12, walk: 2.7, his: 1.75, chase: 2.35, faster: .15, reach: .85, open: .3, shut: .9, sees: 4.5, caught: .5, lost: 1.6, out: 1.1, won: 3, fine: 2, crawl: .25,
 } as const;
+/** The kitchen's stands behind the table: from further off, and a little more than in the real flat, where nobody walks in steps. */
+const reachOf = (h: (typeof heaters)[number]) => 'reach' in h ? h.reach + .4 : RULES.reach;
 export interface Walker extends Point { way: Way; /** Metres walked, for the feet. */ gone: number; moves: boolean }
 export type Sound = 'open' | 'shut' | 'seen' | 'caught' | 'hide' | 'won';
 
@@ -84,7 +86,7 @@ export class Arcade {
     } else { me.moves = false; this.crawl = 0; }
 
     // A radiator opens by itself while they stand at it.
-    const at = this.under ? -1 : heaters.findIndex((h, i) => !this.open.has(i) && Math.hypot(middle(h.box).x - me.x, middle(h.box).z - me.z) < ('reach' in h ? h.reach : RULES.reach) && this.floor.sees(me, { x: middle(h.box).x + h.normal.x * .15, z: middle(h.box).z + h.normal.z * .15 }));
+    const at = this.under ? -1 : heaters.findIndex((h, i) => !this.open.has(i) && Math.hypot(middle(h.box).x - me.x, middle(h.box).z - me.z) < reachOf(h) && this.floor.sees(me, { x: middle(h.box).x + h.normal.x * .15, z: middle(h.box).z + h.normal.z * .15 }));
     this.touch = at < 0 ? { id: -1, for: 0 } : { id: at, for: this.touch.id === at ? this.touch.for + dt : 0 };
     if (at >= 0 && this.touch.for > RULES.open) { this.open.add(at); this.sounds.push('open'); }
     this.degrees = Math.max(RULES.from, this.degrees + (this.open.size ? this.open.size * RULES.warm : -RULES.cold) * dt);
@@ -117,8 +119,20 @@ export class Arcade {
     this.shutting += dt;
     if (this.shutting > RULES.shut) { this.open.delete(goal); this.shutting = 0; this.sounds.push('shut'); }
   }
-  /** Where one stands at a radiator. */
-  front(i: number): Point { const h = heaters[i], m = middle(h.box); return { x: m.x + h.normal.x * .45, z: m.z + h.normal.z * .45 }; }
+  /** Where one stands at a radiator: the nearest floor to it that can be walked to (the kitchen's is behind the table). */
+  front(i: number): Point { return this.fronts[i]; }
+  private readonly fronts: readonly Point[] = heaters.map((h) => {
+    const m = middle(h.box), wall = { x: m.x + h.normal.x * .15, z: m.z + h.normal.z * .15 }, reach = reachOf(h);
+    let best: Point = wall, near: number = reach - .05;
+    // Middles of the cells that the ways lead to.
+    const from = (v: number) => (Math.floor((v - reach) / CELL) + .5) * CELL;
+    for (let x = from(m.x); x < m.x + reach; x += CELL) for (let z = from(m.z); z < m.z + reach; z += CELL) {
+      const at = { x, z }, far = Math.hypot(x - m.x, z - m.z);
+      if (far >= near || far < .4 || !this.floor.free(at) || !this.floor.sees(at, wall) || !this.floor.way(landmarks.patrol.hall, at)) continue;
+      best = at; near = far;
+    }
+    return best;
+  });
   /** For the trial's film and the tests: somebody who plays it fairly well. */
   bot(): { x: number; y: number } {
     if (this.under) return this.sebi.mood === 'chases' || Math.hypot(this.sebi.x - this.marica.x, this.sebi.z - this.marica.z) < RULES.sees && this.time % 9 < 7 ? { x: 0, y: 0 } : this.crawl < 0 ? { x: 0, y: -1 } : { x: 0, y: 0 };

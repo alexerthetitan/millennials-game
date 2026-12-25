@@ -1,0 +1,72 @@
+// M-125: Marică's retro game in the real flat, and when his PC comes on by itself.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { HAUNTED, Haunted, loneliest, type Around } from '../server/haunted.ts';
+import { Arcade, RULES } from '../shared/arcade/game.ts';
+import { ground, heaters } from '../shared/arcade/flat.ts';
+import { landmarks } from '../shared/level/apartment.ts';
+import { useLayout, type Layout } from '../shared/level/layout.ts';
+
+useLayout(JSON.parse(readFileSync(new URL('../public/levels/apartment-layout.json', import.meta.url), 'utf8')) as Layout);
+const DT = 1 / 60, still = { x: 0, y: 0 };
+
+test('every radiator can be walked to from every room', () => {
+  const floor = ground(), game = new Arcade();
+  heaters.forEach((h, i) => { for (const [room, at] of Object.entries(landmarks.patrol)) assert.ok(floor.free(game.front(i)) && floor.way(at, game.front(i)), `${room} to ${h.room}`); });
+});
+
+test('a round can be won in under two minutes, and the next one begins cold', () => {
+  const game = new Arcade();
+  let t = 0;
+  while (!game.level && t < 120) { game.tick(DT, game.bot()); t += DT; }
+  assert.equal(game.level, 1);
+  assert.equal(game.degrees, RULES.from);
+  assert.equal(game.open.size, 0);
+  assert.ok(t > 15, 'not over at once: ' + t);
+});
+
+test('nobody touches anything: it never gets warm', () => {
+  const game = new Arcade();
+  // In the middle of the living room, out of reach of its radiator.
+  Object.assign(game.marica, landmarks.patrol.living);
+  for (let i = 0; i < 60 / DT; i++) game.tick(DT, still);
+  assert.ok(game.degrees < 7);
+});
+
+test('under a bed he does not see them', () => {
+  const game = new Arcade();
+  Object.assign(game.marica, landmarks.patrol.andrei);
+  game.under = 'andreiBed';
+  Object.assign(game.sebi, landmarks.patrol.andrei);
+  for (let i = 0; i < 2 / DT; i++) game.tick(DT, still);
+  assert.ok(!game.sounds.includes('seen') && !game.sounds.includes('caught'));
+});
+
+const two: Around['living'] = [{ character: 'alex', x: 0, z: 0 }, { character: 'rada', x: 3, z: 0 }];
+const around = (more: Partial<Around> = {}): Around => ({ ready: true, busy: false, living: two, ...more });
+function until(it: Haunted, how: (now: number) => Around, most: number) { for (let now = 0; now < most; now++) { it.tick(now, how(now)); if (it.view) return now; } return undefined; }
+
+test('it comes to whoever sits at the PC, once', () => {
+  const it = new Haunted(), at = until(it, () => around({ sitter: 'rada' }), 1000)!;
+  assert.equal(at, HAUNTED.sitTicks - 1);
+  assert.equal(it.view!.victim, 'rada');
+  for (let now = at; now < at + 5000; now++) it.tick(now, around({ sitter: 'rada' }));
+  assert.ok(it.over && !it.view);
+});
+
+test('nobody sits down: after the wait it comes to the one who is most alone', () => {
+  const it = new Haunted(), living: Around['living'] = [...two, { character: 'klax', x: 12, z: 9 }];
+  assert.equal(until(it, () => around({ living }), 5000), HAUNTED.waitTicks - 1);
+  assert.equal(it.view!.victim, 'klax');
+  assert.equal(loneliest([two[1]]), 'rada', 'alone in the round');
+});
+
+test('not before 16 °C and not while something else goes on; that time does not count', () => {
+  assert.equal(until(new Haunted(), () => around({ ready: false, sitter: 'alex' }), 5000), undefined);
+  assert.equal(until(new Haunted(), (now) => around({ busy: now < 500 }), 5000), 500 + HAUNTED.waitTicks - 1);
+});
+
+test('the wait goes on after the stairs', () => {
+  assert.equal(until(new Haunted(), (now) => around({ ready: now < 100 || now >= 1000 }), 5000), 900 + HAUNTED.waitTicks - 1);
+});
