@@ -1265,3 +1265,8 @@ Part 0, before the checkpoints themselves: skipping, and the losing scene's word
 - **The losing scene is whole every time** (22 s); before, only its last 5 s came from the second loss on. The three endings still change.
 - **"Încearcă din nou"** is a new title picture in the logo's lettering (Knewave, SIL Open Font License), in the scene and in all its films. The players' `loss-low` and `loss-over` are whole films now.
 - The TV's spare film of the win had "Enter: sari peste" in its picture: painted over with the same corner without it.
+
+## M-136 (2026-12-25): Sebi's screech is gone from the whole game
+- Xer never wants to hear it again. The file and its recipe (tools/sebi/screech.sh) are deleted, so M-055's note on how it was made is history. tests/m136-screech.test.ts fails if the name or one of the old mixes comes back.
+- **It was hidden in other sounds too:** slowed in `omenHit`, and from there in shared/audio/horror/hit.m4a, the losing scene's visit.m4a and lose_cutscene.mp4, and in the 16 mixes of the snatch. `omenHit` is made without it (tools/scares/sounds.sh), the three finished mixes have the old one taken out and the new one put in (tools/sound/unscreech.py, the film's picture untouched), the snatch is mixed again.
+- **In its place** when the light hits him and twice in the snatch: `sebiGrowl`, the cry of U1 slow and low (1 % of it over 1500 Hz, the screech had 34 %). Xer can still say no to it.
