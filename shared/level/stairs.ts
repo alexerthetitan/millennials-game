@@ -7,8 +7,7 @@ import type { LiftView } from '../adita/story.ts';
 import { FRONT_OPEN, LANE, onStairs, WELL, type Point, type RoomId } from './apartment.ts';
 
 /** `finds`: M-054, what lies in two of the floor's other cupboards. */
-/** `item`: M-119: floor 2 has none, its cabinet holds Sebi's papers. */
-export interface Floor { id: 'unicorn' | 'bunica' | 'gore'; item?: ItemKind; spawns: readonly string[]; finds: readonly [ItemKind, ItemKind] }
+export interface Floor { id: 'unicorn' | 'bunica' | 'gore'; /** M-118: floor 2 has none (Xer took the remote out). */ item?: ItemKind; spawns: readonly string[]; finds: readonly [ItemKind, ItemKind] }
 /** Floors 1–3. `spawns`: the one place its item is in: this floor's hiding place (M-051, hideouts.ts). */
 export const FLOORS: readonly Floor[] = [
   { id: 'unicorn', item: 'papuci', spawns: ['bathToilet'], finds: ['sclipici', 'tort'] },
@@ -49,7 +48,7 @@ export const DIGIT_ROOMS = ['living', 'kitchen', 'bath', 'sebi'] as const satisf
 /** M-051, floor 2: the cabinet by Bunica's TV. M-119: its key is in her lap. */
 export const SEARCHED = 'livingTvUnit';
 /** M-046: where each floor's puzzle is: a ghost's camera opens there. */
-export const PUZZLE_ROOM = { rainbow: 'hall', adverts: 'living', lock: 'hall' } as const satisfies Record<string, RoomId>;
+export const PUZZLE_ROOM = { lamp: 'hall', adverts: 'living', lock: 'hall' } as const satisfies Record<string, RoomId>;
 /** M-102: the walk between two floors. `way`: up, or down from floor 23. `turned`: the first of them is past the half-landing: `floor` is the
  *  one they walk to. `under`: who is still on the near side of it. `fetched`: who stayed behind, and the tick at which their screen goes dark. */
 export interface WalkView { way: 'up' | 'down'; since: number; turned?: true; under: Character[]; fetched?: Partial<Record<Character, number>>;

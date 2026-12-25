@@ -115,7 +115,7 @@ export function createVoice({ positional, volume, onStart }: VoiceOptions) {
   let asked = 0;
   const lag = lateness();
   let retired = false;
-  async function speak(id: string, horror: boolean, state: Snapshot, centred: boolean) {
+  async function speak(id: string, horror: boolean, state: Snapshot, centred: boolean, cut?: number) {
     // Loading and decoding take a moment: a line that a newer one has overtaken meanwhile stays unsaid.
     const mine = ++asked;
     const buffer = await decode(id, horror);
@@ -152,8 +152,10 @@ export function createVoice({ positional, volume, onStart }: VoiceOptions) {
       if (current === playing) current = undefined;
     };
     source.start();
+    // M-118: he breaks off.
+    if (cut !== undefined) source.stop(ctx.currentTime + cut);
     // Not the fake voice: that one is not his mouth (M-029).
-    if (!playing.fixed) onStart?.(id, horror, buffer.duration);
+    if (!playing.fixed) onStart?.(id, horror, Math.min(cut ?? Infinity, buffer.duration));
   }
 
   return {
@@ -203,7 +205,7 @@ export function createVoice({ positional, volume, onStart }: VoiceOptions) {
       // M-029: the fake voice is for the phones only (from an empty room); the TV's speakers would give it away.
       if (say.from && !positional) return;
       // A line that started a while ago (this page just joined, or was offline) is not played late.
-      if (state.tick - say.tick <= 1.5 * HZ && late < 1000) void speak(say.id, !!say.horror, state, centred);
+      if (state.tick - say.tick <= 1.5 * HZ && late < 1000) void speak(say.id, !!say.horror, state, centred, say.cut);
     },
     /** M-037: this line now, whatever the snapshot says. */
     say(id: string, state: Snapshot) { if (!disposed) void speak(id, isPossessed(id, state.act === 3), state, true); },

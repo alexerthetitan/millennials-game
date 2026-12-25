@@ -303,6 +303,15 @@ export const SOUNDS = {
     thump(ctx, out, at, 210, 50, .12, .5);
     sweep(ctx, out, at + .02, 7200, 900, .45, .035, 'sine');
   } },
+  /** M-118: something behind the wall: three slow blows, heavy and far down, the last one late. */
+  wallKnock: { mix: 'events', synth(ctx, out, at) {
+    for (const [t, k] of [[0, .85], [.68, 1], [1.62, .8]]) {
+      thump(ctx, out, at + t, 96, 38, .34, .95 * k);
+      thump(ctx, out, at + t, 190, 90, .09, .4 * k);
+      grit(ctx, out, at + t, .06, 260, .35 * k);
+      grit(ctx, out, at + t + .06, .3, 140, .16 * k);
+    }
+  } },
   /** A ghost knocking on a radiator: two metallic knocks. */
   radiatorKnock: { mix: 'events', file: sfx('radiatorKnock'), synth(ctx, out, at) {
     for (const t of [0, .19]) {
@@ -377,20 +386,15 @@ export const SOUNDS = {
     sweep(ctx, out, at, 660, 220, 1.2, .2, 'sine');
     sweep(ctx, out, at, 668, 226, 1.2, .2, 'sine');
   } },
-  /** M-042: a plush toy squeezed: in, then out. Drawn here, no file. M-051: the unicorn's call. */
-  toySqueak: { mix: 'events', synth(ctx, out, at) {
-    sweep(ctx, out, at, 900, 1900, .13, .5, 'triangle');
-    sweep(ctx, out, at + .15, 1700, 800, .2, .42, 'triangle');
-    grit(ctx, out, at, .3, 2600, .1);
-  } },
-  /** M-051: a run of little bells, and a dull no. */
-  glitter: { mix: 'events', synth(ctx, out, at) { [1320, 1660, 1980, 2640].forEach((f, i) => ring(ctx, out, at + i * .07, f, .35, .16)); } },
-  buzzer: { mix: 'events', synth(ctx, out, at) { sweep(ctx, out, at, 190, 120, .45, .3, 'sawtooth'); grit(ctx, out, at, .3, 500, .12); } },
+  /** M-109: the lamp's switch; its bulb failing; an old alarm clock behind a door, two beats. */
+  lampClick: { mix: 'events', synth(ctx, out, at) { grit(ctx, out, at, .02, 2100, .7); thump(ctx, out, at + .005, 420, 180, .05, .5); ring(ctx, out, at + .01, 2300, .05, .05); } },
+  lampBuzz: { mix: 'events', synth(ctx, out, at) { for (let i = 0; i < 7; i++) { const t = at + i * .16 + Math.random() * .05; sweep(ctx, out, t, 118, 100, .07 + Math.random() * .05, .22, 'sawtooth'); grit(ctx, out, t, .05, 4200, .16); } } },
+  clockTick: { mix: 'events', synth(ctx, out, at) { for (const [t, f] of [[0, 2600], [.5, 2050]] as const) { grit(ctx, out, at + t, .018, f, .8); thump(ctx, out, at + t + .002, 760, 420, .03, .3); } } },
   /** M-042: the padlock: a wrong code rattles against the doors, the right one clicks open. */
   /** M-051, floor 3: cockroaches on the wallpaper; every torch dies; a dozen rats over the parquet. */
   skitter: { mix: 'events', synth(ctx, out, at) { for (let i = 0; i < 14; i++) grit(ctx, out, at + i * .055 + Math.random() * .03, .018, 5200 + Math.random() * 2600, .16); } },
-  /** M-056: feet of cloth on the floor, one after the other: hardly there. */
-  plushSteps: { mix: 'events', close: { file: horror('steps'), takes: () => STEPS.plush, db: (volume) => -40 + 27 * volume }, synth(ctx, out, at) { for (let i = 0; i < 6; i++) { grit(ctx, out, at + i * .25, .13, i % 2 ? 330 : 390, .5); grit(ctx, out, at + i * .25 + .05, .1, 1500, .06); } } },
+  /** M-056, M-109: one foot of cloth on the floor. */
+  plushSteps: { mix: 'events', close: { file: horror('steps'), takes: () => STEPS.plush, db: (volume) => -40 + 27 * volume }, synth(ctx, out, at) { const f = 330 + Math.random() * 70; grit(ctx, out, at, .12, f, .6); thump(ctx, out, at, 90, 55, .07, .22); grit(ctx, out, at + .05, .09, 1500, .07); } },
   torchOut: { mix: 'events', synth(ctx, out, at) { grit(ctx, out, at, .05, 2600, .4); thump(ctx, out, at + .05, 120, 50, .3, .5); } },
   ratRun: { mix: 'events', synth(ctx, out, at) {
     for (let i = 0; i < 44; i++) grit(ctx, out, at + .4 + i * .055 + Math.random() * .04, .03, 1500 + Math.random() * 1400, .1 + .16 * Math.sin(i / 44 * Math.PI));

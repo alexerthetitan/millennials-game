@@ -166,7 +166,7 @@ test('caster(): every mesh under an object casts; receiver() makes every mesh re
 });
 
 function world(security: boolean) {
-  const ctx = new Proxy({}, { get: (_t, k) => k === 'measureText' ? () => ({ width: 10 }) : k === 'createLinearGradient' ? () => ({ addColorStop() {} }) : () => {}, set: () => true });
+  const ctx = new Proxy({}, { get: (_t, k) => k === 'measureText' ? () => ({ width: 10 }) : /Gradient$/.test(String(k)) ? () => ({ addColorStop() {} }) : () => {}, set: () => true });
   Object.assign(globalThis, { document: { createElement: () => ({ width: 0, height: 0, getContext: () => ctx }) } });
   const w = createWorld(security);
   const root = lampRoot();
@@ -245,7 +245,7 @@ test('(tester-3 bug) keylight.ts locate(): a lamp node emptied by batch() (kitch
 });
 
 test('(tester-3 bug) world.ts attach(): the red-room copy receives shadows like the flat (else new TV pipelines at the flip)', () => {
-  const ctx = new Proxy({}, { get: (_t, k) => k === 'measureText' ? () => ({ width: 10 }) : k === 'createLinearGradient' ? () => ({ addColorStop() {} }) : () => {}, set: () => true });
+  const ctx = new Proxy({}, { get: (_t, k) => k === 'measureText' ? () => ({ width: 10 }) : /Gradient$/.test(String(k)) ? () => ({ addColorStop() {} }) : () => {}, set: () => true });
   Object.assign(globalThis, { document: { createElement: () => ({ width: 0, height: 0, getContext: () => ctx }) } });
   const w = createWorld(true);
   const root = new THREE.Group();

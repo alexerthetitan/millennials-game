@@ -4,7 +4,28 @@ Branch card/m-119 (logs/.wt/m-119), main 332c18a (M-116) joined. Not pushed. Cho
 - Real pages: main folder, `logs/m119/run.sh game game 420 27000` (perf: `MEASURE=1 … perf perf 200`). Bots: `scripts/sim-run.ts`, line "Bunica per round".
 - WAITS: card/m-118 (joins with small conflicts: server/room.ts, shared/sound.ts, m024), then M-110 (more of them); the remote (`bunica`) is removed by card/m-118, not here: expect conflicts there.
 
-# Run (2026-12-25): M-116 horror sound for the whole game · DONE, ready to join into main (main 8a21b04 is in it)
+# Run (2026-12-25): M-118 the story pieces · DONE, joined into main
+Branch card/m-118 (logs/.wt/m-118), main 922a0ae (M-109) joined. Not pushed. What is where: docs/cards/M-118.md. Choices: docs/DECISIONS.md, M-118. Vault: Handoff/Task 118.
+- Seen on real pages (laptop and TV): `logs/m118/run.sh look2.ts`, pictures in logs/m118/shots. Not done: a phone page, the knock by ear.
+- Xer: ok. Proprietara's remote (item `bunica`) is out. `pieces.man` shows only in the lamp's red. Real pages: `logs/m118/run.sh` with look2.ts, red.ts, papers.ts, sebi.ts. Nothing to resume.
+
+# Run (2026-12-25): M-109 the coloured lamp on floor 1 · DONE, joined into main
+Branch card/m-109 (logs/.wt/m-109), base d68d452. Not pushed. Xer said yes to the merge. Card: vault Handoff/Task 109. Choices: docs/DECISIONS.md, M-109.
+- Rules: `Lamp` in server/puzzles.ts, LAMP in shared/constants.ts, shared/level/lamp.ts (places, ways, marks). Pictures: shared/lamp.ts; its light is LANTERN in shared/level/look.ts (WebGL) and `lantern()` in shared/gpu/kit.ts (WebGPU). Steps of the animals: shared/plush/steps.ts. Bots: `lamplight()` in scripts/sim-run.ts. Tests: tests/m109-lamp.test.ts.
+- Real pages: `logs/m109/run.sh NAME look SECONDS` (ONLY=regex of views), bots: `logs/m109/bots.sh NAME ROUNDS PLAYERS`.
+- M-118's `pieces.man` (shared/story/pieces.ts) shows only in the red light.
+
+# Run (2026-12-25): M-122 one burger button, sound switch in its menu · DONE, joined into main
+Branch card/m-122 (logs/.wt/m-122), main a122c3f (M-100) joined. Not pushed. Choices: docs/DECISIONS.md, M-122.
+- `helpButton`, `helpSheet` in client/help.ts; `startSound`, `soundSwitch` in client/soundbutton.ts. No `.sound-button` any more.
+- Real pages: logs/m122/run.sh.
+
+# Run (2026-12-25): M-100 kitchen switch, fridge and door, drawers · DONE, joined into main
+Branch card/m-100 (logs/.wt/m-100), main 332c18a (M-116) joined. Not pushed. Choices: docs/DECISIONS.md, M-100.
+- Built: shared/level/kitchen.ts, shared/drawer.ts, shared/players/turning.ts, `fridgeAndDoor()` in server/room.ts, `piece`/`cut` in shared/level/items.ts. Tests: tests/m100-kitchen.test.ts.
+- Report: vault Codex/Reports/M-100 - report.md. Real pages again: `logs/m100/run.sh NAME shots 540`. Xer: ok on the clip. Nothing to resume.
+
+# Run (2026-12-25): M-116 horror sound for the whole game · DONE, joined into main (332c18a)
 Branch card/m-116 (logs/.wt/m-116), base main 7f445ea. Not pushed. What is where: docs/cards/M-116.md. Choices: docs/DECISIONS.md, M-116.
 - Done: Part A, Part C (players, Sebi, live filmed scenes), review, levels on real pages (logs/m116/r4), 1082 tests, recording for Xer (logs/m116/xer). Xer: ok on both recordings.
 - Main 8a21b04 (M-108, M-114, M-106) joined; Proprietara has steps. Part B and all the films are built, reviewed and recorded (logs/m116/demo_b.py makes the clip for Xer).

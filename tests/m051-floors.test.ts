@@ -1,15 +1,14 @@
-// M-051: no secrets on the floors, a ghost's one help per floor, the rainbow floor, the cockroaches over the code.
+// M-051: no secrets on the floors, a ghost's one help per floor, the cockroaches over the code.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { climb } from '../scripts/climb.ts';
 import { Room } from '../server/room.ts';
 import type { ThermalRound } from '../server/thermal.ts';
-import { Lock, type Puzzle, type Rainbow } from '../server/puzzles.ts';
+import { Lock, type Lamp, type Puzzle } from '../server/puzzles.ts';
 import { route } from '../server/navigation.ts';
 import { announce, playing } from '../shared/announce.ts';
-import { COLOURS, colourName } from '../shared/rainbow.ts';
 import { blocked, targetsInView } from '../shared/level/motion.ts';
-import { ACTS, GHOST, HZ, LAST, PUZZLE, RAINBOW, RATS, ROACHES, SEARCH, SNATCH, STAIRS } from '../shared/constants.ts';
+import { ACTS, GHOST, HZ, LAST, PUZZLE, RATS, ROACHES, SEARCH, SNATCH, STAIRS } from '../shared/constants.ts';
 import { ratRuns, torchAfter } from '../shared/roaches.ts';
 import { redObjective } from '../shared/highlight.ts';
 import { DIGIT, DIGIT_SPOTS, digitSpot, lights } from '../shared/level/digits.ts';
@@ -62,116 +61,7 @@ test('a ghost at Bunica\'s: one knock on this floor makes Sebi 5 s later, not on
   assert.equal(t.me('rada').helped, undefined, 'a new floor, a new help');
 });
 
-// ── Step 2: the rainbow floor ───────────────────────────────────────────────────────────────────────────────────
-const rainbowOf = (t: ReturnType<typeof setup>) => t.inside.climb!.puzzle as Rainbow;
-/** Everybody named steps on a square of the colour just called, or (`wrong`) on one of another colour. */
-function stand(t: ReturnType<typeof setup>, right: string[], wrong: string[] = []) {
-  const p = rainbowOf(t), of = (yes: boolean) => p.squares.filter((_, i) => (p.colours[i] === p.call) === yes)[0];
-  for (const c of right) t.session(c).pose = { ...of(true), yaw: 0 };
-  for (const c of wrong) t.session(c).pose = { ...of(false), yaw: 0 };
-}
-/** Runs until the unicorn calls; false when it is over. */
-function untilCall(t: ReturnType<typeof setup>) {
-  for (let i = 0; i < 400; i++) { if (rainbowOf(t).open) return false; if (rainbowOf(t).phase === 'call') return true; t.run(1); }
-  assert.fail('nothing was called');
-}
-const hall = { x: 6.8, z: 6.05, yaw: 0 };
-
-test('rainbow: every square can be stood on, five colours each on two of them at least, new ones every round', () => {
-  const t = setup(1), p = rainbowOf(t);
-  assert.ok(p.squares.length >= 10, String(p.squares.length));
-  for (const [i, s] of p.squares.entries()) {
-    assert.ok([0, .1, .2, .3, .4].some((r) => [0, 1, 2, 3, 4, 5, 6, 7].some((k) => {
-      const at = { x: s.x + r * Math.cos(k * Math.PI / 4), z: s.z + r * Math.sin(k * Math.PI / 4) };
-      return !blocked(at, t.inside.closed) && route({ x: 8, z: 9.6 }, at).length > 0 && p.on(at) === i;
-    })), 'square ' + i);
-  }
-  const seen = new Set<string>();
-  for (const c of ['alex', 'rada', 'marica']) t.session(c).pose = { ...hall };
-  for (let round = 0; round < 3; round++) {
-    assert.ok(untilCall(t));
-    assert.equal(new Set(p.colours).size, COLOURS.length);
-    for (let c = 0; c < COLOURS.length; c++) assert.ok(p.colours.filter((x) => x === c).length >= 2);
-    seen.add(p.colours.join());
-    stand(t, ['alex', 'rada', 'marica']);
-    t.run(RAINBOW.runTicks);
-  }
-  assert.ok(seen.size > 1);
-});
-
-test('rainbow: three rounds that count open the bathroom for good; the colours are dark while they run', () => {
-  const t = setup(1, ['alex', 'rada']);
-  assert.ok(t.inside.closed.includes('bath'));
-  t.run(200);
-  assert.equal(rainbowOf(t).phase, 'idle', 'nothing before somebody walks in');
-  t.session('alex').pose = { x: 5.9, z: 4.5, yaw: 0 };
-  t.room.use('p0', { kind: 'door', yaw: 0, id: 'bath' });
-  assert.ok(t.inside.closed.includes('bath'), 'locked');
-  t.run(RAINBOW.startTicks - 2);
-  assert.equal(rainbowOf(t).phase, 'idle', 'rada is still outside');
-  t.run(4);
-  assert.equal(rainbowOf(t).phase, 'show');
-  for (let round = 0; round < 3; round++) {
-    assert.ok(untilCall(t));
-    const seen = t.view().puzzle!;
-    assert.ok(seen.kind === 'rainbow' && seen.colours === undefined && seen.call !== undefined);
-    assert.equal(announce(t.room.snapshot())!.big, colourName(seen.call));
-    stand(t, ['alex', 'rada']);
-    t.run(RAINBOW.runTicks);
-    const now = t.view().puzzle!;
-    assert.ok(now.kind === 'rainbow' && now.counted && now.colours && !now.wrong);
-  }
-  assert.equal(t.view().mistake, undefined);
-  t.run(RAINBOW.checkTicks + 2);
-  assert.ok(!t.inside.closed.includes('bath'));
-  t.session('alex').pose = { x: 5.9, z: 4.5, yaw: 0 };
-  t.room.use('p0', { kind: 'door', yaw: 0, id: 'bath' });
-  assert.ok(!t.inside.closed.includes('bath'), 'and it stays open');
-});
-
-test('rainbow: one mistake a round however many stand wrong, the hidden and the held are not judged, six rounds are the most', () => {
-  const t = setup(1);
-  for (const c of ['alex', 'rada', 'marica']) t.session(c).pose = { ...hall };
-  let rounds = 0;
-  while (untilCall(t)) {
-    t.inside.sebi.coming = 5000;
-    stand(t, ['alex'], ['rada', 'marica']);
-    if (rounds === 1) t.session('rada').hidden = t.session('marica').hidden = 'builtInWardrobe';
-    t.run(RAINBOW.runTicks);
-    const p = t.view().puzzle!;
-    assert.ok(p.kind === 'rainbow');
-    if (rounds === 1) { assert.ok(p.counted); t.session('rada').hidden = t.session('marica').hidden = undefined; }
-    else assert.deepEqual(p.wrong, ['rada', 'marica']);
-    rounds++;
-    assert.equal(t.view().mistake!.n, rounds > 1 ? rounds - 1 : 1);
-    t.run(RAINBOW.checkTicks);
-  }
-  assert.equal(rounds, RAINBOW.most);
-  assert.equal(t.inside.climb!.hurried, 3);
-});
-
-test('rainbow: no new round while Sebi hunts, a ghost shows the colours for a second, and it ends with nobody watching', () => {
-  const t = setup(1);
-  t.session('marica').ghost = true;
-  for (const c of ['alex', 'rada']) t.session(c).pose = { ...hall };
-  assert.ok(untilCall(t));
-  t.room.ghost('p2', { kind: 'help' });
-  const lit = () => { const p = t.view().puzzle!; return p.kind === 'rainbow' && !!p.colours; };
-  assert.ok(lit());
-  t.run(RAINBOW.glimpseTicks + 1);
-  assert.ok(!lit());
-  assert.equal(t.me('marica').helped, true);
-  // (tick by hand: his own legs are not the point)
-  const p = rainbowOf(t), flat = { hunted: true } as never;
-  let now = 1e6;
-  for (let i = 0; i < 400; i++) p.tick(now++, [], flat);
-  assert.equal(p.phase, 'idle');
-  const before = p.rounds;
-  for (let i = 0; i < 400; i++) p.tick(now++, [], flat);
-  assert.equal(p.rounds, before);
-  for (let i = 0; i < 3000; i++) p.tick(now++, [], { hunted: false } as never);
-  assert.ok(p.open, 'nobody judged: it still opens');
-});
+// Step 2, the rainbow floor, is gone: tests/m109-lamp.test.ts.
 
 /** In front of this digit, `off` radians beside it, `d` metres away. */
 type Place = { room: RoomId; spot: number };
@@ -437,7 +327,7 @@ test('floor 23: a ghost makes one thing glow for 6 s; no Sebi before the last fi
 
 // ── Step 6: the opening messages ─────────────────────────────────────────────────────────────────────────────────
 test('the opening message: about 4 s as the first one walks in, the same everywhere, then the floor starts; the small line until it is done', () => {
-  const big = { 1: 'Atenție la culori!', 2: 'Lidl: oferte ucigaș de atractive!', 3: 'Auziți cum foșnesc pereții?' } as Record<number, string>;
+  const big = { 1: 'Umblă la lampă.', 2: 'Lidl: oferte ucigaș de atractive!', 3: 'Auziți cum foșnesc pereții?' } as Record<number, string>;
   for (const floor of [1, 2, 3]) {
     const t = setup(floor);
     t.run(3);
@@ -448,8 +338,8 @@ test('the opening message: about 4 s as the first one walks in, the same everywh
     const said = announce(t.room.snapshot())!;
     assert.deepEqual([said.big, said.small], [big[floor], undefined]);
     assert.equal(playing(t.view()), true);
-    if (floor === 1) { t.run(PUZZLE.helloTicks - 3); assert.equal((t.inside.climb!.puzzle as Rainbow).phase, 'idle', 'no round while it is up'); t.run(4); }
-    else t.run(PUZZLE.helloTicks + 1);
+    t.run(PUZZLE.helloTicks + 1);
+    if (floor === 1) assert.equal((t.inside.climb!.puzzle as Lamp).colour, 'plain');
     assert.notEqual(announce(t.room.snapshot())?.big, big[floor]);
     assert.equal(redObjective(t.room.snapshot(), 'alex'), 'Găsiți termostatul');
   }

@@ -5,7 +5,7 @@ import { Room } from '../server/room.ts';
 import type { Sebi } from '../server/sebi.ts';
 import type { ThermalRound } from '../server/thermal.ts';
 import type { Adverts } from '../server/granny.ts';
-import type { Lock, Rainbow } from '../server/puzzles.ts';
+import type { Lamp, Lock } from '../server/puzzles.ts';
 import { cues } from '../shared/cues.ts';
 import { ACTS, CHECK, HZ, PUZZLE, SWEEP } from '../shared/constants.ts';
 import { redPoints } from '../shared/level/red.ts';
@@ -151,32 +151,20 @@ test('the countdown stands still while all the living are on the landing, and wh
   t.until(() => t.sweep() === 'here', SWEEP.warnTicks + 2);
 });
 
-test('floor 1: the warning calls the round off without a mistake; the next one starts once he has left', () => {
-  const t = setup(1), p = t.inside.climb!.puzzle as Rainbow;
+test('floor 1: from his warning until he has left the lamp waits; who is caught with the handle leaves it there', () => {
+  const t = setup(1), p = t.inside.climb!.puzzle as Lamp;
   t.place('alex', landmarks.patrol.hall);
   t.place('rada', { x: 7.9, z: 7 });
-  t.until(() => p.phase === 'call', 60 * HZ);
-  const rounds = p.rounds;
+  t.tick();
+  assert.ok(p.take('rada', t.at().tick));
   t.inside.sebi.coming = SWEEP.warnTicks;
   t.until(() => t.sweep() === 'warn', 3);
-  t.tick();
-  assert.equal(p.phase, 'idle');
-  assert.equal((t.at().stairs!.puzzle as { colours?: unknown }).colours, undefined, 'dark');
   t.hide('alex', 'builtInWardrobe');
   t.hide('rada', 'gamingBed');
   t.until(() => !!t.at().sebi!.away, 2 * minutes);
-  assert.equal(p.phase, 'idle');
-  assert.equal(p.rounds, rounds);
+  const seen = t.at().stairs!.puzzle!;
+  assert.ok(seen.kind === 'lamp' && seen.colour === 'plain' && seen.handle.by === 'rada', 'hidden, they keep it');
   assert.equal(t.at().stairs!.mistake, undefined);
-  t.until(() => p.phase === 'show', 4 * HZ);
-  // A round that is over when the warning comes still counts.
-  const last = setup(1), q = last.inside.climb!.puzzle as Rainbow;
-  last.place('alex', landmarks.patrol.hall);
-  Object.assign(q, { phase: 'check', good: 3, rounds: 3, since: last.at().tick, entered: 1 });
-  last.inside.sebi.coming = SWEEP.warnTicks;
-  last.until(() => last.sweep() === 'warn', 3);
-  last.tick();
-  assert.ok(q.open);
 });
 
 test('floor 1: the bathroom he cannot open is on no list, and he is never left behind a locked door', () => {

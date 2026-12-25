@@ -11,7 +11,8 @@ import { filmAt, headTime, heardAt, lampLevel, pose, possessed, SWAP, torchLevel
 import { doors, FRONT_OPEN, landmarks, roomAt, stairPoints, type Point } from '../shared/level/apartment.ts';
 import { blocked, distanceTo, move } from '../shared/level/motion.ts';
 import { redPoints } from '../shared/level/red.ts';
-import { GRANNY } from '../shared/level/stairs.ts';
+import { containerById, frontPoint } from '../shared/level/items.ts';
+import { GRANNY, SEARCHED } from '../shared/level/stairs.ts';
 import { route } from '../server/navigation.ts';
 
 type Session = { socket: string | null; character: string | null; pose: Point & { yaw: number }; ghost?: boolean; carrying?: string; items?: string[]; hidden?: string };
@@ -217,8 +218,8 @@ test('paused in the middle of the chase: nothing moves, and it goes on', () => {
 test('the way: the cabinet, the door and her chair can be reached with her things in the room; nobody stands in her seat', () => {
   const closed = [FRONT_OPEN, GRANNY.id, GRANNY.set.id], t = setup();
   t.room.tick();
-  assert.ok(!t.room.snapshot().items!.things.some((x) => x.kind === 'bunica'), 'M-119: no remote in there');
-  const remote = GRANNY.string.lock;
+  assert.ok(t.room.snapshot().items!.things.every((x) => x.in !== SEARCHED));
+  const cabinet = frontPoint(containerById(SEARCHED)!);
   for (const from of [stairPoints.arrive[0], landmarks.patrol.kitchen, landmarks.patrol.sebi]) {
     let at: Point = { x: from.x, z: from.z };
     for (const to of [...route(at, landmarks.patrol.living), landmarks.patrol.living]) {
@@ -230,7 +231,7 @@ test('the way: the cabinet, the door and her chair can be reached with her thing
     assert.ok(Math.hypot(at.x - landmarks.patrol.living.x, at.z - landmarks.patrol.living.z) < .3, JSON.stringify(at));
   }
   let near = Infinity;
-  for (let x = 8; x < 12; x += .05) for (let z = 1; z < 4.6; z += .05) if (!blocked({ x, z }, closed)) near = Math.min(near, Math.hypot(x - remote.x, z - remote.z));
+  for (let x = 8; x < 12; x += .05) for (let z = 1; z < 4.6; z += .05) if (!blocked({ x, z }, closed)) near = Math.min(near, Math.hypot(x - cabinet.x, z - cabinet.z));
   assert.ok(near < 1);
   // Somebody stands where her chair was: they are beside it when she sits again.
   t.adverts();

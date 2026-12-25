@@ -229,19 +229,13 @@ body.in-game {
 #corner #other { font-size: 3.1cqh; opacity: .9 }
 @keyframes window-open { 50% { transform: scale(1.05) } }
 .play:has(:is(#poll, .announce):not([hidden])) #corner { visibility: hidden }
-/* M-051: the big line of the climb (shared/announce.ts), clear of the stick and USE; it takes no taps. And the glitter. */
+/* M-051: the big line of the climb (shared/announce.ts), clear of the stick and USE; it takes no taps. */
 .play .announce { position: absolute; left: 50%; top: calc(20cqh + var(--top)); transform: translateX(-50%); z-index: 5; width: max-content; max-width: 62cqw; padding: 2cqh 4cqh; border-radius: 4cqh;
   display: grid; justify-items: center; gap: .6cqh; text-align: center; text-wrap: balance; pointer-events: none; background: var(--pane); color: var(--cream); border: 1px solid var(--line); box-shadow: var(--rim) }
-.play .announce[hidden], #glitter[hidden] { display: none }
+.play .announce[hidden] { display: none }
 .play .announce strong { display: flex; align-items: center; gap: .3em; font-size: 7cqh; line-height: 1.1; font-weight: 900 }
-.play .announce.coloured strong { color: var(--say); font-size: 11cqh }
-.play .announce svg { width: 1em; height: 1em; fill: currentColor; flex-shrink: 0 }
 .play .announce span { font-size: 3.8cqh; font-weight: 800 }
 .play:has(#keypad:not([hidden])) .announce { display: none }
-#glitter { position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: .85; animation: glitter 3s linear forwards;
-  background: radial-gradient(circle, #ff8fd0 0 .5cqh, #0000 .6cqh) 0 0 / 7cqh 9cqh, radial-gradient(circle, #ffd23c 0 .4cqh, #0000 .5cqh) 3cqh 4cqh / 8cqh 7cqh,
-    radial-gradient(circle, #c86bff 0 .6cqh, #0000 .7cqh) 5cqh 2cqh / 11cqh 8cqh, radial-gradient(circle, #fff 0 .3cqh, #0000 .4cqh) 1cqh 6cqh / 6cqh 10cqh, rgb(255 180 230 / .22) }
-@keyframes glitter { 70% { opacity: .8 } to { opacity: 0; background-position: 0 12cqh, 3cqh 18cqh, 5cqh 13cqh, 1cqh 22cqh, 0 0 } }
 /* M-042: the padlock's keypad, on the right where the thumb is; the stick stays free. */
 #keypad { position: absolute; right: calc(var(--edge) + var(--right)); top: 50%; transform: translateY(-50%); z-index: 7; width: 74cqh; max-height: 92cqh; padding: 2.4cqh; display: grid; gap: 1.6cqh;
   border-radius: 4cqh; background: #1a0306f2; color: var(--cream); border: 1px solid #d64848; box-shadow: 0 1cqh 4cqh rgb(0 0 0 / .6); font-family: var(--font) }
@@ -421,11 +415,12 @@ body.desktop #rotate { display: none !important }
 .play.desktop #poll kbd { display: block; position: absolute; top: .6cqh; left: .8cqh; padding: 0 .8cqh; border-radius: .6cqh;
   background: #162435; color: white; font: 800 2cqh/1.5 var(--font) }
 
-/* ── M-030 step 4: the menu sheet (phone "?" top left, the laptop's Esc menu, the lobby). ── */
+/* ── M-030 step 4: the menu sheet (phone: the burger top left; the laptop's Esc menu, the lobby). ── */
 .help-button { position: absolute; top: calc(var(--edge, 4.5cqh) + var(--top, 0px)); left: calc(var(--edge, 4.5cqh) + var(--left, 0px)); z-index: 8;
   width: 9cqh; height: 9cqh; min-width: 40px; min-height: 40px; padding: 0; border-radius: 50%; font-size: 4.6cqh; font-weight: 950;
   background: #122335de; color: #fff8df; border: 2px solid #fff8df99; touch-action: manipulation }
 .help-button[hidden] { display: none }
+.help-button svg { width: 62%; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round }
 .play:not(.desktop) #lives { left: calc(var(--edge) + var(--left) + max(9cqh, 40px) + 2.4cqh) }
 .lobby-help { position: fixed; top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); width: 44px; height: 44px; font-size: 22px }
 .help-sheet { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; background: #0a1220b8; padding: 3cqh;
@@ -438,7 +433,10 @@ body.desktop #rotate { display: none !important }
 .help-card nav button { padding: 1cqh 2.2cqh; border-radius: 99px; font-weight: 850; font-size: inherit; background: #e4dcc2; color: #162435;
   border: 2px solid transparent }
 .help-card nav button.on { background: #162435; color: #fff8df }
-.help-card nav .help-close { margin-left: auto; width: 6.4cqh; height: 6.4cqh; min-width: 32px; min-height: 32px; padding: 0; border-radius: 50% }
+.help-card nav .help-sound { margin-left: auto; display: grid; place-items: center }
+.help-card nav .help-sound svg { width: 62%; height: 62%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+.help-card nav .help-sound .box { fill: currentColor }
+.help-card nav :is(.help-close, .help-sound) { width: 6.4cqh; height: 6.4cqh; min-width: 32px; min-height: 32px; padding: 0; border-radius: 50% }
 .help-card ol, .help-card ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 1.2cqh }
 .help-card li { display: grid; grid-template-columns: minmax(10em, 30%) 1fr; gap: 2cqh; align-items: baseline }
 .help-card ol { counter-reset: step }
@@ -472,6 +470,7 @@ body.desktop #rotate { display: none !important }
 .loading-phone .howto-page { grid-template-columns: clamp(170px, 30%, 236px) 1fr; border-radius: 24px }
 .loading-phone .art { padding: 14px }
 .loading-phone .copy { padding: 10px clamp(16px, 2.8vw, 24px) }
+.loading-phone .howto-page h2 { padding-right: 52px }
 .loading-phone .howto-page h2 { font-size: clamp(26px, 3.7vw, 31px); margin: 0 0 9px }
 .loading-phone .howto-page .lines { gap: 9px; font-size: clamp(20px, 2.6vw, 22px) }
 .loading-phone .howto-page .lines li { padding-left: 24px }
@@ -523,18 +522,8 @@ body.desktop #rotate { display: none !important }
 .play .snatch-film { position: fixed; inset: 0; z-index: 20; background: #000; touch-action: none }
 .snatch-film video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block }
 
-/* M-114: the TV's scenes on this page, over everything but the sound button; and that button. */
+/* M-114: the TV's scenes on this page, over everything. */
 .scene-film { position: fixed; inset: 0; z-index: 110; background: #000 }
 .scene-film video { width: 100%; height: 100%; object-fit: contain; display: block }
 .scene-film.black video { visibility: hidden }
 body.filming #app { visibility: hidden }
-.sound-button { position: fixed; z-index: 111; top: max(12px, env(safe-area-inset-top)); left: calc(max(12px, env(safe-area-inset-left)) + 52px); width: 44px; height: 44px; padding: 0; border-radius: 50%;
-  display: grid; place-items: center; background: #122335b8; color: #fff8df; border: 1px solid #fff8df66; touch-action: manipulation }
-.sound-button svg { width: 58%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
-.sound-button .box { fill: currentColor }
-.sound-button[aria-pressed="false"] { opacity: .7 }
-/* In the round under the "?" (a laptop: under the room's name). */
-body.in-game:not(.filming) .sound-button { top: calc(4.5dvh + env(safe-area-inset-top, 0px) + max(9dvh, 40px) + 1.5dvh); left: calc(4.5dvh + env(safe-area-inset-left, 0px)); width: max(9dvh, 40px); height: max(9dvh, 40px) }
-/* The loading screen has its "?" on the right. */
-body:has(.loading-phone):not(.filming) .sound-button { left: auto; top: calc(max(14px, env(safe-area-inset-top)) + 10px); right: calc(max(20px, env(safe-area-inset-right)) + 62px) }
-.loading-phone .howto-page h2 { padding-right: 96px }

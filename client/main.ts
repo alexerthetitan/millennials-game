@@ -21,7 +21,7 @@ import { connect } from '../shared/connection.ts';
 import { standStill } from '../shared/sound.ts';
 import { expectMessage, openingScreen } from './message.ts';
 import { createFilms } from './film.ts';
-import { soundButton } from './soundbutton.ts';
+import { startSound } from './soundbutton.ts';
 import { loading, pause as paused, ro } from '../shared/strings.ro.ts';
 import { dropPreloaded, preloadApartment } from '../shared/level/model.ts';
 import { howTo } from '../shared/howto.ts';
@@ -57,7 +57,7 @@ const saved = {
   forget() { localStorage.removeItem('room'); },
 };
 const awake = keepAwake();
-soundButton();
+startSound();
 /** M-114: the TV's scenes, on this page. */
 const films = createFilms();
 connect((socket) => {
