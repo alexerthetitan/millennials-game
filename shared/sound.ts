@@ -226,7 +226,7 @@ export const SOUNDS = {
     }
   } },
   /** M-055, locked in Baia 2: a shoulder against the door, once a second; the bolt; his breath through the wood; what he does in the
-   *  light (made from his own K1, see tools/sebi/screech.sh); a torch that dies: a click, and a hum running down. */
+   *  light (a low growl, tools/scares/sounds.sh; Xer never wants the old screech back, M-136); a torch that dies: a click, and a hum running down. */
   doorShove: { mix: 'events', synth(ctx, out, at) {
     thump(ctx, out, at, 115, 46, .2, .85);
     grit(ctx, out, at + .01, .08, 380, .35);
@@ -248,7 +248,7 @@ export const SOUNDS = {
       source.start(at + t);
     }
   } },
-  sebiScreech: { mix: 'events', file: sfx('sebiScreech'), synth(ctx, out, at) { sweep(ctx, out, at, 1500, 620, .9, .3, 'sawtooth'); } },
+  sebiGrowl: { mix: 'events', file: sfx('sebiGrowl'), synth(ctx, out, at) { sweep(ctx, out, at, 190, 95, .9, .3, 'sawtooth'); } },
   torchDies: { mix: 'events', synth(ctx, out, at) {
     grit(ctx, out, at, .02, 3600, .5);
     thump(ctx, out, at, 700, 300, .03, .3);
@@ -301,12 +301,35 @@ export const SOUNDS = {
   sebiAuHorror: { mix: 'events', file: sfx('sebiAuHorror'), synth(ctx, out, at) { sweep(ctx, out, at + .06, 130, 70, .5, .35, 'sawtooth'); } },
   /** The cockroach spray, and Sebi coughing in it. */
   sprayHiss: { mix: 'events', synth(ctx, out, at) { grit(ctx, out, at, .7, 5200, .35); } },
+  glitter: { mix: 'events', synth(ctx, out, at) { [1320, 1660, 1980, 2640].forEach((f, i) => ring(ctx, out, at + i * .07, f, .35, .16)); } },
   cough: { mix: 'events', synth(ctx, out, at) {
     for (const [t, k] of [[0, 1], [.32, .7], [.85, .9], [1.1, .6]]) {
       grit(ctx, out, at + t, .13, 900, .5 * k);
       sweep(ctx, out, at + t, 210, 120, .12, .3 * k, 'sawtooth');
     }
   } },
+  /** M-119: the key on its string slips a little further. */
+  keySlip: { mix: 'events', synth: (ctx, out, at) => {
+    for (const [after, f, peak] of [[0, 3140, .1], [.045, 4270, .08], [.12, 3620, .07], [.2, 5130, .04]] as const) ring(ctx, out, at + after, f, .16, peak);
+    grit(ctx, out, at, .16, 1500, .05);
+  } },
+  /** M-119: her TV goes off by itself: the switch, and the whine falling away. */
+  tvOff: { mix: 'events', synth: (ctx, out, at) => {
+    grit(ctx, out, at, .03, 2600, .5);
+    thump(ctx, out, at, 210, 50, .12, .5);
+    sweep(ctx, out, at + .02, 7200, 900, .45, .035, 'sine');
+  } },
+  /** M-110: the wrench on a radiator: the valve gives, steam shoots out; then a low hiss while it heats. */
+  steamBurst: { mix: 'events', synth(ctx, out, at) { ring(ctx, out, at, 720, .2, .45); ring(ctx, out, at + .13, 560, .2, .4); grit(ctx, out, at + .22, 1.9, 4600, .5); grit(ctx, out, at + .22, .7, 1500, .35); } },
+  steamHiss: { mix: 'house', synth(ctx, out, at) { grit(ctx, out, at, 1.9, 5200, .2); } },
+  /** The oil on the floor, glug by glug; Sebi flat on his back in it. */
+  oilPour: { mix: 'events', synth(ctx, out, at) { for (let i = 0; i < 5; i++) sweep(ctx, out, at + i * .16, 190 + i * 22, 330 + i * 30, .11, .4, 'sine'); grit(ctx, out, at + .1, .8, 900, .18); } },
+  slipThud: { mix: 'events', synth(ctx, out, at) { sweep(ctx, out, at, 380, 1250, .28, .3, 'sine'); thump(ctx, out, at + .36, 120, 34, .35, 1); grit(ctx, out, at + .36, .16, 420, .5); } },
+  /** The fuse goes in: it crackles and hums up. */
+  fuseZap: { mix: 'events', synth(ctx, out, at) { for (const [t, k] of [[0, 1], [.09, .6], [.2, .9], [.43, .5]]) grit(ctx, out, at + t, .06, 3800, .7 * k); sweep(ctx, out, at + .05, 60, 122, .9, .35, 'sawtooth'); } },
+  /** What he does with the magazine and the tea. */
+  pageRustle: { mix: 'events', synth(ctx, out, at) { grit(ctx, out, at, .16, 3000, .3); grit(ctx, out, at + .13, .22, 4300, .22); } },
+  teaSip: { mix: 'events', synth(ctx, out, at) { grit(ctx, out, at, .38, 2300, .22); sweep(ctx, out, at + .5, 230, 120, .12, .25, 'sine'); } },
   /** M-118: something behind the wall: three slow blows, heavy and far down, the last one late. */
   wallKnock: { mix: 'events', synth(ctx, out, at) {
     for (const [t, k] of [[0, .85], [.68, 1], [1.62, .8]]) {
@@ -397,6 +420,13 @@ export const SOUNDS = {
   /** M-042: the padlock: a wrong code rattles against the doors, the right one clicks open. */
   /** M-051, floor 3: cockroaches on the wallpaper; every torch dies; a dozen rats over the parquet. */
   skitter: { mix: 'events', synth(ctx, out, at) { for (let i = 0; i < 14; i++) grit(ctx, out, at + i * .055 + Math.random() * .03, .018, 5200 + Math.random() * 2600, .16); } },
+  /** M-105: a cockroach over your own face, close at both ears; a rat that sniffs beside it, and one small squeak. */
+  faceRoach: { mix: 'events', synth(ctx, out, at) { for (let i = 0; i < 26; i++) grit(ctx, out, at + i * .07 + Math.random() * .035, .014, 3400 + Math.random() * 3200, .1 + .14 * Math.sin(i / 26 * Math.PI)); } },
+  faceRat: { mix: 'events', synth(ctx, out, at) {
+    for (let i = 0; i < 12; i++) grit(ctx, out, at + .45 + i * .16 + Math.random() * .03, .06, 1900 + i % 2 * 700, .12);
+    sweep(ctx, out, at + 1.75, 2700, 3500, .08, .1, 'triangle');
+    sweep(ctx, out, at + 1.87, 3300, 2500, .1, .08, 'triangle');
+  } },
   /** M-056, M-109: one foot of cloth on the floor. */
   plushSteps: { mix: 'events', close: { file: horror('steps'), takes: () => STEPS.plush, db: (volume) => -40 + 27 * volume }, synth(ctx, out, at) { const f = 330 + Math.random() * 70; grit(ctx, out, at, .12, f, .6); thump(ctx, out, at, 90, 55, .07, .22); grit(ctx, out, at + .05, .09, 1500, .07); } },
   torchOut: { mix: 'events', synth(ctx, out, at) { grit(ctx, out, at, .05, 2600, .4); thump(ctx, out, at + .05, 120, 50, .3, .5); } },

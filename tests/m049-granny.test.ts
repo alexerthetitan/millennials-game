@@ -56,28 +56,28 @@ function setup(characters = ['alex', 'rada']) {
   /** Somebody walks in, the adverts come and the grace is over. */
   const adverts = (who = [characters[1] ?? characters[0]]) => {
     who.forEach((c, i) => put(c, { x: IN.x + i * .6, z: IN.z }));
-    until(() => tv().tv === 'adverts', 25 * HZ);
+    until(() => tv().tv === 'adverts', 40 * HZ);
     for (let i = 0; i < T.graceTicks; i++) room.tick();
   };
   const good = () => tv().tv === 'show' && tv().granny.act === 'sit' && !room.snapshot().closed.includes('living') && !tv().bolted;
   return { room, inside, tokens, session, socket, tv, step, put, until, adverts, good, mistakes: () => room.snapshot().stairs!.mistake?.n ?? 0 };
 }
 
-test('the clock: nothing before somebody comes in; 5 s, 1.2 s of warning, 6 s in the dark, 8-14 s of show; the show goes on where it stopped', () => {
+test('the breaks: her show goes on until its picture is gone (M-119); 1.2 s of warning, 6 s in the dark; the show goes on where it stopped', () => {
   const t = setup();
-  for (let i = 0; i < 20 * HZ; i++) t.room.tick();
-  assert.equal(t.tv().tv, 'show');
+  for (let i = 0; i < 60 * HZ; i++) t.room.tick();
+  assert.equal(t.tv().tv, 'show', 'nobody has been in yet');
+  assert.equal(t.tv().signal, 1);
   assert.deepEqual(t.inside.dark.includes('living'), false, 'her lamp is on');
   assert.ok(t.inside.dark.includes('hall'));
   t.put('rada', IN);
-  const first = t.until(() => t.tv().tv === 'warn', 200);
-  assert.ok(Math.abs(first - T.firstTicks) <= 1, String(first));
   const ads: number[] = [];
   let was = { at: 0, from: 0 };
   for (let round = 0; round < 6; round++) {
+    const waited = t.until(() => t.tv().tv === 'warn', 40 * HZ);
+    assert.ok(waited > 9 * HZ, 'time to get to the aerial: ' + waited);
     const warn = t.tv();
     ads.push(warn.film.from);
-    if (round) assert.ok(warn.since - was.at >= T.show[0] * HZ && warn.since - was.at <= T.show[1] * HZ);
     // Walking about in the show and the warning is fine, and so is the first 0.4 s; standing and turning always.
     t.until(() => t.tv().tv === 'adverts', T.warnTicks + 1, () => t.step('rada'));
     assert.equal(t.tv().since - warn.since, T.warnTicks);
@@ -93,7 +93,6 @@ test('the clock: nothing before somebody comes in; 5 s, 1.2 s of warning, 6 s in
     const now = t.tv().film;
     if (round) assert.ok(Math.abs((was.from + (warn.since - was.at) / HZ) % GRANNY_FILMS.show - now.from) < .02, 'from where it stopped');
     was = now;
-    if (round < 5) t.until(() => t.tv().tv === 'warn', 15 * HZ);
   }
   assert.deepEqual(ads, [0, 6.2, 17, 0, 6.2, 17]);
   assert.equal(t.mistakes(), 0);
@@ -149,9 +148,6 @@ test('a step in the dark: a mistake, she gets up, runs slower than they do, puts
   assert.ok(Math.abs(shut - T.boltTicks) <= 2, String(shut));
   t.until(t.good, 8 * HZ);
   assert.ok(t.room.snapshot().closed.includes(GRANNY.id));
-  const from = t.tv().since;
-  t.until(() => t.tv().tv === 'warn', 15 * HZ);
-  assert.ok(t.tv().since - from >= T.show[0] * HZ, 'the show runs its full time');
 });
 
 test('two at once: one is caught while the other hides or runs round the table; both end up outside', () => {
@@ -188,7 +184,7 @@ test('a phone drops in every state: they come back in the hall, and it always en
     const at = () => t.tv().granny.act === 'sit' ? t.tv().tv : t.tv().granny.act;
     t.put('rada', IN);
     if (!['show', 'warn', 'adverts'].includes(state)) { t.adverts(); t.step('rada'); }
-    t.until(() => at() === state, 30 * HZ);
+    t.until(() => at() === state, 40 * HZ);
     t.room.disconnect('p1');
     assert.notEqual(roomAt(t.session('rada').pose), 'living', state);
     for (let i = 0; i < 10; i++) t.room.tick();
@@ -222,7 +218,6 @@ test('paused in the middle of the chase: nothing moves, and it goes on', () => {
 test('the way: the cabinet, the door and her chair can be reached with her things in the room; nobody stands in her seat', () => {
   const closed = [FRONT_OPEN, GRANNY.id, GRANNY.set.id], t = setup();
   t.room.tick();
-  // M-118: nothing of hers to take away: the remote is gone.
   assert.ok(t.room.snapshot().items!.things.every((x) => x.in !== SEARCHED));
   const cabinet = frontPoint(containerById(SEARCHED)!);
   for (const from of [stairPoints.arrive[0], landmarks.patrol.kitchen, landmarks.patrol.sebi]) {
@@ -266,7 +261,7 @@ test('Sebi opens her door; a floor change leaves nothing of hers behind', () => 
 });
 
 test('the picture: she changes in the dark, never more than three flashes a second, and a steady fade for who asked for it', () => {
-  const view = (tv: View['tv'], look = 1.2): View => ({ kind: 'adverts', tv, since: 0, film: { at: 0, from: 17 }, breaks: 1, takes: [0, 0, 0],
+  const view = (tv: View['tv'], look = 1.2): View => ({ kind: 'adverts', tv, since: 0, film: { at: 0, from: 17 }, breaks: 1, takes: [0, 0, 0], signal: 1, aerial: { angle: 0 }, key: { pull: 0 },
     granny: { act: 'sit', since: 0, ...GRANNY.stand, yaw: 0, look } });
   assert.ok(!possessed(view('warn'), SWAP - .01) && possessed(view('warn'), SWAP) && possessed(view('adverts'), 9) && !possessed(view('show'), 0));
   assert.ok(lampLevel(view('warn'), SWAP) < .06 && lampLevel(view('show'), 0) < .06);

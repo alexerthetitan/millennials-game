@@ -161,8 +161,8 @@ test('M-121: the living room\'s TV: USE at it turns it on and off, in every act,
   const close = { x: 9.5, z: 3.7, yaw: near.yaw };
   assert.equal(kinds({ pitch: -.65 }, close)[0], 'tv:living');
   assert.ok(kinds({ pitch: -1.1 }, close)[0].startsWith('open:'));
-  assert.equal(pickedUse('zara', { kind: 'tv' }, near, near.yaw, { temperature: 10 }), undefined, 'USE is the TV\'s, not the magazine\'s');
-  const spray = (x: number, state = 'Hunt') => pickedUse('spray', { kind: 'tv' }, near, near.yaw, { temperature: 17, sebi: { ...t.room.snapshot().sebi!, state, x, z: near.z + 1 } as never });
+  assert.equal(pickedUse('zara', { kind: 'tv' }, near, near.yaw, {}), undefined, 'USE is the TV\'s, not the magazine\'s');
+  const spray = (x: number, state = 'Hunt') => pickedUse('spray', { kind: 'tv' }, near, near.yaw, { sebi: { ...t.room.snapshot().sebi!, state, x, z: near.z + 1 } as never });
   assert.equal(spray(near.x), 'spray', 'Sebi stands at it');
   assert.equal(spray(near.x - 6), undefined);
   assert.equal(spray(near.x, 'Stare'), undefined, 'the spray does nothing to him then');

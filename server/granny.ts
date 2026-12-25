@@ -1,8 +1,8 @@
-// M-049, floor 2: Bunica watches her telenovela. In every advert break the lamp goes out and she is somebody else; whoever
-// moves in her living room then is chased out, and she slams the door. Nobody gets a countdown: every screen has the
-// same signs. The Room owns the players, the lamp and the door; this only says what happens to them (Parlour).
+// M-049, M-119, floor 2: Bunica watches her telenovela, the key to the cabinet in her lap. Somebody holds the aerial, somebody pulls the key
+// out by its string while she laughs. When the picture dies, or she notices, the adverts are on, the lamp goes out and she is somebody else;
+// whoever moves in her living room then is chased out, and she slams the door. Nobody gets a countdown: every screen has the same signs. The Room owns the players, the lamp and the door; this only says what happens to them (Parlour).
 import { PAIR_ROOM } from '../shared/granny/attack.ts';
-import { GRANNY_FILMS, GRANNY_TIMES as T, HZ, type Character } from '../shared/constants.ts';
+import { AERIAL, EVENING, GRANNY_FILMS, GRANNY_TIMES as T, HZ, KEY, type Character } from '../shared/constants.ts';
 import { roomAt, type Point } from '../shared/level/apartment.ts';
 import { blocked } from '../shared/level/motion.ts';
 import { GRANNY } from '../shared/level/stairs.ts';
@@ -24,12 +24,14 @@ export interface Parlour {
   out(who: Character): void;
   /** M-106: she has them: they are exactly here, and do nothing themselves. */
   place(who: Character, at: Point & { yaw: number }): void;
-  /** M-106: a free place in the hall for whoever she throws. */
-  landing(who: Character): Point;
+  /** M-106: a free place in the hall for whoever she throws. `taken`: where others land in the same moment. */
+  landing(who: Character, taken: readonly Point[]): Point;
   /** M-106: somebody in her way steps aside. */
   push(who: Character, dx: number, dz: number): void;
   /** The door slams. False: not now (Sebi stands in it). */
   slam(): boolean;
+  /** M-119: the door shut on whoever is in there with her. False: not now (somebody stands in it). */
+  trap(): boolean;
   open(): void;
 }
 const DOOR = 'living';
@@ -40,12 +42,18 @@ const smooth = (a: number, b: number, n: number) => { const k = Math.min(1, Math
 /** Nobody comes nearer than this to her or to whom she holds, metres. */
 const ROOM = PAIR_ROOM;
 const RIGHT = 128 * Math.PI / 180;
+const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+/** Somebody's hold, one tick after the other. */
+interface Hold { who: Character; tick: number }
+/** M-106: whom she has by the throat, where she stands for it, and the way she walks them: from where she was, over where they were, to the door.
+ *  M-119: at the end of her evening she has everybody at once, each on their own screen; `her` of the one everybody else sees is `granny` itself. */
+interface Grasp { who: Character; her: { x: number; z: number; yaw: number }; way: Point[]; far: number; gap: number; from: number }
 
 export class Adverts implements Puzzle {
   private readonly random: () => number;
-  tv: 'show' | 'warn' | 'adverts' = 'show';
+  tv: 'show' | 'warn' | 'adverts' | 'off' = 'show';
   private since: number;
-  /** When the TV changes next; not before somebody has been in the living room. */
+  /** When the warning or the adverts end. Her show has no end of its own (M-119). */
   private until = Infinity;
   private film: { at: number; from: number };
   private breaks = 0;
@@ -68,8 +76,41 @@ export class Adverts implements Puzzle {
   private called?: { who?: Character };
   private prey?: Character;
   private hunted = false;
-  /** The way she walks whom she holds: from where she was, over where they were, to the door. */
-  private drag?: { way: Point[]; far: number; gap: number; from: number };
+  private grasps: Grasp[] = [];
+  /** M-119: this hold is the end of her evening. */
+  private last = false;
+  // ── M-119 ──
+  /** Somebody has been in her living room: from then on the aerial, the laughs and the string count. */
+  private begun = false;
+  private angle: number;
+  /** Where the picture is whole. */
+  private best: number;
+  private signal = 1;
+  private weak = 0;
+  /** Until this tick the clear place stays where it is. */
+  private still = 0;
+  /** Which way it goes, and until when (held). */
+  private way = 0;
+  private wanderAt = 0;
+  private holder?: Hold & { yaw: number };
+  private laugh?: { since: number; n: number };
+  private laughAt = 0;
+  /** This laugh has given its step. */
+  private given = false;
+  private tug?: Hold & { n: number; quiet: number; spent?: boolean };
+  private pulled = 0;
+  private key?: number;
+  private strikes = 0;
+  private glance?: { since: number; look: number };
+  /** She was woken: it counts as a mistake. */
+  private blamed = false;
+  /** The cabinet is open; how long somebody has been in her room since. */
+  private over = false;
+  private waited = 0;
+  private ended = false;
+  /** Xer, 2026-12-25: everybody in the room is caught for certain. The door stays shut until she throws them out. */
+  private sealed = false;
+  private seen = 0;
   private flights = new Map<Character, { from: Point; to: Point; yaw: number }>();
 
   constructor(now: number, random: () => number = Math.random) {
@@ -77,13 +118,40 @@ export class Adverts implements Puzzle {
     this.since = now;
     this.film = { at: now, from: Math.floor(random() * GRANNY_FILMS.show) };
     this.granny = { act: 'sit', since: now, ...GRANNY.stand, yaw: GRANNY.yaw, look: 0 };
+    this.angle = this.best = Math.round((random() - .5) * 100) / 100;
   }
 
   /** Nobody opens her door now (Sebi does). */
-  get bolted() { return this.bolt !== undefined; }
-  get up() { return this.granny.act !== 'sit'; }
+  get bolted() { return this.bolt !== undefined || this.sealed; }
+  /** M-119: her last dark, the door shut: nobody hides from her any more. */
+  get trapped() { return this.sealed; }
+  /** M-119: from the moment the TV goes off by itself, too. */
+  get up() { return this.granny.act !== 'sit' || this.tv === 'off'; }
+  /** M-119: the key is in the cabinet's lock. */
+  get unlocked() { return this.key !== undefined; }
+  /** Nobody can work on it: she is somebody else, or it is over. */
+  private get busy() { return this.tv !== 'show' || this.up || this.over || !!this.called; }
+
+  /** M-119: `who` holds the aerial in this tick and looks this way. False: they cannot. */
+  aerial(who: Character, yaw: number, now: number) {
+    const last = this.holder && now - this.holder.tick <= 1 ? this.holder : undefined;
+    if (this.busy || last && last.who !== who) return false;
+    if (last) this.angle = clamp(this.angle + turn(last.yaw, yaw) / AERIAL.swing, -1, 1);
+    this.holder = { who, yaw, tick: now };
+    return true;
+  }
+  /** M-119: `who` pulls at the string in this tick. How much of this step is done, 0 to 1; undefined: they cannot. */
+  pull(who: Character, now: number) {
+    const last = this.tug && now - this.tug.tick <= 1 ? this.tug : undefined;
+    if (this.busy || this.unlocked || last && last.who !== who) return undefined;
+    this.tug = last ?? { who, tick: now, n: 0, quiet: 0 };
+    this.tug.tick = now;
+    return this.tug.spent ? 0 : Math.min(1, this.tug.n / KEY.pullTicks);
+  }
+  /** M-119: the cabinet is open: nothing can go wrong any more, but her evening is not over. */
+  open() { this.over = true; this.waited = 0; }
   /** M-106: she has them, or they are not themselves again yet. */
-  has(who?: Character | null) { return !!who && (this.granny.grip?.who === who || !!this.granny.out?.some((o) => o.who === who)); }
+  has(who?: Character | null) { return !!who && (this.grasps.some((h) => h.who === who) || !!this.granny.out?.some((o) => o.who === who)); }
 
   /** M-106: she attacks, whatever is on TV: `who` first, or whoever is nearest. In her show the lamp fails first (she changes in the dark, never
    *  before their eyes); then she gets up without waiting for anybody to move. False: not now (she is up already, holds the door, or Sebi is about). */
@@ -96,11 +164,15 @@ export class Adverts implements Puzzle {
   /** M-106: their phone is gone. */
   letGo(who: Character) {
     const g = this.granny;
-    if (g.grip?.who === who) { g.grip = this.drag = undefined; }
+    this.grasps = this.grasps.filter((h) => h.who !== who);
+    if (g.grip?.who === who) {
+      // The others see another one now.
+      const [next] = this.grasps;
+      if (next) { Object.assign(g, { ...next.her, grip: { ...g.grip, who: next.who } }); next.her = g; } else delete g.grip;
+    }
     this.flights.delete(who);
     g.out = g.out?.filter((o) => o.who !== who);
     if (!g.out?.length) delete g.out;
-    if (!g.grip) delete g.grip;
   }
 
   /** M-106: nobody walks through her and whom she holds: a step towards them stays where it was. */
@@ -111,7 +183,9 @@ export class Adverts implements Puzzle {
   view(): PuzzleView {
     const { x, z, yaw, grip, out } = this.granny, fine = (n: number) => Math.round(n * 1000) / 1000;
     return { kind: 'adverts', tv: this.tv, since: this.since, film: { ...this.film }, breaks: this.breaks, takes: [...this.takes],
-      granny: { ...this.granny, x: fine(x), z: fine(z), yaw: fine(yaw), ...(grip ? { grip: { ...grip } } : {}), ...(out ? { out: out.map((o) => ({ ...o })) } : {}) }, ...(this.bolted ? { bolted: true } : {}) };
+      granny: { ...this.granny, x: fine(x), z: fine(z), yaw: fine(yaw), ...(grip ? { grip: { ...grip } } : {}), ...(grip && this.last ? { each: this.grasps.map(({ who, her }) => ({ who, x: fine(her.x), z: fine(her.z), yaw: fine(her.yaw) })) } : {}), ...(out ? { out: out.map((o) => ({ ...o })) } : {}) }, ...(this.bolted ? { bolted: true } : {}),
+      signal: Math.round(this.signal * 50) / 50, aerial: { angle: Math.round(this.angle * 100) / 100, ...(this.holder ? { by: this.holder.who } : {}) },
+      ...(this.laugh ? { laugh: { ...this.laugh } } : {}), key: { pull: this.pulled, ...(this.key === undefined ? {} : { out: this.key }) }, ...(this.glance ? { glance: { ...this.glance } } : {}) };
   }
 
   private act(act: GrannyView['act'], now: number, patience = 0) {
@@ -123,7 +197,7 @@ export class Adverts implements Puzzle {
   tick(now: number, players: readonly Step[], flat: Parlour): Slip[] {
     this.hunted = flat.hunted;
     // M-106: gone meanwhile (a phone that dropped, a ghost): nobody stays held.
-    for (const who of [this.granny.grip?.who, ...this.granny.out?.map((o) => o.who) ?? []]) if (who && !players.some((p) => p.character === who && !p.held)) this.letGo(who);
+    for (const who of [...this.grasps.map((h) => h.who), ...this.granny.out?.map((o) => o.who) ?? []]) if (!players.some((p) => p.character === who && !p.held)) this.letGo(who);
     this.thrown(now, flat);
     const inside = players.filter((p) => roomAt(p) === DOOR && !p.held && !this.has(p.character));
     // The bolt is a timer. Sebi may have opened the door meanwhile; and nobody is ever locked in.
@@ -131,27 +205,134 @@ export class Adverts implements Puzzle {
       this.bolt = undefined;
       if (flat.closed.includes(DOOR)) flat.open();
     }
-    if (this.until === Infinity && inside.length) this.until = now + T.firstTicks;
-    // M-053: her show goes on while Sebi is about, and a little longer.
-    if (flat.hunted && this.tv === 'show' && this.until !== Infinity) this.until = Math.max(this.until, now + T.afterTicks);
-    if (flat.hunted) this.called = undefined;
-    if (this.called && !this.up && this.tv === 'show') this.until = now;
+    // Only for as long as there is somebody for her: Sebi, or nobody left to catch (a phone that dropped), and it opens. And only in the
+    // dark before she takes them and while she has them: whoever comes out of hiding meanwhile is not locked in with her.
+    const { act } = this.granny, dark = act === 'lurk' || act === 'sit' && this.tv === 'off';
+    if (this.sealed && act !== 'hold' && (!dark || flat.hunted || !this.nearest(inside))) this.unseal(flat);
+    if (!this.begun && inside.length) { this.begun = true; this.laughAt = now + KEY.firstTicks; this.still = now + AERIAL.stillTicks; }
+    if (flat.hunted) { this.called = undefined; this.blamed = false; }
     if (this.granny.act !== 'sit') this.move(now, inside, players, flat);
-    else if (now >= this.until) this.next(now, inside);
+    else if (this.tv === 'off') { if (now - this.since >= EVENING.moveTicks) this.vanish(now, inside, flat); }
+    else if (this.tv !== 'show') { if (now >= this.until) this.next(now, inside); }
+    else {
+      this.watch(now, inside, flat);
+      if (this.called || this.weak >= AERIAL.deadTicks) this.next(now, inside);
+    }
     // Every tick: a blown fuse or Sebi may have touched it.
-    flat.lamp(this.tv !== 'adverts');
+    flat.lamp(this.tv === 'show' || this.tv === 'warn');
     if (this.granny.act !== 'sit') return [];
     if (this.tv !== 'adverts') return [];
     // A real step: not the last centimetre of sliding along a wall.
-    const moved = now - this.since >= T.graceTicks && inside.some((p) => p.moved > .01) && !this.called;
+    const woken = this.blamed, moved = !flat.hunted && now - this.since >= T.graceTicks && inside.some((p) => p.moved > .01) && !this.called;
     if (moved) this.called = {};
     if (!this.called) return [];
     this.prey = this.called.who;
     this.called = undefined;
+    this.blamed = false;
     this.chased = 0;
     this.act('stand', now);
     flat.chair(false);
-    return moved ? [{ kind: 'adverts', x: GRANNY.x, z: GRANNY.z }] : [];
+    return moved || woken ? [{ kind: 'adverts', x: GRANNY.x, z: GRANNY.z }] : [];
+  }
+
+  // ── M-119: the aerial and the string ───────────────────────────────────────────────────────────────────────────
+  /** A tick of her show. */
+  private watch(now: number, inside: readonly Step[], flat: Parlour) {
+    if (this.holder && now - this.holder.tick > 1) { this.holder = undefined; this.way = 0; this.still = now + (inside.length > 1 ? AERIAL.manyTicks : AERIAL.stillTicks); }
+    if (this.tug && now - this.tug.tick > 1) this.tug = undefined;
+    const quiet = !inside.length || flat.hunted || !!flat.voting;
+    if (this.over) {
+      this.signal += (1 - this.signal) * .1;
+      // Her evening ends while somebody is there to see it.
+      if (this.ended || quiet || ++this.waited < EVENING.waitTicks) return;
+      // Somebody she can catch, and the door shut behind them; until then she goes on watching.
+      if (!this.nearest(inside) || !flat.trap()) return;
+      this.ended = this.sealed = true;
+      this.tv = 'off';
+      this.since = now;
+      this.breaks++;
+      this.stopped = (this.film.from + (now - this.film.at) / HZ) % GRANNY_FILMS.show;
+      this.holder = this.tug = this.laugh = this.glance = undefined;
+      return;
+    }
+    // Nobody there, Sebi about, a vote over the picture: her evening stands still.
+    if (quiet) { this.still++; this.laughAt++; this.wanderAt++; return; }
+    this.drift(now);
+    if (now >= this.laughAt) {
+      if (this.signal < KEY.picture) this.laughAt = now + .8 * HZ;
+      else {
+        this.laugh = { since: now, n: (this.laugh?.n ?? 0) + 1 };
+        this.given = false;
+        this.laughAt = now + KEY.laughTicks + this.between(KEY.gap);
+      }
+    }
+    this.tugging(now, inside);
+  }
+  private unseal(flat: Parlour) {
+    this.sealed = false;
+    if (flat.closed.includes(DOOR)) flat.open();
+  }
+  private between([a, b]: readonly [number, number]) { return Math.round(a + this.random() * (b - a)); }
+
+  private drift(now: number) {
+    const room = this.angle > .25 ? -1 : this.angle < -.25 ? 1 : this.random() < .5 ? -1 : 1;
+    if (this.holder) {
+      if (now >= this.wanderAt) { this.way = this.random() < .5 ? -1 : 1; this.wanderAt = now + this.between(AERIAL.wanderTicks); }
+      if (Math.abs(this.best) > .85) this.way = -Math.sign(this.best);
+      this.best = clamp(this.best + this.way * AERIAL.wander / HZ, -.9, .9);
+    } else if (now >= this.still) {
+      this.way ||= room;
+      if (Math.abs(this.best - this.angle) < AERIAL.far) this.best = clamp(this.best + this.way * AERIAL.drift / HZ, -.9, .9);
+    }
+    const clear = 1 - smooth(AERIAL.clear, AERIAL.gone, Math.abs(this.angle - this.best));
+    this.signal += (clear - this.signal) * .25;
+    this.weak = this.signal < AERIAL.dead ? this.weak + 1 : 0;
+  }
+
+  private tugging(now: number, inside: readonly Step[]) {
+    const tug = this.tug, laugh = this.laugh;
+    if (!tug || tug.spent) return;
+    if (laugh && now - laugh.since < KEY.laughTicks + KEY.lateTicks) {
+      // One step a laugh; they have to let go for the next.
+      if (this.given) { tug.spent = true; return; }
+      if (++tug.n < KEY.pullTicks) return;
+      this.given = tug.spent = true;
+      if (++this.pulled >= KEY.need) this.key = now;
+      return;
+    }
+    if (++tug.quiet < KEY.quietTicks) return;
+    tug.spent = true;
+    if (++this.strikes > 1) { this.called = { who: tug.who }; this.blamed = true; return; }
+    const at = inside.find((p) => p.character === tug.who) ?? GRANNY.string.arm;
+    this.glance = { since: now, look: this.towards(at) };
+  }
+
+  /** The TV has gone off by itself. In the dark she leaves her chair, for a place nobody looks at. */
+  private vanish(now: number, inside: readonly Step[], flat: Parlour) {
+    let best: Point | undefined, least = Infinity;
+    const closed = [...flat.closed];
+    for (let x = 7.4; x <= 12; x += .15) for (let z = .4; z <= 4.1; z += .15) {
+      const at = { x, z };
+      if (roomAt(at) !== DOOR || blocked(at, closed) || apart(at, GRANNY) < .8) continue;
+      // In view is worst, then too near, then too far.
+      const view = Math.max(0, ...inside.map((p) => EVENING.away - this.aside(p, at))), near = Math.max(0, ...inside.map((p) => EVENING.near - apart(p, at)));
+      const cost = view * 20 + near * 40 + Math.min(...inside.map((p) => apart(p, at)), 9);
+      if (cost < least) { least = cost; best = at; }
+    }
+    this.seen = this.chased = 0;
+    this.prey = undefined;
+    this.act('lurk', now);
+    flat.chair(false);
+    const to = best ?? GRANNY.stand, them = this.nearest(inside) ?? GRANNY.post;
+    Object.assign(this.granny, { x: to.x, z: to.z, yaw: Math.atan2(them.x - to.x, them.z - to.z), look: 0 });
+  }
+  /** How far off the middle of `p`'s picture `at` is, radians. */
+  private aside(p: Step, at: Point) { return Math.abs(turn(p.yaw, Math.atan2(p.x - at.x, p.z - at.z))); }
+
+  /** How far to her left her head turns for `at`. To her left only: somebody on her right is behind the longest turn she can make, or nearly in front of her. */
+  private towards(at: Point) {
+    const left = turn(GRANNY.yaw, Math.atan2(at.x - GRANNY.x, at.z - GRANNY.z));
+    return Math.round((left >= 0 ? Math.min(RIGHT, left) : left < -Math.PI / 2 ? RIGHT : 0) * 100) / 100;
   }
 
   /** The TV's next programme. */
@@ -160,6 +341,7 @@ export class Adverts implements Puzzle {
     if (this.tv === 'show') {
       this.tv = 'warn';
       this.until = now + T.warnTicks;
+      this.holder = this.tug = this.laugh = this.glance = undefined;
       // The show goes on from here after the break.
       this.stopped = (this.film.from + (now - this.film.at) / HZ) % GRANNY_FILMS.show;
       this.film = { at: now, from: GRANNY_FILMS.ads[this.breaks++ % GRANNY_FILMS.ads.length] };
@@ -168,16 +350,19 @@ export class Adverts implements Puzzle {
       this.tv = 'adverts';
       this.until = now + T.advertTicks;
       // Her head turns to the nearest one in the room, or to the door.
-      const at = this.nearest(inside) ?? GRANNY.post, left = turn(GRANNY.yaw, Math.atan2(at.x - GRANNY.x, at.z - GRANNY.z));
-      // To her left only: somebody on her right is behind the longest turn she can make, or nearly in front of her.
-      this.granny.look = Math.round((left >= 0 ? Math.min(RIGHT, left) : left < -Math.PI / 2 ? RIGHT : 0) * 100) / 100;
+      this.granny.look = this.towards(this.nearest(inside) ?? GRANNY.post);
     } else this.show(now);
   }
   private show(now: number) {
-    const [a, b] = T.show;
     this.tv = 'show';
     this.since = now;
-    this.until = now + Math.round((a + this.random() * (b - a)) * HZ);
+    this.until = Infinity;
+    // A poor picture, and time to get to the aerial.
+    this.weak = this.way = 0;
+    this.best = this.angle + (this.angle > .25 ? -1 : this.angle < -.25 ? 1 : this.random() < .5 ? -1 : 1) * (this.over ? 0 : AERIAL.off);
+    this.signal = this.over ? 1 : 1 - smooth(AERIAL.clear, AERIAL.gone, AERIAL.off);
+    this.still = now + AERIAL.stillTicks / 2 + AERIAL.backTicks;
+    this.laughAt = now + 2 * HZ;
     this.film = { at: now, from: Math.round(this.stopped * 100) / 100 };
   }
 
@@ -188,6 +373,19 @@ export class Adverts implements Puzzle {
 
   private move(now: number, inside: readonly Step[], players: readonly Step[], flat: Parlour) {
     const g = this.granny, into = now - g.since, spots = GRANNY.door;
+    // M-119: in the dark, until somebody has her in the light of their torch, or long enough.
+    if (g.act === 'lurk') {
+      if (flat.hunted) { this.act('back', now, T.backTicks); return; }
+      const at = this.nearest(inside);
+      if (at) this.face(Math.atan2(at.x - g.x, at.z - g.z), .06);
+      if (inside.some((p) => !p.hidden && (this.aside(p, g) < EVENING.cone || p.moved > .01))) this.seen++;
+      const [least, most] = EVENING.lurk;
+      if (into < most && (into < least || this.seen < EVENING.seenTicks)) return;
+      // The torches fail, and she has them: everybody at once (Xer, 2026-12-25).
+      const all = inside.filter((p) => !p.hidden);
+      if (all.length) this.grab(all, now, flat, true); else { this.act('chase', now); this.emptied = false; }
+      return;
+    }
     if (g.act === 'stand') {
       const at = this.nearest(inside) ?? GRANNY.post;
       // She turns once she is off the chair.
@@ -205,7 +403,7 @@ export class Adverts implements Puzzle {
         if (d > T.catch || d > .5 && !this.clear(g, prey, flat.closed)) return;
         // Not while Sebi is about: she has no time for it.
         if (flat.hunted) this.dark(prey.character, now);
-        else this.grab(prey, now, flat);
+        else this.grab([prey], now, flat);
         return;
       }
       // Round and round the table: she has had enough, everybody is out.
@@ -251,35 +449,49 @@ export class Adverts implements Puzzle {
     }
     if (into < T.downTicks) return;
     this.act('sit', now);
+    this.strikes = 0;
     flat.chair(true);
     this.show(now);
   }
 
   // ── M-106: by the throat ───────────────────────────────────────────────────────────────────────────────────────
-  private grab(prey: Step, now: number, flat: Parlour) {
-    const g = this.granny, to = GRANNY.door.throw, at = { x: prey.x, z: prey.z };
+  /** `last`: M-119, the end of her evening: in the dark she stands before each of them. One of them, by chance, is the one everybody else sees. */
+  private grab(prey: readonly Step[], now: number, flat: Parlour, last = false) {
+    const g = this.granny, to = GRANNY.door.throw, closed = flat.closed.filter((id) => id !== DOOR), [least, most] = T.hold;
     this.act('hold', now);
     this.prey = undefined;
-    // In the doorway already: from there.
-    const way: Point[] = [at];
-    if (!(at.z > to.z - .1 && Math.abs(at.x - to.x) < .22)) {
-      const closed = flat.closed.filter((id) => id !== DOOR), rest = [...route(at, to), to];
-      while (rest.length) {
-        while (rest.length > 1 && this.clear(way.at(-1)!, rest[1], closed)) rest.shift();
-        way.push(rest.shift()!);
+    this.last = last;
+    this.grasps = prey.map((p) => {
+      const at = { x: p.x, z: p.z }, way: Point[] = [at], her = last ? this.before(p, closed) : g;
+      // In the doorway already: from there.
+      if (!(at.z > to.z - .1 && Math.abs(at.x - to.x) < .22)) {
+        const rest = [...route(at, to), to];
+        while (rest.length) {
+          while (rest.length > 1 && this.clear(way.at(-1)!, rest[1], closed)) rest.shift();
+          way.push(rest.shift()!);
+        }
       }
-    }
-    let far = 0;
-    for (let i = 1; i < way.length; i++) far += apart(way[i - 1], way[i]);
-    const [least, most] = T.hold;
-    this.drag = { way, far, gap: Math.max(.3, apart(g, at)), from: prey.yaw };
-    g.grip = { who: prey.character, out: now + Math.round(Math.min(most, Math.max(least, (.8 + far / T.drag) * HZ))) };
+      let far = 0;
+      for (let i = 1; i < way.length; i++) far += apart(way[i - 1], way[i]);
+      return { who: p.character, her, way, far, gap: Math.max(.3, apart(her, at)), from: p.yaw };
+    });
+    const shown = this.grasps[Math.floor(this.random() * prey.length) % prey.length];
+    if (last) { Object.assign(g, shown.her); shown.her = g; }
+    // All of them fly in the same tick.
+    g.grip = { who: shown.who, out: now + Math.round(Math.min(most, Math.max(least, ...this.grasps.map((h) => (.8 + h.far / T.drag) * HZ)))) };
     this.hold(now, [], flat);
+  }
+  /** Where she stands in the dark before `p`: where they look, or as near to that as there is floor. */
+  private before(p: Step, closed: readonly string[]) {
+    for (const gap of [.8, .65, .5, .4]) for (let i = 0; i < 16; i++) {
+      const a = p.yaw + Math.PI + Math.ceil(i / 2) * (i % 2 ? 1 : -1) * Math.PI / 8, at = { x: p.x + Math.sin(a) * gap, z: p.z + Math.cos(a) * gap };
+      if (roomAt(at) === DOOR && this.clear(p, at, closed)) return { ...at, yaw: a + Math.PI };
+    }
+    return { x: p.x - Math.sin(p.yaw) * .35, z: p.z - Math.cos(p.yaw) * .35, yaw: p.yaw };
   }
 
   /** `far` metres along her way with them. */
-  private along(far: number): Point {
-    const { way } = this.drag!;
+  private along(way: readonly Point[], far: number): Point {
     for (let i = 1; i < way.length; i++) {
       const d = apart(way[i - 1], way[i]);
       if (far <= d && d) return { x: mix(way[i - 1].x, way[i].x, Math.max(0, far) / d), z: mix(way[i - 1].z, way[i].z, Math.max(0, far) / d) };
@@ -289,46 +501,53 @@ export class Adverts implements Puzzle {
   }
 
   private hold(now: number, players: readonly Step[], flat: Parlour) {
-    const g = this.granny, { grip, drag } = this;
+    const g = this.granny, { grip } = g;
     // Their phone is gone, or Sebi comes: she lets go, on free floor.
-    if (!grip || !drag || flat.hunted) {
-      if (grip) this.letGo(grip.who);
+    if (!grip || flat.hunted) {
+      for (const { who } of [...this.grasps]) this.letGo(who);
       this.act('back', now, T.backTicks);
       return;
     }
-    const all = grip.out - g.since, into = now - g.since, k = Math.min(1, into / (all - 3)), far = drag.far * (.75 * smooth(0, 1, k) + .25 * k);
-    const at = this.along(far), closed = flat.closed.filter((id) => id !== DOOR);
-    // She turns round them until they have their back to where they go.
-    const a = this.along(far - .3), b = this.along(far + .3), long = apart(a, b) > .05;
-    const want = long ? Math.atan2(b.x - a.x, b.z - a.z) : 0;
-    const was = Math.atan2(at.x - g.x, at.z - g.z), yaw = was + Math.max(-.14, Math.min(.14, turn(was, want)));
-    let gap = mix(drag.gap, .47, smooth(0, 1.3 * HZ, into));
-    const spot = () => ({ x: at.x - Math.sin(yaw) * gap, z: at.z - Math.cos(yaw) * gap });
-    while (gap > .34 && blocked(spot(), closed)) gap -= .04;
-    const next = spot(), d = apart(g, next), most = T.speed / HZ;
-    // (Not in the tick she takes them in: she has run in it.)
-    if (into && !blocked(next, closed)) { const step = d > most ? most / d : 1; g.x += (next.x - g.x) * step; g.z += (next.z - g.z) * step; }
-    this.face(Math.atan2(at.x - g.x, at.z - g.z), .4);
-    drag.from += Math.max(-.4, Math.min(.4, turn(drag.from, g.yaw)));
-    flat.place(grip.who, { ...at, yaw: drag.from });
-    // Whoever is in their way steps aside, no faster than they walk.
-    for (const p of players) {
-      if (p.character === grip.who || p.hidden || p.held || this.has(p.character) || roomAt(p) !== DOOR) continue;
-      for (const m of [at, g]) {
-        const near = apart(p, m);
-        if (near < ROOM) { const step = Math.min(.08, ROOM - near) / (near || 1); flat.push(p.character, (p.x - m.x) * step, (p.z - m.z) * step); break; }
+    const all = grip.out - g.since, into = now - g.since, k = Math.min(1, into / (all - 3)), closed = flat.closed.filter((id) => id !== DOOR);
+    for (const h of this.grasps) {
+      const { her } = h, far = h.far * (.75 * smooth(0, 1, k) + .25 * k), at = this.along(h.way, far);
+      // She turns round them until they have their back to where they go.
+      const a = this.along(h.way, far - .3), b = this.along(h.way, far + .3), long = apart(a, b) > .05;
+      const want = long ? Math.atan2(b.x - a.x, b.z - a.z) : 0;
+      const was = Math.atan2(at.x - her.x, at.z - her.z), yaw = was + clamp(turn(was, want), -.14, .14);
+      let gap = mix(h.gap, .47, smooth(0, 1.3 * HZ, into));
+      const spot = () => ({ x: at.x - Math.sin(yaw) * gap, z: at.z - Math.cos(yaw) * gap });
+      while (gap > .34 && blocked(spot(), closed)) gap -= .04;
+      const next = spot(), d = apart(her, next), most = T.speed / HZ;
+      // (Not in the tick she takes them in: she has run in it.)
+      if (into && !blocked(next, closed)) { const step = d > most ? most / d : 1; her.x += (next.x - her.x) * step; her.z += (next.z - her.z) * step; }
+      her.yaw += clamp(turn(her.yaw, Math.atan2(at.x - her.x, at.z - her.z)), -.4, .4);
+      h.from += clamp(turn(h.from, her.yaw), -.4, .4);
+      flat.place(h.who, { ...at, yaw: h.from });
+      // Whoever is in their way steps aside, no faster than they walk.
+      for (const p of players) {
+        if (p.hidden || p.held || this.has(p.character) || roomAt(p) !== DOOR) continue;
+        for (const m of [at, her]) {
+          const near = apart(p, m);
+          if (near < ROOM) { const step = Math.min(.08, ROOM - near) / (near || 1); flat.push(p.character, (p.x - m.x) * step, (p.z - m.z) * step); break; }
+        }
       }
     }
     // Through an open door.
-    if (grip.out - now <= 8 && flat.closed.includes(DOOR)) flat.open();
+    if (grip.out - now <= 8) this.unseal(flat);
     if (now < grip.out) return;
-    this.flights.set(grip.who, { from: at, to: flat.landing(grip.who), yaw: drag.from });
-    g.out = [...g.out ?? [], { who: grip.who, since: now }];
+    // The one everybody sees last: she still looks after them.
+    const landed: Point[] = [], flying = [...this.grasps].sort((a, b) => Number(a.who === grip.who) - Number(b.who === grip.who));
+    for (const h of flying) {
+      const to = flat.landing(h.who, landed);
+      landed.push(to);
+      this.flights.set(h.who, { from: h.way.at(-1)!, to, yaw: h.from });
+    }
+    g.out = [...g.out ?? [], ...flying.map(({ who }) => ({ who, since: now, ...(this.last ? { aside: who !== grip.who } : {}) }))];
     delete g.grip;
-    this.drag = undefined;
+    this.grasps = [];
     this.act('throw', now);
   }
-  private get grip() { return this.granny.grip; }
 
   /** Everybody she has put out, every tick: through the air and on the floor, or moved in the dark; then they are themselves again. */
   private thrown(now: number, flat: Parlour) {

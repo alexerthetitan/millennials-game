@@ -39,12 +39,6 @@ export class ThermalRound {
   allOut = false;
   /** M-032: ticks added to the clock (the climb). */
   extra = 0;
-  /** M-032: the boiler key, a degree at once. False at the target (nothing to add). */
-  boost() {
-    if (this.phase !== 'playing' || this.temperature >= ROUND.target) return false;
-    this.temperature = Math.min(ROUND.target, this.temperature + ROUND.degreesPerStep);
-    return true;
-  }
 
   /** M-115a: a blow of his hammer costs a degree; the last one breaks the thermostat; it hangs at 23 °C. */
   chill() { this.temperature = Math.max(ROUND.start, this.temperature - ROUND.degreesPerStep); this.warm = 0; }

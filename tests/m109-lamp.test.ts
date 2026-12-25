@@ -113,7 +113,7 @@ test('only who has the handle can put it on; caught with it, it lies where they 
 
 test('a find in the hand does not get in the way of the lamp, the handle and the door', () => {
   const t = setup(['alex']);
-  for (const kind of ['sclipici', 'tort'] as const) for (const target of ['lamp', 'handle', 'fit'] as const) assert.equal(pickedUse(kind, { kind: target }, lampFoot(), 0, t.room.snapshot()), undefined);
+  for (const kind of ['sclipici', 'lant'] as const) for (const target of ['lamp', 'handle', 'fit'] as const) assert.equal(pickedUse(kind, { kind: target }, lampFoot(), 0, t.room.snapshot()), undefined);
   assert.equal(pickedUse('sclipici', undefined, lampFoot(), 0, t.room.snapshot()), 'throw');
 });
 
