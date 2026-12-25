@@ -1288,7 +1288,7 @@ export class Room {
       // M-073: a push of the stick gets up, once it has been let go of.
       if (player.seat) {
         const push = Math.hypot(x, z) > SEAT.push;
-        if (push && player.seat.let) { this.offPc(player); this.rise(player); }
+        if (push && player.seat.let && !this.moment) { this.offPc(player); this.rise(player); }
         else {
           if (!push) player.seat.let = true;
           player.pose = { ...player.pose, yaw };
@@ -1540,7 +1540,7 @@ export class Room {
   /** Every tick of it: theirs, and it is in that hand; his, and the hammer falls. */
   private wrestling(f: Finale) {
     const m = this.moment, now = this.round.elapsed;
-    if (!m) return;
+    if (m?.kind !== 'hammer') return;
     const player = [...this.sessions.values()].find((s) => s.character === m.who);
     if (!m.end && (!player?.socket || player.ghost || this.red.thermostat !== 'table')) { this.moment = undefined; return; }
     if (!m.end) this.sebi?.wrestle(now);

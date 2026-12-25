@@ -6,14 +6,15 @@ While `Snapshot.moment` is there, every phone, laptop and the TV show the same f
 - `shared/moment.ts`: the numbers (`MOMENT`), the kinds, `shotOf()` (which camera now, for phones and for the TV) and `aim()`.
 - `server/moment.ts`: `new Moment(kind, since, who?, strength)`. `tap(who, now)`, `tick(now)` (true once, when it is decided; then read `end.won`), `over(now)` (the picture may go), `view()`.
 - `server/room.ts`: `this.moment`. While it is set nobody walks, USE does nothing and the hand does not heat or burn. `tap(socket)` takes everybody's taps. `beginEnding()` and a new round clear it.
-- `shared/momentbar.ts`, `shared/moment.css`: bands, bar, button. `client/play.ts` and `host/monitor.ts` already draw any moment; neither should need a change for a new kind.
+- `shared/momentbar.ts`, `shared/moment.css`: bands, bar, button. `client/play.ts` and `host/monitor.ts` already draw any moment; for a new kind only the word on the button is added in play.ts (`words`).
 - `scripts/sim-run.ts`: every bot taps (`SKILL.tapRate`, env TAPS, 4.5 a second).
 
 ## A new kind (the door)
 1. `MomentKind`: add `'door'`. In `shotOf()` add its camera: a `Shot` with the feed (room) it belongs to, a point inside the room and off the walls (the test in tests/m115-finale.test.ts checks the kitchen's; do the same), what it looks at, and the angle for 16:9.
 2. One function in room.ts that begins it (as `grapple()` does): put the people in their places, `this.moment = new Moment('door', now, who, strength)`. It must be callable again: a lost door is retried from the moment the door falls shut (M-123).
 3. One place that reads its end (as `wrestling()` does): won, or lost.
-4. The word on the button is `pull` for every kind. Another word: `shared/strings.ro.ts`, and `play.ts` where the bar is made.
+   `wrestling()` leaves every other kind alone, so the door needs its own, called every tick: `tick()`, the meaning of the end, and `this.moment = undefined` once `over()`.
+4. The word on the button: `shared/strings.ro.ts`, and `words` in `play.ts` (the types ask for it). Its sounds: beside the hammer's in `shared/cues.ts`, from the door.
 5. How hard he pulls is `strength`, a number (1 as in `MOMENT`, less is easier). No difficulty levels.
 
 ## Rules

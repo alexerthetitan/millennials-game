@@ -550,6 +550,8 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
     startRound();
   }
 
+  /** The film camera of the ending lets go of the screen. */
+  function calm() { shot = undefined; solo = -1; host.classList.remove('film'); }
   // M-095, dev only: the people and the hall for tools/snatch, which films the snatch one picture at a time.
   async function takenStage() {
     const chosen = backend!, loan = world.borrow();
@@ -578,6 +580,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       const set = world.strike();
       if (!set || !cast) throw new Error('the scene is not ready');
       filming = true;
+      calm();
       snow.dispose();
       banner.dispose();
       inset.dispose();

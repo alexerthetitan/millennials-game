@@ -178,7 +178,7 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   }
 
   const it = now.moment, was2 = before.moment;
-  if (it) {
+  if (it?.kind === 'hammer') {
     if (it.thrust !== undefined && it.thrust !== was2?.thrust) add('dropThud', .7, from(ANVIL));
     if (it.end?.won && !was2?.end) add('catchIt', 1, from(ANVIL));
   }

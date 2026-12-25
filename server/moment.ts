@@ -6,7 +6,7 @@ export class Moment {
   bar: number = MOMENT.start;
   end?: MomentView['end'];
   private thrust?: number;
-  /** Who has tapped, and the taps they have left. */
+  /** Who has tapped, when last, and the taps they have left. */
   private readonly hands = new Map<Character, { left: number; at: number }>();
   /** `strength`: how hard he pulls: 1 as in MOMENT, less is easier. */
   readonly kind: MomentKind;
@@ -23,7 +23,8 @@ export class Moment {
     hand.at = now;
     if (hand.left < 1) return;
     hand.left--;
-    this.bar = Math.min(1, this.bar + MOMENT.tap / this.hands.size);
+    const pulling = [...this.hands.values()].filter((h) => now - h.at <= MOMENT.idleTicks).length;
+    this.bar = Math.min(1, this.bar + MOMENT.tap / pulling);
   }
 
   /** Every tick; true once: it has just been decided. */

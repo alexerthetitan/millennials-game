@@ -2,10 +2,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Finale } from '../server/finale.ts';
+import { Moment } from '../server/moment.ts';
 import { Room } from '../server/room.ts';
 import type { Sebi } from '../server/sebi.ts';
 import type { ThermalRound } from '../server/thermal.ts';
-import { ACTS, HZ, LOCKUP, ROUND } from '../shared/constants.ts';
+import { ACTS, HZ, LOCKUP, ROUND, type Character } from '../shared/constants.ts';
 import { ANVIL, FINALE, SMITH } from '../shared/finale.ts';
 import { mountPoint, landmarks, roomAt, rooms, type Point } from '../shared/level/apartment.ts';
 import { blocked, freeNear } from '../shared/level/motion.ts';
@@ -320,4 +321,17 @@ test('the film camera: the TV has it from his first blow on, a phone only in the
     const s = shotOf(t.at(), t.at().moment!.since + n, false)!;
     assert.ok(areas.some((a) => s.x > a.x + .1 && s.x < a.x + a.w - .1 && s.z > a.z + .1 && s.z < a.z + a.d - .1), `${s.x} ${s.z}`);
   }
+});
+
+test('M-115a: who tapped once and stopped does not hold the others back', () => {
+  const won = (idle: Character[]) => {
+    const m = new Moment('hammer', 0, 'alex');
+    for (let now = 1; !m.end; now++) {
+      if (now === 1) for (const who of idle) m.tap(who, now);
+      if (now % 3 === 0) m.tap('alex', now);
+      m.tick(now);
+    }
+    return m.end.won;
+  };
+  assert.ok(won([]) && won(['rada']) && won(['rada', 'marica', 'klax']));
 });

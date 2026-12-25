@@ -617,7 +617,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   function intent() {
     // A ghost watches through the cameras and does not walk; an open menu (laptop) stops the keys too.
     // Paused: the TV is in its F2 furniture editor (M-025), the round stands still.
-    if (!online || held || hidden || away.busy || blind() || snatched() || ghost || leaf.open || latest.paused || !menu.hidden || upright() || document.hidden
+    if (!online || held || hidden || away.busy || blind() || snatched() || ghost || leaf.open || latest.paused || latest.moment || !menu.hidden || upright() || document.hidden
       || standStill(latest.stairs?.lift, latest.tick)) return { x: 0, z: 0, yaw };
     // Keys walk quietly (just under the running tilt of the joystick); Shift runs.
     const ku = pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft');
@@ -963,7 +963,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     },
   });
   /** M-115a: the film camera and its bar; the whole page is the button. */
-  const moment = createMomentBar(root, { word: controls.pull, ...(desktop ? { key: 'E' } : {}), tap() { if (online) { socket.emit('tap'); navigator.vibrate?.(12); } } });
+  const moment = createMomentBar(root, { words: { hammer: controls.pull }, ...(desktop ? { key: 'E' } : {}), tap() { if (online) { socket.emit('tap'); navigator.vibrate?.(12); } return online; } });
   const interval = setInterval(send, TICK_MS);
 
   const lag = lateness();
@@ -1408,7 +1408,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     world.view(camera.position, ghost ? undefined : shot ? Math.atan2(shot.x - shot.tx, shot.z - shot.tz) : den.view.yaw, shot ? 0 : den.view.pitch);
     const spot = action?.kind === 'place' && selected ? placeOf(selected.id) : undefined;
     world.update(state, shot ? undefined : me, spot?.build === 'barricade' ? spot.door : undefined, throat.eye);
-    if (latest.finale && carrying === 'thermostat' && !ghost && !held) world.inHand(camera, aiming);
+    if (latest.finale && carrying === 'thermostat' && !shot && !ghost && !held) world.inHand(camera, aiming);
     const facing = !shot && throat.look(camera, throat.eye && world.grannyHead(hisHead));
     if (facing) ({ yaw, pitch } = facing);
     const guest = black ? undefined : world.warm();

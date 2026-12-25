@@ -1,10 +1,10 @@
 // M-115a: what lies over the film camera of a moment (shared/moment.ts): the black bands of a film, and the bar they and Sebi pull at.
 // On a player's page the whole page is the button.
 import './moment.css';
-import type { MomentView } from './moment.ts';
+import type { MomentKind, MomentView } from './moment.ts';
 
-/** `tap`: a player's page: one tap, and the word on the button (`key`: the laptop's). */
-export function createMomentBar(host: HTMLElement, tap?: { word: string; key?: string; tap(): void }) {
+/** `tap`: a player's page: one tap (false: it could not be sent), and the word on the button for each kind (`key`: the laptop's). */
+export function createMomentBar(host: HTMLElement, tap?: { words: Record<MomentKind, string>; key?: string; tap(): boolean }) {
   const box = document.createElement('div');
   box.className = 'moment';
   box.hidden = true;
@@ -13,7 +13,6 @@ export function createMomentBar(host: HTMLElement, tap?: { word: string; key?: s
   let button: HTMLElement | undefined;
   if (tap) {
     button = document.createElement('b');
-    button.textContent = tap.word;
     if (tap.key) button.dataset.key = tap.key;
     pull.append(button);
     box.classList.add('mine');
@@ -23,8 +22,7 @@ export function createMomentBar(host: HTMLElement, tap?: { word: string; key?: s
   let open = false, thrust: number | undefined, last = -1;
   function hit() {
     if (!open || !tap) return;
-    tap.tap();
-    button!.animate([{ transform: 'scale(.86)' }, { transform: 'scale(1)' }], { duration: 110 });
+    if (tap.tap()) button!.animate([{ transform: 'scale(.86)' }, { transform: 'scale(1)' }], { duration: 110 });
   }
   return {
     /** A tap by the keyboard. */
@@ -34,6 +32,7 @@ export function createMomentBar(host: HTMLElement, tap?: { word: string; key?: s
       if (box.hidden === film) box.hidden = !film;
       open = !!it && !it.end;
       if (pull.hidden === !!it) pull.hidden = !it;
+      if (it && button && button.textContent !== tap!.words[it.kind]) button.textContent = tap!.words[it.kind];
       if (!it) { thrust = undefined; last = -1; return; }
       if (it.bar !== last) fill.style.transform = `scaleX(${last = it.bar})`;
       box.classList.toggle('won', !!it.end?.won);

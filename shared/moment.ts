@@ -20,6 +20,8 @@ export const MOMENT = {
   easier: .85,
   /** Taps a second that count, for one player, and how many may come at once. */
   most: 10, burst: 3,
+  /** Who has not tapped for this long no longer counts as pulling. */
+  idleTicks: 1.5 * HZ,
   /** How long the picture stays after it is decided; nobody moves yet, and a late tap does nothing. */
   afterTicks: .7 * HZ,
 } as const;
