@@ -4,7 +4,7 @@ import { ACTS, type Character } from '../shared/constants.ts';
 import type { Point } from '../shared/level/apartment.ts';
 import { containerById } from '../shared/level/items.ts';
 import { move } from '../shared/level/motion.ts';
-import { BRUSH, VERMIN, type VerminView } from '../shared/vermin.ts';
+import { BRUSH, seesRun, VERMIN, type VerminView } from '../shared/vermin.ts';
 import { Moment } from './moment.ts';
 import type { Moments } from './moments.ts';
 
@@ -31,7 +31,7 @@ export interface VerminWorld {
   /** Nothing else has the players: he is calm, no lecture, vote, visit or prison. */
   calm: boolean;
   /** The living on their phones, not hidden or held. */
-  players: readonly (Point & { who: Character; hall: boolean })[];
+  players: readonly (Point & { who: Character; yaw: number; hall: boolean })[];
 }
 
 export class Vermin {
@@ -80,7 +80,7 @@ export class Vermin {
       else { this.brush.tick(now); if (this.brush.over(now)) this.brush = undefined; }
     }
     if (this.run && now >= this.run.since + VERMIN.runTicks) this.run = undefined;
-    if (world.temperature >= VERMIN.runFrom && players.some((p) => p.hall) && this.may('run', world)) { this.begin('run', world); this.run = { since: now }; }
+    if (world.temperature >= VERMIN.runFrom && this.may('run', world) && players.some((p) => p.hall && (world.temperature >= VERMIN.runAnyway || seesRun(p)))) { this.begin('run', world); this.run = { since: now }; }
   }
   /** The film's own ticks, while nothing else moves. Whoever was in it, once it is over. */
   roll(now: number): Character | undefined {

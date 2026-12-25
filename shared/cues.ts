@@ -19,8 +19,8 @@ import { CARTON, containerById, fusePoint, inHands } from './level/items.ts';
 import type { SoundName, Spot } from './sound.ts';
 
 /** M-129: the washing machine's film, by its own seconds. */
-const WASHER_SOUNDS: readonly (readonly [number, SoundName, number])[] = [[.1, 'footstep', .5], [.8, 'clothesDrop', .5], [1.72, 'cupboardOpen', .8], [3.9, 'heartbeat', .6], [4.85, 'heartbeat', .7], [5.7, 'heartbeat', .8],
-  [6.2, 'ratLeap', 1], [6.2, 'bloodHit', .9], [6.85, 'footstep', .8], [7.08, 'footstep', .8], [7.16, 'dropThud', .35], [7.2, 'ratPatter', .8], [8.25, 'ratPatter', .5], [9.65, 'ratPatter', .5], [10.15, 'ratPatter', .6], [10.7, 'ratPatter', .5], [11.25, 'ratPatter', .4]];
+const WASHER_SOUNDS: readonly (readonly [number, SoundName, number])[] = [[.1, 'clothesDrop', .4], [1.72, 'cupboardOpen', .8], [3.9, 'heartbeat', .6], [4.85, 'heartbeat', .7], [5.7, 'heartbeat', .8],
+  [6.2, 'ratLeap', 1], [6.2, 'bloodHit', .9], [6.75, 'footstep', .8], [6.83, 'dropThud', .35], [6.86, 'ratPatter', .8], [6.98, 'footstep', .8], [7.4, 'footstep', .6], [8.25, 'ratPatter', .5], [9.65, 'ratPatter', .5], [10.15, 'ratPatter', .6], [10.7, 'ratPatter', .5], [11.25, 'ratPatter', .4]];
 export interface Cue { name: SoundName; volume: number; /** M-055: where from. */ spot?: Spot }
 
 /** How loud something at `at` is for a listener at `ear` (full volume within a metre, silent at `range`). */

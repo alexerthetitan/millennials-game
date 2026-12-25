@@ -1225,7 +1225,7 @@ export class Room {
     const sebi = this.sebi!, frozen = sebi.frozen();
     return { now: this.round.elapsed, temperature: this.round.temperature, act: this.round.act, moments: this.moments,
       calm: this.ejects && this.scares.on && !this.climb && !this.finale && !this.moment && sebi.easy && !sebi.chasing && !frozen && !sebi.lecture && !this.lockup?.active && !this.ballot.busy && !this.visit.view,
-      players: this.living().filter((s) => !s.hidden && s.character !== frozen).map((s) => ({ who: s.character!, x: s.pose.x, z: s.pose.z, hall: roomAt(s.pose) === 'hall' })) };
+      players: this.living().filter((s) => !s.hidden && s.character !== frozen).map((s) => ({ who: s.character!, x: s.pose.x, z: s.pose.z, yaw: s.pose.yaw, hall: roomAt(s.pose) === 'hall' })) };
   }
   /** M-033 B: what a phone (by its socket) or the TV is told, once. */
   takeOmens() {

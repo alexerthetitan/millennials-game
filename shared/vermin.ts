@@ -6,8 +6,9 @@ import type { Point } from './level/apartment.ts';
 import type { MomentView, Shot } from './moment.ts';
 
 export const VERMIN = {
-  /** What brings them: these two pieces, opened, and this many degrees with somebody in the hall. */
-  drawer: 'kitchenCounter', washer: 'washingMachine', runFrom: 13,
+  /** What brings them: these two pieces, opened, and this many degrees with somebody in the hall who looks along its way;
+   *  from `runAnyway` on it no longer waits for a look. */
+  drawer: 'kitchenCounter', washer: 'washingMachine', runFrom: 13, runAnyway: 14.5,
   /** The washing machine's film. */
   filmTicks: Math.round(12.9 * HZ),
   /** Where it leaves whoever opened the machine. */
@@ -39,7 +40,7 @@ export const SQUAT = { x: 5.62, z: 4.2, yaw: -Math.PI / 2 } as const;
 
 /** From under the shoe cabinet to behind the washing machine, along the hall. */
 export const RUN: readonly Point[] = [{ x: 7.2, z: 8.75 }, { x: 6.75, z: 8.4 }, { x: 6.2, z: 7.3 }, { x: 5.85, z: 6.1 }, { x: 5.95, z: 5.2 }, { x: 6.05, z: 4.62 }, { x: 6.4, z: 4.56 }];
-const RUN_SPEED = 2.1, HALT = { at: 3.2, seconds: .45 }, AROUND = .42;
+const RUN_SPEED = 2.1, HALT = { at: 1.35, seconds: .7 }, AROUND = .42;
 const legs = RUN.slice(1).map((b, i) => Math.hypot(b.x - RUN[i].x, b.z - RUN[i].z));
 export const RUN_LENGTH = legs.reduce((a, b) => a + b);
 
@@ -73,6 +74,18 @@ export function runAt(t: number, players: readonly Point[] = []): (Point & { yaw
   return { ...p, yaw: Math.atan2(q.x - p.x, q.z - p.z), gone, moving };
 }
 
+/** Whether whoever stands in the hall like this has it before their eyes for a good while: not right at their feet, below the picture. */
+export function seesRun(who: Point & { yaw: number }): boolean {
+  let seen = 0;
+  for (let t = 0; t < RUN_LENGTH / RUN_SPEED; t += .1) {
+    const at = runAt(t);
+    if (!at) break;
+    const dx = at.x - who.x, dz = at.z - who.z, d = Math.hypot(dx, dz);
+    if (d > 2.4 && d < 7 && (-Math.sin(who.yaw) * dx - Math.cos(who.yaw) * dz) / d > Math.cos(.45)) seen += .1;
+  }
+  return seen >= .8;
+}
+
 /** The washing machine's film: seconds at which one picture cuts to the next: the player opens it, into the drum, the leap, the hall. */
 export const CUTS = { drum: 3.6, leap: 6.2, hall: 6.55 } as const;
 const smooth = (x: number) => { const u = Math.max(0, Math.min(1, x)); return u * u * (3 - 2 * u); };
@@ -83,11 +96,13 @@ export function filmShot(t: number, calm = false): Shot {
     const [x, y, z, tx, ty, tz, fov] = from.map((v, i) => v + (to[i] - v) * k), n = (f: number, p: number) => calm ? 0 : shake * (Math.sin(t * f + p) * .6 + Math.sin(t * f * 2.3 + p * 2) * .4);
     return { feed: 'hall', key: 'washer:' + key, x: x + n(19, 1), y: y + n(23, 2), z: z + n(17, 3), tx: tx + 1.4 * n(21, 4), ty: ty + 1.4 * n(27, 5), tz, fov };
   };
-  if (t < CUTS.drum) return shot('opens', [5.86, 1.35, 6.1, 5.75, .8, 4.2, 50], [5.9, 1.05, 5.5, 6, .5, 4.13, 44], smooth((t - .2) / 3.2), .003);
+  if (t < CUTS.drum) return shot('opens', [6.02, .95, 3.2, 5.82, .6, 4.2, 62], [6.05, .84, 3.3, 5.88, .55, 4.15, 58], smooth((t - .2) / 3.2), .002);
   if (t < CUTS.leap) return shot('drum', [5.5, .6, 4.13, 6.4, .43, 4.1, 46], [5.93, .46, 4.105, 6.5, .42, 4.1, 40], smooth((t - CUTS.drum) / 2.6), .002);
   if (t < CUTS.hall) { const u = (t - CUTS.leap) / (CUTS.hall - CUTS.leap); return shot('leap', [5.93, .46, 4.105, 6.5, .42, 4.1, 44], [5.82, .47, 4.12, 6.4, .44, 4.1, 58], u, .02 * u); }
   const s = t - CUTS.hall;
-  return shot('hall', [6.3, .36, 6.5, 5.7, .8, 4.4, 58], [6.28, .3, 6.55, 5.74, .68, 4.5, 55], smooth((s - .3) / 3.2), .02 * Math.exp(-s * 4) + .002);
+  return shot('hall', [6.3, .36, 6.5, 5.68, .8, 4.4, 54], [6.28, .3, 6.55, 5.72, .68, 4.5, 52], smooth((s - .3) / 3.2), .02 * Math.exp(-s * 4) + .002);
 }
-/** How far the porthole is open in it (radians): the hand pulls, lets go at 2.3 s, and it swings on by itself. */
-export const portholeAt = (t: number) => 95 * Math.PI / 180 * smooth((t - 1.75) / 1.25);
+/** The first picture is taken from this room's doorway: its door stands open for the film. */
+export const FILM_DOOR = 'bath';
+/** How far the porthole is open in it (radians): the hand pulls, lets go at 2.45 s, and it swings on by itself; wide open once the picture has cut. */
+export const portholeAt = (t: number) => (t < CUTS.drum ? 74 * smooth((t - 1.75) / 1.3) : 95) * Math.PI / 180;

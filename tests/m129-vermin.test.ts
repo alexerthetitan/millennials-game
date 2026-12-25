@@ -8,7 +8,7 @@ import { roomAt, type Point } from '../shared/level/apartment.ts';
 import { containerById, frontPoint } from '../shared/level/items.ts';
 import { blocked, freeNear } from '../shared/level/motion.ts';
 import { shotOf } from '../shared/moment.ts';
-import { BRUSH, filmShot, RUN_LENGTH, runAt, VERMIN } from '../shared/vermin.ts';
+import { BRUSH, CUTS, FILM_DOOR, filmShot, RUN_LENGTH, runAt, VERMIN } from '../shared/vermin.ts';
 
 type Session = { character: string; socket: string | null; pose: Point & { yaw: number }; carrying?: string };
 type Inside = { sessions: Map<string, Session>; round: { temperature: number; elapsed: number }; closed: string[]; moments: { note(now: number, by: string): void }; items: { open: Set<string> }; phase: string };
@@ -85,16 +85,21 @@ test('the washing machine: a film on every screen, nobody moves, and the clock g
   assert.equal(blocked(t.session('rada').pose, t.at().closed), false);
 });
 
-test('its camera stays in the hall', () => {
-  for (let s = 0; s < VERMIN.filmTicks / HZ; s += .05) { const shot = filmShot(s); assert.equal(roomAt(shot), 'hall', `${s}`); assert.ok(shot.y > .2 && shot.y < 2.4); }
+test('its camera stays in the hall, but for the first picture, from the doorway of the bathroom', () => {
+  for (let s = 0; s < VERMIN.filmTicks / HZ; s += .05) { const shot = filmShot(s); assert.equal(roomAt(shot), s < CUTS.drum ? FILM_DOOR : 'hall', `${s}`); assert.ok(shot.y > .2 && shot.y < 2.4); }
 });
 
-test('the rat runs once, when somebody is in the hall and it is warm enough, and round whoever stands in its way', () => {
+test('the rat runs once, when somebody in the hall looks along its way and it is warm enough, and round whoever stands in its way', () => {
   const t = setup();
-  t.session('alex').pose = { ...freeNear({ x: 6, z: 7 }, []), yaw: 0 };
+  t.session('alex').pose = { ...freeNear({ x: 6, z: 4.6 }, []), yaw: Math.PI };
   t.tick(5);
   assert.equal(t.at().vermin, undefined);
+  t.session('alex').pose.yaw = 0;
   t.inside.round.temperature = VERMIN.runFrom;
+  t.tick();
+  // Their back to it: it waits.
+  assert.equal(t.at().vermin, undefined);
+  t.session('alex').pose.yaw = Math.PI;
   t.tick();
   assert.ok(t.at().vermin?.run);
   t.tick(VERMIN.runTicks + 1);
