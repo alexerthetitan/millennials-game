@@ -6,7 +6,7 @@ import { Room } from '../server/room.ts';
 import type { Sebi } from '../server/sebi.ts';
 import { Visits } from '../server/visits.ts';
 import type { ThermalRound } from '../server/thermal.ts';
-import { ACTS, HAUNT, HZ, ITEMS } from '../shared/constants.ts';
+import { REDROOM, ACTS, HAUNT, HZ, ITEMS } from '../shared/constants.ts';
 import { cues } from '../shared/cues.ts';
 import { offCameras, WAYS, type Way } from '../shared/haunt.ts';
 import { landmarks, roomAt, type Point, type RoomId } from '../shared/level/apartment.ts';
@@ -42,6 +42,8 @@ function setup(seed = 7, spots = ['gamingWardrobe', 'sebiBed'], characters = ['a
     const until = (done: () => boolean, seconds: number) => { let n = 0; while (!done() && n < seconds * HZ) { tick(); n++; } assert.ok(done(), `not within ${seconds} s`); return n; };
     inside.round.temperature = ACTS.horror;
     tick();
+    // M-123: without the minute at home before it.
+    (inside.round as unknown as { flipTick: number }).flipTick -= REDROOM.homeTicks;
     characters.forEach((c) => place(c, { x: 5.6, z: 2.2 }));
     until(() => !!inside.sebi.haunt, 60);
     const leaving = him();

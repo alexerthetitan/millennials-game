@@ -69,6 +69,8 @@ export interface SebiActor {
   /** M-037: the model for the win scene (rig.ts puppet), out of the world's group; undefined when it did not load. The
    *  actor still frees it. */
   release(): (ReturnType<SebiRig['puppet']> & { possess(on: boolean): void }) | undefined;
+  /** M-123: his look for the losing scene, which plays with a standIn(); `back`: the round goes on. */
+  lend(): { possess(on: boolean): void; back(): void } | undefined;
   /** M-033 B: a second one of him (rig.ts); undefined while the model is not in. */
   double(material?: THREE.Material): Double | undefined;
   /** M-076: one more of him to pose freely (rig.ts); undefined while the model is not in. */
@@ -97,8 +99,6 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
 
   let last: { x: number; z: number; yaw: number; at: number } | undefined;
   let carrying = false, hung = false, leads = false, has: 'zara' | 'ceai' | undefined, hammer: THREE.Object3D | undefined;
-  /** M-115a: how high the hammer is now: up over the last second before a blow, down with it. */
-  const raised = ({ finale, tick }: Snapshot) => { const t = ((finale?.next ?? Infinity) - tick) / HZ; return t > 1.3 || t < .12 ? 0 : Math.min(1, (1.3 - t) / .7); };
   /** M-068: whom he follows with his head, and where that head is. */
   let follows: string | undefined;
   const target = new THREE.Vector3();
@@ -150,7 +150,7 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
         }
         early = undefined;
       }
-      const s = sebi.state;
+      const s = sebi.state, armed = s === 'Smash' || !!slap?.work;
       const stat = state.heat?.thermostat;
       const carry = s === 'Carry' || state.red?.thermostat === 'sebi'
         || !!stat?.carried && !state.players.some((p) => p.carrying === 'thermostat');
@@ -169,13 +169,13 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
         mood: horror && (s === 'Hunt' || s === 'Stare' || s === 'Ceiling' || s === 'Watch' || s === 'LockUp' || up) ? 'stare'
           : s === 'Lecture' || s === 'Debate' || s === 'EjectPlayer' ? 'annoyed' : 'calm',
         dark, near, carry: carry || !!has, ear: s === 'EjectPlayer' || s === 'LockUp' && leads, ceiling: up,
-        cower: s === 'Flee' || zapped, ...(s === 'Smash' ? { smash: raised(state) } : {}), listen: s === 'Watch' && speed < .2, slap,
+        cower: s === 'Flee' || zapped, smash: armed, listen: s === 'Watch' && speed < .2, slap,
         possessed: horror, search: dark && LOOKING.has(s),
         target: player && target, jumped, limp: wholeBody(slap),
       }, now);
       // M-115a: his hammer.
-      if (s === 'Smash' && !hammer) hammer = heldHammer(rig.root);
-      if (hammer) hammer.visible = s === 'Smash';
+      if (armed && !hammer) hammer = heldHammer(rig.root);
+      if (hammer) hammer.visible = armed;
       // The disc is the floor's: not on the ceiling.
       shadow.visible = !up;
       if (slap?.whole) shadowUnder(shadow, hips ??= rig.root.getObjectByName('Hips'));
@@ -198,6 +198,12 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
       if (!own) return undefined;
       own.root.removeFromParent();
       return { ...own.puppet(), possess: (on) => own.possess(on) };
+    },
+    lend() {
+      const own = rig;
+      if (!own) return undefined;
+      const back = own.lend();
+      return { possess: (on) => own.possess(on), back() { last = undefined; back(); } };
     },
     headPoint: (out) => rig?.headPoint(out),
     double: (material) => rig?.double(material),

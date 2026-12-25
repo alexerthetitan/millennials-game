@@ -71,12 +71,12 @@ test('he breathes at the door only while he stands there', () => {
   assert.equal(breaths({ x: 9, z: 6, yaw: 0, state: 'Watch' }), 0);
 });
 
-test('the screech once when he runs, softer with the scares off; the torch dies once, for its owner', () => {
+test('the growl once when he runs, softer with the scares off; the torch dies once, for its owner', () => {
   const lockup = { since: 5, force: 0 }, flee = { x: 6, z: 7, yaw: 0, state: 'Flee' }, out = { locked: 'out' as const, ...hall };
-  const loud = cues(snap(99, { lockup }, out), snap(100, { lockup, sebi: flee }, out), 'alex').find((c) => c.name === 'sebiScreech')!;
-  const soft = cues(snap(99, { lockup }, out), snap(100, { lockup, sebi: flee, noScares: true }, out), 'alex').find((c) => c.name === 'sebiScreech')!;
+  const loud = cues(snap(99, { lockup }, out), snap(100, { lockup, sebi: flee }, out), 'alex').find((c) => c.name === 'sebiGrowl')!;
+  const soft = cues(snap(99, { lockup }, out), snap(100, { lockup, sebi: flee, noScares: true }, out), 'alex').find((c) => c.name === 'sebiGrowl')!;
   assert.ok(soft.volume < loud.volume / 2 && soft.spot!.dull && !loud.spot!.dull);
-  assert.ok(!names(cues(snap(100, { lockup, sebi: flee }, out), snap(101, { lockup, sebi: flee }, out), 'alex')).includes('sebiScreech'));
+  assert.ok(!names(cues(snap(100, { lockup, sebi: flee }, out), snap(101, { lockup, sebi: flee }, out), 'alex')).includes('sebiGrowl'));
   const died = [snap(100, { lockup, sebi: flee }, out), snap(101, { lockup, sebi: flee }, { ...out, blind: true })] as const;
   assert.ok(names(cues(...died, 'alex')).includes('torchDies'));
   assert.ok(!names(cues(...died)).includes('torchDies'));

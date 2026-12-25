@@ -192,10 +192,17 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     if (mine && (mine.hot ?? 0) >= FINALE.glowTicks / FINALE.burnTicks && mine.carrying && every(HZ / 2)) add('handSizzle', mine.hot!);
   }
 
-  const it = now.moment, was2 = before.moment;
+  const it = now.moment, was2 = before.moment?.kind === 'chase' ? undefined : before.moment;
   if (it?.kind === 'hammer') {
     if (it.thrust !== undefined && it.thrust !== was2?.thrust) add('dropThud', .7, from(ANVIL));
     if (it.end?.won && !was2?.end) add('catchIt', 1, from(ANVIL));
+  }
+
+  // M-128: how a press went; and torn loose.
+  if (it?.kind === 'chase') {
+    const prior = before.moment?.kind === 'chase' ? before.moment : undefined, spot = it.stand && from(it.stand);
+    for (const mark of it.marks ?? []) if (mark.hit !== undefined && prior?.at === it.at && prior.marks?.find((m) => m.at === mark.at)?.hit === undefined) add(mark.hit ? 'clothesDrop' : 'dropThud', .9, spot);
+    if (it.part === 'loose' && prior?.part !== it.part) add('catchIt', 1, spot);
   }
 
   const red = now.red, old = before.red;
@@ -274,7 +281,7 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   if (jail?.bang !== undefined && jail.bang !== old55?.bang) add('doorShove', Math.max(personal ? .12 : .4, near(ear, door, 13)), boxed ? undefined : from(door));
   if (personal && ear && jail?.shut && sebi?.state === 'Watch' && was && Math.hypot(sebi.x - door.x, sebi.z - door.z) < .8 && Math.hypot(sebi.x - was.x, sebi.z - was.z) < .01
     && every(Math.round(2.3 * HZ))) add('doorBreath', near(ear, sebi, 4) * .9, from(sebi));
-  if (sebi?.state === 'Flee' && was?.state !== 'Flee') add('sebiScreech', (now.noScares ? .35 : 1) * Math.max(.3, near(ear, sebi, 16)), now.noScares ? { x: sebi.x, z: sebi.z, dull: true } : from(sebi));
+  if (sebi?.state === 'Flee' && was?.state !== 'Flee') add('sebiGrowl', (now.noScares ? .35 : 1) * Math.max(.3, near(ear, sebi, 16)), now.noScares ? { x: sebi.x, z: sebi.z, dull: true } : from(sebi));
   if (personal && mine?.blind && !before.players.find((p) => p.character === me)?.blind) add('torchDies', .9);
   // M-054: shut in, he bangs on the door: every screen hears it, near ones louder.
   if (sebi?.bang && sebi.bang !== was?.bang) add('doorBang', Math.max(SHUT.least, near(ear, sebi, SHUT.range)));

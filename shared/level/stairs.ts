@@ -26,6 +26,8 @@ export const GRANNY = {
   stand: { x: CHAIR.x + look.x / far * REACH, z: CHAIR.z + look.z / far * REACH },
   /** Turned between her and the door: the picture is seen on the way in too. `y`: the top of its stand. */
   set: { id: 'bunica:tv', ...SET, yaw: Math.atan2(.5, .86), y: .5, box: { x: 8.82, z: 1.82, w: .76, d: .66 } },
+  /** M-119: where the string leaves her lap, over the left arm of the chair, and where USE finds it; the lock it runs to. */
+  aerial: 'set', string: { id: 'key', lap: { x: 10.42, y: .66, z: 2.98 }, arm: { x: 10.2, y: .63, z: 3.24 }, lock: { x: 10.06, y: .36, z: 4.27 } },
   /** In front of the living room's door, facing it. */
   post: { x: 8, z: 3.98, yaw: 0 },
   /** M-106: where she has whoever she throws; where she stands while the leaf swings (into the room); then at its glass: neither her
@@ -43,7 +45,7 @@ export const VISITORS = [GRANNY, GRANNY.set, SOFA, SLEEPER] as const;
  *  get longer). */
 export const PADLOCK = 'shoeCabinet2';
 export const DIGIT_ROOMS = ['living', 'kitchen', 'bath', 'sebi'] as const satisfies readonly RoomId[];
-/** M-051, floor 2: the cabinet by Bunica's TV. It takes a while to go through (SEARCH.holdTicks). */
+/** M-051, floor 2: the cabinet by Bunica's TV. M-119: its key is in her lap. */
 export const SEARCHED = 'livingTvUnit';
 /** M-046: where each floor's puzzle is: a ghost's camera opens there. */
 export const PUZZLE_ROOM = { lamp: 'hall', adverts: 'living', lock: 'hall' } as const satisfies Record<string, RoomId>;

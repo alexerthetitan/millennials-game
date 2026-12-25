@@ -179,3 +179,15 @@ test('one at a time, and a phone that is gone lets the next one in', () => {
   t.enter('rada');
   assert.equal(t.red().inside, 'rada');
 });
+
+test('M-123: who dies while somebody is in there shares one entry; after the visit each has their own', () => {
+  const { inside, who, enter } = setup(['alex', 'rada', 'klax', 'marica']);
+  const it = inside as unknown as Inside & { deaths: { reach(mark: unknown): void; choices(here: Character[]): { who: Character[] }[] }; mark(place: string): unknown; lose(s: Session): void };
+  it.deaths.reach(it.mark('dark'));
+  enter('alex');
+  it.lose(who('rada'));
+  it.lose(who('klax'));
+  inside.leave(who('alex'), false);
+  it.lose(who('marica'));
+  assert.deepEqual(it.deaths.choices([...CHARACTERS]).map((c) => c.who), [['rada', 'klax'], ['marica']]);
+});

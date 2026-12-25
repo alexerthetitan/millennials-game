@@ -1,0 +1,122 @@
+// M-128: a chase on the server (shared/chases.ts): which part it is in, what the chased player did, and how close he is. The Room says
+// what it means that they got away or were caught.
+import type { Character } from '../shared/constants.ts';
+import { CHASE, CHASES, DANGER, type ChaseAct, type ChaseId, type ChaseScript, type ChaseView, type Danger, type Part, type Stand } from '../shared/chases.ts';
+
+export class Chase {
+  readonly kind = 'chase';
+  end?: ChaseView['end'];
+  closer = 0;
+  private part: string;
+  private at: number;
+  private picked?: { way: 0 | 1; tick: number };
+  private marks: { at: number; hit?: boolean; said?: number }[] = [];
+  private held = false;
+  private slack = 0;
+  private gone = 0;
+  readonly id: ChaseId;
+  readonly who: Character;
+  private since: number;
+  readonly stand?: Stand;
+  private readonly nth: number;
+  private readonly script: ChaseScript;
+  private readonly danger: Danger;
+  private readonly eased: number;
+  /** `nth`: how many of this one there were before in the game: another list of presses. `returns`: how often they came back from a death
+   *  (M-123): then one miss more is forgiven, and a press may be a little further off each time. */
+  constructor(id: ChaseId, who: Character, now: number, { stand, nth = 0, returns = 0, script = CHASES[id], danger = DANGER[id] }: { stand?: Stand; nth?: number; returns?: number; script?: ChaseScript; danger?: Danger } = {}) {
+    this.id = id; this.who = who; this.since = now; this.stand = stand; this.nth = nth; this.script = script; this.eased = Math.min(returns, CHASE.eased);
+    this.danger = returns ? { ...danger, steps: danger.steps + 1, window: danger.window + this.eased } : danger;
+    this.at = now;
+    this.part = script.first;
+    this.enter(script.first, now);
+  }
+
+  private get it(): Part { return this.script.parts[this.part]; }
+  private enter(part: string, now: number) {
+    this.part = part;
+    this.at = now;
+    this.picked = undefined;
+    this.slack = 0;
+    const it = this.it;
+    this.marks = it.do === 'press' ? it.marks[this.nth % it.marks.length].map((t) => ({ at: now + t })) : [];
+  }
+
+  /** Something the chased player did, by the tick their picture showed. */
+  act(what: ChaseAct, now: number) {
+    if (!what || this.end) return;
+    if (typeof what.hold === 'boolean') { this.held = what.hold; return; }
+    if (what.part !== this.part || !Number.isFinite(what.at)) return;
+    const at = Math.max(now - CHASE.late, Math.min(now, what.at)), it = this.it;
+    if (it.do === 'choose') {
+      if (!this.picked && (what.pick === 0 || what.pick === 1) && at <= this.at + it.ticks) this.pick(what.pick, now, it.ways[what.pick].costs ?? 0);
+      return;
+    }
+    // The first press after a ring appeared decides it, too early or too late as well, and never the next one; without a ring it is nothing.
+    // A ring gone by, not yet decided because a press for it may still be on its way, does not take the press that fits the next one.
+    const open = this.marks.filter((m) => m.hit === undefined), fits = (m?: { at: number }) => !!m && Math.abs(at - m.at) <= this.danger.window;
+    if (open[1] && !fits(open[0]) && at > open[0].at && fits(open[1])) this.decide(open.shift()!, false, now);
+    const mark = open[0];
+    if (mark && at >= mark.at - CHASE.lead) this.decide(mark, Math.abs(at - mark.at) <= this.danger.window, now);
+  }
+  private decide(mark: { hit?: boolean; said?: number }, hit: boolean, now: number) {
+    mark.hit = hit;
+    mark.said = now;
+    if (!hit) this.closer += this.danger.miss;
+  }
+  private pick(way: 0 | 1, now: number, costs: number) {
+    this.picked = { way, tick: now };
+    this.closer += costs;
+  }
+
+  /** Every tick; `there`: their phone is. True once: the scene is over. */
+  tick(now: number, there: boolean) {
+    if (there) this.gone = 0; else if (this.gone < CHASE.waits) {
+      this.gone++;
+      this.held = false;
+      this.at++;
+      this.since++;
+      if (this.picked) this.picked.tick++;
+      for (const mark of this.marks) { mark.at++; if (mark.said !== undefined) mark.said++; }
+      return false;
+    }
+    const it = this.it, t = now - this.at, last = this.part === this.script.caught;
+    if (it.do === 'choose') {
+      if (!this.picked) {
+        if (!there) this.pick((it.ways[0].costs ?? 0) <= (it.ways[1].costs ?? 0) ? 0 : 1, now, 0);
+        else if (t > it.ticks + CHASE.late) this.pick(it.silent, now, this.danger.silent);
+      }
+    } else if (it.do === 'press') {
+      for (const mark of this.marks) if (mark.hit === undefined) {
+        if (!there) { if (now >= mark.at) this.decide(mark, true, now); }
+        else if (now > mark.at + this.danger.window + CHASE.late) this.decide(mark, false, now);
+      }
+    } else if (it.do === 'hold' && there && t >= it.from && t < it.ticks) {
+      this.slack = this.held ? 0 : this.slack + 1;
+      if (this.slack >= CHASE.slack) { this.slack = 0; this.closer += this.danger.miss; }
+    }
+    if (this.closer >= this.danger.steps && !last) {
+      // A choice still parts ways first: they see what they chose.
+      if (!this.picked || now >= this.picked.tick + CHASE.cut) { this.enter(this.script.caught, now); this.end = { tick: now, won: false }; }
+      return false;
+    }
+    if (it.do === 'choose') {
+      if (this.picked && now >= this.picked.tick + CHASE.cut) return this.go(it.ways[this.picked.way].to, now);
+      return false;
+    }
+    if (t < it.ticks || this.marks.some((mark) => mark.hit === undefined)) return false;
+    return last || this.go(it.next, now);
+  }
+  private go(to: string, now: number) {
+    if (to === 'away') { this.end ??= { tick: now, won: true }; return true; }
+    this.enter(to, now);
+    return false;
+  }
+  get dead() { return !!this.end && !this.end.won && this.danger.kills; }
+
+  view(): ChaseView {
+    return { kind: 'chase', id: this.id, who: this.who, since: this.since, part: this.part, at: this.at, closer: this.closer, ...(this.stand ? { stand: this.stand } : {}),
+      ...(this.picked ? { picked: this.picked.way } : {}), ...(this.marks.length ? { marks: this.marks.map((mark) => ({ ...mark })) } : {}),
+      ...(this.eased ? { eased: this.eased } : {}), ...(this.held ? { held: true as const } : {}), ...(this.gone ? { waits: true as const } : {}), ...(this.end ? { end: this.end } : {}) };
+  }
+}

@@ -4,7 +4,7 @@ import test from 'node:test';
 import { Room } from '../server/room.ts';
 import { Sebi } from '../server/sebi.ts';
 import { ThermalRound } from '../server/thermal.ts';
-import { HZ, LECTURE, ROUND } from '../shared/constants.ts';
+import { HZ, LECTURE } from '../shared/constants.ts';
 import { sebiTakes } from '../shared/data/sebi-questions.ts';
 import { roomAt } from '../shared/level/apartment.ts';
 import { canHide } from '../shared/level/motion.ts';
@@ -68,8 +68,8 @@ function lectured() {
   return r;
 }
 
-/** Ends the round on the next tick (time runs out). */
-function timeUp(inside: Inside) { inside.round.elapsed = ROUND.durationTicks - 1; }
+/** Ends the round on the next tick. */
+function timeUp(inside: Inside) { (inside.round as unknown as { fail(): void }).fail(); }
 
 // Step 4 replaced "still walked out (to the hall), released": the walk now ends in the kitchen with a lecture that
 // runs on its timeouts while the phone is gone; the reconnected phone gets it and answers.
@@ -151,7 +151,7 @@ test('answers from the other phone or an unknown socket never touch the lecture'
   assert.equal(room.lectureView('b'), null);
 });
 
-test('time running out mid-eject, mid-lecture and while hidden: the replay starts everyone free and visible', () => {
+test('the round lost mid-eject, mid-lecture and while hidden: the replay starts everyone free and visible', () => {
   // Alex held by the ear, Rada under the gaming-room bed.
   const ear = round();
   ear.place('alex', inFront);
@@ -175,7 +175,7 @@ test('time running out mid-eject, mid-lecture and while hidden: the replay start
   ear.room.tick();
   assert.ok(Math.hypot(ear.seat('alex').x - start.x, ear.seat('alex').z - start.z) > .05, 'Alex walks in the new round');
 
-  // Alex in a lecture when time runs out.
+  // Alex in a lecture when it is lost.
   const talk = lectured();
   timeUp(talk.inside);
   talk.room.tick();

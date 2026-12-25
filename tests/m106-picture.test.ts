@@ -13,7 +13,7 @@ import { sinkAt } from '../shared/granny/grapple.ts';
 import { createHead } from '../shared/granny/head.ts';
 import type { GrannyView } from '../shared/protocol.ts';
 
-const her = (granny: Partial<GrannyView>): Adverts => ({ kind: 'adverts', tv: 'adverts', since: 0, breaks: 1, takes: [0, 0, 0], film: { from: 0, at: 0 }, granny: { act: 'hold', since: 100, x: 8, z: 3, yaw: 0, look: 0, ...granny } });
+const her = (granny: Partial<GrannyView>): Adverts => ({ kind: 'adverts', tv: 'adverts', since: 0, breaks: 1, takes: [0, 0, 0], signal: 1, aerial: { angle: 0 }, key: { pull: 0 }, film: { from: 0, at: 0 }, granny: { act: 'hold', since: 100, x: 8, z: 3, yaw: 0, look: 0, ...granny } });
 /** The whole attack as a page sees it, 60 times a second, held for `ticks`. */
 function* seen(ticks: number) {
   const out = 100 + ticks;

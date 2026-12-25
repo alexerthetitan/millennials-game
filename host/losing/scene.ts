@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import type { Character } from '../../shared/constants.ts';
 import { FROST } from '../../shared/characters/person.ts';
+import type { createWorld } from '../../shared/world.ts';
 import type { Cast } from '../win/cast.ts';
 import { runFilm } from '../win/film.ts';
 import { Puppet } from '../win/puppet.ts';
@@ -10,14 +11,17 @@ import type { Screen } from '../win/scene.ts';
 import type { Playing } from '../win/video.ts';
 import { Body } from '../opening/body.ts';
 import { createLook } from './look.ts';
-import { dropScore, playScore } from './score.ts';
+import { playScore } from './score.ts';
 import { pose, type Lamp, type Stage } from './shots.ts';
 import { LOSS_SECONDS, seats, SLAM, type Visit } from './timeline.ts';
 
 /** `spared`: no scares in this room. */
 export interface LossOptions { from: number; visit: Visit; calm: boolean; spared: boolean; onAt?: (t: number) => void }
 
-export function playLoss(panel: HTMLElement, screen: Screen, people: ReturnType<Cast['mourn']>, who: readonly Character[],
+/** The wall it plays on gets everything back (monitor.ts). */
+export type LossScreen = Omit<Screen, 'set'> & { set: NonNullable<ReturnType<ReturnType<typeof createWorld>['lend']>> };
+
+export function playLoss(panel: HTMLElement, screen: LossScreen, people: ReturnType<Cast['mourn']>, who: readonly Character[],
   { from, visit, calm, spared, onAt }: LossOptions, onEnd: () => void, onFail: (t: number) => void): Playing {
   const { scene, camera, set } = screen, twin = set.twin();
   if (!twin) throw new Error('no Sebi');
@@ -38,7 +42,7 @@ export function playLoss(panel: HTMLElement, screen: Screen, people: ReturnType<
   const all = [...bodies.values(), adita, sebi], way = new THREE.Vector3(), colour = new THREE.Color();
   const stage: Stage = {
     people: bodies, seats: seats(who), noses: people.noses, sebi, adita, props, camera, visit, spared,
-    hour: set.hour, studio: set.studio, door: set.swing, possess: set.sebi.possess,
+    hour: set.hour, studio: set.studio, door: set.swing, possess: set.possess,
     lamps(list: readonly Lamp[], dark: boolean) {
       for (const body of all) {
         const light = body.puppet.light;
@@ -79,8 +83,10 @@ export function playLoss(panel: HTMLElement, screen: Screen, people: ReturnType<
     },
     free() {
       FROST.value = 0;
-      dropScore();
+      // M-123: the next scene starts from the rest pose. The sounds stay for it: the cast lets go of them.
+      for (const body of [...bodies.values(), adita]) { body.relax(); body.puppet.face?.setViseme(null); body.puppet.face?.rest(); }
       twin.dispose();
+      sebi.root.removeFromParent();
       try { screen.dispose(); } finally { screen.canvas.remove(); }
     },
     onAt, onEnd, onFail,

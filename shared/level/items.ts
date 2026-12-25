@@ -1,12 +1,12 @@
 // M-027: openable furniture and the items in it (M-110: twelve, one job each).
 // Pure data and geometry, shared by the server (what is where), the pages (what to draw, what USE does) and tests.
-import { ITEMS, LOCKUP, NOTEBOOK } from '../constants.ts';
+import { AERIAL, ITEMS, KEY, LOCKUP, NOTEBOOK } from '../constants.ts';
 import { hinges } from './swing.ts';
 import type { ItemsView, SebiSnapshot, UseKind } from '../protocol.ts';
 import { BALCONY, doors, furniture, inRed, landmarks, onStairs, RED, roomAt, type Point, type Rect, type RoomId } from './apartment.ts';
 import { centreOf, currentLayout, defaultBox, onLayout, pending, placedBox } from './layout.ts';
 import { blocked, distanceTo, pastBalcony, pieceRoom, bestFirst, doorsInReach, heaterInReach, rank, targetsInView, throughWall, tilted, type Band, type Scene, type Target } from './motion.ts';
-import { atHome, floorOf, PADLOCK, SEARCHED, TOP } from './stairs.ts';
+import { atHome, floorOf, GRANNY, PADLOCK, SEARCHED, TOP } from './stairs.ts';
 
 /** M-110: ten items with one job each: one item, one effect, seen at once where a player
  *  would try it. No recipes. These lie in the flat. */
@@ -261,6 +261,12 @@ const doorPoint = (id: string): Point => { const { x, z, w, d } = doors.find((o)
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 // ── USE targets ─────────────────────────────────────────────────────────────────────────────────────────────────
+/** M-119: near enough to the aerial to hold it; which way they look does not matter once they have it. */
+export const AERIAL_ID = GRANNY.aerial;
+export function atAerial(pos: Point, more = 0) {
+  const { set } = GRANNY;
+  return distanceTo(pos, set.box) <= AERIAL.reach + more && (pos.x - set.x) * Math.sin(set.yaw) + (pos.z - set.z) * Math.cos(set.yaw) < .4 + more;
+}
 /** Furniture to open or shut, items to pick up and (with one picked on the bottom bar) where it goes. */
 export function itemTargets(pos: Point, yaw: number, scene: Scene): Target[] {
   const view = scene.items;
@@ -290,7 +296,16 @@ export function itemTargets(pos: Point, yaw: number, scene: Scene): Target[] {
     // M-042: the padlock on it comes first.
     const puzzle = scene.stairs?.puzzle;
     if (c.id === PADLOCK && puzzle?.kind === 'lock' && !puzzle.open) { consider('lock', c.id, frontPoint(c)); continue; }
+    // M-051, M-119: Bunica's cabinet is locked: its key is on the string.
+    if (c.id === SEARCHED && puzzle?.kind === 'adverts' && scene.stairs?.done === undefined) { consider('search', c.id, frontPoint(c)); continue; }
     consider('open', c.id, open ? shutPoint(c) : frontPoint(c), .05, [c.low, c.high]);
+  }
+  // M-119: the aerial, from beside or behind the set (in front they would stand in her picture), and the string on the arm of her chair.
+  const show = scene.stairs?.puzzle;
+  if (room === 'living' && show?.kind === 'adverts' && show.tv === 'show' && scene.stairs!.done === undefined && show.granny.act === 'sit') {
+    const { set, string } = GRANNY;
+    if (atAerial(pos)) consider('aerial', AERIAL_ID, set, -.1);
+    if (show.key.out === undefined && Math.hypot(string.arm.x - pos.x, string.arm.z - pos.z) <= KEY.reach) consider('string', string.id, string.arm, -.15);
   }
   // M-100: the fridge's leaf sends whoever opens it a step back: what is inside is in reach wherever the fridge itself is.
   const inReach = (at: Point, within?: string) => Math.hypot(at.x - pos.x, at.z - pos.z) <= ITEMS.pickReach

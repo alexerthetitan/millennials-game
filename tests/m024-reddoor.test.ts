@@ -109,6 +109,8 @@ function flip(t: Setup) {
   Object.assign(t.inside.round, { act: 3, temperature: ACTS.horror, flipTick: t.inside.round.elapsed + 1 });
   (t.inside.sebi as unknown as { alerts: number }).alerts = SEBI.alerts.filter((a) => a <= ACTS.horror).length;
   t.room.tick();
+  // M-123: the minute at home before it is over (tests/m123-home.test.ts).
+  (t.inside.round as unknown as { flipTick: number }).flipTick -= REDROOM.homeTicks;
 }
 /** Flip and let him finish the errand: the thermostat in the ice, Sebi back in the hall hunting. */
 function toIce(t: Setup) {

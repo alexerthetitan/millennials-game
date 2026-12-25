@@ -1,0 +1,96 @@
+// M-128: chases with choices, like Until Dawn: one full-screen scene on every screen, the chased player chooses and presses, the others
+// watch. A chase is data: its parts, one after the other, and what each mistake costs. The rules that play it are in server/chase.ts,
+// what lies over the picture in shared/chasebar.ts, the cameras in shared/moment.ts. How to add one: docs/cards/M-128-chases.md.
+import { HZ, type Character } from './constants.ts';
+import type { RoomId } from './level/apartment.ts';
+
+export type ChaseId = 'struggle';
+/** The words on the screen: strings.ro.ts, `chase`. */
+export type ChaseWord = 'pull';
+
+/** How dangerous each one is, all in one place: Xer judges it after a playtest (2026-12-25). Every number may change without touching
+ *  anything else. */
+export interface Danger {
+  /** Caught at the end of it is dead; else it only costs what a catch costs before 16 °C. */
+  kills: boolean;
+  /** So many steps he is behind; at none left he has them. 1: the first mistake is the last. */
+  steps: number;
+  /** What brings him closer, in steps: a missed press (or letting go), no answer to a choice. A worse choice says its own (`costs`). */
+  miss: number; silent: number;
+  /** Ticks a press may be early or late. */
+  window: number;
+}
+export const DANGER: Record<ChaseId, Danger> = {
+  // After 16 °C, once Baia 2 is used up: the second miss is death.
+  struggle: { kills: true, steps: 2, miss: 1, silent: 1, window: 5 },
+};
+
+/** M-128, the struggle: torn loose, he takes nobody of them for so long. */
+export const STRUGGLE = { spareTicks: 20 * HZ } as const;
+
+export interface Way { word: ChaseWord; to: string; costs?: number }
+/** `next`, `to`: another part's name, or 'away': they got away and the scene is over. */
+export type Part =
+  /** Nothing to do. */
+  | { do: 'watch'; ticks: number; next: string }
+  /** Two words, left and right. No answer in time: `silent` (0 left, 1 right). */
+  | { do: 'choose'; ticks: number; ways: readonly [Way, Way]; silent: 0 | 1 }
+  /** Presses at `marks` ticks into the part; several lists: the next time round another one, never by chance. */
+  | { do: 'press'; ticks: number; word: ChaseWord; marks: readonly (readonly number[])[]; next: string }
+  /** Hold from `from` to the end and do not let go. */
+  | { do: 'hold'; ticks: number; word: ChaseWord; from: number; next: string };
+export interface ChaseScript { first: string; /** The part once he has them; then it is over. */ caught: string; parts: Readonly<Record<string, Part>> }
+
+export const CHASES: Record<ChaseId, ChaseScript> = {
+  // He has them by the arm. A few seconds only: it may come several times in a game.
+  struggle: { first: 'held', caught: 'taken', parts: {
+    held: { do: 'press', ticks: 88, word: 'pull', marks: [[26, 50, 74], [26, 48, 76], [30, 54, 76]], next: 'loose' },
+    loose: { do: 'watch', ticks: 12, next: 'away' },
+    taken: { do: 'watch', ticks: 26, next: 'away' },
+  } },
+};
+
+export const CHASE = {
+  /** The ring appears so long before its press. */
+  lead: 16,
+  /** What a phone sends may arrive so much later than its picture showed it. */
+  late: 8,
+  /** A choice made: the picture parts ways so long after, when every page knows. */
+  cut: 8,
+  /** Let go for so long costs a miss, and again. */
+  slack: 8,
+  /** Their phone is gone: the scene waits so long, then goes on by itself, the safer way. */
+  waits: 10 * HZ,
+  /** M-123, after a return: a press may be so many ticks further off at most, one for each. */
+  eased: 3,
+} as const;
+
+/** Where it is played: on the floor of `room`, `side` 1 or -1 the one the camera stands on (`far` metres), for a chase that has no place of its own. */
+export interface Stand { x: number; z: number; yaw: number; room: RoomId; side: 1 | -1; far: number }
+export interface ChaseView {
+  kind: 'chase';
+  id: ChaseId;
+  /** The one who is chased: only they choose and press. */
+  who: Character;
+  since: number;
+  part: string;
+  /** The tick this part began. */
+  at: number;
+  /** How many steps closer he has come. */
+  closer: number;
+  stand?: Stand;
+  /** The choice made: 0 left, 1 right. */
+  picked?: 0 | 1;
+  /** The presses of this part: at which tick, how it went, and since which tick that is known. */
+  marks?: { at: number; hit?: boolean; said?: number }[];
+  /** M-123, after a return: a press may be so many ticks further off than DANGER says. */
+  eased?: number;
+  held?: true;
+  /** Their phone is gone, it waits. */
+  waits?: true;
+  end?: { tick: number; won: boolean };
+}
+/** From the chased player's page. `at`: the tick their picture showed. */
+export interface ChaseAct { part: string; at: number; pick?: 0 | 1; hold?: boolean }
+
+export const partOf = (it: Pick<ChaseView, 'id' | 'part'>) => CHASES[it.id].parts[it.part];

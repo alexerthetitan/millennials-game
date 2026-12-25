@@ -16,9 +16,9 @@ import { openingFlow } from './opening/flow.ts';
 import { showRecap } from './recap.ts';
 import { createRecorder } from './recorder.ts';
 import { app, avatar, chevron, FACES } from '../shared/lobby.ts';
-import { CHARACTERS, HZ, HARD, ROUND_MINUTES } from '../shared/constants.ts';
+import { CHARACTERS, HZ } from '../shared/constants.ts';
 import { connect } from '../shared/connection.ts';
-import { lasting, ro, safety } from '../shared/strings.ro.ts';
+import { ro, safety } from '../shared/strings.ro.ts';
 import { pausePanel } from './pause.ts';
 import { createWarning } from './warning.ts';
 import { playIntro } from './intro.ts';
@@ -64,8 +64,6 @@ app.innerHTML = `<section class="lobby">
     <button id="start" class="tape" disabled>${ro.start} ${chevron}</button>
     <button id="calm" type="button" role="switch" aria-checked="false"><i></i>${safety.calm}</button>
   </div>
-  <div id="lasting" class="glass" role="radiogroup" aria-label="${lasting.label}"><h2>${lasting.label}</h2>${ROUND_MINUTES.map((n) =>
-    `<button type="button" role="radio" aria-checked="false" data-minutes="${n}" aria-label="${lasting.levels[n]}, ${lasting.minutes(n)}"><b>${lasting.levels[n]}</b><small>${n} min</small></button>`).join('')}</div>
 </section>`;
 
 function drawQr(matrix: string) {
@@ -87,6 +85,11 @@ connect((socket) => {
   const start = document.querySelector<HTMLButtonElement>('#start')!;
   const message = document.querySelector('#message')!;
   let receive: ReturnType<typeof startMonitor> | undefined;
+  /** M-123: the wall of the round just lost, for the next try: a new one takes half a minute. */
+  let kept: typeof receive;
+  const dropKept = () => { kept?.dispose(); kept = undefined; };
+  /** Which try the wall shows (snapshot.again). */
+  let tries: number | undefined;
   // GPU losses of the camera wall this round, and when the next start may happen (1 s, 2 s, 4 s ... 10 s apart).
   let losses = 0;
   // M-039: Adiță's face and sounds, kept from wall to wall.
@@ -99,7 +102,7 @@ connect((socket) => {
   const wallBox = () => app.querySelector<HTMLElement>('.monitor') ?? app;
   const snatch = createSnatchFilm(wallBox, { volume: MIX.film }), lids = createLids();
   let filming = false;
-  preload('powerCut', 'staticBurst', 'sebiScreech', 'omenHit');
+  preload('powerCut', 'staticBurst', 'sebiGrowl', 'omenHit');
   let heard: Snapshot | undefined;
   // The TV says every line (it also shows it as a subtitle), a little under the phones.
   const bunica = createGrannySound({ positional: false });
@@ -120,6 +123,7 @@ connect((socket) => {
       event.preventDefault();
       if (editing) { closeEditor?.(); return; }
       editing = true;
+      dropKept();
       receive?.dispose();
       receive = undefined;
       opening.drop();
@@ -145,6 +149,7 @@ connect((socket) => {
     if (!useLayout(layout) || editing) return;
     // The next state builds it again with the new one.
     opening.drop();
+    dropKept();
     receive?.dispose();
     receive = undefined;
   });
@@ -171,7 +176,7 @@ connect((socket) => {
   let recapped = false;
   function showResult(index: number) {
     cancelMovie = undefined;
-    app.replaceChildren(resultScreen(result, navigate));
+    app.replaceChildren(resultScreen(result, navigate, (n) => socket.emit('again', n, () => {})));
     focus(index);
   }
   function navigate(target: Destination) {
@@ -199,9 +204,6 @@ connect((socket) => {
     saved.setCalm(on);
     socket.emit('calm', on);
   };
-  // The difficulty: the room's, like the switch. Last in the page, so that Enter with nothing focused is START.
-  const lasts = [...lobby.querySelectorAll<HTMLButtonElement>('#lasting button')];
-  for (const button of lasts) button.onclick = () => socket.emit('minutes', Number(button.dataset.minutes));
   let modes: HTMLElement | undefined;
   // M-076: the opening scene, on a wall that is built while the phones load.
   const opening = openingFlow(app, socket, (box, state, lost) => startMonitor(box, state, socket,
@@ -241,7 +243,6 @@ connect((socket) => {
     if (state.phase === 'playing' || state.phase === 'intro') intro.end();
     if (!intro.playing) warning.update(state.phase);
     calm.setAttribute('aria-checked', String(!!state.calm));
-    for (const button of lasts) button.setAttribute('aria-checked', String(Number(button.dataset.minutes) === (state.minutes ?? HARD)));
     const oldIndex = state.phase !== 'playing' && phase === state.phase
       ? [...app.querySelectorAll('button:not(:disabled)')].findIndex((b) => b === document.activeElement) : 0;
     const newWin = state.phase === 'won' && phase !== 'won';
@@ -256,7 +257,9 @@ connect((socket) => {
     if (phase === 'playing') {
       adita ??= createAditaShow({ profile: 'tv', tell: (ready) => socket.emit('adita', ready) });
       state = adita.filter(state);
-    } else { adita?.dispose(); adita = undefined; }
+    } else if (phase !== 'lost') { adita?.dispose(); adita = undefined; }
+    // M-123: he stays for the next try, but is not heard under the losing scene.
+    else if (newEnd) adita?.leave();
     if (phase !== 'won' && phase !== 'lost' && cancelMovie) {
       cancelMovie();
       cancelMovie = undefined;
@@ -295,6 +298,8 @@ connect((socket) => {
     if (state.phase !== 'mode') modes = undefined;
     if (state.phase === 'playing') {
       recorder.observe(state);
+      if (receive && state.again !== tries) receive.begin(state, adita);
+      tries = state.again;
       if (!filming) music.start(state.act);
       if (!receive) {
         if (Date.now() < resumeAt || editing) return;
@@ -305,6 +310,13 @@ connect((socket) => {
           losses++;
         };
         receive = opening.take(state, lost);
+        if (!receive && kept?.usable) {
+          receive = kept;
+          kept = undefined;
+          receive.element.querySelector('.exit')?.remove();
+          app.replaceChildren(receive.element);
+        }
+        dropKept();
         if (receive) receive.begin(state, adita);
         else receive = startMonitor(app, state, socket, { attempt: losses, recorder, adita, lost });
         const leave = document.createElement('button');
@@ -322,7 +334,8 @@ connect((socket) => {
     const wall = receive;
     receive = undefined;
     const filmed = newWin && ending === 'scene' || newEnd && loss === 'scene';
-    if (!filmed) wall?.dispose();
+    if (state.phase !== 'lost') { dropKept(); if (!filmed) wall?.dispose(); }
+    else if (wall) { dropKept(); kept = wall; if (!filmed) wall.idle(); }
     if (state.phase !== 'loading') losses = 0;
     resumeAt = 0;
     music.stop();
@@ -339,6 +352,8 @@ connect((socket) => {
         // A win film that was skipped: he does not finish.
         if (newWin) voice.hush();
         if (end?.outro) lastWord = setTimeout(() => void chatter.say(end.outro!), Math.max(1, newEnd && !newWin && !loss ? still + .4 : 0) * 1000);
+        // M-123: the story is not over: straight to where they go on from.
+        if (!newWin) { showResult(0); return; }
         cancelMovie = showRecap(app, result, recorder.list(), () => {
           // Skipped, or over. A recap with nothing to show never opened: the last word is said over the result.
           if (open) { clearTimeout(lastWord); chatter.quiet(); }
@@ -377,7 +392,7 @@ connect((socket) => {
     if (state.phase === 'loading') {
       if (!loader || !app.contains(loader.section)) {
         loader?.dispose();
-        loader = loadingScreen(() => navigate('lobby'), !!state.calm, state.minutes);
+        loader = loadingScreen(() => navigate('lobby'), !!state.calm);
         app.replaceChildren(loader.section);
         // The TV's own flat downloads meanwhile (its monitor then only parses it).
         const sources = apartmentSources('tv');
@@ -393,7 +408,7 @@ connect((socket) => {
     const count = state.players.filter((p) => p.connected).length;
     const min = Math.max(1, state.mode?.min ?? 1);
     start.disabled = count < min;
-    if (!start.disabled && document.activeElement !== start && document.activeElement !== calm && !lasts.includes(document.activeElement as HTMLButtonElement)) focus();
+    if (!start.disabled && document.activeElement !== start && document.activeElement !== calm) focus();
     message.textContent = count < 1 ? ro.errors.needPlayer : '';
     document.querySelector('#count')!.textContent = count + ' / ' + (state.mode?.max ?? 4);
     const seats = CHARACTERS.map((key) => {
