@@ -1,6 +1,6 @@
 // The WebGPU wall's side of shared/characters/person.ts (M-040 B2): the same light, skin, cloth and hair as node material.
 import * as THREE from 'three/webgpu';
-import { cameraWorldMatrix, diffuseColor, dot, float, floor, Fn, fract, If, materialEmissive, materialRoughness, mix, normalView, normalWorld, positionViewDirection, positionWorld, property, smoothstep, texture, uniform, uniformArray, vec3, vec4 } from 'three/tsl';
+import { attribute, cameraProjectionMatrix, cameraWorldMatrix, diffuseColor, dot, float, floor, Fn, fract, If, materialEmissive, materialRoughness, mix, normalView, normalWorld, positionView, positionViewDirection, positionWorld, property, smoothstep, texture, uniform, uniformArray, vec3, vec4 } from 'three/tsl';
 import { FROST, PERSON, RIME, rimeOf, SOAKED, TORCH_ON_HIM, type PersonKit } from '../characters/person.ts';
 import type { Light, Standing } from '../characters/light.ts';
 import { TONE, SOAKED_NOW } from '../level/look.ts';
@@ -102,6 +102,14 @@ class PersonMaterial extends THREE.MeshStandardNodeMaterial {
   frosted = false;
   /** M-062, a player's page: how wet he is for their torch. */
   soaked?: AnyNode;
+  /** M-137: trousers, drawn a little deeper around the waist (characters/waist.ts). */
+  deeper = false;
+  setupModelViewProjection(): AnyNode {
+    const at: AnyNode = cameraProjectionMatrix.mul(positionView);
+    if (!this.deeper) return at;
+    const far: AnyNode = cameraProjectionMatrix.mul(vec4(positionView.xy, positionView.z.sub(attribute('deeper', 'float') as AnyNode), 1));
+    return vec4(at.xy, far.z.mul(at.w).div(far.w), at.w);
+  }
   setupLighting(builder: THREE.NodeBuilder) {
     const light: AnyNode = super.setupLighting(builder);
     if (!this.soaked) return light;
@@ -122,6 +130,7 @@ export const personKit: PersonKit = (source, light, soaked, frost) => {
   const material = new PersonMaterial();
   THREE.MeshStandardMaterial.prototype.copy.call(material as unknown as THREE.MeshStandardMaterial, source);
   material.standing = light;
+  material.deeper = !!source.userData.deeper;
   // The material's own map and colour every time it is drawn: Sebi's changes to the possessed one at the flip, and a
   // room's darkness and a caught player's grey are colours (rig.ts paint). Both held
   // here: the shadow pass draws these nodes with a stand-in material that has neither.
