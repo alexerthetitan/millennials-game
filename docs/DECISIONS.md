@@ -1283,3 +1283,10 @@ Part 0, before the checkpoints themselves: skipping, and the losing scene's word
 - **Washing machine:** a film of 12.9 s on every screen; nobody moves, the round's clock gets the time back. Only whoever opened it is in the picture. The machine has a real hole, a drum and some washing now, always (shared/vermin/washer.ts).
 - **Motion:** filmed (CMU 69_70, 76_11, 02_10), fitted to each of the four bodies, with the hands held on the surface (tools/moves/vermin.mjs).
 - **Sounds:** all low, no squeak (Xer: nothing high-pitched).
+
+## M-129, the cockroaches once more (2026-12-25, branch card/m-129b)
+- **Why:** the first brushing failed the stricter animation check: hands in the air beside the legs, a stiff claw, a calm face, planted feet, a look into an empty shirt.
+- **Motion:** the feet are filmed small steps (CMU 15_04, 15_05, 76_11). The strokes are worked out on each body's own skin, after free footage of people brushing themselves (Pexels licence, videos 8377756, 7663684, 8371167, 8458660, watched for rhythm, fingers and fear; nothing of them is in the game). Order: left arm, left shoulder, chest, right arm, both thighs, the shoulder again, a shudder, a look at himself.
+- **A cockroach leaves under a hand:** one that is due waits up to .5 s for a palm within 11 cm (`PALM`, `WAIT` in shared/vermin/scene.ts), then falls by itself.
+- **Face:** a new row `roaches` in shared/players/moods.ts, scared from .9 s after the drawer opens.
+- **Packed clips:** shared/players/moves/*.glb still hold the old Brush and BrushEnd; the M-129 session packs them again from logs/m129/motion.

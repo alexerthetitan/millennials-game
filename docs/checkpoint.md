@@ -1,3 +1,9 @@
+# Run (2026-12-25): M-129 the cockroaches once more · IN PROGRESS
+Branch card/m-129b (logs/.wt/m-129b), from card/m-129 f96d6bb. Not pushed, not joined. Choices: docs/DECISIONS.md, "M-129, the cockroaches once more".
+- DONE: the motion, solved and measured without a browser (logs/m129/node: `brush.ts` the scene, `chk.ts WHO 3` the numbers, `bake.ts WHO...` the clips), REACH and the palm rule (shared/vermin/scene.ts), the scared face (shared/players/moods.ts).
+- NOW: the trial film (`PLAY=brush MODE=film WHO=klax logs/m129/run.sh NAME film 1500`, sound with py/mix.py), then the check (M-135).
+- NEXT: the coordinator gets FOR-CHECKER.md; the M-129 session packs the .glb. Xer sees the clip only after the check.
+
 # Run (2026-12-25): M-129 three small animal moments · IN PROGRESS
 Branch card/m-129 (logs/.wt/m-129), on top of card/m-115a (34ddfa2) and main 0a52f66: M-115a joins main first. Not pushed; no joining into main before the coordinator's word. Choices: docs/DECISIONS.md, M-129.
 - DONE: rules (shared/vermin.ts, server/vermin.ts, server/moments.ts), the bar, bots, pictures (shared/vermin/scene.ts, washer.ts), sounds and cues. Tests: tests/m129-vermin.test.ts.

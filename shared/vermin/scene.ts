@@ -36,9 +36,13 @@ export function filmRat(t: number): Beast | undefined {
 type Way = { on: string; way: [bone: string, x: number, y: number, z: number, nx: number, ny: number, nz: number][] };
 const WAYS = new URL('./ways.json', import.meta.url).href;
 /** Seconds since the drawer: when the filmed hands get to each part, the first time; and the stretch of `Brush` that goes round again. */
-const REACH: Record<string, [number, number]> = { Left: [2.75, 4.2], Neck: [4.45, 5.3], Trunk: [4.4, 8.2], Right: [5.6, 7.1], RightLeg: [7.4, 8.4], LeftLeg: [8.3, 9.2] };
+const REACH: Record<string, [number, number]> = { Left: [2.62, 3.85], Neck: [4.1, 4.95], Trunk: [5.3, 6.1], Right: [6.3, 7.1], RightLeg: [7.45, 8.9], LeftLeg: [7.35, 8.9] };
+/** One that is due waits for a hand to pass over it (metres), but not longer than this (seconds): the hands take them off, not the air. */
+const PALM = .11, WAIT = .5;
+/** Seconds after the drawer: the first stroke lands. */
+const BRUSHING = REACH.Left[0];
 const AGAIN = { from: 2.6, to: 8.6, fade: .4 }, END_FADE = .28;
-interface Bug { way: Way['way']; on: number; share: number; speed: number; phase: number; toss: [number, number, number]; spin: number; run: number; gone?: { t: number; p: THREE.Vector3; n: THREE.Vector3 } }
+interface Bug { way: Way['way']; limb: string; on: number; share: number; speed: number; phase: number; toss: [number, number, number]; spin: number; run: number; due?: number; gone?: { t: number; p: THREE.Vector3; n: THREE.Vector3 } }
 
 export type Critters = ReturnType<typeof createCritters>;
 export function createCritters(phone: boolean, real: Real) {
@@ -90,7 +94,7 @@ export function createCritters(phone: boolean, real: Real) {
     for (const { on } of all) total[on] = (total[on] ?? 0) + 1;
     bugs = all.map(({ on, way }) => {
       const k = n[on] = (n[on] ?? 0) + 1, [from, to] = REACH[on], when = mix(from, to, (k - .5) / total[on]);
-      return { way, on: .75 + (/Leg/.test(on) ? .5 : /Trunk|Neck/.test(on) ? .9 : .1) + random() * .75, share: clamp((when - 2.7) / 6.6, .02, .98), speed: .07 + random() * .06, phase: random() * 9,
+      return { way, limb: on, on: .75 + (/Leg/.test(on) ? .5 : /Trunk|Neck/.test(on) ? .9 : .1) + random() * .75, share: clamp((when - 2.7) / 6.6, .02, .98), speed: .07 + random() * .06, phase: random() * 9,
         toss: [(random() - .5) * 1.7, .5 + random() * 1.1, (random() - .5) * 1.7], spin: (random() - .5) * 30, run: random() * Math.PI * 2 };
     });
   }
@@ -104,6 +108,11 @@ export function createCritters(phone: boolean, real: Real) {
     at.copy(a).lerp(b, k); up.copy(na).lerp(nb, k).normalize(); ahead.copy(b).sub(a);
     if (back) ahead.negate();
     return far * .5 + .001;
+  }
+
+  /** Whether a palm is over the cockroach just worked out (`at`); on an arm only the other hand's counts, its own is always near. */
+  function underHand(limb: string, bones: Readonly<Record<string, THREE.Object3D>>) {
+    return ['Left', 'Right'].some((side) => { if (side === limb) return false; const wrist = bones[side + 'Hand'], knuckle = bones[side + 'MiddleProximal']; return !!wrist && !!knuckle && a.setFromMatrixPosition(wrist.matrixWorld).lerp(b.setFromMatrixPosition(knuckle.matrixWorld), .8).distanceTo(at) < PALM; });
   }
 
   return {
@@ -157,7 +166,7 @@ export function createCritters(phone: boolean, real: Real) {
         for (const bug of bugs) {
           if (t < bug.on) continue;
           // Tapped off as the bar fills, or at the end by themselves.
-          if (!bug.gone && (it.bar >= bug.share || it.end)) { if (crawl(bug, t, bones) !== false) bug.gone = { t: t + (it.end ? bug.share * .5 : 0), p: at.clone(), n: up.clone() }; }
+          if (!bug.gone && (it.bar >= bug.share || it.end)) { bug.due ??= Math.max(t, BRUSHING); if (crawl(bug, t, bones) !== false && (it.end || t - bug.due > WAIT || underHand(bug.limb, bones))) bug.gone = { t: t + (it.end ? bug.share * .5 : 0), p: at.clone(), n: up.clone() }; }
           const off = bug.gone;
           if (!off || t < off.t) { const far = crawl(bug, t, bones); if (far !== false) add({ moving: true, gone: far, time: t + bug.phase }); continue; }
           const s = t - off.t, vx = bug.toss[0] + off.n.x * .9, vz = bug.toss[2] + off.n.z * .9, vy = bug.toss[1], land = (vy + Math.sqrt(vy ** 2 + 19.6 * Math.max(0, off.p.y - .01))) / 9.8, f = Math.min(s, land);

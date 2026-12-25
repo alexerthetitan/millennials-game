@@ -21,6 +21,8 @@ const TABLE = {
   lecture: [{ mood: 'suspicious' }],
   /** A hand has just met their face: a friend's or his. */
   slap: [{ mood: 'pain', seconds: .6 }, { mood: 'angry', seconds: 2 }],
+  /** Cockroaches run up them, and they brush them off. */
+  roaches: [{ mood: 'scared' }],
   /** The lecture is behind them. */
   freed: [{ mood: 'amused', seconds: 2 }],
   /** The lights go out where they are, a door slams close by, the flat turns at 16 °C. */
@@ -45,6 +47,8 @@ export const WIN_MOODS = { dark: 'scared', party: 'happy' } as const satisfies R
 
 /** Metres. */
 const NEAR = 4, SLAM = 6;
+/** Seconds after the drawer: the first cockroach is on them. */
+const CLIMB = .9;
 const CALM: Feeling = { mood: 'neutral' };
 const ROWS = Object.keys(TABLE) as Reason[];
 type Moment = 'slap' | 'freed' | 'startled' | 'success' | 'friend';
@@ -97,6 +101,7 @@ export function createFeelings() {
       case 'attack': if (player.held === 'granny') { const g = state.stairs?.puzzle?.kind === 'adverts' ? state.stairs.puzzle.granny : undefined; return g?.grip?.who === player.character ? from(g.since) : undefined; }
         return player.held === 'slap' && sebi?.slap?.strike && sebi.slap.victim === player.character ? from(sebi.slap.tick) : undefined;
       case 'ear': return on(player.held === 'ear');
+      case 'roaches': { const it = state.vermin?.brush, t = it?.who === player.character ? from(it.since) : undefined; return t !== undefined && t >= CLIMB ? t - CLIMB : undefined; }
       case 'lecture': return on(player.held === 'lecture');
       case 'chased': { const { chased, scared } = doing(player, state); return on(chased || scared || state.act === 3 && !!here?.seen.includes(player.character)); }
       case 'dance': return on(doing(player, state).act?.loop);
