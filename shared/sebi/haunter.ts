@@ -17,6 +17,8 @@ const SIDES = [['Left', 1], ['Right', -1]] as const;
  *  `longer`: his shoulders are further from his hips than the film's (m). `tilt`: his head end hangs lower.
  *  `from`: where in the film he hangs still. `hips`: they are this much lower than the film's, or his legs would fold too far (m). */
 const CRAWL = { stride: 1, deep: 1.05, hold: .5, lift: .1, low: .85, longer: .2, tilt: .2, from: .22, hips: .16 };
+/** No part of a leg turns faster than this (radians a second): a leg folds over four frames of a film, not in one. */
+const TURN = 10.5;
 /** Each limb: the middle of its hold in the film (part of a round); and how far in front of his middle that is, how far out (m), and what it
  *  holds on to near a door (level/house.ts `holdAt`). */
 const HOLDS = { LeftHand: .85, RightHand: .4, LeftFoot: .54, RightFoot: .06 };
@@ -261,6 +263,22 @@ export function createHaunter(one: ReturnType<SebiRig['standIn']>, dark = false)
     const deep = Math.max(...SOLE.map(([x, z]) => -v().set(x, -UNDER, z).multiplyScalar(long).applyQuaternion(by).add(ankle).sub(point).dot(off)));
     if (!lower && deep > .002) foot(name, point, ahead, off, out, hips, spread, deep);
   }
+  /** A leg turns no faster than a leg can: where the steps ask for more, it comes a little later, and stays under the ceiling. */
+  const legs: Record<string, { gone: number; turned: THREE.Quaternion[] }> = {};
+  function slowly(name: 'Left' | 'Right', gone: number) {
+    const parts = ['UpperLeg', 'LowerLeg', 'Foot'].map((part) => bones[name + part]), wanted = parts.map((bone) => bone.getWorldQuaternion(q())), was = legs[name], took = was ? gone - was.gone : 0;
+    if (was && took > 0 && took < .2) {
+      parts.forEach((bone, i) => {
+        const to = was.turned[i].rotateTowards(wanted[i], TURN * took);
+        bone.quaternion.copy(bone.parent!.getWorldQuaternion(q()).invert().multiply(to));
+        bone.updateMatrixWorld(true);
+      });
+      const [upper, , end] = parts, by = end.getWorldQuaternion(q()).multiply(were.get(end)!.clone().invert()), ankle = end.getWorldPosition(v()), hip = upper.getWorldPosition(v());
+      const deep = Math.max(...SOLE.map(([x, z]) => v().set(x, -UNDER, z).multiplyScalar(soles[name].long).applyQuaternion(by).y)) + ankle.y - WALL_HEIGHT;
+      if (deep > 0) swing(upper, ankle.clone().sub(hip).normalize(), ankle.clone().setY(ankle.y - deep).sub(hip).normalize());
+    }
+    legs[name] = { gone, turned: parts.map((bone) => bone.getWorldQuaternion(q())) };
+  }
   return {
     root,
     cling(walked, eye, t = 0, gone = 0) {
@@ -302,7 +320,7 @@ export function createHaunter(one: ReturnType<SebiRig['standIn']>, dark = false)
           out.addScaledVector(off, LIFE.shake * shake(side)).normalize();
         }
         if (end === 'Hand') hand(name, point, ahead.addScaledVector(out, .3).normalize(), off, out, t);
-        else foot(name, point, ahead, off, out, hips, begins ? 1 - smooth(t) : 0);
+        else { foot(name, point, ahead, off, out, hips, begins ? 1 - smooth(t) : 0); slowly(name, gone); }
       }
       look(eye, .45, [.77, .7]);
       // The head to one side and the other, slowly.

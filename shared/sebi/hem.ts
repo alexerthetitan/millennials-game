@@ -21,12 +21,22 @@ export function lengthen(model: THREE.Object3D) {
     v.add(out); v.y -= HEM.longer * share;
     v.applyMatrix4(back).toArray(place, i);
   }
+  shirt.geometry = apart(was, 'position', place, 3);
+  // Under so long a shirt the shorts need not be drawn deeper (characters/waist.ts): folded this far, what is inside them would show in slits.
+  model.traverse((o) => {
+    const mesh = o as THREE.SkinnedMesh, deeper = mesh.isSkinnedMesh && mesh.geometry.getAttribute('deeper');
+    if (deeper) mesh.geometry = apart(mesh.geometry, 'deeper', new Float32Array(deeper.count), 1);
+  });
+}
+
+/** The same shape with one attribute of its own; the rest stays shared. */
+function apart(was: THREE.BufferGeometry, own: string, values: Float32Array, size: number) {
   const now = new THREE.BufferGeometry();
   now.name = was.name;
   now.setIndex(was.index);
   for (const [name, attribute] of Object.entries(was.attributes)) now.setAttribute(name, attribute);
-  now.setAttribute('position', new THREE.BufferAttribute(place, 3));
+  now.setAttribute(own, new THREE.BufferAttribute(values, size));
   now.morphAttributes = was.morphAttributes; now.morphTargetsRelative = was.morphTargetsRelative;
   for (const group of was.groups) now.addGroup(group.start, group.count, group.materialIndex);
-  shirt.geometry = now;
+  return now;
 }
