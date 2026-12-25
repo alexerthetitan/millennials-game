@@ -15,6 +15,7 @@ import { heldHammer } from '../players/hammering.ts';
 import { contactShadow, disposeShadow, shadowUnder } from './body.ts';
 import type { Double } from './double.ts';
 import { inHands } from '../level/items.ts';
+import { unseeing } from '../act2/stage.ts';
 import { loadSebi, type SebiProfile, type SebiRig } from './rig.ts';
 
 /** M-067: he looks for somebody (or for what is wrong). */
@@ -27,6 +28,7 @@ const FOLLOW = { far: 5, dark: 1.8, keep: .6, head: 1.55 } as const;
  *  or tall furniture. In the horror act the turn of his head is the warning: exactly whom the server says he sees. */
 export function followed(state: Snapshot, was?: string) {
   const sebi = state.sebi!, room = roomAt(sebi), stairs = onStairs(sebi);
+  if (state.moment?.kind === 'chase' && unseeing(state.moment)) return undefined;
   // M-096: he looks at her.
   if (sebi.state === 'Visitor') return undefined;
   let best: Snapshot['players'][number] | undefined, least = Infinity;

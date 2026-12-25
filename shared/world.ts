@@ -39,6 +39,7 @@ import { nailing } from './players/moves.ts';
 import { createHammering } from './players/hammering.ts';
 import { createWrestling } from './players/wrestling.ts';
 import { createStruggling } from './players/struggling.ts';
+import { COFFEE_TABLE, tableAt } from './act2/stage.ts';
 import { createHandlamps, TORCH_DOWN } from './players/handlamp.ts';
 import { createFeelings } from './players/moods.ts';
 import { createSlapping } from './players/slapping.ts';
@@ -369,12 +370,22 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     pulledAt = now;
     for (const [id, chair] of model!.chairs) {
       const seat = seatById(id), was = pulls.get(id) ?? 0, to = state.players.some((p) => p.seat === id) ? 1 : 0, k = to ? Math.min(1, was + step) : Math.max(0, was - step);
+      if (id === COFFEE_TABLE) { shove(state, chair); continue; }
       if (!seat?.pull || k === was) continue;
       pulls.set(id, k);
       const by = seat.pull * k * k * (3 - 2 * k);
       chair.matrix.copy(chair.userData.home as THREE.Matrix4).multiply(shift.makeTranslation(Math.sin(seat.yaw) * by, 0, Math.cos(seat.yaw) * by));
       chair.updateMatrixWorld(true);
     }
+  }
+  /** M-131: the coffee table in Sebi's way, and back where it was once the picture is gone. */
+  let shoved = 0;
+  function shove(state: Snapshot, table: THREE.Object3D) {
+    const { x, z } = state.moment?.kind === 'chase' && state.phase === 'playing' ? tableAt(state.moment, state.tick) : { x: 0, z: 0 };
+    if (shoved === z) return;
+    shoved = z;
+    table.matrix.copy(table.userData.home as THREE.Matrix4).multiply(shift.makeTranslation(x, 0, z));
+    table.updateMatrixWorld(true);
   }
   let wallGone = false;
   for (const { group } of characters.values()) {

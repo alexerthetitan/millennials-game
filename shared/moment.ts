@@ -7,6 +7,7 @@ import { ANVIL } from './finale.ts';
 import type { RoomId } from './level/apartment.ts';
 import { struggleEye } from './level/struggle.ts';
 import type { ChaseView } from './chases.ts';
+import { act2, act2Eye } from './act2/stage.ts';
 import type { Snapshot } from './protocol.ts';
 
 /** All of them are starting values. The bar runs from 0 (his) to 1 (theirs). */
@@ -64,6 +65,7 @@ export function shotOf(state: Pick<Snapshot, 'moment' | 'finale' | 'red' | 'sebi
   // A short jolt after each thrust; none in a calm room.
   const jolt = (at?: number, size = .02) => { const t = at === undefined || state.calm ? 1 : (tick - at) / HZ; return t < 0 || t > .35 ? 0 : Math.sin(t * 60) * size * (1 - t / .35); };
   if (it?.kind === 'hammer') return hammer('hammer:hold', Math.max(0, Math.min(1, (tick - it.since) / (4 * HZ))), jolt(it.thrust));
+  if (it?.kind === 'chase' && act2(it)) return act2Eye(it);
   if (it?.kind === 'chase') return struggle(it, tick, jolt([...it.marks ?? []].reverse().find((mark) => mark.hit !== undefined)?.said));
   const f = state.finale;
   if (wall && f?.blows && state.red?.thermostat === 'table' && state.sebi?.state === 'Smash') return hammer('hammer', 0, 0);

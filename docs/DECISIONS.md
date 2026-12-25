@@ -1281,3 +1281,14 @@ Part 0, before the checkpoints themselves: skipping, and the losing scene's word
 - **If the room they are caught in has no floor for both and the camera**, the picture is taken next door and they are put back afterwards. Time in Baia 2 stands still for a teammate meanwhile.
 - **The scare on the caught player's own screen is left out** when the struggle comes: it lay over the scene.
 - **The people glow less on the TV during a chase** (`LIFT.film`): at the security cameras' strength they looked flat from close by.
+
+## M-131 (2026-12-25): act 2's two chases, the race for the radiator and the red door
+- Built first as script, places, rules and tests, with the movements the bodies always have. Cameras are plain ones; no filmed clips until Xer has approved how number 6 is filmed.
+- **The race: the coffee table instead of a chair** (`MASA`, plan: `SCAUNUL`). There is no chair in the living room or the hall; the coffee table stands on the way to the radiator. The model keeps it apart from the room so that it can move; after the scene it is back.
+- **Both start in the inner hall**, he right behind: that is where everybody passes, and the run needs its length. Whoever is in the inner hall sets it off, not whoever opens a radiator: the run is towards it.
+- **Each way has its own end**: the table, and the living room's radiator is on; the light, and he shuts it, in a dark room.
+- **The red door**: the hiding place stays theirs afterwards, he walks out into the hall. His head follows nobody during it.
+- **Caught before 16 °C** is an ordinary catch (the slap, then the ear or the sweater). `kills` in `DANGER` turns it into death.
+- **Nobody gets the next one after the last** while others are there, for a minute.
+- **From 11 °C the race, from 13 °C the red door** (bots, 20 rounds each: the race in 15 to 19; the red door in 4, 0, 3 and 8 with one to four players). From 15 °C it never came: the flat is at 16 °C within seconds, and the minute of quiet covers them. Few walk into Sebi's room by themselves, so the hall outside his door sets it off too, and the cut has them inside. All in `ACT2.from`.
+- **He is taken only from his ordinary round** (`takeable`), never out of a hunt, his tea, a lecture or an errand.

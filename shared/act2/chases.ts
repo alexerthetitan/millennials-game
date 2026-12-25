@@ -1,0 +1,49 @@
+// M-131: the two chases of act 2 (plan: numbers 4 and 5), as data. How deadly they are: DANGER in shared/chases.ts, with all the others.
+// Where everybody is during them and the cameras: stage.ts. When they begin and what they lead to: server/act2.ts.
+import { HZ } from '../constants.ts';
+import type { ChaseScript } from '../chases.ts';
+
+/** `race`: both run for the living room's radiator. `redDoor`: he comes into his room and only looks towards the red door. */
+export type Act2Chase = 'race' | 'redDoor';
+export type Act2Word = 'run' | 'table' | 'light' | 'push' | 'bed' | 'curtain' | 'still' | 'hush';
+
+/** When each may begin: from this many degrees on (before 16), once in a game. */
+export const ACT2 = {
+  from: { race: 11, redDoor: 13 } satisfies Record<Act2Chase, number>,
+  /** Who had the last one leaves the next to somebody else, for so long. */
+  yieldTicks: 60 * HZ,
+  /** Got away: he takes nobody's ear for so long. */
+  spareTicks: 15 * HZ,
+} as const;
+
+/** Ticks into the part `dark` at which the light goes off. */
+export const LIGHT_OFF = 9;
+
+export const ACT2_CHASES: Record<Act2Chase, ChaseScript> = {
+  race: { first: 'seen', caught: 'taken', parts: {
+    // He is behind them in the inner hall, and both know where to.
+    seen: { do: 'watch', ticks: 20, next: 'run' },
+    run: { do: 'press', ticks: 52, word: 'run', marks: [[18, 42], [20, 43]], next: 'door' },
+    door: { do: 'choose', ticks: 60, ways: [{ word: 'table', to: 'table' }, { word: 'light', to: 'dark' }], silent: 1 },
+    // The coffee table into his way: he goes over it, and the radiator is theirs. He gets up and says nothing.
+    table: { do: 'press', ticks: 52, word: 'push', marks: [[30], [32]], next: 'falls' },
+    falls: { do: 'watch', ticks: 130, next: 'away' },
+    // Beside the switch, flat against the wall: he runs past within reach, and shuts the radiator.
+    dark: { do: 'hold', ticks: 80, word: 'still', from: 20, next: 'past' },
+    past: { do: 'watch', ticks: 60, next: 'away' },
+    taken: { do: 'watch', ticks: 26, next: 'away' },
+  } },
+  redDoor: { first: 'steps', caught: 'found', parts: {
+    // They are in his room, and he is in the hall outside the door.
+    steps: { do: 'watch', ticks: 40, next: 'where' },
+    where: { do: 'choose', ticks: 60, ways: [{ word: 'bed', to: 'under' }, { word: 'curtain', to: 'behind' }], silent: 0 },
+    // His shoes, or his face, and nothing happens for five seconds.
+    under: { do: 'hold', ticks: 140, word: 'still', from: 40, next: 'underHush' },
+    underHush: { do: 'press', ticks: 40, word: 'hush', marks: [[22], [26]], next: 'underLeaves' },
+    underLeaves: { do: 'watch', ticks: 90, next: 'away' },
+    behind: { do: 'hold', ticks: 140, word: 'still', from: 40, next: 'behindHush' },
+    behindHush: { do: 'press', ticks: 40, word: 'hush', marks: [[22], [26]], next: 'behindLeaves' },
+    behindLeaves: { do: 'watch', ticks: 90, next: 'away' },
+    found: { do: 'watch', ticks: 26, next: 'away' },
+  } },
+};

@@ -5,6 +5,7 @@ import { roundNow } from './pause.ts';
 import * as THREE from 'three';
 import { HZ, ITEMS, NOTEBOOK } from './constants.ts';
 import { DOOR_ROOMS, doors, furniture, roomAt, type RoomId } from './level/apartment.ts';
+import { onCoffeeTable, tableAt } from './act2/stage.ts';
 import { itemModel, loadItems } from './items/models.ts';
 import { containers, frontPoint, fusePoint, ICONS, TOOLBOX, type Container, type ItemKind } from './level/items.ts';
 import { CARTON_SIZE, createCarton, type Carton } from './carton.ts';
@@ -469,6 +470,8 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
     // Items: loose ones always, the ones inside only once their piece is open.
     const seen = new Set<string>();
     let shelved = 0;
+    // M-131: what lies on the coffee table goes with it.
+    const shoved = state.moment?.kind === 'chase' ? tableAt(state.moment, state.tick) : undefined;
     for (const thing of view?.things ?? []) {
       const o = thing.in ? openings.get(thing.in) : undefined;
       if (o && !o.carton && o.t < .5) continue;
@@ -522,6 +525,7 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
         const out = style === 'drawer' ? ease(o!.t) * .32 : style === 'doors' ? .17 : 0;
         const lift = style === 'box' ? (o!.top ?? o!.c.high) - thing.y + .07 : thing.in ? .08 : .1;
         sprite.position.set(thing.x + (o ? o.c.front.x * out : 0), thing.y + lift - sink, thing.z + (o ? o.c.front.z * out : 0));
+        if (shoved?.z && !thing.in && !thing.thrown && onCoffeeTable(thing)) { sprite.position.x += shoved.x; sprite.position.z += shoved.z; }
       }
     }
     for (const [id, sprite] of sprites) {

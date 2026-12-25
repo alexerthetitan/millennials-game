@@ -3,10 +3,11 @@
 // what lies over the picture in shared/chasebar.ts, the cameras in shared/moment.ts. How to add one: docs/cards/M-128-chases.md.
 import { HZ, type Character } from './constants.ts';
 import type { RoomId } from './level/apartment.ts';
+import { ACT2_CHASES, type Act2Chase, type Act2Word } from './act2/chases.ts';
 
-export type ChaseId = 'struggle';
+export type ChaseId = 'struggle' | Act2Chase;
 /** The words on the screen: strings.ro.ts, `chase`. */
-export type ChaseWord = 'pull';
+export type ChaseWord = 'pull' | Act2Word;
 
 /** How dangerous each one is, all in one place: Xer judges it after a playtest (2026-12-25). Every number may change without touching
  *  anything else. */
@@ -23,6 +24,9 @@ export interface Danger {
 export const DANGER: Record<ChaseId, Danger> = {
   // After 16 °C, once Baia 2 is used up: the second miss is death.
   struggle: { kills: true, steps: 2, miss: 1, silent: 1, window: 5 },
+  // M-131, act 2, before 16 °C: caught is the ear and a scolding (`kills: true` would make it death).
+  race: { kills: false, steps: 3, miss: 1, silent: 1, window: 5 },
+  redDoor: { kills: false, steps: 3, miss: 1, silent: 1, window: 6 },
 };
 
 /** M-128, the struggle: torn loose, he takes nobody of them for so long. */
@@ -48,6 +52,7 @@ export const CHASES: Record<ChaseId, ChaseScript> = {
     loose: { do: 'watch', ticks: 12, next: 'away' },
     taken: { do: 'watch', ticks: 26, next: 'away' },
   } },
+  ...ACT2_CHASES,
 };
 
 export const CHASE = {

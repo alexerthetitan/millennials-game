@@ -8,6 +8,9 @@ import { ANVIL, FINALE, GRIP } from '../shared/finale.ts';
 import { Moment } from './moment.ts';
 import { Moments } from './moments.ts';
 import { Chase } from './chase.ts';
+import { Act2 } from './act2.ts';
+import { ACT2, LIGHT_OFF } from '../shared/act2/chases.ts';
+import { act2, SCENES } from '../shared/act2/stage.ts';
 import { struggleAt, struggling } from '../shared/level/struggle.ts';
 import type { ChaseAct, ChaseId, Stand } from '../shared/chases.ts';
 import { MOMENT } from '../shared/moment.ts';
@@ -152,6 +155,8 @@ export class Room {
   private moments = new Moments();
   /** M-128: which chases there were this game, and whose the last one was. */
   private readonly chased = new Map<ChaseId, number>();
+  /** M-131. */
+  private act2 = new Act2();
   private participants = new Set<Character>();
   /** M-034: the round started with one player, and their one second chance (server/lockup.ts) is unused.
    *  Both belong to the round, not to a phone: a refresh or a late seat changes neither. */
@@ -564,6 +569,7 @@ export class Room {
     this.moment = undefined;
     this.moments = new Moments();
     this.chased.clear();
+    this.act2 = new Act2();
     this.red = { thermostat: 'wall', drawn: drawClues(this.red.drawn), found: [], opened: false, alarm: false, wrong: 0 };
     this.stings = [];
     this.open = [];
@@ -1395,7 +1401,7 @@ export class Room {
       // One thing at a time.
       this.scares.tick(this.shades.on ? { ...stage, calm: false } : stage);
     }
-    if (!this.finale) { this.votes(); this.knocking(); }
+    if (!this.finale) { this.votes(); this.knocking(); this.act2Begins(); }
     this.reading();
     // M-073: his signs put the PC off too, once: they are in the room behind it.
     const phase = this.sebi?.snapshot().cycle?.phase, warned = phase === 'signs' && this.lastPhase !== 'signs';
@@ -1571,14 +1577,58 @@ export class Room {
     const now = this.round.elapsed, player = [...this.sessions.values()].find((s) => s.character === it.who);
     // A page that was loaded anew is there once it sends again, and has had a second to draw the flat.
     if (player && !(player.socket && player.input)) this.drawing = HZ; else if (this.drawing) this.drawing--;
-    if (player && !it.tick(now, !this.drawing)) return;
+    if (player && !it.tick(now, !this.drawing)) { this.act2Plays(it, player); return; }
     this.moment = undefined;
     this.drawing = 0;
     this.moments.note(now, 'chase');
     if (this.back && player) { player.pose = { ...this.back.theirs }; this.sebi?.stand(this.back.his, this.back.theirs); }
     this.back = undefined;
     if (it.id === 'struggle') this.sebi?.struggled(!player || !it.dead);
+    else if (act2(it)) this.act2Ends(it, player);
     else if (player && it.dead) this.lose(player);
+  }
+  // ── M-131: act 2's two (server/act2.ts) ────────────────────────────────────
+  private act2Begins() {
+    const { round, sebi } = this;
+    if (round.act !== 2 || !sebi || this.climb || !this.moments.free(round.elapsed) || this.ballot.open) return;
+    const chain = this.items.chain?.door, shut = [...this.locked ?? [], ...chain ? [chain] : []];
+    const next = this.act2.wanted({ now: round.elapsed, act: round.act, temperature: round.temperature, idle: sebi.takeable, sebi: sebi.snapshot(), dark: this.dark, barred: shut, full: (spot) => !!this.placeShut(spot),
+      // (Whose phone is gone stands there all the same.)
+      living: [...this.sessions.values()].filter((s) => s.character && !s.ghost && this.participants.has(s.character)).map((s) => ({ character: s.character!, pose: s.pose, connected: !!s.socket, hidden: s.hidden, busy: !!(s.hidden || s.seat || s.carrying || s.valve) || sebi.frozen() === s.character })) });
+    const player = next && this.living().find((s) => s.character === next.who);
+    if (!next || !player || !this.chase(next.id, player)) return;
+    this.act2.begun(next.id, next.who);
+    const { you, him } = SCENES[next.id];
+    player.pose = { ...you };
+    player.act = undefined;
+    sebi.stand(him, you);
+  }
+  /** Every tick of it: where they are, and what happens to the flat. */
+  private act2Plays(it: Chase, player: Session) {
+    const view = it.view(), now = this.round.elapsed, sebi = this.sebi;
+    if (!sebi || !act2(view)) return;
+    const { you, him, hides } = this.act2.place(view, now, player.pose, sebi.snapshot());
+    player.pose = you;
+    sebi.stand(him, you);
+    // They go through the doors as they come to them.
+    if (view.part === 'door' || view.id === 'redDoor' && view.part === 'where') this.closed = this.closed.filter((id) => id !== (view.id === 'race' ? 'living' : 'sebi'));
+    if (hides && !player.hidden && !view.end) { player.hidden = hides; this.resting(); }
+    if (view.part === 'dark' && now - view.at === LIGHT_OFF && !this.dark.includes('living')) { this.dark = [...this.dark, 'living']; this.bait.delete('living'); this.did(player, 'use'); }
+    if (view.part === 'falls') { if (now === view.at) sebi.tumble(now, him.yaw); else if (view.waits) sebi.lies(); }
+  }
+  private act2Ends(it: Chase, player: Session | undefined) {
+    const sebi = this.sebi, who = it.who, won = !player || !!it.end?.won, last = it.view().part;
+    if (!sebi) return;
+    if (won) {
+      // The radiator is whose way it was.
+      if (last === 'falls') { if (!this.open.includes('living')) { this.open.push('living'); this.openedAt.set('living', this.round.elapsed); } this.openedBy.set('living', who); }
+      if (last === 'past') this.open = this.open.filter((room) => room !== 'living');
+      sebi.leaveBe(who, this.round.elapsed + ACT2.spareTicks);
+      return;
+    }
+    const hiding = !!player!.hidden;
+    if (hiding) this.comeOut(player!);
+    if (it.dead) { this.lose(player!); sebi.leaveBe(who, this.round.elapsed); } else sebi.nab(who, hiding);
   }
   /** He has somebody who has had their time in Baia 2: they tear loose or it is over. */
   private struggle(who: Character) {

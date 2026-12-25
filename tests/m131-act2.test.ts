@@ -1,0 +1,258 @@
+// M-131: act 2's two chases: the race for the living room's radiator, and Sebi who only looks towards the red door.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import type { ChaseView } from '../shared/chases.ts';
+import { CHASE, CHASES, DANGER } from '../shared/chases.ts';
+import { readLayout } from '../server/layout.ts';
+import { APART as QUIET } from '../server/moments.ts';
+import { Room } from '../server/room.ts';
+import type { ThermalRound } from '../server/thermal.ts';
+import { ACT2, type Act2Chase } from '../shared/act2/chases.ts';
+import { act2Eye, APART, SCENES, tableAt } from '../shared/act2/stage.ts';
+import { HZ, type Character } from '../shared/constants.ts';
+import { furniture, landmarks, roomAt, type Point } from '../shared/level/apartment.ts';
+import { useLayout } from '../shared/level/layout.ts';
+import { blocked, freeNear } from '../shared/level/motion.ts';
+import { chaseWords } from '../shared/strings.ro.ts';
+
+useLayout(readLayout('public/levels/apartment-layout.json'));
+
+type Session = { character: string; socket: string | null; pose: Point & { yaw: number }; hidden?: string; ghost?: boolean };
+type Inside = { sessions: Map<string, Session>; round: ThermalRound; dark: string[]; open: string[]; closed: string[]; moments: { note(now: number, by: string): void };
+  sebi: { spared: Map<string, number>; stunned: number; shaken: boolean; state: string; target?: string | null; pose: Point & { yaw: number }; cycle: string; takeable: boolean; snapshot(): { slip?: object } } };
+const START: Record<Act2Chase, Point> = { race: { x: 6, z: 7 }, redDoor: { x: 3, z: 3.4 } };
+
+function setup(id: Act2Chase, names: Character[] = ['alex', 'rada']) {
+  const room = new Room('ACTU');
+  names.forEach((c, i) => { room.join('p' + i, 'ACTU'); room.pick('p' + i, c); });
+  room.start();
+  const inside = room as unknown as Inside, session = (c: string) => [...inside.sessions.values()].find((s) => s.character === c)!;
+  let seq = 0;
+  const tick = (n = 1) => { while (n--) { names.forEach((c, i) => { if (session(c).socket) room.input('p' + i, { x: 0, z: 0, yaw: session(c).pose.yaw, seq: ++seq }); }); room.tick(); } };
+  names.forEach((c) => { session(c).pose = { ...freeNear(landmarks.patrol.gaming, []), yaw: 0 }; });
+  inside.round.temperature = 10;
+  tick(2);
+  inside.dark = [];
+  const free = () => { Object.assign(inside.sebi, { state: 'Routine', cycle: 'calm' }); Object.assign(inside.sebi.pose, landmarks.patrol.kitchen); };
+  const view = () => { const it = room.snapshot().moment; return it?.kind === 'chase' ? it : undefined; };
+  /** Somebody walks in, and he is free for it. */
+  const enter = (who = names[0], ticks = 40) => { for (let n = 0; n < ticks && !view(); n++) { free(); session(who).pose = { ...START[id], yaw: 0 }; tick(); } return view(); };
+  const begin = (who = names[0]) => { inside.round.temperature = ACT2.from[id]; assert.equal(enter(who)?.id, id); };
+  /** Plays it to the end: `way` chosen (none: no answer), presses in time or not at all, holding or not. */
+  const run = ({ way, press = true, hold = true, by = 'p0' }: { way?: 0 | 1; press?: boolean | ((n: number) => boolean); hold?: boolean; by?: string }, each: (it: ChaseView) => void = () => {}) => {
+    const parts: string[] = [];
+    let last: ChaseView | undefined, pressed = 0, n = 0;
+    for (; view() && n < 60 * HZ; n++) {
+      const it = last = view()!, now = room.snapshot().tick, part = CHASES[it.id].parts[it.part];
+      if (parts.at(-1) !== it.part) parts.push(it.part);
+      each(it);
+      if (part.do === 'choose' && way !== undefined && it.picked === undefined && now >= it.at + 10) room.chaseAct(by, { part: it.part, at: now, pick: way });
+      if (part.do === 'hold' && hold && !it.held) room.chaseAct(by, { part: it.part, at: now, hold: true });
+      for (const m of it.marks ?? []) if (m.hit === undefined && m.at === now && (typeof press === 'function' ? press(pressed++) : press)) room.chaseAct(by, { part: it.part, at: now });
+      tick();
+    }
+    assert.ok(n < 60 * HZ, 'it ends');
+    return { parts, last: last!, seconds: n / HZ };
+  };
+  return { room, inside, session, tick, free, view, enter, begin, run };
+}
+
+test('each has its words, its numbers in the one table, and a scene for every part; nobody dies before 16 °C and the first miss costs nothing', () => {
+  for (const id of ['race', 'redDoor'] as const) {
+    assert.deepEqual(Object.keys(SCENES[id].parts).sort(), Object.keys(CHASES[id].parts).sort());
+    assert.equal(DANGER[id].kills, false);
+    assert.ok(DANGER[id].steps >= 2 && ACT2.from[id] >= 10 && ACT2.from[id] < 16);
+    for (const part of Object.values(CHASES[id].parts)) for (const word of part.do === 'choose' ? part.ways.map((w) => w.word) : 'word' in part ? [part.word] : []) assert.match(chaseWords[word], /^[A-ZĂÂÎȘȚ]+$/);
+  }
+});
+
+test('when: only from its degree on, once, with a minute of quiet, and not while he is busy or the light is off', () => {
+  const t = setup('race');
+  t.inside.round.temperature = ACT2.from.race - .5;
+  assert.equal(t.enter(), undefined, 'too cold');
+  t.inside.round.temperature = ACT2.from.race;
+  t.inside.dark = ['living'];
+  assert.equal(t.enter(), undefined, 'the light is one of the ways');
+  t.inside.dark = [];
+  t.inside.moments.note(t.room.snapshot().tick, 'test');
+  assert.equal(t.enter(), undefined, 'something was just seen');
+  t.inside.moments.note(-QUIET, 'test');
+  Object.assign(t.inside.moments, { last: -Infinity });
+  assert.equal(t.enter()?.id, 'race');
+  assert.deepEqual([t.view()!.who, t.inside.round.temperature], ['alex', ACT2.from.race]);
+  t.run({ way: 0 });
+  Object.assign(t.inside.moments, { last: -Infinity });
+  assert.equal(t.enter(), undefined, 'once in a game');
+});
+
+test('the second one goes to somebody else, for a minute; alone it is theirs at once', () => {
+  const t = setup('race');
+  t.begin('alex');
+  t.run({ way: 0 });
+  const next = (names: Character[]) => {
+    const s = setup('redDoor', names);
+    s.begin();
+    return s;
+  };
+  assert.equal(next(['alex']).view()!.who, 'alex');
+  t.inside.round.temperature = 15;
+  Object.assign(t.inside.moments, { last: -Infinity });
+  const enter = (who: Character) => { t.free(); t.session(who).pose = { ...START.redDoor, yaw: 0 }; t.tick(); };
+  enter('alex');
+  assert.equal(t.view(), undefined);
+  t.session('alex').pose = { ...freeNear(landmarks.patrol.gaming, []), yaw: 0 };
+  enter('rada');
+  assert.equal(t.view()?.who, 'rada');
+});
+
+/** Nobody goes through furniture, a wall or the other, and nobody jumps; seen every tick. */
+function watched(t: ReturnType<typeof setup>, id: Act2Chase) {
+  let was: { part: string; you: Point; him: Point } | undefined, nearest = Infinity;
+  return { get nearest() { return nearest; }, each: (it: ChaseView) => {
+    const you = t.session(it.who), him = t.inside.sebi.pose, d = Math.hypot(you.pose.x - him.x, you.pose.z - him.z);
+    for (const [name, p] of [['you', you.pose], ['him', him]] as const) assert.equal(blocked(p, []), false, `${id} ${it.part} ${name} ${p.x.toFixed(2)} ${p.z.toFixed(2)}`);
+    if (was) for (const [name, a, b] of [['you', was.you, you.pose], ['him', was.him, him]] as const) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) * HZ < 6.2, `${id} ${it.part}: ${name} jumps ${(Math.hypot(a.x - b.x, a.z - b.z) * HZ).toFixed(1)} m/s`);
+    if (!you.hidden) nearest = Math.min(nearest, d);
+    was = { part: it.part, you: { ...you.pose }, him: { ...him } };
+  } };
+}
+
+test('the race, the table: he goes over it and lies there, the radiator is on, he leaves them alone', () => {
+  const t = setup('race');
+  t.inside.closed = ['living'];
+  t.begin();
+  let fell = false, moved = 0;
+  const w = watched(t, 'race'), { parts, last, seconds } = t.run({ way: 0 }, (it) => { w.each(it); fell ||= !!t.inside.sebi.snapshot().slip; moved = Math.max(moved, tableAt(it, t.room.snapshot().tick).z); });
+  assert.deepEqual(parts, ['seen', 'run', 'door', 'table', 'falls']);
+  assert.ok(seconds >= 10 && seconds <= 30, String(seconds));
+  assert.ok(fell && moved > .6 && w.nearest >= APART - .2, `${fell} ${moved} ${w.nearest}`);
+  assert.equal(last.closer, 0);
+  assert.ok(t.inside.open.includes('living') && !t.inside.closed.includes('living'));
+  assert.equal(t.inside.sebi.spared.get('alex')! - t.room.snapshot().tick, ACT2.spareTicks, 'all of the peace is still to come');
+  t.tick(3 * HZ);
+  assert.notEqual(t.inside.sebi.target, 'alex');
+  assert.equal(t.inside.sebi.snapshot().slip, undefined);
+});
+
+test('the race, the light: it is dark, he runs past within reach and shuts the radiator', () => {
+  const t = setup('race');
+  t.inside.open = ['living'];
+  t.begin();
+  let past = Infinity;
+  const w = watched(t, 'race'), { parts } = t.run({ way: 1 }, (it) => { w.each(it); if (it.part === 'dark') past = Math.min(past, w.nearest); });
+  assert.deepEqual(parts, ['seen', 'run', 'door', 'dark', 'past']);
+  assert.ok(t.inside.dark.includes('living') && !t.inside.open.includes('living'));
+  assert.ok(past < .9 && past > .35, String(past));
+  assert.equal(roomAt(t.session('alex').pose), 'living');
+});
+
+test('his room: under the bed or behind the curtain he stops in front of them for five seconds, looks towards the red door and goes', () => {
+  for (const way of [0, 1] as const) {
+    const t = setup('redDoor');
+    t.inside.closed = ['sebi'];
+    t.begin();
+    let still = 0;
+    const w = watched(t, 'redDoor'), { parts } = t.run({ way }, (it) => {
+      w.each(it);
+      const { x, z } = t.inside.sebi.pose, at = way ? { x: 1.15, z: 2.65 } : { x: 2.9, z: 2.36 };
+      if (it.part !== 'steps' && Math.hypot(x - at.x, z - at.z) < 1) still++;
+    });
+    assert.equal(parts.length, 5);
+    assert.ok(still >= 5 * HZ, `${still / HZ} s`);
+    assert.equal(t.session('alex').hidden, way ? 'sebiCurtain' : 'sebiBed', 'still in there');
+    assert.equal(roomAt(t.inside.sebi.pose), 'hall');
+    // Out at once: he does not turn round for them.
+    t.session('alex').hidden = undefined;
+    t.session('alex').pose = { ...START.redDoor, yaw: 0 };
+    for (let n = 0; n < ACT2.spareTicks - 5; n++) { t.tick(); assert.notEqual(t.inside.sebi.target, 'alex', `${n / HZ} s`); }
+  }
+});
+
+test('not in the tick in which he shakes something off; whose phone is gone stands in the way too', () => {
+  const t = setup('race');
+  t.inside.round.temperature = ACT2.from.race;
+  t.free();
+  t.inside.sebi.shaken = true;
+  assert.equal(t.inside.sebi.takeable, false);
+  t.inside.sebi.shaken = false;
+  assert.equal(t.inside.sebi.takeable, true);
+  const s = setup('redDoor');
+  s.session('rada').pose = { x: 3, z: 3.6, yaw: 0 };
+  s.room.disconnect('p1');
+  s.inside.round.temperature = ACT2.from.redDoor;
+  assert.equal(s.enter('alex'), undefined);
+});
+
+test('the coffee table never jumps, pressed or missed, and is there before he falls', () => {
+  for (const press of [true, false]) {
+    const t = setup('race');
+    t.begin();
+    let was = 0, step = 0, there = 0;
+    t.run({ way: 0, press: (n) => n === 0 || press }, (it) => { const { z } = tableAt(it, t.room.snapshot().tick); step = Math.max(step, z - was); was = z; if (it.part === 'table') there = z; });
+    assert.ok(step > 0 && step < .25 && there > .7, `${press} ${step} ${there}`);
+  }
+});
+
+test('mistakes bring him nearer; at none left he has them: the ear, not death; with `kills` it is death', () => {
+  for (const id of ['race', 'redDoor'] as const) {
+    const t = setup(id), w = watched(t, id);
+    t.begin();
+    const { last } = t.run({ press: false, hold: false }, w.each);
+    assert.equal(last.end?.won, false, id);
+    const { x, z } = t.inside.sebi.pose, you = t.session('alex');
+    assert.ok(Math.hypot(you.pose.x - x, you.pose.z - z) < 1.6, `${id}: he stands before them`);
+    t.tick(3);
+    assert.deepEqual([you.ghost, you.hidden], [undefined, undefined]);
+    assert.equal(t.inside.sebi.target, 'alex');
+    // One mistake is not the end.
+    const one = setup(id);
+    one.begin();
+    assert.equal(one.run({ way: 0, press: (n) => n > 0 }).last.end?.won ?? true, true);
+    const deadly = setup(id), was = DANGER[id].kills;
+    DANGER[id].kills = true;
+    try { deadly.begin(); deadly.run({ press: false, hold: false }); deadly.tick(2); assert.equal(deadly.session('alex').ghost, true); } finally { DANGER[id].kills = was; }
+  }
+});
+
+test('every way through ends, wherever it goes wrong; the others and their buttons do nothing', () => {
+  for (const id of ['race', 'redDoor'] as const) for (const way of [undefined, 0, 1] as const) for (const bad of [-1, 0, 1, 2, 3]) for (const hold of [true, false]) {
+    const t = setup(id), w = watched(t, id);
+    t.begin();
+    t.run({ way, hold, press: (n) => n !== bad }, w.each);
+    t.tick(HZ);
+  }
+  const t = setup('race');
+  t.begin();
+  assert.equal(t.run({ way: 0, by: 'p1' }).last.picked, undefined);
+});
+
+test('their phone goes in the middle: it waits, then goes on the safer way; the flat is as it was', () => {
+  for (const [id, part] of [['race', 'run'], ['race', 'falls'], ['race', 'dark'], ['redDoor', 'where'], ['redDoor', 'under'], ['redDoor', 'behindLeaves']] as const) {
+    const t = setup(id), way = part === 'dark' || part === 'behindLeaves' ? 1 : 0;
+    t.begin();
+    for (let m = 0; t.view()?.part !== part && m < 60 * HZ; m++) {
+      const it = t.view()!, now = t.room.snapshot().tick, does = CHASES[id].parts[it.part].do;
+      if (does === 'choose' && it.picked === undefined && now >= it.at + 10) t.room.chaseAct('p0', { part: it.part, at: now, pick: way });
+      if (does === 'hold' && !it.held) t.room.chaseAct('p0', { part: it.part, at: now, hold: true });
+      for (const mark of it.marks ?? []) if (mark.hit === undefined && mark.at === now) t.room.chaseAct('p0', { part: it.part, at: now });
+      t.tick();
+    }
+    assert.equal(t.view()?.part, part);
+    t.tick(20);
+    t.room.disconnect('p0');
+    if (part === 'falls') { t.tick(5 * HZ); assert.ok(t.room.snapshot().tick - (t.inside.sebi.snapshot().slip as { tick: number }).tick < 25, 'he lies there as long as it waits'); }
+    let n = 0;
+    while (t.view() && n++ < 60 * HZ) t.tick();
+    assert.ok(n > CHASE.waits && n < 60 * HZ);
+    assert.equal(t.session('alex').ghost, undefined);
+  }
+});
+
+test('the cameras: inside their room and the flat, off the furniture except in the two hiding places', () => {
+  for (const id of ['race', 'redDoor'] as const) for (const part of Object.keys(CHASES[id].parts)) {
+    const eye = act2Eye({ kind: 'chase', id, who: 'alex', since: 0, part, at: 0, closer: 0 });
+    assert.equal(roomAt(eye), eye.feed, `${id} ${part}`);
+    if (!/^(under|behind)/.test(part)) assert.ok(!furniture.some((f) => f.solid && !f.hidden && f.height > eye.y && eye.x > f.box.x && eye.x < f.box.x + f.box.w && eye.z > f.box.z && eye.z < f.box.z + f.box.d), `${id} ${part}`);
+    assert.ok(eye.y > .1 && eye.y < 2.4);
+  }
+});
