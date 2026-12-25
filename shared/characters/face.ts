@@ -20,7 +20,7 @@ export const MOODS: Record<Mood, Look> = {
   amused: { s: { smile_calm: 1, brows_up: .2 }, lids: .08 },
   scared: { s: { brows_scared: 1.35, eyes_wide: 1.15, scared_mouth: 1.05, viseme_D: .2 }, blink: .35 },
   /** Something crawls on them: the mouth open, its corners down. */
-  panic: { s: { brows_scared: 1.35, brows_up: .5, eyes_wide: 1.15, frown_mouth: 1.6, scared_mouth: .4, viseme_D: 1 }, blink: .35 },
+  panic: { s: { brows_scared: 1.6, brows_up: 1.4, eyes_wide: 1.15, frown_mouth: 1.6, scared_mouth: .4, viseme_D: 1 }, blink: .35 },
   worried: { s: { brows_scared: .8, eyes_wide: .35, frown_mouth: .5 }, blink: 1.4 },
   angry: { s: { brows_angry: 2, snarl: 1.2, frown_mouth: .6, viseme_B: .3 }, lids: .04, blink: .6 },
   surprised: { s: { brows_up: 1.15, eyes_wide: .9, viseme_C: .7 }, blink: .5 },
