@@ -177,6 +177,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   let enlist: ((who: Character) => void) | undefined;
   let onModel: ((who: Character, group: THREE.Group) => void) | undefined;
   const held = new THREE.Vector3();
+  // M-115a: how it lay between them in the pull; whoever wins it has it from there.
+  const wrestled = { at: -1e9, won: -1e9, off: new THREE.Vector3(), turn: new THREE.Quaternion() };
   const heaps = Array.from({ length: LURE.piles }, createPile), piles = heaps.map(({ group }) => group);
   const pileRooms: (RoomId | undefined)[] = [];
   let dimCloth: THREE.MeshStandardMaterial | undefined;
@@ -564,6 +566,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     if (wrestle?.place && state.red?.thermostat === 'table' && red) {
       red.thermostat.position.set(wrestle.place.x, wrestle.place.y, wrestle.place.z);
       red.thermostat.rotation.set(-Math.PI / 2, 0, wrestle.place.turn);
+      wrestled.at = roundNow(); wrestled.won = -1e9; wrestled.off.copy(red.thermostat.position); wrestled.turn.copy(red.thermostat.quaternion);
     }
     if (sebi) {
       // M-029 step 4 (§8): on the ceiling, upside down, a slight sway (no cling animation: a static pose).
@@ -639,7 +642,10 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       hammering.follow(player.character, actor.rig, at, nailing(player, state), now, undefined, state.closed);
       // The thermostat they carry sits between their hands (the red room's code puts it in front of the capsule).
       if (player.carrying === 'thermostat' && player.character !== me && red?.thermostat.visible && actor.rig.holdPoint(held)) {
-        red.thermostat.position.set(held.x, held.y, held.z);
+        if (now - wrestled.at < 200 && wrestled.won < 0) { wrestled.won = now; wrestled.off.sub(held); }
+        const rest = 1 - THREE.MathUtils.smoothstep(now - wrestled.won, 0, 350);
+        red.thermostat.position.copy(held).addScaledVector(wrestled.off, rest);
+        if (rest) red.thermostat.quaternion.slerp(wrestled.turn, rest);
       }
     }
   }

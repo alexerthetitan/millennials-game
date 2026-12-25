@@ -120,9 +120,19 @@ export function createArms(model: THREE.Object3D, bones: Record<string, THREE.Ob
       const a = s.distanceTo(e), b = e.distanceTo(w), d = Math.max(Math.abs(a - b) + .01, Math.min((a + b) * STRETCH, way.copy(to).sub(s).length()));
       way.normalize();
       const along = (a * a - b * b + d * d) / (2 * d), out = Math.sqrt(Math.max(0, a * a - along * along));
-      pole.copy(e).sub(s).normalize();
-      if (it.grasp?.elbow) pole.lerp(side3.set(...it.grasp.elbow).normalize(), held);
+      // Where the clip's elbow is off its own line from shoulder to hand; an arm nearly straight says so by the way it would fold.
+      side3.copy(w).sub(s).normalize();
+      pole.copy(e).sub(s).divideScalar(a).addScaledVector(f.set(side === 'Left' ? -1 : 1, 0, 0).applyQuaternion(upper.getWorldQuaternion(q)), .15);
+      pole.addScaledVector(side3, -pole.dot(side3)).applyQuaternion(q.setFromUnitVectors(side3, way));
       pole.addScaledVector(way, -pole.dot(way)).normalize();
+      if (it.grasp?.elbow) {
+        // Round the line from shoulder to hand, an even turn by way of below and behind: straight across, the elbow would whip round halfway.
+        const under = f.set(side === 'Left' ? .3 : -.3, -1, -.5).applyQuaternion(model.getWorldQuaternion(q));
+        under.addScaledVector(way, -under.dot(way)).normalize();
+        side3.set(...it.grasp.elbow).addScaledVector(way, -side3.dot(way)).normalize();
+        const from = Math.atan2(bent.crossVectors(under, pole).dot(way), under.dot(pole)), goal = Math.atan2(bent.crossVectors(under, side3).dot(way), under.dot(side3));
+        pole.copy(under).applyAxisAngle(way, from + (goal - from) * held);
+      }
       // On the way to a grasp the arm loses the turns the clip gave it about its own length.
       if (held) { upper.quaternion.slerp(rest[0], held); lower.quaternion.slerp(rest[1], held); upper.updateWorldMatrix(false, true); lower.getWorldPosition(e); }
       bent.copy(s).addScaledVector(way, along).addScaledVector(pole, out);

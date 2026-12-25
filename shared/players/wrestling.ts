@@ -109,13 +109,14 @@ export function createWrestling(clip: (who: Catcher, name: string) => SlapClip |
       hands: { Right: { share: low, shift: [LOWER.x, LOWER.y, LOWER.z] },
         Left: { share: 1, loose: .2, shift: [LOWER.x * low, (LOWER.y + .01) * low, LOWER.z * low], ...grip > 0 ? { grasp: keeping(place), held: smooth(grip) } : {} } },
     };
-    const you = who && (pull || tug > 0 || robbed) ? at(who) : undefined, theirs = who && clip(who, PULLER_CLIP);
+    const you = who && (pull || tug > 0 || hold > 0 || robbed) ? at(who) : undefined, theirs = who && clip(who, PULLER_CLIP);
     if (you && (busy > 0 || robbed)) work.look = { at: [you.x, 1.45, you.z], share: robbed ? .3 : .3 * busy };
-    const caught = you && theirs && hold > 0 ? {
-      ...standing(theirs, pulls, smooth(hold), { x: TUG.x - TUG.ux * FROM[who!], z: TUG.z - TUG.uz * FROM[who!], yaw: Math.atan2(-TUG.uz, TUG.ux) }, you),
-      rise: halfway(smooth(hold)), work: { upright: 0, look: { at: [sebi.x, 1.6, sebi.z] as const, share: .3 }, holds: { Right: 'Grip' } as const,
+    // (Gone with him, if he goes in the middle of it.)
+    const holds = smooth(hold) * w, caught = you && theirs && holds > 0 ? {
+      ...standing(theirs, pulls, holds, { x: TUG.x - TUG.ux * FROM[who!], z: TUG.z - TUG.uz * FROM[who!], yaw: Math.atan2(-TUG.uz, TUG.ux) }, you),
+      rise: halfway(holds), work: { upright: 0, look: { at: [sebi.x, 1.6, sebi.z] as const, share: .3 }, holds: { Right: 'Grip' } as const,
         // The goal goes there and back, not the arm's turns: those would swing the elbow round.
-        hands: { Right: { share: 1 / smooth(hold), grasp: pulling(place).Right, held: smooth(hold) } } },
+        hands: { Right: { share: 1 / holds, grasp: pulling(place).Right, held: holds } } },
     } satisfies SlapPose : undefined;
     return { victim: caught && who, caught, still: true, place: tug > 0 ? place : undefined,
       sebi: { ...smith, work, over: under(resists && stands > 0 ? { clip: besideHammer(resists), t: pulls, weight: stands * w, x: 0, z: 0, turn: 0, rise: halfway(stands) } : undefined,
