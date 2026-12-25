@@ -291,9 +291,9 @@ test('the bar is as fair for one as for four, a ghost taps too, and a machine th
   const t = setup(['alex', 'rada']);
   t.session('rada').ghost = true;
   t.table(); t.grab('alex');
-  const bar = t.at().moment!.bar;
+  const bar = () => { const it = t.at().moment!; assert.ok(it.kind === 'hammer'); return it.bar; }, was = bar();
   t.room.tap('p1');
-  assert.ok(t.at().moment!.bar > bar);
+  assert.ok(bar() > was);
 });
 
 test('whoever grabbed it loses the connection: the moment is over and the hammer goes on', () => {

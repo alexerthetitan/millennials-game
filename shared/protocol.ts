@@ -2,6 +2,7 @@ import type { FilmStep, FilmView } from './film.ts';
 import type { ThermostatPlace } from './level/red.ts';
 import type { FinaleView } from './finale.ts';
 import type { MomentView } from './moment.ts';
+import type { ChaseAct, ChaseView } from './chases.ts';
 import type { Act, Character } from './constants.ts';
 import type { Layout } from './level/layout.ts';
 import type { RoomId } from './level/apartment.ts';
@@ -157,8 +158,8 @@ export type FalseVariant = 'nobody' | 'silent' | 'back' | 'normal' | 'frozen' | 
 export interface Snapshot {
   /** M-115a: the ending, from the moment the thermostat hangs at home again. */
   finale?: FinaleView;
-  /** M-115a: every screen shows one film camera, and everybody taps. */
-  moment?: MomentView;
+  /** M-115a: every screen shows one film camera, and everybody taps. M-128: or one is chased, chooses and presses, and the others watch. */
+  moment?: MomentView | ChaseView;
   /** M-009: the room plays without full-screen static (the TV lobby's switch). */
   calm?: boolean;
   /** How long a round lasts in this room, if not HARD. */
@@ -442,6 +443,8 @@ export interface Commands {
   interact: (request: UseRequest) => void;
   /** M-115a: one tap of a moment (shared/moment.ts). */
   tap: () => void;
+  /** M-128: what the chased player did in a chase (shared/chases.ts). */
+  chase: (what: ChaseAct) => void;
   join: (code: string, token: string | null, reply: (result: JoinResult) => void) => void;
   pick: (character: Character, reply: (result: Result) => void) => void;
   answer: (choice: number) => void;

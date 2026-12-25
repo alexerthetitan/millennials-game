@@ -43,6 +43,7 @@ import { ANVIL, FINALE } from '../shared/finale.ts';
 import { clearLine } from '../shared/level/plush.ts';
 import { climbTo as overStairs } from './climb.ts';
 import { clues, redPoints } from '../shared/level/red.ts';
+import { partOf, type ChaseView } from '../shared/chases.ts';
 
 const rounds = Number(process.argv[2]) || 20;
 // FROM=<n>: start at round n (the same seeds as in one long series), to split a series over several processes.
@@ -54,7 +55,7 @@ if (process.env.PACE) (PACE as unknown as number[])[players - 1] = Number(proces
 /** M-108: SEARCH=20: seconds at each clue of the red room; people take longer than a bot's 7. */
 const SKILL = {
   /** M-115a: how long until it throws, how far off (radians, both sides together), how long until it takes it. */
-  tapRate: +(process.env.TAPS ?? 4.5), throwTicks: .7 * HZ, throwOff: .5, grabTicks: .4 * HZ,
+  tapRate: +(process.env.TAPS ?? 4.5), /** M-128: how often a press of a chase comes in time, and a choice at all. */ pressHit: +(process.env.CHASE ?? .85), answers: .95, throwTicks: .7 * HZ, throwOff: .5, grabTicks: .4 * HZ,
   wrongClue: .2, searchTicks: +(process.env.SEARCH ?? 7) * HZ, reactTicks: 1.5 * HZ, findTicks: 20 * HZ,
   /** How often the team catches the TV naming the thermostat's new room in its 2 s. */
   catchShown: .6,
@@ -212,6 +213,15 @@ export function drive(room: Room, sockets: string[], index: number) {
   const random = seeded(4000 + index);
   const bots: Bot[] = (['heater', 'helper', 'lurer', 'helper'] as const).slice(0, sockets.length).map((role, i) =>
     ({ socket: sockets[i], role, path: [], wait: 0, seq: 1e6, search: 0, away: 0, look: 0, notice: 0, still: 0, read: 0 }));
+  /** M-128: the chased one presses in time or too late, chooses by chance, and holds. */
+  const pressing = new Map<string, number>();
+  function chased(it: ChaseView, socket: string, who: string, tick: number) {
+    if (it.who !== who || it.end) return;
+    const part = partOf(it), plan = (key: string, make: () => number) => { if (!pressing.has(key)) pressing.set(key, make()); return pressing.get(key)!; };
+    if (part.do === 'choose' && it.picked === undefined && tick >= plan('c' + it.at, () => random() < SKILL.answers ? it.at + HZ + Math.floor(random() * HZ) : Infinity)) room.chaseAct(socket, { part: it.part, at: tick, pick: random() < .5 ? 0 : 1 });
+    if (part.do === 'hold' && !it.held) room.chaseAct(socket, { part: it.part, at: tick, hold: true });
+    for (const mark of it.marks ?? []) if (mark.hit === undefined && tick >= plan('m' + mark.at, () => mark.at + (random() < SKILL.pressHit ? 0 : -9))) room.chaseAct(socket, { part: it.part, at: tick });
+  }
   const all = (room as unknown as { sessions: Map<string, { socket: string | null; pose: Point & { yaw: number } }> }).sessions;
   const sessions = sockets.map((socket) => [...all.values()].find((session) => session.socket === socket)!);
   const stats = { chanceUsed: false, ten: 0, flip: 0, ice: 0, broken: 0, hung: 0, end: 0, lectures: 0, captures: [] as Capture[], ghosts: 0, wrong: 0, windows: 0, lures: 0,
@@ -717,6 +727,7 @@ export function drive(room: Room, sockets: string[], index: number) {
       let intent: { x: number; z: number; yaw: number; there?: boolean } = { x: 0, z: 0, yaw: pose.yaw }, hold = false, breath = false;
       const send = () => room.input(bot.socket, { ...intent, seq: ++bot.seq, hold, breath });
       // M-115a: everybody taps, `tapRate` times a second, ghosts and whoever is locked up too.
+      if (state.moment?.kind === 'chase') { chased(state.moment, bot.socket, CHARACTERS[i], state.tick); send(); return; }
       if (state.moment) { if (!state.moment.end && random() < SKILL.tapRate / HZ) room.tap(bot.socket); send(); return; }
       if (me.ghost) { send(); return; }
       // A lecture: answer after a second of thought.

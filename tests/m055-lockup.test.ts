@@ -59,7 +59,8 @@ function setup(characters = ['alex', 'rada'], seed = 11) {
     Object.assign(inner, inner.guard ? { path: [] } : { state: 'Hunt', path: [], cycle: 'calm', cycleLeft: 1e6, target: null });
     inner.pose = { x: 6, z: 8.2, yaw: Math.PI };
     place(c, { x: 6, z: 8.9 });
-    return run(6, () => seat(c).held === 'ear' || !!seat(c).ghost || room.snapshot().phase === 'lost');
+    // M-128: somebody he has for good first struggles; here nobody presses.
+    return run(12, () => seat(c).held === 'ear' && !room.snapshot().moment || !!seat(c).ghost || room.snapshot().phase === 'lost');
   };
   const capture = (c: string) => {
     assert.ok(caught(c), c + ' is caught');

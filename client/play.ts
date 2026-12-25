@@ -22,6 +22,7 @@ import { targetShapes } from '../shared/level/blockout.ts';
 import { FINALE } from '../shared/finale.ts';
 import { aim as aimFilm, shotOf } from '../shared/moment.ts';
 import { createMomentBar } from '../shared/momentbar.ts';
+import { createChaseBar } from '../shared/chasebar.ts';
 import { catcher } from '../shared/level/throw.ts';
 import { createOutline, createPeopleOutline, PEOPLE_LAYER } from './outline.ts';
 import { createTilt } from './hits.ts';
@@ -40,7 +41,7 @@ import { pageScreen } from './page.ts';
 import { pcScreen } from './pc.ts';
 import { pollCard } from './poll.ts';
 import type { Omen, PageView, Player, Shade, Snapshot } from '../shared/protocol.ts';
-import { caught, controls, goals, desktop as keyboard, hiding, itemNames, lockup, monitor, notebook, redDoor, ro, roomNames, stairwell } from '../shared/strings.ro.ts';
+import { caught, chaseWords, controls, goals, desktop as keyboard, hiding, itemNames, lockup, monitor, notebook, redDoor, ro, roomNames, stairwell } from '../shared/strings.ro.ts';
 import { createWorld } from '../shared/world.ts';
 import { startApartment, studio } from '../shared/level/loading.ts';
 import { tone, useTone } from '../shared/level/tone.ts';
@@ -885,7 +886,10 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     window.addEventListener('keydown', (e) => {
       if (e.repeat) return;
       // M-115a: every E is a tap while the moment lasts.
-      if (latest.moment) { if (e.code === 'KeyE') moment.hit(); return; }
+      if (latest.moment) {
+        if (e.code === 'KeyE') { moment.hit(); choices.hit(); } else if (e.code === 'KeyA' || e.code === 'ArrowLeft') choices.pick(0); else if (e.code === 'KeyD' || e.code === 'ArrowRight') choices.pick(1);
+        return;
+      }
       if (blind() && !(e.code === 'KeyE' && swing())) return;
       const letters = performance.now() - sheetAt > 600;
       // M-028: a vote card up (and no lecture sheet of your own): the digits vote.
@@ -966,6 +970,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   });
   /** M-115a: the film camera and its bar; the whole page is the button. */
   const moment = createMomentBar(root, { words: { hammer: controls.pull }, ...(desktop ? { key: 'E' } : {}), tap() { if (online) { socket.emit('tap'); navigator.vibrate?.(12); } return online; } });
+  /** M-128: the choices and presses of a chase: this page's when its player is the one chased. */
+  const choices = createChaseBar(root, chaseWords, { keys: desktop, send(what) { if (online) { socket.emit('chase', what); if (what.hold !== false) navigator.vibrate?.(12); } return online; } });
   const interval = setInterval(send, TICK_MS);
 
   const lag = lateness();
@@ -1254,16 +1260,17 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const does = [selected && nameOf(selected), action?.kind, action && picked, cheek].join();
     if (!pin) doing = does;
     else if (does !== pin.doing) { selected = action = cheek = undefined; prying = forcing = false; }
-    const state = selected ? outlineState(selected.kind, selected.id, latest) : undefined;
+    // (M-128: none of it in a film.)
+    const state = selected && !latest.moment ? outlineState(selected.kind, selected.id, latest) : undefined;
     // No shape for what has no fixed place (a drop, Sebi himself, the thermostat lying on the floor).
     const loose = selected?.kind === 'drop' || selected?.kind === 'talk' || selected?.kind === 'adita' || selected?.kind === 'stand' || selected?.kind === 'pc' || selected?.kind === 'take' && latest.red?.thermostat === 'floor';
     // M-051: on floor 23 it hangs on Sebi's wall.
-    const key = selected?.kind === 'take' && latest.red?.thermostat === 'hidden' ? 'hang:sebi' : selected && !hidden && !loose ? world.outlineOf(shapeKey(selected.kind, selected.id, latest.closed), latest.items?.open.includes(selected.id)) : undefined;
+    const key = selected?.kind === 'take' && latest.red?.thermostat === 'hidden' ? 'hang:sebi' : selected && !latest.moment && !hidden && !loose ? world.outlineOf(shapeKey(selected.kind, selected.id, latest.closed), latest.items?.open.includes(selected.id)) : undefined;
     outline.show(key, state ?? 'neutral', now, renderer);
     // Only one outline at a time: whatever USE would act on (an object, Sebi) comes first. Clothes in the arms can be
     // dropped anywhere: that is no object.
     const reached = aiming ? catcher({ ...player, yaw }, latest.players.filter((p) => p.character !== me && p.connected && !p.hidden && !p.ghost && !p.held && p.locked !== 'in'), latest.closed)?.character : undefined;
-    people.show(aiming ? reached : selected?.kind === 'sit' ? undefined : friend?.character, now, renderer);
+    people.show(latest.moment ? undefined : aiming ? reached : selected?.kind === 'sit' ? undefined : friend?.character, now, renderer);
     const closed = !!selected && latest.closed.includes(selected.id);
     // M-029: someone else is in the red room: its door does not open.
     const occupant = selected?.kind === 'red' && latest.red?.inside && latest.red.inside !== me ? latest.red.inside : undefined;
@@ -1356,6 +1363,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const mine = seat && latest.players.find((p) => p.character === me);
     const shot = shotOf(latest, state.tick, false);
     moment.frame(latest.moment, !!shot);
+    choices.frame(latest.moment?.kind === 'chase' ? latest.moment : undefined, state.tick, latest.moment?.kind === 'chase' && latest.moment.who === me);
     if (shot ? lens === undefined : lens !== undefined) {
       root.classList.toggle('in-moment', !!shot);
       if (shot) lens = camera.fov; else { camera.fov = lens!; lens = undefined; camera.updateProjectionMatrix(); }
@@ -1455,6 +1463,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     sermon.dispose();
     ballot.dispose();
     moment.dispose();
+    choices.dispose();
     pad.dispose();
     announcer.dispose();
     leaf.dispose();

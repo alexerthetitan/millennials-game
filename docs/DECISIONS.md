@@ -1214,3 +1214,14 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 ## M-122b (2026-12-25): icons for the radiators and windows on the player's screen
 - Xer: no words; the icons of the TV's cameras, side by side. The radiators' chip is always there; the windows' only while one is open.
 - The words stay as the chip's label for screen readers. The TV's own HUD keeps its words.
+
+## M-128 (2026-12-25): chases with choices, the machine and the short struggle
+- Xer: a chase is a scene on all screens; choices and presses decide; a first miss does not kill, he gets closer; after 16 °C, once Baia 2 is used, an ordinary catch is a short struggle, lost means dead.
+- **How deadly each one is stands in one table** (`DANGER`, shared/chases.ts), because Xer judges it after a playtest.
+- **The struggle**: three presses, the second miss is death, torn loose gives 20 s of peace. It is played again at every such catch, with other presses, in a fixed order.
+- **It does not wait for the minute of quiet**: it answers a catch. It starts that minute for the others.
+- **A lost connection never kills**: the scene waits up to 10 s, then goes on by the safer way. A page loaded anew counts as back a second after it sends again.
+- **A press too late is one miss**, never also the next ring's; rings stand at least 1.1 s apart so that a missed one is seen before the next.
+- **If the room they are caught in has no floor for both and the camera**, the picture is taken next door and they are put back afterwards. Time in Baia 2 stands still for a teammate meanwhile.
+- **The scare on the caught player's own screen is left out** when the struggle comes: it lay over the scene.
+- **The people glow less on the TV during a chase** (`LIFT.film`): at the security cameras' strength they looked flat from close by.

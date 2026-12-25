@@ -13,6 +13,7 @@ import { frontDoor, DOOR_ROOMS, doors, inRed, landmarks, onStairs, RED, roomAt, 
 import { redPoints, type ThermostatPlace } from '../shared/level/red.ts';
 import { feeds } from '../shared/level/cameras.ts';
 import { checkSpot, gapSpot } from '../shared/level/hiding.ts';
+import { STRUGGLE } from '../shared/chases.ts';
 import { distanceTo, freeAlong, freeNear, hideSpots, mountStand, RADIUS, spotRoom, standSpot } from '../shared/level/motion.ts';
 import type { Intent, Player, SebiSnapshot, SebiState, Strike } from '../shared/protocol.ts';
 import { CATCH_CLIP_TICKS } from '../shared/level/slap.ts';
@@ -168,6 +169,9 @@ export interface World {
   chance?: boolean;
   /** M-055: Baia 2 shuts with `who` in it (undefined: with whoever is in there), boards and chain off. Returns everybody inside. */
   lockIn?(who?: Character): Character[];
+  /** M-128: he has `who`, and Baia 2 is used up for them: they fight for it on every screen, and struggled() says how it went. False: not now, he holds on
+   *  to them. Left out by older tests: it is over at once. */
+  struggle?(who: Character): boolean;
   unbar?(room: RoomId): void;
   /** The red door: where the thermostat is, how cracked the ice is, and his two moves in it (he rips the thermostat
    *  off his wall, he sets it in the ice). */
@@ -600,7 +604,7 @@ export class Sebi {
 
   /** The round is won: his last word, back in his normal voice, over anything he was saying. */
   concede(now: number) {
-    this.slap = this.smack = this.slip = undefined;
+    this.grip = this.slap = this.smack = this.slip = undefined;
     this.line = { id: 'L24', n: ++this.lines, tick: now };
   }
 
@@ -1014,11 +1018,37 @@ export class Sebi {
     return id;
   }
   private usedCatch = new Set<string>();
+  /** M-128: somebody he has for good, unless they tear loose: until it began, and once it is over. */
+  private grip?: { player: Player; loose?: boolean };
+  /** They fight for it: not his, and not free. */
+  get gripping() { return !!this.grip; }
+  private fight(world: World) {
+    const { player, loose } = this.grip!, who = player.character;
+    if (loose === undefined) { world.struggle!(who); return; }
+    this.grip = undefined;
+    if (!loose) { this.holding = false; this.lose([who]); this.resume(world); return; }
+    // Torn out of his hand he goes down, as on the oil, and lets them be for a while.
+    this.lockup.release([who], this.lastTick);
+    this.shake(STRUGGLE.spareTicks);
+    this.holding = false;
+    this.seen = [];
+    this.stunned = ITEMS.slipTicks;
+    this.fall();
+  }
+  /** The game stands still for a tick: so does his time away from Baia 2. */
+  still() { if (this.lockup.shut) this.lockup.until++; }
+  struggled(loose: boolean) { if (this.grip) this.grip.loose = loose; }
+  /** Where the scene has them both. */
+  stand(his: Point & { yaw: number }, theirs: Point & { yaw: number }) {
+    Object.assign(this.pose, his);
+    if (this.grip) this.grip.player = { ...this.grip.player, ...theirs };
+  }
   /** What becomes of whom he has. */
   private keep(player: Player, world: World, wrap: boolean) {
     // M-055: from 16 °C on, Baia 2; for who has had it, the end.
     if (world.round.act === 3) {
       const doomed = this.lockup.doomed(player.character);
+      if (doomed && !world.chance && world.struggle) { this.grip = { player }; this.holding = true; this.path = []; this.fight(world); return; }
       if (doomed && !world.chance) { this.holding = false; this.lose([player.character]); this.resume(world); return; }
       if (doomed) this.released.push({ character: player.character, outcome: 'chance', asked: false, perfect: false });
       this.forgiven = doomed;
@@ -1064,7 +1094,7 @@ export class Sebi {
   /** Whom he is slapping. */
   get slapping() { return this.slap?.player.character; }
   /** M-067: whom he is about to keep for good. */
-  get dooming() { return this.slap?.doomed ? this.slap.player.character : undefined; }
+  get dooming() { return this.slap?.doomed ? this.slap.player.character : this.grip?.player.character; }
 
   /** M-028: everyone he caught since the last call (the ear or the cap's sweater; not a lecture someone asked for). */
   private caught: Character[] = [];
@@ -1444,6 +1474,7 @@ export class Sebi {
   captive(): (Point & { character: Character; yaw?: number; keeps?: boolean }) | undefined {
     if (!this.target) return;
     // M-061: they stand as he caught them; only the picture turns.
+    if (this.grip) { const { character, x, z, yaw } = this.grip.player; return { character, x, z, yaw }; }
     if (this.slap) { const { character, x, z, yaw } = this.slap.player; return { character, x, z, yaw, keeps: this.slap.wrap }; }
     if (this.state === 'Lecture') return { character: this.target, ...landmarks.lecture.player };
     const guard = this.guard;
@@ -1478,7 +1509,7 @@ export class Sebi {
       this.cycle = 'calm';
       return;
     }
-    this.slap = this.smack = this.slip = undefined;
+    this.grip = this.slap = this.smack = this.slip = undefined;
     this.resumeThermostat = false;
     this.held = this.guard = this.sweep = this.haunt = undefined;
     this.lockup.clear(this.lastTick);
@@ -1513,7 +1544,7 @@ export class Sebi {
   /** M-032: the group went up a floor. Whatever he was doing ends; he is a floor below and gets here in `ticks`,
    *  hunting. */
   follow(ticks: number = STAIRS.followTicks) {
-    this.sweep = this.haunt = this.held = this.pen = this.guard = this.slap = this.smack = this.slip = undefined;
+    this.sweep = this.haunt = this.held = this.pen = this.guard = this.grip = this.slap = this.smack = this.slip = undefined;
     this.lockup.clear(this.lastTick);
     this.warned = this.blocked = this.shaken = false;
     this.resumeThermostat = this.holding = this.brewing = this.called = false;
@@ -1780,7 +1811,7 @@ export class Sebi {
   private grace = 0;
   private barring = 0;
   /** Nobody in his hands: oil, glitter and the rest work on him. */
-  private get loose() { return this.ends && !this.holding && !this.slap && !this.guard; }
+  private get loose() { return this.ends && !this.holding && !this.slap && !this.grip && !this.guard; }
 
   /** He is back, out of their sight, and on his way to the thermostat on his wall. */
   finish(players: readonly Point[]) {
@@ -2361,6 +2392,7 @@ export class Sebi {
       if (now - this.slap.tick < this.slap.ticks) return;
       this.slapped(world);
     }
+    if (this.grip) { this.fight(world); return; }
     // M-055: out of the light, he hunts whoever held it.
     const quarry = this.guard?.stage === 'hunt' && world.players.find((p) => p.connected && p.character === this.guard!.quarry);
     if (quarry && this.seen.includes(quarry.character)) this.quarryAt = { x: quarry.x, z: quarry.z };
