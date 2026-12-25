@@ -7,7 +7,7 @@ import { createFeet, createTread, falling, sebiStride, shoeOn, stride, TREAD } f
 import { doorfalls } from '../host/win/leave.ts';
 import { SHOTS } from '../host/win/timeline.ts';
 import { air, floorAt, PAST, SHUT } from '../shared/level/air.ts';
-import { doors, FRONT_OPEN, furniture, landmarks, RED, stairPoints } from '../shared/level/apartment.ts';
+import { doors, FRONT_OPEN, furniture, landmarks, RED, stairPoints, windows } from '../shared/level/apartment.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 import { ceiling, draw, level, MASTER } from '../shared/sound.ts';
 import { FOLEY, STEPS } from '../shared/sprites.ts';
@@ -23,6 +23,12 @@ test('air: in view clear, past doorways duller, through a shut door dullest; far
   assert.equal(both.top, SHUT[1]);
   assert.ok(open.wet > near.wet && shut.wet > open.wet && shut.echo === 'hall');
   assert.equal(air({ x: patrol.bath.x, z: patrol.bath.z + .4 }, patrol.bath, every).echo, 'bathroom');
+  // A door's own creak is not behind itself, on either side; a window is in its own room.
+  for (const { id, box } of doors) for (const side of [-1, 1]) {
+    const mid = { x: box.x + box.w / 2, z: box.z + box.d / 2 }, ear = box.w < box.d ? { x: mid.x + side * .8, z: mid.z } : { x: mid.x, z: mid.z + side * .8 };
+    assert.ok(air(mid, ear, every).top > 18000, `${id} ${side}: ${air(mid, ear, every).top}`);
+  }
+  for (const { room, box } of windows) { const mid = { x: box.x + box.w / 2, z: box.z + box.d / 2 }; assert.ok(air(mid, { x: mid.x + (room === 'living' || room === 'kitchen' ? -.7 : .7), z: mid.z }, every).top > 18000, room); }
   // The front door's token means open.
   const landing = stairPoints.middle;
   assert.ok(air(landing, patrol.hall, []).top <= SHUT[0] && air(landing, patrol.hall, [FRONT_OPEN]).top > SHUT[0]);

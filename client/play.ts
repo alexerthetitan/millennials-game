@@ -415,7 +415,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const stage = eyes && (takeStage(eyes) ?? createStage(eyes, first, me)), look3d = stage?.look;
   const world = stage?.world ?? createWorld(false, first.players.map((p) => p.character), full), camera = stage?.camera ?? createCamera();
   /** M-033 B: the scares and false alarms that are for this phone alone. */
-  const omens = createOmens(root, world, camera, blood, gloom, (now) => eerie.struck(now, !dark.on));
+  const omens = createOmens(root, world, camera, blood, gloom, (now) => eerie.struck(now, () => !dark.on));
   const omen = (it: Omen) => { if (online && !ghost) omens.tell(it); };
   socket.on('omen', omen);
   const shades = createShades(world), shade = (it: Shade) => { if (online && !ghost) shades.tell(it); };
@@ -772,7 +772,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   window.addEventListener('blur', reset, options);
   portrait.addEventListener('change', reset, options);
   document.addEventListener('visibilitychange', reset, options);
-  function offline() { online = false; reset(); chase.set(0); breeze.set(0); edge(0); blood.clear(); dark.leave(roundNow()); gloom.stop(); omens.clear(); shades.clear(); }
+  function offline() { online = false; reset(); chase.set(0); breeze.set(0); eerie.rest(); edge(0); blood.clear(); dark.leave(roundNow()); gloom.stop(); omens.clear(); shades.clear(); }
   socket.on('disconnect', offline);
   let watered = false;
   const tap = () => { act(); pin = undefined; };
@@ -1294,7 +1294,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   }
   receive(first);
   const guardBlur = blurGuard(root);
-  const fabric = createSteps((spot, volume) => sound('plushSteps', volume, spot), (spot) => { if (Math.random() < .35) eerie.chuckle(spot); });
+  const fabric = createSteps((spot, volume) => sound('plushSteps', volume, spot), (spot) => { if (!latest.noScares && Math.random() < .35) eerie.chuckle(spot); });
   const tread = createTread({
     step: (kind, db, spot) => step(kind, db, spot),
     // Through the dark walk's own ears too, like any cue of his.
@@ -1306,7 +1306,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   if (eyes) { const render = renderer.render; renderer.render = (...what) => { drawn++; render.apply(renderer, what); }; }
   const loop = (now: number) => {
     guardBlur(now);
-    if (upright() || document.hidden) return;
+    if (upright() || document.hidden) { eerie.rest(); return; }
     stats?.frame(now);
     // M-062: nor do a laptop's first seconds, when every page of the room starts at once.
     if (flatShown && (!full || now - shownAt > LIGHTER.grace)) lighter.frame(now);

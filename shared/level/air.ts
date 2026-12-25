@@ -1,5 +1,5 @@
 // M-116: how a sound in the flat reaches an ear: through how many doorways, open or shut, and how much of the rooms comes with it. Pure.
-import { balconyDoorway, DOOR_ROOMS, doors, FRONT_OPEN, furniture, inRed, LANDING, onStairs, RED, roomAt, type Point } from './apartment.ts';
+import { balconyDoorway, DOOR_ROOMS, doors, FRONT_OPEN, furniture, inRed, LANDING, onStairs, RED, roomAt, windows, type Point } from './apartment.ts';
 import { placeAt, type Place } from './earshot.ts';
 import { clearLine } from './plush.ts';
 
@@ -30,7 +30,17 @@ function way(from: Place, to: Place, closed: readonly string[]) {
   return cost.get(to) ?? { open: 0, shut: 2, glass: false };
 }
 
-export function air(from: Point, ear: Point, closed: readonly string[]): Air {
+const leaves = [...doors, ...windows.map(({ box }) => ({ id: '', box }))].map(({ id, box }) => ({ id: id as string, box, flat: box.w < box.d }));
+/** A door's or a window's own sound comes off the side of it where the ear is, and its leaf is not in the way of itself. */
+function offLeaf(from: Point, ear: Point, closed: readonly string[]): [Point, readonly string[]] {
+  const leaf = leaves.find(({ box: { x, z, w, d } }) => from.x > x - .1 && from.x < x + w + .1 && from.z > z - .1 && from.z < z + d + .1);
+  if (!leaf) return [from, closed];
+  const { id, box, flat } = leaf, x = box.x + box.w / 2, z = box.z + box.d / 2;
+  return [flat ? { x: x + Math.sign(ear.x - x) * .35, z: from.z } : { x: from.x, z: z + Math.sign(ear.z - z) * .35 }, id ? closed.filter((other) => other !== id) : closed];
+}
+
+export function air(at: Point, ear: Point, shutNow: readonly string[]): Air {
+  const [from, closed] = offLeaf(at, ear, shutNow);
   const a = placeAt(from), b = placeAt(ear), far = Math.hypot(from.x - ear.x, from.z - ear.z), k = Math.min(1, Math.max(0, (far - 1) / 9));
   // The landing and a bathroom answer more than a room with a carpet.
   const more = b === 'landing' || echoOf(b) === 'bathroom' ? 4 : 0;

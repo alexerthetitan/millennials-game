@@ -437,8 +437,6 @@ export function dulled(ctx: AudioContext) { return new BiquadFilterNode(ctx, { t
 // ── M-116: a player's own page (phone or laptop): sounds have a place, walls, a room's echo and a ceiling. The TV page has none of it.
 let through: ((at: Spot) => Air) | undefined;
 const echoes = new Map<Air['echo'], AudioNode>();
-/** What a panner takes from a sound right ahead; measured in the browser (M-116 report). */
-const PANNED = 1.41;
 /** `dB` for a file at -20 dBFS (loudest 100 ms), as it leaves the page. */
 export const level = (db: number) => 10 ** ((db + 20) / 20) / MASTER;
 /** Steady up to -2 dBFS, never over -1: two loud sounds at once do not crackle. */
@@ -487,12 +485,14 @@ function emit({ name, file, takes, synth, gain: loud, spot, vary, rate = 1 }: Vo
     gain.gain.value = loud * (vary ? 10 ** ((Math.random() * 3 - 1.5) / 20) : 1);
     if (spot && air) {
       let last: AudioNode = gain;
-      if (air.top < 18000) last = last.connect(new BiquadFilterNode(ctx, { type: 'lowpass', frequency: air.top, Q: .5 }));
+      const top = spot.dull ? Math.min(DULL, air.top) : air.top;
+      if (top < 18000) last = last.connect(new BiquadFilterNode(ctx, { type: 'lowpass', frequency: top, Q: .5 }));
       const into = echoes.get(air.echo);
       // The trials' share: 5 dB under what it is called.
       if (into) last.connect(new GainNode(ctx, { gain: 10 ** ((air.wet - 5) / 20) })).connect(into);
       if (spot.own) last.connect(out);
-      else last.connect(new PannerNode(ctx, { panningModel: 'HRTF', distanceModel: 'inverse', rolloffFactor: 0, positionX: spot.x, positionY: EYE_HEIGHT, positionZ: spot.z })).connect(new GainNode(ctx, { gain: PANNED })).connect(out);
+      // (Chrome's ears keep a step within 2 dB of its level from every side: measured.)
+      else last.connect(new PannerNode(ctx, { panningModel: 'HRTF', distanceModel: 'inverse', rolloffFactor: 0, positionX: spot.x, positionY: EYE_HEIGHT, positionZ: spot.z })).connect(out);
     } else if (spot) {
       const side = new PannerNode(ctx, { panningModel: 'equalpower', distanceModel: 'inverse', rolloffFactor: 0, positionX: spot.x, positionY: EYE_HEIGHT, positionZ: spot.z });
       (spot.dull ? gain.connect(dulled(ctx)) : gain).connect(side).connect(out);

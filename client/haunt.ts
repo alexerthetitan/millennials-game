@@ -29,24 +29,27 @@ const round = (eye: Point & { yaw: number }, turn: number, far: number): Point =
 export function createHaunt() {
   const bed = createBed();
   let on = false, next = 0, voiced = -Infinity, last: Oddity | undefined, drain = 0, back = 0, hit = -Infinity, waits: (() => void)[] = [];
+  /** What stops the last few sounds: some are seconds long. */
+  let sounding: (() => void)[] = [];
+  const sing = (...what: Parameters<typeof foley>) => { sounding = [...sounding.slice(-5), foley(...what)]; };
   let hum: { stop: () => void; room: RoomId } | undefined;
   const later = (seconds: number, act: () => void) => { const timer = setTimeout(act, seconds * 1000); waits.push(() => clearTimeout(timer)); };
-  function quiet() { for (const cancel of waits) cancel(); waits = []; hum?.stop(); hum = undefined; }
+  function quiet() { for (const cancel of waits) cancel(); waits = []; for (const stop of sounding) stop(); sounding = []; hum?.stop(); hum = undefined; }
   function rest() { if (!on) return; on = false; quiet(); bed.set(-Infinity, 1.2); }
   const at = (p: Point, air?: Air): Spot => ({ x: p.x, z: p.z, ...(air ? { air } : {}) });
 
   function happen(kind: Oddity, state: Snapshot, eye: Point & { yaw: number }) {
     const side = Math.random() < .5 ? -1 : 1, behind = round(eye, Math.PI + side * Math.random() * .7, 1.5), away = round(eye, Math.random() * Math.PI * 2, 6);
-    if (kind === 'thud') foley('thud', -34, at(away, { top: 700, wet: -4, echo: 'hall' }));
-    else if (kind === 'slide') foley('slide', -33, at(away, { top: 850, wet: -4, echo: 'hall' }));
-    else if (kind === 'creak') foley('creak', -29, at(behind));
-    else if (kind === 'step') { foley('creak', -30, at(behind)); later(1.3 + Math.random() * .8, () => foley('bare', -31, at(behind))); }
-    else if (kind === 'gasp') foley('gasp', -34, at(round(eye, side * 1.9, 1.2), { top: 3000, wet: -8, echo: 'room' }));
-    else if (kind === 'laugh') foley('halfLaugh', -29, at(behind, { top: 3800, wet: -12, echo: 'room' }));
+    if (kind === 'thud') sing('thud', -34, at(away, { top: 700, wet: -4, echo: 'hall' }));
+    else if (kind === 'slide') sing('slide', -33, at(away, { top: 850, wet: -4, echo: 'hall' }));
+    else if (kind === 'creak') sing('creak', -29, at(behind));
+    else if (kind === 'step') { sing('creak', -30, at(behind)); later(1.3 + Math.random() * .8, () => sing('bare', -31, at(behind))); }
+    else if (kind === 'gasp') sing('gasp', -34, at(round(eye, side * 1.9, 1.2), { top: 3000, wet: -8, echo: 'room' }));
+    else if (kind === 'laugh') sing('halfLaugh', -29, at(behind, { top: 3800, wet: -12, echo: 'room' }));
     else if (kind === 'voices') {
       const wall: Air = { top: 780, wet: -3, echo: 'hall' }, more = round(eye, Math.random() * Math.PI * 2, 5);
-      foley('voices', -35, at(more, wall), .97 + Math.random() * .06);
-      later(.9, () => foley('voices', -37, at({ x: more.x + .8, z: more.z + .5 }, { ...wall, top: 700 })));
+      sing('voices', -35, at(more, wall), .97 + Math.random() * .06);
+      later(.9, () => sing('voices', -37, at({ x: more.x + .8, z: more.z + .5 }, { ...wall, top: 700 })));
     } else {
       const room = bathroom(state, eye)!;
       hum = { room, stop: foley('hum', -34, at(middle(room), { top: 1500, wet: 0, echo: 'bathroom' })) };
@@ -83,13 +86,15 @@ export function createHaunt() {
       if (ODDITIES[kind].voice) voiced = s;
       happen(kind, state, eye);
     },
-    /** A scare has just hit this page: nothing is left of the quiet, and then their heart. */
-    struck(now: number, heart = true) {
+    /** No connection, a ghost, a film: all of it stops. */
+    rest,
+    /** A scare has just hit this page: nothing is left of the quiet, and then their heart, for as long as `heart`. */
+    struck(now: number, heart: () => boolean) {
       hit = now / 1000;
-      if (on && heart) for (let i = 0; i < 5; i++) later(2 + i * .95, () => play('heartbeat', .75 * .7 ** i));
+      if (on) for (let i = 0; i < 5; i++) later(2 + i * .95, () => { if (heart()) play('heartbeat', .75 * .7 ** i); });
     },
     /** A foot of cloth stopped dead behind them. */
-    chuckle(spot: Point) { foley('chuckle', -27, at(spot)); },
+    chuckle(spot: Point) { sing('chuckle', -27, at(spot)); },
     dispose() { quiet(); on = false; bed.dispose(); },
   };
 }
