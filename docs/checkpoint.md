@@ -3,6 +3,11 @@ Branch card/m-118 (logs/.wt/m-118), main b2d08f8 joined. Not pushed. What is whe
 - Seen on real pages (laptop and TV): `logs/m118/run.sh look2.ts`, pictures in logs/m118/shots. Not done: a phone page, the knock by ear.
 - WAITS: Xer's word on the pictures, then the coordinator's turn for the merge. Piece 5 (Sebi in act 2) starts once M-108 is in main.
 
+# Run (2026-12-25): M-108 Sebi comes in visits · DONE, joined into main
+Branch card/m-108 (logs/.wt/m-108), main b2d08f8 joined. Not pushed. Card: vault Handoff/Task 108 - Sebi comes in visits.md. Choices: docs/DECISIONS.md, M-108.
+- Done: the visits (server/visits.ts, `Haunt` in server/sebi.ts, shared/haunt.ts, `HAUNT` in shared/constants.ts), sounds, doors, TV. Tests: tests/m108-visits.test.ts.
+- Bots: `logs/m108/all.sh NAME ROUNDS`; base of the comparison in logs/m108/base. Pictures: `logs/m108/run2.sh` (a copy of the game in logs/m108/shot). Report: vault Codex/Reports/M-108 - report.md. Nothing to resume.
+
 # Run (2026-12-25): M-121 both TVs with USE, no remote · DONE, joined into main
 Branch card/m-121 (logs/.wt/m-121), main 096d5e9 joined. Not pushed. Choices: docs/DECISIONS.md, M-121. Vault: Handoff/Task 121.
 - `tvs()` in shared/level/motion.ts, `livingScreen()` in shared/level/apartment.ts, USE kind `tv` in server/room.ts, shared/tvs.ts. Tests: tests/m092-tv.test.ts. Browser: `logs/m121/run.sh NAME SCRIPT` (after.ts, slow.ts). Nothing to resume.
