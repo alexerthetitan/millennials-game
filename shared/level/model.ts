@@ -983,7 +983,10 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     if (gloss && material instanceof THREE.MeshBasicMaterial) {
       const box = probeBox(lightRoom!);
       // The torch first: phoneReflect rewrites the envmap chunk the torch term sits in front of.
-      material.onBeforeCompile = (shader) => { torchPatch(shader, room, sheenOf(sourceMaterial), between, grainOf(sourceMaterial)); phoneReflect(shader, box, gloss.blur, gloss.fresnel, phoneMetal(sourceMaterial)); };
+      material.onBeforeCompile = (shader) => { torchPatch(shader, room, sheenOf(sourceMaterial), between, grainOf(sourceMaterial));
+        // M-113: what has no bake stood in the dark as bright as its own colour. Door leaves have their own number (lightDoors).
+        dimOwnLight(shader, { get value() { return between || door || (material as THREE.MeshBasicMaterial).lightMap || !darkNow.includes(lightRoom!) ? 1 : eyesNight('metal'); } });
+        phoneReflect(shader, box, gloss.blur, gloss.fresnel, phoneMetal(sourceMaterial)); };
       material.customProgramCacheKey = () => 'phone-torch-probe' + (between ? '-door' : '');
       material.combine = gloss.combine;
       material.reflectivity = gloss.reflectivity;
