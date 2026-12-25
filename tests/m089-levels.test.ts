@@ -125,8 +125,8 @@ test('16 °C ends the peace of the easier levels', () => {
   assert.ok(t.sebi.spared.get('alex')! <= 1 + HABIT.capSweaterTicks);
 });
 
-test('nine things for two, whole builds for three, all of it for four; the PC shows only what can be made', () => {
-  assert.equal(Object.keys(spawnsFor(2)).length, 9);
+test('eight things for two, whole builds for three, all of it for four; the PC shows only what can be made', () => {
+  assert.equal(Object.keys(spawnsFor(2)).length, 8);
   assert.deepEqual(spawnsFor(1), spawnsFor(2));
   assert.deepEqual(buildsFor(2), ['bleed', 'trap']);
   assert.equal(buildsFor(3).length, 3);
@@ -134,7 +134,7 @@ test('nine things for two, whole builds for three, all of it for four; the PC sh
   for (const players of [1, 2, 3, 4]) {
     const kinds = start(HARD, players).inside.items.things.map((thing) => thing.kind);
     for (const build of buildsFor(players)) for (const part of RECIPES[build]) assert.ok(kinds.includes(part), `${players}: ${part}`);
-    if (players < 3) assert.equal(kinds.length, 9);
+    if (players < 3) assert.equal(kinds.length, 8);
   }
   const pc = new Computer(buildsFor(2)), none = new Map(Object.keys(RECIPES).map((id) => [id, { n: 0 }])) as never;
   assert.equal(pc.hint(none, []), 'bleed');
