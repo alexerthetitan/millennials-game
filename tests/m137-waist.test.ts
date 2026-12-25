@@ -31,7 +31,13 @@ test('M-137: every character\'s trousers are drawn deeper at the waist and not a
       // At rest the arms are straight out: nothing out there is a waist.
       if (deeper) {
         const v = new THREE.Vector3();
-        for (let i = 0; i < deeper.count; i++) if (deeper.getX(i) > 0) assert.ok(Math.abs(mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld).x) < .3, `${at}: an arm`);
+        const hips = mesh.skeleton.bones.find((b) => b.name === 'Hips')!.getWorldPosition(new THREE.Vector3());
+        for (let i = 0; i < deeper.count; i++) if (deeper.getX(i) > 0) {
+          mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld);
+          assert.ok(Math.abs(v.x) < .3, `${at}: an arm`);
+          // From behind, the white tee came out over the trousers.
+          if (who === 'marica') assert.ok(v.z > hips.z, `${at}: only in front`);
+        }
       }
       const what = (mesh.material as THREE.Material).userData.deeper;
       if (/_(Tee|Shirt|Jacket)/.test(mesh.name)) assert.equal(what, 'inside', at);

@@ -10,6 +10,9 @@ const UNDER = /^(Alex|Marica)_Trousers|^Klax_Jeans|^(Rada|Sebi)_Shorts/, OVER = 
 export const DEEPER = { by: .1, whole: .06, none: .15 } as const;
 /** How far above the hem the shirt's inside goes back with the trousers: all of it, nothing of it. */
 const INSIDE = [.2, .3] as const;
+/** Marica only in front: metres before the hips from which none and all of it. Behind, the white tee
+ *  comes out under the jacket in a bend: drawn over the trousers it left white scraps on them. */
+const FRONT = { who: /^Marica_/, from: [0, .06] } as const;
 /** What is drawn deeper: `all` of a part, or only its `inside`, what faces away from the eye. */
 export type Deeper = 'all' | 'inside';
 /** The cosine to the eye from which a point counts as inside, and until which not. */
@@ -73,6 +76,10 @@ export function tuck(model: THREE.Object3D): (() => number) | undefined {
     for (let i = 0; i < deeper.length; i++) if (Math.hypot(at[i * 3] - hips.x, at[i * 3 + 2] - hips.z) <= WIDE) deeper[i] = DEEPER.by * (1 - THREE.MathUtils.smoothstep(at[i * 3 + 1] - line[way(at[i * 3], at[i * 3 + 2])], ...INSIDE));
     mesh.geometry.setAttribute('deeper', new THREE.BufferAttribute(deeper, 1));
     (mesh.material as THREE.Material).userData.deeper = 'inside';
+  }
+  if (FRONT.who.test(under[0].name)) for (const [mesh, at] of points) {
+    const { deeper } = mesh.geometry.attributes;
+    if (deeper) for (let i = 0; i < deeper.count; i++) deeper.setX(i, deeper.getX(i) * THREE.MathUtils.smoothstep(at[i * 3 + 2] - hips.z, ...FRONT.from));
   }
   const bone = (name: string) => under[0].skeleton.bones.find((b) => b.name === name)!;
   const pelvis = bone('Hips'), chest = bone('Chest'), legs = ['Left', 'Right'].map((side) => [bone(`${side}UpperLeg`), bone(`${side}LowerLeg`)]);
