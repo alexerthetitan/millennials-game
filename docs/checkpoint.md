@@ -1,7 +1,22 @@
 # Run (2026-12-25): M-108 Sebi comes in visits · DONE, not joined into main
-Branch card/m-108 (logs/.wt/m-108), main 7f445ea joined. Not pushed. Merging on the coordinator's word. Card: vault Handoff/Task 108 - Sebi comes in visits.md. Choices: docs/DECISIONS.md, M-108.
+Branch card/m-108 (logs/.wt/m-108), main b2d08f8 joined. Not pushed. Merging on the coordinator's word. Card: vault Handoff/Task 108 - Sebi comes in visits.md. Choices: docs/DECISIONS.md, M-108.
 - Done: the visits (server/visits.ts, `Haunt` in server/sebi.ts, shared/haunt.ts, `HAUNT` in shared/constants.ts), sounds, doors, TV. Tests: tests/m108-visits.test.ts.
 - Bots: `logs/m108/all.sh NAME ROUNDS`; base of the comparison in logs/m108/base. Pictures: `logs/m108/run2.sh` (a copy of the game in logs/m108/shot). Report: vault Codex/Reports/M-108 - report.md. Nothing to resume.
+
+# Run (2026-12-25): M-121 both TVs with USE, no remote · DONE, joined into main
+Branch card/m-121 (logs/.wt/m-121), main 096d5e9 joined. Not pushed. Choices: docs/DECISIONS.md, M-121. Vault: Handoff/Task 121.
+- `tvs()` in shared/level/motion.ts, `livingScreen()` in shared/level/apartment.ts, USE kind `tv` in server/room.ts, shared/tvs.ts. Tests: tests/m092-tv.test.ts. Browser: `logs/m121/run.sh NAME SCRIPT` (after.ts, slow.ts). Nothing to resume.
+
+# Run (2026-12-25): M-103 bugs from the playtest, then the test sweep · PART 1 DONE, joined into main
+Branch card/m-103 (logs/.wt/m-103), main dca6bf8 (M-113) joined. Not pushed. Card: vault Handoff/Task 103. Choices: docs/DECISIONS.md, M-103.
+- Seen on real pages: the chain, the hall's mirror, Adiță (`tools/adita/sofa.mjs`, after every `tools/moves/pack.mjs adita`), the 13 items that stay, floor 3's digit places (`tools/decor/digits.ts check`, then `tools/decor/walks.ts`).
+- WAITS: part 2, the sweep, once the fixes are in main. It starts from the handover in the card's note.
+
+# Run (2026-12-25): M-113 darker horror for players · DONE, joined into main
+Branch card/m-113 (logs/.wt/m-113), base 5a94d52. Not pushed. Card: vault Handoff/Task 113. Choices: docs/DECISIONS.md, M-113.
+- B, Xer's pick: `EYES_NIGHT` in shared/level/look.ts. Test: tests/m113-dark.test.ts. Reviewed, findings fixed.
+- The torch lights Sebi too (`TORCH_ON_HIM`, shared/characters/person.ts), Xer's yes. Main 7f445ea joined.
+- Pictures: main folder, `logs/m113/run.sh NAME look SECONDS`, `ONLY=` spots, `SET='name:{"room":.5}|…'` tries numbers live.
 
 # Run (2026-12-25): M-104 quest path, lives, no anomaly hints · DONE, joined into main
 Branch card/m-104 (logs/.wt/m-104), base main 5a94d52. Not pushed. What is where: docs/cards/M-104.md. Choices: docs/DECISIONS.md, M-104.

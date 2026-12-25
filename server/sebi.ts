@@ -745,7 +745,10 @@ export class Sebi {
   private shutDoors: string[] = [];
 
   stun(ticks: number, why: 'fuse' | 'slip' = 'fuse') {
-    if (this.busy || this.stunned > 0) return false;
+    // M-110: on the oil he falls in a chase too, and has lost them.
+    const chasing = why === 'slip' && this.state === 'EjectPlayer' && !this.holding && !this.slap;
+    if (this.stunned > 0 || this.busy && !chasing) return false;
+    if (chasing) { this.shake(ticks + HUNT.spareTicks); this.seen = []; }
     this.stunned = ticks;
     if (why === 'slip') { this.fall(); this.sayFrom(this.pools.slip, this.lastTick, 'urgent'); }
     else this.say('F1', this.lastTick, 0, 'urgent');

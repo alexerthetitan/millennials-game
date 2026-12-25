@@ -8,7 +8,7 @@ import type { RoomId } from '../shared/level/apartment.ts';
 /** M-089: with fewer players fewer things lie in the flat: whole builds (two of them for one or two players, three for three) and,
  *  for one or two, only the finds that explain themselves. */
 const FEW: { builds: readonly BuildId[]; finds?: readonly ItemKind[] }[] = [
-  { builds: ['trap', 'bleed'], finds: ['lanterna', 'foarfeca', 'ceai', 'telecomanda'] },
+  { builds: ['trap', 'bleed'], finds: ['lanterna', 'foarfeca', 'ceai'] },
   { builds: ['trap', 'bleed', 'jam'] },
 ];
 export function spawnsFor(players: number): Partial<Record<ItemKind, readonly string[]>> {
@@ -30,7 +30,7 @@ export class Items {
   private next = 1;
   /** `door`: the barricade's, from its first part on. */
   readonly builds = new Map<BuildId, { n: number; until?: number; done?: boolean; door?: string }>();
-  /** The living-room TV: on since this tick (a lure), or undefined. */
+  /** The living-room TV: on since this tick (a lure), or undefined. M-121: a player's USE on it, or the horror act by itself. */
   tvSince?: number;
   /** M-092: Sebi's own TV, once a player has turned it on. Each time it goes on with the next clip. */
   sebiTv?: SebiTvView;

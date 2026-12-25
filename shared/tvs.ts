@@ -1,6 +1,6 @@
 // M-027 step 6: the in-game TVs play a looping muted video. Sebi's dresser TV (M-092: once a player turns it on; every
 // screen shows the same moment of the list, and its sound is shared/tv-sound.ts) and the
-// living-room TV on the TV unit (on = the remote's lure). M-032b: Xer's five clips one after another, each TV from its own
+// living-room TV on the TV unit (M-121: turned on with USE too). M-032b: Xer's five clips one after another, each TV from its own
 // place in the list; in act 3 the horror montage, looped, with its sound on the host page only (from one TV). A video decodes only while its TV is on and was drawn in the last moment (frustum and
 // room visibility decide that: three skips the mesh, so onBeforeRender does not run and the video pauses).
 import { floorOf } from './level/stairs.ts';
@@ -19,9 +19,12 @@ const CLIPS = [
 const HORROR = new URL('./video/sebi-tv-horror.webm', import.meta.url).href;
 /** How long after its last draw a video keeps decoding (a feed redraws at least this often). */
 const SEEN_MS = 700;
-/** Sebi's picture out of step with the round by more than this (s) jumps to its place; less, it catches up as its sound does. The next
+/** Sebi's picture out of step with the round by more than this (s) jumps to its place, once that has loaded (M-121; `far` off it does not
+ *  wait for that: on a slow line each jump threw away what was loading, and the screen stayed black); less, it catches up as its sound does. The next
  *  jump waits `every` ms, and twice as long each time one did not help (a slow line). */
-const STEP = { off: 1, every: 3000, most: 48000 };
+const STEP = { off: 1, every: 3000, most: 48000, far: 8 };
+/** M-121: second `at` of the clip is here already: a jump there asks the line for nothing and drops nothing that is on its way. */
+const here = (video: HTMLVideoElement, at: number) => Array.from({ length: video.buffered.length }, (_, i) => i).some((i) => video.buffered.start(i) <= at && at + .3 <= video.buffered.end(i));
 /** Sebi's TV screen in the model node's own frame (sebi__decor__tv, quantized positions: ±1 across the mesh). */
 const SEBI_SCREEN = { width: 1.974 * .985, height: 1.13 * .98, x: 0, y: .06, z: .0089, out: .006 };
 /** The living-room TV is part of the TV unit's mesh (its black glass, kit_black_glass): the screen in the frame of the
@@ -150,8 +153,11 @@ export function createTvs(sound = false) {
       // Seen again after a while: to its place at once.
       if (!s.seen) { s.jumpedAt = -1e9; s.wait = STEP.every; }
       const behind = film.at - s.video.currentTime;
-      if (Math.abs(behind) <= STEP.off) { s.video.playbackRate = catchUp(behind); if (now - s.jumpedAt > s.wait) s.wait = STEP.every; }
-      else if (now - s.jumpedAt > s.wait) {
+      if (Math.abs(behind) <= STEP.off) {
+        const rate = catchUp(behind);
+        if (Math.abs(s.video.playbackRate - rate) > .005) s.video.playbackRate = rate;
+        if (now - s.jumpedAt > s.wait) s.wait = STEP.every;
+      } else if (!s.video.seeking && now - s.jumpedAt > s.wait && (Math.abs(behind) > STEP.far || here(s.video, film.at))) {
         s.wait = s.jumpedAt > 0 ? Math.min(STEP.most, s.wait * 2) : STEP.every;
         s.jumpedAt = now;
         s.video.currentTime = film.at;
@@ -207,5 +213,14 @@ export function createTvs(sound = false) {
     for (const g of geometries) g.dispose();
     blank.dispose();
   }
-  return { group, attach, update, stop, prepare, dispose };
+  /** M-121: the living room's screen as an outline shape (its model is one piece with the unit; Sebi's has a node of its own). */
+  function shapes() {
+    const out = new Map<string, THREE.BufferGeometry>();
+    if (!living?.mesh.parent) return out;
+    living.mesh.updateWorldMatrix(true, false);
+    // A thin box: the phones' rim is the shape's own back, pushed outwards, and a flat picture has none.
+    out.set('tv:living', new THREE.BoxGeometry(LIVING_SCREEN.width, LIVING_SCREEN.height, .03).applyMatrix4(living.mesh.matrixWorld));
+    return out;
+  }
+  return { group, attach, shapes, update, stop, prepare, dispose };
 }

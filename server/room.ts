@@ -35,7 +35,7 @@ import { approach, blocked, canHide, freeNear, distanceTo, doorsInReach, exitSpo
   windowInReach, type Scene } from '../shared/level/motion.ts';
 import { holders, placeShut } from '../shared/level/places.ts';
 import { clues, drawClues, redPoints } from '../shared/level/red.ts';
-import { ANOMALIES, atHome, lanes, nearSide, type WalkView, floorOf, GRANNY, HOME, PADLOCK, SEARCHED, SOFA, TOP, type Anomaly, type Floor } from '../shared/level/stairs.ts';
+import { ANOMALIES, atHome, lanes, nearSide, type WalkView, floorOf, GRANNY, HOME, PADLOCK, SEARCHED, SLEEPER, SOFA, TOP, type Anomaly, type Floor } from '../shared/level/stairs.ts';
 import type { AditaView, AdviceView, GhostAction, Intent, JoinResult, LectureView, MistakeView, PageView, PcView, Player, RecapView, RedState, Result, SebiState, SlapView, Snapshot, StairsView, UseKind, UseRequest } from '../shared/protocol.ts';
 
 /** The thermostat (M-026): on its wall in `room` unless Sebi carries it; `tape` ticks of held USE still needed to
@@ -871,7 +871,7 @@ export class Room {
   private scene(player?: Session): Scene {
     return { windows: this.windows, carrying: player?.carrying, act: this.round.act, red: this.red,
       sebi: this.sebi?.approachable && !(player?.character && this.sebi.weary(player.character)) ? this.sebi.snapshot() : undefined, heat: { open: this.open, thermostat: this.stat },
-      items: this.items.view(this.round.elapsed), full: (player?.items?.length ?? 0) >= ITEMS.slots, closed: this.closed,
+      items: this.items.view(this.round.elapsed), full: (player?.items?.length ?? 0) >= ITEMS.slots, closed: this.closed, ...(this.lockup?.shut ? { lockup: { shut: true as const } } : {}),
       stairs: this.climb && { floor: this.climb.floor, gate: this.gate, walk: this.walkView(), ...(this.climb.floor === TOP ? { odd: this.climb.odd } : {}), ...(this.closed.includes(FRONT_OPEN) ? {} : { shut: true as const }), done: this.climb.done, puzzle: this.climb.puzzle?.view(),
         adita: this.climb.adita.view(this.round.elapsed), ...(this.climb.floor === TOP ? { lift: this.climb.lift } : {}) } };
   }
@@ -962,10 +962,14 @@ export class Room {
       if (open) this.windows = this.windows.filter((room) => room !== open.room);
       return;
     }
-    // M-092: his own TV: he goes and watches it (lures()).
+    // M-092, M-121: a TV of the flat, by hand and no other way: his own he goes and watches, the living room's he switches off (lures()).
     if (kind === 'tv') {
-      if (!aimed && !targetsInView(player.pose, player.input?.yaw ?? player.pose.yaw, this.scene(player)).some((o) => o.kind === 'tv')) return;
-      this.items.switchSebiTv(this.round.elapsed);
+      if (!aimed && !targetsInView(player.pose, player.input?.yaw ?? player.pose.yaw, this.scene(player)).some((o) => o.kind === 'tv' && o.id === id)) return;
+      if (id === 'living') {
+        const on = this.items.tvSince === undefined;
+        this.items.tvSince = on ? this.round.elapsed : undefined;
+        this.tvBy = on ? player.character ?? undefined : undefined;
+      } else this.items.switchSebiTv(this.round.elapsed);
       this.did(player, 'use');
       return;
     }
@@ -994,7 +998,11 @@ export class Room {
       else this.water.set(tap.id, this.round.elapsed);
     }
     // M-054: a tap from the other side takes the bicycle chain off; the door stays shut.
-    if (kind === 'door' && door && this.items.chain?.door === door && !this.chainedIn(player, door)) { this.items.chain = undefined; return; }
+    // M-103: not with the second of two quick taps, which would throw the chain away as it goes on.
+    if (kind === 'door' && door && this.items.chain?.door === door && !this.chainedIn(player, door)) {
+      if (this.items.chain.until - this.round.elapsed <= ITEMS.chainTicks - ITEMS.chainFresh) this.items.chain = undefined;
+      return;
+    }
     if (kind !== 'door' || !door || (this.round.act === 3 && door === RED.door) || this.locked.includes(door) || this.bolted.includes(door)) return;
     // M-051: once open, floor 1's bathroom stays open.
     if (this.rainbow && door === 'bath') return;
@@ -1664,7 +1672,7 @@ export class Room {
   private enter(floor: number) {
     const c = this.climb!, now = this.round.elapsed;
     if (c.floor === 0) {
-      this.items.tvSince = this.items.fuse = undefined;
+      this.items.tvSince = this.items.sebiTv = this.items.fuse = undefined;
       c.home = { closed: this.closed, windows: this.windows, open: this.open, openedAt: [...this.openedAt], openedBy: [...this.openedBy], items: this.items, clothes: this.clothes };
     }
     Object.assign(c, { floor, since: now, entered: false, taken: undefined, hello: undefined, done: undefined, inside: undefined, find: undefined, glow: undefined,
@@ -1767,7 +1775,7 @@ export class Room {
     const at = (seconds: number) => now === from + Math.round(seconds * HZ);
     const hit = hitAt({ noScares: !this.scares.on });
     if (hit !== undefined && at(hit) && this.scares.mayHit('adita')) this.scares.record('adita', now);
-    if (at(LIFT.aside)) this.makeWay(living);
+    if (at(LIFT.aside)) { this.closed.push(SLEEPER.id); this.makeWay(living); }
     if (now >= from + LIFT.open * HZ) this.openTop();
   }
 
@@ -2009,15 +2017,16 @@ export class Room {
     }
     if (this.items.oldTv) list.push({ kind: 'tv', id: 'old', ...this.items.oldTv });
     if (this.items.tvSince !== undefined) list.push({ kind: 'tv', id: 'living', since: this.items.tvSince, ...tvStand() });
-    if (this.items.sebiTv) list.push({ kind: 'film', id: 'sebi', since: this.items.sebiTv.since, x: landmarks.anime.x, z: landmarks.anime.z });
+    // M-121: from the flip he does not sit down to it: he comes and switches it off, as the living room's.
+    if (this.items.sebiTv) list.push({ kind: this.round.act === 3 ? 'tv' : 'film', id: 'sebi', since: this.items.sebiTv.since, x: landmarks.anime.x, z: landmarks.anime.z });
     return list.sort((a, b) => a.since - b.since);
   }
 
   private fix(lure: Lure) {
     if (lure.kind === 'zara' || lure.kind === 'cupon' || lure.kind === 'tort' || lure.kind === 'dulceata') this.items.remove(Number(lure.id));
     // M-092: off again, and no vote about it.
-    if (lure.kind === 'film') this.items.sebiTv = undefined;
-    if (lure.kind === 'tv' && lure.id === 'old') this.items.oldTv = undefined;
+    if (lure.id === 'sebi' && (lure.kind === 'film' || lure.kind === 'tv')) this.items.sebiTv = undefined;
+    else if (lure.kind === 'tv' && lure.id === 'old') this.items.oldTv = undefined;
     else if (lure.kind === 'tv') {
       this.items.tvSince = undefined;
       // A TV that switched itself on (M-029's director) has nobody to blame: no vote (review M-029).
@@ -2168,7 +2177,9 @@ export class Room {
     if (build === 'chain') {
       if (part !== 'lant' || !door || !canChain(door, this.scene(player))) return;
       items.splice(slot!, 1);
+      this.shut(door);
       this.items.chain = { door, until: now + ITEMS.chainTicks };
+      this.did(player, 'put');
       if (this.sebi?.room === door && !inRed(this.sebi.snapshot())) (player.hints ??= new Hints()).say(itemHints.shutIn);
       return;
     }
@@ -2306,12 +2317,6 @@ export class Room {
       if (this.clothes.length > LURE.piles) this.clothes.shift();
       return;
     }
-    if (kind === 'telecomanda' && this.items.tvSince === undefined && roomAt(pose) === 'living') {
-      this.items.tvSince = now;
-      this.tvBy = player.character ?? undefined;
-      return;
-    }
-    if (kind === 'telecomanda' && this.items.tvSince !== undefined) return not(itemHints.tvOn);
     const fuse = fusePoint();
     if (kind === 'siguranta' && roomAt(pose) === 'hall' && Math.hypot(fuse.x - pose.x, fuse.z - pose.z) <= ITEMS.buildReach) {
       used();
@@ -2342,7 +2347,8 @@ export class Room {
       return true;
     }
     const puzzle = this.climb?.puzzle;
-    if (!(puzzle instanceof Lock) || onStairs(pose) || !puzzle.digits.some((d) => d.room === room) || !close(digitSpot(room)) || !puzzle.spray(room, now)) return false;
+    const digit = puzzle instanceof Lock ? puzzle.digits.find((d) => d.room === room) : undefined;
+    if (!(puzzle instanceof Lock) || onStairs(pose) || !digit || !close(digitSpot(digit)) || !puzzle.spray(room, now)) return false;
     this.items.spray = { x: pose.x, z: pose.z, tick: now };
     return true;
   }
@@ -2356,8 +2362,6 @@ export class Room {
   /** M-027, every tick: the fuse runs out, a barricade or a jam ends, Sebi walks into the window trap. */
   private itemsTick() {
     const now = this.round.elapsed;
-    // M-092: no power from the flip on (before it only the players turn it on).
-    if (this.round.act === 3) this.items.sebiTv = undefined;
     const fuse = this.items.fuse;
     if (fuse && now >= fuse.until) {
       // From the flip the power is out: every room goes dark again.
@@ -2407,6 +2411,8 @@ export class Room {
     // M-085: once his stare is over.
     this.chatter.note('T6', this.round.elapsed, { after: HZ, wait: 12 * HZ });
     this.dark = rooms.map((room) => room.id);
+    // M-121: his film goes out with the power; it can be turned on again, and then it shows the horror montage, as the living room's does.
+    this.items.sebiTv = undefined;
     this.items.unjam();
     this.items.unlock(RED.door);
     // Andrei's door turns red and stays shut: whoever is in his room is put out in the hall first.

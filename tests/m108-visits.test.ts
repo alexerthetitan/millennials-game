@@ -6,7 +6,7 @@ import { Room } from '../server/room.ts';
 import type { Sebi } from '../server/sebi.ts';
 import { Visits } from '../server/visits.ts';
 import type { ThermalRound } from '../server/thermal.ts';
-import { ACTS, HAUNT, HZ } from '../shared/constants.ts';
+import { ACTS, HAUNT, HZ, ITEMS } from '../shared/constants.ts';
 import { cues } from '../shared/cues.ts';
 import { offCameras, WAYS, type Way } from '../shared/haunt.ts';
 import { landmarks, roomAt, type Point, type RoomId } from '../shared/level/apartment.ts';
@@ -166,6 +166,20 @@ test('a hot radiator off his way does not call him there', () => {
     sebi.haunt.when.way = () => 'front';
     t.until(() => t.him().lure?.id === 'gaming', 200);
   }
+});
+
+test('oil under him in a chase: he falls and has lost them', () => {
+  const t = setup(3), sebi = t.inside.sebi as unknown as { startChase(p: unknown): void; stun: Sebi['stun'] };
+  t.until(() => signed(t), 110);
+  t.until(() => t.him().state === 'Hunt', 30);
+  sebi.startChase({ character: 'rada', x: t.him().x, z: t.him().z });
+  assert.equal(t.him().state, 'EjectPlayer');
+  assert.ok(sebi.stun(ITEMS.slipTicks, 'slip'));
+  assert.equal(t.him().target, null);
+  t.until(() => !t.him().slip, ITEMS.slipTicks / HZ + 1);
+  t.tick();
+  assert.notEqual(t.him().state, 'EjectPlayer');
+  t.until(() => t.him().away === true, 100);
 });
 
 test('it is over when the climb begins', () => {
