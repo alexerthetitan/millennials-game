@@ -1041,3 +1041,16 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - **Items say what they do, not where they go.**
 - **Radiators and windows count in our own flat only** (Xer: on floors 1 to 3 they make no sense): elsewhere no USE on a radiator, no count, no message, no tag on the TV's cameras. While our front door stands open it goes by where each player is.
 - **A new ghost reads the one rule**: "Fantomele nu vorbesc! Ajută-i doar cu sunete." (Xer: talking to the living gives the puzzles away). For 10 s, not all the time; nothing enforces it.
+
+## M-116 (2026-12-25): horror sound for the whole game
+- **Nothing announces a scare.** At the build-up a page does nothing at all: no quiet, no dimming, no creak, no breath. The quiet of the flat drains at random moments on every page's own dice, mostly for nothing.
+- **Chase music only for whoever he has really seen**, on phones and laptops. A hunt that comes to your room unseen is heard by his steps. The TV keeps its music.
+- **He stops at your hiding place: his steps end, then his breath**, once, when the check begins.
+- **His teeth now and then**, not every third second: a clock can be learnt.
+- **A friend's shoes**: Rada leather, Klax boots, Alex and Marică sneakers (nobody had said; easy to change in `SHOES`). Your own steps are always sneakers, as in the clip.
+- **Trainers on tiles use the stone recording**, everybody else's shoes the tile one. The balcony is stone.
+- **A ghost hears none of it**: no steps, no bed, nothing at random.
+- **"Sperieturi: oprite"**: no hits, and none of the sudden small things near you (creak behind, bare step, gasp, half a laugh). Far ones stay.
+- **The three low sounds** (power cut, blood hit, red door's hum) have overtones on phones and laptops, so that a small speaker carries them.
+- **The plush steps are M-109's** (shared/plush/steps.ts), with cloth and bare feet and now and then a chuckle after they stop dead.
+- **Films**: steps on the feet's contacts, each in their own shoes. The fallback videos and the films for the players' pages wait for M-114, which renders them again.

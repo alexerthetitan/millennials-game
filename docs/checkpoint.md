@@ -1,3 +1,8 @@
+# Run (2026-12-25): M-116 horror sound for the whole game · IN PROGRESS
+Branch card/m-116 (logs/.wt/m-116), base main 7f445ea. Not pushed. What is where: docs/cards/M-116.md. Choices: docs/DECISIONS.md, M-116.
+- Done: Part A, Part C (players, Sebi, live filmed scenes). Next: levels on real pages (`logs/m116/run.sh`), review, recording for Xer, report.
+- Waits: merge after M-108 on the coordinator's word; Part B, the fallback videos and client/film after M-114.
+
 # Run (2026-12-25): M-104 quest path, lives, no anomaly hints · DONE, joined into main
 Branch card/m-104 (logs/.wt/m-104), base main 5a94d52. Not pushed. What is where: docs/cards/M-104.md. Choices: docs/DECISIONS.md, M-104.
 - Seen with staged lives on phone, laptop and TV (`logs/m104/run.sh NAME lives 420 24000`). Main e600923 (M-098, M-101, M-102) joined. Nothing to resume; M-115 changes the end of the path (`questStep`).
